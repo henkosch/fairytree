@@ -13,10 +13,9 @@
  * too, and if the two cannot be told apart, the result says so.
  */
 import fs from 'node:fs';
-import { adjust, look } from './adjust.js';
-import { quantile, startingTrees } from './start.js';
+import { adjust, look, phone } from './adjust.js';
+import { enough, quantile, startingTrees } from './start.js';
 
-const FEW = 12;              // readings: a view with fewer says nothing
 const FITS = 6;              // pixels: a reading this close to its LED is believed
 const APART = 10 * Math.PI / 180;        // videos from places closer than this, seen from the LED, are one direction
 const AGREE = 0.5;           // the part of the readings that must fit the map
@@ -36,22 +35,29 @@ const FRONT = Math.PI / 4;   // the page looks at the tree from here, so the mid
  *   other     the same for its mirror image, if that fits as well. Then the hint decides which is which
  */
 export function solve(views, { sizes, hints = {}, progress = () => {}, log = () => {} }) {
-  const used = views.filter(v => v.points.length >= FEW), starts = startingTrees(used, sizes, hints);
+  const few = enough(sizes.reduce((a, n) => a + n, 0));
+  const used = views.filter(v => v.points.length >= few), starts = startingTrees(used, sizes, hints);
   if (!starts.length) return null;
   progress(0.15);
 
   const likely = [false, true].flatMap(clockwise => starts.filter(s => s.clockwise === clockwise).slice(0, 3));
-  const settled = likely.map((start, i) => {
-    const t = { ...start, tree: { X: start.points.slice(), shape: start.points, sizes, wire: start.wire } }, seen = used.map(v => readings(v, v.points));
+  const seen = used.map(v => readings(v, v.points));
+  function settle(start) {
+    const t = { ...start, tree: { X: start.points.slice(), shape: start.points, sizes, wire: start.wire } };
     adjust(t.tree, t.cams, seen, { spread: 60, steps: 12, hold: true });
     adjust(t.tree, t.cams, seen, { spread: 40, steps: 6 });
     const cost = adjust(t.tree, t.cams, seen, { spread: 12, steps: 8 });
     log(`${start.turns} turns ${start.clockwise ? 'clockwise' : 'anticlockwise'}: ${cost.toFixed(0)}`);
-    progress(0.15 + 0.55 * (i + 1) / likely.length);
-    return { ...t, cost };
-  }).sort((a, b) => a.cost - b.cost);
+    // A short string may have turned round on the way.
+    return { ...t, cost, clockwise: rounds(t.tree.X, sizes) < 0 };
+  }
+  const settled = likely.map((start, i) => { progress(0.15 + 0.55 * i / likely.length); return settle(start); }).sort((a, b) => a.cost - b.cost);
 
-  const pair = [settled[0], settled.find(t => t.clockwise !== settled[0].clockwise)].filter(Boolean).map(t => finish(t, used));
+  const first = finish(settled[0], used), isOther = t => !!t && t.clockwise !== first.clockwise;
+  let mirror = settled.find(isOther);
+  mirror &&= finish(mirror, used);
+  if (!isOther(mirror)) mirror = finish(settle(mirrored(first)), used);
+  const pair = [first, mirror].filter(t => t === first || isOther(t));
   for (const t of pair) log(`${t.clockwise ? 'clockwise' : 'anticlockwise'}: ${t.cost.toFixed(0)}, ${Math.round(100 * t.front)}% of the lights seen are in front, ${t.error.toFixed(2)} px off, ${Math.round(100 * t.agree)}% of the readings fit, strain ${(t.cost / Math.max(1, t.seen.reduce((a, n) => a + n, 0))).toFixed(1)}`);
   // How much more likely one is than the other, by both signs together.
   const evidence = t => 25 * Math.log(t.front / (1 - t.front)) - t.cost / 40;
@@ -61,7 +67,7 @@ export function solve(views, { sizes, hints = {}, progress = () => {}, log = () 
 
   const [best, other] = pair.map(t => {
     const sides = views.map(v => t.sides[used.indexOf(v)] ?? null);
-    return { layout: t.layout, seen: t.seen, poor: t.poor, sides, error: t.error, turns: roundsOf(t.layout), clockwise: t.clockwise };
+    return { layout: t.layout, seen: t.seen, poor: t.poor, sides, error: t.error, turns: +Math.abs(rounds(t.tree.X, sizes)).toFixed(1), clockwise: t.clockwise };
   });
   progress(1);
   return { ...best, other: unsure ? other : null };
@@ -102,8 +108,9 @@ function finish(t, views) {
   }));
   // Only what was read for sure can speak against the map: unclear lights were chosen to fit.
   const agree = views.reduce((sum, view, k) => sum + view.points.filter(p => off(t, view, k, p) <= FITS).length, 0) / views.reduce((sum, v) => sum + v.points.length, 0);
-  const poor = !(agree > AGREE && cost < STRAINED * errors.length);
-  return { ...t, cost, seen: from.map(list => list.length), poor, agree, error: errors.length ? quantile(errors, 0.5) : Infinity, front: (front + 1) / (errors.length + 2), ...upright(X, sizes, cams, x0, y0) };
+  // One video alone leaves the wire much freedom: there it is only the readings that count.
+  const poor = !(agree > AGREE && (views.length === 1 || cost < STRAINED * (errors.length + 10)));
+  return { ...t, cost, clockwise: rounds(X, sizes) < 0, seen: from.map(list => list.length), poor, agree, error: errors.length ? quantile(errors, 0.5) : Infinity, front: (front + 1) / (errors.length + 2), ...upright(X, sizes, cams, x0, y0) };
 }
 
 /** The layout with the trunk in the middle, the lowest LED on the floor, and the side it was filmed from in front. */
@@ -119,12 +126,23 @@ function upright(X, sizes, cams, x0, y0) {
   }) }));
   return { layout: { strings }, sides: from.map(a => FRONT + Math.atan2(Math.sin(a + turn - FRONT), Math.cos(a + turn - FRONT))) };
 }
-/** How many times the longest string goes round. */
-function roundsOf({ strings }) {
-  const { points } = strings.reduce((a, b) => (b.points.length > a.points.length ? b : a));
-  let sum = 0;
-  points.forEach(([x, y], i) => { if (i) { const [a, b] = points[i - 1]; sum += Math.atan2(a * y - b * x, a * x + b * y); } });
-  return +(Math.abs(sum) / (2 * Math.PI)).toFixed(1);
+/** How many times the strings go round, on average; below 0 clockwise, seen from above. */
+function rounds(X, sizes) {
+  let sum = 0, at = 0, x0 = 0, y0 = 0;
+  for (let i = 0; i < X.length; i += 3) { x0 += 3 * X[i] / X.length; y0 += 3 * X[i + 1] / X.length; }
+  for (const count of sizes) {
+    for (let i = at + 1; i < at + count; i++) {
+      const [a, b, x, y] = [X[3 * i - 3] - x0, X[3 * i - 2] - y0, X[3 * i] - x0, X[3 * i + 1] - y0];
+      sum += Math.atan2(a * y - b * x, a * x + b * y);
+    }
+    at += count;
+  }
+  return sum / (2 * Math.PI) / sizes.length;
+}
+/** The start for the tree that looks the same from everywhere, but wound the other way: front and back change places. */
+function mirrored({ tree, cams, turns }) {
+  const flip = X => X.map((v, i) => (i % 3 === 0 ? -v : v));
+  return { points: flip(tree.X), wire: tree.wire, turns, cams: cams.map(({ C, f }) => phone(Math.atan2(C[1], -C[0]), [0, 0, C[2]], Math.hypot(C[0], C[1]), Math.exp(f))) };
 }
 
 if (process.argv[1] === import.meta.filename) {

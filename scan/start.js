@@ -16,19 +16,23 @@ const STATES = 72;                       // steps of 5 degrees round the tree
 const PER_TURN = 12;                     // the way round is worked out for this many places a turn
 export const quantile = (list, q) => { const s = [...list].sort((a, b) => a - b); return s[Math.round(q * (s.length - 1))]; };
 
+/** How many lights a video must have read to say anything about the map: two rows
+ * of four at least, for the two ends of the cone. Of a long string a few may all
+ * be mistaken; a short one has no more to give. */
+export const enough = leds => Math.min(12, Math.max(8, 0.4 * leds));
+
 /** What every video says by itself: { side, height } of each LED it read. Side is
  * -1..1 across the cone at that height, height 0..1 from its lowest LED to its highest. */
 function outline(view) {
   const vs = view.points.map(p => p.v), top = quantile(vs, 0.01), high = Math.max(1, quantile(vs, 0.99) - top);
-  // The left and right edge at five heights, and a straight trunk and cone through them.
-  const rows = [];
-  for (let k = 0; k < 5; k++) {
-    const y = (k + 0.5) / 5, us = view.points.filter(p => Math.abs((p.v - top) / high - y) <= 0.1).map(p => p.u);
-    if (us.length < 4) continue;
+  // The left and right edge at some heights, and a straight trunk and cone
+  // through them. Every row has as many lights, so a short string has some too.
+  const down = [...view.points].sort((a, b) => a.v - b.v), count = Math.min(5, Math.floor(down.length / 4));
+  const rows = Array.from({ length: count }, (_, k) => {
+    const row = down.slice(Math.floor(k * down.length / count), Math.floor((k + 1) * down.length / count)), us = row.map(p => p.u);
     const left = quantile(us, 0.05), right = quantile(us, 0.95);
-    rows.push({ y, middle: (left + right) / 2, reach: (right - left) / 2, w: us.length });
-  }
-  if (rows.length < 2) return null;
+    return { y: (quantile(row.map(p => p.v), 0.5) - top) / high, middle: (left + right) / 2, reach: (right - left) / 2, w: row.length };
+  });
   const middle = line(rows.map(r => [r.y, r.middle, r.w])), reach = line(rows.map(r => [r.y, r.reach, r.w]));
   const width = y => Math.max(0.1 * reach(1), 1.05 * reach(y), 4);
   const at = new Map(view.points.map(p => {
@@ -77,13 +81,13 @@ function between(knots, x) {
 }
 
 /**
- * Starting trees for the views, the most likely first: [{ points, wire, cams, turns, clockwise, cost }].
+ * Starting trees for the views, each with enough readings, the most likely first: [{ points, wire, cams, turns, clockwise, cost }].
  * hints: { turns, clockwise }, what the person knows about the tree.
  */
 export function startingTrees(views, sizes, hints = {}) {
   const first = sizes.map((_, s) => sizes.slice(0, s).reduce((a, n) => a + n, 0)), total = sizes.reduce((a, n) => a + n, 0);
   const seen = views.map(outline);
-  const order = views.map((_, k) => k).filter(k => seen[k]).sort((a, b) => views[b].points.length - views[a].points.length);
+  const order = views.map((_, k) => k).sort((a, b) => views[b].points.length - views[a].points.length);
   if (!order.length) return [];
 
   // Heights: every video has its own scale; one after another they are laid over the first.
@@ -171,7 +175,6 @@ export function startingTrees(views, sizes, hints = {}) {
     // Strings may have their LEDs farther apart or closer: the wire between two is told for each.
     const usual = quantile(gaps.flat(), 0.5) || 1, scale = 0.95 / usual;
     const cams = views.map((view, k) => {
-      if (!seen[k]) return null;
       const focal = 0.8 * Math.max(view.width, view.height);
       return phone(side[k] + Math.PI, [0, 0, scale / 2], focal * scale / seen[k].high, focal);
     });

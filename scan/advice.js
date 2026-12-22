@@ -1,11 +1,13 @@
 /* What would help the scan most, as words the page has texts for
  * (web/locales/<language>/scan.js).
  */
+import { enough } from './start.js';
+
 const quarter = Math.PI / 2;
 
 /** What to do better in a video: a word, or null if it is fine. The worst first. */
 export function aboutVideo(view) {
-  const { points, leds, width, height, lost, shake, room, glare = 0, cycles } = view, long = Math.max(width, height), few = points.length < 0.2 * leds;
+  const { points, leds, width, height, lost, shake, room, glare = 0, cycles } = view, long = Math.max(width, height), few = points.length < Math.max(enough(leds), 0.2 * leds);
   const vs = points.map(p => p.v), us = points.map(p => p.u);
   const tall = points.length ? Math.max(Math.max(...vs) - Math.min(...vs), Math.max(...us) - Math.min(...us)) / long : 0;
   const edge = 0.02 * long, cut = points.filter(({ u, v }) => u < edge || v < edge || u > width - edge || v > height - edge).length;

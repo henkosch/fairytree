@@ -3,6 +3,8 @@
  * What is left out has its usual value. Their texts are in
  * web/locales/<language>/effects.js, under the id.
  */
+/** Those that flash (docs/architecture.md, Effect): measured, not judged. */
+export const FLASHING = ['r-masquerade'];
 export const RECIPES = [
   // Curtains that smoulder until a surge runs round the tree and wakes them.
   { id: 'r-polar_night', name: 'Polar Night', mood: 'calm', layers: [

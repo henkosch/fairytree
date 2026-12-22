@@ -1,7 +1,7 @@
 /* An effect's settings: what range makes sense, what was changed, and the
  * tempo, which most effects spread over many of their numbers.
  */
-import { checkRecipe } from '../effects/lib/recipe.js';
+import { LIMITS, checkRecipe, cleanName } from '../effects/lib/recipe.js';
 import { packRecipe, unpackRecipe } from './recipes.js';
 
 export const isColour = v => Array.isArray(v) && v.length === 3 && v.every(Number.isFinite);
@@ -84,5 +84,5 @@ export function fromLink(hash) {
   if (!id) return null;
   const params = {};
   for (const [k, v] of said) if (k !== 'show' && k !== 'name') params[k] = k === 'recipe' ? { number: unpackRecipe(v) } : /^[0-9a-f]{6}$/i.test(v) ? { colour: unhex(v), number: Number(v) } : { number: parseFloat(v) };
-  return { id, name: (said.get('name') || '').trim().slice(0, 60) || undefined, for: defaults => tidy(Object.fromEntries(Object.entries(params).map(([k, v]) => [k, isColour(defaults[k]) ? v.colour : v.number])), defaults) };
+  return { id, name: cleanName(said.get('name')).slice(0, LIMITS.name) || undefined, for: defaults => tidy(Object.fromEntries(Object.entries(params).map(([k, v]) => [k, isColour(defaults[k]) ? v.colour : v.number])), defaults) };
 }
