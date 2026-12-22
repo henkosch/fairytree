@@ -28,7 +28,7 @@ A **Saját → Rétegekből** ponttal megnyíló Effektműhelyben fényrétegekb
 
 A **Saját → Kóddal** ponttal megnyíló Effektíró JavaScript-szerkesztő, amelyben a kód eredménye azonnal látszik a 3D-s fán. Egy effekt egyetlen függvény: megkapja az eltelt időt, és visszaadja minden égő színét. Előzetes tapasztalat nem kell hozzá.
 
-- **Bevezető:** nyolc rövid lépés egyetlen színtől a kész effektig. Mindegyikhez tartozik egy kis feladat; a zöld pipa magától megjelenik, amikor a fa azt mutatja, amit a feladat kér.
+- **Bevezető:** kilenc rövid lépés egyetlen színtől a kész effektig. Mindegyikhez tartozik egy kis feladat; a zöld pipa magától megjelenik, amikor a fa azt mutatja, amit a feladat kér.
 - **Segítség írás közben:** ha a kurzor vagy az egér egy szón áll, a szerkesztő kiírja, mit jelent. Függvényeket ajánl fel a paramétereikkel együtt, a színek előtti kis négyzet pedig megnyitja a színválasztót.
 - **Példák:** tíz kisebb effekt, és az összes beépített effekt forráskódja, amelyet átírhatsz.
 - **Függvények:** a használható segédfüggvények listája; koppintásra bekerülnek a kódba.

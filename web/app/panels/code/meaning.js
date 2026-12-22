@@ -2,17 +2,17 @@
  * suggestions and the tutorial. `top` is the tree the editor's parser made of the text.
  */
 import { javascriptLanguage } from '../../../vendor/codemirror/codemirror.js';
-import { ALL, CALLBACKS, MATH, WORDS } from './lists.js';
+import { ALL, CALLBACKS, GIVES, MATH, OPTIONAL, WORDS, needOf } from './lists.js';
 
 export const parse = text => javascriptLanguage.parser.parse(text).topNode;
 const children = node => { const out = []; for (let c = node?.firstChild; c; c = c.nextSibling) out.push(c); return out; };
 const textOf = (text, node) => text.slice(node.from, node.to);
 const NAMES = ['VariableName', 'VariableDefinition'], FUNCTIONS = ['ArrowFunction', 'MethodDeclaration', 'FunctionDeclaration', 'FunctionExpression', 'Property'];
 
-/** The names of a function's arguments, in order: [node]. */
+/** The names of a function's arguments, in order: [node]. One that is taken apart at once, like [x, y], keeps its place. */
 function paramsOf(node) {
   const list = node.getChild('ParamList');
-  return list ? children(list).filter(n => n.name === 'VariableDefinition') : [];
+  return list ? children(list).filter((n, k, all) => ['(', ','].includes(all[k - 1]?.name) && n.name !== ')') : [];
 }
 /** What calls a function: 'colors' for that of the effect, 'paintBy' for one that is given to it, or null. */
 function callerOf(text, node) {
@@ -64,7 +64,7 @@ function meaningOf(text, node) {
   if (node.name === 'Spread') return is('word', '...');
   if (node.name === 'ArithOp' && WORDS.includes(name)) return is('word');
   if (['export', 'default'].includes(node.name) && node.parent?.name === 'ExportDeclaration') return is('word', 'export default');
-  if (['import', 'const'].includes(node.name)) return is('word');
+  if (['import', 'const', 'let', 'return', 'if', 'for'].includes(node.name)) return is('word');
   if (node.name === 'PropertyName') {
     const object = node.parent.firstChild;
     if (textOf(text, object) === 'Math') return is(MATH.includes(name) ? 'math' : 'other');
@@ -92,21 +92,82 @@ export function callAt(text, top, pos) {
   }
   return null;
 }
+// ------------------------------------------- what does not fit in the calls of helpers
+const FITS = { settings: ['settings', 'object'], function: ['function'], colour: ['colour', 'three'], point: ['point', 'three'], place: ['place', 'list'], picture: ['picture', 'list'], places: ['places', 'list'], list: ['list', 'three', 'places', 'picture'], number: ['number'] };
+const parts = node => children(node).filter(n => !['(', ')', '[', ']', ',', 'LineComment', 'BlockComment'].includes(n.name));
+/** What an expression is for sure: 'number', 'colour', 'function' ..., or null if one would have to run it. */
+function kindOf(text, top, node, depth = 0) {
+  if (!node) return 'nothing';
+  const name = textOf(text, node), sure = { Number: 'number', String: 'text', TemplateString: 'text', ArrowFunction: 'function', FunctionExpression: 'function', ObjectExpression: 'object' }[node.name];
+  if (sure || depth > 5) return sure ?? null;
+  if (node.name === 'ParenthesizedExpression') return kindOf(text, top, parts(node)[0], depth + 1);
+  if (node.name === 'BinaryExpression') return children(node).some(n => n.name === 'ArithOp') && !/['"`]/.test(name) ? 'number' : null;
+  if (node.name === 'ArrayExpression') { const all = parts(node); return all.some(n => n.name === 'Spread') ? null : all.length === 3 && !all.some(n => n.name === 'ArrayExpression') ? 'three' : 'list'; }
+  if (node.name === 'CallExpression' || node.name === 'MemberExpression') {
+    const called = textOf(text, node.firstChild);
+    if (node.name === 'CallExpression') return called.startsWith('Math.') ? 'number' : ALL[called]?.args && !ownNames(text, top).includes(called) ? GIVES[called] ?? 'number' : null;
+    const value = argumentAt(text, node.firstChild) === 'settings' && defaultsIn(text, top)[name.slice(called.length + 1)];
+    return !value ? null : /^-?[\d.]+$/.test(value) ? 'number' : /^\[[^[\]]*\]$/.test(value) && value.split(',').length === 3 ? 'three' : null;
+  }
+  if (node.name !== 'VariableName') return null;
+  const argument = argumentAt(text, node);
+  // What a list gives to a function need not be a light.
+  if (argument) return argument === 'place' ? null : argument === 'settings' ? 'settings' : 'number';
+  const named = [];
+  top.cursor().iterate(n => { if (n.name === 'ImportDeclaration') return false; if (n.name === 'VariableDefinition' && textOf(text, n) === name) named.push(n.node); });
+  if (!named.length) return !Object.hasOwn(ALL, name) ? null : ALL[name].args ? 'function' : GIVES[name] ?? 'number';
+  return named.length === 1 && named[0].nextSibling?.name === 'Equals' ? kindOf(text, top, named[0].nextSibling.nextSibling, depth + 1) : null;
+}
+/** Whether a function gives something back: { answer: kind }, or { answer: 'nothing' } if there is no `return` in it. */
+function answerOf(text, top, node) {
+  const body = node.lastChild;
+  if (body.name !== 'Block') return kindOf(text, top, body);
+  let returns = false;
+  body.cursor().iterate(n => { if (FUNCTIONS.includes(n.name)) return false; if (n.name === 'ReturnStatement') returns = true; });
+  return returns ? null : 'nothing';
+}
+/** The arguments of helpers that cannot be right: [{ name, k, need, line, column }]; `need` is 'answer' or 'return' if the
+ * function there gives the wrong thing, or none. Only what is certain without running the code. */
+export function misfits(text, top = parse(text)) {
+  const out = [], own = ownNames(text, top);
+  let broken = false;
+  top.cursor().iterate(node => {
+    if (node.type.isError) broken = true;
+    if (node.name !== 'CallExpression') return;
+    const name = textOf(text, node.node.firstChild), args = ALL[name]?.args;
+    if (!args || own.includes(name)) return;
+    const given = parts(node.node.lastChild), before = text.slice(0, node.from).split('\n'), least = args.length - (OPTIONAL[name] ?? 0);
+    if (given.some(n => n.name === 'Spread')) return;
+    const k = args.findIndex((arg, i) => { const kind = kindOf(text, top, given[i]); return (given[i] || i < least) && kind && !FITS[needOf(name, arg)].includes(kind); });
+    const found = { name, k, line: before.length, column: before.at(-1).length + 1 };
+    if (k >= 0) return void out.push({ ...found, need: needOf(name, args[k]) });
+    const asked = args.indexOf('colourOf'), answer = asked < 0 || given[asked].name !== 'ArrowFunction' ? null : answerOf(text, top, given[asked]);
+    if (answer && !FITS.colour.includes(answer)) out.push({ ...found, k: asked, need: answer === 'nothing' && given[asked].lastChild.name === 'Block' ? 'return' : 'answer' });
+  });
+  return broken ? [] : out;
+}
+/** Whether something stands after a `return`, where nobody ever comes. */
+export function afterReturn(text, top = parse(text)) {
+  let found = false;
+  top.cursor().iterate(node => { if (node.name === 'ReturnStatement' && node.node.parent.name === 'Block') { let next = node.node.nextSibling; while (next && /Comment|}/.test(next.name)) next = next.nextSibling; if (next) found = true; } });
+  return found;
+}
+
 /** What colors(time, settings) calls its two arguments here: { time, settings }. */
 export function argumentNames(text, top = parse(text)) {
   const out = { time: 'time', settings: 'settings' };
   top.cursor().iterate(node => {
     if (!['MethodDeclaration', 'Property'].includes(node.name) || callerOf(text, node.node) !== 'colors') return;
-    const own = node.name === 'Property' ? node.node.lastChild : node.node, [time, settings] = paramsOf(own).map(p => textOf(text, p));
+    const own = node.node.getChild('ParamList') ? node.node : node.node.lastChild, [time, settings] = paramsOf(own).map(p => textOf(text, p));
     Object.assign(out, time && { time }, settings && { settings });
     return false;
   });
   return out;
 }
-/** Every name the text gives to something. */
+/** Every name the text gives to something. What it imports is not its own. */
 export function ownNames(text, top = parse(text)) {
   const names = new Set();
-  top.cursor().iterate(node => { if (node.name === 'VariableDefinition') names.add(textOf(text, node)); });
+  top.cursor().iterate(node => { if (node.name === 'ImportDeclaration') return false; if (node.name === 'VariableDefinition') names.add(textOf(text, node)); });
   return [...names];
 }
 /** The colours written as three numbers: [{ from, to, colour }], between two places. */

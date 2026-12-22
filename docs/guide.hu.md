@@ -37,7 +37,7 @@ Mindenki ugyanazt a fát vezérli. Ha valaki más vált effektet, az a többiek 
 
 ## Effekt választása
 
-Koppints egy kártyára. A fa körülbelül három másodperc alatt átúszik az új effektbe.
+Koppints egy kártyára. A fa körülbelül egy másodperc alatt átúszik az új effektbe.
 
 Ha be van állítva valódi fényfüzér, egy kapcsoló is megjelenik:
 

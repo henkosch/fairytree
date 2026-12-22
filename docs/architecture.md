@@ -320,7 +320,7 @@ What the server answers. Bodies and answers are JSON (a body needs `Content-Type
 {
   version: '1.0.0',
   set_up: true,                  // false: no lights yet, it plays on simulated strings
-  show: { id: 'candles', params: {}, since: '2026-12-22T17:00:00.000Z', fade_s: 3 },   // id null: lights off. fade_s: how long it blended in
+  show: { id: 'candles', params: {}, since: '2026-12-22T17:00:00.000Z', fade_s: 1 },   // id null: lights off. fade_s: how long it blended in
   shown_s: 754.2,                // for how long it has been on: the clocks of two devices rarely agree
   brightness: 100, flashing: true,
   marks: [],                     // effects that flash on this tree only
