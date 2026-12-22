@@ -41,7 +41,7 @@ if (wanted('trees')) {
   const beside = TREES.map(([, from], k) => `[${k}]trim=start=${from},setpts=PTS-STARTPTS,fps=${FPS},scale=276:-2,setsar=1[t${k}];`).join('') + TREES.map((_, k) => `[t${k}]`).join('') + `hstack=${TREES.length},split[a][b];`;
   ffmpeg(...TREES.flatMap(([id]) => ['-i', path.join(ROOT, 'web', 'clips', id + '.mp4')]), '-filter_complex',
     `${beside}[a]trim=${BLEND}:${LONG},setpts=PTS-STARTPTS,fps=${FPS}[rest];[b]trim=0:${BLEND},setpts=PTS-STARTPTS,fps=${FPS}[start];[rest][start]xfade=duration=${BLEND}:offset=${LONG - 2 * BLEND}`,
-    '-c:v', 'libwebp_anim', '-lossless', '0', '-q:v', '84', '-compression_level', '3', '-loop', '0', path.join(PICTURES, 'trees.webp'));
+    '-c:v', 'libwebp_anim', '-lossless', '0', '-q:v', '85', '-compression_level', '3', '-loop', '0', path.join(PICTURES, 'trees.webp'));
 }
 
 // ------------------------------------------------------------- made-up answers

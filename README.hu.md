@@ -4,7 +4,7 @@
 
 Gyertyák lobognak a fán, leégnek, és valahol máshol kigyúl egy új. Sarki fény hullámzik az ágak körül. A fa tövében egy kis sárkány alszik, és minden lélegzeténél felizzik a pocakja. A Magic Fairy Tree több mint hetven ilyen jelenetet tud lejátszani egy igazi karácsonyfa fényfüzérein. Tudja, melyik égő hol lóg, ezért nála a láng tényleg felfelé kúszik, az üstökös körbemegy, a hó pedig a csúcstól lefelé hull.
 
-![Négy fa egymás mellett: piros, krém és zöld szalagok, sarki fény, tűzijáték és egy vörös lávalámpa](docs/pictures/trees.webp)
+![Négy fa egymás mellett: rózsaszín és türkiz fénypengék, széltől felcsapó lángok, emelkedő kék ár, jeges és zöld fénygyűrűk](docs/pictures/trees.webp)
 
 ## [Próbáld ki most, a böngésződben](https://henkosch.github.io/magic-fairy-tree/)
 

@@ -4,7 +4,7 @@
 
 Candles that flicker, burn down, and are lit again somewhere else. Northern lights that fold around the branches. A small dragon asleep at the foot of the tree, its belly glowing with every breath. Magic Fairy Tree plays more than seventy such scenes on the LED strings of a real Christmas tree. It knows where every single light hangs, so a flame climbs, a comet goes round, and snow falls from the top to the bottom.
 
-![Four trees side by side: a waltz of red, cream and green ribbons, northern lights, fireworks, and a red lava lamp](docs/pictures/trees.webp)
+![Four trees side by side: blades of pink and turquoise light, flames in a gust of wind, a rising blue flood, and rings of ice and green](docs/pictures/trees.webp)
 
 ## [Try it now in your browser](https://henkosch.github.io/magic-fairy-tree/)
 
