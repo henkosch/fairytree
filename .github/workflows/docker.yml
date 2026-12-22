@@ -77,7 +77,8 @@ jobs:
 
           mkdir proxy && cd proxy
           # The two files as they are in the guide, without encryption, for which this computer has no name.
-          awk '/^```yaml/{on=1;next} /^```/{on=0} on' ../docs/security.md > compose.yml
+          # Port 443 is sometimes taken on GitHub's computers, and not needed here.
+          awk '/^```yaml/{on=1;next} /^```/{on=0} on' ../docs/security.md | sed 's/, "443:443"//' > compose.yml
           awk '/^```caddy/{on=1;next} /^```/{on=0} on' ../docs/security.md | sed 's/^tree.example.com/http:\/\/tree.example.com/; /tls internal/d' > Caddyfile
           cat compose.yml Caddyfile
           docker compose up -d
