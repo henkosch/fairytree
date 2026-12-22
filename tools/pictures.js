@@ -73,6 +73,8 @@ const faking = answers => `{
 /** Opens a tool of the menu by the key of its name. */
 const openTool = key => `(async () => { const { t } = await import('./app/i18n.js'); document.querySelector('#menuButton').click();
   [...document.querySelectorAll('#menu button')].find(b => b.textContent === t('${key}')).click(); })()`;
+/** Waits until something is there. */
+const thereIs = selector => `new Promise(done => { const wait = setInterval(() => { if (document.querySelector('${selector}')) { clearInterval(wait); done(); } }, 100); })`;
 const click = selector => `document.querySelector('${selector}').click()`;
 const post = (what, body) => `fetch('api/${what}', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: ${JSON.stringify(JSON.stringify(body))} })`;
 const below = (selector, by = 0) => `{ const side = document.querySelector('#side'), box = getComputedStyle(side).overflowY === 'auto' ? side : document.scrollingElement;
@@ -105,6 +107,7 @@ const STILLS = [
   { name: 'guide-tuning', address: '?demo#show=galaxy&core=ff8c28&arm=ff2850', size: { ...PHONE, height: 980 }, act: [click('#tune')], live: true },
   { name: 'guide-lab', half: 'list', address: '?demo#show=blaze_gusty', size: PHONE, before: MINE, act: [openTool('lab.title')] },
   { name: 'guide-lab', half: 'layers', address: '?demo#show=r-hearth', size: PHONE, act: [click('#tune'), below('.labtop', 0)] },
+  { name: 'guide-code', address: '?demo', size: WIDE, act: [openTool('code.title'), thereIs('.code-host'), click('.code-tabs button:nth-child(2)'), click('.code-list button:last-child'), 'new Promise(done => { const wait = setInterval(() => { if (view3d.seconds() > 14.5 && view3d.seconds() < 20) { clearInterval(wait); done(); } }, 100); })'], live: true },
   { name: 'guide-groups', address: './', size: PHONE, act: [...playing('echoes_3d', ...FAVOURITES.map(id => post('favourite', { id, on: true }))), openTool('groups.title'), click('#toolBox .item'), below('#toolTitle', 14)] },
   { name: 'guide-timetable', address: './', size: PHONE, act: [...FAVOURITES.map(id => post('favourite', { id, on: true })), post('timetable', { on: true, slots: [slot('07:00', { group: 'g-calm' }, 70), slot('16:00', { group: 'favourites' }, 100, 3), slot('22:00', { group: 'g-night' }, 40, 30), slot('23:30', null, 100)] }),
     'location.reload()', openTool('timetable.title'), below('#toolTitle', 14)] },

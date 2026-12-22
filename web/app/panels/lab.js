@@ -123,7 +123,7 @@ export function open(box, { connection, page, t, again, playing }) {
   function toList() {
     if (!recipe) return;                 // it was deleted, and the list is there already
     const focus = `own-${draft ?? id}`;
-    id = recipe = draft = null; past = []; ahead = []; asking = opened = null; adding = away = refused = untouched = false;
+    id = recipe = draft = null; past = []; ahead = []; asking = opened = null; templatesOpen = adding = away = refused = untouched = false;
     say(); draw(focus);
   }
   function remove(k) {

@@ -361,7 +361,11 @@ let goingUp = false;
 function goUp() { if (history.state?.inside && !goingUp) { goingUp = true; history.back(); } }
 function goInside(up, name) {
   inner = up; wayUp(name);
-  if (!history.state?.inside) { outer = scroller().scrollTop; history.pushState({ tool: true, inside: true }, ''); scroller().scrollTop = 0; }
+  if (!history.state?.inside) {
+    outer = scroller().scrollTop;
+    history.scrollRestoration = 'manual';      // for this step only: we scroll back ourselves
+    history.pushState({ tool: true, inside: true }, ''); scroller().scrollTop = 0;
+  }
 }
 let named = false;               // whether the button at the top leads one level up
 function wayUp(name) { named = !!name; $('toolBack').lastElementChild.textContent = name || t('ui.back'); }

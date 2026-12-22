@@ -40,26 +40,31 @@ const LOOK = cm.EditorView.theme({
   '.cm-diagnostic-error': { borderLeft: '4px solid #ffb4a8' },
 }, { dark: true });
 
-/** `box` gets the editor. `changed(text)` is called when a person changed the text,
+/** Whom the editor talks to. Its state outlives it (see close), and the next one goes on with it. */
+let hooks = {};
+const quiet = cm.Annotation.define();
+
+/** `box` gets the editor. `was` is what close() of the one before gave: then its text and undo are there again. `changed(text)` is called when a person changed the text,
  * not when the page did. `complete()` gives [{ label, detail, info, write(from, to) }] to choose from while typing.
  * `covered()` is how much of the window something else covers at the top. */
-export function createEditor(box, { text, label, phrases, changed, complete, covered }) {
-  const root = box.attachShadow({ mode: 'open' }), quiet = cm.Annotation.define();
+export function createEditor(box, { text, was, label, phrases, changed, complete, covered }) {
+  hooks = { changed, complete, covered };
+  const root = box.attachShadow({ mode: 'open' });
   const suggest = context => {
     const word = context.matchBefore(/[\w$]+/);
     if (!word || (word.from === word.to && !context.explicit) || /\.\s*$/.test(context.state.sliceDoc(Math.max(0, word.from - 2), word.from))) return null;
-    return { from: word.from, validFor: /^[\w$]*$/, options: complete().map(({ write, ...o }) => ({ ...o, type: 'function', apply: (view, option, from, to) => write(from, to) })) };
+    return { from: word.from, validFor: /^[\w$]*$/, options: hooks.complete().map(({ write, ...o }) => ({ ...o, type: 'function', apply: (view, option, from, to) => write(from, to) })) };
   };
   const make = doc => cm.EditorState.create({ doc, extensions: [
     cm.lineNumbers(), cm.highlightActiveLineGutter(), cm.highlightSpecialChars(), cm.history(), cm.drawSelection(), cm.indentOnInput(), cm.bracketMatching(), cm.closeBrackets(),
     cm.highlightActiveLine(), cm.highlightSelectionMatches(), cm.search({ top: matchMedia('(min-width:1250px)').matches }), cm.lintGutter(), cm.javascript(), cm.syntaxHighlighting(COLOURS), LOOK, cm.autocompletion({ override: [suggest] }),
-    cm.EditorView.scrollMargins.of(() => ({ top: covered() })), cm.EditorState.phrases.of(phrases), cm.EditorState.tabSize.of(2), cm.EditorView.lineWrapping,
+    cm.EditorView.scrollMargins.of(() => ({ top: hooks.covered() })), cm.EditorState.phrases.of(phrases), cm.EditorState.tabSize.of(2), cm.EditorView.lineWrapping,
     cm.EditorView.contentAttributes.of({ 'aria-label': label, spellcheck: 'false', autocorrect: 'off', autocapitalize: 'off' }),
     // Tab indents. Who has no mouse leaves the field with Escape, then Tab; the editor sees to that.
     cm.keymap.of([...cm.closeBracketsKeymap, ...cm.defaultKeymap, ...cm.searchKeymap, ...cm.historyKeymap, ...cm.completionKeymap, ...cm.lintKeymap, cm.indentWithTab]),
-    cm.EditorView.updateListener.of(u => { if (u.docChanged && !u.transactions.some(tr => tr.annotation(quiet))) changed(u.state.doc.toString()); }),
+    cm.EditorView.updateListener.of(u => { if (u.docChanged && !u.transactions.some(tr => tr.annotation(quiet))) hooks.changed(u.state.doc.toString()); }),
   ] });
-  const view = new cm.EditorView({ state: make(text), parent: root, root });
+  const view = new cm.EditorView({ state: was ?? make(text), parent: root, root });
   // Escape closes what is open in the editor, or lets Tab out; it does not close the tool.
   box.addEventListener('keydown', e => { if (e.key === 'Escape') e.stopPropagation(); });
   const doc = () => view.state.doc;
@@ -81,6 +86,7 @@ export function createEditor(box, { text, label, phrases, changed, complete, cov
     undo: () => cm.undo(view), redo: () => cm.redo(view),
     can: () => ({ undo: cm.undoDepth(view.state) > 0, redo: cm.redoDepth(view.state) > 0 }),
     focus: () => view.focus(),
-    close: () => view.destroy(),
+    /** Ends it, and gives what another one can go on with. */
+    close() { const { state } = view; view.destroy(); return state; },
   };
 }
