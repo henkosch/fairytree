@@ -1,8 +1,8 @@
 /* What comes out of the sandbox (frame.html) was made by code nobody has to
  * trust. Everything the page uses of it goes through here. */
-import { ownEffect } from '../../shared/own-effects.js';
-import { refusal } from '../../shared/reasons.js';
-import REASONS from '../../locales/en/own.js';
+import { ownEffect } from './own-effects.js';
+import { refusal } from './reasons.js';
+import REASONS from '../locales/en/own.js';
 
 const LONGEST = 20000, LONGEST_MESSAGE = 500;
 const isObject = v => !!v && typeof v === 'object' && !Array.isArray(v);
