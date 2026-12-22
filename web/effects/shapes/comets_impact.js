@@ -38,6 +38,7 @@ function impact(t, p) {
 
 export default {
   id: 'comets_impact',
+  mood: 'party',
   flashes: true,
   defaults: IMPACT,
   colors: impact,

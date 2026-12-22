@@ -63,14 +63,17 @@ function surging(t, p) {
 
 export default [{
   id: 'aurora',
+  mood: 'calm',
   defaults: AURORA,
   colors: aurora,
 }, {
   id: 'aurora_3d',
+  mood: 'calm',
   defaults: AURORA,
   colors: aurora3d,
 }, {
   id: 'aurora_surging',
+  mood: 'calm',
   defaults: SURGING,
   colors: surging,
 }];

@@ -49,6 +49,7 @@ function flask(t, p) {
 
 export default {
   id: 'flask',
+  mood: 'party',
   defaults: FLASK,
   colors: flask,
 };

@@ -53,6 +53,7 @@ function snow3d(t, p) {
 
 export default {
   id: 'snow_3d',
+  mood: 'calm',
   defaults: SNOW_3D,
   colors: snow3d,
 };

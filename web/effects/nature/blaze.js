@@ -54,10 +54,12 @@ function blazeGusty(t, p) {
 
 export default [{
   id: 'blaze',
+  mood: 'calm',
   defaults: BLAZE,
   colors: blaze,
 }, {
   id: 'blaze_gusty',
+  mood: 'party',
   defaults: BLAZE_GUSTY,
   colors: blazeGusty,
 }];

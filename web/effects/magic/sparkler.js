@@ -35,6 +35,7 @@ function sparkler(t, p) {
 
 export default {
   id: 'sparkler',
+  mood: 'party',
   defaults: SPARKLER,
   colors: sparkler,
 };

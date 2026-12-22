@@ -29,6 +29,7 @@ function blades(t, p) {
 
 export default {
   id: 'blades',
+  mood: 'party',
   defaults: BLADES,
   colors: blades,
 };

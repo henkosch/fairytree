@@ -48,10 +48,12 @@ function smokePuff(t, p) {
 
 export default [{
   id: 'smoke',
+  mood: 'calm',
   defaults: SMOKE,
   colors: smoke,
 }, {
   id: 'smoke_puff',
+  mood: 'calm',
   defaults: SMOKE_PUFF,
   colors: smokePuff,
 }];

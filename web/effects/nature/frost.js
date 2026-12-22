@@ -51,6 +51,7 @@ function frost(t, p) {
 
 export default {
   id: 'frost',
+  mood: 'party',
   defaults: FROST,
   colors: frost,
 };

@@ -45,6 +45,7 @@ function snow(t, p) {
 
 export default {
   id: 'snow',
+  mood: 'calm',
   defaults: SNOW,
   colors: snow,
 };

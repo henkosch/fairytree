@@ -43,6 +43,7 @@ function fairy(t, p) {
 
 export default {
   id: 'fairy',
+  mood: 'calm',
   defaults: FAIRY,
   colors: fairy,
 };

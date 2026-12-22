@@ -80,6 +80,7 @@ function sea(t, p) {
 
 export default {
   id: 'sea',
+  mood: 'calm',
   defaults: SEA,
   colors: sea,
 };

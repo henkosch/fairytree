@@ -77,10 +77,12 @@ function starforge3d(t, p) {
 
 export default [{
   id: 'starforge',
+  mood: 'party',
   defaults: STARFORGE,
   colors: starforge,
 }, {
   id: 'starforge_3d',
+  mood: 'party',
   defaults: STARFORGE,
   colors: starforge3d,
 }];

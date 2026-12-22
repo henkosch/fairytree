@@ -76,11 +76,13 @@ function fireflies(t, p, G, homes) {
 
 export default [{
   id: 'fireflies',
+  mood: 'calm',
   defaults: FIREFLIES,
   colors: (t, p) => fireflies(t, p, likeFirst(p), likeFirst(p)),
   forString: (p, n) => ({ ...p, seed: p.seed + n - 1 }),
 }, {
   id: 'fireflies_3d',
+  mood: 'calm',
   defaults: { ...FIREFLIES, count: 60 },
   colors: (t, p) => fireflies(t, p, geo(p), landmarks),
 }];

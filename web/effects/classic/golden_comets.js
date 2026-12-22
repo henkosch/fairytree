@@ -32,10 +32,12 @@ function comets3d(t, p) {
 
 export default [{
   id: 'golden_comets',
+  mood: 'party',
   defaults: COMETS,
   colors: comets,
 }, {
   id: 'golden_comets_3d',
+  mood: 'calm',
   defaults: COMETS,
   colors: comets3d,
 }];

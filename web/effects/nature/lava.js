@@ -33,6 +33,7 @@ function lava(t, p) {
 
 export default {
   id: 'lava',
+  mood: 'calm',
   defaults: LAVA,
   colors: lava,
 };

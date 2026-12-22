@@ -28,6 +28,7 @@ function galaxy(t, p) {
 
 export default {
   id: 'galaxy',
+  mood: 'calm',
   defaults: GALAXY,
   colors: galaxy,
 };

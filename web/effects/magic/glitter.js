@@ -46,10 +46,12 @@ function glitterWave(t, p) {
 
 export default [{
   id: 'glitter',
+  mood: 'party',
   defaults: GLITTER,
   colors: glitter,
 }, {
   id: 'glitter_wave',
+  mood: 'party',
   defaults: GLITTER_WAVE,
   colors: glitterWave,
 }];

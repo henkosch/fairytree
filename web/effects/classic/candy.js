@@ -52,14 +52,17 @@ function candyWave(t, p) {
 
 export default [{
   id: 'candy_waltz',
+  mood: 'calm',
   defaults: CANDY,
   colors: candy,
 }, {
   id: 'candy_waltz_3d',
+  mood: 'calm',
   defaults: CANDY,
   colors: candy3d,
 }, {
   id: 'candy_wave',
+  mood: 'party',
   defaults: CANDY_WAVE,
   colors: candyWave,
 }];

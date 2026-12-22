@@ -52,18 +52,22 @@ function sparkle3d(t, p) {
 
 export default [{
   id: 'aurora_sparkle',
+  mood: 'calm',
   defaults: SPARKLE,
   colors: sparkle,
 }, {
   id: 'aurora_sparkle_3d',
+  mood: 'calm',
   defaults: SPARKLE,
   colors: sparkle3d,
 }, {
   id: 'aurora_stardust',
+  mood: 'calm',
   defaults: STARDUST,
   colors: sparkle,
 }, {
   id: 'aurora_stardust_3d',
+  mood: 'calm',
   defaults: STARDUST,
   colors: sparkle3d,
 }];

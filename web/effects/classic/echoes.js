@@ -54,10 +54,12 @@ function echoes3d(t, p) {
 
 export default [{
   id: 'echoes',
+  mood: 'party',
   defaults: ECHOES,
   colors: echoes,
 }, {
   id: 'echoes_3d',
+  mood: 'party',
   defaults: ECHOES,
   colors: echoes3d,
 }];

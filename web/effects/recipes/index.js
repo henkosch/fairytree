@@ -25,12 +25,12 @@ export const RECIPES = [
     { block: 'lights', direction: 'up', count: 6, colors: ['#ff7814', '#ff961e'], size: 1.3, tail: 0.5, speed: 0.4, seed: 3 },
   ] },
   // One warm light with a long trail, in a cold white world.
-  { id: 'r-sleigh', name: 'Sleigh Ride', layers: [
+  { id: 'r-sleigh', mood: 'calm', name: 'Sleigh Ride', layers: [
     { block: 'background', colors: ['#00145a', '#000a32'], strength: 0.25 },
     { block: 'snow', colors: ['#c8dcff', '#5a82ff'], amount: 0.45, size: 0.9, seed: 2 },
     { block: 'lights', direction: 'around', count: 1, colors: ['#ffa028', '#ff3c14'], size: 1.4, tail: 4, speed: 0.8, seed: 4 },
   ] },
-  { id: 'r-rain_lake', name: 'Rain on the Lake', layers: [
+  { id: 'r-rain_lake', mood: 'calm', name: 'Rain on the Lake', layers: [
     { block: 'background', colors: ['#001e78', '#005064', '#0a0a5a'], strength: 0.25 },
     { block: 'rings', colors: ['#28a0ff', '#00d2be', '#6e5aff'], rims: 2, fill: 0, amount: 0.6, strength: 1 },
     { block: 'sparkle', colors: ['#c8f0ff'], amount: 0.5, gather: 0.5 },

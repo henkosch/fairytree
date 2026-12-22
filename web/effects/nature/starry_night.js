@@ -31,6 +31,7 @@ function night(t, p) {
 
 export default {
   id: 'night',
+  mood: 'calm',
   defaults: NIGHT,
   colors: night,
 };

@@ -38,6 +38,7 @@ function orbits(t, p) {
 
 export default {
   id: 'orbits',
+  mood: 'calm',
   defaults: ORBITS,
   colors: orbits,
 };

@@ -35,6 +35,7 @@ function flood(t, p) {
 
 export default {
   id: 'flood',
+  mood: 'calm',
   defaults: FLOOD,
   colors: flood,
 };

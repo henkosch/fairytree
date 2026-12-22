@@ -27,6 +27,7 @@ function rings(t, p) {
 
 export default {
   id: 'rings',
+  mood: 'party',
   defaults: RINGS,
   colors: rings,
 };

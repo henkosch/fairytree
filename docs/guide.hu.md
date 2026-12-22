@@ -16,7 +16,7 @@ A felület bármelyik, ugyanazon a hálózaton lévő telefonról vagy számít�
 - **‹ és ›** a futó effekt neve mellett: vissza az előző effekthez, illetve előre. Amin éppen dolgozol, az egy lépésnek számít, akármennyit változtatsz rajta. Az utolsó után a **›** a következő kártyára lép. A visszalépés a valódi fán is látszik, kivéve, ha a **Csak itt** van bekapcsolva.
 - **Gombok a képen:** a képernyőn látható fa kiválasztása, videó készítése, szünet és teljes képernyő. A szünet csak a képernyőn látható fát állítja meg, a valódit nem.
 - **Be és Fényerő:** az egész fára vonatkozik. A változás lágy átmenettel történik.
-- **Szűrők:** Mind, Nyugis, Bulis, Éjszakai és Kedvencek (a csillag).
+- **Szűrők:** Mind, Nyugis, Bulis, Éjszakai és Kedvencek (a csillag). A kártyán is látszik, melyik effekt melyik csoportba tartozik.
 - **Kártyák:** minden effektnek van egy rövid videója és leírása. A ceruza az effekt szerkesztését nyitja meg, a csillag a kedvencek közé teszi.
 
 Négy gomb vezet az oldal részeihez. Telefonon alul, széles képernyőn jobb oldalt felül találhatók.

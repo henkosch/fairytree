@@ -50,6 +50,7 @@ function fireworks(t, p) {
 
 export default {
   id: 'fireworks',
+  mood: 'party',
   flashes: true,
   defaults: FIREWORKS,
   colors: fireworks,

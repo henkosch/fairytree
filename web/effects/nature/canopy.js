@@ -26,6 +26,7 @@ function canopy(t, p) {
 
 export default {
   id: 'canopy',
+  mood: 'calm',
   defaults: CANOPY,
   colors: canopy,
 };

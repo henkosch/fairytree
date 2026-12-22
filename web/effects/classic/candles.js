@@ -174,16 +174,19 @@ const forString = (p, n) => ({ ...p, seed: p.seed + 508 * (n - 1) });
 
 export default [{
   id: 'candles',
+  mood: 'calm',
   defaults: CANDLES,
   colors: (t, p) => candles(t, p, likeFirst(p)),
   forString,
 }, {
   id: 'candles_3d',
+  mood: 'calm',
   defaults: CANDLES,
   colors: (t, p) => candles(t, p, geo(p)),
   forString,
 }, {
   id: 'candles_drafty',
+  mood: 'calm',
   defaults: DRAFTY,
   colors: drafty,
   forString,

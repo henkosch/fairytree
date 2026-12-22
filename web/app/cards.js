@@ -62,19 +62,19 @@ export function createCards(box, { act, clipOf, t }) {
     card.innerHTML = `
       <button class="pick" type="button">
         <span class="shot"><img loading="lazy" decoding="async" alt="" width="360" height="480"><video muted loop playsinline preload="none" tabindex="-1" aria-hidden="true"></video><span class="badge"></span></span>
-        <b></b><small></small>
+        <b></b><small class="kind"></small><small class="flash"></small>
       </button>
       <button class="star" type="button"><svg aria-hidden="true"><use href="#i-star"/></svg></button>
       <button class="star pencil" type="button"><svg aria-hidden="true"><use href="#i-pen"/></svg></button>
       <p></p>`;
-    const pencil = card.querySelector('.pencil'), [pick, star, shot, img, video, badge, name, flash, story] = ['.pick', '.star', '.shot', 'img', 'video', '.badge', 'b', 'small', 'p'].map(s => card.querySelector(s));
+    const pencil = card.querySelector('.pencil'), [pick, star, shot, img, video, badge, name, kind, flash, story] = ['.pick', '.star', '.shot', 'img', 'video', '.badge', 'b', '.kind', '.flash', 'p'].map(s => card.querySelector(s));
     img.onerror = () => { const c = cards.get(id); missing.add(c.clip); picture(c, null); };
     video.muted = true;
     video.addEventListener('playing', () => video.classList.add('runs'));
     pick.onclick = () => act.play(id);
     pencil.onclick = () => act.edit(id);
     star.onclick = () => act.star(id, !state.favourites.includes(id));
-    cards.set(id, { show, clip: undefined, drawn: null, img, video, card, pick, star, pencil, shot, badge, name, flash, story, mood: effect.mood });
+    cards.set(id, { show, clip: undefined, drawn: null, img, video, card, pick, star, pencil, shot, badge, name, kind, flash, story, mood: effect.mood });
     label(id);
   }
   /** Gives a card its video, or a drawing while it has none. */
@@ -126,9 +126,11 @@ export function createCards(box, { act, clipOf, t }) {
     return shown;
   }
   function label(id) {
-    const { show, name, story, flash, star, pencil } = cards.get(id), { effect } = show, title = titleOf(id), of = effect.id;
+    const { show, name, story, kind, flash, star, pencil } = cards.get(id), { effect } = show, title = titleOf(id), of = effect.id;
     name.textContent = title;
     story.textContent = show.titles ? spoken(show.stories) ?? t('ui.own_code') : show.name && effect.defaults.recipe ? t('ui.own_effect') : show.name ? t('profiles.from', { title: titleOf(of) }) : t(`effects.${of}.story`);
+    // The same words as on the buttons above the cards.
+    kind.textContent = effect.mood ? t(`ui.mood_${effect.mood}`) : ''; kind.dataset.mood = effect.mood ?? '';
     flash.textContent = show.flashes ? t('ui.flashes') : '';
     star.setAttribute('aria-label', t('ui.favourite', { title }));
     pencil.title = t('ui.edit_it', { name: title }); pencil.setAttribute('aria-label', pencil.title);

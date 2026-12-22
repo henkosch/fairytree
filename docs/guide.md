@@ -16,7 +16,7 @@ Open the page in the browser of any phone or computer on the same network, at `h
 - **‹ and ›** beside the name of what plays: back to what was on before, and forward again. An effect you were working on counts as one step, however much you changed. After the last one, **›** goes on to the next card. Going back also shows on the real tree, unless **Only here** is on.
 - **Buttons on the picture:** choose the tree on the screen, record a video, pause, full screen. Pause only stops the tree on the screen, not the real one.
 - **On and Brightness** apply to the whole tree. Changes fade softly.
-- **Filters:** All, Calm, Party, Night and Favourites (the star).
+- **Filters:** All, Calm, Party, Night and Favourites (the star). Each card says which one it belongs to.
 - **Cards:** every effect has a short video and a description. The pencil opens an effect for changing, the star makes it a favourite.
 
 Four buttons lead to the parts of the page. On a phone they are at the bottom, on a wide screen at the top right.
