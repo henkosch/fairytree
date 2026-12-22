@@ -3,6 +3,11 @@
  * A file is written beside the old one, then takes its place, so a power cut
  * leaves either the old or the new one, never half. The one before is kept as
  * .bak, and used if the file is damaged all the same.
+ *
+ * settings.json is different, because of the password in it. An older copy would
+ * be a door with the old lock, or none. So its .bak is no older: every change is
+ * written there first. Without a whole copy the settings are not guessed at,
+ * reading them fails.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -48,14 +53,13 @@ export function openStore(folder) {
   function read(name) {
     const file = place(name), now = load(name, file);
     if (now) return now.value;
-    if (now === null) {
-      const before = load(name, file + '.bak');
-      // Without the settings nobody would know that there is a password.
-      if (name === 'settings' && !before) throw new Error('settings.json is damaged and has no copy: repair it or delete it');
+    const before = load(name, file + '.bak'), isSettings = name === 'settings';
+    if (now === null || (isSettings && before !== undefined)) {
+      if (isSettings && !before) throw new Error('settings.json is damaged, and so is its copy. To start afresh: node tools/password.js, or with --remove for no password');
       log(`${name}.json is damaged,`, before ? 'using the copy before it' : 'going on without it');
       try {
         // Kept for its owner: it may be an edit by hand with a comma missing.
-        fs.copyFileSync(file, file + '.damaged');
+        if (now === null) fs.copyFileSync(file, file + '.damaged');
         if (before) replace(file, before.value);
       } catch (e) { log(`${name}.json cannot be repaired:`, e.message); }
       if (before) return before.value;
@@ -65,7 +69,9 @@ export function openStore(folder) {
 
   function write(name, value) {
     fs.mkdirSync(folder, { recursive: true });
-    const file = place(name), before = load(name, file);
+    const file = place(name);
+    if (name === 'settings') { replace(file + '.bak', value); replace(file, value); return; }
+    const before = load(name, file);
     // Only a whole file may take the place of the copy.
     if (before) replace(file + '.bak', before.value);
     replace(file, value);
@@ -81,7 +87,10 @@ export function openStore(folder) {
 }
 
 function replace(file, value) {
-  const out = fs.openSync(file + '.tmp', 'w');
+  // What is in the settings is nobody else's business. (Windows has its own rules for that.)
+  const secret = path.basename(file).startsWith('settings.');
+  if (secret) fs.rmSync(file + '.tmp', { force: true });
+  const out = fs.openSync(file + '.tmp', 'w', secret ? 0o600 : 0o666);
   try {
     // Until all of it is written, or an error: on a full disk one write may store only a part.
     fs.writeFileSync(out, Buffer.from(JSON.stringify(value, null, 2) + '\n'));

@@ -1,0 +1,14 @@
+<?xml version="1.0"?>
+<!-- Runs a program without a window, and again whenever it ends. The scheduled
+     task of tools/install.js starts it:  wscript.exe windows-start.wsf PROGRAM ARGUMENTS...
+     Windows' own script language, because everything else flashes a window. -->
+<job>
+<script language="JScript"><![CDATA[
+var shell = new ActiveXObject('WScript.Shell'), words = [];
+for (var i = 0; i < WScript.Arguments.length; i++) words.push('"' + WScript.Arguments(i) + '"');
+while (true) {
+  shell.Run(words.join(' '), 0, true);
+  WScript.Sleep(3000);
+}
+]]></script>
+</job>

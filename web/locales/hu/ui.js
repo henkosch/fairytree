@@ -69,4 +69,7 @@ export default {
   stopped: 'Villog, ezért lekerült a fáról: {title}.',
   not_saved: 'Ezt most nem sikerült elmenteni. Próbáld meg újra.',
 
+  offer: 'Ez egy szimulált fa. A tiéden is van fényfüzér? Az is tudja ugyanezt.',
+  offer_yes: 'Beállítom a füzéreimet',
+  offer_later: 'Később',
 };

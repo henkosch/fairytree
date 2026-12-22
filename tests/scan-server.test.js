@@ -161,3 +161,17 @@ test('whoever told the direction wrong can take it back', { timeout: 20000 }, as
   assert.deepEqual(now(await post('settle', { clockwise: false })), ['told', false]);
   assert.deepEqual((await get('scan/map')).layout, tree(false).layout);
 });
+
+test('whoever said the direction when setting up the lights is not asked again', { timeout: 60000 }, async () => {
+  await stop();
+  // One phone cannot tell a tree from its mirror image.
+  const truth = naturalTree({ leds: [60], clockwise: true, seed: 3 }), [phone] = phonesAround(truth, [0]);
+  fs.writeFileSync(path.join(DATA, 'layout.json'), JSON.stringify({ ...naturalTree({ leds: [60] }), wound: { from: 'bottom', clockwise: true }, guessed: true }));
+  fs.writeFileSync(path.join(SCANS, 'w.json'), JSON.stringify({ id: 'w', name: 'w.mov', size: 1, leds: [60], state: 'ready', view: viewOf(truth, phone) }));
+  fs.writeFileSync(path.join(SCANS, 'list.json'), JSON.stringify({ ids: ['w'] }));
+  fs.writeFileSync(path.join(SCANS, 'map.json'), '{}');
+  const { get, post } = await start(), { map } = await once(get, state => state.map);
+  assert.equal(map.clockwise, true);
+  assert.notEqual(map.mirror, 'ask');
+  if (map.mirror) assert.equal((await post('settle', { clockwise: false })).map.clockwise, false, 'and it can be taken back');
+});

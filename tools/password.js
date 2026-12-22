@@ -13,7 +13,8 @@ import { SHORTEST, setPassword } from '../server/sign-in.js';
 import { openStore } from '../server/store.js';
 
 const { values: { data, remove } } = parseArgs({ options: { data: { type: 'string', default: process.env.TREE_DATA }, remove: { type: 'boolean' } } });
-const store = openStore(path.resolve(data || path.join(import.meta.dirname, '..', 'data')));
+const folder = path.resolve(data || path.join(import.meta.dirname, '..', 'data')), store = openStore(folder);
+console.error('The settings are in', folder);
 
 /** Asks without showing what is typed. */
 function ask(question) {
@@ -31,6 +32,8 @@ if (password !== null && password.length < SHORTEST) {
   console.error('That is too short. Nothing was changed.');
   process.exitCode = 1;
 } else {
-  await setPassword(store, password);
+  let settings;
+  try { settings = store.read('settings'); } catch (e) { console.error('They were damaged, and start afresh.'); settings = {}; }
+  await setPassword(store, password, settings);
   console.error(remove ? 'The password is gone.' : 'The password is set.');
 }

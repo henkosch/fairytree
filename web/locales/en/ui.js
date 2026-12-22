@@ -69,4 +69,7 @@ export default {
   stopped: '"{title}" flashes, so it was taken off the tree.',
   not_saved: 'That could not be saved. Try it again.',
 
+  offer: 'This is a simulated tree. Do you have lights on yours? They can play the same.',
+  offer_yes: 'Set up my lights',
+  offer_later: 'Later',
 };

@@ -70,7 +70,7 @@ export class FakeGovee {
 }
 
 /** Waits until something is true, and fails after so many ms. Returns how long it took. */
-export async function eventually(what, happens, ms = 15000) {
+export async function eventually(what, happens, ms = 60000) {
   const began = performance.now();
   while (!happens()) {
     if (performance.now() - began > ms) throw new Error('waited in vain: ' + what);

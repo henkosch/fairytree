@@ -15,14 +15,13 @@ import { log } from './log.js';
 
 export const SHORTEST = 8;
 const COOKIE = 'tree', YEAR_S = 365 * 24 * 3600;
-const FREE_TRIES = 3, LONGEST_WAIT_S = 60, MOST_WAITING = 5, MOST_REMEMBERED = 1000;
+const FREE_TRIES = 3, LONGEST_WAIT_S = 60, MOST_REMEMBERED = 1000;
 const LOCALES = path.join(import.meta.dirname, '..', 'web', 'locales');
 
 const hashOf = (password, salt) => promisify(scrypt)(password.normalize('NFC'), salt, 32, { N: 2 ** 15, r: 8, p: 1, maxmem: 64 * 1024 * 1024 });
 
 /** Sets the password, or removes it with null. */
-export async function setPassword(store, password) {
-  const { password: old, ...settings } = store.read('settings');
+export async function setPassword(store, password, { password: old, ...settings } = store.read('settings')) {
   if (password !== null) {
     const salt = randomBytes(16).toString('base64');
     settings.password = { salt, hash: (await hashOf(password, salt)).toString('base64'), key: randomBytes(32).toString('base64') };
@@ -59,10 +58,13 @@ function guessedWrong(who) {
   guesses.set(who, { wrong, until: now() + wait });
 }
 
-let queue = Promise.resolve(), waiting = 0;
-/** One at a time: every check takes a tenth of a second of the computer that plays the tree. */
+let queue = Promise.resolve();
+const waiting = new Set();
+/** One at a time: every check takes a tenth of a second of the computer that
+ * plays the tree. And one per address: many guessing at once only make the
+ * others wait a little, they do not keep them out. */
 async function check(given, password, who) {
-  waiting++;
+  waiting.add(who);
   const mine = queue.then(async () => {
     if (waitFor(who)) return false;
     const right = same(await hashOf(given, password.salt), Buffer.from(password.hash, 'base64'));
@@ -70,7 +72,7 @@ async function check(given, password, who) {
     return right;
   });
   queue = mine.catch(() => {});
-  try { return await mine; } finally { waiting--; }
+  try { return await mine; } finally { waiting.delete(who); }
 }
 
 // -------------------------------------------------------------------- page
@@ -81,17 +83,18 @@ async function texts(req) {
   const language = wanted.find(l => ours.includes(l)) || 'en';
   return { language, t: (await import(`../web/locales/${language}/sign_in.js`)).default };
 }
-export async function signInPage(req, res, status = 401, trouble = '', values = {}) {
-  const { language, t } = await texts(req);
-  const note = trouble && t[trouble].replace(/\{(\w+)\}/g, (all, key) => values[key]);
-  send(res, status, `<!DOCTYPE html>
+const head = language => `<!DOCTYPE html>
 <html lang="${language}">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Magic Fairy Tree</title>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="sign-in.css">
-<form method="post" action="sign-in">
+`;
+export async function signInPage(req, res, status = 401, trouble = '', values = {}) {
+  const { language, t } = await texts(req);
+  const note = trouble && t[trouble].replace(/\{(\w+)\}/g, (all, key) => values[key]);
+  send(res, status, `${head(language)}<form method="post" action="sign-in">
   <h1>Magic Fairy Tree</h1>
   <p>${t.why}</p>
   <label for="password">${t.password}</label>
@@ -102,13 +105,26 @@ export async function signInPage(req, res, status = 401, trouble = '', values = 
 `, 'text/html; charset=utf-8');
 }
 
+/** When the settings cannot be read, and so nobody knows whether there is a password. */
+export async function damagedPage(req, res) {
+  const { language, t } = await texts(req);
+  send(res, 503, `${head(language)}<form>
+  <h1>Magic Fairy Tree</h1>
+  <p>${t.damaged}</p>
+  <p><code>node tools/password.js</code></p>
+  <p>${t.damaged_open}</p>
+  <p><code>node tools/password.js --remove</code></p>
+</form>
+`, 'text/html; charset=utf-8');
+}
+
 /** Answers the form of the sign-in page. */
 export async function signIn(req, res, password) {
   const who = whoAsks(req), given = new URLSearchParams(await textBody(req)).get('password') || '';
   if (password) {
-    const right = !waitFor(who) && waiting < MOST_WAITING && await check(given, password, who);
+    const busy = waiting.has(who), right = !busy && !waitFor(who) && await check(given, password, who);
     if (!right) {
-      const n = waitFor(who) || (waiting >= MOST_WAITING ? 1 : 0);
+      const n = waitFor(who) || (busy ? 1 : 0);
       log('sign-in refused');
       return signInPage(req, res, n ? 429 : 401, n ? 'wait' : 'wrong', { n });
     }

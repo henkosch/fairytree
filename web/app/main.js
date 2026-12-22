@@ -75,7 +75,7 @@ async function tellTree() {
 }
 /** A card was tapped: an effect with the colours this browser last gave it, a profile as it was saved. */
 function choose(id) {
-  if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+  if (location.hash) history.replaceState(history.state, '', location.pathname + location.search);
   setHere(id, memory.get('tuned')[id], { at: here.id === id ? undefined : 0 });
   tellTree();
 }
@@ -92,7 +92,7 @@ function change(params) {
 }
 /** For the panels: what plays, and ways to change it. */
 const page = {
-  current: () => here, change, title: id => titleOf(id), play: (id, params) => { setHere(id, params, {}); tellTree(); },
+  current: () => here, change, leave: () => leaveTool(), open: async id => openTool(await panels.load({ id }, i18n.need)), title: id => titleOf(id), play: (id, params) => { setHere(id, params, {}); tellTree(); },
   /** tell(show) whenever something else plays, or it was tuned from elsewhere. Returns a function that ends it. */
   watch(tell) { watchers.add(tell); return () => watchers.delete(tell); },
   /** What plays goes on under another name: it was just saved as that profile. */
@@ -155,6 +155,9 @@ function redraw() {
   const trouble = said || (state && !state.answers ? t('ui.server_gone') : state?.stopped ? t('ui.stopped', { title: titleOf(state.stopped) }) : gone.length ? t('ui.strings_gone', { names: gone.join(', ') }) : '');
   if ($('trouble').textContent !== trouble) $('trouble').textContent = trouble;
 
+  // Only a server that has no lights yet says so.
+  $('offer').hidden = !connection.can.setup || state?.set_up !== false || memory.get('setupLater');
+
   const mood = memory.get('mood'), onlyFavourites = memory.get('onlyFavourites');
   for (const b of $('moods').children) b.setAttribute('aria-pressed', b.dataset.mood === mood);
   $('favourites').setAttribute('aria-pressed', onlyFavourites);
@@ -187,6 +190,8 @@ function write() {
 }
 
 // ---------------------------------------------- beside the tree: cards or a tool
+// An open tool is a step in the browser's history, so "back" on a phone closes it
+// instead of leaving the page.
 let tool = null, scrolled = 0;           // the open tool: { module, close }
 const scroller = () => (getComputedStyle($('side')).overflowY === 'auto' ? $('side') : document.scrollingElement);
 function openTool(module) {
@@ -199,7 +204,10 @@ function openTool(module) {
   $('tune').setAttribute('aria-pressed', module === tuning || module.title === 'lab.title');
   scroller().scrollTop = 0;
   $('toolTitle').focus({ preventScroll: true });
+  if (!history.state?.tool) history.pushState({ tool: true }, '');
 }
+/** Closes it the way the browser's "back" would. */
+function leaveTool() { if (history.state?.tool) history.back(); else closeTool(); }
 function closeTool() {
   if (!tool) return;
   tool.close?.(); tool = null;
@@ -300,15 +308,19 @@ function wire() {
   document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) full(false); });
   document.addEventListener('keydown', e => {
     if (e.key !== 'Escape') return;
-    if (!$('menu').hidden) { toggleMenu(false); $('menuButton').focus(); } else if (document.body.classList.contains('full')) full(false); else if (tool) { closeTool(); $('tune').focus(); }
+    if (!$('menu').hidden) { toggleMenu(false); $('menuButton').focus(); } else if (document.body.classList.contains('full')) full(false); else if (tool) leaveTool();
   });
   // A recipe has its own way of being changed: the lab.
   $('tune').onclick = async () => {
     const module = here.effect.defaults.recipe ? await panels.load({ id: 'lab' }, i18n.need) : tuning;
-    if (tool?.module === module) closeTool(); else openTool(module);
+    if (tool?.module === module) leaveTool(); else openTool(module);
   };
-  $('toolBack').onclick = () => { closeTool(); $('tune').focus({ preventScroll: true }); };
+  $('toolBack').onclick = leaveTool;
+  addEventListener('popstate', () => { if (tool && !history.state?.tool) { closeTool(); $('tune').focus({ preventScroll: true }); } });
+  if (history.state?.tool) history.replaceState(null, '');       // loaded again: nothing is open now
   $('share').onclick = share;
+  $('offerYes').onclick = () => page.open('setup');
+  $('offerLater').onclick = () => { memory.set({ setupLater: true }); redraw(); };
   $('sharedClose').onclick = () => { $('shared').hidden = true; };
   $('together').onclick = () => playTogether(true);
   $('only').onclick = () => playTogether(false);

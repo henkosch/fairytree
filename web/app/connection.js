@@ -12,6 +12,7 @@
  *   timetable({ on, slots, slot, remove, follow })
  *   layout()           the tree's own layout, null if it has none
  *   saveClip(id, video)
+ *   setup              what the setup panel asks; there if can.setup is
  *   scan               what the phone scan asks, or null
  *   signOut()
  *
@@ -48,12 +49,12 @@ async function ask(path, body, patience = PATIENCE_MS) {
   const from = performance.now(), r = await fetch('api/' + path, { ...post, signal: AbortSignal.timeout(patience) });
   // A password was set, or changed: the server has a sign-in page in our place.
   if (r.status === 401) { location.reload(); return new Promise(() => {}); }
-  if (!r.ok) throw Object.assign(new Error(`${path}: ${r.status}`), { refused: true, status: r.status, reason: await r.json().then(a => a.error, () => '') });
+  if (!r.ok) { const answer = await r.json().catch(() => ({})); throw Object.assign(new Error(`${path}: ${r.status}`), { refused: true, status: r.status, reason: answer.error ?? '', answer }); }
   return { body: await r.json(), late_s: (performance.now() - from) / 2000 };
 }
 
 function onServer(first) {
-  const can = { tree: false, setup: true, scan: true, timetable: true, clips: true };
+  const can = { tree: false, setup: first.players !== false, scan: true, timetable: true, clips: true };
   let tell = () => {}, last = first, answers = true;
 
   // What is on the tree: { id, params, start }. What was chosen here counts at
@@ -156,5 +157,12 @@ function onServer(first) {
     // Sending a video and making it small takes a while.
     async saveClip(id, video) { await ask('clip?id=' + encodeURIComponent(id), video, 300000); poll(); },
     async signOut() { await ask('sign-out', {}); location.reload(); },
+    setup: {
+      // The lights themselves are asked, and some take their time.
+      get: async () => (await ask('setup')).body,
+      search: async address => (await ask('setup/search', address ? { address } : {}, 15000)).body,
+      blink: async string => (await ask('setup/blink', string, 15000)).body,
+      async save(change) { const { body } = await ask('setup', change, 20000); poll(); return body; },
+    },
   };
 }

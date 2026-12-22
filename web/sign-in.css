@@ -10,5 +10,6 @@ input,button{font:inherit;min-height:46px;border-radius:10px;width:100%}
 input{color:inherit;background:#0d1511;border:1px solid #6b7f72;padding:0 12px}
 button{cursor:pointer;color:#fff;background:#b52f38;border:1px solid #d8434b;font-weight:600}
 :focus-visible{outline:2px solid #f3c68a;outline-offset:2px}
+code{color:#f3c68a;overflow-wrap:anywhere}
 #note{color:#ffb4a8}
 #note:empty{display:none}
