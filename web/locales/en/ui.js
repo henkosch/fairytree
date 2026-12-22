@@ -58,6 +58,8 @@ export default {
   mood_party: 'Party',
   mood_night: 'Night',
   mood_own: 'Own',
+  waiting: 'Those you have not saved are in the',
+  to_lab: 'Effect lab',
   favourites: 'Favourites',
   favourite: '{title}: favourite',
   none_yet: 'No favourites here yet. Tap the star on an effect you like.',

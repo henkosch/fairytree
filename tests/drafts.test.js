@@ -51,6 +51,7 @@ test('a copy gets a name that is free', () => {
   assert.equal(freeName('Lake', ['Fire']), 'Lake');
   assert.equal(freeName('Lake', ['Lake', 'Lake 2']), 'Lake 3');
   assert.equal(freeName('Lake 2', ['Lake 2']), 'Lake 3');
+  assert.equal(freeName('Moon\u00adlight', ['Moonlight']), 'Moonlight 2');
 });
 
 test('in the demo a recipe that is saved goes on under its new id, but not in place of something else', async () => {
@@ -81,8 +82,12 @@ test('changes to a show come back, but not to one that was saved anew or removed
   setOwn({ recipes: lake([{ block: 'fire' }]).recipes, profiles: [{ id: 'p-1', name: 'Mine', effect: 'candles', params: { count: 30 } }] });
   assert.deepEqual([changesTo('r-lake'), changesTo('p-1'), changesTo('candles')], [undefined, undefined, { count: 9 }]);
   assert.deepEqual(oldChangesTo('p-1'), { count: 5 }, 'they can be asked for');
-  assert.deepEqual(drafts().map(d => [d.recipe.id, d.recipe.name, d.recipe.layers.length]), [[NEW, 'Lake', 2]]);
+  assert.deepEqual(drafts().map(d => [d.recipe.id, d.recipe.name, d.recipe.layers.length]), [[NEW, 'Lake 2', 2]]);
   assert.equal(drafts().length, 1, 'only once');
+  // What was changed here is what somebody saved meanwhile: nothing is left to keep.
+  memory.set({ drafts: [] }); setOwn(lake([{ block: 'rings' }])); keepChanges('r-lake', { recipe: { ...mine, id: 'r-lake' } });
+  setOwn(lake([{ block: 'rings' }, { block: 'candles' }]));
+  assert.deepEqual([drafts(), changesTo('r-lake')], [[], undefined]);
   setOwn(lake([{ block: 'rings' }])); memory.set({ drafts: [] });
   keepChanges('r-lake', { recipe: { ...mine, id: 'r-lake' } });
   setOwn({});

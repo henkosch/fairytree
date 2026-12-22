@@ -369,7 +369,7 @@ export default {
     story: 'A hasábokból már csak meleg, vörös izzás maradt. Valaki meggyújtotta a gyertyákat a párkányon, és néha felszalad egy szikra a kéményen, hogy megnézze, esik-e még a hó.',
   },
   'r-lanterns': {
-    title: 'Kívánságlámpások',
+    title: 'Kívánság\u00adlámpások',
     text: 'Izzó narancsszínű lámpások kerülgetik a fát, és emelkednek lassan a sötétkék éjszakában.',
     story: 'Mindenki belesúg egy kívánságot a papírlámpásába, aztán elengedi. Felúsznak a háztetők fölé, egyre lassabban, egyre kisebben, míg végül már nem tudod, melyik lámpás és melyik csillag.',
   },
