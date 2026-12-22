@@ -1,6 +1,6 @@
 import { TAU, tilted, dot3 } from '../lib/math.js';
 import { h01 } from '../lib/random.js';
-import { ZTOP, geo, onSecond } from '../lib/tree.js';
+import { ZTOP, geo } from '../lib/tree.js';
 import { settle } from '../lib/light.js';
 
 // A spiral galaxy turns inside the tree, tilted, its axis slowly wobbling:
@@ -30,5 +30,4 @@ export default {
   id: 'galaxy',
   defaults: GALAXY,
   colors: galaxy,
-  second: onSecond,
 };

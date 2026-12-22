@@ -1,6 +1,6 @@
 import { mod, smooth, lerp3 } from '../lib/math.js';
 import { h01, noise } from '../lib/random.js';
-import { ZTOP, geo, onSecond, onSurface, bulbId } from '../lib/tree.js';
+import { ZTOP, geo, onSurface, bulbId } from '../lib/tree.js';
 import { glow, addTo } from '../lib/light.js';
 import { dimmed, awake, slow, glimmer } from '../lib/dim.js';
 
@@ -28,5 +28,4 @@ export default {
   mood: 'night',
   defaults: LULLABY,
   colors: lullaby,
-  second: onSecond,
 };

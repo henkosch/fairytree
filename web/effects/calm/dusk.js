@@ -1,6 +1,5 @@
 import { TAU, clamp, smooth, ramp } from '../lib/math.js';
 import { noise } from '../lib/random.js';
-import { onSecond } from '../lib/tree.js';
 import { paintBy, addTo } from '../lib/light.js';
 import { alive } from '../lib/time.js';
 
@@ -24,5 +23,4 @@ export default {
   mood: 'calm',
   defaults: DUSK,
   colors: dusk,
-  second: onSecond,
 };

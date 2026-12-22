@@ -1,6 +1,6 @@
 import { TAU, mod, clamp, smooth, lerp3 } from '../lib/math.js';
 import { Random, h01, fbm3 } from '../lib/random.js';
-import { ZTOP, geo, onSecond, radiusAt } from '../lib/tree.js';
+import { ZTOP, geo, radiusAt } from '../lib/tree.js';
 import { glow, settle } from '../lib/light.js';
 
 // The tree fills with water: a wavy, foaming surface rises, light ripples
@@ -37,5 +37,4 @@ export default {
   id: 'flood',
   defaults: FLOOD,
   colors: flood,
-  second: onSecond,
 };

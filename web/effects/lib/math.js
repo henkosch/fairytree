@@ -1,12 +1,14 @@
-/* Numbers, colours and directions: the small tools every effect uses.
+/* Numbers, colours and directions: the small tools every effect uses. They run
+ * for every LED of every frame, so the busiest ones avoid making arrays.
  */
-export const N = 200, TAU = Math.PI * 2;
+export const TAU = Math.PI * 2;
 export const mod = (a, n) => ((a % n) + n) % n;
 export const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-export const rgb = (r, g, b) => [r, g, b].map(v => clamp(Math.round(v), 0, 255));
+const byte = v => Math.min(255, Math.max(0, Math.round(v)));
+export const rgb = (r, g, b) => [byte(r), byte(g), byte(b)];
 export const smooth = u => u * u * (3 - 2 * u);
 export const dist2 = (a, b) => (a[2] - b[2]) ** 2 + (a[3] - b[3]) ** 2 + (a[4] - b[4]) ** 2;
-export const lerp3 = (a, b, u) => [0, 1, 2].map(k => a[k] + (b[k] - a[k]) * u);
+export const lerp3 = (a, b, u) => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u];
 /** A colour from a list of [where 0..1, colour] stops. */
 export function ramp(stops, u) {
   u = clamp(u, 0, 1);
@@ -22,6 +24,6 @@ export function tilted(tilt, toward) {
   return { n, e1, e2 };
 }
 export const dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+/** a - b, between -pi and pi. */
 export const turnBy = (a, b) => mod(a - b + Math.PI, TAU) - Math.PI;
- // a - b, between -pi and pi
 export const dist3 = (L, P) => Math.sqrt((L[2] - P[0]) ** 2 + (L[3] - P[1]) ** 2 + (L[4] - P[2]) ** 2);

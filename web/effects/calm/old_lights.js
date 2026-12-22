@@ -1,6 +1,6 @@
 import { clamp, smooth, lerp3, dist3 } from '../lib/math.js';
 import { h01, noise } from '../lib/random.js';
-import { ZTOP, geo, onSecond, radiusAt, bulbId } from '../lib/tree.js';
+import { ZTOP, geo, radiusAt, bulbId, WIDENING } from '../lib/tree.js';
 import { settle, tintTo } from '../lib/light.js';
 
 // Grandmother's fairy lights: warm bulbs, each its own shade, swell and
@@ -16,7 +16,7 @@ function oldLights(t, p) {
   return settle(geo(p).map((L, i) => {
     const id = bulbId(p, i), pace = p.pulse_s * (0.7 + 0.9 * h01(id * 3 + p.seed));
     const swell = 0.06 + 0.86 * smooth(clamp((noise(p.seed * 50 + id, t / pace + 50 * h01(id * 11)) - 0.15) / 0.75, 0, 1)), tint = lerp3(p.warm, p.white, h01(id * 7 + p.seed)), px = tint.map(v => v * swell);
-    for (const w of wisps) tintTo(px, w.tint, w.glow * Math.exp(-0.5 * dist3(L, w.at) ** 2 / 3.2));
+    for (const w of wisps) tintTo(px, w.tint, w.glow * Math.exp(-0.5 * dist3(L, w.at) ** 2 / (3.2 + WIDENING)));
     return px;
   }));
 }
@@ -26,5 +26,4 @@ export default {
   mood: 'calm',
   defaults: OLDLIGHTS,
   colors: oldLights,
-  second: onSecond,
 };

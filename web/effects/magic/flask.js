@@ -1,6 +1,6 @@
 import { TAU, clamp, smooth, lerp3 } from '../lib/math.js';
 import { Random, h01, noise, fbm3 } from '../lib/random.js';
-import { ZTOP, geo, onSecond, radiusAt, REACH, bulbId } from '../lib/tree.js';
+import { ZTOP, geo, radiusAt, REACH, bulbId } from '../lib/tree.js';
 import { glow, settle, glints } from '../lib/light.js';
 
 // A magic potion in a flask: the glowing liquid fills the lower tree, its
@@ -51,5 +51,4 @@ export default {
   id: 'flask',
   defaults: FLASK,
   colors: flask,
-  second: onSecond,
 };

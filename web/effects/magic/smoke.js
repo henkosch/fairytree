@@ -1,6 +1,6 @@
 import { mod, clamp, smooth, lerp3, dist3 } from '../lib/math.js';
 import { h01, noise, noise3, fbm3 } from '../lib/random.js';
-import { geo, onSecond, bulbId } from '../lib/tree.js';
+import { geo, bulbId } from '../lib/tree.js';
 import { settle, glints } from '../lib/light.js';
 import { happenings } from '../lib/time.js';
 
@@ -50,10 +50,8 @@ export default [{
   id: 'smoke',
   defaults: SMOKE,
   colors: smoke,
-  second: onSecond,
 }, {
   id: 'smoke_puff',
   defaults: SMOKE_PUFF,
   colors: smokePuff,
-  second: onSecond,
 }];

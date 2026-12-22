@@ -1,6 +1,6 @@
 import { TAU, lerp3 } from '../lib/math.js';
 import { Random, noise } from '../lib/random.js';
-import { ZTOP, geo, onSecond, onSurface } from '../lib/tree.js';
+import { ZTOP, geo, onSurface } from '../lib/tree.js';
 import { blank, glow, settle, blink } from '../lib/light.js';
 
 // Sparklers: a white-hot point wanders over the tree spitting short-lived
@@ -8,7 +8,7 @@ import { blank, glow, settle, blink } from '../lib/light.js';
 // crackle into tiny forks at the end.
 const SPARKLER = { sparklers: 3, sparks_per_s: 90, reach_leds: 5.5, core: [255, 235, 190], hot: [255, 200, 90], cool: [255, 70, 0], wander_s: 13, seed: 97 };
 function sparkler(t, p) {
-  const G = geo(p), out = blank([0, 0, 0]);
+  const G = geo(p), out = blank(p, [0, 0, 0]);
   for (let w = 0; w < p.sparklers; w++) {
     const at = time => {
       const a = TAU * time / p.wander_s + 0.6 * Math.sin(0.5 * time + w) + w * Math.PI;
@@ -37,5 +37,4 @@ export default {
   id: 'sparkler',
   defaults: SPARKLER,
   colors: sparkler,
-  second: onSecond,
 };

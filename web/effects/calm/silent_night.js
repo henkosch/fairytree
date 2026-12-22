@@ -1,6 +1,6 @@
 import { TAU, smooth, lerp3 } from '../lib/math.js';
 import { h01, noise } from '../lib/random.js';
-import { ZTOP, geo, onSecond, radiusAt, onSurface, bulbId } from '../lib/tree.js';
+import { ZTOP, geo, radiusAt, onSurface, bulbId } from '../lib/tree.js';
 import { glow, settle, addTo } from '../lib/light.js';
 
 // Silent Night, played by the tree: every note rings on small bells around
@@ -41,5 +41,4 @@ export default {
   mood: 'calm',
   defaults: SILENT,
   colors: silentNight,
-  second: onSecond,
 };

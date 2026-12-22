@@ -1,6 +1,6 @@
-import { TAU, N, rgb, turnBy } from '../lib/math.js';
+import { TAU, rgb, turnBy } from '../lib/math.js';
 import { noise } from '../lib/random.js';
-import { geo, onSecond, heightOf } from '../lib/tree.js';
+import { geo, heightOf, wire } from '../lib/tree.js';
 import { settle } from '../lib/light.js';
 import { happenings } from '../lib/time.js';
 
@@ -10,17 +10,16 @@ export const AURORA = {
 };
 export function aurora(t, p) {
   const [b1, b2, m, v, s] = ['bend_s', 'fold_s', 'mint_s', 'violet_s', 'silk_s'].map(k => TAU * t / p[k]);
-  const out = [];
-  for (let i = 0; i < N; i++) {
-    const a = TAU * i / N;
+  const { step } = wire(p);
+  return geo(p).map((_, i) => {
+    const a = TAU * (i * step) / 200;
     const bend = 0.8 * Math.sin(3 * a + b1) + 0.42 * Math.cos(7 * a - b2);
     const mint = (0.5 + 0.5 * Math.cos(4 * a - m + bend)) ** 3;
     const violet = (0.5 + 0.5 * Math.sin(5 * a + v - 0.7 * bend)) ** 4;
     const silk = (0.5 + 0.5 * Math.cos(13 * a + s + 2 * bend)) ** 6;
     const edge = silk * mint;
-    out.push(rgb(...[0, 1, 2].map(k => p.sky[k] + p.violet[k] * violet + p.mint[k] * mint + p.ice[k] * edge)));
-  }
-  return out;
+    return rgb(...[0, 1, 2].map(k => p.sky[k] + p.violet[k] * violet + p.mint[k] * mint + p.ice[k] * edge));
+  });
 }
 
 // Northern lights as real curtains: they fold round the tree, rays hang
@@ -70,10 +69,8 @@ export default [{
   id: 'aurora_3d',
   defaults: AURORA,
   colors: aurora3d,
-  second: onSecond,
 }, {
   id: 'aurora_surging',
   defaults: SURGING,
   colors: surging,
-  second: onSecond,
 }];

@@ -1,6 +1,6 @@
 import { mod, clamp, smooth, lerp3 } from '../lib/math.js';
 import { h01, noise, fbm3 } from '../lib/random.js';
-import { geo, onSecond, bulbId } from '../lib/tree.js';
+import { geo, bulbId } from '../lib/tree.js';
 import { settle, glints, addTo } from '../lib/light.js';
 
 // Mother-of-pearl: soft colours slide into each other as if the light fell
@@ -25,5 +25,4 @@ export default {
   mood: 'calm',
   defaults: PEARL,
   colors: pearl,
-  second: onSecond,
 };

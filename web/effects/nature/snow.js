@@ -1,6 +1,6 @@
-import { TAU, N, clamp, smooth } from '../lib/math.js';
+import { TAU, clamp, smooth } from '../lib/math.js';
 import { Random, noise } from '../lib/random.js';
-import { ZTOP, geo, onSecond, onSurface } from '../lib/tree.js';
+import { ZTOP, geo, onSurface } from '../lib/tree.js';
 import { blank, glow, settle } from '../lib/light.js';
 
 // Snowflakes drift down around the tree, settle on the branches and melt;
@@ -10,7 +10,7 @@ const SNOW = {
   blanket: 0.3, gust_every_s: 45, gust_s: 5, seed: 1212,
 };
 function snow(t, p) {
-  const G = geo(p), out = blank(p.night);
+  const G = geo(p), out = blank(p, p.night);
   // The flurry: two whole turns and a lift, so the snow lands where it was.
   const cycle = Math.floor(t / p.gust_every_s), gustAt = cycle * p.gust_every_s + 0.75 * p.gust_every_s;
   const g = clamp((t - gustAt) / p.gust_s, 0, 1), swirl = 2 * TAU * smooth(g), lift = 2.5 * Math.sin(Math.PI * g);
@@ -36,7 +36,7 @@ function snow(t, p) {
   if (t < gustAt) { const since = gustAt - p.gust_every_s + p.gust_s; pile = smooth(clamp((t - since) / (gustAt - since), 0, 1)); }
   else if (g < 1) pile = 1 - smooth(g);
   else pile = smooth(clamp((t - gustAt - p.gust_s) / (p.gust_every_s - p.gust_s), 0, 1));
-  for (let i = 0; i < N; i++) {
+  for (let i = 0; i < G.length; i++) {
     const w = p.blanket * pile * Math.exp(-G[i][4] / 1.6);
     for (let c = 0; c < 3; c++) out[i][c] += p.flake[c] * w;
   }
@@ -47,5 +47,4 @@ export default {
   id: 'snow',
   defaults: SNOW,
   colors: snow,
-  second: onSecond,
 };

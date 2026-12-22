@@ -1,6 +1,5 @@
 import { TAU, mod, clamp, smooth, lerp3 } from '../lib/math.js';
 import { h01 } from '../lib/random.js';
-import { onSecond } from '../lib/tree.js';
 import { paintBy, addTo } from '../lib/light.js';
 import { hit, beatAt } from '../lib/time.js';
 
@@ -35,5 +34,4 @@ export default {
   mood: 'party',
   defaults: EQUALIZER,
   colors: equalizer,
-  second: onSecond,
 };

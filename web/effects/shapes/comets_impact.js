@@ -1,6 +1,6 @@
 import { clamp, smooth, dist3 } from '../lib/math.js';
 import { Random } from '../lib/random.js';
-import { geo, onSecond, onSurface, bulbId } from '../lib/tree.js';
+import { geo, onSurface, bulbId } from '../lib/tree.js';
 import { blank, glow, settle, blink, glints } from '../lib/light.js';
 import { happenings } from '../lib/time.js';
 
@@ -8,7 +8,7 @@ import { happenings } from '../lib/time.js';
 // double flash, and a ring of fire spreads from there, leaving embers.
 const IMPACT = { sky: [0, 0, 8], tail: [255, 110, 0], hot: [255, 230, 170], every_s: 3.5, speed_leds: 7, seed: 191 };
 function impact(t, p) {
-  const G = geo(p), out = blank(p.sky), fall = 0.7;
+  const G = geo(p), out = blank(p, p.sky), fall = 0.7;
   for (const w of happenings(t, p.every_s, p.seed, fall + 6)) {
     const age = t - w.at, r = Random(Math.round(w.at * 1000));
     const da = (r.random() < 0.5 ? -1 : 1) * r.uniform(0.8, 1.4), dz = r.uniform(6, 10);
@@ -40,5 +40,4 @@ export default {
   id: 'comets_impact',
   defaults: IMPACT,
   colors: impact,
-  second: onSecond,
 };

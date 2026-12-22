@@ -1,6 +1,6 @@
 import { TAU, smooth, lerp3 } from '../lib/math.js';
 import { Random, h01, noise3 } from '../lib/random.js';
-import { ZTOP, geo, onSecond, onSurface, bulbId } from '../lib/tree.js';
+import { ZTOP, geo, onSurface, bulbId } from '../lib/tree.js';
 import { glow, addTo } from '../lib/light.js';
 import { dimmed, awake, slow, glimmer } from '../lib/dim.js';
 
@@ -31,5 +31,4 @@ export default {
   mood: 'night',
   defaults: DEEPSEA,
   colors: deepSea,
-  second: onSecond,
 };

@@ -1,6 +1,6 @@
 import { TAU, clamp, smooth, lerp3 } from '../lib/math.js';
 import { Random, h01, noise, noise3 } from '../lib/random.js';
-import { ZTOP, geo, onSecond, REACH, bulbId } from '../lib/tree.js';
+import { ZTOP, geo, REACH, bulbId } from '../lib/tree.js';
 import { settle } from '../lib/light.js';
 
 // A forest canopy in the sun: leaves of many greens turn in the breeze,
@@ -28,5 +28,4 @@ export default {
   id: 'canopy',
   defaults: CANOPY,
   colors: canopy,
-  second: onSecond,
 };

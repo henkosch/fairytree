@@ -1,6 +1,6 @@
 import { TAU, clamp, smooth, lerp3 } from '../lib/math.js';
 import { Random } from '../lib/random.js';
-import { ZTOP, geo, onSecond, radiusAt } from '../lib/tree.js';
+import { ZTOP, geo, radiusAt } from '../lib/tree.js';
 import { settle } from '../lib/light.js';
 
 // Lava lamp: soft blobs of hot wax rise through the tree, cool and sink,
@@ -35,5 +35,4 @@ export default {
   id: 'lava',
   defaults: LAVA,
   colors: lava,
-  second: onSecond,
 };
