@@ -18,10 +18,12 @@ const SOFT_S = 15, FADE_S = 3;       // from one show to the next: for night lig
 const DIM = 40;                      // up to this brightness it is a quiet hour
 /** A clock that is set back a little must not bring the slot before back for a moment. */
 const CORRECTION_MS = 10 * 60e3;
+const TOLD_S = 600;                   // so long the page says that a show was taken off
 const MEASURING_MS = 3600e3;         // a measuring pattern is left alone, but not for ever
 /** A Raspberry Pi has no clock of its own: until the network tells it the time it
  * goes on from when it was switched off, or from 1970. */
 const EARLIEST = Date.UTC(2026, 11, 1), PATIENCE_S = 30 * 60;
+const NIGHT = { from: 22, to: 6, brightness: 30 };      // whoever switches the lights on then must not be dazzled
 
 /** `find` and `isMeasuring` are the catalogue's; `wall` and `clock` are the two clocks, so tests can bring their own. */
 export function openProgram({ store, show, book, lights, find, isMeasuring = () => false, wall = Date.now, clock = now }) {
@@ -31,25 +33,28 @@ export function openProgram({ store, show, book, lights, find, isMeasuring = () 
   let hand = kept.hand || null;      // who chose since then: null the slot, 'show' somebody, 'turns' somebody chose a group
   let before = kept.before || null;  // the same from before the lights were switched off by hand
   let seen = kept.seen || 0;         // the latest time that was right
+  let missing = !!kept.missing;      // what the slot asks for was not measured yet: it comes as soon as it is
+  let stopped = null;                // the show that was taken off because it flashes, until somebody chooses
   /** Whether to believe the clock. After a start not while it is behind what we
    * saw before; but not for ever, because that may have been the wrong one. */
   const opened = clock();
   let sure = false;
   function trusted() {
-    const known = Math.max(seen, begun?.at || 0, Date.parse(show.get().since) || 0);
-    sure ||= wall() >= known || clock() - opened > PATIENCE_S;
+    sure ||= wall() >= Math.max(seen, begun?.at || 0) || clock() - opened > PATIENCE_S;
     return sure && wall() >= EARLIEST;
   }
   function save() {
     if (trusted()) seen = wall();
     // A full disk must not stop the tree.
-    try { store.write('timetable', { on, slots, begun, hand, before, seen }); } catch (e) { log('timetable.json not saved:', e.message); }
+    try { store.write('timetable', { on, slots, begun, hand, before, seen, missing }); } catch (e) { log('timetable.json not saved:', e.message); }
   }
   /** The slot of this moment, null if there is none or nobody knows the time. */
   const current = () => (on && trusted() ? slotAt(slots, wall()) : null);
   function byHand(what) { if (begun && hand !== what) { hand = what; save(); } }
 
   const playable = id => { const s = find(id); return !!s && !isMeasuring(id) && (lights.flashing() || (!s.flashes && s.measured)); };
+  /** Whether something the slot asks for may turn out to be playable. */
+  const unproved = play => !lights.flashing() && [play.show, ...(book.group(play.group)?.shows || [])].some(id => id && find(id)?.measured === false);
   const poolOf = group => (book.group(group)?.shows || []).filter(playable);
 
   // ------------------------------------------------------------ taking turns
@@ -89,8 +94,9 @@ export function openProgram({ store, show, book, lights, find, isMeasuring = () 
     return at !== begun.at || !sameSlot(slot, begun.slot);
   }
   function begin({ slot, at }, fade_s = SOFT_S) {
-    begun = { at, slot }; hand = null; save();
     const { play, brightness } = slot;
+    begun = { at, slot }; hand = null; missing = !!play && !(play.show ? playable(play.show) : poolOf(play.group).length) && unproved(play);
+    save();
     log('timetable', slot.start, play === null ? 'lights off' : `${play.group || play.show} ${brightness}%`);
     // Lights off says nothing about the brightness: whoever switches them on at night wants what was before.
     if (play) lights.setBrightness(brightness, fade_s);
@@ -106,6 +112,14 @@ export function openProgram({ store, show, book, lights, find, isMeasuring = () 
     const taking = turns(), { id } = show.get();
     if (taking) turn(taking.group);
     if (show.get().id === id) show.set(FIRST);
+    stopped = { id, at: clock() };
+    log('flashes, taken off:', id);
+  }
+  /** What the slot asks for has been measured in the meantime. */
+  function lookAgain() {
+    const { play } = begun.slot;
+    if (play.show ? playable(play.show) : poolOf(play.group).length) begin(begun);
+    else if (!unproved(play)) { missing = false; save(); }
   }
 
   function tick(fade_s = SOFT_S) {
@@ -115,14 +129,26 @@ export function openProgram({ store, show, book, lights, find, isMeasuring = () 
     if (isMeasuring(id) && Math.abs(wall() - Date.parse(since)) < MEASURING_MS) return;
     const slot = current();
     if (slot && isNew(slot)) return begin(slot, fade_s);
+    if (missing && begun && !hand) return lookAgain();
+    // The clock was ahead and has been set right. If that were not noted, nobody would believe it after a restart.
+    if (trusted() && seen - wall() > 60e3) save();
     // Lights off means off: the rotation waits for somebody to switch them on.
     const taking = turns();
     if (taking && id !== null && clock() >= nextSwitch) turn(taking.group);
   }
-  if (!slots.length || !on) { begun = null; hand = null; }
+  if (!slots.length || !on) { begun = null; hand = null; missing = false; }
   later();                           // after a restart the tree keeps its turn
   tick(0);                           // what is due now is on from the first moment: no evening show at night
   const timer = setInterval(() => tick(), 2000);
+
+  /** At night, when the timetable has the lights off, the brightness may still be
+   * that of the evening. Whoever switches them on gets the dim one of the night. */
+  function gently() {
+    const hour = new Date(wall()).getHours();
+    if (!begun || begun.slot.play || !trusted() || (hour < NIGHT.from && hour >= NIGHT.to) || lights.brightness() <= DIM) return;
+    const dim = slots.filter(s => s.play && s.brightness <= DIM).map(s => s.brightness);
+    lights.setBrightness(dim.length ? Math.max(...dim) : NIGHT.brightness, 0);
+  }
 
   const day = ms => new Date(ms).getDay() || 7;
   return {
@@ -132,8 +158,9 @@ export function openProgram({ store, show, book, lights, find, isMeasuring = () 
       return {
         rotate: !!taking, group: taking?.group ?? book.rotation().group,
         next_s: taking ? Math.max(0, Math.round(nextSwitch - clock())) : null,
+        stopped: stopped && clock() - stopped.at < TOLD_S ? stopped.id : null,
         timetable: {
-          on, slots,
+          on, slots, no_time: on && slots.length > 0 && !trusted(),
           now: begun && slot ? begun.slot.id : null,
           by_hand: !!begun && !!slot && (!!hand || (!!begun.slot.play && lights.brightness() !== begun.slot.brightness)),
           next: slot?.next ? { id: slot.next.slot.id, start: slot.next.slot.start, day: day(slot.next.at), in_s: Math.round((slot.next.at - wall()) / 1000) } : null,
@@ -145,6 +172,8 @@ export function openProgram({ store, show, book, lights, find, isMeasuring = () 
     /** Somebody chose a show, or tuned the one that is on. It gets its full turn. */
     pick(id, params) {
       if (id === null) return this.switchOff();
+      stopped = null;
+      if (show.get().id === null) gently();
       const { id: now, params: old } = show.get(), tuning = id === now && !same(params, old);
       show.set(id, params);
       if (!tuning && hand !== 'turns') byHand('show');
@@ -152,18 +181,19 @@ export function openProgram({ store, show, book, lights, find, isMeasuring = () 
     },
     switchOff() {
       if (show.get().id === null) return;
-      before = hand; show.set(null);
+      stopped = null; before = hand; show.set(null);
       byHand('show');
     },
     /** What was on comes back, and whoever decided about it decides again. */
     switchOn() {
       if (show.get().id !== null) return;
-      stay(FADE_S);
+      gently(); stay(FADE_S);
       // If the timetable had switched them off, this is somebody's own choice.
       if (begun) { hand = hand ? before : 'show'; save(); }
       later();
     },
     setRotation(rotating, group) {
+      stopped = null;
       book.setRotation(rotating, group);
       byHand(rotating ? 'turns' : 'show');
       if (!rotating) return;
@@ -184,7 +214,7 @@ export function openProgram({ store, show, book, lights, find, isMeasuring = () 
       list = cleanSlots(list);
       if (!list) return false;
       on = !!wanted; slots = list;
-      if (!on || !slots.length) { begun = null; hand = null; }
+      if (!on || !slots.length) { begun = null; hand = null; missing = false; }
       save();
       const due = current();
       if (due && isNew(due)) begin(due, FADE_S);

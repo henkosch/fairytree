@@ -43,10 +43,11 @@ const ownShows = () => Object.keys(OWN).flatMap(kind => (own[kind] || []).map(OW
  *   params   the settings it changes of the effect's own
  *   name     what its owner called it. What has none is ours, and has its name in the texts
  *   flashes  whether it flashes
+ *   measuring true for a pattern that measures the tree
  *   measured false for an own one that nobody has measured yet: then `flashes` is a guess */
 export function find(id) {
   const effect = builtIn(id);
-  if (effect) return { id, effect, params: {}, flashes: marked(effect), measured: true };
+  if (effect) return { id, effect, params: {}, flashes: marked(effect), measured: true, ...(isMeasuring(id) && { measuring: true }) };
   const kind = Object.keys(OWN).find(k => own[k]?.some(x => x.id === id));
   return kind ? OWN[kind](own[kind].find(x => x.id === id)) : null;
 }

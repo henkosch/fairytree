@@ -15,14 +15,18 @@ export function createLights(box, { act, t }) {
     // 1 January 2024 was a Monday.
     return `${new Date(2024, 0, day).toLocaleDateString(document.documentElement.lang, { weekday: 'long' })} ${start}`;
   }
+  /** The same as an answer to "when does it start?": "at 07:00", "on Saturday at 18:00". */
+  const DAYS = ['lights.monday', 'lights.tuesday', 'lights.wednesday', 'lights.thursday', 'lights.friday', 'lights.saturday', 'lights.sunday'];
+  const starting = ({ start, day, in_s }) => t(in_s < 86400 ? 'lights.at' : DAYS[day - 1], { time: start });
   function plan({ timetable, groups }) {
+    if (timetable?.no_time) return [el('div', { className: 'plan' }, el('p', {}, t('lights.no_time')))];
     if (!timetable?.now) return [];
     const { slots, now, next, by_hand } = timetable, { play } = slots.find(s => s.id === now);
     const group = play?.group && groups.find(g => g.id === play.group);
     const what = play === null ? t('lights.dark') : group ? groupName(group) : play.show ? titleOf(play.show) : t('groups.gone');
     // Whoever switches them off should know that they come back by themselves.
     const back = by_hand && state.show.id === null && slots.find(s => s.id === next.id)?.play;
-    const text = back ? t('lights.off_by_hand', { when: when(next) }) : by_hand ? t('lights.by_hand', { when: when(next) }) : t('lights.by_plan', { what, when: when(next) });
+    const text = back ? t('lights.off_by_hand', { when: starting(next) }) : by_hand ? t('lights.by_hand', { when: when(next) }) : t('lights.by_plan', { what, when: when(next) });
     return [el('div', { className: 'plan' }, el('p', {}, text), ...(by_hand ? [button(t('lights.back'), act.follow)] : []))];
   }
   function draw() {

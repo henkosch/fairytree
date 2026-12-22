@@ -40,7 +40,8 @@ export function open(box, { connection, page, t }) {
       const favourites = groups()[0]?.shows.filter(id => find(id)).length > 1;
       return box.replaceChildren(el('p', { className: 'lead' }, t('timetable.what')), el('div', { className: 'row' }, button(t('timetable.usual'), () => send({ on: true, slots: USUAL.filter(s => favourites || s.play.group !== 'favourites') }), 'plain main'), add), el('p', { className: 'note' }, t(favourites ? 'timetable.usual_note' : 'timetable.usual_calm')), trouble);
     }
-    refill(box, toggle(t('timetable.on'), on, wanted => send({ on: wanted })), el('div', { className: on ? 'rows' : 'rows asleep' }, ...slots.map(s => {
+    const waits = now().no_time ? [el('p', { className: 'note' }, t('lights.no_time'))] : [];
+    refill(box, toggle(t('timetable.on'), on, wanted => send({ on: wanted })), ...waits, el('div', { className: on ? 'rows' : 'rows asleep' }, ...slots.map(s => {
       const details = [daysOf(s.days), ...(s.play ? [percent(s.brightness)] : []), ...(s.play?.group ? [often(s.every_min)] : [])].join(' · ');
       const item = el('button', { type: 'button', className: 'item slot', onclick: () => { edited = structuredClone(s); draw(); } },
         el('time', {}, s.start), el('b', {}, what(s.play)), el('span', {}, details), ...(on && s.id === current ? [el('em', {}, t('timetable.now'))] : []));
@@ -91,7 +92,7 @@ export function open(box, { connection, page, t }) {
   draw();
   let known = '';
   return page.listen(() => {
-    const news = JSON.stringify([now()?.on, now()?.slots, now()?.now, groups()]);
+    const news = JSON.stringify([now()?.on, now()?.no_time, now()?.slots, now()?.now, groups()]);
     if (news !== known && !edited) draw();
     known = news;
   });

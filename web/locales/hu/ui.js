@@ -66,6 +66,7 @@ export default {
   server_gone: 'Nem válaszol a gép, amelyik a fát vezérli.',
   tree_refused: 'A fa nem váltott. Próbáld meg újra.',
   no_flashing: 'Ez villogna, a villogás pedig ki van kapcsolva a menüben.',
+  stopped: 'Villog, ezért lekerült a fáról: {title}.',
   not_saved: 'Ezt most nem sikerült elmenteni. Próbáld meg újra.',
 
 };

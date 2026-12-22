@@ -23,7 +23,7 @@ import { failed, send, sendFile, jsonBody } from './server/http.js';
 import { isBrightness, openLights } from './server/lights.js';
 import { hide, log, recentLog } from './server/log.js';
 import { openProgram } from './server/program.js';
-import { openScan } from './server/scan.js';
+import { endOldPattern, openScan } from './server/scan.js';
 import { openShow } from './server/show.js';
 import { SHORTEST, cookieFor, isSignedIn, setPassword, signIn, signInPage } from './server/sign-in.js';
 import { openStore, takeOver } from './server/store.js';
@@ -58,6 +58,7 @@ const show = openShow(store, find);
 const lights = openLights(store);
 const flashing = openFlashing({ store, book, flashes, shows, isMeasuring, onMarks(ids) { marks = ids; tellCatalogue(); } });
 flashing.useTree(store.read('layout'));
+endOldPattern(store, show, find);
 // Before the players start: they begin with what is due now.
 const program = openProgram({ store, show, book, lights, find, isMeasuring });
 

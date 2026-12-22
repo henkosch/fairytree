@@ -66,6 +66,7 @@ export default {
   server_gone: 'The computer that runs the tree does not answer.',
   tree_refused: 'The tree did not change. Try it again.',
   no_flashing: 'This would flash, and flashing is switched off in the menu.',
+  stopped: '"{title}" flashes, so it was taken off the tree.',
   not_saved: 'That could not be saved. Try it again.',
 
 };

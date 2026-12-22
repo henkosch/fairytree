@@ -175,11 +175,12 @@ The core keeps the pace, fades, brightness, retries and logging. The brightness 
 - Strings are asked every 5 s. Without an answer the pauses are 1, 2, 4, 8, 10 s; after three questions the string counts as gone and is looked for. So the picture is back within 15 s after the string can answer again, also at a new address.
 - The show comes to the players resolved: an effect and all its settings. The same start with another id or other parameters goes on where it is, which is how a picture is saved as a profile without a blink.
 - `server/program.js` decides what is on: somebody by hand, the timetable, or a group taking turns. What is due by the timetable is a plain function of the time (`server/timetable.js`), in the computer's local time. A container often runs in UTC: there the variable `TZ` has to say where the tree is, for example `TZ=Europe/Budapest`.
-- After a start the clock is not believed while it is earlier than what was seen before, for half an hour at most: a Raspberry Pi has no clock of its own. Until then what was on stays on. What is due is decided before the players start, without a fade.
+- After a start the clock is not believed while it is earlier than what was seen before, for half an hour at most: a Raspberry Pi has no clock of its own. Until then what was on stays on, and the page says so. What is due is decided before the players start, without a fade.
 - A slot lasts until the next one starts. What is chosen by hand stays until then. Nothing gets dark by accident: an empty group or a show that is gone leaves on what was on.
 - A slot with lights off leaves the brightness alone.
 - Changes by the timetable, between night effects and at 40% brightness or less take 15 s, all others 3.
-- While a measuring pattern is on, neither the timetable nor a rotation comes between, for an hour at most.
+- While a measuring pattern is on, neither the timetable nor a rotation comes between, for an hour at most. The pattern of the phone scan ends after 45 minutes, also over a restart.
+- Switched on between 22:00 and 6:00 while the timetable has the lights off, the tree is at 40% at most.
 - Lights off means black frames, not `stop()`: many lights show a colour of their own when left alone. `stop()` is for the end of the program.
 
 ## Data folder
@@ -193,7 +194,7 @@ The core keeps the pace, fades, brightness, retries and logging. The brightness 
 | `layout_before.json` | the one before it, for going back; `null` is the ready-made tree |
 | `favourites.json` | favourite groups: `{ groups: [{ id, name, shows: [ids] }], rotate, group }`; the first group is "the favourites", and `group` the one that takes turns if `rotate` is on. Three more are suggested once, made from the moods |
 | `profiles.json`, `recipes.json` | own profiles and recipes |
-| `timetable.json` | `{ on, slots }`, and what survives a restart in the middle of a slot: which one was put on last (`begun`), and whether somebody chose by hand since then (`hand`, `before`), and `seen`: the latest time that was right |
+| `timetable.json` | `{ on, slots }`, and what survives a restart in the middle of a slot: which one was put on last (`begun`), and whether somebody chose by hand since then (`hand`, `before`), whether the slot waits for a measurement (`missing`), and `seen`: the latest time that was right |
 | `settings.json` | `brightness`, `flashing` (false: never), `password` (its hash), and `names`: the tree's own names behind a reverse proxy |
 | `show.json` | what the tree shows: `{ id, params, since }`, and `last`: what was on before the lights went off |
 | `flashing.json` | which effects flash on this tree: `{ tree, done, flashing }`, `tree` being a hash of the layout |
@@ -260,8 +261,10 @@ What the server answers. Bodies and answers are JSON (a body needs `Content-Type
   recipes: [{ id: 'r-1', name: 'My lake', mood: 'calm', layers: [{ block: 'rings', size: 1.5 }], flashes: false }],
   rotate: true, group: 'favourites',     // whether a group takes turns now, and which
   next_s: 95,                    // seconds until the next one; null when it does not rotate
+  stopped: null,                 // the show that was taken off because it flashes, for ten minutes or until somebody chooses another
   timetable: {                   // null in the browser form
     on: true,
+    no_time: false,              // the clock is not to be believed yet: the timetable waits
     slots: [{
       id: 's-1', days: [1, 2, 3, 4, 5, 6, 7], start: '22:00',    // Monday is 1; local time of the server
       play: { group: 'g-night' },        // or { show: 'candles' }, or null: lights off

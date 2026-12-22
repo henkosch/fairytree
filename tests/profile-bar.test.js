@@ -26,6 +26,17 @@ test('what is saved is the last step of tuning, not the first', async () => {
   setOwn({});
 });
 
+test('the row says that the time is not known yet, and days in every language', async () => {
+  const box = element('div'), row = createLights(box, { t, act: {} }), slots = [{ id: 'a', play: null }, { id: 'b', play: { show: 'snow' } }];
+  const show = timetable => { row.show({ show: { id: null }, brightness: 40, groups: [], timetable: { on: true, slots, now: null, by_hand: false, next: null, ...timetable } }); return box.textContent; };
+  assert.match(show({ no_time: true }), /does not know the time yet/);
+  const saturday = { now: 'a', by_hand: true, next: { id: 'b', start: '18:00', day: 6, in_s: 2e5 } };
+  assert.match(show(saturday), /on again on Saturday at 18:00\./);
+  await i18n.use('hu'); row.write();
+  assert.match(show(saturday), /szombaton 18:00-kor/);
+  await i18n.use('en');
+});
+
 test('who switches the lights off by hand learns when they come back', () => {
   const box = element('div'), row = createLights(box, { t, act: {} });
   const slots = [{ id: 'a', play: { group: 'g-calm' } }, { id: 'b', play: { group: 'g-night' } }, { id: 'c', play: null }];

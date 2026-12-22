@@ -22,6 +22,7 @@ export function inBrowser() {
   } });
   // A visit always starts with something to see.
   if (!find(kept.get('show').id)) kept.set({ show: find(kept.get('last').id) ? kept.get('last') : FIRST });
+  let stopped = null;                    // taken off because it flashes, until something else is chosen
   let tell = () => {}, since = Date.now(), timer = 0, next = 0;
   const recent = [];
 
@@ -31,7 +32,7 @@ export function inBrowser() {
     favourites: book.group().shows, groups: book.groups(), profiles: book.profiles(), recipes: book.recipes(),
     rotate: book.rotation().on, group: book.rotation().group,
     next_s: book.rotation().on ? Math.max(0, Math.round((next - Date.now()) / 1000)) : null,
-    timetable: null, players: false, password: false, strings: [], clips: {}, answers: true,
+    stopped, timetable: null, players: false, password: false, strings: [], clips: {}, answers: true,
   });
   const changed = () => tell(state());
   function play(id, params = {}) {
@@ -45,7 +46,7 @@ export function inBrowser() {
   /** Something that flashes is on and must not be. What is not measured yet waits for that. */
   function stop() {
     const { id } = kept.get('show'), s = id === null ? null : find(id);
-    if (s?.flashes && s.measured && !kept.get('flashing')) play(shows().find(x => !x.flashes).id);
+    if (s?.flashes && s.measured && !kept.get('flashing')) { play(shows().find(x => !x.flashes).id); stopped = id; }
   }
   /** After a while another one of the group that takes turns. */
   function turn(wait = 1000 * (TURN_S[0] + Math.random() * (TURN_S[1] - TURN_S[0]))) {
@@ -76,7 +77,7 @@ export function inBrowser() {
       const show = id === null ? null : find(id);
       if (show && !kept.get('flashing') && ((show.flashes && show.measured) || ((!show.measured || Object.keys(params).length) && await flashes(show.effect, { ...show.params, ...params }, 10)))) refuse('flashing');
       const again = id === kept.get('show').id;
-      play(id, params); if (!again) turn();
+      stopped = null; play(id, params); if (!again) turn();
       changed();
     },
     async lights({ on, brightness, flashing }) {

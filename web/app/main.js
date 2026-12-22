@@ -152,7 +152,7 @@ function redraw() {
   $('tune').disabled = $('share').disabled = $('film').disabled = here.id === null;
 
   const gone = (state?.strings || []).map((s, i) => (s.ok === false ? s.name || t('ui.string_n', { n: i + 1 }) : null)).filter(Boolean);
-  const trouble = said || (state && !state.answers ? t('ui.server_gone') : gone.length ? t('ui.strings_gone', { names: gone.join(', ') }) : '');
+  const trouble = said || (state && !state.answers ? t('ui.server_gone') : state?.stopped ? t('ui.stopped', { title: titleOf(state.stopped) }) : gone.length ? t('ui.strings_gone', { names: gone.join(', ') }) : '');
   if ($('trouble').textContent !== trouble) $('trouble').textContent = trouble;
 
   const mood = memory.get('mood'), onlyFavourites = memory.get('onlyFavourites');

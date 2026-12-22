@@ -43,7 +43,8 @@ export function openShow(store, find, wall = Date.now) {
         // Tuning sends many of these a second: too many for a memory card.
         unsaved ??= setTimeout(save, SAVE_AFTER_MS);
       } else {
-        if (next === null) last = { id, params };
+        // After a scan in the dark "on" should not bring its pattern.
+        if (next === null && !find(id)?.measuring) last = { id, params };
         id = next; params = changes; since = new Date(wall()).toISOString(); fade_s = over_s;
         start = now();
         save();

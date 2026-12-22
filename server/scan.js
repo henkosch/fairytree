@@ -41,6 +41,20 @@ function isVideo(head, size) {
 }
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
+const PATTERN = 'scan';
+/** Ends the pattern: what was on before it comes back. */
+function patternOff(store, show, find, before = store.read('scans/pattern')?.before, fade_s) {
+  const { id, params } = before && (before.id === null || (before.id !== PATTERN && find(before.id))) ? before : { id: FIRST };
+  show.set(id, params, fade_s);
+}
+/** For the start, before the program looks at the time. After a short restart
+ * somebody is still filming; after a power cut nobody is, and the pattern would
+ * be on at full brightness. A clock that is behind tells nothing. */
+export function endOldPattern(store, show, find, wall = Date.now) {
+  const { id, since } = show.get(), age = wall() - Date.parse(since);
+  if (id === PATTERN && !(age >= 0 && age < PATTERN_MS)) patternOff(store, show, find, undefined, 0);
+}
+
 /**
  * show        what the tree shows (server/show.js)
  * find        what an id stands for, or null (web/app/catalogue.js)
@@ -102,8 +116,8 @@ export function openScan(store, { show, find, ledsNow, setLayout }) {
 
   // ------------------------------------------------------------- the pattern
   // What was on before is kept, so it comes back also after a restart in between.
-  let before = null, patternSince = Date.now();
-  const patternOn = () => show.get().id === 'scan';
+  const patternOn = () => show.get().id === PATTERN;
+  let before, patternSince = patternOn() ? Date.parse(show.get().since) : 0;
   /** The pattern counts through the LEDs of the layout, so there must be one for the strings there are. */
   function fitLayout() {
     const leds = ledsNow(), now = (inUse() || livingRoom).strings.map(s => s.points.length);
@@ -114,12 +128,10 @@ export function openScan(store, { show, find, ledsNow, setLayout }) {
       if (!patternOn()) { before = show.get(); save('pattern', { before }); }
       fitLayout();
       patternSince = Date.now();
-      show.set('scan', params);
+      show.set(PATTERN, params);
     } else if (patternOn()) {
-      before ??= store.read('scans/pattern')?.before;
-      const { id, params } = before && (before.id === null || (before.id !== 'scan' && find(before.id))) ? before : { id: FIRST };
-      show.set(id, params);
-      before = null;
+      patternOff(store, show, find, before);
+      before = undefined;
     }
   }
 
