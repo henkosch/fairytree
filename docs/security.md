@@ -1,4 +1,4 @@
-# Safe at home
+# Security
 
 [Magyarul](security.hu.md)
 

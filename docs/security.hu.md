@@ -1,8 +1,8 @@
-# Biztonságban otthon
+# Biztonság
 
 [In English](security.md)
 
-A program otthoni hálózatra készült. **Soha ne nyisd meg közvetlenül az internet felé**, a routeren nyitott porttal: nincs felkészítve mindarra, ami ott kopogtat. Ha kívülről is el akarod érni a fádat, lépj be VPN-nel az otthoni hálózatodra (WireGuard, Tailscale, vagy ami a routeredben van).
+A program otthoni hálózatra készült. **Soha ne nyisd meg közvetlenül az internet felé**, a routeren nyitott porttal: nem az interneten várható támadásokra készült. Ha kívülről is el szeretnéd érni a fát, csatlakozz VPN-nel az otthoni hálózatodhoz (WireGuard, Tailscale, vagy ami a routeredben van).
 
 **Dockerben** az itteni parancsok a konténeren belül futnak, abból a mappából kiadva, ahol a `compose.yml` van:
 
@@ -11,13 +11,13 @@ A program otthoni hálózatra készült. **Soha ne nyisd meg közvetlenül az in
 
 ## Jelszó nélkül
 
-A hálózatodon bárki megnyithatja az oldalt, és átállíthatja a fényeket. A legtöbb fánál épp ez a jó benne. Más weboldalak viszont nem, akkor sem, ha otthon épp nyitva vannak egy böngészőben: a program elutasítja az oldalaikról jövő kéréseket, és azokat is, amelyek nem a te neveden szólítják meg.
+A hálózatodon bárki megnyithatja az oldalt, és átállíthatja a fényeket. Más weboldalak viszont nem férnek hozzá, akkor sem, ha közben nyitva vannak a böngésződben: a program elutasítja az onnan érkező kéréseket, és azokat is, amelyek ismeretlen gépnévre hivatkoznak.
 
-Ez azt is jelenti, hogy a wifidről bárki beállíthatja az első jelszót, és kizárhat téged. A fát vezérlő gépen, a program mappájában gyorsan visszacsinálhatod:
+Jelszó nélkül a hálózaton bárki beállíthatja az elsőt is, és ezzel kizárhat téged. Ez a fát vezérlő gépen, a program mappájában kiadott paranccsal vonható vissza:
 
     node tools/password.js --remove
 
-Ha ilyen vendégeid vannak, inkább állíts be te egyet előbb.
+Ha ettől tartasz, állíts be előre egy jelszót.
 
 ## Jelszóval
 
@@ -31,7 +31,7 @@ Ez megszünteti a jelszót, így akkor is ezzel jutsz be, ha elfelejtetted. Ha a
 
 Ha a `settings.json` és a másolata is megsérül, az oldal zárva marad, és ezt ki is írja, mert nem lehet tudni, volt-e jelszó. Ugyanez a két parancs megjavítja. A fények közben mennek tovább.
 
-A jelszónak csak a lenyomatát tárolja a program. A böngészőtől idáig viszont úgy utazik, ahogy beírtad, mert az oldalnak nincs saját titkosítása: ne olyat adj meg, amit máshol is használsz. Ha titkosítást szeretnél, tegyél elé egy fordított proxyt.
+A program a jelszónak csak a lenyomatát tárolja. Az oldal viszont önmagában nem titkosít, ezért a jelszó olvasható formában halad át a hálózaton: ne olyat adj meg, amelyet máshol is használsz. Titkosítás fordított proxyval érhető el.
 
 ## Fordított proxy mögött
 

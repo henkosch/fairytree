@@ -1,0 +1,159 @@
+# User guide
+
+[Magyarul](guide.hu.md)
+
+This guide explains what the page can do. How to install the program is in [Installation](install.md).
+
+**Contents:** [The page](#the-page) · [Choosing an effect](#choosing-an-effect) · [Colours and tempo](#colours-and-tempo) · [Saving your version](#saving-your-version) · [Favourites and groups](#favourites-and-groups) · [Timetable](#timetable) · [Setting up the lights](#setting-up-the-lights) · [Measuring the tree](#measuring-the-tree) · [Effect lab](#effect-lab) · [Effect editor](#effect-editor) · [Flashing effects](#flashing-effects) · [Sharing and video](#sharing-and-video) · [Several trees](#several-trees) · [When something is wrong](#when-something-is-wrong)
+
+## The page
+
+![The page: the tree in 3D on the left; brightness, filters and the effects as cards on the right](pictures/page.jpg)
+
+Open the page in the browser of any phone or computer on the same network, at `http://ADDRESS:8765`. `ADDRESS` is the address of the computer that runs the program; the program prints it when it starts.
+
+- **The tree in 3D** shows what the real tree is playing. Drag to turn it, use the wheel or two fingers to zoom. On a phone it stays at the top, on a wide screen at the left.
+- **Buttons on the picture:** record a video, pause, full screen. Pause only stops the tree on the screen, not the real one.
+- **On and Brightness** apply to the whole tree. Changes fade softly.
+- **Filters:** All, Calm, Party, Night and Favourites.
+- **Cards:** every effect has a short video and a description.
+- **The menu** (three lines) holds everything else. The language is chosen beside it.
+
+Everybody controls the same tree. When somebody else changes the effect, your screen follows.
+
+## Choosing an effect
+
+Tap a card. The tree fades to the new effect in about three seconds.
+
+Once real lights are set up, a switch appears:
+
+- **On the tree too:** the effect you choose also starts on the real tree.
+- **Only here:** the effect is shown on the screen only, the real tree does not change. This way you can look around without disturbing anybody.
+
+## Colours and tempo
+
+![The panel Colours and tempo with the colours and settings of an effect](pictures/guide-tuning.jpg)
+
+**Colours and tempo** opens the settings of the effect that is playing. They differ from effect to effect: usually the colours, the tempo and a few sizes or amounts. Those needed less often are under **More settings**.
+
+Every change shows at once, on the real tree too. **Shuffle** starts the same effect in another random arrangement, and **Reset** brings the original settings back.
+
+At the bottom of the panel you can adjust the light of the room on the screen. This has no influence on the real tree.
+
+## Saving your version
+
+1. Set the colours and the tempo.
+2. Choose **Save as…** and give it a name.
+
+Your version gets its own card and works like the built-in effects: it can be a favourite, and part of a group or of the timetable. Change, rename, copy or delete it later in **Colours and tempo**. The original effect stays as it was.
+
+## Favourites and groups
+
+![The list of favourite groups](pictures/guide-groups.jpg)
+
+The star on a card adds the effect to your **Favourites**. Beside these you can make any number of groups under **Favourite groups** in the menu. Three are ready, and you can change them: **Quiet hours**, **Party time** and **Good night**.
+
+An effect can be in several groups.
+
+**Taking turns:** when a group is chosen above the cards, the switch **Take turns** lets its effects follow each other in random order, every two to three minutes. An effect you choose yourself meanwhile stays on for as long. It takes at least two effects.
+
+## Timetable
+
+![A filled timetable: calm lights in the morning, favourites in the afternoon, night lights in the evening, dark after midnight](pictures/guide-timetable.jpg)
+
+Under **Timetable** you decide what the tree plays at which part of the day. Each entry has:
+
+| Field | Meaning |
+|---|---|
+| From | When it starts. It lasts until the next entry starts, also past midnight. |
+| Days | On which days of the week it applies. |
+| What | A group, a single effect, or **Lights off**. |
+| Changing | For a group: after how many minutes another effect follows, or the same one all the time. |
+| Brightness | The brightness during this time. |
+
+**Start with a usual day** fills in an example that you can change. The switch at the top turns the timetable on and off.
+
+**If you choose an effect by hand,** it stays until the next entry starts. The page shows until when, and a button takes you back to the timetable earlier.
+
+**If you switch the tree on during a dark period,** it starts dimly between 10 in the evening and the morning.
+
+The timetable uses the clock of the computer that runs the program.
+
+## Setting up the lights
+
+![The panel Set up your lights with two strings found](pictures/guide-setup.jpg)
+
+Until lights are set up, the program shows a simulated tree. To set yours up:
+
+1. Plug the strings in and connect them to the same Wi-Fi as the computer that runs the program. For Govee strings switch on **LAN Control** in the Govee Home app: choose the string, then tap the gear.
+2. Open **Set up your lights** in the menu and start the search.
+3. **Blink** shows which string is which. **Add** puts it on the list.
+4. Say how they are wound: where the first light is, which way the string goes, and roughly how many times it goes round. The 3D tree shows the result meanwhile. A rough answer is enough.
+5. Tap **Done, play!**
+
+A string that the search does not find can be added by its IP address.
+
+## Measuring the tree
+
+![The finished map: green lights were seen from several sides, orange ones from one, red ones not at all](pictures/guide-scan.jpg)
+
+Without measuring, the program only estimates where the lights are. Once measured, the effects follow the real tree exactly; rings, planes and comets show the difference best.
+
+1. Darken the room and open **Measure your tree** in the menu.
+2. Start the blinking. Every light now blinks its own number.
+3. Record three or four videos from different sides, at least 20 seconds each, with the phone held still.
+4. Upload the videos. The page tells you if one cannot be used, and from where another one would help.
+5. When the map is ready, put it on the tree. The earlier map can be brought back.
+
+Measuring needs a free program, [ffmpeg](https://ffmpeg.org). In detail: [Measuring the tree](scanning.md).
+
+## Effect lab
+
+![The effect lab with four layers, the settings of one open](pictures/guide-lab.jpg)
+
+The **Effect lab** makes effects without programming. An effect consists of layers that lie on top of each other.
+
+- **Start** empty, from a finished effect, or at random (**Surprise me**).
+- **Add a layer:** there are fifteen building blocks, such as background, bands, rings, snow, candles, sparkles and beat.
+- **Settings of a layer:** colours, speed, size, strength, and how it mixes with those below. With **Mask**, the layers below show only where this one is lit.
+- **Order:** drag the layers. The eye hides a layer for the moment.
+- **Save:** the effect gets its own card.
+
+Tip: two to four layers are usually enough. A dark background at the bottom, a moving layer above it, a few sparkles on top.
+
+## Effect editor
+
+The **Effect editor** is for those who want to program, in JavaScript. The effect shows on the 3D tree at once, and there are examples and an introduction step by step. A finished effect can be downloaded as a file; put into the folder `data/effects` of the program, it plays on the real tree too. In detail: [Your own effects](effects.md).
+
+## Flashing effects
+
+![The panel about flashing effects with its switch](pictures/guide-flashing.jpg)
+
+Fast flashing can trigger seizures in people with photosensitive epilepsy. The program therefore measures which effects flash, and marks them on their cards.
+
+Under **Flashing effects** you can choose **Never play flashing effects**. Their cards then disappear, and nothing can start them: not by hand, not by the timetable, not from another phone. The measurement is a help, not a medical guarantee.
+
+## Sharing and video
+
+- **Share** makes a link to the effect on the screen, with its colours and tempo. The link opens the online demo, so it also works for people who have not installed the program. Nobody can control your tree with it.
+- **Video:** the camera button records seven seconds of the 3D tree, which you can save. For effects of your own it also becomes the video of the card, if the computer has ffmpeg.
+
+## Several trees
+
+One installation can run several trees. Add another one at the end of **Set up your lights**. Every tree has its own strings, map, effect, brightness and timetable. Favourites, groups and effects of your own are shared.
+
+With two or more trees, choose at the top of the page which one to control. **All trees** plays the same effect on all of them in step. With a single tree this chooser does not appear.
+
+## When something is wrong
+
+| What you see | What to do |
+|---|---|
+| The page does not open on the phone | The phone must be on the same network, not on the guest network. On Windows allow Node.js in the firewall. |
+| The page says a string does not answer | It has no power or no Wi-Fi. As soon as it is back, the program goes on by itself. |
+| The search does not find a string | Check LAN Control in the Govee Home app, and that the string and the computer are on the same network. |
+| The picture on the tree stutters | Usually the Wi-Fi is weak at the tree, or the computer is overloaded. Connect the computer to the router by cable if you can. |
+| The effect moves the wrong way | Measure the tree, or check the direction of the strings in the setup. |
+| An effect does not start | Perhaps it flashes, and flashing effects are switched off. |
+| Forgotten password | On the computer that runs the program, in its folder: `node tools/password.js --remove` |
+
+If you find another problem, please [report it on GitHub](https://github.com/henkosch/magic-fairy-tree/issues/new/choose). The log at `http://ADDRESS:8765/api/log` helps to find the cause; it does not contain the addresses of your devices.

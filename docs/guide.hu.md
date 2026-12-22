@@ -1,0 +1,159 @@
+# Használati útmutató
+
+[In English](guide.md)
+
+Ez az útmutató a kezelőfelület funkcióit mutatja be. A program telepítéséről a [Telepítés](install.hu.md) szól.
+
+**Tartalom:** [A kezelőfelület](#a-kezelőfelület) · [Effekt választása](#effekt-választása) · [Színek és tempó](#színek-és-tempó) · [Saját változat mentése](#saját-változat-mentése) · [Kedvencek és csoportok](#kedvencek-és-csoportok) · [Időzítés](#időzítés) · [Fényfüzérek beállítása](#fényfüzérek-beállítása) · [A fa felmérése](#a-fa-felmérése) · [Effektműhely](#effektműhely) · [Effektíró](#effektíró) · [Villogó effektek](#villogó-effektek) · [Megosztás és videó](#megosztás-és-videó) · [Több karácsonyfa](#több-karácsonyfa) · [Hibaelhárítás](#hibaelhárítás)
+
+## A kezelőfelület
+
+![A kezelőfelület: balra a 3D-s fa, jobbra a fényerő, a szűrők és az effektek kártyái](pictures/page.hu.jpg)
+
+A felület bármelyik, ugyanazon a hálózaton lévő telefonról vagy számítógépről megnyitható a böngészőben, a `http://CÍM:8765` címen. A `CÍM` annak a gépnek a címe, amelyen a program fut; indításkor a program ki is írja.
+
+- **3D-s fa.** Azt mutatja, ami a valódi fán megy. Húzással forgatható, görgővel vagy két ujjal nagyítható. Telefonon a képernyő tetején marad, széles képernyőn bal oldalt.
+- **Gombok a képen:** videó készítése, szünet és teljes képernyő. A szünet csak a képernyőn látható fát állítja meg, a valódit nem.
+- **Be és Fényerő:** az egész fára vonatkozik. A változás lágy átmenettel történik.
+- **Szűrők:** Mind, Nyugis, Bulis, Éjszakai és Kedvencek.
+- **Kártyák:** minden effektnek van egy rövid videója és leírása.
+- **Menü** (a három vonal): itt található a többi funkció. A nyelv is a menü mellett választható.
+
+Mindenki ugyanazt a fát vezérli. Ha valaki más vált effektet, az a többiek képernyőjén is megjelenik.
+
+## Effekt választása
+
+Koppints egy kártyára. A fa körülbelül három másodperc alatt átúszik az új effektbe.
+
+Ha be van állítva valódi fényfüzér, egy kapcsoló is megjelenik:
+
+- **A fán is:** a választott effekt a valódi fán is elindul.
+- **Csak itt:** az effekt csak a képernyőn látszik, a valódi fa nem változik. Így nézelődés közben másokat sem zavarsz.
+
+## Színek és tempó
+
+![A Színek és tempó panel egy effekt színeivel és beállításaival](pictures/guide-tuning.hu.jpg)
+
+A **Színek és tempó** gomb az éppen futó effekt beállításait nyitja meg. A lista effektenként más: jellemzően a színek, a tempó és néhány méret vagy mennyiség állítható. A ritkábban használtak a **További beállítások** alatt vannak.
+
+A változás azonnal látszik, a valódi fán is. A **Keverés** ugyanazt az effektet más véletlen elrendezéssel indítja el, az **Eredeti beállítások** pedig mindent visszaállít.
+
+A panel alján a képernyőn látható szoba fényei is állíthatók. Ezek a valódi fára nincsenek hatással.
+
+## Saját változat mentése
+
+1. Állítsd be a színeket és a tempót.
+2. Válaszd a **Mentés másként…** lehetőséget, és adj neki nevet.
+
+A változat saját kártyát kap, és ugyanúgy használható, mint a beépített effektek: lehet kedvenc, bekerülhet csoportba és az időzítésbe is. Később a **Színek és tempó** panelen módosítható, átnevezhető, másolható és törölhető. Az eredeti effekt nem változik.
+
+## Kedvencek és csoportok
+
+![A kedvenccsoportok listája](pictures/guide-groups.hu.jpg)
+
+A kártya csillagával az effekt a **Kedvencek** közé kerül. A Kedvencek mellett tetszőleges számú csoport létrehozható a **Kedvenccsoportok** menüpontban. Három csoport előre elkészült, ezek is átírhatók: **Csendes órák**, **Buli** és **Jó éjszakát**.
+
+Egy effekt több csoportban is szerepelhet.
+
+**Váltakozás:** ha a kártyák fölött egy csoport van kiválasztva, a **Váltakozás** kapcsolóval a csoport effektjei két-három percenként véletlenszerű sorrendben váltják egymást. Ha közben te választasz egy effektet, az is ennyi ideig marad a fán. Legalább két effekt kell hozzá.
+
+## Időzítés
+
+![Kitöltött időzítés: reggel nyugodt fények, délután a kedvencek, este éjszakai fények, éjfél után sötét](pictures/guide-timetable.hu.jpg)
+
+Az **Időzítés** menüpontban megadható, hogy a fa melyik napszakban mit játsszon. Minden bejegyzéshez beállítható:
+
+| Mező | Mit jelent? |
+|---|---|
+| Mettől | A kezdő időpont. A bejegyzés a következő kezdetéig érvényes, éjfélen át is. |
+| Napok | A hét mely napjain érvényes. |
+| Mi menjen | Egy csoport, egyetlen effekt vagy **Fények ki**. |
+| Váltás | Csoportnál: hány percenként következzen másik effekt, vagy végig ugyanaz maradjon. |
+| Fényerő | Az adott időszak fényereje. |
+
+A **Kezdés egy mintanappal** gomb kitölt egy mintát, amelyet átírhatsz. Az időzítés a fölső kapcsolóval ki- és bekapcsolható.
+
+**Ha közben kézzel választasz effektet,** az a következő időpontig marad. A kártyák fölött megjelenik, meddig tart, és egy gombbal korábban is visszatérhetsz az időzítéshez.
+
+**Ha egy sötét időszakban kapcsolod be a fát,** este 10 és reggel között halvány fénnyel indul.
+
+Az időzítés annak a gépnek az óráját használja, amelyen a program fut.
+
+## Fényfüzérek beállítása
+
+![A Fényfüzérek beállítása panel két megtalált füzérrel](pictures/guide-setup.hu.jpg)
+
+Amíg nincs beállítva füzér, a program egy szimulált fát mutat. A beállítás menete:
+
+1. Dugd be a füzéreket, és csatlakoztasd őket ugyanahhoz a wifihez, amelyen a programot futtató gép is van. Govee füzérnél a Govee Home alkalmazásban kapcsold be a **LAN Control** funkciót: válaszd ki a füzért, majd koppints a fogaskerékre.
+2. A menüben nyisd meg a **Fényfüzérek beállítása** pontot, és indítsd el a **Keresést a hálózaton**.
+3. A **Villogjon** gomb megmutatja, melyik füzér melyik. A **Hozzáadás** felveszi a listára.
+4. Add meg, hogyan vannak feltekerve: hol van az első égő, merre halad a füzér, és körülbelül hányszor megy körbe. A 3D-s fa közben mutatja az eredményt. Elég nagyjából eltalálni.
+5. Koppints a **Mentés és indítás** gombra.
+
+Ha a keresés nem talál meg egy füzért, IP-cím alapján is felvehető.
+
+## A fa felmérése
+
+![A felmért térkép: a zöld égők több irányból látszottak, a narancssárgák csak egyből, a pirosak nem látszottak](pictures/guide-scan.hu.jpg)
+
+Felmérés nélkül a program csak becsüli, hol vannak az égők. A felmérés után az effektek pontosan követik a valódi fát, ez a gyűrűknél, a síkoknál és az üstökösöknél látszik a legjobban.
+
+1. Sötétítsd be a szobát, és nyisd meg **A fa felmérése** menüpontot.
+2. Indítsd el a villogást. Ilyenkor minden égő a saját sorszámát villogja.
+3. Készíts három-négy videót különböző irányokból, egyenként legalább 20 másodperceset, mozdulatlan telefonnal.
+4. Töltsd fel a videókat. Az oldal jelzi, ha valamelyik nem használható, és azt is, honnan érdemes még felvenni egyet.
+5. Ha elkészült a térkép, tedd fel a fára. A korábbi térkép visszaállítható.
+
+A felméréshez az [ffmpeg](https://ffmpeg.org) nevű ingyenes program is kell. Részletesen: [A fa felmérése](scanning.hu.md).
+
+## Effektműhely
+
+![Az Effektműhely négy réteggel, az egyik beállításai nyitva](pictures/guide-lab.hu.jpg)
+
+Az **Effektműhely** menüpontban programozás nélkül készíthető effekt. Az effekt rétegekből áll, amelyek egymásra kerülnek.
+
+- **Kezdés:** üres lappal, egy kész effektből vagy véletlenszerűen (**Lepj meg!**).
+- **Új réteg:** tizenöt építőelemből választható, ilyen például a háttér, a sávok, a gyűrűk, a hó, a gyertyák, a csillogás és az ütem.
+- **Egy réteg beállításai:** színek, sebesség, méret, erősség, és hogy hogyan keveredjen az alatta lévőkkel. A **Maszk** keverésnél az alsó réteg csak ott látszik, ahol a felső világít.
+- **Sorrend:** a rétegek húzással átrendezhetők. A szem ikon ideiglenesen elrejti a réteget.
+- **Mentés:** az effekt saját kártyát kap.
+
+Tipp: kettő-négy réteg általában elég. Alulra sötét háttér kerüljön, fölé egy mozgó réteg, legfelülre kevés csillogás.
+
+## Effektíró
+
+Az **Effektíró** menüpont JavaScript-szerkesztő azoknak, akik programoznának. A megírt effekt azonnal látszik a 3D-s fán, példák és lépésenkénti bevezető is van hozzá. A kész effekt fájlként letölthető, és a program `data/effects` mappájába téve a valódi fán is lejátszható. Részletesen: [Saját effektek](effects.hu.md).
+
+## Villogó effektek
+
+![A Villogó effektek panel a kapcsolóval](pictures/guide-flashing.hu.jpg)
+
+A gyors villogás fényérzékeny epilepsziában rohamot válthat ki. A program ezért méri, melyik effekt villog, és ezeket a kártyájukon jelzi.
+
+A **Villogó effektek** menüpontban bekapcsolható, hogy **soha ne menjen villogó effekt**. Ekkor ezek a kártyák eltűnnek, és semmilyen módon nem indíthatók el: sem kézzel, sem időzítéssel, sem másik telefonról. A mérés segítség, nem orvosi garancia.
+
+## Megosztás és videó
+
+- **Megosztás:** linket készít az éppen látható effektről, a beállított színekkel és tempóval együtt. A link az online demót nyitja meg, így annak is működik, akinek nincs telepítve a program. A te fádat senki nem tudja vele vezérelni.
+- **Videó:** a kamera ikon hét másodperces felvételt készít a 3D-s fáról, amelyet elmenthetsz. Saját effektnél ez lesz a kártya videója is, ha a gépen van ffmpeg.
+
+## Több karácsonyfa
+
+Egy telepítés több fát is kezelhet. Új fa a **Fényfüzérek beállítása** panel alján vehető fel. Minden fának saját füzérei, térképe, effektje, fényereje és időzítése van. A kedvencek, a csoportok és a saját effektek közösek.
+
+Két vagy több fánál az oldal tetején választható ki, melyiket szeretnéd kezelni. A **Minden fa** választásnál ugyanaz az effekt egyszerre megy az összesen. Ha csak egy fád van, ez a választó nem jelenik meg.
+
+## Hibaelhárítás
+
+| Jelenség | Mit tehetsz? |
+|---|---|
+| Az oldal nem nyílik meg a telefonon | A telefon ugyanazon a hálózaton legyen, ne a vendéghálózaton. Windowson engedélyezd a Node.js-t a tűzfalban. |
+| „Nem válaszol: …” | A füzér nem kap áramot, vagy nem éri el a wifit. Amint újra elérhető, a program magától folytatja. |
+| A keresés nem találja a füzért | Ellenőrizd a LAN Control kapcsolót a Govee Home alkalmazásban, és hogy a füzér meg a gép egy hálózaton van-e. |
+| Akadozik a kép a fán | Általában gyenge a wifi a fánál, vagy túlterhelt a gép. A gépet érdemes kábellel a routerre kötni. |
+| Az effekt helytelenül mozog a fán | Mérd fel a fát, vagy ellenőrizd a beállításnál a füzérek irányát. |
+| Nem indul el egy effekt | Lehet, hogy villog, és a villogó effektek le vannak tiltva. |
+| Elfelejtett jelszó | A programot futtató gépen, a program mappájában: `node tools/password.js --remove` |
+
+Ha más hibát találsz, [jelentsd a GitHubon](https://github.com/henkosch/magic-fairy-tree/issues/new/choose), magyarul is lehet. A `http://CÍM:8765/api/log` oldal naplója segít a hiba megkeresésében, és nem tartalmazza az eszközeid címét.

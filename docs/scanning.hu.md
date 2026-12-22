@@ -1,37 +1,37 @@
-# A fád felmérése telefonnal
+# A fa felmérése telefonnal
 
 [In English](scanning.md)
 
-Az effekteknek tudniuk kell, hol van minden egyes égő. Felmérés nélkül egy kitalált fán játszanak, amelyen ugyanannyi égő van, mint a tiéden, és már az is szép. De ha a saját fádat felméred, a láng tényleg felfelé kúszik, az üstökös tényleg körbemegy, és a gyűrűk tényleg kerekek lesznek.
+Az effektek az égők térbeli helyéből számolnak. Felmérés nélkül a program becsült elrendezéssel dolgozik, ezért a mozgások és a formák a valódi fán csak nagyjából pontosak. A felmérés után a gyűrűk, a fénysíkok és az üstökösök pontosan követik a fát.
 
-Nagyjából tíz perc az egész. Kell hozzá egy telefon, amelyik tud filmezni, és az [ffmpeg](https://ffmpeg.org) azon a gépen, amelyik a fát vezérli (ez olvassa be a videókat). Semmi nem hagyja el az otthonodat, és nincs benne mesterséges intelligencia. A videókat a program törli, amint beolvasta őket.
+A felmérés nagyjából tíz perc. Kell hozzá egy telefon a videókhoz, és az [ffmpeg](https://ffmpeg.org) nevű program azon a gépen, amelyik a fát vezérli. A videók feldolgozása ezen a gépen történik, mesterséges intelligencia nélkül; a program a beolvasás után törli őket.
 
-A füzérnek körbe kell futnia a fán, a fel-le lógatott füzért így nem lehet felmérni. Összesen nagyjából 15 égő kell hozzá, ennél kevesebbnél jelöld meg kézzel a meneteket.
+A módszer körbetekert füzérrel működik, fel-le lógatottal nem. Legalább 15 égő szükséges; ennél kevesebbnél a menetek kézzel jelölhetők meg.
 
 Ha hiányzik az ffmpeg, az oldal szól. Így telepítheted: Windowson `winget install ffmpeg`, Macen `brew install ffmpeg`, Raspberry Pi-n és más Linuxon `sudo apt install ffmpeg`.
 
 ## Lépésről lépésre
 
-1. Nyisd meg a fa oldalát a telefonodon, és a menüből válaszd **A fád felmérése** pontot.
+1. Nyisd meg a fa oldalát a telefonodon, és a menüből válaszd **A fa felmérése** pontot.
 2. Kapcsold le a szobában a lámpákat. Minél sötétebb van, annál jobb.
 3. **Villogás indítása.** Most minden égő a saját sorszámát villogja.
 4. Vedd fel a fát három-négy helyről, mindenhonnan nagyjából 20 másodpercig. Először szemből, aztán balról és jobbról.
 
    ![A telefon a fával szemben, aztán tőle balra, aztán jobbra](../web/app/panels/scan/where.svg)
 
-5. **Videók hozzáadása.** Feltöltheted őket egyenként vagy egyszerre. Ha közben lezár a telefon, a feloldás után onnan folytatja, ahol tartott.
+5. **Videók hozzáadása.** Feltöltheted őket egyenként vagy egyszerre. Ha közben a telefon képernyője lezár, a feltöltés a feloldás után folytatódik.
 6. Már az első videó után megjelenik egy térkép, és minden újabbtól pontosabb lesz. Az oldal megmondja, honnan filmezz legközelebb, és azt is, amikor már elég.
-7. Nézd körbe a térképet a 3D-s fán. A zöld égők két vagy több irányból látszottak, ezek pontosan ott vannak, ahol mutatja. A narancssárgák csak egy irányból látszottak, a pirosak sehonnan: ezeket a füzéren mellettük lévő égők alapján tette a helyükre.
-8. **Mehet a fára.** Ha nem tetszik, egy koppintás a **Vissza a korábbi térképhez**.
+7. Nézd körbe a térképet a 3D-s fán. A zöld égők két vagy több irányból látszottak, ezek pontosan ott vannak, ahol mutatja. A narancssárgák csak egy irányból látszottak, a pirosak sehonnan: ezek helyét a program a szomszédos égőkből becsülte.
+8. **Alkalmazás a fán.** A korábbi térkép a **Vissza a korábbi térképhez** gombbal állítható vissza.
 
 ## Hogyan filmezz jól
 
 ![Három telefon: a fa lelóg a képről, pont jó, és túl kicsi](pictures/scan-frame.svg)
 
 - Az egész fa látsszon, minél nagyobban. Ne nagyíts rá.
-- Tartsd a telefont függőlegesen és nyugodtan. A legjobb, ha egy széknek vagy polcnak támasztod. A kéz apró remegését kiszámolja a program, a sétálást már nem.
+- Tartsd a telefont függőlegesen és nyugodtan. A legjobb, ha kitámasztod, például egy szék támláján. A kéz apró remegését a program kiegyenlíti, a sétálást nem.
 - Minden helyről legalább 20 másodperc kell. 500 vagy több égőnél inkább 30, mert hosszabbak a sorszámok.
-- Minél messzebb vannak egymástól a helyek, annál pontosabb a mélység. A fa mögé nem kell bemásznod.
+- Minél messzebb vannak egymástól a helyek, annál pontosabb a mélység. A fa mögül nem kell felvétel.
 - Húzd be a függönyt. A fa tükörképe a sötét ablakban is villog, és a program összekeverheti a fával.
 - A videók között ne mozdítsd el a fát, a füzért és az ágakat.
 

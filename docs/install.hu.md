@@ -17,11 +17,11 @@ Eddig ezt próbáltuk ki, a GitHub gépein, szimulált füzérekkel:
 - Windowson rendszergazdai jog nélkül csak annyit, hogy létrejön és törölhető a bejelentkezéskor induló feladat;
 - a Docker-változatot PC-n, a Raspberry Pi-re valót pedig a processzorát utánzó környezetben.
 
-Azt még senki nem nézte meg, hogy a gép újraindítása után tényleg elindul-e magától, és valódi Raspberry Pi-n sem futott még. Ha kipróbálod, kérlek, írd meg, hogy ment.
+A gép újraindítása utáni automatikus indulást és a valódi Raspberry Pi-t még senki nem próbálta ki. Ha megteszed, kérjük, írd meg a tapasztalataidat.
 
 ## Windows
 
-1. A programot a **Node.js** futtatja. Töltsd le a [nodejs.org](https://nodejs.org) oldalról az LTS jelű változatot, és telepítsd; minden kérdésnél jó az, ami be van állítva.
+1. A program futtatásához **Node.js** kell. Töltsd le a [nodejs.org](https://nodejs.org) oldalról az LTS jelű változatot, és telepítsd az alapbeállításokkal.
 2. **A program:** nyisd meg a [legutóbbi kiadást](https://github.com/henkosch/magic-fairy-tree/releases/latest), és töltsd le a *Source code (zip)* fájlt. Csomagold ki a saját felhasználói mappádba (`C:\Users\A-NEVED`), ne a Letöltésekbe, mert innen fog futni. A kicsomagolt mappában van még egy, `magic-fairy-tree-1.0.0` vagy hasonló néven. A program mappája az, ahol a `server.js` fájlt látod.
 3. **Indítsd el egyszer kézzel.** Nyisd meg a program mappáját az Intézőben, kattints felül a címsorba, írd be, hogy `cmd`, és nyomj Entert. A fekete ablakba írd be:
 
@@ -68,12 +68,12 @@ Raspberry Pi 3 vagy újabb kell hozzá, 64 bites rendszerrel. A parancsok Raspbe
 
        sudo node tools/install.js install
 
-   Ebből egy systemd szolgáltatás lesz. A géppel együtt indul, a hálózat után, és összeomlás után is újraindul. A te nevedben fut, nem rootként, és a többi program elé kerül, hogy ne akadozzon a kép.
+   Ebből egy systemd szolgáltatás lesz. A géppel együtt indul, a hálózat után, és összeomlás után is újraindul. A te felhasználóddal fut, nem rootként, és magasabb prioritást kap, hogy a kép ne akadozzon.
 
 ## Mac
 
 1. Telepítsd a [Node.js](https://nodejs.org) LTS változatát.
-2. Töltsd le a [legutóbbi kiadás](https://github.com/henkosch/magic-fairy-tree/releases/latest) *Source code (zip)* fájlját, csomagold ki, és tedd azt a mappát, amelyikben a `server.js` van, oda, ahol maradhat, például a saját mappádba. (Ne a Dokumentumokba, az Íróasztalra vagy a Letöltésekbe: a Mac ezeket nem engedi olvasni a háttérben futó programoknak.)
+2. Töltsd le a [legutóbbi kiadás](https://github.com/henkosch/magic-fairy-tree/releases/latest) *Source code (zip)* fájlját, csomagold ki, és tedd azt a mappát, amelyikben a `server.js` van, egy állandó helyre, például a saját mappádba. (Ne a Dokumentumokba, az Íróasztalra vagy a Letöltésekbe: a Mac ezeket nem engedi olvasni a háttérben futó programoknak.)
 3. Nyisd meg a *Terminált*, írd be, hogy `cd ` (szóközzel a végén), húzd az ablakba a mappát, és nyomj Entert. Aztán:
 
        node server.js
@@ -95,17 +95,17 @@ Linuxra és Raspberry Pi-re. Töltsd le a [compose.yml](../compose.yml) fájlt e
     mkdir magic-fairy-tree && cd magic-fairy-tree
     curl -fsSLO https://raw.githubusercontent.com/henkosch/magic-fairy-tree/main/compose.yml
 
-**Mondd meg neki, hol vagy:** hozz létre mellette egy `.env` nevű fájlt az időzónáddal, például
+**Állítsd be az időzónát:** hozz létre a `compose.yml` mellett egy `.env` nevű fájlt, például ezzel a tartalommal:
 
     TZ=Europe/Budapest
 
-Enélkül az időzítés a világidő (UTC) szerint jár, így a fa órákkal korábban vagy később ébredne és aludna el. ([Az összes név](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones)) Aztán indítsd el ugyanabban a mappában:
+Enélkül az időzítés a világidő (UTC) szerint jár, így a fa órákkal eltolva kapcsolna be és ki. ([Az összes név](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones)) Aztán indítsd el ugyanabban a mappában:
 
     docker compose up -d
 
 és nyisd meg a `http://CÍM:8765` oldalt. Ha később átírod az `.env` fájlt, add ki újra ugyanezt a parancsot.
 
-A gép saját hálózatát használja (`network_mode: host`), mert a füzéreket úgy keresi, hogy mindenkinek szól a hálózaton, azok pedig egy rögzített portra válaszolnak. A Docker saját hálózatán egyik sem jut át.
+A gép saját hálózatát használja (`network_mode: host`), mert a füzérek kereséséhez a hálózat minden eszközét meg kell szólítania, a válaszok pedig egy rögzített portra érkeznek. Ez a Docker saját hálózatán keresztül nem működik.
 
 **Windowson és Macen Docker nélkül futtasd.** Ott a Docker egy virtuális gépben él, saját hálózattal, ezért nem találná meg a füzéreket, és azok sem tudnának válaszolni. Ha csak meg akarod nézni az oldalt a szimulált fával, ez mindenhol működik:
 
@@ -122,7 +122,7 @@ A gép saját hálózatát használja (`network_mode: host`), mert a füzéreket
 
 Ha rendszergazdaként vagy `sudo`-val telepítetted, ezeket is úgy add ki.
 
-**Frissítés.** Ha `git clone`-nal töltötted le: `git pull` a mappában, aztán újra a telepítő parancs. Ha zipből: csomagold ki az újat a régi mellé, másold bele a régi `data` mappádat, és ott add ki a telepítő parancsot; ez átveszi a régi helyét, annak a mappáját utána törölheted. Ha `--port` vagy `--data` beállítással telepítettél, add meg őket újra, mert a parancs nem jegyzi meg. Dockerrel: `docker compose pull`, majd `docker compose up -d`. Új Node.js telepítése után is add ki újra a telepítő parancsot, mert máshová kerülhetett.
+**Frissítés.** Ha `git clone`-nal töltötted le: `git pull` a mappában, aztán újra a telepítő parancs. Ha zipből: csomagold ki az újat a régi mellé, másold bele a régi `data` mappádat, és ott add ki a telepítő parancsot; ez lecseréli a régit, amelynek a mappáját utána törölheted. Ha `--port` vagy `--data` beállítással telepítettél, add meg őket újra, mert a parancs nem jegyzi meg. Dockerrel: `docker compose pull`, majd `docker compose up -d`. Új Node.js telepítése után is add ki újra a telepítő parancsot, mert máshová kerülhetett.
 
 **Költözés másik gépre.** Minden személyes dolog a `data` mappában van: a füzéreid, az elrendezés, a kedvencek, a profilok. Állítsd le a programot, másold a mappát a másik gépen ugyanoda, és indítsd el ott. Dockerbe így kerül, abban a mappában kiadva, ahol a `data` van:
 
