@@ -11,6 +11,7 @@ import { changed, fromLink, same, settings, tidy, toLink } from './settings.js';
 import { asShow } from './book.js';
 import { createLights } from './lights.js';
 import { groupName, titleOf } from './names.js';
+import { NEW } from './recipes.js';
 import { createView } from './view3d.js';
 import { canFilm, film } from './film.js';
 import * as i18n from './i18n.js';
@@ -56,6 +57,8 @@ function meant(id, params) {
   const show = find(id);
   return show && { id, effect: show.effect, base: show.params, name: show.name, params: tidy(params, show.effect.defaults, { ...show.effect.defaults, ...show.params }) };
 }
+/** What plays is called: a recipe that is not saved yet has its name in itself. */
+const nameHere = () => here.name || (here.id === NEW && here.params.recipe?.name) || titleOf(here.id);
 const playHere = options => view.play(here.effect, { ...here.base, ...here.params }, options);
 function setHere(id, params, options) {
   const show = meant(id, params);
@@ -97,7 +100,7 @@ const page = {
     const show = meant(id, {});
     if (!show) return;
     if (here.id !== id) remember(here.id, {});
-    here = show; playHere();
+    here = show; playHere({ at: view.seconds() });
     for (const tell of watchers) tell(here);
     redraw();
   },
@@ -141,7 +144,7 @@ function redraw() {
   const real = treePlays(), tree = real ? state.show.id : null, favourites = state?.favourites || [], groups = state?.groups || [];
   const group = chosenGroup(), takes = state?.rotate ? groups.find(g => g.id === state.group) : null, rotating = !!takes && takes === group;
   if (state) lights.show(state);
-  $('now').textContent = here.name || titleOf(here.id);
+  $('now').textContent = nameHere();
   $('elsewhere').textContent = real && tree !== here.id ? (tree === null ? t('ui.tree_dark') : t('ui.on_tree_now', { title: titleOf(tree) })) : takes ? t('ui.taking_turns', { group: groupName(takes) }) : '';
   $('where').hidden = !real;
   $('together').setAttribute('aria-pressed', !onlyHere); $('only').setAttribute('aria-pressed', onlyHere);
@@ -193,7 +196,7 @@ function openTool(module) {
   $('toolTitle').textContent = t(module.title);
   const box = document.createElement('div'); $('toolBox').replaceChildren(box);
   tool = { module, close: module.open(box, { connection, view, page, t }) };
-  $('tune').setAttribute('aria-pressed', module === tuning);
+  $('tune').setAttribute('aria-pressed', module === tuning || module.title === 'lab.title');
   scroller().scrollTop = 0;
   $('toolTitle').focus({ preventScroll: true });
 }
@@ -235,7 +238,7 @@ function full(on) {
 /** Nobody else has this profile: the link says what it is made of. */
 const linkOf = show => `${connection.can.clips ? PUBLIC : location.origin + location.pathname}#${toLink(show.effect.id, changed(settings(show), show.effect.defaults), show.name)}`;
 async function share() {
-  const url = linkOf(here), title = here.name || titleOf(here.id);
+  const url = linkOf(here), title = nameHere();
   if (navigator.share && matchMedia('(pointer: coarse)').matches) {
     try { await navigator.share({ title, text: t('ui.share_text', { title }), url }); return; } catch (e) { if (e.name === 'AbortError') return; }
   }
@@ -257,7 +260,7 @@ const sayFilm = text => { filmSays = text; $('filmedText').textContent = text();
 const isOwn = show => !!find(show.id)?.name && !Object.keys(show.params).length;
 async function makeFilm() {
   if (filming) return filming.abort();
-  const box = $('filmed'), show = here, name = show.name || titleOf(show.id);
+  const box = $('filmed'), show = here, name = nameHere();
   box.hidden = false; $('filmFile').hidden = $('filmVideo').hidden = true;
   if (!canFilm(view.canvas)) { return sayFilm(() => t('ui.film_cannot')); }
   const mine = filming = new AbortController(), stop = () => mine.abort(), stopped = new Promise(r => mine.signal.addEventListener('abort', r));
@@ -299,7 +302,11 @@ function wire() {
     if (e.key !== 'Escape') return;
     if (!$('menu').hidden) { toggleMenu(false); $('menuButton').focus(); } else if (document.body.classList.contains('full')) full(false); else if (tool) { closeTool(); $('tune').focus(); }
   });
-  $('tune').onclick = () => (tool?.module === tuning ? closeTool() : openTool(tuning));
+  // A recipe has its own way of being changed: the lab.
+  $('tune').onclick = async () => {
+    const module = here.effect.defaults.recipe ? await panels.load({ id: 'lab' }, i18n.need) : tuning;
+    if (tool?.module === module) closeTool(); else openTool(module);
+  };
   $('toolBack').onclick = () => { closeTool(); $('tune').focus({ preventScroll: true }); };
   $('share').onclick = share;
   $('sharedClose').onclick = () => { $('shared').hidden = true; };

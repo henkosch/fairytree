@@ -3,18 +3,21 @@
  *
  *   candles     an effect
  *   p-...       a profile: an effect with settings and a name of its own
+ *   r-...       a recipe, an effect made of layers: ours, or somebody's own (recipes.js)
  *
  * The page and the server hand in the own ones with setOwn(). A new kind of own
  * show is a line in OWN.
  */
 import { EFFECTS } from '../effects/index.js';
+import { READY, STARTER, ownRecipe } from './recipes.js';
 import { fastest, tidy } from './settings.js';
 
 /** Patterns for measuring the tree: they can be played, but nobody chooses them for their looks. */
 const MEASURING = ['levels', 'space', 'scan', 'calibrate'];
 export const isMeasuring = id => MEASURING.includes(id);
 
-const builtIn = id => EFFECTS.find(e => e.id === id);
+const OURS = [...EFFECTS, ...READY];
+const builtIn = id => OURS.find(e => e.id === id) || (id === STARTER.id ? STARTER : undefined);
 /** How each kind of own show becomes one: what find() returns, or null if it cannot be played. */
 const OWN = {
   profiles({ id, name, effect, params, flashes }) {
@@ -24,6 +27,7 @@ const OWN = {
     const fits = tidy(params, of.defaults);
     return { id, effect: of, params: fits, name: String(name), flashes: flashes ?? (!!of.flashes || fastest(fits, of.defaults) > 1) };
   },
+  recipes: ownRecipe,
 };
 let own = {};
 /** The lists of own shows, by kind: { profiles: [...] }. Other things in it do not matter. */
@@ -45,9 +49,9 @@ export function find(id) {
 /** All settings of a show, before anybody tunes it. */
 export const settingsOf = ({ effect, params }) => ({ ...effect.defaults, ...params });
 
-/** Everything to choose from, in the order the page shows it: each profile after
- * its effect, then what stands for itself. */
+/** Everything to choose from, in the order the page shows it: first what somebody
+ * made, the newest before the others, then ours, each with its profiles after it. */
 export function shows() {
-  const mine = ownShows(), ours = EFFECTS.filter(e => !isMeasuring(e.id));
-  return [...ours.flatMap(e => [find(e.id), ...mine.filter(s => s.effect === e)]), ...mine.filter(s => !EFFECTS.includes(s.effect))];
+  const mine = ownShows(), ours = OURS.filter(e => !isMeasuring(e.id));
+  return [...mine.filter(s => !OURS.includes(s.effect)).reverse(), ...ours.flatMap(e => [find(e.id), ...mine.filter(s => s.effect === e)])];
 }

@@ -19,13 +19,15 @@
 import { parseArgs } from 'node:util';
 import { drawer, strings, useTree } from '../web/effects/draw.js';
 import { EFFECTS } from '../web/effects/index.js';
+import { fromRecipe } from '../web/effects/lib/layers.js';
+import { RECIPES } from '../web/effects/recipes/index.js';
 import { contrast, flips, light, movement, proper, treeOf } from './measure.js';
 
 const { values, positionals: asked } = parseArgs({ allowPositionals: true, options: { tree: { type: 'string', default: 'living' }, seconds: { type: 'string', default: '60' } } });
 const FPS = 30, seconds = Number(values.seconds);
-const unknown = asked.filter(id => !EFFECTS.some(e => e.id === id));
+const all = [...EFFECTS, ...RECIPES.map(fromRecipe)], unknown = asked.filter(id => !all.some(e => e.id === id));
 if (unknown.length || !(seconds >= 2)) { console.error(unknown.length ? 'unknown: ' + unknown.join(', ') : 'at least 2 seconds'); process.exit(2); }
-const chosen = EFFECTS.filter(e => (asked.length ? asked.includes(e.id) : !['scan', 'calibrate', 'levels'].includes(e.id)));
+const chosen = all.filter(e => (asked.length ? asked.includes(e.id) : !['scan', 'calibrate', 'levels'].includes(e.id)));
 const percent = v => `${Math.round(100 * v)}%`.padStart(4);
 let bad = 0, trees;
 try { trees = values.tree.split(',').map(name => [name, treeOf(name)]); } catch (e) { console.error(e.message); process.exit(2); }

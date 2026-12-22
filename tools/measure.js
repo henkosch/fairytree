@@ -62,3 +62,26 @@ export function flips(frames) {
     }
   return count;
 }
+
+/** The most flashes of the whole tree in any second: it gets clearly brighter
+ * and darker again, by a tenth of full light as the eye sees it. More than three
+ * can harm people with photosensitive epilepsy. */
+export function flashes(frames, fps) {
+  const turns = [];
+  let end = 0, up = true;
+  frames.forEach((f, k) => {
+    let sum = 0;
+    for (let j = 0; j < f.length; j += 3) sum += 0.2126 * f[j] + 0.7152 * f[j + 1] + 0.0722 * f[j + 2];
+    const level = sum / (f.length / 3) / 255;
+    if (up ? level > end : level < end) end = level;
+    else if (Math.abs(level - end) >= 0.1) { turns.push(k); up = !up; end = level; }
+  });
+  return Math.max(0, ...turns.map((from, k) => turns.slice(k).filter(at => at < from + fps).length)) / 2;
+}
+
+/** The deepest fall of an LED colour from one frame to the next, if it loses more than half: a light that is cut off. */
+export function cut(frames) {
+  let most = 0;
+  for (let k = 1; k < frames.length; k++) frames[k].forEach((v, j) => { const before = frames[k - 1][j]; if (v < 0.5 * before) most = Math.max(most, before - v); });
+  return most;
+}

@@ -1,13 +1,16 @@
-/* The profiles and groups somebody made: the rules for changing them, the same
+/* The profiles, recipes and groups somebody made: the rules for changing them, the same
  * on the server and in the browser of the online demo.
  *
  *   profile  { id, name, effect, params, flashes }   only the changed params
+ *   recipe   { id, name, mood, layers }              recipes.js
  *   group    { id, name, shows: [ids] }              the first one is "the favourites"
  *
  * A group may hold ids that mean nothing (any more): whoever plays it leaves
  * them out. The suggested groups have no name until somebody gives them one;
  * the page calls them by their id.
  */
+import { cleanName as cleaned } from '../effects/lib/recipe.js';
+import { NEW, openRecipes } from './recipes.js';
 import { changed, same, tidy } from './settings.js';
 
 export const FAVOURITES = 'favourites';
@@ -15,13 +18,14 @@ const SUGGESTED = ['calm', 'party', 'night'];
 const LONGEST = 60, MOST = 200;                  // letters in a name; entries of a kind
 
 const newId = kind => `${kind}-${Math.random().toString(36).slice(2, 10)}`;
-export const cleanName = name => (typeof name === 'string' ? name.replace(/\s+/g, ' ').trim().slice(0, LONGEST) : '');
+export const cleanName = name => cleaned(name).slice(0, LONGEST);
 const isText = v => typeof v === 'string' && v.length <= 100;
 
 /** `groups` is { groups, rotate, group, suggested }: rotate says whether they
  * take turns while nothing else decides, and group which one. `save(what)` is
- * called with 'groups' or 'profiles' after every change. */
-export function openBook({ groups: kept, profiles }, { find, shows, save }) {
+ * called with 'groups', 'profiles' or 'recipes' after every change. */
+export function openBook({ groups: kept, profiles, recipes: own = [] }, { find, shows, save }) {
+  const recipes = openRecipes(own, () => save('recipes'));
   kept.groups[0] ??= { id: FAVOURITES, name: '', shows: [] };
   if (!kept.suggested) {
     kept.suggested = true;
@@ -35,6 +39,8 @@ export function openBook({ groups: kept, profiles }, { find, shows, save }) {
     /** The groups with everything about them, to be kept. */
     kept: () => kept,
     profiles: () => profiles,
+    recipes: recipes.list,
+    saveRecipe: recipes.save,
     groups: () => kept.groups,
     group: groupOf,
     rotation: () => ({ on: !!kept.rotate, group: (groupOf(kept.group) ?? kept.groups[0]).id }),
@@ -75,17 +81,23 @@ export function openBook({ groups: kept, profiles }, { find, shows, save }) {
       save('profiles');
       return entry.id;
     },
-    /** What measuring a profile showed, unless it was changed in the meantime. */
+    /** A profile or recipe nobody has measured yet: { entry, effect, params }, or nothing. */
+    unmeasured() {
+      const p = profiles.find(x => x.flashes === undefined), r = p ? null : recipes.list().find(x => x.flashes === undefined && find(x.id));
+      return p ? { entry: p, effect: p.effect, params: p.params } : r && { entry: r, effect: NEW, params: find(r.id).params };
+    },
+    /** What measuring one showed, unless it was changed in the meantime. */
     measured(profile, flashes) {
+      recipes.measured(profile, flashes);
       if (!profiles.includes(profile)) return;
       profiles = profiles.map(p => (p === profile ? { ...p, flashes } : p));
       save('profiles');
     },
-    /** Removes a profile, also from all groups, or a group. The favourites stay. */
+    /** Removes a profile or recipe, also from all groups, or a group. The favourites stay. */
     remove(id) {
-      if (profiles.some(p => p.id === id)) {
-        profiles = profiles.filter(p => p.id !== id);
-        save('profiles');
+      const profile = profiles.some(p => p.id === id);
+      if (profile) { profiles = profiles.filter(p => p.id !== id); save('profiles'); }
+      if (profile || recipes.remove(id)) {
         if (kept.groups.some(g => g.shows.includes(id))) { for (const g of kept.groups) g.shows = g.shows.filter(x => x !== id); save('groups'); }
         return true;
       }

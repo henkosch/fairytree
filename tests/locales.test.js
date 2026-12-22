@@ -4,6 +4,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { pathToFileURL } from 'node:url';
 import { EFFECTS } from '../web/effects/index.js';
+import { RECIPES } from '../web/effects/recipes/index.js';
 
 const LOCALES = path.join(import.meta.dirname, '..', 'web', 'locales');
 const load = async file => (await import(pathToFileURL(file).href)).default;
@@ -20,6 +21,7 @@ for (const language of fs.readdirSync(LOCALES)) {
 
 test('every effect has its texts, and no text is left over', async () => {
   const texts = await load(path.join(LOCALES, 'en', 'effects.js'));
-  assert.deepEqual(Object.keys(texts).sort(), EFFECTS.map(e => e.id).sort());
-  for (const e of EFFECTS) assert.ok(texts[e.id].title && texts[e.id].text, e.id);
+  const ids = [...EFFECTS.map(e => e.id), ...RECIPES.map(r => r.id), 'r-new'];
+  assert.deepEqual(Object.keys(texts).sort(), ids.sort());
+  for (const id of ids) assert.ok(texts[id].title && texts[id].text, id);
 });

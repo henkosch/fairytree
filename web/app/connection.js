@@ -7,8 +7,8 @@
  *   show(id, params)   plays a show; the one that is on takes over new parameters
  *   lights({ on, brightness, flashing })
  *   favourite(id, on, group), rotate(on, group)
- *   saveProfile(profile), saveGroup(group)     without an id a new one; resolves to its id
- *   remove(id)         a profile or a group
+ *   saveProfile(profile), saveRecipe(recipe), saveGroup(group)     without an id a new one; resolves to its id
+ *   remove(id)         a profile, a recipe or a group
  *   timetable({ on, slots, follow })
  *   layout()           the tree's own layout, null if it has none
  *   saveClip(id, video)
@@ -145,6 +145,7 @@ function onServer(first) {
     favourite: (id, on, group) => change('favourite', { id, on, group }),
     rotate: (on, group) => change('rotate', { on, group }),
     saveProfile: profile => save('profile', profile),
+    saveRecipe: recipe => save('recipe', recipe),
     saveGroup: group => save('group', group),
     remove: id => change('remove', { id }),
     timetable: now => change('timetable', now),
