@@ -43,9 +43,6 @@ export function tidy(params, defaults, own = defaults) {
 }
 /** Only what differs from the effect's own. */
 export const changed = (params, defaults) => Object.fromEntries(Object.entries(params).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(defaults[k])));
-/** How many times faster than its own the fastest part of an effect gets. */
-export const fastest = (params, defaults) => Math.max(1, ...numbers(defaults).filter(key => params[key] > 0 && defaults[key] > 0)
-  .map(key => (PACE.test(key) ? params[key] / defaults[key] : /_s$/.test(key) ? defaults[key] / params[key] : 1)));
 /** All settings of what plays: the effect's own, a profile's, and what was tuned since. */
 export const settings = ({ effect, base, params }) => ({ ...effect.defaults, ...base, ...params });
 /** Whether two sets of parameters are the same, in whatever order. */

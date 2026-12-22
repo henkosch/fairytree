@@ -8,6 +8,7 @@
  * players only send.
  */
 import dgram from 'node:dgram';
+import net from 'node:net';
 
 // Both can be set from outside, for the tests and for networks where the usual
 // group address does not get through (then a list of addresses to ask). Looked up
@@ -136,10 +137,11 @@ class GoveeString {
   close() { this.sock.close(); }
 
   /** The lift makes even the faintest step a visible one, so a colour wavering
-   * between 0 and 1 would blink: it comes on from 2 and goes out at 0. */
-  correct(frame) {
+   * between 0 and 1 would blink: it comes on from 2 and goes out at 0. A dimmed
+   * frame does not waver, and at 5% many lights are at 1: there they all come on. */
+  correct(frame, dimmed = false) {
     return frame.map((v, j) => {
-      if (v === 0) this.lit[j] = 0; else if (v >= 2) this.lit[j] = 1;
+      if (v === 0) this.lit[j] = 0; else if (v >= 2 || dimmed) this.lit[j] = 1;
       return this.lit[j] ? LIFTED[j % 3][v] : 0;
     });
   }
@@ -155,9 +157,10 @@ export default {
   ],
   discover,
   async open(config) {
-    if (!config.address) throw new Error('the address is missing');
+    // Their answers are told apart by where they come from, so a name would not do.
+    if (!net.isIP(config.address || '')) throw Object.assign(new Error('the address must be an IP address'), { key: 'address' });
     // A frame says its length in one byte.
-    if (!(config.leds >= 1 && config.leds <= 255)) throw new Error('the number of LEDs must be 1 to 255');
+    if (!(config.leds >= 1 && config.leds <= 255)) throw Object.assign(new Error('the number of LEDs must be 1 to 255'), { key: 'leds' });
     const sock = dgram.createSocket('udp4');
     sock.on('error', () => {});      // no network just now: the supervisor notices
     await new Promise((resolve, reject) => { sock.once('error', reject); sock.bind(0, resolve); });

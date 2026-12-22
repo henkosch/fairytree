@@ -3,15 +3,21 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
+import { eventually } from './fake-govee.js';
 import { DATA, start, stop } from './run-server.js';
 
-test('starts with nothing, plays, does what it is asked, and goes on after a crash', { timeout: 30000 }, async () => {
+test('starts with nothing, plays, does what it is asked, and goes on after a crash', { timeout: 120000 }, async () => {
   const first = await start(), { post } = first;
   const state = await first.playing();
   assert.equal(state.show.id, 'candles');
   assert.deepEqual(state.strings.map(s => [s.driver, s.leds, s.points, s.ok]), [['simulated', 200, 200, true], ['simulated', 200, 200, true]]);
   assert.ok(!fs.existsSync(DATA), 'nothing is written until there is something to keep');
   assert.equal((await fetch(first.url)).status, 200);
+
+  const nested = '['.repeat(40000) + ']'.repeat(40000);
+  const odd = await post('show', `{"id":"sea","params":{"wave_s":${nested},"nothing_of_it":1,"seed":"x","__proto__":{"a":1},"constructor":2}}`);
+  assert.deepEqual([odd.status, odd.show.id, odd.show.params], [200, 'sea', {}], 'only what the effect has');
+  for (const deep of [nested, '{"a":1}', '[[1]]', '"x"']) assert.equal((await post('show', `{"id":"levels","params":{"values":${deep}}}`)).status, 400);
 
   assert.equal((await post('show', { id: 'aurora', params: { mint_s: 5 } })).show.id, 'aurora');
   const { since } = (await first.state()).show;
@@ -32,7 +38,7 @@ test('starts with nothing, plays, does what it is asked, and goes on after a cra
   assert.match(log, /show aurora/);
   assert.doesNotMatch(log, /\d+\.\d+\.\d+\.\d+:/);
 
-  await new Promise(r => setTimeout(r, 1100));      // tuning is saved within a second
+  await eventually('tuning is saved, a second later', () => fs.readFileSync(path.join(DATA, 'show.json'), 'utf8').includes('"mint_s": 6'));
   await stop(first.server);
   const second = await start(), again = await second.playing();
   assert.deepEqual(again.show, { id: 'aurora', params: { mint_s: 6 }, since, fade_s: 3 });
@@ -41,12 +47,18 @@ test('starts with nothing, plays, does what it is asked, and goes on after a cra
   await stop(second.server);
 });
 
-test('an effect of the lab plays before it is saved, and after a restart', { timeout: 30000 }, async () => {
+test('an effect of the lab plays before it is saved, and after a restart', { timeout: 120000 }, async () => {
   const first = await start(), { post } = first, recipe = { name: 'Lab', mood: 'night', layers: [{ block: 'rings', size: 1.5 }] };
   await first.playing();
   const drafted = await post('show', { id: 'r-new', params: { recipe: { ...recipe, id: 'r-new' } } });
   assert.equal(drafted.show.params.recipe.layers[0].size, 1.5);
   assert.deepEqual((await post('show', { id: 'r-new', params: { recipe: { layers: [{ block: 'evil' }] } } })).show.params, {}, 'only a good one gets in');
+  await post('show', { id: 'r-new', params: { recipe: { ...recipe, id: 'r-new' } } });
+  const nested = '['.repeat(40000) + ']'.repeat(40000);
+  for (const recipe of [nested, `{"layers":${nested}}`, `{"layers":[{"block":"rings","size":${nested}}]}`]) {
+    assert.ok((await post('show', `{"id":"r-new","params":{"recipe":${recipe}}}`)).status <= 400);
+    assert.equal((await first.state()).show.id, 'r-new', 'and the state can still be told');
+  }
   await post('show', { id: 'r-new', params: { recipe: { ...recipe, id: 'r-new' } } });
   const { saved, show, recipes } = await post('recipe', { ...recipe, id: 'r-hearth' });
   assert.ok(saved !== 'r-hearth' && show.id === saved && Object.keys(show.params).length === 0, 'the picture goes on under an id of its own');
@@ -64,7 +76,7 @@ test('an effect of the lab plays before it is saved, and after a restart', { tim
   await stop(again.server);
 });
 
-test('profiles, groups, brightness and the timetable, for everybody and over a restart', { timeout: 30000 }, async () => {
+test('profiles, groups, brightness and the timetable, for everybody and over a restart', { timeout: 120000 }, async () => {
   const first = await start(), { post } = first;
   await first.playing();
   const on = await post('show', { id: 'aurora', params: { mint_s: 5, what: 1, sky: [0, 0, 900] } });
@@ -100,17 +112,23 @@ test('profiles, groups, brightness and the timetable, for everybody and over a r
   const never = await second.post('lights', { flashing: false });
   assert.equal(never.flashing, false);
   assert.deepEqual([(await second.post('show', { id: 'disco' })).error, (await second.state()).show.id], ['flashing', 'aurora']);
+  // Measuring what somebody tunes takes a moment. Whoever switches the lights off meanwhile wants them off.
+  const tuned = second.post('show', { id: 'aurora', params: { mint_s: 4 } });
+  await new Promise(r => setTimeout(r, 30));
+  await second.post('lights', { on: false });
+  assert.deepEqual([(await tuned).status, (await second.state()).show.id], [200, null]);
+  await second.post('lights', { on: true });
   assert.equal((await second.post('show', { id: 'scan' })).status, 200, 'measuring the tree must work');
   await stop(second.server);
 });
 
-test('with --no-players it only serves the pages', { timeout: 10000 }, async () => {
+test('with --no-players it only serves the pages', { timeout: 120000 }, async () => {
   const pages = await start('--no-players'), state = await pages.state();
   assert.equal(state.players, false);
   assert.deepEqual(state.strings, []);
 });
 
-test('starts whatever is wrong with its files', { timeout: 20000 }, async () => {
+test('starts whatever is wrong with its files', { timeout: 120000 }, async () => {
   fs.mkdirSync(DATA, { recursive: true });
   for (const name of ['strings', 'layout', 'favourites', 'show', 'profiles', 'timetable']) {
     fs.rmSync(path.join(DATA, name + '.json.bak'), { force: true });

@@ -9,6 +9,16 @@ const GENTLE = 0.35;             // how much dim lights are spared: 0 not at all
 /** How far a colour may be from the step the LED shows before it moves on. Half
  * would be plain rounding: then a colour between two steps trembles. */
 const STAY = 0.8;
+/** The lowest step is the difference between dark and light, so there it stays
+ * even longer: it comes on from the one, and goes out below the other. */
+const ON = 0.6, OUT = 0.15;
+
+/** The step for a colour that should be `v`, after `before`. */
+function step(v, before) {
+  if (before === 0) return v < ON ? 0 : Math.max(1, Math.round(v));
+  if (before === 1 && v < 1 + STAY) return v < OUT ? 0 : 1;
+  return Math.abs(v - before) < STAY ? before : Math.round(v);
+}
 
 /** What becomes of an LED whose strongest colour is `top` (0..255): the factor for all three. */
 export const factor = (top, level) => (level >= 1 || top <= 0 ? 1 : Math.min(1, level * (top / 255) ** (-GENTLE * (1 - level))));
@@ -25,7 +35,7 @@ export function createDimmer(level = 1) {
   return {
     /** Glides to `next` (0..1) within `over` seconds, from time `t` on. */
     set(next, over, t) { from = levelAt(t); to = next; began = t; lasts = over; },
-    /** `frame` holds r, g, b for each LED. */
+    /** `frame` holds r, g, b for each LED. At full brightness it comes back as it is. */
     dim(frame, t) {
       const now = levelAt(t);
       if (now >= 1) { last = null; return frame; }
@@ -34,8 +44,7 @@ export function createDimmer(level = 1) {
       for (let j = 0; j < frame.length; j += 3) {
         const by = table[Math.max(frame[j], frame[j + 1], frame[j + 2])];
         for (let c = j; c < j + 3; c++) {
-          const v = frame[c] * by;
-          out[c] = last && last.length === out.length && Math.abs(v - last[c]) < STAY ? last[c] : Math.round(v);
+          out[c] = step(frame[c] * by, last && last.length === out.length ? last[c] : 0);
         }
       }
       last = out;

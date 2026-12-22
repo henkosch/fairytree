@@ -7,7 +7,7 @@ import { Random, noise } from '../effects/lib/random.js';
 import { TAU, clamp, smooth } from '../effects/lib/math.js';
 
 /** Turns people make with a string: more LEDs, more wire. */
-const usualTurns = leds => 5 + leds / 125;
+export const usualTurns = leds => 5 + leds / 125;
 
 /**
  * leds       how many LEDs each string has

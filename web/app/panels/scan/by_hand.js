@@ -7,13 +7,14 @@ import scan from '../../../effects/tools/scan.js';
 
 /**
  * leds    how many LEDs each string has
+ * wound   what the owner said about the winding when setting up the lights, or null
  * change  asks the server: (what, body), resolves to whether it did
  * show    puts a layout (null: the one that is there) and a picture on the 3D tree
  * done    ends it: done(true) if the map is in use now
  */
-export function byHand(box, { leds, change, t, button, show, done }) {
+export function byHand(box, { leds, wound, change, t, button, show, done }) {
   const marks = leds.map(() => []), usual = n => Math.max(2, Math.round(n / (5 + n / 125)));
-  let string = 0, at = 0, clockwise = false, stacked = false, width = 0.46;
+  let string = 0, at = 0, clockwise = !!wound?.clockwise, stacked = !!wound?.stacked, width = 0.46;
   let shown = '', growing = 0;                 // the shape on the 3D tree, and the wait for the next
 
   const slider = el('input', { type: 'range', min: 0, step: 1 }), number = el('output');

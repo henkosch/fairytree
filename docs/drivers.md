@@ -4,12 +4,12 @@ A driver is one file. It says how to find the lights, how to send them a picture
 
 1. Copy `drivers/_template.js` to `drivers/mylights.js` and give it an `id` and a `name`. Every file in `drivers/` is found at the next start, except those beginning with an underscore. If you do not want to touch the program's folder (in Docker, for example), put it into a folder of your own and name that in the environment variable `TREE_DRIVERS`.
 2. Write `open`: it gets the string's entry from `data/strings.json` and returns the string. `paint` is the heart of it: a `Uint8Array` with red, green and blue for each LED, in the order of the wire.
-3. Put your lights into `data/strings.json`:
+3. Start the server and add your lights on the page: *Set up your lights*, *Add by address*. It asks for the `settings` of your driver. Or put them into `data/strings.json` yourself:
    ```json
    [{ "name": "Tree", "driver": "mylights", "address": "192.0.2.20", "leds": 150 }]
    ```
 4. Add a line for it to `tests/drivers.test.js` and run `npm test`. The shared test checks everything the program relies on.
-5. Start the server. `http://localhost:8765/api/state` tells how the lights are, `http://localhost:8765/api/log` what happened.
+5. `http://localhost:8765/api/state` tells how the lights are, `http://localhost:8765/api/log` what happened.
 
 The exact contract is in [architecture.md](architecture.md#driver-one-kind-of-lights).
 

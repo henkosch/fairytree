@@ -2,7 +2,7 @@
  * its own that touches no lights, a page, and something that cleans up after.
  *
  * CHROME names the place of Chrome, FFMPEG that of ffmpeg, TREE_URL a running
- * server to use instead.
+ * server to use instead (for clips started with --film).
  */
 import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -34,7 +34,7 @@ export async function withChrome(work) {
   try {
     let home = process.env.TREE_URL;
     if (!home) {
-      const server = spawn(process.execPath, [path.join(import.meta.dirname, '..', 'server.js'), '--no-players', '--port', '0', '--data', path.join(folder, 'data')]);
+      const server = spawn(process.execPath, [path.join(import.meta.dirname, '..', 'server.js'), '--no-players', '--film', '--port', '0', '--data', path.join(folder, 'data')]);
       started.push(server);
       let said = '';
       for (const out of [server.stdout, server.stderr]) out.on('data', d => { said += d; });

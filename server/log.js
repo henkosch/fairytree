@@ -1,11 +1,12 @@
 /* What happened lately: on the console, and the last lines for a bug report. */
+import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const KEEP = 500;
 const lines = [];
-let secrets = [];
+let secrets = [], file = null, size = 0;
 
 /** Everything the program has to say goes through here. */
 export function log(...what) {
@@ -13,6 +14,20 @@ export function log(...what) {
   console.log(line);
   lines.push(line);
   if (lines.length > KEEP) lines.shift();
+  if (file) toFile(line + '\n');
+}
+
+const LARGEST_FILE = 1e6;
+/** Also into a file, for where nobody sees the console: a service on Windows.
+ * It never grows beyond a megabyte, and the one before is kept as .old. */
+export function logTo(name) {
+  try { fs.mkdirSync(path.dirname(name), { recursive: true }); size = fs.existsSync(name) ? fs.statSync(name).size : 0; file = name; } catch (e) { log('no log file:', e.message); }
+}
+function toFile(text) {
+  try {
+    if (size > LARGEST_FILE) { fs.renameSync(file, file + '.old'); size = 0; }
+    fs.appendFileSync(file, text); size += Buffer.byteLength(text);
+  } catch (e) { /* a full disk must not stop the tree */ }
 }
 /** Words that must not get into a bug report: the strings' addresses and ids. */
 export const hide = words => { secrets = words.filter(Boolean).map(String); };

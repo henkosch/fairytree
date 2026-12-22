@@ -1,0 +1,27 @@
+# The tree on a Raspberry Pi or another Linux computer:
+#
+#   docker compose up -d        then open http://ADDRESS-OF-THE-COMPUTER:8765
+#
+# On Windows and Mac it runs better without Docker: docs/install.md says why.
+services:
+  tree:
+    image: ghcr.io/henkosch/magic-fairy-tree:latest
+    container_name: magic-fairy-tree
+    # The lights are searched by calling to everybody on the network, and they
+    # answer to a fixed port. Neither gets through Docker's own network.
+    network_mode: host
+    restart: unless-stopped
+    environment:
+      TZ: ${TZ:-UTC}                    # set yours in .env, or the timetable runs in UTC
+      TREE_PORT: ${TREE_PORT:-8765}
+      TREE_NAMES: ${TREE_NAMES:-}       # names of your own behind a reverse proxy: docs/security.md
+    volumes:
+      - data:/data                      # everything personal
+    ulimits:
+      nice: 27                          # lets the lights go before other programs (nice down to -7)
+    logging:
+      options: { max-size: 5m, max-file: "2" }
+
+volumes:
+  data:
+    name: magic-fairy-tree

@@ -58,7 +58,7 @@ const inStep = () => !treePlays() || !onlyHere;      // the screen and the tree 
 function meant(id, params) {
   if (id === null) return OFF;
   const show = find(id);
-  return show && { id, effect: show.effect, base: show.params, name: show.name, params: tidy(params, show.effect.defaults, { ...show.effect.defaults, ...show.params }) };
+  return show && { id, effect: show.effect, base: show.params, name: show.titles ? undefined : show.name, params: tidy(params, show.effect.defaults, { ...show.effect.defaults, ...show.params }) };
 }
 /** What plays is called: a recipe that is not saved yet has its name in itself. */
 const nameHere = () => here.name || (here.id === NEW && here.params.recipe?.name) || titleOf(here.id);
@@ -119,7 +119,8 @@ async function tellTree() {
   try { await connection.show(here.id, here.params); say(''); } catch (e) { if (e.reason === 'flashing') refuse(); else say('ui.tree_refused'); }
 }
 /** What came with a link is played once: after a reload it must not take the place of what was made of it. */
-const forgetLink = () => { if (location.hash) history.replaceState(null, '', location.pathname + location.search); };
+let forgotten = '';
+const forgetLink = () => { if (!location.hash) return; forgotten = location.hash; history.replaceState(history.state, '', location.pathname + location.search); };
 /** A card was tapped: a show with the changes this browser last made to it. */
 function choose(id) {
   forgetLink();
@@ -139,7 +140,7 @@ function change(params) {
 }
 /** For the panels: what plays, and ways to change it. */
 const page = {
-  current: () => here, change, title: id => titleOf(id), play: (id, params) => { forgetLink(); return attempt(id, params, {}); },
+  current: () => here, change, leave: () => leaveTool(), open: async id => openTool(await panels.load({ id }, i18n.need)), title: id => titleOf(id), play: (id, params) => { forgetLink(); return attempt(id, params, {}); },
   /** tell(show) whenever something else plays, or it was tuned from elsewhere. Returns a function that ends it. */
   watch(tell) { watchers.add(tell); return () => watchers.delete(tell); },
   /** What plays goes on under another name: it was just saved as that profile. */
@@ -163,7 +164,9 @@ function follow(now) {
   const first = !state, before = state?.show.id ?? null, flashed = state?.flashing !== false; state = now;
   if (!lights?.held()) view.dim(state.brightness / 100);
   // The profile that plays was changed or removed, perhaps on another phone.
-  if (here.id !== null && !find(here.id)) { const { id } = here.effect; setHere(id, asShow(settings(here), find(id)), {}); }
+  if (here.id !== null && !find(here.id)) { const { id } = here.effect; if (find(id)) setHere(id, asShow(settings(here), find(id)), {}); }
+  // Somebody changed the program of the effect that plays: it goes on as the new one.
+  else if (here.id !== null && find(here.id).effect !== here.effect) setHere(here.id, here.params, { at: view.seconds() });
   else if (here.id !== null && !same(find(here.id).params, here.base)) setHere(here.id, here.params, {});
   const { id, params, seconds, fade_s } = state.show, show = meant(id, params);
   if (first && here.id === null && id === null) setHere(FIRST, {}, { at: 0 });
@@ -203,6 +206,9 @@ function redraw() {
   const trouble = (said && t(said)) || (state && !state.answers ? t('ui.server_gone') : gone.length ? t('ui.strings_gone', { names: gone.join(', ') }) : '');
   if ($('trouble').textContent !== trouble) $('trouble').textContent = trouble;
 
+  // Only a server that has no lights yet says so.
+  $('offer').hidden = !connection.can.setup || state?.set_up !== false || memory.get('setupLater');
+
   const mood = memory.get('mood'), onlyFavourites = memory.get('onlyFavourites');
   for (const b of $('moods').children) b.setAttribute('aria-pressed', b.dataset.mood === mood);
   $('favourites').setAttribute('aria-pressed', onlyFavourites);
@@ -220,6 +226,10 @@ function redraw() {
     $('turnsNote').textContent = t(few && !rotating ? 'ui.turns_few' : 'ui.turns_every');
   }
   const count = cards.draw({ shows: shows(), mood, only: onlyFavourites && group ? group.shows : null, flashing: state?.flashing !== false, favourites, here: here.id, tree });
+  // Files in data/effects that cannot be used, for whoever is writing them.
+  const broken = (state?.broken || []).map(({ file, line, message }) => t(line ? 'ui.broken_line' : 'ui.broken', { file, line, message })).join('\n');
+  $('broken').hidden = !broken;
+  if ($('broken').textContent !== broken) $('broken').textContent = broken;
   $('none').hidden = count > 0;
   if (!count) $('none').textContent = t(!onlyFavourites || group?.id === 'favourites' ? 'ui.none_yet' : 'ui.group_empty');
   showPause();
@@ -235,6 +245,8 @@ function write() {
 }
 
 // ---------------------------------------------- beside the tree: cards or a tool
+// An open tool is a step in the browser's history, so "back" on a phone closes it
+// instead of leaving the page.
 let tool = null, scrolled = 0;           // the open tool: { module, close }
 const scroller = () => (getComputedStyle($('side')).overflowY === 'auto' ? $('side') : document.scrollingElement);
 function openTool(module, again = false) {
@@ -247,7 +259,10 @@ function openTool(module, again = false) {
   $('tune').setAttribute('aria-pressed', module === tuning || module.title === 'lab.title');
   scroller().scrollTop = 0;
   $('toolTitle').focus({ preventScroll: true });
+  if (!history.state?.tool) history.pushState({ tool: true }, '');
 }
+/** Closes it the way the browser's "back" would. */
+function leaveTool() { if (history.state?.tool) history.back(); else closeTool(); }
 function closeTool() {
   if (!tool) return;
   tool.close?.(); tool = null;
@@ -284,7 +299,8 @@ function full(on) {
   else if (document.fullscreenElement) document.exitFullscreen().catch(nothing);
 }
 /** Nobody else has this profile: the link says what it is made of. */
-const linkOf = show => `${connection.can.clips ? PUBLIC : location.origin + location.pathname}#${toLink(show.effect.id, changed(settings(show), show.effect.defaults), show.name)}`;
+/** What only this server knows, an effect somebody wrote here, needs a link to it. */
+const linkOf = show => `${connection.can.clips && !find(show.effect.id)?.titles ? PUBLIC : location.origin + location.pathname}#${toLink(show.effect.id, changed(settings(show), show.effect.defaults), show.name)}`;
 async function share() {
   const url = linkOf(here), title = nameHere();
   if (navigator.share && matchMedia('(pointer: coarse)').matches) {
@@ -348,15 +364,24 @@ function wire() {
   document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) full(false); });
   document.addEventListener('keydown', e => {
     if (e.key !== 'Escape') return;
-    if (!$('menu').hidden) { toggleMenu(false); $('menuButton').focus(); } else if (document.body.classList.contains('full')) full(false); else if (tool) { closeTool(); $('tune').focus(); }
+    if (!$('menu').hidden) { toggleMenu(false); $('menuButton').focus(); } else if (document.body.classList.contains('full')) full(false); else if (tool) leaveTool();
   });
   // A recipe has its own way of being changed: the lab.
   $('tune').onclick = async () => {
     const module = here.effect.defaults.recipe ? await panels.load({ id: 'lab' }, i18n.need) : tuning;
-    if (tool?.module === module) closeTool(); else openTool(module);
+    if (tool?.module === module) leaveTool(); else openTool(module);
   };
-  $('toolBack').onclick = () => { closeTool(); $('tune').focus({ preventScroll: true }); };
+  $('toolBack').onclick = leaveTool;
+  addEventListener('popstate', () => {
+    if (!tool || history.state?.tool) return;
+    // One step back the address may still have the link that something was made of meanwhile.
+    if (location.hash && location.hash === forgotten) forgetLink();
+    closeTool(); $('tune').focus({ preventScroll: true });
+  });
+  if (history.state?.tool) history.replaceState(null, '');       // loaded again: nothing is open now
   $('share').onclick = share;
+  $('offerYes').onclick = () => page.open('setup');
+  $('offerLater').onclick = () => { memory.set({ setupLater: true }); redraw(); };
   $('sharedClose').onclick = () => { $('shared').hidden = true; };
   $('together').onclick = () => playTogether(true);
   $('only').onclick = () => playTogether(false);

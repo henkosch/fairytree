@@ -69,6 +69,8 @@ test('Govee: the colour correction measured on the real tree', async () => {
     const frame = Uint8Array.from({ length: 600 }, () => { seed = (seed * 16807) % 2147483647; return seed % 3 ? seed % 4 : seed % 256; });
     assert.deepEqual(string.correct(frame), frame.map((v, j) => lift(steady(v, j), j % 3)));
   }
+  // Dimmed: the lowest step is a light, too.
+  assert.deepEqual([...string.correct(new Uint8Array(600).fill(1), true).subarray(0, 3)], [3, 1, 5]);
   string.close();
 });
 

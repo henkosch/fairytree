@@ -24,7 +24,7 @@ export function ownRecipe(kept) {
   const { flashes, ...recipe } = kept;                 // what was measured is no part of the recipe
   if (!checked.has(kept)) checked.set(kept, checkRecipe(recipe).recipe);
   const good = checked.get(kept);
-  return good && { id: good.id, effect: PLAYERS.get(good.mood), params: { recipe: good }, name: good.name, flashes: !!flashes };
+  return good && { id: good.id, effect: PLAYERS.get(good.mood), params: { recipe: good }, name: good.name, flashes: !!flashes, measured: flashes !== undefined };
 }
 
 const MOST = 200;
@@ -47,6 +47,11 @@ export function openRecipes(list, save) {
     measured(kept, flashes) {
       if (!list.includes(kept)) return;
       list = list.map(r => (r === kept ? { ...r, flashes } : r));
+      save();
+    },
+    forgetMeasured() {
+      if (!list.some(r => r.flashes !== undefined)) return;
+      list = list.map(({ flashes, ...r }) => r);
       save();
     },
     remove(id) {

@@ -1,6 +1,6 @@
 /* Favourite groups in Hungarian. */
 export default {
-  title: 'Kedvencek csoportjai',
+  title: 'Kedvenccsoportok',
   what: 'Gyűjtsd össze, mi illik egy csendes reggelhez, egy bulihoz vagy az éjszakához. Egy csoport effektjei válthatják egymást.',
   calm: 'Csendes órák',
   party: 'Buli',

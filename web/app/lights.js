@@ -20,7 +20,9 @@ export function createLights(box, { act, t }) {
     const { slots, now, next, by_hand } = timetable, { play } = slots.find(s => s.id === now);
     const group = play?.group && groups.find(g => g.id === play.group);
     const what = play === null ? t('lights.dark') : group ? groupName(group) : play.show ? titleOf(play.show) : t('groups.gone');
-    const text = by_hand ? t('lights.by_hand', { when: when(next) }) : t('lights.by_plan', { what, when: when(next) });
+    // Whoever switches them off should know that they come back by themselves.
+    const back = by_hand && state.show.id === null && slots.find(s => s.id === next.id)?.play;
+    const text = back ? t('lights.off_by_hand', { when: when(next) }) : by_hand ? t('lights.by_hand', { when: when(next) }) : t('lights.by_plan', { what, when: when(next) });
     return [el('div', { className: 'plan' }, el('p', {}, text), ...(by_hand ? [button(t('lights.back'), act.follow)] : []))];
   }
   function draw() {
@@ -40,7 +42,7 @@ export function createLights(box, { act, t }) {
       box.hidden = false;
       // Never take the slider out of somebody's hand.
       if (this.held()) return;
-      const key = JSON.stringify([now.show.id === null, { ...now.timetable, next: now.timetable?.next && [now.timetable.next.start, now.timetable.next.in_s < 86400] }, now.groups.map(g => g.name)]);
+      const key = JSON.stringify([now.show.id === null, { ...now.timetable, next: now.timetable?.next && [now.timetable.next.id, now.timetable.next.start, now.timetable.next.in_s < 86400] }, now.groups.map(g => g.name)]);
       if (key !== drawn || Number(box.querySelector('input').value) !== now.brightness) { drawn = key; draw(); }
     },
     /** Again in another language. */

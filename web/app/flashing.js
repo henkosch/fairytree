@@ -67,12 +67,13 @@ export function* watchFlashes(effect, params = {}, { from = 0, seconds = 30 } = 
   }
 }
 
-/** The same without holding anything else up: resolves to whether it flashes. */
-export async function flashes(effect, params, seconds = 30) {
+/** The same without holding anything else up: resolves to whether it flashes.
+ * `rest` is the pause in ms after every 8 of work. */
+export async function flashes(effect, params, seconds = 30, rest = 4) {
   let since = performance.now();
   for (const { score } of watchFlashes(effect, params, { seconds })) {
     if (score >= 1) return true;
-    if (performance.now() - since > 8) { await new Promise(r => setTimeout(r, 4)); since = performance.now(); }
+    if (performance.now() - since > 8) { await new Promise(r => setTimeout(r, rest)); since = performance.now(); }
   }
   return false;
 }

@@ -11,6 +11,9 @@ export default {
   taking_turns: 'Taking turns: {group}',
   something_else: 'something of your own',
   own_effect: 'Your own, from the effect lab.',
+  own_code: 'Your own, from the folder data/effects.',
+  broken: '{file} in data/effects cannot be used: {message}',
+  broken_line: '{file} in data/effects cannot be used, line {line}: {message}',
 
   pause: 'Pause',
   go_on: 'Go on',
@@ -68,4 +71,7 @@ export default {
   no_flashing: 'This would flash, and flashing is switched off in the menu.',
   not_saved: 'That could not be saved. Try it again.',
 
+  offer: 'This is a simulated tree. Do you have lights on yours? They can play the same.',
+  offer_yes: 'Set up my lights',
+  offer_later: 'Later',
 };
