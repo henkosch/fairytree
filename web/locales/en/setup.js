@@ -54,6 +54,7 @@ export default {
   turns_all: 'How many times do they go round the tree, all together?',
   turns_n: 'about {n}',
   measured: 'Your tree was measured with a phone, which is better than any answer here. Only if you wound the strings anew, answer the questions, or measure it again.',
+  only_picture: 'These answers are for your real tree. To look at another tree on the screen only:',
   wind_again: 'I wound them anew',
 
   done: 'Done, play!',

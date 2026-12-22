@@ -5,7 +5,6 @@
  * never gets it. What came with a link or a file is shown, but does not run
  * before its reader says so.
  */
-import livingRoom from '../../trees/living_room.js';
 import { shows } from '../catalogue.js';
 import { button, careful, el } from '../dom.js';
 import { thumb } from '../drawn.js';
@@ -293,9 +292,9 @@ export function open(box, { connection, view, page, t }) {
   }
   async function start() {
     const word = received; received = null;
-    const [editing, reading, own, text] = await Promise.all([import('./code/editor.js'), import('./code/source.js'), connection.layout().catch(() => null), word ? unpackCode(word) : null]);
+    const [editing, reading, own, text] = await Promise.all([import('./code/editor.js'), import('./code/source.js'), page.layout(), word ? unpackCode(word) : null]);
     if (closed) return;
-    source = reading; layout = own ?? livingRoom; leds = layout.strings.map(s => s.points.length);
+    source = reading; layout = own; leds = layout.strings.map(s => s.points.length);
     const phrases = Object.fromEntries(['Find', 'Replace', 'next', 'previous', 'all', 'match case', 'regexp', 'by word', 'replace', 'replace all', 'close', 'current match', 'on line', 'replaced $ matches', 'replaced match on line $', 'Completions', 'Diagnostics', 'No diagnostics', 'Control character'].map(said => [said, t(`code.editor.${said.replace(/ \$|\$ /g, '').replace(/\W/g, '_').toLowerCase()}`)]));
     const host = el('div', { className: 'code-host' });
     field.replaceChildren(host);

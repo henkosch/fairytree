@@ -4,7 +4,7 @@
 
 Ez az útmutató a kezelőfelület funkcióit mutatja be. A program telepítéséről a [Telepítés](install.hu.md) szól.
 
-**Tartalom:** [A kezelőfelület](#a-kezelőfelület) · [Effekt választása](#effekt-választása) · [Színek és tempó](#színek-és-tempó) · [Saját változat mentése](#saját-változat-mentése) · [Kedvencek és csoportok](#kedvencek-és-csoportok) · [Időzítés](#időzítés) · [Fényfüzérek beállítása](#fényfüzérek-beállítása) · [A fa felmérése](#a-fa-felmérése) · [Effektműhely](#effektműhely) · [Effektíró](#effektíró) · [Villogó effektek](#villogó-effektek) · [Megosztás és videó](#megosztás-és-videó) · [Több karácsonyfa](#több-karácsonyfa) · [Hibaelhárítás](#hibaelhárítás)
+**Tartalom:** [A kezelőfelület](#a-kezelőfelület) · [Effekt választása](#effekt-választása) · [Színek és tempó](#színek-és-tempó) · [A képernyőn látható fa](#a-képernyőn-látható-fa) · [Saját változat mentése](#saját-változat-mentése) · [Kedvencek és csoportok](#kedvencek-és-csoportok) · [Időzítés](#időzítés) · [Fényfüzérek beállítása](#fényfüzérek-beállítása) · [A fa felmérése](#a-fa-felmérése) · [Effektműhely](#effektműhely) · [Effektíró](#effektíró) · [Villogó effektek](#villogó-effektek) · [Megosztás és videó](#megosztás-és-videó) · [Több karácsonyfa](#több-karácsonyfa) · [Hibaelhárítás](#hibaelhárítás)
 
 ## A kezelőfelület
 
@@ -13,7 +13,7 @@ Ez az útmutató a kezelőfelület funkcióit mutatja be. A program telepítés�
 A felület bármelyik, ugyanazon a hálózaton lévő telefonról vagy számítógépről megnyitható a böngészőben, a `http://CÍM:8765` címen. A `CÍM` annak a gépnek a címe, amelyen a program fut; indításkor a program ki is írja.
 
 - **3D-s fa.** Azt mutatja, ami a valódi fán megy. Húzással forgatható, görgővel vagy két ujjal nagyítható. Telefonon a képernyő tetején marad, széles képernyőn bal oldalt.
-- **Gombok a képen:** videó készítése, szünet és teljes képernyő. A szünet csak a képernyőn látható fát állítja meg, a valódit nem.
+- **Gombok a képen:** a képernyőn látható fa kiválasztása, videó készítése, szünet és teljes képernyő. A szünet csak a képernyőn látható fát állítja meg, a valódit nem.
 - **Be és Fényerő:** az egész fára vonatkozik. A változás lágy átmenettel történik.
 - **Szűrők:** Mind, Nyugis, Bulis, Éjszakai és Kedvencek.
 - **Kártyák:** minden effektnek van egy rövid videója és leírása.
@@ -40,7 +40,20 @@ A **Színek és tempó** gomb az éppen futó effekt beállításait nyitja meg.
 
 A változás azonnal látszik, a valódi fán is. A **Keverés** ugyanazt az effektet más véletlen elrendezéssel indítja el, az **Eredeti beállítások** pedig mindent visszaállít.
 
-A panel alján a képernyőn látható szoba fényei is állíthatók. Ezek a valódi fára nincsenek hatással.
+## A képernyőn látható fa
+
+![A képernyőn látható fa panel a kész fákkal](pictures/guide-tree.hu.jpg)
+
+A 3D-s kép más fákat is meg tud jeleníteni. A panel a menü **A képernyőn látható fa** pontjával vagy a képen lévő fenyő gombbal nyitható meg. Az itteni beállítások csak a képet módosítják, a valódi fát soha.
+
+- **Kész fák:** a felmért nappali fa, Matt Parker fája és további nyolc, eltérő alakkal, mérettel és füzérelrendezéssel. Ha van beállított füzér, a **Saját fa** az első.
+- **Fafajta:** Nordmann-fenyő, karcsú fenyő, ezüstfenyő vagy **Csak a fények**. Az utóbbin látszik a legjobban, hogyan mozog egy effekt a térben. A gömbdíszek kikapcsolhatók.
+- **Egyéni elrendezés:** megadható a füzérek, az égők és a körök száma, a fa magassága és szélessége, valamint az, hogy a füzérek honnan indulnak és merre haladnak. Összesen legfeljebb 1000 égő lehet.
+- **A szoba:** a falakon és a szobában látható fény erőssége.
+
+A választást ez a böngésző megjegyzi. A megosztott link is tartalmazza, így a címzett ugyanazt a fát látja.
+
+Beállított füzérek mellett, amíg másik fa van a képernyőn, a választott effekt **csak itt** indul el. Ezt az oldal jelzi, a **Saját fa** gombbal pedig visszatérhetsz. A valódi fán lévő füzérek elrendezése a **Fényfüzérek beállítása** panelen adható meg, vagy felméréssel határozható meg.
 
 ## Saját változat mentése
 

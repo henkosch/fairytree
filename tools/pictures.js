@@ -95,6 +95,7 @@ const STILLS = [
   { name: 'phone', half: 'cards', address: '?demo#show=echoes_3d', size: PHONE },
   { name: 'phone', half: 'colours', address: '?demo#show=comets_impact', size: PHONE, act: [click('#tune')] },
   { name: 'guide-tuning', address: '?demo#show=galaxy&core=ff8c28&arm=ff2850', size: { ...PHONE, height: 980 }, act: [click('#tune')], live: true },
+  { name: 'guide-tree', address: '?demo#show=blaze_gusty&tree=wide', size: { ...PHONE, height: 1180 }, act: [click('#shape'), 'view3d.ready()', below('#toolTitle', 14)] },
   { name: 'guide-lab', address: '?demo#show=r-hearth', size: DESK, act: [click('#tune'), `document.querySelectorAll('.layer .open')[2].click()`, `document.querySelector('#side').scrollTop = 0`] },
   { name: 'guide-groups', address: './', size: PHONE, act: [...playing('echoes_3d', ...FAVOURITES.map(id => post('favourite', { id, on: true }))), openTool('groups.title'), click('#toolBox .item'), below('#toolTitle', 14)] },
   { name: 'guide-timetable', address: './', size: PHONE, act: [...FAVOURITES.map(id => post('favourite', { id, on: true })), post('timetable', { on: true, slots: [slot('07:00', { group: 'g-calm' }, 70), slot('16:00', { group: 'favourites' }, 100, 3), slot('22:00', { group: 'g-night' }, 40, 30), slot('23:30', null, 100)] }),

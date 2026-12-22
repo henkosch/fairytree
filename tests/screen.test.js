@@ -1,0 +1,78 @@
+/* The tree on the screen: what can be chosen, what a link says about it, and the kinds of firs. */
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { KINDS, pictureOf, screenIn, screenLink, tidyScreen } from '../web/app/screen.js';
+import { FIRS, fit, growFir } from '../web/app/tree3d/fir.js';
+import { fromLink, toLink } from '../web/app/settings.js';
+import { shows } from '../web/app/catalogue.js';
+import { standard } from '../web/effects/lib/tree.js';
+import { MOST_LEDS, RANGES, READY, STARTER, asOwn, fromWord, mostLeds, readyTree, tidyOwn, toWord } from '../web/trees/ready.js';
+
+const count = layout => layout.strings.reduce((n, s) => n + s.points.length, 0);
+
+test('every ready tree is a tree, not too large for a phone, and none is like another', () => {
+  const seen = new Set();
+  for (const id of Object.keys(READY)) {
+    const { layout, fir } = readyTree(id);
+    assert.ok(count(layout) <= MOST_LEDS && standard(layout).flat().every(L => L.every(Number.isFinite)), id);
+    assert.ok(KINDS.includes(fir), id);
+    seen.add(JSON.stringify(layout));
+    assert.deepEqual(asOwn(id), tidyOwn(asOwn(id)), id);
+  }
+  assert.equal(seen.size, Object.keys(READY).length);
+  assert.equal(readyTree(null), null);
+  assert.equal(readyTree('constructor'), null);
+});
+
+test('one of one\'s own stays within its limits, whatever is asked for', () => {
+  assert.deepEqual(tidyOwn(null), STARTER);
+  const wild = tidyOwn({ strings: 99, leds: 1e9, turns: -4, width: NaN, height: '2', from: 'side', clockwise: 1, stacked: true, junk: 5 });
+  assert.deepEqual(wild, { ...STARTER, strings: 8, leds: 120, turns: 1, stacked: true });
+  for (let strings = RANGES.strings[0]; strings <= RANGES.strings[1]; strings++) assert.ok(strings * mostLeds(strings) <= MOST_LEDS && mostLeds(strings) >= RANGES.leds[0]);
+  const { layout, high } = readyTree('own', { ...STARTER, strings: 3, leds: 40, height: 0.9 });
+  assert.deepEqual([layout.strings.map(s => s.points.length), high], [[40, 40, 40], 0.9]);
+});
+
+test('a link says in a few letters which tree it is, and nonsense means nothing', () => {
+  for (const id of Object.keys(READY)) assert.deepEqual(fromWord(toWord(id)), { tree: id });
+  const own = { strings: 3, leds: 120, turns: 7.5, width: 0.58, height: 1.25, from: 'top', clockwise: true, stacked: true, seed: 4711 };
+  assert.equal(toWord('own', own), '3x120-7.5-58-125-4711-tcs');
+  assert.deepEqual(fromWord('3x120-7.5-58-125-4711-tcs'), { tree: 'own', own });
+  for (const change of [{}, { from: 'top' }, { clockwise: true }, { stacked: true }]) { const one = tidyOwn({ ...STARTER, ...change }); assert.deepEqual(fromWord(toWord('own', one)).own, one); }
+  for (const bad of [null, '', 'mine', 'own', 'toString', '../x', '2x200', '2x200-8-46-150-1-x', '0x0-0-0-0-0-<b>']) if (bad !== '0x0-0-0-0-0') assert.equal(fromWord(bad), null, String(bad));
+  assert.equal(count(readyTree('own', fromWord('99x9999-99-999-999-9999').own).layout), 960, 'too much is made less');
+
+  const usual = tidyScreen(null);
+  assert.equal(screenLink(usual), '');
+  const link = toLink('sea', {}) + screenLink({ ...usual, tree: 'slim', fir: 'none', baubles: false });
+  assert.equal(link, 'show=sea&tree=slim&fir=none&baubles=0');
+  assert.deepEqual(screenIn('#' + link), { tree: 'slim', fir: 'none', baubles: false });
+  assert.deepEqual(fromLink('#' + link).for({ level: 1 }), {}, 'the effect does not mind');
+  assert.equal(screenIn('#show=sea&tree=nothing&fir=oak&baubles=7'), null);
+  assert.deepEqual(screenIn('#show=sea&fir=slim'), { tree: null, fir: 'slim', baubles: true });
+  for (const { id, effect } of shows()) for (const key of ['tree', 'fir', 'baubles']) assert.ok(!Number.isFinite(effect.defaults[key]), `${id}.${key} would be taken for the picture in a link`);
+});
+
+test('what this browser remembers may be damaged', () => {
+  for (const bad of [undefined, 5, 'x', { tree: 'gone', fir: 'oak', own: 7 }]) assert.deepEqual(pictureOf(tidyScreen(bad)), { layout: null, looks: { kind: 'nordmann', baubles: true, base: 0 } });
+  assert.deepEqual(pictureOf(tidyScreen({ tree: 'small' })).looks, { kind: 'nordmann', baubles: true, base: 0.55, high: 0.55 });
+  assert.equal(pictureOf(tidyScreen({ tree: 'slim' })).looks.kind, 'slim');
+  assert.equal(pictureOf(tidyScreen({ tree: 'slim', fir: 'nordmann' })).looks.kind, 'nordmann');
+});
+
+test('each kind of fir grows in its own way, and by itself it is the Nordmann', () => {
+  const leds = standard(readyTree('small').layout), grow = (dress, on = leds) => {
+    const { shape, leds: placed } = fit(on, { high: 0.55, ...dress }), pieces = [...growFir(shape, Float32Array.from(placed.flat().flatMap(p => [p.x, p.y, p.z])), dress)];
+    const needles = pieces.flatMap(p => (p.needles ? [p.needles] : [])), solid = pieces.reduce((n, p) => n + (p.solid?.position.length ?? 0), 0);
+    assert.ok(needles.every(n => n.position.every(Number.isFinite)));
+    return { count: needles.reduce((n, p) => n + p.position.length / 9, 0), solid, first: [...needles[0].position.slice(0, 30)] };
+  };
+  const usual = grow(undefined), all = Object.fromEntries(Object.keys(FIRS).map(kind => [kind, grow({ kind })])), bare = grow({ baubles: false });
+  assert.deepEqual(all.nordmann, usual);
+  assert.deepEqual([bare.count, bare.first], [usual.count, usual.first]);
+  assert.ok(bare.solid < usual.solid);
+  for (const kind of Object.keys(FIRS)) { assert.ok(all[kind].count > 5000, kind); if (kind !== 'nordmann') assert.notDeepEqual(all[kind].first, usual.first); }
+  assert.deepEqual([...Object.keys(FIRS), 'none'], KINDS);
+  const { count: many } = grow({ kind: 'spruce', high: 1.3 }, standard(readyTree('wide').layout));
+  assert.ok(many < 400000, `a wide tree is still for phones: ${many}`);
+});

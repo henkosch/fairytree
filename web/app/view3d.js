@@ -11,7 +11,7 @@ import * as THREE from '../vendor/three/three.module.min.js';
 import { OrbitControls } from '../vendor/three/OrbitControls.js';
 import { drawer, strings, useTree } from '../effects/draw.js';
 import { FOLIAGE, LIGHTS, TONE, createLight } from './tree3d/light.js';
-import { CENTER, TINT_SCALE, fit, tinted } from './tree3d/fir.js';
+import { CENTER, HEIGHT, TINT_SCALE, fit, tinted } from './tree3d/fir.js';
 import { createBulbs } from './tree3d/bulbs.js';
 import { factor } from './dimmer.js';
 
@@ -104,26 +104,41 @@ export function createView(box) {
     thin();
     last?.();
   }
-  let fir = [];
+  // While a tree only changes a little, as under a slider, the one before stands
+  // until the new one has grown, so the picture does not flicker.
+  let standing = [], growing = [];
   function add(geometry, material) {
     const seen = new THREE.Mesh(geometry, material), hidden = new THREE.Mesh(geometry, hide);
-    scene.add(seen); occluders.add(hidden); fir.push(seen, hidden);
+    scene.add(seen); occluders.add(hidden); growing.push(seen, hidden);
+    seen.position.y = hidden.position.y = tree.base; seen.visible = hidden.visible = !standing.length;
+  }
+  function fell(meshes) { for (const m of meshes) { m.parent.remove(m); m.geometry.dispose(); } }
+  function grownUp() {
+    fell(standing);
+    for (const m of growing) m.visible = true;
+    standing = growing; growing = []; moved = true;
   }
   function thin() {
-    for (const m of fir) if (m.geometry.attributes.nearW) m.geometry.setDrawRange(0, 3 * Math.ceil(m.geometry.attributes.position.count / 3 * share));
+    for (const m of [...standing, ...growing]) if (m.geometry.attributes.nearW) m.geometry.setDrawRange(0, 3 * Math.ceil(m.geometry.attributes.position.count / 3 * share));
     moved = true;
   }
 
   // ------------------------------------------------------------- the LEDs
   let sizes = [], bulbs = null, lit = null, ledPicture = null, worker = null, grown = null;
+  /** How it looks: `kind` is one of FIRS (tree3d/fir.js) or 'none' for the lights
+   * alone, `high` its height (tree3d/fir.js, fit), `base` how high above the floor it stands. */
+  const USUAL = { kind: 'nordmann', baubles: true, high: HEIGHT, base: 0 };
+  let tree = USUAL, shape = null;
   /** Puts up another tree. `leds` as useTree makes them: for every string the
    * [height, angle, x, y, z] of its LEDs. */
   function setLeds(leds) {
-    const placed = fit(leds), count = leds.flat().length;
-    sizes = leds.map(s => s.length);
-    light.setTree(placed.shape, placed.leds);
+    const bare = tree.kind === 'none', placed = fit(leds, bare ? { high: tree.high } : tree), count = leds.flat().length, before = shape;
+    sizes = leds.map(s => s.length); shape = { ...placed.shape, base: tree.base };
+    light.setTree(placed.shape, placed.leds, { base: tree.base, needles: !bare });
     if (bulbs) { scene.remove(bulbs.object); bulbs.dispose(); ledPicture.dispose(); }
-    bulbs = createBulbs(placed.leds, camera, depthPicture.depthTexture);
+    bulbs = createBulbs(placed.leds, camera, depthPicture.depthTexture, { bare });
+    bulbs.object.position.y = tree.base;
+    putTable(tree.base);
     scene.add(bulbs.object);
     lit = new Float32Array(count * 3);
     // Every LED's colour, for the needles right next to it.
@@ -133,13 +148,26 @@ export function createView(box) {
     resize();
 
     worker?.terminate();
-    for (const m of fir) { m.parent.remove(m); m.geometry.dispose(); }
-    fir = []; waiting.length = 0; shown = null;
+    worker = null; waiting.length = 0; shown = null;
+    fell(growing); growing = [];
+    const alike = before && ['top', 'radius', 'base'].every(k => Math.abs(shape[k] - before[k]) < 0.15);
+    if (bare || !alike) { fell(standing); standing = []; }
+    if (bare) { grown = Promise.resolve(); return; }
     grown = new Promise(done => {
       worker = new Worker(new URL('./tree3d/fir-worker.js', import.meta.url), { type: 'module' });
-      worker.onmessage = ({ data }) => { waiting.push(data === 'grown' ? { last() { worker.terminate(); worker = null; done(); } } : data); };
-      worker.postMessage({ shape: placed.shape, leds: bulbs.places });
+      worker.onmessage = ({ data }) => { waiting.push(data === 'grown' ? { last() { worker.terminate(); worker = null; grownUp(); done(); } } : data); };
+      worker.postMessage({ shape: placed.shape, leds: bulbs.places, dress: { kind: tree.kind, baubles: tree.baubles } });
     });
+  }
+  /** A small tree stands on a table, not on the floor. */
+  let table = [];
+  function putTable(high) {
+    fell(table); table = [];
+    if (!high) return;
+    for (const [geometry, y] of [[new THREE.CylinderGeometry(0.36, 0.36, 0.03, 40), high - 0.015], [new THREE.CylinderGeometry(0.035, 0.05, high - 0.03, 12), (high - 0.03) / 2], [new THREE.CylinderGeometry(0.2, 0.22, 0.03, 24), 0.015]]) {
+      tinted(geometry, [0.22, 0.13, 0.075]);
+      for (const [where, material] of [[scene, wallMaterial], [occluders, hide]]) { const m = new THREE.Mesh(geometry, material); m.position.set(CENTER.x, y, CENTER.z); where.add(m); table.push(m); }
+    }
   }
   function paint(pictures) {
     let i = 0;
@@ -282,9 +310,11 @@ export function createView(box) {
 
   return {
     play, setLeds,
-    /** Another tree: { strings: [{ points: [[x, y, z], ...] }, ...] }. What plays goes on, on the new one. */
-    setLayout(layout) {
+    /** Another tree: { strings: [{ points: [[x, y, z], ...] }, ...] }, and how it looks: any of { kind, baubles,
+     * high, base }, see USUAL. What plays goes on, on the new one. */
+    setLayout(layout, looks = {}) {
       useTree(layout);
+      tree = { ...USUAL, ...looks };
       setLeds(strings());
       if (playing) { playing.draw = drawers(playing.effect, playing.params); leaving = null; shownFrame = null; }
     },

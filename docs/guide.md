@@ -4,7 +4,7 @@
 
 This guide explains what the page can do. How to install the program is in [Installation](install.md).
 
-**Contents:** [The page](#the-page) · [Choosing an effect](#choosing-an-effect) · [Colours and tempo](#colours-and-tempo) · [Saving your version](#saving-your-version) · [Favourites and groups](#favourites-and-groups) · [Timetable](#timetable) · [Setting up the lights](#setting-up-the-lights) · [Measuring the tree](#measuring-the-tree) · [Effect lab](#effect-lab) · [Effect editor](#effect-editor) · [Flashing effects](#flashing-effects) · [Sharing and video](#sharing-and-video) · [Several trees](#several-trees) · [When something is wrong](#when-something-is-wrong)
+**Contents:** [The page](#the-page) · [Choosing an effect](#choosing-an-effect) · [Colours and tempo](#colours-and-tempo) · [The tree on the screen](#the-tree-on-the-screen) · [Saving your version](#saving-your-version) · [Favourites and groups](#favourites-and-groups) · [Timetable](#timetable) · [Setting up the lights](#setting-up-the-lights) · [Measuring the tree](#measuring-the-tree) · [Effect lab](#effect-lab) · [Effect editor](#effect-editor) · [Flashing effects](#flashing-effects) · [Sharing and video](#sharing-and-video) · [Several trees](#several-trees) · [When something is wrong](#when-something-is-wrong)
 
 ## The page
 
@@ -13,7 +13,7 @@ This guide explains what the page can do. How to install the program is in [Inst
 Open the page in the browser of any phone or computer on the same network, at `http://ADDRESS:8765`. `ADDRESS` is the address of the computer that runs the program; the program prints it when it starts.
 
 - **The tree in 3D** shows what the real tree is playing. Drag to turn it, use the wheel or two fingers to zoom. On a phone it stays at the top, on a wide screen at the left.
-- **Buttons on the picture:** record a video, pause, full screen. Pause only stops the tree on the screen, not the real one.
+- **Buttons on the picture:** choose the tree on the screen, record a video, pause, full screen. Pause only stops the tree on the screen, not the real one.
 - **On and Brightness** apply to the whole tree. Changes fade softly.
 - **Filters:** All, Calm, Party, Night and Favourites.
 - **Cards:** every effect has a short video and a description.
@@ -40,7 +40,20 @@ Once real lights are set up, a switch appears:
 
 Every change shows at once, on the real tree too. **Shuffle** starts the same effect in another random arrangement, and **Reset** brings the original settings back.
 
-At the bottom of the panel you can adjust the light of the room on the screen. This has no influence on the real tree.
+## The tree on the screen
+
+![The panel The tree on the screen with the ready trees](pictures/guide-tree.jpg)
+
+The 3D picture can show other trees too. Open **The tree on the screen** in the menu, or with the tree button on the picture. Everything here changes only the picture, never a real tree.
+
+- **Ready trees:** our measured tree, Matt Parker's tree, and eight others of different shapes, sizes and windings. With lights set up, **My tree** comes first.
+- **Kind of tree:** Nordmann fir, slim fir, blue spruce, or **Lights only**, which shows best how an effect moves in space. The baubles can be left out.
+- **My arrangement:** set the number of strings and lights, the turns, the height, the width, and where and which way the strings run. All together there can be up to 1000 lights.
+- **The room:** the light on the walls and in the room.
+
+The choice stays in this browser. A shared link takes it along, so the other person sees the same tree.
+
+With real lights, while another tree is on the screen, what you choose plays **only here**. The page says so; **My tree** takes you back. How the lights hang on the real tree is set under **Set up your lights**, or measured.
 
 ## Saving your version
 

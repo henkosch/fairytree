@@ -71,12 +71,13 @@ function layer(positions, colours, sizes, texture, scale, camera, depth) {
 }
 
 /** The strings of one tree. `strings` holds every LED's place, `depth` is the
- * depth picture of what stands in front of them. */
-export function createBulbs(strings, camera, depth) {
+ * depth picture of what stands in front of them. With `bare` there is no tree:
+ * then the wire is easier to see. */
+export function createBulbs(strings, camera, depth, { bare = false } = {}) {
   const leds = strings.flat(), n = leds.length, object = new THREE.Group();
   // A small dark bulb at every LED, lit or not, and the wire from one to the next.
   object.add(new THREE.Points(new THREE.BufferGeometry().setFromPoints(leds), new THREE.PointsMaterial({ color: 0x0a0a0a, size: 0.012, sizeAttenuation: true })));
-  const wire = new THREE.LineBasicMaterial({ color: 0x0d140c, transparent: true, opacity: 0.8 });
+  const wire = new THREE.LineBasicMaterial({ color: bare ? 0x2c3a30 : 0x0d140c, transparent: true, opacity: 0.8 });
   for (const s of strings) object.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(s), wire));
 
   const places = new Float32Array(n * 3);
