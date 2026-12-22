@@ -36,7 +36,7 @@ The program works out from phone videos where every light is on the tree. It tak
 ### Reliability and privacy
 
 - It reconnects to the lights by itself after a power cut or a Wi-Fi failure.
-- A power cut does not damage the settings.
+- The settings survive a power cut.
 - Everything runs on your own computer. No account, no cloud, and nothing is sent to the internet.
 - The page can be protected by a password.
 

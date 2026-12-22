@@ -17,7 +17,7 @@ Nyílt forráskódú program, amely fényeffekteket játszik le karácsonyfára 
 - **Több mint hetven beépített effekt**, köztük tűz, vihar, sarki fény, tűzijáték, fénypengék és becsapódó üstökösök. Hangulat szerint szűrhetők: nyugis, bulis és éjszakai.
 - **Saját színek és tempó.** Minden effekt átállítható, a módosított változat új néven elmenthető.
 - **Effektműhely.** Új effekt programozás nélkül: tizenöt építőelem, például sávok, gyűrűk, hóesés és csillogás, rétegenként egymásra rakva.
-- **Effektíró.** Szerkesztő a böngészőben azoknak, akik JavaScriptben írnának effektet. Az eredmény gépelés közben látszik a 3D-s fán, példák és leírás segítenek az elindulásban.
+- **Effektíró.** JavaScript-szerkesztő a böngészőben, saját effektek írásához. Az eredmény gépelés közben látszik a 3D-s fán, példák és bevezető segítik a kezdést.
 - **Effekt mesterséges intelligenciával.** A projektben külön [útmutató](AGENTS.md) van az MI-k számára, így egy kérésből is készülhet új effekt.
 
 ### Kezelés
@@ -26,7 +26,7 @@ Nyílt forráskódú program, amely fényeffekteket játszik le karácsonyfára 
 - **Kedvenccsoportok.** Az effektek csoportokba rendezhetők, és egy csoport effektjei maguktól válthatják egymást.
 - **Időzítés.** Napszakonként és naponként más-más csoport vagy effekt mehet, saját fényerővel. Például reggel nyugodt fények, este a kedvencek, éjszaka halvány derengés, hajnalban sötét.
 - **Fényerő és kikapcsolás**, lágy átmenettel.
-- **Több karácsonyfa.** Egy telepítés több fát is kezel, külön effekttel és időzítéssel. Az összesen mehet ugyanaz is, egyszerre.
+- **Több karácsonyfa.** Egy telepítés több fát is kezel, külön effekttel és időzítéssel. Ugyanaz az effekt az összes fán is futhat, szinkronban.
 - **Villogásszűrő.** A gyorsan villogó effektek jelölést kapnak, és egy kapcsolóval mindenkinél letilthatók. Ez a fényérzékeny epilepszia miatt fontos.
 
 ### A fa felmérése
@@ -36,7 +36,7 @@ A program telefonos videókból kiszámolja, hol van a fán minden egyes égő. 
 ### Megbízhatóság és adatvédelem
 
 - Áramszünet vagy wifihiba után magától újra csatlakozik a füzérekhez.
-- A beállítások áramszünetnél sem sérülnek meg.
+- A beállítások áramszünet után is megmaradnak.
 - Minden a saját gépeden fut. Nincs regisztráció, nincs felhő, és a program semmit nem küld az internetre.
 - A kezelőfelület jelszóval védhető.
 

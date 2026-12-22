@@ -38,7 +38,7 @@ Ha be van állítva valódi fényfüzér, egy kapcsoló is megjelenik:
 
 A **Színek és tempó** gomb az éppen futó effekt beállításait nyitja meg. A lista effektenként más: jellemzően a színek, a tempó és néhány méret vagy mennyiség állítható. A ritkábban használtak a **További beállítások** alatt vannak.
 
-A változás azonnal látszik, a valódi fán is. A **Keverés** ugyanazt az effektet más véletlen elrendezéssel indítja el, az **Eredeti beállítások** pedig mindent visszaállít.
+A változás azonnal látszik, a valódi fán is. A **Véletlen elrendezés** ugyanazt az effektet más véletlen elrendezéssel indítja el, az **Eredeti beállítások** pedig mindent visszaállít.
 
 A panel alján a képernyőn látható szoba fényei is állíthatók. Ezek a valódi fára nincsenek hatással.
 
@@ -61,9 +61,9 @@ Egy effekt több csoportban is szerepelhet.
 
 ## Időzítés
 
-![Kitöltött időzítés: reggel nyugodt fények, délután a kedvencek, este éjszakai fények, éjfél után sötét](pictures/guide-timetable.hu.jpg)
+![Kitöltött időzítés: reggel nyugodt fények, délután a kedvencek, este éjszakai fények, fél tizenkettőtől sötét](pictures/guide-timetable.hu.jpg)
 
-Az **Időzítés** menüpontban megadható, hogy a fa melyik napszakban mit játsszon. Minden bejegyzéshez beállítható:
+Az **Időzítés** menüpontban megadható, hogy mikor melyik effekt fusson. Minden bejegyzéshez beállítható:
 
 | Mező | Mit jelent? |
 |---|---|
@@ -88,9 +88,9 @@ Az időzítés annak a gépnek az óráját használja, amelyen a program fut.
 Amíg nincs beállítva füzér, a program egy szimulált fát mutat. A beállítás menete:
 
 1. Dugd be a füzéreket, és csatlakoztasd őket ugyanahhoz a wifihez, amelyen a programot futtató gép is van. Govee füzérnél a Govee Home alkalmazásban kapcsold be a **LAN Control** funkciót: válaszd ki a füzért, majd koppints a fogaskerékre.
-2. A menüben nyisd meg a **Fényfüzérek beállítása** pontot, és indítsd el a **Keresést a hálózaton**.
+2. A menüben nyisd meg a **Fényfüzérek beállítása** pontot. A program azonnal keresni kezdi a füzéreket.
 3. A **Villogjon** gomb megmutatja, melyik füzér melyik. A **Hozzáadás** felveszi a listára.
-4. Add meg, hogyan vannak feltekerve: hol van az első égő, merre halad a füzér, és körülbelül hányszor megy körbe. A 3D-s fa közben mutatja az eredményt. Elég nagyjából eltalálni.
+4. Add meg, hogyan vannak feltekerve: hol van az első égő, merre halad a füzér, és körülbelül hányszor megy körbe. A 3D-s fa közben mutatja az eredményt. Elég a közelítő érték.
 5. Koppints a **Mentés és indítás** gombra.
 
 Ha a keresés nem talál meg egy füzért, IP-cím alapján is felvehető.
@@ -105,7 +105,7 @@ Felmérés nélkül a program csak becsüli, hol vannak az égők. A felmérés 
 2. Indítsd el a villogást. Ilyenkor minden égő a saját sorszámát villogja.
 3. Készíts három-négy videót különböző irányokból, egyenként legalább 20 másodperceset, mozdulatlan telefonnal.
 4. Töltsd fel a videókat. Az oldal jelzi, ha valamelyik nem használható, és azt is, honnan érdemes még felvenni egyet.
-5. Ha elkészült a térkép, tedd fel a fára. A korábbi térkép visszaállítható.
+5. Ha elkészült a térkép, koppints az **Alkalmazás a fán** gombra. A korábbi térkép visszaállítható.
 
 A felméréshez az [ffmpeg](https://ffmpeg.org) nevű ingyenes program is kell. Részletesen: [A fa felmérése](scanning.hu.md).
 
@@ -127,7 +127,7 @@ Tipp: kettő-négy réteg általában elég. Alulra sötét háttér kerüljön,
 
 ![Az Effektíró: a 3D-s fa, egy példa kódja és a példák listája](pictures/guide-code.hu.jpg)
 
-Az **Effektíró** menüpont JavaScript-szerkesztő azoknak, akik programoznának. A megírt effekt azonnal látszik a 3D-s fán, példák és lépésenkénti bevezető is van hozzá. A kész effekt fájlként letölthető, és a program `data/effects` mappájába téve a valódi fán is lejátszható. Részletesen: [Saját effektek](effects.hu.md).
+Az **Effektíró** menüpont JavaScript-szerkesztő azoknak, akik szívesen programoznak. A megírt effekt azonnal látszik a 3D-s fán, példák és lépésenkénti bevezető is van hozzá. A kész effekt fájlként letölthető, és a program `data/effects` mappájába téve a valódi fán is lejátszható. Részletesen: [Saját effektek](effects.hu.md).
 
 ## Villogó effektek
 
@@ -135,7 +135,7 @@ Az **Effektíró** menüpont JavaScript-szerkesztő azoknak, akik programoznána
 
 A gyors villogás fényérzékeny epilepsziában rohamot válthat ki. A program ezért méri, melyik effekt villog, és ezeket a kártyájukon jelzi.
 
-A **Villogó effektek** menüpontban bekapcsolható, hogy **soha ne menjen villogó effekt**. Ekkor ezek a kártyák eltűnnek, és semmilyen módon nem indíthatók el: sem kézzel, sem időzítéssel, sem másik telefonról. A mérés segítség, nem orvosi garancia.
+A **Villogó effektek** menüpontban a **Soha ne menjen villogó effekt** kapcsolóval mindegyik letiltható. Ekkor ezek a kártyák eltűnnek, és semmilyen módon nem indíthatók el: sem kézzel, sem időzítéssel, sem másik telefonról. A mérés segítség, nem orvosi garancia.
 
 ## Megosztás és videó
 
