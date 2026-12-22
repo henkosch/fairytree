@@ -3,7 +3,7 @@ import { el, button, careful } from '../dom.js';
 import { find, shows } from '../catalogue.js';
 import { FAVOURITES } from '../book.js';
 import { groupName, titleOf } from '../names.js';
-import { thumb } from '../mini.js';
+import { thumb } from '../drawn.js';
 
 export const title = 'groups.title';
 
@@ -23,7 +23,7 @@ export function open(box, { connection, page, t }) {
     input.focus(); input.select();
   }
   function list() {
-    const state = page.state(), add = button(t('groups.new'), () => ask(add, '', async name => { chosen = (await keep(connection.saveGroup({ name })))?.saved ?? null; draw(); }));
+    const state = page.state(), add = button(t('groups.new'), () => ask(add, '', async name => { chosen = (await keep(connection.saveGroup({ name })) ?? null; draw(); }));
     box.replaceChildren(el('p', { className: 'lead' }, t('groups.what')), el('div', { className: 'rows' }, ...groups().map(g => {
       const count = g.shows.filter(id => find(id)).length;
       return el('button', { type: 'button', className: 'item', onclick: () => { chosen = g.id; draw(); } },

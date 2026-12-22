@@ -1,18 +1,36 @@
-# The online demo: the page itself, without a server. Started by hand, or by a published release.
+# The online demo: the page itself, without a server, on GitHub Pages.
+#
+# To set once: Settings, Pages, Source: "GitHub Actions". Nothing else.
+# Started by hand from the main branch (Actions, demo, Run workflow, or
+# `gh workflow run pages.yml`), and by itself when a release is published.
 name: demo
 on:
   workflow_dispatch:
   release:
     types: [published]
-permissions:
-  contents: read
-  pages: write
-  id-token: write
-concurrency:
-  group: pages
 jobs:
-  publish:
+  # A release runs on its tag, and GitHub lets only the main branch publish
+  # (the rule of the environment github-pages). So a release only starts this
+  # workflow again, on main.
+  ask:
+    if: github.event_name == 'release'
     runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - run: gh workflow run pages.yml --repo "$GITHUB_REPOSITORY" --ref "$BRANCH"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.event.repository.default_branch }}
+  publish:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
     environment:
       name: github-pages
       url: ${{ steps.publish.outputs.page_url }}

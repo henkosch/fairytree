@@ -32,6 +32,13 @@ test('the brightness steps fit on a short string', () => {
   for (const v of levels.defaults.values) assert.ok(reds.has(v), `no LED shows ${v}`);
 });
 
+test('the turn check goes by the map of the string it is on', () => {
+  // The same string twice, the second counted from its other end: the picture is turned round with it.
+  const { points } = treeOf('1x100').strings[0], show = strings => { useTree({ strings }); return drawer(calibrate, {}, strings.length)(1); };
+  assert.deepEqual(show([{ points }, { points: points.toReversed() }]).slice(1, -1), show([{ points: points.toReversed() }]).slice(1, -1));
+  assert.notDeepEqual(show([{ points }, { points: points.toReversed() }]), show([{ points }, { points }]));
+});
+
 test('the turn check counts the turns, whichever way the wire goes', () => {
   for (const clockwise of [false, true]) {
     useTree(naturalTree({ leds: [300], turns: 8, clockwise, smooth: true }));

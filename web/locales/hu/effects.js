@@ -138,7 +138,7 @@ export default {
   candy_waltz: {
     title: 'Borsmentakeringő',
     text: 'Piros, krémfehér és fenyőzöld szalagok aranyszegéllyel.',
-    story: 'Egy régi cukrászda kirakata karácsonykor. Piros-fehér cukorbotok és zöld marcipán szalagok keringőznek aranyszegéllyel.',
+    story: 'Egy régi cukrászda kirakata karácsonykor. Piros-fehér cukorbotok és zöld marcipánszalagok keringőznek aranyszegéllyel.',
   },
   candy_waltz_3d: {
     title: 'Borsmentakeringő 3D',
@@ -298,7 +298,7 @@ export default {
   fireworks: {
     title: 'Tűzijáték',
     text: 'Rakéták kúsznak fel a fán, és színes, lassan süllyedő, kihunyó, sercegő gömbökké robbannak.',
-    story: 'Újév éjfélkor a folyóparton állsz. Rakéták süvítenek fel, színes gömbökké robbannak, és lassan, sercegve hullanak alá a víz fölé.',
+    story: 'Szilveszter éjfélkor a folyóparton állsz. Rakéták süvítenek fel, színes gömbökké robbannak, és lassan, sercegve hullanak alá a víz fölé.',
   },
   rings: {
     title: 'Fénykorongok',

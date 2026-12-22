@@ -134,8 +134,8 @@ function candles(t, p, G) {
     const core = [0, 1, 2].map(k => p.deep[k] + (p.bright[k] - p.deep[k]) * heat);
     // The flame sways, so the light slides between neighbouring LEDs.
     const lean = p.lean_leds * (noise(seed + 300, t * 1.7) - 0.5) * 2;
-    spot(out, step, led * step + lean, 0.6, core.map(c => c * Math.min(1.1, f)));
-    spot(out, step, led * step + lean, 1.6, core.map(c => c * 0.07 * f));
+    spot(out, step, led * step + lean, 0.6, core.map(c => c * Math.min(1.1, f)), 1, false);
+    spot(out, step, led * step + lean, 1.6, core.map(c => c * 0.07 * f), 1, false);
   }
   // Scale an overbright pixel as a whole, so the flame keeps its hue.
   // Dim light holds no green or blue: the LEDs show their lowest green

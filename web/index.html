@@ -28,6 +28,8 @@
 <svg hidden>
   <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol>
   <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></symbol>
+  <symbol id="i-film" viewBox="0 0 24 24"><path d="M4 7h11v10H4zM15 11l5-3v8l-5-3"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><path fill="currentColor" d="M7 7h10v10H7z"/></symbol>
   <symbol id="i-grow" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
   <symbol id="i-shrink" viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></symbol>
   <symbol id="i-tune" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol>
@@ -39,7 +41,7 @@
   <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9L3.5 9.7l5.9-.8z"/></symbol>
 </svg>
 
-<div class="stage">
+<div class="stage" id="stage">
   <div class="tree" id="tree" role="img" data-t-label="ui.tree_3d">
     <p id="no3d" class="note" data-t="ui.no_3d" hidden></p>
   </div>
@@ -53,12 +55,25 @@
     <button class="round" id="menuButton" type="button" aria-expanded="false" aria-controls="menu" data-t-label="ui.menu" hidden><svg aria-hidden="true"><use href="#i-menu"/></svg></button>
     <nav class="menu" id="menu" hidden></nav>
   </div>
+  <div class="controls">
+    <button class="round" id="film" type="button" data-t-label="ui.film"><svg aria-hidden="true"><use href="#i-film"/></svg></button>
+    <button class="round" id="pause" type="button" data-t-label="ui.pause"><svg aria-hidden="true"><use href="#i-pause"/></svg></button>
+    <button class="round" id="full" type="button" data-t-label="ui.full"><svg aria-hidden="true"><use href="#i-grow"/></svg></button>
+  </div>
   <div class="notes">
     <p class="trouble" id="trouble" role="status"></p>
     <div class="shared" id="shared" hidden>
       <p id="sharedText" role="status"></p>
       <button class="round" id="sharedClose" type="button" data-t-label="ui.close"><svg aria-hidden="true"><use href="#i-close"/></svg></button>
       <input id="sharedLink" readonly data-t-label="ui.share">
+    </div>
+    <div class="filmed" id="filmed" hidden>
+      <video id="filmVideo" muted loop autoplay playsinline hidden></video>
+      <div>
+        <p id="filmedText" role="status"></p>
+        <a id="filmFile" data-t="ui.film_save" hidden></a>
+      </div>
+      <button class="round" id="filmedClose" type="button" data-t-label="ui.close"><svg aria-hidden="true"><use href="#i-close"/></svg></button>
     </div>
   </div>
   <div class="bar">
@@ -69,8 +84,6 @@
     <button class="wide" id="tune" type="button" aria-pressed="false" data-t-label="ui.tune"><svg aria-hidden="true"><use href="#i-tune"/></svg><span data-t="ui.tune"></span></button>
     <span class="space"></span>
     <button class="round" id="share" type="button" data-t-label="ui.share"><svg aria-hidden="true"><use href="#i-share"/></svg></button>
-    <button class="round" id="pause" type="button" data-t-label="ui.pause"><svg aria-hidden="true"><use href="#i-pause"/></svg></button>
-    <button class="round" id="full" type="button" data-t-label="ui.full"><svg aria-hidden="true"><use href="#i-grow"/></svg></button>
   </div>
 </div>
 

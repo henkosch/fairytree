@@ -29,6 +29,8 @@ export function openShow(store, find) {
 
   return {
     get: () => ({ id, params, since, fade_s }),
+    /** For how long it has been on, by the clock that never jumps. */
+    seconds: () => Math.max(0, now() - start),
     /** For the players: an effect with all changes to its settings, and the show's start on their clock. */
     forPlayers() {
       const of = id === null ? null : find(id);

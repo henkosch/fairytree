@@ -13,8 +13,7 @@ export function profileBar({ connection, page, t }) {
 
   async function save(profile) {
     try {
-      const { saved } = await connection.saveProfile(profile);
-      page.become(saved);
+      page.become(await connection.saveProfile(profile));
     } catch (e) { box.append(el('p', { className: 'note', role: 'status' }, t('ui.not_saved'))); }
   }
   /** Asks for a name in place of the buttons. */
