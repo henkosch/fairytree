@@ -6,7 +6,7 @@ import test from 'node:test';
 import govee from '../drivers/govee.js';
 import { find, shows } from '../web/app/catalogue.js';
 import { createDimmer, factor } from '../web/app/dimmer.js';
-import { isFlashing, watchFlashes } from '../web/app/flashing.js';
+import { watchFlashes } from '../web/app/flashing.js';
 import { atTempo } from '../web/app/settings.js';
 import { drawer, useTree } from '../web/effects/draw.js';
 import livingRoom from '../web/trees/living_room.js';
@@ -78,17 +78,21 @@ test('the marks of the flashing effects are true', () => {
   const recorded = read('flashing.json'), frames = read('frames.json');
   for (const { id, effect } of shows()) {
     assert.equal(recorded[id]?.frames, frames[id].join(' '), `${id} draws other frames now; measure again: node tools/flashing.js ${id}`);
-    const { most, at } = recorded[id];
-    assert.equal(!!effect.flashes, isFlashing(most), `${id}: ${most} flashes a second`);
-    if (most < 2) continue;                              // the rest is measured again where it flashed most
+    const { score, at } = recorded[id];
+    assert.equal(!!effect.flashes, score >= 1, `${id}: ${score}`);
+    if (score < 0.6) continue;                             // the rest is measured again where it flashed most
     let last;
     for (last of watchFlashes(effect, {}, { from: Math.max(0, at - 2), seconds: 2.2 }));
-    assert.equal(isFlashing(last.most), isFlashing(most), id);
+    assert.equal(last.score >= 1, score >= 1, id);
   }
 });
 
 test('somebody who makes an effect faster makes it flash, or not', () => {
-  const measured = (id, params) => { let last; for (last of watchFlashes(find(id).effect, params, { seconds: 12 })); return last.most; };
-  assert.ok(measured('equalizer', atTempo({}, find('equalizer').effect.defaults, 2)) > 3);
-  assert.ok(measured('candles', {}) < 2);
+  const measured = (id, params) => { let last; for (last of watchFlashes(find(id).effect, params, { seconds: 12 })); return last; };
+  assert.ok(measured('equalizer', atTempo({}, find('equalizer').effect.defaults, 2)).most > 3);
+  assert.ok(measured('candles', {}).score < 0.7);
+  // The same brightness all the time, but red and blue by turns.
+  const wheel = hz => ({ defaults: {}, colors: (t, p) => livingRoom.strings[p.string - 1].points.map(() => (Math.floor(2 * hz * t) % 2 ? [255, 0, 0] : [0, 0, 255])) });
+  const worst = effect => { let last; for (last of watchFlashes(effect, {}, { seconds: 4 })); return last.score; };
+  assert.ok(worst(wheel(4)) >= 1 && worst(wheel(1)) < 1);
 });

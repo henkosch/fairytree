@@ -5,11 +5,19 @@
  * part of the picture may get clearly brighter and darker three times. Here a
  * large part is a third of the tree's height or a quarter of its circumference,
  * and clearly means by a tenth of full brightness and a quarter of its own.
- * Single lights that twinkle do not count, however many there are.
+ * Strong red counts by itself, too: from red to another colour just as bright is
+ * a flash. Single lights that twinkle do not count, however many there are.
+ *
+ * One flash of lightning over the whole tree is no three in a second, but it is
+ * what people sensitive to light worry about. So a sudden rise of the whole tree
+ * counts as well.
  */
 import { drawer, strings } from '../effects/draw.js';
 
 const FPS = 30, STEP = 0.1, SHARE = 0.75, FLASHES = 3;
+// Lightning and impacts brighten the tree by a quarter of full brightness within
+// this many frames, what does not flash by a seventh at most.
+const SUDDEN = 0.17, SUDDEN_FRAMES = 5;
 
 /** Counts the flashes of one part from its brightness, 0..1, frame by frame. */
 function counter() {
@@ -29,31 +37,41 @@ function counter() {
   };
 }
 
-/** Watches an effect frame by frame, on the tree in use. Yields the most
- * flashes in one second so far, and when that was: { most, at }. */
+/** Watches an effect frame by frame, on the tree in use. Yields what was the
+ * worst so far: `most` flashes in one second, the most `sudden` rise of the
+ * whole tree, a `score` of both (from 1 on it flashes), and when that was. */
 export function* watchFlashes(effect, params = {}, { from = 0, seconds = 30 } = {}) {
   const leds = strings(), draws = leds.map((_, k) => drawer(effect, params, k + 1));
   const parts = leds.map(string => string.map(([height, angle]) => [Math.min(2, Math.floor(height * 3)), 3 + Math.floor(4 * angle / (2 * Math.PI)) % 4]));
-  const size = Array(7).fill(0), counters = size.map(counter);
+  // For each of the seven parts its brightness, then for each its red.
+  const PARTS = 7, size = Array(PARTS).fill(0), counters = Array.from({ length: 2 * PARTS }, counter);
   for (const p of parts.flat(2)) size[p]++;
-  let most = 0, at = from;
+  const total = size[0] + size[1] + size[2], before = [];
+  let most = 0, sudden = 0, score = 0, at = from;
   for (let f = 0; f < seconds * FPS; f++) {
-    const sum = size.map(() => 0);
+    const sum = counters.map(() => 0);
     draws.forEach((draw, k) => {
       const px = draw(from + f / FPS);
-      parts[k].forEach(([band, side], i) => { const v = Math.max(px[i][0], px[i][1], px[i][2]) / 255; sum[band] += v; sum[side] += v; });
+      parts[k].forEach(([band, side], i) => {
+        const [r, g, b] = px[i], bright = Math.max(r, g, b) / 255, red = Math.max(0, r - g - b) / 255;
+        for (const part of [band, side]) { sum[part] += bright; sum[PARTS + part] += red; }
+      });
     });
-    counters.forEach((count, k) => { const now = size[k] ? count(sum[k] / size[k], f) : 0; if (now > most) { most = now; at = from + f / FPS; } });
-    yield { most, at };
+    counters.forEach((count, k) => { const now = count(sum[k] / (size[k % PARTS] || 1), f); most = Math.max(most, now); });
+    const whole = (sum[0] + sum[1] + sum[2]) / total;
+    if (before.length) sudden = Math.max(sudden, whole - Math.min(...before));
+    before.push(whole); if (before.length > SUDDEN_FRAMES) before.shift();
+    const now = Math.max(most / FLASHES, sudden / SUDDEN);
+    if (now > score) { score = now; at = from + f / FPS; }
+    yield { most, sudden, score, at };
   }
 }
-export const isFlashing = most => most >= FLASHES;
 
 /** The same without holding anything else up: resolves to whether it flashes. */
 export async function flashes(effect, params, seconds = 30) {
   let since = performance.now();
-  for (const { most } of watchFlashes(effect, params, { seconds })) {
-    if (isFlashing(most)) return true;
+  for (const { score } of watchFlashes(effect, params, { seconds })) {
+    if (score >= 1) return true;
     if (performance.now() - since > 8) { await new Promise(r => setTimeout(r, 4)); since = performance.now(); }
   }
   return false;

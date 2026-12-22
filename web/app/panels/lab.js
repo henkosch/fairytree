@@ -12,7 +12,7 @@ import { surprise } from '../../effects/recipes/surprise.js';
 import { find, shows } from '../catalogue.js';
 import { button, careful, el, slider } from '../dom.js';
 import { has } from '../i18n.js';
-import { createMini, thumb } from '../mini.js';
+import { thumb } from '../drawn.js';
 import { titleOf } from '../names.js';
 import { NEW } from '../recipes.js';
 import { memory } from '../storage.js';
@@ -158,13 +158,14 @@ export function open(box, { connection, page, t }) {
   // ------------------------------------------------------------------ pictures
   const pictures = new Map();          // a layer's row -> its small picture
   /** The layer alone, as it looks by itself. */
-  const alone = layer => ({ effect: fromRecipe({ id: NEW, name: 'x', layers: [{ ...layer, blend: 'add', strength: 1, hidden: false }] }), params: {} });
-  function picture(layer) { const c = el('canvas', { className: 'thumb' }); setTimeout(() => { if (c.isConnected) createMini(c, alone(layer)).still(); }); return c; }
+  const alone = layer => ({ id: 'layer', effect: fromRecipe({ id: NEW, name: 'x', layers: [{ ...layer, blend: 'add', strength: 1, hidden: false }] }), params: {} });
+  /** The controls first, then the pictures: a slow phone should not wait for them. */
+  function picture(layer) { const c = el('span', { className: 'thumb' }); setTimeout(() => { if (c.isConnected) c.replaceChildren(thumb(alone(layer))); }); return c; }
   let later = 0;
   /** After a slider: the layer's picture and the head of the panel, without drawing the controls again under the finger. */
   function refresh(k) {
     clearTimeout(later);
-    later = setTimeout(() => { const c = pictures.get(k), layer = recipe?.layers[k]; if (c?.isConnected && layer) createMini(c, alone(layer)).still(); }, 250);
+    later = setTimeout(() => { const c = pictures.get(k), layer = recipe?.layers[k]; if (c?.isConnected && layer) c.replaceChildren(thumb(alone(layer))); }, 250);
     drawHead();
   }
 
@@ -217,7 +218,7 @@ export function open(box, { connection, page, t }) {
   const tell = key => { said.textContent = t(key); };
   async function save(as) {
     try {
-      const { saved: now } = await connection.saveRecipe(as);
+      const now = await connection.saveRecipe(as);
       asking = false; id = now;
       page.become(now);
       tell('lab.saved');

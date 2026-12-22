@@ -32,13 +32,14 @@ export function createLights(box, { act, t }) {
     refill(box, power, bright, ...plan(state));
   }
   return {
-    /** The connection's news; null while nobody answers. */
+    /** Somebody has just moved the slider: what the server says is older. */
+    held: () => performance.now() - dragged < 1500,
+    /** The connection's news. */
     show(now) {
-      if (now) state = now;
-      box.hidden = !now;
-      if (!now) return;
+      state = now;
+      box.hidden = false;
       // Never take the slider out of somebody's hand.
-      if (performance.now() - dragged < 1500) return;
+      if (this.held()) return;
       const key = JSON.stringify([now.show.id === null, { ...now.timetable, next: now.timetable?.next && [now.timetable.next.start, now.timetable.next.in_s < 86400] }, now.groups.map(g => g.name)]);
       if (key !== drawn || Number(box.querySelector('input').value) !== now.brightness) { drawn = key; draw(); }
     },

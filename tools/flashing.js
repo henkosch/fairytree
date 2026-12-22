@@ -9,7 +9,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { shows } from '../web/app/catalogue.js';
-import { isFlashing, watchFlashes } from '../web/app/flashing.js';
+import { watchFlashes } from '../web/app/flashing.js';
 import { atTempo, tempo } from '../web/app/settings.js';
 import { useTree } from '../web/effects/draw.js';
 import livingRoom from '../web/trees/living_room.js';
@@ -22,11 +22,11 @@ const measure = (effect, params) => { let last; for (last of watchFlashes(effect
 useTree(livingRoom);
 for (const { id, effect } of shows()) {
   if (asked.length && !asked.includes(id)) { if (recorded[id]) kept[id] = recorded[id]; continue; }
-  const { most, at } = measure(effect, {}), fast = tempo({}, effect.defaults) === null ? null : measure(effect, atTempo({}, effect.defaults, 2)).most;
+  const { most, sudden, score, at } = measure(effect, {}), fast = tempo({}, effect.defaults) === null ? null : measure(effect, atTempo({}, effect.defaults, 2)).score;
   // Of these frames; if the effect draws others one day, it has to be measured again.
-  kept[id] = { most, at: Math.round(at * 10) / 10, frames: frames[id].join(' ') };
-  const wrong = isFlashing(most) !== !!effect.flashes;
-  console.log(id.padEnd(20), `${most} a second`, fast === null ? '' : `, ${fast} at double tempo`, wrong ? `  <- ${isFlashing(most) ? 'needs' : 'must not have'} "flashes: true"` : '');
+  kept[id] = { score: Number(score.toFixed(2)), at: Math.round(at * 10) / 10, frames: frames[id].join(' ') };
+  const wrong = score >= 1 !== !!effect.flashes;
+  console.log(id.padEnd(20), `${most} a second, at once ${Math.round(100 * sudden)}%`, fast === null ? '' : `, score ${score.toFixed(2)}, ${fast.toFixed(2)} at double tempo`, wrong ? `  <- ${score >= 1 ? 'needs' : 'must not have'} "flashes: true"` : '');
   if (wrong) process.exitCode = 1;
 }
 fs.writeFileSync(FILE, JSON.stringify(kept, null, 1) + '\n');

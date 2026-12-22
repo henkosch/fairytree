@@ -68,7 +68,7 @@ export default { id, mood, flashes, defaults, colors, forString };
 
 - `colors(t, p)` returns one `[r, g, b]` (whole numbers, 0 to 255) for every LED of string `p.string` (1, 2, ...), `t` seconds after the effect started. It depends on nothing but `t`, `p` and the tree, so every process and every browser draws the same picture.
 - `mood` is `calm`, `party`, `night` or missing.
-- `flashes: true` marks an effect that flashes fast. It is measured, not judged: `node tools/flashing.js` says which effects need it and records that for the tests. An effect that draws other frames than before has to be measured again.
+- `flashes: true` marks an effect that flashes fast. That is three flashes a second over a large part of the tree, strong red counted by itself, or a sudden flash of the whole tree such as lightning (`web/app/flashing.js`). It is measured, not judged: `node tools/flashing.js` says which effects need it and records that for the tests. An effect that draws other frames than before has to be measured again.
 - `forString(p, n)` is optional: the parameters for string `n`, for effects that vary from string to string.
 - The texts are in `web/locales/<language>/effects.js`, under the effect's id.
 
@@ -199,14 +199,17 @@ The page never calls `fetch` for its data. `web/app/connection.js` returns an ob
 
 | Method | What it does |
 |---|---|
-| `watch(tell)` | calls `tell(state)` now and after every change, whoever made it; `null` while the server does not answer. The state is the server's, and `show.seconds`: for how long the show has been on |
-| `show(id, params)` | plays a show; the one that is on takes over the new parameters where it is |
+| `watch(tell)` | calls `tell(state)` now and after every change, whoever made it. The state is the server's, with `show.seconds` for how long the show has been on, and `answers`: false while the server does not answer; the rest is then what it last said. What was chosen on this page counts at once: no late answer brings back what was on before |
+| `show(id, params)` | plays a show; the one that is on takes over the new parameters where it is. Only the newest choice is sent, and it waits while the server does not answer |
 | `lights({ on, brightness, flashing })` | any of them |
 | `favourite(id, on, group)`, `rotate(on, group)` | without a group: the favourites |
 | `saveProfile(profile)`, `saveRecipe(recipe)`, `saveGroup(group)`, `remove(id)` | without an `id` a new one; the state then tells its id as `saved` |
 | `timetable({ on, slots, follow })` | any of them |
-| `layout()` | the tree's own layout, or null: then the page draws the living-room tree. Asks `GET /api/layout` |
-| `saveClip(id, video)` | hands over a recorded video |
+| `layout()` | the tree's own layout, or null: then the page draws the living-room tree |
+| `saveClip(id, video)` | hands over a recorded video, webm or mp4 |
+| `signOut()` | |
+
+`can.tree` follows the state: with simulated strings only, there is no real tree, and what plays on the screen is all there is. When the server answers 401, a password was set, and the page loads again, so its sign-in page appears.
 
 The browser form is used on GitHub Pages, with `?demo`, and when nobody answers `GET api/state`. All addresses are relative, so the page works under any sub-address.
 
@@ -229,7 +232,7 @@ What the server answers. Bodies and answers are JSON (a body needs `Content-Type
 | `POST /api/recipe` | `{ id, name, mood, layers }` | the state, and `saved`: its id. Without the `id` of an own recipe it is a new one. If the tree shows just these layers, it goes on as the recipe. 400 if `checkRecipe` refuses it |
 | `POST /api/remove` | `{ id }` | the state. Removes a profile or recipe, also from all groups, or a group. A removed profile that plays goes on as its effect with the same settings, a recipe as `r-new` |
 | `POST /api/timetable` | `{ on, slots, follow }`, any of them | the state. The slot of this moment starts at once if it is another one now. `follow: true`: back to the timetable |
-| `POST /api/clip?id=...` | the recorded video, at most 50 MB | `{ ok: true }`. The clip of a profile or recipe is then at `own-clips/ID.mp4` and `own-clips/ID.jpg`, relative to the page. Clips of the built-in effects go to `web/clips`, and only from the server's own computer (`tools/record-clips.js`) |
+| `POST /api/clip?id=...` | the recorded video, at most 50 MB | `{ ok: true }`. The clip of a profile goes when the profile gets other settings. The clip of a profile or recipe is at `own-clips/ID.mp4` and `own-clips/ID.jpg`, relative to the page. Clips of the built-in effects go to `web/clips`, and only from the server's own computer (`npm run clips`) |
 | `POST /api/password` | `{ password }`, or `null` for none | the state. Signs out everybody but who asked |
 | `POST /api/sign-out` | | `{ ok: true }` |
 | `/api/scan/...` | | the phone scan: `views`, `upload`, `remove`, `solve`, `apply`, `forget` |
@@ -239,6 +242,7 @@ What the server answers. Bodies and answers are JSON (a body needs `Content-Type
 {
   version: '1.0.0',
   show: { id: 'candles', params: {}, since: '2026-12-22T17:00:00.000Z', fade_s: 3 },   // id null: lights off. fade_s: how long it blended in
+  shown_s: 754.2,                // for how long it has been on: the clocks of two devices rarely agree
   brightness: 100, flashing: true,
   favourites: ['candles', 'aurora'],     // the shows of the first group
   groups: [{ id: 'favourites', name: '', shows: ['candles', 'aurora'] }],   // no name: one of ours, the page has a text for it
@@ -259,6 +263,7 @@ What the server answers. Bodies and answers are JSON (a body needs `Content-Type
     next: { start: '22:00', day: 3, in_s: 5400 },
   },
   password: false,               // whether one is set
+  clips: { 'p-abc': 1766422800000 },   // own shows with a video of their own, and when it was made
   players: true,                 // false: this server only shows pages (--no-players), and strings is empty
   strings: [{
     name: 'Lower string',        // '' if it has none; then it is called by its number
@@ -274,12 +279,18 @@ What the server answers. Bodies and answers are JSON (a body needs `Content-Type
 
 `detail` is `no answer`, `port taken` (another program on this computer is using these lights), `another string` (something else answers at its address), `settings` (the driver cannot use what is in `strings.json`), or a driver's own words.
 
+## Videos of the shows
+
+The page records its own 3D picture (`web/app/film.js`), so it needs no program and works in Docker too. The server's ffmpeg makes the video small. A show without a video has a card drawn from the effect itself (`web/app/drawn.js`).
+
+`npm run clips` films all built-in effects with a hidden Chrome, `npm run clips -- candles sea@12` only some, from that second on. It starts a server of its own that touches no lights.
+
 ## Panel
 
 A file in `web/app/panels/` that exports `title` (a text key) and `open(box, { connection, view, page, t })`; it returns a function that closes it. A line in `web/app/panels.js` puts it into the menu and says which ability of the connection it needs. The panel opens beside the 3D tree, in place of the cards.
 
 - `view` is the 3D tree: `view.play(effect, params)` blends into an effect on the screen only, `view.setLayout(layout)` puts up another tree, any number of strings and LEDs.
-- `page` is what plays: `page.current()` gives `{ id, effect, base, params }` (`base` is what a profile changes of the effect, `params` what was tuned on top), `page.play(id, params)` and `page.change(params)` show it on the screen, and on the real tree unless the person chose "only here". `page.watch(tell)` calls `tell(show)` when something else starts, and returns a function that ends it.
+- `page` is what plays: `page.title(id)` is its name for people. `page.current()` gives `{ id, effect, base, params }` (`base` is what a profile changes of the effect, `params` what was tuned on top), `page.play(id, params)` and `page.change(params)` show it on the screen, and on the real tree unless the person chose "only here". `page.watch(tell)` calls `tell(show)` when something else starts, and returns a function that ends it.
 - `page.state()` is what the connection last said, and `page.listen(tell)` calls `tell(state)` whenever it says something, until its function is called.
 - `web/app/dom.js` has the buttons, sliders and switches.
 

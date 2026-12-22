@@ -8,10 +8,11 @@ import { same } from './settings.js';
 import { remembered } from './storage.js';
 
 const TURN_S = [120, 180];
-const NOTHING = { id: null, params: {} };
+/** What a new visitor sees. */
+const FIRST = { id: 'old_lights', params: {} };
 
 export function inBrowser() {
-  const kept = remembered('magic-fairy-tree-demo', { show: NOTHING, last: NOTHING, groups: { groups: [], rotate: false }, profiles: [], recipes: [], brightness: 100, flashing: true });
+  const kept = remembered('magic-fairy-tree-demo', { show: FIRST, last: FIRST, groups: { groups: [], rotate: false }, profiles: [], recipes: [], brightness: 100, flashing: true });
   const own = () => ({ profiles: kept.get('profiles'), recipes: kept.get('recipes') });
   setOwn(own());
   const book = openBook({ groups: kept.get('groups'), ...own() }, { find, shows, save(what) {
@@ -19,6 +20,8 @@ export function inBrowser() {
     kept.set({ [what]: book[what]() });
     setOwn(own());
   } });
+  // A visit always starts with something to see.
+  if (!find(kept.get('show').id)) kept.set({ show: find(kept.get('last').id) ? kept.get('last') : FIRST });
   let tell = () => {}, since = Date.now(), timer = 0, next = 0;
   const recent = [];
 
@@ -28,9 +31,9 @@ export function inBrowser() {
     favourites: book.group().shows, groups: book.groups(), profiles: book.profiles(), recipes: book.recipes(),
     rotate: book.rotation().on, group: book.rotation().group,
     next_s: book.rotation().on ? Math.max(0, Math.round((next - Date.now()) / 1000)) : null,
-    timetable: null, players: false, strings: [],
+    timetable: null, players: false, password: false, strings: [], clips: {}, answers: true,
   });
-  const changed = more => { const s = { ...state(), ...more }; tell(s); return s; };
+  const changed = () => tell(state());
   function play(id, params = {}) {
     if (id !== kept.get('show').id) since = Date.now();
     if (id === null && kept.get('show').id !== null) kept.set({ last: kept.get('show') });
@@ -68,8 +71,9 @@ export function inBrowser() {
     async show(id, params = {}) {
       const show = id === null ? null : find(id);
       if (show && !kept.get('flashing') && (show.flashes || (Object.keys(params).length && await flashes(show.effect, { ...show.params, ...params }, 10)))) refuse('flashing');
-      play(id, params); turn();
-      return changed();
+      const again = id === kept.get('show').id;
+      play(id, params); if (!again) turn();
+      changed();
     },
     async lights({ on, brightness, flashing }) {
       if (brightness !== undefined) kept.set({ brightness });
@@ -77,15 +81,15 @@ export function inBrowser() {
       const { id } = kept.get('show');
       if (on === false && id !== null) play(null);
       if (on && id === null) { const last = kept.get('last'), fine = allowed(last.id); play(fine ? last.id : shows()[0].id, fine ? last.params : {}); }
-      if (!flashing && id !== null && !allowed(id)) play(shows().find(s => !s.flashes).id);
-      return changed();
+      if (!kept.get('flashing') && id !== null && !allowed(id)) play(shows().find(s => !s.flashes).id);
+      changed();
     },
-    async favourite(id, on, group) { if (!book.star(id, on, group)) refuse('unknown'); return changed(); },
+    async favourite(id, on, group) { if (!book.star(id, on, group)) refuse('unknown'); changed(); },
     async rotate(on, group) {
       book.setRotation(on, group);
       // Starting on something that is not in the group: switch right away.
       turn(on && !book.group(group).shows.includes(kept.get('show').id) ? 0 : undefined);
-      return changed();
+      changed();
     },
     async saveProfile(profile) {
       const before = kept.get('show'), on = before.id === null ? null : find(before.id), settings = on && { ...settingsOf(on), ...before.params };
@@ -94,23 +98,25 @@ export function inBrowser() {
       if (saved === before.id) kept.set({ show: { id: saved, params: Object.keys(before.params).length ? asShow(settings, now) : {} } });
       else if (on?.effect === now.effect && same(settings, settingsOf(now))) kept.set({ show: { id: saved, params: {} } });
       measure();
-      return changed({ saved });
+      changed();
+      return saved;
     },
     async saveRecipe(recipe) {
       const saved = book.saveRecipe(recipe) ?? refuse('recipe');
       kept.set({ show: { id: saved, params: {} } });          // it is what plays, under its own id from now on
-      measure();
-      return changed({ saved });
+      measure(); changed();
+      return saved;
     },
-    async saveGroup(group) { const saved = book.saveGroup(group) ?? refuse('name'); return changed({ saved }); },
+    async saveGroup(group) { const saved = book.saveGroup(group) ?? refuse('name'); changed(); return saved; },
     async remove(id) {
       const show = kept.get('show'), of = show.id === id ? find(id) : null;
       if (!book.remove(id)) refuse('unknown');
       if (of) kept.set({ show: { id: of.effect.id, params: asShow({ ...settingsOf(of), ...show.params }, find(of.effect.id)) } });
-      return changed();
+      changed();
     },
     async timetable() { refuse('no server'); },
     layout: async () => null,
-    async saveClip() { throw new Error('no server'); },
+    async saveClip() { refuse('no server'); },
+    async signOut() { refuse('no server'); },
   };
 }

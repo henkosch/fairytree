@@ -7,102 +7,150 @@
  *   show(id, params)   plays a show; the one that is on takes over new parameters
  *   lights({ on, brightness, flashing })
  *   favourite(id, on, group), rotate(on, group)
- *   saveProfile(profile), saveRecipe(recipe), saveGroup(group)     without an id a new one; the state then says its id as `saved`
+ *   saveProfile(profile), saveRecipe(recipe), saveGroup(group)     without an id a new one; resolves to its id
  *   remove(id)         a profile, a recipe or a group
  *   timetable({ on, slots, follow })
  *   layout()           the tree's own layout, null if it has none
  *   saveClip(id, video)
+ *   signOut()
  *
- * The state is the one in docs/architecture.md, and `show.seconds`: for how
- * long the show has been on. It is null while the server does not answer. The
- * catalogue knows its profiles and recipes by the time it is told. What is refused is an
- * error, with the server's word for it as `reason`.
+ * The state is the one in docs/architecture.md, and besides:
+ *   show.seconds   for how long the show has been on
+ *   answers        false while the server does not answer; the rest is then what it last said
+ * The catalogue knows the own shows in it by the time it is told. What the
+ * server refuses is an error, with its word for it as `reason`.
  */
 import { setOwn } from './catalogue.js';
 import { inBrowser } from './in-browser.js';
 
-const POLL_MS = 3000;
+const POLL_MS = 3000;            // pause between two questions
+const PATIENCE_MS = 5000;        // for an answer
+const AGAIN_MS = 1000;           // until the next try without one
 
 /** Finds out which form applies. Files on GitHub Pages have no server behind
  * them, so there is nothing to ask. */
 export async function connect() {
   if (location.hostname.endsWith('.github.io') || new URLSearchParams(location.search).has('demo')) return inBrowser();
-  try {
-    const answer = await fetch('api/state');
-    if (answer.ok) return onServer(await answer.json());
-  } catch (e) { /* nobody there */ }
+  for (let tries = 0; tries < 3; tries++) {
+    try { return onServer((await ask('state')).body); } catch (e) {
+      if (e.refused || e instanceof SyntaxError) break;               // somebody else serves these files
+      await new Promise(r => setTimeout(r, AGAIN_MS));                // ours is slow, or the Wi-Fi is
+    }
+  }
   return inBrowser();
 }
 
-function onServer(first) {
-  let tell = () => {}, changes = 0, misses = 0;
-  let ahead = 0;                       // how far this device's clock is ahead of the server's, in ms
+/** One question to the server: { body, late_s }, where late_s is how old the answer is on arrival. */
+async function ask(path, body, patience = PATIENCE_MS) {
+  const post = body !== undefined && { method: 'POST', ...(body instanceof Blob ? { body } : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }) };
+  const from = performance.now(), r = await fetch('api/' + path, { ...post, signal: AbortSignal.timeout(patience) });
+  // A password was set, or changed: the server has a sign-in page in our place.
+  if (r.status === 401) { location.reload(); return new Promise(() => {}); }
+  if (!r.ok) throw Object.assign(new Error(`${path}: ${r.status}`), { refused: true, reason: await r.json().then(a => a.error, () => '') });
+  return { body: await r.json(), late_s: (performance.now() - from) / 2000 };
+}
 
-  function read(state) {
-    const since = Date.parse(state.show?.since);
-    setOwn(state);
-    return { ...state, show: { id: null, params: {}, ...state.show, seconds: Number.isFinite(since) ? Math.max(0, (Date.now() - ahead - since) / 1000) : 0 } };
+function onServer(first) {
+  const can = { tree: false, setup: true, scan: true, timetable: true, clips: true };
+  let tell = () => {}, last = first, answers = true;
+
+  // What is on the tree: { id, params, start }. What was chosen here counts at
+  // once, and an answer to a question from before the choice is old news,
+  // however late it arrives. `turn` tells before from after.
+  let show, turn = 0;
+  const heard = ({ show: { id, params = {} }, shown_s }, late_s) => ({ id, params, start: performance.now() / 1000 - shown_s - late_s });
+  show = heard(first, 0);
+
+  let asked = 0, newest = 0;             // questions are numbered; an answer older than another one is not used
+  function take({ body, late_s }, number, at) {
+    if (at === turn && !waiting) show = heard(body, late_s);
+    if (number > newest) { newest = number; last = body; }
+    answers = true;
+    report();
   }
-  async function ask(path, body) {
-    const r = await fetch('api/' + path, body === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-    if (!r.ok) throw Object.assign(new Error(`${path}: ${r.status}`), { reason: await r.json().then(a => a.error, () => '') });
-    // The Date header has whole seconds: good enough to notice a clock that is
-    // really off, and otherwise the two clocks agree better than that.
-    const off = Date.now() - Date.parse(r.headers.get('Date'));
-    if (Number.isFinite(off)) ahead = Math.abs(off) > 2500 ? off - 500 : 0;
-    return r.json();
+  function report() {
+    // Without lights of its own the server plays on made-up strings, and the
+    // page is all there is to see. While it starts it does not know them yet.
+    can.tree = last.players !== false && (!last.strings.length || last.strings.some(s => s.driver !== 'simulated'));
+    setOwn(last);
+    tell({ ...last, show: { id: show.id, params: show.params, seconds: performance.now() / 1000 - show.start }, answers });
   }
-  async function change(path, body) {
-    changes++;
-    try { const state = read(await ask(path, body)); changes++; tell(state); return state; } catch (e) { changes++; throw e; }
-  }
-  async function poll() {
-    const before = changes;
+  function silent() { if (answers) { answers = false; report(); } }
+
+  // ------------------------------------------------------------- choices
+  // One at a time, and always the newest: while a slider is dragged the ones
+  // between are skipped. Without an answer it waits here until the server is back.
+  let waiting = null, sending = false, chosen = null;
+  async function send() {
+    if (sending || !waiting) return;
+    sending = true;
+    const choice = waiting, number = ++asked;
     try {
-      const state = read(await ask('state'));
-      misses = 0;
-      if (before === changes) tell(state);      // an answer from before the last change is old news
-    } catch (e) { if (++misses === 2) tell(null); }
-  }
-  /** While a slider is dragged only the latest value is worth sending. */
-  function latest(path) {
-    let waiting = null, sending = null;
-    async function send() {
-      try {
-        while (waiting) {
-          const body = waiting; waiting = null;
-          await change(path, body);
-          if (waiting) await new Promise(r => setTimeout(r, 100));
-        }
-      } finally { sending = null; }
+      const answer = await ask('show', { id: choice.id, params: choice.params });
+      if (waiting === choice) { waiting = null; turn++; take(answer, number, turn); }
+      choice.done();
+    } catch (e) {
+      if (!e.refused) silent();
+      else { if (waiting === choice) { waiting = null; turn++; } choice.failed(e); }
+      poll();                            // is it there again, and what does it show?
     }
-    return body => { waiting = body; return sending ??= send(); };
+    sending = false;
+    if (waiting && answers) setTimeout(send, 100);
   }
-  const show = latest('show'), brightness = latest('lights');
+  /** Any other change. Resolves to the server's answer. */
+  async function change(path, body) {
+    const number = ++asked, at = turn;
+    try { const answer = await ask(path, body); take(answer, number, at); return answer.body; } catch (e) { if (!e.refused) silent(); throw e; }
+  }
+  /** Saving goes by what the tree shows: a choice still on its way comes first. */
+  async function save(path, body) { await chosen?.catch(() => {}); return (await change(path, body)).saved; }
+  // The brightness is dragged, too: only the newest is sent.
+  let level = null, dimming = null;
+  async function dim() {
+    try { while (level) { const next = level; level = null; await change('lights', next); } } finally { dimming = null; }
+  }
+
+  // ----------------------------------------------------------- questions
+  let timer = 0, polling = false, misses = 0;
+  async function poll() {
+    clearTimeout(timer);
+    if (polling) return;
+    polling = true;
+    const number = ++asked, at = turn;
+    try { take(await ask('state'), number, at); misses = 0; send(); } catch (e) { if (++misses > 1) silent(); }
+    polling = false;
+    clearTimeout(timer);
+    if (!document.hidden) timer = setTimeout(poll, misses ? AGAIN_MS : POLL_MS);
+  }
+
   return {
-    can: { tree: first.players !== false, setup: true, scan: true, timetable: true, clips: true },
+    can,
     watch(callback) {
-      tell = callback; tell(read(first));
-      setInterval(() => { if (!document.hidden) poll(); }, POLL_MS);
+      tell = callback; report(); poll();
       document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
-      poll();
     },
-    show: (id, params = {}) => show({ id, params }),
-    lights: now => (Object.keys(now).join() === 'brightness' ? brightness(now) : change('lights', now)),
+    show(id, params = {}) {
+      turn++;
+      show = { id, params, start: id === show.id ? show.start : performance.now() / 1000 };
+      waiting?.done();
+      report();
+      return chosen = new Promise((done, failed) => { waiting = { id, params, done, failed }; send(); });
+    },
+    lights(now) {
+      if (Object.keys(now).join() !== 'brightness') return change('lights', now);
+      level = now;
+      return dimming ??= dim();
+    },
     favourite: (id, on, group) => change('favourite', { id, on, group }),
     rotate: (on, group) => change('rotate', { on, group }),
-    saveProfile: profile => change('profile', profile),
-    saveRecipe: recipe => change('recipe', recipe),
-    saveGroup: group => change('group', group),
+    saveProfile: profile => save('profile', profile),
+    saveRecipe: recipe => save('recipe', recipe),
+    saveGroup: group => save('group', group),
     remove: id => change('remove', { id }),
     timetable: now => change('timetable', now),
-    async layout() {
-      const r = await fetch('api/layout');
-      return r.ok ? r.json() : null;
-    },
-    async saveClip(id, video) {
-      const r = await fetch('api/clip?id=' + encodeURIComponent(id), { method: 'POST', body: video });
-      if (!r.ok) throw new Error('clip: ' + r.status);
-    },
+    layout: async () => (await ask('layout')).body,
+    // Sending a video and making it small takes a while.
+    async saveClip(id, video) { await ask('clip?id=' + encodeURIComponent(id), video, 180000); poll(); },
+    async signOut() { await ask('sign-out', {}); location.reload(); },
   };
 }

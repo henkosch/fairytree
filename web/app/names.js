@@ -4,7 +4,7 @@ import { t } from './i18n.js';
 
 export function titleOf(id) {
   const show = find(id);
-  return !show ? t('ui.something_else') : show.name ?? t(`effects.${show.effect.id}.title`);
+  return id === null ? t('ui.dark') : !show ? t('ui.something_else') : show.name ?? t(`effects.${show.effect.id}.title`);
 }
 /** The groups that come with the program have no name of their own. */
 const OURS = { favourites: 'ui.favourites', 'g-calm': 'groups.calm', 'g-party': 'groups.party', 'g-night': 'groups.night' };

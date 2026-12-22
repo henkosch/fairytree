@@ -16,7 +16,7 @@ import { parseArgs } from 'node:util';
 import { keep } from './player/keeper.js';
 import { find, isEffect, isMeasuring, load, onEdit, setOwn, shows } from './player/effects.js';
 import { goFirst } from './player/priority.js';
-import { saveClip } from './server/clips.js';
+import { clipsOf, dropClip, saveClip } from './server/clips.js';
 import { openFlashing } from './server/flashing.js';
 import { HEADERS, refusal } from './server/guard.js';
 import { failed, send, sendFile, jsonBody } from './server/http.js';
@@ -64,15 +64,18 @@ keepPrivate();
 
 let tree = null;
 const state = () => ({
-  version: VERSION, show: show.get(), brightness: lights.brightness(), flashing: lights.flashing(),
+  version: VERSION, show: show.get(), shown_s: show.seconds(), brightness: lights.brightness(), flashing: lights.flashing(),
   favourites: book.group().shows, groups: book.groups(), profiles: book.profiles(), recipes: book.recipes(), ...program.state(), players: PLAYERS, password: !!store.read('settings').password,
-  strings: tree ? tree.state() : [],
+  strings: tree ? tree.state() : [], clips: ownClips(),
 });
 
 const scan = openScan(store, layout => { store.write('layout', layout); tree?.setLayout(layout); });
 
 /** Profiles and recipes: shows of the owner's own, whose clips stay in the data folder. */
-const isOwn = id => [...book.profiles(), ...book.recipes()].some(x => x.id === id);
+const ownIds = () => [...book.profiles(), ...book.recipes()].map(x => x.id);
+const isOwn = id => ownIds().includes(id);
+/** Which of them have a clip. */
+const ownClips = () => { const ids = ownIds(); return ids.length ? clipsOf(ids, store.folder('clips')) : {}; };
 const isObject = v => !!v && typeof v === 'object' && !Array.isArray(v);
 /** Whether a profile is what plays: `playing` is what show.playing() said. */
 const isPicture = (id, playing) => { const p = find(id); return p.effect.id === playing.effect && same({ ...p.effect.defaults, ...p.params }, playing.settings); };
@@ -124,10 +127,12 @@ const API = {
     send(res, id ? 200 : 400, id ? { ...state(), saved: id } : { error: 'a group needs a name and known shows' });
   }),
   'POST profile': (req, res) => jsonBody(req, res, profile => {
-    const before = show.playing(), { id: on, params: tuned } = show.get();
+    const before = show.playing(), { id: on, params: tuned } = show.get(), old = book.profiles().find(p => p.id === profile.id);
     const id = book.saveProfile(profile);
     if (!id) return send(res, 400, { error: 'a profile needs a name and a known effect' });
     log('profile', id, 'saved');
+    // With other settings its film is not true any more.
+    if (old && !same(old.params, book.profiles().find(p => p.id === id).params)) dropClip(id, store.folder('clips'));
     // The tree shows just this already: it goes on under the new name.
     if (id !== on && before && find(on).effect.id === before.effect && isPicture(id, before)) show.rename(id);
     // The profile that plays was changed. What was tuned on top of it since then stays.
@@ -148,6 +153,7 @@ const API = {
     const before = show.playing(), plays = show.get().id === id;
     if (!book.remove(id)) return send(res, 400, { error: 'nothing to remove' });
     log('removed', id);
+    dropClip(id, store.folder('clips'));
     // The picture stays: from now on it is the effect with these settings.
     if (plays) show.rename(before.effect, asShow(before.settings, find(before.effect)));
     send(res, 200, state());
