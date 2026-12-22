@@ -14,7 +14,7 @@ const ROOT = fs.mkdtempSync(path.join(os.tmpdir(), 'tree-store-'));
 after(() => fs.rmSync(ROOT, { recursive: true, force: true }));
 let count = 0;
 const fresh = () => path.join(ROOT, String(++count));
-const known = () => true;
+const known = id => ({ id, effect: { id, defaults: {} }, params: {} });
 
 test('a new folder is empty, and reading does not change that', () => {
   const folder = fresh(), store = openStore(folder);
@@ -29,7 +29,7 @@ test('a damaged file gives way to the copy before it, and is kept for its owner'
   store.write('strings', [{ name: 'one' }]);
   store.write('strings', [{ name: 'two' }]);
   assert.deepEqual(JSON.parse(fs.readFileSync(file + '.bak', 'utf8')), [{ name: 'one' }]);
-  for (const damage of ['', '[{"name": "tw', '{"not": "a list"}', 'null', '\0\0\0\0']) {
+  for (const damage of ['', '[{"name": "tw', '{"not": "a list"}', 'null', '[null]', '\0\0\0\0']) {
     fs.writeFileSync(file, damage);
     assert.deepEqual(store.read('strings'), [{ name: 'one' }], JSON.stringify(damage));
     assert.equal(fs.readFileSync(file + '.damaged', 'utf8'), damage);
@@ -37,6 +37,39 @@ test('a damaged file gives way to the copy before it, and is kept for its owner'
   }
   fs.writeFileSync(file, '['); fs.writeFileSync(file + '.bak', '[');
   assert.deepEqual(store.read('strings'), []);
+});
+
+test('a disk that is full, or takes only a few bytes at a time, never costs a setting', t => {
+  const folder = fresh(), store = openStore(folder), files = () => fs.readdirSync(folder).sort(), text = name => fs.readFileSync(path.join(folder, name), 'utf8');
+  store.write('strings', [{ name: 'one' }]);
+  store.write('strings', [{ name: 'two' }]);
+  const before = [text('strings.json'), text('strings.json.bak')], real = fs.writeSync;
+  let room = 5;
+  const disk = t.mock.method(fs, 'writeSync', (fd, data, from, length) => {
+    if (!room) throw Object.assign(new Error('no space left'), { code: 'ENOSPC' });
+    const some = Math.min(3, length, room); room -= some;
+    return real(fd, data, from, some);
+  });
+  assert.throws(() => store.write('strings', [{ name: 'three' }]), /no space/);
+  assert.deepEqual([text('strings.json'), text('strings.json.bak')], before);
+  assert.deepEqual(files(), ['strings.json', 'strings.json.bak']);
+  room = 1e6;
+  store.write('strings', [{ name: 'three' }]);
+  assert.ok(disk.mock.callCount() > 10);
+  assert.deepEqual([store.read('strings'), JSON.parse(text('strings.json.bak'))], [[{ name: 'three' }], [{ name: 'two' }]]);
+  disk.mock.restore();
+  // A damaged file does not take the place of a good copy either.
+  fs.writeFileSync(path.join(folder, 'strings.json'), '[{"na');
+  store.write('strings', [{ name: 'four' }]);
+  assert.deepEqual(JSON.parse(text('strings.json.bak')), [{ name: 'two' }]);
+});
+
+test('settings that cannot be read stop everything, or a password would be forgotten', () => {
+  const folder = fresh(), store = openStore(folder);
+  assert.deepEqual(store.read('settings'), {});
+  store.write('settings', { names: [] });
+  fs.writeFileSync(path.join(folder, 'settings.json'), '{');
+  assert.throws(() => store.read('settings'), /settings\.json is damaged/);
 });
 
 test('a forgotten layout stays forgotten', () => {
@@ -97,7 +130,7 @@ test('the show survives a restart, and goes on where it was', () => {
   const show = openShow(store, known), { id, params, start } = show.forPlayers();
   assert.deepEqual([id, params], ['aurora', { speed: 2 }]);
   assert.ok(Math.abs(now() - start - 60) < 1);
-  assert.equal(openShow(store, other => other !== 'aurora').get().id, 'candles', 'an effect that is gone');
+  assert.equal(openShow(store, id => id !== 'aurora' && known(id)).get().id, 'candles', 'an effect that is gone');
 });
 
 test('tuning keeps the start, and is saved a moment later', () => {
@@ -126,8 +159,12 @@ test('a wrong computer clock does not move the show', t => {
 
 test('the log for a bug report holds nothing private', () => {
   hide(['tree.home', '0A:02', undefined]);
-  log('at tree.home and 192.0.2.7, device AA:BB:CC:DD:EE:FF, string 0A:02 in', path.join(os.homedir(), 'tree'));
+  const file = path.join(import.meta.dirname, 'x.js');
+  log('at tree.home and 192.0.2.7, device AA:BB:CC:DD:EE:FF, string 0A:02 in', path.join(os.homedir(), 'tree'), pathToFileURL(path.join(os.homedir(), 'tree')).href);
+  log(`Error: at draw (${pathToFileURL(file).href}:3:5) at ${file}`);
   const text = recentLog();
+  assert.match(text, /draw \(\.\/tests\/x\.js:3:5\)/, 'the program\'s own files are still named');
+  assert.ok(!text.includes(pathToFileURL(os.homedir()).href));
   for (const secret of ['tree.home', '192.0.2', 'AA:BB', '0A:02', os.homedir()]) assert.ok(!text.includes(secret), secret);
   hide([]);
 });

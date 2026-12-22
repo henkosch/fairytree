@@ -80,16 +80,16 @@
   "ccb0f0305c118b5a"
  ],
  "candles": [
-  "34cfbd76757a258b",
-  "db930a1473891d5a"
+  "2071b26c50cc3180",
+  "f1233269b1eb812b"
  ],
  "candles_3d": [
-  "34cfbd76757a258b",
-  "f5677d50e4ade5c2"
+  "2071b26c50cc3180",
+  "d27f292384b5b42d"
  ],
  "candles_drafty": [
-  "103a876b8b24c6fa",
-  "ee28c124dfa4b96f"
+  "4c1d2479296e0614",
+  "40cde23d741631be"
  ],
  "fireflies": [
   "8ea5c01bd77323f3",
@@ -124,8 +124,8 @@
   "cf932bbb771a4c7e"
  ],
  "golden_comets_3d": [
-  "14e73d5bbd5b7978",
-  "d5384b0455509c7e"
+  "165c2f9e8a6b6a19",
+  "f71eea56bb17f163"
  ],
  "starforge": [
   "7389ddf3a0bf6674",
@@ -273,6 +273,38 @@
  ],
  "calibrate": [
   "d47a8298c59754f1",
-  "d47a8298c59754f1"
+  "ea83b587ea374fce"
+ ],
+ "r-polar_night": [
+  "1662cf73ae178667",
+  "0b4b80bcd3ee0be9"
+ ],
+ "r-hearth": [
+  "1800e8f31f83c558",
+  "d00794807af14e85"
+ ],
+ "r-lanterns": [
+  "36bba0bbe93fb028",
+  "004cf4b05e09e917"
+ ],
+ "r-sleigh": [
+  "2fed6e85815f7d80",
+  "7bcb42b2d6db97cf"
+ ],
+ "r-rain_lake": [
+  "3a1bdc7c9e77fab4",
+  "3418240616708b5c"
+ ],
+ "r-masquerade": [
+  "c0d10a3c5467e5e5",
+  "561a16b876548105"
+ ],
+ "r-ice_disco": [
+  "5518b28852c9350f",
+  "7c16c6b18d15fd58"
+ ],
+ "r-owl_light": [
+  "dbcc847d353d0dbc",
+  "d8fe3dc72d361817"
  ]
 }

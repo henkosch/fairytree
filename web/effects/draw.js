@@ -3,15 +3,17 @@
  */
 import * as tree from './lib/tree.js';
 
-/** Puts a layout into use; every effect draws on it from then on. */
+/** Puts a layout into use; every effect draws on it from then on. A bad layout
+ * throws, and the tree stays as it was. */
 export const useTree = layout => tree.useTree(layout);
 /** The LEDs in the standard tree's size: for each string its [height 0..1, angle, x, y, z]. */
 export const strings = () => tree.strings;
 
 /** Draws an effect on string n (1, 2, ...): a function of the seconds since it
- * started, returning one [r, g, b] for every LED of that string. */
+ * started, returning one [r, g, b] for every LED of that string (none, if it
+ * has no LEDs). */
 export function drawer(effect, params, n) {
   let p = { ...effect.defaults, ...params, string: n };
   if (effect.forString) p = effect.forString(p, n);
-  return t => effect.colors(t, p);
+  return t => (tree.strings[n - 1]?.length ? effect.colors(t, p) : []);
 }

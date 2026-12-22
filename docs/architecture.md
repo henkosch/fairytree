@@ -7,9 +7,10 @@ The map for everybody who changes the code. If the code and this page disagree, 
 | Place | What it is |
 |---|---|
 | `web/` | The page. It also runs with no server at all: that is the online demo |
-| `web/app/` | The page's modules: 3D view, cards, tuning, language, connection |
-| `web/app/panels/` | Larger tools that open inside the page: setup, scan, timetable, profiles, lab |
-| `web/effects/` | The effects, one file per family, and their shared tools in `lib/` |
+| `web/app/` | The page's modules: 3D view (`view3d.js`, `tree3d/`), cards, tuning, language, connection |
+| `web/vendor/` | The two things made by others: the 3D library and the fonts, with their licences |
+| `web/app/panels/` | Larger tools that open inside the page: setup, scan, groups, timetable, lab |
+| `web/effects/` | The effects, one file per family, and their shared tools in `lib/`; the lab's building blocks in `blocks/`, effects made of them in `recipes/` |
 | `web/trees/` | Ready-made layouts, and the generator of natural-looking trees |
 | `web/locales/<language>/` | Every text a person reads |
 | `player/` | Plays on the real tree: one process per string, supervised |
@@ -20,7 +21,7 @@ The map for everybody who changes the code. If the code and this page disagree, 
 
 Rules that hold everywhere:
 - No runtime dependencies. Node 22.15 or newer, ES modules, and what the browser has. Two exceptions are shipped as files: the 3D library and the fonts.
-- Code in `web/effects`, `web/trees` and `web/app/catalogue.js` runs in both the browser and Node: no `fs`, no `document`.
+- Code in `web/effects`, `web/trees` and in `catalogue.js`, `settings.js`, `book.js`, `dimmer.js` and `flashing.js` of `web/app` runs in both the browser and Node: no `fs`, no `document`.
 - Nothing refers to a kind of lights by name outside `drivers/`. One exception: taking over the settings of the program before 1.0, which knew one kind only.
 - Nothing assumes a number of strings or LEDs.
 - The page makes no request to any other machine.
@@ -59,23 +60,71 @@ One entry per string, one point per LED, in wire order from the controller. `x` 
 
 The page looks at the tree from halfway between `x` and `y` (45 degrees), so a measured layout is turned to have the side it was filmed from there.
 
+`web/trees/formats.js` reads and writes the maps of other tree projects: `toGift`, `fromGift` (lines `x,y,z`, as for Matt Parker's trees), `toPixelblaze`, `fromPixelblaze` (a JSON list), and `readMap(text, lengths)` for either. The axes are the same as ours. These formats do not know strings: `lengths`, for example `[200, 200]`, says how many LEDs each has. A bad file throws an error that says what is wrong and where.
+
+`web/trees/matt_parker_2021.js` is his tree of 2021 (MIT licence): the default export to paint on, and `numbered`, all 500 LEDs as the animation tables count them.
+
 ## Effect
 
 ```js
-export default { id, mood, defaults, colors, forString };
+export default { id, mood, flashes, defaults, colors, forString };
 ```
 
 - `colors(t, p)` returns one `[r, g, b]` (whole numbers, 0 to 255) for every LED of string `p.string` (1, 2, ...), `t` seconds after the effect started. It depends on nothing but `t`, `p` and the tree, so every process and every browser draws the same picture.
 - `mood` is `calm`, `party`, `night` or missing.
+- `flashes: true` marks an effect that flashes fast. That is three flashes a second over a large part of the tree, strong red counted by itself, or a sudden flash of the whole tree such as lightning (`web/app/flashing.js`). It is measured, not judged: `node tools/flashing.js` says which effects need it and records that for the tests. An effect that draws other frames than before has to be measured again.
 - `forString(p, n)` is optional: the parameters for string `n`, for effects that vary from string to string.
 - The texts are in `web/locales/<language>/effects.js`, under the effect's id.
 
+`fromTable(csv, layout)` in `web/effects/table.js` turns an animation table (`FRAME_ID,R_0,G_0,B_0,R_1,...`, a line for each frame) into an ordinary effect for any tree. `layout` is the tree the table was made for, usually `numbered`. Its parameters are `fps` and `turn_deg`, to turn a picture towards the room. Tables belong to their authors: none in the repository.
+
 ## Show: anything that can be put on the tree
 
-Everything playable has an id: a built-in effect (`candles`), a profile (`p-...`), a layer recipe (`r-...`), an own code effect (`own-...`). `web/app/catalogue.js` turns an id into `{ effect, params }`, for the page and the player alike. Favourites, groups, the timetable and links hold these ids and never look inside.
+Everything playable has an id: a built-in effect (`candles`), a profile (`p-...`), a layer recipe (`r-...`), an own code effect (`own-...`). `web/app/catalogue.js` turns an id into `{ effect, params, name, flashes }`, for the page and the server alike; the own shows are handed to it with `setOwn()`, and a new kind of them is an entry in its `OWN`. A show with a `name` is the owner's, one without is built in. The effect of a show has to be the same object every time: that is how the 3D tree knows that it goes on. Favourites, groups and the timetable hold these ids and never look inside. An id may mean nothing any more: then it is left out wherever something is chosen by itself.
 
-- Profile: `{ id, name, effect, params }`, with only the changed parameters.
-- Recipe: `{ id, name, layers: [...] }`. Data, not a program, so it is safe to take from anybody.
+- Profile: `{ id, name, effect, params, flashes }`, with only the changed parameters. What does not fit the effect any more is ignored. `flashes` is measured after saving; until then a profile counts as flashing if its effect does or if it is faster.
+- What is tuned on top of a show is told as changes to the show's own settings: for a profile, to the profile.
+- `web/app/book.js` has the rules for changing profiles, recipes and groups, for the server and the browser alike.
+- Recipe: `{ id, name, mood, layers: [...] }`. Data, not a program, so it is safe to take from anybody. Next chapter.
+
+## Recipe: an effect made of layers
+
+```js
+{ id: 'r-lake', name: 'My lake', mood: 'calm', layers: [
+  { block: 'background', colors: ['#001e78', '#005064'], strength: 0.3 },
+  { block: 'rings', blend: 'add', rims: 2, size: 1.5 },
+] }
+```
+
+The first layer is the lowest. A layer names a building block; what it leaves out has its usual value. Besides the block's own settings every layer has:
+
+| Setting | Meaning |
+|---|---|
+| `blend` | how it meets the layers below: `add` its light, `cover` them where it shines, `multiply` them like coloured glass, or `mask`: they show only where it shines. The lowest layer in sight is always added |
+| `strength` | 0 to 1 |
+| `seed` | 1 to 9999: the same, arranged another way. Left out, it is the layer's place in the list |
+| `hidden` | `true`: kept, but not drawn |
+
+`mood: 'night'` keeps the whole effect dim, whatever the layers add up to.
+
+- `name` is text somebody typed, perhaps a stranger. `cleanName` takes out what is invisible or turns the text around, but it is never HTML: show it with `textContent`.
+- Only one layer can be a `beat`, at most 116 a minute, and what else comes and goes over the whole tree does so slowly enough: no recipe flashes more than three times a second. Whether an own one counts as flashing for somebody who wants none is measured after saving, as for a profile.
+
+| Function | Where | What for |
+|---|---|---|
+| `checkRecipe(anything)` | `web/effects/lib/recipe.js` | returns `{ recipe, problems }`: a clean, complete copy, or null and what is wrong (texts: `lab.problems`). Takes an object or its JSON text. Everything that comes from outside goes through it |
+| `fromRecipe(recipe)` | `web/effects/lib/layers.js` | an ordinary effect, ready to draw. Its only parameter is `recipe`, so the lab changes it while it plays. A bad recipe is an error here, never while drawing |
+| `BLOCKS`, `settingsOf(block)`, `newLayer(block, seed)`, `MOODS`, `LIMITS` | `web/effects/blocks/index.js`, `web/effects/lib/recipe.js` | what an editor needs: the blocks, and every setting of a layer as data (`web/effects/blocks/settings.js`) to draw a control from |
+| `RECIPES` | `web/effects/recipes/index.js` | the ready recipes. Texts: `web/locales/<language>/effects.js`, under the id |
+| `surprise(seed, name)` | `web/effects/recipes/surprise.js` | a random recipe in good taste, always the same one for the same seed |
+
+How recipes become shows (`web/app/recipes.js`):
+
+- A ready recipe is an effect like any other. An own one is played by the effect `r-new`, whose parameter `recipe` holds it; so a player needs to know nothing about own recipes. What the lab works on is `r-new`, or a saved recipe, tuned with another `recipe`.
+- `recipes.json` holds them in short form (`compactRecipe`): what is left out has its usual value. A new one gets its id from the server or the browser that keeps it, never from the file or link it came from, so ours cannot be replaced.
+- In a link the recipe is one word: `#show=r-new&recipe=...`. It is checked like everything from outside.
+
+A building block is a file in `web/effects/blocks/`: `{ id, blend, strength, settings, paint(t, s, on) }`. It paints the light of one layer on the canvas `on` (`web/effects/blocks/canvas.js`), and must stay smooth over the whole range of its settings. Its texts are in `web/locales/<language>/lab.js`.
 
 ## Driver: one kind of lights
 
@@ -100,17 +149,20 @@ and the opened string:
 | `start()` | get ready to show frames; safe to call again, at any time |
 | `paint(frame)` | show a frame: a `Uint8Array` of `r, g, b` for each LED. Does not wait for the lights |
 | `stop()` | give the lights back to their own mode |
-| `health({ timeout })` | resolves to `{ ok, detail }`; never throws. `ready: false` with it: the lights answer but do not show the frames, so `start()` is needed. `hold: true`: somebody else is using them, send nothing |
+| `health({ timeout })` | resolves to `{ ok, detail }`; never throws. `session`: see below. `ready: false` with it: the lights answer but do not show the frames, so `start()` is needed. `hold: true`: somebody else is using them, send nothing |
 | `close()` | free sockets and timers |
+| `adopt(session)` | optional, with `session`: takes over what the supervisor's string got from the lights |
 | `correct(frame)` | optional: colour correction for this kind of LED; returns a new frame |
 | `points()` | optional, for lights that know where their LEDs are: resolves to `[[x, y, z], ...]`. Not used yet |
 
 - `discover` with an `address` asks only there. `leds` is null if the lights do not say.
 - Two settings have a meaning for the core: `address`, and `id`. When a string stops answering, it is looked for with `discover` by its `id`, and its new `address` is kept. A string without an `id` gets the one `discover` tells for its address.
 - Every string is opened in two processes. The supervisor calls `discover` and `health`; the player calls `paint` and `stop`; both call `start` and `close`. So a driver may keep something shared for `discover` and `health` (a port only one process can listen on), and never needs to know why.
+- Some lights know only the newest login, so two processes would log each other out. Then only `health` logs in, and returns the login as `session` (anything that fits into JSON). The core passes it to the player's string with `adopt(session)`: at its start, and whenever it changed. It is never saved, logged or shown.
+- Drivers of your own can stay outside the program, in the folder that `TREE_DRIVERS` names.
 - An entry with `raw: true` in `strings.json` gets its frames without `correct`, for measuring the LEDs with the levels pattern.
 
-The core keeps the pace, fades, brightness, retries and logging. A driver only speaks the language of its lights.
+The core keeps the pace, fades, brightness, retries and logging. The brightness (`web/app/dimmer.js`) is applied before `correct`, so an LED keeps its colour; measuring patterns and strings with `raw` get their frames undimmed. A driver only speaks the language of its lights.
 
 ## On the real tree
 
@@ -118,59 +170,114 @@ The core keeps the pace, fades, brightness, retries and logging. A driver only s
 
 - Every show has a start on a clock that never jumps and is the same for all processes of a computer (`player/clock.js`). That keeps the strings in step, also after a player is started again. The computer's own clock is read once, when the server starts.
 - A late frame is left out, never sent in a burst.
+- Players and server put themselves one priority class above the usual programs (`player/priority.js`). Linux usually refuses that; there the service file does it.
+- Who a string is gets checked after every lost answer, and about once a minute: two strings can swap their addresses.
 - Strings are asked every 5 s. Without an answer the pauses are 1, 2, 4, 8, 10 s; after three questions the string counts as gone and is looked for. So the picture is back within 15 s after the string can answer again, also at a new address.
+- The show comes to the players resolved: an effect and all its settings. The same start with another id or other parameters goes on where it is, which is how a picture is saved as a profile without a blink.
+- `server/program.js` decides what is on: somebody by hand, the timetable, or a group taking turns. What is due by the timetable is a plain function of the time (`server/timetable.js`), in the computer's local time.
+- A slot lasts until the next one starts. What is chosen by hand stays until then. Nothing gets dark by accident: an empty group or a show that is gone leaves on what was on.
+- Changes by the timetable, between night effects and at 40% brightness or less take 15 s, all others 3.
+- While a measuring pattern is on, neither the timetable nor a rotation comes between, for an hour at most.
 - Lights off means black frames, not `stop()`: many lights show a colour of their own when left alone. `stop()` is for the end of the program.
 
 ## Data folder
 
-`data/`, or wherever `TREE_DATA` points. Only `server/store.js` reads and writes it: whole files, written beside and renamed, with the previous copy kept as `.bak`. A file is made when there is something to keep; without `strings.json` the show plays on simulated strings. A damaged file is kept as `.damaged` and replaced by its `.bak`.
+`data/`, or wherever `TREE_DATA` points. Only `server/store.js` reads and writes it: whole files, written beside and renamed, with the previous copy kept as `.bak`. A file is made when there is something to keep; without `strings.json` the show plays on simulated strings. A damaged file is kept as `.damaged` and replaced by its `.bak`. Damaged settings without a copy stop every request, because they may have held a password.
 
 | File | Holds |
 |---|---|
 | `strings.json` | the strings in order: `{ name, driver, ...the driver's settings }` |
 | `layout.json` | the layout, if scanned or set up; otherwise `web/trees/living_room.js` is used |
 | `layout_before.json` | the one before it, for going back; `null` is the ready-made tree |
-| `favourites.json` | favourite groups: `{ groups: [{ id, shows: [ids] }], rotate }`; the first group is "the favourites" |
+| `favourites.json` | favourite groups: `{ groups: [{ id, name, shows: [ids] }], rotate, group }`; the first group is "the favourites", and `group` the one that takes turns if `rotate` is on. Three more are suggested once, made from the moods |
 | `profiles.json`, `recipes.json` | own profiles and recipes |
-| `timetable.json` | time slots |
-| `settings.json` | brightness, language, flashing allowed, password hash |
-| `show.json` | what the tree shows: `{ id, params, since }` |
+| `timetable.json` | `{ on, slots }`, and what survives a restart in the middle of a slot: which one was put on last (`begun`), and whether somebody chose by hand since then (`hand`, `before`) |
+| `settings.json` | `brightness`, `flashing` (false: never), `password` (its hash), and `names`: the tree's own names behind a reverse proxy |
+| `show.json` | what the tree shows: `{ id, params, since }`, and `last`: what was on before the lights went off |
 | `effects/` | own code effects |
 | `clips/` | videos of own effects |
 | `scans/` | the phone scan: `list.json` with the videos in order, for each video a file with what was read from it, and `map.json` with the last result. A video itself is deleted once it is read |
 
 ## Connection: with a server or without
 
-The page never calls `fetch` for its data. `web/app/connection.js` returns an object with the same methods in two forms: one asks the server, the other keeps things in the browser's storage (the online demo, and working on effects). `connection.can` says what this form is able to do (`tree`, `setup`, `scan`, `timetable`, `clips`), and the page hides the rest. `connection.scan` (`web/app/panels/scan/requests.js`) is what the scan asks; it is there if `can.scan` is.
+The page never calls `fetch` for its data. `web/app/connection.js` returns an object with the same methods in two forms: one asks the server, the other (`in-browser.js`) keeps things in the browser's storage (the online demo, and working on effects). `connection.can` says what this form is able to do (`tree`, `setup`, `scan`, `timetable`, `clips`), and the page hides the rest.
+
+| Method | What it does |
+|---|---|
+| `watch(tell)` | calls `tell(state)` now and after every change, whoever made it. The state is the server's, with `show.seconds` for how long the show has been on, and `answers`: false while the server does not answer; the rest is then what it last said. What was chosen on this page counts at once: no late answer brings back what was on before |
+| `show(id, params)` | plays a show; the one that is on takes over the new parameters where it is. Only the newest choice is sent, and it waits while the server does not answer |
+| `lights({ on, brightness, flashing })` | any of them |
+| `favourite(id, on, group)`, `rotate(on, group)` | without a group: the favourites |
+| `saveProfile(profile)`, `saveRecipe(recipe)`, `saveGroup(group)`, `remove(id)` | without an `id` a new one; the state then tells its id as `saved` |
+| `timetable({ on, slots, follow })` | any of them |
+| `layout()` | the tree's own layout, or null: then the page draws the living-room tree |
+| `saveClip(id, video)` | hands over a recorded video, webm or mp4 |
+| `scan` | what the phone scan asks (`web/app/panels/scan/requests.js`); null without `can.scan` |
+| `signOut()` | |
+
+`can.tree` follows the state: with simulated strings only, there is no real tree, and what plays on the screen is all there is. When the server answers 401, a password was set, and the page loads again, so its sign-in page appears.
+
+The browser form is used on GitHub Pages, with `?demo`, and when nobody answers `GET api/state`. All addresses are relative, so the page works under any sub-address.
+
+A link can carry a show: `#show=aurora_3d&mint=00ff88&fold_s=4.2`. A profile goes as its effect with all its settings and its `name`, because nobody else has it. It plays on the screen only; opening a link never changes a real tree.
 
 ## Requests
 
-What the server answers. Bodies and answers are JSON; a refused request answers with a 4xx status and `{ error }`.
+What the server answers. Bodies and answers are JSON (a body needs `Content-Type: application/json` and at most 100 kB); a refused request answers with a 4xx status and `{ error }`. Who may ask at all: [security.md](security.md). With a password set, whoever has not signed in gets 401, and the sign-in page instead of the page.
 
 | Request | Body | Answer |
 |---|---|---|
 | `GET /api/state` | | the state, below |
-| `POST /api/show` | `{ id, params }` | the state. `params` holds only what differs from the effect's own, and may be left out. The same `id` again changes the parameters where the effect is now, without starting it over: that is tuning. `{ id: null }` turns the lights off. An unknown `id` is refused with 400 |
-| `POST /api/favourite` | `{ id, on }` | the state |
-| `POST /api/rotate` | `{ on }` | the state. On: every 2-3 minutes another random favourite |
-| `POST /api/clip?id=...` | the recorded video | `{ ok: true }` |
+| `GET /api/layout` | | the tree's own layout, or `null`: then the living-room tree is used |
+| `POST /api/show` | `{ id, params }` | the state. `params` holds only what differs from the effect's own, and may be left out. What the effect does not have is left out, and numbers are kept within their range. The same `id` again changes the parameters where the effect is now, without starting it over: that is tuning. `{ id: null }` turns the lights off. An unknown `id` is refused with 400, and with 403 and `flashing` what flashes when that is not wanted |
+| `POST /api/lights` | `{ on, brightness, flashing }`, any of them | the state. `on` brings back what was on. `brightness` is a whole number from 5 to 100. `flashing: false`: nothing that flashes is played, whoever asks |
+| `POST /api/favourite` | `{ id, on, group }` | the state. Puts a show into a group or takes it out; without `group`: the favourites |
+| `POST /api/rotate` | `{ on, group }` | the state. On: every 2-3 minutes another show of the group, never one of the last few |
+| `POST /api/group` | `{ id, name, shows }` | the state, and `saved`: its id. Without `id` a new group; otherwise what is given is changed |
+| `POST /api/profile` | `{ id, name, effect, params }` | the state, and `saved`: its id. Without `id` a new profile; otherwise what is given is changed. `params` counts from the effect's own settings. If the tree shows just this, it goes on as the profile |
+| `POST /api/recipe` | `{ id, name, mood, layers }` | the state, and `saved`: its id. Without the `id` of an own recipe it is a new one. If the tree shows just these layers, it goes on as the recipe. 400 if `checkRecipe` refuses it |
+| `POST /api/remove` | `{ id }` | the state. Removes a profile or recipe, also from all groups, or a group. A removed profile that plays goes on as its effect with the same settings, a recipe as `r-new` |
+| `POST /api/timetable` | `{ on, slots, follow }`, any of them | the state. The slot of this moment starts at once if it is another one now. `follow: true`: back to the timetable |
+| `POST /api/clip?id=...` | the recorded video, at most 50 MB | `{ ok: true }`. The clip of a profile goes when the profile gets other settings. The clip of a profile or recipe is at `own-clips/ID.mp4` and `own-clips/ID.jpg`, relative to the page. Clips of the built-in effects go to `web/clips`, and only from the server's own computer (`npm run clips`) |
+| `POST /api/password` | `{ password }`, or `null` for none | the state. Signs out everybody but who asked |
+| `POST /api/sign-out` | | `{ ok: true }` |
 | `/api/scan/...` | | the phone scan, below |
 | `GET /api/log` | | the recent log as plain text, for a bug report: no addresses, no device ids |
 
 ```js
 {
   version: '1.0.0',
-  show: { id: 'candles', params: {}, since: '2026-12-22T17:00:00.000Z' },   // id null: lights off
-  favourites: ['candles', 'aurora'],
-  rotate: true, next_s: 95,      // seconds until the next favourite; null when it does not rotate
+  show: { id: 'candles', params: {}, since: '2026-12-22T17:00:00.000Z', fade_s: 3 },   // id null: lights off. fade_s: how long it blended in
+  shown_s: 754.2,                // for how long it has been on: the clocks of two devices rarely agree
+  brightness: 100, flashing: true,
+  favourites: ['candles', 'aurora'],     // the shows of the first group
+  groups: [{ id: 'favourites', name: '', shows: ['candles', 'aurora'] }],   // no name: one of ours, the page has a text for it
+  profiles: [{ id: 'p-1', name: 'Blue candles', effect: 'candles', params: {}, flashes: false }],
+  recipes: [{ id: 'r-1', name: 'My lake', mood: 'calm', layers: [{ block: 'rings', size: 1.5 }], flashes: false }],
+  rotate: true, group: 'favourites',     // whether a group takes turns now, and which
+  next_s: 95,                    // seconds until the next one; null when it does not rotate
+  timetable: {                   // null in the browser form
+    on: true,
+    slots: [{
+      id: 's-1', days: [1, 2, 3, 4, 5, 6, 7], start: '22:00',    // Monday is 1; local time of the server
+      play: { group: 'g-night' },        // or { show: 'candles' }, or null: lights off
+      every_min: 30,             // how often the group changes; 0: one of it, all the time
+      brightness: 40,
+    }],
+    now: 's-1',                  // the slot of this moment, null if there is none
+    by_hand: false,              // somebody chose something else since it started
+    next: { start: '22:00', day: 3, in_s: 5400 },
+  },
+  password: false,               // whether one is set
+  clips: { 'p-abc': 1766422800000 },   // own shows with a video of their own, and when it was made
   players: true,                 // false: this server only shows pages (--no-players), and strings is empty
   strings: [{
     name: 'Lower string',        // '' if it has none; then it is called by its number
     driver: 'simulated',
     leds: 200, points: 200,      // LEDs on the string, and in the layout: if they differ, what fits is played
     ok: true, detail: '',        // ok null: not asked yet. detail: why not, one of the words below
-    playing: true, fps: 30,      // frames a second just now; about 2 while the lights are off
-    late: 0,                     // frames left out because they would have been late
+    playing: true, fps: 30,      // it answers and gets frames; frames a second just now, about 2 while the lights are off
+    late: 0,                     // frames left out because they would have been late, also by a freeze of the computer
     lost: 0, seen_s: 2,          // questions without an answer, and seconds since the last answer (null: never)
   }],
 }
@@ -224,13 +331,24 @@ A video is read, and the map worked out again, without being asked for. Both run
 
 `problem` of a video is `shaky`, `bright_room`, `too_close`, `too_far`, `short`, `few`, `other_lights` (the strings have changed since), `no_lights`, `no_video` or `failed`. A refused video has `no_video`, `too_large` (1 GB), `too_many` (12) or `no_space` as its `error`.
 
+## Videos of the shows
+
+The page records its own 3D picture (`web/app/film.js`), so it needs no program and works in Docker too. The server's ffmpeg makes the video small. A show without a video has a card drawn from the effect itself (`web/app/drawn.js`).
+
+`npm run clips` films all built-in effects with a hidden Chrome, `npm run clips -- candles sea@12` only some, from that second on. It starts a server of its own that touches no lights.
+
 ## Panel
 
-A file in `web/app/panels/` that exports `title` (a text key) and `open(box, { connection, view, t })`; it returns a function that closes it. `view` is the 3D tree: `view.play(effect, params)`, `view.setLayout(layout)`.
+A file in `web/app/panels/` that exports `title` (a text key) and `open(box, { connection, view, page, t })`; it returns a function that closes it. A line in `web/app/panels.js` puts it into the menu and says which ability of the connection it needs. The panel opens beside the 3D tree, in place of the cards.
+
+- `view` is the 3D tree: `view.play(effect, params)` blends into an effect on the screen only, `view.setLayout(layout)` puts up another tree, any number of strings and LEDs.
+- `page` is what plays: `page.title(id)` is its name for people. `page.current()` gives `{ id, effect, base, params }` (`base` is what a profile changes of the effect, `params` what was tuned on top), `page.play(id, params)` and `page.change(params)` show it on the screen, and on the real tree unless the person chose "only here". `page.watch(tell)` calls `tell(show)` when something else starts, and returns a function that ends it.
+- `page.state()` is what the connection last said, and `page.listen(tell)` calls `tell(state)` whenever it says something, until its function is called.
+- `web/app/dom.js` has the buttons, sliders and switches.
 
 ## Texts
 
-`t('setup.search')` looks up `search` in `web/locales/<language>/setup.js`. One file per panel, and `ui.js` for the page. English is complete and is the fallback.
+`t('setup.search')` looks up `search` in `web/locales/<language>/setup.js`. One file per panel, `ui.js`, `lights.js`, `groups.js` and `profiles.js` for the page and `tuning.js` for the names of the effects' settings: a parameter `burn_min_s` is the name `burn_min` in the unit `s`. A parameter without a name there is shown by its own. English is complete and is the fallback. A new language is a folder and a line in `web/app/i18n.js`; the tests find what is missing, left over, or written straight into the page.
 
 ## Tests
 

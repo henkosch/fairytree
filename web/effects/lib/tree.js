@@ -26,22 +26,36 @@ export let REACH = 0;
  * grows: this is added to the square of its size. 0 on the standard tree. */
 export let WIDENING = 0;
 
+/** More LEDs than anybody hangs on a tree; a file with more is a mistake or a trap. */
+const MOST_LEDS = 10000;
+
 let first = [];        // the number of each string's first LED
 let spacing = [];      // the average distance between neighbours on each string
 let radii = [];        // the tree's radius at 101 heights
+let parallel = [];     // for each string: does it go up the tree together with the first?
 const followers = [];
 
-export function useTree(layout) {
-  const points = layout.strings.flatMap(s => s.points);
+/** A layout moved onto the trunk and scaled to the standard height: for each string its [height 0..1, angle, x, y, z]. */
+export function standard(layout) {
+  refuseBad(layout);
+  // Each place counts once: LEDs that could not be found are often written down where another one is.
+  const points = [...new Map(layout.strings.flatMap(s => s.points).map(p => [p.join(), p])).values()];
   const cx = points.reduce((a, p) => a + p[0], 0) / points.length, cy = points.reduce((a, p) => a + p[1], 0) / points.length;
   const z0 = Math.min(...points.map(p => p[2])), scale = ZTOP / ((Math.max(...points.map(p => p[2])) - z0) || 1);
-  strings = layout.strings.map(s => s.points.map(p => {
+  if (!Number.isFinite(scale)) throw new Error('this layout is too small to be a tree');
+  return layout.strings.map(s => s.points.map(p => {
     const x = (p[0] - cx) * scale, y = (p[1] - cy) * scale, z = (p[2] - z0) * scale;
     return [z / ZTOP, mod(Math.atan2(y, x), TAU), x, y, z];
   }));
+}
+
+/** Puts a layout into use. A bad one is refused, and the tree stays as it was. */
+export function useTree(layout) {
+  strings = standard(layout);
   allLeds = strings.flat();
   first = strings.map((_, k) => strings.slice(0, k).reduce((a, s) => a + s.length, 0));
   spacing = strings.map(s => s.slice(1).reduce((sum, L, i) => sum + dist3(L, s[i].slice(2)), 0) / Math.max(1, s.length - 1) || 1);
+  parallel = strings.map(s => s.length === strings[0].length && s.reduce((sum, L, i) => sum + Math.abs(L[4] - strings[0][i][4]), 0) / s.length < 0.2 * ZTOP);
   const heights = strings[0].map(L => L[4]);
   landmarks = Math.max(...heights) - Math.min(...heights) > 0.75 * ZTOP ? strings[0] : allLeds;
   REACH = Math.max(...allLeds.map(L => Math.hypot(L[2], L[3])));
@@ -55,6 +69,21 @@ export function useTree(layout) {
   });
   WIDENING = 0.4 * Math.max(0, averageGap() ** 2 - (1.15 * STANDARD_GAP) ** 2);
   followers.forEach(follow => follow());
+}
+
+function refuseBad(layout) {
+  if (!Array.isArray(layout?.strings) || !layout.strings.length) throw new Error('a layout needs at least one string');
+  layout.strings.forEach((s, k) => {
+    if (!Array.isArray(s?.points)) throw new Error(`string ${k + 1} of the layout has no points`);
+  });
+  const leds = layout.strings.reduce((sum, s) => sum + s.points.length, 0);
+  if (leds > MOST_LEDS) throw new Error(`this layout has ${leds} LEDs; ${MOST_LEDS} is the most`);
+  layout.strings.forEach((s, k) => {
+    s.points.forEach((P, i) => {
+      if (!Array.isArray(P) || P.length < 3 || !P.slice(0, 3).every(Number.isFinite)) throw new Error(`LED ${i + 1} of string ${k + 1} has no proper place: three numbers are needed`);
+    });
+  });
+  if (!layout.strings.some(s => s.points.length)) throw new Error('a layout needs at least one LED');
 }
 
 /** Runs when another tree comes into use: to forget what was worked out from the old one. */
@@ -81,8 +110,8 @@ export const bulbId = (p, i) => first[(p.string || 1) - 1] + i;
 export const heightOf = L => clamp(L[4] / ZTOP, 0, 1);
 
 /** For effects that take every string for a copy of the first, wound beside
- * it: the first string's LEDs if the lengths agree, else the string's own. */
-export const likeFirst = p => (strings[0].length === geo(p).length ? strings[0] : geo(p));
+ * it: the first string's LEDs if that is so, else the string's own. */
+export const likeFirst = p => (parallel[(p.string || 1) - 1] ? strings[0] : geo(p));
 
 /** The wire, for effects that run along it. LEDs count as one `step` of wire
  * each, less where they are packed closer than on the standard tree. Patterns

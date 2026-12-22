@@ -22,7 +22,8 @@ function comets3d(t, p) {
   const path = u => onSurface(TAU * turns * u, ZTOP * u, 0.2);
   for (let c = 0; c < 5; c++) {
     const u = mod(t / p.lap_s + c / 5, 1);
-    for (let j = 13; j >= 1; j--) if (u - j * du > 0) glow(out, G, path(u - j * du), 0.9, p.tail, 0.55 * (1 - j / 14) ** 1.6);
+    // The tail grows out of the foot; its pieces fade in there, or they would show one by one.
+    for (let j = 13; j >= 1; j--) if (u - j * du > 0) glow(out, G, path(u - j * du), 0.9, p.tail, 0.55 * (1 - j / 14) ** 1.6 * smooth(Math.min(1, (u / du - j) / 3)));
     glow(out, G, path(u), 1.0, p.tail, 0.9);
     glow(out, G, path(u), 0.7, p.core, 1);
   }

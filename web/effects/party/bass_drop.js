@@ -39,6 +39,7 @@ function bassDrop(t, p) {
 export default {
   id: 'bass_drop',
   mood: 'party',
+  flashes: true,
   defaults: BASSDROP,
   colors: bassDrop,
 };

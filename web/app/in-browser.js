@@ -1,0 +1,123 @@
+/* The connection without a server (connection.js): everything is kept in this
+ * browser, and the only tree is the one on the screen. It is the online demo.
+ */
+import { asShow, nextOf, openBook } from './book.js';
+import { find, setOwn, settingsOf, shows } from './catalogue.js';
+import { flashes } from './flashing.js';
+import { same } from './settings.js';
+import { remembered } from './storage.js';
+
+const TURN_S = [120, 180];
+/** What a new visitor sees. */
+const FIRST = { id: 'old_lights', params: {} };
+
+export function inBrowser() {
+  const kept = remembered('magic-fairy-tree-demo', { show: FIRST, last: FIRST, groups: { groups: [], rotate: false }, profiles: [], recipes: [], brightness: 100, flashing: true });
+  const own = () => ({ profiles: kept.get('profiles'), recipes: kept.get('recipes') });
+  setOwn(own());
+  const book = openBook({ groups: kept.get('groups'), ...own() }, { find, shows, save(what) {
+    if (what === 'groups') return kept.set({ groups: book.kept() });
+    kept.set({ [what]: book[what]() });
+    setOwn(own());
+  } });
+  // A visit always starts with something to see.
+  if (!find(kept.get('show').id)) kept.set({ show: find(kept.get('last').id) ? kept.get('last') : FIRST });
+  let tell = () => {}, since = Date.now(), timer = 0, next = 0;
+  const recent = [];
+
+  const state = () => ({
+    show: { ...kept.get('show'), seconds: (Date.now() - since) / 1000 },
+    brightness: kept.get('brightness'), flashing: kept.get('flashing'),
+    favourites: book.group().shows, groups: book.groups(), profiles: book.profiles(), recipes: book.recipes(),
+    rotate: book.rotation().on, group: book.rotation().group,
+    next_s: book.rotation().on ? Math.max(0, Math.round((next - Date.now()) / 1000)) : null,
+    timetable: null, players: false, password: false, strings: [], clips: {}, answers: true,
+  });
+  const changed = () => tell(state());
+  function play(id, params = {}) {
+    if (id !== kept.get('show').id) since = Date.now();
+    if (id === null && kept.get('show').id !== null) kept.set({ last: kept.get('show') });
+    kept.set({ show: { id, params } });
+    if (id !== null && id !== recent.at(-1)) recent.push(id);
+  }
+
+  const allowed = id => { const s = find(id); return !!s && (kept.get('flashing') || !s.flashes); };
+  /** After a while another one of the group that takes turns. */
+  function turn(wait = 1000 * (TURN_S[0] + Math.random() * (TURN_S[1] - TURN_S[0]))) {
+    clearTimeout(timer);
+    if (!book.rotation().on) return;
+    next = Date.now() + wait;
+    timer = setTimeout(() => {
+      const id = nextOf(book.group(book.rotation().group).shows.filter(allowed), recent);
+      if (id && kept.get('show').id !== null) play(id);
+      turn(); changed();
+    }, wait);
+  }
+  const refuse = reason => { throw Object.assign(new Error(reason), { reason }); };
+  /** Profiles and recipes are measured one after the other, without holding up the picture. */
+  let measuring = null;
+  const measure = () => (measuring ??= (async () => {
+    for (let next; (next = book.unmeasured());) {
+      const of = find(next.entry.id);
+      book.measured(next.entry, of ? await flashes(of.effect, of.params) : false);
+      if (!allowed(kept.get('show').id) && kept.get('show').id !== null) play(shows().find(s => !s.flashes).id);
+      changed();
+    }
+  })().finally(() => { measuring = null; }));
+
+  return {
+    can: { tree: false, setup: false, scan: false, timetable: false, clips: false },
+    watch(callback) { tell = callback; turn(); changed(); measure(); },
+    async show(id, params = {}) {
+      const show = id === null ? null : find(id);
+      if (show && !kept.get('flashing') && (show.flashes || (Object.keys(params).length && await flashes(show.effect, { ...show.params, ...params }, 10)))) refuse('flashing');
+      const again = id === kept.get('show').id;
+      play(id, params); if (!again) turn();
+      changed();
+    },
+    async lights({ on, brightness, flashing }) {
+      if (brightness !== undefined) kept.set({ brightness });
+      if (flashing !== undefined) kept.set({ flashing });
+      const { id } = kept.get('show');
+      if (on === false && id !== null) play(null);
+      if (on && id === null) { const last = kept.get('last'), fine = allowed(last.id); play(fine ? last.id : shows()[0].id, fine ? last.params : {}); }
+      if (!kept.get('flashing') && id !== null && !allowed(id)) play(shows().find(s => !s.flashes).id);
+      changed();
+    },
+    async favourite(id, on, group) { if (!book.star(id, on, group)) refuse('unknown'); changed(); },
+    async rotate(on, group) {
+      book.setRotation(on, group);
+      // Starting on something that is not in the group: switch right away.
+      turn(on && !book.group(group).shows.includes(kept.get('show').id) ? 0 : undefined);
+      changed();
+    },
+    async saveProfile(profile) {
+      const before = kept.get('show'), on = before.id === null ? null : find(before.id), settings = on && { ...settingsOf(on), ...before.params };
+      const saved = book.saveProfile(profile) ?? refuse('name'), now = find(saved);
+      // The same as on the server: the picture goes on under the new name.
+      if (saved === before.id) kept.set({ show: { id: saved, params: Object.keys(before.params).length ? asShow(settings, now) : {} } });
+      else if (on?.effect === now.effect && same(settings, settingsOf(now))) kept.set({ show: { id: saved, params: {} } });
+      measure();
+      changed();
+      return saved;
+    },
+    async saveRecipe(recipe) {
+      const saved = book.saveRecipe(recipe) ?? refuse('recipe');
+      kept.set({ show: { id: saved, params: {} } });          // it is what plays, under its own id from now on
+      measure(); changed();
+      return saved;
+    },
+    async saveGroup(group) { const saved = book.saveGroup(group) ?? refuse('name'); changed(); return saved; },
+    async remove(id) {
+      const show = kept.get('show'), of = show.id === id ? find(id) : null;
+      if (!book.remove(id)) refuse('unknown');
+      if (of) kept.set({ show: { id: of.effect.id, params: asShow({ ...settingsOf(of), ...show.params }, find(of.effect.id)) } });
+      changed();
+    },
+    async timetable() { refuse('no server'); },
+    layout: async () => null,
+    scan: null,
+    async saveClip() { refuse('no server'); },
+    async signOut() { refuse('no server'); },
+  };
+}

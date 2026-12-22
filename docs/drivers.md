@@ -2,7 +2,7 @@
 
 A driver is one file. It says how to find the lights, how to send them a picture, and how to ask if they are well. Everything else (pace, fades, colours of the effects, finding them again after a power cut) is done for you.
 
-1. Copy `drivers/_template.js` to `drivers/mylights.js` and give it an `id` and a `name`. Every file in `drivers/` is found at the next start, except those beginning with an underscore.
+1. Copy `drivers/_template.js` to `drivers/mylights.js` and give it an `id` and a `name`. Every file in `drivers/` is found at the next start, except those beginning with an underscore. If you do not want to touch the program's folder (in Docker, for example), put it into a folder of your own and name that in the environment variable `TREE_DRIVERS`.
 2. Write `open`: it gets the string's entry from `data/strings.json` and returns the string. `paint` is the heart of it: a `Uint8Array` with red, green and blue for each LED, in the order of the wire.
 3. Put your lights into `data/strings.json`:
    ```json
@@ -27,10 +27,10 @@ Before the contract was settled it was held against two other kinds, on paper. N
 | | WLED | Twinkly |
 |---|---|---|
 | `discover` | mDNS (`_wled._tcp`), then `/json/info` for the LED count; the MAC address is the `id` | a UDP broadcast, then `/xled/v1/gestalt` for the LED count and the `id` |
-| `start` | `POST /json/state` with `on` | log in, then switch to real-time mode |
-| `paint` | DDP over UDP, 480 LEDs in a packet | UDP packets of 900 bytes, with the token of the login |
-| `health` | `/json/info`; `live` says if it shows our frames, which is `ready` | read the mode; anything but real-time is `ready: false`. The login runs out after a while, then `start` logs in again |
+| `start` | `POST /json/state` with `on` | switch to real-time mode, with the login |
+| `paint` | DDP over UDP, 480 LEDs in a packet | UDP packets of 900 bytes, with the login that `adopt` got |
+| `health` | `/json/info`; `live` says if it shows our frames, which is `ready` | log in if there is no valid login, return it as `session`, then read the mode; anything but real-time is `ready: false` |
 | `stop` | nothing: it goes back by itself | switch back to the mode it was in |
 | `points` | not known | the layout measured with their own app |
 
-Supervisor and player each open the string, so with Twinkly both would log in. Whether an older login stays valid then has to be tried first.
+With Twinkly a new login ends the one before, and the program opens every string in two processes. So only `health` logs in; the core hands the login on through `adopt`. `tests/one-login/one_login.js` is a small driver of that kind.

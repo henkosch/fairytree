@@ -1,0 +1,160 @@
+/* The page's only way to its data. The same methods come in two forms: one
+ * asks the server that runs the lights, the other keeps everything in this
+ * browser (the online demo, and working on effects).
+ *
+ *   can                what this form is able to do; the page hides the rest
+ *   watch(tell)        calls tell(state) now and whenever something may have changed
+ *   show(id, params)   plays a show; the one that is on takes over new parameters
+ *   lights({ on, brightness, flashing })
+ *   favourite(id, on, group), rotate(on, group)
+ *   saveProfile(profile), saveRecipe(recipe), saveGroup(group)     without an id a new one; resolves to its id
+ *   remove(id)         a profile, a recipe or a group
+ *   timetable({ on, slots, follow })
+ *   layout()           the tree's own layout, null if it has none
+ *   saveClip(id, video)
+ *   scan               what the phone scan asks, or null
+ *   signOut()
+ *
+ * The state is the one in docs/architecture.md, and besides:
+ *   show.seconds   for how long the show has been on
+ *   answers        false while the server does not answer; the rest is then what it last said
+ * The catalogue knows the own shows in it by the time it is told. What the
+ * server refuses is an error, with its word for it as `reason`.
+ */
+import { setOwn } from './catalogue.js';
+import { inBrowser } from './in-browser.js';
+import { scanRequests } from './panels/scan/requests.js';
+
+const POLL_MS = 3000;            // pause between two questions
+const PATIENCE_MS = 5000;        // for an answer
+const AGAIN_MS = 1000;           // until the next try without one
+
+/** Finds out which form applies. Files on GitHub Pages have no server behind
+ * them, so there is nothing to ask. */
+export async function connect() {
+  if (location.hostname.endsWith('.github.io') || new URLSearchParams(location.search).has('demo')) return inBrowser();
+  for (let tries = 0; tries < 3; tries++) {
+    try { return onServer((await ask('state')).body); } catch (e) {
+      if (e.refused || e instanceof SyntaxError) break;               // somebody else serves these files
+      await new Promise(r => setTimeout(r, AGAIN_MS));                // ours is slow, or the Wi-Fi is
+    }
+  }
+  return inBrowser();
+}
+
+/** One question to the server: { body, late_s }, where late_s is how old the answer is on arrival. */
+async function ask(path, body, patience = PATIENCE_MS) {
+  const post = body !== undefined && { method: 'POST', ...(body instanceof Blob ? { body } : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }) };
+  const from = performance.now(), r = await fetch('api/' + path, { ...post, signal: AbortSignal.timeout(patience) });
+  // A password was set, or changed: the server has a sign-in page in our place.
+  if (r.status === 401) { location.reload(); return new Promise(() => {}); }
+  if (!r.ok) throw Object.assign(new Error(`${path}: ${r.status}`), { refused: true, reason: await r.json().then(a => a.error, () => '') });
+  return { body: await r.json(), late_s: (performance.now() - from) / 2000 };
+}
+
+function onServer(first) {
+  const can = { tree: false, setup: true, scan: true, timetable: true, clips: true };
+  let tell = () => {}, last = first, answers = true;
+
+  // What is on the tree: { id, params, start }. What was chosen here counts at
+  // once, and an answer to a question from before the choice is old news,
+  // however late it arrives. `turn` tells before from after.
+  let show, turn = 0;
+  const heard = ({ show: { id, params = {} }, shown_s }, late_s) => ({ id, params, start: performance.now() / 1000 - shown_s - late_s });
+  show = heard(first, 0);
+
+  let asked = 0, newest = 0;             // questions are numbered; an answer older than another one is not used
+  function take({ body, late_s }, number, at) {
+    if (at === turn && !waiting) show = heard(body, late_s);
+    if (number > newest) { newest = number; last = body; }
+    answers = true;
+    report();
+  }
+  function report() {
+    // Without lights of its own the server plays on made-up strings, and the
+    // page is all there is to see. While it starts it does not know them yet.
+    can.tree = last.players !== false && (!last.strings.length || last.strings.some(s => s.driver !== 'simulated'));
+    setOwn(last);
+    tell({ ...last, show: { id: show.id, params: show.params, seconds: performance.now() / 1000 - show.start }, answers });
+  }
+  function silent() { if (answers) { answers = false; report(); } }
+
+  // ------------------------------------------------------------- choices
+  // One at a time, and always the newest: while a slider is dragged the ones
+  // between are skipped. Without an answer it waits here until the server is back.
+  let waiting = null, sending = false, chosen = null;
+  async function send() {
+    if (sending || !waiting) return;
+    sending = true;
+    const choice = waiting, number = ++asked;
+    try {
+      const answer = await ask('show', { id: choice.id, params: choice.params });
+      if (waiting === choice) { waiting = null; turn++; take(answer, number, turn); }
+      choice.done();
+    } catch (e) {
+      if (!e.refused) silent();
+      else { if (waiting === choice) { waiting = null; turn++; } choice.failed(e); }
+      poll();                            // is it there again, and what does it show?
+    }
+    sending = false;
+    if (waiting && answers) setTimeout(send, 100);
+  }
+  /** Any other change. Resolves to the server's answer. That counts as the
+   * newest: a question asked after it may have overtaken it on the way. */
+  async function change(path, body) {
+    const at = turn;
+    try { const answer = await ask(path, body); take(answer, ++asked, at); return answer.body; } catch (e) { if (!e.refused) silent(); throw e; }
+  }
+  /** Saving goes by what the tree shows: a choice still on its way comes first. */
+  async function save(path, body) { await chosen?.catch(() => {}); return (await change(path, body)).saved; }
+  // The brightness is dragged, too: only the newest is sent.
+  let level = null, dimming = null;
+  async function dim() {
+    try { while (level) { const next = level; level = null; await change('lights', next); } } finally { dimming = null; }
+  }
+
+  // ----------------------------------------------------------- questions
+  let timer = 0, polling = false, misses = 0;
+  async function poll() {
+    clearTimeout(timer);
+    if (polling) return;
+    polling = true;
+    const number = ++asked, at = turn;
+    try { take(await ask('state'), number, at); misses = 0; send(); } catch (e) { if (++misses > 1) silent(); }
+    polling = false;
+    clearTimeout(timer);
+    if (!document.hidden) timer = setTimeout(poll, misses ? AGAIN_MS : POLL_MS);
+  }
+
+  return {
+    can,
+    watch(callback) {
+      tell = callback; report(); poll();
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
+    },
+    show(id, params = {}) {
+      turn++;
+      show = { id, params, start: id === show.id ? show.start : performance.now() / 1000 };
+      waiting?.done();
+      report();
+      return chosen = new Promise((done, failed) => { waiting = { id, params, done, failed }; send(); });
+    },
+    lights(now) {
+      if (Object.keys(now).join() !== 'brightness') return change('lights', now);
+      level = now;
+      return dimming ??= dim();
+    },
+    favourite: (id, on, group) => change('favourite', { id, on, group }),
+    rotate: (on, group) => change('rotate', { on, group }),
+    saveProfile: profile => save('profile', profile),
+    saveRecipe: recipe => save('recipe', recipe),
+    saveGroup: group => save('group', group),
+    remove: id => change('remove', { id }),
+    timetable: now => change('timetable', now),
+    layout: async () => (await ask('layout')).body,
+    scan: scanRequests,
+    // Sending a video and making it small takes a while.
+    async saveClip(id, video) { await ask('clip?id=' + encodeURIComponent(id), video, 180000); poll(); },
+    async signOut() { await ask('sign-out', {}); location.reload(); },
+  };
+}

@@ -13,6 +13,7 @@
     "start": "node server.js",
     "test": "node --test \"tests/**/*.test.js\"",
     "check": "node tools/check.js",
+    "clips": "node tools/record-clips.js",
     "privacy": "node tools/privacy.js"
   }
 }

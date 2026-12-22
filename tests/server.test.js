@@ -1,30 +1,9 @@
 /* The whole program as a new user meets it: no settings, no lights. */
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
-import test, { after } from 'node:test';
-import { eventually } from './fake-govee.js';
-
-const ROOT = fs.mkdtempSync(path.join(os.tmpdir(), 'tree-server-')), DATA = path.join(ROOT, 'data');
-const running = [];
-const stop = async server => { if (server.exitCode === null && !server.signalCode) { server.kill('SIGKILL'); await new Promise(r => server.once('exit', r)); } };
-after(async () => { await Promise.all(running.map(stop)); fs.rmSync(ROOT, { recursive: true, force: true }); });
-
-async function start(...args) {
-  const server = spawn(process.execPath, [path.join(import.meta.dirname, '..', 'server.js'), '--port', '0', '--data', DATA, ...args]);
-  running.push(server);
-  let said = '';
-  server.stdout.on('data', d => { said += d; });
-  server.stderr.on('data', d => { said += d; });
-  await eventually('the server listens', () => /localhost:\d+/.test(said));
-  const url = `http://localhost:${/localhost:(\d+)/.exec(said)[1]}/`;
-  const state = async () => (await fetch(url + 'api/state')).json();
-  const playing = async () => { let s; do { await new Promise(r => setTimeout(r, 50)); s = await state(); } while (!s.strings.length || !s.strings.every(x => x.playing)); return s; };
-  const post = async (what, body) => { const r = await fetch(url + 'api/' + what, { method: 'POST', body: typeof body === 'string' ? body : JSON.stringify(body) }); return { status: r.status, ...await r.json() }; };
-  return { server, url, state, playing, post };
-}
+import test from 'node:test';
+import { DATA, start, stop } from './run-server.js';
 
 test('starts with nothing, plays, does what it is asked, and goes on after a crash', { timeout: 30000 }, async () => {
   const first = await start(), { post } = first;
@@ -34,9 +13,9 @@ test('starts with nothing, plays, does what it is asked, and goes on after a cra
   assert.ok(!fs.existsSync(DATA), 'nothing is written until there is something to keep');
   assert.equal((await fetch(first.url)).status, 200);
 
-  assert.equal((await post('show', { id: 'aurora', params: { seed: 5 } })).show.id, 'aurora');
+  assert.equal((await post('show', { id: 'aurora', params: { mint_s: 5 } })).show.id, 'aurora');
   const { since } = (await first.state()).show;
-  assert.deepEqual((await post('show', { id: 'aurora', params: { seed: 6 } })).show, { id: 'aurora', params: { seed: 6 }, since });
+  assert.deepEqual((await post('show', { id: 'aurora', params: { mint_s: 6 } })).show, { id: 'aurora', params: { mint_s: 6 }, since, fade_s: 3 });
   assert.deepEqual((await post('favourite', { id: 'snow', on: true })).favourites, ['snow']);
   assert.deepEqual((await post('favourite', { id: 'aurora', on: true })).favourites, ['snow', 'aurora']);
   assert.deepEqual((await post('favourite', { id: 'snow', on: false })).favourites, ['aurora']);
@@ -56,9 +35,72 @@ test('starts with nothing, plays, does what it is asked, and goes on after a cra
   await new Promise(r => setTimeout(r, 1100));      // tuning is saved within a second
   await stop(first.server);
   const second = await start(), again = await second.playing();
-  assert.deepEqual(again.show, { id: 'aurora', params: { seed: 6 }, since });
+  assert.deepEqual(again.show, { id: 'aurora', params: { mint_s: 6 }, since, fade_s: 3 });
   assert.deepEqual([again.favourites, again.rotate], [['aurora'], true]);
   assert.equal((await second.post('show', { id: null })).show.id, null);
+  await stop(second.server);
+});
+
+test('an effect of the lab plays before it is saved, and after a restart', { timeout: 30000 }, async () => {
+  const first = await start(), { post } = first, recipe = { name: 'Lab', mood: 'night', layers: [{ block: 'rings', size: 1.5 }] };
+  await first.playing();
+  const drafted = await post('show', { id: 'r-new', params: { recipe: { ...recipe, id: 'r-new' } } });
+  assert.equal(drafted.show.params.recipe.layers[0].size, 1.5);
+  assert.deepEqual((await post('show', { id: 'r-new', params: { recipe: { layers: [{ block: 'evil' }] } } })).show.params, {}, 'only a good one gets in');
+  await post('show', { id: 'r-new', params: { recipe: { ...recipe, id: 'r-new' } } });
+  const { saved, show, recipes } = await post('recipe', { ...recipe, id: 'r-hearth' });
+  assert.ok(saved !== 'r-hearth' && show.id === saved && Object.keys(show.params).length === 0, 'the picture goes on under an id of its own');
+  assert.deepEqual(recipes, [{ id: saved, ...recipe }]);
+  assert.equal((await post('recipe', { ...recipe, layers: [] })).status, 400);
+  assert.ok((await post('favourite', { id: saved, on: true })).favourites.includes(saved));
+  await first.playing();
+  assert.doesNotMatch(first.said(), /cannot play/);
+  await stop(first.server);
+  const again = await start('--no-players'), state = await again.state();
+  assert.deepEqual([state.show.id, state.recipes[0].name, state.favourites.includes(saved)], [saved, 'Lab', true]);
+  const gone = await again.post('remove', { id: saved });
+  assert.deepEqual([gone.show.id, gone.show.params.recipe.name, gone.recipes, gone.favourites.includes(saved)], ['r-new', 'Lab', [], false]);
+  await again.post('show', { id: 'candles' });
+  await stop(again.server);
+});
+
+test('profiles, groups, brightness and the timetable, for everybody and over a restart', { timeout: 30000 }, async () => {
+  const first = await start(), { post } = first;
+  await first.playing();
+  const on = await post('show', { id: 'aurora', params: { mint_s: 5, what: 1, sky: [0, 0, 900] } });
+  assert.deepEqual(on.show.params, { mint_s: 5, sky: [0, 0, 255] }, 'only what the effect has, within its range');
+  const made = await post('profile', { name: 'Quick', effect: 'aurora', params: { mint_s: 5, sky: [0, 0, 255] } }), id = made.saved;
+  assert.deepEqual(made.show, { ...on.show, id, params: {} }, 'the same picture, without starting over');
+  assert.deepEqual((await post('favourite', { id, on: true })).favourites.at(-1), id);
+  assert.deepEqual((await post('profile', { id, name: 'Quicker' })).profiles.map(p => [p.name, p.params.mint_s]), [['Quicker', 5]]);
+  for (const bad of [{ name: 'x' }, { id: 'p-nothing', name: 'x' }, { name: ' ', effect: 'aurora' }, { name: 'x', effect: id }, { name: 5, effect: 'aurora' }]) assert.equal((await post('profile', bad)).status, 400, JSON.stringify(bad));
+  const group = await post('group', { name: 'Ours', shows: [id, 'snow'] });
+  assert.deepEqual(group.groups.at(-1), { id: group.saved, name: 'Ours', shows: [id, 'snow'] });
+  assert.equal((await post('group', { name: 'x', shows: ['nonsense'] })).status, 400);
+  assert.equal((await post('lights', { brightness: 30 })).brightness, 30);
+  for (const bad of [0, 101, '50', null, 7.5]) assert.equal((await post('lights', { brightness: bad })).status, 400);
+  const planned = await post('timetable', { slots: [{ days: [1, 2, 3, 4, 5, 6, 7], start: '00:00', play: { show: id }, every_min: 0, brightness: 80 }] });
+  assert.deepEqual([planned.brightness, planned.timetable.now, planned.timetable.by_hand], [80, planned.timetable.slots[0].id, false]);
+  assert.equal((await post('timetable', { slots: [{ start: 'noon' }] })).status, 400);
+  let state;
+  do { await new Promise(r => setTimeout(r, 100)); state = await first.state(); } while (state.profiles[0].flashes === undefined);
+  assert.equal(state.profiles[0].flashes, false);
+  assert.equal((await post('show', { id: 'snow' })).timetable.by_hand, true);
+  await new Promise(r => setTimeout(r, 1100));
+  await stop(first.server);
+
+  const second = await start(), again = await second.playing();
+  assert.deepEqual([again.show.id, again.timetable.by_hand, again.brightness, again.profiles, again.groups], ['snow', true, 80, state.profiles, group.groups]);
+  await second.post('timetable', { follow: true });
+  const without = await second.post('remove', { id });
+  assert.deepEqual([without.status, without.show.id, without.show.params.mint_s, without.groups.at(-1).shows], [200, 'aurora', 5, ['snow']], 'the picture of a removed profile stays');
+  assert.equal((await second.post('remove', { id: 'favourites' })).status, 400);
+  assert.equal((await second.post('remove', { id })).status, 400);
+
+  const never = await second.post('lights', { flashing: false });
+  assert.equal(never.flashing, false);
+  assert.deepEqual([(await second.post('show', { id: 'disco' })).error, (await second.state()).show.id], ['flashing', 'aurora']);
+  assert.equal((await second.post('show', { id: 'scan' })).status, 200, 'measuring the tree must work');
   await stop(second.server);
 });
 
@@ -66,4 +108,17 @@ test('with --no-players it only serves the pages', { timeout: 10000 }, async () 
   const pages = await start('--no-players'), state = await pages.state();
   assert.equal(state.players, false);
   assert.deepEqual(state.strings, []);
+});
+
+test('starts whatever is wrong with its files', { timeout: 20000 }, async () => {
+  fs.mkdirSync(DATA, { recursive: true });
+  for (const name of ['strings', 'layout', 'favourites', 'show', 'profiles', 'timetable']) {
+    fs.rmSync(path.join(DATA, name + '.json.bak'), { force: true });
+    fs.writeFileSync(path.join(DATA, name + '.json'), name === 'layout' ? '{"strings": [{"points": [[1, 2]]}]}' : '[null]');
+  }
+  // Not even the damaged one can be put aside: a folder is in its place.
+  fs.mkdirSync(path.join(DATA, 'strings.json.damaged'));
+  const { playing, url } = await start(), state = await playing();
+  assert.deepEqual([state.show.id, state.strings.length], ['candles', 2]);
+  assert.equal(await (await fetch(url + 'api/layout')).json(), null);
 });

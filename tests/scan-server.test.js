@@ -75,12 +75,12 @@ test('takes a video in pieces, goes on where it stopped, and refuses what is non
 
 test('shows the pattern for the time of filming, and what was on comes back', { timeout: 20000 }, async () => {
   const { get, post } = await start();
-  await post('../show', { id: 'aurora', params: { seed: 4 } });
+  await post('../show', { id: 'candles', params: { count: 20 } });
   assert.equal((await post('pattern', { on: true, dim: true })).pattern, true);
   assert.deepEqual((await get('state')).show.params, { level: [24, 24, 24] });
   assert.equal((await post('pattern', { on: false })).pattern, false);
   const { show } = await get('state');
-  assert.deepEqual([show.id, show.params], ['aurora', { seed: 4 }]);
+  assert.deepEqual([show.id, show.params], ['candles', { count: 20 }]);
 });
 
 test('makes a map of what was read, uses it, and goes back', { timeout: 60000 }, async () => {

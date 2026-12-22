@@ -34,6 +34,7 @@ function lasers(t, p) {
 export default {
   id: 'lasers',
   mood: 'party',
+  flashes: true,
   defaults: LASERS,
   colors: lasers,
 };

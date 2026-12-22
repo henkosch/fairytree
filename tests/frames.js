@@ -9,11 +9,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { drawer, useTree } from '../web/effects/draw.js';
 import { EFFECTS } from '../web/effects/index.js';
+import { fromRecipe } from '../web/effects/lib/layers.js';
+import { RECIPES } from '../web/effects/recipes/index.js';
 import livingRoom from '../web/trees/living_room.js';
 
 export const FILE = path.join(import.meta.dirname, 'frames.json');
 /** The scan pattern has a test of its own (measuring.test.js). */
-export const measured = EFFECTS.filter(e => e.id !== 'scan');
+export const measured = [...EFFECTS.filter(e => e.id !== 'scan'), ...RECIPES.map(fromRecipe)];
 
 /** One fingerprint per string: two seconds of every frame, then a minute in steps. */
 export function fingerprints(e) {
