@@ -25,9 +25,39 @@ export function named(key, kind, t) {
   return { name: n ? t('tuning.numbered', { Name, name: Name[0].toLowerCase() + Name.slice(1), n }) : Name, unit: unit || 'none' };
 }
 
+const section = (t, key, ...children) => el('section', {}, el('h3', {}, t(key)), ...children);
+/** The controls for the settings `own` of an effect, showing the values `now`.
+ * `set` gets all values whenever one is changed. */
+export function controls({ own, now, t, set }) {
+  const parts = [], one = (key, v) => set(now = { ...now, [key]: v });
+  const amount = (value, unit) => t(`tuning.unit.${unit}`, { n: value.toLocaleString(document.documentElement.lang, { maximumSignificantDigits: value >= 100 ? 3 : 2 }) });
+  const tints = colours(own).map(key => {
+    const input = el('input', { type: 'color', value: toHex(now[key]) });
+    input.oninput = () => one(key, fromHex(input.value));
+    return el('label', { className: 'colour' }, input, el('span', {}, named(key, 'colours', t).name));
+  });
+  if (tints.length) parts.push(section(t, 'tuning.colours_title', el('div', { className: 'colours' }, ...tints)));
+
+  const pace = tempo(now, own);
+  if (pace) parts.push(section(t, 'tuning.tempo', slider(`${t('tuning.slower')} – ${t('tuning.faster')}`, TEMPO, pace,
+    v => v.toLocaleString(document.documentElement.lang, { maximumFractionDigits: 2 }) + '×', v => set(now = { ...own, ...atTempo(now, own, v) }))));
+
+  const number = key => {
+    const { name, unit } = named(key, 'settings', t);
+    return slider(name, limits(key, own[key]), now[key], v => amount(v, unit), v => one(key, v));
+  };
+  const all = numbers(own).filter(k => k !== 'bpm' && k !== 'tempo');
+  const first = FIRST.filter(k => all.includes(k)).slice(0, SHOWN), rest = all.filter(k => !first.includes(k));
+  if (first.length) parts.push(section(t, 'tuning.settings_title', ...first.map(number)));
+  if (rest.length) parts.push(el('details', {}, el('summary', {}, t('tuning.more')), ...rest.map(number)));
+  return parts;
+}
+/** A button for other places and moments, if chance decides anything here: [] or [button]. `set` gets the new seeds. */
+export const shuffle = ({ own, t, set }) => (seeds(own).length ? [el('button', { type: 'button', className: 'plain', textContent: t('tuning.shuffle'), title: t('tuning.shuffle_note'),
+  onclick: () => set(Object.fromEntries(seeds(own).map(k => [k, 1 + Math.floor(Math.random() * 9999)]))) })] : []);
+
 export function open(box, { connection, view, page, t }) {
   let show = page.current(), keep = null;
-  const amount = (value, unit) => t(`tuning.unit.${unit}`, { n: value.toLocaleString(document.documentElement.lang, { maximumSignificantDigits: value >= 100 ? 3 : 2 }) });
 
   function change(params) {
     show = { ...show, params };
@@ -36,7 +66,6 @@ export function open(box, { connection, view, page, t }) {
   }
   /** What a person sets counts from the effect's own; kept is what differs from the show's. */
   const setAll = wanted => change(changed(wanted, { ...show.effect.defaults, ...show.base }));
-  const set = (key, v) => setAll({ ...settings(show), [key]: v });
   /** Reset, and what can be done with a profile: only while something was tuned, or on a profile. */
   let offered = '';
   function keepBar() {
@@ -49,7 +78,6 @@ export function open(box, { connection, view, page, t }) {
     keep?.replaceWith(next); keep = next;
   }
   const reset = el('button', { type: 'button', className: 'plain', textContent: t('tuning.reset'), onclick: () => { change({}); draw(); } });
-  const section = (key, ...children) => el('section', {}, el('h3', {}, t(key)), ...children);
 
   function draw() {
     if (show.id === null) return box.replaceChildren(el('p', { className: 'note' }, page.title(null)));
@@ -59,27 +87,7 @@ export function open(box, { connection, view, page, t }) {
     const old = !Object.keys(show.params).length && oldChangesTo(show.id);
     if (old) parts.push(el('div', { className: 'away' }, el('p', {}, t('tuning.old_changes')), el('div', { className: 'row' }, el('button', { type: 'button', className: 'plain', textContent: t('tuning.old_again'), onclick: () => { change(old); draw(); } }), el('button', { type: 'button', className: 'plain', textContent: t('tuning.old_forget'), onclick: () => { keepChanges(show.id, {}); draw(); } }))));
 
-    const tints = colours(own).map(key => {
-      const input = el('input', { type: 'color', value: toHex(now[key]) });
-      input.oninput = () => set(key, fromHex(input.value));
-      return el('label', { className: 'colour' }, input, el('span', {}, named(key, 'colours', t).name));
-    });
-    if (tints.length) parts.push(section('tuning.colours_title', el('div', { className: 'colours' }, ...tints)));
-
-    const pace = tempo(now, own);
-    if (pace) parts.push(section('tuning.tempo', slider(`${t('tuning.slower')} – ${t('tuning.faster')}`, TEMPO, pace,
-      v => v.toLocaleString(document.documentElement.lang, { maximumFractionDigits: 2 }) + '×', v => setAll({ ...own, ...atTempo(settings(show), own, v) }))));
-
-    const number = key => {
-      const { name, unit } = named(key, 'settings', t);
-      return slider(name, limits(key, own[key]), now[key], v => amount(v, unit), v => set(key, v));
-    };
-    const all = numbers(own).filter(k => k !== 'bpm' && k !== 'tempo');
-    const first = FIRST.filter(k => all.includes(k)).slice(0, SHOWN), rest = all.filter(k => !first.includes(k));
-    const shuffled = seeds(own).length ? [el('button', { type: 'button', className: 'plain', textContent: t('tuning.shuffle'), title: t('tuning.shuffle_note'),
-      onclick: () => setAll({ ...settings(show), ...Object.fromEntries(seeds(own).map(k => [k, 1 + Math.floor(Math.random() * 9999)])) }) })] : [];
-    if (first.length) parts.push(section('tuning.settings_title', ...first.map(number)));
-    if (rest.length) parts.push(el('details', {}, el('summary', {}, t('tuning.more')), ...rest.map(number)));
+    parts.push(...controls({ own, now, t, set: setAll }));
     if (!parts.length) parts.push(el('p', { className: 'note' }, t('tuning.nothing')));
 
     // How the room looks on this screen: nothing the real tree would notice.
@@ -87,7 +95,7 @@ export function open(box, { connection, view, page, t }) {
     const picture = [['walls', 'tuning.walls', 0, 3], ['room', 'tuning.room', 0, 20], ['fir', 'tuning.fir', 0.05, 1]].map(([key, name, min, max]) =>
       slider(t(name), { min, max, step: 0.05 }, look[key], v => Math.round(100 * v) + '%', v => { look[key] = v; memory.set({ look: { ...look } }); view.look(look); }));
 
-    box.replaceChildren(el('p', { className: 'playing' }, show.name || page.title(show.id)), el('div', { className: 'row' }, keep, reset, ...shuffled), ...parts,
+    box.replaceChildren(el('p', { className: 'playing' }, show.name || page.title(show.id)), el('div', { className: 'row' }, keep, reset, ...shuffle({ own, t, set: seeds => setAll({ ...settings(show), ...seeds }) })), ...parts,
       el('details', {}, el('summary', {}, t('tuning.picture')), ...picture));
   }
   draw();

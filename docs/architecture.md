@@ -8,9 +8,10 @@ The map for everybody who changes the code. If the code and this page disagree, 
 |---|---|
 | `web/` | The page. It also runs with no server at all: that is the online demo |
 | `web/app/` | The page's modules: 3D view (`view3d.js`, `tree3d/`), cards, tuning, language, connection |
-| `web/vendor/` | The two things made by others: the 3D library and the fonts, with their licences |
-| `web/app/panels/` | Larger tools that open inside the page: setup, scan, groups, timetable, lab |
-| `web/effects/` | The effects, one file per family, and their shared tools in `lib/`; the lab's building blocks in `blocks/`, effects made of them in `recipes/` |
+| `web/vendor/` | What was made by others: the 3D library, the code editor and the fonts, with their licences |
+| `web/app/panels/` | Larger tools that open inside the page: setup, scan, groups, timetable, lab, effect editor |
+| `web/app/sandbox/` | The closed box in which the effect editor runs code |
+| `web/effects/` | The effects, one file per family, and their shared tools in `lib/`; the lab's building blocks in `blocks/`, effects made of them in `recipes/`; the `examples/` and `lessons/` of the effect editor |
 | `web/trees/` | Ready-made layouts, and the generator of natural-looking trees |
 | `web/locales/<language>/` | Every text a person reads |
 | `player/` | Plays on the real tree: one process per string, supervised |
@@ -20,8 +21,8 @@ The map for everybody who changes the code. If the code and this page disagree, 
 | `data/` | Everything personal. Never in the repository |
 
 Rules that hold everywhere:
-- No runtime dependencies. Node 22.15 or newer, ES modules, and what the browser has. Two exceptions are shipped as files: the 3D library and the fonts.
-- Code in `web/effects`, `web/trees` and in `catalogue.js`, `settings.js`, `book.js`, `dimmer.js` and `flashing.js` of `web/app` runs in both the browser and Node: no `fs`, no `document`.
+- No runtime dependencies. Node 22.15 or newer, ES modules, and what the browser has. Three exceptions are shipped as files: the 3D library, the code editor and the fonts.
+- Code in `web/effects`, `web/trees` and in `catalogue.js`, `settings.js`, `book.js`, `dimmer.js`, `flashing.js`, `measure.js`, `reasons.js` and `frame-check.js` of `web/app` runs in both the browser and Node: no `fs`, no `document`.
 - Nothing refers to a kind of lights by name outside `drivers/`, except the texts for people. One more exception: taking over the settings of the program before 1.0, which knew one kind only.
 - Nothing assumes a number of strings or LEDs.
 - The page makes no request to any other machine.
@@ -142,6 +143,18 @@ An effect module as above, without an `id`: `snow.js` is `own-snow`. It may also
 - The server itself never runs any of it. It knows the settings, and has flashing measured by the trial.
 - In the state `effects` lists those that work, `broken` the rest, first what concerns the effect that plays or was taken off, then the newest: `{ file, line, message }`, for our own reasons also `reason` and `values`, which the page says in its language (`web/locales/*/own.js`), with `playing: true` for one that makes mistakes on the tree. Settings that break an effect are refused with 400 and `broken settings`.
 - `helpers.js` may grow, but nothing leaves it: somebody's effect may use it.
+
+## Sandbox: code that runs in the page
+
+The effect editor (`web/app/panels/code.js`) runs code that somebody typed, or got from a stranger. It must not reach the page, its storage, the server or the internet, and no request may bring it to the server. Files: `web/app/sandbox/`.
+
+- `openBox(code, layout, { leds })` in `box.js` opens `frame.html` in a frame with `sandbox="allow-scripts"`: it belongs to no website. Its own policy (`default-src 'none'`, only scripts from `blob:`) is a line in the file, so it holds on GitHub Pages, too; the server sends the same one and `sandbox allow-scripts` with it. The hash of its script stands in the policy; `tests/sandbox.test.js` says what it has to be after a change.
+- In the frame a worker imports the code as a module. `'magic-fairy-tree'` is the same `helpers.js` as everywhere, read by the page and handed in (`library.js`). Before the code comes, everything but the language itself is taken away from the worker.
+- The page asks, the box answers, one answer to each question: `ready` resolves to what the code exports, `frames(from, count, params)` to `{ frames, ms }`, all LEDs of `count` pictures as bytes. The frame lets nothing else through, and `answers.js` checks everything again. An answer nobody asked for ends the box.
+- No answer for 2.5 seconds means an endless loop. The frame is removed, and with it the worker. Then the code runs once more with every loop counted (`countingLoops` in `panels/code/source.js`), to find the line.
+- `stream.js` makes an effect for `view.play` of a box, `recording.js` some seconds for measuring. Whether something flashes is measured on the pictures, never asked.
+- Code from a link (`#code=`, packed by `panels/code/links.js`) or a file is shown and does not run before its reader presses "Run".
+- `node tests/sandbox-for-real.js` attacks the box in a real Chrome.
 
 ## Driver: one kind of lights
 
@@ -400,7 +413,7 @@ The page records its own 3D picture (`web/app/film.js`), so it needs no program 
 A file in `web/app/panels/` that exports `title` (a text key) and `open(box, { connection, view, page, t })`; it returns a function that closes it. When another language is chosen it is closed and opened again, with `again: true`: what somebody was doing in it should then still be there. A line in `web/app/panels.js` puts it into the menu and says which ability of the connection it needs. The panel opens beside the 3D tree, in place of the cards. One that exports `oneTree` has the tree's name above it if there are several.
 
 - `view` is the 3D tree: `view.play(effect, params)` blends into an effect on the screen only, `view.setLayout(layout)` puts up another tree, any number of strings and LEDs.
-- `page` is what plays: `page.title(id)` is its name for people. `page.current()` gives `{ id, effect, base, params }` (`base` is what a profile changes of the effect, `params` what was tuned on top), `page.play(id, params)` and `page.change(params)` show it on the screen, and on the real tree unless the person chose "only here". When nothing may flash, what is not known yet is measured before it is shown: `page.play` resolves to false if it may not be played, and after such a `page.change` the picture goes back to the last one that may, which `page.watch` tells. `page.watch(tell)` calls `tell(show, why)` when something else starts (`why` is `flashing` when a change was taken back for that), and returns a function that ends it. `page.inside(up)` says that the panel went one level in: the next "back" calls `up()` instead of closing it, and `page.up()` does the same. `page.look(id)` goes over to another tree, `page.ownTree()` puts the tree's own layout back up. `page.leave()` closes the panel, `page.open(id)` opens another in its place. An open panel is a step in the browser's history, so "back" closes it too.
+- `page` is what plays: `page.title(id)` is its name for people. `page.current()` gives `{ id, effect, base, params }` (`base` is what a profile changes of the effect, `params` what was tuned on top), `page.play(id, params)` and `page.change(params)` show it on the screen, and on the real tree unless the person chose "only here". When nothing may flash, what is not known yet is measured before it is shown: `page.play` resolves to false if it may not be played, and after such a `page.change` the picture goes back to the last one that may, which `page.watch` tells. `page.watch(tell)` calls `tell(show, why)` when something else starts (`why` is `flashing` when a change was taken back for that), and returns a function that ends it. `page.inside(up)` says that the panel went one level in: the next "back" calls `up()` instead of closing it, and `page.up()` does the same. `page.look(id)` goes over to another tree, `page.ownTree()` puts the tree's own layout back up. `page.borrow({ name, link })` says that the panel plays something of its own with `view.play`: the page shows its name and leaves the screen alone until `page.borrow(null)`. A panel that exports `wide` gets more room. `page.leave()` closes the panel, `page.open(id)` opens another in its place. An open panel is a step in the browser's history, so "back" closes it too.
 - `page.state()` is what the connection last said, and `page.listen(tell)` calls `tell(state)` whenever it says something, until its function is called.
 - `web/app/dom.js` has the buttons, sliders and switches.
 

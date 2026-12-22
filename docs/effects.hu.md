@@ -26,7 +26,13 @@ A menü **Effektműhely** pontjában fényrétegekből állítható össze az ef
 
 ## 3. Effektíró
 
-A menü **Effektíró** pontja JavaScript-szerkesztő, amelyben a kód eredménye azonnal látszik a 3D-s fán. Egy effekt egyetlen függvény: megkapja az eltelt időt, és visszaadja minden égő színét. A szerkesztőben példák, lépésenkénti bevezető és a használható segédfüggvények listája is megtalálható, és a beépített effektek forráskódja is megnyitható.
+A menü **Effektíró** pontja JavaScript-szerkesztő, amelyben a kód eredménye azonnal látszik a 3D-s fán. Egy effekt egyetlen függvény: megkapja az eltelt időt, és visszaadja minden égő színét. Előzetes tapasztalat nem kell hozzá.
+
+- **Bevezető:** nyolc rövid lépés egyetlen színtől a kész effektig.
+- **Példák:** tíz kisebb effekt, és az összes beépített effekt forráskódja, amelyet átírhatsz.
+- **Függvények:** a használható segédfüggvények listája; koppintásra bekerülnek a kódba.
+- **Hibák:** a szerkesztő kiírja a hibát és a sorát, közben a fán az utolsó működő változat látszik.
+- **Ellenőrzés:** megméri, hogy az effekt villog-e, elég kontrasztos és elég gyors-e, és javaslatot ad.
 
 A kész effekt a böngészőben elmenthető, linkben elküldhető és fájlként letölthető. A valódi fán a fájl [bemásolása](#hová-kerül-a-fájl) után játszható le.
 

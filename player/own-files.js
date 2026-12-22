@@ -3,15 +3,12 @@
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import REASONS from '../web/locales/en/own.js';
+import { why } from '../web/app/reasons.js';
 
 const LARGEST = 200000;
 /** Files beside the effects that they share. */
 const SHARED = /^_[\w-]*\.js$/;
 const NAME = /^[a-z0-9][a-z0-9_-]{0,40}\.js$/;
-
-/** One of our own reasons why a file is not used (web/locales/en/own.js): the page says it in its language, the log and the tools in English. */
-export const why = (reason, values = {}) => ({ reason, values, message: REASONS[reason].replace(/\{(\w+)\}/g, (all, name) => values[name] ?? all) });
 
 export const idOf = file => 'own-' + file.slice(0, -3).replace(/^own-/, '');
 /** The texts of these files, { texts: { name: text }, unread: [name] }. Null

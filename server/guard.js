@@ -31,6 +31,12 @@ export const HEADERS = {
   Server: 'magic-fairy-tree',
 };
 
+/** Where the code of the effect editor runs: a page that may do nothing but what
+ * its own policy says, and that belongs to no website, however it is opened. */
+export const SANDBOX = '/app/sandbox/frame.html';
+const [, sandboxed] = /http-equiv="Content-Security-Policy" content="([^"]+)"/.exec(fs.readFileSync(path.join(import.meta.dirname, '..', 'web', SANDBOX), 'utf8'));
+export const SANDBOX_POLICY = `${sandboxed}; frame-ancestors 'self'; sandbox allow-scripts`;
+
 const own = os.hostname().toLowerCase();
 /** A page elsewhere can point its own name at our address and then read our
  * answers ("DNS rebinding"). Names that nobody on the internet can own are safe:

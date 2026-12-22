@@ -1,6 +1,6 @@
 import { TAU, clamp, smooth, dist3 } from '../lib/math.js';
 import { Random, h01, noise } from '../lib/random.js';
-import { ZTOP, geo, onSurface, bulbId, WIDENING } from '../lib/tree.js';
+import { ZTOP, geo, onSurface, bulbId, wide } from '../lib/tree.js';
 import { glow, settle, addTo, tintTo } from '../lib/light.js';
 
 // A sleeping village: windows light and go dark on the hillside, somebody
@@ -24,8 +24,8 @@ function village(t, p) {
   const walk = 0.33 * t, road = ZTOP * (0.27 + 0.1 * Math.sin(walk * 1.7));
   const lamp = onSurface(walk, road + 0.25 * Math.sin(5 * t)), hang = onSurface(1.2 - 0.11 * t, 0.84 * ZTOP);
   G.forEach((L, i) => {
-    tintTo(out[i], p.lamp, Math.exp(-0.5 * dist3(L, lamp) ** 2 / (1.5 + WIDENING)));
-    tintTo(out[i], p.moon, 0.95 * Math.exp(-0.5 * dist3(L, hang) ** 2 / (1.6 + WIDENING)));
+    tintTo(out[i], p.lamp, Math.exp(-0.5 * dist3(L, lamp) ** 2 / (1.5 + wide(0) ** 2)));
+    tintTo(out[i], p.moon, 0.95 * Math.exp(-0.5 * dist3(L, hang) ** 2 / (1.6 + wide(0) ** 2)));
   });
   const every = 12, k = Math.floor(t / every), r = Random(p.seed * 17 + k), s = t - k * every - r.uniform(0, 7), a0 = r.uniform(0, TAU), dir = r.random() < 0.5 ? -1 : 1;
   for (let g = 0; g <= 40; g++) {                                 // its tail stays where it flew and fades

@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Q3c1i68HpZR/jDoDA0wxAxh1KD9NqXsGOBmKmOZQdig=' blob:; worker-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Where the code of the effect editor runs</title>
+<script>
+/* Code that somebody typed, or got from a stranger, runs in here and nowhere
+ * else. Three walls stand around it:
+ *
+ * - The page opens this file in a frame with sandbox="allow-scripts". So it
+ *   belongs to no website: it has no access to the page, to its storage and
+ *   cookies, and it cannot open windows or lead the page elsewhere.
+ * - The policy above lets nothing be loaded or sent, from anywhere to anywhere.
+ *   The worker inherits it. (tests/sandbox.test.js knows how the hash is made.)
+ * - The code runs in a worker, which can be ended whatever it does, and in which
+ *   nothing is left but the language itself.
+ *
+ * It can only answer questions, one answer for each: with a text of limited
+ * length, or with exactly as many bytes of colours as were asked for. The page
+ * trusts none of them (answers.js). Everything comes through one port.
+ */
+'use strict';
+const LONGEST = 20000;
+let port = null, worker = null, asked = null, code = '';
+
+addEventListener('message', e => {
+  if (port || e.source !== parent || !e.ports[0]) return;
+  port = e.ports[0];
+  port.onmessage = ({ data }) => { if (data.files) begin(data); ask(data.question); };
+});
+const file = text => URL.createObjectURL(new Blob([text], { type: 'text/javascript' }));
+
+/** Makes a module of every file: first those that the others need. */
+function begin(data) {
+  const urls = {};
+  for (const { name, text } of data.files) urls[name] = file(text.replace(/\b(from\s*)'(\.[^']+)'/g, (all, from, other) => `${from}'${urls[new URL(other, 'http://x/' + name).pathname.slice(1)]}'`));
+  code = data.code.replace(/\b(from\s*|import\s*)(['"])magic-fairy-tree\2/g, (all, from) => `${from}"${urls[data.helpers]}"`);
+  // Not a module: Chrome starts none in a frame like this. The code itself is one all the same.
+  worker = new Worker(file(`(${inWorker})()`));
+  worker.onmessage = ({ data }) => answered(data);
+  worker.onerror = e => { e.preventDefault(); end({ problem: JSON.stringify({ message: e.message || '', reason: 'ended' }) }); };
+  Object.assign(data.question, { draw: urls[data.draw], check: urls[data.check] });
+}
+function ask(question) { asked = question; worker.postMessage(question.start ? { code: file(code) } : question); }
+function end(answer) { worker.terminate(); asked = null; port.postMessage(answer); }
+function answered(data) {
+  const isText = s => typeof s === 'string' && s.length <= LONGEST, given = asked;
+  asked = null;
+  if (given && data?.frames instanceof ArrayBuffer && data.frames.byteLength === given.bytes && typeof data.ms === 'number') return port.postMessage({ frames: data.frames, ms: data.ms }, [data.frames]);
+  if (given && isText(data?.told)) return port.postMessage({ told: data.told });
+  if (given && isText(data?.problem)) return data.unread === true ? findMistake(data.problem) : port.postMessage({ problem: data.problem });
+  end({ problem: '{"reason":"rules"}' });
+}
+
+/** A browser says where it stopped reading only for a script of this frame. So
+ * the code is read here, too, but does not run: the first thing it does is to stop. */
+function findMistake(problem) {
+  let said = false;
+  const tell = answer => { if (!said) port.postMessage({ problem: answer }); said = true; };
+  onerror = (message, url, line, column) => { tell(/SyntaxError/.test(message) ? JSON.stringify({ message: String(message).replace(/^(Uncaught )?SyntaxError: /, '').slice(0, 500), line, column }) : problem); return true; };
+  const script = document.createElement('script');
+  script.type = 'module'; script.src = file('throw 0;' + code);
+  script.onerror = script.onload = () => tell(problem);
+  document.head.append(script);
+}
+
+/** The whole program of the worker. It is taken from here as text, so it can use nothing of the above. */
+function inWorker() {
+  const LANGUAGE = 'Object Function Array Number parseFloat parseInt Infinity NaN undefined Boolean String Symbol Date Promise RegExp Error AggregateError EvalError RangeError ReferenceError SyntaxError TypeError URIError SuppressedError globalThis JSON Math Intl ArrayBuffer Int8Array Uint8Array Uint8ClampedArray Int16Array Uint16Array Float16Array Int32Array Uint32Array Float32Array Float64Array BigInt64Array BigUint64Array DataView Map BigInt Set WeakMap WeakSet WeakRef Iterator Proxy Reflect decodeURI decodeURIComponent encodeURI encodeURIComponent escape unescape eval isFinite isNaN console performance structuredClone'.split(' ');
+  const say = self.postMessage.bind(self), clock = performance.now.bind(performance), stringify = JSON.stringify;
+  addEventListener('message', ({ data }) => answer(data));
+  // No fetch, no worker, no storage: a wall behind the wall, for a browser that forgets the policy.
+  for (let o = self; o && o !== Object.prototype; o = Object.getPrototypeOf(o)) for (const key of Reflect.ownKeys(o)) {
+    if (LANGUAGE.includes(key)) continue;
+    try { delete o[key]; } catch (e) { /* below */ }
+    if (Object.hasOwn(o, key)) try { Object.defineProperty(o, key, { value: undefined }); } catch (e) { /* it has nothing to give */ }
+  }
+
+  let drawing, checking, effect, leds, own = '', known = null, draws;
+  /** Where in the code it happened: the first place of its own on the way to the error. */
+  function placeOf(e) {
+    const at = typeof e?.stack === 'string' ? e.stack.split(own + ':')[1] : '', [, line, column] = /^(\d+):(\d+)/.exec(at ?? '') ?? [];
+    return line ? { line: Number(line), column: Number(column) } : {};
+  }
+  async function answer({ draw, check, code, layout, from, count, params, bytes }) {
+    let t;
+    try {
+      if (draw) {
+        drawing = await import(draw); checking = await import(check);
+        drawing.useTree(layout);
+        leds = drawing.strings().map(s => s.length);
+        return say({ told: '' });
+      }
+      if (code) {
+        own = code;
+        effect = (await import(code)).default;
+        const { title, story, mood, defaults, colors, forString } = Object(effect), isObject = !!effect && typeof effect === 'object' && !Array.isArray(effect);
+        return say({ told: stringify({ isObject, title, story, mood, defaults, colors: typeof colors, forString: typeof forString }) });
+      }
+      const pictures = new Uint8Array(bytes), wanted = stringify(params), began = clock();
+      if (wanted !== known) { draws = leds.map((_, k) => drawing.drawer(effect, params, k + 1)); known = wanted; }
+      let at = 0;
+      for (let f = from; f < from + count; f++) draws.forEach((draw, k) => {
+        t = f / 30;
+        const frame = draw(t);
+        checking.checkFrame(frame, leds[k], t);
+        for (const px of frame) { pictures[at] = px[0]; pictures[at + 1] = px[1]; pictures[at + 2] = px[2]; at += 3; }
+      });
+      say({ frames: pictures.buffer, ms: (clock() - began) / count }, [pictures.buffer]);
+    } catch (e) {
+      say({ problem: stringify({ message: String(e?.message ?? e).slice(0, 500), ...e?.known, loop: e?.loop, at: t, ...placeOf(e) }), unread: !effect && e instanceof SyntaxError });
+    }
+  }
+}
+</script>
