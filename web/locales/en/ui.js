@@ -54,6 +54,7 @@ export default {
   mood_calm: 'Calm',
   mood_party: 'Party',
   mood_night: 'Night',
+  mood_own: 'Own',
   favourites: 'Favourites',
   favourite: '{title}: favourite',
   none_yet: 'No favourites here yet. Tap the star on an effect you like.',

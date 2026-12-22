@@ -141,11 +141,6 @@ export default {
   to_tree: 'Put it on your tree',
   to_tree_text: 'Save it as a file, and copy the file {file} into the folder data/effects of the program that plays your tree. A few seconds later the effect is among the cards. This page cannot send it there: only you can put a program on your computer. There it is not locked in as it is here: a file in data/effects can do anything on that computer. Read code from others before you put it there.',
   to_tree_more: 'More about this',
-  mine: 'Your other effects',
-  none: 'There are no others yet.',
-  go_on: 'Open',
-  remove: 'Delete',
-  sure: 'Really delete?',
 
   wrong: {
     loop: 'This loop never ends.',

@@ -19,6 +19,7 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { RECIPES } from '../web/effects/recipes/index.js';
 import livingRoom from '../web/trees/living_room.js';
 import { FFMPEG, needHelpers, sleep, withChrome } from './chrome.js';
 
@@ -86,18 +87,26 @@ const moment = `(async () => { const { find } = await import('./app/catalogue.js
   if (id) view3d.play(find(id).effect, {}, { at: best[id], blend: 0 });
   for (const video of document.querySelectorAll('.card video')) { video.pause(); if (video.src) video.currentTime = 2.2; } })()`;
 
-const PHONE = { width: 390, height: 844, sharp: 2, phone: true }, WIDE = { width: 1360, height: 800 }, DESK = { width: 1240, height: 860 };
+const PHONE = { width: 390, height: 844, sharp: 2, phone: true }, WIDE = { width: 1360, height: 800 };
 const FAVOURITES = ['blades', 'blaze_gusty', 'echoes_3d', 'comets_impact', 'r-hearth'];
 const slot = (start, play, brightness, every_min = 10) => ({ days: [1, 2, 3, 4, 5, 6, 7], start, play, every_min, brightness });
 /** The server as it is for a picture: that effect, and nothing that changes it. The page starts anew with it. */
 const playing = (id, ...more) => [post('timetable', { on: false, slots: [] }), post('show', { id }), ...more, 'location.reload()'];
+/** Somebody who has made a few effects in the lab. */
+const MINE = `{
+  const kept = JSON.parse(localStorage.getItem('magic-fairy-tree')), called = kept.language === 'hu' ? ['Lampionok', 'Téli este', 'Szilveszter'] : ['Lantern walk', 'Winter evening', 'New Year'];
+  const [draft, evening, party] = ${JSON.stringify(['r-lanterns', 'r-polar_night', 'r-ice_disco'].map(id => RECIPES.find(r => r.id === id)))};
+  localStorage.setItem('magic-fairy-tree', JSON.stringify({ ...kept, drafts: [{ key: 'made-up', recipe: { ...draft, id: 'r-new', name: called[0] } }] }));
+  localStorage.setItem('magic-fairy-tree-demo', JSON.stringify({ recipes: [{ ...party, id: 'r-made-up-1', name: called[2], flashes: false }, { ...evening, id: 'r-made-up-2', name: called[1], flashes: false }] }));
+}`;
 /** name, address, size, and what to do one after the other. */
 const STILLS = [
   { name: 'page', address: '?demo#show=blades', size: WIDE },
   { name: 'phone', half: 'cards', address: '?demo#show=echoes_3d', size: PHONE },
   { name: 'phone', half: 'colours', address: '?demo#show=comets_impact', size: PHONE, act: [click('#tune')] },
   { name: 'guide-tuning', address: '?demo#show=galaxy&core=ff8c28&arm=ff2850', size: { ...PHONE, height: 980 }, act: [click('#tune')], live: true },
-  { name: 'guide-lab', address: '?demo#show=r-hearth', size: DESK, act: [click('#tune'), `document.querySelectorAll('.layer .open')[2].click()`, `document.querySelector('#side').scrollTop = 0`] },
+  { name: 'guide-lab', half: 'list', address: '?demo#show=blaze_gusty', size: PHONE, before: MINE, act: [openTool('lab.title')] },
+  { name: 'guide-lab', half: 'layers', address: '?demo#show=r-hearth', size: PHONE, act: [click('#tune'), below('.labtop', 0)] },
   { name: 'guide-code', address: '?demo', size: WIDE, act: [openTool('code.title'), thereIs('.code-host'), click('.code-tabs button:nth-child(2)'), click('.code-list button:last-child'), 'new Promise(done => { const wait = setInterval(() => { if (view3d.seconds() > 14.5 && view3d.seconds() < 20) { clearInterval(wait); done(); } }, 100); })'], live: true },
   { name: 'guide-groups', address: './', size: PHONE, act: [...playing('echoes_3d', ...FAVOURITES.map(id => post('favourite', { id, on: true }))), openTool('groups.title'), click('#toolBox .item'), below('#toolTitle', 14)] },
   { name: 'guide-timetable', address: './', size: PHONE, act: [...FAVOURITES.map(id => post('favourite', { id, on: true })), post('timetable', { on: true, slots: [slot('07:00', { group: 'g-calm' }, 70), slot('16:00', { group: 'favourites' }, 100, 3), slot('22:00', { group: 'g-night' }, 40, 30), slot('23:30', null, 100)] }),

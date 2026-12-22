@@ -2,6 +2,18 @@
 export const el = (tag, props = {}, ...children) => { const e = Object.assign(document.createElement(tag), props); e.append(...children); return e; };
 export const button = (text, onclick, className = 'plain') => el('button', { type: 'button', className, textContent: text, onclick });
 
+/** One of the pictures in index.html, and a round button with nothing else on it. */
+export function icon(name) {
+  const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), use = document.createElementNS(s.namespaceURI, 'use');
+  use.setAttribute('href', '#i-' + name); s.setAttribute('aria-hidden', 'true'); s.append(use);
+  return s;
+}
+export function iconButton(name, label, onclick, props = {}) {
+  const b = el('button', { type: 'button', className: 'round', title: label, onclick, ...props }, icon(name));
+  b.setAttribute('aria-label', label);
+  return b;
+}
+
 /** A slider with its name and its value in words. `set` is called while it is dragged. */
 export function slider(name, { min, max, step }, value, say, set) {
   const input = el('input', { type: 'range', min, max, step, value }), shown = el('output', {}, say(value));

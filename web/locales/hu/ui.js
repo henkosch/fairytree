@@ -54,6 +54,7 @@ export default {
   mood_calm: 'Nyugis',
   mood_party: 'Bulis',
   mood_night: 'Éjszakai',
+  mood_own: 'Saját',
   favourites: 'Kedvencek',
   favourite: '{title}: kedvenc',
   none_yet: 'Még nincs kedvenced. A kártyák csillagával jelölheted meg őket.',

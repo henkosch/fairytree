@@ -139,11 +139,6 @@ export default {
   to_tree: 'A saját fádra',
   to_tree_text: 'Mentsd el fájlba, és másold a(z) {file} fájlt annak a programnak a data/effects mappájába, amelyik a fádat vezérli. Az effekt néhány másodperc múlva ott lesz a kártyák között. Ez az oldal nem tudja odaküldeni: a gépedre csak te tehetsz programot. Ott már semmi sem korlátozza: a data/effects mappában lévő fájl a gépen bármihez hozzáfér. Más kódját olvasd el, mielőtt odateszed.',
   to_tree_more: 'Bővebben',
-  mine: 'A többi effekted',
-  none: 'Még nincs másik.',
-  go_on: 'Megnyitás',
-  remove: 'Törlés',
-  sure: 'Biztosan törlöd?',
 
   wrong: {
     loop: 'Ez a ciklus sosem ér véget.',

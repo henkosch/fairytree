@@ -198,7 +198,8 @@ async function look(id, toAll) {
   view.setLayout(arrived.layout || livingRoom);
   connection.watch(follow);
   await fillMenu();
-  if (open && !way.going) openTool(open);
+  // A tool that is not about the tree goes on where it was.
+  if (open && !way.going) openTool(open, !open.oneTree);
   if (focused) $('trees').focus({ preventScroll: true });
 }
 
@@ -262,7 +263,10 @@ function redraw() {
   // Only a server that has no lights yet says so.
   $('offer').hidden = !connection.can.setup || state?.set_up !== false || memory.get('setupLater');
 
-  const mood = memory.get('mood'), onlyFavourites = memory.get('onlyFavourites');
+  const every = shows(), hasOwn = every.some(show => show.name), kept = memory.get('mood'), mood = kept === 'own' && !hasOwn ? '' : kept, onlyFavourites = memory.get('onlyFavourites');
+  // The last one was deleted: the next one should not bring the filter back.
+  if (state && kept !== mood) memory.set({ mood });
+  $('moods').querySelector('[data-mood=own]').hidden = !hasOwn;
   for (const b of $('moods').children) b.setAttribute('aria-pressed', b.dataset.mood === mood && !(onlyFavourites && !mood));
   $('favourites').setAttribute('aria-pressed', onlyFavourites);
   $('groups').hidden = !onlyFavourites || !group;
@@ -279,7 +283,7 @@ function redraw() {
     $('rotate').setAttribute('aria-checked', rotating); $('rotate').disabled = few && !rotating;
     $('turnsNote').textContent = t(few && !rotating ? 'ui.turns_few' : 'ui.turns_every');
   }
-  const count = cards.draw({ shows: shows(), mood, only: onlyFavourites && group ? group.shows : null, flashing: state?.flashing !== false, favourites, here: here.id, tree });
+  const count = cards.draw({ shows: every, mood, only: onlyFavourites && group ? group.shows : null, flashing: state?.flashing !== false, favourites, here: here.id, tree });
   showBroken(state?.broken || []);
   $('none').hidden = count > 0;
   if (!count) $('none').textContent = t(!onlyFavourites || group?.id === 'favourites' ? 'ui.none_yet' : 'ui.group_empty');
@@ -329,33 +333,45 @@ function write() {
 // instead of leaving the page.
 let tool = null, scrolled = 0;           // the open tool: { module, close }
 const scroller = () => (getComputedStyle($('side')).overflowY === 'auto' ? $('side') : document.scrollingElement);
-function openTool(module, again = false) {
+/** `playing`: it was asked for because of what plays, not from the menu. */
+function openTool(module, again = false, playing = false) {
   closeTool();
   if (again) inner = null; else if (history.state?.inside) history.replaceState({ tool: true }, '');
   scrolled = scroller().scrollTop;
   $('chooser').hidden = true; $('tool').hidden = false;
   $('toolTitle').textContent = t(module.title);
   $('toolTree').hidden = !module.oneTree || module.saysWhich || !state?.trees;
+  // Before it opens: it may go one level in at once.
+  if (!history.state?.tool) history.pushState({ tool: true }, '');
   const box = document.createElement('div'); $('toolBox').replaceChildren(box);
-  tool = { module, close: module.open(box, { connection, view, page, t, again }) };
+  tool = { module, close: module.open(box, { connection, view, page, t, again, playing }) };
   drawTrees();
   $('tune').setAttribute('aria-pressed', module === tuning || module.title === 'lab.title');
   document.body.classList.toggle('writing', !!module.wide);
   scroller().scrollTop = 0;
   $('toolTitle').focus({ preventScroll: true });
-  if (!history.state?.tool) history.pushState({ tool: true }, '');
 }
 /** Closes it the way the browser's "back" would. */
 function leaveTool() { if (history.state?.tool) history.go(history.state.inside ? -2 : -1); else closeTool(); }
-/** A tool goes one level in: the next "back" calls `up` instead of closing it. */
-let inner = null;
+/** A tool goes one level in: the next "back" calls `up` instead of closing it.
+ * With `name`, what is up there, the button at the top leads there, too. */
+let inner = null, outer = 0;     // `outer`: how far the level above was scrolled
 /** Going back takes a moment; asked twice meanwhile, it is still one step. */
 let goingUp = false;
 function goUp() { if (history.state?.inside && !goingUp) { goingUp = true; history.back(); } }
-function goInside(up) { inner = up; if (!history.state?.inside) history.pushState({ tool: true, inside: true }, ''); }
+function goInside(up, name) {
+  inner = up; wayUp(name);
+  if (!history.state?.inside) {
+    outer = scroller().scrollTop;
+    history.scrollRestoration = 'manual';      // for this step only: we scroll back ourselves
+    history.pushState({ tool: true, inside: true }, ''); scroller().scrollTop = 0;
+  }
+}
+let named = false;               // whether the button at the top leads one level up
+function wayUp(name) { named = !!name; $('toolBack').lastElementChild.textContent = name || t('ui.back'); }
 function closeTool() {
   if (!tool) return;
-  tool.close?.(); tool = inner = null; document.body.classList.remove('writing');
+  tool.close?.(); tool = inner = null; wayUp(); document.body.classList.remove('writing');
   $('toolBox').replaceChildren(); $('tool').hidden = true; $('chooser').hidden = false;
   $('tune').setAttribute('aria-pressed', false);
   scroller().scrollTop = scrolled;
@@ -468,16 +484,16 @@ function wire() {
   });
   // A recipe has its own way of being changed: the lab.
   $('tune').onclick = async () => {
-    const module = here.effect.defaults.recipe ? await panels.load({ id: 'lab' }, i18n.need) : tuning;
-    if (tool?.module === module) leaveTool(); else openTool(module);
+    const isRecipe = !!here.effect.defaults.recipe, module = isRecipe ? await panels.load({ id: 'lab' }, i18n.need) : tuning;
+    if (tool?.module === module && (!isRecipe || history.state?.inside)) leaveTool(); else openTool(module, false, true);
   };
-  $('toolBack').onclick = leaveTool;
+  $('toolBack').onclick = () => (named ? goUp() : leaveTool());
   addEventListener('popstate', () => {
     goingUp = false;
     if (tool && history.state?.tool && !history.state.inside) {
       // One level up; or a step left over from a tool that was open before this one.
       const up = inner; inner = null;
-      if (up) up(); else history.back();
+      if (up) { wayUp(); up(); scroller().scrollTop = outer; if ($('toolBox').contains(document.activeElement)) document.activeElement.scrollIntoView({ block: 'nearest' }); } else history.back();
     }
     if (!tool || history.state?.tool) return;
     // One step back the address may still have the link that something was made of meanwhile.
