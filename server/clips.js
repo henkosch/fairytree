@@ -1,4 +1,4 @@
-/* The cards' short videos. The page records an effect and sends it here; ffmpeg
+/* The cards' short videos. The page records a show and sends it here, as webm or mp4; ffmpeg
  * turns it into a small mp4 every phone plays, and a still picture for before
  * it loads.
  */
@@ -24,11 +24,17 @@ function ffmpeg(args) {
   });
 }
 
+/** The clips these shows have: { id: when it was made }, so a new one is not mistaken for the old. */
+export function clipsOf(ids, folder) {
+  const made = id => fs.statSync(path.join(folder, id + '.mp4'), { throwIfNoEntry: false })?.mtimeMs;
+  return Object.fromEntries(ids.map(id => [id, made(id)]).filter(([, at]) => at).map(([id, at]) => [id, Math.round(at)]));
+}
+
 let busy = Promise.resolve();            // one video at a time: converting is heavy
 /** Takes a recorded video and puts ID.mp4 and ID.jpg into the folder. */
 export async function saveClip(req, res, id, folder) {
   const work = fs.mkdtempSync(path.join(os.tmpdir(), 'tree-clip-'));
-  const raw = path.join(work, 'raw.webm'), video = path.join(work, 'clip.mp4'), still = path.join(work, 'clip.jpg');
+  const raw = path.join(work, 'raw'), video = path.join(work, 'clip.mp4'), still = path.join(work, 'clip.jpg');
   try {
     await pipeline(req, fs.createWriteStream(raw));
     const mine = busy.then(async () => {
