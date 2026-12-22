@@ -9,7 +9,7 @@ import {
 // some flashing twice, and leaves a teal afterglow. Sometimes a second
 // touch follows close by. Now and then a violet jellyfish drifts up,
 // its bell pulsing, sparkling tentacles trailing.
-const SEA = { calm: [0, 22, 85], teal: [0, 75, 85], spark: [90, 230, 255], white: [225, 245, 255], wave_s: 5, reach_leds: 12, speed_leds: 7, glint_s: 6, jelly: [170, 40, 255], jelly_every_s: 28, seed: 61 };
+const SEA = { water_1: [0, 22, 85], water_2: [0, 75, 85], spark: [90, 230, 255], flash: [225, 245, 255], wave_s: 5, reach_leds: 12, speed_leds: 7, glint_s: 6, jelly: [170, 40, 255], jelly_every_s: 28, seed: 61 };
 function sea(t, p) {
   const G = placesOf(p), first = bulbId(p, 0);
   const out = G.map(({ angle: a, z }, i) => {
@@ -17,7 +17,7 @@ function sea(t, p) {
     // Breathing: each bulb its own slow pace and shade, a swell rolling up.
     const pace = 0.12 + 0.25 * chanceOf(s), breath = 0.3 + 0.7 * noise(s + 1, pace * t);
     const swell = 0.7 + 0.3 * Math.sin(0.35 * z - 0.6 * t + a);
-    const px = mix(p.calm, p.teal, noise(s + 2, 0.07 * t)).map(v => v * breath * swell);
+    const px = mix(p.water_1, p.water_2, noise(s + 2, 0.07 * t)).map(v => v * breath * swell);
     // Glints: a soft sparkle now and then, sometimes a double one.
     const shift = chanceOf(s + 3) * p.glint_s;
     for (let k = Math.floor((t + shift) / p.glint_s) - 1; k <= Math.floor((t + shift) / p.glint_s); k++) {
@@ -53,7 +53,7 @@ function sea(t, p) {
         let flash = blink(age, 0.04, 0.12);
         if (chanceOf(s + 2) < 0.4) flash += 0.8 * blink(age - 0.11, 0.03, 0.1);
         const after = 0.5 * Math.exp(-age / 1.4), px = out[i];
-        for (let c = 0; c < 3; c++) px[c] += strength * (mix(p.spark, p.white, 0.6)[c] * flash + mix(p.teal, p.spark, 0.5)[c] * after);
+        for (let c = 0; c < 3; c++) px[c] += strength * (mix(p.spark, p.flash, 0.6)[c] * flash + mix(p.water_2, p.spark, 0.5)[c] * after);
       });
     });
   }

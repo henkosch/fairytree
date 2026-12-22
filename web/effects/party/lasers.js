@@ -2,7 +2,7 @@ import { TAU, addTo, beatAt, clamp, mod, paintBy, pulse, radiusAt, smooth, turnB
 
 // Laser blades snap round the tree in opposite directions, a step on every
 // beat, and flare white where they cross.
-const LASERS = { bpm: 112, one: [0, 215, 255], two: [255, 0, 130], width_leds: 0.7, seed: 933 };
+const LASERS = { bpm: 112, colour_1: [0, 215, 255], colour_2: [255, 0, 130], width_leds: 0.7, seed: 933 };
 function lasers(t, p) {
   const b = beatAt(t, p), n = Math.floor(b), x = b - n;
   const eased = smooth(clamp(x / 0.75, 0, 1)), pace = x < 0.75 ? 4 * (x / 0.75) * (1 - x / 0.75) : 0;
@@ -22,7 +22,7 @@ function lasers(t, p) {
       return Math.min(1.2, w);
     };
     const one = blade(go + lean * (h - 0.5), 1), two = blade(-go + 0.6 - lean * (h - 0.5), -1);
-    addTo(px, p.one, one * punch); addTo(px, p.two, two * punch);
+    addTo(px, p.colour_1, one * punch); addTo(px, p.colour_2, two * punch);
     addTo(px, [255, 255, 255], 0.9 * smooth(clamp(one * two * 1.6, 0, 1)));
     return px;
   });

@@ -3,7 +3,7 @@ import {
 } from '../helpers.js';
 import { canvas, finish } from '../lib/light.js';
 
-const STARFORGE = { sky: [2, 1, 21], cyan: [0, 155, 214], rose: [205, 5, 65], cycle_s: 6.4 };
+const STARFORGE = { sky: [2, 1, 21], colour_1: [0, 155, 214], colour_2: [205, 5, 65], cycle_s: 6.4 };
 function starforge(t, p) {
   const { step, size, length } = wire(p), sky = canvas(size, p.sky), CYCLE = p.cycle_s;
   const forges = Math.max(1, Math.round(length / 50)), apart = length / forges;
@@ -15,7 +15,7 @@ function starforge(t, p) {
     if (dt < 0.22) {
       const travel = Math.max(0, -dt);
       const power = Math.min(1, age / 0.55, Math.max(0, 1 - dt / 0.22));
-      for (const [side, tint] of [[-1, p.cyan], [1, p.rose]]) {
+      for (const [side, tint] of [[-1, p.colour_1], [1, p.colour_2]]) {
         const x = mid + side * (13 * travel - 1.65 * travel ** 2);
         for (let k = 0; k < 11; k++) spot(sky, step, x + side * k, 1.15, tint, power * 0.49 * Math.exp(-k / 3.5));
         spot(sky, step, x, 0.85, [115, 93, 65], power);
@@ -51,7 +51,7 @@ function starforge3d(t, p) {
     if (dt < 0.22) {
       const travel = Math.max(0, -dt), power = Math.min(1, age / 0.55, Math.max(0, 1 - dt / 0.22));
       const d = 0.6 * (13 * travel - 1.65 * travel ** 2);
-      for (const [side, tint] of [[-1, p.cyan], [1, p.rose]]) {
+      for (const [side, tint] of [[-1, p.colour_1], [1, p.colour_2]]) {
         for (let k = 0; k < 8; k++) glow(out, G, onSurface(a0 + side * (d + 0.9 * k) / round, z0), 0.8, tint, power * 0.49 * Math.exp(-k / 3.5));
         glow(out, G, onSurface(a0 + side * d / round, z0), 0.7, [115, 93, 65], power);
       }
