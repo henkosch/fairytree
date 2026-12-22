@@ -32,6 +32,7 @@ const MOST = 200;
 export function openRecipes(list, save) {
   return {
     list: () => list,
+    take(lists) { list = lists; },
     /** A new one, or changes to one. Returns its id, or null if it is not a good recipe. */
     save({ id, flashes, ...recipe }) {
       const old = list.findIndex(r => r.id === id);

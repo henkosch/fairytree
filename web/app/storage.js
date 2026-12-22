@@ -1,16 +1,47 @@
 /* What this browser remembers. A browser may refuse to store anything (a
  * private window does); then it lasts until the page is closed.
  */
-export function remembered(name, defaults) {
-  let values = { ...defaults };
-  try { values = { ...values, ...JSON.parse(localStorage.getItem(name) || '{}') }; } catch (e) { /* refused or damaged */ }
+const isObject = v => typeof v === 'object' && v !== null && !Array.isArray(v);
+const json = JSON.stringify;
+/** What was stored, if it is of the kind it should be: it may be damaged. */
+const fits = (v, usual) => (Array.isArray(usual) ? (Array.isArray(v) ? v.filter(isObject) : usual) : isObject(usual) ? (isObject(v) ? v : usual) : v === undefined || (usual !== null && typeof v !== typeof usual) ? usual : v);
+
+/** What becomes of a value that was changed here and in another tab, since both
+ * knew it as `base`: goes by the entries of a list or an object, `levels` deep.
+ * Below that the later change wins. */
+function merged(base, mine, theirs, levels) {
+  if (json(mine) === json(base)) return theirs;
+  if (json(theirs) === json(base) || !levels) return mine;
+  const list = Array.isArray(mine) && Array.isArray(theirs);
+  if (!list && !(isObject(mine) && isObject(theirs))) return mine;
+  const byKey = v => new Map(!v ? [] : list ? v.map(x => [isObject(x) ? x.id ?? x.key : x, x]) : Object.entries(v));
+  const [was, here, there] = [base, mine, theirs].map(byKey), out = new Map();
+  for (const [key, v] of here) {
+    if (there.has(key)) out.set(key, merged(was.get(key), v, there.get(key), levels - 1));
+    else if (!was.has(key) || json(v) !== json(was.get(key))) out.set(key, v);         // otherwise it was removed there
+  }
+  for (const [key, v] of there) if (!here.has(key) && !was.has(key)) out.set(key, v);
+  return list ? [...out.values()] : Object.fromEntries(out);
+}
+
+/** `byEntry` names what is a collection, and how many levels of it are merged
+ * with what another tab stored in the meantime. set() says whether it was stored. */
+export function remembered(name, usual, byEntry = {}) {
+  const stored = () => { try { const v = JSON.parse(localStorage.getItem(name)); return isObject(v) ? v : null; } catch (e) { return null; } };
+  const first = stored(), values = Object.fromEntries(Object.entries(usual).map(([key, d]) => [key, fits(first?.[key], d)]));
+  const known = Object.fromEntries(Object.keys(byEntry).map(key => [key, json(values[key])]));           // as it was stored when we last saw it
   return {
     get: key => values[key],
     set(changes) {
-      Object.assign(values, changes);
-      try { localStorage.setItem(name, JSON.stringify(values)); } catch (e) { /* refused */ }
+      const now = stored();
+      for (const [key, v] of Object.entries(changes)) values[key] = now && byEntry[key] ? merged(JSON.parse(known[key]), v, fits(now[key], usual[key]), byEntry[key]) : v;
+      const mine = Object.fromEntries(Object.keys(changes).map(key => [key, values[key]]));
+      try { localStorage.setItem(name, json({ ...now, ...mine })); } catch (e) { return false; }
+      for (const key of Object.keys(mine)) if (byEntry[key]) known[key] = json(mine[key]);
+      return true;
     },
   };
 }
-/** The page's own memory: language, filter, tuned effects. */
-export const memory = remembered('magic-fairy-tree', { language: null, mood: '', onlyFavourites: false, group: 'favourites', onlyHere: false, tuned: {}, drafts: [], look: {}, setupLater: false });
+/** The page's own memory: language, filter, changes nobody saved. */
+export const memory = remembered('magic-fairy-tree', { language: null, mood: '', onlyFavourites: false, group: 'favourites', onlyHere: false, tuned: {}, drafts: [], look: {}, setupLater: false },
+  { tuned: 1, drafts: 1 });

@@ -38,6 +38,12 @@ export function openBook({ groups: kept, profiles, recipes: own = [] }, { find, 
   return {
     /** The groups with everything about them, to be kept. */
     kept: () => kept,
+    /** Goes on with other lists, from wherever they are kept. */
+    take(lists) {
+      if (lists.groups) Object.assign(kept, lists.groups);
+      if (lists.profiles) profiles = lists.profiles;
+      if (lists.recipes) recipes.take(lists.recipes);
+    },
     profiles: () => profiles,
     recipes: recipes.list,
     saveRecipe: recipes.save,

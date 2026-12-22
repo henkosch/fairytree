@@ -4,7 +4,7 @@
  * and a graphics card that is not busy. The tree goes on undisturbed.
  *
  *   npm run clips                           all of them: about ten seconds each
- *   npm run clips -- NAME[@SECOND] ...      only these, from that second of the effect (4 if not given)
+ *   npm run clips -- NAME[@SECOND] ...      only these, from that second of the effect
  *   npm run clips -- --missing
  */
 import fs from 'node:fs';
@@ -13,6 +13,10 @@ import { shows } from '../web/app/catalogue.js';
 import { needHelpers, withChrome } from './chrome.js';
 
 const CLIPS = path.join(import.meta.dirname, '..', 'web', 'clips');
+
+/** Where the seven seconds with the most to see begin; elsewhere from the fourth on. */
+const FROM = { dusk: 29, bass_drop: 24, candles: 13, candles_3d: 13, candles_drafty: 15, fireflies: 16, fireflies_3d: 16, candy_wave: 39, aurora_surging: 8, canopy: 46, storm: 39,
+  frost: 36, snow_3d: 44, blaze_gusty: 43, fairy: 45, glitter: 20, smoke_puff: 18, fireworks: 35, rings: 34, planes: 23, comets_impact: 7, 'r-ice_disco': 47 };
 
 const args = process.argv.slice(2), ids = shows().filter(show => show.id === show.effect.id).map(show => show.id);
 const jobs = args.includes('--missing') ? ids.filter(id => !fs.existsSync(path.join(CLIPS, id + '.mp4'))) : args.length ? args : ids;
@@ -26,7 +30,7 @@ await withChrome(async open => {
   const page = await open('?record');
   await page.wait('!!window.recordClip');
   for (const job of jobs) {
-    const [id, from] = job.split('@'), said = await page.run(`recordClip('${id}', ${parseFloat(from) || 4}, 7)`);
+    const [id, from] = job.split('@'), said = await page.run(`recordClip('${id}', ${parseFloat(from) || FROM[id] || 4}, 7)`);
     console.log(id, said);
     if (said !== 'ok') process.exitCode = 1;
   }

@@ -32,15 +32,15 @@ You need a computer that stays on while the tree shines (a PC, a Mac, a Raspberr
     cd magic-fairy-tree
     node server.js
 
-Open <http://localhost:8765>. It plays on a simulated tree until you tell it about your lights, so you can look around first.
+Open <http://localhost:8765>. It plays on a simulated tree, so you can look around first. When you are ready, the page searches your network for the lights, lets them blink so you see which is which, and asks how they are wound.
 
-The [installation guide](docs/install.md) goes step by step, also without git and also with Docker, and shows how to let it start by itself. To put a password on it, read [Safe at home](docs/security.md).
+The [installation guide](docs/install.md) goes step by step, also without git and also with Docker, and shows how to let it start by itself. Real lights have been played from Windows so far; on a Raspberry Pi and a Mac at home you may be the first, and we would love to hear how it went. To put a password on it, read [Safe at home](docs/security.md).
 
 ## Which lights work
 
 | Lights | How well tried |
 |---|---|
-| **Govee H80C4** | Two strings, 400 LEDs, on the tree this was made for. |
+| **Govee H80C4** | Two strings of 200 LEDs, run from a Windows computer, on the tree this was made for. |
 | Other Govee strings that offer *LAN control* in the Govee app | They should understand the same language. Nobody has told us yet. |
 | WLED, Twinkly and others | Not yet. The place for them is ready: a driver is one file, and [this guide](docs/drivers.md) helps to write it. |
 
@@ -48,7 +48,7 @@ Do yours work, or not? Either is worth [a short note](https://github.com/henkosc
 
 ## Show it your own tree
 
-Without help the effects play on a made-up tree, and that is already pretty. But the lights hang on yours in their own way. Film the blinking tree with your phone from three or four places, and the program works out where each light is. About ten minutes, no special equipment, no AI: [Measuring your tree](docs/scanning.md).
+At first the effects play on a made-up tree with strings wound roughly like yours, and that is already pretty. But the lights hang on yours in their own way. Film the blinking tree with your phone from three or four places, and the program works out where each light is. About ten minutes, no special equipment, no AI: [Measuring your tree](docs/scanning.md). The tree in the demo is a real one, measured like this.
 
 ## Make your own effect
 

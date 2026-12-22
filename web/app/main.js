@@ -9,6 +9,7 @@ import { createCards } from './cards.js';
 import { memory } from './storage.js';
 import { changed, fromLink, same, settings, tidy, toLink } from './settings.js';
 import { asShow } from './book.js';
+import { changesTo, keepChanges } from './drafts.js';
 import { flashes } from './flashing.js';
 import { createLights } from './lights.js';
 import { groupName, titleOf } from './names.js';
@@ -63,13 +64,13 @@ function meant(id, params) {
 /** What plays is called: a recipe that is not saved yet has its name in itself. */
 const nameHere = () => here.name || (here.id === NEW && here.params.recipe?.name) || titleOf(here.id);
 const playHere = (options, show = here) => { fine = show; view.play(show.effect, { ...show.base, ...show.params }, options); };
-function setHere(id, params, options) {
+function setHere(id, params, options, why) {
   const show = meant(id, params);
   if (!show) return;
   filming?.abort();
   here = show;
   playHere(options);
-  for (const tell of watchers) tell(here);
+  for (const tell of watchers) tell(here, why);
   redraw();
 }
 /** Whether a show may be played: when nothing may flash, what nobody has measured yet is measured first. */
@@ -103,7 +104,7 @@ async function showTuned() {
     const show = here, may = await mayPlay(show);
     if (here.id !== show.id) break;                       // something else was chosen meanwhile
     if (may) { playHere({}, show); if (!newer) tellTree(); }
-    else if (!newer) { refuse(); remember(fine.id, fine.params); setHere(fine.id, fine.params, {}); }
+    else if (!newer) { refuse(); keepChanges(fine.id, fine.params); setHere(fine.id, fine.params, {}, 'flashing'); }
   }
   trying = false;
 }
@@ -125,30 +126,26 @@ const forgetLink = () => { if (!location.hash) return; forgotten = location.hash
 /** A card was tapped: a show with the changes this browser last made to it. */
 function choose(id) {
   forgetLink();
-  return attempt(id, memory.get('tuned')[id], { at: here.id === id ? undefined : 0 });
-}
-/** Changes that nobody saved, for coming back to them. Those of a new recipe the lab keeps. */
-function remember(id, params) {
-  const { [id]: was, ...others } = memory.get('tuned'), tuned = Object.fromEntries(Object.entries(others).filter(([other]) => find(other)));
-  memory.set({ tuned: Object.keys(params).length && id !== NEW ? { ...tuned, [id]: params } : tuned });
+  return attempt(id, changesTo(id), { at: here.id === id ? undefined : 0 });
 }
 /** New parameters for what plays, from the tuning panel or the lab. */
 function change(params) {
   forgetLink(); choice++;
   here = { ...here, params };
-  remember(here.id, params);
+  keepChanges(here.id, params);
   showTuned(); redraw();
 }
 /** For the panels: what plays, and ways to change it. */
 const page = {
   current: () => here, change, leave: () => leaveTool(), open: async id => openTool(await panels.load({ id }, i18n.need)), title: id => titleOf(id), play: (id, params) => { forgetLink(); return attempt(id, params, {}); },
-  /** tell(show) whenever something else plays, or it was tuned from elsewhere. Returns a function that ends it. */
+  /** tell(show, why) whenever something else plays, or it was tuned from elsewhere; `why` is 'flashing' when a
+   * change was taken back for that. Returns a function that ends it. */
   watch(tell) { watchers.add(tell); return () => watchers.delete(tell); },
   /** What plays goes on under another name: it was just saved as that profile. */
   become(id) {
     const show = meant(id, {});
     if (!show) return;
-    remember(here.id, {}); remember(id, {});
+    keepChanges(here.id, {}); keepChanges(id, {});
     here = show; playHere({ at: view.seconds() });
     for (const tell of watchers) tell(here);
     redraw();
