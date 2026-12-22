@@ -26,7 +26,7 @@ All texts of the page are in `web/locales`, a folder for each language. A new la
 There is nothing to install: the program uses no packages. With `--no-players` it only shows the page and leaves all lights alone.
 
 - [The map of the code](docs/architecture.md) says what is where, and which agreements the parts keep.
-- For new lights: [drivers.md](docs/drivers.md). For new effects: [effects.md](docs/effects.md).
+- For new lights: [drivers.md](docs/drivers.md). For new effects, and for an AI that helps you: [AGENTS.md](AGENTS.md).
 - Before larger work open an issue, so that two people do not do the same.
 - Keep it simple and readable. Comments say why, in plain English. No packages, please.
 - `npm test` has to pass. It needs no lights and no internet.

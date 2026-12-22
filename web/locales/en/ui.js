@@ -11,6 +11,9 @@ export default {
   taking_turns: 'Taking turns: {group}',
   something_else: 'something of your own',
   own_effect: 'Your own, from the effect lab.',
+  own_code: 'Your own, from the folder data/effects.',
+  broken: '{file} in data/effects cannot be used: {message}',
+  broken_line: '{file} in data/effects cannot be used, line {line}: {message}',
 
   pause: 'Pause',
   go_on: 'Go on',

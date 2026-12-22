@@ -7,9 +7,7 @@ import test from 'node:test';
 
 const ROOT = path.join(import.meta.dirname, '..');
 /** For those who write code; English is enough. */
-const FOR_PROGRAMMERS = ['CHANGELOG.md', 'AGENTS.md', 'CLAUDE.md', 'docs/architecture.md', 'docs/drivers.md', 'docs/effects.md'];
-/** Linked already, written on branches that are not here yet. Empty by the release. */
-const COMING = ['docs/effects.md'];
+const FOR_PROGRAMMERS = ['CHANGELOG.md', 'AGENTS.md', 'CLAUDE.md', 'docs/architecture.md', 'docs/drivers.md'];
 
 const documents = ['', 'docs'].flatMap(dir => fs.readdirSync(path.join(ROOT, dir)).filter(f => f.endsWith('.md')).map(f => (dir ? dir + '/' : '') + f));
 const read = file => fs.readFileSync(path.join(ROOT, file), 'utf8').replace(/^(```|~~~)[^]*?^\1/gm, '').replace(/^(?: {4}|\t).*$/gm, '');
@@ -30,7 +28,6 @@ for (const file of documents) {
   test(`the links in ${file} lead somewhere`, () => {
     for (const link of links(file)) {
       const [to, anchor] = link.split('#'), target = to ? path.posix.join(path.posix.dirname(file), decodeURIComponent(to)) : file;
-      if (COMING.includes(target) && !fs.existsSync(path.join(ROOT, target))) continue;
       assert.ok(fs.existsSync(path.join(ROOT, target)), link);
       if (anchor) assert.ok(anchors(target).includes(decodeURIComponent(anchor)), `${link}: there is no such heading`);
       // From a Hungarian text on to Hungarian ones; only the switch at the top leads across.
