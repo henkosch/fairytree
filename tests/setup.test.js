@@ -1,0 +1,173 @@
+/* From an empty install to a playing tree, only with what the page can ask. */
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import test, { after, before } from 'node:test';
+import { eventually, flowing, forget, made, picture } from './made-up-tree.js';
+import { DATA, start } from './run-server.js';
+
+const lamps = [made(1), made(2)], [one, two] = lamps;
+const entry = (lamp, name) => ({ name, driver: 'govee', address: lamp.address, id: lamp.id, leds: 200 });
+const saved = name => JSON.parse(fs.readFileSync(path.join(DATA, name + '.json'), 'utf8'));
+const setup = async () => (await fetch(tree.url + 'api/setup')).json();
+/** Saves as the page does: to the state it has just seen. */
+const save = async change => tree.post('setup', { revision: (await setup()).revision, ...change });
+let tree;
+before(async () => { await Promise.all(lamps.map(l => l.power())); tree = await start(); await tree.playing(); });
+after(() => Promise.all(lamps.map(l => l.power(false))));
+
+test('the search finds the lights, and one can be made to blink', { timeout: 120000 }, async () => {
+  assert.equal((await tree.state()).set_up, false);
+  const empty = await (await fetch(tree.url + 'api/setup')).json();
+  assert.deepEqual([empty.strings, empty.wound, empty.measured], [[], null, false]);
+  assert.ok(empty.drivers.find(d => d.id === 'govee').settings.some(s => s.key === 'address' && s.required));
+
+  const { found, port_taken } = await tree.post('setup/search', {});
+  assert.equal(port_taken, false);
+  assert.deepEqual(found.map(f => [f.driver, f.address, f.id, f.leds]).sort(), lamps.map(l => ['govee', l.address, l.id, 200]));
+  assert.deepEqual((await tree.post('setup/search', { address: two.address })).found.map(f => f.id), [two.id]);
+  assert.deepEqual((await tree.post('setup/search', { address: '127.0.0.5' })).found, []);
+  assert.equal((await tree.post('setup/search', { address: 'a b' })).status, 400);
+
+  forget(lamps);
+  assert.equal((await tree.post('setup/blink', entry(two))).status, 200);
+  await eventually('it blinks', () => new Set(two.frames.map(f => f.rgb.some(v => v))).size === 2, 5000);
+  await eventually('and is left alone again', () => two.streaming === 0, 6000);
+  assert.equal(one.frames.length, 0);
+});
+
+test('saving puts the strings on the tree at once, with a tree wound like theirs', { timeout: 120000 }, async () => {
+  const answer = await save({ strings: [entry(one, ' Low '), entry(two)], wound: { from: 'top', turns: 5, clockwise: true, junk: 1 } });
+  assert.equal(answer.status, 200);
+  assert.deepEqual(answer.wound, { turns: 5, from: 'top', stacked: false, clockwise: true });
+  assert.deepEqual([answer.strings[0].name, answer.measured], ['Low', false]);
+  await eventually('both play', () => lamps.every(flowing), 10000);
+  const state = await tree.playing();
+  assert.deepEqual(state.strings.map(s => [s.driver, s.name, s.leds, s.points]), [['govee', 'Low', 200, 200], ['govee', '', 200, 200]]);
+  assert.equal(state.set_up, true);
+  assert.deepEqual(saved('strings'), [entry(one, 'Low'), entry(two, '')]);
+  const layout = await (await fetch(tree.url + 'api/layout')).json();
+  assert.ok(layout.strings[0].points[0][2] > layout.strings[0].points[199][2], 'from the top');
+  assert.doesNotMatch(await (await fetch(tree.url + 'api/log')).text(), /127\.0\.0\.2/);
+});
+
+test('another order, and one that is played blinks where it is', { timeout: 120000 }, async () => {
+  await tree.post('show', { id: 'levels' });
+  assert.equal((await save({ strings: [entry(two), entry(one)] })).status, 200);
+  forget(lamps);
+  await eventually('both play', () => lamps.every(flowing), 10000);
+  await tree.playing();
+  assert.equal((await tree.post('setup/blink', entry(one))).status, 200);
+  await eventually('the whole string', () => picture(one).every(v => v > 100), 3000);
+  assert.ok(!picture(two).every(v => v > 100));
+});
+
+test('a string less gets its own mode back, and the other plays on', { timeout: 120000 }, async () => {
+  assert.equal((await save({ strings: [entry(one)] })).status, 200);
+  await eventually('string two is free', () => two.streaming === 0, 3000);
+  forget(lamps);
+  await eventually('string one plays', () => flowing(one), 10000);
+  assert.equal(two.frames.length, 0);
+  assert.equal((await tree.state()).strings.length, 1);
+});
+
+test('what cannot work is refused, and changes nothing', async () => {
+  const strings = await (await fetch(tree.url + 'api/setup')).json();
+  for (const bad of [undefined, {}, [null], [{ driver: 'nonsense' }], [{ driver: 'govee', leds: 200 }], [{ ...entry(one), leds: '200' }], [{ ...entry(one), leds: 999 }], [{ ...entry(one), leds: 1e9 }],
+    [entry(one), entry(one)], [{ ...entry(one), address: { a: 1 } }], [{ ...entry(one), address: 'http://1.2.3/x y' }], [{ ...entry(one), address: 'a.name' }], Array(60).fill(entry(one)), Array.from({ length: 5 }, () => ({ driver: 'simulated', leds: 1500 }))]) {
+    const answer = await save({ strings: bad });
+    assert.equal(answer.status, 400, JSON.stringify(bad)?.slice(0, 80));
+  }
+  assert.equal((await tree.post('setup/blink', { driver: 'govee' })).status, 400);
+  assert.deepEqual(await (await fetch(tree.url + 'api/setup')).json(), strings);
+});
+
+test('without any string it is the simulated tree again; and a measured tree stays measured', { timeout: 120000 }, async () => {
+  assert.equal((await save({ strings: [] })).status, 200);
+  assert.ok((await tree.playing()).strings.every(s => s.driver === 'simulated'));
+  assert.equal((await tree.state()).set_up, false);
+  const { strings } = saved('layout');
+  fs.writeFileSync(path.join(DATA, 'layout.json'), JSON.stringify({ strings }));
+  assert.equal((await save({ strings: [entry(one)] })).measured, true);
+  assert.equal(saved('layout').strings.length, 1);
+});
+
+test('a measured string keeps its own points in any order, and a new one gets a place', { timeout: 120000 }, async () => {
+  const points = z => Array.from({ length: 200 }, (_, i) => [Math.cos(i), Math.sin(i), z + i / 200]);
+  assert.equal((await save({ strings: [entry(one), entry(two)] })).status, 200);
+  fs.writeFileSync(path.join(DATA, 'layout.json'), JSON.stringify({ strings: [{ points: points(0) }, { points: points(5) }] }));
+  assert.equal((await save({ strings: [entry(two), entry(one)] })).measured, true);
+  const lows = async () => (await (await fetch(tree.url + 'api/layout')).json()).strings.map(s => s.points[0][2]);
+  assert.deepEqual(await lows(), [5, 0]);
+  const answer = await save({ strings: [entry(one), { driver: 'simulated', name: 'new', leds: 60 }] });
+  assert.deepEqual([answer.measured, answer.unmeasured], [true, [1]]);
+  assert.equal((await lows())[0], 0);
+  assert.deepEqual((await tree.playing()).strings.map(s => s.points), [200, 60]);
+});
+
+test('the scan knows what was said here, and videos of another order do not count', { timeout: 120000 }, async () => {
+  const scan = async () => (await fetch(tree.url + 'api/scan/state')).json();
+  assert.equal((await save({ strings: [entry(one), entry(two)], wound: { from: 'top', clockwise: true, stacked: true } })).status, 200);
+  assert.deepEqual((await scan()).wound, { from: 'top', stacked: true, clockwise: true });
+  assert.deepEqual((await save({ strings: [entry(one), entry(two)], wound: { from: 'top' } })).wound, { from: 'top', stacked: false }, 'what was not said is not made up');
+  const { id } = await tree.post('scan/video', { name: 'v.mov', size: 100000 });
+  assert.equal((await save({ strings: [entry(one, 'only a name'), entry(two)] })).status, 200);
+  assert.deepEqual((await scan()).videos.map(v => v.id), [id]);
+  assert.equal((await save({ strings: [entry(two), entry(one)] })).status, 200);
+  assert.deepEqual((await scan()).videos, []);
+});
+
+test('a measured tree wound anew by mistake can be had back, for the strings as they are', { timeout: 120000 }, async () => {
+  const points = z => Array.from({ length: 200 }, (_, i) => [Math.cos(i), Math.sin(i), z + i / 200]);
+  fs.writeFileSync(path.join(DATA, 'layout.json'), JSON.stringify({ strings: [{ points: points(0) }, { points: points(5) }] }));     // two, one
+  assert.equal((await save({ strings: [entry(one), entry(two)], wound: { from: 'top' } })).measured, false);
+  await tree.post('scan/back', {});
+  assert.deepEqual((await (await fetch(tree.url + 'api/layout')).json()).strings.map(s => s.points[0][2]), [5, 0]);
+  assert.equal((await setup()).measured, true);
+});
+
+test('on a new layout it is measured again which effects flash, and only then', { timeout: 120000 }, async () => {
+  const measuredOn = () => (fs.existsSync(path.join(DATA, 'flashing.json')) ? saved('flashing').tree : null), earlier = measuredOn();
+  assert.equal((await save({ strings: [entry(one), entry(two)], wound: { from: 'top', turns: 7 } })).status, 200);
+  await eventually('its own tree', () => measuredOn() !== earlier);
+  const before = measuredOn();
+  assert.equal((await save({ strings: [entry(one, 'another name'), entry(two)] })).status, 200);
+  await new Promise(r => setTimeout(r, 500));
+  assert.equal(measuredOn(), before, 'a name changes nothing about it');
+  assert.equal((await save({ strings: [entry(one), entry(two)], wound: { from: 'bottom', turns: 4 } })).status, 200);
+  await eventually('another tree after the setup', () => measuredOn() !== before);
+  const second = measuredOn();
+  await tree.post('scan/by_hand', { strings: [[0, 60, 120, 180], [0, 60, 120, 180]], clockwise: false, stacked: false, width: 0.5 });
+  await eventually('and after the scan', () => measuredOn() !== second);
+});
+
+test('two people at it: the later one is told, and nothing of the first is lost', async () => {
+  const mine = await setup(), theirs = await setup();
+  assert.equal((await tree.post('setup', { revision: theirs.revision, strings: [entry(one, 'theirs')] })).status, 200);
+  const answer = await tree.post('setup', { revision: mine.revision, strings: [entry(two, 'mine')] });
+  assert.deepEqual([answer.status, answer.error, answer.now.strings[0].name], [409, 'changed meanwhile', 'theirs']);
+  assert.equal(saved('strings')[0].name, 'theirs');
+  assert.equal((await tree.post('setup', { strings: [] })).status, 409);
+});
+
+test('a string that does not answer is not said to blink', { timeout: 120000 }, async () => {
+  await one.power(false);
+  assert.deepEqual(await tree.post('setup/blink', entry(one)), { status: 409, error: 'no answer' });
+  assert.equal((await tree.post('setup/blink', { ...entry(two), address: '127.0.0.5' })).status, 409);
+  await one.power();
+});
+
+test('saving while a string is slow to say who it is loses nothing', { timeout: 120000 }, async () => {
+  for (const l of lamps) l.delay = 400;
+  for (let k = 0; k < 6; k++) {
+    const names = [`a${k}`, `b${k}`];
+    // Without an id, so that it is asked for one, and the answer comes after the next save.
+    const strings = (k % 2 ? [two, one] : [one, two]).map((l, i) => { const { id, ...rest } = entry(l, names[i]); return rest; });
+    assert.equal((await save({ strings })).status, 200);
+    await new Promise(r => setTimeout(r, 150 * k));
+    assert.deepEqual(saved('strings').map(s => [s.name, s.address]), strings.map(s => [s.name, s.address]), `round ${k}`);
+  }
+  await eventually('both know who they are', () => saved('strings').every(s => s.id), 15000);
+  assert.deepEqual(saved('strings').map(s => [s.name, s.id]), [['a5', two.id], ['b5', one.id]]);
+  for (const l of lamps) l.delay = 0;
+});

@@ -137,7 +137,7 @@ const arrive = () => { globalThis.document.hidden = false; };
 
 test('it knows for how long the show has been on, whatever the clocks say', async () => {
   arrive(); const server = madeUp(), { connection, heard } = await joined(server);
-  assert.deepEqual(Object.keys(connection).sort(), METHODS);
+  assert.deepEqual(Object.keys(connection).sort(), [...METHODS, 'setup'].sort());
   assert.ok(connection.can.tree && Math.abs(heard.at(-1).seconds - 5) < 0.2);
   server.state.strings = [{ driver: 'simulated' }];
   await connection.favourite('sea', true);

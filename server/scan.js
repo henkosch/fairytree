@@ -19,6 +19,7 @@ import markedTree from '../web/trees/marked.js';
 import naturalTree from '../web/trees/natural.js';
 import { jsonBody, send } from './http.js';
 import { log } from './log.js';
+import { carryOver, sameLights } from './places.js';
 import { FIRST } from './show.js';
 
 const MOST_VIDEOS = 12;
@@ -107,7 +108,9 @@ export function openScan(store, { show, find, ledsNow, setLayout }) {
   /** The pattern counts through the LEDs of the layout, so there must be one for the strings there are. */
   function fitLayout() {
     const leds = ledsNow(), now = (inUse() || livingRoom).strings.map(s => s.points.length);
-    if (!same(leds, now)) use({ ...naturalTree({ leds }), guessed: true });
+    // Wound the way the owner said when setting up the lights.
+    const { wound } = inUse() || {};
+    if (!same(leds, now)) use({ ...naturalTree({ leds, ...wound }), ...(wound && { wound }), guessed: true });
   }
   function pattern(on, params = {}) {
     if (on) {
@@ -124,6 +127,8 @@ export function openScan(store, { show, find, ledsNow, setLayout }) {
   }
 
   // -------------------------------------------------------------- the layout
+  /** Which way the wire goes round: told here, or already when setting up the lights. */
+  const direction = () => lastTold ?? inUse()?.wound?.clockwise;
   function use(layout) {
     store.write('layout_before', inUse());
     store.write('layout', layout);
@@ -173,15 +178,14 @@ export function openScan(store, { show, find, ledsNow, setLayout }) {
     }
     const list = ready();
     if (!list.length || madeOf(list) === map?.of || madeOf(list) === unsolved?.of) return;
-    // Which way the wire goes round, if the person had to tell.
-    const told = map?.told, message = { what: 'solve', views: list.map(v => v.view), sizes: list[0].leds, hints: { clockwise: told } };
+    const told = direction(), message = { what: 'solve', views: list.map(v => v.view), sizes: list[0].leds, hints: { clockwise: told } };
     start('solve', null, message, ({ done, failed }) => {
       unsolved = done ? null : { of: madeOf(list), why: failed ? 'failed' : 'few' };
       if (!done) return;
       map = { of: madeOf(list), told, ...done };
       save('map', map);
       // Told again while this was worked out.
-      if (map.told !== lastTold) settle(lastTold);
+      if (map.told !== direction()) settle(direction());
       log(`scan: a map from ${list.length} videos, ${done.seen.filter(n => n > 1).length} of ${done.seen.length} LEDs seen well`);
     });
   }
@@ -202,7 +206,7 @@ export function openScan(store, { show, find, ledsNow, setLayout }) {
     work();                                     // the strings may have told their length only now
     const leds = ledsNow(), list = ready(), fresh = map && list.length && same(map.layout.strings.map(s => s.points.length), leds);
     return {
-      ffmpeg, system: process.platform, leds, cycle_s: codeFor(leds.reduce((a, n) => a + n, 0)).slots * SCAN.slot_s,
+      ffmpeg, system: process.platform, leds, wound: inUse()?.wound ?? null, cycle_s: codeFor(leds.reduce((a, n) => a + n, 0)).slots * SCAN.slot_s,
       pattern: patternOn() && !show.get().params?.point, before: store.has('layout_before'),
       videos: videos.map(v => ({
         id: v.id, name: v.name, size: v.size, state: v.state, have: v.state === 'sending' ? have(v) : v.size,
@@ -286,6 +290,16 @@ export function openScan(store, { show, find, ledsNow, setLayout }) {
 
   setImmediate(work);
   return {
+    /** The strings are others now, or in another order. The layout to go back to
+     * takes its points along; the videos count the strings as they were. */
+    reordered(before, after) {
+      if (store.has('layout_before')) { const old = store.read('layout_before'); if (old) store.write('layout_before', carryOver(old, before, after)); }
+      if (after.length === before.length && after.every((s, i) => sameLights(s, before[i]))) return;
+      map = null; lastTold = undefined;
+      if (!videos.length) return;
+      save('map', {});
+      for (const v of [...videos]) if (v.state === 'ready') { v.leds = []; keep(v); } else drop(v);
+    },
     async answer(req, res, action, url) {
       if (req.method === 'GET' && action === 'state') return send(res, 200, state());
       if (req.method === 'GET' && action === 'map') return map ? send(res, 200, { layout: map.layout, seen: map.seen, sides: map.sides }) : send(res, 404, { error: 'unknown' });

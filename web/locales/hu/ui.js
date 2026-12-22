@@ -10,6 +10,9 @@ export default {
   tree_dark: 'A fán most nem égnek a fények',
   taking_turns: 'Váltják egymást: {group}',
   own_effect: 'A sajátod, az effektműhelyből.',
+  own_code: 'A sajátod, a data/effects mappából.',
+  broken: 'A data/effects mappában a(z) {file} nem használható: {message}',
+  broken_line: 'A data/effects mappában a(z) {file} nem használható, {line}. sor: {message}',
   something_else: 'egy saját effekt',
 
   pause: 'Szünet',
@@ -68,4 +71,7 @@ export default {
   no_flashing: 'Ez villogna, a villogás pedig ki van kapcsolva a menüben.',
   not_saved: 'Ezt most nem sikerült elmenteni. Próbáld meg újra.',
 
+  offer: 'Ez egy szimulált fa. A tiéden is van fényfüzér? Az is tudja ugyanezt.',
+  offer_yes: 'Beállítom a füzéreimet',
+  offer_later: 'Később',
 };

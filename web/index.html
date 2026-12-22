@@ -17,6 +17,7 @@
 <link rel="icon" href="icon.png" sizes="180x180">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon.png">
+<script type="importmap">{ "imports": { "magic-fairy-tree": "./effects/helpers.js" } }</script>
 <link rel="stylesheet" href="app/style.css">
 <link rel="modulepreload" href="vendor/three/three.module.min.js">
 <link rel="modulepreload" href="app/view3d.js">
@@ -97,6 +98,12 @@
 <main class="side" id="side">
   <div id="chooser">
     <p class="intro" id="intro" hidden><span data-t="ui.intro"></span> <a href="https://github.com/henkosch/magic-fairy-tree" data-t="ui.intro_own"></a></p>
+    <div class="offer" id="offer" hidden>
+      <p data-t="ui.offer"></p>
+      <button class="plain main" id="offerYes" type="button" data-t="ui.offer_yes"></button>
+      <button class="plain" id="offerLater" type="button" data-t="ui.offer_later"></button>
+    </div>
+    <div class="broken" id="broken" role="status" hidden></div>
     <div class="lights" id="lights" hidden></div>
     <h2 class="unseen" data-t="ui.effects"></h2>
     <div class="filter">

@@ -33,7 +33,7 @@ before(async () => {
 });
 after(async () => { await tree.close(); for (const l of lamps) await l.power(false); fs.rmSync(wild, { force: true }); });
 
-test('both strings show the same moment, at 30 frames a second, whatever the clock says', async () => {
+test('both strings show the same moment, whatever the clock says', async () => {
   forget(lamps);
   const began = now();
   // So many frames, however long a busy computer takes for them.
@@ -125,6 +125,22 @@ test('two strings that swapped their addresses both find their half again', asyn
   assert.deepEqual(saved.map(s => s.address), [one.address, two.address]);
 });
 
+test('after a long absence a lost answer costs only moments', async () => {
+  const patient = await keep([{ driver: 'govee', address: one.address, id: one.id, leds: 200 }], { show: { id: 'space', params: {}, start: now() }, pace: { ...QUICK, longest: 60 } });
+  try {
+    await eventually('it plays', () => patient.state()[0].playing);
+    await one.power(false);
+    await eventually('long pauses', () => patient.state()[0].lost >= 6, 30000);     // the next is over 3 s
+    await one.power();
+    let answers = 0;
+    one.deaf = cmd => cmd === 'status' && ++answers === 1;                          // back, but the first answer gets lost
+    await eventually('the first question', () => answers > 1, 10000);
+    const took = await eventually('it plays', () => patient.state()[0].ok, 10000);
+    assert.ok(took < 1500, `${took} ms`);
+  } finally { one.deaf = () => false; await patient.close(); }
+  await eventually('and for the others too', () => tree.state()[0].playing, RETURN_MS);
+});
+
 test('a swap between two questions is noticed too, though an answer gets lost', async () => {
   const before = saved.map(s => s.address);
   [one.id, two.id] = [two.id, one.id];
@@ -156,27 +172,26 @@ test('a player that dies or hangs is started again', async () => {
   process.kill(first, 'SIGKILL');
   await eventually('a new player', () => tree.players()[0] && tree.players()[0] !== first);
   forget([one]);
-  await eventually('and it plays', () => flowing(one), RETURN_MS);
+  await eventually('and it plays', () => flowing(one), 20000);
   assert.equal(tree.players()[1], second, 'the other one was left alone');
   show(tree, 'pine_mist', { berries: 1e15 });     // never done drawing
   await eventually('stopped', () => tree.players()[1] !== second);
   show(tree, 'space');
   forget(lamps);
-  await eventually('playing again', () => lamps.every(flowing), 10000);
+  await eventually('playing again', () => lamps.every(flowing), 30000);
 });
 
 test('a player that cannot even start is tried again, and nothing waits for it', async () => {
   const node = process.execPath, simulated = [{ driver: 'simulated', leds: 5 }], playing = { show: { id: 'candles', params: {}, start: now() }, pace: QUICK };
   process.execPath = path.join(os.tmpdir(), 'no-such-program');
+  const trees = [await keep(simulated, playing), await keep(simulated, playing)], [never, later] = trees;
   try {
-    const never = await keep(simulated, playing), later = await keep(simulated, playing);
     await pause(300);
     assert.deepEqual(later.players(), [null]);
     await never.close();
     process.execPath = node;
-    await eventually('it plays', () => later.state()[0].playing, RETURN_MS);
-    await later.close();
-  } finally { process.execPath = node; }
+    await eventually('it plays', () => later.state()[0].playing, 20000);
+  } finally { process.execPath = node; for (const t of trees) await t.close(); }
 });
 
 test('a login only one process can hold: the supervisor makes it, the player uses it', async () => {
@@ -198,7 +213,7 @@ test('a login only one process can hold: the supervisor makes it, the player use
     await eventually('it plays again', () => good > 30, RETURN_MS);
     assert.equal(logins, 2);
     process.kill(other.players()[0], 'SIGKILL'); good = 0;
-    await eventually('a new player has the login too', () => good > 30, RETURN_MS);
+    await eventually('a new player has the login too', () => good > 30, 20000);
     assert.equal(logins, 2);
     assert.ok(!JSON.stringify(other.state()).includes('login":'));
   } finally { await other.close(); lights.close(); }

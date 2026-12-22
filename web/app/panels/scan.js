@@ -125,7 +125,7 @@ export function open(box, { connection, view, page, t }) {
   hand.append(handBox);
   hand.ontoggle = () => {
     closeHand?.(); closeHand = null;
-    if (hand.open && state) closeHand = byHand(handBox, { leds: state.leds, change, t, button, show(layout, effect) { if (layout) view.setLayout(layout); paint(effect); },
+    if (hand.open && state) closeHand = byHand(handBox, { leds: state.leds, wound: state.wound, change, t, button, show(layout, effect) { if (layout) view.setLayout(layout); paint(effect); },
       async done(used) { hand.open = false; if (!used) await change('pattern', { on: false }); await backToOwn(); } });
   };
   box.append(el('p', { className: 'note' }, t('scan.intro')), missing, trouble, pattern, film, map, hand);
@@ -180,7 +180,9 @@ export function open(box, { connection, view, page, t }) {
   return () => {
     closed = true;
     clearTimeout(timer); document.removeEventListener('visibilitychange', poll);
-    closeHand?.(); unwatch();
+    // The one white light is only for marking; the blinking pattern stays on for filming.
+    if (closeHand) { closeHand(); scan.change('pattern', { on: false }).catch(() => {}); }
+    unwatch();
     if (overlay) backToOwn();
     style.remove();
   };

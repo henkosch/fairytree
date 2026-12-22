@@ -2,8 +2,11 @@
  * send requests here, so every request must come from our own page (or from a
  * program), under a name that can only mean this computer.
  */
+import { createHash } from 'node:crypto';
+import fs from 'node:fs';
 import net from 'node:net';
 import os from 'node:os';
+import path from 'node:path';
 
 const MB = 1e6;
 /** The largest body in bytes. Only videos are large; everything else is small JSON. */
@@ -11,12 +14,19 @@ const LARGEST = { '/api/clip': 50 * MB, '/api/scan/upload': 4000 * MB };
 const LARGEST_OTHER = 0.1 * MB;
 const NOT_JSON = new Set([...Object.keys(LARGEST), '/sign-in']);
 
+// The one thing written into the page: what 'magic-fairy-tree' means in an effect
+// somebody wrote. The browser takes it only if it is exactly this.
+const [, map] = /<script type="importmap">([^]*?)<\/script>/.exec(fs.readFileSync(path.join(import.meta.dirname, '..', 'web', 'index.html'), 'utf8'));
+const MAP_HASH = createHash('sha256').update(map.replace(/\r\n/g, '\n')).digest('base64');
+
 export const HEADERS = {
   // Everything the page uses comes from here, and no script is written into it.
-  'Content-Security-Policy': "default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'",
+  'Content-Security-Policy': `default-src 'self'; script-src 'self' 'sha256-${MAP_HASH}'; img-src 'self' data: blob:; media-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'`,
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'same-origin',
   'Cross-Origin-Resource-Policy': 'same-origin',
+  // So tools/install.js knows whom it reached.
+  Server: 'magic-fairy-tree',
 };
 
 const own = os.hostname().toLowerCase();
@@ -28,14 +38,15 @@ const isOurs = name => net.isIP(name.replace(/^\[|\]$/g, '')) !== 0 || !name.inc
 function parse(address) { try { return new URL(address); } catch (e) { return null; } }
 
 /** Why a request is refused, as [status, reason], or null if it is fine. `names`
- * are the owner's own names for the tree, for example behind a reverse proxy. */
+ * are the owner's own names for the tree, for example behind a reverse proxy.
+ * TREE_NAMES has more of them, for Docker, where the settings are out of reach. */
 export function refusal(req, path, names = []) {
-  const known = (Array.isArray(names) ? names : []).map(name => String(name).toLowerCase());
+  const known = [...(Array.isArray(names) ? names : []), ...(process.env.TREE_NAMES || '').split(',')].map(name => String(name).trim().toLowerCase()).filter(Boolean);
   const { host = '', origin } = req.headers;
   const here = /^[\w.:[\]-]+$/.test(host) && parse('http://' + host);
   if (!here) return [400, 'no proper host name'];
   const name = here.hostname.replace(/\.$/, '');
-  if (!isOurs(name) && !known.includes(name)) return [403, `the name ${name} is not known here; if it is yours, add it to "names" in data/settings.json`];
+  if (!isOurs(name) && !known.includes(name)) return [403, `the name ${name} is not known here; if it is yours, add it to "names" in data/settings.json, or to TREE_NAMES`];
   if (origin !== undefined) {
     // A proxy may ask us under another name than the browser asked it.
     const from = parse(origin);

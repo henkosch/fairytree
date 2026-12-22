@@ -2,8 +2,10 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { Readable } from 'node:stream';
 import test, { before } from 'node:test';
 import { DATA, start } from './run-server.js';
+import { setPassword, signIn as signInTo } from '../server/sign-in.js';
 
 const PASSWORD = 'három manó & 7 tündér', FORM = { 'content-type': 'application/x-www-form-urlencoded' }, JSON_TYPE = { 'content-type': 'application/json' };
 let tree;
@@ -63,7 +65,8 @@ test('guessing gets slower and slower, even many at once', async () => {
   assert.equal(wrong.status, 401);
   assert.match(wrong.body, /not the password/);
   const many = await Promise.all(Array.from({ length: 20 }, (_, i) => signIn('guess ' + i)));
-  assert.ok(many.filter(a => a.status === 401).length <= 2, 'three tries are free');
+  assert.ok(many.filter(a => a.status === 401).length <= 2, 'three tries are free, and one at a time');
+  for (let i = 0; i < 3; i++) await signIn('wrong');
   const page = await signIn(PASSWORD);
   assert.equal(page.status, 429, 'now even the right one has to wait');
   const wait = Number(/Wait (\d+) s/.exec(page.body)[1]);
@@ -83,12 +86,32 @@ test('a new password from the command line signs everybody out; without one all 
   assert.equal((await tree.state()).password, false);
 });
 
-test('settings that cannot be read keep the door closed', async () => {
-  const file = path.join(DATA, 'settings.json');
-  fs.rmSync(file + '.bak', { force: true });
-  fs.writeFileSync(file, '{');
-  assert.equal((await tree.raw('GET', '/api/state')).status, 500);
+test('many who guess at once make the owner wait a little, but do not keep them out', async () => {
+  const store = { password: null, read: () => ({}), write(name, { password }) { this.password = password; } };
+  await setPassword(store, PASSWORD);
+  const ask = async (address, password) => {
+    const req = Object.assign(Readable.from([Buffer.from(form(password))]), { headers: {}, socket: { remoteAddress: address } }), res = { headersSent: false, setHeader() {}, writeHead(status) { this.status = status; }, end() {} };
+    await signInTo(req, res, store.password);
+    return res.status;
+  };
+  const guesses = Array.from({ length: 30 }, (_, i) => ask('192.0.2.' + i, 'guess')), again = ask('192.0.2.1', 'guess');
+  assert.equal(await ask('198.51.100.1', PASSWORD), 303);
+  assert.equal(await again, 429, 'one at a time from each');
+  assert.ok((await Promise.all(guesses)).every(s => s === 401));
+});
+
+test('settings beyond repair keep the door closed, and say how to open it', async () => {
+  const file = path.join(DATA, 'settings.json'), damage = () => { fs.writeFileSync(file, '{'); fs.writeFileSync(file + '.bak', '{'); };
+  damage();
+  assert.equal((await tree.raw('GET', '/api/state')).status, 503);
+  const page = await tree.raw('GET', '/', { 'accept-language': 'hu' });
+  assert.equal(page.status, 503);
+  assert.match(page.body, /Megsérült[^]*password\.js --remove/);
+  assert.equal((await tree.raw('GET', '/sign-in.css')).status, 200);
   assert.match(tree.said(), /settings\.json is damaged/);
-  fs.rmSync(file);
+  assert.equal(await tool([], 'a new password\n'), 0);
+  assert.equal((await tree.raw('GET', '/api/state')).status, 401);
+  damage();
+  assert.equal(await tool(['--remove']), 0);
   assert.equal((await tree.raw('GET', '/api/state')).status, 200);
 });

@@ -67,7 +67,7 @@ function made(files = {}, when = '2026-12-22T17:00') {
   const time = { wall: at(when), clock: 1000 };
   const store = { read: name => structuredClone(files[name] ?? { favourites: { groups: [{ id: 'favourites', shows: ['candles', 'aurora', 'snow', 'galaxy'] }] }, timetable: { slots: [] }, show: null }[name]), write: (name, value) => { files[name] = structuredClone(value); } };
   const book = openBook({ groups: store.read('favourites'), profiles: [] }, { find, shows, save: () => store.write('favourites', book.kept()) });
-  const show = openShow(store, find, () => time.wall);
+  const show = openShow(store, find, { wall: () => time.wall });
   const lights = { percent: 100, allowed: true, glide: 0, brightness: () => lights.percent, flashing: () => lights.allowed, setBrightness(v, s) { lights.percent = v; lights.glide = s; } };
   const program = openProgram({ store, show, book, lights, find, isMeasuring, wall: () => time.wall, clock: () => time.clock });
   open.push(program);

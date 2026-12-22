@@ -8,6 +8,7 @@
  * players only send.
  */
 import dgram from 'node:dgram';
+import net from 'node:net';
 
 // Both can be set from outside, for the tests and for networks where the usual
 // group address does not get through (then a list of addresses to ask). Looked up
@@ -156,9 +157,10 @@ export default {
   ],
   discover,
   async open(config) {
-    if (!config.address) throw new Error('the address is missing');
+    // Their answers are told apart by where they come from, so a name would not do.
+    if (!net.isIP(config.address || '')) throw Object.assign(new Error('the address must be an IP address'), { key: 'address' });
     // A frame says its length in one byte.
-    if (!(config.leds >= 1 && config.leds <= 255)) throw new Error('the number of LEDs must be 1 to 255');
+    if (!(config.leds >= 1 && config.leds <= 255)) throw Object.assign(new Error('the number of LEDs must be 1 to 255'), { key: 'leds' });
     const sock = dgram.createSocket('udp4');
     sock.on('error', () => {});      // no network just now: the supervisor notices
     await new Promise((resolve, reject) => { sock.once('error', reject); sock.bind(0, resolve); });

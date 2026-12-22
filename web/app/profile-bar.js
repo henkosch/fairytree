@@ -8,7 +8,8 @@ import { settings } from './settings.js';
 
 /** Elements for what plays now. `page` is the panels' way to it. */
 export function profileBar({ connection, page, t }) {
-  const show = page.current(), mine = !!find(show.id)?.name, changed = Object.keys(show.params).length > 0;
+  // An effect somebody wrote is a file: it is not renamed or removed here.
+  const show = page.current(), of = find(show.id), mine = !!of?.name && !of.titles, changed = Object.keys(show.params).length > 0;
   const box = el('div', { className: 'keep' });
   /** As it is when somebody saves: they may have gone on tuning since this was drawn. */
   const latest = () => settings(page.current());

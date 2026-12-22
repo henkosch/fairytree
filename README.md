@@ -53,7 +53,7 @@ Without help the effects play on a made-up tree, and that is already pretty. But
 ## Make your own effect
 
 - **Without code:** in the effect lab on the page you lay bands, ribbons, falling snow and sparkles over each other, each with its own colours and pace, and see it on the tree at once. "Surprise me" makes the start for you. The [demo](https://henkosch.github.io/magic-fairy-tree/) has the lab too.
-- **With code:** an effect is a small function: the time goes in, a colour for each light comes out. The [guide to effects](docs/effects.md) is written so that you can also hand it to an AI and only say what you would like to see.
+- **With an AI, or by hand:** an effect is a small function: the time goes in, a colour for each light comes out. Tell an AI what you would like to see; a guide written for it does the rest. [Your own effects](docs/effects.md) shows how.
 - **From other trees:** the program can read the coordinates and animation tables that people make for [Matt Parker's tree](https://github.com/standupmaths/xmastree2021), and Pixelblaze maps. So far only from code, not from a button on the page.
 
 How it all fits together is in [the map of the code](docs/architecture.md).

@@ -53,7 +53,7 @@ Magától egy kitalált fán játszik, és már az is szép. De a te fádon más
 ## Csinálj saját effektet
 
 - **Kód nélkül:** az oldal effektműhelyében sávokat, szalagokat, hóesést és csillogást rakhatsz egymásra, mindet a maga színeivel és tempójával, és azonnal látod a fán. Ha nem tudod, hol kezdd, ott a „Lepj meg!” gomb. A műhelyt a [demóban](https://henkosch.github.io/magic-fairy-tree/) is megtalálod.
-- **Kóddal:** egy effekt csak egy kis függvény. Bemegy az idő, kijön minden égő színe. Az [effektek útmutatója](docs/effects.md) (angolul) úgy készült, hogy egy MI kezébe is adhatod, és neked csak azt kell elmondanod, mit szeretnél látni.
+- **MI-vel vagy kézzel:** egy effekt csak egy kis függvény. Bemegy az idő, kijön minden égő színe. Mondd el egy MI-nek, mit szeretnél látni, a többihez kap egy neki írt útmutatót. A [Saját effektek](docs/effects.hu.md) oldal megmutatja, hogyan.
 - **Más fákról:** a program be tudja olvasni azokat a koordinátákat és animációs táblázatokat, amelyeket [Matt Parker fájához](https://github.com/standupmaths/xmastree2021) készítenek, és a Pixelblaze térképeit is. Ezt egyelőre csak kódból lehet, gomb még nincs hozzá az oldalon.
 
 Hogy hogyan áll össze az egész, azt [a kód térképe](docs/architecture.md) írja le (angolul).

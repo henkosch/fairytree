@@ -3,27 +3,31 @@
  * player gives the lights back and ends, so none is left running on its own.
  *
  * What it is told, each of these when it changes:
- *   config   the string's entry in strings.json
+ *   config   the string's entry in strings.json; with `release` the lights before it
+ *            are not wanted any more, and get their own mode back
  *   layout   where the LEDs are, or null for the ready-made tree
  *   show     { id, effect, params, start, fade_s }: what to play (without
  *            `effect` the id is one), since when on our clock, and how long the
- *            old show takes to fade into it. The same start with other
+ *            old show takes to fade into it; `code` is the text of an effect
+ *            somebody wrote (loadOwn in effects.js). The same start with other
  *            parameters, or another id, goes on where it is.
  *   light    { level, over_s }: the overall brightness 0..1, and how soon
  *   session  what the lights gave the supervisor and only one can hold, such as a login
  *   start    the lights lost the picture (a power cut, Wi-Fi): get them ready again
  *   hold     send nothing for now, the lights are not ours
+ *   blink    blink for a few seconds, to show which string this is
  */
 import { findDrivers } from '../drivers/index.js';
 import { createDimmer } from '../web/app/dimmer.js';
 import { now, sleep, until } from './clock.js';
-import { drawing, isMeasuring, load, onEdit, pointsOf } from './effects.js';
+import { drawing, isMeasuring, load, loadOwn, onEdit, pointsOf } from './effects.js';
 import { evenness } from './evenness.js';
 import { goFirst } from './priority.js';
 
 const FADE_S = 3;                 // a switch blends the old show into the new one over this long, if nothing else is said
 const COMPLAIN_S = 60;            // not more often about the same mistake
 const BLACK = [0, 0, 0];
+const BLINK_S = 4;                // on and off, twice a second
 
 const n = parseInt(process.argv[2], 10);
 if (!process.send || !n) {
@@ -45,6 +49,7 @@ let start = 0, tick = 0;          // the show's start on our clock, and the fram
 let leaving = null;               // the show fading out: { draw, from, at, lasts }
 const dimmer = createDimmer();
 let shown = [];                   // the last picture
+let blinkUntil = 0;
 let even = null, complained = -Infinity;
 let painted = 0, paintedAt = 0, reported = 0, reportedAt = now();
 
@@ -54,8 +59,9 @@ const second = () => tick / light.fps;
 /** The frame that is due now. */
 const catchUp = () => { tick = Math.max(0, Math.round((now() - start) * light.fps)); };
 
-async function openLight(config, session) {
+async function openLight(config, session, release) {
   const next = await drivers.find(d => d.id === config.driver).open(config);
+  if (release && !held) await light?.stop();
   light?.close();
   light = next;
   // For measuring the LEDs themselves, with the levels pattern.
@@ -90,18 +96,21 @@ function switchTo(next) {
   console.log(show.id === null ? 'lights off' : 'playing ' + show.id);
 }
 async function hear() {
-  const { config, layout, show: next, light: brightness, start: again, hold, edited, session } = news;
+  const { config, layout, show: next, light: brightness, start: again, hold, edited, session, release, blink } = news;
   news = {};
   if (brightness) dimmer.set(brightness.level, brightness.over_s, now());
   if (layout !== undefined) await useLayout(layout);
-  if (config) await openLight(config, session);
+  if (config) await openLight(config, session, release);
   else if (session !== undefined) light.adopt?.(session);
   try {
+    const code = (next || show)?.code;
+    if (code) await loadOwn(code);
     if (next) switchTo(next);
     else if (show && (edited || layout !== undefined)) { draw = tried(show, second()); console.log('reloaded', show.id); }
   } catch (e) { console.log('cannot play', (next || show).id + ':', e.message); }
   if (hold !== undefined) { if (held && !hold) { await light.start(); catchUp(); } held = hold; even.pause(); }
   if (again) await light.start();
+  if (blink) blinkUntil = now() + BLINK_S;
 }
 
 /** The picture of this tick: the show, with the one before it fading out. */
@@ -135,6 +144,8 @@ function frameOf(pixels) {
 /** The frame of this tick. A mistake in an effect may be about this moment only:
  * then the last picture stays, and the next frame is tried again. */
 function nextFrame() {
+  const blinking = blinkUntil - now();
+  if (blinking > 0) return new Uint8Array(light.leds * 3).fill(Math.floor(blinking * 4) % 2 ? 0 : 160);
   try {
     const pixels = picture(), frame = frameOf(pixels);
     shown = pixels;
@@ -159,7 +170,7 @@ process.send({ ready: true });     // now it can be told what to play
 while (!stopping) {
   if (Object.keys(news).length) await hear();
   if (!light || !show || held) { await sleep(50); continue; }
-  const dark = show.id === null && !leaving;
+  const dark = show.id === null && !leaving && now() > blinkUntil;
   const frame = nextFrame();
   // In the dark there is no hurry, only a reminder that the lights are ours.
   if (dark) await sleep(1000 / light.fps); else await until(start + second());
@@ -169,6 +180,6 @@ while (!stopping) {
   if (!dark || t - paintedAt > 0.5) { light.paint(frame); painted++; paintedAt = t; even.frame(t, dark ? 0 : next - tick - 1); }
   tick = next;
 }
-if (light && !held) await light.stop();
+if (light && !(news.hold ?? held)) await light.stop();
 light?.close();
 process.exit(0);
