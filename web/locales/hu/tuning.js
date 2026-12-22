@@ -10,7 +10,7 @@ export default {
   old_changes: 'Korábban módosítottad ezt az effektet, de azóta valaki új változatot mentett.',
   old_again: 'Saját módosítások visszaállítása',
   old_forget: 'Módosítások elvetése',
-  shuffle: 'Keverés',
+  shuffle: 'Véletlen elrendezés',
   shuffle_note: 'Ugyanaz az effekt, más elrendezésben.',
   reset: 'Eredeti beállítások',
   nothing: 'Ennek az effektnek nincsenek beállításai.',

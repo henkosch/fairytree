@@ -55,7 +55,7 @@ export default {
   turns_n: 'about {n}',
   measured: 'Your tree was measured with a phone, which is better than any answer here. Only if you wound the strings anew, answer the questions, or measure it again.',
   only_picture: 'These answers are for your real tree. To look at another tree on the screen only:',
-  wind_again: 'I wound them anew',
+  wind_again: 'I have rewound them',
 
   done: 'Done, play!',
   saving: 'One moment…',

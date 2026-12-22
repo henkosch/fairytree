@@ -74,7 +74,7 @@ An effect can be in several groups.
 
 ## Timetable
 
-![A filled timetable: calm lights in the morning, favourites in the afternoon, night lights in the evening, dark after midnight](pictures/guide-timetable.jpg)
+![A filled timetable: calm lights in the morning, favourites in the afternoon, night lights in the evening, dark from half past eleven](pictures/guide-timetable.jpg)
 
 Under **Timetable** you decide what the tree plays at which part of the day. Each entry has:
 
@@ -101,7 +101,7 @@ The timetable uses the clock of the computer that runs the program.
 Until lights are set up, the program shows a simulated tree. To set yours up:
 
 1. Plug the strings in and connect them to the same Wi-Fi as the computer that runs the program. For Govee strings switch on **LAN Control** in the Govee Home app: choose the string, then tap the gear.
-2. Open **Set up your lights** in the menu and start the search.
+2. Open **Set up your lights** in the menu. The search starts by itself.
 3. **Blink** shows which string is which. **Add** puts it on the list.
 4. Say how they are wound: where the first light is, which way the string goes, and roughly how many times it goes round. The 3D tree shows the result meanwhile. A rough answer is enough.
 5. Tap **Done, play!**
