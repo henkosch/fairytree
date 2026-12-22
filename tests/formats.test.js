@@ -53,3 +53,12 @@ test('junk is refused, and the message says where it is', () => {
   assert.throws(() => fromGift('1,2,3\n4,5,6', [1]), /strings have 1 LEDs together.*file has 2/);
   for (const lengths of [[], [2, 0], [1.5, 0.5], [3, -1]]) assert.throws(() => fromGift('1,2,3\n4,5,6', lengths), /length of every string/);
 });
+
+test('a file made to be slow is read quickly', () => {
+  const blanks = ' '.repeat(200000), from = performance.now();
+  assert.throws(() => fromGift(`1,2${blanks}x`), /line 1/);
+  assert.equal(fromGift(`(1,2,${blanks}3)`).strings[0].points.length, 1);
+  assert.equal(fromPixelblaze(`[[1,2,3]${'\n'.repeat(200000)}]`).strings[0].points.length, 1);
+  assert.throws(() => fromPixelblaze(`[${',\t'.repeat(100000)}`), /Pixelblaze/);
+  assert.ok(performance.now() - from < 2000);
+});

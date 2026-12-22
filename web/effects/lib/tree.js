@@ -26,6 +26,9 @@ export let REACH = 0;
  * grows: this is added to the square of its size. 0 on the standard tree. */
 export let WIDENING = 0;
 
+/** More LEDs than anybody hangs on a tree; a file with more is a mistake or a trap. */
+const MOST_LEDS = 10000;
+
 let first = [];        // the number of each string's first LED
 let spacing = [];      // the average distance between neighbours on each string
 let radii = [];        // the tree's radius at 101 heights
@@ -39,6 +42,7 @@ export function standard(layout) {
   const points = [...new Map(layout.strings.flatMap(s => s.points).map(p => [p.join(), p])).values()];
   const cx = points.reduce((a, p) => a + p[0], 0) / points.length, cy = points.reduce((a, p) => a + p[1], 0) / points.length;
   const z0 = Math.min(...points.map(p => p[2])), scale = ZTOP / ((Math.max(...points.map(p => p[2])) - z0) || 1);
+  if (!Number.isFinite(scale)) throw new Error('this layout is too small to be a tree');
   return layout.strings.map(s => s.points.map(p => {
     const x = (p[0] - cx) * scale, y = (p[1] - cy) * scale, z = (p[2] - z0) * scale;
     return [z / ZTOP, mod(Math.atan2(y, x), TAU), x, y, z];
@@ -71,6 +75,10 @@ function refuseBad(layout) {
   if (!Array.isArray(layout?.strings) || !layout.strings.length) throw new Error('a layout needs at least one string');
   layout.strings.forEach((s, k) => {
     if (!Array.isArray(s?.points)) throw new Error(`string ${k + 1} of the layout has no points`);
+  });
+  const leds = layout.strings.reduce((sum, s) => sum + s.points.length, 0);
+  if (leds > MOST_LEDS) throw new Error(`this layout has ${leds} LEDs; ${MOST_LEDS} is the most`);
+  layout.strings.forEach((s, k) => {
     s.points.forEach((P, i) => {
       if (!Array.isArray(P) || P.length < 3 || !P.slice(0, 3).every(Number.isFinite)) throw new Error(`LED ${i + 1} of string ${k + 1} has no proper place: three numbers are needed`);
     });

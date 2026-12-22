@@ -38,7 +38,8 @@ export function fromGift(text, lengths) {
   const lines = plain(text).split(/\r\n|\r|\n/), points = [];
   let columns = null;
   lines.forEach((raw, i) => {
-    let line = raw.trim().replace(/^[[(]\s*|\s*[\])],?$/g, '');
+    let line = raw.trim();
+    if (/^[[(]/.test(line)) line = line.slice(1).replace(/[\])],?$/, '').trim();
     if (!line || /^(#|\/\/)/.test(line)) return;
     if (line.includes(';')) line = line.replace(/,/g, '.');                 // 0,5;1,2;3 from a table in some languages
     const cells = line.split(/\s*[,;\t]\s*|\s+/).filter((c, k, all) => c || k < all.length - 1);
@@ -62,7 +63,7 @@ export function fromPixelblaze(text, lengths) {
   const source = plain(text).trim();
   if (/^(function|\(|\w+\s*=>)/.test(source)) throw new Error('this Pixelblaze map is a program; only a list of places can be read');
   let list;
-  try { list = JSON.parse(source.replace(/^\s*\/\/.*$/gm, '').replace(/,(\s*\])/g, '$1')); } catch { throw new Error('this is not a Pixelblaze map: a JSON list of [x, y, z] is needed'); }
+  try { list = JSON.parse(source.replace(/^[ \t]*\/\/.*$/gm, '').replace(/,(\s*\])/g, '$1')); } catch { throw new Error('this is not a Pixelblaze map: a JSON list of [x, y, z] is needed'); }
   if (!Array.isArray(list)) throw new Error('this is not a Pixelblaze map: a JSON list of [x, y, z] is needed');
   list.forEach((P, i) => {
     if (!Array.isArray(P) || P.length !== 3 || !P.every(Number.isFinite)) throw new Error(`entry ${i + 1} is not the place of an LED, three numbers [x, y, z]: ${shorten(JSON.stringify(P) ?? '')}`);

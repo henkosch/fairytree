@@ -101,7 +101,8 @@ test('a bad layout is refused and the tree stays', () => {
   useTree(TREES['1x50']);
   const before = strings();
   const bad = [null, {}, { strings: [] }, { strings: [{ points: [] }] }, { strings: [{}] }, { strings: [{ points: [[1, 2]] }] },
-    { strings: [{ points: [[1, 2, NaN]] }] }, { strings: [{ points: [[1, '2', 3]] }] }, { strings: [{ points: [[1, 2, Infinity]] }] }];
+    { strings: [{ points: [[1, 2, NaN]] }] }, { strings: [{ points: [[1, '2', 3]] }] }, { strings: [{ points: [[1, 2, Infinity]] }] },
+    { strings: [{ points: [[0, 0, 0], [0, 0, 1e-320]] }] }, { strings: [{ points: Array.from({ length: 150000 }, (_, i) => [0, 0, i]) }] }];
   for (const layout of bad) assert.throws(() => useTree(layout), /layout|LED/);
   assert.equal(strings(), before);
 });
