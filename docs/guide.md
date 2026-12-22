@@ -19,6 +19,8 @@ Open the page in the browser of any phone or computer on the same network, at `h
 - **Cards:** every effect has a short video and a description.
 - **The menu** (three lines) holds everything else. The language is chosen beside it.
 
+![The page on a phone: the tree at the top, the cards below; beside it the panel Colours and tempo](pictures/phone.jpg)
+
 Everybody controls the same tree. When somebody else changes the effect, your screen follows.
 
 ## Choosing an effect
@@ -134,6 +136,8 @@ Fast flashing can trigger seizures in people with photosensitive epilepsy. The p
 Under **Flashing effects** you can choose **Never play flashing effects**. Their cards then disappear, and nothing can start them: not by hand, not by the timetable, not from another phone. The measurement is a help, not a medical guarantee.
 
 ## Sharing and video
+
+![The link for sharing, on the page](pictures/guide-share.jpg)
 
 - **Share** makes a link to the effect on the screen, with its colours and tempo. The link opens the online demo, so it also works for people who have not installed the program. Nobody can control your tree with it.
 - **Video:** the camera button records seven seconds of the 3D tree, which you can save. For effects of your own it also becomes the video of the card, if the computer has ffmpeg.

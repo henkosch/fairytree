@@ -19,6 +19,8 @@ A felület bármelyik, ugyanazon a hálózaton lévő telefonról vagy számít�
 - **Kártyák:** minden effektnek van egy rövid videója és leírása.
 - **Menü** (a három vonal): itt található a többi funkció. A nyelv is a menü mellett választható.
 
+![A felület telefonon: felül a fa, alatta a kártyák, mellette a Színek és tempó panel](pictures/phone.hu.jpg)
+
 Mindenki ugyanazt a fát vezérli. Ha valaki más vált effektet, az a többiek képernyőjén is megjelenik.
 
 ## Effekt választása
@@ -134,6 +136,8 @@ A gyors villogás fényérzékeny epilepsziában rohamot válthat ki. A program 
 A **Villogó effektek** menüpontban bekapcsolható, hogy **soha ne menjen villogó effekt**. Ekkor ezek a kártyák eltűnnek, és semmilyen módon nem indíthatók el: sem kézzel, sem időzítéssel, sem másik telefonról. A mérés segítség, nem orvosi garancia.
 
 ## Megosztás és videó
+
+![A megosztás linkje az oldalon](pictures/guide-share.hu.jpg)
 
 - **Megosztás:** linket készít az éppen látható effektről, a beállított színekkel és tempóval együtt. A link az online demót nyitja meg, így annak is működik, akinek nincs telepítve a program. A te fádat senki nem tudja vele vezérelni.
 - **Videó:** a kamera ikon hét másodperces felvételt készít a 3D-s fáról, amelyet elmenthetsz. Saját effektnél ez lesz a kártya videója is, ha a gépen van ffmpeg.
