@@ -1,0 +1,36 @@
+# Support for your own lights
+
+A driver is one file. It says how to find the lights, how to send them a picture, and how to ask if they are well. Everything else (pace, fades, colours of the effects, finding them again after a power cut) is done for you.
+
+1. Copy `drivers/_template.js` to `drivers/mylights.js` and give it an `id` and a `name`. Every file in `drivers/` is found at the next start, except those beginning with an underscore.
+2. Write `open`: it gets the string's entry from `data/strings.json` and returns the string. `paint` is the heart of it: a `Uint8Array` with red, green and blue for each LED, in the order of the wire.
+3. Put your lights into `data/strings.json`:
+   ```json
+   [{ "name": "Tree", "driver": "mylights", "address": "192.0.2.20", "leds": 150 }]
+   ```
+4. Add a line for it to `tests/drivers.test.js` and run `npm test`. The shared test checks everything the program relies on.
+5. Start the server. `http://localhost:8765/api/state` tells how the lights are, `http://localhost:8765/api/log` what happened.
+
+The exact contract is in [architecture.md](architecture.md#driver-one-kind-of-lights).
+
+## What to measure
+
+- **How many frames a second they really take.** Many lights accept more than they show, and drop the rest. Try 30, then watch a moving effect: if it stutters, set `fps` lower.
+- **Their dark end.** Play the `levels` pattern: blocks of LEDs at 1, 2, 3, ... of each colour. If red is dark up to 2 while green already lights at 1, dim colours turn green. `correct` in `drivers/govee.js` shows a cure. Add `"raw": true` to the string's entry while you measure.
+- **The colour order.** If red shows as green, swap the bytes in `paint`. Frames are always red, green, blue.
+- **What a power cut does.** If the lights answer again but play their own programs, let `health` say `ready: false`; then `start` is called.
+
+## Does it fit other lights?
+
+Before the contract was settled it was held against two other kinds, on paper. Nobody has tried them with this program yet; if you have such lights, you are very welcome.
+
+| | WLED | Twinkly |
+|---|---|---|
+| `discover` | mDNS (`_wled._tcp`), then `/json/info` for the LED count; the MAC address is the `id` | a UDP broadcast, then `/xled/v1/gestalt` for the LED count and the `id` |
+| `start` | `POST /json/state` with `on` | log in, then switch to real-time mode |
+| `paint` | DDP over UDP, 480 LEDs in a packet | UDP packets of 900 bytes, with the token of the login |
+| `health` | `/json/info`; `live` says if it shows our frames, which is `ready` | read the mode; anything but real-time is `ready: false`. The login runs out after a while, then `start` logs in again |
+| `stop` | nothing: it goes back by itself | switch back to the mode it was in |
+| `points` | not known | the layout measured with their own app |
+
+Supervisor and player each open the string, so with Twinkly both would log in. Whether an older login stays valid then has to be tried first.
