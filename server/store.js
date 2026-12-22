@@ -19,13 +19,16 @@ const EMPTY = {
   settings: {},
   show: null,
 };
+const isObject = v => !!v && typeof v === 'object' && !Array.isArray(v);
+const isPoint = p => Array.isArray(p) && p.length === 3 && p.every(Number.isFinite);
 /** Whether a file holds what it should, as far as the others rely on it. */
 function good(name, value) {
   if (value === null) return EMPTY[name] === null;
-  if (!value || typeof value !== 'object') return false;
-  if (name === 'layout') return Array.isArray(value.strings) && value.strings.every(s => Array.isArray(s?.points));
+  if (Array.isArray(EMPTY[name])) return Array.isArray(value) && value.every(isObject);
+  if (!isObject(value)) return false;
+  if (name === 'layout') return Array.isArray(value.strings) && value.strings.length > 0 && value.strings.every(s => Array.isArray(s?.points) && s.points.length > 0 && s.points.every(isPoint));
   if (name === 'favourites') return Array.isArray(value.groups) && value.groups.every(g => Array.isArray(g?.shows));
-  return Array.isArray(value) === Array.isArray(EMPTY[name]);
+  return true;
 }
 
 export function openStore(folder) {
@@ -34,7 +37,7 @@ export function openStore(folder) {
   /** { value }, or null if the file is damaged, or undefined if there is none. */
   function load(name, file) {
     let text;
-    try { text = fs.readFileSync(file, 'utf8'); } catch (e) { if (e.code === 'ENOENT') return undefined; throw e; }
+    try { text = fs.readFileSync(file, 'utf8'); } catch (e) { return e.code === 'ENOENT' ? undefined : null; }
     try { const value = JSON.parse(text.replace(/^\uFEFF/, '')); if (good(name, value)) return { value }; } catch (e) { /* damaged */ }
     return null;
   }
@@ -43,22 +46,25 @@ export function openStore(folder) {
     const file = place(name), now = load(name, file);
     if (now) return now.value;
     if (now === null) {
-      // Kept for its owner: it may be an edit by hand with a comma missing.
-      fs.copyFileSync(file, file + '.damaged');
       const before = load(name, file + '.bak');
-      log(`${name}.json is damaged (kept as ${name}.json.damaged),`, before ? 'using the copy before it' : 'starting without it');
-      if (before) { replace(file, before.value); return before.value; }
+      // Without the settings nobody would know that there is a password.
+      if (name === 'settings' && !before) throw new Error('settings.json is damaged and has no copy: repair it or delete it');
+      log(`${name}.json is damaged,`, before ? 'using the copy before it' : 'going on without it');
+      try {
+        // Kept for its owner: it may be an edit by hand with a comma missing.
+        fs.copyFileSync(file, file + '.damaged');
+        if (before) replace(file, before.value);
+      } catch (e) { log(`${name}.json cannot be repaired:`, e.message); }
+      if (before) return before.value;
     }
     return structuredClone(EMPTY[name]);
   }
 
   function write(name, value) {
     fs.mkdirSync(folder, { recursive: true });
-    const file = place(name);
-    if (fs.existsSync(file)) {
-      fs.copyFileSync(file, file + '.bak.tmp');
-      rename(file + '.bak.tmp', file + '.bak');
-    }
+    const file = place(name), before = load(name, file);
+    // Only a whole file may take the place of the copy.
+    if (before) replace(file + '.bak', before.value);
     replace(file, value);
   }
 
@@ -73,7 +79,16 @@ export function openStore(folder) {
 
 function replace(file, value) {
   const out = fs.openSync(file + '.tmp', 'w');
-  try { fs.writeSync(out, JSON.stringify(value, null, 2) + '\n'); fs.fsyncSync(out); } finally { fs.closeSync(out); }
+  try {
+    // Until all of it is written, or an error: on a full disk one write may store only a part.
+    fs.writeFileSync(out, Buffer.from(JSON.stringify(value, null, 2) + '\n'));
+    fs.fsyncSync(out);
+  } catch (e) {
+    fs.closeSync(out);
+    fs.rmSync(file + '.tmp', { force: true });
+    throw e;
+  }
+  fs.closeSync(out);
   rename(file + '.tmp', file);
 }
 /** Windows refuses to replace a file that somebody (a virus scanner, a backup) is reading: wait for them a little. */

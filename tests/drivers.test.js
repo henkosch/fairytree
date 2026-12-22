@@ -35,8 +35,9 @@ test('drivers are found by themselves, and a broken one does not stop the others
   fs.writeFileSync(path.join(folder, 'package.json'), '{"type":"module"}');
   fs.writeFileSync(path.join(folder, 'broken.js'), 'export default {');
   fs.writeFileSync(path.join(folder, 'mine.js'), 'export default { id: "mine" }');
-  assert.deepEqual((await findDrivers(folder, m => said.push(m))).map(d => d.id), ['mine']);
+  assert.deepEqual((await findDrivers(m => said.push(m), [folder, path.join(folder, 'nowhere')])).map(d => d.id), ['mine']);
   assert.match(said[0], /broken\.js/);
+  assert.match(said[1], /nowhere/);
   fs.rmSync(folder, { recursive: true });
 });
 

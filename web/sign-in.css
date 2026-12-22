@@ -1,0 +1,14 @@
+/* The sign-in page (server/sign-in.js). Stands alone, in the page's colours. */
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;min-height:100svh;display:grid;place-items:center;padding:20px;background:#0d1511;color:#efe9dc;font:16px/1.5 system-ui,sans-serif}
+form{width:100%;max-width:340px;display:grid;gap:10px;background:#14201a;border:1px solid #24342b;border-radius:14px;padding:24px 20px}
+h1{font:600 26px/1.15 Georgia,serif;margin:0}
+p{margin:0;color:#a6b2a7}
+label{margin-top:8px;font-weight:600}
+input,button{font:inherit;min-height:46px;border-radius:10px;width:100%}
+input{color:inherit;background:#0d1511;border:1px solid #6b7f72;padding:0 12px}
+button{cursor:pointer;color:#fff;background:#b52f38;border:1px solid #d8434b;font-weight:600}
+:focus-visible{outline:2px solid #f3c68a;outline-offset:2px}
+#note{color:#ffb4a8}
+#note:empty{display:none}
