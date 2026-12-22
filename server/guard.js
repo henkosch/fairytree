@@ -17,6 +17,8 @@ export const HEADERS = {
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'same-origin',
   'Cross-Origin-Resource-Policy': 'same-origin',
+  // So tools/install.js knows whom it reached.
+  Server: 'magic-fairy-tree',
 };
 
 const own = os.hostname().toLowerCase();

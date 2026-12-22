@@ -14,7 +14,7 @@ const ROOT = fs.mkdtempSync(path.join(os.tmpdir(), 'tree-store-'));
 after(() => fs.rmSync(ROOT, { recursive: true, force: true }));
 let count = 0;
 const fresh = () => path.join(ROOT, String(++count));
-const known = () => true;
+const known = id => ({ id, effect: { id, defaults: {} }, params: {} });
 
 test('a new folder is empty, and reading does not change that', () => {
   const folder = fresh(), store = openStore(folder);
@@ -137,7 +137,7 @@ test('the show survives a restart, and goes on where it was', () => {
   const show = openShow(store, known), { id, params, start } = show.forPlayers();
   assert.deepEqual([id, params], ['aurora', { speed: 2 }]);
   assert.ok(Math.abs(now() - start - 60) < 1);
-  assert.equal(openShow(store, other => other !== 'aurora').get().id, 'candles', 'an effect that is gone');
+  assert.equal(openShow(store, id => id !== 'aurora' && known(id)).get().id, 'candles', 'an effect that is gone');
 });
 
 test('tuning keeps the start, and is saved a moment later', () => {

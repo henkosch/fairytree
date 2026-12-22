@@ -4,14 +4,17 @@
  */
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
 
 if (process.env.GITHUB_ACTIONS !== 'true' || !process.env.RUNNER_TEMP) throw new Error('not on a computer that somebody uses');
 
 const PORT = '8765', WINDOWS = process.platform === 'win32';
 const pause = ms => new Promise(r => setTimeout(r, ms));
 const out = (program, ...args) => spawnSync(program, args, { encoding: 'utf8' }).stdout.trim();
+let folder = process.cwd();
 function tool(...args) {
-  const done = spawnSync(process.execPath, ['tools/install.js', ...args], { encoding: 'utf8' });
+  const done = spawnSync(process.execPath, ['tools/install.js', ...args], { encoding: 'utf8', cwd: folder });
   console.log(`--- ${args.join(' ')}: ${done.status}\n${done.stdout}${done.stderr}`);
   return done.status;
 }
@@ -43,6 +46,14 @@ assert.equal(tool('status'), 0);
 assert.equal(tool('install'), 0, 'once more, as after an update');
 await eventually('it plays', playing);
 assert.equal(running('server.js').length, 1);
+
+// An update from a zip is a new folder. The old one must not go on beside it.
+folder = path.join(process.env.RUNNER_TEMP, 'a new folder');
+fs.cpSync(process.cwd(), folder, { recursive: true, filter: f => !/[\\/]\.git$/.test(f) });
+if (process.getuid?.() === 0) spawnSync('chown', ['-R', `${process.env.SUDO_UID}:${process.env.SUDO_GID}`, folder]);
+assert.equal(tool('install'), 0, 'from a new folder');
+await eventually('it plays', playing);
+await eventually('only the new one', () => running('server.js').length === 1 && running('a new folder').length > 0);
 
 assert.equal(tool('remove'), 0);
 await eventually('all is gone', async () => !running('server.js').length && !running('player.js').length && !await state());

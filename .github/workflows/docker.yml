@@ -21,9 +21,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
-      # Run the image that was built here, and never the published one.
       COMPOSE: docker compose --progress quiet
-      DOCKER_DEFAULT_PLATFORM: ${{ matrix.platform }}
     steps:
       - uses: actions/checkout@v4
       - uses: docker/setup-qemu-action@v3
@@ -36,6 +34,8 @@ jobs:
           tags: ${{ env.IMAGE }}:latest
           cache-from: type=gha,scope=${{ matrix.platform }}
           cache-to: type=gha,scope=${{ matrix.platform }},mode=max
+      # Only now: before, it would also have meant the tools that build the image.
+      - run: echo "DOCKER_DEFAULT_PLATFORM=${{ matrix.platform }}" >> "$GITHUB_ENV"
       - name: It starts and plays on simulated strings
         run: |
           docker image inspect --format '{{.Architecture}} {{.Size}}' $IMAGE

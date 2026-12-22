@@ -5,6 +5,9 @@
  */
 const PANELS = [
   { id: 'setup', needs: 'setup' },
+  { id: 'timetable', needs: 'timetable' },
+  { id: 'groups' },
+  { id: 'flashing' },
 ];
 export const offered = can => PANELS.filter(p => !p.needs || can[p.needs]);
 

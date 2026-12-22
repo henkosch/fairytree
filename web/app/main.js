@@ -7,7 +7,10 @@ import { find, shows } from './catalogue.js';
 import { connect } from './connection.js';
 import { createCards } from './cards.js';
 import { memory } from './storage.js';
-import { changed, fromLink, same, tidy, toLink } from './settings.js';
+import { changed, fromLink, same, settings, tidy, toLink } from './settings.js';
+import { asShow } from './book.js';
+import { createLights } from './lights.js';
+import { groupName, titleOf } from './names.js';
 import { createView } from './view3d.js';
 import { canFilm, film } from './film.js';
 import * as i18n from './i18n.js';
@@ -26,7 +29,7 @@ const nothing = () => {};
 let view;
 try { view = createView($('tree')); } catch (e) {
   // No 3D here: the rest of the page still works, and so does the real tree.
-  view = { play: nothing, setLayout: nothing, look: nothing, lookFrom: nothing, pause: nothing, film: nothing, seconds: () => 0, paused: false, ready: async () => {} };
+  view = { play: nothing, setLayout: nothing, look: nothing, lookFrom: nothing, dim: nothing, pause: nothing, film: nothing, seconds: () => 0, paused: false, ready: async () => {} };
   $('no3d').hidden = false;
 }
 window.view3d = view;            // for looking around from the console
@@ -36,40 +39,52 @@ view.look(RECORD ? {} : memory.get('look'));
 // -------------------------------------------------------------- what is shown
 // `here` plays on the screen, `state` is what the connection last said.
 const DARK = { id: null, defaults: {}, colors: (t, p) => strings()[p.string - 1].map(() => [0, 0, 0]) };
-let here = { id: null, effect: DARK, params: {} }, state = null, connection = null;
+// A show is { id, effect, base, params, name }: `base` is what a profile makes of
+// the effect's settings, `params` only what was tuned on top of that.
+const OFF = { id: null, effect: DARK, base: {}, params: {} };
+let here = OFF, state = null, connection = null;
 let onlyHere = false;            // whether the real tree is left alone
 let filming = null;              // ends the film when aborted
-const watchers = new Set();
+let cards = null, lights = null; // what stands beside the tree, once its texts are there
+const watchers = new Set(), listeners = new Set();
 const treePlays = () => !!connection?.can.tree;
-/** All that a show changes on its effect: a profile's settings, and what was tuned on top. */
-const settingsOf = ({ id, params }) => ({ ...find(id)?.params, ...params });
 const inStep = () => !treePlays() || !onlyHere;      // the screen and the tree show the same
 
+/** Which show with which changes, or null if there is none. */
+function meant(id, params) {
+  if (id === null) return OFF;
+  const show = find(id);
+  return show && { id, effect: show.effect, base: show.params, name: show.name, params: tidy(params, show.effect.defaults, { ...show.effect.defaults, ...show.params }) };
+}
+const playHere = options => view.play(here.effect, { ...here.base, ...here.params }, options);
 function setHere(id, params, options) {
-  const show = id === null ? { id: null, effect: DARK, params: {} } : find(id);
+  const show = meant(id, params);
   if (!show) return;
   filming?.abort();
-  here = { id, effect: show.effect, params: tidy(params, show.effect.defaults) };
-  view.play(here.effect, settingsOf(here), options);
+  here = show;
+  playHere(options);
   for (const tell of watchers) tell(here);
   redraw();
 }
 async function tellTree() {
   if (!inStep()) return;
-  try { await connection.show(here.id, here.params); say(''); } catch (e) { say(t('ui.tree_refused')); }
+  try { await connection.show(here.id, here.params); say(''); } catch (e) { say(t(e.reason === 'flashing' ? 'ui.no_flashing' : 'ui.tree_refused')); }
 }
-/** A card was tapped: with the colours this browser last gave it. */
+/** A card was tapped: an effect with the colours this browser last gave it, a profile as it was saved. */
 function choose(id) {
   if (location.hash) history.replaceState(history.state, '', location.pathname + location.search);
   setHere(id, memory.get('tuned')[id], { at: here.id === id ? undefined : 0 });
   tellTree();
 }
+function remember(id, params) {
+  const { [id]: was, ...tuned } = memory.get('tuned');
+  memory.set({ tuned: Object.keys(params).length && !find(id)?.name ? { ...tuned, [id]: params } : tuned });
+}
 /** New parameters for what plays, from the tuning panel. */
 function change(params) {
   here = { ...here, params };
-  view.play(here.effect, settingsOf(here));
-  const tuned = { ...memory.get('tuned') }; delete tuned[here.id];
-  memory.set({ tuned: Object.keys(params).length ? { ...tuned, [here.id]: params } : tuned });
+  playHere();
+  remember(here.id, params);
   tellTree(); redraw();
 }
 /** For the panels: what plays, and ways to change it. */
@@ -77,25 +92,40 @@ const page = {
   current: () => here, change, leave: () => leaveTool(), title: id => titleOf(id), play: (id, params) => { setHere(id, params, {}); tellTree(); },
   /** tell(show) whenever something else plays, or it was tuned from elsewhere. Returns a function that ends it. */
   watch(tell) { watchers.add(tell); return () => watchers.delete(tell); },
+  /** What plays goes on under another name: it was just saved as that profile. */
+  become(id) {
+    const show = meant(id, {});
+    if (!show) return;
+    if (here.id !== id) remember(here.id, {});
+    here = show; playHere();
+    for (const tell of watchers) tell(here);
+    redraw();
+  },
+  /** What the connection last said, and tell(state) whenever it says something. */
+  state: () => state,
+  listen(tell) { listeners.add(tell); return () => listeners.delete(tell); },
 };
 
 /** The connection's news. The screen follows the real tree, in step with it,
  * except while it stands still or is filmed. A visit always starts with
  * something to see, also when only here, or when the lights are off. */
 function follow(now) {
-  const before = state?.show.id ?? null; state = now;
-  const { id, params, seconds } = state.show, show = id === null ? { effect: DARK } : find(id);
-  if (here.id === null && id === null) setHere(FIRST, {}, { at: 0 });
+  const first = !state, before = state?.show.id ?? null; state = now;
+  if (!lights?.held()) view.dim(state.brightness / 100);
+  // The profile that plays was changed or removed, perhaps on another phone.
+  if (here.id !== null && !find(here.id)) { const { id } = here.effect; setHere(id, asShow(settings(here), find(id)), {}); }
+  else if (here.id !== null && !same(find(here.id).params, here.base)) setHere(here.id, here.params, {});
+  const { id, params, seconds, fade_s } = state.show, show = meant(id, params);
+  if (first && here.id === null && id === null) setHere(FIRST, {}, { at: 0 });
   else if (show && !view.paused && !filming && (inStep() || here.id === null) && !(id === null && before === null)) {
-    const theirs = tidy(params, show.effect.defaults);
-    if (id !== here.id || !same(theirs, here.params)) setHere(id, theirs, { at: seconds });
-    else if (treePlays() && Math.abs(view.seconds() - seconds) > 0.35) view.play(here.effect, settingsOf(here), { at: seconds });
+    if (id !== here.id || !same(show.params, here.params)) setHere(id, params, { at: seconds, blend: id === here.id ? undefined : fade_s });
+    else if (treePlays() && Math.abs(view.seconds() - seconds) > 0.35) playHere({ at: seconds });
   }
   redraw();
+  for (const tell of listeners) tell(state);
 }
 
 // ----------------------------------------------------------------- the texts
-const titleOf = id => (id === null ? t('ui.dark') : find(id) ? t(`effects.${id}.title`) : t('ui.something_else'));
 let said = '', unsay = 0;
 /** What went wrong, for a while: the next try may do better. */
 function say(text) {
@@ -103,11 +133,16 @@ function say(text) {
   if (text !== said) { said = text; redraw(); }
 }
 
+/** The group whose cards are shown when only favourites are. */
+const chosenGroup = () => state?.groups.find(g => g.id === memory.get('group')) || state?.groups[0];
+
 function redraw() {
   if (!cards) return;
-  const real = treePlays(), tree = real ? state.show.id : null, favourites = state?.favourites || [], rotating = !!state?.rotate;
-  $('now').textContent = titleOf(here.id);
-  $('elsewhere').textContent = real && tree !== here.id ? (tree === null ? t('ui.tree_dark') : t('ui.on_tree_now', { title: titleOf(tree) })) : rotating ? t('ui.taking_turns') : '';
+  const real = treePlays(), tree = real ? state.show.id : null, favourites = state?.favourites || [], groups = state?.groups || [];
+  const group = chosenGroup(), takes = state?.rotate ? groups.find(g => g.id === state.group) : null, rotating = !!takes && takes === group;
+  if (state) lights.show(state);
+  $('now').textContent = here.name || titleOf(here.id);
+  $('elsewhere').textContent = real && tree !== here.id ? (tree === null ? t('ui.tree_dark') : t('ui.on_tree_now', { title: titleOf(tree) })) : takes ? t('ui.taking_turns', { group: groupName(takes) }) : '';
   $('where').hidden = !real;
   $('together').setAttribute('aria-pressed', !onlyHere); $('only').setAttribute('aria-pressed', onlyHere);
   $('tune').classList.toggle('changed', !!Object.keys(here.params).length);
@@ -123,11 +158,22 @@ function redraw() {
   const mood = memory.get('mood'), onlyFavourites = memory.get('onlyFavourites');
   for (const b of $('moods').children) b.setAttribute('aria-pressed', b.dataset.mood === mood);
   $('favourites').setAttribute('aria-pressed', onlyFavourites);
-  $('turns').hidden = !onlyFavourites && !rotating;
-  $('rotate').setAttribute('aria-checked', rotating); $('rotate').disabled = favourites.length < 2 && !rotating;
-  $('turnsNote').textContent = t(rotating ? 'ui.turns_on' : favourites.length < 2 ? 'ui.turns_few' : 'ui.turns_off');
-  const count = cards.draw({ mood, onlyFavourites, favourites, here: here.id, tree });
+  $('groups').hidden = !onlyFavourites || !group;
+  $('turns').hidden = !onlyFavourites || !group?.shows.length;
+  if (group) {
+    const names = groups.map(g => [g.id, groupName(g)]);
+    if ($('groups').dataset.names !== JSON.stringify(names)) {
+      $('groups').dataset.names = JSON.stringify(names);
+      $('groups').replaceChildren(...names.map(([id, name]) => Object.assign(document.createElement('button'), { type: 'button', textContent: name, value: id })));
+    }
+    for (const b of $('groups').children) b.setAttribute('aria-pressed', b.value === group.id);
+    const few = group.shows.filter(id => find(id)).length < 2;
+    $('rotate').setAttribute('aria-checked', rotating); $('rotate').disabled = few && !rotating;
+    $('turnsNote').textContent = t(few && !rotating ? 'ui.turns_few' : 'ui.turns_every');
+  }
+  const count = cards.draw({ shows: shows(), mood, only: onlyFavourites && group ? group.shows : null, flashing: state?.flashing !== false, favourites, here: here.id, tree });
   $('none').hidden = count > 0;
+  if (!count) $('none').textContent = t(!onlyFavourites || group?.id === 'favourites' ? 'ui.none_yet' : 'ui.group_empty');
   showPause();
   if ($('sharedLink').value !== linkOf(here)) $('shared').hidden = true;
   if (signOut !== !!state?.password) { signOut = !signOut; fillMenu(); }
@@ -135,7 +181,7 @@ function redraw() {
 function write() {
   i18n.fill(document);
   for (const b of $('languages').children) b.setAttribute('aria-pressed', b.lang === i18n.current());
-  cards.write();
+  cards.write(); lights.write();
   redraw();
 }
 
@@ -193,9 +239,10 @@ function full(on) {
   if (on) document.documentElement.requestFullscreen?.().catch(nothing);
   else if (document.fullscreenElement) document.exitFullscreen().catch(nothing);
 }
-const linkOf = ({ id, params }) => `${connection.can.clips ? PUBLIC : location.origin + location.pathname}#${toLink(id, params)}`;
+/** Nobody else has this profile: the link says what it is made of. */
+const linkOf = show => `${connection.can.clips ? PUBLIC : location.origin + location.pathname}#${toLink(show.effect.id, changed(settings(show), show.effect.defaults), show.name)}`;
 async function share() {
-  const url = linkOf(here), title = titleOf(here.id);
+  const url = linkOf(here), title = here.name || titleOf(here.id);
   if (navigator.share && matchMedia('(pointer: coarse)').matches) {
     try { await navigator.share({ title, text: t('ui.share_text', { title }), url }); return; } catch (e) { if (e.name === 'AbortError') return; }
   }
@@ -212,10 +259,10 @@ function playTogether(on) {
 // Seven seconds of what plays, filmed right here, from where the cards' videos are.
 const FILM_S = 7;
 /** A show's own video on the server, if it can keep one: only of profiles and recipes, as they are saved. */
-const isOwn = show => show.effect.id !== show.id && !Object.keys(show.params).length;
+const isOwn = show => !!find(show.id)?.name && !Object.keys(show.params).length;
 async function makeFilm() {
   if (filming) return filming.abort();
-  const box = $('filmed'), show = here, name = titleOf(show.id);
+  const box = $('filmed'), show = here, name = show.name || titleOf(show.id);
   box.hidden = false; $('filmFile').hidden = $('filmVideo').hidden = true;
   if (!canFilm(view.canvas)) { $('filmedText').textContent = t('ui.film_cannot'); return; }
   const mine = filming = new AbortController(), stop = () => mine.abort();
@@ -240,7 +287,7 @@ async function makeFilm() {
 }
 /** Where a show's video is: the built-in effects bring theirs, the server keeps those of the owner's shows. */
 function clipOf(id) {
-  if (find(id)?.effect.id === id) return { video: `clips/${id}.mp4`, still: `clips/${id}.jpg` };
+  if (find(id) && !find(id).name) return { video: `clips/${id}.mp4`, still: `clips/${id}.jpg` };
   const made = state?.clips?.[id];
   return made ? { video: `own-clips/${id}.mp4?${made}`, still: `own-clips/${id}.jpg?${made}` } : null;
 }
@@ -268,7 +315,8 @@ function wire() {
   $('only').onclick = () => playTogether(false);
   $('moods').onclick = e => { const b = e.target.closest('button'); if (b) { memory.set({ mood: b.dataset.mood }); redraw(); } };
   $('favourites').onclick = () => { memory.set({ onlyFavourites: !memory.get('onlyFavourites') }); redraw(); };
-  $('rotate').onclick = () => keep(connection.rotate(!state?.rotate));
+  $('groups').onclick = e => { const b = e.target.closest('button'); if (b) { memory.set({ group: b.value }); redraw(); } };
+  $('rotate').onclick = () => keep(connection.rotate($('rotate').getAttribute('aria-checked') !== 'true', chosenGroup().id));
   $('menuButton').onclick = () => toggleMenu($('menu').hidden);
   document.addEventListener('click', e => { if (!$('menu').hidden && !e.target.closest('#menu, #menuButton')) toggleMenu(false); });
   $('languages').onclick = async e => {
@@ -288,12 +336,12 @@ function openLink(blend) {
   if (!show) return false;
   onlyHere = true;
   setHere(show.id, link.for(show.effect.defaults), { at: 0, blend });
+  if (link.name && !show.name) here = { ...here, name: link.name };
   if (!treePlays()) tellTree();
   return true;
 }
 
 // ----------------------------------------------------------------- the start
-let cards = null;
 const texts = i18n.start();
 connection = await connect();
 if (RECORD) (await import('./record.js')).record(view, connection);
@@ -306,7 +354,14 @@ else {
   await texts;
   $('project').hidden = false; $('intro').hidden = connection.can.clips;
   for (const one of Object.keys(i18n.LANGUAGES)) $('languages').append(Object.assign(document.createElement('button'), { type: 'button', lang: one, textContent: one.toUpperCase(), title: i18n.LANGUAGES[one] }));
-  cards = createCards($('cards'), { shows: shows(), act: { play: choose, star: (id, on) => keep(connection.favourite(id, on)) }, clipOf, t });
+  lights = createLights($('lights'), { t, act: {
+    lights(now) {
+      if (now.brightness) view.dim(now.brightness / 100); else view.pause(false);
+      keep(connection.lights(now));
+    },
+    follow() { view.pause(false); keep(connection.timetable({ follow: true })); },
+  } });
+  cards = createCards($('cards'), { act: { play: choose, star: (id, on) => keep(connection.favourite(id, on)) }, clipOf, t });
   write(); wire();
   await fillMenu();
   document.body.classList.add('ready');

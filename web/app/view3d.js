@@ -13,6 +13,7 @@ import { drawer, strings, useTree } from '../effects/draw.js';
 import { FOLIAGE, LIGHTS, TONE, createLight } from './tree3d/light.js';
 import { CENTER, TINT_SCALE, fit, tinted } from './tree3d/fir.js';
 import { createBulbs } from './tree3d/bulbs.js';
+import { factor } from './dimmer.js';
 
 const FPS = 30;                   // the strings get this many frames a second, so the picture steps the same way
 const SWITCH_S = 3, TUNE_S = 0.4; // blending into another effect (as on the real tree), and into new settings
@@ -144,7 +145,7 @@ export function createView(box) {
     let i = 0;
     sizes.forEach((size, s) => {
       for (let k = 0; k < size; k++, i++) {
-        const [r, g, b] = pictures[s]?.[k] || [0, 0, 0], o = i * 3, q = i * 4;
+        const [r, g, b] = darker(pictures[s]?.[k] || [0, 0, 0]), o = i * 3, q = i * 4;
         lit[o] = r / 255; lit[o + 1] = g / 255; lit[o + 2] = b / 255;
         bulbs.set(i, lit[o], lit[o + 1], lit[o + 2]);
         ledPicture.image.data[q] = r; ledPicture.image.data[q + 1] = g; ledPicture.image.data[q + 2] = b;
@@ -153,6 +154,22 @@ export function createView(box) {
     ledPicture.needsUpdate = true;
     bulbs.changed();
     light.shine(lit);
+  }
+
+  // The overall brightness glides to a new level within a moment.
+  const DIM_S = 0.6;
+  let level = 1, dimming = null;
+  function dims() {
+    if (!dimming) return false;
+    const w = Math.min(1, (performance.now() / 1000 - dimming.from) / DIM_S);
+    level = dimming.was + (dimming.to - dimming.was) * w * w * (3 - 2 * w);
+    if (w === 1) dimming = null;
+    return true;
+  }
+  function darker(px) {
+    if (before || level >= 1) return px;           // a film shows it as it is
+    const by = factor(Math.max(px[0], px[1], px[2]), level);
+    return px.map(v => v * by);
   }
 
   // ------------------------------------------------------------- playback
@@ -184,7 +201,7 @@ export function createView(box) {
   function step() {
     if (!playing) return false;
     const frame = Math.floor((clock() - playing.start) * FPS);
-    if (frame === shownFrame) return false;
+    if (!dims() && frame === shownFrame) return false;
     shownFrame = frame;
     let pictures = frameOf(playing);
     if (leaving) {
@@ -226,7 +243,7 @@ export function createView(box) {
   // A slow phone gets fewer pixels, then fewer needles, until it keeps up.
   const LEVELS = [{ ratio: 2, share: 1 }, { ratio: 1.5, share: 1 }, { ratio: 1.25, share: 0.5 }, { ratio: 1, share: 0.5 }];
   const ratios = LEVELS.map(l => Math.min(devicePixelRatio, l.ratio));
-  let looked = {}, level = 0, last = 0, frames = 0, spent = 0;
+  let looked = {}, rung = 0, last = 0, frames = 0, spent = 0;
   const measureAgain = () => { last = frames = spent = 0; };
   document.addEventListener('visibilitychange', measureAgain);
   function keepPace(now) {
@@ -234,16 +251,16 @@ export function createView(box) {
     last = now;
     if (before || worker || pausedAt !== null) return measureAgain();     // still growing, or standing still
     if (frames < 45 && spent < 2500) return;
-    if (spent / frames > 45 && level < LEVELS.length - 1) {
-      do level++; while (level < LEVELS.length - 1 && ratios[level] === ratios[level - 1] && LEVELS[level].share === LEVELS[level - 1].share);
-      share = LEVELS[level].share; thin(); resize();
+    if (spent / frames > 45 && rung < LEVELS.length - 1) {
+      do rung++; while (rung < LEVELS.length - 1 && ratios[rung] === ratios[rung - 1] && LEVELS[rung].share === LEVELS[rung - 1].share);
+      share = LEVELS[rung].share; thin(); resize();
     }
     measureAgain();
   }
   function resize() {
     const w = before ? FILM.width : box.clientWidth, h = before ? FILM.height : box.clientHeight;
     if (!w || !h || !bulbs) return;
-    renderer.setPixelRatio(before ? 1 : ratios[level]);
+    renderer.setPixelRatio(before ? 1 : ratios[rung]);
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     // On a narrow screen look wider, so the whole tree stays in the picture.
@@ -281,6 +298,8 @@ export function createView(box) {
       if (on) pausedAt = performance.now(); else resume();
       shownFrame = null;
     },
+    /** The overall brightness, 0..1. */
+    dim(to) { if (to !== (dimming?.to ?? level)) dimming = { was: level, to, from: performance.now() / 1000 }; },
     /** The bare tree, always from the same place and in the same size, until it is switched off. */
     film(on) {
       if (on === !!before) return;

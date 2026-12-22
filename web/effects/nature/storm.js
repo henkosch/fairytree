@@ -44,6 +44,7 @@ function storm(t, p) {
 
 export default {
   id: 'storm',
+  flashes: true,
   defaults: STORM,
   colors: storm,
 };

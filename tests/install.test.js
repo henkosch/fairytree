@@ -40,6 +40,7 @@ test('Windows: a task without a time limit, at normal priority, also on battery'
     '&quot;C:\\Trees &amp; lights\\tools\\windows-start.wsf&quot; &quot;C:\\Program Files\\nodejs\\node.exe&quot; &quot;C:\\Trees &amp; lights\\server.js&quot;']) assert.ok(text.includes(part), part);
   assert.ok(!mine.start.some(c => c[0] === 'netsh'), 'without administrator rights the firewall is left alone');
   assert.equal(mine.log, 'C:\\log.txt');
+  assert.ok(mine.stop.find(c => c[0] === 'powershell').at(-1).includes("-like '*\\tools\\windows-start.wsf*'"), 'of any folder');
 
   const boot = planFor('win32', { ...settings, me: { user: 'PC\\me', home: 'C:\\Users\\me', admin: true } });
   assert.ok(boot.files[0].text.includes('<BootTrigger>') && boot.files[0].text.includes('S4U'));

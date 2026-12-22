@@ -125,11 +125,11 @@ test('clips of own shows go into the data folder', { skip: !ffmpeg && 'no ffmpeg
   const film = path.join(DATA, 'film.webm');
   spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc=size=90x120:rate=30:duration=3', film]);
   const send = id => fetch(`${tree.url}api/clip?id=${encodeURIComponent(id)}`, { method: 'POST', headers: { 'Content-Type': 'video/webm' }, body: fs.readFileSync(film) });
-  fs.writeFileSync(path.join(DATA, 'profiles.json'), JSON.stringify([{ id: 'p-mine', name: 'x', effect: 'candles', params: {} }, { id: '../evil', name: 'x', effect: 'candles', params: {} }]));
+  const { saved } = await tree.post('profile', { name: 'x', effect: 'candles', params: {} });
   for (const id of ['p-other', '../evil', '']) assert.equal((await send(id)).status, 400, id);
-  assert.equal((await send('p-mine')).status, 200);
-  assert.deepEqual(fs.readdirSync(path.join(DATA, 'clips')).sort(), ['p-mine.jpg', 'p-mine.mp4']);
-  const clip = await fetch(tree.url + 'own-clips/p-mine.mp4', { headers: { range: 'bytes=0-99' } });
+  assert.equal((await send(saved)).status, 200);
+  assert.deepEqual(fs.readdirSync(path.join(DATA, 'clips')).sort(), [saved + '.jpg', saved + '.mp4']);
+  const clip = await fetch(tree.url + 'own-clips/' + saved + '.mp4', { headers: { range: 'bytes=0-99' } });
   assert.deepEqual([clip.status, clip.headers.get('content-type')], [206, 'video/mp4']);
   await clip.arrayBuffer();
 });

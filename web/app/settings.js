@@ -22,8 +22,10 @@ export function limits(key, own) {
   return { min: round(own * 0.25), max: round(max), step: round((max - own * 0.25) / 200) };
 }
 
-/** Only what an effect has, within its range, whoever sent it: a link or a server. */
-export function tidy(params, defaults) {
+/** Only what an effect has, within its range, whoever sent it: a link or a
+ * server. `own` is what a profile makes of the effect's settings: what is the
+ * same there is left out. */
+export function tidy(params, defaults, own = defaults) {
   const out = {};
   for (const [key, v] of Object.entries(params || {})) {
     const own = Object.hasOwn(defaults, key) ? defaults[key] : undefined;
@@ -33,10 +35,15 @@ export function tidy(params, defaults) {
       const { min, max } = limits(key, own); out[key] = clamp(v, min, max);
     }
   }
-  return changed(out, defaults);
+  return changed(out, own);
 }
 /** Only what differs from the effect's own. */
 export const changed = (params, defaults) => Object.fromEntries(Object.entries(params).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(defaults[k])));
+/** How many times faster than its own the fastest part of an effect gets. */
+export const fastest = (params, defaults) => Math.max(1, ...numbers(defaults).filter(key => params[key] > 0 && defaults[key] > 0)
+  .map(key => (PACE.test(key) ? params[key] / defaults[key] : /_s$/.test(key) ? defaults[key] / params[key] : 1)));
+/** All settings of what plays: the effect's own, a profile's, and what was tuned since. */
+export const settings = ({ effect, base, params }) => ({ ...effect.defaults, ...base, ...params });
 /** Whether two sets of parameters are the same, in whatever order. */
 export const same = (a, b) => { const flat = o => JSON.stringify(Object.entries(o || {}).sort(([x], [y]) => (x < y ? -1 : 1))); return flat(a) === flat(b); };
 
@@ -67,13 +74,14 @@ const unhex = h => [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16));
 export const toHex = c => '#' + hex(c);
 export const fromHex = h => unhex(h.replace('#', ''));
 
-/** A show as the end of an address: show=aurora_3d&mint=00ff88&fold_s=4.2 */
-export const toLink = (id, params) => new URLSearchParams({ show: id, ...Object.fromEntries(Object.entries(params).map(([k, v]) => [k, isColour(v) ? hex(v) : round(v)])) }).toString();
-/** Reads it back: { id, params }, or null. What does not fit the effect is left out by tidy(). */
+/** A show as the end of an address: show=aurora_3d&mint=00ff88&fold_s=4.2, and
+ * with a name if it is a profile, which nobody else has. */
+export const toLink = (id, params, name) => new URLSearchParams({ show: id, ...(name && { name }), ...Object.fromEntries(Object.entries(params).map(([k, v]) => [k, isColour(v) ? hex(v) : round(v)])) }).toString();
+/** Reads it back: { id, name, for }, or null. What does not fit the effect is left out by tidy(). */
 export function fromLink(hash) {
   const said = new URLSearchParams(hash.replace(/^#/, '')), id = said.get('show');
   if (!id) return null;
   const params = {};
-  for (const [k, v] of said) if (k !== 'show') params[k] = /^[0-9a-f]{6}$/i.test(v) ? { colour: unhex(v), number: Number(v) } : { number: parseFloat(v) };
-  return { id, for: defaults => tidy(Object.fromEntries(Object.entries(params).map(([k, v]) => [k, isColour(defaults[k]) ? v.colour : v.number])), defaults) };
+  for (const [k, v] of said) if (k !== 'show' && k !== 'name') params[k] = /^[0-9a-f]{6}$/i.test(v) ? { colour: unhex(v), number: Number(v) } : { number: parseFloat(v) };
+  return { id, name: (said.get('name') || '').trim().slice(0, 60) || undefined, for: defaults => tidy(Object.fromEntries(Object.entries(params).map(([k, v]) => [k, isColour(defaults[k]) ? v.colour : v.number])), defaults) };
 }

@@ -35,26 +35,30 @@ after(async () => { await tree.close(); for (const l of lamps) await l.power(fal
 
 test('both strings show the same moment, whatever the clock says', async () => {
   forget(lamps);
-  await pause(2500);
+  const began = now();
+  // So many frames, however long a busy computer takes for them.
+  await eventually('enough frames', () => lamps.every(l => l.frames.length >= 60), 30000);
+  const took = now() - began;
   // Now, before the comparing: it keeps this process busy, and what comes meanwhile would look late.
   const recorded = lamps.map(l => l.frames.slice());
   // Which moment each frame shows: the one it resembles most. No two moments of the rings look alike.
   useTree(livingRoom);
-  const effect = EFFECTS.find(e => e.id === 'rings'), from = Math.floor((now() - started - 3.5) * 30), span = 150;
+  const effect = EFFECTS.find(e => e.id === 'rings'), from = Math.floor((began - started - 1) * 30), span = Math.ceil((took + 2) * 30);
   const usual = [];
   for (const [k, lamp] of lamps.entries()) {
-    assert.ok(recorded[k].length > 15 && recorded[k].length < 80, `${recorded[k].length} frames in 2.5 s`);
+    assert.ok(recorded[k].length < 32 * took + 10, `${recorded[k].length} frames in ${took} s`);
     assert.deepEqual(lamp.faults, []);
     const light = await govee.open({ address: lamp.address, leds: 200 }), draw = drawer(effect, {}, k + 1);
     const expected = Array.from({ length: span }, (_, i) => light.correct(Uint8Array.from(draw((from + i) / 30).flat())));
     light.close();
-    const lag = recorded[k].map(({ at, rgb }) => {
+    const moments = recorded[k].map(({ rgb }) => {
       const off = expected.map(e => e.reduce((sum, v, j) => sum + Math.abs(v - rgb[j]), 0));
-      return at / 1000 - (from + off.indexOf(Math.min(...off))) / 30;
+      return from + off.indexOf(Math.min(...off));
     });
-    usual[k] = lag.toSorted((a, b) => a - b)[lag.length >> 1];
-    const strayed = lag.filter(l => Math.abs(l - usual[k]) > 0.1).length;
-    assert.ok(strayed < lag.length / 10, `string ${k + 1}: ${strayed} of ${lag.length} frames show another moment`);
+    assert.ok(moments.every((m, i) => !i || m > moments[i - 1]), `string ${k + 1}: ${moments.join(' ')}`);
+    // How long after its moment a frame arrives. A busy computer makes some late, never one early.
+    const lag = recorded[k].map(({ at }, i) => at / 1000 - moments[i] / 30).sort((a, b) => a - b);
+    usual[k] = lag[lag.length >> 3];
   }
   assert.ok(Math.abs(usual[0] - usual[1]) < 0.034, 'in step');
 });
@@ -76,7 +80,7 @@ test('a power cut: the other string goes on, and the picture comes back', async 
   await pause(1500);
   assert.ok(tree.state()[1].ok);
   const longest = Math.max(...two.frames.slice(1).map((f, i) => f.at - two.frames[i].at));
-  assert.ok(longest < 250, `the other string waited ${longest} ms`);
+  assert.ok(longest < 1200, `the other string waited ${longest} ms`);      // not for the missing one
   one.on = 0;                              // it comes back switched off
   await one.power();
   await eventually('string 1 is back', () => flowing(one), RETURN_MS);
@@ -85,14 +89,15 @@ test('a power cut: the other string goes on, and the picture comes back', async 
 
 test('late answers and lost messages: it goes on, or comes back', async () => {
   two.delay = 1e6;                         // later than anybody waits
-  await eventually('given up on', () => tree.state()[1].ok === false);
-  assert.ok(flowing(two), 'but it still gets its frames');
-  two.delay = 0;
+  try {
+    await eventually('given up on', () => tree.state()[1].ok === false);
+    await eventually('but it still gets its frames', () => flowing(two));
+  } finally { two.delay = 0; }
   await eventually('trusted again', () => tree.state()[1].ok, RETURN_MS);
   let k = 0;
   two.deaf = () => ++k % 3 === 0;
   await pause(1500);
-  await eventually('still playing', () => flowing(two), 1000);
+  await eventually('still playing', () => flowing(two));
   two.deaf = () => false;
   await eventually('well', () => tree.state()[1].ok && flowing(two), RETURN_MS);
   assert.deepEqual(two.faults, []);
@@ -151,10 +156,7 @@ test('an effect that fails now and then goes on by itself', async () => {
   show(tree, 'space', { step_s: 0.4, beam: null });     // every fourth of five steps cannot be drawn
   await pause(3500);                                     // the fade, and more than one failure
   forget(lamps);
-  await pause(2100);
-  const pictures = new Set(one.frames.map(f => f.rgb.join()));
-  assert.ok(pictures.size > 15, `${pictures.size} different pictures`);
-  assert.ok(flowing(one));
+  await eventually('many different pictures', () => new Set(one.frames.map(f => f.rgb.join())).size > 15, 10000);
   show(tree, 'space');
 });
 

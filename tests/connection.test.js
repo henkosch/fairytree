@@ -4,10 +4,11 @@ import test from 'node:test';
 
 const stored = new Map();
 globalThis.localStorage = { getItem: k => stored.get(k) ?? null, setItem: (k, v) => stored.set(k, v) };
-globalThis.document = { hidden: false, addEventListener() {} };
+globalThis.document = { hidden: false, addEventListener(what, then) { this.look = then; } };
 const { connect } = await import('../web/app/connection.js');
+const { find, shows } = await import('../web/app/catalogue.js');
 
-const METHODS = ['can', 'favourite', 'layout', 'rotate', 'saveClip', 'show', 'signOut', 'watch'];
+const METHODS = ['can', 'favourite', 'layout', 'lights', 'remove', 'rotate', 'saveClip', 'saveGroup', 'saveProfile', 'show', 'signOut', 'timetable', 'watch'];
 const at = address => { globalThis.location = new URL(address); };
 const noFetch = () => { throw new Error('asked for something'); };
 
@@ -17,7 +18,7 @@ test('on GitHub Pages it works without asking anybody', async () => {
   assert.deepEqual(Object.keys(connection).sort(), METHODS);
   assert.equal(connection.can.tree, false);
   connection.watch(s => heard.push(s));
-  assert.equal(heard[0].show.id, null);
+  assert.equal(heard[0].show.id, 'old_lights', 'a visit starts with something to see');
   await connection.show('candles', {});
   await new Promise(r => setTimeout(r, 30));
   await connection.show('candles', { count: 20 });
@@ -41,6 +42,44 @@ test('the browser remembers, and rotation goes on to another favourite', async (
   await connection.rotate(false);
 });
 
+test('in the browser: profiles, groups and brightness, without a server', async () => {
+  const connection = await connect(); let state;
+  connection.watch(s => { state = s; });
+  assert.deepEqual(state.groups.map(g => g.id), ['favourites', 'g-calm', 'g-party', 'g-night']);
+  await connection.show('candles', { count: 20 });
+  const settings = { ...find('candles').effect.defaults, count: 20 };
+  const saved = await connection.saveProfile({ name: ' Many  candles ', effect: 'candles', params: settings });
+  assert.deepEqual([state.show.id, state.show.params, find(saved).name, find(saved).params], [saved, {}, 'Many candles', { count: 20 }], 'it goes on as the profile');
+  assert.ok(shows().findIndex(s => s.id === saved) === shows().findIndex(s => s.id === 'candles') + 1);
+  await connection.show(saved, { count: 9 });
+  await connection.saveProfile({ id: saved, params: { ...settings, count: 9 } });
+  assert.deepEqual([find(saved).params, state.show.params], [{ count: 9 }, {}]);
+  const group = await connection.saveGroup({ name: 'Ours', shows: ['aurora', saved] });
+  await connection.favourite(saved, true);
+  await connection.remove(saved);
+  assert.deepEqual([state.show.id, state.show.params, find(saved)], ['candles', { count: 9 }, null], 'the picture stays');
+  assert.deepEqual(state.groups.at(-1), { id: group, name: 'Ours', shows: ['aurora'] });
+  assert.ok(!state.favourites.includes(saved));
+  await assert.rejects(connection.remove('favourites'));
+  await assert.rejects(connection.saveProfile({ name: '', effect: 'candles', params: {} }));
+  await assert.rejects(connection.saveProfile({ name: 'x', effect: 'nonsense', params: {} }));
+  await connection.lights({ brightness: 40 });
+  assert.equal(state.brightness, 40);
+  await connection.lights({ on: false });
+  assert.equal(state.show.id, null);
+  await connection.lights({ on: true });
+  assert.deepEqual(state.show.params, { count: 9 });
+  await connection.lights({ flashing: false });
+  await assert.rejects(connection.show('disco', {}), { reason: 'flashing' });
+  await connection.lights({ flashing: true });
+  await connection.show('disco', {});
+  await connection.lights({ flashing: false });
+  assert.notEqual(state.show.id, 'disco');
+  await connection.lights({ on: false });
+  (await connect()).watch(s => { state = s; });
+  assert.notEqual(state.show.id, null, 'a visit starts with something to see');
+});
+
 test('?demo leaves a server alone, and without a server it is the demo', async () => {
   at('http://localhost:1234/?demo'); globalThis.fetch = noFetch;
   assert.equal((await connect()).can.tree, false);
@@ -61,7 +100,8 @@ function madeUp() {
     server.asked.push(`${method} ${path.slice(4)}${body ? ' ' + body : ''}`);
     // It does what it is told when it is asked; only the answer takes its time.
     if (path === 'api/show') { const { id, params } = JSON.parse(body); if (id !== server.state.show.id) server.state.shown_s = 0; server.state.show = { id, params }; }
-    const said = JSON.stringify(server.state), { status } = server;
+    if (path === 'api/favourite' && server.stars) server.state.favourites = [JSON.parse(body).id];
+    const said = path === 'api/state' && server.stars && server.slow ? JSON.stringify({ ...server.state, favourites: [] }) : JSON.stringify(server.state), { status } = server;
     if (server.slow) await new Promise(go => server.open.push(go));
     return { ok: status === 200, status, json: async () => JSON.parse(said) };
   };
@@ -131,6 +171,30 @@ test('a server that went away: it says so, keeps what it knew, and gets the newe
   assert.ok(heard.at(-1).answers);
   assert.deepEqual(server.asked.filter(a => a.includes('show')), ['POST show {"id":"storm","params":{}}']);
   assert.equal(server.state.show.id, 'storm');
+  leave();
+});
+
+test('a profile is saved after the choice that is still on its way', async () => {
+  arrive(); const server = madeUp(), { connection } = await joined(server);
+  server.state.saved = 'p-1'; server.slow = true;
+  connection.show('candles', { count: 9 });
+  const saved = connection.saveProfile({ name: 'Mine', effect: 'candles', params: { count: 9 } });
+  await until(() => server.open.length === 1);
+  assert.ok(!server.asked.some(a => a.includes('profile')));
+  server.slow = false; server.open[0]();
+  assert.equal(await saved, 'p-1');
+  leave();
+});
+
+test('what was changed is known at once, also if a question overtook it', async () => {
+  arrive(); const server = madeUp(), { connection, heard } = await joined(server);
+  server.stars = server.slow = true;
+  const star = connection.favourite('sea', true);
+  document.hidden = false; globalThis.document.look();        // the page asks again
+  await until(() => server.open.length === 2);
+  server.state.favourites = []; server.open[1](); await soon();
+  server.slow = false; server.open[0](); await star;
+  assert.deepEqual(heard.at(-1).favourites, ['sea']);
   leave();
 });
 

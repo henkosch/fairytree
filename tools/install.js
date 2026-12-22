@@ -14,6 +14,7 @@
  */
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
+import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
@@ -105,7 +106,8 @@ function windows({ node, server, args, me, port }) {
   const powershell = script => ['powershell', '-NoProfile', '-NonInteractive', '-Command', script];
   const q = s => `'${s.replace(/'/g, "''")}'`;
   // First what starts it again, then the server. The players notice, give the lights back and end.
-  const kill = `$boss = Get-CimInstance Win32_Process -Filter "Name='wscript.exe'" | Where-Object { $_.CommandLine -and $_.CommandLine.Contains(${q(program)}) }; `
+  // From whatever folder it was installed: an update may be in a new one.
+  const kill = `$boss = Get-CimInstance Win32_Process -Filter "Name='wscript.exe'" | Where-Object { $_.CommandLine -and $_.CommandLine -like '*\\tools\\windows-start.wsf*' }; `
     + '$servers = $boss | ForEach-Object { Get-CimInstance Win32_Process -Filter "ParentProcessId=$($_.ProcessId)" }; '
     + '@($boss) + @($servers) | Where-Object { $_ } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }; Start-Sleep -Milliseconds 500; exit 0';
   // The lights answer from a port we never wrote to, so Windows would drop it. Only devices at home get in.
@@ -173,13 +175,21 @@ export function planFor(system, settings) {
 function whoAmI() {
   if (process.platform === 'win32') {
     const admin = spawnSync('net', ['session'], { stdio: 'ignore' }).status === 0;
-    return { user: `${process.env.USERDOMAIN || os.hostname()}\\${os.userInfo().username}`, home: os.homedir(), admin };
+    // Not from the environment: a program started as somebody else still has the old one.
+    return { user: spawnSync('whoami', { encoding: 'utf8' }).stdout.trim(), home: os.userInfo().homedir, admin };
   }
   const { uid } = fs.statSync(ROOT), user = spawnSync('id', ['-un', String(uid)], { encoding: 'utf8' }).stdout.trim();
   const home = process.getuid() === uid ? os.homedir() : process.platform === 'darwin' ? `/Users/${user}` : `/home/${user}`;
   return { user, uid, home, admin: process.getuid() === 0 };
 }
-const answers = async port => { try { return (await fetch(`http://localhost:${port}/api/state`, { signal: AbortSignal.timeout(2000) })).status < 600; } catch (e) { return false; } };
+/** Whether our server answers there, not just anybody. */
+const answers = async port => { try { return (await fetch(`http://localhost:${port}/api/state`, { signal: AbortSignal.timeout(2000) })).headers.get('server') === NAME; } catch (e) { return false; } };
+/** Whether any program has the port. */
+const isTaken = port => new Promise(resolve => {
+  const s = net.connect(Number(port), '127.0.0.1');
+  s.setTimeout(2000, () => { s.destroy(); resolve(false); });
+  s.on('connect', () => { s.destroy(); resolve(true); }).on('error', () => resolve(false));
+});
 const quietly = command => spawnSync(command[0], command.slice(1), { encoding: 'utf8', windowsHide: true });
 const pause = ms => new Promise(r => setTimeout(r, ms));
 async function run(command) {
@@ -187,6 +197,11 @@ async function run(command) {
   // A Mac needs a moment to forget the service that was just removed.
   for (let i = 0; i < 4; i++) { done = quietly(command); if (done.status === 0) return; await pause(1000); }
   throw new Error(`${command.join(' ')}\n${done.error?.message || (done.stderr || done.stdout).trim()}`);
+}
+
+/** Waits until something is so, and says whether it came true. */
+async function become(isSo, seconds) {
+  for (const end = Date.now() + 1000 * seconds; ; await pause(500)) { if (await isSo()) return true; if (Date.now() > end) return false; }
 }
 
 async function main() {
@@ -223,18 +238,21 @@ async function main() {
   if (what === 'remove') {
     for (const { file } of plan.files) fs.rmSync(file, { force: true });
     for (const command of plan.afterwards) quietly(command);
-    if (quietly(plan.look[0]).status === 0 || await answers(port)) {
+    // It takes a moment to give the lights back and end.
+    if (!await become(async () => quietly(plan.look[0]).status !== 0 && !await answers(port), 15)) {
       console.error(`It is still there. Was it installed ${system === 'win32' ? 'as administrator? Then remove it as administrator too' : 'with sudo? Then remove it with sudo too'}. Or it was started by hand.`);
       return 1;
     }
     console.log('It does not start by itself any more. Your settings are still there.');
     return 0;
   }
-  if (await answers(port)) { console.error(`Something already answers at port ${port}. Perhaps you started the tree by hand: end that first, or choose another --port.`); return 1; }
+  if (!await become(async () => !await isTaken(port), 10)) {
+    console.error(await answers(port) ? `The tree is running already at port ${port}, started by hand or by somebody else. End that first.` : `Another program uses port ${port}. Choose another one with --port.`);
+    return 1;
+  }
   for (const { file, text, encoding } of plan.files) { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, text, encoding); }
   for (const command of plan.start) await run(command);
-  for (let i = 0; i < 60 && !await answers(port); i++) await pause(500);
-  if (!await answers(port)) { console.error(`It is installed, but does not answer. The log: ${plan.log}`); return 1; }
+  if (!await become(() => answers(port), 30)) { console.error(`It is installed, but does not answer. The log: ${plan.log}`); return 1; }
   console.log(`The tree is running, and starts ${plan.when}: http://localhost:${port}`);
   if (plan.hint) console.log(plan.hint);
   return 0;

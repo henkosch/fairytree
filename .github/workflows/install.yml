@@ -14,9 +14,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: Linux, os: ubuntu-latest, as: sudo -E }
+          - { name: Linux, os: ubuntu-latest, as: 'sudo GITHUB_ACTIONS=true RUNNER_TEMP=$RUNNER_TEMP' }
           - { name: Mac at sign-in, os: macos-latest, as: '' }
-          - { name: Mac at boot, os: macos-latest, as: sudo -E }
+          - { name: Mac at boot, os: macos-latest, as: 'sudo GITHUB_ACTIONS=true RUNNER_TEMP=$RUNNER_TEMP' }
           - { name: Windows at boot, os: windows-latest, as: '' }
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
@@ -32,10 +32,11 @@ jobs:
         shell: bash
         run: |
           journalctl -u magic-fairy-tree --no-pager 2>/dev/null || true
-          cat ~/Library/Logs/magic-fairy-tree.log "$LOCALAPPDATA/magic-fairy-tree/log.txt" 2>/dev/null || true
+          sleep 1; cat ~/Library/Logs/magic-fairy-tree.log "$LOCALAPPDATA/magic-fairy-tree/log.txt" 2>/dev/null || true
 
   # Nobody can sign in at the screen of such a computer. So only this much: an
-  # ordinary user may create the task that starts at sign-in.
+  # ordinary user may create the task that starts at sign-in, and remove it. That it
+  # does not start here is expected.
   ordinary-user:
     name: Windows at sign-in, without administrator rights
     runs-on: windows-latest

@@ -3,9 +3,11 @@
  *
  * It follows the same contract as the panels (docs/architecture.md, Panel).
  */
-import { TEMPO, atTempo, changed, colours, fromHex, limits, numbers, seeds, tempo, toHex } from './settings.js';
+import { TEMPO, atTempo, changed, colours, fromHex, limits, numbers, seeds, settings, tempo, toHex } from './settings.js';
+import { el, slider } from './dom.js';
 import { memory } from './storage.js';
 import { has } from './i18n.js';
+import { profileBar } from './profile-bar.js';
 
 export const title = 'tuning.title';
 
@@ -22,30 +24,36 @@ export function named(key, kind, t) {
   return { name: n ? t('tuning.numbered', { Name, name: Name[0].toLowerCase() + Name.slice(1), n }) : Name, unit: unit || 'none' };
 }
 
-export function open(box, { view, page, t }) {
-  let show = page.current();
-  const el = (tag, props = {}, ...children) => { const e = Object.assign(document.createElement(tag), props); e.append(...children); return e; };
+export function open(box, { connection, view, page, t }) {
+  let show = page.current(), keep = null;
   const amount = (value, unit) => t(`tuning.unit.${unit}`, { n: value.toLocaleString(document.documentElement.lang, { maximumSignificantDigits: value >= 100 ? 3 : 2 }) });
 
   function change(params) {
     show = { ...show, params };
     page.change(params);
-    reset.disabled = !Object.keys(params).length;
+    keepBar();
   }
-  function slider(name, { min, max, step }, value, say, set) {
-    const input = el('input', { type: 'range', min, max, step, value }), shown = el('output', {}, say(value));
-    input.setAttribute('aria-valuetext', say(value));
-    input.oninput = () => { const v = Number(input.value); shown.textContent = say(v); input.setAttribute('aria-valuetext', say(v)); set(v); };
-    return el('label', { className: 'slider' }, el('span', {}, name), shown, input);
+  /** What a person sets counts from the effect's own; kept is what differs from the show's. */
+  const setAll = wanted => change(changed(wanted, { ...show.effect.defaults, ...show.base }));
+  const set = (key, v) => setAll({ ...settings(show), [key]: v });
+  /** Reset, and what can be done with a profile: only while something was tuned, or on a profile. */
+  let offered = '';
+  function keepBar() {
+    const tuned = Object.keys(show.params).length > 0, now = `${show.id} ${tuned} ${show.name}`;
+    reset.disabled = !tuned;
+    // Not while somebody types a name.
+    if (now === offered) return;
+    offered = now;
+    const next = profileBar({ connection, page, t });
+    keep?.replaceWith(next); keep = next;
   }
-  const set = (key, v) => change(changed({ ...show.params, [key]: v }, show.effect.defaults));
   const reset = el('button', { type: 'button', className: 'plain', textContent: t('tuning.reset'), onclick: () => { change({}); draw(); } });
   const section = (key, ...children) => el('section', {}, el('h3', {}, t(key)), ...children);
 
   function draw() {
     if (show.id === null) return box.replaceChildren(el('p', { className: 'note' }, page.title(null)));
-    const own = show.effect.defaults, now = { ...own, ...show.params }, parts = [];
-    reset.disabled = !Object.keys(show.params).length;
+    const own = show.effect.defaults, now = settings(show), parts = [];
+    offered = ''; keepBar();
 
     const tints = colours(own).map(key => {
       const input = el('input', { type: 'color', value: toHex(now[key]) });
@@ -54,9 +62,9 @@ export function open(box, { view, page, t }) {
     });
     if (tints.length) parts.push(section('tuning.colours_title', el('div', { className: 'colours' }, ...tints)));
 
-    const pace = tempo(show.params, own);
+    const pace = tempo(now, own);
     if (pace) parts.push(section('tuning.tempo', slider(`${t('tuning.slower')} – ${t('tuning.faster')}`, TEMPO, pace,
-      v => v.toLocaleString(document.documentElement.lang, { maximumFractionDigits: 2 }) + '×', v => change(atTempo(show.params, own, v)))));
+      v => v.toLocaleString(document.documentElement.lang, { maximumFractionDigits: 2 }) + '×', v => setAll({ ...own, ...atTempo(settings(show), own, v) }))));
 
     const number = key => {
       const { name, unit } = named(key, 'settings', t);
@@ -65,7 +73,7 @@ export function open(box, { view, page, t }) {
     const all = numbers(own).filter(k => k !== 'bpm' && k !== 'tempo');
     const first = FIRST.filter(k => all.includes(k)).slice(0, SHOWN), rest = all.filter(k => !first.includes(k));
     const shuffled = seeds(own).length ? [el('button', { type: 'button', className: 'plain', textContent: t('tuning.shuffle'), title: t('tuning.shuffle_note'),
-      onclick: () => change(changed({ ...show.params, ...Object.fromEntries(seeds(own).map(k => [k, 1 + Math.floor(Math.random() * 9999)])) }, own)) })] : [];
+      onclick: () => setAll({ ...settings(show), ...Object.fromEntries(seeds(own).map(k => [k, 1 + Math.floor(Math.random() * 9999)])) }) })] : [];
     if (first.length) parts.push(section('tuning.settings_title', ...first.map(number)));
     if (rest.length) parts.push(el('details', {}, el('summary', {}, t('tuning.more')), ...rest.map(number)));
     if (!parts.length) parts.push(el('p', { className: 'note' }, t('tuning.nothing')));
@@ -75,7 +83,7 @@ export function open(box, { view, page, t }) {
     const picture = [['walls', 'tuning.walls', 0, 3], ['room', 'tuning.room', 0, 20], ['fir', 'tuning.fir', 0.05, 1]].map(([key, name, min, max]) =>
       slider(t(name), { min, max, step: 0.05 }, look[key], v => Math.round(100 * v) + '%', v => { look[key] = v; memory.set({ look: { ...look } }); view.look(look); }));
 
-    box.replaceChildren(el('p', { className: 'playing' }, page.title(show.id)), el('div', { className: 'row' }, reset, ...shuffled), ...parts,
+    box.replaceChildren(el('p', { className: 'playing' }, show.name || page.title(show.id)), el('div', { className: 'row' }, keep, reset, ...shuffled), ...parts,
       el('details', {}, el('summary', {}, t('tuning.picture')), ...picture));
   }
   draw();

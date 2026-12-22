@@ -19,23 +19,32 @@ registerHooks({
   },
 });
 
-let effects = [], draw = null, layout = null;
+let effects = [], draw = null, layout = null, catalogue = null, flashing = null;
+let own = {};                            // the owner's profiles
 let loading = Promise.resolve();         // one at a time: they share the version number
 /** Loads everything afresh, on the tree of that layout (without one: on the living-room tree). */
 export function load(onLayout = layout) {
   const done = loading.then(async () => {
     version++;
-    const [{ EFFECTS }, drawing, { default: livingRoom }] = await Promise.all(
-      ['effects/index.js', 'effects/draw.js', 'trees/living_room.js'].map(file => import(WEB_URL + file)));
+    const [{ EFFECTS }, drawing, { default: livingRoom }, shows, flashes] = await Promise.all(
+      ['effects/index.js', 'effects/draw.js', 'trees/living_room.js', 'app/catalogue.js', 'app/flashing.js'].map(file => import(WEB_URL + file)));
     drawing.useTree(onLayout || livingRoom);
-    effects = EFFECTS; draw = drawing; layout = onLayout;
+    shows.setOwn(own);
+    effects = EFFECTS; draw = drawing; layout = onLayout; catalogue = shows; flashing = flashes;
   });
   loading = done.catch(() => {});
   return done;
 }
 
+/** The catalogue (web/app/catalogue.js) with the effects as they are now. */
+export function setOwn(next) { own = next; catalogue?.setOwn(own); }
+export const find = id => catalogue.find(id);
+export const shows = () => catalogue.shows();
+export const isMeasuring = id => catalogue.isMeasuring(id);
+/** Resolves to whether an effect flashes with these settings (web/app/flashing.js). */
+export const flashes = (id, params, seconds) => flashing.flashes(effects.find(e => e.id === id), params, seconds);
+
 export const names = () => effects.map(e => e.id);
-export const defaultsOf = id => effects.find(e => e.id === id)?.defaults ?? {};
 export const isEffect = id => effects.some(e => e.id === id);
 /** How many LEDs string n (1, 2, ...) has in the layout. */
 export const pointsOf = n => draw.strings()[n - 1]?.length ?? 0;

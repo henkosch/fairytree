@@ -1,0 +1,46 @@
+/* In the tuning panel: keep what was tuned as a profile, and look after the
+ * profiles there are.
+ */
+import { el, button, careful } from './dom.js';
+import { find, shows } from './catalogue.js';
+import { titleOf } from './names.js';
+import { settings } from './settings.js';
+
+/** Elements for what plays now. `page` is the panels' way to it. */
+export function profileBar({ connection, page, t }) {
+  const show = page.current(), mine = !!find(show.id)?.name, changed = Object.keys(show.params).length > 0;
+  const box = el('div', { className: 'keep' });
+
+  async function save(profile) {
+    try {
+      page.become(await connection.saveProfile(profile));
+    } catch (e) { box.append(el('p', { className: 'note', role: 'status' }, t('ui.not_saved'))); }
+  }
+  /** Asks for a name in place of the buttons. */
+  function ask(name, then) {
+    const input = el('input', { type: 'text', value: name, maxLength: 60, enterKeyHint: 'done' });
+    input.setAttribute('aria-label', t('profiles.name'));
+    const form = el('form', { className: 'name', onsubmit: e => { e.preventDefault(); if (input.value.trim()) then(input.value); } },
+      input, el('button', { className: 'plain main', textContent: t('profiles.save') }), button(t('profiles.cancel'), buttons));
+    box.replaceChildren(form);
+    input.focus(); input.select();
+  }
+  /** A name that is not taken: "Aurora 2". */
+  function free() {
+    const names = shows().map(s => titleOf(s.id)), base = (show.name || titleOf(show.id)).replace(/ \d+$/, '');
+    if (show.name && !names.includes(show.name)) return show.name;
+    let n = 2; while (names.includes(`${base} ${n}`)) n++;
+    return `${base} ${n}`;
+  }
+  const saveAs = () => ask(free(), name => save({ name, effect: show.effect.id, params: settings(show) }));
+  function buttons() {
+    const row = el('div', { className: 'row' });
+    if (mine && changed) row.append(button(t('profiles.save'), () => save({ id: show.id, params: settings(show) }), 'plain main'));
+    if (mine || changed) row.append(button(t(changed ? 'profiles.save_as' : 'profiles.copy'), saveAs, changed && !mine ? 'plain main' : 'plain'));
+    if (mine && !changed) row.append(button(t('profiles.rename'), () => ask(titleOf(show.id), name => save({ id: show.id, name }))));
+    if (mine && !changed) row.append(careful(t('profiles.remove'), t('profiles.sure'), () => connection.remove(show.id).catch(() => box.append(el('p', { className: 'note' }, t('ui.not_saved'))))));
+    box.replaceChildren(row);
+  }
+  buttons();
+  return box;
+}

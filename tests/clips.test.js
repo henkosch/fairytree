@@ -47,4 +47,8 @@ test('ffmpeg makes it small, and the card finds it', { timeout: 60000, skip: noF
     assert.deepEqual([r.status, r.headers.get('content-type')], [200, type]);
     assert.ok((await r.arrayBuffer()).byteLength > 500);
   }
+  await tree.post('profile', { id: 'p-mine', name: 'Another name' });
+  assert.ok((await tree.state()).clips['p-mine']);
+  await tree.post('profile', { id: 'p-mine', params: { count: 9 } });
+  assert.deepEqual((await tree.state()).clips, {}, 'with other settings the film is not true any more');
 });
