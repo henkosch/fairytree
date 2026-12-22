@@ -227,6 +227,7 @@ const API = {
       // One answer for the whole home.
       trees[0].lights.setFlashing(!!allowed);
       log('flashing', allowed ? 'allowed' : 'never');
+      if (!allowed) for (const t of trees) t.live.calm();
       if (!allowed) for (const t of [...trees]) {
         const { id, params } = t.show.get(), plays = id !== null && !isMeasuring(id) && find(id);
         // By what plays then, not by what was chosen: a choice that was refused meanwhile leaves this one on.

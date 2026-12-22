@@ -33,7 +33,7 @@ A **Saját → Kóddal** ponttal megnyíló Effektíró JavaScript-szerkesztő, 
 - **Példák:** tíz kisebb effekt, és az összes beépített effekt forráskódja, amelyet átírhatsz.
 - **Függvények:** a használható segédfüggvények listája; koppintásra bekerülnek a kódba.
 - **Hibák:** a szerkesztő kiírja a hibát és a sorát, közben a fán az utolsó működő változat látszik.
-- **Próba a valódi fán:** a cím alatti kapcsolóval a saját fádon is látszik minden, amit itt megnyitsz vagy átírsz, a bevezető lépései is. Egy változtatás egy-két másodperc múlva ér oda. A próba véget ér, ha kilépsz a szerkesztőből, kikapcsolod, vagy ha valaki másik effektet választ vagy lekapcsolja a fényeket; a fa ilyenkor visszatér ahhoz, ami egyébként menne rajta. Másik böngészőlap mellett is megy tovább, de ha a böngésző vagy a telefon elalszik, véget ér.
+- **Próba a valódi fán:** a cím alatti kapcsolóval a saját fádon is látszik minden, amit itt megnyitsz vagy átírsz, a bevezető lépései is. Egy változtatás egy-két másodperc múlva ér oda. A próba véget ér, ha kilépsz a szerkesztőből, kikapcsolod, vagy ha valaki másik effektet választ vagy lekapcsolja a fényeket; a fa ilyenkor visszatér ahhoz, ami egyébként menne rajta. Másik böngészőlap mellett is megy tovább, de ha a böngésző vagy a telefon elalszik, vagy két óráig nem változtatsz semmin, véget ér.
 - **Ellenőrzés:** megméri, hogy az effekt villog-e, elég kontrasztos és elég gyors-e, és javaslatot ad.
 
 Képlettel leírt effektekhez válaszd **A képernyőn látható fa** panelen a **Tökéletes spirál** elrendezést: itt minden kör azonos magasságú, és az égők egyenlő távolságra vannak egymástól.

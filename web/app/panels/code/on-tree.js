@@ -6,14 +6,16 @@ import livingRoom from '../../../trees/living_room.js';
 import { el, refill, toggle } from '../../dom.js';
 import { treeName } from '../../names.js';
 import { openFeed } from './feed.js';
+import { signedOut } from './requests.js';
 
 const AGAIN_MS = 1500;           // so soon the editor is back if it is only opened again
 const SAID = {
   waiting: 'code.tree_waiting', on: 'code.tree_on', broken: 'code.tree_broken', flashes: 'code.tree_flashes', stands: 'code.tree_stands', slow: 'code.tree_slow',
 };
-/** Why it is off, as the server says it (server/live.js), or `gone`. */
+/** Why it is off, as the server says it (server/live.js), or the page itself. */
 const ENDED = {
   chosen: 'code.tree_chosen', lights: 'code.tree_lights', silent: 'code.tree_silent', setup: 'code.tree_setup', measuring: 'code.tree_measuring', flashing: 'code.tree_flashing', busy: 'code.tree_busy',
+  forgotten: 'code.tree_forgotten', long: 'code.tree_long', reloaded: 'code.tree_reloaded', signed_out: 'code.tree_signed_out',
 };
 
 /** While it is on: { connection, feed, said: [key, message], seconds, changed, leaving }. */
@@ -22,8 +24,18 @@ let running = null;
 let off = '';
 function stop() { clearTimeout(running?.leaving); running?.feed?.stop(); running = null; off = ''; }
 
+/** The page is closed or loaded again: the next one in this tab says why the tree does not show the code any more. */
+const NOTE = 'magic-fairy-tree-live';
+function leave() {
+  if (!running) return;
+  stop();
+  try { sessionStorage.setItem(NOTE, signedOut ? 'signed_out' : 'reloaded'); } catch (e) { /* then nothing is said */ }
+}
+function whyLeft() { try { const why = sessionStorage.getItem(NOTE); sessionStorage.removeItem(NOTE); return ENDED[why] ?? ''; } catch (e) { return ''; } }
+
 /** `seconds()` is how far the effect is on the screen, or null. Returns the switch as `box`, a `note` on how it
- * goes, and what the editor tells it: play(text, settings) for every version that works, tune(settings), waits()
+ * goes, and what the editor tells it: play(text, settings) for every version that works, tune(settings), touch()
+ * for every change, also one that does not work yet, waits()
  * while nothing of what is open runs, close(). */
 export function onTree({ connection, page, t, seconds }) {
   const box = el('div', { className: 'code-tree' }), note = el('p', { className: 'code-tree-note' });
@@ -45,7 +57,7 @@ export function onTree({ connection, page, t, seconds }) {
     refill(box, toggle(name, !!running, on => { stop(); if (on) start(); heard(); }));
   }
   async function start() {
-    addEventListener('pagehide', stop);
+    addEventListener('pagehide', leave);
     const mine = running = { connection, said: ['code.tree_waiting'], seconds, changed: heard };
     const ended = why => { if (mine !== running) return; clearTimeout(mine.leaving); running = null; off = ENDED[why] ?? 'code.tree_gone'; mine.changed(); };
     let layout;
@@ -64,12 +76,14 @@ export function onTree({ connection, page, t, seconds }) {
   // Opened again: it goes on. For another real tree somebody has to say so anew.
   if (running && running.connection !== connection) stop();
   if (running) { clearTimeout(running.leaving); Object.assign(running, { seconds, changed: heard }); }
+  else off ||= whyLeft();
   const unlisten = page.listen(draw);
   draw();
   return {
     box, note,
     play(text, settings) { latest = [text, settings]; if (idle) { idle = false; heard(); } running?.feed?.play(text, settings); },
     tune(settings) { if (latest) latest[1] = settings; running?.feed?.tune(settings); },
+    touch() { running?.feed?.touch(); },
     waits() { latest = null; idle = true; heard(); },
     close() {
       unlisten();
