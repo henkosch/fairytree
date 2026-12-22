@@ -36,7 +36,7 @@ Rules that hold everywhere:
 
 The stored layout may also have `wound: { turns, from, clockwise, stacked }`, what the owner said about how the strings are wound (`turns` and `clockwise` are missing if they did not say), and `guessed: true` if the points come from those answers and nothing was measured. In a measured layout a string that was added later has `guessed: true` itself. The strings of the layout are in the order of `strings.json`; whoever changes that order takes the points along (`carryOver` in `server/places.js`).
 
-One entry per string, one point per LED, in wire order from the controller. `x` and `y` lie on the floor, `z` points up, in any unit. `useTree` centres the layout on the trunk and scales it to the standard tree, so an effect always sees a tree of the same height.
+One entry per string, one point per LED, in wire order from the controller. `x` and `y` lie on the floor, `z` points up, in any unit. `useTree` centres the layout on the trunk and scales it to the standard tree, so an effect always sees a tree of the same height. The trunk is taken to be in the middle of the LEDs, unless the layout says `trunk: [x, y]`, as a perfect spiral does.
 
 - `useTree(layout)`, `strings()` and `drawer(effect, params, n)` in `web/effects/draw.js` are all the player and the page use of the effects.
 - `geo(p)` gives the LEDs of the string being drawn: `[height 0..1, angle, x, y, z]` each.
@@ -57,7 +57,7 @@ One entry per string, one point per LED, in wire order from the controller. `x` 
 | `stacked` | `false` | one string above the other, instead of side by side |
 | `width` | `0.46` | the tree's width at the bottom, for a height of 1 |
 | `seed` | `1` | another number, another tree |
-| `smooth` | `false` | an even spiral, with nothing left to chance |
+| `smooth` | `false` | a perfect spiral on a cone: turns of equal height, LEDs the same length of wire apart, nothing left to chance |
 
 `markedTree({ leds, marks, clockwise, stacked, width })` in `web/trees/marked.js` makes one from the LEDs somebody marked as being right in front, one for each turn of each string.
 
@@ -424,9 +424,9 @@ A file in `web/app/panels/` that exports `title` (a text key) and `open(box, { c
 
 The 3D picture shows the tree the page is about: the owner's layout, or the living-room tree. Somebody may choose another one to look at. That is only a picture: it is kept in the browser (`screen` in `web/app/storage.js`), and no request says anything about it.
 
-- `web/app/screen.js` is the choice: `{ tree, own, fir, baubles }`, `tree` being an id of `READY` in `web/trees/ready.js`, `own`, or null for the page's own. Everything from outside goes through `tidyScreen`. In a link: `&tree=slim`, or the settings of one made by hand (`&tree=2x200-8-46-150-1-tcs`), `&fir=none`, `&baubles=0`; so no effect may have a setting of these names. At most 1000 LEDs.
+- `web/app/screen.js` is the choice: `{ tree, own, fir, baubles }`, `tree` being an id of `READY` in `web/trees/ready.js`, `own`, or null for the page's own. Everything from outside goes through `tidyScreen`. In a link: `&tree=slim`, or the settings of one made by hand (`&tree=2x200-8-46-150-1-tcsr`), `&fir=none`, `&baubles=0`; so no effect may have a setting of these names. At most 1000 LEDs.
 - `showTree()` in `web/app/main.js` is the only way to change it. While it is not the page's own tree nothing is sent to real lights, just as with "Only here", and what is not known to flash is measured on the tree that is shown. Choosing a real tree, and the panels that export `ownTree` (setup and scan), bring the own one back. A tool that has borrowed the screen begins anew on another tree.
-- `view.setLayout(layout, { kind, baubles, high, base })`: which kind of fir (`FIRS` in `web/app/tree3d/fir.js`, or `none`), how high it is and how far above the floor. By itself it is the Nordmann fir, and what it draws must not change by accident.
+- `view.setLayout(layout, { kind, baubles, high, base })`: which kind of fir (`FIRS` in `web/app/tree3d/fir.js`, or `none`), how high it is and how far above the floor. By itself it is the Nordmann fir, and what it draws must not change by accident. A tree less than 1.2 m high is grown as a large one and then made smaller, needles, pot and all (`size.js`).
 
 ## Texts
 

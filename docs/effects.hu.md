@@ -34,6 +34,8 @@ A menü **Effektíró** pontja JavaScript-szerkesztő, amelyben a kód eredmény
 - **Hibák:** a szerkesztő kiírja a hibát és a sorát, közben a fán az utolsó működő változat látszik.
 - **Ellenőrzés:** megméri, hogy az effekt villog-e, elég kontrasztos és elég gyors-e, és javaslatot ad.
 
+Képlettel leírt effektekhez válaszd **A képernyőn látható fa** panelen a **Tökéletes spirál** elrendezést: itt minden kör azonos magasságú, és az égők egyenlő távolságra vannak egymástól.
+
 A kész effekt a böngészőben elmenthető, linkben elküldhető és fájlként letölthető. A valódi fán a fájl [bemásolása](#hová-kerül-a-fájl) után játszható le.
 
 Más valaki kódja soha nem indul el magától: előbb megjelenik a szerkesztőben, és csak a **Futtatás** gombra indul el, a böngésző elkülönített környezetében.

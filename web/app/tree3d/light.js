@@ -19,10 +19,10 @@ export const TONE = `vec3 tone(vec3 c){ return pow(1.0 - exp(-c), vec3(1.0 / 2.2
 // is weakened by how much foliage lies between them (three samples on the
 // way), so the inside of the tree and its far side stay in shadow.
 export const FOLIAGE = `
-  uniform float uR0, uTop, uBase, uCx, uCz, uOcc;
+  uniform float uR0, uTop, uBase, uSize, uCx, uCz, uOcc;
   float gaps(vec3 q){ return 0.55 + 0.45 * sin(q.x * 31.0 + sin(q.y * 23.0)) * sin(q.z * 29.0 + sin(q.x * 17.0)) * sin(q.y * 37.0 + q.z * 11.0); }
   float leafy(vec3 q){
-    float y = q.y - uBase, R = max(0.03, uR0 * (1.0 - (y - 0.22) / (uTop - 0.18)));
+    float y = (q.y - uBase) / uSize, R = uSize * max(0.03, uR0 * (1.0 - (y - 0.22) / (uTop - 0.18)));
     float u = length(q.xz - vec2(uCx, uCz)) / R;
     float inTree = step(0.25, y) * step(y, uTop);
     return inTree * smoothstep(1.1, 0.85, u) * (0.3 + 0.7 * smoothstep(0.15, 0.75, u)) * gaps(q);
@@ -39,7 +39,7 @@ export function createLight() {
   const colours = Array.from({ length: LIGHTS }, () => new THREE.Vector3());
   const uniforms = {
     uL: { value: positions }, uC: { value: colours }, uAmb: { value: 0.006 },
-    uR0: { value: 1 }, uTop: { value: 1 }, uBase: { value: 0 }, uCx: { value: 0 }, uCz: { value: 0 }, uOcc: { value: 9 },
+    uR0: { value: 1 }, uTop: { value: 1 }, uBase: { value: 0 }, uSize: { value: 1 }, uCx: { value: 0 }, uCz: { value: 0 }, uOcc: { value: 9 },
   };
   let clusters = [], power = 1;
 
@@ -48,8 +48,8 @@ export function createLight() {
 
     /** Takes a new tree: its shape, and where its LEDs are, string by string. It
      * stands `base` metres above the floor; without needles nothing keeps the light back. */
-    setTree({ top, radius, center }, strings, { base = 0, needles = true } = {}) {
-      uniforms.uTop.value = top; uniforms.uBase.value = base; uniforms.uOcc.value = needles ? 9 : 0; uniforms.uR0.value = radius; uniforms.uCx.value = center.x; uniforms.uCz.value = center.z;
+    setTree({ top, radius, size, center }, strings, { base = 0, needles = true } = {}) {
+      uniforms.uTop.value = top / size; uniforms.uSize.value = size; uniforms.uBase.value = base; uniforms.uOcc.value = needles ? 9 / size : 0; uniforms.uR0.value = radius / size; uniforms.uCx.value = center.x; uniforms.uCz.value = center.z;
       // Neighbouring LEDs of the same string make a cluster, as many as fit.
       const total = strings.reduce((n, s) => n + s.length, 0);
       const runs = strings.length <= LIGHTS ? strings : [strings.flat()];

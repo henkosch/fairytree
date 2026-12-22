@@ -46,9 +46,9 @@ A változás azonnal látszik, a valódi fán is. A **Véletlen elrendezés** ug
 
 A 3D-s kép más fákat is meg tud jeleníteni. A panel a menü **A képernyőn látható fa** pontjával vagy a képen lévő fenyő gombbal nyitható meg. Az itteni beállítások csak a képet módosítják, a valódi fát soha.
 
-- **Kész fák:** a felmért nappali fa, Matt Parker fája és további nyolc, eltérő alakkal, mérettel és füzérelrendezéssel. Ha van beállított füzér, a **Saját fa** az első.
+- **Kész fák:** a felmért nappali fa, Matt Parker fája és további kilenc, eltérő alakkal, mérettel és füzérelrendezéssel. Ha van beállított füzér, a **Saját fa** az első.
 - **Fafajta:** Nordmann-fenyő, karcsú fenyő, ezüstfenyő vagy **Csak a fények**. Az utóbbin látszik a legjobban, hogyan mozog egy effekt a térben. A gömbdíszek kikapcsolhatók.
-- **Egyéni elrendezés:** megadható a füzérek, az égők és a körök száma, a fa magassága és szélessége, valamint az, hogy a füzérek honnan indulnak és merre haladnak. Összesen legfeljebb 1000 égő lehet.
+- **Egyéni elrendezés:** megadható a füzérek, az égők és a körök száma, a fa magassága és szélessége, valamint az, hogy a füzérek honnan indulnak és merre haladnak. Összesen legfeljebb 1000 égő lehet. A **Szabályos tekerés** kapcsolóval a füzér tökéletes spirált alkot, ez a képlettel leírt effektek írásához hasznos.
 - **A szoba:** a falakon és a szobában látható fény erőssége.
 
 A választást ez a böngésző megjegyzi. A megosztott link is tartalmazza, így a címzett ugyanazt a fát látja.

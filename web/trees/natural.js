@@ -17,7 +17,7 @@ export const usualTurns = leds => 5 + leds / 125;
  * stacked    one string above the other; else side by side, each over the whole tree
  * width      the tree's width at the bottom, for a height of 1
  * seed       another number, another tree
- * smooth     an even spiral, with nothing left to chance
+ * smooth     a perfect spiral on a cone: every turn as high as the others, and nothing left to chance
  *
  * The result is in LED spacings along the wire (the longest, if the strings
  * differ), so no two neighbours are farther apart than 1.
@@ -32,8 +32,9 @@ export default function naturalTree(settings = {}) {
   const mirror = clockwise !== (from === 'top');
   const pieces = stacked ? cut(wires[0].points, leds) : wires.map(w => w.points);
   const spacing = Math.max(...wires.map(w => w.length / Math.max(1, w.points.length - 1)));
-  const place = v => +(v / spacing).toFixed(3);
-  return { strings: pieces.map(points => ({ points: points.map(([x, y, z]) => [place(x), place(mirror ? -y : y), place(z)]) })) };
+  const place = v => +(v / spacing).toFixed(smooth ? 6 : 3);
+  // Its middle is where the wire goes round, not where most LEDs happen to be.
+  return { ...(smooth && { trunk: [0, 0] }), strings: pieces.map(points => ({ points: points.map(([x, y, z]) => [place(x), place(mirror ? -y : y), place(z)]) })) };
 }
 
 function cut(points, leds) {
@@ -57,7 +58,7 @@ function hang(n, { turns, width, seed, smooth: even, own, start }) {
   let b = 0;
   for (let k = 0; k <= steps; k++) {
     const turned = TAU * turns * k / steps, a = start + turned;
-    let h = 0.8 * climbs[k] / climbs[steps] + 0.2 * k / steps, r = coneAt(h, width);
+    let h = even ? k / steps : 0.8 * climbs[k] / climbs[steps] + 0.2 * k / steps, r = even ? width / 2 * (1 - 0.9 * h) : coneAt(h, width);
     if (!even) {
       while (b < branches.length - 2 && turned > branches[b + 1].at) b++;
       const A = branches[b], B = branches[b + 1], u = clamp((turned - A.at) / (B.at - A.at), 0, 1), w = smooth(u);
