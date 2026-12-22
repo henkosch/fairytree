@@ -24,7 +24,7 @@ import { drawing, isMeasuring, load, loadOwn, onEdit, placeOf, pointsOf } from '
 import { evenness } from './evenness.js';
 import { goFirst } from './priority.js';
 
-const FADE_S = 3;                 // a switch blends the old show into the new one over this long, if nothing else is said
+const FADE_S = 1;                 // a switch blends the old show into the new one over this long, if nothing else is said
 const COMPLAIN_S = 60;            // not more often about the same mistake
 const BLACK = [0, 0, 0];
 const BLINK_S = 4;                // on and off, twice a second

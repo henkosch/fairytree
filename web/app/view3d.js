@@ -16,7 +16,7 @@ import { createBulbs } from './tree3d/bulbs.js';
 import { factor } from './dimmer.js';
 
 const FPS = 30;                   // the strings get this many frames a second, so the picture steps the same way
-const SWITCH_S = 3, TUNE_S = 0.4; // blending into another effect (as on the real tree), and into new settings
+const SWITCH_S = 1, TUNE_S = 0.4; // blending into another effect (as on the real tree), and into new settings
 const WALL_GAIN = 0.0035;
 const FOV = 42;
 
@@ -214,7 +214,7 @@ export function createView(box) {
     for (const show of [playing, leaving]) if (show?.start !== undefined) show.start += stood;
     if (leaving) leaving.from += stood;
   }
-  /** Plays an effect. Another one blends in over three seconds and starts at
+  /** Plays an effect. Another one blends in over a second and starts at
    * `at` seconds; the same one takes over the new settings where it is now,
    * unless `at` moves it. A paused picture goes on. */
   function play(effect, params = {}, { at, blend } = {}) {
