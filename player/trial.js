@@ -7,18 +7,12 @@
  * { good: { mood, defaults, titles, stories, flashes } }, { flashes } or { problem: { message, file, line } }.
  */
 import { drawing, find, flashes, load, loadOwn, placeOf, pointsOf } from './effects.js';
-import { why } from './own-files.js';
+import { checkFrame } from '../web/app/frame-check.js';
+import { refusal } from '../web/app/reasons.js';
 
 const FPS = 30, SLOWEST_MS = 25;             // of the 33 ms a frame has. In time of the processor: a busy computer is not the effect's fault
 const SECONDS = 30;
 
-/** Throws if a frame is not one whole [r, g, b] for each LED. */
-function look(frame, leds, t) {
-  if (!Array.isArray(frame) || frame.length !== leds) throw new Error(`colors() must return ${leds} colours for this string, one for each LED; it returned ${Array.isArray(frame) ? frame.length : typeof frame}`);
-  const wrong = frame.findIndex(px => !(Array.isArray(px) && px.length === 3 && px.every(v => Number.isInteger(v) && v >= 0 && v <= 255)));
-  if (wrong >= 0) throw new Error(`LED ${wrong} at ${t.toFixed(2)} s is ${JSON.stringify(frame[wrong])}; whole numbers from 0 to 255 are needed (settle() makes them)`);
-}
-const refusal = (...reason) => { const known = why(...reason); return Object.assign(new Error(known.message), { known }); };
 async function check({ code, layout }) {
   await load(layout);
   const { effect, titles, stories } = await loadOwn(code);
@@ -30,7 +24,7 @@ async function check({ code, layout }) {
     for (let t = 0; t < 900; t += t < 2 ? 1 / FPS : 7.7) {
       const frame = draw(t);
       frames++;
-      look(frame, pointsOf(n), t);
+      checkFrame(frame, pointsOf(n), t);
       lit ||= frame.some(px => Math.max(...px) > 20);
       if (performance.now() - rested > 200) { await new Promise(r => setImmediate(r)); rested = performance.now(); }      // so it can say that it is alive
     }

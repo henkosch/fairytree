@@ -105,6 +105,7 @@ export default {
 | | |
 |---|---|
 | `geo(p)` | the LEDs of the string being drawn. The way to begin |
+| `likeFirst(p)` | instead of `geo(p)`: when all strings hang side by side, every one shows what the first shows. The first candles were made for that |
 | `bulbId(p, i)` | the number of its i-th LED in the whole tree: the seed for whatever a bulb does by itself |
 | `heightOf(L)` | an LED's height, 0 to 1 |
 | `ZTOP`, `REACH` | the height of the tree, and how far the farthest LED is from the trunk |

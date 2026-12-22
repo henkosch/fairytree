@@ -12,8 +12,9 @@
 import { fork } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { effectsOf, idOf, readTexts, why } from '../player/own-files.js';
+import { effectsOf, idOf, readTexts } from '../player/own-files.js';
 import { goLast } from '../player/priority.js';
+import { why } from '../web/app/reasons.js';
 import { log } from './log.js';
 
 const LOOK_MS = 1000;
