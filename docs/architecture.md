@@ -111,7 +111,7 @@ The first layer is the lowest. A layer names a building block; what it leaves ou
 `mood: 'night'` keeps the whole effect dim, whatever the layers add up to.
 
 - `name` is text somebody typed, perhaps a stranger. `cleanName` takes out what is invisible or turns the text around, but it is never HTML: show it with `textContent`.
-- Only one layer can be a `beat`, at most 116 a minute, and what else comes and goes over the whole tree does so slowly enough: no recipe flashes more than three times a second. Whether an own one counts as flashing for somebody who wants none is measured after saving, as for a profile.
+- Only one layer can be a `beat`, at most 116 a minute, and what else comes and goes over the whole tree does so slowly enough: no recipe flashes more than three times a second. Those of ours that count as flashing all the same are named in `FLASHING` in `web/effects/recipes/index.js`; `node tools/flashing.js` measures them with the effects. Whether an own one counts as flashing for somebody who wants none is measured after saving, as for a profile.
 
 | Function | Where | What for |
 |---|---|---|
@@ -371,10 +371,10 @@ The page records its own 3D picture (`web/app/film.js`), so it needs no program 
 
 ## Panel
 
-A file in `web/app/panels/` that exports `title` (a text key) and `open(box, { connection, view, page, t })`; it returns a function that closes it. A line in `web/app/panels.js` puts it into the menu and says which ability of the connection it needs. The panel opens beside the 3D tree, in place of the cards.
+A file in `web/app/panels/` that exports `title` (a text key) and `open(box, { connection, view, page, t })`; it returns a function that closes it. When another language is chosen it is closed and opened again, with `again: true`: what somebody was doing in it should then still be there. A line in `web/app/panels.js` puts it into the menu and says which ability of the connection it needs. The panel opens beside the 3D tree, in place of the cards.
 
 - `view` is the 3D tree: `view.play(effect, params)` blends into an effect on the screen only, `view.setLayout(layout)` puts up another tree, any number of strings and LEDs.
-- `page` is what plays: `page.title(id)` is its name for people. `page.current()` gives `{ id, effect, base, params }` (`base` is what a profile changes of the effect, `params` what was tuned on top), `page.play(id, params)` and `page.change(params)` show it on the screen, and on the real tree unless the person chose "only here". `page.watch(tell)` calls `tell(show)` when something else starts, and returns a function that ends it. `page.leave()` closes the panel, `page.open(id)` opens another in its place. An open panel is a step in the browser's history, so "back" closes it too.
+- `page` is what plays: `page.title(id)` is its name for people. `page.current()` gives `{ id, effect, base, params }` (`base` is what a profile changes of the effect, `params` what was tuned on top), `page.play(id, params)` and `page.change(params)` show it on the screen, and on the real tree unless the person chose "only here". When nothing may flash, what is not known yet is measured before it is shown: `page.play` resolves to false if it may not be played, and after such a `page.change` the picture goes back to the last one that may, which `page.watch` tells. `page.watch(tell)` calls `tell(show)` when something else starts, and returns a function that ends it. `page.leave()` closes the panel, `page.open(id)` opens another in its place. An open panel is a step in the browser's history, so "back" closes it too.
 - `page.state()` is what the connection last said, and `page.listen(tell)` calls `tell(state)` whenever it says something, until its function is called.
 - `web/app/dom.js` has the buttons, sliders and switches.
 
