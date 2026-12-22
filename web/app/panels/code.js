@@ -7,10 +7,11 @@
  */
 import livingRoom from '../../trees/living_room.js';
 import { shows } from '../catalogue.js';
-import { button, careful, el } from '../dom.js';
+import { button, el } from '../dom.js';
 import { thumb } from '../drawn.js';
 import { current as language, has } from '../i18n.js';
 import { spoken, titleOf } from '../names.js';
+import { freeName, ownRow } from '../own-list.js';
 import { FPS, openBox } from '../sandbox/box.js';
 import { fromServer } from '../sandbox/library.js';
 import { flashes, record } from '../sandbox/recording.js';
@@ -33,6 +34,7 @@ const TYPING_MS = 500, KEEPING_MS = 400;
 
 /** What was worked on when the editor was closed: { work, tab, lesson }. `work` is { key, name, text, mine }. */
 let left = null, received = null;
+const deleted = new Set();       // the keys of those that are not to be gone on with
 /** A link brought a program: it is there when the editor opens. */
 export function receive(word) { received = word; }
 
@@ -126,7 +128,7 @@ export function open(box, { connection, view, page, t }) {
 
   // ------------------------------------------------------- another one to work on
   function begin(next) {
-    keepNow();
+    keepNow(); goIn();
     work = { key: newKey(), mine: true, ...next };
     trouble = null;
     editor.open(work.text); editor.mark(null);
@@ -191,6 +193,21 @@ export function open(box, { connection, view, page, t }) {
   }
   stranger.append(el('p', {}, t('code.stranger')));
 
+  // -------------------------------------------- one level above it: one's own effects
+  const home = el('div', { className: 'code-home', hidden: true });
+  /** To the text; "back" leads to the list. */
+  function goIn() { page.inside(goHome, t('lab.mine')); home.hidden = true; parts.hidden = false; }
+  function goHome() {
+    keepNow();
+    const mine = works(), open = w => { goIn(); if (!editor) work = w; else if (w.key !== work.key) resume(w); };
+    const begins = (key, act) => Object.assign(button(t(key), act), { disabled: !editor });
+    const copy = ({ text, name, mine: own }) => { keepWork({ key: newKey(), name: freeName(name || t('code.unnamed'), mine.map(w => w.name)), text, mine: own }); goHome(); };
+    home.replaceChildren(el('h3', {}, t('lab.new')), el('div', { className: 'row' }, begins('code.tabs.lessons', () => { tab = 'lessons'; lesson = 0; example('effects/lessons/1.js', t('code.lesson_name', { n: 1 })); }), begins('code.tabs.examples', () => { tab = 'examples'; drawTab(); goIn(); }), begins('code.open_file', openFile)),
+      el('h3', {}, t('lab.mine')), mine.length ? el('ul', { className: 'layers' }, ...mine.map(w => ownRow({ id: w.key, name: w.name || t('code.unnamed'), playing: w.key === work?.key,
+        open: () => open(w), copy: () => copy(w), remove: () => { deleted.add(w.key); dropWork(w.key); goHome(); } }, t))) : el('p', { className: 'note' }, t('lab.none')));
+    parts.hidden = true; home.hidden = false;
+  }
+
   // ------------------------------------------------------------ beside it: the tabs
   const panel = el('div', { className: 'code-panel' }), tabs = el('div', { className: 'code-tabs' }, ...TABS.map(name => el('button', { type: 'button', value: name, textContent: t(`code.tabs.${name}`), onclick: () => { tab = name; drawTab(); } })));
   tabs.setAttribute('role', 'group'); tabs.setAttribute('aria-label', t('code.tabs_label'));
@@ -224,11 +241,9 @@ export function open(box, { connection, view, page, t }) {
       return [el('p', { className: 'note' }, t('code.check_note')), el('div', { className: 'row' }, Object.assign(button(t('code.check'), () => measure(progress), 'plain main'), { disabled: !live || !!checking })), progress, ...(list ? [el('ul', { className: 'code-checks' }, ...list)] : [])];
     },
     files() {
-      const mine = works().filter(w => w.key !== work.key);
       return [el('div', { className: 'row' }, button(t('code.save_file'), saveFile), button(t('code.open_file'), openFile), button(t('code.share'), async () => { const url = await link(); if (url) page.share(url, work.name); })),
         el('p', { className: 'note' }, t('code.kept_note')),
-        el('h3', {}, t('code.to_tree')), el('p', {}, t('code.to_tree_text', { file: fileName(work.name) }), ' ', el('a', { href: `https://github.com/henkosch/magic-fairy-tree/blob/main/docs/effects${language() === 'hu' ? '.hu' : ''}.md`, target: '_blank', rel: 'noopener' }, t('code.to_tree_more'))),
-        el('h3', {}, t('code.mine')), ...(mine.length ? [el('div', { className: 'code-list' }, ...mine.map(w => el('div', { className: 'item' }, el('b', {}, w.name || t('code.unnamed')), el('div', { className: 'row' }, button(t('code.go_on'), () => { keepNow(); resume(w); }), careful(t('code.remove'), t('code.sure'), () => { dropWork(w.key); drawTab(); })))))] : [el('p', { className: 'note' }, t('code.none'))])];
+        el('h3', {}, t('code.to_tree')), el('p', {}, t('code.to_tree_text', { file: fileName(work.name) }), ' ', el('a', { href: `https://github.com/henkosch/magic-fairy-tree/blob/main/docs/effects${language() === 'hu' ? '.hu' : ''}.md`, target: '_blank', rel: 'noopener' }, t('code.to_tree_more')))];
     },
   };
   function drawTab() {
@@ -305,12 +320,16 @@ export function open(box, { connection, view, page, t }) {
     else if (work) resume(work);
     else if (works().length) { tab = 'files'; resume(works()[0]); }
     else await example('effects/lessons/1.js', t('code.lesson_name', { n: 1 }));
+    if (!home.hidden) goHome();
   }
   const keys = e => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && editor) { e.preventDefault(); e.stopPropagation(); runButton.click(); } };
   box.addEventListener('keydown', keys, true);
   let mayFlash = page.state()?.flashing !== false;
   const unlisten = page.listen(state => { const now = state.flashing !== false; if (mayFlash && !now && live) run(); mayFlash = now; });
-  box.replaceChildren(parts);
+  box.replaceChildren(home, parts);
+  if (deleted.has(work?.key)) { work = null; lesson = 0; }
+  // From the menu to the list, if there is one. With another language or tree it goes on where it was.
+  if (works().length && !received && !history.state?.inside) goHome(); else goIn();
   drawBar();
   start().catch(e => { console.error(e); field.replaceChildren(el('p', { className: 'note wrong' }, t('code.not_loaded'))); });
 
