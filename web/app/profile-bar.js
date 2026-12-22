@@ -16,10 +16,13 @@ export function profileBar({ connection, page, t }) {
   const latest = () => settings(page.current());
 
   async function save(profile) {
-    try {
-      const id = await connection.saveProfile(profile);
-      touch(id); page.become(id);
-    } catch (e) { box.append(el('p', { className: 'note', role: 'status' }, t('ui.not_saved'))); }
+    let id;
+    try { id = await connection.saveProfile(profile); } catch (e) {
+      box.append(el('p', { className: 'note', role: 'status' }, t('ui.not_saved')));
+      return;
+    }
+    touch(id);
+    page.become(id);
   }
   /** Asks for a name in place of the buttons. */
   function ask(name, then) {

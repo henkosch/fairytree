@@ -30,6 +30,7 @@
  * server refuses is an error, with its word for it as `reason`.
  */
 import { setOwn } from '../shared/catalogue.js';
+import { guarded } from './announcer.js';
 import { inBrowser } from './in-browser.js';
 import { ownShows } from '../shared/own-effects.js';
 import { liveRequests, signInAgain } from './panels/code/requests.js';
@@ -157,7 +158,9 @@ function onServer(first, { tree, all = false, signal }) {
   return {
     can,
     watch(callback) {
-      tell = callback; report(); poll();
+      tell = guarded(callback);
+      report();
+      poll();
       document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); }, { signal });
     },
     show(id, params = {}, { goOn = false } = {}) {

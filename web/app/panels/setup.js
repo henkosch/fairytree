@@ -223,25 +223,36 @@ export function open(box, { connection, view, page, t }) {
     if (nameless >= 0) return complain(nameless, 'setup.leds_missing');
     busy = true; said = ''; draw();
     const strings = draft.strings.map(({ kind, asked, guessed, tree, ...string }) => string);
+    let now;
     try {
-      const now = await connection.setup.save({ revision: draft.revision, strings, ...(strings.length && !draft.keep ? { wound: draft.wound, anew: draft.anew } : {}) });
+      now = await connection.setup.save({ revision: draft.revision, strings, ...(strings.length && !draft.keep ? { wound: draft.wound, anew: draft.anew } : {}) });
       if (draft.sample) await connection.setup.saveLook(copyOf(draft.sample.screen).look);
-      draft = null;
-      if (page.borrowing() !== lent) page.ownTree();    // else it goes up when the picture is given back
-      if (closed) return;
-      const exact = now.measured && !now.unmeasured.length;
-      if (!strings.some(isReal) || exact || !connection.can.scan) return page.leave();
-      restore(); offerScan();
     } catch (e) {
       busy = false;
-      if (closed) return;
-      const { string, key, now, tree } = e.answer || {};
-      // Pressed once more it moves: now its owner knows.
-      if (tree) Object.assign(draft.strings[string], { tree, move: true });
-      if (now) { begin(now); return complain(-1, 'setup.changed'); }
-      if (string >= 0) { draft.strings[string].asked ||= key === 'leds'; return complain(string, WRONG[key] || 'setup.wrong'); }
-      complain(-1, 'setup.no_answer');
+      if (!closed) refused(e.answer);
+      return;
     }
+    draft = null;
+    if (page.borrowing() !== lent) page.ownTree();    // else it goes up when the picture is given back
+    if (closed) return;
+    const exact = now.measured && !now.unmeasured.length;
+    if (!strings.some(isReal) || exact || !connection.can.scan) return page.leave();
+    restore();
+    offerScan();
+  }
+  /** What the server does not like about it (POST api/setup), or nothing if it did not answer. */
+  function refused({ string, key, now, tree } = {}) {
+    // Pressed once more it moves: now its owner knows.
+    if (tree) Object.assign(draft.strings[string], { tree, move: true });
+    if (now) {
+      begin(now);
+      return complain(-1, 'setup.changed');
+    }
+    if (string >= 0) {
+      draft.strings[string].asked ||= key === 'leds';
+      return complain(string, WRONG[key] || 'setup.wrong');
+    }
+    complain(-1, 'setup.no_answer');
   }
   /** The strings play now, but only roughly in their places. A phone tells the rest. */
   function offerScan() {
@@ -315,15 +326,21 @@ export function open(box, { connection, view, page, t }) {
       wound: { from: 'bottom', stacked: false, ...now.wound } };
   }
 
-  (async () => {
-    try {
-      const now = await connection.setup.get();
-      if (closed) return;
-      // Answers from before count only as long as nobody else has changed anything.
-      if (draft?.revision === now.revision) drivers = now.drivers; else begin(now);
-      draw(); preview();
-      if (!draft.strings.length) search();
-    } catch (e) { if (!closed) { warning.textContent = t('setup.no_answer'); warning.hidden = false; box.append(warning); } }
-  })();
+  async function start() {
+    let now;
+    try { now = await connection.setup.get(); } catch (e) {
+      warning.textContent = t('setup.no_answer');
+      warning.hidden = false;
+      if (!closed) box.append(warning);
+      return;
+    }
+    if (closed) return;
+    // Answers from before count only as long as nobody else has changed anything.
+    if (draft?.revision === now.revision) drivers = now.drivers; else begin(now);
+    draw();
+    preview();
+    if (!draft.strings.length) search();
+  }
+  start();
   return () => { closed = true; drafts[mine] = draft; clearTimeout(timer); restore(); style.remove(); };
 }

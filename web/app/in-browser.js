@@ -5,6 +5,7 @@ import { asShow, nextOf, openBook } from '../shared/book.js';
 import { FIRST as FIRST_ID, find, setOwn, settingsOf, shows } from '../shared/catalogue.js';
 import { flashes } from '../shared/flashing.js';
 import { same, tidy } from '../shared/settings.js';
+import { guarded } from './announcer.js';
 import { remembered } from './storage.js';
 
 const TURN_S = [120, 180];
@@ -75,7 +76,12 @@ export function inBrowser() {
 
   return {
     can: { tree: false, setup: false, scan: false, timetable: false, clips: false },
-    watch(callback) { tell = callback; turn(); changed(); measure(); },
+    watch(callback) {
+      tell = guarded(callback);
+      turn();
+      changed();
+      measure();
+    },
     async show(id, params = {}) {
       const show = id === null ? null : find(id);
       if (show && !kept.get('flashing') && ((show.flashes && show.measured) || ((!show.measured || Object.keys(params).length) && await flashes(show.effect, { ...show.params, ...params }, 10)))) refuse('flashing');

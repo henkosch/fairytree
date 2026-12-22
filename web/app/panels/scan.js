@@ -44,12 +44,16 @@ export function open(box, { connection, view, page, t }) {
   async function showMap(again) {
     if (!state.map || closeHand || (state.map.id === shownMap && !again)) return;
     const wanted = shownMap = state.map.id;
-    try {
-      const { layout, seen } = await scan.map();
-      if (closed || shownMap !== wanted) return;
-      view.setLayout(layout);
-      paint(seenColours(seen, layout.strings.map(s => s.points.length)), 'scan.map_picture');
-    } catch (e) { shownMap = null; }
+    let map;
+    try { map = await scan.map(); } catch (e) {
+      shownMap = null;
+      draw();
+      return;
+    }
+    if (closed || shownMap !== wanted) return;
+    const { layout, seen } = map;
+    view.setLayout(layout);
+    paint(seenColours(seen, layout.strings.map(s => s.points.length)), 'scan.map_picture');
     draw();
   }
 

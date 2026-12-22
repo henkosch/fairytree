@@ -45,7 +45,8 @@ export function open(box, { connection, page, t, again, wish }) {
   let surprises = anySeed();
   const said = el('div', { className: 'said', role: 'status' }), whispered = el('p', { className: 'unseen', role: 'status' });     // the second only for who cannot see a layer move
 
-  const saved = () => (find(id)?.name && id !== NEW ? recipeOf({ effect: { defaults: {} }, base: find(id).params }) : null);
+  /** The recipe as it was saved, if it is one of one's own that was. */
+  const savedRecipe = () => (find(id)?.name && id !== NEW ? recipeOf({ effect: { defaults: {} }, base: find(id).params }) : null);
   const original = () => { const show = find(id); return recipeOf({ effect: show.effect, base: show.params }); };
   const isChanged = () => id === NEW || json(original()) !== json(recipe);
   const workName = () => (find(id)?.name || id === NEW ? recipe.name : titleOf(id));
@@ -68,7 +69,7 @@ export function open(box, { connection, page, t, again, wish }) {
   function edit(next, what = '') {
     if (!what || what !== dragged) past.push(here());
     dragged = what; ahead = []; fresh = '';
-    if (id !== NEW && !saved()) { next = { ...next, id: NEW, name: freeName(titleOf(id), [titleOf(id), ...ownWork().map(one => one.name)]) }; id = NEW; draft = null; ours?.remove(); }
+    if (id !== NEW && !savedRecipe()) { next = { ...next, id: NEW, name: freeName(titleOf(id), [titleOf(id), ...ownWork().map(one => one.name)]) }; id = NEW; draft = null; ours?.remove(); }
     show(next);
   }
   const editLayer = (k, changes, what) => edit({ ...recipe, layers: recipe.layers.map((l, j) => (j === k ? { ...l, ...changes } : l)) }, what);
@@ -279,8 +280,10 @@ export function open(box, { connection, page, t, again, wish }) {
   /** Out of the lab: in the list one can undo it. */
   async function removeIt() {
     const { name } = recipe, one = { kind: 'layers', id, key: draft, name, recipe }, plays = page.plays(one);
+    let undo;
     own = true;
-    try { page.mine.tell({ undo: await page.mine.remove(one), text: t(plays ? 'mine.removed_plays' : 'mine.removed', { name }) }); } catch (e) { return tell('lab.not_saved'); } finally { own = false; }
+    try { undo = await page.mine.remove(one); } catch (e) { return tell('lab.not_saved'); } finally { own = false; }
+    page.mine.tell({ undo, text: t(plays ? 'mine.removed_plays' : 'mine.removed', { name }) });
     recipe = id = draft = null;
     if (!closed) page.leave();
   }
@@ -293,22 +296,27 @@ export function open(box, { connection, page, t, again, wish }) {
   async function save(as) {
     if (saving) return;                 // a double tap
     const elsewhere = away, was = here();
-    saving = true;
-    try {
-      // The show gets its new id on the way: that is no other one.
-      own = true;
-      const now = await connection.saveRecipe(as).finally(() => { own = false; });
-      touch(now);
-      if (closed || id !== was.id || draft !== was.draft) { dropDraft(was.draft); if (!closed) draw(); return; }
-      // What was changed is in it now: it must not come back as another effect.
-      keepChanges(now, {});
-      asking = null; recipe = recipeOf({ effect: find(now).effect, base: find(now).params }); rename(now);
-      // What plays goes on under its new name, unless it is something else.
-      if (!elsewhere) mine(() => page.become(now));
-      away = elsewhere && !isPlayed(page.current());
-      tell('lab.saved');
-    } catch (e) { tell('lab.not_saved'); } finally { saving = false; }
-    draw();
+    let now = null;
+    // The show gets its new id on the way: that is no other one.
+    saving = own = true;
+    try { now = await connection.saveRecipe(as); } catch (e) { tell('lab.not_saved'); } finally { saving = own = false; }
+    if (now) saved(now, was, elsewhere);
+    if (!closed) draw();
+  }
+  /** It is kept as `now`. `was` is what the lab worked on when it was sent, and `elsewhere` whether something else played then. */
+  function saved(now, was, elsewhere) {
+    touch(now);
+    // Somebody has gone on to another one meanwhile, or left.
+    if (closed || id !== was.id || draft !== was.draft) return dropDraft(was.draft);
+    // What was changed is in it now: it must not come back as another effect.
+    keepChanges(now, {});
+    asking = null;
+    recipe = recipeOf({ effect: find(now).effect, base: find(now).params });
+    rename(now);
+    // What plays goes on under its new name, unless it is something else.
+    if (!elsewhere) mine(() => page.become(now));
+    away = elsewhere && !isPlayed(page.current());
+    tell('lab.saved');
   }
   const ask = ({ name = recipe.name, keep = null } = {}) => { asking = { name, mood: recipe.mood ?? '', keep }; say(); draw('name'); box.querySelector('.savebox').scrollIntoView({ block: 'start' }); box.querySelector('.savebox input').select(); };
   function saveForm() {
@@ -346,7 +354,7 @@ export function open(box, { connection, page, t, again, wish }) {
     input.click();
   }
   function more() {
-    const kept = saved(), items = [];
+    const kept = savedRecipe(), items = [];
     if (kept) items.push(button(t('lab.rename'), () => ask({ keep: id })), button(t('lab.save_copy'), () => ask({ name: free(recipe.name) })));
     items.push(button(t('lab.export'), exportFile));
     if (kept && isChanged()) items.push(button(t('lab.start_over'), () => { edit(original()); draw(); }));
@@ -362,7 +370,7 @@ export function open(box, { connection, page, t, again, wish }) {
     changed = !!recipe && isChanged();
     if (!recipe) return bar.replaceChildren();
     const undo = mark(iconButton('undo', t('lab.undo'), () => step(past, ahead), { disabled: !past.length }), 'undo'), redo = mark(iconButton('redo', t('lab.redo'), () => step(ahead, past), { disabled: !ahead.length }), 'redo');
-    const keep = mark(button(t('lab.save'), () => { if (asking) box.querySelector('.savebox').requestSubmit(); else if (saved()) save({ ...recipe, id }); else ask(); }, 'plain main'), 'save');
+    const keep = mark(button(t('lab.save'), () => { if (asking) box.querySelector('.savebox').requestSubmit(); else if (savedRecipe()) save({ ...recipe, id }); else ask(); }, 'plain main'), 'save');
     keep.disabled = !changed;
     bar.replaceChildren(undo, redo, ...(fresh === 'chance' ? [mark(iconButton('dice', t('lab.surprise'), surpriseMe), 'surprise')] : []), el('span', { className: 'space' }), keep);
   }
@@ -382,11 +390,11 @@ export function open(box, { connection, page, t, again, wish }) {
       const full = recipe.layers.length >= LIMITS.layers;
       const add = mark(el('button', { type: 'button', className: 'plain add', disabled: full, onclick: () => { adding = !adding; opened = null; draw(); } }, icon('plus'), full ? t('lab.full', { max: LIMITS.layers }) : t('lab.add')), 'add');
       add.setAttribute('aria-expanded', adding);
-      ours = id !== NEW && !saved() ? el('p', { className: 'note' }, t('lab.template_note')) : null;
+      ours = id !== NEW && !savedRecipe() ? el('p', { className: 'note' }, t('lab.template_note')) : null;
       body.replaceChildren(
         ...(away ? [elsewhere()] : []),
         ...(asking ? [saveForm()] : []),
-        ...(ours ? [el('p', { className: 'playing' }, workName()), ours] : [mark(el('button', { type: 'button', className: 'playing rename', title: t('lab.rename'), onclick: () => ask({ keep: saved() ? id : null }) }, el('span', {}, workName()), icon('pen')), 'rename')]),
+        ...(ours ? [el('p', { className: 'playing' }, workName()), ours] : [mark(el('button', { type: 'button', className: 'playing rename', title: t('lab.rename'), onclick: () => ask({ keep: savedRecipe() ? id : null }) }, el('span', {}, workName()), icon('pen')), 'rename')]),
         add, ...(adding ? [picker()] : []),
         el('ol', { className: 'layers' }, ...recipe.layers.map(layerRow).reverse()),
         el('h3', {}, t('lab.palettes_title')), palettes(t('lab.palettes_title'), p => p.main, p => { edit(checkRecipe(recolour(recipe, p)).recipe ?? recipe); draw(); }),

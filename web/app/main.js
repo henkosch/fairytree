@@ -41,6 +41,7 @@ const nothing = () => {};
 let view;
 try { view = createView($('tree')); } catch (e) {
   // No 3D here: the rest of the page still works, and so does the real tree.
+  console.error('no tree in 3D:', e);
   view = { play: nothing, setLayout: nothing, look: nothing, lookFrom: nothing, dim: nothing, pause: nothing, film: nothing, seconds: () => 0, paused: false, ready: async () => {} };
   $('no3d').hidden = false;
 }
@@ -755,7 +756,7 @@ async function makeFilm() {
   view.pause(false); view.film(true); document.body.classList.add('filming');
   sayFilm(() => t('ui.filming', { n: FILM_S })); redraw();
   let made = null;
-  try { await Promise.race([view.ready(), stopped]); made = await film(view.canvas, FILM_S, mine.signal); } catch (e) { /* said below */ }
+  try { await Promise.race([view.ready(), stopped]); made = await film(view.canvas, FILM_S, mine.signal); } catch (e) { console.error('not filmed:', e); }
   document.removeEventListener('visibilitychange', stop);
   view.film(false); document.body.classList.remove('filming'); filming = null;
   redraw();

@@ -32,12 +32,20 @@ export function open(box, { page, t }) {
   /** After something was undone or could not be done. */
   const after = promise => promise.then(() => { if (!closed) { say(); draw(); } }, () => { if (!closed) say(t('ui.not_saved')); });
   function tellRemoved({ text, undo }) { say(text, button(t('lab.undo'), () => after(undo()))); }
+  /** What it resolves to; nothing if it could not be done, and then that is said. */
+  const done = promise => promise.catch(() => { if (!closed) say(t('ui.not_saved')); });
   async function remove(one) {
     const plays = page.plays(one);
-    try { const undo = await mine.remove(one); if (!closed) { draw(); tellRemoved({ text: t(plays ? 'mine.removed_plays' : 'mine.removed', { name: one.name }), undo }); } } catch (e) { if (!closed) say(t('ui.not_saved')); }
+    const undo = await done(mine.remove(one));
+    if (!undo || closed) return;
+    draw();
+    tellRemoved({ text: t(plays ? 'mine.removed_plays' : 'mine.removed', { name: one.name }), undo });
   }
   async function copy(one) {
-    try { const name = await mine.copy(one); if (!closed) { draw(); say(t('mine.copied', { name })); } } catch (e) { if (!closed) say(t('ui.not_saved')); }
+    const name = await done(mine.copy(one));
+    if (!name || closed) return;
+    draw();
+    say(t('mine.copied', { name }));
   }
   const row = one => ownRow({ id: keyOf(one), show: one.id && !one.key ? one.id : null, name: one.name || t('code.unnamed'), picture: picture(one), note: t(KINDS[one.kind]), unsaved: one.unsaved === 'changed' && t('mine.changes'), playing: page.plays(one),
     open: () => { say(); if (one.kind === 'code') page.edit(one); else page.playOwn(one).then(() => { if (!closed) draw(); }); },
