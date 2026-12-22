@@ -1,0 +1,82 @@
+/* A driver to start from. Copy this file to drivers/mylights.js, fill in what
+ * your lights understand, and it is found at the next start.
+ *
+ * These made-up lights take their frames over UDP, and answer the word "hello".
+ * Whatever yours need (HTTP, a serial port, a login) belongs in this file; the
+ * rest of the program never learns of it.
+ *
+ * Every string is opened twice, in two processes: a player only calls start,
+ * paint and stop; the supervisor calls discover and health, and start when
+ * health says the lights are not ready. Both call close.
+ *
+ * Try it: add a line to tests/drivers.test.js, then npm test.
+ */
+import dgram from 'node:dgram';
+
+const PORT = 5005;
+const LEDS_IN_A_PACKET = 480;        // a network packet carries about 1450 bytes, so long strings need several
+
+export default {
+  id: 'template',                    // small letters; the same as the file's name
+  name: 'My lights',
+  // What the owner can set. `address` and `id` are special: with an `id`, lights
+  // whose address has changed are found again through discover().
+  settings: [
+    { key: 'address', label: 'IP address', required: true },
+    { key: 'leds', label: 'Number of LEDs', required: true },
+  ],
+
+  /** Looks for lights for `timeout` milliseconds; with an `address`, only there.
+   * Resolves to [{ id, name, address, leds }]; leds is null if the lights do not
+   * say. Lights that cannot be looked for: return []. */
+  async discover({ timeout, address }) {
+    return [];
+  },
+
+  /** One string, from its entry in strings.json. Throw if the settings make no
+   * sense. Do not throw because the lights are away: they may come back. */
+  async open({ address, leds, port = PORT }) {
+    if (!address || !(leds > 0)) throw new Error('the address and the number of LEDs are needed');
+    const sock = dgram.createSocket('udp4');
+    sock.on('error', () => {});
+    // Frames get lost now and then. The next one is only 33 ms away.
+    const send = bytes => sock.send(bytes, port, address, () => {});
+    let waiting = null;
+    sock.on('message', () => waiting?.());
+
+    return {
+      leds,
+      fps: 30,                       // measure it: many lights drop what comes too fast
+
+      /** Get ready to show frames, for example "switch on, live mode". May be called at any time. */
+      async start() {},
+
+      /** Show a frame: r, g, b for each LED. Send it and return, do not wait. */
+      paint(frame) {
+        for (let first = 0; first < leds; first += LEDS_IN_A_PACKET) {
+          const colours = frame.subarray(first * 3, (first + LEDS_IN_A_PACKET) * 3);
+          send(Buffer.concat([Buffer.from([first >> 8, first & 255]), colours]));
+        }
+      },
+
+      /** Give the lights back to their own programs. */
+      async stop() {},
+
+      /** Do they answer? Never throws. Add `ready: false` if they answer but do
+       * not show the frames, so start() is needed. */
+      async health({ timeout = 1000 } = {}) {
+        const ok = await new Promise(resolve => {
+          const timer = setTimeout(resolve, timeout, false);
+          waiting = () => { clearTimeout(timer); resolve(true); };
+          send('hello');
+        });
+        return { ok, detail: ok ? '' : 'no answer' };
+      },
+
+      close() { sock.close(); },
+
+      // Only if the LEDs need it: colour correction, as a new frame.
+      // correct(frame) { return frame.map(v => ...); },
+    };
+  },
+};

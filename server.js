@@ -1,60 +1,84 @@
 #!/usr/bin/env node
-/* Serves the simulator (web/) on the home network and lets it switch the
- * effect on the real tree.
+/* Serves the page (web/) on the home network, plays the show on the tree, and
+ * keeps the settings.
  *
- *   node server.js [--port 8765] [--no-players]
+ *   node server.js [--port 8765] [--data FOLDER] [--no-players]
  *
- * It also runs the tree: one player per string (player/player.js), restarted if
- * one stops, and it watches the strings over the network (player/keeper.js).
- * With --no-players it only serves the pages, for working on effects
- * while another machine runs the tree.
- *
- * Choosing an effect on the page tells the players, the same way
- * `node player/player.js select NAME` does. Effects can be starred as
- * favourites, and in rotation the server picks a random favourite every
- * 2-3 minutes (kept in favourites.json, so it survives a restart).
+ * --data        where the settings are kept (or TREE_DATA; otherwise data/ beside this file)
+ * --no-players  only serves the page and touches no lights, for working on
+ *               effects while another computer runs the tree
  */
+import fs from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
+import { parseArgs } from 'node:util';
 import { keep } from './player/keeper.js';
-import { chosen, choose } from './player/choice.js';
-import { names, onEdit } from './player/effects.js';
-import { likedState, setFavourite, setRotation, picked } from './server/favourites.js';
+import { isEffect, load, onEdit } from './player/effects.js';
 import { saveClip } from './server/clips.js';
-import { scanRequest } from './server/scan.js';
+import { openFavourites } from './server/favourites.js';
 import { send, sendFile, jsonBody } from './server/http.js';
+import { hide, log, recentLog } from './server/log.js';
+import { openScan } from './server/scan.js';
+import { openShow } from './server/show.js';
+import { openStore, takeOver } from './server/store.js';
+import livingRoom from './web/trees/living_room.js';
 
-const WEB = path.join(import.meta.dirname, 'web');
-const PLAYERS = !process.argv.includes('--no-players');
-const portArg = process.argv.indexOf('--port');
-const PORT = portArg > 0 ? parseInt(process.argv[portArg + 1], 10) : 8765;
-const log = (...what) => console.log(new Date().toLocaleTimeString(), ...what);
+const { values: options } = parseArgs({ options: {
+  port: { type: 'string', default: '8765' }, data: { type: 'string', default: process.env.TREE_DATA }, 'no-players': { type: 'boolean' },
+} });
+const HERE = import.meta.dirname, WEB = path.join(HERE, 'web'), PLAYERS = !options['no-players'];
+const VERSION = JSON.parse(fs.readFileSync(path.join(HERE, 'package.json'), 'utf8')).version;
 
-/** What the pages can ask: path, method, answer. Bodies are small JSON. */
+const store = openStore(path.resolve(options.data || path.join(HERE, 'data')));
+// Only into the usual folder: a trial with a folder of its own must not find real lights.
+if (!options.data) takeOver(store, HERE);
+
+await load();
+const show = openShow(store, isEffect);
+const favourites = openFavourites(store, show, isEffect);
+
+/** Until lights are set up, a simulated string for each one in the layout. */
+const simulated = () => (store.read('layout') || livingRoom).strings.map(s => ({ name: '', driver: 'simulated', leds: s.points.length }));
+let configs = store.read('strings');
+if (!configs.length) configs = simulated();
+const keepPrivate = () => hide(configs.flatMap(c => [c.address, c.id]));
+keepPrivate();
+
+let tree = null;
+const state = () => ({
+  version: VERSION, show: show.get(), ...favourites.state(), players: PLAYERS,
+  strings: tree ? tree.state() : [],
+});
+
+const scan = openScan(store, layout => { store.write('layout', layout); tree?.setLayout(layout); });
+
+/** What the page can ask: path, method, answer. Bodies are small JSON. */
 const API = {
-  'GET state': (req, res) => send(res, 200, { effect: chosen(), ...likedState(), strings: tree ? tree.state() : [] }),
-  'POST select': (req, res) => jsonBody(req, ({ effect }) => {
-    if (!names().includes(effect)) return send(res, 400, { error: 'unknown effect' });
-    try { choose(effect); } catch (e) { log('select failed:', e.message); return send(res, 500, { error: 'could not switch' }); }
-    picked();
-    log(req.socket.remoteAddress, 'select', effect);
-    send(res, 200, { effect });
+  'GET state': (req, res) => send(res, 200, state()),
+  'GET log': (req, res) => send(res, 200, `version ${VERSION}, Node ${process.version}, ${os.type()} ${os.release()} ${os.arch()}\n\n${recentLog()}`, 'text/plain; charset=utf-8'),
+  'POST show': (req, res) => jsonBody(req, res, ({ id, params = {} }) => {
+    if (id !== null && !isEffect(id)) return send(res, 400, { error: 'unknown effect' });
+    if (!params || typeof params !== 'object' || Array.isArray(params)) return send(res, 400, { error: 'params' });
+    if (id !== show.get().id) log(id === null ? 'lights off' : 'show ' + id);
+    show.set(id, params);
+    favourites.picked();
+    send(res, 200, state());
   }),
-  'POST favourite': (req, res) => jsonBody(req, ({ effect, on }) => {
-    if (!names().includes(effect)) return send(res, 400, { error: 'unknown effect' });
-    setFavourite(effect, on);
-    log(req.socket.remoteAddress, on ? 'favourite' : 'not favourite', effect);
-    send(res, 200, likedState());
+  'POST favourite': (req, res) => jsonBody(req, res, ({ id, on }) => {
+    if (!isEffect(id)) return send(res, 400, { error: 'unknown effect' });
+    favourites.set(id, !!on);
+    log(on ? 'favourite' : 'not favourite', id);
+    send(res, 200, state());
   }),
-  'POST rotate': (req, res) => jsonBody(req, ({ on }) => {
-    setRotation(!!on);
-    log(req.socket.remoteAddress, 'rotation', on ? 'on' : 'off');
-    send(res, 200, likedState());
+  'POST rotate': (req, res) => jsonBody(req, res, ({ on }) => {
+    favourites.setRotation(!!on);
+    log('rotation', on ? 'on' : 'off');
+    send(res, 200, state());
   }),
   'POST clip': (req, res, url) => {
-    const id = url.searchParams.get('effect') || '';
-    if (!names().includes(id)) return send(res, 400, { error: 'unknown effect' });
+    const id = url.searchParams.get('id');
+    if (!isEffect(id)) return send(res, 400, { error: 'unknown effect' });
     saveClip(req, res, id);
   },
 };
@@ -62,7 +86,7 @@ const API = {
 const server = http.createServer((req, res) => {
   let url, file;
   try { url = new URL(req.url, 'http://local'); file = decodeURIComponent(url.pathname); } catch (e) { return send(res, 400, { error: 'address' }); }
-  if (url.pathname.startsWith('/api/scan/')) return scanRequest(req, res, url.pathname.slice(10), url);
+  if (url.pathname.startsWith('/api/scan/')) return scan(req, res, url.pathname.slice(10), url);
   if (url.pathname.startsWith('/api/')) {
     const answer = API[`${req.method} ${url.pathname.slice(5)}`];
     return answer ? answer(req, res, url) : send(res, 404, { error: 'unknown' });
@@ -74,16 +98,29 @@ const server = http.createServer((req, res) => {
   sendFile(req, res, file);
 });
 
-onEdit(() => log('effects reloaded'));
+onEdit(() => log('effects reloaded'), log);
 
-// The tree first: if it cannot start, another server already runs it.
-let tree = null;
-keep({ players: PLAYERS }).then(t => {
-  tree = t;
-  console.log(new Date().toLocaleTimeString(), PLAYERS ? 'playing on the tree' : 'pages only, the tree is not played from here');
-}).catch(e => { console.log(new Date().toLocaleTimeString(), 'cannot start:', e.message); process.exit(1); });
-
-server.listen(PORT, '0.0.0.0', () => {
+server.on('error', e => {
+  log(e.code === 'EADDRINUSE' ? `port ${options.port} is taken: is another server running?` : e.message);
+  process.exit(1);
+});
+// The page first: if its port is taken, another server already runs the tree.
+server.listen(Number(options.port), '0.0.0.0', async () => {
   const ips = Object.values(os.networkInterfaces()).flat().filter(a => a && a.family === 'IPv4' && !a.internal).map(a => a.address);
-  console.log('simulator on', ips.map(ip => `http://${ip}:${PORT}`).join('  '));
+  log('open', ['localhost', ...ips].map(ip => `http://${ip}:${server.address().port}`).join('  '));
+  if (!PLAYERS) return log('pages only, the tree is not played from here');
+  tree = await keep(configs, {
+    layout: store.read('layout'), show: show.forPlayers(),
+    save: changed => { configs = changed; keepPrivate(); store.write('strings', changed); },
+  });
+  show.onChange(() => tree.setShow(show.forPlayers()));
+});
+
+let ending = false;
+for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(signal, async () => {
+  if (ending) return;
+  ending = true;
+  show.close();
+  await tree?.close();
+  process.exit(0);
 });

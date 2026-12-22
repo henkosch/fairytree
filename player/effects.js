@@ -11,7 +11,7 @@ import { pathToFileURL } from 'node:url';
 
 const WEB = path.join(import.meta.dirname, '..', 'web');
 const WEB_URL = pathToFileURL(WEB).href + '/';
-let version = 1;
+let version = 0;
 registerHooks({
   resolve(name, context, next) {
     const found = next(name, context);
@@ -19,22 +19,42 @@ registerHooks({
   },
 });
 
-let effects = [];
-const load = async () => { effects = (await import(WEB_URL + 'effects/index.js')).EFFECTS; };
-await load();
+let effects = [], draw = null, layout = null;
+let loading = Promise.resolve();         // one at a time: they share the version number
+/** Loads everything afresh, on the tree of that layout (without one: on the living-room tree). */
+export function load(onLayout = layout) {
+  const done = loading.then(async () => {
+    version++;
+    const [{ EFFECTS }, drawing, { default: livingRoom }] = await Promise.all(
+      ['effects/index.js', 'effects/draw.js', 'trees/living_room.js'].map(file => import(WEB_URL + file)));
+    drawing.useTree(onLayout || livingRoom);
+    effects = EFFECTS; draw = drawing; layout = onLayout;
+  });
+  loading = done.catch(() => {});
+  return done;
+}
 
 export const names = () => effects.map(e => e.id);
-export const find = id => effects.find(e => e.id === id);
+export const isEffect = id => effects.some(e => e.id === id);
+/** How many LEDs string n (1, 2, ...) has in the layout. */
+export const pointsOf = n => draw.strings()[n - 1]?.length ?? 0;
+/** Draws an effect on string n: a function of the seconds since it started. */
+export function drawing(id, params, n) {
+  const effect = effects.find(e => e.id === id);
+  if (!effect) throw new Error('no effect ' + id);
+  return pointsOf(n) ? draw.drawer(effect, params, n) : () => [];
+}
 
 /** Watches the files and calls back after each successful reload. */
-export function onEdit(then) {
+export function onEdit(then, log) {
   let timer = null;
-  fs.watch(WEB, { recursive: true }, (event, file) => {
-    if (!file || !(file.startsWith('effects') || file === 'ledmap.js')) return;
+  const changed = () => {
     clearTimeout(timer);                 // an editor or git may write many files at once
-    timer = setTimeout(async () => {
-      version++;
-      try { await load(); then(); } catch (e) { console.log('effects not reloaded:', e.message); }
-    }, 400);
-  });
+    timer = setTimeout(() => load().then(then, e => log('effects not reloaded:', e.message)), 400);
+  };
+  for (const folder of ['effects', 'trees']) {
+    // Not every system can watch files. Then an edit needs a restart.
+    try { fs.watch(path.join(WEB, folder), { recursive: true }, changed).on('error', e => log('edits are not noticed:', e.message)); }
+    catch (e) { log('edits are not noticed:', e.message); }
+  }
 }
