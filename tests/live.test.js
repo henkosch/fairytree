@@ -161,6 +161,17 @@ test('the timetable goes on below, but its dark hours count, and so do other str
   await home.post('lights', { on: false });
 });
 
+test('every tree has its own', async () => {
+  const { saved } = await home.post('tree', { name: 'Balcony' }), page = await browser(() => [0, 90, 0]);
+  let other;
+  do { await pause(50); other = await home.post(`live/begin?tree=${saved}`, {}); } while (other.error === 'no players');
+  assert.equal(other.status, 200);
+  assert.equal((await home.post(`lights?tree=${saved}`, { on: false })).status, 200);
+  assert.equal((await page.send(page.next, 6)).status, 200, 'the other tree is dark, this one goes on');
+  await home.post('tree/remove', { id: saved });
+  await page.stop();
+});
+
 test('a string without power comes back into it', async () => {
   const page = await browser(() => [0, 0, 150]);
   await eventually('blue', () => picture(lamps[1])[BLUE] > 140);
@@ -182,6 +193,11 @@ test('when nothing may flash, pictures that do are not passed on', async () => {
   // Whatever came before it was sure is less than three flashes.
   const values = lamps[0].frames.map(f => f.rgb[RED]), rises = values.filter((v, i) => i && v > 128 && values[i - 1] <= 128).length;
   assert.ok(rises < 3, values.join(' '));
+  // A slow rise that comes so late that only its end is seen.
+  const late = await browser(n => Array(3).fill(Math.min(255, 7 * Math.max(0, n - 15))));
+  late.quiet = true; await late.going;
+  await eventually('late', () => late.due() > 45);
+  assert.deepEqual(await late.send(30, 30), { status: 403, error: 'flashing' });
   await home.post('lights', { flashing: true });
 });
 

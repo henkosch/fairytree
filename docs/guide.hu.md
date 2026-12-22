@@ -169,7 +169,7 @@ Tipp: kettő-négy réteg általában elég. Alulra sötét háttér kerüljön,
 
 ![Az Effektíró: a 3D-s fa, egy példa kódja és a példák listája](pictures/guide-code.hu.jpg)
 
-Az **Effektíró** JavaScript-szerkesztő azoknak, akik szívesen programoznak. A **Saját → Kóddal** ponttal nyitható meg. A megírt effekt azonnal látszik a 3D-s fán, példák és lépésenkénti bevezető is van hozzá. A kódokat ez a böngésző őrzi meg, és a **Saját effektjeim** listában is ott vannak. A kész effekt fájlként letölthető, és a program `data/effects` mappájába téve a valódi fán is lejátszható. Részletesen: [Saját effektek](effects.hu.md).
+Az **Effektíró** JavaScript-szerkesztő azoknak, akik szívesen programoznak. A **Saját → Kóddal** ponttal nyitható meg. A megírt effekt azonnal látszik a 3D-s fán, példák és lépésenkénti bevezető is van hozzá. A **Próba a valódi fán** kapcsolóval írás közben a saját fádon is látod. Ha kilépsz a szerkesztőből, vagy valaki másik effektet választ, a próba véget ér. A kódokat ez a böngésző őrzi meg, és a **Saját effektjeim** listában is ott vannak. A kész effekt fájlként letölthető, és a program `data/effects` mappájába téve a valódi fán is lejátszható. Részletesen: [Saját effektek](effects.hu.md).
 
 ## Villogó effektek
 

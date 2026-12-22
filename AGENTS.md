@@ -298,6 +298,8 @@ If the settings are not in `data/`, add `--data FOLDER`, or set `TREE_DATA`.
 
 For the real impression, and to show it to the person: `node server.js --no-players` serves the page on <http://localhost:8765> without touching any lights. If the server runs already, the effect is there by itself.
 
+The person can also paste a program into the effect editor of their page and switch on "Try it on the real tree": then it plays there from their browser, without a file. You cannot do that for them with a request: the server takes no code, only pictures.
+
 ### What to tell the person
 
 - What it shows, in two sentences, as a picture.

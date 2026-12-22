@@ -1,6 +1,7 @@
 /* The switch in the effect editor that puts what is being written on the real
- * tree, too. It stays on from one work to the next, and while the editor is
- * opened again (another language, another tree on the screen); it goes off with the editor.
+ * tree, too. It stays on from one work to the next, while the editor is opened
+ * again in another language, and while a tree for the screen is chosen on top of
+ * it. It goes off with the editor.
  */
 import livingRoom from '../../../trees/living_room.js';
 import { el, refill, toggle } from '../../dom.js';
@@ -18,15 +19,16 @@ const ENDED = {
 
 /** While it is on: { connection, feed, said: [key, message], seconds, changed, leaving }. */
 let running = null;
-function stop() { clearTimeout(running?.leaving); running?.feed?.stop(); running = null; }
-addEventListener('pagehide', stop);
+/** Why it went off by itself, as the key of a text, until somebody switches it on again or leaves the editor. */
+let off = '';
+function stop() { clearTimeout(running?.leaving); running?.feed?.stop(); running = null; off = ''; }
 
-/** `seconds()` is how far the effect is on the screen, or null. Returns the switch as `box`, and what the editor
- * tells it: play(text, settings) for every version that works, tune(settings), close(). `turned()` is called when it went on or off. */
+/** `seconds()` is how far the effect is on the screen, or null. Returns the switch as `box`, a `note` on how it
+ * goes, and what the editor tells it: play(text, settings) for every version that works, tune(settings), close(). `turned()` is called when it went on or off. */
 export function onTree({ connection, page, t, seconds, turned }) {
-  const box = el('div', { className: 'code-tree' }), note = el('span', {});
+  const box = el('div', { className: 'code-tree' }), note = el('p', { className: 'code-tree-note' });
   note.setAttribute('role', 'status');
-  let latest = null, off = '', drawn = ''; // what works: [text, settings], why the switch went off, and the switch as it stands there
+  let latest = null, drawn = '';           // what works: [text, settings], and the switch as it stands there
 
   function draw() {
     const { trees, tree } = page.state() ?? {};
@@ -38,11 +40,12 @@ export function onTree({ connection, page, t, seconds, turned }) {
     const name = trees ? t('code.on_tree_named', { name: treeName(trees, tree) }) : t('code.on_tree');
     if (drawn === name + !!running) return;
     drawn = name + !!running;
-    refill(box, toggle(name, !!running, on => { off = ''; if (on) start(); else stop(); draw(); turned(); }), note);
+    refill(box, toggle(name, !!running, on => { stop(); if (on) start(); draw(); turned(); }));
   }
   async function start() {
+    addEventListener('pagehide', stop);
     const mine = running = { connection, said: ['code.tree_waiting'], seconds, changed: heard };
-    const ended = why => { if (mine !== running) return; running = null; mine.changed(ENDED[why] ?? 'code.tree_gone'); };
+    const ended = why => { if (mine !== running) return; clearTimeout(mine.leaving); running = null; off = ENDED[why] ?? 'code.tree_gone'; mine.changed(); };
     let layout;
     try { layout = await connection.layout() ?? livingRoom; } catch (e) { return ended('gone'); }
     if (mine !== running) return;
@@ -53,22 +56,22 @@ export function onTree({ connection, page, t, seconds, turned }) {
     });
     if (latest) mine.feed.play(...latest);
   }
-  const heard = why => { if (typeof why === 'string') off = why; draw(); turned(); };
+  const heard = () => { draw(); turned(); };
 
+  page.codeOnTree = () => !!running;
   // Opened again: it goes on. For another real tree somebody has to say so anew.
-  if (running?.connection !== connection) stop();
+  if (running && running.connection !== connection) stop();
   if (running) { clearTimeout(running.leaving); Object.assign(running, { seconds, changed: heard }); }
   const unlisten = page.listen(draw);
   draw();
   return {
-    box,
-    get on() { return !!running; },
+    box, note,
     play(text, settings) { latest = [text, settings]; running?.feed?.play(text, settings); },
     tune(settings) { if (latest) latest[1] = settings; running?.feed?.tune(settings); },
     close() {
       unlisten();
-      if (!running) return;
-      Object.assign(running, { seconds: () => null, changed() {}, leaving: setTimeout(stop, AGAIN_MS) });
+      const left = () => { if (page.isOpen('code')) running.leaving = setTimeout(left, AGAIN_MS); else stop(); };
+      if (running) Object.assign(running, { seconds: () => null, changed() {}, leaving: setTimeout(left, AGAIN_MS) }); else off = '';
     },
   };
 }

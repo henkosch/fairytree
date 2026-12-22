@@ -6,10 +6,11 @@
 .code-head{position:sticky;top:calc(45svh + env(safe-area-inset-top));z-index:1;background:var(--bg);padding:6px 0;margin:0 -2px}
 .code-bar{display:flex;align-items:center;gap:2px}
 .code-bar input{flex:1;background:none;border:0;border-bottom:1px solid var(--line);min-height:44px;padding:0 8px;margin:0 6px;font-size:16px;font-weight:600;color:var(--gold)}
-.code-tree{display:flex;flex-wrap:wrap;align-items:center;gap:0 14px;font-size:14px;line-height:1.4;color:var(--muted)}
-.code-tree[hidden]{display:none}
-.code-tree .toggle{color:var(--ink);font-size:15px}
-.code-tree .wrong{color:var(--warn)}
+.code-tree .toggle{font-size:15px}
+/* Below the switch, not with it: on a phone it scrolls away with the text. */
+.code-tree-note{margin:0;font-size:14px;line-height:1.4;color:var(--muted)}
+.code-tree-note:empty{display:none}
+.code-tree-note.wrong{color:var(--warn)}
 .code-run{display:flex;align-items:center;gap:6px;flex:none;padding:0 16px 0 12px}
 .code-run svg{width:18px;height:18px}
 /* Room for the title on a phone, once the code runs; the word is still read out. */
@@ -84,11 +85,11 @@ progress{width:100%;accent-color:var(--gold)}
   .writing #toolBox{flex:1;min-height:0}
   .writing #toolBox>div{height:100%}
   .code-parts{grid-template-columns:minmax(0,1.55fr) minmax(280px,1fr);gap:20px;height:100%}
-  .code-main{grid-template-rows:auto auto auto minmax(0,1fr) auto auto;min-height:0}
+  .code-main{grid-template-rows:repeat(5,auto) minmax(0,1fr) auto auto;min-height:0}
   .code-head{display:contents}
-  .code-said{grid-row:5}
-  .code-help{grid-row:6}
-  .code-field{grid-row:4;min-height:0;overflow:hidden}
+  .code-said{grid-row:7}
+  .code-help{grid-row:8}
+  .code-field{grid-row:6;min-height:0;overflow:hidden}
   .code-host{height:100%}
   .code-side{overflow-y:auto;padding-right:4px}
 }

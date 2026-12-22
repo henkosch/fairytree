@@ -186,6 +186,10 @@ const page = {
   /** What the connection last said, and tell(state) whenever it says something. */
   state: () => state,
   listen(tell) { listeners.add(tell); return () => listeners.delete(tell); },
+  /** Whether a panel is open, or has another one on top of it. */
+  isOpen: id => trail.steps.includes(id),
+  /** Whether code written on this page is on the real tree just now (panels/code/on-tree.js). */
+  codeOnTree: () => false,
   /** Another tree of the home is looked at. */
   look: id => look(id, false),
   /** Puts the page's own tree back up, as it is now. */
@@ -299,7 +303,7 @@ function redraw() {
   if (state) lights.show(all ? { ...state, timetable: null } : state);
   drawTrees();
   $('now').textContent = guest ? guest.name() : nameHere();
-  $('elsewhere').textContent = guest?.onTree?.() ? t('ui.tree_shows_this') : real && state.live ? t('ui.tree_tries_code') : real && (guest || tree !== here.id) ? (tree === null ? t('ui.tree_dark') : t('ui.on_tree_now', { title: titleOf(tree) })) : all && state?.trees ? t('ui.pictured', { name: treeName(state.trees, state.tree) }) : takes ? t('ui.taking_turns', { group: groupName(takes) }) : '';
+  $('elsewhere').textContent = page.codeOnTree() ? t(guest ? 'ui.tree_shows_this' : 'ui.tree_your_code') : real && state.live ? t('ui.tree_tries_code') : real && (guest || tree !== here.id) ? (tree === null ? t('ui.tree_dark') : t('ui.on_tree_now', { title: titleOf(tree) })) : all && state?.trees ? t('ui.pictured', { name: treeName(state.trees, state.tree) }) : takes ? t('ui.taking_turns', { group: groupName(takes) }) : '';
   $('where').hidden = !real || !!guest;
   $('together').setAttribute('aria-pressed', inStep()); $('only').setAttribute('aria-pressed', !inStep());
   $('another').hidden = !real || ownPicture();

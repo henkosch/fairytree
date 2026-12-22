@@ -79,8 +79,9 @@ export function openLive({ show, lights, layout, players, isMeasuring, gently })
       }
       const due = (t - trial.start) * FPS;
       if (from + count > due + MOST_AHEAD_S * FPS) return refused(429, 'too early', { due });
-      // What came twice is left out: an answer may have got lost on the way.
-      const old = Math.max(0, trial.next - from);
+      // Left out is what came twice, because an answer got lost on the way, and what is late already: nobody
+      // will see it, and a slow rise of which only the end is seen is a flash.
+      const old = Math.max(0, trial.next - from, Math.floor(due) - from);
       if (old >= count) return { status: 200, body: { due } };
       const picture = k => { let at = k * size; return leds.map(n => { const one = colours.subarray(at, at + 3 * n); at += 3 * n; return one; }); };
       const fresh = Array.from({ length: count - old }, (_, k) => picture(old + k));

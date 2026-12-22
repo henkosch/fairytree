@@ -7,6 +7,7 @@ export default {
   on_tree: 'A fán',
   on_tree_now: 'A fán most: {title}',
   tree_tries_code: 'Valaki kódot próbál a fán',
+  tree_your_code: 'A valódi fán a te kódod megy',
   tree_shows_this: 'A valódi fán is ez megy',
   tree_dark: 'A fán most ki vannak kapcsolva a fények',
   taking_turns: 'Váltják egymást: {group}',

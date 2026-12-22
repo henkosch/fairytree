@@ -19,6 +19,8 @@ Jelszó nélkül a hálózaton bárki beállíthatja az elsőt is, és ezzel kiz
 
 Ha ettől tartasz, állíts be előre egy jelszót.
 
+Aki átállíthatja a fényeket, az Effektíróból kódot is kipróbálhat a fán. A kód az ő böngészőjében fut, elzárt környezetben, ahonnan semmihez nem fér hozzá. A fát vezérlő gépre csak színek érkeznek, program soha, és a gép ezeket sem őrzi meg.
+
 ## Jelszóval
 
     node tools/password.js

@@ -169,7 +169,7 @@ Tip: two to four layers are usually enough. A dark background at the bottom, a m
 
 ![The effect editor: the tree in 3D, the code of an example, and the list of examples](pictures/guide-code.jpg)
 
-The **Effect editor** is for those who want to program, in JavaScript. Open it with **My effects → As code**. The effect shows on the 3D tree at once, and there are examples and a tutorial. What you wrote is kept by this browser, and is in the list **My effects**. A finished effect can be downloaded as a file; put into the folder `data/effects` of the program, it plays on the real tree too. In detail: [Your own effects](effects.md).
+The **Effect editor** is for those who want to program, in JavaScript. Open it with **My effects → As code**. The effect shows on the 3D tree at once, and there are examples and a tutorial. With **Try it on the real tree** you see it on your own tree, too, while you write; when you leave the editor or somebody chooses another effect, the tree goes back. What you wrote is kept by this browser, and is in the list **My effects**. A finished effect can be downloaded as a file; put into the folder `data/effects` of the program, it plays on the real tree too. In detail: [Your own effects](effects.md).
 
 ## Flashing effects
 

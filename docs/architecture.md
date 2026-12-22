@@ -38,7 +38,7 @@ The stored layout may also have `wound: { turns, from, clockwise, stacked }`, wh
 
 One entry per string, one point per LED, in wire order from the controller. `x` and `y` lie on the floor, `z` points up, in any unit. `useTree` centres the layout on the trunk and scales it to the standard tree, so an effect always sees a tree of the same height. The trunk is taken to be in the middle of the LEDs, unless the layout says `trunk: [x, y]`, as a perfect spiral does.
 
-- `useTree(layout)`, `strings()` and `drawer(effect, params, n)` in `web/effects/draw.js` are all the player and the page use of the effects.
+- `useTree(layout)`, `strings()`, `placesOf(layout)` and `drawer(effect, params, n)` in `web/effects/draw.js` are all the player and the page use of the effects.
 - `geo(p)` gives the LEDs of the string being drawn: `[height 0..1, angle, x, y, z]` each.
 - `bulbId(p, i)` numbers the LEDs over all strings.
 - Sizes in the effects are in LED spacings of our own tree (`web/trees/living_room.js`), which is the standard one: it is `ZTOP` = 27.071 high.
@@ -153,6 +153,7 @@ The effect editor (`web/app/panels/code.js`) runs code that somebody typed, or g
 - In the frame a worker imports the code as a module. `'magic-fairy-tree'` is the same `helpers.js` as everywhere, read by the page and handed in (`library.js`). Before the code comes, everything but the language itself is taken away from the worker.
 - The page asks, the box answers, one answer to each question: `ready` resolves to what the code exports, `frames(from, count, params)` to `{ frames, ms }`, all LEDs of `count` pictures as bytes. The frame lets nothing else through, and `answers.js` checks everything again. An answer nobody asked for ends the box.
 - No answer for 2.5 seconds means an endless loop. Time in which the page is out of sight does not count, and little of that in which it is busy; and first the frame is asked how long an idle worker takes, for on a slow device the code may only wait its turn, and gets the same time once more. Then the frame is removed, and with it the worker. Then the code runs once more with every loop counted (`countingLoops` in `panels/code/source.js`), to find the line; if it comes to an end now, it was only slow and is tried again.
+- What leaves the box for the real tree are pictures, never the code: see "Trying code on the real tree".
 - `stream.js` makes an effect for `view.play` of a box, `recording.js` some seconds for measuring. Whether something flashes is measured on the pictures, never asked.
 - Code from a link (`#code=`, packed by `panels/code/links.js`) or a file is shown and does not run before its reader presses "Run".
 - `node tests/sandbox-for-real.js` attacks the box in a real Chrome.
@@ -164,6 +165,18 @@ The effect editor (`web/app/panels/code.js`) runs code that somebody typed, or g
 - `meaning.js` knows what stands where in a text: the first argument of `colors` is the time, whatever it is called there.
 - A step of the tutorial is a file in `web/effects/lessons/`. What is new in it, and which words it has to explain, is worked out from the files. `tasks.js` looks at the pictures, never at the text, to see whether a task is solved.
 - Comments in the lessons and examples are English. `web/locales/hu/comments.js` has them in Hungarian, by the English sentence.
+
+## Trying code on the real tree
+
+With the switch in the effect editor the real tree shows what is being written, whatever that is: a step of the tutorial, an example, something nobody has saved. The code stays in the browser. The page sends finished pictures, and they cover the show like a sheet; below it the show, its turns and the timetable go on.
+
+- `web/app/panels/code/feed.js` has a box of its own, on the layout of the real tree; the screen may show another tree. It makes pictures a little ahead of time, for the moment the screen will have reached then. A new version has to work in that box before it takes the place of the one before. Every change blends in over a second from the last picture that was sent: slowly enough not to count as a flash. While the code makes a mistake or does not answer, the last picture is sent again.
+- `on-tree.js` is the switch. It stays on from one work to the next, while the editor is opened again in another language, and while a tree for the screen is chosen on top of it. It goes off when the editor is left, and when somebody ended it on the server's side; then the page says why.
+- `ticker.js` is its clock, in a worker: so it goes on while the page is behind another tab. A browser that puts the page to sleep, or a phone that locks its screen, sends nothing, and that ends it.
+- `server/live.js`: one page at a time for each tree. It gets a token, and only pictures with that token count. They are numbered from 0, 30 a second. The first one is due 0.8 s after it came; from then on the clock alone says which is due, and every answer tells its number (`due`), so the page follows the server's clock. Without new pictures for 3 s it is over. The server looks at every picture with the rule of `web/app/flashing.js`, and ends it before the third flash when nothing may flash.
+- `player/live.js`: every player gets the pictures of its string, keeps them until they are due, and fades from the show to them in one second and back in three. Late ones leave the last picture on; a gap is bridged by blending. The overall brightness holds for them, too.
+- **Who wins:** whoever chooses a show, a group or the timetable, switches the lights on or off, sets up the strings, changes the layout or starts the scan. Of the timetable only a slot with the lights off ends it. Everything else changes below: another brightness, a show whose time has come.
+- A string that comes back, or a player that starts again, is back in it with the next pictures. A server that starts again knows nothing of it: the switch goes off.
 
 ## Driver: one kind of lights
 
@@ -279,6 +292,7 @@ The page never calls `fetch` for its data. `web/app/connection.js` returns an ob
 | `saveClip(id, video)` | hands over a recorded video, webm or mp4 |
 | `scan` | what the phone scan asks (`web/app/panels/scan/requests.js`); null without `can.scan` |
 | `signOut()` | |
+| `live` | what trying code on the real tree asks (`web/app/panels/code/requests.js`): `begin()`, `pictures(token, from, colours)`, `stop(token)`; null in the browser form |
 | `setup` | there if `can.setup` is: `get()`, `search(address)`, `blink(string)`, `save({ revision, strings, wound })`; see `/api/setup`. `saveTree({ id, name })`, without an `id` a new one, and `removeTree(id)` |
 
 `can.tree` follows the state: with simulated strings only, there is no real tree, and what plays on the screen is all there is. When the server answers 401, a password was set, and the page loads again, so its sign-in page appears.
@@ -314,6 +328,9 @@ What the server answers. Bodies and answers are JSON (a body needs `Content-Type
 | `POST /api/setup/search` | `{}` or `{ address }` | `{ found: [{ driver, id, name, address, leds }], port_taken }`, with `tree` if another tree has it. `port_taken`: another program on this computer gets the answers |
 | `POST /api/setup/blink` | an entry | `{ ok: true }`. It blinks for four seconds, also if it is not saved yet. 409: it does not answer |
 | `/api/scan/...` | | the phone scan, below |
+| `POST /api/live/begin` | `{}` | `{ token, leds, lead_s }`: this page may send pictures now. `leds`: how many each string has in the layout; `lead_s`: how long before its time a picture should come. If the one before is still fading out, the answer waits for that. 409: `busy` (another page), `measuring`, `no players` |
+| `POST /api/live/pictures?from=N` | `application/octet-stream`, with the token in the header `Live-Token`: at most 30 pictures, 450 kB; r, g, b of every LED, string after string | `{ due }`: the number of the picture that is due now, with a fraction, below 0 before the first. `from` is the number of the first picture sent, 0 at the beginning; what came before is left out. 429: more than 3 s too early. 403 `flashing`. 410 `over`, with `why`: `chosen`, `lights`, `measuring`, `setup`, `flashing`, `silent`, `stopped`, or `unknown` |
+| `POST /api/live/stop` | `{ token }` | `{ ok: true }` |
 | `GET /api/log` | | the recent log as plain text, for a bug report: no addresses, no device ids |
 
 ```js
@@ -322,6 +339,7 @@ What the server answers. Bodies and answers are JSON (a body needs `Content-Type
   set_up: true,                  // false: no lights yet, it plays on simulated strings
   show: { id: 'candles', params: {}, since: '2026-12-22T17:00:00.000Z', fade_s: 3 },   // id null: lights off. fade_s: how long it blended in
   shown_s: 754.2,                // for how long it has been on: the clocks of two devices rarely agree
+  live: false,                   // true: somebody tries code on the tree, and that covers the show
   brightness: 100, flashing: true,
   marks: [],                     // effects that flash on this tree only
   favourites: ['candles', 'aurora'],     // the shows of the first group
@@ -425,6 +443,7 @@ A file in `web/app/panels/` that exports `title` (a text key) and `open(box, { c
 
 - `view` is the 3D tree: `view.play(effect, params)` blends into an effect on the screen only, `view.setLayout(layout)` puts up another tree, any number of strings and LEDs.
 - `page` is what plays: `page.title(id)` is its name for people. `page.current()` gives `{ id, effect, base, params }` (`base` is what a profile changes of the effect, `params` what was tuned on top), `page.play(id, params)` and `page.change(params)` show it on the screen, and on the real tree unless the person chose "only here". When nothing may flash, what is not known yet is measured before it is shown: `page.play` resolves to false if it may not be played, and after such a `page.change` the picture goes back to the last one that may, which `page.watch` tells. `page.watch(tell)` calls `tell(show, why)` when something else starts (`why` is `flashing` when a change was taken back for that), and returns a function that ends it. `page.inside(up, name)` says that the panel went one level in: the next "back" calls `up()` instead of closing it, and `page.up()` does the same. With `name`, what the level above is called, the button at the top of the panel says where it leads. `page.look(id)` goes over to another tree, `page.ownTree()` puts the tree's own layout back up, `page.layout()` resolves to the layout everything is drawn on. `page.borrow({ name, link, tune })` says that the panel plays something of its own with `view.play`: the page shows its name and leaves the screen alone until `page.borrow(null)`. A panel that exports `wide` gets more room. `page.leave()` goes one step back, `page.open(id, wish)` opens another panel. What is open is a row of steps in the browser's history (`web/app/trail.js`), for example `mine`, `lab`: so "back" goes up one step, and a panel that is returned to is opened with `again`. `page.mine` copies and removes what is one's own (`web/app/mine.js`), `page.edit(one)` opens it where it was made.
+- `page.isOpen(id)` says whether a panel is open, or has another one on top of it. `page.codeOnTree()`: whether code written on this page is on the real tree.
 - `page.state()` is what the connection last said, and `page.listen(tell)` calls `tell(state)` whenever it says something, until its function is called.
 - `web/app/dom.js` has the buttons, sliders and switches.
 

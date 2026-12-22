@@ -109,7 +109,7 @@ export default {
   on_tree: 'Próba a valódi fán',
   on_tree_named: 'Próba a valódi fán: {name}',
   tree_waiting: 'Akkor indul, amikor a kód hiba nélkül fut.',
-  tree_on: 'A valódi fán is ez megy. A változtatások egy-két másodperc múlva látszanak rajta; ha hibás a kód, ott az utolsó működő változat megy tovább.',
+  tree_on: 'A valódi fán is ez megy, a változtatások egy-két másodperc múlva látszanak rajta. Ha hibás a kód, ott az utolsó működő változat megy tovább.',
   tree_broken: 'Ez a változat a valódi fán nem működik, ezért nem került ki rá: {message}',
   tree_flashes: 'Ez a változat villog, a villogás pedig ki van kapcsolva. A valódi fára nem került ki.',
   tree_stands: 'A kód leállt. A valódi fán az utolsó képe látszik.',

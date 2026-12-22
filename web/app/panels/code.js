@@ -103,7 +103,7 @@ export function open(box, { connection, view, page, t, wish }) {
     if (change) { editor.change(change, { silent: true }); work.text = editor.text(); if (isLive) live.text = lastGood = work.text; }
     keepSoon(); drawBar(); page.borrow(guest);
   }
-  const guest = { name: () => work.name || t('code.unnamed'), link, onTree: () => real.on, tune() { tab = 'settings'; drawTab(); if (narrow()) side.scrollIntoView({ block: 'start' }); } };
+  const guest = { name: () => work.name || t('code.unnamed'), link, tune() { tab = 'settings'; drawTab(); if (narrow()) side.scrollIntoView({ block: 'start' }); } };
   function stop() {
     turn++; clearTimeout(soon);
     trying?.close(); live?.box.close(); trying = live = null;
@@ -294,7 +294,7 @@ export function open(box, { connection, view, page, t, wish }) {
   const field = el('div', { className: 'code-field' }, el('p', { className: 'note' }, t('code.loading')));
   const bar = el('div', { className: 'code-bar' }, runButton, nameField, undo, redo, search);
   const real = onTree({ connection, page, t, seconds: () => (live && !view.paused ? view.seconds() : null), turned: () => page.borrow(guest) });
-  const head = el('div', { className: 'code-head' }, bar, real.box, said, help), main = el('div', { className: 'code-main' }, head, news, stranger, field);
+  const head = el('div', { className: 'code-head' }, bar, real.box, said, help), main = el('div', { className: 'code-main' }, head, real.note, news, stranger, field);
   function drawBar() {
     const can = editor?.can() ?? {};
     undo.disabled = !can.undo; redo.disabled = !can.redo; search.disabled = runButton.disabled = !editor;

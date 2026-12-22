@@ -33,11 +33,12 @@ Choose an effect and open **Colours and tempo**. Every change shows at once. **S
 - **Examples:** ten small effects, and the source of every built-in one for you to change.
 - **Helpers:** the list of functions you can use; a tap puts one into the code.
 - **Mistakes:** the editor shows the mistake and its line, while the tree keeps showing the last version that worked.
+- **Try it on the real tree:** the switch below **Run** shows everything you open or change here on your own tree, too, also the steps of the tutorial. A change takes one or two seconds. It ends when you leave the editor, switch it off, or when somebody chooses another effect or switches the lights off; then the tree goes back to what it would play otherwise. It goes on while you look at another tab; when the browser or the phone falls asleep, it ends.
 - **Check:** measures whether the effect flashes, has enough contrast and is fast enough, and suggests what to do.
 
 For effects written by formula, choose **Perfect spiral** under **The tree on the screen**: every turn is equally high there, and the lights are the same distance apart.
 
-A finished effect can be saved in the browser, sent as a link and downloaded as a file. To play it on the real tree, [copy the file into its folder](#where-the-file-goes).
+A finished effect can be saved in the browser, sent as a link and downloaded as a file. To keep it on the real tree, as a card of its own, [copy the file into its folder](#where-the-file-goes).
 
 Somebody else's code never starts by itself: it is shown in the editor first and runs only when you press **Run**, in an isolated part of the browser.
 
