@@ -7,13 +7,13 @@ import test from 'node:test';
 import { drawing, flashes, load, loadOwn, pointsOf, strings } from '../player/effects.js';
 import { effectsOf } from '../player/own-files.js';
 import { flips, light, movement, proper, treeOf } from '../tools/measure.js';
-import { ALL, CALLBACKS, EXAMPLES, LESSONS, NAMES } from '../web/app/panels/code/lists.js';
-import { argumentNames, callAt, coloursIn, commentsOf, defaultsIn, meaningAt, newLines, ownNames, parse, translated, wordsOf } from '../web/app/panels/code/meaning.js';
+import { ALL, CALLBACKS, EXAMPLES, LESSONS, NAMES, OPTIONAL } from '../web/app/panels/code/lists.js';
+import { afterReturn, argumentNames, callAt, coloursIn, commentsOf, defaultsIn, meaningAt, misfits, newLines, ownNames, parse, translated, wordsOf } from '../web/app/panels/code/meaning.js';
 import { SOLUTIONS, TASKS } from '../web/app/panels/code/tasks.js';
 import { LARGEST, packCode, unpackCode } from '../web/app/panels/code/links.js';
-import { explain, missingHelper } from '../web/app/panels/code/problems.js';
-import { countingLoops, fileOf, foreignImport, importing, importsEnd, patched, settingsInto, standingAlone, titleIn, titleInto, unsteady } from '../web/app/panels/code/source.js';
-import { dropWork, fileName, keepWork, works } from '../web/app/panels/code/works.js';
+import { explain, isUnknown, misfit, missingHelper } from '../web/app/panels/code/problems.js';
+import { countingLoops, fileOf, foreignImport, imported, importing, importsEnd, patched, settingsInto, standingAlone, titleIn, titleInto, unsteady } from '../web/app/panels/code/source.js';
+import { dropWork, fileName, isHomeless, keepWork, works } from '../web/app/panels/code/works.js';
 import { check } from '../web/app/panels/code/checks.js';
 import { checkFrame } from '../web/app/frame-check.js';
 import { codeIn } from '../web/app/settings.js';
@@ -94,16 +94,20 @@ test('each step explains every word that is new in it, in both languages, and us
 });
 
 test('a task is solved by what the tree shows, whichever way that came about', { timeout: 60000 }, async () => {
-  const LAST = '    return settle(picture);', another = line => [LAST, `${line}\n${LAST}`];
-  /** Other ways to try: [what becomes what, what is said about it]. */
+  const LAST = '    return settle(picture);', another = line => [[LAST, `${line}\n${LAST}`]], instead = from => (...all) => all.map(to => [[from, to]]);
+  const one = instead('[255, 90, 8]'), two = instead('[255 * (1 - height), 0, 200 * height]'), three = instead('time / 3'), four = instead('** 3');
+  const light = (point, size = 1.6, colour = '[120, 20, 160]') => another(`    glow(picture, geo(settings), ${point}, ${size}, ${colour}, 1);`), dark = instead('[0, 2, 20]'), sized = instead('point, 2'), moving = (a, h, ...rest) => light(`onSurface(${a}, 3 + 20 * noise(1, ${h}))`, ...rest);
+  const setting = (name = 'tail') => ['size_leds: 1.6 }', `size_leds: 1.6, ${name}: [120, 20, 160] }`], late = colour => moving('settings.speed * (time - 1)', '(time - 1) / 4', 1.6, colour);
+  /** Other ways to try, each a list of what becomes what: the right ones, and the wrong ones by what is said about them. */
   const ways = {
-    1: [[['[255, 90, 8]', '[255, 0, 255]'], true], [['[255, 90, 8]', '[90, 10, 200]'], true], [['() => [255, 90, 8]', '() => rgb(130, 0, 200)'], true], [['[255, 90, 8]', '[0, 50, 255]'], 'now_purple'], [['[255, 90, 8]', '[0, 255, 0]'], false]],
-    2: [[['[255 * (1 - height), 0, 200 * height]', 'lerp3([0, 0, 255], [255, 0, 0], height)'], true], [['200 * height]', '100 * height]'], 'swap'], [['[255 * (1 - height), 0, 200 * height]', '[200, 0, 200]'], false]],
-    3: [[['time / 3', 'time * 0.15'], true], [['time / 3', 'time / 8'], true], [['time / 3', 'time * 2'], 'larger_number']],
-    4: [[['** 3', '** 5'], true], [['** 3', '** 9'], true], [['0.3 + 0.5', '0.4 + 0.5'], false], [['** 3', '** 2'], 'larger_power'], [['** 3', '* 0'], 'none_left']],
-    5: [[another('    glow(picture, geo(settings), onSurface(-2, 9), 1.5, [0, 200, 60], 1);'), true], [another('    glow(picture, geo(settings), onSurface(1.6, 9), 2, [255, 150, 30], 1);'), 'other_side']],
-    6: [[another('    glow(picture, geo(settings), onSurface(0.9 * time - 0.9, 3 + 20 * noise(1, time / 4 - 0.25)), 1.4, [255, 150, 30], 1);'), true], [another('    glow(picture, geo(settings), onSurface(0.9 * (time + 1), 3 + 20 * noise(1, (time + 1) / 4)), 1.6, [255, 150, 30], 1);'), 'behind']],
-    7: [[SOLUTIONS[7][0], 'paint_tail'], [another('    glow(picture, geo(settings), onSurface(2, 10), 2, [0, 200, 0], 1);'), false]],
+    1: { right: one('[255, 0, 255]', '[90, 10, 200]', '[238, 130, 238]', 'rgb(130, 0, 200)'), now_purple: one('[0, 50, 255]'), now_pink: one('[255, 0, 150]', '[255, 105, 180]', '[255, 192, 203]'), nothing: one('[0, 255, 0]', '[255, 0, 0]', '[200, 200, 255]') },
+    2: { right: two('lerp3([0, 0, 255], [255, 0, 0], height)', '[200 * height, 0, 255 - 255 * height]'), swap: [[['200 * height]', '100 * height]']]], blue_above: two('[255 * height, 0, 200 * 1 - height]'), nothing: two('[255 * height, 200 * (1 - height), 0]', '[255 * height, 0, 0]', '[200, 0, 200]') },
+    3: { right: three('time * 0.1667', 'time / 3 / 2', 'time / 5.8'), larger_number: three('time * 2'), twice_three: three('time / 4', 'time / 5', 'time / 7', 'time / 8') },
+    4: { right: four('** 5', '** 9'), larger_power: four('** 2'), more_power: four('** 3.5'), none_left: four('* 0'), nothing: [[['0.3 + 0.5', '0.4 + 0.5']]] },
+    5: { right: [light('onSurface(-2, 9)', 1.5, '[0, 200, 60]'), light('onSurface(4.14, 14)', 3)], other_side: [light('onSurface(1.6, 9)', 2), light('onSurface(2.4, 14)', 2)], one_light: sized('point, 4', 'point, 5'), keep_first: [[['onSurface(1, 14)', 'onSurface(4.14, 14)']]], nothing: [...dark('[0, 80, 255]', '[255, 255, 255]'), [[LAST, `${LAST}\n    glow(picture, geo(settings), onSurface(4.14, 14), 2, [255, 150, 30], 1);`]]] },
+    6: { right: [moving('0.9 * time - 0.9', 'time / 4 - 0.25', 1.4, '[255, 150, 30]')], behind: [moving('0.9 * (time + 1)', '(time + 1) / 4')], height_too: [moving('0.9 * (time - 1)', 'time / 4'), moving('0.9 * time - 1', 'time - 1 / 4')], direction_too: [moving('0.9 * time', '(time - 1) / 4')], keep_first: [[['onSurface(0.9 * time, 3 + 20 * noise(1, time / 4))', 'onSurface(0.9 * (time - 1), 3 + 20 * noise(1, (time - 1) / 4))']]], nothing: [[['1.6', '4']], ...dark('[120, 20, 160]'), [['settle(picture)', 'blank(settings, [255, 150, 30])']]] },
+    7: { right: [[setting('comet'), ...late('settings.comet')]], paint_it: [[setting()], [setting(), ...late('settings.lamp')]], to_defaults: [late('[120, 20, 160]')], behind: [[setting(), ...moving('settings.speed * (time + 1)', '(time + 1) / 4', 1.6, 'settings.tail')]], nothing: [[setting(), ['settings.night', 'settings.tail']], light('onSurface(2, 10)', 2, '[0, 200, 0]')] },
+    8: { right: [[['onSurface(1, 5)', 'onSurface(4, 26)']]], to_the_top: [[['onSurface(1, 5)', 'onSurface(1, 14)']]], nothing: [[['onSurface(1, 5)', 'onSurface(3, 5)']]] },
   };
   const all = Object.keys(helpers).join(', ');
   let count = 0;
@@ -115,11 +119,12 @@ test('a task is solved by what the tree shows, whichever way that came about', {
       return { defaults: effect.defaults, pictures: times.map(t => Uint8Array.from(numbers.flatMap(k => drawing(code.id, {}, k)(t).flat()))) };
     };
     for (const [n, { times, look }] of Object.entries(TASKS)) {
-      const text = await read(`effects/lessons/${n}.js`), { pictures: original } = await pictures(text, times), said = async changed => look({ ...await pictures(changed, times), original, places });
+      const text = await read(`effects/lessons/${n}.js`), { pictures: original, defaults: was } = await pictures(text, times);
+      const said = async changes => { const answer = look({ ...await pictures(changes.reduce(become, text), times), original, places, was }); return answer === true ? 'right' : answer ? answer.key : 'nothing'; };
       const become = (from, [a, b]) => { assert.equal(from.split(a).length, 2, `step ${n}: ${a}`); return from.replace(a, () => b); };
-      assert.notEqual(await said(text), true, `step ${n} is not solved at the beginning`);
-      assert.equal(await said(SOLUTIONS[n].reduce(become, text)), true, `the solution of step ${n}, ${tree}`);
-      for (const [way, answer] of ways[n]) assert.equal(await said(become(text, way)), answer, `step ${n}, ${tree}: ${way[1]}`);
+      assert.notEqual(await said([]), 'right', `step ${n} is not solved at the beginning`);
+      assert.equal(await said(SOLUTIONS[n]), 'right', `the solution of step ${n}, ${tree}`);
+      for (const [answer, list] of Object.entries(ways[n])) for (const way of list) assert.equal(await said(way), answer, `step ${n}, ${tree}: ${way.at(-1)[1]}`);
     }
   }
 });
@@ -143,10 +148,30 @@ test('the editor knows what stands where, whatever it is called', () => {
   assert.deepEqual([at('glow(out'), at('a_s, 2'), at('**'), at('sin('), at('export'), at('colors'), at("'magic", 3)], ['helper glow', 'setting a_s', 'word **', 'math sin', 'word export default', 'word colors', null]);
   assert.deepEqual([callAt(text, top, text.indexOf('2 **')), callAt(text, top, text.indexOf('[h'))], [{ name: 'glow', k: 3 }, null]);
   for (const [half, k] of [['glow(', 0], ['glow(picture, ', 1], ['x = { a: glow(b, [1, 2, 3], ', 2]]) assert.deepEqual(callAt(half, parse(half), half.length), { name: 'glow', k }, half);
+  const taken = 'geo(p).map(([h, a], i) => bulbId(p, i))'; assert.equal(meaningAt(taken, parse(taken), taken.length - 3).name, 'index');
   assert.equal(callAt('glow(a, b) + 1', parse('glow(a, b) + 1'), 14), null);
   assert.deepEqual([defaultsIn(text), argumentNames(text)], [{ a_s: '1', sky: '[1, 2, 3]' }, { time: 't', settings: 'p' }]);
   assert.deepEqual(coloursIn('[1, 2, 3], [1, 2], [300, 0, 0], [a, 0, 0], [0.5, 0, 0]', parse('[1, 2, 3], [1, 2], [300, 0, 0], [a, 0, 0], [0.5, 0, 0]')), [{ from: 0, to: 9, colour: [1, 2, 3] }]);
   assert.deepEqual(newLines("import { a } from 'x';\nf(1);\ng();\n", "import { a, b } from 'x';\nf(1);  // said\nh();\ng();\nh();\n"), [3, 5]);
+});
+
+test('an argument that cannot be right is named in the words of the list', () => {
+  const code = line => `import { blank, geo, glow, noise, onSurface, paintBy, settle } from 'magic-fairy-tree'; export default { defaults: { big: 2 }, colors(t, p) {\n const picture = blank(p, [0, 2, 20]);\n const point = onSurface(1, 14);\n ${line}\n return settle(picture);\n} };`;
+  const said = line => misfits(code(line)).map(m => `${m.name} ${m.k + 1} ${m.need} ${m.line}`).join();
+  const wrong = {
+    'glow(picture, point, 2, [255, 150, 30], 1);': 'glow 2 places 4', 'glow(picture, geo, point, 2, [1, 2, 3]);': 'glow 2 places 4', 'glow(geo(p), picture, 14, 2, [1, 2, 3]);': 'glow 1 picture 4', 'glow(picture, geo(p), 14, p.big, [1, 2, 3]);': 'glow 3 point 4',
+    'glow(picture, geo(p), point, 2);': 'glow 5 colour 4', 'blank([0, 2, 20]);': 'blank 1 settings 4', 'blank(p, 3);': 'blank 2 colour 4', 'noise(t);': 'noise 2 number 4', 'paintBy(p, [255, 90, 8]);': 'paintBy 2 function 4',
+    'paintBy(p, () => 255);': 'paintBy 2 answer 4', 'paintBy(p, () => { [1, 2, 3]; });': 'paintBy 2 return 4',
+    'glow(picture, geo(p), point, p.big, [1, 2, 3]);': '', 'paintBy(p, height => { if (height) return [1, 2, 3]; });': '', 'blank(...given);': '', 'blank(3': '',
+  };
+  for (const [line, answer] of Object.entries(wrong)) assert.equal(said(line), answer, line);
+  const t = (key, values) => Object.entries(values).reduce((text, [name, v]) => text.replaceAll(`{${name}}`, v), key.split('.').slice(1).reduce((o, k) => o[k], en)), text = code('glow(picture, 5, point, 2, [1, 2, 3]);');
+  assert.deepEqual(misfit(misfits(text), argumentNames(text), t, 4), { line: 4, column: 2, said: 'glow, argument 2: this has to be the list of the lights: geo(p).' });
+  assert.equal(misfit([], {}, t), null);
+  assert.deepEqual([argumentNames('export default { colors(t, p) {} };'), imported("import { a, geo as g } from 'magic-fairy-tree';")], [{ time: 't', settings: 'p' }, ['a', 'geo']]);
+  assert.deepEqual(['glow is not defined', 'P is not iterable'].map(message => isUnknown({ message })), [true, false]);
+  assert.deepEqual([afterReturn('f = () => { return 1; g(); }'), afterReturn('f = () => { if (a) { return 1; } g(); return 2; // so\n }')], [true, false]);
+  for (const [name, { args }] of Object.entries(ALL)) if (args) assert.equal(helpers[name].length, args.length - (OPTIONAL[name] ?? 0), name);
 });
 
 test('each of our effects opens as a file that stands alone and draws the same', { timeout: 60000 }, async () => {
@@ -157,6 +182,7 @@ test('each of our effects opens as a file that stands alone and draws the same',
     if (file.includes('/tools/')) continue;
     const text = await standingAlone(id, file, { read, helpers: Object.keys(helpers), title: { en: 'It\'s "mine"', hu: 'Ez az' } });
     assert.doesNotMatch(text, /from '\.|^export (?!default \{)/m, id);
+    assert.deepEqual([misfits(text), afterReturn(text)], [[], false], id);
     const mine = await use(text, 'copy_' + id);
     for (const string of [1, 2]) for (const t of [0, 7.3]) assert.deepEqual(drawing(mine, {}, string)(t), drawing(id, {}, string)(t), id);
     opened++;
@@ -211,6 +237,10 @@ test('two tabs with the same effect: nothing is written over', () => {
   assert.equal(keepWork(second), 'beside');
   assert.notEqual(second.key, 'a');
   assert.deepEqual(works().map(w => [w.name, w.text]), [['Two', '1'], ['One', '111']]);
+  // A step of the tutorial that was set back to its first code keeps what stood there.
+  assert.equal(keepWork({ key: 'lesson-1', name: 'One', text: 'first', mine: true, own: 'mine' }), true);
+  assert.equal(works()[0].own, 'mine');
+  dropWork('lesson-1');
   second.text = '2';
   assert.equal(keepWork(second), true);
   dropWork('a');
@@ -220,7 +250,32 @@ test('two tabs with the same effect: nothing is written over', () => {
   assert.deepEqual(works(), []);
   globalThis.localStorage.setItem = () => { throw new Error('full'); };
   assert.equal(keepWork({ key: 'b', name: '', text: '', mine: true }), false);
+  dropWork('b');
   delete globalThis.localStorage;
+});
+
+test('what the browser has no room for stays in the list until the page is closed, and is kept as soon as there is room', () => {
+  let stored = '{}', room = Infinity, asks = 0;
+  globalThis.localStorage = { getItem: () => stored, setItem: (name, v) => { if (v.length > room) throw new Error('full'); stored = v; } };
+  globalThis.addEventListener = name => { if (name === 'beforeunload') asks++; }; globalThis.removeEventListener = () => { asks = 0; };
+  const one = { key: 'a', name: 'One', text: 'x'.repeat(200), mine: true }, two = { key: 'b', name: 'Two', text: 'y'.repeat(20), mine: true }, texts = () => works().map(w => [w.key, w.text.length]), onDisk = () => JSON.parse(stored).works.map(w => w.key);
+  assert.equal(keepWork(one), true);
+  room = stored.length + 10;
+  one.text += 'more, '.repeat(50);
+  assert.equal(keepWork(one), false);
+  assert.deepEqual([texts(), isHomeless('a'), asks > 0], [[['a', 500]], true, true], 'the newest version, and the browser asks before the page closes');
+  assert.equal(keepWork(works()[0]), false, 'opened again it is still the same one');
+  assert.equal(keepWork(two), false);
+  assert.deepEqual([works().map(w => w.key), onDisk()], [['b', 'a'], ['a']]);
+  one.text = 'short';
+  assert.equal(keepWork(one), true, 'this one fits again, and takes the other one with it');
+  assert.deepEqual([onDisk(), texts(), asks], [['a', 'b'], [['a', 5], ['b', 20]], 0]);
+  room = 0;
+  two.text += '!'; assert.equal(keepWork(two), false);
+  room = Infinity; dropWork('a');
+  assert.deepEqual([onDisk(), texts(), isHomeless('b')], [['b'], [['b', 21]], false]);
+  dropWork('b');
+  delete globalThis.addEventListener; delete globalThis.removeEventListener;
 });
 
 test('a tree that stays dark, and a colour with a number missing, are called what they are', async () => {

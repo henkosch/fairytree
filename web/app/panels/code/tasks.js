@@ -12,55 +12,111 @@ const each = places => places.map((_, i) => i);
 /** The average colour of these LEDs. */
 const colourOf = (picture, some) => [0, 1, 2].map(c => mean(some.map(i => picture[3 * i + c])));
 const bright = (picture, places, least = 100) => each(places).filter(i => most(picture, i) > least);
+const share = (list, test) => mean(list.map(one => Number(test(one))));
+/** A sentence that helps: its key, and what is named in it. */
+const say = (key, values = {}) => ({ key, values });
 
+/** How bright the tree is, picture by picture. */
+const levels = pictures => pictures.map(p => mean(Array.from(p)));
 /** How much a tree gets brighter and darker, in a minute or so: 1 is once from its darkest to its brightest. */
 function changes(pictures) {
-  const levels = pictures.map(p => mean(Array.from(p))), all = Math.max(...levels) - Math.min(...levels);
-  return all < 1 ? 0 : levels.slice(1).reduce((sum, v, k) => sum + Math.abs(v - levels[k]), 0) / all;
+  const all = levels(pictures), most = Math.max(...all) - Math.min(...all);
+  return most < 1 ? 0 : all.slice(1).reduce((sum, v, k) => sum + Math.abs(v - all[k]), 0) / most;
+}
+/** How many times as fast as before the tree gets brighter and darker: 0.5 is half as fast. `sure`, if it takes the same course. */
+function pace(pictures, original) {
+  const now = levels(pictures), then = levels(original), size = Math.max(...then) - Math.min(...then);
+  // The same course at another speed? Then we know it exactly.
+  let best = { off: Infinity };
+  for (let speed = 0.1; speed < 1.005; speed += 0.01) {
+    const off = mean(now.map((v, k) => { const x = k * speed, i = Math.min(then.length - 2, Math.floor(x)); return Math.abs(v - then[i] - (then[i + 1] - then[i]) * (x - i)); }));
+    if (off < best.off) best = { off, speed };
+  }
+  return best.off < 0.03 * size ? { speed: best.speed, sure: true } : { speed: changes(pictures) / changes(original), sure: false };
 }
 
-/** For each step: at which seconds to look, and `look({ pictures, original, places, defaults })`:
- * `original` are the pictures of the step's own code at the same moments, `places` the LEDs.
- * True if the task is solved, the key of a sentence that helps, or false. */
+/** Whether the first light is still there: how much of it still shines, on average. */
+const kept = (pictures, original, places) => mean(pictures.map((p, k) => share(bright(original[k], places), i => most(p, i) > 90)));
+/** How well a second light follows where the first one was `by` pictures before. In light spacings:
+ * how far it is from there `around` the tree and `up` and down; and which share of its light is anywhere else. */
+function follows(by, { pictures, original, places }) {
+  const middle = (weights, some) => { const all = weights.reduce((a, v) => a + v, 0); return all < 60 ? null : [2, 3, 4].map(c => weights.reduce((sum, w, k) => sum + w * places[some[k]][c], 0) / all); };
+  const seen = pictures.map((picture, k) => {
+    const then = original[k - by], now = original[k];
+    if (!then) return null;
+    // Only where the first light is not now.
+    const dark = each(places).filter(i => most(now, i) < 45), there = dark.map(i => Math.max(0, most(then, i) - 25));
+    const here = dark.map(i => Math.max(0, ...[0, 1, 2].map(c => picture[3 * i + c] - now[3 * i + c] - 5))), wanted = middle(there, dark), found = middle(here, dark);
+    if (!wanted) return null;
+    if (!found) return { around: Infinity, up: Infinity, beside: 1 };
+    const beside = here.reduce((sum, v, m) => sum + (there[m] < 5 ? v : 0), 0) / here.reduce((a, v) => a + v, 0);
+    return { around: Math.hypot(found[0] - wanted[0], found[1] - wanted[1]), up: Math.abs(found[2] - wanted[2]), beside };
+  }).filter(Boolean);
+  const usual = key => seen.map(one => one[key]).sort((a, b) => a - b)[seen.length >> 1] ?? Infinity, around = usual('around'), up = usual('up'), beside = usual('beside');
+  return { around, up, well: around < 1 && up < 1 && beside < 0.5 };
+}
+/** What is missing until a second light is one second behind the first; true if nothing. */
+function secondLight(all) {
+  const { pictures, original, places } = all, one = follows(1, all);
+  if (kept(pictures, original, places) < 0.7) return say('keep_first');
+  if (one.well) return true;
+  if (follows(-1, all).well) return say('behind');
+  if (one.around < 2.2 && one.up > 1.3) return say('height_too');
+  return one.up < 1.4 && one.around > 3 && say('direction_too');
+}
+
+/** For each step: at which seconds to look, and `look({ pictures, original, places, defaults, was })`:
+ * `original` are the pictures of the step's own code at the same moments, `places` the LEDs,
+ * `defaults` the settings and `was` those of the step's own code.
+ * True if the task is solved, { key, values } of a sentence that helps, or false. */
 export const TASKS = {
   1: { times: [1], look({ pictures: [picture], places }) {
-    const [r, g, b] = colourOf(picture, each(places)), blue = b > 60 && b > 1.6 * g;
-    return blue && r > 0.33 * b && r > 1.6 * g && r < 2 * b ? true : blue && r < 0.33 * b ? 'now_purple' : false;
+    const purple = share(each(places), i => { const [r, g, b] = at(picture, i); return b > 60 && r > 0.33 * b && r <= 1.02 * b && g < 0.6 * b && g < r; }), [r, g, b] = colourOf(picture, each(places));
+    if (purple > 0.9) return true;
+    if (b > 60 && b > 1.6 * g && r < 0.33 * b) return say('now_purple');
+    return b > 60 && r > b && r > 1.2 * g && b > 0.4 * r && say('now_pink');
   } },
   2: { times: [1], look({ pictures: [picture], places }) {
-    const red = some => { const [r, g, b] = colourOf(picture, some); return r / (r + g + b || 1); };
-    const top = red(each(places).filter(i => places[i][0] > 0.7)), foot = red(each(places).filter(i => places[i][0] < 0.3));
-    return top > foot + 0.15 || (foot > top + 0.15 && 'swap');
+    const part = test => colourOf(picture, each(places).filter(i => test(places[i][0]))), [r1, g1, b1] = part(h => h < 0.25), [r2, g2, b2] = part(h => h > 0.8);
+    const blue = b1 > 60 && b1 > 1.5 * r1 && b1 > 1.6 * g1, red = r2 > 60 && r2 > 1.6 * g2;
+    if (blue && red && r2 > 2 * b2) return true;
+    if (red && r2 > r1 + 30 && b2 > 0.5 * r2) return say('blue_above');
+    return r1 > b1 && b2 > r2 && say('swap');
   } },
   3: { times: range(0, 60, 0.5), look({ pictures, original }) {
-    const pace = changes(pictures) / changes(original);
-    return pace > 0.2 && pace < 0.8 ? true : pace > 1.25 && 'larger_number';
+    const { speed, sure } = pace(pictures, original);
+    if (sure ? speed > 0.44 && speed < 0.56 : speed > 0.3 && speed < 0.7) return true;
+    return speed > 1.15 ? say('larger_number') : sure && speed < 0.95 && say('twice_three');
   } },
   4: { times: range(0, 40, 2), look({ pictures, original, places }) {
-    const strong = list => mean(list.map(p => bright(p, places, 130).length)), now = strong(pictures), then = strong(original);
-    return now > 0 && now < 0.7 * then ? true : now === 0 ? 'none_left' : now > 1.3 * then && 'larger_power';
+    const strong = list => mean(list.map(p => bright(p, places, 130).length)), now = strong(pictures) / strong(original);
+    if (now === 0) return say('none_left');
+    if (now < 0.7) return true;
+    return now > 1.15 ? say('larger_power') : now < 0.92 && say('more_power');
   } },
   5: { times: [1], look({ pictures: [picture], original: [first], places }) {
+    if (kept([picture], [first], places) < 0.7) return say('keep_first');
     // Near the tip everything is close together, there no light is on the other side.
-    const lit = bright(picture, places).filter(i => places[i][0] < 0.85);
-    if (lit.some(i => lit.some(k => Math.abs(turnBy(places[i][1], places[k][1])) > 2.6))) return true;
-    return lit.length > 1.4 * bright(first, places).length && 'other_side';
+    const low = each(places).filter(i => places[i][0] < 0.85), lit = bright(first, places).filter(i => low.includes(i)), centre = list => [2, 3, 4].map(c => mean(list.map(i => places[i][c])));
+    const dark = low.filter(i => most(first, i) < 45), fresh = dark.filter(i => most(picture, i) > most(first, i) + 40);
+    // Light nearly everywhere is another background, not a light.
+    if (!fresh.length || fresh.length > 0.8 * dark.length) return false;
+    const [x, y] = centre(lit), off = fresh.map(i => Math.abs(turnBy(places[i][1], Math.atan2(y, x))));
+    if (fresh.length < 0.4 * dark.length && share(off, v => v > 1.6) > 0.7 && off.some(v => v > 2.6)) return true;
+    const from = centre(lit), to = centre(fresh);
+    return Math.hypot(...from.map((v, c) => v - to[c])) > 4 ? say('other_side') : say('one_light');
   } },
-  6: { times: range(2, 22, 1), look({ pictures, original, places }) {
-    /** How often the tree is lit where the first light was `by` seconds before. */
-    const follows = by => mean(pictures.map((picture, k) => {
-      const then = original[k - by], now = original[k];
-      if (!then) return NaN;
-      const only = bright(then, places).filter(i => most(now, i) < 45);
-      return only.length ? Number(mean(only.map(i => most(picture, i))) > 55) : NaN;
-    }).filter(v => !Number.isNaN(v)));
-    return follows(1) > 0.7 || (follows(-1) > 0.7 && 'behind');
+  6: { times: range(2, 22, 1), look: secondLight },
+  7: { times: range(1, 13, 1), look(all) {
+    const { pictures, defaults, was, places } = all, colours = Object.keys(defaults).filter(name => Array.isArray(defaults[name]) && !Object.hasOwn(was, name)), second = secondLight(all);
+    if (!colours.length) return second === true && say('to_defaults');
+    const long = c => Math.hypot(...c), alike = (c, to) => long(c) > 0.35 * long(to) && c.reduce((sum, v, k) => sum + v * to[k], 0) / (long(c) * long(to) || 1) > 0.94;
+    const name = colours.find(one => share(pictures, p => each(places).some(i => alike(at(p, i), defaults[one]))) > 0.6);
+    return !name ? say('paint_it', { name: colours[0] }) : second;
   } },
-  7: { times: range(1, 13, 1), look({ pictures, defaults, places }) {
-    const { tail } = defaults;
-    if (!Array.isArray(tail)) return false;
-    const long = c => Math.hypot(...c), alike = c => long(c) > 0.35 * long(tail) && c.reduce((sum, v, k) => sum + v * tail[k], 0) / (long(c) * long(tail) || 1) > 0.94;
-    return mean(pictures.map(p => Number(each(places).some(i => alike(at(p, i)))))) > 0.6 || 'paint_tail';
+  8: { times: [0.7], look({ pictures: [picture], original: [first], places }) {
+    const lit = p => { const some = bright(p, places); return some.length ? mean(some.map(i => places[i][0])) : 0; }, now = lit(picture);
+    return now > 0.75 || (now > lit(first) + 0.1 && say('to_the_top'));
   } },
 };
 /** One way to solve each: [what stands there, what it becomes]. The last step is solved by looking around. */
@@ -72,4 +128,5 @@ export const SOLUTIONS = {
   5: [['    return settle(picture);', '    glow(picture, geo(settings), onSurface(1 + 3.14, 14), 2, [255, 150, 30], 1);\n    return settle(picture);']],
   6: [['    return settle(picture);', '    const second = onSurface(0.9 * (time - 1), 3 + 20 * noise(1, (time - 1) / 4));\n    glow(picture, geo(settings), second, 1.6, [120, 20, 160], 1);\n    return settle(picture);']],
   7: [['size_leds: 1.6 }', 'size_leds: 1.6, tail: [120, 20, 160] }'], ['    return settle(picture);', '    const second = onSurface(settings.speed * (time - 1), 3 + 20 * noise(1, (time - 1) / 4));\n    glow(picture, geo(settings), second, settings.size_leds, settings.tail, 1);\n    return settle(picture);']],
+  8: [['onSurface(1, 5)', 'onSurface(1, 27)']],
 };

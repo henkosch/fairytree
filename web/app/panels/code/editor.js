@@ -106,6 +106,7 @@ function put(view, name, from, to) {
   if (change && !inImport) { view.dispatch({ changes: change }); if (change.from <= from) by = change.insert.length - (change.to - change.from); }
   // Where a bracket stands already, only the name is missing.
   const isCall = fill && !inImport && text[to] !== '(', fields = filled.map((s, k) => (/[{}]/.test(s) ? s.replace(/[{}]/g, '\\$&') : `\${${k + 1}:${s}}`));
+  if (isCall) hooks.filling(fields.length);
   cm.snippet(name + (isCall ? `(${fields.join(', ')})` : ''))(view, null, from + by, to + by);
   view.focus();
 }
@@ -117,6 +118,7 @@ function put(view, name, from, to) {
  *   card(text, top, pos)        for the mouse: { from, to, dom } or null
  *   complete({ text, top, pos, object })   what to choose from: [{ label, type, detail, info, helper }];
  *                               `object` is what stands before a dot, `helper` is put in with its arguments
+ *   filling(n)                  a helper comes into the code with n arguments to fill
  *   covered()                   how much of the window something else covers at the top */
 export function createEditor(box, { text, was, label, phrases, ...calls }) {
   hooks = calls;
