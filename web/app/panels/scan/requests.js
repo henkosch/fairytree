@@ -1,4 +1,4 @@
-/* What the scan asks of the server: see docs/architecture.md, Requests. The
+/* What the scan asks of the server: see docs/contracts/scan.md, Requests. The
  * connection hands this out as `connection.scan`, for the tree it is about.
  */
 const PIECE = 2e6;                     // bytes sent at once: what is lost when the phone locks its screen

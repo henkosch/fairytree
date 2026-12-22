@@ -22,7 +22,7 @@
  *   live               what trying code on the real tree asks (panels/code/requests.js), or null
  *   signOut()
  *
- * The state is the one in docs/architecture.md, and besides:
+ * The state is the one in docs/contracts/http.md, and besides:
  *   show.seconds   for how long the show has been on
  *   answers        false while the server does not answer; the rest is then what it last said
  *   gone           true when this tree was removed

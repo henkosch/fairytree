@@ -1,6 +1,6 @@
 /* The tuning panel in English. A setting's name in an effect says what it is
  * and in what unit: `burn_min_s` is the name `burn_min`, in seconds. What has
- * no name here is shown by its own (docs/architecture.md, Texts).
+ * no name here is shown by its own (docs/contracts/page.md, Texts).
  */
 export default {
   in_layers: 'This effect is made of layers. Each has its own colours and speed, in the Effect lab.',

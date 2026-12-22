@@ -1,6 +1,6 @@
 /* What opens beside the tree. The places are always in sight, in the bar with
  * the four buttons; the tools open in them, the sheets on the picture. Each is a file in panels/
- * (docs/architecture.md, Panel) and a line here. `needs` is the ability the
+ * (docs/contracts/page.md, Panel) and a line here. `needs` is the ability the
  * connection must have, `lacks` one it must not have. */
 export const PLACES = [
   { id: 'effects', icon: 'cards' },                  // the cards: the page itself

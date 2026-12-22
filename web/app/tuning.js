@@ -1,7 +1,7 @@
 /* Colours and tempo of what plays. It works on a copy of the parameters and
  * hands every change to the page, which shows it at once.
  *
- * It follows the same contract as the panels (docs/architecture.md, Panel).
+ * It follows the same contract as the panels (docs/contracts/page.md, Panel).
  */
 import { TEMPO, atTempo, changed, colours, fromHex, limits, numbers, seeds, settings, tempo, toHex } from '../shared/settings.js';
 import { find } from '../shared/catalogue.js';
