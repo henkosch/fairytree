@@ -14,6 +14,7 @@ services:
     environment:
       TZ: ${TZ:-UTC}                    # your time zone for the timetable, such as Europe/Budapest
       TREE_PORT: ${TREE_PORT:-8765}
+      TREE_NAMES: ${TREE_NAMES:-}       # names of your own behind a reverse proxy: docs/security.md
     volumes:
       - data:/data                      # everything personal
     ulimits:

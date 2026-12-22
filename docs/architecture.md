@@ -33,7 +33,7 @@ Rules that hold everywhere:
 { strings: [ { points: [[x, y, z], ...] }, ... ] }
 ```
 
-The stored layout may also have `wound: { turns, from, clockwise, stacked }`, what the owner said about how the strings are wound (`turns` is missing if they did not say), and `guessed: true` if the points come from those answers and nothing was measured.
+The stored layout may also have `wound: { turns, from, clockwise, stacked }`, what the owner said about how the strings are wound (`turns` is missing if they did not say), and `guessed: true` if the points come from those answers and nothing was measured. In a measured layout a string that was added later has `guessed: true` itself. The strings of the layout are in the order of `strings.json`; whoever changes that order takes the points along (`carryOver` in `server/places.js`).
 
 One entry per string, one point per LED, in wire order from the controller. `x` and `y` lie on the floor, `z` points up, in any unit. `useTree` centres the layout on the trunk and scales it to the standard tree, so an effect always sees a tree of the same height.
 
@@ -152,7 +152,7 @@ The core keeps the pace, fades, brightness, retries and logging. The brightness 
 | `favourites.json` | favourite groups: `{ groups: [{ id, name, shows: [ids] }], rotate, group }`; the first group is "the favourites", and `group` the one that takes turns if `rotate` is on. Three more are suggested once, made from the moods |
 | `profiles.json`, `recipes.json` | own profiles and recipes |
 | `timetable.json` | `{ on, slots }`, and what survives a restart in the middle of a slot: which one was put on last (`begun`), and whether somebody chose by hand since then (`hand`, `before`) |
-| `settings.json` | `brightness`, `flashing` (false: never), `password` (its hash), and `names`: the tree's own names behind a reverse proxy |
+| `settings.json` | `brightness`, `flashing` (false: never), `password` (its hash), and `names`: the tree's own names behind a reverse proxy (`TREE_NAMES` adds more) |
 | `show.json` | what the tree shows: `{ id, params, since }`, and `last`: what was on before the lights went off |
 | `effects/` | own code effects |
 | `clips/` | videos of own effects |
@@ -173,7 +173,7 @@ The page never calls `fetch` for its data. `web/app/connection.js` returns an ob
 | `layout()` | the tree's own layout, or null: then the page draws the living-room tree |
 | `saveClip(id, video)` | hands over a recorded video, webm or mp4 |
 | `signOut()` | |
-| `setup` | there if `can.setup` is: `get()`, `search(address)`, `blink(string)`, `save(strings, wound)`; see `/api/setup` |
+| `setup` | there if `can.setup` is: `get()`, `search(address)`, `blink(string)`, `save({ revision, strings, wound })`; see `/api/setup` |
 
 `can.tree` follows the state: with simulated strings only, there is no real tree, and what plays on the screen is all there is. When the server answers 401, a password was set, and the page loads again, so its sign-in page appears.
 
@@ -188,7 +188,7 @@ What the server answers. Bodies and answers are JSON (a body needs `Content-Type
 | Request | Body | Answer |
 |---|---|---|
 | `GET /api/state` | | the state, below |
-| `GET /api/layout` | | the tree's own layout, or `null`: then the living-room tree is used |
+| `GET /api/layout` | | the layout the tree is played on: the stored one with a place for every string, or one made for the strings there are. `null`: the living-room tree |
 | `POST /api/show` | `{ id, params }` | the state. `params` holds only what differs from the effect's own, and may be left out. What the effect does not have is left out, and numbers are kept within their range. The same `id` again changes the parameters where the effect is now, without starting it over: that is tuning. `{ id: null }` turns the lights off. An unknown `id` is refused with 400, and with 403 and `flashing` what flashes when that is not wanted |
 | `POST /api/lights` | `{ on, brightness, flashing }`, any of them | the state. `on` brings back what was on. `brightness` is a whole number from 5 to 100. `flashing: false`: nothing that flashes is played, whoever asks |
 | `POST /api/favourite` | `{ id, on, group }` | the state. Puts a show into a group or takes it out; without `group`: the favourites |
@@ -200,10 +200,10 @@ What the server answers. Bodies and answers are JSON (a body needs `Content-Type
 | `POST /api/clip?id=...` | the recorded video, at most 50 MB | `{ ok: true }`. The clip of a profile goes when the profile gets other settings. The clip of a profile or recipe is at `own-clips/ID.mp4` and `own-clips/ID.jpg`, relative to the page. Clips of the built-in effects go to `web/clips`, and only if the server was started with `--film` (`npm run clips`) |
 | `POST /api/password` | `{ password }`, or `null` for none | the state. Signs out everybody but who asked |
 | `POST /api/sign-out` | | `{ ok: true }` |
-| `GET /api/setup` | | `{ strings, drivers, wound, measured }`: the entries of `strings.json` (empty before the first setup), the drivers with their `settings`, the answers about the winding or `null`, and whether the layout was measured |
-| `POST /api/setup` | `{ strings, wound }` | the same. Puts the strings on the tree at once. With `wound` the layout is made anew from it, without it stays. Refused with `{ error: 'string', string, reason }`, where `string` counts from 0 |
+| `GET /api/setup` | | `{ revision, strings, drivers, wound, measured, unmeasured }`: the entries of `strings.json` (empty before the first setup), the drivers with their `settings`, the answers about the winding or `null`, whether the layout was measured, and which strings (from 0) were not |
+| `POST /api/setup` | `{ revision, strings, wound }` | the same. Puts the strings on the tree at once. With `wound` the layout is made anew from it, without it every string keeps its points. `{ error: 'string', string, key, reason }`: string number `string` (from 0) cannot be used, because of its setting `key`, or `twice`. 409 with `now`: somebody else has saved since that `revision`; `now` is what there is |
 | `POST /api/setup/search` | `{}` or `{ address }` | `{ found: [{ driver, id, name, address, leds }], port_taken }`. `port_taken`: another program on this computer gets the answers |
-| `POST /api/setup/blink` | an entry | `{ ok: true }`. It blinks for four seconds, also if it is not saved yet |
+| `POST /api/setup/blink` | an entry | `{ ok: true }`. It blinks for four seconds, also if it is not saved yet. 409: it does not answer |
 | `/api/scan/...` | | the phone scan: `views`, `upload`, `remove`, `solve`, `apply`, `forget` |
 | `GET /api/log` | | the recent log as plain text, for a bug report: no addresses, no device ids |
 
@@ -259,7 +259,7 @@ The page records its own 3D picture (`web/app/film.js`), so it needs no program 
 A file in `web/app/panels/` that exports `title` (a text key) and `open(box, { connection, view, page, t })`; it returns a function that closes it. A line in `web/app/panels.js` puts it into the menu and says which ability of the connection it needs. The panel opens beside the 3D tree, in place of the cards.
 
 - `view` is the 3D tree: `view.play(effect, params)` blends into an effect on the screen only, `view.setLayout(layout)` puts up another tree, any number of strings and LEDs.
-- `page` is what plays: `page.title(id)` is its name for people. `page.current()` gives `{ id, effect, base, params }` (`base` is what a profile changes of the effect, `params` what was tuned on top), `page.play(id, params)` and `page.change(params)` show it on the screen, and on the real tree unless the person chose "only here". `page.watch(tell)` calls `tell(show)` when something else starts, and returns a function that ends it. `page.leave()` closes the panel.
+- `page` is what plays: `page.title(id)` is its name for people. `page.current()` gives `{ id, effect, base, params }` (`base` is what a profile changes of the effect, `params` what was tuned on top), `page.play(id, params)` and `page.change(params)` show it on the screen, and on the real tree unless the person chose "only here". `page.watch(tell)` calls `tell(show)` when something else starts, and returns a function that ends it. `page.leave()` closes the panel. An open panel is a step in the browser's history, so "back" closes it too.
 - `page.state()` is what the connection last said, and `page.listen(tell)` calls `tell(state)` whenever it says something, until its function is called.
 - `web/app/dom.js` has the buttons, sliders and switches.
 

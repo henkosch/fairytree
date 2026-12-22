@@ -30,14 +30,15 @@ const isOurs = name => net.isIP(name.replace(/^\[|\]$/g, '')) !== 0 || !name.inc
 function parse(address) { try { return new URL(address); } catch (e) { return null; } }
 
 /** Why a request is refused, as [status, reason], or null if it is fine. `names`
- * are the owner's own names for the tree, for example behind a reverse proxy. */
+ * are the owner's own names for the tree, for example behind a reverse proxy.
+ * TREE_NAMES has more of them, for Docker, where the settings are out of reach. */
 export function refusal(req, path, names = []) {
-  const known = (Array.isArray(names) ? names : []).map(name => String(name).toLowerCase());
+  const known = [...(Array.isArray(names) ? names : []), ...(process.env.TREE_NAMES || '').split(',')].map(name => String(name).trim().toLowerCase()).filter(Boolean);
   const { host = '', origin } = req.headers;
   const here = /^[\w.:[\]-]+$/.test(host) && parse('http://' + host);
   if (!here) return [400, 'no proper host name'];
   const name = here.hostname.replace(/\.$/, '');
-  if (!isOurs(name) && !known.includes(name)) return [403, `the name ${name} is not known here; if it is yours, add it to "names" in data/settings.json`];
+  if (!isOurs(name) && !known.includes(name)) return [403, `the name ${name} is not known here; if it is yours, add it to "names" in data/settings.json, or to TREE_NAMES`];
   if (origin !== undefined) {
     // A proxy may ask us under another name than the browser asked it.
     const from = parse(origin);

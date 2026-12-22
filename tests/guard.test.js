@@ -32,6 +32,10 @@ test('names that can only mean this computer are fine, others are not', () => {
   for (const host of [undefined, '', 'a b', 'x@y', 'a/b', '[::1', 'a:b:c']) assert.equal(ask(host)[0], 400, String(host));
   assert.equal(ask('Tree.Example.com', ['tree.example.com']), null);
   assert.equal(ask('evil.example', 'not a list')[0], 403);
+  process.env.TREE_NAMES = 'a.example, tree.example.org';
+  assert.equal(ask('tree.example.org:443'), null);
+  assert.equal(ask('b.example')[0], 403);
+  delete process.env.TREE_NAMES;
 });
 
 test('another website can neither ask nor change anything', async () => {

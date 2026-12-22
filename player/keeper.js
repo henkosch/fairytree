@@ -19,7 +19,7 @@ const PACE = {
   retry: 1,            // the first pause after something went wrong; it doubles
   longest: 10,         // up to this
   answer: 1,           // how long an answer may take
-  hung: 20,            // a player silent for this long is stopped
+  hung: 20,            // a player silent for this long is stopped; one that is starting gets three times as long
 };
 const LOST_AFTER = 3;  // questions in a row without an answer before a string counts as gone
 const IDENTIFY_EVERY = 12;   // of the questions, also ask who it is: about once a minute
@@ -91,7 +91,7 @@ export async function keep(configs, { layout = null, show, light = { level: 1, o
   // Counted in reports missed, not in time passed: after the computer slept no
   // player has reported for hours, and nothing is wrong.
   const watchdog = setInterval(() => {
-    for (const s of strings) if (s.player && ++s.silent > pace.hung) { say(s, 'player hangs'); s.silent = 0; s.player.kill('SIGKILL'); }
+    for (const s of strings) if (s.player && ++s.silent > pace.hung * (s.ready ? 1 : 3)) { say(s, 'player hangs'); s.silent = 0; s.player.kill('SIGKILL'); }
   }, 1000);
   // A player ends with this process by itself, unless it hangs.
   const killHung = () => { for (const s of strings) if (s.player && s.silent > 3) s.player.kill('SIGKILL'); };

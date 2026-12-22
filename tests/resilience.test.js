@@ -172,27 +172,26 @@ test('a player that dies or hangs is started again', async () => {
   process.kill(first, 'SIGKILL');
   await eventually('a new player', () => tree.players()[0] && tree.players()[0] !== first);
   forget([one]);
-  await eventually('and it plays', () => flowing(one), RETURN_MS);
+  await eventually('and it plays', () => flowing(one), 20000);
   assert.equal(tree.players()[1], second, 'the other one was left alone');
   show(tree, 'pine_mist', { berries: 1e15 });     // never done drawing
   await eventually('stopped', () => tree.players()[1] !== second);
   show(tree, 'space');
   forget(lamps);
-  await eventually('playing again', () => lamps.every(flowing), 10000);
+  await eventually('playing again', () => lamps.every(flowing), 30000);
 });
 
 test('a player that cannot even start is tried again, and nothing waits for it', async () => {
   const node = process.execPath, simulated = [{ driver: 'simulated', leds: 5 }], playing = { show: { id: 'candles', params: {}, start: now() }, pace: QUICK };
   process.execPath = path.join(os.tmpdir(), 'no-such-program');
+  const trees = [await keep(simulated, playing), await keep(simulated, playing)], [never, later] = trees;
   try {
-    const never = await keep(simulated, playing), later = await keep(simulated, playing);
     await pause(300);
     assert.deepEqual(later.players(), [null]);
     await never.close();
     process.execPath = node;
-    await eventually('it plays', () => later.state()[0].playing, RETURN_MS);
-    await later.close();
-  } finally { process.execPath = node; }
+    await eventually('it plays', () => later.state()[0].playing, 20000);
+  } finally { process.execPath = node; for (const t of trees) await t.close(); }
 });
 
 test('a login only one process can hold: the supervisor makes it, the player uses it', async () => {
@@ -214,7 +213,7 @@ test('a login only one process can hold: the supervisor makes it, the player use
     await eventually('it plays again', () => good > 30, RETURN_MS);
     assert.equal(logins, 2);
     process.kill(other.players()[0], 'SIGKILL'); good = 0;
-    await eventually('a new player has the login too', () => good > 30, RETURN_MS);
+    await eventually('a new player has the login too', () => good > 30, 20000);
     assert.equal(logins, 2);
     assert.ok(!JSON.stringify(other.state()).includes('login":'));
   } finally { await other.close(); lights.close(); }

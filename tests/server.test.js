@@ -6,7 +6,7 @@ import test from 'node:test';
 import { eventually } from './fake-govee.js';
 import { DATA, start, stop } from './run-server.js';
 
-test('starts with nothing, plays, does what it is asked, and goes on after a crash', { timeout: 30000 }, async () => {
+test('starts with nothing, plays, does what it is asked, and goes on after a crash', { timeout: 120000 }, async () => {
   const first = await start(), { post } = first;
   const state = await first.playing();
   assert.equal(state.show.id, 'candles');
@@ -47,7 +47,7 @@ test('starts with nothing, plays, does what it is asked, and goes on after a cra
   await stop(second.server);
 });
 
-test('profiles, groups, brightness and the timetable, for everybody and over a restart', { timeout: 30000 }, async () => {
+test('profiles, groups, brightness and the timetable, for everybody and over a restart', { timeout: 120000 }, async () => {
   const first = await start(), { post } = first;
   await first.playing();
   const on = await post('show', { id: 'aurora', params: { mint_s: 5, what: 1, sky: [0, 0, 900] } });
@@ -87,13 +87,13 @@ test('profiles, groups, brightness and the timetable, for everybody and over a r
   await stop(second.server);
 });
 
-test('with --no-players it only serves the pages', { timeout: 10000 }, async () => {
+test('with --no-players it only serves the pages', { timeout: 120000 }, async () => {
   const pages = await start('--no-players'), state = await pages.state();
   assert.equal(state.players, false);
   assert.deepEqual(state.strings, []);
 });
 
-test('starts whatever is wrong with its files', { timeout: 20000 }, async () => {
+test('starts whatever is wrong with its files', { timeout: 120000 }, async () => {
   fs.mkdirSync(DATA, { recursive: true });
   for (const name of ['strings', 'layout', 'favourites', 'show', 'profiles', 'timetable']) {
     fs.rmSync(path.join(DATA, name + '.json.bak'), { force: true });

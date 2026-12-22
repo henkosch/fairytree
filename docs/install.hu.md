@@ -4,7 +4,7 @@ In English: [install.md](install.md)
 
 A program egy olyan otthoni számítógépen fut, ami bekapcsolva marad, amíg a fának világítania kell: PC-n, Macen vagy Raspberry Pi-n. A telefonok és a többi gép böngészőben nyitják meg az oldalát. Semmit nem küld az internetre, és nem kell hozzá fiók.
 
-Fényfüzér nélkül is elindíthatod. Ilyenkor egy szimulált fán játszik, és mindent ki lehet rajta próbálni.
+Fényfüzér nélkül is elindíthatod. Ilyenkor egy szimulált fán futnak az effektek, és mindent ki lehet rajta próbálni.
 
 | A géped | Ezt az utat válaszd |
 |---|---|
@@ -12,23 +12,36 @@ Fényfüzér nélkül is elindíthatod. Ilyenkor egy szimulált fán játszik, �
 | Raspberry Pi vagy más linuxos gép | [Raspberry Pi és Linux](#raspberry-pi-és-linux), vagy a [Docker](#docker), ha már használod |
 | Mac | [Mac](#mac) |
 
-Azt, hogy újraindítás és összeomlás után magától elinduljon, Windowson, Linuxon és Macen is kipróbáltuk a GitHub gépein. Valódi Raspberry Pi-ről és otthoni Macről még nem jött visszajelzés; ha neked van, kérlek, írd meg.
+Eddig ezt próbáltuk ki, a GitHub gépein, szimulált füzérekkel:
+- telepítés, visszatérés összeomlás után, frissítés új mappából és eltávolítás: Linuxon, Macen (bejelentkezéskor és a géppel indulva is), Windowson pedig rendszergazdaként;
+- Windowson rendszergazdai jog nélkül csak annyit, hogy létrejön és törölhető a bejelentkezéskor induló feladat;
+- a Docker-változatot PC-n, a Raspberry Pi-re valót pedig a processzorát utánzó környezetben.
+
+Azt még senki nem nézte meg, hogy a gép újraindítása után tényleg elindul-e magától, és valódi Raspberry Pi-n sem futott még. Ha kipróbálod, kérlek, írd meg, hogy ment.
 
 ## Windows
 
 1. A programot a **Node.js** futtatja. Töltsd le a [nodejs.org](https://nodejs.org) oldalról az LTS jelű változatot, és telepítsd; minden kérdésnél jó az, ami be van állítva.
-2. **A program:** nyisd meg a [legutóbbi kiadást](https://github.com/henkosch/magic-fairy-tree/releases/latest), és töltsd le a *Source code (zip)* fájlt. Csomagold ki oda, ahol maradhat, például a `C:\magic-fairy-tree` mappába. Ne a Letöltésekbe, mert innen fog futni.
-3. **Indítsd el egyszer kézzel.** Nyisd meg a mappát az Intézőben, kattints felül a címsorba, írd be, hogy `cmd`, és nyomj Entert. A fekete ablakba írd be:
+2. **A program:** nyisd meg a [legutóbbi kiadást](https://github.com/henkosch/magic-fairy-tree/releases/latest), és töltsd le a *Source code (zip)* fájlt. Csomagold ki a saját felhasználói mappádba (`C:\Users\A-NEVED`), ne a Letöltésekbe, mert innen fog futni. A kicsomagolt mappában van még egy, `magic-fairy-tree-1.0.0` vagy hasonló néven. A program mappája az, ahol a `server.js` fájlt látod.
+3. **Indítsd el egyszer kézzel.** Nyisd meg a program mappáját az Intézőben, kattints felül a címsorba, írd be, hogy `cmd`, és nyomj Entert. A fekete ablakba írd be:
 
        node server.js
 
    A Windows megkérdezi, hogy a Node.js használhatja-e a hálózatot. **Engedélyezd a magánhálózatokon.** Enélkül a telefonok nem tudják megnyitni az oldalt, és a füzérek válaszai is elvesznek.
-4. Nyisd meg a böngészőben a <http://localhost:8765> címet. A fa játszik, az oldal pedig felajánlja, hogy megkeresi a füzéreidet.
+4. Nyisd meg a böngészőben a <http://localhost:8765> címet. A fa világítani kezd, az oldal pedig felajánlja, hogy megkeresi a füzéreidet.
 5. **Induljon magától.** A fekete ablakban nyomj Ctrl+C-t, aztán írd be:
 
        node tools/install.js install
 
-   Innentől ablak nélkül elindul, amikor bejelentkezel a Windowsba, és újraindul, ha valaha összeomlana. Ha már bejelentkezés előtt futnia kell, ugyanezt egy *Futtatás rendszergazdaként* megnyitott ablakban add ki. Ez a Windows tűzfalát is megnyitja a programnak, de csak a saját hálózatod eszközei felé.
+   Innentől ablak nélkül elindul, amikor bejelentkezel a Windowsba, és újraindul, ha valaha összeomlana. Ha már bejelentkezés előtt futnia kell, ahhoz rendszergazda kell:
+   - Kattints a program mappájának címsorába, és másold ki az útvonalat Ctrl+C-vel.
+   - Írd be a Start menübe, hogy `cmd`, és a Parancssornál válaszd a *Futtatás rendszergazdaként* lehetőséget.
+   - Ez az ablak máshol indul, ezért először lépj át a mappába. A saját útvonaladat illeszd az idézőjelek közé:
+
+         cd /d "C:\Users\A-NEVED\magic-fairy-tree-1.0.0"
+         node tools/install.js install
+
+   Ez a Windows tűzfalát is megnyitja a Node.js-nek, de csak a saját hálózatod eszközei felé. Olyan mappát használj, amit csak te írhatsz, például a felhasználói mappádat: amit rendszergazdaként futtatsz, azt más ne tudja átírni.
 
 A gép ne aludjon el: *Gépház, Rendszer, Energiagazdálkodás, Alvó állapot: Soha*.
 
@@ -49,7 +62,7 @@ Raspberry Pi 3 vagy újabb kell hozzá, 64 bites rendszerrel. A parancsok Raspbe
        cd magic-fairy-tree
        node server.js
 
-3. Nyisd meg a telefonodon a `http://CÍM:8765` oldalt azzal a címmel, amit a program kiírt (például <http://192.0.2.20:8765>), vagy a `http://raspberrypi.local:8765` címet. A fa játszik, az oldal pedig felajánlja, hogy megkeresi a füzéreidet.
+3. Nyisd meg a telefonodon a `http://CÍM:8765` oldalt azzal a címmel, amit a program kiírt (például <http://192.0.2.20:8765>), vagy a `http://raspberrypi.local:8765` címet. A fa világítani kezd, az oldal pedig felajánlja, hogy megkeresi a füzéreidet.
 4. Induljon magától. Nyomj Ctrl+C-t, aztán:
 
        sudo node tools/install.js install
@@ -59,13 +72,13 @@ Raspberry Pi 3 vagy újabb kell hozzá, 64 bites rendszerrel. A parancsok Raspbe
 ## Mac
 
 1. Telepítsd a [Node.js](https://nodejs.org) LTS változatát.
-2. Töltsd le a [legutóbbi kiadás](https://github.com/henkosch/magic-fairy-tree/releases/latest) *Source code (zip)* fájlját, csomagold ki, és tedd a mappát oda, ahol maradhat, például a saját mappádba. (Ne a Dokumentumokba, az Íróasztalra vagy a Letöltésekbe: a Mac ezeket nem engedi olvasni a háttérben futó programoknak.)
+2. Töltsd le a [legutóbbi kiadás](https://github.com/henkosch/magic-fairy-tree/releases/latest) *Source code (zip)* fájlját, csomagold ki, és tedd azt a mappát, amelyikben a `server.js` van, oda, ahol maradhat, például a saját mappádba. (Ne a Dokumentumokba, az Íróasztalra vagy a Letöltésekbe: a Mac ezeket nem engedi olvasni a háttérben futó programoknak.)
 3. Nyisd meg a *Terminált*, írd be, hogy `cd ` (szóközzel a végén), húzd az ablakba a mappát, és nyomj Entert. Aztán:
 
        node server.js
 
    Ha a Mac megkérdezi, hogy kereshet-e eszközöket a helyi hálózaton, engedd meg: így éri el a füzéreket.
-4. Nyisd meg a <http://localhost:8765> címet. A fa játszik, az oldal pedig felajánlja, hogy megkeresi a füzéreidet.
+4. Nyisd meg a <http://localhost:8765> címet. A fa világítani kezd, az oldal pedig felajánlja, hogy megkeresi a füzéreidet.
 5. Induljon magától. Nyomj Ctrl+C-t, aztán:
 
        node tools/install.js install
@@ -99,7 +112,7 @@ A gép saját hálózatát használja (`network_mode: host`), mert a füzéreket
 
 Ha rendszergazdaként vagy `sudo`-val telepítetted, ezeket is úgy add ki.
 
-**Frissítés.** Ha `git clone`-nal töltötted le: `git pull` a mappában, aztán újra a telepítő parancs. Ha zipből: csomagold ki az újat, másold bele a régi `data` mappádat, és ott add ki a telepítő parancsot. Dockerrel: `docker compose pull`, majd `docker compose up -d`. Új Node.js telepítése után is add ki újra a telepítő parancsot, mert máshová kerülhetett.
+**Frissítés.** Ha `git clone`-nal töltötted le: `git pull` a mappában, aztán újra a telepítő parancs. Ha zipből: csomagold ki az újat a régi mellé, másold bele a régi `data` mappádat, és ott add ki a telepítő parancsot; ez átveszi a régi helyét, annak a mappáját utána törölheted. Ha `--port` vagy `--data` beállítással telepítettél, add meg őket újra, mert a parancs nem jegyzi meg. Dockerrel: `docker compose pull`, majd `docker compose up -d`. Új Node.js telepítése után is add ki újra a telepítő parancsot, mert máshová kerülhetett.
 
 **Költözés másik gépre.** Minden személyes dolog a `data` mappában van: a füzéreid, az elrendezés, a kedvencek, a profilok. Állítsd le a programot, másold a mappát a másik gépen ugyanoda, és indítsd el ott. Dockerbe így kerül, abban a mappában kiadva, ahol a `data` van:
 
@@ -116,4 +129,4 @@ Ha rendszergazdaként vagy `sudo`-val telepítetted, ezeket is úgy add ki.
 - A legtöbb füzér csak a *2,4 GHz-es* wifit ismeri. A gép és a füzérek legyenek egy hálózatban: egyik se a vendéghálózaton, és ne legyen bekapcsolva a „kliensek elkülönítése”.
 - Legyen erős a jel a fánál. A kép másodpercenként harmincszor érkezik. Ha akadozik, először a wifit nézd meg, aztán kösd kábelre a gépet.
 
-**Jelszó**, saját név, fordított proxy: [security.md](security.md). Az oldalt soha ne nyisd meg közvetlenül az internet felé.
+**Jelszó**, saját név, fordított proxy: [security.hu.md](security.hu.md). Az oldalt soha ne nyisd meg közvetlenül az internet felé.

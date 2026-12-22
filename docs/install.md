@@ -12,23 +12,36 @@ You need no lights to start. Without any it plays on a simulated tree, and every
 | Raspberry Pi, or another Linux computer | [Raspberry Pi and Linux](#raspberry-pi-and-linux), or [Docker](#docker) if you use it already |
 | Mac | [Mac](#mac) |
 
-Starting by itself after a restart or a crash was tried on Windows, Linux and Mac on GitHub's computers. Nobody has reported yet from a real Raspberry Pi or a Mac at home; if you do, please write.
+What was tried so far, on GitHub's computers with simulated strings:
+- installing, coming back after a crash, updating from a new folder and removing: on Linux, on a Mac (at sign-in and at boot), and on Windows as administrator;
+- on Windows without administrator rights only that the task for signing in is made and removed;
+- the Docker image on a PC, and the one for the Raspberry Pi in an emulation of its processor.
+
+Nobody has restarted a computer yet to see the tree start with it, or tried a real Raspberry Pi. If you do, please write how it went.
 
 ## Windows
 
 1. **Node.js** runs the program. Download the version marked LTS from [nodejs.org](https://nodejs.org) and install it; every question can stay as it is.
-2. **The program:** open the [latest release](https://github.com/henkosch/magic-fairy-tree/releases/latest) and download *Source code (zip)*. Unpack it to where it can stay, for example `C:\magic-fairy-tree`. Not into Downloads: it will run from this folder.
-3. **Start it once by hand.** Open the folder in the Explorer, click into the address line at the top, type `cmd` and press Enter. In the black window type
+2. **The program:** open the [latest release](https://github.com/henkosch/magic-fairy-tree/releases/latest) and download *Source code (zip)*. Unpack it into your own user folder (`C:\Users\YOUR-NAME`), not into Downloads: it will run from there. Inside is one more folder, named like `magic-fairy-tree-1.0.0`. The program's folder is the one where you see `server.js`.
+3. **Start it once by hand.** Open the program's folder in the Explorer, click into the address line at the top, type `cmd` and press Enter. In the black window type
 
        node server.js
 
    Windows asks whether Node.js may use the network. **Allow it on private networks.** Without that no phone can open the page, and the answers of the lights are lost.
-4. Open <http://localhost:8765> in the browser. The tree plays. The page offers to find your lights.
+4. Open <http://localhost:8765> in the browser. The tree lights up. The page offers to find your lights.
 5. **Let it start by itself.** Press Ctrl+C in the black window, then type
 
        node tools/install.js install
 
-   From now on it starts, without a window, whenever you sign in to Windows, and starts again if it ever crashes. If it should run before anybody signs in, do the same in a window opened with *Run as administrator*. That also opens Windows' firewall for the program, only towards devices in your own network.
+   From now on it starts, without a window, whenever you sign in to Windows, and starts again if it ever crashes. If it should run before anybody signs in, it needs an administrator:
+   - Click into the address line of the program's folder and copy the path with Ctrl+C.
+   - Type `cmd` into the Start menu, and choose *Run as administrator* for the Command Prompt.
+   - That window starts somewhere else, so go to the folder first. Paste your own path between the quotation marks:
+
+         cd /d "C:\Users\YOUR-NAME\magic-fairy-tree-1.0.0"
+         node tools/install.js install
+
+   This also opens Windows' firewall for Node.js, only towards devices in your own network. Use a folder only you can write into, such as your user folder: what runs as administrator should not be changeable by others.
 
 The computer must not go to sleep: *Settings, System, Power, Sleep: Never*.
 
@@ -49,7 +62,7 @@ A Raspberry Pi 3 or newer with the 64-bit system. The commands are for Raspberry
        cd magic-fairy-tree
        node server.js
 
-3. Open `http://ADDRESS:8765` on your phone, with the address the program printed (for example <http://192.0.2.20:8765>), or `http://raspberrypi.local:8765`. The tree plays, and the page offers to find your lights.
+3. Open `http://ADDRESS:8765` on your phone, with the address the program printed (for example <http://192.0.2.20:8765>), or `http://raspberrypi.local:8765`. The tree lights up, and the page offers to find your lights.
 4. Let it start by itself. Press Ctrl+C, then
 
        sudo node tools/install.js install
@@ -59,13 +72,13 @@ A Raspberry Pi 3 or newer with the 64-bit system. The commands are for Raspberry
 ## Mac
 
 1. Install the LTS version of [Node.js](https://nodejs.org).
-2. Download *Source code (zip)* of the [latest release](https://github.com/henkosch/magic-fairy-tree/releases/latest), unpack it, and move the folder to where it can stay, for example into your home folder. (Not into Documents, Desktop or Downloads: a Mac does not let background programs read those.)
+2. Download *Source code (zip)* of the [latest release](https://github.com/henkosch/magic-fairy-tree/releases/latest), unpack it, and move the folder with `server.js` in it to where it can stay, for example into your home folder. (Not into Documents, Desktop or Downloads: a Mac does not let background programs read those.)
 3. Open *Terminal*, type `cd ` with a space after it, drag the folder into the window and press Enter. Then
 
        node server.js
 
    If the Mac asks whether it may find devices on your local network, allow it: that is how it reaches the lights.
-4. Open <http://localhost:8765>. The tree plays, and the page offers to find your lights.
+4. Open <http://localhost:8765>. The tree lights up, and the page offers to find your lights.
 5. Let it start by itself. Press Ctrl+C, then
 
        node tools/install.js install
@@ -99,7 +112,7 @@ It uses the computer's own network (`network_mode: host`), because the lights ar
 
 If you installed as administrator or with `sudo`, do the others that way too.
 
-**Updating.** Where you used `git clone`: `git pull` in the folder, then the install command once more. With a zip: unpack the new one, copy your old `data` folder into it, and run the install command there. With Docker: `docker compose pull`, then `docker compose up -d`. Also after installing a new Node.js run the install command again, because its place may have changed.
+**Updating.** Where you used `git clone`: `git pull` in the folder, then the install command once more. With a zip: unpack the new one beside the old, copy your old `data` folder into it, and run the install command there; it takes the place of the old one, whose folder you can then delete. If you installed with `--port` or `--data`, give them again: the command does not remember them. With Docker: `docker compose pull`, then `docker compose up -d`. Also after installing a new Node.js run the install command again, because its place may have changed.
 
 **Moving to another computer.** Everything personal is in the folder `data`: your lights, the layout, favourites, profiles. End the program, copy the folder into the same place on the other computer, start it there. Into Docker it goes like this, in the folder that holds `data`:
 

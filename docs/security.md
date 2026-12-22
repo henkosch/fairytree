@@ -1,12 +1,19 @@
 # Safe at home
 
+Magyarul: [security.hu.md](security.hu.md)
+
 The program is made for a home network. **Never open it to the internet directly**, with a port opened on the router: it is not built to stand up to everything that knocks there. To reach your tree from outside, use a VPN into your home (WireGuard, Tailscale, the one in your router).
+
+**In Docker** the commands on this page run inside the container, from the folder with your `compose.yml`:
+
+    docker compose exec tree node tools/password.js
+    docker compose exec tree node tools/password.js --remove
 
 ## Without a password
 
 Everybody on your network can open the page and change the lights. For most trees that is the fun of it. Other websites cannot, even while you have them open in a browser at home: requests from their pages are refused, and so are requests under a name that is not yours.
 
-It also means that anybody on your Wi-Fi can set the first password and shut you out. That is quickly undone on the computer that runs the tree:
+It also means that anybody on your Wi-Fi can set the first password and shut you out. That is quickly undone on the computer that runs the tree, in the program's folder:
 
     node tools/password.js --remove
 
@@ -28,16 +35,50 @@ Only a hash of the password is kept. But on the way from the browser it travels 
 
 ## Behind a reverse proxy
 
-The server answers under addresses, names without a dot (`raspberrypi`), names that exist only at home (`.local`, `.lan`, `.internal`, `.home.arpa`), and its own name. Any other name is refused, because a website could point its name at your tree. If you gave your tree such a name, put it into `data/settings.json`; it counts at once:
+A reverse proxy gives the page a name of its own and encryption. The server answers under addresses, names without a dot (`raspberrypi`), names that exist only at home (`.local`, `.lan`, `.internal`, `.home.arpa`), and its own name. Any other name is refused, because a website could point its name at your tree. So tell it yours.
 
-```json
-{ "names": ["tree.example.com"] }
-```
+- **Without Docker:** add `names` to `data/settings.json`, beside what is there already. If there is no such file, make one with just this. It counts at once.
 
-For Caddy that is all, with this in its Caddyfile:
+  ```json
+  { "names": ["tree.example.com"] }
+  ```
+
+- **In Docker:** in the folder with your `compose.yml`, put this line into a file named `.env`, then run `docker compose up -d`:
+
+      TREE_NAMES=tree.example.com
+
+**The proxy on the same computer, without Docker.** For Caddy, in its Caddyfile:
 
     tree.example.com {
         reverse_proxy localhost:8765
     }
 
-Behind a proxy all visitors come from one address, so somebody guessing passwords also makes you wait.
+**The proxy in a container of its own.** There `localhost` is the proxy's container, not the computer, so the tree has another name. Make a folder for the proxy with these two files, and start it there with `docker compose up -d`. The first is `compose.yml`:
+
+```yaml
+services:
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    # This name means the computer itself, where the tree is.
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy:/data
+volumes:
+  caddy:
+```
+
+and the second `Caddyfile`:
+
+```caddy
+tree.example.com {
+    tls internal
+    reverse_proxy host.docker.internal:8765
+}
+```
+
+`tls internal` makes a certificate of its own, for a name that only exists at home; browsers warn about it once. Leave the line out if the name is known on the internet and Caddy can get a real one.
+
+The name must lead to the computer with the proxy: that is set in your router or your own name server. Behind a proxy all visitors come from one address, so somebody guessing passwords also makes you wait.
