@@ -19,7 +19,7 @@ import { parseArgs } from 'node:util';
 import { keep } from './player/keeper.js';
 import { defaultsOf, isEffect, load, onEdit } from './player/effects.js';
 import { goFirst } from './player/priority.js';
-import { saveClip } from './server/clips.js';
+import { clipsOf, saveClip } from './server/clips.js';
 import { openFavourites } from './server/favourites.js';
 import { HEADERS, refusal } from './server/guard.js';
 import { failed, send, sendFile, jsonBody } from './server/http.js';
@@ -57,8 +57,8 @@ keepPrivate();
 
 let tree = null;
 const state = () => ({
-  version: VERSION, set_up: setUp, show: show.get(), ...favourites.state(), players: PLAYERS, password: !!store.read('settings').password,
-  strings: tree ? tree.state() : [],
+  version: VERSION, set_up: setUp, show: show.get(), shown_s: show.seconds(), ...favourites.state(), players: PLAYERS, password: !!store.read('settings').password,
+  strings: tree ? tree.state() : [], clips: ownClips(),
 });
 
 const scan = openScan(store, layout => { store.write('layout', layout); tree?.setLayout(layout); });
@@ -76,7 +76,10 @@ const setup = await openSetup({
 });
 
 /** Profiles and recipes: shows of the owner's own, whose clips stay in the data folder. */
-const isOwn = id => ['profiles', 'recipes'].some(file => store.read(file).some(x => x.id === id));
+const ownIds = () => ['profiles', 'recipes'].flatMap(file => store.read(file).map(x => x.id));
+const isOwn = id => ownIds().includes(id);
+/** Which of them have a clip. */
+const ownClips = () => { const ids = ownIds(); return ids.length ? clipsOf(ids, store.folder('clips')) : {}; };
 const FILE_NAME = /^[\w-]+$/;
 
 /** What the page can ask: path, method, answer. Bodies are small JSON. */

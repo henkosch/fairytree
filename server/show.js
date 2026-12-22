@@ -28,6 +28,8 @@ export function openShow(store, known, fitting = (id, params) => params) {
 
   return {
     get: () => show,
+    /** For how long it has been on, by the clock that never jumps. */
+    seconds: () => Math.max(0, now() - start),
     /** For the players: the same, with its start on their clock. */
     forPlayers: () => ({ id: show.id, params: show.params, start }),
     /** The same id again only changes its parameters, where it is now. */

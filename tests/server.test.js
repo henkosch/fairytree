@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
+import { eventually } from './fake-govee.js';
 import { DATA, start, stop } from './run-server.js';
 
 test('starts with nothing, plays, does what it is asked, and goes on after a crash', { timeout: 30000 }, async () => {
@@ -36,7 +37,7 @@ test('starts with nothing, plays, does what it is asked, and goes on after a cra
   assert.match(log, /show aurora/);
   assert.doesNotMatch(log, /\d+\.\d+\.\d+\.\d+:/);
 
-  await new Promise(r => setTimeout(r, 1100));      // tuning is saved within a second
+  await eventually('tuning is saved, a second later', () => fs.readFileSync(path.join(DATA, 'show.json'), 'utf8').includes('"fold_s": 6'));
   await stop(first.server);
   const second = await start(), again = await second.playing();
   assert.deepEqual(again.show, { id: 'aurora', params: { fold_s: 6 }, since });

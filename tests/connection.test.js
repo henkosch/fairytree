@@ -7,24 +7,26 @@ globalThis.localStorage = { getItem: k => stored.get(k) ?? null, setItem: (k, v)
 globalThis.document = { hidden: false, addEventListener() {} };
 const { connect } = await import('../web/app/connection.js');
 
-const SERVER = ['can', 'favourite', 'layout', 'rotate', 'saveClip', 'show', 'watch'];
+const METHODS = ['can', 'favourite', 'layout', 'rotate', 'saveClip', 'show', 'signOut', 'watch'];
 const at = address => { globalThis.location = new URL(address); };
 const noFetch = () => { throw new Error('asked for something'); };
 
 test('on GitHub Pages it works without asking anybody', async () => {
   at('https://someone.github.io/magic-fairy-tree/'); globalThis.fetch = noFetch;
   const connection = await connect(), heard = [];
-  assert.deepEqual(Object.keys(connection).sort(), SERVER);
+  assert.deepEqual(Object.keys(connection).sort(), METHODS);
   assert.equal(connection.can.tree, false);
   connection.watch(s => heard.push(s));
   assert.equal(heard[0].show.id, null);
   await connection.show('candles', {});
   await new Promise(r => setTimeout(r, 30));
-  const tuned = await connection.show('candles', { count: 20 });
-  assert.deepEqual(tuned.show.params, { count: 20 });
-  assert.ok(tuned.show.seconds >= 0.02, 'tuning does not start the effect over');
-  assert.deepEqual((await connection.favourite('candles', true)).favourites, ['candles']);
-  assert.deepEqual((await connection.favourite('candles', false)).favourites, []);
+  await connection.show('candles', { count: 20 });
+  assert.deepEqual(heard.at(-1).show.params, { count: 20 });
+  assert.ok(heard.at(-1).show.seconds >= 0.02, 'tuning does not start the effect over');
+  await connection.favourite('candles', true);
+  assert.deepEqual(heard.at(-1).favourites, ['candles']);
+  await connection.favourite('candles', false);
+  assert.deepEqual(heard.at(-1).favourites, []);
   assert.equal(heard.length, 5);
 });
 
@@ -42,35 +44,110 @@ test('the browser remembers, and rotation goes on to another favourite', async (
 test('?demo leaves a server alone, and without a server it is the demo', async () => {
   at('http://localhost:1234/?demo'); globalThis.fetch = noFetch;
   assert.equal((await connect()).can.tree, false);
-  at('http://localhost:1234/'); globalThis.fetch = async () => ({ ok: false });
+  at('http://localhost:1234/'); globalThis.fetch = async () => ({ ok: false, status: 404 });
   assert.equal((await connect()).can.tree, false);
 });
 
-test('with a server: the same methods, and only the last of many changes is sent', async t => {
-  t.mock.timers.enable({ apis: ['setInterval'] });
+// ------------------------------------------------------------ with a server
+/** A server whose answers wait until the test lets them go, one by one. */
+function madeUp() {
   at('http://localhost:1234/');
-  const asked = [], state = { show: { id: 'candles', params: {}, since: new Date(Date.now() - 5000).toISOString() }, favourites: [], rotate: false, players: true, strings: [] };
-  let answerLate = null;
-  globalThis.fetch = async (path, { method = 'GET', body } = {}) => {
-    asked.push(`${method} ${path} ${body || ''}`.trim());
-    const now = JSON.stringify(state);
-    if (path === 'api/show') { const { id, params } = JSON.parse(body); state.show = { id, params, since: new Date().toISOString() }; }
-    if (path === 'api/state' && answerLate) await answerLate;
-    return { ok: true, headers: new Headers(), json: async () => JSON.parse(path === 'api/show' ? JSON.stringify(state) : now) };
+  const real = { driver: 'govee', ok: true }, server = {
+    state: { show: { id: 'candles', params: {} }, shown_s: 5, favourites: [], rotate: false, players: true, strings: [real] },
+    asked: [], open: [], slow: false, down: false, status: 200,
   };
+  globalThis.fetch = async (path, { method = 'GET', body } = {}) => {
+    if (server.down) throw new TypeError('no network');
+    server.asked.push(`${method} ${path.slice(4)}${body ? ' ' + body : ''}`);
+    // It does what it is told when it is asked; only the answer takes its time.
+    if (path === 'api/show') { const { id, params } = JSON.parse(body); if (id !== server.state.show.id) server.state.shown_s = 0; server.state.show = { id, params }; }
+    const said = JSON.stringify(server.state), { status } = server;
+    if (server.slow) await new Promise(go => server.open.push(go));
+    return { ok: status === 200, status, json: async () => JSON.parse(said) };
+  };
+  return server;
+}
+const soon = (ms = 20) => new Promise(r => setTimeout(r, ms));
+const until = async what => { for (let i = 0; i < 300 && !what(); i++) await soon(10); assert.ok(what()); };
+async function joined(server) {
   const connection = await connect(), heard = [];
-  assert.deepEqual(Object.keys(connection).sort(), [...SERVER, 'setup'].sort());
-  assert.ok(connection.can.tree && connection.can.setup);
-  connection.watch(s => heard.push(s));
-  assert.ok(Math.abs(heard[0].show.seconds - 5) < 0.5);
-  await new Promise(r => setImmediate(r));
+  connection.watch(s => heard.push({ id: s.show.id, params: s.show.params, seconds: s.show.seconds, answers: s.answers, favourites: s.favourites }));
+  await soon();
+  return { connection, heard };
+}
+// Its questions go on by themselves; the tests end when they are done.
+const leave = () => { globalThis.document.hidden = true; };
+const arrive = () => { globalThis.document.hidden = false; };
 
-  // A question asked before a change and answered after it is old news.
-  let answer; answerLate = new Promise(r => { answer = r; });
-  t.mock.timers.tick(3000);
-  asked.length = 0; heard.length = 0;
-  await Promise.all([1, 2, 3, 4, 5].map(n => connection.show('galaxy', { arms: n })));
-  answer(); await new Promise(r => setImmediate(r));
-  assert.deepEqual(asked, ['POST api/show {"id":"galaxy","params":{"arms":1}}', 'POST api/show {"id":"galaxy","params":{"arms":5}}']);
-  assert.ok(heard.every(s => s.show.id === 'galaxy'));
+test('it knows for how long the show has been on, whatever the clocks say', async () => {
+  arrive(); const server = madeUp(), { connection, heard } = await joined(server);
+  assert.deepEqual(Object.keys(connection).sort(), [...METHODS, 'setup'].sort());
+  assert.ok(connection.can.tree && Math.abs(heard.at(-1).seconds - 5) < 0.2);
+  server.state.strings = [{ driver: 'simulated' }];
+  await connection.favourite('sea', true);
+  assert.equal(connection.can.tree, false, 'made-up strings are no real tree');
+  leave();
+});
+
+test('two quick choices over a slow network: the screen never goes back', async () => {
+  arrive(); const server = madeUp(), { connection, heard } = await joined(server);
+  server.slow = true;
+  connection.show('galaxy'); const second = connection.show('storm');
+  heard.length = 0;
+  const stars = connection.favourite('sea', true);
+  await until(() => server.open.length === 2);
+  server.open[1](); await soon();                  // the star's answer still says galaxy
+  server.open[0](); server.slow = false;
+  await Promise.all([second, stars]);
+  assert.deepEqual(server.asked.filter(a => a.includes('show')), ['POST show {"id":"galaxy","params":{}}', 'POST show {"id":"storm","params":{}}']);
+  assert.ok(heard.length && heard.every(s => s.id === 'storm'), JSON.stringify(heard));
+  leave();
+});
+
+test('while tuning only the newest is sent, and nothing older is heard', async () => {
+  arrive(); const server = madeUp(), { connection, heard } = await joined(server);
+  server.asked.length = 0; server.slow = true;
+  const all = [1, 2, 3, 4, 5].map(count => connection.show('candles', { count }));
+  heard.length = 0;
+  await until(() => server.open.length === 1);
+  server.slow = false; server.open[0]();
+  await Promise.all(all);
+  assert.deepEqual(server.asked, ['POST show {"id":"candles","params":{"count":1}}', 'POST show {"id":"candles","params":{"count":5}}']);
+  assert.ok(heard.every(s => s.params.count === 5 && s.seconds > 4.9), JSON.stringify(heard));
+  leave();
+});
+
+test('a server that went away: it says so, keeps what it knew, and gets the newest choice when it is back', async () => {
+  arrive(); const server = madeUp(), { connection, heard } = await joined(server);
+  await connection.favourite('sea', true);
+  server.down = true;
+  connection.show('galaxy'); const last = connection.show('storm');
+  await until(() => heard.at(-1).answers === false);
+  assert.equal(heard.at(-1).id, 'storm');
+  assert.deepEqual(heard.at(-1).favourites, []);
+  await assert.rejects(connection.rotate(true));
+  server.asked.length = 0; server.down = false;
+  await last;
+  assert.ok(heard.at(-1).answers);
+  assert.deepEqual(server.asked.filter(a => a.includes('show')), ['POST show {"id":"storm","params":{}}']);
+  assert.equal(server.state.show.id, 'storm');
+  leave();
+});
+
+test('a refused choice is given up, and the tree has the last word', async () => {
+  arrive(); const server = madeUp(), { connection, heard } = await joined(server);
+  server.status = 400;
+  const refused = assert.rejects(connection.show('nonsense'));
+  await refused; server.status = 200; server.state.show = { id: 'candles', params: {} };
+  await until(() => heard.at(-1).id === 'candles');
+  leave();
+});
+
+test('when a password was set meanwhile, the page makes room for the sign-in page', async () => {
+  arrive(); const server = madeUp(), { connection } = await joined(server);
+  let reloaded = 0; globalThis.location = { reload() { reloaded++; } };
+  server.status = 401;
+  connection.show('storm');
+  await until(() => reloaded > 0);
+  leave();
 });

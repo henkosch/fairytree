@@ -19,7 +19,10 @@ const SWITCH_S = 3, TUNE_S = 0.4; // blending into another effect (as on the rea
 const WALL_GAIN = 0.0035;
 const FOV = 42;
 
-export function createView(box, { fixedSize = false } = {}) {
+// The cards' videos show the tree from here, in this size.
+const FILM = { width: 540, height: 720, place: [3.35, 1.25, 3.15], at: [0.95, 0.98, 0.95] };
+
+export function createView(box) {
   // ------------------------------------------------------------ the room
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   box.prepend(renderer.domElement);
@@ -160,10 +163,17 @@ export function createView(box, { fixedSize = false } = {}) {
   const drawers = (effect, params) => sizes.map((_, s) => drawer(effect, params, s + 1));
   const frameOf = show => { const t = Math.floor(Math.max(0, clock() - show.start) * FPS) / FPS; return show.draw.map(draw => draw(t)); };
 
+  function resume() {
+    // Everything goes on from where it stood.
+    const stood = (performance.now() - pausedAt) / 1000; pausedAt = null;
+    for (const show of [playing, leaving]) if (show?.start !== undefined) show.start += stood;
+    if (leaving) leaving.from += stood;
+  }
   /** Plays an effect. Another one blends in over three seconds and starts at
    * `at` seconds; the same one takes over the new settings where it is now,
-   * unless `at` moves it. */
+   * unless `at` moves it. A paused picture goes on. */
   function play(effect, params = {}, { at, blend } = {}) {
+    if (pausedAt !== null) resume();
     const same = playing?.effect === effect, next = { effect, params, draw: drawers(effect, params) };
     next.start = at === undefined && same ? playing.start : clock() - (at || 0);
     // Tapped again while still blending: go on from the picture as it is. While
@@ -201,6 +211,7 @@ export function createView(box, { fixedSize = false } = {}) {
   // ------------------------------------------------------------- drawing
   // Only when something changed: a new frame of the lights, or the viewer moved.
   let visible = true, moved = true, wanted = 0;
+  let before = null;              // while it is filmed: how the viewer had it
   function loop(now) {
     wanted = visible ? requestAnimationFrame(loop) : 0;
     const turned = controls.update();
@@ -215,13 +226,13 @@ export function createView(box, { fixedSize = false } = {}) {
   // A slow phone gets fewer pixels, then fewer needles, until it keeps up.
   const LEVELS = [{ ratio: 2, share: 1 }, { ratio: 1.5, share: 1 }, { ratio: 1.25, share: 0.5 }, { ratio: 1, share: 0.5 }];
   const ratios = LEVELS.map(l => Math.min(devicePixelRatio, l.ratio));
-  let level = 0, last = 0, frames = 0, spent = 0;
+  let looked = {}, level = 0, last = 0, frames = 0, spent = 0;
   const measureAgain = () => { last = frames = spent = 0; };
   document.addEventListener('visibilitychange', measureAgain);
   function keepPace(now) {
     if (last) { frames++; spent += now - last; }
     last = now;
-    if (fixedSize || worker || pausedAt !== null) return measureAgain();     // still growing, or standing still
+    if (before || worker || pausedAt !== null) return measureAgain();     // still growing, or standing still
     if (frames < 45 && spent < 2500) return;
     if (spent / frames > 45 && level < LEVELS.length - 1) {
       do level++; while (level < LEVELS.length - 1 && ratios[level] === ratios[level - 1] && LEVELS[level].share === LEVELS[level - 1].share);
@@ -230,9 +241,9 @@ export function createView(box, { fixedSize = false } = {}) {
     measureAgain();
   }
   function resize() {
-    const w = box.clientWidth, h = box.clientHeight;
+    const w = before ? FILM.width : box.clientWidth, h = before ? FILM.height : box.clientHeight;
     if (!w || !h || !bulbs) return;
-    renderer.setPixelRatio(fixedSize ? 1 : ratios[level]);
+    renderer.setPixelRatio(before ? 1 : ratios[level]);
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     // On a narrow screen look wider, so the whole tree stays in the picture.
@@ -267,17 +278,26 @@ export function createView(box, { fixedSize = false } = {}) {
     get paused() { return pausedAt !== null; },
     pause(on) {
       if (on === (pausedAt !== null)) return;
-      if (on) pausedAt = performance.now();
-      else {
-        // Everything goes on from where it stood.
-        const stood = (performance.now() - pausedAt) / 1000; pausedAt = null;
-        for (const show of [playing, leaving]) if (show?.start !== undefined) show.start += stood;
-        if (leaving) leaving.from += stood;
-      }
+      if (on) pausedAt = performance.now(); else resume();
       shownFrame = null;
     },
+    /** The bare tree, always from the same place and in the same size, until it is switched off. */
+    film(on) {
+      if (on === !!before) return;
+      if (on) {
+        before = { place: camera.position.toArray(), at: controls.target.toArray(), looked, share };
+        share = 1; leaving = null; shownFrame = null;
+        this.look({}); this.lookFrom(FILM.place, FILM.at);
+      } else {
+        const was = before; before = null;
+        share = was.share; this.look(was.looked); this.lookFrom(was.place, was.at);
+      }
+      controls.enabled = !on;
+      thin(); resize(); measureAgain();
+    },
     /** The picture's own settings, nothing to do with the lights: 1 is as designed. */
-    look({ walls = 1, room = 1, fir: seen = 1 }) {
+    look(settings) {
+      const { walls = 1, room = 1, fir: seen = 1 } = looked = settings;
       wallMaterial.uniforms.uK.value = WALL_GAIN * walls;
       light.uniforms.uAmb.value = 0.006 * room;
       firMaterial.uniforms.uAlpha.value = seen; firMaterial.transparent = seen < 1; firMaterial.depthWrite = seen >= 1; firMaterial.needsUpdate = true;

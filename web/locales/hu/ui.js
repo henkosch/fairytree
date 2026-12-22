@@ -1,11 +1,13 @@
 /* The page's own texts in Hungarian. */
 export default {
   tree_3d: 'A fa 3D-ben. Húzással körbenézheted.',
+  sign_out: 'Kijelentkezés',
   no_3d: 'Ez a böngésző nem tudja 3D-ben kirajzolni a fát.',
   playing: 'Most ez megy',
   dark: 'A fények ki vannak kapcsolva',
   on_tree: 'A fán',
   on_tree_now: 'A fán most: {title}',
+  tree_dark: 'A fán most nem égnek a fények',
   taking_turns: 'A kedvencek váltják egymást',
   something_else: 'egy saját effekt',
 
@@ -18,7 +20,7 @@ export default {
   close: 'Bezárás',
   back: 'Összes effekt',
 
-  where: 'Hol játsszon',
+  where: 'Hol fusson',
   together: 'A fán is',
   only_here: 'Csak itt',
 
@@ -27,6 +29,16 @@ export default {
   share_text: '{title} egy 3D-s karácsonyfán',
   copied: 'A link a vágólapon van. Aki megnyitja, ugyanezt látja.',
   copy_this: 'Ezt a linket másold ki:',
+
+  film: 'Videó készítése róla',
+  film_stop: 'Felvétel leállítása',
+  filming: '{n} másodpercet veszek fel …',
+  filmed: 'Kész a videód.',
+  film_save: 'Videó mentése',
+  film_sending: 'A szerver épp tömöríti …',
+  film_kept: 'Mostantól ez a kártya videója: {title}.',
+  film_not_kept: 'A szerver nem tudta a kártyára tenni: ehhez ffmpeg kell neki. Innen elmentheted.',
+  film_cannot: 'Ez a böngésző nem tudja felvenni a képet. A legújabb Chrome, Edge, Safari és Firefox igen.',
 
   effects: 'Effektek',
   mood: 'Hangulat',
@@ -55,6 +67,4 @@ export default {
   offer: 'Ez egy szimulált fa. A tiéden is van fényfüzér? Az is tudja ugyanezt.',
   offer_yes: 'Beállítom a füzéreimet',
   offer_later: 'Később',
-
-  menu_scan: 'A fád felmérése telefonnal',
 };
