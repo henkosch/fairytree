@@ -34,7 +34,7 @@ function echoes3d(t, p) {
   t *= p.tempo;
   const G = geo(p), out = blank(p, p.sky), tints = [p.tint_1, p.tint_2, p.tint_3, p.tint_4], beat = Math.floor(t / p.beat_s);
   for (let k = beat - 3; k <= beat; k++) {
-    const age = t - k * p.beat_s, O = landmarks[Math.floor(NOTES[mod(k, 8)] * landmarks.length / 200)].slice(2);
+    const age = t - k * p.beat_s, O = landmarks[Math.floor(NOTES[mod(k, 8)] * landmarks.length / 200)];
     glow(out, G, O, 1.6, [158, 197, 250], Math.min(1, age * 5) * Math.exp(-age * 1.65));
     for (let ring = 0; ring < 2; ring++) {
       const a = (age - ring * 0.55) / 3.7;

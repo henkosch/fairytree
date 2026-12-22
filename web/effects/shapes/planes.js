@@ -1,4 +1,4 @@
-import { mod } from '../lib/math.js';
+import { mod, tilted } from '../lib/math.js';
 import { ZTOP, geo } from '../lib/tree.js';
 import { blank, settle } from '../lib/light.js';
 
@@ -20,9 +20,9 @@ function planes(t, p) {
         const race = mod((local - lag) * 12 + j * (ZTOP + 6) / 3, ZTOP + 6) - ZTOP / 2 - 3;
         offset += (race - offset) * sync;
       }
-      const n = [Math.sin(theta) * Math.cos(phi), Math.sin(theta) * Math.sin(phi), Math.cos(theta)];
+      const { n } = tilted(theta, phi);
       for (let i = 0; i < G.length; i++) {
-        const L = G[i], d = n[0] * L[2] + n[1] * L[3] + n[2] * (L[4] - ZTOP / 2) - offset;
+        const L = G[i], d = n.x * L.x + n.y * L.y + n.z * (L.z - ZTOP / 2) - offset;
         if (Math.abs(d) > 3.5 * p.width_leds) continue;
         const w = weight * Math.exp(-0.5 * (d / p.width_leds) ** 2);
         for (let c = 0; c < 3; c++) out[i][c] += tints[j][c] * w;

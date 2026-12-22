@@ -12,7 +12,7 @@ import { settle, blink } from '../lib/light.js';
 const SEA = { calm: [0, 22, 85], teal: [0, 75, 85], spark: [90, 230, 255], white: [225, 245, 255], wave_s: 5, reach_leds: 12, speed_leds: 7, glint_s: 6, jelly: [170, 40, 255], jelly_every_s: 28, seed: 61 };
 function sea(t, p) {
   const G = geo(p), first = bulbId(p, 0);
-  const out = G.map(([, a, , , z], i) => {
+  const out = G.map(({ angle: a, z }, i) => {
     const id = first + i, s = p.seed * 1000 + id * 5;
     // Breathing: each bulb its own slow pace and shade, a swell rolling up.
     const pace = 0.12 + 0.25 * h01(s), breath = 0.3 + 0.7 * noise(s + 1, pace * t);
@@ -69,7 +69,7 @@ function sea(t, p) {
       let v = 0;
       if (d < size + 3) v = Math.exp(-0.5 * ((d - size) / 0.8) ** 2) * (0.8 + 0.3 * -beat) + 0.3 * Math.exp(-0.5 * (d / size) ** 2);
       // Tentacles: sparkles trailing below the bell.
-      const below = C[2] - L[4], side = turnBy(L[1], a) * Math.max(radiusAt(L[4]), 0.8);
+      const below = C.z - L.z, side = turnBy(L.angle, a) * Math.max(radiusAt(L.z), 0.8);
       if (below > size * 0.6 && below < size + 7 && Math.abs(side) < 1.8 && h01((first + i) * 13 + tick) > 0.6)
         v += 0.45 * (1 - (below - size) / 7);
       for (let c = 0; c < 3; c++) out[i][c] += p.jelly[c] * v * show;

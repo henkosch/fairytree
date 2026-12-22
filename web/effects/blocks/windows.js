@@ -16,7 +16,7 @@ export default {
       const own = s.seed * 1000 + 37 * k, round = 16 + 18 * h01(own + 1), turn = (T / round + h01(own + 2)) % 1, awake = 1 - s.asleep;
       const lit = s.asleep ? rise(turn * round, 0, 0.7 * s.speed) * (1 - rise(turn * round, awake * round - 1.2 * s.speed, awake * round)) : 1;
       if (lit <= 0) continue;
-      const level = lit * (1 - 0.95 * s.flicker * (0.6 * noise(own + 5, 1.3 * t) + 0.4 * noise(own + 6, 3 * t))), tint = turnOf(s.colors, k, count, T), P = at[k].slice(2);
+      const level = lit * (1 - 0.95 * s.flicker * (0.6 * noise(own + 5, 1.3 * t) + 0.4 * noise(own + 6, 3 * t))), tint = turnOf(s.colors, k, count, T), P = at[k];
       on.ball(P, 0.85 * s.size, tint, 1.1 * level);
       on.ball(P, 2 * s.size, tint, 0.14 * level);
     }

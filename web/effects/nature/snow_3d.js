@@ -32,9 +32,9 @@ function snow3d(t, p) {
     const a = a0 + settling * (p.sway_leds * Math.sin(wave * age + phase) + breeze) / round;
     const share = (G, use) => {
       for (let i = 0; i < G.length; i++) {
-        const dz = G[i][4] - z;
+        const dz = G[i].z - z;
         if (dz > reach || dz < -reach) continue;
-        const da = turnBy(G[i][1], a) * round, d2 = dz * dz + da * da;
+        const da = turnBy(G[i].angle, a) * round, d2 = dz * dz + da * da;
         if (d2 < reach * reach) use(i, Math.exp(k2 * d2));
       }
     };

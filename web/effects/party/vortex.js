@@ -1,5 +1,5 @@
 import { TAU, clamp, smooth, lerp3, dist3 } from '../lib/math.js';
-import { ZTOP, geo, bulbId } from '../lib/tree.js';
+import { ZTOP, geo, bulbId, onTrunk } from '../lib/tree.js';
 import { settle, glints, paintBy, addTo } from '../lib/light.js';
 
 // A whirlwind winds itself tighter and faster, is sucked up into the tip,
@@ -19,7 +19,7 @@ function vortex(t, p) {
       return px;
     });
   }
-  const age = s - p.spin_s, tip = [0, 0, ZTOP], front = 11 * age;
+  const age = s - p.spin_s, tip = onTrunk(ZTOP), front = 11 * age;
   return settle(G.map((L, i) => {
     const e = dist3(L, tip) - front, px = [0, 0, 5], since = -e / 11;
     const fade = 1 - smooth(clamp((age - 3.4) / 2, 0, 1));

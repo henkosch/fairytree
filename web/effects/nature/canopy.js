@@ -10,7 +10,7 @@ const CANOPY = { wind: 0.6, gust_s: 9, leaf_1: [0, 50, 3], leaf_2: [25, 125, 0],
 function canopy(t, p) {
   const G = geo(p), k = Math.floor(t / p.gust_s), r = Random(p.seed * 3 + k);
   const dir = r.uniform(0, TAU), age = t - k * p.gust_s - r.uniform(0, 3);
-  return settle(G.map(([, , x, y, z], i) => {
+  return settle(G.map(({ x, y, z }, i) => {
     const s = p.seed * 1000 + bulbId(p, i) * 5;
     const along = x * Math.cos(dir) + y * Math.sin(dir);
     const gust = age > 0 ? Math.exp(-0.5 * ((6 * age - REACH - along) / 3) ** 2) : 0;

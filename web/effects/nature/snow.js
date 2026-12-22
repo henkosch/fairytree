@@ -37,7 +37,7 @@ function snow(t, p) {
   else if (g < 1) pile = 1 - smooth(g);
   else pile = smooth(clamp((t - gustAt - p.gust_s) / (p.gust_every_s - p.gust_s), 0, 1));
   for (let i = 0; i < G.length; i++) {
-    const w = p.blanket * pile * Math.exp(-G[i][4] / 1.6);
+    const w = p.blanket * pile * Math.exp(-G[i].z / 1.6);
     for (let c = 0; c < 3; c++) out[i][c] += p.flake[c] * w;
   }
   return settle(out);

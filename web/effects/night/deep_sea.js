@@ -11,7 +11,7 @@ const JELLIES = [[0, 52, 44], [38, 8, 62], [6, 34, 70], [58, 10, 40], [0, 46, 58
 function deepSea(t, p) {
   const G = geo(p), top = ZTOP + 13;
   const out = G.map((L, i) => {
-    const id = bulbId(p, i), lit = awake(t, p, id), px = lerp3(p.water, p.violet, noise3(p.seed, 0.15 * L[2], 0.15 * L[3], 0.1 * L[4] - 0.05 * t)).map(v => v * lit * (0.35 + 0.65 * slow(t, p, id)));
+    const id = bulbId(p, i), lit = awake(t, p, id), px = lerp3(p.water, p.violet, noise3(p.seed, 0.15 * L.x, 0.15 * L.y, 0.1 * L.z - 0.05 * t)).map(v => v * lit * (0.35 + 0.65 * slow(t, p, id)));
     addTo(px, [0, 40, 34], glimmer(t, p, id, 5, 0.8));
     return px;
   });

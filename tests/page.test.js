@@ -112,7 +112,7 @@ test('the tempo changes every time and speed of an effect, and comes back', () =
 // A tree of any size: a cone of `count` strings with `leds` LEDs each, as useTree would give it.
 const cone = (count, leds, reach = 8, high = 22) => Array.from({ length: count }, (_, s) => Array.from({ length: leds }, (_, i) => {
   const h = (i + 0.5) / leds, a = h * 30 + s, r = reach * (1 - 0.9 * h);
-  return [h, a, r * Math.cos(a), r * Math.sin(a), h * high];
+  return { height: h, angle: a, x: r * Math.cos(a), y: r * Math.sin(a), z: h * high };
 }));
 for (const [count, leds, reach] of [[1, 50, 8], [5, 100, 9], [2, 200, 30], [60, 5, 8], [1, 1, 1]]) {
   test(`a fir fits ${count} x ${leds} LEDs`, () => {

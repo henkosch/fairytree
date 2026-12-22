@@ -10,12 +10,12 @@ const NIGHT = { sky: [0, 0, 4], milky: [25, 12, 45], shooting_s: 5, seed: 109 };
 const STAR_COLOURS = [[255, 90, 35], [255, 185, 110], [215, 225, 255], [140, 170, 255]];
 function night(t, p) {
   const G = geo(p), band = tilted(1.05, 0.03 * t).n;
-  const out = G.map(([, , x, y, z], i) => {
+  const out = G.map(({ x, y, z }, i) => {
     const s = p.seed * 1000 + bulbId(p, i) * 5, kind = h01(s + 1);
     const colour = STAR_COLOURS[kind < 0.12 ? 0 : kind < 0.35 ? 1 : kind < 0.82 ? 2 : 3];
     const lot = h01(s), size = lot < 0.45 ? 0 : ((lot - 0.45) / 0.55) ** 3;   // half dark, most faint, a few bright
     const twinkle = (0.7 + 0.6 * (noise(s + 2, 7 * t) - 0.5)) * (0.8 + 0.2 * noise(s + 3, 0.3 * t));
-    const milky = Math.exp(-0.5 * (dot3([x, y, z - ZTOP / 2], band) / 2.5) ** 2) * fbm3(p.seed, 0.3 * x, 0.3 * y, 0.3 * z);
+    const milky = Math.exp(-0.5 * (dot3({ x, y, z: z - ZTOP / 2 }, band) / 2.5) ** 2) * fbm3(p.seed, 0.3 * x, 0.3 * y, 0.3 * z);
     return [0, 1, 2].map(c => p.sky[c] + p.milky[c] * milky * 0.8 + colour[c] * size * twinkle);
   });
   const k = Math.floor(t / p.shooting_s), r = Random(p.seed * 19 + k), age = t - (k + r.uniform(0, 0.7)) * p.shooting_s;

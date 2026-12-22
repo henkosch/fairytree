@@ -1,6 +1,6 @@
 import { TAU, dist3, lerp3, turnBy } from '../lib/math.js';
 import { h01, noise } from '../lib/random.js';
-import { ZTOP, bulbId, geo, spiral } from '../lib/tree.js';
+import { ZTOP, bulbId, geo, spiral, onTrunk } from '../lib/tree.js';
 import { addTo, blank, cover, glints, glow, settle } from '../lib/light.js';
 import { alive } from '../lib/time.js';
 import { rise, soft } from '../blocks/tools.js';
@@ -27,8 +27,8 @@ function steamTrain(t, p) {
   const G = geo(p), out = blank(p, [0, 0, 5]), track = spiral(TURNS), total = track.length, every = p.climb_s + p.rest_s;
   // The snow-blue rails, dim, so that one sees where the train will go.
   G.forEach((L, i) => {
-    const lap = ZTOP / TURNS, q = L[4] / ZTOP;
-    const off = turnBy(TAU * TURNS * q, L[1]) / TAU * lap;                   // how far above or below the nearest rail
+    const lap = ZTOP / TURNS, q = L.z / ZTOP;
+    const off = turnBy(TAU * TURNS * q, L.angle) / TAU * lap;                   // how far above or below the nearest rail
     addTo(out[i], p.rails, Math.exp(-0.5 * (off / 0.9) ** 2) * alive(t, p, bulbId(p, i), 0.75));
   });
   const now = Math.floor(t / every);
@@ -58,10 +58,10 @@ function steamTrain(t, p) {
     if (since > 0 && since < p.rest_s + 14) {
       const lasts = 1 - rise(since, p.rest_s, p.rest_s + 13);
       const breath = 0.75 + 0.25 * noise(p.seed + 70, 1.6 * t);
-      glow(out, G, [0, 0, ZTOP], 1.7, p.star, 1.5 * rise(since, 0, 0.5) * lasts * breath);
-      glow(out, G, [0, 0, ZTOP - 1], 3.6, p.star, 0.4 * rise(since, 0, 1) * lasts * breath);
+      glow(out, G, onTrunk(ZTOP), 1.7, p.star, 1.5 * rise(since, 0, 0.5) * lasts * breath);
+      glow(out, G, onTrunk(ZTOP - 1), 3.6, p.star, 0.4 * rise(since, 0, 1) * lasts * breath);
       G.forEach((L, i) => {
-        const behind = GOLD_PACE * since - dist3(L, [0, 0, ZTOP]), id = bulbId(p, i);
+        const behind = GOLD_PACE * since - dist3(L, onTrunk(ZTOP)), id = bulbId(p, i);
         const front = Math.exp(-0.5 * (behind / soft(1.5, GOLD_PACE)) ** 2);
         const dust = behind > 0 ? rise(behind, 0, 3) * Math.exp(-behind / (3.5 * GOLD_PACE)) : 0;
         addTo(out[i], p.star, 0.5 * front * Math.exp(-since / 2.5));

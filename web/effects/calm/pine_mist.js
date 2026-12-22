@@ -8,7 +8,7 @@ import { alive } from '../lib/time.js';
 const PINEMIST = { drift_s: 15, pine: [0, 150, 40], mist: [0, 130, 165], berry: [255, 34, 4], shade: [0, 4, 2], berries: 30, berry_s: 5, seed: 844 };
 function pineMist(t, p) {
   const G = geo(p), turn = TAU * t / p.drift_s, c0 = Math.cos(turn), s0 = Math.sin(turn);
-  const out = G.map(([, , x, y, z], i) => {
+  const out = G.map(({ x, y, z }, i) => {
     const X = c0 * x + s0 * y, Y = c0 * y - s0 * x;
     const n = smooth(clamp((fbm3(p.seed, 0.22 * X, 0.22 * Y, 0.2 * z - 0.12 * t) - 0.42) / 0.2, 0, 1));
     const px = p.shade.slice();
@@ -20,7 +20,7 @@ function pineMist(t, p) {
     const at = allLeds[r.randrange(allLeds.length)];
     const w0 = Math.sin(Math.PI * (s - gen)) ** 2;
     G.forEach((L, i) => {
-      if (Math.abs(L[4] - at[4]) > 3) return;
+      if (Math.abs(L.z - at.z) > 3) return;
       const w = w0 * Math.exp(-0.5 * dist2(L, at) / 0.6);
       if (w > 0.002) tintTo(out[i], p.berry, w);
     });

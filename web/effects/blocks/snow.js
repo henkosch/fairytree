@@ -31,7 +31,7 @@ export default {
       const settling = up ? 1 : rise(way - age, 0, 1.5);                 // the last bit straight down onto the branch
       const a = a0 + settling * (0.8 * Math.sin(wave * age + phase) + breeze) / round;
       const weight = L => {
-        const da = turnBy(L[1], a) * round, d2 = (L[4] - z) ** 2 + da * da;
+        const da = turnBy(L.angle, a) * round, d2 = (L.z - z) ** 2 + da * da;
         return d2 < reach * reach ? Math.exp(-0.5 * d2 / (w * w)) - 0.011 : 0;
       };
       let sum = 0;

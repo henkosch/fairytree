@@ -1,6 +1,6 @@
 import { TAU, clamp, smooth, lerp3 } from '../lib/math.js';
 import { Random, h01, noise, fbm3 } from '../lib/random.js';
-import { ZTOP, geo, radiusAt, REACH, bulbId } from '../lib/tree.js';
+import { ZTOP, geo, radiusAt, REACH, bulbId, pointAt } from '../lib/tree.js';
 import { glow, settle, glints } from '../lib/light.js';
 
 // A magic potion in a flask: the glowing liquid fills the lower tree, its
@@ -13,7 +13,7 @@ function flask(t, p) {
   const lean = amp * Math.sin(swing) + 0.06 * Math.sin(TAU * t / (0.7 * p.slosh_s));
   const level = p.level * ZTOP, slope = Math.tan(lean) * 2.2;
   const surfaceAt = (x, y) => level + slope * (x * Math.cos(dir) + y * Math.sin(dir)) + 0.35 * Math.sin(0.8 * x + 3 * t) * Math.sin(0.7 * y - 2.4 * t);
-  const out = G.map(([, , x, y, z], i) => {
+  const out = G.map(({ x, y, z }, i) => {
     const s = p.seed * 1000 + bulbId(p, i) * 5, top = surfaceAt(x, y), depth = top - z;
     if (depth < -1.5) return p.liquid_1.map(c => c * 0.4 * glints(t, s, 2.5, 0.2, 0.05, 0.3));   // a faint glittering vapour
     const meniscus = Math.exp(-0.5 * (depth / 0.7) ** 2) * (0.7 + 0.3 * noise(s, 2 * t));
@@ -34,7 +34,7 @@ function flask(t, p) {
       const a = dir + dr.uniform(-0.6, 0.6);
       const x = (edge + inward * since) * Math.cos(a), y = (edge + inward * since) * Math.sin(a);
       const z = surfaceAt(x, y) + up * since - 10 * since * since;
-      if (z > surfaceAt(x, y) - 0.5) glow(out, G, [x, y, z], 0.6, p.surface, 1.2);
+      if (z > surfaceAt(x, y) - 0.5) glow(out, G, { x, y, z }, 0.6, p.surface, 1.2);
     }
   }
   // Bubbles.
@@ -42,7 +42,7 @@ function flask(t, p) {
     const period = 2.2 + 0.4 * b, shift = h01(p.seed + b) * period, j = Math.floor((t + shift) / period);
     const br = Random(p.seed * 13 + b * 1000 + j), u = (t + shift) / period - j;
     const a = br.uniform(0, TAU) + 2 * u, z = (level - 1) * u, out2 = radiusAt(z) * br.uniform(0.3, 0.9);
-    glow(out, G, [out2 * Math.cos(a), out2 * Math.sin(a), z], 0.7, [255, 220, 255], 0.9);
+    glow(out, G, pointAt(a, out2, z), 0.7, [255, 220, 255], 0.9);
   }
   return settle(out);
 }

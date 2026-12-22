@@ -1,6 +1,6 @@
 import { TAU, mod, clamp, smooth, lerp3 } from '../lib/math.js';
 import { Random, h01, fbm3 } from '../lib/random.js';
-import { ZTOP, geo, radiusAt } from '../lib/tree.js';
+import { ZTOP, geo, radiusAt, pointAt } from '../lib/tree.js';
 import { glow, settle } from '../lib/light.js';
 
 // The tree fills with water: a wavy, foaming surface rises, light ripples
@@ -13,7 +13,7 @@ function flood(t, p) {
   else if (c < p.fill_s + hold) full = 1;
   else full = 1 - smooth(clamp((c - p.fill_s - hold) / p.drain_s, 0, 1));
   const level = -2 + (ZTOP * p.top + 2) * full;
-  const out = G.map(([, , x, y, z]) => {
+  const out = G.map(({ x, y, z }) => {
     const surface = level + p.waves_leds * (Math.sin(0.55 * x + 1.4 * t) + Math.sin(0.5 * y - 1.1 * t) + Math.sin(0.35 * (x - y) + 0.8 * t)) / 2;
     const depth = surface - z;
     if (depth < -1.8) return [0, 0, 0];
@@ -28,7 +28,7 @@ function flood(t, p) {
     const period = 2 + b * 0.37, shift = h01(p.seed + b) * period, k = Math.floor((t + shift) / period);
     const r = Random(p.seed * 53 + b * 1000 + k), age = (t + shift) / period - k, z = (level - 1) * age;
     const a = r.uniform(0, TAU) + 2 * age, out2 = radiusAt(z) * r.uniform(0.3, 0.9);
-    glow(out, G, [out2 * Math.cos(a), out2 * Math.sin(a), z], 0.8, p.foam, 1);
+    glow(out, G, pointAt(a, out2, z), 0.8, p.foam, 1);
   }
   return settle(out);
 }

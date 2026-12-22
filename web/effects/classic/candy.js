@@ -25,7 +25,7 @@ function candy3d(t, p) {
   const pal = PALETTE.map((_, i) => p['stripe_' + (i + 1)]);
   const [ribbon, sway, shine] = ['ribbon_s', 'sway_s', 'shine_s'].map(k => TAU * t / p[k]);
   return geo(p).map(L => {
-    const a = L[1], h = heightOf(L);
+    const a = L.angle, h = heightOf(L);
     const pp = 8 * (a + 2 * TAU * h - ribbon + 0.62 * Math.sin(sway + 2 * TAU * h)) / TAU;
     const j = Math.floor(pp), w = smooth(pp - j);
     const satin = 0.53 + 0.47 * (0.5 + 0.5 * Math.cos(a + 5 * TAU * h + shine)) ** 2;
@@ -42,7 +42,7 @@ function candyWave(t, p) {
   return settle(candy3d(t, p).map((px, i) => {
     let lit = p.ambient, edge = 0;
     for (const w of waves) {
-      const e = dist3(G[i], w.P) - p.speed_leds * (t - w.at);
+      const e = dist3(G[i], w.point) - p.speed_leds * (t - w.at);
       if (e < 0) lit += w.size * Math.exp(e / (p.glow_s * p.speed_leds));
       edge += w.size * Math.exp(-0.5 * (e / 1.0) ** 2) * Math.exp(-(t - w.at) / 4);
     }

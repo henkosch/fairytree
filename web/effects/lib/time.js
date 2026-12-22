@@ -6,17 +6,18 @@ import { Random, h01, noise } from './random.js';
 import { ZTOP, onSurface } from './tree.js';
 
 /** Gusts and surges: now and then (sometimes twice in quick succession)
- * something starts at a point of the tree; for each, when it starts and where. */
+ * something starts at a point of the tree. Those that are there at t, each
+ * { at, angle, point, size }: when it started, where, and 1 or a little less. */
 export function happenings(t, every, seed, lasts) {
   const list = [];
   for (let k = Math.floor((t - lasts) / every) - 1; k <= Math.floor(t / every); k++) {
     const r = Random(seed * 41 + k);
     if (r.random() > 0.85) continue;
     const a = r.uniform(0, TAU), z = ZTOP * (1 - Math.sqrt(r.uniform(0.05, 0.9))), at = (k + r.uniform(0, 0.7)) * every;
-    list.push({ at, a, z, P: onSurface(a, z), size: 1 });
+    list.push({ at, angle: a, point: onSurface(a, z), size: 1 });
     if (r.random() < 0.35) {
       const a2 = a + r.uniform(-0.9, 0.9), z2 = clamp(z + r.uniform(-6, 6), 1, ZTOP - 2);
-      list.push({ at: at + r.uniform(0.8, 1.5), a: a2, z: z2, P: onSurface(a2, z2), size: 0.7 });
+      list.push({ at: at + r.uniform(0.8, 1.5), angle: a2, point: onSurface(a2, z2), size: 0.7 });
     }
   }
   return list.filter(h => t >= h.at && t - h.at < lasts);

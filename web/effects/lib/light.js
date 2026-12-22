@@ -37,11 +37,11 @@ const EDGE = Math.exp(-0.5 * 3.2 ** 2);
 export function glow(out, G, P, size, tint, power = 1) {
   if (power <= 0.002) return;
   size = wide(size);
-  const reach = 3.2 * size, k = -0.5 / (size * size), reach2 = reach * reach, [x, y, z] = P;
+  const reach = 3.2 * size, k = -0.5 / (size * size), reach2 = reach * reach, { x, y, z } = P;
   for (let i = 0; i < G.length; i++) {
-    const L = G[i], dz = L[4] - z;
+    const L = G[i], dz = L.z - z;
     if (dz > reach || dz < -reach) continue;
-    const dx = L[2] - x, dy = L[3] - y, d2 = dx * dx + dy * dy + dz * dz;
+    const dx = L.x - x, dy = L.y - y, d2 = dx * dx + dy * dy + dz * dz;
     if (d2 > reach2) continue;
     const a = power * (Math.exp(k * d2) - EDGE) / (1 - EDGE), px = out[i];
     px[0] += tint[0] * a; px[1] += tint[1] * a; px[2] += tint[2] * a;
@@ -55,7 +55,7 @@ export function cover(out, G, P, size, tint, much = 1) {
   const reach = 2.9 * size;
   for (let i = 0; i < G.length; i++) {
     const L = G[i];
-    if (Math.abs(L[4] - P[2]) > reach) continue;
+    if (Math.abs(L.z - P.z) > reach) continue;
     const w = 1.25 * Math.exp(-0.5 * (dist3(L, P) / size) ** 2) - 0.02;
     if (w > 0) tintTo(out[i], tint, much * Math.min(1, w));
   }
@@ -92,7 +92,7 @@ export function glints(t, s, slot, chance, rise = 0.02, fall = 0.08) {
 }
 
 /** Paints every LED from its height (0..1), angle, map entry and number. */
-export const paintBy = (p, colour) => settle(geo(p).map((L, i) => colour(clamp(L[4] / ZTOP, 0, 1.05), L[1], L, bulbId(p, i))));
+export const paintBy = (p, colour) => settle(geo(p).map((L, i) => colour(clamp(L.z / ZTOP, 0, 1.05), L.angle, L, bulbId(p, i))));
 export function addTo(px, tint, w) { px[0] += tint[0] * w; px[1] += tint[1] * w; px[2] += tint[2] * w; }
 /** Moves an LED's colour towards a tint, so a light passing by stays pure. */
 export function tintTo(px, tint, w) { for (let c = 0; c < 3; c++) px[c] += (tint[c] - px[c]) * w; }

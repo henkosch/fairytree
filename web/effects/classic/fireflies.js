@@ -43,7 +43,7 @@ function fireflies(t, p, G, homes) {
   const tail = p.rise_s + p.hold_s + 5 * p.fade_s, halo = wide(p.halo_leds), reach = 3.2 * halo;
   const coreK = -0.5 / wide(p.core_leds) ** 2, haloK = -0.5 / halo ** 2;
   for (const [home, period, phase, bright, w] of swarm(p, homes.length)) {
-    const [, a0, hx, hy, hz] = homes[home];
+    const { angle: a0, x: hx, y: hy, z: hz } = homes[home];
     const radius = Math.max(2, Math.hypot(hx, hy));
     const a = a0 + p.wander_leds * (w[0][0] * Math.sin(w[0][1] * t + w[0][2]) + w[1][0] * Math.sin(w[1][1] * t + w[1][2])) / 1.5 / radius;
     const x = radius * Math.cos(a), y = radius * Math.sin(a);
@@ -51,7 +51,7 @@ function fireflies(t, p, G, homes) {
     const own = flash(mod(t / period + phase, 1) * period, p);
     let led = 0;
     if (origin) {
-      const delay = Math.hypot(x - origin[2], y - origin[3], z - origin[4]) / p.sync_speed;
+      const delay = Math.hypot(x - origin.x, y - origin.y, z - origin.z) / p.sync_speed;
       for (let k = 0; k < p.sync_beats; k++) {
         const age = t - (start + k * p.sync_beat_s + delay);
         if (age >= 0 && age < tail) led = Math.max(led, flash(age, p));
@@ -64,8 +64,8 @@ function fireflies(t, p, G, homes) {
     const core = [0, 1, 2].map(k => p.glow[k] * heat + p.ember[k] * (1 - heat));
     for (let i = 0; i < G.length; i++) {
       const L = G[i];
-      if (Math.abs(L[4] - z) > reach) continue;
-      const d2 = (L[2] - x) ** 2 + (L[3] - y) ** 2 + (L[4] - z) ** 2;
+      if (Math.abs(L.z - z) > reach) continue;
+      const d2 = (L.x - x) ** 2 + (L.y - y) ** 2 + (L.z - z) ** 2;
       if (d2 > reach * reach) continue;
       const c = power * Math.exp(coreK * d2), h = power * Math.exp(haloK * d2);
       for (let k = 0; k < 3; k++) out[i][k] += core[k] * c + p.halo[k] * h;

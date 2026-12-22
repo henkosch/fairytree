@@ -10,7 +10,7 @@ const BLAZE = { rise: 1.4, height: 0.6, swirl: 0.25, sparks: 6, spark: [255, 130
 const FIRE = [[0, [0, 0, 0]], [0.22, [80, 0, 0]], [0.42, [255, 15, 0]], [0.62, [255, 70, 0]], [0.82, [255, 150, 15]], [1, [255, 220, 120]]];
 function blaze(t, p) {
   const G = geo(p), reach = p.height * ZTOP * (0.75 + 0.5 * noise(p.seed, 0.25 * t));
-  const out = G.map(([, , x, y, z]) => {
+  const out = G.map(({ x, y, z }) => {
     const turn = p.swirl * t + 0.04 * z, c = Math.cos(turn), s = Math.sin(turn);
     const n = fbm3(p.seed, 0.3 * (c * x - s * y), 0.3 * (s * x + c * y), 0.16 * z - 0.5 * p.rise * t);
     const inner = 0.15 * (1 - Math.hypot(x, y) / REACH);
@@ -31,12 +31,12 @@ const BLAZE_GUSTY = { ...BLAZE, height: 0.3, every_s: 6, speed_leds: 6, gust_see
 function blazeGusty(t, p) {
   const G = geo(p), reach = p.height * ZTOP * (0.85 + 0.3 * noise(p.seed, 0.25 * t));
   const gusts = happenings(t, p.every_s, p.gust_seed, 6);
-  const out = G.map(([, , x, y, z]) => {
+  const out = G.map(({ x, y, z }) => {
     const turn = p.swirl * t + 0.04 * z, c = Math.cos(turn), s = Math.sin(turn);
     const n = fbm3(p.seed, 0.3 * (c * x - s * y), 0.3 * (s * x + c * y), 0.16 * z - 0.5 * p.rise * t);
     let boost = 0;
     for (const g of gusts) {
-      const e = dist3([0, 0, x, y, z], g.P) - p.speed_leds * (t - g.at);
+      const e = dist3({ x, y, z }, g.point) - p.speed_leds * (t - g.at);
       if (e < 0) boost += g.size * 0.9 * Math.exp(e / (1.3 * p.speed_leds));
       boost += g.size * 0.35 * Math.exp(-0.5 * (e / 1.2) ** 2);
     }

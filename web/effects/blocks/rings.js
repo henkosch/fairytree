@@ -20,7 +20,7 @@ export default {
       const u = age / LIFE, full = 8 * s.size * r.uniform(0.6, 1.3), R = full * (1 - (1 - u) ** 2.5);
       const w = soft(0.9 * s.size ** 0.4, 2.5 * full * (1 - u) ** 1.5 / LIFE * s.speed), gap = 2.6 * w;
       const power = (1 - u) ** 1.5 * rise(age, 0, 0.2 * s.speed);
-      on.shelf.between(C[2] - R - 3 * w, C[2] + R + 3 * w, (i, L) => {
+      on.shelf.between(C.z - R - 3 * w, C.z + R + 3 * w, (i, L) => {
         const d = dist3(L, C);
         let v = s.fill * (0.4 + 0.6 * d / Math.max(R, 1)) * (1 - rise(d, R - w, R + w)) - 0.012;
         for (let j = 0; j < s.rims; j++) v += 0.6 ** j * rise(R - j * gap, -w, w) * Math.exp(-0.5 * ((d - R + j * gap) / w) ** 2);

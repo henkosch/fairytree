@@ -1,6 +1,6 @@
 import { TAU, mod, clamp, smooth, lerp3, dist3 } from '../lib/math.js';
 import { Random } from '../lib/random.js';
-import { ZTOP, geo, onSurface } from '../lib/tree.js';
+import { ZTOP, geo, onSurface, onTrunk } from '../lib/tree.js';
 import { blank, settle, paintBy, addTo } from '../lib/light.js';
 import { beatAt } from '../lib/time.js';
 
@@ -24,7 +24,7 @@ function bassDrop(t, p) {
   if (b < 16) return settle(out);
   for (let j = Math.max(16, Math.floor(b) - 3); j <= Math.floor(b); j++) {
     const age = b - j, first = j === 16, r = Random(p.seed * 1000 + round * 64 + j);
-    const C = first ? [0, 0, 0.45 * ZTOP] : onSurface(r.uniform(0, TAU), ZTOP * (0.1 + 0.5 * r.random()));
+    const C = first ? onTrunk(0.45 * ZTOP) : onSurface(r.uniform(0, TAU), ZTOP * (0.1 + 0.5 * r.random()));
     const front = (first ? 13 : 10.5) * (1 - Math.exp(-1.1 * age)) + 1.2 * age, tint = first ? p.burst : j % 2 ? p.hot : p.cold;
     const power = (first ? 1.5 : 1.1) * smooth(Math.min(1, age / 0.12)) * (1 - smooth(clamp((age - 1) / 2.6, 0, 1)));
     G.forEach((L, i) => {

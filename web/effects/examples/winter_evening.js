@@ -10,7 +10,7 @@ export default {
     // The place of the lamps does not change: their angle and height come from the seed.
     const lamps = [0, 1, 2, 3, 4].map(count => onSurface(0.8 + 1.257 * count + 0.6 * h01(settings.seed + count), 3 + 4 * count, 0));
     return settle(geo(settings).map((place, index) => {
-      const number = bulbId(settings, index), [, , x, y, z] = place;
+      const number = bulbId(settings, index), { x, y, z } = place;
       // 1. The night, in which every bulb breathes a little by itself.
       const colour = settings.night.map(value => value * 0.5 * alive(time, settings, number, 0.8));
       // 2. Fog that drifts: noise in space, and the time moves the place where we look.

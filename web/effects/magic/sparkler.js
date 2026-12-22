@@ -1,4 +1,4 @@
-import { TAU, lerp3 } from '../lib/math.js';
+import { TAU, lerp3, moved } from '../lib/math.js';
 import { Random, noise } from '../lib/random.js';
 import { ZTOP, allLeds, geo, onSurface } from '../lib/tree.js';
 import { blank, glow, settle, blink } from '../lib/light.js';
@@ -23,11 +23,11 @@ function sparkler(t, p) {
       const r = Random(p.seed * 17 + w * 100003 + k), born = k / rate + r.uniform(0, 1 / rate), life = r.uniform(0.12, 0.4), age = t - born;
       if (age < 0 || age > life) continue;
       const from = at(born), phi = r.uniform(0, TAU), len = p.reach_leds * r.uniform(0.4, 1), u = age / life;
-      const e = [-Math.sin(from.a) * Math.cos(phi), Math.cos(from.a) * Math.cos(phi), Math.sin(phi)];
-      const go = len * u ** 0.6, P = from.P.map((c, j) => c + e[j] * go);
+      const e = { x: -Math.sin(from.a) * Math.cos(phi), y: Math.cos(from.a) * Math.cos(phi), z: Math.sin(phi) }, away = { x: Math.cos(from.a), y: Math.sin(from.a), z: 0 };
+      const go = len * u ** 0.6, P = moved(from.P, e, go);
       glow(out, G, P, 0.5, lerp3(p.hot, p.cool, u), 1.4 * (1 - u));
       if (u > 0.75 && r.random() < 0.4)
-        for (const side of [-1, 1]) glow(out, G, P.map((c, j) => c + side * 0.8 * [Math.cos(from.a), Math.sin(from.a), 0][j]), 0.4, p.core, 1.2 * blink(u - 0.75, 0.03, 0.08));
+        for (const side of [-1, 1]) glow(out, G, moved(P, away, side * 0.8), 0.4, p.core, 1.2 * blink(u - 0.75, 0.03, 0.08));
     }
   }
   return settle(out);

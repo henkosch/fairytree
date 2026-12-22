@@ -19,7 +19,7 @@ function silentNight(t, p) {
   const bar = now / 6, soft = now < silentEighths ? 0.5 + 0.5 * Math.cos(TAU * (bar - 0.12)) : 0;
   const out = G.map((L, i) => {
     const id = bulbId(p, i), px = p.night.map(v => v * (0.4 + 0.6 * noise(p.seed + id, 0.8 * t)));
-    addTo(px, p.bass, 0.75 * soft * Math.exp(-L[4] / 3.5));
+    addTo(px, p.bass, 0.75 * soft * Math.exp(-L.z / 3.5));
     return px;
   });
   SILENT_TUNE.forEach(([step, len], n) => {

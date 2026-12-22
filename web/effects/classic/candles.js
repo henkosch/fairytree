@@ -34,7 +34,7 @@ function candleState(p) {
     }
     chosen.push(best);
   }
-  chosen.sort((a, b) => T[a][4] - T[b][4]);                // lit from the bottom up
+  chosen.sort((a, b) => T[a].z - T[b].z);                // lit from the bottom up
   const areas = chosen.map(() => []);
   for (let i = 0; i < n; i++) {
     let k = 0;
@@ -111,7 +111,7 @@ function candles(t, p, G) {
   for (let k = 0; k < st.chosen.length; k++) {
     const [g, [led, lit, end]] = currentLife(st, p, k, t);
     const seed = p.seed * 100 + k * 31 + g;
-    const f = flame(st, p, t, seed, lit, end, G[led][1]);
+    const f = flame(st, p, t, seed, lit, end, G[led].angle);
     if (f > 0) flames.push([led, f, seed]);
   }
   // The branches catch the light, so they flicker and darken with the flame.
@@ -156,7 +156,7 @@ function drafty(t, p) {
   return out.map((px, i) => {
     let f = 1;
     for (const g of gusts) {
-      const dist = dist3(G[i], g.P), strength = g.size * Math.exp(-dist / 22);
+      const dist = dist3(G[i], g.point), strength = g.size * Math.exp(-dist / 22);
       const e = dist - p.speed_leds * (t - g.at);   // > 0: not reached yet
       if (e > 0) f *= 1 + 0.3 * strength * Math.exp(-0.5 * ((e - 1) / 0.8) ** 2);
       else {

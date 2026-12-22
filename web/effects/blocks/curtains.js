@@ -13,7 +13,7 @@ export default {
     const S = s.seed, T = t * s.speed + 40 * S, times = f => Math.max(1, Math.round(f / s.size)), folds = times(4), veils = times(5), rays = times(13);
     const [low, high] = [pick(s.colors, 0), pick(s.colors, 1)], top = s.colors[2] || high;
     on.leds.forEach((L, i) => {
-      const a = L[1], h = heightOf(L);
+      const a = L.angle, h = heightOf(L);
       const bend = 0.8 * Math.sin(3 * a + 0.55 * T + 1.5 * h) + 0.42 * Math.cos(7 * a - 0.7 * T - h);
       const curtain = (0.5 + 0.5 * Math.cos(folds * a - 0.8 * T + bend)) ** 3 * (0.35 + 0.65 * Math.exp(-(((h - 0.4) / 0.3) ** 2)));
       const veil = (0.5 + 0.5 * Math.sin(veils * a + 0.6 * T - 0.7 * bend)) ** 4 * (0.3 + 0.7 * h);

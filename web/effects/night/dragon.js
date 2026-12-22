@@ -1,6 +1,6 @@
 import { TAU, smooth, lerp3 } from '../lib/math.js';
 import { Random, h01 } from '../lib/random.js';
-import { ZTOP, geo, onSurface, bulbId } from '../lib/tree.js';
+import { ZTOP, geo, onSurface, bulbId, onTrunk } from '../lib/tree.js';
 import { glow, addTo } from '../lib/light.js';
 import { dimmed, awake, slow } from '../lib/dim.js';
 
@@ -10,10 +10,10 @@ const DRAGON = { breath_s: 9, scale: [2, 11, 5], belly: [85, 9, 0], spark: [95, 
 function dragon(t, p) {
   const G = geo(p), k = Math.floor(t / p.breath_s), u = t / p.breath_s - k;
   // In for two fifths of the time, out for the rest.
-  const lungs = u < 0.4 ? smooth(u / 0.4) : 1 - smooth((u - 0.4) / 0.6), heart = [0, 0, 0.3 * ZTOP];
+  const lungs = u < 0.4 ? smooth(u / 0.4) : 1 - smooth((u - 0.4) / 0.6), heart = onTrunk(0.3 * ZTOP);
   const out = G.map((L, i) => {
     const id = bulbId(p, i), lit = awake(t, p, id), px = p.scale.map(v => v * lit * (0.4 + 0.6 * slow(t, p, id)));
-    const d = Math.hypot(L[2], L[3], 0.75 * (L[4] - heart[2])), size = 3.6 + 2.6 * lungs;
+    const d = Math.hypot(L.x, L.y, 0.75 * (L.z - heart.z)), size = 3.6 + 2.6 * lungs;
     addTo(px, p.belly, (0.12 + 0.88 * lungs) * Math.exp(-0.5 * (d / size) ** 2) * (h01(id * 29) < 0.6 ? 1 : 0.12));
     return px;
   });

@@ -53,19 +53,19 @@ export function fromTable(csv, layout) {
 function distinct(points) {
   const numbers = new Map(points.map((P, i) => [P.join(), i]));
   const [places] = standard({ strings: [{ points: [...numbers.values()].map(i => points[i]) }] });
-  return [...numbers.values()].map((i, k) => ({ i, x: places[k][2], y: places[k][3], z: places[k][4] }));
+  return [...numbers.values()].map((i, k) => ({ i, x: places[k].x, y: places[k].y, z: places[k].z }));
 }
 
 /** How far the LEDs are from the trunk, on average. */
-const girth = list => Math.sqrt(list.reduce((a, [x, y]) => a + x * x + y * y, 0) / list.length) || 1;
+const girth = list => Math.sqrt(list.reduce((a, { x, y }) => a + x * x + y * y, 0) / list.length) || 1;
 
 function blend(G, places, turn) {
   // Trees are slimmer or wider: the table's tree is made as wide as ours, so
   // nothing at its edges gets lost.
-  const wider = girth(strings.flat().map(L => [L[2], L[3]])) / girth(places.map(P => [P.x, P.y]));
+  const wider = girth(strings.flat()) / girth(places);
   const c = wider * Math.cos(turn), s = wider * Math.sin(turn), there = places.map(P => ({ i: P.i, x: c * P.x - s * P.y, y: s * P.x + c * P.y, z: P.z }));
   const from = new Uint32Array(NEAREST * G.length), share = new Float32Array(NEAREST * G.length);
-  G.forEach(([, , x, y, z], i) => {
+  G.forEach(({ x, y, z }, i) => {
     // The nearest places, nearest first, and one more to say where their influence ends.
     const near = [];
     for (const P of there) {

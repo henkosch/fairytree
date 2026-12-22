@@ -15,7 +15,7 @@ function lasers(t, p) {
   const go = step * (walked(n) + (walked(n + 1) - walked(n)) * eased), fast = pace * (inPhrase >= 6 ? 1.6 : 1);
   const lean = 1.5 * Math.sin(0.33 * t), punch = 0.75 + 0.45 * pulse(b, 2.5), width = wide(p.width_leds);
   return paintBy(p, (h, a, L) => {
-    const round = Math.max(radiusAt(L[4]), 2.2), px = [0, 0, 5];
+    const round = Math.max(radiusAt(L.z), 2.2), px = [0, 0, 5];
     const blade = (where, dir) => {
       let w = 0;
       for (let k = 0; k < 2; k++) {

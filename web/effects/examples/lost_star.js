@@ -1,4 +1,4 @@
-import { Random, TAU, ZTOP, addTo, alive, blank, bulbId, dist3, geo, glints, glow, h01, lerp3, onSurface, rise, settle } from 'magic-fairy-tree';
+import { Random, TAU, ZTOP, addTo, alive, blank, bulbId, dist3, geo, glints, glow, h01, lerp3, onSurface, onTrunk, rise, settle } from 'magic-fairy-tree';
 
 // A story in three parts: a star falls from the top, lies in the branches
 // and waits, and the tree lifts it up again.
@@ -32,7 +32,7 @@ export default {
     }
     // Home again, its light runs down the whole tree and sinks back.
     if (found > 0) places.forEach((place, index) => {
-      const behind = 7 * found - dist3(place, [0, 0, ZTOP]);
+      const behind = 7 * found - dist3(place, onTrunk(ZTOP));
       const light = rise(behind, 0, 4) * (1 - rise(found, 3, SHINE_S));
       addTo(picture[index], settings.star, light * (0.12 + glints(time, bulbId(settings, index) + settings.seed, 1.8, 0.5, 0.12, 0.4)));
     });

@@ -1,4 +1,4 @@
-import { TAU, clamp, smooth, lerp3 } from '../lib/math.js';
+import { TAU, clamp, smooth, lerp3, dist3 } from '../lib/math.js';
 import { Random, h01, noise } from '../lib/random.js';
 import { ZTOP, geo, radiusAt, onSurface } from '../lib/tree.js';
 import { blank, glow, settle } from '../lib/light.js';
@@ -27,13 +27,13 @@ function fireworks(t, p) {
     const tau = age - rise, f = tau / p.life_s;
     const R = size * (1 - Math.exp(-3.2 * tau)), drop = 0.5 * p.gravity * tau * tau;
     const C = onSurface(a0, zb, -0.45 * radiusAt(zb));
-    C[2] -= drop;
+    C.z -= drop;
     if (tau < 0.18) glow(out, G, C, 2.4, [255, 240, 225], 1.6 * (1 - tau / 0.18));
     const fade = (1 - f) ** 1.6, cool = smooth(clamp((f - 0.35) / 0.5, 0, 1));
     const c1 = lerp3(outer, p.ember, cool), c2 = lerp3(inner, p.ember, cool);
     const crackle = Math.floor(t * 14) + k * 1000;
     for (let i = 0; i < G.length; i++) {
-      const L = G[i], d = Math.sqrt((L[2] - C[0]) ** 2 + (L[3] - C[1]) ** 2 + (L[4] - C[2]) ** 2);
+      const L = G[i], d = dist3(L, C);
       if (d > R + 4) continue;
       const a = fade * Math.exp(-0.5 * ((d - R) / p.shell_leds) ** 2);
       const b = fade * 0.8 * Math.exp(-0.5 * ((d - 0.55 * R) / p.shell_leds) ** 2);

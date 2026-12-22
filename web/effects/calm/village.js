@@ -8,9 +8,9 @@ import { glow, settle, addTo, tintTo } from '../lib/light.js';
 const VILLAGE = { night: [1, 3, 18], lamp: [255, 60, 6], star: [185, 205, 255], moon: [255, 205, 130], seed: 1033 };
 const WINDOWS = [[255, 120, 18], [255, 95, 10], [255, 160, 65], [255, 60, 12]];
 function village(t, p) {
-  const G = geo(p), line = L => 0.6 + 0.05 * Math.sin(2 * L[1] + 1);
+  const G = geo(p), line = L => 0.6 + 0.05 * Math.sin(2 * L.angle + 1);
   const out = G.map((L, i) => {
-    const id = bulbId(p, i), h = L[4] / ZTOP, px = p.night.slice(), r = k => h01(p.seed * 31 + id * 5 + k);
+    const id = bulbId(p, i), h = L.z / ZTOP, px = p.night.slice(), r = k => h01(p.seed * 31 + id * 5 + k);
     if (h < line(L) - 0.03) {
       if (r(0) < 0.5) {
         // A window: someone comes home, sits by a candle, goes to bed.

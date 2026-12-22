@@ -1,6 +1,6 @@
 import { TAU, mod, clamp, smooth, lerp3 } from '../lib/math.js';
 import { Random, noise } from '../lib/random.js';
-import { ZTOP, geo, onSurface } from '../lib/tree.js';
+import { ZTOP, geo, onSurface, onTrunk } from '../lib/tree.js';
 import { blank, glow, settle } from '../lib/light.js';
 
 // A fairy spirals up the tree trailing glitter, lights the star at the top
@@ -26,10 +26,10 @@ function fairy(t, p) {
   const ts = mod(t, p.climb_s) - p.climb_s / 2;
   if (ts >= 0 && ts < 4) {
     const fade = (1 - ts / 4) ** 2;
-    glow(out, G, [0, 0, ZTOP + 1], 2.2, [255, 230, 160], 2 * Math.exp(-1.5 * ts));
+    glow(out, G, onTrunk(ZTOP + 1), 2.2, [255, 230, 160], 2 * Math.exp(-1.5 * ts));
     const ring = ZTOP + 1 - 9 * ts;
     for (let i = 0; i < G.length; i++) {
-      const w = fade * Math.exp(-0.5 * ((G[i][4] - ring) / 1.2) ** 2);
+      const w = fade * Math.exp(-0.5 * ((G[i].z - ring) / 1.2) ** 2);
       for (let c = 0; c < 3; c++) out[i][c] += p.gold[c] * 0.8 * w;
     }
     const r = Random(p.seed * 31 + Math.floor(t / p.climb_s));

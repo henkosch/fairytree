@@ -9,7 +9,7 @@ import { happenings } from '../lib/time.js';
 const SMOKE = { rise: 0.5, curl: 0.15, colour_1: [120, 0, 255], colour_2: [0, 170, 200], colour_3: [255, 0, 120], seed: 103 };
 function smoke(t, p) {
   const G = geo(p);
-  return settle(G.map(([, , x, y, z], i) => {
+  return settle(G.map(({ x, y, z }, i) => {
     const s = p.seed * 1000 + bulbId(p, i) * 5, turn = p.curl * z + 0.2 * t, c = Math.cos(turn), sn = Math.sin(turn);
     const field = fbm3(p.seed, 0.22 * (c * x - sn * y), 0.22 * (sn * x + c * y), 0.14 * z - 0.3 * p.rise * t);
     const wisp = smooth(clamp((field - 0.5) / 0.12, 0, 1));
@@ -28,10 +28,10 @@ const PUFF_TINTS = [[120, 0, 255], [0, 170, 200], [255, 0, 120], [60, 0, 255], [
 function smokePuff(t, p) {
   const G = geo(p), puffs = happenings(t, p.every_s, p.puff_seed, p.life_s);
   return settle(G.map((L, i) => {
-    const [, , x, y, z] = L, s = p.seed * 1000 + bulbId(p, i) * 5, out = [0, 0, 0];
+    const { x, y, z } = L, s = p.seed * 1000 + bulbId(p, i) * 5, out = [0, 0, 0];
     for (const w of puffs) {
       const age = t - w.at, R = p.grow_leds * w.size * (1 - Math.exp(-age / 1.1));
-      const d = dist3(L, [w.P[0], w.P[1], w.P[2] + 1.2 * age]);
+      const d = dist3(L, { ...w.point, z: w.point.z + 1.2 * age });
       if (d > R + 2.5) continue;
       const key = Math.round(w.at * 100), tint = PUFF_TINTS[Math.floor(h01(key) * PUFF_TINTS.length)];
       const wisp = smooth(clamp((fbm3(p.seed + mod(key, 97), 0.3 * x, 0.3 * y, 0.25 * z - 0.4 * age) - 0.35) / 0.2, 0, 1));

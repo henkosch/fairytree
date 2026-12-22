@@ -3,7 +3,8 @@ import test from 'node:test';
 import { contrast, flips, light, movement, proper, treeOf } from '../tools/measure.js';
 import { drawer, strings, useTree } from '../web/effects/draw.js';
 import { EFFECTS } from '../web/effects/index.js';
-import { likeFirst } from '../web/effects/lib/tree.js';
+import { dist3 } from '../web/effects/lib/math.js';
+import { likeFirst, onTrunk, pointAt } from '../web/effects/lib/tree.js';
 import livingRoom from '../web/trees/living_room.js';
 import parker from '../web/trees/matt_parker_2021.js';
 import naturalTree from '../web/trees/natural.js';
@@ -130,10 +131,19 @@ test('nothing is left over from the tree before', () => {
   }
 });
 
+test('an LED is a point of the room, and distances are the same both ways', () => {
+  useTree(livingRoom);
+  const [led, other] = strings()[0];
+  assert.deepEqual(Object.keys(led), ['height', 'angle', 'x', 'y', 'z']);
+  assert.ok(dist3(led, pointAt(led.angle, Math.hypot(led.x, led.y), led.z)) < 1e-9);
+  assert.equal(dist3(led, other), dist3(other, led));
+  assert.equal(dist3(onTrunk(3), { x: 0, y: 4, z: 0 }), 5);
+});
+
 test('the size and place of a layout do not matter', () => {
   const same = { strings: livingRoom.strings.map(s => ({ points: s.points.map(([x, y, z]) => [8 * x + 64, 8 * y - 32, 8 * z + 16]) })) };
   useTree(livingRoom);
-  const before = strings().flat(2);
+  const before = strings().flat().flatMap(led => Object.values(led));
   useTree(same);
-  strings().flat(2).forEach((v, i) => assert.ok(Math.abs(v - before[i]) < 1e-9));
+  strings().flat().flatMap(led => Object.values(led)).forEach((v, i) => assert.ok(Math.abs(v - before[i]) < 1e-9));
 });

@@ -9,7 +9,7 @@ const PEARL = { flow: 0.16, seed: 1055 };
 const PEARL_TINTS = [[255, 60, 85], [255, 135, 50], [255, 195, 120], [60, 205, 150], [70, 120, 255], [185, 70, 255]];
 function pearl(t, p) {
   const s = t * p.flow;
-  return settle(geo(p).map(([, , x, y, z], i) => {
+  return settle(geo(p).map(({ x, y, z }, i) => {
     const id = bulbId(p, i), bend = fbm3(p.seed, 0.16 * x + 0.5 * s, 0.16 * y, 0.11 * z - 0.4 * s);
     const film = 6 * mod(1.9 * bend + 0.03 * z + 0.35 * s + 0.12 * h01(id * 3), 1), k = Math.floor(film);
     const tint = lerp3(PEARL_TINTS[k % 6], PEARL_TINTS[(k + 1) % 6], smooth(film - k));

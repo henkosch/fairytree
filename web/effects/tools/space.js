@@ -14,7 +14,7 @@ function space(t, p) {
   const reach = REACH + 1, mid = ZTOP / 2;
   const ease = smooth(u), w = wide(p.width_leds);
   const band = d => Math.exp(-0.5 * (d / w) ** 2);
-  return settle(G.map(([, , x, y, z]) => {
+  return settle(G.map(({ x, y, z }) => {
     let tint, v;
     switch (mod(step, 5)) {
       case 0: tint = p.level; v = band(z - (-2 + (ZTOP + 4) * ease)); break;

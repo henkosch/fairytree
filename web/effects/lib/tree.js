@@ -13,7 +13,18 @@ const STANDARD_LEDS = 200;
 /** How far a place on the standard tree is from the nearest LED, on average. */
 const STANDARD_GAP = 1.06;
 
-/** For each string its LEDs: [height 0..1, angle, x, y, z]. */
+/**
+ * A place in the room. The trunk is at x = 0 and y = 0, z goes up from 0 at the
+ * lowest LED to ZTOP, and the unit is about the distance of two neighbours on the wire.
+ * @typedef {{ x: number, y: number, z: number }} Point
+ */
+/**
+ * An LED: a point that also knows its height as a share of the tree (0..1)
+ * and its angle round the trunk (0..TAU).
+ * @typedef {{ height: number, angle: number, x: number, y: number, z: number }} Led
+ */
+
+/** For each string its LEDs. @type {Led[][]} */
 export let strings = [];
 /** The LEDs of all strings in one row; bulbId() is the place in it. */
 export let allLeds = [];
@@ -35,7 +46,7 @@ let radii = [];        // the tree's radius at 101 heights
 let parallel = [];     // for each string: does it go up the tree together with the first?
 const followers = [];
 
-/** A layout moved onto the trunk (`trunk: [x, y]` if it says where that is, else the middle of its LEDs) and scaled to the standard height: for each string its [height 0..1, angle, x, y, z]. */
+/** A layout moved onto the trunk (`trunk: [x, y]` if it says where that is, else the middle of its LEDs) and scaled to the standard height: for each string its LEDs. */
 export function standard(layout) {
   refuseBad(layout);
   // Each place counts once: LEDs that could not be found are often written down where another one is.
@@ -46,7 +57,7 @@ export function standard(layout) {
   if (!Number.isFinite(scale)) throw new Error('this layout is too small to be a tree');
   return layout.strings.map(s => s.points.map(p => {
     const x = (p[0] - cx) * scale, y = (p[1] - cy) * scale, z = (p[2] - z0) * scale;
-    return [z / ZTOP, mod(Math.atan2(y, x), TAU), x, y, z];
+    return { height: z / ZTOP, angle: mod(Math.atan2(y, x), TAU), x, y, z };
   }));
 }
 
@@ -55,16 +66,16 @@ export function useTree(layout) {
   strings = standard(layout);
   allLeds = strings.flat();
   first = strings.map((_, k) => strings.slice(0, k).reduce((a, s) => a + s.length, 0));
-  spacing = strings.map(s => s.slice(1).reduce((sum, L, i) => sum + dist3(L, s[i].slice(2)), 0) / Math.max(1, s.length - 1) || 1);
-  parallel = strings.map(s => s.length === strings[0].length && s.reduce((sum, L, i) => sum + Math.abs(L[4] - strings[0][i][4]), 0) / s.length < 0.2 * ZTOP);
-  const heights = strings[0].map(L => L[4]);
+  spacing = strings.map(s => s.slice(1).reduce((sum, L, i) => sum + dist3(L, s[i]), 0) / Math.max(1, s.length - 1) || 1);
+  parallel = strings.map(s => s.length === strings[0].length && s.reduce((sum, L, i) => sum + Math.abs(L.z - strings[0][i].z), 0) / s.length < 0.2 * ZTOP);
+  const heights = strings[0].map(L => L.z);
   landmarks = Math.max(...heights) - Math.min(...heights) > 0.75 * ZTOP ? strings[0] : allLeds;
-  REACH = Math.max(...allLeds.map(L => Math.hypot(L[2], L[3])));
+  REACH = Math.max(...allLeds.map(L => Math.hypot(L.x, L.y)));
   radii = Array.from({ length: 101 }, (_, k) => {
     let sum = 0, weight = 0;
     for (const L of allLeds) {
-      const w = Math.exp(-0.5 * ((L[4] - k / 100 * ZTOP) / (0.07 * ZTOP)) ** 2);
-      sum += w * Math.hypot(L[2], L[3]); weight += w;
+      const w = Math.exp(-0.5 * ((L.z - k / 100 * ZTOP) / (0.07 * ZTOP)) ** 2);
+      sum += w * Math.hypot(L.x, L.y); weight += w;
     }
     return sum / weight;
   });
@@ -109,7 +120,7 @@ export const geo = p => strings[(p.string || 1) - 1];
 /** An LED's number over all strings, from 0. */
 export const bulbId = (p, i) => first[(p.string || 1) - 1] + i;
 /** An LED's height, 0..1. */
-export const heightOf = L => clamp(L[4] / ZTOP, 0, 1);
+export const heightOf = L => clamp(L.z / ZTOP, 0, 1);
 
 /** For effects that take every string for a copy of the first, wound beside
  * it: the first string's LEDs if that is so, else the string's own. */
@@ -135,7 +146,12 @@ export function radiusAt(z) {
   const k = clamp(z / ZTOP * 100, 0, 100), i = Math.min(99, Math.floor(k));
   return radii[i] + (radii[i + 1] - radii[i]) * (k - i);
 }
-export const onSurface = (a, z, out = 0) => { const r = radiusAt(z) + out; return [r * Math.cos(a), r * Math.sin(a), z]; };
+/** A point on the surface of the tree, `out` spacings outside it. @returns {Point} */
+export const onSurface = (angle, z, out = 0) => pointAt(angle, radiusAt(z) + out, z);
+/** A point at a distance from the trunk, inside the tree or outside. @returns {Point} */
+export const pointAt = (angle, radius, z) => ({ x: radius * Math.cos(angle), y: radius * Math.sin(angle), z });
+/** A point in the middle of the tree: onTrunk(ZTOP) is its tip. @returns {Point} */
+export const onTrunk = z => ({ x: 0, y: 0, z });
 
 const spirals = new Map(), STEPS = 240;
 /** A track winding round the tree from the foot to the tip, so many times. On a

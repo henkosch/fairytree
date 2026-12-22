@@ -15,7 +15,7 @@ export default {
     return settle(geo(settings).map(place => {
       const colour = [...settings.water];
       for (const { from, age } of waves) {
-        const away = dist3(place, from.slice(2)) - settings.speed_leds * age;  // 0 where the wave is just now
+        const away = dist3(place, from) - settings.speed_leds * age;  // 0 where the wave is just now
         const fade = rise(age, 0, 0.3) * (1 - rise(age, 1, lasts));  // it begins softly and tires
         addTo(colour, lerp3([255, 255, 255], settings.foam, rise(age, 0, 0.8)), 0.9 * fade * Math.exp(-0.5 * (away / width) ** 2));
       }

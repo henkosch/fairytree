@@ -10,7 +10,7 @@ const MOONWOOD = { moss: [1, 11, 2], bark: [13, 4, 0], silver: [12, 15, 24], fly
 function moonWood(t, p) {
   const G = geo(p);
   const out = G.map((L, i) => {
-    const id = bulbId(p, i), h = L[4] / ZTOP, lit = awake(t, p, id), px = [0, 0, 0], own = 0.35 + 0.65 * slow(t, p, id);
+    const id = bulbId(p, i), h = L.z / ZTOP, lit = awake(t, p, id), px = [0, 0, 0], own = 0.35 + 0.65 * slow(t, p, id);
     addTo(px, h01(id * 31) < 0.6 ? p.moss : p.bark, lit * own * (1 - 0.7 * smooth(clamp((h - 0.45) / 0.4, 0, 1))));
     addTo(px, p.silver, lit * own * smooth(clamp((h - 0.45) / 0.4, 0, 1)));
     return px;

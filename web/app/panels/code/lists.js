@@ -30,15 +30,17 @@ export const HELPERS = {
     bulbId: f(['settings', 'index'], ['settings', 'index'], 'return settle(geo(settings).map((place, index) =>\n  [255 * h01(bulbId(settings, index)), 0, 0]));'),
     heightOf: f(['place'], ['place'], 'return settle(geo(settings).map((place) =>\n  [255 * heightOf(place), 0, 0]));'),
     onSurface: f(['angle', 'z', 'out'], ['0', '14', '0'], 'const point = onSurface(time, 14, 0);\nconst away = dist3(place, point);'),
-    dist3: f(['place', 'point'], ['place', 'point'], 'const away = dist3(place, [0, 0, ZTOP]);\nconst near = away < 5;'),
+    onTrunk: f(['z'], ['ZTOP'], 'const top = onTrunk(ZTOP);\nconst away = dist3(place, top);'),
+    pointAt: f(['angle', 'radius', 'z'], ['0', '2', '14'], 'const inside = pointAt(time, 2, 14);\nconst away = dist3(place, inside);'),
+    dist3: f(['place', 'point'], ['place', 'point'], 'const away = dist3(place, onTrunk(ZTOP));\nconst near = away < 5;'),
     radiusAt: f(['z'], ['14'], 'const foot = radiusAt(2);\nconst higher = radiusAt(20);'),
-    ZTOP: value('const top = [0, 0, ZTOP];\nconst away = dist3(place, top);'),
-    REACH: value('const point = [REACH, 0, 5];\nconst away = dist3(place, point);'),
+    ZTOP: value('const top = onTrunk(ZTOP);\nconst away = dist3(place, top);'),
+    REACH: value('const point = { x: REACH, y: 0, z: 5 };\nconst away = dist3(place, point);'),
     landmarks: value('const chance = Random(1);\nconst start = chance.choice(landmarks);'),
     allLeds: value('const highest = Math.max(...allLeds.map(heightOf));'),
     strings: value('const second = strings[1];'),
     spiral: f(['turns'], ['3'], 'const track = spiral(3);\nconst point = track.at(5 * time % track.length);'),
-    wide: f(['size'], ['1'], 'const size = wide(1);\nconst light = Math.exp(-0.5 * (dist3(place, [0, 0, 14]) / size) ** 2);'),
+    wide: f(['size'], ['1'], 'const size = wide(1);\nconst light = Math.exp(-0.5 * (dist3(place, onTrunk(14)) / size) ** 2);'),
     likeFirst: f(['settings'], ['settings'], 'const places = likeFirst(settings);\nreturn settle(places.map((place) => [255 * heightOf(place), 0, 0]));'),
     wire: f(['settings'], ['settings'], 'const { size, step } = wire(settings);\nconst middle = size / 2;'),
     repeat: f(['settings', 'pattern'], ['settings', '[[255, 0, 0], [0, 80, 0]]'], 'return repeat(settings, [[255, 0, 0], [0, 80, 0]]);'),
@@ -49,8 +51,8 @@ export const HELPERS = {
     h01: f(['number'], ['number'], 'const pace = 0.5 + h01(number);\nconst level = noise(number, pace * time);'),
     Random: f(['seed'], ['settings.seed'], 'const chance = Random(7);\nconst angle = chance.uniform(0, TAU);'),
     glints: f(['time', 'number', 'every', 'share', 'up', 'down'], ['time', 'number', '4', '0.3', '0.1', '0.3'], 'const level = glints(time, number, 4, 0.3, 0.1, 0.3);\nconst colour = [255 * level, 200 * level, 120 * level];'),
-    noise3: f(['line', 'x', 'y', 'z'], ['1', '0.2 * place[2]', '0.2 * place[3]', '0.2 * place[4] + time / 3'], 'const [, , x, y, z] = place;\nconst cloud = noise3(1, 0.2 * x, 0.2 * y, 0.2 * z + time / 3);'),
-    fbm3: f(['line', 'x', 'y', 'z'], ['1', '0.2 * place[2]', '0.2 * place[3]', '0.2 * place[4] + time / 3'], 'const [, , x, y, z] = place;\nconst smoke = fbm3(1, 0.2 * x, 0.2 * y, 0.2 * z - time / 2);'),
+    noise3: f(['line', 'x', 'y', 'z'], ['1', '0.2 * place.x', '0.2 * place.y', '0.2 * place.z + time / 3'], 'const { x, y, z } = place;\nconst cloud = noise3(1, 0.2 * x, 0.2 * y, 0.2 * z + time / 3);'),
+    fbm3: f(['line', 'x', 'y', 'z'], ['1', '0.2 * place.x', '0.2 * place.y', '0.2 * place.z + time / 3'], 'const { x, y, z } = place;\nconst smoke = fbm3(1, 0.2 * x, 0.2 * y, 0.2 * z - time / 2);'),
   },
   time: {
     rise: f(['x', 'from', 'to'], ['time', '0', '2'], 'const level = rise(time, 0, 2);\nconst colour = [255 * level, 0, 0];'),
@@ -82,9 +84,9 @@ export const HELPERS = {
     mod: f(['x', 'length'], ['time', '10'], 'const above = mod(heightOf(place) * ZTOP - 5 * time, 18);'),
     clamp: f(['x', 'least', 'most'], ['x', '0', '1'], 'const level = clamp(2 - heightOf(place) * 4, 0, 1);'),
     smooth: f(['x'], ['x'], 'const level = smooth(heightOf(place));'),
-    turnBy: f(['angle', 'other'], ['angle', '0'], 'const off = turnBy(place[1], time);\nconst level = Math.exp(-4 * off ** 2);'),
-    dot3: f(['first', 'second'], ['[1, 0, 0]', 'place.slice(2)'], 'const [x, y, z] = place.slice(2);\nconst ahead = dot3([1, 0, 0], [x, y, z]);'),
-    tilted: f(['tilt', 'toward'], ['0.4', '0'], 'const { n } = tilted(0.4, time);\nconst above = dot3(n, place.slice(2));'),
+    turnBy: f(['angle', 'other'], ['angle', '0'], 'const off = turnBy(place.angle, time);\nconst level = Math.exp(-4 * off ** 2);'),
+    dot3: f(['first', 'second'], ['{ x: 1, y: 0, z: 0 }', 'place'], 'const east = { x: 1, y: 0, z: 0 };\nconst ahead = dot3(east, place);'),
+    tilted: f(['tilt', 'toward'], ['0.4', '0'], 'const { n } = tilted(0.4, time);\nconst above = dot3(n, place);'),
   },
 };
 export const ALL = Object.assign({}, ...Object.values(HELPERS));
@@ -95,11 +97,13 @@ export const OPTIONAL = { onSurface: 1, glow: 1, cover: 1, spot: 2, glints: 2, a
 const NEEDS = { settings: 'settings', colourOf: 'function', forget: 'function', colour: 'colour', light: 'colour', picture: 'picture', places: 'places', place: 'place', point: 'point', pattern: 'list', stops: 'list', colours: 'list' };
 export const needOf = (name, arg) => (['first', 'second'].includes(arg) ? { lerp3: 'colour', dot3: 'point' }[name] : NEEDS[arg] ?? 'number');
 /** What a helper gives, if it is not a number. */
-export const GIVES = { paintBy: 'picture', blank: 'picture', settle: 'picture', repeat: 'picture', byNight: 'picture', dimmed: 'picture', geo: 'places', likeFirst: 'places', onSurface: 'point', lerp3: 'colour', ramp: 'colour', between: 'colour', lighter: 'colour', rgb: 'colour', Random: 'object', spiral: 'object', wire: 'object', tilted: 'object', happenings: 'list', landmarks: 'list', allLeds: 'places', strings: 'list', tintTo: 'nothing', addTo: 'nothing', glow: 'nothing', cover: 'nothing', spot: 'nothing', onNewTree: 'nothing' };
+export const GIVES = { paintBy: 'picture', blank: 'picture', settle: 'picture', repeat: 'picture', byNight: 'picture', dimmed: 'picture', geo: 'places', likeFirst: 'places', onSurface: 'point', onTrunk: 'point', pointAt: 'point', lerp3: 'colour', ramp: 'colour', between: 'colour', lighter: 'colour', rgb: 'colour', Random: 'object', spiral: 'object', wire: 'object', tilted: 'object', happenings: 'list', landmarks: 'list', allLeds: 'places', strings: 'list', tintTo: 'nothing', addTo: 'nothing', glow: 'nothing', cover: 'nothing', spot: 'nothing', onNewTree: 'nothing' };
 
 /** What a function gets that is given to one of these: by place, whatever it is called there. */
 export const CALLBACKS = { colors: ['time', 'settings'], forString: ['settings', 'string'], paintBy: ['height', 'angle', 'place', 'number'], byNight: ['place', 'number'], map: ['place', 'index'], forEach: ['place', 'index'] };
 /** Words that mean the same in every effect. The others in locales/LANGUAGE/helpers.js belong to the tutorial. */
-export const WORDS = ['import', 'export default', 'colors', 'defaults', 'title', 'story', 'mood', 'time', 'settings', 'string', 'height', 'angle', 'place', 'number', 'index', 'const', 'let', 'return', 'if', 'for', '=>', '**', '%', '...', 'map', 'push', 'slice'];
+export const WORDS = ['import', 'export default', 'colors', 'defaults', 'title', 'story', 'mood', 'time', 'settings', 'string', 'height', 'angle', 'x', 'y', 'z', 'place', 'number', 'index', 'const', 'let', 'return', 'if', 'for', '=>', '**', '%', '...', 'map', 'push', 'slice'];
+/** What a light knows about itself: its place in the room. */
+export const LED = ['height', 'angle', 'x', 'y', 'z'];
 /** Of Math, what effects are made of. */
 export const MATH = ['sin', 'cos', 'floor', 'ceil', 'round', 'min', 'max', 'abs', 'exp', 'sqrt', 'hypot', 'PI'];

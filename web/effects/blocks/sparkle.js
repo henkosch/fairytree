@@ -12,7 +12,7 @@ export default {
     const T = t * s.speed, slot = 2.4, chance = Math.min(0.7, 0.22 * often(s.amount));
     // However fast they come, one glint takes several frames, or it would only tremble.
     const up = 0.11 * s.speed, down = Math.max(0.28, 0.26 * s.speed);
-    on.leds.forEach(([, , x, y, z], i) => {
+    on.leds.forEach(({ x, y, z }, i) => {
       const id = s.seed * 1000 + (on.first + i) * 5, at = T / slot + h01(id + 7);
       let v = 0;
       for (let k = Math.floor(at) - 1; k <= at; k++) {
