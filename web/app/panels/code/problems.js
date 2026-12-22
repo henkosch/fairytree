@@ -24,7 +24,8 @@ const KNOWN = [
 /** A problem (sandbox/answers.js) as one sentence. `loop` is for an endless loop whose line was found. */
 export function explain({ reason, values, message, loop }, t, has) {
   if (loop) return t('code.wrong.loop');
-  if (reason) return has(`own.${reason}`) ? t(`own.${reason}`, values) : message;
+  // Those begin small, for they also stand after the name of a file.
+  if (reason) { const said = has(`own.${reason}`) ? t(`own.${reason}`, values) : message; return said[0].toUpperCase() + said.slice(1); }
   for (const [kind, pattern] of KNOWN) {
     const found = pattern.exec(message);
     if (!found) continue;

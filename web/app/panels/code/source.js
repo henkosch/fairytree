@@ -69,6 +69,36 @@ export function settingsInto(text, values) {
   });
 }
 
+// ------------------------------------------------------------------ the title
+const unquoted = s => s.slice(1, -1).replace(/\\(['"\\])/g, '$1');
+const quoted = s => `'${s.replace(/[\\']/g, '\\$&')}'`;
+/** The text of the title a person sees in this language, as a node; undefined if there is none that can be read. */
+function titleAt(text, object, language) {
+  const p = property(text, object, 'title'), value = p && valueOf(p);
+  if (value?.name !== 'ObjectExpression') return value?.name === 'String' ? value : undefined;
+  const each = [language, 'en'].map(l => property(text, value, l)).find(Boolean) ?? value.getChild('Property');
+  return each && valueOf(each)?.name === 'String' ? valueOf(each) : undefined;
+}
+/** The title in the code, or null. */
+export function titleIn(text, language) { const node = titleAt(text, exported(text), language); return node ? unquoted(textOf(text, node)) : null; }
+/** The change that writes a title into the code; null if there is no place for it. */
+export function titleInto(text, title, language) {
+  const object = exported(text), node = titleAt(text, object, language);
+  if (node) return { from: node.from, to: node.to, insert: quoted(title) };
+  if (object?.name !== 'ObjectExpression' || property(text, object, 'title')) return null;
+  return { from: object.from + 1, to: object.from + 1, insert: `${/^\s*\n/.test(text.slice(object.from + 1)) ? '\n ' : ''} title: ${quoted(title)},` };
+}
+
+// ------------------------------------------------------------ what must not be used
+/** Math.random and the clocks: every string would show something else. { name, line, clock } of the first, or null. */
+export function unsteady(text) {
+  for (const node of all(parse(text))) {
+    const said = ['MemberExpression', 'NewExpression'].includes(node.name) ? textOf(text, node).replace(/\s+/g, ' ') : '', [name] = /^(Math\.random|Date\.now|performance\.now|new Date)\b/.exec(said) ?? [];
+    if (name) return { name, line: text.slice(0, node.from).split('\n').length, clock: name !== 'Math.random' };
+  }
+  return null;
+}
+
 // ---------------------------------------------------------- loops without an end
 const LOOPS = ['ForStatement', 'WhileStatement', 'DoStatement'];
 /* One second after a picture was begun it is clear that something does not end.

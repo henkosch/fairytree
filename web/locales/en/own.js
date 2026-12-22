@@ -21,5 +21,6 @@ export default {
   number_of_colours: 'colors() must return {wanted} colours for this string, one for each LED; it returned {got}',
   no_colour: 'the colour of LED {led} at second {t} is {is}; it takes three whole numbers from 0 to 255 (settle() makes them)',
   rules: 'it sent something that is no picture, and was stopped',
+  number_missing: 'the colour of LED {led} at second {t} is {is}: a number is missing, or cannot be worked out. A colour needs three numbers: [red, green, blue]',
   standstill: 'the tree came to a standstill with it: an endless loop after a while?',
 };

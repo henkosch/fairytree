@@ -49,7 +49,7 @@ let here = OFF, state = null, connection = null;
 let fine = OFF;                  // the last of them that went on the screen
 let choice = 0;                  // counts what is chosen here: a newer one wins over one that is still being measured
 let onlyHere = false;            // whether the real tree is left alone
-let guest = null;                // what a tool plays on this screen only, instead of `here`: { name(), link() }
+let guest = null;                // what a tool plays on this screen only, instead of `here`: { name(), link(), tune() }
 let filming = null;              // ends the film when aborted
 let cards = null, lights = null; // what stands beside the tree, once its texts are there
 const watchers = new Set(), listeners = new Set();
@@ -158,7 +158,7 @@ const page = {
     redraw();
   },
   /** A tool plays something of its own with view.play(), on this screen only, under this name; null gives the
-   * screen back. `link()` resolves to an address for "Share", or null. The real tree goes on with what it plays. */
+   * screen back. `link()` resolves to an address for "Share", or null; `tune()` answers "Colours and tempo". The real tree goes on with what it plays. */
   borrow(next) {
     const was = guest; guest = next;
     if (was && !next) { filming?.abort(); playHere({ at: treePlays() && inStep() && state ? state.show.seconds : 0 }); }
@@ -243,7 +243,8 @@ const chosenGroup = () => state?.groups.find(g => g.id === memory.get('group')) 
 
 function redraw() {
   if (!cards) return;
-  const real = treePlays(), tree = real ? state.show.id : null, favourites = state?.favourites || [], groups = state?.groups || [];
+  // Between two trees nobody has said anything yet.
+  const real = !!state && treePlays(), tree = real ? state.show.id : null, favourites = state?.favourites || [], groups = state?.groups || [];
   const group = chosenGroup(), takes = state?.rotate ? groups.find(g => g.id === state.group) : null, rotating = !!takes && takes === group;
   if (state) lights.show(all ? { ...state, timetable: null } : state);
   drawTrees();
@@ -252,7 +253,7 @@ function redraw() {
   $('where').hidden = !real || !!guest;
   $('together').setAttribute('aria-pressed', !onlyHere); $('only').setAttribute('aria-pressed', onlyHere);
   $('tune').classList.toggle('changed', !guest && !!Object.keys(here.params).length);
-  $('tune').disabled = here.id === null; $('share').disabled = $('film').disabled = here.id === null && !guest;
+  $('tune').disabled = $('share').disabled = $('film').disabled = here.id === null && !guest;
 
   const gone = (state?.strings || []).map((s, i) => (s.ok === false ? s.name || t('ui.string_n', { n: i + 1 }) : null)).filter(Boolean);
   const failed = (state?.trees || []).filter(one => one.failed).map(({ id }) => treeName(state.trees, id));
@@ -468,6 +469,7 @@ function wire() {
   });
   // A recipe has its own way of being changed: the lab.
   $('tune').onclick = async () => {
+    if (guest?.tune) return guest.tune();
     const module = here.effect.defaults.recipe ? await panels.load({ id: 'lab' }, i18n.need) : tuning;
     if (tool?.module === module) leaveTool(); else openTool(module);
   };

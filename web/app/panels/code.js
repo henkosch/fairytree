@@ -10,7 +10,7 @@ import { shows } from '../catalogue.js';
 import { button, careful, el } from '../dom.js';
 import { thumb } from '../drawn.js';
 import { current as language, has } from '../i18n.js';
-import { spoken, titleOf } from '../names.js';
+import { titleOf } from '../names.js';
 import { FPS, openBox } from '../sandbox/box.js';
 import { fromServer } from '../sandbox/library.js';
 import { flashes, record } from '../sandbox/recording.js';
@@ -29,6 +29,17 @@ export const wide = true;
 
 const NAMES = Object.values(HELPERS).flat().map(nameOf);
 const TABS = ['lessons', 'examples', 'helpers', 'settings', 'check', 'files'];
+/** What a new effect begins with. */
+const NEW_TEXT = `import { paintBy } from 'magic-fairy-tree';
+
+export default {
+  title: '@',
+  defaults: { warm: [255, 90, 8] },
+  colors(t, p) {
+    return paintBy(p, height => p.warm.map(v => v * (0.1 + 0.5 * height)));
+  },
+};
+`;
 const TYPING_MS = 500, KEEPING_MS = 400;
 
 /** What was worked on when the editor was closed, also when only another tree or language was chosen:
@@ -53,7 +64,7 @@ export function open(box, { connection, view, page, t }) {
 
   // ------------------------------------------------------------- keeping it
   let keeping = 0;
-  function keep() { clearTimeout(keeping); keeping = 0; if (!keepWork(work)) tell('code.not_kept'); }
+  function keep() { clearTimeout(keeping); keeping = 0; const kept = keepWork(work); if (!kept) tell('code.not_kept'); else if (kept === 'beside') { inform('code.beside'); if (tab === 'files') drawTab(); } }
   const keepSoon = () => { clearTimeout(keeping); keeping = setTimeout(keep, KEEPING_MS); };
   const keepNow = () => { if (keeping) keep(); };
   addEventListener('pagehide', keepNow);
@@ -62,12 +73,22 @@ export function open(box, { connection, view, page, t }) {
   let soon = 0;
   /** The person changed the text. */
   function typed(text) {
-    work.text = text; keepSoon(); drawBar();
+    work.text = text; called(source.titleIn(text, language())); keepSoon(); drawBar();
+    checking?.close(); if (checked || checking) { checking = checked = null; if (tab === 'check') drawTab(); }
     clearTimeout(soon);
     if (work.mine) soon = setTimeout(run, TYPING_MS);
   }
   const dark = { id: 'code', defaults: {}, colors: (t, { string }) => Array.from({ length: leds[string - 1] ?? 0 }, () => [0, 0, 0]) };
-  const guest = { name: () => work.name, link };
+  /** The title in the code is the name of the effect: here, in the list, and on the card it gets on a tree. */
+  function called(title) { if (title && title !== work.name) { work.name = title; if (nameField !== document.activeElement) nameField.value = title; page.borrow(guest); } }
+  /** The other way round: the name in the field goes into the code. A program that has no place for it only keeps the name. */
+  function rename(name) {
+    const change = source.titleInto(work.text, name, language()), isLive = live?.text === work.text;
+    work.name = name;
+    if (change) { editor.change(change, { silent: true }); work.text = editor.text(); if (isLive) live.text = lastGood = work.text; }
+    keepSoon(); drawBar(); page.borrow(guest);
+  }
+  const guest = { name: () => work.name || t('code.unnamed'), link, tune() { tab = 'settings'; drawTab(); if (narrow()) side.scrollIntoView({ block: 'start' }); } };
   function stop() {
     turn++; clearTimeout(soon);
     trying?.close(); live?.box.close(); trying = live = null;
@@ -82,18 +103,21 @@ export function open(box, { connection, view, page, t }) {
     const one = trying = openBox(text, layout, { leds });
     starting(work.key);
     let made, asked = 0;
+    // What was wrong before is not true any more, and somebody waits: an endless loop takes a while to be known.
+    const slow = setTimeout(() => { trouble = null; editor.mark(null); say(t('code.trying')); drawBar(); }, 700), over = () => clearTimeout(slow);
     try {
       made = await one.ready;
       // As it begins, now, and later: some mistakes wait.
       for (asked of [0, at, at + 60 * FPS]) await one.frames(asked, 3, {});
       if (page.state()?.flashing === false && await flashes(await record(one, {}, { seconds: 15 }), leds)) throw Object.assign(new Error(), { problem: { flashing: true } });
     } catch (e) {
-      one.close();
+      one.close(); over();
       if (mine !== turn || closed) return;
       trying = null;
       wentWell();
       return fail(e, text, asked);
     }
+    over();
     if (mine !== turn || closed) return one.close();
     trying = null; wentWell();
     const old = live, stream = streamOf(one, {}, (problem, over) => { if (live?.box === one) fail({ problem }, text, Math.floor(view.seconds() * FPS), over); });
@@ -101,16 +125,20 @@ export function open(box, { connection, view, page, t }) {
     page.borrow(guest);
     view.play(stream.effect, {}, { at: at / FPS, blend: 0.3 });
     old?.box.close();
-    // A link brings no name, but the code may.
-    if (work.name === t('code.from_link') && spoken(made.titles)) { nameField.value = work.name = spoken(made.titles); keepSoon(); page.borrow(guest); }
-    trouble = null; editor.mark(null); say(''); drawBar();
-    if (tab === 'settings') drawTab();
+    // It runs, but every string would show something else.
+    const chance = source.unsteady(text);
+    trouble = chance ? { line: chance.line, column: 1, said: t(chance.clock ? 'code.wrong.clock' : 'code.wrong.random', chance) } : null;
+    editor.mark(trouble); say(trouble?.said ?? ''); drawBar();
+    if (tab === 'settings' || tab === 'check') drawTab();
   }
   /** Something is wrong with this text: which line, and what. */
   async function fail(e, text, at) {
     let problem = e.problem ?? { message: e.message };
     if (problem.reason === 'closed') return;
-    if (problem.reason === 'endless') problem = await findLoop(text, at) ?? problem;
+    if (problem.reason === 'endless') {
+      if (text === work.text) { trouble = null; editor.mark(null); say(explain(problem, t, has)); }
+      problem = await findLoop(text, at) ?? problem;
+    }
     if (closed || text !== work.text) return;
     // Browsers say this in many ways, and none says where.
     const foreign = !problem.line && !problem.reason && source.foreignImport(text);
@@ -131,14 +159,19 @@ export function open(box, { connection, view, page, t }) {
   function begin(next) {
     keepNow();
     work = { key: newKey(), mine: true, ...next };
-    trouble = lastGood = null; damaged.hidden = true;
+    work.name = source.titleIn(work.text, language()) ?? work.name;
+    trouble = lastGood = null; inform(null);
     editor.open(work.text); editor.mark(null);
     nameField.value = work.name;
     stop(); say('');
     if (work.mine) run({ again: true }); else keep();
     drawBar(); drawTab();
-    if (getComputedStyle(parts).gridTemplateColumns.split(' ').length < 2) parts.scrollIntoView({ block: 'start' });
+    if (narrow()) parts.scrollIntoView({ block: 'start' });
   }
+  /** Whether the tabs stand below the code, not beside it. */
+  const narrow = () => getComputedStyle(parts).gridTemplateColumns.split(' ').length < 2;
+  /** A small one that works, all of it selected: whoever brings code only has to paste it. */
+  function blank() { begin({ name: '', text: NEW_TEXT.replace('@', t('lab.unnamed').replace(/'/g, '’')) }); keep(); editor.all(); }
   async function example(name, called) { begin({ name: called, text: await fromServer(name) }); }
   /** One of our own effects, as a file that stands alone. */
   async function lookInside(id) {
@@ -172,28 +205,31 @@ export function open(box, { connection, view, page, t }) {
   const note = el('p', { className: 'code-note' });
   note.setAttribute('role', 'status');
   const lineButton = button('', () => editor.show(trouble.line)), fixButton = button('', () => { const change = source.importing(work.text, [trouble.fix]); if (change) editor.change(change); });
-  const stranger = el('div', { className: 'away', hidden: true }), damaged = el('div', { className: 'away', hidden: true }), said = el('div', { className: 'code-said' }, note, lineButton, fixButton);
+  const stranger = el('div', { className: 'away', hidden: true }), news = el('div', { className: 'away', hidden: true }, el('p')), said = el('div', { className: 'code-said' }, note, lineButton, fixButton);
   function say(text) { note.textContent = text; }
   const tell = key => say(t(key));
+  /** Something that has to be read: it stays until another effect is begun. */
+  function inform(key) { news.hidden = !key; news.firstElementChild.textContent = key ? t(key) : ''; }
 
   // -------------------------------------------------------------- the main part
-  const nameField = el('input', { type: 'text', maxLength: 60, enterKeyHint: 'done', oninput: () => { work.name = nameField.value; keepSoon(); page.borrow(guest); } });
+  const nameField = el('input', { type: 'text', maxLength: 60, enterKeyHint: 'done', title: t('code.name'), placeholder: t('code.name'), oninput: () => { if (editor) rename(nameField.value); } });
   nameField.setAttribute('aria-label', t('code.name'));
-  const runButton = el('button', { type: 'button', className: 'plain main code-run', onclick: () => { work.mine = true; stranger.hidden = true; keep(); run({ again: true }); } }, icon('play'), t('code.run'));
+  const runButton = el('button', { type: 'button', className: 'plain main code-run', onclick: () => { work.mine = true; stranger.hidden = true; keep(); run({ again: true }); } }, icon('play'), el('span', {}, t('code.run')));
   const undo = iconButton('undo', t('lab.undo'), () => editor.undo()), redo = iconButton('redo', t('lab.redo'), () => editor.redo()), search = iconButton('find', t('code.find'), () => editor.find());
   const field = el('div', { className: 'code-field' }, el('p', { className: 'note' }, t('code.loading')));
-  const bar = el('div', { className: 'code-bar' }, runButton, nameField, undo, redo, search);
-  const head = el('div', { className: 'code-head' }, bar, said), main = el('div', { className: 'code-main' }, head, damaged, stranger, field);
+  const fresh = iconButton('plus', t('code.new'), blank);
+  const bar = el('div', { className: 'code-bar' }, runButton, nameField, undo, redo, search, fresh);
+  const head = el('div', { className: 'code-head' }, bar, said), main = el('div', { className: 'code-main' }, head, news, stranger, field);
   function drawBar() {
     const can = editor?.can() ?? {};
-    undo.disabled = !can.undo; redo.disabled = !can.redo; search.disabled = runButton.disabled = !editor;
+    undo.disabled = !can.undo; redo.disabled = !can.redo; search.disabled = runButton.disabled = fresh.disabled = !editor;
     lineButton.hidden = !trouble?.line; if (trouble?.line) lineButton.textContent = t('code.to_line', { line: trouble.line });
     fixButton.hidden = !trouble?.fix; if (trouble?.fix) fixButton.textContent = t('code.import_it', { name: trouble.fix });
+    runButton.classList.toggle('named', !live);          // while a text asks for it by its name
     said.classList.toggle('wrong', !!trouble);
     stranger.hidden = !work || work.mine;
   }
   stranger.append(el('p', {}, t('code.stranger')));
-  damaged.append(el('p', {}, t('code.link_damaged')));
 
   // ------------------------------------------------------------ beside it: the tabs
   const panel = el('div', { className: 'code-panel' }), tabs = el('div', { className: 'code-tabs' }, ...TABS.map(name => el('button', { type: 'button', value: name, textContent: t(`code.tabs.${name}`), onclick: () => { tab = name; drawTab(); } })));
@@ -219,13 +255,13 @@ export function open(box, { connection, view, page, t }) {
     settings() {
       const own = live?.made.defaults ?? {}, set = values => tune(changed(values, own));
       const all = live ? [...shuffle({ own, t, set: seeds => { tune({ ...live.tuned, ...changed(seeds, own) }); drawTab(); } }), ...controls({ own, now: { ...own, ...live.tuned }, t, set })] : [];
-      return [el('p', { className: 'note' }, t(all.length ? 'code.settings_note' : 'code.no_settings')), ...all];
+      return [el('p', { className: 'note' }, t(!live ? 'code.run_first' : all.length ? 'code.settings_note' : 'code.no_settings')), ...all];
     },
     check() {
       const list = checked?.map(({ key, value, verdict }) => { const good = verdict === 'good'; return el('li', { className: good ? '' : 'weak' }, el('b', {}, t(`code.checks.${key}.name`)), el('span', {}, value === null ? t(`code.checks.${key}.${verdict}_short`) : t(`code.checks.${key}.value`, { n: value.toLocaleString(language()) })), el('p', {}, t(`code.checks.${key}.${verdict}`))); });
       const progress = el('progress', { max: 1, value: 0, hidden: !checking });
       progress.setAttribute('aria-label', t('code.checking'));
-      return [el('p', { className: 'note' }, t('code.check_note')), el('div', { className: 'row' }, Object.assign(button(t('code.check'), () => measure(progress), 'plain main'), { disabled: !live || !!checking })), progress, ...(list ? [el('ul', { className: 'code-checks' }, ...list)] : [])];
+      return [el('p', { className: 'note' }, t(live ? 'code.check_note' : 'code.run_first')), el('div', { className: 'row' }, Object.assign(button(t('code.check'), () => measure(progress), 'plain main'), { disabled: !live || !!checking })), progress, ...(list ? [el('ul', { className: 'code-checks' }, ...list)] : [])];
     },
     files() {
       const mine = works().filter(w => w.key !== work.key);
@@ -296,7 +332,8 @@ export function open(box, { connection, view, page, t }) {
     run({ from });
   }
   function resume(w, { from, inPlace } = {}) {
-    work = w; trouble = null;
+    work = w; trouble = null; inform(null);
+    work.name = source.titleIn(work.text, language()) ?? work.name;
     if (!inPlace) editor.open(work.text); editor.mark(null); nameField.value = work.name;
     stop(); say('');
     if (!work.mine) { /* first it has to be read */ } else if (endedBadly(work.key)) tell('code.ended_badly'); else comeBack(from);
@@ -316,7 +353,7 @@ export function open(box, { connection, view, page, t }) {
     else if (work) resume(work, { from: before?.seconds, inPlace: !!was });
     else if (works().length) { tab = 'files'; resume(works()[0]); }
     else await example('effects/lessons/1.js', t('code.lesson_name', { n: 1 }));
-    damaged.hidden = !word || text !== null;          // stays until something else is begun
+    if (word && text === null) inform('code.link_damaged');
   }
   const keys = e => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && editor) { e.preventDefault(); e.stopPropagation(); runButton.click(); } };
   box.addEventListener('keydown', keys, true);

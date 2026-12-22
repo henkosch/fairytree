@@ -28,7 +28,7 @@ Choose an effect and open **Colours and tempo**. Every change shows at once. **S
 
 **Effect editor** in the menu is a JavaScript editor that shows the result on the 3D tree at once. An effect is a single function: it gets the time that has passed and returns a colour for each light. No experience is needed.
 
-- **Introduction:** eight short steps from a single colour to a finished effect.
+- **Tutorial:** eight short steps from a single colour to a finished effect.
 - **Examples:** ten small effects, and the source of every built-in one for you to change.
 - **Helpers:** the list of functions you can use; a tap puts one into the code.
 - **Mistakes:** the editor shows the mistake and its line, while the tree keeps showing the last version that worked.

@@ -13,7 +13,10 @@ export async function check(box, params, { night, told }) {
   const leds = box.leds.reduce((a, n) => a + n, 0), between = (v, low, high) => (v < low ? 'low' : v > high ? 'high' : 'good');
   const result = [], add = async (key, value, verdict) => { result.push({ key, value, verdict }); told(0.8 + 0.03 * result.length); await pause(); };
   await pause();
-  const moves = movement(frames, FPS, FPS / 2), dark = contrast(frames), bright = light(frames), jumps = flips(frames) / SECONDS * 200 / leds;
+  const bright = light(frames);
+  // Of a tree that is dark all the time there is nothing more to say.
+  if (bright < 0.2) return [{ key: 'light', value: 0, verdict: 'dark' }];
+  const moves = movement(frames, FPS, FPS / 2), dark = contrast(frames), jumps = flips(frames) / SECONDS * 200 / leds;
   await add('flashes', null, await flashes(recording, box.leds) ? 'high' : 'good');
   await add('moves', Math.round(100 * moves), between(moves, night ? 0.08 : 0.18, 0.65));
   await add('contrast', Math.round(100 * dark), between(dark, 0.8, 1));

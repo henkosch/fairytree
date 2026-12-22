@@ -9,5 +9,8 @@ export function checkFrame(frame, leds, t) {
   if (!Array.isArray(frame)) throw refusal('no_list', { is: frame === undefined ? 'undefined' : typeof frame });
   if (frame.length !== leds) throw refusal('number_of_colours', { wanted: leds, got: frame.length });
   const wrong = frame.findIndex(px => !isColour(px));
-  if (wrong >= 0) throw refusal('no_colour', { led: wrong, t: t.toFixed(2), is: shown(frame[wrong]) });
+  if (wrong < 0) return;
+  const values = { led: wrong, t: t.toFixed(2), is: shown(frame[wrong]) };
+  if (Array.isArray(frame[wrong]) && frame[wrong].some(v => Number.isNaN(v))) throw refusal('number_missing', values);
+  throw refusal('no_colour', values);
 }

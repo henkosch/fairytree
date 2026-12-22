@@ -86,6 +86,8 @@ export function createEditor(box, { text, was, label, phrases, changed, complete
     undo: () => cm.undo(view), redo: () => cm.redo(view),
     can: () => ({ undo: cm.undoDepth(view.state) > 0, redo: cm.redoDepth(view.state) > 0 }),
     focus: () => view.focus(),
+    /** Selects everything: the next thing typed or pasted takes its place. */
+    all() { view.dispatch({ selection: { anchor: 0, head: doc().length } }); view.focus(); },
     /** Ends it, and gives what another one can go on with. */
     close() { const { state } = view; view.destroy(); return state; },
   };

@@ -10,8 +10,10 @@ import { flips, light, movement, proper, treeOf } from '../tools/measure.js';
 import { EXAMPLES, LESSONS } from '../web/app/panels/code/lists.js';
 import { LARGEST, packCode, unpackCode } from '../web/app/panels/code/links.js';
 import { explain, missingHelper } from '../web/app/panels/code/problems.js';
-import { countingLoops, fileOf, foreignImport, importing, importsEnd, patched, settingsInto, standingAlone } from '../web/app/panels/code/source.js';
-import { fileName } from '../web/app/panels/code/works.js';
+import { countingLoops, fileOf, foreignImport, importing, importsEnd, patched, settingsInto, standingAlone, titleIn, titleInto, unsteady } from '../web/app/panels/code/source.js';
+import { dropWork, fileName, keepWork, works } from '../web/app/panels/code/works.js';
+import { check } from '../web/app/panels/code/checks.js';
+import { checkFrame } from '../web/app/frame-check.js';
 import { codeIn } from '../web/app/settings.js';
 import * as helpers from '../web/effects/helpers.js';
 import { EFFECTS } from '../web/effects/index.js';
@@ -83,6 +85,54 @@ test('tuned settings are written into the text, and only where they stand', () =
   for (const broken of ['', 'export default {', 'export default { defaults: { speed: } }', 'const x = 1;']) assert.deepEqual(settingsInto(broken, values), [], broken);
 });
 
+test('the title in the code and the name in the field are the same thing', () => {
+  const both = "export default { title: { en: 'It\\'s', hu: \"Az \" }, colors: () => [] };", plain = "export default { title: 'One', colors: () => [] };", none = 'export default {\n  colors: () => [],\n};';
+  assert.deepEqual([titleIn(both, 'en'), titleIn(both, 'hu'), titleIn(both, 'de'), titleIn(plain, 'hu'), titleIn(none, 'en'), titleIn('x', 'en'), titleIn('export default { title: x };', 'en')], ["It's", 'Az ', "It's", 'One', null, null, null]);
+  for (const [text, language] of [[both, 'en'], [both, 'hu'], [plain, 'hu'], [none, 'en']]) for (const title of ["Tom's \\ \"star\"", 'Őszi köd', '']) assert.equal(titleIn(change(text, titleInto(text, title, language)), language), title);
+  assert.equal(change(none, titleInto(none, 'Two', 'en')), "export default {\n  title: 'Two',\n  colors: () => [],\n};");
+  for (const text of ['', 'export default {', 'const a = 1;', 'export default { title: x };']) if (titleInto(text, 'x', 'en')) assert.equal(titleIn(change(text, titleInto(text, 'x', 'en')), 'en'), 'x', text);
+  assert.equal(titleInto('export default { title: x };', 'Two', 'en'), null);
+});
+
+test('chance and clocks that would tear the strings apart are found, and only those', () => {
+  assert.deepEqual(unsteady('a;\nconst x = Math.random();'), { name: 'Math.random', line: 2, clock: false });
+  assert.deepEqual([unsteady('new Date()').name, unsteady('Date.now()').clock, unsteady('performance.now()').clock], ['new Date', true, true]);
+  for (const fine of ['Random(p.seed).random()', '// Math.random()', "const s = 'Date.now()';", 'Math.round(1)', '']) assert.equal(unsteady(fine), null);
+});
+
+test('two tabs with the same effect: nothing is written over', () => {
+  let stored = null;
+  globalThis.localStorage = { getItem: () => stored, setItem: (name, v) => { stored = v; } };
+  const first = { key: 'a', name: 'One', text: '1', mine: true };
+  assert.equal(keepWork(first), true);
+  const [second] = works();                       // the other tab opens it
+  first.text = '11';
+  assert.equal(keepWork(first), true);
+  first.text = '111';
+  assert.equal(keepWork(first), true, 'one after the other is no quarrel');
+  second.name = 'Two';
+  assert.equal(keepWork(second), 'beside');
+  assert.notEqual(second.key, 'a');
+  assert.deepEqual(works().map(w => [w.name, w.text]), [['Two', '1'], ['One', '111']]);
+  second.text = '2';
+  assert.equal(keepWork(second), true);
+  dropWork('a');
+  assert.equal(keepWork(first), true, 'deleted over there, but still worked on here');
+  assert.equal(works().length, 2);
+  stored = '{"works":[5,null,{"key":"x"}]}';
+  assert.deepEqual(works(), []);
+  globalThis.localStorage.setItem = () => { throw new Error('full'); };
+  assert.equal(keepWork({ key: 'b', name: '', text: '', mine: true }), false);
+  delete globalThis.localStorage;
+});
+
+test('a tree that stays dark, and a colour with a number missing, are called what they are', async () => {
+  const box = { leds: [200, 200], frames: async (from, count) => ({ ms: 1, frames: new Uint8Array(3 * 400 * count) }) };
+  assert.deepEqual(await check(box, {}, { told() {} }), [{ key: 'light', value: 0, verdict: 'dark' }]);
+  const reason = px => { try { checkFrame([px], 1, 2); return null; } catch (e) { return e.known.reason; } };
+  assert.deepEqual([reason([1, 2, 3]), reason([1, 2, NaN]), reason([1, 2]), reason([1, 2, 300])], [null, 'number_missing', 'no_colour', 'no_colour']);
+});
+
 test('the loop that never ends says its line, the others do not mind being counted', async () => {
   const run = async text => { const { default: f } = await import('data:text/javascript,' + encodeURIComponent(countingLoops(text))); try { return f(); } catch (e) { return e.loop; } };
   assert.equal(await run('export default () => {\n  let n = 0;\n  for (const x of [1, 2, 3])\n    for (let i = 0; i < 3; i++) n += x;\n  do n++; while (n < 30);\n  while (n < 40) { if (n % 2) { n += 3; continue; } n++; }\n  return n;\n};'), 42);
@@ -120,7 +170,7 @@ test('mistakes are explained in plain words, whichever browser found them', () =
   is('token', '', "Unexpected token ']'", 'Unexpected identifier \'b\'', "expected expression, got ']'", "Unexpected token ']'. Expected an expression.");
   assert.equal(said('My own words.'), 'My own words.');
   assert.equal(explain({ loop: true, line: 3 }, t, has), en.wrong.loop);
-  assert.equal(explain({ reason: 'dark', values: {}, message: 'x' }, t, has), own.dark);
+  assert.equal(explain({ reason: 'dark', values: {}, message: 'x' }, t, has), 'It stays dark');
 });
 
 test('a file gets a name that data/effects takes', () => {

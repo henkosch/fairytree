@@ -20,5 +20,6 @@ export default {
   number_of_colours: 'a colors() ennél a füzérnél {wanted} színt adjon vissza, minden LED-hez egyet; most {got} jött',
   no_colour: 'a(z) {led}. LED színe a(z) {t}. másodpercben: {is}; három egész szám kell, 0 és 255 között (a settle() ilyet készít)',
   rules: 'olyasmit küldött, ami nem kép, ezért leállt',
+  number_missing: 'a(z) {led}. LED színe a(z) {t}. másodpercben: {is}. Egy szám hiányzik, vagy nem számolható ki. Egy színhez három szám kell: [vörös, zöld, kék]',
   standstill: 'megállt tőle a fa, talán egy idő után végtelen ciklusba kerül',
 };

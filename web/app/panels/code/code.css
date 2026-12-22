@@ -1,5 +1,6 @@
 /* The effect editor. The tree keeps its place, and the editor gets the rest. */
 .sandbox{position:absolute;width:1px;height:1px;border:0;left:0;top:0;visibility:hidden}
+.code-side{scroll-margin-top:calc(45svh + env(safe-area-inset-top) + 96px)}
 .code-parts{display:grid;gap:16px;scroll-margin-top:calc(45svh + env(safe-area-inset-top))}
 .code-main{display:grid;gap:8px;align-content:start}
 .code-head{position:sticky;top:calc(45svh + env(safe-area-inset-top));z-index:1;background:var(--bg);padding:6px 0;margin:0 -2px}
@@ -7,6 +8,8 @@
 .code-bar input{flex:1;background:none;border:0;border-bottom:1px solid var(--line);min-height:44px;padding:0 8px;margin:0 6px;font-size:16px;font-weight:600;color:var(--gold)}
 .code-run{display:flex;align-items:center;gap:6px;flex:none;padding:0 16px 0 12px}
 .code-run svg{width:18px;height:18px}
+/* Room for the title on a phone, once the code runs; the word is still read out. */
+@media (max-width:480px){.code-run:not(.named){padding:0 13px}.code-run:not(.named) span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
 .code-field{border:1px solid var(--line);border-radius:12px;min-height:200px}
 .code-field>.note{padding:16px}
 .code-host{min-height:200px}
