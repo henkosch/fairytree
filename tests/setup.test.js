@@ -24,6 +24,7 @@ delete process.env.TREE_DRIVERS;
 fs.mkdirSync(path.join(DATA, 'drivers'), { recursive: true });
 fs.writeFileSync(path.join(DATA, 'drivers', 'mine.js'), `export default {
   id: 'mine', name: 'My lights', settings: [{ key: 'leds', label: 'LEDs', required: true }, { key: 'port', label: 'Port' }],
+  help: { en: ['Turn the red knob.', 5], hu: 'Tekerd el a piros gombot.', de: [] },
   async discover() { return []; },
   async open({ leds }) { return { leds, fps: 30, async start() {}, paint() {}, async stop() {}, async health() { return { ok: true, detail: '' }; }, close() {} }; },
 };`);
@@ -35,6 +36,10 @@ test('the search finds the lights, and one can be made to blink', { timeout: 120
   const empty = await (await fetch(tree.url + 'api/setup')).json();
   assert.deepEqual([empty.strings, empty.wound, empty.measured], [[], null, false]);
   assert.ok(empty.drivers.find(d => d.id === 'govee').settings.some(s => s.key === 'address' && s.required));
+  // How to make lights ready to be found is the driver's to say, not the page's.
+  assert.deepEqual(empty.drivers.find(d => d.id === 'mine').help, { en: ['Turn the red knob.'], hu: ['Tekerd el a piros gombot.'] });
+  assert.ok(empty.drivers.find(d => d.id === 'govee').help.hu.some(step => step.includes('LAN Control')));
+  assert.deepEqual(empty.drivers.find(d => d.id === 'simulated').help, {});
 
   const { found, port_taken } = await tree.post('setup/search', {});
   assert.equal(port_taken, false);

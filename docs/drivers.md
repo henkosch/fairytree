@@ -8,7 +8,8 @@ A driver is one file. It says how to find the lights, how to send them a picture
        docker compose restart
 2. Write `open`: it gets the string's entry from `data/strings.json` and returns the string. `paint` is the heart of it: a `Uint8Array` with red, green and blue for each LED, in the order of the wire.
    Everything `open` takes from the entry has to be in `settings`, with a `key` and a `label` for the page. What is not listed there is dropped when the lights are saved on the page.
-3. Start the server and add your lights on the page: *Set up your lights*, *Add by address*. It asks for the `settings` of your driver. Or put them into `data/strings.json` yourself:
+   If the owner has to do something first so that the lights are found (allow local control in an app, for example), write it into `help`, step by step: `help: { en: ['Open the app.', 'Switch on local control.'], hu: [...] }`. The setup page shows it. English is enough.
+3. Start the server and add your lights on the page: *Set up your lights*, *Add real lights by address*. It asks for the `settings` of your driver. Or put them into `data/strings.json` yourself:
    ```json
    [{ "name": "Tree", "driver": "mylights", "address": "192.0.2.20", "leds": 150 }]
    ```

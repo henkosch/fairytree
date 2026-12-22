@@ -27,6 +27,9 @@ export default {
     { key: 'leds', label: 'Number of LEDs', required: true },
     { key: 'port', label: `Port (${PORT} if empty)` },
   ],
+  // Optional: what to do with these lights so that they are found, step by step.
+  // The page shows it in the reader's language, or else in English.
+  help: { en: ['Switch the lights on.', 'Allow control over the network in their app.'] },
 
   /** Looks for lights for `timeout` milliseconds; with an `address`, only there.
    * Resolves to [{ id, name, address, leds }]; leds is null if the lights do not

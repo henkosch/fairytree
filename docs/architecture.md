@@ -166,6 +166,7 @@ export default {
   id: 'example',
   name: 'Example lights',
   settings: [{ key: 'address', label: 'IP address', required: true }],
+  help: { en: ['Open their app.', 'Allow local control.'] },
   async discover({ timeout, address }) { return [{ id, name, address, leds }]; },
   async open(config) { return string; },
 };
@@ -191,6 +192,7 @@ and the opened string:
 - Every string is opened in two processes. The supervisor calls `discover` and `health`; the player calls `paint` and `stop`; both call `start` and `close`. The setup page also lets a string blink that nobody plays on yet: then the server's process does everything, in the order `open`, `health`, `start`, `paint`, `stop`, `close`. So a driver may keep something shared for `discover` and `health` (a port only one process can listen on), and never needs to know why.
 - Some lights know only the newest login, so two processes would log each other out. Then only `health` logs in, and returns the login as `session` (anything that fits into JSON). The core passes it to the player's string with `adopt(session)`: at its start, and whenever it changed. It is never saved, logged or shown.
 - Drivers of your own can stay outside the program, in `drivers/` in the data folder, or in another folder that `TREE_DRIVERS` names.
+- `help` is optional: the steps that make these lights ready to be found, a list for each language. The setup page shows them under the driver's name, in the page's language or else in English. The page itself knows no kind of lights.
 - `settings` lists everything `open` takes: the setup keeps nothing else.
 - An entry with `raw: true` in `strings.json` gets its frames without `correct`, for measuring the LEDs with the levels pattern.
 
@@ -299,7 +301,7 @@ What the server answers. Bodies and answers are JSON (a body needs `Content-Type
 | `POST /api/tree/remove` | `{ id }` | the state of the first tree. The lights get their own mode back; the folder stays. The first tree cannot be removed |
 | `POST /api/password` | `{ password }`, or `null` for none | the state. Signs out everybody but who asked |
 | `POST /api/sign-out` | | `{ ok: true }` |
-| `GET /api/setup` | | `{ revision, strings, drivers, wound, measured, unmeasured }`: the entries of `strings.json` (empty before the first setup), the drivers with their `settings`, the answers about the winding or `null`, whether the layout was measured, and which strings (from 0) were not |
+| `GET /api/setup` | | `{ revision, strings, drivers, wound, measured, unmeasured }`: the entries of `strings.json` (empty before the first setup), the drivers with their `settings` and `help`, the answers about the winding or `null`, whether the layout was measured, and which strings (from 0) were not |
 | `POST /api/setup` | `{ revision, strings, wound, anew }` | the same. Puts the strings on the tree at once. With `wound` the layout is made anew from it, without it every string keeps its points. `{ error: 'string', string, key, reason }`: string number `string` (from 0) cannot be used, because of its setting `key`, or `twice`, or `elsewhere`: it is on `tree`, and `move: true` in the entry takes it from there. 409 with `now`: the strings or the layout have changed since that `revision`; `now` is what there is. A measured layout is only replaced with `anew: true`, otherwise 409 `measured` |
 | `POST /api/setup/search` | `{}` or `{ address }` | `{ found: [{ driver, id, name, address, leds }], port_taken }`, with `tree` if another tree has it. `port_taken`: another program on this computer gets the answers |
 | `POST /api/setup/blink` | an entry | `{ ok: true }`. It blinks for four seconds, also if it is not saved yet. 409: it does not answer |

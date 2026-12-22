@@ -79,7 +79,7 @@ export function open(box, { connection, view, page, t }) {
     searching = true; draw();
     try { ({ found, port_taken: portTaken } = await connection.setup.search()); said = ''; } catch (e) { found = null; said = t('setup.no_answer'); }
     searching = false;
-    if (found && !found.length) helpOpen = true;
+    if (found && !found.length && !portTaken) helpOpen = true;
     if (!closed) draw();
   }
   function add({ driver, address, id, leds, name, tree }) {
@@ -93,6 +93,7 @@ export function open(box, { connection, view, page, t }) {
   }
   const kindOf = s => s.kind || (s.driver === 'simulated' && t('setup.simulated_kind')) || drivers.find(d => d.id === s.driver)?.name || s.driver;
   const facts = (...parts) => el('span', { className: 'note' }, parts.filter(Boolean).join(' · '));
+  const isReal = s => s.driver !== 'simulated';
   const count = s => (s.leds ? t('setup.leds_n', { n: s.leds }) : null);
 
   function ledsField(string, i) {
@@ -106,8 +107,11 @@ export function open(box, { connection, view, page, t }) {
     const move = button('setup.up', () => { draft.strings.splice(i - 1, 0, ...draft.strings.splice(i, 1)); draw(); preview(); });
     // The lights usually say how many LEDs they have. If not, only their owner knows.
     string.asked ??= !string.leds;
+    // In the colour that its light has on the 3D tree, as long as that shows the wires.
+    const dot = draft.keep ? null : el('i', { className: 'setup-dot' });
+    if (dot) { dot.style.background = `rgb(${TINTS[i % TINTS.length].join()})`; dot.setAttribute('aria-hidden', 'true'); }
     return el('li', {},
-      el('label', { className: 'setup-field' }, t('setup.name'), name),
+      el('label', { className: 'setup-field' }, el('span', {}, dot, t('setup.name')), name),
       facts(kindOf(string), count(string), string.address),
       string.asked ? ledsField(string, i) : null,
       string.tree ? el('span', { className: 'note' }, t('setup.moves', { name: nameOf(string.tree) })) : null,
@@ -121,8 +125,8 @@ export function open(box, { connection, view, page, t }) {
 
   /** For lights the search does not see: a kind, and what its driver needs to know. Made once, so nothing typed gets lost. */
   function byHand() {
-    const kinds = [...drivers].sort((a, b) => (a.id === 'simulated') - (b.id === 'simulated'));
-    const kind = el('select', {}, ...kinds.map(d => el('option', { value: d.id, textContent: d.id === 'simulated' ? t('setup.simulated') : d.name })));
+    const kinds = drivers.filter(d => d.id !== 'simulated');
+    const kind = el('select', {}, ...kinds.map(d => el('option', { value: d.id, textContent: d.name })));
     const fields = el('div', { className: 'setup-form' }), note = el('p', { className: 'note' });
     let inputs = {};
     function drawFields() {
@@ -149,6 +153,15 @@ export function open(box, { connection, view, page, t }) {
       reset(); add(string);
     };
     const reset = () => { note.textContent = ''; drawFields(); };
+    return form;
+  }
+
+  /** Only on the screen, for whoever has no lights yet or thinks about more of them. Made once, like the one above. */
+  function byGuess() {
+    const leds = named('simulated-leds', el('input', { type: 'number', min: 1, max: 2000, required: true, inputMode: 'numeric', value: UNKNOWN_LEDS }));
+    const form = el('form', { className: 'setup-form' }, el('p', { className: 'note' }, t('setup.simulated_note')), el('label', { className: 'setup-field' }, t('setup.leds'), leds),
+      el('div', { className: 'row' }, el('button', { className: 'plain', textContent: t('setup.add') })));
+    form.onsubmit = e => { e.preventDefault(); add({ driver: 'simulated', leds: Math.round(Number(leds.value)) }); };
     return form;
   }
 
@@ -205,7 +218,7 @@ export function open(box, { connection, view, page, t }) {
       draft = null; overlay = true;                     // the new layout goes up
       if (closed) return;
       const exact = now.measured && !now.unmeasured.length;
-      if (!strings.length || exact || !connection.can.scan) return page.leave();
+      if (!strings.some(isReal) || exact || !connection.can.scan) return page.leave();
       restore(); offerScan();
     } catch (e) {
       busy = false;
@@ -234,21 +247,30 @@ export function open(box, { connection, view, page, t }) {
   const warning = el('p', { className: 'setup-warning', hidden: true });
   warning.setAttribute('role', 'status');
 
-  let hand = null, field = null, focused = null;
+  /** What each driver says about its own lights, in the page's language if it can. */
+  function steps() {
+    const said = drivers.map(({ name, help = {} }) => [name, help[document.documentElement.lang] ?? help.en ?? Object.values(help)[0]]).filter(([, list]) => list?.length);
+    return said.flatMap(([name, list]) => [el('h4', {}, name), el('ol', { className: 'setup-steps' }, ...list.map(step => el('li', {}, step)))]);
+  }
+
+  let hand = null, guess = null, guessOpen = false, field = null, focused = null;
   function draw() {
     // Who is typing or choosing goes on where they are.
     const active = box.contains(document.activeElement) ? document.activeElement : null, selection = active?.type === 'text' ? [active.selectionStart, active.selectionEnd] : null;
     focused = active?.dataset.key ?? null;
     warning.textContent = said; warning.hidden = !said;
     const more = found?.filter(f => !isOurs(f)) || [];
-    const help = el('details', { open: helpOpen }, el('summary', {}, t('setup.help')), el('ol', { className: 'setup-steps' }, ...['setup.help_1', 'setup.help_2', 'setup.help_3', 'setup.help_4'].map(k => el('li', {}, t(k)))));
+    const help = el('details', { open: helpOpen }, el('summary', {}, t('setup.help')), ...steps(), el('p', { className: 'note' }, t('setup.help_network')));
     help.ontoggle = () => { helpOpen = help.open; };
     hand ??= byHand();
     const handed = el('details', { open: addOpen }, el('summary', {}, t('setup.by_hand')), hand);
     handed.ontoggle = () => { addOpen = handed.open; };
+    guess ??= byGuess();
+    const guessed = el('details', { open: guessOpen }, el('summary', {}, t('setup.simulated')), guess);
+    guessed.ontoggle = () => { guessOpen = guessed.open; };
     const searchButton = named('search', button(searching ? 'setup.searching' : found ? 'setup.search_again' : 'setup.search', search, draft.strings.length || more.length ? 'plain' : 'plain main'));
     searchButton.disabled = searching;
-    const result = searching ? 'setup.searching_note' : portTaken ? 'setup.port_taken' : !found ? null : !found.length && !draft.strings.length ? 'setup.nothing' : !more.length ? 'setup.no_more' : 'setup.found';
+    const result = searching ? 'setup.searching_note' : portTaken ? 'setup.port_taken' : !found ? null : !found.length && !draft.strings.some(isReal) ? 'setup.nothing' : !more.length ? 'setup.no_more' : 'setup.found';
     const end = button(busy ? 'setup.saving' : 'setup.done', done, 'plain main');
     end.disabled = busy;
 
@@ -257,16 +279,19 @@ export function open(box, { connection, view, page, t }) {
     box.replaceChildren(field ?? '',
       section('setup.lights',
         said === t('setup.changed') ? warning : null,
-        el('p', { className: 'note' }, t(draft.strings.length ? 'setup.lights_note' : 'setup.lights_none')),
+        el('p', { className: 'note' }, t(draft.strings.length ? 'setup.lights_note' : draft.had ? 'setup.lights_gone' : 'setup.lights_none')),
         el('ul', { className: 'setup-list' }, ...draft.strings.map(stringRow)),
+        el('h4', {}, t('setup.real')),
+        el('p', { className: 'note' }, t('setup.real_note')),
         el('div', { className: 'row' }, searchButton),
         result ? el('p', { className: 'note' }, t(result)) : null,
         el('ul', { className: 'setup-list' }, ...more.map(foundRow)),
-        help, handed),
+        more.length || draft.strings.some(s => s.address) ? el('p', { className: 'note' }, t('setup.blink_note')) : null,
+        help, handed, guessed),
       draft.strings.length ? section('setup.wound', ...(draft.keep
         ? [el('p', { className: 'note' }, t('setup.measured')), el('div', { className: 'row' }, button('setup.wind_again', () => { draft.keep = false; draft.anew = true; draw(); preview(); }))]
         : winding()), el('p', { className: 'note' }, t('setup.only_picture')), el('div', { className: 'row' }, named('picture', button('tree.title', () => page.open('tree'))))) : '',
-      said === t('setup.changed') || draft.strings[bad] ? '' : warning, draft.strings.length || draft.had ? el('div', { className: 'setup-end' }, end) : '', draft.had || trees() ? moreTrees() : '');
+      said === t('setup.changed') || draft.strings[bad] ? '' : warning, draft.strings.length || draft.had ? el('div', { className: 'setup-end' }, el('p', { className: 'note' }, t('setup.done_note')), end) : '', draft.had || trees() ? moreTrees() : '');
     const again = focused && box.querySelector(`[data-key="${focused}"]`);
     if (again) { again.focus({ preventScroll: true }); if (selection) again.setSelectionRange(...selection); }
   }

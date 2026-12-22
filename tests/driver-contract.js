@@ -12,6 +12,8 @@ export function contract(driver, config, { there = true } = {}) {
       assert.ok(driver.name);
       for (const s of driver.settings) assert.ok(s.key && s.label, 'a setting has a key and a label');
       for (const s of driver.settings) if (s.required) assert.ok(config[s.key], `${s.key} is required, so the test must give it`);
+      if (driver.help) assert.ok(driver.help.en?.length, 'help is there in English at least');
+      for (const steps of Object.values(driver.help ?? {})) assert.ok(steps.every(step => step && typeof step === 'string'), 'help is a list of steps');
     });
 
     await t.test('looks for lights no longer than it is told', async () => {

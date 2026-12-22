@@ -98,7 +98,9 @@ The timetable uses the clock of the computer that runs the program.
 
 ![The panel Set up your lights with two strings found](pictures/guide-setup.jpg)
 
-Until lights are set up, the program shows a simulated tree. To set yours up:
+One tree can have several strings: everything you put on the list here is on the same tree. Add another tree only when there is another one in your home.
+
+Until lights are set up, the program shows a sample tree with simulated strings. As soon as you save your own, they take their place. To set yours up:
 
 1. Plug the strings in and connect them to the same Wi-Fi as the computer that runs the program. For Govee strings switch on **LAN Control** in the Govee Home app: choose the string, then tap the gear.
 2. Open **Set up your lights** in the menu. The search starts by itself.
@@ -106,7 +108,7 @@ Until lights are set up, the program shows a simulated tree. To set yours up:
 4. Say how they are wound: where the first light is, which way the string goes, and roughly how many times it goes round. The 3D tree shows the result meanwhile. A rough answer is enough.
 5. Tap **Done, play!**
 
-A string that the search does not find can be added by its IP address.
+A string that the search does not find can be added by its IP address. You can add simulated strings too: they shine on the screen only, and help while you have no lights yet.
 
 ## Measuring the tree
 

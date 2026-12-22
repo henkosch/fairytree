@@ -155,6 +155,20 @@ export default {
     { key: 'id', label: 'Device id' },
     { key: 'leds', label: 'Number of LEDs', required: true },
   ],
+  help: {
+    en: [
+      'Open the Govee Home app and tap your lights.',
+      'Tap the gear in the top right corner.',
+      'Switch on “LAN Control”. If it is not there, first update the lights in the app; some kinds do not have it at all.',
+      'Wait half a minute, then search again.',
+    ],
+    hu: [
+      'Nyisd meg a Govee Home alkalmazást, és koppints a füzéredre.',
+      'Koppints a fogaskerékre a jobb felső sarokban.',
+      'Kapcsold be a „LAN Control” kapcsolót. Ha nincs ott, előbb frissítsd a füzért az alkalmazásban; némelyik fajtában egyáltalán nincs ilyen.',
+      'Várj fél percet, aztán keress újra.',
+    ],
+  },
   discover,
   async open(config) {
     // Their answers are told apart by where they come from, so a name would not do.

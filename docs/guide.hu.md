@@ -98,7 +98,9 @@ Az időzítés annak a gépnek az óráját használja, amelyen a program fut.
 
 ![A Fényfüzérek beállítása panel két megtalált füzérrel](pictures/guide-setup.hu.jpg)
 
-Amíg nincs beállítva füzér, a program egy szimulált fát mutat. A beállítás menete:
+Egy fán több füzér is lehet: amit itt a listára veszel, mind ugyanarra a fára kerül. Új fát csak akkor vegyél fel, ha a lakásban egy másik karácsonyfa is áll.
+
+Amíg nincs beállítva füzér, a program egy mintafát mutat szimulált füzérekkel. Amint elmented a sajátodat, az kerül a helyükre. A beállítás menete:
 
 1. Dugd be a füzéreket, és csatlakoztasd őket ugyanahhoz a wifihez, amelyen a programot futtató gép is van. Govee füzérnél a Govee Home alkalmazásban kapcsold be a **LAN Control** funkciót: válaszd ki a füzért, majd koppints a fogaskerékre.
 2. A menüben nyisd meg a **Fényfüzérek beállítása** pontot. A program azonnal keresni kezdi a füzéreket.
@@ -106,7 +108,7 @@ Amíg nincs beállítva füzér, a program egy szimulált fát mutat. A beállí
 4. Add meg, hogyan vannak feltekerve: hol van az első égő, merre halad a füzér, és körülbelül hányszor megy körbe. A 3D-s fa közben mutatja az eredményt. Elég a közelítő érték.
 5. Koppints a **Mentés és indítás** gombra.
 
-Ha a keresés nem talál meg egy füzért, IP-cím alapján is felvehető.
+Ha a keresés nem talál meg egy füzért, IP-cím alapján is felvehető. Szimulált füzért is hozzáadhatsz: ez csak a képernyőn világít, és akkor hasznos, ha még nincs füzéred.
 
 ## A fa felmérése
 

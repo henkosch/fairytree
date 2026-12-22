@@ -15,6 +15,9 @@ const SEARCH_MS = 3000, ASK_MS = 1500, BLINK_S = 4;
 let opened = 0;                  // each tree has one of these: their revisions must differ
 
 const isAddress = a => typeof a === 'string' && /^[\w.:-]{1,100}$/.test(a);
+/** A driver's steps for its lights, by language, as far as they are texts. */
+const helpOf = help => Object.fromEntries(Object.entries(help ?? {}).map(([language, steps]) => [language, [steps].flat().filter(step => typeof step === 'string')]).filter(([, steps]) => steps.length));
+
 /** What a person can say about how the strings are wound: the settings of
  * naturalTree. What they did not say about the direction the scan asks later. */
 function tidyWound(wound) {
@@ -43,7 +46,7 @@ export async function openSetup({ strings, layout, tree, apply, elsewhere = () =
   const present = () => ({
     revision: `${born}-${saves}-${strings().length}-${createHash('sha256').update(JSON.stringify(layout())).digest('hex').slice(0, 12)}`,
     strings: strings(),
-    drivers: drivers.map(({ id, name, settings }) => ({ id, name, settings })),
+    drivers: drivers.map(({ id, name, settings, help }) => ({ id, name, settings, help: helpOf(help) })),
     wound: layout()?.wound ?? null, measured: isMeasured(),
     unmeasured: (layout()?.strings ?? []).flatMap((s, i) => (s.guessed ? [i] : [])),
   });
