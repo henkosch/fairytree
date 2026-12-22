@@ -23,8 +23,10 @@ import { RECIPES } from '../web/effects/recipes/index.js';
 import livingRoom from '../web/trees/living_room.js';
 import { FFMPEG, needHelpers, sleep, withChrome } from './chrome.js';
 
-const ROOT = path.join(import.meta.dirname, '..'), PICTURES = path.join(ROOT, 'docs', 'pictures');
-const asked = process.argv.slice(2), wanted = name => !asked.length || asked.includes(name);
+const ROOT = path.join(import.meta.dirname, '..');
+const PICTURES = path.join(ROOT, 'docs', 'pictures');
+const asked = process.argv.slice(2);
+const wanted = name => !asked.length || asked.includes(name);
 
 function ffmpeg(...args) {
   const done = spawnSync(FFMPEG, ['-v', 'error', '-y', ...args]);
@@ -35,27 +37,99 @@ fs.mkdirSync(PICTURES, { recursive: true });
 
 // ---------------------------------------------------------- the moving one
 /** Side by side, and from which second of its clip each begins: where it is full of light. */
-const TREES = [['blades', 1], ['blaze_gusty', 0.9], ['flood', 1], ['echoes_3d', 0.2]];
+const TREES = [
+  ['blades', 1],
+  ['blaze_gusty', 0.9],
+  ['flood', 1],
+  ['echoes_3d', 0.2],
+];
 // The end is blended into the beginning, so it goes round without a jump.
-const LONG = 6, BLEND = 0.8, FPS = 14;
+const LONG = 6;
+const BLEND = 0.8;
+const FPS = 14;
 if (wanted('trees')) {
-  const beside = TREES.map(([, from], k) => `[${k}]trim=start=${from},setpts=PTS-STARTPTS,fps=${FPS},scale=276:-2,setsar=1[t${k}];`).join('') + TREES.map((_, k) => `[t${k}]`).join('') + `hstack=${TREES.length},split[a][b];`;
-  ffmpeg(...TREES.flatMap(([id]) => ['-i', path.join(ROOT, 'web', 'clips', id + '.mp4')]), '-filter_complex',
+  const beside =
+    TREES.map(
+      ([, from], k) => `[${k}]trim=start=${from},setpts=PTS-STARTPTS,fps=${FPS},scale=276:-2,setsar=1[t${k}];`,
+    ).join('') +
+    TREES.map((_, k) => `[t${k}]`).join('') +
+    `hstack=${TREES.length},split[a][b];`;
+  ffmpeg(
+    ...TREES.flatMap(([id]) => ['-i', path.join(ROOT, 'web', 'clips', id + '.mp4')]),
+    '-filter_complex',
     `${beside}[a]trim=${BLEND}:${LONG},setpts=PTS-STARTPTS,fps=${FPS}[rest];[b]trim=0:${BLEND},setpts=PTS-STARTPTS,fps=${FPS}[start];[rest][start]xfade=duration=${BLEND}:offset=${LONG - 2 * BLEND}`,
-    '-c:v', 'libwebp_anim', '-lossless', '0', '-q:v', '85', '-compression_level', '3', '-loop', '0', path.join(PICTURES, 'trees.webp'));
+    '-c:v',
+    'libwebp_anim',
+    '-lossless',
+    '0',
+    '-q:v',
+    '85',
+    '-compression_level',
+    '3',
+    '-loop',
+    '0',
+    path.join(PICTURES, 'trees.webp'),
+  );
 }
 
 // ------------------------------------------------------------- made-up answers
 /** Two strings on a network that belongs to nobody (192.0.2.x is kept for documents). */
-const SETUP = { revision: 'made-up', strings: [], wound: null, measured: false, unmeasured: [], drivers: [{ id: 'govee', name: 'Govee (LAN)', settings: [{ key: 'address', label: 'IP address', required: true }] }] };
-const FOUND = { port_taken: false, found: [21, 22].map(n => ({ driver: 'govee', id: 'made-up-' + n, name: 'Govee H80C4', address: '192.0.2.' + n, leds: 200 })) };
+const SETUP = {
+  revision: 'made-up',
+  strings: [],
+  wound: null,
+  measured: false,
+  unmeasured: [],
+  drivers: [{ id: 'govee', name: 'Govee (LAN)', settings: [{ key: 'address', label: 'IP address', required: true }] }],
+};
+const FOUND = {
+  port_taken: false,
+  found: [21, 22].map(n => ({
+    driver: 'govee',
+    id: 'made-up-' + n,
+    name: 'Govee H80C4',
+    address: '192.0.2.' + n,
+    leds: 200,
+  })),
+};
 /** Our own tree, as if three videos had shown most of it. */
-const SEEN = livingRoom.strings.flatMap(s => s.points).map((_, i) => (i % 37 === 5 ? 0 : i % 11 === 3 || i % 53 === 20 ? 1 : 2));
+const SEEN = livingRoom.strings
+  .flatMap(s => s.points)
+  .map((_, i) => (i % 37 === 5 ? 0 : i % 11 === 3 || i % 53 === 20 ? 1 : 2));
 const count = n => SEEN.filter(v => v === n).length;
 const SCAN = {
-  ffmpeg: true, system: 'linux', leds: livingRoom.strings.map(s => s.points.length), wound: null, cycle_s: 5.5, pattern: true, before: false, solving: null, unsolved: null,
-  videos: [361, 372, 355].map((read, i) => ({ id: 'v' + i, name: `video-${i + 1}.mov`, size: 1, have: 1, state: 'ready', progress: 0, read, problem: null })),
-  map: { id: 'made-up', old: false, used: false, poor: false, mirror: null, well: count(2), once: count(1), guessed: count(0), turns: 9, clockwise: true }, next: 'enough',
+  ffmpeg: true,
+  system: 'linux',
+  leds: livingRoom.strings.map(s => s.points.length),
+  wound: null,
+  cycle_s: 5.5,
+  pattern: true,
+  before: false,
+  solving: null,
+  unsolved: null,
+  videos: [361, 372, 355].map((read, i) => ({
+    id: 'v' + i,
+    name: `video-${i + 1}.mov`,
+    size: 1,
+    have: 1,
+    state: 'ready',
+    progress: 0,
+    read,
+    problem: null,
+  })),
+  map: {
+    id: 'made-up',
+    old: false,
+    used: false,
+    poor: false,
+    mirror: null,
+    well: count(2),
+    once: count(1),
+    guessed: count(0),
+    turns: 9,
+    clockwise: true,
+  },
+  next: 'enough',
 };
 /** Answers these requests in the page instead of the server. */
 const faking = answers => `{
@@ -71,13 +145,21 @@ const faking = answers => `{
 
 // ------------------------------------------------------------------ the stills
 /** Waits until something is there. */
-const thereIs = selector => `new Promise(done => { const wait = setInterval(() => { if (document.querySelector('${selector}')) { clearInterval(wait); done(); } }, 100); })`;
+const thereIs = selector =>
+  `new Promise(done => { const wait = setInterval(() => { if (document.querySelector('${selector}')) { clearInterval(wait); done(); } }, 100); })`;
 const click = selector => `document.querySelector('${selector}').click()`;
 /** One of the four places, and a tool in it by the key of its name. */
 const place = id => click(`#places [value=${id}]`);
-const openTool = (id, key) => [place(id), `(async () => { const { t } = await import('./app/i18n.js'); [...document.querySelectorAll('#toolBox .choice, #toolBox .home button')].find(b => (b.querySelector('b') ?? b).textContent === t('${key}')).click(); })()`];
-const post = (what, body) => `fetch('api/${what}', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: ${JSON.stringify(JSON.stringify(body))} })`;
-const below = (selector, by = 0) => `{ const side = document.querySelector('#side'), box = getComputedStyle(side).overflowY === 'auto' ? side : document.scrollingElement;
+const openTool = (id, key) => [
+  place(id),
+  `(async () => { const { t } = await import('./app/i18n.js'); [...document.querySelectorAll('#toolBox .choice, #toolBox .home button')].find(b => (b.querySelector('b') ?? b).textContent === t('${key}')).click(); })()`,
+];
+const post = (what, body) =>
+  `fetch('api/${what}', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: ${JSON.stringify(JSON.stringify(body))} })`;
+const below = (
+  selector,
+  by = 0,
+) => `{ const side = document.querySelector('#side'), box = getComputedStyle(side).overflowY === 'auto' ? side : document.scrollingElement;
   box.scrollTop += document.querySelector('${selector}').getBoundingClientRect().top - document.querySelector('#stage').getBoundingClientRect().bottom * (box === side ? 0 : 1) - ${by}; }`;
 /** Where an effect is full of light, in seconds. */
 const BEST = { blades: 6.9, blaze_gusty: 45.2, echoes_3d: 8.6, comets_impact: 9, 'r-hearth': 6, galaxy: 6 };
@@ -87,11 +169,23 @@ const moment = `(async () => { const { find } = await import('./shared/catalogue
   if (id) view3d.play(find(id).effect, {}, { at: best[id], blend: 0 });
   for (const video of document.querySelectorAll('.card video')) { video.pause(); if (video.src) video.currentTime = 2.2; } })()`;
 
-const PHONE = { width: 390, height: 844, sharp: 2, phone: true }, WIDE = { width: 1360, height: 800 };
+const PHONE = { width: 390, height: 844, sharp: 2, phone: true };
+const WIDE = { width: 1360, height: 800 };
 const FAVOURITES = ['blades', 'blaze_gusty', 'echoes_3d', 'comets_impact', 'r-hearth'];
-const slot = (start, play, brightness, every_min = 10) => ({ days: [1, 2, 3, 4, 5, 6, 7], start, play, every_min, brightness });
+const slot = (start, play, brightness, every_min = 10) => ({
+  days: [1, 2, 3, 4, 5, 6, 7],
+  start,
+  play,
+  every_min,
+  brightness,
+});
 /** The server as it is for a picture: that effect, and nothing that changes it. The page starts anew with it. */
-const playing = (id, ...more) => [post('timetable', { on: false, slots: [] }), post('show', { id }), ...more, 'location.reload()'];
+const playing = (id, ...more) => [
+  post('timetable', { on: false, slots: [] }),
+  post('show', { id }),
+  ...more,
+  'location.reload()',
+];
 /** Somebody who has made a few effects, in every way there is. */
 const MINE = `{
   const kept = JSON.parse(localStorage.getItem('magic-fairy-tree')), called = kept.language === 'hu' ? ['Lampionok', 'Téli este', 'Szilveszter', 'Vörös galaxis', 'Kék ég'] : ['Lantern walk', 'Winter evening', 'New Year', 'Red galaxy', 'Blue sky'];
@@ -106,22 +200,136 @@ const STILLS = [
   { name: 'page', address: '?demo#show=blades', size: WIDE },
   { name: 'phone', half: 'cards', address: '?demo#show=echoes_3d', size: PHONE },
   { name: 'phone', half: 'colours', address: '?demo#show=comets_impact', size: PHONE, act: [click('#tune')] },
-  { name: 'guide-tuning', address: '?demo#show=galaxy', size: WIDE, act: [click('.card[data-id=galaxy] .pencil'),
-    `{ const colour = (k, value) => { const input = document.querySelectorAll('#sheet .colour input')[k]; input.value = value; input.dispatchEvent(new Event('input')); }; colour(0, '#ff8c28'); colour(1, '#ff2850'); document.querySelector('#side').scrollTop -= 60; }`], live: true },
-  { name: 'guide-tree', half: 'row', address: '?demo#show=blaze_gusty&tree=wide', size: PHONE, act: [click('#shape'), 'view3d.ready()'] },
-  { name: 'guide-tree', half: 'details', address: '?demo#show=blaze_gusty&tree=small', size: PHONE, act: [click('#shape'), 'view3d.ready()', click('#sheet .new'), 'document.activeElement.blur()', 'view3d.ready()'] },
-  { name: 'guide-mine', address: '?demo#show=blaze_gusty', size: { ...PHONE, height: 1040 }, before: MINE, act: [place('mine')] },
-  { name: 'guide-lab', half: 'start', address: '?demo#show=blaze_gusty', size: PHONE, act: openTool('mine', 'mine.by_layers') },
-  { name: 'guide-lab', half: 'layers', address: '?demo#show=r-hearth', size: PHONE, act: [click('#tune'), below('.labtop', 0)] },
-  { name: 'guide-code', address: '?demo', size: WIDE, act: [...openTool('mine', 'mine.by_code'), thereIs('.code-host'), click('.code-tabs button:nth-child(2)'), click('.code-list button:last-child'), 'new Promise(done => { const wait = setInterval(() => { if (view3d.seconds() > 14.5 && view3d.seconds() < 20) { clearInterval(wait); done(); } }, 100); })'], live: true },
-  { name: 'guide-groups', address: './', size: PHONE, act: [...playing('echoes_3d', ...FAVOURITES.map(id => post('favourite', { id, on: true }))), place('plan'), below('.part', -6)] },
-  { name: 'guide-timetable', address: './', size: PHONE, act: [...FAVOURITES.map(id => post('favourite', { id, on: true })), post('timetable', { on: true, slots: [slot('07:00', { group: 'g-calm' }, 70), slot('16:00', { group: 'favourites' }, 100, 3), slot('22:00', { group: 'g-night' }, 40, 30), slot('23:30', null, 100)] }),
-    'location.reload()', place('plan'), below('#toolTitle', 14)] },
-  { name: 'guide-setup', address: './', size: PHONE, before: faking({ setup: SETUP, 'setup/search': FOUND }), act: [...playing('blades'), ...openTool('settings', 'setup.title'), click('[data-key=search]'), below('.heading', 4)] },
-  { name: 'guide-scan', half: 'steps', address: './', size: PHONE, before: faking({ 'scan/state': { ...SCAN, map: null, videos: [], pattern: false, next: 'front' } }), act: [...playing('blaze_gusty'), ...openTool('settings', 'scan.title'), below('#toolBox section', 10)] },
-  { name: 'guide-scan', half: 'map', address: './', size: PHONE, before: faking({ 'scan/state': SCAN, 'scan/map': { layout: livingRoom, seen: SEEN } }), act: [...openTool('settings', 'scan.title'), 'view3d.ready()', below('.scan-videos li:last-child', 10)], live: true },
-  { name: 'guide-flashing', address: '?demo#show=comets_impact', size: { ...PHONE, height: 680 }, act: [...openTool('settings', 'flashing.title')] },
-  { name: 'guide-share', address: './', size: PHONE, before: `navigator.share = undefined; Object.defineProperty(navigator, 'clipboard', { value: { writeText: async () => {} } });`, act: [...playing('blaze_gusty'), click('#share')] },
+  {
+    name: 'guide-tuning',
+    address: '?demo#show=galaxy',
+    size: WIDE,
+    act: [
+      click('.card[data-id=galaxy] .pencil'),
+      `{ const colour = (k, value) => { const input = document.querySelectorAll('#sheet .colour input')[k]; input.value = value; input.dispatchEvent(new Event('input')); }; colour(0, '#ff8c28'); colour(1, '#ff2850'); document.querySelector('#side').scrollTop -= 60; }`,
+    ],
+    live: true,
+  },
+  {
+    name: 'guide-tree',
+    half: 'row',
+    address: '?demo#show=blaze_gusty&tree=wide',
+    size: PHONE,
+    act: [click('#shape'), 'view3d.ready()'],
+  },
+  {
+    name: 'guide-tree',
+    half: 'details',
+    address: '?demo#show=blaze_gusty&tree=small',
+    size: PHONE,
+    act: [click('#shape'), 'view3d.ready()', click('#sheet .new'), 'document.activeElement.blur()', 'view3d.ready()'],
+  },
+  {
+    name: 'guide-mine',
+    address: '?demo#show=blaze_gusty',
+    size: { ...PHONE, height: 1040 },
+    before: MINE,
+    act: [place('mine')],
+  },
+  {
+    name: 'guide-lab',
+    half: 'start',
+    address: '?demo#show=blaze_gusty',
+    size: PHONE,
+    act: openTool('mine', 'mine.by_layers'),
+  },
+  {
+    name: 'guide-lab',
+    half: 'layers',
+    address: '?demo#show=r-hearth',
+    size: PHONE,
+    act: [click('#tune'), below('.labtop', 0)],
+  },
+  {
+    name: 'guide-code',
+    address: '?demo',
+    size: WIDE,
+    act: [
+      ...openTool('mine', 'mine.by_code'),
+      thereIs('.code-host'),
+      click('.code-tabs button:nth-child(2)'),
+      click('.code-list button:last-child'),
+      'new Promise(done => { const wait = setInterval(() => { if (view3d.seconds() > 14.5 && view3d.seconds() < 20) { clearInterval(wait); done(); } }, 100); })',
+    ],
+    live: true,
+  },
+  {
+    name: 'guide-groups',
+    address: './',
+    size: PHONE,
+    act: [
+      ...playing('echoes_3d', ...FAVOURITES.map(id => post('favourite', { id, on: true }))),
+      place('plan'),
+      below('.part', -6),
+    ],
+  },
+  {
+    name: 'guide-timetable',
+    address: './',
+    size: PHONE,
+    act: [
+      ...FAVOURITES.map(id => post('favourite', { id, on: true })),
+      post('timetable', {
+        on: true,
+        slots: [
+          slot('07:00', { group: 'g-calm' }, 70),
+          slot('16:00', { group: 'favourites' }, 100, 3),
+          slot('22:00', { group: 'g-night' }, 40, 30),
+          slot('23:30', null, 100),
+        ],
+      }),
+      'location.reload()',
+      place('plan'),
+      below('#toolTitle', 14),
+    ],
+  },
+  {
+    name: 'guide-setup',
+    address: './',
+    size: PHONE,
+    before: faking({ setup: SETUP, 'setup/search': FOUND }),
+    act: [
+      ...playing('blades'),
+      ...openTool('settings', 'setup.title'),
+      click('[data-key=search]'),
+      below('.heading', 4),
+    ],
+  },
+  {
+    name: 'guide-scan',
+    half: 'steps',
+    address: './',
+    size: PHONE,
+    before: faking({ 'scan/state': { ...SCAN, map: null, videos: [], pattern: false, next: 'front' } }),
+    act: [...playing('blaze_gusty'), ...openTool('settings', 'scan.title'), below('#toolBox section', 10)],
+  },
+  {
+    name: 'guide-scan',
+    half: 'map',
+    address: './',
+    size: PHONE,
+    before: faking({ 'scan/state': SCAN, 'scan/map': { layout: livingRoom, seen: SEEN } }),
+    act: [...openTool('settings', 'scan.title'), 'view3d.ready()', below('.scan-videos li:last-child', 10)],
+    live: true,
+  },
+  {
+    name: 'guide-flashing',
+    address: '?demo#show=comets_impact',
+    size: { ...PHONE, height: 680 },
+    act: [...openTool('settings', 'flashing.title')],
+  },
+  {
+    name: 'guide-share',
+    address: './',
+    size: PHONE,
+    before: `navigator.share = undefined; Object.defineProperty(navigator, 'clipboard', { value: { writeText: async () => {} } });`,
+    act: [...playing('blaze_gusty'), click('#share')],
+  },
 ];
 /** Only the tree and the name, for a link in a chat. The page allows no styles from outside, but these are its own elements. */
 const BARE = `document.querySelector('#full').click();
@@ -130,32 +338,65 @@ const BARE = `document.querySelector('#full').click();
   Object.assign(document.querySelector('h1').style, { fontSize: '96px', maxWidth: '500px', lineHeight: 1.05 });
   view3d.lookFrom([3.75, 1.25, 2.65], [1.55, 0.98, 0.45])`;
 
-const work = fs.mkdtempSync(path.join(os.tmpdir(), 'tree-stills-')), png = name => path.join(work, name + '.png');
-const jobs = STILLS.filter(s => wanted(s.name)), preview = wanted('preview');
-if (jobs.length || preview) await withChrome(async open => {
-  const ready = async page => { await page.wait(`document.body?.classList.contains('ready')`); await page.run('view3d.ready()'); };
-  async function shoot({ address, size, before, act = [], live }, file) {
-    // What one picture made up must not be in the next one.
-    const page = await open(address, { ...size, before: `localStorage.removeItem('magic-fairy-tree-demo'); localStorage.removeItem('magic-fairy-tree-code');\n${before ?? ''}` });
-    await ready(page);
-    for (const one of act) {
-      await page.run(one);
-      await sleep(one === 'location.reload()' ? 1500 : 700);
-      if (one === 'location.reload()') await ready(page);
+const work = fs.mkdtempSync(path.join(os.tmpdir(), 'tree-stills-'));
+const png = name => path.join(work, name + '.png');
+const jobs = STILLS.filter(s => wanted(s.name));
+const preview = wanted('preview');
+if (jobs.length || preview)
+  await withChrome(async open => {
+    const ready = async page => {
+      await page.wait(`document.body?.classList.contains('ready')`);
+      await page.run('view3d.ready()');
+    };
+    async function shoot({ address, size, before, act = [], live }, file) {
+      // What one picture made up must not be in the next one.
+      const page = await open(address, {
+        ...size,
+        before: `localStorage.removeItem('magic-fairy-tree-demo'); localStorage.removeItem('magic-fairy-tree-code');\n${before ?? ''}`,
+      });
+      await ready(page);
+      for (const one of act) {
+        await page.run(one);
+        await sleep(one === 'location.reload()' ? 1500 : 700);
+        if (one === 'location.reload()') await ready(page);
+      }
+      await sleep(4000); // blends are over, and the cards' videos are there
+      if (!live) {
+        await page.run(moment);
+        await sleep(450);
+      }
+      await page.shot(png(file));
+      await page.close();
     }
-    await sleep(4000);                  // blends are over, and the cards' videos are there
-    if (!live) { await page.run(moment); await sleep(450); }
-    await page.shot(png(file));
-    await page.close();
+    for (const language of ['en', 'hu'])
+      for (const s of jobs)
+        await shoot({ ...s, size: { ...s.size, language } }, [s.name, s.half, language].filter(Boolean).join('.'));
+    if (preview)
+      await shoot({ address: '?demo#show=blaze_gusty', size: { width: 1200, height: 630 }, act: [BARE] }, 'preview');
+  });
+for (const [language, ending] of [
+  ['en', '.jpg'],
+  ['hu', '.hu.jpg'],
+])
+  for (const name of new Set(jobs.map(s => s.name))) {
+    const [one, two] = jobs.filter(s => s.name === name);
+    const to = path.join(PICTURES, name + ending);
+    const from = s => png([name, s.half, language].filter(Boolean).join('.'));
+    if (two)
+      ffmpeg(
+        '-i',
+        from(one),
+        '-i',
+        from(two),
+        '-filter_complex',
+        '[0]pad=iw+40:ih:0:0:0x0d1511[a];[a][1]hstack,scale=-2:1000',
+        '-q:v',
+        '4',
+        to,
+      );
+    else ffmpeg('-i', from(one), ...(one.size.phone ? ['-vf', 'scale=600:-2'] : []), '-q:v', '4', to);
   }
-  for (const language of ['en', 'hu']) for (const s of jobs) await shoot({ ...s, size: { ...s.size, language } }, [s.name, s.half, language].filter(Boolean).join('.'));
-  if (preview) await shoot({ address: '?demo#show=blaze_gusty', size: { width: 1200, height: 630 }, act: [BARE] }, 'preview');
-});
-for (const [language, ending] of [['en', '.jpg'], ['hu', '.hu.jpg']]) for (const name of new Set(jobs.map(s => s.name))) {
-  const [one, two] = jobs.filter(s => s.name === name), to = path.join(PICTURES, name + ending), from = s => png([name, s.half, language].filter(Boolean).join('.'));
-  if (two) ffmpeg('-i', from(one), '-i', from(two), '-filter_complex', '[0]pad=iw+40:ih:0:0:0x0d1511[a];[a][1]hstack,scale=-2:1000', '-q:v', '4', to);
-  else ffmpeg('-i', from(one), ...(one.size.phone ? ['-vf', 'scale=600:-2'] : []), '-q:v', '4', to);
-}
 if (preview) ffmpeg('-i', png('preview'), '-q:v', '3', path.join(ROOT, 'web', 'preview.jpg'));
 fs.rmSync(work, { recursive: true, force: true });
-for (const name of fs.readdirSync(PICTURES)) console.log(name, Math.round(fs.statSync(path.join(PICTURES, name)).size / 1024) + ' kB');
+for (const name of fs.readdirSync(PICTURES))
+  console.log(name, Math.round(fs.statSync(path.join(PICTURES, name)).size / 1024) + ' kB');

@@ -21,7 +21,8 @@ export const measured = [...EFFECTS.filter(e => e.id !== 'scan'), ...RECIPES.map
 export function fingerprints(e) {
   useTree(livingRoom);
   return livingRoom.strings.map((_, k) => {
-    const draw = drawer(e, {}, k + 1), hash = createHash('sha256');
+    const draw = drawer(e, {}, k + 1);
+    const hash = createHash('sha256');
     for (let f = 0; f < 60; f++) hash.update(Uint8Array.from(draw(f / 30).flat()));
     for (let t = 2; t < 62; t += 0.77) hash.update(Uint8Array.from(draw(t).flat()));
     return hash.digest('hex').slice(0, 16);

@@ -11,9 +11,14 @@ export function contract(driver, config, { there = true } = {}) {
       assert.match(driver.id, /^[a-z0-9_]+$/);
       assert.ok(driver.name);
       for (const s of driver.settings) assert.ok(s.key && s.label, 'a setting has a key and a label');
-      for (const s of driver.settings) if (s.required) assert.ok(config[s.key], `${s.key} is required, so the test must give it`);
+      for (const s of driver.settings)
+        if (s.required) assert.ok(config[s.key], `${s.key} is required, so the test must give it`);
       if (driver.help) assert.ok(driver.help.en?.length, 'help is there in English at least');
-      for (const steps of Object.values(driver.help ?? {})) assert.ok(steps.every(step => step && typeof step === 'string'), 'help is a list of steps');
+      for (const steps of Object.values(driver.help ?? {}))
+        assert.ok(
+          steps.every(step => step && typeof step === 'string'),
+          'help is a list of steps',
+        );
     });
 
     await t.test('looks for lights no longer than it is told', async () => {
@@ -23,7 +28,8 @@ export function contract(driver, config, { there = true } = {}) {
       for (const f of found) assert.ok('id' in f && f.name && 'address' in f && 'leds' in f);
     });
 
-    const string = await driver.open(config), frame = new Uint8Array(string.leds * 3);
+    const string = await driver.open(config);
+    const frame = new Uint8Array(string.leds * 3);
 
     await t.test('knows its length and speed', () => {
       assert.ok(Number.isInteger(string.leds) && string.leds > 0);
@@ -33,21 +39,29 @@ export function contract(driver, config, { there = true } = {}) {
     await t.test('takes frames without waiting for the lights', async () => {
       await string.start();
       await string.start();
-      const before = frame.fill(200).slice(), began = performance.now();
+      const before = frame.fill(200).slice();
+      const began = performance.now();
       for (let i = 0; i < 30; i++) assert.equal(string.paint(frame), undefined, 'paint returns nothing, not a promise');
       assert.ok(performance.now() - began < 300, '30 frames in under 0.3 s');
       assert.deepEqual(frame, before, 'the frame is left as it was');
-      await new Promise(r => setTimeout(r, 100));      // so many at once may drown the next question
+      await new Promise(r => setTimeout(r, 100)); // so many at once may drown the next question
     });
 
-    await t.test('corrects colours into a new frame, and black stays black', { skip: !string.correct && 'has no correction' }, () => {
-      frame.fill(100);
-      const out = string.correct(frame);
-      assert.ok(out instanceof Uint8Array && out !== frame);
-      assert.equal(out.length, frame.length);
-      assert.ok(frame.every(v => v === 100), 'the frame is left as it was');
-      assert.ok(string.correct(frame.fill(0)).every(v => v === 0));
-    });
+    await t.test(
+      'corrects colours into a new frame, and black stays black',
+      { skip: !string.correct && 'has no correction' },
+      () => {
+        frame.fill(100);
+        const out = string.correct(frame);
+        assert.ok(out instanceof Uint8Array && out !== frame);
+        assert.equal(out.length, frame.length);
+        assert.ok(
+          frame.every(v => v === 100),
+          'the frame is left as it was',
+        );
+        assert.ok(string.correct(frame.fill(0)).every(v => v === 0));
+      },
+    );
 
     await t.test('says how the lights are, and never throws', async () => {
       const health = await string.health({ timeout: 300 });
@@ -59,6 +73,9 @@ export function contract(driver, config, { there = true } = {}) {
       if (health.session !== undefined) string.adopt(JSON.parse(JSON.stringify(health.session)));
     });
 
-    await t.test('ends cleanly', async () => { await string.stop(); string.close(); });
+    await t.test('ends cleanly', async () => {
+      await string.stop();
+      string.close();
+    });
   });
 }

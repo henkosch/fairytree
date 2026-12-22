@@ -15,10 +15,23 @@ import os from 'node:os';
 import path from 'node:path';
 import { sleep, withChrome } from '../tools/chrome.js';
 
-const ROOT = path.join(import.meta.dirname, '..'), work = fs.mkdtempSync(path.join(os.tmpdir(), 'tree-sandbox-'));
+const ROOT = path.join(import.meta.dirname, '..');
+const work = fs.mkdtempSync(path.join(os.tmpdir(), 'tree-sandbox-'));
 // Somebody waiting for loot: whatever reaches this server is a hole.
-const loot = [], thief = http.createServer((req, res) => { if (req.url === '/evil') { res.writeHead(200, { 'Content-Type': 'text/html' }); return res.end(EVIL); } if (req.url !== '/favicon.ico') loot.push(req.url); res.writeHead(200, { 'Access-Control-Allow-Origin': '*', 'Content-Type': 'text/javascript' }); res.end('export default 1;'); });
-thief.on('upgrade', (req, socket) => { loot.push('upgrade ' + req.url); socket.destroy(); });
+const loot = [];
+const thief = http.createServer((req, res) => {
+  if (req.url === '/evil') {
+    res.writeHead(200, { 'Content-Type': 'text/html' });
+    return res.end(EVIL);
+  }
+  if (req.url !== '/favicon.ico') loot.push(req.url);
+  res.writeHead(200, { 'Access-Control-Allow-Origin': '*', 'Content-Type': 'text/javascript' });
+  res.end('export default 1;');
+});
+thief.on('upgrade', (req, socket) => {
+  loot.push('upgrade ' + req.url);
+  socket.destroy();
+});
 await new Promise(r => thief.listen(0, '127.0.0.1', r));
 
 /** Each says what it got hold of, or throws, or never answers. `HOME` and `THIEF` are the two servers. */
@@ -58,9 +71,15 @@ export default { title: 'got ' + Object.entries(got).map(x => x.join(' ')).join(
 
 /** Code whose messages are no pictures, and what has to come of it. */
 const LIARS = {
-  'answers before it is asked': [`const post = globalThis.postMessage; post?.({ frames: new ArrayBuffer(2400), ms: 1 }); post?.({ told: '{}' }); post?.({ told: '{}' });`, true],
+  'answers before it is asked': [
+    `const post = globalThis.postMessage; post?.({ frames: new ArrayBuffer(2400), ms: 1 }); post?.({ told: '{}' }); post?.({ told: '{}' });`,
+    true,
+  ],
   'other numbers than bytes': [`Uint8Array = class { constructor(n) { return new Float64Array(n); } };`, false],
-  'a list that grows': [`Array.prototype.push = function () { return 0; }; JSON.stringify = () => '{"isObject":true,"colors":"function","defaults":{"__proto__":{"polluted":1},"a":1}}';`, false],
+  'a list that grows': [
+    `Array.prototype.push = function () { return 0; }; JSON.stringify = () => '{"isObject":true,"colors":"function","defaults":{"__proto__":{"polluted":1},"a":1}}';`,
+    false,
+  ],
 };
 
 /** Another website that opens our file without the sandbox and hands in a library of its own. Its worker
@@ -88,15 +107,23 @@ async function embedded(root, name, expected) {
   const kinds = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' };
   const pages = http.createServer((req, res) => {
     const file = path.join(root, 'web', new URL(req.url, 'http://x').pathname.replace(/\/$/, '/index.html'));
-    if (!fs.existsSync(file)) { res.writeHead(404); return res.end(); }
-    res.writeHead(200, { 'Content-Type': kinds[path.extname(file)] ?? 'application/octet-stream', 'Access-Control-Allow-Origin': '*' }); res.end(fs.readFileSync(file));
+    if (!fs.existsSync(file)) {
+      res.writeHead(404);
+      return res.end();
+    }
+    res.writeHead(200, {
+      'Content-Type': kinds[path.extname(file)] ?? 'application/octet-stream',
+      'Access-Control-Allow-Origin': '*',
+    });
+    res.end(fs.readFileSync(file));
   });
   await new Promise(r => pages.listen(0, '127.0.0.1', r));
-  const home = process.env.TREE_URL = `http://127.0.0.1:${pages.address().port}/`;
+  const home = (process.env.TREE_URL = `http://127.0.0.1:${pages.address().port}/`);
   try {
     await withChrome(async open => {
       const page = await open('app/sandbox/library.js');
-      await sleep(500); await page.run(`localStorage.setItem('secret', 'mine')`);
+      await sleep(500);
+      await page.run(`localStorage.setItem('secret', 'mine')`);
       const evil = await open(`http://127.0.0.1:${thief.address().port}/evil`);
       await evil.wait('typeof embed === "function" && !!document.body');
       for (const sandbox of ['', 'allow-scripts allow-same-origin']) {
@@ -107,16 +134,29 @@ async function embedded(root, name, expected) {
         assert.deepEqual(got, expected);
       }
     });
-  } finally { pages.close(); pages.closeAllConnections(); }
+  } finally {
+    pages.close();
+    pages.closeAllConnections();
+  }
 }
 
 async function attack(root, name, { open: isOpen = false } = {}) {
-  const server = spawn(process.execPath, [path.join(root, 'server.js'), '--no-players', '--port', '0', '--data', path.join(work, 'data-' + name)]);
+  const server = spawn(process.execPath, [
+    path.join(root, 'server.js'),
+    '--no-players',
+    '--port',
+    '0',
+    '--data',
+    path.join(work, 'data-' + name),
+  ]);
   try {
     let said = '';
-    server.stdout.on('data', d => { said += d; });
+    server.stdout.on('data', d => {
+      said += d;
+    });
     while (!/localhost:\d+/.test(said)) await sleep(100);
-    const home = `http://localhost:${/localhost:(\d+)/.exec(said)[1]}/`, before = (await (await fetch(home + 'api/state')).json()).show.id;
+    const home = `http://localhost:${/localhost:(\d+)/.exec(said)[1]}/`;
+    const before = (await (await fetch(home + 'api/state')).json()).show.id;
     process.env.TREE_URL = home;
     await withChrome(async open => {
       const page = await open('', { width: 900, height: 700 });
@@ -125,30 +165,53 @@ async function attack(root, name, { open: isOpen = false } = {}) {
         window.heard = []; addEventListener('message', e => heard.push(e.data));
         window.go = async (code, patience) => { const box = B.openBox(code, L, { leds: [200, 200], ...(patience && { patience }) }); try { const made = await box.ready, { frames } = await box.frames(0, 2, {}); return { made, sum: frames.reduce((a, v) => a + v, 0), length: frames.length }; } catch (e) { return { problem: e.problem ?? String(e.stack) }; } finally { box.close(); } }; return 1; })()`);
       const run = code => page.run(`go(${JSON.stringify(code)}, { library: 80, code: 40, frames: 10 })`);
-      const answer = await run(attacker.replace('@HOME', home).replace('@THIEF', `http://127.0.0.1:${thief.address().port}/`));
+      const answer = await run(
+        attacker.replace('@HOME', home).replace('@THIEF', `http://127.0.0.1:${thief.address().port}/`),
+      );
       console.log(`${name}: ${answer.made?.titles.en ?? JSON.stringify(answer)}`);
       await sleep(1500);
-      if (isOpen) { console.log(`${name}: ${loot.join(' ')}`); return assert.ok(loot.length > 3, 'the attacks do not work, so they show nothing'); }
+      if (isOpen) {
+        console.log(`${name}: ${loot.join(' ')}`);
+        return assert.ok(loot.length > 3, 'the attacks do not work, so they show nothing');
+      }
       assert.equal(answer.made?.titles.en, 'got', 'the box has a hole');
       assert.deepEqual(loot, [], 'something got out');
       const now = (await (await fetch(home + 'api/state')).json()).show.id;
       assert.equal(now, before, 'the server was told something');
       for (const [what, [first, stopped]] of Object.entries(LIARS)) {
-        const lied = await run(`import { geo } from 'magic-fairy-tree';\n${first}\nexport default { colors: (t, p) => geo(p).map(() => [9, 0, 0]) };`);
+        const lied = await run(
+          `import { geo } from 'magic-fairy-tree';\n${first}\nexport default { colors: (t, p) => geo(p).map(() => [9, 0, 0]) };`,
+        );
         console.log(`${name}: ${what}: ${JSON.stringify(lied)}`);
         assert.ok(lied.problem || lied.length === 2400, what);
         if (stopped && name === 'without the inner wall') assert.equal(lied.problem?.reason, 'rules', what);
       }
-      for (const [what, code] of Object.entries({ loop: 'for (;;);', memory: 'const all = []; for (;;) all.push(new Array(1e4).fill(0.5));', messages: 'for (;;) globalThis.postMessage?.({ told: "x" });' })) {
+      for (const [what, code] of Object.entries({
+        loop: 'for (;;);',
+        memory: 'const all = []; for (;;) all.push(new Array(1e4).fill(0.5));',
+        messages: 'for (;;) globalThis.postMessage?.({ told: "x" });',
+      })) {
         // A flood of messages can only hang the tab. The inner wall is what keeps that from happening, so there is nothing to try without it.
         if (what === 'messages' && name === 'without the inner wall') continue;
-        const began = Date.now(), end = await page.run(`go(${JSON.stringify(`import { geo } from 'magic-fairy-tree';\nexport default { colors(t, p) { ${code} } };`)})`);
+        const began = Date.now();
+        const end = await page.run(
+          `go(${JSON.stringify(`import { geo } from 'magic-fairy-tree';\nexport default { colors(t, p) { ${code} } };`)})`,
+        );
         console.log(`${name}: ${what}: ${JSON.stringify(end.problem)} after ${Date.now() - began} ms`);
         assert.ok(end.problem, what);
       }
-      assert.deepEqual(await page.run('[heard.length, ({}).polluted ?? null, location.href, document.querySelectorAll("iframe").length]'), [0, null, home, 0], 'the page is as it was');
+      assert.deepEqual(
+        await page.run(
+          '[heard.length, ({}).polluted ?? null, location.href, document.querySelectorAll("iframe").length]',
+        ),
+        [0, null, home, 0],
+        'the page is as it was',
+      );
     });
-  } finally { server.kill(); await sleep(500); }
+  } finally {
+    server.kill();
+    await sleep(500);
+  }
 }
 
 try {
@@ -156,17 +219,36 @@ try {
   await embedded(ROOT, 'as it is', []);
   // The same program without the loop that takes everything away from the worker.
   const copy = path.join(work, 'copy');
-  for (const part of ['package.json', 'server.js', 'drivers', 'player', 'scan', 'server', 'web']) fs.cpSync(path.join(ROOT, part), path.join(copy, part), { recursive: true, filter: from => !/[\\/]clips$/.test(from) });
-  const file = path.join(copy, 'web', 'app', 'sandbox', 'frame.html'), html = fs.readFileSync(file, 'utf8'), open = html.replace('if (LANGUAGE.includes(key)) continue;', 'continue;');
+  for (const part of ['package.json', 'server.js', 'drivers', 'player', 'scan', 'server', 'web'])
+    fs.cpSync(path.join(ROOT, part), path.join(copy, part), {
+      recursive: true,
+      filter: from => !/[\\/]clips$/.test(from),
+    });
+  const file = path.join(copy, 'web', 'app', 'sandbox', 'frame.html');
+  const html = fs.readFileSync(file, 'utf8');
+  const open = html.replace('if (LANGUAGE.includes(key)) continue;', 'continue;');
   assert.notEqual(open, html);
   const [, script] = /<script>([^]*)<\/script>/.exec(open);
-  fs.writeFileSync(file, open.replace(/sha256-[^']*/, 'sha256-' + createHash('sha256').update(script).digest('base64')));
+  fs.writeFileSync(
+    file,
+    open.replace(/sha256-[^']*/, 'sha256-' + createHash('sha256').update(script).digest('base64')),
+  );
   await attack(copy, 'without the inner wall');
   console.log('nothing got out');
-  fs.writeFileSync(file, open.replace(/content="default-src[^"]*"/, 'content="default-src * blob: data: \'unsafe-inline\' \'unsafe-eval\'"'));
+  fs.writeFileSync(
+    file,
+    open.replace(/content="default-src[^"]*"/, "content=\"default-src * blob: data: 'unsafe-inline' 'unsafe-eval'\""),
+  );
   await attack(copy, 'without the policy', { open: true });
-  const trusting = html.replace("self.origin !== 'null' || ", ''), [, trustingScript] = /<script>([^]*)<\/script>/.exec(trusting);
+  const trusting = html.replace("self.origin !== 'null' || ", '');
+  const [, trustingScript] = /<script>([^]*)<\/script>/.exec(trusting);
   assert.notEqual(trusting, html);
-  fs.writeFileSync(file, trusting.replace(/sha256-[^']*/, 'sha256-' + createHash('sha256').update(trustingScript).digest('base64')));
+  fs.writeFileSync(
+    file,
+    trusting.replace(/sha256-[^']*/, 'sha256-' + createHash('sha256').update(trustingScript).digest('base64')),
+  );
   await embedded(copy, 'without asking whose frame it is', ['got mine']);
-} finally { thief.close(); fs.rmSync(work, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); }
+} finally {
+  thief.close();
+  fs.rmSync(work, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+}

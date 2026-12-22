@@ -19,10 +19,16 @@ export const QUICK = { check: 0.3, retry: 0.1, longest: 1, answer: 0.2, hung: 3 
 export const RETURN_MS = 15000;
 export const pause = ms => new Promise(r => setTimeout(r, ms));
 
-export const made = (n, address = `127.0.0.${n + 1}`) => new FakeGovee({ id: 'XX:XX:XX:XX:XX:XX:00:0' + n, address, ports });
+export const made = (n, address = `127.0.0.${n + 1}`) =>
+  new FakeGovee({ id: 'XX:XX:XX:XX:XX:XX:00:0' + n, address, ports });
 /** True while a string gets about its 30 frames a second. */
-export const flowing = lamp => { const f = lamp.frames.at(-10); return !!f && performance.now() - f.at < 600; };
+export const flowing = lamp => {
+  const f = lamp.frames.at(-10);
+  return !!f && performance.now() - f.at < 600;
+};
 export const picture = lamp => lamp.frames.at(-1)?.rgb;
-export const forget = lamps => { for (const l of lamps) l.frames.length = 0; };
+export const forget = lamps => {
+  for (const l of lamps) l.frames.length = 0;
+};
 /** Blends for three seconds, longer than usual, so that a busy computer still catches the middle of it. */
 export const show = (tree, id, params = {}, start = now()) => tree.setShow({ id, params, start, fade_s: 3 });

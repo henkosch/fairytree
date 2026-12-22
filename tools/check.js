@@ -28,31 +28,75 @@ import { drawing, flashes, strings } from '../player/effects.js';
 import { contrast, flips, light, movement, proper, treeOf } from './measure.js';
 import { label, putUp } from './shows.js';
 
-const { values, positionals: asked } = parseArgs({ allowPositionals: true, options: { tree: { type: 'string', default: 'living' }, seconds: { type: 'string', default: '60' }, data: { type: 'string' } } });
-const FPS = 30, seconds = Number(values.seconds);
-if (!(seconds >= 2)) { console.error('at least 2 seconds'); process.exit(2); }
+const { values, positionals: asked } = parseArgs({
+  allowPositionals: true,
+  options: {
+    tree: { type: 'string', default: 'living' },
+    seconds: { type: 'string', default: '60' },
+    data: { type: 'string' },
+  },
+});
+const FPS = 30;
+const seconds = Number(values.seconds);
+if (!(seconds >= 2)) {
+  console.error('at least 2 seconds');
+  process.exit(2);
+}
 const percent = v => `${Math.round(100 * v)}%`.padStart(4);
-process.on('uncaughtException', e => { const [, file, line] = /([\w-]+\.js)\?own=[\w.]+:(\d+)/.exec(e.stack) || []; console.error(file ? `${file}, line ${line}: ${e.message}` : e.stack); process.exit(1); });
-let bad = 0, trees;
-try { trees = values.tree.split(',').map(name => [name, treeOf(name)]); } catch (e) { console.error(e.message); process.exit(2); }
+process.on('uncaughtException', e => {
+  const [, file, line] = /([\w-]+\.js)\?own=[\w.]+:(\d+)/.exec(e.stack) || [];
+  console.error(file ? `${file}, line ${line}: ${e.message}` : e.stack);
+  process.exit(1);
+});
+let bad = 0;
+let trees;
+try {
+  trees = values.tree.split(',').map(name => [name, treeOf(name)]);
+} catch (e) {
+  console.error(e.message);
+  process.exit(2);
+}
 for (const [name, layout] of trees) {
   const chosen = await putUp(layout, asked, values.data);
   console.log(`tree ${name}`);
-  for (const id of chosen) for (const [k, leds] of strings().entries()) {
-    const draw = drawing(id, {}, k + 1), frames = [];
-    let slowest = 0, total = 0, wrong = 0;
-    draw(0);                                  // what is worked out once does not count
-    for (let f = 0; f < seconds * FPS; f++) {
-      const from = performance.now(), px = draw(5 + f / FPS), took = performance.now() - from;
-      slowest = Math.max(slowest, took); total += took;
-      const frame = px.flat();
-      if (!proper(frame, leds.length)) wrong++;
-      frames.push(frame);
+  for (const id of chosen)
+    for (const [k, leds] of strings().entries()) {
+      const draw = drawing(id, {}, k + 1);
+      const frames = [];
+      let slowest = 0;
+      let total = 0;
+      let wrong = 0;
+      draw(0); // what is worked out once does not count
+      for (let f = 0; f < seconds * FPS; f++) {
+        const from = performance.now();
+        const px = draw(5 + f / FPS);
+        const took = performance.now() - from;
+        slowest = Math.max(slowest, took);
+        total += took;
+        const frame = px.flat();
+        if (!proper(frame, leds.length)) wrong++;
+        frames.push(frame);
+      }
+      if (wrong) bad++;
+      console.log(
+        label(id).padEnd(20),
+        'string',
+        k + 1,
+        ' flicker',
+        (((flips(frames) / seconds) * 200) / leds.length).toFixed(1).padStart(6),
+        ' moves',
+        percent(movement(frames, FPS, FPS / 2)),
+        ' contrast',
+        percent(contrast(frames)),
+        ' light',
+        light(frames).toFixed(0).padStart(3),
+        asked.length && k === 0 && (await flashes(id, {}, 30)) ? ' FLASHES' : '',
+        ` frame ${(total / frames.length).toFixed(2)} ms, longest ${slowest.toFixed(1)} ms`,
+        wrong ? ` ${wrong} BAD FRAMES` : '',
+      );
     }
-    if (wrong) bad++;
-    console.log(label(id).padEnd(20), 'string', k + 1, ' flicker', (flips(frames) / seconds * 200 / leds.length).toFixed(1).padStart(6), ' moves', percent(movement(frames, FPS, FPS / 2)),
-      ' contrast', percent(contrast(frames)), ' light', light(frames).toFixed(0).padStart(3),
-      asked.length && k === 0 && await flashes(id, {}, 30) ? ' FLASHES' : '', ` frame ${(total / frames.length).toFixed(2)} ms, longest ${slowest.toFixed(1)} ms`, wrong ? ` ${wrong} BAD FRAMES` : '');
-  }
 }
-if (bad) { console.error('some effects drew bad frames'); process.exitCode = 1; }
+if (bad) {
+  console.error('some effects drew bad frames');
+  process.exitCode = 1;
+}

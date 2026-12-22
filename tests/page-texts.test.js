@@ -12,16 +12,28 @@ import { ALL, EXAMPLES, HELPERS, LESSONS, MATH, NAMES, WORDS, needOf } from '../
 import { colours, numbers } from '../web/shared/settings.js';
 
 const WEB = path.join(import.meta.dirname, '..', 'web');
-const files = dir => fs.readdirSync(dir, { withFileTypes: true, recursive: true }).filter(f => f.isFile() && f.name.endsWith('.js')).map(f => path.join(f.parentPath, f.name));
+const files = dir =>
+  fs
+    .readdirSync(dir, { withFileTypes: true, recursive: true })
+    .filter(f => f.isFile() && f.name.endsWith('.js'))
+    .map(f => path.join(f.parentPath, f.name));
 const page = fs.readFileSync(path.join(WEB, 'index.html'), 'utf8');
-const sources = [page, ...[...files(path.join(WEB, 'app')), ...files(path.join(WEB, 'shared'))].map(f => fs.readFileSync(f, 'utf8'))];
+const sources = [
+  page,
+  ...[...files(path.join(WEB, 'app')), ...files(path.join(WEB, 'shared'))].map(f => fs.readFileSync(f, 'utf8')),
+];
 const texts = async (language, file) => (await import(`../web/locales/${language}/${file}.js`)).default;
-const keys = (o, at) => Object.entries(o).flatMap(([k, v]) => (typeof v === 'object' ? keys(v, `${at}.${k}`) : [`${at}.${k}`]));
+const keys = (o, at) =>
+  Object.entries(o).flatMap(([k, v]) => (typeof v === 'object' ? keys(v, `${at}.${k}`) : [`${at}.${k}`]));
 
 // Effects' own names, and a tool's unit, are put together from pieces; they are checked below.
 // The lab's are checked in lab.test.js.
-const COMPOSED = /^(tuning\.(unit|colours|settings)|lab\.(blocks|settings|options|blends|problems|palettes)|own|code\.(tabs|lessons|examples|groups|helps|needs|checks|wrong|editor)|helpers)\./;
-const panels = fs.readdirSync(path.join(WEB, 'locales', 'en')).map(f => f.slice(0, -3)).filter(f => !['effects', 'sign_in'].includes(f));
+const COMPOSED =
+  /^(tuning\.(unit|colours|settings)|lab\.(blocks|settings|options|blends|problems|palettes)|own|code\.(tabs|lessons|examples|groups|helps|needs|checks|wrong|editor)|helpers)\./;
+const panels = fs
+  .readdirSync(path.join(WEB, 'locales', 'en'))
+  .map(f => f.slice(0, -3))
+  .filter(f => !['effects', 'sign_in'].includes(f));
 const literal = new RegExp(`(['"\`])((?:${panels.join('|')})\\.[a-z0-9_.]+)\\1`, 'g');
 const used = new Set(sources.flatMap(s => [...s.matchAll(literal)].map(m => m[2])));
 
@@ -32,29 +44,75 @@ test('the languages offered are the ones there are', () => {
 test('no text is missing and none is left over', async () => {
   const there = new Set();
   for (const file of panels) for (const key of keys(await texts('en', file), file)) there.add(key);
-  assert.deepEqual([...used].filter(key => !there.has(key)), [], 'used, but not in locales/en');
-  assert.deepEqual([...there].filter(key => !COMPOSED.test(key) && !used.has(key)), [], 'in locales/en, but not used');
+  assert.deepEqual(
+    [...used].filter(key => !there.has(key)),
+    [],
+    'used, but not in locales/en',
+  );
+  assert.deepEqual(
+    [...there].filter(key => !COMPOSED.test(key) && !used.has(key)),
+    [],
+    'in locales/en, but not used',
+  );
 });
 
 test('every reason why a file of data/effects is not used has its text', async () => {
-  const own = fs.readFileSync(path.join(WEB, '..', 'server', 'own-effects.js'), 'utf8') + ['player/own-files.js', 'player/trial.js', 'web/shared/own-effects.js', 'web/shared/frame-check.js', 'web/app/sandbox/answers.js'].map(f => fs.readFileSync(path.join(WEB, '..', f), 'utf8')).join('\n');
+  const own =
+    fs.readFileSync(path.join(WEB, '..', 'server', 'own-effects.js'), 'utf8') +
+    [
+      'player/own-files.js',
+      'player/trial.js',
+      'web/shared/own-effects.js',
+      'web/shared/frame-check.js',
+      'web/app/sandbox/answers.js',
+    ]
+      .map(f => fs.readFileSync(path.join(WEB, '..', f), 'utf8'))
+      .join('\n');
   const given = [...own.matchAll(/(?:why|refusal)\('(\w+)'|setTimeout\(stop, \w+, '(\w+)'/g)].map(m => m[1] ?? m[2]);
   assert.deepEqual([...new Set(given)].sort(), Object.keys(await texts('en', 'own')).sort());
 });
 
 test('the effect editor has its texts, and none is left over', async () => {
-  const code = await texts('en', 'code'), names = list => Object.keys(list).sort(), said = list => [...new Set(list)].sort();
-  const source = name => fs.readFileSync(path.join(WEB, 'app', 'panels', name), 'utf8'), panel = source('code.js');
-  assert.deepEqual(names(code.lessons), Array.from({ length: LESSONS }, (_, k) => String(k + 1)));
+  const code = await texts('en', 'code');
+  const names = list => Object.keys(list).sort();
+  const said = list => [...new Set(list)].sort();
+  const source = name => fs.readFileSync(path.join(WEB, 'app', 'panels', name), 'utf8');
+  const panel = source('code.js');
+  assert.deepEqual(
+    names(code.lessons),
+    Array.from({ length: LESSONS }, (_, k) => String(k + 1)),
+  );
   assert.deepEqual(names(code.examples), [...EXAMPLES].sort());
   assert.deepEqual(names(code.groups), names(HELPERS));
-  assert.deepEqual(names(code.helps), said([...source('code/tasks.js').matchAll(/say\('(\w+)'/g), ...panel.matchAll(/hint = .*?key: '(\w+)'/g)].map(m => m[1])));
-  assert.deepEqual(names(code.needs), said([...NAMES.flatMap(name => (ALL[name].args ?? []).map(arg => needOf(name, arg))), 'answer', 'return']));
+  assert.deepEqual(
+    names(code.helps),
+    said(
+      [...source('code/tasks.js').matchAll(/say\('(\w+)'/g), ...panel.matchAll(/hint = .*?key: '(\w+)'/g)].map(
+        m => m[1],
+      ),
+    ),
+  );
+  assert.deepEqual(
+    names(code.needs),
+    said([...NAMES.flatMap(name => (ALL[name].args ?? []).map(arg => needOf(name, arg))), 'answer', 'return']),
+  );
   assert.deepEqual(names(code.tabs), said(/const TABS = \[(.*)\]/.exec(panel)[1].match(/\w+/g)));
   assert.deepEqual(names(code.checks), said([...source('code/checks.js').matchAll(/add\('(\w+)'/g)].map(m => m[1])));
-  const wrong = [...source('code/problems.js').matchAll(/^  \['(\w+)'|code\.wrong\.(\w+)'/gm), ...panel.matchAll(/(code)\.wrong\.(\w+)'/g)].map(m => m[2] ?? m[1]);
+  const wrong = [
+    ...source('code/problems.js').matchAll(/^  \['(\w+)'|code\.wrong\.(\w+)'/gm),
+    ...panel.matchAll(/(code)\.wrong\.(\w+)'/g),
+  ].map(m => m[2] ?? m[1]);
   assert.deepEqual(names(code.wrong), said(wrong));
-  const phrases = /const phrases = Object.fromEntries\(\[(.*?)\]\.map/.exec(panel)[1].match(/'[^']+'/g).map(s => s.slice(1, -1).replace(/ \$|\$ /g, '').replace(/\W/g, '_').toLowerCase());
+  const phrases = /const phrases = Object.fromEntries\(\[(.*?)\]\.map/
+    .exec(panel)[1]
+    .match(/'[^']+'/g)
+    .map(s =>
+      s
+        .slice(1, -1)
+        .replace(/ \$|\$ /g, '')
+        .replace(/\W/g, '_')
+        .toLowerCase(),
+    );
   assert.deepEqual(names(code.editor), said(phrases));
 });
 
@@ -64,43 +122,76 @@ test('every helper, argument and word has its meaning, and none is left over', a
     const { args, helpers, words, math } = await texts(language, 'helpers');
     assert.deepEqual(names(Object.keys(helpers)), names(Object.keys(ALL)));
     assert.deepEqual(names(Object.keys(args)), names(Object.values(ALL).flatMap(one => one.args ?? [])));
-    for (const [name, one] of Object.entries(helpers)) for (const arg of Object.keys(one.args ?? {})) assert.ok(ALL[name].args.includes(arg), `${name}: ${arg}`);
+    for (const [name, one] of Object.entries(helpers))
+      for (const arg of Object.keys(one.args ?? {})) assert.ok(ALL[name].args.includes(arg), `${name}: ${arg}`);
     assert.deepEqual(names(Object.keys(words)), names(WORDS.map(w => (w === '...' ? 'spread' : w))));
     assert.deepEqual(names(Object.keys(math)), names(MATH));
   }
 });
 
 test('no text is written into the page itself', () => {
-  const NAMES = ['Magic Fairy Tree'];             // the same in every language
+  const NAMES = ['Magic Fairy Tree']; // the same in every language
   const body = page.slice(page.indexOf('<body>')).replace(/<!--.*?-->/gs, '');
   const said = [...body.matchAll(/>([^<>]*\p{L}[^<>]*)</gu)].map(m => m[1].trim()).filter(s => !NAMES.includes(s));
   assert.deepEqual(said, []);
   assert.doesNotMatch(body, /(?:aria-label|title|placeholder|alt)="[^"]*\p{L}/u);
   for (const file of [...files(path.join(WEB, 'app')), ...files(path.join(WEB, 'shared'))]) {
-    const code = fs.readFileSync(file, 'utf8').replace(/\/\*.*?\*\//gs, '').replace(/^\s*\/\/.*$|\s\/\/ .*$/gm, '');
-    assert.deepEqual([...code.matchAll(/<(?:p|b|a|h\d|span|button|label|li)\b[^>]*>\s*(\p{L}[^<$]*)</gu)].map(m => m[1]), [], file);
+    const code = fs
+      .readFileSync(file, 'utf8')
+      .replace(/\/\*.*?\*\//gs, '')
+      .replace(/^\s*\/\/.*$|\s\/\/ .*$/gm, '');
+    assert.deepEqual(
+      [...code.matchAll(/<(?:p|b|a|h\d|span|button|label|li)\b[^>]*>\s*(\p{L}[^<$]*)</gu)].map(m => m[1]),
+      [],
+      file,
+    );
     if (!file.endsWith('i18n.js')) assert.doesNotMatch(code, /[áéíóöőúüű]/i, file);
   }
 });
 
 /** What an example of the effect editor exports, without its import: only its settings matter here. */
-const own = async file => (await import('data:text/javascript,' + encodeURIComponent(fs.readFileSync(path.join(WEB, 'effects', file + '.js'), 'utf8').replace(/^import .*$/m, 'const TAU = 6.283;')))).default;
+const own = async file =>
+  (
+    await import(
+      'data:text/javascript,' +
+        encodeURIComponent(
+          fs
+            .readFileSync(path.join(WEB, 'effects', file + '.js'), 'utf8')
+            .replace(/^import .*$/m, 'const TAU = 6.283;'),
+        )
+    )
+  ).default;
 
 test('every setting of every effect has a name, and no name is left over', async () => {
   await i18n.need('tuning');
-  const known = await texts('en', 'tuning'), named_ = { colours: new Set(), settings: new Set() };
+  const known = await texts('en', 'tuning');
+  const named_ = { colours: new Set(), settings: new Set() };
   const note = (kind, key) => {
-    const unit = kind === 'settings' ? /_(per_s|s|leds|deg)$/ : /$^/, base = key.replace(unit, '').replace(/_\d+$/, '');
+    const unit = kind === 'settings' ? /_(per_s|s|leds|deg)$/ : /$^/;
+    const base = key.replace(unit, '').replace(/_\d+$/, '');
     named_[kind].add(base);
     assert.ok(has(`tuning.${kind}.${base}`), `locales/en/tuning.js, ${kind}: ${base}`);
     assert.ok(has(`tuning.unit.${named(key, kind, t).unit}`));
   };
-  const written = [...EXAMPLES.map(n => `examples/${n}`), ...Array.from({ length: LESSONS }, (_, k) => `lessons/${k + 1}`)];
-  for (const e of [...EFFECTS, ...await Promise.all(written.map(async file => ({ defaults: {}, ...await own(file) })))]) {
+  const written = [
+    ...EXAMPLES.map(n => `examples/${n}`),
+    ...Array.from({ length: LESSONS }, (_, k) => `lessons/${k + 1}`),
+  ];
+  for (const e of [
+    ...EFFECTS,
+    ...(await Promise.all(written.map(async file => ({ defaults: {}, ...(await own(file)) })))),
+  ]) {
     colours(e.defaults).forEach(k => note('colours', k));
-    numbers(e.defaults).filter(k => k !== 'bpm' && k !== 'tempo').forEach(k => note('settings', k));
+    numbers(e.defaults)
+      .filter(k => k !== 'bpm' && k !== 'tempo')
+      .forEach(k => note('settings', k));
   }
-  for (const kind of ['colours', 'settings']) assert.deepEqual(Object.keys(known[kind]).filter(k => !named_[kind].has(k)), [], kind);
+  for (const kind of ['colours', 'settings'])
+    assert.deepEqual(
+      Object.keys(known[kind]).filter(k => !named_[kind].has(k)),
+      [],
+      kind,
+    );
 });
 
 test('a setting is called by its name and unit, and an unknown one by its own', async () => {

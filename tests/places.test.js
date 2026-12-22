@@ -6,27 +6,38 @@ const string = (n, leds = 200) => ({ driver: 'govee', address: `192.0.2.${n}`, i
 const points = (n, leds = 200) => Array.from({ length: leds }, (_, i) => [n + Math.cos(i), Math.sin(i), i / 5]);
 const [a, b, c] = [string(1), string(2), string(3)];
 const measured = { strings: [{ points: points(1) }, { points: points(2) }], wound: { from: 'top' } };
-const whose = layout => layout.strings.map(s => (s.guessed ? 'guess' : s.points === measured.strings[0].points ? 'a' : 'b'));
+const whose = layout =>
+  layout.strings.map(s => (s.guessed ? 'guess' : s.points === measured.strings[0].points ? 'a' : 'b'));
 
 test('every string takes its points along', () => {
   assert.deepEqual(whose(carryOver(measured, [a, b], [b, a])), ['b', 'a']);
   assert.deepEqual(whose(carryOver(measured, [a, b], [b])), ['b']);
-  assert.deepEqual(whose(carryOver(measured, [a, b], [{ ...b, address: '192.0.2.77' }, a])), ['b', 'a'], 'an id counts more than an address');
+  assert.deepEqual(
+    whose(carryOver(measured, [a, b], [{ ...b, address: '192.0.2.77' }, a])),
+    ['b', 'a'],
+    'an id counts more than an address',
+  );
   assert.deepEqual(whose(carryOver(measured, [a, b], [{ ...a, leds: 150 }, b])), ['a', 'b'], 'a string cut shorter');
 });
 
 test('ids that are only the ends of the real ones, as taken over from the old program', () => {
-  const [short, other] = [{ ...a, id: '0a:01' }, { ...b, id: '0a:02' }], full = { ...a, id: 'XX:XX:XX:XX:XX:XX:0A:01', address: '192.0.2.99' };
+  const [short, other] = [
+    { ...a, id: '0a:01' },
+    { ...b, id: '0a:02' },
+  ];
+  const full = { ...a, id: 'XX:XX:XX:XX:XX:XX:0A:01', address: '192.0.2.99' };
   assert.deepEqual(whose(carryOver(measured, [short, other], [other, full])), ['b', 'a']);
   assert.deepEqual(whose(carryOver(measured, [short, other], [other, short])), ['b', 'a']);
   assert.deepEqual(whose(carryOver(measured, [short, other], [{ ...full, id: 'XX:XX:XX:XX:XX:XX:0A:03' }])), ['guess']);
 });
 
 test('a new string gets a place on the measured tree, and a longer one too', () => {
-  const layout = carryOver(measured, [a, b], [a, c, b]), [one, two, three] = whose(layout);
+  const layout = carryOver(measured, [a, b], [a, c, b]);
+  const [one, two, three] = whose(layout);
   assert.deepEqual([one, two, three], ['a', 'guess', 'b']);
   assert.equal(layout.strings[1].points.length, 200);
-  const all = measured.strings.flatMap(s => s.points), heights = layout.strings[1].points.map(p => p[2]);
+  const all = measured.strings.flatMap(s => s.points);
+  const heights = layout.strings[1].points.map(p => p[2]);
   assert.ok(Math.abs(Math.max(...heights) - Math.max(...all.map(p => p[2]))) < 0.1 && Math.min(...heights) >= -0.01);
   assert.ok(heights[0] > heights[199], 'wound like the others, from the top');
   const middle = layout.strings[1].points.reduce((s, p) => s + p[0], 0) / 200;
@@ -37,12 +48,18 @@ test('a new string gets a place on the measured tree, and a longer one too', () 
 test('all strings taken away and put back find their points again', () => {
   const none = JSON.parse(JSON.stringify(carryOver(measured, [a, b], [])));
   const back = carryOver(none, [], [b, a]);
-  assert.deepEqual(back.strings.map(s => s.points[0][0]), [3, 2]);
+  assert.deepEqual(
+    back.strings.map(s => s.points[0][0]),
+    [3, 2],
+  );
 });
 
 test('without a layout: the ready-made tree if it fits, else one for our strings', () => {
   assert.equal(layoutFor(null, [a, b]), null);
   assert.equal(layoutFor(null, [a]), null);
-  assert.deepEqual(layoutFor(null, [string(1, 100), string(2, 100), string(3, 50)]).strings.map(s => s.points.length), [100, 100, 50]);
+  assert.deepEqual(
+    layoutFor(null, [string(1, 100), string(2, 100), string(3, 50)]).strings.map(s => s.points.length),
+    [100, 100, 50],
+  );
   assert.deepEqual(whose(layoutFor(measured, [a, b, c])), ['a', 'b', 'guess']);
 });

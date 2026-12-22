@@ -11,7 +11,11 @@ import { fit, growFir } from '../web/app/tree3d/fir.js';
 import { LIGHTS, createLight } from '../web/app/tree3d/light.js';
 
 const WEB = path.join(import.meta.dirname, '..', 'web');
-const all = (dir, ends) => fs.readdirSync(dir, { withFileTypes: true, recursive: true }).filter(f => f.isFile() && ends.test(f.name)).map(f => path.join(f.parentPath, f.name));
+const all = (dir, ends) =>
+  fs
+    .readdirSync(dir, { withFileTypes: true, recursive: true })
+    .filter(f => f.isFile() && ends.test(f.name))
+    .map(f => path.join(f.parentPath, f.name));
 
 test('the catalogue finds every show, and offers no measuring pattern', () => {
   assert.equal(find('candles').effect.id, 'candles');
@@ -21,84 +25,136 @@ test('the catalogue finds every show, and offers no measuring pattern', () => {
 });
 
 test('a profile is its effect with other settings, also after the effect has changed', () => {
-  const profile = { id: 'p-1', name: 'Mine', effect: 'velvet', params: { turns: 3, gone: 5, gold: 'red', climb_s: 1e9 } };
-  setOwn({ profiles: [profile, { id: 'p-2', name: 'Lost', effect: 'no_longer_there', params: {} }, { id: 'p-3', effect: 'velvet' }] });
+  const profile = {
+    id: 'p-1',
+    name: 'Mine',
+    effect: 'velvet',
+    params: { turns: 3, gone: 5, gold: 'red', climb_s: 1e9 },
+  };
+  setOwn({
+    profiles: [
+      profile,
+      { id: 'p-2', name: 'Lost', effect: 'no_longer_there', params: {} },
+      { id: 'p-3', effect: 'velvet' },
+    ],
+  });
   const { effect, params, name, flashes } = find('p-1');
-  assert.deepEqual([effect.id, params, name, flashes], ['velvet', { turns: 3, climb_s: limits('climb_s', effect.defaults.climb_s).max }, 'Mine', false]);
+  assert.deepEqual(
+    [effect.id, params, name, flashes],
+    ['velvet', { turns: 3, climb_s: limits('climb_s', effect.defaults.climb_s).max }, 'Mine', false],
+  );
   assert.equal(find('p-2'), null);
   assert.deepEqual(find('p-3').params, {});
   const ids = shows().map(s => s.id);
   assert.deepEqual(ids.slice(ids.indexOf('velvet'), ids.indexOf('velvet') + 3), ['velvet', 'p-1', 'p-3']);
   // Tuned back to what the effect has: that is a change to the profile.
-  assert.deepEqual(tidy({ turns: effect.defaults.turns }, effect.defaults, { ...effect.defaults, ...params }), { turns: effect.defaults.turns });
+  assert.deepEqual(tidy({ turns: effect.defaults.turns }, effect.defaults, { ...effect.defaults, ...params }), {
+    turns: effect.defaults.turns,
+  });
   setOwn({});
 });
 
 test('the cards begin with the showcase, and the flat versions come last', () => {
-  const ids = shows().map(s => s.id), at = id => ids.indexOf(id);
+  const ids = shows().map(s => s.id);
+  const at = id => ids.indexOf(id);
   assert.deepEqual([ids[0], find(FIRST).flashes], [FIRST, false]);
   assert.equal(new Set(ids).size, ids.length);
-  for (const id of ids.filter(id => id.endsWith('_3d'))) if (at(id.slice(0, -3)) >= 0) assert.ok(at(id.slice(0, -3)) >= ids.length - 10, id);
-  const source = fs.readFileSync(path.join(WEB, 'shared', 'catalogue.js'), 'utf8'), named = [...source.slice(source.indexOf('const SHOWCASE'), source.indexOf('const placeOf')).matchAll(/'([\w-]+)'/g)].map(m => m[1]);
+  for (const id of ids.filter(id => id.endsWith('_3d')))
+    if (at(id.slice(0, -3)) >= 0) assert.ok(at(id.slice(0, -3)) >= ids.length - 10, id);
+  const source = fs.readFileSync(path.join(WEB, 'shared', 'catalogue.js'), 'utf8');
+  const named = [
+    ...source.slice(source.indexOf('const SHOWCASE'), source.indexOf('const placeOf')).matchAll(/'([\w-]+)'/g),
+  ].map(m => m[1]);
   assert.deepEqual(named.toSorted(), ids.toSorted(), 'every built-in effect has its place, once');
 });
 
 test('every place and tool loads, and has its texts', async () => {
   globalThis.matchMedia = () => ({ matches: false, addEventListener() {} });
-  const all = Object.fromEntries(['tree', 'setup', 'scan', 'timetable', 'clips'].map(ability => [ability, true])), ids = can => [...panels.places(can), ...panels.tools(can)].map(p => p.id);
+  const all = Object.fromEntries(['tree', 'setup', 'scan', 'timetable', 'clips'].map(ability => [ability, true]));
+  const ids = can => [...panels.places(can), ...panels.tools(can)].map(p => p.id);
   // The timetable has the groups in it; without one they are a place of their own.
-  assert.deepEqual([ids(all).includes('plan'), ids(all).includes('groups'), ids({}).includes('plan'), ids({}).includes('groups')], [true, false, false, true]);
+  assert.deepEqual(
+    [ids(all).includes('plan'), ids(all).includes('groups'), ids({}).includes('plan'), ids({}).includes('groups')],
+    [true, false, false, true],
+  );
   assert.deepEqual([panels.places(all).length, panels.places({}).length], [4, 4]);
   // The colours are at home beside the page, and the timetable is part of the plan.
-  assert.deepEqual([...panels.all(all), ...panels.all({}), 'timetable'].filter((id, k, list) => id !== 'tune' && list.indexOf(id) === k).sort(), fs.readdirSync(path.join(WEB, 'app', 'panels')).filter(f => f.endsWith('.js')).map(f => f.replace('.js', '')).sort());
+  assert.deepEqual(
+    [...panels.all(all), ...panels.all({}), 'timetable']
+      .filter((id, k, list) => id !== 'tune' && list.indexOf(id) === k)
+      .sort(),
+    fs
+      .readdirSync(path.join(WEB, 'app', 'panels'))
+      .filter(f => f.endsWith('.js'))
+      .map(f => f.replace('.js', ''))
+      .sort(),
+  );
   for (const id of new Set([...panels.all(all), ...panels.all({})])) {
     const { title, open } = await panels.load(id, i18n.need);
     assert.ok(i18n.has(title) && typeof open === 'function', id);
   }
   // Every tool opens in one of the places, and only there.
-  for (const { id } of panels.tools(all)) assert.ok(panels.places(all).some(p => p.id === panels.placeOf(id)), id);
+  for (const { id } of panels.tools(all))
+    assert.ok(
+      panels.places(all).some(p => p.id === panels.placeOf(id)),
+      id,
+    );
   assert.deepEqual(['tree', 'tune', 'lab', 'mine'].map(panels.isSheet), [true, true, false, false]);
 });
 
 test('the page asks no other machine for anything', () => {
   const page = fs.readFileSync(path.join(WEB, 'index.html'), 'utf8');
-  for (const [, address] of page.matchAll(/<(?:script|link|img|iframe|video|source)\b[^>]*\s(?:src|href)="([^"]+)"/g)) assert.ok(fs.existsSync(path.join(WEB, address)), address);
+  for (const [, address] of page.matchAll(/<(?:script|link|img|iframe|video|source)\b[^>]*\s(?:src|href)="([^"]+)"/g))
+    assert.ok(fs.existsSync(path.join(WEB, address)), address);
   for (const file of [...all(path.join(WEB, 'app'), /\.(js|css)$/), ...all(path.join(WEB, 'shared'), /\.js$/)]) {
     const code = fs.readFileSync(file, 'utf8');
     assert.doesNotMatch(code, /(?:url\(|import\s*\(?|from\s+|fetch\(\s*)['"`]?(?:https?:)?\/\//, file);
-    for (const [, address] of code.matchAll(/url\(([^)]+)\)/g)) assert.ok(fs.existsSync(path.join(path.dirname(file), address)), address);
+    for (const [, address] of code.matchAll(/url\(([^)]+)\)/g))
+      assert.ok(fs.existsSync(path.join(path.dirname(file), address)), address);
   }
 });
 
 test('a link carries a show with its changes, and nothing else', () => {
-  const { effect } = find('aurora_3d'), params = { mint: [255, 0, 136], fold_s: 4.2 };
+  const { effect } = find('aurora_3d');
+  const params = { mint: [255, 0, 136], fold_s: 4.2 };
   const link = toLink('aurora_3d', params);
   assert.equal(link, 'show=aurora_3d&mint=ff0088&fold_s=4.2');
   assert.deepEqual(fromLink('#' + link).for(effect.defaults), params);
-  assert.deepEqual(fromLink('#show=aurora_3d&mint=5&fold_s=1e9&what=3&constructor=1').for(effect.defaults), { fold_s: limits('fold_s', effect.defaults.fold_s).max });
+  assert.deepEqual(fromLink('#show=aurora_3d&mint=5&fold_s=1e9&what=3&constructor=1').for(effect.defaults), {
+    fold_s: limits('fold_s', effect.defaults.fold_s).max,
+  });
   assert.equal(fromLink('#elsewhere'), null);
   assert.equal(link.includes('name'), false);
   assert.equal(fromLink('#' + toLink('aurora_3d', params, 'Ice & <b>fire</b>')).name, 'Ice & <b>fire</b>');
 });
 
 test('every number an effect has can go to the ends of its range', () => {
-  for (const { id, effect } of shows()) for (const [key, own] of Object.entries(effect.defaults)) {
-    if (!Number.isFinite(own)) continue;
-    const { min, max, step } = limits(key, own);
-    assert.ok(min <= own && own <= max && step > 0, `${id}.${key}: ${min} .. ${own} .. ${max}`);
-    assert.ok(own < 0 || min >= 0, `${id}.${key}`);
-  }
+  for (const { id, effect } of shows())
+    for (const [key, own] of Object.entries(effect.defaults)) {
+      if (!Number.isFinite(own)) continue;
+      const { min, max, step } = limits(key, own);
+      assert.ok(min <= own && own <= max && step > 0, `${id}.${key}: ${min} .. ${own} .. ${max}`);
+      assert.ok(own < 0 || min >= 0, `${id}.${key}`);
+    }
 });
 
 test('a number below zero can be tuned to both sides', () => {
   const own = { lean: -0.5, drift: -2, seed: 1 };
-  assert.deepEqual([tidy({ lean: -0.7 }, own), tidy({ lean: 0.4 }, own), tidy({ lean: -9 }, own)], [{ lean: -0.7 }, { lean: 0.4 }, { lean: -1.5 }]);
-  for (const [key, v] of Object.entries(own)) if (key !== 'seed') { const { min, max, step } = limits(key, v); assert.ok(min <= v && v <= max && step > 0, key); }
+  assert.deepEqual(
+    [tidy({ lean: -0.7 }, own), tidy({ lean: 0.4 }, own), tidy({ lean: -9 }, own)],
+    [{ lean: -0.7 }, { lean: 0.4 }, { lean: -1.5 }],
+  );
+  for (const [key, v] of Object.entries(own))
+    if (key !== 'seed') {
+      const { min, max, step } = limits(key, v);
+      assert.ok(min <= v && v <= max && step > 0, key);
+    }
 });
 
 test('the tempo changes every time and speed of an effect, and comes back', () => {
   for (const { id, effect } of shows()) {
-    const own = effect.defaults, now = tempo({}, own);
+    const own = effect.defaults;
+    const now = tempo({}, own);
     if (now === null) continue;
     assert.equal(now, 1, id);
     const fast = atTempo({}, own, 2);
@@ -110,16 +166,29 @@ test('the tempo changes every time and speed of an effect, and comes back', () =
 });
 
 // A tree of any size: a cone of `count` strings with `leds` LEDs each, as useTree would give it.
-const cone = (count, leds, reach = 8, high = 22) => Array.from({ length: count }, (_, s) => Array.from({ length: leds }, (_, i) => {
-  const h = (i + 0.5) / leds, a = h * 30 + s, r = reach * (1 - 0.9 * h);
-  return [h, a, r * Math.cos(a), r * Math.sin(a), h * high];
-}));
-for (const [count, leds, reach] of [[1, 50, 8], [5, 100, 9], [2, 200, 30], [60, 5, 8], [1, 1, 1]]) {
+const cone = (count, leds, reach = 8, high = 22) =>
+  Array.from({ length: count }, (_, s) =>
+    Array.from({ length: leds }, (_, i) => {
+      const h = (i + 0.5) / leds;
+      const a = h * 30 + s;
+      const r = reach * (1 - 0.9 * h);
+      return [h, a, r * Math.cos(a), r * Math.sin(a), h * high];
+    }),
+  );
+for (const [count, leds, reach] of [
+  [1, 50, 8],
+  [5, 100, 9],
+  [2, 200, 30],
+  [60, 5, 8],
+  [1, 1, 1],
+]) {
   test(`a fir fits ${count} x ${leds} LEDs`, () => {
     const { shape, leds: placed } = fit(cone(count, leds, reach));
     assert.equal(placed.flat().length, count * leds);
-    for (const p of placed.flat()) assert.ok(p.x > 0 && p.z > 0 && p.y >= 0.3 && p.y <= shape.top, 'inside the room, below the top');
-    const light = createLight(); light.setTree(shape, placed);
+    for (const p of placed.flat())
+      assert.ok(p.x > 0 && p.z > 0 && p.y >= 0.3 && p.y <= shape.top, 'inside the room, below the top');
+    const light = createLight();
+    light.setTree(shape, placed);
     light.shine(new Float32Array(count * leds * 3).fill(1));
     const lit = light.uniforms.uC.value.filter(c => c.x > 0).length;
     assert.ok(lit > 0 && lit <= LIGHTS);
@@ -131,7 +200,11 @@ for (const [count, leds, reach] of [[1, 50, 8], [5, 100, 9], [2, 200, 30], [60, 
     for (const { needles: n } of growFir(shape, flat)) {
       if (n) {
         needles += n.position.length / 9;
-        assert.ok(n.position.every(Number.isFinite) && n.near.every(i => i < count * leds) && n.nearW.every(w => Number.isFinite(w) && w >= 0));
+        assert.ok(
+          n.position.every(Number.isFinite) &&
+            n.near.every(i => i < count * leds) &&
+            n.nearW.every(w => Number.isFinite(w) && w >= 0),
+        );
       }
       if (++pieces > 3) break;
     }

@@ -10,38 +10,73 @@ const ROOT = path.join(import.meta.dirname, '..');
 const FOR_PROGRAMMERS = ['CHANGELOG.md', 'AGENTS.md', 'CLAUDE.md', 'docs/architecture.md', 'docs/drivers.md'];
 const CONTRACTS = 'docs/contracts';
 
-const documentsIn = folder => fs.readdirSync(path.join(ROOT, folder))
-  .filter(name => name.endsWith('.md'))
-  .map(name => path.posix.join(folder, name));
+const documentsIn = folder =>
+  fs
+    .readdirSync(path.join(ROOT, folder))
+    .filter(name => name.endsWith('.md'))
+    .map(name => path.posix.join(folder, name));
 const documents = ['', 'docs', CONTRACTS].flatMap(documentsIn);
 const needsTwin = file => !FOR_PROGRAMMERS.includes(file) && !file.startsWith(CONTRACTS);
-const read = file => fs.readFileSync(path.join(ROOT, file), 'utf8').replace(/^(```|~~~)[^]*?^\1/gm, '').replace(/^(?: {4}|\t).*$/gm, '');
+const read = file =>
+  fs
+    .readFileSync(path.join(ROOT, file), 'utf8')
+    .replace(/^(```|~~~)[^]*?^\1/gm, '')
+    .replace(/^(?: {4}|\t).*$/gm, '');
 const twin = file => file.replace(/(\.hu)?\.md$/, (_, hu) => (hu ? '.md' : '.hu.md'));
-const headings = file => [...read(file).matchAll(/^(#+)\s+(.+?)\s*$/gm)].map(([, level, text]) => ({ level: level.length, text }));
+const headings = file =>
+  [...read(file).matchAll(/^(#+)\s+(.+?)\s*$/gm)].map(([, level, text]) => ({ level: level.length, text }));
 /** As GitHub names them for links. */
-const anchors = file => headings(file).map(h => h.text.replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu, '').replace(/\s/g, '-'));
-const links = file => [...read(file).replace(/`[^`\n]*`/g, '').matchAll(/\]\(<?([^)\s>]+)>?(?:\s+"[^"]*")?\)/g)].map(m => m[1]).filter(to => !/^[a-z]+:/i.test(to));
+const anchors = file =>
+  headings(file).map(h =>
+    h.text
+      .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+      .toLowerCase()
+      .replace(/[^\p{L}\p{N}\s_-]/gu, '')
+      .replace(/\s/g, '-'),
+  );
+const links = file =>
+  [
+    ...read(file)
+      .replace(/`[^`\n]*`/g, '')
+      .matchAll(/\]\(<?([^)\s>]+)>?(?:\s+"[^"]*")?\)/g),
+  ]
+    .map(m => m[1])
+    .filter(to => !/^[a-z]+:/i.test(to));
 
 for (const file of documents) {
-  if (needsTwin(file)) test(`${file} has its twin in the other language`, () => {
-    const other = twin(file);
-    assert.ok(documents.includes(other), `${other} is missing`);
-    assert.deepEqual(headings(other).map(h => h.level), headings(file).map(h => h.level), `not the same headings:\n${headings(file).map(h => h.text).join('\n')}\n---\n${headings(other).map(h => h.text).join('\n')}`);
-    assert.ok(links(file).includes(path.basename(other)), `no link to ${other}`);
-  });
+  if (needsTwin(file))
+    test(`${file} has its twin in the other language`, () => {
+      const other = twin(file);
+      assert.ok(documents.includes(other), `${other} is missing`);
+      assert.deepEqual(
+        headings(other).map(h => h.level),
+        headings(file).map(h => h.level),
+        `not the same headings:\n${headings(file)
+          .map(h => h.text)
+          .join('\n')}\n---\n${headings(other)
+          .map(h => h.text)
+          .join('\n')}`,
+      );
+      assert.ok(links(file).includes(path.basename(other)), `no link to ${other}`);
+    });
 
   test(`the links in ${file} lead somewhere`, () => {
     for (const link of links(file)) {
-      const [to, anchor] = link.split('#'), target = to ? path.posix.join(path.posix.dirname(file), decodeURIComponent(to)) : file;
+      const [to, anchor] = link.split('#');
+      const target = to ? path.posix.join(path.posix.dirname(file), decodeURIComponent(to)) : file;
       assert.ok(fs.existsSync(path.join(ROOT, target)), link);
       if (anchor) assert.ok(anchors(target).includes(decodeURIComponent(anchor)), `${link}: there is no such heading`);
       // From a Hungarian text on to Hungarian ones; only the switch at the top leads across.
-      if (file.endsWith('.hu.md') && target !== twin(file) && target.endsWith('.md') && !target.endsWith('.hu.md')) assert.ok(!documents.includes(twin(target)), `${link}: there is a Hungarian one`);
+      if (file.endsWith('.hu.md') && target !== twin(file) && target.endsWith('.md') && !target.endsWith('.hu.md'))
+        assert.ok(!documents.includes(twin(target)), `${link}: there is a Hungarian one`);
     }
   });
 }
 
 test('the changelog begins with the version the program says it has, after what is not released yet', () => {
   const { version } = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-  assert.match(headings('CHANGELOG.md').find(h => h.level === 2 && h.text !== 'Unreleased').text, new RegExp(`^${version.replaceAll('.', '\\.')} `));
+  assert.match(
+    headings('CHANGELOG.md').find(h => h.level === 2 && h.text !== 'Unreleased').text,
+    new RegExp(`^${version.replaceAll('.', '\\.')} `),
+  );
 });

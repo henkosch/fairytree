@@ -13,10 +13,12 @@ test('effect ids are unique and usable in addresses', () => {
   for (const id of ids) assert.match(id, /^[a-z0-9_]+$/);
 });
 
-for (const e of measured) test(`${e.id} draws the recorded frames`, () => {
-  assert.deepEqual(fingerprints(e), recorded[e.id], `${e.id} changed; if on purpose: node tests/frames.js ${e.id}`);
-});
+for (const e of measured)
+  test(`${e.id} draws the recorded frames`, () => {
+    assert.deepEqual(fingerprints(e), recorded[e.id], `${e.id} changed; if on purpose: node tests/frames.js ${e.id}`);
+  });
 
 test('every effect of ours has its place under a filter', () => {
-  for (const { id, effect } of shows()) assert.ok(['calm', 'party', 'night'].includes(effect.mood), `${id} has no mood`);
+  for (const { id, effect } of shows())
+    assert.ok(['calm', 'party', 'night'].includes(effect.mood), `${id} has no mood`);
 });

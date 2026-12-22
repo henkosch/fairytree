@@ -12,16 +12,22 @@ import { findDrivers } from '../drivers/index.js';
 const ports = await freePorts();
 process.env.GOVEE_PORTS = ports.join();
 process.env.GOVEE_EVERYBODY = '127.0.0.2,127.0.0.3';
-const drivers = await findDrivers(), driver = id => drivers.find(d => d.id === id);
+const drivers = await findDrivers();
+const driver = id => drivers.find(d => d.id === id);
 const template = (await import('../drivers/_template.js')).default;
 
 // ------------------------------------------------ every driver, the same test
 const lamp = await new FakeGovee({ id: 'XX:XX:XX:XX:XX:XX:00:01', address: '127.0.0.2', ports }).power();
 const govee = { address: lamp.address, leds: 200 };
 const echo = dgram.createSocket('udp4');
-echo.on('message', (raw, from) => { if (String(raw) === 'hello') echo.send('yes', from.port, from.address); });
+echo.on('message', (raw, from) => {
+  if (String(raw) === 'hello') echo.send('yes', from.port, from.address);
+});
 await new Promise(r => echo.bind(0, '127.0.0.1', r));
-after(() => { lamp.power(false); echo.close(); });
+after(() => {
+  lamp.power(false);
+  echo.close();
+});
 
 contract(driver('simulated'), { leds: 50 });
 contract(driver('govee'), govee);
@@ -32,47 +38,74 @@ contract(template, { address: '127.0.0.1', port: ports[0], leds: 10 }, { there: 
 test('drivers are found by themselves, and a broken one does not stop the others', async () => {
   // There may be more: whoever writes one puts it beside these.
   for (const id of ['govee', 'simulated']) assert.ok(driver(id), id);
-  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'tree-drivers-')), said = [];
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'tree-drivers-'));
+  const said = [];
   fs.writeFileSync(path.join(folder, 'package.json'), '{"type":"module"}');
   fs.writeFileSync(path.join(folder, 'broken.js'), 'export default {');
   fs.writeFileSync(path.join(folder, 'mine.js'), 'export default { id: "mine" }');
-  assert.deepEqual((await findDrivers(m => said.push(m), [folder, path.join(folder, 'nowhere')])).map(d => d.id), ['mine']);
+  assert.deepEqual(
+    (await findDrivers(m => said.push(m), [folder, path.join(folder, 'nowhere')])).map(d => d.id),
+    ['mine'],
+  );
   assert.match(said[0], /broken\.js/);
   assert.match(said[1], /nowhere/);
   fs.rmSync(folder, { recursive: true });
 });
 
 test('the template lists every setting it uses, or the setup would drop it', () => {
-  assert.deepEqual(template.settings.map(s => s.key), ['address', 'leds', 'port']);
+  assert.deepEqual(
+    template.settings.map(s => s.key),
+    ['address', 'leds', 'port'],
+  );
 });
 
 // -------------------------------------------------------------- Govee's own
 test('Govee: the packets, byte by byte', async () => {
-  const sent = [], string = await driver('govee').open({ address: '127.0.0.2', leds: 2 });
+  const sent = [];
+  const string = await driver('govee').open({ address: '127.0.0.2', leds: 2 });
   string.sock.send = (text, port, address) => sent.push({ ...JSON.parse(text).msg, port, address });
   await string.start();
   for (let i = 0; i < 4; i++) string.paint(Uint8Array.of(1, 2, 3, 4, 5, 6));
-  const on = 'bb0001b1010a', frame = 'bb0008b00002010203040506' + (0xbb ^ 8 ^ 0xb0 ^ 2 ^ 1 ^ 2 ^ 3 ^ 4 ^ 5 ^ 6).toString(16).padStart(2, '0');
+  const on = 'bb0001b1010a';
+  const frame =
+    'bb0008b00002010203040506' + (0xbb ^ 8 ^ 0xb0 ^ 2 ^ 1 ^ 2 ^ 3 ^ 4 ^ 5 ^ 6).toString(16).padStart(2, '0');
   // "DreamView on" goes with the first three frames.
-  assert.deepEqual(sent.map(m => Buffer.from(m.data.pt, 'base64').toString('hex')), [on, frame, on, frame, on, frame, frame]);
+  assert.deepEqual(
+    sent.map(m => Buffer.from(m.data.pt, 'base64').toString('hex')),
+    [on, frame, on, frame, on, frame, frame],
+  );
   assert.ok(sent.every(m => m.cmd === 'razer' && m.port === ports[2] && m.address === '127.0.0.2'));
   sent.length = 0;
   await string.stop();
-  assert.deepEqual(sent.map(m => Buffer.from(m.data.pt, 'base64').toString('hex')), Array(3).fill('bb0001b1000b'));
+  assert.deepEqual(
+    sent.map(m => Buffer.from(m.data.pt, 'base64').toString('hex')),
+    Array(3).fill('bb0001b1000b'),
+  );
   string.close();
 });
 
 test('Govee: the colour correction measured on the real tree', async () => {
   const string = await driver('govee').open({ address: '127.0.0.2', leds: 200 });
   // As it was before there were drivers, to compare with.
-  const DEAD_ZONE = [2, 0, 4], lit = new Uint8Array(600);
-  const lift = (v, c) => (v <= 0 ? 0 : Math.round(DEAD_ZONE[c] + v * (255 - DEAD_ZONE[c]) / 255));
-  const steady = (v, j) => { if (v <= 0) lit[j] = 0; else if (v >= 2) lit[j] = 1; return lit[j] ? v : 0; };
+  const DEAD_ZONE = [2, 0, 4];
+  const lit = new Uint8Array(600);
+  const lift = (v, c) => (v <= 0 ? 0 : Math.round(DEAD_ZONE[c] + (v * (255 - DEAD_ZONE[c])) / 255));
+  const steady = (v, j) => {
+    if (v <= 0) lit[j] = 0;
+    else if (v >= 2) lit[j] = 1;
+    return lit[j] ? v : 0;
+  };
   let seed = 1;
   for (let k = 0; k < 100; k++) {
     // Mostly dim values, where it matters.
-    const frame = Uint8Array.from({ length: 600 }, () => { seed = (seed * 16807) % 2147483647; return seed % 3 ? seed % 4 : seed % 256; });
-    assert.deepEqual(string.correct(frame), frame.map((v, j) => lift(steady(v, j), j % 3)));
+    const frame = Uint8Array.from({ length: 600 }, () => {
+      seed = (seed * 16807) % 2147483647;
+      return seed % 3 ? seed % 4 : seed % 256;
+    });
+    assert.deepEqual(
+      string.correct(frame),
+      frame.map((v, j) => lift(steady(v, j), j % 3)),
+    );
   }
   // Dimmed: the lowest step is a light, too.
   assert.deepEqual([...string.correct(new Uint8Array(600).fill(1), true).subarray(0, 3)], [3, 1, 5]);
@@ -80,20 +113,32 @@ test('Govee: the colour correction measured on the real tree', async () => {
 });
 
 test('Govee: finds the strings, and one at a given address', async () => {
-  const second = await new FakeGovee({ id: 'XX:XX:XX:XX:XX:XX:00:02', address: '127.0.0.3', sku: 'H0000', ports }).power();
+  const second = await new FakeGovee({
+    id: 'XX:XX:XX:XX:XX:XX:00:02',
+    address: '127.0.0.3',
+    sku: 'H0000',
+    ports,
+  }).power();
   const found = await driver('govee').discover({ timeout: 300 });
-  assert.deepEqual(found.sort((a, b) => a.address.localeCompare(b.address)), [
-    { id: lamp.id, name: 'Govee H80C4', address: '127.0.0.2', leds: 200 },
-    { id: second.id, name: 'Govee H0000', address: '127.0.0.3', leds: null },
-  ]);
-  assert.deepEqual((await driver('govee').discover({ timeout: 300, address: '127.0.0.3' })).map(f => f.id), [second.id]);
+  assert.deepEqual(
+    found.sort((a, b) => a.address.localeCompare(b.address)),
+    [
+      { id: lamp.id, name: 'Govee H80C4', address: '127.0.0.2', leds: 200 },
+      { id: second.id, name: 'Govee H0000', address: '127.0.0.3', leds: null },
+    ],
+  );
+  assert.deepEqual(
+    (await driver('govee').discover({ timeout: 300, address: '127.0.0.3' })).map(f => f.id),
+    [second.id],
+  );
   await second.power(false);
   assert.deepEqual(await driver('govee').discover({ timeout: 100, address: '127.0.0.3' }), []);
 });
 
 test('Govee: notices a string that lost the picture or was switched off', async () => {
   const string = await driver('govee').open(govee);
-  lamp.streaming = 0; lamp.on = 0;
+  lamp.streaming = 0;
+  lamp.on = 0;
   assert.deepEqual(await string.health(), { ok: true, detail: '', ready: false });
   await string.start();
   string.paint(new Uint8Array(600));

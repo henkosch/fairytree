@@ -9,19 +9,32 @@ import livingRoom from '../web/trees/living_room.js';
 import naturalTree from '../web/trees/natural.js';
 
 test('every LED blinks its own number, as long as needed', () => {
-  for (const [tree, bits] of [[livingRoom, 9], [treeOf('1x50'), 6], [treeOf('3x100'), 9], [treeOf('1x1000'), 10], [treeOf('4x256'), 10]]) {
+  for (const [tree, bits] of [
+    [livingRoom, 9],
+    [treeOf('1x50'), 6],
+    [treeOf('3x100'), 9],
+    [treeOf('1x1000'), 10],
+    [treeOf('4x256'), 10],
+  ]) {
     useTree(tree);
-    const total = tree.strings.reduce((a, s) => a + s.points.length, 0), code = codeFor(total);
+    const total = tree.strings.reduce((a, s) => a + s.points.length, 0);
+    const code = codeFor(total);
     assert.equal(code.bits, bits + 1);
     assert.equal(code.codes.length, total);
     // What a camera sees in a cycle: the number, read back from the light.
     let id = 0;
     tree.strings.forEach((s, k) => {
-      const draw = drawer(scan, {}, k + 1), cycle = Array.from({ length: code.slots }, (_, slot) => draw((slot + 0.5) * SCAN.slot_s).map(([r]) => r > 0));
+      const draw = drawer(scan, {}, k + 1);
+      const cycle = Array.from({ length: code.slots }, (_, slot) =>
+        draw((slot + 0.5) * SCAN.slot_s).map(([r]) => r > 0),
+      );
       s.points.forEach((_, i) => {
         const lit = cycle.map(slot => slot[i]);
         assert.deepEqual(lit.slice(0, 4), [true, false, true, false]);
-        assert.deepEqual(lit, lit.map((_, slot) => litIn(code, id, slot)));
+        assert.deepEqual(
+          lit,
+          lit.map((_, slot) => litIn(code, id, slot)),
+        );
         let number = 0;
         for (let b = 0; b < bits; b++) if (lit[4 + 2 * b]) number += 2 ** b;
         assert.equal(number, id++);
@@ -38,8 +51,15 @@ test('the brightness steps fit on a short string', () => {
 
 test('the turn check goes by the map of the string it is on', () => {
   // The same string twice, the second counted from its other end: the picture is turned round with it.
-  const { points } = treeOf('1x100').strings[0], show = strings => { useTree({ strings }); return drawer(calibrate, {}, strings.length)(1); };
-  assert.deepEqual(show([{ points }, { points: points.toReversed() }]).slice(1, -1), show([{ points: points.toReversed() }]).slice(1, -1));
+  const { points } = treeOf('1x100').strings[0];
+  const show = strings => {
+    useTree({ strings });
+    return drawer(calibrate, {}, strings.length)(1);
+  };
+  assert.deepEqual(
+    show([{ points }, { points: points.toReversed() }]).slice(1, -1),
+    show([{ points: points.toReversed() }]).slice(1, -1),
+  );
   assert.notDeepEqual(show([{ points }, { points: points.toReversed() }]), show([{ points }, { points }]));
 });
 
@@ -48,10 +68,17 @@ test('the turn check counts the turns, whichever way the wire goes', () => {
     useTree(naturalTree({ leds: [300], turns: 8, clockwise, smooth: true }));
     const draw = drawer(calibrate, {}, 1);
     // Every turn lights once: the coloured LEDs climb, and after the last turn it starts over.
-    const lit = k => draw((k + 0.9) * calibrate.defaults.step_s).map((px, i) => [px, i]).filter(([px, i]) => i > 0 && i < 299 && Math.max(...px) - Math.min(...px) > 60).map(([, i]) => i);
+    const lit = k =>
+      draw((k + 0.9) * calibrate.defaults.step_s)
+        .map((px, i) => [px, i])
+        .filter(([px, i]) => i > 0 && i < 299 && Math.max(...px) - Math.min(...px) > 60)
+        .map(([, i]) => i);
     // A first turn of one LED, which has a colour of its own, does not count.
-    const middles = Array.from({ length: 8 }, (_, k) => lit(k)).filter(at => at.length).map(at => at.reduce((a, i) => a + i, 0) / at.length);
+    const middles = Array.from({ length: 8 }, (_, k) => lit(k))
+      .filter(at => at.length)
+      .map(at => at.reduce((a, i) => a + i, 0) / at.length);
     assert.ok(middles.length >= 7, `${middles.length} turns, clockwise ${clockwise}`);
-    for (let k = 1; k < middles.length; k++) assert.ok(middles[k] > middles[k - 1] + 10, `turn ${k + 1}, clockwise ${clockwise}`);
+    for (let k = 1; k < middles.length; k++)
+      assert.ok(middles[k] > middles[k - 1] + 10, `turn ${k + 1}, clockwise ${clockwise}`);
   }
 });

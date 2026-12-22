@@ -8,12 +8,14 @@ import { RECIPES } from '../web/effects/recipes/index.js';
 
 const LOCALES = path.join(import.meta.dirname, '..', 'web', 'locales');
 const load = async file => (await import(pathToFileURL(file).href)).default;
-const keys = (o, at = '') => Object.entries(o).flatMap(([k, v]) => (typeof v === 'object' ? keys(v, `${at}${k}.`) : [at + k]));
+const keys = (o, at = '') =>
+  Object.entries(o).flatMap(([k, v]) => (typeof v === 'object' ? keys(v, `${at}${k}.`) : [at + k]));
 
 for (const language of fs.readdirSync(LOCALES)) {
   test(`${language} has the same texts as English`, async () => {
     for (const file of fs.readdirSync(path.join(LOCALES, 'en'))) {
-      const en = await load(path.join(LOCALES, 'en', file)), other = await load(path.join(LOCALES, language, file));
+      const en = await load(path.join(LOCALES, 'en', file));
+      const other = await load(path.join(LOCALES, language, file));
       assert.deepEqual(keys(other).sort(), keys(en).sort(), `${language}/${file}`);
     }
   });

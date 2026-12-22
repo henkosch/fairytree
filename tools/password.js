@@ -12,8 +12,11 @@ import { parseArgs } from 'node:util';
 import { SHORTEST, setPassword } from '../server/sign-in.js';
 import { openStore } from '../server/store.js';
 
-const { values: { data, remove } } = parseArgs({ options: { data: { type: 'string', default: process.env.TREE_DATA }, remove: { type: 'boolean' } } });
-const folder = path.resolve(data || path.join(import.meta.dirname, '..', 'data')), store = openStore(folder);
+const {
+  values: { data, remove },
+} = parseArgs({ options: { data: { type: 'string', default: process.env.TREE_DATA }, remove: { type: 'boolean' } } });
+const folder = path.resolve(data || path.join(import.meta.dirname, '..', 'data'));
+const store = openStore(folder);
 console.error('The settings are in', folder);
 
 /** Asks without showing what is typed. */
@@ -22,7 +25,11 @@ function ask(question) {
   const nowhere = new Writable({ write: (chunk, encoding, done) => done() });
   const lines = createInterface({ input: process.stdin, output: nowhere, terminal: process.stdin.isTTY });
   return new Promise(resolve => {
-    lines.on('line', line => { process.stderr.write('\n'); resolve(line); lines.close(); });
+    lines.on('line', line => {
+      process.stderr.write('\n');
+      resolve(line);
+      lines.close();
+    });
     lines.on('close', () => resolve(''));
   });
 }
@@ -33,7 +40,12 @@ if (password !== null && password.length < SHORTEST) {
   process.exitCode = 1;
 } else {
   let settings;
-  try { settings = store.read('settings'); } catch (e) { console.error('They were damaged, and start afresh.'); settings = {}; }
+  try {
+    settings = store.read('settings');
+  } catch (e) {
+    console.error('They were damaged, and start afresh.');
+    settings = {};
+  }
   await setPassword(store, password, settings);
   console.error(remove ? 'The password is gone.' : 'The password is set.');
 }

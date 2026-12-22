@@ -15,11 +15,40 @@ import { needHelpers, withChrome } from './chrome.js';
 const CLIPS = path.join(import.meta.dirname, '..', 'web', 'clips');
 
 /** Where the seven seconds with the most to see begin; elsewhere from the fourth on. */
-const FROM = { dusk: 29, bass_drop: 24, candles: 13, candles_3d: 13, candles_drafty: 15, fireflies: 16, fireflies_3d: 16, candy_wave: 39, aurora_surging: 8, canopy: 46, storm: 39,
-  frost: 36, snow_3d: 44, blaze_gusty: 43, fairy: 45, glitter: 20, smoke_puff: 18, fireworks: 35, rings: 34, planes: 23, comets_impact: 7, 'r-ice_disco': 47 };
+const FROM = {
+  dusk: 29,
+  bass_drop: 24,
+  candles: 13,
+  candles_3d: 13,
+  candles_drafty: 15,
+  fireflies: 16,
+  fireflies_3d: 16,
+  candy_wave: 39,
+  aurora_surging: 8,
+  canopy: 46,
+  storm: 39,
+  frost: 36,
+  snow_3d: 44,
+  blaze_gusty: 43,
+  fairy: 45,
+  glitter: 20,
+  smoke_puff: 18,
+  fireworks: 35,
+  rings: 34,
+  planes: 23,
+  comets_impact: 7,
+  'r-ice_disco': 47,
+};
 
-const args = process.argv.slice(2), ids = shows().filter(show => show.id === show.effect.id).map(show => show.id);
-const jobs = args.includes('--missing') ? ids.filter(id => !fs.existsSync(path.join(CLIPS, id + '.mp4'))) : args.length ? args : ids;
+const args = process.argv.slice(2);
+const ids = shows()
+  .filter(show => show.id === show.effect.id)
+  .map(show => show.id);
+const jobs = args.includes('--missing')
+  ? ids.filter(id => !fs.existsSync(path.join(CLIPS, id + '.mp4')))
+  : args.length
+    ? args
+    : ids;
 const unknown = jobs.map(j => j.split('@')[0]).filter(id => !ids.includes(id));
 if (!jobs.length || unknown.length) {
   console.error(unknown.length ? 'unknown: ' + unknown.join(', ') : 'every effect has its clip');
@@ -30,7 +59,8 @@ await withChrome(async open => {
   const page = await open('?record');
   await page.wait('!!window.recordClip');
   for (const job of jobs) {
-    const [id, from] = job.split('@'), said = await page.run(`recordClip('${id}', ${parseFloat(from) || FROM[id] || 4}, 7)`);
+    const [id, from] = job.split('@');
+    const said = await page.run(`recordClip('${id}', ${parseFloat(from) || FROM[id] || 4}, 7)`);
     console.log(id, said);
     if (said !== 'ok') process.exitCode = 1;
   }

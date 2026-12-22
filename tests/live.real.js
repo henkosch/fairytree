@@ -11,14 +11,23 @@ import { openLive } from '../player/live.js';
 import { openLive as trials } from '../server/live.js';
 
 process.env.GOVEE_PORTS = ports.join();
-const LEDS = [200, 100], SIZE = 3 * 300, lamps = [made(1), made(2)];
-const RED = 3, BLUE = 5;                 // of the second LED
+const LEDS = [200, 100];
+const SIZE = 3 * 300;
+const lamps = [made(1), made(2)];
+const RED = 3;
+const BLUE = 5; // of the second LED
 let home;
 before(async () => {
   await Promise.all(lamps.map(l => l.power()));
   fs.mkdirSync(DATA, { recursive: true });
-  fs.writeFileSync(path.join(DATA, 'strings.json'), JSON.stringify(LEDS.map((leds, i) => ({ driver: 'govee', address: lamps[i].address, id: lamps[i].id, leds }))));
-  fs.writeFileSync(path.join(DATA, 'show.json'), JSON.stringify({ id: null, params: {}, since: new Date().toISOString() }));
+  fs.writeFileSync(
+    path.join(DATA, 'strings.json'),
+    JSON.stringify(LEDS.map((leds, i) => ({ driver: 'govee', address: lamps[i].address, id: lamps[i].id, leds }))),
+  );
+  fs.writeFileSync(
+    path.join(DATA, 'show.json'),
+    JSON.stringify({ id: null, params: {}, since: new Date().toISOString() }),
+  );
   home = await start();
   await eventually('the tree is ours', () => lamps.every(l => l.frames.length));
 });
@@ -30,9 +39,14 @@ async function browser(colour, tree = home) {
   const page = { ...begun, next: 0, ended: null, colour };
   if (begun.status !== 200) return page;
   page.send = async (from, count, { token = begun.token, type = 'application/octet-stream', bytes } = {}) => {
-    const body = bytes ?? Uint8Array.from({ length: count * SIZE }, (_, j) => page.colour(from + Math.floor(j / SIZE))[j % 3]);
-    const r = await fetch(`${tree.url}api/live/pictures?from=${from}`, { method: 'POST', headers: { 'Content-Type': type, 'Live-Token': token }, body });
-    return { status: r.status, ...await r.json() };
+    const body =
+      bytes ?? Uint8Array.from({ length: count * SIZE }, (_, j) => page.colour(from + Math.floor(j / SIZE))[j % 3]);
+    const r = await fetch(`${tree.url}api/live/pictures?from=${from}`, {
+      method: 'POST',
+      headers: { 'Content-Type': type, 'Live-Token': token },
+      body,
+    });
+    return { status: r.status, ...(await r.json()) };
   };
   const { due } = await page.send(0, 15);
   const began = performance.now();
@@ -41,24 +55,45 @@ async function browser(colour, tree = home) {
   page.keepOn = async () => {
     while (!page.ended && !page.quiet) {
       const count = Math.floor(page.due() + 24) - page.next;
-      if (count >= 6) { const { status, error, why } = await page.send(page.next, Math.min(15, count)); page.next += Math.min(15, count); if (status !== 200) page.ended = why ?? error; }
+      if (count >= 6) {
+        const { status, error, why } = await page.send(page.next, Math.min(15, count));
+        page.next += Math.min(15, count);
+        if (status !== 200) page.ended = why ?? error;
+      }
       await pause(50);
     }
   };
   page.going = page.keepOn();
-  page.stop = async () => { page.quiet = true; await page.going; return home.post('live/stop', { token: begun.token }); };
+  page.stop = async () => {
+    page.quiet = true;
+    await page.going;
+    return home.post('live/stop', { token: begun.token });
+  };
   return page;
 }
-const steady = (lamp, at, step) => { const v = lamp.frames.map(f => f.rgb[at]); return v.every((x, i) => !i || Math.abs(x - v[i - 1]) <= step + 6 * (lamp.frames[i].at - lamp.frames[i - 1].at > 60 ? 10 : 0)); };
+const steady = (lamp, at, step) => {
+  const v = lamp.frames.map(f => f.rgb[at]);
+  return v.every(
+    (x, i) => !i || Math.abs(x - v[i - 1]) <= step + 6 * (lamp.frames[i].at - lamp.frames[i - 1].at > 60 ? 10 : 0),
+  );
+};
 const dark = () => lamps.every(l => picture(l).every(v => v === 0));
 
 test('a player shows the picture that is due, the last one when the next is late, and fades in and out', () => {
-  const live = openLive(), under = [[10, 10, 10], [10, 10, 10]], grey = v => ({ leds: 2, rgb: Buffer.alloc(6, v).toString('base64') }), red = (t, fps = 60) => live.over(under, t, fps)[0][0];
+  const live = openLive();
+  const under = [
+    [10, 10, 10],
+    [10, 10, 10],
+  ];
+  const grey = v => ({ leds: 2, rgb: Buffer.alloc(6, v).toString('base64') });
+  const red = (t, fps = 60) => live.over(under, t, fps)[0][0];
   assert.equal(live.over(under, 5), under, 'nothing is worked out without a trial');
   live.add({ from: 0, ...grey(200) }, 5);
   assert.equal(red(5), 10, 'pictures nobody announced are nothing');
   live.set({ start: 10 });
-  live.add({ from: 0, ...grey(100) }, 9.5); live.add({ from: 60, ...grey(160) }, 9.5); live.add({ from: 61, ...grey(220) }, 9.5);
+  live.add({ from: 0, ...grey(100) }, 9.5);
+  live.add({ from: 60, ...grey(160) }, 9.5);
+  live.add({ from: 61, ...grey(220) }, 9.5);
   assert.deepEqual([red(9.9), red(10), red(10.5)].map(Math.round), [10, 10, 63]);
   assert.equal(red(12), 160);
   assert.ok(live.covers(12));
@@ -80,7 +115,11 @@ test('a player shows the picture that is due, the last one when the next is late
   live.set({ start: 64, end: 68, fade_s: 15 });
   assert.equal(red(75.5), 105, 'as softly as it is told');
   live.set({ start: 64, end: 75.6, fade_s: 1 }, 75.5);
-  assert.deepEqual([red(75.55), red(76.1), red(76.7)], [105, 58, 10], 'and faster from where it is, if somebody is waiting');
+  assert.deepEqual(
+    [red(75.55), red(76.1), red(76.7)],
+    [105, 58, 10],
+    'and faster from where it is, if somebody is waiting',
+  );
   live.set({ start: 77 });
   live.add({ from: 0, leds: 0, rgb: '' }, 77);
   assert.equal(live.over(under, 78), under, 'a string without LEDs in the layout');
@@ -91,59 +130,113 @@ test('a player shows the picture that is due, the last one when the next is late
 });
 
 test('no older picture ever follows a newer one, whatever changes below', () => {
-  for (const fps of [20, 25, 30, 60]) for (let round = 0; round < 60; round++) {
-    const live = openLive(), start = 100;
-    let from = 0, before = 0, t = start + 1;
-    live.set({ start });
-    for (let frame = 0; t < start + 7; frame++) {
-      // They come in batches, and at times too late.
-      if (frame % 7 === 0) for (; from < (t - start) * 30 + (frame % 90 < 70 ? 20 : -5); from++) live.add({ from, leds: 1, rgb: Buffer.alloc(3, from).toString('base64') }, t);
-      const [[number]] = live.over([[0, 0, 0]], t, fps);
-      assert.ok(number >= before, `${number} after ${before}, ${fps} a second`);
-      before = number;
-      // Another show below: its next frame may be due before the one that was just made.
-      t += (1 + (frame % 5 === 4 ? 2 * Math.random() - 1.5 : 0)) / fps;
+  for (const fps of [20, 25, 30, 60])
+    for (let round = 0; round < 60; round++) {
+      const live = openLive();
+      const start = 100;
+      let from = 0;
+      let before = 0;
+      let t = start + 1;
+      live.set({ start });
+      for (let frame = 0; t < start + 7; frame++) {
+        // They come in batches, and at times too late.
+        if (frame % 7 === 0)
+          for (; from < (t - start) * 30 + (frame % 90 < 70 ? 20 : -5); from++)
+            live.add({ from, leds: 1, rgb: Buffer.alloc(3, from).toString('base64') }, t);
+        const [[number]] = live.over([[0, 0, 0]], t, fps);
+        assert.ok(number >= before, `${number} after ${before}, ${fps} a second`);
+        before = number;
+        // Another show below: its next frame may be due before the one that was just made.
+        t += (1 + (frame % 5 === 4 ? 2 * Math.random() - 1.5 : 0)) / fps;
+      }
+      assert.ok(before > 180);
     }
-    assert.ok(before > 180);
-  }
 });
 
 test('a trial is over after twelve hours, and what changed below comes as softly as it was meant', async () => {
-  let time = 1000, start = 900, tell;
-  const told = [], show = { get: () => ({ id: 'rings', fade_s: 15 }), start: () => start, onChange(f) { tell = f; } };
-  const trial = trials({ show, lights: { flashing: () => true }, layout: () => ({ strings: [{ points: [[0, 0, 0], [0, 1, 1]] }] }), players: () => ({ setLive: x => told.push(x), addPictures() {} }), isMeasuring: () => false, gently() {}, clock: () => time });
-  const { body: { token } } = await trial.begin(), send = (from, count = 1) => trial.pictures(token, from, new Uint8Array(6 * count));
+  let time = 1000;
+  let start = 900;
+  let tell;
+  const told = [];
+  const show = {
+    get: () => ({ id: 'rings', fade_s: 15 }),
+    start: () => start,
+    onChange(f) {
+      tell = f;
+    },
+  };
+  const trial = trials({
+    show,
+    lights: { flashing: () => true },
+    layout: () => ({
+      strings: [
+        {
+          points: [
+            [0, 0, 0],
+            [0, 1, 1],
+          ],
+        },
+      ],
+    }),
+    players: () => ({ setLive: x => told.push(x), addPictures() {} }),
+    isMeasuring: () => false,
+    gently() {},
+    clock: () => time,
+  });
+  const {
+    body: { token },
+  } = await trial.begin();
+  const send = (from, count = 1) => trial.pictures(token, from, new Uint8Array(6 * count));
   assert.equal(send(0).status, 200);
-  start = 950; tell();                       // the timetable goes on below
+  start = 950;
+  tell(); // the timetable goes on below
   time += 12 * 3600 + 1;
   await pause(700);
   assert.deepEqual(send(1).body, { error: 'over', why: 'long' });
   assert.equal(told.at(-1).fade_s, 15);
   // Somebody switches the lights off while it still fades: it makes way, once.
-  time += 5; trial.end('lights'); trial.end('lights');
+  time += 5;
+  trial.end('lights');
+  trial.end('lights');
   assert.deepEqual([told.length, told.at(-1).fade_s, Math.round(10 * (told.at(-1).end - time))], [3, 1, 1]);
-  time += 20; trial.end('chosen');
+  time += 20;
+  trial.end('chosen');
   assert.equal(told.length, 3, 'nothing is left of it');
 });
 
 test('the pictures are on all strings at the same moment, and go softly', async () => {
   // A ramp says which picture a frame is.
-  const page = await browser(n => [0, 0, 20 + n % 200]);
+  const page = await browser(n => [0, 0, 20 + (n % 200)]);
   assert.deepEqual([page.status, page.leds, page.lead_s], [200, LEDS, 0.8]);
   assert.equal((await home.state()).live, true);
   await eventually('they are there', () => lamps.every(l => picture(l)[BLUE] > 30));
-  await pause(1500); forget(lamps); await pause(1000);
+  await pause(1500);
+  forget(lamps);
+  await pause(1000);
   const [one, other] = lamps.map(l => l.frames.map(f => ({ at: f.at, v: f.rgb[BLUE] })));
   // The step of blue is lifted a little for these lights, so a picture is about one more.
-  const near = one.filter(f => f.v < 200).map(f => { const o = other.reduce((a, b) => (Math.abs(b.at - f.at) < Math.abs(a.at - f.at) ? b : a)); return Math.abs(o.v - f.v); });
+  const near = one
+    .filter(f => f.v < 200)
+    .map(f => {
+      const o = other.reduce((a, b) => (Math.abs(b.at - f.at) < Math.abs(a.at - f.at) ? b : a));
+      return Math.abs(o.v - f.v);
+    });
   assert.ok(near.filter(d => d <= 2).length > 0.8 * near.length, near.join(' '));
   assert.ok(one.filter((f, i) => i && f.v >= one[i - 1].v).length > 0.9 * (one.length - 1), 'it never goes back');
   // The page is gone without a word: the last picture stays, then the tree goes back to the dark.
-  page.quiet = true; await page.going; forget(lamps);
+  page.quiet = true;
+  await page.going;
+  forget(lamps);
   await pause(2000);
-  assert.ok(lamps.every(l => picture(l)[BLUE] > 15), 'the last one stays');
+  assert.ok(
+    lamps.every(l => picture(l)[BLUE] > 15),
+    'the last one stays',
+  );
   await eventually('dark again', dark, 9000);
-  assert.ok(lamps.every(l => steady(l, BLUE, 25)), lamps[0].frames.map(f => f.rgb[BLUE]).join(' '));
+  assert.ok(
+    lamps.every(l => steady(l, BLUE, 25)),
+    lamps[0].frames.map(f => f.rgb[BLUE]).join(' '),
+  );
   assert.equal((await home.state()).live, false);
   assert.deepEqual(await page.send(page.next, 6), { status: 410, error: 'over', why: 'silent' });
 });
@@ -157,21 +250,41 @@ test('one at a time, and only whoever has the token', async () => {
   await page.stop();
   assert.equal((await home.state()).live, false);
   // Somebody else at once: their turn comes when nothing is left of the first.
-  const began = performance.now(), next = await browser(() => [0, 0, 100]);
+  const began = performance.now();
+  const next = await browser(() => [0, 0, 100]);
   assert.ok(next.status === 200 && performance.now() - began > 500);
   await next.stop();
 });
 
 test('what is no picture is refused', async () => {
-  const { url, raw } = home, page = await browser(() => [50, 50, 50]);
+  const { url, raw } = home;
+  const page = await browser(() => [50, 50, 50]);
   assert.equal((await page.send(page.next, 0, { bytes: new Uint8Array(SIZE + 1) })).status, 400);
   assert.equal((await page.send(-1, 6)).status, 400);
   assert.equal((await page.send(page.next, 31)).status, 400);
   assert.equal((await page.send(page.next + 200, 6)).status, 429);
   assert.equal((await page.send(page.next, 6, { type: 'text/plain' })).status, 415);
   assert.equal((await page.send(0, 6)).status, 200, 'the same again does no harm');
-  assert.equal((await raw('POST', '/api/live/pictures?from=0', { 'content-type': 'application/octet-stream', 'content-length': 500000 })).status, 413);
-  for (const what of ['begin', 'pictures', 'stop']) assert.equal((await fetch(`${url}api/live/${what}`, { method: 'POST', headers: { origin: 'https://example.com', 'Content-Type': 'application/json' }, body: '{}' })).status, 403);
+  assert.equal(
+    (
+      await raw('POST', '/api/live/pictures?from=0', {
+        'content-type': 'application/octet-stream',
+        'content-length': 500000,
+      })
+    ).status,
+    413,
+  );
+  for (const what of ['begin', 'pictures', 'stop'])
+    assert.equal(
+      (
+        await fetch(`${url}api/live/${what}`, {
+          method: 'POST',
+          headers: { origin: 'https://example.com', 'Content-Type': 'application/json' },
+          body: '{}',
+        })
+      ).status,
+      403,
+    );
   assert.equal(page.ended, null);
   await page.stop();
 });
@@ -195,7 +308,10 @@ test('whoever chooses a show or switches the lights wins, the brightness holds, 
 });
 
 test('the timetable goes on below, but its dark hours count, and so do other strings', async () => {
-  const slot = play => ({ on: true, slots: [{ id: 's-1', days: [1, 2, 3, 4, 5, 6, 7], start: '00:00', play, every_min: 0, brightness: 100 }] });
+  const slot = play => ({
+    on: true,
+    slots: [{ id: 's-1', days: [1, 2, 3, 4, 5, 6, 7], start: '00:00', play, every_min: 0, brightness: 100 }],
+  });
   let page = await browser(() => [200, 0, 0]);
   await home.post('timetable', slot({ show: 'rings' }));
   assert.equal((await home.state()).show.id, 'rings');
@@ -217,9 +333,13 @@ test('the timetable goes on below, but its dark hours count, and so do other str
 });
 
 test('every tree has its own', async () => {
-  const { saved } = await home.post('tree', { name: 'Balcony' }), page = await browser(() => [0, 90, 0]);
+  const { saved } = await home.post('tree', { name: 'Balcony' });
+  const page = await browser(() => [0, 90, 0]);
   let other;
-  do { await pause(50); other = await home.post(`live/begin?tree=${saved}`, {}); } while (other.error === 'no players');
+  do {
+    await pause(50);
+    other = await home.post(`live/begin?tree=${saved}`, {});
+  } while (other.error === 'no players');
   assert.equal(other.status, 200);
   assert.equal((await home.post(`lights?tree=${saved}`, { on: false })).status, 200);
   assert.equal((await page.send(page.next, 6)).status, 200, 'the other tree is dark, this one goes on');
@@ -230,10 +350,16 @@ test('every tree has its own', async () => {
 test('a string without power comes back into it', async () => {
   const page = await browser(() => [0, 0, 150]);
   await eventually('blue', () => picture(lamps[1])[BLUE] > 140);
-  await lamps[1].power(false); await pause(1000); await lamps[1].power(); forget(lamps);
+  await lamps[1].power(false);
+  await pause(1000);
+  await lamps[1].power();
+  forget(lamps);
   await eventually('back, in the middle of it', () => lamps[1].frames.length && picture(lamps[1])[BLUE] > 140, 20000);
   assert.equal(page.ended, null);
-  assert.ok(lamps[0].frames.every(f => f.rgb[BLUE] > 140), 'the other never noticed');
+  assert.ok(
+    lamps[0].frames.every(f => f.rgb[BLUE] > 140),
+    'the other never noticed',
+  );
   await page.stop();
   await eventually('dark', dark);
 });
@@ -246,22 +372,35 @@ test('when nothing may flash, pictures that do are not passed on', async () => {
   assert.equal(page.ended, 'flashing');
   await pause(500);
   // Whatever came before it was sure is less than three flashes.
-  const values = lamps[0].frames.map(f => f.rgb[RED]), rises = values.filter((v, i) => i && v > 128 && values[i - 1] <= 128).length;
+  const values = lamps[0].frames.map(f => f.rgb[RED]);
+  const rises = values.filter((v, i) => i && v > 128 && values[i - 1] <= 128).length;
   assert.ok(rises < 3, values.join(' '));
   // Two flashes, close together, are allowed. The end must not be the third.
-  const at = n => [[0, 4], [4, 10], [10, 14]].findIndex(([a, b]) => n >= 45 + a && n < 45 + b);
+  const at = n =>
+    [
+      [0, 4],
+      [4, 10],
+      [10, 14],
+    ].findIndex(([a, b]) => n >= 45 + a && n < 45 + b);
   const two = await browser(n => Array(3).fill([20, 60, 20][at(n)] ?? 60));
   await eventually('both are over', () => two.due() > 62);
-  forget(lamps); two.quiet = true; await two.going;
+  forget(lamps);
+  two.quiet = true;
+  await two.going;
   const from = lamps[0].frames.length;
-  await home.post('live/stop', { token: two.token }); await pause(400);
-  assert.ok(lamps[0].frames.slice(from).every(f => f.rgb[RED] > 55), 'it waits before it fades');
+  await home.post('live/stop', { token: two.token });
+  await pause(400);
+  assert.ok(
+    lamps[0].frames.slice(from).every(f => f.rgb[RED] > 55),
+    'it waits before it fades',
+  );
   await eventually('and fades', dark);
   // Forbidden in the middle of it: over at once, and nothing of what was waiting is shown.
   await home.post('lights', { flashing: true });
   const wild = await browser(n => Array(3).fill(n > 40 && n % 8 < 4 ? 250 : 20));
   await eventually('it flashes', () => wild.due() > 70);
-  await home.post('lights', { flashing: false }); forget(lamps);
+  await home.post('lights', { flashing: false });
+  forget(lamps);
   assert.equal((await home.state()).live, false);
   await pause(1500);
   const seen = lamps[0].frames.map(f => f.rgb[RED]);
@@ -270,7 +409,8 @@ test('when nothing may flash, pictures that do are not passed on', async () => {
   assert.equal(wild.ended, 'flashing');
   // A slow rise that comes so late that only its end is seen.
   const late = await browser(n => Array(3).fill(Math.min(255, 7 * Math.max(0, n - 15))));
-  late.quiet = true; await late.going;
+  late.quiet = true;
+  await late.going;
   await eventually('late', () => late.due() > 45);
   assert.deepEqual(await late.send(30, 30), { status: 403, error: 'flashing' });
   await home.post('lights', { flashing: true });
@@ -278,10 +418,15 @@ test('when nothing may flash, pictures that do are not passed on', async () => {
 
 test('after a restart of the server the page hears that it is over', async () => {
   const page = await browser(() => [0, 0, 80]);
-  page.quiet = true; await page.going;
+  page.quiet = true;
+  await page.going;
   await stop(home.server);
   home = await start();
-  const r = await fetch(`${home.url}api/live/pictures?from=0`, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream', 'Live-Token': page.token }, body: new Uint8Array(SIZE) });
+  const r = await fetch(`${home.url}api/live/pictures?from=0`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/octet-stream', 'Live-Token': page.token },
+    body: new Uint8Array(SIZE),
+  });
   assert.deepEqual([r.status, await r.json()], [410, { error: 'over', why: 'unknown' }]);
   const pages = await start('--no-players');
   assert.deepEqual(await pages.post('live/begin', {}), { status: 409, error: 'no players' });

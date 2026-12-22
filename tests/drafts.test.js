@@ -4,7 +4,8 @@ import test from 'node:test';
 
 const stored = new Map();
 globalThis.localStorage = { getItem: k => stored.get(k) ?? null, setItem: (k, v) => stored.set(k, v) };
-const { changesTo, dropDraft, drafts, keepChanges, keepDraft, newDraft, oldChangesTo, ownWork, touch } = await import('../web/app/drafts.js');
+const { changesTo, dropDraft, drafts, keepChanges, keepDraft, newDraft, oldChangesTo, ownWork, touch } =
+  await import('../web/app/drafts.js');
 const { memory, remembered } = await import('../web/app/storage.js');
 const { setOwn } = await import('../web/shared/catalogue.js');
 const { inBrowser } = await import('../web/app/in-browser.js');
@@ -17,34 +18,66 @@ const recipe = (name, ...blocks) => checkRecipe({ id: NEW, name, layers: blocks.
 
 test('unsaved effects are kept, the latest first, each under its own key', () => {
   const [lake, fire] = [newDraft(), newDraft()];
-  keepDraft(lake, recipe('Lake', 'rings')); keepDraft(fire, recipe('Fire', 'fire')); keepDraft(lake, recipe('Lake', 'rings', 'snow'));
-  assert.deepEqual(drafts().map(d => [d.recipe.name, d.recipe.layers.length]), [['Lake', 2], ['Fire', 1]]);
-  assert.deepEqual(drafts()[0], { key: lake, recipe: recipe('Lake', 'rings', 'snow') }, 'as it was, to be gone on with');
+  keepDraft(lake, recipe('Lake', 'rings'));
+  keepDraft(fire, recipe('Fire', 'fire'));
+  keepDraft(lake, recipe('Lake', 'rings', 'snow'));
+  assert.deepEqual(
+    drafts().map(d => [d.recipe.name, d.recipe.layers.length]),
+    [
+      ['Lake', 2],
+      ['Fire', 1],
+    ],
+  );
+  assert.deepEqual(
+    drafts()[0],
+    { key: lake, recipe: recipe('Lake', 'rings', 'snow') },
+    'as it was, to be gone on with',
+  );
   dropDraft(lake);
-  assert.deepEqual(drafts().map(d => d.key), [fire]);
+  assert.deepEqual(
+    drafts().map(d => d.key),
+    [fire],
+  );
   for (let k = 0; k < 50; k++) keepDraft(newDraft(), recipe('Many ' + k, 'snow'));
   assert.deepEqual([drafts().length, drafts()[0].recipe.name], [40, 'Many 49']);
   memory.set({ drafts: [{ key: 'x', recipe: { name: 'Damaged' } }, ...memory.get('drafts')] });
   assert.ok(drafts().every(d => d.key !== 'x'));
 });
 
-test('the list of one\'s own has the saved and the unsaved, the one worked on last first', t => {
+test("the list of one's own has the saved and the unsaved, the one worked on last first", t => {
   t.mock.timers.enable({ apis: ['Date'], now: 1000 });
   memory.set({ drafts: [], tuned: {}, worked: {} });
   const saved = name => ({ id: 'r-' + name.toLowerCase(), name, layers: [{ block: 'rings' }] });
-  setOwn({ recipes: [saved('Old'), saved('Newer')], profiles: [{ id: 'p-1', name: 'Tuned', effect: 'candles', params: {} }] });
+  setOwn({
+    recipes: [saved('Old'), saved('Newer')],
+    profiles: [{ id: 'p-1', name: 'Tuned', effect: 'candles', params: {} }],
+  });
   const list = () => ownWork().map(({ name, unsaved }) => [name, unsaved]);
-  assert.deepEqual(list(), [['Newer', ''], ['Old', '']], 'without what the lab cannot open');
-  keepDraft(newDraft(), recipe('Lake', 'rings')); t.mock.timers.tick(1000);
+  assert.deepEqual(
+    list(),
+    [
+      ['Newer', ''],
+      ['Old', ''],
+    ],
+    'without what the lab cannot open',
+  );
+  keepDraft(newDraft(), recipe('Lake', 'rings'));
+  t.mock.timers.tick(1000);
   keepChanges('r-old', { recipe: { ...recipe('Old', 'rings', 'snow'), id: 'r-old' } });
-  assert.deepEqual(list(), [['Old', 'changed'], ['Lake', 'new'], ['Newer', '']]);
+  assert.deepEqual(list(), [
+    ['Old', 'changed'],
+    ['Lake', 'new'],
+    ['Newer', ''],
+  ]);
   assert.equal(ownWork()[0].recipe.layers.length, 2, 'with its changes');
-  t.mock.timers.tick(1000); touch('r-newer');
+  t.mock.timers.tick(1000);
+  touch('r-newer');
   assert.equal(list()[0][0], 'Newer');
   // What an older version kept as changes to one of ours is an effect of one's own.
   keepChanges('r-hearth', { recipe: { ...recipe('By the Hearth', 'fire'), id: 'r-hearth' } });
   assert.deepEqual([list()[0], changesTo('r-hearth')], [['By the Hearth', 'new'], undefined]);
-  setOwn({}); memory.set({ drafts: [], tuned: {}, worked: {} });
+  setOwn({});
+  memory.set({ drafts: [], tuned: {}, worked: {} });
 });
 
 test('a copy gets a name that is free', () => {
@@ -55,8 +88,11 @@ test('a copy gets a name that is free', () => {
 });
 
 test('in the demo a recipe that is saved goes on under its new id, but not in place of something else', async () => {
-  const demo = inBrowser(); let state;
-  demo.watch(s => { state = s; });
+  const demo = inBrowser();
+  let state;
+  demo.watch(s => {
+    state = s;
+  });
   const lake = recipe('Lake', 'background', 'rings');
   await demo.show(NEW, { recipe: lake });
   const saved = await demo.saveRecipe(lake);
@@ -74,21 +110,36 @@ test('the name in a link is plain text', () => {
 
 test('changes to a show come back, but not to one that was saved anew or removed', () => {
   memory.set({ drafts: [], tuned: {} });
-  const mine = recipe('Lake', 'rings', 'candles'), lake = layers => ({ recipes: [{ id: 'r-lake', name: 'Lake', layers }], profiles: [{ id: 'p-1', name: 'Mine', effect: 'candles', params: { count: 20 } }] });
+  const mine = recipe('Lake', 'rings', 'candles');
+  const lake = layers => ({
+    recipes: [{ id: 'r-lake', name: 'Lake', layers }],
+    profiles: [{ id: 'p-1', name: 'Mine', effect: 'candles', params: { count: 20 } }],
+  });
   setOwn(lake([{ block: 'rings' }]));
-  keepChanges('r-lake', { recipe: { ...mine, id: 'r-lake' } }); keepChanges('candles', { count: 9 }); keepChanges('p-1', { count: 5 });
+  keepChanges('r-lake', { recipe: { ...mine, id: 'r-lake' } });
+  keepChanges('candles', { count: 9 });
+  keepChanges('p-1', { count: 5 });
   assert.equal(changesTo('r-lake').recipe.layers.length, 2);
   assert.deepEqual(drafts(), []);
-  setOwn({ recipes: lake([{ block: 'fire' }]).recipes, profiles: [{ id: 'p-1', name: 'Mine', effect: 'candles', params: { count: 30 } }] });
+  setOwn({
+    recipes: lake([{ block: 'fire' }]).recipes,
+    profiles: [{ id: 'p-1', name: 'Mine', effect: 'candles', params: { count: 30 } }],
+  });
   assert.deepEqual([changesTo('r-lake'), changesTo('p-1'), changesTo('candles')], [undefined, undefined, { count: 9 }]);
   assert.deepEqual(oldChangesTo('p-1'), { count: 5 }, 'they can be asked for');
-  assert.deepEqual(drafts().map(d => [d.recipe.id, d.recipe.name, d.recipe.layers.length]), [[NEW, 'Lake 2', 2]]);
+  assert.deepEqual(
+    drafts().map(d => [d.recipe.id, d.recipe.name, d.recipe.layers.length]),
+    [[NEW, 'Lake 2', 2]],
+  );
   assert.equal(drafts().length, 1, 'only once');
   // What was changed here is what somebody saved meanwhile: nothing is left to keep.
-  memory.set({ drafts: [] }); setOwn(lake([{ block: 'rings' }])); keepChanges('r-lake', { recipe: { ...mine, id: 'r-lake' } });
+  memory.set({ drafts: [] });
+  setOwn(lake([{ block: 'rings' }]));
+  keepChanges('r-lake', { recipe: { ...mine, id: 'r-lake' } });
   setOwn(lake([{ block: 'rings' }, { block: 'candles' }]));
   assert.deepEqual([drafts(), changesTo('r-lake')], [[], undefined]);
-  setOwn(lake([{ block: 'rings' }])); memory.set({ drafts: [] });
+  setOwn(lake([{ block: 'rings' }]));
+  memory.set({ drafts: [] });
   keepChanges('r-lake', { recipe: { ...mine, id: 'r-lake' } });
   setOwn({});
   assert.deepEqual([drafts().length, changesTo('r-lake')], [1, undefined], 'removed meanwhile');
@@ -96,19 +147,70 @@ test('changes to a show come back, but not to one that was saved anew or removed
   assert.equal(changesTo('candles'), undefined);
 });
 
-test('two tabs do not take each other\'s work away', () => {
-  const open = () => remembered('tabs', { list: [], map: {}, deep: { groups: [], rotate: false }, one: { id: 'a' } }, { list: 1, map: 1, deep: 4 });
-  open().set({ list: [{ id: 1, v: 'one' }, { id: 2, v: 'two' }], deep: { groups: [{ id: 'f', shows: ['x'] }], rotate: false } });
-  const A = open(), B = open();
-  A.set({ list: [{ id: 1, v: 'one' }, { id: 2, v: 'two' }, { id: 3, v: 'from A' }], one: { id: 'A', params: {} } });
-  B.set({ list: [{ id: 2, v: 'changed by B' }, { id: 4, v: 'from B' }], map: { b: 1 } });
-  assert.deepEqual(open().get('list'), [{ id: 2, v: 'changed by B' }, { id: 4, v: 'from B' }, { id: 3, v: 'from A' }], 'B removed the first');
-  assert.deepEqual([B.get('one'), open().get('one')], [{ id: 'a' }, { id: 'A', params: {} }], 'what is only for one tab stays');
+test("two tabs do not take each other's work away", () => {
+  const open = () =>
+    remembered(
+      'tabs',
+      { list: [], map: {}, deep: { groups: [], rotate: false }, one: { id: 'a' } },
+      { list: 1, map: 1, deep: 4 },
+    );
+  open().set({
+    list: [
+      { id: 1, v: 'one' },
+      { id: 2, v: 'two' },
+    ],
+    deep: { groups: [{ id: 'f', shows: ['x'] }], rotate: false },
+  });
+  const A = open();
+  const B = open();
+  A.set({
+    list: [
+      { id: 1, v: 'one' },
+      { id: 2, v: 'two' },
+      { id: 3, v: 'from A' },
+    ],
+    one: { id: 'A', params: {} },
+  });
+  B.set({
+    list: [
+      { id: 2, v: 'changed by B' },
+      { id: 4, v: 'from B' },
+    ],
+    map: { b: 1 },
+  });
+  assert.deepEqual(
+    open().get('list'),
+    [
+      { id: 2, v: 'changed by B' },
+      { id: 4, v: 'from B' },
+      { id: 3, v: 'from A' },
+    ],
+    'B removed the first',
+  );
+  assert.deepEqual(
+    [B.get('one'), open().get('one')],
+    [{ id: 'a' }, { id: 'A', params: {} }],
+    'what is only for one tab stays',
+  );
   A.set({ list: [...A.get('list')], map: { a: 1 } });
   assert.deepEqual([A.get('list').map(x => x.id), open().get('map')], [[2, 4, 3], { a: 1, b: 1 }]);
   A.set({ deep: { groups: [{ id: 'f', shows: ['x', 'a'] }], rotate: false } });
-  B.set({ deep: { groups: [{ id: 'f', shows: ['b'] }, { id: 'g', shows: [] }], rotate: true } });
-  assert.deepEqual(open().get('deep'), { groups: [{ id: 'f', shows: ['b', 'a'] }, { id: 'g', shows: [] }], rotate: true });
+  B.set({
+    deep: {
+      groups: [
+        { id: 'f', shows: ['b'] },
+        { id: 'g', shows: [] },
+      ],
+      rotate: true,
+    },
+  });
+  assert.deepEqual(open().get('deep'), {
+    groups: [
+      { id: 'f', shows: ['b', 'a'] },
+      { id: 'g', shows: [] },
+    ],
+    rotate: true,
+  });
 });
 
 test('storage that is damaged, full or cleared', async () => {
@@ -120,28 +222,43 @@ test('storage that is damaged, full or cleared', async () => {
   stored.set('bad', '{"list":[null,{"id":1}]}');
   assert.deepEqual(remembered('bad', { list: [] }).get('list'), [{ id: 1 }]);
   const m = remembered('gone', { list: [] }, { list: 1 });
-  m.set({ list: [{ id: 1 }] }); stored.delete('gone');
+  m.set({ list: [{ id: 1 }] });
+  stored.delete('gone');
   m.set({ list: [{ id: 1 }, { id: 2 }] });
   assert.deepEqual(m.get('list'), [{ id: 1 }, { id: 2 }], 'cleared by somebody: nothing of ours is lost');
-  const setItem = globalThis.localStorage.setItem, demo = inBrowser(); let state;
-  demo.watch(s => { state = s; });
+  const setItem = globalThis.localStorage.setItem;
+  const demo = inBrowser();
+  let state;
+  demo.watch(s => {
+    state = s;
+  });
   const before = state.recipes.length;
-  globalThis.localStorage.setItem = () => { throw new Error('full'); };
+  globalThis.localStorage.setItem = () => {
+    throw new Error('full');
+  };
   try {
     assert.equal(m.set({ list: [{ id: 1 }, { id: 2 }, { id: 3 }] }), false);
     assert.equal(m.set({ list: [{ id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }] }), false);
     assert.equal(m.get('list').length, 4, 'as long as the page is open');
     await assert.rejects(demo.saveRecipe(recipe('Too much', 'snow')), { reason: 'not stored' });
     assert.equal(state.recipes.length, before);
-  } finally { globalThis.localStorage.setItem = setItem; }
+  } finally {
+    globalThis.localStorage.setItem = setItem;
+  }
 });
 
 test('in two tabs of the demo, both effects are kept', async () => {
   stored.clear();
-  const [A, B] = [inBrowser(), inBrowser()]; let state;
-  A.watch(() => {}); B.watch(s => { state = s; });
-  await A.saveRecipe(recipe('First', 'fire')); await A.favourite('candles', true);
-  await B.saveRecipe(recipe('Second', 'stars')); await B.favourite('sea', true);
+  const [A, B] = [inBrowser(), inBrowser()];
+  let state;
+  A.watch(() => {});
+  B.watch(s => {
+    state = s;
+  });
+  await A.saveRecipe(recipe('First', 'fire'));
+  await A.favourite('candles', true);
+  await B.saveRecipe(recipe('Second', 'stars'));
+  await B.favourite('sea', true);
   assert.deepEqual(state.recipes.map(r => r.name).sort(), ['First', 'Second']);
   assert.deepEqual(state.favourites.toSorted(), ['candles', 'sea']);
 });
