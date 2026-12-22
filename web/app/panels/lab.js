@@ -12,13 +12,12 @@ import { PALETTES, recolour, coloursFor } from '../../effects/recipes/palettes.j
 import { surprise } from '../../effects/recipes/surprise.js';
 import { find, shows } from '../catalogue.js';
 import { button, careful, el, slider } from '../dom.js';
-import { dropDraft, drafts, keepDraft, newDraft } from '../drafts.js';
+import { changesTo, dropDraft, drafts, keepDraft, newDraft } from '../drafts.js';
 import { flashes } from '../flashing.js';
 import { has } from '../i18n.js';
 import { thumb } from '../drawn.js';
 import { titleOf } from '../names.js';
 import { NEW } from '../recipes.js';
-import { memory } from '../storage.js';
 
 export const title = 'lab.title';
 
@@ -35,7 +34,7 @@ export function open(box, { connection, page, t, again }) {
   let draft = null, untouched = false; // an unsaved one: its key in drafts.js, and whether chance made it and nobody changed it
   let past = [], ahead = [], dragged = '';        // each { id, draft, recipe }; `dragged`: the slider or colour being changed just now
   let choosing = false, asking = null, adding = false, opened = null;     // which part of the panel is open; `asking`: the name and mood in the form
-  let away = false;                    // something else plays now
+  let away = false, refused = false;   // something else plays now; or what is here must not, for it would flash
   let changed = false;                 // as it was drawn last: whether there is something to save
   let own = false, closed = false;     // `own`: the lab itself is playing something just now
   let surprises = anySeed();
@@ -54,12 +53,13 @@ export function open(box, { connection, page, t, again }) {
   const mine = f => { own = true; try { return f(); } finally { own = false; } };
   const here = () => ({ id, draft, recipe });
   function show(next) {
-    recipe = next; said.textContent = ''; away = false;
+    recipe = next; said.textContent = ''; away = refused = false;
+    body.querySelector('.away')?.remove();
     if (id === NEW) keepDraft(draft ??= newDraft(), next);
     const params = json(next) === json(original()) ? {} : { recipe: next };
     if (page.current().id === id) return mine(() => page.change(params));
     // It may not be played when it flashes and nothing may.
-    mine(() => page.play(id, params)).then(played => { if (!played && recipe === next && !closed) { away = true; draw(); } });
+    mine(() => page.play(id, params)).then(played => { if (!played && recipe === next && !closed) { away = refused = true; draw(); } });
   }
   /** One step that can be undone. While `what` is being dragged, all of it is one step. */
   function edit(next, what = '') {
@@ -98,6 +98,7 @@ export function open(box, { connection, page, t, again }) {
   }
   /** Works on what plays. */
   function adopt(show) {
+    refused = false;
     ({ id } = show); recipe = recipeOf(show);
     draft = id === NEW ? drafts().find(d => json(d.recipe) === json(recipe))?.key ?? null : null;
     past = []; ahead = []; dragged = ''; asking = opened = null; choosing = adding = away = untouched = false;
@@ -244,17 +245,21 @@ export function open(box, { connection, page, t, again }) {
   }
   /** Where to begin: chance, nothing, or something that is there already. */
   function chooser() {
-    const kept = drafts().filter(d => !(recipe && d.key === draft)).slice(0, 3);
+    const kept = drafts().filter(d => !(recipe && d.key === draft));
     const ready = shows().filter(s => recipeOf({ effect: s.effect, base: s.params }));
     return [el('p', { className: 'note' }, t('lab.intro')), el('div', { className: 'row' },
-      mark(button(t('lab.surprise'), surpriseMe, 'plain main'), 'surprise'), button(t('lab.empty'), empty), button(t('lab.import'), importFile),
-      ...kept.map(d => button(t('lab.go_on', { name: d.recipe.name }), () => begin(d.recipe, { key: d.key })))),
+      mark(button(t('lab.surprise'), surpriseMe, 'plain main'), 'surprise'), button(t('lab.empty'), empty), button(t('lab.import'), importFile)),
+    ...(kept.length ? [el('h3', {}, t('lab.unsaved')), el('div', { className: 'blocks drafts' }, ...kept.map(unsaved))] : []),
     el('h3', {}, t('lab.start_from')), el('div', { className: 'blocks' }, ...ready.map(s => el('button', { type: 'button', onclick: () => take(s.id) }, thumb(s), el('b', {}, titleOf(s.id)))))];
   }
 
+  /** A draft: how it looks and what it is made of, for many are called the same. */
+  const unsaved = ({ key, recipe: one }) => el('div', {},
+    el('button', { type: 'button', onclick: () => begin(one, { key }) }, thumb({ id: NEW, name: one.name, effect: fromRecipe(one), params: {} }), el('b', {}, one.name), el('small', {}, one.layers.map(nameOf).reverse().join(', '))),
+    iconButton('close', t('lab.forget', { name: one.name }), () => { dropDraft(key); draw(); }));
   /** One of those that are there already. */
   async function take(wanted) {
-    if (await mine(() => page.play(wanted, memory.get('tuned')[wanted] || {})) === false) return;
+    if (await mine(() => page.play(wanted, changesTo(wanted) || {})) === false) return;
     adopt(page.current()); draw();
   }
 
@@ -332,9 +337,11 @@ export function open(box, { connection, page, t, again }) {
   }
   /** Something else plays: back to the work, or on with what plays, if that is made of layers, too. */
   function elsewhere() {
-    const now = page.current(), buttons = [button(t('lab.back', { name: workName() }), () => { show(recipe); draw(); })];
-    if (recipeOf(now)) buttons.push(button(t('lab.take', { name: now.id === NEW ? recipeOf(now).name : titleOf(now.id) }), () => { adopt(page.current()); draw(); }));
-    return el('div', { className: 'away' }, el('p', {}, t('lab.away')), el('div', { className: 'row' }, ...buttons));
+    const now = page.current(), theirs = recipeOf(now), name = theirs && (now.id === NEW ? theirs.name : titleOf(now.id)), alike = name === workName();
+    const buttons = refused ? [] : [button(alike ? t('lab.back_mine') : t('lab.back', { name: workName() }), () => { show(recipe); draw(); })];
+    // The same one in another state is a step like any other, and can be undone.
+    if (theirs) buttons.push(button(alike ? t('lab.take_playing') : t('lab.take', { name }), () => { const one = page.current(), step = one.id === id ? [...past, here()] : [], key = refused ? draft : null; adopt(one); past = step; draft ??= key; draw(); }));
+    return el('div', { className: 'away' }, el('p', {}, t(refused ? 'lab.flashes' : 'lab.away')), el('div', { className: 'row' }, ...buttons));
   }
   function draw(focus = document.activeElement?.dataset.focus) {
     pictures.clear(); wrong.replaceChildren();
@@ -357,8 +364,9 @@ export function open(box, { connection, page, t, again }) {
   }
 
   /** What plays was changed elsewhere: by a link, another phone, or the favourites taking turns. */
-  function follow(now) {
+  function follow(now, why) {
     if (own || !recipe) return;
+    refused = why === 'flashing' && now.id === id;
     // Removed, here or elsewhere: it goes on as one that nobody has saved.
     if (!find(id)) rename(NEW);
     const same = now.id === id && json(recipeOf(now)) === json(recipe);

@@ -12,12 +12,13 @@ const TURN_S = [120, 180];
 const FIRST = { id: 'old_lights', params: {} };
 
 export function inBrowser() {
-  const kept = remembered('magic-fairy-tree-demo', { show: FIRST, last: FIRST, groups: { groups: [], rotate: false }, profiles: [], recipes: [], brightness: 100, flashing: true });
+  const kept = remembered('magic-fairy-tree-demo', { show: FIRST, last: FIRST, groups: { groups: [], rotate: false }, profiles: [], recipes: [], brightness: 100, flashing: true }, { groups: 4, profiles: 1, recipes: 1 });
   const own = () => ({ profiles: kept.get('profiles'), recipes: kept.get('recipes') });
   setOwn(own());
+  let stored = true;
   const book = openBook({ groups: kept.get('groups'), ...own() }, { find, shows, save(what) {
-    if (what === 'groups') return kept.set({ groups: book.kept() });
-    kept.set({ [what]: book[what]() });
+    stored = kept.set({ [what]: what === 'groups' ? book.kept() : book[what]() });
+    book.take({ [what]: kept.get(what) });                  // with what another tab has added
     setOwn(own());
   } });
   // A visit always starts with something to see.
@@ -59,6 +60,8 @@ export function inBrowser() {
       turn(); changed();
     }, wait);
   }
+  /** Whether this browser really keeps what was just saved. If not, a new one is not there either. */
+  function mustBeStored(saved, isNew) { if (stored) return; if (isNew) book.remove(saved); changed(); refuse('not stored'); }
   const refuse = reason => { throw Object.assign(new Error(reason), { reason }); };
   /** Profiles and recipes are measured one after the other, without holding up the picture. */
   let measuring = null;
@@ -98,6 +101,7 @@ export function inBrowser() {
     async saveProfile(profile) {
       const before = kept.get('show'), on = before.id === null ? null : find(before.id), settings = on && { ...settingsOf(on), ...before.params };
       const saved = book.saveProfile(profile) ?? refuse('name'), now = find(saved);
+      mustBeStored(saved, profile.id === undefined);
       // The same as on the server: the picture goes on under the new name.
       if (saved === before.id) kept.set({ show: { id: saved, params: Object.keys(before.params).length ? asShow(settings, now) : {} } });
       else if (on?.effect === now.effect && same(settings, settingsOf(now))) kept.set({ show: { id: saved, params: {} } });
@@ -109,12 +113,13 @@ export function inBrowser() {
       const { id, params } = kept.get('show'), on = id === null ? null : find(id);
       const before = on && { ...settingsOf(on), ...tidy(params, on.effect.defaults) }.recipe;
       const saved = book.saveRecipe(recipe) ?? refuse('recipe');
+      mustBeStored(saved, saved !== recipe.id);
       // The same as on the server: the picture goes on under its own id from now on.
       if (same(before?.layers, find(saved).params.recipe.layers)) kept.set({ show: { id: saved, params: {} } });
       measure(); changed();
       return saved;
     },
-    async saveGroup(group) { const saved = book.saveGroup(group) ?? refuse('name'); changed(); return saved; },
+    async saveGroup(group) { const saved = book.saveGroup(group) ?? refuse('name'); mustBeStored(saved, group.id === undefined); changed(); return saved; },
     async remove(id) {
       const show = kept.get('show'), of = show.id === id ? find(id) : null;
       if (!book.remove(id)) refuse('unknown');

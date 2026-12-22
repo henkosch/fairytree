@@ -215,6 +215,9 @@ span.thumb{overflow:hidden}
 @media (max-width:400px){.blocks b{font-size:14px}}
 .blocks small{grid-column:2}
 .blocks b:last-child{align-self:center;grid-row:1/3}
+.drafts>div{position:relative;display:grid}
+.drafts>div>button:first-child{padding-right:40px}
+.blocks.drafts .round{position:absolute;right:0;top:0;grid-template-columns:none;width:44px;border-radius:50%;color:var(--muted);border:0;background:none;padding:0;display:grid;place-items:center}
 .what{font-size:15px;margin-bottom:6px}
 .choices{display:flex;flex-wrap:wrap;gap:6px}
 .choices .chip{min-height:40px;padding:0 13px;font-size:14px}

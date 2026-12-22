@@ -5,6 +5,7 @@
  */
 import { TEMPO, atTempo, changed, colours, fromHex, limits, numbers, seeds, settings, tempo, toHex } from './settings.js';
 import { el, slider } from './dom.js';
+import { keepChanges, oldChangesTo } from './drafts.js';
 import { memory } from './storage.js';
 import { has } from './i18n.js';
 import { profileBar } from './profile-bar.js';
@@ -54,6 +55,9 @@ export function open(box, { connection, view, page, t }) {
     if (show.id === null) return box.replaceChildren(el('p', { className: 'note' }, page.title(null)));
     const own = show.effect.defaults, now = settings(show), parts = [];
     offered = ''; keepBar();
+    // Somebody saved it anew since: then the changes from before wait until they are asked for.
+    const old = !Object.keys(show.params).length && oldChangesTo(show.id);
+    if (old) parts.push(el('div', { className: 'away' }, el('p', {}, t('tuning.old_changes')), el('div', { className: 'row' }, el('button', { type: 'button', className: 'plain', textContent: t('tuning.old_again'), onclick: () => { change(old); draw(); } }), el('button', { type: 'button', className: 'plain', textContent: t('tuning.old_forget'), onclick: () => { keepChanges(show.id, {}); draw(); } }))));
 
     const tints = colours(own).map(key => {
       const input = el('input', { type: 'color', value: toHex(now[key]) });
