@@ -15,8 +15,14 @@ const SEARCH_MS = 3000, ASK_MS = 1500, BLINK_S = 4;
 let opened = 0;                  // each tree has one of these: their revisions must differ
 
 const isAddress = a => typeof a === 'string' && /^[\w.:-]{1,100}$/.test(a);
-/** A driver's steps for its lights, by language, as far as they are texts. */
-const helpOf = help => Object.fromEntries(Object.entries(help ?? {}).map(([language, steps]) => [language, [steps].flat().filter(step => typeof step === 'string')]).filter(([, steps]) => steps.length));
+/** A driver's steps for its lights, by language, as far as they are texts. Without a language it is taken for English.
+ * Whatever somebody's own driver has there, it must not keep the others from being set up. */
+function helpOf(driver) {
+  try {
+    const { help } = driver, byLanguage = typeof help === 'string' || Array.isArray(help) ? { en: help } : help ?? {};
+    return Object.fromEntries(Object.entries(byLanguage).map(([language, steps]) => [language, [steps].flat().filter(step => typeof step === 'string')]).filter(([, steps]) => steps.length));
+  } catch (e) { return {}; }
+}
 
 /** What a person can say about how the strings are wound: the settings of
  * naturalTree. What they did not say about the direction the scan asks later. */
@@ -46,7 +52,7 @@ export async function openSetup({ strings, layout, tree, apply, elsewhere = () =
   const present = () => ({
     revision: `${born}-${saves}-${strings().length}-${createHash('sha256').update(JSON.stringify(layout())).digest('hex').slice(0, 12)}`,
     strings: strings(),
-    drivers: drivers.map(({ id, name, settings, help }) => ({ id, name, settings, help: helpOf(help) })),
+    drivers: drivers.map(driver => ({ id: driver.id, name: driver.name, settings: driver.settings, help: helpOf(driver) })),
     wound: layout()?.wound ?? null, measured: isMeasured(),
     unmeasured: (layout()?.strings ?? []).flatMap((s, i) => (s.guessed ? [i] : [])),
   });
@@ -96,14 +102,17 @@ export async function openSetup({ strings, layout, tree, apply, elsewhere = () =
     // Not one of ours yet, so nobody plays on it.
     const light = await driverOf(config).open(config);
     if (!(await light.health({ timeout: ASK_MS })).ok) { light.close(); return false; }
+    // Saved meanwhile: then its player has it, and nobody may switch it off any more.
+    const taken = () => !!elsewhere(config) || strings().some(s => s.driver === config.driver && s.address === config.address);
     blinking = blinking.catch(() => {}).then(async () => {
       try {
+        if (taken()) return;
         await light.start();
-        for (const end = now() + BLINK_S; now() < end;) {
+        for (const end = now() + BLINK_S; now() < end && !taken();) {
           light.paint(new Uint8Array(light.leds * 3).fill(Math.floor((end - now()) * 4) % 2 ? 0 : 160));
           await sleep(100);
         }
-        await light.stop();
+        if (!taken()) await light.stop();
       } finally { light.close(); }
     });
     blinking.catch(e => log('blinking failed:', e.message));

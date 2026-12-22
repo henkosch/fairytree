@@ -85,6 +85,8 @@ export function open(box, { connection, view, page, t }) {
   function add({ driver, address, id, leds, name, tree }) {
     draft.strings.push({ driver, name: '', kind: name || '', guessed: true, ...(tree && { tree, move: true }), ...(address ? { address } : {}), ...(id ? { id } : {}), leds: leds || null });
     said = ''; bad = -1; helpOpen = addOpen = false; draw(); preview();
+    // It joins the list further up, which a phone does not show at the time.
+    box.querySelector('.setup-list').lastElementChild.scrollIntoView({ block: 'nearest' });
   }
   async function blink(string) {
     try { await connection.setup.blink({ ...string, leds: string.leds || UNKNOWN_LEDS }); said = ''; } catch (e) { said = t(e.refused ? 'setup.no_blink' : 'setup.no_answer'); }
@@ -279,7 +281,7 @@ export function open(box, { connection, view, page, t }) {
     box.replaceChildren(field ?? '',
       section('setup.lights',
         said === t('setup.changed') ? warning : null,
-        el('p', { className: 'note' }, t(draft.strings.length ? 'setup.lights_note' : draft.had ? 'setup.lights_gone' : 'setup.lights_none')),
+        el('p', { className: 'note' }, t(draft.strings.length ? 'setup.lights_note' : draft.had ? 'setup.lights_gone' : 'setup.lights_none'), draft.strings.length && !draft.keep ? ' ' + t('setup.lights_dots') : ''),
         el('ul', { className: 'setup-list' }, ...draft.strings.map(stringRow)),
         el('h4', {}, t('setup.real')),
         el('p', { className: 'note' }, t('setup.real_note')),

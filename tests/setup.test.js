@@ -56,6 +56,13 @@ test('the search finds the lights, and one can be made to blink', { timeout: 120
 });
 
 test('saving puts the strings on the tree at once, with a tree wound like theirs', { timeout: 120000 }, async () => {
+  // One of them still blinks: the end of that must not switch it off again.
+  forget(lamps);
+  assert.equal((await tree.post('setup/blink', entry(two))).status, 200);
+  await eventually('it blinks', () => two.frames.length > 0);
+  let off = 0;
+  const hear = two.packet;
+  two.packet = function (p) { hear.call(this, p); if (p[3] === 0xb1 && !p[4]) off++; };
   const answer = await save({ strings: [entry(one, ' Low '), entry(two)], wound: { from: 'top', turns: 5, clockwise: true, junk: 1 } });
   assert.equal(answer.status, 200);
   assert.deepEqual(answer.wound, { turns: 5, from: 'top', stacked: false, clockwise: true });
@@ -63,6 +70,9 @@ test('saving puts the strings on the tree at once, with a tree wound like theirs
   await eventually('both play', () => lamps.every(flowing));
   const state = await tree.playing();
   assert.deepEqual(state.strings.map(s => [s.driver, s.name, s.leds, s.points]), [['govee', 'Low', 200, 200], ['govee', '', 200, 200]]);
+  await new Promise(r => setTimeout(r, 4500));
+  delete two.packet;
+  assert.equal(off, 0);
   assert.equal(state.set_up, true);
   assert.deepEqual(saved('strings'), [entry(one, 'Low'), entry(two, '')]);
   const layout = await (await fetch(tree.url + 'api/layout')).json();
