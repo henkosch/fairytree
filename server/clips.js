@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { send } from './http.js';
+import { log } from './log.js';
 
 const CLIPS = path.join(import.meta.dirname, '..', 'web', 'clips');
 const FFMPEG = process.env.FFMPEG || 'ffmpeg';
@@ -27,15 +28,16 @@ export function saveClip(req, res, id) {
   let size = 0;
   req.on('data', d => { size += d.length; if (size > 50e6) req.destroy(); });
   req.pipe(out);
+  out.on('error', e => { log('clip not saved:', e.message); send(res, 500, { error: 'could not save' }); });
   out.on('finish', async () => {
     try {
       await ffmpeg(['-i', raw, '-vf', 'fps=30,scale=360:-2', '-c:v', 'libx264', '-preset', 'slow', '-crf', '24',
         '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-an', path.join(CLIPS, id + '.mp4')]);
       await ffmpeg(['-ss', '2', '-i', raw, '-frames:v', '1', '-vf', 'scale=360:-2', '-q:v', '4', path.join(CLIPS, id + '.jpg')]);
-      console.log(new Date().toLocaleTimeString(), 'clip', id, Math.round(fs.statSync(path.join(CLIPS, id + '.mp4')).size / 1024) + ' kB');
+      log('clip', id, Math.round(fs.statSync(path.join(CLIPS, id + '.mp4')).size / 1024) + ' kB');
       send(res, 200, { ok: true });
     } catch (e) {
-      console.log('clip failed:', id, e.message);
+      log('clip failed:', id, e.message);
       send(res, 500, { error: 'could not convert' });
     } finally { fs.rm(raw, () => {}); }
   });
