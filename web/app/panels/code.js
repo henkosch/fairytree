@@ -5,7 +5,7 @@
  * never gets it. What came with a link or a file is shown, but does not run
  * before its reader says so.
  */
-import { strings } from '../../effects/draw.js';
+import { stringsOf } from '../../effects/draw.js';
 import { shows } from '../catalogue.js';
 import { button, el } from '../dom.js';
 import { thumb } from '../drawn.js';
@@ -246,7 +246,7 @@ export function open(box, { connection, view, page, t, wish }) {
     try {
       const [now, original] = await Promise.all([pictures(one), pictures(own)]), was = (await own.ready).defaults;
       if (!now || !original || mine !== turn || closed) return;
-      const answer = text === work.original ? false : task.look({ pictures: now, original, places: strings().flat(), defaults: made.defaults, was });
+      const answer = text === work.original ? false : task.look({ pictures: now, original, places: stringsOf(layout).flat(), defaults: made.defaults, was });
       if (answer === true) return solved(n);
       // Whoever solved it only plays with it now.
       const hint = isDone(n) ? null : meaning.afterReturn(text) ? { key: 'after_return' } : answer || null;

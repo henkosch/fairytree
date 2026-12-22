@@ -115,7 +115,7 @@ const soon = () => new Promise(r => setTimeout(r, 20));
 
 test('the tree plays the pictures a little ahead, and the last one stays when there is no newer', async () => {
   const box = fakeBox((f, i, p) => (p.dark ? 0 : 10 * f + i)), stream = streamOf(box, {}, () => assert.fail()), at = (f, string) => stream.effect.colors(f / 30, { string });
-  assert.deepEqual(at(0, 1), [[0, 0, 0], [0, 0, 0]], 'nothing yet');
+  assert.equal(at(0, 1), null, 'nothing yet: what was before goes on');
   await soon();
   assert.deepEqual([at(0, 1), at(0, 2), at(1, 1)], [[[0, 1, 2], [3, 4, 5]], [[6, 7, 8]], [[10, 11, 12], [13, 14, 15]]]);
   await soon();

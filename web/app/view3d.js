@@ -4,12 +4,13 @@
  *   view.setLayout(layout);
  *   view.play(effect, params);
  *
- * The lights show at once; the fir grows around them as it gets ready
- * (tree3d/fir.js), so the page never waits for it.
+ * The first tree shows its lights at once; the fir grows around them as it gets
+ * ready (tree3d/fir.js), so the page never waits for it. Another tree takes the
+ * place of the one before when it has grown; until then that one plays on.
  */
 import * as THREE from '../vendor/three/three.module.min.js';
 import { OrbitControls } from '../vendor/three/OrbitControls.js';
-import { drawer, strings, useTree } from '../effects/draw.js';
+import { drawer, stringsOf, useTree } from '../effects/draw.js';
 import { FOLIAGE, LIGHTS, TONE, createLight } from './tree3d/light.js';
 import { CENTER, HEIGHT, TINT_SCALE, fit, tinted } from './tree3d/fir.js';
 import { createBulbs } from './tree3d/bulbs.js';
@@ -17,6 +18,7 @@ import { factor } from './dimmer.js';
 
 const FPS = 30;                   // the strings get this many frames a second, so the picture steps the same way
 const SWITCH_S = 1, TUNE_S = 0.4; // blending into another effect (as on the real tree), and into new settings
+const FADE_MS = 400;              // from one tree to another
 const WALL_GAIN = 0.0035;
 const FOV = 42;
 
@@ -104,60 +106,84 @@ export function createView(box) {
     thin();
     last?.();
   }
-  // While a tree only changes a little, as under a slider, the one before stands
-  // until the new one has grown, so the picture does not flicker.
+  // The fir before stands until the new one has grown. What grows behind it is
+  // handed to the graphics card already, piece by piece, but none of it is drawn.
   let standing = [], growing = [];
   function add(geometry, material) {
     const seen = new THREE.Mesh(geometry, material), hidden = new THREE.Mesh(geometry, hide);
     scene.add(seen); occluders.add(hidden); growing.push(seen, hidden);
-    seen.position.y = hidden.position.y = tree.base; seen.visible = hidden.visible = !standing.length;
+    seen.position.y = hidden.position.y = (coming ?? up).looks.base;
   }
   function fell(meshes) { for (const m of meshes) { m.parent.remove(m); m.geometry.dispose(); } }
   function grownUp() {
-    fell(standing);
-    for (const m of growing) m.visible = true;
-    standing = growing; growing = []; moved = true;
+    const next = coming;
+    if (next) { fade(); putUp(next); box.classList.remove('growing'); }
+    fell(standing); standing = growing; growing = [];
+    thin();
+    next?.play?.();
   }
   function thin() {
-    for (const m of [...standing, ...growing]) if (m.geometry.attributes.nearW) m.geometry.setDrawRange(0, 3 * Math.ceil(m.geometry.attributes.position.count / 3 * share));
+    const drawn = g => (g.attributes.nearW ? 3 * Math.ceil(g.attributes.position.count / 3 * share) : Infinity), behind = coming || standing.length;
+    for (const m of standing) m.geometry.setDrawRange(0, drawn(m.geometry));
+    for (const m of growing) m.geometry.setDrawRange(0, behind ? 0 : drawn(m.geometry));
     moved = true;
   }
 
   // ------------------------------------------------------------- the LEDs
-  let sizes = [], bulbs = null, lit = null, ledPicture = null, worker = null, grown = null;
   /** How it looks: `kind` is one of FIRS (tree3d/fir.js) or 'none' for the lights
    * alone, `high` its height (tree3d/fir.js, fit), `base` how high above the floor it stands. */
   const USUAL = { kind: 'nordmann', baubles: true, high: HEIGHT, base: 0 };
-  let tree = USUAL, shape = null;
-  /** Puts up another tree. `leds` as useTree makes them: for every string the
-   * [height, angle, x, y, z] of its LEDs. */
-  function setLeds(leds) {
-    const bare = tree.kind === 'none', placed = fit(leds, bare ? { high: tree.high } : tree), count = leds.flat().length, before = shape;
-    sizes = leds.map(s => s.length); shape = { ...placed.shape, base: tree.base };
-    light.setTree(placed.shape, placed.leds, { base: tree.base, needles: !bare });
-    if (bulbs) { scene.remove(bulbs.object); bulbs.dispose(); ledPicture.dispose(); }
-    bulbs = createBulbs(placed.leds, camera, depthPicture.depthTexture, { bare });
-    bulbs.object.position.y = tree.base;
-    putTable(tree.base);
-    scene.add(bulbs.object);
-    lit = new Float32Array(count * 3);
-    // Every LED's colour, for the needles right next to it.
-    ledPicture = new THREE.DataTexture(new Uint8Array(count * 4), count, 1, THREE.RGBAFormat);
-    ledPicture.magFilter = ledPicture.minFilter = THREE.NearestFilter;
-    firMaterial.uniforms.uLed.value = ledPicture; firMaterial.uniforms.uLeds.value = count;
-    resize();
+  // The tree in the picture, and the one that takes its place when it has grown.
+  let up = null, coming = null, worker = null, grown = null;
 
+  function treeOf(layout, looks) {
+    const leds = stringsOf(layout), bare = looks.kind === 'none', { shape, leds: places } = fit(leds, bare ? { high: looks.high } : looks), count = places.flat().length;
+    const bulbs = createBulbs(places, camera, depthPicture.depthTexture, { bare });
+    bulbs.object.position.y = looks.base;
+    // Every LED's colour, for the needles right next to it.
+    const ledPicture = new THREE.DataTexture(new Uint8Array(count * 4), count, 1, THREE.RGBAFormat);
+    ledPicture.magFilter = ledPicture.minFilter = THREE.NearestFilter;
+    return { layout, looks, bare, shape, places, count, sizes: leds.map(s => s.length), bulbs, ledPicture, lit: new Float32Array(count * 3) };
+  }
+  function drop(one) { scene.remove(one.bulbs.object); one.bulbs.dispose(); one.ledPicture.dispose(); }
+  function setLayout(layout, { atOnce = false, ...looks } = {}) {
+    const next = treeOf(layout, { ...USUAL, ...looks });
     worker?.terminate();
-    worker = null; waiting.length = 0; shown = null;
+    worker = null; waiting.length = 0;
     fell(growing); growing = [];
-    const alike = before && ['top', 'radius', 'base'].every(k => Math.abs(shape[k] - before[k]) < 0.15);
-    if (bare || !alike) { fell(standing); standing = []; }
-    if (bare) { grown = Promise.resolve(); return; }
+    if (coming) drop(coming);
+    coming = null;
+    const whole = up && (up.bare || standing.length);
+    if (whole && !next.bare && !(atOnce && standing.length)) coming = next; else putUp(next);
+    box.classList.toggle('growing', !!coming);
+    if (next.bare) { fell(standing); standing = []; grown = Promise.resolve(); return; }
     grown = new Promise(done => {
       worker = new Worker(new URL('./tree3d/fir-worker.js', import.meta.url), { type: 'module' });
       worker.onmessage = ({ data }) => { waiting.push(data === 'grown' ? { last() { worker.terminate(); worker = null; grownUp(); done(); } } : data); };
-      worker.postMessage({ shape: placed.shape, leds: bulbs.places, dress: { kind: tree.kind, baubles: tree.baubles } });
+      worker.postMessage({ shape: next.shape, leds: next.bulbs.places, dress: { kind: next.looks.kind, baubles: next.looks.baubles } });
     });
+  }
+  /** From now on this is the tree in the picture, and the one the effects draw on. What plays goes on. */
+  function putUp(next) {
+    useTree(next.layout);
+    if (up) drop(up);
+    up = next; coming = null;
+    light.setTree(up.shape, up.places, { base: up.looks.base, needles: !up.bare });
+    scene.add(up.bulbs.object);
+    putTable(up.looks.base);
+    firMaterial.uniforms.uLed.value = up.ledPicture; firMaterial.uniforms.uLeds.value = up.count;
+    resize();
+    shown = shownFrame = leaving = null;
+    if (playing) playing.draw = drawers(playing.effect, playing.params);
+  }
+  /** What the canvas shows at this moment lies over it and fades away. */
+  function fade() {
+    const { canvas } = renderer.getContext(), still = document.createElement('canvas');
+    if (before || !canvas.width) return;
+    still.className = 'fading'; still.width = canvas.width; still.height = canvas.height;
+    still.getContext('2d').drawImage(canvas, 0, 0);
+    canvas.after(still);
+    still.animate([{ opacity: 1 }, { opacity: 0 }], { duration: FADE_MS, easing: 'ease-in-out' }).onfinish = () => still.remove();
   }
   /** A small tree stands on a table, not on the floor. */
   let table = [];
@@ -170,6 +196,7 @@ export function createView(box) {
     }
   }
   function paint(pictures) {
+    const { sizes, lit, bulbs, ledPicture } = up;
     let i = 0;
     sizes.forEach((size, s) => {
       for (let k = 0; k < size; k++, i++) {
@@ -205,7 +232,7 @@ export function createView(box) {
   // the clock of performance.now(). `leaving` is what it is blending out of.
   let playing = null, leaving = null, pausedAt = null, shown = null, shownFrame = null;
   const clock = () => (pausedAt ?? performance.now()) / 1000;
-  const drawers = (effect, params) => sizes.map((_, s) => drawer(effect, params, s + 1));
+  const drawers = (effect, params) => up.sizes.map((_, s) => drawer(effect, params, s + 1));
   const frameOf = show => { const t = Math.floor(Math.max(0, clock() - show.start) * FPS) / FPS; return show.draw.map(draw => draw(t)); };
 
   function resume() {
@@ -216,9 +243,15 @@ export function createView(box) {
   }
   /** Plays an effect. Another one blends in over a second and starts at
    * `at` seconds; the same one takes over the new settings where it is now,
-   * unless `at` moves it. A paused picture goes on. */
+   * unless `at` moves it. A paused picture goes on. One that was worked out
+   * for certain strings (`leds`, how many LEDs each has) waits for its tree. */
   function play(effect, params = {}, { at, blend } = {}) {
     if (pausedAt !== null) resume();
+    if (coming) {
+      const asked = clock(), waits = effect.leds?.join() === coming.sizes.join();
+      coming.play = waits ? () => play(effect, params, { at: at === undefined ? at : at + clock() - asked, blend }) : null;
+      if (waits) return;
+    }
     const same = playing?.effect === effect, next = { effect, params, draw: drawers(effect, params) };
     next.start = at === undefined && same ? playing.start : clock() - (at || 0);
     // Tapped again while still blending: go on from the picture as it is. While
@@ -232,7 +265,12 @@ export function createView(box) {
     if (!dims() && frame === shownFrame) return false;
     shownFrame = frame;
     let pictures = frameOf(playing);
-    if (leaving) {
+    if (pictures.includes(null)) {
+      // A program in a box that has no picture yet: what was before goes on.
+      if (!leaving) return false;
+      leaving.from = clock();
+      pictures = leaving.picture || frameOf(leaving);
+    } else if (leaving) {
       const w = leaving.lasts > 0 ? Math.min(1, (clock() - leaving.from) / leaving.lasts) : 1, keep = 1 - w * w * (3 - 2 * w);
       if (keep <= 0) leaving = null;
       else {
@@ -260,7 +298,7 @@ export function createView(box) {
   function loop(now) {
     wanted = visible ? requestAnimationFrame(loop) : 0;
     const turned = controls.update();
-    if (!bulbs || !(step() || turned || moved || waiting.length)) return;
+    if (!up || !(step() || turned || moved || waiting.length)) return;
     moved = false;
     renderer.setRenderTarget(depthPicture); renderer.render(occluders, camera); renderer.setRenderTarget(null);
     renderer.render(scene, camera);
@@ -285,11 +323,13 @@ export function createView(box) {
     }
     measureAgain();
   }
+  let sized = '';
   function resize() {
     const w = before ? FILM.width : box.clientWidth, h = before ? FILM.height : box.clientHeight;
-    if (!w || !h || !bulbs) return;
-    renderer.setPixelRatio(before ? 1 : ratios[rung]);
-    renderer.setSize(w, h, false);
+    if (!w || !h || !up) return;
+    const size = [w, h, before ? 1 : ratios[rung]];
+    // Setting the size wipes the canvas, even if it is the same.
+    if (size.join() !== sized) { renderer.setPixelRatio(size[2]); renderer.setSize(w, h, false); sized = size.join(); }
     camera.aspect = w / h;
     // On a narrow screen look wider, so the whole tree stays in the picture.
     const half = Math.tan(FOV * Math.PI / 360) * Math.max(1, 0.72 / camera.aspect);
@@ -298,7 +338,7 @@ export function createView(box) {
     // The depth picture for the rays: half the resolution is plenty.
     const ratio = renderer.getPixelRatio(), dw = Math.max(2, Math.round(w * ratio / 2)), dh = Math.max(2, Math.round(h * ratio / 2));
     depthPicture.setSize(dw, dh);
-    bulbs.resize(h * ratio / (2 * half), dw, dh);
+    up.bulbs.resize(h * ratio / (2 * half), dw, dh);
     moved = true;
   }
   new ResizeObserver(resize).observe(box);
@@ -309,15 +349,11 @@ export function createView(box) {
   }).observe(box);
 
   return {
-    play, setLeds,
+    play,
     /** Another tree: { strings: [{ points: [[x, y, z], ...] }, ...] }, and how it looks: any of { kind, baubles,
-     * high, base }, see USUAL. What plays goes on, on the new one. */
-    setLayout(layout, looks = {}) {
-      useTree(layout);
-      tree = { ...USUAL, ...looks };
-      setLeds(strings());
-      if (playing) { playing.draw = drawers(playing.effect, playing.params); leaving = null; shownFrame = null; }
-    },
+     * high, base }, see USUAL. What plays goes on: on the one before until the new one has grown. With
+     * `atOnce`, for a slider, the new lights hang in the fir before until then. */
+    setLayout,
     /** Resolves when the fir has grown. */
     ready: () => grown,
     /** Seconds since the playing effect started. */

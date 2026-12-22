@@ -238,17 +238,18 @@ async function askLayout() {
   mine = { of, layout };
   return true;
 }
-function putUp() {
+function putUp(atOnce = false) {
   const { layout, looks } = pictureOf(screen);
-  view.setLayout(layout ?? mine.layout ?? livingRoom, looks);
+  view.setLayout(layout ?? mine.layout ?? livingRoom, { ...looks, atOnce });
 }
 /** Shows another tree, or another kind of fir. The real tree hears nothing of it:
  * while the picture is not its own, what is chosen stays on the screen. `keep`:
  * for the next visit, too. */
 function showTree(changes, keep = true) {
+  const slides = screen.tree === 'own' && !!changes.own;
   screen = tidyScreen({ ...screen, ...changes });
   if (keep) memory.set({ screen });
-  if (!ownPicture() || mine.of === connection) putUp(); else page.ownTree();
+  if (!ownPicture() || mine.of === connection) putUp(slides); else page.ownTree();
   if (state?.flashing === false) stopFlashing();
   for (const tell of treeWatchers) tell();
   if (guest?.passing) playing.again();

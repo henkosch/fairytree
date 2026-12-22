@@ -18,7 +18,7 @@ function seenColours(seen, sizes) {
   const pictures = [];
   let at = 0;
   for (const size of sizes) pictures.push(seen.slice(at, at += size).map(n => TINTS[Math.min(2, n)]));
-  return { id: 'scan-seen', defaults: {}, colors: (t, p) => pictures[p.string - 1] };
+  return { id: 'scan-seen', defaults: {}, leds: sizes, colors: (t, p) => pictures[p.string - 1] };
 }
 
 export function open(box, { connection, view, page, t }) {
