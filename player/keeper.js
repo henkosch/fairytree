@@ -33,20 +33,25 @@ const sameId = (real, ours) => !!real && !!ours && String(real).toLowerCase().en
 export async function keep(configs, { layout = null, show, save = () => {}, pace: ownPace = {} }) {
   const pace = { ...PACE, ...ownPace }, drivers = await findDrivers(log);
   let closing = false;
-  const strings = configs.map((config, i) => ({
-    n: i + 1, config, light: null, session: undefined, player: null, ended: null, ready: false,
+  const unasked = () => ({
     ok: null, detail: '', seen: null, misses: 0, lost: 0, idle: 0, hold: false,
     known: false, doubts: 0, asked: 0,  // is it the string we think, and since when was that not checked
+  });
+  const newString = (config, i) => ({
+    n: i + 1, config, light: null, session: undefined, player: null, ended: null, ready: false,
+    ...unasked(),
     wake: null, again: pace.retry,     // ends its pause; seconds before its next player
+    next: null, leaving: false,        // other lights take its place; it is not wanted any more
     stats: { fps: 0, late: 0, points: 0 }, silent: 0,
-  }));
+  });
+  let strings = configs.map(newString);
   const say = (s, ...what) => log(`[string ${s.n}]`, ...what);
   /** Only once a player has asked for everything: before that it would hear half of the story. */
   const tell = (s, news) => { if (s.ready && s.player?.connected) s.player.send(news, () => {}); };
 
   // ---------------------------------------------------------------- players
   function startPlayer(s) {
-    if (closing || s.player) return;
+    if (closing || s.leaving || s.player) return;
     const began = now();
     let child;
     try { child = fork(path.join(import.meta.dirname, 'player.js'), [String(s.n)], { stdio: ['ignore', 'pipe', 'pipe', 'ipc'] }); }
@@ -66,7 +71,7 @@ export async function keep(configs, { layout = null, show, save = () => {}, pace
     function gone(why) {
       s.player = null; s.stats = { ...s.stats, fps: 0 };
       over();
-      if (!closing) startAgain(s, why, began);
+      if (!closing && !s.leaving) startAgain(s, why, began);
     }
   }
   function startAgain(s, why, began) {
@@ -74,6 +79,14 @@ export async function keep(configs, { layout = null, show, save = () => {}, pace
     s.again = Math.min(pace.longest, pause * 2);
     say(s, `player stopped (${why}), starting again in ${pause} s`);
     setTimeout(startPlayer, pause * 1000, s).unref();
+  }
+  /** The player gives the lights back and ends. */
+  async function endPlayer(s) {
+    if (!s.player) return;
+    const child = s.player, late = setTimeout(() => child.kill('SIGKILL'), GOODBYE_S * 1000);
+    if (child.connected) child.disconnect();
+    await s.ended;
+    clearTimeout(late);
   }
   // Counted in reports missed, not in time passed: after the computer slept no
   // player has reported for hours, and nothing is wrong.
@@ -175,13 +188,26 @@ export async function keep(configs, { layout = null, show, save = () => {}, pace
     }
     return 'trouble';
   }
+  /** Other lights for a string, or another name. Between two questions, so nothing is using the old ones. */
+  function changeOver(s) {
+    const { config, release, done } = s.next, { name, ...lights } = config, { name: before, ...old } = s.config;
+    s.next = null; s.config = config;
+    if (JSON.stringify(lights) !== JSON.stringify(old)) {
+      s.light?.close(); s.light = null; s.session = undefined;
+      Object.assign(s, unasked());
+      tell(s, { config, release, hold: false });
+    }
+    done();
+  }
   async function watch(s) {
     let pause = pace.retry;
-    while (!closing) {
+    while (!closing && !s.leaving) {
+      if (s.next) { changeOver(s); pause = pace.retry; }
       let result = 'trouble';
       const missing = s.misses > 0;
       try { result = await check(s); } catch (e) { say(s, 'check failed:', e.message); }
-      if (closing) break;
+      if (closing || s.leaving) break;
+      if (s.next) continue;
       // Long pauses are for lights that are away, not for ones that just came back.
       if (result !== 'trouble' || (missing && !s.misses)) pause = pace.retry;
       const wait = { well: pace.check, moved: 0, there: pause, trouble: pause }[result];
@@ -191,13 +217,37 @@ export async function keep(configs, { layout = null, show, save = () => {}, pace
         s.wake = () => { clearTimeout(timer); resolve(); };
       });
     }
+    if (s.leaving) await endPlayer(s);
     s.light?.close();
+    s.next?.done();
   }
-  const watches = strings.map(watch);
+  for (const s of strings) s.watching = watch(s);
+  /** Which lights an entry means. Simulated ones are nobody's. */
+  const lightsOf = c => (c.address ? `${c.driver} ${c.address}` : null);
 
   return {
     setShow(next) { show = next; for (const s of strings) tell(s, { show }); },
     setLayout(next) { layout = next; for (const s of strings) tell(s, { layout }); },
+    /** Other strings, while everything goes on. Resolves when they are in place. */
+    async configure(next) {
+      const wanted = next.map(lightsOf), old = strings;
+      strings = next.map((config, i) => old[i] || newString(config, i));
+      const changed = next.slice(0, old.length).map((config, i) => new Promise(done => {
+        old[i].next?.done();
+        old[i].next = { config, release: !wanted.includes(lightsOf(old[i].config)), done };
+        old[i].wake?.();
+      }));
+      const gone = old.slice(next.length).map(s => {
+        // Lights that move to another place in the order stay ours.
+        if (wanted.includes(lightsOf(s.config))) tell(s, { hold: true });
+        s.leaving = true; s.wake?.();
+        return s.watching;
+      });
+      for (const s of strings.slice(old.length)) s.watching = watch(s);
+      await Promise.all([...changed, ...gone]);
+    },
+    /** Lets a string blink for a few seconds, so its owner sees which one it is. */
+    blink(i) { tell(strings[i], { blink: true }); },
     /** The players' process ids; null for one that is just being started again. */
     players: () => strings.map(s => s.player?.pid ?? null),
     /** For the page. */
@@ -213,15 +263,9 @@ export async function keep(configs, { layout = null, show, save = () => {}, pace
       closing = true;
       clearInterval(watchdog);
       process.off('exit', killHung);
-      await Promise.all(strings.map(async s => {
-        if (!s.player) return;
-        const child = s.player, late = setTimeout(() => child.kill('SIGKILL'), GOODBYE_S * 1000);
-        if (child.connected) child.disconnect();
-        await s.ended;
-        clearTimeout(late);
-      }));
+      await Promise.all(strings.map(endPlayer));
       for (const s of strings) s.wake?.();
-      await Promise.all(watches);
+      await Promise.all(strings.map(s => s.watching));
     },
   };
 }

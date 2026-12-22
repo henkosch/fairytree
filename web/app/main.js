@@ -70,7 +70,7 @@ function change(params) {
 }
 /** For the panels: what plays, and ways to change it. */
 const page = {
-  current: () => here, change, play: (id, params) => { setHere(id, params, {}); tellTree(); },
+  current: () => here, change, leave: () => closeTool(), play: (id, params) => { setHere(id, params, {}); tellTree(); },
   /** tell(show) whenever something else plays, or it was tuned from elsewhere. Returns a function that ends it. */
   watch(tell) { watchers.add(tell); return () => watchers.delete(tell); },
 };
@@ -105,6 +105,9 @@ function redraw() {
   const gone = (state?.strings || []).map((s, i) => (s.ok === false ? s.name || t('ui.string_n', { n: i + 1 }) : null)).filter(Boolean);
   const trouble = said || (treePlays() && !state ? t('ui.server_gone') : gone.length ? t('ui.strings_gone', { names: gone.join(', ') }) : '');
   if ($('trouble').textContent !== trouble) $('trouble').textContent = trouble;
+
+  // Only a server that has no lights yet says so.
+  $('offer').hidden = !connection.can.setup || state?.set_up !== false || memory.get('setupLater');
 
   const mood = memory.get('mood'), onlyFavourites = memory.get('onlyFavourites');
   for (const b of $('moods').children) b.setAttribute('aria-pressed', b.dataset.mood === mood);
@@ -194,6 +197,8 @@ function wire() {
   $('tune').onclick = () => (tool?.module === tuning ? closeTool() : openTool(tuning));
   $('toolBack').onclick = () => { closeTool(); $('tune').focus({ preventScroll: true }); };
   $('share').onclick = share;
+  $('offerYes').onclick = async () => openTool(await panels.load({ id: 'setup' }, i18n.need));
+  $('offerLater').onclick = () => { memory.set({ setupLater: true }); redraw(); };
   $('sharedClose').onclick = () => { $('shared').hidden = true; };
   $('together').onclick = () => playTogether(true);
   $('only').onclick = () => playTogether(false);

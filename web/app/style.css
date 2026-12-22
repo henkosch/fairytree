@@ -64,6 +64,8 @@ h1{font-size:21px}
 .side{padding:12px max(12px,env(safe-area-inset-right)) calc(32px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));position:relative}
 .intro{color:var(--muted);font-size:15px;margin:2px 2px 12px}
 .intro a{white-space:nowrap}
+.offer{background:var(--panel);border:1px solid var(--gold);border-radius:var(--radius);padding:14px;margin-bottom:14px;display:flex;flex-wrap:wrap;gap:8px}
+.offer p{width:100%;font-size:15px}
 .filter{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
 .moods{display:flex;gap:6px}
 .moods button,.chip{border:1px solid var(--line);background:var(--panel);border-radius:22px;min-height:44px;padding:0 13px;font-size:15px;display:flex;align-items:center;gap:6px}
@@ -105,6 +107,7 @@ h1{font-size:21px}
 .tool .playing{color:var(--gold);font-weight:600;margin-bottom:12px}
 .tool .row{display:flex;flex-wrap:wrap;gap:8px}
 .plain{border:1px solid var(--line);background:var(--chip);border-radius:22px;min-height:44px;padding:0 16px;font-size:15px}
+.main{background:var(--accent-deep);border-color:var(--accent);color:#fff}
 .colours{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
 .colour{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 10px 6px 6px;font-size:14px;line-height:1.25;cursor:pointer}
 .colour input{appearance:none;width:44px;height:44px;flex:none;border:0;padding:0;background:none;border-radius:50%;cursor:pointer}

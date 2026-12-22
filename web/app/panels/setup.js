@@ -1,0 +1,225 @@
+/* Setting up the lights: find them, name them and put them in order, and say
+ * how they are wound, with the 3D tree following every answer. Nothing changes
+ * on the real tree before "Done"; only a string that is asked to blinks.
+ */
+import livingRoom from '../../trees/living_room.js';
+import naturalTree, { usualTurns } from '../../trees/natural.js';
+import { strings as treeStrings } from '../../effects/draw.js';
+
+export const title = 'setup.title';
+
+/** What drivers ask for, as far as we have words for it; the rest is called what the driver calls it. */
+const FIELDS = { address: 'setup.address', leds: 'setup.leds' };
+const MOST_TURNS = 30, UNKNOWN_LEDS = 100;
+const TINTS = [[255, 150, 30], [40, 120, 255], [255, 40, 120], [60, 255, 90], [190, 80, 255]];
+
+/** Shows how the wire runs: a light travels from each string's first LED, which stays white, to its last. */
+const WIRE = {
+  id: 'setup-wire', defaults: {},
+  colors(t, p) {
+    const n = treeStrings()[p.string - 1].length, tint = TINTS[(p.string - 1) % TINTS.length], at = (t / 8 % 1) * (n + 30);
+    return Array.from({ length: n }, (_, i) => {
+      if (i < 2) return [255, 255, 255];
+      const behind = at - i, light = behind < 0 ? 0.05 : 0.05 + 0.95 * Math.exp(-behind / 7);
+      return tint.map(c => Math.round(c * light));
+    });
+  },
+};
+
+// What was answered so far outlives the panel, until it is saved.
+let draft = null;
+
+export function open(box, { connection, view, page, t }) {
+  const el = (tag, props = {}, ...children) => { const e = Object.assign(document.createElement(tag), props); e.append(...children.filter(c => c !== null)); return e; };
+  const button = (key, onclick, className = 'plain') => el('button', { type: 'button', className, textContent: t(key), onclick });
+  const section = (key, ...children) => el('section', {}, el('h3', {}, t(key)), ...children);
+  const style = document.head.appendChild(el('link', { rel: 'stylesheet', href: new URL('./setup/setup.css', import.meta.url).href }));
+
+  let drivers = [], measured = false, closed = false, busy = false;
+  let found = null, searching = false, portTaken = false;        // the last search
+  let said = '', bad = -1;                                       // what went wrong, and with which string
+  let helpOpen = false, addOpen = false;
+  const lights = f => `${f.driver} ${f.address || ''}`;
+  const isOurs = f => draft.strings.some(s => s.address && (lights(s) === lights(f) || (f.id && s.id === f.id)));
+
+  // ------------------------------------------------------------ the 3D tree
+  let overlay = false, timer = 0;
+  /** The tree as it was answered so far, unless a measured one is kept. */
+  function preview() {
+    clearTimeout(timer);
+    if (closed || !draft?.strings.length || draft.keep) return restore();
+    timer = setTimeout(() => {
+      view.setLayout(naturalTree({ leds: draft.strings.map(s => s.leds || UNKNOWN_LEDS), ...draft.wound }));
+      overlay = true;
+      view.play(WIRE, {}, { at: view.seconds(), blend: 0.3 });
+    }, 120);
+  }
+  async function restore() {
+    if (!overlay) return;
+    overlay = false;
+    const layout = await connection.layout().catch(() => null);
+    view.setLayout(layout || livingRoom);
+    const { effect, params } = page.current();
+    view.play(effect, params, { at: view.seconds() });
+  }
+  const unwatch = page.watch(() => { if (overlay) view.play(WIRE, {}, { at: view.seconds(), blend: 0 }); });
+
+  // -------------------------------------------------------------- the lights
+  async function search() {
+    searching = true; draw();
+    try { ({ found, port_taken: portTaken } = await connection.setup.search()); said = ''; } catch (e) { found = null; said = t('setup.no_answer'); }
+    searching = false;
+    if (found && !found.length) helpOpen = true;
+    if (!closed) draw();
+  }
+  function add({ driver, address, id, leds, name }) {
+    draft.strings.push({ driver, name: '', kind: name || '', ...(address ? { address } : {}), ...(id ? { id } : {}), leds: leds || null });
+    said = ''; bad = -1; helpOpen = addOpen = false; draw(); preview();
+  }
+  async function blink(string) {
+    try { await connection.setup.blink({ ...string, leds: string.leds || UNKNOWN_LEDS }); said = ''; } catch (e) { said = t('setup.no_blink'); }
+    if (!closed) trouble();
+  }
+  const kindOf = s => s.kind || drivers.find(d => d.id === s.driver)?.name || s.driver;
+  const facts = (...parts) => el('span', { className: 'note' }, parts.filter(Boolean).join(' · '));
+  const count = s => (s.leds ? t('setup.leds_n', { n: s.leds }) : null);
+
+  function ledsField(string, i) {
+    const input = el('input', { type: 'number', min: 1, max: 2000, inputMode: 'numeric', value: string.leds || '' });
+    input.onchange = () => { string.leds = Math.round(Number(input.value)) || null; said = ''; bad = -1; input.parentElement.classList.remove('bad'); trouble(); preview(); };
+    return el('label', { className: 'setup-field' + (i === bad ? ' bad' : '') }, t('setup.leds'), input);
+  }
+  function stringRow(string, i) {
+    const name = el('input', { type: 'text', maxLength: 60, value: string.name || '', placeholder: t('ui.string_n', { n: i + 1 }) });
+    name.oninput = () => { string.name = name.value; };
+    const move = button('setup.up', () => { draft.strings.splice(i - 1, 0, ...draft.strings.splice(i, 1)); draw(); preview(); });
+    // The lights usually say how many LEDs they have. If not, only their owner knows.
+    string.asked ??= !string.leds;
+    return el('li', {},
+      el('label', { className: 'setup-field' }, t('setup.name'), name),
+      facts(kindOf(string), count(string), string.address),
+      string.asked ? ledsField(string, i) : null,
+      el('div', { className: 'row' }, string.address ? button('setup.blink', () => blink(string)) : null, i ? move : null,
+        button('setup.remove', () => { draft.strings.splice(i, 1); bad = -1; draw(); preview(); })));
+  }
+  const foundRow = f => el('li', {}, el('b', {}, f.name), facts(count(f), f.address),
+    el('div', { className: 'row' }, button('setup.add', () => add(f), 'plain main'), button('setup.blink', () => blink(f))));
+
+  /** For lights the search does not see: a kind, and what its driver needs to know. */
+  function byHand() {
+    const kinds = [...drivers].sort((a, b) => (a.id === 'simulated') - (b.id === 'simulated'));
+    const kind = el('select', {}, ...kinds.map(d => el('option', { value: d.id, textContent: d.id === 'simulated' ? t('setup.simulated') : d.name })));
+    const fields = el('div', { className: 'setup-form' }), note = el('p', { className: 'note' });
+    let inputs = {};
+    function drawFields() {
+      inputs = {};
+      fields.replaceChildren(...drivers.find(d => d.id === kind.value).settings.filter(s => s.key !== 'id').map(({ key, label }) => {
+        const input = inputs[key] = el('input', key === 'leds' ? { type: 'number', min: 1, max: 2000 } : { type: 'text', autocapitalize: 'off', spellcheck: false });
+        return el('label', { className: 'setup-field' }, FIELDS[key] ? t(FIELDS[key]) : label, input);
+      }));
+    }
+    kind.onchange = drawFields; drawFields();
+    const form = el('form', { className: 'setup-form' }, el('label', { className: 'setup-field' }, t('setup.kind'), kind), fields, el('div', { className: 'row' }, el('button', { className: 'plain', textContent: t('setup.add') })), note);
+    form.onsubmit = async e => {
+      e.preventDefault();
+      const string = { driver: kind.value, ...Object.fromEntries(Object.entries(inputs).map(([key, input]) => [key, key === 'leds' ? Math.round(Number(input.value)) || null : input.value.trim()])) };
+      if ('address' in string && !string.address) { inputs.address.focus(); return; }
+      if (isOurs(string)) { note.textContent = t('setup.twice'); return; }
+      if (string.address) {
+        note.textContent = t('setup.asking');
+        const answer = await connection.setup.search(string.address).then(r => r.found.find(f => f.driver === string.driver), () => null);
+        if (closed) return;
+        if (answer) Object.assign(string, answer, string.leds ? { leds: string.leds } : {});
+        else { add(string); said = t('setup.silent', { address: string.address }); trouble(); return; }
+      }
+      add(string);
+    };
+    return form;
+  }
+
+  // ----------------------------------------------------------------- winding
+  function choice(key, options, now, set) {
+    return el('fieldset', { className: 'setup-choice' }, el('legend', {}, t(key)), el('div', {}, ...options.map(([label, value]) => {
+      const b = button(label, () => { set(value); draw(); preview(); });
+      b.setAttribute('aria-pressed', value === now);
+      return b;
+    })));
+  }
+  function winding() {
+    const { wound } = draft, many = draft.strings.length > 1, leds = draft.strings.map(s => s.leds || UNKNOWN_LEDS), all = leds.reduce((a, n) => a + n, 0);
+    const turns = wound.turns ?? Math.round(2 * usualTurns(wound.stacked ? all : all / leds.length)) / 2;
+    const say = v => t('setup.turns_n', { n: v.toLocaleString(document.documentElement.lang) });
+    const slider = el('input', { type: 'range', min: 1, max: MOST_TURNS, step: 0.5, value: turns }), shown = el('output', {}, say(turns));
+    slider.setAttribute('aria-valuetext', say(turns));
+    slider.oninput = () => { wound.turns = Number(slider.value); shown.textContent = say(wound.turns); slider.setAttribute('aria-valuetext', shown.textContent); preview(); };
+    return [
+      el('p', { className: 'note' }, t('setup.wound_note')),
+      choice('setup.from', [['setup.from_bottom', 'bottom'], ['setup.from_top', 'top']], wound.from, v => { wound.from = v; }),
+      many ? choice('setup.together', [['setup.beside', false], ['setup.stacked', true]], wound.stacked, v => { wound.stacked = v; delete wound.turns; }) : null,
+      // In front of the tree, to the left is clockwise seen from above.
+      choice('setup.way', [['setup.left', true], ['setup.right', false]], wound.clockwise, v => { wound.clockwise = v; }),
+      el('label', { className: 'slider' }, el('span', {}, t(many ? (wound.stacked ? 'setup.turns_all' : 'setup.turns_each') : 'setup.turns')), shown, slider),
+    ];
+  }
+
+  // -------------------------------------------------------------------- done
+  async function done() {
+    const nameless = draft.strings.findIndex(s => !s.leds);
+    if (nameless >= 0) { bad = nameless; said = t('setup.leds_missing'); draw(); return; }
+    busy = true; draw();
+    const strings = draft.strings.map(({ kind, asked, ...string }) => string);
+    try {
+      await connection.setup.save(strings, strings.length && !draft.keep ? draft.wound : null);
+      draft = null; overlay = true;                     // the new layout goes up on the way out
+      page.leave();
+    } catch (e) {
+      busy = false;
+      const { string, reason } = e.answer || {};
+      if (reason !== undefined) bad = string;
+      said = reason === undefined ? t('setup.no_answer') : t('setup.refused', { name: strings[string]?.name || t('ui.string_n', { n: string + 1 }), reason });
+      draw();
+    }
+  }
+  const warning = el('p', { className: 'setup-warning', hidden: true });
+  warning.setAttribute('role', 'status');
+  function trouble() { warning.textContent = said; warning.hidden = !said; }
+
+  function draw() {
+    const more = found?.filter(f => !isOurs(f)) || [];
+    const help = el('details', { open: helpOpen }, el('summary', {}, t('setup.help')), el('ol', { className: 'setup-steps' }, ...['setup.help_1', 'setup.help_2', 'setup.help_3', 'setup.help_4'].map(k => el('li', {}, t(k)))));
+    help.ontoggle = () => { helpOpen = help.open; };
+    const hand = el('details', { open: addOpen }, el('summary', {}, t('setup.by_hand')), byHand());
+    hand.ontoggle = () => { addOpen = hand.open; };
+    const searchButton = button(searching ? 'setup.searching' : found ? 'setup.search_again' : 'setup.search', search, draft.strings.length || more.length ? 'plain' : 'plain main');
+    searchButton.disabled = searching;
+    const result = searching ? 'setup.searching_note' : portTaken ? 'setup.port_taken' : !found ? null : !found.length && !draft.strings.length ? 'setup.nothing' : !more.length ? 'setup.no_more' : 'setup.found';
+    const end = button(busy ? 'setup.saving' : 'setup.done', done, 'plain main');
+    end.disabled = busy;
+
+    box.replaceChildren(
+      section('setup.lights',
+        el('p', { className: 'note' }, t(draft.strings.length ? 'setup.lights_note' : 'setup.lights_none')),
+        el('ul', { className: 'setup-list' }, ...draft.strings.map(stringRow)),
+        el('div', { className: 'row' }, searchButton),
+        result ? el('p', { className: 'note' }, t(result)) : null,
+        el('ul', { className: 'setup-list' }, ...more.map(foundRow)),
+        help, hand),
+      draft.strings.length ? section('setup.wound', ...(draft.keep
+        ? [el('p', { className: 'note' }, t('setup.measured')), el('div', { className: 'row' }, button('setup.wind_again', () => { draft.keep = false; draw(); preview(); }))]
+        : winding())) : '',
+      warning, draft.strings.length || draft.had ? el('div', { className: 'setup-end' }, end) : '');
+    trouble();
+  }
+
+  (async () => {
+    try {
+      const now = await connection.setup.get();
+      if (closed) return;
+      ({ drivers, measured } = now);
+      draft ??= { strings: now.strings, had: now.strings.length > 0, keep: measured, wound: { from: 'bottom', clockwise: false, stacked: false, ...now.wound } };
+      draw(); preview();
+      if (!draft.strings.length) search();
+    } catch (e) { if (!closed) { said = t('setup.no_answer'); trouble(); box.append(warning); } }
+  })();
+  return () => { closed = true; clearTimeout(timer); unwatch(); restore(); style.remove(); };
+}

@@ -8,6 +8,7 @@
  *   favourite(id, on), rotate(on)
  *   layout()           the tree's own layout, null if it has none
  *   saveClip(id, video)
+ *   setup              what the setup panel asks; there if can.setup is
  *
  * The state is the one in docs/architecture.md, and `show.seconds`: for how
  * long the show has been on. It is null while the server does not answer.
@@ -38,7 +39,7 @@ function onServer(first) {
   }
   async function ask(path, body) {
     const r = await fetch('api/' + path, body === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-    if (!r.ok) throw new Error(`${path}: ${r.status}`);
+    if (!r.ok) throw Object.assign(new Error(`${path}: ${r.status}`), { answer: await r.json().catch(() => ({})) });
     // The Date header has whole seconds: good enough to notice a clock that is
     // really off, and otherwise the two clocks agree better than that.
     const off = Date.now() - Date.parse(r.headers.get('Date'));
@@ -69,7 +70,7 @@ function onServer(first) {
     } finally { sending = null; }
   }
   return {
-    can: { tree: first.players !== false, setup: true, scan: true, timetable: true, clips: true },
+    can: { tree: first.players !== false, setup: first.players !== false, scan: true, timetable: true, clips: true },
     watch(callback) {
       tell = callback; tell(read(first));
       setInterval(() => { if (!document.hidden) poll(); }, POLL_MS);
@@ -82,6 +83,12 @@ function onServer(first) {
     async layout() {
       const r = await fetch('api/layout');
       return r.ok ? r.json() : null;
+    },
+    setup: {
+      get: () => ask('setup'),
+      search: address => ask('setup/search', address ? { address } : {}),
+      blink: string => ask('setup/blink', string),
+      async save(strings, wound) { const now = await ask('setup', { strings, ...(wound ? { wound } : {}) }); poll(); return now; },
     },
     async saveClip(id, video) {
       const r = await fetch('api/clip?id=' + encodeURIComponent(id), { method: 'POST', body: video });

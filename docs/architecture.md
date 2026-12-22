@@ -22,7 +22,7 @@ The map for everybody who changes the code. If the code and this page disagree, 
 Rules that hold everywhere:
 - No runtime dependencies. Node 22.15 or newer, ES modules, and what the browser has. Two exceptions are shipped as files: the 3D library and the fonts.
 - Code in `web/effects`, `web/trees` and `web/app/catalogue.js` runs in both the browser and Node: no `fs`, no `document`.
-- Nothing refers to a kind of lights by name outside `drivers/`. One exception: taking over the settings of the program before 1.0, which knew one kind only.
+- Nothing refers to a kind of lights by name outside `drivers/`, except the texts for people. One more exception: taking over the settings of the program before 1.0, which knew one kind only.
 - Nothing assumes a number of strings or LEDs.
 - The page makes no request to any other machine.
 - The code reads well without explanation: short comments that say why, in plain English.
@@ -32,6 +32,8 @@ Rules that hold everywhere:
 ```js
 { strings: [ { points: [[x, y, z], ...] }, ... ] }
 ```
+
+The stored layout may also have `wound: { turns, from, clockwise, stacked }`, what the owner said about how the strings are wound (`turns` is missing if they did not say), and `guessed: true` if the points come from those answers and nothing was measured.
 
 One entry per string, one point per LED, in wire order from the controller. `x` and `y` lie on the floor, `z` points up, in any unit. `useTree` centres the layout on the trunk and scales it to the standard tree, so an effect always sees a tree of the same height.
 
@@ -111,7 +113,7 @@ and the opened string:
 
 - `discover` with an `address` asks only there. `leds` is null if the lights do not say.
 - Two settings have a meaning for the core: `address`, and `id`. When a string stops answering, it is looked for with `discover` by its `id`, and its new `address` is kept. A string without an `id` gets the one `discover` tells for its address.
-- Every string is opened in two processes. The supervisor calls `discover` and `health`; the player calls `paint` and `stop`; both call `start` and `close`. So a driver may keep something shared for `discover` and `health` (a port only one process can listen on), and never needs to know why.
+- Every string is opened in two processes. The supervisor calls `discover` and `health`; the player calls `paint` and `stop`; both call `start` and `close`. The setup page also lets a string blink that nobody plays on yet: then the server's process does everything, in the order `open`, `health`, `start`, `paint`, `stop`, `close`. So a driver may keep something shared for `discover` and `health` (a port only one process can listen on), and never needs to know why.
 - Some lights know only the newest login, so two processes would log each other out. Then only `health` logs in, and returns the login as `session` (anything that fits into JSON). The core passes it to the player's string with `adopt(session)`: at its start, and whenever it changed. It is never saved, logged or shown.
 - Drivers of your own can stay outside the program, in the folder that `TREE_DRIVERS` names.
 - An entry with `raw: true` in `strings.json` gets its frames without `correct`, for measuring the LEDs with the levels pattern.
@@ -128,6 +130,8 @@ The core keeps the pace, fades, brightness, retries and logging. A driver only s
 - Who a string is gets checked after every lost answer, and about once a minute: two strings can swap their addresses.
 - Strings are asked every 5 s. Without an answer the pauses are 1, 2, 4, 8, 10 s; after three questions the string counts as gone and is looked for. So the picture is back within 15 s after the string can answer again, also at a new address.
 - Lights off means black frames, not `stop()`: many lights show a colour of their own when left alone. `stop()` is for the end of the program.
+
+- Strings and layout can change while everything plays: `configure(strings)` and `setLayout(layout)` of the supervisor. A player changes over to other lights in place; lights that are not wanted any more get their own mode back.
 
 ## Data folder
 
@@ -157,6 +161,7 @@ The page never calls `fetch` for its data. `web/app/connection.js` returns an ob
 | `favourite(id, on)`, `rotate(on)` | |
 | `layout()` | the tree's own layout, or null: then the page draws the living-room tree. Asks `GET /api/layout` |
 | `saveClip(id, video)` | hands over a recorded video |
+| `setup` | there if `can.setup` is: `get()`, `search(address)`, `blink(string)`, `save(strings, wound)`; see `/api/setup` |
 
 The browser form is used on GitHub Pages, with `?demo`, and when nobody answers `GET api/state`. All addresses are relative, so the page works under any sub-address.
 
@@ -176,12 +181,17 @@ What the server answers. Bodies and answers are JSON (a body needs `Content-Type
 | `POST /api/clip?id=...` | the recorded video, at most 50 MB | `{ ok: true }`. The clip of a profile or recipe is then at `own-clips/ID.mp4` and `own-clips/ID.jpg`, relative to the page. Clips of the built-in effects go to `web/clips`, and only if the server was started with `--film` (`tools/record-clips.js`) |
 | `POST /api/password` | `{ password }`, or `null` for none | the state. Signs out everybody but who asked |
 | `POST /api/sign-out` | | `{ ok: true }` |
+| `GET /api/setup` | | `{ strings, drivers, wound, measured }`: the entries of `strings.json` (empty before the first setup), the drivers with their `settings`, the answers about the winding or `null`, and whether the layout was measured |
+| `POST /api/setup` | `{ strings, wound }` | the same. Puts the strings on the tree at once. With `wound` the layout is made anew from it, without it stays. Refused with `{ error: 'string', string, reason }`, where `string` counts from 0 |
+| `POST /api/setup/search` | `{}` or `{ address }` | `{ found: [{ driver, id, name, address, leds }], port_taken }`. `port_taken`: another program on this computer gets the answers |
+| `POST /api/setup/blink` | an entry | `{ ok: true }`. It blinks for four seconds, also if it is not saved yet |
 | `/api/scan/...` | | the phone scan: `views`, `upload`, `remove`, `solve`, `apply`, `forget` |
 | `GET /api/log` | | the recent log as plain text, for a bug report: no addresses, no device ids |
 
 ```js
 {
   version: '1.0.0',
+  set_up: true,                  // false: no lights yet, it plays on simulated strings
   show: { id: 'candles', params: {}, since: '2026-12-22T17:00:00.000Z' },   // id null: lights off
   favourites: ['candles', 'aurora'],
   rotate: true, next_s: 95,      // seconds until the next favourite; null when it does not rotate
@@ -206,7 +216,7 @@ What the server answers. Bodies and answers are JSON (a body needs `Content-Type
 A file in `web/app/panels/` that exports `title` (a text key) and `open(box, { connection, view, page, t })`; it returns a function that closes it. A line in `web/app/panels.js` puts it into the menu and says which ability of the connection it needs. The panel opens beside the 3D tree, in place of the cards.
 
 - `view` is the 3D tree: `view.play(effect, params)` blends into an effect on the screen only, `view.setLayout(layout)` puts up another tree, any number of strings and LEDs.
-- `page` is what plays: `page.current()` gives `{ id, effect, params }`, `page.play(id, params)` and `page.change(params)` show it on the screen, and on the real tree unless the person chose "only here". `page.watch(tell)` calls `tell(show)` when something else starts, and returns a function that ends it.
+- `page` is what plays: `page.current()` gives `{ id, effect, params }`, `page.play(id, params)` and `page.change(params)` show it on the screen, and on the real tree unless the person chose "only here". `page.watch(tell)` calls `tell(show)` when something else starts, and returns a function that ends it. `page.leave()` closes the panel.
 
 ## Texts
 

@@ -59,8 +59,8 @@ test('with a server: the same methods, and only the last of many changes is sent
     return { ok: true, headers: new Headers(), json: async () => JSON.parse(path === 'api/show' ? JSON.stringify(state) : now) };
   };
   const connection = await connect(), heard = [];
-  assert.deepEqual(Object.keys(connection).sort(), SERVER);
-  assert.ok(connection.can.tree);
+  assert.deepEqual(Object.keys(connection).sort(), [...SERVER, 'setup'].sort());
+  assert.ok(connection.can.tree && connection.can.setup);
   connection.watch(s => heard.push(s));
   assert.ok(Math.abs(heard[0].show.seconds - 5) < 0.5);
   await new Promise(r => setImmediate(r));

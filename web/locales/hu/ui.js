@@ -52,5 +52,9 @@ export default {
   tree_refused: 'A fa nem váltott. Próbáld meg újra.',
   not_saved: 'Ezt most nem sikerült elmenteni. Próbáld meg újra.',
 
+  offer: 'Ez egy szimulált fa. A tiéden is van fényfüzér? Az is tudja ugyanezt.',
+  offer_yes: 'Beállítom a füzéreimet',
+  offer_later: 'Később',
+
   menu_scan: 'A fád felmérése telefonnal',
 };

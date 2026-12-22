@@ -25,6 +25,7 @@ import { HEADERS, refusal } from './server/guard.js';
 import { failed, send, sendFile, jsonBody } from './server/http.js';
 import { hide, log, logTo, recentLog } from './server/log.js';
 import { openScan } from './server/scan.js';
+import { openSetup } from './server/setup.js';
 import { openShow } from './server/show.js';
 import { SHORTEST, cookieFor, damagedPage, isSignedIn, setPassword, signIn, signInPage } from './server/sign-in.js';
 import { openStore, takeOver } from './server/store.js';
@@ -49,18 +50,30 @@ const favourites = openFavourites(store, show, isEffect);
 
 /** Until lights are set up, a simulated string for each one in the layout. */
 const simulated = () => (store.read('layout') || livingRoom).strings.map(s => ({ name: '', driver: 'simulated', leds: s.points.length }));
-let configs = store.read('strings');
-if (!configs.length) configs = simulated();
+let configs = store.read('strings'), setUp = configs.length > 0;
+if (!setUp) configs = simulated();
 const keepPrivate = () => hide(configs.flatMap(c => [c.address, c.id]));
 keepPrivate();
 
 let tree = null;
 const state = () => ({
-  version: VERSION, show: show.get(), ...favourites.state(), players: PLAYERS, password: !!store.read('settings').password,
+  version: VERSION, set_up: setUp, show: show.get(), ...favourites.state(), players: PLAYERS, password: !!store.read('settings').password,
   strings: tree ? tree.state() : [],
 });
 
 const scan = openScan(store, layout => { store.write('layout', layout); tree?.setLayout(layout); });
+
+const setup = await openSetup({
+  strings: () => (setUp ? configs : []), layout: () => store.read('layout'), tree: () => tree,
+  async apply(strings, layout) {
+    store.write('strings', strings);
+    if (layout) { store.write('layout', layout); tree.setLayout(layout); }
+    setUp = strings.length > 0;
+    configs = setUp ? strings : simulated();
+    keepPrivate();
+    await tree.configure(configs);
+  },
+});
 
 /** Profiles and recipes: shows of the owner's own, whose clips stay in the data folder. */
 const isOwn = id => ['profiles', 'recipes'].some(file => store.read(file).some(x => x.id === id));
@@ -139,6 +152,7 @@ async function answer(req, res) {
   if (file === '/sign-in') { res.writeHead(303, { Location: './' }); return res.end(); }
 
   if (file.startsWith('/api/scan/')) return scan(req, res, file.slice(10), url);
+  if (/^\/api\/setup(\/|$)/.test(file)) return setup(req, res, file.slice(11));
   if (file.startsWith('/api/')) {
     const request = API[`${req.method} ${file.slice(5)}`];
     return request ? request(req, res, url) : send(res, 404, { error: 'unknown' });
