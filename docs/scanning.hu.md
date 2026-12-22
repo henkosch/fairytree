@@ -15,7 +15,7 @@ Ha hiányzik az ffmpeg, az oldal szól. Így telepítheted: Windowson `winget in
 3. **Villogás indítása.** Most minden égő a saját sorszámát villogja.
 4. Vedd fel a fát három-négy helyről, mindenhonnan nagyjából 20 másodpercig. Először szemből, aztán balról és jobbról.
 
-   ![Felülnézetben: a fa, és a telefon szemben, bal oldalt és jobb oldalt](../web/app/panels/scan/where.svg)
+   ![A telefon a fával szemben, aztán tőle balra, aztán jobbra](../web/app/panels/scan/where.svg)
 
 5. **Videók hozzáadása.** Feltöltheted őket egyenként vagy egyszerre. Ha közben lezár a telefon, a feloldás után onnan folytatja, ahol tartott.
 6. Már az első videó után megjelenik egy térkép, és minden újabbtól pontosabb lesz. Az oldal megmondja, honnan filmezz legközelebb, és azt is, amikor már elég.

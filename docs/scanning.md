@@ -15,7 +15,7 @@ If ffmpeg is missing, the page says so. To install it: `winget install ffmpeg` o
 3. **Start blinking.** Every light now blinks its own number.
 4. Film the tree from three or four places, about 20 seconds from each. First from the front, then from the left and from the right.
 
-   ![Seen from above: the tree, and the phone in front, on the left and on the right](../web/app/panels/scan/where.svg)
+   ![The phone in front of the tree, then to its left, then to its right](../web/app/panels/scan/where.svg)
 
 5. **Add videos.** They may be uploaded one by one or all at once. If the phone locks its screen meanwhile, it goes on when you unlock it.
 6. A map appears after the first video and gets better with each. The page tells where to film from next, until it says that is enough.

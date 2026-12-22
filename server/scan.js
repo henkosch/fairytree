@@ -173,6 +173,7 @@ export function openScan(store, { show, ledsNow, setLayout }) {
   // ------------------------------------------------------------- the answers
   function state() {
     if (Date.now() - asked > 10e3 && !ffmpeg) { asked = Date.now(); haveFfmpeg().then(there => { ffmpeg = there; work(); }); }
+    work();                                     // the strings may have told their length only now
     const leds = ledsNow(), list = ready(), fresh = map && list.length && same(map.layout.strings.map(s => s.points.length), leds);
     return {
       ffmpeg, system: process.platform, leds, cycle_s: codeFor(leds.reduce((a, n) => a + n, 0)).slots * SCAN.slot_s,

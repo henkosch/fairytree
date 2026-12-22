@@ -19,7 +19,7 @@ function look(effect) {
   return { films, light: average(light), contrast: average(contrast), movement: average(f => movement(f, 1, 2)) };
 }
 
-// The patterns for measuring are not there to be looked at, and the scan goes by the clock.
+// The patterns for measuring are not there to be looked at.
 const TOOLS = ['levels', 'space', 'scan', 'calibrate'];
 
 const usual = {};
@@ -45,7 +45,7 @@ test('one LED is a tree too', () => {
 
 test('nothing is left over from the tree before', () => {
   const draw = effect => strings().map((_, k) => drawer(effect, {}, k + 1)(12.3));
-  for (const effect of EFFECTS.filter(e => e.id !== 'scan')) {
+  for (const effect of EFFECTS) {
     useTree(livingRoom);
     const first = draw(effect);
     // As many LEDs in other places, then the first tree again.
