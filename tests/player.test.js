@@ -37,8 +37,7 @@ test('tuning shows at once, and a show that does not work changes nothing', asyn
   show(tree, ...levels(200), start);
   await pause(FADE_MS + 300);
   show(tree, ...levels(50), start);
-  const took = await eventually('the new value', () => picture(lamp)[RED] === 52, 1000);
-  assert.ok(took < 200, `${took} ms`);
+  await eventually('the new value, far sooner than a blend', () => picture(lamp)[RED] === 52, FADE_MS / 2);
   show(tree, 'levels', { values: null }, start);
   show(tree, 'nonsense');
   await pause(300);
