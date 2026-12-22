@@ -7,12 +7,12 @@
  */
 import { fromRecipe } from '../effects/lib/layers.js';
 import { MOODS, checkRecipe, compactRecipe } from '../effects/lib/recipe.js';
-import { RECIPES } from '../effects/recipes/index.js';
+import { FLASHING, RECIPES } from '../effects/recipes/index.js';
 
 /** The id under which a recipe plays that has none of its own yet. */
 export const NEW = 'r-new';
 /** Our recipes, as effects. */
-export const READY = RECIPES.map(fromRecipe);
+export const READY = RECIPES.map(r => ({ ...fromRecipe(r), ...(FLASHING.includes(r.id) && { flashes: true }) }));
 const FIRST = { id: NEW, name: 'New', layers: [{ block: 'background', strength: 0.6 }] };
 const PLAYERS = new Map([undefined, ...MOODS].map(mood => [mood, fromRecipe({ ...FIRST, ...(mood && { mood }) })]));
 /** What plays a recipe without an id of its own. */

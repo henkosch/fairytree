@@ -330,42 +330,42 @@
   "frames": "4a10d2b82c05d06a 64223b3ff3ebf3e9"
  },
  "r-polar_night": {
-  "most": 1,
+  "score": 0.33,
   "at": 2.2,
   "frames": "1662cf73ae178667 0b4b80bcd3ee0be9"
  },
  "r-hearth": {
-  "most": 1,
+  "score": 0.33,
   "at": 0.3,
   "frames": "1800e8f31f83c558 d00794807af14e85"
  },
  "r-lanterns": {
-  "most": 1,
+  "score": 0.33,
   "at": 2.9,
   "frames": "36bba0bbe93fb028 004cf4b05e09e917"
  },
  "r-sleigh": {
-  "most": 1,
+  "score": 0.33,
   "at": 2.5,
   "frames": "2fed6e85815f7d80 7bcb42b2d6db97cf"
  },
  "r-rain_lake": {
-  "most": 1,
+  "score": 0.33,
   "at": 0.8,
   "frames": "3a1bdc7c9e77fab4 3418240616708b5c"
  },
  "r-masquerade": {
-  "most": 2,
-  "at": 4.1,
+  "score": 1.2,
+  "at": 25.1,
   "frames": "c0d10a3c5467e5e5 561a16b876548105"
  },
  "r-ice_disco": {
-  "most": 2,
+  "score": 0.67,
   "at": 11.5,
   "frames": "5518b28852c9350f 7c16c6b18d15fd58"
  },
  "r-owl_light": {
-  "most": 1,
+  "score": 0.33,
   "at": 28.9,
   "frames": "dbcc847d353d0dbc d8fe3dc72d361817"
  }

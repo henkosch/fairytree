@@ -4,7 +4,7 @@
 import { asShow, nextOf, openBook } from './book.js';
 import { find, setOwn, settingsOf, shows } from './catalogue.js';
 import { flashes } from './flashing.js';
-import { same } from './settings.js';
+import { same, tidy } from './settings.js';
 import { remembered } from './storage.js';
 
 const TURN_S = [120, 180];
@@ -102,8 +102,11 @@ export function inBrowser() {
       return saved;
     },
     async saveRecipe(recipe) {
+      const { id, params } = kept.get('show'), on = id === null ? null : find(id);
+      const before = on && { ...settingsOf(on), ...tidy(params, on.effect.defaults) }.recipe;
       const saved = book.saveRecipe(recipe) ?? refuse('recipe');
-      kept.set({ show: { id: saved, params: {} } });          // it is what plays, under its own id from now on
+      // The same as on the server: the picture goes on under its own id from now on.
+      if (same(before?.layers, find(saved).params.recipe.layers)) kept.set({ show: { id: saved, params: {} } });
       measure(); changed();
       return saved;
     },
