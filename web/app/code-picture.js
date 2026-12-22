@@ -1,6 +1,7 @@
 /* Small pictures of the programs from the effect editor. Each runs for one
  * frame in its closed box (sandbox/), one after the other. What came from a
- * stranger and was never started here gets none: a list must not run it. */
+ * stranger and was never started here gets none, nor what took the page down
+ * the last time: a list must not run it. */
 import { drawFrame } from './drawn.js';
 import { endedBadly, starting, wentWell } from './panels/code/works.js';
 import { FPS, openBox } from './sandbox/box.js';
@@ -11,13 +12,13 @@ let line = Promise.resolve();
 
 async function take({ key, text }, page) {
   const layout = await page.layout(), leds = layout.strings.map(s => s.points.length), box = openBox(text, layout, { leds });
-  starting(key);
-  try { await box.ready; return drawFrame((await box.frames(AT_S * FPS, 1, {})).frames, leds); } catch (e) { return null; } finally { box.close(); wentWell(); }
+  starting(key, { forPicture: true });
+  try { await box.ready; return drawFrame((await box.frames(AT_S * FPS, 1, {})).frames, leds); } catch (e) { return null; } finally { box.close(); wentWell(key); }
 }
-/** Resolves to a canvas, or to null. */
-export function codePicture(work, page) {
-  if (!work.mine || endedBadly(work.key)) return Promise.resolve(null);
+/** Resolves to a canvas, or to null. `wanted()` says whether there is still a place for it. */
+export function codePicture(work, page, wanted) {
   return line = line.catch(() => {}).then(async () => {
+    if (!wanted() || !work.mine || endedBadly(work.key)) return null;
     if (!made.has(work.text)) made.set(work.text, await take(work, page));
     const one = made.get(work.text);
     if (!one) return null;

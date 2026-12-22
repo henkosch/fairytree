@@ -160,7 +160,7 @@ const page = {
   leave: () => trail.up(), up: () => trail.up(), open(id, wish) { if (panels.isSheet(id)) trail.sheet(id); else trail.go(panels.placeOf(id), { open: id, wish }); },
   inside(up, name, title) { trail.inside(() => { heading(); up(); }); heading(name, title); }, top: () => { scroller().scrollTop = 0; },
   /** Everything of one's own (mine.js): to be opened where it was made, and played. */
-  mine: openMine({ connection: () => connection, state: () => state, t }), edit: editOwn,
+  mine: openMine({ connection: () => connection, state: () => state, current: () => here, play: (id, params) => page.play(id, params), t }), edit: editOwn,
   playOwn: ({ id, key, recipe }) => (key ? page.play(NEW, { recipe: { ...recipe, id: NEW } }) : choose(id)),
   plays: ({ kind, id, key, recipe }) => kind !== 'code' && here.id === id && (!key || same(here.params.recipe?.layers, recipe.layers)),
   /** To the cards, with a word on how one gets other colours. */

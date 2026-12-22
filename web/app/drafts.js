@@ -15,8 +15,8 @@ export const touch = id => memory.set(now(id));
 const now = id => ({ worked: { ...memory.get('worked'), [id]: Date.now() } });
 /** For one that is no longer there. */
 export const forget = id => { const { [id]: gone, ...worked } = memory.get('worked'); if (gone) memory.set({ worked }); };
-/** Keeps a recipe under a key of newDraft(), the latest first. */
-export function keepDraft(key, recipe) { memory.set({ ...now(key), drafts: [{ key, recipe: compactRecipe(recipe) }, ...memory.get('drafts').filter(d => d.key !== key)].slice(0, MOST) }); }
+/** Keeps a recipe under a key of newDraft(), the latest first. Says whether this browser had room for it. */
+export function keepDraft(key, recipe) { return memory.set({ ...now(key), drafts: [{ key, recipe: compactRecipe(recipe) }, ...memory.get('drafts').filter(d => d.key !== key)].slice(0, MOST) }); }
 export function dropDraft(key) { forget(key); memory.set({ drafts: memory.get('drafts').filter(d => d.key !== key) }); }
 /** Those that can be gone on with: [{ key, recipe }]. */
 export function drafts() {

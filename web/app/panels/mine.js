@@ -23,7 +23,7 @@ export function open(box, { page, t }) {
     // The words first: many pictures take a moment.
     setTimeout(async () => {
       if (!c.isConnected) return;
-      if (one.kind === 'code') { c.append(icon('code')); const drawn = await codePicture(one.work, page); if (drawn) c.replaceChildren(drawn); return; }
+      if (one.kind === 'code') { c.append(icon('code')); const drawn = await codePicture(one.work, page, () => c.isConnected); if (drawn) c.replaceChildren(drawn); return; }
       const show = one.kind === 'layers' ? { id: NEW, name: one.name, effect: fromRecipe({ ...one.recipe, id: NEW }), params: {} } : find(one.id);
       if (show) c.replaceChildren(thumb(show));
     });

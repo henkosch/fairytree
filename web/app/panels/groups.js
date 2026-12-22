@@ -21,7 +21,8 @@ export function open(box, { connection, page, t, again }) {
   function ask(place, name, then) {
     const input = el('input', { type: 'text', value: name, maxLength: 60, enterKeyHint: 'done' });
     input.setAttribute('aria-label', t('groups.name'));
-    place.replaceWith(el('form', { className: 'name', onsubmit: e => { e.preventDefault(); if (input.value.trim()) then(input.value); } },
+    place.replaceWith(el('form', { className: 'name', onsubmit: e => { e.preventDefault(); if (input.value.trim()) then(input.value); },
+      onkeydown: e => { if (e.key === 'Escape') { e.stopPropagation(); draw(); } } },
       input, el('button', { className: 'plain main', textContent: t('groups.save') }), button(t('groups.cancel'), draw)));
     input.focus(); input.select();
   }

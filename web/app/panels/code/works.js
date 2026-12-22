@@ -27,16 +27,25 @@ export function keepWork(work) {
   const all = works(), there = all.find(w => w.key === work.key), beside = !!there && work.seen !== undefined && there.seen !== work.seen;
   if (beside) work.key = newKey();
   const others = all.filter(w => w.key !== work.key).map(({ seen, ...w }) => w), { key, name, text, mine } = work;
+  // It is another program now: what the one before did does not count any more.
+  if (there && there.text !== text) wentWell(work.key);
   if (others.length >= MOST || !store({ works: [{ key, name, text, mine }, ...others] })) return false;
   work.seen = signature(work);
   return beside ? 'beside' : true;
 }
 export const dropWork = key => store({ works: works().filter(w => w.key !== key).map(({ seen, ...w }) => w) });
-/** Before a program runs its key is noted, and taken back when it went well. If
- * it was so bad that the whole page went down, it does not run by itself the next time. */
-export const starting = key => store({ running: key });
-export const wentWell = () => { if (load().running) store({ running: '' }); };
-export const endedBadly = key => load().running === key;
+/** Before a program runs its key is noted, and taken back when it came to an end.
+ * If it was so bad that the whole page went down, it stays noted: then it does not
+ * run by itself, in the editor or for its picture, until it has been changed or
+ * somebody started it and it went well. */
+const noted = () => { const { running } = load(); return Array.isArray(running) ? running : running ? [running] : []; };
+let latest = null;                       // the one that the editor on this page started last
+export function starting(key, { forPicture = false } = {}) {
+  if (!forPicture) latest = key;
+  store({ running: [...noted().filter(k => k !== key), key] });
+}
+export function wentWell(key = latest) { if (noted().includes(key)) store({ running: noted().filter(k => k !== key) }); }
+export const endedBadly = key => noted().includes(key);
 
 /** A name for the file: small letters, digits and _, as data/effects wants it. */
 export const fileName = name => (name.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 40).replace(/_+$/, '') || 'my_effect') + '.js';
