@@ -136,6 +136,7 @@ A tree is a few hundred points of light in a dark room, seen from three metres, 
 
 - **Nothing may jump.** From one frame to the next every LED changes only a little; people see a single trembling bulb at once. A threshold becomes `rise()`, the edge of a light ends at nothing, and what is forgotten has faded out before.
 - **Dark is half of the picture.** The liked effects light a quarter to a half of the bulbs, few of them brightly. If everything shines, nothing is seen. Make the background dimmer than you think: 10 to 40 of 255.
+- **One thing is the main thing, and one can point at it.** It is the brightest, and of another colour than what is around it: a warm lantern in a blue night, not in red leaves. The first try is nearly always too much of everything in one colour.
 - **Calm is not still.** Even in a quiet effect a fifth of the light should be somewhere else a second later, or it looks like a photograph.
 - **Every bulb has a small life of its own.** Multiply surfaces with `alive` or `noise(id, ...)`. A smooth gradient over all LEDs looks like plastic.
 - **No even rhythm.** Things happen at irregular moments, some sooner, some later, now and then two together. A sine wave is recognised after a minute; `noise` is not. Two things of the same kind have different paces.
@@ -144,7 +145,8 @@ A tree is a few hundred points of light in a dark room, seen from three metres, 
 - **The faster, the softer.** A light passes a bulb in at least five frames: that is what `soft(width, speed)` gives. More than about 15 spacings a second is a flash, not a movement.
 - **Two or three colours that belong together**, and one accent. No rainbow. LEDs make colours paler than a screen: choose strong ones (`[255, 90, 8]` is candlelight, `[255, 150, 30]` gold). Warm colours need little green, or they turn yellow-green: with full red at most 150 for gold and 100 for amber. Pastel looks white.
 - **Dim colours need care.** Below 60 only the leading colour is reliable. Build dark tones from one or two channels: `[0, 2, 14]`, not `[10, 12, 14]`.
-- **Small things must be big enough.** A light smaller than 0.7 vanishes between two bulbs. Text, faces and logos do not work at all.
+- **Sizes** (the `size` of `glow`, or the width of a bell curve): below 0.7 it vanishes between two bulbs; 0.7 to 1 is a spark or a snowflake, 1.3 to 2 a lantern or a comet's head, 3 the glow around it, and 5 is half the tree already. Text, faces and logos do not work at all.
+- **What goes round is behind the tree half of the time.** Let it come back within 20 seconds, or have something else to see meanwhile.
 - **No fast flashing.** Three flashes a second over a large part of the tree can harm people with epilepsy. A single bulb may sparkle as it likes.
 
 Worth reading before a larger one: `web/effects/shapes/comets_impact.js` (an event with a before and an after), `web/effects/nature/sea.js` (a surface that lives), `web/effects/calm/village.js` (many small stories), `web/effects/magic/fairy.js` (a trail), `web/effects/night/embers.js` (a night effect in ten lines). They import from `../lib/`; yours gets the same from `'magic-fairy-tree'`.
@@ -280,7 +282,7 @@ Try it on other trees too: `npm run check -- own-NAME --tree 1x100,3x200`. Then 
 
     npm run sheet -- own-NAME
 
-draws a picture file and prints its name. **Open that file and look.** Its first row is a tenth of a second from picture to picture: do things glide? The second row is three seconds: does something happen, is the middle of the tree used as well as the top, are there dark places? Put a good one beside it to compare: `npm run sheet -- own-NAME comets_impact pine_mist`. `--from 60` begins at another second.
+draws a picture file and prints its name. **Open that file and look**; good numbers do not make a good picture. Its first row is a tenth of a second from picture to picture: do things glide? The second row is three seconds: can you point at the main thing in most of the pictures, does something happen, are there dark places? Put a good one beside it to compare: `npm run sheet -- own-NAME comets_impact pine_mist`. `--from 60` begins at another second.
 
 If the settings are not in `data/`, add `--data FOLDER`, or set `TREE_DATA`.
 
