@@ -2,11 +2,12 @@
 /* Serves the page (web/) on the home network, plays the show on the tree, and
  * keeps the settings.
  *
- *   node server.js [--port 8765] [--data FOLDER] [--no-players]
+ *   node server.js [--port 8765] [--data FOLDER] [--no-players] [--film]
  *
  * --data        where the settings are kept (or TREE_DATA; otherwise data/ beside this file)
  * --no-players  only serves the page and touches no lights, for working on
  *               effects while another computer runs the tree
+ * --film        takes new clips of the built-in effects into web/clips
  */
 import fs from 'node:fs';
 import http from 'node:http';
@@ -14,7 +15,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { keep } from './player/keeper.js';
-import { isEffect, load, onEdit } from './player/effects.js';
+import { defaultsOf, isEffect, load, onEdit } from './player/effects.js';
 import { goFirst } from './player/priority.js';
 import { saveClip } from './server/clips.js';
 import { openFavourites } from './server/favourites.js';
@@ -23,12 +24,13 @@ import { failed, send, sendFile, jsonBody } from './server/http.js';
 import { hide, log, recentLog } from './server/log.js';
 import { openScan } from './server/scan.js';
 import { openShow } from './server/show.js';
-import { SHORTEST, cookieFor, isSignedIn, setPassword, signIn, signInPage } from './server/sign-in.js';
+import { SHORTEST, cookieFor, damagedPage, isSignedIn, setPassword, signIn, signInPage } from './server/sign-in.js';
 import { openStore, takeOver } from './server/store.js';
+import { tidy } from './web/app/settings.js';
 import livingRoom from './web/trees/living_room.js';
 
 const { values: options } = parseArgs({ options: {
-  port: { type: 'string', default: '8765' }, data: { type: 'string', default: process.env.TREE_DATA }, 'no-players': { type: 'boolean' },
+  port: { type: 'string', default: '8765' }, data: { type: 'string', default: process.env.TREE_DATA }, 'no-players': { type: 'boolean' }, film: { type: 'boolean' },
 } });
 const HERE = import.meta.dirname, WEB = path.join(HERE, 'web'), PLAYERS = !options['no-players'];
 const VERSION = JSON.parse(fs.readFileSync(path.join(HERE, 'package.json'), 'utf8')).version;
@@ -39,7 +41,7 @@ if (!options.data) takeOver(store, HERE);
 
 goFirst();
 await load();
-const show = openShow(store, isEffect);
+const show = openShow(store, isEffect, (id, params) => tidy(params, defaultsOf(id)));
 const favourites = openFavourites(store, show, isEffect);
 
 /** Until lights are set up, a simulated string for each one in the layout. */
@@ -60,7 +62,6 @@ const scan = openScan(store, layout => { store.write('layout', layout); tree?.se
 /** Profiles and recipes: shows of the owner's own, whose clips stay in the data folder. */
 const isOwn = id => ['profiles', 'recipes'].some(file => store.read(file).some(x => x.id === id));
 const FILE_NAME = /^[\w-]+$/;
-const isLocal = req => ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress);
 
 /** What the page can ask: path, method, answer. Bodies are small JSON. */
 const API = {
@@ -99,17 +100,28 @@ const API = {
     const id = url.searchParams.get('id') || '';
     if (isOwn(id) && FILE_NAME.test(id)) return saveClip(req, res, id, store.folder('clips'));
     if (!isEffect(id)) return send(res, 400, { error: 'unknown effect' });
-    // The clips that come with the program are filmed by tools/record-clips.js on this computer.
-    if (!isLocal(req)) return send(res, 403, { error: 'only from the computer that runs the server' });
+    // The clips that come with the program are filmed by its developers (tools/record-clips.js).
+    if (!options.film) return send(res, 403, { error: 'start the server with --film for that' });
     return saveClip(req, res, id, path.join(WEB, 'clips'));
   },
 };
+
+// Our files have plain names only: nothing here leads out of the folder.
+const FILE = /^(\/[\w-][\w.-]*)*\/?$/;
+let broken = false;                // the settings, when they were last read
 
 async function answer(req, res) {
   for (const [name, value] of Object.entries(HEADERS)) res.setHeader(name, value);
   let url;
   try { url = new URL(req.url, 'http://local'); } catch (e) { return send(res, 400, { error: 'address' }); }
-  const file = url.pathname, settings = store.read('settings');
+  const file = url.pathname;
+  let settings;
+  try { settings = store.read('settings'); broken = false; } catch (e) {
+    if (!broken) log(e.message);
+    broken = true;
+    if (/\.(css|svg)$/.test(file) && FILE.test(file)) return sendFile(req, res, path.join(WEB, file));
+    return file.startsWith('/api/') ? send(res, 503, { error: e.message }) : damagedPage(req, res);
+  }
   const refused = refusal(req, file, settings.names);
   if (refused) {
     res.setHeader('Connection', 'close');            // whatever else it wanted to send
@@ -129,8 +141,7 @@ async function answer(req, res) {
     return request ? request(req, res, url) : send(res, 404, { error: 'unknown' });
   }
   if (req.method !== 'GET') return send(res, 405, { error: 'method' });
-  // Our files have plain names only: nothing here leads out of the folder.
-  if (!/^(\/[\w-][\w.-]*)*\/?$/.test(file)) return send(res, 404, 'not found', 'text/plain');
+  if (!FILE.test(file)) return send(res, 404, 'not found', 'text/plain');
   if (file.startsWith('/own-clips/')) return sendFile(req, res, path.join(store.folder('clips'), file.slice(11)));
   return sendFile(req, res, path.join(WEB, file === '/' ? 'index.html' : file));
 }

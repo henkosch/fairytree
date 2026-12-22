@@ -104,17 +104,19 @@ export async function keep(configs, { layout = null, show, save = () => {}, pace
     tell(s, { session });
   }
 
-  /** Looks for a string that is not at its address any more. True if it moved. */
+  /** Looks for a string that does not answer, everywhere. Resolves to 'moved',
+   * to 'there' if only an answer got lost, or to 'trouble'. */
   async function search(s) {
-    if (!s.config.id) return false;
+    if (!s.config.id) return 'trouble';
     const found = (await driverOf(s).discover({ timeout: 2000 * pace.answer })).find(f => sameId(f.id, s.config.id));
-    if (!found || found.address === s.config.address || closing) return false;
+    if (!found || closing) return 'trouble';
+    if (found.address === s.config.address) return 'there';
     say(s, 'found at a new address');
     s.light.close(); s.light = null; s.session = undefined;
     s.config = { ...s.config, address: found.address };
     tell(s, { config: s.config });
     saveConfigs();
-    return true;
+    return 'moved';
   }
   /** Is it really this string? The router may have given its address to another.
    * Resolves to 'ours', 'another', or 'unknown' if that question got no answer. */
@@ -125,7 +127,7 @@ export async function keep(configs, { layout = null, show, save = () => {}, pace
     return sameId(found.id, s.config.id) ? 'ours' : 'another';
   }
 
-  /** One question to one string. Resolves to 'well', 'moved' or 'trouble'. */
+  /** One question to one string. Resolves to 'well', 'moved', 'there' or 'trouble'. */
   async function check(s) {
     if (unsaved) saveConfigs();
     if (!s.light) {
@@ -142,7 +144,7 @@ export async function keep(configs, { layout = null, show, save = () => {}, pace
       s.lost++; s.misses++; s.known = false;
       if (health.hold) hold(s, true);
       if (health.hold || s.misses >= LOST_AFTER) problem(s, health.detail || 'no answer');
-      return s.ok === false && !health.hold && await search(s) ? 'moved' : 'trouble';
+      return s.ok === false && !health.hold ? search(s) : 'trouble';
     }
     s.misses = 0;
     if (s.config.address && (!s.known || ++s.asked >= IDENTIFY_EVERY)) {
@@ -150,7 +152,7 @@ export async function keep(configs, { layout = null, show, save = () => {}, pace
       if (who === 'another') {
         s.known = false;
         problem(s, 'another string'); hold(s, true);
-        return await search(s) ? 'moved' : 'trouble';
+        return search(s);
       }
       // No answer proves nothing, so ask again. Lights that never say who they are are believed.
       if (who === 'unknown' && s.config.id && ++s.doubts < LOST_AFTER) { if (!s.known) return 'trouble'; }
@@ -177,10 +179,12 @@ export async function keep(configs, { layout = null, show, save = () => {}, pace
     let pause = pace.retry;
     while (!closing) {
       let result = 'trouble';
+      const missing = s.misses > 0;
       try { result = await check(s); } catch (e) { say(s, 'check failed:', e.message); }
       if (closing) break;
-      if (result !== 'trouble') pause = pace.retry;
-      const wait = { well: pace.check, moved: 0, trouble: pause }[result];
+      // Long pauses are for lights that are away, not for ones that just came back.
+      if (result !== 'trouble' || (missing && !s.misses)) pause = pace.retry;
+      const wait = { well: pace.check, moved: 0, there: pause, trouble: pause }[result];
       if (result === 'trouble') pause = Math.min(pace.longest, pause * 2);
       await new Promise(resolve => {
         const timer = setTimeout(resolve, wait * 1000);

@@ -35,6 +35,7 @@ export function load(onLayout = layout) {
 }
 
 export const names = () => effects.map(e => e.id);
+export const defaultsOf = id => effects.find(e => e.id === id)?.defaults ?? {};
 export const isEffect = id => effects.some(e => e.id === id);
 /** How many LEDs string n (1, 2, ...) has in the layout. */
 export const pointsOf = n => draw.strings()[n - 1]?.length ?? 0;

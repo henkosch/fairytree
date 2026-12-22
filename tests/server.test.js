@@ -13,9 +13,13 @@ test('starts with nothing, plays, does what it is asked, and goes on after a cra
   assert.ok(!fs.existsSync(DATA), 'nothing is written until there is something to keep');
   assert.equal((await fetch(first.url)).status, 200);
 
-  assert.equal((await post('show', { id: 'aurora', params: { seed: 5 } })).show.id, 'aurora');
+  const nested = '['.repeat(40000) + ']'.repeat(40000);
+  const odd = await post('show', `{"id":"sea","params":{"wave_s":${nested},"nothing_of_it":1,"seed":"x","__proto__":{"a":1},"constructor":2}}`);
+  assert.deepEqual([odd.status, odd.show.id, odd.show.params], [200, 'sea', {}], 'only what the effect has');
+
+  assert.equal((await post('show', { id: 'aurora', params: { fold_s: 5 } })).show.id, 'aurora');
   const { since } = (await first.state()).show;
-  assert.deepEqual((await post('show', { id: 'aurora', params: { seed: 6 } })).show, { id: 'aurora', params: { seed: 6 }, since });
+  assert.deepEqual((await post('show', { id: 'aurora', params: { fold_s: 6 } })).show, { id: 'aurora', params: { fold_s: 6 }, since });
   assert.deepEqual((await post('favourite', { id: 'snow', on: true })).favourites, ['snow']);
   assert.deepEqual((await post('favourite', { id: 'aurora', on: true })).favourites, ['snow', 'aurora']);
   assert.deepEqual((await post('favourite', { id: 'snow', on: false })).favourites, ['aurora']);
@@ -35,7 +39,7 @@ test('starts with nothing, plays, does what it is asked, and goes on after a cra
   await new Promise(r => setTimeout(r, 1100));      // tuning is saved within a second
   await stop(first.server);
   const second = await start(), again = await second.playing();
-  assert.deepEqual(again.show, { id: 'aurora', params: { seed: 6 }, since });
+  assert.deepEqual(again.show, { id: 'aurora', params: { fold_s: 6 }, since });
   assert.deepEqual([again.favourites, again.rotate], [['aurora'], true]);
   assert.equal((await second.post('show', { id: null })).show.id, null);
   await stop(second.server);

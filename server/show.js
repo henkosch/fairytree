@@ -9,10 +9,11 @@ import { log } from './log.js';
 const FIRST = 'candles';
 const SAVE_AFTER_MS = 1000;
 
-/** `known` says whether an id can be played. */
-export function openShow(store, known) {
+/** `known` says whether an id can be played, `fitting(id, params)` leaves of the
+ * parameters what the show can use. */
+export function openShow(store, known, fitting = (id, params) => params) {
   const kept = store.read('show');
-  let show = kept && (kept.id === null || known(kept.id)) ? { params: {}, ...kept } : { id: FIRST, params: {}, since: new Date().toISOString() };
+  let show = kept && (kept.id === null || known(kept.id)) ? { ...kept, params: fitting(kept.id, kept.params || {}) } : { id: FIRST, params: {}, since: new Date().toISOString() };
   // The computer's clock is used only here, once. From then on all players count
   // from this moment on the clock that never jumps.
   let start = now() - Math.max(0, (Date.now() - Date.parse(show.since)) / 1000 || 0);
@@ -30,7 +31,8 @@ export function openShow(store, known) {
     /** For the players: the same, with its start on their clock. */
     forPlayers: () => ({ id: show.id, params: show.params, start }),
     /** The same id again only changes its parameters, where it is now. */
-    set(id, params = {}) {
+    set(id, wanted = {}) {
+      const params = fitting(id, wanted);
       if (id === show.id) {
         show = { ...show, params };
         // Tuning sends many of these a second: too many for a memory card.

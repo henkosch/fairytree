@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* Records the cards' short videos: opens the page in a hidden Chrome and
- * lets it film the effects. The server must be running; the tree goes on
- * undisturbed.
+ * lets it film the effects. A server started with --film must be
+ * running; the tree goes on undisturbed.
  *
  *   node tools/record-clips.js NAME[@SECOND] ...     from that second of the effect (4 if not given)
  *   node tools/record-clips.js --all | --missing

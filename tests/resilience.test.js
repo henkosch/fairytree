@@ -120,6 +120,22 @@ test('two strings that swapped their addresses both find their half again', asyn
   assert.deepEqual(saved.map(s => s.address), [one.address, two.address]);
 });
 
+test('after a long absence a lost answer costs only moments', async () => {
+  const patient = await keep([{ driver: 'govee', address: one.address, id: one.id, leds: 200 }], { show: { id: 'space', params: {}, start: now() }, pace: { ...QUICK, longest: 60 } });
+  try {
+    await eventually('it plays', () => patient.state()[0].playing);
+    await one.power(false);
+    await eventually('long pauses', () => patient.state()[0].lost >= 6, 30000);     // the next is over 3 s
+    await one.power();
+    let answers = 0;
+    one.deaf = cmd => cmd === 'status' && ++answers === 1;                          // back, but the first answer gets lost
+    await eventually('the first question', () => answers > 1, 10000);
+    const took = await eventually('it plays', () => patient.state()[0].ok, 10000);
+    assert.ok(took < 1500, `${took} ms`);
+  } finally { one.deaf = () => false; await patient.close(); }
+  await eventually('and for the others too', () => tree.state()[0].playing, RETURN_MS);
+});
+
 test('a swap between two questions is noticed too, though an answer gets lost', async () => {
   const before = saved.map(s => s.address);
   [one.id, two.id] = [two.id, one.id];

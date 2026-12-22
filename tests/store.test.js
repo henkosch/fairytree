@@ -64,12 +64,19 @@ test('a disk that is full, or takes only a few bytes at a time, never costs a se
   assert.deepEqual(JSON.parse(text('strings.json.bak')), [{ name: 'two' }]);
 });
 
-test('settings that cannot be read stop everything, or a password would be forgotten', () => {
-  const folder = fresh(), store = openStore(folder);
+test('damaged settings never bring back an older password, or none', () => {
+  const folder = fresh(), store = openStore(folder), file = path.join(folder, 'settings.json');
   assert.deepEqual(store.read('settings'), {});
-  store.write('settings', { names: [] });
-  fs.writeFileSync(path.join(folder, 'settings.json'), '{');
+  store.write('settings', {});
+  store.write('settings', { password: 'old' });
+  store.write('settings', { password: 'new' });
+  assert.ok(!fs.readdirSync(folder).some(f => fs.readFileSync(path.join(folder, f), 'utf8').includes('old')));
+  for (const damage of [() => fs.writeFileSync(file, '{'), () => fs.rmSync(file)]) { damage(); assert.deepEqual(store.read('settings'), { password: 'new' }); }
+  fs.writeFileSync(file, '{'); fs.writeFileSync(file + '.bak', '');
   assert.throws(() => store.read('settings'), /settings\.json is damaged/);
+  fs.rmSync(file);
+  assert.throws(() => store.read('settings'), /settings\.json is damaged/);
+  if (process.platform !== 'win32') { store.write('settings', {}); for (const f of [file, file + '.bak']) assert.equal(fs.statSync(f).mode & 0o777, 0o600); }
 });
 
 test('a forgotten layout stays forgotten', () => {
