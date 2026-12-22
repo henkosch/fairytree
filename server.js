@@ -2,12 +2,14 @@
 /* Serves the page (web/) on the home network, plays the show on the tree, and
  * keeps the settings.
  *
- *   node server.js [--port 8765] [--data FOLDER] [--no-players] [--film]
+ *   node server.js [--port 8765] [--data FOLDER] [--no-players] [--film] [--log FILE]
  *
+ * --port        where the page is (or TREE_PORT)
  * --data        where the settings are kept (or TREE_DATA; otherwise data/ beside this file)
  * --no-players  only serves the page and touches no lights, for working on
  *               effects while another computer runs the tree
  * --film        takes new clips of the built-in effects into web/clips
+ * --log         also writes the log into this file
  */
 import fs from 'node:fs';
 import http from 'node:http';
@@ -21,7 +23,7 @@ import { saveClip } from './server/clips.js';
 import { openFavourites } from './server/favourites.js';
 import { HEADERS, refusal } from './server/guard.js';
 import { failed, send, sendFile, jsonBody } from './server/http.js';
-import { hide, log, recentLog } from './server/log.js';
+import { hide, log, logTo, recentLog } from './server/log.js';
 import { openScan } from './server/scan.js';
 import { openShow } from './server/show.js';
 import { SHORTEST, cookieFor, damagedPage, isSignedIn, setPassword, signIn, signInPage } from './server/sign-in.js';
@@ -30,11 +32,12 @@ import { tidy } from './web/app/settings.js';
 import livingRoom from './web/trees/living_room.js';
 
 const { values: options } = parseArgs({ options: {
-  port: { type: 'string', default: '8765' }, data: { type: 'string', default: process.env.TREE_DATA }, 'no-players': { type: 'boolean' }, film: { type: 'boolean' },
+  port: { type: 'string', default: process.env.TREE_PORT || '8765' }, data: { type: 'string', default: process.env.TREE_DATA }, 'no-players': { type: 'boolean' }, film: { type: 'boolean' }, log: { type: 'string' },
 } });
 const HERE = import.meta.dirname, WEB = path.join(HERE, 'web'), PLAYERS = !options['no-players'];
 const VERSION = JSON.parse(fs.readFileSync(path.join(HERE, 'package.json'), 'utf8')).version;
 
+if (options.log) logTo(path.resolve(options.log));
 const store = openStore(path.resolve(options.data || path.join(HERE, 'data')));
 // Only into the usual folder: a trial with a folder of its own must not find real lights.
 if (!options.data) takeOver(store, HERE);

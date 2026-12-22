@@ -1,0 +1,119 @@
+# Installation
+
+Magyarul: [install.hu.md](install.hu.md)
+
+The program runs on a computer at home that stays on while the tree should shine: a PC, a Mac, a Raspberry Pi. Phones and other computers open its page in their browser. It sends nothing to the internet and needs no account.
+
+You need no lights to start. Without any it plays on a simulated tree, and everything can be tried.
+
+| Your computer | Take this way |
+|---|---|
+| Windows | [Windows](#windows) |
+| Raspberry Pi, or another Linux computer | [Raspberry Pi and Linux](#raspberry-pi-and-linux), or [Docker](#docker) if you use it already |
+| Mac | [Mac](#mac) |
+
+Starting by itself after a restart or a crash was tried on Windows, Linux and Mac on GitHub's computers. Nobody has reported yet from a real Raspberry Pi or a Mac at home; if you do, please write.
+
+## Windows
+
+1. **Node.js** runs the program. Download the version marked LTS from [nodejs.org](https://nodejs.org) and install it; every question can stay as it is.
+2. **The program:** open the [latest release](https://github.com/henkosch/magic-fairy-tree/releases/latest) and download *Source code (zip)*. Unpack it to where it can stay, for example `C:\magic-fairy-tree`. Not into Downloads: it will run from this folder.
+3. **Start it once by hand.** Open the folder in the Explorer, click into the address line at the top, type `cmd` and press Enter. In the black window type
+
+       node server.js
+
+   Windows asks whether Node.js may use the network. **Allow it on private networks.** Without that no phone can open the page, and the answers of the lights are lost.
+4. Open <http://localhost:8765> in the browser. The tree plays. The page offers to find your lights.
+5. **Let it start by itself.** Press Ctrl+C in the black window, then type
+
+       node tools/install.js install
+
+   From now on it starts, without a window, whenever you sign in to Windows, and starts again if it ever crashes. If it should run before anybody signs in, do the same in a window opened with *Run as administrator*. That also opens Windows' firewall for the program, only towards devices in your own network.
+
+The computer must not go to sleep: *Settings, System, Power, Sleep: Never*.
+
+**The firewall kept it out?** If you once answered the question with No: Windows Security, Firewall, *Allow an app through firewall*, and tick *Private* at Node.js. And your network has to be a *private* one: Settings, Network & internet, your connection, *Private network*.
+
+## Raspberry Pi and Linux
+
+A Raspberry Pi 3 or newer with the 64-bit system. The commands are for Raspberry Pi OS, Debian and Ubuntu.
+
+1. Install Node.js and the rest:
+
+       curl -fsSL https://deb.nodesource.com/setup_24.x | sudo -E bash -
+       sudo apt install -y nodejs git ffmpeg
+
+2. Get the program and start it once by hand:
+
+       git clone https://github.com/henkosch/magic-fairy-tree.git
+       cd magic-fairy-tree
+       node server.js
+
+3. Open `http://ADDRESS:8765` on your phone, with the address the program printed (for example <http://192.0.2.20:8765>), or `http://raspberrypi.local:8765`. The tree plays, and the page offers to find your lights.
+4. Let it start by itself. Press Ctrl+C, then
+
+       sudo node tools/install.js install
+
+   That makes a systemd service. It starts with the computer, after the network, and again after a crash; it runs as you, not as root, and ahead of other programs, so the picture does not stutter.
+
+## Mac
+
+1. Install the LTS version of [Node.js](https://nodejs.org).
+2. Download *Source code (zip)* of the [latest release](https://github.com/henkosch/magic-fairy-tree/releases/latest), unpack it, and move the folder to where it can stay, for example into your home folder. (Not into Documents, Desktop or Downloads: a Mac does not let background programs read those.)
+3. Open *Terminal*, type `cd ` with a space after it, drag the folder into the window and press Enter. Then
+
+       node server.js
+
+   If the Mac asks whether it may find devices on your local network, allow it: that is how it reaches the lights.
+4. Open <http://localhost:8765>. The tree plays, and the page offers to find your lights.
+5. Let it start by itself. Press Ctrl+C, then
+
+       node tools/install.js install
+
+   It starts when you sign in, and again after a crash. With `sudo node tools/install.js install` it starts already with the computer.
+
+If lights are not found: System Settings, Privacy & Security, *Local Network*, and switch on Node (or Terminal). The Mac must not go to sleep: System Settings, Energy.
+
+## Docker
+
+For Linux and Raspberry Pi. Download [compose.yml](../compose.yml) into a folder and start it there:
+
+    docker compose up -d
+
+Then open `http://ADDRESS:8765`. Set your time zone in a file named `.env` beside it, for the timetable: `TZ=Europe/Budapest`.
+
+It uses the computer's own network (`network_mode: host`), because the lights are searched by calling to everybody on the network and answer to a fixed port, and neither gets through Docker's.
+
+**On Windows and Mac run it without Docker.** There Docker lives in a virtual machine with a network of its own, so it would not find the lights, and they could not answer. To only look at the page on the simulated tree, this works everywhere:
+
+    docker run --rm -p 8765:8765 ghcr.io/henkosch/magic-fairy-tree
+
+## Good to know
+
+**Other ways of the install command**
+
+    node tools/install.js status                  is it running?
+    node tools/install.js remove                  does not start by itself any more; your settings stay
+    node tools/install.js install --port 8080     if something else uses port 8765
+    node tools/install.js install --data FOLDER   settings in another place
+
+If you installed as administrator or with `sudo`, do the others that way too.
+
+**Updating.** Where you used `git clone`: `git pull` in the folder, then the install command once more. With a zip: unpack the new one, copy your old `data` folder into it, and run the install command there. With Docker: `docker compose pull`, then `docker compose up -d`. Also after installing a new Node.js run the install command again, because its place may have changed.
+
+**Moving to another computer.** Everything personal is in the folder `data`: your lights, the layout, favourites, profiles. End the program, copy the folder into the same place on the other computer, start it there. Into Docker it goes like this, in the folder that holds `data`:
+
+    docker compose down
+    docker run --rm --user root -v magic-fairy-tree:/data -v "$PWD/data":/from ghcr.io/henkosch/magic-fairy-tree \
+      sh -c 'cp -r /from/. /data && chown -R node:node /data'
+    docker compose up -d
+
+**ffmpeg** is only needed for measuring the tree with a phone's video and for making clips of your own effects. On Windows: `winget install ffmpeg`. On a Mac: `brew install ffmpeg`. In Docker it is included.
+
+**The router.** Four things help, all in its settings:
+- Give the lights a *fixed address* (DHCP reservation, address reservation). The program finds lights that moved, but this way they never do.
+- Give one to the computer too, so the page keeps its address.
+- Most light strings only know *2.4 GHz* Wi-Fi. Computer and lights must be in the same network: not one of them in the guest network, and without "client isolation".
+- A strong signal at the tree. The picture arrives 30 times a second; if it stutters, first look at the Wi-Fi, then connect the computer by cable.
+
+**A password**, a name of your own, a reverse proxy: [security.md](security.md). Never open the page to the internet directly.

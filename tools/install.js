@@ -1,0 +1,245 @@
+#!/usr/bin/env node
+/* Makes the tree start with the computer, and start again after a crash.
+ *
+ *   node tools/install.js install [--port 8765] [--data FOLDER]
+ *   node tools/install.js status
+ *   node tools/install.js remove
+ *
+ * On Linux and Raspberry Pi: a systemd service (needs sudo). On Windows and Mac
+ * it starts when you sign in; as administrator (sudo on a Mac) already when the
+ * computer starts. Nothing is copied: the service runs the program where it is.
+ *
+ * --dry-run FOLDER writes the files there instead of into the system, and only
+ * says which commands would follow.
+ */
+import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { parseArgs } from 'node:util';
+
+const ROOT = path.join(import.meta.dirname, '..');
+const NAME = 'magic-fairy-tree', TASK = 'Magic Fairy Tree', LABEL = 'io.github.henkosch.magic-fairy-tree';
+
+// ------------------------------------------------------------- the systems
+// Each returns what belongs to it: the files to write, the commands that start
+// it, stop and remove it, and show how it is. `me` is who runs it:
+// { user, uid, home, admin }.
+
+const forXml = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+function linux({ node, server, args, me }) {
+  const file = `/etc/systemd/system/${NAME}.service`;
+  // % and $ mean something to systemd.
+  const word = s => '"' + String(s).replace(/[\\"]/g, '\\$&').replace(/[%$]/g, '$&$&') + '"';
+  return {
+    needsAdmin: true,
+    files: [{ file, text: `[Unit]
+Description=Magic Fairy Tree, light effects for the Christmas tree
+Wants=network-online.target
+After=network-online.target
+# Never give up, however often it fails.
+StartLimitIntervalSec=0
+
+[Service]
+ExecStart=${[node, server, ...args].map(word).join(' ')}
+WorkingDirectory=${path.posix.dirname(server).replace(/%/g, '%%')}
+User=${me.uid}
+# The frames must leave in time, whatever else this computer does.
+Nice=-5
+Restart=always
+RestartSec=3
+TimeoutStopSec=10
+
+[Install]
+WantedBy=multi-user.target
+` }],
+    start: [['systemctl', 'daemon-reload'], ['systemctl', 'enable', NAME], ['systemctl', 'restart', NAME]],
+    stop: [['systemctl', 'disable', '--now', NAME]],
+    afterwards: [['systemctl', 'daemon-reload']],
+    look: [['systemctl', 'status', '--no-pager', '--lines=5', NAME]],
+    log: `journalctl -u ${NAME}`,
+    when: 'when the computer starts',
+  };
+}
+
+function mac({ node, server, args, me }) {
+  // As root it starts with the computer, but still runs as the program's owner.
+  const domain = me.admin ? 'system' : `gui/${me.uid}`;
+  const folder = me.admin ? '/Library/LaunchDaemons' : `${me.home}/Library/LaunchAgents`;
+  const file = `${folder}/${LABEL}.plist`, log = `${me.home}/Library/Logs/${NAME}.log`;
+  return {
+    files: [{ file, text: `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>${LABEL}</string>
+  <key>ProgramArguments</key>
+  <array>
+${[node, server, ...args].map(s => `    <string>${forXml(s)}</string>`).join('\n')}
+  </array>
+  <key>WorkingDirectory</key><string>${forXml(path.posix.dirname(server))}</string>
+${me.admin ? `  <key>UserName</key><string>${forXml(me.user)}</string>\n  <key>Nice</key><integer>-5</integer>\n` : ''}  <key>RunAtLoad</key><true/>
+  <key>KeepAlive</key><true/>
+  <key>ThrottleInterval</key><integer>3</integer>
+  <!-- Otherwise a Mac slows down what has no window. -->
+  <key>ProcessType</key><string>Interactive</string>
+  <key>StandardOutPath</key><string>${forXml(log)}</string>
+  <key>StandardErrorPath</key><string>${forXml(log)}</string>
+</dict>
+</plist>
+` }],
+    start: [['launchctl', 'enable', `${domain}/${LABEL}`], ['launchctl', 'bootstrap', domain, file]],
+    stop: [['launchctl', 'bootout', `${domain}/${LABEL}`]],
+    afterwards: [],
+    look: [['launchctl', 'print', `${domain}/${LABEL}`]],
+    log,
+    when: me.admin ? 'when the computer starts' : 'when you sign in',
+  };
+}
+
+function windows({ node, server, args, me, port }) {
+  const program = path.win32.join(path.win32.dirname(server), 'tools', 'windows-start.wsf');
+  const words = ['//B', '//Nologo', program, node, server, ...args].map(s => (/^\/\//.test(s) ? s : `"${s}"`)).join(' ');
+  const file = path.win32.join(me.home, 'AppData', 'Local', NAME, 'task.xml');
+  const powershell = script => ['powershell', '-NoProfile', '-NonInteractive', '-Command', script];
+  const q = s => `'${s.replace(/'/g, "''")}'`;
+  // First what starts it again, then the server. The players notice, give the lights back and end.
+  const kill = `$boss = Get-CimInstance Win32_Process -Filter "Name='wscript.exe'" | Where-Object { $_.CommandLine -and $_.CommandLine.Contains(${q(program)}) }; `
+    + '$servers = $boss | ForEach-Object { Get-CimInstance Win32_Process -Filter "ParentProcessId=$($_.ProcessId)" }; '
+    + '@($boss) + @($servers) | Where-Object { $_ } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }; Start-Sleep -Milliseconds 500; exit 0';
+  // The lights answer from a port we never wrote to, so Windows would drop it. Only devices at home get in.
+  const allow = ['netsh', 'advfirewall', 'firewall', 'add', 'rule', `name=${TASK}`, 'dir=in', 'action=allow', `program=${node}`, 'profile=private,domain', 'remoteip=localsubnet'];
+  const forbid = ['netsh', 'advfirewall', 'firewall', 'delete', 'rule', `name=${TASK}`];
+  return {
+    files: [{ file, encoding: 'utf16le', text: `\uFEFF<?xml version="1.0" encoding="UTF-16"?>
+<Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
+  <RegistrationInfo>
+    <Description>Light effects for the Christmas tree: http://localhost:${port}</Description>
+  </RegistrationInfo>
+  <Triggers>
+    ${me.admin ? '<BootTrigger><Enabled>true</Enabled></BootTrigger>' : `<LogonTrigger><Enabled>true</Enabled><UserId>${forXml(me.user)}</UserId></LogonTrigger>`}
+  </Triggers>
+  <Principals>
+    <Principal id="Author">
+      <UserId>${forXml(me.user)}</UserId>
+      <LogonType>${me.admin ? 'S4U' : 'InteractiveToken'}</LogonType>
+      <RunLevel>LeastPrivilege</RunLevel>
+    </Principal>
+  </Principals>
+  <Settings>
+    <MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy>
+    <DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>
+    <StopIfGoingOnBatteries>false</StopIfGoingOnBatteries>
+    <AllowHardTerminate>true</AllowHardTerminate>
+    <StartWhenAvailable>true</StartWhenAvailable>
+    <IdleSettings><StopOnIdleEnd>false</StopOnIdleEnd><RestartOnIdle>false</RestartOnIdle></IdleSettings>
+    <AllowStartOnDemand>true</AllowStartOnDemand>
+    <Enabled>true</Enabled>
+    <ExecutionTimeLimit>PT0S</ExecutionTimeLimit>
+    <!-- Normal. Tasks are below that if nothing is said, and frames would come late. -->
+    <Priority>5</Priority>
+    <RestartOnFailure><Interval>PT1M</Interval><Count>999</Count></RestartOnFailure>
+  </Settings>
+  <Actions Context="Author">
+    <Exec>
+      <Command>wscript.exe</Command>
+      <Arguments>${forXml(words)}</Arguments>
+      <WorkingDirectory>${forXml(path.win32.dirname(server))}</WorkingDirectory>
+    </Exec>
+  </Actions>
+</Task>
+` }],
+    start: [...(me.admin ? [[...allow, 'protocol=TCP', `localport=${port}`], [...allow, 'protocol=UDP']] : []),
+      ['schtasks', '/create', '/tn', TASK, '/xml', file, '/f'], ['schtasks', '/run', '/tn', TASK]],
+    stop: [['schtasks', '/end', '/tn', TASK], powershell(kill), ['schtasks', '/delete', '/tn', TASK, '/f'], ...(me.admin ? [forbid] : [])],
+    afterwards: [],
+    look: [['schtasks', '/query', '/tn', TASK, '/v', '/fo', 'list']],
+    log: args[args.indexOf('--log') + 1],
+    when: me.admin ? 'when the computer starts' : 'when you sign in',
+    hint: me.admin ? '' : 'If phones cannot open the page or the lights are not found, Windows\' firewall keeps them out: docs/install.md, "Windows".',
+  };
+}
+
+/** What installing means on a system: 'linux', 'darwin' or 'win32'. */
+export function planFor(system, settings) {
+  const make = { linux, darwin: mac, win32: windows }[system];
+  if (!make) throw new Error(`no idea how services work on ${system}`);
+  return make(settings);
+}
+
+// ------------------------------------------------------------------ doing it
+/** Whose tree it is: the owner of the program's folder, also when called with sudo. */
+function whoAmI() {
+  if (process.platform === 'win32') {
+    const admin = spawnSync('net', ['session'], { stdio: 'ignore' }).status === 0;
+    return { user: `${process.env.USERDOMAIN || os.hostname()}\\${os.userInfo().username}`, home: os.homedir(), admin };
+  }
+  const { uid } = fs.statSync(ROOT), user = spawnSync('id', ['-un', String(uid)], { encoding: 'utf8' }).stdout.trim();
+  const home = process.getuid() === uid ? os.homedir() : process.platform === 'darwin' ? `/Users/${user}` : `/home/${user}`;
+  return { user, uid, home, admin: process.getuid() === 0 };
+}
+const answers = async port => { try { return (await fetch(`http://localhost:${port}/api/state`, { signal: AbortSignal.timeout(2000) })).status < 600; } catch (e) { return false; } };
+const quietly = command => spawnSync(command[0], command.slice(1), { encoding: 'utf8', windowsHide: true });
+const pause = ms => new Promise(r => setTimeout(r, ms));
+async function run(command) {
+  let done;
+  // A Mac needs a moment to forget the service that was just removed.
+  for (let i = 0; i < 4; i++) { done = quietly(command); if (done.status === 0) return; await pause(1000); }
+  throw new Error(`${command.join(' ')}\n${done.error?.message || (done.stderr || done.stdout).trim()}`);
+}
+
+async function main() {
+  const { positionals: [what], values: options } = parseArgs({ allowPositionals: true, options: {
+    port: { type: 'string', default: '8765' }, data: { type: 'string' }, 'dry-run': { type: 'string' },
+  } });
+  if (!['install', 'status', 'remove'].includes(what)) { console.error('node tools/install.js install | status | remove'); return 2; }
+
+  const { port } = options, me = whoAmI(), system = process.platform;
+  const args = ['--port', port, ...(options.data ? ['--data', path.resolve(options.data)] : [])];
+  if (system === 'win32') args.push('--log', path.join(me.home, 'AppData', 'Local', NAME, 'log.txt'));
+  const plan = planFor(system, { node: process.execPath, server: path.join(ROOT, 'server.js'), args, me, port });
+
+  if (options['dry-run']) {
+    fs.mkdirSync(options['dry-run'], { recursive: true });
+    for (const { file, text, encoding } of plan.files) {
+      const place = path.join(options['dry-run'], path.basename(file));
+      fs.writeFileSync(place, text, encoding);
+      console.log(`${file}\n  written to ${place}`);
+    }
+    for (const command of what === 'remove' ? [...plan.stop, ...plan.afterwards] : what === 'status' ? plan.look : plan.start) console.log(command.join(' '));
+    return 0;
+  }
+  if (what === 'status') {
+    for (const command of plan.look) { const { stdout, stderr } = quietly(command); console.log((stdout || stderr).trim()); }
+    const well = await answers(port);
+    console.log(well ? `\nThe tree answers: http://localhost:${port}` : `\nNobody answers at port ${port}. The log: ${plan.log}`);
+    return well ? 0 : 1;
+  }
+  if (plan.needsAdmin && !me.admin) { console.error(`This needs sudo:\n  sudo "${process.execPath}" tools/install.js ${process.argv.slice(2).join(' ')}`); return 1; }
+
+  // Also before installing: an old one, perhaps from another folder, makes room.
+  for (const command of plan.stop) quietly(command);
+  if (what === 'remove') {
+    for (const { file } of plan.files) fs.rmSync(file, { force: true });
+    for (const command of plan.afterwards) quietly(command);
+    if (quietly(plan.look[0]).status === 0 || await answers(port)) {
+      console.error(`It is still there. Was it installed ${system === 'win32' ? 'as administrator? Then remove it as administrator too' : 'with sudo? Then remove it with sudo too'}. Or it was started by hand.`);
+      return 1;
+    }
+    console.log('It does not start by itself any more. Your settings are still there.');
+    return 0;
+  }
+  if (await answers(port)) { console.error(`Something already answers at port ${port}. Perhaps you started the tree by hand: end that first, or choose another --port.`); return 1; }
+  for (const { file, text, encoding } of plan.files) { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, text, encoding); }
+  for (const command of plan.start) await run(command);
+  for (let i = 0; i < 60 && !await answers(port); i++) await pause(500);
+  if (!await answers(port)) { console.error(`It is installed, but does not answer. The log: ${plan.log}`); return 1; }
+  console.log(`The tree is running, and starts ${plan.when}: http://localhost:${port}`);
+  if (plan.hint) console.log(plan.hint);
+  return 0;
+}
+
+if (process.argv[1] === import.meta.filename) {
+  try { process.exitCode = await main(); } catch (e) { console.error(e.message); process.exitCode = 1; }
+}

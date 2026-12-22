@@ -1,0 +1,65 @@
+# tools/install.js for real, on computers that are thrown away afterwards.
+name: install
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+    branches: ['**']
+    paths: [tools/install.js, tools/windows-start.wsf, tests/install-for-real.js, .github/workflows/install.yml]
+permissions:
+  contents: read
+jobs:
+  install:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Linux, os: ubuntu-latest, as: sudo -E }
+          - { name: Mac at sign-in, os: macos-latest, as: '' }
+          - { name: Mac at boot, os: macos-latest, as: sudo -E }
+          - { name: Windows at boot, os: windows-latest, as: '' }
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - shell: bash
+        run: ${{ matrix.as }} "$(which node)" tests/install-for-real.js
+      - if: failure()
+        shell: bash
+        run: |
+          journalctl -u magic-fairy-tree --no-pager 2>/dev/null || true
+          cat ~/Library/Logs/magic-fairy-tree.log "$LOCALAPPDATA/magic-fairy-tree/log.txt" 2>/dev/null || true
+
+  # Nobody can sign in at the screen of such a computer. So only this much: an
+  # ordinary user may create the task that starts at sign-in.
+  ordinary-user:
+    name: Windows at sign-in, without administrator rights
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - shell: pwsh
+        run: |
+          $name = 'treeuser'; $secret = ConvertTo-SecureString "Tree-$([guid]::NewGuid())" -AsPlainText -Force
+          New-LocalUser $name -Password $secret | Out-Null
+          Add-LocalGroupMember -SID S-1-5-32-545 -Member $name
+          $folder = 'C:\tree'; Copy-Item -Recurse . $folder; icacls $folder /grant "${name}:(OI)(CI)F" /q | Out-Null
+          $node = 'C:\node'; Copy-Item -Recurse (Split-Path (Get-Command node).Source) $node
+          $who = [pscredential]::new("$env:COMPUTERNAME\$name", $secret)
+          function Tool($what) {
+            $p = Start-Process "$node\node.exe" "tools/install.js $what" -Credential $who -LoadUserProfile -WorkingDirectory $folder -Wait -PassThru -RedirectStandardOutput C:\tree\out.txt -RedirectStandardError C:\tree\err.txt
+            Write-Host "--- $what : $($p.ExitCode)"; Get-Content C:\tree\out.txt, C:\tree\err.txt | Write-Host
+          }
+          Tool install
+          $task = Get-ScheduledTask 'Magic Fairy Tree'
+          $task.Triggers | Format-List | Out-String | Write-Host
+          if ($task.Principal.UserId -notmatch $name -or $task.Principal.LogonType -ne 'Interactive') { throw 'not the task we wanted' }
+          Tool remove
+          if (Get-ScheduledTask 'Magic Fairy Tree' -ErrorAction SilentlyContinue) { throw 'still there' }
