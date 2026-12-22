@@ -3,3 +3,5 @@
 *.vbs text eol=crlf
 *.mp4 binary
 *.jpg binary
+*.png binary
+*.woff2 binary
