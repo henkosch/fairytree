@@ -76,7 +76,7 @@ export default {
       close() { sock.close(); },
 
       // Only if the LEDs need it: colour correction, as a new frame.
-      // correct(frame) { return frame.map(v => ...); },
+      // correct(frame, dimmed) { return frame.map(v => ...); },
     };
   },
 };
