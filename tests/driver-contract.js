@@ -53,6 +53,8 @@ export function contract(driver, config, { there = true } = {}) {
       assert.equal(typeof health.detail, 'string');
       assert.equal(health.ok, there);
       if (!health.ok) assert.ok(health.detail, 'says why not');
+      // What only one process can hold goes to the player's string as JSON.
+      if (health.session !== undefined) string.adopt(JSON.parse(JSON.stringify(health.session)));
     });
 
     await t.test('ends cleanly', async () => { await string.stop(); string.close(); });

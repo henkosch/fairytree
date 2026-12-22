@@ -2,6 +2,7 @@
  * with a wild clock: the picture always comes back.
  */
 import assert from 'node:assert/strict';
+import dgram from 'node:dgram';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -22,12 +23,12 @@ process.env.NODE_OPTIONS = `--import=${pathToFileURL(wild).href}`;
 
 const lamps = [made(1), made(2)], [one, two] = lamps;
 const started = now();
-let tree, saved = null;
+let tree, saved = null, diskFull = false;
 
 before(async () => {
   await Promise.all(lamps.map(l => l.power()));
   tree = await keep([{ name: 'low', driver: 'govee', address: one.address, id: one.id.slice(-5), leds: 200 }, { driver: 'govee', address: two.address, leds: 200 }],
-    { show: { id: 'rings', params: {}, start: started }, save: configs => { saved = configs; }, pace: QUICK });
+    { show: { id: 'rings', params: {}, start: started }, save: configs => { if (diskFull) throw new Error('no space left'); saved = configs; }, pace: QUICK });
   await eventually('both play', () => lamps.every(flowing));
 });
 after(async () => { await tree.close(); for (const l of lamps) await l.power(false); fs.rmSync(wild, { force: true }); });
@@ -97,11 +98,16 @@ test('late answers and lost messages: it goes on, or comes back', async () => {
   assert.deepEqual(two.faults, []);
 });
 
-test('a string that moved is found by its id', async () => {
+test('a string that moved is found by its id, also when nothing can be saved', async () => {
+  diskFull = true;
   await two.moveTo('127.0.0.4');
   forget([two]);
   await eventually('string 2 plays at its new address', () => flowing(two), RETURN_MS);
-  assert.deepEqual(saved.map(s => s.address), ['127.0.0.2', '127.0.0.4']);
+  await eventually('and that is known', () => tree.state()[1].playing, RETURN_MS);
+  assert.equal(saved[1].address, '127.0.0.3');
+  diskFull = false;
+  await eventually('saved when there is space', () => saved[1].address === '127.0.0.4', RETURN_MS);
+  assert.equal(saved[0].address, '127.0.0.2');
 });
 
 test('two strings that swapped their addresses both find their half again', async () => {
@@ -112,6 +118,35 @@ test('two strings that swapped their addresses both find their half again', asyn
   await Promise.all(lamps.map(l => l.power()));
   await eventually('both well', () => tree.state().every(s => s.ok) && lamps.every(flowing), 2 * RETURN_MS);
   assert.deepEqual(saved.map(s => s.address), [one.address, two.address]);
+});
+
+test('a swap between two questions is noticed too, though an answer gets lost', async () => {
+  const before = saved.map(s => s.address);
+  [one.id, two.id] = [two.id, one.id];
+  let lost = 0;
+  one.deaf = two.deaf = cmd => cmd === 'scan' && lost++ < 2;
+  await eventually('noticed', () => saved[0].address === before[1] && saved[1].address === before[0], 2 * RETURN_MS);
+  await eventually('both well', () => tree.state().every(s => s.playing), RETURN_MS);
+  assert.ok(lost > 2);
+  one.deaf = two.deaf = () => false;
+});
+
+test('an effect that fails now and then goes on by itself', async () => {
+  show(tree, 'space', { step_s: 0.4, beam: null });     // every fourth of five steps cannot be drawn
+  await pause(3500);                                     // the fade, and more than one failure
+  forget(lamps);
+  await pause(2100);
+  const pictures = new Set(one.frames.map(f => f.rgb.join()));
+  assert.ok(pictures.size > 15, `${pictures.size} different pictures`);
+  assert.ok(flowing(one));
+  show(tree, 'space');
+});
+
+test('players go before the usual programs, unless we were started to stay behind', () => {
+  const ours = os.getPriority(), theirs = tree.players().map(pid => os.getPriority(pid)), { PRIORITY_LOW, PRIORITY_ABOVE_NORMAL } = os.constants.priority;
+  if (ours >= PRIORITY_LOW) assert.deepEqual(theirs, [ours, ours]);
+  else if (process.platform === 'win32') assert.deepEqual(theirs, [PRIORITY_ABOVE_NORMAL, PRIORITY_ABOVE_NORMAL]);
+  else assert.ok(theirs.every(p => p <= ours));          // allowed only to some
 });
 
 test('a player that dies or hangs is started again', async () => {
@@ -126,6 +161,45 @@ test('a player that dies or hangs is started again', async () => {
   show(tree, 'space');
   forget(lamps);
   await eventually('playing again', () => lamps.every(flowing), 10000);
+});
+
+test('a player that cannot even start is tried again, and nothing waits for it', async () => {
+  const node = process.execPath, simulated = [{ driver: 'simulated', leds: 5 }], playing = { show: { id: 'candles', params: {}, start: now() }, pace: QUICK };
+  process.execPath = path.join(os.tmpdir(), 'no-such-program');
+  try {
+    const never = await keep(simulated, playing), later = await keep(simulated, playing);
+    await pause(300);
+    assert.deepEqual(later.players(), [null]);
+    await never.close();
+    process.execPath = node;
+    await eventually('it plays', () => later.state()[0].playing, RETURN_MS);
+    await later.close();
+  } finally { process.execPath = node; }
+});
+
+test('a login only one process can hold: the supervisor makes it, the player uses it', async () => {
+  // Lights that forget a login when they get another.
+  const lights = dgram.createSocket('udp4');
+  let login = 0, logins = 0, good = 0, refused = 0;
+  lights.on('message', (raw, from) => {
+    const m = JSON.parse(raw), answer = a => lights.send(JSON.stringify(a), from.port, from.address);
+    if (m.ask === 'login') { login = ++logins; return answer({ login }); }
+    if (m.ask === 'mode') return answer({ known: m.login === login && login > 0, live: good > 0 });
+    if (m.login === login) good++; else refused++;
+  });
+  await new Promise(r => lights.bind(0, '127.0.0.1', r));
+  const other = await keep([{ driver: 'one_login', port: lights.address().port }], { show: { id: 'candles', params: {}, start: now() }, pace: QUICK });
+  try {
+    await eventually('it plays', () => good > 30);
+    assert.deepEqual([logins, refused], [1, 0]);
+    login = 0; good = 0;                                   // the lights were without power
+    await eventually('it plays again', () => good > 30, RETURN_MS);
+    assert.equal(logins, 2);
+    process.kill(other.players()[0], 'SIGKILL'); good = 0;
+    await eventually('a new player has the login too', () => good > 30, RETURN_MS);
+    assert.equal(logins, 2);
+    assert.ok(!JSON.stringify(other.state()).includes('login":'));
+  } finally { await other.close(); lights.close(); }
 });
 
 test('at the end the lights get their own mode back', async () => {

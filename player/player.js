@@ -6,15 +6,18 @@
  *   config   the string's entry in strings.json
  *   layout   where the LEDs are, or null for the ready-made tree
  *   show     { id, params, start }: what to play, and since when on our clock
+ *   session  what the lights gave the supervisor and only one can hold, such as a login
  *   start    the lights lost the picture (a power cut, Wi-Fi): get them ready again
  *   hold     send nothing for now, the lights are not ours
  */
 import { findDrivers } from '../drivers/index.js';
 import { now, sleep, until } from './clock.js';
 import { drawing, load, onEdit, pointsOf } from './effects.js';
+import { evenness } from './evenness.js';
+import { goFirst } from './priority.js';
 
 const FADE_S = 3;                 // a switch blends the old show into the new one over this long
-const ASLEEP_S = 5;               // a longer gap is the computer sleeping, not late frames
+const COMPLAIN_S = 60;            // not more often about the same mistake
 const BLACK = [0, 0, 0];
 
 const n = parseInt(process.argv[2], 10);
@@ -23,6 +26,7 @@ if (!process.send || !n) {
   process.exit(2);
 }
 
+goFirst();
 let news = {}, stopping = false;
 process.on('message', message => { Object.assign(news, message); });
 process.on('disconnect', () => { stopping = true; });
@@ -35,21 +39,24 @@ let show = null, draw = null;     // what plays, and its frames by the seconds s
 let start = 0, tick = 0;          // the show's start on our clock, and the frame being made
 let leaving = null;               // the show fading out: { draw, from, at }
 let shown = [];                   // the last picture
-// For the log and the page.
-let late = 0, sent = 0, began = 0, prev = 0, gap = 0, lateBefore = 0;
-let painted = 0, paintedBefore = 0, reportedAt = now();
+let even = null, complained = -Infinity;
+let painted = 0, paintedAt = 0, reported = 0, reportedAt = now();
 
 const make = ({ id, params }) => (id === null ? () => [] : drawing(id, params, n));
+const nameOf = show => show?.id ?? 'lights off';
 const second = () => tick / light.fps;
 /** The frame that is due now. */
 const catchUp = () => { tick = Math.max(0, Math.round((now() - start) * light.fps)); };
 
-async function openLight(config) {
+async function openLight(config, session) {
   const next = await drivers.find(d => d.id === config.driver).open(config);
   light?.close();
   light = next;
   // For measuring the LEDs themselves, with the levels pattern.
   raw = !!config.raw || !light.correct;
+  if (even?.fps !== light.fps) even = evenness(light.fps, line => console.log(line));
+  even.begin(nameOf(show));
+  if (session !== undefined) light.adopt?.(session);
   await light.start();
   if (show) catchUp();
 }
@@ -72,33 +79,26 @@ function switchTo(next) {
   show = next; draw = drawNext; start = next.start;
   catchUp();
   leaving = old && { ...old, at: tick };
-  sent = 0; gap = 0; prev = 0; lateBefore = late;
+  even.begin(nameOf(show));
   console.log(show.id === null ? 'lights off' : 'playing ' + show.id);
 }
 async function hear() {
-  const { config, layout, show: next, start: again, hold, edited } = news;
+  const { config, layout, show: next, start: again, hold, edited, session } = news;
   news = {};
   if (layout !== undefined) await useLayout(layout);
-  if (config) await openLight(config);
+  if (config) await openLight(config, session);
+  else if (session !== undefined) light.adopt?.(session);
   try {
     if (next) switchTo(next);
     else if (show && (edited || layout !== undefined)) { draw = tried(show, second()); console.log('reloaded', show.id); }
   } catch (e) { console.log('cannot play', (next || show).id + ':', e.message); }
-  if (hold !== undefined) { if (held && !hold) { await light.start(); catchUp(); } held = hold; }
+  if (hold !== undefined) { if (held && !hold) { await light.start(); catchUp(); } held = hold; even.pause(); }
   if (again) await light.start();
 }
 
 /** The picture of this tick: the show, with the one before it fading out. */
 function picture() {
-  let pixels;
-  try { pixels = draw(second()); }
-  catch (e) {
-    // Its own mistake shows only now: hold the last picture until something else is chosen.
-    console.log('error in', show.id + ':', e.message);
-    const last = shown;
-    draw = () => last;
-    pixels = last;
-  }
+  let pixels = draw(second());
   if (leaving) {
     const since = (tick - leaving.at) / light.fps, w = Math.min(1, since / FADE_S), keep = 1 - w * w * (3 - 2 * w);
     if (keep <= 0) leaving = null;
@@ -121,20 +121,24 @@ function frameOf(pixels) {
   return raw ? frame : light.correct(frame);
 }
 
+/** The frame of this tick. A mistake in an effect may be about this moment only:
+ * then the last picture stays, and the next frame is tried again. */
+function nextFrame() {
+  try {
+    const pixels = picture(), frame = frameOf(pixels);
+    shown = pixels;
+    return frame;
+  } catch (e) {
+    if (now() - complained > COMPLAIN_S) { console.log('error in', nameOf(show) + ':', e.message); complained = now(); }
+    return frameOf(shown);
+  }
+}
+
 /** Once a second to the supervisor; it also shows that this player is alive. */
 function report() {
   const t = now(), playing = light && show && !held;
-  process.send?.({ fps: playing ? Math.round((painted - paintedBefore) / (t - reportedAt)) : 0, late, points: light ? pointsOf(n) : 0 }, () => {});
-  paintedBefore = painted; reportedAt = t;
-}
-/** To the log: after the first seconds of a show, then only if something was late. */
-function note(t) {
-  if (sent === 1) { began = t; return; }
-  gap = Math.max(gap, t - prev);
-  const minute = sent % (60 * light.fps) === 0;
-  if (sent !== 5 * light.fps && !(minute && late > lateBefore)) return;
-  console.log(`${show.id ?? 'lights off'}: ${((sent - 1) / (t - began)).toFixed(1)} frames/s, longest gap ${Math.round(gap * 1000)} ms, ${late - lateBefore} late`);
-  gap = 0; lateBefore = late;
+  process.send?.({ fps: playing ? Math.round((painted - reported) / (t - reportedAt)) : 0, late: even?.late() ?? 0, points: light ? pointsOf(n) : 0 }, () => {});
+  reported = painted; reportedAt = t;
 }
 
 onEdit(() => { news.edited = true; }, (...what) => console.log(...what));
@@ -145,15 +149,13 @@ while (!stopping) {
   if (Object.keys(news).length) await hear();
   if (!light || !show || held) { await sleep(50); continue; }
   const dark = show.id === null && !leaving;
-  shown = picture();
-  const frame = frameOf(shown);
+  const frame = nextFrame();
   // In the dark there is no hurry, only a reminder that the lights are ours.
   if (dark) await sleep(1000 / light.fps); else await until(start + second());
   const t = now();
-  if (!dark || t - prev > 0.5) { light.paint(frame); painted++; sent++; note(t); prev = t; }
   // Skip stale frames after a delay instead of sending a burst.
-  const next = Math.max(tick + 1, Math.round((t - start) * light.fps) + 1), skipped = next - tick - 1;
-  if (!dark && skipped < ASLEEP_S * light.fps) late += skipped;
+  const next = Math.max(tick + 1, Math.round((t - start) * light.fps) + 1);
+  if (!dark || t - paintedAt > 0.5) { light.paint(frame); painted++; paintedAt = t; even.frame(t, dark ? 0 : next - tick - 1); }
   tick = next;
 }
 if (light && !held) await light.stop();
