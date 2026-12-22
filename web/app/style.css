@@ -21,6 +21,8 @@ h2:focus-visible{outline:none}
 svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;display:block;flex:none}
 .unseen{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .note{color:var(--muted);font-size:14px}
+/* The closed box in which a program runs (sandbox/): it runs without the editor, too, and is never seen. */
+.sandbox{position:absolute;width:1px;height:1px;border:0;left:0;top:0;visibility:hidden}
 
 /* ---- the tree: on a phone it stays on top while the cards scroll below */
 .stage{position:sticky;top:0;z-index:2;background:#000;display:grid;grid-template:minmax(0,1fr) auto auto/minmax(0,1fr);height:calc(45vh + env(safe-area-inset-top));height:calc(45svh + env(safe-area-inset-top));box-shadow:0 6px 18px #0008}

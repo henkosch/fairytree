@@ -1,5 +1,4 @@
 /* The effect editor. The tree keeps its place, and the editor gets the rest. */
-.sandbox{position:absolute;width:1px;height:1px;border:0;left:0;top:0;visibility:hidden}
 .code-side{scroll-margin-top:calc(45svh + env(safe-area-inset-top) + 140px)}
 .code-parts{display:grid;gap:16px;scroll-margin-top:calc(45svh + env(safe-area-inset-top))}
 .code-main{display:grid;gap:8px;align-content:start}
