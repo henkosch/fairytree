@@ -26,7 +26,7 @@ export function open(box, { connection, page, t, wish }) {
   }
   const change = (what, then = () => {}) => what.then(then, e => { said = t(e.reason === 'too many trees' ? 'setup.tree_most' : 'setup.no_answer'); }).then(draw);
   /** Its lights and its map are set up in tools that are always about the chosen tree. */
-  const openFor = (id, tool) => async () => { if (id !== null && id !== page.state().tree) await page.look(id); page.open(tool); };
+  const openFor = (id, tool) => async () => { if (id !== null && id !== page.state().tree) await page.going.toTree(id); page.going.open(tool); };
   function treeRow({ id, strings, leds, failed }, i, all) {
     const several = all.length > 1, called = several ? treeName(all, id) : t('preferences.one_tree'), now = several && id === page.state().tree;
     const facts = failed ? t('preferences.tree_failed') : strings ? t(strings > 1 ? 'preferences.tree_has' : 'preferences.tree_has_one', { strings, leds }) : t('preferences.tree_empty');
@@ -46,13 +46,13 @@ export function open(box, { connection, page, t, wish }) {
   async function addTree(sample) {
     // The first tree is there from the start. As long as nothing was ever done with it, it is the one that is meant.
     const [only, ...others] = home();
-    if (!others.length && !only.strings && !page.state()?.look && !page.state()?.measured) return change(connection.setup.saveTree({ id: only.id ?? '1', sample }), () => { making = null; said = t('preferences.made_first'); page.show3d({ tree: null, id: null, own: null }); });
+    if (!others.length && !only.strings && !page.state()?.look && !page.state()?.measured) return change(connection.setup.saveTree({ id: only.id ?? '1', sample }), () => { making = null; said = t('preferences.made_first'); page.picture.show({ tree: null, id: null, own: null }); });
     const all = page.state()?.trees ?? [{ id: '1', name: '' }], say = n => t('ui.tree_n', { n }), names = all.map(({ id }) => treeName(all, id));
     change((async () => {
       const id = await connection.setup.saveTree({ name: nextName(say, names), sample });
       for (const [i, one] of all.entries()) if (!one.name) await connection.setup.saveTree({ id: one.id, name: names[i] });
       return id;
-    })(), id => { making = null; return page.look(id); });
+    })(), id => { making = null; return page.going.toTree(id); });
   }
   /** A new tree begins as a copy of a sample. One is chosen already, so whoever does not care presses once more. */
   function maker() {
@@ -84,7 +84,7 @@ export function open(box, { connection, page, t, wish }) {
     languages.setAttribute('aria-label', t('preferences.language'));
     const outside = { target: '_blank', rel: 'noopener' };
     box.replaceChildren(...(connection.can.setup ? [trees(), el('h3', {}, t('preferences.rest'))] : []), el('div', { className: 'rows' },
-      ...['tree', 'flashing'].filter(id => id === 'tree' || tools(connection.can).some(one => one.id === id)).map(id => row('button', ...TOOLS[id], { type: 'button', onclick: () => page.open(id) })),
+      ...['tree', 'flashing'].filter(id => id === 'tree' || tools(connection.can).some(one => one.id === id)).map(id => row('button', ...TOOLS[id], { type: 'button', onclick: () => page.going.open(id) })),
       el('div', { className: 'item choice still' }, icon('speech'), el('b', {}, t('preferences.language')), languages),
       row('a', 'book', 'preferences.guide', 'preferences.guide_for', { href: `${PROJECT}/blob/main/docs/guide${current() === 'hu' ? '.hu' : ''}.md`, ...outside }),
       row('a', 'code', 'preferences.project', 'preferences.project_for', { href: PROJECT, ...outside }),

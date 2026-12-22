@@ -70,9 +70,12 @@ export function onTree({ connection, page, t, seconds }) {
     });
     if (latest) mine.feed.play(...latest);
   }
-  const heard = () => { draw(); page.refresh(); };
+  const heard = () => { draw(); page.redraw(); };
 
-  page.codeOnTree = () => plays() && (isBefore() ? 'before' : 'this');
+  page.screen.codeOnTree(() => {
+    if (!plays()) return null;
+    return isBefore() ? 'before' : 'this';
+  });
   // Opened again: it goes on. For another real tree somebody has to say so anew.
   if (running && running.connection !== connection) stop();
   if (running) { clearTimeout(running.leaving); Object.assign(running, { seconds, changed: heard }); }

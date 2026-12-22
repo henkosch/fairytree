@@ -11,7 +11,7 @@ const made = new Map();                  // text -> its canvas, or null if it do
 let line = Promise.resolve();
 
 async function take({ key, text }, page) {
-  const layout = await page.layout(), leds = layout.strings.map(s => s.points.length), box = openBox(text, layout, { leds });
+  const layout = await page.picture.layout(), leds = layout.strings.map(s => s.points.length), box = openBox(text, layout, { leds });
   starting(key, { by: 'picture' });
   try { await box.ready; return drawFrame((await box.frames(AT_S * FPS, 1, {})).frames, leds); } catch (e) { return null; } finally { box.close(); wentWell(key, { by: 'picture' }); }
 }

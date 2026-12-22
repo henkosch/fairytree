@@ -40,6 +40,7 @@ A link can carry a show: `#show=aurora_3d&mint=00ff88&fold_s=4.2`. A profile goe
 | `shell/borrowing.js` | who has the screen instead of the current show |
 | `shell/trail.js`, `shell/side.js`, `shell/sheet.js`, `shell/places.js` | where one is; what is open beside the tree, and in the sheet; the bar with the places |
 | `shell/title.js`, `shell/chooser.js`, `shell/tree-chooser.js`, `shell/trouble.js` | what is written on the picture and above the cards. They know nothing, they only draw it |
+| `shell/back-and-forward.js` | what the two buttons (`playing.js`) need of the page |
 | `shell/editing.js`, `shell/filming.js`, `shell/links.js`, `shell/sharing.js`, `shell/full-screen.js` | one button or two each |
 
 The current show and whoever borrows the screen tell what happens as `news`, and the others listen: what is said there stands at the top of `current-show.js` and `borrowing.js`. After any of it `redraw()` in `surroundings.js` puts everything right that says how things stand.
@@ -58,9 +59,45 @@ The current show and whoever borrows the screen tell what happens as `news`, and
 A file in `web/app/panels/` that exports `title` (a text key) and `open(box, { connection, view, page, t })`; it returns a function that closes it. When another language is chosen it is closed and opened again, with `again: true`: what somebody was doing in it should then still be there. The same happens when another tree is chosen, unless the panel is `oneTree`. `wish` is what the panel is to begin with, if it was opened for something: `{ show: id }`, `{ draft: key }` or `{ playing: true }` for the lab, `{ work: key }`, `{ inside: id }`, `{ file: id }` or `{ new: true }` for the effect editor. The panel opens beside the 3D tree, in place of the cards. A line in `web/app/panels.js` says which ability of the connection it needs, and where it is found: the four places are always in sight, and a tool belongs to one of them. What is in `SHEETS` there opens on the picture instead. A tool that belongs to the settings has a row in `web/app/panels/settings.js`. One that exports `oneTree` has the tree's name above it if there are several.
 
 - `view` is the 3D tree: `view.play(effect, params)` blends into an effect on the screen only, `view.setLayout(layout)` puts up another tree, any number of strings and LEDs.
-- `page` is what plays: `page.title(id)` is its name for people. `page.current()` gives `{ id, effect, base, params }` (`base` is what a profile changes of the effect, `params` what was tuned on top), `page.play(id, params)` and `page.change(params)` show it on the screen, and on the real tree unless the person chose "only here". When nothing may flash, what is not known yet is measured before it is shown: `page.play` resolves to false if it may not be played, and after such a `page.change` the picture goes back to the last one that may, which `page.watch` tells. `page.watch(tell)` calls `tell(show, why)` when something else starts (`why` is `flashing` when a change was taken back for that), and returns a function that ends it. `page.inside(up, name, title)` says that the panel went one level in, from what is called `name` to what is called `title`: the next "back" calls `up()`, and `page.up()` does the same. `page.look(id)` goes over to another tree, `page.ownTree()` puts the tree's own layout back up, `page.layout()` resolves to the layout everything is drawn on. `page.borrow({ name, link, tune })` says that the panel plays something of its own with `view.play`: the page shows its name and leaves the screen alone until `page.borrow(null)`. A panel that exports `wide` gets more room. `page.leave()` goes to the root of the place, `page.open(id, wish)` opens another panel in the place it belongs to, or in the sheet. A panel is closed when another place is lit, and opened with `again` when somebody comes back: what they were doing has to outlive it. `page.onTree(tell)` calls `tell()` when the picture shows another tree. `page.mine` copies and removes what is one's own (`web/app/mine.js`), `page.edit(one)` opens it where it was made.
-- `page.codeOnTree()`: whether code written on this page is on the real tree: `this` one that is open, or the one `before`. `page.hasScreen(guest)`: whether a guest still has the screen.
-- `page.state()` is what the connection last said, and `page.listen(tell)` calls `tell(state)` whenever it says something, until its function is called.
+- `page` is everything else that a panel gets of the page. Nobody changes it; the timetable's page hands its two parts one of their own.
+
+| `page.` | What it does |
+|---|---|
+| **`show`** | **what plays** |
+| `show.now()` | `{ id, effect, base, params, name }`: `base` is what a profile changes of the effect, `params` what was tuned on top |
+| `show.play(id, params)`, `show.change(params)` | on the screen, and on the real tree unless the person chose "only here". When nothing may flash, what is not known yet is measured first: `play` resolves to false if it may not be played, and after such a `change` the picture goes back to the last one that may |
+| `show.become(id)` | it goes on as the profile or recipe that it was just saved as |
+| `show.watch(tell)` | `tell(show, why)` when something else starts; `why` is `flashing` when a change was taken back for that. Returns a function that ends it |
+| **`own`** | **one's own effects, however they were made** (`web/app/mine.js`) |
+| `own.isPlaying(one)`, `own.play(one)`, `own.edit(one)` | the last opens it where it was made |
+| `own.copy(one)`, `own.remove(one)` | resolve to its name, and to a function that brings it back; an error if it could not be done |
+| `own.tell(news)`, `own.takeNews()` | `{ text, undo }`, which the list says when it is opened next |
+| `own.drawList(draw)`, `own.isTuning()` | the colours may be open under a row of the list: they are put away while it is drawn, and back |
+| **`picture`** | **the tree in the picture** (see [below](#real-trees-and-sample-trees)) |
+| `picture.shown()`, `picture.show(changes)` | which one it is (`web/shared/screen.js`) |
+| `picture.watch(tell)` | `tell()` when it is another one. Returns a function that ends it |
+| `picture.layout()`, `picture.ownLayout()` | resolve to the layout everything is drawn on, and to that of the page's own tree |
+| `picture.putOwnUp()` | puts the page's own tree up again after `view.setLayout()` |
+| `picture.look()`, `picture.tryLook(look)` | how the real tree looks; another look before it is kept, null for none |
+| `picture.sample()` | resolves to what a sample of it begins with |
+| **`going`** | **ways to other parts of the page** |
+| `going.open(id, wish)` | another panel, in the place it belongs to or in the sheet |
+| `going.up()` | to the root of the place |
+| `going.inside(up, name, title)` | the panel went one step in, from what is called `name` to what is called `title`: the next "back" calls `up()`, and so does `going.up()` |
+| `going.toTop()` | scrolls up |
+| `going.toColours()` | to the cards, with a word on how one gets other colours |
+| `going.toTree(id)` | to another tree of the home |
+| `going.toSample(sample)`, `going.toNewTree(sample)` | to a sample with its details, and to the making of a real tree of it |
+| **`screen`** | **for a panel that plays something of its own** with `view.play` (`web/app/shell/borrowing.js`) |
+| `screen.borrow(guest)`, `screen.giveBack()` | the page shows the guest's name and leaves the screen alone in between |
+| `screen.isLentTo(guest)` | something that was chosen may have the screen by now |
+| `screen.codeOnTree(ask)` | for the effect editor: `ask()` says whether code written on this page is on the real tree, `this` one that is open or the one `before`, or null |
+| **the rest** | |
+| `state()`, `listen(tell)` | what the connection last said, and `tell(state)` whenever it says something. Returns a function that ends it |
+| `share(address, title)`, `linkWith(word)` | shares an address; the one of the page with `word` after the `#` |
+| `speak(language)`, `redraw()` | another language; the texts and buttons of the page anew |
+
+- A panel that exports `wide` gets more room. A panel is closed when another place is lit, and opened with `again` when somebody comes back: what they were doing has to outlive it.
 - `web/app/dom.js` has the buttons, sliders and switches.
 
 ## Back and forward
@@ -73,7 +110,7 @@ A file in `web/app/panels/` that exports `title` (a text key) and `open(box, { c
 - A program plays on this screen without its editor (`web/app/replay.js`), in the same closed box. If the editor is still open with it, it goes on there.
 - "Next" at the end of the list: the server's next one while a group takes turns, otherwise the next card as they are filtered. While a group takes turns, only its own effects are gone forward to.
 
-A tool that plays something itself with `page.borrow(guest)` can be gone back to if `guest` has `step()`, which gives `{ work, name, text }` or null, and `again()`, which puts it back on the screen.
+A tool that plays something itself with `page.screen.borrow(guest)` can be gone back to if `guest` has `step()`, which gives `{ work, name, text }` or null, and `again()`, which puts it back on the screen.
 
 ## Real trees and sample trees
 
@@ -87,10 +124,10 @@ A sample tree is something to look at, and something a real tree can be made of.
 | What is chosen | plays on the lights | plays only here |
 
 - **The look** (`web/trees/look.js`): kind of fir, baubles, on a table, height, width. It is for the picture. Only the width says something about the LEDs: `widened()` moves the places of a layout that is `guessed` in or out, when it is read (`layoutFor`), never those of a measured one, and never up or down. The stored layout is as wide as usual. What nobody said is left out, and then the page goes by what this browser chose before trees had a look; the first change sends that along.
-- **`copyOf(screen)`** in `web/shared/screen.js` is what a real tree gets from a sample: `{ look, layout }`, the layout guessed and with `wound`, so the setup begins with these answers. Used by the server for a tree that begins (`become`, `addTree`), by the setup, and by the look panel, which takes only the look. Until there are strings the tree plays on the sample's LEDs, simulated. The other way, `page.sampleNow()` makes a sample of the tree in the picture. Of a measured one it does not get the map: a sample is made of numbers.
+- **`copyOf(screen)`** in `web/shared/screen.js` is what a real tree gets from a sample: `{ look, layout }`, the layout guessed and with `wound`, so the setup begins with these answers. Used by the server for a tree that begins (`become`, `addTree`), by the setup, and by the look panel, which takes only the look. Until there are strings the tree plays on the sample's LEDs, simulated. The other way, `page.picture.sample()` makes a sample of the tree in the picture. Of a measured one it does not get the map: a sample is made of numbers.
 - `web/shared/screen.js` is which tree the picture shows: `{ tree, id, name, own, fir, baubles, table }`, `tree` being an id of `READY` in `web/trees/ready.js`, `own`, or null for the page's own; `id` belongs to one's own samples (`web/app/samples.js`, at most 20). Everything from outside goes through `tidyScreen`. In a link: `&tree=slim`, or the settings of one made by hand with its name (`&tree=2x200-8-46-150-1-tcsr&called=Hall`), `&fir=none`, `&baubles=0`, `&table=1`; so no effect may have a setting of these names. Of a real tree only the kind of fir goes along.
 - `showTree()` in `web/app/main.js` is the only way to change it; `web/app/shell/picture.js` keeps it. While it is not the page's own tree nothing is sent to real lights, just as with "Only here", and what is not known to flash is measured on the tree that is shown. Choosing a real tree, and the panels that export `ownTree` (setup, scan and look), bring the own one back. A tool that has borrowed the screen begins anew on another tree.
-- `refresh()` in `picture.js` keeps the own tree up to date: when `drawn` in the state is another one the layout is asked for again, and another look goes up at once, on every screen at home. `page.tryLook(look)` shows one before it is kept.
+- `refresh()` in `picture.js` keeps the own tree up to date: when `drawn` in the state is another one the layout is asked for again, and another look goes up at once, on every screen at home. `page.picture.tryLook(look)` shows one before it is kept.
 - `view.setLayout(layout, { kind, baubles, high, base })`: which kind of fir (`FIRS` in `web/app/tree3d/fir.js`, or `none`), how high it is and how far above the floor. By itself it is the Nordmann fir, and what it draws must not change by accident. A tree less than 1.2 m high is grown as a large one and then made smaller, needles, pot and all (`size.js`).
 
 ## Videos of the shows

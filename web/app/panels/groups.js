@@ -48,14 +48,14 @@ export function open(box, { connection, page, t, again }) {
     const all = shows(), first = all.filter(s => inside.has(s.id)), others = all.filter(s => !inside.has(s.id));
     const rename = button(t('groups.rename'), () => ask(tools, groupName(group), async name => { await keep(connection.saveGroup({ id: group.id, name })); draw(); }));
     const tools = el('div', { className: 'row' }, rename,
-      ...(group.id === FAVOURITES ? [] : [careful(t('groups.remove'), t('groups.sure'), async () => { if (await keep(connection.remove(group.id).then(() => true))) page.up(); })]));
+      ...(group.id === FAVOURITES ? [] : [careful(t('groups.remove'), t('groups.sure'), async () => { if (await keep(connection.remove(group.id).then(() => true))) page.going.up(); })]));
     box.replaceChildren(tools, trouble,
       ...(first.length ? [el('div', { className: 'rows' }, ...first.map(row))] : []),
       el('h3', {}, t('groups.others')), el('div', { className: 'rows' }, ...others.map(row)));
   }
   function draw() {
     const group = groups().find(g => g.id === chosen);
-    if (group) { page.inside(up, t('groups.title'), groupName(group)); edit(group); } else if (chosen) page.up(); else list();
+    if (group) { page.going.inside(up, t('groups.title'), groupName(group)); edit(group); } else if (chosen) page.going.up(); else list();
   }
   draw();
   // The list follows the news; a group that somebody edits here is left alone.

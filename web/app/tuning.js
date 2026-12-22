@@ -8,6 +8,7 @@ import { find } from '../shared/catalogue.js';
 import { el, slider } from './dom.js';
 import { keepChanges, oldChangesTo } from './drafts.js';
 import { has } from './i18n.js';
+import { titleOf } from './names.js';
 import { profileBar } from './profile-bar.js';
 
 export const title = 'tuning.title';
@@ -57,11 +58,11 @@ export const shuffle = ({ own, t, set }) => (seeds(own).length ? [el('button', {
   onclick: () => set(Object.fromEntries(seeds(own).map(k => [k, 1 + Math.floor(Math.random() * 9999)]))) })] : []);
 
 export function open(box, { connection, page, t }) {
-  let show = page.current(), keep = null;
+  let show = page.show.now(), keep = null;
 
   function change(params) {
     show = { ...show, params };
-    page.change(params);
+    page.show.change(params);
     keepBar();
   }
   /** What a person sets counts from the effect's own; kept is what differs from the show's. */
@@ -80,7 +81,7 @@ export function open(box, { connection, page, t }) {
   const reset = el('button', { type: 'button', className: 'plain', textContent: t('tuning.reset'), onclick: () => { change({}); draw(); } });
 
   function draw() {
-    if (show.id === null) return box.replaceChildren(el('p', { className: 'note' }, page.title(null)));
+    if (show.id === null) return box.replaceChildren(el('p', { className: 'note' }, titleOf(null)));
     const own = show.effect.defaults, now = settings(show), parts = [];
     offered = ''; keepBar();
     // Somebody saved it anew since: then the changes from before wait until they are asked for.
@@ -89,16 +90,16 @@ export function open(box, { connection, page, t }) {
 
     parts.push(...controls({ own, now, t, set: setAll }));
     // One made of layers has its colours in them.
-    if (own.recipe) parts.push(el('p', { className: 'note' }, t('tuning.in_layers')), el('div', { className: 'row' }, el('button', { type: 'button', className: 'plain main', textContent: t('tuning.to_lab'), onclick: () => page.open('lab', { playing: true }) })));
+    if (own.recipe) parts.push(el('p', { className: 'note' }, t('tuning.in_layers')), el('div', { className: 'row' }, el('button', { type: 'button', className: 'plain main', textContent: t('tuning.to_lab'), onclick: () => page.going.open('lab', { playing: true }) })));
     else if (!parts.length) parts.push(el('p', { className: 'note' }, t('tuning.nothing')));
 
     // One of ours can be looked into, and changed further, as a program.
-    if (!show.name && !find(show.id)?.name && !own.recipe) parts.push(el('div', { className: 'further' }, el('span', {}, t('tuning.further')), el('button', { type: 'button', className: 'link', textContent: t('tuning.by_code'), onclick: () => page.open('code', { inside: show.id }) })));
-    if (own.recipe) return box.replaceChildren(el('p', { className: 'playing' }, show.name || page.title(show.id)), ...parts);
-    box.replaceChildren(el('p', { className: 'playing' }, show.name || page.title(show.id)), el('div', { className: 'row' }, keep, reset, ...shuffle({ own, t, set: seeds => setAll({ ...settings(show), ...seeds }) })), ...parts);
+    if (!show.name && !find(show.id)?.name && !own.recipe) parts.push(el('div', { className: 'further' }, el('span', {}, t('tuning.further')), el('button', { type: 'button', className: 'link', textContent: t('tuning.by_code'), onclick: () => page.going.open('code', { inside: show.id }) })));
+    if (own.recipe) return box.replaceChildren(el('p', { className: 'playing' }, show.name || titleOf(show.id)), ...parts);
+    box.replaceChildren(el('p', { className: 'playing' }, show.name || titleOf(show.id)), el('div', { className: 'row' }, keep, reset, ...shuffle({ own, t, set: seeds => setAll({ ...settings(show), ...seeds }) })), ...parts);
   }
   draw();
   // Another effect may start (the tree's favourites take turns), or somebody
   // else may tune this one: then the panel shows that.
-  return page.watch(next => { show = next; draw(); });
+  return page.show.watch(next => { show = next; draw(); });
 }

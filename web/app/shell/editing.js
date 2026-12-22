@@ -30,6 +30,8 @@ export function openEditing({ trail, sheet, current, borrowing, links }) {
   return {
     own,
     tuneCurrent,
+    /** The effect editor, as it was left. */
+    program: () => inEditor(),
     /** The pencil on a card. */
     show(id) {
       const entry = entryOf(id);

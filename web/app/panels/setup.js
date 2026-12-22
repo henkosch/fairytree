@@ -57,7 +57,7 @@ export function open(box, { connection, view, page, t }) {
   // ------------------------------------------------------------ the 3D tree
   let timer = 0;
   /** While the wires are in the picture they have the screen, and their own name. */
-  const lent = { name: () => t('setup.picture'), left: () => page.ownTree() }, restore = () => { if (page.borrowing() === lent) page.borrow(null); };
+  const lent = { name: () => t('setup.picture'), left: () => page.picture.putOwnUp() }, restore = () => { if (page.screen.isLentTo(lent)) page.screen.giveBack(); };
   /** How it looks: as kept, or like the sample that was chosen here. */
   const lookNow = () => (draft.sample ? copyOf(draft.sample.screen).look : page.state()?.look);
   /** The tree as it was answered so far, unless a measured one is kept. */
@@ -68,7 +68,7 @@ export function open(box, { connection, view, page, t }) {
       if (!draft) return;
       const look = lookNow();
       view.setLayout(widened({ ...naturalTree({ leds: draft.strings.map(s => s.leds || UNKNOWN_LEDS), ...draft.wound, smooth: draft.wound.regular }), guessed: true }, look?.width), pictureOf({ ...page.shown3d(), tree: null }, look).looks);
-      page.borrow(lent);
+      page.screen.borrow(lent);
       view.play(WIRE, {}, { at: view.seconds(), blend: 0.3 });
     }, 120);
   }
@@ -232,10 +232,10 @@ export function open(box, { connection, view, page, t }) {
       return;
     }
     draft = null;
-    if (page.borrowing() !== lent) page.ownTree();    // else it goes up when the picture is given back
+    if (!page.screen.isLentTo(lent)) page.picture.putOwnUp();    // else it goes up when the picture is given back
     if (closed) return;
     const exact = now.measured && !now.unmeasured.length;
-    if (!strings.some(isReal) || exact || !connection.can.scan) return page.leave();
+    if (!strings.some(isReal) || exact || !connection.can.scan) return page.going.up();
     restore();
     offerScan();
   }
@@ -256,7 +256,7 @@ export function open(box, { connection, view, page, t }) {
   /** The strings play now, but only roughly in their places. A phone tells the rest. */
   function offerScan() {
     box.replaceChildren(el('p', { className: 'lead' }, t('setup.plays')), el('p', { className: 'note' }, t('setup.scan_offer')),
-      el('div', { className: 'row' }, button('setup.scan_now', () => page.open('scan'), 'plain main'), button('setup.scan_later', () => page.leave())));
+      el('div', { className: 'row' }, button('setup.scan_now', () => page.going.open('scan'), 'plain main'), button('setup.scan_later', () => page.going.up())));
     box.scrollIntoView({ block: 'end' });
     box.querySelector('button').focus({ preventScroll: true });
   }
@@ -313,7 +313,7 @@ export function open(box, { connection, view, page, t }) {
       draft.strings.length ? fromSample() ?? '' : '',
       draft.strings.length ? section('setup.wound', ...(draft.keep
         ? [el('p', { className: 'note' }, t('setup.measured')), el('div', { className: 'row' }, button('setup.wind_again', () => { draft.keep = false; draft.anew = true; draw(); preview(); }))]
-        : winding()), el('p', { className: 'note' }, t('setup.only_picture')), el('div', { className: 'row' }, named('picture', button('tree.title', () => page.open('tree'))))) : '',
+        : winding()), el('p', { className: 'note' }, t('setup.only_picture')), el('div', { className: 'row' }, named('picture', button('tree.title', () => page.going.open('tree'))))) : '',
       said === t('setup.changed') || draft.strings[bad] ? '' : warning, draft.strings.length || draft.had ? el('div', { className: 'setup-end' }, el('p', { className: 'note' }, t('setup.done_note')), end) : '');
     const again = focused && box.querySelector(`[data-key="${focused}"]`);
     if (again) { again.focus({ preventScroll: true }); if (selection) again.setSelectionRange(...selection); }

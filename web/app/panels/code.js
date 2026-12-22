@@ -8,7 +8,7 @@
  */
 import { stringsOf } from '../../effects/draw.js';
 import { shows } from '../../shared/catalogue.js';
-import { PROJECT, openToAll } from '../addresses.js';
+import { PROJECT } from '../addresses.js';
 import { button, el, icon, iconButton } from '../dom.js';
 import { thumb } from '../drawn.js';
 import { touch } from '../drafts.js';
@@ -107,18 +107,18 @@ export function open(box, { connection, view, page, t, wish }) {
     keepSoon(); drawBar(); renamed();
   }
   /** The page says the name, too, unless something else has the screen just now. */
-  function renamed() { if (page.borrowing() === guest) page.borrow(guest); }
+  function renamed() { if (page.screen.isLentTo(guest)) page.screen.borrow(guest); }
   const guest = {
     name: () => work.name || t('code.unnamed'), link,
     // For going back to it, and from there to here again (../playing.js). The steps of the tutorial are one.
     step: () => (live ? { work: work.lesson ? 'lessons' : work.key, noted: work.key, lesson: !!work.lesson, name: work.name, text: live.text } : null),
-    again() { page.borrow(guest); if (live && !moved) view.play(live.stream.effect, {}, { at: view.seconds(), blend: 0.3 }); else { moved = false; run(); } },
+    again() { page.screen.borrow(guest); if (live && !moved) view.play(live.stream.effect, {}, { at: view.seconds(), blend: 0.3 }); else { moved = false; run(); } },
     tune() { tab = 'settings'; drawTab(); if (narrow()) side.scrollIntoView({ block: 'start' }); } };
   function stop() {
     turn++; clearTimeout(soon);
     trying?.close(); live?.box.close(); trying = live = null;
     checking?.close(); checking = checked = null;
-    view.play(dark, {}, { at: 0, blend: 0.3 }); page.borrow(guest);
+    view.play(dark, {}, { at: 0, blend: 0.3 }); page.screen.borrow(guest);
   }
   /** From its first second, because somebody asked for it: only so does the code of a stranger begin. */
   function fromStart() { work.trusted = true; stopped = false; say(''); keep(); run({ again: true }); drawBar(); said.focus({ preventScroll: true }); }
@@ -149,7 +149,7 @@ export function open(box, { connection, view, page, t, wish }) {
     trying = null; stopped = false; wentWell();
     const old = live, stream = streamOf(one, {}, (problem, over) => { if (live?.box === one) fail({ problem }, text, Math.floor(view.seconds() * FPS), over); });
     live = { text, box: one, stream, made, tuned: {} }; lastGood = text;
-    page.borrow(guest);
+    page.screen.borrow(guest);
     view.play(stream.effect, {}, { at: at / FPS, blend: 0.3 }); real.play(text, {});
     old?.box.close();
     // It runs, but every string would show something else.
@@ -173,7 +173,7 @@ export function open(box, { connection, view, page, t, wish }) {
     }
     if (closed || text !== work.text) return;
     // What is on the screen may not go on when nothing may flash from now on.
-    if (problem.flashing && live?.text === text && page.borrowing() === guest) stop();
+    if (problem.flashing && live?.text === text && page.screen.isLentTo(guest)) stop();
     // Browsers say this in many ways, and none says where.
     const foreign = !problem.line && !problem.reason && source.foreignImport(text);
     if (foreign) problem = { line: foreign, message: '', foreign: true };
@@ -302,7 +302,7 @@ export function open(box, { connection, view, page, t, wish }) {
   async function link() {
     const word = await packCode(work.text).catch(() => null);
     if (!word) { tell('code.link_long'); return null; }
-    return `${openToAll(connection)}#code=${word}${page.pictureLink()}`;
+    return page.linkWith(`code=${word}`);
   }
 
   // --------------------------------------------------------------- what is said
@@ -327,7 +327,7 @@ export function open(box, { connection, view, page, t, wish }) {
   first.title += ' (Ctrl+Enter)';
   const field = el('div', { className: 'code-field' }, el('p', { className: 'note' }, t('code.loading')));
   const bar = el('div', { className: 'code-bar' }, nameField, first, undo, redo, search);
-  const real = onTree({ connection, page, t, seconds: () => (live && page.hasScreen(guest) && !view.paused ? view.seconds() : null) });
+  const real = onTree({ connection, page, t, seconds: () => (live && page.screen.isLentTo(guest) && !view.paused ? view.seconds() : null) });
   const head = el('div', { className: 'code-head' }, bar, real.box, said, help), main = el('div', { className: 'code-main' }, head, real.note, news, stranger, field);
   function drawBar() {
     const can = editor?.can() ?? {};
@@ -489,7 +489,7 @@ export function open(box, { connection, view, page, t, wish }) {
   }
   async function start() {
     const word = received; received = null;
-    const [editing, reading, saying, own, text, , words] = await Promise.all([import('./code/editor.js'), import('./code/source.js'), import('./code/meaning.js'), page.layout(), word ? unpackCode(word) : null, need('helpers'), language() === 'en' ? {} : import(`../../locales/${language()}/comments.js`).then(m => m.default, () => ({}))]);
+    const [editing, reading, saying, own, text, , words] = await Promise.all([import('./code/editor.js'), import('./code/source.js'), import('./code/meaning.js'), page.picture.layout(), word ? unpackCode(word) : null, need('helpers'), language() === 'en' ? {} : import(`../../locales/${language()}/comments.js`).then(m => m.default, () => ({}))]);
     if (closed) return;
     source = reading; meaning = saying; sentences = words; layout = own; leds = layout.strings.map(s => s.points.length);
     const phrases = Object.fromEntries(['Find', 'Replace', 'next', 'previous', 'all', 'match case', 'regexp', 'by word', 'replace', 'replace all', 'close', 'current match', 'on line', 'replaced $ matches', 'replaced match on line $', 'Completions', 'Diagnostics', 'No diagnostics', 'Control character'].map(said => [said, t(`code.editor.${said.replace(/ \$|\$ /g, '').replace(/\W/g, '_').toLowerCase()}`)]));
@@ -517,18 +517,18 @@ export function open(box, { connection, view, page, t, wish }) {
   field.addEventListener('focusout', () => document.body.classList.remove('typing'));
   // Another tree in the picture: the same goes on there, from the same moment. Nothing of the text is touched.
   let moving = 0, moved = false;     // `moved`: it was not on the screen then, or when nothing might flash any more: it has to be tried anew
-  const untree = page.onTree(() => {
+  const untree = page.picture.watch(() => {
     clearTimeout(moving);
     moving = setTimeout(async () => {
-      const own = await page.layout();
+      const own = await page.picture.layout();
       if (closed || !editor) return;
       write(); layout = own; leds = layout.strings.map(s => s.points.length);
-      moved = page.borrowing() !== guest;
+      moved = !page.screen.isLentTo(guest);
       if (live && !moved) comeBack(view.seconds());
     }, 200);
   });
   let mayFlash = page.state()?.flashing !== false;
-  const unlisten = page.listen(state => { const now = state.flashing !== false; if (mayFlash && !now && live) { if (page.borrowing() === guest) run(); else moved = true; } mayFlash = now; });
+  const unlisten = page.listen(state => { const now = state.flashing !== false; if (mayFlash && !now && live) { if (page.screen.isLentTo(guest)) run(); else moved = true; } mayFlash = now; });
   box.replaceChildren(parts);
   drawBar();
   start().catch(e => { console.error(e); field.replaceChildren(el('p', { className: 'note wrong' }, t('code.not_loaded'))); });
@@ -540,7 +540,7 @@ export function open(box, { connection, view, page, t, wish }) {
     trying?.close(); live?.box.close(); checking?.close();
     wentWell();
     if (work) left = { work, tab, good: lastGood, editing: editor?.close() ?? before?.editing, language: opened, seconds: live ? view.seconds() : before?.seconds ?? 0 };
-    page.borrow(null); document.body.classList.remove('typing');
+    page.screen.giveBack(); document.body.classList.remove('typing');
     style.remove();
   };
 }

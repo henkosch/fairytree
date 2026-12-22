@@ -25,13 +25,13 @@ export function open(box, { connection, view, page, t }) {
   let shown = '', said = '', along = null;                 // `along`: how far the row of trees is pushed
   /** A sample of one's own is kept as it is changed; everything else is only for looking. */
   function put(changes) {
-    page.show3d(changes);
-    const now = page.shown3d();
+    page.picture.show(changes);
+    const now = page.picture.shown();
     if (now.id) saveSample(now);
   }
   const sliders = paced(put);
   const change = changes => { sliders.now(); put(changes); };
-  const choose = next => { sliders.now(); said = ''; page.show3d({ tree: null, id: null, name: '', own: null, fir: null, baubles: true, table: null, ...next }); };
+  const choose = next => { sliders.now(); said = ''; page.picture.show({ tree: null, id: null, name: '', own: null, fir: null, baubles: true, table: null, ...next }); };
 
   // ------------------------------------------------------------ the row of trees
   /** Whether the page has a real tree, or one that is to become one. */
@@ -57,7 +57,7 @@ export function open(box, { connection, view, page, t }) {
   /** From the tree in the picture, whichever it is. */
   async function makeNew() {
     sliders.now();
-    const one = addSample(await page.sampleNow(), say);
+    const one = addSample(await page.picture.sample(), say);
     if (!one) { said = t('tree.most'); return draw(); }
     details = true; along = null;
     choose(one);
@@ -102,7 +102,7 @@ export function open(box, { connection, view, page, t }) {
 
   // ---------------------------------------------------------------- the others
   function about(now, mine) {
-    if (now.tree === null && mine) return [el('p', { className: 'note' }, t('tree.real')), el('div', { className: 'row' }, ...(connection.can.setup ? [button(t('look.title'), () => page.open('look')), button(t('setup.title'), () => page.open('setup'))] : []), button(t('look.make_sample'), () => makeNew()))];
+    if (now.tree === null && mine) return [el('p', { className: 'note' }, t('tree.real')), el('div', { className: 'row' }, ...(connection.can.setup ? [button(t('look.title'), () => page.going.open('look')), button(t('setup.title'), () => page.going.open('setup'))] : []), button(t('look.make_sample'), () => makeNew()))];
     if (now.id) return ownSample(now);
     return [section('tree.fir', ...firFields(looksOf(now), change, t)),
       section(null, el('p', { className: 'note' }, t('tree.new_note')), el('div', { className: 'row' }, button(t('tree.new_from'), () => makeNew())))];
@@ -110,7 +110,7 @@ export function open(box, { connection, view, page, t }) {
   /** A real tree made of the sample in the picture. */
   function realOne(now, mine) {
     if ((now.tree === null && mine) || !connection.can.setup) return [];
-    return [section('tree.make_title', el('p', { className: 'note' }, t('tree.make_note')), el('div', { className: 'row' }, button(t('tree.make'), () => { sliders.now(); page.newTree(page.shown3d()); })))];
+    return [section('tree.make_title', el('p', { className: 'note' }, t('tree.make_note')), el('div', { className: 'row' }, button(t('tree.make'), () => { sliders.now(); page.going.toNewTree(page.picture.shown()); })))];
   }
   /** How light the room is on this screen. */
   function room(kind) {
@@ -119,10 +119,10 @@ export function open(box, { connection, view, page, t }) {
       slider(t(name), { min, max, step: 0.05 }, look[key], v => Math.round(100 * v) + '%', v => { look[key] = v; memory.set({ look: { ...look } }); view.look(look); })));
   }
 
-  const told = () => { const { set_up: setUp, look, tree, trees, drawn } = page.state() ?? {}; return JSON.stringify([page.shown3d(), setUp, look, tree, trees?.map(one => one.name), drawn, memory.get('samples')]); };
+  const told = () => { const { set_up: setUp, look, tree, trees, drawn } = page.state() ?? {}; return JSON.stringify([page.picture.shown(), setUp, look, tree, trees?.map(one => one.name), drawn, memory.get('samples')]); };
   let turn = 0, drawnFor = null;
   async function draw() {
-    const mineNow = ++turn, mine = isReal() ? await page.myLayout() : null, now = page.shown3d();
+    const mineNow = ++turn, mine = isReal() ? await page.picture.ownLayout() : null, now = page.picture.shown();
     if (!box.isConnected || mineNow !== turn) return;
     shown = told(); drawnFor = now.id;
     const row = choices(now, mine), more = el('details', { className: 'more-tree', open: details, ontoggle: () => { if (details === more.open) return; details = more.open; if (more.open) more.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } }, el('summary', {}, t('tree.details')),
@@ -139,7 +139,7 @@ export function open(box, { connection, view, page, t }) {
     // What the sliders did they show already.
     if (sliders.waits || shown === told()) return;
     const active = box.contains(document.activeElement) ? document.activeElement : null;
-    if (active?.type === 'range' || (active?.type === 'text' && drawnFor === page.shown3d().id && active.value !== page.shown3d().name)) return;
+    if (active?.type === 'range' || (active?.type === 'text' && drawnFor === page.picture.shown().id && active.value !== page.picture.shown().name)) return;
     draw();
   });
   return () => { sliders.now(); unlisten(); };

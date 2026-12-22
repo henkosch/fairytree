@@ -8,7 +8,7 @@ import { byId, el } from '../dom.js';
 import * as i18n from '../i18n.js';
 import { sideScrolls } from '../layout.js';
 import { createLights } from '../lights.js';
-import { openPlaying } from '../playing.js';
+import { openBackAndForward } from './back-and-forward.js';
 import { openChooser } from './chooser.js';
 import { openEditing } from './editing.js';
 import { openFilming } from './filming.js';
@@ -57,9 +57,13 @@ export function openSurroundings({ view, news, realTree, picture, current, borro
   const editing = openEditing({ trail, sheet, current, borrowing, links });
   const sharing = openSharing({ current, borrowing, links });
   const chooser = openChooser({ cards, realTree, current, keep, redraw });
+  /** Whether code written on this page is on the real tree, as the effect editor says: 'this' that is open, or
+   * that 'before'. The editor may be closed meanwhile. */
+  let askAboutCode = () => null;
   const page = openPage({
-    news, realTree, picture, current, borrowing, trail, side, sheet, editing, sharing,
-    does: { showTree, lookAt, speak, redraw, hint },
+    news, realTree, picture, current, borrowing, trail, side, sheet, editing, sharing, links,
+    does: { showTree, lookAt: (id, all) => treeChooser.lookAt(id, all), speak, redraw, hint },
+    codeOnTree(ask) { askAboutCode = ask; },
   });
   const filming = openFilming({
     view, realTree, picture, current, borrowing, news, redraw,
@@ -67,10 +71,17 @@ export function openSurroundings({ view, news, realTree, picture, current, borro
   });
   const title = openTitle({
     view, realTree, picture, current, borrowing, side, sheet, filming,
-    codeOnTree: () => page.codeOnTree(),
+    codeOnTree: () => askAboutCode(),
   });
-  const treeChooser = openTreeChooser({ realTree, side, lookAt });
-  const playing = openPlaying(neededForPlaying(), t);
+  const treeChooser = openTreeChooser({
+    realTree, picture, current, trail, side, sheet, places, filming, trouble, redraw,
+    follow: does.follow,
+  });
+  // It is told before the page is drawn anew, so its buttons say where they lead now.
+  const playing = openBackAndForward({
+    view, news, realTree, picture, current, borrowing, trouble, links, cards, chooser, places, editing, filming,
+    send, choose, redraw,
+  });
 
   // ------------------------------------------------------------- the cards
   /** A card was pressed. While the colours of another one are open they go along. */
@@ -120,69 +131,7 @@ export function openSurroundings({ view, news, realTree, picture, current, borro
     redraw();
     picture.refresh();
   }
-  /** Looks at the tree with that id. The picture, the cards and an open tool go over to it. */
-  async function lookAt(id, all) {
-    const { state } = realTree, isFirst = id === state?.trees?.[0].id;
-    if (id !== state?.tree && sheet.open?.id === 'tune') trail.sheet(null);
-    current.choosing();            // what is still being measured was chosen for the tree before
-    const onItsWay = realTree.goTo(isFirst ? null : id, all);
-    redraw();
-    let arrived;
-    try {
-      arrived = await onItsWay;
-    } catch (e) {
-      trouble.say('ui.server_gone');
-      redraw();
-      return;
-    }
-    if (!arrived) return;
-    filming.abort();
-    const isAboutTree = side.tool?.module.oneTree, hadFocus = document.activeElement === byId('trees');
-    picture.goOver(arrived);
-    side.close();
-    picture.comeHome();
-    arrived.connection.watch(does.follow);
-    places.draw();
-    // A tool that is not about the tree goes on where it was.
-    if (!realTree.going) await trail.again({ again: !isAboutTree });
-    if (hadFocus) byId('trees').focus({ preventScroll: true });
-  }
 
-  // -------------------------------------------------------- back and forward
-  /** What the buttons back and forward need (playing.js). */
-  function neededForPlaying() {
-    return {
-      view, say: trouble.say,
-      here: () => current.now, state: () => realTree.state, layout: picture.layout,
-      inStep: () => current.isInStep() && !realTree.all,
-      guest: () => borrowing.guest, aside: () => borrowing.aside,
-      borrow: borrowing.borrow, leaveGuest: borrowing.leave, ended: borrowing.end,
-      attempt: current.goBackTo, choosing: current.choosing, choose,
-      wake() {
-        filming.abort();
-        view.pause(false);
-      },
-      cards: cards.shown,
-      next: () => send(to => to.next()), stopTurns: () => send(to => to.rotate(false, realTree.state.group)),
-      openGroup(id) {
-        chooser.openGroup(id);
-        places.goTo('effects');
-        redraw();
-      },
-      linkTo: links.carrying,
-      edit: key => (key ? editing.own({ kind: 'code', key }) : page.open('code')),
-    };
-  }
-  /** What is on the screen is a step that one can go back to. */
-  news.listen(what => {
-    const isTold = ['plays', 'tuned', 'saved'].includes(what) && !borrowing.guest;
-    if (isTold || what === 'borrowed') playing.note();
-    if (what === 'returned' || what === 'ended') playing.returned();
-    if (what === 'restricted' && borrowing.guest?.passing) playing.again(0);
-  });
-  picture.watch(() => {
-    if (borrowing.guest?.passing) playing.again();
-  });
   news.listen(what => {
     if (!['chosen', 'restricted'].includes(what)) redraw();
   });
@@ -238,7 +187,7 @@ export function openSurroundings({ view, news, realTree, picture, current, borro
   byId('together').onclick = () => does.together(true);
   byId('only').onclick = () => does.together(false);
   byId('mine').onclick = () => showTree({ tree: null });
-  byId('offerYes').onclick = () => page.open('setup');
+  byId('offerYes').onclick = () => page.going.open('setup');
   byId('toolBack').onclick = trail.up;
   document.addEventListener('keydown', event => {
     if (event.key !== 'Escape') return;
@@ -253,7 +202,8 @@ export function openSurroundings({ view, news, realTree, picture, current, borro
   write();
 
   return {
-    lookAt, redraw,
+    redraw,
+    lookAt: treeChooser.lookAt,
     openCode: editing.linkedCode,
     /** Whether somebody has just moved the brightness: what the server says is older. */
     holdsBrightness: lights.held,

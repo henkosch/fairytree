@@ -7,7 +7,11 @@ import { announcer, guarded } from '../web/app/announcer.js';
 function logged(act) {
   const before = console.error, said = [];
   console.error = e => said.push(e.message);
-  try { act(); } finally { console.error = before; }
+  try {
+    act();
+  } finally {
+    console.error = before;
+  }
   return said;
 }
 
@@ -23,9 +27,13 @@ test('everybody hears the news, until they end it', () => {
 
 test('the mistake of one listener is logged, and nobody else has to do with it', () => {
   const news = announcer(), heard = [];
-  news.listen(() => { throw new Error('mistake'); });
+  news.listen(() => {
+    throw new Error('mistake');
+  });
   news.listen(what => heard.push(what));
   assert.deepEqual(logged(() => news.tell('snow')), ['mistake']);
   assert.deepEqual(heard, ['snow']);
-  assert.deepEqual(logged(guarded(() => { throw new Error('another'); })), ['another']);
+  assert.deepEqual(logged(guarded(() => {
+    throw new Error('another');
+  })), ['another']);
 });

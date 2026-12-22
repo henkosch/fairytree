@@ -61,9 +61,9 @@ export function open(box, { connection, page, t, again, wish }) {
     body.querySelector('.away')?.remove();
     if (id === NEW && !fresh && !keepDraft(draft ??= newDraft(), next)) tell('lab.not_kept');
     const params = json(next) === json(original()) ? {} : { recipe: next };
-    if (page.current().id === id) return mine(() => page.change(params));
+    if (page.show.now().id === id) return mine(() => page.show.change(params));
     // It may not be played when it flashes and nothing may.
-    mine(() => page.play(id, params)).then(played => { if (!played && recipe === next && !closed) { away = refused = true; draw(); } });
+    mine(() => page.show.play(id, params)).then(played => { if (!played && recipe === next && !closed) { away = refused = true; draw(); } });
   }
   /** One step that can be undone. While `what` is being dragged, all of it is one step. */
   function edit(next, what = '') {
@@ -88,7 +88,7 @@ export function open(box, { connection, page, t, again, wish }) {
   /** Begins with another recipe: it plays at once. One surprise after the other can be undone. */
   function begin(next, { key = null, as = '', instead = false } = {}) {
     if (fresh !== 'chance') past = []; else if (!instead) past.push(here());
-    if (!recipe) page.top();
+    if (!recipe) page.going.toTop();
     adding = false; asking = opened = null;
     dragged = ''; ahead = []; id = NEW; draft = key; fresh = as;
     show({ ...next, id: NEW });
@@ -274,18 +274,18 @@ export function open(box, { connection, page, t, again, wish }) {
   }
   /** Works on one that is there already. */
   async function take(wanted) {
-    if (await mine(() => page.play(wanted, changesTo(wanted) || {})) === false || closed) return;
-    page.top(); adopt(page.current()); draw();
+    if (await mine(() => page.show.play(wanted, changesTo(wanted) || {})) === false || closed) return;
+    page.going.toTop(); adopt(page.show.now()); draw();
   }
   /** Out of the lab: in the list one can undo it. */
   async function removeIt() {
-    const { name } = recipe, one = { kind: 'layers', id, key: draft, name, recipe }, plays = page.plays(one);
+    const { name } = recipe, one = { kind: 'layers', id, key: draft, name, recipe }, plays = page.own.isPlaying(one);
     let undo;
     own = true;
-    try { undo = await page.mine.remove(one); } catch (e) { return tell('lab.not_saved'); } finally { own = false; }
-    page.mine.tell({ undo, text: t(plays ? 'mine.removed_plays' : 'mine.removed', { name }) });
+    try { undo = await page.own.remove(one); } catch (e) { return tell('lab.not_saved'); } finally { own = false; }
+    page.own.tell({ undo, text: t(plays ? 'mine.removed_plays' : 'mine.removed', { name }) });
     recipe = id = draft = null;
-    if (!closed) page.leave();
+    if (!closed) page.going.up();
   }
 
   // -------------------------------------------------------- keeping it
@@ -314,8 +314,8 @@ export function open(box, { connection, page, t, again, wish }) {
     recipe = recipeOf({ effect: find(now).effect, base: find(now).params });
     rename(now);
     // What plays goes on under its new name, unless it is something else.
-    if (!elsewhere) mine(() => page.become(now));
-    away = elsewhere && !isPlayed(page.current());
+    if (!elsewhere) mine(() => page.show.become(now));
+    away = elsewhere && !isPlayed(page.show.now());
     tell('lab.saved');
   }
   const ask = ({ name = recipe.name, keep = null } = {}) => { asking = { name, mood: recipe.mood ?? '', keep }; say(); draw('name'); box.querySelector('.savebox').scrollIntoView({ block: 'start' }); box.querySelector('.savebox input').select(); };
@@ -371,10 +371,10 @@ export function open(box, { connection, page, t, again, wish }) {
   }
   /** Something else plays: back to the work, or on with what plays, if that is made of layers, too. */
   function elsewhere() {
-    const now = page.current(), theirs = recipeOf(now), name = theirs && (now.id === NEW ? theirs.name : titleOf(now.id)), alike = name === workName();
+    const now = page.show.now(), theirs = recipeOf(now), name = theirs && (now.id === NEW ? theirs.name : titleOf(now.id)), alike = name === workName();
     const buttons = refused ? [] : [button(alike ? t('lab.back_mine') : t('lab.back', { name: workName() }), () => { show(recipe); draw(); })];
     // The same one in another state is a step like any other, and can be undone.
-    if (theirs) buttons.push(button(alike ? t('lab.take_playing') : t('lab.take', { name }), () => { const one = page.current(), step = one.id === id ? [...past, here()] : [], key = refused ? draft : null; adopt(one); past = step; draft ??= key; draw(); }));
+    if (theirs) buttons.push(button(alike ? t('lab.take_playing') : t('lab.take', { name }), () => { const one = page.show.now(), step = one.id === id ? [...past, here()] : [], key = refused ? draft : null; adopt(one); past = step; draft ??= key; draw(); }));
     return el('div', { className: 'away' }, el('p', {}, t(refused ? 'lab.flashes' : alike ? 'lab.changed_elsewhere' : 'lab.away')), el('div', { className: 'row' }, ...buttons));
   }
   function draw(focus = document.activeElement?.dataset.focus) {
@@ -418,13 +418,13 @@ export function open(box, { connection, page, t, again, wish }) {
   };
   document.addEventListener('keydown', keys);
   box.replaceChildren(head, whispered, wrong, body);
-  const first = page.current(), playsLeft = left?.recipe && first.id === left.id && json(recipeOf(first)) === json(left.recipe);
+  const first = page.show.now(), playsLeft = left?.recipe && first.id === left.id && json(recipeOf(first)) === json(left.recipe);
   if (again && !left && recipeOf(first)) adopt(first);           // the page was loaded again
   else if (left && (again || (wish?.playing && playsLeft))) { ({ id, recipe, draft, fresh, past, ahead, opened, asking } = left); away = !!recipe && !playsLeft; }
   else if (wish?.playing && recipeOf(first)) adopt(first);
   else if (wish?.show) take(wish.show);
   else if (wish?.draft) { const one = drafts().find(d => d.key === wish.draft); if (one) begin(one.recipe, { key: one.key }); }
   draw();
-  const unwatch = page.watch(follow);
+  const unwatch = page.show.watch(follow);
   return () => { closed = true; left = { id, recipe, draft, fresh, past, ahead, opened, asking }; unwatch(); clearTimeout(later); document.removeEventListener('keydown', keys); };
 }

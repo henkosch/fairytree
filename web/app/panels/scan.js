@@ -37,9 +37,9 @@ export function open(box, { connection, view, page, t }) {
   // ------------------------------------------------- what the 3D tree shows
   // Our own picture on it, over whatever the page plays; and the last map it was of.
   let called = 'scan.map_picture', shownMap = null;
-  const lent = { name: () => t(called), left: () => { page.ownTree(); draw(); } }, showing = () => page.borrowing() === lent;
-  function paint(effect, name) { called = name; page.borrow(lent); view.play(effect, {}, { at: view.seconds(), blend: 0.3 }); }
-  function backToOwn() { if (showing()) page.borrow(null); else { page.ownTree(); draw(); } }
+  const lent = { name: () => t(called), left: () => { page.picture.putOwnUp(); draw(); } }, showing = () => page.screen.isLentTo(lent);
+  function paint(effect, name) { called = name; page.screen.borrow(lent); view.play(effect, {}, { at: view.seconds(), blend: 0.3 }); }
+  function backToOwn() { if (showing()) page.screen.giveBack(); else { page.picture.putOwnUp(); draw(); } }
   /** A new map shows by itself, once. */
   async function showMap(again) {
     if (!state.map || closeHand || (state.map.id === shownMap && !again)) return;
@@ -191,7 +191,7 @@ export function open(box, { connection, view, page, t }) {
     clearTimeout(timer); document.removeEventListener('visibilitychange', poll);
     // The one white light is only for marking; the blinking pattern stays on for filming.
     if (closeHand) { closeHand(); scan.change('pattern', { on: false }).catch(() => {}); }
-    if (showing()) page.borrow(null);
+    if (showing()) page.screen.giveBack();
     style.remove();
   };
 }

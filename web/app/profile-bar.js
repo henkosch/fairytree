@@ -10,10 +10,10 @@ import { settings } from '../shared/settings.js';
 /** Elements for what plays now. `page` is the panels' way to it. */
 export function profileBar({ connection, page, t }) {
   // An effect somebody wrote is a file: it is not renamed or removed here.
-  const show = page.current(), of = find(show.id), mine = !!of?.name && !of.titles, changed = Object.keys(show.params).length > 0;
+  const show = page.show.now(), of = find(show.id), mine = !!of?.name && !of.titles, changed = Object.keys(show.params).length > 0;
   const box = el('div', { className: 'keep' });
   /** As it is when somebody saves: they may have gone on tuning since this was drawn. */
-  const latest = () => settings(page.current());
+  const latest = () => settings(page.show.now());
 
   async function save(profile) {
     let id;
@@ -22,7 +22,7 @@ export function profileBar({ connection, page, t }) {
       return;
     }
     touch(id);
-    page.become(id);
+    page.show.become(id);
   }
   /** Asks for a name in place of the buttons. */
   function ask(name, then) {

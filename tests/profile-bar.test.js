@@ -14,7 +14,7 @@ test('what is saved is the last step of tuning, not the first', async () => {
   for (const id of ['velvet', 'p-1']) {
     const { effect, params: base } = find(id), saved = [];
     let show = { id, effect, base, params: { gold: [255, 106, 18] } };
-    const bar = profileBar({ t, page: { current: () => show, become() {} }, connection: { saveProfile: async p => { saved.push(p); return 'p-2'; } } });
+    const bar = profileBar({ t, page: { show: { now: () => show, become() {} } }, connection: { saveProfile: async p => { saved.push(p); return 'p-2'; } } });
     show = { ...show, params: { gold: [0, 255, 0] } };             // dragged on, while the bar stands
     if (id === 'p-1') await button(bar, t('profiles.save')).onclick();
     button(bar, t('profiles.save_as')).onclick();

@@ -33,7 +33,10 @@ function openPage({ flashing = true, isReal = true } = {}) {
   const news = announcer(), picture = { isOwn: () => page.isOwn };
   news.listen((what, { show, why } = {}) => page.heard.push([what, show?.id, why]));
   page.borrowing = openBorrowing({ news, current: () => page.current });
-  page.current = openCurrentShow({ view, realTree, picture, news, say: key => page.said.push(key), borrowing: () => page.borrowing, isStill: () => page.isStill });
+  page.current = openCurrentShow({
+    view, realTree, picture, news,
+    say: key => page.said.push(key), borrowing: () => page.borrowing, isStill: () => page.isStill,
+  });
   /** The connection's news. */
   page.follow = changes => {
     const before = page.state;
@@ -135,16 +138,16 @@ test('a tool that borrows the screen covers what is chosen elsewhere, and gives 
 });
 
 test('a tool makes room for what is chosen, but stands aside until it is closed', async () => {
-  const page = openPage(), tool = { name: () => 'Editor' };
-  let isClosed = false;
-  const program = { name: () => 'Program', passing: true, close: () => { isClosed = true; } };
+  const page = openPage(), tool = { name: () => 'Editor' }, closed = [];
+  const program = { name: () => 'Program', passing: true, close: () => closed.push('program') };
   page.borrowing.borrow(tool);
   await page.current.choose('candles');
   assert.deepEqual([page.borrowing.guest, page.borrowing.aside, page.played.at(-1)[0]], [null, tool, 'candles']);
   page.borrowing.borrow(program);
   assert.deepEqual([page.borrowing.guest, page.borrowing.aside], [program, tool]);
   await page.current.choose('velvet');
-  assert.deepEqual([page.borrowing.guest, page.borrowing.aside, isClosed], [null, tool, true], 'nobody else would end the program');
+  assert.deepEqual([page.borrowing.guest, page.borrowing.aside], [null, tool]);
+  assert.deepEqual(closed, ['program'], 'nobody else would end it');
   page.borrowing.borrow(null);
   assert.equal(page.borrowing.aside, null);
   await settled();

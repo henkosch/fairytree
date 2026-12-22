@@ -27,7 +27,7 @@ export function open(box, { connection, page, t, again }) {
   const putAside = () => { if (edited && JSON.stringify(edited) !== before) unfinished[tree] = edited; edited = null; };
   const up = () => { putAside(); draw(); };
   /** It was saved, removed or given up. */
-  const done = () => { if (edited) { edited = null; page.up(); } else draw(); };
+  const done = () => { if (edited) { edited = null; page.going.up(); } else draw(); };
   const now = () => page.state()?.timetable, groups = () => page.state()?.groups || [];
   const trouble = el('p', { className: 'note', role: 'status' });
   const send = changes => connection.timetable(changes).then(() => { trouble.textContent = ''; done(); }, () => { trouble.textContent = t('ui.not_saved'); });
@@ -102,7 +102,7 @@ export function open(box, { connection, page, t, again }) {
       el('div', { className: 'row' }, el('button', { className: 'plain main', textContent: t('timetable.save') }), button(t('timetable.cancel'), done),
         ...(slot.id ? [careful(t('timetable.remove'), t('timetable.sure'), () => send({ remove: slot.id }))] : []))), trouble);
   }
-  function draw() { const table = now(); if (!table) return; if (edited) { page.inside(up, t('timetable.title'), t(edited.id ? 'timetable.entry' : 'timetable.add')); form(edited); } else list(table); }
+  function draw() { const table = now(); if (!table) return; if (edited) { page.going.inside(up, t('timetable.title'), t(edited.id ? 'timetable.entry' : 'timetable.add')); form(edited); } else list(table); }
   if (again && unfinished[tree]) { edited = unfinished[tree]; unfinished[tree] = null; before = ''; }
   draw();
   let known = '';

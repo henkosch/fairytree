@@ -29,7 +29,8 @@ export const ownEffects = () => lastFirst([
   ...shows().filter(show => show.name && kindOf(show) !== 'layers').map(show => entryOf(show.id)),
 ]);
 
-/** What changes them. `connection` is a function: another tree may be looked at. */
+/** What changes them. `connection` is a function: another tree may be looked at. The panels get it as
+ * `page.own`. */
 export function openMine({ connection, state, current, play, t }) {
   let news = null;                     // said in the list when it is opened next: { text, undo }
   const nameless = () => t('code.unnamed');
