@@ -7,6 +7,7 @@ import path from 'node:path';
 import test, { after, before } from 'node:test';
 import { eventually, flowing, forget, made, pause, picture, ports } from './made-up-tree.js';
 import { DATA, start, stop } from './run-server.js';
+import { openLive } from '../player/live.js';
 
 process.env.GOVEE_PORTS = ports.join();
 const LEDS = [200, 100], SIZE = 3 * 300, lamps = [made(1), made(2)];
@@ -49,6 +50,26 @@ async function browser(colour, tree = home) {
 }
 const steady = (lamp, at, step) => { const v = lamp.frames.map(f => f.rgb[at]); return v.every((x, i) => !i || Math.abs(x - v[i - 1]) <= step + 6 * (lamp.frames[i].at - lamp.frames[i - 1].at > 60 ? 10 : 0)); };
 const dark = () => lamps.every(l => picture(l).every(v => v === 0));
+
+test('a player shows the picture that is due, the last one when the next is late, and fades in and out', () => {
+  const live = openLive(), under = [[10, 10, 10], [10, 10, 10]], grey = v => ({ leds: 2, rgb: Buffer.alloc(6, v).toString('base64') }), red = t => live.over(under, t)[0][0];
+  assert.equal(live.over(under, 5), under, 'nothing is worked out without a trial');
+  live.add({ from: 0, ...grey(200) }, 5);
+  assert.equal(red(5), 10, 'pictures nobody announced are nothing');
+  live.set({ start: 10 });
+  live.add({ from: 0, ...grey(100) }, 9.5); live.add({ from: 60, ...grey(160) }, 9.5); live.add({ from: 61, ...grey(220) }, 9.5);
+  assert.deepEqual([red(9.9), red(10), red(10.5)].map(Math.round), [10, 10, 63]);
+  assert.equal(red(12), 160);
+  assert.ok(live.covers(12));
+  assert.equal(red(12 + 1 / 60), 190, 'between two pictures, for lights with another pace');
+  assert.equal(red(40), 220, 'the last one stays');
+  live.add({ from: 1000, ...grey(50) }, 40);
+  assert.ok(red(41) < 220 && red(41) > 50, 'a gap is bridged');
+  live.set({ start: 10, end: 50 });
+  assert.equal(red(50), 50);
+  assert.ok(red(51.5) === 30 && red(53.1) === 10 && !live.on);
+  assert.equal(live.over([], 60).length, 0);
+});
 
 test('the pictures are on all strings at the same moment, and go softly', async () => {
   // A ramp says which picture a frame is.
@@ -118,7 +139,29 @@ test('whoever chooses a show or switches the lights wins, the brightness holds, 
   await eventually('dark', dark);
 });
 
-test('a string without power, and a player that has to start again, come back into it', async () => {
+test('the timetable goes on below, but its dark hours count, and so do other strings', async () => {
+  const slot = play => ({ on: true, slots: [{ id: 's-1', days: [1, 2, 3, 4, 5, 6, 7], start: '00:00', play, every_min: 0, brightness: 100 }] });
+  let page = await browser(() => [200, 0, 0]);
+  await home.post('timetable', slot({ show: 'rings' }));
+  assert.equal((await home.state()).show.id, 'rings');
+  await pause(500);
+  assert.equal(page.ended, null);
+  await home.post('timetable', slot(null));
+  await page.going;
+  assert.equal(page.ended, 'lights');
+  await home.post('timetable', { on: false, slots: [] });
+  page = await browser(() => [200, 0, 0]);
+  const { revision, strings } = await (await fetch(home.url + 'api/setup')).json();
+  assert.equal((await home.post('setup', { revision, strings: strings.map(s => ({ ...s, name: 'x' })) })).status, 200);
+  await page.going;
+  assert.equal(page.ended, 'setup');
+  assert.equal((await home.post('scan/pattern', { on: true })).status, 200);
+  assert.deepEqual(await home.post('live/begin', {}), { status: 409, error: 'measuring' });
+  await home.post('scan/pattern', { on: false });
+  await home.post('lights', { on: false });
+});
+
+test('a string without power comes back into it', async () => {
   const page = await browser(() => [0, 0, 150]);
   await eventually('blue', () => picture(lamps[1])[BLUE] > 140);
   await lamps[1].power(false); await pause(1000); await lamps[1].power(); forget(lamps);
