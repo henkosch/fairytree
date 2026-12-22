@@ -59,7 +59,7 @@ A változás azonnal látszik, a valódi fán is. A **Véletlen elrendezés** ug
 
 ![A képernyőn látható fa panel a kész fákkal](pictures/guide-tree.hu.jpg)
 
-A 3D-s kép más fákat is meg tud jeleníteni. A panel a képen lévő fenyő gombbal vagy a **Beállítások → A képernyőn látható fa** ponttal nyitható meg. A fák sora oldalra húzható, koppintásra a kép azonnal vált, és ami éppen megy, az folytatódik, az éppen írt effekt is. A többi beállítás a **Részletek** alatt van. Az itteni beállítások csak a képet módosítják, a valódi fát soha.
+A 3D-s kép más fákat is meg tud jeleníteni. A panel a képen lévő fenyő gombbal vagy a **Beállítások → A képernyőn látható fa** ponttal nyitható meg. A fák sora oldalra húzható, koppintásra a kiválasztott fa kerül a képre, amint megnőtt, és ami éppen megy, az folytatódik, az éppen írt effekt is. A többi beállítás a **Részletek** alatt van. Az itteni beállítások csak a képet módosítják, a valódi fát soha.
 
 - **Kész fák:** a felmért nappali fa, Matt Parker fája és további kilenc, eltérő alakkal, mérettel és füzérelrendezéssel. Ha van beállított füzér, a **Saját fa** az első.
 - **Fafajta:** Nordmann-fenyő, karcsú fenyő, ezüstfenyő vagy **Csak a fények**. Az utóbbin látszik a legjobban, hogyan mozog egy effekt a térben. A gömbdíszek kikapcsolhatók.
@@ -147,7 +147,7 @@ Felmérés nélkül a program csak becsüli, hol vannak az égők. A felmérés 
 1. Sötétítsd be a szobát, és nyisd meg a **Beállítások → A fa felmérése** pontot.
 2. Indítsd el a villogást. Ilyenkor minden égő a saját sorszámát villogja.
 3. Készíts három-négy videót különböző irányokból, egyenként legalább 20 másodperceset, mozdulatlan telefonnal.
-4. Töltsd fel a videókat. Az oldal jelzi, ha valamelyik nem használható, és azt is, honnan érdemes még felvenni egyet.
+4. Töltsd fel a videókat. Közben a lap más részeire is átmehetsz, csak ne zárd be. Az oldal jelzi, ha valamelyik nem használható, és azt is, honnan érdemes még felvenni egyet.
 5. Ha elkészült a térkép, koppints az **Alkalmazás a fán** gombra. A korábbi térkép visszaállítható.
 
 A felméréshez az [ffmpeg](https://ffmpeg.org) nevű ingyenes program is kell. Részletesen: [A fa felmérése](scanning.hu.md).

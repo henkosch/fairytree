@@ -6,6 +6,8 @@ import * as tree from './lib/tree.js';
 /** Puts a layout into use; every effect draws on it from then on. A bad layout
  * throws, and the tree stays as it was. */
 export const useTree = layout => tree.useTree(layout);
+/** Those LEDs of a layout that is not, or not yet, in use. */
+export const stringsOf = layout => tree.standard(layout);
 /** The LEDs in the standard tree's size: for each string its [height 0..1, angle, x, y, z]. */
 export const strings = () => tree.strings;
 /** The same for a layout that is not in use. */

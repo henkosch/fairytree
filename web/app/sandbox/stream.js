@@ -42,13 +42,14 @@ export function streamOf(box, params, tell) {
     /** The settings, from now on. */
     tune(next) { params = next; pictures.clear(); change++; fill(); },
     effect: {
-      id: 'code', defaults: {},
+      id: 'code', defaults: {}, leds: box.leds,
+      /** null as long as no picture has come at all. */
       colors(t, { string }) {
         const frame = Math.round(t * FPS);
         if (frame !== wanted) { if (frame < wanted) pictures.clear(); wanted = frame; }
         fill();
         const now = pictureAt(frame), from = starts[string - 1];
-        return Array.from({ length: box.leds[string - 1] ?? 0 }, (_, i) => (now ? [now[from + 3 * i], now[from + 3 * i + 1], now[from + 3 * i + 2]] : [0, 0, 0]));
+        return now && Array.from({ length: box.leds[string - 1] ?? 0 }, (_, i) => [now[from + 3 * i], now[from + 3 * i + 1], now[from + 3 * i + 2]]);
       },
     },
   };

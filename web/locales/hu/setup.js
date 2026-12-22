@@ -41,6 +41,7 @@ export default {
   twice: 'Ez a füzér már szerepel a listán.',
   silent: 'A(z) {address} cím most nem válaszol. A füzér felkerült a listára, és világítani kezd, amint elérhető.',
 
+  picture: 'Így futnak a füzéreid',
   wound: '2. Hogyan vannak feltekerve?',
   wound_note: 'Az effektekhez tudni kell, nagyjából hol vannak az égők. A 3D-s fán egy fény fut végig minden füzéren, az első, fehér égőtől az utolsóig.',
   from: 'Hol van az első égő, vagyis a dugó felőli vége?',

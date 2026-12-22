@@ -29,6 +29,7 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 .tree{position:relative;overflow:hidden;grid-area:1/1}
 .tree canvas{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:none;cursor:grab}
 .tree canvas:active{cursor:grabbing}
+.tree .fading{pointer-events:none}
 .tree .note{padding:40% 24px 0;text-align:center}
 .title{position:absolute;left:max(14px,env(safe-area-inset-left));top:calc(10px + env(safe-area-inset-top));right:130px;pointer-events:none;text-shadow:0 1px 6px #000,0 0 2px #000}
 h1{font-size:21px}
@@ -86,10 +87,20 @@ h1{font-size:21px}
 .sheet header h2:focus-visible{outline:none}
 .sheet>.tool{overflow-y:auto;overscroll-behavior:contain;padding:4px 16px 14px}
 .sheet .playing{margin-bottom:8px}
-.sheet[data-of=tree]>.tool{padding-inline:0}
-.sheet .shapes{display:flex;overflow-x:auto;overscroll-behavior:contain;padding:4px 16px 8px;scroll-snap-type:x proximity;scroll-padding:16px}
-.sheet .shapes button{flex:0 0 104px;scroll-snap-align:start}
+.sheet[data-of=tree]>.tool{padding-inline:0;container-type:inline-size}
+/* The last card in sight is always a cut one, so everybody sees that there are more. */
+.sheet .shapes{--fit:2.5;scrollbar-width:none;display:flex;overflow-x:auto;overscroll-behavior:contain;padding:4px 16px 8px;scroll-snap-type:x proximity;scroll-padding:16px}
+.sheet .shapes button{flex:0 0 calc((100% + 16px) / var(--fit) - 8px);scroll-snap-align:start}
 .sheet .shapes canvas{width:84px}
+@container (min-width:340px){.sheet .shapes{--fit:3.5}}
+@container (min-width:480px){.sheet .shapes{--fit:4.5}}
+@container (min-width:600px){.sheet .shapes{--fit:5.5}}
+@container (min-width:720px){.sheet .shapes{--fit:6.5}}
+@container (min-width:850px){.sheet .shapes{--fit:7.5}}
+@media (pointer:fine){.sheet .shapes{scrollbar-width:thin;scrollbar-color:var(--edge) transparent}}
+/* The chosen tree is still growing; the one before is in the picture until then. */
+@media (prefers-reduced-motion:no-preference){body:has(.tree.growing) .sheet .shapes [aria-pressed=true] canvas{animation:grow 1.2s .5s ease-in-out infinite alternate}}
+@keyframes grow{to{opacity:.45}}
 /* Under a card or a row, with a tip that points to it. */
 .sheet.under{grid-column:1/-1;grid-row:auto;max-height:none;border:1px solid var(--gold);border-radius:var(--radius);background:var(--panel);position:relative}
 .sheet.under::before{content:'';position:absolute;top:-8px;left:calc(var(--at,40px) - 7px);width:14px;height:14px;background:var(--panel);border:1px solid var(--gold);border-width:1px 0 0 1px;rotate:45deg}

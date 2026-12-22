@@ -56,7 +56,7 @@ let here = OFF, state = null, connection = null;
 let fine = OFF;                  // the last of them that went on the screen
 let choice = 0;                  // counts what is chosen here: a newer one wins over one that is still being measured
 let onlyHere = false;            // whether the real tree is left alone
-let guest = null;                // what a tool plays on this screen only, instead of `here`: { name(), link(), tune() }
+let guest = null;                // what a tool plays on this screen only, instead of `here`: { name(), link(), tune(), left() }
 let aside = null;                // the tool whose program made room for something else, but is still open
 let playing = null;              // the buttons back and forward, and who takes turns (playing.js)
 let filming = null;              // ends the film when aborted
@@ -93,8 +93,9 @@ function setHere(id, params, options, why) {
 }
 /** What a tool plays on the screen makes room for something that is chosen. */
 function leaveGuest() {
-  if (guest?.passing) guest.close(); else aside = guest ?? aside;
-  guest = null;
+  const was = guest;
+  if (was?.passing) was.close(); else aside = was ?? aside;
+  guest = null; was?.left?.();
 }
 /** Whether a show may be played: when nothing may flash, what nobody has measured yet is measured first. */
 async function mayPlay(show) {
@@ -200,7 +201,7 @@ const page = {
     if (sheet?.at) trail.sheet(`tune:${id}`);
   },
   /** A tool plays something of its own with view.play(), on this screen only, under this name; null gives the
-   * screen back. `link()` resolves to an address for "Share", or null; `tune()` answers "Colours and tempo". The real tree goes on with what it plays. */
+   * screen back. `link()` resolves to an address for "Share", or null; `tune()` answers "Colours and tempo"; `left()` hears that something else has the screen. The real tree goes on with what it plays. */
   borrow(next) {
     // The tool that is closed had made room for something else before.
     if (!next && (!guest || guest.passing)) { aside = null; return; }
@@ -209,6 +210,7 @@ const page = {
     if (was !== next && was?.passing) was.close();
     if (next) playing?.note(); else playing?.returned();
     if (was && !next) { filming?.abort(); playHere({ at: treePlays() && inStep() && state ? state.show.seconds : 0 }); }
+    if (was !== next) was?.left?.();
     redraw();
   },
   /** What has the screen now, of those that borrow it. */
@@ -243,17 +245,18 @@ async function askLayout() {
   mine = { of, layout };
   return true;
 }
-function putUp() {
+function putUp(atOnce = false) {
   const { layout, looks } = pictureOf(screen);
-  view.setLayout(layout ?? mine.layout ?? livingRoom, looks);
+  view.setLayout(layout ?? mine.layout ?? livingRoom, { ...looks, atOnce });
 }
 /** Shows another tree, or another kind of fir. The real tree hears nothing of it:
  * while the picture is not its own, what is chosen stays on the screen. `keep`:
  * for the next visit, too. */
 function showTree(changes, keep = true) {
+  const slides = screen.tree === 'own' && !!changes.own;
   screen = tidyScreen({ ...screen, ...changes });
   if (keep) memory.set({ screen });
-  if (!ownPicture() || mine.of === connection) putUp(); else page.ownTree();
+  if (!ownPicture() || mine.of === connection) putUp(slides); else page.ownTree();
   if (state?.flashing === false) stopFlashing();
   for (const tell of treeWatchers) tell();
   if (guest?.passing) playing.again();
@@ -267,6 +270,7 @@ let way = null, all = false;     // `way` leads from one to another (way.js)
 /** Looks at the tree with that id, null for the first. The picture, the cards and an open tool go over to it. */
 async function look(id, toAll) {
   const tree = id === state?.trees?.[0].id ? null : id;
+  if (id !== state?.tree && sheet?.id === 'tune') trail.sheet(null);
   choice++;                      // what is still being measured was chosen for the tree before
   const arriving = way.go({ tree, all: toAll });
   redraw();
@@ -309,8 +313,11 @@ function follow(now) {
   const { id, params, seconds, fade_s } = state.show, show = meant(id, params);
   if (first && here.id === null && id === null) setHere(FIRST, {}, { at: 0 });
   else if (show && !view.paused && !filming && !trying && (inStep() || here.id === null) && !(id === null && before === null)) {
-    if (id !== here.id || !same(show.params, here.params)) { setHere(id, params, { at: seconds, blend: id === here.id ? undefined : fade_s }); if (!ownPicture() && state.flashing === false) stopFlashing(); }
-    else if (treePlays() && Math.abs(view.seconds() - seconds) > 0.35) playHere({ at: seconds });
+    if (id !== here.id || !same(show.params, here.params)) {
+      // The colours on the picture were those of what played until now.
+      if (id !== here.id && sheet?.key === 'tune') trail.sheet(null);
+      setHere(id, params, { at: seconds, blend: id === here.id ? undefined : fade_s }); if (!ownPicture() && state.flashing === false) stopFlashing();
+    } else if (treePlays() && Math.abs(view.seconds() - seconds) > 0.35) playHere({ at: seconds });
   }
   if (flashed && state.flashing === false) stopFlashing();
   redraw();
@@ -346,7 +353,8 @@ function redraw() {
   $('edit').hidden = !own; if (own) label($('edit'), t('ui.edit_it', { name: nameHere() }));
   // In the lab every layer has its colours and its speed: there is nothing more to tune.
   $('tune').hidden = inLab(); $('shape').disabled = !!tool?.module.ownTree;
-  $('tune').disabled = $('share').disabled = $('film').disabled = here.id === null && !guest;
+  const [tunes, shares, films] = guest ? [guest.tune, guest.link, true] : Array(3).fill(here.id !== null);
+  $('tune').disabled = !tunes; $('share').disabled = !shares; $('film').disabled = !films;
 
   const gone = (state?.strings || []).map((s, i) => (s.ok === false ? s.name || t('ui.string_n', { n: i + 1 }) : null)).filter(Boolean);
   const failed = (state?.trees || []).filter(one => one.failed).map(({ id }) => treeName(state.trees, id));
@@ -451,7 +459,7 @@ async function show(now, before, { wish, again = false, anew = false } = {}) {
       $('toolTree').hidden = !module.oneTree || module.saysWhich || !state?.trees;
       const box = document.createElement('div'); $('toolBox').replaceChildren(box);
       tool = { id, module, close: module.open(box, { connection, view, page, t, again: again || now.open === INSIDE, wish }) };
-      if (!sheet) $('toolTitle').focus({ preventScroll: true });
+      if (!now.sheet) $('toolTitle').focus({ preventScroll: true });
     } else {
       // One step back the address may still have the link that something was made of meanwhile.
       if (location.hash && location.hash === forgotten) forgetLink();
@@ -493,8 +501,9 @@ function sheetUnder(id) { SHEET.classList.add('under'); if (!tool) return cards.
 }
 /** `key` is the sheet, and after a colon the show under whose card it is to stand, if there is one in sight. */
 async function showSheet(key) {
+  const within = one => (one?.shadowRoot?.activeElement ? within(one.shadowRoot.activeElement) : one);          // the text of the editor
   const [id, wanted] = key?.split(':') ?? [], at = wanted && !small.matches && spotOf(wanted) ? wanted : null, focused = document.activeElement;
-  const from = sheet?.from ?? (focused === document.body ? $(id === 'tree' ? 'shape' : 'tune') : focused), was = sheet, scroll = was?.scroll ?? null;
+  const from = sheet?.from ?? (focused === document.body ? $(id === 'tree' ? 'shape' : 'tune') : within(focused)), was = sheet, scroll = was?.scroll ?? null;
   sheet = null; was?.close?.(); $('sheetBox').replaceChildren(); sheetHome();
   SHEET.hidden = !id; $('sheetBack').hidden = !id || !!at;
   document.body.classList.toggle('sheeted', !!id && !at);
@@ -509,7 +518,12 @@ async function showSheet(key) {
   } else {
     // Back to where the card was pressed, unless somebody went on from there.
     if (scroll && Math.abs(scroller().scrollTop - scroll.to) < 2) scroller().scrollTop = scroll.from;
-    if (from?.isConnected && !from.disabled) from.focus({ preventScroll: true });
+    // What the sheet covered takes the focus again, unless that is somewhere else already.
+    $('side').inert = $('places').inert = false;
+    if (focused === document.body || focused === $('sheetBack') || SHEET.contains(focused)) {
+      const button = $(was?.id === 'tree' ? 'shape' : 'tune');
+      (from?.isConnected && !from.disabled && from.offsetParent ? from : button).focus({ preventScroll: true });
+    }
     // Lists that waited may be drawn again.
     for (const tell of listeners) tell(state);
   }
@@ -563,9 +577,8 @@ function goTo(id) {
   const { now } = trail;
   if (id === now.place && now.open) return trail.up();
   if (id === now.place) return scroller().scrollTo({ top: 0, behavior: 'smooth' });
-  // The colours are not for what plays in the lab and in the editor.
-  const stays = !covers() && !sheet?.at && !(now.sheet === 'tune' && ['lab', 'code'].includes(trail.openIn(id)));
-  trail.go(id, { sheet: stays ? now.sheet : null });
+  // The colours stay behind: what plays may be another one there.
+  trail.go(id, { sheet: !covers() && now.sheet === 'tree' ? 'tree' : null });
 }
 /** The pencil on a card. What is made of layers has its colours in them, so it opens in the lab. */
 function edit(id) {

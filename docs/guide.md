@@ -59,7 +59,7 @@ Every change shows at once, on the real tree too. **Shuffle** starts the same ef
 
 ![The panel The tree on the screen with the ready trees](pictures/guide-tree.jpg)
 
-The 3D picture can show other trees too. Open it with the tree button on the picture, or with **Settings → The tree on the screen**. Push the row of trees sideways and tap one: the picture changes at once, and what is playing goes on, also an effect you are just writing. **Details** has the rest. Everything here changes only the picture, never a real tree.
+The 3D picture can show other trees too. Open it with the tree button on the picture, or with **Settings → The tree on the screen**. Push the row of trees sideways and tap one: it takes the place of the other as soon as it has grown, and what is playing goes on, also an effect you are just writing. **Details** has the rest. Everything here changes only the picture, never a real tree.
 
 - **Ready trees:** our measured tree, Matt Parker's tree, and nine others of different shapes, sizes and windings. With lights set up, **My tree** comes first.
 - **Kind of tree:** Nordmann fir, slim fir, blue spruce, or **Lights only**, which shows best how an effect moves in space. The baubles can be left out.
@@ -147,7 +147,7 @@ Without measuring, the program only estimates where the lights are. Once measure
 1. Darken the room and open **Settings → Measure your tree**.
 2. Start the blinking. Every light now blinks its own number.
 3. Record three or four videos from different sides, at least 20 seconds each, with the phone held still.
-4. Upload the videos. The page tells you if one cannot be used, and from where another one would help.
+4. Upload the videos. You can go to another part of the page meanwhile, only do not close it. The page tells you if one cannot be used, and from where another one would help.
 5. When the map is ready, put it on the tree. The earlier map can be brought back.
 
 Measuring needs a free program, [ffmpeg](https://ffmpeg.org). In detail: [Measuring the tree](scanning.md).

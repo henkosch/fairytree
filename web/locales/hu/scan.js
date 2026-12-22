@@ -57,6 +57,8 @@ export default {
   no_space: 'Nincs elég szabad hely a fát vezérlő gépen.',
   not_sent: 'Nem sikerült elküldeni. Válaszd ki újra, és onnan folytatja, ahol tartott.',
 
+  map_picture: 'A videókból számolt térkép',
+  hand_picture: 'A bejelölt menetek',
   map_title: '3. A térkép',
   no_map: 'Még nincs videókból számolt térkép.',
   solving: 'Kiszámolom, hol vannak az égők: {part}',
