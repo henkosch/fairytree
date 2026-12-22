@@ -7,9 +7,11 @@
  *
  *   can                what this form is able to do; the page hides the rest
  *   watch(tell)        calls tell(state) now and whenever something may have changed
- *   show(id, params)   plays a show; the one that is on takes over new parameters
+ *   show(id, params, { goOn })   plays a show; the one that is on takes over new parameters.
+ *                      `goOn`: a group that takes turns goes on after it
  *   lights({ on, brightness, flashing })
  *   favourite(id, on, group), rotate(on, group)
+ *   next()             the next one of the group that takes turns
  *   saveProfile(profile), saveRecipe(recipe), saveGroup(group)     without an id a new one; resolves to its id
  *   remove(id)         a profile, a recipe or a group
  *   timetable({ on, slots, slot, remove, follow })
@@ -85,18 +87,20 @@ function onServer(first, { tree, all = false, signal }) {
   const heard = ({ show: { id, params = {} }, shown_s }, late_s) => ({ id, params, start: performance.now() / 1000 - shown_s - late_s });
   show = heard(first, 0);
 
-  let asked = 0, newest = 0;             // questions are numbered; an answer older than another one is not used
+  let asked = 0, newest = 0, heardAt = performance.now();             // questions are numbered; an answer older than another one is not used
   function take({ body, late_s }, number, at) {
     if (at === turn && !waiting) show = heard(body, late_s);
-    if (number > newest) { newest = number; last = body; }
+    if (number > newest) { newest = number; last = body; heardAt = performance.now(); }
     answers = true;
     report();
   }
+  /** Seconds until the group's next one: what the server said, less what has passed since. */
+  const left = () => (typeof last.next_s === 'number' ? Math.max(0, last.next_s - (performance.now() - heardAt) / 1000) : null);
   function report() {
     can.tree = isReal(last);
     if (signal?.aborted) return;
     setOwn({ ...last, effects: ownShows(last.effects, report) });
-    tell({ ...last, show: { id: show.id, params: show.params, seconds: performance.now() / 1000 - show.start }, answers });
+    tell({ ...last, show: { id: show.id, params: show.params, seconds: performance.now() / 1000 - show.start }, next_s: left(), answers });
   }
   function silent() { if (answers) { answers = false; report(); } }
 
@@ -109,7 +113,7 @@ function onServer(first, { tree, all = false, signal }) {
     sending = true;
     const choice = waiting, number = ++asked;
     try {
-      const answer = await ask(toAll('show'), { id: choice.id, params: choice.params });
+      const answer = await ask(toAll('show'), { id: choice.id, params: choice.params, ...(choice.goOn && { go_on: true }) });
       if (waiting === choice) { waiting = null; turn++; take(answer, number, turn); }
       choice.done();
     } catch (e) {
@@ -156,12 +160,13 @@ function onServer(first, { tree, all = false, signal }) {
       tell = callback; report(); poll();
       document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); }, { signal });
     },
-    show(id, params = {}) {
+    show(id, params = {}, { goOn = false } = {}) {
       turn++;
       show = { id, params, start: id === show.id ? show.start : performance.now() / 1000 };
+      const was = waiting, same = was?.id === id;
       waiting?.done();
       report();
-      return chosen = new Promise((done, failed) => { waiting = { id, params, done, failed }; send(); });
+      return chosen = new Promise((done, failed) => { waiting = { id, params, goOn: goOn || (same && was.goOn), done, failed }; send(); });
     },
     lights(now) {
       if (Object.keys(now).join() !== 'brightness') return change('lights', now);
@@ -170,6 +175,8 @@ function onServer(first, { tree, all = false, signal }) {
     },
     favourite: (id, on, group) => change('favourite', { id, on, group }),
     rotate: (on, group) => change('rotate', { on, group }),
+    // A choice still on its way comes first, or it would undo this one.
+    async next() { await chosen?.catch(() => {}); await change('next', {}); },
     saveProfile: profile => save('profile', profile),
     saveRecipe: recipe => save('recipe', recipe),
     saveGroup: group => save('group', group),

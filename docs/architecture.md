@@ -174,7 +174,7 @@ With the switch in the effect editor the real tree shows what is being written, 
 - `on-tree.js` is the switch. It stays on from one work to the next, while the editor is opened again in another language, and while a tree for the screen is chosen on top of it. It goes off when the editor is left, and when somebody ended it on the server's side; then the page says why.
 - `ticker.js` is its clock, in a worker: so it goes on while the page is behind another tab. A browser that puts the page to sleep, or a phone that locks its screen, sends nothing, and that ends it.
 - `server/live.js`: one page at a time for each tree. It gets a token, and only pictures with that token count. They are numbered from 0, 30 a second. The first one is due 0.8 s after it came; from then on the clock alone says which is due, and every answer tells its number (`due`), so the page follows the server's clock. Without new pictures for 3 s it is over. The server looks at every picture with the rule of `web/app/flashing.js`, and ends it before the third flash when nothing may flash.
-- `player/live.js`: every player gets the pictures of its string, keeps them until they are due, and fades from the show to them in one second and back in three. Late ones leave the last picture on; a gap is bridged by blending. The overall brightness holds for them, too.
+- `player/live.js`: every player gets the pictures of its string, keeps them until they are due, and fades from the show to them and back in one second. Late ones leave the last picture on; a gap is bridged by blending. The overall brightness holds for them, too.
 - **Who wins:** whoever chooses a show, a group or the timetable, switches the lights on or off, sets up the strings, changes the layout or starts the scan. Of the timetable only a slot with the lights off ends it. Everything else changes below: another brightness, a show whose time has come.
 - A string that comes back, or a player that starts again, is back in it with the next pictures. A server that starts again knows nothing of it: the switch goes off.
 
@@ -233,7 +233,7 @@ The core keeps the pace, fades, brightness, retries and logging. The brightness 
 - After a start the clock is not believed while it is earlier than what was seen before, for half an hour at most: a Raspberry Pi has no clock of its own. Until then what was on stays on, and the page says so. What is due is decided before the players start, without a fade.
 - A slot lasts until the next one starts. What is chosen by hand stays until then. Nothing gets dark by accident: an empty group or a show that is gone leaves on what was on.
 - A slot with lights off leaves the brightness alone.
-- Changes by the timetable, between night effects and at 40% brightness or less take 15 s, all others 3.
+- Changes by the timetable, between night effects and at 40% brightness or less take 15 s, all others 1.
 - While a measuring pattern is on, neither the timetable nor a rotation comes between, for an hour at most. The pattern of the phone scan ends after 45 minutes, also over a restart.
 - Switched on at night while the timetable has the lights off, the tree is at 40% at most, unless somebody set the brightness since they went off. Night is from 22:00 to 6:00, and until 8:00 at most if it has been dark since then.
 - Lights off means black frames, not `stop()`: many lights show a colour of their own when left alone. `stop()` is for the end of the program.
@@ -283,9 +283,10 @@ The page never calls `fetch` for its data. `web/app/connection.js` returns an ob
 | Method | What it does |
 |---|---|
 | `watch(tell)` | calls `tell(state)` now and after every change, whoever made it. The state is the server's, with `show.seconds` for how long the show has been on, `gone` if its tree was removed, and `answers`: false while the server does not answer; the rest is then what it last said. What was chosen on this page counts at once: no late answer brings back what was on before |
-| `show(id, params)` | plays a show; the one that is on takes over the new parameters where it is. Only the newest choice is sent, and it waits while the server does not answer |
+| `show(id, params, { goOn })` | plays a show; the one that is on takes over the new parameters where it is. `goOn`: only a step back in what was on, so a group that takes turns goes on after it. Only the newest choice is sent, and it waits while the server does not answer |
 | `lights({ on, brightness, flashing })` | any of them |
 | `favourite(id, on, group)`, `rotate(on, group)` | without a group: the favourites |
+| `next()` | the next one of the group that takes turns |
 | `saveProfile(profile)`, `saveRecipe(recipe)`, `saveGroup(group)`, `remove(id)` | without an `id` a new one; the state then tells its id as `saved` |
 | `timetable({ on, slots, slot, remove, follow })` | any of them |
 | `layout()` | the tree's own layout, or null: then the page draws the living-room tree |
@@ -301,6 +302,18 @@ The browser form is used on GitHub Pages, with `?demo`, and when nobody answers 
 
 A link can carry a show: `#show=aurora_3d&mint=00ff88&fold_s=4.2`. A profile goes as its effect with all its settings and its `name`, because nobody else has it. It plays on the screen only; opening a link never changes a real tree.
 
+## Back and forward
+
+`web/app/playing.js` has the two buttons beside the name of what plays, and the line of the group that takes turns; `web/app/past.js` is the list behind them, without a page.
+
+- One step is whatever was on the screen under one `key`: an effect however it is tuned, a recipe that is being written (by its name), a program from the editor (by its key; the steps of the tutorial are one). Turns of a group and what is chosen on another phone are steps, too, if this page showed them.
+- Fifty steps are kept in this tab. The browser's own "back" is about panels (`trail.js`), not about this.
+- What one goes back to plays as it is now and never opens a panel. What is gone, or flashes when nothing may, is skipped. It reaches the real tree exactly when choosing a card would.
+- A program plays on this screen without its editor (`web/app/replay.js`), in the same closed box. If the editor is still open with it, it goes on there.
+- "Next" at the end of the list: the server's next one while a group takes turns, otherwise the next card as they are filtered. While a group takes turns, only its own effects are gone forward to.
+
+A tool that plays something itself with `page.borrow(guest)` can be gone back to if `guest` has `step()`, which gives `{ work, name, text }` or null, and `again()`, which puts it back on the screen.
+
 ## Requests
 
 What the server answers. Bodies and answers are JSON (a body needs `Content-Type: application/json` and at most 100 kB); a refused request answers with a 4xx status and `{ error }`. Who may ask at all: [security.md](security.md). With a password set, whoever has not signed in gets 401, and the sign-in page instead of the page.
@@ -309,10 +322,11 @@ What the server answers. Bodies and answers are JSON (a body needs `Content-Type
 |---|---|---|
 | `GET /api/state` | | the state, below |
 | `GET /api/layout` | | the layout the tree is played on: the stored one with a place for every string, or one made for the strings there are. `null`: the living-room tree |
-| `POST /api/show` | `{ id, params }` | the state. `params` holds only what differs from the effect's own, and may be left out. What the effect does not have is left out, and numbers are kept within their range. The same `id` again changes the parameters where the effect is now, without starting it over: that is tuning. `{ id: null }` turns the lights off. An unknown `id` is refused with 400, and with 403 and `flashing` what flashes when that is not wanted |
+| `POST /api/show` | `{ id, params, go_on }` | the state. With `go_on` a group that takes turns goes on after a full turn, also one of the timetable, which otherwise waits for its next slot when somebody chooses. `params` holds only what differs from the effect's own, and may be left out. What the effect does not have is left out, and numbers are kept within their range. The same `id` again changes the parameters where the effect is now, without starting it over: that is tuning. `{ id: null }` turns the lights off. An unknown `id` is refused with 400, and with 403 and `flashing` what flashes when that is not wanted |
 | `POST /api/lights` | `{ on, brightness, flashing }`, any of them | the state. `on` brings back what was on. `brightness` is a whole number from 5 to 100. `flashing: false`: nothing that flashes is played, whoever asks |
 | `POST /api/favourite` | `{ id, on, group }` | the state. Puts a show into a group or takes it out; without `group`: the favourites |
 | `POST /api/rotate` | `{ on, group }` | the state. On: every 2-3 minutes another show of the group, never one of the last few |
+| `POST /api/next` | | the state. The next one of the group that takes turns, at once and with a full turn; if none does, nothing happens |
 | `POST /api/group` | `{ id, name, shows }` | the state, and `saved`: its id. Without `id` a new group; otherwise what is given is changed |
 | `POST /api/profile` | `{ id, name, effect, params }` | the state, and `saved`: its id. Without `id` a new profile; otherwise what is given is changed. `params` counts from the effect's own settings. If the tree shows just this, it goes on as the profile |
 | `POST /api/recipe` | `{ id, name, mood, layers }` | the state, and `saved`: its id. Without the `id` of an own recipe it is a new one. If the tree shows just these layers, it goes on as the recipe. 400 if `checkRecipe` refuses it |
@@ -337,7 +351,7 @@ What the server answers. Bodies and answers are JSON (a body needs `Content-Type
 {
   version: '1.0.0',
   set_up: true,                  // false: no lights yet, it plays on simulated strings
-  show: { id: 'candles', params: {}, since: '2026-12-22T17:00:00.000Z', fade_s: 3 },   // id null: lights off. fade_s: how long it blended in
+  show: { id: 'candles', params: {}, since: '2026-12-22T17:00:00.000Z', fade_s: 1 },   // id null: lights off. fade_s: how long it blended in
   shown_s: 754.2,                // for how long it has been on: the clocks of two devices rarely agree
   live: false,                   // true: somebody tries code on the tree, and that covers the show
   brightness: 100, flashing: true,
@@ -349,7 +363,8 @@ What the server answers. Bodies and answers are JSON (a body needs `Content-Type
   broken: [{ file: 'rain.js', line: 12, message: 'drop is not defined' }],     // files in data/effects that cannot be used
   recipes: [{ id: 'r-1', name: 'My lake', mood: 'calm', layers: [{ block: 'rings', size: 1.5 }], flashes: false }],
   rotate: true, group: 'favourites',     // whether a group takes turns now, and which
-  next_s: 95,                    // seconds until the next one; null when it does not rotate
+  next_s: 95,                    // seconds until the next one; null when it does not rotate. The page's connection counts it down between two answers
+  by_timetable: false,           // whether the timetable lets them take turns, and not somebody by hand
   stopped: null,                 // the show that was taken off because it flashes, for ten minutes or until somebody chooses another
   timetable: {                   // null in the browser form
     on: true,

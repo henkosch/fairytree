@@ -24,8 +24,8 @@ let off = '';
 function stop() { clearTimeout(running?.leaving); running?.feed?.stop(); running = null; off = ''; }
 
 /** `seconds()` is how far the effect is on the screen, or null. Returns the switch as `box`, a `note` on how it
- * goes, and what the editor tells it: play(text, settings) for every version that works, tune(settings), close(). `turned()` is called when it went on or off. */
-export function onTree({ connection, page, t, seconds, turned }) {
+ * goes, and what the editor tells it: play(text, settings) for every version that works, tune(settings), close(). */
+export function onTree({ connection, page, t, seconds }) {
   const box = el('div', { className: 'code-tree' }), note = el('p', { className: 'code-tree-note' });
   note.setAttribute('role', 'status');
   let latest = null, drawn = '';           // what works: [text, settings], and the switch as it stands there
@@ -40,7 +40,7 @@ export function onTree({ connection, page, t, seconds, turned }) {
     const name = trees ? t('code.on_tree_named', { name: treeName(trees, tree) }) : t('code.on_tree');
     if (drawn === name + !!running) return;
     drawn = name + !!running;
-    refill(box, toggle(name, !!running, on => { stop(); if (on) start(); draw(); turned(); }));
+    refill(box, toggle(name, !!running, on => { stop(); if (on) start(); heard(); }));
   }
   async function start() {
     addEventListener('pagehide', stop);
@@ -56,7 +56,7 @@ export function onTree({ connection, page, t, seconds, turned }) {
     });
     if (latest) mine.feed.play(...latest);
   }
-  const heard = () => { draw(); turned(); };
+  const heard = () => { draw(); page.refresh(); };
 
   page.codeOnTree = () => !!running;
   // Opened again: it goes on. For another real tree somebody has to say so anew.

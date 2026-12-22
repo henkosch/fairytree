@@ -67,7 +67,7 @@ test('a player shows the picture that is due, the last one when the next is late
   assert.ok(red(41) < 220 && red(41) > 50, 'a gap is bridged');
   live.set({ start: 10, end: 50 });
   assert.equal(red(50), 50);
-  assert.ok(red(51.5) === 30 && red(53.1) === 10 && !live.on);
+  assert.ok(red(50.5) === 30 && red(51.1) === 10 && !live.on);
   assert.equal(live.over([], 60).length, 0);
 });
 
@@ -88,7 +88,7 @@ test('the pictures are on all strings at the same moment, and go softly', async 
   await pause(2000);
   assert.ok(lamps.every(l => picture(l)[BLUE] > 15), 'the last one stays');
   await eventually('dark again', dark, 9000);
-  assert.ok(lamps.every(l => steady(l, BLUE, 12)), lamps[0].frames.map(f => f.rgb[BLUE]).join(' '));
+  assert.ok(lamps.every(l => steady(l, BLUE, 25)), lamps[0].frames.map(f => f.rgb[BLUE]).join(' '));
   assert.equal((await home.state()).live, false);
   assert.deepEqual(await page.send(page.next, 6), { status: 410, error: 'over', why: 'silent' });
 });
@@ -103,7 +103,7 @@ test('one at a time, and only whoever has the token', async () => {
   assert.equal((await home.state()).live, false);
   // Somebody else at once: their turn comes when nothing is left of the first.
   const began = performance.now(), next = await browser(() => [0, 0, 100]);
-  assert.ok(next.status === 200 && performance.now() - began > 1500);
+  assert.ok(next.status === 200 && performance.now() - began > 500);
   await next.stop();
 });
 

@@ -21,10 +21,11 @@ test('starts with nothing, plays, does what it is asked, and goes on after a cra
 
   assert.equal((await post('show', { id: 'aurora', params: { mint_s: 5 } })).show.id, 'aurora');
   const { since } = (await first.state()).show;
-  assert.deepEqual((await post('show', { id: 'aurora', params: { mint_s: 6 } })).show, { id: 'aurora', params: { mint_s: 6 }, since, fade_s: 3 });
+  assert.deepEqual((await post('show', { id: 'aurora', params: { mint_s: 6 } })).show, { id: 'aurora', params: { mint_s: 6 }, since, fade_s: 1 });
   assert.deepEqual((await post('favourite', { id: 'snow', on: true })).favourites, ['snow']);
   assert.deepEqual((await post('favourite', { id: 'aurora', on: true })).favourites, ['snow', 'aurora']);
   assert.deepEqual((await post('favourite', { id: 'snow', on: false })).favourites, ['aurora']);
+  assert.equal((await post('next', {})).show.id, 'aurora', 'nobody takes turns');
   const rotating = await post('rotate', { on: true });
   assert.ok(rotating.rotate && rotating.next_s > 100, 'a favourite is on: it gets its turn');
 
@@ -41,7 +42,7 @@ test('starts with nothing, plays, does what it is asked, and goes on after a cra
   await eventually('tuning is saved, a second later', () => fs.readFileSync(path.join(DATA, 'show.json'), 'utf8').includes('"mint_s": 6'));
   await stop(first.server);
   const second = await start(), again = await second.playing();
-  assert.deepEqual(again.show, { id: 'aurora', params: { mint_s: 6 }, since, fade_s: 3 });
+  assert.deepEqual(again.show, { id: 'aurora', params: { mint_s: 6 }, since, fade_s: 1 });
   assert.deepEqual([again.favourites, again.rotate], [['aurora'], true]);
   assert.equal((await second.post('show', { id: null })).show.id, null);
   await stop(second.server);

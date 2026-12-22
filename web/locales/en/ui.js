@@ -10,7 +10,6 @@ export default {
   tree_your_code: 'Your code is on the real tree',
   tree_shows_this: 'The real tree shows this, too',
   tree_dark: 'The lights on the tree are off',
-  taking_turns: 'Taking turns: {group}',
   something_else: 'something of your own',
   own_effect: 'Your own, from the effect lab.',
   own_code: 'Your own, from the folder data/effects.',

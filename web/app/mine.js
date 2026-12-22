@@ -12,7 +12,7 @@ import { find, shows } from './catalogue.js';
 import { changesTo, dropDraft, forget, keepChanges, keepDraft, lastFirst, newDraft, ownWork, touch } from './drafts.js';
 import { titleOf } from './names.js';
 import { freeName } from './own-list.js';
-import { dropWork, keepWork, newKey, ownWorks } from './panels/code/works.js';
+import { dropWork, isHomeless, keepWork, newKey, ownWorks } from './panels/code/works.js';
 import { NEW } from './recipes.js';
 
 const kindOf = show => (show.titles ? 'file' : show.effect.defaults.recipe ? 'layers' : 'colours');
@@ -26,7 +26,7 @@ export function entryOf(id) {
 /** All of them, the one worked on last before the others. */
 export const ownEffects = () => lastFirst([
   ...ownWork().map(one => ({ kind: 'layers', ...one })),
-  ...ownWorks().map(work => ({ kind: 'code', id: null, key: work.key, name: work.name, unsaved: '', work })),
+  ...ownWorks().map(work => ({ kind: 'code', id: null, key: work.key, name: work.name, unsaved: isHomeless(work.key) ? 'changed' : '', work })),
   ...shows().filter(show => show.name && kindOf(show) !== 'layers').map(show => entryOf(show.id)),
 ]);
 
@@ -45,7 +45,7 @@ export function openMine({ connection, state, t }) {
       if (kind === 'code') {
         // The title stands in the program, too.
         const source = await import('./panels/code/source.js'), change = source.titleInto(work.text, next, document.documentElement.lang), made = newKey();
-        if (!keepWork({ key: made, name: next, text: change ? source.patched(work.text, [change]) : work.text, mine: work.mine })) throw new Error('no room');
+        if (!keepWork({ key: made, name: next, text: change ? source.patched(work.text, [change]) : work.text, mine: work.mine })) { dropWork(made); throw new Error('no room'); }
         touch(made);
       } else if (kind === 'colours') {
         const { effect, params } = find(id);

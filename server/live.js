@@ -18,7 +18,7 @@ const FPS = 30;
 const LEAD_S = 0.8;              // so long before its time a picture should be here
 const MOST_AHEAD_S = 3, MOST_AT_ONCE = 30;       // pictures: what a page may send early, and in one request
 const SILENT_S = 3;              // without new pictures it is over
-const SOON_S = 0.1, FADE_S = 3;  // from the end until the players begin to fade, and how long that takes (player/live.js)
+const SOON_S = 0.1, FADE_S = 1;  // from the end until the players begin to fade, and how long that takes (player/live.js)
 
 /** `players()` is the supervisor, null while nothing is played; `layout()` as for the players. */
 export function openLive({ show, lights, layout, players, isMeasuring, gently }) {

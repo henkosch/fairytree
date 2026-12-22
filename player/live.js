@@ -4,7 +4,7 @@
  * seen. The clock alone says which one is due: that keeps the strings in step.
  * When the next one is late the last one stays.
  */
-const FPS = 30, IN_S = 1, OUT_S = 3;
+const FPS = 30, IN_S = 1, OUT_S = 1;
 const BLACK = [0, 0, 0];
 const soft = w => { const v = Math.min(1, Math.max(0, w)); return v * v * (3 - 2 * v); };
 const mix = (a, b, w) => Math.round(a + (b - a) * w);

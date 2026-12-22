@@ -200,7 +200,7 @@ const API = {
   'GET state': (req, res, { tree }) => send(res, 200, state(tree)),
   'GET layout': (req, res, { tree }) => send(res, 200, JSON.stringify(tree.layout())),
   'GET log': (req, res) => send(res, 200, `version ${VERSION}, Node ${process.version}, ${os.type()} ${os.release()} ${os.arch()}\n\n${recentLog()}`, 'text/plain; charset=utf-8'),
-  'POST show': (req, res, { tree, targets }) => jsonBody(req, res, async ({ id, params = {} }) => {
+  'POST show': (req, res, { tree, targets }) => jsonBody(req, res, async ({ id, params = {}, go_on: goOn }) => {
     const wanted = id === null ? null : find(id);
     if (id !== null && !wanted) return send(res, 400, { error: 'unknown effect' });
     if (!isObject(params) || (isMeasuring(id) && !isPlain(params))) return send(res, 400, { error: 'params' });
@@ -217,7 +217,7 @@ const API = {
     }
     if (targets.some(t => t.show.get().id !== id)) log(id === null ? 'lights off' : 'show ' + id);
     const from = together(targets, id);
-    for (const t of targets) { t.live.end('chosen'); t.program.pick(id, params, from); }
+    for (const t of targets) { t.live.end('chosen'); t.program.pick(id, params, { from, goOn: goOn === true }); }
     send(res, 200, state(tree));
   }),
   'POST lights': (req, res, { tree, targets }) => jsonBody(req, res, async ({ on, brightness, flashing: allowed }) => {
@@ -256,6 +256,12 @@ const API = {
     if (on) tree.live.end('chosen');
     tree.program.setRotation(!!on, group);
     log('rotation', on ? 'on' : 'off');
+    send(res, 200, state(tree));
+  }),
+  'POST next': (req, res, { tree }) => jsonBody(req, res, () => {
+    tree.choices++;
+    tree.live.end('chosen');
+    tree.program.next();
     send(res, 200, state(tree));
   }),
   'POST group': (req, res, { tree }) => jsonBody(req, res, group => {

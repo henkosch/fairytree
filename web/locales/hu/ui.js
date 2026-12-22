@@ -10,7 +10,6 @@ export default {
   tree_your_code: 'A valódi fán a te kódod megy',
   tree_shows_this: 'A valódi fán is ez megy',
   tree_dark: 'A fán most ki vannak kapcsolva a fények',
-  taking_turns: 'Váltják egymást: {group}',
   own_effect: 'Saját effekt az Effektműhelyből.',
   own_code: 'Saját effekt a data/effects mappából.',
   broken: 'A data/effects mappában a(z) {file} nem használható: {message}',

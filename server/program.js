@@ -14,7 +14,7 @@ import { FIRST } from './show.js';
 import { cleanSlots, slotAt } from './timetable.js';
 
 const TURN_S = 150;                  // how long a favourite is on; each time up to a fifth more or less
-const SOFT_S = 15, FADE_S = 3;       // from one show to the next: for night lights and by the timetable, or in the evening
+const SOFT_S = 15, FADE_S = 1;       // from one show to the next: for night lights and by the timetable, or in the evening
 const DIM = 40;                      // up to this brightness it is a quiet hour
 /** A clock that is set back a little must not bring the slot before back for a moment. */
 const CORRECTION_MS = 10 * 60e3;
@@ -174,6 +174,7 @@ export function openProgram({ store, show, book, lights, find, isMeasuring = () 
       return {
         rotate: !!taking, group: taking?.group ?? book.rotation().group,
         next_s: taking ? Math.max(0, Math.round(nextSwitch - clock())) : null,
+        by_timetable: !!taking && !!begun && !hand,
         stopped: stopped && clock() - stopped.at < TOLD_S ? stopped.id : null,
         timetable: {
           on, slots, no_time: on && slots.length > 0 && !trusted(),
@@ -186,19 +187,20 @@ export function openProgram({ store, show, book, lights, find, isMeasuring = () 
 
     // ---------------------------------------------------------- by hand
     /** Somebody chose a show, or tuned the one that is on. It gets its full turn.
-     * `from`: in step with other trees, which began with it then. */
-    pick(id, params, from) {
+     * `from`: in step with other trees, which began with it then. `goOn`: only one
+     * step back in what was on, so a group that takes turns goes on after it. */
+    pick(id, params, { from, goOn = false } = {}) {
       if (id === null) return this.switchOff();
       stopped = null;
       if (show.get().id === null) gently();
-      const { id: now, params: old } = show.get(), tuning = id === now && !same(params, old);
+      const { id: now, params: old } = show.get(), tuning = id === now && !same(params, old), staying = goOn && !!turns();
       show.set(id, params, FADE_S, from);
       if (from !== undefined) {
         // In step means that none goes on to its next favourite by itself.
         const { on: rotating, group } = book.rotation();
         if (rotating && (!begun || hand === 'turns')) book.setRotation(false, group);
         byHand('show');
-      } else if (!tuning && hand !== 'turns') byHand('show');
+      } else if (!tuning && !staying && hand !== 'turns') byHand('show');
       later();
     },
     /** What somebody sets on purpose stays, also over off and on. */
@@ -226,6 +228,14 @@ export function openProgram({ store, show, book, lights, find, isMeasuring = () 
       if (!rotating) return;
       // Starting on something that is not in the group: switch right away.
       if (poolOf(group).includes(show.get().id)) later(); else if (show.get().id !== null) turn(group, FADE_S);
+    },
+    /** The next one of the group that takes turns, now and not when its time comes. False if none does. */
+    next() {
+      const taking = turns();
+      if (!taking) return false;
+      stopped = null;
+      turn(taking.group, FADE_S);
+      return true;
     },
     another, replace, gently,
 

@@ -13,6 +13,7 @@ This guide explains what the page can do. How to install the program is in [Inst
 Open the page in the browser of any phone or computer on the same network, at `http://ADDRESS:8765`. `ADDRESS` is the address of the computer that runs the program; the program prints it when it starts.
 
 - **The tree in 3D** shows what the real tree is playing. Drag to turn it, use the wheel or two fingers to zoom. On a phone it stays at the top, on a wide screen at the left.
+- **‹ and ›** beside the name of what plays: back to what was on before, and forward again. An effect you were working on counts as one step, however much you changed. After the last one, **›** goes on to the next card. Going back also shows on the real tree, unless **Only here** is on.
 - **Buttons on the picture:** choose the tree on the screen, record a video, pause, full screen. Pause only stops the tree on the screen, not the real one.
 - **On and Brightness** apply to the whole tree. Changes fade softly.
 - **Filters:** All, Calm, Party, Night and Favourites (the star).
@@ -33,7 +34,7 @@ Everybody controls the same tree. When somebody else changes the effect, your sc
 
 ## Choosing an effect
 
-Tap a card. The tree fades to the new effect in about three seconds.
+Tap a card. The tree fades to the new effect in about a second.
 
 Once real lights are set up, a switch appears:
 
@@ -92,6 +93,8 @@ The star on a card adds the effect to your **Favourites**. Beside these you can 
 An effect can be in several groups.
 
 **Taking turns:** when a group is chosen above the cards, the switch **Take turns** lets its effects follow each other in random order, every two to three minutes. An effect you choose yourself meanwhile stays on for as long. It takes at least two effects.
+
+While a group takes turns, its name stands under the name of the effect, with the time left until the next one. **›** brings the next one at once, a tap on the name of the group shows its effects, and **×** ends it: the effect that is on stays. If the timetable lets the group take turns, the line says so, and **×** lasts until the timetable's next time.
 
 ## Timetable
 

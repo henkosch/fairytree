@@ -5,7 +5,7 @@
  * real functions and against AGENTS.md. */
 
 /** So many steps: effects/lessons/1.js and so on. */
-export const LESSONS = 8;
+export const LESSONS = 9;
 /** From simple to rich; each is a file in effects/examples/. */
 export const EXAMPLES = ['breathing_tree', 'climbing_ring', 'comet', 'glitter_dust', 'pebble', 'warm_breath', 'two_sparrows', 'winter_evening', 'midnight_bells', 'lost_star'];
 
@@ -89,10 +89,17 @@ export const HELPERS = {
 };
 export const ALL = Object.assign({}, ...Object.values(HELPERS));
 export const NAMES = Object.keys(ALL);
+/** How many of the last arguments can be left out. */
+export const OPTIONAL = { onSurface: 1, glow: 1, cover: 1, spot: 2, glints: 2, alive: 1, slow: 1, glimmer: 2, hit: 1 };
+/** What has to stand in the place of an argument, by its name; all others are numbers. */
+const NEEDS = { settings: 'settings', colourOf: 'function', forget: 'function', colour: 'colour', light: 'colour', picture: 'picture', places: 'places', place: 'place', point: 'point', pattern: 'list', stops: 'list', colours: 'list' };
+export const needOf = (name, arg) => (['first', 'second'].includes(arg) ? { lerp3: 'colour', dot3: 'point' }[name] : NEEDS[arg] ?? 'number');
+/** What a helper gives, if it is not a number. */
+export const GIVES = { paintBy: 'picture', blank: 'picture', settle: 'picture', repeat: 'picture', byNight: 'picture', dimmed: 'picture', geo: 'places', likeFirst: 'places', onSurface: 'point', lerp3: 'colour', ramp: 'colour', between: 'colour', lighter: 'colour', rgb: 'colour', Random: 'object', spiral: 'object', wire: 'object', tilted: 'object', happenings: 'list', landmarks: 'list', allLeds: 'places', strings: 'list', tintTo: 'nothing', addTo: 'nothing', glow: 'nothing', cover: 'nothing', spot: 'nothing', onNewTree: 'nothing' };
 
 /** What a function gets that is given to one of these: by place, whatever it is called there. */
 export const CALLBACKS = { colors: ['time', 'settings'], forString: ['settings', 'string'], paintBy: ['height', 'angle', 'place', 'number'], byNight: ['place', 'number'], map: ['place', 'index'], forEach: ['place', 'index'] };
 /** Words that mean the same in every effect. The others in locales/LANGUAGE/helpers.js belong to the tutorial. */
-export const WORDS = ['import', 'export default', 'colors', 'defaults', 'title', 'story', 'mood', 'time', 'settings', 'string', 'height', 'angle', 'place', 'number', 'index', 'const', '=>', '**', '%', '...', 'map', 'push', 'slice'];
+export const WORDS = ['import', 'export default', 'colors', 'defaults', 'title', 'story', 'mood', 'time', 'settings', 'string', 'height', 'angle', 'place', 'number', 'index', 'const', 'let', 'return', 'if', 'for', '=>', '**', '%', '...', 'map', 'push', 'slice'];
 /** Of Math, what effects are made of. */
 export const MATH = ['sin', 'cos', 'floor', 'ceil', 'round', 'min', 'max', 'abs', 'exp', 'sqrt', 'hypot', 'PI'];
