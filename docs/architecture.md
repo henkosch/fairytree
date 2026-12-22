@@ -9,7 +9,7 @@ The map for everybody who changes the code. If the code and this page disagree, 
 | `web/` | The page. It also runs with no server at all: that is the online demo |
 | `web/app/` | The page's modules: 3D view, cards, tuning, language, connection |
 | `web/app/panels/` | Larger tools that open inside the page: setup, scan, timetable, profiles, lab |
-| `web/effects/` | The effects, one file per family, and their shared tools in `lib/` |
+| `web/effects/` | The effects, one file per family, and their shared tools in `lib/`; the lab's building blocks in `blocks/`, effects made of them in `recipes/` |
 | `web/trees/` | Ready-made layouts, and the generator of natural-looking trees |
 | `web/locales/<language>/` | Every text a person reads |
 | `player/` | Plays on the real tree: one process per string, supervised |
@@ -71,7 +71,37 @@ export default { id, mood, defaults, colors, forString };
 Everything playable has an id: a built-in effect (`candles`), a profile (`p-...`), a layer recipe (`r-...`), an own code effect (`own-...`). `web/app/catalogue.js` turns an id into `{ effect, params }`, for the page and the player alike. Favourites, groups, the timetable and links hold these ids and never look inside.
 
 - Profile: `{ id, name, effect, params }`, with only the changed parameters.
-- Recipe: `{ id, name, layers: [...] }`. Data, not a program, so it is safe to take from anybody.
+- Recipe: `{ id, name, mood, layers: [...] }`. Data, not a program, so it is safe to take from anybody. Next chapter.
+
+## Recipe: an effect made of layers
+
+```js
+{ id: 'r-lake', name: 'My lake', mood: 'calm', layers: [
+  { block: 'background', colors: ['#001e78', '#005064'], strength: 0.3 },
+  { block: 'rings', blend: 'add', rims: 2, size: 1.5 },
+] }
+```
+
+The first layer is the lowest. A layer names a building block; what it leaves out has its usual value. Besides the block's own settings every layer has:
+
+| Setting | Meaning |
+|---|---|
+| `blend` | how it meets the layers below: `add` its light, `cover` them where it shines, `multiply` them like coloured glass, or `mask`: they show only where it shines. The lowest layer in sight is always added |
+| `strength` | 0 to 1 |
+| `seed` | 1 to 9999: the same, arranged another way. Left out, it is the layer's place in the list |
+| `hidden` | `true`: kept, but not drawn |
+
+`mood: 'night'` keeps the whole effect dim, whatever the layers add up to.
+
+| Function | Where | What for |
+|---|---|---|
+| `checkRecipe(anything)` | `web/effects/lib/recipe.js` | returns `{ recipe, problems }`: a clean, complete copy, or null and what is wrong (texts: `lab.problems`). Takes an object or its JSON text. Everything that comes from outside goes through it |
+| `fromRecipe(recipe)` | `web/effects/lib/layers.js` | an ordinary effect, ready to draw. A bad recipe is an error here, never while drawing |
+| `BLOCKS`, `settingsOf(block)`, `newLayer(block, seed)`, `BLENDS`, `MOODS`, `LIMITS` | `web/effects/blocks/index.js`, `web/effects/lib/recipe.js` | what an editor needs: the blocks, and every setting as data (`web/effects/blocks/settings.js`) to draw a control from |
+| `RECIPES` | `web/effects/recipes/index.js` | the ready recipes. Texts: `web/locales/<language>/recipes.js`, under the id |
+| `surprise(seed, name)` | `web/effects/recipes/surprise.js` | a random recipe in good taste, always the same one for the same seed |
+
+A building block is a file in `web/effects/blocks/`: `{ id, blend, strength, settings, paint(t, s, on) }`. It paints the light of one layer on the canvas `on` (`web/effects/blocks/canvas.js`), and must stay smooth over the whole range of its settings. Its texts are in `web/locales/<language>/lab.js`.
 
 ## Driver: one kind of lights
 
