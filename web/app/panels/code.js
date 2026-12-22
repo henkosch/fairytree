@@ -12,6 +12,7 @@ import { thumb } from '../drawn.js';
 import { touch } from '../drafts.js';
 import { current as language, has, need } from '../i18n.js';
 import { titleOf } from '../names.js';
+import { ownEffects } from '../mine.js';
 import { freeName } from '../own-list.js';
 import { FPS, openBox } from '../sandbox/box.js';
 import { fromServer } from '../sandbox/library.js';
@@ -25,7 +26,7 @@ import { argumentText, cardFor, helperCard, lineFor, sentenceFor, signature } fr
 import { ALL, EXAMPLES, HELPERS, LESSONS, MATH, NAMES } from './code/lists.js';
 import { LARGEST, packCode, unpackCode } from './code/links.js';
 import { explain, isUnknown, misfit, missingHelper } from './code/problems.js';
-import { endedBadly, fileName, keepWork, lessonKey, newKey, ownWorks, progress, remember, starting, wentWell, works } from './code/works.js';
+import { endedBadly, fileName, isHomeless, keepWork, lessonKey, newKey, ownWorks, progress, remember, starting, wentWell, works } from './code/works.js';
 import { SOLUTIONS, TASKS } from './code/tasks.js';
 
 export const title = 'code.title';
@@ -74,7 +75,10 @@ export function open(box, { connection, view, page, t, wish }) {
   let keeping = 0;
   function keep() {
     clearTimeout(keeping); keeping = 0;
-    const kept = keepWork(work); if (!work.lesson) touch(work.key); if (!kept) tell('code.not_kept'); else if (kept === 'beside') { inform('code.beside'); if (tab === 'files') drawTab(); }
+    const kept = keepWork(work);
+    if (!work.lesson) touch(work.key);
+    if (!kept) inform('code.not_kept'); else if (told === 'code.not_kept') inform(null);
+    if (kept === 'beside') { inform('code.beside'); if (tab === 'files') drawTab(); }
   }
   const keepSoon = () => { clearTimeout(keeping); keeping = setTimeout(keep, KEEPING_MS); };
   const keepNow = () => { if (keeping) keep(); };
@@ -197,7 +201,7 @@ export function open(box, { connection, view, page, t, wish }) {
   const inOurWords = async name => meaning.translated(await fromServer(name), sentences);
   async function example(name) {
     sawSomething('example');
-    begin({ name: t(`code.examples.${name}.title`), text: await inOurWords(`effects/examples/${name}.js`) });
+    beginCopy(t(`code.examples.${name}.title`), await inOurWords(`effects/examples/${name}.js`));
   }
 
   // ------------------------------------------------------------------ the tutorial
@@ -251,22 +255,27 @@ export function open(box, { connection, view, page, t, wish }) {
   }
   /** The code of a step as an effect of one's own, under a name that is free. If it was made one before, that one is opened. */
   function keepLesson() {
-    const named = name => { const change = source.titleInto(work.text, name, language()); return change ? source.patched(work.text, [change]) : work.text; };
-    const mine = ownWorks(), before = mine.find(w => w.text === named(w.name)), name = before?.name ?? freeName(work.name, mine.map(w => w.name));
-    if (before) resume(before); else { begin({ name, text: named(name) }); keep(); }
-    inform(before ? 'code.kept_before' : 'code.kept_as', { name });
+    const { text } = work, before = ownWorks().find(w => w.text === titled(text, w.name)), name = before?.name ?? freeName(work.name, ownEffects().map(one => one.name));
+    if (before) resume(before); else { begin({ name, text: titled(text, name) }); keep(); }
+    if (told !== 'code.not_kept') inform(before ? 'code.kept_before' : 'code.kept_as', { name });
   }
   /** One of our own effects, as a file that stands alone. */
   async function lookInside(id) {
     const [file, english] = await Promise.all([source.fileOf(id, fromServer), import('../../locales/en/effects.js')]), here = titleOf(id);
     const text = await source.standingAlone(id, file, { read: fromServer, helpers: NAMES, title: { en: english.default[id].title, ...(language() !== 'en' && { [language()]: here }) } });
-    begin({ name: here, text });
+    beginCopy(here, text);
+  }
+  const titled = (text, name) => { const change = source.titleInto(text, name, language()); return change ? source.patched(text, [change]) : text; };
+  /** Another one of these: with a number if there is one of this name already. */
+  function beginCopy(title, text) {
+    const name = freeName(title, ownEffects().map(one => one.name));
+    begin({ name, text: name === title ? text : titled(text, name) });
   }
   /** A copy of a file on the server: this page cannot write there. */
   async function ownFile(id) {
     const { version, file } = page.state().effects.find(e => e.id === id), answer = await fetch(`own-effects/${version}/${file}`);
     if (!answer.ok) throw new Error(`${file}: ${answer.status}`);
-    begin({ name: titleOf(id), text: await answer.text() }); inform('code.file_copy', { file });
+    beginCopy(titleOf(id), await answer.text()); inform('code.file_copy', { file });
   }
   function openFile() {
     const input = el('input', { type: 'file', accept: '.js,text/javascript' });
@@ -294,11 +303,15 @@ export function open(box, { connection, view, page, t, wish }) {
   const note = el('p', { className: 'code-note' });
   note.setAttribute('role', 'status');
   const lineButton = button('', () => editor.show(trouble.line)), fixButton = button('', () => { const change = source.importing(work.text, [trouble.fix]); if (change) editor.change(change); });
-  const stranger = el('div', { className: 'away', hidden: true }), news = el('div', { className: 'away', hidden: true }, el('p')), said = el('div', { className: 'code-said' }, note, lineButton, fixButton), help = el('p', { className: 'code-help' });
+  const stranger = el('div', { className: 'away', hidden: true }), news = el('div', { className: 'away', hidden: true }), said = el('div', { className: 'code-said' }, note, lineButton, fixButton), help = el('p', { className: 'code-help' });
+  let told = null;                 // the key of what stands in `news`
   function say(text) { note.textContent = text; }
   const tell = key => say(t(key));
   /** Something that has to be read: it stays until another effect is begun. */
-  function inform(key, values) { news.hidden = !key; news.firstElementChild.textContent = key ? t(key, values) : ''; }
+  function inform(key, values) {
+    told = key; news.hidden = !key;
+    news.replaceChildren(...(key ? [el('p', {}, t(key, values)), ...(key === 'code.not_kept' ? [button(t('code.save_file'), saveFile)] : [])] : []));
+  }
 
   // -------------------------------------------------------------- the main part
   const nameField = el('input', { type: 'text', maxLength: 60, enterKeyHint: 'done', title: t('code.name'), placeholder: t('code.name'), oninput: () => { if (editor) rename(nameField.value); } });
@@ -458,7 +471,7 @@ export function open(box, { connection, view, page, t, wish }) {
     run({ from });
   }
   function resume(w, { from, inPlace } = {}) {
-    work = w; trouble = null; inform(null);
+    work = w; trouble = null; inform(isHomeless(w.key) ? 'code.not_kept' : null);
     work.name = source.titleIn(work.text, language()) ?? work.name;
     if (!inPlace) editor.open(work.text); editor.mark(null);
     if (!inPlace) editor.fresh(work.fresh && work.text === work.original ? work.fresh : []); nameField.value = work.name;

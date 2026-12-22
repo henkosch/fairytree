@@ -13,7 +13,7 @@ import { SOLUTIONS, TASKS } from '../web/app/panels/code/tasks.js';
 import { LARGEST, packCode, unpackCode } from '../web/app/panels/code/links.js';
 import { explain, isUnknown, misfit, missingHelper } from '../web/app/panels/code/problems.js';
 import { countingLoops, fileOf, foreignImport, imported, importing, importsEnd, patched, settingsInto, standingAlone, titleIn, titleInto, unsteady } from '../web/app/panels/code/source.js';
-import { dropWork, fileName, keepWork, works } from '../web/app/panels/code/works.js';
+import { dropWork, fileName, isHomeless, keepWork, works } from '../web/app/panels/code/works.js';
 import { check } from '../web/app/panels/code/checks.js';
 import { checkFrame } from '../web/app/frame-check.js';
 import { codeIn } from '../web/app/settings.js';
@@ -250,7 +250,32 @@ test('two tabs with the same effect: nothing is written over', () => {
   assert.deepEqual(works(), []);
   globalThis.localStorage.setItem = () => { throw new Error('full'); };
   assert.equal(keepWork({ key: 'b', name: '', text: '', mine: true }), false);
+  dropWork('b');
   delete globalThis.localStorage;
+});
+
+test('what the browser has no room for stays in the list until the page is closed, and is kept as soon as there is room', () => {
+  let stored = '{}', room = Infinity, asks = 0;
+  globalThis.localStorage = { getItem: () => stored, setItem: (name, v) => { if (v.length > room) throw new Error('full'); stored = v; } };
+  globalThis.addEventListener = name => { if (name === 'beforeunload') asks++; }; globalThis.removeEventListener = () => { asks = 0; };
+  const one = { key: 'a', name: 'One', text: 'x'.repeat(200), mine: true }, two = { key: 'b', name: 'Two', text: 'y'.repeat(20), mine: true }, texts = () => works().map(w => [w.key, w.text.length]), onDisk = () => JSON.parse(stored).works.map(w => w.key);
+  assert.equal(keepWork(one), true);
+  room = stored.length + 10;
+  one.text += 'more, '.repeat(50);
+  assert.equal(keepWork(one), false);
+  assert.deepEqual([texts(), isHomeless('a'), asks > 0], [[['a', 500]], true, true], 'the newest version, and the browser asks before the page closes');
+  assert.equal(keepWork(works()[0]), false, 'opened again it is still the same one');
+  assert.equal(keepWork(two), false);
+  assert.deepEqual([works().map(w => w.key), onDisk()], [['b', 'a'], ['a']]);
+  one.text = 'short';
+  assert.equal(keepWork(one), true, 'this one fits again, and takes the other one with it');
+  assert.deepEqual([onDisk(), texts(), asks], [['a', 'b'], [['a', 5], ['b', 20]], 0]);
+  room = 0;
+  two.text += '!'; assert.equal(keepWork(two), false);
+  room = Infinity; dropWork('a');
+  assert.deepEqual([onDisk(), texts(), isHomeless('b')], [['b'], [['b', 21]], false]);
+  dropWork('b');
+  delete globalThis.addEventListener; delete globalThis.removeEventListener;
 });
 
 test('a tree that stays dark, and a colour with a number missing, are called what they are', async () => {

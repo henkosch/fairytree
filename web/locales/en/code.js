@@ -19,7 +19,7 @@ export default {
   import_it: 'Import {name}',
   flashes: 'This would flash, and flashing is switched off. The last version that does not flash goes on.',
   ended_badly: 'The last time, the page stopped while this code was starting. Look at it before you press "Run".',
-  not_kept: 'This browser has no room to keep it. Save it as a file.',
+  not_kept: 'This browser has no room to keep it: this version only lasts until you close the page. Save it as a file.',
   link_damaged: 'The link is damaged, or a part of it is missing.',
   link_long: 'It is too long for a link. Save it as a file and send that.',
   file_large: 'This file is too large. An effect has 200 kB at most.',

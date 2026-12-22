@@ -17,7 +17,7 @@ export default {
   import_it: '{name} importálása',
   flashes: 'Ez villogna, a villogás pedig ki van kapcsolva. Az utolsó olyan változat megy tovább, amelyik nem villog.',
   ended_badly: 'Legutóbb leállt az oldal, miközben ez a kód indult. Nézd át, mielőtt megnyomod a „Futtatás” gombot.',
-  not_kept: 'Ebben a böngészőben nincs elég hely a tárolásához. Mentsd el fájlba.',
+  not_kept: 'Ebben a böngészőben nincs elég hely a tárolásához: ez a változat csak addig van meg, amíg be nem zárod az oldalt. Mentsd el fájlba.',
   link_damaged: 'A link hibás, vagy hiányzik belőle egy rész.',
   link_long: 'Linkhez túl hosszú. Mentsd el fájlba, és azt küldd el.',
   file_large: 'Ez a fájl túl nagy. Egy effekt legfeljebb 200 kB lehet.',
