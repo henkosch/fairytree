@@ -5,7 +5,10 @@
  */
 import naturalTree, { usualTurns } from '../../trees/natural.js';
 import { strings as treeStrings } from '../../effects/draw.js';
-import { freeName, nameInput } from '../dom.js';
+import { freeName, nameInput, toggle } from '../dom.js';
+import { copyOf, pictureOf } from '../screen.js';
+import { widened } from '../../trees/look.js';
+import { sampleRow } from './tree/cards.js';
 import { treeName } from '../names.js';
 
 export const title = 'setup.title', oneTree = true, ownTree = true, saysWhich = true;      // it has a field with the tree's name
@@ -56,13 +59,16 @@ export function open(box, { connection, view, page, t }) {
   let timer = 0;
   /** While the wires are in the picture they have the screen, and their own name. */
   const lent = { name: () => t('setup.picture'), left: () => page.ownTree() }, restore = () => { if (page.borrowing() === lent) page.borrow(null); };
+  /** How it looks: as kept, or like the sample that was chosen here. */
+  const lookNow = () => (draft.sample ? copyOf(draft.sample.screen).look : page.state()?.look);
   /** The tree as it was answered so far, unless a measured one is kept. */
   function preview() {
     clearTimeout(timer);
     if (closed || !draft?.strings.length || draft.keep) return restore();
     timer = setTimeout(() => {
       if (!draft) return;
-      view.setLayout(naturalTree({ leds: draft.strings.map(s => s.leds || UNKNOWN_LEDS), ...draft.wound }));
+      const look = lookNow();
+      view.setLayout(widened({ ...naturalTree({ leds: draft.strings.map(s => s.leds || UNKNOWN_LEDS), ...draft.wound, smooth: draft.wound.regular }), guessed: true }, look?.width), pictureOf({ ...page.shown3d(), tree: null }, look).looks);
       page.borrow(lent);
       view.play(WIRE, {}, { at: view.seconds(), blend: 0.3 });
     }, 120);
@@ -169,6 +175,20 @@ export function open(box, { connection, view, page, t }) {
       return b;
     })));
   }
+  /** A new tree may be made of a sample here, too: its look, and the answers below as far as it knows them. */
+  let sampleOpen = !!draft?.sample;
+  function fromSample() {
+    if (draft.had || page.state()?.look) return null;
+    const row = sampleRow({ place: 'setup ', chosen: draft.sample?.key ?? null, choose(key, screen) {
+      draft.sample = { key, screen };
+      const { layout: { wound } } = copyOf(screen);
+      if (wound) draft.wound = { ...wound };
+      draw(); preview();
+    } }, t);
+    const one = el('details', { open: sampleOpen }, el('summary', {}, t('setup.sample')), el('p', { className: 'note' }, t('setup.sample_note')), row);
+    one.ontoggle = () => { sampleOpen = one.open; };
+    return one;
+  }
   function winding() {
     const { wound } = draft, many = draft.strings.length > 1, leds = draft.strings.map(s => s.leds || UNKNOWN_LEDS), all = leds.reduce((a, n) => a + n, 0);
     const turns = wound.turns ?? Math.round(2 * usualTurns(wound.stacked ? all : all / leds.length)) / 2;
@@ -183,6 +203,7 @@ export function open(box, { connection, view, page, t }) {
       // In front of the tree, to the left is clockwise seen from above.
       choice('setup.way', [['setup.left', true], ['setup.right', false]], wound.clockwise ?? false, v => { wound.clockwise = v; }),
       el('label', { className: 'slider' }, el('span', {}, t(many ? (wound.stacked ? 'setup.turns_all' : 'setup.turns_each') : 'setup.turns')), shown, slider),
+      wound.regular === undefined ? null : named('regular', toggle(t('tree.regular'), wound.regular, on => { wound.regular = on; draw(); preview(); })),
     ];
   }
 
@@ -204,6 +225,7 @@ export function open(box, { connection, view, page, t }) {
     const strings = draft.strings.map(({ kind, asked, guessed, tree, ...string }) => string);
     try {
       const now = await connection.setup.save({ revision: draft.revision, strings, ...(strings.length && !draft.keep ? { wound: draft.wound, anew: draft.anew } : {}) });
+      if (draft.sample) await connection.setup.saveLook(copyOf(draft.sample.screen).look);
       draft = null;
       if (page.borrowing() !== lent) page.ownTree();    // else it goes up when the picture is given back
       if (closed) return;
@@ -278,6 +300,7 @@ export function open(box, { connection, view, page, t }) {
         el('ul', { className: 'setup-list' }, ...more.map(foundRow)),
         more.length || draft.strings.some(s => s.address) ? el('p', { className: 'note' }, t('setup.blink_note')) : null,
         help, handed, guessed),
+      draft.strings.length ? fromSample() ?? '' : '',
       draft.strings.length ? section('setup.wound', ...(draft.keep
         ? [el('p', { className: 'note' }, t('setup.measured')), el('div', { className: 'row' }, button('setup.wind_again', () => { draft.keep = false; draft.anew = true; draw(); preview(); }))]
         : winding()), el('p', { className: 'note' }, t('setup.only_picture')), el('div', { className: 'row' }, named('picture', button('tree.title', () => page.open('tree'))))) : '',
@@ -285,7 +308,7 @@ export function open(box, { connection, view, page, t }) {
     const again = focused && box.querySelector(`[data-key="${focused}"]`);
     if (again) { again.focus({ preventScroll: true }); if (selection) again.setSelectionRange(...selection); }
   }
-  /** Starts from what is on the tree now. */
+  /** Starts from what is on the tree now, or was copied from its sample. */
   function begin(now) {
     drivers = now.drivers;
     draft = { revision: now.revision, strings: now.strings.map((s, i) => ({ ...s, name: s.name || t('ui.string_n', { n: i + 1 }), guessed: now.unmeasured.includes(i) })), had: now.strings.length > 0, keep: now.measured,

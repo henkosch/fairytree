@@ -194,8 +194,10 @@ function onServer(first, { tree, all = false, signal }) {
       search: async address => (await ask(of('setup/search'), address ? { address } : {}, 15000)).body,
       blink: async string => (await ask(of('setup/blink'), string, 15000)).body,
       async save(change) { const { body } = await ask(of('setup'), change, 20000); poll(); return body; },
-      /** Without an id a new one; resolves to its id. */
+      /** { id, name, sample }: without an id a new one; resolves to its id. `sample` (screen.js) is what a tree without strings begins as. */
       saveTree: async tree => (await change('tree', tree)).saved,
+      /** How the tree looks in everybody's picture (web/trees/look.js): what is given is changed. */
+      saveLook: look => change('look', look),
       removeTree: async id => { await ask(of('tree/remove'), { id }, 15000); poll(); },
     },
   };

@@ -294,6 +294,15 @@ summary::-webkit-details-marker{display:none}
 .shapes b{font-size:14px;line-height:1.2;font-weight:600}
 .shapes small{color:var(--muted);font-size:12.5px}
 .shapes button[aria-pressed=true]{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}
+.shapes .new{place-content:center;border-style:dashed;color:var(--gold)}
+.shapes .new svg{width:30px;height:30px}
+.maker{border:1px solid var(--gold);border-radius:12px;padding:12px 14px;display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
+.maker h4{margin:0}
+#toolBox .shapes{--fit:3.5;scrollbar-width:none;display:flex;overflow-x:auto;overscroll-behavior-x:contain;padding:4px 2px 8px}
+#toolBox .shapes button{flex:0 0 118px}
+@media (pointer:fine){#toolBox .shapes{scrollbar-width:thin;scrollbar-color:var(--edge) transparent}}
+.name-of{margin-top:14px}
+.more-tree>.note+.note{margin-top:8px}
 .pick-one{border:0;margin:10px 0 0;padding:0}
 .pick-one+.row{margin-top:14px}
 .pick-one legend{padding:0 0 6px;font-size:15px}

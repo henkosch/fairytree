@@ -42,6 +42,9 @@ export default {
   silent: 'Nobody answers at {address} just now. It is in the list all the same, and plays as soon as it answers.',
 
   picture: 'How your strings run',
+  sample: 'Does your tree look like one of the samples? (optional)',
+  sample_note: 'If you choose one, your tree gets its look, and the answers below are filled in. Correct what is different.',
+
   wound: '2. How they are wound',
   wound_note: 'The effects need to know where each light is. Roughly is enough. The tree in 3D shows a light running along each string, from its first, white LED to its last.',
   from: 'Where is the first LED, the end with the plug?',

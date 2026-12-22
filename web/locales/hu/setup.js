@@ -42,6 +42,9 @@ export default {
   silent: 'A(z) {address} cím most nem válaszol. A füzér felkerült a listára, és világítani kezd, amint elérhető.',
 
   picture: 'Így futnak a füzéreid',
+  sample: 'Hasonlít a fád valamelyik mintára? (nem kötelező)',
+  sample_note: 'Ha választasz egyet, a fád annak a megjelenését kapja, és a lenti kérdésekre is kitöltődnek a válaszok. Javítsd ki, ami nálad más.',
+
   wound: '2. Hogyan vannak feltekerve?',
   wound_note: 'Az effektekhez tudni kell, nagyjából hol vannak az égők. A 3D-s fán egy fény fut végig minden füzéren, az első, fehér égőtől az utolsóig.',
   from: 'Hol van az első égő, vagyis a dugó felőli vége?',

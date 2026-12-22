@@ -4,6 +4,7 @@
  */
 import { sameId } from '../drivers/index.js';
 import livingRoom from '../web/trees/living_room.js';
+import { widened } from '../web/trees/look.js';
 import naturalTree from '../web/trees/natural.js';
 
 const USUAL_LEDS = 200;
@@ -40,9 +41,10 @@ export function carryOver(layout, before, after) {
 }
 
 /** The layout to play on: the stored one, with a place for every string. Null is
- * the ready-made tree, if its strings are as long as ours. */
-export function layoutFor(stored, configs) {
-  if (stored) return carryOver(stored, configs, configs);
+ * the ready-made tree, if its strings are as long as ours. What was not measured
+ * is as wide as its owner says (web/trees/look.js). */
+export function layoutFor(stored, configs, width) {
+  if (stored) return widened(carryOver(stored, configs, configs), width);
   const fits = configs.length <= livingRoom.strings.length && configs.every((c, i) => ledsOf(c) === livingRoom.strings[i].points.length);
-  return fits ? null : { ...naturalTree({ leds: configs.map(ledsOf) }), guessed: true };
+  return fits ? null : widened({ ...naturalTree({ leds: configs.map(ledsOf) }), guessed: true }, width);
 }

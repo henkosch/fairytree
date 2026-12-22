@@ -7,19 +7,20 @@ export const PLACES = [
   { id: 'mine', icon: 'brush', texts: ['mine', 'lab', 'code'] },
   { id: 'plan', icon: 'clock', needs: 'timetable', texts: ['timetable'] },
   { id: 'groups', icon: 'star', lacks: 'timetable' },
-  { id: 'settings', icon: 'gear', texts: ['preferences', 'setup', 'scan', 'tree', 'flashing'] },
+  { id: 'settings', icon: 'gear', texts: ['preferences', 'setup', 'scan', 'look', 'tree', 'flashing'] },
 ];
 /** `of` is the place a tool belongs to: only there it opens. */
 const TOOLS = [
-  { id: 'setup', of: 'settings', needs: 'setup' },
+  { id: 'setup', of: 'settings', needs: 'setup', texts: ['setup', 'tree'] },
   { id: 'scan', of: 'settings', needs: 'scan' },
+  { id: 'look', of: 'settings', needs: 'setup', texts: ['look', 'tree'] },
   { id: 'flashing', of: 'settings' },
   { id: 'lab', of: 'mine' },
   { id: 'code', of: 'mine', texts: ['code', 'lab'] },
 ];
 /** What lies on the picture, for it changes the picture; beside the tree everything stays as it is. */
 const SHEETS = [
-  { id: 'tree' },
+  { id: 'tree', texts: ['tree', 'look', 'setup'] },
   { id: 'tune', texts: ['tuning'] },
 ];
 const fits = can => ({ needs, lacks }) => (!needs || can[needs]) && !(lacks && can[lacks]);

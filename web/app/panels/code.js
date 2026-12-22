@@ -19,7 +19,6 @@ import { FPS, openBox } from '../sandbox/box.js';
 import { fromServer } from '../sandbox/library.js';
 import { flashes, record } from '../sandbox/recording.js';
 import { streamOf } from '../sandbox/stream.js';
-import { screenLink } from '../screen.js';
 import { changed } from '../settings.js';
 import { controls, shuffle } from '../tuning.js';
 import { check } from './code/checks.js';
@@ -312,7 +311,7 @@ export function open(box, { connection, view, page, t, wish }) {
   async function link() {
     const word = await packCode(work.text).catch(() => null);
     if (!word) { tell('code.link_long'); return null; }
-    return `${connection.can.clips ? PUBLIC : location.origin + location.pathname}#code=${word}${screenLink(page.shown3d())}`;
+    return `${connection.can.clips ? PUBLIC : location.origin + location.pathname}#code=${word}${page.pictureLink()}`;
   }
 
   // --------------------------------------------------------------- what is said

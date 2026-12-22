@@ -57,18 +57,20 @@ Every change shows at once, on the real tree too. **Shuffle** starts the same ef
 
 ## Sample trees
 
-![The panel Sample trees with the ready trees](pictures/guide-tree.jpg)
+![The panel Sample trees: the row of trees, and the details of one's own](pictures/guide-tree.jpg)
 
-The sample trees show what an effect looks like on a tree of another shape or winding. They exist in the 3D picture only; your real trees are listed under **Settings → My Christmas trees**. Open it with the tree button on the picture, or with **Settings → Sample trees**. Push the row of trees sideways and tap one: it takes the place of the other as soon as it has grown, and what is playing goes on, also an effect you are just writing. **Details** has the rest. Everything here changes only the picture, never a real tree.
+A sample tree exists in the 3D picture only. You can see an effect on it, and you can make a real tree of it. Your real trees are listed under **Settings → My Christmas trees**.
 
-- **Ready trees:** our measured tree, Matt Parker's tree, and nine others of different shapes, sizes and windings. With lights set up, **My tree** comes first.
-- **Kind of tree:** Nordmann fir, slim fir, blue spruce, or **Lights only**, which shows best how an effect moves in space. The baubles can be left out.
-- **My arrangement:** set the number of strings and lights, the turns, the height, the width, and where and which way the strings run. All together there can be up to 1000 lights. **Regular winding** makes a perfect spiral of it, which is good for writing effects by formula.
+Open the samples with the tree button on the picture, or with **Settings → Sample trees**. Push the row sideways and tap a tree: it takes the place of the other as soon as it has grown, and what is playing goes on, also an effect you are just writing.
+
+- **Ready samples:** our measured tree, Matt Parker's tree, and nine others of different shapes, sizes and windings. **Perfect spiral** is good for writing effects by formula.
+- **New sample tree** makes one of your own from the tree in the picture. It has a name from the start. Under **Details** you set its name, the kind of tree, the baubles, the height and width, the number of strings and lights, and how they are wound; copy or delete it there too. You can have 20, each with up to 1000 lights. They are kept in this browser.
+- **Make a real tree of it** adds a tree like the sample to your real ones.
 - **The room:** the light on the walls and in the room.
 
-The choice stays in this browser. A shared link takes it along, so the other person sees the same tree.
+A shared link takes the sample along with its name, so the other person sees the same tree.
 
-With real lights, while another tree is on the screen, what you choose plays **only here**. The page says so; **My tree** takes you back. How the lights hang on the real tree is set under **Set up your lights**, or measured.
+With real lights, while a sample is on the screen, what you choose plays **only here**. The page says so, and a button takes you back to your own tree.
 
 ## My effects
 
@@ -136,6 +138,8 @@ Until lights are set up, the program shows a sample tree with simulated strings.
 4. Say how they are wound: where the first light is, which way the string goes, and roughly how many times it goes round. The 3D tree shows the result meanwhile. A rough answer is enough.
 5. Tap **Done, play!**
 
+For a new tree you can also choose the sample tree that is most like it. It then gets the look of the sample, and the questions about the winding are filled in.
+
 A string that the search does not find can be added by its IP address. You can add simulated strings too: they shine on the screen only, and help while you have no lights yet.
 
 ## Measuring the tree
@@ -195,7 +199,11 @@ Under **Settings → Flashing effects** you can choose **Never play flashing eff
 
 ## Several trees
 
-One installation can run several trees. They are listed under **Settings → My Christmas trees**: there you add one, rename or remove it, and open the setup of its lights and its measuring. Every tree has its own strings, map, effect, brightness and timetable. Favourites, groups and effects of your own are shared.
+One installation can run several trees. They are listed under **Settings → My Christmas trees**: there you add one, rename or remove it, and open the setup of its lights and its measuring. Every tree has its own strings, map, look, effect, brightness and timetable. Favourites, groups and effects of your own are shared.
+
+**Add a tree** begins with a sample tree: choose the one that is most like yours. The new tree gets a copy of its look and winding, and plays on simulated strings until you set up real ones. Later neither changes with the other.
+
+**Look of the tree** is how it is shown in the 3D picture on every screen at home: the kind of fir, the baubles, the height, and as long as the tree is not measured, the width. You can take all of it over from a sample tree, or make a sample of your real one to try things on.
 
 With two or more trees, choose at the top of the page which one to control. **All trees** plays the same effect on all of them in step. With a single tree this chooser does not appear.
 

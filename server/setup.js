@@ -25,10 +25,10 @@ function helpOf(driver) {
 }
 
 /** What a person can say about how the strings are wound: the settings of
- * naturalTree. What they did not say about the direction the scan asks later. */
+ * naturalTree, and those of the sample a tree was made from. What they did not say about the direction the scan asks later. */
 function tidyWound(wound) {
-  const { turns, from, clockwise, stacked } = wound || {};
-  return { ...(turns >= 1 && turns <= 60 ? { turns } : {}), from: from === 'top' ? 'top' : 'bottom', stacked: stacked === true, ...(typeof clockwise === 'boolean' ? { clockwise } : {}) };
+  const { turns, from, clockwise, stacked, regular, seed } = wound || {};
+  return { ...(turns >= 1 && turns <= 60 ? { turns } : {}), from: from === 'top' ? 'top' : 'bottom', stacked: stacked === true, ...(typeof clockwise === 'boolean' ? { clockwise } : {}), ...(regular === true && { regular }), ...(Number.isInteger(seed) && seed >= 1 && seed <= 9999 && { seed }) };
 }
 
 /** Answers /api/setup and /api/setup/ACTION.
@@ -144,7 +144,7 @@ export async function openSetup({ strings, layout, tree, apply, elsewhere = () =
     const how = wound && tidyWound(wound), old = layout();
     // Taken away there before it is put here: never on two trees.
     const free = take(wanted);
-    await apply(wanted, how && wanted.length ? { ...naturalTree({ leds, ...how }), wound: how, guessed: true } : old && carryOver(old, strings(), wanted), free);
+    await apply(wanted, how && wanted.length ? { ...naturalTree({ leds, ...how, smooth: how.regular }), wound: how, guessed: true } : old && carryOver(old, strings(), wanted), free);
     log(`set up: ${wanted.length} strings, ${leds.join(' + ') || 0} LEDs`);
     return [200, present()];
   }

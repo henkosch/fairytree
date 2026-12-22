@@ -26,6 +26,7 @@ const EMPTY = {
   settings: {},
   flashing: {},
   show: null,
+  look: null,
   trees: [],
   tree: {},
 };

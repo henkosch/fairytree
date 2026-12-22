@@ -3,6 +3,7 @@
  * nothing to do with the real tree.
  */
 import livingRoom from './living_room.js';
+import { SIZES, inRange } from './look.js';
 import mattParker from './matt_parker_2021.js';
 import naturalTree from './natural.js';
 
@@ -26,16 +27,13 @@ export const READY = {
 };
 
 /** The numbers somebody can set for a tree of their own: [least, most, step]. */
-export const RANGES = { strings: [1, 8, 1], leds: [20, 500, 10], turns: [1, 30, 0.5], width: [0.2, 1, 0.02], height: [0.5, 1.7, 0.05], seed: [1, 9999, 1] };
+export const RANGES = { strings: [1, 8, 1], leds: [20, 500, 10], turns: [1, 30, 0.5], ...SIZES, seed: [1, 9999, 1] };
 export const STARTER = { strings: 2, leds: 200, turns: 8, width: 0.46, height: 1.5, from: 'bottom', clockwise: false, stacked: false, regular: false, seed: 1 };
 
 /** A tree of one's own with only what makes sense, whoever sent it. */
 export function tidyOwn(given) {
   const own = { ...STARTER };
-  for (const [key, [min, max, step]] of Object.entries(RANGES)) {
-    const v = given?.[key];
-    if (Number.isFinite(v)) own[key] = +Math.min(max, Math.max(min, Math.round(v / step) * step)).toFixed(2);
-  }
+  for (const [key, range] of Object.entries(RANGES)) if (Number.isFinite(given?.[key])) own[key] = inRange(given[key], range);
   own.leds = Math.min(own.leds, mostLeds(own.strings));
   own.from = given?.from === 'top' ? 'top' : 'bottom';
   for (const key of ['clockwise', 'stacked', 'regular']) own[key] = given?.[key] === true;

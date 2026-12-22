@@ -30,6 +30,7 @@ import { SHORTEST, cookieFor, damagedPage, isSignedIn, setPassword, signIn, sign
 import { openStore, takeOver } from './server/store.js';
 import { loadFirst, openStrings, openTree } from './server/tree.js';
 import { asShow, cleanName, openBook } from './web/app/book.js';
+import { copyOf, tidyScreen } from './web/app/screen.js';
 import { same, tidy } from './web/app/settings.js';
 
 const { values: options } = parseArgs({ options: {
@@ -131,12 +132,15 @@ for (const { id } of listed) open(id);
 const treeOf = id => trees.find(t => t.id === id);
 const play = tree => tree.play().catch(e => log(`tree ${tree.id} is not played:`, e.stack));
 
-function addTree(name) {
+/** `sample`: what it is made of (copyOf in web/app/screen.js). It gets a copy: its look, and the
+ * places of the sample's LEDs until it has lights of its own. */
+function addTree(name, sample) {
   // The folder of one that was removed is kept, so its number is not used again.
   let id = 2;
   while (listed.some(t => t.id === String(id)) || fs.existsSync(store.place('trees/' + id))) id++;
   store.folder('trees/' + id);
   id = String(id);
+  if (sample) for (const what of ['look', 'layout']) folderOf(id).write(what, sample[what]);
   const next = [...listed, { id, name }];
   store.write('trees', next);
   listed = next;
@@ -312,18 +316,26 @@ const API = {
     if (follow) { tree.live.end('chosen'); program.follow(); }
     send(res, 200, state(tree));
   }),
-  'POST tree': (req, res, { tree }) => jsonBody(req, res, ({ id, name = '' }) => {
+  'POST look': (req, res, { tree }) => jsonBody(req, res, look => (tree.setLook(look) ? send(res, 200, state(tree)) : send(res, 400, { error: 'look' }))),
+  'POST tree': (req, res, { tree }) => jsonBody(req, res, async ({ id, name, sample }) => {
     if (id === undefined) {
       if (listed.length >= MOST_TREES) return send(res, 409, { error: 'too many trees' });
-      const added = addTree(cleanName(name));
+      const added = addTree(cleanName(name ?? ''), sample === undefined ? null : copyOf(tidyScreen(sample)));
       if (!added) return send(res, 500, { error: 'failed' });
       log('a tree more:', added.id);
       return send(res, 200, { ...state(tree), saved: added.id });
     }
     if (!listed.some(t => t.id === id)) return send(res, 400, { error: 'unknown tree' });
-    const next = listed.map(t => (t.id === id ? { ...t, name: cleanName(name) } : t));
-    store.write('trees', next);
-    listed = next;
+    if (name !== undefined) {
+      const next = listed.map(t => (t.id === id ? { ...t, name: cleanName(name) } : t));
+      store.write('trees', next);
+      listed = next;
+    }
+    if (sample !== undefined) {
+      const empty = treeOf(id);
+      if (!empty || empty.strings().length) return send(res, 409, { error: 'it has strings' });
+      await empty.become(copyOf(tidyScreen(sample)));
+    }
     send(res, 200, { ...state(tree), saved: id });
   }),
   'POST tree/remove': (req, res) => jsonBody(req, res, async ({ id }) => {

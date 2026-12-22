@@ -19,6 +19,9 @@ import { NEW } from './recipes.js';
 import { createView } from './view3d.js';
 import { canFilm, film } from './film.js';
 import { pictureOf, screenIn, screenLink, tidyScreen } from './screen.js';
+import { remembered, takeOverFirst } from './samples.js';
+import { USUAL_WIDTH, widened } from '../trees/look.js';
+import { asOwn, tidyOwn } from '../trees/ready.js';
 import * as i18n from './i18n.js';
 import { entryOf, openMine } from './mine.js';
 import * as panels from './panels.js';
@@ -41,9 +44,8 @@ try { view = createView($('tree')); } catch (e) {
   $('no3d').hidden = false;
 }
 window.view3d = view;            // for looking around from the console
-let screen = tidyScreen(RECORD ? null : memory.get('screen'));      // which tree the picture shows (screen.js)
-const looksNow = () => pictureOf(screen).looks;
-view.setLayout(pictureOf(screen).layout ?? livingRoom, looksNow());
+let screen = RECORD ? tidyScreen(null) : remembered(tidyScreen(memory.get('screen')));      // which tree the picture shows (screen.js)
+view.setLayout(pictureOf(screen).layout ?? livingRoom, pictureOf(screen).looks);
 view.look(RECORD ? {} : memory.get('look'));
 
 // -------------------------------------------------------------- what is shown
@@ -233,33 +235,73 @@ const page = {
   /** tell() when the picture shows another tree. Returns a function that ends it. */
   onTree(tell) { treeWatchers.add(tell); return () => treeWatchers.delete(tell); },
   /** Which tree the picture shows (screen.js), and changes to that. */
-  shown3d: () => screen, show3d: changes => showTree(changes),
+  shown3d: () => screen, show3d: changes => showTree(changes), pictureLink: () => pictureLink(),
+  /** How the real tree looks, every value of it; until somebody has said something, as this browser showed it. */
+  lookNow() { const { looks } = pictureOf({ ...screen, tree: null }, state?.look); return { height: 1.5, width: USUAL_WIDTH, table: false, fir: looks.kind, baubles: looks.baubles, ...state?.look }; },
+  /** Shows the real tree with another look before it is kept; null: as it is. */
+  tryLook(look) { trial = look; if (ownPicture()) { if (look) putUp(true); else refresh(); } },
+  /** What a sample of the tree in the picture begins with. Of a real one it has how it looks and how
+   * it is wound as somebody said, but not what was measured. */
+  async sampleNow() {
+    const { looks } = ownPicture() ? ownNow() : pictureOf(screen), dress = { fir: looks.kind, baubles: looks.baubles, table: looks.base > 0 };
+    if (!ownPicture()) return { ...dress, own: screen.tree === 'own' ? screen.own : asOwn(screen.tree), name: screen.id ? '' : screen.name };
+    const { strings, wound } = await page.myLayout();
+    return { ...dress, own: tidyOwn({ ...wound, strings: strings.length, leds: strings[0].points.length, height: looks.high, width: state?.look?.width }) };
+  },
+  /** Shows a sample, with its details beside it: the tools for the real tree make room. */
+  showSample(one) { showTree(one); trail.go('settings', { open: null, sheet: 'tree' }); },
+  /** To the list of the real trees, to make another one of this sample. */
+  newTree: sample => trail.go('settings', { open: null, sheet: null, wish: { sample } }),
 };
 
 // ------------------------------------------------- the tree on the screen
-let mine = { of: null, layout: null };   // the layout of the page's own tree, as this connection last said
+let mine = { of: null, layout: null, drawn: undefined };   // the layout of the page's own tree, as this connection last said
+let trial = null;                // a look that is being tried on it
+let inPicture = '';              // what of the own tree is in the picture
 /** Resolves to whether it still matters: another connection may have taken over. */
 async function askLayout() {
-  const of = connection, layout = await of.layout().catch(() => null);
+  const of = connection, drawn = state?.drawn;
+  let layout;
+  // Without an answer the one that is there stays.
+  try { layout = await of.layout(); } catch (e) { layout = mine.layout; }
   if (of !== connection) return false;
-  mine = { of, layout };
+  mine = { of, layout, drawn };
   return true;
 }
-function putUp(atOnce = false) {
-  const { layout, looks } = pictureOf(screen);
-  view.setLayout(layout ?? mine.layout ?? livingRoom, { ...looks, atOnce });
+/** The page's own tree as it looks now: { layout, looks }. */
+function ownNow() {
+  const { looks } = pictureOf({ ...screen, tree: null }, trial ?? state?.look);
+  // The server has made it as wide as its owner said; another width is only being tried.
+  const by = trial?.width && USUAL_WIDTH * trial.width / (state?.look?.width ?? USUAL_WIDTH);
+  return { layout: (by ? widened(mine.layout, by) : mine.layout) ?? livingRoom, looks };
 }
+function putUp(atOnce = false) {
+  const { layout, looks } = ownPicture() ? ownNow() : pictureOf(screen);
+  inPicture = ownPicture() ? JSON.stringify([layout, looks]) : '';
+  view.setLayout(layout, { ...looks, atOnce });
+}
+/** The own tree may be another one than in the picture: set up, measured, or given another look, here or on another phone. */
+async function refresh() {
+  // It came together with this state.
+  if (state && mine.drawn === null) mine.drawn = state.drawn;
+  if (state && state.drawn !== mine.drawn && !await askLayout()) return;
+  // Setting up and measuring show something of their own; it comes when they are done.
+  if (!ownPicture() || trial || mine.of !== connection || ['setup', 'scan'].includes(tool?.id)) return;
+  const { layout, looks } = ownNow();
+  if (JSON.stringify([layout, looks]) === inPicture) return;
+  putUp(); treeChanged();
+}
+function treeChanged() { for (const tell of treeWatchers) tell(); if (guest?.passing) playing.again(); }
 /** Shows another tree, or another kind of fir. The real tree hears nothing of it:
  * while the picture is not its own, what is chosen stays on the screen. `keep`:
  * for the next visit, too. */
 function showTree(changes, keep = true) {
-  const slides = screen.tree === 'own' && !!changes.own;
+  const slides = screen.tree === 'own' && !!changes.own && (changes.id ?? screen.id) === screen.id;
   screen = tidyScreen({ ...screen, ...changes });
   if (keep) memory.set({ screen });
   if (!ownPicture() || mine.of === connection) putUp(slides); else page.ownTree();
   if (state?.flashing === false) stopFlashing();
-  for (const tell of treeWatchers) tell();
-  if (guest?.passing) playing.again();
+  treeChanged();
   redraw();
   for (const tell of listeners) tell(state);
 }
@@ -281,11 +323,10 @@ async function look(id, toAll) {
   memory.set({ tree, all });
   filming?.abort();
   const oneTree = tool?.module.oneTree, focused = document.activeElement === $('trees');
-  connection = arrived.connection; state = null; mine = { of: connection, layout: arrived.layout };
+  connection = arrived.connection; state = null; mine = { of: connection, layout: arrived.layout, drawn: null }; trial = null;
   closeTool();
   // Whoever chooses a real tree wants to see that one.
-  if (!ownPicture()) { screen = { ...screen, tree: null }; memory.set({ screen }); }
-  putUp();
+  if (!ownPicture()) { screen = tidyScreen({ ...screen, tree: null }); memory.set({ screen }); }
   connection.watch(follow);
   drawPlaces();
   // A tool that is not about the tree goes on where it was.
@@ -320,6 +361,7 @@ function follow(now) {
     } else if (treePlays() && Math.abs(view.seconds() - seconds) > 0.35) playHere({ at: seconds });
   }
   if (flashed && state.flashing === false) stopFlashing();
+  refresh();
   redraw();
   for (const tell of listeners) tell(state);
 }
@@ -469,7 +511,7 @@ async function show(now, before, { wish, again = false, anew = false } = {}) {
     scroller().scrollTop = again || !module ? scrolled[id] ?? 0 : 0;
   }
   if (anew || now.sheet !== (sheet?.key ?? null)) await showSheet(now.sheet);
-  drawPlaces(); redraw();
+  drawPlaces(); redraw(); refresh();
 }
 let headed = { title: '', above: '' };      // the line on top of a panel: its name, and what is above it
 /** The same line everywhere: where the link leads, then where one is. */
@@ -612,7 +654,13 @@ function full(on) {
 }
 /** Nobody else has this profile: the link says what it is made of. */
 /** What only this server knows, an effect somebody wrote here, needs a link to it. */
-const linkOf = show => `${connection.can.clips && !find(show.effect.id)?.titles ? PUBLIC : location.origin + location.pathname}#${toLink(show.effect.id, changed(settings(show), show.effect.defaults), show.name)}${screenLink(screen)}`;
+const linkOf = show => `${connection.can.clips && !find(show.effect.id)?.titles ? PUBLIC : location.origin + location.pathname}#${toLink(show.effect.id, changed(settings(show), show.effect.defaults), show.name)}${pictureLink()}`;
+/** Which tree is in the picture, for a link. Of a real one only the kind of fir goes along. */
+function pictureLink() {
+  if (!ownPicture() || !state?.look) return screenLink(screen);
+  const { kind, baubles } = ownNow().looks;
+  return screenLink({ tree: null, fir: kind === 'nordmann' ? null : kind, baubles });
+}
 async function share() {
   if (!guest) return offerLink(linkOf(here), nameHere());
   const url = await guest.link();
@@ -692,7 +740,7 @@ const forPast = {
   cards: () => [...$('cards').children].filter(card => !card.hidden && card.dataset.id).map(card => card.dataset.id),
   next: () => keep(send(to => to.next())), stopTurns: () => keep(send(to => to.rotate(false, state.group))),
   openGroup(group) { memory.set({ mood: '', onlyFavourites: true, group }); goTo('effects'); redraw(); },
-  linkTo: word => `${connection.can.clips ? PUBLIC : location.origin + location.pathname}#${word}${screenLink(screen)}`,
+  linkTo: word => `${connection.can.clips ? PUBLIC : location.origin + location.pathname}#${word}${pictureLink()}`,
   edit: key => (key ? editOwn({ kind: 'code', key }) : page.open('code')),
 };
 /** Does something with the connection of the tree that the chooser names. */
@@ -798,12 +846,13 @@ connection = await connect(RECORD ? {} : { tree: memory.get('tree'), all, signal
 way = openWay(connection, ending);
 if (RECORD) (await import('./record.js')).record(view, connection);
 else {
-  askLayout().then(() => { if (mine.layout && ownPicture()) putUp(); });
   onlyHere = memory.get('onlyHere');
   // The lights first; the cards and the texts may take a moment longer.
   connection.watch(follow);
   openLink(0);
   await texts;
+  await i18n.need('tree');
+  screen = takeOverFirst(screen, n => t('tree.sample_n', { n }));
   $('project').hidden = false; $('intro').hidden = connection.can.clips;
   for (const one of Object.keys(i18n.LANGUAGES)) $('languages').append(Object.assign(document.createElement('button'), { type: 'button', lang: one, textContent: one.toUpperCase(), title: i18n.LANGUAGES[one] }));
   lights = createLights($('lights'), { t, act: {

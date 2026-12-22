@@ -3,9 +3,11 @@
  * several. What they share is handed in as `home`: favourites, profiles, own
  * effects, and whether anything may flash.
  */
+import { createHash } from 'node:crypto';
 import { keep } from '../player/keeper.js';
 import { flashes, flashesOn, load } from '../player/effects.js';
 import livingRoom from '../web/trees/living_room.js';
+import { tidyLook, widened } from '../web/trees/look.js';
 import { openFlashing } from './flashing.js';
 import { openLights } from './lights.js';
 import { openLive } from './live.js';
@@ -19,6 +21,7 @@ import { openShow } from './show.js';
 /** The strings of a data folder. Until lights are set up, a simulated one for each one in the layout. */
 export function openStrings(store) {
   const simulated = () => (store.read('layout') || livingRoom).strings.map(s => ({ name: '', driver: 'simulated', leds: s.points.length }));
+  const width = () => tidyLook(store.read('look'))?.width;
   let configs = store.read('strings'), setUp = configs.length > 0;
   if (!setUp) configs = simulated();
   return {
@@ -30,7 +33,7 @@ export function openStrings(store) {
     /** The supervisor found one at a new address. */
     changed(next) { configs = next; },
     /** What the tree and the page are drawn on. Without lights of our own the simulated ones follow the layout. */
-    layout: () => (setUp ? layoutFor(store.read('layout'), configs) : store.read('layout')),
+    layout: () => (setUp ? layoutFor(store.read('layout'), configs, width()) : widened(store.read('layout'), width())),
   };
 }
 
@@ -55,6 +58,9 @@ function withOwnTurns(book, store) {
   };
 }
 
+/** Says to the pages when the layout is another one, so they ask for it. */
+const hashOf = layout => createHash('sha256').update(JSON.stringify(layout)).digest('hex').slice(0, 8);
+
 /**
  * home = {
  *   first          the first tree, undefined for itself: its data folder is the home's
@@ -69,7 +75,7 @@ function withOwnTurns(book, store) {
 export function openTree(id, { store, strings, home }) {
   const { first, find, shows, isMeasuring, written } = home, book = first ? withOwnTurns(home.book, store) : home.book;
   const measuring = first ? onAnother(strings.layout()) : onFirst;
-  let drawnOn = strings.layout(), players = null, closed = false;
+  let drawnOn = strings.layout(), players = null, closed = false, look = tidyLook(store.read('look')), drawn = hashOf(drawnOn);
 
   const show = openShow(store, find, { codeOf: written.code });
   const lights = openLights(store, first?.lights);
@@ -88,7 +94,7 @@ export function openTree(id, { store, strings, home }) {
   function newLayout() {
     const layout = strings.layout();
     if (JSON.stringify(layout) === JSON.stringify(drawnOn)) return;
-    drawnOn = layout;
+    drawnOn = layout; drawn = hashOf(layout);
     live.end('setup');
     players?.setLayout(layout);
     measuring.use(layout).then(() => { flashing.useTree(layout); written.again(); });
@@ -127,7 +133,7 @@ export function openTree(id, { store, strings, home }) {
     layout: strings.layout,
     strings: strings.own,
     state: () => ({
-      set_up: strings.setUp(), show: show.get(), shown_s: show.seconds(), live: live.on(), brightness: lights.brightness(), ...program.state(), strings: players ? players.state() : [],
+      set_up: strings.setUp(), look, drawn, show: show.get(), shown_s: show.seconds(), live: live.on(), brightness: lights.brightness(), ...program.state(), strings: players ? players.state() : [],
     }),
     scan: scan.answer,
     async setup(...request) { return (await setup)(...request); },
@@ -138,6 +144,24 @@ export function openTree(id, { store, strings, home }) {
       if (left.length === now.length) return undefined;
       put(left, layout && carryOver(layout, now, left));
       return players?.configure(strings.all());
+    },
+    /** How it looks in everybody's picture: what is given is changed. False if that makes no sense. */
+    setLook(changes) {
+      const said = tidyLook(changes);
+      if (!said) return false;
+      const next = { ...look, ...said };
+      store.write('look', next);
+      look = next;
+      newLayout();                               // the width moves the places that are only guessed
+      return true;
+    },
+    /** It begins as a copy of a sample ({ look, layout }, see copyOf in web/app/screen.js), whose LEDs it has until there are real ones. */
+    async become(sample) {
+      for (const what of ['look', 'layout']) store.write(what, sample[what]);
+      look = tidyLook(sample.look);
+      strings.use([]);
+      newLayout();
+      await players?.configure(strings.all());
     },
     /** An own effect came, went or is another one now. What plays is drawn by the
      * new one from now on, or by something else if it is gone. */

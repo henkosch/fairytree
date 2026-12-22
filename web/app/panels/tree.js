@@ -1,83 +1,116 @@
-/* The tree on the screen: which one the 3D picture shows, which kind of fir it
- * is, and how light the room is. It lies on the picture: first a row of trees to
- * choose from, and the rest behind "Details". Only a picture: the real tree, its strings and
- * its map are the business of the setup and the scan.
+/* The sample trees: which tree the 3D picture shows. It lies on the picture:
+ * first a row of trees to choose from, and the rest behind "Details". The ready
+ * ones are as they are; whoever wants another one makes a sample of their own,
+ * with a name. A real tree can be made of each. The real tree itself, its
+ * strings and its map are the business of the setup and the scan, and how it
+ * looks that of the look panel.
  */
-import { button, el, refill, slider, toggle } from '../dom.js';
-import { KINDS, pictureOf } from '../screen.js';
+import { button, careful, el, icon, nameInput, refill, slider, toggle } from '../dom.js';
+import { treeName } from '../names.js';
+import { addSample, removeSample, saveSample } from '../samples.js';
+import { pictureOf } from '../screen.js';
 import { memory } from '../storage.js';
-import { MOST_LEDS, RANGES, READY, asOwn, mostLeds, readyTree, tidyOwn } from '../../trees/ready.js';
-import { sketch } from './tree/sketch.js';
-import { wholeHeight } from '../tree3d/size.js';
+import { MOST_LEDS, RANGES, mostLeds, tidyOwn } from '../../trees/ready.js';
+import { allSamples, card } from './tree/cards.js';
+import { choice, firFields, heightField, paced, widthField } from './tree/fields.js';
 
 export const title = 'tree.title';
 
-const NAMES = { living: 'tree.living', parker: 'tree.parker', slim: 'tree.slim', wide: 'tree.wide', small: 'tree.small', big: 'tree.big', stacked: 'tree.stacked', top: 'tree.top', loose: 'tree.loose', dense: 'tree.dense', spiral: 'tree.spiral' };
-const FIRS = { nordmann: 'tree.fir_nordmann', slim: 'tree.fir_slim', spruce: 'tree.fir_spruce', none: 'tree.fir_none' };
-const drawn = new Map();                 // the small pictures, by what is on them: the panel is drawn often
 let details = false;                     // whether they are open, until the page is loaded again
-const SOON_MS = 150;                     // while a slider moves, a new tree not more often than this
 
 export function open(box, { connection, view, page, t }) {
-  const section = (key, ...children) => el('section', {}, el('h3', {}, t(key)), ...children);
-  const number = (v, digits = 1) => v.toLocaleString(document.documentElement.lang, { maximumFractionDigits: digits });
-  let shown = '', timer = 0, wanted = null, along = null;      // `along`: how far the row of trees is pushed
-  /** One's own tree goes on with the fir that stood there before. */
-  const ownTree = own => { const now = page.shown3d(), { kind } = pictureOf(now).looks; return { tree: 'own', own, ...(now.tree !== 'own' && kind !== 'nordmann' && { fir: kind }) }; };
-  const put = changes => { clearTimeout(timer); timer = 0; wanted = null; page.show3d(changes); };
-  /** The sliders: at once for the first move, then at a pace a phone can follow. */
-  function follow(own) {
-    const first = !timer; wanted = own;
-    if (first) timer = setTimeout(function next() { timer = 0; if (wanted) { const changes = ownTree(wanted); wanted = null; page.show3d(changes); } }, SOON_MS);
+  const section = (key, ...children) => el('section', {}, ...(key ? [el('h3', {}, t(key))] : []), ...children);
+  const number = v => v.toLocaleString(document.documentElement.lang, { maximumFractionDigits: 1 });
+  const say = n => t('tree.sample_n', { n });
+  let shown = '', said = '', along = null;                 // `along`: how far the row of trees is pushed
+  /** A sample of one's own is kept as it is changed; everything else is only for looking. */
+  function put(changes) {
+    page.show3d(changes);
+    const now = page.shown3d();
+    if (now.id) saveSample(now);
+  }
+  const sliders = paced(put);
+  const change = changes => { sliders.now(); put(changes); };
+  const choose = next => { sliders.now(); said = ''; page.show3d({ tree: null, id: null, name: '', own: null, fir: null, baubles: true, table: null, ...next }); };
+
+  // ------------------------------------------------------------ the row of trees
+  /** Whether the page has a real tree, or one that is to become one. */
+  const isReal = () => { const { set_up: setUp, look } = page.state() ?? {}; return !!(setUp || look); };
+  const mineCalled = () => { const { trees, tree } = page.state(); return trees ? treeName(trees, tree) : t('tree.mine'); };
+  function choices(now, mine) {
+    const cards = [], one = (key, name, screen, pressed, onclick) => card({ key, ...pictureOf(screen), name, pressed, onclick }, t);
+    if (mine) cards.push(card({ key: 'mine', layout: mine, looks: pictureOf({ ...now, tree: null }, page.state().look).looks, name: mineCalled(), pressed: now.tree === null, onclick: () => choose({}) }, t));
+    // One that came with a link is there as long as it is looked at.
+    if (now.tree === 'own' && !now.id) cards.push(one('own', now.name || t('tree.from_link'), now, true, () => {}));
+    const all = allSamples(t), made = all.filter(({ screen }) => screen.id), ready = all.filter(({ screen }) => !screen.id);
+    for (const { key, name, screen } of made) cards.push(one(key, name, screen, now.id === key, () => choose(screen)));
+    cards.push(el('button', { type: 'button', className: 'new', onclick: () => makeNew() }, icon('plus'), el('b', {}, t('tree.new'))));
+    for (const { key, name, screen } of ready) {
+      // Without lights of somebody's own the page's tree is the measured one.
+      const usual = key === 'living' && !mine, on = now.tree === key || (usual && now.tree === null);
+      cards.push(one(key, name, on ? { ...now, tree: key } : screen, on, () => choose(usual ? {} : { tree: key })));
+    }
+    return el('div', { className: 'shapes', role: 'group', onscroll: e => { along = e.target.scrollLeft; } }, ...cards);
   }
 
-  function choices(now, mine) {
-    const own = now.own ?? asOwn(now.tree);
-    const pictures = [...(mine ? [['mine', { layout: mine }, 'tree.mine']] : []), ...Object.keys(READY).map(id => [id, readyTree(id), NAMES[id]]), ['own', readyTree('own', own), 'tree.own']];
-    // Without lights of somebody's own the page's tree is the measured one.
-    const current = now.tree ?? (mine ? 'mine' : 'living');
-    return el('div', { className: 'shapes', role: 'group', onscroll: e => { along = e.target.scrollLeft; } }, ...pictures.map(([id, one, name]) => {
-      const sizes = one.layout.strings.map(s => s.points.length), alike = sizes.every(n => n === sizes[0]);
-      const b = el('button', { type: 'button', onclick: () => put(id === 'own' ? ownTree(own) : { tree: id === 'mine' || (id === 'living' && !mine) ? null : id }) },
-        picture(id, one, now.fir ?? one.fir ?? 'nordmann'), el('b', {}, t(name)), el('small', {}, t('tree.lights', { n: alike && sizes.length > 1 ? `${sizes.length} × ${sizes[0]}` : sizes.join(' + ') })));
-      b.setAttribute('aria-pressed', id === current);
-      return b;
-    }));
+  // ------------------------------------------------------------ one's own samples
+  /** From the tree in the picture, whichever it is. */
+  async function makeNew() {
+    sliders.now();
+    const one = addSample(await page.sampleNow(), say);
+    if (!one) { said = t('tree.most'); return draw(); }
+    details = true; along = null;
+    choose(one);
+    await draw();
+    const field = box.querySelector('.name-of input');
+    field?.focus({ preventScroll: true }); field?.select();
+    field?.closest('label').scrollIntoView({ block: 'center' });
   }
-  function picture(id, one, kind) {
-    const known = drawn.get(id), key = id === 'own' || id === 'mine' ? kind + JSON.stringify(one) : kind;
-    if (known?.key !== key) drawn.set(id, { key, canvas: sketch(one, kind) });
-    return drawn.get(id).canvas;
+  const looksOf = now => { const { looks } = pictureOf(now); return { fir: looks.kind, baubles: looks.baubles, table: looks.base > 0, height: looks.high }; };
+  function ownSample(now) {
+    const name = nameInput(now.name);
+    name.onchange = () => { if (name.value.trim()) change({ name: name.value }); };
+    return [el('label', { className: 'field name-of' }, el('span', {}, t('tree.name')), name),
+      section('tree.fir', ...firFields(looksOf(now), change, t)),
+      winding(now),
+      el('div', { className: 'row' }, button(t('tree.copy'), () => makeNew()), careful(t('tree.remove'), t('tree.sure'), () => { sliders.drop(); removeSample(now.id); choose({}); }))];
   }
-  function choice(options, now, set) {
-    return el('div', { className: 'choices' }, ...options.map(([value, key]) => { const b = button(t(key), () => set(value), 'chip'); b.setAttribute('aria-pressed', value === now); return b; }));
-  }
-  /** Somebody's own, beginning with the tree that is there. */
   function winding(now) {
-    let own = now.tree === 'own' ? tidyOwn(now.own) : asOwn(now.tree);
-    const parts = {}, change = (key, v) => { own = tidyOwn({ ...own, [key]: v }); follow(own); };
-    const one = (key, name, say) => { const [min, max, step] = RANGES[key]; return parts[key] = slider(t(name), { min, max, step }, own[key], say, v => { change(key, v); if (key === 'strings') fit(); }); };
-    const say = v => number(v);
+    let { own } = now;
+    const parts = {}, move = (key, v) => { own = tidyOwn({ ...own, [key]: v }); sliders.soon({ own }); }, set = (key, v) => { own = tidyOwn({ ...own, [key]: v }); change({ own }); };
+    const one = (key, name) => { const [min, max, step] = RANGES[key]; return parts[key] = slider(t(name), { min, max, step }, own[key], number, v => { move(key, v); if (key === 'strings') fit(); }); };
     /** More strings, fewer LEDs on each: all together there is an end. */
     function fit() {
       const input = parts.leds.querySelector('input');
       input.max = mostLeds(own.strings); input.value = own.leds;
-      parts.leds.querySelector('output').textContent = say(own.leds);
+      parts.leds.querySelector('output').textContent = number(own.leds);
       parts.together.hidden = own.strings < 2;
       parts.turns.querySelector('span').textContent = t(own.stacked && own.strings > 1 ? 'tree.turns_all' : 'tree.turns');
     }
-    const pick = (key, name, options) => el('fieldset', { className: 'pick-one' }, el('legend', {}, t(name)), choice(options, own[key], v => { change(key, v); put(ownTree(own)); }));
-    const all = [one('strings', 'tree.strings', say), one('leds', 'tree.leds', say), one('turns', 'tree.turns', say),
-      one('height', 'tree.height', v => t('tree.metres', { n: number(wholeHeight(v)) })), one('width', 'tree.width', v => Math.round(100 * v) + '%'),
+    const pick = (key, name, options) => el('fieldset', { className: 'pick-one' }, el('legend', {}, t(name)), choice(options, own[key], v => set(key, v), t));
+    const all = [heightField(own.height, v => move('height', v), t), widthField(own.width, v => move('width', v), t), one('strings', 'tree.strings'), one('leds', 'tree.leds'), one('turns', 'tree.turns'),
       pick('from', 'tree.from', [['bottom', 'tree.from_bottom'], ['top', 'tree.from_top']]), pick('clockwise', 'tree.way', [[true, 'tree.left'], [false, 'tree.right']]),
       parts.together = pick('stacked', 'tree.together', [[false, 'tree.beside'], [true, 'tree.above']]),
-      toggle(t('tree.regular'), own.regular, regular => { change('regular', regular); put(ownTree(own)); }),
+      toggle(t('tree.regular'), own.regular, regular => set('regular', regular)),
       // Where nothing is left to chance there is no other arrangement.
-      ...(own.regular ? [] : [el('div', { className: 'row' }, button(t('tree.shuffle'), () => { change('seed', 1 + Math.floor(Math.random() * RANGES.seed[1])); put(ownTree(own)); }))])];
+      ...(own.regular ? [] : [el('div', { className: 'row' }, button(t('tree.shuffle'), () => set('seed', 1 + Math.floor(Math.random() * RANGES.seed[1]))))])];
     fit();
     const made = section('tree.winding', el('p', { className: 'note' }, t('tree.winding_note', { most: number(MOST_LEDS) })), ...all);
     made.className = 'winding';
     return made;
+  }
+
+  // ---------------------------------------------------------------- the others
+  function about(now, mine) {
+    if (now.tree === null && mine) return [el('p', { className: 'note' }, t('tree.real')), el('div', { className: 'row' }, ...(connection.can.setup ? [button(t('look.title'), () => page.open('look')), button(t('setup.title'), () => page.open('setup'))] : []), button(t('look.make_sample'), () => makeNew()))];
+    if (now.id) return ownSample(now);
+    return [section('tree.fir', ...firFields(looksOf(now), change, t)),
+      section(null, el('p', { className: 'note' }, t('tree.new_note')), el('div', { className: 'row' }, button(t('tree.new_from'), () => makeNew())))];
+  }
+  /** A real tree made of the sample in the picture. */
+  function realOne(now, mine) {
+    if ((now.tree === null && mine) || !connection.can.setup) return [];
+    return [section('tree.make_title', el('p', { className: 'note' }, t('tree.make_note')), el('div', { className: 'row' }, button(t('tree.make'), () => { sliders.now(); page.newTree(page.shown3d()); })))];
   }
   /** How light the room is on this screen. */
   function room(kind) {
@@ -86,26 +119,28 @@ export function open(box, { connection, view, page, t }) {
       slider(t(name), { min, max, step: 0.05 }, look[key], v => Math.round(100 * v) + '%', v => { look[key] = v; memory.set({ look: { ...look } }); view.look(look); })));
   }
 
+  const told = () => { const { set_up: setUp, look, tree, trees, drawn } = page.state() ?? {}; return JSON.stringify([page.shown3d(), setUp, look, tree, trees?.map(one => one.name), drawn, memory.get('samples')]); };
+  let turn = 0, drawnFor = null;
   async function draw() {
-    const now = page.shown3d(), { kind } = pictureOf(now).looks, own = page.state()?.set_up, mine = own ? await page.myLayout() : null;
-    shown = JSON.stringify([now, own]);
-    if (!box.isConnected) return;
-    const real = connection.can.setup ? [el('p', { className: 'note' }, t('tree.real')), el('div', { className: 'row' }, button(t('setup.title'), () => page.open('setup')), ...(own ? [button(t('scan.title'), () => page.open('scan'))] : []))] : [];
-    const row = choices(now, mine), more = el('details', { className: 'more-tree', open: details, ontoggle: () => { details = more.open; if (more.open) more.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } }, el('summary', {}, t('tree.details')), el('p', { className: 'note' }, t('tree.what')),
-      section('tree.fir', choice(KINDS.map(k => [k, FIRS[k]]), kind, fir => put({ fir })), ...(kind === 'none' ? [] : [toggle(t('tree.baubles'), now.baubles, baubles => put({ baubles }))])),
-      winding(now), room(kind), ...real);
-    refill(box, row, more);
+    const mineNow = ++turn, mine = isReal() ? await page.myLayout() : null, now = page.shown3d();
+    if (!box.isConnected || mineNow !== turn) return;
+    shown = told(); drawnFor = now.id;
+    const row = choices(now, mine), more = el('details', { className: 'more-tree', open: details, ontoggle: () => { if (details === more.open) return; details = more.open; if (more.open) more.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } }, el('summary', {}, t('tree.details')),
+      el('p', { className: 'note' }, t('tree.what')), ...about(now, mine), ...realOne(now, mine), room(pictureOf(now, page.state()?.look).looks.kind));
+    refill(box, row, ...(said ? [el('p', { className: 'line', textContent: said })] : []), more);
     // The chosen one in sight; after that the row stays where it was pushed to.
     const chosen = row.querySelector('[aria-pressed=true]');
     row.scrollLeft = along ?? chosen.offsetLeft - (row.clientWidth - chosen.offsetWidth) / 2;
   }
   // A slider was let go: now the small pictures can follow.
-  box.onchange = e => { if (e.target.type === 'range' && e.target.closest('.winding')) { if (wanted) put(ownTree(wanted)); draw(); } };
+  box.onchange = e => { if (e.target.type === 'range' && e.target.closest('.winding')) { sliders.now(); draw(); } };
   draw();
-  return page.listen(() => {
+  const unlisten = page.listen(() => {
     // What the sliders did they show already.
-    if (timer || shown === JSON.stringify([page.shown3d(), page.state()?.set_up])) return;
-    if (box.contains(document.activeElement) && document.activeElement.type === 'range') return;
+    if (sliders.waits || shown === told()) return;
+    const active = box.contains(document.activeElement) ? document.activeElement : null;
+    if (active?.type === 'range' || (active?.type === 'text' && drawnFor === page.shown3d().id && active.value !== page.shown3d().name)) return;
     draw();
   });
+  return () => { sliders.now(); unlisten(); };
 }

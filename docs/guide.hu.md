@@ -57,18 +57,20 @@ A változás azonnal látszik, a valódi fán is. A **Véletlen elrendezés** ug
 
 ## Mintafák
 
-![A Mintafák panel a kész fákkal](pictures/guide-tree.hu.jpg)
+![A Mintafák panel: a fák sora és egy saját mintafa részletei](pictures/guide-tree.hu.jpg)
 
-A mintafákkal kipróbálhatod, hogyan mutat egy effekt más alakú vagy másképp feltekert fán. Ezek csak a 3D-s képen léteznek; a valódi fáidat a **Beállítások → Karácsonyfáim** sorolja fel. A panel a képen lévő fenyő gombbal vagy a **Beállítások → Mintafák** ponttal nyitható meg. A fák sora oldalra húzható, koppintásra a kiválasztott fa kerül a képre, amint megnőtt, és ami éppen megy, az folytatódik, az éppen írt effekt is. A többi beállítás a **Részletek** alatt van. Az itteni beállítások csak a képet módosítják, a valódi fát soha.
+A mintafa csak a 3D-s képen létezik. Megnézheted rajta, hogyan mutat egy effekt, és valódi fát is készíthetsz belőle. A valódi fáidat a **Beállítások → Karácsonyfáim** sorolja fel.
 
-- **Kész fák:** a felmért nappali fa, Matt Parker fája és további kilenc, eltérő alakkal, mérettel és füzérelrendezéssel. Ha van beállított füzér, a **Saját fa** az első.
-- **Fafajta:** Nordmann-fenyő, karcsú fenyő, ezüstfenyő vagy **Csak a fények**. Az utóbbin látszik a legjobban, hogyan mozog egy effekt a térben. A gömbdíszek kikapcsolhatók.
-- **Egyéni elrendezés:** megadható a füzérek, az égők és a körök száma, a fa magassága és szélessége, valamint az, hogy a füzérek honnan indulnak és merre haladnak. Összesen legfeljebb 1000 égő lehet. A **Szabályos tekerés** kapcsolóval a füzér tökéletes spirált alkot, ez a képlettel leírt effektek írásához hasznos.
+A mintafák a képen lévő fenyő gombbal vagy a **Beállítások → Mintafák** ponttal nyithatók meg. A fák sora oldalra húzható. Koppintásra a kiválasztott fa kerül a képre, amint megnőtt, és ami éppen megy, az folytatódik, az éppen írt effekt is.
+
+- **Kész minták:** a felmért nappali fa, Matt Parker fája és további kilenc, eltérő alakkal, mérettel és tekeréssel. A **Tökéletes spirál** a képlettel leírt effektek írásához hasznos.
+- **Új mintafa:** saját mintát készít a képen látható fából. Rögtön kap nevet. A **Részletek** alatt állítható a neve, a fenyő fajtája, a gömbdíszek, a magasság és a szélesség, a füzérek és az égők száma, valamint a tekerés módja; itt másolható és törölhető is. Legfeljebb 20 saját minta lehet, egyenként legfeljebb 1000 égővel. Ezeket ez a böngésző tárolja.
+- **Valódi fa készítése ebből:** a mintához hasonló fát vesz fel a valódi fáid közé.
 - **A szoba:** a falakon és a szobában látható fény erőssége.
 
-A választást ez a böngésző megjegyzi. A megosztott link is tartalmazza, így a címzett ugyanazt a fát látja.
+A megosztott link a mintafát is tartalmazza a nevével együtt, így a címzett ugyanazt a fát látja.
 
-Beállított füzérek mellett, amíg másik fa van a képernyőn, a választott effekt **csak itt** indul el. Ezt az oldal jelzi, a **Saját fa** gombbal pedig visszatérhetsz. A valódi fán lévő füzérek elrendezése a **Fényfüzérek beállítása** panelen adható meg, vagy felméréssel határozható meg.
+Beállított füzérek mellett, amíg mintafa van a képernyőn, a választott effekt **csak itt** indul el. Ezt az oldal jelzi, és egy gombbal visszatérhetsz a saját fádhoz.
 
 ## Saját effektjeim
 
@@ -136,6 +138,8 @@ Amíg nincs beállítva füzér, a program egy mintafát mutat szimulált füzé
 4. Add meg, hogyan vannak feltekerve: hol van az első égő, merre halad a füzér, és körülbelül hányszor megy körbe. A 3D-s fa közben mutatja az eredményt. Elég a közelítő érték.
 5. Koppints a **Mentés és indítás** gombra.
 
+Új fánál azt a mintafát is kiválaszthatod, amelyik a legjobban hasonlít a tiédre. A fa ekkor a minta megjelenését kapja, és a tekerésre vonatkozó kérdések is kitöltődnek.
+
 Ha a keresés nem talál meg egy füzért, IP-cím alapján is felvehető. Szimulált füzért is hozzáadhatsz: ez csak a képernyőn világít, és akkor hasznos, ha még nincs füzéred.
 
 ## A fa felmérése
@@ -195,7 +199,11 @@ A **Beállítások → Villogó effektek** pontban a **Soha ne menjen villogó e
 
 ## Több karácsonyfa
 
-Egy telepítés több fát is kezelhet. A fák listája a **Beállítások → Karácsonyfáim** részben van: itt vehető fel új fa, itt nevezhető át vagy törölhető, és innen nyitható meg mindegyiknek a füzérbeállítása és a felmérése. Minden fának saját füzérei, térképe, effektje, fényereje és időzítése van. A kedvencek, a csoportok és a saját effektek közösek.
+Egy telepítés több fát is kezelhet. A fák listája a **Beállítások → Karácsonyfáim** részben van: itt vehető fel új fa, itt nevezhető át vagy törölhető, és innen nyitható meg mindegyiknek a füzérbeállítása és a felmérése. Minden fának saját füzérei, térképe, megjelenése, effektje, fényereje és időzítése van. A kedvencek, a csoportok és a saját effektek közösek.
+
+Az **Új fa hozzáadása** mintafa választásával kezdődik: válaszd azt, amelyik a legjobban hasonlít a tiédre. Az új fa a minta megjelenésének és tekerésének másolatát kapja, és szimulált füzérekkel működik, amíg be nem állítod a valódiakat. Később egyik sem változik a másikkal.
+
+**A fa megjelenése** azt adja meg, hogyan látszik a fa a 3D-s képen otthon minden képernyőn: a fenyő fajtája, a gömbdíszek, a magasság, és amíg a fa nincs felmérve, a szélesség. Mindez átvehető egy mintafáról, és a valódi fából is készíthető mintafa, amelyen szabadon próbálkozhatsz.
 
 Két vagy több fánál az oldal tetején választható ki, melyiket szeretnéd kezelni. A **Minden fa** választásnál ugyanaz az effekt egyszerre megy az összesen. Ha csak egy fád van, ez a választó nem jelenik meg.
 

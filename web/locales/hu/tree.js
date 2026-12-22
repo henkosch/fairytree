@@ -1,7 +1,7 @@
 /* The tree on the screen, in Hungarian. */
 export default {
   title: 'Mintafák',
-  what: 'Válaszd ki, melyik fán szeretnéd látni az effektet a 3D-s képen. Ez csak a kép: a valódi fádon nem változik semmi.',
+  what: 'A mintafák csak a 3D-s képen léteznek. Válassz egyet, ha azon szeretnéd látni az effektet: a valódi fádon ettől nem változik semmi. Mintából valódi fa is készíthető.',
   details: 'Részletek',
   mine: 'Saját fa',
   living: 'Felmért nappali fa',
@@ -15,8 +15,21 @@ export default {
   loose: 'Ritkán tekert füzér',
   dense: 'Sűrűn tekert füzér',
   spiral: 'Tökéletes spirál',
-  own: 'Egyéni elrendezés',
+  new: 'Új mintafa',
+  sample_n: 'Mintafám {n}',
+  from_link: 'Linkben kapott minta',
   lights: '{n} égő',
+
+  name: 'A mintafa neve',
+  copy: 'Másolás',
+  remove: 'Törlés',
+  sure: 'Biztosan törlöd?',
+  most: 'Legfeljebb 20 saját mintafa lehet, és ennyi már van. Előbb törölj egyet.',
+  new_note: 'Ez a kész minta nem módosítható. Ha más méretet, füzéreket vagy tekerést szeretnél, készíts belőle saját mintafát.',
+  new_from: 'Új mintafa ebből',
+  make_title: 'Valódi fa ilyen kinézettel',
+  make_note: 'Van otthon egy fád, ami hasonlít erre? Vedd fel a valódi fák közé. A minta másolatát kapja meg: később egyik sem változik a másikkal.',
+  make: 'Valódi fa készítése ebből',
 
   fir: 'A képen látható fenyő',
   fir_nordmann: 'Nordmann-fenyő',
@@ -24,9 +37,10 @@ export default {
   fir_spruce: 'Ezüstfenyő',
   fir_none: 'Csak a fények',
   baubles: 'Gömbdíszek',
+  table: 'Asztalon áll',
 
-  winding: 'Egyéni elrendezés',
-  winding_note: 'A beállítások a fent kiválasztott fa értékeiről indulnak. Az égők száma összesen legfeljebb {most} lehet, hogy a kép telefonon is folyamatos legyen.',
+  winding: 'Méret és füzérek',
+  winding_note: 'Az égők száma összesen legfeljebb {most} lehet, hogy a kép telefonon is folyamatos legyen.',
   strings: 'Füzérek száma',
   leds: 'Égők száma füzérenként',
   turns: 'Körök száma füzérenként',
@@ -51,5 +65,5 @@ export default {
   around: 'Fény a szobában',
   solid: 'A fa láthatósága',
 
-  real: 'A valódi fádon lévő füzérek elrendezése külön állítható be:',
+  real: 'Ez a valódi fád. A megjelenése és a füzérei itt állíthatók be:',
 };

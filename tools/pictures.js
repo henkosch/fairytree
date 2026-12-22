@@ -109,7 +109,7 @@ const STILLS = [
   { name: 'guide-tuning', address: '?demo#show=galaxy', size: WIDE, act: [click('.card[data-id=galaxy] .pencil'),
     `{ const colour = (k, value) => { const input = document.querySelectorAll('#sheet .colour input')[k]; input.value = value; input.dispatchEvent(new Event('input')); }; colour(0, '#ff8c28'); colour(1, '#ff2850'); document.querySelector('#side').scrollTop -= 60; }`], live: true },
   { name: 'guide-tree', half: 'row', address: '?demo#show=blaze_gusty&tree=wide', size: PHONE, act: [click('#shape'), 'view3d.ready()'] },
-  { name: 'guide-tree', half: 'details', address: '?demo#show=blaze_gusty&tree=wide&fir=none', size: PHONE, act: [click('#shape'), 'view3d.ready()', click('#sheet summary')] },
+  { name: 'guide-tree', half: 'details', address: '?demo#show=blaze_gusty&tree=small', size: PHONE, act: [click('#shape'), 'view3d.ready()', click('#sheet .new'), 'document.activeElement.blur()', 'view3d.ready()'] },
   { name: 'guide-mine', address: '?demo#show=blaze_gusty', size: { ...PHONE, height: 1040 }, before: MINE, act: [place('mine')] },
   { name: 'guide-lab', half: 'start', address: '?demo#show=blaze_gusty', size: PHONE, act: openTool('mine', 'mine.by_layers') },
   { name: 'guide-lab', half: 'layers', address: '?demo#show=r-hearth', size: PHONE, act: [click('#tune'), below('.labtop', 0)] },

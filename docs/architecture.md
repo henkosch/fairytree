@@ -22,7 +22,7 @@ The map for everybody who changes the code. If the code and this page disagree, 
 
 Rules that hold everywhere:
 - No runtime dependencies. Node 22.15 or newer, ES modules, and what the browser has. Three exceptions are shipped as files: the 3D library, the code editor and the fonts.
-- Code in `web/effects`, `web/trees` and in `catalogue.js`, `settings.js`, `book.js`, `dimmer.js`, `flashing.js`, `measure.js`, `reasons.js` and `frame-check.js` of `web/app` runs in both the browser and Node: no `fs`, no `document`.
+- Code in `web/effects`, `web/trees` and in `catalogue.js`, `settings.js`, `book.js`, `dimmer.js`, `flashing.js`, `screen.js`, `measure.js`, `reasons.js` and `frame-check.js` of `web/app` runs in both the browser and Node: no `fs`, no `document`.
 - Nothing refers to a kind of lights by name outside `drivers/`, except the texts for people. One more exception: taking over the settings of the program before 1.0, which knew one kind only.
 - Nothing assumes a number of strings or LEDs.
 - The page makes no request to any other machine.
@@ -34,7 +34,7 @@ Rules that hold everywhere:
 { strings: [ { points: [[x, y, z], ...] }, ... ] }
 ```
 
-The stored layout may also have `wound: { turns, from, clockwise, stacked }`, what the owner said about how the strings are wound (`turns` and `clockwise` are missing if they did not say), and `guessed: true` if the points come from those answers and nothing was measured. In a measured layout a string that was added later has `guessed: true` itself. The strings of the layout are in the order of `strings.json`; whoever changes that order takes the points along (`carryOver` in `server/places.js`).
+The stored layout may also have `wound: { turns, from, clockwise, stacked }` (and `regular` and `seed`, if the tree was made of a sample that has them), what the owner said about how the strings are wound (`turns` and `clockwise` are missing if they did not say), and `guessed: true` if the points come from those answers and nothing was measured. In a measured layout a string that was added later has `guessed: true` itself. The strings of the layout are in the order of `strings.json`; whoever changes that order takes the points along (`carryOver` in `server/places.js`).
 
 One entry per string, one point per LED, in wire order from the controller. `x` and `y` lie on the floor, `z` points up, in any unit. `useTree` centres the layout on the trunk and scales it to the standard tree, so an effect always sees a tree of the same height. The trunk is taken to be in the middle of the LEDs, unless the layout says `trunk: [x, y]`, as a perfect spiral does.
 
@@ -267,6 +267,7 @@ One installation runs any number of trees (ten at most), all in one server proce
 | `profiles.json`, `recipes.json` | own profiles and recipes |
 | `timetable.json` | `{ on, slots }`, and what survives a restart in the middle of a slot: which one was put on last (`begun`), and whether somebody chose by hand since then (`hand`, `before`) or set the brightness (`bright`), whether the slot waits for a measurement (`missing`), and `seen`: the latest time that was right |
 | `settings.json` | `brightness`, `flashing` (false: never), `password` (its hash), and `names`: the tree's own names behind a reverse proxy (`TREE_NAMES` adds more) |
+| `look.json` | how the tree looks in the picture: `{ fir, baubles, table, height, width }`, only what somebody said |
 | `show.json` | what the tree shows: `{ id, params, since }`, and `last`: what was on before the lights went off |
 | `flashing.json` | which effects flash on this tree: `{ tree, done, flashing }`, `tree` being a hash of the layout |
 | `drivers/` | drivers of the owner's own |
@@ -274,7 +275,7 @@ One installation runs any number of trees (ten at most), all in one server proce
 | `own_effects.json` | what trying them showed |
 | `clips/` | videos of own effects |
 | `trees.json` | with several trees: `[{ id, name }]`, the first one's id is `1` |
-| `trees/ID/` | the files of every tree but the first: `strings`, `layout`, `layout_before`, `timetable`, `show`, `flashing`, `scans/`, and `tree.json` with `brightness`, `rotate` and `group` |
+| `trees/ID/` | the files of every tree but the first: `strings`, `layout`, `layout_before`, `timetable`, `show`, `look`, `flashing`, `scans/`, and `tree.json` with `brightness`, `rotate` and `group` |
 | `scans/` | the phone scan: `list.json` with the videos in order, for each video a file with what was read from it, `map.json` with the last result, and `pattern.json` with what was on before the pattern. A video itself is deleted once it is read. |
 
 ## Connection: with a server or without
@@ -295,7 +296,7 @@ The page never calls `fetch` for its data. `web/app/connection.js` returns an ob
 | `scan` | what the phone scan asks (`web/app/panels/scan/requests.js`); null without `can.scan` |
 | `signOut()` | |
 | `live` | what trying code on the real tree asks (`web/app/panels/code/requests.js`): `begin()`, `pictures(token, from, colours)`, `stop(token)`; null in the browser form |
-| `setup` | there if `can.setup` is: `get()`, `search(address)`, `blink(string)`, `save({ revision, strings, wound })`; see `/api/setup`. `saveTree({ id, name })`, without an `id` a new one, and `removeTree(id)` |
+| `setup` | there if `can.setup` is: `get()`, `search(address)`, `blink(string)`, `save({ revision, strings, wound })`; see `/api/setup`. `saveTree({ id, name, sample })`, without an `id` a new one, `saveLook(look)`, and `removeTree(id)` |
 
 `can.tree` follows the state: with simulated strings only, there is no real tree, and what plays on the screen is all there is. When the server answers 401, a password was set, and the page loads again, so its sign-in page appears.
 
@@ -334,7 +335,8 @@ What the server answers. Bodies and answers are JSON (a body needs `Content-Type
 | `POST /api/remove` | `{ id }` | the state. Removes a profile or recipe, also from all groups, or a group. A removed profile that plays goes on as its effect with the same settings, a recipe as `r-new` |
 | `POST /api/timetable` | `{ on, slots, slot, remove, follow, copy }`, any of them | the state. `copy`: the slots of the tree with that id. `slot` adds one, or changes the one with its `id`; `remove` is the `id` of one to take away; `slots` replaces them all, so it is only for the first ones. The slot of this moment starts at once if it is another one now. `follow: true`: back to the timetable |
 | `POST /api/clip?id=...` | the recorded video, webm or mp4, at most 50 MB; what comes after 20 s is left out | `{ ok: true }`; 415 if it is neither, 501 without ffmpeg. The clip of a profile goes when the profile gets other settings. The clip of a profile or recipe is at `own-clips/ID.mp4` and `own-clips/ID.jpg`, relative to the page. Clips of the built-in effects go to `web/clips`, and only if the server was started with `--film` (`npm run clips`) |
-| `POST /api/tree` | `{ id, name }` | the state, and `saved`: its id. Without `id` a new tree, otherwise another name. 409: there are ten |
+| `POST /api/tree` | `{ id, name, sample }` | the state, and `saved`: its id. Without `id` a new tree, otherwise another name. `sample` (the shape of `screen.js`): it begins as a copy of that sample tree; 409 if there are strings on it. 409 also if there are ten trees |
+| `POST /api/look` | `{ fir, baubles, table, height, width }`, any of them | the state. How the tree looks in everybody's picture (`web/trees/look.js`). Numbers are kept within their range, the rest is left out; 400 if nothing is left |
 | `POST /api/tree/remove` | `{ id }` | the state of the first tree. The lights get their own mode back; the folder stays. The first tree cannot be removed |
 | `POST /api/password` | `{ password }`, or `null` for none | the state. Signs out everybody but who asked |
 | `POST /api/sign-out` | | `{ ok: true }` |
@@ -352,6 +354,8 @@ What the server answers. Bodies and answers are JSON (a body needs `Content-Type
 {
   version: '1.0.0',
   set_up: true,                  // false: no lights yet, it plays on simulated strings
+  look: { fir: 'spruce', baubles: true, table: false, height: 1.5, width: 0.46 },      // how the tree looks, as far as somebody said; null: nobody did
+  drawn: '3f2a9c01',             // another one whenever the layout is another one, so the page asks for it
   show: { id: 'candles', params: {}, since: '2026-12-22T17:00:00.000Z', fade_s: 1 },   // id null: lights off. fade_s: how long it blended in
   shown_s: 754.2,                // for how long it has been on: the clocks of two devices rarely agree
   live: false,                   // true: somebody tries code on the tree, and that covers the show
@@ -472,12 +476,22 @@ A file in `web/app/panels/` that exports `title` (a text key) and `open(box, { c
 - `page.state()` is what the connection last said, and `page.listen(tell)` calls `tell(state)` whenever it says something, until its function is called.
 - `web/app/dom.js` has the buttons, sliders and switches.
 
-## The tree on the screen
+## Real trees and sample trees
 
-The 3D picture shows the tree the page is about: the owner's layout, or the living-room tree. Somebody may choose another one to look at. That is only a picture: it is kept in the browser (`screen` in `web/app/storage.js`), and no request says anything about it.
+A sample tree is something to look at, and something a real tree can be made of. It is always a copy: afterwards neither changes with the other.
 
-- `web/app/screen.js` is the choice: `{ tree, own, fir, baubles }`, `tree` being an id of `READY` in `web/trees/ready.js`, `own`, or null for the page's own. Everything from outside goes through `tidyScreen`. In a link: `&tree=slim`, or the settings of one made by hand (`&tree=2x200-8-46-150-1-tcsr`), `&fir=none`, `&baubles=0`; so no effect may have a setting of these names. At most 1000 LEDs.
-- `showTree()` in `web/app/main.js` is the only way to change it. While it is not the page's own tree nothing is sent to real lights, just as with "Only here", and what is not known to flash is measured on the tree that is shown. Choosing a real tree, and the panels that export `ownTree` (setup and scan), bring the own one back. A tool that has borrowed the screen begins anew on another tree.
+| | Real tree | Sample tree |
+|---|---|---|
+| Kept | by the server, for everybody | in the browser (`samples` and `screen` in `web/app/storage.js`); eleven come with the program |
+| Lights | strings and a map | made up, at most 1000 LEDs |
+| How it looks | `look.json`, set in the look panel | part of the sample |
+| What is chosen | plays on the lights | plays only here |
+
+- **The look** (`web/trees/look.js`): kind of fir, baubles, on a table, height, width. It is for the picture. Only the width says something about the LEDs: `widened()` moves the places of a layout that is `guessed` in or out, when it is read (`layoutFor`), never those of a measured one, and never up or down. The stored layout is as wide as usual. What nobody said is left out, and then the page goes by what this browser chose before trees had a look; the first change sends that along.
+- **`copyOf(screen)`** in `web/app/screen.js` is what a real tree gets from a sample: `{ look, layout }`, the layout guessed and with `wound`, so the setup begins with these answers. Used by the server for a tree that begins (`become`, `addTree`), by the setup, and by the look panel, which takes only the look. Until there are strings the tree plays on the sample's LEDs, simulated. The other way, `page.sampleNow()` makes a sample of the tree in the picture. Of a measured one it does not get the map: a sample is made of numbers.
+- `web/app/screen.js` is which tree the picture shows: `{ tree, id, name, own, fir, baubles, table }`, `tree` being an id of `READY` in `web/trees/ready.js`, `own`, or null for the page's own; `id` belongs to one's own samples (`web/app/samples.js`, at most 20). Everything from outside goes through `tidyScreen`. In a link: `&tree=slim`, or the settings of one made by hand with its name (`&tree=2x200-8-46-150-1-tcsr&called=Hall`), `&fir=none`, `&baubles=0`, `&table=1`; so no effect may have a setting of these names. Of a real tree only the kind of fir goes along.
+- `showTree()` in `web/app/main.js` is the only way to change it. While it is not the page's own tree nothing is sent to real lights, just as with "Only here", and what is not known to flash is measured on the tree that is shown. Choosing a real tree, and the panels that export `ownTree` (setup, scan and look), bring the own one back. A tool that has borrowed the screen begins anew on another tree.
+- `refresh()` there keeps the own tree up to date: when `drawn` in the state is another one the layout is asked for again, and another look goes up at once, on every screen at home. `page.tryLook(look)` shows one before it is kept.
 - `view.setLayout(layout, { kind, baubles, high, base })`: which kind of fir (`FIRS` in `web/app/tree3d/fir.js`, or `none`), how high it is and how far above the floor. By itself it is the Nordmann fir, and what it draws must not change by accident. A tree less than 1.2 m high is grown as a large one and then made smaller, needles, pot and all (`size.js`).
 
 ## Texts

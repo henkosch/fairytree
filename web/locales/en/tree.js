@@ -1,7 +1,7 @@
 /* The tree on the screen, in English. */
 export default {
   title: 'Sample trees',
-  what: 'Choose the tree on which you want to see the effect in the 3D picture. It is only the picture: nothing changes on your real tree.',
+  what: 'Sample trees exist only in the 3D picture. Choose one to see the effect on it: nothing changes on your real tree. A real tree can also be made of a sample.',
   details: 'Details',
   mine: 'My tree',
   living: 'Our measured tree',
@@ -15,8 +15,21 @@ export default {
   loose: 'Few, wide turns',
   dense: 'Many close turns',
   spiral: 'Perfect spiral',
-  own: 'My arrangement',
+  new: 'New sample tree',
+  sample_n: 'My sample tree {n}',
+  from_link: 'Sample from a link',
   lights: '{n} lights',
+
+  name: 'Name of the sample tree',
+  copy: 'Copy',
+  remove: 'Delete',
+  sure: 'Really delete it?',
+  most: 'You have 20 sample trees of your own, which is the most. Delete one first.',
+  new_note: 'This ready sample stays as it is. For other sizes, strings or windings make one of your own from it.',
+  new_from: 'New sample tree from this',
+  make_title: 'A real tree like this',
+  make_note: 'Is there a tree in your home that looks like this? Add it to your real trees. It gets a copy: neither changes with the other later.',
+  make: 'Make a real tree of it',
 
   fir: 'The fir in the picture',
   fir_nordmann: 'Nordmann fir',
@@ -24,9 +37,10 @@ export default {
   fir_spruce: 'Blue spruce',
   fir_none: 'Lights only',
   baubles: 'Baubles',
+  table: 'Stands on a table',
 
-  winding: 'My arrangement',
-  winding_note: 'The settings begin with the tree chosen above. It can have up to {most} lights in all, so that phones keep up.',
+  winding: 'Size and strings',
+  winding_note: 'It can have up to {most} lights in all, so that phones keep up.',
   strings: 'Strings',
   leds: 'Lights on each string',
   turns: 'Turns of each string',
@@ -51,5 +65,5 @@ export default {
   around: 'Light in the room',
   solid: 'Visibility of the tree',
 
-  real: 'How the lights hang on your real tree is set elsewhere:',
+  real: 'This is your real tree. How it looks and how its lights hang is set here:',
 };
