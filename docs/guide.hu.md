@@ -59,7 +59,7 @@ A változás azonnal látszik, a valódi fán is. A **Véletlen elrendezés** ug
 
 ![A képernyőn látható fa panel a kész fákkal](pictures/guide-tree.hu.jpg)
 
-A 3D-s kép más fákat is meg tud jeleníteni. A panel a képen lévő fenyő gombbal vagy a **Beállítások → A képernyőn látható fa** ponttal nyitható meg. A fák sora oldalra húzható, a kiválasztott fa akkor vált a képen, amikor kinőtt, és ami éppen megy, az folytatódik, az éppen írt effekt is. A többi beállítás a **Részletek** alatt van. Az itteni beállítások csak a képet módosítják, a valódi fát soha.
+A 3D-s kép más fákat is meg tud jeleníteni. A panel a képen lévő fenyő gombbal vagy a **Beállítások → A képernyőn látható fa** ponttal nyitható meg. A fák sora oldalra húzható, koppintásra a kiválasztott fa kerül a képre, amint megnőtt, és ami éppen megy, az folytatódik, az éppen írt effekt is. A többi beállítás a **Részletek** alatt van. Az itteni beállítások csak a képet módosítják, a valódi fát soha.
 
 - **Kész fák:** a felmért nappali fa, Matt Parker fája és további kilenc, eltérő alakkal, mérettel és füzérelrendezéssel. Ha van beállított füzér, a **Saját fa** az első.
 - **Fafajta:** Nordmann-fenyő, karcsú fenyő, ezüstfenyő vagy **Csak a fények**. Az utóbbin látszik a legjobban, hogyan mozog egy effekt a térben. A gömbdíszek kikapcsolhatók.

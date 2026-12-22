@@ -125,7 +125,7 @@ const STILLS = [
 ];
 /** Only the tree and the name, for a link in a chat. The page allows no styles from outside, but these are its own elements. */
 const BARE = `document.querySelector('#full').click();
-  for (const e of document.querySelectorAll('.controls, .corner, #now, #elsewhere')) e.style.display = 'none';
+  for (const e of document.querySelectorAll('.controls, .corner, .playing-now, #elsewhere')) e.style.display = 'none';
   Object.assign(document.querySelector('.title').style, { left: '610px', top: '195px', right: '20px' });
   Object.assign(document.querySelector('h1').style, { fontSize: '96px', maxWidth: '500px', lineHeight: 1.05 });
   view3d.lookFrom([3.75, 1.25, 2.65], [1.55, 0.98, 0.45])`;
