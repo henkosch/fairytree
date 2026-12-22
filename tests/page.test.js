@@ -37,7 +37,7 @@ test('a profile is its effect with other settings, also after the effect has cha
 test('every tool of the menu loads, and has its texts', async () => {
   globalThis.matchMedia = () => ({ matches: false, addEventListener() {} });
   const all = Object.fromEntries(['tree', 'setup', 'scan', 'timetable', 'clips'].map(ability => [ability, true])), offered = panels.offered(all);
-  assert.deepEqual(offered.map(p => p.id).sort(), fs.readdirSync(path.join(WEB, 'app', 'panels')).map(f => f.replace('.js', '')).sort());
+  assert.deepEqual(offered.map(p => p.id).sort(), fs.readdirSync(path.join(WEB, 'app', 'panels')).filter(f => f.endsWith('.js')).map(f => f.replace('.js', '')).sort());
   for (const p of offered) {
     const { title, open } = await panels.load(p, i18n.need);
     assert.ok(i18n.has(title) && typeof open === 'function', p.id);

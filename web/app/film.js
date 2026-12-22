@@ -9,6 +9,7 @@ export const canFilm = canvas => !!canvas?.captureStream && !!kind();
 
 /** Films for so many seconds: { video, ending }, or null if `signal` ended it before. */
 export async function film(canvas, seconds, signal) {
+  if (signal?.aborted) return null;
   const camera = new MediaRecorder(canvas.captureStream(30), { mimeType: kind(), videoBitsPerSecond: 10e6 });
   const chunks = [];
   camera.ondataavailable = ev => chunks.push(ev.data);

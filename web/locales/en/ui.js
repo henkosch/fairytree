@@ -38,7 +38,8 @@ export default {
   film_save: 'Save the video',
   film_sending: 'The server is making it small …',
   film_kept: 'This is the card\'s video now: {title}.',
-  film_not_kept: 'The server could not keep it on the card: it needs ffmpeg for that. You can save it here.',
+  film_not_kept: 'The server could not keep it on the card. Try it again, or save it here.',
+  film_no_ffmpeg: 'To keep it on the card, the server needs ffmpeg. You can save it here.',
   film_cannot: 'This browser cannot record the picture. The newest Chrome, Edge, Safari and Firefox can.',
 
   effects: 'Effects',

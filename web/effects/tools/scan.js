@@ -6,35 +6,48 @@ import { allLeds, bulbId, geo, onNewTree } from '../lib/tree.js';
 // A cycle starts with four slots, on, off, on, off, to find the start. Then
 // come as many bits as the number of LEDs needs, and one for parity, each
 // followed by its opposite so the camera's changing exposure does not matter.
-// It runs on the PC's clock, so the strings' players stay in step.
 export const SCAN = { slot_s: 0.25, level: [80, 80, 80] };
-/** The code of the tree in use: its bits, the slots of a cycle, and every LED's bits. */
-export let SCAN_BITS, SCAN_SLOTS, scanCodes;
-function makeCodes() {
-  const numberBits = Math.max(1, Math.ceil(Math.log2(allLeds.length)));
-  SCAN_BITS = numberBits + 1;
-  SCAN_SLOTS = 4 + 2 * SCAN_BITS;
-  scanCodes = allLeds.map((_, id) => {
-    const bits = Array.from({ length: numberBits }, (_, b) => (id >> b) & 1);
-    return [...bits, bits.reduce((a, b) => a ^ b, 0)];
+
+/** The code for a number of LEDs: its bits, the slots of a cycle, and every LED's bits. */
+export function codeFor(count) {
+  const numberBits = Math.max(1, Math.ceil(Math.log2(count))), bits = numberBits + 1;
+  const codes = Array.from({ length: count }, (_, id) => {
+    const number = Array.from({ length: numberBits }, (_, b) => (id >> b) & 1);
+    return [...number, number.reduce((a, b) => a ^ b, 0)];
+  });
+  return { bits, slots: 4 + 2 * bits, codes };
+}
+/** Whether an LED is lit in a slot of the cycle. */
+export function litIn(code, id, slot) {
+  if (slot < 4) return slot % 2 === 0;
+  return code.codes[id][(slot - 4) >> 1] === (slot % 2 === 0 ? 1 : 0);
+}
+
+let code;              // of the tree in use
+const makeCode = () => { code = codeFor(allLeds.length); };
+makeCode();
+onNewTree(makeCode);
+
+// Marking the turns by hand: one bright LED, the marks set before it, the
+// first LED in green, and the rest of the string faint, to see where it runs.
+function mark(p) {
+  const [string, at] = p.point, marks = p.marks?.[p.string - 1] || [];
+  return geo(p).map((_, i) => {
+    if (p.string === string && i === at) return [255, 255, 255];
+    if (marks.includes(i)) return [120, 60, 0];
+    if (p.string !== string) return [0, 0, 0];
+    return i === 0 ? [0, 60, 0] : [0, 0, 7];
   });
 }
-makeCodes();
-onNewTree(makeCodes);
-/** Whether LED i of a string is lit at a time, in seconds. */
-export function scanLit(time, string, i, slotS = SCAN.slot_s) {
-  const slot = mod(Math.floor(time / slotS), SCAN_SLOTS);
-  if (slot < 4) return slot % 2 === 0;
-  const bit = scanCodes[bulbId({ string }, i)][(slot - 4) >> 1];
-  return (slot - 4) % 2 === 0 ? bit === 1 : bit === 0;
-}
+
 function scan(t, p) {
-  const now = Date.now() / 1000;
-  return geo(p).map((_, i) => (scanLit(now, p.string, i, p.slot_s) ? p.level.slice() : [0, 0, 0]));
+  if (p.point) return mark(p);
+  const slot = mod(Math.floor(t / p.slot_s), code.slots);
+  return geo(p).map((_, i) => (litIn(code, bulbId(p, i), slot) ? p.level.slice() : [0, 0, 0]));
 }
 
 export default {
   id: 'scan',
-  defaults: SCAN,
+  defaults: SCAN,          // and { point: [string, LED], marks: [[LED, ...], ...] } for marking
   colors: scan,
 };

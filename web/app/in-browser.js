@@ -119,6 +119,7 @@ export function inBrowser() {
     },
     async timetable() { refuse('no server'); },
     layout: async () => null,
+    scan: null,
     async saveClip() { refuse('no server'); },
     async signOut() { refuse('no server'); },
   };

@@ -75,10 +75,15 @@ const state = () => ({
   strings: tree ? tree.state() : [], clips: ownClips(),
 });
 
-const scan = openScan(store, layout => {
-  store.write('layout', layout); tree?.setLayout(layout);
+/** LEDs on each string: what the lights say, else what the layout has. */
+function ledsNow() {
+  const placed = (store.read('layout') || livingRoom).strings.map(s => s.points.length);
+  return tree ? tree.state().map((s, i) => s.leds || placed[i] || 100) : placed;
+}
+const scan = openScan(store, { show, find, ledsNow, setLayout(layout) {
+  tree?.setLayout(layout);
   useTree(layout).then(() => flashing.useTree(layout));
-});
+} });
 
 /** Profiles and recipes: shows of the owner's own, whose clips stay in the data folder. */
 const ownIds = () => [...book.profiles(), ...book.recipes()].map(x => x.id);
@@ -218,7 +223,7 @@ async function answer(req, res) {
   }
   if (file === '/sign-in') { res.writeHead(303, { Location: './' }); return res.end(); }
 
-  if (file.startsWith('/api/scan/')) return scan(req, res, file.slice(10), url);
+  if (file.startsWith('/api/scan/')) return scan.answer(req, res, file.slice(10), url);
   if (file.startsWith('/api/')) {
     const request = API[`${req.method} ${file.slice(5)}`];
     return request ? request(req, res, url) : send(res, 404, { error: 'unknown' });
@@ -264,7 +269,7 @@ let ending = false;
 for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(signal, async () => {
   if (ending) return;
   ending = true;
-  program.close(); show.close(); lights.close();
+  scan.close(); program.close(); show.close(); lights.close();
   await tree?.close();
   process.exit(0);
 });

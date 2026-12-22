@@ -1,0 +1,40 @@
+/* The documents: those for people who use the program are in English and in
+ * Hungarian, built alike, and no link leads nowhere. */
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import test from 'node:test';
+
+const ROOT = path.join(import.meta.dirname, '..');
+/** For those who write code; English is enough. */
+const FOR_PROGRAMMERS = ['CHANGELOG.md', 'AGENTS.md', 'CLAUDE.md', 'docs/architecture.md', 'docs/drivers.md', 'docs/effects.md'];
+/** Linked already, written on branches that are not here yet. Empty by the release. */
+const COMING = ['docs/install.md', 'docs/install.hu.md', 'docs/scanning.md', 'docs/scanning.hu.md', 'docs/effects.md'];
+
+const documents = ['', 'docs'].flatMap(dir => fs.readdirSync(path.join(ROOT, dir)).filter(f => f.endsWith('.md')).map(f => (dir ? dir + '/' : '') + f));
+const read = file => fs.readFileSync(path.join(ROOT, file), 'utf8').replace(/^(```|~~~)[^]*?^\1/gm, '').replace(/^(?: {4}|\t).*$/gm, '');
+const twin = file => file.replace(/(\.hu)?\.md$/, (_, hu) => (hu ? '.md' : '.hu.md'));
+const headings = file => [...read(file).matchAll(/^(#+)\s+(.+?)\s*$/gm)].map(([, level, text]) => ({ level: level.length, text }));
+/** As GitHub names them for links. */
+const anchors = file => headings(file).map(h => h.text.replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu, '').replace(/\s/g, '-'));
+const links = file => [...read(file).replace(/`[^`\n]*`/g, '').matchAll(/\]\(<?([^)\s>]+)>?(?:\s+"[^"]*")?\)/g)].map(m => m[1]).filter(to => !/^[a-z]+:/i.test(to));
+
+for (const file of documents) {
+  if (!FOR_PROGRAMMERS.includes(file)) test(`${file} has its twin in the other language`, () => {
+    const other = twin(file);
+    assert.ok(documents.includes(other), `${other} is missing`);
+    assert.deepEqual(headings(other).map(h => h.level), headings(file).map(h => h.level), `not the same headings:\n${headings(file).map(h => h.text).join('\n')}\n---\n${headings(other).map(h => h.text).join('\n')}`);
+    assert.ok(links(file).includes(path.basename(other)), `no link to ${other}`);
+  });
+
+  test(`the links in ${file} lead somewhere`, () => {
+    for (const link of links(file)) {
+      const [to, anchor] = link.split('#'), target = to ? path.posix.join(path.posix.dirname(file), decodeURIComponent(to)) : file;
+      if (COMING.includes(target) && !fs.existsSync(path.join(ROOT, target))) continue;
+      assert.ok(fs.existsSync(path.join(ROOT, target)), link);
+      if (anchor) assert.ok(anchors(target).includes(decodeURIComponent(anchor)), `${link}: there is no such heading`);
+      // From a Hungarian text on to Hungarian ones; only the switch at the top leads across.
+      if (file.endsWith('.hu.md') && target !== twin(file) && target.endsWith('.md') && !target.endsWith('.hu.md')) assert.ok(!documents.includes(twin(target)), `${link}: there is a Hungarian one`);
+    }
+  });
+}
