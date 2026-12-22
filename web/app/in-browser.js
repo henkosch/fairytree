@@ -31,7 +31,7 @@ export function inBrowser() {
     brightness: kept.get('brightness'), flashing: kept.get('flashing'),
     favourites: book.group().shows, groups: book.groups(), profiles: book.profiles(), recipes: book.recipes(),
     rotate: book.rotation().on, group: book.rotation().group,
-    next_s: book.rotation().on ? Math.max(0, Math.round((next - Date.now()) / 1000)) : null,
+    next_s: book.rotation().on ? Math.max(0, Math.round((next - Date.now()) / 1000)) : null, by_timetable: false,
     stopped, timetable: null, players: false, password: false, strings: [], clips: {}, answers: true,
   });
   const changed = () => tell(state());
@@ -53,11 +53,11 @@ export function inBrowser() {
     clearTimeout(timer);
     if (!book.rotation().on) return;
     next = Date.now() + wait;
-    timer = setTimeout(() => {
-      const id = nextOf(book.group(book.rotation().group).shows.filter(allowed), recent);
-      if (id && kept.get('show').id !== null) play(id);
-      turn(); changed();
-    }, wait);
+    timer = setTimeout(() => { if (kept.get('show').id !== null) another(); turn(); changed(); }, wait);
+  }
+  function another() {
+    const id = nextOf(book.group(book.rotation().group).shows.filter(allowed), recent);
+    if (id) play(id);
   }
   /** Whether this browser really keeps what was just saved. If not, a new one is not there either. */
   function mustBeStored(saved, isNew) { if (stored) return; if (isNew) book.remove(saved); changed(); refuse('not stored'); }
@@ -97,6 +97,7 @@ export function inBrowser() {
       turn(on && !book.group(group).shows.includes(kept.get('show').id) ? 0 : undefined);
       changed();
     },
+    async next() { if (!book.rotation().on) return; stopped = null; another(); turn(); changed(); },
     async saveProfile(profile) {
       const before = kept.get('show'), on = before.id === null ? null : find(before.id), settings = on && { ...settingsOf(on), ...before.params };
       const saved = book.saveProfile(profile) ?? refuse('name'), now = find(saved);
