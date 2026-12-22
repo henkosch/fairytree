@@ -53,7 +53,9 @@ export function open(box, { connection, view, page, t }) {
   const isOurs = f => draft.strings.some(s => s.address && (lights(s) === lights(f) || sameId(f.id, s.id)));
 
   // ------------------------------------------------------------ the 3D tree
-  let overlay = false, timer = 0;
+  let timer = 0;
+  /** While the wires are in the picture they have the screen, and their own name. */
+  const lent = { name: () => t('setup.picture'), left: () => page.ownTree() }, restore = () => { if (page.borrowing() === lent) page.borrow(null); };
   /** The tree as it was answered so far, unless a measured one is kept. */
   function preview() {
     clearTimeout(timer);
@@ -61,18 +63,10 @@ export function open(box, { connection, view, page, t }) {
     timer = setTimeout(() => {
       if (!draft) return;
       view.setLayout(naturalTree({ leds: draft.strings.map(s => s.leds || UNKNOWN_LEDS), ...draft.wound }));
-      overlay = true;
+      page.borrow(lent);
       view.play(WIRE, {}, { at: view.seconds(), blend: 0.3 });
     }, 120);
   }
-  async function restore() {
-    if (!overlay) return;
-    overlay = false;
-    await page.ownTree();
-    const { effect, params } = page.current();
-    view.play(effect, params, { at: view.seconds() });
-  }
-  const unwatch = page.watch(() => { if (overlay) view.play(WIRE, {}, { at: view.seconds(), blend: 0 }); });
 
   // -------------------------------------------------------------- the lights
   async function search() {
@@ -217,7 +211,8 @@ export function open(box, { connection, view, page, t }) {
     const strings = draft.strings.map(({ kind, asked, guessed, tree, ...string }) => string);
     try {
       const now = await connection.setup.save({ revision: draft.revision, strings, ...(strings.length && !draft.keep ? { wound: draft.wound, anew: draft.anew } : {}) });
-      draft = null; overlay = true;                     // the new layout goes up
+      draft = null;
+      if (page.borrowing() !== lent) page.ownTree();    // else it goes up when the picture is given back
       if (closed) return;
       const exact = now.measured && !now.unmeasured.length;
       if (!strings.some(isReal) || exact || !connection.can.scan) return page.leave();
@@ -314,5 +309,5 @@ export function open(box, { connection, view, page, t }) {
       if (!draft.strings.length) search();
     } catch (e) { if (!closed) { warning.textContent = t('setup.no_answer'); warning.hidden = false; box.append(warning); } }
   })();
-  return () => { closed = true; drafts[mine] = draft; clearTimeout(timer); unwatch(); restore(); style.remove(); };
+  return () => { closed = true; drafts[mine] = draft; clearTimeout(timer); restore(); style.remove(); };
 }

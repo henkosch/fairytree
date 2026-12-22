@@ -21,24 +21,25 @@ function seenColours(seen, sizes) {
   return { id: 'scan-seen', defaults: {}, leds: sizes, colors: (t, p) => pictures[p.string - 1] };
 }
 
+/** The videos on their way, by the tree they are for. They go on when somebody goes to another place meanwhile. */
+const ways = {};                 // tree -> { files: file -> { part, waiting }, wrong, tell }
+
 export function open(box, { connection, view, page, t }) {
   const scan = connection.scan;
   const button = (key, onclick, className) => plain(t(key), onclick, className);
   const style = document.head.appendChild(el('link', { rel: 'stylesheet', href: new URL('./scan/scan.css', import.meta.url).href }));
 
   let state = null, closed = false, timer = 0, said = '';
-  const sending = new Map();                   // the videos this page is sending: file -> { part, waiting, problem }
+  const sending = ways[page.state()?.tree ?? ''] ??= { files: new Map(), wrong: [], tell: null };
+  sending.tell = sent => (sent ? poll() : draw());
   const problem = e => { said = t(REFUSED[e?.word] || 'scan.no_answer'); draw(); };
 
   // ------------------------------------------------- what the 3D tree shows
-  let overlay = null, shownMap = null;         // our own picture on it, over whatever the page plays; and the last map it was of
-  function paint(effect) { overlay = effect; if (effect) view.play(effect, {}, { at: view.seconds(), blend: 0.3 }); else { const { effect: own, params } = page.current(); view.play(own, params, { at: view.seconds() }); } }
-  const unwatch = page.watch(() => { if (overlay) paint(overlay); });
-  async function backToOwn() {
-    await page.ownTree();
-    paint(null);
-    draw();
-  }
+  // Our own picture on it, over whatever the page plays; and the last map it was of.
+  let called = 'scan.map_picture', shownMap = null;
+  const lent = { name: () => t(called), left: () => { page.ownTree(); draw(); } }, showing = () => page.borrowing() === lent;
+  function paint(effect, name) { called = name; page.borrow(lent); view.play(effect, {}, { at: view.seconds(), blend: 0.3 }); }
+  function backToOwn() { if (showing()) page.borrow(null); else { page.ownTree(); draw(); } }
   /** A new map shows by itself, once. */
   async function showMap(again) {
     if (!state.map || closeHand || (state.map.id === shownMap && !again)) return;
@@ -47,7 +48,7 @@ export function open(box, { connection, view, page, t }) {
       const { layout, seen } = await scan.map();
       if (closed || shownMap !== wanted) return;
       view.setLayout(layout);
-      paint(seenColours(seen, layout.strings.map(s => s.points.length)));
+      paint(seenColours(seen, layout.strings.map(s => s.points.length)), 'scan.map_picture');
     } catch (e) { shownMap = null; }
     draw();
   }
@@ -62,7 +63,7 @@ export function open(box, { connection, view, page, t }) {
     } catch (e) { said = t('scan.no_answer'); }
     if (closed) return;
     draw();
-    const busy = sending.size || state?.solving !== null || state?.videos.some(v => ['waiting', 'reading'].includes(v.state));
+    const busy = sending.files.size || state?.solving !== null || state?.videos.some(v => ['waiting', 'reading'].includes(v.state));
     timer = setTimeout(poll, busy ? 1000 : 3000);
   }
   async function change(what, body) {
@@ -71,20 +72,20 @@ export function open(box, { connection, view, page, t }) {
   }
   document.addEventListener('visibilitychange', poll);
 
-  async function add(files) {
-    said = '';
-    for (const file of files) sending.set(file, { part: 0, waiting: false });
+  async function add(chosen) {
+    const { files } = sending, runs = files.size > 0;
+    said = ''; sending.wrong = [];
+    for (const file of chosen) files.set(file, { part: 0, waiting: false });
     draw();
-    for (const file of files) {                // one after the other: a phone's Wi-Fi is slow enough for one
-      const own = sending.get(file);
+    if (runs) return;
+    for (const [file, own] of files) {         // one after the other: a phone's Wi-Fi is slow enough for one
       try {
         if (!file.size) throw Object.assign(new Error(), { word: 'empty' });
         if (file.type && !file.type.startsWith('video/')) throw Object.assign(new Error(), { word: 'no_video' });
-        await scan.send(file, (part, waiting) => { Object.assign(own, { part, waiting }); draw(); });
-      } catch (e) { said = `${file.name}: ${t(REFUSED[e.word] || 'scan.not_sent')}`; }
-      sending.delete(file);
-      if (closed) return;
-      await poll();
+        await scan.send(file, (part, waiting) => { Object.assign(own, { part, waiting }); sending.tell?.(); });
+      } catch (e) { sending.wrong.push([file.name, REFUSED[e.word] || 'scan.not_sent']); }
+      files.delete(file);
+      await sending.tell?.(true);
     }
   }
 
@@ -112,8 +113,8 @@ export function open(box, { connection, view, page, t }) {
   /** It worked: that is worth a word, for the tree goes on as before. */
   const placed = el('p', { className: 'scan-done', role: 'status', hidden: true });
   function onTree(on, byHand = false) { placed.hidden = !on; placed.textContent = on ? t(byHand ? 'scan.done_by_hand' : 'scan.done') : ''; if (on) placed.scrollIntoView({ block: 'nearest' }); }
-  const useIt = button('scan.use', async () => { if (await change('use')) { await backToOwn(); onTree(true); } }, 'plain scan-main');
-  const look = button('scan.look', () => (overlay ? backToOwn() : showMap(true))), back = button('scan.back', async () => { if (await change('back')) { await backToOwn(); onTree(true); } });
+  const useIt = button('scan.use', async () => { if (await change('use')) { backToOwn(); onTree(true); } }, 'plain scan-main');
+  const look = button('scan.look', () => (showing() ? backToOwn() : showMap(true))), back = button('scan.back', async () => { if (await change('back')) { backToOwn(); onTree(true); } });
   mirror.append(el('p', {}, t('scan.mirror')), el('div', { className: 'row' },
     // In front, from the first light on: to the left is clockwise seen from above.
     button('scan.mirror_left', () => settle(true)), button('scan.mirror_right', () => settle(false))));
@@ -126,9 +127,10 @@ export function open(box, { connection, view, page, t }) {
   const hand = el('details', {}, el('summary', {}, t('scan.hand_title'))), handBox = el('div');
   hand.append(handBox);
   hand.ontoggle = () => {
-    closeHand?.(); closeHand = null;
-    if (hand.open && state) closeHand = byHand(handBox, { leds: state.leds, wound: state.wound, change, t, button, show(layout, effect) { if (layout) view.setLayout(layout); paint(effect); },
-      async done(used) { hand.open = false; if (!used) await change('pattern', { on: false }); await backToOwn(); onTree(used, true); } });
+    // Closed without "Done" or "Stop": the one light goes out, too.
+    if (closeHand) { closeHand(); closeHand = null; scan.change('pattern', { on: false }).catch(() => {}); if (showing()) backToOwn(); }
+    if (hand.open && state) closeHand = byHand(handBox, { leds: state.leds, wound: state.wound, change, t, button, show(layout, effect) { if (layout) view.setLayout(layout); paint(effect, 'scan.hand_picture'); },
+      async done(used) { closeHand(); closeHand = null; hand.open = false; if (!used) await change('pattern', { on: false }); backToOwn(); onTree(used, true); } });
   };
   box.append(el('p', { className: 'note' }, t('scan.intro')), missing, trouble, placed, pattern, film, map, hand);
 
@@ -139,7 +141,7 @@ export function open(box, { connection, view, page, t }) {
   }
   function draw() {
     if (closed) return;
-    trouble.textContent = said; trouble.hidden = !said;
+    trouble.textContent = [said, ...sending.wrong.map(([name, key]) => `${name}: ${t(key)}`)].filter(Boolean).join(' '); trouble.hidden = !trouble.textContent;
     for (const b of box.querySelectorAll('section button')) b.disabled = !state;
     if (!state) return;
     missing.hidden = state.ffmpeg !== false;
@@ -152,8 +154,8 @@ export function open(box, { connection, view, page, t }) {
     advice.textContent = t(NEXT[state.next]); advice.hidden = !!state.map?.poor;      // more videos do not help then
     startOver.hidden = !state.videos.length;
 
-    const total = state.leds.reduce((a, n) => a + n, 0), mine = [...sending].map(([file, { part: p, waiting }]) => row(file.name, t(waiting ? 'scan.waits' : 'scan.sending', { part: percent(p) }), p, null));
-    const names = new Set([...sending.keys()].map(f => f.name + f.size));
+    const total = state.leds.reduce((a, n) => a + n, 0), mine = [...sending.files].map(([file, { part: p, waiting }]) => row(file.name, t(waiting ? 'scan.waits' : 'scan.sending', { part: percent(p) }), p, null));
+    const names = new Set([...sending.files.keys()].map(f => f.name + f.size));
     videos.replaceChildren(...state.videos.filter(v => v.state !== 'sending' || !names.has(v.name + v.size)).map((v, i) => {
       const text = { sending: () => t('scan.half', { part: percent(v.have / v.size) }), waiting: () => t(state.ffmpeg === false ? 'scan.waits_ffmpeg' : 'scan.queued'), reading: () => t('scan.reading'),
         failed: () => t(VIDEO[v.problem] || VIDEO.failed),
@@ -175,18 +177,17 @@ export function open(box, { connection, view, page, t }) {
     mirror.hidden = m?.mirror !== 'ask' || m.used; told.hidden = m?.mirror !== 'told';
     direction.textContent = t(m?.clockwise ? 'scan.told_left' : 'scan.told_right');
     useIt.hidden = !m || m.used || !mirror.hidden; useIt.disabled = !m || m.old;
-    look.hidden = !m; look.textContent = t(overlay ? 'scan.look_away' : 'scan.look');
+    look.hidden = !m; look.textContent = t(showing() ? 'scan.look_away' : 'scan.look');
     back.hidden = !state.before;
   }
   draw(); poll();
 
   return () => {
-    closed = true;
+    closed = true; sending.tell = null;
     clearTimeout(timer); document.removeEventListener('visibilitychange', poll);
     // The one white light is only for marking; the blinking pattern stays on for filming.
     if (closeHand) { closeHand(); scan.change('pattern', { on: false }).catch(() => {}); }
-    unwatch();
-    if (overlay) backToOwn();
+    if (showing()) page.borrow(null);
     style.remove();
   };
 }

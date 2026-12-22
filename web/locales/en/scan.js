@@ -57,6 +57,8 @@ export default {
   no_space: 'The computer that runs the tree has no room left for it.',
   not_sent: 'It could not be sent. Pick it again and it goes on from there.',
 
+  map_picture: 'The map from the videos',
+  hand_picture: 'The turns you mark',
   map_title: '3. The map',
   no_map: 'No map from videos yet.',
   solving: 'Working out where the lights are: {part}',
