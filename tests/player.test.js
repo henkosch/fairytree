@@ -43,7 +43,7 @@ test('tuning shows at once, and a show that does not work changes nothing', asyn
   show(tree, 'nonsense');
   await pause(300);
   assert.equal(picture(lamp)[RED], 52);
-  await eventually('still playing', () => flowing(lamp), 3000);
+  await eventually('still playing', () => flowing(lamp));
 });
 
 test('the brightness glides, but a measuring pattern is as bright as it says', async () => {

@@ -2,8 +2,11 @@
  * send requests here, so every request must come from our own page (or from a
  * program), under a name that can only mean this computer.
  */
+import { createHash } from 'node:crypto';
+import fs from 'node:fs';
 import net from 'node:net';
 import os from 'node:os';
+import path from 'node:path';
 
 const MB = 1e6;
 /** The largest body in bytes. Only videos are large; everything else is small JSON. */
@@ -11,9 +14,14 @@ const LARGEST = { '/api/clip': 50 * MB, '/api/scan/upload': 4000 * MB };
 const LARGEST_OTHER = 0.1 * MB;
 const NOT_JSON = new Set([...Object.keys(LARGEST), '/sign-in']);
 
+// The one thing written into the page: what 'magic-fairy-tree' means in an effect
+// somebody wrote. The browser takes it only if it is exactly this.
+const [, map] = /<script type="importmap">([^]*?)<\/script>/.exec(fs.readFileSync(path.join(import.meta.dirname, '..', 'web', 'index.html'), 'utf8'));
+const MAP_HASH = createHash('sha256').update(map.replace(/\r\n/g, '\n')).digest('base64');
+
 export const HEADERS = {
   // Everything the page uses comes from here, and no script is written into it.
-  'Content-Security-Policy': "default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'",
+  'Content-Security-Policy': `default-src 'self'; script-src 'self' 'sha256-${MAP_HASH}'; img-src 'self' data: blob:; media-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'`,
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'same-origin',
   'Cross-Origin-Resource-Policy': 'same-origin',

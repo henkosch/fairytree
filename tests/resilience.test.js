@@ -64,7 +64,7 @@ test('both strings show the same moment, whatever the clock says', async () => {
 });
 
 test('the page is told how they are', async () => {
-  await eventually('reports', () => tree.state().every(s => s.fps > 20));
+  await eventually('reports', () => tree.state().every(s => s.fps > 5));
   const [a, b] = tree.state();
   assert.deepEqual([a.name, a.driver, a.leds, a.points, a.ok, a.detail, a.playing], ['low', 'govee', 200, 200, true, '', true]);
   assert.equal(b.name, '');

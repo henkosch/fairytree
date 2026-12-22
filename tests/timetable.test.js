@@ -68,7 +68,7 @@ function made(files = {}, when = '2026-12-22T17:00') {
   const time = { wall: at(when), clock: 1000 };
   const store = { read: name => structuredClone(files[name] ?? { favourites: { groups: [{ id: 'favourites', shows: ['candles', 'aurora', 'snow', 'galaxy'] }] }, timetable: { slots: [] }, show: null }[name]), write: (name, value) => { files[name] = structuredClone(value); } };
   const book = openBook({ groups: store.read('favourites'), profiles: [] }, { find, shows, save: () => store.write('favourites', book.kept()) });
-  const show = openShow(store, find, () => time.wall);
+  const show = openShow(store, find, { wall: () => time.wall });
   const lights = { percent: 100, allowed: true, glide: 0, brightness: () => lights.percent, flashing: () => lights.allowed, setBrightness(v, s) { lights.percent = v; lights.glide = s; } };
   const program = openProgram({ store, show, book, lights, find, isMeasuring, wall: () => time.wall, clock: () => time.clock });
   open.push(program);
@@ -271,7 +271,7 @@ test('the scan pattern after a restart: only while somebody may still be filming
   const files = { ...evening.files, 'scans/pattern': { before } };
   const after = when => {
     const f = structuredClone(files), store = { read: name => structuredClone(f[name] ?? null), write: (name, value) => { f[name] = value; } };
-    const show = openShow(store, find, () => at(when));
+    const show = openShow(store, find, { wall: () => at(when) });
     endOldPattern(store, show, find, () => at(when));
     show.close();
     return [show.get().id, f];
@@ -432,6 +432,8 @@ test('nothing that flashes comes by itself when it is not wanted', () => {
   tree.program.tick();
   assert.notEqual(tree.id(), 'p-new');
   assert.equal(tree.program.state().stopped, 'p-new', 'and it is said');
+  tree.program.pick('snow', {}); tree.program.another();
+  assert.deepEqual([tree.id() !== 'snow', tree.program.state().stopped], [true, null], 'what is gone did not flash');
   setOwn({});
   tree.lights.allowed = true; tree.program.pick('disco', {});
   tree.lights.allowed = false; tree.program.tick();

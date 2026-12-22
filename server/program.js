@@ -107,11 +107,16 @@ export function openProgram({ store, show, book, lights, find, isMeasuring = () 
     later();
   }
 
-  /** Something that flashes is on and must not be. */
-  function replace() {
+  /** What is on cannot stay: another one takes its place. */
+  function another() {
     const taking = turns(), { id } = show.get();
     if (taking) turn(taking.group);
     if (show.get().id === id) show.set(FIRST);
+    return id;
+  }
+  /** Something that flashes is on and must not be. */
+  function replace() {
+    const id = another();
     stopped = { id, at: clock() };
     log('flashes, taken off:', id);
   }
@@ -200,7 +205,7 @@ export function openProgram({ store, show, book, lights, find, isMeasuring = () 
       // Starting on something that is not in the group: switch right away.
       if (poolOf(group).includes(show.get().id)) later(); else if (show.get().id !== null) turn(group, FADE_S);
     },
-    replace,
+    another, replace,
 
     // ---------------------------------------------------------- the timetable
     /** All slots, or one to be added or changed (`slot`) or removed (its id), so

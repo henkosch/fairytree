@@ -25,6 +25,7 @@ import { HEADERS, refusal } from './server/guard.js';
 import { failed, send, sendFile, jsonBody } from './server/http.js';
 import { isBrightness, openLights } from './server/lights.js';
 import { hide, log, logTo, recentLog } from './server/log.js';
+import { openOwnEffects } from './server/own-effects.js';
 import { layoutFor } from './server/places.js';
 import { openProgram } from './server/program.js';
 import { endOldPattern, openScan } from './server/scan.js';
@@ -62,18 +63,26 @@ goFirst();
 /** Everything here is worked out on the owner's own tree, as far as it can be used. */
 const useTree = layout => load(layout).catch(e => { log('this layout cannot be used:', e.message); return load(null); });
 await useTree(drawnOn);
+const written = openOwnEffects({ store, program: VERSION, layout: layoutNow, changed(id) {
+  tellCatalogue();
+  // What plays is drawn by the new one from now on, or by something else if it is gone.
+  if (show.get().id !== null && !find(show.get().id)) program.another();
+  else if (show.playing()?.effect === id) show.renewed();
+} });
 const own = { profiles: store.read('profiles'), recipes: store.read('recipes') };
 let marks = [];                  // ours that flash on this tree only
-setOwn(own);
+setOwn({ ...own, effects: written.shows() });
 const book = openBook({ groups: store.read('favourites'), ...own }, { find, shows, save(what) {
   if (what === 'groups') return store.write('favourites', book.kept());
   tellCatalogue();
   store.write(what, book[what]());
 } });
-const tellCatalogue = () => setOwn({ profiles: book.profiles(), recipes: book.recipes(), marks });
-const show = openShow(store, find);
+const tellCatalogue = () => setOwn({ profiles: book.profiles(), recipes: book.recipes(), effects: written.shows(), marks });
+const show = openShow(store, find, { codeOf: written.code });
 const lights = openLights(store);
-const flashing = openFlashing({ store, book, flashes, shows, isMeasuring, onMarks(ids) { marks = ids; tellCatalogue(); } });
+/** What somebody wrote never runs in this process, not even to be measured. */
+const measured = (id, ...how) => (written.has(id) ? written.measure(id, how[0]) : flashes(id, ...how));
+const flashing = openFlashing({ store, book, flashes: measured, shows, isMeasuring, onMarks(ids) { marks = ids; tellCatalogue(); } });
 flashing.useTree(drawnOn);
 endOldPattern(store, show, find);
 // Before the players start: they begin with what is due now.
@@ -82,7 +91,7 @@ const program = openProgram({ store, show, book, lights, find, isMeasuring });
 let tree = null;
 const state = () => ({
   version: VERSION, set_up: setUp, show: show.get(), shown_s: show.seconds(), brightness: lights.brightness(), flashing: lights.flashing(),
-  favourites: book.group().shows, groups: book.groups(), profiles: book.profiles(), recipes: book.recipes(), marks, ...program.state(), players: PLAYERS, password: !!store.read('settings').password,
+  favourites: book.group().shows, groups: book.groups(), profiles: book.profiles(), recipes: book.recipes(), ...written.state(), marks, ...program.state(), players: PLAYERS, password: !!store.read('settings').password,
   strings: tree ? tree.state() : [], clips: ownClips(),
 });
 
@@ -92,7 +101,7 @@ function newLayout() {
   if (JSON.stringify(layout) === JSON.stringify(drawnOn)) return;
   drawnOn = layout;
   tree?.setLayout(layout);
-  useTree(layout).then(() => flashing.useTree(layout));
+  useTree(layout).then(() => { flashing.useTree(layout); written.again(); });
 }
 /** LEDs on each string: what the lights say, else what the layout has. */
 function ledsNow() {
@@ -117,8 +126,8 @@ const setup = await openSetup({
   },
 });
 
-/** Profiles and recipes: shows of the owner's own, whose clips stay in the data folder. */
-const ownIds = () => [...book.profiles(), ...book.recipes()].map(x => x.id);
+/** Shows of the owner's own, whose clips stay in the data folder. */
+const ownIds = () => [...book.profiles(), ...book.recipes(), ...written.shows()].map(x => x.id);
 const isOwn = id => ownIds().includes(id);
 /** Which of them have a clip. */
 const ownClips = () => { const ids = ownIds(); return ids.length ? clipsOf(ids, store.folder('clips')) : {}; };
@@ -262,7 +271,7 @@ async function answer(req, res) {
   if (file === '/sign-in' && req.method === 'POST') return signIn(req, res, settings.password);
   if (!isSignedIn(req, settings.password)) {
     // The files that come with the program are no secret; everything else is.
-    const shipped = /\.(js|css|svg|png|jpg|mp4|woff2)$/.test(file) && !file.startsWith('/own-clips/');
+    const shipped = /\.(js|css|svg|png|jpg|mp4|woff2)$/.test(file) && !/^\/own-(clips|effects)\//.test(file);
     if (!shipped) return /^\/[^/]*$/.test(file) ? signInPage(req, res) : send(res, 401, { error: 'sign in first' });
   }
   if (file === '/sign-in') { res.writeHead(303, { Location: './' }); return res.end(); }
@@ -276,6 +285,8 @@ async function answer(req, res) {
   if (req.method !== 'GET') return send(res, 405, { error: 'method' });
   if (!FILE.test(file)) return send(res, 404, 'not found', 'text/plain');
   if (file.startsWith('/own-clips/')) return sendFile(req, res, path.join(store.folder('clips'), file.slice(11)));
+  const [, version, name] = /^\/own-effects\/(\w+)\/([\w-]+\.js)$/.exec(file) || [];
+  if (name) { const text = written.text(version, name); return text === undefined ? send(res, 404, 'not found', 'text/plain') : send(res, 200, text, 'text/javascript; charset=utf-8'); }
   return sendFile(req, res, path.join(WEB, file === '/' ? 'index.html' : file));
 }
 
@@ -313,7 +324,7 @@ let ending = false;
 for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(signal, async () => {
   if (ending) return;
   ending = true;
-  scan.close(); program.close(); show.close(); lights.close();
+  written.close(); scan.close(); program.close(); show.close(); lights.close();
   await tree?.close();
   process.exit(0);
 });

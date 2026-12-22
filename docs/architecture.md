@@ -87,6 +87,7 @@ Everything playable has an id: a built-in effect (`candles`), a profile (`p-...`
 - Profile: `{ id, name, effect, params, flashes }`, with only the changed parameters. What does not fit the effect any more is ignored. `flashes` is measured after saving. Until then `find()` says `measured: false`: when nothing may flash, such a show is not chosen by itself, but it is not taken off the tree either.
 - What is tuned on top of a show is told as changes to the show's own settings: for a profile, to the profile.
 - `web/app/book.js` has the rules for changing profiles, recipes and groups, for the server and the browser alike.
+- Own code effect: a file in `data/effects/`. Its chapter is below.
 - Recipe: `{ id, name, mood, layers: [...] }`. Data, not a program, so it is safe to take from anybody. Next chapter.
 
 ## Recipe: an effect made of layers
@@ -127,6 +128,18 @@ How recipes become shows (`web/app/recipes.js`):
 - In a link the recipe is one word: `#show=r-new&recipe=...`. It is checked like everything from outside.
 
 A building block is a file in `web/effects/blocks/`: `{ id, blend, strength, settings, paint(t, s, on) }`. It paints the light of one layer on the canvas `on` (`web/effects/blocks/canvas.js`), and must stay smooth over the whole range of its settings. Its texts are in `web/locales/<language>/lab.js`.
+
+## Own code effect: a file in `data/effects/`
+
+An effect module as above, without an `id`: `snow.js` is `own-snow`. It may also export `title` and `story`, a text or one for each language (`{ en, hu }`). How to write one: [AGENTS.md](../AGENTS.md).
+
+- **It is a program with full access to the computer.** It comes from that folder only; no request can bring one.
+- It imports `'magic-fairy-tree'` (`web/effects/helpers.js`) and files beside it that begin with an underscore, nothing else. In Node a hook knows that name (`player/effects.js`), in the browser the import map in `index.html`; its hash is in the security header.
+- `server/own-effects.js` looks into the folder every second. What is new is tried in a process of its own (`player/trial.js`): frames for a quarter of an hour, their time, whether it flashes. Only then does it get into the catalogue. The results are kept in `own_effects.json`, so nothing is tried twice.
+- From then on everybody gets the text that was tried, by its version: the players with the show (`code`), the pages from `own-effects/VERSION/FILE`. A broken edit changes nothing until the program is started again.
+- The server itself never runs any of it. It knows the settings, and has flashing measured by the trial.
+- In the state `effects` lists those that work, `broken` the rest: `{ file, line, message }`.
+- `helpers.js` may grow, but nothing leaves it: somebody's effect may use it.
 
 ## Driver: one kind of lights
 
@@ -203,6 +216,7 @@ The core keeps the pace, fades, brightness, retries and logging. The brightness 
 | `show.json` | what the tree shows: `{ id, params, since }`, and `last`: what was on before the lights went off |
 | `flashing.json` | which effects flash on this tree: `{ tree, done, flashing }`, `tree` being a hash of the layout |
 | `effects/` | own code effects |
+| `own_effects.json` | what trying them showed |
 | `clips/` | videos of own effects |
 | `scans/` | the phone scan: `list.json` with the videos in order, for each video a file with what was read from it, `map.json` with the last result, and `pattern.json` with what was on before the pattern. A video itself is deleted once it is read. |
 
@@ -268,6 +282,8 @@ What the server answers. Bodies and answers are JSON (a body needs `Content-Type
   favourites: ['candles', 'aurora'],     // the shows of the first group
   groups: [{ id: 'favourites', name: '', shows: ['candles', 'aurora'] }],   // no name: one of ours, the page has a text for it
   profiles: [{ id: 'p-1', name: 'Blue candles', effect: 'candles', params: {}, flashes: false }],
+  effects: [{ id: 'own-snow', file: 'snow.js', version: '3f2a…', titles: { en: 'Snow' }, stories: {}, flashes: false }],
+  broken: [{ file: 'rain.js', line: 12, message: 'drop is not defined' }],     // files in data/effects that cannot be used
   recipes: [{ id: 'r-1', name: 'My lake', mood: 'calm', layers: [{ block: 'rings', size: 1.5 }], flashes: false }],
   rotate: true, group: 'favourites',     // whether a group takes turns now, and which
   next_s: 95,                    // seconds until the next one; null when it does not rotate
@@ -375,4 +391,4 @@ What people need who use the program is in English and Hungarian: `install.md` a
 
 ## Tests
 
-`npm test` needs no lights, no internet and no ffmpeg (tests that need ffmpeg skip themselves without it). `npm run check` measures flicker, movement and speed of the effects, on any tree: `npm run check -- --tree 1x50,3x100`. `tests/frames.json` holds fingerprints of what every effect draws on our own tree, so a change that was not meant shows up.
+`npm test` needs no lights, no internet and no ffmpeg (tests that need ffmpeg skip themselves without it). `npm run check` measures flicker, movement and speed of the effects, on any tree: `npm run check -- --tree 1x50,3x100`. `npm run sheet -- NAME` draws pictures of them into a PNG file, without Chrome. `tests/frames.json` holds fingerprints of what every effect draws on our own tree, so a change that was not meant shows up.

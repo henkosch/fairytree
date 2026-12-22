@@ -55,7 +55,7 @@ const inStep = () => !treePlays() || !onlyHere;      // the screen and the tree 
 function meant(id, params) {
   if (id === null) return OFF;
   const show = find(id);
-  return show && { id, effect: show.effect, base: show.params, name: show.name, params: tidy(params, show.effect.defaults, { ...show.effect.defaults, ...show.params }) };
+  return show && { id, effect: show.effect, base: show.params, name: show.titles ? undefined : show.name, params: tidy(params, show.effect.defaults, { ...show.effect.defaults, ...show.params }) };
 }
 /** What plays is called: a recipe that is not saved yet has its name in itself. */
 const nameHere = () => here.name || (here.id === NEW && here.params.recipe?.name) || titleOf(here.id);
@@ -81,7 +81,7 @@ function choose(id) {
 }
 function remember(id, params) {
   const { [id]: was, ...tuned } = memory.get('tuned');
-  memory.set({ tuned: Object.keys(params).length && !find(id)?.name ? { ...tuned, [id]: params } : tuned });
+  memory.set({ tuned: Object.keys(params).length && (!find(id)?.name || find(id).titles) ? { ...tuned, [id]: params } : tuned });
 }
 /** New parameters for what plays, from the tuning panel. */
 function change(params) {
@@ -116,7 +116,9 @@ function follow(now) {
   const first = !state, before = state?.show.id ?? null; state = now;
   if (!lights?.held()) view.dim(state.brightness / 100);
   // The profile that plays was changed or removed, perhaps on another phone.
-  if (here.id !== null && !find(here.id)) { const { id } = here.effect; setHere(id, asShow(settings(here), find(id)), {}); }
+  if (here.id !== null && !find(here.id)) { const { id } = here.effect; if (find(id)) setHere(id, asShow(settings(here), find(id)), {}); }
+  // Somebody changed the program of the effect that plays: it goes on as the new one.
+  else if (here.id !== null && find(here.id).effect !== here.effect) setHere(here.id, here.params, { at: view.seconds() });
   else if (here.id !== null && !same(find(here.id).params, here.base)) setHere(here.id, here.params, {});
   const { id, params, seconds, fade_s } = state.show, show = meant(id, params);
   if (first && here.id === null && id === null) setHere(FIRST, {}, { at: 0 });
@@ -175,6 +177,10 @@ function redraw() {
     $('turnsNote').textContent = t(few && !rotating ? 'ui.turns_few' : 'ui.turns_every');
   }
   const count = cards.draw({ shows: shows(), mood, only: onlyFavourites && group ? group.shows : null, flashing: state?.flashing !== false, favourites, here: here.id, tree });
+  // Files in data/effects that cannot be used, for whoever is writing them.
+  const broken = (state?.broken || []).map(({ file, line, message }) => t(line ? 'ui.broken_line' : 'ui.broken', { file, line, message })).join('\n');
+  $('broken').hidden = !broken;
+  if ($('broken').textContent !== broken) $('broken').textContent = broken;
   $('none').hidden = count > 0;
   if (!count) $('none').textContent = t(!onlyFavourites || group?.id === 'favourites' ? 'ui.none_yet' : 'ui.group_empty');
   showPause();
@@ -244,7 +250,8 @@ function full(on) {
   else if (document.fullscreenElement) document.exitFullscreen().catch(nothing);
 }
 /** Nobody else has this profile: the link says what it is made of. */
-const linkOf = show => `${connection.can.clips ? PUBLIC : location.origin + location.pathname}#${toLink(show.effect.id, changed(settings(show), show.effect.defaults), show.name)}`;
+/** What only this server knows, an effect somebody wrote here, needs a link to it. */
+const linkOf = show => `${connection.can.clips && !find(show.effect.id)?.titles ? PUBLIC : location.origin + location.pathname}#${toLink(show.effect.id, changed(settings(show), show.effect.defaults), show.name)}`;
 async function share() {
   const url = linkOf(here), title = nameHere();
   if (navigator.share && matchMedia('(pointer: coarse)').matches) {

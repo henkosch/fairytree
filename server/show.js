@@ -9,8 +9,9 @@ import { log } from './log.js';
 export const FIRST = 'candles';
 const SAVE_AFTER_MS = 1000, FADE_S = 3;
 
-/** `find` tells what an id stands for, or null (web/app/catalogue.js). */
-export function openShow(store, find, wall = Date.now) {
+/** `find` tells what an id stands for, or null (web/app/catalogue.js); `codeOf`
+ * gives the text of an effect somebody wrote, which the players need. */
+export function openShow(store, find, { codeOf = () => undefined, wall = Date.now } = {}) {
   const kept = store.read('show'), known = id => !!find(id);
   let { id, params = {}, since, last = null } = kept && (kept.id === null || known(kept.id)) ? kept : { id: FIRST, since: new Date(wall()).toISOString() };
   // The computer's clock is used only here, once. From then on all players count
@@ -34,7 +35,7 @@ export function openShow(store, find, wall = Date.now) {
     /** For the players: an effect with all changes to its settings, and the show's start on their clock. */
     forPlayers() {
       const of = id === null ? null : find(id);
-      return { id, effect: of && of.effect.id, params: { ...of?.params, ...params }, start, fade_s };
+      return { id, effect: of && of.effect.id, params: { ...of?.params, ...params }, start, fade_s, code: of ? codeOf(of.effect.id) : undefined };
     },
     /** The same id again only changes its parameters, where it is now. */
     set(next, changes = {}, over_s = FADE_S) {
@@ -51,6 +52,8 @@ export function openShow(store, find, wall = Date.now) {
       }
       tell();
     },
+    /** The effect that plays is another one now: the players need to know. */
+    renewed: tell,
     /** The picture goes on under another name, as when it is saved as a profile. */
     rename(next, changes = {}) { id = next; params = changes; save(); tell(); },
     /** All settings of what plays, as { effect, settings }. */

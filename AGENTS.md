@@ -1,0 +1,321 @@
+# For an AI that works on Magic Fairy Tree
+
+People are welcome to read it too. It covers three jobs: [an effect](#make-an-effect) (the usual one), [a driver for other lights](#make-a-driver), and [work on the project itself](#work-on-the-project).
+
+## What this is
+
+Magic Fairy Tree plays light effects on the LED strings of a real Christmas tree. It knows where in space every single LED hangs, so an effect paints a picture in three dimensions, not a pattern along a wire. A small server (Node, no packages at all) runs at somebody's home and sends 30 pictures a second to the lights. A web page shows the same picture on a tree in 3D; it is the remote control, and without a server it is the online demo.
+
+An effect is a pure function: the time goes in, one colour for each LED comes out. The same file runs in several processes and in every browser, and all of them have to draw exactly the same.
+
+| Where | What |
+|---|---|
+| `data/effects/` | effects somebody wrote for their own tree: **your file goes here** |
+| `web/effects/` | the effects that come with the program, a file for each family: good ones to learn from are named below |
+| `web/effects/recipes/index.js` | effects made of layers, as data |
+| `web/effects/helpers.js` | what `import ... from 'magic-fairy-tree'` gives you |
+| `drivers/` | one file for each kind of lights |
+| `docs/architecture.md` | the map of the code and all contracts |
+
+You need Node 22.15 or newer and this repository. Without them you can still write an effect: hand the person the finished file and tell them where it goes.
+
+## Make an effect
+
+1. **Find the picture.** Ask yourself what a person standing in front of the tree would tell somebody else about it: "a bell rings in the treetop, and the windows light up one after the other". One scene, one main event, two or three colours. If the wish is vague, choose, and say what you chose.
+2. **Choose the way.** If the picture can be laid together from bands, rings, falling snow, candles, moving lights and so on, write [a recipe](#a-recipe): it is quick, it cannot go wrong, and the person can change it on the page. If something has to *happen* that no block does, write [a program](#a-program).
+3. **Write it**, with the [lessons](#what-the-real-tree-taught-us) in mind. Do not skip them: nearly everything that looks good on a screen and bad on a tree is in there.
+4. **[Check it and look at it](#check-it-and-look-at-it).** Look at the pictures yourself, change what is weak, look again. Two or three rounds are normal.
+5. **[Tell the person](#what-to-tell-the-person)** how to see it.
+
+### A recipe
+
+Plain data in a `.json` file. The first layer lies at the bottom. What a layer leaves out has its usual value.
+
+```json
+{
+  "id": "r-lake", "name": "Rain on the Lake", "mood": "calm",
+  "layers": [
+    { "block": "background", "colors": ["#001e78", "#005064"], "strength": 0.25 },
+    { "block": "rings", "colors": ["#28a0ff", "#00d2be", "#6e5aff"], "rims": 2, "fill": 0, "amount": 0.6 },
+    { "block": "sparkle", "colors": ["#c8f0ff"], "gather": 0.5 }
+  ]
+}
+```
+
+- `id` begins with `r-`; small letters, digits, `_`, `-`. `mood` is `calm`, `party`, `night` or left out; `night` keeps everything dim.
+- Every layer may have `blend`: `add` (its light is added), `cover` (hides what is below where it shines), `multiply` (coloured glass), `mask` (what is below shows only where this one shines); `strength` 0 to 1; `seed` 1 to 9999 for another arrangement.
+- At most 8 layers, and only one `beat`. Two to four layers look best.
+- Start dark: a `background` of strength 0.2 to 0.35 or none, then one layer that carries the picture, then few bright points. A `waves` or `beat` layer as `mask` gives a rhythm: what is below flares up and sinks back.
+
+The blocks and their settings, each with its range and (its usual value); the last column is the usual blend and strength:
+
+| Block | Settings | |
+|---|---|---|
+| `background` | `colors` 1–6, `speed` 0.2–2 (1), `size` 0.4–3 (1), `contrast` 0–1 (0.8) | `add`, 0.35 |
+| `shimmer` | `colors` 1–6, `speed` 0.2–2 (1), `amount` 0–1 (0.5), `contrast` 0.3–1 (1) | `add`, 0.8 |
+| `bands` | `colors` 1–6, `speed` 0.2–2 (1), `count` 1–8 (3), `width` 0.15–0.8 (0.4), `waviness` 0–1 (0.5), `direction` sway / up / down / swing / clockwise / anticlockwise | `add`, 0.9 |
+| `ribbon` | `colors` 1–6, `speed` 0.2–2 (1), `count` 1–4 (2), `turns` 0.5–5 (2), `width` 0.15–0.8 (0.4), `direction` up / down / sway | `add`, 0.9 |
+| `curtains` | `colors` 1–3, `speed` 0.2–2 (1), `size` 0.4–3 (1), `rays` 0–1 (0.6) | `add`, 0.9 |
+| `rings` | `colors` 1–6, `speed` 0.2–2 (1), `size` 0.4–3 (1), `amount` 0–1 (0.5), `rims` 1–3 (1), `fill` 0–1 (0.3) | `add`, 0.9 |
+| `waves` | `colors` 1–6, `speed` 0.2–2 (1), `amount` 0–1 (0.5), `linger` 0.3–4 (1.5), `front` 0–1 (0.6), `direction` point / around / any / up / down | `add`, 0.9 |
+| `lights` | `colors` 1–6, `speed` 0.2–2 (1), `size` 0.4–3 (1), `count` 1–12 (3), `tail` 0–4 (2), `direction` wander / up / down / around | `cover`, 1 |
+| `candles` | `colors` 1–6, `amount` 0–1 (0.5), `size` 0.4–3 (1), `draught` 0–1 (0.5) | `cover`, 1 |
+| `fire` | `colors` 1–6, `speed` 0.2–2 (1), `size` 0.4–3 (1), `height` 0.2–1.2 (0.6) | `add`, 0.9 |
+| `snow` | `colors` 1–6, `speed` 0.2–2 (1), `size` 0.4–3 (1), `amount` 0–1 (0.5), `direction` down / up | `cover`, 1 |
+| `stars` | `colors` 1–6, `speed` 0.2–2 (1), `amount` 0–1 (0.45), `falling` 0–1 (0.4) | `add`, 0.9 |
+| `sparkle` | `colors` 1–6, `speed` 0.2–2 (1), `amount` 0–1 (0.5), `gather` 0–1 (0.3) | `add`, 1 |
+| `beat` | `colors` 1–6, `bpm` 50–116 (108), `shape` whole / up / out / sides, `linger` 0–1 (0.4) | `mask`, 0.8 |
+
+What they look like is said in `web/locales/en/lab.js`. Values of 1 for `speed` and `size` are how a block looks best.
+
+The person opens the file on the page: menu, Effect lab, "Open a file".
+
+### A program
+
+A file in `data/effects/`, for example `data/effects/two_sparrows.js`. Its name (small letters, digits, `_`, `-`) becomes the id: `own-two_sparrows`. The server notices it within seconds, tries it in a process of its own, and shows it as a card. If it does not work, the card list says why and on which line, and the tree goes on with what it played. Saving a better version changes the running effect where it is.
+
+```js
+import { geo, settle } from 'magic-fairy-tree';
+
+export default {
+  title: { en: 'Two Sparrows', hu: 'Két veréb' },   // or just one text
+  story: { en: 'They have found the tree.' },        // a sentence or two for the card: the picture, not the technique
+  mood: 'calm',                                      // calm, party, night, or leave it out
+  defaults: { gold: [255, 150, 30], every_s: 6, seed: 12 },
+  colors(t, p) { return settle(geo(p).map(L => p.gold)); },
+};
+```
+
+- **`colors(t, p)`** returns one `[r, g, b]` for every LED of the string being drawn, `geo(p)`, in that order. Whole numbers, 0 to 255: `settle()` at the end makes them. `t` is the time in seconds since the effect began; the tree may play it for hours.
+- **It depends on nothing but `t`, `p` and the tree.** No `Math.random()`, no clock, nothing remembered from one frame to the next, because frames are skipped and drawn in several places. Chance comes from `Random(seed)` and `h01(number)`, which always say the same. "What happened a moment ago" is worked out again from `t`: see the second and third example.
+- **An LED** is `[height 0..1, angle, x, y, z]`. The trunk is at x = y = 0, `z` goes up from 0 to `ZTOP` (27), and the unit is about the distance between neighbours on the wire: a light of size 1 is a few LEDs, the tree's radius is about 6 at the bottom and 3 halfway up. The page looks at it from the side where x and y are positive. Trees have 50 to 1000 LEDs on one or more strings; never count on a number.
+- **`defaults`** are what a person can tune: colours as `[r, g, b]`, and numbers. The endings `_s` (seconds) and `_leds` (LED spacings) and the words `speed`, `count`, `seed` get the right control and make the tempo slider work. Use every one of them through `p`.
+- **Imports**: only `'magic-fairy-tree'`, and files beside yours whose name begins with an underscore (`'./_shared.js'`). The file also runs in the browser, which has nothing else.
+- It should need less than 3 ms for a string of 200 LEDs; above 20 ms it is refused.
+
+### The helpers
+
+| | |
+|---|---|
+| `geo(p)` | the LEDs of the string being drawn. The way to begin |
+| `bulbId(p, i)` | the number of its i-th LED in the whole tree: the seed for whatever a bulb does by itself |
+| `heightOf(L)` | an LED's height, 0 to 1 |
+| `ZTOP`, `REACH` | the height of the tree, and how far the farthest LED is from the trunk |
+| `radiusAt(z)`, `onSurface(angle, z, out)` | the tree's radius at a height; a point on its surface, `out` spacings outside. For everything that moves over the tree |
+| `strings`, `allLeds`, `landmarks` | the LEDs of every string; of all together; some all over the tree, to put things on |
+| `wide(size)` | the size a small light needs on a tree with few LEDs. `glow` does it by itself |
+| `wire(p)`, `repeat(p, stretch)` | for a pattern along the wire. Rarely what you want: people see the tree, not the wire |
+| `onNewTree(forget)` | if you keep something worked out from the tree, forget it here |
+| `paintBy(p, (height, angle, L, id) => colour)` | the shortest way to an effect: a colour for each LED, already settled |
+| `blank(p, colour)` | a picture in one colour to paint on |
+| `glow(out, G, point, size, colour, power)` | adds a soft ball of light at a point of the room. The brush for everything that moves |
+| `spot(out, step, center, width, colour, power)` | the same along the wire |
+| `addTo(px, colour, much)`, `tintTo(px, colour, much)` | adds light to one LED; moves its colour towards another, so a light passing by stays pure |
+| `settle(out)` | **the last step, always** (except by night): whole numbers, too bright ones scaled so their colour stays, and dim colours cleaned, because LEDs show dim green too strongly |
+| `glints(t, seed, slot, chance, up, down)` | short sparkles of one bulb now and then, 0 to about 1. `up` of 0.1 and `down` of 0.3 are soft, 0.02 and 0.08 sharp |
+| `blink(age, up, down)` | one flash: up in `up` seconds, then dying away |
+| `noise(seed, x)` | smooth chance along a line, 0 to 1: for everything that breathes, wavers, wanders. `noise(id, t / 3)` changes about every 3 seconds |
+| `noise3(seed, x, y, z)`, `fbm3(seed, x, y, z)` | the same in space: clouds, mist, flames. 0.2 × the LED's place makes clouds a few branches wide; add `t` to one of them to let it drift. `fbm3` has finer detail; both stay mostly between 0.3 and 0.7 |
+| `Random(seed)` | a generator: `.random()`, `.uniform(a, b)`, `.randrange(n)`, `.choice(list)`. A fresh one for each event, from the event's number |
+| `h01(number)` | one number 0 to 1 for a number: a bulb's own pace, colour, moment |
+| `rise(x, a, b)` | from 0 to 1 while x goes from a to b, gently. **Use it wherever you would write `if (x > a)`** |
+| `soft(width, speed)` | the width of something that moves `speed` spacings a second: the faster, the softer |
+| `uneven(t, seed)` | time that hurries and lingers, and never goes back |
+| `alive(t, p, id, depth)` | a bulb's own slow breath, to multiply a surface with |
+| `happenings(t, every, seed, lasts)` | gusts, waves, touches: irregular moments, sometimes two close together. Each has `at`, `P` (a point on the tree), `size` |
+| `hit(x, fall)`, `pulse(beat, fall)`, `beatAt(t, p)` | for music: `beatAt` counts beats from `p.bpm`, `pulse` is 0 to 1 within one |
+| `lerp3(a, b, u)`, `ramp(stops, u)` | between two colours; along `[[0, colour], [0.4, colour], [1, colour]]` |
+| `between(colours, x)`, `lighter(colour, much)` | round and round a list of colours; towards warm white, for the brightest point |
+| `dimmed(out)`, `byNight(p, (L, id) => colour)`, `awake(t, p, id)`, `slow(t, p, id, pace)`, `glimmer(t, p, id, pace, rare)` | for night effects, instead of `settle` and `paintBy`: never above 83, half of the bulbs dark |
+| `dist3(L, point)`, `dot3(a, b)`, `turnBy(a, b)`, `tilted(tilt, toward)` | the distance of an LED from a point; the angle from b to a, the short way; a tilted disk |
+| `TAU`, `mod(a, n)`, `clamp(v, a, b)`, `smooth(u)`, `rgb(r, g, b)` | arithmetic |
+
+### What the real tree taught us
+
+A tree is a few hundred points of light in a dark room, seen from three metres, for hours. The owner of the first one threw out many effects. What was left taught this:
+
+- **Nothing may jump.** From one frame to the next every LED changes only a little; people see a single trembling bulb at once. A threshold becomes `rise()`, the edge of a light ends at nothing, and what is forgotten has faded out before.
+- **Dark is half of the picture.** The liked effects light a quarter to a half of the bulbs, few of them brightly. If everything shines, nothing is seen. Make the background dimmer than you think: 10 to 40 of 255.
+- **One thing is the main thing, and one can point at it.** It is the brightest, and of another colour than what is around it: a warm lantern in a blue night, not in red leaves. The first try is nearly always too much of everything in one colour.
+- **Calm is not still.** Even in a quiet effect a fifth of the light should be somewhere else a second later, or it looks like a photograph.
+- **Every bulb has a small life of its own.** Multiply surfaces with `alive` or `noise(id, ...)`. A smooth gradient over all LEDs looks like plastic.
+- **No even rhythm.** Things happen at irregular moments, some sooner, some later, now and then two together. A sine wave is recognised after a minute; `noise` is not. Two things of the same kind have different paces.
+- **Not only bands.** Stripes that move one way for ever are the first idea and get boring first. Give the picture a place where something happens, a direction that changes, an event that spreads from a point.
+- **A trail stays where it was dropped.** The grains behind a comet do not follow it; each stays on its spot, twinkles and fades. A tail that moves along strobes from bulb to bulb.
+- **The faster, the softer.** A light passes a bulb in at least five frames: that is what `soft(width, speed)` gives. More than about 15 spacings a second is a flash, not a movement.
+- **Two or three colours that belong together**, and one accent. No rainbow. LEDs make colours paler than a screen: choose strong ones (`[255, 90, 8]` is candlelight, `[255, 150, 30]` gold). Warm colours need little green, or they turn yellow-green: with full red at most 150 for gold and 100 for amber. Pastel looks white.
+- **Dim colours need care.** Below 60 only the leading colour is reliable. Build dark tones from one or two channels: `[0, 2, 14]`, not `[10, 12, 14]`.
+- **Sizes** (the `size` of `glow`, or the width of a bell curve): below 0.7 it vanishes between two bulbs; 0.7 to 1 is a spark or a snowflake, 1.3 to 2 a lantern or a comet's head, 3 the glow around it, and 5 is half the tree already. Text, faces and logos do not work at all.
+- **What goes round is behind the tree half of the time.** Let it come back within 20 seconds, or have something else to see meanwhile.
+- **No fast flashing.** Three flashes a second over a large part of the tree can harm people with epilepsy. A single bulb may sparkle as it likes.
+
+Worth reading before a larger one: `web/effects/shapes/comets_impact.js` (an event with a before and an after), `web/effects/nature/sea.js` (a surface that lives), `web/effects/calm/village.js` (many small stories), `web/effects/magic/fairy.js` (a trail), `web/effects/night/embers.js` (a night effect in ten lines). They import from `../lib/`; yours gets the same from `'magic-fairy-tree'`.
+
+### Three examples
+
+**Simple: a surface.** Every bulb by itself.
+
+```js
+// data/effects/warm_breath.js
+import { bulbId, h01, lerp3, noise, paintBy, rise } from 'magic-fairy-tree';
+
+export default {
+  title: { en: 'Warm Breath', hu: 'Meleg lélegzet' },
+  story: { en: 'Every little light sighs in its own time.', hu: 'Minden kis fény a maga idejében sóhajt.' },
+  mood: 'calm',
+  // Everything a person may want to tune. The page makes controls of it.
+  defaults: { amber: [255, 90, 8], rose: [255, 25, 30], breath_s: 2.5, seed: 7 },
+  colors(t, p) {
+    // paintBy calls this for every LED: height 0..1, angle, the LED, its own number.
+    return paintBy(p, (h, a, L, id) => {
+      const own = p.breath_s * (0.7 + 0.8 * h01(id + p.seed));                 // each bulb has a pace of its own
+      const level = rise(noise(p.seed * 1000 + id, t / own), 0.3, 0.95);       // and spends much of its time in the dark
+      return lerp3(p.rose, p.amber, h).map(v => v * level);                    // rose below, amber above
+    });
+  },
+};
+```
+
+**Something that moves.** The trail is worked out from the time: which grains were dropped in the last seconds, and where was the light then?
+
+```js
+// data/effects/two_sparrows.js
+import { TAU, ZTOP, blank, geo, glow, lerp3, noise, onSurface, rise, settle } from 'magic-fairy-tree';
+
+// Two small lights chase each other round the tree and drop glitter as they go.
+const GRAIN_S = 0.06;                                                          // a grain of glitter every so often
+
+/** Where bird k is at time t. A function of the time, not of the frame before. */
+function where(k, t, p) {
+  const T = t / p.pace_s + 0.09 * k;                                           // the second one follows close behind
+  const height = 0.05 + 0.85 * noise(p.seed, 1.7 * T);                         // up and down as it likes
+  const angle = TAU * T + 2.5 * noise(p.seed + 9, 2.3 * T);                    // round and round, never evenly
+  return onSurface(angle, ZTOP * height, 0.3);
+}
+export default {
+  title: { en: 'Two Sparrows', hu: 'Két veréb' },
+  story: { en: 'They have found the tree, and now nobody can stop them.', hu: 'Rátaláltak a fára, és most már nincs megállás.' },
+  defaults: { night: [0, 2, 14], first: [255, 170, 60], second: [90, 190, 255], pace_s: 9, tail_s: 2.4, seed: 3 },
+  colors(t, p) {
+    const G = geo(p), out = blank(p, p.night);
+    [p.first, p.second].forEach((tint, k) => {
+      // The grains were dropped at fixed moments and stay where they fell. They come up softly, twinkle and fade.
+      for (let g = Math.ceil((t - p.tail_s) / GRAIN_S); g * GRAIN_S < t; g++) {
+        const age = t - g * GRAIN_S, left = 1 - age / p.tail_s;
+        const twinkle = 0.3 + 0.7 * noise(p.seed + 100 * k + g, 4 * t);
+        glow(out, G, where(k, g * GRAIN_S, p), 0.75, lerp3([20, 0, 60], tint, left), 0.5 * rise(age, 0, 0.1) * left ** 2 * twinkle);
+      }
+      glow(out, G, where(k, t, p), 1.1, tint, 1.2);                            // the bird itself
+    });
+    return settle(out);
+  },
+};
+```
+
+**Something that happens.** Events at irregular moments, with a wave that spreads and what it leaves behind.
+
+```js
+// data/effects/midnight_bells.js
+import { Random, ZTOP, addTo, alive, bulbId, dist3, geo, glints, h01, noise, rise, settle, soft, tintTo } from 'magic-fairy-tree';
+
+// A bell rings in the treetop, at moments nobody can foretell. Each stroke is
+// a ring of gold that runs down the tree; the windows it passes light up, glow
+// for a while and go dark again. Between the strokes the snow glimmers blue.
+const PACE = 9;                                                                // LED spacings a second
+const LASTS_S = 11;                                                            // a stroke is forgotten after that
+
+/** The strokes that can still be seen at time t. Chance decides, but from the
+ * stroke's number: every string and every browser gets the same. */
+function strokes(t, p) {
+  const list = [];
+  for (let k = Math.floor((t - LASTS_S) / p.every_s) - 1; k <= Math.floor(t / p.every_s); k++) {
+    const r = Random(p.seed * 131 + k), at = (k + r.uniform(0, 0.8)) * p.every_s;
+    if (t >= at && t - at < LASTS_S) list.push({ at, loud: r.uniform(0.6, 1) });
+  }
+  return list;
+}
+export default {
+  title: { en: 'Midnight Bells', hu: 'Éjféli harang' },
+  story: { en: 'The first stroke wakes the highest window, and then, one after the other, the whole village.', hu: 'Az első kondulás a legfelső ablakot ébreszti fel, aztán sorra az egész falut.' },
+  mood: 'calm',
+  defaults: { snow: [10, 30, 90], gold: [255, 150, 30], window: [255, 80, 8], every_s: 6, seed: 12 },
+  colors(t, p) {
+    const now = strokes(t, p), top = [0, 0, ZTOP], width = soft(1.2, PACE);    // the faster, the softer: then nothing flickers
+    return settle(geo(p).map((L, i) => {
+      const id = bulbId(p, i), away = dist3(L, top);
+      // Below everything: snow that drifts between dark and dim, no two bulbs alike.
+      const drift = rise(noise(p.seed, 0.12 * L[4] + L[1] + 0.35 * t), 0.35, 0.9);
+      const px = p.snow.map(v => v * (0.15 + 0.85 * drift) * alive(t, p, id, 0.6));
+      const isWindow = h01(id * 13 + p.seed) < 0.4;
+      for (const s of now) {
+        const age = t - s.at, ahead = away - PACE * age;                       // > 0: the ring is not here yet
+        const fade = s.loud * (1 - rise(age, LASTS_S - 3, LASTS_S));           // gone before it is forgotten
+        addTo(px, p.gold, fade * Math.exp(-0.5 * (ahead / width) ** 2) * Math.exp(-age / 3));
+        if (isWindow && ahead < 0) {
+          const since = -ahead / PACE, stays = 2 + 5 * h01(id * 7 + s.at);     // each window goes dark in its own time
+          tintTo(px, p.window, fade * rise(since, 0, 0.5) * (1 - rise(since, stays, stays + 1.5)) * (0.6 + 0.4 * noise(id, 2 * t)));
+        }
+      }
+      addTo(px, [255, 225, 190], 0.6 * glints(t, id * 5 + p.seed, 4, 0.25, 0.1, 0.3));   // here and there a snowflake catches the light
+      return px;
+    }));
+  },
+};
+```
+
+### Check it and look at it
+
+    npm run check -- own-NAME
+
+draws a minute of it on the measured tree. A recipe is checked by its file name: `npm run check -- lake.json`. It says for each string:
+
+| | Good | Otherwise |
+|---|---|---|
+| `flicker` | below 5; sparks, flames and beats up to 100 | something jumps: a threshold without `rise`, a light too narrow for its speed, something forgotten before it has faded |
+| `moves` | 20 to 60%; by night 10% are enough | it stands still, or it is restless |
+| `contrast` | above 80% | too much is lit: a darker background, fewer or smaller lights |
+| `light` | 10 to 50; by night 4 to 12 | below: hardly visible; above: a lamp, not a tree |
+| `frame` | below 3 ms | something is worked out for every LED that could be once for each frame |
+| `FLASHES` | is not there | it flashes fast. If that is meant, tell the person |
+
+Try it on other trees too: `npm run check -- own-NAME --tree 1x100,3x200`. Then look at it:
+
+    npm run sheet -- own-NAME
+
+draws a picture file and prints its name. **Open that file and look**; good numbers do not make a good picture. Its first row is a tenth of a second from picture to picture: do things glide? The second row is three seconds: can you point at the main thing in most of the pictures, does something happen, are there dark places? Put a good one beside it to compare: `npm run sheet -- own-NAME comets_impact pine_mist`. `--from 60` begins at another second.
+
+If the settings are not in `data/`, add `--data FOLDER`, or set `TREE_DATA`.
+
+For the real impression, and to show it to the person: `node server.js --no-players` serves the page on <http://localhost:8765> without touching any lights. If the server runs already, the effect is there by itself.
+
+### What to tell the person
+
+- What it shows, in two sentences, as a picture.
+- Where the file is, and that its card appears at the top of the page by itself within a few seconds. A recipe is opened in the effect lab.
+- What they can tune: name the two or three settings that change most.
+- Anything you noticed that they should know: it flashes, it is bright for a bedroom, you could not look at it.
+- If they got the file from somebody else: an effect file is a program that can do anything on their computer. Read it for them before they use it.
+
+## Make a driver
+
+A driver makes other lights understand the program: one file that finds them, sends them a picture, and asks if they are well. [docs/drivers.md](docs/drivers.md) leads through it, `drivers/_template.js` is the start, `drivers/govee.js` a grown one.
+
+- Read the maker's protocol first, or the source of a program that already talks to these lights. Do not guess it.
+- The core keeps the pace, fades and brightness, and looks for lights that are gone. The driver only speaks their language.
+- `paint` must never wait, `health` never throw.
+- Test it against made-up lights on 127.0.0.1, as `tests/fake-govee.js` does, and add a line to `tests/drivers.test.js`. Send nothing to real lights without asking the person, and scan their network only if they say so.
+- Measure how many frames a second the lights really take, and what their darkest steps look like. The guide says how.
+
+## Work on the project
+
+Read [docs/architecture.md](docs/architecture.md) first: the contracts between the parts are in it. If a change breaks one, change the document in the same commit.
+
+- No packages. Node, ES modules, and what the browser has.
+- Simple and readable before clever. Comments say why, in plain English, for somebody who does not know the code.
+- Code in `web/effects`, `web/trees` and parts of `web/app` runs in the browser and in Node: no `fs`, no `document` there.
+- Whatever people read is in `web/locales`, English and Hungarian, never in the code. If you do not write good Hungarian, say so in the pull request.
+- Documents for people have a Hungarian twin (`.hu.md`) with the same headings.
+- An effect that comes with the program is a file in a folder of `web/effects`, a line in `web/effects/index.js`, its texts, `node tests/frames.js NAME` and `node tools/flashing.js NAME` to record what it draws, and `npm run clips -- NAME` for its video.
+- Add tests for what you build. `npm test` needs no lights and no internet, and has to pass. `npm run privacy` looks for addresses and device ids: nothing private belongs into the repository.
+- Try it for real before you call it done: `node server.js --no-players`, and look at the page at the width of a phone too.
+- Never send anything to real lights in a test, and never stop a server you did not start: it may be playing somebody's tree.

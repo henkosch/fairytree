@@ -24,6 +24,7 @@
  */
 import { setOwn } from './catalogue.js';
 import { inBrowser } from './in-browser.js';
+import { ownShows } from './own-effects.js';
 import { scanRequests } from './panels/scan/requests.js';
 
 const POLL_MS = 3000;            // pause between two questions
@@ -75,7 +76,7 @@ function onServer(first) {
     // Without lights of its own the server plays on made-up strings, and the
     // page is all there is to see. While it starts it does not know them yet.
     can.tree = last.players !== false && (!last.strings.length || last.strings.some(s => s.driver !== 'simulated'));
-    setOwn(last);
+    setOwn({ ...last, effects: ownShows(last.effects, report) });
     tell({ ...last, show: { id: show.id, params: show.params, seconds: performance.now() / 1000 - show.start }, answers });
   }
   function silent() { if (answers) { answers = false; report(); } }
