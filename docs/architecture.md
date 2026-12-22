@@ -422,7 +422,8 @@ The page records its own 3D picture (`web/app/film.js`), so it needs no program 
 ## Who owns which part of the screen
 
 - The side beside the tree (on a phone, below it) belongs to the lit one of the four places. Only its own page opens there, or one of its tools, one level deep (`web/app/panels.js`: `of`). Nothing else ever does.
-- The picture has what changes the picture: the choice of the tree and the colours lie on it, in the sheet, and the side beside it stays as it is and goes on playing.
+- The picture has what changes the picture: the choice of the tree lies on it, in the sheet, and the side beside it stays as it is and goes on playing.
+- The colours belong to an effect, so they open where they were asked for: the same sheet under its card (`tune:ID`), or on the picture for what plays. On a phone the sheet always comes from below.
 - The line at the top is always the same: where the link leads, then where one is. At the root of a place there is no link.
 - `web/app/trail.js` knows where one is: `{ place, open, sheet }`. Every place remembers what was open in it. "Back" goes to what one saw before, the link goes up, and after a reload one is where one was.
 - What leads to another place goes there, so that its button is lit; it never borrows this one.

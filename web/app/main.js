@@ -78,9 +78,13 @@ function setHere(id, params, options, why) {
   if (!show) return;
   if (!guest) filming?.abort();
   if (id !== here.id) filmDone();
+  const was = here;
   here = show;
   playHere(options);
   for (const tell of watchers) tell(here, why);
+  // Something else plays now, from another phone or the timetable: these are not its colours.
+  // Only the same under another name: it was just saved, and has a card of its own.
+  if (sheet?.at && sheet.at !== id && !moving) trail.sheet(was.effect === show.effect && same(settings(was), settings(show)) ? `tune:${id}` : null);
   redraw();
 }
 /** Whether a show may be played: when nothing may flash, what nobody has measured yet is measured first. */
@@ -162,6 +166,9 @@ const page = {
   /** Everything of one's own (mine.js): to be opened where it was made, and played. */
   mine: openMine({ connection: () => connection, state: () => state, current: () => here, play: (id, params) => page.play(id, params), t }), edit: editOwn,
   playOwn: ({ id, key, recipe }) => (key ? page.play(NEW, { recipe: { ...recipe, id: NEW } }) : choose(id)),
+  /** Draws a list anew in which the colours may be open: they are put away and back. */
+  redrawn(draw) { const at = sheet?.at; if (at) sheetHome(); draw(); if (at) { if (spotOf(at)) sheetUnder(at); else trail.sheet(null); } },
+  tuning: () => !!sheet?.at,
   plays: ({ kind, id, key, recipe }) => kind !== 'code' && here.id === id && (!key || same(here.params.recipe?.layers, recipe.layers)),
   /** To the cards, with a word on how one gets other colours. */
   hint() { hinted = true; trail.go('effects'); }, speak,
@@ -176,6 +183,8 @@ const page = {
     here = show; playHere({ at: view.seconds() });
     for (const tell of watchers) tell(here);
     redraw();
+    // It has a card of its own now.
+    if (sheet?.at) trail.sheet(`tune:${id}`);
   },
   /** A tool plays something of its own with view.play(), on this screen only, under this name; null gives the
    * screen back. `link()` resolves to an address for "Share", or null; `tune()` answers "Colours and tempo". The real tree goes on with what it plays. */
@@ -340,6 +349,8 @@ function redraw() {
   }
   const count = cards.draw({ shows: shows(), mood, only: onlyFavourites && group ? group.shows : null, flashing: state?.flashing !== false, favourites, here: here.id, tree });
   showBroken(state?.broken || []);
+  // The card is not among those that are shown any more.
+  if (sheet?.at && !tool && !cards.find(sheet.at)) trail.sheet(null);
   $('none').hidden = count > 0;
   $('hint').hidden = !hinted;
   if (!count) $('none').textContent = t(!onlyFavourites || group?.id === 'favourites' ? 'ui.none_yet' : 'ui.group_empty');
@@ -385,9 +396,10 @@ function write() {
 
 // -------------------------------------------- beside the tree: the lit place
 // It owns everything there: its own page, or one tool of it. What changes the
-// picture lies on the picture, in the sheet, and leaves this side as it is.
+// picture lies on the picture, in the sheet, and leaves this side as it is. The
+// colours open where they were asked for: on the picture, or under the card.
 let tool = null;                 // what is open there: { id, module, close }; null for the cards
-let sheet = null;                // what lies on the picture: { id, module, close, from }
+let sheet = null;                // what is in the sheet: { key, id, at, module, close, from }; `at` is the show under whose card it stands, if any
 let hinted = false;              // whether the cards say how one of them gets other colours
 const scrolled = {};             // how far each page was scrolled
 const scroller = () => (getComputedStyle($('side')).overflowY === 'auto' ? $('side') : document.scrollingElement);
@@ -401,6 +413,7 @@ async function show(now, before, { wish, again = false, anew = false } = {}) {
   if (anew || wish || now.place !== before.place || now.open !== before.open) {
     const load = one => (one === 'effects' ? null : panels.load(one, i18n.need)), [root, module] = await Promise.all([load(now.place), load(id)]);
     scrolled[was] = scroller().scrollTop;
+    if (sheet?.at) { sheet.scroll = null; sheetHome(); }
     closeTool();
     $('chooser').hidden = id !== 'effects'; $('tool').hidden = id === 'effects';
     if (module) {
@@ -421,7 +434,7 @@ async function show(now, before, { wish, again = false, anew = false } = {}) {
     document.body.classList.toggle('writing', !!module?.wide);
     scroller().scrollTop = again || !module ? scrolled[id] ?? 0 : 0;
   }
-  if (anew || now.sheet !== (sheet?.id ?? null)) await showSheet(now.sheet);
+  if (anew || now.sheet !== (sheet?.key ?? null)) await showSheet(now.sheet);
   drawPlaces(); redraw();
 }
 let headed = { title: '', above: '' };      // the line on top of a panel: its name, and what is above it
@@ -435,27 +448,70 @@ function closeTool() {
   was?.close?.(); $('toolBox').replaceChildren();
 }
 
-// ------------------------------------------------------------- on the picture
+// ----------------------------------------------- on the picture, or under a card
+const SHEET = $('sheet'), small = matchMedia('(max-width:859px),(max-height:500px)');
 /** On a phone the sheet covers what is under the tree; on a wide screen it takes a part of the picture. */
-const covers = () => getComputedStyle($('sheet')).position === 'fixed';
-async function showSheet(id) {
-  const at = document.activeElement, from = sheet?.from ?? (at === document.body ? $(id === 'tree' ? 'shape' : 'tune') : at), was = sheet;
-  sheet = null; was?.close?.(); $('sheetBox').replaceChildren();
-  $('sheet').hidden = $('sheetBack').hidden = !id;
-  document.body.classList.toggle('sheeted', !!id);
+const covers = () => small.matches && !sheet?.at;
+/** Where a show stands in the lit place: its card, or its row in the list of one's own. */
+const spotOf = id => (tool ? $('toolBox').querySelector(`[data-show="${CSS.escape(id)}"]`) : cards.find(id));
+function sheetHome() {
+  cards.open(null);
+  if (SHEET.parentNode !== $('stage')) $('sheetBack').after(SHEET);
+  SHEET.classList.remove('under');
+}
+/** Puts the sheet under the card or the row it belongs to. */
+function sheetUnder(id) { SHEET.classList.add('under'); if (!tool) return cards.open(id, SHEET);
+  const row = spotOf(id); row.after(SHEET);
+  const pencil = row.querySelector('.round').getBoundingClientRect();
+  SHEET.style.setProperty('--at', `${Math.round(pencil.left + pencil.width / 2 - SHEET.getBoundingClientRect().left)}px`);
+}
+/** `key` is the sheet, and after a colon the show under whose card it is to stand, if there is one in sight. */
+async function showSheet(key) {
+  const [id, wanted] = key?.split(':') ?? [], at = wanted && !small.matches && spotOf(wanted) ? wanted : null, focused = document.activeElement;
+  const from = sheet?.from ?? (focused === document.body ? $(id === 'tree' ? 'shape' : 'tune') : focused), was = sheet, scroll = was?.scroll ?? null;
+  sheet = null; was?.close?.(); $('sheetBox').replaceChildren(); sheetHome();
+  SHEET.hidden = !id; $('sheetBack').hidden = !id || !!at;
+  document.body.classList.toggle('sheeted', !!id && !at);
   if (id) {
     const module = await panels.load(id, i18n.need), box = document.createElement('div');
-    $('sheetTitle').textContent = t(module.title); $('sheet').dataset.of = id;
+    $('sheetTitle').textContent = t(module.title); SHEET.dataset.of = id;
+    if (at) sheetUnder(at);
     $('sheetBox').replaceChildren(box); $('sheetBox').scrollTop = 0;
-    sheet = { id, module, from, close: module.open(box, { connection, view, page, t, again: true }) };
+    sheet = { key, id, at, module, from, close: module.open(box, { connection, view, page, t, again: true }) };
+    if (at) sheet.scroll = bringSheet(at);
     $('sheetTitle').focus({ preventScroll: true });
-  } else if (from?.isConnected && !from.disabled) from.focus({ preventScroll: true });
+  } else {
+    // Back to where the card was pressed, unless somebody went on from there.
+    if (scroll && Math.abs(scroller().scrollTop - scroll.to) < 2) scroller().scrollTop = scroll.from;
+    if (from?.isConnected && !from.disabled) from.focus({ preventScroll: true });
+    // Lists that waited may be drawn again.
+    for (const tell of listeners) tell(state);
+  }
   fitSheet();
-  for (const one of ['shape', 'tune']) $(one).setAttribute('aria-expanded', (one === 'shape' ? 'tree' : 'tune') === id);
+  $('shape').setAttribute('aria-expanded', key === 'tree'); $('tune').setAttribute('aria-expanded', key === 'tune');
+}
+/** Scrolls so that the colours are in sight, together with a good part of their card. */
+function bringSheet(id) {
+  const side = scroller(), from = side.scrollTop, edge = side.getBoundingClientRect(), own = SHEET.getBoundingClientRect(), card = spotOf(id).getBoundingClientRect();
+  const down = Math.min(own.bottom - edge.bottom + 12, own.top - edge.top - Math.min(card.height, edge.height * 0.35));
+  if (down > 0) side.scrollTop += down;
+  return { from, to: side.scrollTop };
 }
 /** What the sheet covers takes no taps and no focus. */
-function fitSheet() { $('side').inert = $('places').inert = !!sheet && covers(); }
+function fitSheet() {
+  // Turned, or made smaller: it has to stand somewhere else.
+  if (sheet && trail.now.sheet?.includes(':') && !!sheet.at !== (!small.matches && !!spotOf(trail.now.sheet.split(':')[1]))) return showSheet(trail.now.sheet);
+  $('side').inert = $('places').inert = !!sheet && covers();
+}
 const toggleSheet = id => trail.sheet(trail.now.sheet === id ? null : id);
+/** Plays a show and opens its colours under its card. */
+let moving = false;
+async function tuneAt(id) {
+  moving = true;
+  try { if (await choose(id)) trail.sheet(here.effect.defaults.recipe ? null : `tune:${id}`); } finally { moving = false; }
+}
+/** A card was pressed while the colours of another one are open: they go along. */
+const chooseCard = id => (sheet?.at && sheet.at !== id ? tuneAt(id) : choose(id));
 
 const PLACE = { effects: 'ui.effects', mine: 'ui.place_mine', plan: 'ui.place_plan', groups: 'ui.place_groups', settings: 'ui.place_settings' };
 /** The places, always in sight. A dot says that something was left open in one. */
@@ -482,14 +538,20 @@ function goTo(id) {
   if (id === now.place && now.open) return trail.up();
   if (id === now.place) return scroller().scrollTo({ top: 0, behavior: 'smooth' });
   // The colours are not for what plays in the lab and in the editor.
-  const stays = !covers() && !(now.sheet === 'tune' && ['lab', 'code'].includes(trail.openIn(id)));
+  const stays = !covers() && !sheet?.at && !(now.sheet === 'tune' && ['lab', 'code'].includes(trail.openIn(id)));
   trail.go(id, { sheet: stays ? now.sheet : null });
+}
+/** The pencil on a card. What is made of layers has its colours in them, so it opens in the lab. */
+function edit(id) {
+  const one = entryOf(id);
+  if (one) return editOwn(one);
+  return find(id).effect.defaults.recipe ? trail.go('mine', { open: 'lab', wish: { show: id } }) : sheet?.key === `tune:${id}` ? trail.sheet(null) : tuneAt(id);
 }
 /** Opens one of one's own where it was made. */
 async function editOwn({ kind, id, key }) {
   if (kind === 'layers') return trail.go('mine', { open: 'lab', wish: key ? { draft: key } : { show: id } });
   if (kind === 'code' || kind === 'file') return trail.go('mine', { open: 'code', wish: kind === 'code' ? { work: key } : { file: id } });
-  if (await choose(id)) trail.sheet('tune');
+  if (sheet?.key === `tune:${id}`) trail.sheet(null); else await tuneAt(id);
 }
 async function speak(language) { await i18n.choose(language); write(); trail.again(); }
 
@@ -593,7 +655,7 @@ function wire() {
     // A recipe has its own way of being changed: the lab.
     if (!here.effect.defaults.recipe) toggleSheet('tune'); else trail.go('mine', { open: 'lab', wish: { playing: true } });
   };
-  $('edit').onclick = () => { const one = entryOf(here.id); if (one && one.kind !== 'layers') editOwn(one); else $('tune').click(); };
+  $('edit').onclick = () => { const one = entryOf(here.id); if (one && one.kind !== 'layers' && one.kind !== 'colours') editOwn(one); else $('tune').click(); };
   $('toolBack').onclick = () => trail.up();
   $('shape').onclick = () => toggleSheet('tree');
   $('sheetClose').onclick = $('sheetBack').onclick = () => trail.sheet(null);
@@ -678,7 +740,7 @@ else {
     },
     follow() { view.pause(false); keep(send(to => to.timetable({ follow: true }))); },
   } });
-  cards = createCards($('cards'), { act: { play: choose, star: (id, on) => keep(send(to => to.favourite(id, on))), edit: id => editOwn(entryOf(id)) }, clipOf, t });
+  cards = createCards($('cards'), { act: { play: chooseCard, star: (id, on) => keep(send(to => to.favourite(id, on))), edit }, clipOf, t });
   write(); wire();
   // So that they open at once, also when the Wi-Fi is gone by then.
   await Promise.all(panels.all(connection.can).map(id => panels.load(id, i18n.need)));

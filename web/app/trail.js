@@ -3,7 +3,8 @@
  *   place   the lit one of the four; what stands beside the tree is always its own
  *   open    what is open in it, one level at most: a tool, INSIDE for a step the
  *           panel makes by itself (a group, an entry), or null
- *   sheet   what lies on the picture: the choice of the tree, the colours, or null
+ *   sheet   what is in the sheet: the choice of the tree, the colours, or null. After a
+ *           colon the show whose colours they are, if they were asked for at its card
  *
  * Every place remembers what was open in it. "Back" goes to what one saw before,
  * the link at the top goes up; where both are the same it is one step.

@@ -56,7 +56,7 @@ export default {
   place_groups: 'Groups',
   place_settings: 'Settings',
   edit_it: 'Change {name}',
-  hint: 'Choose an effect, then press “Colours and tempo”. If you like the result, “Save as…” keeps it as an effect of your own.',
+  hint: 'Press the pencil on the card of the effect you would like in other colours. If you like the result, “Save as…” keeps it as an effect of your own.',
   mood: 'Mood',
   mood_all: 'All',
   mood_calm: 'Calm',
