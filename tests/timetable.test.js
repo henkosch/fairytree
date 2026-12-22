@@ -118,6 +118,17 @@ test('"next" takes the next one of the group at once, with a full turn', () => {
   assert.notEqual(tree.id(), null, 'who asks for the next one wants to see it');
 });
 
+test('the time left is that of the timetable if its next slot comes first, and nothing without another one', () => {
+  const tree = made({}, '2026-12-22T22:28');
+  tree.program.setTimetable({ slots: day });
+  const left = tree.program.state().next_s;
+  assert.ok(left > 100 && left <= 120, `${left}`);
+  tree.book.saveGroup({ id: 'favourites', shows: [tree.id()] });
+  assert.deepEqual([tree.program.state().next_s, tree.program.state().rotate], [null, true]);
+  tree.book.saveGroup({ id: 'favourites', shows: [] });
+  assert.equal(tree.program.state().next_s, null);
+});
+
 test('one step back while a group takes turns: it gets a full turn, then the group goes on', () => {
   const tree = made();
   tree.program.setTimetable({ slots: day });

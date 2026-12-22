@@ -294,7 +294,7 @@ A link can carry a show: `#show=aurora_3d&mint=00ff88&fold_s=4.2`. A profile goe
 
 - One step is whatever was on the screen under one `key`: an effect however it is tuned, a recipe that is being written (by its name), a program from the editor (by its key; the steps of the tutorial are one). Turns of a group and what is chosen on another phone are steps, too, if this page showed them.
 - Fifty steps are kept in this tab. The browser's own "back" is about panels (`trail.js`), not about this.
-- What one goes back to plays as it is now and never opens a panel. What is gone, or flashes when nothing may, is skipped. It reaches the real tree exactly when choosing a card would.
+- What one goes back to plays as it is now, with the changes this browser made to it last (those of a link or another phone as they were), and never opens a panel. What is gone, or flashes when nothing may, is skipped. The buttons say where they lead; if that does not play after all, one stays where one is, and is told. It reaches the real tree exactly when choosing a card would.
 - A program plays on this screen without its editor (`web/app/replay.js`), in the same closed box. If the editor is still open with it, it goes on there.
 - "Next" at the end of the list: the server's next one while a group takes turns, otherwise the next card as they are filtered. While a group takes turns, only its own effects are gone forward to.
 
@@ -345,7 +345,7 @@ What the server answers. Bodies and answers are JSON (a body needs `Content-Type
   broken: [{ file: 'rain.js', line: 12, message: 'drop is not defined' }],     // files in data/effects that cannot be used
   recipes: [{ id: 'r-1', name: 'My lake', mood: 'calm', layers: [{ block: 'rings', size: 1.5 }], flashes: false }],
   rotate: true, group: 'favourites',     // whether a group takes turns now, and which
-  next_s: 95,                    // seconds until the next one; null when it does not rotate. The page's connection counts it down between two answers
+  next_s: 95,                    // seconds until the next one, or until the timetable's next slot; null when nothing takes turns, or there is no other in the group. The page's connection counts it down between two answers
   by_timetable: false,           // whether the timetable lets them take turns, and not somebody by hand
   stopped: null,                 // the show that was taken off because it flashes, for ten minutes or until somebody chooses another
   timetable: {                   // null in the browser form

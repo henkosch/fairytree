@@ -98,18 +98,20 @@ export function open(box, { connection, view, page, t, wish }) {
   }
   const dark = { id: 'code', defaults: {}, colors: (t, { string }) => Array.from({ length: leds[string - 1] ?? 0 }, () => [0, 0, 0]) };
   /** The title in the code is the name of the effect: here, in the list, and on the card it gets on a tree. */
-  function called(title) { if (title && title !== work.name) { work.name = title; if (nameField !== document.activeElement) nameField.value = title; page.borrow(guest); } }
+  function called(title) { if (title && title !== work.name) { work.name = title; if (nameField !== document.activeElement) nameField.value = title; renamed(); } }
   /** The other way round: the name in the field goes into the code. A program that has no place for it only keeps the name. */
   function rename(name) {
     const change = source.titleInto(work.text, name, language()), isLive = live?.text === work.text;
     work.name = name;
     if (change) { editor.change(change, { silent: true }); work.text = editor.text(); if (isLive) live.text = lastGood = work.text; }
-    keepSoon(); drawBar(); page.borrow(guest);
+    keepSoon(); drawBar(); renamed();
   }
+  /** The page says the name, too, unless something else has the screen just now. */
+  function renamed() { if (page.borrowing() === guest) page.borrow(guest); }
   const guest = {
     name: () => work.name || t('code.unnamed'), link,
     // For going back to it, and from there to here again (../playing.js). The steps of the tutorial are one.
-    step: () => (live ? { work: work.lesson ? 'lessons' : work.key, lesson: !!work.lesson, name: work.name, text: live.text } : null),
+    step: () => (live ? { work: work.lesson ? 'lessons' : work.key, noted: work.key, lesson: !!work.lesson, name: work.name, text: live.text } : null),
     again() { page.borrow(guest); if (live && !moved) view.play(live.stream.effect, {}, { at: view.seconds(), blend: 0.3 }); else { moved = false; run(); } },
     tune() { tab = 'settings'; drawTab(); if (narrow()) side.scrollIntoView({ block: 'start' }); } };
   function stop() {
@@ -170,6 +172,8 @@ export function open(box, { connection, view, page, t, wish }) {
       problem = found?.line ? found : problem;
     }
     if (closed || text !== work.text) return;
+    // What is on the screen may not go on when nothing may flash from now on.
+    if (problem.flashing && live?.text === text && page.borrowing() === guest) stop();
     // Browsers say this in many ways, and none says where.
     const foreign = !problem.line && !problem.reason && source.foreignImport(text);
     if (foreign) problem = { line: foreign, message: '', foreign: true };
@@ -518,7 +522,7 @@ export function open(box, { connection, view, page, t, wish }) {
   field.addEventListener('focusin', () => document.body.classList.toggle('typing', matchMedia('(pointer: coarse)').matches));
   field.addEventListener('focusout', () => document.body.classList.remove('typing'));
   // Another tree in the picture: the same goes on there, from the same moment. Nothing of the text is touched.
-  let moving = 0, moved = false;     // `moved`: it was not on the screen then, and is worked out for the tree before
+  let moving = 0, moved = false;     // `moved`: it was not on the screen then, or when nothing might flash any more: it has to be tried anew
   const untree = page.onTree(() => {
     clearTimeout(moving);
     moving = setTimeout(async () => {
@@ -530,7 +534,7 @@ export function open(box, { connection, view, page, t, wish }) {
     }, 200);
   });
   let mayFlash = page.state()?.flashing !== false;
-  const unlisten = page.listen(state => { const now = state.flashing !== false; if (mayFlash && !now && live) run(); mayFlash = now; });
+  const unlisten = page.listen(state => { const now = state.flashing !== false; if (mayFlash && !now && live) { if (page.borrowing() === guest) run(); else moved = true; } mayFlash = now; });
   box.replaceChildren(parts);
   drawBar();
   start().catch(e => { console.error(e); field.replaceChildren(el('p', { className: 'note wrong' }, t('code.not_loaded'))); });

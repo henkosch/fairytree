@@ -6,6 +6,7 @@ export default {
   next_is: 'Következő: {name}',
   next_turn: 'A csoport következő effektje',
   program: 'Saját program',
+  failed: 'Ez a program már nem indul el.',
   left: 'váltás {time} múlva',
   soon: 'mindjárt vált',
   by_timetable: 'Időzítés: {group}',

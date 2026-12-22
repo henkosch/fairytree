@@ -12,8 +12,8 @@ let line = Promise.resolve();
 
 async function take({ key, text }, page) {
   const layout = await page.layout(), leds = layout.strings.map(s => s.points.length), box = openBox(text, layout, { leds });
-  starting(key, { forPicture: true });
-  try { await box.ready; return drawFrame((await box.frames(AT_S * FPS, 1, {})).frames, leds); } catch (e) { return null; } finally { box.close(); wentWell(key); }
+  starting(key, { by: 'picture' });
+  try { await box.ready; return drawFrame((await box.frames(AT_S * FPS, 1, {})).frames, leds); } catch (e) { return null; } finally { box.close(); wentWell(key, { by: 'picture' }); }
 }
 /** Resolves to a canvas, or to null. `wanted()` says whether there is still a place for it. */
 export function codePicture(work, page, wanted) {
