@@ -83,10 +83,10 @@ export function openProgram({ store, show, book, lights, find, isMeasuring = () 
     later();
   }
   /** Never dark by accident: something is on, if need be what was on before. */
-  function stay(fade_s) {
+  function stay(fade_s, from) {
     if (show.get().id !== null) return;
     const { id, params } = show.last();
-    show.set(playable(id) ? id : FIRST, playable(id) ? params : {}, fade_s);
+    show.set(playable(id) ? id : FIRST, playable(id) ? params : {}, fade_s, from);
   }
 
   // ------------------------------------------------------------ the timetable
@@ -185,14 +185,20 @@ export function openProgram({ store, show, book, lights, find, isMeasuring = () 
     },
 
     // ---------------------------------------------------------- by hand
-    /** Somebody chose a show, or tuned the one that is on. It gets its full turn. */
-    pick(id, params) {
+    /** Somebody chose a show, or tuned the one that is on. It gets its full turn.
+     * `from`: in step with other trees, which began with it then. */
+    pick(id, params, from) {
       if (id === null) return this.switchOff();
       stopped = null;
       if (show.get().id === null) gently();
       const { id: now, params: old } = show.get(), tuning = id === now && !same(params, old);
-      show.set(id, params);
-      if (!tuning && hand !== 'turns') byHand('show');
+      show.set(id, params, FADE_S, from);
+      if (from !== undefined) {
+        // In step means that none goes on to its next favourite by itself.
+        const { on: rotating, group } = book.rotation();
+        if (rotating && (!begun || hand === 'turns')) book.setRotation(false, group);
+        byHand('show');
+      } else if (!tuning && hand !== 'turns') byHand('show');
       later();
     },
     /** What somebody sets on purpose stays, also over off and on. */
@@ -206,9 +212,9 @@ export function openProgram({ store, show, book, lights, find, isMeasuring = () 
       byHand('show');
     },
     /** What was on comes back, and whoever decided about it decides again. */
-    switchOn() {
+    switchOn({ from } = {}) {
       if (show.get().id !== null) return;
-      gently(); stay(FADE_S);
+      gently(); stay(FADE_S, from);
       // If the timetable had switched them off, this is somebody's own choice.
       if (begun) { hand = hand ? before : 'show'; save(); }
       later();
@@ -243,6 +249,8 @@ export function openProgram({ store, show, book, lights, find, isMeasuring = () 
     },
     /** Back to the timetable. */
     follow() { const slot = current() ?? begun; if (slot) begin(slot, FADE_S); },
+    /** Whether there is one, switched on or not. */
+    hasTimetable: () => slots.length > 0,
     close() { clearInterval(timer); },
   };
 }

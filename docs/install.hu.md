@@ -131,6 +131,8 @@ Ha rendszergazdaként vagy `sudo`-val telepítetted, ezeket is úgy add ki.
       sh -c 'cp -r /from/. /data && chown -R node:node /data'
     docker compose up -d
 
+**Több fához** is elég egyetlen telepítés, egy gépen. Az *Új fa hozzáadása* gomb a *Fényfüzérek beállítása* panel végén van. Onnantól az oldal tetején választod ki, melyik fáról van szó, vagy azt, hogy *Minden fa*: ilyenkor amit kiválasztasz, az mindegyiken egy ütemben megy. Ugyanebben a panelben egy füzért át is tehetsz egyik fáról a másikra. Minden füzér elvesz egy keveset a gép erejéből, azok a szimuláltak is, amelyek egy még füzér nélküli fán vannak.
+
 **Az ffmpeg** csak ahhoz kell, hogy telefonos videóval mérd fel a fát, és hogy videó készüljön a saját effektjeidről. Windowson: `winget install ffmpeg`. Macen: `brew install ffmpeg`. A Docker-változatban benne van.
 
 **A router.** Négy dolog segít, mind a router beállításai között:

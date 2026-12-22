@@ -25,8 +25,8 @@ const MISTAKE_MS = 90000;
 const names = entries => entries.filter(n => n.endsWith('.js')).sort();
 
 /** `changed(id)` is called when an effect came, went or is another one now;
- * `layout()` gives the layout it is tried on. The times are for the tests. */
-export function openOwnEffects({ store, program, layout, changed, silent = SILENT_MS, again = AGAIN_MS }) {
+ * `layout()` gives the layout it is tried on, or `layouts()` one for each tree. The times are for the tests. */
+export function openOwnEffects({ store, program, layout, layouts = () => [layout()], changed, silent = SILENT_MS, again = AGAIN_MS }) {
   const folder = store.place('effects'), kept = store.read('own_effects');       // file -> { good, about, bad }
   const good = new Map();                // file -> { id, file, version, files, about, effect }
   const problems = new Map();            // file -> { file, line, message, playing }
@@ -68,7 +68,7 @@ export function openOwnEffects({ store, program, layout, changed, silent = SILEN
       const full = /heap out of memory|Allocation failed/i.test(said) && `it needs more than ${MEMORY_MB} MB of memory`;
       resolve(answer ?? { passing: true, problem: { message: full || stopped || 'it ended the whole program' } });
     });
-    child.send({ layout: layout(), ...task }, () => {});
+    child.send({ layouts: layouts(), ...task }, () => {});
   });
   async function attempt(code) {
     const { file, version } = code, known = kept[file]?.bad;
@@ -97,7 +97,7 @@ export function openOwnEffects({ store, program, layout, changed, silent = SILEN
       if (had) { log('own effect', file, 'is gone'); drop(file); }
     }
     const taken = new Map();
-    return effectsOf(texts, folder, program + JSON.stringify(layout())).filter(({ file, id, version, problem }) => {
+    return effectsOf(texts, folder, program + layouts().map(l => JSON.stringify(l)).join()).filter(({ file, id, version, problem }) => {
       if (problem) { complain(file, problem); return false; }
       if (taken.has(id)) {
         complain(file, { message: `it would be ${id}, and so is ${taken.get(id)}: one of them needs another name` });

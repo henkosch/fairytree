@@ -23,4 +23,5 @@ export default {
   cancel: 'Cancel',
   remove: 'Delete',
   sure: 'Really delete?',
+  copy: 'Copy from: {name}',
 };

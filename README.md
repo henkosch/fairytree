@@ -17,6 +17,7 @@ A tree in 3D to play with: every effect, every colour. No lights needed, nothing
 - **Tap a card, and the tree changes.** Quiet ones for breakfast, some with a beat for the party, very dim ones to fall asleep by. Each has its little story.
 - **Every phone in the house is a remote control.** The page shows what the tree plays, in step with it, and nobody has to install an app.
 - **Make it yours.** Change colours and tempo, and save what you like under a name. Favourites can take turns, and a timetable switches from the calm morning to the evening and to the night by itself.
+- **More than one tree?** Each has its own lights, show and timetable, and whenever you like, all of them play the same in step.
 - **It takes care of itself.** After a power cut or a Wi-Fi drop the lights are found again and go on where the others are.
 - **It stays at home.** It runs on your own computer and sends nothing to the internet. No account, no cloud.
 

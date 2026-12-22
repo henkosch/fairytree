@@ -17,6 +17,7 @@ Egy 3D-s fa, amin minden effektet és minden színt kipróbálhatsz. Nem kell ho
 - **Rákoppintasz egy kártyára, és a fa átvált.** Van, ami a reggeli kávéhoz jó, van, ami a bulihoz, és van egészen halvány is, elalváshoz. Mindegyikhez tartozik egy kis történet.
 - **A család összes telefonja távirányító.** Az oldal azt mutatja, ami éppen a fán megy, vele egy ütemben, és nem kell hozzá alkalmazást telepíteni.
 - **A magadévá teheted.** Állíts a színeken és a tempón, és ami tetszik, mentsd el saját néven. A kedvenceid válthatják egymást, az időzítés pedig magától vált a nyugis reggelről az estére, aztán az éjszakára.
+- **Több fád is van?** Mindegyiknek saját füzérei, saját effektje és saját időzítése van, és ha úgy tetszik, mind egyszerre, egy ütemben játssza ugyanazt.
 - **Gondoskodik magáról.** Ha elmegy az áram vagy a wifi, utána megkeresi a füzéreket, és onnan folytatja, ahol a többi tart.
 - **Otthon marad.** A saját gépeden fut, semmit nem küld az internetre. Nem kell hozzá fiók, és nincs mögötte felhő.
 

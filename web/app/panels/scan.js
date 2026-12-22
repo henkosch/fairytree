@@ -1,11 +1,10 @@
 /* Measuring the tree with a phone: the pattern, the videos, and the map they
  * give, shown on the 3D tree while it gets better. Without a phone: by hand.
  */
-import livingRoom from '../../trees/living_room.js';
 import { button as plain, careful, el } from '../dom.js';
 import { byHand } from './scan/by_hand.js';
 
-export const title = 'scan.title';
+export const title = 'scan.title', oneTree = true;
 
 const VIDEO = { no_video: 'scan.video_no_video', short: 'scan.video_short', no_lights: 'scan.video_no_lights', shaky: 'scan.video_shaky', bright_room: 'scan.video_bright_room',
   too_close: 'scan.video_too_close', too_far: 'scan.video_too_far', few: 'scan.video_few', too_bright: 'scan.video_too_bright', no_space: 'scan.no_space', other_lights: 'scan.video_other_lights', failed: 'scan.video_failed' };
@@ -36,8 +35,7 @@ export function open(box, { connection, view, page, t }) {
   function paint(effect) { overlay = effect; if (effect) view.play(effect, {}, { at: view.seconds(), blend: 0.3 }); else { const { effect: own, params } = page.current(); view.play(own, params, { at: view.seconds() }); } }
   const unwatch = page.watch(() => { if (overlay) paint(overlay); });
   async function backToOwn() {
-    const layout = await connection.layout().catch(() => null);
-    view.setLayout(layout || livingRoom);
+    await page.ownTree();
     paint(null);
     draw();
   }

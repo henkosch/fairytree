@@ -23,4 +23,5 @@ export default {
   cancel: 'Mégse',
   remove: 'Törlés',
   sure: 'Biztos törlöd?',
+  copy: 'Másolás innen: {name}',
 };

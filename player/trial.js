@@ -1,8 +1,9 @@
 /* Tries an effect somebody wrote before it may go anywhere near the tree. It is
  * a process of its own: whatever the effect does (an error, no end, too slow),
  * nothing else notices. The server starts it (server/own-effects.js), sends
- *   { code, layout }           is it any good?
- *   { code, layout, params }   does it flash with these settings?
+ *   { code, layouts }           is it any good?
+ *   { code, layouts, params }   does it flash with these settings?
+ * on each of these layouts, one for each tree of the home,
  * and says { alive: true } every second as long as it is getting on. It answers { good: { mood, defaults, titles, stories, flashes } }, { flashes }
  * or { problem: { message, file, line } }.
  */
@@ -17,7 +18,7 @@ function look(frame, leds, t) {
   const wrong = frame.findIndex(px => !(Array.isArray(px) && px.length === 3 && px.every(v => Number.isInteger(v) && v >= 0 && v <= 255)));
   if (wrong >= 0) throw new Error(`LED ${wrong} at ${t.toFixed(2)} s is ${JSON.stringify(frame[wrong])}; whole numbers from 0 to 255 are needed (settle() makes them)`);
 }
-async function check({ code, layout }) {
+async function check(code, layout) {
   await load(layout);
   const { effect, titles, stories } = await loadOwn(code);
   let lit = false, frames = 0, rested = performance.now();
@@ -38,16 +39,26 @@ async function check({ code, layout }) {
   if (each > SLOWEST_MS) throw Object.assign(new Error(`it needs ${each.toFixed(0)} ms for a frame on this computer; more than ${SLOWEST_MS} is too slow for the tree`), { passing: true });
   return { good: { mood: effect.mood, defaults: effect.defaults, titles, stories, flashes: await flashes(code.id, {}, SECONDS) } };
 }
-async function measure({ code, layout, params }) {
+async function measure(code, layout, params) {
   await load(layout);
   await loadOwn(code);
   return { flashes: await flashes(code.id, { ...find(code.id).params, ...params }, SECONDS_TUNING) };
+}
+/** One mistake on any of the trees is an error, and what flashes on any of them flashes. */
+async function everywhere({ code, layouts, params }) {
+  let answer, flashing = false;
+  for (const layout of layouts) {
+    answer = await (params ? measure(code, layout, params) : check(code, layout));
+    flashing ||= (answer.good ?? answer).flashes;
+  }
+  (answer.good ?? answer).flashes = flashing;
+  return answer;
 }
 
 process.on('disconnect', () => process.exit());
 process.once('message', async task => {
   let answer;
   setInterval(() => process.send({ alive: true }), 1000);
-  try { answer = await (task.params ? measure(task) : check(task)); } catch (e) { answer = { passing: !!e?.passing, problem: { message: String(e?.message ?? e).split('\n')[0], file: task.code.file, ...placeOf(e, task.code) } }; }
+  try { answer = await everywhere(task); } catch (e) { answer = { passing: !!e?.passing, problem: { message: String(e?.message ?? e).split('\n')[0], file: task.code.file, ...placeOf(e, task.code) } }; }
   process.send(answer, () => process.exit());
 });

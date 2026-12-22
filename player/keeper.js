@@ -26,10 +26,11 @@ const IDENTIFY_EVERY = 12;   // of the questions, also ask who it is: about once
 const GOODBYE_S = 2;   // for the players to give the lights back at the end
 
 /** Starts playing `configs` (the entries of strings.json).
+ * `label` stands before the strings' numbers in the log, for a home with several trees.
  * `show` is { id, effect, params, start, fade_s } and `light` { level, over_s }, see player.js; `save` is called with the entries when one changed.
  * About effects somebody wrote (`show.code`): `mistake` is called with what a player says about one,
  * `stuck` with the code of one that brought the same string to a standstill twice. */
-export async function keep(configs, { layout = null, show, light = { level: 1, over_s: 0 }, save = () => {}, mistake = () => {}, stuck = () => {}, pace: ownPace = {} }) {
+export async function keep(configs, { layout = null, show, light = { level: 1, over_s: 0 }, label = '', save = () => {}, mistake = () => {}, stuck = () => {}, pace: ownPace = {} }) {
   const pace = { ...PACE, ...ownPace }, drivers = await findDrivers(log);
   let closing = false;
   const unasked = () => ({
@@ -44,7 +45,7 @@ export async function keep(configs, { layout = null, show, light = { level: 1, o
     stats: { fps: 0, late: 0, points: 0 }, silent: 0,
   });
   let strings = configs.map(newString);
-  const say = (s, ...what) => log(`[string ${s.n}]`, ...what);
+  const say = (s, ...what) => log(`[${label}string ${s.n}]`, ...what);
   /** Only once a player has asked for everything: before that it would hear half of the story. */
   const tell = (s, news) => { if (s.ready && s.player?.connected) s.player.send(news, () => {}); };
 

@@ -8,6 +8,7 @@ import { log } from './log.js';
 /** On a tree that was never told what to play. */
 export const FIRST = 'candles';
 const SAVE_AFTER_MS = 1000, FADE_S = 3;
+const TOGETHER_S = 0.02;         // two starts this close are the same: after a restart they are a little apart
 
 /** `find` tells what an id stands for, or null (web/app/catalogue.js); `codeOf`
  * gives the text of an effect somebody wrote, which the players need. */
@@ -37,17 +38,21 @@ export function openShow(store, find, { codeOf = () => undefined, wall = Date.no
       const of = id === null ? null : find(id);
       return { id, effect: of && of.effect.id, params: { ...of?.params, ...params }, start, fade_s, code: of ? codeOf(of.effect.id) : undefined };
     },
-    /** The same id again only changes its parameters, where it is now. */
-    set(next, changes = {}, over_s = FADE_S) {
-      if (next === id) {
+    /** When it started, on the clock that never jumps. */
+    start: () => start,
+    /** The same id again only changes its parameters, where it is now. `from` is
+     * the start of another tree's show, to play in step with that one. */
+    set(next, changes = {}, over_s = FADE_S, from = undefined) {
+      if (next === id && !(Math.abs(from - start) > TOGETHER_S)) {
         params = changes;
         // Tuning sends many of these a second: too many for a memory card.
         unsaved ??= setTimeout(save, SAVE_AFTER_MS);
       } else {
         // After a scan in the dark "on" should not bring its pattern.
         if (next === null && !find(id)?.measuring) last = { id, params };
-        id = next; params = changes; since = new Date(wall()).toISOString(); fade_s = over_s;
-        start = now();
+        const ago_ms = from === undefined ? 0 : 1000 * (now() - from);
+        id = next; params = changes; since = new Date(wall() - ago_ms).toISOString(); fade_s = over_s;
+        start = from ?? now();
         save();
       }
       tell();

@@ -77,4 +77,9 @@ export default {
   offer: 'This is a simulated tree. Do you have lights on yours? They can play the same.',
   offer_yes: 'Set up my lights',
   offer_later: 'Later',
+
+  trees: 'Which tree',
+  tree_n: 'Tree {n}',
+  all_trees: 'All trees',
+  pictured: 'In the picture: {name}',
 };

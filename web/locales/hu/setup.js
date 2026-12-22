@@ -68,4 +68,17 @@ export default {
   wrong_leds: 'Ezen a fajtán nem lehet ennyi égő. Nézd meg újra a számot.',
   not_measured: 'Ezt a füzért még nem mérted fel, ezért csak tippelni lehet, hol van a fán. Ha újra felméred a fát, a helyére kerül.',
   changed: 'Közben valaki más is módosította a füzéreket. Most így állnak; ha még kell, változtasd meg őket újra.',
+
+  more_trees: 'Van még egy fád?',
+  tree_note: 'Minden fának saját füzérei, saját effektje és saját időzítése van. A kedvencek és az általad készített effektek közösek.',
+  tree_add: 'Új fa hozzáadása',
+  tree_most: 'Ennél több fát nem tud kezelni a program.',
+  tree_name: 'A fa neve',
+  tree_keeps: 'Ha törlöd ezt a fát, a füzérei visszaállnak a saját fényükre. A beállításai megmaradnak a program adatmappájában, itt: {folder}.',
+  tree_remove: 'A fa törlése',
+  tree_sure: 'Biztos törlöd?',
+  on_tree: 'Most egy másik fán van: {name}',
+  move: 'Áthelyezem ide',
+  moves: 'A „Kész, indulhat!” gombbal átkerül ide innen: {name}',
+  elsewhere: 'Ez a füzér egy másik fán van. Ha már itt lóg, nyomd meg még egyszer a „Kész, indulhat!” gombot.',
 };

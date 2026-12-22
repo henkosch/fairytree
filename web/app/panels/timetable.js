@@ -3,9 +3,9 @@
  */
 import { el, button, careful, refill, slider, toggle } from '../dom.js';
 import { find, shows } from '../catalogue.js';
-import { groupName, titleOf } from '../names.js';
+import { groupName, titleOf, treeName } from '../names.js';
 
-export const title = 'timetable.title';
+export const title = 'timetable.title', oneTree = true;
 
 const EVERY_DAY = [1, 2, 3, 4, 5, 6, 7], WORKDAYS = [1, 2, 3, 4, 5], WEEKEND = [6, 7];
 const OFTEN = [0, 3, 10, 30, 60];
@@ -38,7 +38,9 @@ export function open(box, { connection, page, t }) {
     const add = button(t('timetable.add'), () => { edited = { days: EVERY_DAY, start: '18:00', play: { group: 'favourites' }, every_min: 3, brightness: 100 }; draw(); });
     if (!slots.length) {
       const favourites = groups()[0]?.shows.filter(id => find(id)).length > 1;
-      return box.replaceChildren(el('p', { className: 'lead' }, t('timetable.what')), el('div', { className: 'row' }, button(t('timetable.usual'), () => send({ on: true, slots: USUAL.filter(s => favourites || s.play.group !== 'favourites') }), 'plain main'), add), el('p', { className: 'note' }, t(favourites ? 'timetable.usual_note' : 'timetable.usual_calm')), trouble);
+      const { trees = [], tree } = page.state(), copies = trees.filter(other => other.id !== tree && other.timetable)
+        .map(({ id }) => button(t('timetable.copy', { name: treeName(trees, id) }), () => send({ on: true, copy: id })));
+      return box.replaceChildren(el('p', { className: 'lead' }, t('timetable.what')), el('div', { className: 'row' }, button(t('timetable.usual'), () => send({ on: true, slots: USUAL.filter(s => favourites || s.play.group !== 'favourites') }), 'plain main'), ...copies, add), el('p', { className: 'note' }, t(favourites ? 'timetable.usual_note' : 'timetable.usual_calm')), trouble);
     }
     const waits = now().no_time ? [el('p', { className: 'note' }, t('lights.no_time'))] : [];
     refill(box, toggle(t('timetable.on'), on, wanted => send({ on: wanted })), ...waits, el('div', { className: on ? 'rows' : 'rows asleep' }, ...slots.map(s => {

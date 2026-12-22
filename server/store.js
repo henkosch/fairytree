@@ -26,6 +26,8 @@ const EMPTY = {
   settings: {},
   flashing: {},
   show: null,
+  trees: [],
+  tree: {},
 };
 const isObject = v => !!v && typeof v === 'object' && !Array.isArray(v);
 const isPoint = p => Array.isArray(p) && p.length === 3 && p.every(Number.isFinite);

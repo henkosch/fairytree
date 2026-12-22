@@ -77,4 +77,9 @@ export default {
   offer: 'Ez egy szimulált fa. A tiéden is van fényfüzér? Az is tudja ugyanezt.',
   offer_yes: 'Beállítom a füzéreimet',
   offer_later: 'Később',
+
+  trees: 'Melyik fa',
+  tree_n: '{n}. fa',
+  all_trees: 'Minden fa',
+  pictured: 'A képen: {name}',
 };

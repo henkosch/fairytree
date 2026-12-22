@@ -36,19 +36,26 @@ registerHooks({
 let effects = [], draw = null, layout = null, catalogue = null, flashing = null;
 let own = {};                            // the owner's profiles and recipes
 let loading = Promise.resolve();         // one at a time: they share the version number
-/** Loads everything afresh, on the tree of that layout (without one: on the living-room tree). */
-export function load(onLayout = layout) {
+/** Reads all the files afresh, puts the tree of that layout up in them, and hands them to `then`. */
+function read(onLayout, then) {
   const done = loading.then(async () => {
     version++;
     const [{ EFFECTS }, drawing, { default: livingRoom }, shows, flashes] = await Promise.all(
       ['effects/index.js', 'effects/draw.js', 'trees/living_room.js', 'app/catalogue.js', 'app/flashing.js'].map(file => import(WEB_URL + file)));
     drawing.useTree(onLayout || livingRoom);
-    shows.setOwn(own);
-    effects = EFFECTS; draw = drawing; layout = onLayout; catalogue = shows; flashing = flashes;
+    return then({ EFFECTS, drawing, shows, flashes });
   });
   loading = done.catch(() => {});
   return done;
 }
+/** Loads everything afresh, on the tree of that layout (without one: on the living-room tree). */
+export const load = (onLayout = layout) => read(onLayout, now => {
+  now.shows.setOwn(own);
+  effects = now.EFFECTS; draw = now.drawing; layout = onLayout; catalogue = now.shows; flashing = now.flashes;
+});
+/** The effects know one tree at a time. This is a second copy of ours on another
+ * tree, beside the one in use: resolves to its flashes(), the same as below. */
+export const flashesOn = onLayout => read(onLayout, ({ shows, flashes }) => (id, ...how) => flashes.flashes(shows.find(id).effect, ...how));
 
 /** The catalogue (web/app/catalogue.js) with the effects as they are now. */
 export function setOwn(next) { own = next; catalogue?.setOwn(own); }
