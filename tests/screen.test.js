@@ -98,3 +98,21 @@ test('each kind of fir grows in its own way, and by itself it is the Nordmann', 
   const { count: many } = grow({ kind: 'spruce', high: 1.3 }, standard(readyTree('wide').layout));
   assert.ok(many < 400000, `a wide tree is still for phones: ${many}`);
 });
+
+test('every needle is lit by the four LEDs nearest to it, though only a few are looked at', () => {
+  const { layout, high, fir: kind } = readyTree('big');
+  const { shape, leds } = fit(standard(layout), { high, kind }), places = new Float32Array(leds.flat().flatMap(p => [p.x, p.y, p.z])), count = places.length / 3;
+  let looked = 0;
+  for (const { needles } of growFir(shape, places, { kind })) {
+    if (!needles) continue;
+    const { position, near } = needles;
+    for (let j = 0; j < position.length / 9; j += 397) {
+      const at = q => ((position[j * 9 + q] + position[j * 9 + 3 + q]) / 2 + position[j * 9 + 6 + q]) / 2;
+      const far = i => Math.hypot(places[i * 3] - at(0), places[i * 3 + 1] - at(1), places[i * 3 + 2] - at(2));
+      const fourth = Array.from({ length: count }, (_, i) => far(i)).sort((a, b) => a - b)[3];
+      for (let k = 0; k < 4; k++) assert.ok(far(near[j * 12 + k]) < fourth + 1e-4);
+      looked++;
+    }
+  }
+  assert.ok(looked > 500, String(looked));
+});

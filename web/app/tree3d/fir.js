@@ -2,8 +2,8 @@
  * the trunk, rising a little and sagging at the tip; each a flat spray of side
  * twigs, every twig covered in needles.
  *
- * It takes a while (some 180 000 needles), so it runs in a worker of its own
- * (fir-worker.js) and hands the tree over in pieces, from the bottom up. No
+ * It takes a moment (some 230 000 needles), so it runs in a worker of its own
+ * (fir-worker.js) and hands the tree over in pieces. No
  * page and no graphics card is needed here, only numbers.
  */
 import * as THREE from '../../vendor/three/three.module.min.js';
@@ -100,18 +100,38 @@ export function* growFir({ top, radius, size = 1 }, ledPos, { kind = 'nordmann',
   const radiusAt = y => Math.max(0.03, R0 * Math.max(0, 1 - (y - 0.22) / (TOP - 0.18)) ** tree.round);
   const V = THREE.Vector3, up = new V(0, 1, 0);
   const a = new V(), b = new V(), c = new V(), side = new V(), lift = new V(), dir = new V(), wide = new V(), n = new V(), ab = new V(), ac = new V();
-  let needles = [], wood = [];
+  const needles = openRows();
+  let wood = [];
 
   // The four nearest LEDs and how strongly each lights this spot: sharp up
   // close, minus the soft part the clusters already give.
   const best = [[0, 0], [0, 0], [0, 0], [0, 0]];
-  function nearest(p) {
-    for (const one of best) { one[0] = 1e9; one[1] = 0; }
+  // Needles stand close together, so most LEDs need no look: the four nearest
+  // of any spot within ROUND of `here` are never further from `here` than its
+  // own fourth one and twice ROUND.
+  const ROUND = 0.04, here = new V(1e9, 0, 0), far = new Float64Array(LEDS), around = new Uint16Array(LEDS);
+  let some = 0;
+  function lookAround(p) {
+    here.copy(p);
+    let d0 = Infinity, d1 = Infinity, d2 = Infinity, d3 = Infinity;
     for (let i = 0; i < LEDS; i++) {
+      const dx = ledPos[i * 3] - p.x, dy = ledPos[i * 3 + 1] - p.y, dz = ledPos[i * 3 + 2] - p.z, d = far[i] = dx * dx + dy * dy + dz * dz;
+      if (d >= d3) continue;
+      if (d < d0) { d3 = d2; d2 = d1; d1 = d0; d0 = d; } else if (d < d1) { d3 = d2; d2 = d1; d1 = d; } else if (d < d2) { d3 = d2; d2 = d; } else d3 = d;
+    }
+    const most = (Math.sqrt(d3) + 2 * ROUND + 1e-6) ** 2;
+    some = 0;
+    for (let i = 0; i < LEDS; i++) if (far[i] <= most) around[some++] = i;
+  }
+  function nearest(p) {
+    if (here.distanceToSquared(p) > ROUND * ROUND) lookAround(p);
+    for (const one of best) { one[0] = 1e9; one[1] = 0; }
+    for (let k = 0; k < some; k++) {
+      const i = around[k];
       const dx = ledPos[i * 3] - p.x, dy = ledPos[i * 3 + 1] - p.y, dz = ledPos[i * 3 + 2] - p.z, d2 = dx * dx + dy * dy + dz * dz;
       if (d2 >= best[3][0]) continue;
       const last = best[3]; last[0] = d2; last[1] = i;
-      for (let k = 3; k > 0 && best[k][0] < best[k - 1][0]; k--) [best[k], best[k - 1]] = [best[k - 1], best[k]];
+      for (let j = 3; j > 0 && best[j][0] < best[j - 1][0]; j--) { const other = best[j]; best[j] = best[j - 1]; best[j - 1] = other; }
     }
     return best;
   }
@@ -125,10 +145,15 @@ export function* growFir({ top, radius, size = 1 }, ledPos, { kind = 'nordmann',
     if (n.y < 0) n.negate();
     const flipped = ab.subVectors(b, a).cross(ac.subVectors(c, a)).dot(n) < 0;
     const [one, two] = flipped ? [b, a] : [a, b];
-    const corners = [one.x, one.y, one.z, two.x, two.y, two.z, c.x, c.y, c.z], normal = [n.x, n.y, n.z];
+    const row = needles.next(), to = needles.rows;
+    to[row] = one.x; to[row + 1] = one.y; to[row + 2] = one.z; to[row + 3] = two.x; to[row + 4] = two.y; to[row + 5] = two.z; to[row + 6] = c.x; to[row + 7] = c.y; to[row + 8] = c.z;
+    to[row + 9] = n.x; to[row + 10] = n.y; to[row + 11] = n.z;
+    to[row + 12] = col[0] * shade; to[row + 13] = col[1] * shade; to[row + 14] = col[2] * shade; to[row + 15] = ao;
     nearest(c.copy(p).addScaledVector(d, len / 2));
-    needles.push({ corners, normal, colour: col.map(v => v * shade), ao,
-      near: best.map(x => x[1]), nearW: best.map(([d2]) => { const near2 = d2 * size * size; return 1 / (near2 + 0.0005) - 1 / (near2 + 0.05); }) });
+    for (let k = 0; k < 4; k++) {
+      const near2 = best[k][0] * size * size;
+      to[row + 16 + k] = best[k][1]; to[row + 20 + k] = 1 / (near2 + 0.0005) - 1 / (near2 + 0.05);
+    }
   }
   const aoAt = p => Math.min(1, Math.max(0.12, (Math.hypot(p.x - CENTER.x, p.z - CENTER.z) / Math.max(radiusAt(p.y), 0.05)) ** 1.5));
 
@@ -221,8 +246,8 @@ export function* growFir({ top, radius, size = 1 }, ledPos, { kind = 'nordmann',
   }
   /** What has grown since the last call. */
   function piece() {
-    const out = { needles: needles.length ? packed(needles) : null, solid: wood.length ? merged(wood) : null };
-    needles = []; wood = [];
+    const out = { needles: needles.count ? packed(needles) : null, solid: wood.length ? merged(wood) : null };
+    needles.count = 0; wood = [];
     if (size !== 1) for (const { position } of [out.needles, out.solid].filter(Boolean)) for (let i = 0; i < position.length; i++) position[i] = i % 3 === 1 ? position[i] * size : CENTER.x + (position[i] - CENTER.x) * size;
     return out;
   }
@@ -276,22 +301,35 @@ export function* growFir({ top, radius, size = 1 }, ledPos, { kind = 'nordmann',
  * half and still has the whole tree. Small numbers go as bytes; the
  * dark greens are stored five times as bright, to use their whole range. */
 export const TINT_SCALE = 5;
-function packed(list) {
-  const m = list.length, half = Math.ceil(m / 2);
+function packed({ rows, count: m }) {
+  const half = Math.ceil(m / 2);
   const out = { position: new Float32Array(m * 9), normal: new Int8Array(m * 12), tint: new Uint8Array(m * 12), near: new Uint16Array(m * 12), nearW: new Float32Array(m * 12) };
-  list.forEach((one, j) => {
-    const at = j % 2 ? half + (j - 1) / 2 : j / 2;
-    out.position.set(one.corners, at * 9);
+  for (let j = 0; j < m; j++) {
+    const at = j % 2 ? half + (j - 1) / 2 : j / 2, row = j * ROW;
+    for (let q = 0; q < 9; q++) out.position[at * 9 + q] = rows[row + q];
     for (let k = 0; k < 3; k++) {
       const o = (at * 3 + k) * 4, light = k === 2 ? 1.35 : 1;       // the tip is a little lighter
       for (let q = 0; q < 3; q++) {
-        out.normal[o + q] = Math.round(one.normal[q] * 127);
-        out.tint[o + q] = Math.min(255, Math.round(one.colour[q] * light * TINT_SCALE * 255));
+        out.normal[o + q] = Math.round(rows[row + 9 + q] * 127);
+        out.tint[o + q] = Math.min(255, Math.round(rows[row + 12 + q] * light * TINT_SCALE * 255));
       }
-      out.tint[o + 3] = Math.round(one.ao * 255);
-      out.near.set(one.near, o);
-      out.nearW.set(one.nearW, o);
+      out.tint[o + 3] = Math.round(rows[row + 15] * 255);
+      for (let q = 0; q < 4; q++) { out.near[o + q] = rows[row + 16 + q]; out.nearW[o + q] = rows[row + 20 + q]; }
     }
-  });
+  }
   return out;
+}
+/** The needles that have grown, a row of numbers for each: three corners, the
+ * normal, the colour, how open it stands, its four LEDs and their weights. An object
+ * for each took several times as long. */
+const ROW = 24;
+function openRows() {
+  return {
+    rows: new Float64Array(ROW * 4096), count: 0,
+    /** Where the next one goes. */
+    next() {
+      if (ROW * (this.count + 1) > this.rows.length) { const more = new Float64Array(2 * this.rows.length); more.set(this.rows); this.rows = more; }
+      return ROW * this.count++;
+    },
+  };
 }
