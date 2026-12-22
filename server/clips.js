@@ -8,16 +8,16 @@ import os from 'node:os';
 import path from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import { goLast } from '../player/priority.js';
+import { ffmpeg as program, reading } from '../scan/ffmpeg.js';
 import { send } from './http.js';
 import { log } from './log.js';
 
-const FFMPEG = process.env.FFMPEG || 'ffmpeg';
 const LONGEST_S = 20, LONGEST_MS = 180000;      // of a video, and of one step of the work on it
 
 /** Runs ffmpeg until it is done, takes too long, or `signal` ends it. */
 function ffmpeg(args, signal) {
   return new Promise((resolve, reject) => {
-    const ff = spawn(FFMPEG, ['-v', 'error', '-nostdin', '-y', ...args], { signal, timeout: LONGEST_MS, killSignal: 'SIGKILL' });
+    const ff = spawn(program(), ['-v', 'error', '-nostdin', '-y', ...args], { signal, timeout: LONGEST_MS, killSignal: 'SIGKILL' });
     if (ff.pid) goLast(ff.pid);
     let err = '';
     ff.stderr.on('data', d => { err = (err + d).slice(-500); });
@@ -60,7 +60,7 @@ export async function saveClip(req, res, id, folder) {
     const kind = kindOf(raw);
     if (!kind) return send(res, 415, { error: 'send a webm or mp4 video' });
     // A small file can claim to last for days, so only its beginning is read.
-    const from = ['-f', kind, '-t', String(LONGEST_S), '-i', raw];
+    const from = ['-f', kind, '-t', String(LONGEST_S), ...reading(raw)];
     const mine = busy.then(async () => {
       gone.signal.throwIfAborted();
       await ffmpeg([...from, '-vf', 'fps=30,scale=360:-2', '-t', String(LONGEST_S), '-c:v', 'libx264', '-preset', 'slow', '-crf', '24',
@@ -78,6 +78,6 @@ export async function saveClip(req, res, id, folder) {
   } catch (e) {
     log('clip failed:', id, e.message);
     if (res.destroyed) return;
-    if (e.code === 'ENOENT' && e.path === FFMPEG) send(res, 501, { error: 'no ffmpeg' }); else send(res, 500, { error: 'could not convert' });
+    if (e.code === 'ENOENT' && e.syscall?.startsWith('spawn')) send(res, 501, { error: 'no ffmpeg' }); else send(res, 500, { error: 'could not convert' });
   } finally { fs.rmSync(work, { recursive: true, force: true }); }
 }

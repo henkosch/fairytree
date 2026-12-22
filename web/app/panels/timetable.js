@@ -81,11 +81,11 @@ export function open(box, { connection, page, t }) {
     choice.onchange = () => { const [kind, id] = choice.value.split(' '); slot.play = kind === 'off' ? null : { [kind]: id }; fit(); };
     fit();
 
-    const others = now().slots.filter(s => s.id !== slot.id);
-    box.replaceChildren(el('form', { className: 'entry', onsubmit: e => { e.preventDefault(); send({ slots: [...others, slot], ...(now().slots.length ? {} : { on: true }) }); } },
+    box.replaceChildren(el('form', { className: 'entry', onsubmit: e => { e.preventDefault(); // Only this entry: somebody else may be changing another one.
+        send({ slot, ...(now().slots.length ? {} : { on: true }) }); } },
       field('timetable.from', time), days, field('timetable.play', choice), changing, bright,
       el('div', { className: 'row' }, el('button', { className: 'plain main', textContent: t('timetable.save') }), button(t('timetable.cancel'), () => { edited = null; draw(); }),
-        ...(slot.id ? [careful(t('timetable.remove'), t('timetable.sure'), () => send({ slots: others }))] : []))), trouble);
+        ...(slot.id ? [careful(t('timetable.remove'), t('timetable.sure'), () => send({ remove: slot.id }))] : []))), trouble);
   }
   function draw() { const table = now(); if (!table) return; if (edited) form(edited); else list(table); }
   draw();

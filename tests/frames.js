@@ -14,7 +14,7 @@ import { RECIPES } from '../web/effects/recipes/index.js';
 import livingRoom from '../web/trees/living_room.js';
 
 export const FILE = path.join(import.meta.dirname, 'frames.json');
-/** The scan pattern follows the clock, so it has no fixed frames. */
+/** The scan pattern has a test of its own (measuring.test.js). */
 export const measured = [...EFFECTS.filter(e => e.id !== 'scan'), ...RECIPES.map(fromRecipe)];
 
 /** One fingerprint per string: two seconds of every frame, then a minute in steps. */

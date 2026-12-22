@@ -12,12 +12,14 @@ import { log } from './log.js';
 const EMPTY = {
   strings: [],
   layout: null,
+  layout_before: null,
   favourites: { groups: [], rotate: false },
   profiles: [],
   recipes: [],
   own_effects: {},
   timetable: { on: true, slots: [] },
   settings: {},
+  flashing: {},
   show: null,
 };
 const isObject = v => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -27,7 +29,7 @@ function good(name, value) {
   if (value === null) return EMPTY[name] === null;
   if (Array.isArray(EMPTY[name])) return Array.isArray(value) && value.every(isObject);
   if (!isObject(value)) return false;
-  if (name === 'layout') return Array.isArray(value.strings) && value.strings.length > 0 && value.strings.every(s => Array.isArray(s?.points) && s.points.length > 0 && s.points.every(isPoint));
+  if (name.startsWith('layout')) return Array.isArray(value.strings) && value.strings.length > 0 && value.strings.every(s => Array.isArray(s?.points) && s.points.length > 0 && s.points.every(isPoint));
   if (name === 'timetable') return Array.isArray(value.slots);
   if (name === 'favourites') return Array.isArray(value.groups) && value.groups.every(g => Array.isArray(g?.shows));
   return true;

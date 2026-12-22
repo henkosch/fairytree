@@ -84,7 +84,7 @@ export function placeOf(e, { files }) {
 }
 
 /** Resolves to whether an effect flashes with these settings (web/app/flashing.js). */
-export const flashes = (id, params, seconds) => flashing.flashes(catalogue.find(id).effect, params, seconds);
+export const flashes = (id, params, seconds, rest) => flashing.flashes(catalogue.find(id).effect, params, seconds, rest);
 
 export const strings = () => draw.strings();
 export const names = () => effects.map(e => e.id);

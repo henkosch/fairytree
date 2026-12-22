@@ -4,12 +4,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 import govee from '../drivers/govee.js';
-import { find, shows } from '../web/app/catalogue.js';
+import { find, setOwn, shows } from '../web/app/catalogue.js';
 import { createDimmer, factor } from '../web/app/dimmer.js';
 import { watchFlashes } from '../web/app/flashing.js';
 import { atTempo } from '../web/app/settings.js';
 import { drawer, useTree } from '../web/effects/draw.js';
 import livingRoom from '../web/trees/living_room.js';
+import { treeOf } from '../tools/measure.js';
+import { openFlashing } from '../server/flashing.js';
 
 useTree(livingRoom);
 const read = name => JSON.parse(fs.readFileSync(path.join(import.meta.dirname, name), 'utf8'));
@@ -50,7 +52,7 @@ test('a night light at 10% is still alive, and does not blink', async () => {
   const string = await govee.open({ address: '192.0.2.1', leds: 200 });
   try {
     for (const id of ['embers', 'dragon', 'deep_sea', 'moon_wood', 'lullaby', 'velvet']) {
-      const frames = dimmed(id, 0.1, 20, frame => string.correct(frame));
+      const frames = dimmed(id, 0.1, 20, frame => string.correct(frame, true));
       const levels = new Set(frames.flatMap(f => [...f]));
       assert.ok(levels.size >= 12, `${id}: only ${levels.size} steps`);
       let blinks = 0;
@@ -59,6 +61,18 @@ test('a night light at 10% is still alive, and does not blink', async () => {
         if (a !== b && [1, 2, 3].some(k => frames[f + k][j] === a)) blinks++;
       }
       assert.ok(blinks <= 5, `${id}: ${blinks} blinks`);
+    }
+  } finally { string.close(); }
+});
+
+test('at 5% no light that should be on is missing, and none has lost a colour', async () => {
+  const string = await govee.open({ address: '192.0.2.1', leds: 200 });
+  try {
+    for (const id of ['moon_wood', 'dragon', 'lullaby', 'candles']) {
+      const full = dimmed(id, 1, 5), low = dimmed(id, 0.05, 5, frame => string.correct(frame, true));
+      let count = 0, missing = 0;
+      full.forEach((f, k) => { for (let j = 0; j < 600; j++) if (f[j] >= 8) { count++; if (!low[k][j]) missing++; } });
+      assert.ok(count > 1000 && missing / count < 0.02, `${id}: ${missing} of ${count}`);
     }
   } finally { string.close(); }
 });
@@ -95,4 +109,30 @@ test('somebody who makes an effect faster makes it flash, or not', () => {
   const wheel = hz => ({ defaults: {}, colors: (t, p) => livingRoom.strings[p.string - 1].points.map(() => (Math.floor(2 * hz * t) % 2 ? [255, 0, 0] : [0, 0, 255])) });
   const worst = effect => { let last; for (last of watchFlashes(effect, {}, { seconds: 4 })); return last.score; };
   assert.ok(worst(wheel(4)) >= 1 && worst(wheel(1)) < 1);
+});
+
+test('on few LEDs more effects flash, and the server finds out which', async () => {
+  useTree(treeOf('1x50'));
+  try {
+    let last;
+    for (last of watchFlashes(find('glitter_wave').effect, {}, { seconds: 10 })) if (last.score >= 1) break;
+    assert.ok(last.score >= 1, `${last.score}`);
+  } finally { useTree(livingRoom); }
+
+  const files = {}, store = { read: name => structuredClone(files[name] ?? {}), write: (name, value) => { files[name] = structuredClone(value); } };
+  const asked = []; let marks, forgotten = 0;
+  const open = () => openFlashing({ store, shows, book: { unmeasured() {}, forgetMeasured() { forgotten++; } }, onMarks: ids => { marks = [...ids]; }, flashes: async id => { asked.push(id); return id === 'frost'; } });
+  await open().useTree(null);
+  assert.deepEqual([asked, marks, forgotten], [[], [], 0], 'on our own tree all marks are known');
+  const fifty = treeOf('1x50');
+  await open().useTree(fifty);
+  assert.deepEqual([marks, forgotten, asked.includes('disco'), asked.length > 50], [['frost'], 1, false, true]);
+  asked.length = 0;
+  await open().useTree(fifty);
+  assert.deepEqual([asked, marks, forgotten], [[], ['frost'], 1], 'only once');
+  await open().useTree(null);
+  assert.deepEqual([marks, forgotten], [[], 2]);
+  setOwn({ marks: ['frost'] });
+  assert.ok(find('frost').flashes && !find('snow').flashes);
+  setOwn({});
 });

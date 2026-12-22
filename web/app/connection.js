@@ -9,9 +9,10 @@
  *   favourite(id, on, group), rotate(on, group)
  *   saveProfile(profile), saveRecipe(recipe), saveGroup(group)     without an id a new one; resolves to its id
  *   remove(id)         a profile, a recipe or a group
- *   timetable({ on, slots, follow })
+ *   timetable({ on, slots, slot, remove, follow })
  *   layout()           the tree's own layout, null if it has none
  *   saveClip(id, video)
+ *   scan               what the phone scan asks, or null
  *   signOut()
  *
  * The state is the one in docs/architecture.md, and besides:
@@ -23,6 +24,7 @@
 import { setOwn } from './catalogue.js';
 import { inBrowser } from './in-browser.js';
 import { ownShows } from './own-effects.js';
+import { scanRequests } from './panels/scan/requests.js';
 
 const POLL_MS = 3000;            // pause between two questions
 const PATIENCE_MS = 5000;        // for an answer
@@ -151,6 +153,7 @@ function onServer(first) {
     remove: id => change('remove', { id }),
     timetable: now => change('timetable', now),
     layout: async () => (await ask('layout')).body,
+    scan: scanRequests,
     // Sending a video and making it small takes a while.
     async saveClip(id, video) { await ask('clip?id=' + encodeURIComponent(id), video, 300000); poll(); },
     async signOut() { await ask('sign-out', {}); location.reload(); },

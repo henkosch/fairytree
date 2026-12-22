@@ -29,7 +29,7 @@ export function openOwnEffects({ store, program, layout, changed }) {
       problems.delete(file);
       if (good.delete(file)) { log('own effect', file, 'is gone'); changed(idOf(file)); }
     }
-    return effectsOf(texts, folder, program).filter(({ file, version, problem }) => {
+    return effectsOf(texts, folder, program + JSON.stringify(layout())).filter(({ file, version, problem }) => {
       if (problem) complain(file, problem);
       else if (good.get(file)?.version === version) problems.delete(file);
       else return true;
@@ -115,6 +115,8 @@ export function openOwnEffects({ store, program, layout, changed }) {
     text: (version, file) => [...good.values()].find(e => e.version === version && Object.hasOwn(e.files, file))?.files[file],
     /** Resolves to whether it flashes with these settings; if that cannot be told, it does. */
     measure: async (id, params) => (await run({ code: code(id), params })).flashes ?? true,
+    /** Another layout is in use: they are tried on that one, too. */
+    again() { used = ''; },
     close() { closed = true; clearTimeout(timer); },
   };
 }

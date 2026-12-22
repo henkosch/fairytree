@@ -41,7 +41,12 @@ export function inBrowser() {
     if (id !== null && id !== recent.at(-1)) recent.push(id);
   }
 
-  const allowed = id => { const s = find(id); return !!s && (kept.get('flashing') || !s.flashes); };
+  const allowed = id => { const s = find(id); return !!s && (kept.get('flashing') || (!s.flashes && s.measured)); };
+  /** Something that flashes is on and must not be. What is not measured yet waits for that. */
+  function stop() {
+    const { id } = kept.get('show'), s = id === null ? null : find(id);
+    if (s?.flashes && s.measured && !kept.get('flashing')) play(shows().find(x => !x.flashes).id);
+  }
   /** After a while another one of the group that takes turns. */
   function turn(wait = 1000 * (TURN_S[0] + Math.random() * (TURN_S[1] - TURN_S[0]))) {
     clearTimeout(timer);
@@ -60,8 +65,7 @@ export function inBrowser() {
     for (let next; (next = book.unmeasured());) {
       const of = find(next.entry.id);
       book.measured(next.entry, of ? await flashes(of.effect, of.params) : false);
-      if (!allowed(kept.get('show').id) && kept.get('show').id !== null) play(shows().find(s => !s.flashes).id);
-      changed();
+      stop(); changed();
     }
   })().finally(() => { measuring = null; }));
 
@@ -70,7 +74,7 @@ export function inBrowser() {
     watch(callback) { tell = callback; turn(); changed(); measure(); },
     async show(id, params = {}) {
       const show = id === null ? null : find(id);
-      if (show && !kept.get('flashing') && (show.flashes || (Object.keys(params).length && await flashes(show.effect, { ...show.params, ...params }, 10)))) refuse('flashing');
+      if (show && !kept.get('flashing') && ((show.flashes && show.measured) || ((!show.measured || Object.keys(params).length) && await flashes(show.effect, { ...show.params, ...params }, 10)))) refuse('flashing');
       const again = id === kept.get('show').id;
       play(id, params); if (!again) turn();
       changed();
@@ -81,8 +85,7 @@ export function inBrowser() {
       const { id } = kept.get('show');
       if (on === false && id !== null) play(null);
       if (on && id === null) { const last = kept.get('last'), fine = allowed(last.id); play(fine ? last.id : shows()[0].id, fine ? last.params : {}); }
-      if (!kept.get('flashing') && id !== null && !allowed(id)) play(shows().find(s => !s.flashes).id);
-      changed();
+      stop(); changed();
     },
     async favourite(id, on, group) { if (!book.star(id, on, group)) refuse('unknown'); changed(); },
     async rotate(on, group) {
@@ -116,6 +119,7 @@ export function inBrowser() {
     },
     async timetable() { refuse('no server'); },
     layout: async () => null,
+    scan: null,
     async saveClip() { refuse('no server'); },
     async signOut() { refuse('no server'); },
   };

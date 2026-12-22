@@ -4,6 +4,7 @@
  * the connection must have.
  */
 const PANELS = [
+  { id: 'scan', needs: 'scan' },
   { id: 'lab' },
   { id: 'timetable', needs: 'timetable' },
   { id: 'groups' },

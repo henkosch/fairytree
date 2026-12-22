@@ -14,7 +14,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { keep } from './player/keeper.js';
-import { find, isEffect, isMeasuring, load, onEdit, setOwn, shows } from './player/effects.js';
+import { find, flashes, isEffect, isMeasuring, load, onEdit, setOwn, shows } from './player/effects.js';
 import { goFirst } from './player/priority.js';
 import { clipsOf, dropClip, saveClip } from './server/clips.js';
 import { openFlashing } from './server/flashing.js';
@@ -43,24 +43,31 @@ const store = openStore(path.resolve(options.data || path.join(HERE, 'data')));
 if (!options.data) takeOver(store, HERE);
 
 goFirst();
-await load();
+/** Everything here is worked out on the owner's own tree, as far as it can be used. */
+const useTree = layout => load(layout).catch(e => { log('this layout cannot be used:', e.message); return load(null); });
+await useTree(store.read('layout'));
 const written = openOwnEffects({ store, program: VERSION, layout: () => store.read('layout'), changed(id) {
-  catalogue();
+  tellCatalogue();
   // What plays is drawn by the new one from now on, or by something else if it is gone.
   if (show.get().id !== null && !find(show.get().id)) program.replace();
   else if (show.playing()?.effect === id) show.renewed();
 } });
 const own = { profiles: store.read('profiles'), recipes: store.read('recipes') };
+let marks = [];                  // ours that flash on this tree only
 setOwn({ ...own, effects: written.shows() });
 const book = openBook({ groups: store.read('favourites'), ...own }, { find, shows, save(what) {
   if (what === 'groups') return store.write('favourites', book.kept());
-  catalogue();
+  tellCatalogue();
   store.write(what, book[what]());
 } });
-function catalogue() { setOwn({ profiles: book.profiles(), recipes: book.recipes(), effects: written.shows() }); }
-const show = openShow(store, find, written.code);
+const tellCatalogue = () => setOwn({ profiles: book.profiles(), recipes: book.recipes(), effects: written.shows(), marks });
+const show = openShow(store, find, { codeOf: written.code });
 const lights = openLights(store);
-const flashing = openFlashing(book, written);
+/** What somebody wrote never runs in this process, not even to be measured. */
+const measured = (id, ...how) => (written.has(id) ? written.measure(id, how[0]) : flashes(id, ...how));
+const flashing = openFlashing({ store, book, flashes: measured, shows, isMeasuring, onMarks(ids) { marks = ids; tellCatalogue(); } });
+flashing.useTree(store.read('layout'));
+// Before the players start: they begin with what is due now.
 const program = openProgram({ store, show, book, lights, find, isMeasuring });
 
 /** Until lights are set up, a simulated string for each one in the layout. */
@@ -73,11 +80,19 @@ keepPrivate();
 let tree = null;
 const state = () => ({
   version: VERSION, show: show.get(), shown_s: show.seconds(), brightness: lights.brightness(), flashing: lights.flashing(),
-  favourites: book.group().shows, groups: book.groups(), profiles: book.profiles(), recipes: book.recipes(), ...written.state(), ...program.state(), players: PLAYERS, password: !!store.read('settings').password,
+  favourites: book.group().shows, groups: book.groups(), profiles: book.profiles(), recipes: book.recipes(), ...written.state(), marks, ...program.state(), players: PLAYERS, password: !!store.read('settings').password,
   strings: tree ? tree.state() : [], clips: ownClips(),
 });
 
-const scan = openScan(store, layout => { store.write('layout', layout); tree?.setLayout(layout); });
+/** LEDs on each string: what the lights say, else what the layout has. */
+function ledsNow() {
+  const placed = (store.read('layout') || livingRoom).strings.map(s => s.points.length);
+  return tree ? tree.state().map((s, i) => s.leds || placed[i] || 100) : placed;
+}
+const scan = openScan(store, { show, find, ledsNow, setLayout(layout) {
+  tree?.setLayout(layout);
+  useTree(layout).then(() => { flashing.useTree(layout); written.again(); });
+} });
 
 /** Shows of the owner's own, whose clips stay in the data folder. */
 const ownIds = () => [...book.profiles(), ...book.recipes(), ...written.shows()].map(x => x.id);
@@ -90,6 +105,10 @@ const isPicture = (id, playing) => { const p = find(id); return p.effect.id === 
 const FILE_NAME = /^[\w-]+$/;
 const isLocal = req => ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress);
 
+/** What somebody chose is counted: measuring a show takes a moment, and what was
+ * chosen in the meantime, on whichever phone, must not be undone by it. */
+let choices = 0;
+
 /** What the page can ask: path, method, answer. Bodies are small JSON. */
 const API = {
   'GET state': (req, res) => send(res, 200, state()),
@@ -99,9 +118,11 @@ const API = {
     const wanted = id === null ? null : find(id);
     if (id !== null && !wanted) return send(res, 400, { error: 'unknown effect' });
     if (!isObject(params)) return send(res, 400, { error: 'params' });
+    const mine = ++choices;
     if (wanted && !isMeasuring(id)) {
       params = tidy(params, wanted.effect.defaults, { ...wanted.effect.defaults, ...wanted.params });
       if (!lights.flashing() && await flashing.of(wanted, params)) return send(res, 403, { error: 'flashing' });
+      if (mine !== choices) return send(res, 200, state());
     }
     if (id !== show.get().id) log(id === null ? 'lights off' : 'show ' + id);
     program.pick(id, params);
@@ -114,9 +135,10 @@ const API = {
       lights.setFlashing(!!allowed);
       log('flashing', allowed ? 'allowed' : 'never');
       const { id, params } = show.get(), now = !allowed && id !== null && !isMeasuring(id) && find(id);
-      if (now && await flashing.of(now, params)) program.replace();
+      const mine = choices;
+      if (now && await flashing.of(now, params) && mine === choices && show.get().id === id) program.replace();
     }
-    if (on !== undefined) { log(on ? 'lights on' : 'lights off'); if (on) program.switchOn(); else program.switchOff(); }
+    if (on !== undefined) { choices++; log(on ? 'lights on' : 'lights off'); if (on) program.switchOn(); else program.switchOff(); }
     send(res, 200, state());
   }),
   'POST favourite': (req, res) => jsonBody(req, res, ({ id, on, group }) => {
@@ -126,6 +148,7 @@ const API = {
   }),
   'POST rotate': (req, res) => jsonBody(req, res, ({ on, group }) => {
     if (!book.group(group)) return send(res, 400, { error: 'unknown group' });
+    choices++;
     program.setRotation(!!on, group);
     log('rotation', on ? 'on' : 'off');
     send(res, 200, state());
@@ -166,8 +189,9 @@ const API = {
     if (plays) show.rename(before.effect, asShow(before.settings, find(before.effect)));
     send(res, 200, state());
   }),
-  'POST timetable': (req, res) => jsonBody(req, res, ({ on, slots, follow }) => {
-    if ((on !== undefined || slots !== undefined) && !program.setTimetable({ on, slots })) return send(res, 400, { error: 'these times make no sense' });
+  'POST timetable': (req, res) => jsonBody(req, res, ({ on, slots, slot, remove, follow }) => {
+    choices++;
+    if ([on, slots, slot, remove].some(x => x !== undefined) && !program.setTimetable({ on, slots, slot, remove })) return send(res, 400, { error: 'these times make no sense' });
     if (follow) program.follow();
     send(res, 200, state());
   }),
@@ -208,7 +232,7 @@ async function answer(req, res) {
   }
   if (file === '/sign-in') { res.writeHead(303, { Location: './' }); return res.end(); }
 
-  if (file.startsWith('/api/scan/')) return scan(req, res, file.slice(10), url);
+  if (file.startsWith('/api/scan/')) return scan.answer(req, res, file.slice(10), url);
   if (file.startsWith('/api/')) {
     const request = API[`${req.method} ${file.slice(5)}`];
     return request ? request(req, res, url) : send(res, 404, { error: 'unknown' });
@@ -229,7 +253,6 @@ const server = http.createServer((req, res) => {
 // A long video over a weak Wi-Fi takes its time.
 server.requestTimeout = 3600e3;
 
-flashing.measure();
 onEdit(() => log('effects reloaded'), log);
 
 server.on('error', e => {
@@ -257,7 +280,7 @@ let ending = false;
 for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(signal, async () => {
   if (ending) return;
   ending = true;
-  written.close(); program.close(); show.close(); lights.close();
+  written.close(); scan.close(); program.close(); show.close(); lights.close();
   await tree?.close();
   process.exit(0);
 });

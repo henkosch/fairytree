@@ -8,5 +8,6 @@ export default {
   percent: '{n}%',
   by_plan: 'By the timetable: {what}, until {when}',
   by_hand: 'Chosen by hand, until {when}',
+  off_by_hand: 'Switched off by hand. They come on again at {when}.',
   back: 'Back to the timetable',
 };
