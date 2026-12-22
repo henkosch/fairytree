@@ -1,13 +1,12 @@
-/* A card's picture as long as it has no video: the effect itself, drawn as
- * dots on a sketch of the tree. However many cards there are, only one is
- * drawn at a time, and only those on the screen, so the page stays light.
+/* A card's picture as long as it has no video: a still of the effect itself,
+ * drawn as dots on a sketch of the tree. Only what is on the screen is drawn,
+ * one after the other, so the page stays light.
  */
 import { drawer, strings } from '../effects/draw.js';
+import { onNewTree } from '../effects/lib/tree.js';
 
 const W = 180, H = 240, FOOT = 206, HIGH = 158;      // the tree's place in the picture
-const PAUSE_MS = 90;
 const LOOKS = [0.676, -0.737];                       // from the same side as the videos
-const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
 let sketch = null;
 /** The bare fir, the same behind every effect. */
@@ -59,37 +58,44 @@ function draw(canvas, draws, t) {
 export function thumb({ id, effect, params, name }) {
   if (!name) return Object.assign(document.createElement('img'), { src: `clips/${id}.jpg`, alt: '', loading: 'lazy', className: 'thumb', onerror() { this.style.visibility = 'hidden'; } });
   const canvas = Object.assign(document.createElement('canvas'), { width: W, height: H, className: 'thumb' });
-  draw(canvas, strings().map((_, s) => drawer(effect, params, s + 1)), 5);
+  const draws = strings().map((_, s) => drawer(effect, params, s + 1));
+  draw(canvas, draws, bestMoment(draws));
   return canvas;
 }
 
-const waiting = [];             // the canvases on the screen, the next one first
-let timer = 0;
-function next() {
-  timer = 0;
-  const one = waiting.shift();
-  if (!one) return;
-  const from = performance.now();
-  // Another tree may have more strings.
-  if (one.draws.length !== strings().length) one.begin();
-  if (!document.hidden) draw(one.canvas, one.draws, calm.matches ? 5 : 5 + from / 1000);
-  if (!calm.matches) waiting.push(one);
-  // Never more than a tenth of the time, on a slow phone either.
-  if (waiting.length) timer = setTimeout(next, Math.max(PAUSE_MS, 10 * (performance.now() - from)));
+/** A moment with much to see: the brightest of a few. */
+function bestMoment(draws) {
+  let best = 5, most = -1;
+  for (let t = 3; t < 24; t += 1.75) {
+    let sum = 0;
+    for (const one of draws) for (const px of one(t)) sum += px[0] + px[1] + px[2];
+    if (sum > most) { most = sum; best = t; }
+  }
+  return best;
 }
 
-/** A picture of a show. It moves slowly while `seen(true)` says that it is on the screen. */
+const waiting = [];             // the pictures still to be drawn, one after the other
+const shown = new Set();        // those on the screen: another tree draws them again
+let timer = 0;
+const soon = one => { waiting.push(one); timer ||= setTimeout(next, 0); };
+onNewTree(() => shown.forEach(soon));
+function next() {
+  timer = 0;
+  waiting.shift()?.();
+  if (waiting.length) timer = setTimeout(next, 30);
+}
+
+/** A picture of a show, a still: many small moving ones made the page stutter.
+ * It is drawn the first time that `seen(true)` says it is on the screen, and
+ * again only when another tree has come. */
 export function drawing({ effect, params }) {
   const canvas = document.createElement('canvas'); canvas.width = W; canvas.height = H;
-  const one = { canvas, draws: null, begin() { one.draws = strings().map((_, s) => drawer(effect, params, s + 1)); } };
-  return {
-    canvas,
-    seen(on) {
-      const at = waiting.indexOf(one);
-      if (!on) { if (at >= 0) waiting.splice(at, 1); return; }
-      one.begin();
-      if (at < 0) waiting.unshift(one);
-      timer ||= setTimeout(next, 0);
-    },
+  let tree = null;
+  const now = () => {
+    if (!shown.has(now) || tree === strings()) return;
+    tree = strings();
+    const draws = tree.map((_, s) => drawer(effect, params, s + 1));
+    draw(canvas, draws, bestMoment(draws));
   };
+  return { canvas, seen(yes) { if (yes) { shown.add(now); soon(now); } else shown.delete(now); } };
 }
