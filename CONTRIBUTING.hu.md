@@ -29,7 +29,7 @@ A programnak nincsenek külső függőségei, ezért mást nem kell telepíteni.
 - Új füzértípushoz a [drivers.md](docs/drivers.md), új effekthez és MI-vel végzett fejlesztéshez az [AGENTS.md](AGENTS.md) ad útmutatást. A fejlesztői leírások angol nyelvűek.
 - Nagyobb változtatás előtt nyiss egy issue-t, hogy ne dolgozzon ugyanazon több ember.
 - A kód legyen egyszerű és olvasható. A megjegyzések az okokat írják le, angolul. Külső csomagot ne használj.
-- Az `npm test` minden tesztje legyen sikeres. A futtatásához nem kell sem füzér, sem internetkapcsolat.
+- Minden teszt legyen sikeres. Egyikhez sem kell füzér vagy internetkapcsolat. Az `npm test` egy percig tart. Az `npm run test:real` valódi időzítéssel, egymás után futtatja a szervert és a lejátszókat indító teszteket, ezért tovább tart. Az `npm run test:all` mindkettőt lefuttatja.
 - A felhasználóknak szóló leírások angolul és magyarul is megvannak, azonos felépítéssel. Mindkét változatot módosítsd. Ha az egyik nyelven nem tudod megírni, jelezd a pull requestben.
 - Személyes adat ne kerüljön a tárolóba. Az `npm run privacy` megkeresi a hálózati címeket és az eszközazonosítókat.
 

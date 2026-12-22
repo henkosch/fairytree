@@ -12,6 +12,8 @@
   "scripts": {
     "start": "node server.js",
     "test": "node --test \"tests/**/*.test.js\"",
+    "test:real": "node --test --test-concurrency=1 \"tests/**/*.real.js\"",
+    "test:all": "npm test && npm run test:real",
     "lint": "npx --yes eslint@10.17.0 .",
     "check": "node tools/check.js",
     "sheet": "node tools/sheet.js",

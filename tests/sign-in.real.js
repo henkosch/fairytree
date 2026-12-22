@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { Readable } from 'node:stream';
 import test, { before } from 'node:test';
-import { DATA, start } from './run-server.js';
+import { DATA, start } from './help/run-server.js';
 import { setPassword, signIn as signInTo } from '../server/sign-in.js';
 
 const PASSWORD = 'három manó & 7 tündér', FORM = { 'content-type': 'application/x-www-form-urlencoded' }, JSON_TYPE = { 'content-type': 'application/json' };

@@ -29,7 +29,7 @@ There is nothing to install: the program uses no packages. With `--no-players` i
 - For new lights: [drivers.md](docs/drivers.md). For new effects, and for an AI that helps you: [AGENTS.md](AGENTS.md).
 - Before larger work open an issue, so that two people do not do the same.
 - Keep it simple and readable. Comments say why, in plain English. No packages, please.
-- `npm test` has to pass. It needs no lights and no internet.
+- The tests have to pass, and need no lights and no internet. `npm test` takes a minute. `npm run test:real` starts servers and players and watches the real clock, one file after the other, so it takes some more; `npm run test:all` runs both.
 - Documents for people who use the program are in English and Hungarian (`.hu.md`), built alike. If you do not speak Hungarian, say so in the pull request, and somebody will help. What only programmers read is in English.
 - Nothing private belongs into the repository: `npm run privacy` looks for addresses and device ids.
 

@@ -1,7 +1,7 @@
 /* Saving a profile, and the row with the switch, pressed like on the page. */
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { button, element, fakePage } from './fake-page.js';
+import { button, element, fakePage } from './help/fake-page.js';
 
 fakePage();
 const { find, setOwn } = await import('../web/shared/catalogue.js'), i18n = await import('../web/app/i18n.js');

@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import test, { after, before } from 'node:test';
-import { eventually, flowing, forget, made, picture } from './made-up-tree.js';
-import { DATA, start } from './run-server.js';
+import { eventually, flowing, forget, made, picture } from './help/made-up-tree.js';
+import { DATA, start } from './help/run-server.js';
 
 const lamps = [made(1), made(2)], [one, two] = lamps;
 const entry = (lamp, name) => ({ name, driver: 'govee', address: lamp.address, id: lamp.id, leds: 200 });

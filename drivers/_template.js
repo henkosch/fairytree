@@ -9,7 +9,7 @@
  * paint and stop; the supervisor calls discover and health, and start when
  * health says the lights are not ready. Both call close.
  *
- * Try it: add a line to tests/drivers.test.js, then npm test.
+ * Try it: add a line to tests/drivers.real.js, then node --test tests/drivers.real.js.
  */
 import dgram from 'node:dgram';
 

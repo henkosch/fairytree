@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
-import { eventually } from './fake-govee.js';
-import { DATA, start, stop } from './run-server.js';
+import { eventually } from './help/fake-govee.js';
+import { DATA, start, stop } from './help/run-server.js';
 
 test('starts with nothing, plays, does what it is asked, and goes on after a crash', { timeout: 120000 }, async () => {
   const first = await start(), { post } = first;

@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 import vm from 'node:vm';
-import { start, stop } from './run-server.js';
+import { start, stop } from './help/run-server.js';
 import { strings } from '../web/effects/draw.js';
 import { SANDBOX_POLICY } from '../server/guard.js';
 import { readEffect, readFrames, readProblem } from '../web/app/sandbox/answers.js';

@@ -7,8 +7,8 @@ import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import test, { before } from 'node:test';
-import { eventually } from './fake-govee.js';
-import { DATA, start } from './run-server.js';
+import { eventually } from './help/fake-govee.js';
+import { DATA, start } from './help/run-server.js';
 import { isEncrypted, refusal } from '../server/guard.js';
 import { sendFile } from '../server/http.js';
 

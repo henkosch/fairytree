@@ -5,8 +5,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import test, { after, before } from 'node:test';
-import { eventually, flowing, forget, made, pause, picture, ports } from './made-up-tree.js';
-import { DATA, start, stop } from './run-server.js';
+import { eventually, flowing, forget, made, pause, picture, ports } from './help/made-up-tree.js';
+import { DATA, start, stop } from './help/run-server.js';
 import { openLive } from '../player/live.js';
 import { openLive as trials } from '../server/live.js';
 

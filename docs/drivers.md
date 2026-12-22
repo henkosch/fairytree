@@ -13,7 +13,7 @@ A driver is one file. It says how to find the lights, how to send them a picture
    ```json
    [{ "name": "Tree", "driver": "mylights", "address": "192.0.2.20", "leds": 150 }]
    ```
-4. With the file in `drivers/`, add a line for it to `tests/drivers.test.js` and run `npm test`. The shared test checks everything the program relies on.
+4. With the file in `drivers/`, add a line for it to `tests/drivers.real.js` and run `node --test tests/drivers.real.js`. The shared test checks everything the program relies on.
 5. `http://localhost:8765/api/state` tells how the lights are, `http://localhost:8765/api/log` what happened.
 
 The exact contract is in [contracts/driver.md](contracts/driver.md).
@@ -38,4 +38,4 @@ Before the contract was settled it was held against two other kinds, on paper. N
 | `stop` | nothing: it goes back by itself | switch back to the mode it was in |
 | `points` | not known | the layout measured with their own app |
 
-With Twinkly a new login ends the one before, and the program opens every string in two processes. So only `health` logs in; the core hands the login on through `adopt`. `tests/one-login/one_login.js` is a small driver of that kind.
+With Twinkly a new login ends the one before, and the program opens every string in two processes. So only `health` logs in; the core hands the login on through `adopt`. `tests/help/one-login/one_login.js` is a small driver of that kind.

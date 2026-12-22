@@ -1,7 +1,7 @@
 /* Back and forward among what was on the screen. */
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { element } from './fake-page.js';
+import { element } from './help/fake-page.js';
 import { minutes, openPast } from '../web/app/past.js';
 
 const step = (key, more = {}) => ({ key, ...more }), any = () => true;

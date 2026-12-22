@@ -316,7 +316,7 @@ A driver makes other lights understand the program: one file that finds them, se
 - Read the maker's protocol first, or the source of a program that already talks to these lights. Do not guess it.
 - The core keeps the pace, fades and brightness, and looks for lights that are gone. The driver only speaks their language.
 - `paint` must never wait, `health` never throw.
-- Test it against made-up lights on 127.0.0.1, as `tests/fake-govee.js` does, and add a line to `tests/drivers.test.js`. Send nothing to real lights without asking the person, and scan their network only if they say so.
+- Test it against made-up lights on 127.0.0.1, as `tests/help/fake-govee.js` does, and add a line to `tests/drivers.real.js`. Send nothing to real lights without asking the person, and scan their network only if they say so.
 - Measure how many frames a second the lights really take, and what their darkest steps look like. The guide says how.
 
 ## Work on the project
@@ -330,6 +330,6 @@ Read [docs/architecture.md](docs/architecture.md) first: it is one page, and lea
 - Documents for people have a Hungarian twin (`.hu.md`) with the same headings.
 - A new helper needs a line in the table above, with the same arguments an entry in `web/app/panels/code/lists.js`, and its words in `web/locales/*/helpers.js`. The tests say what is missing.
 - An effect that comes with the program is a file in a folder of `web/effects`, a line in `web/effects/index.js`, its texts, `node tests/frames.js NAME` and `node tools/flashing.js NAME` to record what it draws, and `npm run clips -- NAME` for its video.
-- Add tests for what you build. `npm test` needs no lights and no internet, and has to pass. `npm run privacy` looks for addresses and device ids: nothing private belongs into the repository.
+- Add tests for what you build. `npm test` is quick, for while you work: made-up clocks, nothing started. `npm run test:real` starts servers and players and watches the real clock, one file after the other (`tests/*.real.js`, some minutes). Both have to pass; neither needs lights or the internet. `npm run privacy` looks for addresses and device ids: nothing private belongs into the repository.
 - Try it for real before you call it done: `node server.js --no-players`, and look at the page at the width of a phone too.
 - Never send anything to real lights in a test, and never stop a server you did not start: it may be playing somebody's tree.

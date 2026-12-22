@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
-import { DATA, start, stop } from './run-server.js';
+import { DATA, start, stop } from './help/run-server.js';
 import { SIZES, tidyLook, widened } from '../web/trees/look.js';
 import naturalTree from '../web/trees/natural.js';
 import { READY, STARTER, readyTree } from '../web/trees/ready.js';

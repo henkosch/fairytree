@@ -9,7 +9,7 @@ import { compare, phonesAround, viewOf } from '../scan/simulate.js';
 import { openScan } from '../server/scan.js';
 import { openStore } from '../server/store.js';
 import naturalTree from '../web/trees/natural.js';
-import { eventually } from './fake-govee.js';
+import { eventually } from './help/fake-govee.js';
 
 const DATA = fs.mkdtempSync(path.join(os.tmpdir(), 'tree-scan-server-')), SCANS = path.join(DATA, 'scans');
 let server = null;

@@ -3,7 +3,7 @@
  */
 import assert from 'node:assert/strict';
 import test, { after, before } from 'node:test';
-import { eventually, flowing, forget, keep, made, pause, picture, QUICK, RETURN_MS, show } from './made-up-tree.js';
+import { eventually, flowing, forget, keep, made, pause, picture, QUICK, RETURN_MS, show } from './help/made-up-tree.js';
 import { now } from '../common/clock.js';
 
 const FADE_MS = 3000, lamp = made(1), RED = 3;

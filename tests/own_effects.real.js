@@ -10,7 +10,7 @@ import { flips, light, movement, proper, treeOf } from '../tools/measure.js';
 import { BLOCKS } from '../web/effects/blocks/index.js';
 import { checkRecipe } from '../web/effects/lib/recipe.js';
 import * as helpers from '../web/effects/helpers.js';
-import { DATA, start, stop } from './run-server.js';
+import { DATA, start, stop } from './help/run-server.js';
 
 const FOLDER = path.join(DATA, 'effects');
 const write = (name, text) => { fs.mkdirSync(FOLDER, { recursive: true }); fs.writeFileSync(path.join(FOLDER, name), text); };

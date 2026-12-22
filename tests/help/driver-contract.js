@@ -1,5 +1,5 @@
 /* What every driver must do, whatever its lights: run a driver through this in
- * tests/drivers.test.js. `config` is an entry of strings.json; `there` says
+ * tests/drivers.real.js. `config` is an entry of strings.json; `there` says
  * whether something answers at its address during the test.
  */
 import assert from 'node:assert/strict';

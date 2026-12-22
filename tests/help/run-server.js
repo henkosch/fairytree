@@ -14,7 +14,7 @@ export const stop = async server => { if (server.exitCode === null && !server.si
 after(async () => { await Promise.all(running.map(stop)); fs.rmSync(ROOT, { recursive: true, force: true }); });
 
 export async function start(...args) {
-  const server = spawn(process.execPath, [path.join(import.meta.dirname, '..', 'server.js'), '--port', '0', '--data', DATA, ...args]);
+  const server = spawn(process.execPath, [path.join(import.meta.dirname, '..', '..', 'server.js'), '--port', '0', '--data', DATA, ...args]);
   running.push(server);
   let said = '';
   server.stdout.on('data', d => { said += d; });

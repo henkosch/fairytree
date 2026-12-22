@@ -4,7 +4,7 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
-import { DATA, start, stop } from './run-server.js';
+import { DATA, start, stop } from './help/run-server.js';
 
 const ffmpeg = process.env.FFMPEG || 'ffmpeg', noFfmpeg = spawnSync(ffmpeg, ['-version']).status !== 0;
 const send = (tree, id, video) => fetch(`${tree.url}api/clip?id=${id}`, { method: 'POST', body: video });

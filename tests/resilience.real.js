@@ -8,7 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test, { after, before } from 'node:test';
 import { pathToFileURL } from 'node:url';
-import { eventually, flowing, forget, keep, made, pause, picture, QUICK, RETURN_MS, show } from './made-up-tree.js';
+import { eventually, flowing, forget, keep, made, pause, picture, QUICK, RETURN_MS, show } from './help/made-up-tree.js';
 import govee from '../drivers/govee.js';
 import { now } from '../common/clock.js';
 import { drawer, useTree } from '../web/effects/draw.js';
