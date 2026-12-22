@@ -37,6 +37,21 @@ test('a mirrored result is never handed out silently', () => {
   }
 });
 
+test('short strings work, and a weak video among good ones does no harm', () => {
+  for (const leds of [20, 25, 30, 40]) {
+    const truth = naturalTree({ leds: [leds], turns: 3, seed: leds, clockwise: leds === 25 }), found = solve(viewsOf(truth, [-50, 0, 50]), { sizes: [leds] });
+    assert.ok(compare(found.layout, truth).median < 0.6, `${leds} LEDs`);
+    assert.equal(found.poor, false);
+    assert.ok(found.other || found.clockwise === (leds === 25), `${leds} LEDs, the other way round`);
+  }
+  const truth = naturalTree({ leds: [100], turns: 5 }), good = viewsOf(truth, [-50, 0, 50]), [weak] = viewsOf(truth, [20]);
+  for (const few of [3, 9, 13]) {
+    const found = solve([...good, { ...weak, points: weak.points.filter((_, i) => i % 4 === 0).slice(0, few) }], { sizes: [100] });
+    assert.ok(compare(found.layout, truth).median < 0.5, `${few} lights in the weak one`);
+  }
+  assert.equal(solve([good[0]], { sizes: [100] }).poor, false, 'one video alone is no reason to complain');
+});
+
 test('the same video twice is not two sides', () => {
   const truth = naturalTree({ leds: [100], turns: 5 }), [one, other] = viewsOf(truth, [-30, 30]);
   assert.ok(solve([one, one, one], { sizes: [100] }).seen.every(n => n < 2));

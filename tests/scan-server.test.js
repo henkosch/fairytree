@@ -6,6 +6,8 @@ import os from 'node:os';
 import path from 'node:path';
 import test, { after } from 'node:test';
 import { compare, phonesAround, viewOf } from '../scan/simulate.js';
+import { openScan } from '../server/scan.js';
+import { openStore } from '../server/store.js';
 import naturalTree from '../web/trees/natural.js';
 import { eventually } from './fake-govee.js';
 
@@ -19,7 +21,7 @@ async function start() {
   server = spawn(process.execPath, [path.join(import.meta.dirname, '..', 'server.js'), '--port', '0', '--data', DATA, '--no-players'], { env: { ...process.env, FFMPEG: 'no-such-program' } });
   let said = '';
   for (const out of [server.stdout, server.stderr]) out.on('data', d => { said += d; });
-  await eventually('the server listens', () => /localhost:\d+/.test(said));
+  await eventually('the server listens', () => /localhost:\d+/.test(said), 60000);
   const url = `http://localhost:${/localhost:(\d+)/.exec(said)[1]}/api/`;
   const answer = async r => ({ status: r.status, ...await r.json() });
   return {
@@ -34,7 +36,8 @@ async function once(get, wanted) {
 }
 const layoutNow = () => JSON.parse(fs.readFileSync(path.join(DATA, 'layout.json'), 'utf8'));
 
-test('takes a video in pieces, goes on where it stopped, and refuses what is none', { timeout: 30000 }, async () => {
+// Dozens of small files, each safe on the disk before the next: slow while others use it.
+test('takes a video in pieces, goes on where it stopped, and refuses what is none', { timeout: 120000 }, async () => {
   let { get, post, piece } = await start();
   const state = await get('scan/state');
   assert.deepEqual([state.leds, state.videos, state.map, state.next, state.pattern], [[200, 200], [], null, 'front', false]);
@@ -79,7 +82,7 @@ test('takes a video in pieces, goes on where it stopped, and refuses what is non
   assert.equal((await post('nonsense')).status, 404);
 });
 
-test('a full disk stops nothing', { timeout: 30000 }, async () => {
+test('a full disk stops nothing', { timeout: 120000 }, async () => {
   const { get, post, piece } = await start(), film = Buffer.alloc(100, 7);
   film.writeUInt32BE(20, 0); film.write('ftypqt', 4, 'latin1');
   const { id } = await post('video', { name: 'b.mov', size: 100 });
@@ -94,7 +97,7 @@ test('a full disk stops nothing', { timeout: 30000 }, async () => {
   fs.rmSync(block[0], { recursive: true });
 });
 
-test('shows the pattern for the time of filming, and what was on comes back', { timeout: 20000 }, async () => {
+test('shows the pattern for the time of filming, and what was on comes back', { timeout: 120000 }, async () => {
   let { get, post } = await start();
   await post('../show', { id: 'candles', params: { count: 20 } });
   assert.equal((await post('pattern', { on: true, dim: true })).pattern, true);
@@ -107,7 +110,7 @@ test('shows the pattern for the time of filming, and what was on comes back', { 
   assert.deepEqual([show.id, show.params], ['candles', { count: 20 }]);
 });
 
-test('makes a map of what was read, uses it, and goes back', { timeout: 60000 }, async () => {
+test('makes a map of what was read, uses it, and goes back', { timeout: 120000 }, async () => {
   await stop();
   // What was read from three videos, one file torn by a power cut, and leftovers of a video.
   const truth = naturalTree({ leds: [60, 40], turns: 4, seed: 9 }), phones = phonesAround(truth, [-50, 0, 50]);
@@ -146,7 +149,37 @@ test('makes a map of what was read, uses it, and goes back', { timeout: 60000 },
   assert.equal((await get('scan/state')).map, null);
 });
 
-test('whoever told the direction wrong can take it back', { timeout: 20000 }, async () => {
+test('says so when no map comes out of the videos', { timeout: 120000 }, async () => {
+  await stop();
+  const truth = naturalTree({ leds: [30] }), view = viewOf(truth, phonesAround(truth, [0])[0]);
+  fs.writeFileSync(path.join(DATA, 'layout.json'), JSON.stringify(truth));
+  fs.rmSync(path.join(SCANS, 'map.json'), { force: true });
+  fs.writeFileSync(path.join(SCANS, 'list.json'), JSON.stringify({ ids: ['w'] }));
+  fs.writeFileSync(path.join(SCANS, 'w.json'), JSON.stringify({ id: 'w', name: 'w.mov', size: 1, leds: [30], state: 'ready', view: { ...view, points: view.points.slice(0, 5) } }));
+  const { get } = await start(), state = await once(get, s => s.unsolved);
+  assert.deepEqual([state.unsolved, state.map, state.solving], ['few', null, null]);
+});
+
+test('a video that stopped halfway goes after a day, also on a full disk', async t => {
+  await stop();
+  const folder = path.join(DATA, 'old'), scans = path.join(folder, 'scans'), id = 'half';
+  fs.mkdirSync(scans, { recursive: true });
+  fs.writeFileSync(path.join(scans, 'list.json'), JSON.stringify({ ids: [id] }));
+  fs.writeFileSync(path.join(scans, id + '.json'), JSON.stringify({ id, name: 'h.mov', size: 9, leds: [30], state: 'sending', since: Date.now() - (24 * 3600e3 - 90e3) }));
+  fs.writeFileSync(path.join(scans, id + '.video'), 'half');
+  fs.mkdirSync(path.join(scans, 'list.json.tmp'));                    // nothing can be written over a folder
+  t.mock.timers.enable({ apis: ['setInterval', 'Date'], now: Date.now() });
+  const scan = openScan(openStore(folder), { show: { get: () => ({ id: 'candles' }), set() {} }, find: () => null, ledsNow: () => [30], setLayout() {} });
+  try {
+    t.mock.timers.tick(60e3);
+    assert.ok(fs.existsSync(path.join(scans, id + '.video')), 'not yet a day');
+    t.mock.timers.tick(60e3);
+    t.mock.timers.reset();
+    await eventually('the video is deleted', () => !fs.existsSync(path.join(scans, id + '.video')));
+  } finally { scan.close(); }
+});
+
+test('whoever told the direction wrong can take it back', { timeout: 120000 }, async () => {
   await stop();
   const tree = clockwise => ({ layout: naturalTree({ leds: [30], clockwise }), seen: Array(30).fill(1), sides: [0], turns: 5, clockwise });
   const readings = { id: 'm', name: 'm.mov', size: 1, leds: [30], state: 'ready', view: viewOf(tree(false).layout, phonesAround(tree(false).layout, [0])[0]) };

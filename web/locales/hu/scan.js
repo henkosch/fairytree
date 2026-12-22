@@ -67,6 +67,8 @@ export default {
   once: '{n} égő csak egy irányból látszott',
   guessed: '{n} égő nem látszott: a szomszédai alapján került a helyére',
   mirror: 'Egy dolgot nem árulnak el a videók: ez a térkép akár tükörkép is lehet. Nézz a fádra szemből, és kövesd a füzért az első égőjétől. Merre halad elöl?',
+  unsolved_few: 'Ezekből a videókból még nem lesz térkép: egy videón legalább tizenkét égőnek kell tisztán látszania, rövid füzérnél legalább nyolcnak. Ha a füzéreden tizenöt égőnél kevesebb van, jelöld meg kézzel a meneteket, itt lejjebb.',
+  unsolved_failed: 'Ezekből a videókból nem sikerült térképet számolni. Töröld az utolsót, vagy kezdd újra.',
   poor: 'A videók nem illenek jól össze, ezért ez a térkép csak durva becslés. Elmozdult közben a fa, a füzér vagy valamelyik ág? Akkor kezdd elölről, új videókkal. Csak olyan füzérrel működik, amelyik körbefut a fán, a fel-le lógatottal nem.',
   mirror_told: 'Megmondtad, merre halad a füzér.',
   mirror_undo: 'Mégis a másik irányba halad',

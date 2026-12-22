@@ -55,7 +55,7 @@ export function openScan(store, { show, find, ledsNow, setLayout }) {
   let map = null;                       // what the solver found, and { of: the ids of the videos it is from, told: the direction the person told }
   let job = null;                       // { what, id, progress, child }
   let ffmpeg = null, asked = 0;         // whether it is there, and when we looked
-  let unsolvable = '';                  // the videos it did not work with
+  let unsolved = null;                  // the videos no map came out of: { of, why }, 'few' lights read or 'failed'
 
   const folder = () => store.folder('scans');
   const film = v => path.join(folder(), v.id + '.video');
@@ -79,9 +79,9 @@ export function openScan(store, { show, find, ledsNow, setLayout }) {
     sweep();
   }
 
-  function drop(v) {
-    videos.splice(videos.indexOf(v), 1);
-    if (job?.id === v.id) stopJob();
+  function drop(...gone) {
+    if (!gone.length) return;
+    for (const v of gone) { videos.splice(videos.indexOf(v), 1); if (job?.id === v.id) stopJob(); }
     sweep();
     saveList();
   }
@@ -95,7 +95,7 @@ export function openScan(store, { show, find, ledsNow, setLayout }) {
   const have = v => { try { return fs.statSync(film(v)).size; } catch (e) { return 0; } };
   const tidy = setInterval(() => {
     if (store.has('scans/list')) sweep();
-    for (const v of videos.filter(v => v.state === 'sending' && !v.receiving && Date.now() - v.since > FORGET_MS)) drop(v);
+    drop(...videos.filter(v => v.state === 'sending' && !v.receiving && Date.now() - v.since > FORGET_MS));
     if (patternOn() && Date.now() - patternSince > PATTERN_MS) pattern(false);
   }, 60e3);
   tidy.unref();
@@ -172,11 +172,12 @@ export function openScan(store, { show, find, ledsNow, setLayout }) {
       });
     }
     const list = ready();
-    if (!list.length || madeOf(list) === map?.of || madeOf(list) === unsolvable) return;
+    if (!list.length || madeOf(list) === map?.of || madeOf(list) === unsolved?.of) return;
     // Which way the wire goes round, if the person had to tell.
     const told = map?.told, message = { what: 'solve', views: list.map(v => v.view), sizes: list[0].leds, hints: { clockwise: told } };
-    start('solve', null, message, ({ done }) => {
-      if (!done) { unsolvable = madeOf(list); return; }
+    start('solve', null, message, ({ done, failed }) => {
+      unsolved = done ? null : { of: madeOf(list), why: failed ? 'failed' : 'few' };
+      if (!done) return;
       map = { of: madeOf(list), told, ...done };
       save('map', map);
       // Told again while this was worked out.
@@ -209,8 +210,9 @@ export function openScan(store, { show, find, ledsNow, setLayout }) {
         problem: v.state === 'ready' && !same(v.leds, leds) ? 'other_lights' : v.problem ?? null,
       })),
       solving: job?.what === 'solve' ? job.progress : null,
+      unsolved: unsolved && unsolved.of === madeOf(list) ? unsolved.why : null,
       map: fresh ? {
-        id: [map.of, map.clockwise].join(' '), old: map.of !== madeOf(list), used: isUsed(map.layout), poor: !!map.poor,
+        id: [map.of, map.clockwise].join(' '), old: ![map.of, unsolved?.of].includes(madeOf(list)), used: isUsed(map.layout), poor: !!map.poor,
         mirror: map.other ? (map.told === undefined ? 'ask' : 'told') : null,
         well: map.seen.filter(n => n > 1).length, once: map.seen.filter(n => n === 1).length, guessed: map.seen.filter(n => n === 0).length,
         turns: map.turns, clockwise: map.clockwise,
@@ -271,7 +273,7 @@ export function openScan(store, { show, find, ledsNow, setLayout }) {
     /** One bright LED, and the marks set so far: for telling the map by hand. */
     point({ string, at, marks }) { if (Number.isInteger(string) && Number.isInteger(at)) pattern(true, { point: [string, at], marks: Array.isArray(marks) ? marks : [] }); },
     remove({ id, all }) {
-      for (const v of videos.filter(v => all || v.id === id)) drop(v);
+      drop(...videos.filter(v => all || v.id === id));
       if (!videos.some(v => v.state === 'ready')) { map = null; lastTold = undefined; save('map', {}); }
       work();
     },
