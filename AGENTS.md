@@ -69,7 +69,7 @@ The blocks and their settings, each with its range and (its usual value); the la
 
 What they look like is said in `web/locales/en/lab.js`. Only `windows` stays in one place: with `count` 1 and `asleep` 0 it is a single lamp, and another `seed` puts it elsewhere. `candles` are always at least ten. Values of 1 for `speed` and `size` are how a block looks best.
 
-Save it anywhere, for example as `data/my-lake.json`: nothing looks for it there. The person opens it on the page (menu, Effect lab, "Open a file") and saves it under a name; from then on it has a card. The file is not needed any more.
+Save it anywhere, for example as `data/my-lake.json`: nothing looks for it there. The person opens it on the page ("My effects", "From layers", "Open a file") and saves it under a name; from then on it has a card. The file is not needed any more.
 
 ### A program
 

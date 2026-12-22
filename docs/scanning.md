@@ -12,7 +12,7 @@ If ffmpeg is missing, the page says so. To install it: `winget install ffmpeg` o
 
 ## Step by step
 
-1. Open the tree's page on your phone, and choose **Measure your tree** from the menu.
+1. Open the tree's page on your phone, and choose **Settings → Measure your tree**.
 2. Turn off the lights in the room. The darker, the better.
 3. **Start blinking.** Every light now blinks its own number.
 4. Film the tree from three or four places, about 20 seconds from each. First from the front, then from the left and from the right.

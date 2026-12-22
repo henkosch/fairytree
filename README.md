@@ -52,7 +52,7 @@ You need a computer that stays on while the tree is lit, with [Node.js](https://
 
 1. If Windows asks whether Node.js may use the network, allow it on private networks.
 2. Open <http://localhost:8765>. The program starts on a simulated tree.
-3. **Set up your lights** in the menu searches the network for your strings and guides you through the rest.
+3. **Settings → Set up your lights** searches the network for your strings and guides you through the rest.
 
 Step by step for Windows, Linux, Raspberry Pi, Mac and Docker, with automatic start: [Installation](docs/install.md).
 

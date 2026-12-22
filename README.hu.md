@@ -52,7 +52,7 @@ Szükséged lesz egy gépre, amely bekapcsolva marad, amíg a fa világít, és 
 
 1. Ha a Windows megkérdezi, hogy a Node.js használhatja-e a hálózatot, engedélyezd a magánhálózatokon.
 2. Nyisd meg a <http://localhost:8765> címet. A program először egy szimulált fán fut.
-3. A **Fényfüzérek beállítása** menüpont megkeresi a füzéreket a hálózaton, és végigvezet a beállításon.
+3. A **Beállítások → Fényfüzérek beállítása** pont megkeresi a füzéreket a hálózaton, és végigvezet a beállításon.
 
 Részletes leírás Windowsra, Linuxra, Raspberry Pi-re, Macre és Dockerre, automatikus indítással: [Telepítés](docs/install.hu.md).
 

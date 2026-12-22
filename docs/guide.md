@@ -4,7 +4,7 @@
 
 This guide explains what the page can do. How to install the program is in [Installation](install.md).
 
-**Contents:** [The page](#the-page) · [Choosing an effect](#choosing-an-effect) · [Colours and tempo](#colours-and-tempo) · [The tree on the screen](#the-tree-on-the-screen) · [Saving your version](#saving-your-version) · [Favourites and groups](#favourites-and-groups) · [Timetable](#timetable) · [Setting up the lights](#setting-up-the-lights) · [Measuring the tree](#measuring-the-tree) · [Effect lab](#effect-lab) · [Effect editor](#effect-editor) · [Flashing effects](#flashing-effects) · [Sharing and video](#sharing-and-video) · [Several trees](#several-trees) · [When something is wrong](#when-something-is-wrong)
+**Contents:** [The page](#the-page) · [Choosing an effect](#choosing-an-effect) · [Colours and tempo](#colours-and-tempo) · [The tree on the screen](#the-tree-on-the-screen) · [My effects](#my-effects) · [Saving your version](#saving-your-version) · [Favourites and groups](#favourites-and-groups) · [Timetable](#timetable) · [Setting up the lights](#setting-up-the-lights) · [Measuring the tree](#measuring-the-tree) · [Effect lab](#effect-lab) · [Effect editor](#effect-editor) · [Flashing effects](#flashing-effects) · [Sharing and video](#sharing-and-video) · [Several trees](#several-trees) · [When something is wrong](#when-something-is-wrong)
 
 ## The page
 
@@ -15,9 +15,17 @@ Open the page in the browser of any phone or computer on the same network, at `h
 - **The tree in 3D** shows what the real tree is playing. Drag to turn it, use the wheel or two fingers to zoom. On a phone it stays at the top, on a wide screen at the left.
 - **Buttons on the picture:** choose the tree on the screen, record a video, pause, full screen. Pause only stops the tree on the screen, not the real one.
 - **On and Brightness** apply to the whole tree. Changes fade softly.
-- **Filters:** All, Calm, Party, Night and Favourites. As soon as you have effects or versions of your own, **Own** shows only those.
-- **Cards:** every effect has a short video and a description.
-- **The menu** (three lines) holds everything else. The language is chosen beside it.
+- **Filters:** All, Calm, Party, Night and Favourites (the star).
+- **Cards:** every effect has a short video and a description. Those of your own have a pencil, which opens them for changing.
+
+Four buttons lead to the parts of the page. On a phone they are at the bottom, on a wide screen at the top right.
+
+| Button | What is there |
+|---|---|
+| **Effects** | The cards, brightness and filters |
+| **My effects** | Everything you have made, and the ways to a new effect: the effect lab and the effect editor |
+| **Timetable** | What plays when, and the favourite groups. In the online demo there is no timetable, so this button is called **Groups** |
+| **Settings** | Setting up the lights, measuring the tree, the tree on the screen, flashing effects, language, signing out |
 
 ![The page on a phone: the tree at the top, the cards below; beside it the panel Colours and tempo](pictures/phone.jpg)
 
@@ -38,13 +46,15 @@ Once real lights are set up, a switch appears:
 
 **Colours and tempo** opens the settings of the effect that is playing. They differ from effect to effect: usually the colours, the tempo and a few sizes or amounts. Those needed less often are under **More settings**.
 
+At the end of the panel **Take it further** opens the program of a built-in effect in the effect editor, as a copy.
+
 Every change shows at once, on the real tree too. **Shuffle** starts the same effect in another random arrangement, and **Reset** brings the original settings back.
 
 ## The tree on the screen
 
 ![The panel The tree on the screen with the ready trees](pictures/guide-tree.jpg)
 
-The 3D picture can show other trees too. Open **The tree on the screen** in the menu, or with the tree button on the picture. Everything here changes only the picture, never a real tree.
+The 3D picture can show other trees too. Open it with the tree button on the picture, or with **Settings → The tree on the screen**. Everything here changes only the picture, never a real tree.
 
 - **Ready trees:** our measured tree, Matt Parker's tree, and eight others of different shapes, sizes and windings. With lights set up, **My tree** comes first.
 - **Kind of tree:** Nordmann fir, slim fir, blue spruce, or **Lights only**, which shows best how an effect moves in space. The baubles can be left out.
@@ -54,6 +64,17 @@ The 3D picture can show other trees too. Open **The tree on the screen** in the 
 The choice stays in this browser. A shared link takes it along, so the other person sees the same tree.
 
 With real lights, while another tree is on the screen, what you choose plays **only here**. The page says so; **My tree** takes you back. How the lights hang on the real tree is set under **Set up your lights**, or measured.
+
+## My effects
+
+![My effects: the ways to a new one, and the list of those that are there](pictures/guide-mine.jpg)
+
+**My effects** is one list of everything you have made, however you made it. A small word says how: **Layers** (effect lab), **Code** (effect editor), **Other colours** (a version of a ready effect).
+
+- **Play:** tap an effect. One written as code opens in the editor and plays there.
+- **Change, copy, delete:** the pencil and the buttons beside it. Deleting asks once more, and **Undo** brings the effect back.
+- **Not saved:** what you changed in the effect lab is not lost when you leave it. It waits below the others, in this browser only. What is saved is there on every phone.
+- **New effect:** from layers, as code, or by recolouring one.
 
 ## Saving your version
 
@@ -66,7 +87,7 @@ Your version gets its own card and works like the built-in effects: it can be a 
 
 ![The list of favourite groups](pictures/guide-groups.jpg)
 
-The star on a card adds the effect to your **Favourites**. Beside these you can make any number of groups under **Favourite groups** in the menu. Three are ready, and you can change them: **Quiet hours**, **Party time** and **Good night**.
+The star on a card adds the effect to your **Favourites**. Beside these you can make any number of groups under **Timetable**, in the part **Favourite groups**. Three are ready, and you can change them: **Quiet hours**, **Party time** and **Good night**.
 
 An effect can be in several groups.
 
@@ -101,7 +122,7 @@ The timetable uses the clock of the computer that runs the program.
 Until lights are set up, the program shows a simulated tree. To set yours up:
 
 1. Plug the strings in and connect them to the same Wi-Fi as the computer that runs the program. For Govee strings switch on **LAN Control** in the Govee Home app: choose the string, then tap the gear.
-2. Open **Set up your lights** in the menu. The search starts by itself.
+2. Open **Settings → Set up your lights**. The search starts by itself.
 3. **Blink** shows which string is which. **Add** puts it on the list.
 4. Say how they are wound: where the first light is, which way the string goes, and roughly how many times it goes round. The 3D tree shows the result meanwhile. A rough answer is enough.
 5. Tap **Done, play!**
@@ -114,7 +135,7 @@ A string that the search does not find can be added by its IP address.
 
 Without measuring, the program only estimates where the lights are. Once measured, the effects follow the real tree exactly; rings, planes and comets show the difference best.
 
-1. Darken the room and open **Measure your tree** in the menu.
+1. Darken the room and open **Settings → Measure your tree**.
 2. Start the blinking. Every light now blinks its own number.
 3. Record three or four videos from different sides, at least 20 seconds each, with the phone held still.
 4. Upload the videos. The page tells you if one cannot be used, and from where another one would help.
@@ -124,16 +145,11 @@ Measuring needs a free program, [ffmpeg](https://ffmpeg.org). In detail: [Measur
 
 ## Effect lab
 
-![The effect lab: on the left the list My effects, on the right an effect with its layers](pictures/guide-lab.jpg)
+![The effect lab: on the left the beginning with the templates, on the right an effect with its layers](pictures/guide-lab.jpg)
 
-The **Effect lab** makes effects without programming. An effect consists of layers that lie on top of each other.
+The **Effect lab** makes effects without programming. Open it with **My effects → From layers**. An effect consists of layers that lie on top of each other.
 
-The lab opens with the list **My effects**. It holds everything you made here, the one you worked on last at the top.
-
-- **New effect:** empty, at random (**Surprise me**), or **From a template**. Templates are ready effects; they stay as they are, you change a copy.
-- **Go on with one:** tap it. The link **My effects** at the top, or the back button of the browser, leads back to the list.
-- **Copy and delete:** the two buttons beside every effect. Deleting asks once more, and **Undo** brings the effect back.
-- **Effects not saved:** what you changed is not lost when you leave. It waits in a list of its own, in this browser only; what is saved is there on every phone. A surprise you did not change is not kept: save it if you like it.
+Begin empty, at random (**Surprise me**), or with a template. Templates are ready effects; they stay as they are, you change a copy. A surprise you did not change is not kept: save it if you like it.
 
 Inside an effect:
 
@@ -141,7 +157,7 @@ Inside an effect:
 - **Settings of a layer:** colours, speed, size, strength, and how it mixes with those below. With **Mask**, the layers below show only where this one is lit.
 - **Order:** drag a layer by the dots at its left.
 - **Hide or delete:** the eye hides a layer for the moment, the bin deletes it. **Undo** brings it back.
-- **Save:** the effect gets its own card on the page, under the filter **Own**. Tap its name to rename it. **Save a copy** and **Save as a file** are under **More**.
+- **Save:** the effect gets its own card, and a place in **My effects**. Tap its name to rename it. **Save a copy** and **Save as a file** are under **More**.
 
 When an effect of your own is playing, **Colours and tempo** opens it in the lab.
 
@@ -151,7 +167,7 @@ Tip: two to four layers are usually enough. A dark background at the bottom, a m
 
 ![The effect editor: the tree in 3D, the code of an example, and the list of examples](pictures/guide-code.jpg)
 
-The **Effect editor** is for those who want to program, in JavaScript. The effect shows on the 3D tree at once, and there are examples and a tutorial. What you wrote is in the list **My effects** here too; the browser keeps it. A finished effect can be downloaded as a file; put into the folder `data/effects` of the program, it plays on the real tree too. In detail: [Your own effects](effects.md).
+The **Effect editor** is for those who want to program, in JavaScript. Open it with **My effects → As code**. The effect shows on the 3D tree at once, and there are examples and a tutorial. What you wrote is kept by this browser, and is in the list **My effects**. A finished effect can be downloaded as a file; put into the folder `data/effects` of the program, it plays on the real tree too. In detail: [Your own effects](effects.md).
 
 ## Flashing effects
 
@@ -159,7 +175,7 @@ The **Effect editor** is for those who want to program, in JavaScript. The effec
 
 Fast flashing can trigger seizures in people with photosensitive epilepsy. The program therefore measures which effects flash, and marks them on their cards.
 
-Under **Flashing effects** you can choose **Never play flashing effects**. Their cards then disappear, and nothing can start them: not by hand, not by the timetable, not from another phone. The measurement is a help, not a medical guarantee.
+Under **Settings → Flashing effects** you can choose **Never play flashing effects**. Their cards then disappear, and nothing can start them: not by hand, not by the timetable, not from another phone. The measurement is a help, not a medical guarantee.
 
 ## Sharing and video
 
