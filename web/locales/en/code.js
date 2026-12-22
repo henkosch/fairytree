@@ -12,7 +12,7 @@ export default {
   run: 'Run',
   find: 'Find and replace',
   stranger: 'Somebody else wrote this code, so it does not run by itself. Read it, then press "Run". It can only draw on this tree: it cannot reach the page, your settings or the internet.',
-  others: 'These are the effects written in code. Those made of layers of light are in the effect lab, in your list there.',
+  file_copy: 'This is a copy of {file}; the tree goes on with the file itself. When you are done, save this one as a file and put it in the place of the other.',
   from_link: 'From a link',
   unnamed: 'No name',
   to_line: 'Line {line}',

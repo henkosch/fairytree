@@ -6,7 +6,7 @@ import { spoken, titleOf } from './names.js';
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
-/** `act.play(id)` and `act.star(id, on)` say what a tap does; `clipOf(id)` is
+/** `act.play(id)`, `act.star(id, on)` and `act.edit(id)`, for one's own, say what a tap does; `clipOf(id)` is
  * { video, still }, their addresses, or null: then the card's picture is drawn. */
 export function createCards(box, { act, clipOf, t }) {
   const missing = new Set();           // videos that turned out not to be there
@@ -51,14 +51,16 @@ export function createCards(box, { act, clipOf, t }) {
         <b></b><small></small>
       </button>
       <button class="star" type="button"><svg aria-hidden="true"><use href="#i-star"/></svg></button>
+      <button class="star pencil" type="button"><svg aria-hidden="true"><use href="#i-pen"/></svg></button>
       <p></p>`;
-    const [pick, star, shot, img, video, badge, name, flash, story] = ['.pick', '.star', '.shot', 'img', 'video', '.badge', 'b', 'small', 'p'].map(s => card.querySelector(s));
+    const pencil = card.querySelector('.pencil'), [pick, star, shot, img, video, badge, name, flash, story] = ['.pick', '.star', '.shot', 'img', 'video', '.badge', 'b', 'small', 'p'].map(s => card.querySelector(s));
     img.onerror = () => { const c = cards.get(id); missing.add(c.clip); picture(c, null); };
     video.muted = true;
     video.addEventListener('playing', () => video.classList.add('runs'));
     pick.onclick = () => act.play(id);
+    if (show.name) pencil.onclick = () => act.edit(id); else pencil.remove();
     star.onclick = () => act.star(id, !state.favourites.includes(id));
-    cards.set(id, { show, clip: undefined, drawn: null, img, video, card, pick, star, shot, badge, name, flash, story, mood: effect.mood });
+    cards.set(id, { show, clip: undefined, drawn: null, img, video, card, pick, star, pencil, shot, badge, name, flash, story, mood: effect.mood });
     label(id);
   }
   /** Gives a card its video, or a drawing while it has none. */
@@ -99,7 +101,7 @@ export function createCards(box, { act, clipOf, t }) {
     for (const [id, c] of cards) {
       picture(c, clipOf(id));
       const favourite = state.favourites.includes(id), here = id === state.here, tree = id === state.tree;
-      const fits = (!state.mood || (state.mood === 'own' ? !!c.show.name : c.mood === state.mood)) && (!state.only || state.only.includes(id)) && (state.flashing || !c.show.flashes);
+      const fits = (!state.mood || c.mood === state.mood) && (!state.only || state.only.includes(id)) && (state.flashing || !c.show.flashes);
       c.card.hidden = !fits; shown += fits;
       c.card.classList.toggle('here', here); c.card.classList.toggle('tree', tree);
       c.pick.toggleAttribute('aria-current', here); if (here) c.pick.setAttribute('aria-current', 'true');
@@ -109,11 +111,12 @@ export function createCards(box, { act, clipOf, t }) {
     return shown;
   }
   function label(id) {
-    const { show, name, story, flash, star } = cards.get(id), { effect } = show, title = titleOf(id), of = effect.id;
+    const { show, name, story, flash, star, pencil } = cards.get(id), { effect } = show, title = titleOf(id), of = effect.id;
     name.textContent = title;
     story.textContent = show.titles ? spoken(show.stories) ?? t('ui.own_code') : show.name && effect.defaults.recipe ? t('ui.own_effect') : show.name ? t('profiles.from', { title: titleOf(of) }) : t(`effects.${of}.story`);
     flash.textContent = show.flashes ? t('ui.flashes') : '';
     star.setAttribute('aria-label', t('ui.favourite', { title }));
+    pencil.title = t('ui.edit_it', { name: title }); pencil.setAttribute('aria-label', pencil.title);
   }
   /** Writes the texts, again after another language was chosen. */
   function write() {

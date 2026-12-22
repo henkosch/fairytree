@@ -3,6 +3,8 @@
  * no name here is shown by its own (docs/architecture.md, Texts).
  */
 export default {
+  further: 'Take it further:',
+  by_code: 'as code, in the Effect editor',
   title: 'Colours and tempo',
   colours_title: 'Colours',
   settings_title: 'Settings',

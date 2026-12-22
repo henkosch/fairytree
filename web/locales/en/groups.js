@@ -17,6 +17,5 @@ export default {
   rename: 'Rename',
   remove: 'Delete the group',
   sure: 'Really delete?',
-  all: 'All groups',
   others: 'Tap to add',
 };

@@ -35,7 +35,17 @@
   <symbol id="i-shrink" viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></symbol>
   <symbol id="i-tune" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol>
   <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V4M8 7l4-4 4 4M5 12v7h14v-7"/></symbol>
-  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+  <symbol id="i-cards" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></symbol>
+  <symbol id="i-brush" viewBox="0 0 24 24"><path d="M20 4c-5 1.5-9 5-11 9l2 2c4-2 7.5-6 9-11zM8.5 14.5c-2 0-3 1.5-3 3S5 20 3.5 20c4 1 7.5-.5 7.5-3"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3.5v2.5M12 18v2.5M3.5 12H6M18 12h2.5M6 6l1.800 1.800M16.200 16.200L18 18M18 6l-1.800 1.800M7.800 16.200L6 18"/><circle cx="12" cy="12" r="6"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 4l8.5 4.5L12 13 3.5 8.5zM3.5 12.5L12 17l8.5-4.5M3.5 16.5L12 21l8.5-4.5"/></symbol>
+  <symbol id="i-code" viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 5l-3 14"/></symbol>
+  <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 17h6M10 20h4M9 17c0-2-3-3.5-3-7.5a6 6 0 0 1 12 0c0 4-3 5.5-3 7.5"/></symbol>
+  <symbol id="i-camera" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/></symbol>
+  <symbol id="i-flash" viewBox="0 0 24 24"><path d="M13 3L5 14h6l-1 7 8-11h-6z"/></symbol>
+  <symbol id="i-speech" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c5 5 5 12 0 17M12 3.5c-5 5-5 12 0 17"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6c-2-1.5-5-2-8-2v14c3 0 6 .5 8 2 2-1.5 5-2 8-2V4c-3 0-6 .5-8 2zM12 6v14"/></symbol>
   <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
   <symbol id="i-back" viewBox="0 0 24 24"><path d="M14 6l-6 6 6 6"/></symbol>
   <symbol id="i-power" viewBox="0 0 24 24"><path d="M12 4v8M7.5 6.8a7.5 7.5 0 1 0 9 0"/></symbol>
@@ -62,14 +72,12 @@
   <header class="title">
     <h1>Magic Fairy Tree</h1>
     <select id="trees" data-t-label="ui.trees" hidden></select>
-    <p id="now" aria-live="polite"></p>
+    <div class="playing-now"><p id="now" aria-live="polite"></p><button class="round" id="edit" type="button" hidden><svg aria-hidden="true"><use href="#i-pen"/></svg></button></div>
     <p id="elsewhere"></p>
     <p id="another" hidden><span data-t="ui.another_tree"></span> <button id="mine" type="button" data-t="ui.my_tree"></button></p>
   </header>
   <div class="corner">
     <div class="languages" id="languages" role="group" data-t-label="ui.language"></div>
-    <button class="round" id="menuButton" type="button" aria-expanded="false" aria-controls="menu" data-t-label="ui.menu" hidden><svg aria-hidden="true"><use href="#i-menu"/></svg></button>
-    <nav class="menu" id="menu" hidden></nav>
   </div>
   <div class="controls">
     <button class="round" id="shape" type="button" data-t-label="ui.shape"><svg aria-hidden="true"><use href="#i-fir"/></svg></button>
@@ -104,6 +112,8 @@
   </div>
 </div>
 
+<nav class="places" id="places" data-t-label="ui.places"></nav>
+
 <main class="side" id="side">
   <div id="chooser">
     <p class="intro" id="intro" hidden><span data-t="ui.intro"></span> <a href="https://github.com/henkosch/magic-fairy-tree" data-t="ui.intro_own"></a></p>
@@ -115,13 +125,12 @@
     <div class="broken" id="broken" role="status" hidden><p id="brokenOne"></p><details id="brokenAll"><summary><span id="brokenFirst"></span><b id="brokenMore"></b></summary><p id="brokenList"></p></details></div>
     <div class="lights" id="lights" hidden></div>
     <h2 class="unseen" data-t="ui.effects"></h2>
-    <div class="filter">
-      <div class="moods" id="moods" role="group" data-t-label="ui.mood">
+    <div class="filter" role="group" data-t-label="ui.mood">
+      <div class="moods" id="moods">
         <button type="button" data-mood="" data-t="ui.mood_all"></button>
         <button type="button" data-mood="calm" data-t="ui.mood_calm"></button>
         <button type="button" data-mood="party" data-t="ui.mood_party"></button>
         <button type="button" data-mood="night" data-t="ui.mood_night"></button>
-        <button type="button" data-mood="own" data-t="ui.mood_own" hidden></button>
       </div>
       <button class="chip" id="favourites" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-star"/></svg><span data-t="ui.favourites"></span></button>
     </div>
@@ -130,14 +139,14 @@
       <button id="rotate" type="button" role="switch" aria-checked="false"><i aria-hidden="true"></i><span data-t="ui.turns"></span></button>
       <p class="note" id="turnsNote"></p>
     </div>
-    <p class="note" id="waiting" hidden><span data-t="ui.waiting"></span> <button class="link" id="toLab" type="button" data-t="ui.to_lab"></button></p>
+    <div class="hint" id="hint" role="status" hidden><p data-t="ui.hint"></p><button class="round" id="hintClose" type="button" data-t-label="ui.close"><svg aria-hidden="true"><use href="#i-close"/></svg></button></div>
     <div class="cards" id="cards"></div>
     <p class="note" id="none" hidden></p>
     <p class="project" id="project" hidden><a href="https://github.com/henkosch/magic-fairy-tree" data-t="ui.project"></a></p>
   </div>
 
   <section class="tool" id="tool" aria-labelledby="toolTitle" hidden>
-    <button class="back" id="toolBack" type="button"><svg aria-hidden="true"><use href="#i-back"/></svg><span data-t="ui.back"></span></button>
+    <button class="back" id="toolBack" type="button"><svg aria-hidden="true"><use href="#i-back"/></svg><span></span></button>
     <h2 id="toolTitle" tabindex="-1"></h2>
     <p class="playing" id="toolTree" hidden></p>
     <div id="toolBox"></div>

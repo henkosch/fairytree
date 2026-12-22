@@ -17,6 +17,5 @@ export default {
   rename: 'Átnevezés',
   remove: 'Csoport törlése',
   sure: 'Biztosan törlöd?',
-  all: 'Összes csoport',
   others: 'További effektek: koppintással adhatod hozzá őket',
 };

@@ -12,6 +12,7 @@ import { changed, codeIn, fromLink, same, settings, tidy, toLink } from './setti
 import { asShow } from './book.js';
 import { changesTo, keepChanges } from './drafts.js';
 import { flashes } from './flashing.js';
+import { icon as pictured } from './dom.js';
 import { createLights } from './lights.js';
 import { groupName, titleOf, treeName } from './names.js';
 import { NEW } from './recipes.js';
@@ -19,11 +20,13 @@ import { createView } from './view3d.js';
 import { canFilm, film } from './film.js';
 import { pictureOf, screenIn, screenLink, tidyScreen } from './screen.js';
 import * as i18n from './i18n.js';
+import { entryOf, openMine } from './mine.js';
 import * as panels from './panels.js';
-import * as tuning from './tuning.js';
+import { openTrail } from './trail.js';
 
 const { t } = i18n;
 const $ = id => document.getElementById(id);
+const label = (button, text) => { button.title = text; button.setAttribute('aria-label', text); };
 const RECORD = new URLSearchParams(location.search).has('record');
 const PUBLIC = 'https://henkosch.github.io/magic-fairy-tree/';      // where a shared link leads
 
@@ -151,7 +154,15 @@ function change(params) {
 }
 /** For the panels: what plays, and ways to change it. */
 const page = {
-  current: () => here, change, leave: () => leaveTool(), inside: goInside, up: goUp, open: async id => openTool(await panels.load({ id }, i18n.need)), title: id => titleOf(id), play: (id, params) => { forgetLink(); return attempt(id, params, {}); },
+  current: () => here, change, title: id => titleOf(id), play: (id, params) => { forgetLink(); return attempt(id, params, {}); },
+  // What is open: `leave` and `up` go one step back, `open` opens a panel in its place, `inside(up, name)` goes one step in.
+  leave: () => trail.up(), up: () => trail.up(), open: (id, wish) => trail.go(panels.stepsTo(id), { wish }), inside(up, name) { trail.inside(() => { wayUp(); up(); }); wayUp(name); }, top: () => { scroller().scrollTop = 0; },
+  /** Everything of one's own (mine.js): to be opened where it was made, and played. */
+  mine: openMine({ connection: () => connection, state: () => state, t }), edit: editOwn,
+  playOwn: ({ id, key, recipe }) => (key ? page.play(NEW, { recipe: { ...recipe, id: NEW } }) : choose(id)),
+  plays: ({ kind, id, key, recipe }) => kind !== 'code' && here.id === id && (!key || same(here.params.recipe?.layers, recipe.layers)),
+  /** To the cards, with a word on how one gets other colours. */
+  hint() { hinted = true; trail.go([]); }, speak,
   /** tell(show, why) whenever something else plays, or it was tuned from elsewhere; `why` is 'flashing' when a
    * change was taken back for that. Returns a function that ends it. */
   watch(tell) { watchers.add(tell); return () => watchers.delete(tell); },
@@ -208,7 +219,7 @@ function showTree(changes, keep = true) {
   if (!ownPicture() || mine.of === connection) putUp(); else page.ownTree();
   if (state?.flashing === false) stopFlashing();
   // What a tool draws itself begins anew on the new tree.
-  if (guest && tool) openTool(tool.module, true);
+  if (guest && tool) trail.again();
   redraw();
   for (const tell of listeners) tell(state);
 }
@@ -228,16 +239,16 @@ async function look(id, toAll) {
   all = toAll;
   memory.set({ tree, all });
   filming?.abort();
-  const open = tool?.module, focused = document.activeElement === $('trees');
+  const oneTree = tool?.module.oneTree, focused = document.activeElement === $('trees');
   connection = arrived.connection; state = null; mine = { of: connection, layout: arrived.layout };
   closeTool();
   // Whoever chooses a real tree wants to see that one.
   if (!ownPicture()) { screen = { ...screen, tree: null }; memory.set({ screen }); }
   putUp();
   connection.watch(follow);
-  await fillMenu();
+  drawPlaces();
   // A tool that is not about the tree goes on where it was.
-  if (open && !way.going) openTool(open, !open.oneTree);
+  if (!way.going) await trail.again({ again: !oneTree });
   if (focused) $('trees').focus({ preventScroll: true });
 }
 
@@ -293,6 +304,8 @@ function redraw() {
   $('together').setAttribute('aria-pressed', inStep()); $('only').setAttribute('aria-pressed', !inStep());
   $('another').hidden = !real || ownPicture();
   $('tune').classList.toggle('changed', !guest && !!Object.keys(here.params).length);
+  const own = !guest && here.id !== null && (here.id === NEW || !!find(here.id)?.name) && !['lab', 'code', 'tune'].includes(tool?.id);
+  $('edit').hidden = !own; if (own) label($('edit'), t('ui.edit_it', { name: nameHere() }));
   $('tune').disabled = $('share').disabled = $('film').disabled = here.id === null && !guest;
 
   const gone = (state?.strings || []).map((s, i) => (s.ok === false ? s.name || t('ui.string_n', { n: i + 1 }) : null)).filter(Boolean);
@@ -303,10 +316,7 @@ function redraw() {
   // Only a server that has no lights yet says so.
   $('offer').hidden = !connection.can.setup || state?.set_up !== false || memory.get('setupLater');
 
-  const every = shows(), waiting = memory.get('drafts').length > 0, hasOwn = waiting || every.some(show => show.name), kept = memory.get('mood'), onlyFavourites = memory.get('onlyFavourites'), mood = onlyFavourites || (kept === 'own' && !hasOwn) ? '' : kept;
-  // The last one was deleted: the next one should not bring the filter back.
-  if (state && kept !== mood) memory.set({ mood });
-  $('moods').querySelector('[data-mood=own]').hidden = !hasOwn;
+  const onlyFavourites = memory.get('onlyFavourites'), kept = memory.get('mood'), mood = onlyFavourites || !['calm', 'party', 'night'].includes(kept) ? '' : kept;
   for (const b of $('moods').children) b.setAttribute('aria-pressed', b.dataset.mood === mood && !onlyFavourites);
   $('favourites').setAttribute('aria-pressed', onlyFavourites);
   $('groups').hidden = !onlyFavourites || !group;
@@ -323,14 +333,13 @@ function redraw() {
     $('rotate').setAttribute('aria-checked', rotating); $('rotate').disabled = few && !rotating;
     $('turnsNote').textContent = t(few && !rotating ? 'ui.turns_few' : 'ui.turns_every');
   }
-  const count = cards.draw({ shows: every, mood, only: onlyFavourites && group ? group.shows : null, flashing: state?.flashing !== false, favourites, here: here.id, tree });
+  const count = cards.draw({ shows: shows(), mood, only: onlyFavourites && group ? group.shows : null, flashing: state?.flashing !== false, favourites, here: here.id, tree });
   showBroken(state?.broken || []);
-  $('waiting').hidden = !waiting || mood !== 'own';
-  $('none').hidden = count > 0 || !$('waiting').hidden;
+  $('none').hidden = count > 0;
+  $('hint').hidden = !hinted;
   if (!count) $('none').textContent = t(!onlyFavourites || group?.id === 'favourites' ? 'ui.none_yet' : 'ui.group_empty');
   showPause();
   if (!guest && $('sharedLink').value !== linkOf(here)) $('shared').hidden = true;
-  if (signOut !== !!state?.password) { signOut = !signOut; fillMenu(); }
 }
 /** The names of the trees to choose from, in place of the program's name; nothing with one tree. */
 function drawTrees() {
@@ -364,78 +373,93 @@ function showBroken(broken) {
 function write() {
   i18n.fill(document);
   for (const b of $('languages').children) b.setAttribute('aria-pressed', b.lang === i18n.current());
-  cards.write(); lights.write();
+  cards.write(); lights.write(); drawPlaces();
   $('filmedText').textContent = filmSays();
   redraw();
 }
 
-// ---------------------------------------------- beside the tree: cards or a tool
-// An open tool is a step in the browser's history, so "back" on a phone closes it
-// instead of leaving the page.
-let tool = null, scrolled = 0;           // the open tool: { module, close }
+// ------------------------------------- beside the tree: the cards, or a panel
+let tool = null;                 // the open one: { id, module, close }
+let hinted = false;              // whether the cards say how one of them gets other colours
+const scrolled = [];             // how far each step was scrolled
+let depth = 0;
 const scroller = () => (getComputedStyle($('side')).overflowY === 'auto' ? $('side') : document.scrollingElement);
-/** `playing`: it was asked for because of what plays, not from the menu. */
-function openTool(module, again = false, playing = false) {
-  closeTool();
-  // Setting up and measuring are about the real tree, so that is what they show.
-  if (module.ownTree && !ownPicture()) showTree({ tree: null });
-  if (again) inner = null; else if (history.state?.inside) history.replaceState({ tool: true }, '');
-  scrolled = scroller().scrollTop;
-  $('chooser').hidden = true; $('tool').hidden = false;
-  $('toolTitle').textContent = t(module.title);
-  $('toolTree').hidden = !module.oneTree || module.saysWhich || !state?.trees;
-  // Before it opens: it may go one level in at once.
-  if (!history.state?.tool) history.pushState({ tool: true }, '');
-  const box = document.createElement('div'); $('toolBox').replaceChildren(box);
-  tool = { module, close: module.open(box, { connection, view, page, t, again, playing }) };
-  drawTrees();
-  $('tune').setAttribute('aria-pressed', module === tuning || module.title === 'lab.title');
-  document.body.classList.toggle('writing', !!module.wide);
-  scroller().scrollTop = 0;
-  $('toolTitle').focus({ preventScroll: true });
-}
-/** Closes it the way the browser's "back" would. */
-function leaveTool() { if (history.state?.tool) history.go(history.state.inside ? -2 : -1); else closeTool(); }
-/** A tool goes one level in: the next "back" calls `up` instead of closing it.
- * With `name`, what is up there, the button at the top leads there, too. */
-let inner = null, outer = 0;     // `outer`: how far the level above was scrolled
-/** Going back takes a moment; asked twice meanwhile, it is still one step. */
-let goingUp = false;
-function goUp() { if (history.state?.inside && !goingUp) { goingUp = true; history.back(); } }
-function goInside(up, name) {
-  inner = up; wayUp(name);
-  if (!history.state?.inside) {
-    outer = scroller().scrollTop;
-    history.scrollRestoration = 'manual';      // for this step only: we scroll back ourselves
-    history.pushState({ tool: true, inside: true }, ''); scroller().scrollTop = 0;
+const trail = openTrail(show), isPlace = id => panels.PLACES.some(p => p.id === id);
+/** Puts the last of the steps beside the tree. `wish`: what the panel is to begin with. `again`: it was open before. */
+async function show(steps, { wish, again = false } = {}) {
+  const known = [...panels.places(connection.can), ...panels.tools(connection.can)].map(p => p.id), id = steps.at(-1);
+  // What this tree has not got, after a step back or with another one.
+  if (id && !known.includes(id)) { trail.go([]); return; }
+  const modules = await Promise.all(steps.map(one => panels.load(one, i18n.need))), module = modules.at(-1);
+  scrolled[depth] = scroller().scrollTop;
+  const came = depth > 0, top = steps.length < depth || again || !id ? scrolled[steps.length] ?? 0 : 0;
+  closeTool(); depth = steps.length;
+  $('chooser').hidden = !!id; $('tool').hidden = !id;
+  if (id) {
+    // Setting up and measuring are about the real tree, so that is what they show.
+    if (module.ownTree && !ownPicture()) showTree({ tree: null });
+    hinted = false;
+    $('toolTitle').textContent = t(module.title);
+    $('toolTree').hidden = !module.oneTree || module.saysWhich || !state?.trees;
+    above = steps.length > 1 ? t(modules.at(-2).title) : isPlace(id) ? '' : t('ui.effects');
+    wayUp();
+    const box = document.createElement('div'); $('toolBox').replaceChildren(box);
+    tool = { id, module, close: module.open(box, { connection, view, page, t, again, wish }) };
+    $('toolTitle').focus({ preventScroll: true });
+  } else {
+    // One step back the address may still have the link that something was made of meanwhile.
+    if (location.hash && location.hash === forgotten) forgetLink();
+    if (came && !$('places').contains(document.activeElement)) $('places').firstElementChild?.focus({ preventScroll: true });
   }
+  document.body.classList.toggle('writing', !!module?.wide);
+  $('tune').setAttribute('aria-pressed', id === 'tune' || id === 'lab');
+  drawPlaces(); redraw();
+  scroller().scrollTop = top;
 }
-let named = false;               // whether the button at the top leads one level up
-function wayUp(name) { named = !!name; $('toolBack').lastElementChild.textContent = name || t('ui.back'); }
+let above = '';                  // what is one step up from the panel; nothing from a place
+function wayUp(name = above) { $('toolBack').hidden = !name; $('toolBack').lastElementChild.textContent = name; }
 function closeTool() {
-  if (!tool) return;
-  tool.close?.(); tool = inner = null; wayUp(); document.body.classList.remove('writing');
-  $('toolBox').replaceChildren(); $('tool').hidden = true; $('chooser').hidden = false;
-  $('tune').setAttribute('aria-pressed', false);
-  redraw();
-  scroller().scrollTop = scrolled;
+  const was = tool; tool = null;
+  was?.close?.(); $('toolBox').replaceChildren();
 }
-async function fillMenu() {
-  const items = await Promise.all(panels.offered(connection.can).map(async p => {
-    const module = await panels.load(p, i18n.need);
-    return Object.assign(document.createElement('button'), { type: 'button', textContent: t(module.title), onclick: () => { toggleMenu(false); openTool(module); } });
-  }));
-  if (state?.password) items.push(Object.assign(document.createElement('button'), { type: 'button', textContent: t('ui.sign_out'), onclick: () => connection.signOut() }));
-  $('menu').replaceChildren(...items);
-  $('menuButton').hidden = !items.length;
+const PLACE = { effects: 'ui.effects', mine: 'ui.place_mine', plan: 'ui.place_plan', groups: 'ui.place_groups', settings: 'ui.place_settings' };
+/** The places, always in sight. The one that is marked is where one is, also in a tool of it. */
+function drawPlaces() {
+  const { steps } = trail, at = steps.find(isPlace) ?? 'effects', all = panels.places(connection.can), names = all.map(({ id }) => t(PLACE[id]));
+  if ($('places').dataset.names !== names.join()) {
+    $('places').dataset.names = names.join();
+    $('places').replaceChildren(...all.map(({ id, icon: picture }, k) => {
+      const b = Object.assign(document.createElement('button'), { type: 'button', value: id, onclick: () => goTo(id) });
+      b.append(pictured(picture), Object.assign(document.createElement('span'), { textContent: names[k] }));
+      return b;
+    }));
+  }
+  const exact = steps.length < 2 && (steps.length === 0 || isPlace(steps[0]));
+  for (const b of $('places').children) if (b.value === at) b.setAttribute('aria-current', exact ? 'page' : 'true'); else b.removeAttribute('aria-current');
 }
-let signOut = false;             // whether the menu offers it
-function toggleMenu(on) { $('menu').hidden = !on; $('menuButton').setAttribute('aria-expanded', on); if (on) $('menu').firstElementChild?.focus(); }
+function goTo(id) {
+  if (document.body.classList.contains('full')) full(false);
+  const steps = id === 'effects' ? [] : [id];
+  if (!trail.isInside && same(trail.steps, steps)) scroller().scrollTo({ top: 0, behavior: 'smooth' }); else trail.go(steps);
+}
+/** A tool on top of whatever is open; if it is open already, back from it. */
+function onTop(id) {
+  if (trail.steps.at(-1) === id) return trail.up();
+  const steps = trail.all(), at = steps.indexOf(id);
+  trail.go(at < 0 ? [...steps, id] : steps.slice(0, at + 1));
+}
+/** Opens one of one's own where it was made. */
+async function editOwn({ kind, id, key }) {
+  if (kind === 'layers') return trail.go(['mine', 'lab'], { wish: key ? { draft: key } : { show: id } });
+  if (kind === 'code' || kind === 'file') return trail.go(['mine', 'code'], { wish: kind === 'code' ? { work: key } : { file: id } });
+  if (await choose(id)) trail.go([...(trail.steps[0] === 'mine' ? ['mine'] : []), 'tune']);
+}
+async function speak(language) { await i18n.choose(language); write(); trail.again(); }
 
 // ---------------------------------------------------------------- the buttons
-function icon(button, picture, label) {
+function icon(button, picture, key) {
   button.querySelector('use').setAttribute('href', '#i-' + picture);
-  button.dataset.tLabel = label; button.title = t(label); button.setAttribute('aria-label', t(label));
+  button.dataset.tLabel = key; label(button, t(key));
 }
 const showPause = () => {
   icon($('film'), filming ? 'stop' : 'film', filming ? 'ui.film_stop' : 'ui.film');
@@ -525,38 +549,21 @@ function wire() {
   document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) full(false); });
   document.addEventListener('keydown', e => {
     if (e.key !== 'Escape') return;
-    if (!$('menu').hidden) { toggleMenu(false); $('menuButton').focus(); } else if (document.body.classList.contains('full')) full(false); else if (tool && history.state?.inside) history.back(); else if (tool) leaveTool();
+    if (document.body.classList.contains('full')) full(false); else trail.up();
   });
-  // A recipe has its own way of being changed: the lab.
-  $('tune').onclick = async () => {
+  $('tune').onclick = () => {
     if (guest?.tune) return guest.tune();
-    const isRecipe = !!here.effect.defaults.recipe, module = isRecipe ? await panels.load({ id: 'lab' }, i18n.need) : tuning;
-    if (tool?.module === module && (!isRecipe || history.state?.inside)) leaveTool(); else openTool(module, false, true);
+    // A recipe has its own way of being changed: the lab.
+    if (!here.effect.defaults.recipe) return onTop('tune');
+    if (tool?.id === 'lab' && $('toolBox').querySelector('.layers')) trail.up(); else trail.go(['mine', 'lab'], { wish: { playing: true } });
   };
-  $('toolBack').onclick = () => (named ? goUp() : leaveTool());
-  $('shape').onclick = async () => {
-    const module = await panels.load({ id: 'tree' }, i18n.need);
-    if (tool?.module === module) return leaveTool();
-    if (document.body.classList.contains('full')) full(false);
-    openTool(module);
-  };
+  $('edit').onclick = () => { const one = entryOf(here.id); if (one && one.kind !== 'layers') editOwn(one); else $('tune').click(); };
+  $('toolBack').onclick = () => trail.up();
+  $('shape').onclick = () => { if (document.body.classList.contains('full')) full(false); onTop('tree'); };
   $('mine').onclick = () => showTree({ tree: null });
-  addEventListener('popstate', () => {
-    goingUp = false;
-    if (tool && history.state?.tool && !history.state.inside) {
-      // One level up; or a step left over from a tool that was open before this one.
-      const up = inner; inner = null;
-      if (up) { wayUp(); up(); scroller().scrollTop = outer; if ($('toolBox').contains(document.activeElement)) document.activeElement.scrollIntoView({ block: 'nearest' }); } else history.back();
-    }
-    if (!tool || history.state?.tool) return;
-    // One step back the address may still have the link that something was made of meanwhile.
-    if (location.hash && location.hash === forgotten) forgetLink();
-    closeTool(); $('tune').focus({ preventScroll: true });
-  });
-  if (history.state?.tool) history.replaceState(null, '');       // loaded again: nothing is open now
   $('share').onclick = share;
   $('trees').onchange = () => { const id = $('trees').value; look(id === 'all' ? state.tree : id, id === 'all'); };
-  $('toLab').onclick = () => page.open('lab');
+  $('hintClose').onclick = () => { hinted = false; redraw(); };
   $('offerYes').onclick = () => page.open('setup');
   $('offerLater').onclick = () => { memory.set({ setupLater: true }); redraw(); };
   $('sharedClose').onclick = () => { $('shared').hidden = true; };
@@ -567,14 +574,7 @@ function wire() {
   $('favourites').onclick = () => { memory.set({ mood: '', onlyFavourites: true }); redraw(); };
   $('groups').onclick = e => { const b = e.target.closest('button'); if (b) { memory.set({ group: b.value }); redraw(); } };
   $('rotate').onclick = () => { const on = $('rotate').getAttribute('aria-checked') !== 'true', { id } = chosenGroup(); keep(send(to => to.rotate(on, id))); };
-  $('menuButton').onclick = () => toggleMenu($('menu').hidden);
-  document.addEventListener('click', e => { if (!$('menu').hidden && !e.target.closest('#menu, #menuButton')) toggleMenu(false); });
-  $('languages').onclick = async e => {
-    const b = e.target.closest('button'); if (!b) return;
-    await i18n.choose(b.lang);
-    write(); fillMenu();
-    if (tool) openTool(tool.module, true);
-  };
+  $('languages').onclick = e => { const b = e.target.closest('button'); if (b) speak(b.lang); };
   addEventListener('hashchange', () => openLink());
   // On a phone the tree covers the cards that scroll away under it.
   const covered = new ResizeObserver(() => cards.watch(getComputedStyle($('side')).overflowY === 'auto' ? 0 : $('stage').offsetHeight));
@@ -596,10 +596,10 @@ function openLink(blend) {
 
 /** A link can also carry a program, for the effect editor. It is only shown there: running it is up to its reader. */
 async function openCode() {
-  const word = codeIn(location.hash), module = await panels.load({ id: 'code' }, i18n.need);
+  const word = codeIn(location.hash), module = await panels.load('code', i18n.need);
   forgetLink();
   module.receive(word);
-  openTool(module);
+  await trail.go(['mine', 'code']);
 }
 
 // ----------------------------------------------------------------- the start
@@ -625,9 +625,10 @@ else {
     },
     follow() { view.pause(false); keep(send(to => to.timetable({ follow: true }))); },
   } });
-  cards = createCards($('cards'), { act: { play: choose, star: (id, on) => keep(send(to => to.favourite(id, on))) }, clipOf, t });
+  cards = createCards($('cards'), { act: { play: choose, star: (id, on) => keep(send(to => to.favourite(id, on))), edit: id => editOwn(entryOf(id)) }, clipOf, t });
   write(); wire();
-  await fillMenu();
+  // So that they open at once, also when the Wi-Fi is gone by then.
+  await Promise.all([...panels.places(connection.can).slice(1), ...panels.tools(connection.can)].map(p => panels.load(p.id, i18n.need)));
   if (codeIn(location.hash)) await openCode();
   document.body.classList.add('ready');
 }

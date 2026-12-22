@@ -1,0 +1,29 @@
+/* Small pictures of the programs from the effect editor. Each runs for one
+ * frame in its closed box (sandbox/), one after the other. What came from a
+ * stranger and was never started here gets none: a list must not run it. */
+import { drawFrame } from './drawn.js';
+import { endedBadly, starting, wentWell } from './panels/code/works.js';
+import { FPS, openBox } from './sandbox/box.js';
+
+const AT_S = 5;                          // the moment on the picture, as in thumb()
+const made = new Map();                  // text -> its canvas, or null if it does not work
+let line = Promise.resolve();
+
+async function take({ key, text }, page) {
+  const layout = await page.layout(), leds = layout.strings.map(s => s.points.length), box = openBox(text, layout, { leds });
+  starting(key);
+  try { await box.ready; return drawFrame((await box.frames(AT_S * FPS, 1, {})).frames, leds); } catch (e) { return null; } finally { box.close(); wentWell(); }
+}
+/** Resolves to a canvas, or to null. */
+export function codePicture(work, page) {
+  if (!work.mine || endedBadly(work.key)) return Promise.resolve(null);
+  return line = line.catch(() => {}).then(async () => {
+    if (!made.has(work.text)) made.set(work.text, await take(work, page));
+    const one = made.get(work.text);
+    if (!one) return null;
+    // The list may be drawn again: every row has a canvas of its own.
+    const copy = Object.assign(document.createElement('canvas'), { width: one.width, height: one.height, className: 'thumb' });
+    copy.getContext('2d').drawImage(one, 0, 0);
+    return copy;
+  });
+}

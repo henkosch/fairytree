@@ -12,7 +12,7 @@ Ha hiányzik az ffmpeg, az oldal szól. Így telepítheted: Windowson `winget in
 
 ## Lépésről lépésre
 
-1. Nyisd meg a fa oldalát a telefonodon, és a menüből válaszd **A fa felmérése** pontot.
+1. Nyisd meg a fa oldalát a telefonodon, és válaszd a **Beállítások → A fa felmérése** pontot.
 2. Kapcsold le a szobában a lámpákat. Minél sötétebb van, annál jobb.
 3. **Villogás indítása.** Most minden égő a saját sorszámát villogja.
 4. Vedd fel a fát három-négy helyről, mindenhonnan nagyjából 20 másodpercig. Először szemből, aztán balról és jobbról.

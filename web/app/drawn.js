@@ -74,6 +74,15 @@ function bestMoment(draws) {
   return best;
 }
 
+/** The same of one frame that was worked out elsewhere: the bytes of all LEDs, string after string. */
+export function drawFrame(bytes, leds) {
+  const canvas = Object.assign(document.createElement('canvas'), { width: W, height: H, className: 'thumb' });
+  let at = 0;
+  const draws = leds.map(n => { const from = at; at += 3 * n; return () => Array.from({ length: n }, (_, i) => [...bytes.subarray(from + 3 * i, from + 3 * i + 3)]); });
+  draw(canvas, draws, 0);
+  return canvas;
+}
+
 const waiting = [];             // the pictures still to be drawn, one after the other
 const shown = new Set();        // those on the screen: another tree draws them again
 let timer = 0;

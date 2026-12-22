@@ -4,7 +4,7 @@
 
 Ez az útmutató a kezelőfelület funkcióit mutatja be. A program telepítéséről a [Telepítés](install.hu.md) szól.
 
-**Tartalom:** [A kezelőfelület](#a-kezelőfelület) · [Effekt választása](#effekt-választása) · [Színek és tempó](#színek-és-tempó) · [A képernyőn látható fa](#a-képernyőn-látható-fa) · [Saját változat mentése](#saját-változat-mentése) · [Kedvencek és csoportok](#kedvencek-és-csoportok) · [Időzítés](#időzítés) · [Fényfüzérek beállítása](#fényfüzérek-beállítása) · [A fa felmérése](#a-fa-felmérése) · [Effektműhely](#effektműhely) · [Effektíró](#effektíró) · [Villogó effektek](#villogó-effektek) · [Megosztás és videó](#megosztás-és-videó) · [Több karácsonyfa](#több-karácsonyfa) · [Hibaelhárítás](#hibaelhárítás)
+**Tartalom:** [A kezelőfelület](#a-kezelőfelület) · [Effekt választása](#effekt-választása) · [Színek és tempó](#színek-és-tempó) · [A képernyőn látható fa](#a-képernyőn-látható-fa) · [Saját effektjeim](#saját-effektjeim) · [Saját változat mentése](#saját-változat-mentése) · [Kedvencek és csoportok](#kedvencek-és-csoportok) · [Időzítés](#időzítés) · [Fényfüzérek beállítása](#fényfüzérek-beállítása) · [A fa felmérése](#a-fa-felmérése) · [Effektműhely](#effektműhely) · [Effektíró](#effektíró) · [Villogó effektek](#villogó-effektek) · [Megosztás és videó](#megosztás-és-videó) · [Több karácsonyfa](#több-karácsonyfa) · [Hibaelhárítás](#hibaelhárítás)
 
 ## A kezelőfelület
 
@@ -15,9 +15,17 @@ A felület bármelyik, ugyanazon a hálózaton lévő telefonról vagy számít�
 - **3D-s fa.** Azt mutatja, ami a valódi fán megy. Húzással forgatható, görgővel vagy két ujjal nagyítható. Telefonon a képernyő tetején marad, széles képernyőn bal oldalt.
 - **Gombok a képen:** a képernyőn látható fa kiválasztása, videó készítése, szünet és teljes képernyő. A szünet csak a képernyőn látható fát állítja meg, a valódit nem.
 - **Be és Fényerő:** az egész fára vonatkozik. A változás lágy átmenettel történik.
-- **Szűrők:** Mind, Nyugis, Bulis, Éjszakai és Kedvencek. Ha már van saját effekted vagy változatod, a **Saját** szűrő csak ezeket mutatja.
-- **Kártyák:** minden effektnek van egy rövid videója és leírása.
-- **Menü** (a három vonal): itt található a többi funkció. A nyelv is a menü mellett választható.
+- **Szűrők:** Mind, Nyugis, Bulis, Éjszakai és Kedvencek (a csillag).
+- **Kártyák:** minden effektnek van egy rövid videója és leírása. A saját effektek kártyáján egy ceruza is van, ezzel szerkeszthetők.
+
+Négy gomb vezet az oldal részeihez. Telefonon alul, széles képernyőn jobb oldalt felül találhatók.
+
+| Gomb | Mi van ott? |
+|---|---|
+| **Effektek** | A kártyák, a fényerő és a szűrők |
+| **Saját** | Minden, amit készítettél, és az új effektek készítése: az Effektműhely és az Effektíró |
+| **Időzítés** | Mikor mi menjen, és a kedvenccsoportok. Az online demóban nincs időzítés, ott a gomb neve **Csoportok** |
+| **Beállítások** | A fényfüzérek beállítása, a fa felmérése, a képernyőn látható fa, a villogó effektek, a nyelv és a kijelentkezés |
 
 ![A felület telefonon: felül a fa, alatta a kártyák, mellette a Színek és tempó panel](pictures/phone.hu.jpg)
 
@@ -38,13 +46,15 @@ Ha be van állítva valódi fényfüzér, egy kapcsoló is megjelenik:
 
 A **Színek és tempó** gomb az éppen futó effekt beállításait nyitja meg. A lista effektenként más: jellemzően a színek, a tempó és néhány méret vagy mennyiség állítható. A ritkábban használtak a **További beállítások** alatt vannak.
 
+A panel végén a **Továbbfejlesztés** egy beépített effekt kódjának másolatát nyitja meg az Effektíróban.
+
 A változás azonnal látszik, a valódi fán is. A **Véletlen elrendezés** ugyanazt az effektet más véletlen elrendezéssel indítja el, az **Eredeti beállítások** pedig mindent visszaállít.
 
 ## A képernyőn látható fa
 
 ![A képernyőn látható fa panel a kész fákkal](pictures/guide-tree.hu.jpg)
 
-A 3D-s kép más fákat is meg tud jeleníteni. A panel a menü **A képernyőn látható fa** pontjával vagy a képen lévő fenyő gombbal nyitható meg. Az itteni beállítások csak a képet módosítják, a valódi fát soha.
+A 3D-s kép más fákat is meg tud jeleníteni. A panel a képen lévő fenyő gombbal vagy a **Beállítások → A képernyőn látható fa** ponttal nyitható meg. Az itteni beállítások csak a képet módosítják, a valódi fát soha.
 
 - **Kész fák:** a felmért nappali fa, Matt Parker fája és további kilenc, eltérő alakkal, mérettel és füzérelrendezéssel. Ha van beállított füzér, a **Saját fa** az első.
 - **Fafajta:** Nordmann-fenyő, karcsú fenyő, ezüstfenyő vagy **Csak a fények**. Az utóbbin látszik a legjobban, hogyan mozog egy effekt a térben. A gömbdíszek kikapcsolhatók.
@@ -54,6 +64,17 @@ A 3D-s kép más fákat is meg tud jeleníteni. A panel a menü **A képernyőn 
 A választást ez a böngésző megjegyzi. A megosztott link is tartalmazza, így a címzett ugyanazt a fát látja.
 
 Beállított füzérek mellett, amíg másik fa van a képernyőn, a választott effekt **csak itt** indul el. Ezt az oldal jelzi, a **Saját fa** gombbal pedig visszatérhetsz. A valódi fán lévő füzérek elrendezése a **Fényfüzérek beállítása** panelen adható meg, vagy felméréssel határozható meg.
+
+## Saját effektjeim
+
+![Saját effektjeim: felül az új effekt készítésének módjai, alatta az elkészült effektek listája](pictures/guide-mine.hu.jpg)
+
+A **Saját** gomb egyetlen listában mutat mindent, amit készítettél, bárhogyan készült is. A név alatti szó mutatja, hogyan: **Rétegek** (Effektműhely), **Kód** (Effektíró) vagy **Színváltozat** (egy kész effekt átszínezve).
+
+- **Lejátszás:** koppints az effektre. A kóddal írt effekt az Effektíróban nyílik meg, és ott fut.
+- **Szerkesztés, másolás, törlés:** a ceruzával és a mellette lévő gombokkal. Törlés előtt a program rákérdez, és a **Visszavonás** utána is visszahozza az effektet.
+- **Nincs elmentve:** amin az Effektműhelyben módosítottál, kilépéskor sem vész el. A többi alatt, külön listában marad, de csak ebben a böngészőben. Az elmentett effekt minden telefonon ott van.
+- **Új effekt:** rétegekből, kóddal vagy egy meglévő átszínezésével.
 
 ## Saját változat mentése
 
@@ -66,7 +87,7 @@ A változat saját kártyát kap, és ugyanúgy használható, mint a beépítet
 
 ![A kedvenccsoportok listája](pictures/guide-groups.hu.jpg)
 
-A kártya csillagával az effekt a **Kedvencek** közé kerül. A Kedvencek mellett tetszőleges számú csoport létrehozható a **Kedvenccsoportok** menüpontban. Három csoport előre elkészült, ezek is átírhatók: **Csendes órák**, **Buli** és **Jó éjszakát**.
+A kártya csillagával az effekt a **Kedvencek** közé kerül. A Kedvencek mellett tetszőleges számú csoport létrehozható az **Időzítés** gomb alatt, a **Kedvenccsoportok** részben. Három csoport előre elkészült, ezek is átírhatók: **Csendes órák**, **Buli** és **Jó éjszakát**.
 
 Egy effekt több csoportban is szerepelhet.
 
@@ -76,7 +97,7 @@ Egy effekt több csoportban is szerepelhet.
 
 ![Kitöltött időzítés: reggel nyugodt fények, délután a kedvencek, este éjszakai fények, fél tizenkettőtől sötét](pictures/guide-timetable.hu.jpg)
 
-Az **Időzítés** menüpontban megadható, hogy mikor melyik effekt fusson. Minden bejegyzéshez beállítható:
+Az **Időzítés** gomb alatt megadható, hogy mikor melyik effekt fusson. Minden bejegyzéshez beállítható:
 
 | Mező | Mit jelent? |
 |---|---|
@@ -103,7 +124,7 @@ Egy fán több füzér is lehet: amit itt a listára veszel, mind ugyanarra a f�
 Amíg nincs beállítva füzér, a program egy mintafát mutat szimulált füzérekkel. Amint elmented a sajátodat, az kerül a helyükre. A beállítás menete:
 
 1. Dugd be a füzéreket, és csatlakoztasd őket ugyanahhoz a wifihez, amelyen a programot futtató gép is van. Govee füzérnél a Govee Home alkalmazásban kapcsold be a **LAN Control** funkciót: válaszd ki a füzért, majd koppints a fogaskerékre.
-2. A menüben nyisd meg a **Fényfüzérek beállítása** pontot. A program azonnal keresni kezdi a füzéreket.
+2. Nyisd meg a **Beállítások → Fényfüzérek beállítása** pontot. A program azonnal keresni kezdi a füzéreket.
 3. A **Villogjon** gomb megmutatja, melyik füzér melyik. A **Hozzáadás** felveszi a listára.
 4. Add meg, hogyan vannak feltekerve: hol van az első égő, merre halad a füzér, és körülbelül hányszor megy körbe. A 3D-s fa közben mutatja az eredményt. Elég a közelítő érték.
 5. Koppints a **Mentés és indítás** gombra.
@@ -116,7 +137,7 @@ Ha a keresés nem talál meg egy füzért, IP-cím alapján is felvehető. Szimu
 
 Felmérés nélkül a program csak becsüli, hol vannak az égők. A felmérés után az effektek pontosan követik a valódi fát, ez a gyűrűknél, a síkoknál és az üstökösöknél látszik a legjobban.
 
-1. Sötétítsd be a szobát, és nyisd meg **A fa felmérése** menüpontot.
+1. Sötétítsd be a szobát, és nyisd meg a **Beállítások → A fa felmérése** pontot.
 2. Indítsd el a villogást. Ilyenkor minden égő a saját sorszámát villogja.
 3. Készíts három-négy videót különböző irányokból, egyenként legalább 20 másodperceset, mozdulatlan telefonnal.
 4. Töltsd fel a videókat. Az oldal jelzi, ha valamelyik nem használható, és azt is, honnan érdemes még felvenni egyet.
@@ -126,16 +147,11 @@ A felméréshez az [ffmpeg](https://ffmpeg.org) nevű ingyenes program is kell. 
 
 ## Effektműhely
 
-![Az Effektműhely: balra a Saját effektjeim lista, jobbra egy effekt a rétegeivel](pictures/guide-lab.hu.jpg)
+![Az Effektműhely: balra a kezdőoldal a sablonokkal, jobbra egy effekt a rétegeivel](pictures/guide-lab.hu.jpg)
 
-Az **Effektműhely** menüpontban programozás nélkül készíthető effekt. Az effekt rétegekből áll, amelyek egymásra kerülnek.
+Az **Effektműhelyben** programozás nélkül készíthető effekt. A **Saját → Rétegekből** ponttal nyitható meg. Az effekt rétegekből áll, amelyek egymásra kerülnek.
 
-A műhely a **Saját effektjeim** listával nyílik. Itt van minden, amit a műhelyben készítettél, legfelül az, amelyiken utoljára dolgoztál.
-
-- **Új effekt:** üresen, véletlenszerűen (**Lepj meg!**) vagy **Sablonból**. A sablonok kész effektek; az eredeti nem változik, egy másolatot szerkesztesz.
-- **Folytatás:** koppints az effektre. A listához a fenti **Saját effektjeim** gomb vagy a böngésző vissza gombja vezet.
-- **Másolás és törlés:** az effekt melletti két gombbal. Törlés előtt a program rákérdez, és a **Visszavonás** utána is visszahozza az effektet.
-- **Nem mentett effektek:** amin módosítottál, kilépéskor sem vész el. Külön listában marad, de csak ebben a böngészőben; az elmentett effekt minden telefonon ott van. Az a meglepetés, amelyiken nem módosítottál, nem marad meg: ha tetszik, mentsd el.
+Kezdheted üresen, véletlenszerűen (**Lepj meg!**) vagy egy sablonból. A sablonok kész effektek; az eredeti nem változik, egy másolatot szerkesztesz. Az a meglepetés, amelyiken nem módosítottál, nem marad meg: ha tetszik, mentsd el.
 
 Egy effekt szerkesztése:
 
@@ -143,7 +159,7 @@ Egy effekt szerkesztése:
 - **Egy réteg beállításai:** színek, sebesség, méret, erősség, és hogy hogyan keveredjen az alatta lévőkkel. A **Maszk** keverésnél az alsó réteg csak ott látszik, ahol a felső világít.
 - **Sorrend:** a réteg a bal szélén lévő pontoknál fogva húzható át máshová.
 - **Elrejtés és törlés:** a szem ikon ideiglenesen elrejti a réteget, a kuka törli. A **Visszavonás** visszahozza.
-- **Mentés:** az effekt saját kártyát kap a kezdőlapon, a **Saját** szűrő alatt. Átnevezni a nevére koppintva lehet. A **Mentés másolatként** és a **Mentés fájlba** a **Továbbiak** alatt van.
+- **Mentés:** az effekt saját kártyát kap, és bekerül a **Saját effektjeim** közé. Átnevezni a nevére koppintva lehet. A **Mentés másolatként** és a **Mentés fájlba** a **Továbbiak** alatt van.
 
 Ha éppen saját effekt megy, a **Színek és tempó** gomb a műhelyben nyitja meg.
 
@@ -153,7 +169,7 @@ Tipp: kettő-négy réteg általában elég. Alulra sötét háttér kerüljön,
 
 ![Az Effektíró: a 3D-s fa, egy példa kódja és a példák listája](pictures/guide-code.hu.jpg)
 
-Az **Effektíró** menüpont JavaScript-szerkesztő azoknak, akik szívesen programoznak. A megírt effekt azonnal látszik a 3D-s fán, példák és lépésenkénti bevezető is van hozzá. Itt is van **Saját effektjeim** lista; a kódokat a böngésző őrzi meg. A kész effekt fájlként letölthető, és a program `data/effects` mappájába téve a valódi fán is lejátszható. Részletesen: [Saját effektek](effects.hu.md).
+Az **Effektíró** JavaScript-szerkesztő azoknak, akik szívesen programoznak. A **Saját → Kóddal** ponttal nyitható meg. A megírt effekt azonnal látszik a 3D-s fán, példák és lépésenkénti bevezető is van hozzá. A kódokat ez a böngésző őrzi meg, és a **Saját effektjeim** listában is ott vannak. A kész effekt fájlként letölthető, és a program `data/effects` mappájába téve a valódi fán is lejátszható. Részletesen: [Saját effektek](effects.hu.md).
 
 ## Villogó effektek
 
@@ -161,7 +177,7 @@ Az **Effektíró** menüpont JavaScript-szerkesztő azoknak, akik szívesen prog
 
 A gyors villogás fényérzékeny epilepsziában rohamot válthat ki. A program ezért méri, melyik effekt villog, és ezeket a kártyájukon jelzi.
 
-A **Villogó effektek** menüpontban a **Soha ne menjen villogó effekt** kapcsolóval mindegyik letiltható. Ekkor ezek a kártyák eltűnnek, és semmilyen módon nem indíthatók el: sem kézzel, sem időzítéssel, sem másik telefonról. A mérés segítség, nem orvosi garancia.
+A **Beállítások → Villogó effektek** pontban a **Soha ne menjen villogó effekt** kapcsolóval mindegyik letiltható. Ekkor ezek a kártyák eltűnnek, és semmilyen módon nem indíthatók el: sem kézzel, sem időzítéssel, sem másik telefonról. A mérés segítség, nem orvosi garancia.
 
 ## Megosztás és videó
 

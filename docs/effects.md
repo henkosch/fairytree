@@ -17,7 +17,7 @@ Choose an effect and open **Colours and tempo**. Every change shows at once. **S
 
 ## 2. Effect lab
 
-**Effect lab** in the menu builds an effect from layers of light. For example: a dark blue background, snowfall above it, and a golden light circling on top. Every layer has its own colours, speed and size; drag the layers to change their order.
+**My effects → From layers** opens the effect lab, which builds an effect from layers of light. For example: a dark blue background, snowfall above it, and a golden light circling on top. Every layer has its own colours, speed and size; drag the layers to change their order.
 
 - **Surprise me** puts a random effect together that you can change further.
 - Two to four layers are usually enough: a dark background, a moving layer, a few sparkles.
@@ -26,7 +26,7 @@ Choose an effect and open **Colours and tempo**. Every change shows at once. **S
 
 ## 3. Effect editor
 
-**Effect editor** in the menu is a JavaScript editor that shows the result on the 3D tree at once. An effect is a single function: it gets the time that has passed and returns a colour for each light. No experience is needed.
+**My effects → As code** opens the effect editor, a JavaScript editor that shows the result on the 3D tree at once. An effect is a single function: it gets the time that has passed and returns a colour for each light. No experience is needed.
 
 - **Tutorial:** eight short steps from a single colour to a finished effect. Each has a small task, and a green tick shows on its own when the tree does what the task asks for.
 - **Help while you type:** put the cursor or the mouse on a word, and the editor says what it means. It offers functions with their arguments, and a small square before a colour opens the colour picker.

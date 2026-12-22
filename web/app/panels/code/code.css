@@ -1,7 +1,6 @@
 /* The effect editor. The tree keeps its place, and the editor gets the rest. */
 .sandbox{position:absolute;width:1px;height:1px;border:0;left:0;top:0;visibility:hidden}
 .code-side{scroll-margin-top:calc(45svh + env(safe-area-inset-top) + 140px)}
-.code-home .layers{margin-bottom:16px}
 .code-parts{display:grid;gap:16px;scroll-margin-top:calc(45svh + env(safe-area-inset-top))}
 .code-main{display:grid;gap:8px;align-content:start}
 .code-head{position:sticky;top:calc(45svh + env(safe-area-inset-top));z-index:1;background:var(--bg);padding:6px 0;margin:0 -2px}
@@ -80,7 +79,6 @@ progress{width:100%;accent-color:var(--gold)}
   .writing .tool{display:flex;flex-direction:column;flex:1;min-height:0}
   .writing #toolBox{flex:1;min-height:0}
   .writing #toolBox>div{height:100%}
-  .code-home{height:100%;overflow-y:auto}
   .code-parts{grid-template-columns:minmax(0,1.55fr) minmax(280px,1fr);gap:20px;height:100%}
   .code-main{grid-template-rows:auto auto auto minmax(0,1fr) auto auto;min-height:0}
   .code-head{display:contents}
@@ -90,3 +88,4 @@ progress{width:100%;accent-color:var(--gold)}
   .code-host{height:100%}
   .code-side{overflow-y:auto;padding-right:4px}
 }
+.typing .places{display:none}

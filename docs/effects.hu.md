@@ -17,7 +17,7 @@ Válassz ki egy effektet, és nyisd meg a **Színek és tempó** panelt. A módo
 
 ## 2. Effektműhely
 
-A menü **Effektműhely** pontjában fényrétegekből állítható össze az effekt. Például: alulra sötétkék háttér, fölé hóesés, legfelülre egy körbejáró arany fény. Minden rétegnek saját színe, sebessége és mérete van, a sorrend húzással módosítható.
+A **Saját → Rétegekből** ponttal megnyíló Effektműhelyben fényrétegekből állítható össze az effekt. Például: alulra sötétkék háttér, fölé hóesés, legfelülre egy körbejáró arany fény. Minden rétegnek saját színe, sebessége és mérete van, a sorrend húzással módosítható.
 
 - A **Lepj meg!** gomb véletlenszerű effektet állít össze, amelyet tovább alakíthatsz.
 - Két-négy réteg általában elég: egy sötét háttér, egy mozgó réteg és kevés csillogás.
@@ -26,7 +26,7 @@ A menü **Effektműhely** pontjában fényrétegekből állítható össze az ef
 
 ## 3. Effektíró
 
-A menü **Effektíró** pontja JavaScript-szerkesztő, amelyben a kód eredménye azonnal látszik a 3D-s fán. Egy effekt egyetlen függvény: megkapja az eltelt időt, és visszaadja minden égő színét. Előzetes tapasztalat nem kell hozzá.
+A **Saját → Kóddal** ponttal megnyíló Effektíró JavaScript-szerkesztő, amelyben a kód eredménye azonnal látszik a 3D-s fán. Egy effekt egyetlen függvény: megkapja az eltelt időt, és visszaadja minden égő színét. Előzetes tapasztalat nem kell hozzá.
 
 - **Bevezető:** nyolc rövid lépés egyetlen színtől a kész effektig. Mindegyikhez tartozik egy kis feladat; a zöld pipa magától megjelenik, amikor a fa azt mutatja, amit a feladat kér.
 - **Segítség írás közben:** ha a kurzor vagy az egér egy szón áll, a szerkesztő kiírja, mit jelent. Függvényeket ajánl fel a paramétereikkel együtt, a színek előtti kis négyzet pedig megnyitja a színválasztót.

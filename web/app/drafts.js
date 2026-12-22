@@ -33,8 +33,12 @@ export function ownWork() {
     const changed = checkRecipe(changesTo(show.id)?.recipe ?? null).recipe, recipe = changed ?? show.params.recipe;
     list.push({ id: show.id, key: null, name: recipe.name, recipe, unsaved: changed ? 'changed' : '' });
   }
+  return lastFirst(list);
+}
+/** The one worked on last before the others; those nobody has touched here stay in their order. */
+export function lastFirst(list) {
   const worked = memory.get('worked'), when = one => Number(worked[one.key ?? one.id]) || 0;
-  return list.sort((a, b) => when(b) - when(a));         // those nobody has touched here stay in the order they were made
+  return list.sort((a, b) => when(b) - when(a));
 }
 
 // Changes belong to the show as it was saved then: { of, params }. When somebody
@@ -45,7 +49,7 @@ const fitting = (id, kept) => !!find(id) && (kept?.of ?? 0) === savedAs(id);
 /** Keeps the changes to a show; none at all are forgotten. A new recipe is a draft, not a change. */
 export function keepChanges(id, params) {
   const { [id]: was, ...tuned } = memory.get('tuned');
-  if (params.recipe && find(id)?.name) touch(id);
+  if (Object.keys(params).length && find(id)?.name) touch(id);
   memory.set({ tuned: Object.keys(params).length && id !== NEW ? { ...tuned, [id]: { of: savedAs(id), params } } : tuned });
 }
 /** The changes this browser last made to a show, or nothing. */

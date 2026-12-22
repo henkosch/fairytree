@@ -3,6 +3,7 @@
  */
 import { el, button, careful } from './dom.js';
 import { find, shows } from './catalogue.js';
+import { touch } from './drafts.js';
 import { titleOf } from './names.js';
 import { settings } from './settings.js';
 
@@ -16,7 +17,8 @@ export function profileBar({ connection, page, t }) {
 
   async function save(profile) {
     try {
-      page.become(await connection.saveProfile(profile));
+      const id = await connection.saveProfile(profile);
+      touch(id); page.become(id);
     } catch (e) { box.append(el('p', { className: 'note', role: 'status' }, t('ui.not_saved'))); }
   }
   /** Asks for a name in place of the buttons. */

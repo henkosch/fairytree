@@ -17,7 +17,7 @@ An effect is a pure function: the time goes in, one colour for each LED comes ou
 | `drivers/` | one file for each kind of lights |
 | `docs/architecture.md` | the map of the code and all contracts |
 
-You need Node 22.15 or newer and this repository. Without them you can still write an effect. Give the person the whole code to paste into the effect editor: <https://henkosch.github.io/magic-fairy-tree/>, menu, "Effect editor". It runs there at once on a tree in 3D, says on which line a mistake is, and its "Check" tells the numbers explained [below](#check-it-and-look-at-it). Ask them what they see and for these numbers, for you cannot look yourself. From there they save the file for their own tree.
+You need Node 22.15 or newer and this repository. Without them you can still write an effect. Give the person the whole code to paste into the effect editor: <https://henkosch.github.io/magic-fairy-tree/>, "My effects", "As code". It runs there at once on a tree in 3D, says on which line a mistake is, and its "Check" tells the numbers explained [below](#check-it-and-look-at-it). Ask them what they see and for these numbers, for you cannot look yourself. From there they save the file for their own tree.
 
 ## Make an effect
 
@@ -69,7 +69,7 @@ The blocks and their settings, each with its range and (its usual value); the la
 
 What they look like is said in `web/locales/en/lab.js`. Only `windows` stays in one place: with `count` 1 and `asleep` 0 it is a single lamp, and another `seed` puts it elsewhere. `candles` are always at least ten. Values of 1 for `speed` and `size` are how a block looks best.
 
-Save it anywhere, for example as `data/my-lake.json`: nothing looks for it there. The person opens it on the page (menu, Effect lab, "Open a file") and saves it under a name; from then on it has a card. The file is not needed any more.
+Save it anywhere, for example as `data/my-lake.json`: nothing looks for it there. The person opens it on the page ("My effects", "From layers", "Open a file") and saves it under a name; from then on it has a card. The file is not needed any more.
 
 ### A program
 

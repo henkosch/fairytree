@@ -102,7 +102,7 @@ export function open(box, { connection, page, t, again }) {
       el('div', { className: 'row' }, el('button', { className: 'plain main', textContent: t('timetable.save') }), button(t('timetable.cancel'), done),
         ...(slot.id ? [careful(t('timetable.remove'), t('timetable.sure'), () => send({ remove: slot.id }))] : []))), trouble);
   }
-  function draw() { const table = now(); if (!table) return; if (edited) { page.inside(up); form(edited); } else list(table); }
+  function draw() { const table = now(); if (!table) return; if (edited) { page.inside(up, t('timetable.title')); form(edited); } else list(table); }
   if (again && unfinished[tree]) { edited = unfinished[tree]; unfinished[tree] = null; before = ''; }
   draw();
   let known = '';

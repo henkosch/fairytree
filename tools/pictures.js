@@ -70,12 +70,12 @@ const faking = answers => `{
 }`;
 
 // ------------------------------------------------------------------ the stills
-/** Opens a tool of the menu by the key of its name. */
-const openTool = key => `(async () => { const { t } = await import('./app/i18n.js'); document.querySelector('#menuButton').click();
-  [...document.querySelectorAll('#menu button')].find(b => b.textContent === t('${key}')).click(); })()`;
 /** Waits until something is there. */
 const thereIs = selector => `new Promise(done => { const wait = setInterval(() => { if (document.querySelector('${selector}')) { clearInterval(wait); done(); } }, 100); })`;
 const click = selector => `document.querySelector('${selector}').click()`;
+/** One of the four places, and a tool in it by the key of its name. */
+const place = id => click(`#places [value=${id}]`);
+const openTool = (id, key) => [place(id), `(async () => { const { t } = await import('./app/i18n.js'); [...document.querySelectorAll('#toolBox .choice')].find(b => b.querySelector('b').textContent === t('${key}')).click(); })()`];
 const post = (what, body) => `fetch('api/${what}', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: ${JSON.stringify(JSON.stringify(body))} })`;
 const below = (selector, by = 0) => `{ const side = document.querySelector('#side'), box = getComputedStyle(side).overflowY === 'auto' ? side : document.scrollingElement;
   box.scrollTop += document.querySelector('${selector}').getBoundingClientRect().top - document.querySelector('#stage').getBoundingClientRect().bottom * (box === side ? 0 : 1) - ${by}; }`;
@@ -92,12 +92,14 @@ const FAVOURITES = ['blades', 'blaze_gusty', 'echoes_3d', 'comets_impact', 'r-he
 const slot = (start, play, brightness, every_min = 10) => ({ days: [1, 2, 3, 4, 5, 6, 7], start, play, every_min, brightness });
 /** The server as it is for a picture: that effect, and nothing that changes it. The page starts anew with it. */
 const playing = (id, ...more) => [post('timetable', { on: false, slots: [] }), post('show', { id }), ...more, 'location.reload()'];
-/** Somebody who has made a few effects in the lab. */
+/** Somebody who has made a few effects, in every way there is. */
 const MINE = `{
-  const kept = JSON.parse(localStorage.getItem('magic-fairy-tree')), called = kept.language === 'hu' ? ['Lampionok', 'Téli este', 'Szilveszter'] : ['Lantern walk', 'Winter evening', 'New Year'];
+  const kept = JSON.parse(localStorage.getItem('magic-fairy-tree')), called = kept.language === 'hu' ? ['Lampionok', 'Téli este', 'Szilveszter', 'Vörös galaxis', 'Kék ég'] : ['Lantern walk', 'Winter evening', 'New Year', 'Red galaxy', 'Blue sky'];
   const [draft, evening, party] = ${JSON.stringify(['r-lanterns', 'r-polar_night', 'r-ice_disco'].map(id => RECIPES.find(r => r.id === id)))};
   localStorage.setItem('magic-fairy-tree', JSON.stringify({ ...kept, drafts: [{ key: 'made-up', recipe: { ...draft, id: 'r-new', name: called[0] } }] }));
-  localStorage.setItem('magic-fairy-tree-demo', JSON.stringify({ recipes: [{ ...party, id: 'r-made-up-1', name: called[2], flashes: false }, { ...evening, id: 'r-made-up-2', name: called[1], flashes: false }] }));
+  localStorage.setItem('magic-fairy-tree-demo', JSON.stringify({ recipes: [{ ...party, id: 'r-made-up-1', name: called[2], flashes: false }, { ...evening, id: 'r-made-up-2', name: called[1], flashes: false }],
+    profiles: [{ id: 'p-made-up', name: called[3], effect: 'galaxy', params: { core: [255, 70, 20], arm: [255, 0, 60], dust: [200, 0, 40] }, flashes: false }] }));
+  localStorage.setItem('magic-fairy-tree-code', JSON.stringify({ works: [{ key: 'made-up-2', name: called[4], mine: true, text: "import { paintBy } from 'magic-fairy-tree';\\nexport default { title: '" + called[4] + "', colors(t, p) { return paintBy(p, h => [30 * h, 90 * h, 60 + 195 * h]); } };" }] }));
 }`;
 /** name, address, size, and what to do one after the other. */
 const STILLS = [
@@ -106,16 +108,17 @@ const STILLS = [
   { name: 'phone', half: 'colours', address: '?demo#show=comets_impact', size: PHONE, act: [click('#tune')] },
   { name: 'guide-tuning', address: '?demo#show=galaxy&core=ff8c28&arm=ff2850', size: { ...PHONE, height: 980 }, act: [click('#tune')], live: true },
   { name: 'guide-tree', address: '?demo#show=blaze_gusty&tree=wide', size: { ...PHONE, height: 1180 }, act: [click('#shape'), 'view3d.ready()', below('#toolTitle', 14)] },
-  { name: 'guide-lab', half: 'list', address: '?demo#show=blaze_gusty', size: PHONE, before: MINE, act: [openTool('lab.title')] },
+  { name: 'guide-mine', address: '?demo#show=blaze_gusty', size: { ...PHONE, height: 1040 }, before: MINE, act: [place('mine')] },
+  { name: 'guide-lab', half: 'start', address: '?demo#show=blaze_gusty', size: PHONE, act: openTool('mine', 'mine.by_layers') },
   { name: 'guide-lab', half: 'layers', address: '?demo#show=r-hearth', size: PHONE, act: [click('#tune'), below('.labtop', 0)] },
-  { name: 'guide-code', address: '?demo', size: WIDE, act: [openTool('code.title'), thereIs('.code-host'), click('.code-tabs button:nth-child(2)'), click('.code-list button:last-child'), 'new Promise(done => { const wait = setInterval(() => { if (view3d.seconds() > 14.5 && view3d.seconds() < 20) { clearInterval(wait); done(); } }, 100); })'], live: true },
-  { name: 'guide-groups', address: './', size: PHONE, act: [...playing('echoes_3d', ...FAVOURITES.map(id => post('favourite', { id, on: true }))), openTool('groups.title'), click('#toolBox .item'), below('#toolTitle', 14)] },
+  { name: 'guide-code', address: '?demo', size: WIDE, act: [...openTool('mine', 'mine.by_code'), thereIs('.code-host'), click('.code-tabs button:nth-child(2)'), click('.code-list button:last-child'), 'new Promise(done => { const wait = setInterval(() => { if (view3d.seconds() > 14.5 && view3d.seconds() < 20) { clearInterval(wait); done(); } }, 100); })'], live: true },
+  { name: 'guide-groups', address: './', size: PHONE, act: [...playing('echoes_3d', ...FAVOURITES.map(id => post('favourite', { id, on: true }))), place('plan'), below('.part', -6)] },
   { name: 'guide-timetable', address: './', size: PHONE, act: [...FAVOURITES.map(id => post('favourite', { id, on: true })), post('timetable', { on: true, slots: [slot('07:00', { group: 'g-calm' }, 70), slot('16:00', { group: 'favourites' }, 100, 3), slot('22:00', { group: 'g-night' }, 40, 30), slot('23:30', null, 100)] }),
-    'location.reload()', openTool('timetable.title'), below('#toolTitle', 14)] },
-  { name: 'guide-setup', address: './', size: PHONE, before: faking({ setup: SETUP, 'setup/search': FOUND }), act: [...playing('blades'), openTool('setup.title'), click('[data-key=search]'), below('#toolTitle', 14)] },
-  { name: 'guide-scan', half: 'steps', address: './', size: PHONE, before: faking({ 'scan/state': { ...SCAN, map: null, videos: [], pattern: false, next: 'front' } }), act: [...playing('blaze_gusty'), openTool('scan.title'), below('#toolBox section', 10)] },
-  { name: 'guide-scan', half: 'map', address: './', size: PHONE, before: faking({ 'scan/state': SCAN, 'scan/map': { layout: livingRoom, seen: SEEN } }), act: [openTool('scan.title'), 'view3d.ready()', below('.scan-videos li:last-child', 10)], live: true },
-  { name: 'guide-flashing', address: '?demo#show=comets_impact', size: { ...PHONE, height: 680 }, act: [openTool('flashing.title')] },
+    'location.reload()', place('plan'), below('#toolTitle', 14)] },
+  { name: 'guide-setup', address: './', size: PHONE, before: faking({ setup: SETUP, 'setup/search': FOUND }), act: [...playing('blades'), ...openTool('settings', 'setup.title'), click('[data-key=search]'), below('#toolTitle', 14)] },
+  { name: 'guide-scan', half: 'steps', address: './', size: PHONE, before: faking({ 'scan/state': { ...SCAN, map: null, videos: [], pattern: false, next: 'front' } }), act: [...playing('blaze_gusty'), ...openTool('settings', 'scan.title'), below('#toolBox section', 10)] },
+  { name: 'guide-scan', half: 'map', address: './', size: PHONE, before: faking({ 'scan/state': SCAN, 'scan/map': { layout: livingRoom, seen: SEEN } }), act: [...openTool('settings', 'scan.title'), 'view3d.ready()', below('.scan-videos li:last-child', 10)], live: true },
+  { name: 'guide-flashing', address: '?demo#show=comets_impact', size: { ...PHONE, height: 680 }, act: [...openTool('settings', 'flashing.title')] },
   { name: 'guide-share', address: './', size: PHONE, before: `navigator.share = undefined; Object.defineProperty(navigator, 'clipboard', { value: { writeText: async () => {} } });`, act: [...playing('blaze_gusty'), click('#share')] },
 ];
 /** Only the tree and the name, for a link in a chat. The page allows no styles from outside, but these are its own elements. */
@@ -130,7 +133,8 @@ const jobs = STILLS.filter(s => wanted(s.name)), preview = wanted('preview');
 if (jobs.length || preview) await withChrome(async open => {
   const ready = async page => { await page.wait(`document.body?.classList.contains('ready')`); await page.run('view3d.ready()'); };
   async function shoot({ address, size, before, act = [], live }, file) {
-    const page = await open(address, { ...size, before });
+    // What one picture made up must not be in the next one.
+    const page = await open(address, { ...size, before: `localStorage.removeItem('magic-fairy-tree-demo'); localStorage.removeItem('magic-fairy-tree-code');\n${before ?? ''}` });
     await ready(page);
     for (const one of act) {
       await page.run(one);
