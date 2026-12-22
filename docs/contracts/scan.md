@@ -2,6 +2,19 @@
 
 How the scan works is in [scanning.md](../scanning.md); this is what the page asks of the server for it.
 
+The files of `scan/`, in the order in which they work:
+
+| File | What it does | Method |
+|---|---|---|
+| `job.js` | reads a video or works out the map, in a process of its own | |
+| `decode.js` | from a video to the numbers of the LEDs in it; `frames.js` has the pictures from ffmpeg | each LED blinks its number, with a parity bit |
+| `lights.js` | finds the bright dots in a picture | |
+| `motion.js` | takes the shaking of the hand out | lights vote for a shift, then a similarity transform is fitted |
+| `solve.js` | from several videos to the layout | |
+| `start.js` | the first guess: how high, and which way round | isotonic regression for the heights, the Viterbi algorithm for the way round |
+| `adjust.js` | moves LEDs and phones until all fits; `camera.js` is a phone, `least-squares.js` the arithmetic | damped bundle adjustment with a banded Cholesky decomposition |
+| `advice.js` | what to do better, and where to film from next | |
+
 All under `/api/scan/`. Everything but `map`, `video` and `upload` answers with the scan's state.
 
 | Request | Body | What it does |

@@ -48,7 +48,8 @@ export function solve(views, { sizes, hints = {}, progress = () => {}, log = () 
   if (!starts.length) return null;
   progress(PROGRESS.started);
 
-  const likely = [false, true].flatMap(clockwise => starts.filter(start => start.clockwise === clockwise).slice(0, STARTS_EACH_WAY));
+  const likeliest = clockwise => starts.filter(start => start.clockwise === clockwise).slice(0, STARTS_EACH_WAY);
+  const likely = [...likeliest(false), ...likeliest(true)];
   const settled = likely.map((start, i) => {
     progress(PROGRESS.started + PROGRESS.settling * i / likely.length);
     return settle(start, used, sizes, log);
@@ -112,8 +113,8 @@ function choose(pair, hints, log) {
 }
 function describe({ clockwise, cost, front, error, agree, seen }) {
   const percent = part => `${Math.round(100 * part)}%`, strain = cost / Math.max(1, sum(seen));
-  return `${wayRound(clockwise)}: ${cost.toFixed(0)}, ${percent(front)} of the lights seen are in front, ${error.toFixed(2)} px off, `
-    + `${percent(agree)} of the readings fit, strain ${strain.toFixed(1)}`;
+  return `${wayRound(clockwise)}: ${cost.toFixed(0)}, ${percent(front)} of the lights seen are in front, `
+    + `${error.toFixed(2)} px off, ${percent(agree)} of the readings fit, strain ${strain.toFixed(1)}`;
 }
 
 /** How far a reading is from where phone `k` should see its LED, in pixels. */
@@ -221,7 +222,8 @@ function turnsOf(X, sizes) {
   }
   return angle / (2 * Math.PI) / sizes.length;
 }
-/** The start for the tree that looks the same from everywhere, but wound the other way: front and back change places. */
+/** The start for the tree that looks the same from everywhere, but wound the other way: front and
+ * back change places. */
 function mirrored({ tree, cams, turns }) {
   return {
     points: tree.X.map((value, i) => (i % 3 === 0 ? -value : value)),
@@ -235,7 +237,8 @@ if (process.argv[1] === import.meta.filename) {
   const args = process.argv.slice(2), outAt = args.indexOf('--out');
   const out = outAt >= 0 ? args.splice(outAt, 2)[1] : null;
   const sizes = args.shift().split(',').map(Number), began = Date.now();
-  const result = solve(args.map(file => JSON.parse(fs.readFileSync(file, 'utf8'))), { sizes, log: message => console.log(message) });
+  const views = args.map(file => JSON.parse(fs.readFileSync(file, 'utf8')));
+  const result = solve(views, { sizes, log: message => console.log(message) });
   if (result) {
     const seconds = ((Date.now() - began) / 1000).toFixed(1), unsure = result.other ? ', or its mirror image' : '';
     console.log(`${seconds} s, ${result.turns} turns ${wayRound(result.clockwise)}${unsure}`);

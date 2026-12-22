@@ -9,14 +9,22 @@ import os from 'node:os';
 import { decode } from './decode.js';
 import { solve } from './solve.js';
 
-try { os.setPriority(os.constants.priority.PRIORITY_LOW); } catch (e) { /* then at the usual one */ }
+try {
+  os.setPriority(os.constants.priority.PRIORITY_LOW);
+} catch (e) { /* then at the usual one */ }
 process.on('disconnect', () => process.exit(1));
 
 process.once('message', async ({ what, file, leds, views, sizes, hints }) => {
   let said = 0;
-  const progress = p => { if (p - said >= 0.02) { said = p; process.send({ progress: p }); } };
+  const progress = part => {
+    if (part - said < 0.02) return;
+    said = part;
+    process.send({ progress: part });
+  };
   const end = message => process.send(message, () => process.exit(0));
   try {
     end({ done: what === 'decode' ? await decode(file, leds, progress) : solve(views, { sizes, hints, progress }) });
-  } catch (e) { end({ failed: e.word || 'failed', detail: String(e.message).slice(0, 300) }); }
+  } catch (e) {
+    end({ failed: e.word || 'failed', detail: String(e.message).slice(0, 300) });
+  }
 });

@@ -26,7 +26,7 @@ const DRIFT = 0.2;                      // an LED against the starting tree, in 
 // Of the phones, in radians: they are held more or less upright.
 const ROLL = 0.15, PITCH = 0.4;
 // Of the lens, as logarithms:
-const USUAL_LENS = 0.8, LENS = 0.25;    // the focal length by the picture's long side: usual for a phone, and how much it varies
+const USUAL_LENS = 0.8, LENS = 0.25;    // the usual focal length by the picture's long side, and how it varies
 const SAME_LENS = 0.03;                 // all videos come from the same phone, as a rule
 
 // How the damping of the steps goes: down after a good step, up after a bad one.
@@ -81,12 +81,13 @@ export function adjust(tree, cams, seen, { spread, steps, hold = false, long = 9
     state.cams.forEach((cam, k) => Object.assign(cams[k], cam));
     sharedFocal = state.sharedFocal;
   }
-  /** Takes one step, and a smaller one if it leads up instead of down. Returns the new cost, null if none leads down. */
+  /** Takes one step, and a smaller one if it leads up. Returns the new cost, null if no step leads down. */
   function step(cost) {
     equations.keep();
     for (let tries = 0; tries < MOST_TRIES; tries++) {
       if (tries > 0) equations.restore();
-      const change = equations.solve(damping), next = change && after(change), nextCost = next ? costOf(next) : Infinity;
+      const change = equations.solve(damping), next = change && after(change);
+      const nextCost = next ? costOf(next) : Infinity;
       if (nextCost < cost) {
         goTo(next);
         damping = Math.max(DAMPING.least, damping / DAMPING.better);

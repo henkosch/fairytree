@@ -31,7 +31,8 @@ export function openLeastSquares({ coordinates, others, hold }) {
   const corner = new Float64Array(others * width);
   let kept = null;
 
-  /** Adds a wish: `value` plus `factors` times the change of `unknowns` should be 0. The larger `weight`, the more it counts. */
+  /** Adds a wish: `value` plus `factors` times the change of `unknowns` should be 0.
+   * The larger its `weight`, the more it counts. */
   function add(unknowns, factors, value, weight) {
     for (let p = 0; p < unknowns.length; p++) {
       const pull = weight * factors[p];
@@ -86,17 +87,17 @@ export function openLeastSquares({ coordinates, others, hold }) {
   }
   /** One row of the Cholesky decomposition. False if the equations have no single solution. */
   function decomposeRow(row) {
-    const first = Math.max(0, row - BAND + 1);
-    for (let column = first; column <= row; column++) {
-      let sum = band[row * BAND + row - column];
-      for (let k = Math.max(first, column - BAND + 1); k < column; k++) sum -= band[row * BAND + row - k] * band[column * BAND + column - k];
-      if (column < row) {
-        band[row * BAND + row - column] = sum / band[column * BAND];
-      } else {
-        if (sum <= 0) return false;
-        band[row * BAND] = Math.sqrt(sum);
-      }
+    const first = Math.max(0, row - BAND + 1), own = row * BAND + row;         // band[own - column] is in this row
+    for (let column = first; column < row; column++) {
+      const other = column * BAND + column;
+      let sum = band[own - column];
+      for (let k = first; k < column; k++) sum -= band[own - k] * band[other - k];
+      band[own - column] = sum / band[other - column];
     }
+    let square = band[own - row];
+    for (let k = first; k < row; k++) square -= band[own - k] * band[own - k];
+    if (square <= 0) return false;
+    band[own - row] = Math.sqrt(square);
     return true;
   }
   /** The change of the LEDs, given that of the phones, from the last one to the first. */

@@ -60,14 +60,15 @@ function edges(points) {
   const down = [...points].sort((a, b) => a.v - b.v), count = Math.min(5, Math.floor(down.length / 4));
   return Array.from({ length: count }, (_, k) => {
     const row = down.slice(Math.floor(k * down.length / count), Math.floor((k + 1) * down.length / count));
-    const us = row.map(p => p.u);
-    return { v: quantile(row.map(p => p.v), 0.5), left: quantile(us, 0.05), right: quantile(us, 0.95), count: row.length };
+    const us = row.map(p => p.u), v = quantile(row.map(p => p.v), 0.5);
+    return { v, left: quantile(us, 0.05), right: quantile(us, 0.95), count: row.length };
   });
 }
 /** The straight line that fits { x, y, weight } best, as a function of x. */
 function lineThrough(points) {
-  const w = sum(points.map(p => p.weight)), x = sum(points.map(p => p.weight * p.x)), y = sum(points.map(p => p.weight * p.y));
-  const xx = sum(points.map(p => p.weight * p.x * p.x)), xy = sum(points.map(p => p.weight * p.x * p.y));
+  const total = of => sum(points.map(of));
+  const w = total(p => p.weight), x = total(p => p.weight * p.x), y = total(p => p.weight * p.y);
+  const xx = total(p => p.weight * p.x * p.x), xy = total(p => p.weight * p.x * p.y);
   const spread = w * xx - x * x, slope = Math.abs(spread) < 1e-9 ? 0 : (w * xy - x * y) / spread;
   return at => (y - slope * x) / w + slope * at;
 }
@@ -88,7 +89,8 @@ function climb(readings, count) {
   const off = steps => sum(calm.map(r => (r.height - between(steps, r.led)) ** 2));
   const steps = off(up) <= off(down) ? up : down;
   // The steps make a stair; the wire climbs a little all the time.
-  const stair = Array.from({ length: count }, (_, led) => clamp(between(steps, led), 0, 1)), wide = Math.ceil(count / 16);
+  const stair = Array.from({ length: count }, (_, led) => clamp(between(steps, led), 0, 1));
+  const wide = Math.ceil(count / 16);
   return stair.map((_, led) => {
     const near = stair.slice(Math.max(0, led - wide), led + wide + 1);
     return sum(near) / near.length;
@@ -131,10 +133,15 @@ function heightsOf(outlines, strings) {
     });
     // A string nobody saw goes the way another one does.
     const usual = climbs.find(Boolean) ?? [0, 1];
-    const likeUsual = count => Array.from({ length: count }, (_, led) => usual[Math.round(led / Math.max(1, count - 1) * (usual.length - 1))]);
-    heights = strings.flatMap(({ count }, s) => climbs[s] ?? likeUsual(count));
+    heights = strings.flatMap(({ count }, s) => climbs[s] ?? stretched(usual, count));
   }
   return heights;
+}
+
+/** A list made longer or shorter: so many of its values, from the first to the last. */
+function stretched(list, count) {
+  const step = i => Math.round(i / Math.max(1, count - 1) * (list.length - 1));
+  return Array.from({ length: count }, (_, i) => list[step(i)]);
 }
 
 // ----------------------------------------------------------- the way round
@@ -148,22 +155,24 @@ const angleOf = direction => direction / DIRECTIONS * TAU;
 /** Cuts the way of a string round the tree into places equally far apart in angle; every LED
  * belongs to the nearest. Where the tree is thin, the same wire goes farther round. */
 function placesAlong(string, heights, radius, turns) {
-  const range = Math.max(...heights) - Math.min(...heights), whole = Math.max(1, TAU * turns * range);
+  const own = heights.slice(string.first, string.first + string.count);
+  const range = Math.max(...own) - Math.min(...own), whole = Math.max(1, TAU * turns * range);
   let way = 0;
-  const steps = heights.map((_, i) => {
+  const steps = own.map((_, i) => {
     if (i > 0) way += 1 / (radius[string.first + i] + 0.02);
     return way;
   });
   const count = Math.max(2, Math.round(whole / TAU * PLACES_PER_TURN) + 1), pace = whole / (count - 1);
   const expected = steps.map(step => step / (way || 1) * whole);
-  return { ...string, expected, count, pace, nearest: expected.map(angle => clamp(Math.round(angle / pace), 0, count - 1)) };
+  const nearest = expected.map(angle => clamp(Math.round(angle / pace), 0, count - 1));
+  return { first: string.first, count, pace, expected, nearest };
 }
 
 /** The way round for a number of turns: { angles: of every LED, sides: where each video was taken
  * from, cost }. The angles tell where the phones stood, and those tell the angles better. */
 function wayRound(turns, clockwise, { outlines, strings, heights, radius }) {
   const way = clockwise ? -1 : 1;
-  const wires = strings.map(string => placesAlong(string, heights.slice(string.first, string.first + string.count), radius, turns));
+  const wires = strings.map(string => placesAlong(string, heights, radius, turns));
   const sides = outlines.map(() => null);
   sides[0] = 0;
   let found = null, angles = null;
@@ -263,7 +272,8 @@ function inSpacings({ angles, sides }, { views, outlines, strings, heights, radi
 }
 
 /**
- * Starting trees for the views, each with enough readings, the most likely first: [{ points, wire, cams, turns, clockwise, cost }].
+ * Starting trees for the views, each with enough readings, the most likely first:
+ * [{ points, wire, cams, turns, clockwise, cost }], see adjust.js for the first three.
  * hints: { turns, clockwise }, what the person knows about the tree.
  */
 export function startingTrees(views, sizes, hints = {}) {
@@ -280,8 +290,8 @@ export function startingTrees(views, sizes, hints = {}) {
   const tries = wanted.flatMap(turns => [false, true].map(clockwise => wayRound(turns, clockwise, seen)));
   tries.sort((a, b) => a.cost - b.cost);
   return tries.map(one => {
-    const { points, wire, cams } = inSpacings(one, seen);
+    const { turns, clockwise, cost } = one, { points, wire, cams } = inSpacings(one, seen);
     // The phones in the order of the views again.
-    return { points, wire, cams: views.map((_, k) => cams[order.indexOf(k)]), turns: one.turns, clockwise: one.clockwise, cost: one.cost };
+    return { points, wire, cams: views.map((_, k) => cams[order.indexOf(k)]), turns, clockwise, cost };
   });
 }
