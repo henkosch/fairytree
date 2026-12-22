@@ -113,6 +113,8 @@ export function open(box, { connection, view, page, t, wish }) {
     checking?.close(); checking = checked = null;
     view.play(dark, {}, { at: 0, blend: 0.3 }); page.borrow(guest);
   }
+  /** From its first second, because somebody asked for it: only so does the code of a stranger begin. */
+  function fromStart() { work.mine = true; stopped = false; say(''); keep(); run({ again: true }); drawBar(); said.focus({ preventScroll: true }); }
   /** Tries the text as it is now. If it is good it takes the place of the one on the screen, which otherwise goes on. */
   async function run({ again = false, from = 0, text = work.text } = {}) {
     clearTimeout(soon);
@@ -137,7 +139,7 @@ export function open(box, { connection, view, page, t, wish }) {
     }
     over();
     if (mine !== turn || closed) return one.close();
-    trying = null; wentWell();
+    trying = null; stopped = false; wentWell();
     const old = live, stream = streamOf(one, {}, (problem, over) => { if (live?.box === one) fail({ problem }, text, Math.floor(view.seconds() * FPS), over); });
     live = { text, box: one, stream, made, tuned: {} }; lastGood = text;
     page.borrow(guest);
@@ -170,9 +172,11 @@ export function open(box, { connection, view, page, t, wish }) {
     const slip = problem.foreign || problem.flashing || problem.library || problem.loop || isUnknown(problem) ? null : slipIn(text, problem.line);
     const said = slip?.said ?? (problem.foreign ? t('code.wrong.no_such_file') : problem.flashing ? t('code.flashes') : problem.library ? t('code.wrong.no_sandbox') : explain(problem, t, has, text));
     trouble = { line: problem.line, column: problem.column, ...slip, said, fix: missingHelper(problem) };
+    stopped = (problem.reason === 'endless' && !problem.loop) || !!problem.library;
     editor.mark(trouble.line ? trouble : null);
     say(said); drawBar();
   }
+  let stopped = false;             // whether the code came to a bad end that its text does not explain: it may be worth another try
   let slowly = 0;                  // how often this text was too slow for our patience
   /** The same once more, with every loop counted: the one that never ends says its line. `ends` if there is none. */
   async function findLoop(text, at) {
@@ -185,7 +189,7 @@ export function open(box, { connection, view, page, t, wish }) {
     keepNow();
     work = { key: newKey(), mine: true, ...next };
     work.name = source.titleIn(work.text, language()) ?? work.name;
-    trouble = lastGood = null; inform(null);
+    trouble = lastGood = null; stopped = false; inform(null);
     editor.open(work.text); editor.mark(null); editor.fresh(work.fresh ?? []);
     nameField.value = work.name;
     stop(); say(''); noWord();
@@ -303,7 +307,7 @@ export function open(box, { connection, view, page, t, wish }) {
   const note = el('p', { className: 'code-note' });
   note.setAttribute('role', 'status');
   const lineButton = button('', () => editor.show(trouble.line)), fixButton = button('', () => { const change = source.importing(work.text, [trouble.fix]); if (change) editor.change(change); });
-  const stranger = el('div', { className: 'away', hidden: true }), news = el('div', { className: 'away', hidden: true }), said = el('div', { className: 'code-said' }, note, lineButton, fixButton), help = el('p', { className: 'code-help' });
+  const stranger = el('div', { className: 'away', hidden: true }), news = el('div', { className: 'away', hidden: true }), restart = button(t('code.restart'), () => fromStart()), said = el('div', { className: 'code-said', tabIndex: -1 }, note, lineButton, fixButton, restart), help = el('p', { className: 'code-help' });
   let told = null;                 // the key of what stands in `news`
   function say(text) { note.textContent = text; }
   const tell = key => say(t(key));
@@ -316,21 +320,22 @@ export function open(box, { connection, view, page, t, wish }) {
   // -------------------------------------------------------------- the main part
   const nameField = el('input', { type: 'text', maxLength: 60, enterKeyHint: 'done', title: t('code.name'), placeholder: t('code.name'), oninput: () => { if (editor) rename(nameField.value); } });
   nameField.setAttribute('aria-label', t('code.name'));
-  const runButton = el('button', { type: 'button', className: 'plain main code-run', onclick: () => { work.mine = true; stranger.hidden = true; keep(); run({ again: true }); } }, icon('play'), el('span', {}, t('code.run')));
   const undo = iconButton('undo', t('lab.undo'), () => editor.undo()), redo = iconButton('redo', t('lab.redo'), () => editor.redo()), search = iconButton('find', t('code.find'), () => editor.find());
+  const first = iconButton('first', t('code.from_start'), fromStart);
+  first.title += ' (Ctrl+Enter)';
   const field = el('div', { className: 'code-field' }, el('p', { className: 'note' }, t('code.loading')));
-  const bar = el('div', { className: 'code-bar' }, runButton, nameField, undo, redo, search);
+  const bar = el('div', { className: 'code-bar' }, nameField, first, undo, redo, search);
   const head = el('div', { className: 'code-head' }, bar, said, help), main = el('div', { className: 'code-main' }, head, news, stranger, field);
   function drawBar() {
     const can = editor?.can() ?? {};
-    undo.disabled = !can.undo; redo.disabled = !can.redo; search.disabled = runButton.disabled = !editor;
+    undo.disabled = !can.undo; redo.disabled = !can.redo; search.disabled = !editor; first.disabled = !live;
     lineButton.hidden = !trouble?.line; if (trouble?.line) lineButton.textContent = t('code.to_line', { line: trouble.line });
     fixButton.hidden = !trouble?.fix; if (trouble?.fix) fixButton.textContent = t('code.import_it', { name: trouble.fix });
-    runButton.classList.toggle('named', !live);          // while a text asks for it by its name
+    restart.hidden = !stopped;
     said.classList.toggle('wrong', !!trouble);
     stranger.hidden = !work || work.mine;
   }
-  stranger.append(el('p', {}, t('code.stranger')));
+  stranger.append(el('p', {}, t('code.stranger')), button(t('code.run'), fromStart, 'plain main'));
 
   // ------------------------------------------------------------ beside it: the tabs
   const panel = el('div', { className: 'code-panel' }), tabs = el('div', { className: 'code-tabs' }, ...TABS.map(name => el('button', { type: 'button', value: name, textContent: t(`code.tabs.${name}`), onclick: () => { tab = name; drawTab(); } })));
@@ -471,12 +476,12 @@ export function open(box, { connection, view, page, t, wish }) {
     run({ from });
   }
   function resume(w, { from, inPlace } = {}) {
-    work = w; trouble = null; inform(isHomeless(w.key) ? 'code.not_kept' : null);
+    work = w; trouble = null; stopped = false; inform(isHomeless(w.key) ? 'code.not_kept' : null);
     work.name = source.titleIn(work.text, language()) ?? work.name;
     if (!inPlace) editor.open(work.text); editor.mark(null);
     if (!inPlace) editor.fresh(work.fresh && work.text === work.original ? work.fresh : []); nameField.value = work.name;
     stop(); say(''); noWord();
-    if (!work.mine) { /* first it has to be read */ } else if (endedBadly(work.key)) tell('code.ended_badly'); else comeBack(from);
+    if (!work.mine) { /* first it has to be read */ } else if (endedBadly(work.key)) { stopped = true; tell('code.ended_badly'); } else comeBack(from);
     drawBar(); drawTab();
   }
   async function start() {
@@ -502,7 +507,7 @@ export function open(box, { connection, view, page, t, wish }) {
     else await showLesson(progress().step);
     if (word && text === null) inform('code.link_damaged');
   }
-  const keys = e => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && editor) { e.preventDefault(); e.stopPropagation(); runButton.click(); } };
+  const keys = e => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && editor) { e.preventDefault(); e.stopPropagation(); if (work.mine) { stopped = false; run({ again: true }); } } };
   box.addEventListener('keydown', keys, true);
   // On a phone the keyboard takes half of the window: the tree makes room for the text while somebody types.
   field.addEventListener('focusin', () => document.body.classList.toggle('typing', matchMedia('(pointer: coarse)').matches));
