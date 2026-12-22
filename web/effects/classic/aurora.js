@@ -1,8 +1,4 @@
-import { TAU, rgb, turnBy } from '../lib/math.js';
-import { noise } from '../lib/random.js';
-import { geo, heightOf, wire } from '../lib/tree.js';
-import { settle } from '../lib/light.js';
-import { happenings } from '../lib/time.js';
+import { TAU, happenings, noise, placesOf, rgb, settle, turnBy, wire } from '../helpers.js';
 
 export const AURORA = {
   sky: [3, 3, 32], mint: [0, 136, 74], violet: [94, 0, 100], ice: [65, 84, 62],
@@ -11,7 +7,7 @@ export const AURORA = {
 export function aurora(t, p) {
   const [b1, b2, m, v, s] = ['bend_s', 'fold_s', 'mint_s', 'violet_s', 'silk_s'].map(k => TAU * t / p[k]);
   const { step } = wire(p);
-  return geo(p).map((_, i) => {
+  return placesOf(p).map((_, i) => {
     const a = TAU * (i * step) / 200;
     const bend = 0.8 * Math.sin(3 * a + b1) + 0.42 * Math.cos(7 * a - b2);
     const mint = (0.5 + 0.5 * Math.cos(4 * a - m + bend)) ** 3;
@@ -26,8 +22,8 @@ export function aurora(t, p) {
 // straight down, mint low and violet high.
 export function aurora3d(t, p) {
   const [b1, b2, m, v, s] = ['bend_s', 'fold_s', 'mint_s', 'violet_s', 'silk_s'].map(k => TAU * t / p[k]);
-  return geo(p).map(L => {
-    const a = L.angle, h = heightOf(L);
+  return placesOf(p).map(L => {
+    const a = L.angle, h = L.height;
     const bend = 0.8 * Math.sin(3 * a + b1 + 1.5 * h) + 0.42 * Math.cos(7 * a - b2 - h);
     const mint = (0.5 + 0.5 * Math.cos(4 * a - m + bend)) ** 3 * (0.35 + 0.65 * Math.exp(-(((h - 0.4) / 0.3) ** 2)));
     const violet = (0.5 + 0.5 * Math.sin(5 * a + v - 0.7 * bend)) ** 4 * (0.3 + 0.7 * h);
@@ -43,8 +39,8 @@ const SURGING = { ...AURORA, surge_s: 5, speed_leds: 6, rest: 0.25, seed: 131 };
 function surging(t, p) {
   const [b1, b2, m, v, s] = ['bend_s', 'fold_s', 'mint_s', 'violet_s', 'silk_s'].map(k => TAU * t / p[k]);
   const surges = happenings(t, p.surge_s, p.seed, 7);
-  return settle(geo(p).map((L, i) => {
-    const { angle: a, x, y, z } = L, h = heightOf(L), round = Math.max(Math.hypot(x, y), 2);
+  return settle(placesOf(p).map((L, i) => {
+    const { angle: a, x, y, z } = L, h = L.height, round = Math.max(Math.hypot(x, y), 2);
     const bend = 0.8 * Math.sin(3 * a + b1 + 1.5 * h) + 0.42 * Math.cos(7 * a - b2 - h);
     const mint = (0.5 + 0.5 * Math.cos(4 * a - m + bend)) ** 3 * (0.35 + 0.65 * Math.exp(-(((h - 0.4) / 0.3) ** 2)));
     const violet = (0.5 + 0.5 * Math.sin(5 * a + v - 0.7 * bend)) ** 4 * (0.3 + 0.7 * h);

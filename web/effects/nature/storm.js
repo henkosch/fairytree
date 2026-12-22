@@ -1,7 +1,4 @@
-import { TAU, clamp } from '../lib/math.js';
-import { Random, noise3 } from '../lib/random.js';
-import { ZTOP, geo, onSurface } from '../lib/tree.js';
-import { glow, settle } from '../lib/light.js';
+import { Random, TAU, ZTOP, clamp, glow, noise3, onSurface, placesOf, settle } from '../helpers.js';
 
 // A thunderstorm: dark clouds drift over the tree, and now and then a
 // jagged, branching bolt strikes down it, flickers and leaves a glow.
@@ -19,7 +16,7 @@ function boltPath(r) {
   return pts;
 }
 function storm(t, p) {
-  const G = geo(p);
+  const G = placesOf(p);
   const out = G.map(({ x, y, z }) => {
     const c = clamp((noise3(p.seed, 0.22 * x + 0.15 * t, 0.22 * y, 0.15 * z - 0.05 * t) - 0.3) / 0.5, 0, 1);
     return p.clouds.map(v => v * c);

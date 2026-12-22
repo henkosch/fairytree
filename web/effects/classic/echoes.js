@@ -1,6 +1,5 @@
-import { mod, dist3 } from '../lib/math.js';
-import { geo, landmarks, wire, repeat } from '../lib/tree.js';
-import { spot, canvas, blank, finish, glow, settle } from '../lib/light.js';
+import { blank, distance, glow, landmarks, mod, placesOf, repeat, settle, spot, wire } from '../helpers.js';
+import { canvas, finish } from '../lib/light.js';
 
 // Where the notes ring, for 200 LEDs.
 const NOTES = [13, 96, 153, 57, 178, 120, 35, 75];
@@ -32,7 +31,7 @@ function echoes(t, p) {
 // spreading through the whole tree.
 function echoes3d(t, p) {
   t *= p.tempo;
-  const G = geo(p), out = blank(p, p.sky), tints = [p.tint_1, p.tint_2, p.tint_3, p.tint_4], beat = Math.floor(t / p.beat_s);
+  const G = placesOf(p), out = blank(p, p.sky), tints = [p.tint_1, p.tint_2, p.tint_3, p.tint_4], beat = Math.floor(t / p.beat_s);
   for (let k = beat - 3; k <= beat; k++) {
     const age = t - k * p.beat_s, O = landmarks[Math.floor(NOTES[mod(k, 8)] * landmarks.length / 200)];
     glow(out, G, O, 1.6, [158, 197, 250], Math.min(1, age * 5) * Math.exp(-age * 1.65));
@@ -42,7 +41,7 @@ function echoes3d(t, p) {
       const strength = Math.sin(Math.PI * a) ** 0.8 * (1 - ring * 0.48);
       const R = 26 * (1 - (1 - a) ** 1.6), width = 0.9 + 1.6 * a, tint = tints[mod(k, 4)];
       G.forEach((L, i) => {
-        const d = dist3(L, O) - R;
+        const d = distance(L, O) - R;
         if (Math.abs(d) > 3 * width) return;
         const v = strength * Math.exp(-0.5 * (d / width) ** 2), core = strength ** 2 * Math.exp(-0.5 * (d / 0.8) ** 2);
         for (let c = 0; c < 3; c++) out[i][c] += tint[c] * v + [94, 126, 117][c] * core;

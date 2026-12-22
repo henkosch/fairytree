@@ -1,8 +1,6 @@
-import { TAU, lerp3, mod } from '../lib/math.js';
-import { h01, noise } from '../lib/random.js';
-import { ZTOP, onSurface } from '../lib/tree.js';
+import { TAU, ZTOP, chanceOf, lighter, mix, mod, noise, onSurface, rise, soft, uneven } from '../helpers.js';
+import { turnOf } from './tools.js';
 import { colors, direction, number, size, speed } from './settings.js';
-import { lighter, rise, soft, turnOf, uneven } from './tools.js';
 
 // Lights wandering over the tree, or climbing round it, each dropping a trail
 // of glitter. The grains stay where they were dropped, twinkle and fade there;
@@ -11,7 +9,7 @@ import { lighter, rise, soft, turnOf, uneven } from './tools.js';
 const LAP_S = 14, GRAIN_S = 0.075, MOST_GRAINS = 220;
 /** Where light k is at T, and how bright: it fades in and out at the ends of its way. */
 function place(s, k, T) {
-  const S = s.seed * 100 + k, lot = h01(S * 7), back = k % 2 ? -1 : 1;
+  const S = s.seed * 100 + k, lot = chanceOf(S * 7), back = k % 2 ? -1 : 1;
   if (s.direction === 'wander') {
     const z = ZTOP * (0.04 + 0.9 * noise(S, 0.17 * T + 50 * lot));
     return [onSurface(TAU * lot + 0.35 * back * T + 4 * noise(S + 50, 0.13 * T), z, 0.2), 1];
@@ -32,7 +30,7 @@ export default {
       for (let g = Math.ceil((T - s.tail) / grain); g * grain < T; g++) {
         const age = T - g * grain, u = age / Math.max(s.tail, 0.01), [P, power] = where(g * grain);
         const twinkle = noise(s.seed + mod(g, 1000) + 1000 * k, 3.5 * t);
-        on.ball(P, soft(0.75 * s.size ** 0.7, 0.6 * pace), lerp3(tint, later, u), 0.55 * grain / GRAIN_S * power * rise(age, 0, 0.1 * s.speed) * (1 - u) ** 2 * twinkle);
+        on.ball(P, soft(0.75 * s.size ** 0.7, 0.6 * pace), mix(tint, later, u), 0.55 * grain / GRAIN_S * power * rise(age, 0, 0.1 * s.speed) * (1 - u) ** 2 * twinkle);
       }
       const [P, power] = where(T);
       on.ball(P, soft(0.85 * s.size, pace), lighter(tint, 0.25), 1.15 * power);

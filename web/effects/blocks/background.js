@@ -1,7 +1,6 @@
-import { clamp } from '../lib/math.js';
-import { noise, noise3, fbm3 } from '../lib/random.js';
+import { between, clamp, fbm3, noise, noise3, rise, uneven } from '../helpers.js';
+import { breath } from './tools.js';
 import { colors, number, size, speed } from './settings.js';
-import { between, breath, rise, uneven } from './tools.js';
 
 // Clouds of colour that wander slowly and slide into one another. Bright
 // everywhere it would flatten the picture, so by default it has dark places.

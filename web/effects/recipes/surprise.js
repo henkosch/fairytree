@@ -1,7 +1,7 @@
 /* "Surprise me": a new recipe by chance, but from colours that go together and
  * layers that suit each other. The same seed always gives the same recipe.
  */
-import { Random } from '../lib/random.js';
+import { Random } from '../helpers.js';
 import { PALETTES } from './palettes.js';
 
 const MOODS = ['calm', 'calm', 'calm', undefined, undefined, undefined, 'party', 'party', 'night'];

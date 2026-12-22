@@ -1,14 +1,12 @@
-import { TAU, lerp3, moved } from '../lib/math.js';
-import { Random, noise } from '../lib/random.js';
-import { ZTOP, allLeds, geo, onSurface } from '../lib/tree.js';
-import { blank, glow, settle, blink } from '../lib/light.js';
+import { Random, TAU, ZTOP, allLeds, blank, blink, glow, mix, noise, onSurface, placesOf, settle } from '../helpers.js';
+import { moved } from '../lib/math.js';
 
 // Sparklers: a white-hot point wanders over the tree spitting short-lived
 // sparks in every direction; they cool from gold to orange, and some
 // crackle into tiny forks at the end.
 const SPARKLER = { sparklers: 3, sparks_per_s: 90, reach_leds: 5.5, core: [255, 235, 190], hot: [255, 200, 90], cool: [255, 70, 0], wander_s: 13, seed: 97 };
 function sparkler(t, p) {
-  const G = geo(p), out = blank(p, [0, 0, 0]);
+  const G = placesOf(p), out = blank(p, [0, 0, 0]);
   for (let w = 0; w < p.sparklers; w++) {
     const at = time => {
       const a = TAU * time / p.wander_s + 0.6 * Math.sin(0.5 * time + w) + w * Math.PI;
@@ -25,7 +23,7 @@ function sparkler(t, p) {
       const from = at(born), phi = r.uniform(0, TAU), len = p.reach_leds * r.uniform(0.4, 1), u = age / life;
       const e = { x: -Math.sin(from.a) * Math.cos(phi), y: Math.cos(from.a) * Math.cos(phi), z: Math.sin(phi) }, away = { x: Math.cos(from.a), y: Math.sin(from.a), z: 0 };
       const go = len * u ** 0.6, P = moved(from.P, e, go);
-      glow(out, G, P, 0.5, lerp3(p.hot, p.cool, u), 1.4 * (1 - u));
+      glow(out, G, P, 0.5, mix(p.hot, p.cool, u), 1.4 * (1 - u));
       if (u > 0.75 && r.random() < 0.4)
         for (const side of [-1, 1]) glow(out, G, moved(P, away, side * 0.8), 0.4, p.core, 1.2 * blink(u - 0.75, 0.03, 0.08));
     }

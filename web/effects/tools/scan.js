@@ -1,5 +1,4 @@
-import { mod } from '../lib/math.js';
-import { allLeds, bulbId, geo, onNewTree } from '../lib/tree.js';
+import { allLeds, bulbId, mod, onNewTree, placesOf } from '../helpers.js';
 
 // The scan pattern: every LED of all strings blinks its own number, so a
 // phone video from a few places can find where each LED is in the room.
@@ -32,7 +31,7 @@ onNewTree(makeCode);
 // first LED in green, and the rest of the string faint, to see where it runs.
 function mark(p) {
   const [string, at] = p.point, marks = p.marks?.[p.string - 1] || [];
-  return geo(p).map((_, i) => {
+  return placesOf(p).map((_, i) => {
     if (p.string === string && i === at) return [255, 255, 255];
     if (marks.includes(i)) return [120, 60, 0];
     if (p.string !== string) return [0, 0, 0];
@@ -43,7 +42,7 @@ function mark(p) {
 function scan(t, p) {
   if (p.point) return mark(p);
   const slot = mod(Math.floor(t / p.slot_s), code.slots);
-  return geo(p).map((_, i) => (litIn(code, bulbId(p, i), slot) ? p.level.slice() : [0, 0, 0]));
+  return placesOf(p).map((_, i) => (litIn(code, bulbId(p, i), slot) ? p.level.slice() : [0, 0, 0]));
 }
 
 export default {

@@ -1,8 +1,6 @@
-import { TAU, mod } from '../lib/math.js';
-import { noise } from '../lib/random.js';
-import { ZTOP } from '../lib/tree.js';
+import { TAU, ZTOP, mod, noise, soft, uneven } from '../helpers.js';
+import { breath, turnOf } from './tools.js';
 import { colors, direction, number, speed } from './settings.js';
-import { breath, soft, turnOf, uneven } from './tools.js';
 
 // Ribbons wound round the tree. They turn slowly, wind a little tighter and
 // looser, and a sheen runs along the silk.

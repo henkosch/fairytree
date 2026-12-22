@@ -11,7 +11,7 @@ The stored layout may also have `wound: { turns, from, clockwise, stacked }` (an
 One entry per string, one point per LED, in wire order from the controller. `x` and `y` lie on the floor, `z` points up, in any unit. `useTree` centres the layout on the trunk and scales it to the standard tree, so an effect always sees a tree of the same height. The trunk is taken to be in the middle of the LEDs, unless the layout says `trunk: [x, y]`, as a perfect spiral does.
 
 - `useTree(layout)`, `strings()`, `placesOf(layout)` and `drawer(effect, params, n)` in `web/effects/draw.js` are all the player and the page use of the effects.
-- `geo(p)` gives the LEDs of the string being drawn: `{ height, angle, x, y, z }` each, `height` from 0 to 1, `angle` from 0 to a whole turn. A point is `{ x, y, z }`, and an LED is one, too.
+- `placesOf(p)` gives the LEDs of the string being drawn: `{ height, angle, x, y, z }` each, `height` from 0 to 1, `angle` from 0 to a whole turn. A point is `{ x, y, z }`, and an LED is one, too.
 - `bulbId(p, i)` numbers the LEDs over all strings.
 - Sizes in the effects are in LED spacings of our own tree (`web/trees/living_room.js`), which is the standard one: it is `ZTOP` = 27.071 high.
 - `glow()` lets small lights grow on a sparse tree, so they do not vanish between the LEDs. An effect that paints a small light in its own way uses `wide(size)`.

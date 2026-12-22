@@ -1,7 +1,7 @@
-import { clamp, smooth, lerp3, turnBy } from '../lib/math.js';
-import { Random, h01, noise } from '../lib/random.js';
-import { allLeds, geo, bulbId, radiusAt, onSurface, onNewTree } from '../lib/tree.js';
-import { glow, settle, tintTo } from '../lib/light.js';
+import {
+  Random, allLeds, bulbId, chanceOf, clamp, glow, mix, noise, onNewTree, onSurface, placesOf, radiusAt, settle,
+  smooth, tintTo, turnBy,
+} from '../helpers.js';
 
 // Elves in the branches: pairs of eyes open in the dark, blink, and a
 // spark scurries off to peep out somewhere else.
@@ -27,18 +27,18 @@ function findFaces() {
   return [];
 }
 function elves(t, p) {
-  const G = geo(p), mine = bulbId(p, 0);
+  const G = placesOf(p), mine = bulbId(p, 0);
   const out = G.map((L, i) => {
     const id = mine + i, n = 0.25 + 0.75 * noise(p.seed + id, 0.9 * t);
-    return lerp3(p.fir, p.moss, h01(id * 3 + p.seed)).map(v => v * n);
+    return mix(p.fir, p.moss, chanceOf(id * 3 + p.seed)).map(v => v * n);
   });
   faces ??= findFaces();
   if (!faces.length) return settle(out);
   const elves = Math.min(p.elves, Math.ceil(allLeds.length / 15));
   for (let e = 0; e < elves; e++) {
-    const cycle = p.stay_s + p.run_s + 2 * h01(p.seed + e), s = t + cycle * h01(p.seed * 3 + e), gen = Math.floor(s / cycle), age = s - gen * cycle;
-    const face = g => faces[Math.floor(h01(p.seed * 97 + e * 1009 + g) * faces.length)], here = face(gen), r = Random(p.seed * 5 + e * 100 + gen);
-    const stay = cycle - p.run_s, tint = EYES[Math.floor(4 * h01(p.seed + 13 * e))];
+    const cycle = p.stay_s + p.run_s + 2 * chanceOf(p.seed + e), s = t + cycle * chanceOf(p.seed * 3 + e), gen = Math.floor(s / cycle), age = s - gen * cycle;
+    const face = g => faces[Math.floor(chanceOf(p.seed * 97 + e * 1009 + g) * faces.length)], here = face(gen), r = Random(p.seed * 5 + e * 100 + gen);
+    const stay = cycle - p.run_s, tint = EYES[Math.floor(4 * chanceOf(p.seed + 13 * e))];
     if (age < stay) {
       let open = smooth(clamp(age / 0.35, 0, 1)) * (1 - smooth(clamp((age - stay + 0.3) / 0.3, 0, 1)));
       const b1 = r.uniform(1, 2.2), b2 = b1 + (r.random() < 0.5 ? 0.45 : r.uniform(1.2, 2.2));

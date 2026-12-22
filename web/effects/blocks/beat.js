@@ -1,9 +1,7 @@
-import { dist3, mod } from '../lib/math.js';
-import { h01 } from '../lib/random.js';
-import { ZTOP, onTrunk } from '../lib/tree.js';
-import { hit } from '../lib/time.js';
+import { ZTOP, chanceOf, distance, mod, onTrunk, rise, soft } from '../helpers.js';
+import { hit } from '../lib/curves.js';
+import { pick } from '../lib/colour.js';
 import { choice, colors, number } from './settings.js';
-import { pick, rise, soft } from './tools.js';
 
 // The pulse of a tune: every beat the light jumps up and sinks back, strongest
 // on the first of four. As a mask it makes the layers below dance.
@@ -24,11 +22,11 @@ export default {
         let v = jump;
         if (sides) v *= (0.5 + 0.5 * Math.cos(2 * L.angle + Math.PI * j)) ** 1.5;
         if (runs) {
-          const e = (s.shape === 'up' ? L.z : dist3(L, CENTRE)) + 2 * w - pace * x, front = Math.exp(-0.5 * (e / w) ** 2);   // > 0: not reached yet
+          const e = (s.shape === 'up' ? L.z : distance(L, CENTRE)) + 2 * w - pace * x, front = Math.exp(-0.5 * (e / w) ** 2);   // > 0: not reached yet
           v = run * (front + (e < 0 ? (0.1 + 0.7 * s.linger) * (1 - front) * Math.exp(e / (pace * (0.25 + 0.6 * s.linger))) : 0));
         }
         // Bulbs answer a beat more or less eagerly, each time others.
-        if (v > 0.003) on.add(i, tint, v * (0.65 + 0.35 * h01((on.first + i) * 7 + j * 1009 + s.seed)));
+        if (v > 0.003) on.add(i, tint, v * (0.65 + 0.35 * chanceOf((on.first + i) * 7 + j * 1009 + s.seed)));
       });
     }
   },

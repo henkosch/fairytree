@@ -2,7 +2,7 @@
  * the text: every way that leads there is right. The functions here only look
  * at pictures. A picture is one row of numbers: r, g, b of the first LED, of the second ...
  */
-import { dist3, turnBy } from '../../../effects/lib/math.js';
+import { distance, turnBy } from '../../../effects/lib/math.js';
 
 const at = (picture, i) => [picture[3 * i], picture[3 * i + 1], picture[3 * i + 2]];
 const most = (picture, i) => Math.max(picture[3 * i], picture[3 * i + 1], picture[3 * i + 2]);
@@ -106,7 +106,7 @@ export const TASKS = {
     const { x, y } = centre(lit), off = fresh.map(i => Math.abs(turnBy(places[i].angle, Math.atan2(y, x))));
     if (fresh.length < 0.4 * dark.length && share(off, v => v > 1.6) > 0.7 && off.some(v => v > 2.6)) return true;
     const from = centre(lit), to = centre(fresh);
-    return dist3(from, to) > 4 ? say('other_side') : say('one_light');
+    return distance(from, to) > 4 ? say('other_side') : say('one_light');
   } },
   6: { times: range(2, 22, 1), look: secondLight },
   7: { times: range(1, 13, 1), look(all) {
@@ -127,8 +127,8 @@ export const SOLUTIONS = {
   2: [['[255 * (1 - height), 0, 200 * height]', '[255 * height, 0, 200 * (1 - height)]']],
   3: [['time / 3', 'time / 6']],
   4: [['** 3', '** 6']],
-  5: [['    return settle(picture);', '    glow(picture, geo(settings), onSurface(1 + 3.14, 14), 2, [255, 150, 30], 1);\n    return settle(picture);']],
-  6: [['    return settle(picture);', '    const second = onSurface(0.9 * (time - 1), 3 + 20 * noise(1, (time - 1) / 4));\n    glow(picture, geo(settings), second, 1.6, [120, 20, 160], 1);\n    return settle(picture);']],
-  7: [['size_leds: 1.6 }', 'size_leds: 1.6, tail: [120, 20, 160] }'], ['    return settle(picture);', '    const second = onSurface(settings.speed * (time - 1), 3 + 20 * noise(1, (time - 1) / 4));\n    glow(picture, geo(settings), second, settings.size_leds, settings.tail, 1);\n    return settle(picture);']],
+  5: [['    return settle(picture);', '    glow(picture, placesOf(settings), onSurface(1 + 3.14, 14), 2, [255, 150, 30], 1);\n    return settle(picture);']],
+  6: [['    return settle(picture);', '    const second = onSurface(0.9 * (time - 1), 3 + 20 * noise(1, (time - 1) / 4));\n    glow(picture, placesOf(settings), second, 1.6, [120, 20, 160], 1);\n    return settle(picture);']],
+  7: [['size_leds: 1.6 }', 'size_leds: 1.6, tail: [120, 20, 160] }'], ['    return settle(picture);', '    const second = onSurface(settings.speed * (time - 1), 3 + 20 * noise(1, (time - 1) / 4));\n    glow(picture, placesOf(settings), second, settings.size_leds, settings.tail, 1);\n    return settle(picture);']],
   8: [['onSurface(1, 5)', 'onSurface(1, 27)']],
 };

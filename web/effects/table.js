@@ -4,9 +4,9 @@
  * ordinary effect for any tree: each LED takes a blend of the nearest places
  * on that tree.
  */
-import { TAU } from './lib/math.js';
+import { TAU, placesOf, strings } from './helpers.js';
 import { finish } from './lib/light.js';
-import { geo, standard, strings } from './lib/tree.js';
+import { standard } from './lib/tree.js';
 
 /** So many of the nearest places are blended. */
 const NEAREST = 4;
@@ -33,7 +33,7 @@ export function fromTable(csv, layout) {
     // Turning helps when the table shows a picture: it is best seen from one side.
     defaults: { fps: 30, turn_deg: 0 },
     colors(t, p) {
-      const G = geo(p), { from, share } = mixOf(G, p.turn_deg / 360 * TAU), row = 3 * leds;
+      const G = placesOf(p), { from, share } = mixOf(G, p.turn_deg / 360 * TAU), row = 3 * leds;
       const at = ((t * p.fps) % frames + frames) % frames, f = Math.floor(at), u = at - f;
       const now = f % frames * row, next = (f + 1) % frames * row;           // the last frame blends into the first
       return finish(G.map((_, i) => {

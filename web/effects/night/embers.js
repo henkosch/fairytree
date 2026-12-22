@@ -1,7 +1,4 @@
-import { clamp, smooth } from '../lib/math.js';
-import { noise3 } from '../lib/random.js';
-import { addTo } from '../lib/light.js';
-import { awake, slow, glimmer, byNight } from '../lib/dim.js';
+import { addTo, awake, byNight, clamp, glimmer, noise3, slow, smooth } from '../helpers.js';
 
 // The last embers of the fire: a breath of air wanders over them.
 const EMBERS = { ember: [26, 1, 0], glow: [62, 9, 0], spark: [70, 24, 2], seed: 1111 };

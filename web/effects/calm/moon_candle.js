@@ -1,6 +1,4 @@
-import { TAU } from '../lib/math.js';
-import { paintBy, addTo } from '../lib/light.js';
-import { alive } from '../lib/time.js';
+import { TAU, addTo, alive, paintBy } from '../helpers.js';
 
 // The moon walks round the tree; candlelight warms the side it has left.
 const MOONCANDLE = { round_s: 12, moon: [90, 135, 255], candle: [255, 95, 10], shade: [2, 0, 7], seed: 811 };

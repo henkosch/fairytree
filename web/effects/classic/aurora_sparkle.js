@@ -1,6 +1,5 @@
 import { AURORA, aurora, aurora3d } from './aurora.js';
-import { clamp, rgb, smooth } from '../lib/math.js';
-import { Random } from '../lib/random.js';
+import { Random, clamp, rgb, smooth } from '../helpers.js';
 
 const SPARKLE = { ...AURORA, spark_interval_s: 0.31, spark_min_s: 0.14, spark_max_s: 0.21, rise_s: 0.025, fade_start_s: 0.055 };
 /** The time between two sparks: they come as often to every bulb, however many there are. */

@@ -1,14 +1,12 @@
-import { TAU, clamp, smooth, tilted, dot3 } from '../lib/math.js';
-import { Random } from '../lib/random.js';
-import { ZTOP, geo, REACH, onTrunk } from '../lib/tree.js';
-import { blank, settle, BRIGHTS } from '../lib/light.js';
+import { REACH, Random, TAU, ZTOP, blank, clamp, dot, onTrunk, placesOf, settle, smooth, tilted } from '../helpers.js';
+import { BRIGHTS } from '../lib/colour.js';
 
 // Blades of light: the planes of the space test, but never a dark moment.
 // A new coloured plane sets off every second or so from any direction, and
 // leaves a fading glow behind it.
 const BLADES = { every_s: 1.6, cross_s: 4.5, width_leds: 1.3, trail_leds: 5, trail: 0.35, seed: 8 };
 function blades(t, p) {
-  const G = geo(p), out = blank(p, [0, 0, 0]), C = onTrunk(ZTOP / 2);
+  const G = placesOf(p), out = blank(p, [0, 0, 0]), C = onTrunk(ZTOP / 2);
   for (let k = Math.floor((t - p.cross_s) / p.every_s) - 1; k <= Math.floor(t / p.every_s); k++) {
     const r = Random(p.seed * 17 + k), age = t - k * p.every_s;
     if (age < 0 || age > p.cross_s + 1.5) continue;
@@ -19,7 +17,7 @@ function blades(t, p) {
     const s = -extent + 2 * extent * age / p.cross_s, tint = r.choice(BRIGHTS);
     const fade = 1 - smooth(clamp((age - p.cross_s) / 1.5, 0, 1));
     G.forEach(({ x, y, z }, i) => {
-      const d = dot3({ x, y, z: z - C.z }, n) - s;   // > 0: not reached yet
+      const d = dot({ x, y, z: z - C.z }, n) - s;   // > 0: not reached yet
       const v = fade * (Math.exp(-0.5 * (d / p.width_leds) ** 2) + (d < 0 ? p.trail * Math.exp(d / p.trail_leds) : 0));
       for (let c = 0; c < 3; c++) out[i][c] += tint[c] * v;
     });

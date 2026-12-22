@@ -1,7 +1,7 @@
-import { TAU, mod, dist3 } from '../lib/math.js';
-import { Random } from '../lib/random.js';
-import { ZTOP, geo, radiusAt, onSurface, wire, repeat } from '../lib/tree.js';
-import { spot, canvas, blank, finish, glow, settle } from '../lib/light.js';
+import {
+  Random, TAU, ZTOP, blank, distance, glow, mod, onSurface, placesOf, radiusAt, repeat, settle, spot, wire,
+} from '../helpers.js';
+import { canvas, finish } from '../lib/light.js';
 
 const STARFORGE = { sky: [2, 1, 21], cyan: [0, 155, 214], rose: [205, 5, 65], cycle_s: 6.4 };
 function starforge(t, p) {
@@ -42,7 +42,7 @@ function starforge(t, p) {
 // Two lights race round the tree towards each other and meet in a golden
 // flash; rings of gold spread over the tree from there, and sparks.
 function starforge3d(t, p) {
-  const G = geo(p), out = blank(p, p.sky), CYCLE = p.cycle_s;
+  const G = placesOf(p), out = blank(p, p.sky), CYCLE = p.cycle_s;
   for (let j = 0; j < 4; j++) {
     const x0 = t + j * CYCLE / 4 + 2.5, cycle = Math.floor(x0 / CYCLE), age = x0 - cycle * CYCLE;
     const r = Random(9100 + cycle * 4 + j);
@@ -60,7 +60,7 @@ function starforge3d(t, p) {
     if (dt > 0) {
       const power = Math.min(1, dt / 0.19) * Math.max(0, 1 - dt / 2.3) ** 1.25;
       if (power > 0.003) G.forEach((L, i) => {
-        const d = dist3(L, mid);
+        const d = distance(L, mid);
         for (let k = 0; k < 3; k++) {
           const R = (11 - 2.5 * k) * (1 - Math.exp(-1.35 * dt)), v = power * Math.exp(-0.5 * ((d - R) / (1 - 0.15 * k)) ** 2);
           out[i][0] += 255 * v; out[i][1] += (126 + 24 * k) * v; out[i][2] += (18 + 18 * k) * v;

@@ -1,7 +1,4 @@
-import { TAU, clamp, smooth } from '../lib/math.js';
-import { Random, noise } from '../lib/random.js';
-import { ZTOP, geo, onSurface } from '../lib/tree.js';
-import { blank, glow, settle } from '../lib/light.js';
+import { Random, TAU, ZTOP, blank, clamp, glow, noise, onSurface, placesOf, settle, smooth } from '../helpers.js';
 
 // Snowflakes drift down around the tree, settle on the branches and melt;
 // now and then a flurry whirls everything round and blows the snow away.
@@ -10,7 +7,7 @@ const SNOW = {
   blanket: 0.3, gust_every_s: 45, gust_s: 5, seed: 1212,
 };
 function snow(t, p) {
-  const G = geo(p), out = blank(p, p.night);
+  const G = placesOf(p), out = blank(p, p.night);
   // The flurry: two whole turns and a lift, so the snow lands where it was.
   const cycle = Math.floor(t / p.gust_every_s), gustAt = cycle * p.gust_every_s + 0.75 * p.gust_every_s;
   const g = clamp((t - gustAt) / p.gust_s, 0, 1), swirl = 2 * TAU * smooth(g), lift = 2.5 * Math.sin(Math.PI * g);

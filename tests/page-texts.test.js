@@ -84,7 +84,7 @@ test('no text is written into the page itself', () => {
 });
 
 /** What an example of the effect editor exports, without its import: only its settings matter here. */
-const own = async file => (await import('data:text/javascript,' + encodeURIComponent(fs.readFileSync(path.join(WEB, 'effects', file + '.js'), 'utf8').replace(/^import .*$/m, 'const TAU = 6.283;')))).default;
+const own = async file => (await import('data:text/javascript,' + encodeURIComponent(fs.readFileSync(path.join(WEB, 'effects', file + '.js'), 'utf8').replace(/^import [^;]*;$/m, 'const TAU = 6.283;')))).default;
 
 test('every setting of every effect has a name, and no name is left over', async () => {
   await i18n.need('tuning');

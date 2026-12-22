@@ -4,9 +4,7 @@
  */
 import { BLOCKS } from '../blocks/index.js';
 import { canvasOf } from '../blocks/canvas.js';
-import { dimmed } from '../lib/dim.js';
-import { settle } from '../lib/light.js';
-import { clamp, smooth } from '../lib/math.js';
+import { clamp, dimmed, settle, smooth } from '../helpers.js';
 import { checkRecipe } from './recipe.js';
 
 /** 0 and 1 as they are, and what is brighter counts as 1. */
@@ -76,7 +74,10 @@ export function fromRecipe(input) {
   if (!own) throw new Error('not a good recipe: ' + problems.map(p => JSON.stringify(p)).join(' '));
   const painters = new WeakMap([[own, prepare(own)]]);
   function painterOf(recipe) {
-    if (!painters.has(recipe)) { const good = checkRecipe(recipe).recipe; painters.set(recipe, good ? prepare(good) : painters.get(own)); }
+    if (!painters.has(recipe)) {
+      const good = checkRecipe(recipe).recipe;
+      painters.set(recipe, good ? prepare(good) : painters.get(own));
+    }
     return painters.get(recipe);
   }
   return {

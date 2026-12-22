@@ -1,7 +1,4 @@
-import { TAU, mod, clamp, smooth, turnBy } from '../lib/math.js';
-import { radiusAt, wide } from '../lib/tree.js';
-import { paintBy, addTo } from '../lib/light.js';
-import { pulse, beatAt } from '../lib/time.js';
+import { TAU, addTo, beatAt, clamp, mod, paintBy, pulse, radiusAt, smooth, turnBy, wide } from '../helpers.js';
 
 // Laser blades snap round the tree in opposite directions, a step on every
 // beat, and flare white where they cross.

@@ -1,7 +1,5 @@
-import { TAU, mod } from '../lib/math.js';
-import { Random } from '../lib/random.js';
-import { landmarks, geo, likeFirst, wide } from '../lib/tree.js';
-import { finish, flash } from '../lib/light.js';
+import { Random, TAU, landmarks, likeFirst, mod, placesOf, rise, wide } from '../helpers.js';
+import { finish } from '../lib/light.js';
 
 // Fireflies that wander on the tree's surface, then fall into step.
 const FIREFLIES = {
@@ -10,6 +8,11 @@ const FIREFLIES = {
   core_leds: 0.8, halo_leds: 2.4, wander_leds: 7.0, bob_leds: 2.5, wander_min_s: 8.0, wander_max_s: 20.0,
   sync_every_s: 26.0, sync_beats: 4, sync_beat_s: 1.35, sync_speed: 16.0,
 };
+/** One light: up in rise_s, held for hold_s, then dying away. */
+function flash(age, { rise_s, hold_s, fade_s }) {
+  if (age < rise_s) return rise(age, 0, rise_s);
+  return Math.min(1, Math.exp((rise_s + hold_s - age) / fade_s));
+}
 const swarmCache = new Map();
 /** Each one's home is one of `homes` LEDs. */
 function swarm(p, homes) {
@@ -84,5 +87,5 @@ export default [{
   id: 'fireflies_3d',
   mood: 'calm',
   defaults: { ...FIREFLIES, count: 60 },
-  colors: (t, p) => fireflies(t, p, geo(p), landmarks),
+  colors: (t, p) => fireflies(t, p, placesOf(p), landmarks),
 }];

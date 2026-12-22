@@ -1,7 +1,4 @@
-import { TAU, tilted } from '../lib/math.js';
-import { noise } from '../lib/random.js';
-import { ZTOP, geo, REACH, onTrunk } from '../lib/tree.js';
-import { blank, glow, settle } from '../lib/light.js';
+import { REACH, TAU, ZTOP, blank, glow, noise, onTrunk, placesOf, settle, tilted } from '../helpers.js';
 
 // A small solar system: a pulsing sun in the middle of the tree, planets on
 // tilted orbits through it with fading trails, one with a moon.
@@ -15,7 +12,7 @@ const PLANETS = [
   { reach: 0.75, tilt: 85, lean: 5.5, tint: [20, 255, 120], speed: -0.8 },
 ];
 function orbits(t, p) {
-  const G = geo(p), out = blank(p, [0, 0, 0]), C = onTrunk(ZTOP * 0.47), R = ZTOP * 0.47;
+  const G = placesOf(p), out = blank(p, [0, 0, 0]), C = onTrunk(ZTOP * 0.47), R = ZTOP * 0.47;
   const squeeze = 0.85 * REACH / R;   // the tree is tall and narrow: so are the orbits
   const at = (P, phi) => {
     const q = axis => R * P.reach * (Math.cos(phi) * P.orbit.e1[axis] + Math.sin(phi) * P.orbit.e2[axis]);

@@ -1,12 +1,11 @@
-import { TAU, mod, turnBy } from '../lib/math.js';
-import { geo } from '../lib/tree.js';
+import { TAU, mod, placesOf, turnBy } from '../helpers.js';
 import { finish } from '../lib/light.js';
 
 // Lights the turns one by one from the bottom up, to check the tree map.
 const TURN_TINTS = [[255, 0, 0], [255, 110, 0], [200, 200, 0], [0, 255, 0], [0, 200, 230], [0, 0, 255], [190, 0, 255], [255, 0, 120]];
 const CALIBRATE = { step_s: 2.5 };
 function calibrate(t, p) {
-  const G = geo(p), last = G.length - 1;
+  const G = placesOf(p), last = G.length - 1;
   const wrap = a => mod(a + TAU / 2, TAU) - TAU / 2;
   // A new turn starts where the angle jumps back to 0, or to a whole turn if the wire runs the other way.
   const way = G.reduce((sum, L, i) => sum + (i ? turnBy(L.angle, G[i - 1].angle) : 0), 0) < 0 ? -1 : 1;

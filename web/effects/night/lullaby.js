@@ -1,16 +1,14 @@
-import { mod, smooth, lerp3 } from '../lib/math.js';
-import { h01, noise } from '../lib/random.js';
-import { ZTOP, geo, onSurface, bulbId } from '../lib/tree.js';
-import { glow, addTo } from '../lib/light.js';
-import { dimmed, awake, slow, glimmer } from '../lib/dim.js';
+import {
+  ZTOP, addTo, awake, bulbId, chanceOf, dimmed, glimmer, glow, mix, mod, noise, onSurface, placesOf, slow, smooth,
+} from '../helpers.js';
 
 // A lullaby: lavender dusk, and one tired little star walking slowly up and
 // down the tree; what it touches keeps glimmering rose for a while.
 const LULLABY = { lavender: [13, 2, 24], rose: [24, 2, 9], star: [95, 62, 30], blush: [60, 8, 24], seed: 1155 };
 function lullaby(t, p) {
-  const G = geo(p), walk = s => onSurface(0.21 * s + 0.8 * Math.sin(0.09 * s), ZTOP * (0.48 - 0.4 * Math.cos(0.105 * s)) + 0.5 * Math.sin(0.9 * s));
+  const G = placesOf(p), walk = s => onSurface(0.21 * s + 0.8 * Math.sin(0.09 * s), ZTOP * (0.48 - 0.4 * Math.cos(0.105 * s)) + 0.5 * Math.sin(0.9 * s));
   const out = G.map((L, i) => {
-    const id = bulbId(p, i), lit = awake(t, p, id), px = lerp3(p.lavender, p.rose, h01(id * 37)).map(v => v * lit * (0.35 + 0.65 * slow(t, p, id)));
+    const id = bulbId(p, i), lit = awake(t, p, id), px = mix(p.lavender, p.rose, chanceOf(id * 37)).map(v => v * lit * (0.35 + 0.65 * slow(t, p, id)));
     addTo(px, [40, 14, 44], glimmer(t, p, id, 5.5, 0.82));
     return px;
   });

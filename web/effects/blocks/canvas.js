@@ -1,7 +1,7 @@
 /* What a block paints one layer on: the light of every LED of a string, and
  * how much the layer covers there, so layers can hide or reveal each other.
  */
-import { strings, allLeds, onNewTree, wide } from '../lib/tree.js';
+import { allLeds, onNewTree, strings, wide } from '../helpers.js';
 
 /** Some LEDs in the order of their height, to find those near a point quickly. */
 class Shelf {

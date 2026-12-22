@@ -1,7 +1,7 @@
-import { TAU, clamp, smooth, lerp3, turnBy, dist3 } from '../lib/math.js';
-import { Random, h01, noise } from '../lib/random.js';
-import { ZTOP, geo, bulbId, radiusAt, onSurface } from '../lib/tree.js';
-import { settle, blink } from '../lib/light.js';
+import {
+  Random, TAU, ZTOP, blink, bulbId, chanceOf, clamp, distance, mix, noise, onSurface, placesOf, radiusAt, settle,
+  smooth, turnBy,
+} from '../helpers.js';
 
 // A sea glowing in the dark, like plankton at night. Every bulb breathes
 // on its own in deep blue and teal, and now and then glints. Something
@@ -11,21 +11,21 @@ import { settle, blink } from '../lib/light.js';
 // its bell pulsing, sparkling tentacles trailing.
 const SEA = { calm: [0, 22, 85], teal: [0, 75, 85], spark: [90, 230, 255], white: [225, 245, 255], wave_s: 5, reach_leds: 12, speed_leds: 7, glint_s: 6, jelly: [170, 40, 255], jelly_every_s: 28, seed: 61 };
 function sea(t, p) {
-  const G = geo(p), first = bulbId(p, 0);
+  const G = placesOf(p), first = bulbId(p, 0);
   const out = G.map(({ angle: a, z }, i) => {
     const id = first + i, s = p.seed * 1000 + id * 5;
     // Breathing: each bulb its own slow pace and shade, a swell rolling up.
-    const pace = 0.12 + 0.25 * h01(s), breath = 0.3 + 0.7 * noise(s + 1, pace * t);
+    const pace = 0.12 + 0.25 * chanceOf(s), breath = 0.3 + 0.7 * noise(s + 1, pace * t);
     const swell = 0.7 + 0.3 * Math.sin(0.35 * z - 0.6 * t + a);
-    const px = lerp3(p.calm, p.teal, noise(s + 2, 0.07 * t)).map(v => v * breath * swell);
+    const px = mix(p.calm, p.teal, noise(s + 2, 0.07 * t)).map(v => v * breath * swell);
     // Glints: a soft sparkle now and then, sometimes a double one.
-    const shift = h01(s + 3) * p.glint_s;
+    const shift = chanceOf(s + 3) * p.glint_s;
     for (let k = Math.floor((t + shift) / p.glint_s) - 1; k <= Math.floor((t + shift) / p.glint_s); k++) {
-      if (h01(s * 31 + k) > 0.6) continue;
-      const age = t + shift - (k + h01(s * 37 + k)) * p.glint_s;
+      if (chanceOf(s * 31 + k) > 0.6) continue;
+      const age = t + shift - (k + chanceOf(s * 37 + k)) * p.glint_s;
       let v = blink(age, 0.08, 0.35);
-      if (h01(s * 41 + k) < 0.35) v += 0.7 * blink(age - 0.13, 0.05, 0.25);
-      v *= 0.5 + 0.4 * h01(s * 43 + k);
+      if (chanceOf(s * 41 + k) < 0.35) v += 0.7 * blink(age - 0.13, 0.05, 0.25);
+      v *= 0.5 + 0.4 * chanceOf(s * 43 + k);
       for (let c = 0; c < 3; c++) px[c] += p.spark[c] * v;
     }
     return px;
@@ -44,16 +44,16 @@ function sea(t, p) {
       if (t < W.at || t > W.at + travel) return;
       const reach = p.reach_leds * W.size;
       G.forEach((L, i) => {
-        const d = dist3(L, W.C);
+        const d = distance(L, W.C);
         if (d > reach) return;
         const s = p.seed * 1000 + (first + i) * 5 + k * 7 + w;
-        const age = t - (W.at + d / p.speed_leds + 0.2 * h01(s));
+        const age = t - (W.at + d / p.speed_leds + 0.2 * chanceOf(s));
         if (age < 0) return;
-        const strength = (1 - d / reach) ** 0.7 * (0.45 + 0.55 * h01(s + 1));
+        const strength = (1 - d / reach) ** 0.7 * (0.45 + 0.55 * chanceOf(s + 1));
         let flash = blink(age, 0.04, 0.12);
-        if (h01(s + 2) < 0.4) flash += 0.8 * blink(age - 0.11, 0.03, 0.1);
+        if (chanceOf(s + 2) < 0.4) flash += 0.8 * blink(age - 0.11, 0.03, 0.1);
         const after = 0.5 * Math.exp(-age / 1.4), px = out[i];
-        for (let c = 0; c < 3; c++) px[c] += strength * (lerp3(p.spark, p.white, 0.6)[c] * flash + lerp3(p.teal, p.spark, 0.5)[c] * after);
+        for (let c = 0; c < 3; c++) px[c] += strength * (mix(p.spark, p.white, 0.6)[c] * flash + mix(p.teal, p.spark, 0.5)[c] * after);
       });
     });
   }
@@ -65,12 +65,12 @@ function sea(t, p) {
     const C = onSurface(a, z), beat = Math.sin(TAU * age / 1.6), size = 2.3 + 0.7 * beat;
     const tick = Math.floor(t * 8);
     G.forEach((L, i) => {
-      const d = dist3(L, C);
+      const d = distance(L, C);
       let v = 0;
       if (d < size + 3) v = Math.exp(-0.5 * ((d - size) / 0.8) ** 2) * (0.8 + 0.3 * -beat) + 0.3 * Math.exp(-0.5 * (d / size) ** 2);
       // Tentacles: sparkles trailing below the bell.
       const below = C.z - L.z, side = turnBy(L.angle, a) * Math.max(radiusAt(L.z), 0.8);
-      if (below > size * 0.6 && below < size + 7 && Math.abs(side) < 1.8 && h01((first + i) * 13 + tick) > 0.6)
+      if (below > size * 0.6 && below < size + 7 && Math.abs(side) < 1.8 && chanceOf((first + i) * 13 + tick) > 0.6)
         v += 0.45 * (1 - (below - size) / 7);
       for (let c = 0; c < 3; c++) out[i][c] += p.jelly[c] * v * show;
     });

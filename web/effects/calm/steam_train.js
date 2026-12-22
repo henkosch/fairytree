@@ -1,9 +1,7 @@
-import { TAU, dist3, lerp3, turnBy } from '../lib/math.js';
-import { h01, noise } from '../lib/random.js';
-import { ZTOP, bulbId, geo, spiral, onTrunk } from '../lib/tree.js';
-import { addTo, blank, cover, glints, glow, settle } from '../lib/light.js';
-import { alive } from '../lib/time.js';
-import { rise, soft } from '../blocks/tools.js';
+import {
+  TAU, ZTOP, addTo, alive, blank, bulbId, chanceOf, cover, distance, glints, glow, mix, noise, onTrunk, placesOf,
+  rise, settle, soft, spiral, turnBy,
+} from '../helpers.js';
 
 // A little steam train climbs a spiral track round the tree, lit windows
 // behind it, and leaves puffs of glowing smoke hanging in the branches. When
@@ -24,7 +22,7 @@ function arrival(k, p) {
 }
 
 function steamTrain(t, p) {
-  const G = geo(p), out = blank(p, [0, 0, 5]), track = spiral(TURNS), total = track.length, every = p.climb_s + p.rest_s;
+  const G = placesOf(p), out = blank(p, [0, 0, 5]), track = spiral(TURNS), total = track.length, every = p.climb_s + p.rest_s;
   // The snow-blue rails, dim, so that one sees where the train will go.
   G.forEach((L, i) => {
     const lap = ZTOP / TURNS, q = L.z / ZTOP;
@@ -37,9 +35,9 @@ function steamTrain(t, p) {
     const age = t - k * every, there = arrival(k, p), since = age - there;
     // Smoke: each puff was let out at its own moment; it hangs there, swells, climbs a little and thins out.
     for (let n = Math.max(1, Math.ceil((age - PUFF_LIFE_S) / PUFF_S)); n * PUFF_S < Math.min(age, there); n++) {
-      const old = age - n * PUFF_S, u = old / PUFF_LIFE_S, own = h01(p.seed * 997 + k * 211 + n);
+      const old = age - n * PUFF_S, u = old / PUFF_LIFE_S, own = chanceOf(p.seed * 997 + k * 211 + n);
       const at = track.at(travelled(n * PUFF_S, k, p), 0.5, 1.9 + 2.6 * (1 - Math.exp(-old / 2.2)));
-      const tint = lerp3(lerp3([190, 120, 255], p.smoke, rise(old, 0, 1.2)), [20, 10, 120], u);
+      const tint = mix(mix([190, 120, 255], p.smoke, rise(old, 0, 1.2)), [20, 10, 120], u);
       glow(out, G, at, 0.85 + 1.1 * Math.sqrt(u), tint, (0.3 + 0.35 * own) * rise(old, 0, 0.35) * (1 - rise(u, 0.25, 1)));
     }
     // The train itself. Whoever arrives melts into the light of the star.
@@ -61,7 +59,7 @@ function steamTrain(t, p) {
       glow(out, G, onTrunk(ZTOP), 1.7, p.star, 1.5 * rise(since, 0, 0.5) * lasts * breath);
       glow(out, G, onTrunk(ZTOP - 1), 3.6, p.star, 0.4 * rise(since, 0, 1) * lasts * breath);
       G.forEach((L, i) => {
-        const behind = GOLD_PACE * since - dist3(L, onTrunk(ZTOP)), id = bulbId(p, i);
+        const behind = GOLD_PACE * since - distance(L, onTrunk(ZTOP)), id = bulbId(p, i);
         const front = Math.exp(-0.5 * (behind / soft(1.5, GOLD_PACE)) ** 2);
         const dust = behind > 0 ? rise(behind, 0, 3) * Math.exp(-behind / (3.5 * GOLD_PACE)) : 0;
         addTo(out[i], p.star, 0.5 * front * Math.exp(-since / 2.5));

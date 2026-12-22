@@ -1,98 +1,71 @@
-/* Painting with light: balls of light, mixing, sparks, and the last step that
- * brings the sum into range.
+/* Painting a picture: a colour for every LED of a string. Everything is added
+ * up first, and the last step (settle) makes colours of it that LEDs can show.
  */
-import { mod, clamp, dist3, rgb, smooth } from './math.js';
-import { h01 } from './random.js';
-import { ZTOP, geo, bulbId, wide } from './tree.js';
+import { clamp, distance, mod } from './math.js';
+import { smooth } from './curves.js';
+import { addTo, rgb, tintTo } from './colour.js';
+import { bulbId, placesOf, wide } from './tree.js';
 
-/** So many LEDs in one colour, to paint on. */
-export const canvas = (size, c) => Array.from({ length: size }, () => c.slice());
-/** The string being drawn, in one colour. */
-export const blank = (p, c) => canvas(geo(p).length, c);
-export const finish = out => out.map(px => rgb(px[0], px[1], px[2]));
+/** A picture of so many LEDs in one colour, to paint on. */
+export const canvas = (size, colour) => Array.from({ length: size }, () => colour.slice());
+/** The string that is being drawn, in one colour. */
+export const blank = (settings, colour) => canvas(placesOf(settings).length, colour);
 
-/** Add a soft light on the wire, its place and width in steps of wire (see
- * wire()). For patterns that go round and round it wraps from the end to the
- * start; a light with a place on the tree must not. */
-export function spot(out, step, center, width, tint, power = 1, wraps = true) {
-  const at = center / step, w = width / step, radius = Math.floor(3.5 * w + 1);
-  const c = Math.round(at);
-  for (let i = c - radius; i <= c + radius; i++) {
-    const a = power * Math.exp(-0.5 * ((i - at) / w) ** 2);
-    const px = out[wraps ? mod(i, out.length) : i];
-    if (!px) continue;
-    px[0] += tint[0] * a; px[1] += tint[1] * a; px[2] += tint[2] * a;
-  }
-}
-export function flash(age, p) {
-  if (age < 0) return 0;
-  if (age < p.rise_s) return smooth(age / p.rise_s);
-  age -= p.rise_s + p.hold_s;
-  return age < 0 ? 1 : Math.exp(-age / p.fade_s);
-}
-
-// Taken off, so a ball of light ends at nothing instead of a step.
-const EDGE = Math.exp(-0.5 * 3.2 ** 2);
-/** Add a soft ball of light at a point of the room. */
-export function glow(out, G, P, size, tint, power = 1) {
-  if (power <= 0.002) return;
-  size = wide(size);
-  const reach = 3.2 * size, k = -0.5 / (size * size), reach2 = reach * reach, { x, y, z } = P;
-  for (let i = 0; i < G.length; i++) {
-    const L = G[i], dz = L.z - z;
-    if (dz > reach || dz < -reach) continue;
-    const dx = L.x - x, dy = L.y - y, d2 = dx * dx + dy * dy + dz * dz;
-    if (d2 > reach2) continue;
-    const a = power * (Math.exp(k * d2) - EDGE) / (1 - EDGE), px = out[i];
-    px[0] += tint[0] * a; px[1] += tint[1] * a; px[2] += tint[2] * a;
+/** Under this strength nothing can be seen. */
+const FAINTEST = 0.002;
+/** A ball of light reaches so many times its size. What it still has there is
+ * taken off, so it ends at nothing instead of a step. */
+const GLOW_REACH = 3.2, GLOW_EDGE = Math.exp(-0.5 * GLOW_REACH ** 2);
+/** Adds a soft ball of light at a point of the room. */
+export function glow(picture, places, point, size, colour, strength = 1) {
+  if (strength <= FAINTEST) return;
+  const { x, y, z } = point, width = wide(size), reach = GLOW_REACH * width, narrow = -0.5 / (width * width);
+  for (let i = 0; i < places.length; i++) {
+    const place = places[i], dz = place.z - z;
+    if (dz > reach || dz < -reach) continue;                 // most LEDs are dealt with here
+    const dx = place.x - x, dy = place.y - y, away2 = dx * dx + dy * dy + dz * dz;
+    if (away2 > reach * reach) continue;
+    addTo(picture[i], colour, strength * (Math.exp(narrow * away2) - GLOW_EDGE) / (1 - GLOW_EDGE));
   }
 }
 /** Puts a solid light on a point of the room: it hides what was painted there
- * before, so its colour stays its own. `much` 0..1. */
-export function cover(out, G, P, size, tint, much = 1) {
-  if (much <= 0.002) return;
-  size = wide(size);
-  const reach = 2.9 * size;
-  for (let i = 0; i < G.length; i++) {
-    const L = G[i];
-    if (Math.abs(L.z - P.z) > reach) continue;
-    const w = 1.25 * Math.exp(-0.5 * (dist3(L, P) / size) ** 2) - 0.02;
-    if (w > 0) tintTo(out[i], tint, much * Math.min(1, w));
+ * before, so its colour stays its own. */
+export function cover(picture, places, point, size, colour, strength = 1) {
+  if (strength <= FAINTEST) return;
+  const width = wide(size), reach = 2.9 * width;
+  for (let i = 0; i < places.length; i++) {
+    if (Math.abs(places[i].z - point.z) > reach) continue;
+    // Solid in the middle, soft at the edge.
+    const hides = 1.25 * Math.exp(-0.5 * (distance(places[i], point) / width) ** 2) - 0.02;
+    if (hides > 0) tintTo(picture[i], colour, strength * Math.min(1, hides));
   }
 }
-/** Overbright pixels are scaled whole. In dim pixels only the leading
- * colour stays: the LEDs show their lowest green and blue steps too
- * strongly, so a dim mixed colour would turn green or lilac. */
-export function settle(out) {
-  return out.map(px => {
-    const m = Math.max(px[0], px[1], px[2]), s = Math.min(1, 255 / Math.max(m, 1)), top = m * s;
-    if (top >= 65) return rgb(px[0] * s, px[1] * s, px[2] * s);
-    // Blended, not a threshold: an LED wavering around one would flicker.
-    const keep = smooth(clamp((top - 15) / 50, 0, 1)), most = Math.max(top, 1e-6);
-    const part = v => v * s * (keep + (1 - keep) * smooth(clamp((v * s / most - 0.3) / 0.7, 0, 1)));
-    return rgb(part(px[0]), part(px[1]), part(px[2]));
-  });
-}
-
-export const BRIGHTS = [[255, 30, 0], [255, 140, 0], [255, 0, 120], [150, 30, 255], [0, 90, 255], [0, 220, 200], [40, 255, 60], [255, 210, 120]];
-/** A quick flash: up in `rise` seconds, then dying away. */
-export const blink = (age, rise, fall) => (age < 0 ? 0 : age < rise ? age / rise : Math.exp(-(age - rise) / fall));
-/** Now-and-then sparkles of one bulb: about `chance` of the slots of
- * `slot` seconds hold a short glint, some of them double. */
-export function glints(t, s, slot, chance, rise = 0.02, fall = 0.08) {
-  const shift = h01(s + 7) * slot;
-  let v = 0;
-  for (let k = Math.floor((t + shift) / slot) - 1; k <= Math.floor((t + shift) / slot); k++) {
-    if (h01(s * 31 + k) > chance) continue;
-    const age = t + shift - (k + h01(s * 37 + k)) * slot;
-    v += blink(age, rise, fall) * (0.5 + 0.5 * h01(s * 43 + k));
-    if (h01(s * 41 + k) < 0.3) v += 0.7 * blink(age - 0.1, rise, fall);
+/** Adds a soft light on the wire, its place and width in steps of wire (see
+ * wire()). For patterns that go round and round it wraps from the end to the
+ * start; a light with a place on the tree must not. */
+export function spot(picture, step, center, width, colour, strength = 1, wraps = true) {
+  const at = center / step, w = width / step, reach = Math.floor(3.5 * w + 1), nearest = Math.round(at);
+  for (let i = nearest - reach; i <= nearest + reach; i++) {
+    const led = picture[wraps ? mod(i, picture.length) : i];
+    if (led) addTo(led, colour, strength * Math.exp(-0.5 * ((i - at) / w) ** 2));
   }
-  return v;
 }
 
-/** Paints every LED from its height (0..1), angle, map entry and number. */
-export const paintBy = (p, colour) => settle(geo(p).map((L, i) => colour(clamp(L.z / ZTOP, 0, 1.05), L.angle, L, bulbId(p, i))));
-export function addTo(px, tint, w) { px[0] += tint[0] * w; px[1] += tint[1] * w; px[2] += tint[2] * w; }
-/** Moves an LED's colour towards a tint, so a light passing by stays pure. */
-export function tintTo(px, tint, w) { for (let c = 0; c < 3; c++) px[c] += (tint[c] - px[c]) * w; }
+/** From this brightness on (of 255) an LED shows a mixed colour as it is meant. */
+const TRUE_FROM = 65;
+/** The last step. Overbright LEDs are scaled whole, so they keep their colour. In dim
+ * ones only the leading colour stays: the LEDs show their lowest green and blue
+ * steps too strongly, so a dim mixed colour would turn green or lilac. */
+export const settle = picture => picture.map(([red, green, blue]) => {
+  const strongest = Math.max(red, green, blue), scale = Math.min(1, 255 / Math.max(strongest, 1)), top = strongest * scale;
+  if (top >= TRUE_FROM) return rgb(red * scale, green * scale, blue * scale);
+  // Blended, not a threshold: an LED wavering around one would flicker.
+  const kept = smooth(clamp((top - 15) / 50, 0, 1)), most = Math.max(top, 1e-6);
+  const cleaned = v => v * scale * (kept + (1 - kept) * smooth(clamp((v * scale / most - 0.3) / 0.7, 0, 1)));
+  return rgb(cleaned(red), cleaned(green), cleaned(blue));
+});
+/** The last step without any cleaning: for patterns that measure the LEDs, and old effects tuned without it. */
+export const finish = picture => picture.map(([red, green, blue]) => rgb(red, green, blue));
+/** Paints every LED by itself: colourOf(height, angle, place, number). */
+export const paintBy = (settings, colourOf) =>
+  settle(placesOf(settings).map((place, index) => colourOf(place.height, place.angle, place, bulbId(settings, index))));

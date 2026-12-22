@@ -4,7 +4,8 @@
  * there deep inside. The same settings always give the same tree.
  */
 import { Random, noise } from '../effects/lib/random.js';
-import { TAU, clamp, smooth } from '../effects/lib/math.js';
+import { TAU, clamp } from '../effects/lib/math.js';
+import { smooth } from '../effects/lib/curves.js';
 
 /** Turns people make with a string: more LEDs, more wire. */
 export const usualTurns = leds => 5 + leds / 125;

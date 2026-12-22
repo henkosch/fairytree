@@ -1,8 +1,6 @@
-import { TAU, clamp, mod } from '../lib/math.js';
-import { h01, noise, noise3 } from '../lib/random.js';
-import { ZTOP } from '../lib/tree.js';
+import { TAU, ZTOP, chanceOf, clamp, mod, noise, noise3, soft, uneven } from '../helpers.js';
+import { breath, turnOf } from './tools.js';
 import { colors, direction, number, speed } from './settings.js';
-import { breath, soft, turnOf, uneven } from './tools.js';
 
 // Bands of light with wavy edges, unequal and each with a life of its own.
 // Swaying, they roll up a while and then back, or swinging, round the tree and
@@ -21,7 +19,7 @@ export default {
       const at = (round ? a / TAU : z / ZTOP) * n - moved + bend, near = Math.round(at);
       for (let k = near - 1; k <= near + 1; k++) {
         const own = round ? mod(k, n) : k;                  // round the tree the first is the last one's neighbour
-        const off = at - k - 0.3 * (h01(S * 31 + own) - 0.5);
+        const off = at - k - 0.3 * (chanceOf(S * 31 + own) - 0.5);
         // `end` is taken off, so a band is gone where the next one takes its place.
         const v = (Math.exp(-0.5 * (off / w) ** 2) - end) * (0.45 + 0.55 * noise(S * 47 + own, 0.5 * T));
         if (v > 0) on.add(i, turnOf(s.colors, own, n, T), clamp(v, 0, 1) * breath(t * s.speed, S, on.first + i, 0.35));

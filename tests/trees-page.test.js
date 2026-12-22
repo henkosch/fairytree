@@ -130,8 +130,8 @@ test('flashing is measured on another tree beside the one in use', async () => {
 test('an effect somebody wrote has to work on all trees', { timeout: 60000 }, async () => {
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'tree-several-')), problems = {};
   fs.mkdirSync(path.join(folder, 'effects'));
-  const file = (name, count) => fs.writeFileSync(path.join(folder, 'effects', name), `import { geo } from 'magic-fairy-tree';\nexport default { colors: (t, p) => ${count}.map(() => [90, 20, 0]) };\n`);
-  file('good.js', 'geo(p)'); file('fifty.js', 'Array(50).fill()');
+  const file = (name, count) => fs.writeFileSync(path.join(folder, 'effects', name), `import { placesOf } from 'magic-fairy-tree';\nexport default { colors: (t, p) => ${count}.map(() => [90, 20, 0]) };\n`);
+  file('good.js', 'placesOf(p)'); file('fifty.js', 'Array(50).fill()');
   const own = openOwnEffects({ store: openStore(folder), program: '1', layouts: () => [treeOf('1x50'), treeOf('1x60')], changed() {} });
   try {
     for (let s = own.state(); s.effects.length + s.broken.length < 2; s = own.state()) await soon(100);

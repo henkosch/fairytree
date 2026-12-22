@@ -14,11 +14,11 @@ import { DATA, start, stop } from './run-server.js';
 
 const FOLDER = path.join(DATA, 'effects');
 const write = (name, text) => { fs.mkdirSync(FOLDER, { recursive: true }); fs.writeFileSync(path.join(FOLDER, name), text); };
-const snow = colour => `import { geo, noise, bulbId, settle } from 'magic-fairy-tree';
+const snow = colour => `import { placesOf, noise, bulbId, settle } from 'magic-fairy-tree';
 import { faint } from './_shared.js';
 export default {
   title: { en: 'Red snow', hu: 'Vörös hó' }, story: 'It \\n falls.', mood: 'night', defaults: { colour: ${colour}, pace: 2 },
-  colors: (t, p) => settle(geo(p).map((L, i) => p.colour.map(v => v * faint * noise(bulbId(p, i), p.pace * t)))),
+  colors: (t, p) => settle(placesOf(p).map((L, i) => p.colour.map(v => v * faint * noise(bulbId(p, i), p.pace * t)))),
 };
 `;
 
@@ -50,7 +50,7 @@ test('a file is an effect, a broken one disturbs nothing, and all of it survives
   assert.deepEqual([broken.broken[0].file, broken.broken[0].line], ['red_snow.js', 5]);
   assert.match(broken.broken[0].message, /undefined/);
   assert.deepEqual([broken.show.id, broken.effects[0].version], [one.id, one.version]);
-  write('endless.js', "import { geo } from 'magic-fairy-tree';\nconst x = ;\n");
+  write('endless.js', "import { placesOf } from 'magic-fairy-tree';\nconst x = ;\n");
   assert.equal((await until('the other complaint', s => s.broken.length === 2)).broken.find(b => b.file === 'endless.js').line, 2);
   fs.rmSync(path.join(FOLDER, 'endless.js'));
 
