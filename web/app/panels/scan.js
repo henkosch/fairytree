@@ -1,0 +1,187 @@
+/* Measuring the tree with a phone: the pattern, the videos, and the map they
+ * give, shown on the 3D tree while it gets better. Without a phone: by hand.
+ */
+import livingRoom from '../../trees/living_room.js';
+import { button as plain, careful, el } from '../dom.js';
+import { byHand } from './scan/by_hand.js';
+
+export const title = 'scan.title';
+
+const VIDEO = { no_video: 'scan.video_no_video', short: 'scan.video_short', no_lights: 'scan.video_no_lights', shaky: 'scan.video_shaky', bright_room: 'scan.video_bright_room',
+  too_close: 'scan.video_too_close', too_far: 'scan.video_too_far', few: 'scan.video_few', too_bright: 'scan.video_too_bright', no_space: 'scan.no_space', other_lights: 'scan.video_other_lights', failed: 'scan.video_failed' };
+const REFUSED = { empty: 'scan.video_empty', no_video: 'scan.video_no_video', too_large: 'scan.too_large', too_many: 'scan.too_many', no_space: 'scan.no_space' };
+const NEXT = { front: 'scan.next_front', left: 'scan.next_left', right: 'scan.next_right', between: 'scan.next_between', enough: 'scan.next_enough' };
+const FFMPEG = { win32: 'winget install ffmpeg', darwin: 'brew install ffmpeg', linux: 'sudo apt install ffmpeg' };
+
+/** How often each LED was seen, as colours on the 3D tree: faint, for they all burn at once. */
+const TINTS = [[95, 0, 8], [80, 36, 0], [8, 70, 18]];
+function seenColours(seen, sizes) {
+  const pictures = [];
+  let at = 0;
+  for (const size of sizes) pictures.push(seen.slice(at, at += size).map(n => TINTS[Math.min(2, n)]));
+  return { id: 'scan-seen', defaults: {}, colors: (t, p) => pictures[p.string - 1] };
+}
+
+export function open(box, { connection, view, page, t }) {
+  const scan = connection.scan;
+  const button = (key, onclick, className) => plain(t(key), onclick, className);
+  const style = document.head.appendChild(el('link', { rel: 'stylesheet', href: new URL('./scan/scan.css', import.meta.url).href }));
+
+  let state = null, closed = false, timer = 0, said = '';
+  const sending = new Map();                   // the videos this page is sending: file -> { part, waiting, problem }
+  const problem = e => { said = t(REFUSED[e?.word] || 'scan.no_answer'); draw(); };
+
+  // ------------------------------------------------- what the 3D tree shows
+  let overlay = null, shownMap = null;         // our own picture on it, over whatever the page plays; and the last map it was of
+  function paint(effect) { overlay = effect; if (effect) view.play(effect, {}, { at: view.seconds(), blend: 0.3 }); else { const { effect: own, params } = page.current(); view.play(own, params, { at: view.seconds() }); } }
+  const unwatch = page.watch(() => { if (overlay) paint(overlay); });
+  async function backToOwn() {
+    const layout = await connection.layout().catch(() => null);
+    view.setLayout(layout || livingRoom);
+    paint(null);
+    draw();
+  }
+  /** A new map shows by itself, once. */
+  async function showMap(again) {
+    if (!state.map || closeHand || (state.map.id === shownMap && !again)) return;
+    const wanted = shownMap = state.map.id;
+    try {
+      const { layout, seen } = await scan.map();
+      if (closed || shownMap !== wanted) return;
+      view.setLayout(layout);
+      paint(seenColours(seen, layout.strings.map(s => s.points.length)));
+    } catch (e) { shownMap = null; }
+    draw();
+  }
+
+  // ------------------------------------------------------- asking the server
+  async function poll() {
+    clearTimeout(timer);
+    if (closed) return;
+    try {
+      if (!document.hidden) { state = await scan.state(); if (state.map && !state.map.used) showMap(); }
+      if (said === t('scan.no_answer')) said = '';
+    } catch (e) { said = t('scan.no_answer'); }
+    if (closed) return;
+    draw();
+    const busy = sending.size || state?.solving !== null || state?.videos.some(v => ['waiting', 'reading'].includes(v.state));
+    timer = setTimeout(poll, busy ? 1000 : 3000);
+  }
+  async function change(what, body) {
+    try { state = await scan.change(what, body); said = ''; draw(); return true; } catch (e) { problem(e); return false; }
+  }
+  document.addEventListener('visibilitychange', poll);
+
+  async function add(files) {
+    said = '';
+    for (const file of files) sending.set(file, { part: 0, waiting: false });
+    draw();
+    for (const file of files) {                // one after the other: a phone's Wi-Fi is slow enough for one
+      const own = sending.get(file);
+      try {
+        if (!file.size) throw Object.assign(new Error(), { word: 'empty' });
+        if (file.type && !file.type.startsWith('video/')) throw Object.assign(new Error(), { word: 'no_video' });
+        await scan.send(file, (part, waiting) => { Object.assign(own, { part, waiting }); draw(); });
+      } catch (e) { said = `${file.name}: ${t(REFUSED[e.word] || 'scan.not_sent')}`; }
+      sending.delete(file);
+      if (closed) return;
+      await poll();
+    }
+  }
+
+  // ---------------------------------------------------------------- the panel
+  const part = key => { const body = el('div'); return Object.assign(el('section', {}, el('h3', {}, t(key)), body), { body }); };
+  const missing = el('div', { className: 'scan-warning', hidden: true }), trouble = el('p', { className: 'scan-warning', hidden: true });
+  trouble.setAttribute('role', 'status');
+  const pattern = part('scan.pattern_title'), film = part('scan.film_title'), map = part('scan.map_title');
+
+  let dim = false;
+  const patternButton = button('scan.pattern_start', () => change('pattern', { on: !state.pattern, dim }));
+  const patternNote = el('p', { className: 'note' });
+  const dimmer = el('input', { type: 'checkbox', onchange: () => { dim = dimmer.checked; if (state.pattern) change('pattern', { on: true, dim }); } });
+  const flashes = el('p', { className: 'scan-warning' }, t('scan.flashes'));
+  pattern.body.append(el('div', { className: 'row' }, patternButton, el('label', { className: 'scan-check' }, dimmer, t('scan.dim'))), patternNote, flashes);
+
+  const picker = el('input', { type: 'file', accept: 'video/*', multiple: true, className: 'unseen', onchange: () => { const files = [...picker.files]; picker.value = ''; if (files.length) add(files); } });
+  const advice = el('p', { className: 'scan-advice' }), videos = el('ul', { className: 'scan-videos' });
+  const startOver = careful(t('scan.start_over'), t('scan.start_over_sure'), async () => { if (await change('remove', { all: true })) backToOwn(); });
+  const picture = el('img', { className: 'scan-where', src: new URL('./scan/where.svg', import.meta.url).href, alt: t('scan.where_picture') });
+  film.body.append(picture, el('ul', { className: 'note scan-tips' }, ...['scan.tip_all', 'scan.tip_still', 'scan.tip_time'].map(k => el('li', {}, t(k)))), advice,
+    el('label', { className: 'plain scan-pick' }, picker, t('scan.add')), videos, startOver);
+
+  const mapNote = el('p', { className: 'note' }), poor = el('p', { className: 'scan-warning' }, t('scan.poor')), legend = el('ul', { className: 'scan-legend' }), mirror = el('div', { className: 'scan-warning', hidden: true });
+  const useIt = button('scan.use', async () => { if (await change('use')) backToOwn(); }, 'plain scan-main');
+  const look = button('scan.look', () => (overlay ? backToOwn() : showMap(true))), back = button('scan.back', async () => { if (await change('back')) backToOwn(); });
+  mirror.append(el('p', {}, t('scan.mirror')), el('div', { className: 'row' },
+    // In front, from the first light on: to the left is clockwise seen from above.
+    button('scan.mirror_left', () => settle(true)), button('scan.mirror_right', () => settle(false))));
+  // A wrong tap can be taken back.
+  const told = el('div', { className: 'row scan-told' }, el('span', { className: 'note' }, t('scan.mirror_told')), button('scan.mirror_undo', () => settle(!state.map.clockwise)));
+  const settle = async clockwise => { if (await change('settle', { clockwise })) showMap(); };
+  map.body.append(mapNote, poor, legend, mirror, told, el('div', { className: 'row' }, useIt, look, back));
+
+  let closeHand = null;
+  const hand = el('details', {}, el('summary', {}, t('scan.hand_title'))), handBox = el('div');
+  hand.append(handBox);
+  hand.ontoggle = () => {
+    closeHand?.(); closeHand = null;
+    if (hand.open && state) closeHand = byHand(handBox, { leds: state.leds, wound: state.wound, change, t, button, show(layout, effect) { if (layout) view.setLayout(layout); paint(effect); },
+      async done(used) { hand.open = false; if (!used) await change('pattern', { on: false }); await backToOwn(); } });
+  };
+  box.append(el('p', { className: 'note' }, t('scan.intro')), missing, trouble, pattern, film, map, hand);
+
+  const percent = v => Math.round(100 * v).toLocaleString(document.documentElement.lang) + '%';
+  function row(name, text, done, act, bad) {
+    const bar = done === null ? null : Object.assign(el('progress', { max: 1, value: done }), { ariaLabel: name });
+    return el('li', {}, el('div', {}, el('b', {}, name), el('span', { className: bad ? 'bad' : 'note' }, text), ...(bar ? [bar] : [])), ...(act ? [act] : []));
+  }
+  function draw() {
+    if (closed) return;
+    trouble.textContent = said; trouble.hidden = !said;
+    for (const b of box.querySelectorAll('section button')) b.disabled = !state;
+    if (!state) return;
+    missing.hidden = state.ffmpeg !== false;
+    if (!missing.hidden) missing.replaceChildren(el('p', {}, t('scan.no_ffmpeg')), el('code', {}, FFMPEG[state.system] || FFMPEG.linux), el('p', {}, t('scan.no_ffmpeg_after')));
+
+    patternButton.textContent = t(state.pattern ? 'scan.pattern_stop' : 'scan.pattern_start');
+    patternButton.classList.toggle('scan-main', !state.pattern && !state.videos.length);
+    patternNote.textContent = state.pattern ? t('scan.pattern_runs', { s: Math.ceil(state.cycle_s) }) : t('scan.pattern_note');
+    flashes.hidden = page.state()?.flashing !== false;
+    advice.textContent = t(NEXT[state.next]); advice.hidden = !!state.map?.poor;      // more videos do not help then
+    startOver.hidden = !state.videos.length;
+
+    const total = state.leds.reduce((a, n) => a + n, 0), mine = [...sending].map(([file, { part: p, waiting }]) => row(file.name, t(waiting ? 'scan.waits' : 'scan.sending', { part: percent(p) }), p, null));
+    const names = new Set([...sending.keys()].map(f => f.name + f.size));
+    videos.replaceChildren(...state.videos.filter(v => v.state !== 'sending' || !names.has(v.name + v.size)).map((v, i) => {
+      const text = { sending: () => t('scan.half', { part: percent(v.have / v.size) }), waiting: () => t(state.ffmpeg === false ? 'scan.waits_ffmpeg' : 'scan.queued'), reading: () => t('scan.reading'),
+        failed: () => t(VIDEO[v.problem] || VIDEO.failed),
+        ready: () => [t('scan.read', { n: v.read, all: total }), v.problem ? t(VIDEO[v.problem] || VIDEO.failed) : ''].join(' ') }[v.state]();
+      const remove = button('scan.remove', () => change('remove', { id: v.id }), 'plain scan-small');
+      remove.setAttribute('aria-label', t('scan.remove_this', { name: v.name }));
+      return row(t('scan.video_n', { n: i + 1 }), text, v.state === 'reading' ? v.progress : null, remove, v.state === 'failed' || !!v.problem);
+    }), ...mine);
+
+    const { map: m } = state;
+    map.hidden = !m && state.solving === null && !state.before;
+    mapNote.textContent = state.solving !== null ? t(m ? 'scan.solving_again' : 'scan.solving', { part: percent(state.solving) }) : m ? t(m.used ? 'scan.in_use' : 'scan.ready') : t('scan.no_map');
+    legend.hidden = !m;
+    if (m) legend.replaceChildren(...[['well', 'scan.well'], ['once', 'scan.once'], ['guessed', 'scan.guessed']].map(([k, key]) => el('li', { className: 'scan-' + k }, t(key, { n: m[k] }))));
+    poor.hidden = !m?.poor; mapNote.hidden = !!m?.poor && state.solving === null;
+    useIt.classList.toggle('scan-main', !m?.poor);
+    mirror.hidden = m?.mirror !== 'ask' || m.used; told.hidden = m?.mirror !== 'told';
+    useIt.hidden = !m || m.used || !mirror.hidden; useIt.disabled = !m || m.old;
+    look.hidden = !m; look.textContent = t(overlay ? 'scan.look_away' : 'scan.look');
+    back.hidden = !state.before;
+  }
+  draw(); poll();
+
+  return () => {
+    closed = true;
+    clearTimeout(timer); document.removeEventListener('visibilitychange', poll);
+    // The one white light is only for marking; the blinking pattern stays on for filming.
+    if (closeHand) { closeHand(); scan.change('pattern', { on: false }).catch(() => {}); }
+    unwatch();
+    if (overlay) backToOwn();
+    style.remove();
+  };
+}

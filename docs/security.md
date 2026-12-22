@@ -1,6 +1,6 @@
 # Safe at home
 
-Magyarul: [security.hu.md](security.hu.md)
+[Magyarul](security.hu.md)
 
 The program is made for a home network. **Never open it to the internet directly**, with a port opened on the router: it is not built to stand up to everything that knocks there. To reach your tree from outside, use a VPN into your home (WireGuard, Tailscale, the one in your router).
 

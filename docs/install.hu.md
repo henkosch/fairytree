@@ -1,6 +1,6 @@
 # Telepítés
 
-In English: [install.md](install.md)
+[In English](install.md)
 
 A program egy olyan otthoni számítógépen fut, ami bekapcsolva marad, amíg a fának világítania kell: PC-n, Macen vagy Raspberry Pi-n. A telefonok és a többi gép böngészőben nyitják meg az oldalát. Semmit nem küld az internetre, és nem kell hozzá fiók.
 

@@ -16,7 +16,7 @@ The map for everybody who changes the code. If the code and this page disagree, 
 | `player/` | Plays on the real tree: one process per string, supervised |
 | `drivers/` | One file per kind of lights |
 | `server.js`, `server/` | Serves the page, answers its requests, keeps the settings |
-| `scan/` | Turns phone videos into a layout |
+| `scan/` | Turns phone videos into a layout: [scanning.md](scanning.md) |
 | `data/` | Everything personal. Never in the repository |
 
 Rules that hold everywhere:
@@ -33,7 +33,7 @@ Rules that hold everywhere:
 { strings: [ { points: [[x, y, z], ...] }, ... ] }
 ```
 
-The stored layout may also have `wound: { turns, from, clockwise, stacked }`, what the owner said about how the strings are wound (`turns` is missing if they did not say), and `guessed: true` if the points come from those answers and nothing was measured. In a measured layout a string that was added later has `guessed: true` itself. The strings of the layout are in the order of `strings.json`; whoever changes that order takes the points along (`carryOver` in `server/places.js`).
+The stored layout may also have `wound: { turns, from, clockwise, stacked }`, what the owner said about how the strings are wound (`turns` and `clockwise` are missing if they did not say), and `guessed: true` if the points come from those answers and nothing was measured. In a measured layout a string that was added later has `guessed: true` itself. The strings of the layout are in the order of `strings.json`; whoever changes that order takes the points along (`carryOver` in `server/places.js`).
 
 One entry per string, one point per LED, in wire order from the controller. `x` and `y` lie on the floor, `z` points up, in any unit. `useTree` centres the layout on the trunk and scales it to the standard tree, so an effect always sees a tree of the same height.
 
@@ -57,6 +57,10 @@ One entry per string, one point per LED, in wire order from the controller. `x` 
 | `width` | `0.46` | the tree's width at the bottom, for a height of 1 |
 | `seed` | `1` | another number, another tree |
 | `smooth` | `false` | an even spiral, with nothing left to chance |
+
+`markedTree({ leds, marks, clockwise, stacked, width })` in `web/trees/marked.js` makes one from the LEDs somebody marked as being right in front, one for each turn of each string.
+
+The page looks at the tree from halfway between `x` and `y` (45 degrees), so a measured layout is turned to have the side it was filmed from there.
 
 `web/trees/formats.js` reads and writes the maps of other tree projects: `toGift`, `fromGift` (lines `x,y,z`, as for Matt Parker's trees), `toPixelblaze`, `fromPixelblaze` (a JSON list), and `readMap(text, lengths)` for either. The axes are the same as ours. These formats do not know strings: `lengths`, for example `[200, 200]`, says how many LEDs each has. A bad file throws an error that says what is wrong and where.
 
@@ -188,6 +192,7 @@ The core keeps the pace, fades, brightness, retries and logging. The brightness 
 |---|---|
 | `strings.json` | the strings in order: `{ name, driver, ...the driver's settings }` |
 | `layout.json` | the layout, if scanned or set up; otherwise `web/trees/living_room.js` is used |
+| `layout_before.json` | the one before it, for going back; `null` is the ready-made tree |
 | `favourites.json` | favourite groups: `{ groups: [{ id, name, shows: [ids] }], rotate, group }`; the first group is "the favourites", and `group` the one that takes turns if `rotate` is on. Three more are suggested once, made from the moods |
 | `profiles.json`, `recipes.json` | own profiles and recipes |
 | `timetable.json` | `{ on, slots }`, and what survives a restart in the middle of a slot: which one was put on last (`begun`), and whether somebody chose by hand since then (`hand`, `before`) |
@@ -195,7 +200,7 @@ The core keeps the pace, fades, brightness, retries and logging. The brightness 
 | `show.json` | what the tree shows: `{ id, params, since }`, and `last`: what was on before the lights went off |
 | `effects/` | own code effects |
 | `clips/` | videos of own effects |
-| `scans/` | the videos of the phone scan and what was read from them |
+| `scans/` | the phone scan: `list.json` with the videos in order, for each video a file with what was read from it, `map.json` with the last result, and `pattern.json` with what was on before the pattern. A video itself is deleted once it is read. |
 
 ## Connection: with a server or without
 
@@ -211,6 +216,7 @@ The page never calls `fetch` for its data. `web/app/connection.js` returns an ob
 | `timetable({ on, slots, follow })` | any of them |
 | `layout()` | the tree's own layout, or null: then the page draws the living-room tree |
 | `saveClip(id, video)` | hands over a recorded video, webm or mp4 |
+| `scan` | what the phone scan asks (`web/app/panels/scan/requests.js`); null without `can.scan` |
 | `signOut()` | |
 | `setup` | there if `can.setup` is: `get()`, `search(address)`, `blink(string)`, `save({ revision, strings, wound })`; see `/api/setup` |
 
@@ -237,14 +243,14 @@ What the server answers. Bodies and answers are JSON (a body needs `Content-Type
 | `POST /api/recipe` | `{ id, name, mood, layers }` | the state, and `saved`: its id. Without the `id` of an own recipe it is a new one. If the tree shows just these layers, it goes on as the recipe. 400 if `checkRecipe` refuses it |
 | `POST /api/remove` | `{ id }` | the state. Removes a profile or recipe, also from all groups, or a group. A removed profile that plays goes on as its effect with the same settings, a recipe as `r-new` |
 | `POST /api/timetable` | `{ on, slots, follow }`, any of them | the state. The slot of this moment starts at once if it is another one now. `follow: true`: back to the timetable |
-| `POST /api/clip?id=...` | the recorded video, at most 50 MB | `{ ok: true }`. The clip of a profile goes when the profile gets other settings. The clip of a profile or recipe is at `own-clips/ID.mp4` and `own-clips/ID.jpg`, relative to the page. Clips of the built-in effects go to `web/clips`, and only if the server was started with `--film` (`npm run clips`) |
+| `POST /api/clip?id=...` | the recorded video, webm or mp4, at most 50 MB; what comes after 20 s is left out | `{ ok: true }`; 415 if it is neither, 501 without ffmpeg. The clip of a profile goes when the profile gets other settings. The clip of a profile or recipe is at `own-clips/ID.mp4` and `own-clips/ID.jpg`, relative to the page. Clips of the built-in effects go to `web/clips`, and only if the server was started with `--film` (`npm run clips`) |
 | `POST /api/password` | `{ password }`, or `null` for none | the state. Signs out everybody but who asked |
 | `POST /api/sign-out` | | `{ ok: true }` |
 | `GET /api/setup` | | `{ revision, strings, drivers, wound, measured, unmeasured }`: the entries of `strings.json` (empty before the first setup), the drivers with their `settings`, the answers about the winding or `null`, whether the layout was measured, and which strings (from 0) were not |
 | `POST /api/setup` | `{ revision, strings, wound }` | the same. Puts the strings on the tree at once. With `wound` the layout is made anew from it, without it every string keeps its points. `{ error: 'string', string, key, reason }`: string number `string` (from 0) cannot be used, because of its setting `key`, or `twice`. 409 with `now`: somebody else has saved since that `revision`; `now` is what there is |
 | `POST /api/setup/search` | `{}` or `{ address }` | `{ found: [{ driver, id, name, address, leds }], port_taken }`. `port_taken`: another program on this computer gets the answers |
 | `POST /api/setup/blink` | an entry | `{ ok: true }`. It blinks for four seconds, also if it is not saved yet. 409: it does not answer |
-| `/api/scan/...` | | the phone scan: `views`, `upload`, `remove`, `solve`, `apply`, `forget` |
+| `/api/scan/...` | | the phone scan, below |
 | `GET /api/log` | | the recent log as plain text, for a bug report: no addresses, no device ids |
 
 ```js
@@ -289,24 +295,76 @@ What the server answers. Bodies and answers are JSON (a body needs `Content-Type
 
 `detail` is `no answer`, `port taken` (another program on this computer is using these lights), `another string` (something else answers at its address), `settings` (the driver cannot use what is in `strings.json`), or a driver's own words.
 
+### The phone scan
+
+All under `/api/scan/`. Everything but `map`, `video` and `upload` answers with the scan's state.
+
+| Request | Body | What it does |
+|---|---|---|
+| `GET state` | | the state, below |
+| `GET map` | | the last result: `{ layout, seen, sides }`. `seen`: from how many directions each LED was seen; `sides`: the angles the videos were taken from |
+| `POST pattern` | `{ on, dim }` | shows the blinking pattern, or what was on before. If the layout is not for the strings there are, a generated one takes its place, marked `guessed: true` |
+| `POST video` | `{ name, size }` | announces a video. Answer: `{ id, have, piece }`; `have` is how many bytes are there already (the same video, stopped halfway), `piece` the most to send at once |
+| `POST upload?id=...&at=...` | bytes of the video from `at` on | Answer: `{ have }`. 409 with `{ error, have }` if `at` is not where the file ends: go on from `have` |
+| `POST remove` | `{ id }` or `{ all: true }` | deletes a video and what was read from it |
+| `POST settle` | `{ clockwise }` | tells a map from its mirror image, if `map.mirror` is `ask`; again to correct it |
+| `POST use` | | puts the map on the tree |
+| `POST back` | | back to the layout before; a second time, forth again |
+| `POST point` | `{ string, at, marks }` | marking by hand: string 0, 1, ... burns with one bright LED and the marks so far |
+| `POST by_hand` | `{ strings: [[marks]], clockwise, stacked, width }` | puts the layout of `markedTree` on the tree |
+
+A video is read, and the map worked out again, without being asked for. Both run in a process of their own (`scan/job.js`) at the lowest priority, one at a time; reading takes about 350 MB of memory for a minute.
+
+```js
+{
+  ffmpeg: true, system: 'linux',       // false: it is missing (null: not looked yet)
+  leds: [200, 200], cycle_s: 6,        // LEDs on each string, and how long the pattern takes
+  wound: { from: 'top' },              // what the owner said when setting up the lights, or null: not asked again here
+  pattern: false,                      // whether it is on
+  videos: [{
+    id, name, size, have,
+    state: 'ready',                    // 'sending', 'waiting', 'reading', 'ready', 'failed'
+    progress: 0,                       // while it is read, 0 to 1
+    read: 214,                         // LEDs read from it
+    problem: null,                     // what was wrong with it, one of the words below
+  }],
+  solving: null,                       // while the map is worked out, 0 to 1
+  map: {                               // null: none yet
+    id, old: false, used: false,       // old: a better one is on its way; used: it is on the tree
+    mirror: null,                      // 'ask': it may as well be its mirror image; 'told': somebody said which one it is
+    poor: false,                       // the videos do not fit together: only a rough guess
+    well: 280, once: 90, guessed: 30,  // LEDs seen from two directions or more, from one, from none
+    turns: 7.6, clockwise: false,
+  },
+  next: 'left',                        // where to film from: 'front', 'left', 'right', 'between', or 'enough'
+  before: true,                        // there is a layout to go back to
+}
+```
+
+`problem` of a video is `shaky`, `bright_room`, `too_bright` (the lights are white blobs), `too_close`, `too_far`, `short`, `few`, `other_lights` (the strings have changed since), `no_lights`, `no_video`, `no_space` or `failed`. A refused video has `no_video`, `too_large` (1 GB), `too_many` (12) or `no_space` as its `error`.
+
 ## Videos of the shows
 
 The page records its own 3D picture (`web/app/film.js`), so it needs no program and works in Docker too. The server's ffmpeg makes the video small. A show without a video has a card drawn from the effect itself (`web/app/drawn.js`).
 
-`npm run clips` films all built-in effects with a hidden Chrome, `npm run clips -- candles sea@12` only some, from that second on. It starts a server of its own that touches no lights.
+`npm run clips` films all built-in effects with a hidden Chrome, `npm run clips -- candles sea@12` only some, from that second on. It starts a server of its own that touches no lights. `npm run pictures` takes the pictures of the README the same way (`tools/chrome.js`).
 
 ## Panel
 
 A file in `web/app/panels/` that exports `title` (a text key) and `open(box, { connection, view, page, t })`; it returns a function that closes it. A line in `web/app/panels.js` puts it into the menu and says which ability of the connection it needs. The panel opens beside the 3D tree, in place of the cards.
 
 - `view` is the 3D tree: `view.play(effect, params)` blends into an effect on the screen only, `view.setLayout(layout)` puts up another tree, any number of strings and LEDs.
-- `page` is what plays: `page.title(id)` is its name for people. `page.current()` gives `{ id, effect, base, params }` (`base` is what a profile changes of the effect, `params` what was tuned on top), `page.play(id, params)` and `page.change(params)` show it on the screen, and on the real tree unless the person chose "only here". `page.watch(tell)` calls `tell(show)` when something else starts, and returns a function that ends it. `page.leave()` closes the panel. An open panel is a step in the browser's history, so "back" closes it too.
+- `page` is what plays: `page.title(id)` is its name for people. `page.current()` gives `{ id, effect, base, params }` (`base` is what a profile changes of the effect, `params` what was tuned on top), `page.play(id, params)` and `page.change(params)` show it on the screen, and on the real tree unless the person chose "only here". `page.watch(tell)` calls `tell(show)` when something else starts, and returns a function that ends it. `page.leave()` closes the panel, `page.open(id)` opens another in its place. An open panel is a step in the browser's history, so "back" closes it too.
 - `page.state()` is what the connection last said, and `page.listen(tell)` calls `tell(state)` whenever it says something, until its function is called.
 - `web/app/dom.js` has the buttons, sliders and switches.
 
 ## Texts
 
 `t('setup.search')` looks up `search` in `web/locales/<language>/setup.js`. One file per panel, `ui.js`, `lights.js`, `groups.js` and `profiles.js` for the page and `tuning.js` for the names of the effects' settings: a parameter `burn_min_s` is the name `burn_min` in the unit `s`. A parameter without a name there is shown by its own. English is complete and is the fallback. A new language is a folder and a line in `web/app/i18n.js`; the tests find what is missing, left over, or written straight into the page.
+
+## Documents
+
+What people need who use the program is in English and Hungarian: `install.md` and `install.hu.md`, built alike and linked to each other. What only programmers read is in English. `tests/docs.test.js` finds missing twins, different headings and links that lead nowhere.
 
 ## Tests
 

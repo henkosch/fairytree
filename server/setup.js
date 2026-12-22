@@ -12,10 +12,11 @@ const MOST_STRINGS = 50, MOST_LEDS = 2000, MOST_LEDS_TOGETHER = 5000;
 const SEARCH_MS = 3000, ASK_MS = 1500, BLINK_S = 4;
 
 const isAddress = a => typeof a === 'string' && /^[\w.:-]{1,100}$/.test(a);
-/** What a person can say about how the strings are wound: the settings of naturalTree. */
+/** What a person can say about how the strings are wound: the settings of
+ * naturalTree. What they did not say about the direction the scan asks later. */
 function tidyWound(wound) {
   const { turns, from, clockwise, stacked } = wound || {};
-  return { ...(turns >= 1 && turns <= 60 ? { turns } : {}), from: from === 'top' ? 'top' : 'bottom', clockwise: clockwise === true, stacked: stacked === true };
+  return { ...(turns >= 1 && turns <= 60 ? { turns } : {}), from: from === 'top' ? 'top' : 'bottom', stacked: stacked === true, ...(typeof clockwise === 'boolean' ? { clockwise } : {}) };
 }
 
 /** Answers /api/setup and /api/setup/ACTION.

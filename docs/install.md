@@ -1,6 +1,6 @@
 # Installation
 
-Magyarul: [install.hu.md](install.hu.md)
+[Magyarul](install.hu.md)
 
 The program runs on a computer at home that stays on while the tree should shine: a PC, a Mac, a Raspberry Pi. Phones and other computers open its page in their browser. It sends nothing to the internet and needs no account.
 

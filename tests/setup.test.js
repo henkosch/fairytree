@@ -39,7 +39,7 @@ test('the search finds the lights, and one can be made to blink', { timeout: 120
 test('saving puts the strings on the tree at once, with a tree wound like theirs', { timeout: 120000 }, async () => {
   const answer = await save({ strings: [entry(one, ' Low '), entry(two)], wound: { from: 'top', turns: 5, clockwise: true, junk: 1 } });
   assert.equal(answer.status, 200);
-  assert.deepEqual(answer.wound, { turns: 5, from: 'top', clockwise: true, stacked: false });
+  assert.deepEqual(answer.wound, { turns: 5, from: 'top', stacked: false, clockwise: true });
   assert.deepEqual([answer.strings[0].name, answer.measured], ['Low', false]);
   await eventually('both play', () => lamps.every(flowing), 10000);
   const state = await tree.playing();
@@ -103,6 +103,27 @@ test('a measured string keeps its own points in any order, and a new one gets a 
   assert.deepEqual([answer.measured, answer.unmeasured], [true, [1]]);
   assert.equal((await lows())[0], 0);
   assert.deepEqual((await tree.playing()).strings.map(s => s.points), [200, 60]);
+});
+
+test('the scan knows what was said here, and videos of another order do not count', { timeout: 120000 }, async () => {
+  const scan = async () => (await fetch(tree.url + 'api/scan/state')).json();
+  assert.equal((await save({ strings: [entry(one), entry(two)], wound: { from: 'top', clockwise: true, stacked: true } })).status, 200);
+  assert.deepEqual((await scan()).wound, { from: 'top', stacked: true, clockwise: true });
+  assert.deepEqual((await save({ strings: [entry(one), entry(two)], wound: { from: 'top' } })).wound, { from: 'top', stacked: false }, 'what was not said is not made up');
+  const { id } = await tree.post('scan/video', { name: 'v.mov', size: 100000 });
+  assert.equal((await save({ strings: [entry(one, 'only a name'), entry(two)] })).status, 200);
+  assert.deepEqual((await scan()).videos.map(v => v.id), [id]);
+  assert.equal((await save({ strings: [entry(two), entry(one)] })).status, 200);
+  assert.deepEqual((await scan()).videos, []);
+});
+
+test('a measured tree wound anew by mistake can be had back, for the strings as they are', { timeout: 120000 }, async () => {
+  const points = z => Array.from({ length: 200 }, (_, i) => [Math.cos(i), Math.sin(i), z + i / 200]);
+  fs.writeFileSync(path.join(DATA, 'layout.json'), JSON.stringify({ strings: [{ points: points(0) }, { points: points(5) }] }));     // two, one
+  assert.equal((await save({ strings: [entry(one), entry(two)], wound: { from: 'top' } })).measured, false);
+  await tree.post('scan/back', {});
+  assert.deepEqual((await (await fetch(tree.url + 'api/layout')).json()).strings.map(s => s.points[0][2]), [5, 0]);
+  assert.equal((await setup()).measured, true);
 });
 
 test('two people at it: the later one is told, and nothing of the first is lost', async () => {

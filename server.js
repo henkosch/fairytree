@@ -75,19 +75,28 @@ const state = () => ({
   strings: tree ? tree.state() : [], clips: ownClips(),
 });
 
-/** What the tree and the page are drawn on. */
-const layoutNow = () => layoutFor(store.read('layout'), configs);
-const scan = openScan(store, layout => { store.write('layout', layout); tree?.setLayout(layoutNow()); });
-
+/** What the tree and the page are drawn on. Without lights of our own the simulated ones follow the layout. */
+const layoutNow = () => (setUp ? layoutFor(store.read('layout'), configs) : store.read('layout'));
+const newLayout = () => tree?.setLayout(layoutNow());
+/** LEDs on each string: what the lights say, else what the layout has. */
+function ledsNow() {
+  const placed = (layoutNow() || livingRoom).strings.map(s => s.points.length);
+  return tree ? tree.state().map((s, i) => s.leds || placed[i] || 100) : placed;
+}
+const scan = openScan(store, { show, find, ledsNow, setLayout: newLayout });
 const setup = await openSetup({
   strings: () => (setUp ? configs : []), layout: () => store.read('layout'), tree: () => tree,
   async apply(strings, layout) {
+    const old = setUp ? configs : [], before = store.read('layout');
     store.write('strings', strings);
     if (layout) store.write('layout', layout);
+    // Wound anew by mistake? The scan panel can still go back to what was measured.
+    if (layout?.guessed && before && !before.guessed) store.write('layout_before', before);
+    scan.reordered(old, strings);
     setUp = strings.length > 0;
     configs = setUp ? strings : simulated();
     keepPrivate();
-    tree.setLayout(layoutNow());
+    newLayout();
     await tree.configure(configs);
   },
 });
@@ -233,7 +242,7 @@ async function answer(req, res) {
   }
   if (file === '/sign-in') { res.writeHead(303, { Location: './' }); return res.end(); }
 
-  if (file.startsWith('/api/scan/')) return scan(req, res, file.slice(10), url);
+  if (file.startsWith('/api/scan/')) return scan.answer(req, res, file.slice(10), url);
   if (/^\/api\/setup(\/|$)/.test(file)) return setup(req, res, file.slice(11));
   if (file.startsWith('/api/')) {
     const request = API[`${req.method} ${file.slice(5)}`];
@@ -280,7 +289,7 @@ let ending = false;
 for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(signal, async () => {
   if (ending) return;
   ending = true;
-  program.close(); show.close(); lights.close();
+  scan.close(); program.close(); show.close(); lights.close();
   await tree?.close();
   process.exit(0);
 });

@@ -8,7 +8,7 @@ import naturalTree from '../web/trees/natural.js';
 const USUAL_LEDS = 200;
 export const ledsOf = config => config.leds ?? USUAL_LEDS;
 /** Whether two entries mean the same lights. An id says it best: addresses change. Simulated ones have neither. */
-const sameLights = (a, b) => a.driver === b.driver && (a.id && b.id ? a.id === b.id : a.address === b.address);
+export const sameLights = (a, b) => a.driver === b.driver && (a.id && b.id ? a.id === b.id : a.address === b.address);
 
 /** Where a string probably is on a tree that was measured without it: wound
  * like the others, as high and as wide as the measured points. */

@@ -58,6 +58,10 @@ export default {
 
   done: 'Kész, indulhat!',
   saving: 'Egy pillanat…',
+  plays: 'Kész, a fádon már megy az effekt.',
+  scan_offer: 'Egyelőre csak nagyjából tudja a program, melyik égő hol van. Ha három-négy helyről lefilmezed a fát a telefonoddal, pontosan tudni fogja. Körülbelül tíz perc, és amit itt megadtál, azt nem kérdezi meg újra.',
+  scan_now: 'Felmérem most',
+  scan_later: 'Majd később',
   leds_missing: 'Hány égő van ezen a füzéren? Nem árulta el magáról.',
   wrong: 'A program így nem tudja használni ezt a füzért. Töröld, és add hozzá újra.',
   wrong_address: 'Ez nem IP-cím. Ilyesminek kell lennie: 192.0.2.7.',

@@ -1,0 +1,34 @@
+name: My lights work / do not work
+description: One minute that helps everybody with the same lights. / Egy perc, ami mindenkinek segít, akinek ugyanilyen füzére van.
+title: "Lights: "
+labels: [driver]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you! Hungarian is fine too. / Köszönjük! Magyarul is írhatsz.
+        Please leave out addresses and ids of your devices. / Az eszközeid címét és azonosítóját hagyd ki.
+  - type: input
+    id: model
+    attributes:
+      label: Which lights? / Milyen füzér?
+      description: Maker and model, for example from the box or the maker's app
+      placeholder: Govee H80C4
+    validations:
+      required: true
+  - type: dropdown
+    id: works
+    attributes:
+      label: Do they work? / Működik?
+      options:
+        - "Yes, all is well / Igen, minden jó"
+        - "Partly / Részben"
+        - "They are found, but do not show the effects / Megtalálja, de nem mutatja az effekteket"
+        - "They are not found / Nem találja meg"
+    validations:
+      required: true
+  - type: textarea
+    id: more
+    attributes:
+      label: What did you see? / Mit láttál?
+      description: How many strings and lights, wrong colours, stutter, or anything else. If something is wrong, the log from http://localhost:8765/api/log helps; it holds no addresses.

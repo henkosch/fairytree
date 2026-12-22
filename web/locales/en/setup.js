@@ -58,6 +58,10 @@ export default {
 
   done: 'Done, play!',
   saving: 'One moment…',
+  plays: 'Done: your tree is playing.',
+  scan_offer: 'So far the program only knows roughly where each light is. Film the tree with your phone from three or four places, and it knows exactly. About ten minutes, and what you said here is kept.',
+  scan_now: 'Measure it now',
+  scan_later: 'Maybe later',
   leds_missing: 'How many LEDs does this string have? It did not say.',
   wrong: 'The program cannot use this string as it is. Remove it and add it again.',
   wrong_address: 'That is no IP address. It looks like 192.0.2.7.',

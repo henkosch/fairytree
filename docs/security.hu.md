@@ -1,6 +1,6 @@
 # Biztonságban otthon
 
-In English: [security.md](security.md)
+[In English](security.md)
 
 A program otthoni hálózatra készült. **Soha ne nyisd meg közvetlenül az internet felé**, a routeren nyitott porttal: nincs felkészítve mindarra, ami ott kopogtat. Ha kívülről is el akarod érni a fádat, lépj be VPN-nel az otthoni hálózatodra (WireGuard, Tailscale, vagy ami a routeredben van).
 

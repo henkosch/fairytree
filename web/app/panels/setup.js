@@ -53,6 +53,7 @@ export function open(box, { connection, view, page, t }) {
     clearTimeout(timer);
     if (closed || !draft?.strings.length || draft.keep) return restore();
     timer = setTimeout(() => {
+      if (!draft) return;
       view.setLayout(naturalTree({ leds: draft.strings.map(s => s.leds || UNKNOWN_LEDS), ...draft.wound }));
       overlay = true;
       view.play(WIRE, {}, { at: view.seconds(), blend: 0.3 });
@@ -165,7 +166,7 @@ export function open(box, { connection, view, page, t }) {
       choice('setup.from', [['setup.from_bottom', 'bottom'], ['setup.from_top', 'top']], wound.from, v => { wound.from = v; }),
       many ? choice('setup.together', [['setup.beside', false], ['setup.stacked', true]], wound.stacked, v => { wound.stacked = v; delete wound.turns; }) : null,
       // In front of the tree, to the left is clockwise seen from above.
-      choice('setup.way', [['setup.left', true], ['setup.right', false]], wound.clockwise, v => { wound.clockwise = v; }),
+      choice('setup.way', [['setup.left', true], ['setup.right', false]], wound.clockwise ?? false, v => { wound.clockwise = v; }),
       el('label', { className: 'slider' }, el('span', {}, t(many ? (wound.stacked ? 'setup.turns_all' : 'setup.turns_each') : 'setup.turns')), shown, slider),
     ];
   }
@@ -177,9 +178,12 @@ export function open(box, { connection, view, page, t }) {
     busy = true; said = ''; draw();
     const strings = draft.strings.map(({ kind, asked, guessed, ...string }) => string);
     try {
-      await connection.setup.save({ revision: draft.revision, strings, ...(strings.length && !draft.keep ? { wound: draft.wound } : {}) });
-      draft = null; overlay = true;                     // the new layout goes up on the way out
-      page.leave();
+      const now = await connection.setup.save({ revision: draft.revision, strings, ...(strings.length && !draft.keep ? { wound: draft.wound } : {}) });
+      draft = null; overlay = true;                     // the new layout goes up
+      if (closed) return;
+      const exact = now.measured && !now.unmeasured.length;
+      if (!strings.length || exact || !connection.can.scan) return page.leave();
+      restore(); offerScan();
     } catch (e) {
       busy = false;
       if (closed) return;
@@ -188,6 +192,13 @@ export function open(box, { connection, view, page, t }) {
       if (string >= 0) { draft.strings[string].asked ||= key === 'leds'; return complain(string, WRONG[key] || 'setup.wrong'); }
       complain(-1, 'setup.no_answer');
     }
+  }
+  /** The strings play now, but only roughly in their places. A phone tells the rest. */
+  function offerScan() {
+    box.replaceChildren(el('p', { className: 'lead' }, t('setup.plays')), el('p', { className: 'note' }, t('setup.scan_offer')),
+      el('div', { className: 'row' }, button('setup.scan_now', () => page.open('scan'), 'plain main'), button('setup.scan_later', () => page.leave())));
+    box.scrollIntoView({ block: 'end' });
+    box.querySelector('button').focus({ preventScroll: true });
   }
   /** Says what is wrong where it can be put right, and goes there. */
   function complain(i, key) {
@@ -236,7 +247,7 @@ export function open(box, { connection, view, page, t }) {
   function begin(now) {
     drivers = now.drivers;
     draft = { revision: now.revision, strings: now.strings.map((s, i) => ({ ...s, guessed: now.unmeasured.includes(i) })), had: now.strings.length > 0, keep: now.measured,
-      wound: { from: 'bottom', clockwise: false, stacked: false, ...now.wound } };
+      wound: { from: 'bottom', stacked: false, ...now.wound } };
   }
 
   (async () => {

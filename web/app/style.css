@@ -100,7 +100,10 @@ h1{font-size:21px}
 #rotate i::after,.toggle i::after{content:'';position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:var(--muted);transition:transform .2s}
 #rotate[aria-checked=true] i,.toggle[aria-checked=true] i{background:var(--accent-deep);border-color:var(--accent)}
 #rotate[aria-checked=true] i::after,.toggle[aria-checked=true] i::after{transform:translateX(18px);background:#fff}
-.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(160px,45%),1fr));gap:12px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(max(125px,min(160px,45%)),1fr));gap:12px}
+/* Long words in narrow cards. */
+#chooser{container-type:inline-size}
+@container (max-width:310px){.pick b{font-size:14px;padding-inline:9px}}
 .card{overflow-wrap:anywhere;hyphens:auto;position:relative;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;content-visibility:auto;contain-intrinsic-size:auto 420px}
 .pick{border:0;background:none;padding:0;display:block;width:100%;text-align:left}
 .pick:focus-visible{outline-offset:-3px;border-radius:var(--radius)}
@@ -129,7 +132,7 @@ h1{font-size:21px}
 .tool .playing{color:var(--gold);font-weight:600;margin-bottom:12px}
 .tool .row{display:flex;flex-wrap:wrap;gap:8px}
 .plain{border:1px solid var(--line);background:var(--chip);border-radius:22px;min-height:44px;padding:0 16px;font-size:15px}
-.plain.main{background:var(--gold);border-color:var(--gold);color:var(--dark-ink);font-weight:600}
+.plain.main{background:var(--accent-deep);border-color:var(--accent);color:#fff;font-weight:600}
 .plain.sure{background:var(--accent-deep);border-color:var(--accent);color:#fff}
 .lead{margin:2px 0 14px;font-size:15px}
 .keep,.keep .row{display:contents}
@@ -178,7 +181,6 @@ summary::-webkit-details-marker{display:none}
 
 /* ---- the effect lab */
 .tool .note+.row{margin-top:12px}
-.plain.main{background:var(--accent-deep);border-color:var(--accent);color:#fff;font-weight:600}
 .labbar{position:sticky;top:calc(45svh + env(safe-area-inset-top));z-index:1;display:flex;align-items:center;gap:2px;background:var(--bg);margin:0 -12px;padding:6px 12px}
 .labbar:empty{display:none}
 .line{display:block;color:var(--warn)}

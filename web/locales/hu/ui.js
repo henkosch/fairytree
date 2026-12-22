@@ -38,7 +38,8 @@ export default {
   film_save: 'Videó mentése',
   film_sending: 'A szerver épp tömöríti …',
   film_kept: 'Mostantól ez a kártya videója: {title}.',
-  film_not_kept: 'A szerver nem tudta a kártyára tenni: ehhez ffmpeg kell neki. Innen elmentheted.',
+  film_not_kept: 'A szerver nem tudta a kártyára tenni. Próbáld meg újra, vagy mentsd el innen.',
+  film_no_ffmpeg: 'Ahhoz, hogy a kártyára kerüljön, ffmpeg kell a szervernek. Innen elmentheted.',
   film_cannot: 'Ez a böngésző nem tudja felvenni a képet. A legújabb Chrome, Edge, Safari és Firefox igen.',
 
   effects: 'Effektek',

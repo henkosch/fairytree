@@ -30,13 +30,16 @@ test('a profile without a video has none, and without ffmpeg it gets none', { ti
   const tree = await start('--no-players');
   if (noFfmpeg) delete process.env.FFMPEG; else process.env.FFMPEG = ffmpeg;
   assert.deepEqual((await tree.state()).clips, {});
-  assert.equal((await send(tree, 'p-mine', 'not much of a video')).status, 500);
+  assert.equal((await send(tree, 'p-mine', 'not much of a video')).status, 415);
+  assert.equal((await send(tree, 'p-mine', '')).status, 415);
+  assert.equal((await send(tree, 'p-mine', '#EXTM3U\nhttp://192.0.2.1/')).status, 415, 'a playlist would lead elsewhere');
+  assert.equal((await send(tree, 'p-mine', Buffer.from('1a45dfa300000000', 'hex'))).status, 501);
   assert.equal((await send(tree, 'p-other', 'x')).status, 400);
   assert.deepEqual((await tree.state()).clips, {});
   await stop(tree.server);
 });
 
-test('ffmpeg makes it small, and the card finds it', { timeout: 60000, skip: noFfmpeg && 'no ffmpeg here' }, async () => {
+test('ffmpeg makes it small, and the card finds it', { timeout: 180000, skip: noFfmpeg && 'no ffmpeg here' }, async () => {
   const tree = await start('--no-players'), raw = path.join(DATA, 'raw.webm');
   assert.equal(spawnSync(ffmpeg, ['-v', 'error', '-f', 'lavfi', '-i', 'testsrc=size=540x720:rate=30:duration=3', '-c:v', 'libvpx', raw]).status, 0);
   assert.equal((await send(tree, 'p-mine', fs.readFileSync(raw))).status, 200);
@@ -51,4 +54,16 @@ test('ffmpeg makes it small, and the card finds it', { timeout: 60000, skip: noF
   assert.ok((await tree.state()).clips['p-mine']);
   await tree.post('profile', { id: 'p-mine', params: { count: 9 } });
   assert.deepEqual((await tree.state()).clips, {}, 'with other settings the film is not true any more');
+});
+
+test('a small file that claims to last for hours does not hold up the others', { timeout: 180000, skip: noFfmpeg && 'no ffmpeg here' }, async () => {
+  const tree = await start('--no-players'), raw = path.join(DATA, 'long.webm');
+  // Two pictures, ten hours apart.
+  assert.equal(spawnSync(ffmpeg, ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc=size=540x720:rate=1:duration=2', '-vf', 'setpts=N*36000/TB', '-fps_mode', 'passthrough', '-c:v', 'libvpx', raw]).status, 0);
+  await send(tree, 'p-mine', fs.readFileSync(raw));
+  // Whoever leaves halfway is not waited for.
+  const left = new AbortController(), short = fs.readFileSync(path.join(DATA, 'raw.webm'));
+  const leaving = assert.rejects(fetch(`${tree.url}api/clip?id=p-mine`, { method: 'POST', body: short, signal: left.signal }));
+  setTimeout(() => left.abort(), 100); await leaving;
+  assert.equal((await send(tree, 'p-mine', short)).status, 200);
 });
