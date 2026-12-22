@@ -102,6 +102,41 @@ test('without a timetable the favourites take turns as ever, and do not repeat t
   assert.equal(tree.by().by_hand, false);
 });
 
+test('"next" takes the next one of the group at once, with a full turn', () => {
+  const tree = made(), first = tree.id();
+  assert.equal(tree.program.next(), false, 'nobody takes turns');
+  assert.equal(tree.id(), first);
+  tree.program.setRotation(true);
+  tree.pass(100e3);
+  const seen = [tree.id()];
+  for (let i = 0; i < 6; i++) { assert.ok(tree.program.next()); assert.ok(tree.in('favourites') && !seen.slice(-2).includes(tree.id())); seen.push(tree.id()); }
+  const { next_s: left, by_timetable: planned } = tree.program.state();
+  assert.ok(left >= 120 && !planned);
+  tree.pass(110e3);
+  assert.equal(tree.id(), seen.at(-1));
+  tree.program.switchOff(); tree.program.next();
+  assert.notEqual(tree.id(), null, 'who asks for the next one wants to see it');
+});
+
+test('one step back while a group takes turns: it gets a full turn, then the group goes on', () => {
+  const tree = made();
+  tree.program.setTimetable({ slots: day });
+  assert.ok(tree.program.state().by_timetable);
+  tree.program.pick('storm', {}, { goOn: true });
+  assert.deepEqual([tree.id(), tree.by().by_hand, tree.program.state().rotate], ['storm', false, true]);
+  tree.pass(5 * MINUTE);
+  assert.ok(tree.in('favourites'), 'the slot goes on');
+  tree.program.next();
+  assert.ok(tree.in('favourites') && !tree.by().by_hand);
+  // Chosen by hand it stays, as ever, and then there is no group to go on.
+  tree.program.pick('storm', {});
+  tree.program.pick('snow', {}, { goOn: true });
+  tree.pass(HOUR);
+  assert.deepEqual([tree.id(), tree.by().by_hand, tree.program.state().by_timetable], ['snow', true, false]);
+  tree.program.setRotation(true, 'g-calm');
+  assert.deepEqual([tree.program.state().rotate, tree.program.state().by_timetable], [true, false]);
+});
+
 test('whose turn is next', () => {
   assert.equal(nextOf([], []), null);
   assert.equal(nextOf(['a'], ['a']), 'a');

@@ -7,7 +7,6 @@ export default {
   on_tree: 'On the tree',
   on_tree_now: 'On the tree now: {title}',
   tree_dark: 'The lights on the tree are off',
-  taking_turns: 'Taking turns: {group}',
   something_else: 'something of your own',
   own_effect: 'Your own, from the effect lab.',
   own_code: 'Your own, from the folder data/effects.',

@@ -106,7 +106,12 @@ export function open(box, { connection, view, page, t, wish }) {
     if (change) { editor.change(change, { silent: true }); work.text = editor.text(); if (isLive) live.text = lastGood = work.text; }
     keepSoon(); drawBar(); page.borrow(guest);
   }
-  const guest = { name: () => work.name || t('code.unnamed'), link, tune() { tab = 'settings'; drawTab(); if (narrow()) side.scrollIntoView({ block: 'start' }); } };
+  const guest = {
+    name: () => work.name || t('code.unnamed'), link,
+    // For going back to it, and from there to here again (../playing.js). The steps of the tutorial are one.
+    step: () => (live ? { work: work.lesson ? 'lessons' : work.key, lesson: !!work.lesson, name: work.name, text: live.text } : null),
+    again() { page.borrow(guest); if (live && !moved) view.play(live.stream.effect, {}, { at: view.seconds(), blend: 0.3 }); else { moved = false; run(); } },
+    tune() { tab = 'settings'; drawTab(); if (narrow()) side.scrollIntoView({ block: 'start' }); } };
   function stop() {
     turn++; clearTimeout(soon);
     trying?.close(); live?.box.close(); trying = live = null;
@@ -513,14 +518,15 @@ export function open(box, { connection, view, page, t, wish }) {
   field.addEventListener('focusin', () => document.body.classList.toggle('typing', matchMedia('(pointer: coarse)').matches));
   field.addEventListener('focusout', () => document.body.classList.remove('typing'));
   // Another tree in the picture: the same goes on there, from the same moment. Nothing of the text is touched.
-  let moving = 0;
+  let moving = 0, moved = false;     // `moved`: it was not on the screen then, and is worked out for the tree before
   const untree = page.onTree(() => {
     clearTimeout(moving);
     moving = setTimeout(async () => {
       const own = await page.layout();
       if (closed || !editor) return;
       write(); layout = own; leds = layout.strings.map(s => s.points.length);
-      if (live) comeBack(view.seconds());
+      moved = page.borrowing() !== guest;
+      if (live && !moved) comeBack(view.seconds());
     }, 200);
   });
   let mayFlash = page.state()?.flashing !== false;

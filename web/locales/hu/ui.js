@@ -7,7 +7,6 @@ export default {
   on_tree: 'A fán',
   on_tree_now: 'A fán most: {title}',
   tree_dark: 'A fán most ki vannak kapcsolva a fények',
-  taking_turns: 'Váltják egymást: {group}',
   own_effect: 'Saját effekt az Effektműhelyből.',
   own_code: 'Saját effekt a data/effects mappából.',
   broken: 'A data/effects mappában a(z) {file} nem használható: {message}',

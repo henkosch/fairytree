@@ -13,6 +13,7 @@ Ez az útmutató a kezelőfelület funkcióit mutatja be. A program telepítés�
 A felület bármelyik, ugyanazon a hálózaton lévő telefonról vagy számítógépről megnyitható a böngészőben, a `http://CÍM:8765` címen. A `CÍM` annak a gépnek a címe, amelyen a program fut; indításkor a program ki is írja.
 
 - **3D-s fa.** Azt mutatja, ami a valódi fán megy. Húzással forgatható, görgővel vagy két ujjal nagyítható. Telefonon a képernyő tetején marad, széles képernyőn bal oldalt.
+- **‹ és ›** a futó effekt neve mellett: vissza az előző effekthez, illetve előre. Amin éppen dolgozol, az egy lépésnek számít, akármennyit változtatsz rajta. Az utolsó után a **›** a következő kártyára lép. A visszalépés a valódi fán is látszik, kivéve, ha a **Csak itt** van bekapcsolva.
 - **Gombok a képen:** a képernyőn látható fa kiválasztása, videó készítése, szünet és teljes képernyő. A szünet csak a képernyőn látható fát állítja meg, a valódit nem.
 - **Be és Fényerő:** az egész fára vonatkozik. A változás lágy átmenettel történik.
 - **Szűrők:** Mind, Nyugis, Bulis, Éjszakai és Kedvencek (a csillag).
@@ -96,6 +97,8 @@ A kártya csillagával az effekt a **Kedvencek** közé kerül. A Kedvencek mell
 Egy effekt több csoportban is szerepelhet.
 
 **Váltakozás:** ha a kártyák fölött egy csoport van kiválasztva, a **Váltakozás** kapcsolóval a csoport effektjei két-három percenként véletlenszerű sorrendben váltják egymást. Ha közben te választasz egy effektet, az is ennyi ideig marad a fán. Legalább két effekt kell hozzá.
+
+Amíg egy csoport effektjei váltják egymást, a futó effekt neve alatt ott a csoport neve és az, hogy mennyi idő van hátra a váltásig. A **›** azonnal a következőre ugrik, a csoport nevére koppintva megjelennek az effektjei, az **×** pedig kikapcsolja a váltakozást: az marad, ami éppen megy. Ha az időzítés szerint váltakoznak, a sor ezt is jelzi, és az **×** az időzítés következő időpontjáig érvényes.
 
 ## Időzítés
 
