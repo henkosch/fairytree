@@ -55,7 +55,7 @@ const deleted = new Set();       // the keys of those that are not to be gone on
 export function receive(word) { received = word; }
 
 export function open(box, { connection, view, page, t }) {
-  const before = left;
+  const before = left, opened = language();        // when it is closed, the page may speak another one already
   let work = left?.work ?? null, tab = left?.tab ?? 'lessons';
   let editor = null, source = null, meaning = null, sentences = {}, layout = null, leds = [], closed = false;
   let live = null;                 // what is on the screen: { text, box, stream, made, tuned }
@@ -498,7 +498,7 @@ export function open(box, { connection, view, page, t }) {
     removeEventListener('pagehide', keepNow); unlisten();
     trying?.close(); live?.box.close(); checking?.close();
     wentWell();
-    if (work) left = { work, tab, good: lastGood, editing: editor?.close() ?? before?.editing, language: language(), seconds: live ? view.seconds() : before?.seconds ?? 0 };
+    if (work) left = { work, tab, good: lastGood, editing: editor?.close() ?? before?.editing, language: opened, seconds: live ? view.seconds() : before?.seconds ?? 0 };
     page.borrow(null); document.body.classList.remove('typing');
     style.remove();
   };

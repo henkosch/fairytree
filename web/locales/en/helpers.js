@@ -143,7 +143,7 @@ export default {
     'number': 'The number of the light. Each has another one.',
     'index': 'Which one in the list it is: 0, 1, 2 ...',
     'const': 'Gives a value a name. It stays the same until the picture is finished.',
-    '=>': 'A short function: on the left what it gets, on the right what it gives. (height) => ... gets the height of a light and gives its colour.',
+    '=>': 'A short function. What it gets stands to the left of the arrow, what it gives to the right.',
     '**': 'To the power of: level ** 3 is level * level * level.',
     '%': 'The remainder of a division: 7 % 5 is 2.',
     'spread': 'Puts all elements of a list here: [...colour] is a copy of the colour.',
@@ -168,8 +168,13 @@ export default {
   setting: 'A setting of yours. It stands in defaults, and it can be changed under "Settings".',
   endings: { s: 'The ending _s means seconds.', leds: 'The ending _leds means light spacings: 1 is the distance between two lights on the wire.' },
 
-  /** Names that only the tutorial uses, in the order in which they come. */
+  /** Names that only the tutorial uses, and what it says about others in its own words. */
   lesson: {
+    paintBy: 'Asks for the colour of each light and makes the picture of them. The short function can get four things about a light; they come in steps 2 and 4.',
+    settings: 'The settings of the effect; step 7 is about them. The functions need them, too: pass them on as they are.',
+    noise: 'Smooth chance between 0 and 1. The first number can be any: another one wanders in another way. The second says how far it has come: here the time.',
+    onSurface: 'A point on the branches. The first number is the direction: 0 to 6.28 is one turn. The second is the height: 0 to 27.',
+    glow: 'Paints a soft, round light into the picture. It needs, in this order: the picture, the list of the lights, the point, the size, the colour and the strength.',
     level: 'A name for the brightness that is worked out here: 0 is dark, 1 is full.',
     pace: 'How fast this light changes. Each has its own.',
     picture: 'The picture that is painted: a colour for each light.',

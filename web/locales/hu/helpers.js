@@ -138,7 +138,7 @@ export default {
     'number': 'A fény sorszáma. Mindegyiké más.',
     'index': 'Hányadik a listában: 0, 1, 2 ...',
     'const': 'Nevet ad egy értéknek. A kép elkészültéig nem változik.',
-    '=>': 'Rövid függvény: bal oldalán az áll, amit kap, jobb oldalán az, amit visszaad. A (height) => ... megkapja egy fény magasságát, és a színét adja vissza.',
+    '=>': 'Rövid függvény. A nyíl bal oldalán az áll, amit kap, jobb oldalán az, amit visszaad.',
     '**': 'Hatványozás: a level ** 3 ugyanaz, mint level * level * level.',
     '%': 'Az osztás maradéka: 7 % 5 az 2.',
     'spread': 'Egy lista minden elemét ide teszi: a [...colour] a szín másolata.',
@@ -164,6 +164,11 @@ export default {
   endings: { s: 'Az _s végződés másodpercet jelent.', leds: 'A _leds végződés fénynyi távolságot jelent: 1 két szomszédos fény távolsága a vezetéken.' },
 
   lesson: {
+    paintBy: 'Minden fényhez egy színt kér, és ezekből készíti el a képet. A rövid függvény négy dolgot kaphat egy fényről; ezek a 2. és a 4. lépésben jönnek.',
+    settings: 'Az effekt beállításai; ezekről a 7. lépés szól. A függvényeknek is kell: változtatás nélkül add tovább.',
+    noise: 'Folyamatos véletlen 0 és 1 között. Az első szám bármi lehet: másik számmal másképp vándorol. A második azt mondja meg, hol tart: itt az idő.',
+    onSurface: 'Egy pont az ágakon. Az első szám az irány: 0 és 6.28 között egy teljes kör. A második a magasság: 0 és 27 között.',
+    glow: 'Lágy szélű, kerek fényt fest a képre. Sorban ezek kellenek neki: a kép, a fények listája, a pont, a méret, a szín és az erő.',
     level: 'Az itt kiszámolt fényerő neve: 0 a sötét, 1 a teljes.',
     pace: 'Milyen gyorsan változik ez a fény. Mindegyiké más.',
     picture: 'A kép, amelyre festünk: minden fényhez egy szín.',

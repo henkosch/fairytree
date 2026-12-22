@@ -325,7 +325,7 @@ Read [docs/architecture.md](docs/architecture.md) first: the contracts between t
 - Code in `web/effects`, `web/trees` and parts of `web/app` runs in the browser and in Node: no `fs`, no `document` there.
 - Whatever people read is in `web/locales`, English and Hungarian, never in the code. If you do not write good Hungarian, say so in the pull request.
 - Documents for people have a Hungarian twin (`.hu.md`) with the same headings.
-- A new helper needs a line in the table above, a place in `web/app/panels/code/lists.js` and a sentence in `web/locales/*/code.js`.
+- A new helper needs a line in the table above, with the same arguments an entry in `web/app/panels/code/lists.js`, and its words in `web/locales/*/helpers.js`. The tests say what is missing.
 - An effect that comes with the program is a file in a folder of `web/effects`, a line in `web/effects/index.js`, its texts, `node tests/frames.js NAME` and `node tools/flashing.js NAME` to record what it draws, and `npm run clips -- NAME` for its video.
 - Add tests for what you build. `npm test` needs no lights and no internet, and has to pass. `npm run privacy` looks for addresses and device ids: nothing private belongs into the repository.
 - Try it for real before you call it done: `node server.js --no-players`, and look at the page at the width of a phone too.

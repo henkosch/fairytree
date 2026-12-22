@@ -16,13 +16,13 @@ export function signature(name, t, k = -1) {
 const keyOf = name => (name === '...' ? 'spread' : name);
 /** What a word means, as one sentence; null if nobody says. `inLesson` knows those of the tutorial, too. */
 export function sentenceFor(name, t, has, inLesson = false) {
-  for (const key of [`helpers.helpers.${name}.text`, `helpers.words.${keyOf(name)}`, ...(name.startsWith('Math.') ? [`helpers.math.${name.slice(5)}`] : []), ...(inLesson ? [`helpers.lesson.${name}`] : [])]) if (has(key)) return t(key);
+  for (const key of [...(inLesson ? [`helpers.lesson.${name}`] : []), `helpers.helpers.${name}.text`, `helpers.words.${keyOf(name)}`, ...(name.startsWith('Math.') ? [`helpers.math.${name.slice(5)}`] : [])]) if (has(key)) return t(key);
   return null;
 }
 /** What stands at a place (meaning.js) as { head, text }, both ready to be shown, or null. */
 export function lineFor(found, { t, has, written: asWritten, value, inLesson }) {
   if (!found) return null;
-  if (found.kind === 'helper') return { head: signature(found.name, t), text: sentenceFor(found.name, t, has) };
+  if (found.kind === 'helper') return { head: signature(found.name, t), text: sentenceFor(found.name, t, has, inLesson) };
   const code = el('code', {}, found.kind === 'math' ? 'Math.' + found.name : asWritten);
   if (found.kind === 'setting') {
     const [, ending] = /_(s|leds)$/.exec(found.name) ?? [], own = inLesson && has(`helpers.lesson.${found.name}`);
