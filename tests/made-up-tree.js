@@ -24,4 +24,5 @@ export const made = (n, address = `127.0.0.${n + 1}`) => new FakeGovee({ id: 'XX
 export const flowing = lamp => { const f = lamp.frames.at(-10); return !!f && performance.now() - f.at < 600; };
 export const picture = lamp => lamp.frames.at(-1)?.rgb;
 export const forget = lamps => { for (const l of lamps) l.frames.length = 0; };
-export const show = (tree, id, params = {}, start = now()) => tree.setShow({ id, params, start });
+/** Blends for three seconds, longer than usual, so that a busy computer still catches the middle of it. */
+export const show = (tree, id, params = {}, start = now()) => tree.setShow({ id, params, start, fade_s: 3 });

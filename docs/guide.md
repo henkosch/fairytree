@@ -33,7 +33,7 @@ Everybody controls the same tree. When somebody else changes the effect, your sc
 
 ## Choosing an effect
 
-Tap a card. The tree fades to the new effect in about three seconds.
+Tap a card. The tree fades to the new effect in about a second.
 
 Once real lights are set up, a switch appears:
 

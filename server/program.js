@@ -14,7 +14,7 @@ import { FIRST } from './show.js';
 import { cleanSlots, slotAt } from './timetable.js';
 
 const TURN_S = 150;                  // how long a favourite is on; each time up to a fifth more or less
-const SOFT_S = 15, FADE_S = 3;       // from one show to the next: for night lights and by the timetable, or in the evening
+const SOFT_S = 15, FADE_S = 1;       // from one show to the next: for night lights and by the timetable, or in the evening
 const DIM = 40;                      // up to this brightness it is a quiet hour
 /** A clock that is set back a little must not bring the slot before back for a moment. */
 const CORRECTION_MS = 10 * 60e3;
