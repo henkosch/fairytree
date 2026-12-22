@@ -2,9 +2,9 @@
  * and tries it on the real tree (server/live.js). They come numbered, 30 for each
  * second since `start` on our clock, and ahead of time, so a slow Wi-Fi is not
  * seen. The clock alone says which one is due: that keeps the strings in step.
- * When the next one is late the last one stays.
+ * When the next one is late the last one stays, and what comes after it blends in.
  */
-const FPS = 30, IN_S = 1, OUT_S = 1;
+const FPS = 30, IN_S = 1, OUT_S = 1, BRIDGE_S = 1;
 const BLACK = [0, 0, 0];
 const soft = w => { const v = Math.min(1, Math.max(0, w)); return v * v * (3 - 2 * v); };
 const mix = (a, b, w) => Math.round(a + (b - a) * w);
@@ -12,6 +12,7 @@ const mix = (a, b, w) => Math.round(a + (b - a) * w);
 export function openLive() {
   let start = null, end = Infinity;      // on our clock; `end` is when it begins to fade out
   let pictures = [];                     // { number, rgb }, the first is the one that is shown
+  let stood = null;                      // the picture that had to stay on for too long, and until when: { picture, at }
 
   const drop = t => { while (pictures[1]?.number <= (t - start) * FPS + 1e-3) pictures.shift(); };
   /** How much of it is seen, 0..1. */
@@ -25,18 +26,23 @@ export function openLive() {
   function pictureAt(t) {
     drop(t);
     const [now, next] = pictures, w = next ? Math.max(0, ((t - start) * FPS - now.number) / (next.number - now.number)) : 0;
-    return Array.from({ length: now.rgb.length / 3 }, (_, i) => [0, 1, 2].map(c => mix(now.rgb[3 * i + c], next ? next.rgb[3 * i + c] : 0, w)));
+    const due = Array.from({ length: now.rgb.length / 3 }, (_, i) => [0, 1, 2].map(c => mix(now.rgb[3 * i + c], next ? next.rgb[3 * i + c] : 0, w)));
+    if (!stood) return due;
+    const { picture, at } = stood, back = (t - at) / BRIDGE_S;
+    if (back >= 1) { stood = null; return due; }
+    return due.map((px, i) => px.map((v, c) => mix(picture[i][c], v, back)));
   }
   return {
     /** It begins, or it ends: { start, end }. */
     set(next) {
-      if (next.start !== start) { start = next.start; pictures = []; }
+      if (next.start !== start) { start = next.start; pictures = []; stood = null; }
       end = next.end ?? Infinity;
     },
     /** Pictures from number `from` on, one after the other: `rgb` holds r, g, b of each of the string's LEDs in the layout. */
     add({ from, leds, rgb }, t) {
       if (start === null) return;
       const all = Buffer.from(rgb, 'base64'), size = 3 * leds;
+      if (pictures.length && pictures.at(-1).number < Math.floor((t - start) * FPS)) stood = { picture: pictureAt(t), at: t };
       for (let k = 0; k * size < all.length; k++) pictures.push({ number: from + k, rgb: all.subarray(k * size, (k + 1) * size) });
       drop(t);                             // also while nothing is played, or they would pile up
     },

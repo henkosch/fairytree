@@ -63,8 +63,8 @@ test('a player shows the picture that is due, the last one when the next is late
   assert.ok(live.covers(12));
   assert.equal(red(12 + 1 / 60), 190, 'between two pictures, for lights with another pace');
   assert.equal(red(40), 220, 'the last one stays');
-  live.add({ from: 1000, ...grey(50) }, 40);
-  assert.ok(red(41) < 220 && red(41) > 50, 'a gap is bridged');
+  live.add({ from: 1000, ...grey(50) }, 45);
+  assert.deepEqual([red(45), red(45.5), red(46)], [220, 135, 50], 'and what comes after it does not jump');
   live.set({ start: 10, end: 50 });
   assert.equal(red(50), 50);
   assert.ok(red(50.5) === 30 && red(51.1) === 10 && !live.on);
