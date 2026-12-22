@@ -33,7 +33,7 @@ Mást nem kell telepíteni, a program nem használ csomagokat. A `--no-players` 
 - Ha olyan leíráson változtatsz, amelynek angol és magyar változata is van, mindkettőt írd át. Ha az egyik nyelven nem megy, jelezd a pull requestben, és valaki segít.
 - Semmi személyes ne kerüljön a tárolóba: az `npm run privacy` megkeresi a címeket és az eszközazonosítókat.
 
-Ha a változtatásodtól másképp néz ki az oldal, az `npm run pictures` újra elkészíti a README képeit, az `npm run clips` pedig a kártyák videóit.
+Ha a változtatásodtól másképp néz ki az oldal, az `npm run pictures` újra elkészíti a README és a felhasználói útmutató képeit, az `npm run clips` pedig a kártyák videóit.
 
 ## Légy kedves
 

@@ -24,7 +24,8 @@ export function needHelpers() {
 }
 
 /** Opens Chrome and hands `work` what it needs: open(address, size) gives a page
- * with run(script), wait(script) until it is true, and shot(file). */
+ * with run(script), wait(script) until it is true, and shot(file). `size.before`
+ * is a script that runs before the page's own. */
 export async function withChrome(work) {
   // Always the same profile: making a new one costs a hundred thousand small
   // files, and on a slow disk everything else on the computer waits for them.
@@ -54,7 +55,7 @@ export async function withChrome(work) {
   }
 }
 
-async function openPage(port, address, { width = 700, height = 900, sharp = 1, phone = false, language = 'en' } = {}) {
+async function openPage(port, address, { width = 700, height = 900, sharp = 1, phone = false, language = 'en', before = '' } = {}) {
   const tab = await (await fetch(`http://127.0.0.1:${port}/json/new?about:blank`, { method: 'PUT' })).json();
   const ws = new WebSocket(tab.webSocketDebuggerUrl);
   await new Promise((res, rej) => { ws.onopen = res; ws.onerror = rej; });
@@ -64,7 +65,7 @@ async function openPage(port, address, { width = 700, height = 900, sharp = 1, p
   const ask = (method, params) => new Promise((res, rej) => { waiting.set(++n, m => (m.error ? rej(new Error(m.error.message)) : res(m.result))); ws.send(JSON.stringify({ id: n, method, params })); });
   await ask('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: sharp, mobile: phone });
   await ask('Page.enable');
-  await ask('Page.addScriptToEvaluateOnNewDocument', { source: `try { localStorage.setItem('magic-fairy-tree', '{"language":"${language}"}') } catch (e) {}` });
+  await ask('Page.addScriptToEvaluateOnNewDocument', { source: `try { localStorage.setItem('magic-fairy-tree', '{"language":"${language}"}') } catch (e) {}\n${before}` });
   await ask('Page.navigate', { url: address });
   await ask('Page.bringToFront');         // a tab behind another one draws nothing
   const page = {
@@ -78,7 +79,8 @@ async function openPage(port, address, { width = 700, height = 900, sharp = 1, p
       throw new Error('waited in vain for ' + expression);
     },
     async shot(file) { fs.writeFileSync(file, Buffer.from((await ask('Page.captureScreenshot', { format: 'png' })).data, 'base64')); },
-    close: () => ask('Page.close'),
+    // A tab that closes may be gone before it answers.
+    close: () => Promise.race([ask('Page.close'), new Promise(res => { ws.onclose = res; })]),
   };
   return page;
 }

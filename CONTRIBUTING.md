@@ -33,7 +33,7 @@ There is nothing to install: the program uses no packages. With `--no-players` i
 - If you change a document that has a Hungarian twin (`.hu.md`) and do not speak Hungarian, say so in the pull request, and somebody will help.
 - Nothing private belongs into the repository: `npm run privacy` looks for addresses and device ids.
 
-If the page looks different afterwards, `npm run pictures` takes the pictures of the README again, and `npm run clips` the videos on the cards.
+If the page looks different afterwards, `npm run pictures` takes the pictures of the README and the user guide again, and `npm run clips` the videos on the cards.
 
 ## Be kind
 
