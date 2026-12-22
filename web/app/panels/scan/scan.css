@@ -27,6 +27,6 @@
 .scan-once{--dot:#ff9600}
 .scan-guessed{--dot:#ff1428}
 .scan-legend+*+.row,.tool .note+.row{margin-top:10px}
-.scan-told{align-items:center;margin-top:10px}
+.scan-told{align-items:center;margin-block:10px}
 .scan-videos+.plain{margin-top:10px}
 .scan-choice{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 14px;margin:12px 0;font-size:15px}

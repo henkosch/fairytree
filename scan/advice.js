@@ -25,7 +25,7 @@ export function whereNext(sides, layout, seen) {
   if (!taken.length) return 'front';
   // Three places well apart put nearly every light within a quarter of a spacing, and more hardly help.
   const apart = taken.filter((side, i) => !i || side - taken[i - 1] > quarter / 9).length, unseen = seen.filter(n => !n).length / seen.length;
-  if (apart >= 3 && taken.at(-1) - taken[0] > 0.75 * quarter && unseen < 0.15) return 'enough';
+  if (apart >= 3 && taken.at(-1) - taken[0] > 0.75 * quarter && unseen < 0.2) return 'enough';
   const angles = layout.strings.flatMap(s => s.points).map(([x, y]) => Math.atan2(y, x));
   // An LED needs two videos to be placed well. What would one from there add?
   const adds = side => angles.reduce((sum, a, i) => sum + (seen[i] < 2 && Math.cos(a - side) > 0.25 ? (seen[i] ? 0.7 : 1) : 0), 0);

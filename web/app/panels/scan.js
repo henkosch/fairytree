@@ -147,7 +147,7 @@ export function open(box, { connection, view, page, t }) {
     patternButton.classList.toggle('scan-main', !state.pattern && !state.videos.length);
     patternNote.textContent = state.pattern ? t('scan.pattern_runs', { s: Math.ceil(state.cycle_s) }) : t('scan.pattern_note');
     flashes.hidden = page.state()?.flashing !== false;
-    advice.textContent = t(NEXT[state.next]);
+    advice.textContent = t(NEXT[state.next]); advice.hidden = !!state.map?.poor;      // more videos do not help then
     startOver.hidden = !state.videos.length;
 
     const total = state.leds.reduce((a, n) => a + n, 0), mine = [...sending].map(([file, { part: p, waiting }]) => row(file.name, t(waiting ? 'scan.waits' : 'scan.sending', { part: percent(p) }), p, null));
@@ -166,7 +166,8 @@ export function open(box, { connection, view, page, t }) {
     mapNote.textContent = state.solving !== null ? t(m ? 'scan.solving_again' : 'scan.solving', { part: percent(state.solving) }) : m ? t(m.used ? 'scan.in_use' : 'scan.ready') : t('scan.no_map');
     legend.hidden = !m;
     if (m) legend.replaceChildren(...[['well', 'scan.well'], ['once', 'scan.once'], ['guessed', 'scan.guessed']].map(([k, key]) => el('li', { className: 'scan-' + k }, t(key, { n: m[k] }))));
-    poor.hidden = !m?.poor;
+    poor.hidden = !m?.poor; mapNote.hidden = !!m?.poor && state.solving === null;
+    useIt.classList.toggle('scan-main', !m?.poor);
     mirror.hidden = m?.mirror !== 'ask' || m.used; told.hidden = m?.mirror !== 'told';
     useIt.hidden = !m || m.used || !mirror.hidden; useIt.disabled = !m || m.old;
     look.hidden = !m; look.textContent = t(overlay ? 'scan.look_away' : 'scan.look');
