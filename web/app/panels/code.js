@@ -112,7 +112,7 @@ export function open(box, { connection, view, page, t, wish }) {
     name: () => work.name || t('code.unnamed'), link,
     // For going back to it, and from there to here again (../playing.js). The steps of the tutorial are one.
     step: () => (live ? { work: work.lesson ? 'lessons' : work.key, lesson: !!work.lesson, name: work.name, text: live.text } : null),
-    again() { page.borrow(guest); if (live) view.play(live.stream.effect, {}, { at: view.seconds(), blend: 0.3 }); else run(); },
+    again() { page.borrow(guest); if (live && !moved) view.play(live.stream.effect, {}, { at: view.seconds(), blend: 0.3 }); else { moved = false; run(); } },
     tune() { tab = 'settings'; drawTab(); if (narrow()) side.scrollIntoView({ block: 'start' }); } };
   function stop() {
     turn++; clearTimeout(soon);
@@ -521,6 +521,18 @@ export function open(box, { connection, view, page, t, wish }) {
   // On a phone the keyboard takes half of the window: the tree makes room for the text while somebody types.
   field.addEventListener('focusin', () => document.body.classList.toggle('typing', matchMedia('(pointer: coarse)').matches));
   field.addEventListener('focusout', () => document.body.classList.remove('typing'));
+  // Another tree in the picture: the same goes on there, from the same moment. Nothing of the text is touched.
+  let moving = 0, moved = false;     // `moved`: it was not on the screen then, and is worked out for the tree before
+  const untree = page.onTree(() => {
+    clearTimeout(moving);
+    moving = setTimeout(async () => {
+      const own = await page.layout();
+      if (closed || !editor) return;
+      write(); layout = own; leds = layout.strings.map(s => s.points.length);
+      moved = page.borrowing() !== guest;
+      if (live && !moved) comeBack(view.seconds());
+    }, 200);
+  });
   let mayFlash = page.state()?.flashing !== false;
   const unlisten = page.listen(state => { const now = state.flashing !== false; if (mayFlash && !now && live) run(); mayFlash = now; });
   box.replaceChildren(parts);
@@ -530,7 +542,7 @@ export function open(box, { connection, view, page, t, wish }) {
   return () => {
     write();
     closed = true; turn++; keepNow(); clearTimeout(soon); clearTimeout(writing);
-    removeEventListener('pagehide', keepNow); unlisten(); real.close();
+    removeEventListener('pagehide', keepNow); unlisten(); untree(); clearTimeout(moving); real.close();
     trying?.close(); live?.box.close(); checking?.close();
     wentWell();
     if (work) left = { work, tab, good: lastGood, editing: editor?.close() ?? before?.editing, language: opened, seconds: live ? view.seconds() : before?.seconds ?? 0 };

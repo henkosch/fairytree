@@ -1,7 +1,6 @@
 /* The switch in the effect editor that puts what is being written on the real
- * tree, too. It stays on from one work to the next, while the editor is opened
- * again in another language, and while a tree for the screen is chosen on top of
- * it. It goes off with the editor.
+ * tree, too. It stays on from one work to the next, and while the editor is opened
+ * again in another language. It goes off with the editor.
  */
 import livingRoom from '../../../trees/living_room.js';
 import { el, refill, toggle } from '../../dom.js';
@@ -74,8 +73,7 @@ export function onTree({ connection, page, t, seconds }) {
     waits() { latest = null; idle = true; heard(); },
     close() {
       unlisten();
-      const left = () => { if (page.isOpen('code')) running.leaving = setTimeout(left, AGAIN_MS); else stop(); };
-      if (running) Object.assign(running, { seconds: () => null, changed() {}, leaving: setTimeout(left, AGAIN_MS) }); else off = '';
+      if (running) Object.assign(running, { seconds: () => null, changed() {}, leaving: setTimeout(stop, AGAIN_MS) }); else off = '';
     },
   };
 }

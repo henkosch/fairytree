@@ -6,6 +6,7 @@ export default {
   usual_note: 'Calm lights from 7:00, your favourites from 16:00, dim night lights from 22:00. You can change it all.',
   usual_calm: 'Calm lights from 7:00, dim night lights from 22:00. You can change it all.',
   on: 'Follow the timetable',
+  entry: 'Entry',
   add: 'Add a time',
   now: 'Now',
   empty: 'This group is empty: the tree stays as it is.',

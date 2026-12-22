@@ -25,7 +25,9 @@ export function profileBar({ connection, page, t }) {
   function ask(name, then) {
     const input = el('input', { type: 'text', value: name, maxLength: 60, enterKeyHint: 'done' });
     input.setAttribute('aria-label', t('profiles.name'));
-    const form = el('form', { className: 'name', onsubmit: e => { e.preventDefault(); if (input.value.trim()) then(input.value); } },
+    const form = el('form', { className: 'name', onsubmit: e => { e.preventDefault(); if (input.value.trim()) then(input.value); },
+      // Only the form: what it is in stays open.
+      onkeydown: e => { if (e.key === 'Escape') { e.stopPropagation(); buttons(); box.querySelector('button')?.focus(); } } },
       input, el('button', { className: 'plain main', textContent: t('profiles.save') }), button(t('profiles.cancel'), buttons));
     box.replaceChildren(form);
     input.focus(); input.select();

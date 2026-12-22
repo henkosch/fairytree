@@ -12,6 +12,6 @@ export function open(box, given) {
   const alone = part => { for (const one of [...parts, heading]) one.hidden = part !== null && one !== part; };
   box.replaceChildren(parts[0], heading, parts[1]);
   const closing = [timetable, groups].map((panel, k) => panel.open(parts[k], { ...given, page: { ...page,
-    inside(up, name) { alone(parts[k]); page.inside(() => { alone(null); up(); }, name); } } }));
+    inside(up, name, called) { alone(parts[k]); page.inside(() => { alone(null); up(); }, t(title), called); } } }));
   return () => closing.forEach(close => close());
 }

@@ -58,7 +58,7 @@ export function open(box, { connection, page, t, again, wish }) {
   function show(next) {
     recipe = next; say(); away = refused = false;
     body.querySelector('.away')?.remove();
-    if (id === NEW && !fresh) keepDraft(draft ??= newDraft(), next);
+    if (id === NEW && !fresh && !keepDraft(draft ??= newDraft(), next)) tell('lab.not_kept');
     const params = json(next) === json(original()) ? {} : { recipe: next };
     if (page.current().id === id) return mine(() => page.change(params));
     // It may not be played when it flashes and nothing may.
@@ -416,7 +416,8 @@ export function open(box, { connection, page, t, again, wish }) {
   document.addEventListener('keydown', keys);
   box.replaceChildren(head, whispered, wrong, body);
   const first = page.current(), playsLeft = left?.recipe && first.id === left.id && json(recipeOf(first)) === json(left.recipe);
-  if (left && (again || (wish?.playing && playsLeft))) { ({ id, recipe, draft, fresh, past, ahead, opened, asking } = left); away = !!recipe && !playsLeft; }
+  if (again && !left && recipeOf(first)) adopt(first);           // the page was loaded again
+  else if (left && (again || (wish?.playing && playsLeft))) { ({ id, recipe, draft, fresh, past, ahead, opened, asking } = left); away = !!recipe && !playsLeft; }
   else if (wish?.playing && recipeOf(first)) adopt(first);
   else if (wish?.show) take(wish.show);
   else if (wish?.draft) { const one = drafts().find(d => d.key === wish.draft); if (one) begin(one.recipe, { key: one.key }); }

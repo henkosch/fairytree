@@ -31,7 +31,7 @@ export const ownEffects = () => lastFirst([
 ]);
 
 /** What changes them. `connection` is a function: another tree may be looked at. */
-export function openMine({ connection, state, t }) {
+export function openMine({ connection, state, current, play, t }) {
   let news = null;                     // said in the list when it is opened next: { text, undo }
   const nameless = () => t('code.unnamed');
   const free = name => freeName(name, ownEffects().map(one => one.name));
@@ -41,7 +41,7 @@ export function openMine({ connection, state, t }) {
     tell(what) { news = what; },
     /** Another one like it, of the same kind. Resolves to its name; an error if it could not be kept. */
     async copy({ kind, id, key, name, recipe, work }) {
-      const next = free(name || nameless());
+      const next = free(name || nameless()), played = current();
       if (kind === 'code') {
         // The title stands in the program, too.
         const source = await import('./panels/code/source.js'), change = source.titleInto(work.text, next, document.documentElement.lang), made = newKey();
@@ -51,9 +51,11 @@ export function openMine({ connection, state, t }) {
         const { effect, params } = find(id);
         touch(await connection().saveProfile({ name: next, effect: effect.id, params: { ...params, ...changesTo(id) } }));
       } else {
-        const { id: old, ...rest } = recipe;
-        if (key) keepDraft(newDraft(), { ...rest, id: NEW, name: next }); else touch(await connection().saveRecipe({ ...rest, name: next }));
+        const { id: old, ...rest } = recipe, made = newDraft();
+        if (key) { if (!keepDraft(made, { ...rest, id: NEW, name: next })) { dropDraft(made); throw new Error('no room'); } } else touch(await connection().saveRecipe({ ...rest, name: next }));
       }
+      // Whoever keeps what is playing as a new one makes that the one that plays. This is only a copy.
+      if (id && played.id === id && current().id !== id) await play(id, played.params);
       return next;
     },
     /** Resolves to a function that brings it back; an error if it is still there. */

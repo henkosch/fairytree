@@ -30,6 +30,7 @@ export default {
   mood: 'Hangulat',
   any_mood: 'Bármelyik',
   saved: 'Elmentve. Megtalálod a Saját effektjeim között, és kártyája is van az Effektek között.',
+  not_kept: 'Ebben a böngészőben nincs több hely, ezért ez az effekt elveszhet. Mentsd el, vagy törölj egy régit.',
   not_saved: 'A mentés nem sikerült. Próbáld újra.',
 
   add: 'Új réteg',

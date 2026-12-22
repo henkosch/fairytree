@@ -17,7 +17,7 @@ A felület bármelyik, ugyanazon a hálózaton lévő telefonról vagy számít�
 - **Gombok a képen:** a képernyőn látható fa kiválasztása, videó készítése, szünet és teljes képernyő. A szünet csak a képernyőn látható fát állítja meg, a valódit nem.
 - **Be és Fényerő:** az egész fára vonatkozik. A változás lágy átmenettel történik.
 - **Szűrők:** Mind, Nyugis, Bulis, Éjszakai és Kedvencek (a csillag).
-- **Kártyák:** minden effektnek van egy rövid videója és leírása. A saját effektek kártyáján egy ceruza is van, ezzel szerkeszthetők.
+- **Kártyák:** minden effektnek van egy rövid videója és leírása. A ceruza az effekt szerkesztését nyitja meg, a csillag a kedvencek közé teszi.
 
 Négy gomb vezet az oldal részeihez. Telefonon alul, széles képernyőn jobb oldalt felül találhatók.
 
@@ -29,6 +29,10 @@ Négy gomb vezet az oldal részeihez. Telefonon alul, széles képernyőn jobb o
 | **Beállítások** | A fényfüzérek beállítása, a fa felmérése, a képernyőn látható fa, a villogó effektek, a nyelv és a kijelentkezés |
 
 ![A felület telefonon: felül a fa, alatta a kártyák, mellette a Színek és tempó panel](pictures/phone.hu.jpg)
+
+Minden rész megőrzi, hol tartottál benne. Ha az Effektíróból átmész az Időzítésre, majd vissza a **Saját** részre, a szerkesztő ugyanazzal a szöveggel fogad, és az effekt újra elindul. A gombon egy pont jelzi, ha ott valami nyitva maradt. A kiemelt gombra koppintva az adott rész kezdőoldalára jutsz, ahogy a felső hivatkozással is. A böngésző vissza gombja ahhoz visz, amit előzőleg láttál.
+
+A **képernyőn látható fa** beállításai a képen nyílnak meg. Egy effekt **színei és tempója** ott, ahol megnyitod: a ceruzával a kártya alatt, a kép alatti gombbal a képen. Telefonon mindkettő alulról jön fel. Az X gombbal, melléjük koppintva vagy lehúzva zárhatók be; közben minden más úgy marad, ahogy volt, és az effekt is megy tovább.
 
 Mindenki ugyanazt a fát vezérli. Ha valaki más vált effektet, az a többiek képernyőjén is megjelenik.
 
@@ -45,9 +49,9 @@ Ha be van állítva valódi fényfüzér, egy kapcsoló is megjelenik:
 
 ![A Színek és tempó panel egy effekt színeivel és beállításaival](pictures/guide-tuning.hu.jpg)
 
-A **Színek és tempó** gomb az éppen futó effekt beállításait nyitja meg. A lista effektenként más: jellemzően a színek, a tempó és néhány méret vagy mennyiség állítható. A ritkábban használtak a **További beállítások** alatt vannak.
+Nyomd meg a ceruzát egy effekt kártyáján: az effekt elindul, és a kártya alatt megnyílnak a beállításai. A kép alatti **Színek és tempó** gomb ugyanezt nyitja meg az éppen futó effekthez. A lista effektenként más: jellemzően a színek, a tempó és néhány méret vagy mennyiség állítható. A ritkábban használtak a **További beállítások** alatt vannak.
 
-A panel végén a **Továbbfejlesztés** egy beépített effekt kódjának másolatát nyitja meg az Effektíróban.
+A rétegekből készült effektek ehelyett az Effektműhelyben nyílnak meg, mert ott minden rétegnek saját színei vannak. A panel végén a **Továbbfejlesztés** egy beépített effekt kódjának másolatát nyitja meg az Effektíróban.
 
 A változás azonnal látszik, a valódi fán is. A **Véletlen elrendezés** ugyanazt az effektet más véletlen elrendezéssel indítja el, az **Eredeti beállítások** pedig mindent visszaállít.
 
@@ -55,7 +59,7 @@ A változás azonnal látszik, a valódi fán is. A **Véletlen elrendezés** ug
 
 ![A képernyőn látható fa panel a kész fákkal](pictures/guide-tree.hu.jpg)
 
-A 3D-s kép más fákat is meg tud jeleníteni. A panel a képen lévő fenyő gombbal vagy a **Beállítások → A képernyőn látható fa** ponttal nyitható meg. Az itteni beállítások csak a képet módosítják, a valódi fát soha.
+A 3D-s kép más fákat is meg tud jeleníteni. A panel a képen lévő fenyő gombbal vagy a **Beállítások → A képernyőn látható fa** ponttal nyitható meg. A fák sora oldalra húzható, koppintásra a kép azonnal vált, és ami éppen megy, az folytatódik, az éppen írt effekt is. A többi beállítás a **Részletek** alatt van. Az itteni beállítások csak a képet módosítják, a valódi fát soha.
 
 - **Kész fák:** a felmért nappali fa, Matt Parker fája és további kilenc, eltérő alakkal, mérettel és füzérelrendezéssel. Ha van beállított füzér, a **Saját fa** az első.
 - **Fafajta:** Nordmann-fenyő, karcsú fenyő, ezüstfenyő vagy **Csak a fények**. Az utóbbin látszik a legjobban, hogyan mozog egy effekt a térben. A gömbdíszek kikapcsolhatók.

@@ -23,7 +23,7 @@ export function open(box, { page, t }) {
     // The words first: many pictures take a moment.
     setTimeout(async () => {
       if (!c.isConnected) return;
-      if (one.kind === 'code') { c.append(icon('code')); const drawn = await codePicture(one.work, page); if (drawn) c.replaceChildren(drawn); return; }
+      if (one.kind === 'code') { c.append(icon('code')); const drawn = await codePicture(one.work, page, () => c.isConnected); if (drawn) c.replaceChildren(drawn); return; }
       const show = one.kind === 'layers' ? { id: NEW, name: one.name, effect: fromRecipe({ ...one.recipe, id: NEW }), params: {} } : find(one.id);
       if (show) c.replaceChildren(thumb(show));
     });
@@ -39,7 +39,7 @@ export function open(box, { page, t }) {
   async function copy(one) {
     try { const name = await mine.copy(one); if (!closed) { draw(); say(t('mine.copied', { name })); } } catch (e) { if (!closed) say(t('ui.not_saved')); }
   }
-  const row = one => ownRow({ id: keyOf(one), name: one.name || t('code.unnamed'), picture: picture(one), note: t(KINDS[one.kind]), unsaved: one.unsaved === 'changed' && t('mine.changes'), playing: page.plays(one),
+  const row = one => ownRow({ id: keyOf(one), show: one.id && !one.key ? one.id : null, name: one.name || t('code.unnamed'), picture: picture(one), note: t(KINDS[one.kind]), unsaved: one.unsaved === 'changed' && t('mine.changes'), playing: page.plays(one),
     open: () => { say(); if (one.kind === 'code') page.edit(one); else page.playOwn(one).then(() => { if (!closed) draw(); }); },
     edit: () => page.edit(one), copy: one.kind === 'file' ? null : () => copy(one), remove: one.kind === 'file' ? null : () => remove(one) }, t);
   const way = (picture, name, what, act) => el('button', { type: 'button', className: 'item choice', onclick: act }, icon(picture), el('b', {}, t(name)), el('span', {}, t(what)));
@@ -47,14 +47,14 @@ export function open(box, { page, t }) {
   function draw(focus = document.activeElement?.dataset.focus) {
     const all = ownEffects(), kept = all.filter(one => one.unsaved !== 'new'), waiting = all.filter(one => one.unsaved === 'new');
     listed = known();
-    list.replaceChildren(el('h3', {}, t('mine.new')), el('div', { className: all.length ? 'ways known' : 'ways' },
+    page.redrawn(() => list.replaceChildren(el('h3', {}, t('mine.new')), el('div', { className: all.length ? 'ways known' : 'ways' },
       way('layers', 'mine.by_layers', 'mine.by_layers_what', () => page.open('lab')),
       way('code', 'mine.by_code', 'mine.by_code_what', () => page.open('code', { new: true })),
       way('tune', 'mine.by_colours', 'mine.by_colours_what', () => page.hint())),
     el('h3', {}, t('mine.all')), kept.length ? el('ul', { className: 'layers' }, ...kept.map(row)) : el('p', { className: 'note' }, t(waiting.length ? 'mine.none_saved' : 'mine.none')),
     ...(kept.some(one => one.kind === 'code') ? [el('p', { className: 'note others' }, t('mine.code_stays'))] : []),
     ...(waiting.length ? [el('h3', {}, t('mine.unsaved')), el('p', { className: 'note' }, t('mine.unsaved_note')), el('ul', { className: 'layers' }, ...waiting.map(row)),
-      el('div', { className: 'row clear' }, careful(t('mine.clear'), t('mine.clear_sure'), () => { for (const { key } of waiting) dropDraft(key); say(); draw(); }))] : []));
+      el('div', { className: 'row clear' }, careful(t('mine.clear'), t('mine.clear_sure'), () => { for (const { key } of waiting) dropDraft(key); say(); draw(); }))] : [])));
     if (focus) box.querySelector(`[data-focus="${CSS.escape(focus)}"]`)?.focus({ preventScroll: true });
   }
   box.replaceChildren(el('div', { className: 'labtop' }, said), list);
@@ -62,7 +62,7 @@ export function open(box, { page, t }) {
   const news = mine.takeNews();
   if (news) tellRemoved(news);
   /** Not while somebody is being asked something. */
-  const follow = () => { if (known() !== listed && !box.querySelector('.question:not([hidden]), .sure')) draw(); };
+  const follow = () => { if (known() !== listed && !page.tuning() && !box.querySelector('.question:not([hidden]), .sure')) draw(); };
   const unwatch = page.watch(follow), unlisten = page.listen(follow);
   return () => { closed = true; unwatch(); unlisten(); };
 }

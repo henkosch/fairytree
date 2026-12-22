@@ -143,8 +143,11 @@ export function openPlaying(on, t) {
   $('next').onclick = () => go(1);
   $('turnsGroup').onclick = () => on.openGroup(on.state().group);
   $('turnsOff').onclick = () => on.stopTurns();
+  let soon = 0;
   return {
     note, draw,
+    /** The picture shows another tree: a program that plays by itself was worked out for the one before. */
+    again() { clearTimeout(soon); soon = setTimeout(() => { if (on.guest()?.passing && past.now?.text !== undefined) playProgram(past.now); }, 250); },
     /** What covered the screen was closed: what is on now was on before it. */
     returned() { const here = on.here(); if (here.id !== null) past.returned(stepOf(here)); },
   };

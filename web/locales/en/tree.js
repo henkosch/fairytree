@@ -2,6 +2,7 @@
 export default {
   title: 'The tree on the screen',
   what: 'Choose the tree that the 3D picture shows. This changes only the picture on this screen, never a real tree.',
+  details: 'Details',
   mine: 'My tree',
   living: 'Our measured tree',
   parker: 'Matt Parker’s tree',

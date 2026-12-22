@@ -88,10 +88,13 @@ export function open(box, { connection, page, t }) {
     if (old) parts.push(el('div', { className: 'away' }, el('p', {}, t('tuning.old_changes')), el('div', { className: 'row' }, el('button', { type: 'button', className: 'plain', textContent: t('tuning.old_again'), onclick: () => { change(old); draw(); } }), el('button', { type: 'button', className: 'plain', textContent: t('tuning.old_forget'), onclick: () => { keepChanges(show.id, {}); draw(); } }))));
 
     parts.push(...controls({ own, now, t, set: setAll }));
-    if (!parts.length) parts.push(el('p', { className: 'note' }, t('tuning.nothing')));
+    // One made of layers has its colours in them.
+    if (own.recipe) parts.push(el('p', { className: 'note' }, t('tuning.in_layers')), el('div', { className: 'row' }, el('button', { type: 'button', className: 'plain main', textContent: t('tuning.to_lab'), onclick: () => page.open('lab', { playing: true }) })));
+    else if (!parts.length) parts.push(el('p', { className: 'note' }, t('tuning.nothing')));
 
     // One of ours can be looked into, and changed further, as a program.
     if (!show.name && !find(show.id)?.name && !own.recipe) parts.push(el('div', { className: 'further' }, el('span', {}, t('tuning.further')), el('button', { type: 'button', className: 'link', textContent: t('tuning.by_code'), onclick: () => page.open('code', { inside: show.id }) })));
+    if (own.recipe) return box.replaceChildren(el('p', { className: 'playing' }, show.name || page.title(show.id)), ...parts);
     box.replaceChildren(el('p', { className: 'playing' }, show.name || page.title(show.id)), el('div', { className: 'row' }, keep, reset, ...shuffle({ own, t, set: seeds => setAll({ ...settings(show), ...seeds }) })), ...parts);
   }
   draw();

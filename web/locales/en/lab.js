@@ -30,6 +30,7 @@ export default {
   mood: 'When does it suit?',
   any_mood: 'Any time',
   saved: 'Saved. You find it under My effects, and it has a card among the Effects.',
+  not_kept: 'This browser has no more room, so this effect may get lost. Save it, or delete an old one.',
   not_saved: 'That could not be saved. Try it again.',
 
   add: 'Add a layer',

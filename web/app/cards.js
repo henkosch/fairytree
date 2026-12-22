@@ -6,7 +6,7 @@ import { spoken, titleOf } from './names.js';
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
-/** `act.play(id)`, `act.star(id, on)` and `act.edit(id)`, for one's own, say what a tap does; `clipOf(id)` is
+/** `act.play(id)`, `act.star(id, on)` and `act.edit(id)` say what a tap does; `clipOf(id)` is
  * { video, still }, their addresses, or null: then the card's picture is drawn. */
 export function createCards(box, { act, clipOf, t }) {
   const missing = new Set();           // videos that turned out not to be there
@@ -39,6 +39,20 @@ export function createCards(box, { act, clipOf, t }) {
       }
     }
   }
+  // What is opened under a card stands after the last one of its row, whatever changes around it.
+  let under = null;                    // { id, element }
+  const after = e => { const next = e ? e.nextSibling : box.firstChild; return next && next === under?.element ? next.nextSibling : next; };
+  function putUnder() {
+    if (!under) return;
+    const { id, element } = under, own = cards.get(id)?.card;
+    if (!own || own.hidden) return;
+    let last = own;
+    for (let e = after(own); e && e.offsetTop === own.offsetTop; e = after(e)) if (!e.hidden) last = e;
+    if (last.nextSibling !== element) last.after(element);
+    const [a, b] = [own, element].map(e => e.getBoundingClientRect());
+    element.style.setProperty('--at', `${Math.round(a.left + a.width / 2 - b.left)}px`);
+  }
+  new ResizeObserver(putUnder).observe(box);
   const again = shot => { seen.unobserve(shot); seen.observe(shot); };
   calm.addEventListener('change', () => { for (const { shot } of cards.values()) again(shot); });
 
@@ -58,7 +72,7 @@ export function createCards(box, { act, clipOf, t }) {
     video.muted = true;
     video.addEventListener('playing', () => video.classList.add('runs'));
     pick.onclick = () => act.play(id);
-    if (show.name) pencil.onclick = () => act.edit(id); else pencil.remove();
+    pencil.onclick = () => act.edit(id);
     star.onclick = () => act.star(id, !state.favourites.includes(id));
     cards.set(id, { show, clip: undefined, drawn: null, img, video, card, pick, star, pencil, shot, badge, name, flash, story, mood: effect.mood });
     label(id);
@@ -88,7 +102,7 @@ export function createCards(box, { act, clipOf, t }) {
     let before = null;
     for (const show of shows) {
       if (!cards.has(show.id)) make(show);
-      const { card } = cards.get(show.id), place = before ? before.nextSibling : box.firstChild;
+      const { card } = cards.get(show.id), place = after(before);
       if (card !== place) box.insertBefore(card, place);
       before = card;
     }
@@ -108,6 +122,7 @@ export function createCards(box, { act, clipOf, t }) {
       c.badge.textContent = tree ? t('ui.on_tree') : here ? t('ui.playing') : '';
       c.star.setAttribute('aria-pressed', favourite);
     }
+    putUnder();
     return shown;
   }
   function label(id) {
@@ -123,5 +138,9 @@ export function createCards(box, { act, clipOf, t }) {
     for (const id of cards.keys()) label(id);
     draw();
   }
-  return { draw, write, watch };
+  return { draw, write, watch,
+    /** The card of a show, if it is in sight among the others now. */
+    find: id => { const card = cards.get(id)?.card; return card && !card.hidden ? card : null; },
+    /** Puts an element under the row of a card; null takes nothing away, it only lets go of it. */
+    open(id, element) { under = id === null ? null : { id, element }; putUnder(); } };
 }

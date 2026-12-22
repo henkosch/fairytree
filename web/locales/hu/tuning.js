@@ -1,5 +1,7 @@
 /* The tuning panel in Hungarian. */
 export default {
+  in_layers: 'Ez az effekt rétegekből áll. A színei és a sebessége rétegenként állíthatók, az Effektműhelyben.',
+  to_lab: 'Megnyitás az Effektműhelyben',
   further: 'Továbbfejlesztés:',
   by_code: 'kóddal, az Effektíróban',
   title: 'Színek és tempó',

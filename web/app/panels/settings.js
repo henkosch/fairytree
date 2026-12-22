@@ -18,7 +18,7 @@ export function open(box, { connection, page, t }) {
     languages.setAttribute('aria-label', t('preferences.language'));
     const outside = { target: '_blank', rel: 'noopener' };
     box.replaceChildren(el('div', { className: 'rows' },
-      ...tools(connection.can).filter(({ id }) => TOOLS[id]).map(({ id }) => row('button', ...TOOLS[id], { type: 'button', onclick: () => page.open(id) })),
+      ...['setup', 'scan', 'tree', 'flashing'].filter(id => id === 'tree' || tools(connection.can).some(one => one.id === id)).map(id => row('button', ...TOOLS[id], { type: 'button', onclick: () => page.open(id) })),
       el('div', { className: 'item choice still' }, icon('speech'), el('b', {}, t('preferences.language')), languages),
       row('a', 'book', 'preferences.guide', 'preferences.guide_for', { href: `${PROJECT}/blob/main/docs/guide${current() === 'hu' ? '.hu' : ''}.md`, ...outside }),
       row('a', 'code', 'preferences.project', 'preferences.project_for', { href: PROJECT, ...outside }),
