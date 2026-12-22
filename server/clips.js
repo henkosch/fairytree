@@ -41,6 +41,12 @@ function kindOf(file) {
   return first.toString('latin1', 4, 8) === 'ftyp' ? 'mp4' : null;
 }
 
+/** Takes a clip away: its show is gone, or looks different now. */
+export function dropClip(id, folder) {
+  if (!/^[\w-]+$/.test(id)) return;
+  for (const ending of ['.mp4', '.jpg']) fs.rmSync(path.join(folder, id + ending), { force: true });
+}
+
 let busy = Promise.resolve();            // one video at a time: converting is heavy
 /** Takes a recorded video and puts ID.mp4 and ID.jpg into the folder. */
 export async function saveClip(req, res, id, folder) {

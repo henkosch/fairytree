@@ -29,8 +29,8 @@ const GOODBYE_S = 2;   // for the players to give the lights back at the end
 const sameId = (real, ours) => !!real && !!ours && String(real).toLowerCase().endsWith(String(ours).toLowerCase());
 
 /** Starts playing `configs` (the entries of strings.json).
- * `show` is { id, params, start }; `save` is called with the entries when one changed. */
-export async function keep(configs, { layout = null, show, save = () => {}, pace: ownPace = {} }) {
+ * `show` is { id, effect, params, start, fade_s } and `light` { level, over_s }, see player.js; `save` is called with the entries when one changed. */
+export async function keep(configs, { layout = null, show, light = { level: 1, over_s: 0 }, save = () => {}, pace: ownPace = {} }) {
   const pace = { ...PACE, ...ownPace }, drivers = await findDrivers(log);
   let closing = false;
   const strings = configs.map((config, i) => ({
@@ -59,7 +59,7 @@ export async function keep(configs, { layout = null, show, save = () => {}, pace
     child.on('error', e => { say(s, 'player:', e.message); if (!child.pid) gone('not started'); });
     child.on('message', ({ ready, ...stats }) => {
       s.silent = 0;
-      if (ready) { s.ready = true; tell(s, { layout, config: s.config, session: s.session, show, hold: s.hold }); }
+      if (ready) { s.ready = true; tell(s, { layout, config: s.config, session: s.session, show, light: { ...light, over_s: 0 }, hold: s.hold }); }
       else s.stats = stats;
     });
     child.on('exit', (code, signal) => gone(signal || code));
@@ -193,6 +193,8 @@ export async function keep(configs, { layout = null, show, save = () => {}, pace
 
   return {
     setShow(next) { show = next; for (const s of strings) tell(s, { show }); },
+    /** The overall brightness, 0..1, reached within over_s seconds. */
+    setLight(next) { light = next; for (const s of strings) tell(s, { light }); },
     setLayout(next) { layout = next; for (const s of strings) tell(s, { layout }); },
     /** The players' process ids; null for one that is just being started again. */
     players: () => strings.map(s => s.player?.pid ?? null),

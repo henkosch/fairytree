@@ -5,7 +5,11 @@
  *   can                what this form is able to do; the page hides the rest
  *   watch(tell)        calls tell(state) now and whenever something may have changed
  *   show(id, params)   plays a show; the one that is on takes over new parameters
- *   favourite(id, on), rotate(on)
+ *   lights({ on, brightness, flashing })
+ *   favourite(id, on, group), rotate(on, group)
+ *   saveProfile(profile), saveGroup(group)     without an id a new one; resolves to its id
+ *   remove(id)         a profile or a group
+ *   timetable({ on, slots, follow })
  *   layout()           the tree's own layout, null if it has none
  *   saveClip(id, video)
  *   signOut()
@@ -13,9 +17,11 @@
  * The state is the one in docs/architecture.md, and besides:
  *   show.seconds   for how long the show has been on
  *   answers        false while the server does not answer; the rest is then what it last said
+ * The catalogue knows the own shows in it by the time it is told. What the
+ * server refuses is an error, with its word for it as `reason`.
  */
-import { remembered } from './storage.js';
-import { shows } from './catalogue.js';
+import { setOwn } from './catalogue.js';
+import { inBrowser } from './in-browser.js';
 
 const POLL_MS = 3000;            // pause between two questions
 const PATIENCE_MS = 5000;        // for an answer
@@ -40,7 +46,7 @@ async function ask(path, body, patience = PATIENCE_MS) {
   const from = performance.now(), r = await fetch('api/' + path, { ...post, signal: AbortSignal.timeout(patience) });
   // A password was set, or changed: the server has a sign-in page in our place.
   if (r.status === 401) { location.reload(); return new Promise(() => {}); }
-  if (!r.ok) throw Object.assign(new Error(`${path}: ${r.status}`), { refused: true, status: r.status });
+  if (!r.ok) throw Object.assign(new Error(`${path}: ${r.status}`), { refused: true, status: r.status, reason: await r.json().then(a => a.error, () => '') });
   return { body: await r.json(), late_s: (performance.now() - from) / 2000 };
 }
 
@@ -66,6 +72,7 @@ function onServer(first) {
     // Without lights of its own the server plays on made-up strings, and the
     // page is all there is to see. While it starts it does not know them yet.
     can.tree = last.players !== false && (!last.strings.length || last.strings.some(s => s.driver !== 'simulated'));
+    setOwn(last);
     tell({ ...last, show: { id: show.id, params: show.params, seconds: performance.now() / 1000 - show.start }, answers });
   }
   function silent() { if (answers) { answers = false; report(); } }
@@ -73,7 +80,7 @@ function onServer(first) {
   // ------------------------------------------------------------- choices
   // One at a time, and always the newest: while a slider is dragged the ones
   // between are skipped. Without an answer it waits here until the server is back.
-  let waiting = null, sending = false;
+  let waiting = null, sending = false, chosen = null;
   async function send() {
     if (sending || !waiting) return;
     sending = true;
@@ -90,10 +97,18 @@ function onServer(first) {
     sending = false;
     if (waiting && answers) setTimeout(send, 100);
   }
-  /** Any other change. */
+  /** Any other change. Resolves to the server's answer. That counts as the
+   * newest: a question asked after it may have overtaken it on the way. */
   async function change(path, body) {
-    const number = ++asked, at = turn;
-    try { take(await ask(path, body), number, at); } catch (e) { if (!e.refused) silent(); throw e; }
+    const at = turn;
+    try { const answer = await ask(path, body); take(answer, ++asked, at); return answer.body; } catch (e) { if (!e.refused) silent(); throw e; }
+  }
+  /** Saving goes by what the tree shows: a choice still on its way comes first. */
+  async function save(path, body) { await chosen?.catch(() => {}); return (await change(path, body)).saved; }
+  // The brightness is dragged, too: only the newest is sent.
+  let level = null, dimming = null;
+  async function dim() {
+    try { while (level) { const next = level; level = null; await change('lights', next); } } finally { dimming = null; }
   }
 
   // ----------------------------------------------------------- questions
@@ -120,62 +135,22 @@ function onServer(first) {
       show = { id, params, start: id === show.id ? show.start : performance.now() / 1000 };
       waiting?.done();
       report();
-      return new Promise((done, failed) => { waiting = { id, params, done, failed }; send(); });
+      return chosen = new Promise((done, failed) => { waiting = { id, params, done, failed }; send(); });
     },
-    favourite: (id, on) => change('favourite', { id, on }),
-    rotate: on => change('rotate', { on }),
+    lights(now) {
+      if (Object.keys(now).join() !== 'brightness') return change('lights', now);
+      level = now;
+      return dimming ??= dim();
+    },
+    favourite: (id, on, group) => change('favourite', { id, on, group }),
+    rotate: (on, group) => change('rotate', { on, group }),
+    saveProfile: profile => save('profile', profile),
+    saveGroup: group => save('group', group),
+    remove: id => change('remove', { id }),
+    timetable: now => change('timetable', now),
     layout: async () => (await ask('layout')).body,
     // Sending a video and making it small takes a while.
     async saveClip(id, video) { await ask('clip?id=' + encodeURIComponent(id), video, 300000); poll(); },
     async signOut() { await ask('sign-out', {}); location.reload(); },
-  };
-}
-
-function inBrowser() {
-  const kept = remembered('magic-fairy-tree-demo', { show: null, favourites: [], rotate: false });
-  const TURN_S = [120, 180];
-  let tell = () => {}, since = Date.now(), timer = 0, next = 0;
-
-  const state = () => ({
-    show: { id: kept.get('show')?.id ?? null, params: kept.get('show')?.params ?? {}, seconds: (Date.now() - since) / 1000 },
-    favourites: kept.get('favourites'), rotate: kept.get('rotate'),
-    next_s: kept.get('rotate') ? Math.max(0, Math.round((next - Date.now()) / 1000)) : null,
-    players: false, password: false, strings: [], clips: {}, answers: true,
-  });
-  const changed = () => tell(state());
-  // In rotation every 2-3 minutes another random favourite takes its turn.
-  function turn(wait = 1000 * (TURN_S[0] + Math.random() * (TURN_S[1] - TURN_S[0]))) {
-    clearTimeout(timer);
-    if (!kept.get('rotate')) return;
-    next = Date.now() + wait;
-    timer = setTimeout(() => {
-      const known = shows().map(s => s.id), others = kept.get('favourites').filter(id => known.includes(id) && id !== kept.get('show')?.id);
-      if (others.length) { kept.set({ show: { id: others[Math.floor(Math.random() * others.length)], params: {} } }); since = Date.now(); }
-      turn(); changed();
-    }, wait);
-  }
-  const no = async () => { throw new Error('no server'); };
-  return {
-    can: { tree: false, setup: false, scan: false, timetable: false, clips: false },
-    watch(callback) { tell = callback; turn(); changed(); },
-    async show(id, params = {}) {
-      if (id !== kept.get('show')?.id) { since = Date.now(); turn(); }
-      kept.set({ show: { id, params } });
-      changed();
-    },
-    async favourite(id, on) {
-      const others = kept.get('favourites').filter(x => x !== id);
-      kept.set({ favourites: on ? [...others, id] : others });
-      changed();
-    },
-    async rotate(on) {
-      kept.set({ rotate: on });
-      // Starting on something that is not a favourite: switch right away.
-      turn(on && !kept.get('favourites').includes(kept.get('show')?.id) ? 0 : undefined);
-      changed();
-    },
-    layout: async () => null,
-    saveClip: no,
-    signOut: no,
   };
 }

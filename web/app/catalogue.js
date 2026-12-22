@@ -1,15 +1,53 @@
 /* Everything that can be put on the tree, by id. The page and the player ask
  * here, and never look inside an id.
+ *
+ *   candles     an effect
+ *   p-...       a profile: an effect with settings and a name of its own
+ *
+ * The page and the server hand in the own ones with setOwn(). A new kind of own
+ * show is a line in OWN.
  */
 import { EFFECTS } from '../effects/index.js';
+import { fastest, tidy } from './settings.js';
 
 /** Patterns for measuring the tree: they can be played, but nobody chooses them for their looks. */
 const MEASURING = ['levels', 'space', 'scan', 'calibrate'];
+export const isMeasuring = id => MEASURING.includes(id);
 
-/** What an id stands for: { id, effect, params }, or null if there is no such show. */
+const builtIn = id => EFFECTS.find(e => e.id === id);
+/** How each kind of own show becomes one: what find() returns, or null if it cannot be played. */
+const OWN = {
+  profiles({ id, name, effect, params, flashes }) {
+    const of = builtIn(effect);
+    if (!of) return null;
+    // The effect may have changed since the profile was saved: what fits is used.
+    const fits = tidy(params, of.defaults);
+    return { id, effect: of, params: fits, name: String(name), flashes: flashes ?? (!!of.flashes || fastest(fits, of.defaults) > 1) };
+  },
+};
+let own = {};
+/** The lists of own shows, by kind: { profiles: [...] }. Other things in it do not matter. */
+export function setOwn(lists) { own = lists; }
+/** Those that can be played. */
+const ownShows = () => Object.keys(OWN).flatMap(kind => (own[kind] || []).map(OWN[kind])).filter(Boolean);
+
+/** What an id stands for, or null if there is no such show:
+ *   effect   what draws it
+ *   params   the settings it changes of the effect's own
+ *   name     what its owner called it. What has none is ours, and has its name in the texts
+ *   flashes  whether it flashes. A profile not measured yet is judged by its tempo */
 export function find(id) {
-  const effect = EFFECTS.find(e => e.id === id);
-  return effect ? { id, effect, params: {} } : null;
+  const effect = builtIn(id);
+  if (effect) return { id, effect, params: {}, flashes: !!effect.flashes };
+  const kind = Object.keys(OWN).find(k => own[k]?.some(x => x.id === id));
+  return kind ? OWN[kind](own[kind].find(x => x.id === id)) : null;
 }
-/** Everything to choose from, in the order the page shows it. */
-export const shows = () => EFFECTS.filter(e => !MEASURING.includes(e.id)).map(e => find(e.id));
+/** All settings of a show, before anybody tunes it. */
+export const settingsOf = ({ effect, params }) => ({ ...effect.defaults, ...params });
+
+/** Everything to choose from, in the order the page shows it: each profile after
+ * its effect, then what stands for itself. */
+export function shows() {
+  const mine = ownShows(), ours = EFFECTS.filter(e => !isMeasuring(e.id));
+  return [...ours.flatMap(e => [find(e.id), ...mine.filter(s => s.effect === e)]), ...mine.filter(s => !EFFECTS.includes(s.effect))];
+}

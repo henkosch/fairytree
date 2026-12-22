@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
-import { find, shows } from '../web/app/catalogue.js';
+import { find, setOwn, shows } from '../web/app/catalogue.js';
+import * as i18n from '../web/app/i18n.js';
+import * as panels from '../web/app/panels.js';
 import { atTempo, fromLink, limits, tempo, tidy, toLink } from '../web/app/settings.js';
 import { fit, growFir } from '../web/app/tree3d/fir.js';
 import { LIGHTS, createLight } from '../web/app/tree3d/light.js';
@@ -16,6 +18,30 @@ test('the catalogue finds every show, and offers no measuring pattern', () => {
   assert.equal(find('nothing_like_it'), null);
   for (const { id } of shows()) assert.ok(find(id));
   assert.ok(find('scan') && !shows().some(s => ['levels', 'space', 'scan', 'calibrate'].includes(s.id)));
+});
+
+test('a profile is its effect with other settings, also after the effect has changed', () => {
+  const profile = { id: 'p-1', name: 'Mine', effect: 'velvet', params: { turns: 3, gone: 5, gold: 'red', climb_s: 1e9 } };
+  setOwn({ profiles: [profile, { id: 'p-2', name: 'Lost', effect: 'no_longer_there', params: {} }, { id: 'p-3', effect: 'velvet' }] });
+  const { effect, params, name, flashes } = find('p-1');
+  assert.deepEqual([effect.id, params, name, flashes], ['velvet', { turns: 3, climb_s: limits('climb_s', effect.defaults.climb_s).max }, 'Mine', false]);
+  assert.equal(find('p-2'), null);
+  assert.deepEqual(find('p-3').params, {});
+  const ids = shows().map(s => s.id);
+  assert.deepEqual(ids.slice(ids.indexOf('velvet'), ids.indexOf('velvet') + 3), ['velvet', 'p-1', 'p-3']);
+  // Tuned back to what the effect has: that is a change to the profile.
+  assert.deepEqual(tidy({ turns: effect.defaults.turns }, effect.defaults, { ...effect.defaults, ...params }), { turns: effect.defaults.turns });
+  setOwn({});
+});
+
+test('every tool of the menu loads, and has its texts', async () => {
+  globalThis.matchMedia = () => ({ matches: false, addEventListener() {} });
+  const all = Object.fromEntries(['tree', 'setup', 'scan', 'timetable', 'clips'].map(ability => [ability, true])), offered = panels.offered(all);
+  assert.deepEqual(offered.map(p => p.id).sort(), fs.readdirSync(path.join(WEB, 'app', 'panels')).map(f => f.replace('.js', '')).sort());
+  for (const p of offered) {
+    const { title, open } = await panels.load(p, i18n.need);
+    assert.ok(i18n.has(title) && typeof open === 'function', p.id);
+  }
 });
 
 test('the page asks no other machine for anything', () => {
@@ -35,6 +61,8 @@ test('a link carries a show with its changes, and nothing else', () => {
   assert.deepEqual(fromLink('#' + link).for(effect.defaults), params);
   assert.deepEqual(fromLink('#show=aurora_3d&mint=5&fold_s=1e9&what=3&constructor=1').for(effect.defaults), { fold_s: limits('fold_s', effect.defaults.fold_s).max });
   assert.equal(fromLink('#elsewhere'), null);
+  assert.equal(link.includes('name'), false);
+  assert.equal(fromLink('#' + toLink('aurora_3d', params, 'Ice & <b>fire</b>')).name, 'Ice & <b>fire</b>');
 });
 
 test('every number an effect has can go to the ends of its range', () => {

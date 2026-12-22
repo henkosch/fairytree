@@ -50,6 +50,10 @@ test('ffmpeg makes it small, and the card finds it', { timeout: 180000, skip: no
     assert.deepEqual([r.status, r.headers.get('content-type')], [200, type]);
     assert.ok((await r.arrayBuffer()).byteLength > 500);
   }
+  await tree.post('profile', { id: 'p-mine', name: 'Another name' });
+  assert.ok((await tree.state()).clips['p-mine']);
+  await tree.post('profile', { id: 'p-mine', params: { count: 9 } });
+  assert.deepEqual((await tree.state()).clips, {}, 'with other settings the film is not true any more');
 });
 
 test('a small file that claims to last for hours does not hold up the others', { timeout: 180000, skip: noFfmpeg && 'no ffmpeg here' }, async () => {

@@ -3,7 +3,11 @@
  * the order of the menu: { id: 'setup', needs: 'setup' }. `needs` is the ability
  * the connection must have.
  */
-const PANELS = [];
+const PANELS = [
+  { id: 'timetable', needs: 'timetable' },
+  { id: 'groups' },
+  { id: 'flashing' },
+];
 export const offered = can => PANELS.filter(p => !p.needs || can[p.needs]);
 
 /** Loads a panel's code and its texts: { title, open }. */

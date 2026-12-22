@@ -1,0 +1,66 @@
+/* Favourite groups: what is in them, and what they are called. */
+import { el, button, careful } from '../dom.js';
+import { find, shows } from '../catalogue.js';
+import { FAVOURITES } from '../book.js';
+import { groupName, titleOf } from '../names.js';
+import { thumb } from '../drawn.js';
+
+export const title = 'groups.title';
+
+export function open(box, { connection, page, t }) {
+  let chosen = null;                     // the id of the group being looked at
+  const groups = () => page.state()?.groups || [];
+  const trouble = el('p', { className: 'note', role: 'status' });
+  /** Whatever goes wrong is said, and the panel shows what is really kept. */
+  const keep = promise => promise.then(answer => { trouble.textContent = ''; return answer; }, () => { trouble.textContent = t('ui.not_saved'); draw(); });
+
+  /** A name is asked for in place of what was tapped. */
+  function ask(place, name, then) {
+    const input = el('input', { type: 'text', value: name, maxLength: 60, enterKeyHint: 'done' });
+    input.setAttribute('aria-label', t('groups.name'));
+    place.replaceWith(el('form', { className: 'name', onsubmit: e => { e.preventDefault(); if (input.value.trim()) then(input.value); } },
+      input, el('button', { className: 'plain main', textContent: t('groups.save') }), button(t('groups.cancel'), draw)));
+    input.focus(); input.select();
+  }
+  function list() {
+    const state = page.state(), add = button(t('groups.new'), () => ask(add, '', async name => { chosen = await keep(connection.saveGroup({ name })) ?? null; draw(); }));
+    box.replaceChildren(el('p', { className: 'lead' }, t('groups.what')), el('div', { className: 'rows' }, ...groups().map(g => {
+      const count = g.shows.filter(id => find(id)).length;
+      return el('button', { type: 'button', className: 'item', onclick: () => { chosen = g.id; draw(); } },
+        el('b', {}, groupName(g)), el('span', {}, state.rotate && state.group === g.id ? t('groups.taking_turns') : count ? t('groups.count', { n: count }) : t('groups.empty')));
+    })), add, trouble);
+  }
+  function edit(group) {
+    const inside = new Set(group.shows);
+    const row = show => {
+      const tick = el('input', { type: 'checkbox', checked: inside.has(show.id) });
+      tick.onchange = () => {
+        if (tick.checked) inside.add(show.id); else inside.delete(show.id);
+        keep(connection.favourite(show.id, tick.checked, group.id));
+      };
+      return el('label', { className: 'pickable' }, thumb(show), el('span', {}, titleOf(show.id)), tick);
+    };
+    // Those of the group first; they stay where they are while somebody taps.
+    const all = shows(), first = all.filter(s => inside.has(s.id)), others = all.filter(s => !inside.has(s.id));
+    const rename = button(t('groups.rename'), () => ask(tools, groupName(group), async name => { await keep(connection.saveGroup({ id: group.id, name })); draw(); }));
+    const tools = el('div', { className: 'row' }, rename,
+      ...(group.id === FAVOURITES ? [] : [careful(t('groups.remove'), t('groups.sure'), async () => { chosen = null; await keep(connection.remove(group.id)); draw(); })]));
+    box.replaceChildren(button('‹ ' + t('groups.all'), () => { chosen = null; draw(); }, 'back'), el('p', { className: 'playing' }, groupName(group)), tools, trouble,
+      ...(first.length ? [el('div', { className: 'rows' }, ...first.map(row))] : []),
+      el('h3', {}, t('groups.others')), el('div', { className: 'rows' }, ...others.map(row)));
+  }
+  function draw() {
+    const group = groups().find(g => g.id === chosen);
+    if (group) edit(group); else { chosen = null; list(); }
+  }
+  draw();
+  // The list follows the news; a group that somebody edits here is left alone.
+  let known = '';
+  return page.listen(state => {
+    const now = JSON.stringify([state?.groups, state?.rotate, state?.group]);
+    if (now === known) return;
+    known = now;
+    if (!chosen && !box.querySelector('form')) draw();
+    else if (chosen && !groups().some(g => g.id === chosen)) draw();
+  });
+}

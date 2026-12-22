@@ -1,14 +1,17 @@
-/* The effects as cards: a short video, a title, a story and a star. */
+/* The effects as cards: a short video, a title, a story and a star. Profiles
+ * stand after the effect they come from.
+ */
 import { drawing } from './drawn.js';
+import { titleOf } from './names.js';
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
 /** `act.play(id)` and `act.star(id, on)` say what a tap does; `clipOf(id)` is
  * { video, still }, their addresses, or null: then the card's picture is drawn. */
-export function createCards(box, { shows, act, clipOf, t }) {
+export function createCards(box, { act, clipOf, t }) {
   const missing = new Set();           // videos that turned out not to be there
   const cards = new Map();             // id -> its elements; made once, then only shown, hidden and marked
-  let state = { mood: '', onlyFavourites: false, favourites: [], here: null, tree: null };
+  let state = { shows: [], mood: '', only: null, flashing: true, favourites: [], here: null, tree: null };
 
   // Only the videos on screen are loaded and played, so a phone does not play
   // fifty at once next to the 3D tree. What the tree covers is not on screen:
@@ -21,7 +24,9 @@ export function createCards(box, { shows, act, clipOf, t }) {
   }
   function look(entries) {
     for (const { target, isIntersecting, intersectionRatio } of entries) {
-      const video = target.querySelector('video'), { drawn } = cards.get(target.closest('.card').dataset.id);
+      const card = cards.get(target.closest('.card').dataset.id);
+      if (card?.shot !== target) continue;             // removed a moment ago
+      const { video, drawn } = card;
       drawn?.seen(isIntersecting);
       if (drawn) continue;
       if (intersectionRatio >= 0.35 && !calm.matches) {
@@ -43,18 +48,18 @@ export function createCards(box, { shows, act, clipOf, t }) {
     card.innerHTML = `
       <button class="pick" type="button">
         <span class="shot"><img loading="lazy" decoding="async" alt="" width="360" height="480"><video muted loop playsinline preload="none" tabindex="-1" aria-hidden="true"></video><span class="badge"></span></span>
-        <b></b>
+        <b></b><small></small>
       </button>
       <button class="star" type="button"><svg aria-hidden="true"><use href="#i-star"/></svg></button>
       <p></p>`;
-    const [pick, star, shot, img, video, badge, name, story] = ['.pick', '.star', '.shot', 'img', 'video', '.badge', 'b', 'p'].map(s => card.querySelector(s));
+    const [pick, star, shot, img, video, badge, name, flash, story] = ['.pick', '.star', '.shot', 'img', 'video', '.badge', 'b', 'small', 'p'].map(s => card.querySelector(s));
     img.onerror = () => { const c = cards.get(id); missing.add(c.clip); picture(c, null); };
     video.muted = true;
     video.addEventListener('playing', () => video.classList.add('runs'));
     pick.onclick = () => act.play(id);
     star.onclick = () => act.star(id, !state.favourites.includes(id));
-    cards.set(id, { show, clip: undefined, drawn: null, img, video, card, pick, star, shot, badge, name, story, mood: effect.mood });
-    box.append(card);
+    cards.set(id, { show, clip: undefined, drawn: null, img, video, card, pick, star, shot, badge, name, flash, story, mood: effect.mood });
+    label(id);
   }
   /** Gives a card its video, or a drawing while it has none. */
   function picture(c, clip) {
@@ -68,15 +73,33 @@ export function createCards(box, { shows, act, clipOf, t }) {
     else { c.drawn = drawing(c.show); c.shot.prepend(c.drawn.canvas); }
     again(c.shot);
   }
-  shows.forEach(make);
+  function drop(id) {
+    const { card, shot, drawn } = cards.get(id);
+    seen.unobserve(shot); drawn?.seen(false);
+    card.remove(); cards.delete(id);
+  }
+  const alike = (a, b) => a.name === b.name && a.flashes === b.flashes && JSON.stringify(a.params) === JSON.stringify(b.params);
+  /** Own shows come, go and change; the other cards stay as they are. */
+  function sync(shows) {
+    const wanted = new Map(shows.map(s => [s.id, s]));
+    for (const [id, c] of [...cards]) if (!wanted.has(id) || !alike(wanted.get(id), c.show)) drop(id);
+    let before = null;
+    for (const show of shows) {
+      if (!cards.has(show.id)) make(show);
+      const { card } = cards.get(show.id), place = before ? before.nextSibling : box.firstChild;
+      if (card !== place) box.insertBefore(card, place);
+      before = card;
+    }
+  }
 
   function draw(changes = {}) {
     state = { ...state, ...changes };
+    if (changes.shows) sync(changes.shows);
     let shown = 0;
     for (const [id, c] of cards) {
       picture(c, clipOf(id));
       const favourite = state.favourites.includes(id), here = id === state.here, tree = id === state.tree;
-      const fits = (!state.mood || c.mood === state.mood) && (!state.onlyFavourites || favourite);
+      const fits = (!state.mood || c.mood === state.mood) && (!state.only || state.only.includes(id)) && (state.flashing || !c.show.flashes);
       c.card.hidden = !fits; shown += fits;
       c.card.classList.toggle('here', here); c.card.classList.toggle('tree', tree);
       c.pick.toggleAttribute('aria-current', here); if (here) c.pick.setAttribute('aria-current', 'true');
@@ -85,14 +108,16 @@ export function createCards(box, { shows, act, clipOf, t }) {
     }
     return shown;
   }
+  function label(id) {
+    const { show, name, story, flash, star } = cards.get(id), title = titleOf(id), of = show.effect.id;
+    name.textContent = title;
+    story.textContent = show.name ? t('profiles.from', { title: titleOf(of) }) : t(`effects.${of}.story`);
+    flash.textContent = show.flashes ? t('ui.flashes') : '';
+    star.setAttribute('aria-label', t('ui.favourite', { title }));
+  }
   /** Writes the texts, again after another language was chosen. */
   function write() {
-    for (const [id, c] of cards) {
-      const title = t(`effects.${id}.title`);
-      c.name.textContent = title;
-      c.story.textContent = t(`effects.${id}.story`);
-      c.star.setAttribute('aria-label', t('ui.favourite', { title }));
-    }
+    for (const id of cards.keys()) label(id);
     draw();
   }
   return { draw, write, watch };
