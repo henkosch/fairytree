@@ -2,7 +2,7 @@
 
 [In English](README.md)
 
-Gyertyák lobognak a fán, leégnek, és valahol máshol kigyúl egy új. Sarki fény hullámzik az ágak körül. A fa tövében egy kis sárkány alszik, és minden lélegzeténél felizzik a pocakja. A Magic Fairy Tree több mint hatvan ilyen jelenetet tud lejátszani egy igazi karácsonyfa fényfüzérein. Tudja, melyik égő hol lóg, ezért nála a láng tényleg felfelé kúszik, az üstökös körbemegy, a hó pedig a csúcstól lefelé hull.
+Gyertyák lobognak a fán, leégnek, és valahol máshol kigyúl egy új. Sarki fény hullámzik az ágak körül. A fa tövében egy kis sárkány alszik, és minden lélegzeténél felizzik a pocakja. A Magic Fairy Tree több mint hetven ilyen jelenetet tud lejátszani egy igazi karácsonyfa fényfüzérein. Tudja, melyik égő hol lóg, ezért nála a láng tényleg felfelé kúszik, az üstökös körbemegy, a hó pedig a csúcstól lefelé hull.
 
 ![Négy fa egymás mellett: piros, krém és zöld szalagok, sarki fény, tűzijáték és egy vörös lávalámpa](docs/pictures/trees.webp)
 
@@ -52,7 +52,7 @@ Magától egy kitalált fán játszik, és már az is szép. De a te fádon más
 
 ## Csinálj saját effektet
 
-- **Az oldalon:** ments el egy kedvencet más színekkel és más tempóval.
+- **Kód nélkül:** az oldal effektműhelyében sávokat, szalagokat, hóesést és csillogást rakhatsz egymásra, mindet a maga színeivel és tempójával, és azonnal látod a fán. Ha nem tudod, hol kezdd, ott a „Lepj meg!” gomb. A műhelyt a [demóban](https://henkosch.github.io/magic-fairy-tree/) is megtalálod.
 - **Kóddal:** egy effekt csak egy kis függvény. Bemegy az idő, kijön minden égő színe. Az [effektek útmutatója](docs/effects.md) (angolul) úgy készült, hogy egy MI kezébe is adhatod, és neked csak azt kell elmondanod, mit szeretnél látni.
 - **Más fákról:** a program be tudja olvasni azokat a koordinátákat és animációs táblázatokat, amelyeket [Matt Parker fájához](https://github.com/standupmaths/xmastree2021) készítenek, és a Pixelblaze térképeit is. Ezt egyelőre csak kódból lehet, gomb még nincs hozzá az oldalon.
 

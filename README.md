@@ -2,7 +2,7 @@
 
 [Magyarul](README.hu.md)
 
-Candles that flicker, burn down, and are lit again somewhere else. Northern lights that fold around the branches. A small dragon asleep at the foot of the tree, its belly glowing with every breath. Magic Fairy Tree plays more than sixty such scenes on the LED strings of a real Christmas tree. It knows where every single light hangs, so a flame climbs, a comet goes round, and snow falls from the top to the bottom.
+Candles that flicker, burn down, and are lit again somewhere else. Northern lights that fold around the branches. A small dragon asleep at the foot of the tree, its belly glowing with every breath. Magic Fairy Tree plays more than seventy such scenes on the LED strings of a real Christmas tree. It knows where every single light hangs, so a flame climbs, a comet goes round, and snow falls from the top to the bottom.
 
 ![Four trees side by side: a waltz of red, cream and green ribbons, northern lights, fireworks, and a red lava lamp](docs/pictures/trees.webp)
 
@@ -52,7 +52,7 @@ Without help the effects play on a made-up tree, and that is already pretty. But
 
 ## Make your own effect
 
-- **On the page:** save a favourite with other colours and another tempo.
+- **Without code:** in the effect lab on the page you lay bands, ribbons, falling snow and sparkles over each other, each with its own colours and pace, and see it on the tree at once. "Surprise me" makes the start for you. The [demo](https://henkosch.github.io/magic-fairy-tree/) has the lab too.
 - **With code:** an effect is a small function: the time goes in, a colour for each light comes out. The [guide to effects](docs/effects.md) is written so that you can also hand it to an AI and only say what you would like to see.
 - **From other trees:** the program can read the coordinates and animation tables that people make for [Matt Parker's tree](https://github.com/standupmaths/xmastree2021), and Pixelblaze maps. So far only from code, not from a button on the page.
 
