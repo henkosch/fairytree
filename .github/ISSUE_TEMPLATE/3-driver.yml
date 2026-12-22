@@ -1,0 +1,29 @@
+name: A driver for other lights
+description: You would like to write one, or you know how some lights can be spoken to.
+title: "Driver: "
+labels: [driver]
+body:
+  - type: markdown
+    attributes:
+      value: A driver is one file; [drivers.md](https://github.com/henkosch/magic-fairy-tree/blob/main/docs/drivers.md) shows how.
+  - type: input
+    id: lights
+    attributes:
+      label: Which lights?
+    validations:
+      required: true
+  - type: textarea
+    id: language
+    attributes:
+      label: How do they talk?
+      description: Links to a description of their protocol or to other programs that can control them over the home network
+  - type: dropdown
+    id: help
+    attributes:
+      label: What can you do?
+      options:
+        - I write it, and I have the lights to try it
+        - I have the lights and can try what others write
+        - I only know that it would be nice
+    validations:
+      required: true

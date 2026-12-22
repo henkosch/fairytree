@@ -98,7 +98,10 @@ h1{font-size:21px}
 #rotate i::after,.toggle i::after{content:'';position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:var(--muted);transition:transform .2s}
 #rotate[aria-checked=true] i,.toggle[aria-checked=true] i{background:var(--accent-deep);border-color:var(--accent)}
 #rotate[aria-checked=true] i::after,.toggle[aria-checked=true] i::after{transform:translateX(18px);background:#fff}
-.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(160px,45%),1fr));gap:12px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(max(125px,min(160px,45%)),1fr));gap:12px}
+/* Long words in narrow cards. */
+#chooser{container-type:inline-size}
+@container (max-width:310px){.pick b{font-size:14px;padding-inline:9px}}
 .card{overflow-wrap:anywhere;hyphens:auto;position:relative;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;content-visibility:auto;contain-intrinsic-size:auto 420px}
 .pick{border:0;background:none;padding:0;display:block;width:100%;text-align:left}
 .pick:focus-visible{outline-offset:-3px;border-radius:var(--radius)}

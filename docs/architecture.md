@@ -238,7 +238,7 @@ What the server answers. Bodies and answers are JSON (a body needs `Content-Type
 | `POST /api/recipe` | `{ id, name, mood, layers }` | the state, and `saved`: its id. Without the `id` of an own recipe it is a new one. If the tree shows just these layers, it goes on as the recipe. 400 if `checkRecipe` refuses it |
 | `POST /api/remove` | `{ id }` | the state. Removes a profile or recipe, also from all groups, or a group. A removed profile that plays goes on as its effect with the same settings, a recipe as `r-new` |
 | `POST /api/timetable` | `{ on, slots, follow }`, any of them | the state. The slot of this moment starts at once if it is another one now. `follow: true`: back to the timetable |
-| `POST /api/clip?id=...` | the recorded video, at most 50 MB | `{ ok: true }`. The clip of a profile goes when the profile gets other settings. The clip of a profile or recipe is at `own-clips/ID.mp4` and `own-clips/ID.jpg`, relative to the page. Clips of the built-in effects go to `web/clips`, and only from the server's own computer (`npm run clips`) |
+| `POST /api/clip?id=...` | the recorded video, webm or mp4, at most 50 MB; what comes after 20 s is left out | `{ ok: true }`; 415 if it is neither, 501 without ffmpeg. The clip of a profile goes when the profile gets other settings. The clip of a profile or recipe is at `own-clips/ID.mp4` and `own-clips/ID.jpg`, relative to the page. Clips of the built-in effects go to `web/clips`, and only from the server's own computer (`npm run clips`) |
 | `POST /api/password` | `{ password }`, or `null` for none | the state. Signs out everybody but who asked |
 | `POST /api/sign-out` | | `{ ok: true }` |
 | `/api/scan/...` | | the phone scan, below |
@@ -336,7 +336,7 @@ A video is read, and the map worked out again, without being asked for. Both run
 
 The page records its own 3D picture (`web/app/film.js`), so it needs no program and works in Docker too. The server's ffmpeg makes the video small. A show without a video has a card drawn from the effect itself (`web/app/drawn.js`).
 
-`npm run clips` films all built-in effects with a hidden Chrome, `npm run clips -- candles sea@12` only some, from that second on. It starts a server of its own that touches no lights.
+`npm run clips` films all built-in effects with a hidden Chrome, `npm run clips -- candles sea@12` only some, from that second on. It starts a server of its own that touches no lights. `npm run pictures` takes the pictures of the README the same way (`tools/chrome.js`).
 
 ## Panel
 
@@ -350,6 +350,10 @@ A file in `web/app/panels/` that exports `title` (a text key) and `open(box, { c
 ## Texts
 
 `t('setup.search')` looks up `search` in `web/locales/<language>/setup.js`. One file per panel, `ui.js`, `lights.js`, `groups.js` and `profiles.js` for the page and `tuning.js` for the names of the effects' settings: a parameter `burn_min_s` is the name `burn_min` in the unit `s`. A parameter without a name there is shown by its own. English is complete and is the fallback. A new language is a folder and a line in `web/app/i18n.js`; the tests find what is missing, left over, or written straight into the page.
+
+## Documents
+
+What people need who use the program is in English and Hungarian: `install.md` and `install.hu.md`, built alike and linked to each other. What only programmers read is in English. `tests/docs.test.js` finds missing twins, different headings and links that lead nowhere.
 
 ## Tests
 

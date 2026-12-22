@@ -8,18 +8,21 @@ import os from 'node:os';
 import path from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import { goLast } from '../player/priority.js';
-import { ffmpeg, reading } from '../scan/ffmpeg.js';
+import { ffmpeg as program, reading } from '../scan/ffmpeg.js';
 import { send } from './http.js';
 import { log } from './log.js';
 
-function run(args) {
+const LONGEST_S = 20, LONGEST_MS = 180000;      // of a video, and of one step of the work on it
+
+/** Runs ffmpeg until it is done, takes too long, or `signal` ends it. */
+function ffmpeg(args, signal) {
   return new Promise((resolve, reject) => {
-    const ff = spawn(ffmpeg(), ['-v', 'error', '-y', ...args]);
+    const ff = spawn(program(), ['-v', 'error', '-nostdin', '-y', ...args], { signal, timeout: LONGEST_MS, killSignal: 'SIGKILL' });
     if (ff.pid) goLast(ff.pid);
     let err = '';
-    ff.stderr.on('data', d => { err += d; });
+    ff.stderr.on('data', d => { err = (err + d).slice(-500); });
     ff.on('error', reject);
-    ff.on('close', code => code === 0 ? resolve() : reject(new Error(err.trim() || 'ffmpeg ' + code)));
+    ff.on('close', code => code === 0 ? resolve() : reject(new Error(err.trim() || (code === null ? 'took too long' : 'ffmpeg ' + code))));
   });
 }
 
@@ -27,6 +30,15 @@ function run(args) {
 export function clipsOf(ids, folder) {
   const made = id => fs.statSync(path.join(folder, id + '.mp4'), { throwIfNoEntry: false })?.mtimeMs;
   return Object.fromEntries(ids.map(id => [id, made(id)]).filter(([, at]) => at).map(([id, at]) => [id, Math.round(at)]));
+}
+
+/** What a file is by its first bytes, whatever it calls itself. ffmpeg is told,
+ * so it never goes looking for one of the many kinds that lead somewhere else. */
+function kindOf(file) {
+  const first = Buffer.alloc(8), fd = fs.openSync(file, 'r');
+  try { fs.readSync(fd, first, 0, 8, 0); } finally { fs.closeSync(fd); }
+  if (first.readUInt32BE(0) === 0x1a45dfa3) return 'matroska';       // webm is a kind of it
+  return first.toString('latin1', 4, 8) === 'ftyp' ? 'mp4' : null;
 }
 
 /** Takes a clip away: its show is gone, or looks different now. */
@@ -40,12 +52,20 @@ let busy = Promise.resolve();            // one video at a time: converting is h
 export async function saveClip(req, res, id, folder) {
   const work = fs.mkdtempSync(path.join(os.tmpdir(), 'tree-clip-'));
   const raw = path.join(work, 'raw'), video = path.join(work, 'clip.mp4'), still = path.join(work, 'clip.jpg');
+  // Nobody waits for it any more: the next one gets its turn.
+  const gone = new AbortController();
+  res.on('close', () => { if (!res.writableEnded) gone.abort(); });
   try {
     await pipeline(req, fs.createWriteStream(raw));
+    const kind = kindOf(raw);
+    if (!kind) return send(res, 415, { error: 'send a webm or mp4 video' });
+    // A small file can claim to last for days, so only its beginning is read.
+    const from = ['-f', kind, '-t', String(LONGEST_S), ...reading(raw)];
     const mine = busy.then(async () => {
-      await run([...reading(raw), '-vf', 'fps=30,scale=360:-2', '-c:v', 'libx264', '-preset', 'slow', '-crf', '24',
-        '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-an', video]);
-      await run(['-ss', '2', ...reading(raw), '-frames:v', '1', '-vf', 'scale=360:-2', '-q:v', '4', still]);
+      gone.signal.throwIfAborted();
+      await ffmpeg([...from, '-vf', 'fps=30,scale=360:-2', '-t', String(LONGEST_S), '-c:v', 'libx264', '-preset', 'slow', '-crf', '24',
+        '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-an', video], gone.signal);
+      await ffmpeg([...from, '-ss', '2', '-frames:v', '1', '-vf', 'scale=360:-2', '-q:v', '4', still], gone.signal);
     });
     busy = mine.catch(() => {});
     await mine;
@@ -57,6 +77,7 @@ export async function saveClip(req, res, id, folder) {
     send(res, 200, { ok: true });
   } catch (e) {
     log('clip failed:', id, e.message);
-    if (!res.destroyed) send(res, 500, { error: 'could not convert' });
+    if (res.destroyed) return;
+    if (e.code === 'ENOENT' && e.syscall?.startsWith('spawn')) send(res, 501, { error: 'no ffmpeg' }); else send(res, 500, { error: 'could not convert' });
   } finally { fs.rmSync(work, { recursive: true, force: true }); }
 }

@@ -48,7 +48,7 @@ async function ask(path, body, patience = PATIENCE_MS) {
   const from = performance.now(), r = await fetch('api/' + path, { ...post, signal: AbortSignal.timeout(patience) });
   // A password was set, or changed: the server has a sign-in page in our place.
   if (r.status === 401) { location.reload(); return new Promise(() => {}); }
-  if (!r.ok) throw Object.assign(new Error(`${path}: ${r.status}`), { refused: true, reason: await r.json().then(a => a.error, () => '') });
+  if (!r.ok) throw Object.assign(new Error(`${path}: ${r.status}`), { refused: true, status: r.status, reason: await r.json().then(a => a.error, () => '') });
   return { body: await r.json(), late_s: (performance.now() - from) / 2000 };
 }
 
@@ -154,7 +154,7 @@ function onServer(first) {
     layout: async () => (await ask('layout')).body,
     scan: scanRequests,
     // Sending a video and making it small takes a while.
-    async saveClip(id, video) { await ask('clip?id=' + encodeURIComponent(id), video, 180000); poll(); },
+    async saveClip(id, video) { await ask('clip?id=' + encodeURIComponent(id), video, 300000); poll(); },
     async signOut() { await ask('sign-out', {}); location.reload(); },
   };
 }
