@@ -1,4 +1,4 @@
-/* Where one is on the page (web/app/trail.js), with a history made up like a browser's. */
+/* Where one is on the page (web/app/shell/trail.js), with a history made up like a browser's. */
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
@@ -11,7 +11,7 @@ globalThis.history = {
   pushState(state) { entries.splice(++at, Infinity, structuredClone(state)); }, replaceState(state) { entries[at] = structuredClone(state); },
   back: () => jump(at - 1), forward: () => jump(at + 1),
 };
-const { INSIDE, openTrail } = await import('../web/app/trail.js');
+const { INSIDE, openTrail } = await import('../web/app/shell/trail.js');
 const rest = () => new Promise(r => setTimeout(r, 40));
 const name = ({ place, open, sheet }) => place + (open ? '/' + open : '') + (sheet ? '+' + sheet : '');
 /** A page of its own for every test; with `loaded` the same one, loaded again. */

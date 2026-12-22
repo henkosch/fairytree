@@ -141,6 +141,8 @@ export function createCards(box, { act, clipOf, t }) {
     draw();
   }
   return { draw, write, watch,
+    /** The ids of the shows whose cards can be seen, in their order. */
+    shown: () => [...box.children].filter(card => !card.hidden && card.dataset.id).map(card => card.dataset.id),
     /** The card of a show, if it is in sight among the others now. */
     find: id => { const card = cards.get(id)?.card; return card && !card.hidden ? card : null; },
     /** Puts an element under the row of a card; null takes nothing away, it only lets go of it. */

@@ -1,4 +1,8 @@
-/* Small pieces the panels are built from. */
+/* Small pieces that the page and its panels are built from. */
+import { t } from './i18n.js';
+
+/** One of the elements that index.html has. */
+export const byId = id => document.getElementById(id);
 
 /** An element with these properties and children; a child that is null is left out. */
 export function el(tag, props = {}, ...children) {
@@ -6,7 +10,9 @@ export function el(tag, props = {}, ...children) {
   element.append(...children.filter(child => child !== null));
   return element;
 }
-export const button = (text, onclick, className = 'plain') => el('button', { type: 'button', className, textContent: text, onclick });
+export function button(text, onclick, className = 'plain') {
+  return el('button', { type: 'button', className, textContent: text, onclick });
+}
 
 /** One of the pictures in index.html. */
 export function icon(name) {
@@ -29,6 +35,13 @@ export function iconButton(name, text, onclick, props = {}) {
   return round;
 }
 
+/** Gives a button that is in index.html another picture and another meaning, by the key of its text. */
+export function turnInto(control, picture, key) {
+  control.querySelector('use').setAttribute('href', '#i-' + picture);
+  control.dataset.tLabel = key;
+  label(control, t(key));
+}
+
 /** A slider with its name and its value in words. `set` is called while it is dragged. */
 export function slider(name, { min, max, step }, value, say, set) {
   const input = el('input', { type: 'range', min, max, step, value }), shown = el('output', {}, say(value));
@@ -44,7 +57,8 @@ export function slider(name, { min, max, step }, value, say, set) {
 
 /** An on/off switch: `set(on)` when it is tapped. */
 export function toggle(name, on, set) {
-  const control = el('button', { type: 'button', className: 'toggle', onclick: () => set(!on) }, el('i'), el('span', {}, name));
+  const change = () => set(!on);
+  const control = el('button', { type: 'button', className: 'toggle', onclick: change }, el('i'), el('span', {}, name));
   control.setAttribute('role', 'switch');
   control.setAttribute('aria-checked', on);
   return control;
@@ -84,7 +98,8 @@ export function careful(text, question, act) {
 
 /** Draws a box anew without taking the keyboard's place away: what stands where the focus was gets it back. */
 export function refill(box, ...children) {
-  const places = () => [...box.querySelectorAll('button, input, select')], at = places().indexOf(document.activeElement);
+  const places = () => [...box.querySelectorAll('button, input, select')];
+  const at = places().indexOf(document.activeElement);
   box.replaceChildren(...children);
   if (at >= 0) places()[at]?.focus({ preventScroll: true });
 }

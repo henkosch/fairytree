@@ -28,13 +28,29 @@ The browser form is used on GitHub Pages, with `?demo`, and when nobody answers 
 
 A link can carry a show: `#show=aurora_3d&mint=00ff88&fold_s=4.2`. A profile goes as its effect with all its settings and its `name`, because nobody else has it. It plays on the screen only; opening a link never changes a real tree.
 
+## What the page is put together from
+
+`web/app/main.js` puts up the picture and the show, and as soon as its texts are there `shell/surroundings.js` puts everything around them. Each part keeps what it knows to itself; whoever wants to know something asks it.
+
+| Part | What it knows |
+|---|---|
+| `shell/real-tree.js` | the real tree that the page is about: the connection to it, what it last said, the way to another tree of the home |
+| `shell/picture.js` | which tree the picture shows, and how it looks |
+| `shell/current-show.js` | what plays here: choosing, tuning and saving it, following the real tree |
+| `shell/borrowing.js` | who has the screen instead of the current show |
+| `shell/trail.js`, `shell/side.js`, `shell/sheet.js`, `shell/places.js` | where one is; what is open beside the tree, and in the sheet; the bar with the places |
+| `shell/title.js`, `shell/chooser.js`, `shell/tree-chooser.js`, `shell/trouble.js` | what is written on the picture and above the cards. They know nothing, they only draw it |
+| `shell/editing.js`, `shell/filming.js`, `shell/links.js`, `shell/sharing.js`, `shell/full-screen.js` | one button or two each |
+
+The current show and whoever borrows the screen tell what happens as `news`, and the others listen: what is said there stands at the top of `current-show.js` and `borrowing.js`. After any of it `redraw()` in `surroundings.js` puts everything right that says how things stand.
+
 ## Who owns which part of the screen
 
 - The side beside the tree (on a phone, below it) belongs to the lit one of the four places. Only its own page opens there, or one of its tools, one level deep (`web/app/panels.js`: `of`). Nothing else ever does.
 - The picture has what changes the picture: the choice of the tree lies on it, in the sheet, and the side beside it stays as it is and goes on playing.
 - The colours belong to an effect, so they open where they were asked for: the same sheet under its card (`tune:ID`), or on the picture for what plays. On a phone the sheet always comes from below.
 - The line at the top is always the same: where the link leads, then where one is. At the root of a place there is no link.
-- `web/app/trail.js` knows where one is: `{ place, open, sheet }`. Every place remembers what was open in it. "Back" goes to what one saw before, the link goes up, and after a reload one is where one was.
+- `web/app/shell/trail.js` knows where one is: `{ place, open, sheet }`. Every place remembers what was open in it. "Back" goes to what one saw before, the link goes up, and after a reload one is where one was.
 - What leads to another place goes there, so that its button is lit; it never borrows this one.
 
 ## Panel
@@ -73,8 +89,8 @@ A sample tree is something to look at, and something a real tree can be made of.
 - **The look** (`web/trees/look.js`): kind of fir, baubles, on a table, height, width. It is for the picture. Only the width says something about the LEDs: `widened()` moves the places of a layout that is `guessed` in or out, when it is read (`layoutFor`), never those of a measured one, and never up or down. The stored layout is as wide as usual. What nobody said is left out, and then the page goes by what this browser chose before trees had a look; the first change sends that along.
 - **`copyOf(screen)`** in `web/shared/screen.js` is what a real tree gets from a sample: `{ look, layout }`, the layout guessed and with `wound`, so the setup begins with these answers. Used by the server for a tree that begins (`become`, `addTree`), by the setup, and by the look panel, which takes only the look. Until there are strings the tree plays on the sample's LEDs, simulated. The other way, `page.sampleNow()` makes a sample of the tree in the picture. Of a measured one it does not get the map: a sample is made of numbers.
 - `web/shared/screen.js` is which tree the picture shows: `{ tree, id, name, own, fir, baubles, table }`, `tree` being an id of `READY` in `web/trees/ready.js`, `own`, or null for the page's own; `id` belongs to one's own samples (`web/app/samples.js`, at most 20). Everything from outside goes through `tidyScreen`. In a link: `&tree=slim`, or the settings of one made by hand with its name (`&tree=2x200-8-46-150-1-tcsr&called=Hall`), `&fir=none`, `&baubles=0`, `&table=1`; so no effect may have a setting of these names. Of a real tree only the kind of fir goes along.
-- `showTree()` in `web/app/main.js` is the only way to change it. While it is not the page's own tree nothing is sent to real lights, just as with "Only here", and what is not known to flash is measured on the tree that is shown. Choosing a real tree, and the panels that export `ownTree` (setup, scan and look), bring the own one back. A tool that has borrowed the screen begins anew on another tree.
-- `refresh()` there keeps the own tree up to date: when `drawn` in the state is another one the layout is asked for again, and another look goes up at once, on every screen at home. `page.tryLook(look)` shows one before it is kept.
+- `showTree()` in `web/app/main.js` is the only way to change it; `web/app/shell/picture.js` keeps it. While it is not the page's own tree nothing is sent to real lights, just as with "Only here", and what is not known to flash is measured on the tree that is shown. Choosing a real tree, and the panels that export `ownTree` (setup, scan and look), bring the own one back. A tool that has borrowed the screen begins anew on another tree.
+- `refresh()` in `picture.js` keeps the own tree up to date: when `drawn` in the state is another one the layout is asked for again, and another look goes up at once, on every screen at home. `page.tryLook(look)` shows one before it is kept.
 - `view.setLayout(layout, { kind, baubles, high, base })`: which kind of fir (`FIRS` in `web/app/tree3d/fir.js`, or `none`), how high it is and how far above the floor. By itself it is the Nordmann fir, and what it draws must not change by accident. A tree less than 1.2 m high is grown as a large one and then made smaller, needles, pot and all (`size.js`).
 
 ## Videos of the shows

@@ -19,10 +19,13 @@ export function treeName(trees, id) {
   return trees[i]?.name || t('ui.tree_n', { n: i + 1 });
 }
 /** The groups that come with the program have no name of their own. */
-const OURS = { favourites: 'ui.favourites', 'g-calm': 'groups.calm', 'g-party': 'groups.party', 'g-night': 'groups.night' };
+const OURS = {
+  favourites: 'ui.favourites', 'g-calm': 'groups.calm', 'g-party': 'groups.party', 'g-night': 'groups.night',
+};
 export const groupName = group => group.name || t(OURS[group.id] ?? 'groups.nameless');
 
-/** `name`, or if it is taken the same with a number: "Snowfall 2". Our titles may say where a long word can be parted. */
+/** `title`, or if it is taken the same with a number: "Snowfall 2". Our titles may say where a long word can
+ * be parted. */
 export function freeName(title, taken) {
   const whole = text => String(text).replaceAll('\u00ad', '');
   const name = whole(title), names = taken.map(whole), base = name.replace(/ \d+$/, '');

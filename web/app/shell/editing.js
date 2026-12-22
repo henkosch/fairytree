@@ -1,0 +1,53 @@
+/* The way to where something is changed: an effect made of layers in the lab, a
+ * program in the effect editor, and the colours of everything else at its card.
+ */
+import { find } from '../../shared/catalogue.js';
+import { codeIn } from '../../shared/settings.js';
+import { need } from '../i18n.js';
+import { entryOf } from '../mine.js';
+import { load } from '../panels.js';
+
+export function openEditing({ trail, sheet, current, borrowing, links }) {
+  const inLab = wish => trail.go('mine', { open: 'lab', wish });
+  const inEditor = wish => trail.go('mine', { open: 'code', wish });
+  const colours = id => (sheet.open?.key === `tune:${id}` ? trail.sheet(null) : sheet.tuneAt(id));
+  const isLayers = show => !!show.effect.defaults.recipe;
+
+  /** Opens one of one's own (mine.js) where it was made. */
+  function own({ kind, id, key }) {
+    if (kind === 'layers') return inLab(key ? { draft: key } : { show: id });
+    if (kind === 'code') return inEditor({ work: key });
+    if (kind === 'file') return inEditor({ file: id });
+    return colours(id);
+  }
+  /** The button for the colours of what plays. */
+  function tuneCurrent() {
+    const { guest } = borrowing;
+    if (guest?.tune) return guest.tune();
+    if (isLayers(current.now)) inLab({ playing: true });
+    else sheet.toggle('tune');
+  }
+  return {
+    own,
+    tuneCurrent,
+    /** The pencil on a card. */
+    show(id) {
+      const entry = entryOf(id);
+      if (entry) return own(entry);
+      return isLayers(find(id)) ? inLab({ show: id }) : colours(id);
+    },
+    /** The pencil beside the name of what plays. */
+    current() {
+      const entry = entryOf(current.now.id);
+      if (entry?.kind === 'code' || entry?.kind === 'file') own(entry);
+      else tuneCurrent();
+    },
+    /** A link can carry a program, for the effect editor. It is only shown there: running it is up to its reader. */
+    async linkedCode() {
+      const word = codeIn(location.hash), editor = await load('code', need);
+      links.forget();
+      editor.receive(word);
+      await inEditor({ received: true });
+    },
+  };
+}
