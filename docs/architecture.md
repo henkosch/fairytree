@@ -32,9 +32,9 @@ Rules that hold everywhere:
 { strings: [ { points: [[x, y, z], ...] }, ... ] }
 ```
 
-One entry per string, one point per LED, in wire order from the controller. `x` and `y` lie on the floor, `z` points up, in any unit. `web/effects/lib/tree.js` centres the layout on the trunk and scales it to the standard tree, so an effect always sees a tree of the same height.
+One entry per string, one point per LED, in wire order from the controller. `x` and `y` lie on the floor, `z` points up, in any unit. `useTree` centres the layout on the trunk and scales it to the standard tree, so an effect always sees a tree of the same height.
 
-- `useTree(layout)` puts a layout into use. Whatever is computed from the tree is computed again.
+- `useTree(layout)`, `strings()` and `drawer(effect, params, n)` in `web/effects/draw.js` are all the player and the page use of the effects.
 - `geo(p)` gives the LEDs of the string being drawn: `[height 0..1, angle, x, y, z]` each.
 - `bulbId(p, i)` numbers the LEDs over all strings.
 
