@@ -117,7 +117,7 @@ export function createCards(box, { act, clipOf, t }) {
       const favourite = state.favourites.includes(id), here = id === state.here, tree = id === state.tree;
       const fits = (!state.mood || c.mood === state.mood) && (!state.only || state.only.includes(id)) && (state.flashing || !c.show.flashes);
       c.card.hidden = !fits; shown += fits;
-      c.card.classList.toggle('here', here); c.card.classList.toggle('tree', tree);
+      c.card.classList.toggle('here', here); c.card.classList.toggle('on-tree', tree);
       c.pick.toggleAttribute('aria-current', here); if (here) c.pick.setAttribute('aria-current', 'true');
       c.badge.textContent = tree ? t('ui.on_tree') : here ? t('ui.playing') : '';
       c.star.setAttribute('aria-pressed', favourite);
