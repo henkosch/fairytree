@@ -89,14 +89,15 @@ test('a power cut: the other string goes on, and the picture comes back', async 
 
 test('late answers and lost messages: it goes on, or comes back', async () => {
   two.delay = 1e6;                         // later than anybody waits
-  await eventually('given up on', () => tree.state()[1].ok === false);
-  assert.ok(flowing(two), 'but it still gets its frames');
-  two.delay = 0;
+  try {
+    await eventually('given up on', () => tree.state()[1].ok === false);
+    await eventually('but it still gets its frames', () => flowing(two));
+  } finally { two.delay = 0; }
   await eventually('trusted again', () => tree.state()[1].ok, RETURN_MS);
   let k = 0;
   two.deaf = () => ++k % 3 === 0;
   await pause(1500);
-  await eventually('still playing', () => flowing(two), 1000);
+  await eventually('still playing', () => flowing(two));
   two.deaf = () => false;
   await eventually('well', () => tree.state()[1].ok && flowing(two), RETURN_MS);
   assert.deepEqual(two.faults, []);

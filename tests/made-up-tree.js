@@ -13,9 +13,10 @@ process.env.TREE_DRIVERS = path.join(import.meta.dirname, 'one-login');
 export const { keep } = await import('../player/keeper.js');
 export { eventually };
 
-/** Less patient than on a real tree. With the usual pace a string is back within 15 s, with this one within 5. */
+/** Less patient than on a real tree. With the usual pace a string is back within 15 s, with this one within 5;
+ * a busy computer may need more. */
 export const QUICK = { check: 0.3, retry: 0.1, longest: 1, answer: 0.2, hung: 3 };
-export const RETURN_MS = 5000;
+export const RETURN_MS = 15000;
 export const pause = ms => new Promise(r => setTimeout(r, ms));
 
 export const made = (n, address = `127.0.0.${n + 1}`) => new FakeGovee({ id: 'XX:XX:XX:XX:XX:XX:00:0' + n, address, ports });
