@@ -58,7 +58,6 @@ div.item{cursor:default}
 .code-list .item b,.code-list .item code{display:block}
 .code-list .item span{display:block;margin-top:2px;line-height:1.4}
 .code-list code{font:13.5px/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--gold)}
-.code-list .item:is(button):hover{border-color:var(--edge)}
 .code-checks{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:8px}
 .code-checks li{background:var(--card);border:1px solid var(--line);border-left:4px solid #6fae83;border-radius:10px;padding:10px 12px;display:grid;grid-template-columns:1fr auto;gap:2px 12px}
 .code-checks .weak{border-left-color:var(--gold)}
