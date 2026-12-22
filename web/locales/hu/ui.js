@@ -1,0 +1,56 @@
+/* The page's own texts in Hungarian. */
+export default {
+  tree_3d: 'A fa 3D-ben. Húzással körbenézheted.',
+  no_3d: 'Ez a böngésző nem tudja 3D-ben kirajzolni a fát.',
+  playing: 'Most ez megy',
+  dark: 'A fények ki vannak kapcsolva',
+  on_tree: 'A fán',
+  on_tree_now: 'A fán most: {title}',
+  taking_turns: 'A kedvencek váltják egymást',
+  something_else: 'egy saját effekt',
+
+  pause: 'Szünet',
+  go_on: 'Folytatás',
+  full: 'Teljes képernyő',
+  full_end: 'Kilépés a teljes képernyőből',
+  menu: 'Menü',
+  language: 'Nyelv',
+  close: 'Bezárás',
+  back: 'Összes effekt',
+
+  where: 'Hol játsszon',
+  together: 'A fán is',
+  only_here: 'Csak itt',
+
+  tune: 'Színek és tempó',
+  share: 'Megosztás',
+  share_text: '{title} egy 3D-s karácsonyfán',
+  copied: 'A link a vágólapon van. Aki megnyitja, ugyanezt látja.',
+  copy_this: 'Ezt a linket másold ki:',
+
+  effects: 'Effektek',
+  mood: 'Hangulat',
+  mood_all: 'Mind',
+  mood_calm: 'Nyugis',
+  mood_party: 'Bulis',
+  mood_night: 'Éjszakai',
+  favourites: 'Kedvencek',
+  favourite: '{title}: kedvenc',
+  none_yet: 'Itt még nincs kedvenced. Koppints a csillagra annál, amelyik tetszik.',
+  turns: 'Váltakozás',
+  turns_few: 'Ha legalább két csillagot adsz, a kedvenceid válthatják egymást.',
+  turns_off: 'A kedvenceid 2–3 percenként válthatják egymást.',
+  turns_on: '2–3 percenként jön egy másik kedvenc.',
+
+  intro: 'Egy igazi karácsonyfa, égőről égőre felmérve. Koppints egy effektre, és nézd meg rajta.',
+  intro_own: 'Tedd a saját fádra',
+  project: 'Ingyenes és nyílt forráskódú, a GitHubon',
+
+  string_n: '{n}. füzér',
+  strings_gone: 'Nem válaszol: {names}. Lehet, hogy a wifi vagy az áram az oka. Amint visszajön, magától folytatja.',
+  server_gone: 'Nem válaszol a gép, amelyik a fát vezérli.',
+  tree_refused: 'A fa nem váltott. Próbáld meg újra.',
+  not_saved: 'Ezt most nem sikerült elmenteni. Próbáld meg újra.',
+
+  menu_scan: 'A fád felmérése telefonnal',
+};

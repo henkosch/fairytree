@@ -1,780 +1,105 @@
 <!DOCTYPE html>
-<html lang="hu">
+<html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Karácsonyfa effektek</title>
-<meta name="claude:search" content="Interactive 3D simulator of a Christmas tree with two spiral LED strings, standing in a white room corner. Pick a light effect such as candles, fireflies, comets or aurora, watch it run on the tree and see the coloured light it casts on the walls, and tune each effect's colours and timings. Like a light-show preview or LED animation visualizer.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
-<style>
-:root{color-scheme:dark;--bg:#0d1511;--panel:#14201a;--line:#24342b;--ink:#efe9dc;--muted:#a6b2a7;--accent:#d8434b;--chip:#1b2a22}
-*{box-sizing:border-box;min-width:0}
-html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
-.app{display:grid;grid-template-columns:minmax(0,1fr) 360px;height:100%}
-.view{position:relative;background:#000;overflow:hidden}
-/* index.html?record: a bare portrait view for recording the gallery's clips */
-body.record .app{display:block}
-body.record aside,body.record .cap,body.record .hint{display:none}
-body.record .view{width:540px;height:720px}
-.view canvas{display:block;width:100%;height:100%;touch-action:none}
-.cap{position:absolute;left:16px;top:12px;pointer-events:none;text-shadow:0 1px 6px #000}
-h1{font:600 clamp(26px,3.4vw,40px)/1.05 Fraunces,Georgia,serif;margin:0}
-.cap p{margin:4px 0 0;color:#d7d2c6;font-size:14px}
-#live{color:#f3c68a;font-weight:600}
-.hint{position:absolute;right:14px;bottom:10px;font-size:13px;color:#b9b4a9;pointer-events:none;text-shadow:0 1px 4px #000}
-aside{background:var(--panel);border-left:1px solid var(--line);overflow-y:auto;padding:16px 16px 28px}
-h2{font:600 13px/1.2 Inter,sans-serif;color:var(--muted);margin:22px 0 10px}
-h2:first-child{margin-top:4px}
-.fx{display:grid;gap:6px}
-.fx button{all:unset;cursor:pointer;display:block;padding:10px 12px;border-radius:10px;background:var(--chip);border:1px solid transparent}
-.fx button b{display:block;font-weight:600}
-.fx button span{display:block;font-size:13px;color:var(--muted);line-height:1.35;margin-top:2px}
-.fx button[aria-pressed=true]{border-color:var(--accent);background:#2a1a1c}
-.fx .item{position:relative}
-.fx .item>button:first-child{display:block;box-sizing:border-box;width:100%}
-.live .fx .item>button:first-child{padding-right:52px}
-.fx button.star{all:unset;cursor:pointer;position:absolute;top:2px;right:2px;width:44px;height:44px;display:flex;align-items:center;justify-content:center;font-size:22px;color:#6f6a60;border-radius:10px}
-.fx button.star[aria-pressed=true]{color:#f3c68a}
-.fx button.star:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
-#rotation{margin-bottom:10px}
-#rotation .note{margin:6px 0 0}
-.fx button:focus-visible,.row button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.row button,select{font:inherit;font-size:15px;color:var(--ink);background:var(--chip);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:0 14px;cursor:pointer}
-.row button.on{background:var(--accent);border-color:var(--accent);color:#fff}
-label{display:flex;align-items:center;gap:10px;font-size:15px}
-.ctl{display:grid;gap:10px}
-.ctl label{justify-content:space-between}
-input[type=range]{width:55%;accent-color:var(--accent)}
-input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
-.params{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 10px;align-items:center;font-size:14px}
-.params input[type=number]{width:96px;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 8px}
-.params input[type=color]{width:56px;height:36px;border:1px solid var(--line);border-radius:6px;background:var(--bg);padding:2px}
-.note{font-size:13px;color:var(--muted);margin:10px 0 0}
-@media (max-width:860px){
-  .app{grid-template-columns:minmax(0,1fr);grid-template-rows:62vh auto;height:auto}
-  aside{border-left:0;border-top:1px solid var(--line)}
-}
-</style>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Magic Fairy Tree</title>
+<meta name="description" content="Living light effects for your Christmas tree. Try them all on a tree in 3D: candles, northern lights, fireflies, snowfall and many more.">
+<meta name="theme-color" content="#0d1511">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Magic Fairy Tree">
+<meta property="og:description" content="Living light effects for your Christmas tree. Try them all on a tree in 3D.">
+<meta property="og:url" content="https://henkosch.github.io/magic-fairy-tree/">
+<meta property="og:image" content="https://henkosch.github.io/magic-fairy-tree/preview.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.png" sizes="180x180">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="stylesheet" href="app/style.css">
+<link rel="modulepreload" href="vendor/three/three.module.min.js">
+<link rel="modulepreload" href="app/view3d.js">
+<link rel="modulepreload" href="effects/index.js">
+<link rel="modulepreload" href="trees/living_room.js">
+<script type="module" src="app/main.js"></script>
 </head>
 <body>
-<div class="app">
-  <div class="view" id="view">
-    <div class="cap"><h1>Karácsonyfa effektek</h1><p id="now">Gyertyák</p><p id="live" hidden></p></div>
-    <div class="hint">Húzással forgatható, görgővel közelíthető</div>
+<svg hidden>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></symbol>
+  <symbol id="i-grow" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
+  <symbol id="i-shrink" viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></symbol>
+  <symbol id="i-tune" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V4M8 7l4-4 4 4M5 12v7h14v-7"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M14 6l-6 6 6 6"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9L3.5 9.7l5.9-.8z"/></symbol>
+</svg>
+
+<div class="stage">
+  <div class="tree" id="tree" role="img" data-t-label="ui.tree_3d">
+    <p id="no3d" class="note" data-t="ui.no_3d" hidden></p>
   </div>
-  <aside>
-    <p class="note" style="margin-top:0"><a href="gallery.html" style="color:#f3c68a">Választó kisvideókkal →</a></p>
-    <h2>Effekt</h2>
-    <div id="rotation" hidden>
-      <div class="row"><button id="rotate" type="button" aria-pressed="false">Kedvencek forgatása: ki</button><button id="onlyfav" type="button" aria-pressed="false">Csak a kedvencek</button></div>
-      <p class="note" id="rotnote">Jelölj meg csillaggal legalább két kedvencet.</p>
-      <p class="note" id="health" role="status" style="color:#ffb4a8" hidden></p>
+  <header class="title">
+    <h1>Magic Fairy Tree</h1>
+    <p id="now" aria-live="polite"></p>
+    <p id="elsewhere"></p>
+  </header>
+  <div class="corner">
+    <div class="languages" id="languages" role="group" data-t-label="ui.language"></div>
+    <button class="round" id="menuButton" type="button" aria-expanded="false" aria-controls="menu" data-t-label="ui.menu" hidden><svg aria-hidden="true"><use href="#i-menu"/></svg></button>
+    <nav class="menu" id="menu" hidden></nav>
+  </div>
+  <div class="notes">
+    <p class="trouble" id="trouble" role="status"></p>
+    <div class="shared" id="shared" hidden>
+      <p id="sharedText" role="status"></p>
+      <button class="round" id="sharedClose" type="button" data-t-label="ui.close"><svg aria-hidden="true"><use href="#i-close"/></svg></button>
+      <input id="sharedLink" readonly data-t-label="ui.share">
     </div>
-    <div class="fx" id="fx"></div>
-    <h2>Lejátszás</h2>
-    <div class="row">
-      <button id="pause" type="button">Szünet</button>
-      <button id="restart" type="button">Újraindítás</button>
-      <select id="speed" aria-label="Sebesség"><option value="0.5">0,5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select>
+  </div>
+  <div class="bar">
+    <div class="switch" id="where" role="group" data-t-label="ui.where" hidden>
+      <button id="together" type="button" data-t="ui.together"></button>
+      <button id="only" type="button" data-t="ui.only_here"></button>
     </div>
-    <h2>Szoba</h2>
-    <div class="ctl">
-      <label><span>1. füzér</span><input type="checkbox" id="s1" checked></label>
-      <label><span>2. füzér</span><input type="checkbox" id="s2" checked></label>
-      <label for="wall"><span>Falra vetülő fény</span><input type="range" id="wall" min="0" max="3" step="0.05" value="1"></label>
-      <label for="fir"><span>Fenyő láthatósága</span><input type="range" id="fir" min="0.05" max="1" step="0.05" value="1"></label>
-      <label for="room"><span>Szobai fény</span><input type="range" id="room" min="0" max="0.3" step="0.002" value="0.006"></label>
-    </div>
-    <h2>Beállítások</h2>
-    <div class="params" id="params"></div>
-    <div class="row" style="margin-top:12px">
-      <button id="reset" type="button">Alapértékek</button>
-      <button id="copy" type="button">Másolás</button>
-    </div>
-    <p class="note"><a id="scanlink" href="scan.html" hidden style="color:#f3c68a">A LED-ek felmérése telefonnal (3D térkép) →</a></p>
-    <p class="note" id="copied">A beállításokat ez a böngésző megjegyzi. A Másolás a lejátszónak való JSON-t teszi a vágólapra.</p>
-  </aside>
+    <button class="wide" id="tune" type="button" aria-pressed="false" data-t-label="ui.tune"><svg aria-hidden="true"><use href="#i-tune"/></svg><span data-t="ui.tune"></span></button>
+    <span class="space"></span>
+    <button class="round" id="share" type="button" data-t-label="ui.share"><svg aria-hidden="true"><use href="#i-share"/></svg></button>
+    <button class="round" id="pause" type="button" data-t-label="ui.pause"><svg aria-hidden="true"><use href="#i-pause"/></svg></button>
+    <button class="round" id="full" type="button" data-t-label="ui.full"><svg aria-hidden="true"><use href="#i-grow"/></svg></button>
+  </div>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
-<script type="module">
-import { EFFECTS } from './effects/index.js';
-import { N } from './effects/lib/math.js';
-import { Random } from './effects/lib/random.js';
-import { tree, tree2, measured } from './effects/lib/tree.js';
-{
-const $ = id => document.getElementById(id);
+<main class="side" id="side">
+  <div id="chooser">
+    <p class="intro" id="intro" hidden><span data-t="ui.intro"></span> <a href="https://github.com/henkosch/magic-fairy-tree" data-t="ui.intro_own"></a></p>
+    <h2 class="unseen" data-t="ui.effects"></h2>
+    <div class="filter">
+      <div class="moods" id="moods" role="group" data-t-label="ui.mood">
+        <button type="button" data-mood="" data-t="ui.mood_all"></button>
+        <button type="button" data-mood="calm" data-t="ui.mood_calm"></button>
+        <button type="button" data-mood="party" data-t="ui.mood_party"></button>
+        <button type="button" data-mood="night" data-t="ui.mood_night"></button>
+      </div>
+      <button class="chip" id="favourites" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-star"/></svg><span data-t="ui.favourites"></span></button>
+    </div>
+    <div class="turns" id="turns" hidden>
+      <button id="rotate" type="button" role="switch" aria-checked="false"><i aria-hidden="true"></i><span data-t="ui.turns"></span></button>
+      <p class="note" id="turnsNote"></p>
+    </div>
+    <div class="cards" id="cards"></div>
+    <p class="note" id="none" data-t="ui.none_yet" hidden></p>
+    <p class="project" id="project" hidden><a href="https://github.com/henkosch/magic-fairy-tree" data-t="ui.project"></a></p>
+  </div>
 
-// ---------------------------------------------------------------- settings
-let store = {};
-try { store = JSON.parse(localStorage.getItem('treefx') || '{}'); } catch (e) {}
-const save = () => { try { localStorage.setItem('treefx', JSON.stringify(store)); } catch (e) {} };
-// index.html?fx=ID opens that effect (from the gallery) instead of following the tree.
-const ASKED = new URLSearchParams(location.search).get('fx');
-let fx = EFFECTS.find(e => e.id === (ASKED || store.effect)) || EFFECTS[0];
-// Set once the page finds the PC's server (see below).
-let live = false, favourites = [], rotating = false, treeEffect = null, onlyFav = !!store.onlyFav;
-let params = {};
-const loadParams = () => { params = {...fx.defaults, ...((store.params || {})[fx.id] || {})}; };
-loadParams();
-
-// ------------------------------------------------------------------- scene
-const view = $('view');
-const renderer = new THREE.WebGLRenderer({antialias: true});
-const RECORD = new URLSearchParams(location.search).has('record');
-if (RECORD) document.body.classList.add('record');
-renderer.setPixelRatio(RECORD ? 1 : Math.min(devicePixelRatio, 2));
-view.prepend(renderer.domElement);
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x020202);
-const camera = new THREE.PerspectiveCamera(42, 1, 0.05, 30);
-camera.position.set(3.9, 1.5, 3.7);
-const controls = new THREE.OrbitControls(camera, renderer.domElement);
-const CENTER = new THREE.Vector3(0.95, 0, 0.95);          // tree stands in the corner
-controls.target.set(0.95, 1.0, 0.95);
-controls.enableDamping = true;
-controls.minDistance = 1.2; controls.maxDistance = 7;
-controls.maxPolarAngle = 1.55;
-controls.minAzimuthAngle = 0.05; controls.maxAzimuthAngle = 1.52;
-controls.enablePan = false;
-window.sim = {camera, controls, scene};  // for looking around from the console
-
-// Every lit surface is lit by the LEDs, summed in clusters of a few
-// neighbouring LEDs, falling off with distance. The room is dark: a lamp
-// switched off, only the tree lights it.
-const LIGHTS = 50, PER = N / (LIGHTS / 2);
-const lightPos = Array.from({length: LIGHTS}, () => new THREE.Vector3());
-const lightCol = Array.from({length: LIGHTS}, () => new THREE.Vector3());
-const shared = {uL: {value: lightPos}, uC: {value: lightCol}, uAmb: {value: 0.006}};
-// Light adds up linearly; the screen gets a soft film-like curve, so the
-// dark stays dark and bright light does not clip hard.
-const TONE = `vec3 tone(vec3 c){ return pow(1.0 - exp(-c), vec3(1.0 / 2.2)); }`;
-// Light going through the tree loses some of itself in every branch on the
-// way. The foliage is a cone: densest in the outer shell where the twigs
-// are, thin near the trunk, with patchy gaps. Light from a cluster to a spot
-// is weakened by how much foliage lies between them (three samples on the
-// way), so the inside of the tree and its far side stay in shadow.
-const FOLIAGE = `
-  uniform float uR0, uTop, uCx, uCz, uOcc;
-  float gaps(vec3 q){ return 0.55 + 0.45 * sin(q.x * 31.0 + sin(q.y * 23.0)) * sin(q.z * 29.0 + sin(q.x * 17.0)) * sin(q.y * 37.0 + q.z * 11.0); }
-  float leafy(vec3 q){
-    float R = max(0.03, uR0 * (1.0 - (q.y - 0.22) / (uTop - 0.18)));
-    float u = length(q.xz - vec2(uCx, uCz)) / R;
-    float inTree = step(0.25, q.y) * step(q.y, uTop);
-    return inTree * smoothstep(1.1, 0.85, u) * (0.3 + 0.7 * smoothstep(0.15, 0.75, u)) * gaps(q);
-  }
-  float through(vec3 from, vec3 to){
-    vec3 d = to - from;
-    float f = leafy(from + d * 0.2) + leafy(from + d * 0.45) + leafy(from + d * 0.7);
-    return exp(-uOcc * f * length(d) / 3.0);
-  }`;
-function litMaterial(gain, wrap, side = THREE.FrontSide, shaded = false) {
-  return new THREE.ShaderMaterial({
-    side,
-    uniforms: {...shared, uK: {value: gain}, uWrap: {value: wrap}},
-    vertexShader: `
-      attribute vec3 tint; varying vec3 vW; varying vec3 vN; varying vec3 vC;
-      void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz;
-        vN = normalize(mat3(modelMatrix) * normal); vC = tint;
-        gl_Position = projectionMatrix * viewMatrix * w; }`,
-    fragmentShader: `
-      uniform vec3 uL[${LIGHTS}]; uniform vec3 uC[${LIGHTS}];
-      uniform float uAmb, uK, uWrap; varying vec3 vW; varying vec3 vN; varying vec3 vC;
-      ${TONE} ${shaded ? FOLIAGE : ''}
-      void main(){ vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n;
-        vec3 acc = vec3(0.0);
-        for (int i = 0; i < ${LIGHTS}; i++) { vec3 d = uL[i] - vW; float r2 = dot(d, d);
-          float ndl = uWrap + (1.0 - uWrap) * max(dot(n, d * inversesqrt(r2)), 0.0);
-          acc += uC[i] * ndl / (r2 + 0.03)${shaded ? ' * through(vW, uL[i])' : ''}; }
-        gl_FragColor = vec4(tone(vC * (uAmb * vec3(1.0, 0.9, 0.78) + uK * acc)), 1.0); }`,
-  });
-}
-function tinted(geo, color) {
-  const n = geo.attributes.position.count, a = new Float32Array(n * 3);
-  for (let i = 0; i < n; i++) a.set(color, i * 3);
-  geo.setAttribute('tint', new THREE.BufferAttribute(a, 3));
-  return geo;
-}
-function merge(parts) {
-  let count = 0;
-  parts.forEach(g => count += g.attributes.position.count);
-  const out = new THREE.BufferGeometry();
-  for (const name of ['position', 'normal', 'tint']) {
-    const a = new Float32Array(count * 3); let o = 0;
-    parts.forEach(g => { a.set(g.attributes[name].array, o); o += g.attributes[name].array.length; });
-    out.setAttribute(name, new THREE.BufferAttribute(a, 3));
-  }
-  return out;
-}
-
-const WALL_GAIN = 0.0035;
-const wallMat = litMaterial(WALL_GAIN, 0);
-const room = [
-  [new THREE.PlaneGeometry(5, 2.8), [0, 1.4, 2.5], [0, Math.PI / 2, 0], [0.8, 0.78, 0.74]],
-  [new THREE.PlaneGeometry(5, 2.8), [2.5, 1.4, 0], [0, 0, 0], [0.8, 0.78, 0.74]],
-  [new THREE.PlaneGeometry(5, 5), [2.5, 0, 2.5], [-Math.PI / 2, 0, 0], [0.3, 0.22, 0.16]],
-];
-for (const [geo, pos, rot, col] of room) {
-  const m = new THREE.Mesh(tinted(geo, col), wallMat);
-  m.position.set(...pos); m.rotation.set(...rot); scene.add(m);
-}
-
-const TOP = 1.9;
-// The drawn fir takes the measured tree's shape: just wide enough around
-// its LEDs (they sit in the branches, not at the tips).
-let R0 = 0.78;
-if (measured) {
-  const both = tree.concat(tree2), k = (TOP - 0.42) / Math.max(...both.map(L => L[4]));
-  const need = both.map(([, , x, y, z]) => Math.hypot(x, y) * k / Math.max(0.15, 1 - (0.3 + z * k - 0.22) / (TOP - 0.18))).sort((a, b) => a - b);
-  R0 = 1.08 * need[Math.floor(need.length * 0.9)];
-}
-const radiusAt = y => Math.max(0.03, R0 * (1 - (y - 0.22) / (TOP - 0.18)));
-Object.assign(shared, {uR0: {value: R0}, uTop: {value: TOP}, uCx: {value: CENTER.x}, uCz: {value: CENTER.z}, uOcc: {value: 9}});
-
-// LEDs: where the phone scan found them, scaled to the drawn tree; without
-// a scan, the map's height and angle on the surface of the fir (the second
-// string half a turn higher, between the turns of the first).
-const ledPos = [];
-if (measured) {
-  const both = tree.concat(tree2), k = (TOP - 0.42) / Math.max(...both.map(L => L[4]));
-  // The map is x, y on the floor and z up; in the drawing y is up. Putting
-  // the map's y along the drawing's x (and x along z) keeps the turns of
-  // the string going the same way as on the real tree, not mirrored, and the
-  // side the phones saw facing the viewer.
-  for (const [, , x, y, z] of both) ledPos.push(new THREE.Vector3(CENTER.x + y * k, 0.3 + z * k, CENTER.z + x * k));
-} else
-  for (let s = 0; s < 2; s++)
-    for (const [h, a] of tree) {
-      const turns = tree.turns, y = 0.3 + (h * turns + 0.5 * s) / (turns + 0.5) * (TOP - 0.42);
-      const r = radiusAt(y) * 0.9;
-      ledPos.push(new THREE.Vector3(CENTER.x + r * Math.sin(a), y, CENTER.z + r * Math.cos(a)));
-    }
-const LEDS = ledPos.length;
-// Light clusters: groups of neighbouring LEDs, placed at their middle.
-for (let c = 0; c < LIGHTS; c++) {
-  const v = new THREE.Vector3();
-  for (let i = 0; i < PER; i++) v.add(ledPos[c * PER + i]);
-  lightPos[c].copy(v.multiplyScalar(1 / PER));
-}
-// Every LED's colour, for the needles right next to it.
-const ledTex = new THREE.DataTexture(new Uint8Array(LEDS * 4), LEDS, 1, THREE.RGBAFormat);
-ledTex.magFilter = ledTex.minFilter = THREE.NearestFilter;
-
-// What stands in front of the bulbs, drawn only into a depth picture: the
-// rays of a bulb show as much as the bulb itself peeks out of the branches.
-const occluders = new THREE.Scene(), hide = new THREE.MeshBasicMaterial({colorWrite: false, side: THREE.DoubleSide});
-const depthRT = new THREE.WebGLRenderTarget(2, 2);
-depthRT.depthTexture = new THREE.DepthTexture(2, 2);
-depthRT.depthTexture.type = THREE.UnsignedIntType;
-
-// ------------------------------------------------------------- the fir
-// Drawn branch by branch, like a real fir: whorls of branches around the
-// trunk, rising a little and sagging at the tip; each a flat spray of side
-// twigs, every twig covered in needles. Each needle is lit by the four LEDs
-// nearest to it, so every bulb glows in the branches around it, and the
-// rest of the tree catches the light of the clusters.
-const firMat = new THREE.ShaderMaterial({
-  side: THREE.DoubleSide,
-  uniforms: {...shared, uLed: {value: ledTex}, uK: {value: 0.0075}, uNear: {value: 0.008}, uAlpha: {value: 1}},
-  vertexShader: `
-    attribute vec3 tint; attribute float ao; attribute vec4 near; attribute vec4 nearW;
-    uniform vec3 uL[${LIGHTS}]; uniform vec3 uC[${LIGHTS}]; uniform sampler2D uLed;
-    uniform float uAmb, uK, uNear; varying vec3 vC;
-    ${FOLIAGE}
-    vec3 led(float i){ return texture2D(uLed, vec2((i + 0.5) / ${LEDS}.0, 0.5)).rgb; }
-    void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vec3 n = normalize(mat3(modelMatrix) * normal);
-      vec3 acc = vec3(0.0);
-      for (int i = 0; i < ${LIGHTS}; i++) { vec3 d = uL[i] - w.xyz; float r2 = dot(d, d);
-        acc += uC[i] * (0.55 + 0.45 * abs(dot(n, d * inversesqrt(r2)))) / (r2 + 0.05) * through(w.xyz, uL[i]); }
-      vec3 nearL = led(near.x) * nearW.x + led(near.y) * nearW.y + led(near.z) * nearW.z + led(near.w) * nearW.w;
-      vC = tint * (uAmb * ao * vec3(1.0, 0.9, 0.78) + uK * acc * (0.4 + 0.6 * ao) + uNear * nearL);
-      gl_Position = projectionMatrix * viewMatrix * w; }`,
-  fragmentShader: `
-    uniform float uAlpha; varying vec3 vC; ${TONE}
-    void main(){ vec3 c = gl_FrontFacing ? vC : vC * vec3(1.1, 1.35, 1.5); gl_FragColor = vec4(tone(c), uAlpha); }`,
-});
-{
-  const rnd = Random(7), U = (a, b) => a + (b - a) * rnd.random();
-  const pos = [], nor = [], tint = [], aos = [], near = [], nearW = [];
-  const lp = new Float32Array(LEDS * 3); ledPos.forEach((p, i) => p.toArray(lp, i * 3));
-  const V = THREE.Vector3, up = new V(0, 1, 0);
-  const a = new V(), b = new V(), c = new V(), side = new V(), lift = new V(), dir = new V(), wide = new V(), n = new V();
-  // The four nearest LEDs and how strongly each lights this spot: sharp up
-  // close, minus the soft part the clusters already give.
-  function nearest(p) {
-    const best = [[1e9, 0], [1e9, 0], [1e9, 0], [1e9, 0]];
-    for (let i = 0; i < LEDS; i++) {
-      const dx = lp[i * 3] - p.x, dy = lp[i * 3 + 1] - p.y, dz = lp[i * 3 + 2] - p.z, d2 = dx * dx + dy * dy + dz * dz;
-      if (d2 < best[3][0]) { best[3] = [d2, i]; best.sort((u, v) => u[0] - v[0]); }
-    }
-    return best;
-  }
-  function needle(p, d, len, col, shade, ao) {
-    side.crossVectors(d, up); if (side.lengthSq() < 1e-6) side.set(1, 0, 0);
-    // Wider than a real needle: fewer of them have to cover as much.
-    wide.crossVectors(d, side).normalize().cross(d).normalize().multiplyScalar(0.0024);
-    a.copy(p).sub(wide); b.copy(p).add(wide); c.copy(d).multiplyScalar(len).add(p);
-    n.crossVectors(d, wide).normalize();
-    // The front face looks up: from below the silvery underside shows.
-    if (n.y < 0) n.negate();
-    const flipped = new V().subVectors(b, a).cross(new V().subVectors(c, a)).dot(n) < 0;
-    if (flipped) pos.push(b.x, b.y, b.z, a.x, a.y, a.z, c.x, c.y, c.z);
-    else pos.push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z);
-    for (let k = 0; k < 3; k++) nor.push(n.x, n.y, n.z);
-    const tipLight = 1.35;
-    tint.push(col[0] * shade, col[1] * shade, col[2] * shade, col[0] * shade, col[1] * shade, col[2] * shade,
-      col[0] * shade * tipLight, col[1] * shade * tipLight, col[2] * shade * tipLight);
-    aos.push(ao, ao, ao);
-    const best = nearest(c.copy(p).addScaledVector(d, len / 2));
-    for (let k = 0; k < 3; k++) {
-      near.push(best[0][1], best[1][1], best[2][1], best[3][1]);
-      for (const [d2] of best) nearW.push(1 / (d2 + 0.0005) - 1 / (d2 + 0.05));
-    }
-  }
-  const GREEN = [[0.018, 0.062, 0.03], [0.022, 0.07, 0.033], [0.019, 0.058, 0.04]];
-  // A twig: a slightly sagging line with needles in two flat rows and a
-  // sparser row on top, all pointing a little towards the tip.
-  function twig(start, t0, len, sag, col, shade, depth = 0) {
-    const p = start.clone(), t = t0.clone().normalize(), step = 0.0065;
-    let nextSub = 0.025 + 0.015 * rnd.random(), flip = rnd.random() < 0.5 ? 1 : -1;
-    for (let s = 0; s < len; s += step) {
-      // Longer twigs fork again, in the same flat spray.
-      if (depth < 1 && len > 0.11 && s > nextSub && s < len - 0.04) {
-        side.crossVectors(t, up); if (side.lengthSq() < 1e-6) side.set(1, 0, 0); side.normalize();
-        const sub = t.clone().multiplyScalar(0.6).addScaledVector(side, flip * 0.8); sub.y += U(-0.15, 0.2); sub.normalize();
-        twig(p, sub, 0.45 * (len - s) + 0.04, sag, col, shade, depth + 1);   // copies p, leaves it be
-        flip = -flip; nextSub += 0.04 * U(0.8, 1.3);
-      }
-      side.crossVectors(t, up); if (side.lengthSq() < 1e-6) side.set(1, 0, 0); side.normalize();
-      lift.crossVectors(side, t).normalize();
-      const r = Math.hypot(p.x - CENTER.x, p.z - CENTER.z), ao = Math.min(1, Math.max(0.12, (r / Math.max(radiusAt(p.y), 0.05)) ** 1.5));
-      // Long needles (Nordmann: 2-3.5 cm), two flat rows on the sides and
-      // a shorter row lying forward on top, so the twig looks full.
-      const nl = 0.026 + 0.01 * rnd.random(), shorter = 0.55 + 0.45 * Math.min(1, (len - s) / 0.06);
-      for (const k of [-1, 1, -0.5, 0.5, 0]) {
-        if (Math.abs(k) === 0.5 && rnd.random() < 0.7) continue;
-        if (k === 0 && rnd.random() < 0.4) continue;
-        const fwd = k === 0 ? 1.1 : Math.abs(k) === 1 ? 0.45 : 0.9;
-        dir.copy(t).multiplyScalar(fwd).addScaledVector(side, Math.sign(k) * 0.85).addScaledVector(lift, k === 0 ? 0.55 : U(-0.05, 0.3));
-        dir.x += U(-0.15, 0.15); dir.y += U(-0.15, 0.15); dir.z += U(-0.15, 0.15); dir.normalize();
-        needle(p, dir, nl * shorter * (k === 0 ? 0.75 : 1), col, shade * U(0.8, 1.2), ao);
-      }
-      p.addScaledVector(t, step);
-      t.y -= sag * step; t.normalize();
-    }
-    return p;
-  }
-  const wood = [];
-  function stem(pts, w0, w1) {
-    for (let i = 0; i + 1 < pts.length; i++) {
-      const g = new THREE.CylinderGeometry(w1 + (w0 - w1) * (1 - (i + 1) / pts.length), w1 + (w0 - w1) * (1 - i / pts.length), 1, 4, 1, true).toNonIndexed();
-      const from = pts[i], to = pts[i + 1], mid = from.clone().add(to).multiplyScalar(0.5), d = to.clone().sub(from);
-      g.applyMatrix4(new THREE.Matrix4().compose(mid, new THREE.Quaternion().setFromUnitVectors(up, d.clone().normalize()), new V(1, d.length(), 1)));
-      wood.push(tinted(g, [0.035, 0.025, 0.018]));
-    }
-  }
-  // A branch from the trunk: rises a little, sags towards the tip, and
-  // carries side twigs that get shorter towards its end.
-  function branch(y, ang, reach, small) {
-    const lowness = 1 - (y - 0.25) / (TOP - 0.25);
-    // A Nordmann fir: branches stand out flat, the upper ones point up, and
-    // every tip curves up a little. Nothing hangs.
-    const rise = 0.08 + 0.45 * (1 - lowness) ** 1.5 + U(-0.1, 0.1), sag = 0.25 + 0.35 * lowness;
-    const col = GREEN[Math.floor(rnd.random() * GREEN.length)], shade = U(0.75, 1.25);
-    const out = new V(Math.cos(ang), 0, Math.sin(ang));
-    let t = out.clone().multiplyScalar(Math.cos(rise)).setY(Math.sin(rise));
-    const p = new V(CENTER.x, y, CENTER.z).addScaledVector(out, 0.03), pts = [p.clone()];
-    const L = reach, step = 0.0075, every = small ? 0.045 : 0.034;
-    let s = 0, nextTwig = U(0.06, 0.12), flip = rnd.random() < 0.5 ? 1 : -1, wander = U(-0.4, 0.4);
-    while (s < L) {
-      const sideDir = new V().crossVectors(t, up).normalize();
-      if (s > nextTwig && s < L - 0.03) {
-        const left = 1 - s / L, tl = (small ? 0.24 : 0.4) * L * left ** 0.6 + 0.07;
-        const td = t.clone().multiplyScalar(0.6).addScaledVector(sideDir, flip * 0.8).normalize();
-        td.y += U(-0.18, 0.22); td.normalize(); twig(p, td, tl, U(0.1, 0.7), col, shade);
-        flip = -flip; nextTwig += every * U(0.7, 1.3);
-      }
-      // Needles straight on the branch too, outside the bare start.
-      if (s > 0.08) {
-        const r = Math.hypot(p.x - CENTER.x, p.z - CENTER.z), ao = Math.min(1, Math.max(0.12, (r / Math.max(radiusAt(p.y), 0.05)) ** 1.5));
-        for (const k of [-1, 1]) {
-          dir.copy(t).multiplyScalar(0.5).addScaledVector(sideDir, k * 0.85).normalize(); dir.y += U(-0.1, 0.25); dir.normalize();
-          needle(p, dir, 0.026, col, shade, ao);
-        }
-      }
-      p.addScaledVector(t, step); s += step;
-      t.addScaledVector(sideDir, wander * step); wander += U(-0.6, 0.6) * step * 10; wander *= 0.98;
-      // Sag, then the tip turns up a little at the very end.
-      t.y -= sag * step * (s / L < 0.7 ? 1 : -2.2); t.normalize();
-      if (Math.round(s / step) % 8 === 0) pts.push(p.clone());
-    }
-    pts.push(p.clone());
-    if (!small) stem(pts, 0.008 * (0.5 + 0.5 * lowness), 0.002);
-    twig(p, t, 0.08, -0.5, col, shade * 1.2);         // the leading twig at the tip, a lighter young shoot
-    return p;
-  }
-  const tips = [];
-  for (let y = 0.3; y < TOP - 0.05; y += 0.085 + U(-0.01, 0.01)) {
-    const R = radiusAt(y), count = Math.max(4, Math.round(4 + R * 8)), turn = U(0, Math.PI * 2);
-    for (let j = 0; j < count; j++) {
-      const ang = turn + (j + U(-0.3, 0.3)) / count * Math.PI * 2;
-            const spread = 1 - 0.12 * Math.max(0, 1 - (y - 0.3) / 0.5);   // and the lowest a little shorter, so their LEDs show
-      tips.push(branch(y + U(-0.015, 0.015), ang, R * spread * U(0.82, 1.12) + 0.03, false));
-    }
-    // Smaller branches between the whorls fill the gaps.
-    // Between the whorls: full below, none in the top third, where the
-    // tiers show as on a real fir.
-    const between = y > 0.66 * TOP ? 0 : Math.round(count * 0.8), yb = y + 0.042;
-    if (yb < TOP - 0.1) for (let j = 0; j < between; j++) branch(yb, U(0, Math.PI * 2), radiusAt(yb) * U(0.5, 0.8), true);
-  }
-  // The leader at the top.
-  twig(new V(CENTER.x, TOP - 0.1, CENTER.z), up.clone(), 0.2, 0, GREEN[0], 1.1);
-
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
-  g.setAttribute('tint', new THREE.Float32BufferAttribute(tint, 3));
-  g.setAttribute('ao', new THREE.Float32BufferAttribute(aos, 1));
-  g.setAttribute('near', new THREE.Float32BufferAttribute(near, 4));
-  g.setAttribute('nearW', new THREE.Float32BufferAttribute(nearW, 4));
-  scene.add(new THREE.Mesh(g, firMat));
-  occluders.add(new THREE.Mesh(g, hide));
-  window.needleCount = pos.length / 9;
-
-  // Trunk, stand, the top ornament and baubles hanging from branch tips.
-  const parts = wood.slice();
-  const trunk = new THREE.CylinderGeometry(0.015, 0.04, TOP, 8).toNonIndexed();
-  trunk.translate(CENTER.x, TOP / 2, CENTER.z);
-  parts.push(tinted(trunk, [0.06, 0.04, 0.028]));
-  const stand = new THREE.CylinderGeometry(0.16, 0.18, 0.14, 16).toNonIndexed();
-  stand.translate(CENTER.x, 0.07, CENTER.z);
-  parts.push(tinted(stand, [0.06, 0.05, 0.045]));
-  const tip = new THREE.ConeGeometry(0.025, 0.2, 10).toNonIndexed();
-  tip.translate(CENTER.x, TOP + 0.13, CENTER.z);
-  parts.push(tinted(tip, [0.5, 0.04, 0.05]));
-  const knob = new THREE.SphereGeometry(0.035, 12, 8).toNonIndexed();
-  knob.translate(CENTER.x, TOP + 0.02, CENTER.z);
-  parts.push(tinted(knob, [0.5, 0.04, 0.05]));
-  for (let k = 0; k < 18; k++) {
-    const p = tips[Math.floor(rnd.random() * tips.length)];
-    const r = Math.hypot(p.x - CENTER.x, p.z - CENTER.z), back = 0.88;
-    const ball = new THREE.SphereGeometry(0.03, 14, 10).toNonIndexed();
-    ball.translate(CENTER.x + (p.x - CENTER.x) * back, p.y - 0.05, CENTER.z + (p.z - CENTER.z) * back);
-    parts.push(tinted(ball, k % 3 ? [0.45, 0.025, 0.035] : [0.5, 0.36, 0.14]));
-  }
-  const solid = merge(parts);
-  scene.add(new THREE.Mesh(solid, litMaterial(0.006, 0.3, THREE.FrontSide, true)));
-  occluders.add(new THREE.Mesh(solid, hide));
-}
-
-// What the eye sees of a bright point of light: a small hot core and thin
-// sharp rays, not a foggy cloud. Drawn once, the same for every bulb.
-function starTexture() {
-  const S = 256, c = document.createElement('canvas'); c.width = c.height = S;
-  const g = c.getContext('2d'); g.translate(S / 2, S / 2); g.globalCompositeOperation = 'lighter';
-  const ray = (angle, len, width, alpha) => {
-    g.save(); g.rotate(angle);
-    const grad = g.createLinearGradient(0, 0, len, 0);
-    grad.addColorStop(0, `rgba(255,255,255,${alpha})`); grad.addColorStop(0.25, `rgba(255,255,255,${alpha * 0.35})`); grad.addColorStop(1, 'rgba(255,255,255,0)');
-    g.fillStyle = grad;
-    g.beginPath(); g.moveTo(0, -width); g.lineTo(len, 0); g.lineTo(0, width); g.closePath(); g.fill();
-    g.restore();
-  };
-  // Four long rays, a little off the axes, and four short faint ones between.
-  for (let k = 0; k < 4; k++) ray(0.18 + k * Math.PI / 2, S / 2, 2.2, 0.9);
-  for (let k = 0; k < 4; k++) ray(0.18 + Math.PI / 4 + k * Math.PI / 2, S * 0.22, 1.4, 0.45);
-  const core = g.createRadialGradient(0, 0, 0, 0, 0, S * 0.09);
-  core.addColorStop(0, 'rgba(255,255,255,1)'); core.addColorStop(0.35, 'rgba(255,255,255,0.5)'); core.addColorStop(1, 'rgba(255,255,255,0)');
-  g.fillStyle = core; g.fillRect(-S / 2, -S / 2, S, S);
-  return new THREE.CanvasTexture(c);
-}
-function dotTexture() {
-  const c = document.createElement('canvas'); c.width = c.height = 64;
-  const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-  r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.25, 'rgba(255,255,255,0.7)');
-  r.addColorStop(0.55, 'rgba(255,255,255,0.08)'); r.addColorStop(1, 'rgba(255,255,255,0)');
-  g.fillStyle = r; g.fillRect(0, 0, 64, 64);
-  return new THREE.CanvasTexture(c);
-}
-// The strings themselves: a small dark bulb at every LED, lit or not, and
-// the wire running from one to the next.
-{
-  const bulbs = new THREE.BufferGeometry().setFromPoints(ledPos);
-  scene.add(new THREE.Points(bulbs, new THREE.PointsMaterial({color: 0x0a0a0a, size: 0.012, sizeAttenuation: true})));
-  const wire = new THREE.LineBasicMaterial({color: 0x0d140c, transparent: true, opacity: 0.8});
-  for (let s = 0; s < 2; s++) scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(ledPos.slice(s * N, (s + 1) * N)), wire));
-}
-const pts = new Float32Array(LEDS * 3);
-ledPos.forEach((p, i) => p.toArray(pts, i * 3));
-const coreCol = new Float32Array(LEDS * 3), starCol = new Float32Array(LEDS * 3), lit = new Float32Array(LEDS * 3);
-const starSize = new Float32Array(LEDS), coreSize = new Float32Array(LEDS).fill(1);
-// Points whose size is set per bulb (in metres at the bulb), added on top.
-function ledLayer(colors, sizes, texture, scale, rays = false) {
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.BufferAttribute(pts, 3));
-  g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-  g.setAttribute('size', new THREE.BufferAttribute(sizes, 1));
-  const m = new THREE.ShaderMaterial({
-    uniforms: {uMap: {value: texture}, uScale: {value: scale}, uPx: {value: 800},
-      uDepth: {value: depthRT.depthTexture}, uTexel: {value: new THREE.Vector2(1, 1)}, uNear: {value: camera.near}, uFar: {value: camera.far}},
-    vertexShader: `
-      attribute vec3 color; attribute float size; uniform float uScale, uPx, uNear, uFar; uniform vec2 uTexel;
-      uniform sampler2D uDepth; varying vec3 vC;
-      float lin(float d){ return uNear * uFar / (uFar - d * (uFar - uNear)); }
-      void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); vec4 clip = projectionMatrix * mv;
-        float vis = 1.0;
-        ${rays ? `// How much of the bulb peeks out: a small ring of samples around it.
-        vec2 uv = clip.xy / clip.w * 0.5 + 0.5; float z = -mv.z - 0.015; vis = 0.0;
-        for (int k = 0; k < 9; k++) {
-          float a = float(k) * 0.698, r = k == 0 ? 0.0 : 3.0;
-          vis += step(z, lin(texture2D(uDepth, uv + vec2(cos(a), sin(a)) * r * uTexel).r));
-        }
-        vis /= 9.0;
-        // Even a bulb just behind a twig sends a faint glint through.
-        vis = 0.12 + 0.88 * sqrt(vis);` : ''}
-        vC = color * vis;
-        gl_PointSize = max(1.5, uScale * size * uPx / -mv.z); gl_Position = clip; }`,
-    fragmentShader: `
-      uniform sampler2D uMap; varying vec3 vC;
-      void main(){ gl_FragColor = vec4(vC * texture2D(uMap, gl_PointCoord).rgb, 1.0); }`,
-    transparent: true, blending: THREE.AdditiveBlending, depthWrite: false,
-  });
-  // The rays are a glare in the eye: drawn over the branches in front.
-  if (rays) m.depthTest = false;
-  const layer = new THREE.Points(g, m);
-  scene.add(layer);
-  return layer;
-}
-// A bright bulb burns white in the middle, like it does in the eye, with
-// sharp rays that grow with its brightness.
-const coreLayer = ledLayer(coreCol, coreSize, dotTexture(), 0.028);
-const starLayer = ledLayer(starCol, starSize, starTexture(), 0.22, true);
-const coreAttr = coreLayer.geometry.attributes.color, starAttr = starLayer.geometry.attributes.color, starSizeAttr = starLayer.geometry.attributes.size;
-
-// ---------------------------------------------------------------- playback
-let t = 0, paused = false, speed = 1, last = performance.now(), frameT = -1;
-const strings = [true, true];
-function paint(frames) {
-  frames.forEach((frame, s) => {
-    for (let i = 0; i < N; i++) {
-      const [r, g, b] = strings[s] ? frame[i] : [0, 0, 0], o = (s * N + i) * 3, q = (s * N + i) * 4;
-      const R = r / 255, G = g / 255, B = b / 255, m = Math.max(R, G, B);
-      lit[o] = R; lit[o + 1] = G; lit[o + 2] = B;           // the light it casts: as it is
-      // How bright it looks: the eye lifts dim lights a lot, so a faint bulb
-      // still shows as a small clear star. Same hue, seen brightness.
-      const seen = m ** 0.45, k = m > 0 ? seen / m : 0, white = 0.35 * seen ** 3;
-      coreCol[o] = R * k + white; coreCol[o + 1] = G * k + white; coreCol[o + 2] = B * k + white;
-      // Rays grow with brightness: tiny on a faint bulb, long on a bright one.
-      starSize[s * N + i] = 0.08 + 0.92 * seen ** 2.5;
-      const ray = 0.3 + 0.45 * seen;
-      starCol[o] = (R * k + white) * ray; starCol[o + 1] = (G * k + white) * ray; starCol[o + 2] = (B * k + white) * ray;
-      ledTex.image.data[q] = r; ledTex.image.data[q + 1] = g; ledTex.image.data[q + 2] = b;
-    }
-  });
-  coreAttr.needsUpdate = starAttr.needsUpdate = starSizeAttr.needsUpdate = ledTex.needsUpdate = true;
-  for (let c = 0; c < LIGHTS; c++) {
-    let r = 0, g = 0, b = 0;
-    for (let i = 0; i < PER; i++) { const o = (c * PER + i) * 3; r += lit[o]; g += lit[o + 1]; b += lit[o + 2]; }
-    lightCol[c].set(r, g, b);
-  }
-}
-function frame(now) {
-  const dt = Math.min(0.1, (now - last) / 1000); last = now;
-  if (!paused) t += dt * speed;
-  // The strings get 30 frames a second, so the simulator steps the same way.
-  const ft = Math.floor(t * 30) / 30;
-  if (ft !== frameT) {
-    frameT = ft;
-    const second = fx.second ? fx.second(params) : params;
-    paint([fx.colors(ft, params), fx.colors(ft, second)]);
-  }
-  controls.update();
-  renderer.setRenderTarget(depthRT); renderer.render(occluders, camera); renderer.setRenderTarget(null);
-  renderer.render(scene, camera);
-  requestAnimationFrame(frame);
-}
-const resize = new ResizeObserver(() => {
-  const w = view.clientWidth, h = view.clientHeight;
-  renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
-  // The depth picture for the rays: half the resolution is plenty.
-  const pr = renderer.getPixelRatio(), dw = Math.max(2, Math.round(w * pr / 2)), dh = Math.max(2, Math.round(h * pr / 2));
-  depthRT.setSize(dw, dh); starLayer.material.uniforms.uTexel.value.set(1 / dw, 1 / dh);
-  // Point sizes are in pixels: keep the bulbs the same size in the room.
-  for (const l of [coreLayer, starLayer]) l.material.uniforms.uPx.value = h * renderer.getPixelRatio() / (2 * Math.tan(camera.fov * Math.PI / 360));
-});
-resize.observe(view);
-
-// ---------------------------------------------------------------- controls
-const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
-const hex = c => '#' + c.map(v => v.toString(16).padStart(2, '0')).join('');
-const unhex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
-const LABELS = {
-  count: 'darabszám', seed: 'véletlen-mag', bright: 'láng, legvilágosabb', deep: 'láng, legmélyebb', glow: 'ágakra vetett fény',
-  night: 'háttér', glow_leds: 'fény hatótávja (LED)', light_every_s: 'gyújtás üteme (mp)', flicker: 'lobogás erőssége',
-  lean_leds: 'láng kilengése (LED)', burn_min_s: 'égés legrövidebb (mp)', burn_max_s: 'égés leghosszabb (mp)', out_s: 'kialvás (mp)',
-  gap_min_s: 'szünet legrövidebb (mp)', gap_max_s: 'szünet leghosszabb (mp)', draft_min_s: 'huzat legsűrűbb (mp)',
-  draft_max_s: 'huzat legritkább (mp)', draft_s: 'huzat hossza (mp)', draft_speed: 'huzat sebessége',
-  background: 'háttér', tail: 'csóva', core: 'fej', lap_s: 'egy kör ideje (mp)', sky: 'ég', cycle_s: 'ciklus (mp)',
-  cyan: 'bal fény', rose: 'jobb fény', mint: 'menta', violet: 'ibolya', ice: 'jég', step_s: 'egy kör ideje (mp)', beat_s: 'ütem (mp)', tempo: 'tempó (1 = eredeti)',
-  every_s: 'rakéták sűrűsége (mp)', rise_s: 'emelkedés (mp)', life_s: 'robbanás élete (mp)', burst_leds: 'robbanás mérete (LED)',
-  shell_leds: 'gömbhéj vastagsága (LED)', gravity: 'gravitáció', ember: 'parázs', climb_s: 'egy kör fel-le (mp)', turns: 'fordulatok',
-  gold: 'arany', rose: 'rózsaszín', trail_s: 'csík hossza (mp)', dust: 'aranypor szemcsék', grow_s: 'fagyás ideje (mp)', hold_s: 'megfagyva (mp)',
-  seeds: 'jégmagok', front: 'fagyfront', colors_1: '1. sík', colors_2: '2. sík', colors_3: '3. sík', width_leds: 'sík vastagsága (LED)',
-  sweep_leds: 'kilengés (LED)', sync_every_s: 'összeállás (mp)', sync_s: 'összeállás hossza (mp)', fall_min_s: 'esés legrövidebb (mp)',
-  fall_max_s: 'esés leghosszabb (mp)', melt_s: 'olvadás (mp)', spin: 'pörgés', flake: 'pehely', blanket: 'hótakaró', gust_every_s: 'hófúvás (mp)', gust_s: 'hófúvás hossza (mp)', level: 'vízszintes sík', cross_1: 'függőleges sík 1', cross_2: 'függőleges sík 2', beam: 'forgó sík', ball: 'gömb', glow_s: 'utófény (mp)', ambient: 'alapfény', wave_seed: 'hullám véletlen-mag', puff_seed: 'pamacs véletlen-mag', draft_s: 'huzat (mp)', gust_seed: 'huzat véletlen-mag', surge_s: 'fellobbanás (mp)', rest: 'nyugalmi fény', wind: 'szél', leaf_1: 'levél 1', leaf_2: 'levél 2', leaf_3: 'levél 3', under: 'levél fonákja', base: 'alap', glint: 'csillanás', sheen_s: 'fényfátyol (mp)', slosh_s: 'lötyögés (mp)', tilt: 'billenés', push_s: 'meglökés (mp)', liquid_1: 'folyadék 1', liquid_2: 'folyadék 2', liquid_3: 'folyadék 3', surface: 'felszín', sparklers: 'csillagszórók', sparks_per_s: 'szikra/mp', hot: 'forró', cool: 'hűlő', wander_s: 'vándorlás (mp)', curl: 'csavarodás', colour_1: 'szín 1', colour_2: 'szín 2', colour_3: 'szín 3', milky: 'Tejút', shooting_s: 'hullócsillag (mp)', calm: 'nyugodt víz', teal: 'türkiz', white: 'villanás közepe', reach_leds: 'hullám sugara (LED)', glint_s: 'csillanás (mp)', jelly: 'medúza', jelly_every_s: 'medúza (mp)', grow_leds: 'méret (LED)', rim_leds: 'perem (LED)', fill: 'belső fény', cross_s: 'áthaladás (mp)', trail_leds: 'csík hossza (LED)', fall_s: 'lefolyás (mp)', streak_leds: 'csík hossza (LED)', stain: 'nyom', dry_s: 'száradás (mp)', tiles: 'csempék', wave_s: 'hullám (mp)', speed_leds: 'sebesség (LED/mp)', border_leds: 'fuga (LED)', bolt: 'villám', after: 'utófény', clouds: 'felhők', blobs: 'gömbök száma', speed: 'sebesség', size_leds: 'méret (LED)', wax_1: 'viasz 1', wax_2: 'viasz 2', spin_s: 'fordulat (mp)', tilt_deg: 'dőlés (fok)', wobble_s: 'billegés (mp)', arms: 'karok', twist: 'csavarodás', thick_leds: 'vastagság (LED)', arm: 'kar', dust: 'por', stars: 'csillagok', fill_s: 'feltöltés (mp)', drain_s: 'leapadás (mp)', top: 'vízszint teteje', waves_leds: 'hullám (LED)', shallow: 'sekély víz', foam: 'hab', bubbles: 'buborékok', year_s: 'év (mp)', sun: 'nap', trail: 'csóva', rise: 'emelkedés', height: 'lángmagasság', swirl: 'kavarás', sparks: 'szikrák', spark: 'szikra',
-};
-const label = k => LABELS[k] || k.replace(/_s$/, ' (mp)').replace(/_/g, ' ');
-function drawParams() {
-  $('params').innerHTML = Object.entries(fx.defaults).filter(([, v]) => !Array.isArray(v) || v.length === 3).map(([k, v]) => {
-    const cur = params[k];
-    const input = Array.isArray(v)
-      ? `<input type="color" id="p-${esc(k)}" data-k="${esc(k)}" value="${hex(cur)}">`
-      : `<input type="number" id="p-${esc(k)}" data-k="${esc(k)}" step="any" value="${+(+cur).toFixed(4)}">`;
-    return `<label for="p-${esc(k)}">${esc(label(k))}</label>${input}`;
-  }).join('');
-}
-function drawList() {
-  // With the filter on, the list shows the favourites, plus whatever is playing.
-  const shown = onlyFav && favourites.length ? EFFECTS.filter(e => favourites.includes(e.id) || e === fx) : EFFECTS;
-  $('onlyfav').setAttribute('aria-pressed', onlyFav);
-  $('onlyfav').classList.toggle('on', onlyFav);
-  $('fx').innerHTML = shown.map(e => {
-    const fav = favourites.includes(e.id);
-    const star = live ? `<button type="button" class="star" data-star="${e.id}" aria-pressed="${fav}" aria-label="${esc(e.title)} kedvenc" title="Kedvenc">${fav ? '★' : '☆'}</button>` : '';
-    return `<div class="item"><button type="button" data-id="${e.id}" aria-pressed="${e === fx}"><b>${esc(e.title)}</b><span>${esc(e.text)}</span></button>${star}</div>`;
-  }).join('');
-  $('now').textContent = fx.title;
-}
-function choose(e, fromTree) {
-  fx = e; store.effect = e.id; save(); loadParams();
-  t = 0; frameT = -1; drawList(); drawParams();
-  if (live && !fromTree) tellTree(e);
-}
-
-// Opened from the PC's own server, the page also switches the real tree.
-const showLive = text => { $('live').hidden = false; $('live').textContent = text; };
-async function tellTree(e) {
-  try {
-    const r = await fetch('api/select', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({effect: e.id})});
-    showLive(r.ok ? `A fán most: ${e.title}` : 'A fa nem váltott');
-    if (r.ok) treeEffect = e.id;
-  } catch (err) { showLive('A fa nem érhető el'); }
-}
-// Favourites and rotation live on the server, so the phone and the PC agree.
-/** A warning line when a string does not answer, empty when all is well. */
-function health(state) {
-  const gone = (state.strings || []).filter(s => s.ok === false).map(s => s.string + '.');
-  return gone.length ? `A${gone.length > 1 ? 'z' : gone[0] === '1.' ? 'z' : ''} ${gone.join(' és ')} füzér nem válaszol (wifi vagy áram?). Amint visszajön, magától folytatja.` : '';
-}
-function drawRotation(state) {
-  const warn = health(state);
-  $('health').textContent = warn; $('health').hidden = !warn;
-  favourites = state.favourites || []; rotating = !!state.rotate;
-  $('rotation').hidden = false;
-  $('rotate').textContent = `Kedvencek forgatása: ${rotating ? 'be' : 'ki'}`;
-  $('rotate').setAttribute('aria-pressed', rotating);
-  $('rotate').classList.toggle('on', rotating);
-  const n = favourites.length, next = state.next_s;
-  $('rotnote').textContent = n < 2 ? 'Jelölj meg csillaggal legalább két kedvencet.'
-    : rotating ? `${n} kedvenc váltja egymást 2–3 percenként${next != null ? `, a következő kb. ${Math.max(1, Math.round(next / 60))} perc múlva` : ''}.`
-    : `${n} kedvenc. Bekapcsolva 2–3 percenként véletlenszerűen váltják egymást.`;
-}
-function followTree(state) {
-  const onTree = EFFECTS.find(e => e.id === state.effect);
-  if (state.effect !== treeEffect) showLive(onTree ? `A fán most: ${onTree.title}` : 'A fa is vált, ha választasz');
-  treeEffect = state.effect;
-}
-async function post(url, body) {
-  const r = await fetch(url, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
-  if (!r.ok) throw new Error(r.status);
-  return r.json();
-}
-fetch('api/state').then(r => r.ok ? r.json() : null).then(state => {
-  if (!state || RECORD) return;          // recording never follows or switches the tree
-  live = true;
-  document.body.classList.add('live');
-  drawRotation(state);
-  const onTree = EFFECTS.find(e => e.id === state.effect);
-  if (onTree && !ASKED) choose(onTree, true); else drawList();
-  followTree(state);
-  $('scanlink').hidden = false;
-  // Keep up with the rotation (and with other phones).
-  setInterval(async () => {
-    try {
-      const s = await (await fetch('api/state')).json();
-      const before = favourites.join();
-      drawRotation(s); followTree(s);
-      if (favourites.join() !== before) drawList();
-    } catch (e) { /* server away for a moment */ }
-  }, 10000);
-}).catch(() => {});
-$('fx').addEventListener('click', async ev => {
-  const star = ev.target.closest('.star');
-  if (star) {
-    const id = star.dataset.star;
-    try { drawRotation(await post('api/favourite', {effect: id, on: !favourites.includes(id)})); drawList(); }
-    catch (e) { showLive('A kedvenc mentése nem sikerült'); }
-    return;
-  }
-  const b = ev.target.closest('button'); if (b) choose(EFFECTS.find(e => e.id === b.dataset.id));
-});
-$('onlyfav').onclick = () => { onlyFav = !onlyFav; store.onlyFav = onlyFav; save(); drawList(); };
-$('rotate').onclick = async () => {
-  try { const s = await post('api/rotate', {on: !rotating}); drawRotation(s); }
-  catch (e) { showLive('A forgatás kapcsolása nem sikerült'); }
-};
-$('params').addEventListener('input', ev => {
-  const k = ev.target.dataset.k; if (!k) return;
-  if (ev.target.type === 'color') params[k] = unhex(ev.target.value);
-  else { const v = parseFloat(ev.target.value); if (!isFinite(v)) return; params[k] = v; }
-  const changed = {};
-  for (const [key, v] of Object.entries(params)) if (JSON.stringify(v) !== JSON.stringify(fx.defaults[key])) changed[key] = v;
-  store.params = {...(store.params || {}), [fx.id]: changed}; save();
-  frameT = -1;
-});
-$('reset').onclick = () => { store.params = {...(store.params || {}), [fx.id]: {}}; save(); loadParams(); drawParams(); frameT = -1; };
-$('copy').onclick = async () => {
-  try { await navigator.clipboard.writeText(JSON.stringify({effect: fx.id, params}, null, 2)); $('copied').textContent = 'A vágólapra került.'; }
-  catch (e) { $('copied').textContent = 'A böngésző nem engedte a másolást.'; }
-};
-$('pause').onclick = () => { paused = !paused; $('pause').textContent = paused ? 'Folytatás' : 'Szünet'; $('pause').classList.toggle('on', paused); };
-$('restart').onclick = () => { t = 0; frameT = -1; };
-$('speed').onchange = e => { speed = +e.target.value; };
-$('s1').onchange = e => { strings[0] = e.target.checked; frameT = -1; };
-$('s2').onchange = e => { strings[1] = e.target.checked; frameT = -1; };
-$('wall').oninput = e => { wallMat.uniforms.uK.value = WALL_GAIN * +e.target.value; };
-$('room').oninput = e => { shared.uAmb.value = +e.target.value; };
-$('fir').oninput = e => {
-  const a = +e.target.value;
-  firMat.uniforms.uAlpha.value = a; firMat.transparent = a < 1; firMat.depthWrite = a >= 1; firMat.needsUpdate = true;
-};
-
-// ------------------------------------------------------------- recording
-// Records one effect from a fixed view with its default settings, and sends
-// the clip to the PC's server, which makes the gallery's mp4 of it.
-if (RECORD) {
-  camera.position.set(3.35, 1.25, 3.15); controls.target.set(0.95, 0.98, 0.95); controls.update();
-  const wait = ms => new Promise(r => setTimeout(r, ms));
-  window.recordClip = async (id, from = 4, seconds = 7) => {
-    const e = EFFECTS.find(x => x.id === id);
-    choose(e, true); params = {...e.defaults}; frameT = -1;
-    t = from; await wait(300); t = from;
-    const rec = new MediaRecorder(renderer.domElement.captureStream(30), {mimeType: 'video/webm;codecs=vp9', videoBitsPerSecond: 10e6});
-    const chunks = [], stopped = new Promise(r => { rec.onstop = r; });
-    rec.ondataavailable = ev => chunks.push(ev.data);
-    rec.start(); await wait(seconds * 1000); rec.stop(); await stopped;
-    const r = await fetch('api/clip?effect=' + id, {method: 'POST', body: new Blob(chunks, {type: 'video/webm'})});
-    return r.ok ? 'ok' : 'failed ' + r.status;
-  };
-}
-
-drawList(); drawParams();
-requestAnimationFrame(frame);
-}
-</script>
+  <section class="tool" id="tool" aria-labelledby="toolTitle" hidden>
+    <button class="back" id="toolBack" type="button"><svg aria-hidden="true"><use href="#i-back"/></svg><span data-t="ui.back"></span></button>
+    <h2 id="toolTitle" tabindex="-1"></h2>
+    <div id="toolBox"></div>
+  </section>
+</main>
 </body>
 </html>

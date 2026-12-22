@@ -1,0 +1,84 @@
+/* Colours and tempo of what plays. It works on a copy of the parameters and
+ * hands every change to the page, which shows it at once.
+ *
+ * It follows the same contract as the panels (docs/architecture.md, Panel).
+ */
+import { TEMPO, atTempo, changed, colours, fromHex, limits, numbers, seeds, tempo, toHex } from './settings.js';
+import { memory } from './storage.js';
+import { has } from './i18n.js';
+
+export const title = 'tuning.title';
+
+// The settings that change the picture most; the others wait under "More".
+const FIRST = ['count', 'elves', 'flies', 'berries', 'spots', 'columns', 'blobs', 'bubbles', 'sparklers', 'arms', 'seeds', 'jelly', 'dust', 'sparks',
+  'turns', 'height', 'level', 'flicker', 'wind', 'size_leds', 'burst_leds', 'width_leds', 'thick_leds', 'reach_leds', 'glow_leds', 'halo_leds', 'waves_leds', 'trail'];
+const SHOWN = 4;
+
+/** A setting's name and unit for people: `burn_min_s` is "Shortest burning" in seconds. */
+export function named(key, kind, t) {
+  const unit = kind === 'settings' && /_(per_s|s|leds|deg)$/.exec(key)?.[1], [, base, n] = /^(.*?)(?:_(\d+))?$/.exec(unit ? key.slice(0, -unit.length - 1) : key);
+  const known = has(`tuning.${kind}.${base}`) ? t(`tuning.${kind}.${base}`) : base.replace(/_/g, ' ');
+  const Name = known[0].toUpperCase() + known.slice(1);
+  return { name: n ? t('tuning.numbered', { Name, name: Name[0].toLowerCase() + Name.slice(1), n }) : Name, unit: unit || 'none' };
+}
+
+export function open(box, { view, page, t }) {
+  let show = page.current();
+  const el = (tag, props = {}, ...children) => { const e = Object.assign(document.createElement(tag), props); e.append(...children); return e; };
+  const amount = (value, unit) => t(`tuning.unit.${unit}`, { n: value.toLocaleString(document.documentElement.lang, { maximumSignificantDigits: value >= 100 ? 3 : 2 }) });
+
+  function change(params) {
+    show = { ...show, params };
+    page.change(params);
+    reset.disabled = !Object.keys(params).length;
+  }
+  function slider(name, { min, max, step }, value, say, set) {
+    const input = el('input', { type: 'range', min, max, step, value }), shown = el('output', {}, say(value));
+    input.setAttribute('aria-valuetext', say(value));
+    input.oninput = () => { const v = Number(input.value); shown.textContent = say(v); input.setAttribute('aria-valuetext', say(v)); set(v); };
+    return el('label', { className: 'slider' }, el('span', {}, name), shown, input);
+  }
+  const set = (key, v) => change(changed({ ...show.params, [key]: v }, show.effect.defaults));
+  const reset = el('button', { type: 'button', className: 'plain', textContent: t('tuning.reset'), onclick: () => { change({}); draw(); } });
+  const section = (key, ...children) => el('section', {}, el('h3', {}, t(key)), ...children);
+
+  function draw() {
+    const own = show.effect.defaults, now = { ...own, ...show.params }, parts = [];
+    reset.disabled = !Object.keys(show.params).length;
+
+    const tints = colours(own).map(key => {
+      const input = el('input', { type: 'color', value: toHex(now[key]) });
+      input.oninput = () => set(key, fromHex(input.value));
+      return el('label', { className: 'colour' }, input, el('span', {}, named(key, 'colours', t).name));
+    });
+    if (tints.length) parts.push(section('tuning.colours_title', el('div', { className: 'colours' }, ...tints)));
+
+    const pace = tempo(show.params, own);
+    if (pace) parts.push(section('tuning.tempo', slider(`${t('tuning.slower')} – ${t('tuning.faster')}`, TEMPO, pace,
+      v => v.toLocaleString(document.documentElement.lang, { maximumFractionDigits: 2 }) + '×', v => change(atTempo(show.params, own, v)))));
+
+    const number = key => {
+      const { name, unit } = named(key, 'settings', t);
+      return slider(name, limits(key, own[key]), now[key], v => amount(v, unit), v => set(key, v));
+    };
+    const all = numbers(own).filter(k => k !== 'bpm' && k !== 'tempo');
+    const first = FIRST.filter(k => all.includes(k)).slice(0, SHOWN), rest = all.filter(k => !first.includes(k));
+    const shuffled = seeds(own).length ? [el('button', { type: 'button', className: 'plain', textContent: t('tuning.shuffle'), title: t('tuning.shuffle_note'),
+      onclick: () => change(changed({ ...show.params, ...Object.fromEntries(seeds(own).map(k => [k, 1 + Math.floor(Math.random() * 9999)])) }, own)) })] : [];
+    if (first.length) parts.push(section('tuning.settings_title', ...first.map(number)));
+    if (rest.length) parts.push(el('details', {}, el('summary', {}, t('tuning.more')), ...rest.map(number)));
+    if (!parts.length) parts.push(el('p', { className: 'note' }, t('tuning.nothing')));
+
+    // How the room looks on this screen: nothing the real tree would notice.
+    const look = { walls: 1, room: 1, fir: 1, ...memory.get('look') };
+    const picture = [['walls', 'tuning.walls', 0, 3], ['room', 'tuning.room', 0, 20], ['fir', 'tuning.fir', 0.05, 1]].map(([key, name, min, max]) =>
+      slider(t(name), { min, max, step: 0.05 }, look[key], v => Math.round(100 * v) + '%', v => { look[key] = v; memory.set({ look: { ...look } }); view.look(look); }));
+
+    box.replaceChildren(el('p', { className: 'playing' }, t(`effects.${show.id}.title`)), el('div', { className: 'row' }, reset, ...shuffled), ...parts,
+      el('details', {}, el('summary', {}, t('tuning.picture')), ...picture));
+  }
+  draw();
+  // Another effect may start (the tree's favourites take turns), or somebody
+  // else may tune this one: then the panel shows that.
+  return page.watch(next => { show = next; draw(); });
+}

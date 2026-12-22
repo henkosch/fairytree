@@ -7,7 +7,8 @@ The map for everybody who changes the code. If the code and this page disagree, 
 | Place | What it is |
 |---|---|
 | `web/` | The page. It also runs with no server at all: that is the online demo |
-| `web/app/` | The page's modules: 3D view, cards, tuning, language, connection |
+| `web/app/` | The page's modules: 3D view (`view3d.js`, `tree3d/`), cards, tuning, language, connection |
+| `web/vendor/` | The two things made by others: the 3D library and the fonts, with their licences |
 | `web/app/panels/` | Larger tools that open inside the page: setup, scan, timetable, profiles, lab |
 | `web/effects/` | The effects, one file per family, and their shared tools in `lib/` |
 | `web/trees/` | Ready-made layouts, and the generator of natural-looking trees |
@@ -105,13 +106,28 @@ The core keeps the pace, fades, brightness, retries and logging. A driver only s
 
 The page never calls `fetch` for its data. `web/app/connection.js` returns an object with the same methods in two forms: one asks the server, the other keeps things in the browser's storage (the online demo, and working on effects). `connection.can` says what this form is able to do (`tree`, `setup`, `scan`, `timetable`, `clips`), and the page hides the rest.
 
+| Method | What it does |
+|---|---|
+| `watch(tell)` | calls `tell(state)` now and after every change, whoever made it; `null` while the server does not answer. The state is the server's, and `show.seconds`: for how long the show has been on |
+| `show(id, params)` | plays a show; the one that is on takes over the new parameters where it is |
+| `favourite(id, on)`, `rotate(on)` | |
+| `layout()` | the tree's own layout, or null: then the page draws the living-room tree. Asks `GET /api/layout` |
+| `saveClip(id, video)` | hands over a recorded video |
+
+The browser form is used on GitHub Pages, with `?demo`, and when nobody answers `GET api/state`. All addresses are relative, so the page works under any sub-address.
+
+A link can carry a show: `#show=aurora_3d&mint=00ff88&fold_s=4.2`. It plays on the screen only; opening a link never changes a real tree.
+
 ## Panel
 
-A file in `web/app/panels/` that exports `title` (a text key) and `open(box, { connection, view, t })`; it returns a function that closes it. `view` is the 3D tree: `view.play(effect, params)`, `view.setLayout(layout)`.
+A file in `web/app/panels/` that exports `title` (a text key) and `open(box, { connection, view, page, t })`; it returns a function that closes it. A line in `web/app/panels.js` puts it into the menu and says which ability of the connection it needs. The panel opens beside the 3D tree, in place of the cards.
+
+- `view` is the 3D tree: `view.play(effect, params)` blends into an effect on the screen only, `view.setLayout(layout)` puts up another tree, any number of strings and LEDs.
+- `page` is what plays: `page.current()` gives `{ id, effect, params }`, `page.play(id, params)` and `page.change(params)` show it on the screen, and on the real tree unless the person chose "only here". `page.watch(tell)` calls `tell(show)` when something else starts, and returns a function that ends it.
 
 ## Texts
 
-`t('setup.search')` looks up `search` in `web/locales/<language>/setup.js`. One file per panel, and `ui.js` for the page. English is complete and is the fallback.
+`t('setup.search')` looks up `search` in `web/locales/<language>/setup.js`. One file per panel, `ui.js` for the page and `tuning.js` for the names of the effects' settings: a parameter `burn_min_s` is the name `burn_min` in the unit `s`. A parameter without a name there is shown by its own. English is complete and is the fallback. A new language is a folder and a line in `web/app/i18n.js`; the tests find what is missing, left over, or written straight into the page.
 
 ## Tests
 
