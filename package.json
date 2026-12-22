@@ -12,6 +12,7 @@
   "scripts": {
     "start": "node server.js",
     "test": "node --test \"tests/**/*.test.js\"",
+    "lint": "npx --yes eslint@10.17.0 .",
     "check": "node tools/check.js",
     "sheet": "node tools/sheet.js",
     "clips": "node tools/record-clips.js",
