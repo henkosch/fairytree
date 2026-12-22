@@ -12,7 +12,7 @@ services:
     network_mode: host
     restart: unless-stopped
     environment:
-      TZ: ${TZ:-UTC}                    # your time zone for the timetable, such as Europe/Budapest
+      TZ: ${TZ:-UTC}                    # set yours in .env, or the timetable runs in UTC
       TREE_PORT: ${TREE_PORT:-8765}
       TREE_NAMES: ${TREE_NAMES:-}       # names of your own behind a reverse proxy: docs/security.md
     volumes:

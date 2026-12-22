@@ -89,11 +89,15 @@ If lights are not found: System Settings, Privacy & Security, *Local Network*, a
 
 ## Docker
 
-For Linux and Raspberry Pi. Download [compose.yml](../compose.yml) into a folder and start it there:
+For Linux and Raspberry Pi. Download [compose.yml](../compose.yml) into a folder. **Say where you are:** beside it make a file named `.env` with your time zone in it, for example
+
+    TZ=Europe/Budapest
+
+Otherwise the timetable runs in UTC, so the tree wakes up and goes to sleep hours too early or too late. ([All the names](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones)) Then start it in that folder:
 
     docker compose up -d
 
-Then open `http://ADDRESS:8765`. Set your time zone in a file named `.env` beside it, for the timetable: `TZ=Europe/Budapest`.
+and open `http://ADDRESS:8765`. After changing `.env` give the same command again.
 
 It uses the computer's own network (`network_mode: host`), because the lights are searched by calling to everybody on the network and answer to a fixed port, and neither gets through Docker's.
 

@@ -17,7 +17,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { keep } from './player/keeper.js';
-import { find, isMeasuring, load, onEdit, setOwn, shows } from './player/effects.js';
+import { find, flashes, isMeasuring, load, onEdit, setOwn, shows } from './player/effects.js';
 import { goFirst } from './player/priority.js';
 import { clipsOf, dropClip, saveClip } from './server/clips.js';
 import { openFlashing } from './server/flashing.js';
@@ -47,20 +47,6 @@ const store = openStore(path.resolve(options.data || path.join(HERE, 'data')));
 // Only into the usual folder: a trial with a folder of its own must not find real lights.
 if (!options.data) takeOver(store, HERE);
 
-goFirst();
-await load();
-const own = { profiles: store.read('profiles'), recipes: store.read('recipes') };
-setOwn(own);
-const book = openBook({ groups: store.read('favourites'), ...own }, { find, shows, save(what) {
-  if (what === 'groups') return store.write('favourites', book.kept());
-  setOwn({ profiles: book.profiles(), recipes: book.recipes() });
-  store.write(what, book[what]());
-} });
-const show = openShow(store, find);
-const lights = openLights(store);
-const flashing = openFlashing(book);
-const program = openProgram({ store, show, book, lights, find, isMeasuring });
-
 /** Until lights are set up, a simulated string for each one in the layout. */
 const simulated = () => (store.read('layout') || livingRoom).strings.map(s => ({ name: '', driver: 'simulated', leds: s.points.length }));
 let configs = store.read('strings'), setUp = configs.length > 0;
@@ -68,16 +54,45 @@ if (!setUp) configs = simulated();
 const keepPrivate = () => hide(configs.flatMap(c => [c.address, c.id]));
 keepPrivate();
 
+/** What the tree and the page are drawn on. Without lights of our own the simulated ones follow the layout. */
+const layoutNow = () => (setUp ? layoutFor(store.read('layout'), configs) : store.read('layout'));
+let drawnOn = layoutNow();
+
+goFirst();
+/** Everything here is worked out on the owner's own tree, as far as it can be used. */
+const useTree = layout => load(layout).catch(e => { log('this layout cannot be used:', e.message); return load(null); });
+await useTree(drawnOn);
+const own = { profiles: store.read('profiles'), recipes: store.read('recipes') };
+let marks = [];                  // ours that flash on this tree only
+setOwn(own);
+const book = openBook({ groups: store.read('favourites'), ...own }, { find, shows, save(what) {
+  if (what === 'groups') return store.write('favourites', book.kept());
+  tellCatalogue();
+  store.write(what, book[what]());
+} });
+const tellCatalogue = () => setOwn({ profiles: book.profiles(), recipes: book.recipes(), marks });
+const show = openShow(store, find);
+const lights = openLights(store);
+const flashing = openFlashing({ store, book, flashes, shows, isMeasuring, onMarks(ids) { marks = ids; tellCatalogue(); } });
+flashing.useTree(drawnOn);
+// Before the players start: they begin with what is due now.
+const program = openProgram({ store, show, book, lights, find, isMeasuring });
+
 let tree = null;
 const state = () => ({
   version: VERSION, set_up: setUp, show: show.get(), shown_s: show.seconds(), brightness: lights.brightness(), flashing: lights.flashing(),
-  favourites: book.group().shows, groups: book.groups(), profiles: book.profiles(), recipes: book.recipes(), ...program.state(), players: PLAYERS, password: !!store.read('settings').password,
+  favourites: book.group().shows, groups: book.groups(), profiles: book.profiles(), recipes: book.recipes(), marks, ...program.state(), players: PLAYERS, password: !!store.read('settings').password,
   strings: tree ? tree.state() : [], clips: ownClips(),
 });
 
-/** What the tree and the page are drawn on. Without lights of our own the simulated ones follow the layout. */
-const layoutNow = () => (setUp ? layoutFor(store.read('layout'), configs) : store.read('layout'));
-const newLayout = () => tree?.setLayout(layoutNow());
+/** After a scan or the setup: the players, our own effects and what is known about flashing go by the new tree. */
+function newLayout() {
+  const layout = layoutNow();
+  if (JSON.stringify(layout) === JSON.stringify(drawnOn)) return;
+  drawnOn = layout;
+  tree?.setLayout(layout);
+  useTree(layout).then(() => flashing.useTree(layout));
+}
 /** LEDs on each string: what the lights say, else what the layout has. */
 function ledsNow() {
   const placed = (layoutNow() || livingRoom).strings.map(s => s.points.length);
@@ -113,6 +128,10 @@ const isObject = v => !!v && typeof v === 'object' && !Array.isArray(v);
 const isPicture = (id, playing) => { const p = find(id); return p.effect.id === playing.effect && same({ ...p.effect.defaults, ...p.params }, playing.settings); };
 const FILE_NAME = /^[\w-]+$/;
 
+/** What somebody chose is counted: measuring a show takes a moment, and what was
+ * chosen in the meantime, on whichever phone, must not be undone by it. */
+let choices = 0;
+
 /** What the page can ask: path, method, answer. Bodies are small JSON. */
 const API = {
   'GET state': (req, res) => send(res, 200, state()),
@@ -122,9 +141,11 @@ const API = {
     const wanted = id === null ? null : find(id);
     if (id !== null && !wanted) return send(res, 400, { error: 'unknown effect' });
     if (!isObject(params) || (isMeasuring(id) && !isPlain(params))) return send(res, 400, { error: 'params' });
+    const mine = ++choices;
     if (wanted && !isMeasuring(id)) {
       params = tidy(params, wanted.effect.defaults, { ...wanted.effect.defaults, ...wanted.params });
       if (!lights.flashing() && await flashing.of(wanted, params)) return send(res, 403, { error: 'flashing' });
+      if (mine !== choices) return send(res, 200, state());
     }
     if (id !== show.get().id) log(id === null ? 'lights off' : 'show ' + id);
     program.pick(id, params);
@@ -137,9 +158,10 @@ const API = {
       lights.setFlashing(!!allowed);
       log('flashing', allowed ? 'allowed' : 'never');
       const { id, params } = show.get(), now = !allowed && id !== null && !isMeasuring(id) && find(id);
-      if (now && await flashing.of(now, params)) program.replace();
+      const mine = choices;
+      if (now && await flashing.of(now, params) && mine === choices && show.get().id === id) program.replace();
     }
-    if (on !== undefined) { log(on ? 'lights on' : 'lights off'); if (on) program.switchOn(); else program.switchOff(); }
+    if (on !== undefined) { choices++; log(on ? 'lights on' : 'lights off'); if (on) program.switchOn(); else program.switchOff(); }
     send(res, 200, state());
   }),
   'POST favourite': (req, res) => jsonBody(req, res, ({ id, on, group }) => {
@@ -149,6 +171,7 @@ const API = {
   }),
   'POST rotate': (req, res) => jsonBody(req, res, ({ on, group }) => {
     if (!book.group(group)) return send(res, 400, { error: 'unknown group' });
+    choices++;
     program.setRotation(!!on, group);
     log('rotation', on ? 'on' : 'off');
     send(res, 200, state());
@@ -189,8 +212,9 @@ const API = {
     if (plays) show.rename(before.effect, asShow(before.settings, find(before.effect)));
     send(res, 200, state());
   }),
-  'POST timetable': (req, res) => jsonBody(req, res, ({ on, slots, follow }) => {
-    if ((on !== undefined || slots !== undefined) && !program.setTimetable({ on, slots })) return send(res, 400, { error: 'these times make no sense' });
+  'POST timetable': (req, res) => jsonBody(req, res, ({ on, slots, slot, remove, follow }) => {
+    choices++;
+    if ([on, slots, slot, remove].some(x => x !== undefined) && !program.setTimetable({ on, slots, slot, remove })) return send(res, 400, { error: 'these times make no sense' });
     if (follow) program.follow();
     send(res, 200, state());
   }),
@@ -261,7 +285,6 @@ const server = http.createServer((req, res) => {
 // A long video over a weak Wi-Fi takes its time.
 server.requestTimeout = 3600e3;
 
-flashing.measure();
 onEdit(() => log('effects reloaded'), log);
 
 server.on('error', e => {

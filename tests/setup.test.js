@@ -126,6 +126,21 @@ test('a measured tree wound anew by mistake can be had back, for the strings as 
   assert.equal((await setup()).measured, true);
 });
 
+test('on a new layout it is measured again which effects flash, and only then', { timeout: 120000 }, async () => {
+  const measuredOn = () => (fs.existsSync(path.join(DATA, 'flashing.json')) ? saved('flashing').tree : null), earlier = measuredOn();
+  assert.equal((await save({ strings: [entry(one), entry(two)], wound: { from: 'top', turns: 7 } })).status, 200);
+  await eventually('its own tree', () => measuredOn() !== earlier);
+  const before = measuredOn();
+  assert.equal((await save({ strings: [entry(one, 'another name'), entry(two)] })).status, 200);
+  await new Promise(r => setTimeout(r, 500));
+  assert.equal(measuredOn(), before, 'a name changes nothing about it');
+  assert.equal((await save({ strings: [entry(one), entry(two)], wound: { from: 'bottom', turns: 4 } })).status, 200);
+  await eventually('another tree after the setup', () => measuredOn() !== before);
+  const second = measuredOn();
+  await tree.post('scan/by_hand', { strings: [[0, 60, 120, 180], [0, 60, 120, 180]], clockwise: false, stacked: false, width: 0.5 });
+  await eventually('and after the scan', () => measuredOn() !== second);
+});
+
 test('two people at it: the later one is told, and nothing of the first is lost', async () => {
   const mine = await setup(), theirs = await setup();
   assert.equal((await tree.post('setup', { revision: theirs.revision, strings: [entry(one, 'theirs')] })).status, 200);

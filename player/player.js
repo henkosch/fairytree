@@ -89,7 +89,8 @@ function switchTo(next) {
   const old = draw && { draw: leaving ? () => picture : draw, from: second() };
   show = next; draw = drawNext; start = next.start;
   catchUp();
-  leaving = old && { ...old, at: tick, lasts: next.fade_s || FADE_S };
+  const lasts = next.fade_s ?? FADE_S;
+  leaving = old && lasts > 0 ? { ...old, at: tick, lasts } : null;
   even.begin(nameOf(show));
   console.log(show.id === null ? 'lights off' : 'playing ' + show.id);
 }
@@ -134,7 +135,7 @@ function frameOf(pixels) {
   // Whoever measures the LEDs or the tree needs them as bright as they are told.
   if (raw) return frame;
   const dimmed = isMeasuring(show.id) ? frame : dimmer.dim(frame, now());
-  return light.correct ? light.correct(dimmed) : dimmed;
+  return light.correct ? light.correct(dimmed, dimmed !== frame) : dimmed;
 }
 
 /** The frame of this tick. A mistake in an effect may be about this moment only:

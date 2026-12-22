@@ -112,6 +112,12 @@ test('profiles, groups, brightness and the timetable, for everybody and over a r
   const never = await second.post('lights', { flashing: false });
   assert.equal(never.flashing, false);
   assert.deepEqual([(await second.post('show', { id: 'disco' })).error, (await second.state()).show.id], ['flashing', 'aurora']);
+  // Measuring what somebody tunes takes a moment. Whoever switches the lights off meanwhile wants them off.
+  const tuned = second.post('show', { id: 'aurora', params: { mint_s: 4 } });
+  await new Promise(r => setTimeout(r, 30));
+  await second.post('lights', { on: false });
+  assert.deepEqual([(await tuned).status, (await second.state()).show.id], [200, null]);
+  await second.post('lights', { on: true });
   assert.equal((await second.post('show', { id: 'scan' })).status, 200, 'measuring the tree must work');
   await stop(second.server);
 });

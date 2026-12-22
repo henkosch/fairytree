@@ -23,6 +23,7 @@ const EMPTY = {
   recipes: [],
   timetable: { on: true, slots: [] },
   settings: {},
+  flashing: {},
   show: null,
 };
 const isObject = v => !!v && typeof v === 'object' && !Array.isArray(v);

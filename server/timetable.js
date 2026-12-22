@@ -8,7 +8,8 @@
  *   every_min   how often a group changes; 0: one of it, all the time
  *   brightness  5..100, in percent
  */
-const DAY = 7;
+const DAY = 7, MINUTE_MS = 60e3;
+const offset = ms => new Date(+ms).getTimezoneOffset();
 const isTime = v => typeof v === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v);
 const isId = v => typeof v === 'string' && v.length > 0 && v.length <= 100;
 const whole = (v, low, high) => Number.isInteger(v) && v >= low && v <= high;
@@ -26,13 +27,13 @@ export function cleanSlots(slots) {
 }
 
 /** Every start from `from` to `to` days around the day of `at` (ms), in the
- * computer's local time. Date does the calendar: a start in the hour that
- * summer time leaves out comes an hour later on the clock, and in the hour that
- * comes twice it is the first one. */
+ * computer's local time. A start in the hour that summer time leaves out comes
+ * when the clock jumps over it, and in the hour that comes twice it is the first one. */
 function starts(slots, at, from, to) {
   const today = new Date(at), out = [];
   for (let d = from; d <= to; d++) for (const slot of slots) {
     const [h, m] = slot.start.split(':').map(Number), when = new Date(today.getFullYear(), today.getMonth(), today.getDate() + d, h, m);
+    if (when.getHours() !== h || when.getMinutes() !== m) while (offset(when - MINUTE_MS) === offset(when)) when.setTime(when - MINUTE_MS);
     // The weekday of the date asked for: at midnight the clock may be moved, too.
     const weekday = new Date(today.getFullYear(), today.getMonth(), today.getDate() + d, 12).getDay() || DAY;
     if (slot.days.includes(weekday)) out.push({ slot, at: when.getTime() });

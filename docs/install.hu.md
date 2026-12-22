@@ -89,11 +89,15 @@ Ha nem találja a füzéreket: Rendszerbeállítások, Adatvédelem és biztons�
 
 ## Docker
 
-Linuxra és Raspberry Pi-re. Töltsd le a [compose.yml](../compose.yml) fájlt egy mappába, és ott indítsd el:
+Linuxra és Raspberry Pi-re. Töltsd le a [compose.yml](../compose.yml) fájlt egy mappába. **Mondd meg neki, hol vagy:** hozz létre mellette egy `.env` nevű fájlt az időzónáddal, például
+
+    TZ=Europe/Budapest
+
+Enélkül az időzítés a világidő (UTC) szerint jár, így a fa órákkal korábban vagy később ébredne és aludna el. ([Az összes név](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones)) Aztán indítsd el ugyanabban a mappában:
 
     docker compose up -d
 
-Aztán nyisd meg a `http://CÍM:8765` oldalt. Az időzítéshez add meg az időzónádat egy mellette lévő, `.env` nevű fájlban: `TZ=Europe/Budapest`.
+és nyisd meg a `http://CÍM:8765` oldalt. Ha később átírod az `.env` fájlt, add ki újra ugyanezt a parancsot.
 
 A gép saját hálózatát használja (`network_mode: host`), mert a füzéreket úgy keresi, hogy mindenkinek szól a hálózaton, azok pedig egy rögzített portra válaszolnak. A Docker saját hálózatán egyik sem jut át.
 

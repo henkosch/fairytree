@@ -137,10 +137,11 @@ class GoveeString {
   close() { this.sock.close(); }
 
   /** The lift makes even the faintest step a visible one, so a colour wavering
-   * between 0 and 1 would blink: it comes on from 2 and goes out at 0. */
-  correct(frame) {
+   * between 0 and 1 would blink: it comes on from 2 and goes out at 0. A dimmed
+   * frame does not waver, and at 5% many lights are at 1: there they all come on. */
+  correct(frame, dimmed = false) {
     return frame.map((v, j) => {
-      if (v === 0) this.lit[j] = 0; else if (v >= 2) this.lit[j] = 1;
+      if (v === 0) this.lit[j] = 0; else if (v >= 2 || dimmed) this.lit[j] = 1;
       return this.lit[j] ? LIFTED[j % 3][v] : 0;
     });
   }
