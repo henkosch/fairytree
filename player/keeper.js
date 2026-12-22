@@ -47,6 +47,7 @@ export async function keep(configs, { layout = null, show, light = { level: 1, o
     well: 0, blamed: null,             // seconds of good play since it hung, and the version of the effect it hung with
   });
   let strings = configs.map(newString);
+  let live;                              // while a browser's pictures cover the show: { start }
   const say = (s, ...what) => log(`[${label}string ${s.n}]`, ...what);
   /** Only once a player has asked for everything: before that it would hear half of the story. */
   const tell = (s, news) => { if (s.ready && s.player?.connected) s.player.send(news, () => {}); };
@@ -67,7 +68,7 @@ export async function keep(configs, { layout = null, show, light = { level: 1, o
     child.on('message', ({ ready, mistake: made, ...stats }) => {
       s.silent = 0;
       if (made) return mistake(made);
-      if (ready) { s.ready = true; tell(s, { layout, config: s.config, session: s.session, show, light: { ...light, over_s: 0 }, hold: s.hold }); }
+      if (ready) { s.ready = true; tell(s, { layout, config: s.config, session: s.session, show, light: { ...light, over_s: 0 }, hold: s.hold, live }); }
       else { s.stats = stats; if (++s.well > pace.forgive) s.blamed = null; }
     });
     child.on('exit', (code, signal) => gone(signal || code));
@@ -243,6 +244,10 @@ export async function keep(configs, { layout = null, show, light = { level: 1, o
     /** The overall brightness, 0..1, reached within over_s seconds. */
     setLight(next) { light = next; for (const s of strings) tell(s, { light }); },
     setLayout(next) { layout = next; for (const s of strings) tell(s, { layout }); },
+    /** Pictures from a browser cover the show from `start` on, until they fade out at `end` (server/live.js). */
+    setLive(next) { live = next.end === undefined ? next : undefined; for (const s of strings) tell(s, { live: next }); },
+    /** Some of these pictures, from number `from` on: for each string { leds, rgb }. */
+    addPictures(from, parts) { strings.forEach((s, i) => parts[i] && tell(s, { pictures: { from, ...parts[i] } })); },
     /** Other strings, while everything goes on. Resolves when they are in place. */
     async configure(next) {
       const wanted = next.map(lightsOf), old = strings;

@@ -19,6 +19,8 @@ It also means that anybody on your Wi-Fi can set the first password and shut you
 
 If your guests are of that kind, set one yourself first.
 
+Whoever can change the lights can also try code on the tree, from the effect editor. That code runs in their browser, in a box that can reach nothing. Only colours come to the computer that runs the tree, never a program, and they are not kept.
+
 ## With a password
 
     node tools/password.js

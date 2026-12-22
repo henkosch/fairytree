@@ -217,6 +217,10 @@ const page = {
   /** What the connection last said, and tell(state) whenever it says something. */
   state: () => state,
   listen(tell) { listeners.add(tell); return () => listeners.delete(tell); },
+  /** Whether code written on this page is on the real tree just now: 'this' one that is open, or the one 'before' (panels/code/on-tree.js). */
+  codeOnTree: () => null, refresh: () => redraw(),
+  /** Whether it is what borrowed the screen last, and still has it. */
+  hasScreen: one => guest === one,
   /** Another tree of the home is looked at. */
   look: id => look(id, false),
   /** Puts the page's own tree back up, as it is now. */
@@ -327,12 +331,12 @@ const chosenGroup = () => state?.groups.find(g => g.id === memory.get('group')) 
 function redraw() {
   if (!cards) return;
   // Between two trees nobody has said anything yet.
-  const real = !!state && treePlays(), tree = real ? state.show.id : null, favourites = state?.favourites || [], groups = state?.groups || [];
+  const real = !!state && treePlays(), tree = real && !state.live ? state.show.id : null, favourites = state?.favourites || [], groups = state?.groups || [];
   const group = chosenGroup(), takes = state?.rotate ? groups.find(g => g.id === state.group) : null, rotating = !!takes && takes === group;
   if (state) lights.show(all ? { ...state, timetable: null } : state);
   drawTrees();
   $('now').textContent = guest ? guest.name() : nameHere();
-  $('elsewhere').textContent = real && (guest || tree !== here.id) ? (tree === null ? t('ui.tree_dark') : t('ui.on_tree_now', { title: titleOf(tree) })) : all && state?.trees ? t('ui.pictured', { name: treeName(state.trees, state.tree) }) : '';
+  $('elsewhere').textContent = page.codeOnTree() ? t(page.codeOnTree() === 'this' && guest && !guest.passing ? 'ui.tree_shows_this' : 'ui.tree_your_code') : real && state.live ? t('ui.tree_tries_code') : real && (guest || tree !== here.id) ? (tree === null ? t('ui.tree_dark') : t('ui.on_tree_now', { title: titleOf(tree) })) : all && state?.trees ? t('ui.pictured', { name: treeName(state.trees, state.tree) }) : '';
   $('where').hidden = !real || !!guest;
   $('together').setAttribute('aria-pressed', inStep()); $('only').setAttribute('aria-pressed', !inStep());
   $('another').hidden = !real || ownPicture();

@@ -239,7 +239,7 @@ export function openProgram({ store, show, book, lights, find, isMeasuring = () 
       turn(taking.group, FADE_S);
       return true;
     },
-    another, replace,
+    another, replace, gently,
 
     // ---------------------------------------------------------- the timetable
     /** All slots, or one to be added or changed (`slot`) or removed (its id), so
