@@ -24,19 +24,22 @@ let off = '';
 function stop() { clearTimeout(running?.leaving); running?.feed?.stop(); running = null; off = ''; }
 
 /** `seconds()` is how far the effect is on the screen, or null. Returns the switch as `box`, a `note` on how it
- * goes, and what the editor tells it: play(text, settings) for every version that works, tune(settings), close(). */
+ * goes, and what the editor tells it: play(text, settings) for every version that works, tune(settings), waits()
+ * while nothing of what is open runs, close(). */
 export function onTree({ connection, page, t, seconds }) {
   const box = el('div', { className: 'code-tree' }), note = el('p', { className: 'code-tree-note' });
   note.setAttribute('role', 'status');
-  let latest = null, drawn = '';           // what works: [text, settings], and the switch as it stands there
+  let latest = null, idle = false, drawn = '';     // what works: [text, settings], whether nothing of what is open runs, and the switch as it stands there
 
+  /** On the tree is still what was open before. */
+  const plays = () => !!running && running.said[0] !== SAID.waiting, isBefore = () => plays() && idle;
   function draw() {
     const { trees, tree } = page.state() ?? {};
     box.hidden = !connection.can.tree && !running;
-    const [key, message] = running?.said ?? [off];
+    const [key, message] = isBefore() ? ['code.tree_before'] : running?.said ?? [off];
     const said = key ? t(key, { message }) : '';
     if (note.textContent !== said) note.textContent = said;
-    note.classList.toggle('wrong', !!key && !['code.tree_on', 'code.tree_waiting'].includes(key));
+    note.classList.toggle('wrong', !!key && !['code.tree_on', 'code.tree_waiting', 'code.tree_before'].includes(key));
     const name = trees ? t('code.on_tree_named', { name: treeName(trees, tree) }) : t('code.on_tree');
     if (drawn === name + !!running) return;
     drawn = name + !!running;
@@ -58,7 +61,7 @@ export function onTree({ connection, page, t, seconds }) {
   }
   const heard = () => { draw(); page.refresh(); };
 
-  page.codeOnTree = () => !!running;
+  page.codeOnTree = () => plays() && (isBefore() ? 'before' : 'this');
   // Opened again: it goes on. For another real tree somebody has to say so anew.
   if (running && running.connection !== connection) stop();
   if (running) { clearTimeout(running.leaving); Object.assign(running, { seconds, changed: heard }); }
@@ -66,8 +69,9 @@ export function onTree({ connection, page, t, seconds }) {
   draw();
   return {
     box, note,
-    play(text, settings) { latest = [text, settings]; running?.feed?.play(text, settings); },
+    play(text, settings) { latest = [text, settings]; if (idle) { idle = false; heard(); } running?.feed?.play(text, settings); },
     tune(settings) { if (latest) latest[1] = settings; running?.feed?.tune(settings); },
+    waits() { latest = null; idle = true; heard(); },
     close() {
       unlisten();
       const left = () => { if (page.isOpen('code')) running.leaving = setTimeout(left, AGAIN_MS); else stop(); };

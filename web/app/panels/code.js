@@ -182,6 +182,7 @@ export function open(box, { connection, view, page, t, wish }) {
     stopped = (problem.reason === 'endless' && !problem.loop) || !!problem.library;
     editor.mark(trouble.line ? trouble : null);
     say(said); drawBar();
+    if (!live) real.waits();
   }
   let stopped = false;             // whether the code came to a bad end that its text does not explain: it may be worth another try
   let slowly = 0;                  // how often this text was too slow for our patience
@@ -200,7 +201,7 @@ export function open(box, { connection, view, page, t, wish }) {
     editor.open(work.text); editor.mark(null); editor.fresh(work.fresh ?? []);
     nameField.value = work.name;
     stop(); say(''); noWord();
-    if (work.mine) run({ again: true }); else keep();
+    if (work.mine) run({ again: true }); else { keep(); real.waits(); }
     drawBar(); drawTab();
     if (narrow()) parts.scrollIntoView({ block: 'start' });
   }
@@ -489,7 +490,7 @@ export function open(box, { connection, view, page, t, wish }) {
     if (!inPlace) editor.open(work.text); editor.mark(null);
     if (!inPlace) editor.fresh(work.fresh && work.text === work.original ? work.fresh : []); nameField.value = work.name;
     stop(); say(''); noWord();
-    if (!work.mine) { /* first it has to be read */ } else if (endedBadly(work.key)) { stopped = true; tell('code.ended_badly'); } else comeBack(from);
+    if (!work.mine) real.waits(); else if (endedBadly(work.key)) { stopped = true; real.waits(); tell('code.ended_badly'); } else comeBack(from);
     drawBar(); drawTab();
   }
   async function start() {
