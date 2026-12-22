@@ -68,7 +68,7 @@ export function openLive({ show, lights, layout, players, isMeasuring, gently, c
     /** Somebody else decides from now on. The page hears `why` with its next pictures. */
     end,
     /** Nothing may flash from now on: that ends it, if what is on the tree or on its way there does. */
-    calm() { if (trial?.flashed >= dueAt(trial.start, clock())) end('flashing'); },
+    calm() { if (trial && trial.flashed >= dueAt(trial.start, clock())) end('flashing'); },
     /** Resolves to an answer: { status, body }. */
     async begin() {
       if (!players()) return refused(409, 'no players');
