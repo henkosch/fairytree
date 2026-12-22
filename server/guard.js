@@ -11,8 +11,9 @@ import path from 'node:path';
 const MB = 1e6;
 /** The videos of a scan come in pieces no larger than this (server/scan.js). */
 export const PIECE = 16 * MB;
-/** The largest body in bytes. Only videos are large; everything else is small JSON. */
-const LARGEST = { '/api/clip': 50 * MB, '/api/scan/upload': PIECE };
+/** The largest body in bytes. Videos are large, and pictures for the tree are a second of 5000 LEDs at most;
+ * everything else is small JSON. */
+const LARGEST = { '/api/clip': 50 * MB, '/api/scan/upload': PIECE, '/api/live/pictures': 0.45 * MB };
 const LARGEST_OTHER = 0.1 * MB;
 const NOT_JSON = new Set([...Object.keys(LARGEST), '/sign-in']);
 

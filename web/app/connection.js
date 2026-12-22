@@ -19,6 +19,7 @@
  *   saveClip(id, video)
  *   setup              what the setup panel asks, and saveTree, removeTree; there if can.setup is
  *   scan               what the phone scan asks, or null
+ *   live               what trying code on the real tree asks (panels/code/requests.js), or null
  *   signOut()
  *
  * The state is the one in docs/architecture.md, and besides:
@@ -31,6 +32,7 @@
 import { setOwn } from './catalogue.js';
 import { inBrowser } from './in-browser.js';
 import { ownShows } from './own-effects.js';
+import { liveRequests } from './panels/code/requests.js';
 import { scanRequests } from './panels/scan/requests.js';
 
 const POLL_MS = 3000;            // pause between two questions
@@ -182,6 +184,7 @@ function onServer(first, { tree, all = false, signal }) {
     timetable: now => change('timetable', now),
     layout: async () => (await ask(of('layout'))).body,
     scan: scanRequests(of),
+    live: liveRequests(of, () => poll()),
     // Sending a video and making it small takes a while.
     async saveClip(id, video) { await ask(of('clip?id=' + encodeURIComponent(id)), video, 300000); poll(); },
     async signOut() { await ask(of('sign-out'), {}); location.reload(); },

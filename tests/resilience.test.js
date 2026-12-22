@@ -72,6 +72,22 @@ test('the page is told how they are', async () => {
   assert.equal(saved[1].id, two.id, 'a string given by its address only is remembered by its id');
 });
 
+test('a player that starts again finds its way back into the pictures of a browser', async () => {
+  const start = now() + 0.5, [first] = tree.players(), rgb = Buffer.alloc(3 * 200 * 30, 180).toString('base64');
+  let from = 0;
+  const send = () => { while (from < (now() - start) * 30 + 30) { tree.addPictures(from, [{ leds: 200, rgb }, { leds: 200, rgb }]); from += 30; } };
+  tree.setLive({ start });
+  const sending = setInterval(send, 200).unref(), covered = lamp => picture(lamp)?.every(v => v >= 180);
+  await eventually('on both', () => lamps.every(covered));
+  process.kill(first, 'SIGKILL');
+  await eventually('a new player', () => tree.players()[0] && tree.players()[0] !== first);
+  forget(lamps);
+  await eventually('on both again', () => lamps.every(covered), 20000);
+  assert.ok(two.frames.every(f => f.rgb.every(v => v >= 180)), 'the other one was left alone');
+  clearInterval(sending); tree.setLive({ start, end: now() });
+  await eventually('the show is back', () => lamps.every(l => !covered(l) && flowing(l)));
+});
+
 test('a power cut: the other string goes on, and the picture comes back', async () => {
   await one.power(false);
   forget(lamps);

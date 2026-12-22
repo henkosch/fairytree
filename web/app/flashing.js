@@ -37,32 +37,42 @@ function counter() {
   };
 }
 
-/** Watches an effect frame by frame, on the tree in use. Yields what was the
- * worst so far: `most` flashes in one second, the most `sudden` rise of the
- * whole tree, a `score` of both (from 1 on it flashes), and when that was. */
-export function* watchFlashes(effect, params = {}, { from = 0, seconds = 30 } = {}) {
-  const leds = strings(), draws = leds.map((_, k) => drawer(effect, params, k + 1));
-  const parts = leds.map(string => string.map(([height, angle]) => [Math.min(2, Math.floor(height * 3)), 3 + Math.floor(4 * angle / (2 * Math.PI)) % 4]));
+/** Watches pictures as they come, on a tree whose LEDs are at these `places` (see
+ * draw.js). Call it with each picture, for every string its [r, g, b], and the
+ * picture's number. It tells about the last second: how many `flashes`, the
+ * `rise` of the whole tree, and a `score` of both: from 1 on it flashes. */
+export function flashWatcher(places) {
+  const parts = places.map(string => string.map(([height, angle]) => [Math.min(2, Math.floor(height * 3)), 3 + Math.floor(4 * angle / (2 * Math.PI)) % 4]));
   // For each of the seven parts its brightness, then for each its red.
   const PARTS = 7, size = Array(PARTS).fill(0), counters = Array.from({ length: 2 * PARTS }, counter);
   for (const p of parts.flat(2)) size[p]++;
   const total = size[0] + size[1] + size[2], before = [];
-  let most = 0, sudden = 0, score = 0, at = from;
-  for (let f = 0; f < seconds * FPS; f++) {
+  return (picture, f) => {
     const sum = counters.map(() => 0);
-    draws.forEach((draw, k) => {
-      const px = draw(from + f / FPS);
+    picture.forEach((px, k) => {
       parts[k].forEach(([band, side], i) => {
         const [r, g, b] = px[i], bright = Math.max(r, g, b) / 255, red = Math.max(0, r - g - b) / 255;
         for (const part of [band, side]) { sum[part] += bright; sum[PARTS + part] += red; }
       });
     });
-    counters.forEach((count, k) => { const now = count(sum[k] / (size[k % PARTS] || 1), f); most = Math.max(most, now); });
-    const whole = (sum[0] + sum[1] + sum[2]) / total;
-    if (before.length) sudden = Math.max(sudden, whole - Math.min(...before));
+    let flashes = 0;
+    counters.forEach((count, k) => { flashes = Math.max(flashes, count(sum[k] / (size[k % PARTS] || 1), f)); });
+    const whole = (sum[0] + sum[1] + sum[2]) / total, rise = before.length ? Math.max(0, whole - Math.min(...before)) : 0;
     before.push(whole); if (before.length > SUDDEN_FRAMES) before.shift();
-    const now = Math.max(most / FLASHES, sudden / SUDDEN);
-    if (now > score) { score = now; at = from + f / FPS; }
+    return { flashes, rise, score: Math.max(flashes / FLASHES, rise / SUDDEN) };
+  };
+}
+
+/** Watches an effect frame by frame, on the tree in use. Yields what was the
+ * worst so far: `most` flashes in one second, the most `sudden` rise of the
+ * whole tree, a `score` of both (from 1 on it flashes), and when that was. */
+export function* watchFlashes(effect, params = {}, { from = 0, seconds = 30 } = {}) {
+  const places = strings(), draws = places.map((_, k) => drawer(effect, params, k + 1)), watch = flashWatcher(places);
+  let most = 0, sudden = 0, score = 0, at = from;
+  for (let f = 0; f < seconds * FPS; f++) {
+    const now = watch(draws.map(draw => draw(from + f / FPS)), f);
+    most = Math.max(most, now.flashes); sudden = Math.max(sudden, now.rise);
+    if (now.score > score) { score = now.score; at = from + f / FPS; }
     yield { most, sudden, score, at };
   }
 }

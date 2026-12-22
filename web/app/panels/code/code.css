@@ -5,6 +5,11 @@
 .code-head{position:sticky;top:calc(45svh + env(safe-area-inset-top));z-index:1;background:var(--bg);padding:6px 0;margin:0 -2px}
 .code-bar{display:flex;align-items:center;gap:2px}
 .code-bar input{flex:1;background:none;border:0;border-bottom:1px solid var(--line);min-height:44px;padding:0 8px;margin:0 6px;font-size:16px;font-weight:600;color:var(--gold)}
+.code-tree .toggle{font-size:15px}
+/* Below the switch, not with it: on a phone it scrolls away with the text. */
+.code-tree-note{margin:0;font-size:14px;line-height:1.4;color:var(--muted)}
+.code-tree-note:empty{display:none}
+.code-tree-note.wrong{color:var(--warn)}
 .code-field{border:1px solid var(--line);border-radius:12px;min-height:200px}
 .code-field>.note{padding:16px}
 .code-host{min-height:200px}

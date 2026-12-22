@@ -10,6 +10,8 @@ export const useTree = layout => tree.useTree(layout);
 export const stringsOf = layout => tree.standard(layout);
 /** The LEDs in the standard tree's size: for each string its [height 0..1, angle, x, y, z]. */
 export const strings = () => tree.strings;
+/** The same for a layout that is not in use. */
+export const placesOf = layout => tree.standard(layout);
 
 /** Draws an effect on string n (1, 2, ...): a function of the seconds since it
  * started, returning one [r, g, b] for every LED of that string (none, if it

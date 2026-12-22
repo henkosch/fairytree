@@ -1,8 +1,9 @@
 /* The effect editor: write an effect as a program and see it on the 3D tree
  * while you type. The same file works in data/effects/ on a real tree.
  *
- * The code runs in a closed box (../sandbox/), on this screen only; the server
- * never gets it. What came with a link or a file is shown, but does not run
+ * The code runs in a closed box (../sandbox/) in this browser; the server never
+ * gets it. To try it on the real tree the page sends the pictures it makes
+ * (code/on-tree.js). What came with a link or a file is shown, but does not run
  * before its reader says so.
  */
 import { stringsOf } from '../../effects/draw.js';
@@ -25,6 +26,7 @@ import { check } from './code/checks.js';
 import { argumentText, cardFor, helperCard, lineFor, sentenceFor, signature } from './code/cards.js';
 import { ALL, EXAMPLES, HELPERS, LESSONS, MATH, NAMES } from './code/lists.js';
 import { LARGEST, packCode, unpackCode } from './code/links.js';
+import { onTree } from './code/on-tree.js';
 import { explain, isUnknown, misfit, missingHelper } from './code/problems.js';
 import { endedBadly, fileName, isHomeless, keepWork, lessonKey, newKey, ownWorks, progress, remember, starting, wentWell, works } from './code/works.js';
 import { SOLUTIONS, TASKS } from './code/tasks.js';
@@ -150,7 +152,7 @@ export function open(box, { connection, view, page, t, wish }) {
     const old = live, stream = streamOf(one, {}, (problem, over) => { if (live?.box === one) fail({ problem }, text, Math.floor(view.seconds() * FPS), over); });
     live = { text, box: one, stream, made, tuned: {} }; lastGood = text;
     page.borrow(guest);
-    view.play(stream.effect, {}, { at: at / FPS, blend: 0.3 });
+    view.play(stream.effect, {}, { at: at / FPS, blend: 0.3 }); real.play(text, {});
     old?.box.close();
     // It runs, but every string would show something else.
     const chance = source.unsteady(text);
@@ -184,6 +186,7 @@ export function open(box, { connection, view, page, t, wish }) {
     stopped = (problem.reason === 'endless' && !problem.loop) || !!problem.library;
     editor.mark(trouble.line ? trouble : null);
     say(said); drawBar();
+    if (!live) real.waits();
   }
   let stopped = false;             // whether the code came to a bad end that its text does not explain: it may be worth another try
   let slowly = 0;                  // how often this text was too slow for our patience
@@ -202,7 +205,7 @@ export function open(box, { connection, view, page, t, wish }) {
     editor.open(work.text); editor.mark(null); editor.fresh(work.fresh ?? []);
     nameField.value = work.name;
     stop(); say(''); noWord();
-    if (work.mine) run({ again: true }); else keep();
+    if (work.mine) run({ again: true }); else { keep(); real.waits(); }
     drawBar(); drawTab();
     if (narrow()) parts.scrollIntoView({ block: 'start' });
   }
@@ -334,7 +337,8 @@ export function open(box, { connection, view, page, t, wish }) {
   first.title += ' (Ctrl+Enter)';
   const field = el('div', { className: 'code-field' }, el('p', { className: 'note' }, t('code.loading')));
   const bar = el('div', { className: 'code-bar' }, nameField, first, undo, redo, search);
-  const head = el('div', { className: 'code-head' }, bar, said, help), main = el('div', { className: 'code-main' }, head, news, stranger, field);
+  const real = onTree({ connection, page, t, seconds: () => (live && page.hasScreen(guest) && !view.paused ? view.seconds() : null) });
+  const head = el('div', { className: 'code-head' }, bar, real.box, said, help), main = el('div', { className: 'code-main' }, head, real.note, news, stranger, field);
   function drawBar() {
     const can = editor?.can() ?? {};
     undo.disabled = !can.undo; redo.disabled = !can.redo; search.disabled = !editor; first.disabled = !live;
@@ -449,7 +453,7 @@ export function open(box, { connection, view, page, t, wish }) {
   let writing = 0, write = () => {};
   /** At once on the screen, and a moment later in the text: what the sliders say is what the file says. */
   function tune(tuned) {
-    live.tuned = tuned; live.stream.tune(tuned);
+    live.tuned = tuned; live.stream.tune(tuned); real.tune(tuned);
     clearTimeout(writing);
     const { made, text } = live;
     write = () => {
@@ -490,7 +494,7 @@ export function open(box, { connection, view, page, t, wish }) {
     if (!inPlace) editor.open(work.text); editor.mark(null);
     if (!inPlace) editor.fresh(work.fresh && work.text === work.original ? work.fresh : []); nameField.value = work.name;
     stop(); say(''); noWord();
-    if (!work.mine) { /* first it has to be read */ } else if (endedBadly(work.key)) { stopped = true; tell('code.ended_badly'); } else comeBack(from);
+    if (!work.mine) real.waits(); else if (endedBadly(work.key)) { stopped = true; real.waits(); tell('code.ended_badly'); } else comeBack(from);
     drawBar(); drawTab();
   }
   async function start() {
@@ -542,7 +546,7 @@ export function open(box, { connection, view, page, t, wish }) {
   return () => {
     write();
     closed = true; turn++; keepNow(); clearTimeout(soon); clearTimeout(writing);
-    removeEventListener('pagehide', keepNow); unlisten(); untree(); clearTimeout(moving);
+    removeEventListener('pagehide', keepNow); unlisten(); untree(); clearTimeout(moving); real.close();
     trying?.close(); live?.box.close(); checking?.close();
     wentWell();
     if (work) left = { work, tab, good: lastGood, editing: editor?.close() ?? before?.editing, language: opened, seconds: live ? view.seconds() : before?.seconds ?? 0 };
