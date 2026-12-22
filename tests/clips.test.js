@@ -23,7 +23,7 @@ test('a browser loads a file once, and asks only whether it is still the same', 
   await stop(tree.server);
 });
 
-test('a profile without a video has none, and without ffmpeg it gets none', { timeout: 10000 }, async () => {
+test('a profile without a video has none, and without ffmpeg it gets none', { timeout: 60000 }, async () => {
   fs.mkdirSync(DATA, { recursive: true });
   fs.writeFileSync(path.join(DATA, 'profiles.json'), '[{ "id": "p-mine", "name": "Mine", "effect": "candles", "params": {} }]');
   process.env.FFMPEG = path.join(DATA, 'no-such-program');

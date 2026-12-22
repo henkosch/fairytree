@@ -3,12 +3,13 @@
  */
 import livingRoom from '../trees/living_room.js';
 import { strings } from '../effects/draw.js';
-import { find, shows } from './catalogue.js';
+import { find, isMeasuring, shows } from './catalogue.js';
 import { connect } from './connection.js';
 import { createCards } from './cards.js';
 import { memory } from './storage.js';
 import { changed, fromLink, same, settings, tidy, toLink } from './settings.js';
 import { asShow } from './book.js';
+import { flashes } from './flashing.js';
 import { createLights } from './lights.js';
 import { groupName, titleOf } from './names.js';
 import { NEW } from './recipes.js';
@@ -44,6 +45,8 @@ const DARK = { id: null, defaults: {}, colors: (t, p) => strings()[p.string - 1]
 // the effect's settings, `params` only what was tuned on top of that.
 const OFF = { id: null, effect: DARK, base: {}, params: {} };
 let here = OFF, state = null, connection = null;
+let fine = OFF;                  // the last of them that went on the screen
+let choice = 0;                  // counts what is chosen here: a newer one wins over one that is still being measured
 let onlyHere = false;            // whether the real tree is left alone
 let filming = null;              // ends the film when aborted
 let cards = null, lights = null; // what stands beside the tree, once its texts are there
@@ -59,7 +62,7 @@ function meant(id, params) {
 }
 /** What plays is called: a recipe that is not saved yet has its name in itself. */
 const nameHere = () => here.name || (here.id === NEW && here.params.recipe?.name) || titleOf(here.id);
-const playHere = options => view.play(here.effect, { ...here.base, ...here.params }, options);
+const playHere = (options, show = here) => { fine = show; view.play(show.effect, { ...show.base, ...show.params }, options); };
 function setHere(id, params, options) {
   const show = meant(id, params);
   if (!show) return;
@@ -69,37 +72,82 @@ function setHere(id, params, options) {
   for (const tell of watchers) tell(here);
   redraw();
 }
+/** Whether a show may be played: when nothing may flash, what nobody has measured yet is measured first. */
+async function mayPlay(show) {
+  if (state?.flashing !== false || show.id === null || isMeasuring(show.id)) return true;
+  const { flashes: marked, measured = true } = find(show.id) || {}, tuned = Object.keys(show.params).length > 0;
+  if (measured && (marked || !tuned)) return !marked;
+  return !await flashes(show.effect, settings(show), 15);
+}
+const refuse = () => say('ui.no_flashing');
+/** Something is chosen here: it goes on the screen, unless it must not. Resolves to whether it did. */
+async function attempt(id, params, options, then = tellTree) {
+  const show = meant(id, params), mine = ++choice;
+  if (!show) return false;
+  if (state?.flashing === false && !await mayPlay(show)) { if (mine === choice) refuse(); return false; }
+  if (mine !== choice) return false;
+  setHere(id, params, options); say(''); then();
+  return true;
+}
+let trying = false, newer = false;
+/** What was tuned goes on the screen. When nothing may flash, the picture stays
+ * as it was until the new one is measured, and goes back if it flashes. */
+async function showTuned() {
+  if (state?.flashing !== false) { playHere(); return tellTree(); }
+  newer = true;
+  if (trying) return;
+  trying = true;
+  while (newer) {
+    newer = false;
+    const show = here, may = await mayPlay(show);
+    if (here.id !== show.id) break;                       // something else was chosen meanwhile
+    if (may) { playHere({}, show); if (!newer) tellTree(); }
+    else if (!newer) { refuse(); remember(fine.id, fine.params); setHere(fine.id, fine.params, {}); }
+  }
+  trying = false;
+}
+/** Nothing may flash from now on: what is only on this screen has to be looked at, too. */
+async function stopFlashing() {
+  const show = here;
+  if (show.id === null || (treePlays() && !onlyHere) || await mayPlay(show) || here !== show) return;
+  setHere(FIRST, {}, { at: 0 });
+  if (!treePlays()) await tellTree();
+  refuse();
+}
 async function tellTree() {
   if (!inStep()) return;
-  try { await connection.show(here.id, here.params); say(''); } catch (e) { say(t(e.reason === 'flashing' ? 'ui.no_flashing' : 'ui.tree_refused')); }
+  try { await connection.show(here.id, here.params); say(''); } catch (e) { if (e.reason === 'flashing') refuse(); else say('ui.tree_refused'); }
 }
-/** A card was tapped: an effect with the colours this browser last gave it, a profile as it was saved. */
+/** What came with a link is played once: after a reload it must not take the place of what was made of it. */
+let forgotten = '';
+const forgetLink = () => { if (!location.hash) return; forgotten = location.hash; history.replaceState(history.state, '', location.pathname + location.search); };
+/** A card was tapped: a show with the changes this browser last made to it. */
 function choose(id) {
-  if (location.hash) history.replaceState(history.state, '', location.pathname + location.search);
-  setHere(id, memory.get('tuned')[id], { at: here.id === id ? undefined : 0 });
-  tellTree();
+  forgetLink();
+  return attempt(id, memory.get('tuned')[id], { at: here.id === id ? undefined : 0 });
 }
+/** Changes that nobody saved, for coming back to them. Those of a new recipe the lab keeps. */
 function remember(id, params) {
-  const { [id]: was, ...tuned } = memory.get('tuned');
-  memory.set({ tuned: Object.keys(params).length && (!find(id)?.name || find(id).titles) ? { ...tuned, [id]: params } : tuned });
+  const { [id]: was, ...others } = memory.get('tuned'), tuned = Object.fromEntries(Object.entries(others).filter(([other]) => find(other)));
+  memory.set({ tuned: Object.keys(params).length && id !== NEW ? { ...tuned, [id]: params } : tuned });
 }
-/** New parameters for what plays, from the tuning panel. */
+/** New parameters for what plays, from the tuning panel or the lab. */
 function change(params) {
+  forgetLink(); choice++;
   here = { ...here, params };
-  playHere();
   remember(here.id, params);
-  tellTree(); redraw();
+  showTuned(); redraw();
 }
 /** For the panels: what plays, and ways to change it. */
 const page = {
-  current: () => here, change, leave: () => leaveTool(), open: async id => openTool(await panels.load({ id }, i18n.need)), title: id => titleOf(id), play: (id, params) => { setHere(id, params, {}); tellTree(); },
+  current: () => here, change, leave: () => leaveTool(), open: async id => openTool(await panels.load({ id }, i18n.need)), title: id => titleOf(id), play: (id, params) => { forgetLink(); return attempt(id, params, {}); },
   /** tell(show) whenever something else plays, or it was tuned from elsewhere. Returns a function that ends it. */
   watch(tell) { watchers.add(tell); return () => watchers.delete(tell); },
   /** What plays goes on under another name: it was just saved as that profile. */
   become(id) {
     const show = meant(id, {});
     if (!show) return;
-    if (here.id !== id) remember(here.id, {});
+    remember(here.id, {}); remember(id, {});
     here = show; playHere({ at: view.seconds() });
     for (const tell of watchers) tell(here);
     redraw();
@@ -113,7 +161,7 @@ const page = {
  * except while it stands still or is filmed. A visit always starts with
  * something to see, also when only here, or when the lights are off. */
 function follow(now) {
-  const first = !state, before = state?.show.id ?? null; state = now;
+  const first = !state, before = state?.show.id ?? null, flashed = state?.flashing !== false; state = now;
   if (!lights?.held()) view.dim(state.brightness / 100);
   // The profile that plays was changed or removed, perhaps on another phone.
   if (here.id !== null && !find(here.id)) { const { id } = here.effect; if (find(id)) setHere(id, asShow(settings(here), find(id)), {}); }
@@ -122,20 +170,21 @@ function follow(now) {
   else if (here.id !== null && !same(find(here.id).params, here.base)) setHere(here.id, here.params, {});
   const { id, params, seconds, fade_s } = state.show, show = meant(id, params);
   if (first && here.id === null && id === null) setHere(FIRST, {}, { at: 0 });
-  else if (show && !view.paused && !filming && (inStep() || here.id === null) && !(id === null && before === null)) {
+  else if (show && !view.paused && !filming && !trying && (inStep() || here.id === null) && !(id === null && before === null)) {
     if (id !== here.id || !same(show.params, here.params)) setHere(id, params, { at: seconds, blend: id === here.id ? undefined : fade_s });
     else if (treePlays() && Math.abs(view.seconds() - seconds) > 0.35) playHere({ at: seconds });
   }
+  if (flashed && state.flashing === false) stopFlashing();
   redraw();
   for (const tell of listeners) tell(state);
 }
 
 // ----------------------------------------------------------------- the texts
 let said = '', unsay = 0;
-/** What went wrong, for a while: the next try may do better. */
-function say(text) {
-  clearTimeout(unsay); if (text) unsay = setTimeout(say, 10000, '');
-  if (text !== said) { said = text; redraw(); }
+/** What went wrong, as the key of its text, for a while: the next try may do better. */
+function say(key) {
+  clearTimeout(unsay); if (key) unsay = setTimeout(say, 10000, '');
+  if (key !== said) { said = key; redraw(); }
 }
 
 /** The group whose cards are shown when only favourites are. */
@@ -154,7 +203,7 @@ function redraw() {
   $('tune').disabled = $('share').disabled = $('film').disabled = here.id === null;
 
   const gone = (state?.strings || []).map((s, i) => (s.ok === false ? s.name || t('ui.string_n', { n: i + 1 }) : null)).filter(Boolean);
-  const trouble = said || (state && !state.answers ? t('ui.server_gone') : state?.stopped ? t('ui.stopped', { title: titleOf(state.stopped) }) : gone.length ? t('ui.strings_gone', { names: gone.join(', ') }) : '');
+  const trouble = (said && t(said)) || (state && !state.answers ? t('ui.server_gone') : state?.stopped ? t('ui.stopped', { title: titleOf(state.stopped) }) : gone.length ? t('ui.strings_gone', { names: gone.join(', ') }) : '');
   if ($('trouble').textContent !== trouble) $('trouble').textContent = trouble;
 
   // Only a server that has no lights yet says so.
@@ -200,13 +249,13 @@ function write() {
 // instead of leaving the page.
 let tool = null, scrolled = 0;           // the open tool: { module, close }
 const scroller = () => (getComputedStyle($('side')).overflowY === 'auto' ? $('side') : document.scrollingElement);
-function openTool(module) {
+function openTool(module, again = false) {
   closeTool();
   scrolled = scroller().scrollTop;
   $('chooser').hidden = true; $('tool').hidden = false;
   $('toolTitle').textContent = t(module.title);
   const box = document.createElement('div'); $('toolBox').replaceChildren(box);
-  tool = { module, close: module.open(box, { connection, view, page, t }) };
+  tool = { module, close: module.open(box, { connection, view, page, t, again }) };
   $('tune').setAttribute('aria-pressed', module === tuning || module.title === 'lab.title');
   scroller().scrollTop = 0;
   $('toolTitle').focus({ preventScroll: true });
@@ -305,7 +354,7 @@ function clipOf(id) {
   const made = state?.clips?.[id];
   return made ? { video: `own-clips/${id}.mp4?${made}`, still: `own-clips/${id}.jpg?${made}` } : null;
 }
-const keep = promise => promise.then(() => say(''), () => say(t('ui.not_saved')));
+const keep = promise => promise.then(() => say(''), () => say('ui.not_saved'));
 
 function wire() {
   $('pause').onclick = () => { filming?.abort(); view.pause(!view.paused); redraw(); };
@@ -323,7 +372,12 @@ function wire() {
     if (tool?.module === module) leaveTool(); else openTool(module);
   };
   $('toolBack').onclick = leaveTool;
-  addEventListener('popstate', () => { if (tool && !history.state?.tool) { closeTool(); $('tune').focus({ preventScroll: true }); } });
+  addEventListener('popstate', () => {
+    if (!tool || history.state?.tool) return;
+    // One step back the address may still have the link that something was made of meanwhile.
+    if (location.hash && location.hash === forgotten) forgetLink();
+    closeTool(); $('tune').focus({ preventScroll: true });
+  });
   if (history.state?.tool) history.replaceState(null, '');       // loaded again: nothing is open now
   $('share').onclick = share;
   $('offerYes').onclick = () => page.open('setup');
@@ -341,7 +395,7 @@ function wire() {
     const b = e.target.closest('button'); if (!b) return;
     await i18n.choose(b.lang);
     write(); fillMenu();
-    if (tool) openTool(tool.module);
+    if (tool) openTool(tool.module, true);
   };
   addEventListener('hashchange', () => openLink());
   // On a phone the tree covers the cards that scroll away under it.
@@ -352,11 +406,11 @@ function wire() {
 function openLink(blend) {
   const link = fromLink(location.hash), show = link && find(link.id);
   if (!show) return false;
-  onlyHere = true;
-  setHere(show.id, link.for(show.effect.defaults), { at: 0, blend });
-  if (link.name && !show.name) here = { ...here, name: link.name };
-  if (!treePlays()) tellTree();
-  return true;
+  return attempt(show.id, link.for(show.effect.defaults), { at: 0, blend }, () => {
+    onlyHere = true;
+    if (link.name && !show.name) here = { ...here, name: link.name };
+    if (!treePlays()) tellTree(); else redraw();
+  });
 }
 
 // ----------------------------------------------------------------- the start
