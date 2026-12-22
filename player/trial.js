@@ -8,8 +8,8 @@
  * { good: { mood, defaults, titles, stories, flashes } }, { flashes } or { problem: { message, file, line } }.
  */
 import { drawing, find, flashes, load, loadOwn, placeOf, pointsOf } from './effects.js';
-import { checkFrame } from '../web/app/frame-check.js';
-import { refusal } from '../web/app/reasons.js';
+import { checkFrame } from '../web/shared/frame-check.js';
+import { refusal } from '../web/shared/reasons.js';
 
 const FPS = 30, SLOWEST_MS = 25;             // of the 33 ms a frame has. In time of the processor: a busy computer is not the effect's fault
 const SECONDS = 30;

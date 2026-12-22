@@ -13,15 +13,15 @@ import { fromRecipe } from '../../effects/lib/layers.js';
 import { LIMITS, MOODS, checkRecipe, compactRecipe, newLayer, settingsOf } from '../../effects/lib/recipe.js';
 import { PALETTES, recolour, coloursFor } from '../../effects/recipes/palettes.js';
 import { surprise } from '../../effects/recipes/surprise.js';
-import { find, shows } from '../catalogue.js';
+import { find, shows } from '../../shared/catalogue.js';
 import { button, careful, el, icon, iconButton, slider } from '../dom.js';
 import { changesTo, dropDraft, drafts, keepChanges, keepDraft, newDraft, ownWork, touch } from '../drafts.js';
-import { flashes } from '../flashing.js';
+import { flashes } from '../../shared/flashing.js';
 import { has } from '../i18n.js';
 import { thumb } from '../drawn.js';
 import { titleOf } from '../names.js';
 import { freeName } from '../own-list.js';
-import { NEW } from '../recipes.js';
+import { NEW } from '../../shared/recipes.js';
 
 export const title = 'lab.title';
 

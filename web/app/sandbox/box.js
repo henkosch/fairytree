@@ -3,7 +3,7 @@
  * the code. It is thrown away when there is another one, or when it does not
  * answer in time.
  */
-import { refusal } from '../reasons.js';
+import { refusal } from '../../shared/reasons.js';
 import { readEffect, readFrames, readProblem } from './answers.js';
 import { CHECK, DRAW, HELPERS, readLibrary } from './library.js';
 

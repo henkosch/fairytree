@@ -79,7 +79,7 @@ globalThis.document ??= { hidden: false, addEventListener() {}, documentElement:
 globalThis.matchMedia ??= () => ({ matches: false, addEventListener() {} });
 const { isSaved, openPlaying, stepOf } = await import('../web/app/playing.js');
 const { keepChanges } = await import('../web/app/drafts.js');
-const { find, setOwn } = await import('../web/app/catalogue.js'), { NEW } = await import('../web/app/recipes.js');
+const { find, setOwn } = await import('../web/shared/catalogue.js'), { NEW } = await import('../web/shared/recipes.js');
 
 test('a recipe that is being written is one step by its name, a show by its id', () => {
   const recipe = (name, strength) => ({ id: NEW, params: { recipe: { id: NEW, name, layers: [{ block: 'background', strength }] } } });

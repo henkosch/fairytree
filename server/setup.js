@@ -3,10 +3,10 @@
  */
 import { createHash } from 'node:crypto';
 import { findDrivers } from '../drivers/index.js';
-import { now, sleep } from '../player/clock.js';
+import { now, sleep } from '../common/clock.js';
 import naturalTree from '../web/trees/natural.js';
 import { jsonBody, send } from './http.js';
-import { log } from './log.js';
+import { log } from '../common/log.js';
 import { carryOver, ledsOf } from './places.js';
 
 const MOST_STRINGS = 50, MOST_LEDS = 2000, MOST_LEDS_TOGETHER = 5000;

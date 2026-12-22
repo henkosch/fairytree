@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { shows } from '../web/app/catalogue.js';
+import { shows } from '../web/shared/catalogue.js';
 import test from 'node:test';
 import { EFFECTS } from '../web/effects/index.js';
 import { FILE, fingerprints, measured } from './frames.js';

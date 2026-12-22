@@ -3,8 +3,8 @@
  *
  * It follows the same contract as the panels (docs/architecture.md, Panel).
  */
-import { TEMPO, atTempo, changed, colours, fromHex, limits, numbers, seeds, settings, tempo, toHex } from './settings.js';
-import { find } from './catalogue.js';
+import { TEMPO, atTempo, changed, colours, fromHex, limits, numbers, seeds, settings, tempo, toHex } from '../shared/settings.js';
+import { find } from '../shared/catalogue.js';
 import { el, slider } from './dom.js';
 import { keepChanges, oldChangesTo } from './drafts.js';
 import { has } from './i18n.js';

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* Measures which effects flash (web/app/flashing.js says what that means), and
+/* Measures which effects flash (web/shared/flashing.js says what that means), and
  * records it for the tests. An effect that does carries `flashes: true`.
  *
  *   node tools/flashing.js [NAME ...]
@@ -8,9 +8,9 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { shows } from '../web/app/catalogue.js';
-import { watchFlashes } from '../web/app/flashing.js';
-import { atTempo, tempo } from '../web/app/settings.js';
+import { shows } from '../web/shared/catalogue.js';
+import { watchFlashes } from '../web/shared/flashing.js';
+import { atTempo, tempo } from '../web/shared/settings.js';
 import { useTree } from '../web/effects/draw.js';
 import livingRoom from '../web/trees/living_room.js';
 

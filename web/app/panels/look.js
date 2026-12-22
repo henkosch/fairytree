@@ -6,7 +6,7 @@
  */
 import { button, el, refill } from '../dom.js';
 import { addSample } from '../samples.js';
-import { copyOf } from '../screen.js';
+import { copyOf } from '../../shared/screen.js';
 import { canWiden } from '../../trees/look.js';
 import { sampleRow } from './tree/cards.js';
 import { firFields, heightField, paced, widthField } from './tree/fields.js';

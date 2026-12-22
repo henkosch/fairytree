@@ -8,11 +8,11 @@
  * pictures in between. Whoever chooses a show or switches the lights ends it.
  */
 import { randomUUID } from 'node:crypto';
-import { now, sleep } from '../player/clock.js';
-import { flashWatcher } from '../web/app/flashing.js';
+import { now, sleep } from '../common/clock.js';
+import { flashWatcher } from '../web/shared/flashing.js';
 import { placesOf } from '../web/effects/draw.js';
 import livingRoom from '../web/trees/living_room.js';
-import { log } from './log.js';
+import { log } from '../common/log.js';
 
 const FPS = 30;
 const LEAD_S = 0.8;              // so long before its time a picture should be here

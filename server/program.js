@@ -6,10 +6,10 @@
  * by hand: that stays until the next slot starts, or until they go back to the
  * timetable.
  */
-import { now } from '../player/clock.js';
-import { nextOf } from '../web/app/book.js';
-import { same } from '../web/app/settings.js';
-import { log } from './log.js';
+import { now } from '../common/clock.js';
+import { nextOf } from '../web/shared/book.js';
+import { same } from '../web/shared/settings.js';
+import { log } from '../common/log.js';
 import { FIRST } from './show.js';
 import { cleanSlots, slotAt } from './timetable.js';
 

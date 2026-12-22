@@ -29,9 +29,9 @@
  * The catalogue knows the own shows in it by the time it is told. What the
  * server refuses is an error, with its word for it as `reason`.
  */
-import { setOwn } from './catalogue.js';
+import { setOwn } from '../shared/catalogue.js';
 import { inBrowser } from './in-browser.js';
-import { ownShows } from './own-effects.js';
+import { ownShows } from '../shared/own-effects.js';
 import { liveRequests, signInAgain } from './panels/code/requests.js';
 import { scanRequests } from './panels/scan/requests.js';
 

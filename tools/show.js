@@ -6,7 +6,7 @@
  *   node tools/show.js off
  */
 import { parseArgs } from 'node:util';
-import { shows } from '../web/app/catalogue.js';
+import { shows } from '../web/shared/catalogue.js';
 
 const { values: { port }, positionals: [name] } = parseArgs({ allowPositionals: true, options: { port: { type: 'string', default: '8765' } } });
 

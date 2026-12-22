@@ -10,7 +10,7 @@ import test, { after, before } from 'node:test';
 import { pathToFileURL } from 'node:url';
 import { eventually, flowing, forget, keep, made, pause, picture, QUICK, RETURN_MS, show } from './made-up-tree.js';
 import govee from '../drivers/govee.js';
-import { now } from '../player/clock.js';
+import { now } from '../common/clock.js';
 import { drawer, useTree } from '../web/effects/draw.js';
 import { EFFECTS } from '../web/effects/index.js';
 import livingRoom from '../web/trees/living_room.js';

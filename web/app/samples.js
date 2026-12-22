@@ -3,7 +3,7 @@
  */
 import { freeName } from './dom.js';
 import { memory } from './storage.js';
-import { pictureOf, tidyScreen } from './screen.js';
+import { pictureOf, tidyScreen } from '../shared/screen.js';
 
 export const MOST_SAMPLES = 20;
 /** What the picture shows when it is this one. */

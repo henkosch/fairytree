@@ -16,22 +16,22 @@ import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
-import { now } from './player/clock.js';
+import { now } from './common/clock.js';
 import { find, isMeasuring, onEdit, setOwn, shows } from './player/effects.js';
-import { goFirst } from './player/priority.js';
+import { goFirst } from './common/priority.js';
 import { clipsOf, dropClip, saveClip } from './server/clips.js';
 import { HEADERS, SANDBOX, SANDBOX_POLICY, isEncrypted, refusal } from './server/guard.js';
 import { failed, send, sendFile, jsonBody, wholeBody } from './server/http.js';
 import { isBrightness } from './server/lights.js';
-import { hide, log, logTo, recentLog } from './server/log.js';
+import { hide, log, logTo, recentLog } from './common/log.js';
 import { openOwnEffects } from './server/own-effects.js';
 import { sameLights } from './server/places.js';
 import { SHORTEST, cookieFor, damagedPage, isSignedIn, setPassword, signIn, signInPage } from './server/sign-in.js';
 import { openStore, takeOver } from './server/store.js';
 import { loadFirst, openStrings, openTree } from './server/tree.js';
-import { asShow, cleanName, openBook } from './web/app/book.js';
-import { copyOf, tidyScreen } from './web/app/screen.js';
-import { same, tidy } from './web/app/settings.js';
+import { asShow, cleanName, openBook } from './web/shared/book.js';
+import { copyOf, tidyScreen } from './web/shared/screen.js';
+import { same, tidy } from './web/shared/settings.js';
 
 const { values: options } = parseArgs({ options: {
   port: { type: 'string', default: process.env.TREE_PORT || '8765' }, data: { type: 'string', default: process.env.TREE_DATA }, 'no-players': { type: 'boolean' }, film: { type: 'boolean' }, log: { type: 'string' },
@@ -132,7 +132,7 @@ for (const { id } of listed) open(id);
 const treeOf = id => trees.find(t => t.id === id);
 const play = tree => tree.play().catch(e => log(`tree ${tree.id} is not played:`, e.stack));
 
-/** `sample`: what it is made of (copyOf in web/app/screen.js). It gets a copy: its look, and the
+/** `sample`: what it is made of (copyOf in web/shared/screen.js). It gets a copy: its look, and the
  * places of the sample's LEDs until it has lights of its own. */
 function addTree(name, sample) {
   // The folder of one that was removed is kept, so its number is not used again.

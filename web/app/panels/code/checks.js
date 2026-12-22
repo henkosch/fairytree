@@ -1,6 +1,6 @@
 /* What `npm run check` measures, for one effect in the page: each number with
  * a verdict. What it means, and what would help, is in locales/LANGUAGE/code.js. */
-import { contrast, flips, light, movement } from '../../measure.js';
+import { contrast, flips, light, movement } from '../../../shared/measure.js';
 import { FPS } from '../../sandbox/box.js';
 import { flashes, record } from '../../sandbox/recording.js';
 

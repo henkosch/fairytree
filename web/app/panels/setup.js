@@ -6,7 +6,7 @@
 import naturalTree, { usualTurns } from '../../trees/natural.js';
 import { strings as treeStrings } from '../../effects/draw.js';
 import { freeName, nameInput, toggle } from '../dom.js';
-import { copyOf, pictureOf } from '../screen.js';
+import { copyOf, pictureOf } from '../../shared/screen.js';
 import { widened } from '../../trees/look.js';
 import { sampleRow } from './tree/cards.js';
 import { treeName } from '../names.js';

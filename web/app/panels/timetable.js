@@ -2,7 +2,7 @@
  * next one, so there are no ends to set and no gaps.
  */
 import { el, button, careful, refill, slider, toggle } from '../dom.js';
-import { find, shows } from '../catalogue.js';
+import { find, shows } from '../../shared/catalogue.js';
 import { groupName, titleOf, treeName } from '../names.js';
 
 export const title = 'timetable.title', oneTree = true;

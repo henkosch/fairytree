@@ -5,13 +5,13 @@
  * What one goes back to plays as it is now, and never opens a panel. What is gone
  * meanwhile, or flashes when nothing may, is left out.
  */
-import { settings, same } from './settings.js';
-import { find } from './catalogue.js';
+import { settings, same } from '../shared/settings.js';
+import { find } from '../shared/catalogue.js';
 import { changesTo, drafts } from './drafts.js';
 import { groupName, titleOf } from './names.js';
 import { openPast, minutes } from './past.js';
 import { works } from './panels/code/works.js';
-import { NEW } from './recipes.js';
+import { NEW } from '../shared/recipes.js';
 import { replay, wordOf } from './replay.js';
 import { memory } from './storage.js';
 

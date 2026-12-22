@@ -6,7 +6,7 @@ const stored = new Map();
 globalThis.localStorage = { getItem: k => stored.get(k) ?? null, setItem: (k, v) => stored.set(k, v) };
 globalThis.document = { hidden: false, addEventListener(what, then) { this.look = then; } };
 const { connect } = await import('../web/app/connection.js');
-const { find, shows } = await import('../web/app/catalogue.js');
+const { find, shows } = await import('../web/shared/catalogue.js');
 
 const METHODS = ['can', 'favourite', 'layout', 'lights', 'live', 'next', 'remove', 'rotate', 'saveClip', 'saveGroup', 'saveProfile', 'saveRecipe', 'scan', 'show', 'signOut', 'timetable', 'watch'];
 const at = address => { globalThis.location = new URL(address); };

@@ -3,7 +3,7 @@
  * brightness, those after the first in their tree.json; what may flash is one
  * answer for the whole home.
  */
-import { log } from './log.js';
+import { log } from '../common/log.js';
 
 const SAVE_AFTER_MS = 1000, GLIDE_S = 0.6;
 export const isBrightness = v => Number.isInteger(v) && v >= 5 && v <= 100;

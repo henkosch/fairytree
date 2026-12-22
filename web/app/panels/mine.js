@@ -2,12 +2,12 @@
 import { fromRecipe } from '../../effects/lib/layers.js';
 import { codePicture } from '../code-picture.js';
 import { button, careful, el, icon } from '../dom.js';
-import { find } from '../catalogue.js';
+import { find } from '../../shared/catalogue.js';
 import { dropDraft } from '../drafts.js';
 import { thumb } from '../drawn.js';
 import { ownEffects } from '../mine.js';
 import { ownRow } from '../own-list.js';
-import { NEW } from '../recipes.js';
+import { NEW } from '../../shared/recipes.js';
 
 export const title = 'mine.title';
 

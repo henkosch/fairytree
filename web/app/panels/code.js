@@ -7,7 +7,7 @@
  * before its reader says so.
  */
 import { stringsOf } from '../../effects/draw.js';
-import { shows } from '../catalogue.js';
+import { shows } from '../../shared/catalogue.js';
 import { button, el } from '../dom.js';
 import { thumb } from '../drawn.js';
 import { touch } from '../drafts.js';
@@ -19,7 +19,7 @@ import { FPS, openBox } from '../sandbox/box.js';
 import { fromServer } from '../sandbox/library.js';
 import { flashes, record } from '../sandbox/recording.js';
 import { streamOf } from '../sandbox/stream.js';
-import { changed } from '../settings.js';
+import { changed } from '../../shared/settings.js';
 import { controls, shuffle } from '../tuning.js';
 import { check } from './code/checks.js';
 import { argumentText, cardFor, helperCard, lineFor, sentenceFor, signature } from './code/cards.js';

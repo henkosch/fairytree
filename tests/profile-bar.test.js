@@ -4,7 +4,7 @@ import test from 'node:test';
 import { button, element, fakePage } from './fake-page.js';
 
 fakePage();
-const { find, setOwn } = await import('../web/app/catalogue.js'), i18n = await import('../web/app/i18n.js');
+const { find, setOwn } = await import('../web/shared/catalogue.js'), i18n = await import('../web/app/i18n.js');
 const { profileBar } = await import('../web/app/profile-bar.js'), { createLights } = await import('../web/app/lights.js');
 for (const file of ['ui', 'effects', 'profiles', 'lights', 'groups']) await i18n.need(file);
 const { t } = i18n;

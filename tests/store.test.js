@@ -5,8 +5,8 @@ import os from 'node:os';
 import path from 'node:path';
 import test, { after } from 'node:test';
 import { pathToFileURL } from 'node:url';
-import { now } from '../player/clock.js';
-import { hide, log, recentLog } from '../server/log.js';
+import { now } from '../common/clock.js';
+import { hide, log, recentLog } from '../common/log.js';
 import { openShow } from '../server/show.js';
 import { openStore, takeOver } from '../server/store.js';
 

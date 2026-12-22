@@ -14,7 +14,7 @@ import { drawer, stringsOf, useTree } from '../effects/draw.js';
 import { FOLIAGE, LIGHTS, TONE, createLight } from './tree3d/light.js';
 import { CENTER, HEIGHT, TINT_SCALE, fit, tinted } from './tree3d/fir.js';
 import { createBulbs } from './tree3d/bulbs.js';
-import { factor } from './dimmer.js';
+import { factor } from '../shared/dimmer.js';
 
 const FPS = 30;                   // the strings get this many frames a second, so the picture steps the same way
 const SWITCH_S = 1, TUNE_S = 0.4; // blending into another effect (as on the real tree), and into new settings

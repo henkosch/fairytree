@@ -3,22 +3,22 @@
  */
 import livingRoom from '../trees/living_room.js';
 import { strings } from '../effects/draw.js';
-import { FIRST, find, isMeasuring, shows } from './catalogue.js';
+import { FIRST, find, isMeasuring, shows } from '../shared/catalogue.js';
 import { connect } from './connection.js';
 import { openWay } from './way.js';
 import { createCards } from './cards.js';
 import { memory } from './storage.js';
-import { changed, codeIn, fromLink, same, settings, tidy, toLink } from './settings.js';
-import { asShow } from './book.js';
+import { changed, codeIn, fromLink, same, settings, tidy, toLink } from '../shared/settings.js';
+import { asShow } from '../shared/book.js';
 import { changesTo, keepChanges } from './drafts.js';
-import { flashes } from './flashing.js';
+import { flashes } from '../shared/flashing.js';
 import { icon as pictured } from './dom.js';
 import { createLights } from './lights.js';
 import { groupName, titleOf, treeName } from './names.js';
-import { NEW } from './recipes.js';
+import { NEW } from '../shared/recipes.js';
 import { createView } from './view3d.js';
 import { canFilm, film } from './film.js';
-import { pictureOf, screenIn, screenLink, tidyScreen } from './screen.js';
+import { pictureOf, screenIn, screenLink, tidyScreen } from '../shared/screen.js';
 import { remembered, takeOverFirst } from './samples.js';
 import { USUAL_WIDTH, widened } from '../trees/look.js';
 import { asOwn, tidyOwn } from '../trees/ready.js';

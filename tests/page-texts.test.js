@@ -9,12 +9,12 @@ import { LANGUAGES, has, t } from '../web/app/i18n.js';
 import * as i18n from '../web/app/i18n.js';
 import { named } from '../web/app/tuning.js';
 import { ALL, EXAMPLES, HELPERS, LESSONS, MATH, NAMES, WORDS, needOf } from '../web/app/panels/code/lists.js';
-import { colours, numbers } from '../web/app/settings.js';
+import { colours, numbers } from '../web/shared/settings.js';
 
 const WEB = path.join(import.meta.dirname, '..', 'web');
 const files = dir => fs.readdirSync(dir, { withFileTypes: true, recursive: true }).filter(f => f.isFile() && f.name.endsWith('.js')).map(f => path.join(f.parentPath, f.name));
 const page = fs.readFileSync(path.join(WEB, 'index.html'), 'utf8');
-const sources = [page, ...files(path.join(WEB, 'app')).map(f => fs.readFileSync(f, 'utf8'))];
+const sources = [page, ...[...files(path.join(WEB, 'app')), ...files(path.join(WEB, 'shared'))].map(f => fs.readFileSync(f, 'utf8'))];
 const texts = async (language, file) => (await import(`../web/locales/${language}/${file}.js`)).default;
 const keys = (o, at) => Object.entries(o).flatMap(([k, v]) => (typeof v === 'object' ? keys(v, `${at}.${k}`) : [`${at}.${k}`]));
 
@@ -37,7 +37,7 @@ test('no text is missing and none is left over', async () => {
 });
 
 test('every reason why a file of data/effects is not used has its text', async () => {
-  const own = fs.readFileSync(path.join(WEB, '..', 'server', 'own-effects.js'), 'utf8') + ['player/own-files.js', 'player/trial.js', 'web/app/own-effects.js', 'web/app/frame-check.js', 'web/app/sandbox/answers.js'].map(f => fs.readFileSync(path.join(WEB, '..', f), 'utf8')).join('\n');
+  const own = fs.readFileSync(path.join(WEB, '..', 'server', 'own-effects.js'), 'utf8') + ['player/own-files.js', 'player/trial.js', 'web/shared/own-effects.js', 'web/shared/frame-check.js', 'web/app/sandbox/answers.js'].map(f => fs.readFileSync(path.join(WEB, '..', f), 'utf8')).join('\n');
   const given = [...own.matchAll(/(?:why|refusal)\('(\w+)'|setTimeout\(stop, \w+, '(\w+)'/g)].map(m => m[1] ?? m[2]);
   assert.deepEqual([...new Set(given)].sort(), Object.keys(await texts('en', 'own')).sort());
 });
@@ -76,7 +76,7 @@ test('no text is written into the page itself', () => {
   const said = [...body.matchAll(/>([^<>]*\p{L}[^<>]*)</gu)].map(m => m[1].trim()).filter(s => !NAMES.includes(s));
   assert.deepEqual(said, []);
   assert.doesNotMatch(body, /(?:aria-label|title|placeholder|alt)="[^"]*\p{L}/u);
-  for (const file of files(path.join(WEB, 'app'))) {
+  for (const file of [...files(path.join(WEB, 'app')), ...files(path.join(WEB, 'shared'))]) {
     const code = fs.readFileSync(file, 'utf8').replace(/\/\*.*?\*\//gs, '').replace(/^\s*\/\/.*$|\s\/\/ .*$/gm, '');
     assert.deepEqual([...code.matchAll(/<(?:p|b|a|h\d|span|button|label|li)\b[^>]*>\s*(\p{L}[^<$]*)</gu)].map(m => m[1]), [], file);
     if (!file.endsWith('i18n.js')) assert.doesNotMatch(code, /[áéíóöőúüű]/i, file);

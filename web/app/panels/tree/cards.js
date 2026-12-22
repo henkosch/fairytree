@@ -1,7 +1,7 @@
 /* The cards of the trees to choose from, each with a small picture. */
 import { el } from '../../dom.js';
 import { samples } from '../../samples.js';
-import { pictureOf, tidyScreen } from '../../screen.js';
+import { pictureOf, tidyScreen } from '../../../shared/screen.js';
 import { READY } from '../../../trees/ready.js';
 import { sketch } from './sketch.js';
 

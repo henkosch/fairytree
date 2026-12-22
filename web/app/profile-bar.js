@@ -2,10 +2,10 @@
  * profiles there are.
  */
 import { el, button, careful } from './dom.js';
-import { find, shows } from './catalogue.js';
+import { find, shows } from '../shared/catalogue.js';
 import { touch } from './drafts.js';
 import { titleOf } from './names.js';
-import { settings } from './settings.js';
+import { settings } from '../shared/settings.js';
 
 /** Elements for what plays now. `page` is the panels' way to it. */
 export function profileBar({ connection, page, t }) {

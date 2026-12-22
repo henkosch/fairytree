@@ -8,7 +8,7 @@
  * any of them counts as flashing.
  */
 import { createHash } from 'node:crypto';
-import { log } from './log.js';
+import { log } from '../common/log.js';
 
 const SECONDS = 30, SECONDS_TUNING = 15;
 const REST_MS = 24;              // between two bits of work when nobody is waiting for the answer

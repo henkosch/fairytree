@@ -1,10 +1,10 @@
 /* The connection without a server (connection.js): everything is kept in this
  * browser, and the only tree is the one on the screen. It is the online demo.
  */
-import { asShow, nextOf, openBook } from './book.js';
-import { FIRST as FIRST_ID, find, setOwn, settingsOf, shows } from './catalogue.js';
-import { flashes } from './flashing.js';
-import { same, tidy } from './settings.js';
+import { asShow, nextOf, openBook } from '../shared/book.js';
+import { FIRST as FIRST_ID, find, setOwn, settingsOf, shows } from '../shared/catalogue.js';
+import { flashes } from '../shared/flashing.js';
+import { same, tidy } from '../shared/settings.js';
 import { remembered } from './storage.js';
 
 const TURN_S = [120, 180];

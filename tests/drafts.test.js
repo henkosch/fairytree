@@ -6,11 +6,11 @@ const stored = new Map();
 globalThis.localStorage = { getItem: k => stored.get(k) ?? null, setItem: (k, v) => stored.set(k, v) };
 const { changesTo, dropDraft, drafts, keepChanges, keepDraft, newDraft, oldChangesTo, ownWork, touch } = await import('../web/app/drafts.js');
 const { memory, remembered } = await import('../web/app/storage.js');
-const { setOwn } = await import('../web/app/catalogue.js');
+const { setOwn } = await import('../web/shared/catalogue.js');
 const { inBrowser } = await import('../web/app/in-browser.js');
-const { NEW } = await import('../web/app/recipes.js');
+const { NEW } = await import('../web/shared/recipes.js');
 const { freeName } = await import('../web/app/own-list.js');
-const { fromLink } = await import('../web/app/settings.js');
+const { fromLink } = await import('../web/shared/settings.js');
 const { checkRecipe } = await import('../web/effects/lib/recipe.js');
 
 const recipe = (name, ...blocks) => checkRecipe({ id: NEW, name, layers: blocks.map(block => ({ block })) }).recipe;

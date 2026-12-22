@@ -10,8 +10,8 @@
 import path from 'node:path';
 import { fork } from 'node:child_process';
 import { findDrivers, sameId } from '../drivers/index.js';
-import { log } from '../server/log.js';
-import { now } from './clock.js';
+import { log } from '../common/log.js';
+import { now } from '../common/clock.js';
 
 /** In seconds. The tests are less patient. */
 const PACE = {
@@ -57,7 +57,7 @@ export async function keep(configs, { layout = null, show, light = { level: 1, o
     if (closing || s.leaving || s.player) return;
     const began = now();
     let child;
-    try { child = fork(path.join(import.meta.dirname, 'player.js'), [String(s.n)], { stdio: ['ignore', 'pipe', 'pipe', 'ipc'] }); }
+    try { child = fork(path.join(import.meta.dirname, '..', 'player', 'player.js'), [String(s.n)], { stdio: ['ignore', 'pipe', 'pipe', 'ipc'] }); }
     catch (e) { return startAgain(s, e.message, began); }
     s.player = child; s.silent = 0; s.ready = false;
     let over;

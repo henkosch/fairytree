@@ -7,6 +7,7 @@ The map for everybody who changes the code. If the code and this page disagree, 
 | Place | What it is |
 |---|---|
 | `web/` | The page. It also runs with no server at all: that is the online demo |
+| `web/shared/` | Rules that hold in the browser and in Node alike: what can be played, settings, groups, brightness, flashing |
 | `web/app/` | The page's modules: 3D view (`view3d.js`, `tree3d/`), cards, tuning, language, connection |
 | `web/vendor/` | What was made by others: the 3D library, the code editor and the fonts, with their licences |
 | `web/app/panels/` | What opens beside the tree: the places (one's own effects, the timetable with the groups, the settings) and the tools (setup, scan, lab, effect editor and others) |
@@ -14,6 +15,7 @@ The map for everybody who changes the code. If the code and this page disagree, 
 | `web/effects/` | The effects, one file per family, and their shared tools in `lib/`; the lab's building blocks in `blocks/`, effects made of them in `recipes/`; the `examples/` and `lessons/` of the effect editor |
 | `web/trees/` | Ready-made layouts, the generator of natural-looking trees, and the trees to choose from for the screen (`ready.js`) |
 | `web/locales/<language>/` | Every text a person reads |
+| `common/` | What the server and the players both need: the clock, the log, the priority |
 | `player/` | Plays on the real tree: one process per string, supervised |
 | `drivers/` | One file per kind of lights |
 | `server.js`, `server/` | Serves the page, answers its requests, keeps the settings |
@@ -22,7 +24,8 @@ The map for everybody who changes the code. If the code and this page disagree, 
 
 Rules that hold everywhere:
 - No runtime dependencies. Node 22.15 or newer, ES modules, and what the browser has. Three exceptions are shipped as files: the 3D library, the code editor and the fonts.
-- Code in `web/effects`, `web/trees` and in `catalogue.js`, `settings.js`, `book.js`, `dimmer.js`, `flashing.js`, `screen.js`, `measure.js`, `reasons.js` and `frame-check.js` of `web/app` runs in both the browser and Node: no `fs`, no `document`.
+- Code in `web/shared`, `web/effects` and `web/trees` runs in both the browser and Node: no `fs`, no `document`.
+- Parts use each other in one direction only: `server` uses `player`, `scan` and `drivers`, all of them `common` and `web/shared`; the page (`web/app`) uses `web/shared`, `web/effects` and `web/trees`, never the server. `tests/architecture.test.js` has the whole list and holds everybody to it.
 - Nothing refers to a kind of lights by name outside `drivers/`, except the texts for people. One more exception: taking over the settings of the program before 1.0, which knew one kind only.
 - Nothing assumes a number of strings or LEDs.
 - The page makes no request to any other machine.
@@ -75,7 +78,7 @@ export default { id, mood, flashes, defaults, colors, forString };
 
 - `colors(t, p)` returns one `[r, g, b]` (whole numbers, 0 to 255) for every LED of string `p.string` (1, 2, ...), `t` seconds after the effect started. It depends on nothing but `t`, `p` and the tree, so every process and every browser draws the same picture.
 - `mood` is `calm`, `party` or `night`: the filters go by it, and the card says it. Every effect of ours has one, only the measuring patterns do not; for somebody's own it may be missing.
-- `flashes: true` marks an effect that flashes fast. That is three flashes a second over a large part of the tree, strong red counted by itself, or a sudden flash of the whole tree such as lightning (`web/app/flashing.js`). It is measured, not judged: `node tools/flashing.js` says which effects need it and records that for the tests. An effect that draws other frames than before has to be measured again. On few LEDs more effects flash: the server measures them once on its own layout, if it has one, and the state says which as `marks`. With several trees: on each.
+- `flashes: true` marks an effect that flashes fast. That is three flashes a second over a large part of the tree, strong red counted by itself, or a sudden flash of the whole tree such as lightning (`web/shared/flashing.js`). It is measured, not judged: `node tools/flashing.js` says which effects need it and records that for the tests. An effect that draws other frames than before has to be measured again. On few LEDs more effects flash: the server measures them once on its own layout, if it has one, and the state says which as `marks`. With several trees: on each.
 - `forString(p, n)` is optional: the parameters for string `n`, for effects that vary from string to string.
 - The texts are in `web/locales/<language>/effects.js`, under the effect's id.
 
@@ -83,11 +86,11 @@ export default { id, mood, flashes, defaults, colors, forString };
 
 ## Show: anything that can be put on the tree
 
-Everything playable has an id: a built-in effect (`candles`), a profile (`p-...`), a layer recipe (`r-...`), an own code effect (`own-...`). `web/app/catalogue.js` turns an id into `{ effect, params, name, flashes }`, for the page and the server alike; the own shows are handed to it with `setOwn()`, and a new kind of them is an entry in its `OWN`. A show with a `name` is the owner's, one without is built in. The effect of a show has to be the same object every time: that is how the 3D tree knows that it goes on. Favourites, groups and the timetable hold these ids and never look inside. An id may mean nothing any more: then it is left out wherever something is chosen by itself.
+Everything playable has an id: a built-in effect (`candles`), a profile (`p-...`), a layer recipe (`r-...`), an own code effect (`own-...`). `web/shared/catalogue.js` turns an id into `{ effect, params, name, flashes }`, for the page and the server alike; the own shows are handed to it with `setOwn()`, and a new kind of them is an entry in its `OWN`. A show with a `name` is the owner's, one without is built in. The effect of a show has to be the same object every time: that is how the 3D tree knows that it goes on. Favourites, groups and the timetable hold these ids and never look inside. An id may mean nothing any more: then it is left out wherever something is chosen by itself.
 
 - Profile: `{ id, name, effect, params, flashes }`, with only the changed parameters. What does not fit the effect any more is ignored. `flashes` is measured after saving. Until then `find()` says `measured: false`: when nothing may flash, such a show is not chosen by itself, but it is not taken off the tree either.
 - What is tuned on top of a show is told as changes to the show's own settings: for a profile, to the profile.
-- `web/app/book.js` has the rules for changing profiles, recipes and groups, for the server and the browser alike.
+- `web/shared/book.js` has the rules for changing profiles, recipes and groups, for the server and the browser alike.
 - Own code effect: a file in `data/effects/`. Its chapter is below.
 - Recipe: `{ id, name, mood, layers: [...] }`. Data, not a program, so it is safe to take from anybody. Next chapter.
 
@@ -122,7 +125,7 @@ The first layer is the lowest. A layer names a building block; what it leaves ou
 | `RECIPES` | `web/effects/recipes/index.js` | the ready recipes. Texts: `web/locales/<language>/effects.js`, under the id |
 | `surprise(seed, name)` | `web/effects/recipes/surprise.js` | a random recipe in good taste, always the same one for the same seed |
 
-How recipes become shows (`web/app/recipes.js`):
+How recipes become shows (`web/shared/recipes.js`):
 
 - A ready recipe is an effect like any other. An own one is played by the effect `r-new`, whose parameter `recipe` holds it; so a player needs to know nothing about own recipes. What the lab works on is `r-new`, or a saved recipe, tuned with another `recipe`. One of ours is never tuned: the first change makes it `r-new`. `ownWork()` in `web/app/drafts.js` is the list of all own ones, saved or not.
 - `recipes.json` holds them in short form (`compactRecipe`): what is left out has its usual value. A new one gets its id from the server or the browser that keeps it, never from the file or link it came from, so ours cannot be replaced.
@@ -174,7 +177,7 @@ With the switch in the effect editor the real tree shows what is being written, 
 - `on-tree.js` is the switch. It stays on from one work to the next, and while the editor is opened again in another language. It goes off when the editor is left, after two hours in which nobody changed anything, and when somebody ended it on the server's side. The page says why, also after it was loaded again or somebody had to sign in anew.
 - A program somebody else wrote reaches the real tree only once its reader has started it here, like everything that has not run on the screen yet. Until then the one before goes on there, and the page says so.
 - `ticker.js` is its clock, in a worker: so it goes on while the page is behind another tab. A browser that puts the page to sleep, or a phone that locks its screen, sends nothing, and that ends it.
-- `server/live.js`: one page at a time for each tree. It gets a token, and only pictures with that token count. They are numbered from 0, 30 a second. The first one is due 0.8 s after it came; from then on the clock alone says which is due, and every answer tells its number (`due`), so the page follows the server's clock. Without new pictures for 3 s it is over. The server looks at every picture with the rule of `web/app/flashing.js`, and ends it before the third flash when nothing may flash; and at once if that is forbidden while it flashes. After 12 hours it is over in any case.
+- `server/live.js`: one page at a time for each tree. It gets a token, and only pictures with that token count. They are numbered from 0, 30 a second. The first one is due 0.8 s after it came; from then on the clock alone says which is due, and every answer tells its number (`due`), so the page follows the server's clock. Without new pictures for 3 s it is over. The server looks at every picture with the rule of `web/shared/flashing.js`, and ends it before the third flash when nothing may flash; and at once if that is forbidden while it flashes. After 12 hours it is over in any case.
 - `player/live.js`: every player gets the pictures of its string, keeps them until they are due, and fades from the show to them and back in one second. If the show below has changed meanwhile, the way back takes as long as that change was meant to, or a second from the moment somebody chooses something, switches the lights off or begins another trial. At the end the picture that is seen stands still and fades; what was still waiting is thrown away. If nothing may flash, and the picture has just got dark, it stands for 0.8 s before that, so the end is not one flash more. When they are late the last picture stays on, and what comes then blends in within a second. The overall brightness holds for them, too.
 - **Who wins:** whoever chooses a show, a group or the timetable, switches the lights on or off, sets up the strings, changes the layout or starts the scan. Of the timetable only a slot with the lights off ends it. Everything else changes below: another brightness, a show whose time has come.
 - A string that comes back, or a player that starts again, is back in it with the next pictures. A server that starts again knows nothing of it: the switch goes off.
@@ -218,15 +221,15 @@ and the opened string:
 - `settings` lists everything `open` takes: the setup keeps nothing else.
 - An entry with `raw: true` in `strings.json` gets its frames without `correct`, for measuring the LEDs with the levels pattern.
 
-The core keeps the pace, fades, brightness, retries and logging. The brightness (`web/app/dimmer.js`) is applied before `correct`, so an LED keeps its colour; measuring patterns and strings with `raw` get their frames undimmed. A driver only speaks the language of its lights.
+The core keeps the pace, fades, brightness, retries and logging. The brightness (`web/shared/dimmer.js`) is applied before `correct`, so an LED keeps its colour; measuring patterns and strings with `raw` get their frames undimmed. A driver only speaks the language of its lights.
 
 ## On the real tree
 
-`player/keeper.js` runs inside the server: one player process per string, and a watch over each string. `player/player.js` is told everything by the supervisor over their channel (its entry, the layout, the show, "start again"), so it reads no file but the effects. It ends when its server ends.
+`server/keeper.js` runs inside the server: one player process per string, and a watch over each string. `player/player.js` is told everything by the supervisor over their channel (its entry, the layout, the show, "start again"), so it reads no file but the effects. It ends when its server ends.
 
-- Every show has a start on a clock that never jumps and is the same for all processes of a computer (`player/clock.js`). That keeps the strings in step, also after a player is started again. The computer's own clock is read once, when the server starts.
+- Every show has a start on a clock that never jumps and is the same for all processes of a computer (`common/clock.js`). That keeps the strings in step, also after a player is started again. The computer's own clock is read once, when the server starts.
 - A late frame is left out, never sent in a burst.
-- Players and server put themselves one priority class above the usual programs (`player/priority.js`). Linux usually refuses that; there the service file does it.
+- Players and server put themselves one priority class above the usual programs (`common/priority.js`). Linux usually refuses that; there the service file does it.
 - Who a string is gets checked after every lost answer, and about once a minute: two strings can swap their addresses.
 - Strings are asked every 5 s. Without an answer the pauses are 1, 2, 4, 8, 10 s; after three questions the string counts as gone and is looked for. So the picture is back within 15 s after the string can answer again, also at a new address.
 - The show comes to the players resolved: an effect and all its settings. The same start with another id or other parameters goes on where it is, which is how a picture is saved as a profile without a blink.
@@ -489,8 +492,8 @@ A sample tree is something to look at, and something a real tree can be made of.
 | What is chosen | plays on the lights | plays only here |
 
 - **The look** (`web/trees/look.js`): kind of fir, baubles, on a table, height, width. It is for the picture. Only the width says something about the LEDs: `widened()` moves the places of a layout that is `guessed` in or out, when it is read (`layoutFor`), never those of a measured one, and never up or down. The stored layout is as wide as usual. What nobody said is left out, and then the page goes by what this browser chose before trees had a look; the first change sends that along.
-- **`copyOf(screen)`** in `web/app/screen.js` is what a real tree gets from a sample: `{ look, layout }`, the layout guessed and with `wound`, so the setup begins with these answers. Used by the server for a tree that begins (`become`, `addTree`), by the setup, and by the look panel, which takes only the look. Until there are strings the tree plays on the sample's LEDs, simulated. The other way, `page.sampleNow()` makes a sample of the tree in the picture. Of a measured one it does not get the map: a sample is made of numbers.
-- `web/app/screen.js` is which tree the picture shows: `{ tree, id, name, own, fir, baubles, table }`, `tree` being an id of `READY` in `web/trees/ready.js`, `own`, or null for the page's own; `id` belongs to one's own samples (`web/app/samples.js`, at most 20). Everything from outside goes through `tidyScreen`. In a link: `&tree=slim`, or the settings of one made by hand with its name (`&tree=2x200-8-46-150-1-tcsr&called=Hall`), `&fir=none`, `&baubles=0`, `&table=1`; so no effect may have a setting of these names. Of a real tree only the kind of fir goes along.
+- **`copyOf(screen)`** in `web/shared/screen.js` is what a real tree gets from a sample: `{ look, layout }`, the layout guessed and with `wound`, so the setup begins with these answers. Used by the server for a tree that begins (`become`, `addTree`), by the setup, and by the look panel, which takes only the look. Until there are strings the tree plays on the sample's LEDs, simulated. The other way, `page.sampleNow()` makes a sample of the tree in the picture. Of a measured one it does not get the map: a sample is made of numbers.
+- `web/shared/screen.js` is which tree the picture shows: `{ tree, id, name, own, fir, baubles, table }`, `tree` being an id of `READY` in `web/trees/ready.js`, `own`, or null for the page's own; `id` belongs to one's own samples (`web/app/samples.js`, at most 20). Everything from outside goes through `tidyScreen`. In a link: `&tree=slim`, or the settings of one made by hand with its name (`&tree=2x200-8-46-150-1-tcsr&called=Hall`), `&fir=none`, `&baubles=0`, `&table=1`; so no effect may have a setting of these names. Of a real tree only the kind of fir goes along.
 - `showTree()` in `web/app/main.js` is the only way to change it. While it is not the page's own tree nothing is sent to real lights, just as with "Only here", and what is not known to flash is measured on the tree that is shown. Choosing a real tree, and the panels that export `ownTree` (setup, scan and look), bring the own one back. A tool that has borrowed the screen begins anew on another tree.
 - `refresh()` there keeps the own tree up to date: when `drawn` in the state is another one the layout is asked for again, and another look goes up at once, on every screen at home. `page.tryLook(look)` shows one before it is kept.
 - `view.setLayout(layout, { kind, baubles, high, base })`: which kind of fir (`FIRS` in `web/app/tree3d/fir.js`, or `none`), how high it is and how far above the floor. By itself it is the Nordmann fir, and what it draws must not change by accident. A tree less than 1.2 m high is grown as a large one and then made smaller, needles, pot and all (`size.js`).

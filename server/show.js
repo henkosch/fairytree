@@ -2,15 +2,15 @@
  * off. The page, the program and the players all go by this one. It is kept in
  * show.json, so a restart goes on where the tree was.
  */
-import { now } from '../player/clock.js';
-import { FIRST } from '../web/app/catalogue.js';
-import { log } from './log.js';
+import { now } from '../common/clock.js';
+import { FIRST } from '../web/shared/catalogue.js';
+import { log } from '../common/log.js';
 
 export { FIRST };
 const SAVE_AFTER_MS = 1000, FADE_S = 1;
 const TOGETHER_S = 0.02;         // two starts this close are the same: after a restart they are a little apart
 
-/** `find` tells what an id stands for, or null (web/app/catalogue.js); `codeOf`
+/** `find` tells what an id stands for, or null (web/shared/catalogue.js); `codeOf`
  * gives the text of an effect somebody wrote, which the players need. */
 export function openShow(store, find, { codeOf = () => undefined, wall = Date.now } = {}) {
   const kept = store.read('show'), known = id => !!find(id);

@@ -20,12 +20,12 @@
  *   pictures { from, leds, rgb }: some of them
  */
 import { findDrivers } from '../drivers/index.js';
-import { createDimmer } from '../web/app/dimmer.js';
-import { now, sleep, until } from './clock.js';
+import { createDimmer } from '../web/shared/dimmer.js';
+import { now, sleep, until } from '../common/clock.js';
 import { drawing, isMeasuring, load, loadOwn, onEdit, placeOf, pointsOf } from './effects.js';
 import { evenness } from './evenness.js';
 import { openLive } from './live.js';
-import { goFirst } from './priority.js';
+import { goFirst } from '../common/priority.js';
 
 const FADE_S = 1;                 // a switch blends the old show into the new one over this long, if nothing else is said
 const COMPLAIN_S = 60;            // not more often about the same mistake

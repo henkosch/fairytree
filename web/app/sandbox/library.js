@@ -2,7 +2,7 @@
  * effect can import, what draws it, and what checks its pictures. The sandbox
  * can load nothing itself, so they are read here and handed in. */
 const WEB = new URL('../../', import.meta.url);
-export const HELPERS = 'effects/helpers.js', DRAW = 'effects/draw.js', CHECK = 'app/frame-check.js';
+export const HELPERS = 'effects/helpers.js', DRAW = 'effects/draw.js', CHECK = 'shared/frame-check.js';
 
 export async function fromServer(name) {
   const answer = await fetch(new URL(name, WEB));

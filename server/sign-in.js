@@ -9,9 +9,9 @@ import { createHmac, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { promisify } from 'node:util';
-import { now } from '../player/clock.js';
+import { now } from '../common/clock.js';
 import { send, textBody } from './http.js';
-import { log } from './log.js';
+import { log } from '../common/log.js';
 
 export const SHORTEST = 8;
 const COOKIE = 'tree', YEAR_S = 365 * 24 * 3600;

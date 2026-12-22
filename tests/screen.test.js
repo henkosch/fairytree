@@ -1,10 +1,10 @@
 /* The tree on the screen: what can be chosen, what a link says about it, and the kinds of firs. */
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { KINDS, pictureOf, screenIn, screenLink, tidyScreen } from '../web/app/screen.js';
+import { KINDS, pictureOf, screenIn, screenLink, tidyScreen } from '../web/shared/screen.js';
 import { FIRS, fit, growFir } from '../web/app/tree3d/fir.js';
-import { fromLink, toLink } from '../web/app/settings.js';
-import { shows } from '../web/app/catalogue.js';
+import { fromLink, toLink } from '../web/shared/settings.js';
+import { shows } from '../web/shared/catalogue.js';
 import { standard } from '../web/effects/lib/tree.js';
 import { MOST_LEDS, RANGES, READY, STARTER, asOwn, fromWord, mostLeds, readyTree, tidyOwn, toWord } from '../web/trees/ready.js';
 

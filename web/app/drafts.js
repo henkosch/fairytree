@@ -3,8 +3,8 @@
  * opened, or the page is closed.
  */
 import { checkRecipe, compactRecipe } from '../effects/lib/recipe.js';
-import { find, shows } from './catalogue.js';
-import { NEW } from './recipes.js';
+import { find, shows } from '../shared/catalogue.js';
+import { NEW } from '../shared/recipes.js';
 import { freeName } from './own-list.js';
 import { memory } from './storage.js';
 

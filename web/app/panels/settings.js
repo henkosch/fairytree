@@ -2,7 +2,7 @@
  * is for. First the real trees of the home, with what is about one of them. */
 import { button, careful, el, freeName, icon, nameInput } from '../dom.js';
 import { samples } from '../samples.js';
-import { tidyScreen } from '../screen.js';
+import { tidyScreen } from '../../shared/screen.js';
 import { sampleRow } from './tree/cards.js';
 import { LANGUAGES, current } from '../i18n.js';
 import { treeName } from '../names.js';

@@ -11,7 +11,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { log } from './log.js';
+import { log } from '../common/log.js';
 
 /** What each file holds as long as it does not exist. */
 const EMPTY = {

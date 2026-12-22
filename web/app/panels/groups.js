@@ -1,7 +1,7 @@
 /* Favourite groups: what is in them, and what they are called. */
 import { el, button, careful, freeName } from '../dom.js';
-import { find, shows } from '../catalogue.js';
-import { FAVOURITES } from '../book.js';
+import { find, shows } from '../../shared/catalogue.js';
+import { FAVOURITES } from '../../shared/book.js';
 import { groupName, titleOf } from '../names.js';
 import { thumb } from '../drawn.js';
 

@@ -13,9 +13,9 @@ import { fork } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { effectsOf, idOf, readTexts } from '../player/own-files.js';
-import { goLast } from '../player/priority.js';
-import { why } from '../web/app/reasons.js';
-import { log } from './log.js';
+import { goLast } from '../common/priority.js';
+import { why } from '../web/shared/reasons.js';
+import { log } from '../common/log.js';
 
 const LOOK_MS = 1000;
 const SILENT_MS = 20000;             // a trial says every second that it is getting on; an endless loop does not

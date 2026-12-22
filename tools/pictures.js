@@ -82,7 +82,7 @@ const below = (selector, by = 0) => `{ const side = document.querySelector('#sid
 /** Where an effect is full of light, in seconds. */
 const BEST = { blades: 6.9, blaze_gusty: 45.2, echoes_3d: 8.6, comets_impact: 9, 'r-hearth': 6, galaxy: 6 };
 /** What plays, at its best moment: on the tree, and on the cards as well. */
-const moment = `(async () => { const { find } = await import('./app/catalogue.js'), { titleOf } = await import('./app/names.js'), now = document.querySelector('#now').textContent, best = ${JSON.stringify(BEST)};
+const moment = `(async () => { const { find } = await import('./shared/catalogue.js'), { titleOf } = await import('./app/names.js'), now = document.querySelector('#now').textContent, best = ${JSON.stringify(BEST)};
   const id = Object.keys(best).find(id => titleOf(id) === now);
   if (id) view3d.play(find(id).effect, {}, { at: best[id], blend: 0 });
   for (const video of document.querySelectorAll('.card video')) { video.pause(); if (video.src) video.currentTime = 2.2; } })()`;

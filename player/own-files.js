@@ -3,7 +3,7 @@
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { why } from '../web/app/reasons.js';
+import { why } from '../web/shared/reasons.js';
 
 const LARGEST = 200000;
 /** Files beside the effects that they share. */

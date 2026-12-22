@@ -41,7 +41,7 @@ function read(onLayout, then) {
   const done = loading.then(async () => {
     version++;
     const [{ EFFECTS }, drawing, { default: livingRoom }, shows, flashes] = await Promise.all(
-      ['effects/index.js', 'effects/draw.js', 'trees/living_room.js', 'app/catalogue.js', 'app/flashing.js'].map(file => import(WEB_URL + file)));
+      ['effects/index.js', 'effects/draw.js', 'trees/living_room.js', 'shared/catalogue.js', 'shared/flashing.js'].map(file => import(WEB_URL + file)));
     drawing.useTree(onLayout || livingRoom);
     return then({ EFFECTS, drawing, shows, flashes });
   });
@@ -57,11 +57,11 @@ export const load = (onLayout = layout) => read(onLayout, now => {
  * tree, beside the one in use: resolves to its flashes(), the same as below. */
 export const flashesOn = onLayout => read(onLayout, ({ shows, flashes }) => (id, ...how) => flashes.flashes(shows.find(id).effect, ...how));
 
-/** The catalogue (web/app/catalogue.js) with the effects as they are now. */
+/** The catalogue (web/shared/catalogue.js) with the effects as they are now. */
 export function setOwn(next) { own = next; catalogue?.setOwn(own); }
 export const find = id => catalogue.find(id);
 /** Loads an own effect: { id, file, folder, version, files: { name: text } }. Returns what
- * web/app/own-effects.js makes of it; from then on it can be drawn. */
+ * web/shared/own-effects.js makes of it; from then on it can be drawn. */
 export async function loadOwn({ id, file, folder, version: made, files }) {
   // With the version of our own files, so it uses the same tree as everything else.
   const before = own.effects?.find(e => e.id === id && e.key === `${made}.${version}`);
@@ -69,7 +69,7 @@ export async function loadOwn({ id, file, folder, version: made, files }) {
   const base = pathToFileURL(folder).href + '/', query = `?own=${made}.${version}`, address = name => base + name + query;
   for (const [name, text] of Object.entries(files)) sources.set(address(name), text);
   try {
-    const [module, { ownEffect }] = await Promise.all([import(address(file)), import(WEB_URL + 'app/own-effects.js')]);
+    const [module, { ownEffect }] = await Promise.all([import(address(file)), import(WEB_URL + 'shared/own-effects.js')]);
     const one = { id, key: `${made}.${version}`, ...ownEffect(id, module) };
     setOwn({ ...own, effects: [...(own.effects || []).filter(e => e.id !== id), one] });
     return one;
@@ -90,7 +90,7 @@ export function placeOf(e, { files }) {
   return {};
 }
 
-/** Resolves to whether an effect flashes with these settings (web/app/flashing.js). */
+/** Resolves to whether an effect flashes with these settings (web/shared/flashing.js). */
 export const flashes = (id, params, seconds, rest) => flashing.flashes(catalogue.find(id).effect, params, seconds, rest);
 
 export const strings = () => draw.strings();

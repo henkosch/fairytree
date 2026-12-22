@@ -1,5 +1,5 @@
 /* What shows and groups are called: their owner's name for them, or ours. */
-import { find } from './catalogue.js';
+import { find } from '../shared/catalogue.js';
 import { current, t } from './i18n.js';
 
 /** What somebody wrote for some languages: ours, else English, else whatever there is. */

@@ -13,7 +13,7 @@ const kept = new Map();
 globalThis.localStorage = { getItem: key => kept.get(key) ?? null, setItem: (key, v) => kept.set(key, v) };
 const OLD = { tree: 'own', own: { ...STARTER, turns: 9, width: 0.6 }, fir: 'spruce', baubles: false };
 kept.set('magic-fairy-tree', JSON.stringify({ screen: OLD }));
-const { copyOf, pictureOf, screenIn, screenLink, tidyScreen } = await import('../web/app/screen.js');
+const { copyOf, pictureOf, screenIn, screenLink, tidyScreen } = await import('../web/shared/screen.js');
 const { MOST_SAMPLES, addSample, remembered, removeSample, samples, saveSample, takeOverFirst } = await import('../web/app/samples.js');
 
 const say = n => `Sample ${n}`;

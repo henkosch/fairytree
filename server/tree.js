@@ -4,14 +4,14 @@
  * effects, and whether anything may flash.
  */
 import { createHash } from 'node:crypto';
-import { keep } from '../player/keeper.js';
+import { keep } from './keeper.js';
 import { flashes, flashesOn, load } from '../player/effects.js';
 import livingRoom from '../web/trees/living_room.js';
 import { tidyLook, widened } from '../web/trees/look.js';
 import { openFlashing } from './flashing.js';
 import { openLights } from './lights.js';
 import { openLive } from './live.js';
-import { log } from './log.js';
+import { log } from '../common/log.js';
 import { carryOver, layoutFor, sameLights } from './places.js';
 import { openProgram } from './program.js';
 import { endOldPattern, openScan } from './scan.js';
@@ -65,7 +65,7 @@ const hashOf = layout => createHash('sha256').update(JSON.stringify(layout)).dig
  * home = {
  *   first          the first tree, undefined for itself: its data folder is the home's
  *   find, shows, isMeasuring     the catalogue's
- *   book, written  own shows and groups (web/app/book.js), own effects (own-effects.js)
+ *   book, written  own shows and groups (web/shared/book.js), own effects (own-effects.js)
  *   flashes        measures on all trees
  *   marks(ids)     which of ours flash on this tree
  *   strings()      something about the strings has changed
@@ -158,7 +158,7 @@ export function openTree(id, { store, strings, home }) {
       newLayout();                               // the width moves the places that are only guessed
       return true;
     },
-    /** It begins as a copy of a sample ({ look, layout }, see copyOf in web/app/screen.js), whose LEDs it has until there are real ones. */
+    /** It begins as a copy of a sample ({ look, layout }, see copyOf in web/shared/screen.js), whose LEDs it has until there are real ones. */
     async become(sample) {
       for (const what of ['look', 'layout']) store.write(what, sample[what]);
       look = tidyLook(sample.look);

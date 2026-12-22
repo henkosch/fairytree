@@ -9,7 +9,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { shows } from '../web/app/catalogue.js';
+import { shows } from '../web/shared/catalogue.js';
 import { needHelpers, withChrome } from './chrome.js';
 
 const CLIPS = path.join(import.meta.dirname, '..', 'web', 'clips');

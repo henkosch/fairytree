@@ -15,8 +15,8 @@ import { explain, isUnknown, misfit, missingHelper } from '../web/app/panels/cod
 import { countingLoops, fileOf, foreignImport, imported, importing, importsEnd, patched, settingsInto, standingAlone, titleIn, titleInto, unsteady } from '../web/app/panels/code/source.js';
 import { dropWork, endedBadly, fileName, isHomeless, keepWork, starting, wentWell, works } from '../web/app/panels/code/works.js';
 import { check } from '../web/app/panels/code/checks.js';
-import { checkFrame } from '../web/app/frame-check.js';
-import { codeIn } from '../web/app/settings.js';
+import { checkFrame } from '../web/shared/frame-check.js';
+import { codeIn } from '../web/shared/settings.js';
 import * as helpers from '../web/effects/helpers.js';
 import { EFFECTS } from '../web/effects/index.js';
 import en from '../web/locales/en/code.js';

@@ -8,12 +8,12 @@
  * An entry is { kind, id, key, name, unsaved }: `id` is the show, `key` that of a
  * draft or a program, `unsaved` as in ownWork() (drafts.js).
  */
-import { find, shows } from './catalogue.js';
+import { find, shows } from '../shared/catalogue.js';
 import { changesTo, dropDraft, forget, keepChanges, keepDraft, lastFirst, newDraft, ownWork, touch } from './drafts.js';
 import { titleOf } from './names.js';
 import { freeName } from './own-list.js';
 import { dropWork, isHomeless, keepWork, newKey, ownWorks } from './panels/code/works.js';
-import { NEW } from './recipes.js';
+import { NEW } from '../shared/recipes.js';
 
 const kindOf = show => (show.titles ? 'file' : show.effect.defaults.recipe ? 'layers' : 'colours');
 /** The entry of a show, or null if it is one of ours. */

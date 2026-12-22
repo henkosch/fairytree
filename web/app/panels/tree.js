@@ -8,7 +8,7 @@
 import { button, careful, el, icon, nameInput, refill, slider, toggle } from '../dom.js';
 import { treeName } from '../names.js';
 import { addSample, removeSample, saveSample, unkept } from '../samples.js';
-import { pictureOf } from '../screen.js';
+import { pictureOf } from '../../shared/screen.js';
 import { memory } from '../storage.js';
 import { MOST_LEDS, RANGES, mostLeds, tidyOwn } from '../../trees/ready.js';
 import { allSamples, card } from './tree/cards.js';

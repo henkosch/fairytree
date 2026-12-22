@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
-import { FIRST, find, setOwn, shows } from '../web/app/catalogue.js';
+import { FIRST, find, setOwn, shows } from '../web/shared/catalogue.js';
 import * as i18n from '../web/app/i18n.js';
 import * as panels from '../web/app/panels.js';
-import { atTempo, fromLink, limits, tempo, tidy, toLink } from '../web/app/settings.js';
+import { atTempo, fromLink, limits, tempo, tidy, toLink } from '../web/shared/settings.js';
 import { fit, growFir } from '../web/app/tree3d/fir.js';
 import { LIGHTS, createLight } from '../web/app/tree3d/light.js';
 
@@ -39,7 +39,7 @@ test('the cards begin with the showcase, and the flat versions come last', () =>
   assert.deepEqual([ids[0], find(FIRST).flashes], [FIRST, false]);
   assert.equal(new Set(ids).size, ids.length);
   for (const id of ids.filter(id => id.endsWith('_3d'))) if (at(id.slice(0, -3)) >= 0) assert.ok(at(id.slice(0, -3)) >= ids.length - 10, id);
-  const source = fs.readFileSync(path.join(WEB, 'app', 'catalogue.js'), 'utf8'), named = [...source.slice(source.indexOf('const SHOWCASE'), source.indexOf('const placeOf')).matchAll(/'([\w-]+)'/g)].map(m => m[1]);
+  const source = fs.readFileSync(path.join(WEB, 'shared', 'catalogue.js'), 'utf8'), named = [...source.slice(source.indexOf('const SHOWCASE'), source.indexOf('const placeOf')).matchAll(/'([\w-]+)'/g)].map(m => m[1]);
   assert.deepEqual(named.toSorted(), ids.toSorted(), 'every built-in effect has its place, once');
 });
 
@@ -63,7 +63,7 @@ test('every place and tool loads, and has its texts', async () => {
 test('the page asks no other machine for anything', () => {
   const page = fs.readFileSync(path.join(WEB, 'index.html'), 'utf8');
   for (const [, address] of page.matchAll(/<(?:script|link|img|iframe|video|source)\b[^>]*\s(?:src|href)="([^"]+)"/g)) assert.ok(fs.existsSync(path.join(WEB, address)), address);
-  for (const file of all(path.join(WEB, 'app'), /\.(js|css)$/)) {
+  for (const file of [...all(path.join(WEB, 'app'), /\.(js|css)$/), ...all(path.join(WEB, 'shared'), /\.js$/)]) {
     const code = fs.readFileSync(file, 'utf8');
     assert.doesNotMatch(code, /(?:url\(|import\s*\(?|from\s+|fetch\(\s*)['"`]?(?:https?:)?\/\//, file);
     for (const [, address] of code.matchAll(/url\(([^)]+)\)/g)) assert.ok(fs.existsSync(path.join(path.dirname(file), address)), address);

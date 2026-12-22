@@ -2,7 +2,7 @@
  * numbers are worked out from the pictures, by the page; what the code says
  * about itself does not count. */
 import { strings } from '../../effects/draw.js';
-import { flashWatcher } from '../flashing.js';
+import { flashWatcher } from '../../shared/flashing.js';
 import { FPS } from './box.js';
 
 const BATCH = 15;

@@ -1,6 +1,6 @@
 /* The fields that a sample tree and the look of a real one have in common. */
 import { button, el, slider, toggle } from '../../dom.js';
-import { KINDS } from '../../screen.js';
+import { KINDS } from '../../../shared/screen.js';
 import { SIZES, TABLE } from '../../../trees/look.js';
 import { wholeHeight } from '../../tree3d/size.js';
 

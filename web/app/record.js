@@ -1,7 +1,7 @@
 /* index.html?record: only the bare tree, for filming the cards' videos of the
  * built-in effects one after the other (tools/record-clips.js).
  */
-import { find } from './catalogue.js';
+import { find } from '../shared/catalogue.js';
 import { film } from './film.js';
 
 export function record(view, connection) {

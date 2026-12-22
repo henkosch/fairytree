@@ -5,6 +5,7 @@ RUN apk add --no-cache ffmpeg
 
 WORKDIR /tree
 COPY package.json server.js ./
+COPY common common
 COPY drivers drivers
 COPY player player
 COPY scan scan

@@ -19,7 +19,7 @@ import markedTree from '../web/trees/marked.js';
 import naturalTree from '../web/trees/natural.js';
 import { PIECE } from './guard.js';
 import { jsonBody, send } from './http.js';
-import { log } from './log.js';
+import { log } from '../common/log.js';
 import { carryOver, sameLights } from './places.js';
 import { FIRST } from './show.js';
 
@@ -62,7 +62,7 @@ export function endOldPattern(store, show, find, wall = Date.now) {
 
 /**
  * show        what the tree shows (server/show.js)
- * find        what an id stands for, or null (web/app/catalogue.js)
+ * find        what an id stands for, or null (web/shared/catalogue.js)
  * ledsNow     tells how many LEDs each string has
  * setLayout   puts a layout on the tree
  * Answers /api/scan/ACTION with answer(req, res, action, url).

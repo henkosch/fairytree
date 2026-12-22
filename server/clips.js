@@ -7,10 +7,10 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { pipeline } from 'node:stream/promises';
-import { goLast } from '../player/priority.js';
+import { goLast } from '../common/priority.js';
 import { ffmpeg as program, reading } from '../scan/ffmpeg.js';
 import { send } from './http.js';
-import { log } from './log.js';
+import { log } from '../common/log.js';
 
 const LONGEST_S = 20, LONGEST_MS = 180000;      // of a video, and of one step of the work on it
 
