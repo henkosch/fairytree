@@ -138,7 +138,7 @@ function change(params) {
 }
 /** For the panels: what plays, and ways to change it. */
 const page = {
-  current: () => here, change, leave: () => leaveTool(), inside: goInside, up: () => { if (history.state?.inside) history.back(); }, open: async id => openTool(await panels.load({ id }, i18n.need)), title: id => titleOf(id), play: (id, params) => { forgetLink(); return attempt(id, params, {}); },
+  current: () => here, change, leave: () => leaveTool(), inside: goInside, up: goUp, open: async id => openTool(await panels.load({ id }, i18n.need)), title: id => titleOf(id), play: (id, params) => { forgetLink(); return attempt(id, params, {}); },
   /** tell(show, why) whenever something else plays, or it was tuned from elsewhere; `why` is 'flashing' when a
    * change was taken back for that. Returns a function that ends it. */
   watch(tell) { watchers.add(tell); return () => watchers.delete(tell); },
@@ -326,6 +326,9 @@ function openTool(module, again = false) {
 function leaveTool() { if (history.state?.tool) history.go(history.state.inside ? -2 : -1); else closeTool(); }
 /** A tool goes one level in: the next "back" calls `up` instead of closing it. */
 let inner = null;
+/** Going back takes a moment; asked twice meanwhile, it is still one step. */
+let goingUp = false;
+function goUp() { if (history.state?.inside && !goingUp) { goingUp = true; history.back(); } }
 function goInside(up) { inner = up; if (!history.state?.inside) history.pushState({ tool: true, inside: true }, ''); }
 function closeTool() {
   if (!tool) return;
@@ -441,6 +444,7 @@ function wire() {
   };
   $('toolBack').onclick = leaveTool;
   addEventListener('popstate', () => {
+    goingUp = false;
     if (tool && history.state?.tool && !history.state.inside) {
       // One level up; or a step left over from a tool that was open before this one.
       const up = inner; inner = null;

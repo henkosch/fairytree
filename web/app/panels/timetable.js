@@ -27,7 +27,7 @@ export function open(box, { connection, page, t, again }) {
   const putAside = () => { if (edited && JSON.stringify(edited) !== before) unfinished[tree] = edited; edited = null; };
   const up = () => { putAside(); draw(); };
   /** It was saved, removed or given up. */
-  const done = () => { if (edited) { edited = unfinished[tree] = null; page.up(); } else draw(); };
+  const done = () => { if (edited) { edited = null; page.up(); } else draw(); };
   const now = () => page.state()?.timetable, groups = () => page.state()?.groups || [];
   const trouble = el('p', { className: 'note', role: 'status' });
   const send = changes => connection.timetable(changes).then(() => { trouble.textContent = ''; done(); }, () => { trouble.textContent = t('ui.not_saved'); });
@@ -46,7 +46,7 @@ export function open(box, { connection, page, t, again }) {
 
   function list({ on, slots, now: current }) {
     const add = button(t('timetable.add'), () => change({ days: EVERY_DAY, start: '18:00', play: { group: 'favourites' }, every_min: 3, brightness: 100 }));
-    const aside = unfinished[tree] ? [el('button', { type: 'button', className: 'item slot unfinished', onclick: () => { const slot = unfinished[tree]; before = ''; edited = slots.some(s => s.id === slot.id) ? slot : { ...slot, id: undefined }; draw(); } },
+    const aside = unfinished[tree] ? [el('button', { type: 'button', className: 'item slot unfinished', onclick: () => { const slot = unfinished[tree]; unfinished[tree] = null; before = ''; edited = slots.some(s => s.id === slot.id) ? slot : { ...slot, id: undefined }; draw(); } },
       el('time', {}, unfinished[tree].start), el('b', {}, what(unfinished[tree].play)), el('span', {}, t('timetable.unfinished')))] : [];
     if (!slots.length) {
       const favourites = groups()[0]?.shows.filter(id => find(id)).length > 1;
@@ -103,7 +103,7 @@ export function open(box, { connection, page, t, again }) {
         ...(slot.id ? [careful(t('timetable.remove'), t('timetable.sure'), () => send({ remove: slot.id }))] : []))), trouble);
   }
   function draw() { const table = now(); if (!table) return; if (edited) { page.inside(up); form(edited); } else list(table); }
-  if (again && unfinished[tree]) { edited = unfinished[tree]; before = ''; }
+  if (again && unfinished[tree]) { edited = unfinished[tree]; unfinished[tree] = null; before = ''; }
   draw();
   let known = '';
   const unlisten = page.listen(() => {

@@ -1,6 +1,6 @@
 # Support for your own lights
 
-A driver is one file. It says how to find the lights, how to send them a picture, and how to ask if they are well. Everything else (pace, fades, colours of the effects, finding them again after a power cut) is done for you.
+A driver is one file. It says how to find the lights, how to send them a picture, and how to ask if they are well. Everything else (pace, fades, colours of the effects, finding them again after a power cut) is done for you. A driver is a program with full access to the computer, so read somebody else's before you put it in.
 
 1. Copy `drivers/_template.js` to `drivers/mylights.js` and give it an `id` and a `name`. Every file in `drivers/` is found at the next start, except those beginning with an underscore. If you do not want to touch the program's folder, make a folder `drivers` in your data folder and put it there (`data/drivers/mylights.js`); it is found the same way. In Docker, put it into a folder named `drivers` beside your `compose.yml`, then:
 

@@ -265,8 +265,11 @@ export function open(box, { connection, page, t, again }) {
 
   // -------------------------------------------------------- keeping it
   const tell = key => { said.textContent = t(key); };
+  let saving = false;
   async function save(as) {
+    if (saving) return;                 // a double tap
     const elsewhere = away;
+    saving = true;
     try {
       // The show gets its new id on the way: that is no other one.
       own = true;
@@ -277,7 +280,7 @@ export function open(box, { connection, page, t, again }) {
       if (!elsewhere) mine(() => page.become(now));
       recipe = recipeOf({ effect: find(now).effect, base: find(now).params }); away = elsewhere;
       tell('lab.saved');
-    } catch (e) { tell('lab.not_saved'); }
+    } catch (e) { tell('lab.not_saved'); } finally { saving = false; }
     draw();
   }
   const ask = () => { asking = { name: id === NEW || saved() ? recipe.name : titleOf(id), mood: recipe.mood ?? '' }; draw('name'); box.querySelector('.savebox').scrollIntoView({ block: 'start' }); };
@@ -331,7 +334,7 @@ export function open(box, { connection, page, t, again }) {
     changed = !!recipe && isChanged();
     if (!recipe || choosing) return bar.replaceChildren();
     const undo = mark(iconButton('undo', t('lab.undo'), () => step(past, ahead), { disabled: !past.length }), 'undo'), redo = mark(iconButton('redo', t('lab.redo'), () => step(ahead, past), { disabled: !ahead.length }), 'redo');
-    const keep = mark(button(t('lab.save'), () => { if (saved()) save({ ...recipe, id }); else if (asking) box.querySelector('.savebox').requestSubmit(); else ask(); }, 'plain main'), 'save');
+    const keep = mark(button(t('lab.save'), () => { if (asking) box.querySelector('.savebox').requestSubmit(); else if (saved()) save({ ...recipe, id }); else ask(); }, 'plain main'), 'save');
     keep.disabled = !changed;
     bar.replaceChildren(undo, redo, mark(iconButton('dice', t('lab.surprise'), surpriseMe), 'surprise'), el('span', { className: 'space' }), keep);
   }
