@@ -105,6 +105,41 @@ The core keeps the pace, fades, brightness, retries and logging. A driver only s
 
 The page never calls `fetch` for its data. `web/app/connection.js` returns an object with the same methods in two forms: one asks the server, the other keeps things in the browser's storage (the online demo, and working on effects). `connection.can` says what this form is able to do (`tree`, `setup`, `scan`, `timetable`, `clips`), and the page hides the rest.
 
+## Requests
+
+What the server answers. Bodies and answers are JSON; a refused request answers with a 4xx status and `{ error }`.
+
+| Request | Body | Answer |
+|---|---|---|
+| `GET /api/state` | | the state, below |
+| `POST /api/show` | `{ id, params }` | the state. `params` holds only what differs from the effect's own, and may be left out. The same `id` again changes the parameters where the effect is now, without starting it over: that is tuning. `{ id: null }` turns the lights off. An unknown `id` is refused with 400 |
+| `POST /api/favourite` | `{ id, on }` | the state |
+| `POST /api/rotate` | `{ on }` | the state. On: every 2-3 minutes another random favourite |
+| `POST /api/clip?id=...` | the recorded video | `{ ok: true }` |
+| `/api/scan/...` | | the phone scan: `views`, `upload`, `remove`, `solve`, `apply`, `forget` |
+| `GET /api/log` | | the recent log as plain text, for a bug report: no addresses, no device ids |
+
+```js
+{
+  version: '1.0.0',
+  show: { id: 'candles', params: {}, since: '2026-12-22T17:00:00.000Z' },   // id null: lights off
+  favourites: ['candles', 'aurora'],
+  rotate: true, next_s: 95,      // seconds until the next favourite; null when it does not rotate
+  players: true,                 // false: this server only shows pages (--no-players)
+  strings: [{
+    name: 'Lower string',        // '' if it has none; then it is called by its number
+    driver: 'simulated',
+    leds: 200, points: 200,      // LEDs on the string, and in the layout: if they differ, what fits is played
+    ok: true, detail: '',        // ok null: not asked yet. detail: why not, one of the words below
+    playing: true, fps: 30,      // frames a second just now
+    late: 0,                     // frames left out because they would have been late
+    lost: 0, seen_s: 2,          // questions without an answer, and seconds since the last answer (null: never)
+  }],
+}
+```
+
+`detail` is `no answer`, `port taken` (another program on this computer is using these lights), `another string` (something else answers at its address), `settings` (the driver cannot use what is in `strings.json`), or a driver's own words.
+
 ## Panel
 
 A file in `web/app/panels/` that exports `title` (a text key) and `open(box, { connection, view, t })`; it returns a function that closes it. `view` is the 3D tree: `view.play(effect, params)`, `view.setLayout(layout)`.
