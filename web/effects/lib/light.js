@@ -12,13 +12,15 @@ export const blank = (p, c) => canvas(geo(p).length, c);
 export const finish = out => out.map(px => rgb(px[0], px[1], px[2]));
 
 /** Add a soft light on the wire, its place and width in steps of wire (see
- * wire()); it wraps from the end to the start. */
-export function spot(out, step, center, width, tint, power = 1) {
+ * wire()). For patterns that go round and round it wraps from the end to the
+ * start; a light with a place on the tree must not. */
+export function spot(out, step, center, width, tint, power = 1, wraps = true) {
   const at = center / step, w = width / step, radius = Math.floor(3.5 * w + 1);
   const c = Math.round(at);
   for (let i = c - radius; i <= c + radius; i++) {
     const a = power * Math.exp(-0.5 * ((i - at) / w) ** 2);
-    const px = out[mod(i, out.length)];
+    const px = out[wraps ? mod(i, out.length) : i];
+    if (!px) continue;
     px[0] += tint[0] * a; px[1] += tint[1] * a; px[2] += tint[2] * a;
   }
 }

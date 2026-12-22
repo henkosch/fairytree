@@ -56,6 +56,10 @@ One entry per string, one point per LED, in wire order from the controller. `x` 
 | `seed` | `1` | another number, another tree |
 | `smooth` | `false` | an even spiral, with nothing left to chance |
 
+`web/trees/formats.js` reads and writes the maps of other tree projects: `toGift`, `fromGift` (lines `x,y,z`, as for Matt Parker's trees), `toPixelblaze`, `fromPixelblaze` (a JSON list), and `readMap(text, lengths)` for either. The axes are the same as ours. These formats do not know strings: `lengths`, for example `[200, 200]`, says how many LEDs each has. A bad file throws an error that says what is wrong and where.
+
+`web/trees/matt_parker_2021.js` is his tree of 2021 (MIT licence): the default export to paint on, and `numbered`, all 500 LEDs as the animation tables count them.
+
 ## Effect
 
 ```js
@@ -66,6 +70,8 @@ export default { id, mood, defaults, colors, forString };
 - `mood` is `calm`, `party`, `night` or missing.
 - `forString(p, n)` is optional: the parameters for string `n`, for effects that vary from string to string.
 - The texts are in `web/locales/<language>/effects.js`, under the effect's id.
+
+`fromTable(csv, layout)` in `web/effects/table.js` turns an animation table (`FRAME_ID,R_0,G_0,B_0,R_1,...`, a line for each frame) into an ordinary effect for any tree. `layout` is the tree the table was made for, usually `numbered`. Its parameters are `fps` and `turn_deg`, to turn a picture towards the room. Tables belong to their authors: none in the repository.
 
 ## Show: anything that can be put on the tree
 
