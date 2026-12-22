@@ -21,7 +21,7 @@ export default {
   numbered: '{Name} {n}',
   unit: { none: '{n}', s: '{n} s', leds: '{n} lights', deg: '{n}°', per_s: '{n} a second' },
   colours: {
-    after: 'Afterglow', arm: 'Arms', background: 'Background', ball: 'Ball', bark: 'Bark', base: 'Base glow', bass: 'Low notes', beam: 'Beam',
+    rails: 'Track', windows: 'Windows', smoke: 'Smoke', after: 'Afterglow', arm: 'Arms', background: 'Background', ball: 'Ball', bark: 'Bark', base: 'Base glow', bass: 'Low notes', beam: 'Beam',
     belly: 'Belly', berry: 'Berries', blue: 'Blue', blush: 'Blush', bolt: 'Lightning', bright: 'Brightest flame', build: 'Build-up', burgundy: 'Burgundy',
     burst: 'Burst', calm: 'Calm water', candle: 'Candlelight', cap: 'Peaks', cinnamon: 'Cinnamon', clouds: 'Clouds', cold: 'Cold', colors: 'Blade',
     colour: 'Colour', cool: 'Cooling', core: 'Centre', cream: 'Cream', cross: 'Upright blade', cyan: 'First light', deep: 'Deepest flame', dust: 'Dust',
@@ -33,7 +33,7 @@ export default {
     teal: 'Turquoise', tint: 'Tint', two: 'Second blade', under: 'Underside of the leaves', violet: 'Violet', warm: 'Warm', water: 'Water', wax: 'Wax', white: 'White',
   },
   settings: {
-    ambient: 'Glow at rest', arms: 'Arms', beat: 'Beat', bend: 'Bending', berries: 'Number of berries', berry: 'Berry glow', blanket: 'Snow blanket',
+    wagon_count: 'Wagons', ambient: 'Glow at rest', arms: 'Arms', beat: 'Beat', bend: 'Bending', berries: 'Number of berries', berry: 'Berry glow', blanket: 'Snow blanket',
     blobs: 'Number of blobs', bob: 'Bobbing', breath: 'One breath', bubbles: 'Bubbles', burn_max: 'Longest burning', burn_min: 'Shortest burning',
     burst: 'Size of a burst', climb: 'Climb', columns: 'Columns', core: 'Size of a light', count: 'How many', cross: 'Crossing', curl: 'Curl', cycle: 'One round',
     draft: 'Length of a draught', draft_max: 'Longest calm', draft_min: 'Shortest calm', draft_speed: 'Speed of a draught', drain: 'Ebb', drift: 'Drift',

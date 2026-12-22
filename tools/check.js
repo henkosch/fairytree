@@ -8,8 +8,8 @@
  * folder than data/ (or TREE_DATA). A recipe of the effect lab is the name of its
  * file, ending in .json.
  *
- * Trees are given as strings x LEDs, as 100+300 for unequal strings, or as
- * 'living', the scanned one (the default).
+ * Trees are given as strings x LEDs, as 100+300 for unequal strings on one tree, or as
+ * 'living', the scanned one (the default); a comma stands between several trees.
  *
  * flicker: jumps away and back within four frames, a second, for each 200
  *   LEDs; on the tree that looks like trembling. Quiet effects should have
@@ -26,7 +26,7 @@
 import { parseArgs } from 'node:util';
 import { drawing, flashes, strings } from '../player/effects.js';
 import { contrast, flips, light, movement, proper, treeOf } from './measure.js';
-import { putUp } from './shows.js';
+import { label, putUp } from './shows.js';
 
 const { values, positionals: asked } = parseArgs({ allowPositionals: true, options: { tree: { type: 'string', default: 'living' }, seconds: { type: 'string', default: '60' }, data: { type: 'string' } } });
 const FPS = 30, seconds = Number(values.seconds);
@@ -50,7 +50,7 @@ for (const [name, layout] of trees) {
       frames.push(frame);
     }
     if (wrong) bad++;
-    console.log(id.padEnd(20), 'string', k + 1, ' flicker', (flips(frames) / seconds * 200 / leds.length).toFixed(1).padStart(6), ' moves', percent(movement(frames, FPS, FPS / 2)),
+    console.log(label(id).padEnd(20), 'string', k + 1, ' flicker', (flips(frames) / seconds * 200 / leds.length).toFixed(1).padStart(6), ' moves', percent(movement(frames, FPS, FPS / 2)),
       ' contrast', percent(contrast(frames)), ' light', light(frames).toFixed(0).padStart(3),
       asked.length && k === 0 && await flashes(id, {}, 30) ? ' FLASHES' : '', ` frame ${(total / frames.length).toFixed(2)} ms, longest ${slowest.toFixed(1)} ms`, wrong ? ` ${wrong} BAD FRAMES` : '');
   }

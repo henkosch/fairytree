@@ -60,15 +60,16 @@ The blocks and their settings, each with its range and (its usual value); the la
 | `waves` | `colors` 1–6, `speed` 0.2–2 (1), `amount` 0–1 (0.5), `linger` 0.3–4 (1.5), `front` 0–1 (0.6), `direction` point / around / any / up / down | `add`, 0.9 |
 | `lights` | `colors` 1–6, `speed` 0.2–2 (1), `size` 0.4–3 (1), `count` 1–12 (3), `tail` 0–4 (2), `direction` wander / up / down / around | `cover`, 1 |
 | `candles` | `colors` 1–6, `amount` 0–1 (0.5), `size` 0.4–3 (1), `draught` 0–1 (0.5) | `cover`, 1 |
+| `windows` | `colors` 1–6, `speed` 0.2–2 (1), `size` 0.4–3 (1), `count` 1–30 (9), `flicker` 0–1 (0.6), `asleep` 0–0.9 (0.3) | `cover`, 1 |
 | `fire` | `colors` 1–6, `speed` 0.2–2 (1), `size` 0.4–3 (1), `height` 0.2–1.2 (0.6) | `add`, 0.9 |
 | `snow` | `colors` 1–6, `speed` 0.2–2 (1), `size` 0.4–3 (1), `amount` 0–1 (0.5), `direction` down / up | `cover`, 1 |
 | `stars` | `colors` 1–6, `speed` 0.2–2 (1), `amount` 0–1 (0.45), `falling` 0–1 (0.4) | `add`, 0.9 |
 | `sparkle` | `colors` 1–6, `speed` 0.2–2 (1), `amount` 0–1 (0.5), `gather` 0–1 (0.3) | `add`, 1 |
 | `beat` | `colors` 1–6, `bpm` 50–116 (108), `shape` whole / up / out / sides, `linger` 0–1 (0.4) | `mask`, 0.8 |
 
-What they look like is said in `web/locales/en/lab.js`. Values of 1 for `speed` and `size` are how a block looks best.
+What they look like is said in `web/locales/en/lab.js`. Only `windows` stays in one place: with `count` 1 and `asleep` 0 it is a single lamp, and another `seed` puts it elsewhere. `candles` are always at least ten. Values of 1 for `speed` and `size` are how a block looks best.
 
-The person opens the file on the page: menu, Effect lab, "Open a file".
+Save it anywhere, for example as `data/my-lake.json`: nothing looks for it there. The person opens it on the page (menu, Effect lab, "Open a file") and saves it under a name; from then on it has a card. The file is not needed any more.
 
 ### A program
 
@@ -87,6 +88,12 @@ export default {
 ```
 
 - **`colors(t, p)`** returns one `[r, g, b]` for every LED of the string being drawn, `geo(p)`, in that order. Whole numbers, 0 to 255: `settle()` at the end makes them. `t` is the time in seconds since the effect began; the tree may play it for hours.
+- **What is worked out from the tree** (the LEDs near a point, say) may be kept, but has to be forgotten when another tree is put up:
+  ```js
+  let near = null;
+  onNewTree(() => { near = null; });
+  // in colors(): near ??= allLeds.filter(L => dist3(L, [0, 0, ZTOP]) < 4);
+  ```
 - **It depends on nothing but `t`, `p` and the tree.** No `Math.random()`, no clock, nothing remembered from one frame to the next, because frames are skipped and drawn in several places. Chance comes from `Random(seed)` and `h01(number)`, which always say the same. "What happened a moment ago" is worked out again from `t`: see the second and third example.
 - **An LED** is `[height 0..1, angle, x, y, z]`. The trunk is at x = y = 0, `z` goes up from 0 to `ZTOP` (27), and the unit is about the distance between neighbours on the wire: a light of size 1 is a few LEDs, the tree's radius is about 6 at the bottom and 3 halfway up. The page looks at it from the side where x and y are positive. Trees have 50 to 1000 LEDs on one or more strings; never count on a number.
 - **`defaults`** are what a person can tune: colours as `[r, g, b]`, and numbers. The endings `_s` (seconds) and `_leds` (LED spacings) and the words `speed`, `count`, `seed` get the right control and make the tempo slider work. Use every one of them through `p`.
@@ -109,6 +116,8 @@ export default {
 | `paintBy(p, (height, angle, L, id) => colour)` | the shortest way to an effect: a colour for each LED, already settled |
 | `blank(p, colour)` | a picture in one colour to paint on |
 | `glow(out, G, point, size, colour, power)` | adds a soft ball of light at a point of the room. The brush for everything that moves |
+| `cover(out, G, point, size, colour, much)` | puts a solid light there: it hides what was painted before, so its colour stays its own. For whatever stands in front: a lantern, a bird, a train. `glow` adds and turns pale over other light |
+| `spiral(turns)` | a track round the tree from the foot to the tip. `.at(distance, out, above)` is the point after so many spacings, `.length` the whole way. An even angle is not an even pace on a cone; this is |
 | `spot(out, step, center, width, colour, power)` | the same along the wire |
 | `addTo(px, colour, much)`, `tintTo(px, colour, much)` | adds light to one LED; moves its colour towards another, so a light passing by stays pure |
 | `settle(out)` | **the last step, always** (except by night): whole numbers, too bright ones scaled so their colour stays, and dim colours cleaned, because LEDs show dim green too strongly |
@@ -149,7 +158,7 @@ A tree is a few hundred points of light in a dark room, seen from three metres, 
 - **What goes round is behind the tree half of the time.** Let it come back within 20 seconds, or have something else to see meanwhile.
 - **No fast flashing.** Three flashes a second over a large part of the tree can harm people with epilepsy. A single bulb may sparkle as it likes.
 
-Worth reading before a larger one: `web/effects/shapes/comets_impact.js` (an event with a before and an after), `web/effects/nature/sea.js` (a surface that lives), `web/effects/calm/village.js` (many small stories), `web/effects/magic/fairy.js` (a trail), `web/effects/night/embers.js` (a night effect in ten lines). They import from `../lib/`; yours gets the same from `'magic-fairy-tree'`.
+Worth reading before a larger one: `web/effects/shapes/comets_impact.js` (an event with a before and an after), `web/effects/nature/sea.js` (a surface that lives), `web/effects/calm/village.js` (many small stories), `web/effects/magic/fairy.js` (a trail), `web/effects/calm/steam_train.js` (a whole story, written by an AI that had read only this guide), `web/effects/night/embers.js` (a night effect in ten lines). They import from `../lib/`; yours gets the same from `'magic-fairy-tree'`.
 
 ### Three examples
 
@@ -278,11 +287,11 @@ draws a minute of it on the measured tree. A recipe is checked by its file name:
 | `frame` | below 3 ms | something is worked out for every LED that could be once for each frame |
 | `FLASHES` | is not there | it flashes fast. If that is meant, tell the person |
 
-Try it on other trees too: `npm run check -- own-NAME --tree 1x100,3x200`. Then look at it:
+Try it on other trees too: `npm run check -- own-NAME --tree 1x100,3x200`. A comma stands between trees: this is one with a string of 100 LEDs, then another with three strings of 200. `--tree 50+300` is one tree with two unequal strings. Then look at it:
 
     npm run sheet -- own-NAME
 
-draws a picture file and prints its name. **Open that file and look**; good numbers do not make a good picture. Its first row is a tenth of a second from picture to picture: do things glide? The second row is three seconds: can you point at the main thing in most of the pictures, does something happen, are there dark places? Put a good one beside it to compare: `npm run sheet -- own-NAME comets_impact pine_mist`. `--from 60` begins at another second.
+draws a picture file and prints its name (`--out FILE` puts it where you like). A recipe works here, too. **Open that file and look**; good numbers do not make a good picture. Its first row is a tenth of a second from picture to picture: do things glide? The second row is three seconds: can you point at the main thing in most of the pictures, does something happen, are there dark places? Put a good one beside it to compare: `npm run sheet -- own-NAME comets_impact pine_mist`. `--from 60` begins at another second. If something is too small to judge, take one moment large, from the front and from behind: `npm run sheet -- own-NAME --at 38`.
 
 If the settings are not in `data/`, add `--data FOLDER`, or set `TREE_DATA`.
 

@@ -1,7 +1,7 @@
 /* Painting with light: balls of light, mixing, sparks, and the last step that
  * brings the sum into range.
  */
-import { mod, clamp, rgb, smooth } from './math.js';
+import { mod, clamp, dist3, rgb, smooth } from './math.js';
 import { h01 } from './random.js';
 import { ZTOP, geo, bulbId, wide } from './tree.js';
 
@@ -45,6 +45,19 @@ export function glow(out, G, P, size, tint, power = 1) {
     if (d2 > reach2) continue;
     const a = power * (Math.exp(k * d2) - EDGE) / (1 - EDGE), px = out[i];
     px[0] += tint[0] * a; px[1] += tint[1] * a; px[2] += tint[2] * a;
+  }
+}
+/** Puts a solid light on a point of the room: it hides what was painted there
+ * before, so its colour stays its own. `much` 0..1. */
+export function cover(out, G, P, size, tint, much = 1) {
+  if (much <= 0.002) return;
+  size = wide(size);
+  const reach = 2.9 * size;
+  for (let i = 0; i < G.length; i++) {
+    const L = G[i];
+    if (Math.abs(L[4] - P[2]) > reach) continue;
+    const w = 1.25 * Math.exp(-0.5 * (dist3(L, P) / size) ** 2) - 0.02;
+    if (w > 0) tintTo(out[i], tint, much * Math.min(1, w));
   }
 }
 /** Overbright pixels are scaled whole. In dim pixels only the leading

@@ -1,54 +1,60 @@
 #!/usr/bin/env node
-/* Draws a contact sheet of effects into a PNG file, without lights, without a
- * page and without Chrome: so that somebody who only sees files, an AI for
- * example, can look at the work too.
+/* Draws effects into a PNG file, without lights, without a page and without
+ * Chrome: so that somebody who only sees files, an AI for example, can look at
+ * the work too. The tree is seen from the side the page looks at.
  *
- *   npm run sheet -- own-NAME [candles recipe.json ...] [--from 20] [--out FILE] [--tree living] [--data FOLDER]
+ *   npm run sheet -- own-NAME [candles recipe.json ...]    two rows of twelve small pictures for each:
+ *                                                          a tenth of a second apart, to see how things move,
+ *                                                          and three seconds apart, to see what happens
+ *   npm run sheet -- own-NAME --at 42                      one moment, large: from the front, and from behind
  *
- * Two rows for each effect, the tree from the side the page looks at, twelve pictures in each:
- *   the first a tenth of a second apart, to see how things move,
- *   the second three seconds apart, to see what happens in half a minute.
+ *   --from 60     the second at which the rows begin (20)
+ *   --out FILE    where the picture goes (otherwise the system's folder for temporary files)
+ *   --tree 1x100  another tree, as for npm run check; --data FOLDER, too
  */
 import fs from 'node:fs';
-import path from 'node:path';
 import os from 'node:os';
+import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { crc32, deflateSync } from 'node:zlib';
 import { drawing, strings } from '../player/effects.js';
 import { treeOf } from './measure.js';
-import { putUp } from './shows.js';
+import { label, putUp } from './shows.js';
 
-const { values, positionals } = parseArgs({ allowPositionals: true, options: { from: { type: 'string', default: '20' }, out: { type: 'string' }, tree: { type: 'string', default: 'living' }, data: { type: 'string' } } });
-const COLUMNS = 12, STEPS_S = [0.1, 3], W = 128, H = 196, GAP = 2;
-if (!positionals.length) { console.error('which effects? npm run sheet -- own-NAME'); process.exit(2); }
+const { values, positionals } = parseArgs({ allowPositionals: true, options: { from: { type: 'string', default: '20' }, at: { type: 'string' }, out: { type: 'string' }, tree: { type: 'string', default: 'living' }, data: { type: 'string' } } });
+const stop = why => { console.error(why); process.exit(2); };
+if (!positionals.length) stop('which effects? npm run sheet -- own-NAME');
+if (![values.from, values.at ?? 0].every(v => Number(v) >= 0)) stop('--from and --at are seconds');
 let layout;
-try { layout = treeOf(values.tree); } catch (e) { console.error(e.message); process.exit(2); }
+try { layout = treeOf(values.tree); } catch (e) { stop(e.message); }
 const ids = await putUp(layout, positionals, values.data);
 
-const width = COLUMNS * (W + GAP), height = ids.length * STEPS_S.length * (H + GAP), image = new Float32Array(width * height * 3);
+const large = values.at !== undefined, GAP = 2, ZOOM = large ? 5 : 1, W = 128 * ZOOM, H = 196 * ZOOM;
+/** Each picture of the sheet: { id, t, back, column, row }. */
+const pictures = ids.flatMap((id, k) => (large
+  ? [0, 1].map(column => ({ id, t: Number(values.at), back: column === 1, column, row: k }))
+  : [0.1, 3].flatMap((step, part) => Array.from({ length: 12 }, (_, column) => ({ id, t: Number(values.from) + column * step, back: false, column, row: 2 * k + part })))));
+const width = (1 + Math.max(...pictures.map(p => p.column))) * (W + GAP), height = (1 + Math.max(...pictures.map(p => p.row))) * (H + GAP);
+const image = new Float32Array(width * height * 3);
+
 // From the same side as the page's drawings (web/app/drawn.js).
 const across = ([, , x, y]) => 0.676 * y - 0.737 * x, near = ([, , x, y]) => 0.676 * x + 0.737 * y;
 const leds = strings(), reach = Math.max(1, ...leds.flat().map(L => Math.abs(across(L)))), top = Math.max(1, ...leds.flat().map(L => L[4]));
-const scale = Math.min((W / 2 - 6) / reach, (H - 22) / top);
+const scale = Math.min((W / 2 - 6 * ZOOM) / reach, (H - 22 * ZOOM) / top), far = 9 * ZOOM;
 /** One LED: a bright point and a faint glow around it. */
 function dot(left, above, x, y, tint, strength) {
-  for (let v = -9; v <= 9; v++) for (let u = -9; u <= 9; u++) {
+  for (let v = -far; v <= far; v++) for (let u = -far; u <= far; u++) {
     const X = Math.round(x) + u, Y = Math.round(y) + v;
     if (X < 0 || Y < 0 || X >= W || Y >= H) continue;
-    const d = (X - x) ** 2 + (Y - y) ** 2, w = strength * (1.1 * Math.exp(-d / 3.2) + 0.13 * Math.exp(-d / 22)), at = 3 * ((above + Y) * width + left + X);
+    const d = ((X - x) ** 2 + (Y - y) ** 2) / ZOOM ** 2, w = strength * (1.1 * Math.exp(-d / 3.2) + 0.13 * Math.exp(-d / 22)), at = 3 * ((above + Y) * width + left + X);
     for (let c = 0; c < 3; c++) image[at + c] += tint[c] * w;
   }
 }
-ids.forEach((id, row) => STEPS_S.forEach((step, part) => {
-  for (let column = 0; column < COLUMNS; column++) leds.forEach((string, k) => {
-    const left = column * (W + GAP), above = (row * STEPS_S.length + part) * (H + GAP);
-    drawing(id, {}, k + 1)(Number(values.from) + column * step).forEach((px, i) => {
-      const most = Math.max(...px), L = string[i];
-      if (!most) return;
-      // The eye sees a dim LED much brighter than its number says. Those at the back shine through the tree.
-      dot(left, above, W / 2 + across(L) * scale, H - 11 - L[4] * scale, px.map(v => v * (most / 255) ** -0.4), near(L) < 0 ? 0.35 : 1);
-    });
-  });
+for (const { id, t, back, column, row } of pictures) leds.forEach((string, k) => drawing(id, {}, k + 1)(t).forEach((px, i) => {
+  const most = Math.max(...px), L = string[i], side = back ? -1 : 1;
+  if (!most) return;
+  // The eye sees a dim LED much brighter than its number says. Those at the back shine through the tree.
+  dot(column * (W + GAP), row * (H + GAP), W / 2 + side * across(L) * scale, H - 11 * ZOOM - L[4] * scale, px.map(v => v * (most / 255) ** -0.4), side * near(L) < 0 ? 0.35 : 1);
 }));
 
 // A PNG is rows of bytes, each after a 0, squeezed, in named and checked pieces.
@@ -65,6 +71,6 @@ function piece(name, data) {
 }
 const head = Buffer.from([0, 0, 0, 0, 0, 0, 0, 0, 8, 2, 0, 0, 0]);       // 8 bits, red green blue
 head.writeUInt32BE(width, 0); head.writeUInt32BE(height, 4);
-const file = path.resolve(values.out || path.join(os.tmpdir(), `sheet-${ids[0]}.png`));
+const file = path.resolve(values.out || path.join(os.tmpdir(), `sheet-${label(ids[0]).replace(/\W+/g, '-')}.png`));
 fs.writeFileSync(file, Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), piece('IHDR', head), piece('IDAT', deflateSync(rows)), piece('IEND', Buffer.alloc(0))]));
-console.log(`${file}: from second ${values.from}, for each effect a row 0.1 s apart and a row 3 s apart`);
+console.log(large ? `${file}: ${ids.map(label).join(', ')} at second ${values.at}, from the front and from behind` : `${file}: from second ${values.from}, for each of ${ids.map(label).join(', ')} a row 0.1 s apart and a row 3 s apart`);

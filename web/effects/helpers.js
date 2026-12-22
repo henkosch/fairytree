@@ -8,9 +8,9 @@ export { TAU, mod, clamp, smooth, rgb, lerp3, ramp, turnBy, dist3, dot3, tilted 
 // Chance that is the same everywhere, and smooth noise
 export { Random, h01, noise, noise3, fbm3 } from './lib/random.js';
 // The tree
-export { ZTOP, REACH, strings, allLeds, landmarks, geo, bulbId, heightOf, radiusAt, onSurface, wide, wire, repeat, onNewTree } from './lib/tree.js';
+export { ZTOP, REACH, strings, allLeds, landmarks, geo, bulbId, heightOf, radiusAt, onSurface, spiral, wide, wire, repeat, onNewTree } from './lib/tree.js';
 // Painting
-export { blank, glow, spot, settle, paintBy, addTo, tintTo, glints, blink } from './lib/light.js';
+export { blank, glow, cover, spot, settle, paintBy, addTo, tintTo, glints, blink } from './lib/light.js';
 export { dimmed, awake, slow, glimmer, byNight } from './lib/dim.js';
 // When things happen
 export { happenings, alive, hit, pulse, beatAt } from './lib/time.js';

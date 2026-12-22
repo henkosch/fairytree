@@ -95,7 +95,8 @@ test('a block with its usual settings lives and has dark places', () => {
   for (const block of BLOCKS) {
     const frames = film(fromRecipe(recipe({ ...newLayer(block.id), strength: 1 })), 10);
     assert.ok(light(frames) > 2, `${block.id} is black`);
-    assert.ok(movement(frames, FPS, 10) > 0.18, `${block.id} moves ${movement(frames, FPS, 10).toFixed(2)}`);
+    // Windows are the only ones that stay where they are.
+    assert.ok(movement(frames, FPS, 10) > (block.id === 'windows' ? 0.08 : 0.18), `${block.id} moves ${movement(frames, FPS, 10).toFixed(2)}`);
     // A beat by itself lights the whole tree; it is there to be a mask.
     if (block.id !== 'beat') assert.ok(contrast(frames) > 0.7, `${block.id} has contrast ${contrast(frames).toFixed(2)}`);
   }
