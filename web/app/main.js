@@ -302,7 +302,7 @@ function redraw() {
   // Only a server that has no lights yet says so.
   $('offer').hidden = !connection.can.setup || state?.set_up !== false || memory.get('setupLater');
 
-  const every = shows(), hasOwn = every.some(show => show.name), kept = memory.get('mood'), mood = kept === 'own' && !hasOwn ? '' : kept, onlyFavourites = memory.get('onlyFavourites');
+  const every = shows(), waiting = memory.get('drafts').length > 0, hasOwn = waiting || every.some(show => show.name), kept = memory.get('mood'), mood = kept === 'own' && !hasOwn ? '' : kept, onlyFavourites = memory.get('onlyFavourites');
   // The last one was deleted: the next one should not bring the filter back.
   if (state && kept !== mood) memory.set({ mood });
   $('moods').querySelector('[data-mood=own]').hidden = !hasOwn;
@@ -324,7 +324,8 @@ function redraw() {
   }
   const count = cards.draw({ shows: every, mood, only: onlyFavourites && group ? group.shows : null, flashing: state?.flashing !== false, favourites, here: here.id, tree });
   showBroken(state?.broken || []);
-  $('none').hidden = count > 0;
+  $('waiting').hidden = !waiting || mood !== 'own';
+  $('none').hidden = count > 0 || !$('waiting').hidden;
   if (!count) $('none').textContent = t(!onlyFavourites || group?.id === 'favourites' ? 'ui.none_yet' : 'ui.group_empty');
   showPause();
   if (!guest && $('sharedLink').value !== linkOf(here)) $('shared').hidden = true;
@@ -415,6 +416,7 @@ function closeTool() {
   tool.close?.(); tool = inner = null; wayUp(); document.body.classList.remove('writing');
   $('toolBox').replaceChildren(); $('tool').hidden = true; $('chooser').hidden = false;
   $('tune').setAttribute('aria-pressed', false);
+  redraw();
   scroller().scrollTop = scrolled;
 }
 async function fillMenu() {
@@ -553,6 +555,7 @@ function wire() {
   if (history.state?.tool) history.replaceState(null, '');       // loaded again: nothing is open now
   $('share').onclick = share;
   $('trees').onchange = () => { const id = $('trees').value; look(id === 'all' ? state.tree : id, id === 'all'); };
+  $('toLab').onclick = () => page.open('lab');
   $('offerYes').onclick = () => page.open('setup');
   $('offerLater').onclick = () => { memory.set({ setupLater: true }); redraw(); };
   $('sharedClose').onclick = () => { $('shared').hidden = true; };

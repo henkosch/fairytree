@@ -3,8 +3,9 @@
  */
 import { button, el, iconButton } from './dom.js';
 
-/** `name`, or if it is taken the same with a number: "Snowfall 2". */
-export function freeName(name, taken) {
+/** `name`, or if it is taken the same with a number: "Snowfall 2". Our titles may say where a long word can be parted. */
+export function freeName(title, taken) {
+  const name = title.replaceAll('\u00ad', ''); taken = taken.map(one => String(one).replaceAll('\u00ad', ''));
   const base = name.replace(/ \d+$/, '');
   let one = name;
   for (let n = 2; taken.includes(one); n++) one = `${base} ${n}`;

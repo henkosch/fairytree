@@ -231,6 +231,12 @@ summary::-webkit-details-marker{display:none}
 .question span{flex:1 1 auto}
 .ways{margin-bottom:4px}
 .templates{margin-bottom:14px}
+.clear{margin-top:8px}
+.others{margin-top:14px}
+.rename{display:flex;align-items:center;gap:8px;min-height:44px;padding:0;border:0;background:none;text-align:left}
+.rename svg{width:17px;height:17px;color:var(--muted)}
+.link{border:0;background:none;padding:12px 0;color:var(--gold);text-decoration:underline;text-underline-offset:3px;font-size:inherit}
+#waiting{margin-bottom:10px}
 .templates .note{margin-bottom:10px}
 .tool .playing+.note{margin:-8px 0 12px}
 .layer.open{border-color:var(--gold)}

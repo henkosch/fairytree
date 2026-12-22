@@ -132,8 +132,8 @@ The lab opens with the list **My effects**. It holds everything you made here, t
 
 - **New effect:** empty, at random (**Surprise me**), or **From a template**. Templates are ready effects; they stay as they are, you change a copy.
 - **Go on with one:** tap it. The link **My effects** at the top, or the back button of the browser, leads back to the list.
-- **Copy and delete:** the two buttons beside every effect. Deleting asks once more.
-- **Not saved:** nothing is lost when you leave. What is not saved yet is in the list of this browser only; what is saved is there on every phone.
+- **Copy and delete:** the two buttons beside every effect. Deleting asks once more, and **Undo** brings the effect back.
+- **Effects not saved:** what you changed is not lost when you leave. It waits in a list of its own, in this browser only; what is saved is there on every phone. A surprise you did not change is not kept: save it if you like it.
 
 Inside an effect:
 
@@ -141,7 +141,7 @@ Inside an effect:
 - **Settings of a layer:** colours, speed, size, strength, and how it mixes with those below. With **Mask**, the layers below show only where this one is lit.
 - **Order:** drag a layer by the dots at its left.
 - **Hide or delete:** the eye hides a layer for the moment, the bin deletes it. **Undo** brings it back.
-- **Save:** the effect gets its own card on the page, under the filter **Own**. **Rename**, **Save a copy** and **Save as a file** are under **More**.
+- **Save:** the effect gets its own card on the page, under the filter **Own**. Tap its name to rename it. **Save a copy** and **Save as a file** are under **More**.
 
 When an effect of your own is playing, **Colours and tempo** opens it in the lab.
 

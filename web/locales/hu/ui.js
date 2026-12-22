@@ -58,6 +58,8 @@ export default {
   mood_party: 'Bulis',
   mood_night: 'Éjszakai',
   mood_own: 'Saját',
+  waiting: 'A nem mentett effektjeid itt vannak:',
+  to_lab: 'Effektműhely',
   favourites: 'Kedvencek',
   favourite: '{title}: kedvenc',
   none_yet: 'Még nincs kedvenced. A kártyák csillagával jelölheted meg őket.',

@@ -5,6 +5,7 @@
 import { checkRecipe, compactRecipe } from '../effects/lib/recipe.js';
 import { find, shows } from './catalogue.js';
 import { NEW } from './recipes.js';
+import { freeName } from './own-list.js';
 import { memory } from './storage.js';
 
 const MOST = 40;
@@ -58,7 +59,9 @@ function rescue() {
     const { recipe } = checkRecipe(kept?.params?.recipe ?? null);
     // Ours stay as they are: what somebody made of one is an effect of their own.
     if (fitting(id, kept) && (find(id).name || !recipe)) continue;
-    if (recipe) keepDraft(newDraft(), { ...recipe, id: NEW });
+    const same = r => JSON.stringify({ ...r, id: NEW }), names = [...shows().map(show => show.name), ...memory.get('drafts').map(d => d.recipe?.name)];
+    // Two of the same name would be hard to tell apart, and one that was saved meanwhile is not needed twice.
+    if (recipe && same(recipe) !== same(find(id)?.params.recipe)) keepDraft(newDraft(), { ...recipe, id: NEW, name: freeName(recipe.name, names) });
     if (recipe || !find(id)) keepChanges(id, {});
   }
 }

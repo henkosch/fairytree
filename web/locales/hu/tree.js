@@ -1,7 +1,7 @@
 /* The tree on the screen, in Hungarian. */
 export default {
   title: 'A képernyőn látható fa',
-  what: 'Válaszd ki, melyik fa látszódjon a 3D-s képen. Ez csak a képernyő képét módosítja, a valódi fát nem.',
+  what: 'Válaszd ki, melyik fa látsszon a 3D-s képen. Ez csak a képernyő képét módosítja, a valódi fát nem.',
   mine: 'Saját fa',
   living: 'Felmért nappali fa',
   parker: 'Matt Parker fája',
@@ -24,7 +24,7 @@ export default {
   baubles: 'Gömbdíszek',
 
   winding: 'Egyéni elrendezés',
-  winding_note: 'A beállítások a fent kiválasztott fa értékeiről indulnak. Az égők száma összesen legfeljebb {most} lehet, hogy telefonon se akadozzon a kép.',
+  winding_note: 'A beállítások a fent kiválasztott fa értékeiről indulnak. Az égők száma összesen legfeljebb {most} lehet, hogy a kép telefonon is folyamatos legyen.',
   strings: 'Füzérek száma',
   leds: 'Égők száma füzérenként',
   turns: 'Körök száma füzérenként',

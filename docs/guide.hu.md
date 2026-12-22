@@ -132,8 +132,8 @@ A műhely a **Saját effektjeim** listával nyílik. Itt van minden, amit a műh
 
 - **Új effekt:** üresen, véletlenszerűen (**Lepj meg!**) vagy **Sablonból**. A sablonok kész effektek; az eredeti nem változik, egy másolatot szerkesztesz.
 - **Folytatás:** koppints az effektre. A listához a fenti **Saját effektjeim** gomb vagy a böngésző vissza gombja vezet.
-- **Másolás és törlés:** az effekt melletti két gombbal. Törlés előtt a program rákérdez.
-- **Nincs elmentve:** kilépéskor semmi nem vész el. Ami még nincs elmentve, csak ennek a böngészőnek a listájában látszik; az elmentett effekt minden telefonon ott van.
+- **Másolás és törlés:** az effekt melletti két gombbal. Törlés előtt a program rákérdez, és a **Visszavonás** utána is visszahozza az effektet.
+- **Nem mentett effektek:** amin módosítottál, kilépéskor sem vész el. Külön listában marad, de csak ebben a böngészőben; az elmentett effekt minden telefonon ott van. Az a meglepetés, amelyiken nem módosítottál, nem marad meg: ha tetszik, mentsd el.
 
 Egy effekt szerkesztése:
 
@@ -141,7 +141,7 @@ Egy effekt szerkesztése:
 - **Egy réteg beállításai:** színek, sebesség, méret, erősség, és hogy hogyan keveredjen az alatta lévőkkel. A **Maszk** keverésnél az alsó réteg csak ott látszik, ahol a felső világít.
 - **Sorrend:** a réteg a bal szélén lévő pontoknál fogva húzható át máshová.
 - **Elrejtés és törlés:** a szem ikon ideiglenesen elrejti a réteget, a kuka törli. A **Visszavonás** visszahozza.
-- **Mentés:** az effekt saját kártyát kap a kezdőlapon, a **Saját** szűrő alatt. Az **Átnevezés**, a **Mentés másolatként** és a **Mentés fájlba** a **Továbbiak** alatt van.
+- **Mentés:** az effekt saját kártyát kap a kezdőlapon, a **Saját** szűrő alatt. Átnevezni a nevére koppintva lehet. A **Mentés másolatként** és a **Mentés fájlba** a **Továbbiak** alatt van.
 
 Ha éppen saját effekt megy, a **Színek és tempó** gomb a műhelyben nyitja meg.
 

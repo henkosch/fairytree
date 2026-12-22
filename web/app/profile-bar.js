@@ -30,7 +30,7 @@ export function profileBar({ connection, page, t }) {
   }
   /** A name that is not taken: "Aurora 2". */
   function free() {
-    const names = shows().map(s => titleOf(s.id)), base = (show.name || titleOf(show.id)).replace(/ \d+$/, '');
+    const names = shows().map(s => titleOf(s.id)), base = (show.name || titleOf(show.id)).replaceAll('\u00ad', '').replace(/ \d+$/, '');
     if (show.name && !names.includes(show.name)) return show.name;
     let n = 2; while (names.includes(`${base} ${n}`)) n++;
     return `${base} ${n}`;
