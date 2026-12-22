@@ -23,12 +23,12 @@ To make it again, in an empty folder:
 with this `entry.js`:
 
 ```js
-export { Annotation, EditorState } from '@codemirror/state';
-export { EditorView, drawSelection, highlightActiveLine, highlightActiveLineGutter, highlightSpecialChars, keymap, lineNumbers } from '@codemirror/view';
+export { Annotation, EditorState, StateEffect, StateField } from '@codemirror/state';
+export { Decoration, EditorView, ViewPlugin, WidgetType, drawSelection, highlightActiveLine, highlightActiveLineGutter, highlightSpecialChars, hoverTooltip, keymap, lineNumbers, showTooltip, tooltips } from '@codemirror/view';
 export { defaultKeymap, history, historyKeymap, indentWithTab, redo, redoDepth, undo, undoDepth } from '@codemirror/commands';
-export { HighlightStyle, bracketMatching, indentOnInput, syntaxHighlighting } from '@codemirror/language';
+export { HighlightStyle, bracketMatching, indentOnInput, syntaxHighlighting, syntaxTree } from '@codemirror/language';
 export { javascript, javascriptLanguage } from '@codemirror/lang-javascript';
-export { autocompletion, closeBrackets, closeBracketsKeymap, completionKeymap } from '@codemirror/autocomplete';
+export { autocompletion, closeBrackets, closeBracketsKeymap, completionKeymap, completionStatus, snippet, startCompletion } from '@codemirror/autocomplete';
 export { highlightSelectionMatches, openSearchPanel, search, searchKeymap } from '@codemirror/search';
 export { lintGutter, lintKeymap, setDiagnostics } from '@codemirror/lint';
 export { tags } from '@lezer/highlight';

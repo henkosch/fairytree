@@ -5,10 +5,11 @@
  * never gets it. What came with a link or a file is shown, but does not run
  * before its reader says so.
  */
+import { strings } from '../../effects/draw.js';
 import { shows } from '../catalogue.js';
 import { button, el } from '../dom.js';
 import { thumb } from '../drawn.js';
-import { current as language, has } from '../i18n.js';
+import { current as language, has, need } from '../i18n.js';
 import { titleOf } from '../names.js';
 import { freeName, ownRow } from '../own-list.js';
 import { FPS, openBox } from '../sandbox/box.js';
@@ -19,16 +20,17 @@ import { screenLink } from '../screen.js';
 import { changed } from '../settings.js';
 import { controls, shuffle } from '../tuning.js';
 import { check } from './code/checks.js';
-import { EXAMPLES, HELPERS, LESSONS, nameOf } from './code/lists.js';
+import { argumentText, cardFor, helperCard, lineFor, sentenceFor, signature } from './code/cards.js';
+import { ALL, EXAMPLES, HELPERS, LESSONS, MATH, NAMES } from './code/lists.js';
 import { LARGEST, packCode, unpackCode } from './code/links.js';
 import { explain, missingHelper } from './code/problems.js';
-import { dropWork, endedBadly, fileName, keepWork, newKey, starting, wentWell, works } from './code/works.js';
+import { dropWork, endedBadly, fileName, keepWork, lessonKey, newKey, ownWorks, progress, remember, starting, wentWell, works } from './code/works.js';
+import { SOLUTIONS, TASKS } from './code/tasks.js';
 
 export const title = 'code.title';
 /** It needs more room beside the tree than the others. */
 export const wide = true;
 
-const NAMES = Object.values(HELPERS).flat().map(nameOf);
 const TABS = ['lessons', 'examples', 'helpers', 'settings', 'check', 'files'];
 /** What a new effect begins with. */
 const NEW_TEXT = `import { paintBy } from 'magic-fairy-tree';
@@ -44,7 +46,9 @@ export default {
 const TYPING_MS = 500, KEEPING_MS = 400;
 
 /** What was worked on when the editor was closed, also when only another tree or language was chosen:
- * { work, tab, lesson, good, editing, language, seconds }; `good` is the last text that worked. `work` is { key, name, text, mine }. */
+ * { work, tab, good, editing, language, seconds }; `good` is the last text that worked. `work` is
+ * { key, name, text, mine }, and for a step of the tutorial also `lesson`, its number, `original`, its
+ * own code, and `fresh`, the lines that are new in it. */
 let left = null, received = null;
 const deleted = new Set();       // the keys of those that are not to be gone on with
 /** A link brought a program: it is there when the editor opens. */
@@ -52,8 +56,8 @@ export function receive(word) { received = word; }
 
 export function open(box, { connection, view, page, t }) {
   const before = left;
-  let work = left?.work ?? null, tab = left?.tab ?? 'lessons', lesson = left?.lesson ?? 0;
-  let editor = null, source = null, layout = null, leds = [], closed = false;
+  let work = left?.work ?? null, tab = left?.tab ?? 'lessons';
+  let editor = null, source = null, meaning = null, sentences = {}, layout = null, leds = [], closed = false;
   let live = null;                 // what is on the screen: { text, box, stream, made, tuned }
   let trying = null, turn = 0;     // the box of a newer version that has to show first what it can do
   let lastGood = before?.good ?? null;     // the last text of this work that worked
@@ -78,8 +82,10 @@ export function open(box, { connection, view, page, t }) {
   let soon = 0;
   /** The person changed the text. */
   function typed(text) {
-    slowly = 0;
+    const before = work.text === work.original;
+    slowly = 0; helping = '';
     work.text = text; called(source.titleIn(text, language())); keepSoon(); drawBar();
+    if (work.lesson && tab === 'lessons' && before !== (text === work.original)) drawTab();
     checking?.close(); if (checked || checking) { checking = checked = null; if (tab === 'check') drawTab(); }
     clearTimeout(soon);
     if (work.mine) soon = setTimeout(run, TYPING_MS);
@@ -136,6 +142,7 @@ export function open(box, { connection, view, page, t }) {
     trouble = chance ? { line: chance.line, column: 1, said: t(chance.clock ? 'code.wrong.clock' : 'code.wrong.random', chance) } : null;
     editor.mark(trouble); say(trouble?.said ?? ''); drawBar();
     if (tab === 'settings' || tab === 'check') drawTab();
+    if (work.lesson) checkTask(text, made);
   }
   /** Something is wrong with this text: which line, and what. */
   async function fail(e, text, at) {
@@ -170,9 +177,9 @@ export function open(box, { connection, view, page, t }) {
     work = { key: newKey(), mine: true, ...next };
     work.name = source.titleIn(work.text, language()) ?? work.name;
     trouble = lastGood = null; inform(null);
-    editor.open(work.text); editor.mark(null);
+    editor.open(work.text); editor.mark(null); editor.fresh(work.fresh ?? []);
     nameField.value = work.name;
-    stop(); say('');
+    stop(); say(''); noWord();
     if (work.mine) run({ again: true }); else keep();
     drawBar(); drawTab();
     if (narrow()) parts.scrollIntoView({ block: 'start' });
@@ -181,7 +188,57 @@ export function open(box, { connection, view, page, t }) {
   const narrow = () => getComputedStyle(parts).gridTemplateColumns.split(' ').length < 2;
   /** A small one that works, all of it selected: whoever brings code only has to paste it. */
   function blank() { begin({ name: '', text: NEW_TEXT.replace('@', t('lab.unnamed').replace(/'/g, '’')) }); keep(); editor.all(); }
-  async function example(name, called) { begin({ name: called, text: await fromServer(name) }); }
+  /** A file of ours, with its comments in the language of the page. */
+  const inOurWords = async name => meaning.translated(await fromServer(name), sentences);
+  async function example(name) {
+    sawSomething('example');
+    begin({ name: t(`code.examples.${name}.title`), text: await inOurWords(`effects/examples/${name}.js`) });
+  }
+
+  // ------------------------------------------------------------------ the tutorial
+  let helping = '', solving = false;       // the sentence that helps with the task, and whether the solution is shown
+  /** A step and its code belong together: whoever goes to a step gets its code, as they left it there, and it plays. */
+  async function showLesson(n, { anew = false } = {}) {
+    keepNow();
+    const [original, before] = await Promise.all([n, n - 1].map(k => (k ? inOurWords(`effects/lessons/${k}.js`) : null)));
+    if (closed) return;
+    if (anew) dropWork(lessonKey(n));
+    const kept = works().find(w => w.key === lessonKey(n)), text = kept?.text ?? original;
+    helping = ''; solving = false; tab = 'lessons';
+    remember({ step: n });
+    // The first step is about its one line that says a colour.
+    const fresh = before ? meaning.newLines(before, text) : [text.split('\n').findIndex(line => line.includes('return')) + 1];
+    begin({ key: lessonKey(n), name: t('code.lesson_name', { n }), text, seen: kept?.seen, lesson: n, original, fresh, known: await knownBefore(n) });
+  }
+  /** The words that the steps before have explained. */
+  const knownBefore = async n => (await Promise.all(Array.from({ length: n - 1 }, (_, k) => fromServer(`effects/lessons/${k + 1}.js`)))).flatMap(text => meaning.wordsOf(text));
+  const isDone = n => progress().done.includes(n);
+  function solved(n) { if (!isDone(n)) remember({ done: [...progress().done, n] }); helping = ''; if (tab === 'lessons') drawTab(); }
+  /** For the last step, which is about looking around. */
+  function sawSomething(what) {
+    const { seen, step } = progress();
+    if (!seen.includes(what) && (work?.lesson === LESSONS || step === LESSONS)) remember({ seen: [...seen, what] });
+    if (['check', 'example'].every(one => progress().seen.includes(one)) && !isDone(LESSONS)) solved(LESSONS);
+  }
+  /** Looks at what the tree shows now: is the task solved? In a box of its own, so what plays goes on. */
+  async function checkTask(text, made) {
+    const task = TASKS[work.lesson], n = work.lesson;
+    if (!task) return;
+    const mine = turn, one = openBox(text, layout, { leds }), own = openBox(work.original, layout, { leds });
+    const pictures = async box => { await box.ready; const out = []; for (const at of task.times) { if (mine !== turn || closed) return null; out.push((await box.frames(Math.round(at * FPS), 1, {})).frames); } return out; };
+    try {
+      const [now, original] = await Promise.all([pictures(one), pictures(own)]);
+      if (!now || !original || mine !== turn || closed) return;
+      const answer = text === work.original ? false : task.look({ pictures: now, original, places: strings().flat(), defaults: made.defaults });
+      if (answer === true) solved(n);
+      else if (helping !== (answer || '')) { helping = answer || ''; if (tab === 'lessons') drawTab(); }
+    } catch (e) { /* what is wrong with the code is said already */ } finally { one.close(); own.close(); }
+  }
+  /** Writes one way to solve it into the code; into the step's own code if this one is no longer like that. */
+  function putSolution() {
+    const changes = SOLUTIONS[work.lesson], start = changes.every(([a]) => work.text.split(a).length === 2) ? work.text : work.original;
+    editor.change([{ from: 0, to: work.text.length, insert: changes.reduce((text, [a, b]) => text.replace(a, () => b), start) }]);
+  }
   /** One of our own effects, as a file that stands alone. */
   async function lookInside(id) {
     const [file, english] = await Promise.all([source.fileOf(id, fromServer), import('../../locales/en/effects.js')]), here = titleOf(id);
@@ -214,7 +271,7 @@ export function open(box, { connection, view, page, t }) {
   const note = el('p', { className: 'code-note' });
   note.setAttribute('role', 'status');
   const lineButton = button('', () => editor.show(trouble.line)), fixButton = button('', () => { const change = source.importing(work.text, [trouble.fix]); if (change) editor.change(change); });
-  const stranger = el('div', { className: 'away', hidden: true }), news = el('div', { className: 'away', hidden: true }, el('p')), said = el('div', { className: 'code-said' }, note, lineButton, fixButton);
+  const stranger = el('div', { className: 'away', hidden: true }), news = el('div', { className: 'away', hidden: true }, el('p')), said = el('div', { className: 'code-said' }, note, lineButton, fixButton), help = el('p', { className: 'code-help' });
   function say(text) { note.textContent = text; }
   const tell = key => say(t(key));
   /** Something that has to be read: it stays until another effect is begun. */
@@ -227,7 +284,7 @@ export function open(box, { connection, view, page, t }) {
   const undo = iconButton('undo', t('lab.undo'), () => editor.undo()), redo = iconButton('redo', t('lab.redo'), () => editor.redo()), search = iconButton('find', t('code.find'), () => editor.find());
   const field = el('div', { className: 'code-field' }, el('p', { className: 'note' }, t('code.loading')));
   const bar = el('div', { className: 'code-bar' }, runButton, nameField, undo, redo, search);
-  const head = el('div', { className: 'code-head' }, bar, said), main = el('div', { className: 'code-main' }, head, news, stranger, field);
+  const head = el('div', { className: 'code-head' }, bar, said, help), main = el('div', { className: 'code-main' }, head, news, stranger, field);
   function drawBar() {
     const can = editor?.can() ?? {};
     undo.disabled = !can.undo; redo.disabled = !can.redo; search.disabled = runButton.disabled = !editor;
@@ -245,14 +302,14 @@ export function open(box, { connection, view, page, t }) {
   function goIn() { page.inside(goHome, t('lab.mine')); home.hidden = true; parts.hidden = false; }
   function goHome() {
     write(); keepNow();
-    const mine = works(), open = w => { goIn(); if (!editor) work = w; else if (w.key !== work.key) { lastGood = null; resume(w); } };
+    const mine = ownWorks(), open = w => { goIn(); if (!editor) work = w; else if (w.key !== work.key) { lastGood = null; resume(w); } };
     const begins = (key, act) => Object.assign(button(t(key), act), { disabled: !editor });
     /** Under a name of its own, which has to stand in the code as well. */
     const copy = ({ text, name, mine: own }) => {
       const other = freeName(name || t('code.unnamed'), mine.map(w => w.name)), change = source?.titleInto(text, other, language());
       keepWork({ key: newKey(), name: other, text: change ? source.patched(text, [change]) : text, mine: own }); goHome();
     };
-    home.replaceChildren(el('h3', {}, t('lab.new')), el('div', { className: 'row' }, begins('lab.empty', blank), begins('code.tabs.lessons', () => { tab = 'lessons'; lesson = 0; example('effects/lessons/1.js', t('code.lesson_name', { n: 1 })); }), begins('code.tabs.examples', () => { tab = 'examples'; drawTab(); goIn(); }), begins('code.open_file', openFile)),
+    home.replaceChildren(el('h3', {}, t('lab.new')), el('div', { className: 'row' }, begins('lab.empty', blank), begins('code.tabs.lessons', () => showLesson(progress().step)), begins('code.tabs.examples', () => { tab = 'examples'; drawTab(); goIn(); }), begins('code.open_file', openFile)),
       el('h3', {}, t('lab.mine')), mine.length ? el('ul', { className: 'layers' }, ...mine.map(w => ownRow({ id: w.key, name: w.name || t('code.unnamed'), playing: w.key === work?.key,
         open: () => open(w), copy: () => copy(w), remove: () => { deleted.add(w.key); dropWork(w.key); goHome(); } }, t))) : el('p', { className: 'note' }, t('lab.none')), el('p', { className: 'note' }, t('code.others')));
     parts.hidden = true; home.hidden = false;
@@ -263,22 +320,43 @@ export function open(box, { connection, view, page, t }) {
   tabs.setAttribute('role', 'group'); tabs.setAttribute('aria-label', t('code.tabs_label'));
   const side = el('div', { className: 'code-side' }, tabs, panel), parts = el('div', { className: 'code-parts' }, main, side);
 
+  /** 4, 5, 6, 9 as 4–6, 9. */
+  const ranges = list => list.reduce((out, n) => { const last = out.at(-1); if (last && n === last[1] + 1) last[1] = n; else out.push([n, n]); return out; }, []).map(([a, b]) => (a === b ? a : `${a}–${b}`)).join(', ');
+  /** What stands between ` and ` in a text is code. */
+  const withCode = text => text.split('`').map((part, k) => (k % 2 ? el('code', {}, part) : part));
+
   const DRAW = {
     lessons() {
-      const n = lesson + 1, go = by => { lesson += by; drawTab(); panel.querySelector('h3').focus(); };
-      const head = el('h3', { tabIndex: -1 }, `${n}. ${t(`code.lessons.${n}.title`)}`);
-      return [...(n === 1 ? [el('p', { className: 'note' }, t('code.intro'))] : []), head, el('p', {}, t(`code.lessons.${n}.text`)),
-        el('div', { className: 'row' }, button(t('code.try'), () => example(`effects/lessons/${n}.js`, t('code.lesson_name', { n })), 'plain main')),
-        el('p', { className: 'code-task' }, el('b', {}, t('code.task')), ' ', t(`code.lessons.${n}.task`)),
-        el('div', { className: 'row' }, Object.assign(button(t('code.before'), () => go(-1)), { disabled: n === 1 }), Object.assign(button(t('code.next'), () => go(1)), { disabled: n === LESSONS }), el('span', { className: 'note' }, t('code.of', { n, all: LESSONS })))];
+      const { done, step } = progress(), n = work?.lesson;
+      const row = el('div', { className: 'code-steps', role: 'group' }, ...Array.from({ length: LESSONS }, (_, k) => {
+        const is = done.includes(k + 1), b = el('button', { type: 'button', className: is ? 'done' : '', onclick: () => showLesson(k + 1) }, String(k + 1), ...(is ? [icon('check')] : []));
+        b.setAttribute('aria-label', t(is ? 'code.step_solved' : 'code.step', { n: k + 1 })); if (k + 1 === n) b.setAttribute('aria-current', 'step');
+        return b;
+      }));
+      if (!n) return [el('p', { className: 'note' }, t('code.intro')), el('p', { className: 'note' }, t('code.to_lessons')), row, el('div', { className: 'row' }, button(t('code.start_lesson', { n: step }), () => showLesson(step), 'plain main'))];
+      const known = new Set(work.known), fresh = meaning.wordsOf(work.original).filter(word => !known.has(word)), meant = word => sentenceFor(word, t, has, true);
+      const lines = ranges(work.fresh), is = done.includes(n), changed = work.text !== work.original;
+      const words = fresh.length ? [el('h4', {}, t('code.words_title')), el('ul', { className: 'code-words' }, ...fresh.map(word => el('li', {}, Object.hasOwn(ALL, word) ? signature(word, t) : el('code', {}, word), ' ', ...withCode(meant(word)))))] : [];
+      // So many that nobody would find the task below them.
+      const isLong = fresh.length > 8;
+      const ring = el('span', { className: 'code-ring' + (is ? ' done' : '') }, ...(is ? [icon('check')] : []), el('b', {}, t('code.task')), el('span', { className: is ? '' : 'unseen' }, t(is ? 'code.solved' : 'code.not_solved')));
+      ring.setAttribute('role', 'status');
+      return [row, ...(n === 1 ? [el('p', { className: 'note' }, t('code.intro'))] : []), el('h3', { tabIndex: -1 }, `${n}. ${t(`code.lessons.${n}.title`)}`),
+        ...(lines && !changed ? [el('p', { className: 'code-marked' }, t(n === 1 ? 'code.this_line' : 'code.new_lines', { lines }))] : []), el('p', {}, ...withCode(t(`code.lessons.${n}.text`))),
+        ...(isLong ? [] : words),
+        el('div', { className: 'code-task' + (is ? ' done' : '') }, ring, el('p', {}, ...withCode(t(`code.lessons.${n}.task`))), ...(helping ? [el('p', { className: 'code-hint' }, ...withCode(t(`code.helps.${helping}`)))] : []), ...(n === 1 ? [el('p', { className: 'note' }, t('code.tasks_note'))] : []),
+          el('div', { className: 'row' }, ...(SOLUTIONS[n] ? [button(t(solving ? 'code.solution_hide' : 'code.solution'), () => { solving = !solving; drawTab(); })] : []), ...(changed ? [button(t('code.original'), () => showLesson(n, { anew: true }))] : [])),
+          ...(solving && SOLUTIONS[n] ? [el('pre', {}, SOLUTIONS[n].map(([, b]) => b.split('\n').filter(line => !SOLUTIONS[n].some(([a]) => a === line)).map(line => line.trim()).join('\n')).join('\n')), el('div', { className: 'row' }, button(t('code.solution_in'), putSolution))] : [])),
+        ...(isLong ? words : []),
+        el('div', { className: 'row' }, Object.assign(button(t('code.before'), () => showLesson(n - 1)), { disabled: n === 1 }), Object.assign(button(t('code.next'), () => showLesson(n + 1), 'plain main'), { disabled: n === LESSONS }), ...(changed ? [button(t('code.keep_lesson'), () => { begin({ name: work.name, text: work.text }); keep(); })] : []))];
     },
     examples() {
-      const ours = el('div', { className: 'code-list' }, ...EXAMPLES.map(name => el('button', { type: 'button', className: 'item', onclick: () => example(`effects/examples/${name}.js`, t(`code.examples.${name}.title`)) }, el('b', {}, t(`code.examples.${name}.title`)), el('span', {}, t(`code.examples.${name}.text`)))));
+      const ours = el('div', { className: 'code-list' }, ...EXAMPLES.map(name => el('button', { type: 'button', className: 'item', onclick: () => example(name) }, el('b', {}, t(`code.examples.${name}.title`)), el('span', {}, t(`code.examples.${name}.text`)))));
       const inside = el('div', { className: 'blocks' }), more = el('details', { ontoggle: () => { if (more.open && !inside.children.length) inside.replaceChildren(...shows().filter(s => !s.name && !s.titles && !s.effect.defaults.recipe).map(s => el('button', { type: 'button', onclick: () => lookInside(s.id) }, thumb(s), el('b', {}, titleOf(s.id))))); } },
         el('summary', {}, t('code.inside')), el('p', { className: 'note' }, t('code.inside_note')), inside);
       return [ours, more];
     },
-    helpers: () => [el('p', { className: 'note' }, t('code.helpers_note')), ...Object.entries(HELPERS).flatMap(([group, list]) => [el('h3', {}, t(`code.groups.${group}`)), el('div', { className: 'code-list' }, ...list.map(text => el('button', { type: 'button', className: 'item', onclick: () => insert(text) }, el('code', {}, text), el('span', {}, t(`code.helpers.${nameOf(text)}`)))))])],
+    helpers: () => [el('p', { className: 'note' }, t('code.helpers_note')), ...Object.entries(HELPERS).flatMap(([group, list]) => [el('h3', {}, t(`code.groups.${group}`)), el('div', { className: 'code-list' }, ...Object.keys(list).map(name => el('button', { type: 'button', className: 'item', onclick: () => insert(name) }, helperCard(name, { t, has, example: false }))))])],
     settings() {
       const own = live?.made.defaults ?? {}, set = values => tune(changed(values, own));
       const all = live ? [...shuffle({ own, t, set: seeds => { tune({ ...live.tuned, ...changed(seeds, own) }); drawTab(); } }), ...controls({ own, now: { ...own, ...live.tuned }, t, set })] : [];
@@ -300,15 +378,38 @@ export function open(box, { connection, view, page, t }) {
     for (const b of tabs.children) b.setAttribute('aria-pressed', b.value === tab);
     panel.replaceChildren(...DRAW[tab]());
   }
-  /** Puts a helper where the cursor is, and its name into the import line. */
-  function insert(text) {
+  /** Puts a helper where the cursor is, with its arguments as fields to fill, and its name into the import line. */
+  function insert(name) {
     if (!editor) return;
-    const { from, to } = editor.selection();
-    if (to <= source.importsEnd(work.text)) return tell('code.place_first');
-    const change = source.importing(work.text, [nameOf(text)]), into = { from, to, insert: text };
-    const before = change && change.from <= from ? change.insert.length - (change.to - change.from) : 0;
-    editor.change([into, ...(change && !(from > change.from && from < change.to) ? [change] : [])], { select: { from: from + before, to: from + before + text.length } });
-    editor.focus();
+    if (editor.selection().to <= source.importsEnd(work.text)) return tell('code.place_first');
+    editor.put(name);
+  }
+
+  // ------------------------------------------------- what the word at the cursor means
+  const how = { t, has };
+  const inLesson = () => !!work?.lesson;
+  function describe(found, text, top) { return { ...how, inLesson: inLesson(), written: found && text.slice(found.from, found.to), value: found?.kind === 'setting' ? meaning.defaultsIn(text, top)[found.name] : undefined }; }
+  /** The line under the editor: where one is in the arguments of a function, and what the word there means. */
+  function cursor(text, top, pos) {
+    const found = meaning.meaningAt(text, top, pos), call = meaning.callAt(text, top, pos), line = lineFor(found, describe(found, text, top));
+    if (call && found?.name !== call.name) {
+      const arg = ALL[call.name].args[call.k];
+      return help.replaceChildren(signature(call.name, t, call.k), el('span', {}, ...(line ? [line.head, ' – ', line.text] : [el('code', {}, arg === 'colourOf' ? '=>' : arg), ' – ', argumentText(call.name, arg, t, has)])));
+    }
+    help.replaceChildren(...(line ? [line.head, el('span', {}, line.text)] : [el('span', {}, t('code.help_here'))]));
+  }
+  const noWord = () => help.replaceChildren(el('span', {}, t('code.help_here')));
+  function card(text, top, pos) {
+    const found = meaning.meaningAt(text, top, pos), dom = found && cardFor(found, describe(found, text, top));
+    return dom && { from: found.from, to: found.to, dom };
+  }
+  /** What can stand where somebody types: after `settings.` the settings, after `Math.` the usual, else our functions and the names in the text. */
+  function complete({ text, top, pos, object }) {
+    const beside = matchMedia('(min-width:700px)').matches, info = dom => (beside ? { info: () => dom() } : {});
+    if (object === 'Math') return MATH.map(name => ({ label: name, type: 'function', detail: '', ...info(() => el('div', { className: 'card-help' }, el('p', {}, t(`helpers.math.${name}`)))) }));
+    if (object !== null) return object === meaning.argumentNames(text, top).settings ? Object.entries(meaning.defaultsIn(text, top)).map(([name, value]) => ({ label: name, type: 'property', detail: value })) : [];
+    const known = new Set(NAMES);
+    return [...NAMES.map(name => ({ label: name, type: 'function', helper: name, ...info(() => helperCard(name, how)) })), ...meaning.ownNames(text, top).filter(name => !known.has(name)).map(name => ({ label: name, type: 'variable', boost: 1 }))];
   }
 
   // ------------------------------------------------------------- tuning it
@@ -332,7 +433,7 @@ export function open(box, { connection, view, page, t }) {
   // ----------------------------------------------------------- measuring it
   async function measure(progress) {
     const { text, tuned, made } = live, one = checking = openBox(text, layout, { leds });
-    checked = null; drawTab();
+    checked = null; drawTab(); sawSomething('check');
     const shown = () => panel.querySelector('progress');
     try { await one.ready; checked = await check(one, tuned, { night: made.mood === 'night', told: share => { const p = shown(); if (p) p.value = share; } }); }
     catch (e) { if (checking === one) fail(e, text, 0); }
@@ -345,12 +446,6 @@ export function open(box, { connection, view, page, t }) {
   // ------------------------------------------------------------------ the start
   /** On a phone the tree stands over the text that scrolls away under it, and so do the buttons. */
   const covered = () => { const { position, top } = getComputedStyle(head); return position === 'sticky' ? Math.max(0, parseFloat(top) || 0) + head.offsetHeight : 0; };
-  const suggestions = () => NAMES.map(name => ({ label: name, info: t(`code.helpers.${name}`), write(from, to) {
-    const change = source.importing(work.text, [name]);
-    editor.change([{ from, to, insert: name }, ...(change && !(from >= change.from && from <= change.to) ? [change] : [])]);
-    const end = from + name.length + (change && change.from <= from ? change.insert.length - (change.to - change.from) : 0);
-    editor.change([], { select: { from: end, to: end } });
-  } }));
   /** What was on the screen before goes on, even if the text has a mistake by now. */
   async function comeBack(from) {
     if (lastGood && lastGood !== work.text) { const mine = work; await run({ again: true, from, text: lastGood }); if (closed || work !== mine) return; }
@@ -359,36 +454,41 @@ export function open(box, { connection, view, page, t }) {
   function resume(w, { from, inPlace } = {}) {
     work = w; trouble = null; inform(null);
     work.name = source.titleIn(work.text, language()) ?? work.name;
-    if (!inPlace) editor.open(work.text); editor.mark(null); nameField.value = work.name;
-    stop(); say('');
+    if (!inPlace) editor.open(work.text); editor.mark(null);
+    if (!inPlace) editor.fresh(work.fresh && work.text === work.original ? work.fresh : []); nameField.value = work.name;
+    stop(); say(''); noWord();
     if (!work.mine) { /* first it has to be read */ } else if (endedBadly(work.key)) tell('code.ended_badly'); else comeBack(from);
     drawBar(); drawTab();
   }
   async function start() {
     const word = received; received = null;
-    const [editing, reading, own, text] = await Promise.all([import('./code/editor.js'), import('./code/source.js'), page.layout(), word ? unpackCode(word) : null]);
+    const [editing, reading, saying, own, text, , words] = await Promise.all([import('./code/editor.js'), import('./code/source.js'), import('./code/meaning.js'), page.layout(), word ? unpackCode(word) : null, need('helpers'), language() === 'en' ? {} : import(`../../locales/${language()}/comments.js`).then(m => m.default, () => ({}))]);
     if (closed) return;
-    source = reading; layout = own; leds = layout.strings.map(s => s.points.length);
+    source = reading; meaning = saying; sentences = words; layout = own; leds = layout.strings.map(s => s.points.length);
     const phrases = Object.fromEntries(['Find', 'Replace', 'next', 'previous', 'all', 'match case', 'regexp', 'by word', 'replace', 'replace all', 'close', 'current match', 'on line', 'replaced $ matches', 'replaced match on line $', 'Completions', 'Diagnostics', 'No diagnostics', 'Control character'].map(said => [said, t(`code.editor.${said.replace(/ \$|\$ /g, '').replace(/\W/g, '_').toLowerCase()}`)]));
     const host = el('div', { className: 'code-host' });
     field.replaceChildren(host);
     const was = before?.language === language() && before.editing?.doc.toString() === work?.text ? before.editing : undefined;
-    editor = editing.createEditor(host, { text: '', was, label: t('code.field'), phrases, changed: typed, complete: suggestions, covered });
+    editor = editing.createEditor(host, { text: '', was, label: t('code.field'), phrases, colourLabel: t('code.colour'), changed: typed, cursor, card, complete, covered });
     if (text) begin({ name: t('code.from_link'), text, mine: false });
+    else if (work?.lesson && work.text === work.original && before.language !== language()) await showLesson(work.lesson);
     else if (work) resume(work, { from: before?.seconds, inPlace: !!was });
-    else if (works().length) { tab = 'files'; resume(works()[0]); }
-    else await example('effects/lessons/1.js', t('code.lesson_name', { n: 1 }));
+    else if (ownWorks().length) { tab = 'files'; resume(ownWorks()[0]); }
+    else await showLesson(progress().step);
     if (word && text === null) inform('code.link_damaged');
     if (!home.hidden) goHome();
   }
   const keys = e => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && editor) { e.preventDefault(); e.stopPropagation(); runButton.click(); } };
   box.addEventListener('keydown', keys, true);
+  // On a phone the keyboard takes half of the window: the tree makes room for the text while somebody types.
+  field.addEventListener('focusin', () => document.body.classList.toggle('typing', matchMedia('(pointer: coarse)').matches));
+  field.addEventListener('focusout', () => document.body.classList.remove('typing'));
   let mayFlash = page.state()?.flashing !== false;
   const unlisten = page.listen(state => { const now = state.flashing !== false; if (mayFlash && !now && live) run(); mayFlash = now; });
   box.replaceChildren(home, parts);
-  if (deleted.has(work?.key)) { work = null; lesson = 0; }
+  if (deleted.has(work?.key)) work = null;
   // From the menu to the list, if there is one. With another language or tree it goes on where it was.
-  if (works().length && !received && !history.state?.inside) goHome(); else goIn();
+  if (ownWorks().length && !received && !history.state?.inside) goHome(); else goIn();
   drawBar();
   start().catch(e => { console.error(e); field.replaceChildren(el('p', { className: 'note wrong' }, t('code.not_loaded'))); });
 
@@ -398,8 +498,8 @@ export function open(box, { connection, view, page, t }) {
     removeEventListener('pagehide', keepNow); unlisten();
     trying?.close(); live?.box.close(); checking?.close();
     wentWell();
-    if (work) left = { work, tab, lesson, good: lastGood, editing: editor?.close() ?? before?.editing, language: language(), seconds: live ? view.seconds() : before?.seconds ?? 0 };
-    page.borrow(null);
+    if (work) left = { work, tab, good: lastGood, editing: editor?.close() ?? before?.editing, language: language(), seconds: live ? view.seconds() : before?.seconds ?? 0 };
+    page.borrow(null); document.body.classList.remove('typing');
     style.remove();
   };
 }

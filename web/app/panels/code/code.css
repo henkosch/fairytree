@@ -1,6 +1,6 @@
 /* The effect editor. The tree keeps its place, and the editor gets the rest. */
 .sandbox{position:absolute;width:1px;height:1px;border:0;left:0;top:0;visibility:hidden}
-.code-side{scroll-margin-top:calc(45svh + env(safe-area-inset-top) + 96px)}
+.code-side{scroll-margin-top:calc(45svh + env(safe-area-inset-top) + 140px)}
 .code-home .layers{margin-bottom:16px}
 .code-parts{display:grid;gap:16px;scroll-margin-top:calc(45svh + env(safe-area-inset-top))}
 .code-main{display:grid;gap:8px;align-content:start}
@@ -17,6 +17,32 @@
 .code-said{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:15px;line-height:1.4;min-height:27px;padding-top:4px}
 .code-said.wrong{color:var(--warn)}
 .code-said .plain{min-height:38px;font-size:14px;color:var(--ink)}
+/* What the word at the cursor means: three lines at most, always as high, so the text does not jump. */
+.code-help{display:grid;align-content:start;height:4.35em;overflow:hidden;font-size:14px;line-height:1.45;color:var(--muted)}
+.code-panel p code{font:.92em/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#f3dcb8;background:#ffffff0f;border-radius:4px;padding:0 4px}
+.code-help code,.code-words code,.card-help code{font:13px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--gold)}
+.code-help code b,.card-help code b{color:var(--dark-ink);background:var(--gold);border-radius:4px;padding:0 3px;font-weight:600}
+.code-steps{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.code-steps button{position:relative;width:40px;height:40px;border-radius:50%;border:1px solid var(--edge);background:none;font-weight:600}
+.code-steps [aria-current]{background:var(--gold);border-color:var(--gold);color:var(--dark-ink)}
+.code-steps svg{position:absolute;right:-5px;bottom:-4px;width:18px;height:18px;padding:2px;border-radius:50%;background:#2f7d4a;color:#fff;stroke-width:3.4}
+.code-marked{color:var(--gold);font-size:14px;margin-bottom:8px}
+.code-ring{display:inline-flex;align-items:center;gap:8px;min-height:26px;margin-bottom:4px;font-weight:600}
+.code-ring>span{font-size:14px;color:#8fd6a5}
+.code-ring::before{content:'';box-sizing:border-box;width:22px;height:22px;border:2px solid var(--edge);border-radius:50%}
+.code-ring.done::before{display:none}
+.code-ring svg{width:22px;height:22px;padding:3px;border-radius:50%;background:#2f7d4a;color:#fff;stroke-width:3.2}
+.code-hint{margin-top:6px;color:var(--gold)}
+.code-task .note{margin-top:8px}
+.code-task .row{margin:10px 0 0}
+.code-task pre{margin:10px 0 0;padding:9px 11px;border-radius:8px;background:#0a100d;font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.code-panel h4{font-size:15px;margin:18px 0 6px}
+.code-words{list-style:none;margin:0;padding:0;display:grid;gap:7px;font-size:14.5px;line-height:1.45;color:var(--muted)}
+.card-help dd{margin:0;font-size:14.5px;line-height:1.45;color:var(--muted)}
+.card-help p{margin-top:3px}
+.card-help dl{margin:5px 0 0;display:grid;grid-template-columns:auto 1fr;gap:1px 10px;font-size:14px}
+.card-help dt{font:13px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#9fd0ff}
+.item .card-help p{font-size:15px}
 .code-tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
 .code-tabs button{border:1px solid var(--line);background:none;border-radius:20px;min-height:42px;padding:0 13px;font-size:15px}
 .code-tabs button[aria-pressed=true]{border-color:var(--gold);color:var(--gold);background:var(--chip)}
@@ -24,7 +50,8 @@
 .code-panel h3{color:var(--ink);font-size:17px}
 .code-panel h3:first-child{margin-top:0}
 .code-panel .row{margin:12px 0;align-items:center}
-.code-task{background:var(--card);border-left:3px solid var(--gold);border-radius:0 10px 10px 0;padding:10px 12px}
+.code-task{margin-top:12px;background:var(--card);border-left:3px solid var(--gold);border-radius:0 10px 10px 0;padding:10px 12px}
+.code-task.done{border-left-color:#6fae83}
 .code-list{display:grid;gap:8px}
 .code-list .item{display:block;width:100%;cursor:pointer}
 div.item{cursor:default}
@@ -38,6 +65,11 @@ div.item{cursor:default}
 .code-checks span{color:var(--gold);font-weight:600}
 .code-checks p{grid-column:1/-1;font-size:14px;color:var(--muted)}
 progress{width:100%;accent-color:var(--gold)}
+@media (max-width:859px) and (orientation:portrait){
+  .typing .stage{height:calc(22svh + env(safe-area-inset-top))}
+  .typing .stage .bar,.typing .stage .controls{display:none}
+  .typing .code-head{top:calc(22svh + env(safe-area-inset-top))}
+}
 @media (min-width:860px),(orientation:landscape) and (max-height:500px){
   body.writing{grid-template-columns:minmax(300px,2fr) minmax(0,3fr)}
   .code-head{top:-16px}
@@ -50,9 +82,10 @@ progress{width:100%;accent-color:var(--gold)}
   .writing #toolBox>div{height:100%}
   .code-home{height:100%;overflow-y:auto}
   .code-parts{grid-template-columns:minmax(0,1.55fr) minmax(280px,1fr);gap:20px;height:100%}
-  .code-main{grid-template-rows:auto auto auto minmax(0,1fr) auto;min-height:0}
+  .code-main{grid-template-rows:auto auto auto minmax(0,1fr) auto auto;min-height:0}
   .code-head{display:contents}
   .code-said{grid-row:5}
+  .code-help{grid-row:6}
   .code-field{grid-row:4;min-height:0;overflow:hidden}
   .code-host{height:100%}
   .code-side{overflow-y:auto;padding-right:4px}
