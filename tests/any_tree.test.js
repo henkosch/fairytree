@@ -5,6 +5,7 @@ import { drawer, strings, useTree } from '../web/effects/draw.js';
 import { EFFECTS } from '../web/effects/index.js';
 import { likeFirst } from '../web/effects/lib/tree.js';
 import livingRoom from '../web/trees/living_room.js';
+import parker from '../web/trees/matt_parker_2021.js';
 import naturalTree from '../web/trees/natural.js';
 
 /** The same tree with one string's LEDs counted from the other end. */
@@ -14,6 +15,7 @@ function fromTheTop(layout, k) {
 const TREES = {
   '1x50': treeOf('1x50'), '1x100': treeOf('1x100'), '3x100': treeOf('3x100'), '2x250': treeOf('2x250'), '1x1000': treeOf('1x1000'),
   '100+300': treeOf('100+300'),
+  "Matt Parker's": parker,
   'two stacked': naturalTree({ leds: [100, 100], stacked: true }),
   'the second from the top': fromTheTop(naturalTree(), 1),
   'stacked, unequal, from the top': naturalTree({ leds: [150, 60, 90], stacked: true, from: 'top', clockwise: true }),
