@@ -23,6 +23,8 @@ function importOf(text, top = parse(text)) {
   }
   return null;
 }
+/** The names the code imports from us. */
+export const imported = text => (importOf(text)?.names ?? []).map(name => name.split(' ')[0]);
 /** Where the imports end: nothing else can stand before that. */
 export const importsEnd = text => Math.max(0, ...children(parse(text)).filter(n => n.name === 'ImportDeclaration').map(n => n.to));
 /** The line of an import from anywhere else, which only works on a real tree (files beside it) or not at all; or null. */

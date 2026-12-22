@@ -17,12 +17,12 @@
 .code-said.wrong{color:var(--warn)}
 .code-said .plain{min-height:38px;font-size:14px;color:var(--ink)}
 /* What the word at the cursor means: three lines at most, always as high, so the text does not jump. */
-.code-help{display:grid;align-content:start;height:4.35em;overflow:hidden;font-size:14px;line-height:1.45;color:var(--muted)}
+.code-help{display:grid;align-content:start;min-height:4.35em;font-size:14px;line-height:1.45;color:var(--muted)}
 .code-panel p code{font:.92em/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#f3dcb8;background:#ffffff0f;border-radius:4px;padding:0 4px}
 .code-help code,.code-words code,.card-help code{font:13px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--gold)}
 .code-help code b,.card-help code b{color:var(--dark-ink);background:var(--gold);border-radius:4px;padding:0 3px;font-weight:600}
-.code-steps{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
-.code-steps button{position:relative;width:40px;height:40px;border-radius:50%;border:1px solid var(--edge);background:none;font-weight:600}
+.code-steps{display:grid;grid-template-columns:repeat(9,1fr);gap:5px;max-width:420px;margin-bottom:14px}
+.code-steps button{position:relative;aspect-ratio:1;border-radius:50%;border:1px solid var(--edge);background:none;font-weight:600}
 .code-steps [aria-current]{background:var(--gold);border-color:var(--gold);color:var(--dark-ink)}
 .code-steps svg{position:absolute;right:-5px;bottom:-4px;width:18px;height:18px;padding:2px;border-radius:50%;background:#2f7d4a;color:#fff;stroke-width:3.4}
 .code-marked{color:var(--gold);font-size:14px;margin-bottom:8px}

@@ -1,4 +1,5 @@
-/* The programs somebody wrote in this browser: [{ key, name, text, mine }].
+/* The programs somebody wrote in this browser: [{ key, name, text, mine }], and `own` for a step of the
+ * tutorial that was set back to its first code: the version that stood there before.
  * `mine` is false for one that came from elsewhere, until its reader pressed
  * Run: it must never run by itself. */
 const NAME = 'magic-fairy-tree-code', MOST = 100;
@@ -13,12 +14,12 @@ function store(changes) {
 const signature = ({ name, text }) => JSON.stringify([name, text]);
 /** Each with `seen`: what it was when it was read or kept here the last time. */
 export const works = () => (Array.isArray(load().works) ? load().works : []).filter(w => isObject(w) && typeof w.key === 'string' && typeof w.text === 'string')
-  .map(({ key, name, text, mine }) => { const one = { key, name: String(name || ''), text, mine: mine === true }; return { ...one, seen: signature(one) }; });
+  .map(({ key, name, text, mine, own }) => { const one = { key, name: String(name || ''), text, mine: mine === true, ...(typeof own === 'string' && { own }) }; return { ...one, seen: signature(one) }; });
 /** What somebody changed in a step of the tutorial, under a key of its own. They are not in the list. */
 export const lessonKey = n => `lesson-${n}`;
 export const ownWorks = () => works().filter(w => !/^lesson-\d+$/.test(w.key));
-/** What the tutorial remembers: { step, done: [n], seen: ['check'] }. */
-export const progress = () => { const { step, done, seen } = isObject(load().tutorial) ? load().tutorial : {}; return { step: Number.isInteger(step) && step > 0 ? step : 1, done: Array.isArray(done) ? done : [], seen: Array.isArray(seen) ? seen : [] }; };
+/** What the tutorial remembers: { step, done: [n], seen: ['check'] }; `tab`: the hint about the key was read. */
+export const progress = () => { const { step, done, seen, tab } = isObject(load().tutorial) ? load().tutorial : {}; return { step: Number.isInteger(step) && step > 0 ? step : 1, done: Array.isArray(done) ? done : [], seen: Array.isArray(seen) ? seen : [], tab: tab === true }; };
 export const remember = changes => store({ tutorial: { ...progress(), ...changes } });
 export const newKey = () => Math.random().toString(36).slice(2, 10);
 /** Keeps one, the latest first. If another tab changed the same one meanwhile, this
@@ -26,8 +27,8 @@ export const newKey = () => Math.random().toString(36).slice(2, 10);
 export function keepWork(work) {
   const all = works(), there = all.find(w => w.key === work.key), beside = !!there && work.seen !== undefined && there.seen !== work.seen;
   if (beside) work.key = newKey();
-  const others = all.filter(w => w.key !== work.key).map(({ seen, ...w }) => w), { key, name, text, mine } = work;
-  if (others.length >= MOST || !store({ works: [{ key, name, text, mine }, ...others] })) return false;
+  const others = all.filter(w => w.key !== work.key).map(({ seen, ...w }) => w), { key, name, text, mine, own } = work;
+  if (others.length >= MOST || !store({ works: [{ key, name, text, mine, own }, ...others] })) return false;
   work.seen = signature(work);
   return beside ? 'beside' : true;
 }
