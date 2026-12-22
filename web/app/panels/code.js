@@ -92,7 +92,7 @@ export function open(box, { connection, view, page, t, wish }) {
   function typed(text) {
     const before = work.text === work.original;
     slowly = 0; const hinted = !!helping; helping = null;
-    work.text = text; called(source.titleIn(text, language())); keepSoon(); drawBar();
+    work.text = text; called(source.titleIn(text, language())); keepSoon(); drawBar(); real.touch();
     if (work.lesson && tab === 'lessons' && (hinted || before !== (text === work.original))) drawTab();
     checking?.close(); if (checked || checking) { checking = checked = null; if (tab === 'check') drawTab(); }
     clearTimeout(soon);

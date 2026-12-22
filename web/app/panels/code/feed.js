@@ -17,6 +17,7 @@ const BLEND = FPS;               // pictures; slowly enough not to count as a fl
 const LATE = 8;                  // ticks of the clock (ticker.js) until the last picture is sent again
 const SLOW_MS = 25;              // for one picture: then there is hardly time for anything else
 const GONE_MS = 10000;           // without an answer from the server
+const FORGOTTEN_MS = 2 * 3600e3; // without a change: somebody left the editor open
 /** In pictures: more apart than this from the screen it jumps there, less than that is left alone. */
 const FAR = 10, NEAR = 2;
 
@@ -33,6 +34,7 @@ export function openFeed({ requests, layout, seconds, mayFlash, tell, ended }) {
   let version = null, trying = null;      // what is on the tree: { box, busy, ms, said }; the box of a newer one that has to show first what it can do
   let settings = {}, turn = 0, over = false, token = null;
   let last = null, changed = true;        // the last picture that was sent, and whether the next one has to blend in
+  let touched = performance.now();        // when somebody last changed something
 
   function close() {
     over = true; turn++;
@@ -63,6 +65,7 @@ export function openFeed({ requests, layout, seconds, mayFlash, tell, ended }) {
     } catch (e) { return finish(e.word ?? 'gone'); }
     let next = 0, shift = null, blending = null, held = 0, heard = performance.now();
     while (!over) {
+      if (performance.now() - touched > FORGOTTEN_MS) return finish('forgotten');
       const due = ahead === null ? -lead : clock() + ahead;
       // Too late for these: go on with ones that still arrive in time.
       if (next <= due) { next = Math.ceil(due) + LEAST; changed = true; }
@@ -104,7 +107,7 @@ export function openFeed({ requests, layout, seconds, mayFlash, tell, ended }) {
     /** Another version that works on the screen. It has to work on this tree, too; until then the one before goes on. */
     async play(text, now) {
       const mine = ++turn;
-      settings = now;
+      settings = now; touched = performance.now();
       trying?.close();
       const box = trying = openBox(text, layout, { leds });
       try {
@@ -123,7 +126,9 @@ export function openFeed({ requests, layout, seconds, mayFlash, tell, ended }) {
       before?.box.close();
       if (!before) feed();
     },
-    tune(now) { settings = now; changed = true; },
+    tune(now) { settings = now; changed = true; touched = performance.now(); },
+    /** Somebody is at work, though nothing new runs yet. */
+    touch() { touched = performance.now(); },
     stop() { if (over) return; close(); if (token) requests.stop(token); },
   };
 }

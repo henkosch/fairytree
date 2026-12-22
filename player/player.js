@@ -16,7 +16,7 @@
  *   start    the lights lost the picture (a power cut, Wi-Fi): get them ready again
  *   hold     send nothing for now, the lights are not ours
  *   blink    blink for a few seconds, to show which string this is
- *   live     { start, end }: pictures from a browser cover the show from then to then (live.js)
+ *   live     { start, end, fade_s }: pictures from a browser cover the show from then to then (live.js)
  *   pictures { from, leds, rgb }: some of them
  */
 import { findDrivers } from '../drivers/index.js';
@@ -42,7 +42,7 @@ goFirst();
 let news = {}, stopping = false;
 const live = openLive();
 process.on('message', ({ live: next, pictures, ...message }) => {
-  if (next) live.set(next);
+  if (next) live.set(next, now());
   if (pictures) live.add(pictures, now());
   Object.assign(news, message);
 });
@@ -160,14 +160,14 @@ function nextFrame() {
   const blinking = blinkUntil - now();
   if (blinking > 0) return new Uint8Array(light.leds * 3).fill(Math.floor(blinking * 4) % 2 ? 0 : 160);
   const t = start + second();
-  if (live.covers(t)) return frameOf(live.over([], t));
+  if (live.covers(t)) return frameOf(live.over([], t, light.fps));
   try {
-    const pixels = picture(), frame = frameOf(live.over(pixels, t));
+    const pixels = picture(), frame = frameOf(live.over(pixels, t, light.fps));
     shown = pixels;
     return frame;
   } catch (e) {
     if (now() - complained > COMPLAIN_S) { console.log('error in', nameOf(show) + ':', e.message); mistake(e, show); complained = now(); }
-    return frameOf(live.over(shown, t));
+    return frameOf(live.over(shown, t, light.fps));
   }
 }
 

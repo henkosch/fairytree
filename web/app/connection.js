@@ -32,7 +32,7 @@
 import { setOwn } from './catalogue.js';
 import { inBrowser } from './in-browser.js';
 import { ownShows } from './own-effects.js';
-import { liveRequests } from './panels/code/requests.js';
+import { liveRequests, signInAgain } from './panels/code/requests.js';
 import { scanRequests } from './panels/scan/requests.js';
 
 const POLL_MS = 3000;            // pause between two questions
@@ -67,7 +67,7 @@ async function ask(address, body, patience = PATIENCE_MS) {
   const post = body !== undefined && { method: 'POST', ...(body instanceof Blob ? { body } : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }) };
   const from = performance.now(), r = await fetch(address, { ...post, signal: AbortSignal.timeout(patience) });
   // A password was set, or changed: the server has a sign-in page in our place.
-  if (r.status === 401) { location.reload(); return new Promise(() => {}); }
+  if (r.status === 401) return signInAgain();
   if (!r.ok) { const answer = await r.json().catch(() => ({})); throw Object.assign(new Error(`${address}: ${r.status}`), { refused: true, status: r.status, reason: answer.error ?? '', answer }); }
   return { body: await r.json(), late_s: (performance.now() - from) / 2000 };
 }

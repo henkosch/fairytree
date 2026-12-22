@@ -8,6 +8,7 @@ import test, { after, before } from 'node:test';
 import { eventually, flowing, forget, made, pause, picture, ports } from './made-up-tree.js';
 import { DATA, start, stop } from './run-server.js';
 import { openLive } from '../player/live.js';
+import { openLive as trials } from '../server/live.js';
 
 process.env.GOVEE_PORTS = ports.join();
 const LEDS = [200, 100], SIZE = 3 * 300, lamps = [made(1), made(2)];
@@ -52,7 +53,7 @@ const steady = (lamp, at, step) => { const v = lamp.frames.map(f => f.rgb[at]); 
 const dark = () => lamps.every(l => picture(l).every(v => v === 0));
 
 test('a player shows the picture that is due, the last one when the next is late, and fades in and out', () => {
-  const live = openLive(), under = [[10, 10, 10], [10, 10, 10]], grey = v => ({ leds: 2, rgb: Buffer.alloc(6, v).toString('base64') }), red = t => live.over(under, t)[0][0];
+  const live = openLive(), under = [[10, 10, 10], [10, 10, 10]], grey = v => ({ leds: 2, rgb: Buffer.alloc(6, v).toString('base64') }), red = (t, fps = 60) => live.over(under, t, fps)[0][0];
   assert.equal(live.over(under, 5), under, 'nothing is worked out without a trial');
   live.add({ from: 0, ...grey(200) }, 5);
   assert.equal(red(5), 10, 'pictures nobody announced are nothing');
@@ -61,14 +62,68 @@ test('a player shows the picture that is due, the last one when the next is late
   assert.deepEqual([red(9.9), red(10), red(10.5)].map(Math.round), [10, 10, 63]);
   assert.equal(red(12), 160);
   assert.ok(live.covers(12));
-  assert.equal(red(12 + 1 / 60), 190, 'between two pictures, for lights with another pace');
+  assert.equal(red(12 + 0.4 / 30, 30), 160, 'whole pictures for lights with our pace');
+  assert.equal(red(12 + 1 / 60), 190, 'between two pictures, for lights with another one');
   assert.equal(red(40), 220, 'the last one stays');
   live.add({ from: 1000, ...grey(50) }, 45);
   assert.deepEqual([red(45), red(45.5), red(46)], [220, 135, 50], 'and what comes after it does not jump');
+  live.add({ from: 1200, ...grey(250) }, 49);
   live.set({ start: 10, end: 50 });
-  assert.equal(red(50), 50);
+  assert.equal(red(50), 50, 'what was still waiting is not shown any more');
   assert.ok(red(50.5) === 30 && red(51.1) === 10 && !live.on);
   assert.equal(live.over([], 60).length, 0);
+  live.set({ start: 62, end: 63 });
+  // A player that starts again in the middle of it: nothing comes before its time, nor all at once.
+  live.set({ start: 64 });
+  live.add({ from: 60, ...grey(200) }, 65.5);
+  assert.deepEqual([red(65.9), red(66), red(66.5), red(67)], [10, 10, 105, 200]);
+  live.set({ start: 64, end: 68, fade_s: 15 });
+  assert.equal(red(75.5), 105, 'as softly as it is told');
+  live.set({ start: 64, end: 75.6, fade_s: 1 }, 75.5);
+  assert.deepEqual([red(75.55), red(76.1), red(76.7)], [105, 58, 10], 'and faster from where it is, if somebody is waiting');
+  live.set({ start: 77 });
+  live.add({ from: 0, leds: 0, rgb: '' }, 77);
+  assert.equal(live.over(under, 78), under, 'a string without LEDs in the layout');
+  // Another one: it ends before anything of it was seen.
+  live.set({ start: 70 });
+  live.set({ start: 70, end: 71 });
+  assert.equal(live.on, false);
+});
+
+test('no older picture ever follows a newer one, whatever changes below', () => {
+  for (const fps of [20, 25, 30, 60]) for (let round = 0; round < 60; round++) {
+    const live = openLive(), start = 100;
+    let from = 0, before = 0, t = start + 1;
+    live.set({ start });
+    for (let frame = 0; t < start + 7; frame++) {
+      // They come in batches, and at times too late.
+      if (frame % 7 === 0) for (; from < (t - start) * 30 + (frame % 90 < 70 ? 20 : -5); from++) live.add({ from, leds: 1, rgb: Buffer.alloc(3, from).toString('base64') }, t);
+      const [[number]] = live.over([[0, 0, 0]], t, fps);
+      assert.ok(number >= before, `${number} after ${before}, ${fps} a second`);
+      before = number;
+      // Another show below: its next frame may be due before the one that was just made.
+      t += (1 + (frame % 5 === 4 ? 2 * Math.random() - 1.5 : 0)) / fps;
+    }
+    assert.ok(before > 180);
+  }
+});
+
+test('a trial is over after twelve hours, and what changed below comes as softly as it was meant', async () => {
+  let time = 1000, start = 900, tell;
+  const told = [], show = { get: () => ({ id: 'rings', fade_s: 15 }), start: () => start, onChange(f) { tell = f; } };
+  const trial = trials({ show, lights: { flashing: () => true }, layout: () => ({ strings: [{ points: [[0, 0, 0], [0, 1, 1]] }] }), players: () => ({ setLive: x => told.push(x), addPictures() {} }), isMeasuring: () => false, gently() {}, clock: () => time });
+  const { body: { token } } = await trial.begin(), send = (from, count = 1) => trial.pictures(token, from, new Uint8Array(6 * count));
+  assert.equal(send(0).status, 200);
+  start = 950; tell();                       // the timetable goes on below
+  time += 12 * 3600 + 1;
+  await pause(700);
+  assert.deepEqual(send(1).body, { error: 'over', why: 'long' });
+  assert.equal(told.at(-1).fade_s, 15);
+  // Somebody switches the lights off while it still fades: it makes way, once.
+  time += 5; trial.end('lights'); trial.end('lights');
+  assert.deepEqual([told.length, told.at(-1).fade_s, Math.round(10 * (told.at(-1).end - time))], [3, 1, 1]);
+  time += 20; trial.end('chosen');
+  assert.equal(told.length, 3, 'nothing is left of it');
 });
 
 test('the pictures are on all strings at the same moment, and go softly', async () => {
@@ -193,6 +248,26 @@ test('when nothing may flash, pictures that do are not passed on', async () => {
   // Whatever came before it was sure is less than three flashes.
   const values = lamps[0].frames.map(f => f.rgb[RED]), rises = values.filter((v, i) => i && v > 128 && values[i - 1] <= 128).length;
   assert.ok(rises < 3, values.join(' '));
+  // Two flashes, close together, are allowed. The end must not be the third.
+  const at = n => [[0, 4], [4, 10], [10, 14]].findIndex(([a, b]) => n >= 45 + a && n < 45 + b);
+  const two = await browser(n => Array(3).fill([20, 60, 20][at(n)] ?? 60));
+  await eventually('both are over', () => two.due() > 62);
+  forget(lamps); two.quiet = true; await two.going;
+  const from = lamps[0].frames.length;
+  await home.post('live/stop', { token: two.token }); await pause(400);
+  assert.ok(lamps[0].frames.slice(from).every(f => f.rgb[RED] > 55), 'it waits before it fades');
+  await eventually('and fades', dark);
+  // Forbidden in the middle of it: over at once, and nothing of what was waiting is shown.
+  await home.post('lights', { flashing: true });
+  const wild = await browser(n => Array(3).fill(n > 40 && n % 8 < 4 ? 250 : 20));
+  await eventually('it flashes', () => wild.due() > 70);
+  await home.post('lights', { flashing: false }); forget(lamps);
+  assert.equal((await home.state()).live, false);
+  await pause(1500);
+  const seen = lamps[0].frames.map(f => f.rgb[RED]);
+  assert.ok(seen.filter((v, i) => i > 3 && v > seen[i - 1] + 40).length === 0, seen.join(' '));
+  await wild.going;
+  assert.equal(wild.ended, 'flashing');
   // A slow rise that comes so late that only its end is seen.
   const late = await browser(n => Array(3).fill(Math.min(255, 7 * Math.max(0, n - 15))));
   late.quiet = true; await late.going;
