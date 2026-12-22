@@ -9,7 +9,7 @@
  *   favourite(id, on, group), rotate(on, group)
  *   saveProfile(profile), saveRecipe(recipe), saveGroup(group)     without an id a new one; resolves to its id
  *   remove(id)         a profile, a recipe or a group
- *   timetable({ on, slots, follow })
+ *   timetable({ on, slots, slot, remove, follow })
  *   layout()           the tree's own layout, null if it has none
  *   saveClip(id, video)
  *   signOut()

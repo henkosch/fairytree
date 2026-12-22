@@ -53,7 +53,7 @@ export default {
   turns: 'Váltakozás',
   turns_few: 'Ehhez legalább két effekt kell a csoportba.',
   turns_every: '2–3 percenként jön egy másik.',
-  group_empty: 'Itt nincs semmi. A menüben, a kedvencek csoportjainál tölthetsz bele.',
+  group_empty: 'Itt nincs semmi. A menüben, a Kedvenccsoportoknál tölthetsz bele.',
   flashes: 'Gyorsan villog',
 
   intro: 'Egy igazi karácsonyfa, égőről égőre felmérve. Koppints egy effektre, és nézd meg rajta.',

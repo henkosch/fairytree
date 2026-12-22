@@ -1,7 +1,7 @@
 /* The timetable and the program, on a made-up clock. */
 import assert from 'node:assert/strict';
 import test, { after } from 'node:test';
-import { find, isMeasuring, shows } from '../web/app/catalogue.js';
+import { find, isMeasuring, setOwn, shows } from '../web/app/catalogue.js';
 import { nextOf, openBook } from '../web/app/book.js';
 import { openProgram } from '../server/program.js';
 import { openShow } from '../server/show.js';
@@ -38,9 +38,12 @@ test('days of the week: a single slot lasts a week', () => {
 
 test('summer time begins and ends', () => {
   const early = cleanSlots([slot('late', '23:00'), slot('gap', '02:30'), slot('early', '06:00')]);
-  // 2:30 does not exist on that night: it comes when the clock shows 3:30.
+  // 2:30 does not exist on that night: it comes when the clock jumps from 2:00 to 3:00.
   const spring = m => slotAt(early, at('2027-03-28T01:00') + m * MINUTE);
-  assert.deepEqual([spring(0), spring(60), spring(89), spring(90), spring(239), spring(240)].map(s => s.slot.id), ['late', 'late', 'late', 'gap', 'gap', 'early']);
+  assert.deepEqual([spring(0), spring(59), spring(60), spring(239), spring(240)].map(s => s.slot.id), ['late', 'late', 'gap', 'gap', 'early']);
+  // And it does not get in the way of what starts at 3:00.
+  const three = cleanSlots([slot('gap', '02:30'), slot('three', '03:00')]);
+  assert.deepEqual([59, 60, 90, 120].map(m => slotAt(three, at('2027-03-28T01:00') + m * MINUTE).slot.id), ['three', 'three', 'three', 'three']);
   // 2:30 comes twice: it starts at the first and does not start again.
   const autumn = m => slotAt(early, at('2027-10-31T01:00') + m * MINUTE);
   assert.deepEqual([autumn(89), autumn(90), autumn(125), autumn(150), autumn(359), autumn(360)].map(s => s.slot.id), ['late', 'gap', 'gap', 'gap', 'gap', 'early']);
@@ -64,7 +67,7 @@ function made(files = {}, when = '2026-12-22T17:00') {
   const time = { wall: at(when), clock: 1000 };
   const store = { read: name => structuredClone(files[name] ?? { favourites: { groups: [{ id: 'favourites', shows: ['candles', 'aurora', 'snow', 'galaxy'] }] }, timetable: { slots: [] }, show: null }[name]), write: (name, value) => { files[name] = structuredClone(value); } };
   const book = openBook({ groups: store.read('favourites'), profiles: [] }, { find, shows, save: () => store.write('favourites', book.kept()) });
-  const show = openShow(store, find);
+  const show = openShow(store, find, () => time.wall);
   const lights = { percent: 100, allowed: true, glide: 0, brightness: () => lights.percent, flashing: () => lights.allowed, setBrightness(v, s) { lights.percent = v; lights.glide = s; } };
   const program = openProgram({ store, show, book, lights, find, isMeasuring, wall: () => time.wall, clock: () => time.clock });
   open.push(program);
@@ -185,6 +188,69 @@ test('lights off by the timetable, and somebody who wants them on', () => {
   assert.equal(tree.id(), 'aurora');
 });
 
+test('lights off leaves the brightness alone, so nobody is dazzled at night', () => {
+  const tree = made({}, '2026-12-22T22:40'), bright = [];
+  const set = tree.lights.setBrightness;
+  tree.lights.setBrightness = (v, s) => { bright.push(v); set(v, s); };
+  tree.program.setTimetable({ slots: [...day, slot('off', '23:30', null, { brightness: 100 })] });
+  tree.goTo('2026-12-23T03:00');
+  assert.deepEqual([tree.id(), bright, tree.by().by_hand], [null, [30], false]);
+  tree.program.switchOn();
+  assert.deepEqual([tree.in('g-night'), tree.lights.percent], [true, 30]);
+});
+
+test('the clock is wrong after a start: everything waits until it is right', () => {
+  const first = made({}, '2026-12-22T22:40');
+  first.program.setTimetable({ slots: day });
+  first.program.pick('snow', {});
+  for (const wrong of ['2026-12-22T21:30', '1970-01-01T00:00']) {
+    const tree = made(structuredClone(first.files), wrong);
+    tree.pass(5 * MINUTE);
+    assert.deepEqual([tree.id(), tree.by().now], ['snow', null], wrong);
+    // It has nothing to say yet, but does as it is told.
+    tree.program.setTimetable({ slot: { ...day[0], brightness: 50 } });
+    assert.equal(tree.id(), 'snow');
+    tree.time.wall = at('2026-12-23T02:30');
+    tree.program.tick();
+    assert.deepEqual([tree.id(), tree.by().now, tree.by().by_hand], ['snow', 'night', true], 'what was chosen by hand is not lost');
+    tree.goTo('2026-12-23T07:01');
+    assert.deepEqual([tree.in('g-calm'), tree.lights.percent], [true, 50]);
+  }
+  // Perhaps it was wrong before, far in the future: it does not wait for ever, but never believes 1970.
+  const late = made(structuredClone(first.files), '2026-12-22T17:00');
+  late.pass(29 * MINUTE);
+  assert.equal(late.id(), 'snow');
+  late.pass(2 * MINUTE);
+  assert.ok(late.in('favourites') && late.by().now === 'evening');
+  const old = made(structuredClone(first.files), '1970-01-01T00:00');
+  old.pass(3 * HOUR);
+  assert.equal(old.id(), 'snow');
+});
+
+test('power is back at night: dim from the first moment', () => {
+  const first = made();
+  first.program.setTimetable({ slots: day });
+  const second = made(first.files, '2026-12-23T01:00');           // nothing has ticked yet
+  assert.ok(second.in('g-night'));
+  assert.deepEqual([second.lights.percent, second.lights.glide, second.show.forPlayers().fade_s], [30, 0, 0]);
+});
+
+test('two people change the timetable at the same time', () => {
+  const tree = made();
+  tree.program.setTimetable({ slots: day });
+  const names = () => tree.by().slots.map(s => `${s.id} ${s.start}`);
+  // Both opened their form on the same list.
+  assert.ok(tree.program.setTimetable({ slot: slot('noon', '12:00', { show: 'snow' }) }));
+  assert.ok(tree.program.setTimetable({ slot: { ...day.find(s => s.id === 'morning'), start: '08:00' } }));
+  assert.deepEqual(names(), ['morning 08:00', 'noon 12:00', 'evening 16:00', 'night 22:30']);
+  assert.ok(tree.program.setTimetable({ remove: 'noon' }));
+  const { id, ...fresh } = slot('', '13:00');
+  assert.ok(tree.program.setTimetable({ slot: fresh }));
+  assert.deepEqual(names().map(n => n.slice(-5)), ['08:00', '13:00', '16:00', '22:30']);
+  assert.equal(tree.program.setTimetable({ slot: null }), false);
+  assert.equal(tree.by().slots.length, 4);
+});
+
 test('a restart in the middle of a slot goes on, also with what was chosen by hand', () => {
   const first = made();
   first.program.setTimetable({ slots: day });
@@ -251,13 +317,9 @@ test('while somebody films the measuring pattern nothing comes between', () => {
   const tree = made({}, '2026-12-22T22:20');
   tree.program.setTimetable({ slots: day });
   tree.show.set('scan');
-  tree.files.show.since = '';                        // the show's own clock is the real one: pretend it began just now
-  const since = tree.show.get().since;
-  tree.time.wall = at(since) + 5 * MINUTE;
-  for (let i = 0; i < 100; i++) { tree.time.clock += 60; tree.program.tick(); }
+  tree.goTo('2026-12-22T23:15');
   assert.equal(tree.id(), 'scan');
-  tree.time.wall = at(since) + 2 * HOUR;
-  tree.program.tick();
+  tree.pass(10 * MINUTE);
   assert.notEqual(tree.id(), 'scan', 'forgotten');
 });
 
@@ -271,6 +333,14 @@ test('nothing that flashes comes by itself when it is not wanted', () => {
   for (const id of seen) assert.ok(!find(id).flashes, id);
   tree.program.setTimetable({ slots: [slot('x', '00:00', { show: 'disco' })] });
   assert.notEqual(tree.id(), 'disco');
+  // Not measured yet: it does not come by itself, but nobody takes it off either.
+  setOwn({ profiles: [{ id: 'p-new', name: 'New', effect: 'disco', params: {} }] });
+  tree.show.set('p-new'); tree.program.tick();
+  assert.equal(tree.id(), 'p-new');
+  setOwn({ profiles: [{ id: 'p-new', name: 'New', effect: 'disco', params: {}, flashes: true }] });
+  tree.program.tick();
+  assert.notEqual(tree.id(), 'p-new');
+  setOwn({});
   tree.lights.allowed = true; tree.program.pick('disco', {});
   tree.lights.allowed = false; tree.program.tick();
   assert.notEqual(tree.id(), 'disco');

@@ -68,7 +68,7 @@ export default { id, mood, flashes, defaults, colors, forString };
 
 - `colors(t, p)` returns one `[r, g, b]` (whole numbers, 0 to 255) for every LED of string `p.string` (1, 2, ...), `t` seconds after the effect started. It depends on nothing but `t`, `p` and the tree, so every process and every browser draws the same picture.
 - `mood` is `calm`, `party`, `night` or missing.
-- `flashes: true` marks an effect that flashes fast. That is three flashes a second over a large part of the tree, strong red counted by itself, or a sudden flash of the whole tree such as lightning (`web/app/flashing.js`). It is measured, not judged: `node tools/flashing.js` says which effects need it and records that for the tests. An effect that draws other frames than before has to be measured again.
+- `flashes: true` marks an effect that flashes fast. That is three flashes a second over a large part of the tree, strong red counted by itself, or a sudden flash of the whole tree such as lightning (`web/app/flashing.js`). It is measured, not judged: `node tools/flashing.js` says which effects need it and records that for the tests. An effect that draws other frames than before has to be measured again. On few LEDs more effects flash: the server measures them once on its own layout, if it has one, and the state says which as `marks`.
 - `forString(p, n)` is optional: the parameters for string `n`, for effects that vary from string to string.
 - The texts are in `web/locales/<language>/effects.js`, under the effect's id.
 
@@ -78,7 +78,7 @@ export default { id, mood, flashes, defaults, colors, forString };
 
 Everything playable has an id: a built-in effect (`candles`), a profile (`p-...`), a layer recipe (`r-...`), an own code effect (`own-...`). `web/app/catalogue.js` turns an id into `{ effect, params, name, flashes }`, for the page and the server alike; the own shows are handed to it with `setOwn()`, and a new kind of them is an entry in its `OWN`. A show with a `name` is the owner's, one without is built in. The effect of a show has to be the same object every time: that is how the 3D tree knows that it goes on. Favourites, groups and the timetable hold these ids and never look inside. An id may mean nothing any more: then it is left out wherever something is chosen by itself.
 
-- Profile: `{ id, name, effect, params, flashes }`, with only the changed parameters. What does not fit the effect any more is ignored. `flashes` is measured after saving; until then a profile counts as flashing if its effect does or if it is faster.
+- Profile: `{ id, name, effect, params, flashes }`, with only the changed parameters. What does not fit the effect any more is ignored. `flashes` is measured after saving. Until then `find()` says `measured: false`: when nothing may flash, such a show is not chosen by itself, but it is not taken off the tree either.
 - What is tuned on top of a show is told as changes to the show's own settings: for a profile, to the profile.
 - `web/app/book.js` has the rules for changing profiles, recipes and groups, for the server and the browser alike.
 - Recipe: `{ id, name, mood, layers: [...] }`. Data, not a program, so it is safe to take from anybody. Next chapter.
@@ -148,7 +148,7 @@ and the opened string:
 | `health({ timeout })` | resolves to `{ ok, detail }`; never throws. `session`: see below. `ready: false` with it: the lights answer but do not show the frames, so `start()` is needed. `hold: true`: somebody else is using them, send nothing |
 | `close()` | free sockets and timers |
 | `adopt(session)` | optional, with `session`: takes over what the supervisor's string got from the lights |
-| `correct(frame)` | optional: colour correction for this kind of LED; returns a new frame |
+| `correct(frame, dimmed)` | optional: colour correction for this kind of LED; returns a new frame. `dimmed`: the brightness is below 100%, and every colour keeps to its step: what is 1 is meant to be seen |
 | `points()` | optional, for lights that know where their LEDs are: resolves to `[[x, y, z], ...]`. Not used yet |
 
 - `discover` with an `address` asks only there. `leds` is null if the lights do not say.
@@ -170,8 +170,10 @@ The core keeps the pace, fades, brightness, retries and logging. The brightness 
 - Who a string is gets checked after every lost answer, and about once a minute: two strings can swap their addresses.
 - Strings are asked every 5 s. Without an answer the pauses are 1, 2, 4, 8, 10 s; after three questions the string counts as gone and is looked for. So the picture is back within 15 s after the string can answer again, also at a new address.
 - The show comes to the players resolved: an effect and all its settings. The same start with another id or other parameters goes on where it is, which is how a picture is saved as a profile without a blink.
-- `server/program.js` decides what is on: somebody by hand, the timetable, or a group taking turns. What is due by the timetable is a plain function of the time (`server/timetable.js`), in the computer's local time.
+- `server/program.js` decides what is on: somebody by hand, the timetable, or a group taking turns. What is due by the timetable is a plain function of the time (`server/timetable.js`), in the computer's local time. A container often runs in UTC: there the variable `TZ` has to say where the tree is, for example `TZ=Europe/Budapest`.
+- After a start the clock is not believed while it is earlier than what was seen before, for half an hour at most: a Raspberry Pi has no clock of its own. Until then what was on stays on. What is due is decided before the players start, without a fade.
 - A slot lasts until the next one starts. What is chosen by hand stays until then. Nothing gets dark by accident: an empty group or a show that is gone leaves on what was on.
+- A slot with lights off leaves the brightness alone.
 - Changes by the timetable, between night effects and at 40% brightness or less take 15 s, all others 3.
 - While a measuring pattern is on, neither the timetable nor a rotation comes between, for an hour at most.
 - Lights off means black frames, not `stop()`: many lights show a colour of their own when left alone. `stop()` is for the end of the program.
@@ -186,9 +188,10 @@ The core keeps the pace, fades, brightness, retries and logging. The brightness 
 | `layout.json` | the layout, if scanned or set up; otherwise `web/trees/living_room.js` is used |
 | `favourites.json` | favourite groups: `{ groups: [{ id, name, shows: [ids] }], rotate, group }`; the first group is "the favourites", and `group` the one that takes turns if `rotate` is on. Three more are suggested once, made from the moods |
 | `profiles.json`, `recipes.json` | own profiles and recipes |
-| `timetable.json` | `{ on, slots }`, and what survives a restart in the middle of a slot: which one was put on last (`begun`), and whether somebody chose by hand since then (`hand`, `before`) |
+| `timetable.json` | `{ on, slots }`, and what survives a restart in the middle of a slot: which one was put on last (`begun`), and whether somebody chose by hand since then (`hand`, `before`), and `seen`: the latest time that was right |
 | `settings.json` | `brightness`, `flashing` (false: never), `password` (its hash), and `names`: the tree's own names behind a reverse proxy |
 | `show.json` | what the tree shows: `{ id, params, since }`, and `last`: what was on before the lights went off |
+| `flashing.json` | which effects flash on this tree: `{ tree, done, flashing }`, `tree` being a hash of the layout |
 | `effects/` | own code effects |
 | `clips/` | videos of own effects |
 | `scans/` | the videos of the phone scan and what was read from them |
@@ -204,7 +207,7 @@ The page never calls `fetch` for its data. `web/app/connection.js` returns an ob
 | `lights({ on, brightness, flashing })` | any of them |
 | `favourite(id, on, group)`, `rotate(on, group)` | without a group: the favourites |
 | `saveProfile(profile)`, `saveRecipe(recipe)`, `saveGroup(group)`, `remove(id)` | without an `id` a new one; the state then tells its id as `saved` |
-| `timetable({ on, slots, follow })` | any of them |
+| `timetable({ on, slots, slot, remove, follow })` | any of them |
 | `layout()` | the tree's own layout, or null: then the page draws the living-room tree |
 | `saveClip(id, video)` | hands over a recorded video, webm or mp4 |
 | `signOut()` | |
@@ -231,7 +234,7 @@ What the server answers. Bodies and answers are JSON (a body needs `Content-Type
 | `POST /api/profile` | `{ id, name, effect, params }` | the state, and `saved`: its id. Without `id` a new profile; otherwise what is given is changed. `params` counts from the effect's own settings. If the tree shows just this, it goes on as the profile |
 | `POST /api/recipe` | `{ id, name, mood, layers }` | the state, and `saved`: its id. Without the `id` of an own recipe it is a new one. If the tree shows just these layers, it goes on as the recipe. 400 if `checkRecipe` refuses it |
 | `POST /api/remove` | `{ id }` | the state. Removes a profile or recipe, also from all groups, or a group. A removed profile that plays goes on as its effect with the same settings, a recipe as `r-new` |
-| `POST /api/timetable` | `{ on, slots, follow }`, any of them | the state. The slot of this moment starts at once if it is another one now. `follow: true`: back to the timetable |
+| `POST /api/timetable` | `{ on, slots, slot, remove, follow }`, any of them | the state. `slot` adds one, or changes the one with its `id`; `remove` is the `id` of one to take away; `slots` replaces them all, so it is only for the first ones. The slot of this moment starts at once if it is another one now. `follow: true`: back to the timetable |
 | `POST /api/clip?id=...` | the recorded video, at most 50 MB | `{ ok: true }`. The clip of a profile goes when the profile gets other settings. The clip of a profile or recipe is at `own-clips/ID.mp4` and `own-clips/ID.jpg`, relative to the page. Clips of the built-in effects go to `web/clips`, and only from the server's own computer (`npm run clips`) |
 | `POST /api/password` | `{ password }`, or `null` for none | the state. Signs out everybody but who asked |
 | `POST /api/sign-out` | | `{ ok: true }` |
@@ -244,6 +247,7 @@ What the server answers. Bodies and answers are JSON (a body needs `Content-Type
   show: { id: 'candles', params: {}, since: '2026-12-22T17:00:00.000Z', fade_s: 3 },   // id null: lights off. fade_s: how long it blended in
   shown_s: 754.2,                // for how long it has been on: the clocks of two devices rarely agree
   brightness: 100, flashing: true,
+  marks: [],                     // effects that flash on this tree only
   favourites: ['candles', 'aurora'],     // the shows of the first group
   groups: [{ id: 'favourites', name: '', shows: ['candles', 'aurora'] }],   // no name: one of ours, the page has a text for it
   profiles: [{ id: 'p-1', name: 'Blue candles', effect: 'candles', params: {}, flashes: false }],
@@ -260,7 +264,7 @@ What the server answers. Bodies and answers are JSON (a body needs `Content-Type
     }],
     now: 's-1',                  // the slot of this moment, null if there is none
     by_hand: false,              // somebody chose something else since it started
-    next: { start: '22:00', day: 3, in_s: 5400 },
+    next: { id: 's-1', start: '22:00', day: 3, in_s: 5400 },
   },
   password: false,               // whether one is set
   clips: { 'p-abc': 1766422800000 },   // own shows with a video of their own, and when it was made

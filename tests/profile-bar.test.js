@@ -1,0 +1,36 @@
+/* Saving a profile, and the row with the switch, pressed like on the page. */
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { button, element, fakePage } from './fake-page.js';
+
+fakePage();
+const { find, setOwn } = await import('../web/app/catalogue.js'), i18n = await import('../web/app/i18n.js');
+const { profileBar } = await import('../web/app/profile-bar.js'), { createLights } = await import('../web/app/lights.js');
+for (const file of ['ui', 'effects', 'profiles', 'lights', 'groups']) await i18n.need(file);
+const { t } = i18n;
+
+test('what is saved is the last step of tuning, not the first', async () => {
+  setOwn({ profiles: [{ id: 'p-1', name: 'Mine', effect: 'velvet', params: { turns: 3 }, flashes: false }] });
+  for (const id of ['velvet', 'p-1']) {
+    const { effect, params: base } = find(id), saved = [];
+    let show = { id, effect, base, params: { gold: [255, 106, 18] } };
+    const bar = profileBar({ t, page: { current: () => show, become() {} }, connection: { saveProfile: async p => { saved.push(p); return 'p-2'; } } });
+    show = { ...show, params: { gold: [0, 255, 0] } };             // dragged on, while the bar stands
+    if (id === 'p-1') await button(bar, t('profiles.save')).onclick();
+    button(bar, t('profiles.save_as')).onclick();
+    show = { ...show, params: { gold: [0, 0, 255] } };             // and on, while the name is asked for
+    await bar.querySelector('form').onsubmit({ preventDefault() {} });
+    assert.deepEqual(saved.map(p => p.params.gold), id === 'p-1' ? [[0, 255, 0], [0, 0, 255]] : [[0, 0, 255]]);
+    assert.equal(saved.at(-1).params.turns, id === 'p-1' ? 3 : effect.defaults.turns);
+  }
+  setOwn({});
+});
+
+test('who switches the lights off by hand learns when they come back', () => {
+  const box = element('div'), row = createLights(box, { t, act: {} });
+  const slots = [{ id: 'a', play: { group: 'g-calm' } }, { id: 'b', play: { group: 'g-night' } }, { id: 'c', play: null }];
+  const says = (id, next) => { row.show({ show: { id }, brightness: 40, groups: [{ id: 'g-calm', name: '', shows: [] }], timetable: { on: true, slots, now: 'a', by_hand: true, next: { id: next, start: '22:00', day: 3, in_s: 900 } } }); return box.textContent; };
+  assert.match(says(null, 'b'), /on again at 22:00/);
+  assert.doesNotMatch(says(null, 'c'), /on again/);
+  assert.match(says('snow', 'b'), /Chosen by hand, until 22:00/);
+});

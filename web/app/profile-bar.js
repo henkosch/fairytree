@@ -10,6 +10,8 @@ import { settings } from './settings.js';
 export function profileBar({ connection, page, t }) {
   const show = page.current(), mine = !!find(show.id)?.name, changed = Object.keys(show.params).length > 0;
   const box = el('div', { className: 'keep' });
+  /** As it is when somebody saves: they may have gone on tuning since this was drawn. */
+  const latest = () => settings(page.current());
 
   async function save(profile) {
     try {
@@ -32,10 +34,10 @@ export function profileBar({ connection, page, t }) {
     let n = 2; while (names.includes(`${base} ${n}`)) n++;
     return `${base} ${n}`;
   }
-  const saveAs = () => ask(free(), name => save({ name, effect: show.effect.id, params: settings(show) }));
+  const saveAs = () => ask(free(), name => save({ name, effect: show.effect.id, params: latest() }));
   function buttons() {
     const row = el('div', { className: 'row' });
-    if (mine && changed) row.append(button(t('profiles.save'), () => save({ id: show.id, params: settings(show) }), 'plain main'));
+    if (mine && changed) row.append(button(t('profiles.save'), () => save({ id: show.id, params: latest() }), 'plain main'));
     if (mine || changed) row.append(button(t(changed ? 'profiles.save_as' : 'profiles.copy'), saveAs, changed && !mine ? 'plain main' : 'plain'));
     if (mine && !changed) row.append(button(t('profiles.rename'), () => ask(titleOf(show.id), name => save({ id: show.id, name }))));
     if (mine && !changed) row.append(careful(t('profiles.remove'), t('profiles.sure'), () => connection.remove(show.id).catch(() => box.append(el('p', { className: 'note' }, t('ui.not_saved'))))));

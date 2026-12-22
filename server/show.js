@@ -10,12 +10,12 @@ export const FIRST = 'candles';
 const SAVE_AFTER_MS = 1000, FADE_S = 3;
 
 /** `find` tells what an id stands for, or null (web/app/catalogue.js). */
-export function openShow(store, find) {
+export function openShow(store, find, wall = Date.now) {
   const kept = store.read('show'), known = id => !!find(id);
-  let { id, params = {}, since, last = null } = kept && (kept.id === null || known(kept.id)) ? kept : { id: FIRST, since: new Date().toISOString() };
+  let { id, params = {}, since, last = null } = kept && (kept.id === null || known(kept.id)) ? kept : { id: FIRST, since: new Date(wall()).toISOString() };
   // The computer's clock is used only here, once. From then on all players count
   // from this moment on the clock that never jumps.
-  let start = now() - Math.max(0, (Date.now() - Date.parse(since)) / 1000 || 0);
+  let start = now() - Math.max(0, (wall() - Date.parse(since)) / 1000 || 0);
   let fade_s = FADE_S;
   const listeners = [];
 
@@ -44,7 +44,7 @@ export function openShow(store, find) {
         unsaved ??= setTimeout(save, SAVE_AFTER_MS);
       } else {
         if (next === null) last = { id, params };
-        id = next; params = changes; since = new Date().toISOString(); fade_s = over_s;
+        id = next; params = changes; since = new Date(wall()).toISOString(); fade_s = over_s;
         start = now();
         save();
       }

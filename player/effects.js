@@ -42,7 +42,7 @@ export const find = id => catalogue.find(id);
 export const shows = () => catalogue.shows();
 export const isMeasuring = id => catalogue.isMeasuring(id);
 /** Resolves to whether an effect flashes with these settings (web/app/flashing.js). */
-export const flashes = (id, params, seconds) => flashing.flashes(catalogue.find(id).effect, params, seconds);
+export const flashes = (id, params, seconds, rest) => flashing.flashes(catalogue.find(id).effect, params, seconds, rest);
 
 export const names = () => effects.map(e => e.id);
 export const isEffect = id => effects.some(e => e.id === id);
