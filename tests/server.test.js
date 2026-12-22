@@ -27,7 +27,9 @@ test('starts with nothing, plays, does what it is asked, and goes on after a cra
   assert.deepEqual((await post('favourite', { id: 'snow', on: false })).favourites, ['aurora']);
   assert.equal((await post('next', {})).show.id, 'aurora', 'nobody takes turns');
   const rotating = await post('rotate', { on: true });
-  assert.ok(rotating.rotate && rotating.next_s > 100, 'a favourite is on: it gets its turn');
+  assert.ok(rotating.rotate && rotating.next_s === null, 'one alone has nobody to change with');
+  assert.ok((await post('favourite', { id: 'snow', on: true })).next_s > 100, 'a favourite is on: it gets its turn');
+  await post('favourite', { id: 'snow', on: false });
 
   for (const bad of [{ id: 'nonsense' }, {}, '{', '5', { id: 'aurora', params: [1] }, { id: ['aurora'] }]) assert.equal((await post('show', bad)).status, 400, JSON.stringify(bad));
   assert.equal((await post('favourite', { id: '__proto__', on: true })).status, 400);

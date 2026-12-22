@@ -57,12 +57,20 @@ export function dropWork(key) { setHomeless(homeless.filter(w => w.key !== key))
  * somebody started it and it went well. */
 const noted = () => { const { running } = load(); return Array.isArray(running) ? running : running ? [running] : []; };
 let latest = null;                       // the one that the editor on this page started last
-export function starting(key, { forPicture = false } = {}) {
-  if (!forPicture) latest = key;
+const running = new Map();               // key -> who on this page runs it just now: that has not ended badly
+/** `by` is 'editor', 'picture' or 'replay': they do not know of each other. */
+export function starting(key, { by = 'editor' } = {}) {
+  if (by === 'editor') latest = key;
+  running.set(key, new Set(running.get(key)).add(by));
   store({ running: [...noted().filter(k => k !== key), key] });
 }
-export function wentWell(key = latest) { if (noted().includes(key)) store({ running: noted().filter(k => k !== key) }); }
-export const endedBadly = key => noted().includes(key);
+export function wentWell(key = latest, { by = 'editor' } = {}) {
+  running.get(key)?.delete(by);
+  if (running.get(key)?.size) return;                  // another one is still at it
+  running.delete(key);
+  if (noted().includes(key)) store({ running: noted().filter(k => k !== key) });
+}
+export const endedBadly = key => noted().includes(key) && !running.has(key);
 
 /** A name for the file: small letters, digits and _, as data/effects wants it. */
 export const fileName = name => (name.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 40).replace(/_+$/, '') || 'my_effect') + '.js';

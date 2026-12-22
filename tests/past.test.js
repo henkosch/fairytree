@@ -1,6 +1,7 @@
 /* Back and forward among what was on the screen. */
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { element } from './fake-page.js';
 import { minutes, openPast } from '../web/app/past.js';
 
 const step = (key, more = {}) => ({ key, ...more }), any = () => true;
@@ -76,14 +77,15 @@ test('minutes', () => assert.deepEqual([100, 59.6, 5, 0, -3, 3600].map(minutes),
 globalThis.localStorage ??= { getItem: () => null, setItem() {} };
 globalThis.document ??= { hidden: false, addEventListener() {}, documentElement: {} };
 globalThis.matchMedia ??= () => ({ matches: false, addEventListener() {} });
-const { isSaved, stepOf } = await import('../web/app/playing.js');
+const { isSaved, openPlaying, stepOf } = await import('../web/app/playing.js');
+const { keepChanges } = await import('../web/app/drafts.js');
 const { find, setOwn } = await import('../web/app/catalogue.js'), { NEW } = await import('../web/app/recipes.js');
 
 test('a recipe that is being written is one step by its name, a show by its id', () => {
   const recipe = (name, strength) => ({ id: NEW, params: { recipe: { id: NEW, name, layers: [{ block: 'background', strength }] } } });
   assert.equal(stepOf(recipe('Lake', 0.5)).key, stepOf(recipe('Lake', 0.9)).key);
   assert.notEqual(stepOf(recipe('Lake', 0.5)).key, stepOf(recipe('Fire', 0.5)).key);
-  assert.deepEqual(stepOf({ id: 'candles', params: { count: 9 } }), { key: 'candles', id: 'candles', params: { count: 9 } });
+  assert.deepEqual(stepOf({ id: 'candles', params: { count: 9 } }), { key: 'candles', id: 'candles', params: { count: 9 }, mine: false });
 });
 
 test('what was tuned and then saved is the same picture, and another one is not', () => {
@@ -94,4 +96,89 @@ test('what was tuned and then saved is the same picture, and another one is not'
   assert.equal(isSaved(step, { id: 'aurora', effect: find('aurora').effect, base: {}, params: {} }), false);
   setOwn({});
   assert.equal(isSaved(stepOf({ id: 'p-1', params: {} }), show('candles')), false, 'one that is gone');
+});
+
+// ------------------------------------------------------------- the two buttons
+/** A page around the buttons: what plays on its screen is `page.on`. `programs` says what becomes of each when it runs. */
+function pressed(t, programs = {}) {
+  t.mock.method(globalThis, 'setInterval', () => 0);
+  const parts = {}, tokens = { sessionStorage: { getItem: () => null, setItem() {} }, addEventListener() {} };
+  for (const [name, value] of Object.entries(tokens)) globalThis[name] ??= value;
+  for (const id of ['back', 'next', 'turning', 'turnsGroup', 'turnsLeft', 'turnsOff']) parts[id] = Object.assign(element('button'), { contains: () => false });
+  document.getElementById = id => parts[id];
+  const show = (id, params) => ({ id, effect: find(id).effect, base: {}, params });
+  const page = {
+    here: { id: null }, guest: null, told: [], said: [], state: { flashing: true, rotate: false, groups: [], show: {} }, cards: ['storm', 'snow'],
+    get on() { return page.guest ? page.guest.name?.() : page.here.id; },
+    choose(id, params = {}) { page.guest = null; page.here = show(id, params); page.told.push([id, params]); playing.note(); playing.draw(); },
+    run(name) { const step = { work: name, name, text: name }; page.guest = { name: () => name, step: () => step }; playing.note(); playing.draw(); },
+    async press(id) { parts[id].onclick(); await new Promise(r => setTimeout(r, 5)); },
+    says: id => parts[id].title,
+  };
+  const playing = openPlaying({
+    here: () => page.here, guest: () => page.guest, aside: () => null, state: () => page.state, inStep: () => true, wake() {}, view: { play() {} },
+    layout: async () => null, choosing: () => () => true, say: key => page.said.push(key), cards: () => page.cards,
+    async attempt(id, params) { page.choose(id, params); return true; }, async choose(id) { page.choose(id); },
+    borrow(guest) { page.guest = guest; playing.note(); }, leaveGuest() { page.guest = null; }, ended() { page.guest = null; playing.returned(); }, next: () => page.told.push('next'),
+  }, (key, values) => `${key} ${Object.values(values ?? {}).join()}`.trim(), async ({ work }) => (programs[work] ? { problem: programs[work] } : { effect: {}, close() {} }));
+  return { page, playing };
+}
+
+test('the colours somebody chose last are not lost on the way back', async t => {
+  const { page } = pressed(t), red = { count: 9 }, blue = { count: 20 };
+  const tuned = params => { keepChanges('candles', params); page.choose('candles', params); };
+  tuned(red); page.choose('aurora'); tuned(blue); page.choose('snow');
+  for (let i = 0; i < 3; i++) await page.press('back');
+  assert.deepEqual([page.here.id, page.here.params], ['candles', blue]);
+  // Those of a link or another phone are not kept here: they come back as they were.
+  page.choose('candles', { count: 5 }); page.choose('snow'); await page.press('back');
+  assert.deepEqual(page.here.params, { count: 5 });
+  keepChanges('candles', {});
+});
+
+test('a program that does not run after all: one stays, and nothing else goes on the tree', async t => {
+  const { page } = pressed(t, { Second: 'broken' });
+  page.choose('candles'); page.run('Second'); await page.press('back');
+  assert.equal(page.says('next'), 'playing.next_is Second');
+  page.told.length = 0;
+  await page.press('next');
+  assert.deepEqual([page.on, page.told, page.said], ['candles', [], ['playing.failed']]);
+  // Now that it is known the button says something else, and that is what one gets.
+  assert.notEqual(page.says('next'), 'playing.next_is Second');
+  await page.press('next');
+  assert.equal(page.on, 'storm');
+});
+
+test('while the editor shows nothing of its own, back leads to what was on last', async t => {
+  const { page, playing } = pressed(t);
+  page.choose('aurora'); page.choose('snow');
+  page.guest = { name: () => 'not started' }; playing.note(); playing.draw();
+  await page.press('back');
+  assert.equal(page.on, 'snow');
+  await page.press('back');
+  assert.equal(page.on, 'aurora');
+});
+
+test('nothing may flash from now on: a program that plays by itself is tried again, and ended', async t => {
+  const programs = {}, { page, playing } = pressed(t, programs);
+  page.choose('snow'); page.run('Party'); await page.press('back'); await page.press('next');
+  assert.ok(page.guest.passing && page.on === 'Party');
+  await playing.again(0);
+  assert.equal(page.on, 'Party', 'a harmless one goes on');
+  programs.Party = 'flashing';
+  await playing.again(0);
+  assert.deepEqual([page.on, page.said.at(-1)], ['snow', 'ui.no_flashing']);
+});
+
+test('a group without another one: no time left, and the next card instead', async t => {
+  const { page, playing } = pressed(t);
+  page.choose('snow');
+  page.state = { flashing: true, rotate: true, next_s: null, group: 'g', groups: [{ id: 'g', name: 'G', shows: ['snow'] }], show: { id: 'snow' } };
+  playing.draw(); page.told.length = 0;
+  await page.press('next');
+  assert.equal(page.on, 'storm');
+  page.state = { ...page.state, next_s: 90 }; playing.draw();
+  assert.equal(page.says('next'), 'playing.next_turn');
+  await page.press('next');
+  assert.equal(page.told.at(-1), 'next');
 });
