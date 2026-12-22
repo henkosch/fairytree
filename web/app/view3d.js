@@ -106,7 +106,8 @@ export function createView(box) {
     thin();
     last?.();
   }
-  // The fir before stands until the new one has grown. What grows behind it is
+  // The fir before stands until the new one has grown; the very first one comes
+  // out of the dark as a whole, too, not from the bottom up. What grows is
   // handed to the graphics card already, piece by piece, but none of it is drawn.
   let standing = [], growing = [];
   function add(geometry, material) {
@@ -117,15 +118,16 @@ export function createView(box) {
   function fell(meshes) { for (const m of meshes) { m.parent.remove(m); m.geometry.dispose(); } }
   function grownUp() {
     const next = coming;
-    if (next) { fade(); putUp(next); box.classList.remove('growing'); }
+    fade();
+    if (next) { putUp(next); box.classList.remove('growing'); }
     fell(standing); standing = growing; growing = [];
     thin();
     next?.play?.();
   }
   function thin() {
-    const drawn = g => (g.attributes.nearW ? 3 * Math.ceil(g.attributes.position.count / 3 * share) : Infinity), behind = coming || standing.length;
+    const drawn = g => (g.attributes.nearW ? 3 * Math.ceil(g.attributes.position.count / 3 * share) : Infinity);
     for (const m of standing) m.geometry.setDrawRange(0, drawn(m.geometry));
-    for (const m of growing) m.geometry.setDrawRange(0, behind ? 0 : drawn(m.geometry));
+    for (const m of growing) m.geometry.setDrawRange(0, 0);
     moved = true;
   }
 
