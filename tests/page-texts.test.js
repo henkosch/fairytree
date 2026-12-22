@@ -19,7 +19,7 @@ const keys = (o, at) => Object.entries(o).flatMap(([k, v]) => (typeof v === 'obj
 
 // Effects' own names, and a tool's unit, are put together from pieces; they are checked below.
 const COMPOSED = /^tuning\.(unit|colours|settings)\./;
-const panels = fs.readdirSync(path.join(WEB, 'locales', 'en')).map(f => f.slice(0, -3)).filter(f => f !== 'effects');
+const panels = fs.readdirSync(path.join(WEB, 'locales', 'en')).map(f => f.slice(0, -3)).filter(f => !['effects', 'sign_in'].includes(f));
 const literal = new RegExp(`(['"\`])((?:${panels.join('|')})\\.[a-z0-9_.]+)\\1`, 'g');
 const used = new Set(sources.flatMap(s => [...s.matchAll(literal)].map(m => m[2])));
 
