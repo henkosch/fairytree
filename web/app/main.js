@@ -303,11 +303,11 @@ function redraw() {
   // Only a server that has no lights yet says so.
   $('offer').hidden = !connection.can.setup || state?.set_up !== false || memory.get('setupLater');
 
-  const every = shows(), waiting = memory.get('drafts').length > 0, hasOwn = waiting || every.some(show => show.name), kept = memory.get('mood'), mood = kept === 'own' && !hasOwn ? '' : kept, onlyFavourites = memory.get('onlyFavourites');
+  const every = shows(), waiting = memory.get('drafts').length > 0, hasOwn = waiting || every.some(show => show.name), kept = memory.get('mood'), onlyFavourites = memory.get('onlyFavourites'), mood = onlyFavourites || (kept === 'own' && !hasOwn) ? '' : kept;
   // The last one was deleted: the next one should not bring the filter back.
   if (state && kept !== mood) memory.set({ mood });
   $('moods').querySelector('[data-mood=own]').hidden = !hasOwn;
-  for (const b of $('moods').children) b.setAttribute('aria-pressed', b.dataset.mood === mood && !(onlyFavourites && !mood));
+  for (const b of $('moods').children) b.setAttribute('aria-pressed', b.dataset.mood === mood && !onlyFavourites);
   $('favourites').setAttribute('aria-pressed', onlyFavourites);
   $('groups').hidden = !onlyFavourites || !group;
   // Trees that take turns would not stay in step.
@@ -562,8 +562,9 @@ function wire() {
   $('sharedClose').onclick = () => { $('shared').hidden = true; };
   $('together').onclick = () => playTogether(true);
   $('only').onclick = () => playTogether(false);
-  $('moods').onclick = e => { const b = e.target.closest('button'); if (b) { memory.set({ mood: b.dataset.mood, ...(!b.dataset.mood && { onlyFavourites: false }) }); redraw(); } };       // "All" means all
-  $('favourites').onclick = () => { memory.set({ onlyFavourites: !memory.get('onlyFavourites') }); redraw(); };
+  // Favourites are one of the choices, not a second filter on top: whoever looks through them would find the others empty.
+  $('moods').onclick = e => { const b = e.target.closest('button'); if (b) { memory.set({ mood: b.dataset.mood, onlyFavourites: false }); redraw(); } };
+  $('favourites').onclick = () => { memory.set({ mood: '', onlyFavourites: true }); redraw(); };
   $('groups').onclick = e => { const b = e.target.closest('button'); if (b) { memory.set({ group: b.value }); redraw(); } };
   $('rotate').onclick = () => { const on = $('rotate').getAttribute('aria-checked') !== 'true', { id } = chosenGroup(); keep(send(to => to.rotate(on, id))); };
   $('menuButton').onclick = () => toggleMenu($('menu').hidden);
