@@ -15,7 +15,7 @@ Open the page in the browser of any phone or computer on the same network, at `h
 - **The tree in 3D** shows what the real tree is playing. Drag to turn it, use the wheel or two fingers to zoom. On a phone it stays at the top, on a wide screen at the left.
 - **Buttons on the picture:** record a video, pause, full screen. Pause only stops the tree on the screen, not the real one.
 - **On and Brightness** apply to the whole tree. Changes fade softly.
-- **Filters:** All, Calm, Party, Night and Favourites.
+- **Filters:** All, Calm, Party, Night and Favourites. As soon as you have effects or versions of your own, **Own** shows only those.
 - **Cards:** every effect has a short video and a description.
 - **The menu** (three lines) holds everything else. The language is chosen beside it.
 
@@ -111,21 +111,32 @@ Measuring needs a free program, [ffmpeg](https://ffmpeg.org). In detail: [Measur
 
 ## Effect lab
 
-![The effect lab with four layers, the settings of one open](pictures/guide-lab.jpg)
+![The effect lab: on the left the list My effects, on the right an effect with its layers](pictures/guide-lab.jpg)
 
 The **Effect lab** makes effects without programming. An effect consists of layers that lie on top of each other.
 
-- **Start** empty, from a finished effect, or at random (**Surprise me**).
+The lab opens with the list **My effects**. It holds everything you made here, the one you worked on last at the top.
+
+- **New effect:** empty, at random (**Surprise me**), or **From a template**. Templates are ready effects; they stay as they are, you change a copy.
+- **Go on with one:** tap it. The link **My effects** at the top, or the back button of the browser, leads back to the list.
+- **Copy and delete:** the two buttons beside every effect. Deleting asks once more.
+- **Not saved:** nothing is lost when you leave. What is not saved yet is in the list of this browser only; what is saved is there on every phone.
+
+Inside an effect:
+
 - **Add a layer:** there are fifteen building blocks, such as background, bands, rings, snow, candles, sparkles and beat.
 - **Settings of a layer:** colours, speed, size, strength, and how it mixes with those below. With **Mask**, the layers below show only where this one is lit.
-- **Order:** drag the layers. The eye hides a layer for the moment.
-- **Save:** the effect gets its own card.
+- **Order:** drag a layer by the dots at its left.
+- **Hide or delete:** the eye hides a layer for the moment, the bin deletes it. **Undo** brings it back.
+- **Save:** the effect gets its own card on the page, under the filter **Own**. **Rename**, **Save a copy** and **Save as a file** are under **More**.
+
+When an effect of your own is playing, **Colours and tempo** opens it in the lab.
 
 Tip: two to four layers are usually enough. A dark background at the bottom, a moving layer above it, a few sparkles on top.
 
 ## Effect editor
 
-The **Effect editor** is for those who want to program, in JavaScript. The effect shows on the 3D tree at once, and there are examples and an introduction step by step. A finished effect can be downloaded as a file; put into the folder `data/effects` of the program, it plays on the real tree too. In detail: [Your own effects](effects.md).
+The **Effect editor** is for those who want to program, in JavaScript. The effect shows on the 3D tree at once, and there are examples and an introduction step by step. What you wrote is in the list **My effects** here too; the browser keeps it. A finished effect can be downloaded as a file; put into the folder `data/effects` of the program, it plays on the real tree too. In detail: [Your own effects](effects.md).
 
 ## Flashing effects
 
