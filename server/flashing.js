@@ -10,13 +10,14 @@ const SECONDS = 30, SECONDS_TUNING = 15;
 export function openFlashing(book) {
   let busy = null, lately = {};
   return {
-    /** Measures the profiles nobody has measured yet, one after the other. */
+    /** Measures the profiles and recipes nobody has measured yet, one after the other. */
     measure() {
       return busy ??= (async () => {
-        for (let p; (p = book.profiles().find(x => x.flashes === undefined));) {
+        for (let next; (next = book.unmeasured());) {
+          const { entry, effect, params } = next;
           let result = false;
-          try { result = await flashes(p.effect, p.params, SECONDS); } catch (e) { log('not measured:', p.id, e.message); result = true; }
-          book.measured(p, result);
+          try { result = await flashes(effect, params, SECONDS); } catch (e) { log('not measured:', entry.id, e.message); result = true; }
+          book.measured(entry, result);
         }
       })().catch(e => log('not measured:', e.message)).finally(() => { busy = null; });
     },

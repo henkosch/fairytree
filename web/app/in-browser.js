@@ -12,12 +12,13 @@ const TURN_S = [120, 180];
 const FIRST = { id: 'old_lights', params: {} };
 
 export function inBrowser() {
-  const kept = remembered('magic-fairy-tree-demo', { show: FIRST, last: FIRST, groups: { groups: [], rotate: false }, profiles: [], brightness: 100, flashing: true });
-  setOwn({ profiles: kept.get('profiles') });
-  const book = openBook({ groups: kept.get('groups'), profiles: kept.get('profiles') }, { find, shows, save(what) {
+  const kept = remembered('magic-fairy-tree-demo', { show: FIRST, last: FIRST, groups: { groups: [], rotate: false }, profiles: [], recipes: [], brightness: 100, flashing: true });
+  const own = () => ({ profiles: kept.get('profiles'), recipes: kept.get('recipes') });
+  setOwn(own());
+  const book = openBook({ groups: kept.get('groups'), ...own() }, { find, shows, save(what) {
     if (what === 'groups') return kept.set({ groups: book.kept() });
-    setOwn({ profiles: book.profiles() });
-    kept.set({ profiles: book.profiles() });
+    kept.set({ [what]: book[what]() });
+    setOwn(own());
   } });
   // A visit always starts with something to see.
   if (!find(kept.get('show').id)) kept.set({ show: find(kept.get('last').id) ? kept.get('last') : FIRST });
@@ -27,7 +28,7 @@ export function inBrowser() {
   const state = () => ({
     show: { ...kept.get('show'), seconds: (Date.now() - since) / 1000 },
     brightness: kept.get('brightness'), flashing: kept.get('flashing'),
-    favourites: book.group().shows, groups: book.groups(), profiles: book.profiles(),
+    favourites: book.group().shows, groups: book.groups(), profiles: book.profiles(), recipes: book.recipes(),
     rotate: book.rotation().on, group: book.rotation().group,
     next_s: book.rotation().on ? Math.max(0, Math.round((next - Date.now()) / 1000)) : null,
     timetable: null, players: false, password: false, strings: [], clips: {}, answers: true,
@@ -53,12 +54,12 @@ export function inBrowser() {
     }, wait);
   }
   const refuse = reason => { throw Object.assign(new Error(reason), { reason }); };
-  /** Profiles are measured one after the other, without holding up the picture. */
+  /** Profiles and recipes are measured one after the other, without holding up the picture. */
   let measuring = null;
   const measure = () => (measuring ??= (async () => {
-    for (let p; (p = book.profiles().find(x => x.flashes === undefined));) {
-      const of = find(p.id);
-      book.measured(p, of ? await flashes(of.effect, of.params) : false);
+    for (let next; (next = book.unmeasured());) {
+      const of = find(next.entry.id);
+      book.measured(next.entry, of ? await flashes(of.effect, of.params) : false);
       if (!allowed(kept.get('show').id) && kept.get('show').id !== null) play(shows().find(s => !s.flashes).id);
       changed();
     }
@@ -98,6 +99,12 @@ export function inBrowser() {
       else if (on?.effect === now.effect && same(settings, settingsOf(now))) kept.set({ show: { id: saved, params: {} } });
       measure();
       changed();
+      return saved;
+    },
+    async saveRecipe(recipe) {
+      const saved = book.saveRecipe(recipe) ?? refuse('recipe');
+      kept.set({ show: { id: saved, params: {} } });          // it is what plays, under its own id from now on
+      measure(); changed();
       return saved;
     },
     async saveGroup(group) { const saved = book.saveGroup(group) ?? refuse('name'); changed(); return saved; },

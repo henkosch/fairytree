@@ -1,5 +1,5 @@
 /* The effects as cards: a short video, a title, a story and a star. Profiles
- * stand after the effect they come from.
+ * stand after the effect they come from, own recipes come first. What has no video is drawn.
  */
 import { drawing } from './drawn.js';
 import { titleOf } from './names.js';
@@ -109,9 +109,9 @@ export function createCards(box, { act, clipOf, t }) {
     return shown;
   }
   function label(id) {
-    const { show, name, story, flash, star } = cards.get(id), title = titleOf(id), of = show.effect.id;
+    const { show, name, story, flash, star } = cards.get(id), { effect } = show, title = titleOf(id), of = effect.id;
     name.textContent = title;
-    story.textContent = show.name ? t('profiles.from', { title: titleOf(of) }) : t(`effects.${of}.story`);
+    story.textContent = show.name && effect.defaults.recipe ? t('ui.own_effect') : show.name ? t('profiles.from', { title: titleOf(of) }) : t(`effects.${of}.story`);
     flash.textContent = show.flashes ? t('ui.flashes') : '';
     star.setAttribute('aria-label', t('ui.favourite', { title }));
   }

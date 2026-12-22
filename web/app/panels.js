@@ -5,6 +5,7 @@
  */
 const PANELS = [
   { id: 'setup', needs: 'setup' },
+  { id: 'lab' },
   { id: 'timetable', needs: 'timetable' },
   { id: 'groups' },
   { id: 'flashing' },

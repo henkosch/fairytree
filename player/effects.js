@@ -20,7 +20,7 @@ registerHooks({
 });
 
 let effects = [], draw = null, layout = null, catalogue = null, flashing = null;
-let own = {};                            // the owner's profiles
+let own = {};                            // the owner's profiles and recipes
 let loading = Promise.resolve();         // one at a time: they share the version number
 /** Loads everything afresh, on the tree of that layout (without one: on the living-room tree). */
 export function load(onLayout = layout) {
@@ -42,7 +42,7 @@ export const find = id => catalogue.find(id);
 export const shows = () => catalogue.shows();
 export const isMeasuring = id => catalogue.isMeasuring(id);
 /** Resolves to whether an effect flashes with these settings (web/app/flashing.js). */
-export const flashes = (id, params, seconds) => flashing.flashes(effects.find(e => e.id === id), params, seconds);
+export const flashes = (id, params, seconds) => flashing.flashes(catalogue.find(id).effect, params, seconds);
 
 export const names = () => effects.map(e => e.id);
 export const isEffect = id => effects.some(e => e.id === id);
@@ -50,7 +50,7 @@ export const isEffect = id => effects.some(e => e.id === id);
 export const pointsOf = n => draw.strings()[n - 1]?.length ?? 0;
 /** Draws an effect on string n: a function of the seconds since it started. */
 export function drawing(id, params, n) {
-  const effect = effects.find(e => e.id === id);
+  const effect = catalogue.find(id)?.effect;
   if (!effect) throw new Error('no effect ' + id);
   return pointsOf(n) ? draw.drawer(effect, params, n) : () => [];
 }

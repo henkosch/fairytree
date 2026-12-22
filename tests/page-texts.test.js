@@ -18,7 +18,8 @@ const texts = async (language, file) => (await import(`../web/locales/${language
 const keys = (o, at) => Object.entries(o).flatMap(([k, v]) => (typeof v === 'object' ? keys(v, `${at}.${k}`) : [`${at}.${k}`]));
 
 // Effects' own names, and a tool's unit, are put together from pieces; they are checked below.
-const COMPOSED = /^tuning\.(unit|colours|settings)\./;
+// The lab's are checked in lab.test.js.
+const COMPOSED = /^(tuning\.(unit|colours|settings)|lab\.(blocks|settings|options|blends|problems|palettes))\./;
 const panels = fs.readdirSync(path.join(WEB, 'locales', 'en')).map(f => f.slice(0, -3)).filter(f => !['effects', 'sign_in'].includes(f));
 const literal = new RegExp(`(['"\`])((?:${panels.join('|')})\\.[a-z0-9_.]+)\\1`, 'g');
 const used = new Set(sources.flatMap(s => [...s.matchAll(literal)].map(m => m[2])));

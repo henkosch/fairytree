@@ -17,7 +17,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { keep } from './player/keeper.js';
-import { find, isEffect, isMeasuring, load, onEdit, setOwn, shows } from './player/effects.js';
+import { find, isMeasuring, load, onEdit, setOwn, shows } from './player/effects.js';
 import { goFirst } from './player/priority.js';
 import { clipsOf, dropClip, saveClip } from './server/clips.js';
 import { openFlashing } from './server/flashing.js';
@@ -49,11 +49,12 @@ if (!options.data) takeOver(store, HERE);
 
 goFirst();
 await load();
-setOwn({ profiles: store.read('profiles') });
-const book = openBook({ groups: store.read('favourites'), profiles: store.read('profiles') }, { find, shows, save(what) {
+const own = { profiles: store.read('profiles'), recipes: store.read('recipes') };
+setOwn(own);
+const book = openBook({ groups: store.read('favourites'), ...own }, { find, shows, save(what) {
   if (what === 'groups') return store.write('favourites', book.kept());
-  setOwn({ profiles: book.profiles() });
-  store.write('profiles', book.profiles());
+  setOwn({ profiles: book.profiles(), recipes: book.recipes() });
+  store.write(what, book[what]());
 } });
 const show = openShow(store, find);
 const lights = openLights(store);
@@ -70,7 +71,7 @@ keepPrivate();
 let tree = null;
 const state = () => ({
   version: VERSION, set_up: setUp, show: show.get(), shown_s: show.seconds(), brightness: lights.brightness(), flashing: lights.flashing(),
-  favourites: book.group().shows, groups: book.groups(), profiles: book.profiles(), ...program.state(), players: PLAYERS, password: !!store.read('settings').password,
+  favourites: book.group().shows, groups: book.groups(), profiles: book.profiles(), recipes: book.recipes(), ...program.state(), players: PLAYERS, password: !!store.read('settings').password,
   strings: tree ? tree.state() : [], clips: ownClips(),
 });
 
@@ -92,7 +93,7 @@ const setup = await openSetup({
 });
 
 /** Profiles and recipes: shows of the owner's own, whose clips stay in the data folder. */
-const ownIds = () => [...book.profiles(), ...store.read('recipes')].map(x => x.id);
+const ownIds = () => [...book.profiles(), ...book.recipes()].map(x => x.id);
 const isOwn = id => ownIds().includes(id);
 /** Which of them have a clip. */
 const ownClips = () => { const ids = ownIds(); return ids.length ? clipsOf(ids, store.folder('clips')) : {}; };
@@ -161,6 +162,15 @@ const API = {
     flashing.measure();
     send(res, 200, { ...state(), saved: id });
   }),
+  'POST recipe': (req, res) => jsonBody(req, res, recipe => {
+    const before = show.playing()?.settings.recipe, id = book.saveRecipe(recipe);
+    if (!id) return send(res, 400, { error: 'not a good recipe' });
+    log('recipe', id, 'saved');
+    // The tree shows just this already: it goes on under its own id.
+    if (before && same(before.layers, find(id).params.recipe.layers)) show.rename(id);
+    flashing.measure();
+    send(res, 200, { ...state(), saved: id });
+  }),
   'POST remove': (req, res) => jsonBody(req, res, ({ id }) => {
     const before = show.playing(), plays = show.get().id === id;
     if (!book.remove(id)) return send(res, 400, { error: 'nothing to remove' });
@@ -187,7 +197,7 @@ const API = {
   'POST clip': (req, res, url) => {
     const id = url.searchParams.get('id') || '';
     if (isOwn(id) && FILE_NAME.test(id)) return saveClip(req, res, id, store.folder('clips'));
-    if (!isEffect(id)) return send(res, 400, { error: 'unknown effect' });
+    if (!find(id)) return send(res, 400, { error: 'unknown effect' });
     // The clips that come with the program are filmed by its developers (tools/record-clips.js).
     if (!options.film) return send(res, 403, { error: 'start the server with --film for that' });
     return saveClip(req, res, id, path.join(WEB, 'clips'));

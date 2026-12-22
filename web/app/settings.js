@@ -1,6 +1,9 @@
 /* An effect's settings: what range makes sense, what was changed, and the
  * tempo, which most effects spread over many of their numbers.
  */
+import { checkRecipe } from '../effects/lib/recipe.js';
+import { packRecipe, unpackRecipe } from './recipes.js';
+
 export const isColour = v => Array.isArray(v) && v.length === 3 && v.every(Number.isFinite);
 const isSeed = key => /(^|_)seed$/.test(key);
 export const seeds = defaults => Object.keys(defaults).filter(isSeed);
@@ -29,7 +32,8 @@ export function tidy(params, defaults, own = defaults) {
   const out = {};
   for (const [key, v] of Object.entries(params || {})) {
     const own = Object.hasOwn(defaults, key) ? defaults[key] : undefined;
-    if (isColour(own) && isColour(v)) out[key] = v.map(c => clamp(Math.round(c), 0, 255));
+    if (key === 'recipe' && own) { const { recipe } = checkRecipe(v); if (recipe) out.recipe = recipe; }
+    else if (isColour(own) && isColour(v)) out[key] = v.map(c => clamp(Math.round(c), 0, 255));
     else if (Number.isFinite(own) && Number.isFinite(v)) {
       if (isSeed(key)) { out[key] = clamp(Math.round(v), 0, 1e6); continue; }
       const { min, max } = limits(key, own); out[key] = clamp(v, min, max);
@@ -76,12 +80,12 @@ export const fromHex = h => unhex(h.replace('#', ''));
 
 /** A show as the end of an address: show=aurora_3d&mint=00ff88&fold_s=4.2, and
  * with a name if it is a profile, which nobody else has. */
-export const toLink = (id, params, name) => new URLSearchParams({ show: id, ...(name && { name }), ...Object.fromEntries(Object.entries(params).map(([k, v]) => [k, isColour(v) ? hex(v) : round(v)])) }).toString();
+export const toLink = (id, params, name) => new URLSearchParams({ show: id, ...(name && { name }), ...Object.fromEntries(Object.entries(params).map(([k, v]) => [k, k === 'recipe' ? packRecipe(v) : isColour(v) ? hex(v) : round(v)])) }).toString();
 /** Reads it back: { id, name, for }, or null. What does not fit the effect is left out by tidy(). */
 export function fromLink(hash) {
   const said = new URLSearchParams(hash.replace(/^#/, '')), id = said.get('show');
   if (!id) return null;
   const params = {};
-  for (const [k, v] of said) if (k !== 'show' && k !== 'name') params[k] = /^[0-9a-f]{6}$/i.test(v) ? { colour: unhex(v), number: Number(v) } : { number: parseFloat(v) };
+  for (const [k, v] of said) if (k !== 'show' && k !== 'name') params[k] = k === 'recipe' ? { number: unpackRecipe(v) } : /^[0-9a-f]{6}$/i.test(v) ? { colour: unhex(v), number: Number(v) } : { number: parseFloat(v) };
   return { id, name: (said.get('name') || '').trim().slice(0, 60) || undefined, for: defaults => tidy(Object.fromEntries(Object.entries(params).map(([k, v]) => [k, isColour(defaults[k]) ? v.colour : v.number])), defaults) };
 }

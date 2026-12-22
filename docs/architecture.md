@@ -10,7 +10,7 @@ The map for everybody who changes the code. If the code and this page disagree, 
 | `web/app/` | The page's modules: 3D view (`view3d.js`, `tree3d/`), cards, tuning, language, connection |
 | `web/vendor/` | The two things made by others: the 3D library and the fonts, with their licences |
 | `web/app/panels/` | Larger tools that open inside the page: setup, scan, groups, timetable, lab |
-| `web/effects/` | The effects, one file per family, and their shared tools in `lib/` |
+| `web/effects/` | The effects, one file per family, and their shared tools in `lib/`; the lab's building blocks in `blocks/`, effects made of them in `recipes/` |
 | `web/trees/` | Ready-made layouts, and the generator of natural-looking trees |
 | `web/locales/<language>/` | Every text a person reads |
 | `player/` | Plays on the real tree: one process per string, supervised |
@@ -82,8 +82,47 @@ Everything playable has an id: a built-in effect (`candles`), a profile (`p-...`
 
 - Profile: `{ id, name, effect, params, flashes }`, with only the changed parameters. What does not fit the effect any more is ignored. `flashes` is measured after saving; until then a profile counts as flashing if its effect does or if it is faster.
 - What is tuned on top of a show is told as changes to the show's own settings: for a profile, to the profile.
-- `web/app/book.js` has the rules for changing profiles and groups, for the server and the browser alike.
-- Recipe: `{ id, name, layers: [...] }`. Data, not a program, so it is safe to take from anybody.
+- `web/app/book.js` has the rules for changing profiles, recipes and groups, for the server and the browser alike.
+- Recipe: `{ id, name, mood, layers: [...] }`. Data, not a program, so it is safe to take from anybody. Next chapter.
+
+## Recipe: an effect made of layers
+
+```js
+{ id: 'r-lake', name: 'My lake', mood: 'calm', layers: [
+  { block: 'background', colors: ['#001e78', '#005064'], strength: 0.3 },
+  { block: 'rings', blend: 'add', rims: 2, size: 1.5 },
+] }
+```
+
+The first layer is the lowest. A layer names a building block; what it leaves out has its usual value. Besides the block's own settings every layer has:
+
+| Setting | Meaning |
+|---|---|
+| `blend` | how it meets the layers below: `add` its light, `cover` them where it shines, `multiply` them like coloured glass, or `mask`: they show only where it shines. The lowest layer in sight is always added |
+| `strength` | 0 to 1 |
+| `seed` | 1 to 9999: the same, arranged another way. Left out, it is the layer's place in the list |
+| `hidden` | `true`: kept, but not drawn |
+
+`mood: 'night'` keeps the whole effect dim, whatever the layers add up to.
+
+- `name` is text somebody typed, perhaps a stranger. `cleanName` takes out what is invisible or turns the text around, but it is never HTML: show it with `textContent`.
+- Only one layer can be a `beat`, at most 116 a minute, and what else comes and goes over the whole tree does so slowly enough: no recipe flashes more than three times a second. Whether an own one counts as flashing for somebody who wants none is measured after saving, as for a profile.
+
+| Function | Where | What for |
+|---|---|---|
+| `checkRecipe(anything)` | `web/effects/lib/recipe.js` | returns `{ recipe, problems }`: a clean, complete copy, or null and what is wrong (texts: `lab.problems`). Takes an object or its JSON text. Everything that comes from outside goes through it |
+| `fromRecipe(recipe)` | `web/effects/lib/layers.js` | an ordinary effect, ready to draw. Its only parameter is `recipe`, so the lab changes it while it plays. A bad recipe is an error here, never while drawing |
+| `BLOCKS`, `settingsOf(block)`, `newLayer(block, seed)`, `MOODS`, `LIMITS` | `web/effects/blocks/index.js`, `web/effects/lib/recipe.js` | what an editor needs: the blocks, and every setting of a layer as data (`web/effects/blocks/settings.js`) to draw a control from |
+| `RECIPES` | `web/effects/recipes/index.js` | the ready recipes. Texts: `web/locales/<language>/effects.js`, under the id |
+| `surprise(seed, name)` | `web/effects/recipes/surprise.js` | a random recipe in good taste, always the same one for the same seed |
+
+How recipes become shows (`web/app/recipes.js`):
+
+- A ready recipe is an effect like any other. An own one is played by the effect `r-new`, whose parameter `recipe` holds it; so a player needs to know nothing about own recipes. What the lab works on is `r-new`, or a saved recipe, tuned with another `recipe`.
+- `recipes.json` holds them in short form (`compactRecipe`): what is left out has its usual value. A new one gets its id from the server or the browser that keeps it, never from the file or link it came from, so ours cannot be replaced.
+- In a link the recipe is one word: `#show=r-new&recipe=...`. It is checked like everything from outside.
+
+A building block is a file in `web/effects/blocks/`: `{ id, blend, strength, settings, paint(t, s, on) }`. It paints the light of one layer on the canvas `on` (`web/effects/blocks/canvas.js`), and must stay smooth over the whole range of its settings. Its texts are in `web/locales/<language>/lab.js`.
 
 ## Driver: one kind of lights
 
@@ -168,7 +207,7 @@ The page never calls `fetch` for its data. `web/app/connection.js` returns an ob
 | `show(id, params)` | plays a show; the one that is on takes over the new parameters where it is. Only the newest choice is sent, and it waits while the server does not answer |
 | `lights({ on, brightness, flashing })` | any of them |
 | `favourite(id, on, group)`, `rotate(on, group)` | without a group: the favourites |
-| `saveProfile(profile)`, `saveGroup(group)`, `remove(id)` | without an `id` a new one; the state then tells its id as `saved` |
+| `saveProfile(profile)`, `saveRecipe(recipe)`, `saveGroup(group)`, `remove(id)` | without an `id` a new one; the state then tells its id as `saved` |
 | `timetable({ on, slots, follow })` | any of them |
 | `layout()` | the tree's own layout, or null: then the page draws the living-room tree |
 | `saveClip(id, video)` | hands over a recorded video, webm or mp4 |
@@ -195,7 +234,8 @@ What the server answers. Bodies and answers are JSON (a body needs `Content-Type
 | `POST /api/rotate` | `{ on, group }` | the state. On: every 2-3 minutes another show of the group, never one of the last few |
 | `POST /api/group` | `{ id, name, shows }` | the state, and `saved`: its id. Without `id` a new group; otherwise what is given is changed |
 | `POST /api/profile` | `{ id, name, effect, params }` | the state, and `saved`: its id. Without `id` a new profile; otherwise what is given is changed. `params` counts from the effect's own settings. If the tree shows just this, it goes on as the profile |
-| `POST /api/remove` | `{ id }` | the state. Removes a profile, also from all groups, or a group. A removed profile that plays goes on as its effect with the same settings |
+| `POST /api/recipe` | `{ id, name, mood, layers }` | the state, and `saved`: its id. Without the `id` of an own recipe it is a new one. If the tree shows just these layers, it goes on as the recipe. 400 if `checkRecipe` refuses it |
+| `POST /api/remove` | `{ id }` | the state. Removes a profile or recipe, also from all groups, or a group. A removed profile that plays goes on as its effect with the same settings, a recipe as `r-new` |
 | `POST /api/timetable` | `{ on, slots, follow }`, any of them | the state. The slot of this moment starts at once if it is another one now. `follow: true`: back to the timetable |
 | `POST /api/clip?id=...` | the recorded video, at most 50 MB | `{ ok: true }`. The clip of a profile goes when the profile gets other settings. The clip of a profile or recipe is at `own-clips/ID.mp4` and `own-clips/ID.jpg`, relative to the page. Clips of the built-in effects go to `web/clips`, and only if the server was started with `--film` (`npm run clips`) |
 | `POST /api/password` | `{ password }`, or `null` for none | the state. Signs out everybody but who asked |
@@ -217,6 +257,7 @@ What the server answers. Bodies and answers are JSON (a body needs `Content-Type
   favourites: ['candles', 'aurora'],     // the shows of the first group
   groups: [{ id: 'favourites', name: '', shows: ['candles', 'aurora'] }],   // no name: one of ours, the page has a text for it
   profiles: [{ id: 'p-1', name: 'Blue candles', effect: 'candles', params: {}, flashes: false }],
+  recipes: [{ id: 'r-1', name: 'My lake', mood: 'calm', layers: [{ block: 'rings', size: 1.5 }], flashes: false }],
   rotate: true, group: 'favourites',     // whether a group takes turns now, and which
   next_s: 95,                    // seconds until the next one; null when it does not rotate
   timetable: {                   // null in the browser form

@@ -47,6 +47,35 @@ test('starts with nothing, plays, does what it is asked, and goes on after a cra
   await stop(second.server);
 });
 
+test('an effect of the lab plays before it is saved, and after a restart', { timeout: 120000 }, async () => {
+  const first = await start(), { post } = first, recipe = { name: 'Lab', mood: 'night', layers: [{ block: 'rings', size: 1.5 }] };
+  await first.playing();
+  const drafted = await post('show', { id: 'r-new', params: { recipe: { ...recipe, id: 'r-new' } } });
+  assert.equal(drafted.show.params.recipe.layers[0].size, 1.5);
+  assert.deepEqual((await post('show', { id: 'r-new', params: { recipe: { layers: [{ block: 'evil' }] } } })).show.params, {}, 'only a good one gets in');
+  await post('show', { id: 'r-new', params: { recipe: { ...recipe, id: 'r-new' } } });
+  const nested = '['.repeat(40000) + ']'.repeat(40000);
+  for (const recipe of [nested, `{"layers":${nested}}`, `{"layers":[{"block":"rings","size":${nested}}]}`]) {
+    assert.ok((await post('show', `{"id":"r-new","params":{"recipe":${recipe}}}`)).status <= 400);
+    assert.equal((await first.state()).show.id, 'r-new', 'and the state can still be told');
+  }
+  await post('show', { id: 'r-new', params: { recipe: { ...recipe, id: 'r-new' } } });
+  const { saved, show, recipes } = await post('recipe', { ...recipe, id: 'r-hearth' });
+  assert.ok(saved !== 'r-hearth' && show.id === saved && Object.keys(show.params).length === 0, 'the picture goes on under an id of its own');
+  assert.deepEqual(recipes, [{ id: saved, ...recipe }]);
+  assert.equal((await post('recipe', { ...recipe, layers: [] })).status, 400);
+  assert.ok((await post('favourite', { id: saved, on: true })).favourites.includes(saved));
+  await first.playing();
+  assert.doesNotMatch(first.said(), /cannot play/);
+  await stop(first.server);
+  const again = await start('--no-players'), state = await again.state();
+  assert.deepEqual([state.show.id, state.recipes[0].name, state.favourites.includes(saved)], [saved, 'Lab', true]);
+  const gone = await again.post('remove', { id: saved });
+  assert.deepEqual([gone.show.id, gone.show.params.recipe.name, gone.recipes, gone.favourites.includes(saved)], ['r-new', 'Lab', [], false]);
+  await again.post('show', { id: 'candles' });
+  await stop(again.server);
+});
+
 test('profiles, groups, brightness and the timetable, for everybody and over a restart', { timeout: 120000 }, async () => {
   const first = await start(), { post } = first;
   await first.playing();

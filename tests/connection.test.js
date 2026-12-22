@@ -8,7 +8,7 @@ globalThis.document = { hidden: false, addEventListener(what, then) { this.look 
 const { connect } = await import('../web/app/connection.js');
 const { find, shows } = await import('../web/app/catalogue.js');
 
-const METHODS = ['can', 'favourite', 'layout', 'lights', 'remove', 'rotate', 'saveClip', 'saveGroup', 'saveProfile', 'show', 'signOut', 'timetable', 'watch'];
+const METHODS = ['can', 'favourite', 'layout', 'lights', 'remove', 'rotate', 'saveClip', 'saveGroup', 'saveProfile', 'saveRecipe', 'show', 'signOut', 'timetable', 'watch'];
 const at = address => { globalThis.location = new URL(address); };
 const noFetch = () => { throw new Error('asked for something'); };
 
@@ -78,6 +78,22 @@ test('in the browser: profiles, groups and brightness, without a server', async 
   await connection.lights({ on: false });
   (await connect()).watch(s => { state = s; });
   assert.notEqual(state.show.id, null, 'a visit starts with something to see');
+});
+
+test('in the browser: an effect of the lab is played, saved, changed and removed', async () => {
+  const connection = await connect(), recipe = { name: 'My lake', mood: 'calm', layers: [{ block: 'rings', size: 1.5 }] }; let state;
+  await connection.lights({ flashing: true });
+  connection.watch(s => { state = s; });
+  await connection.show('r-new', { recipe: { ...recipe, id: 'r-new' } });
+  const saved = await connection.saveRecipe({ ...recipe, id: 'r-hearth' });
+  assert.notEqual(saved, 'r-hearth', 'ours cannot be replaced');
+  assert.deepEqual([state.show.id, state.show.params, find(saved).name, find(saved).effect.mood, shows()[0].id], [saved, {}, 'My lake', 'calm', saved]);
+  await connection.favourite(saved, true);
+  assert.equal(await connection.saveRecipe({ ...recipe, id: saved, name: 'Pond' }), saved);
+  assert.equal(find(saved).name, 'Pond');
+  await assert.rejects(connection.saveRecipe({ name: 'x', layers: [] }));
+  await connection.remove(saved);
+  assert.deepEqual([state.show.id, state.show.params.recipe.layers[0].size, find(saved), state.favourites.includes(saved)], ['r-new', 1.5, null, false], 'the picture stays');
 });
 
 test('?demo leaves a server alone, and without a server it is the demo', async () => {

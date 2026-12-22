@@ -10,6 +10,7 @@ export default {
   tree_dark: 'The lights on the tree are off',
   taking_turns: 'Taking turns: {group}',
   something_else: 'something of your own',
+  own_effect: 'Your own, from the effect lab.',
 
   pause: 'Pause',
   go_on: 'Go on',

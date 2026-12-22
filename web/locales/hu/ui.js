@@ -9,6 +9,7 @@ export default {
   on_tree_now: 'A fán most: {title}',
   tree_dark: 'A fán most nem égnek a fények',
   taking_turns: 'Váltják egymást: {group}',
+  own_effect: 'A sajátod, az effektműhelyből.',
   something_else: 'egy saját effekt',
 
   pause: 'Szünet',
