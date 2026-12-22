@@ -80,6 +80,8 @@ export const fromHex = h => unhex(h.replace('#', ''));
 /** A show as the end of an address: show=aurora_3d&mint=00ff88&fold_s=4.2, and
  * with a name if it is a profile, which nobody else has. */
 export const toLink = (id, params, name) => new URLSearchParams({ show: id, ...(name && { name }), ...Object.fromEntries(Object.entries(params).map(([k, v]) => [k, k === 'recipe' ? packRecipe(v) : isColour(v) ? hex(v) : round(v)])) }).toString();
+/** The program in an address (panels/code/links.js), still packed, or null. */
+export const codeIn = hash => /^#code=([\w-]+)$/.exec(hash)?.[1] ?? null;
 /** Reads it back: { id, name, for }, or null. What does not fit the effect is left out by tidy(). */
 export function fromLink(hash) {
   const said = new URLSearchParams(hash.replace(/^#/, '')), id = said.get('show');

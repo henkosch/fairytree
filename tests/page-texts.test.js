@@ -8,6 +8,8 @@ import { EFFECTS } from '../web/effects/index.js';
 import { LANGUAGES, has, t } from '../web/app/i18n.js';
 import * as i18n from '../web/app/i18n.js';
 import { named } from '../web/app/tuning.js';
+import * as helpers from '../web/effects/helpers.js';
+import { EXAMPLES, HELPERS, LESSONS, nameOf } from '../web/app/panels/code/lists.js';
 import { colours, numbers } from '../web/app/settings.js';
 
 const WEB = path.join(import.meta.dirname, '..', 'web');
@@ -19,7 +21,7 @@ const keys = (o, at) => Object.entries(o).flatMap(([k, v]) => (typeof v === 'obj
 
 // Effects' own names, and a tool's unit, are put together from pieces; they are checked below.
 // The lab's are checked in lab.test.js.
-const COMPOSED = /^(tuning\.(unit|colours|settings)|lab\.(blocks|settings|options|blends|problems|palettes)|own)\./;
+const COMPOSED = /^(tuning\.(unit|colours|settings)|lab\.(blocks|settings|options|blends|problems|palettes)|own|code\.(tabs|lessons|examples|groups|helpers|checks|wrong|editor))\./;
 const panels = fs.readdirSync(path.join(WEB, 'locales', 'en')).map(f => f.slice(0, -3)).filter(f => !['effects', 'sign_in'].includes(f));
 const literal = new RegExp(`(['"\`])((?:${panels.join('|')})\\.[a-z0-9_.]+)\\1`, 'g');
 const used = new Set(sources.flatMap(s => [...s.matchAll(literal)].map(m => m[2])));
@@ -36,9 +38,25 @@ test('no text is missing and none is left over', async () => {
 });
 
 test('every reason why a file of data/effects is not used has its text', async () => {
-  const own = fs.readFileSync(path.join(WEB, '..', 'server', 'own-effects.js'), 'utf8') + ['own-files.js', 'trial.js'].map(f => fs.readFileSync(path.join(WEB, '..', 'player', f), 'utf8')).join('\n');
+  const own = fs.readFileSync(path.join(WEB, '..', 'server', 'own-effects.js'), 'utf8') + ['player/own-files.js', 'player/trial.js', 'web/app/own-effects.js', 'web/app/frame-check.js', 'web/app/sandbox/answers.js'].map(f => fs.readFileSync(path.join(WEB, '..', f), 'utf8')).join('\n');
   const given = [...own.matchAll(/(?:why|refusal)\('(\w+)'|setTimeout\(stop, \w+, '(\w+)'/g)].map(m => m[1] ?? m[2]);
   assert.deepEqual([...new Set(given)].sort(), Object.keys(await texts('en', 'own')).sort());
+});
+
+test('the effect editor has its texts, and none is left over', async () => {
+  const code = await texts('en', 'code'), names = list => Object.keys(list).sort(), said = list => [...new Set(list)].sort();
+  const source = name => fs.readFileSync(path.join(WEB, 'app', 'panels', name), 'utf8'), panel = source('code.js');
+  assert.deepEqual(names(code.lessons), Array.from({ length: LESSONS }, (_, k) => String(k + 1)));
+  assert.deepEqual(names(code.examples), [...EXAMPLES].sort());
+  assert.deepEqual(names(code.groups), names(HELPERS));
+  assert.deepEqual(names(code.helpers), names(helpers));
+  assert.deepEqual(names(code.helpers), Object.values(HELPERS).flat().map(nameOf).sort(), 'the list to choose from has them all, each once');
+  assert.deepEqual(names(code.tabs), said(/const TABS = \[(.*)\]/.exec(panel)[1].match(/\w+/g)));
+  assert.deepEqual(names(code.checks), said([...source('code/checks.js').matchAll(/add\('(\w+)'/g)].map(m => m[1])));
+  const wrong = [...source('code/problems.js').matchAll(/^  \['(\w+)'|code\.wrong\.(\w+)'/gm), ...panel.matchAll(/(code)\.wrong\.(\w+)'/g)].map(m => m[2] ?? m[1]);
+  assert.deepEqual(names(code.wrong), said(wrong));
+  const phrases = /const phrases = Object.fromEntries\(\[(.*?)\]\.map/.exec(panel)[1].match(/'[^']+'/g).map(s => s.slice(1, -1).replace(/ \$|\$ /g, '').replace(/\W/g, '_').toLowerCase());
+  assert.deepEqual(names(code.editor), said(phrases));
 });
 
 test('no text is written into the page itself', () => {
@@ -54,6 +72,9 @@ test('no text is written into the page itself', () => {
   }
 });
 
+/** What an example of the effect editor exports, without its import: only its settings matter here. */
+const own = async file => (await import('data:text/javascript,' + encodeURIComponent(fs.readFileSync(path.join(WEB, 'effects', file + '.js'), 'utf8').replace(/^import .*$/m, 'const TAU = 6.283;')))).default;
+
 test('every setting of every effect has a name, and no name is left over', async () => {
   await i18n.need('tuning');
   const known = await texts('en', 'tuning'), named_ = { colours: new Set(), settings: new Set() };
@@ -63,7 +84,8 @@ test('every setting of every effect has a name, and no name is left over', async
     assert.ok(has(`tuning.${kind}.${base}`), `locales/en/tuning.js, ${kind}: ${base}`);
     assert.ok(has(`tuning.unit.${named(key, kind, t).unit}`));
   };
-  for (const e of EFFECTS) {
+  const written = [...EXAMPLES.map(n => `examples/${n}`), ...Array.from({ length: LESSONS }, (_, k) => `lessons/${k + 1}`)];
+  for (const e of [...EFFECTS, ...await Promise.all(written.map(async file => ({ defaults: {}, ...await own(file) })))]) {
     colours(e.defaults).forEach(k => note('colours', k));
     numbers(e.defaults).filter(k => k !== 'bpm' && k !== 'tempo').forEach(k => note('settings', k));
   }

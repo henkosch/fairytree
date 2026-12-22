@@ -1,0 +1,54 @@
+/* The effect editor. The tree keeps its place, and the editor gets the rest. */
+.sandbox{position:absolute;width:1px;height:1px;border:0;left:0;top:0;visibility:hidden}
+.code-parts{display:grid;gap:16px;scroll-margin-top:calc(45svh + env(safe-area-inset-top))}
+.code-main{display:grid;gap:8px;align-content:start}
+.code-head{position:sticky;top:calc(45svh + env(safe-area-inset-top));z-index:1;background:var(--bg);padding:6px 0;margin:0 -2px}
+.code-bar{display:flex;align-items:center;gap:2px}
+.code-bar input{flex:1;background:none;border:0;border-bottom:1px solid var(--line);min-height:44px;padding:0 8px;margin:0 6px;font-size:16px;font-weight:600;color:var(--gold)}
+.code-run{display:flex;align-items:center;gap:6px;flex:none;padding:0 16px 0 12px}
+.code-run svg{width:18px;height:18px}
+.code-field{border:1px solid var(--line);border-radius:12px;min-height:200px}
+.code-field>.note{padding:16px}
+.code-host{min-height:200px}
+.code-said{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:15px;line-height:1.4;min-height:27px;padding-top:4px}
+.code-said.wrong{color:var(--warn)}
+.code-said .plain{min-height:38px;font-size:14px;color:var(--ink)}
+.code-tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.code-tabs button{border:1px solid var(--line);background:none;border-radius:20px;min-height:42px;padding:0 13px;font-size:15px}
+.code-tabs button[aria-pressed=true]{border-color:var(--gold);color:var(--gold);background:var(--chip)}
+.code-panel{overflow-wrap:anywhere}
+.code-panel h3{color:var(--ink);font-size:17px}
+.code-panel h3:first-child{margin-top:0}
+.code-panel .row{margin:12px 0;align-items:center}
+.code-task{background:var(--card);border-left:3px solid var(--gold);border-radius:0 10px 10px 0;padding:10px 12px}
+.code-list{display:grid;gap:8px}
+.code-list .item{display:block;width:100%;cursor:pointer}
+div.item{cursor:default}
+.code-list .item b,.code-list .item code{display:block}
+.code-list .item span{display:block;margin-top:2px;line-height:1.4}
+.code-list code{font:13.5px/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--gold)}
+.code-list .item:is(button):hover{border-color:var(--edge)}
+.code-checks{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:8px}
+.code-checks li{background:var(--card);border:1px solid var(--line);border-left:4px solid #6fae83;border-radius:10px;padding:10px 12px;display:grid;grid-template-columns:1fr auto;gap:2px 12px}
+.code-checks .weak{border-left-color:var(--gold)}
+.code-checks span{color:var(--gold);font-weight:600}
+.code-checks p{grid-column:1/-1;font-size:14px;color:var(--muted)}
+progress{width:100%;accent-color:var(--gold)}
+@media (min-width:860px),(orientation:landscape) and (max-height:500px){
+  body.writing{grid-template-columns:minmax(300px,2fr) minmax(0,3fr)}
+  .code-head{top:-16px}
+}
+@media (min-width:1250px){
+  body.writing{grid-template-columns:minmax(320px,1fr) minmax(0,2.1fr)}
+  .writing .side{overflow:hidden;display:flex;flex-direction:column}
+  .writing .tool{display:flex;flex-direction:column;flex:1;min-height:0}
+  .writing #toolBox{flex:1;min-height:0}
+  .writing #toolBox>div{height:100%}
+  .code-parts{grid-template-columns:minmax(0,1.55fr) minmax(280px,1fr);gap:20px;height:100%}
+  .code-main{grid-template-rows:auto auto minmax(0,1fr) auto;min-height:0}
+  .code-head{display:contents}
+  .code-said{grid-row:4}
+  .code-field{grid-row:3;min-height:0;overflow:hidden}
+  .code-host{height:100%}
+  .code-side{overflow-y:auto;padding-right:4px}
+}

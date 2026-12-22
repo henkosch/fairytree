@@ -21,7 +21,7 @@ export default {
   numbered: '{n}. {name}',
   unit: { none: '{n}', s: '{n} mp', leds: '{n} égő', deg: '{n}°', per_s: '{n} / mp' },
   colours: {
-    rails: 'Sínek', windows: 'Ablakok', smoke: 'Füst', after: 'Utófény', arm: 'Karok', background: 'Háttér', ball: 'Gömb', bark: 'Fakéreg', base: 'Alapfény', bass: 'Mély hangok', beam: 'Forgó sík',
+    amber: 'Borostyán', first: 'Első fény', second: 'Második fény', snow: 'Hó', window: 'Kivilágított ablak', rails: 'Sínek', windows: 'Ablakok', smoke: 'Füst', after: 'Utófény', arm: 'Karok', background: 'Háttér', ball: 'Gömb', bark: 'Fakéreg', base: 'Alapfény', bass: 'Mély hangok', beam: 'Forgó sík',
     belly: 'Pocak', berry: 'Bogyók', blue: 'Kék', blush: 'Pír', bolt: 'Villám', bright: 'Legvilágosabb láng', build: 'Felpörgés', burgundy: 'Bordó',
     burst: 'Robbanás', calm: 'Nyugodt víz', candle: 'Gyertyafény', cap: 'Csúcsok', cinnamon: 'Fahéj', clouds: 'Felhők', cold: 'Hideg', colors: 'Fénysík',
     colour: 'Szín', cool: 'Kihűlő', core: 'Közép', cream: 'Krém', cross: 'Függőleges sík', cyan: 'Első fény', deep: 'Legmélyebb láng', dust: 'Por',
@@ -33,7 +33,7 @@ export default {
     teal: 'Türkiz', tint: 'Árnyalat', two: 'Második penge', under: 'Levelek fonákja', violet: 'Ibolya', warm: 'Meleg', water: 'Víz', wax: 'Viasz', white: 'Fehér',
   },
   settings: {
-    wagon_count: 'Vagonok', ambient: 'Nyugalmi fény', arms: 'Karok', beat: 'Ütem', bend: 'Hajlás', berries: 'Bogyók száma', berry: 'Bogyók izzása', blanket: 'Hótakaró',
+    pace: 'Egy kör ideje', tail: 'A csóva hossza', wagon_count: 'Vagonok', ambient: 'Nyugalmi fény', arms: 'Karok', beat: 'Ütem', bend: 'Hajlás', berries: 'Bogyók száma', berry: 'Bogyók izzása', blanket: 'Hótakaró',
     blobs: 'Gömbök száma', bob: 'Ringás', breath: 'Egy lélegzet', bubbles: 'Buborékok', burn_max: 'Leghosszabb égés', burn_min: 'Legrövidebb égés',
     burst: 'Robbanás mérete', climb: 'Kúszás', columns: 'Oszlopok', core: 'Fénypont mérete', count: 'Hány legyen', cross: 'Áthaladás', curl: 'Kunkorodás', cycle: 'Egy kör',
     draft: 'Huzat hossza', draft_max: 'Leghosszabb nyugalom', draft_min: 'Legrövidebb nyugalom', draft_speed: 'Huzat sebessége', drain: 'Apály', drift: 'Sodródás',

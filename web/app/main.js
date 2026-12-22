@@ -7,7 +7,7 @@ import { find, isMeasuring, shows } from './catalogue.js';
 import { connect } from './connection.js';
 import { createCards } from './cards.js';
 import { memory } from './storage.js';
-import { changed, fromLink, same, settings, tidy, toLink } from './settings.js';
+import { changed, codeIn, fromLink, same, settings, tidy, toLink } from './settings.js';
 import { asShow } from './book.js';
 import { changesTo, keepChanges } from './drafts.js';
 import { flashes } from './flashing.js';
@@ -49,6 +49,7 @@ let here = OFF, state = null, connection = null;
 let fine = OFF;                  // the last of them that went on the screen
 let choice = 0;                  // counts what is chosen here: a newer one wins over one that is still being measured
 let onlyHere = false;            // whether the real tree is left alone
+let guest = null;                // what a tool plays on this screen only, instead of `here`: { name(), link() }
 let filming = null;              // ends the film when aborted
 let cards = null, lights = null; // what stands beside the tree, once its texts are there
 const watchers = new Set(), listeners = new Set();
@@ -63,11 +64,11 @@ function meant(id, params) {
 }
 /** What plays is called: a recipe that is not saved yet has its name in itself. */
 const nameHere = () => here.name || (here.id === NEW && here.params.recipe?.name) || titleOf(here.id);
-const playHere = (options, show = here) => { fine = show; view.play(show.effect, { ...show.base, ...show.params }, options); };
+const playHere = (options, show = here) => { fine = show; if (!guest) view.play(show.effect, { ...show.base, ...show.params }, options); };
 function setHere(id, params, options, why) {
   const show = meant(id, params);
   if (!show) return;
-  filming?.abort();
+  if (!guest) filming?.abort();
   if (id !== here.id) filmDone();
   here = show;
   playHere(options);
@@ -151,6 +152,14 @@ const page = {
     for (const tell of watchers) tell(here);
     redraw();
   },
+  /** A tool plays something of its own with view.play(), on this screen only, under this name; null gives the
+   * screen back. `link()` resolves to an address for "Share", or null. The real tree goes on with what it plays. */
+  borrow(next) {
+    const was = guest; guest = next;
+    if (was && !next) { filming?.abort(); playHere({ at: treePlays() && inStep() && state ? state.show.seconds : 0 }); }
+    redraw();
+  },
+  share: offerLink,
   /** What the connection last said, and tell(state) whenever it says something. */
   state: () => state,
   listen(tell) { listeners.add(tell); return () => listeners.delete(tell); },
@@ -194,12 +203,12 @@ function redraw() {
   const real = treePlays(), tree = real ? state.show.id : null, favourites = state?.favourites || [], groups = state?.groups || [];
   const group = chosenGroup(), takes = state?.rotate ? groups.find(g => g.id === state.group) : null, rotating = !!takes && takes === group;
   if (state) lights.show(state);
-  $('now').textContent = nameHere();
-  $('elsewhere').textContent = real && tree !== here.id ? (tree === null ? t('ui.tree_dark') : t('ui.on_tree_now', { title: titleOf(tree) })) : takes ? t('ui.taking_turns', { group: groupName(takes) }) : '';
-  $('where').hidden = !real;
+  $('now').textContent = guest ? guest.name() : nameHere();
+  $('elsewhere').textContent = real && (guest || tree !== here.id) ? (tree === null ? t('ui.tree_dark') : t('ui.on_tree_now', { title: titleOf(tree) })) : takes ? t('ui.taking_turns', { group: groupName(takes) }) : '';
+  $('where').hidden = !real || !!guest;
   $('together').setAttribute('aria-pressed', !onlyHere); $('only').setAttribute('aria-pressed', onlyHere);
-  $('tune').classList.toggle('changed', !!Object.keys(here.params).length);
-  $('tune').disabled = $('share').disabled = $('film').disabled = here.id === null;
+  $('tune').classList.toggle('changed', !guest && !!Object.keys(here.params).length);
+  $('tune').disabled = here.id === null; $('share').disabled = $('film').disabled = here.id === null && !guest;
 
   const gone = (state?.strings || []).map((s, i) => (s.ok === false ? s.name || t('ui.string_n', { n: i + 1 }) : null)).filter(Boolean);
   const trouble = (said && t(said)) || (state && !state.answers ? t('ui.server_gone') : state?.stopped ? t('ui.stopped', { title: titleOf(state.stopped) }) : gone.length ? t('ui.strings_gone', { names: gone.join(', ') }) : '');
@@ -229,7 +238,7 @@ function redraw() {
   $('none').hidden = count > 0;
   if (!count) $('none').textContent = t(!onlyFavourites || group?.id === 'favourites' ? 'ui.none_yet' : 'ui.group_empty');
   showPause();
-  if ($('sharedLink').value !== linkOf(here)) $('shared').hidden = true;
+  if (!guest && $('sharedLink').value !== linkOf(here)) $('shared').hidden = true;
   if (signOut !== !!state?.password) { signOut = !signOut; fillMenu(); }
 }
 /** Files in data/effects that cannot be used, for whoever is writing them. More than one is a line that opens. */
@@ -267,6 +276,7 @@ function openTool(module, again = false) {
   const box = document.createElement('div'); $('toolBox').replaceChildren(box);
   tool = { module, close: module.open(box, { connection, view, page, t, again }) };
   $('tune').setAttribute('aria-pressed', module === tuning || module.title === 'lab.title');
+  document.body.classList.toggle('writing', !!module.wide);
   scroller().scrollTop = 0;
   $('toolTitle').focus({ preventScroll: true });
   if (!history.state?.tool) history.pushState({ tool: true }, '');
@@ -281,7 +291,7 @@ function goUp() { if (history.state?.inside && !goingUp) { goingUp = true; histo
 function goInside(up) { inner = up; if (!history.state?.inside) history.pushState({ tool: true, inside: true }, ''); }
 function closeTool() {
   if (!tool) return;
-  tool.close?.(); tool = inner = null;
+  tool.close?.(); tool = inner = null; document.body.classList.remove('writing');
   $('toolBox').replaceChildren(); $('tool').hidden = true; $('chooser').hidden = false;
   $('tune').setAttribute('aria-pressed', false);
   scroller().scrollTop = scrolled;
@@ -318,7 +328,11 @@ function full(on) {
 /** What only this server knows, an effect somebody wrote here, needs a link to it. */
 const linkOf = show => `${connection.can.clips && !find(show.effect.id)?.titles ? PUBLIC : location.origin + location.pathname}#${toLink(show.effect.id, changed(settings(show), show.effect.defaults), show.name)}`;
 async function share() {
-  const url = linkOf(here), title = nameHere();
+  if (!guest) return offerLink(linkOf(here), nameHere());
+  const url = await guest.link();
+  if (url) offerLink(url, guest.name());
+}
+async function offerLink(url, title) {
   if (navigator.share && matchMedia('(pointer: coarse)').matches) {
     try { await navigator.share({ title, text: t('ui.share_text', { title }), url }); return; } catch (e) { if (e.name === 'AbortError') return; }
   }
@@ -344,7 +358,7 @@ const isOwn = show => !!find(show.id)?.name && !Object.keys(show.params).length;
 async function makeFilm() {
   if (filming) return filming.abort();
   filmDone();
-  const box = $('filmed'), show = here, name = nameHere();
+  const box = $('filmed'), show = here, name = guest ? guest.name() : nameHere(), kept = connection.can.clips && !guest && isOwn(here);
   box.hidden = false; $('filmFile').hidden = $('filmVideo').hidden = true;
   if (!canFilm(view.canvas)) { return sayFilm(() => t('ui.film_cannot')); }
   const mine = filming = new AbortController(), stop = () => mine.abort(), stopped = new Promise(r => mine.signal.addEventListener('abort', r));
@@ -363,7 +377,7 @@ async function makeFilm() {
   $('filmFile').download = `${name}.${made.ending}`;
   $('filmFile').hidden = $('filmVideo').hidden = false;
   sayFilm(() => t('ui.filmed'));
-  if (!connection.can.clips || !isOwn(show)) return;
+  if (!kept) return;
   sayFilm(() => t('ui.film_sending'));
   try { await connection.saveClip(show.id, made.video); sayFilm(() => t('ui.film_kept', { title: name })); filmKept = setTimeout(filmDone, 8000); }
   catch (e) { sayFilm(() => t(e.status === 501 ? 'ui.film_no_ffmpeg' : 'ui.film_not_kept')); }
@@ -430,6 +444,7 @@ function wire() {
 }
 /** A link can carry a show with its colours. It plays on this screen only: opening it must not change a real tree. */
 function openLink(blend) {
+  if (codeIn(location.hash)) return cards ? openCode() : false;            // the page has to be there first
   const link = fromLink(location.hash), show = link && find(link.id);
   if (!show) return false;
   return attempt(show.id, link.for(show.effect.defaults), { at: 0, blend }, () => {
@@ -437,6 +452,14 @@ function openLink(blend) {
     if (link.name && !show.name) here = { ...here, name: link.name };
     if (!treePlays()) tellTree(); else redraw();
   });
+}
+
+/** A link can also carry a program, for the effect editor. It is only shown there: running it is up to its reader. */
+async function openCode() {
+  const word = codeIn(location.hash), module = await panels.load({ id: 'code' }, i18n.need);
+  forgetLink();
+  module.receive(word);
+  openTool(module);
 }
 
 // ----------------------------------------------------------------- the start
@@ -462,5 +485,6 @@ else {
   cards = createCards($('cards'), { act: { play: choose, star: (id, on) => keep(connection.favourite(id, on)) }, clipOf, t });
   write(); wire();
   await fillMenu();
+  if (codeIn(location.hash)) await openCode();
   document.body.classList.add('ready');
 }
