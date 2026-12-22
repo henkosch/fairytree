@@ -5,12 +5,16 @@
 import livingRoom from '../web/trees/living_room.js';
 import naturalTree from '../web/trees/natural.js';
 
-/** A tree from its name: 'living' is the scanned one, '3x100' is three strings of 100 LEDs. */
+/** A tree from its name: 'living' is the scanned one, '3x100' is three strings
+ * of 100 LEDs, '100+300' one of 100 and one of 300. */
 export function treeOf(name) {
   if (name === 'living') return livingRoom;
-  const [, strings, leds] = /^(\d+)x(\d+)$/.exec(name) || [];
-  if (!(strings > 0 && leds > 0)) throw new Error(`no such tree: ${name}; give for example 3x100, or living`);
-  return naturalTree({ leds: Array(+strings).fill(+leds) });
+  const leds = name.split('+').flatMap(part => {
+    const [, strings = 1, each] = /^(?:(\d+)x)?(\d+)$/.exec(part) || [];
+    if (!(strings > 0 && each > 0 && strings * each <= 10000)) throw new Error(`no such tree: ${name}; give for example 3x100, 100+300 or living`);
+    return Array(+strings).fill(+each);
+  });
+  return naturalTree({ leds });
 }
 
 /** Whether every number of a frame is a whole one from 0 to 255, and all LEDs are there. */

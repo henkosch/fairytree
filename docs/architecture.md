@@ -7,7 +7,8 @@ The map for everybody who changes the code. If the code and this page disagree, 
 | Place | What it is |
 |---|---|
 | `web/` | The page. It also runs with no server at all: that is the online demo |
-| `web/app/` | The page's modules: 3D view, cards, tuning, language, connection |
+| `web/app/` | The page's modules: 3D view (`view3d.js`, `tree3d/`), cards, tuning, language, connection |
+| `web/vendor/` | The two things made by others: the 3D library and the fonts, with their licences |
 | `web/app/panels/` | Larger tools that open inside the page: setup, scan, timetable, profiles, lab |
 | `web/effects/` | The effects, one file per family, and their shared tools in `lib/`; the lab's building blocks in `blocks/`, effects made of them in `recipes/` |
 | `web/trees/` | Ready-made layouts, and the generator of natural-looking trees |
@@ -21,7 +22,7 @@ The map for everybody who changes the code. If the code and this page disagree, 
 Rules that hold everywhere:
 - No runtime dependencies. Node 22.15 or newer, ES modules, and what the browser has. Two exceptions are shipped as files: the 3D library and the fonts.
 - Code in `web/effects`, `web/trees` and `web/app/catalogue.js` runs in both the browser and Node: no `fs`, no `document`.
-- Nothing refers to a kind of lights by name outside `drivers/`.
+- Nothing refers to a kind of lights by name outside `drivers/`. One exception: taking over the settings of the program before 1.0, which knew one kind only.
 - Nothing assumes a number of strings or LEDs.
 - The page makes no request to any other machine.
 - The code reads well without explanation: short comments that say why, in plain English.
@@ -55,6 +56,10 @@ One entry per string, one point per LED, in wire order from the controller. `x` 
 | `seed` | `1` | another number, another tree |
 | `smooth` | `false` | an even spiral, with nothing left to chance |
 
+`web/trees/formats.js` reads and writes the maps of other tree projects: `toGift`, `fromGift` (lines `x,y,z`, as for Matt Parker's trees), `toPixelblaze`, `fromPixelblaze` (a JSON list), and `readMap(text, lengths)` for either. The axes are the same as ours. These formats do not know strings: `lengths`, for example `[200, 200]`, says how many LEDs each has. A bad file throws an error that says what is wrong and where.
+
+`web/trees/matt_parker_2021.js` is his tree of 2021 (MIT licence): the default export to paint on, and `numbered`, all 500 LEDs as the animation tables count them.
+
 ## Effect
 
 ```js
@@ -65,6 +70,8 @@ export default { id, mood, defaults, colors, forString };
 - `mood` is `calm`, `party`, `night` or missing.
 - `forString(p, n)` is optional: the parameters for string `n`, for effects that vary from string to string.
 - The texts are in `web/locales/<language>/effects.js`, under the effect's id.
+
+`fromTable(csv, layout)` in `web/effects/table.js` turns an animation table (`FRAME_ID,R_0,G_0,B_0,R_1,...`, a line for each frame) into an ordinary effect for any tree. `layout` is the tree the table was made for, usually `numbered`. Its parameters are `fps` and `turn_deg`, to turn a picture towards the room. Tables belong to their authors: none in the repository.
 
 ## Show: anything that can be put on the tree
 
@@ -105,14 +112,14 @@ A building block is a file in `web/effects/blocks/`: `{ id, blend, strength, set
 
 ## Driver: one kind of lights
 
-A file in `drivers/` with this default export:
+How to write one: [drivers.md](drivers.md). A file in `drivers/` with this default export:
 
 ```js
 export default {
   id: 'example',
   name: 'Example lights',
   settings: [{ key: 'address', label: 'IP address', required: true }],
-  async discover({ timeout }) { return [{ id, name, address, leds }]; },
+  async discover({ timeout, address }) { return [{ id, name, address, leds }]; },
   async open(config) { return string; },
 };
 ```
@@ -123,42 +130,117 @@ and the opened string:
 |---|---|
 | `leds` | how many LEDs it has |
 | `fps` | the most frames a second it can take |
-| `start()` | get ready to show frames; safe to call again |
+| `start()` | get ready to show frames; safe to call again, at any time |
 | `paint(frame)` | show a frame: a `Uint8Array` of `r, g, b` for each LED. Does not wait for the lights |
 | `stop()` | give the lights back to their own mode |
-| `health()` | resolves to `{ ok, detail }`; never throws |
+| `health({ timeout })` | resolves to `{ ok, detail }`; never throws. `session`: see below. `ready: false` with it: the lights answer but do not show the frames, so `start()` is needed. `hold: true`: somebody else is using them, send nothing |
 | `close()` | free sockets and timers |
-| `correct(frame)` | optional: colour correction for this kind of LED |
+| `adopt(session)` | optional, with `session`: takes over what the supervisor's string got from the lights |
+| `correct(frame)` | optional: colour correction for this kind of LED; returns a new frame |
+| `points()` | optional, for lights that know where their LEDs are: resolves to `[[x, y, z], ...]`. Not used yet |
+
+- `discover` with an `address` asks only there. `leds` is null if the lights do not say.
+- Two settings have a meaning for the core: `address`, and `id`. When a string stops answering, it is looked for with `discover` by its `id`, and its new `address` is kept. A string without an `id` gets the one `discover` tells for its address.
+- Every string is opened in two processes. The supervisor calls `discover` and `health`; the player calls `paint` and `stop`; both call `start` and `close`. So a driver may keep something shared for `discover` and `health` (a port only one process can listen on), and never needs to know why.
+- Some lights know only the newest login, so two processes would log each other out. Then only `health` logs in, and returns the login as `session` (anything that fits into JSON). The core passes it to the player's string with `adopt(session)`: at its start, and whenever it changed. It is never saved, logged or shown.
+- Drivers of your own can stay outside the program, in the folder that `TREE_DRIVERS` names.
+- An entry with `raw: true` in `strings.json` gets its frames without `correct`, for measuring the LEDs with the levels pattern.
 
 The core keeps the pace, fades, brightness, retries and logging. A driver only speaks the language of its lights.
 
+## On the real tree
+
+`player/keeper.js` runs inside the server: one player process per string, and a watch over each string. `player/player.js` is told everything by the supervisor over their channel (its entry, the layout, the show, "start again"), so it reads no file but the effects. It ends when its server ends.
+
+- Every show has a start on a clock that never jumps and is the same for all processes of a computer (`player/clock.js`). That keeps the strings in step, also after a player is started again. The computer's own clock is read once, when the server starts.
+- A late frame is left out, never sent in a burst.
+- Players and server put themselves one priority class above the usual programs (`player/priority.js`). Linux usually refuses that; there the service file does it.
+- Who a string is gets checked after every lost answer, and about once a minute: two strings can swap their addresses.
+- Strings are asked every 5 s. Without an answer the pauses are 1, 2, 4, 8, 10 s; after three questions the string counts as gone and is looked for. So the picture is back within 15 s after the string can answer again, also at a new address.
+- Lights off means black frames, not `stop()`: many lights show a colour of their own when left alone. `stop()` is for the end of the program.
+
 ## Data folder
 
-`data/`, or wherever `TREE_DATA` points. Only `server/store.js` reads and writes it: whole files, written beside and renamed, with the previous copy kept as `.bak`.
+`data/`, or wherever `TREE_DATA` points. Only `server/store.js` reads and writes it: whole files, written beside and renamed, with the previous copy kept as `.bak`. A file is made when there is something to keep; without `strings.json` the show plays on simulated strings. A damaged file is kept as `.damaged` and replaced by its `.bak`. Damaged settings without a copy stop every request, because they may have held a password.
 
 | File | Holds |
 |---|---|
 | `strings.json` | the strings in order: `{ name, driver, ...the driver's settings }` |
-| `layout.json` | the layout, if scanned or set up |
-| `favourites.json` | favourite groups |
+| `layout.json` | the layout, if scanned or set up; otherwise `web/trees/living_room.js` is used |
+| `favourites.json` | favourite groups: `{ groups: [{ id, shows: [ids] }], rotate }`; the first group is "the favourites" |
 | `profiles.json`, `recipes.json` | own profiles and recipes |
 | `timetable.json` | time slots |
-| `settings.json` | brightness, language, flashing allowed, password hash |
+| `settings.json` | brightness, language, flashing allowed, `password` (its hash), and `names`: the tree's own names behind a reverse proxy |
 | `show.json` | what the tree shows: `{ id, params, since }` |
 | `effects/` | own code effects |
 | `clips/` | videos of own effects |
+| `scans/` | the videos of the phone scan and what was read from them |
 
 ## Connection: with a server or without
 
 The page never calls `fetch` for its data. `web/app/connection.js` returns an object with the same methods in two forms: one asks the server, the other keeps things in the browser's storage (the online demo, and working on effects). `connection.can` says what this form is able to do (`tree`, `setup`, `scan`, `timetable`, `clips`), and the page hides the rest.
 
+| Method | What it does |
+|---|---|
+| `watch(tell)` | calls `tell(state)` now and after every change, whoever made it; `null` while the server does not answer. The state is the server's, and `show.seconds`: for how long the show has been on |
+| `show(id, params)` | plays a show; the one that is on takes over the new parameters where it is |
+| `favourite(id, on)`, `rotate(on)` | |
+| `layout()` | the tree's own layout, or null: then the page draws the living-room tree. Asks `GET /api/layout` |
+| `saveClip(id, video)` | hands over a recorded video |
+
+The browser form is used on GitHub Pages, with `?demo`, and when nobody answers `GET api/state`. All addresses are relative, so the page works under any sub-address.
+
+A link can carry a show: `#show=aurora_3d&mint=00ff88&fold_s=4.2`. It plays on the screen only; opening a link never changes a real tree.
+
+## Requests
+
+What the server answers. Bodies and answers are JSON (a body needs `Content-Type: application/json` and at most 100 kB); a refused request answers with a 4xx status and `{ error }`. Who may ask at all: [security.md](security.md). With a password set, whoever has not signed in gets 401, and the sign-in page instead of the page.
+
+| Request | Body | Answer |
+|---|---|---|
+| `GET /api/state` | | the state, below |
+| `GET /api/layout` | | the tree's own layout, or `null`: then the living-room tree is used |
+| `POST /api/show` | `{ id, params }` | the state. `params` holds only what differs from the effect's own, and may be left out. The same `id` again changes the parameters where the effect is now, without starting it over: that is tuning. `{ id: null }` turns the lights off. An unknown `id` is refused with 400 |
+| `POST /api/favourite` | `{ id, on }` | the state |
+| `POST /api/rotate` | `{ on }` | the state. On: every 2-3 minutes another random favourite |
+| `POST /api/clip?id=...` | the recorded video, at most 50 MB | `{ ok: true }`. The clip of a profile or recipe is then at `own-clips/ID.mp4` and `own-clips/ID.jpg`, relative to the page. Clips of the built-in effects go to `web/clips`, and only from the server's own computer (`tools/record-clips.js`) |
+| `POST /api/password` | `{ password }`, or `null` for none | the state. Signs out everybody but who asked |
+| `POST /api/sign-out` | | `{ ok: true }` |
+| `/api/scan/...` | | the phone scan: `views`, `upload`, `remove`, `solve`, `apply`, `forget` |
+| `GET /api/log` | | the recent log as plain text, for a bug report: no addresses, no device ids |
+
+```js
+{
+  version: '1.0.0',
+  show: { id: 'candles', params: {}, since: '2026-12-22T17:00:00.000Z' },   // id null: lights off
+  favourites: ['candles', 'aurora'],
+  rotate: true, next_s: 95,      // seconds until the next favourite; null when it does not rotate
+  password: false,               // whether one is set
+  players: true,                 // false: this server only shows pages (--no-players), and strings is empty
+  strings: [{
+    name: 'Lower string',        // '' if it has none; then it is called by its number
+    driver: 'simulated',
+    leds: 200, points: 200,      // LEDs on the string, and in the layout: if they differ, what fits is played
+    ok: true, detail: '',        // ok null: not asked yet. detail: why not, one of the words below
+    playing: true, fps: 30,      // it answers and gets frames; frames a second just now, about 2 while the lights are off
+    late: 0,                     // frames left out because they would have been late, also by a freeze of the computer
+    lost: 0, seen_s: 2,          // questions without an answer, and seconds since the last answer (null: never)
+  }],
+}
+```
+
+`detail` is `no answer`, `port taken` (another program on this computer is using these lights), `another string` (something else answers at its address), `settings` (the driver cannot use what is in `strings.json`), or a driver's own words.
+
 ## Panel
 
-A file in `web/app/panels/` that exports `title` (a text key) and `open(box, { connection, view, t })`; it returns a function that closes it. `view` is the 3D tree: `view.play(effect, params)`, `view.setLayout(layout)`.
+A file in `web/app/panels/` that exports `title` (a text key) and `open(box, { connection, view, page, t })`; it returns a function that closes it. A line in `web/app/panels.js` puts it into the menu and says which ability of the connection it needs. The panel opens beside the 3D tree, in place of the cards.
+
+- `view` is the 3D tree: `view.play(effect, params)` blends into an effect on the screen only, `view.setLayout(layout)` puts up another tree, any number of strings and LEDs.
+- `page` is what plays: `page.current()` gives `{ id, effect, params }`, `page.play(id, params)` and `page.change(params)` show it on the screen, and on the real tree unless the person chose "only here". `page.watch(tell)` calls `tell(show)` when something else starts, and returns a function that ends it.
 
 ## Texts
 
-`t('setup.search')` looks up `search` in `web/locales/<language>/setup.js`. One file per panel, and `ui.js` for the page. English is complete and is the fallback.
+`t('setup.search')` looks up `search` in `web/locales/<language>/setup.js`. One file per panel, `ui.js` for the page and `tuning.js` for the names of the effects' settings: a parameter `burn_min_s` is the name `burn_min` in the unit `s`. A parameter without a name there is shown by its own. English is complete and is the fallback. A new language is a folder and a line in `web/app/i18n.js`; the tests find what is missing, left over, or written straight into the page.
 
 ## Tests
 

@@ -1,103 +1,223 @@
-/* Keeps the tree running: starts one player per string, restarts a player
- * that stops, and watches the strings over the network.
+/* Keeps the tree running: starts one player per string, starts a player again
+ * that stops, and watches the lights.
  *
- * Only this process listens for the strings' replies (port 4002), so it is
- * also the lock: a second server cannot start, and no player can run
- * without its server (a player ends when its server does).
- *
- * Every few seconds each string is asked whether DreamView is on. A string
- * that comes back from a power cut or a Wi-Fi drop is out of it and shows
- * its own colour; then its player is told to switch it on again.
+ * The lights are asked how they are every few seconds. Lights that come back
+ * from a power cut or a Wi-Fi drop answer but do not show our frames; then they
+ * are told to. Lights that do not answer are asked again after growing pauses,
+ * and looked for at other addresses. Every string has its own watch, so a
+ * missing one never holds up the others.
  */
-import dgram from 'node:dgram';
 import path from 'node:path';
 import { fork } from 'node:child_process';
-import { LAMPS, REPLY_PORT, Lamp } from './lamp.js';
-import { chosen } from './choice.js';
+import { findDrivers } from '../drivers/index.js';
+import { log } from '../server/log.js';
+import { now } from './clock.js';
 
-const CHECK_S = 5;            // how often each string is asked
-const LOST_AFTER = 3;         // unanswered checks in a row before a string counts as gone
-const RESTART_S = 3;          // pause before a stopped player is started again
+/** In seconds. The tests are less patient. */
+const PACE = {
+  check: 5,            // between two questions while all is well
+  retry: 1,            // the first pause after something went wrong; it doubles
+  longest: 10,         // up to this
+  answer: 1,           // how long an answer may take
+  hung: 20,            // a player silent for this long is stopped
+};
+const LOST_AFTER = 3;  // questions in a row without an answer before a string counts as gone
+const IDENTIFY_EVERY = 12;   // of the questions, also ask who it is: about once a minute
+const GOODBYE_S = 2;   // for the players to give the lights back at the end
 
-const stamp = () => new Date().toLocaleTimeString();
+/** An id in the settings may be only the end of the real one, as in the old lamps.json. */
+const sameId = (real, ours) => !!real && !!ours && String(real).toLowerCase().endsWith(String(ours).toLowerCase());
 
-/** Starts watching (and, with players, playing). Resolves once port 4002 is ours. */
-async function keep({ players = true } = {}) {
-  const sock = dgram.createSocket('udp4');
-  await new Promise((res, rej) => {
-    sock.once('error', e => rej(e.code === 'EADDRINUSE'
-      ? new Error(`port ${REPLY_PORT} is taken: another server or an old player is already running`) : e));
-    sock.bind(REPLY_PORT, res);
-  });
-
-  const strings = LAMPS.map(({ ip, id }, i) => ({
-    n: i + 1, lamp: new Lamp(ip, id, sock), child: null,
-    ok: null, seen: 0, misses: 0, dreamview: null, off: 0, identified: false,
+/** Starts playing `configs` (the entries of strings.json).
+ * `show` is { id, params, start }; `save` is called with the entries when one changed. */
+export async function keep(configs, { layout = null, show, save = () => {}, pace: ownPace = {} }) {
+  const pace = { ...PACE, ...ownPace }, drivers = await findDrivers(log);
+  let closing = false;
+  const strings = configs.map((config, i) => ({
+    n: i + 1, config, light: null, session: undefined, player: null, ended: null, ready: false,
+    ok: null, detail: '', seen: null, misses: 0, lost: 0, idle: 0, hold: false,
+    known: false, doubts: 0, asked: 0,  // is it the string we think, and since when was that not checked
+    wake: null, again: pace.retry,     // ends its pause; seconds before its next player
+    stats: { fps: 0, late: 0, points: 0 }, silent: 0,
   }));
+  const say = (s, ...what) => log(`[string ${s.n}]`, ...what);
+  /** Only once a player has asked for everything: before that it would hear half of the story. */
+  const tell = (s, news) => { if (s.ready && s.player?.connected) s.player.send(news, () => {}); };
 
   // ---------------------------------------------------------------- players
-  function start(s) {
-    if (!players) return;
-    const child = fork(path.join(import.meta.dirname, 'player.js'), ['run', String(s.n)], { stdio: ['ignore', 'pipe', 'pipe', 'ipc'] });
-    s.child = child;
-    const prefix = line => line && console.log(stamp(), `[string ${s.n}]`, line);
-    for (const out of [child.stdout, child.stderr]) out.on('data', d => String(d).split(/\r?\n/).forEach(prefix));
-    child.on('exit', code => {
-      s.child = null;
-      if (stopping) return;
-      console.log(stamp(), `[string ${s.n}] player stopped (${code}), starting again in ${RESTART_S} s`);
-      setTimeout(() => { if (!stopping) start(s); }, RESTART_S * 1000);
+  function startPlayer(s) {
+    if (closing || s.player) return;
+    const began = now();
+    let child;
+    try { child = fork(path.join(import.meta.dirname, 'player.js'), [String(s.n)], { stdio: ['ignore', 'pipe', 'pipe', 'ipc'] }); }
+    catch (e) { return startAgain(s, e.message, began); }
+    s.player = child; s.silent = 0; s.ready = false;
+    let over;
+    s.ended = new Promise(resolve => { over = resolve; });
+    for (const out of [child.stdout, child.stderr]) out.on('data', d => String(d).split(/\r?\n/).forEach(line => line.trim() && say(s, line)));
+    // One that could not even start says so here, and never exits.
+    child.on('error', e => { say(s, 'player:', e.message); if (!child.pid) gone('not started'); });
+    child.on('message', ({ ready, ...stats }) => {
+      s.silent = 0;
+      if (ready) { s.ready = true; tell(s, { layout, config: s.config, session: s.session, show, hold: s.hold }); }
+      else s.stats = stats;
     });
+    child.on('exit', (code, signal) => gone(signal || code));
+    function gone(why) {
+      s.player = null; s.stats = { ...s.stats, fps: 0 };
+      over();
+      if (!closing) startAgain(s, why, began);
+    }
   }
-  let stopping = false;
-  const stopAll = () => { stopping = true; for (const s of strings) if (s.child) s.child.kill(); };
-  process.on('exit', stopAll);
-  for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { stopAll(); setTimeout(() => process.exit(0), 300); });
-  strings.forEach(start);
+  function startAgain(s, why, began) {
+    const pause = now() - began > 30 ? pace.retry : s.again;
+    s.again = Math.min(pace.longest, pause * 2);
+    say(s, `player stopped (${why}), starting again in ${pause} s`);
+    setTimeout(startPlayer, pause * 1000, s).unref();
+  }
+  // Counted in reports missed, not in time passed: after the computer slept no
+  // player has reported for hours, and nothing is wrong.
+  const watchdog = setInterval(() => {
+    for (const s of strings) if (s.player && ++s.silent > pace.hung) { say(s, 'player hangs'); s.silent = 0; s.player.kill('SIGKILL'); }
+  }, 1000);
+  // A player ends with this process by itself, unless it hangs.
+  const killHung = () => { for (const s of strings) if (s.player && s.silent > 3) s.player.kill('SIGKILL'); };
+  process.on('exit', killHung);
 
   // --------------------------------------------------------------- watching
-  async function check(s) {
-    if (!s.identified) {
-      // Once: is it really this string? A Wi-Fi change can swap the addresses.
-      const info = await s.lamp.read('scan', { account_topic: 'reserve' });
-      if (info) {
-        s.identified = true;
-        if (info.sku !== 'H80C4' || !(info.device || '').endsWith(s.lamp.suffix))
-          console.log(stamp(), `[string ${s.n}] WARNING: ${s.lamp.ip} answers as ${info.sku} ${info.device}, not this string (check lamps.json)`);
-      }
-    }
-    const on = await s.lamp.streaming();
-    if (on === null) {
-      if (++s.misses === LOST_AFTER && s.ok !== false) {
-        s.ok = false;
-        console.log(stamp(), `[string ${s.n}] not answering (Wi-Fi or power?)`);
-      }
-      return;
-    }
-    if (s.ok !== true) console.log(stamp(), `[string ${s.n}] ${s.ok === false ? 'back' : 'answering'}`);
-    s.ok = true; s.misses = 0; s.seen = Date.now(); s.dreamview = on;
-    // Out of DreamView while it should play: twice in a row, so one odd answer does not blank it.
-    const playing = players && s.child && chosen() && chosen() !== 'stop';
-    s.off = playing && on === 0 ? s.off + 1 : 0;
-    if (s.off >= 2) {
-      s.off = 0;
-      const status = await s.lamp.read('devStatus');
-      if (status && status.onOff === 0) { console.log(stamp(), `[string ${s.n}] was switched off, switching on`); s.lamp.send('turn', { value: 1 }); }
-      console.log(stamp(), `[string ${s.n}] out of DreamView, switching it on again`);
-      s.child.send('stream');
-    }
+  const driverOf = s => drivers.find(d => d.id === s.config.driver);
+  function problem(s, detail) {
+    if (s.ok !== false || s.detail !== detail) say(s, detail);
+    s.ok = false; s.detail = detail;
   }
-  (async function watch() {
-    while (!stopping) {
-      for (const s of strings) await check(s).catch(e => console.log(stamp(), `[string ${s.n}] check failed:`, e.message));
-      await new Promise(r => setTimeout(r, CHECK_S * 1000));
+  function hold(s, on) { if (s.hold !== on) { s.hold = on; tell(s, { hold: on }); } }
+  /** The lights come first: a full disk only means that it is tried again later. */
+  let unsaved = false;
+  function saveConfigs() {
+    try { save(strings.map(s => s.config)); unsaved = false; }
+    catch (e) { if (!unsaved) log('strings.json not saved:', e.message); unsaved = true; }
+  }
+  /** What the lights gave us and only one process can hold goes on to the player. */
+  function share(s, session) {
+    if (JSON.stringify(session) === JSON.stringify(s.session)) return;
+    s.session = session;
+    tell(s, { session });
+  }
+
+  /** Looks for a string that is not at its address any more. True if it moved. */
+  async function search(s) {
+    if (!s.config.id) return false;
+    const found = (await driverOf(s).discover({ timeout: 2000 * pace.answer })).find(f => sameId(f.id, s.config.id));
+    if (!found || found.address === s.config.address || closing) return false;
+    say(s, 'found at a new address');
+    s.light.close(); s.light = null; s.session = undefined;
+    s.config = { ...s.config, address: found.address };
+    tell(s, { config: s.config });
+    saveConfigs();
+    return true;
+  }
+  /** Is it really this string? The router may have given its address to another.
+   * Resolves to 'ours', 'another', or 'unknown' if that question got no answer. */
+  async function identify(s) {
+    const found = (await driverOf(s).discover({ timeout: 1000 * pace.answer, address: s.config.address })).find(f => f.address === s.config.address);
+    if (!found?.id) return 'unknown';
+    if (!s.config.id) { s.config = { ...s.config, id: found.id }; saveConfigs(); }
+    return sameId(found.id, s.config.id) ? 'ours' : 'another';
+  }
+
+  /** One question to one string. Resolves to 'well', 'moved' or 'trouble'. */
+  async function check(s) {
+    if (unsaved) saveConfigs();
+    if (!s.light) {
+      try { s.light = await driverOf(s).open(s.config); }
+      catch (e) {
+        if (s.detail !== 'settings') say(s, driverOf(s) ? e.message : `no driver "${s.config.driver}"`);
+        s.ok = false; s.detail = 'settings';
+        return 'trouble';
+      }
+      if (!s.player) startPlayer(s);
     }
-  })();
+    const health = await s.light.health({ timeout: 1000 * pace.answer });
+    if (!health.ok) {
+      s.lost++; s.misses++; s.known = false;
+      if (health.hold) hold(s, true);
+      if (health.hold || s.misses >= LOST_AFTER) problem(s, health.detail || 'no answer');
+      return s.ok === false && !health.hold && await search(s) ? 'moved' : 'trouble';
+    }
+    s.misses = 0;
+    if (s.config.address && (!s.known || ++s.asked >= IDENTIFY_EVERY)) {
+      const who = await identify(s);
+      if (who === 'another') {
+        s.known = false;
+        problem(s, 'another string'); hold(s, true);
+        return await search(s) ? 'moved' : 'trouble';
+      }
+      // No answer proves nothing, so ask again. Lights that never say who they are are believed.
+      if (who === 'unknown' && s.config.id && ++s.doubts < LOST_AFTER) { if (!s.known) return 'trouble'; }
+      else { s.known = true; s.doubts = 0; s.asked = 0; }
+    }
+    const returned = s.ok === false;
+    if (s.ok !== true) say(s, returned ? 'back' : 'answering');
+    s.ok = true; s.detail = health.detail || ''; s.seen = now();
+    hold(s, false);
+    if (health.session !== undefined) share(s, health.session);
+    // A player gets its lights ready itself when it begins, so this is only for one
+    // that plays. Twice in a row, so one odd answer does not blank it.
+    s.idle = health.ready === false && s.stats.fps > 0 ? s.idle + 1 : 0;
+    if (!s.idle) return 'well';
+    if (s.idle >= 2 || returned) {
+      s.idle = 0;
+      say(s, 'does not show our picture, starting it again');
+      await s.light.start();
+      tell(s, { start: true });
+    }
+    return 'trouble';
+  }
+  async function watch(s) {
+    let pause = pace.retry;
+    while (!closing) {
+      let result = 'trouble';
+      try { result = await check(s); } catch (e) { say(s, 'check failed:', e.message); }
+      if (closing) break;
+      if (result !== 'trouble') pause = pace.retry;
+      const wait = { well: pace.check, moved: 0, trouble: pause }[result];
+      if (result === 'trouble') pause = Math.min(pace.longest, pause * 2);
+      await new Promise(resolve => {
+        const timer = setTimeout(resolve, wait * 1000);
+        s.wake = () => { clearTimeout(timer); resolve(); };
+      });
+    }
+    s.light?.close();
+  }
+  const watches = strings.map(watch);
 
   return {
-    /** For the pages: is each string answering, and since when not. */
-    state: () => strings.map(s => ({ string: s.n, ok: s.ok, playing: !!s.child, seen_s: s.seen ? Math.round((Date.now() - s.seen) / 1000) : null })),
+    setShow(next) { show = next; for (const s of strings) tell(s, { show }); },
+    setLayout(next) { layout = next; for (const s of strings) tell(s, { layout }); },
+    /** The players' process ids; null for one that is just being started again. */
+    players: () => strings.map(s => s.player?.pid ?? null),
+    /** For the page. */
+    state: () => strings.map(s => ({
+      name: s.config.name || '', driver: s.config.driver,
+      leds: s.light?.leds ?? s.config.leds ?? 0, points: s.stats.points,
+      ok: s.ok, detail: s.detail,
+      playing: s.ok === true && s.stats.fps > 0, fps: s.stats.fps, late: s.stats.late,
+      lost: s.lost, seen_s: s.seen === null ? null : Math.round(now() - s.seen),
+    })),
+    /** Gives the lights back and ends the players. */
+    async close() {
+      closing = true;
+      clearInterval(watchdog);
+      process.off('exit', killHung);
+      await Promise.all(strings.map(async s => {
+        if (!s.player) return;
+        const child = s.player, late = setTimeout(() => child.kill('SIGKILL'), GOODBYE_S * 1000);
+        if (child.connected) child.disconnect();
+        await s.ended;
+        clearTimeout(late);
+      }));
+      for (const s of strings) s.wake?.();
+      await Promise.all(watches);
+    },
   };
 }
-
-export { keep };

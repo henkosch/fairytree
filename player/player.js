@@ -1,161 +1,163 @@
-#!/usr/bin/env node
-/* Plays the chosen effect on one of the two Govee H80C4 strings.
+/* Plays the show on one string. The supervisor (keeper.js) starts one of these
+ * per string and tells it everything over their channel; when that closes, the
+ * player gives the lights back and ends, so none is left running on its own.
  *
- * The server (node server.js) starts one player per string, watches the
- * strings and restarts a player that stops; a player ends with its server,
- * so none can be left running on its own. By hand:
- *
- *   node player/player.js list
- *   node player/player.js select NAME       switch the tree (the server does the same)
- *   node player/player.js stop              dark tree until the next select
- *
- * Parameters tuned in the simulator (its Copy button) can be saved in
- * presets.json as {"candles": {...}, "echoes": {...}}. Saving that file or
- * any effect reloads the running effect within a second.
+ * What it is told, each of these when it changes:
+ *   config   the string's entry in strings.json
+ *   layout   where the LEDs are, or null for the ready-made tree
+ *   show     { id, params, start }: what to play, and since when on our clock
+ *   session  what the lights gave the supervisor and only one can hold, such as a login
+ *   start    the lights lost the picture (a power cut, Wi-Fi): get them ready again
+ *   hold     send nothing for now, the lights are not ours
  */
-import dgram from 'node:dgram';
-import fs from 'node:fs';
-import path from 'node:path';
-import { LAMPS, Lamp, sleep } from './lamp.js';
-import { chosen, chosenAt, choose } from './choice.js';
-import { names, find, onEdit } from './effects.js';
+import { findDrivers } from '../drivers/index.js';
+import { now, sleep, until } from './clock.js';
+import { drawing, load, onEdit, pointsOf } from './effects.js';
+import { evenness } from './evenness.js';
+import { goFirst } from './priority.js';
 
-// A string needs about 29 ms for one frame, keeps one more waiting and drops
-// the rest (measured 2026-12-21), so this is the most it can take. 20 a second
-// was tried and looked worse.
-const FPS = 30;
-const FADE_S = 3;                 // a switch blends the old effect into the new one over this long
-const PRESETS = path.join(import.meta.dirname, '..', 'presets.json');
-// The LEDs stay dark below a few steps of red and blue, while green lights
-// from 1 (measured with the levels pattern on 2026-12-19; blue needed 4, not 3). So dim colours
-// turned green, and red or blue dropped out as a light faded. Each colour is
-// lifted by its dead zone, so what the effect asks for is what the tree shows.
-const DEAD_ZONE = [2, 0, 4];
-const RAW = process.argv.includes('--raw');          // to measure the dead zone again
-const lift = (v, c) => v <= 0 ? 0 : Math.round(DEAD_ZONE[c] + v * (255 - DEAD_ZONE[c]) / 255);
-// The lift makes even the faintest step a visible one, so a colour wavering
-// between 0 and 1 would blink: it comes on from 2 and goes out at 0.
-const lit = new Uint8Array(600);
-const steady = (v, j) => { if (v <= 0) lit[j] = 0; else if (v >= 2) lit[j] = 1; return lit[j] ? v : 0; };
-const correct = pixels => RAW ? pixels : pixels.map((px, i) => px.map((v, c) => lift(steady(v, 3 * i + c), c)));
+const FADE_S = 3;                 // a switch blends the old show into the new one over this long
+const COMPLAIN_S = 60;            // not more often about the same mistake
+const BLACK = [0, 0, 0];
 
-// ---------------------------------------------------------------- effects
-/** Frame function for one string, with presets.json applied. */
-function render(name, string) {
-  const fx = find(name);
-  if (!fx) throw new Error('No effect ' + name);
-  let preset = {};
-  try { preset = JSON.parse(fs.readFileSync(PRESETS, 'utf8'))[name] || {}; } catch (e) { /* none */ }
-  let p = {...fx.defaults, ...preset};
-  if (string > 1 && fx.second) p = fx.second(p);
-  return t => fx.colors(t, p);
-}
-const presetsSaved = () => { try { return fs.statSync(PRESETS).mtimeMs; } catch (e) { return 0; } };
-
-// --------------------------------------------------------------- playback
-const now = () => Number(process.hrtime.bigint()) / 1e9;
-/** Shared clock: both players count an effect's time from the moment it was
- * chosen, so they stay in step, and a player restarted halfway falls back in
- * step instead of starting the effect over. */
-const effectStart = () => now() - Math.max(0, Date.now() / 1000 - chosenAt());
-
-/** Wait until the deadline: a timer for most of it, then a few short
- * yields, because Windows timers can be 15 ms late. */
-async function until(deadline) {
-  const wait = (deadline - now()) * 1000;
-  if (wait > 17) await sleep(wait - 16);
-  while (now() < deadline) await new Promise(r => setImmediate(r));
+const n = parseInt(process.argv[2], 10);
+if (!process.send || !n) {
+  console.error('The players run under the server: node server.js');
+  process.exit(2);
 }
 
-/** Plays whatever is chosen on one string until the server goes away.
- * The server watches the string; when it comes back from a power cut or a
- * Wi-Fi drop it is out of DreamView, and the server says 'stream'. */
-async function play(string) {
-  const { ip, id } = LAMPS[string - 1];
-  const sock = dgram.createSocket('udp4');
-  await new Promise((res, rej) => { sock.once('error', rej); sock.bind(0, res); });
-  const lamp = new Lamp(ip, id, sock);
-  let restream = 3;           // frames still to begin with "DreamView on": said a few times, Wi-Fi may lose one
-  let stopping = false;
-  process.on('message', m => { if (m === 'stream') restream = 3; });
-  process.on('disconnect', () => { stopping = true; });
-  process.on('SIGINT', () => { stopping = true; });
-  let edited = false, presets = presetsSaved();
-  onEdit(() => { edited = true; });
+goFirst();
+let news = {}, stopping = false;
+process.on('message', message => { Object.assign(news, message); });
+process.on('disconnect', () => { stopping = true; });
+process.on('SIGINT', () => { stopping = true; });
+process.on('SIGTERM', () => { stopping = true; });
 
-  let name = null, fn = null, leaving = null;
-  let start = 0, began = 0, tick = 0, sent = 0, prev = null, peak = 0;
-  console.log('string', string, 'player', process.pid);
+const drivers = await findDrivers();
+let light = null, raw = false, held = false;
+let show = null, draw = null;     // what plays, and its frames by the seconds since its start
+let start = 0, tick = 0;          // the show's start on our clock, and the frame being made
+let leaving = null;               // the show fading out: { draw, from, at }
+let shown = [];                   // the last picture
+let even = null, complained = -Infinity;
+let painted = 0, paintedAt = 0, reported = 0, reportedAt = now();
+
+const make = ({ id, params }) => (id === null ? () => [] : drawing(id, params, n));
+const nameOf = show => show?.id ?? 'lights off';
+const second = () => tick / light.fps;
+/** The frame that is due now. */
+const catchUp = () => { tick = Math.max(0, Math.round((now() - start) * light.fps)); };
+
+async function openLight(config, session) {
+  const next = await drivers.find(d => d.id === config.driver).open(config);
+  light?.close();
+  light = next;
+  // For measuring the LEDs themselves, with the levels pattern.
+  raw = !!config.raw || !light.correct;
+  if (even?.fps !== light.fps) even = evenness(light.fps, line => console.log(line));
+  even.begin(nameOf(show));
+  if (session !== undefined) light.adopt?.(session);
+  await light.start();
+  if (show) catchUp();
+}
+async function useLayout(layout) {
+  try { await load(layout); }
+  catch (e) { console.log('this layout cannot be used:', e.message); await load(null).catch(() => {}); }
+}
+/** Tries it before it goes on the tree, so a mistake never stops what plays. */
+function tried(next, at) {
+  const drawNext = make(next);
+  drawNext(at);
+  return drawNext;
+}
+function switchTo(next) {
+  if (show && next.id === show.id && next.start === show.start) { draw = tried(next, second()); show = next; return; }
+  const drawNext = tried(next, 0);
+  // A switch in the middle of a fade: the picture of this moment fades out.
+  const picture = shown;
+  const old = draw && { draw: leaving ? () => picture : draw, from: second() };
+  show = next; draw = drawNext; start = next.start;
+  catchUp();
+  leaving = old && { ...old, at: tick };
+  even.begin(nameOf(show));
+  console.log(show.id === null ? 'lights off' : 'playing ' + show.id);
+}
+async function hear() {
+  const { config, layout, show: next, start: again, hold, edited, session } = news;
+  news = {};
+  if (layout !== undefined) await useLayout(layout);
+  if (config) await openLight(config, session);
+  else if (session !== undefined) light.adopt?.(session);
   try {
-    while (!stopping) {
-      if (sent % 6 === 0) {
-        const target = chosen();
-        if (target === 'stop' && name !== 'stop') {
-          // Dark tree: the string goes back to its own mode until the next choice.
-          for (let i = 0; i < 3; i++) { lamp.stream(false); await sleep(100); }
-          name = 'stop'; fn = null; leaving = null;
-          console.log('stopped');
-        } else if (target && target !== 'stop' && target !== name && names().includes(target)) {
-          try {
-            const next = render(target, string); next(0);
-            const old = fn && { fn, from: tick / FPS };
-            if (name === 'stop') restream = 3;
-            fn = next; name = target;
-            start = effectStart(); began = now(); tick = Math.round((now() - start) * FPS); sent = 0; prev = null; peak = 0;
-            leaving = old && { ...old, at: tick };
-            console.log('playing', name);
-          } catch (e) {
-            console.log('load error', target, e.message);
-          }
-        } else if (fn && (edited || (sent % 30 === 0 && presetsSaved() !== presets))) {
-          // Edited effects or presets take over where the effect is now.
-          edited = false; presets = presetsSaved();
-          try { const next = render(name, string); next(tick / FPS); fn = next; console.log('reloaded', name); }
-          catch (e) { console.log('load error', e.message); }
-        }
-      }
-      if (!fn) { await sleep(200); sent += 6; continue; }   // stopped, or nothing chosen yet
-      const deadline = start + tick / FPS;
-      let pixels = fn(tick / FPS);
-      if (leaving) {
-        const since = (tick - leaving.at) / FPS, w = Math.min(1, since / FADE_S), keep = 1 - w * w * (3 - 2 * w);
-        if (keep <= 0) leaving = null;
-        else {
-          const old = leaving.fn(leaving.from + since);
-          pixels = pixels.map((px, i) => px.map((v, c) => Math.round(v + (old[i][c] - v) * keep)));
-        }
-      }
-      await until(deadline);
-      if (restream > 0) { lamp.stream(true); restream--; }
-      lamp.paint(correct(pixels));
-      const t = now();
-      if (prev !== null) peak = Math.max(peak, t - prev);
-      prev = t; sent++;
-      if (sent === 151 || sent === 301 || (sent > 1 && (sent - 1) % 1800 === 0)) {
-        console.log(`${name} fps=${((sent - 1) / (t - began)).toFixed(2)} max_gap_ms=${(peak * 1000).toFixed(1)} skipped=${Math.round((t - began) * FPS) + 1 - sent}`);
-        peak = 0;
-      }
-      // Skip stale frames after a delay instead of sending a burst.
-      tick = Math.max(tick + 1, Math.round((t - start) * FPS) + 1);
+    if (next) switchTo(next);
+    else if (show && (edited || layout !== undefined)) { draw = tried(show, second()); console.log('reloaded', show.id); }
+  } catch (e) { console.log('cannot play', (next || show).id + ':', e.message); }
+  if (hold !== undefined) { if (held && !hold) { await light.start(); catchUp(); } held = hold; even.pause(); }
+  if (again) await light.start();
+}
+
+/** The picture of this tick: the show, with the one before it fading out. */
+function picture() {
+  let pixels = draw(second());
+  if (leaving) {
+    const since = (tick - leaving.at) / light.fps, w = Math.min(1, since / FADE_S), keep = 1 - w * w * (3 - 2 * w);
+    if (keep <= 0) leaving = null;
+    else {
+      let old;
+      try { old = leaving.draw(leaving.from + since); } catch (e) { old = shown; }
+      pixels = Array.from({ length: Math.max(pixels.length, old.length) }, (_, i) => {
+        const px = pixels[i] || BLACK, was = old[i] || BLACK;
+        return px.map((v, c) => Math.round(v + (was[c] - v) * keep));
+      });
     }
-  } finally {
-    lamp.stream(false);
-    await sleep(100);
-    sock.close();
+  }
+  return pixels;
+}
+/** As many LEDs as the string has: the rest of the picture is left out, missing LEDs stay dark. */
+function frameOf(pixels) {
+  const frame = new Uint8Array(light.leds * 3);
+  for (let i = 0; i < Math.min(light.leds, pixels.length); i++)
+    for (let c = 0; c < 3; c++) frame[3 * i + c] = Math.min(255, Math.max(0, Math.round(pixels[i][c])));
+  return raw ? frame : light.correct(frame);
+}
+
+/** The frame of this tick. A mistake in an effect may be about this moment only:
+ * then the last picture stays, and the next frame is tried again. */
+function nextFrame() {
+  try {
+    const pixels = picture(), frame = frameOf(pixels);
+    shown = pixels;
+    return frame;
+  } catch (e) {
+    if (now() - complained > COMPLAIN_S) { console.log('error in', nameOf(show) + ':', e.message); complained = now(); }
+    return frameOf(shown);
   }
 }
 
-// -------------------------------------------------------------------- cli
-const [action, name, ...rest] = process.argv.slice(2);
-if (action === 'list') console.log(names().join('\n'));
-else if (action === 'stop') choose('stop');
-else if (action === 'select' && names().includes(name)) choose(name);
-else if (action === 'run' && process.send && LAMPS[parseInt(name, 10) - 1]) {
-  play(parseInt(name, 10)).catch(e => { console.error(e.message); process.exitCode = 1; });
-} else if (action === 'run' || action === 'play') {
-  console.error('The players run under the server now: node server.js (it starts both strings).');
-  process.exitCode = 2;
-} else {
-  console.error('node player/player.js list | select NAME | stop\neffects: ' + names().join(', '));
-  process.exitCode = 2;
+/** Once a second to the supervisor; it also shows that this player is alive. */
+function report() {
+  const t = now(), playing = light && show && !held;
+  process.send?.({ fps: playing ? Math.round((painted - reported) / (t - reportedAt)) : 0, late: even?.late() ?? 0, points: light ? pointsOf(n) : 0 }, () => {});
+  reported = painted; reportedAt = t;
 }
+
+onEdit(() => { news.edited = true; }, (...what) => console.log(...what));
+setInterval(() => { if (process.connected) report(); }, 1000);
+process.send({ ready: true });     // now it can be told what to play
+
+while (!stopping) {
+  if (Object.keys(news).length) await hear();
+  if (!light || !show || held) { await sleep(50); continue; }
+  const dark = show.id === null && !leaving;
+  const frame = nextFrame();
+  // In the dark there is no hurry, only a reminder that the lights are ours.
+  if (dark) await sleep(1000 / light.fps); else await until(start + second());
+  const t = now();
+  // Skip stale frames after a delay instead of sending a burst.
+  const next = Math.max(tick + 1, Math.round((t - start) * light.fps) + 1);
+  if (!dark || t - paintedAt > 0.5) { light.paint(frame); painted++; paintedAt = t; even.frame(t, dark ? 0 : next - tick - 1); }
+  tick = next;
+}
+if (light && !held) await light.stop();
+light?.close();
+process.exit(0);

@@ -1,36 +1,65 @@
 /* Small helpers for answering requests. */
-import fs from 'node:fs';
+import { open } from 'node:fs/promises';
 import path from 'node:path';
+import { pipeline } from 'node:stream/promises';
+import { log } from './log.js';
 
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css', '.json': 'application/json',
-  '.mp4': 'video/mp4', '.jpg': 'image/jpeg' };
+  '.mp4': 'video/mp4', '.jpg': 'image/jpeg', '.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
 
 export function send(res, status, body, type = 'application/json') {
+  if (res.headersSent) return;                   // it has its answer already, or gave up
   res.writeHead(status, { 'Content-Type': type, 'Cache-Control': 'no-store' });
   res.end(typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body));
 }
+/** Whatever goes wrong with a request ends there: the tree goes on. */
+export function failed(res, e) {
+  if (res.destroyed) return;                     // whoever asked is gone
+  log('request failed:', e.message);
+  if (res.headersSent) res.destroy(); else send(res, 500, { error: 'failed' });
+}
 
-/** Reads a small JSON body, then calls back with it (or {} if it is not JSON). */
-export function jsonBody(req, then) {
-  let body = '';
-  req.on('data', d => { body += d; if (body.length > 10000) req.destroy(); });
-  req.on('end', () => { let v = {}; try { v = JSON.parse(body) || {}; } catch (e) { /* bad body */ } then(v); });
+/** The whole body as text. Its size was checked before (guard.js). */
+export async function textBody(req) {
+  const parts = [];
+  for await (const part of req) parts.push(part);
+  return Buffer.concat(parts).toString('utf8');
+}
+/** Reads a small JSON object, then calls back with it. No body at all is {}. */
+export async function jsonBody(req, res, then) {
+  try {
+    const text = await textBody(req);
+    let body;
+    try { body = JSON.parse(text || '{}'); } catch (e) { /* refused below */ }
+    if (!body || typeof body !== 'object' || Array.isArray(body)) return send(res, 400, { error: 'the body must be a JSON object' });
+    await then(body);
+  } catch (e) { failed(res, e); }
 }
 
 /** Videos need byte ranges, or iPhones will not play them. */
-export function sendFile(req, res, file) {
-  fs.stat(file, (err, st) => {
-    if (err || !st.isFile()) return send(res, 404, 'not found', 'text/plain');
-    const type = TYPES[path.extname(file)] || 'application/octet-stream';
-    const m = /bytes=(\d*)-(\d*)/.exec(req.headers.range || '');
-    if (m) {
-      const start = m[1] ? +m[1] : Math.max(0, st.size - +m[2]), end = m[1] && m[2] ? Math.min(+m[2], st.size - 1) : st.size - 1;
-      if (start > end || start >= st.size) { res.writeHead(416, { 'Content-Range': `bytes */${st.size}` }); return res.end(); }
-      res.writeHead(206, { 'Content-Type': type, 'Content-Range': `bytes ${start}-${end}/${st.size}`, 'Accept-Ranges': 'bytes',
-        'Content-Length': end - start + 1, 'Cache-Control': 'no-cache' });
-      return fs.createReadStream(file, { start, end }).pipe(res);
-    }
-    res.writeHead(200, { 'Content-Type': type, 'Content-Length': st.size, 'Accept-Ranges': 'bytes', 'Cache-Control': 'no-cache' });
-    fs.createReadStream(file).pipe(res);
-  });
+export async function sendFile(req, res, name) {
+  let file, size;
+  try {
+    file = await open(name);
+    const about = await file.stat();
+    if (!about.isFile()) throw new Error('not a file');
+    size = about.size;
+  } catch (e) {
+    await file?.close();
+    return send(res, 404, 'not found', 'text/plain');
+  }
+  const head = { 'Content-Type': TYPES[path.extname(name)] || 'application/octet-stream', 'Accept-Ranges': 'bytes', 'Cache-Control': 'no-cache' };
+  let first = 0, last = size - 1, status = 200;
+  const m = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
+  if (m && (m[1] || m[2])) {
+    first = m[1] ? +m[1] : Math.max(0, size - +m[2]);
+    if (m[1] && m[2]) last = Math.min(+m[2], last);
+    if (first > last) { await file.close(); res.writeHead(416, { 'Content-Range': `bytes */${size}` }); return res.end(); }
+    status = 206;
+    head['Content-Range'] = `bytes ${first}-${last}/${size}`;
+  }
+  res.writeHead(status, { ...head, 'Content-Length': last - first + 1 });
+  if (!size) { await file.close(); return res.end(); }
+  // Closes the file, also when whoever asked goes away halfway.
+  try { await pipeline(file.createReadStream({ start: first, end: last }), res); } catch (e) { res.destroy(); }
 }

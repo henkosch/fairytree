@@ -1,25 +1,26 @@
 #!/usr/bin/env node
-/* Records the gallery's short videos: opens the simulator in a hidden Chrome
- * and lets it film the effects. The server must be running; the tree goes on
+/* Records the cards' short videos: opens the page in a hidden Chrome and
+ * lets it film the effects. The server must be running; the tree goes on
  * undisturbed.
  *
  *   node tools/record-clips.js NAME[@SECOND] ...     from that second of the effect (4 if not given)
  *   node tools/record-clips.js --all | --missing
  *
- * Chrome's place can be given in the CHROME environment variable.
+ * Chrome's place can be given in the CHROME environment variable, the page's
+ * address in TREE_URL (http://localhost:8765/ if not given).
  */
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { EFFECTS } from '../web/effects/index.js';
+import { shows } from '../web/app/catalogue.js';
 
 const CHROME = process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
-const PAGE = 'http://localhost:8765/index.html?record';
+const PAGE = new URL('?record', process.env.TREE_URL || 'http://localhost:8765/').href;
 const CLIPS = path.join(import.meta.dirname, '..', 'web', 'clips');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-const args = process.argv.slice(2), ids = EFFECTS.map(e => e.id).filter(id => !['levels', 'scan', 'calibrate'].includes(id));
+const args = process.argv.slice(2), ids = shows().map(show => show.id);
 const jobs = args.includes('--all') ? ids : args.includes('--missing') ? ids.filter(id => !fs.existsSync(path.join(CLIPS, id + '.mp4'))) : args;
 const unknown = jobs.map(j => j.split('@')[0]).filter(id => !ids.includes(id));
 if (!jobs.length || unknown.length) {
@@ -39,7 +40,7 @@ try {
       tab = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find(t => t.type === 'page' && t.url === PAGE);
     } catch (e) { /* not up yet */ }
   }
-  if (!tab) throw new Error('Chrome did not open the simulator');
+  if (!tab) throw new Error('Chrome did not open the page');
   const ws = new WebSocket(tab.webSocketDebuggerUrl);
   await new Promise((res, rej) => { ws.onopen = res; ws.onerror = rej; });
   let n = 0;
@@ -54,7 +55,8 @@ try {
     ws.addEventListener('message', on);
     ws.send(JSON.stringify({ id, method: 'Runtime.evaluate', params: { expression, awaitPromise: true, returnByValue: true } }));
   });
-  await sleep(3000);
+  // The page is ready once it offers to record.
+  for (let i = 0; i < 60 && !(await run('!!window.recordClip')); i++) await sleep(500);
   for (const job of jobs) {
     const [id, from] = job.split('@');
     console.log(id, await run(`recordClip('${id}', ${parseFloat(from) || 4}, 7)`));

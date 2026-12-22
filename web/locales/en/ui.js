@@ -1,0 +1,56 @@
+/* The page's own texts in English. */
+export default {
+  tree_3d: 'The tree in 3D. Drag to look around it.',
+  no_3d: 'This browser cannot draw the tree in 3D.',
+  playing: 'Playing',
+  dark: 'The lights are off',
+  on_tree: 'On the tree',
+  on_tree_now: 'On the tree now: {title}',
+  taking_turns: 'Favourites are taking turns',
+  something_else: 'something of your own',
+
+  pause: 'Pause',
+  go_on: 'Go on',
+  full: 'Full screen',
+  full_end: 'Leave full screen',
+  menu: 'Menu',
+  language: 'Language',
+  close: 'Close',
+  back: 'All effects',
+
+  where: 'Where to play',
+  together: 'On the tree too',
+  only_here: 'Only here',
+
+  tune: 'Colours and tempo',
+  share: 'Share',
+  share_text: '{title} on a Christmas tree in 3D',
+  copied: 'The link is copied. Whoever opens it sees the same.',
+  copy_this: 'Copy this link:',
+
+  effects: 'Effects',
+  mood: 'Mood',
+  mood_all: 'All',
+  mood_calm: 'Calm',
+  mood_party: 'Party',
+  mood_night: 'Night',
+  favourites: 'Favourites',
+  favourite: '{title}: favourite',
+  none_yet: 'No favourites here yet. Tap the star on an effect you like.',
+  turns: 'Take turns',
+  turns_few: 'With at least two stars your favourites can take turns.',
+  turns_off: 'Your favourites can change every 2 to 3 minutes.',
+  turns_on: 'Another favourite every 2 to 3 minutes.',
+
+  intro: 'A real Christmas tree, measured light by light. Tap an effect and watch it here.',
+  intro_own: 'Put it on your own tree',
+  project: 'Free and open source, on GitHub',
+
+  string_n: 'string {n}',
+  strings_gone: 'No answer from: {names}. Is it the Wi-Fi or the power? They go on by themselves as soon as they are back.',
+  server_gone: 'The computer that runs the tree does not answer.',
+  tree_refused: 'The tree did not change. Try it again.',
+  not_saved: 'That could not be saved. Try it again.',
+
+  menu_scan: 'Measure your tree with a phone',
+};

@@ -1,0 +1,135 @@
+/* What strangers, broken programs and bad luck can send. */
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import http from 'node:http';
+import net from 'node:net';
+import os from 'node:os';
+import path from 'node:path';
+import test, { before } from 'node:test';
+import { eventually } from './fake-govee.js';
+import { DATA, start } from './run-server.js';
+import { refusal } from '../server/guard.js';
+import { sendFile } from '../server/http.js';
+
+const JSON_TYPE = { 'content-type': 'application/json' };
+const settings = value => { fs.mkdirSync(DATA, { recursive: true }); fs.writeFileSync(path.join(DATA, 'settings.json'), JSON.stringify(value)); };
+let tree;
+before(async () => { tree = await start('--no-players'); });
+const alive = async () => assert.equal((await tree.state()).version, JSON.parse(fs.readFileSync('package.json', 'utf8')).version);
+/** Bytes as they are, for what no HTTP library would send. */
+const bytes = text => new Promise(resolve => {
+  const s = net.connect(tree.port, '127.0.0.1', () => s.write(text));
+  let answer = '';
+  s.on('data', d => { answer += d; }); s.on('close', () => resolve(answer)); s.on('error', () => resolve(answer));
+  setTimeout(() => s.destroy(), 400);
+});
+
+test('names that can only mean this computer are fine, others are not', () => {
+  const ask = (host, names) => refusal({ method: 'GET', headers: { host } }, '/', names);
+  for (const host of ['localhost:8765', '192.0.2.7', '192.0.2.7:8765', '[2001:db8::1]:8765', 'raspberrypi', 'Tree:8765', 'tree.local', 'TREE.local.:8765', 'pi.lan', 'x.home.arpa', os.hostname()]) assert.equal(ask(host), null, host);
+  for (const host of ['evil.example', 'evil.example:8765', '192.0.2.7.evil.example', 'local.evil.example', 'xlocal.com', 'tree.local.evil.example']) assert.equal(ask(host)[0], 403, host);
+  for (const host of [undefined, '', 'a b', 'x@y', 'a/b', '[::1', 'a:b:c']) assert.equal(ask(host)[0], 400, String(host));
+  assert.equal(ask('Tree.Example.com', ['tree.example.com']), null);
+  assert.equal(ask('evil.example', 'not a list')[0], 403);
+});
+
+test('another website can neither ask nor change anything', async () => {
+  const show = JSON.stringify({ id: 'aurora' }), before = (await tree.state()).show.id;
+  // Its name points at our address (DNS rebinding).
+  assert.equal((await tree.raw('GET', '/api/state', { host: 'evil.example' })).status, 403);
+  // Or it sends a form or a request from its own pages.
+  for (const origin of ['http://evil.example', 'http://localhost:1', 'https://localhost.evil.example', 'null', 'file://']) {
+    assert.equal((await tree.raw('POST', '/api/show', { origin, ...JSON_TYPE }, show)).status, 403, origin);
+  }
+  for (const type of ['text/plain', 'application/x-www-form-urlencoded', undefined]) assert.equal((await tree.raw('POST', '/api/show', type ? { 'content-type': type } : {}, show)).status, 415);
+  assert.equal((await tree.state()).show.id, before);
+  // Our own page may.
+  assert.equal((await tree.raw('POST', '/api/show', { host: 'tree.local:8765', origin: 'http://tree.local:8765', ...JSON_TYPE }, show)).status, 200);
+  assert.equal((await tree.state()).show.id, 'aurora');
+});
+
+test('behind a reverse proxy, under a name of its own', async () => {
+  const from = { origin: 'https://tree.example.com', ...JSON_TYPE }, show = JSON.stringify({ id: 'sea' });
+  assert.match((await tree.raw('POST', '/api/show', { host: 'tree.example.com', ...from }, show)).body, /settings\.json/);
+  settings({ names: ['tree.example.com'] });
+  assert.equal((await tree.raw('POST', '/api/show', { host: 'tree.example.com', ...from }, show)).status, 200);
+  assert.equal((await tree.raw('POST', '/api/show', { host: 'localhost:8765', ...from }, show)).status, 200, 'a proxy that asks under our own name');
+  assert.equal((await tree.raw('POST', '/api/show', { host: 'tree.example.com', ...JSON_TYPE, origin: 'https://evil.example' }, show)).status, 403);
+});
+
+test('no path leads out of the page\'s folder, or ends the server', async () => {
+  for (const file of ['/%00', '/index.html%00', '/..%2fserver.js', '/..%5cserver.js', '/%2e%2e/server.js', '/../server.js', '/....//server.js', '/index.html::$DATA', '/index.html:x', '/.gitignore', '/app/../../package.json',
+    '/con', '/nul', '/aux.js', '/C:/Windows/win.ini', '//evil.example/x', '/own-clips/..%2fsettings.json', '/own-clips/../settings.json', '/own-clips/', '/effects', '/effects/', '/%', '/%ff', '/' + 'a'.repeat(5000)]) {
+    const { status, body } = await tree.raw('GET', file);
+    assert.ok(status >= 400 && status < 500, `${file}: ${status}`);
+    assert.ok(body.length < 200, file);
+  }
+  await alive();
+});
+
+test('malformed and oversized requests are refused', async () => {
+  for (const body of ['{', '5', '[]', '"x"', 'null', '\0']) assert.equal((await tree.raw('POST', '/api/show', JSON_TYPE, body)).status, 400, body);
+  assert.equal((await tree.raw('POST', '/api/show', JSON_TYPE, JSON.stringify({ id: 'sea', x: 'x'.repeat(200000) })).catch(() => ({ status: 413 }))).status, 413);
+  assert.equal((await tree.raw('POST', '/api/clip?id=candles', { 'content-length': '60000000' }).catch(() => ({ status: 413 }))).status, 413);
+  assert.equal((await tree.raw('POST', '/api/show', { 'transfer-encoding': 'chunked', ...JSON_TYPE }, '{}')).status, 411);
+  for (const method of ['PUT', 'DELETE', 'OPTIONS', 'TRACE']) assert.equal((await tree.raw(method, '/api/state')).status, 405);
+  assert.equal((await tree.raw('POST', '/index.html')).status, 405);
+  assert.match(await bytes('GET / HTTP/1.1\r\n\r\n'), /^HTTP\/1\.1 400/);
+  assert.match(await bytes('\x16\x03\x01 what is this\r\n\r\n'), /^HTTP\/1\.1 400/);
+  assert.match(await bytes('GET //%00 HTTP/1.1\r\nHost: x\r\n\r\n'), /^HTTP\/1\.1 4/);
+  assert.match(await bytes('GET http://[ HTTP/1.1\r\nHost: x\r\n\r\n'), /^HTTP\/1\.1 4/);
+  await bytes('POST /api/show HTTP/1.1\r\nHost: x\r\nContent-Type: application/json\r\nContent-Length: 50\r\n\r\n{"id"');       // and hangs up
+  await bytes('POST /api/clip?id=candles HTTP/1.1\r\nHost: x\r\nContent-Length: 50000\r\n\r\nabc');
+  await alive();
+});
+
+test('every answer carries the rules for the browser', async () => {
+  for (const file of ['/', '/api/state', '/effects/index.js', '/nothing.js']) {
+    const { headers } = await tree.raw('GET', file);
+    assert.match(headers['content-security-policy'], /default-src 'self'/);
+    assert.doesNotMatch(headers['content-security-policy'], /unsafe/);
+    assert.equal(headers['x-content-type-options'], 'nosniff');
+  }
+});
+
+test('files that cannot be saved end the request, not the server', async () => {
+  fs.rmSync(path.join(DATA, 'favourites.json'), { force: true });
+  fs.mkdirSync(path.join(DATA, 'favourites.json.tmp'));
+  assert.equal((await tree.post('favourite', { id: 'sea', on: true })).status, 500);
+  fs.rmdirSync(path.join(DATA, 'favourites.json.tmp'));
+  assert.equal((await tree.post('favourite', { id: 'sea', on: true })).status, 200);
+});
+
+test('a download left halfway leaves no file open', async () => {
+  const file = path.join(DATA, 'large.mp4');
+  fs.writeFileSync(file, Buffer.alloc(20e6));
+  const server = http.createServer((req, res) => sendFile(req, res, file));
+  await new Promise(r => server.listen(0, '127.0.0.1', r));
+  // The lowest free number goes to the next file that is opened.
+  const lowest = () => { const fd = fs.openSync(file); fs.closeSync(fd); return fd; };
+  const { port } = server.address(), free = lowest();
+  for (let k = 0; k < 5; k++) await new Promise(done => {
+    const r = http.get({ port, host: '127.0.0.1', headers: k % 2 ? { range: 'bytes=100-' } : {} }, answer => answer.once('data', () => { r.destroy(); done(); }));
+    r.on('error', () => {});
+  });
+  await eventually('all closed', () => lowest() === free, 3000);
+  const part = await fetch(`http://127.0.0.1:${port}/`, { headers: { range: 'bytes=-10' } });
+  assert.deepEqual([part.status, part.headers.get('content-range'), (await part.arrayBuffer()).byteLength], [206, 'bytes 19999990-19999999/20000000', 10]);
+  assert.equal((await fetch(`http://127.0.0.1:${port}/`, { headers: { range: 'bytes=20000000-' } })).status, 416);
+  server.close();
+});
+
+const ffmpeg = spawnSync('ffmpeg', ['-version']).status === 0;
+test('clips of own shows go into the data folder', { skip: !ffmpeg && 'no ffmpeg' }, async () => {
+  const film = path.join(DATA, 'film.webm');
+  spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc=size=90x120:rate=30:duration=3', film]);
+  const send = id => fetch(`${tree.url}api/clip?id=${encodeURIComponent(id)}`, { method: 'POST', headers: { 'Content-Type': 'video/webm' }, body: fs.readFileSync(film) });
+  fs.writeFileSync(path.join(DATA, 'profiles.json'), JSON.stringify([{ id: 'p-mine', name: 'x', effect: 'candles', params: {} }, { id: '../evil', name: 'x', effect: 'candles', params: {} }]));
+  for (const id of ['p-other', '../evil', '']) assert.equal((await send(id)).status, 400, id);
+  assert.equal((await send('p-mine')).status, 200);
+  assert.deepEqual(fs.readdirSync(path.join(DATA, 'clips')).sort(), ['p-mine.jpg', 'p-mine.mp4']);
+  const clip = await fetch(tree.url + 'own-clips/p-mine.mp4', { headers: { range: 'bytes=0-99' } });
+  assert.deepEqual([clip.status, clip.headers.get('content-type')], [206, 'video/mp4']);
+  await clip.arrayBuffer();
+});

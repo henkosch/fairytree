@@ -1,0 +1,51 @@
+/* Who may ask, and how. Any website open in a browser on the home network can
+ * send requests here, so every request must come from our own page (or from a
+ * program), under a name that can only mean this computer.
+ */
+import net from 'node:net';
+import os from 'node:os';
+
+const MB = 1e6;
+/** The largest body in bytes. Only videos are large; everything else is small JSON. */
+const LARGEST = { '/api/clip': 50 * MB, '/api/scan/upload': 4000 * MB };
+const LARGEST_OTHER = 0.1 * MB;
+const NOT_JSON = new Set([...Object.keys(LARGEST), '/sign-in']);
+
+export const HEADERS = {
+  // Everything the page uses comes from here, and no script is written into it.
+  'Content-Security-Policy': "default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'",
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'same-origin',
+  'Cross-Origin-Resource-Policy': 'same-origin',
+};
+
+const own = os.hostname().toLowerCase();
+/** A page elsewhere can point its own name at our address and then read our
+ * answers ("DNS rebinding"). Names that nobody on the internet can own are safe:
+ * addresses, names without a dot, and the endings kept for home networks. */
+const isOurs = name => net.isIP(name.replace(/^\[|\]$/g, '')) !== 0 || !name.includes('.') || /\.(local|localhost|lan|internal|home\.arpa)$/.test(name) || name === own;
+
+function parse(address) { try { return new URL(address); } catch (e) { return null; } }
+
+/** Why a request is refused, as [status, reason], or null if it is fine. `names`
+ * are the owner's own names for the tree, for example behind a reverse proxy. */
+export function refusal(req, path, names = []) {
+  const known = (Array.isArray(names) ? names : []).map(name => String(name).toLowerCase());
+  const { host = '', origin } = req.headers;
+  const here = /^[\w.:[\]-]+$/.test(host) && parse('http://' + host);
+  if (!here) return [400, 'no proper host name'];
+  const name = here.hostname.replace(/\.$/, '');
+  if (!isOurs(name) && !known.includes(name)) return [403, `the name ${name} is not known here; if it is yours, add it to "names" in data/settings.json`];
+  if (origin !== undefined) {
+    // A proxy may ask us under another name than the browser asked it.
+    const from = parse(origin);
+    if (!from || (from.host !== here.host && !known.includes(from.hostname))) return [403, 'asked from another website'];
+  }
+  if (req.method !== 'GET' && req.method !== 'POST') return [405, 'method'];
+
+  if (req.headers['transfer-encoding']) return [411, 'the length is missing'];
+  const length = Number(req.headers['content-length'] || 0);
+  if (length > (LARGEST[path] ?? LARGEST_OTHER)) return [413, 'too large'];
+  if (req.method === 'POST' && length && !NOT_JSON.has(path) && !/^application\/json\b/i.test(req.headers['content-type'] || '')) return [415, 'send JSON'];
+  return null;
+}

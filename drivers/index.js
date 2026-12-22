@@ -1,0 +1,21 @@
+/* Finds the drivers: every file in this folder is one, except this file and
+ * those whose name starts with an underscore. Drivers of your own can also stay
+ * outside the program, in the folder that TREE_DRIVERS names.
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+/** All drivers. One that does not load is left out, so it cannot stop the others. */
+export async function findDrivers(log = console.log, folders = [import.meta.dirname, process.env.TREE_DRIVERS]) {
+  const drivers = [];
+  for (const folder of folders.filter(Boolean)) {
+    try {
+      for (const file of fs.readdirSync(folder).filter(f => f.endsWith('.js') && f !== 'index.js' && !f.startsWith('_')).sort()) {
+        try { drivers.push((await import(pathToFileURL(path.join(folder, file)).href)).default); }
+        catch (e) { log(`driver ${file} does not load: ${e.message}`); }
+      }
+    } catch (e) { log(`no drivers from ${folder}: ${e.message}`); }
+  }
+  return drivers;
+}

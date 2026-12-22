@@ -1,89 +1,174 @@
 #!/usr/bin/env node
-/* Serves the simulator (web/) on the home network and lets it switch the
- * effect on the real tree.
+/* Serves the page (web/) on the home network, plays the show on the tree, and
+ * keeps the settings.
  *
- *   node server.js [--port 8765] [--no-players]
+ *   node server.js [--port 8765] [--data FOLDER] [--no-players]
  *
- * It also runs the tree: one player per string (player/player.js), restarted if
- * one stops, and it watches the strings over the network (player/keeper.js).
- * With --no-players it only serves the pages, for working on effects
- * while another machine runs the tree.
- *
- * Choosing an effect on the page tells the players, the same way
- * `node player/player.js select NAME` does. Effects can be starred as
- * favourites, and in rotation the server picks a random favourite every
- * 2-3 minutes (kept in favourites.json, so it survives a restart).
+ * --data        where the settings are kept (or TREE_DATA; otherwise data/ beside this file)
+ * --no-players  only serves the page and touches no lights, for working on
+ *               effects while another computer runs the tree
  */
+import fs from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
+import { parseArgs } from 'node:util';
 import { keep } from './player/keeper.js';
-import { chosen, choose } from './player/choice.js';
-import { names, onEdit } from './player/effects.js';
-import { likedState, setFavourite, setRotation, picked } from './server/favourites.js';
+import { isEffect, load, onEdit } from './player/effects.js';
+import { goFirst } from './player/priority.js';
 import { saveClip } from './server/clips.js';
-import { scanRequest } from './server/scan.js';
-import { send, sendFile, jsonBody } from './server/http.js';
+import { openFavourites } from './server/favourites.js';
+import { HEADERS, refusal } from './server/guard.js';
+import { failed, send, sendFile, jsonBody } from './server/http.js';
+import { hide, log, recentLog } from './server/log.js';
+import { openScan } from './server/scan.js';
+import { openShow } from './server/show.js';
+import { SHORTEST, cookieFor, isSignedIn, setPassword, signIn, signInPage } from './server/sign-in.js';
+import { openStore, takeOver } from './server/store.js';
+import livingRoom from './web/trees/living_room.js';
 
-const WEB = path.join(import.meta.dirname, 'web');
-const PLAYERS = !process.argv.includes('--no-players');
-const portArg = process.argv.indexOf('--port');
-const PORT = portArg > 0 ? parseInt(process.argv[portArg + 1], 10) : 8765;
-const log = (...what) => console.log(new Date().toLocaleTimeString(), ...what);
+const { values: options } = parseArgs({ options: {
+  port: { type: 'string', default: '8765' }, data: { type: 'string', default: process.env.TREE_DATA }, 'no-players': { type: 'boolean' },
+} });
+const HERE = import.meta.dirname, WEB = path.join(HERE, 'web'), PLAYERS = !options['no-players'];
+const VERSION = JSON.parse(fs.readFileSync(path.join(HERE, 'package.json'), 'utf8')).version;
 
-/** What the pages can ask: path, method, answer. Bodies are small JSON. */
+const store = openStore(path.resolve(options.data || path.join(HERE, 'data')));
+// Only into the usual folder: a trial with a folder of its own must not find real lights.
+if (!options.data) takeOver(store, HERE);
+
+goFirst();
+await load();
+const show = openShow(store, isEffect);
+const favourites = openFavourites(store, show, isEffect);
+
+/** Until lights are set up, a simulated string for each one in the layout. */
+const simulated = () => (store.read('layout') || livingRoom).strings.map(s => ({ name: '', driver: 'simulated', leds: s.points.length }));
+let configs = store.read('strings');
+if (!configs.length) configs = simulated();
+const keepPrivate = () => hide(configs.flatMap(c => [c.address, c.id]));
+keepPrivate();
+
+let tree = null;
+const state = () => ({
+  version: VERSION, show: show.get(), ...favourites.state(), players: PLAYERS, password: !!store.read('settings').password,
+  strings: tree ? tree.state() : [],
+});
+
+const scan = openScan(store, layout => { store.write('layout', layout); tree?.setLayout(layout); });
+
+/** Profiles and recipes: shows of the owner's own, whose clips stay in the data folder. */
+const isOwn = id => ['profiles', 'recipes'].some(file => store.read(file).some(x => x.id === id));
+const FILE_NAME = /^[\w-]+$/;
+const isLocal = req => ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress);
+
+/** What the page can ask: path, method, answer. Bodies are small JSON. */
 const API = {
-  'GET state': (req, res) => send(res, 200, { effect: chosen(), ...likedState(), strings: tree ? tree.state() : [] }),
-  'POST select': (req, res) => jsonBody(req, ({ effect }) => {
-    if (!names().includes(effect)) return send(res, 400, { error: 'unknown effect' });
-    try { choose(effect); } catch (e) { log('select failed:', e.message); return send(res, 500, { error: 'could not switch' }); }
-    picked();
-    log(req.socket.remoteAddress, 'select', effect);
-    send(res, 200, { effect });
+  'GET state': (req, res) => send(res, 200, state()),
+  'GET layout': (req, res) => send(res, 200, JSON.stringify(store.read('layout'))),
+  'GET log': (req, res) => send(res, 200, `version ${VERSION}, Node ${process.version}, ${os.type()} ${os.release()} ${os.arch()}\n\n${recentLog()}`, 'text/plain; charset=utf-8'),
+  'POST show': (req, res) => jsonBody(req, res, ({ id, params = {} }) => {
+    if (id !== null && !isEffect(id)) return send(res, 400, { error: 'unknown effect' });
+    if (!params || typeof params !== 'object' || Array.isArray(params)) return send(res, 400, { error: 'params' });
+    if (id !== show.get().id) log(id === null ? 'lights off' : 'show ' + id);
+    show.set(id, params);
+    favourites.picked();
+    send(res, 200, state());
   }),
-  'POST favourite': (req, res) => jsonBody(req, ({ effect, on }) => {
-    if (!names().includes(effect)) return send(res, 400, { error: 'unknown effect' });
-    setFavourite(effect, on);
-    log(req.socket.remoteAddress, on ? 'favourite' : 'not favourite', effect);
-    send(res, 200, likedState());
+  'POST favourite': (req, res) => jsonBody(req, res, ({ id, on }) => {
+    if (!isEffect(id)) return send(res, 400, { error: 'unknown effect' });
+    favourites.set(id, !!on);
+    log(on ? 'favourite' : 'not favourite', id);
+    send(res, 200, state());
   }),
-  'POST rotate': (req, res) => jsonBody(req, ({ on }) => {
-    setRotation(!!on);
-    log(req.socket.remoteAddress, 'rotation', on ? 'on' : 'off');
-    send(res, 200, likedState());
+  'POST rotate': (req, res) => jsonBody(req, res, ({ on }) => {
+    favourites.setRotation(!!on);
+    log('rotation', on ? 'on' : 'off');
+    send(res, 200, state());
   }),
+  'POST password': (req, res) => jsonBody(req, res, async ({ password }) => {
+    if (password !== null && !(typeof password === 'string' && password.length >= SHORTEST)) return send(res, 400, { error: `at least ${SHORTEST} characters, or null for none` });
+    await setPassword(store, password);
+    log(password === null ? 'password removed' : 'password set');
+    // Whoever set it stays signed in; everybody else has to sign in again.
+    res.setHeader('Set-Cookie', cookieFor(store.read('settings').password));
+    send(res, 200, state());
+  }),
+  'POST sign-out': (req, res) => { res.setHeader('Set-Cookie', cookieFor(null)); send(res, 200, { ok: true }); },
   'POST clip': (req, res, url) => {
-    const id = url.searchParams.get('effect') || '';
-    if (!names().includes(id)) return send(res, 400, { error: 'unknown effect' });
-    saveClip(req, res, id);
+    const id = url.searchParams.get('id') || '';
+    if (isOwn(id) && FILE_NAME.test(id)) return saveClip(req, res, id, store.folder('clips'));
+    if (!isEffect(id)) return send(res, 400, { error: 'unknown effect' });
+    // The clips that come with the program are filmed by tools/record-clips.js on this computer.
+    if (!isLocal(req)) return send(res, 403, { error: 'only from the computer that runs the server' });
+    return saveClip(req, res, id, path.join(WEB, 'clips'));
   },
 };
 
-const server = http.createServer((req, res) => {
-  let url, file;
-  try { url = new URL(req.url, 'http://local'); file = decodeURIComponent(url.pathname); } catch (e) { return send(res, 400, { error: 'address' }); }
-  if (url.pathname.startsWith('/api/scan/')) return scanRequest(req, res, url.pathname.slice(10), url);
-  if (url.pathname.startsWith('/api/')) {
-    const answer = API[`${req.method} ${url.pathname.slice(5)}`];
-    return answer ? answer(req, res, url) : send(res, 404, { error: 'unknown' });
+async function answer(req, res) {
+  for (const [name, value] of Object.entries(HEADERS)) res.setHeader(name, value);
+  let url;
+  try { url = new URL(req.url, 'http://local'); } catch (e) { return send(res, 400, { error: 'address' }); }
+  const file = url.pathname, settings = store.read('settings');
+  const refused = refusal(req, file, settings.names);
+  if (refused) {
+    res.setHeader('Connection', 'close');            // whatever else it wanted to send
+    return send(res, refused[0], { error: refused[1] });
+  }
+  if (file === '/sign-in' && req.method === 'POST') return signIn(req, res, settings.password);
+  if (!isSignedIn(req, settings.password)) {
+    // The files that come with the program are no secret; everything else is.
+    const shipped = /\.(js|css|svg|png|jpg|mp4|woff2)$/.test(file) && !file.startsWith('/own-clips/');
+    if (!shipped) return /^\/[^/]*$/.test(file) ? signInPage(req, res) : send(res, 401, { error: 'sign in first' });
+  }
+  if (file === '/sign-in') { res.writeHead(303, { Location: './' }); return res.end(); }
+
+  if (file.startsWith('/api/scan/')) return scan(req, res, file.slice(10), url);
+  if (file.startsWith('/api/')) {
+    const request = API[`${req.method} ${file.slice(5)}`];
+    return request ? request(req, res, url) : send(res, 404, { error: 'unknown' });
   }
   if (req.method !== 'GET') return send(res, 405, { error: 'method' });
-  // Only files inside web/, nothing above it.
-  file = path.join(WEB, file === '/' ? 'index.html' : file);
-  if (!file.startsWith(WEB + path.sep)) return send(res, 404, 'not found', 'text/plain');
-  sendFile(req, res, file);
+  // Our files have plain names only: nothing here leads out of the folder.
+  if (!/^(\/[\w-][\w.-]*)*\/?$/.test(file)) return send(res, 404, 'not found', 'text/plain');
+  if (file.startsWith('/own-clips/')) return sendFile(req, res, path.join(store.folder('clips'), file.slice(11)));
+  return sendFile(req, res, path.join(WEB, file === '/' ? 'index.html' : file));
+}
+
+const server = http.createServer((req, res) => {
+  res.on('error', () => {});
+  answer(req, res).catch(e => failed(res, e));
+});
+// A long video over a weak Wi-Fi takes its time.
+server.requestTimeout = 3600e3;
+
+onEdit(() => log('effects reloaded'), log);
+
+server.on('error', e => {
+  log(e.code === 'EADDRINUSE' ? `port ${options.port} is taken: is another server running?` : e.message);
+  process.exit(1);
+});
+// The page first: if its port is taken, another server already runs the tree.
+server.listen(Number(options.port), '0.0.0.0', async () => {
+  const ips = Object.values(os.networkInterfaces()).flat().filter(a => a && a.family === 'IPv4' && !a.internal).map(a => a.address);
+  log('open', ['localhost', ...ips].map(ip => `http://${ip}:${server.address().port}`).join('  '));
+  if (!PLAYERS) return log('pages only, the tree is not played from here');
+  tree = await keep(configs, {
+    layout: store.read('layout'), show: show.forPlayers(),
+    save: changed => { configs = changed; keepPrivate(); store.write('strings', changed); },
+  });
+  show.onChange(() => tree.setShow(show.forPlayers()));
 });
 
-onEdit(() => log('effects reloaded'));
+// Everything above answers for its own mistakes. If one slips through all the
+// same, a dark tree would be worse than a request that went wrong.
+for (const event of ['uncaughtException', 'unhandledRejection']) process.on(event, e => log('error:', e?.stack || e));
 
-// The tree first: if it cannot start, another server already runs it.
-let tree = null;
-keep({ players: PLAYERS }).then(t => {
-  tree = t;
-  console.log(new Date().toLocaleTimeString(), PLAYERS ? 'playing on the tree' : 'pages only, the tree is not played from here');
-}).catch(e => { console.log(new Date().toLocaleTimeString(), 'cannot start:', e.message); process.exit(1); });
-
-server.listen(PORT, '0.0.0.0', () => {
-  const ips = Object.values(os.networkInterfaces()).flat().filter(a => a && a.family === 'IPv4' && !a.internal).map(a => a.address);
-  console.log('simulator on', ips.map(ip => `http://${ip}:${PORT}`).join('  '));
+let ending = false;
+for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(signal, async () => {
+  if (ending) return;
+  ending = true;
+  show.close();
+  await tree?.close();
+  process.exit(0);
 });
