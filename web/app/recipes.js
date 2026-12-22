@@ -11,25 +11,21 @@ import { RECIPES } from '../effects/recipes/index.js';
 
 /** The id under which a recipe plays that has none of its own yet. */
 export const NEW = 'r-new';
-const READY = RECIPES.map(fromRecipe);
-const STARTER = { id: NEW, name: 'New', layers: [{ block: 'background', strength: 0.6 }] };
-const NEWS = new Map([undefined, ...MOODS].map(mood => [mood, fromRecipe({ ...STARTER, ...(mood && { mood }) })]));
+/** Our recipes, as effects. */
+export const READY = RECIPES.map(fromRecipe);
+const FIRST = { id: NEW, name: 'New', layers: [{ block: 'background', strength: 0.6 }] };
+const PLAYERS = new Map([undefined, ...MOODS].map(mood => [mood, fromRecipe({ ...FIRST, ...(mood && { mood }) })]));
+/** What plays a recipe without an id of its own. */
+export const STARTER = PLAYERS.get(undefined);
 
 const checked = new WeakMap();           // the kept form of an own recipe -> what checkRecipe made of it
-function good(kept) {
+/** An own recipe as a show (catalogue.js), or null if it is no good. */
+export function ownRecipe(kept) {
   const { flashes, ...recipe } = kept;                 // what was measured is no part of the recipe
   if (!checked.has(kept)) checked.set(kept, checkRecipe(recipe).recipe);
-  return checked.get(kept);
+  const good = checked.get(kept);
+  return good && { id: good.id, effect: PLAYERS.get(good.mood), params: { recipe: good }, name: good.name, flashes: !!flashes };
 }
-/** What a recipe's id stands for (web/app/catalogue.js), or null. The ready ones come first: nobody can take their place. */
-export function findRecipe(id, own) {
-  const ready = READY.find(e => e.id === id);
-  if (ready) return { id, effect: ready, params: {}, flashes: false };
-  if (id === NEW) return { id, effect: NEWS.get(undefined), params: {}, flashes: false };
-  const kept = own.find(r => r.id === id), recipe = kept && good(kept);
-  return recipe ? { id, effect: NEWS.get(recipe.mood), params: { recipe }, name: recipe.name, flashes: !!kept.flashes } : null;
-}
-export const READY_RECIPES = READY.map(e => e.id);
 
 const MOST = 200;
 /** The own recipes. `save()` is called after every change. */

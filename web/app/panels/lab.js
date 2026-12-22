@@ -158,7 +158,7 @@ export function open(box, { connection, page, t }) {
   // ------------------------------------------------------------------ pictures
   const pictures = new Map();          // a layer's row -> its small picture
   /** The layer alone, as it looks by itself. */
-  const alone = layer => ({ id: 'layer', effect: fromRecipe({ id: NEW, name: 'x', layers: [{ ...layer, blend: 'add', strength: 1, hidden: false }] }), params: {} });
+  const alone = layer => ({ id: NEW, name: nameOf(layer), effect: fromRecipe({ id: NEW, name: 'x', layers: [{ ...layer, blend: 'add', strength: 1, hidden: false }] }), params: {} });
   /** The controls first, then the pictures: a slow phone should not wait for them. */
   function picture(layer) { const c = el('span', { className: 'thumb' }); setTimeout(() => { if (c.isConnected) c.replaceChildren(thumb(alone(layer))); }); return c; }
   let later = 0;

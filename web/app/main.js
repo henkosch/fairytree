@@ -97,8 +97,10 @@ const page = {
   watch(tell) { watchers.add(tell); return () => watchers.delete(tell); },
   /** What plays goes on under another name: it was just saved as that profile. */
   become(id) {
+    const show = meant(id, {});
+    if (!show) return;
     if (here.id !== id) remember(here.id, {});
-    here = meant(id, {}); playHere({ at: view.seconds() });
+    here = show; playHere({ at: view.seconds() });
     for (const tell of watchers) tell(here);
     redraw();
   },
@@ -252,7 +254,7 @@ function playTogether(on) {
 // Seven seconds of what plays, filmed right here, from where the cards' videos are.
 const FILM_S = 7;
 /** A show's own video on the server, if it can keep one: only of profiles and recipes, as they are saved. */
-const isOwn = show => show.effect.id !== show.id && !Object.keys(show.params).length;
+const isOwn = show => !!find(show.id)?.name && !Object.keys(show.params).length;
 async function makeFilm() {
   if (filming) return filming.abort();
   const box = $('filmed'), show = here, name = nameHere();
@@ -280,7 +282,7 @@ async function makeFilm() {
 }
 /** Where a show's video is: the built-in effects bring theirs, the server keeps those of the owner's shows. */
 function clipOf(id) {
-  if (find(id)?.effect.id === id) return { video: `clips/${id}.mp4`, still: `clips/${id}.jpg` };
+  if (find(id) && !find(id).name) return { video: `clips/${id}.mp4`, still: `clips/${id}.jpg` };
   const made = state?.clips?.[id];
   return made ? { video: `own-clips/${id}.mp4?${made}`, still: `own-clips/${id}.jpg?${made}` } : null;
 }

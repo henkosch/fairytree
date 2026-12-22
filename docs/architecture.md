@@ -76,7 +76,7 @@ export default { id, mood, flashes, defaults, colors, forString };
 
 ## Show: anything that can be put on the tree
 
-Everything playable has an id: a built-in effect (`candles`), a profile (`p-...`), a layer recipe (`r-...`), an own code effect (`own-...`). `web/app/catalogue.js` turns an id into `{ effect, params, name, flashes }`, for the page and the server alike; the own shows are handed to it with `setOwn()`. Favourites, groups and the timetable hold these ids and never look inside. An id may mean nothing any more: then it is left out wherever something is chosen by itself.
+Everything playable has an id: a built-in effect (`candles`), a profile (`p-...`), a layer recipe (`r-...`), an own code effect (`own-...`). `web/app/catalogue.js` turns an id into `{ effect, params, name, flashes }`, for the page and the server alike; the own shows are handed to it with `setOwn()`, and a new kind of them is an entry in its `OWN`. A show with a `name` is the owner's, one without is built in. The effect of a show has to be the same object every time: that is how the 3D tree knows that it goes on. Favourites, groups and the timetable hold these ids and never look inside. An id may mean nothing any more: then it is left out wherever something is chosen by itself.
 
 - Profile: `{ id, name, effect, params, flashes }`, with only the changed parameters. What does not fit the effect any more is ignored. `flashes` is measured after saving; until then a profile counts as flashing if its effect does or if it is faster.
 - What is tuned on top of a show is told as changes to the show's own settings: for a profile, to the profile.
