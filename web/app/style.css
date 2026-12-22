@@ -35,7 +35,8 @@ h1{font-size:21px}
 #trees option{font:16px Inter,system-ui,sans-serif;background:var(--panel)}
 .several h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #now{color:var(--gold);font-weight:600;font-size:15px;line-height:1.3;margin-top:2px;min-height:1.3em}
-#elsewhere{font-size:13px;line-height:1.3;color:#d7d2c6}
+#elsewhere,#another{font-size:13px;line-height:1.3;color:#d7d2c6}
+#another button{pointer-events:auto;border:0;background:none;padding:8px 4px;margin:-8px 0;color:var(--gold);font-weight:600;text-decoration:underline;text-underline-offset:3px;text-shadow:inherit}
 .corner{position:absolute;right:max(8px,env(safe-area-inset-right));top:calc(6px + env(safe-area-inset-top));z-index:3;display:flex;gap:4px;align-items:center}
 .languages{display:flex}
 .languages button{border:0;background:none;min-width:36px;min-height:44px;padding:0 6px;font-size:13px;color:#d7d2c6;text-shadow:0 1px 4px #000}
@@ -195,6 +196,18 @@ summary::before{content:'';width:8px;height:8px;border:solid var(--muted);border
 details[open]>summary::before{transform:rotate(45deg)}
 summary::-webkit-details-marker{display:none}
 
+/* ---- the tree on the screen */
+.shapes{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
+.shapes button{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:6px 6px 9px;display:grid;gap:2px;align-content:start;justify-items:center;text-align:center;overflow-wrap:anywhere;hyphens:auto}
+.shapes canvas{width:100%;max-width:132px;aspect-ratio:132/150;border-radius:8px;background:radial-gradient(circle at 50% 55%,#2a241d,#0b0a09)}
+.shapes b{font-size:14px;line-height:1.2;font-weight:600}
+.shapes small{color:var(--muted);font-size:12.5px}
+.shapes button[aria-pressed=true]{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}
+.pick-one{border:0;margin:10px 0 0;padding:0}
+.pick-one+.row{margin-top:14px}
+.pick-one legend{padding:0 0 6px;font-size:15px}
+.choices .chip[aria-pressed=true]{background:var(--chip)}
+
 /* ---- the effect lab */
 .tool .note+.row{margin-top:12px}
 .labtop{position:sticky;top:calc(45svh + env(safe-area-inset-top));z-index:1;background:var(--bg);margin:0 -12px;padding:0 12px}
@@ -276,7 +289,7 @@ span.thumb{overflow:hidden}
   .several h1{position:static;width:auto;height:auto;clip-path:none}
   #trees{margin-top:8px}
   #now{font-size:18px;margin-top:4px}
-  #elsewhere{font-size:15px}
+  #elsewhere,#another{font-size:15px}
   .corner{top:12px;right:14px}
   .bar{padding:6px 12px}
   .switch:not([hidden])~.wide span{position:static;width:auto;height:auto;clip-path:none}

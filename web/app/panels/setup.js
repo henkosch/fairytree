@@ -8,7 +8,7 @@ import { strings as treeStrings } from '../../effects/draw.js';
 import { careful } from '../dom.js';
 import { treeName } from '../names.js';
 
-export const title = 'setup.title', oneTree = true, saysWhich = true;      // it has a field with the tree's name
+export const title = 'setup.title', oneTree = true, ownTree = true, saysWhich = true;      // it has a field with the tree's name
 
 /** What drivers ask for, as far as we have words for it; the rest is called what the driver calls it. */
 const FIELDS = { address: 'setup.address', leds: 'setup.leds' };
@@ -265,7 +265,7 @@ export function open(box, { connection, view, page, t }) {
         help, handed),
       draft.strings.length ? section('setup.wound', ...(draft.keep
         ? [el('p', { className: 'note' }, t('setup.measured')), el('div', { className: 'row' }, button('setup.wind_again', () => { draft.keep = false; draft.anew = true; draw(); preview(); }))]
-        : winding())) : '',
+        : winding()), el('p', { className: 'note' }, t('setup.only_picture')), el('div', { className: 'row' }, named('picture', button('tree.title', () => page.open('tree'))))) : '',
       said === t('setup.changed') || draft.strings[bad] ? '' : warning, draft.strings.length || draft.had ? el('div', { className: 'setup-end' }, end) : '', draft.had || trees() ? moreTrees() : '');
     const again = focused && box.querySelector(`[data-key="${focused}"]`);
     if (again) { again.focus({ preventScroll: true }); if (selection) again.setSelectionRange(...selection); }

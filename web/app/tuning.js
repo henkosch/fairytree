@@ -6,7 +6,6 @@
 import { TEMPO, atTempo, changed, colours, fromHex, limits, numbers, seeds, settings, tempo, toHex } from './settings.js';
 import { el, slider } from './dom.js';
 import { keepChanges, oldChangesTo } from './drafts.js';
-import { memory } from './storage.js';
 import { has } from './i18n.js';
 import { profileBar } from './profile-bar.js';
 
@@ -56,7 +55,7 @@ export function controls({ own, now, t, set }) {
 export const shuffle = ({ own, t, set }) => (seeds(own).length ? [el('button', { type: 'button', className: 'plain', textContent: t('tuning.shuffle'), title: t('tuning.shuffle_note'),
   onclick: () => set(Object.fromEntries(seeds(own).map(k => [k, 1 + Math.floor(Math.random() * 9999)]))) })] : []);
 
-export function open(box, { connection, view, page, t }) {
+export function open(box, { connection, page, t }) {
   let show = page.current(), keep = null;
 
   function change(params) {
@@ -90,13 +89,7 @@ export function open(box, { connection, view, page, t }) {
     parts.push(...controls({ own, now, t, set: setAll }));
     if (!parts.length) parts.push(el('p', { className: 'note' }, t('tuning.nothing')));
 
-    // How the room looks on this screen: nothing the real tree would notice.
-    const look = { walls: 1, room: 1, fir: 1, ...memory.get('look') };
-    const picture = [['walls', 'tuning.walls', 0, 3], ['room', 'tuning.room', 0, 20], ['fir', 'tuning.fir', 0.05, 1]].map(([key, name, min, max]) =>
-      slider(t(name), { min, max, step: 0.05 }, look[key], v => Math.round(100 * v) + '%', v => { look[key] = v; memory.set({ look: { ...look } }); view.look(look); }));
-
-    box.replaceChildren(el('p', { className: 'playing' }, show.name || page.title(show.id)), el('div', { className: 'row' }, keep, reset, ...shuffle({ own, t, set: seeds => setAll({ ...settings(show), ...seeds }) })), ...parts,
-      el('details', {}, el('summary', {}, t('tuning.picture')), ...picture));
+    box.replaceChildren(el('p', { className: 'playing' }, show.name || page.title(show.id)), el('div', { className: 'row' }, keep, reset, ...shuffle({ own, t, set: seeds => setAll({ ...settings(show), ...seeds }) })), ...parts);
   }
   draw();
   // Another effect may start (the tree's favourites take turns), or somebody

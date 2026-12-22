@@ -105,6 +105,7 @@ const STILLS = [
   { name: 'phone', half: 'cards', address: '?demo#show=echoes_3d', size: PHONE },
   { name: 'phone', half: 'colours', address: '?demo#show=comets_impact', size: PHONE, act: [click('#tune')] },
   { name: 'guide-tuning', address: '?demo#show=galaxy&core=ff8c28&arm=ff2850', size: { ...PHONE, height: 980 }, act: [click('#tune')], live: true },
+  { name: 'guide-tree', address: '?demo#show=blaze_gusty&tree=wide', size: { ...PHONE, height: 1180 }, act: [click('#shape'), 'view3d.ready()', below('#toolTitle', 14)] },
   { name: 'guide-lab', half: 'list', address: '?demo#show=blaze_gusty', size: PHONE, before: MINE, act: [openTool('lab.title')] },
   { name: 'guide-lab', half: 'layers', address: '?demo#show=r-hearth', size: PHONE, act: [click('#tune'), below('.labtop', 0)] },
   { name: 'guide-code', address: '?demo', size: WIDE, act: [openTool('code.title'), thereIs('.code-host'), click('.code-tabs button:nth-child(2)'), click('.code-list button:last-child'), 'new Promise(done => { const wait = setInterval(() => { if (view3d.seconds() > 14.5 && view3d.seconds() < 20) { clearInterval(wait); done(); } }, 100); })'], live: true },

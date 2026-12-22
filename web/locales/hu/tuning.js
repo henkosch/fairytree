@@ -14,10 +14,6 @@ export default {
   shuffle_note: 'Ugyanaz az effekt, más elrendezésben.',
   reset: 'Eredeti beállítások',
   nothing: 'Ennek az effektnek nincsenek beállításai.',
-  picture: 'A szoba a képernyőn',
-  walls: 'Fény a falakon',
-  room: 'Fény a szobában',
-  fir: 'A fenyő',
   numbered: '{n}. {name}',
   unit: { none: '{n}', s: '{n} mp', leds: '{n} égő', deg: '{n}°', per_s: '{n} / mp' },
   colours: {

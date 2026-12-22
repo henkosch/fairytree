@@ -54,6 +54,7 @@ export default {
   turns_all: 'Hányszor mennek körbe a fán összesen?',
   turns_n: 'kb. {n}',
   measured: 'Ezt a fát már felmérték, ez pontosabb az itteni válaszoknál. Csak akkor módosíts rajta, ha azóta újratekerted a füzéreket.',
+  only_picture: 'Ezek a beállítások a valódi fádra vonatkoznak. Ha csak a képernyőn szeretnél másik fát látni:',
   wind_again: 'Újratekertem a füzéreket',
 
   done: 'Mentés és indítás',

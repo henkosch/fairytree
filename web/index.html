@@ -49,6 +49,7 @@
   <symbol id="i-bin" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 12.5h9l1-12.5M10.3 11v5M13.7 11v5"/></symbol>
   <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5v-2a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"/></symbol>
   <symbol id="i-find" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M15.5 15.5L20 20"/></symbol>
+  <symbol id="i-fir" viewBox="0 0 24 24"><path d="M12 3l4.5 6H14l4 5h-3l4.5 5h-15L9 14H6l4-5H7.5zM12 19v2.5"/></symbol>
   <symbol id="i-dice" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3.5"/><path d="M9 9h.01M15 9h.01M12 12h.01M9 15h.01M15 15h.01" stroke-width="2.6"/></symbol>
 </svg>
 
@@ -61,6 +62,7 @@
     <select id="trees" data-t-label="ui.trees" hidden></select>
     <p id="now" aria-live="polite"></p>
     <p id="elsewhere"></p>
+    <p id="another" hidden><span data-t="ui.another_tree"></span> <button id="mine" type="button" data-t="ui.my_tree"></button></p>
   </header>
   <div class="corner">
     <div class="languages" id="languages" role="group" data-t-label="ui.language"></div>
@@ -68,6 +70,7 @@
     <nav class="menu" id="menu" hidden></nav>
   </div>
   <div class="controls">
+    <button class="round" id="shape" type="button" data-t-label="ui.shape"><svg aria-hidden="true"><use href="#i-fir"/></svg></button>
     <button class="round" id="film" type="button" data-t-label="ui.film"><svg aria-hidden="true"><use href="#i-film"/></svg></button>
     <button class="round" id="pause" type="button" data-t-label="ui.pause"><svg aria-hidden="true"><use href="#i-pause"/></svg></button>
     <button class="round" id="full" type="button" data-t-label="ui.full"><svg aria-hidden="true"><use href="#i-grow"/></svg></button>
