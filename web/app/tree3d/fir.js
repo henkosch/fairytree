@@ -7,13 +7,22 @@
  * page and no graphics card is needed here, only numbers.
  */
 import * as THREE from '../../vendor/three/three.module.min.js';
-import { Random } from '../../effects/lib/random.js';
 
 /** Where the trunk stands: in the corner of the room, in metres. */
 export const CENTER = { x: 0.95, z: 0.95 };
 const FLOOR = 0.3;            // the lowest LED's height
 const HEIGHT = 1.48;          // from the lowest LED to the highest
 const REACH = 0.88;           // no LED further from the trunk: there is a wall
+
+/** Random numbers that are the same every time, so the fir is too (mulberry32). */
+function seeded(s) {
+  return () => {
+    s = (s + 0x6D2B79F5) | 0;
+    let t = Math.imul(s ^ (s >>> 15), s | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
 
 /** Places the LEDs in the room, and finds the fir that fits them: just wide
  * enough around the LEDs, which sit in the branches, not at the tips.
@@ -51,7 +60,7 @@ function merged(parts) {
 /** Grows the fir and yields its pieces: { needles, solid }, either may be
  * missing. `ledPos` holds every LED's x, y, z in a row. */
 export function* growFir({ top: TOP, radius: R0 }, ledPos) {
-  const rnd = Random(7), U = (a, b) => a + (b - a) * rnd.random();
+  const random = seeded(415870660), U = (a, b) => a + (b - a) * random();
   const LEDS = ledPos.length / 3;
   const radiusAt = y => Math.max(0.03, R0 * (1 - (y - 0.22) / (TOP - 0.18)));
   const V = THREE.Vector3, up = new V(0, 1, 0);
@@ -93,7 +102,7 @@ export function* growFir({ top: TOP, radius: R0 }, ledPos) {
   // sparser row on top, all pointing a little towards the tip.
   function twig(start, t0, len, sag, col, shade, depth = 0) {
     const p = start.clone(), t = t0.clone().normalize(), step = 0.0065;
-    let nextSub = 0.025 + 0.015 * rnd.random(), flip = rnd.random() < 0.5 ? 1 : -1;
+    let nextSub = 0.025 + 0.015 * random(), flip = random() < 0.5 ? 1 : -1;
     for (let s = 0; s < len; s += step) {
       // Longer twigs fork again, in the same flat spray.
       if (depth < 1 && len > 0.11 && s > nextSub && s < len - 0.04) {
@@ -107,11 +116,11 @@ export function* growFir({ top: TOP, radius: R0 }, ledPos) {
       const ao = aoAt(p);
       // Long needles (Nordmann: 2-3.5 cm), two flat rows on the sides and
       // a shorter row lying forward on top, so the twig looks full.
-      const nl = 0.026 + 0.01 * rnd.random(), shorter = 0.55 + 0.45 * Math.min(1, (len - s) / 0.06);
+      const nl = 0.026 + 0.01 * random(), shorter = 0.55 + 0.45 * Math.min(1, (len - s) / 0.06);
       // needle() turns `side` along with each needle, so the rows are not even: that is the look.
       for (const k of [-1, 1, -0.5, 0.5, 0]) {
-        if (Math.abs(k) === 0.5 && rnd.random() < 0.7) continue;
-        if (k === 0 && rnd.random() < 0.4) continue;
+        if (Math.abs(k) === 0.5 && random() < 0.7) continue;
+        if (k === 0 && random() < 0.4) continue;
         const fwd = k === 0 ? 1.1 : Math.abs(k) === 1 ? 0.45 : 0.9;
         dir.copy(t).multiplyScalar(fwd).addScaledVector(side, Math.sign(k) * 0.85).addScaledVector(lift, k === 0 ? 0.55 : U(-0.05, 0.3));
         dir.x += U(-0.15, 0.15); dir.y += U(-0.15, 0.15); dir.z += U(-0.15, 0.15); dir.normalize();
@@ -137,12 +146,12 @@ export function* growFir({ top: TOP, radius: R0 }, ledPos) {
     // A Nordmann fir: branches stand out flat, the upper ones point up, and
     // every tip curves up a little. Nothing hangs.
     const rise = 0.08 + 0.45 * (1 - lowness) ** 1.5 + U(-0.1, 0.1), sag = 0.25 + 0.35 * lowness;
-    const col = GREEN[Math.floor(rnd.random() * GREEN.length)], shade = U(0.75, 1.25);
+    const col = GREEN[Math.floor(random() * GREEN.length)], shade = U(0.75, 1.25);
     const out = new V(Math.cos(ang), 0, Math.sin(ang));
     const t = out.clone().multiplyScalar(Math.cos(rise)).setY(Math.sin(rise));
     const p = new V(CENTER.x, y, CENTER.z).addScaledVector(out, 0.03), pts = [p.clone()];
     const L = reach, step = 0.0075, every = small ? 0.045 : 0.034;
-    let s = 0, nextTwig = U(0.06, 0.12), flip = rnd.random() < 0.5 ? 1 : -1, wander = U(-0.4, 0.4);
+    let s = 0, nextTwig = U(0.06, 0.12), flip = random() < 0.5 ? 1 : -1, wander = U(-0.4, 0.4);
     while (s < L) {
       const sideDir = new V().crossVectors(t, up).normalize();
       if (s > nextTwig && s < L - 0.03) {
@@ -206,7 +215,7 @@ export function* growFir({ top: TOP, radius: R0 }, ledPos) {
   // The leader at the top, and baubles hanging from branch tips.
   twig(new V(CENTER.x, TOP - 0.1, CENTER.z), up.clone(), 0.2, 0, GREEN[0], 1.1);
   for (let k = 0; k < 18; k++) {
-    const p = tips[Math.floor(rnd.random() * tips.length)], back = 0.88;
+    const p = tips[Math.floor(random() * tips.length)], back = 0.88;
     const ball = new THREE.SphereGeometry(0.03, 14, 10).toNonIndexed();
     ball.translate(CENTER.x + (p.x - CENTER.x) * back, p.y - 0.05, CENTER.z + (p.z - CENTER.z) * back);
     wood.push(tinted(ball, k % 3 ? [0.45, 0.025, 0.035] : [0.5, 0.36, 0.14]));
