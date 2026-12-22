@@ -1,14 +1,5 @@
-/* A row of the list of one's own effects, and names that are not taken yet. */
+/* A row of the list of one's own effects. */
 import { button, el, iconButton } from './dom.js';
-
-/** `name`, or if it is taken the same with a number: "Snowfall 2". Our titles may say where a long word can be parted. */
-export function freeName(title, taken) {
-  const name = title.replaceAll('\u00ad', ''); taken = taken.map(one => String(one).replaceAll('\u00ad', ''));
-  const base = name.replace(/ \d+$/, '');
-  let one = name;
-  for (let n = 2; taken.includes(one); n++) one = `${base} ${n}`;
-  return one;
-}
 
 /** One row: `picture` is an element, `note` a line under the name, `unsaved` what stands
  * after it if this is not saved, `playing` whether it plays now. A tap on it calls

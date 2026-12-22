@@ -1,7 +1,7 @@
 /* The sample trees somebody made: kept in this browser, each with a name.
  *   { id, name, own, fir, baubles, table }     as in screen.js
  */
-import { freeName } from './dom.js';
+import { nextName } from './names.js';
 import { memory } from './storage.js';
 import { pictureOf, tidyScreen } from '../shared/screen.js';
 
@@ -24,7 +24,7 @@ export const saveSample = one => store(samples().map(other => (other.id === one.
 export function addSample({ name, ...settings }, say, id = newId()) {
   const list = samples(), names = list.map(one => one.name);
   if (list.length >= MOST_SAMPLES) return null;
-  const one = shownAs({ ...settings, id, name: name && !names.includes(name) ? name : freeName(say, names) });
+  const one = shownAs({ ...settings, id, name: name && !names.includes(name) ? name : nextName(say, names) });
   store([...list, one]);
   return one;
 }

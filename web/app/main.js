@@ -12,7 +12,8 @@ import { changed, codeIn, fromLink, same, settings, tidy, toLink } from '../shar
 import { asShow } from '../shared/book.js';
 import { changesTo, keepChanges } from './drafts.js';
 import { flashes } from '../shared/flashing.js';
-import { el, icon as pictured } from './dom.js';
+import { openToAll, thisPage } from './addresses.js';
+import { el, icon, label } from './dom.js';
 import { createLights } from './lights.js';
 import { groupName, titleOf, treeName } from './names.js';
 import { NEW } from '../shared/recipes.js';
@@ -31,9 +32,7 @@ import { openPlaying } from './playing.js';
 
 const { t } = i18n;
 const $ = id => document.getElementById(id);
-const label = (button, text) => { button.title = text; button.setAttribute('aria-label', text); };
 const RECORD = new URLSearchParams(location.search).has('record');
-const PUBLIC = 'https://henkosch.github.io/magic-fairy-tree/';      // where a shared link leads
 
 // ------------------------------------------------------------------ the tree
 document.body.classList.toggle('record', RECORD);
@@ -499,7 +498,7 @@ function drawTrees() {
   const names = [...open.map(({ id }) => [id, treeName(trees, id)]), ['all', t('ui.all_trees')]];
   if (select.dataset.names !== JSON.stringify(names)) {
     select.dataset.names = JSON.stringify(names);
-    select.replaceChildren(...names.map(([value, textContent]) => Object.assign(document.createElement('option'), { value, textContent })));
+    select.replaceChildren(...names.map(([value, textContent]) => el('option', { value, textContent })));
   }
   select.value = (going ?? { all }).all ? 'all' : going ? going.tree ?? trees[0].id : state.tree;
   if (tool?.module.oneTree) $('toolTree').textContent = treeName(trees, state.tree);
@@ -657,9 +656,8 @@ function drawPlaces() {
   if ($('places').dataset.names !== names.join()) {
     $('places').dataset.names = names.join();
     $('places').replaceChildren(...all.map(({ id, icon: picture }, k) => {
-      const b = Object.assign(document.createElement('button'), { type: 'button', value: id, onclick: () => goTo(id) });
-      b.append(pictured(picture), Object.assign(document.createElement('span'), { textContent: names[k] }), Object.assign(document.createElement('span'), { className: 'unseen' }));
-      return b;
+      const name = el('span', { textContent: names[k] }), left = el('span', { className: 'unseen' });
+      return el('button', { type: 'button', value: id, onclick: () => goTo(id) }, icon(picture), name, left);
     }));
   }
   for (const b of $('places').children) {
@@ -692,24 +690,25 @@ async function editOwn({ kind, id, key }) {
 async function speak(language) { await i18n.choose(language); write(); trail.again(); }
 
 // ---------------------------------------------------------------- the buttons
-function icon(button, picture, key) {
+/** Gives one of the buttons on the picture another meaning. */
+function turnInto(button, picture, key) {
   button.querySelector('use').setAttribute('href', '#i-' + picture);
   button.dataset.tLabel = key; label(button, t(key));
 }
 const showPause = () => {
-  icon($('film'), filming ? 'stop' : 'film', filming ? 'ui.film_stop' : 'ui.film');
-  icon($('pause'), view.paused ? 'play' : 'pause', view.paused ? 'ui.go_on' : 'ui.pause');
+  turnInto($('film'), filming ? 'stop' : 'film', filming ? 'ui.film_stop' : 'ui.film');
+  turnInto($('pause'), view.paused ? 'play' : 'pause', view.paused ? 'ui.go_on' : 'ui.pause');
 };
 function full(on) {
   document.body.classList.toggle('full', on);
-  icon($('full'), on ? 'shrink' : 'grow', on ? 'ui.full_end' : 'ui.full');
+  turnInto($('full'), on ? 'shrink' : 'grow', on ? 'ui.full_end' : 'ui.full');
   // An iPhone has no real full screen for a page; there the tree fills the window.
   if (on) document.documentElement.requestFullscreen?.().catch(nothing);
   else if (document.fullscreenElement) document.exitFullscreen().catch(nothing);
 }
 /** Nobody else has this profile: the link says what it is made of. */
 /** What only this server knows, an effect somebody wrote here, needs a link to it. */
-const linkOf = show => `${connection.can.clips && !find(show.effect.id)?.titles ? PUBLIC : location.origin + location.pathname}#${toLink(show.effect.id, changed(settings(show), show.effect.defaults), show.name)}${pictureLink()}`;
+const linkOf = show => `${find(show.effect.id)?.titles ? thisPage() : openToAll(connection)}#${toLink(show.effect.id, changed(settings(show), show.effect.defaults), show.name)}${pictureLink()}`;
 /** Which tree is in the picture, for a link. Of a real one only the kind of fir goes along. */
 function pictureLink() {
   if (!ownPicture() || !state?.look) return screenLink(screen);
@@ -795,7 +794,7 @@ const forPast = {
   cards: () => [...$('cards').children].filter(card => !card.hidden && card.dataset.id).map(card => card.dataset.id),
   next: () => keep(send(to => to.next())), stopTurns: () => keep(send(to => to.rotate(false, state.group))),
   openGroup(group) { memory.set({ mood: '', onlyFavourites: true, group }); goTo('effects'); redraw(); },
-  linkTo: word => `${connection.can.clips ? PUBLIC : location.origin + location.pathname}#${word}${pictureLink()}`,
+  linkTo: word => `${openToAll(connection)}#${word}${pictureLink()}`,
   edit: key => (key ? editOwn({ kind: 'code', key }) : page.open('code')),
 };
 /** Does something with the connection of the tree that the chooser names. */
@@ -909,7 +908,7 @@ else {
   await i18n.need('tree');
   screen = takeOverFirst(screen, n => t('tree.sample_n', { n }));
   $('project').hidden = false; $('intro').hidden = connection.can.clips;
-  for (const one of Object.keys(i18n.LANGUAGES)) $('languages').append(Object.assign(document.createElement('button'), { type: 'button', lang: one, textContent: one.toUpperCase(), title: i18n.LANGUAGES[one] }));
+  for (const one of Object.keys(i18n.LANGUAGES)) $('languages').append(el('button', { type: 'button', lang: one, textContent: one.toUpperCase(), title: i18n.LANGUAGES[one] }));
   lights = createLights($('lights'), { t, act: {
     lights(now) {
       if (now.brightness) view.dim(now.brightness / 100); else view.pause(false);

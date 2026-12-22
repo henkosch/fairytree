@@ -4,7 +4,7 @@
 import { el, button, careful } from './dom.js';
 import { find, shows } from '../shared/catalogue.js';
 import { touch } from './drafts.js';
-import { titleOf } from './names.js';
+import { freeName, titleOf } from './names.js';
 import { settings } from '../shared/settings.js';
 
 /** Elements for what plays now. `page` is the panels' way to it. */
@@ -36,12 +36,7 @@ export function profileBar({ connection, page, t }) {
     input.focus(); input.select();
   }
   /** A name that is not taken: "Aurora 2". */
-  function free() {
-    const names = shows().map(s => titleOf(s.id)), base = (show.name || titleOf(show.id)).replaceAll('\u00ad', '').replace(/ \d+$/, '');
-    if (show.name && !names.includes(show.name)) return show.name;
-    let n = 2; while (names.includes(`${base} ${n}`)) n++;
-    return `${base} ${n}`;
-  }
+  const free = () => freeName(show.name || titleOf(show.id), shows().map(one => titleOf(one.id)));
   const saveAs = () => ask(free(), name => save({ name, effect: show.effect.id, params: latest() }));
   function buttons() {
     const row = el('div', { className: 'row' });

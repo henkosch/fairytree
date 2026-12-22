@@ -8,13 +8,14 @@
  */
 import { stringsOf } from '../../effects/draw.js';
 import { shows } from '../../shared/catalogue.js';
-import { button, el } from '../dom.js';
+import { PROJECT, openToAll } from '../addresses.js';
+import { button, el, icon, iconButton } from '../dom.js';
 import { thumb } from '../drawn.js';
 import { touch } from '../drafts.js';
 import { current as language, has, need } from '../i18n.js';
-import { titleOf } from '../names.js';
+import { chooseFile, saveFile } from '../files.js';
+import { freeName, titleOf } from '../names.js';
 import { ownEffects } from '../mine.js';
-import { freeName } from '../own-list.js';
 import { FPS, openBox } from '../sandbox/box.js';
 import { fromServer } from '../sandbox/library.js';
 import { flashes, record } from '../sandbox/recording.js';
@@ -68,8 +69,6 @@ export function open(box, { connection, view, page, t, wish }) {
   let trouble = null;              // the mistake that is shown: { line, column, said, fix }
   let checked = null, checking = null;
 
-  const icon = name => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), u = document.createElementNS(s.namespaceURI, 'use'); u.setAttribute('href', '#i-' + name); s.setAttribute('aria-hidden', 'true'); s.append(u); return s; };
-  const iconButton = (name, label, onclick) => { const b = el('button', { type: 'button', className: 'round', title: label, onclick }, icon(name)); b.setAttribute('aria-label', label); return b; };
   const style = document.head.appendChild(el('link', { rel: 'stylesheet', href: new URL('./code/code.css', import.meta.url).href }));
 
   // ------------------------------------------------------------- keeping it
@@ -294,25 +293,16 @@ export function open(box, { connection, view, page, t, wish }) {
     beginCopy(titleOf(id), await answer.text()); inform('code.file_copy', { file });
   }
   function openFile() {
-    const input = el('input', { type: 'file', accept: '.js,text/javascript' });
-    input.onchange = async () => {
-      const file = input.files[0];
-      if (!file) return;
+    chooseFile('.js,text/javascript', async file => {
       if (file.size > LARGEST) return tell('code.file_large');
       begin({ name: file.name.replace(/\.js$/, ''), text: (await file.text()).replace(/^\uFEFF/, '').replaceAll('\r', ''), trusted: false });
-    };
-    input.click();
+    });
   }
-  function saveFile() {
-    const url = URL.createObjectURL(new Blob([work.text], { type: 'text/javascript' }));
-    el('a', { href: url, download: fileName(work.name) }).click();
-    setTimeout(() => URL.revokeObjectURL(url), 10000);
-  }
-  const PUBLIC = 'https://henkosch.github.io/magic-fairy-tree/';
+  const saveWork = () => saveFile(fileName(work.name), work.text, 'text/javascript');
   async function link() {
     const word = await packCode(work.text).catch(() => null);
     if (!word) { tell('code.link_long'); return null; }
-    return `${connection.can.clips ? PUBLIC : location.origin + location.pathname}#code=${word}${page.pictureLink()}`;
+    return `${openToAll(connection)}#code=${word}${page.pictureLink()}`;
   }
 
   // --------------------------------------------------------------- what is said
@@ -326,7 +316,7 @@ export function open(box, { connection, view, page, t, wish }) {
   /** Something that has to be read: it stays until another effect is begun. */
   function inform(key, values) {
     told = key; news.hidden = !key;
-    news.replaceChildren(...(key ? [el('p', {}, t(key, values)), ...(key === 'code.not_kept' ? [button(t('code.save_file'), saveFile)] : [])] : []));
+    news.replaceChildren(...(key ? [el('p', {}, t(key, values)), ...(key === 'code.not_kept' ? [button(t('code.save_file'), saveWork)] : [])] : []));
   }
 
   // -------------------------------------------------------------- the main part
@@ -401,9 +391,9 @@ export function open(box, { connection, view, page, t, wish }) {
       return [el('p', { className: 'note' }, t(live ? 'code.check_note' : 'code.run_first')), el('div', { className: 'row' }, Object.assign(button(t('code.check'), () => measure(progress), 'plain main'), { disabled: !live || !!checking })), progress, ...(list ? [el('ul', { className: 'code-checks' }, ...list)] : [])];
     },
     files() {
-      return [el('div', { className: 'row' }, button(t('code.save_file'), saveFile), button(t('code.open_file'), openFile), button(t('code.share'), async () => { const url = await link(); if (url) page.share(url, work.name); })),
+      return [el('div', { className: 'row' }, button(t('code.save_file'), saveWork), button(t('code.open_file'), openFile), button(t('code.share'), async () => { const url = await link(); if (url) page.share(url, work.name); })),
         el('p', { className: 'note' }, t('code.kept_note')),
-        el('h3', {}, t('code.to_tree')), el('p', {}, t('code.to_tree_text', { file: fileName(work.name) }), ' ', el('a', { href: `https://github.com/henkosch/magic-fairy-tree/blob/main/docs/effects${language() === 'hu' ? '.hu' : ''}.md`, target: '_blank', rel: 'noopener' }, t('code.to_tree_more')))];
+        el('h3', {}, t('code.to_tree')), el('p', {}, t('code.to_tree_text', { file: fileName(work.name) }), ' ', el('a', { href: `${PROJECT}/blob/main/docs/effects${language() === 'hu' ? '.hu' : ''}.md`, target: '_blank', rel: 'noopener' }, t('code.to_tree_more')))];
     },
   };
   function drawTab() {

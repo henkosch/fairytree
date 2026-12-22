@@ -5,11 +5,11 @@
  */
 import naturalTree, { usualTurns } from '../../trees/natural.js';
 import { strings as treeStrings } from '../../effects/draw.js';
-import { freeName, nameInput, toggle } from '../dom.js';
+import { button as plain, el, nameInput, toggle } from '../dom.js';
 import { copyOf, pictureOf } from '../../shared/screen.js';
 import { widened } from '../../trees/look.js';
 import { sampleRow } from './tree/cards.js';
-import { treeName } from '../names.js';
+import { nextName, treeName } from '../names.js';
 
 export const title = 'setup.title', oneTree = true, ownTree = true, saysWhich = true;      // it has a field with the tree's name
 
@@ -37,8 +37,7 @@ const WIRE = {
 const drafts = {};               // tree -> its answers
 
 export function open(box, { connection, view, page, t }) {
-  const el = (tag, props = {}, ...children) => { const e = Object.assign(document.createElement(tag), props); e.append(...children.filter(c => c !== null)); return e; };
-  const button = (key, onclick, className = 'plain') => el('button', { type: 'button', className, textContent: t(key), onclick });
+  const button = (key, onclick, className) => plain(t(key), onclick, className);
   /** Gives a control a name, so whoever is using it stays there when the panel is drawn anew. */
   const named = (key, e) => { e.dataset.key = key; return e; };
   const section = (key, ...children) => el('section', {}, el('h3', {}, t(key)), ...children);
@@ -83,7 +82,7 @@ export function open(box, { connection, view, page, t }) {
     if (!closed) draw();
   }
   function add({ driver, address, id, leds, name, tree }) {
-    draft.strings.push({ driver, name: freeName(n => t('ui.string_n', { n }), draft.strings.map(s => s.name)), kind: name || '', guessed: true, ...(tree && { tree, move: true }), ...(address ? { address } : {}), ...(id ? { id } : {}), leds: leds || null });
+    draft.strings.push({ driver, name: nextName(n => t('ui.string_n', { n }), draft.strings.map(s => s.name)), kind: name || '', guessed: true, ...(tree && { tree, move: true }), ...(address ? { address } : {}), ...(id ? { id } : {}), leds: leds || null });
     said = ''; bad = -1; helpOpen = addOpen = false; draw(); preview();
     // It joins the list further up, which a phone does not show at the time.
     box.querySelector('.setup-list').lastElementChild.scrollIntoView({ block: 'nearest' });

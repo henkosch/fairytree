@@ -10,8 +10,7 @@
  */
 import { find, shows } from '../shared/catalogue.js';
 import { changesTo, dropDraft, forget, keepChanges, keepDraft, lastFirst, newDraft, ownWork, touch } from './drafts.js';
-import { titleOf } from './names.js';
-import { freeName } from './own-list.js';
+import { freeName, titleOf } from './names.js';
 import { dropWork, isHomeless, keepWork, newKey, ownWorks } from './panels/code/works.js';
 import { NEW } from '../shared/recipes.js';
 

@@ -9,7 +9,7 @@ const { memory, remembered } = await import('../web/app/storage.js');
 const { setOwn } = await import('../web/shared/catalogue.js');
 const { inBrowser } = await import('../web/app/in-browser.js');
 const { NEW } = await import('../web/shared/recipes.js');
-const { freeName } = await import('../web/app/own-list.js');
+const { freeName } = await import('../web/app/names.js');
 const { fromLink } = await import('../web/shared/settings.js');
 const { checkRecipe } = await import('../web/effects/lib/recipe.js');
 

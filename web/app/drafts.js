@@ -5,7 +5,7 @@
 import { checkRecipe, compactRecipe } from '../effects/lib/recipe.js';
 import { find, shows } from '../shared/catalogue.js';
 import { NEW } from '../shared/recipes.js';
-import { freeName } from './own-list.js';
+import { freeName } from './names.js';
 import { memory } from './storage.js';
 
 const MOST = 40;

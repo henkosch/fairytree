@@ -19,8 +19,8 @@ import { changesTo, dropDraft, drafts, keepChanges, keepDraft, newDraft, ownWork
 import { flashes } from '../../shared/flashing.js';
 import { has } from '../i18n.js';
 import { thumb } from '../drawn.js';
-import { titleOf } from '../names.js';
-import { freeName } from '../own-list.js';
+import { chooseFile, saveFile } from '../files.js';
+import { freeName, titleOf } from '../names.js';
 import { NEW } from '../../shared/recipes.js';
 
 export const title = 'lab.title';
@@ -333,15 +333,11 @@ export function open(box, { connection, page, t, again, wish }) {
     el('div', { className: 'row' }, el('button', { className: 'plain main', textContent: t('lab.save') }), button(t('lab.cancel'), cancel)));
   }
   function exportFile() {
-    const file = new Blob([json(compactRecipe(recipe), null, 2) + '\n'], { type: 'application/json' }), url = URL.createObjectURL(file);
-    el('a', { href: url, download: (recipe.name.normalize('NFD').replace(/[^\w]+/g, '-').replace(/^-+|-+$/g, '').toLowerCase() || 'effect') + '.json' }).click();
-    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    const name = recipe.name.normalize('NFD').replace(/[^\w]+/g, '-').replace(/^-+|-+$/g, '').toLowerCase() || 'effect';
+    saveFile(name + '.json', json(compactRecipe(recipe), null, 2) + '\n', 'application/json');
   }
   function importFile() {
-    const input = el('input', { type: 'file', accept: '.json,application/json' });
-    input.onchange = async () => {
-      const file = input.files[0];
-      if (!file) return;
+    chooseFile('.json,application/json', async file => {
       const text = file.size > 10 * LIMITS.text ? ' '.repeat(LIMITS.text + 1) : await file.text();
       let from = text;
       // Whatever its id was, it gets a new one here.
@@ -350,8 +346,7 @@ export function open(box, { connection, page, t, again, wish }) {
       if (good) return begin(good);
       wrong.replaceChildren(t('lab.import_failed'), ...problems.map(p => el('span', { className: 'line' }, t(`lab.problems.${p.problem}`, { ...p, setting: has(`lab.settings.${p.setting}.name`) ? t(`lab.settings.${p.setting}.name`) : p.setting }))));
       wrong.scrollIntoView({ block: 'nearest' });
-    };
-    input.click();
+    });
   }
   function more() {
     const kept = savedRecipe(), items = [];

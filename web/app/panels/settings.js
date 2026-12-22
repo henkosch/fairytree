@@ -1,15 +1,15 @@
 /* Everything that is set once and then left alone, each with a line on what it
  * is for. First the real trees of the home, with what is about one of them. */
-import { button, careful, el, freeName, icon, nameInput } from '../dom.js';
+import { PROJECT } from '../addresses.js';
+import { button, careful, el, icon, nameInput } from '../dom.js';
 import { samples } from '../samples.js';
 import { tidyScreen } from '../../shared/screen.js';
 import { sampleRow } from './tree/cards.js';
 import { LANGUAGES, current } from '../i18n.js';
-import { treeName } from '../names.js';
+import { nextName, treeName } from '../names.js';
 import { tools } from '../panels.js';
 
 export const title = 'preferences.title';
-const PROJECT = 'https://github.com/henkosch/magic-fairy-tree';
 const TOOLS = { tree: ['fir', 'tree.title', 'preferences.tree_for'], flashing: ['flash', 'flashing.title', 'preferences.flashing_for'] };
 
 /** `wish.sample`: another tree is to be made of this one (screen.js). */
@@ -49,7 +49,7 @@ export function open(box, { connection, page, t, wish }) {
     if (!others.length && !only.strings && !page.state()?.look && !page.state()?.measured) return change(connection.setup.saveTree({ id: only.id ?? '1', sample }), () => { making = null; said = t('preferences.made_first'); page.show3d({ tree: null, id: null, own: null }); });
     const all = page.state()?.trees ?? [{ id: '1', name: '' }], say = n => t('ui.tree_n', { n }), names = all.map(({ id }) => treeName(all, id));
     change((async () => {
-      const id = await connection.setup.saveTree({ name: freeName(say, names), sample });
+      const id = await connection.setup.saveTree({ name: nextName(say, names), sample });
       for (const [i, one] of all.entries()) if (!one.name) await connection.setup.saveTree({ id: one.id, name: names[i] });
       return id;
     })(), id => { making = null; return page.look(id); });

@@ -1,8 +1,8 @@
 /* Favourite groups: what is in them, and what they are called. */
-import { el, button, careful, freeName } from '../dom.js';
+import { el, button, careful } from '../dom.js';
 import { find, shows } from '../../shared/catalogue.js';
 import { FAVOURITES } from '../../shared/book.js';
-import { groupName, titleOf } from '../names.js';
+import { groupName, nextName, titleOf } from '../names.js';
 import { thumb } from '../drawn.js';
 
 export const title = 'groups.title';
@@ -27,7 +27,7 @@ export function open(box, { connection, page, t, again }) {
     input.focus(); input.select();
   }
   function list() {
-    const state = page.state(), add = button(t('groups.new'), () => ask(add, freeName(n => t('groups.group_n', { n }), state.groups.map(groupName)), async name => { chosen = await keep(connection.saveGroup({ name })) ?? null; draw(); }));
+    const state = page.state(), add = button(t('groups.new'), () => ask(add, nextName(n => t('groups.group_n', { n }), state.groups.map(groupName)), async name => { chosen = await keep(connection.saveGroup({ name })) ?? null; draw(); }));
     box.replaceChildren(el('p', { className: 'lead' }, t('groups.what')), el('div', { className: 'rows' }, ...groups().map(g => {
       const count = g.shows.filter(id => find(id)).length;
       return el('button', { type: 'button', className: 'item', onclick: () => { chosen = g.id; draw(); } },
