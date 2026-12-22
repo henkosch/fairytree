@@ -11,6 +11,8 @@ import path from 'node:path';
 
 const PLACES = ['C:/Program Files/Google/Chrome/Application/chrome.exe', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome', '/usr/bin/chromium'];
 const CHROME = process.env.CHROME || PLACES.find(place => fs.existsSync(place)) || '(nowhere)';
+/** Nothing a picture needs. */
+const QUIET = ['--disable-background-networking', '--disable-component-update', '--disable-extensions', '--disable-sync', '--disable-default-apps'];
 export const FFMPEG = process.env.FFMPEG || 'ffmpeg';
 export const sleep = ms => new Promise(r => setTimeout(r, ms));
 
@@ -24,7 +26,11 @@ export function needHelpers() {
 /** Opens Chrome and hands `work` what it needs: open(address, size) gives a page
  * with run(script), wait(script) until it is true, and shot(file). */
 export async function withChrome(work) {
+  // Always the same profile: making a new one costs a hundred thousand small
+  // files, and on a slow disk everything else on the computer waits for them.
+  const profile = path.join(os.tmpdir(), 'magic-fairy-tree-chrome'), portFile = path.join(profile, 'DevToolsActivePort');
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'tree-pictures-')), started = [];
+  fs.rmSync(portFile, { force: true });
   try {
     let home = process.env.TREE_URL;
     if (!home) {
@@ -36,15 +42,15 @@ export async function withChrome(work) {
       if (!home) throw new Error('the server did not start: ' + said);
     }
     // Port 0: Chrome picks a free one and writes it into its profile folder.
-    started.push(spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', '--user-data-dir=' + folder, '--hide-scrollbars', ...(process.platform === 'win32' ? ['--use-angle=d3d11'] : []), '--no-first-run', 'about:blank'], { stdio: 'ignore' }));
+    started.push(spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', '--user-data-dir=' + profile, '--hide-scrollbars', ...QUIET, ...(process.platform === 'win32' ? ['--use-angle=d3d11'] : []), '--no-first-run', 'about:blank'], { stdio: 'ignore' }));
     let port;
-    for (let i = 0; i < 150 && !port; i++) { await sleep(200); try { port = fs.readFileSync(path.join(folder, 'DevToolsActivePort'), 'utf8').split('\n')[0]; } catch (e) { /* not up yet */ } }
+    for (let i = 0; i < 150 && !port; i++) { await sleep(200); try { port = fs.readFileSync(portFile, 'utf8').split('\n')[0]; } catch (e) { /* not up yet */ } }
     if (!port) throw new Error('Chrome did not start');
     await work((address, size) => openPage(port, new URL(address, home).href, size));
   } finally {
     for (const p of started) p.kill();
     await sleep(1000);
-    try { fs.rmSync(folder, { recursive: true, force: true }); } catch (e) { /* Chrome still holds a file: the system cleans it up */ }
+    try { fs.rmSync(folder, { recursive: true, force: true }); } catch (e) { /* the server still holds a file: the system cleans it up */ }
   }
 }
 
@@ -57,8 +63,10 @@ async function openPage(port, address, { width = 700, height = 900, sharp = 1, p
   ws.onmessage = ev => { const m = JSON.parse(ev.data); waiting.get(m.id)?.(m); waiting.delete(m.id); };
   const ask = (method, params) => new Promise((res, rej) => { waiting.set(++n, m => (m.error ? rej(new Error(m.error.message)) : res(m.result))); ws.send(JSON.stringify({ id: n, method, params })); });
   await ask('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: sharp, mobile: phone });
-  await ask('Emulation.setLocaleOverride', { locale: language });
+  await ask('Page.enable');
+  await ask('Page.addScriptToEvaluateOnNewDocument', { source: `try { localStorage.setItem('magic-fairy-tree', '{"language":"${language}"}') } catch (e) {}` });
   await ask('Page.navigate', { url: address });
+  await ask('Page.bringToFront');         // a tab behind another one draws nothing
   const page = {
     async run(expression) {
       const { result, exceptionDetails } = await ask('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true });

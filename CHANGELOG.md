@@ -1,0 +1,17 @@
+# Changelog
+
+What is new for those who use it. The newest version is on top.
+
+## 1.0.0 (22 December 2026)
+
+The first version for everybody.
+
+- More than sixty effects, with their stories in English and Hungarian.
+- The page: the tree in 3D is always in view, and plays the same as the real one. The [online demo](https://henkosch.github.io/magic-fairy-tree/) is the same page without a server.
+- Colours and tempo of every effect can be changed and saved as a profile. Links carry them to friends.
+- Favourites, groups that take turns, a timetable, brightness, and a switch that keeps everything that flashes away.
+- Films of what plays, made in the browser.
+- Measuring a tree with the videos of a phone.
+- Any number of strings with any number of lights. Govee strings over the home network, tried with the H80C4, and an interface for drivers of other lights.
+- It finds its lights again after power cuts and Wi-Fi drops, and starts by itself on Windows, Linux and Mac, or in Docker.
+- An optional password.

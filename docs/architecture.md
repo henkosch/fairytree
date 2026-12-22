@@ -242,7 +242,7 @@ What the server answers. Bodies and answers are JSON (a body needs `Content-Type
 
 The page records its own 3D picture (`web/app/film.js`), so it needs no program and works in Docker too. The server's ffmpeg makes the video small. A show without a video has a card drawn from the effect itself (`web/app/drawn.js`).
 
-`npm run clips` films all built-in effects with a hidden Chrome, `npm run clips -- candles sea@12` only some, from that second on. It starts a server of its own that touches no lights.
+`npm run clips` films all built-in effects with a hidden Chrome, `npm run clips -- candles sea@12` only some, from that second on. It starts a server of its own that touches no lights. `npm run pictures` takes the pictures of the README the same way (`tools/chrome.js`).
 
 ## Panel
 
@@ -256,6 +256,10 @@ A file in `web/app/panels/` that exports `title` (a text key) and `open(box, { c
 ## Texts
 
 `t('setup.search')` looks up `search` in `web/locales/<language>/setup.js`. One file per panel, `ui.js`, `lights.js`, `groups.js` and `profiles.js` for the page and `tuning.js` for the names of the effects' settings: a parameter `burn_min_s` is the name `burn_min` in the unit `s`. A parameter without a name there is shown by its own. English is complete and is the fallback. A new language is a folder and a line in `web/app/i18n.js`; the tests find what is missing, left over, or written straight into the page.
+
+## Documents
+
+What people need who use the program is in English and Hungarian: `install.md` and `install.hu.md`, built alike and linked to each other. What only programmers read is in English. `tests/docs.test.js` finds missing twins, different headings and links that lead nowhere.
 
 ## Tests
 
