@@ -53,6 +53,7 @@ Raspberry Pi 3 vagy újabb kell hozzá, 64 bites rendszerrel. A parancsok Raspbe
 
 1. Telepítsd a Node.js-t és a többit:
 
+       sudo apt install -y curl
        curl -fsSL https://deb.nodesource.com/setup_24.x | sudo -E bash -
        sudo apt install -y nodejs git ffmpeg
 
@@ -89,7 +90,12 @@ Ha nem találja a füzéreket: Rendszerbeállítások, Adatvédelem és biztons�
 
 ## Docker
 
-Linuxra és Raspberry Pi-re. Töltsd le a [compose.yml](../compose.yml) fájlt egy mappába. **Mondd meg neki, hol vagy:** hozz létre mellette egy `.env` nevű fájlt az időzónáddal, például
+Linuxra és Raspberry Pi-re. Töltsd le a [compose.yml](../compose.yml) fájlt egy mappába. Képernyő nélküli gépen így:
+
+    mkdir magic-fairy-tree && cd magic-fairy-tree
+    curl -fsSLO https://raw.githubusercontent.com/henkosch/magic-fairy-tree/main/compose.yml
+
+**Mondd meg neki, hol vagy:** hozz létre mellette egy `.env` nevű fájlt az időzónáddal, például
 
     TZ=Europe/Budapest
 

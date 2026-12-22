@@ -1,6 +1,7 @@
 /* Setting up the lights from the page: looks for them on the network, lets one
  * blink, and puts the strings and the way they are wound into use.
  */
+import { createHash } from 'node:crypto';
 import { findDrivers } from '../drivers/index.js';
 import { now, sleep } from '../player/clock.js';
 import naturalTree from '../web/trees/natural.js';
@@ -30,14 +31,16 @@ export async function openSetup({ strings, layout, tree, apply }) {
   const drivers = await findDrivers(log), driverOf = config => drivers.find(d => d.id === config?.driver);
 
   // Two people may be at it at the same time. Whoever saves says which state
-  // their changes were made to, so nobody undoes the other's without knowing.
+  // their changes were made to, so nobody undoes the other's without knowing. A
+  // scan is a change too, so the layout is part of it.
   const born = Date.now().toString(36);
   let saves = 0;
+  const isMeasured = () => !!layout() && !layout().guessed;
   const present = () => ({
-    revision: `${born}-${saves}`,
+    revision: `${born}-${saves}-${createHash('sha256').update(JSON.stringify(layout())).digest('hex').slice(0, 12)}`,
     strings: strings(),
     drivers: drivers.map(({ id, name, settings }) => ({ id, name, settings })),
-    wound: layout()?.wound ?? null, measured: !!layout() && !layout().guessed,
+    wound: layout()?.wound ?? null, measured: isMeasured(),
     unmeasured: (layout()?.strings ?? []).flatMap((s, i) => (s.guessed ? [i] : [])),
   });
 
@@ -98,7 +101,7 @@ export async function openSetup({ strings, layout, tree, apply }) {
     return true;
   }
 
-  async function save({ revision, strings: given, wound }) {
+  async function save({ revision, strings: given, wound, anew }) {
     if (!Array.isArray(given) || given.length > MOST_STRINGS) return [400, { error: 'strings' }];
     const wanted = [];
     for (const [i, one] of given.entries()) {
@@ -110,6 +113,8 @@ export async function openSetup({ strings, layout, tree, apply }) {
     if (leds.reduce((a, n) => a + n, 0) > MOST_LEDS_TOGETHER) return [400, { error: 'too many LEDs' }];
     // From here on nothing waits, so nobody can come in between.
     if (revision !== present().revision) return [409, { error: 'changed meanwhile', now: present() }];
+    // Measuring takes ten minutes: it is only thrown away for somebody who says so.
+    if (wound && wanted.length && isMeasured() && anew !== true) return [409, { error: 'measured', now: present() }];
     saves++;
     // The layout is only made anew if somebody says how it is wound. Otherwise
     // every string takes its points along, wherever it is in the order now.

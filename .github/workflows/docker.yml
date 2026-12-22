@@ -7,7 +7,7 @@ on:
   push:
     tags: ['v*']
     branches: ['**']
-    paths: [Dockerfile, .dockerignore, compose.yml, .github/workflows/docker.yml]
+    paths: [package.json, Dockerfile, .dockerignore, compose.yml, .github/workflows/docker.yml]
 permissions:
   contents: read
 env:

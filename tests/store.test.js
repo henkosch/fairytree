@@ -39,6 +39,16 @@ test('a damaged file gives way to the copy before it, and is kept for its owner'
   assert.deepEqual(store.read('strings'), []);
 });
 
+test('a file that is just being written by an editor is not taken for a damaged one', t => {
+  const folder = fresh(), store = openStore(folder), real = fs.readFileSync;
+  store.write('strings', [{ name: 'one' }]);
+  store.write('strings', [{ name: 'two' }]);
+  let half = true;
+  t.mock.method(fs, 'readFileSync', (file, ...how) => { if (half && String(file).endsWith('strings.json')) { half = false; return '[{"na'; } return real(file, ...how); });
+  assert.deepEqual(store.read('strings'), [{ name: 'two' }]);
+  assert.deepEqual(fs.readdirSync(folder).sort(), ['strings.json', 'strings.json.bak']);
+});
+
 test('a disk that is full, or takes only a few bytes at a time, never costs a setting', t => {
   const folder = fresh(), store = openStore(folder), files = () => fs.readdirSync(folder).sort(), text = name => fs.readFileSync(path.join(folder, name), 'utf8');
   store.write('strings', [{ name: 'one' }]);

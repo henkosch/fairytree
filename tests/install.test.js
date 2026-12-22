@@ -60,13 +60,13 @@ test('a dry run writes only into its folder', () => {
 });
 
 test('the launcher on Windows starts a program again whenever it ends', { skip: process.platform !== 'win32' && 'only Windows has it' }, async () => {
-  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'tree launcher ')), count = path.join(folder, 'count.txt'), program = path.join(folder, 'program.cjs');
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'fák és fények ')), count = path.join(folder, 'count.txt'), program = path.join(folder, 'program.cjs');
   fs.writeFileSync(program, `require('fs').appendFileSync(${JSON.stringify(count)}, process.argv.slice(2).join('|') + '\\n');`);
   const { spawn } = await import('node:child_process');
-  const launcher = spawn('wscript.exe', ['//B', '//Nologo', path.join(import.meta.dirname, '..', 'tools', 'windows-start.wsf'), process.execPath, program, 'one word', 'x'], { stdio: 'ignore' });
+  const launcher = spawn('wscript.exe', ['//B', '//Nologo', path.join(import.meta.dirname, '..', 'tools', 'windows-start.wsf'), process.execPath, program, 'egy szó, ő', 'x'], { stdio: 'ignore' });
   const lines = () => (fs.existsSync(count) ? fs.readFileSync(count, 'utf8').trim().split('\n') : []);
   try {
     for (let i = 0; i < 150 && lines().length < 2; i++) await new Promise(r => setTimeout(r, 100));
-    assert.deepEqual(lines().slice(0, 2), ['one word|x', 'one word|x']);
+    assert.deepEqual(lines().slice(0, 2), ['egy szó, ő|x', 'egy szó, ő|x']);
   } finally { launcher.kill(); await new Promise(r => launcher.once('exit', r)); fs.rmSync(folder, { recursive: true, force: true }); }
 });

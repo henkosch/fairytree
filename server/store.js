@@ -52,7 +52,10 @@ export function openStore(folder) {
   }
 
   function read(name) {
-    const file = place(name), now = load(name, file);
+    const file = place(name);
+    let now = load(name, file);
+    // Somebody may be saving it in an editor right now: half a file is not a damaged one yet.
+    if (now === null) { pause(100); now = load(name, file); }
     if (now) return now.value;
     const before = load(name, file + '.bak'), isSettings = name === 'settings';
     if (now === null || (isSettings && before !== undefined)) {
@@ -106,11 +109,12 @@ function replace(file, value) {
   fs.closeSync(out);
   rename(file + '.tmp', file);
 }
+const pause = ms => { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms); };
 /** Windows refuses to replace a file that somebody (a virus scanner, a backup) is reading: wait for them a little. */
 function rename(from, to) {
   for (let tries = 0; ; tries++) {
     try { return fs.renameSync(from, to); }
-    catch (e) { if (tries === 50) throw e; Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 10); }
+    catch (e) { if (tries === 50) throw e; pause(10); }
   }
 }
 
