@@ -223,7 +223,7 @@ test('chance and clocks that would tear the strings apart are found, and only th
   for (const fine of ['Random(p.seed).random()', '// Math.random()', "const s = 'Date.now()';", 'Math.round(1)', '']) assert.equal(unsteady(fine), null);
 });
 
-test('two tabs with the same effect: nothing is written over', () => {
+test('two tabs with the same effect: nothing is written over', async () => {
   let stored = null;
   globalThis.localStorage = { getItem: () => stored, setItem: (name, v) => { stored = v; } };
   const first = { key: 'a', name: 'One', text: '1', mine: true };
@@ -251,8 +251,14 @@ test('two tabs with the same effect: nothing is written over', () => {
   // Two that took the page down, one of them while its picture was made.
   stored = '{"works":[{"key":"a","text":"1"},{"key":"b","text":"2"},{"key":"c","text":"3"}],"running":"a"}';
   assert.equal(endedBadly('a'), true, 'noted by an older version');
-  starting('b', { forPicture: true });
-  starting('c', { forPicture: true }); wentWell('c');
+  // The page that ran `b` is gone; this one is loaded anew.
+  (await import('../web/app/panels/code/works.js?gone')).starting('b', { by: 'picture' });
+  starting('c', { by: 'picture' });
+  assert.equal(endedBadly('c'), false, 'its picture is only being made');
+  starting('c', { by: 'replay' }); wentWell('c', { by: 'picture' });
+  assert.ok(stored.includes('"c"]'), 'the other one is still at it');
+  wentWell('c', { by: 'replay' });
+  assert.ok(!stored.includes('"c"]'));
   assert.deepEqual(['a', 'b', 'c'].map(endedBadly), [true, true, false], 'the picture of another one takes nothing back');
   wentWell();
   assert.deepEqual(['a', 'b'].map(endedBadly), [true, true], 'nor does an editor that started nothing');

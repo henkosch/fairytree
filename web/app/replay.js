@@ -8,17 +8,17 @@ import { openBox } from './sandbox/box.js';
 import { flashes, record } from './sandbox/recording.js';
 import { streamOf } from './sandbox/stream.js';
 
-/** Resolves to { effect, close }, or to null if it cannot be played. `failed()` is
- * called if it breaks later. */
-export async function replay({ work, text }, { layout, mayFlash, failed }) {
-  if (endedBadly(work)) return null;
+/** Resolves to { effect, close }, or to { problem } if it cannot be played: 'broken' or
+ * 'flashing'. `failed()` is called if it breaks later. */
+export async function replay({ work, noted = work, text }, { layout, mayFlash, failed }) {
+  if (endedBadly(noted)) return { problem: 'broken' };
   const leds = layout.strings.map(s => s.points.length), box = openBox(text, layout, { leds });
-  starting(work);
+  starting(noted, { by: 'replay' });
   try {
     await box.ready;
     await box.frames(0, 3, {});
-    if (!mayFlash && await flashes(await record(box, {}, { seconds: 15 }), leds)) throw new Error('flashes');
-  } catch (e) { box.close(); return null; } finally { wentWell(); }
+    if (!mayFlash && await flashes(await record(box, {}, { seconds: 15 }), leds)) { box.close(); return { problem: 'flashing' }; }
+  } catch (e) { box.close(); return { problem: 'broken' }; } finally { wentWell(noted, { by: 'replay' }); }
   return { effect: streamOf(box, {}, (problem, over) => { if (over) failed(); }).effect, close: () => box.close() };
 }
 /** The end of an address that carries the program, or null if it is too long for one. */

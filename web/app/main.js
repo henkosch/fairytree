@@ -135,6 +135,7 @@ async function showTuned() {
 }
 /** Nothing may flash from now on: what is only on this screen has to be looked at, too. */
 async function stopFlashing() {
+  if (guest?.passing) playing.again(0);
   const show = here;
   if (show.id === null || (treePlays() && inStep()) || await mayPlay(show) || here !== show) return;
   setHere(FIRST, {}, { at: 0 });
@@ -664,9 +665,9 @@ function clipOf(id) {
 /** What the buttons back and forward need (playing.js). */
 const forPast = {
   here: () => here, guest: () => guest, aside: () => aside, state: () => state, view,
-  inStep: () => inStep() && !all, layout: () => page.layout(), leaveGuest, borrow: next => page.borrow(next),
+  say, inStep: () => inStep() && !all, layout: () => page.layout(), leaveGuest, borrow: next => page.borrow(next),
   /** The program that played by itself has ended. */
-  ended() { leaveGuest(); playHere(); redraw(); },
+  ended() { leaveGuest(); playHere(); playing.returned(); redraw(); },
   /** Resolves to whether it plays, null if something else was chosen meanwhile. A group that takes turns goes on after it. */
   async attempt(id, params) {
     forgetLink();

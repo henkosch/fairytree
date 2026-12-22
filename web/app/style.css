@@ -176,7 +176,7 @@ h1{font-size:21px}
 .badge{position:absolute;left:8px;top:8px;background:var(--gold);color:var(--dark-ink);font-size:12px;font-weight:600;padding:2px 9px;border-radius:99px}
 .badge:empty{display:none}
 .card.here{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold),0 0 24px #f3c68a33}
-.card.tree:not(.here){border-color:var(--gold)}
+.card.on-tree:not(.here){border-color:var(--gold)}
 .star{position:absolute;right:4px;top:4px;border-radius:50%;width:44px;height:44px;border:0;background:#0008;display:grid;place-items:center;color:#dcd8cd}
 .star.pencil{top:52px}
 .star[aria-pressed=true]{color:var(--gold)}

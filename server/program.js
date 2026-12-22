@@ -170,10 +170,12 @@ export function openProgram({ store, show, book, lights, find, isMeasuring = () 
   return {
     tick,
     state() {
-      const taking = turns(), slot = current();
+      const taking = turns(), slot = current(), other = !!taking && poolOf(taking.group).some(id => id !== show.get().id);
+      // Another slot may come before the next turn.
+      const left = Math.min(nextSwitch - clock(), slot?.next ? (slot.next.at - wall()) / 1000 : Infinity);
       return {
         rotate: !!taking, group: taking?.group ?? book.rotation().group,
-        next_s: taking ? Math.max(0, Math.round(nextSwitch - clock())) : null,
+        next_s: other ? Math.max(0, Math.round(left)) : null,
         by_timetable: !!taking && !!begun && !hand,
         stopped: stopped && clock() - stopped.at < TOLD_S ? stopped.id : null,
         timetable: {

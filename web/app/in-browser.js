@@ -31,7 +31,7 @@ export function inBrowser() {
     brightness: kept.get('brightness'), flashing: kept.get('flashing'),
     favourites: book.group().shows, groups: book.groups(), profiles: book.profiles(), recipes: book.recipes(),
     rotate: book.rotation().on, group: book.rotation().group,
-    next_s: book.rotation().on ? Math.max(0, Math.round((next - Date.now()) / 1000)) : null, by_timetable: false,
+    next_s: book.rotation().on && inTurn().some(id => id !== kept.get('show').id) ? Math.max(0, Math.round((next - Date.now()) / 1000)) : null, by_timetable: false,
     stopped, timetable: null, players: false, password: false, strings: [], clips: {}, answers: true,
   });
   const changed = () => tell(state());
@@ -55,8 +55,9 @@ export function inBrowser() {
     next = Date.now() + wait;
     timer = setTimeout(() => { if (kept.get('show').id !== null) another(); turn(); changed(); }, wait);
   }
+  const inTurn = () => book.group(book.rotation().group).shows.filter(allowed);
   function another() {
-    const id = nextOf(book.group(book.rotation().group).shows.filter(allowed), recent);
+    const id = nextOf(inTurn(), recent);
     if (id) play(id);
   }
   /** Whether this browser really keeps what was just saved. If not, a new one is not there either. */
