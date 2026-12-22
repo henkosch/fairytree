@@ -66,6 +66,7 @@ export function open(box, { connection, view, page, t }) {
     timer = setTimeout(poll, busy ? 1000 : 3000);
   }
   async function change(what, body) {
+    onTree(false);
     try { state = await scan.change(what, body); said = ''; draw(); return true; } catch (e) { problem(e); return false; }
   }
   document.addEventListener('visibilitychange', poll);
@@ -108,8 +109,11 @@ export function open(box, { connection, view, page, t }) {
     el('label', { className: 'plain scan-pick' }, picker, t('scan.add')), videos, startOver);
 
   const mapNote = el('p', { className: 'note' }), poor = el('p', { className: 'scan-warning' }, t('scan.poor')), unsolved = el('p', { className: 'scan-warning' }), legend = el('ul', { className: 'scan-legend' }), mirror = el('div', { className: 'scan-warning', hidden: true });
-  const useIt = button('scan.use', async () => { if (await change('use')) backToOwn(); }, 'plain scan-main');
-  const look = button('scan.look', () => (overlay ? backToOwn() : showMap(true))), back = button('scan.back', async () => { if (await change('back')) backToOwn(); });
+  /** It worked: that is worth a word, for the tree goes on as before. */
+  const placed = el('p', { className: 'scan-done', role: 'status', hidden: true });
+  function onTree(on, byHand = false) { placed.hidden = !on; placed.textContent = on ? t(byHand ? 'scan.done_by_hand' : 'scan.done') : ''; if (on) placed.scrollIntoView({ block: 'nearest' }); }
+  const useIt = button('scan.use', async () => { if (await change('use')) { await backToOwn(); onTree(true); } }, 'plain scan-main');
+  const look = button('scan.look', () => (overlay ? backToOwn() : showMap(true))), back = button('scan.back', async () => { if (await change('back')) { await backToOwn(); onTree(true); } });
   mirror.append(el('p', {}, t('scan.mirror')), el('div', { className: 'row' },
     // In front, from the first light on: to the left is clockwise seen from above.
     button('scan.mirror_left', () => settle(true)), button('scan.mirror_right', () => settle(false))));
@@ -124,9 +128,9 @@ export function open(box, { connection, view, page, t }) {
   hand.ontoggle = () => {
     closeHand?.(); closeHand = null;
     if (hand.open && state) closeHand = byHand(handBox, { leds: state.leds, wound: state.wound, change, t, button, show(layout, effect) { if (layout) view.setLayout(layout); paint(effect); },
-      async done(used) { hand.open = false; if (!used) await change('pattern', { on: false }); await backToOwn(); } });
+      async done(used) { hand.open = false; if (!used) await change('pattern', { on: false }); await backToOwn(); onTree(used, true); } });
   };
-  box.append(el('p', { className: 'note' }, t('scan.intro')), missing, trouble, pattern, film, map, hand);
+  box.append(el('p', { className: 'note' }, t('scan.intro')), missing, trouble, placed, pattern, film, map, hand);
 
   const percent = v => Math.round(100 * v).toLocaleString(document.documentElement.lang) + '%';
   function row(name, text, done, act, bad) {
@@ -166,7 +170,7 @@ export function open(box, { connection, view, page, t }) {
     mapNote.textContent = state.solving !== null ? t(m ? 'scan.solving_again' : 'scan.solving', { part: percent(state.solving) }) : m ? t(state.unsolved ? 'scan.earlier' : m.used ? 'scan.in_use' : 'scan.ready') : t('scan.no_map');
     legend.hidden = !m;
     if (m) legend.replaceChildren(...[['well', 'scan.well'], ['once', 'scan.once'], ['guessed', 'scan.guessed']].map(([k, key]) => el('li', { className: 'scan-' + k }, t(key, { n: m[k] }))));
-    poor.hidden = !m?.poor; mapNote.hidden = ((!!m?.poor && !state.unsolved) || (!m && !!state.unsolved)) && state.solving === null;
+    poor.hidden = !m?.poor; mapNote.hidden = ((!!m?.poor && !state.unsolved) || (!m && (!!state.unsolved || !placed.hidden))) && state.solving === null;
     useIt.classList.toggle('scan-main', !m?.poor);
     mirror.hidden = m?.mirror !== 'ask' || m.used; told.hidden = m?.mirror !== 'told';
     direction.textContent = t(m?.clockwise ? 'scan.told_left' : 'scan.told_right');

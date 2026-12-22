@@ -35,7 +35,13 @@ The guide behind that link is written for the AI. It holds what we learned on a 
 
 ### Where the file goes
 
-Into `data/effects`, in the program's own folder. If there is no such folder yet, make it. Within a few seconds the effect has a card at the top of the page. You can tune it, star it, and put it into groups like any other. To remove it, delete the file. If you installed the program with Docker, `data` is the folder you gave it.
+Into `data/effects`, in the program's own folder. If there is no such folder yet, make it. Within a few seconds the effect has a card at the top of the page. You can tune it, star it, and put it into groups like any other. To remove it, delete the file.
+
+With Docker the data is inside Docker, not in a folder you can see. Put the file into a folder named `effects` beside your `compose.yml`, then:
+
+    docker compose cp effects tree:/data/
+
+And to remove one: `docker compose exec tree rm /data/effects/NAME.js`.
 
 If something is wrong with the file, the page says what and on which line. Copy that sentence to the AI. The tree meanwhile goes on with what it played.
 

@@ -35,7 +35,13 @@ A link mögötti útmutató az MI-nek szól. Benne van, amit egy igazi fán megt
 
 ### Hová kerül a fájl
 
-A program mappáján belül a `data/effects` mappába. Ha még nincs ilyen, hozd létre. Az effekt néhány másodpercen belül kártyát kap az oldal tetején. Állíthatod, csillagozhatod, csoportba teheted, mint a többit. Ha már nem kell, töröld a fájlt. Ha Dockerrel telepítetted a programot, a `data` az a mappa, amelyet megadtál neki.
+A program mappáján belül a `data/effects` mappába. Ha még nincs ilyen, hozd létre. Az effekt néhány másodpercen belül kártyát kap az oldal tetején. Állíthatod, csillagozhatod, csoportba teheted, mint a többit. Ha már nem kell, töröld a fájlt.
+
+Docker esetén az adatok a Dockeren belül vannak, nem egy látható mappában. Tedd a fájlt egy `effects` nevű mappába a `compose.yml` mellé, aztán:
+
+    docker compose cp effects tree:/data/
+
+Törölni így tudod: `docker compose exec tree rm /data/effects/NEV.js`.
 
 Ha valami baj van a fájllal, az oldal kiírja, mi az, és melyik sorban. Másold be ezt a mondatot az MI-nek. A fa közben folytatja, amit addig játszott.
 

@@ -62,6 +62,8 @@ export default {
   solving: 'Working out where the lights are: {part}',
   solving_again: 'Making the map better: {part}',
   ready: 'The map is ready. Look around it on the tree in 3D:',
+  done: 'Done. The effects now follow the lights of your own tree.',
+  done_by_hand: 'Done. The effects now follow the turns you marked.',
   in_use: 'This map is in use.',
   earlier: 'This is still the earlier map:',
   well: '{n} lights seen from two sides or more',

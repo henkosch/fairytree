@@ -44,6 +44,10 @@ test('instead of the page comes the sign-in page, in the browser\'s language', a
   assert.equal(page.status, 401);
   assert.match(page.body, /lang="hu"[^]*Jelszó[^]*Belépés/);
   assert.match((await tree.raw('GET', '/index.html', { 'accept-language': 'fi' })).body, /Sign in/);
+  // What was chosen on the page counts more; what we do not speak does not.
+  assert.match((await tree.raw('GET', '/', { 'accept-language': 'en', cookie: 'x=1; language=hu' })).body, /Belépés/);
+  assert.match((await tree.raw('GET', '/', { 'accept-language': 'hu', cookie: 'language=../en' })).body, /Belépés/);
+  assert.match((await tree.raw('GET', '/', { 'accept-language': 'hu', cookie: 'language=xx' })).body, /Belépés/);
   assert.doesNotMatch(page.body, /<script|style=|undefined/);
   assert.equal((await tree.raw('GET', '/sign-in.css')).status, 200);
 });

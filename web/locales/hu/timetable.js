@@ -21,6 +21,7 @@ export default {
   changing: 'Váltás',
   save: 'Mentés',
   cancel: 'Mégse',
+  unfinished: 'Még nincs elmentve. Koppints rá a folytatáshoz.',
   remove: 'Törlés',
   sure: 'Biztos törlöd?',
   copy: 'Másolás innen: {name}',
