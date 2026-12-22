@@ -34,6 +34,8 @@ test('turns, direction, start and arrangement are as asked', () => {
   assert.ok(heights(tree, 0)[0] < heights(tree, 0)[199]);
   const down = naturalTree({ leds: [200], from: 'top' });
   assert.ok(heights(down, 0)[0] > heights(down, 0)[199]);
+  assert.ok(winding(down.strings[0].points) > 0);
+  assert.ok(winding(naturalTree({ leds: [200], from: 'top', clockwise: true }).strings[0].points) < 0);
   const stacked = naturalTree({ leds: [100, 100], stacked: true }), beside = naturalTree({ leds: [100, 100] });
   assert.ok(average(heights(stacked, 1)) > 2 * average(heights(stacked, 0)));
   assert.ok(Math.abs(average(heights(beside, 1)) / average(heights(beside, 0)) - 1) < 0.25);

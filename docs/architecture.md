@@ -49,7 +49,7 @@ One entry per string, one point per LED, in wire order from the controller. `x` 
 | `leds` | `[200, 200]` | how many LEDs each string has |
 | `turns` | by the number of LEDs | how many times each string goes round; for stacked strings, all of them together |
 | `from` | `'bottom'` | where the first LED is; or `'top'` |
-| `clockwise` | `false` | seen from above |
+| `clockwise` | `false` | the way round from the first LED on, seen from above |
 | `stacked` | `false` | one string above the other, instead of side by side |
 | `width` | `0.46` | the tree's width at the bottom, for a height of 1 |
 | `seed` | `1` | another number, another tree |

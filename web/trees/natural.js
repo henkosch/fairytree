@@ -13,7 +13,7 @@ const usualTurns = leds => 5 + leds / 125;
  * leds       how many LEDs each string has
  * turns      times each string goes round (stacked: all of them together)
  * from       where the first LED is: 'bottom' or 'top'
- * clockwise  seen from above
+ * clockwise  the way round from the first LED on, seen from above
  * stacked    one string above the other; else side by side, each over the whole tree
  * width      the tree's width at the bottom, for a height of 1
  * seed       another number, another tree
@@ -28,11 +28,12 @@ export default function naturalTree(settings = {}) {
   const turns = settings.turns || usualTurns(stacked ? total : total / leds.length);
   // Stacked strings are one long wire, cut in pieces.
   const wires = (stacked ? [total] : leds).map((n, k, all) => hang(n, { turns, width, seed, smooth, own: k, start: TAU * k / all.length }));
-  if (from === 'top') wires.forEach(w => w.points.reverse());
+  if (from === 'top') wires.forEach(w => w.points.reverse());        // now it goes round clockwise
+  const mirror = clockwise !== (from === 'top');
   const pieces = stacked ? cut(wires[0].points, leds) : wires.map(w => w.points);
   const spacing = Math.max(...wires.map(w => w.length / Math.max(1, w.points.length - 1)));
   const place = v => +(v / spacing).toFixed(3);
-  return { strings: pieces.map(points => ({ points: points.map(([x, y, z]) => [place(x), place(clockwise ? -y : y), place(z)]) })) };
+  return { strings: pieces.map(points => ({ points: points.map(([x, y, z]) => [place(x), place(mirror ? -y : y), place(z)]) })) };
 }
 
 function cut(points, leds) {
