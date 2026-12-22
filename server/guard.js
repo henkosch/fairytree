@@ -9,8 +9,10 @@ import os from 'node:os';
 import path from 'node:path';
 
 const MB = 1e6;
+/** The videos of a scan come in pieces no larger than this (server/scan.js). */
+export const PIECE = 16 * MB;
 /** The largest body in bytes. Only videos are large; everything else is small JSON. */
-const LARGEST = { '/api/clip': 50 * MB, '/api/scan/upload': 4000 * MB };
+const LARGEST = { '/api/clip': 50 * MB, '/api/scan/upload': PIECE };
 const LARGEST_OTHER = 0.1 * MB;
 const NOT_JSON = new Set([...Object.keys(LARGEST), '/sign-in']);
 
@@ -37,11 +39,21 @@ const isOurs = name => net.isIP(name.replace(/^\[|\]$/g, '')) !== 0 || !name.inc
 
 function parse(address) { try { return new URL(address); } catch (e) { return null; } }
 
+const knownNames = names => [...(Array.isArray(names) ? names : []), ...(process.env.TREE_NAMES || '').split(',')].map(name => String(name).trim().toLowerCase()).filter(Boolean);
+
+/** Whether the browser asked over https, through the owner's reverse proxy: the
+ * proxy says so, and one of its names was asked for. The proxy may ask us under another name. */
+export function isEncrypted({ headers }, names) {
+  if ((headers['x-forwarded-proto'] || '').split(',')[0].trim().toLowerCase() !== 'https') return false;
+  const asked = [headers.host, headers['x-forwarded-host'], (headers.origin || '').replace(/^https:\/\//, '')];
+  return asked.some(host => host && knownNames(names).includes(parse('http://' + host)?.hostname));
+}
+
 /** Why a request is refused, as [status, reason], or null if it is fine. `names`
  * are the owner's own names for the tree, for example behind a reverse proxy.
  * TREE_NAMES has more of them, for Docker, where the settings are out of reach. */
 export function refusal(req, path, names = []) {
-  const known = [...(Array.isArray(names) ? names : []), ...(process.env.TREE_NAMES || '').split(',')].map(name => String(name).trim().toLowerCase()).filter(Boolean);
+  const known = knownNames(names);
   const { host = '', origin } = req.headers;
   const here = /^[\w.:[\]-]+$/.test(host) && parse('http://' + host);
   if (!here) return [400, 'no proper host name'];

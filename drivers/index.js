@@ -1,6 +1,7 @@
 /* Finds the drivers: every file in this folder is one, except this file and
  * those whose name starts with an underscore. Drivers of your own can also stay
- * outside the program, in the folder that TREE_DRIVERS names.
+ * outside the program: the server looks into data/drivers/ too, and tells its
+ * players with TREE_DRIVERS where that is.
  */
 import fs from 'node:fs';
 import path from 'node:path';

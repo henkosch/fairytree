@@ -52,12 +52,23 @@ test('signing in, and cookies that are not ours', async () => {
   const right = await signIn(PASSWORD);
   assert.deepEqual([right.status, right.headers.location], [303, './']);
   assert.equal((await tree.raw('GET', '/', { cookie: cookieOf(right) })).status, 200);
+  assert.doesNotMatch(right.headers['set-cookie'][0], /Secure/, 'at home there is only http');
   const [until, signature] = cookieOf(right).slice(5).split('.');
   for (const forged of ['', 'tree=', 'tree=.', `tree=${until}.`, `tree=${Number(until) + 1}.${signature}`, `tree=${until}.${signature.slice(1)}`, `tree=1.${signature}`, `tree=Infinity.${signature}`]) {
     assert.equal((await tree.raw('GET', '/api/state', { cookie: forged })).status, 401, forged);
   }
   assert.equal((await tree.raw('POST', '/sign-in', { ...FORM, origin: 'http://evil.example' }, form(PASSWORD))).status, 403);
   assert.match((await tree.raw('POST', '/api/sign-out', { cookie })).headers['set-cookie'][0], /^tree=;.*Max-Age=0/);
+});
+
+test('behind a proxy with https the cookie is only for https', async () => {
+  const file = path.join(DATA, 'settings.json'), was = fs.readFileSync(file, 'utf8');
+  fs.writeFileSync(file, JSON.stringify({ ...JSON.parse(was), names: ['tree.example.com'] }));
+  const proxy = { host: 'tree.example.com', origin: 'https://tree.example.com', 'x-forwarded-proto': 'https' };
+  const signed = await tree.raw('POST', '/sign-in', { ...FORM, ...proxy }, form(PASSWORD));
+  assert.match(signed.headers['set-cookie'][0], /; Secure$/);
+  assert.match((await tree.raw('POST', '/api/sign-out', { ...proxy, cookie: cookieOf(signed) })).headers['set-cookie'][0], /Max-Age=0; Secure$/);
+  fs.writeFileSync(file, was);
 });
 
 test('guessing gets slower and slower, even many at once', async () => {
@@ -90,7 +101,7 @@ test('many who guess at once make the owner wait a little, but do not keep them 
   const store = { password: null, read: () => ({}), write(name, { password }) { this.password = password; } };
   await setPassword(store, PASSWORD);
   const ask = async (address, password) => {
-    const req = Object.assign(Readable.from([Buffer.from(form(password))]), { headers: {}, socket: { remoteAddress: address } }), res = { headersSent: false, setHeader() {}, writeHead(status) { this.status = status; }, end() {} };
+    const req = Object.assign(Readable.from([Buffer.from(form(password))]), { headers: {}, socket: { remoteAddress: address } }), res = { req, headersSent: false, setHeader() {}, writeHead(status) { this.status = status; }, end() {} };
     await signInTo(req, res, store.password);
     return res.status;
   };

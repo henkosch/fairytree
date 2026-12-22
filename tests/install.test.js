@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { planFor } from '../tools/install.js';
+import { planFor, whyNot } from '../tools/install.js';
 
 const posix = { node: '/usr/bin/node', server: '/home/pi/magic tree/server.js', args: ['--port', '8765'], port: '8765' };
 
@@ -51,7 +51,15 @@ test('Windows: a task without a time limit, at normal priority, also on battery'
   for (const rule of rules) assert.ok(rule.includes('remoteip=localsubnet') && rule.includes('profile=private,domain'));
 });
 
-test('a dry run writes only into its folder', () => {
+test('never as root: a folder that was made with sudo is refused, with what to do', () => {
+  assert.equal(whyNot({ uid: 1000 }), null);
+  assert.equal(whyNot({ user: 'S-1-5-18' }), null, 'Windows has no such numbers');
+  assert.match(whyNot({ uid: 0 }, 'me'), /not run as root[^]*sudo chown -R me "/);
+  assert.match(whyNot({ uid: 0 }, 'root'), /chown -R YOUR-NAME/);
+});
+
+const ofRoot = process.platform !== 'win32' && fs.statSync('.').uid === 0;
+test('a dry run writes only into its folder', { skip: ofRoot && 'this folder belongs to root' }, () => {
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'tree-install-'));
   const done = spawnSync(process.execPath, [path.join('tools', 'install.js'), 'install', '--dry-run', folder], { encoding: 'utf8' });
   assert.equal(done.status, 0, done.stderr);

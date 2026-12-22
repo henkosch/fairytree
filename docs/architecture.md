@@ -140,7 +140,7 @@ An effect module as above, without an `id`: `snow.js` is `own-snow`. It may also
 - A verdict that may come from a busy computer (too slow, standing still, too much memory) is not kept; the file is tried again after ten minutes.
 - What the trial could not see: a player tells of a mistake (`mistake`), and the page shows it for a while. An effect that brings a string to a standstill twice without five good minutes in between (`stuck`) is taken off, something else plays, and it stays off until its file changes or the program starts again.
 - The server itself never runs any of it. It knows the settings, and has flashing measured by the trial.
-- In the state `effects` lists those that work, `broken` the rest: `{ file, line, message }`, for our own reasons also `reason` and `values`, which the page says in its language (`web/locales/*/own.js`), with `playing: true` for one that makes mistakes on the tree. Settings that break an effect are refused with 400 and `broken settings`.
+- In the state `effects` lists those that work, `broken` the rest, first what concerns the effect that plays or was taken off, then the newest: `{ file, line, message }`, for our own reasons also `reason` and `values`, which the page says in its language (`web/locales/*/own.js`), with `playing: true` for one that makes mistakes on the tree. Settings that break an effect are refused with 400 and `broken settings`.
 - `helpers.js` may grow, but nothing leaves it: somebody's effect may use it.
 
 ## Driver: one kind of lights
@@ -176,7 +176,8 @@ and the opened string:
 - Two settings have a meaning for the core: `address`, and `id`. When a string stops answering, it is looked for with `discover` by its `id`, and its new `address` is kept. A string without an `id` gets the one `discover` tells for its address.
 - Every string is opened in two processes. The supervisor calls `discover` and `health`; the player calls `paint` and `stop`; both call `start` and `close`. The setup page also lets a string blink that nobody plays on yet: then the server's process does everything, in the order `open`, `health`, `start`, `paint`, `stop`, `close`. So a driver may keep something shared for `discover` and `health` (a port only one process can listen on), and never needs to know why.
 - Some lights know only the newest login, so two processes would log each other out. Then only `health` logs in, and returns the login as `session` (anything that fits into JSON). The core passes it to the player's string with `adopt(session)`: at its start, and whenever it changed. It is never saved, logged or shown.
-- Drivers of your own can stay outside the program, in the folder that `TREE_DRIVERS` names.
+- Drivers of your own can stay outside the program, in `drivers/` in the data folder, or in another folder that `TREE_DRIVERS` names.
+- `settings` lists everything `open` takes: the setup keeps nothing else.
 - An entry with `raw: true` in `strings.json` gets its frames without `correct`, for measuring the LEDs with the levels pattern.
 
 The core keeps the pace, fades, brightness, retries and logging. The brightness (`web/app/dimmer.js`) is applied before `correct`, so an LED keeps its colour; measuring patterns and strings with `raw` get their frames undimmed. A driver only speaks the language of its lights.
@@ -217,6 +218,7 @@ The core keeps the pace, fades, brightness, retries and logging. The brightness 
 | `settings.json` | `brightness`, `flashing` (false: never), `password` (its hash), and `names`: the tree's own names behind a reverse proxy (`TREE_NAMES` adds more) |
 | `show.json` | what the tree shows: `{ id, params, since }`, and `last`: what was on before the lights went off |
 | `flashing.json` | which effects flash on this tree: `{ tree, done, flashing }`, `tree` being a hash of the layout |
+| `drivers/` | drivers of the owner's own |
 | `effects/` | own code effects |
 | `own_effects.json` | what trying them showed |
 | `clips/` | videos of own effects |

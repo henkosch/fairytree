@@ -7,8 +7,13 @@ import { log } from './log.js';
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css', '.json': 'application/json',
   '.mp4': 'video/mp4', '.jpg': 'image/jpeg', '.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
 
+const LARGE = 1e6;
+
 export function send(res, status, body, type = 'application/json') {
   if (res.headersSent) return;                   // it has its answer already, or gave up
+  // Something large that was refused before anybody read it: nobody waits for the rest.
+  const { headers, readableFlowing } = res.req;
+  if (readableFlowing === null && Number(headers['content-length']) > LARGE) res.setHeader('Connection', 'close');
   res.writeHead(status, { 'Content-Type': type, 'Cache-Control': 'no-store' });
   res.end(typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body));
 }
