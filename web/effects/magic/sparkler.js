@@ -1,6 +1,6 @@
 import { TAU, lerp3 } from '../lib/math.js';
 import { Random, noise } from '../lib/random.js';
-import { ZTOP, geo, onSurface } from '../lib/tree.js';
+import { ZTOP, allLeds, geo, onSurface } from '../lib/tree.js';
 import { blank, glow, settle, blink } from '../lib/light.js';
 
 // Sparklers: a white-hot point wanders over the tree spitting short-lived
@@ -18,7 +18,7 @@ function sparkler(t, p) {
     const core = at(t), flicker = 0.75 + 0.25 * noise(p.seed + w, 15 * t);
     glow(out, G, core.P, 0.9, p.core, 1.6 * flicker);
     glow(out, G, core.P, 2.6, p.hot, 0.3 * flicker);
-    const rate = p.sparks_per_s;
+    const rate = p.sparks_per_s * Math.min(1, allLeds.length / 200);   // so many on a few LEDs would only flicker
     for (let k = Math.floor((t - 0.45) * rate); k <= Math.floor(t * rate); k++) {
       const r = Random(p.seed * 17 + w * 100003 + k), born = k / rate + r.uniform(0, 1 / rate), life = r.uniform(0.12, 0.4), age = t - born;
       if (age < 0 || age > life) continue;

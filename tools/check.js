@@ -4,7 +4,8 @@
  *
  *   node tools/check.js [--tree 1x50,3x100,...] [--seconds N] [NAME ...]
  *
- * Trees are given as strings x LEDs, or 'living', the scanned one (the default).
+ * Trees are given as strings x LEDs, as 100+300 for unequal strings, or as
+ * 'living', the scanned one (the default).
  *
  * flicker: jumps away and back within four frames, a second, for each 200
  *   LEDs; on the tree that looks like trembling. Quiet effects should have
@@ -26,9 +27,10 @@ const unknown = asked.filter(id => !EFFECTS.some(e => e.id === id));
 if (unknown.length || !(seconds >= 2)) { console.error(unknown.length ? 'unknown: ' + unknown.join(', ') : 'at least 2 seconds'); process.exit(2); }
 const chosen = EFFECTS.filter(e => (asked.length ? asked.includes(e.id) : !['scan', 'calibrate', 'levels'].includes(e.id)));
 const percent = v => `${Math.round(100 * v)}%`.padStart(4);
-let bad = 0;
-for (const name of values.tree.split(',')) {
-  useTree(treeOf(name));
+let bad = 0, trees;
+try { trees = values.tree.split(',').map(name => [name, treeOf(name)]); } catch (e) { console.error(e.message); process.exit(2); }
+for (const [name, layout] of trees) {
+  useTree(layout);
   console.log(`tree ${name}`);
   for (const e of chosen) strings().forEach((leds, k) => {
     const draw = drawer(e, {}, k + 1), frames = [];
