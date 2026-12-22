@@ -56,6 +56,7 @@ const scan = openScan(store, layout => { store.write('layout', layout); tree?.se
 /** What the page can ask: path, method, answer. Bodies are small JSON. */
 const API = {
   'GET state': (req, res) => send(res, 200, state()),
+  'GET layout': (req, res) => send(res, 200, JSON.stringify(store.read('layout'))),
   'GET log': (req, res) => send(res, 200, `version ${VERSION}, Node ${process.version}, ${os.type()} ${os.release()} ${os.arch()}\n\n${recentLog()}`, 'text/plain; charset=utf-8'),
   'POST show': (req, res) => jsonBody(req, res, ({ id, params = {} }) => {
     if (id !== null && !isEffect(id)) return send(res, 400, { error: 'unknown effect' });
