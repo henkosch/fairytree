@@ -81,4 +81,6 @@ tree.example.com {
 
 `tls internal` makes a certificate of its own, for a name that only exists at home; browsers warn about it once. Leave the line out if the name is known on the internet and Caddy can get a real one.
 
+The proxy should say that the browser came over https (`X-Forwarded-Proto`; Caddy does so by itself). Then the cookie of whoever signs in never travels without encryption either.
+
 The name must lead to the computer with the proxy: that is set in your router or your own name server. Behind a proxy all visitors come from one address, so somebody guessing passwords also makes you wait.

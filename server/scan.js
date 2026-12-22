@@ -17,6 +17,7 @@ import { codeFor, SCAN } from '../web/effects/tools/scan.js';
 import livingRoom from '../web/trees/living_room.js';
 import markedTree from '../web/trees/marked.js';
 import naturalTree from '../web/trees/natural.js';
+import { PIECE } from './guard.js';
 import { jsonBody, send } from './http.js';
 import { log } from './log.js';
 import { carryOver, sameLights } from './places.js';
@@ -24,7 +25,6 @@ import { FIRST } from './show.js';
 
 const MOST_VIDEOS = 12;
 const LARGEST = 1e9;                    // bytes of a video
-const PIECE = 16e6;                     // bytes sent at once
 const SPARE = 300e6;                    // bytes to leave free on the disk
 const FORGET_MS = 24 * 3600e3;          // a video that stopped halfway is kept this long
 const PATTERN_MS = 45 * 60e3;           // nobody films longer: the pattern was forgotten

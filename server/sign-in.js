@@ -31,11 +31,12 @@ export async function setPassword(store, password, { password: old, ...settings 
 
 const sign = (until, key) => createHmac('sha256', key).update(String(until)).digest('base64url');
 const same = (a, b) => a.length === b.length && timingSafeEqual(a, b);
-/** The header that signs a browser in, or out without a password. */
-export function cookieFor(password) {
+/** The header that signs a browser in, or out without a password. `encrypted`: it
+ * asked over https, and then the cookie never travels without. At home there is only http. */
+export function cookieFor(password, encrypted = false) {
   const until = Math.floor(Date.now() / 1000) + YEAR_S;
   const value = password ? `${until}.${sign(until, password.key)}` : '';
-  return `${COOKIE}=${value}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${password ? YEAR_S : 0}`;
+  return `${COOKIE}=${value}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${password ? YEAR_S : 0}${encrypted ? '; Secure' : ''}`;
 }
 export function isSignedIn(req, password) {
   if (!password) return true;
@@ -120,7 +121,7 @@ export async function damagedPage(req, res) {
 }
 
 /** Answers the form of the sign-in page. */
-export async function signIn(req, res, password) {
+export async function signIn(req, res, password, encrypted) {
   const who = whoAsks(req), given = new URLSearchParams(await textBody(req)).get('password') || '';
   if (password) {
     const busy = waiting.has(who), right = !busy && !waitFor(who) && await check(given, password, who);
@@ -129,7 +130,7 @@ export async function signIn(req, res, password) {
       log('sign-in refused');
       return signInPage(req, res, n ? 429 : 401, n ? 'wait' : 'wrong', { n });
     }
-    res.setHeader('Set-Cookie', cookieFor(password));
+    res.setHeader('Set-Cookie', cookieFor(password, encrypted));
   }
   res.writeHead(303, { Location: './', 'Cache-Control': 'no-store' });
   res.end();

@@ -120,6 +120,17 @@ test('of two files with one id the one in use keeps it', { timeout: 60000 }, asy
   await a.until('now it is the other one', s => s.effects[0]?.file === 'own-snowy.js' && !s.broken.length);
 });
 
+test('first comes what concerns the effect that plays or was taken off, then the newest', { timeout: 60000 }, async () => {
+  const bad = 'const x = ;\n', a = begin({ 'snow.js': plain(), 'rain.js': plain('[0, 0, 90]') }), files = playing => a.own.state(playing).broken.map(b => b.file);
+  await a.until('they are there', s => s.effects.length === 2);
+  a.write('snow.js', bad); await a.until('the first', s => s.broken.length === 1);
+  a.write('a.js', bad); await a.until('the second', s => s.broken.length === 2);
+  assert.deepEqual([files(), files('own-snow')], [['a.js', 'snow.js'], ['snow.js', 'a.js']]);
+  a.own.ban('own-rain', a.own.code('own-rain').version);
+  a.write('b.js', bad); await a.until('the last', s => s.broken.length === 4);
+  assert.deepEqual(files(), ['rain.js', 'b.js', 'a.js', 'snow.js']);
+});
+
 test('one that brings the tree to a standstill is taken off, and a new text gets a new chance', { timeout: 60000 }, async () => {
   const a = begin({ 'snow.js': plain() });
   await a.until('it is there', s => s.effects.length);

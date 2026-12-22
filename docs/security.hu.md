@@ -81,4 +81,6 @@ fa.example.com {
 
 A `tls internal` saját tanúsítványt készít egy olyan névhez, ami csak otthon létezik; a böngészők erre egyszer figyelmeztetnek. Hagyd ki ezt a sort, ha a nevet az interneten is ismerik, és a Caddy valódi tanúsítványt tud kérni hozzá.
 
+A proxy jelezze, hogy a böngésző https-en kérdezett (`X-Forwarded-Proto`; a Caddy ezt magától megteszi). Így annak a sütije sem utazik soha titkosítás nélkül, aki belépett.
+
 A névnek a proxyt futtató gépre kell mutatnia: ezt a routeredben vagy a saját névszervereden állíthatod be. Proxy mögött minden látogató egy címről érkezik, ezért ha valaki jelszavakat próbálgat, neked is várnod kell.

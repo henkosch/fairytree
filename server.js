@@ -20,7 +20,7 @@ import { now } from './player/clock.js';
 import { find, isMeasuring, onEdit, setOwn, shows } from './player/effects.js';
 import { goFirst } from './player/priority.js';
 import { clipsOf, dropClip, saveClip } from './server/clips.js';
-import { HEADERS, refusal } from './server/guard.js';
+import { HEADERS, isEncrypted, refusal } from './server/guard.js';
 import { failed, send, sendFile, jsonBody } from './server/http.js';
 import { isBrightness } from './server/lights.js';
 import { hide, log, logTo, recentLog } from './server/log.js';
@@ -42,6 +42,9 @@ if (options.log) logTo(path.resolve(options.log));
 const store = openStore(path.resolve(options.data || path.join(HERE, 'data')));
 // Only into the usual folder: a trial with a folder of its own must not find real lights.
 if (!options.data) takeOver(store, HERE);
+
+// Drivers of the owner's own. The players hear of the folder, too (drivers/index.js).
+if (!process.env.TREE_DRIVERS && fs.existsSync(store.place('drivers'))) process.env.TREE_DRIVERS = store.place('drivers');
 
 goFirst();
 // ------------------------------------------------------------ the trees
@@ -149,7 +152,7 @@ const several = () => trees.length > 1;
 /** What the page is told about a tree. With one tree there is no word about others. */
 const state = tree => ({
   version: VERSION, ...tree.state(), flashing: tree.lights.flashing(),
-  favourites: book.group().shows, groups: book.groups(), profiles: book.profiles(), recipes: book.recipes(), ...written.state(), marks: allMarks(),
+  favourites: book.group().shows, groups: book.groups(), profiles: book.profiles(), recipes: book.recipes(), ...written.state(tree.show.playing()?.effect), marks: allMarks(),
   players: PLAYERS, password: !!store.read('settings').password, clips: ownClips(),
   ...(several() && { tree: tree.id, trees: trees.map(({ id, strings, program }) => ({ id, name: listed.find(t => t.id === id).name || '', real: strings().some(s => s.driver !== 'simulated'), timetable: program.hasTimetable() })) }),
 });
@@ -175,6 +178,8 @@ function together(targets, id) {
   if (targets.length < 2) return undefined;
   return (id !== undefined && targets.find(t => t.show.get().id === id) || null)?.show.start() ?? now();
 }
+
+const encrypted = req => isEncrypted(req, store.read('settings').names);
 
 /** What the page can ask: path, method, answer. Bodies are small JSON. `tree` is
  * the one the request is about, and `targets` that one, or all of them. */
@@ -311,10 +316,10 @@ const API = {
     await setPassword(store, password);
     log(password === null ? 'password removed' : 'password set');
     // Whoever set it stays signed in; everybody else has to sign in again.
-    res.setHeader('Set-Cookie', cookieFor(store.read('settings').password));
+    res.setHeader('Set-Cookie', cookieFor(store.read('settings').password, encrypted(req)));
     send(res, 200, state(tree));
   }),
-  'POST sign-out': (req, res) => { res.setHeader('Set-Cookie', cookieFor(null)); send(res, 200, { ok: true }); },
+  'POST sign-out': (req, res) => { res.setHeader('Set-Cookie', cookieFor(null, encrypted(req))); send(res, 200, { ok: true }); },
   'POST clip': (req, res, { url }) => {
     const id = url.searchParams.get('id') || '';
     if (isOwn(id) && FILE_NAME.test(id)) return saveClip(req, res, id, store.folder('clips'));
@@ -346,7 +351,7 @@ async function answer(req, res) {
     res.setHeader('Connection', 'close');            // whatever else it wanted to send
     return send(res, refused[0], { error: refused[1] });
   }
-  if (file === '/sign-in' && req.method === 'POST') return signIn(req, res, settings.password);
+  if (file === '/sign-in' && req.method === 'POST') return signIn(req, res, settings.password, encrypted(req));
   if (!isSignedIn(req, settings.password)) {
     // The files that come with the program are no secret; everything else is.
     const shipped = /\.(js|css|svg|png|jpg|mp4|woff2)$/.test(file) && !/^\/own-(clips|effects)\//.test(file);

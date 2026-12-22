@@ -95,7 +95,6 @@ export const flashes = (id, params, seconds, rest) => flashing.flashes(catalogue
 
 export const strings = () => draw.strings();
 export const names = () => effects.map(e => e.id);
-export const isEffect = id => effects.some(e => e.id === id);
 /** How many LEDs string n (1, 2, ...) has in the layout. */
 export const pointsOf = n => draw.strings()[n - 1]?.length ?? 0;
 /** Draws an effect on string n: a function of the seconds since it started. */
