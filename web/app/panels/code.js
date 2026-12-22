@@ -9,8 +9,8 @@ import { shows } from '../catalogue.js';
 import { button, el } from '../dom.js';
 import { thumb } from '../drawn.js';
 import { current as language, has } from '../i18n.js';
+import { touch } from '../drafts.js';
 import { titleOf } from '../names.js';
-import { freeName, ownRow } from '../own-list.js';
 import { FPS, openBox } from '../sandbox/box.js';
 import { fromServer } from '../sandbox/library.js';
 import { flashes, record } from '../sandbox/recording.js';
@@ -22,7 +22,7 @@ import { check } from './code/checks.js';
 import { EXAMPLES, HELPERS, LESSONS, nameOf } from './code/lists.js';
 import { LARGEST, packCode, unpackCode } from './code/links.js';
 import { explain, missingHelper } from './code/problems.js';
-import { dropWork, endedBadly, fileName, keepWork, newKey, starting, wentWell, works } from './code/works.js';
+import { endedBadly, fileName, keepWork, newKey, starting, wentWell, works } from './code/works.js';
 
 export const title = 'code.title';
 /** It needs more room beside the tree than the others. */
@@ -46,11 +46,12 @@ const TYPING_MS = 500, KEEPING_MS = 400;
 /** What was worked on when the editor was closed, also when only another tree or language was chosen:
  * { work, tab, lesson, good, editing, language, seconds }; `good` is the last text that worked. `work` is { key, name, text, mine }. */
 let left = null, received = null;
-const deleted = new Set();       // the keys of those that are not to be gone on with
 /** A link brought a program: it is there when the editor opens. */
 export function receive(word) { received = word; }
 
-export function open(box, { connection, view, page, t }) {
+/** `wish` is what to work on: { work: key }, { inside: id } for a copy of one of ours, { file: id } for one of a file
+ * in data/effects/, { new: true }. Without it, it goes on where it was. */
+export function open(box, { connection, view, page, t, wish }) {
   const before = left;
   let work = left?.work ?? null, tab = left?.tab ?? 'lessons', lesson = left?.lesson ?? 0;
   let editor = null, source = null, layout = null, leds = [], closed = false;
@@ -67,8 +68,8 @@ export function open(box, { connection, view, page, t }) {
   // ------------------------------------------------------------- keeping it
   let keeping = 0;
   function keep() {
-    clearTimeout(keeping); keeping = 0; deleted.delete(work.key);
-    const kept = keepWork(work); if (!kept) tell('code.not_kept'); else if (kept === 'beside') { inform('code.beside'); if (tab === 'files') drawTab(); }
+    clearTimeout(keeping); keeping = 0;
+    const kept = keepWork(work); touch(work.key); if (!kept) tell('code.not_kept'); else if (kept === 'beside') { inform('code.beside'); if (tab === 'files') drawTab(); }
   }
   const keepSoon = () => { clearTimeout(keeping); keeping = setTimeout(keep, KEEPING_MS); };
   const keepNow = () => { if (keeping) keep(); };
@@ -166,7 +167,7 @@ export function open(box, { connection, view, page, t }) {
 
   // ------------------------------------------------------- another one to work on
   function begin(next) {
-    keepNow(); goIn();
+    keepNow();
     work = { key: newKey(), mine: true, ...next };
     work.name = source.titleIn(work.text, language()) ?? work.name;
     trouble = lastGood = null; inform(null);
@@ -188,12 +189,18 @@ export function open(box, { connection, view, page, t }) {
     const text = await source.standingAlone(id, file, { read: fromServer, helpers: NAMES, title: { en: english.default[id].title, ...(language() !== 'en' && { [language()]: here }) } });
     begin({ name: here, text });
   }
+  /** A copy of a file on the server: this page cannot write there. */
+  async function ownFile(id) {
+    const { version, file } = page.state().effects.find(e => e.id === id), answer = await fetch(`own-effects/${version}/${file}`);
+    if (!answer.ok) throw new Error(`${file}: ${answer.status}`);
+    begin({ name: titleOf(id), text: await answer.text() }); inform('code.file_copy', { file });
+  }
   function openFile() {
     const input = el('input', { type: 'file', accept: '.js,text/javascript' });
     input.onchange = async () => {
       const file = input.files[0];
       if (!file) return;
-      if (file.size > LARGEST) { goIn(); return tell('code.file_large'); }
+      if (file.size > LARGEST) return tell('code.file_large');
       begin({ name: file.name.replace(/\.js$/, ''), text: (await file.text()).replace(/^\uFEFF/, '').replaceAll('\r', ''), mine: false });
     };
     input.click();
@@ -218,7 +225,7 @@ export function open(box, { connection, view, page, t }) {
   function say(text) { note.textContent = text; }
   const tell = key => say(t(key));
   /** Something that has to be read: it stays until another effect is begun. */
-  function inform(key) { news.hidden = !key; news.firstElementChild.textContent = key ? t(key) : ''; }
+  function inform(key, values) { news.hidden = !key; news.firstElementChild.textContent = key ? t(key, values) : ''; }
 
   // -------------------------------------------------------------- the main part
   const nameField = el('input', { type: 'text', maxLength: 60, enterKeyHint: 'done', title: t('code.name'), placeholder: t('code.name'), oninput: () => { if (editor) rename(nameField.value); } });
@@ -238,25 +245,6 @@ export function open(box, { connection, view, page, t }) {
     stranger.hidden = !work || work.mine;
   }
   stranger.append(el('p', {}, t('code.stranger')));
-
-  // -------------------------------------------- one level above it: one's own effects
-  const home = el('div', { className: 'code-home', hidden: true });
-  /** To the text; "back" leads to the list. */
-  function goIn() { page.inside(goHome, t('lab.mine')); home.hidden = true; parts.hidden = false; }
-  function goHome() {
-    write(); keepNow();
-    const mine = works(), open = w => { goIn(); if (!editor) work = w; else if (w.key !== work.key) { lastGood = null; resume(w); } };
-    const begins = (key, act) => Object.assign(button(t(key), act), { disabled: !editor });
-    /** Under a name of its own, which has to stand in the code as well. */
-    const copy = ({ text, name, mine: own }) => {
-      const other = freeName(name || t('code.unnamed'), mine.map(w => w.name)), change = source?.titleInto(text, other, language());
-      keepWork({ key: newKey(), name: other, text: change ? source.patched(text, [change]) : text, mine: own }); goHome();
-    };
-    home.replaceChildren(el('h3', {}, t('lab.new')), el('div', { className: 'row' }, begins('lab.empty', blank), begins('code.tabs.lessons', () => { tab = 'lessons'; lesson = 0; example('effects/lessons/1.js', t('code.lesson_name', { n: 1 })); }), begins('code.tabs.examples', () => { tab = 'examples'; drawTab(); goIn(); }), begins('code.open_file', openFile)),
-      el('h3', {}, t('lab.mine')), mine.length ? el('ul', { className: 'layers' }, ...mine.map(w => ownRow({ id: w.key, name: w.name || t('code.unnamed'), playing: w.key === work?.key,
-        open: () => open(w), copy: () => copy(w), remove: () => { deleted.add(w.key); dropWork(w.key); goHome(); } }, t))) : el('p', { className: 'note' }, t('lab.none')), el('p', { className: 'note' }, t('code.others')));
-    parts.hidden = true; home.hidden = false;
-  }
 
   // ------------------------------------------------------------ beside it: the tabs
   const panel = el('div', { className: 'code-panel' }), tabs = el('div', { className: 'code-tabs' }, ...TABS.map(name => el('button', { type: 'button', value: name, textContent: t(`code.tabs.${name}`), onclick: () => { tab = name; drawTab(); } })));
@@ -374,21 +362,23 @@ export function open(box, { connection, view, page, t }) {
     field.replaceChildren(host);
     const was = before?.language === language() && before.editing?.doc.toString() === work?.text ? before.editing : undefined;
     editor = editing.createEditor(host, { text: '', was, label: t('code.field'), phrases, changed: typed, complete: suggestions, covered });
+    const wanted = wish?.work && works().find(w => w.key === wish.work);
     if (text) begin({ name: t('code.from_link'), text, mine: false });
+    else if (wanted && wanted.key !== work?.key) { lastGood = null; resume(wanted); }
+    else if (wish?.inside) await lookInside(wish.inside);
+    else if (wish?.file) await ownFile(wish.file);
+    else if (wish?.new && works().length) blank();
+    else if (wish?.new) await example('effects/lessons/1.js', t('code.lesson_name', { n: 1 }));
     else if (work) resume(work, { from: before?.seconds, inPlace: !!was });
     else if (works().length) { tab = 'files'; resume(works()[0]); }
     else await example('effects/lessons/1.js', t('code.lesson_name', { n: 1 }));
     if (word && text === null) inform('code.link_damaged');
-    if (!home.hidden) goHome();
   }
   const keys = e => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && editor) { e.preventDefault(); e.stopPropagation(); runButton.click(); } };
   box.addEventListener('keydown', keys, true);
   let mayFlash = page.state()?.flashing !== false;
   const unlisten = page.listen(state => { const now = state.flashing !== false; if (mayFlash && !now && live) run(); mayFlash = now; });
-  box.replaceChildren(home, parts);
-  if (deleted.has(work?.key)) { work = null; lesson = 0; }
-  // From the menu to the list, if there is one. With another language or tree it goes on where it was.
-  if (works().length && !received && !history.state?.inside) goHome(); else goIn();
+  box.replaceChildren(parts);
   drawBar();
   start().catch(e => { console.error(e); field.replaceChildren(el('p', { className: 'note wrong' }, t('code.not_loaded'))); });
 

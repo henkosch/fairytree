@@ -8,7 +8,7 @@
 :root{color-scheme:dark;--bg:#0d1511;--panel:#14201a;--card:#16221b;--chip:#1b2a22;--line:#24342b;--edge:#6b7f72;--ink:#efe9dc;--muted:#a6b2a7;--accent:#d8434b;--accent-deep:#b52f38;--gold:#f3c68a;--dark-ink:#1b1206;--warn:#ffb4a8;--radius:14px}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-html{background:var(--bg);-webkit-text-size-adjust:100%}
+html{scroll-padding-bottom:calc(64px + env(safe-area-inset-bottom));background:var(--bg);-webkit-text-size-adjust:100%}
 body{margin:0;color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif}
 h1,h2{font-family:Fraunces,Georgia,serif;font-weight:600;line-height:1.1;margin:0}
 p{margin:0}
@@ -35,6 +35,9 @@ h1{font-size:21px}
 #trees option{font:16px Inter,system-ui,sans-serif;background:var(--panel)}
 .several h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #now{color:var(--gold);font-weight:600;font-size:15px;line-height:1.3;margin-top:2px;min-height:1.3em}
+.playing-now{display:flex;align-items:center;gap:2px}
+#edit{pointer-events:auto;width:40px;height:40px;margin:-9px 0;color:var(--gold);filter:drop-shadow(0 1px 3px #000)}
+#edit svg{width:18px;height:18px}
 #elsewhere,#another{font-size:13px;line-height:1.3;color:#d7d2c6}
 #another button{pointer-events:auto;border:0;background:none;padding:8px 4px;margin:-8px 0;color:var(--gold);font-weight:600;text-decoration:underline;text-underline-offset:3px;text-shadow:inherit}
 .corner{position:absolute;right:max(8px,env(safe-area-inset-right));top:calc(6px + env(safe-area-inset-top));z-index:3;display:flex;gap:4px;align-items:center}
@@ -43,10 +46,6 @@ h1{font-size:21px}
 .languages button[aria-pressed=true]{color:var(--gold);font-weight:600;text-decoration:underline;text-underline-offset:5px}
 .round{border:0;background:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;flex:none}
 .round:hover:not(:disabled){background:#ffffff1a}
-.menu{position:absolute;right:0;top:50px;width:max-content;max-width:78vw;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px;box-shadow:0 12px 32px #000a;display:grid}
-.menu>*{all:unset;box-sizing:border-box;cursor:pointer;padding:11px 14px;border-radius:8px}
-.menu>*:hover{background:var(--chip)}
-.menu>*:focus-visible{outline:2px solid var(--gold)}
 .controls{position:absolute;right:max(6px,env(safe-area-inset-right));bottom:60px;display:flex;text-shadow:none}
 .controls .round{background:#0006}
 .controls{gap:6px}
@@ -75,8 +74,16 @@ h1{font-size:21px}
 .switch:not([hidden])~.wide span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .switch:not([hidden])~.wide{padding:0 11px}
 
-/* ---- beside or below it: the cards, or a tool */
-.side{padding:12px max(12px,env(safe-area-inset-right)) calc(32px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));position:relative}
+/* ---- the places: at the bottom of a phone, on top of the right side of a wide screen */
+.places{position:fixed;left:0;right:0;bottom:0;z-index:4;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);background:var(--panel);border-top:1px solid var(--line);padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);box-shadow:0 -6px 18px #0006}
+.places button{border:0;background:none;color:var(--muted);min-height:56px;padding:4px 2px;display:grid;justify-items:center;align-content:center;gap:3px;font-size:12.5px;line-height:1.2;position:relative}
+.places button:hover{color:var(--ink)}
+.places button:focus-visible{outline-offset:-3px}
+.places [aria-current]{color:var(--gold);font-weight:600}
+.places [aria-current]::before{content:'';position:absolute;top:0;left:18%;right:18%;height:3px;border-radius:0 0 3px 3px;background:var(--gold)}
+
+/* ---- beside or below it: the cards, or a panel */
+.side{padding:12px max(12px,env(safe-area-inset-right)) calc(88px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));position:relative}
 .broken{color:var(--warn);background:var(--card);border:1px solid #7a3a36;border-radius:12px;padding:9px 13px;margin-bottom:12px;font-size:14px;overflow-wrap:anywhere}
 .broken p{margin:0;white-space:pre-line}
 .broken details{margin:-9px 0;border:0;padding:0}
@@ -85,6 +92,7 @@ h1{font-size:21px}
 .broken summary b{margin-left:10px;white-space:nowrap}
 .broken details[open] summary :is(span,b){visibility:hidden}
 .broken details[open] p{padding-bottom:12px}
+.hint{display:flex;align-items:center;gap:6px;background:var(--panel);border:1px solid var(--gold);border-radius:var(--radius);padding:8px 4px 8px 14px;margin-bottom:12px;font-size:15px}
 .intro{color:var(--muted);font-size:15px;margin:2px 2px 12px}
 .intro a{white-space:nowrap}
 .offer{background:var(--panel);border:1px solid var(--gold);border-radius:var(--radius);padding:14px;margin-bottom:14px;display:flex;flex-wrap:wrap;gap:8px}
@@ -95,11 +103,10 @@ h1{font-size:21px}
 .moods button[aria-pressed=true]{background:var(--accent-deep);border-color:var(--accent);color:#fff}
 .chip svg{width:18px;height:18px}
 .chip[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}
+.filter .chip[aria-pressed=true]{background:var(--accent-deep);border-color:var(--accent);color:#fff}
 .chip[aria-pressed=true] svg{fill:currentColor}
 @media (max-width:480px),(orientation:landscape) and (max-height:500px){.moods button{padding:0 11px}.chip{padding:0 12px}.chip span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
-/* With "Own" there are six of them, still in one line. */
-@media (max-width:480px){.filter:has([data-mood=own]:not([hidden])){gap:5px}.filter:has([data-mood=own]:not([hidden])) button{padding:0 9px;font-size:14px}}
-@media (max-width:385px){.filter:has([data-mood=own]:not([hidden])){gap:4px}.filter:has([data-mood=own]:not([hidden])) button{padding:0 7px}}
+@media (max-width:350px){.filter{gap:4px}.filter button,.filter .chip{padding:0 7px;font-size:14px}}
 .lights{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:4px 16px;margin-bottom:14px}
 .power{border:1px solid var(--edge);background:var(--panel);color:var(--muted);border-radius:24px;min-height:48px;padding:0 16px 0 12px;display:flex;align-items:center;gap:8px}
 .power[aria-checked=true]{background:var(--gold);border-color:var(--gold);color:var(--dark-ink);font-weight:600}
@@ -136,12 +143,30 @@ h1{font-size:21px}
 .card.here{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold),0 0 24px #f3c68a33}
 .card.tree:not(.here){border-color:var(--gold)}
 .star{position:absolute;right:4px;top:4px;border-radius:50%;width:44px;height:44px;border:0;background:#0008;display:grid;place-items:center;color:#dcd8cd}
+.star.pencil{top:52px}
 .star[aria-pressed=true]{color:var(--gold)}
 .star[aria-pressed=true] svg{fill:currentColor}
 .project{text-align:center;font-size:14px;margin-top:28px}
 .project a{color:var(--muted)}
 
 /* ---- tools */
+.part{border-top:1px solid var(--line);margin:26px 0 4px!important;padding-top:20px}
+.item.choice{width:100%;grid-template-columns:auto 1fr;gap:1px 14px;color:var(--ink);text-decoration:none;min-height:60px}
+.choice svg{grid-row:1/3;color:var(--gold)}
+.choice:not(.still):hover{border-color:var(--edge)}
+.choice.still{cursor:default}
+.choice .choices{margin-top:4px}
+.ways{display:grid;gap:8px}
+.ways.row{display:flex}
+.note+.layers{margin-top:8px}
+/* Whoever has made some knows what the ways are: then the list needs the room more. */
+@media (max-width:859px){
+  .ways.known{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .ways.known .choice{grid-template-columns:none;justify-items:center;align-content:start;text-align:center;gap:5px;padding:10px 4px;font-size:14px;line-height:1.25;overflow-wrap:anywhere;hyphens:auto}
+  .ways.known .choice svg{grid-row:auto}
+  .ways.known .choice span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+}
+.further{margin-top:24px;border-top:1px solid var(--line);padding-top:6px;display:flex;flex-wrap:wrap;align-items:center;gap:0 8px;color:var(--muted)}
 .back{border:0;background:none;display:flex;align-items:center;gap:4px;min-height:44px;padding:0 8px 0 0;color:var(--gold)}
 .tool h2{font-size:25px;margin:2px 0 4px}
 .tool h3{font-size:15px;font-weight:600;color:var(--muted);margin:22px 0 8px}
@@ -229,15 +254,12 @@ summary::-webkit-details-marker{display:none}
 .ownrow small b{color:var(--gold);font-weight:600}
 .question{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:2px 10px 10px}
 .question span{flex:1 1 auto}
-.ways{margin-bottom:4px}
-.templates{margin-bottom:14px}
 .clear{margin-top:8px}
-.others{margin-top:14px}
+.others{margin-top:10px}
 .rename{display:flex;align-items:center;gap:8px;min-height:44px;padding:0;border:0;background:none;text-align:left}
 .rename svg{width:17px;height:17px;color:var(--muted)}
 .link{border:0;background:none;padding:12px 0;color:var(--gold);text-decoration:underline;text-underline-offset:3px;font-size:inherit}
-#waiting{margin-bottom:10px}
-.templates .note{margin-bottom:10px}
+.tool .note+.blocks{margin-top:10px}
 .tool .playing+.note{margin:-8px 0 12px}
 .layer.open{border-color:var(--gold)}
 .layer .head,.ownrow .head{display:flex;align-items:center}
@@ -282,11 +304,21 @@ span.thumb{overflow:hidden}
 
 /* ---- on a wide screen the tree stands beside the cards */
 @media (min-width:860px),(orientation:landscape) and (max-height:500px){
-  body{display:grid;grid-template-columns:minmax(0,1fr) clamp(260px,44vw,760px);height:100vh;height:100dvh}
-  .stage{position:relative;height:auto;box-shadow:none;border-right:1px solid var(--line)}
+  html{scroll-padding-bottom:0}
+  body{display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) clamp(280px,44vw,760px);height:100vh;height:100dvh}
+  .places{position:static;grid-area:1/2;border:0;border-bottom:1px solid var(--line);padding:0 env(safe-area-inset-right) 0 0;box-shadow:none}
+  .places button{min-height:48px;font-size:11.5px;gap:1px}
+  .places [aria-current]::before{top:auto;bottom:0;border-radius:3px 3px 0 0}
+  .side{grid-area:2/2;padding-bottom:calc(32px + env(safe-area-inset-bottom))}
+  .stage{grid-area:1/1/3/2;position:relative;height:auto;box-shadow:none;border-right:1px solid var(--line)}
   .side{overflow-y:auto;padding-top:16px}
   .labtop{top:-16px}
   .layer,.savebox,.wrong,.ownrow .open{scroll-margin-top:52px}
+}
+@media (max-width:350px),(orientation:landscape) and (max-height:500px){
+  .ownrow .round{width:36px}
+  .ownrow .open{gap:8px}
+  .ways.known .choice{font-size:12px;padding-inline:2px}
 }
 @media (orientation:landscape) and (max-width:700px){.switch button{padding:0 8px;font-size:13px}}
 @media (min-width:860px) and (min-height:501px){
@@ -301,6 +333,7 @@ span.thumb{overflow:hidden}
   .switch:not([hidden])~.wide span{position:static;width:auto;height:auto;clip-path:none}
   .switch:not([hidden])~.wide{padding:0 14px 0 10px}
   .side{padding:20px 20px 40px}
+  .places button{grid-auto-flow:column;justify-content:center;align-items:center;gap:9px;min-height:56px;font-size:15px}
   .labtop{top:-20px;margin:0 -20px;padding:0 20px}
   .cards{grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:16px}
 }
@@ -312,10 +345,10 @@ span.thumb{overflow:hidden}
 .full .bar{display:none}
 .full .controls{bottom:calc(10px + env(safe-area-inset-bottom))}
 .full .notes{bottom:calc(66px + env(safe-area-inset-bottom))}
-.full .side{visibility:hidden}
+.full :is(.side,.places){visibility:hidden}
 .full .stage{grid-template-rows:minmax(0,1fr)}
 /* index.html?record: a bare portrait picture for filming the cards' videos */
 .record{display:block}
-.record .title,.record .corner,.record .bar,.record .controls,.record .notes,.record .side{display:none}
+.record .title,.record .corner,.record .bar,.record .controls,.record .notes,.record .side,.record .places{display:none}
 .record .stage{position:static;display:block;width:540px;height:720px;border:0}
 .record .tree{height:100%}

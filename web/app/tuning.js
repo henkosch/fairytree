@@ -4,6 +4,7 @@
  * It follows the same contract as the panels (docs/architecture.md, Panel).
  */
 import { TEMPO, atTempo, changed, colours, fromHex, limits, numbers, seeds, settings, tempo, toHex } from './settings.js';
+import { find } from './catalogue.js';
 import { el, slider } from './dom.js';
 import { keepChanges, oldChangesTo } from './drafts.js';
 import { has } from './i18n.js';
@@ -89,6 +90,8 @@ export function open(box, { connection, page, t }) {
     parts.push(...controls({ own, now, t, set: setAll }));
     if (!parts.length) parts.push(el('p', { className: 'note' }, t('tuning.nothing')));
 
+    // One of ours can be looked into, and changed further, as a program.
+    if (!show.name && !find(show.id)?.name && !own.recipe) parts.push(el('div', { className: 'further' }, el('span', {}, t('tuning.further')), el('button', { type: 'button', className: 'link', textContent: t('tuning.by_code'), onclick: () => page.open('code', { inside: show.id }) })));
     box.replaceChildren(el('p', { className: 'playing' }, show.name || page.title(show.id)), el('div', { className: 'row' }, keep, reset, ...shuffle({ own, t, set: seeds => setAll({ ...settings(show), ...seeds }) })), ...parts);
   }
   draw();

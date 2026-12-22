@@ -10,7 +10,7 @@ export default {
   run: 'Futtatás',
   find: 'Keresés és csere',
   stranger: 'Ezt a kódot más írta, ezért magától nem indul el. Olvasd el, aztán nyomd meg a „Futtatás” gombot. Csak erre a fára tud rajzolni: az oldalhoz, a beállításaidhoz és az internethez nem fér hozzá.',
-  others: 'Itt a kóddal írt effektek vannak. A fényrétegekből készültek az Effektműhelyben, a saját listádon találhatók.',
+  file_copy: 'Ez a(z) {file} másolata, a fán továbbra is az eredeti fájl megy. Ha kész vagy, mentsd el fájlba, és azzal cseréld le az eredetit.',
   from_link: 'Linkből',
   unnamed: 'Névtelen',
   to_line: '{line}. sor',

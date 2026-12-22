@@ -1,5 +1,7 @@
 /* The tuning panel in Hungarian. */
 export default {
+  further: 'Továbbfejlesztés:',
+  by_code: 'kóddal, az Effektíróban',
   title: 'Színek és tempó',
   colours_title: 'Színek',
   settings_title: 'Beállítások',

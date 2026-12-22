@@ -43,14 +43,20 @@ test('the cards begin with the showcase, and the flat versions come last', () =>
   assert.deepEqual(named.toSorted(), ids.toSorted(), 'every built-in effect has its place, once');
 });
 
-test('every tool of the menu loads, and has its texts', async () => {
+test('every place and tool loads, and has its texts', async () => {
   globalThis.matchMedia = () => ({ matches: false, addEventListener() {} });
-  const all = Object.fromEntries(['tree', 'setup', 'scan', 'timetable', 'clips'].map(ability => [ability, true])), offered = panels.offered(all);
-  assert.deepEqual(offered.map(p => p.id).sort(), fs.readdirSync(path.join(WEB, 'app', 'panels')).filter(f => f.endsWith('.js')).map(f => f.replace('.js', '')).sort());
-  for (const p of offered) {
-    const { title, open } = await panels.load(p, i18n.need);
-    assert.ok(i18n.has(title) && typeof open === 'function', p.id);
+  const all = Object.fromEntries(['tree', 'setup', 'scan', 'timetable', 'clips'].map(ability => [ability, true])), ids = can => [...panels.places(can), ...panels.tools(can)].map(p => p.id);
+  // The timetable has the groups in it; without one they are a place of their own.
+  assert.deepEqual([ids(all).includes('plan'), ids(all).includes('groups'), ids({}).includes('plan'), ids({}).includes('groups')], [true, false, false, true]);
+  assert.deepEqual([panels.places(all).length, panels.places({}).length], [4, 4]);
+  const every = new Set([...ids(all), ...ids({})]);
+  // The cards are the page itself, the colours belong to it, and the timetable is part of the plan.
+  assert.deepEqual([...every, 'timetable'].filter(id => !['effects', 'tune'].includes(id)).sort(), fs.readdirSync(path.join(WEB, 'app', 'panels')).filter(f => f.endsWith('.js')).map(f => f.replace('.js', '')).sort());
+  for (const id of every) if (id !== 'effects') {
+    const { title, open } = await panels.load(id, i18n.need);
+    assert.ok(i18n.has(title) && typeof open === 'function', id);
   }
+  assert.deepEqual([panels.stepsTo('scan'), panels.stepsTo('mine'), panels.stepsTo('tune')], [['settings', 'scan'], ['mine'], ['tune']]);
 });
 
 test('the page asks no other machine for anything', () => {
