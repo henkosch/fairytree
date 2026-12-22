@@ -166,6 +166,7 @@ details[open]>summary::before{transform:rotate(45deg)}
 summary::-webkit-details-marker{display:none}
 
 /* ---- the effect lab */
+.tool .note+.row{margin-top:12px}
 .plain.main{background:var(--accent-deep);border-color:var(--accent);color:#fff;font-weight:600}
 .labbar{position:sticky;top:calc(45svh + env(safe-area-inset-top));z-index:1;display:flex;align-items:center;gap:2px;background:var(--bg);margin:0 -12px;padding:6px 12px}
 .labbar:empty{display:none}

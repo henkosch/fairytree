@@ -5,12 +5,15 @@ import test from 'node:test';
 import { pathToFileURL } from 'node:url';
 import { contrast, cut, flashes, flips, light, movement, proper, treeOf } from '../tools/measure.js';
 import { BLOCKS } from '../web/effects/blocks/index.js';
+import { fromLink, tidy, toLink } from '../web/app/settings.js';
+import { packRecipe, unpackRecipe } from '../web/app/recipes.js';
 import { drawer, strings, useTree } from '../web/effects/draw.js';
 import { EFFECTS } from '../web/effects/index.js';
 import { fromRecipe } from '../web/effects/lib/layers.js';
 import { BLENDS, LIMITS, checkRecipe, cleanName, newLayer, settingsOf } from '../web/effects/lib/recipe.js';
 import { Random } from '../web/effects/lib/random.js';
 import { RECIPES } from '../web/effects/recipes/index.js';
+import { PALETTES, recolour } from '../web/effects/recipes/palettes.js';
 import { surprise } from '../web/effects/recipes/surprise.js';
 import livingRoom from '../web/trees/living_room.js';
 import naturalTree from '../web/trees/natural.js';
@@ -187,6 +190,29 @@ test('bad recipes are refused, and say why', () => {
   assert.ok(many.problems.length <= LIMITS.problems && JSON.stringify(many).length < 2000, 'the answer to a huge input is short');
 });
 
+test('a recipe goes into a link and comes back the same, and a bad one does not', () => {
+  for (const made of [...RECIPES.map(r => fromRecipe(r).defaults.recipe), { ...checkRecipe(surprise(5)).recipe, name: 'Őszi eső 🍂' }]) {
+    const link = toLink('r-new', { recipe: made });
+    assert.ok(link.length < 1200, `${made.name}: ${link.length}`);
+    assert.match(link, /^[\w=&-]+$/, 'nothing an address would need to change');
+    assert.deepEqual(fromLink('#' + link).for({ recipe: {} }).recipe, { ...made, id: 'r-new' });
+  }
+  const pack = o => packRecipe({ layers: [{ block: 'snow' }], ...o });
+  for (const word of ['', 'x', '%%%', 'e30', pack({ name: '' }), pack({ name: 'x', mood: 'evil' }), 'A'.repeat(1e6)]) assert.equal(unpackRecipe(word), null, word.slice(0, 20));
+  assert.deepEqual(tidy({ recipe: { layers: 'x' }, other: 1 }, { recipe: {} }), {});
+});
+
+test('a recipe is changed while it plays, and a bad change changes nothing', () => {
+  useTree(treeOf('1x50'));
+  const [effect, other] = RECIPES.slice(0, 2).map(fromRecipe), at = params => drawer(effect, params, 1)(7);
+  assert.deepEqual(at({ recipe: other.defaults.recipe }), drawer(other, {}, 1)(7));
+  for (const bad of [null, 5, 'x', {}, { layers: [] }]) assert.deepEqual(at({ recipe: bad }), at({}));
+});
+
+test('a palette suits any recipe', () => {
+  for (const made of [...RECIPES, recipe(...BLOCKS.map(b => ({ block: b.id })).slice(0, 8)), recipe(...BLOCKS.map(b => ({ block: b.id })).slice(8))]) for (const p of PALETTES) assert.deepEqual(checkRecipe(recolour(made, p)).problems, []);
+});
+
 test('names are plain, readable text', () => {
   for (const [given, clean] of [[' Két  \n szán ', 'Két szán'], ['\u202eevil\u202c', 'evil'], ['a\u200bb\u0000c', 'a b c'], ['e' + '\u0301'.repeat(50), '\u00e9\u0301\u0301'], ['🎄 fa', '🎄 fa'], ['\ufe0f', ''], [undefined, '']]) assert.equal(cleanName(given), clean);
   const { problems } = checkRecipe(recipe({ block: '<img src=x onerror=alert(1)>' }));
@@ -199,6 +225,7 @@ test('everything in the lab has its texts, and none is left over', async () => {
   const same = (texts, ids) => assert.deepEqual(Object.keys(texts).sort(), [...new Set(ids)].sort());
   same(lab.blocks, BLOCKS.map(b => b.id));
   same(lab.blends, BLENDS);
+  same(lab.palettes, PALETTES.map(p => p.id));
   same(lab.settings, settings.map(d => d.key));
   same(lab.options, settings.flatMap(d => (d.key !== 'blend' && d.options) || []));
   const source = fs.readFileSync(path.join(import.meta.dirname, '../web/effects/lib/recipe.js'), 'utf8');

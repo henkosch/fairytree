@@ -23,11 +23,10 @@ export const title = 'lab.title';
 const recipeOf = ({ effect, base, params }) => ({ ...effect.defaults, ...base, ...params }).recipe ?? null;
 const json = JSON.stringify;
 const anySeed = () => 1 + Math.floor(Math.random() * 9999);
-const TOGETHER_MS = 900;               // changes of one slider in quick succession are one step to undo
 
 export function open(box, { connection, page, t }) {
   let id = null, recipe = null;        // what is worked on, or null: then there is something to choose first
-  let past = [], ahead = [], last = { what: '', at: 0 };
+  let past = [], ahead = [], dragged = '';        // `dragged`: the slider or colour being changed just now
   let choosing = false, asking = false, adding = false, opened = null;     // which part of the panel is open
   let away = false;                    // something else plays now
   let surprises = anySeed();
@@ -48,18 +47,17 @@ export function open(box, { connection, page, t }) {
     if (page.current().id === id) page.change(params); else page.play(id, params);
     away = false;
   }
-  /** One step that can be undone. The same `what` right after itself is one step with it. */
+  /** One step that can be undone. While `what` is being dragged, all of it is one step. */
   function edit(next, what = '') {
-    const now = performance.now();
-    if (!what || what !== last.what || now - last.at > TOGETHER_MS) past.push(recipe);
-    last = { what, at: now }; ahead = [];
+    if (!what || what !== dragged) past.push(recipe);
+    dragged = what; ahead = [];
     show(next);
   }
   const editLayer = (k, changes, what) => edit({ ...recipe, layers: recipe.layers.map((l, j) => (j === k ? { ...l, ...changes } : l)) }, what);
   const editLayers = layers => edit({ ...recipe, layers });
   function step(from, to) {
     if (!from.length) return;
-    to.push(recipe); last = { what: '', at: 0 };
+    to.push(recipe); dragged = '';
     show(from.pop());
     if (opened !== null && opened >= recipe.layers.length) opened = null;
     draw();
@@ -69,7 +67,7 @@ export function open(box, { connection, page, t }) {
     choosing = asking = adding = false; opened = null;
     // What was worked on before can be had back with undo.
     if (recipe) past.push(recipe);
-    last = { what: '', at: 0 }; ahead = []; id = NEW; recipe = { ...next, id: NEW };
+    dragged = ''; ahead = []; said.textContent = ''; id = NEW; recipe = { ...next, id: NEW };
     page.play(NEW, { recipe }); page.change({ recipe });          // the second makes this browser remember it
     draw();
   }
@@ -115,7 +113,7 @@ export function open(box, { connection, page, t }) {
   const lang = () => document.documentElement.lang;
   /** A number as people read it: 60%, 1.5×, 112. */
   function amount(d, v) {
-    if (d.min === 0 && d.max === 1) return Math.round(100 * v) + '%';
+    if (d.max === 1) return Math.round(100 * v) + '%';
     const n = v.toLocaleString(lang(), { maximumFractionDigits: 2 });
     return ['speed', 'size'].includes(d.key) ? n + '×' : n;
   }
@@ -138,6 +136,7 @@ export function open(box, { connection, page, t }) {
       const input = mark(el('input', { type: 'color', value: c }), `colour-${j}`);
       input.setAttribute('aria-label', t('lab.colour_n', { n: j + 1 }));
       input.oninput = () => { editLayer(k, { colors: recipe.layers[k].colors.map((x, i) => (i === j ? input.value : x)) }, `colour ${k} ${j}`); refresh(k); };
+      input.onchange = () => { dragged = ''; };
       const one = el('span', { className: 'swatch' }, input);
       if (layer.colors.length > 1) one.append(iconButton('close', t('lab.colour_remove', { n: j + 1 }), () => set(layer.colors.filter((_, i) => i !== j)), { className: 'less' }));
       return one;
@@ -149,7 +148,7 @@ export function open(box, { connection, page, t }) {
   function control(k, layer, d) {
     const name = t(`lab.settings.${d.key}.name`), v = layer[d.key];
     if (d.kind === 'colors') return coloursOf(k, layer, d);
-    if (d.kind === 'number') { const s = slider(name, d, v, x => amount(d, x), x => { editLayer(k, { [d.key]: x }, `${k} ${d.key}`); refresh(k); }); s.title = t(`lab.settings.${d.key}.text`); mark(s.querySelector('input'), d.key); return s; }
+    if (d.kind === 'number') { const s = slider(name, d, v, x => amount(d, x), x => { editLayer(k, { [d.key]: x }, `${k} ${d.key}`); refresh(k); }); s.title = t(`lab.settings.${d.key}.text`); mark(s.querySelector('input'), d.key).onchange = () => { dragged = ''; }; return s; }
     const text = o => (d.key === 'blend' ? t(`lab.blends.${o}.name`) : t(`lab.options.${o}`));
     const group = el('div', {}, el('p', { className: 'what' }, name), choices(name, d.options.map(o => [o, text(o)]), v, o => { editLayer(k, { [d.key]: o }); draw(); }));
     if (d.key === 'blend') group.append(el('p', { className: 'note' }, k === 0 ? t('lab.lowest') : t(`lab.blends.${v}.text`)));
