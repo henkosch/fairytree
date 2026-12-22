@@ -36,7 +36,7 @@ Rules that hold everywhere:
 
 The stored layout may also have `wound: { turns, from, clockwise, stacked }`, what the owner said about how the strings are wound (`turns` and `clockwise` are missing if they did not say), and `guessed: true` if the points come from those answers and nothing was measured. In a measured layout a string that was added later has `guessed: true` itself. The strings of the layout are in the order of `strings.json`; whoever changes that order takes the points along (`carryOver` in `server/places.js`).
 
-One entry per string, one point per LED, in wire order from the controller. `x` and `y` lie on the floor, `z` points up, in any unit. `useTree` centres the layout on the trunk and scales it to the standard tree, so an effect always sees a tree of the same height.
+One entry per string, one point per LED, in wire order from the controller. `x` and `y` lie on the floor, `z` points up, in any unit. `useTree` centres the layout on the trunk and scales it to the standard tree, so an effect always sees a tree of the same height. The trunk is taken to be in the middle of the LEDs, unless the layout says `trunk: [x, y]`, as a perfect spiral does.
 
 - `useTree(layout)`, `strings()` and `drawer(effect, params, n)` in `web/effects/draw.js` are all the player and the page use of the effects.
 - `geo(p)` gives the LEDs of the string being drawn: `[height 0..1, angle, x, y, z]` each.
@@ -57,7 +57,7 @@ One entry per string, one point per LED, in wire order from the controller. `x` 
 | `stacked` | `false` | one string above the other, instead of side by side |
 | `width` | `0.46` | the tree's width at the bottom, for a height of 1 |
 | `seed` | `1` | another number, another tree |
-| `smooth` | `false` | an even spiral, with nothing left to chance |
+| `smooth` | `false` | a perfect spiral on a cone: turns of equal height, LEDs the same length of wire apart, nothing left to chance |
 
 `markedTree({ leds, marks, clockwise, stacked, width })` in `web/trees/marked.js` makes one from the LEDs somebody marked as being right in front, one for each turn of each string.
 
@@ -157,6 +157,14 @@ The effect editor (`web/app/panels/code.js`) runs code that somebody typed, or g
 - Code from a link (`#code=`, packed by `panels/code/links.js`) or a file is shown and does not run before its reader presses "Run".
 - `node tests/sandbox-for-real.js` attacks the box in a real Chrome.
 
+## Effect editor: one list for all help
+
+`web/app/panels/code/lists.js` is the only list of the helpers: their arguments, what is put in, an example. `cards.js` makes the cards at the mouse, the line under the editor, the suggestions, the list of functions and the tutorial from it, with the words of `web/locales/*/helpers.js`. The tests hold it against the real functions and the table in [AGENTS.md](../AGENTS.md).
+
+- `meaning.js` knows what stands where in a text: the first argument of `colors` is the time, whatever it is called there.
+- A step of the tutorial is a file in `web/effects/lessons/`. What is new in it, and which words it has to explain, is worked out from the files. `tasks.js` looks at the pictures, never at the text, to see whether a task is solved.
+- Comments in the lessons and examples are English. `web/locales/hu/comments.js` has them in Hungarian, by the English sentence.
+
 ## Driver: one kind of lights
 
 How to write one: [drivers.md](drivers.md). A file in `drivers/` with this default export:
@@ -166,6 +174,7 @@ export default {
   id: 'example',
   name: 'Example lights',
   settings: [{ key: 'address', label: 'IP address', required: true }],
+  help: { en: ['Open their app.', 'Allow local control.'] },
   async discover({ timeout, address }) { return [{ id, name, address, leds }]; },
   async open(config) { return string; },
 };
@@ -191,6 +200,7 @@ and the opened string:
 - Every string is opened in two processes. The supervisor calls `discover` and `health`; the player calls `paint` and `stop`; both call `start` and `close`. The setup page also lets a string blink that nobody plays on yet: then the server's process does everything, in the order `open`, `health`, `start`, `paint`, `stop`, `close`. So a driver may keep something shared for `discover` and `health` (a port only one process can listen on), and never needs to know why.
 - Some lights know only the newest login, so two processes would log each other out. Then only `health` logs in, and returns the login as `session` (anything that fits into JSON). The core passes it to the player's string with `adopt(session)`: at its start, and whenever it changed. It is never saved, logged or shown.
 - Drivers of your own can stay outside the program, in `drivers/` in the data folder, or in another folder that `TREE_DRIVERS` names.
+- `help` is optional: the steps that make these lights ready to be found, a list for each language. The setup page shows them under the driver's name, in the page's language or else in English. The page itself knows no kind of lights.
 - `settings` lists everything `open` takes: the setup keeps nothing else.
 - An entry with `raw: true` in `strings.json` gets its frames without `correct`, for measuring the LEDs with the levels pattern.
 
@@ -299,7 +309,7 @@ What the server answers. Bodies and answers are JSON (a body needs `Content-Type
 | `POST /api/tree/remove` | `{ id }` | the state of the first tree. The lights get their own mode back; the folder stays. The first tree cannot be removed |
 | `POST /api/password` | `{ password }`, or `null` for none | the state. Signs out everybody but who asked |
 | `POST /api/sign-out` | | `{ ok: true }` |
-| `GET /api/setup` | | `{ revision, strings, drivers, wound, measured, unmeasured }`: the entries of `strings.json` (empty before the first setup), the drivers with their `settings`, the answers about the winding or `null`, whether the layout was measured, and which strings (from 0) were not |
+| `GET /api/setup` | | `{ revision, strings, drivers, wound, measured, unmeasured }`: the entries of `strings.json` (empty before the first setup), the drivers with their `settings` and `help`, the answers about the winding or `null`, whether the layout was measured, and which strings (from 0) were not |
 | `POST /api/setup` | `{ revision, strings, wound, anew }` | the same. Puts the strings on the tree at once. With `wound` the layout is made anew from it, without it every string keeps its points. `{ error: 'string', string, key, reason }`: string number `string` (from 0) cannot be used, because of its setting `key`, or `twice`, or `elsewhere`: it is on `tree`, and `move: true` in the entry takes it from there. 409 with `now`: the strings or the layout have changed since that `revision`; `now` is what there is. A measured layout is only replaced with `anew: true`, otherwise 409 `measured` |
 | `POST /api/setup/search` | `{}` or `{ address }` | `{ found: [{ driver, id, name, address, leds }], port_taken }`, with `tree` if another tree has it. `port_taken`: another program on this computer gets the answers |
 | `POST /api/setup/blink` | an entry | `{ ok: true }`. It blinks for four seconds, also if it is not saved yet. 409: it does not answer |
@@ -422,9 +432,9 @@ A file in `web/app/panels/` that exports `title` (a text key) and `open(box, { c
 
 The 3D picture shows the tree the page is about: the owner's layout, or the living-room tree. Somebody may choose another one to look at. That is only a picture: it is kept in the browser (`screen` in `web/app/storage.js`), and no request says anything about it.
 
-- `web/app/screen.js` is the choice: `{ tree, own, fir, baubles }`, `tree` being an id of `READY` in `web/trees/ready.js`, `own`, or null for the page's own. Everything from outside goes through `tidyScreen`. In a link: `&tree=slim`, or the settings of one made by hand (`&tree=2x200-8-46-150-1-tcs`), `&fir=none`, `&baubles=0`; so no effect may have a setting of these names. At most 1000 LEDs.
+- `web/app/screen.js` is the choice: `{ tree, own, fir, baubles }`, `tree` being an id of `READY` in `web/trees/ready.js`, `own`, or null for the page's own. Everything from outside goes through `tidyScreen`. In a link: `&tree=slim`, or the settings of one made by hand (`&tree=2x200-8-46-150-1-tcsr`), `&fir=none`, `&baubles=0`; so no effect may have a setting of these names. At most 1000 LEDs.
 - `showTree()` in `web/app/main.js` is the only way to change it. While it is not the page's own tree nothing is sent to real lights, just as with "Only here", and what is not known to flash is measured on the tree that is shown. Choosing a real tree, and the panels that export `ownTree` (setup and scan), bring the own one back. A tool that has borrowed the screen begins anew on another tree.
-- `view.setLayout(layout, { kind, baubles, high, base })`: which kind of fir (`FIRS` in `web/app/tree3d/fir.js`, or `none`), how high it is and how far above the floor. By itself it is the Nordmann fir, and what it draws must not change by accident.
+- `view.setLayout(layout, { kind, baubles, high, base })`: which kind of fir (`FIRS` in `web/app/tree3d/fir.js`, or `none`), how high it is and how far above the floor. By itself it is the Nordmann fir, and what it draws must not change by accident. A tree less than 1.2 m high is grown as a large one and then made smaller, needles, pot and all (`size.js`).
 
 ## Texts
 

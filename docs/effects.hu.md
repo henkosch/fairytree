@@ -28,11 +28,14 @@ A **Saját → Rétegekből** ponttal megnyíló Effektműhelyben fényrétegekb
 
 A **Saját → Kóddal** ponttal megnyíló Effektíró JavaScript-szerkesztő, amelyben a kód eredménye azonnal látszik a 3D-s fán. Egy effekt egyetlen függvény: megkapja az eltelt időt, és visszaadja minden égő színét. Előzetes tapasztalat nem kell hozzá.
 
-- **Bevezető:** nyolc rövid lépés egyetlen színtől a kész effektig.
+- **Bevezető:** nyolc rövid lépés egyetlen színtől a kész effektig. Mindegyikhez tartozik egy kis feladat; a zöld pipa magától megjelenik, amikor a fa azt mutatja, amit a feladat kér.
+- **Segítség írás közben:** ha a kurzor vagy az egér egy szón áll, a szerkesztő kiírja, mit jelent. Függvényeket ajánl fel a paramétereikkel együtt, a színek előtti kis négyzet pedig megnyitja a színválasztót.
 - **Példák:** tíz kisebb effekt, és az összes beépített effekt forráskódja, amelyet átírhatsz.
 - **Függvények:** a használható segédfüggvények listája; koppintásra bekerülnek a kódba.
 - **Hibák:** a szerkesztő kiírja a hibát és a sorát, közben a fán az utolsó működő változat látszik.
 - **Ellenőrzés:** megméri, hogy az effekt villog-e, elég kontrasztos és elég gyors-e, és javaslatot ad.
+
+Képlettel leírt effektekhez válaszd **A képernyőn látható fa** panelen a **Tökéletes spirál** elrendezést: itt minden kör azonos magasságú, és az égők egyenlő távolságra vannak egymástól.
 
 A kész effekt a böngészőben elmenthető, linkben elküldhető és fájlként letölthető. A valódi fán a fájl [bemásolása](#hová-kerül-a-fájl) után játszható le.
 

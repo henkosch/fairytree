@@ -4,10 +4,12 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
-import { drawing, flashes, load, loadOwn, pointsOf } from '../player/effects.js';
+import { drawing, flashes, load, loadOwn, pointsOf, strings } from '../player/effects.js';
 import { effectsOf } from '../player/own-files.js';
 import { flips, light, movement, proper, treeOf } from '../tools/measure.js';
-import { EXAMPLES, LESSONS } from '../web/app/panels/code/lists.js';
+import { ALL, CALLBACKS, EXAMPLES, LESSONS, NAMES } from '../web/app/panels/code/lists.js';
+import { argumentNames, callAt, coloursIn, commentsOf, defaultsIn, meaningAt, newLines, ownNames, parse, translated, wordsOf } from '../web/app/panels/code/meaning.js';
+import { SOLUTIONS, TASKS } from '../web/app/panels/code/tasks.js';
 import { LARGEST, packCode, unpackCode } from '../web/app/panels/code/links.js';
 import { explain, missingHelper } from '../web/app/panels/code/problems.js';
 import { countingLoops, fileOf, foreignImport, importing, importsEnd, patched, settingsInto, standingAlone, titleIn, titleInto, unsteady } from '../web/app/panels/code/source.js';
@@ -19,6 +21,9 @@ import * as helpers from '../web/effects/helpers.js';
 import { EFFECTS } from '../web/effects/index.js';
 import en from '../web/locales/en/code.js';
 import own from '../web/locales/en/own.js';
+import enWords from '../web/locales/en/helpers.js';
+import huWords from '../web/locales/hu/helpers.js';
+import huComments from '../web/locales/hu/comments.js';
 
 const WEB = path.join(import.meta.dirname, '..', 'web'), read = async name => fs.readFileSync(path.join(WEB, name), 'utf8').replaceAll('\r', '');
 const use = async (text, name = 'x') => { const [code] = effectsOf({ [name + '.js']: text }, '/nowhere/effects'); await loadOwn(code); return code.id; };
@@ -50,6 +55,98 @@ test('every lesson works and does not flash', async () => {
     assert.ok(proper(drawing(id, {}, 1)(3).flat(), pointsOf(1)));
     assert.equal(await flashes(id, {}, 10), false, `lesson ${n}`);
   }
+});
+
+test('the list of the helpers is true: their arguments, what is put in, the examples, and the guide', () => {
+  const real = { time: 12.3, settings: { string: 1 }, number: 40, index: 40, place: helpers.strings[0][40] };
+  const guide = fs.readFileSync(path.join(WEB, '..', 'AGENTS.md'), 'utf8'), table = guide.slice(guide.indexOf('### The helpers'), guide.indexOf('### What the real tree'));
+  assert.deepEqual([...NAMES].sort(), Object.keys(helpers).sort());
+  for (const [name, { args, fill, example }] of Object.entries(ALL)) {
+    assert.equal(typeof helpers[name] === 'function', !!args, name);
+    if (args) {
+      const own = `(${helpers[name]})`, list = parse(own).firstChild.firstChild.firstChild.nextSibling;                    // the function in its brackets
+      const count = list.getChild('ParamList').getChildren('VariableDefinition').length;
+      assert.deepEqual([args.length, fill.length], [count, count], name);
+      const written = `${name}(${args.map(arg => (arg === 'colourOf' ? `(${CALLBACKS[name].join(', ')}) => colour` : arg)).join(', ')})`;
+      assert.ok(table.includes('`' + written + '`'), 'AGENTS.md needs ' + written);
+    }
+    assert.ok(example.split('\n').length <= 3 && new RegExp(`\\b${name}\\b`).test(example), name);
+    const out = new Function(...NAMES, ...Object.keys(real), example)(...NAMES.map(n => helpers[n]), ...Object.values(real));
+    if (/^return /m.test(example)) assert.ok(proper(out.flat(), helpers.strings[0].length), `the example of ${name}`);
+  }
+});
+
+test('each step explains every word that is new in it, in both languages, and uses no short names', async () => {
+  const known = new Set(), used = new Set();
+  for (let n = 1; n <= LESSONS; n++) {
+    const text = await read(`effects/lessons/${n}.js`), words = wordsOf(text).filter(word => !known.has(word));
+    for (const word of words) {
+      for (const { helpers: ours, words: all, math, lesson } of [enWords, huWords]) assert.ok(ours[word] || all[word === '...' ? 'spread' : word] || lesson[word] || math[word.replace('Math.', '')], `step ${n}: ${word}`);
+      if (enWords.lesson[word]) used.add(word);
+      known.add(word);
+    }
+    assert.deepEqual(ownNames(text).filter(name => name.length < 3), [], `step ${n}`);
+    // Whoever reads the task needs the names in it: they stand in the code, or the text gives them.
+    for (const locale of [en, (await import('../web/locales/hu/code.js')).default]) assert.ok(locale.lessons[n].task && locale.lessons[n].text.length < 700);
+  }
+  for (const { lesson } of [enWords, huWords]) assert.deepEqual(Object.keys(lesson).sort(), [...used].sort());
+  for (const name of EXAMPLES) assert.deepEqual(ownNames(await read(`effects/examples/${name}.js`)).filter(one => one.length < 2 && !['x', 'y', 'z'].includes(one)), [], name);
+});
+
+test('a task is solved by what the tree shows, whichever way that came about', { timeout: 60000 }, async () => {
+  const LAST = '    return settle(picture);', another = line => [LAST, `${line}\n${LAST}`];
+  /** Other ways to try: [what becomes what, what is said about it]. */
+  const ways = {
+    1: [[['[255, 90, 8]', '[255, 0, 255]'], true], [['[255, 90, 8]', '[90, 10, 200]'], true], [['() => [255, 90, 8]', '() => rgb(130, 0, 200)'], true], [['[255, 90, 8]', '[0, 50, 255]'], 'now_purple'], [['[255, 90, 8]', '[0, 255, 0]'], false]],
+    2: [[['[255 * (1 - height), 0, 200 * height]', 'lerp3([0, 0, 255], [255, 0, 0], height)'], true], [['200 * height]', '100 * height]'], 'swap'], [['[255 * (1 - height), 0, 200 * height]', '[200, 0, 200]'], false]],
+    3: [[['time / 3', 'time * 0.15'], true], [['time / 3', 'time / 8'], true], [['time / 3', 'time * 2'], 'larger_number']],
+    4: [[['** 3', '** 5'], true], [['** 3', '** 9'], true], [['0.3 + 0.5', '0.4 + 0.5'], false], [['** 3', '** 2'], 'larger_power'], [['** 3', '* 0'], 'none_left']],
+    5: [[another('    glow(picture, geo(settings), onSurface(-2, 9), 1.5, [0, 200, 60], 1);'), true], [another('    glow(picture, geo(settings), onSurface(1.6, 9), 2, [255, 150, 30], 1);'), 'other_side']],
+    6: [[another('    glow(picture, geo(settings), onSurface(0.9 * time - 0.9, 3 + 20 * noise(1, time / 4 - 0.25)), 1.4, [255, 150, 30], 1);'), true], [another('    glow(picture, geo(settings), onSurface(0.9 * (time + 1), 3 + 20 * noise(1, (time + 1) / 4)), 1.6, [255, 150, 30], 1);'), 'behind']],
+    7: [[SOLUTIONS[7][0], 'paint_tail'], [another('    glow(picture, geo(settings), onSurface(2, 10), 2, [0, 200, 0], 1);'), false]],
+  };
+  const all = Object.keys(helpers).join(', ');
+  let count = 0;
+  for (const tree of ['living', '1x100', '2x150']) {
+    await load(treeOf(tree));
+    const places = strings().flat(), numbers = strings().map((_, k) => k + 1);
+    const pictures = async (text, times) => {
+      const [code] = effectsOf({ [`task_${++count}.js`]: text.replace(/^import .*/, `import { ${all} } from 'magic-fairy-tree';`) }, '/nowhere/effects'), { effect } = await loadOwn(code);
+      return { defaults: effect.defaults, pictures: times.map(t => Uint8Array.from(numbers.flatMap(k => drawing(code.id, {}, k)(t).flat()))) };
+    };
+    for (const [n, { times, look }] of Object.entries(TASKS)) {
+      const text = await read(`effects/lessons/${n}.js`), { pictures: original } = await pictures(text, times), said = async changed => look({ ...await pictures(changed, times), original, places });
+      const become = (from, [a, b]) => { assert.equal(from.split(a).length, 2, `step ${n}: ${a}`); return from.replace(a, () => b); };
+      assert.notEqual(await said(text), true, `step ${n} is not solved at the beginning`);
+      assert.equal(await said(SOLUTIONS[n].reduce(become, text)), true, `the solution of step ${n}, ${tree}`);
+      for (const [way, answer] of ways[n]) assert.equal(await said(become(text, way)), answer, `step ${n}, ${tree}: ${way[1]}`);
+    }
+  }
+});
+
+test('comments are read in the language of the page, and the code stays the same', async () => {
+  const seen = new Set(), bare = text => { let out = text; for (const { from, to } of commentsOf(text).reverse()) out = out.slice(0, from) + out.slice(to); return out.replace(/\s+/g, ' '); };
+  for (const file of [...EXAMPLES.map(n => `examples/${n}`), ...Array.from({ length: LESSONS }, (_, k) => `lessons/${k + 1}`)]) {
+    const text = await read(`effects/${file}.js`), hungarian = translated(text, huComments);
+    for (const { said } of commentsOf(text)) { assert.ok(huComments[said], `web/locales/hu/comments.js needs: ${said}`); seen.add(said); }
+    assert.equal(bare(hungarian), bare(text), file);
+    assert.deepEqual(commentsOf(hungarian).map(c => c.said), commentsOf(text).map(c => huComments[c.said]), file);
+    assert.equal(translated(text, {}), text);
+  }
+  assert.deepEqual(Object.keys(huComments).filter(said => !seen.has(said)), [], 'left over');
+});
+
+test('the editor knows what stands where, whatever it is called', () => {
+  const text = "import { glow } from 'magic-fairy-tree';\nconst D = { a_s: 1, sky: [1, 2, 3] };\nexport default { defaults: D, colors: (t, p) => { glow(out, G, p.a_s, 2 ** 3, Math.sin(t)); return paintBy(p, (h, a, L) => [h, 2, p.string]); } };", top = parse(text);
+  const at = (word, by = 0) => { const found = meaningAt(text, top, text.indexOf(word) + by); return found && `${found.kind} ${found.name}`; };
+  assert.deepEqual([at('t, p'), at('p) =>'), at('h, a'), at('L)'), at('p.string'), at('string]')], ['word time', 'word settings', 'word height', 'word place', 'word settings', 'word string']);
+  assert.deepEqual([at('glow(out'), at('a_s, 2'), at('**'), at('sin('), at('export'), at('colors'), at("'magic", 3)], ['helper glow', 'setting a_s', 'word **', 'math sin', 'word export default', 'word colors', null]);
+  assert.deepEqual([callAt(text, top, text.indexOf('2 **')), callAt(text, top, text.indexOf('[h'))], [{ name: 'glow', k: 3 }, null]);
+  for (const [half, k] of [['glow(', 0], ['glow(picture, ', 1], ['x = { a: glow(b, [1, 2, 3], ', 2]]) assert.deepEqual(callAt(half, parse(half), half.length), { name: 'glow', k }, half);
+  assert.equal(callAt('glow(a, b) + 1', parse('glow(a, b) + 1'), 14), null);
+  assert.deepEqual([defaultsIn(text), argumentNames(text)], [{ a_s: '1', sky: '[1, 2, 3]' }, { time: 't', settings: 'p' }]);
+  assert.deepEqual(coloursIn('[1, 2, 3], [1, 2], [300, 0, 0], [a, 0, 0], [0.5, 0, 0]', parse('[1, 2, 3], [1, 2], [300, 0, 0], [a, 0, 0], [0.5, 0, 0]')), [{ from: 0, to: 9, colour: [1, 2, 3] }]);
+  assert.deepEqual(newLines("import { a } from 'x';\nf(1);\ng();\n", "import { a, b } from 'x';\nf(1);  // said\nh();\ng();\nh();\n"), [3, 5]);
 });
 
 test('each of our effects opens as a file that stands alone and draws the same', { timeout: 60000 }, async () => {

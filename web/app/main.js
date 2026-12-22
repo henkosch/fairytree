@@ -131,8 +131,9 @@ async function tellTree() {
   const { id, params } = here;
   try {
     // On the way to another tree it is for that one.
-    const to = way.going ? await way.there() : connection;
-    if ((onlyHere || !ownPicture()) && to.can.tree) return;
+    // Then its own picture is on the way, too.
+    const { going } = way, to = going ? await way.there() : connection;
+    if ((onlyHere || (!going && !ownPicture())) && to.can.tree) return;
     await to.show(id, params); say('');
   } catch (e) { if (e.reason === 'flashing') refuse(); else say(e.reason === 'broken settings' ? 'ui.broken_settings' : 'ui.tree_refused'); }
 }

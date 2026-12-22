@@ -1,8 +1,7 @@
 /* What a browser says about a mistake, in plain words. Every browser has words of
  * its own, so the common mistakes are known by theirs; whatever is left is shown as the browser says it. */
-import { HELPERS, nameOf } from './lists.js';
+import { NAMES } from './lists.js';
 
-const NAMES = Object.values(HELPERS).flat().map(nameOf);
 // Chrome, Firefox and Safari, in this order.
 const KNOWN = [
   ['no_export_named', /(?:does not|doesn't) provide an export named:? '?(\w+)|Importing binding name '(\w+)' is not found/],

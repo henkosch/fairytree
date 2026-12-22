@@ -35,10 +35,10 @@ test('one of one\'s own stays within its limits, whatever is asked for', () => {
 
 test('a link says in a few letters which tree it is, and nonsense means nothing', () => {
   for (const id of Object.keys(READY)) assert.deepEqual(fromWord(toWord(id)), { tree: id });
-  const own = { strings: 3, leds: 120, turns: 7.5, width: 0.58, height: 1.25, from: 'top', clockwise: true, stacked: true, seed: 4711 };
+  const own = { strings: 3, leds: 120, turns: 7.5, width: 0.58, height: 1.25, from: 'top', clockwise: true, stacked: true, regular: false, seed: 4711 };
   assert.equal(toWord('own', own), '3x120-7.5-58-125-4711-tcs');
   assert.deepEqual(fromWord('3x120-7.5-58-125-4711-tcs'), { tree: 'own', own });
-  for (const change of [{}, { from: 'top' }, { clockwise: true }, { stacked: true }]) { const one = tidyOwn({ ...STARTER, ...change }); assert.deepEqual(fromWord(toWord('own', one)).own, one); }
+  for (const change of [{}, { from: 'top' }, { clockwise: true }, { stacked: true }, { regular: true }, { from: 'top', regular: true }]) { const one = tidyOwn({ ...STARTER, ...change }); assert.deepEqual(fromWord(toWord('own', one)).own, one); }
   for (const bad of [null, '', 'mine', 'own', 'toString', '../x', '2x200', '2x200-8-46-150-1-x', '0x0-0-0-0-0-<b>']) if (bad !== '0x0-0-0-0-0') assert.equal(fromWord(bad), null, String(bad));
   assert.equal(count(readyTree('own', fromWord('99x9999-99-999-999-9999').own).layout), 960, 'too much is made less');
 
@@ -53,16 +53,33 @@ test('a link says in a few letters which tree it is, and nonsense means nothing'
   for (const { id, effect } of shows()) for (const key of ['tree', 'fir', 'baubles']) assert.ok(!Number.isFinite(effect.defaults[key]), `${id}.${key} would be taken for the picture in a link`);
 });
 
+test('the perfect spiral is one: equal turns, equal steps, on an exact cone round the trunk', () => {
+  const round = (a, b) => { const d = (a - b) % (2 * Math.PI); return d > Math.PI ? d - 2 * Math.PI : d < -Math.PI ? d + 2 * Math.PI : d; };
+  const near = (values, share) => { const low = Math.min(...values), high = Math.max(...values); assert.ok(high - low <= share * Math.abs(high), `${low} .. ${high}`); };
+  for (const [layout, turns, way] of [[readyTree('spiral').layout, 12, 1], [readyTree('own', { ...STARTER, strings: 1, leds: 100, turns: 5, from: 'top', clockwise: true, regular: true }).layout, 5, -1]]) {
+    const [leds] = standard(layout), pitch = [], angles = [], step = [];
+    for (let i = 1; i < leds.length; i++) {
+      const turned = round(leds[i][1], leds[i - 1][1]), climbed = leds[i][4] - leds[i - 1][4], out = r => Math.hypot(r[2], r[3]);
+      angles.push(turned); pitch.push(climbed / turned);
+      // Along the wire, not straight across the turn.
+      step.push(Math.hypot((out(leds[i]) + out(leds[i - 1])) / 2 * turned, out(leds[i]) - out(leds[i - 1]), climbed));
+    }
+    assert.ok(Math.abs(angles.reduce((a, b) => a + b, 0) - way * 2 * Math.PI * turns) < 1e-3, 'whole turns');
+    near(pitch, 0.001); near(step, 0.002); near(leds.map(L => Math.hypot(L[2], L[3]) / (1 - 0.9 * L[0])), 0.001);
+  }
+  assert.deepEqual(readyTree('own', { ...STARTER, regular: true, seed: 5 }), readyTree('own', { ...STARTER, regular: true }), 'nothing left to chance');
+});
+
 test('what this browser remembers may be damaged', () => {
   for (const bad of [undefined, 5, 'x', { tree: 'gone', fir: 'oak', own: 7 }]) assert.deepEqual(pictureOf(tidyScreen(bad)), { layout: null, looks: { kind: 'nordmann', baubles: true, base: 0 } });
-  assert.deepEqual(pictureOf(tidyScreen({ tree: 'small' })).looks, { kind: 'nordmann', baubles: true, base: 0.55, high: 0.55 });
+  assert.deepEqual(pictureOf(tidyScreen({ tree: 'small' })).looks, { kind: 'nordmann', baubles: true, base: 0.5, high: 0.68 });
   assert.equal(pictureOf(tidyScreen({ tree: 'slim' })).looks.kind, 'slim');
   assert.equal(pictureOf(tidyScreen({ tree: 'slim', fir: 'nordmann' })).looks.kind, 'nordmann');
 });
 
 test('each kind of fir grows in its own way, and by itself it is the Nordmann', () => {
   const leds = standard(readyTree('small').layout), grow = (dress, on = leds) => {
-    const { shape, leds: placed } = fit(on, { high: 0.55, ...dress }), pieces = [...growFir(shape, Float32Array.from(placed.flat().flatMap(p => [p.x, p.y, p.z])), dress)];
+    const { shape, leds: placed } = fit(on, { high: 1.48, ...dress }), pieces = [...growFir(shape, Float32Array.from(placed.flat().flatMap(p => [p.x, p.y, p.z])), dress)];
     const needles = pieces.flatMap(p => (p.needles ? [p.needles] : [])), solid = pieces.reduce((n, p) => n + (p.solid?.position.length ?? 0), 0);
     assert.ok(needles.every(n => n.position.every(Number.isFinite)));
     return { count: needles.reduce((n, p) => n + p.position.length / 9, 0), solid, first: [...needles[0].position.slice(0, 30)] };
@@ -73,6 +90,11 @@ test('each kind of fir grows in its own way, and by itself it is the Nordmann', 
   assert.ok(bare.solid < usual.solid);
   for (const kind of Object.keys(FIRS)) { assert.ok(all[kind].count > 5000, kind); if (kind !== 'nordmann') assert.notDeepEqual(all[kind].first, usual.first); }
   assert.deepEqual([...Object.keys(FIRS), 'none'], KINDS);
+  // A small tree is a large one made smaller: as many needles, and nothing as large as on that.
+  const small = fit(leds, { high: 0.6 }), parts = [...growFir(small.shape, Float32Array.from(small.leds.flat().flatMap(p => [p.x, p.y, p.z])))], solid = parts[0].solid.position;
+  assert.ok(parts.reduce((n, p) => n + (p.needles?.position.length ?? 0) / 9, 0) > 100000);
+  const high = solid.filter((_, i) => i % 3 === 1), wide = Math.max(...solid.filter((_, i) => i % 3 === 0)) - small.shape.center.x;
+  assert.ok(Math.max(...high) < small.shape.top + 0.13 && Math.min(...high) > -0.001 && wide < 0.1, `${Math.max(...high)}, ${wide}`);
   const { count: many } = grow({ kind: 'spruce', high: 1.3 }, standard(readyTree('wide').layout));
   assert.ok(many < 400000, `a wide tree is still for phones: ${many}`);
 });

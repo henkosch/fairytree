@@ -6,12 +6,12 @@ export default {
   mood: 'calm',
   // Everything a person may want to tune. The page makes controls of it.
   defaults: { amber: [255, 90, 8], rose: [255, 25, 30], breath_s: 2.5, seed: 7 },
-  colors(t, p) {
-    // paintBy calls this for every LED: height 0..1, angle, the LED, its own number.
-    return paintBy(p, (h, a, L, id) => {
-      const own = p.breath_s * (0.7 + 0.8 * h01(id + p.seed));                 // each bulb has a pace of its own
-      const level = rise(noise(p.seed * 1000 + id, t / own), 0.3, 0.95);       // and spends much of its time in the dark
-      return lerp3(p.rose, p.amber, h).map(v => v * level);                    // rose below, amber above
+  colors(time, settings) {
+    // paintBy calls this for every LED: height 0 to 1, angle, the LED itself, its number.
+    return paintBy(settings, (height, angle, place, number) => {
+      const own = settings.breath_s * (0.7 + 0.8 * h01(number + settings.seed));  // each bulb has a pace of its own
+      const level = rise(noise(settings.seed * 1000 + number, time / own), 0.3, 0.95);  // and spends much of its time in the dark
+      return lerp3(settings.rose, settings.amber, height).map(value => value * level);  // rose below, amber above
     });
   },
 };

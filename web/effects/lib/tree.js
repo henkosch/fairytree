@@ -35,12 +35,13 @@ let radii = [];        // the tree's radius at 101 heights
 let parallel = [];     // for each string: does it go up the tree together with the first?
 const followers = [];
 
-/** A layout moved onto the trunk and scaled to the standard height: for each string its [height 0..1, angle, x, y, z]. */
+/** A layout moved onto the trunk (`trunk: [x, y]` if it says where that is, else the middle of its LEDs) and scaled to the standard height: for each string its [height 0..1, angle, x, y, z]. */
 export function standard(layout) {
   refuseBad(layout);
   // Each place counts once: LEDs that could not be found are often written down where another one is.
   const points = [...new Map(layout.strings.flatMap(s => s.points).map(p => [p.join(), p])).values()];
-  const cx = points.reduce((a, p) => a + p[0], 0) / points.length, cy = points.reduce((a, p) => a + p[1], 0) / points.length;
+  const middle = c => points.reduce((a, p) => a + p[c], 0) / points.length, { trunk } = layout;
+  const [cx, cy] = Array.isArray(trunk) && trunk.length === 2 && trunk.every(Number.isFinite) ? trunk : [middle(0), middle(1)];
   const z0 = Math.min(...points.map(p => p[2])), scale = ZTOP / ((Math.max(...points.map(p => p[2])) - z0) || 1);
   if (!Number.isFinite(scale)) throw new Error('this layout is too small to be a tree');
   return layout.strings.map(s => s.points.map(p => {

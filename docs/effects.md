@@ -28,11 +28,14 @@ Choose an effect and open **Colours and tempo**. Every change shows at once. **S
 
 **My effects → As code** opens the effect editor, a JavaScript editor that shows the result on the 3D tree at once. An effect is a single function: it gets the time that has passed and returns a colour for each light. No experience is needed.
 
-- **Tutorial:** eight short steps from a single colour to a finished effect.
+- **Tutorial:** eight short steps from a single colour to a finished effect. Each has a small task, and a green tick shows on its own when the tree does what the task asks for.
+- **Help while you type:** put the cursor or the mouse on a word, and the editor says what it means. It offers functions with their arguments, and a small square before a colour opens the colour picker.
 - **Examples:** ten small effects, and the source of every built-in one for you to change.
 - **Helpers:** the list of functions you can use; a tap puts one into the code.
 - **Mistakes:** the editor shows the mistake and its line, while the tree keeps showing the last version that worked.
 - **Check:** measures whether the effect flashes, has enough contrast and is fast enough, and suggests what to do.
+
+For effects written by formula, choose **Perfect spiral** under **The tree on the screen**: every turn is equally high there, and the lights are the same distance apart.
 
 A finished effect can be saved in the browser, sent as a link and downloaded as a file. To play it on the real tree, [copy the file into its folder](#where-the-file-goes).
 

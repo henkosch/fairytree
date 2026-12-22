@@ -14,6 +14,12 @@ const signature = ({ name, text }) => JSON.stringify([name, text]);
 /** Each with `seen`: what it was when it was read or kept here the last time. */
 export const works = () => (Array.isArray(load().works) ? load().works : []).filter(w => isObject(w) && typeof w.key === 'string' && typeof w.text === 'string')
   .map(({ key, name, text, mine }) => { const one = { key, name: String(name || ''), text, mine: mine === true }; return { ...one, seen: signature(one) }; });
+/** What somebody changed in a step of the tutorial, under a key of its own. They are not in the list. */
+export const lessonKey = n => `lesson-${n}`;
+export const ownWorks = () => works().filter(w => !/^lesson-\d+$/.test(w.key));
+/** What the tutorial remembers: { step, done: [n], seen: ['check'] }. */
+export const progress = () => { const { step, done, seen } = isObject(load().tutorial) ? load().tutorial : {}; return { step: Number.isInteger(step) && step > 0 ? step : 1, done: Array.isArray(done) ? done : [], seen: Array.isArray(seen) ? seen : [] }; };
+export const remember = changes => store({ tutorial: { ...progress(), ...changes } });
 export const newKey = () => Math.random().toString(36).slice(2, 10);
 /** Keeps one, the latest first. If another tab changed the same one meanwhile, this
  * becomes a new one beside it, and the answer is 'beside'. False if this browser has no room for it. */

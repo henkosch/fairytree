@@ -8,8 +8,7 @@ import { EFFECTS } from '../web/effects/index.js';
 import { LANGUAGES, has, t } from '../web/app/i18n.js';
 import * as i18n from '../web/app/i18n.js';
 import { named } from '../web/app/tuning.js';
-import * as helpers from '../web/effects/helpers.js';
-import { EXAMPLES, HELPERS, LESSONS, nameOf } from '../web/app/panels/code/lists.js';
+import { ALL, EXAMPLES, HELPERS, LESSONS, MATH, WORDS } from '../web/app/panels/code/lists.js';
 import { colours, numbers } from '../web/app/settings.js';
 
 const WEB = path.join(import.meta.dirname, '..', 'web');
@@ -21,7 +20,7 @@ const keys = (o, at) => Object.entries(o).flatMap(([k, v]) => (typeof v === 'obj
 
 // Effects' own names, and a tool's unit, are put together from pieces; they are checked below.
 // The lab's are checked in lab.test.js.
-const COMPOSED = /^(tuning\.(unit|colours|settings)|lab\.(blocks|settings|options|blends|problems|palettes)|own|code\.(tabs|lessons|examples|groups|helpers|checks|wrong|editor))\./;
+const COMPOSED = /^(tuning\.(unit|colours|settings)|lab\.(blocks|settings|options|blends|problems|palettes)|own|code\.(tabs|lessons|examples|groups|helps|checks|wrong|editor)|helpers)\./;
 const panels = fs.readdirSync(path.join(WEB, 'locales', 'en')).map(f => f.slice(0, -3)).filter(f => !['effects', 'sign_in'].includes(f));
 const literal = new RegExp(`(['"\`])((?:${panels.join('|')})\\.[a-z0-9_.]+)\\1`, 'g');
 const used = new Set(sources.flatMap(s => [...s.matchAll(literal)].map(m => m[2])));
@@ -49,14 +48,25 @@ test('the effect editor has its texts, and none is left over', async () => {
   assert.deepEqual(names(code.lessons), Array.from({ length: LESSONS }, (_, k) => String(k + 1)));
   assert.deepEqual(names(code.examples), [...EXAMPLES].sort());
   assert.deepEqual(names(code.groups), names(HELPERS));
-  assert.deepEqual(names(code.helpers), names(helpers));
-  assert.deepEqual(names(code.helpers), Object.values(HELPERS).flat().map(nameOf).sort(), 'the list to choose from has them all, each once');
+  assert.deepEqual(names(code.helps), said([...source('code/tasks.js').matchAll(/(?:\? |&& |\|\| )'(\w+)'/g)].map(m => m[1])));
   assert.deepEqual(names(code.tabs), said(/const TABS = \[(.*)\]/.exec(panel)[1].match(/\w+/g)));
   assert.deepEqual(names(code.checks), said([...source('code/checks.js').matchAll(/add\('(\w+)'/g)].map(m => m[1])));
   const wrong = [...source('code/problems.js').matchAll(/^  \['(\w+)'|code\.wrong\.(\w+)'/gm), ...panel.matchAll(/(code)\.wrong\.(\w+)'/g)].map(m => m[2] ?? m[1]);
   assert.deepEqual(names(code.wrong), said(wrong));
   const phrases = /const phrases = Object.fromEntries\(\[(.*?)\]\.map/.exec(panel)[1].match(/'[^']+'/g).map(s => s.slice(1, -1).replace(/ \$|\$ /g, '').replace(/\W/g, '_').toLowerCase());
   assert.deepEqual(names(code.editor), said(phrases));
+});
+
+test('every helper, argument and word has its meaning, and none is left over', async () => {
+  const names = list => [...new Set(list)].sort();
+  for (const language of Object.keys(LANGUAGES)) {
+    const { args, helpers, words, math } = await texts(language, 'helpers');
+    assert.deepEqual(names(Object.keys(helpers)), names(Object.keys(ALL)));
+    assert.deepEqual(names(Object.keys(args)), names(Object.values(ALL).flatMap(one => one.args ?? [])));
+    for (const [name, one] of Object.entries(helpers)) for (const arg of Object.keys(one.args ?? {})) assert.ok(ALL[name].args.includes(arg), `${name}: ${arg}`);
+    assert.deepEqual(names(Object.keys(words)), names(WORDS.map(w => (w === '...' ? 'spread' : w))));
+    assert.deepEqual(names(Object.keys(math)), names(MATH));
+  }
 });
 
 test('no text is written into the page itself', () => {

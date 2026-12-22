@@ -56,9 +56,9 @@ Every change shows at once, on the real tree too. **Shuffle** starts the same ef
 
 The 3D picture can show other trees too. Open it with the tree button on the picture, or with **Settings → The tree on the screen**. Everything here changes only the picture, never a real tree.
 
-- **Ready trees:** our measured tree, Matt Parker's tree, and eight others of different shapes, sizes and windings. With lights set up, **My tree** comes first.
+- **Ready trees:** our measured tree, Matt Parker's tree, and nine others of different shapes, sizes and windings. With lights set up, **My tree** comes first.
 - **Kind of tree:** Nordmann fir, slim fir, blue spruce, or **Lights only**, which shows best how an effect moves in space. The baubles can be left out.
-- **My arrangement:** set the number of strings and lights, the turns, the height, the width, and where and which way the strings run. All together there can be up to 1000 lights.
+- **My arrangement:** set the number of strings and lights, the turns, the height, the width, and where and which way the strings run. All together there can be up to 1000 lights. **Regular winding** makes a perfect spiral of it, which is good for writing effects by formula.
 - **The room:** the light on the walls and in the room.
 
 The choice stays in this browser. A shared link takes it along, so the other person sees the same tree.
@@ -119,7 +119,9 @@ The timetable uses the clock of the computer that runs the program.
 
 ![The panel Set up your lights with two strings found](pictures/guide-setup.jpg)
 
-Until lights are set up, the program shows a simulated tree. To set yours up:
+One tree can have several strings: everything you put on the list here is on the same tree. Add another tree only when there is another one in your home.
+
+Until lights are set up, the program shows a sample tree with simulated strings. As soon as you save your own, they take their place. To set yours up:
 
 1. Plug the strings in and connect them to the same Wi-Fi as the computer that runs the program. For Govee strings switch on **LAN Control** in the Govee Home app: choose the string, then tap the gear.
 2. Open **Settings → Set up your lights**. The search starts by itself.
@@ -127,7 +129,7 @@ Until lights are set up, the program shows a simulated tree. To set yours up:
 4. Say how they are wound: where the first light is, which way the string goes, and roughly how many times it goes round. The 3D tree shows the result meanwhile. A rough answer is enough.
 5. Tap **Done, play!**
 
-A string that the search does not find can be added by its IP address.
+A string that the search does not find can be added by its IP address. You can add simulated strings too: they shine on the screen only, and help while you have no lights yet.
 
 ## Measuring the tree
 

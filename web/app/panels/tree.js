@@ -7,10 +7,11 @@ import { KINDS, pictureOf } from '../screen.js';
 import { memory } from '../storage.js';
 import { MOST_LEDS, RANGES, READY, asOwn, mostLeds, readyTree, tidyOwn } from '../../trees/ready.js';
 import { sketch } from './tree/sketch.js';
+import { wholeHeight } from '../tree3d/size.js';
 
 export const title = 'tree.title';
 
-const NAMES = { living: 'tree.living', parker: 'tree.parker', slim: 'tree.slim', wide: 'tree.wide', small: 'tree.small', big: 'tree.big', stacked: 'tree.stacked', top: 'tree.top', loose: 'tree.loose', dense: 'tree.dense' };
+const NAMES = { living: 'tree.living', parker: 'tree.parker', slim: 'tree.slim', wide: 'tree.wide', small: 'tree.small', big: 'tree.big', stacked: 'tree.stacked', top: 'tree.top', loose: 'tree.loose', dense: 'tree.dense', spiral: 'tree.spiral' };
 const FIRS = { nordmann: 'tree.fir_nordmann', slim: 'tree.fir_slim', spruce: 'tree.fir_spruce', none: 'tree.fir_none' };
 const drawn = new Map();                 // the small pictures, by what is on them: the panel is drawn often
 const SOON_MS = 150;                     // while a slider moves, a new tree not more often than this
@@ -65,10 +66,12 @@ export function open(box, { connection, view, page, t }) {
     }
     const pick = (key, name, options) => el('fieldset', { className: 'pick-one' }, el('legend', {}, t(name)), choice(options, own[key], v => { change(key, v); put(ownTree(own)); }));
     const all = [one('strings', 'tree.strings', say), one('leds', 'tree.leds', say), one('turns', 'tree.turns', say),
-      one('height', 'tree.height', v => t('tree.metres', { n: number(v + 0.42) })), one('width', 'tree.width', v => Math.round(100 * v) + '%'),
+      one('height', 'tree.height', v => t('tree.metres', { n: number(wholeHeight(v)) })), one('width', 'tree.width', v => Math.round(100 * v) + '%'),
       pick('from', 'tree.from', [['bottom', 'tree.from_bottom'], ['top', 'tree.from_top']]), pick('clockwise', 'tree.way', [[true, 'tree.left'], [false, 'tree.right']]),
       parts.together = pick('stacked', 'tree.together', [[false, 'tree.beside'], [true, 'tree.above']]),
-      el('div', { className: 'row' }, button(t('tree.shuffle'), () => { change('seed', 1 + Math.floor(Math.random() * RANGES.seed[1])); put(ownTree(own)); }))];
+      toggle(t('tree.regular'), own.regular, regular => { change('regular', regular); put(ownTree(own)); }),
+      // Where nothing is left to chance there is no other arrangement.
+      ...(own.regular ? [] : [el('div', { className: 'row' }, button(t('tree.shuffle'), () => { change('seed', 1 + Math.floor(Math.random() * RANGES.seed[1])); put(ownTree(own)); }))])];
     fit();
     const made = section('tree.winding', el('p', { className: 'note' }, t('tree.winding_note', { most: number(MOST_LEDS) })), ...all);
     made.className = 'winding';

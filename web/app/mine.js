@@ -12,7 +12,7 @@ import { find, shows } from './catalogue.js';
 import { changesTo, dropDraft, forget, keepChanges, keepDraft, lastFirst, newDraft, ownWork, touch } from './drafts.js';
 import { titleOf } from './names.js';
 import { freeName } from './own-list.js';
-import { dropWork, keepWork, newKey, works } from './panels/code/works.js';
+import { dropWork, keepWork, newKey, ownWorks } from './panels/code/works.js';
 import { NEW } from './recipes.js';
 
 const kindOf = show => (show.titles ? 'file' : show.effect.defaults.recipe ? 'layers' : 'colours');
@@ -26,7 +26,7 @@ export function entryOf(id) {
 /** All of them, the one worked on last before the others. */
 export const ownEffects = () => lastFirst([
   ...ownWork().map(one => ({ kind: 'layers', ...one })),
-  ...works().map(work => ({ kind: 'code', id: null, key: work.key, name: work.name, unsaved: '', work })),
+  ...ownWorks().map(work => ({ kind: 'code', id: null, key: work.key, name: work.name, unsaved: '', work })),
   ...shows().filter(show => show.name && kindOf(show) !== 'layers').map(show => entryOf(show.id)),
 ]);
 
