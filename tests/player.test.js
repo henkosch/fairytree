@@ -1,0 +1,71 @@
+/* What the strings really get: fades, tuning, lights off, and strings that do
+ * not fit the layout. The levels pattern is handy, LED 1 shows its first value.
+ */
+import assert from 'node:assert/strict';
+import test, { after, before } from 'node:test';
+import { eventually, flowing, forget, keep, made, pause, picture, QUICK, RETURN_MS, show } from './made-up-tree.js';
+import { now } from '../player/clock.js';
+
+const FADE_MS = 3000, lamp = made(1), RED = 3;
+const levels = (...values) => ['levels', { values, step_s: 1000 }];
+let tree;
+before(async () => {
+  await lamp.power();
+  tree = await keep([{ driver: 'govee', address: lamp.address, leds: 200 }], { show: { id: null, params: {}, start: now() }, pace: QUICK });
+  await eventually('dark, but ours', () => lamp.streaming && lamp.frames.length > 0);
+});
+after(async () => { await tree.close(); await lamp.power(false); });
+
+test('a change of show blends without a flash, even in the middle of another', async () => {
+  assert.ok(picture(lamp).every(v => v === 0));
+  forget([lamp]);
+  show(tree, ...levels(200));
+  await pause(FADE_MS / 2);
+  show(tree, ...levels(100));
+  await pause(FADE_MS + 500);
+  const reds = lamp.frames.map(f => f.rgb[RED]);
+  assert.equal(reds.at(-1), 101);
+  assert.ok(Math.max(...reds) > 50);
+  const jump = Math.max(...reds.slice(1).map((v, i) => Math.abs(v - reds[i])));
+  assert.ok(jump < 25, `a jump of ${jump}: ${reds.join(' ')}`);
+});
+
+test('tuning shows at once, and a show that does not work changes nothing', async () => {
+  const start = now();
+  show(tree, ...levels(100), start);
+  await pause(100);
+  show(tree, ...levels(200), start);
+  await pause(FADE_MS + 300);
+  show(tree, ...levels(50), start);
+  const took = await eventually('the new value', () => picture(lamp)[RED] === 52, 1000);
+  assert.ok(took < 200, `${took} ms`);
+  show(tree, 'levels', { values: null }, start);
+  show(tree, 'nonsense');
+  await pause(300);
+  assert.ok(flowing(lamp) && picture(lamp)[RED] === 52);
+});
+
+test('lights off is dark, and stays dark after a power cut', async () => {
+  show(tree, null);
+  await eventually('dark', () => picture(lamp).every(v => v === 0), FADE_MS + 1000);
+  await lamp.power(false);
+  await eventually('gone', () => tree.state()[0].ok === false);
+  forget([lamp]);
+  await lamp.power();
+  await eventually('dark again', () => lamp.streaming && lamp.frames.length > 0, RETURN_MS);
+  assert.ok(picture(lamp).every(v => v === 0));
+  show(tree, 'space');
+  await eventually('on again', () => flowing(lamp) && picture(lamp).some(v => v > 0), 2000);
+});
+
+test('strings that do not fit the layout play what fits', async () => {
+  const short = await made(3).power();
+  const odd = await keep([{ driver: 'simulated', leds: 250 }, { driver: 'govee', address: short.address, leds: 50 }, { driver: 'simulated', leds: 10 }, { driver: 'nonsense' }],
+    { show: { id: 'candles', params: {}, start: now() }, pace: QUICK });
+  try {
+    await eventually('they play', () => odd.state().slice(0, 3).every(s => s.fps > 0) && flowing(short));
+    assert.deepEqual(odd.state().map(s => [s.leds, s.points]), [[250, 200], [50, 200], [10, 0], [0, 0]]);
+    assert.equal(picture(short).length, 150);
+    assert.deepEqual(odd.state().map(s => s.detail), ['', '', '', 'settings']);
+  } finally { await odd.close(); await short.power(false); }
+});

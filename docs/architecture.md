@@ -21,7 +21,7 @@ The map for everybody who changes the code. If the code and this page disagree, 
 Rules that hold everywhere:
 - No runtime dependencies. Node 22.15 or newer, ES modules, and what the browser has. Two exceptions are shipped as files: the 3D library and the fonts.
 - Code in `web/effects`, `web/trees` and `web/app/catalogue.js` runs in both the browser and Node: no `fs`, no `document`.
-- Nothing refers to a kind of lights by name outside `drivers/`.
+- Nothing refers to a kind of lights by name outside `drivers/`. One exception: taking over the settings of the program before 1.0, which knew one kind only.
 - Nothing assumes a number of strings or LEDs.
 - The page makes no request to any other machine.
 - The code reads well without explanation: short comments that say why, in plain English.
@@ -75,14 +75,14 @@ Everything playable has an id: a built-in effect (`candles`), a profile (`p-...`
 
 ## Driver: one kind of lights
 
-A file in `drivers/` with this default export:
+How to write one: [drivers.md](drivers.md). A file in `drivers/` with this default export:
 
 ```js
 export default {
   id: 'example',
   name: 'Example lights',
   settings: [{ key: 'address', label: 'IP address', required: true }],
-  async discover({ timeout }) { return [{ id, name, address, leds }]; },
+  async discover({ timeout, address }) { return [{ id, name, address, leds }]; },
   async open(config) { return string; },
 };
 ```
@@ -93,34 +93,85 @@ and the opened string:
 |---|---|
 | `leds` | how many LEDs it has |
 | `fps` | the most frames a second it can take |
-| `start()` | get ready to show frames; safe to call again |
+| `start()` | get ready to show frames; safe to call again, at any time |
 | `paint(frame)` | show a frame: a `Uint8Array` of `r, g, b` for each LED. Does not wait for the lights |
 | `stop()` | give the lights back to their own mode |
-| `health()` | resolves to `{ ok, detail }`; never throws |
+| `health({ timeout })` | resolves to `{ ok, detail }`; never throws. `ready: false` with it: the lights answer but do not show the frames, so `start()` is needed. `hold: true`: somebody else is using them, send nothing |
 | `close()` | free sockets and timers |
-| `correct(frame)` | optional: colour correction for this kind of LED |
+| `correct(frame)` | optional: colour correction for this kind of LED; returns a new frame |
+| `points()` | optional, for lights that know where their LEDs are: resolves to `[[x, y, z], ...]`. Not used yet |
+
+- `discover` with an `address` asks only there. `leds` is null if the lights do not say.
+- Two settings have a meaning for the core: `address`, and `id`. When a string stops answering, it is looked for with `discover` by its `id`, and its new `address` is kept. A string without an `id` gets the one `discover` tells for its address.
+- Every string is opened in two processes. The supervisor calls `discover` and `health`; the player calls `paint` and `stop`; both call `start` and `close`. So a driver may keep something shared for `discover` and `health` (a port only one process can listen on), and never needs to know why.
+- An entry with `raw: true` in `strings.json` gets its frames without `correct`, for measuring the LEDs with the levels pattern.
 
 The core keeps the pace, fades, brightness, retries and logging. A driver only speaks the language of its lights.
 
+## On the real tree
+
+`player/keeper.js` runs inside the server: one player process per string, and a watch over each string. `player/player.js` is told everything by the supervisor over their channel (its entry, the layout, the show, "start again"), so it reads no file but the effects. It ends when its server ends.
+
+- Every show has a start on a clock that never jumps and is the same for all processes of a computer (`player/clock.js`). That keeps the strings in step, also after a player is started again. The computer's own clock is read once, when the server starts.
+- A late frame is left out, never sent in a burst.
+- Strings are asked every 5 s. Without an answer the pauses are 1, 2, 4, 8, 10 s; after three questions the string counts as gone and is looked for. So the picture is back within 15 s after the string can answer again, also at a new address.
+- Lights off means black frames, not `stop()`: many lights show a colour of their own when left alone. `stop()` is for the end of the program.
+
 ## Data folder
 
-`data/`, or wherever `TREE_DATA` points. Only `server/store.js` reads and writes it: whole files, written beside and renamed, with the previous copy kept as `.bak`.
+`data/`, or wherever `TREE_DATA` points. Only `server/store.js` reads and writes it: whole files, written beside and renamed, with the previous copy kept as `.bak`. A file is made when there is something to keep; without `strings.json` the show plays on simulated strings. A damaged file is kept as `.damaged` and replaced by its `.bak`.
 
 | File | Holds |
 |---|---|
 | `strings.json` | the strings in order: `{ name, driver, ...the driver's settings }` |
-| `layout.json` | the layout, if scanned or set up |
-| `favourites.json` | favourite groups |
+| `layout.json` | the layout, if scanned or set up; otherwise `web/trees/living_room.js` is used |
+| `favourites.json` | favourite groups: `{ groups: [{ id, shows: [ids] }], rotate }`; the first group is "the favourites" |
 | `profiles.json`, `recipes.json` | own profiles and recipes |
 | `timetable.json` | time slots |
 | `settings.json` | brightness, language, flashing allowed, password hash |
 | `show.json` | what the tree shows: `{ id, params, since }` |
 | `effects/` | own code effects |
 | `clips/` | videos of own effects |
+| `scans/` | the videos of the phone scan and what was read from them |
 
 ## Connection: with a server or without
 
 The page never calls `fetch` for its data. `web/app/connection.js` returns an object with the same methods in two forms: one asks the server, the other keeps things in the browser's storage (the online demo, and working on effects). `connection.can` says what this form is able to do (`tree`, `setup`, `scan`, `timetable`, `clips`), and the page hides the rest.
+
+## Requests
+
+What the server answers. Bodies and answers are JSON; a refused request answers with a 4xx status and `{ error }`.
+
+| Request | Body | Answer |
+|---|---|---|
+| `GET /api/state` | | the state, below |
+| `POST /api/show` | `{ id, params }` | the state. `params` holds only what differs from the effect's own, and may be left out. The same `id` again changes the parameters where the effect is now, without starting it over: that is tuning. `{ id: null }` turns the lights off. An unknown `id` is refused with 400 |
+| `POST /api/favourite` | `{ id, on }` | the state |
+| `POST /api/rotate` | `{ on }` | the state. On: every 2-3 minutes another random favourite |
+| `POST /api/clip?id=...` | the recorded video | `{ ok: true }` |
+| `/api/scan/...` | | the phone scan: `views`, `upload`, `remove`, `solve`, `apply`, `forget` |
+| `GET /api/log` | | the recent log as plain text, for a bug report: no addresses, no device ids |
+
+```js
+{
+  version: '1.0.0',
+  show: { id: 'candles', params: {}, since: '2026-12-22T17:00:00.000Z' },   // id null: lights off
+  favourites: ['candles', 'aurora'],
+  rotate: true, next_s: 95,      // seconds until the next favourite; null when it does not rotate
+  players: true,                 // false: this server only shows pages (--no-players), and strings is empty
+  strings: [{
+    name: 'Lower string',        // '' if it has none; then it is called by its number
+    driver: 'simulated',
+    leds: 200, points: 200,      // LEDs on the string, and in the layout: if they differ, what fits is played
+    ok: true, detail: '',        // ok null: not asked yet. detail: why not, one of the words below
+    playing: true, fps: 30,      // frames a second just now; about 2 while the lights are off
+    late: 0,                     // frames left out because they would have been late
+    lost: 0, seen_s: 2,          // questions without an answer, and seconds since the last answer (null: never)
+  }],
+}
+```
+
+`detail` is `no answer`, `port taken` (another program on this computer is using these lights), `another string` (something else answers at its address), `settings` (the driver cannot use what is in `strings.json`), or a driver's own words.
 
 ## Panel
 

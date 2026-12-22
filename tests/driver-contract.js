@@ -1,0 +1,60 @@
+/* What every driver must do, whatever its lights: run a driver through this in
+ * tests/drivers.test.js. `config` is an entry of strings.json; `there` says
+ * whether something answers at its address during the test.
+ */
+import assert from 'node:assert/strict';
+import test from 'node:test';
+
+export function contract(driver, config, { there = true } = {}) {
+  test(`driver ${driver.id}`, async t => {
+    await t.test('says what it is and what it needs to know', () => {
+      assert.match(driver.id, /^[a-z0-9_]+$/);
+      assert.ok(driver.name);
+      for (const s of driver.settings) assert.ok(s.key && s.label, 'a setting has a key and a label');
+      for (const s of driver.settings) if (s.required) assert.ok(config[s.key], `${s.key} is required, so the test must give it`);
+    });
+
+    await t.test('looks for lights no longer than it is told', async () => {
+      const began = performance.now();
+      const found = await driver.discover({ timeout: 300, address: config.address });
+      assert.ok(performance.now() - began < 1500);
+      for (const f of found) assert.ok('id' in f && f.name && 'address' in f && 'leds' in f);
+    });
+
+    const string = await driver.open(config), frame = new Uint8Array(string.leds * 3);
+
+    await t.test('knows its length and speed', () => {
+      assert.ok(Number.isInteger(string.leds) && string.leds > 0);
+      assert.ok(string.fps > 0 && string.fps <= 120);
+    });
+
+    await t.test('takes frames without waiting for the lights', async () => {
+      await string.start();
+      await string.start();
+      const before = frame.fill(200).slice(), began = performance.now();
+      for (let i = 0; i < 30; i++) assert.equal(string.paint(frame), undefined, 'paint returns nothing, not a promise');
+      assert.ok(performance.now() - began < 300, '30 frames in under 0.3 s');
+      assert.deepEqual(frame, before, 'the frame is left as it was');
+      await new Promise(r => setTimeout(r, 100));      // so many at once may drown the next question
+    });
+
+    await t.test('corrects colours into a new frame, and black stays black', { skip: !string.correct && 'has no correction' }, () => {
+      frame.fill(100);
+      const out = string.correct(frame);
+      assert.ok(out instanceof Uint8Array && out !== frame);
+      assert.equal(out.length, frame.length);
+      assert.ok(frame.every(v => v === 100), 'the frame is left as it was');
+      assert.ok(string.correct(frame.fill(0)).every(v => v === 0));
+    });
+
+    await t.test('says how the lights are, and never throws', async () => {
+      const health = await string.health({ timeout: 300 });
+      assert.equal(typeof health.ok, 'boolean');
+      assert.equal(typeof health.detail, 'string');
+      assert.equal(health.ok, there);
+      if (!health.ok) assert.ok(health.detail, 'says why not');
+    });
+
+    await t.test('ends cleanly', async () => { await string.stop(); string.close(); });
+  });
+}

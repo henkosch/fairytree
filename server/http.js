@@ -1,6 +1,7 @@
 /* Small helpers for answering requests. */
 import fs from 'node:fs';
 import path from 'node:path';
+import { log } from './log.js';
 
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css', '.json': 'application/json',
   '.mp4': 'video/mp4', '.jpg': 'image/jpeg' };
@@ -11,10 +12,15 @@ export function send(res, status, body, type = 'application/json') {
 }
 
 /** Reads a small JSON body, then calls back with it (or {} if it is not JSON). */
-export function jsonBody(req, then) {
+export function jsonBody(req, res, then) {
   let body = '';
   req.on('data', d => { body += d; if (body.length > 10000) req.destroy(); });
-  req.on('end', () => { let v = {}; try { v = JSON.parse(body) || {}; } catch (e) { /* bad body */ } then(v); });
+  req.on('end', () => {
+    let v = {};
+    try { v = JSON.parse(body) || {}; } catch (e) { /* bad body */ }
+    // A setting that cannot be saved must not stop the tree.
+    try { then(v); } catch (e) { log('request failed:', e.message); send(res, 500, { error: 'failed' }); }
+  });
 }
 
 /** Videos need byte ranges, or iPhones will not play them. */
