@@ -307,6 +307,42 @@ test('switched on at night while the timetable has them off: dim, whatever the e
   }
 });
 
+test('switched on at night: what somebody set on purpose stays, also over off and on and a restart', () => {
+  const evening = [slot('evening', '18:00', { group: 'favourites' }), slot('off', '22:30')];
+  const night = () => { const tree = made({}, '2026-12-22T18:10'); tree.program.setTimetable({ slots: evening }); tree.goTo('2026-12-23T03:00'); assert.equal(tree.id(), null); return tree; };
+  const one = night();
+  one.program.switchOn();
+  assert.equal(one.lights.percent, 30);
+  one.program.setBrightness(100); one.program.switchOff(); one.program.switchOn();
+  assert.equal(one.lights.percent, 100);
+  const two = night();                                      // set while they are off
+  two.program.setBrightness(80); two.program.switchOn();
+  assert.equal(two.lights.percent, 80);
+  two.program.switchOff();
+  const three = made(two.files, '2026-12-23T03:05');
+  three.lights.percent = 80;
+  three.program.switchOn();
+  assert.equal(three.lights.percent, 80);
+  // The next night begins anew.
+  three.goTo('2026-12-24T03:00');
+  three.program.switchOn();
+  assert.equal(three.lights.percent, 30);
+});
+
+test('dark since the night: dim until the next slot with lights, and until 8:00 at most', () => {
+  const at620 = (dark, wake) => {
+    const tree = made({}, '2026-12-22T18:10');
+    tree.program.setTimetable({ slots: [slot('evening', '18:00', { group: 'favourites' }), ...dark.map((start, i) => slot('off' + i, start))] });
+    tree.goTo(wake); tree.program.switchOn();
+    return tree.lights.percent;
+  };
+  assert.equal(at620(['22:30'], '2026-12-23T06:20'), 30);
+  assert.equal(at620(['22:30'], '2026-12-23T07:59'), 30);
+  assert.equal(at620(['22:30'], '2026-12-23T08:00'), 100);
+  assert.equal(at620(['22:30', '06:30'], '2026-12-23T07:00'), 30, 'two dark slots in a row');
+  assert.equal(at620(['06:10'], '2026-12-23T07:00'), 100, 'dark only since the morning');
+});
+
 test('a slot waits for a profile that is just being measured', () => {
   const mine = flashes => setOwn({ profiles: [{ id: 'p-new', name: 'New', effect: 'snow', params: {}, ...(flashes !== undefined && { flashes }) }] });
   for (const flashes of [false, true]) {

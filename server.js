@@ -164,7 +164,7 @@ const API = {
   }),
   'POST lights': (req, res) => jsonBody(req, res, async ({ on, brightness, flashing: allowed }) => {
     if (brightness !== undefined && !isBrightness(brightness)) return send(res, 400, { error: 'brightness is 5 to 100' });
-    if (brightness !== undefined) lights.setBrightness(brightness);
+    if (brightness !== undefined) program.setBrightness(brightness);
     if (allowed !== undefined) {
       lights.setFlashing(!!allowed);
       log('flashing', allowed ? 'allowed' : 'never');

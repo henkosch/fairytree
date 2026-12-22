@@ -197,7 +197,7 @@ The core keeps the pace, fades, brightness, retries and logging. The brightness 
 - A slot with lights off leaves the brightness alone.
 - Changes by the timetable, between night effects and at 40% brightness or less take 15 s, all others 3.
 - While a measuring pattern is on, neither the timetable nor a rotation comes between, for an hour at most. The pattern of the phone scan ends after 45 minutes, also over a restart.
-- Switched on between 22:00 and 6:00 while the timetable has the lights off, the tree is at 40% at most.
+- Switched on at night while the timetable has the lights off, the tree is at 40% at most, unless somebody set the brightness since they went off. Night is from 22:00 to 6:00, and until 8:00 at most if it has been dark since then.
 - Lights off means black frames, not `stop()`: many lights show a colour of their own when left alone. `stop()` is for the end of the program.
 
 - Strings and layout can change while everything plays: `configure(strings)` and `setLayout(layout)` of the supervisor. A player changes over to other lights in place; lights that are not wanted any more get their own mode back.
@@ -213,7 +213,7 @@ The core keeps the pace, fades, brightness, retries and logging. The brightness 
 | `layout_before.json` | the one before it, for going back; `null` is the ready-made tree |
 | `favourites.json` | favourite groups: `{ groups: [{ id, name, shows: [ids] }], rotate, group }`; the first group is "the favourites", and `group` the one that takes turns if `rotate` is on. Three more are suggested once, made from the moods |
 | `profiles.json`, `recipes.json` | own profiles and recipes |
-| `timetable.json` | `{ on, slots }`, and what survives a restart in the middle of a slot: which one was put on last (`begun`), and whether somebody chose by hand since then (`hand`, `before`), whether the slot waits for a measurement (`missing`), and `seen`: the latest time that was right |
+| `timetable.json` | `{ on, slots }`, and what survives a restart in the middle of a slot: which one was put on last (`begun`), and whether somebody chose by hand since then (`hand`, `before`) or set the brightness (`bright`), whether the slot waits for a measurement (`missing`), and `seen`: the latest time that was right |
 | `settings.json` | `brightness`, `flashing` (false: never), `password` (its hash), and `names`: the tree's own names behind a reverse proxy (`TREE_NAMES` adds more) |
 | `show.json` | what the tree shows: `{ id, params, since }`, and `last`: what was on before the lights went off |
 | `flashing.json` | which effects flash on this tree: `{ tree, done, flashing }`, `tree` being a hash of the layout |

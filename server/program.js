@@ -23,7 +23,9 @@ const MEASURING_MS = 3600e3;         // a measuring pattern is left alone, but n
 /** A Raspberry Pi has no clock of its own: until the network tells it the time it
  * goes on from when it was switched off, or from 1970. */
 const EARLIEST = Date.UTC(2026, 11, 1), PATIENCE_S = 30 * 60;
-const NIGHT = { from: 22, to: 6, brightness: 30 };      // whoever switches the lights on then must not be dazzled
+/** Whoever switches the lights on then must not be dazzled. What was dark at night
+ * counts as night for a while longer: somebody may still be asleep. */
+const NIGHT = { from: 22, to: 6, longest: 8, brightness: 30 };
 
 /** `find` and `isMeasuring` are the catalogue's; `wall` and `clock` are the two clocks, so tests can bring their own. */
 export function openProgram({ store, show, book, lights, find, isMeasuring = () => false, wall = Date.now, clock = now }) {
@@ -33,6 +35,7 @@ export function openProgram({ store, show, book, lights, find, isMeasuring = () 
   let hand = kept.hand || null;      // who chose since then: null the slot, 'show' somebody, 'turns' somebody chose a group
   let before = kept.before || null;  // the same from before the lights were switched off by hand
   let seen = kept.seen || 0;         // the latest time that was right
+  let bright = !!kept.bright;        // whether somebody set the brightness since then
   let missing = !!kept.missing;      // what the slot asks for was not measured yet: it comes as soon as it is
   let stopped = null;                // the show that was taken off because it flashes, until somebody chooses
   /** Whether to believe the clock. After a start not while it is behind what we
@@ -46,7 +49,7 @@ export function openProgram({ store, show, book, lights, find, isMeasuring = () 
   function save() {
     if (trusted()) seen = wall();
     // A full disk must not stop the tree.
-    try { store.write('timetable', { on, slots, begun, hand, before, seen, missing }); } catch (e) { log('timetable.json not saved:', e.message); }
+    try { store.write('timetable', { on, slots, begun, hand, before, seen, missing, bright }); } catch (e) { log('timetable.json not saved:', e.message); }
   }
   /** The slot of this moment, null if there is none or nobody knows the time. */
   const current = () => (on && trusted() ? slotAt(slots, wall()) : null);
@@ -95,7 +98,7 @@ export function openProgram({ store, show, book, lights, find, isMeasuring = () 
   }
   function begin({ slot, at }, fade_s = SOFT_S) {
     const { play, brightness } = slot;
-    begun = { at, slot }; hand = null; missing = !!play && !(play.show ? playable(play.show) : poolOf(play.group).length) && unproved(play);
+    begun = { at, slot }; hand = null; bright = false; missing = !!play && !(play.show ? playable(play.show) : poolOf(play.group).length) && unproved(play);
     save();
     log('timetable', slot.start, play === null ? 'lights off' : `${play.group || play.show} ${brightness}%`);
     // Lights off says nothing about the brightness: whoever switches them on at night wants what was before.
@@ -146,11 +149,19 @@ export function openProgram({ store, show, book, lights, find, isMeasuring = () 
   tick(0);                           // what is due now is on from the first moment: no evening show at night
   const timer = setInterval(() => tick(), 2000);
 
+  /** For a slot with lights off: is it night, or has it been dark since the night? */
+  function isNightNow() {
+    const hour = new Date(wall()).getHours();
+    if (hour >= NIGHT.from || hour < NIGHT.to) return true;
+    // Several slots in a row may have the lights off.
+    let since = begun.at;
+    for (let s; begun.at - since < 12 * 3600e3 && (s = slotAt(slots, since - 1)) && !s.slot.play;) since = s.at;
+    return hour < NIGHT.longest && since < new Date(wall()).setHours(NIGHT.to, 0, 0, 0);
+  }
   /** At night, when the timetable has the lights off, the brightness may still be
    * that of the evening. Whoever switches them on gets the dim one of the night. */
   function gently() {
-    const hour = new Date(wall()).getHours();
-    if (!begun || begun.slot.play || !trusted() || (hour < NIGHT.from && hour >= NIGHT.to) || lights.brightness() <= DIM) return;
+    if (!begun || begun.slot.play || bright || !trusted() || !isNightNow() || lights.brightness() <= DIM) return;
     const dim = slots.filter(s => s.play && s.brightness <= DIM).map(s => s.brightness);
     lights.setBrightness(dim.length ? Math.max(...dim) : NIGHT.brightness, 0);
   }
@@ -183,6 +194,11 @@ export function openProgram({ store, show, book, lights, find, isMeasuring = () 
       show.set(id, params);
       if (!tuning && hand !== 'turns') byHand('show');
       later();
+    },
+    /** What somebody sets on purpose stays, also over off and on. */
+    setBrightness(percent) {
+      lights.setBrightness(percent);
+      if (begun && !bright) { bright = true; save(); }
     },
     switchOff() {
       if (show.get().id === null) return;
