@@ -66,8 +66,9 @@ test('the frame has its own policy, and the server adds the rest', async () => {
 test('the frame passes on one answer to each question, and ends a worker that says more', async () => {
   const [, script] = /<script>([^]*)<\/script>/.exec(await read('app/sandbox/frame.html')), parent = {}, listeners = [];
   let worker = null;
-  const world = { parent, addEventListener: (type, f) => listeners.push(f), URL: Object.assign(class extends URL {}, { createObjectURL: () => 'blob:x' }), Blob: class { }, ArrayBuffer, JSON, Object,
+  const world = { origin: 'null', parent, addEventListener: (type, f) => listeners.push(f), URL: Object.assign(class extends URL {}, { createObjectURL: () => 'blob:x' }), Blob: class { }, ArrayBuffer, JSON, Object,
     Worker: class { constructor() { worker = this; this.got = []; } postMessage(m) { this.got.push(m); } terminate() { this.ended = true; } } };
+  world.self = world;
   vm.runInNewContext(script, world);
   const port = { said: [], postMessage(m) { this.said.push(m); } };
   listeners[0]({ source: {}, ports: [port] });
@@ -85,6 +86,17 @@ test('the frame passes on one answer to each question, and ends a worker that sa
     port.onmessage({ data: { files: [], code: '', helpers: 'h', draw: 'd', check: 'c', question: { bytes: 6 } } });
     worker.onmessage({ data: bad });
     assert.deepEqual([port.said.at(-1).problem, worker.ended], ['{"reason":"rules"}', true]);
+  }
+});
+
+test('in a frame that belongs to a website the file does nothing', async () => {
+  const [, script] = /<script>([^]*)<\/script>/.exec(await read('app/sandbox/frame.html')), parent = {}, port = { postMessage: () => assert.fail() };
+  for (const origin of ['https://henkosch.github.io', 'http://localhost:8765', undefined]) {
+    const listeners = [], world = { origin, parent, addEventListener: (type, f) => listeners.push(f) };
+    world.self = world;
+    vm.runInNewContext(script, world);
+    for (const listen of listeners) listen({ source: parent, ports: [port] });
+    assert.equal(port.onmessage, undefined, String(origin));
   }
 });
 

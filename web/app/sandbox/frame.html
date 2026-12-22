@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Q3c1i68HpZR/jDoDA0wxAxh1KD9NqXsGOBmKmOZQdig=' blob:; worker-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-KVpPuocbBPwkX3cHKq2VN4YtmOJEY1fOPS/kSyya9gE=' blob:; worker-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Where the code of the effect editor runs</title>
 <script>
 /* Code that somebody typed, or got from a stranger, runs in here and nowhere
@@ -17,13 +17,17 @@
  * It can only answer questions, one answer for each: with a text of limited
  * length, or with exactly as many bytes of colours as were asked for. The page
  * trusts none of them (answers.js). Everything comes through one port.
+ *
+ * All of this only holds in a frame that belongs to no website. Any page can
+ * open this file in another one, and then code would run as if it were ours. So
+ * without that wall it does nothing at all.
  */
 'use strict';
 const LONGEST = 20000;
 let port = null, worker = null, asked = null, code = '';
 
 addEventListener('message', e => {
-  if (port || e.source !== parent || !e.ports[0]) return;
+  if (self.origin !== 'null' || port || e.source !== parent || !e.ports[0]) return;
   port = e.ports[0];
   port.onmessage = ({ data }) => { if (data.files) begin(data); ask(data.question); };
 });

@@ -30,16 +30,19 @@ const NAMES = Object.values(HELPERS).flat().map(nameOf);
 const TABS = ['lessons', 'examples', 'helpers', 'settings', 'check', 'files'];
 const TYPING_MS = 500, KEEPING_MS = 400;
 
-/** What was worked on when the editor was closed: { work, tab, lesson }. `work` is { key, name, text, mine }. */
+/** What was worked on when the editor was closed, also when only another tree or language was chosen:
+ * { work, tab, lesson, good, editing, language, seconds }; `good` is the last text that worked. `work` is { key, name, text, mine }. */
 let left = null, received = null;
 /** A link brought a program: it is there when the editor opens. */
 export function receive(word) { received = word; }
 
 export function open(box, { connection, view, page, t }) {
+  const before = left;
   let work = left?.work ?? null, tab = left?.tab ?? 'lessons', lesson = left?.lesson ?? 0;
   let editor = null, source = null, layout = null, leds = [], closed = false;
   let live = null;                 // what is on the screen: { text, box, stream, made, tuned }
   let trying = null, turn = 0;     // the box of a newer version that has to show first what it can do
+  let lastGood = before?.good ?? null;     // the last text of this work that worked
   let trouble = null;              // the mistake that is shown: { line, column, said, fix }
   let checked = null, checking = null;
 
@@ -71,9 +74,9 @@ export function open(box, { connection, view, page, t }) {
     view.play(dark, {}, { at: 0, blend: 0.3 }); page.borrow(guest);
   }
   /** Tries the text as it is now. If it is good it takes the place of the one on the screen, which otherwise goes on. */
-  async function run({ again = false } = {}) {
+  async function run({ again = false, from = 0, text = work.text } = {}) {
     clearTimeout(soon);
-    const mine = ++turn, { text } = work, at = again || !live ? 0 : Math.max(0, Math.floor(view.seconds() * FPS));
+    const mine = ++turn, at = again || !live ? Math.floor(from * FPS) : Math.max(0, Math.floor(view.seconds() * FPS));
     trying?.close();
     const one = trying = openBox(text, layout, { leds });
     starting(work.key);
@@ -93,7 +96,7 @@ export function open(box, { connection, view, page, t }) {
     if (mine !== turn || closed) return one.close();
     trying = null; wentWell();
     const old = live, stream = streamOf(one, {}, (problem, over) => { if (live?.box === one) fail({ problem }, text, Math.floor(view.seconds() * FPS), over); });
-    live = { text, box: one, stream, made, tuned: {} };
+    live = { text, box: one, stream, made, tuned: {} }; lastGood = text;
     page.borrow(guest);
     view.play(stream.effect, {}, { at: at / FPS, blend: 0.3 });
     old?.box.close();
@@ -127,7 +130,7 @@ export function open(box, { connection, view, page, t }) {
   function begin(next) {
     keepNow();
     work = { key: newKey(), mine: true, ...next };
-    trouble = null;
+    trouble = lastGood = null; damaged.hidden = true;
     editor.open(work.text); editor.mark(null);
     nameField.value = work.name;
     stop(); say('');
@@ -168,7 +171,7 @@ export function open(box, { connection, view, page, t }) {
   const note = el('p', { className: 'code-note' });
   note.setAttribute('role', 'status');
   const lineButton = button('', () => editor.show(trouble.line)), fixButton = button('', () => { const change = source.importing(work.text, [trouble.fix]); if (change) editor.change(change); });
-  const stranger = el('div', { className: 'away', hidden: true }), said = el('div', { className: 'code-said' }, note, lineButton, fixButton);
+  const stranger = el('div', { className: 'away', hidden: true }), damaged = el('div', { className: 'away', hidden: true }), said = el('div', { className: 'code-said' }, note, lineButton, fixButton);
   function say(text) { note.textContent = text; }
   const tell = key => say(t(key));
 
@@ -179,7 +182,7 @@ export function open(box, { connection, view, page, t }) {
   const undo = iconButton('undo', t('lab.undo'), () => editor.undo()), redo = iconButton('redo', t('lab.redo'), () => editor.redo()), search = iconButton('find', t('code.find'), () => editor.find());
   const field = el('div', { className: 'code-field' }, el('p', { className: 'note' }, t('code.loading')));
   const bar = el('div', { className: 'code-bar' }, runButton, nameField, undo, redo, search);
-  const head = el('div', { className: 'code-head' }, bar, said), main = el('div', { className: 'code-main' }, head, stranger, field);
+  const head = el('div', { className: 'code-head' }, bar, said), main = el('div', { className: 'code-main' }, head, damaged, stranger, field);
   function drawBar() {
     const can = editor?.can() ?? {};
     undo.disabled = !can.undo; redo.disabled = !can.redo; search.disabled = runButton.disabled = !editor;
@@ -189,6 +192,7 @@ export function open(box, { connection, view, page, t }) {
     stranger.hidden = !work || work.mine;
   }
   stranger.append(el('p', {}, t('code.stranger')));
+  damaged.append(el('p', {}, t('code.link_damaged')));
 
   // ------------------------------------------------------------ beside it: the tabs
   const panel = el('div', { className: 'code-panel' }), tabs = el('div', { className: 'code-tabs' }, ...TABS.map(name => el('button', { type: 'button', value: name, textContent: t(`code.tabs.${name}`), onclick: () => { tab = name; drawTab(); } })));
@@ -227,7 +231,7 @@ export function open(box, { connection, view, page, t }) {
       return [el('div', { className: 'row' }, button(t('code.save_file'), saveFile), button(t('code.open_file'), openFile), button(t('code.share'), async () => { const url = await link(); if (url) page.share(url, work.name); })),
         el('p', { className: 'note' }, t('code.kept_note')),
         el('h3', {}, t('code.to_tree')), el('p', {}, t('code.to_tree_text', { file: fileName(work.name) }), ' ', el('a', { href: `https://github.com/henkosch/magic-fairy-tree/blob/main/docs/effects${language() === 'hu' ? '.hu' : ''}.md`, target: '_blank', rel: 'noopener' }, t('code.to_tree_more'))),
-        el('h3', {}, t('code.mine')), ...(mine.length ? [el('div', { className: 'code-list' }, ...mine.map(w => el('div', { className: 'item' }, el('b', {}, w.name || t('code.unnamed')), el('div', { className: 'row' }, button(t('code.go_on'), () => { keepNow(); resume(w); }), careful(t('code.remove'), t('code.sure'), () => { dropWork(w.key); drawTab(); })))))] : [el('p', { className: 'note' }, t('code.none'))])];
+        el('h3', {}, t('code.mine')), ...(mine.length ? [el('div', { className: 'code-list' }, ...mine.map(w => el('div', { className: 'item' }, el('b', {}, w.name || t('code.unnamed')), el('div', { className: 'row' }, button(t('code.go_on'), () => { keepNow(); lastGood = null; resume(w); }), careful(t('code.remove'), t('code.sure'), () => { dropWork(w.key); drawTab(); })))))] : [el('p', { className: 'note' }, t('code.none'))])];
     },
   };
   function drawTab() {
@@ -246,19 +250,21 @@ export function open(box, { connection, view, page, t }) {
   }
 
   // ------------------------------------------------------------- tuning it
-  let writing = 0;
+  let writing = 0, write = () => {};
   /** At once on the screen, and a moment later in the text: what the sliders say is what the file says. */
   function tune(tuned) {
     live.tuned = tuned; live.stream.tune(tuned);
     clearTimeout(writing);
     const { made, text } = live;
-    writing = setTimeout(() => {
-      if (closed || live?.text !== text || work.text !== text) return;
+    write = () => {
+      clearTimeout(writing); write = () => {};
+      if (live?.text !== text || work.text !== text) return;
       const changes = source.settingsInto(work.text, { ...made.defaults, ...tuned });
       if (!changes.length) return;
       editor.change(changes, { silent: true });
-      work.text = live.text = editor.text(); keep(); drawBar();
-    }, 300);
+      work.text = live.text = lastGood = editor.text(); keep(); drawBar();
+    };
+    writing = setTimeout(() => write(), 300);
   }
 
   // ----------------------------------------------------------- measuring it
@@ -283,11 +289,16 @@ export function open(box, { connection, view, page, t }) {
     const end = from + name.length + (change && change.from <= from ? change.insert.length - (change.to - change.from) : 0);
     editor.change([], { select: { from: end, to: end } });
   } }));
-  function resume(w) {
+  /** What was on the screen before goes on, even if the text has a mistake by now. */
+  async function comeBack(from) {
+    if (lastGood && lastGood !== work.text) { const mine = work; await run({ again: true, from, text: lastGood }); if (closed || work !== mine) return; }
+    run({ from });
+  }
+  function resume(w, { from, inPlace } = {}) {
     work = w; trouble = null;
-    editor.open(work.text); editor.mark(null); nameField.value = work.name;
+    if (!inPlace) editor.open(work.text); editor.mark(null); nameField.value = work.name;
     stop(); say('');
-    if (!work.mine) { /* first it has to be read */ } else if (endedBadly(work.key)) tell('code.ended_badly'); else run({ again: true });
+    if (!work.mine) { /* first it has to be read */ } else if (endedBadly(work.key)) tell('code.ended_badly'); else comeBack(from);
     drawBar(); drawTab();
   }
   async function start() {
@@ -298,12 +309,13 @@ export function open(box, { connection, view, page, t }) {
     const phrases = Object.fromEntries(['Find', 'Replace', 'next', 'previous', 'all', 'match case', 'regexp', 'by word', 'replace', 'replace all', 'close', 'current match', 'on line', 'replaced $ matches', 'replaced match on line $', 'Completions', 'Diagnostics', 'No diagnostics', 'Control character'].map(said => [said, t(`code.editor.${said.replace(/ \$|\$ /g, '').replace(/\W/g, '_').toLowerCase()}`)]));
     const host = el('div', { className: 'code-host' });
     field.replaceChildren(host);
-    editor = editing.createEditor(host, { text: '', label: t('code.field'), phrases, changed: typed, complete: suggestions, covered });
-    if (word && text === null) tell('code.link_damaged');
+    const was = before?.language === language() && before.editing?.doc.toString() === work?.text ? before.editing : undefined;
+    editor = editing.createEditor(host, { text: '', was, label: t('code.field'), phrases, changed: typed, complete: suggestions, covered });
     if (text) begin({ name: t('code.from_link'), text, mine: false });
-    else if (work) resume(work);
+    else if (work) resume(work, { from: before?.seconds, inPlace: !!was });
     else if (works().length) { tab = 'files'; resume(works()[0]); }
     else await example('effects/lessons/1.js', t('code.lesson_name', { n: 1 }));
+    damaged.hidden = !word || text !== null;          // stays until something else is begun
   }
   const keys = e => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && editor) { e.preventDefault(); e.stopPropagation(); runButton.click(); } };
   box.addEventListener('keydown', keys, true);
@@ -314,12 +326,13 @@ export function open(box, { connection, view, page, t }) {
   start().catch(e => { console.error(e); field.replaceChildren(el('p', { className: 'note wrong' }, t('code.not_loaded'))); });
 
   return () => {
+    write();
     closed = true; turn++; keepNow(); clearTimeout(soon); clearTimeout(writing);
     removeEventListener('pagehide', keepNow); unlisten();
     trying?.close(); live?.box.close(); checking?.close();
     wentWell();
-    if (work) left = { work, tab, lesson };
+    if (work) left = { work, tab, lesson, good: lastGood, editing: editor?.close() ?? before?.editing, language: language(), seconds: live ? view.seconds() : before?.seconds ?? 0 };
     page.borrow(null);
-    editor?.close(); style.remove();
+    style.remove();
   };
 }
