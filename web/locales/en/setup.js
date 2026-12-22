@@ -31,6 +31,7 @@ export default {
   by_hand: 'Add by address',
   kind: 'Kind',
   simulated: 'No lights yet, only simulated',
+  simulated_kind: 'Simulated string',
   address: 'IP address',
   leds: 'Number of LEDs',
   asking: 'Asking there…',
@@ -58,5 +59,9 @@ export default {
   done: 'Done, play!',
   saving: 'One moment…',
   leds_missing: 'How many LEDs does this string have? It did not say.',
-  refused: '{name} does not work like this: {reason}',
+  wrong: 'The program cannot use this string as it is. Remove it and add it again.',
+  wrong_address: 'That is no IP address. It looks like 192.0.2.7.',
+  wrong_leds: 'This kind of string cannot have that many LEDs. Look at the number again.',
+  not_measured: 'This one was not measured, so its place on the tree is only guessed. Measure the tree again to put it right.',
+  changed: 'Somebody else has changed the strings in the meantime. This is how they are now; make your changes again if you still want them.',
 };

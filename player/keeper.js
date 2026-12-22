@@ -107,7 +107,8 @@ export async function keep(configs, { layout = null, show, save = () => {}, pace
   /** The lights come first: a full disk only means that it is tried again later. */
   let unsaved = false;
   function saveConfigs() {
-    try { save(strings.map(s => s.config)); unsaved = false; }
+    // What was just set up counts, not the lights it is taking the place of.
+    try { save(strings.map(s => s.next?.config ?? s.config)); unsaved = false; }
     catch (e) { if (!unsaved) log('strings.json not saved:', e.message); unsaved = true; }
   }
   /** What the lights gave us and only one process can hold goes on to the player. */
@@ -171,15 +172,16 @@ export async function keep(configs, { layout = null, show, save = () => {}, pace
       if (who === 'unknown' && s.config.id && ++s.doubts < LOST_AFTER) { if (!s.known) return 'trouble'; }
       else { s.known = true; s.doubts = 0; s.asked = 0; }
     }
-    const returned = s.ok === false;
-    if (s.ok !== true) say(s, returned ? 'back' : 'answering');
+    const returned = s.ok === false, newly = s.ok !== true;
+    if (newly) say(s, returned ? 'back' : 'answering');
     s.ok = true; s.detail = health.detail || ''; s.seen = now();
     hold(s, false);
     if (health.session !== undefined) share(s, health.session);
     // A player gets its lights ready itself when it begins, so this is only for one
     // that plays. Twice in a row, so one odd answer does not blank it.
     s.idle = health.ready === false && s.stats.fps > 0 ? s.idle + 1 : 0;
-    if (!s.idle) return 'well';
+    // Did our first picture arrive? Better asked soon than at the usual pace.
+    if (!s.idle) return newly ? 'there' : 'well';
     if (s.idle >= 2 || returned) {
       s.idle = 0;
       say(s, 'does not show our picture, starting it again');
@@ -246,8 +248,12 @@ export async function keep(configs, { layout = null, show, save = () => {}, pace
       for (const s of strings.slice(old.length)) s.watching = watch(s);
       await Promise.all([...changed, ...gone]);
     },
-    /** Lets a string blink for a few seconds, so its owner sees which one it is. */
-    blink(i) { tell(strings[i], { blink: true }); },
+    /** Lets a string blink for a few seconds, so its owner sees which one it is. False if it does not answer. */
+    async blink(i) {
+      const s = strings[i], health = await s.light?.health({ timeout: 1000 * pace.answer });
+      if (health?.ok) tell(s, { blink: true });
+      return !!health?.ok;
+    },
     /** The players' process ids; null for one that is just being started again. */
     players: () => strings.map(s => s.player?.pid ?? null),
     /** For the page. */
@@ -255,7 +261,7 @@ export async function keep(configs, { layout = null, show, save = () => {}, pace
       name: s.config.name || '', driver: s.config.driver,
       leds: s.light?.leds ?? s.config.leds ?? 0, points: s.stats.points,
       ok: s.ok, detail: s.detail,
-      playing: s.ok === true && s.stats.fps > 0, fps: s.stats.fps, late: s.stats.late,
+      playing: s.ok === true && s.stats.fps > 0 && s.stats.points > 0, fps: s.stats.fps, late: s.stats.late,
       lost: s.lost, seen_s: s.seen === null ? null : Math.round(now() - s.seen),
     })),
     /** Gives the lights back and ends the players. */

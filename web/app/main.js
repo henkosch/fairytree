@@ -60,7 +60,7 @@ async function tellTree() {
 }
 /** A card was tapped: with the colours this browser last gave it. */
 function choose(id) {
-  if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+  if (location.hash) history.replaceState(history.state, '', location.pathname + location.search);
   setHere(id, memory.get('tuned')[id], { at: here.id === id ? undefined : 0 });
   tellTree();
 }
@@ -74,7 +74,7 @@ function change(params) {
 }
 /** For the panels: what plays, and ways to change it. */
 const page = {
-  current: () => here, change, leave: () => closeTool(), title: id => titleOf(id), play: (id, params) => { setHere(id, params, {}); tellTree(); },
+  current: () => here, change, leave: () => leaveTool(), title: id => titleOf(id), play: (id, params) => { setHere(id, params, {}); tellTree(); },
   /** tell(show) whenever something else plays, or it was tuned from elsewhere. Returns a function that ends it. */
   watch(tell) { watchers.add(tell); return () => watchers.delete(tell); },
 };
@@ -140,6 +140,8 @@ function write() {
 }
 
 // ---------------------------------------------- beside the tree: cards or a tool
+// An open tool is a step in the browser's history, so "back" on a phone closes it
+// instead of leaving the page.
 let tool = null, scrolled = 0;           // the open tool: { module, close }
 const scroller = () => (getComputedStyle($('side')).overflowY === 'auto' ? $('side') : document.scrollingElement);
 function openTool(module) {
@@ -152,7 +154,10 @@ function openTool(module) {
   $('tune').setAttribute('aria-pressed', module === tuning);
   scroller().scrollTop = 0;
   $('toolTitle').focus({ preventScroll: true });
+  if (!history.state?.tool) history.pushState({ tool: true }, '');
 }
+/** Closes it the way the browser's "back" would. */
+function leaveTool() { if (history.state?.tool) history.back(); else closeTool(); }
 function closeTool() {
   if (!tool) return;
   tool.close?.(); tool = null;
@@ -249,10 +254,12 @@ function wire() {
   document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) full(false); });
   document.addEventListener('keydown', e => {
     if (e.key !== 'Escape') return;
-    if (!$('menu').hidden) { toggleMenu(false); $('menuButton').focus(); } else if (document.body.classList.contains('full')) full(false); else if (tool) { closeTool(); $('tune').focus(); }
+    if (!$('menu').hidden) { toggleMenu(false); $('menuButton').focus(); } else if (document.body.classList.contains('full')) full(false); else if (tool) leaveTool();
   });
-  $('tune').onclick = () => (tool?.module === tuning ? closeTool() : openTool(tuning));
-  $('toolBack').onclick = () => { closeTool(); $('tune').focus({ preventScroll: true }); };
+  $('tune').onclick = () => (tool?.module === tuning ? leaveTool() : openTool(tuning));
+  $('toolBack').onclick = leaveTool;
+  addEventListener('popstate', () => { if (tool && !history.state?.tool) { closeTool(); $('tune').focus({ preventScroll: true }); } });
+  if (history.state?.tool) history.replaceState(null, '');       // loaded again: nothing is open now
   $('share').onclick = share;
   $('offerYes').onclick = async () => openTool(await panels.load({ id: 'setup' }, i18n.need));
   $('offerLater').onclick = () => { memory.set({ setupLater: true }); redraw(); };

@@ -31,11 +31,12 @@ export default {
   by_hand: 'Hozzáadás cím alapján',
   kind: 'Fajta',
   simulated: 'Még nincs füzérem, legyen szimulált',
+  simulated_kind: 'Szimulált füzér',
   address: 'IP-cím',
   leds: 'Hány égő van rajta?',
   asking: 'Megkérdezem…',
   twice: 'Ez már rajta van a listán.',
-  silent: 'A(z) {address} címen most senki nem válaszol. Azért felvettem a listára, és játszani kezd, amint válaszol.',
+  silent: 'A(z) {address} címen most senki nem válaszol. Azért felvettem a listára, és világítani kezd, amint válaszol.',
 
   wound: '2. Hogyan vannak feltekerve?',
   wound_note: 'Az effekteknek tudniuk kell, melyik égő hol van. Elég nagyjából. A 3D-s fán egy fény fut végig minden füzéren, az első, fehér égőtől az utolsóig.',
@@ -55,8 +56,12 @@ export default {
   measured: 'A fádat telefonnal mérték fel, ez minden itteni válasznál pontosabb. Csak akkor válaszolj a kérdésekre, vagy mérd fel újra, ha azóta újratekerted a füzéreket.',
   wind_again: 'Újratekertem őket',
 
-  done: 'Kész, játsszon!',
+  done: 'Kész, indulhat!',
   saving: 'Egy pillanat…',
   leds_missing: 'Hány égő van ezen a füzéren? Nem árulta el magáról.',
-  refused: '{name}: így nem fog működni ({reason})',
+  wrong: 'A program így nem tudja használni ezt a füzért. Töröld, és add hozzá újra.',
+  wrong_address: 'Ez nem IP-cím. Ilyesminek kell lennie: 192.0.2.7.',
+  wrong_leds: 'Ezen a fajtán nem lehet ennyi égő. Nézd meg újra a számot.',
+  not_measured: 'Ezt a füzért még nem mérted fel, ezért csak tippelni lehet, hol van a fán. Ha újra felméred a fát, a helyére kerül.',
+  changed: 'Közben valaki más is módosította a füzéreket. Most így állnak; ha még kell, változtasd meg őket újra.',
 };

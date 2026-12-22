@@ -24,6 +24,7 @@ import { openFavourites } from './server/favourites.js';
 import { HEADERS, refusal } from './server/guard.js';
 import { failed, send, sendFile, jsonBody } from './server/http.js';
 import { hide, log, logTo, recentLog } from './server/log.js';
+import { layoutFor } from './server/places.js';
 import { openScan } from './server/scan.js';
 import { openSetup } from './server/setup.js';
 import { openShow } from './server/show.js';
@@ -61,16 +62,19 @@ const state = () => ({
   strings: tree ? tree.state() : [], clips: ownClips(),
 });
 
-const scan = openScan(store, layout => { store.write('layout', layout); tree?.setLayout(layout); });
+/** What the tree and the page are drawn on. */
+const layoutNow = () => layoutFor(store.read('layout'), configs);
+const scan = openScan(store, layout => { store.write('layout', layout); tree?.setLayout(layoutNow()); });
 
 const setup = await openSetup({
   strings: () => (setUp ? configs : []), layout: () => store.read('layout'), tree: () => tree,
   async apply(strings, layout) {
     store.write('strings', strings);
-    if (layout) { store.write('layout', layout); tree.setLayout(layout); }
+    if (layout) store.write('layout', layout);
     setUp = strings.length > 0;
     configs = setUp ? strings : simulated();
     keepPrivate();
+    tree.setLayout(layoutNow());
     await tree.configure(configs);
   },
 });
@@ -85,7 +89,7 @@ const FILE_NAME = /^[\w-]+$/;
 /** What the page can ask: path, method, answer. Bodies are small JSON. */
 const API = {
   'GET state': (req, res) => send(res, 200, state()),
-  'GET layout': (req, res) => send(res, 200, JSON.stringify(store.read('layout'))),
+  'GET layout': (req, res) => send(res, 200, JSON.stringify(layoutNow())),
   'GET log': (req, res) => send(res, 200, `version ${VERSION}, Node ${process.version}, ${os.type()} ${os.release()} ${os.arch()}\n\n${recentLog()}`, 'text/plain; charset=utf-8'),
   'POST show': (req, res) => jsonBody(req, res, ({ id, params = {} }) => {
     if (id !== null && !isEffect(id)) return send(res, 400, { error: 'unknown effect' });
@@ -185,7 +189,7 @@ server.listen(Number(options.port), '0.0.0.0', async () => {
   log('open', ['localhost', ...ips].map(ip => `http://${ip}:${server.address().port}`).join('  '));
   if (!PLAYERS) return log('pages only, the tree is not played from here');
   tree = await keep(configs, {
-    layout: store.read('layout'), show: show.forPlayers(),
+    layout: layoutNow(), show: show.forPlayers(),
     save: changed => { configs = changed; keepPrivate(); store.write('strings', changed); },
   });
   show.onChange(() => tree.setShow(show.forPlayers()));
