@@ -106,7 +106,12 @@ export function open(box, { connection, view, page, t, wish }) {
     if (change) { editor.change(change, { silent: true }); work.text = editor.text(); if (isLive) live.text = lastGood = work.text; }
     keepSoon(); drawBar(); page.borrow(guest);
   }
-  const guest = { name: () => work.name || t('code.unnamed'), link, tune() { tab = 'settings'; drawTab(); if (narrow()) side.scrollIntoView({ block: 'start' }); } };
+  const guest = {
+    name: () => work.name || t('code.unnamed'), link,
+    // For going back to it, and from there to here again (../playing.js). The steps of the tutorial are one.
+    step: () => (live ? { work: work.lesson ? 'lessons' : work.key, lesson: !!work.lesson, name: work.name, text: live.text } : null),
+    again() { page.borrow(guest); if (live) view.play(live.stream.effect, {}, { at: view.seconds(), blend: 0.3 }); else run(); },
+    tune() { tab = 'settings'; drawTab(); if (narrow()) side.scrollIntoView({ block: 'start' }); } };
   function stop() {
     turn++; clearTimeout(soon);
     trying?.close(); live?.box.close(); trying = live = null;

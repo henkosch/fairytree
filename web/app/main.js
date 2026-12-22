@@ -23,6 +23,7 @@ import * as i18n from './i18n.js';
 import { entryOf, openMine } from './mine.js';
 import * as panels from './panels.js';
 import { openTrail } from './trail.js';
+import { openPlaying } from './playing.js';
 
 const { t } = i18n;
 const $ = id => document.getElementById(id);
@@ -56,6 +57,8 @@ let fine = OFF;                  // the last of them that went on the screen
 let choice = 0;                  // counts what is chosen here: a newer one wins over one that is still being measured
 let onlyHere = false;            // whether the real tree is left alone
 let guest = null;                // what a tool plays on this screen only, instead of `here`: { name(), link(), tune() }
+let aside = null;                // the tool whose program made room for something else, but is still open
+let playing = null;              // the buttons back and forward, and who takes turns (playing.js)
 let filming = null;              // ends the film when aborted
 let cards = null, lights = null; // what stands beside the tree, once its texts are there
 const watchers = new Set(), listeners = new Set();
@@ -80,8 +83,14 @@ function setHere(id, params, options, why) {
   if (id !== here.id) filmDone();
   here = show;
   playHere(options);
+  if (!guest) playing?.note();
   for (const tell of watchers) tell(here, why);
   redraw();
+}
+/** What a tool plays on the screen makes room for something that is chosen. */
+function leaveGuest() {
+  if (guest?.passing) guest.close(); else aside = guest ?? aside;
+  guest = null;
 }
 /** Whether a show may be played: when nothing may flash, what nobody has measured yet is measured first. */
 async function mayPlay(show) {
@@ -99,6 +108,7 @@ async function attempt(id, params, options, then = tellTree) {
   if (!show) return false;
   if (state?.flashing === false && !await mayPlay(show)) { if (mine === choice) refuse(); return false; }
   if (mine !== choice) return false;
+  leaveGuest();
   setHere(id, params, options); say(''); then();
   return true;
 }
@@ -127,14 +137,14 @@ async function stopFlashing() {
   if (!treePlays()) await tellTree();
   refuse();
 }
-async function tellTree() {
+async function tellTree(how) {
   const { id, params } = here;
   try {
     // On the way to another tree it is for that one.
     // Then its own picture is on the way, too.
     const { going } = way, to = going ? await way.there() : connection;
     if ((onlyHere || (!going && !ownPicture())) && to.can.tree) return;
-    await to.show(id, params); say('');
+    await to.show(id, params, how); say('');
   } catch (e) { if (e.reason === 'flashing') refuse(); else say(e.reason === 'broken settings' ? 'ui.broken_settings' : 'ui.tree_refused'); }
 }
 /** What came with a link is played once: after a reload it must not take the place of what was made of it. */
@@ -150,6 +160,7 @@ function change(params) {
   forgetLink(); choice++;
   here = { ...here, params };
   keepChanges(here.id, params);
+  playing?.note();
   showTuned(); redraw();
 }
 /** For the panels: what plays, and ways to change it. */
@@ -172,13 +183,19 @@ const page = {
     if (!show) return;
     keepChanges(here.id, {}); keepChanges(id, {});
     here = show; playHere({ at: view.seconds() });
+    if (!guest) playing?.note();
     for (const tell of watchers) tell(here);
     redraw();
   },
   /** A tool plays something of its own with view.play(), on this screen only, under this name; null gives the
    * screen back. `link()` resolves to an address for "Share", or null; `tune()` answers "Colours and tempo". The real tree goes on with what it plays. */
   borrow(next) {
+    // The tool that is closed had made room for something else before.
+    if (!next && (!guest || guest.passing)) { aside = null; return; }
     const was = guest; guest = next;
+    if (!next?.passing) aside = null; else if (was && !was.passing) aside = was;
+    if (was !== next && was?.passing) was.close();
+    if (next) playing?.note(); else playing?.returned();
     if (was && !next) { filming?.abort(); playHere({ at: treePlays() && inStep() && state ? state.show.seconds : 0 }); }
     redraw();
   },
@@ -299,11 +316,12 @@ function redraw() {
   if (state) lights.show(all ? { ...state, timetable: null } : state);
   drawTrees();
   $('now').textContent = guest ? guest.name() : nameHere();
-  $('elsewhere').textContent = real && (guest || tree !== here.id) ? (tree === null ? t('ui.tree_dark') : t('ui.on_tree_now', { title: titleOf(tree) })) : all && state?.trees ? t('ui.pictured', { name: treeName(state.trees, state.tree) }) : takes ? t('ui.taking_turns', { group: groupName(takes) }) : '';
+  $('elsewhere').textContent = real && (guest || tree !== here.id) ? (tree === null ? t('ui.tree_dark') : t('ui.on_tree_now', { title: titleOf(tree) })) : all && state?.trees ? t('ui.pictured', { name: treeName(state.trees, state.tree) }) : '';
   $('where').hidden = !real || !!guest;
   $('together').setAttribute('aria-pressed', inStep()); $('only').setAttribute('aria-pressed', !inStep());
   $('another').hidden = !real || ownPicture();
   $('tune').classList.toggle('changed', !guest && !!Object.keys(here.params).length);
+  playing.draw();
   const own = !guest && here.id !== null && (here.id === NEW || !!find(here.id)?.name) && !['lab', 'code', 'tune'].includes(tool?.id);
   $('edit').hidden = !own; if (own) label($('edit'), t('ui.edit_it', { name: nameHere() }));
   $('tune').disabled = $('share').disabled = $('film').disabled = here.id === null && !guest;
@@ -537,6 +555,26 @@ function clipOf(id) {
   const made = state?.clips?.[id];
   return made ? { video: `own-clips/${id}.mp4?${made}`, still: `own-clips/${id}.jpg?${made}` } : null;
 }
+/** What the buttons back and forward need (playing.js). */
+const forPast = {
+  here: () => here, guest: () => guest, aside: () => aside, state: () => state, view,
+  inStep: () => inStep() && !all, layout: () => page.layout(), leaveGuest, borrow: next => page.borrow(next),
+  /** The program that played by itself has ended. */
+  ended() { leaveGuest(); playHere(); redraw(); },
+  /** Resolves to whether it plays, null if something else was chosen meanwhile. A group that takes turns goes on after it. */
+  async attempt(id, params) {
+    forgetLink();
+    const mine = choice + 1, done = await attempt(id, params, { at: 0 }, () => tellTree({ goOn: true }));
+    return done || mine === choice ? done : null;
+  },
+  choosing() { const mine = ++choice; return () => mine === choice; }, choose,
+  wake() { filming?.abort(); view.pause(false); },
+  cards: () => [...$('cards').children].filter(card => !card.hidden && card.dataset.id).map(card => card.dataset.id),
+  next: () => keep(send(to => to.next())), stopTurns: () => keep(send(to => to.rotate(false, state.group))),
+  openGroup(group) { memory.set({ mood: '', onlyFavourites: true, group }); goTo('effects'); redraw(); },
+  linkTo: word => `${connection.can.clips ? PUBLIC : location.origin + location.pathname}#${word}${screenLink(screen)}`,
+  edit: key => (key ? editOwn({ kind: 'code', key }) : page.open('code')),
+};
 /** Does something with the connection of the tree that the chooser names. */
 const send = act => (way.going ? way.there().then(act) : act(connection));
 const keep = promise => promise.then(() => say(''), () => say('ui.not_saved'));
@@ -626,6 +664,8 @@ else {
     follow() { view.pause(false); keep(send(to => to.timetable({ follow: true }))); },
   } });
   cards = createCards($('cards'), { act: { play: choose, star: (id, on) => keep(send(to => to.favourite(id, on))), edit: id => editOwn(entryOf(id)) }, clipOf, t });
+  playing = openPlaying(forPast, t);
+  playing.note();
   write(); wire();
   // So that they open at once, also when the Wi-Fi is gone by then.
   await Promise.all([...panels.places(connection.can).slice(1), ...panels.tools(connection.can)].map(p => panels.load(p.id, i18n.need)));
