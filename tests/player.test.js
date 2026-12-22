@@ -45,6 +45,32 @@ test('tuning shows at once, and a show that does not work changes nothing', asyn
   assert.ok(flowing(lamp) && picture(lamp)[RED] === 52);
 });
 
+test('the brightness glides, but a measuring pattern is as bright as it says', async () => {
+  const start = now(), light = f => f.rgb.reduce((a, v) => a + v, 0);
+  show(tree, 'velvet', {}, start);
+  await pause(FADE_MS + 300);
+  const before = light(lamp.frames.at(-1)), from = lamp.frames.length;
+  tree.setLight({ level: 0.3, over_s: 0.6 });
+  await pause(1000);
+  const seen = lamp.frames.slice(from).map(light), after = seen.at(-1);
+  assert.ok(after < 0.5 * before && after > 0.2 * before, `${before} to ${after}`);
+  assert.ok(seen.every((v, i) => !i || Math.abs(v - seen[i - 1]) < 0.15 * before), seen.join(' '));
+  show(tree, ...levels(200));
+  await pause(FADE_MS + 300);
+  assert.equal(picture(lamp)[RED], 200);
+  tree.setLight({ level: 1, over_s: 0 });
+});
+
+test('saved as a profile, the picture goes on under another name', async () => {
+  const start = now();
+  show(tree, 'velvet', {}, start);
+  await pause(FADE_MS + 300);
+  const from = lamp.frames.length;
+  tree.setShow({ id: 'p-mine', effect: 'velvet', params: { burgundy: [0, 0, 255] }, start });
+  // Without a fade: the new colour is there at once.
+  await eventually('blue', () => lamp.frames.slice(from).some(f => f.rgb.some((v, j) => j % 3 === 2 && v > 60)), 500);
+});
+
 test('lights off is dark, and stays dark after a power cut', async () => {
   show(tree, null);
   await eventually('dark', () => picture(lamp).every(v => v === 0), FADE_MS + 1000);

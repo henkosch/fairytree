@@ -1,5 +1,6 @@
-/* The effects as cards: a short video, a title, a story and a star. What the
- * owner made has a small drawn tree instead of the video.
+/* The effects as cards: a short video, a title, a story and a star. Profiles
+ * stand after the effect they come from. They and own recipes have a small drawn
+ * tree instead of the video, because only that has their colours.
  */
 import { createMini } from './mini.js';
 import { titleOf } from './names.js';
@@ -61,7 +62,7 @@ export function createCards(box, { act, t }) {
     seen.unobserve(shot); minis.get(shot)?.run(false);
     card.remove(); cards.delete(id);
   }
-  /** Own shows come, go and change; the cards of the effects stay as they are. */
+  /** Profiles come, go and change; the cards of the effects stay as they are. */
   function sync(shows) {
     const alike = (a, b) => a.name === b.name && a.flashes === b.flashes && JSON.stringify(a.params) === JSON.stringify(b.params);
     const wanted = new Map(shows.map(s => [s.id, s]));
@@ -91,9 +92,9 @@ export function createCards(box, { act, t }) {
     return shown;
   }
   function label(id) {
-    const { show, name, story, flash, star } = cards.get(id), title = titleOf(id), of = show.effect.id;
+    const { show, name, story, flash, star } = cards.get(id), { effect } = show, title = titleOf(id), of = effect.id;
     name.textContent = title;
-    story.textContent = show.name ? t('ui.own_effect') : t(`effects.${of}.story`);
+    story.textContent = show.name && effect.defaults.recipe ? t('ui.own_effect') : show.name ? t('profiles.from', { title: titleOf(of) }) : t(`effects.${of}.story`);
     flash.textContent = show.flashes ? t('ui.flashes') : '';
     star.setAttribute('aria-label', t('ui.favourite', { title }));
   }

@@ -17,7 +17,8 @@ const NEWS = new Map([undefined, ...MOODS].map(mood => [mood, fromRecipe({ ...ST
 
 const checked = new WeakMap();           // the kept form of an own recipe -> what checkRecipe made of it
 function good(kept) {
-  if (!checked.has(kept)) checked.set(kept, checkRecipe(kept).recipe);
+  const { flashes, ...recipe } = kept;                 // what was measured is no part of the recipe
+  if (!checked.has(kept)) checked.set(kept, checkRecipe(recipe).recipe);
   return checked.get(kept);
 }
 /** What a recipe's id stands for (web/app/catalogue.js), or null. The ready ones come first: nobody can take their place. */
@@ -26,7 +27,7 @@ export function findRecipe(id, own) {
   if (ready) return { id, effect: ready, params: {}, flashes: false };
   if (id === NEW) return { id, effect: NEWS.get(undefined), params: {}, flashes: false };
   const kept = own.find(r => r.id === id), recipe = kept && good(kept);
-  return recipe ? { id, effect: NEWS.get(recipe.mood), params: { recipe }, name: recipe.name, flashes: false } : null;
+  return recipe ? { id, effect: NEWS.get(recipe.mood), params: { recipe }, name: recipe.name, flashes: !!kept.flashes } : null;
 }
 export const READY_RECIPES = READY.map(e => e.id);
 
@@ -36,7 +37,7 @@ export function openRecipes(list, save) {
   return {
     list: () => list,
     /** A new one, or changes to one. Returns its id, or null if it is not a good recipe. */
-    save({ id, ...recipe }) {
+    save({ id, flashes, ...recipe }) {
       const old = list.findIndex(r => r.id === id);
       if (old < 0) { if (list.length >= MOST) return null; id = 'r-' + Math.random().toString(36).slice(2, 10).padEnd(8, '0'); }
       const { recipe: clean } = checkRecipe({ ...recipe, id });
@@ -45,6 +46,12 @@ export function openRecipes(list, save) {
       list = old < 0 ? [...list, kept] : list.map((r, k) => (k === old ? kept : r));
       save();
       return id;
+    },
+    /** What measuring one showed, unless it was changed in the meantime. */
+    measured(kept, flashes) {
+      if (!list.includes(kept)) return;
+      list = list.map(r => (r === kept ? { ...r, flashes } : r));
+      save();
     },
     remove(id) {
       if (!list.some(r => r.id === id)) return false;

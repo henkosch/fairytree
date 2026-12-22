@@ -5,6 +5,9 @@
  */
 const PANELS = [
   { id: 'lab' },
+  { id: 'timetable', needs: 'timetable' },
+  { id: 'groups' },
+  { id: 'flashing' },
   { id: 'scan', needs: 'scan', href: 'scan.html', title: 'ui.menu_scan' },
 ];
 export const offered = can => PANELS.filter(p => !p.needs || can[p.needs]);

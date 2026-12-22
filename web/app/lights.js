@@ -1,0 +1,48 @@
+/* The row above the cards: lights on and off, how bright, and what the
+ * timetable is doing.
+ */
+import { el, button, refill, slider } from './dom.js';
+import { titleOf, groupName } from './names.js';
+
+/** `act.lights(changes)` and `act.follow()` say what a tap does. */
+export function createLights(box, { act, t }) {
+  let state = null, dragged = -1e9, drawn = '';
+  const percent = v => t('lights.percent', { n: v });
+
+  /** "07:00", or "Saturday 18:00" if that is more than a day away. */
+  function when({ start, day, in_s }) {
+    if (in_s < 86400) return start;
+    // 1 January 2024 was a Monday.
+    return `${new Date(2024, 0, day).toLocaleDateString(document.documentElement.lang, { weekday: 'long' })} ${start}`;
+  }
+  function plan({ timetable, groups }) {
+    if (!timetable?.now) return [];
+    const { slots, now, next, by_hand } = timetable, { play } = slots.find(s => s.id === now);
+    const group = play?.group && groups.find(g => g.id === play.group);
+    const what = play === null ? t('lights.dark') : group ? groupName(group) : play.show ? titleOf(play.show) : t('groups.gone');
+    const text = by_hand ? t('lights.by_hand', { when: when(next) }) : t('lights.by_plan', { what, when: when(next) });
+    return [el('div', { className: 'plan' }, el('p', {}, text), ...(by_hand ? [button(t('lights.back'), act.follow)] : []))];
+  }
+  function draw() {
+    const on = state.show.id !== null, power = el('button', { type: 'button', className: 'power', onclick: () => act.lights({ on: !on }) });
+    power.innerHTML = '<svg aria-hidden="true"><use href="#i-power"/></svg>';
+    power.append(el('span', {}, t(on ? 'lights.on' : 'lights.off')));
+    power.setAttribute('role', 'switch'); power.setAttribute('aria-checked', on); power.setAttribute('aria-label', t('lights.switch'));
+    const bright = slider(t('lights.brightness'), { min: 5, max: 100, step: 5 }, state.brightness, percent, brightness => { dragged = performance.now(); act.lights({ brightness }); });
+    refill(box, power, bright, ...plan(state));
+  }
+  return {
+    /** The connection's news; null while nobody answers. */
+    show(now) {
+      if (now) state = now;
+      box.hidden = !now;
+      if (!now) return;
+      // Never take the slider out of somebody's hand.
+      if (performance.now() - dragged < 1500) return;
+      const key = JSON.stringify([now.show.id === null, { ...now.timetable, next: now.timetable?.next && [now.timetable.next.start, now.timetable.next.in_s < 86400] }, now.groups.map(g => g.name)]);
+      if (key !== drawn || Number(box.querySelector('input').value) !== now.brightness) { drawn = key; draw(); }
+    },
+    /** Again in another language. */
+    write() { if (state) draw(); },
+  };
+}

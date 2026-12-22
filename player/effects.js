@@ -19,18 +19,18 @@ registerHooks({
   },
 });
 
-let effects = [], draw = null, layout = null, catalogue = null;
-let own = {};                            // the owner's recipes
+let effects = [], draw = null, layout = null, catalogue = null, flashing = null;
+let own = {};                            // the owner's profiles and recipes
 let loading = Promise.resolve();         // one at a time: they share the version number
 /** Loads everything afresh, on the tree of that layout (without one: on the living-room tree). */
 export function load(onLayout = layout) {
   const done = loading.then(async () => {
     version++;
-    const [{ EFFECTS }, drawing, { default: livingRoom }, shows] = await Promise.all(
-      ['effects/index.js', 'effects/draw.js', 'trees/living_room.js', 'app/catalogue.js'].map(file => import(WEB_URL + file)));
+    const [{ EFFECTS }, drawing, { default: livingRoom }, shows, flashes] = await Promise.all(
+      ['effects/index.js', 'effects/draw.js', 'trees/living_room.js', 'app/catalogue.js', 'app/flashing.js'].map(file => import(WEB_URL + file)));
     drawing.useTree(onLayout || livingRoom);
     shows.setOwn(own);
-    effects = EFFECTS; draw = drawing; layout = onLayout; catalogue = shows;
+    effects = EFFECTS; draw = drawing; layout = onLayout; catalogue = shows; flashing = flashes;
   });
   loading = done.catch(() => {});
   return done;
@@ -39,6 +39,10 @@ export function load(onLayout = layout) {
 /** The catalogue (web/app/catalogue.js) with the effects as they are now. */
 export function setOwn(next) { own = next; catalogue?.setOwn(own); }
 export const find = id => catalogue.find(id);
+export const shows = () => catalogue.shows();
+export const isMeasuring = id => catalogue.isMeasuring(id);
+/** Resolves to whether an effect flashes with these settings (web/app/flashing.js). */
+export const flashes = (id, params, seconds) => flashing.flashes(catalogue.find(id).effect, params, seconds);
 
 export const names = () => effects.map(e => e.id);
 export const isEffect = id => effects.some(e => e.id === id);

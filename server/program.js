@@ -1,0 +1,174 @@
+/* Who decides what is on: somebody by hand, the timetable, or the favourites
+ * taking turns.
+ *
+ * Without a timetable the group chosen on the page takes turns if somebody
+ * switched that on. With one, each slot says what is on, until somebody chooses
+ * by hand: that stays until the next slot starts, or until they go back to the
+ * timetable.
+ */
+import { now } from '../player/clock.js';
+import { nextOf } from '../web/app/book.js';
+import { same } from '../web/app/settings.js';
+import { log } from './log.js';
+import { FIRST } from './show.js';
+import { cleanSlots, slotAt } from './timetable.js';
+
+const TURN_S = 150;                  // how long a favourite is on; each time up to a fifth more or less
+const SOFT_S = 15, FADE_S = 3;       // from one show to the next: for night lights and by the timetable, or in the evening
+const DIM = 40;                      // up to this brightness it is a quiet hour
+/** A clock that is set back a little must not bring the slot before back for a moment. */
+const CORRECTION_MS = 10 * 60e3;
+const MEASURING_MS = 3600e3;         // a measuring pattern is left alone, but not for ever
+
+/** `find` and `isMeasuring` are the catalogue's; `wall` and `clock` are the two clocks, so tests can bring their own. */
+export function openProgram({ store, show, book, lights, find, isMeasuring = () => false, wall = Date.now, clock = now }) {
+  const kept = store.read('timetable');
+  let on = kept.on !== false, slots = cleanSlots(kept.slots) || [];
+  let begun = kept.begun || null;    // the slot that was put on last: { at, slot }
+  let hand = kept.hand || null;      // who chose since then: null the slot, 'show' somebody, 'turns' somebody chose a group
+  let before = kept.before || null;  // the same from before the lights were switched off by hand
+  function save() {
+    // A full disk must not stop the tree.
+    try { store.write('timetable', { on, slots, begun, hand, before }); } catch (e) { log('timetable.json not saved:', e.message); }
+  }
+  const current = () => (on ? slotAt(slots, wall()) : null);
+  function byHand(what) { if (begun && hand !== what) { hand = what; save(); } }
+
+  const playable = id => { const s = find(id); return !!s && !isMeasuring(id) && (lights.flashing() || !s.flashes); };
+  const poolOf = group => (book.group(group)?.shows || []).filter(playable);
+
+  // ------------------------------------------------------------ taking turns
+  /** The group that takes turns now: { group, every_s }, or null. */
+  function turns() {
+    if (begun && !hand) { const { play, every_min } = begun.slot; return play?.group && every_min ? { group: play.group, every_s: 60 * every_min } : null; }
+    const { on: rotating, group } = book.rotation();
+    return rotating && (!begun || hand === 'turns') ? { group, every_s: TURN_S } : null;
+  }
+  let nextSwitch = 0;
+  /** What is on the tree gets a full turn from now. */
+  const later = () => { nextSwitch = clock() + (turns()?.every_s ?? TURN_S) * (0.8 + 0.4 * Math.random()); };
+  const recent = [];
+  function note() { const { id } = show.get(); if (id && id !== recent.at(-1)) { recent.push(id); recent.splice(0, recent.length - 10); } }
+  note(); show.onChange(note);
+
+  const isNight = id => !!id && find(id)?.effect.mood === 'night';
+  const fadeTo = id => (lights.brightness() <= DIM || isNight(id) || isNight(show.get().id) ? SOFT_S : FADE_S);
+  /** Another one of the group. An empty group changes nothing. */
+  function turn(group, fade_s) {
+    const id = nextOf(poolOf(group), recent);
+    if (id && id !== show.get().id) { show.set(id, {}, fade_s ?? fadeTo(id)); log('rotation', id); }
+    later();
+  }
+  /** Never dark by accident: something is on, if need be what was on before. */
+  function stay(fade_s) {
+    if (show.get().id !== null) return;
+    const { id, params } = show.last();
+    show.set(playable(id) ? id : FIRST, playable(id) ? params : {}, fade_s);
+  }
+
+  // ------------------------------------------------------------ the timetable
+  const sameSlot = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  function isNew({ slot, at }) {
+    if (!begun) return true;
+    if (at < begun.at && begun.at - wall() < CORRECTION_MS && slots.some(s => sameSlot(s, begun.slot))) return false;
+    return at !== begun.at || !sameSlot(slot, begun.slot);
+  }
+  function begin({ slot, at }, fade_s = SOFT_S) {
+    begun = { at, slot }; hand = null; save();
+    const { play, brightness } = slot;
+    log('timetable', slot.start, play === null ? 'lights off' : play.group || play.show, brightness + '%');
+    lights.setBrightness(brightness, fade_s);
+    if (play === null) { if (show.get().id !== null) show.set(null, {}, fade_s); }
+    else if (play.show) { if (!playable(play.show)) stay(fade_s); else if (show.get().id !== play.show) show.set(play.show, {}, fade_s); }
+    else if (!poolOf(play.group).length) stay(fade_s);
+    else if (!poolOf(play.group).includes(show.get().id)) turn(play.group, fade_s);
+    later();
+  }
+
+  /** Something that flashes is on and must not be. */
+  function replace() {
+    const taking = turns(), { id } = show.get();
+    if (taking) turn(taking.group);
+    if (show.get().id === id) show.set(FIRST);
+  }
+
+  function tick() {
+    const { id, since } = show.get();
+    // A profile may turn out to flash only when it has been measured.
+    if (id !== null && !isMeasuring(id) && !lights.flashing() && find(id)?.flashes) return replace();
+    if (isMeasuring(id) && Math.abs(wall() - Date.parse(since)) < MEASURING_MS) return;
+    const slot = current();
+    if (slot && isNew(slot)) return begin(slot);
+    // Lights off means off: the rotation waits for somebody to switch them on.
+    const taking = turns();
+    if (taking && id !== null && clock() >= nextSwitch) turn(taking.group);
+  }
+  if (!slots.length || !on) { begun = null; hand = null; }
+  later();                           // after a restart the tree keeps its turn
+  const timer = setInterval(tick, 2000);
+
+  const day = ms => new Date(ms).getDay() || 7;
+  return {
+    tick,
+    state() {
+      const taking = turns(), slot = current();
+      return {
+        rotate: !!taking, group: taking?.group ?? book.rotation().group,
+        next_s: taking ? Math.max(0, Math.round(nextSwitch - clock())) : null,
+        timetable: {
+          on, slots,
+          now: begun && slot ? begun.slot.id : null,
+          by_hand: !!begun && !!slot && (!!hand || lights.brightness() !== begun.slot.brightness),
+          next: slot?.next ? { start: slot.next.slot.start, day: day(slot.next.at), in_s: Math.round((slot.next.at - wall()) / 1000) } : null,
+        },
+      };
+    },
+
+    // ---------------------------------------------------------- by hand
+    /** Somebody chose a show, or tuned the one that is on. It gets its full turn. */
+    pick(id, params) {
+      if (id === null) return this.switchOff();
+      const { id: now, params: old } = show.get(), tuning = id === now && !same(params, old);
+      show.set(id, params);
+      if (!tuning && hand !== 'turns') byHand('show');
+      later();
+    },
+    switchOff() {
+      if (show.get().id === null) return;
+      before = hand; show.set(null);
+      byHand('show');
+    },
+    /** What was on comes back, and whoever decided about it decides again. */
+    switchOn() {
+      if (show.get().id !== null) return;
+      stay(FADE_S);
+      // If the timetable had switched them off, this is somebody's own choice.
+      if (begun) { hand = hand ? before : 'show'; save(); }
+      later();
+    },
+    setRotation(rotating, group) {
+      book.setRotation(rotating, group);
+      byHand(rotating ? 'turns' : 'show');
+      if (!rotating) return;
+      // Starting on something that is not in the group: switch right away.
+      if (poolOf(group).includes(show.get().id)) later(); else if (show.get().id !== null) turn(group, FADE_S);
+    },
+    replace,
+
+    // ---------------------------------------------------------- the timetable
+    /** False if the slots make no sense. The slot of this moment starts at once if it is another one now. */
+    setTimetable({ on: wanted = on, slots: next = slots }) {
+      next = cleanSlots(next);
+      if (!next) return false;
+      on = !!wanted; slots = next;
+      const slot = current();
+      if (!slot) { begun = null; hand = null; }
+      save();
+      if (slot && isNew(slot)) begin(slot, FADE_S);
+      return true;
+    },
+    /** Back to the timetable. */
+    follow() { const slot = current(); if (slot) begin(slot, FADE_S); },
+    close() { clearInterval(timer); },
+  };
+}

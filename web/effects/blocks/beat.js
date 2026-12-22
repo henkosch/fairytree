@@ -7,12 +7,12 @@ import { pick, rise, soft } from './tools.js';
 
 // The pulse of a tune: every beat the light jumps up and sinks back, strongest
 // on the first of four. As a mask it makes the layers below dance.
-// At most 120 beats a minute, and only one beat in a recipe: a tree flashing more than
+// At most 116 beats a minute, and only one beat in a recipe: a tree flashing more than
 // three times a second can harm some people.
 const ACCENTS = [1, 0.7, 0.85, 0.7], CENTRE = [0, 0, 0.4 * ZTOP];
 export default {
   id: 'beat', blend: 'mask', strength: 0.8,
-  settings: [colors('#ff1e6e', '#7828ff'), number('bpm', 50, 120, 1, 112), choice('shape', ['whole', 'up', 'out', 'sides']), number('linger', 0, 1, 0.05, 0.4)],
+  settings: [colors('#ff1e6e', '#7828ff'), number('bpm', 50, 116, 1, 108), choice('shape', ['whole', 'up', 'out', 'sides']), number('linger', 0, 1, 0.05, 0.4)],
   paint(t, s, on) {
     const b = t * s.bpm / 60, now = Math.floor(b), sides = s.shape === 'sides', runs = s.shape === 'up' || s.shape === 'out';
     const pace = (s.shape === 'up' ? ZTOP : 18) / 2.5, w = soft(1.2, 1.4 * pace * s.bpm / 60);      // in LED spacings a beat

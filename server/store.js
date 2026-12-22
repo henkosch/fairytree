@@ -12,10 +12,10 @@ import { log } from './log.js';
 const EMPTY = {
   strings: [],
   layout: null,
-  favourites: { groups: [{ id: 'favourites', shows: [] }], rotate: false },
+  favourites: { groups: [], rotate: false },
   profiles: [],
   recipes: [],
-  timetable: [],
+  timetable: { on: true, slots: [] },
   settings: {},
   show: null,
 };
@@ -27,6 +27,7 @@ function good(name, value) {
   if (Array.isArray(EMPTY[name])) return Array.isArray(value) && value.every(isObject);
   if (!isObject(value)) return false;
   if (name === 'layout') return Array.isArray(value.strings) && value.strings.length > 0 && value.strings.every(s => Array.isArray(s?.points) && s.points.length > 0 && s.points.every(isPoint));
+  if (name === 'timetable') return Array.isArray(value.slots);
   if (name === 'favourites') return Array.isArray(value.groups) && value.groups.every(g => Array.isArray(g?.shows));
   return true;
 }

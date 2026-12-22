@@ -51,7 +51,7 @@ test('the whole tree never flashes fast, whatever the layers', () => {
   useTree(treeOf('1x50'));
   const r = Random(3);
   // The worst there is: everything that comes and goes, as fast as it can, white over black.
-  const FAST = { waves: { speed: 2, amount: 1, linger: 0.3, front: 1 }, rings: { speed: 2, amount: 1, size: 3, fill: 1 } }, BEAT = { block: 'beat', bpm: 120, linger: 0, shape: 'whole' };
+  const FAST = { waves: { speed: 2, amount: 1, linger: 0.3, front: 1 }, rings: { speed: 2, amount: 1, size: 3, fill: 1 } }, BEAT = { block: 'beat', bpm: 116, linger: 0, shape: 'whole' };
   for (let k = 0; k < 60; k++) {
     const layers = Array.from({ length: 2 + r.randrange(7) }, () => { const block = r.choice(Object.keys(FAST)); return { block, ...FAST[block], ...(block === 'waves' && { direction: r.choice(['around', 'any', 'point']) }) }; });
     if (k % 2) layers[r.randrange(layers.length)] = BEAT;

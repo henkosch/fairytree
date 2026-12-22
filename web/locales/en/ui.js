@@ -6,10 +6,9 @@ export default {
   dark: 'The lights are off',
   on_tree: 'On the tree',
   on_tree_now: 'On the tree now: {title}',
-  taking_turns: 'Favourites are taking turns',
+  taking_turns: 'Taking turns: {group}',
   something_else: 'something of your own',
   own_effect: 'Your own, from the effect lab.',
-  flashes: 'It flashes',
 
   pause: 'Pause',
   go_on: 'Go on',
@@ -40,9 +39,10 @@ export default {
   favourite: '{title}: favourite',
   none_yet: 'No favourites here yet. Tap the star on an effect you like.',
   turns: 'Take turns',
-  turns_few: 'With at least two stars your favourites can take turns.',
-  turns_off: 'Your favourites can change every 2 to 3 minutes.',
-  turns_on: 'Another favourite every 2 to 3 minutes.',
+  turns_few: 'Needs at least two effects in the group.',
+  turns_every: 'Another one every 2 to 3 minutes.',
+  group_empty: 'Nothing here. Fill the group in the menu, under Favourite groups.',
+  flashes: 'Flashes fast',
 
   intro: 'A real Christmas tree, measured light by light. Tap an effect and watch it here.',
   intro_own: 'Put it on your own tree',
@@ -52,6 +52,7 @@ export default {
   strings_gone: 'No answer from: {names}. Is it the Wi-Fi or the power? They go on by themselves as soon as they are back.',
   server_gone: 'The computer that runs the tree does not answer.',
   tree_refused: 'The tree did not change. Try it again.',
+  no_flashing: 'This would flash, and flashing is switched off in the menu.',
   not_saved: 'That could not be saved. Try it again.',
 
   menu_scan: 'Measure your tree with a phone',

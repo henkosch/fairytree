@@ -6,9 +6,8 @@ export default {
   dark: 'A fények ki vannak kapcsolva',
   on_tree: 'A fán',
   on_tree_now: 'A fán most: {title}',
-  taking_turns: 'A kedvencek váltják egymást',
+  taking_turns: 'Váltják egymást: {group}',
   own_effect: 'A sajátod, az effektműhelyből.',
-  flashes: 'Villog',
   something_else: 'egy saját effekt',
 
   pause: 'Szünet',
@@ -40,9 +39,10 @@ export default {
   favourite: '{title}: kedvenc',
   none_yet: 'Itt még nincs kedvenced. Koppints a csillagra annál, amelyik tetszik.',
   turns: 'Váltakozás',
-  turns_few: 'Ha legalább két csillagot adsz, a kedvenceid válthatják egymást.',
-  turns_off: 'A kedvenceid 2–3 percenként válthatják egymást.',
-  turns_on: '2–3 percenként jön egy másik kedvenc.',
+  turns_few: 'Ehhez legalább két effekt kell a csoportba.',
+  turns_every: '2–3 percenként jön egy másik.',
+  group_empty: 'Itt nincs semmi. A menüben, a kedvencek csoportjainál tölthetsz bele.',
+  flashes: 'Gyorsan villog',
 
   intro: 'Egy igazi karácsonyfa, égőről égőre felmérve. Koppints egy effektre, és nézd meg rajta.',
   intro_own: 'Tedd a saját fádra',
@@ -52,6 +52,7 @@ export default {
   strings_gone: 'Nem válaszol: {names}. Lehet, hogy a wifi vagy az áram az oka. Amint visszajön, magától folytatja.',
   server_gone: 'Nem válaszol a gép, amelyik a fát vezérli.',
   tree_refused: 'A fa nem váltott. Próbáld meg újra.',
+  no_flashing: 'Ez villogna, a villogás pedig ki van kapcsolva a menüben.',
   not_saved: 'Ezt most nem sikerült elmenteni. Próbáld meg újra.',
 
   menu_scan: 'A fád felmérése telefonnal',

@@ -35,7 +35,7 @@ export function surprise(seed, name = `Surprise ${seed}`) {
   else add('shimmer', { colors: c.deep, amount: between(r, 0.4, 0.8), strength: night ? 0.5 : 0.8, speed });
   add(body, { ...dressed, ...(body !== 'candles' && { speed }), blend: r.random() < 0.4 ? 'cover' : 'add', strength: night ? 0.25 : 0.9 });
   // Something that wakes and rests, so the whole has a rhythm.
-  if (party) add('beat', { blend: 'mask', bpm: 100 + 2 * r.randrange(11), shape: r.choice(['whole', 'up', 'out', 'sides']), strength: between(r, 0.55, 0.75) });
+  if (party) add('beat', { blend: 'mask', bpm: 88 + 2 * r.randrange(9), shape: r.choice(['whole', 'up', 'out', 'sides']), strength: between(r, 0.55, 0.75) });
   else if (body !== 'waves' && r.random() < 0.35) add('waves', { blend: 'mask', direction: r.choice(['point', 'around', 'any']), amount: 0.65, linger: 2.5, strength: between(r, 0.5, 0.65), speed });
   const finish = r.choice(Object.keys(FINISHES).filter(b => b !== body));
   add(finish, { ...FINISHES[finish](r, c), ...(night && { strength: 0.3 }), speed: party ? 1.3 : night ? 0.5 : 1 });

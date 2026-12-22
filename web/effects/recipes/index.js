@@ -34,13 +34,13 @@ export const RECIPES = [
     { block: 'sparkle', colors: ['#c8f0ff'], amount: 0.5, gather: 0.5 },
   ] },
   { id: 'r-masquerade', name: 'Masquerade', mood: 'party', layers: [
-    { block: 'waves', direction: 'around', colors: ['#ff0a50', '#ff780a', '#a014ff'], amount: 0.8, speed: 1.4, linger: 0.7, front: 0.8, strength: 1 },
-    { block: 'beat', shape: 'whole', bpm: 112, strength: 0.65, linger: 0.4 },
+    { block: 'waves', direction: 'around', colors: ['#ff0a50', '#ff780a', '#a014ff'], amount: 0.7, speed: 1.3, linger: 0.8, front: 0.8, strength: 1 },
+    { block: 'beat', shape: 'whole', bpm: 96, strength: 0.6, linger: 0.4 },
     { block: 'sparkle', colors: ['#ffdca0'], amount: 0.55, gather: 0.3 },
   ] },
   { id: 'r-ice_disco', name: 'Ice Disco', mood: 'party', layers: [
     { block: 'rings', colors: ['#00a0ff', '#3c50ff', '#00d2dc'], rims: 1, fill: 0.15, amount: 0.7, size: 1.2, speed: 1.4, strength: 1 },
-    { block: 'beat', shape: 'out', bpm: 120, strength: 0.85, linger: 0.3 },
+    { block: 'beat', shape: 'out', bpm: 116, strength: 0.85, linger: 0.3 },
     { block: 'sparkle', colors: ['#e6f5ff'], amount: 0.6 },
   ] },
   { id: 'r-owl_light', name: 'Owl Light', mood: 'night', layers: [
