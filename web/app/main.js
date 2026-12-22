@@ -12,7 +12,7 @@ import { changed, codeIn, fromLink, same, settings, tidy, toLink } from '../shar
 import { asShow } from '../shared/book.js';
 import { changesTo, keepChanges } from './drafts.js';
 import { flashes } from '../shared/flashing.js';
-import { icon as pictured } from './dom.js';
+import { el, icon as pictured } from './dom.js';
 import { createLights } from './lights.js';
 import { groupName, titleOf, treeName } from './names.js';
 import { NEW } from '../shared/recipes.js';
@@ -26,6 +26,7 @@ import * as i18n from './i18n.js';
 import { entryOf, openMine } from './mine.js';
 import * as panels from './panels.js';
 import { INSIDE, openTrail } from './trail.js';
+import { troubleText } from './trouble.js';
 import { openPlaying } from './playing.js';
 
 const { t } = i18n;
@@ -377,61 +378,114 @@ function say(key) {
 /** The group whose cards are shown when only favourites are. */
 const chosenGroup = () => state?.groups.find(g => g.id === memory.get('group')) || state?.groups[0];
 
+/** Everything on the page that says how things stand. Only what has changed is touched. */
 function redraw() {
   if (!cards) return;
-  // Between two trees nobody has said anything yet.
-  const real = !!state && treePlays(), tree = real && !state.live ? state.show.id : null, favourites = state?.favourites || [], groups = state?.groups || [];
-  const group = chosenGroup(), takes = state?.rotate ? groups.find(g => g.id === state.group) : null, rotating = !!takes && takes === group;
   if (state) lights.show(all ? { ...state, timetable: null } : state);
   drawTrees();
-  $('now').textContent = guest ? guest.name() : nameHere();
-  $('elsewhere').textContent = page.codeOnTree() ? t(page.codeOnTree() === 'this' && guest && !guest.passing ? 'ui.tree_shows_this' : 'ui.tree_your_code') : real && state.live ? t('ui.tree_tries_code') : real && (guest || tree !== here.id) ? (tree === null ? t('ui.tree_dark') : t('ui.on_tree_now', { title: titleOf(tree) })) : all && state?.trees ? t('ui.pictured', { name: treeName(state.trees, state.tree) }) : '';
-  $('where').hidden = !real || !!guest;
-  $('together').setAttribute('aria-pressed', inStep()); $('only').setAttribute('aria-pressed', !inStep());
-  $('another').hidden = !real || ownPicture();
-  $('tune').classList.toggle('changed', !guest && !!Object.keys(here.params).length);
+  drawTitle();
   playing.draw();
-  const own = !guest && here.id !== null && (here.id === NEW || !!find(here.id)?.name) && !['lab', 'code'].includes(tool?.id) && sheet?.id !== 'tune';
-  $('edit').hidden = !own; if (own) label($('edit'), t('ui.edit_it', { name: nameHere() }));
-  // In the lab every layer has its colours and its speed: there is nothing more to tune.
-  $('tune').hidden = inLab(); $('shape').disabled = !!tool?.module.ownTree;
-  const [tunes, shares, films] = guest ? [guest.tune, guest.link, true] : Array(3).fill(here.id !== null);
-  $('tune').disabled = !tunes; $('share').disabled = !shares; $('film').disabled = !films;
-
-  const gone = (state?.strings || []).map((s, i) => (s.ok === false ? s.name || t('ui.string_n', { n: i + 1 }) : null)).filter(Boolean);
-  const failed = (state?.trees || []).filter(one => one.failed).map(({ id }) => treeName(state.trees, id));
-  const trouble = (said && t(said)) || (state && !state.answers ? t('ui.server_gone') : state?.stopped ? t('ui.stopped', { title: titleOf(state.stopped) }) : gone.length ? t('ui.strings_gone', { names: gone.join(', ') }) : failed.length ? t('ui.tree_failed', { names: failed.join(', ') }) : '');
-  if ($('trouble').textContent !== trouble) $('trouble').textContent = trouble;
-
-  // Only a server that has no lights yet says so.
-  $('offer').hidden = !connection.can.setup || state?.set_up !== false || memory.get('setupLater');
-
-  const onlyFavourites = memory.get('onlyFavourites'), kept = memory.get('mood'), mood = onlyFavourites || !['calm', 'party', 'night'].includes(kept) ? '' : kept;
-  for (const b of $('moods').children) b.setAttribute('aria-pressed', b.dataset.mood === mood && !onlyFavourites);
-  $('favourites').setAttribute('aria-pressed', onlyFavourites);
-  $('groups').hidden = !onlyFavourites || !group;
-  // Trees that take turns would not stay in step.
-  $('turns').hidden = !onlyFavourites || !group?.shows.length || all;
-  if (group) {
-    const names = groups.map(g => [g.id, groupName(g)]);
-    if ($('groups').dataset.names !== JSON.stringify(names)) {
-      $('groups').dataset.names = JSON.stringify(names);
-      $('groups').replaceChildren(...names.map(([id, name]) => Object.assign(document.createElement('button'), { type: 'button', textContent: name, value: id })));
-    }
-    for (const b of $('groups').children) b.setAttribute('aria-pressed', b.value === group.id);
-    const few = group.shows.filter(id => find(id)).length < 2;
-    $('rotate').setAttribute('aria-checked', rotating); $('rotate').disabled = few && !rotating;
-    $('turnsNote').textContent = t(few && !rotating ? 'ui.turns_few' : 'ui.turns_every');
-  }
-  const count = cards.draw({ shows: shows(), mood, only: onlyFavourites && group ? group.shows : null, flashing: state?.flashing !== false, favourites, here: here.id, tree });
+  drawButtons();
+  drawTrouble();
+  drawOffer();
+  drawFilter();
+  drawTurns();
+  drawCards();
   showBroken(state?.broken || []);
   // The card is not among those that are shown any more.
   if (sheet?.at && !tool && !cards.find(sheet.at)) trail.sheet(null);
-  $('none').hidden = count > 0;
-  $('hint').hidden = !hinted;
-  if (!count) $('none').textContent = t(!onlyFavourites || group?.id === 'favourites' ? 'ui.none_yet' : 'ui.group_empty');
   showPause();
   if (!guest && $('sharedLink').value !== linkOf(here)) $('shared').hidden = true;
+}
+/** Whether there is a real tree, and it has said how it is: on the way to another one nobody has yet. */
+const isReal = () => !!state && treePlays();
+/** What the real tree shows, as far as that is a show. */
+const shownOnTree = () => (isReal() && !state.live ? state.show.id : null);
+/** What the real tree does, if that is something else than the picture. */
+function elsewhereText() {
+  const code = page.codeOnTree();
+  if (code) return t(code === 'this' && guest && !guest.passing ? 'ui.tree_shows_this' : 'ui.tree_your_code');
+  if (isReal() && state.live) return t('ui.tree_tries_code');
+  const onTree = shownOnTree();
+  if (isReal() && (guest || onTree !== here.id)) return onTree === null ? t('ui.tree_dark') : t('ui.on_tree_now', { title: titleOf(onTree) });
+  return all && state?.trees ? t('ui.pictured', { name: treeName(state.trees, state.tree) }) : '';
+}
+function drawTitle() {
+  $('now').textContent = guest ? guest.name() : nameHere();
+  $('elsewhere').textContent = elsewhereText();
+  $('another').hidden = !isReal() || ownPicture();
+}
+/** Whether what plays can be changed with the pencil beside its name: it is one's own, and not being changed already. */
+function canEditHere() {
+  if (guest || here.id === null) return false;
+  const isOwn = here.id === NEW || !!find(here.id)?.name;
+  return isOwn && !['lab', 'code'].includes(tool?.id) && sheet?.id !== 'tune';
+}
+function drawButtons() {
+  $('where').hidden = !isReal() || !!guest;
+  $('together').setAttribute('aria-pressed', inStep());
+  $('only').setAttribute('aria-pressed', !inStep());
+  $('edit').hidden = !canEditHere();
+  if (canEditHere()) label($('edit'), t('ui.edit_it', { name: nameHere() }));
+  // In the lab every layer has its colours and its speed: there is nothing more to tune.
+  $('tune').hidden = inLab();
+  $('tune').classList.toggle('changed', !guest && Object.keys(here.params).length > 0);
+  $('shape').disabled = !!tool?.module.ownTree;
+  const isLit = here.id !== null;
+  $('tune').disabled = guest ? !guest.tune : !isLit;
+  $('share').disabled = guest ? !guest.link : !isLit;
+  $('film').disabled = !guest && !isLit;
+}
+function drawTrouble() {
+  const text = said ? t(said) : troubleText(state);
+  // It is read out whenever it is written.
+  if ($('trouble').textContent !== text) $('trouble').textContent = text;
+}
+/** Only a server that has no lights yet offers to set them up. */
+function drawOffer() { $('offer').hidden = !connection.can.setup || state?.set_up !== false || memory.get('setupLater'); }
+
+const MOODS = ['calm', 'party', 'night'];
+/** Which mood the cards are filtered by; '' for none. */
+function chosenMood() {
+  const kept = memory.get('mood');
+  return !memory.get('onlyFavourites') && MOODS.includes(kept) ? kept : '';
+}
+/** The buttons above the cards: a mood, or the favourites with their groups. */
+function drawFilter() {
+  const onlyFavourites = memory.get('onlyFavourites'), group = chosenGroup();
+  for (const button of $('moods').children) button.setAttribute('aria-pressed', !onlyFavourites && button.dataset.mood === chosenMood());
+  $('favourites').setAttribute('aria-pressed', onlyFavourites);
+  $('groups').hidden = !onlyFavourites || !group;
+  if (group) drawGroups(state.groups, group);
+}
+function drawGroups(groups, chosen) {
+  const names = groups.map(group => [group.id, groupName(group)]), drawn = JSON.stringify(names);
+  if ($('groups').dataset.names !== drawn) {
+    $('groups').dataset.names = drawn;
+    $('groups').replaceChildren(...names.map(([value, textContent]) => el('button', { type: 'button', textContent, value })));
+  }
+  for (const button of $('groups').children) button.setAttribute('aria-pressed', button.value === chosen.id);
+}
+/** The switch that lets the effects of the chosen group take turns. */
+function drawTurns() {
+  const group = chosenGroup();
+  // Trees that take turns would not stay in step.
+  $('turns').hidden = !memory.get('onlyFavourites') || !group?.shows.length || all;
+  if (!group) return;
+  const isOn = !!state.rotate && group.id === state.group, tooFew = group.shows.filter(id => find(id)).length < 2 && !isOn;
+  $('rotate').setAttribute('aria-checked', isOn);
+  $('rotate').disabled = tooFew;
+  $('turnsNote').textContent = t(tooFew ? 'ui.turns_few' : 'ui.turns_every');
+}
+function drawCards() {
+  const onlyFavourites = memory.get('onlyFavourites'), group = chosenGroup();
+  const count = cards.draw({
+    shows: shows(), mood: chosenMood(), only: onlyFavourites && group ? group.shows : null, flashing: state?.flashing !== false,
+    favourites: state?.favourites || [], here: here.id, tree: shownOnTree(),
+  });
+  $('none').hidden = count > 0;
+  if (!count) $('none').textContent = t(!onlyFavourites || group?.id === 'favourites' ? 'ui.none_yet' : 'ui.group_empty');
+  $('hint').hidden = !hinted;
 }
 /** The names of the trees to choose from, in place of the program's name; nothing with one tree. */
 function drawTrees() {
