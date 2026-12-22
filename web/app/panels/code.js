@@ -24,7 +24,7 @@ import { argumentText, cardFor, helperCard, lineFor, sentenceFor, signature } fr
 import { ALL, EXAMPLES, HELPERS, LESSONS, MATH, NAMES } from './code/lists.js';
 import { LARGEST, packCode, unpackCode } from './code/links.js';
 import { explain, missingHelper } from './code/problems.js';
-import { endedBadly, fileName, keepWork, lessonKey, newKey, ownWorks, progress, remember, starting, wentWell, works } from './code/works.js';
+import { dropWork, endedBadly, fileName, keepWork, lessonKey, newKey, ownWorks, progress, remember, starting, wentWell, works } from './code/works.js';
 import { SOLUTIONS, TASKS } from './code/tasks.js';
 
 export const title = 'code.title';
