@@ -2,53 +2,64 @@
 
 [Magyarul](effects.hu.md)
 
-More than seventy effects come with the program, and there are three ways to have one that nobody else has. The first two need no code and work in the [demo](https://henkosch.github.io/magic-fairy-tree/) too.
+There are four ways to make an effect of your own. The first three need only a browser, and you can try them in the [online demo](https://henkosch.github.io/magic-fairy-tree/) too.
 
-## 1. Give an effect other colours
+| Way | Good for | Programming? |
+|---|---|---|
+| [Tuning an effect](#1-tuning-an-effect) | Other colours, another tempo | No |
+| [Effect lab](#2-effect-lab) | A new effect from ready building blocks | No |
+| [Effect editor](#3-effect-editor) | Anything, with your own JavaScript | Yes |
+| [Artificial intelligence](#4-an-effect-by-ai) | Anything, from a description in words | No |
 
-Choose an effect and tap "Colours and tempo". Everything you change shows at once. When you like it, save it under a name: it gets a card of its own, can be a favourite, and the original stays as it was.
+## 1. Tuning an effect
 
-Good for: "the northern lights, but in the colours of our living room."
+Choose an effect and open **Colours and tempo**. Every change shows at once. **Save as…** keeps your version under a new name, with its own card. The original effect stays as it was.
 
-## 2. Lay one together in the effect lab
+## 2. Effect lab
 
-Open "Effect lab" in the menu. There you lay layers of light over each other: a dark blue night, snow falling in front of it, a golden light that goes round. Each layer has its own colours, speed and size, can be moved up and down, and you see everything on the tree at once.
+**Effect lab** in the menu builds an effect from layers of light. For example: a dark blue background, snowfall above it, and a golden light circling on top. Every layer has its own colours, speed and size; drag the layers to change their order.
 
-- "Surprise me" makes a start for you. Tap it until you see something worth keeping, then change it.
-- Two to four layers look best. A dark one at the bottom, one that carries the picture, a few sparkles on top.
-- Waves and the beat can be a mask: then they uncover what is below them, and the whole gets a rhythm.
-- "Share" gives you a link with the whole effect in it, and "Save as a file" a small file. Such an effect is only a list of settings, so it is safe to take one from anybody.
+- **Surprise me** puts a random effect together that you can change further.
+- Two to four layers are usually enough: a dark background, a moving layer, a few sparkles.
+- **Waves** and **Beat** can also be used as a mask. The layers below then show only where the mask is lit.
+- Pass a finished effect on as a link or a file. These contain settings only, no program, so they are safe to open even from strangers.
 
-Good for: nearly everything.
+## 3. Effect editor
 
-## 3. Let an AI write one
+**Effect editor** in the menu is a JavaScript editor that shows the result on the 3D tree at once. An effect is a single function: it gets the time that has passed and returns a colour for each light. The editor comes with examples, an introduction step by step and the list of helpers, and it can open the source of every built-in effect.
 
-For a story of its own, a bell that rings and wakes the windows one after the other, it takes a program. You do not have to write it. If you have an AI that can work with files on your computer (Claude Code, Codex, Gemini CLI, Cursor and the like), open it in the folder of Magic Fairy Tree and say:
+A finished effect can be saved in the browser, sent as a link and downloaded as a file. To play it on the real tree, [copy the file into its folder](#where-the-file-goes).
 
-> Read https://github.com/henkosch/magic-fairy-tree/blob/main/AGENTS.md and make me an effect that shows a hedgehog walking home through the autumn leaves with a lantern.
+Somebody else's code never starts by itself: it is shown in the editor first and runs only when you press **Run**, in an isolated part of the browser.
 
-The guide behind that link is written for the AI. It holds what we learned on a real tree, and it lets the AI look at its own work before you see it. A few tips:
+## 4. An effect by AI
 
-- Describe the picture, not the technique: what is there, what happens, what mood it has.
-- Look at it on the tree, then say what you would change: "the lantern may be bigger", "less blue", "something should happen more often".
-- An AI in a chat window can do it too. Give it the link, and put the file it writes into the folder yourself.
+You need an AI assistant that can work with the files on your computer, such as Claude Code, Codex, Gemini CLI or Cursor. Open the program's folder in it and describe the effect you would like:
+
+> Read https://github.com/henkosch/magic-fairy-tree/blob/main/AGENTS.md and make an effect with a steam train that winds its way up the tree and lights the star at the top.
+
+The guide behind this link is written for AI assistants. It explains how effects are built, what was learnt on a real tree, and how the AI can check its own work.
+
+- Describe what you want to see, not how to do it: what is there, what happens, what the mood is.
+- Look at the result on the tree and be specific: "a larger engine", "less blue", "more smoke".
+- An AI without access to your files works too. Give it the link, then paste the code it answers with into the **Effect editor**, or save it as a file.
 
 ### Where the file goes
 
-Into `data/effects`, in the program's own folder. If there is no such folder yet, make it. Within a few seconds the effect has a card at the top of the page. You can tune it, star it, and put it into groups like any other. To remove it, delete the file.
+Into the folder `data/effects` inside the program's folder. Create it if it does not exist. Within a few seconds the effect appears among the cards and can be used like any other. To remove it, delete the file.
 
-With Docker the data is inside Docker, not in a folder you can see. Put the file into a folder named `effects` beside your `compose.yml`, then:
+With Docker, put the file into a folder named `effects` beside your `compose.yml`, then run:
 
     docker compose cp effects tree:/data/
 
-And to remove one: `docker compose exec tree rm /data/effects/NAME.js`.
+To delete one: `docker compose exec tree rm /data/effects/NAME.js`.
 
-If something is wrong with the file, the page says what and on which line. Copy that sentence to the AI. The tree meanwhile goes on with what it played.
+If the file has a mistake, the page shows the error and the line, and the tree goes on with the previous effect. You can paste the message to the AI.
 
-### Read a stranger's file first
+### Files from other people
 
-**An effect file is a program with full access to your computer.** That is why the page cannot upload one: only you can put it into the folder. Take one only from people you trust, and read it before you use it, or ask an AI: "Does this file do anything but compute colours?" Links and files from the effect lab are not programs; with those you need not worry.
+**A file in `data/effects` is a full program with access to everything on your computer.** That is why it cannot be uploaded through the page. Use only files from people you trust, and read them first, or let an AI read them. This does not concern links and files from the effect lab.
 
-## Show it to others
+## Publishing an effect
 
-If an effect turned out well, others may like it on their tree. For one from the lab a link is enough. For one written as a program, open a [pull request](https://github.com/henkosch/magic-fairy-tree/pulls) or [tell us](https://github.com/henkosch/magic-fairy-tree/issues/new/choose) about it.
+If you would like your effect to become one of the built-in ones, open a [pull request](https://github.com/henkosch/magic-fairy-tree/pulls) or [send it in an issue](https://github.com/henkosch/magic-fairy-tree/issues/new/choose).

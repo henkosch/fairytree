@@ -1,8 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180">
-  <rect width="180" height="180" fill="#0d1511"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="12 6 156 156">
   <path d="M83 140h14v20H83z" fill="#5a3d28"/>
-  <path d="M90 28 122 74h-13l25 36h-15l27 36H34l27-36H46l25-36H58z" fill="#1f6b45" stroke="#1f6b45" stroke-width="6" stroke-linejoin="round"/>
-  <g fill="none" stroke="#10402a" stroke-width="3" stroke-linecap="round"><path d="M66 78q26 12 50-6M52 112q40 16 80-8M42 142q50 12 98-10"/></g>
+  <path d="M90 28 122 74h-13l25 36h-15l27 36H34l27-36H46l25-36H58z" fill="#2a8a59" stroke="#2a8a59" stroke-width="6" stroke-linejoin="round"/>
+  <g fill="none" stroke="#17553a" stroke-width="3" stroke-linecap="round"><path d="M66 78q26 12 50-6M52 112q40 16 80-8M42 142q50 12 98-10"/></g>
   <g fill="#ffd98a"><circle cx="82" cy="60" r="6"/><circle cx="112" cy="98" r="7"/><circle cx="64" cy="128" r="7"/></g>
   <g fill="#ff5f6d"><circle cx="96" cy="80" r="6"/><circle cx="74" cy="104" r="6"/><circle cx="122" cy="132" r="7"/></g>
   <g fill="#62e0d0"><circle cx="93" cy="118" r="6"/></g>

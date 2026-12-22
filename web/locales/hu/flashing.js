@@ -1,8 +1,8 @@
 /* The question about flashing effects in Hungarian. */
 export default {
   title: 'Villogó effektek',
-  what: 'A gyors villogás veszélyes lehet a fényérzékeny epilepsziásoknak, és sokan mások is rosszul bírják. Megmértük, melyik effekt villog.',
+  what: 'A gyors villogás fényérzékeny epilepsziában rohamot válthat ki, és másoknak is kellemetlen lehet. A program megméri, melyik effekt villog.',
   never: 'Soha ne menjen villogó effekt',
-  off: 'A villogó effektek kártyáján jelzés van.',
-  on: 'Nem látszanak, és senki sem teheti fel őket a fára.',
+  off: 'A villogó effektek kártyáján jelölés látható.',
+  on: 'A villogó effektek nem jelennek meg, és senki sem indíthatja el őket.',
 };

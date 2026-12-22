@@ -68,4 +68,17 @@ export default {
   wrong_leds: 'This kind of string cannot have that many LEDs. Look at the number again.',
   not_measured: 'This one was not measured, so its place on the tree is only guessed. Measure the tree again to put it right.',
   changed: 'Somebody else has changed the strings in the meantime. This is how they are now; make your changes again if you still want them.',
+
+  more_trees: 'One more tree?',
+  tree_note: 'Every tree has its own lights, its own show and its own timetable. Favourites and the effects you made are the same for all.',
+  tree_add: 'Add a tree',
+  tree_most: 'It cannot have more trees than this.',
+  tree_name: 'Name of this tree',
+  tree_keeps: 'If you remove this tree, its lights go back to their own mode. Its settings stay in the data folder of the program, in {folder}.',
+  tree_remove: 'Remove this tree',
+  tree_sure: 'Really remove it?',
+  on_tree: 'It is on another tree now: {name}',
+  move: 'Move it here',
+  moves: 'With “Done, play!” it moves here from: {name}',
+  elsewhere: 'This string is on another tree. If it hangs here now, press “Done, play!” once more.',
 };

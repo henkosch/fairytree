@@ -1,40 +1,40 @@
-# Hogyan segíthetsz
+# Közreműködés
 
 [In English](CONTRIBUTING.md)
 
-Ahhoz, hogy segíts, nem kell programoznod.
+A legtöbb módjához nem kell programozni.
 
-## Írd meg, milyen füzéred van
+## Visszajelzés a füzéredről
 
-Milyen típus, és működik-e? Egy mondat is elég, és a „nem működik” ugyanolyan hasznos. Van hozzá [egy űrlap](https://github.com/henkosch/magic-fairy-tree/issues/new/choose), nyugodtan töltsd ki magyarul. Az eszközeid címét és azonosítóját ne írd bele. A `http://localhost:8765/api/log` oldalon lévő naplóból ezek már eleve hiányoznak, azt úgy másolhatod be, ahogy van.
+A legnagyobb segítség, ha megírod, milyen típusú füzérrel próbáltad a programot, és működött-e. A sikertelen próba is hasznos információ. Erre [űrlap](https://github.com/henkosch/magic-fairy-tree/issues/new/choose) van, magyarul is kitölthető. Az eszközeid címét és azonosítóját ne add meg. A `http://localhost:8765/api/log` oldal naplója ezeket nem tartalmazza, így változtatás nélkül bemásolható.
 
-## Jelezd, ha valami elromlott
+## Hibajelentés
 
-Mit csináltál, mire számítottál, és mi történt helyette? A többit megkérdezi az űrlap.
+Írd le, mit csináltál, mi lett volna a várt eredmény, és mi történt helyette. A többi szükséges adatot az űrlap kéri be.
 
-## Csiszolj a szövegeken
+## Fordítás
 
-Az oldal összes szövege a `web/locales` mappában van, nyelvenként külön. Új nyelvhez másold le a `web/locales/en` mappát, fordítsd le, és vegyél fel egy sort a `web/app/i18n.js` fájlba. A történeteket történetként fordítsd, ne szóról szóra. Hogy mi hiányzik még, azt a tesztek megmondják.
+A kezelőfelület szövegei a `web/locales` mappában vannak, nyelvenként külön mappában. Új nyelvhez másold le a `web/locales/en` mappát, fordítsd le a szövegeket, és vedd fel a nyelvet a `web/app/i18n.js` fájlba. Az effektek történeteinél a hangulat fontosabb, mint a szó szerinti fordítás. A hiányzó szövegeket a tesztek jelzik.
 
-## Írj kódot
+## Fejlesztés
 
     git clone https://github.com/henkosch/magic-fairy-tree.git
     cd magic-fairy-tree
     npm test
     node server.js --no-players
 
-Mást nem kell telepíteni, a program nem használ csomagokat. A `--no-players` kapcsolóval csak az oldalt mutatja, és egyetlen füzérhez sem nyúl.
+A programnak nincsenek külső függőségei, ezért mást nem kell telepíteni. A `--no-players` kapcsolóval csak a kezelőfelület indul el, a program nem kommunikál a füzérekkel.
 
-- [A kód térképe](docs/architecture.md) leírja, mi hol van, és miben egyeztek meg egymással a részek.
-- Új füzérhez a [drivers.md](docs/drivers.md), új effekthez, és ha MI-vel dolgozol, az [AGENTS.md](AGENTS.md) segít. A programozóknak szóló leírások angolul vannak.
-- Nagyobb munka előtt nyiss egy issue-t, hogy ketten ne csináljátok ugyanazt.
-- Legyen egyszerű és olvasható. A megjegyzések azt mondják el, miért van valami úgy, érthető angolsággal. Csomagokat ne használj.
-- Az `npm test` legyen zöld. Nem kell hozzá sem füzér, sem internet.
-- Ha olyan leíráson változtatsz, amelynek angol és magyar változata is van, mindkettőt írd át. Ha az egyik nyelven nem megy, jelezd a pull requestben, és valaki segít.
-- Semmi személyes ne kerüljön a tárolóba: az `npm run privacy` megkeresi a címeket és az eszközazonosítókat.
+- A kód szerkezetét az [architecture.md](docs/architecture.md) írja le.
+- Új füzértípushoz a [drivers.md](docs/drivers.md), új effekthez és MI-vel végzett fejlesztéshez az [AGENTS.md](AGENTS.md) ad útmutatást. A fejlesztői leírások angol nyelvűek.
+- Nagyobb változtatás előtt nyiss egy issue-t, hogy ne dolgozzon ugyanazon több ember.
+- A kód legyen egyszerű és olvasható. A megjegyzések az okokat írják le, angolul. Külső csomagot ne használj.
+- Az `npm test` minden tesztje legyen sikeres. A futtatásához nem kell sem füzér, sem internetkapcsolat.
+- A kétnyelvű leírásoknál mindkét változatot módosítsd. Ha az egyik nyelven nem tudod megírni, jelezd a pull requestben.
+- Személyes adat ne kerüljön a tárolóba. Az `npm run privacy` megkeresi a hálózati címeket és az eszközazonosítókat.
 
-Ha a változtatásodtól másképp néz ki az oldal, az `npm run pictures` újra elkészíti a README és a felhasználói útmutató képeit, az `npm run clips` pedig a kártyák videóit.
+Ha a kezelőfelület megjelenése változik, az `npm run pictures` készíti el újra a leírások képeit, az `npm run clips` pedig a kártyák videóit.
 
-## Légy kedves
+## Viselkedési szabályok
 
-Mindenféle korú ember tesz fényeket a fájára, mindenfelé a világon. Légy barátságos és türelmes, és feltételezd a másikról, hogy jót akar. Aki sérteget vagy zaklat másokat, azt megkérjük, hogy hagyja abba, és ha ez nem segít, mennie kell.
+A kommunikáció legyen udvarias és tárgyszerű, és feltételezzünk egymásról jó szándékot. Sértő vagy zaklató viselkedés esetén figyelmeztetés, ismétlődéskor kizárás következik.

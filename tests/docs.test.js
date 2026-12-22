@@ -36,7 +36,7 @@ for (const file of documents) {
   });
 }
 
-test('the changelog begins with the version the program says it has', () => {
+test('the changelog begins with the version the program says it has, after what is not released yet', () => {
   const { version } = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-  assert.match(headings('CHANGELOG.md').find(h => h.level === 2).text, new RegExp(`^${version.replaceAll('.', '\\.')} `));
+  assert.match(headings('CHANGELOG.md').find(h => h.level === 2 && h.text !== 'Unreleased').text, new RegExp(`^${version.replaceAll('.', '\\.')} `));
 });

@@ -25,8 +25,8 @@ const MISTAKE_MS = 90000;
 const names = entries => entries.filter(n => n.endsWith('.js')).sort();
 
 /** `changed(id)` is called when an effect came, went or is another one now;
- * `layout()` gives the layout it is tried on. The times are for the tests. */
-export function openOwnEffects({ store, program, layout, changed, silent = SILENT_MS, again = AGAIN_MS }) {
+ * `layout()` gives the layout it is tried on, or `layouts()` one for each tree. The times are for the tests. */
+export function openOwnEffects({ store, program, layout, layouts = () => [layout()], changed, silent = SILENT_MS, again = AGAIN_MS }) {
   const folder = store.place('effects'), kept = store.read('own_effects');       // file -> { good, about, bad }
   const good = new Map();                // file -> { id, file, version, files, about, effect }
   const problems = new Map();            // file -> { file, line, message, reason, values, playing }
@@ -68,7 +68,7 @@ export function openOwnEffects({ store, program, layout, changed, silent = SILEN
       const full = /heap out of memory|Allocation failed/i.test(said) && why('memory', { most: MEMORY_MB });
       resolve(answer ?? { passing: true, problem: full || stopped || why('ended') });
     });
-    child.send({ layout: layout(), ...task }, () => {});
+    child.send({ layouts: layouts(), ...task }, () => {});
   });
   async function attempt(code) {
     const { file, version } = code, known = kept[file]?.bad;
@@ -96,7 +96,7 @@ export function openOwnEffects({ store, program, layout, changed, silent = SILEN
       if (kept[file]) { delete kept[file]; save(); }
       if (had) { log('own effect', file, 'is gone'); drop(file); }
     }
-    const found = effectsOf(texts, folder, program + JSON.stringify(layout()));
+    const found = effectsOf(texts, folder, program + layouts().map(l => JSON.stringify(l)).join());
     // Two files that would have the same id: the one in use keeps it, even while it cannot be read.
     const taken = new Map();
     for (const file of good.keys()) if (!taken.has(idOf(file))) taken.set(idOf(file), file);

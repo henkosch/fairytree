@@ -2,69 +2,90 @@
 
 [Magyarul](README.hu.md)
 
-Candles that flicker, burn down, and are lit again somewhere else. Northern lights that fold around the branches. A small dragon asleep at the foot of the tree, its belly glowing with every breath. Magic Fairy Tree plays more than seventy such scenes on the LED strings of a real Christmas tree. It knows where every single light hangs, so a flame climbs, a comet goes round, and snow falls from the top to the bottom.
+Open-source light effects for the addressable LED strings on your Christmas tree. The program knows where every light hangs, so an effect moves through the whole tree: flames leap up from the bottom, sheets of light cut through it, a comet races around it.
 
-![Four trees side by side: blades of pink and turquoise light, flames in a gust of wind, a rising blue flood, and rings of ice and green](docs/pictures/trees.webp)
+![Four effects side by side: blades of light, flames in the wind, high tide and ice chimes](docs/pictures/trees.webp)
 
-## [Try it now in your browser](https://henkosch.github.io/magic-fairy-tree/)
-
-A tree in 3D to play with: every effect, every colour. No lights needed, nothing to install, nothing to sign up for.
-
-![The page: the tree in 3D on the left, cards with effects on the right](docs/pictures/page.jpg)
+**[Try it in your browser](https://henkosch.github.io/magic-fairy-tree/)**: every effect on a tree in 3D, no lights and no installation needed.
 
 ## What it does
 
-- **Tap a card, and the tree changes.** Quiet ones for breakfast, some with a beat for the party, very dim ones to fall asleep by. Each has its little story.
-- **Every phone in the house is a remote control.** The page shows what the tree plays, in step with it, and nobody has to install an app.
-- **Make it yours.** Change colours and tempo, and save what you like under a name. Favourites can take turns, and a timetable switches from the calm morning to the evening and to the night by itself.
-- **It takes care of itself.** After a power cut or a Wi-Fi drop the lights are found again and go on where the others are.
-- **It stays at home.** It runs on your own computer and sends nothing to the internet. No account, no cloud.
+![The page: the tree in 3D on the left, the effects as cards on the right](docs/pictures/page.jpg)
 
-![The page on a phone: the tree stays on top while the cards scroll; next to it the panel for colours and tempo](docs/pictures/phone.jpg)
+### Effects
 
-A few effects flash. If that is not good for somebody in your home, switch them off for everybody in the menu.
+- **More than seventy built-in effects**: fire, thunderstorm, northern lights, fireworks, blades of light, comet impacts and many more. Filter them by mood: calm, party, night.
+- **Your own colours and tempo.** Every effect can be tuned, and your version saved under a new name.
+- **Effect lab.** New effects without programming: fifteen building blocks such as bands, rings, snowfall and sparkles, stacked in layers.
+- **Effect editor.** For those who would rather write JavaScript, in the browser. The result shows on the 3D tree while you type; examples and a tutorial help you start.
+- **Effects by AI.** The project has a [guide written for AI assistants](AGENTS.md), so that a new effect can come from a single request.
 
-## Start in five minutes
+### Control
 
-You need a computer that stays on while the tree shines (a PC, a Mac, a Raspberry Pi) and [Node.js](https://nodejs.org) 22.15 or newer on it. Then:
+- **From any phone.** It is a web page, no app to install. The 3D tree always shows what the real tree is playing.
+- **Favourite groups.** Sort effects into groups, and let the effects of a group take turns.
+- **Timetable.** A different group or effect for each part of the day and day of the week, with its own brightness: calm lights in the morning, favourites in the evening, a dim glow at night, dark in the small hours.
+- **Brightness and off**, with soft fades.
+- **Several trees.** One installation runs more than one tree, each with its own effect and timetable, or the same effect on all of them in step.
+- **Flash filter.** Effects that flash fast are marked, and one switch turns them off for everybody. This matters to people with photosensitive epilepsy.
+
+### Measuring the tree
+
+The program works out from phone videos where every light is on the tree. It takes three or four videos from different sides, about ten minutes in all. The calculation runs on your own computer, without AI. You can also use the program without measuring: it then works with an estimated layout.
+
+### Reliability and privacy
+
+- It reconnects to the lights by itself after a power cut or a Wi-Fi failure.
+- A power cut does not damage the settings.
+- Everything runs on your own computer. No account, no cloud, and nothing is sent to the internet.
+- The page can be protected by a password.
+
+Every function in detail, with pictures: **[User guide](docs/guide.md)**.
+
+## Quick start
+
+You need a computer that stays on while the tree is lit, with [Node.js](https://nodejs.org) 22.15 or newer.
 
     git clone https://github.com/henkosch/magic-fairy-tree.git
     cd magic-fairy-tree
     node server.js
 
-Windows asks whether Node.js may use the network: allow it on private networks, or no phone and no lights get through. Then open <http://localhost:8765>. It plays on a simulated tree, so you can look around first. When you are ready, the page searches your network for the lights, lets them blink so you see which is which, and asks how they are wound.
+1. If Windows asks whether Node.js may use the network, allow it on private networks.
+2. Open <http://localhost:8765>. The program starts on a simulated tree.
+3. **Set up your lights** in the menu searches the network for your strings and guides you through the rest.
 
-The [installation guide](docs/install.md) goes step by step, also without git and also with Docker, and shows how to let it start by itself. Real lights have been played from Windows so far; on a Raspberry Pi and a Mac at home you may be the first, and we would love to hear how it went. To put a password on it, read [Safe at home](docs/security.md).
+Step by step for Windows, Linux, Raspberry Pi, Mac and Docker, with automatic start: [Installation](docs/install.md).
 
-## Which lights work
+## Supported lights
 
-| Lights | How well tried |
+| Lights | Status |
 |---|---|
-| **Govee H80C4** | Two strings of 200 LEDs, run from a Windows computer, on the tree this was made for. |
-| Other Govee strings that offer *LAN control* in the Govee app | They should understand the same language. Nobody has told us yet. |
-| WLED, Twinkly and others | Not yet. The place for them is ready: a driver is one file, and [this guide](docs/drivers.md) helps to write it. |
+| Govee H80C4 | Tried: two strings, 400 LEDs in all, driven from Windows |
+| Other Govee strings with LAN Control | Should work, nobody has tried yet |
+| WLED, Twinkly | No driver yet |
 
-Do yours work, or not? Either is worth [a short note](https://github.com/henkosch/magic-fairy-tree/issues/new/choose): this table grows only from that.
+A new kind of lights takes a single file; there is a [template and a guide](docs/drivers.md). If you have tried yours, please [tell us whether it worked](https://github.com/henkosch/magic-fairy-tree/issues/new/choose).
 
-## Show it your own tree
+So far the program has driven real lights only from Windows. On Linux, Mac and in Docker the installation was checked with simulated strings.
 
-At first the effects play on a made-up tree with strings wound roughly like yours, and that is already pretty. But the lights hang on yours in their own way. Film the blinking tree with your phone from three or four places, and the program works out where each light is. About ten minutes, no special equipment, no AI; the computer needs a free program, [ffmpeg](https://ffmpeg.org), to read the videos: [Measuring your tree](docs/scanning.md). The tree in the demo is a real one, measured like this.
+## Documentation
 
-## Make your own effect
+| | |
+|---|---|
+| [User guide](docs/guide.md) | Everything the page can do |
+| [Installation](docs/install.md) | Windows, Linux, Raspberry Pi, Mac, Docker |
+| [Measuring the tree](docs/scanning.md) | How to film, and what the messages mean |
+| [Your own effects](docs/effects.md) | Recolouring, effect lab, effect editor, AI |
+| [Security](docs/security.md) | Password, access from outside |
+| [Writing a driver](docs/drivers.md) | Support for another kind of lights |
+| [Architecture](docs/architecture.md) | How the code is organised |
 
-- **Without code:** in the effect lab on the page you lay bands, ribbons, falling snow and sparkles over each other, each with its own colours and pace, and see it on the tree at once. "Surprise me" makes the start for you. The [demo](https://henkosch.github.io/magic-fairy-tree/) has the lab too.
-- **With an AI, or by hand:** an effect is a small function: the time goes in, a colour for each light comes out. Tell an AI what you would like to see; a guide written for it does the rest. [Your own effects](docs/effects.md) shows how.
-- **From other trees:** the program can read the coordinates and animation tables that people make for [Matt Parker's tree](https://github.com/standupmaths/xmastree2021), and Pixelblaze maps. So far only from code, not from a button on the page.
+## Contributing
 
-How it all fits together is in [the map of the code](docs/architecture.md).
+Bug reports, new effects, drivers and translations are welcome: [Contributing](CONTRIBUTING.md). What changed in each version is in the [changelog](CHANGELOG.md).
 
-## Lend a hand
+## Licence
 
-A sentence about your lights, a better translation, a new effect, a driver: all of it is welcome. [How to contribute](CONTRIBUTING.md) is short. What changed in which version is in the [changelog](CHANGELOG.md).
+[MIT](LICENSE). This project is not affiliated with Govee, Twinkly or WLED.
 
-## Thanks, and the small print
-
-- The 3D tree is drawn with [three.js](https://threejs.org) (MIT licence). The letters are [Inter](https://rsms.me/inter/) and [Fraunces](https://github.com/undercasetype/Fraunces) (SIL Open Font License). All three are shipped with the program, their licences beside them in [web/vendor](web/vendor).
-- One of the ready-made trees is Matt Parker's of 2021; its coordinates come from [his repository](https://github.com/standupmaths/xmastree2021) (MIT licence).
-- This is a hobby project. It is not made, checked or supported by Govee or by any other maker of lights; their names belong to them.
-- The program itself is under the [MIT licence](LICENSE): use it, change it, pass it on.
+It uses [three.js](https://threejs.org) (MIT), the typefaces [Inter](https://rsms.me/inter/) and [Fraunces](https://github.com/undercasetype/Fraunces) (SIL Open Font License), and the [coordinates](https://github.com/standupmaths/xmastree2021) of Matt Parker's Christmas tree of 2021 (MIT). The licence texts are next to the files.

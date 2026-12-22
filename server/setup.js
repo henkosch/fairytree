@@ -12,6 +12,8 @@ import { carryOver, ledsOf } from './places.js';
 const MOST_STRINGS = 50, MOST_LEDS = 2000, MOST_LEDS_TOGETHER = 5000;
 const SEARCH_MS = 3000, ASK_MS = 1500, BLINK_S = 4;
 
+let opened = 0;                  // each tree has one of these: their revisions must differ
+
 const isAddress = a => typeof a === 'string' && /^[\w.:-]{1,100}$/.test(a);
 /** What a person can say about how the strings are wound: the settings of
  * naturalTree. What they did not say about the direction the scan asks later. */
@@ -25,19 +27,21 @@ function tidyWound(wound) {
  * strings()              the strings set up so far, as in strings.json
  * layout()               the stored layout, or null
  * tree()                 the supervisor
- * apply(strings, layout) saves both and puts them on the tree
+ * apply(strings, layout, free) saves both and puts them on the tree, once `free` resolved
+ * elsewhere(string)      the other tree of this home that has it: { id, blink() }, or nothing
+ * take(strings)          takes these from the other trees; resolves when their players let go
  */
-export async function openSetup({ strings, layout, tree, apply }) {
+export async function openSetup({ strings, layout, tree, apply, elsewhere = () => undefined, take = () => undefined }) {
   const drivers = await findDrivers(log), driverOf = config => drivers.find(d => d.id === config?.driver);
 
   // Two people may be at it at the same time. Whoever saves says which state
   // their changes were made to, so nobody undoes the other's without knowing. A
   // scan is a change too, so the layout is part of it.
-  const born = Date.now().toString(36);
+  const born = Date.now().toString(36) + (opened++ || '');
   let saves = 0;
   const isMeasured = () => !!layout() && !layout().guessed;
   const present = () => ({
-    revision: `${born}-${saves}-${createHash('sha256').update(JSON.stringify(layout())).digest('hex').slice(0, 12)}`,
+    revision: `${born}-${saves}-${strings().length}-${createHash('sha256').update(JSON.stringify(layout())).digest('hex').slice(0, 12)}`,
     strings: strings(),
     drivers: drivers.map(({ id, name, settings }) => ({ id, name, settings })),
     wound: layout()?.wound ?? null, measured: isMeasured(),
@@ -75,7 +79,7 @@ export async function openSetup({ strings, layout, tree, apply }) {
       try { return (await d.discover(where)).map(f => ({ driver: d.id, ...f })); }
       catch (e) { if (e.code === 'EADDRINUSE') portTaken = true; else log(`search for ${d.id}:`, e.message); return []; }
     }));
-    return { found: lists.flat(), port_taken: portTaken };
+    return { found: lists.flat().map(f => ({ ...f, tree: elsewhere(f)?.id })), port_taken: portTaken };
   }
 
   let blinking = Promise.resolve();
@@ -84,6 +88,8 @@ export async function openSetup({ strings, layout, tree, apply }) {
     const config = await tidyString(given);
     const i = strings().findIndex(s => s.driver === config.driver && s.address === config.address);
     if (i >= 0) return tree().blink(i);
+    const theirs = elsewhere(config);
+    if (theirs) return theirs.blink();
     // Not one of ours yet, so nobody plays on it.
     const light = await driverOf(config).open(config);
     if (!(await light.health({ timeout: ASK_MS })).ok) { light.close(); return false; }
@@ -109,6 +115,11 @@ export async function openSetup({ strings, layout, tree, apply }) {
       const { driver, address } = wanted[i];
       if (address && wanted.findIndex(s => s.driver === driver && s.address === address) < i) return [400, { error: 'string', string: i, key: 'twice', reason: 'it is in the list twice' }];
     }
+    // Lights hang on one tree only. Somebody has to say that they hang here now.
+    for (const [i, one] of wanted.entries()) {
+      const theirs = given[i].move !== true && elsewhere(one);
+      if (theirs) return [400, { error: 'string', string: i, key: 'elsewhere', tree: theirs.id, reason: 'it is on another tree' }];
+    }
     const leds = wanted.map(ledsOf);
     if (leds.reduce((a, n) => a + n, 0) > MOST_LEDS_TOGETHER) return [400, { error: 'too many LEDs' }];
     // From here on nothing waits, so nobody can come in between.
@@ -119,7 +130,9 @@ export async function openSetup({ strings, layout, tree, apply }) {
     // The layout is only made anew if somebody says how it is wound. Otherwise
     // every string takes its points along, wherever it is in the order now.
     const how = wound && tidyWound(wound), old = layout();
-    await apply(wanted, how && wanted.length ? { ...naturalTree({ leds, ...how }), wound: how, guessed: true } : old && carryOver(old, strings(), wanted));
+    // Taken away there before it is put here: never on two trees.
+    const free = take(wanted);
+    await apply(wanted, how && wanted.length ? { ...naturalTree({ leds, ...how }), wound: how, guessed: true } : old && carryOver(old, strings(), wanted), free);
     log(`set up: ${wanted.length} strings, ${leds.join(' + ') || 0} LEDs`);
     return [200, present()];
   }
