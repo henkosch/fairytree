@@ -13,6 +13,7 @@ export default {
   make_note: 'Choose the sample tree that is most like it. The new tree gets a copy of its look and its winding; you can change both later. It plays on the simulated strings of the sample until you set up real ones.',
   make: 'Add this tree',
   make_not: 'Cancel',
+  made_first: 'Your first tree looks like the sample now. Next, set up its lights.',
   rename: 'Rename',
   name_save: 'Save',
   rest: 'Other settings',

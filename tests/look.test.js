@@ -117,6 +117,11 @@ test('the look of a real tree is everybody\'s, and what is measured stays where 
   for (const ending of ['', '.bak']) fs.writeFileSync(file('look.json' + ending), '{"width":"wide","fir":5}');
   home = await start();
   assert.deepEqual([(await home.state()).look, await get(home, 'layout')], [null, map]);
+  // Measuring takes ten minutes: with its strings taken away it is still not given up for a sample.
+  assert.equal((await setUp(home, 1, [])).status, 200);
+  assert.deepEqual([(await home.state()).set_up, (await home.state()).measured], [false, true]);
+  assert.equal((await home.post('tree', { id: '1', sample: { tree: 'slim' } })).status, 409);
+  assert.deepEqual(json('layout').strings.map(one => one.points), map.strings.map(one => one.points));
   await stop(home.server);
 });
 

@@ -335,7 +335,7 @@ What the server answers. Bodies and answers are JSON (a body needs `Content-Type
 | `POST /api/remove` | `{ id }` | the state. Removes a profile or recipe, also from all groups, or a group. A removed profile that plays goes on as its effect with the same settings, a recipe as `r-new` |
 | `POST /api/timetable` | `{ on, slots, slot, remove, follow, copy }`, any of them | the state. `copy`: the slots of the tree with that id. `slot` adds one, or changes the one with its `id`; `remove` is the `id` of one to take away; `slots` replaces them all, so it is only for the first ones. The slot of this moment starts at once if it is another one now. `follow: true`: back to the timetable |
 | `POST /api/clip?id=...` | the recorded video, webm or mp4, at most 50 MB; what comes after 20 s is left out | `{ ok: true }`; 415 if it is neither, 501 without ffmpeg. The clip of a profile goes when the profile gets other settings. The clip of a profile or recipe is at `own-clips/ID.mp4` and `own-clips/ID.jpg`, relative to the page. Clips of the built-in effects go to `web/clips`, and only if the server was started with `--film` (`npm run clips`) |
-| `POST /api/tree` | `{ id, name, sample }` | the state, and `saved`: its id. Without `id` a new tree, otherwise another name. `sample` (the shape of `screen.js`): it begins as a copy of that sample tree; 409 if there are strings on it. 409 also if there are ten trees |
+| `POST /api/tree` | `{ id, name, sample }` | the state, and `saved`: its id. Without `id` a new tree, otherwise another name. `sample` (the shape of `screen.js`): it begins as a copy of that sample tree; 409 if there are strings on it, or if it was measured. 409 also if there are ten trees |
 | `POST /api/look` | `{ fir, baubles, table, height, width }`, any of them | the state. How the tree looks in everybody's picture (`web/trees/look.js`). Numbers are kept within their range, the rest is left out; 400 if nothing is left |
 | `POST /api/tree/remove` | `{ id }` | the state of the first tree. The lights get their own mode back; the folder stays. The first tree cannot be removed |
 | `POST /api/password` | `{ password }`, or `null` for none | the state. Signs out everybody but who asked |
@@ -354,6 +354,7 @@ What the server answers. Bodies and answers are JSON (a body needs `Content-Type
 {
   version: '1.0.0',
   set_up: true,                  // false: no lights yet, it plays on simulated strings
+  measured: true,                // somebody measured where its LEDs are; such a map is never given up for a sample
   look: { fir: 'spruce', baubles: true, table: false, height: 1.5, width: 0.46 },      // how the tree looks, as far as somebody said; null: nobody did
   drawn: '3f2a9c01',             // another one whenever the layout is another one, so the page asks for it
   show: { id: 'candles', params: {}, since: '2026-12-22T17:00:00.000Z', fade_s: 1 },   // id null: lights off. fade_s: how long it blended in

@@ -7,7 +7,7 @@
  */
 import { button, careful, el, icon, nameInput, refill, slider, toggle } from '../dom.js';
 import { treeName } from '../names.js';
-import { addSample, removeSample, saveSample } from '../samples.js';
+import { addSample, removeSample, saveSample, unkept } from '../samples.js';
 import { pictureOf } from '../screen.js';
 import { memory } from '../storage.js';
 import { MOST_LEDS, RANGES, mostLeds, tidyOwn } from '../../trees/ready.js';
@@ -127,7 +127,7 @@ export function open(box, { connection, view, page, t }) {
     shown = told(); drawnFor = now.id;
     const row = choices(now, mine), more = el('details', { className: 'more-tree', open: details, ontoggle: () => { if (details === more.open) return; details = more.open; if (more.open) more.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } }, el('summary', {}, t('tree.details')),
       el('p', { className: 'note' }, t('tree.what')), ...about(now, mine), ...realOne(now, mine), room(pictureOf(now, page.state()?.look).looks.kind));
-    refill(box, row, ...(said ? [el('p', { className: 'line', textContent: said })] : []), more);
+    refill(box, row, ...(unkept ? [el('p', { className: 'line', textContent: t('tree.not_kept') })] : []), ...(said ? [el('p', { className: 'line', textContent: said })] : []), more);
     // The chosen one in sight; after that the row stays where it was pushed to.
     const chosen = row.querySelector('[aria-pressed=true]');
     row.scrollLeft = along ?? chosen.offsetLeft - (row.clientWidth - chosen.offsetWidth) / 2;

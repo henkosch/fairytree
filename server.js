@@ -333,7 +333,7 @@ const API = {
     }
     if (sample !== undefined) {
       const empty = treeOf(id);
-      if (!empty || empty.strings().length) return send(res, 409, { error: 'it has strings' });
+      if (!empty || empty.strings().length || empty.measured()) return send(res, 409, { error: 'it has strings, or was measured' });
       await empty.become(copyOf(tidyScreen(sample)));
     }
     send(res, 200, { ...state(tree), saved: id });

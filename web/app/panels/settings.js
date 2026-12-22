@@ -44,9 +44,9 @@ export function open(box, { connection, page, t, wish }) {
   }
   /** It gets a real name at once, and so does the one that was alone until now. */
   async function addTree(sample) {
-    // The first tree is there from the start. As long as nothing is on it, it is the one that is meant.
+    // The first tree is there from the start. As long as nothing was ever done with it, it is the one that is meant.
     const [only, ...others] = home();
-    if (!others.length && !only.strings && !page.state()?.look) return change(connection.setup.saveTree({ id: only.id ?? '1', sample }), () => { making = null; page.show3d({ tree: null, id: null, own: null }); });
+    if (!others.length && !only.strings && !page.state()?.look && !page.state()?.measured) return change(connection.setup.saveTree({ id: only.id ?? '1', sample }), () => { making = null; said = t('preferences.made_first'); page.show3d({ tree: null, id: null, own: null }); });
     const all = page.state()?.trees ?? [{ id: '1', name: '' }], say = n => t('ui.tree_n', { n }), names = all.map(({ id }) => treeName(all, id));
     change((async () => {
       const id = await connection.setup.saveTree({ name: freeName(say, names), sample });

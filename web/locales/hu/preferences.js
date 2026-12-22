@@ -13,6 +13,7 @@ export default {
   make_note: 'Válaszd ki azt a mintafát, amelyik a legjobban hasonlít rá. Az új fa a minta megjelenésének és tekerésének másolatát kapja meg, később mindkettő módosítható. Amíg nem állítasz be valódi füzért, a minta szimulált füzéreivel működik.',
   make: 'Fa hozzáadása',
   make_not: 'Mégse',
+  made_first: 'Az első fád megkapta a minta megjelenését. Most már felveheted a füzéreit.',
   rename: 'Átnevezés',
   name_save: 'Mentés',
   rest: 'Egyéb beállítások',

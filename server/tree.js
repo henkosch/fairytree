@@ -124,8 +124,11 @@ export function openTree(id, { store, strings, home }) {
     async apply(next, layout, free) { put(next, layout); await free; await players.configure(strings.all()); },
   });
 
+  /** Somebody measured where its LEDs are. That stays, also while no string is set up. */
+  const measured = () => { const layout = store.read('layout'); return !!layout && !layout.guessed; };
+
   return {
-    id, store, show, lights, program, flashing, live,
+    id, store, show, lights, program, flashing, live, measured,
     flashes: measuring.flashes,
     /** Counts what somebody chose: measuring a show takes a moment, and what was
      * chosen in the meantime, on whichever phone, must not be undone by it. */
@@ -133,7 +136,7 @@ export function openTree(id, { store, strings, home }) {
     layout: strings.layout,
     strings: strings.own,
     state: () => ({
-      set_up: strings.setUp(), look, drawn, show: show.get(), shown_s: show.seconds(), live: live.on(), brightness: lights.brightness(), ...program.state(), strings: players ? players.state() : [],
+      set_up: strings.setUp(), measured: measured(), look, drawn, show: show.get(), shown_s: show.seconds(), live: live.on(), brightness: lights.brightness(), ...program.state(), strings: players ? players.state() : [],
     }),
     scan: scan.answer,
     async setup(...request) { return (await setup)(...request); },

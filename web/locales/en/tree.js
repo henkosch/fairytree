@@ -1,6 +1,7 @@
 /* The tree on the screen, in English. */
 export default {
   title: 'Sample trees',
+  not_kept: 'This browser has no room left, so this sample tree is lost when the page is closed.',
   what: 'Sample trees exist only in the 3D picture. Choose one to see the effect on it: nothing changes on your real tree. A real tree can also be made of a sample.',
   details: 'Details',
   mine: 'My tree',

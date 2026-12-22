@@ -261,11 +261,11 @@ let inPicture = '';              // what of the own tree is in the picture
 /** Resolves to whether it still matters: another connection may have taken over. */
 async function askLayout() {
   const of = connection, drawn = state?.drawn;
-  let layout;
-  // Without an answer the one that is there stays.
-  try { layout = await of.layout(); } catch (e) { layout = mine.layout; }
+  let layout, asked = drawn;
+  // Without an answer the one that is there stays, and the next news asks again.
+  try { layout = await of.layout(); } catch (e) { layout = mine.of === of ? mine.layout : null; asked = undefined; }
   if (of !== connection) return false;
-  mine = { of, layout, drawn };
+  mine = { of, layout, drawn: asked };
   return true;
 }
 /** The page's own tree as it looks now: { layout, looks }. */

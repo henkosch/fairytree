@@ -1,6 +1,7 @@
 /* The tree on the screen, in Hungarian. */
 export default {
   title: 'Mintafák',
+  not_kept: 'Ebben a böngészőben nincs több hely, ezért ez a mintafa az oldal bezárásakor elvész.',
   what: 'A mintafák csak a 3D-s képen léteznek. Válassz egyet, ha azon szeretnéd látni az effektet: a valódi fádon ettől nem változik semmi. Mintából valódi fa is készíthető.',
   details: 'Részletek',
   mine: 'Saját fa',

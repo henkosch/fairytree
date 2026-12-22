@@ -33,9 +33,10 @@ export function toggle(name, on, set) {
  * one that is gone at the first tap; whoever leaves it empty gets the one before back. */
 export function nameInput(name, props = {}) {
   const input = el('input', { type: 'text', maxLength: 60, value: name, ...props });
-  let last = name;
-  input.addEventListener('input', () => { if (input.value.trim()) last = input.value; });
-  input.addEventListener('focusout', () => { if (!input.value.trim()) { input.value = last; input.dispatchEvent(new Event('input')); } });
+  // The one it had when somebody came to it: deleting it letter by letter leaves the first one at last.
+  let before = name;
+  input.addEventListener('focusin', () => { if (input.value.trim()) before = input.value; });
+  input.addEventListener('focusout', () => { if (!input.value.trim()) { input.value = before; input.dispatchEvent(new Event('input')); } });
   return input;
 }
 /** "2. string", or the next one that is not taken: `say(n)` makes the name. */
