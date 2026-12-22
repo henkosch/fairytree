@@ -45,6 +45,16 @@ test('every part uses only what it may', () => {
   }
 });
 
+test('effects are built from below: helpers, then blocks, then recipes', () => {
+  const MAY_USE_INSIDE = { lib: [], blocks: ['lib'], recipes: ['lib', 'blocks'] };
+  for (const [folder, others] of Object.entries(MAY_USE_INSIDE)) {
+    for (const file of filesOf(`web/effects/${folder}`)) {
+      const inside = importsOf(file).map(name => /^\.\.\/(?!\.)([\w-]+)/.exec(name)?.[1]).filter(Boolean);
+      assert.deepEqual(inside.filter(name => !others.includes(name)), [], file);
+    }
+  }
+});
+
 test('what the browser and Node share needs neither of them', () => {
   for (const file of EVERYWHERE.flatMap(filesOf)) {
     assert.deepEqual(importsOf(file).filter(name => name.startsWith('node:')), [], file);

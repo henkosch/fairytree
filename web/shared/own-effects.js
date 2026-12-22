@@ -2,7 +2,7 @@
  * They run in the players and in this browser, so everything about a file that
  * both have to agree on is here.
  */
-import { cleanName } from '../effects/lib/recipe.js';
+import { cleanName } from '../effects/recipes/recipe.js';
 import { refusal } from './reasons.js';
 
 const MOODS = ['calm', 'party', 'night'];

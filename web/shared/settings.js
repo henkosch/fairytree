@@ -1,7 +1,7 @@
 /* An effect's settings: what range makes sense, what was changed, and the
  * tempo, which most effects spread over many of their numbers.
  */
-import { LIMITS, checkRecipe, cleanName } from '../effects/lib/recipe.js';
+import { LIMITS, checkRecipe, cleanName } from '../effects/recipes/recipe.js';
 import { packRecipe, unpackRecipe } from './recipes.js';
 
 export const isColour = v => Array.isArray(v) && v.length === 3 && v.every(Number.isFinite);

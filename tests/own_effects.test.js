@@ -8,7 +8,7 @@ import { drawing, flashes, load, loadOwn, pointsOf } from '../player/effects.js'
 import { effectsOf } from '../player/own-files.js';
 import { flips, light, movement, proper, treeOf } from '../tools/measure.js';
 import { BLOCKS } from '../web/effects/blocks/index.js';
-import { checkRecipe } from '../web/effects/lib/recipe.js';
+import { checkRecipe } from '../web/effects/recipes/recipe.js';
 import * as helpers from '../web/effects/helpers.js';
 import { DATA, start, stop } from './run-server.js';
 

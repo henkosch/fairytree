@@ -1,5 +1,5 @@
 /* Everything of one's own in one list, and the three ways to a new one. */
-import { fromRecipe } from '../../effects/lib/layers.js';
+import { fromRecipe } from '../../effects/recipes/layers.js';
 import { codePicture } from '../code-picture.js';
 import { button, careful, el, icon } from '../dom.js';
 import { find } from '../../shared/catalogue.js';

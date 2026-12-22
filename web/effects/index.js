@@ -4,7 +4,7 @@
  * Every effect: { id, mood, defaults, colors, forString }. colors(t, p) takes
  * the seconds since the effect started and its parameters, and returns one
  * [r, g, b], 0..255, for every LED of string p.string. forString(p, n), if
- * given, makes the parameters of string n. More in docs/architecture.md.
+ * given, makes the parameters of string n. More in docs/contracts/effects.md.
  */
 // Quiet background lights
 import moonCandle from './calm/moon_candle.js';

@@ -4,9 +4,9 @@
  */
 import { BLOCKS } from '../blocks/index.js';
 import { canvasOf } from '../blocks/canvas.js';
-import { dimmed } from './dim.js';
-import { settle } from './light.js';
-import { clamp, smooth } from './math.js';
+import { dimmed } from '../lib/dim.js';
+import { settle } from '../lib/light.js';
+import { clamp, smooth } from '../lib/math.js';
 import { checkRecipe } from './recipe.js';
 
 /** 0 and 1 as they are, and what is brighter counts as 1. */
@@ -67,7 +67,7 @@ function prepare(recipe) {
   };
 }
 
-/** An effect (docs/architecture.md) that draws a recipe. A bad recipe is an
+/** An effect (docs/contracts/effects.md) that draws a recipe. A bad recipe is an
  * error here, at once, and never while drawing. Its only parameter is the
  * recipe itself, so the lab changes it while it plays; one that is no good
  * changes nothing. */

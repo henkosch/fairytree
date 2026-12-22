@@ -51,9 +51,9 @@ The first layer is the lowest. A layer names a building block; what it leaves ou
 
 | Function | Where | What for |
 |---|---|---|
-| `checkRecipe(anything)` | `web/effects/lib/recipe.js` | returns `{ recipe, problems }`: a clean, complete copy, or null and what is wrong (texts: `lab.problems`). Takes an object or its JSON text. Everything that comes from outside goes through it |
-| `fromRecipe(recipe)` | `web/effects/lib/layers.js` | an ordinary effect, ready to draw. Its only parameter is `recipe`, so the lab changes it while it plays. A bad recipe is an error here, never while drawing |
-| `BLOCKS`, `settingsOf(block)`, `newLayer(block, seed)`, `MOODS`, `LIMITS` | `web/effects/blocks/index.js`, `web/effects/lib/recipe.js` | what an editor needs: the blocks, and every setting of a layer as data (`web/effects/blocks/settings.js`) to draw a control from |
+| `checkRecipe(anything)` | `web/effects/recipes/recipe.js` | returns `{ recipe, problems }`: a clean, complete copy, or null and what is wrong (texts: `lab.problems`). Takes an object or its JSON text. Everything that comes from outside goes through it |
+| `fromRecipe(recipe)` | `web/effects/recipes/layers.js` | an ordinary effect, ready to draw. Its only parameter is `recipe`, so the lab changes it while it plays. A bad recipe is an error here, never while drawing |
+| `BLOCKS`, `settingsOf(block)`, `newLayer(block, seed)`, `MOODS`, `LIMITS` | `web/effects/blocks/index.js`, `web/effects/recipes/recipe.js` | what an editor needs: the blocks, and every setting of a layer as data (`web/effects/blocks/settings.js`) to draw a control from |
 | `RECIPES` | `web/effects/recipes/index.js` | the ready recipes. Texts: `web/locales/<language>/effects.js`, under the id |
 | `surprise(seed, name)` | `web/effects/recipes/surprise.js` | a random recipe in good taste, always the same one for the same seed |
 
