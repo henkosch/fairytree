@@ -211,10 +211,10 @@ One installation runs any number of trees (ten at most), all in one server proce
 - The first tree has the id `1` and keeps its files in the data folder itself, as an installation with one tree does. The others have a folder each, `trees/ID/`. The number of a removed tree is not used again as long as its folder is there; to bring it back, put its line into `trees.json` again while the program is stopped.
 - A request says which tree it is about with `?tree=ID`; without it the first is meant. `POST /api/show` and `/api/lights` with `all` in the address go to all of them. The answer is always the state of the one tree. An unknown id is 404 `unknown tree`.
 - In step means the same start on the clock all processes share. Trees that are to play a show together take the start of one that has it on already, or else begin now, all at the same moment. Then nobody takes turns by themselves any more. Slots of the timetable stay each tree's own.
-- Lights hang on one tree at most. Whoever saves a string that another tree has must say `move: true` with it. It is taken away there first, and played here when the player there has let go.
+- Lights hang on one tree at most. If the files say otherwise at the start, the later tree loses the string, and the log says so. Whoever saves a string that another tree has must say `move: true` with it. It is taken away there first, and played here when the player there has let go.
 - What flashes on any of the trees counts as flashing on all: one answer, on the safe side. The effects know one tree at a time, so each further tree is measured on a second copy of them in the same process (`flashesOn` in `player/effects.js`, about 6 MB), made when there is something to measure. Own effects are tried on the layouts of all trees.
-- A tree that cannot be opened is left out and named in the log. The others go on.
-- On the page every tree has a connection of its own (`lookAt`), so no late answer about one is taken for another.
+- A tree that cannot be opened is left out: `trees` in the state has it with `failed: true`, the page names it, and the log says why. The others go on.
+- On the page every tree has a connection of its own (`lookAt`), so no late answer about one is taken for another. While the page is on its way to another tree (`web/app/way.js`), what is tapped waits for that one: it belongs to the tree the chooser names.
 
 ## Data folder
 

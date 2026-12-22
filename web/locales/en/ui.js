@@ -81,6 +81,7 @@ export default {
 
   trees: 'Which tree',
   tree_n: 'Tree {n}',
+  tree_failed: 'This could not be opened: {names}. The log of the program says why.',
   all_trees: 'All trees',
   pictured: 'In the picture: {name}',
 };

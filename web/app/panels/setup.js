@@ -8,7 +8,7 @@ import { strings as treeStrings } from '../../effects/draw.js';
 import { careful } from '../dom.js';
 import { treeName } from '../names.js';
 
-export const title = 'setup.title';
+export const title = 'setup.title', oneTree = true, saysWhich = true;      // it has a field with the tree's name
 
 /** What drivers ask for, as far as we have words for it; the rest is called what the driver calls it. */
 const FIELDS = { address: 'setup.address', leds: 'setup.leds' };
@@ -31,7 +31,7 @@ const WIRE = {
 };
 
 // What was answered so far outlives the panel, until it is saved.
-let draft = null;
+const drafts = {};               // tree -> its answers
 
 export function open(box, { connection, view, page, t }) {
   const el = (tag, props = {}, ...children) => { const e = Object.assign(document.createElement(tag), props); e.append(...children.filter(c => c !== null)); return e; };
@@ -41,6 +41,8 @@ export function open(box, { connection, view, page, t }) {
   const section = (key, ...children) => el('section', {}, el('h3', {}, t(key)), ...children);
   const style = document.head.appendChild(el('link', { rel: 'stylesheet', href: new URL('./setup/setup.css', import.meta.url).href }));
 
+  const mine = page.state()?.tree ?? '1';
+  let draft = drafts[mine] ?? null;
   let drivers = [], closed = false, busy = false;
   let found = null, searching = false, portTaken = false;        // the last search
   let said = '', bad = -1;                                       // what went wrong, and with which string
@@ -285,5 +287,5 @@ export function open(box, { connection, view, page, t }) {
       if (!draft.strings.length) search();
     } catch (e) { if (!closed) { warning.textContent = t('setup.no_answer'); warning.hidden = false; box.append(warning); } }
   })();
-  return () => { closed = true; clearTimeout(timer); unwatch(); restore(); style.remove(); };
+  return () => { closed = true; drafts[mine] = draft; clearTimeout(timer); unwatch(); restore(); style.remove(); };
 }

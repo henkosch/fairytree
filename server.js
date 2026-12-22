@@ -59,11 +59,11 @@ let listed = store.read('trees').map(t => ({ ...t, id: String(t.id) })).filter((
 if (!listed.some(t => t.id === FIRST_TREE)) listed.unshift({ id: FIRST_TREE });
 listed.sort((a, b) => a.id - b.id);
 const trees = [];                // those in use, in the same order
-const places = listed.map(({ id }) => { const store = folderOf(id); return { id, store, strings: openStrings(store) }; });
-const stringsOf = new Map(places.map(p => [p.id, p.strings]));
+const firstStrings = openStrings(store);
+const stringsOf = new Map([[FIRST_TREE, firstStrings]]);
 
 /** Everything here is worked out on the owner's own tree, as far as it can be used. */
-await loadFirst(places[0].strings.layout());
+await loadFirst(firstStrings.layout());
 const written = openOwnEffects({
   store, program: VERSION,
   // Each layout once: two trees that are not set up yet are the same.
@@ -71,7 +71,7 @@ const written = openOwnEffects({
   changed(id) { tellCatalogue(); for (const tree of trees) tree.effectChanged(id); },
 });
 const own = { profiles: store.read('profiles'), recipes: store.read('recipes') };
-const marks = new Map(places.slice(1).map(p => [p.id, p.store.read('flashing').flashing || []]));       // tree -> ours that flash on it
+const marks = new Map(listed.slice(1).map(({ id }) => [id, folderOf(id).read('flashing').flashing || []]));       // tree -> ours that flash on it
 const allMarks = () => [...new Set([...marks.values()].flat())];
 setOwn({ ...own, effects: written.shows(), marks: allMarks() });
 const book = openBook({ groups: store.read('favourites'), ...own }, { find, shows, save(what) {
@@ -101,26 +101,34 @@ const keepPrivate = () => hide([...stringsOf.values()].flatMap(s => s.all()).fla
 keepPrivate();
 
 /** Opens a tree, all in one go. One that fails is left out, and the others never notice. */
-function open({ id, store, strings }) {
-  stringsOf.set(id, strings);
+function open(id) {
+  const store = folderOf(id);
   try {
+    const strings = id === FIRST_TREE ? firstStrings : openStrings(store);
+    stringsOf.set(id, strings);
     const tree = openTree(id, { store, strings, home: {
       first: trees[0], find, shows, isMeasuring, book, written, flashes, strings: keepPrivate,
       marks(ids) { if (stringsOf.has(id)) { marks.set(id, ids); tellCatalogue(); } },
       elsewhere: string => whoHas(id, string),
       take: strings => Promise.all(trees.filter(t => t.id !== id).map(t => t.release(strings.filter(s => s.address || s.id)))),
     } });
+    // The files may have been changed by hand: two players on one string would only fight over it.
+    const doubles = strings.own().filter(s => whoHas(id, s));
+    if (doubles.length) {
+      log(`tree ${id}: ${doubles.length === 1 ? 'one of its strings is' : doubles.length + ' of its strings are'} on another tree too, and taken off this one`);
+      tree.release(doubles);
+    }
     trees.push(tree);
     return tree;
   } catch (e) {
     if (id === FIRST_TREE) throw e;
     log(`tree ${id} cannot be used:`, e.stack);
-    stringsOf.delete(id);
+    stringsOf.delete(id); marks.delete(id);
     return null;
   }
 }
-places.forEach(open);
-const treeOf = id => trees.find(t => t.id === (id ?? FIRST_TREE));
+for (const { id } of listed) open(id);
+const treeOf = id => trees.find(t => t.id === id);
 const play = tree => tree.play().catch(e => log(`tree ${tree.id} is not played:`, e.stack));
 
 function addTree(name) {
@@ -128,10 +136,11 @@ function addTree(name) {
   let id = 2;
   while (listed.some(t => t.id === String(id)) || fs.existsSync(store.place('trees/' + id))) id++;
   store.folder('trees/' + id);
-  const place = { id: String(id), store: folderOf(String(id)) }, next = [...listed, { id: place.id, name }];
+  id = String(id);
+  const next = [...listed, { id, name }];
   store.write('trees', next);
   listed = next;
-  const tree = open({ ...place, strings: openStrings(place.store) });
+  const tree = open(id);
   if (tree && PLAYERS) play(tree);
   written.again();
   return tree;
@@ -148,13 +157,17 @@ async function removeTree(tree) {
   book.forgetMeasured(); trees[0].flashing.forget(); trees[0].flashing.measure(); written.again();
 }
 
-const several = () => trees.length > 1;
+/** For the page: all trees, also those that could not be opened. */
+const about = ({ id, name = '' }) => {
+  const tree = treeOf(id);
+  return tree ? { id, name, real: tree.strings().some(s => s.driver !== 'simulated'), timetable: tree.program.hasTimetable() } : { id, name, real: false, timetable: false, failed: true };
+};
 /** What the page is told about a tree. With one tree there is no word about others. */
 const state = tree => ({
   version: VERSION, ...tree.state(), flashing: tree.lights.flashing(),
   favourites: book.group().shows, groups: book.groups(), profiles: book.profiles(), recipes: book.recipes(), ...written.state(tree.show.playing()?.effect), marks: allMarks(),
   players: PLAYERS, password: !!store.read('settings').password, clips: ownClips(),
-  ...(several() && { tree: tree.id, trees: trees.map(({ id, strings, program }) => ({ id, name: listed.find(t => t.id === id).name || '', real: strings().some(s => s.driver !== 'simulated'), timetable: program.hasTimetable() })) }),
+  ...(listed.length > 1 && { tree: tree.id, trees: listed.map(about) }),
 });
 
 /** Shows of the owner's own, whose clips stay in the data folder. */
@@ -297,8 +310,8 @@ const API = {
       log('a tree more:', added.id);
       return send(res, 200, { ...state(tree), saved: added.id });
     }
-    const next = listed.map(t => (t.id === id ? { ...t, name: cleanName(name) } : t));
     if (!listed.some(t => t.id === id)) return send(res, 400, { error: 'unknown tree' });
+    const next = listed.map(t => (t.id === id ? { ...t, name: cleanName(name) } : t));
     store.write('trees', next);
     listed = next;
     send(res, 200, { ...state(tree), saved: id });
@@ -361,7 +374,7 @@ async function answer(req, res) {
 
   if (file.startsWith('/api/')) {
     // Without a word about it the first tree is meant; with `all`, the others too.
-    const tree = treeOf(url.searchParams.get('tree') ?? undefined);
+    const tree = treeOf(url.searchParams.get('tree') ?? FIRST_TREE);
     if (!tree) { req.resume(); return send(res, 404, { error: 'unknown tree' }); }
     if (file.startsWith('/api/scan/')) return tree.scan(req, res, file.slice(10), url);
     if (/^\/api\/setup(\/|$)/.test(file)) return tree.setup(req, res, file.slice(11));

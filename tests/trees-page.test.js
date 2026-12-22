@@ -13,6 +13,7 @@ globalThis.localStorage = { getItem: () => null, setItem() {} };
 globalThis.document = { hidden: false, addEventListener() {} };
 globalThis.location = new URL('http://localhost:1234/');
 const { connect, lookAt } = await import('../web/app/connection.js');
+const { openWay } = await import('../web/app/way.js');
 const { flashesOn, load, strings } = await import('../player/effects.js');
 const { treeOf } = await import('../tools/measure.js');
 
@@ -81,6 +82,41 @@ test('a tree that was removed says so, and is no reason to do without the server
   assert.equal(again.heard.at(-1).tree, '1');
   assert.ok(again.connection.can.setup);
   again.end.abort(); server.gone.length = 0;
+});
+
+test('what is tapped on the way to another tree is for that one', async () => {
+  Object.assign(server.shows, { 1: 'candles', 2: 'aurora' });
+  const ending = new AbortController(), first = await connect({ signal: ending.signal }), way = openWay(first, ending), heard = [];
+  first.watch(s => heard.push(s));
+  await soon();
+  server.asked.length = 0; server.slow = true;
+  const arriving = way.go({ tree: '2', all: false });
+  assert.deepEqual([way.going.tree, way.going.all], ['2', false], 'the chooser names it at once');
+  const tapped = way.there().then(to => { to.show('sea'); return to.lights({ brightness: 40 }); });
+  await until(() => server.open.length);
+  assert.ok(!server.asked.some(a => /^(show|lights)/.test(a)), 'nothing goes to the tree before');
+  const letGo = setInterval(() => server.open.splice(0).forEach(go => go()), 10);
+  const { connection } = await arriving;
+  connection.watch(s => heard.push(s));
+  assert.equal(heard.at(-1).show.id, 'sea', 'the picture goes on with it');
+  await tapped; await until(() => server.shows[2] === 'sea');
+  assert.deepEqual([server.shows[1], way.going, await way.there()], ['candles', null, connection]);
+  assert.ok(server.asked.includes('lights?tree=2 {"brightness":40}'));
+
+  // Two trees one after the other: each gets what was tapped while it was named.
+  server.asked.length = 0;
+  const one = way.go({ tree: null, all: false }), forOne = way.there().then(to => to.show('snow')), all = way.go({ tree: '2', all: true }), forAll = way.there().then(to => to.lights({ on: true }));
+  assert.equal(await one, null);
+  await all; await Promise.all([forOne, forAll]);
+  assert.ok(server.asked.includes('show {"id":"snow","params":{}}') && server.asked.includes('lights?tree=2&all {"on":true}'), server.asked.join());
+
+  // It cannot be reached: the page stays, and nothing went to the wrong tree.
+  server.gone.push('2'); server.asked.length = 0;
+  const { connection: still } = { connection: await way.there() }, failing = way.go({ tree: '2', all: false }), lost = way.there().then(to => to.show('disco'));
+  await assert.rejects(failing); await assert.rejects(lost);
+  assert.equal(await way.there(), still);
+  assert.ok(!server.asked.some(a => a.startsWith('show')));
+  clearInterval(letGo); server.slow = false; server.gone.length = 0; document.hidden = true;
 });
 
 test('flashing is measured on another tree beside the one in use', async () => {

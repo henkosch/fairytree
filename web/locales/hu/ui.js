@@ -81,6 +81,7 @@ export default {
 
   trees: 'Melyik fa',
   tree_n: '{n}. fa',
+  tree_failed: 'Nem sikerült megnyitni: {names}. Az okát a program naplójában találod.',
   all_trees: 'Minden fa',
   pictured: 'A képen: {name}',
 };

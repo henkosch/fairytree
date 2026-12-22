@@ -4,7 +4,8 @@
 import livingRoom from '../trees/living_room.js';
 import { strings } from '../effects/draw.js';
 import { find, isMeasuring, shows } from './catalogue.js';
-import { connect, lookAt } from './connection.js';
+import { connect } from './connection.js';
+import { openWay } from './way.js';
 import { createCards } from './cards.js';
 import { memory } from './storage.js';
 import { changed, fromLink, same, settings, tidy, toLink } from './settings.js';
@@ -118,8 +119,13 @@ async function stopFlashing() {
   refuse();
 }
 async function tellTree() {
-  if (!inStep()) return;
-  try { await connection.show(here.id, here.params); say(''); } catch (e) { if (e.reason === 'flashing') refuse(); else say(e.reason === 'broken settings' ? 'ui.broken_settings' : 'ui.tree_refused'); }
+  const { id, params } = here;
+  try {
+    // On the way to another tree it is for that one.
+    const to = way.going ? await way.there() : connection;
+    if (onlyHere && to.can.tree) return;
+    await to.show(id, params); say('');
+  } catch (e) { if (e.reason === 'flashing') refuse(); else say(e.reason === 'broken settings' ? 'ui.broken_settings' : 'ui.tree_refused'); }
 }
 /** What came with a link is played once: after a reload it must not take the place of what was made of it. */
 let forgotten = '';
@@ -165,23 +171,26 @@ const page = {
 
 // ------------------------------------------------------------- several trees
 // Each has a connection of its own; `all` sends what is chosen to the others, too.
-let looking = new AbortController(), looks = 0, all = false, left = null;
+let way = null, all = false;     // `way` leads from one to another (way.js)
 /** Looks at the tree with that id, null for the first. The picture, the cards and an open tool go over to it. */
 async function look(id, toAll) {
-  const mine = ++looks, end = new AbortController(), tree = id === state?.trees?.[0].id ? null : id;
-  let next, layout;
-  try { next = await lookAt({ tree, all: toAll, signal: end.signal }); layout = await next.layout(); } catch (e) { if (mine === looks) { left = null; say('ui.server_gone'); redraw(); } return; }
-  if (mine !== looks) return;
-  looking.abort(); looking = end; all = toAll;
+  const tree = id === state?.trees?.[0].id ? null : id;
+  choice++;                      // what is still being measured was chosen for the tree before
+  const arriving = way.go({ tree, all: toAll });
+  redraw();
+  let arrived;
+  try { arrived = await arriving; } catch (e) { say('ui.server_gone'); return redraw(); }
+  if (!arrived) return;
+  all = toAll;
   memory.set({ tree, all });
-  filming?.abort(); choice++;
+  filming?.abort();
   const open = tool?.module, focused = document.activeElement === $('trees');
-  connection = next; state = null;
+  connection = arrived.connection; state = null;
   closeTool();
-  view.setLayout(layout || livingRoom);
+  view.setLayout(arrived.layout || livingRoom);
   connection.watch(follow);
   await fillMenu();
-  if (open && mine === looks) openTool(open);
+  if (open && !way.going) openTool(open);
   if (focused) $('trees').focus({ preventScroll: true });
 }
 
@@ -189,8 +198,10 @@ async function look(id, toAll) {
  * except while it stands still or is filmed. A visit always starts with
  * something to see, also when only here, or when the lights are off. */
 function follow(now) {
-  // Its tree was removed, perhaps on another phone. It says so again and again.
-  if (now.gone) { if (left !== connection) { left = connection; look(null, all); } return; }
+  // On the way to another tree: this one must not undo what is tapped for that one.
+  if (way.going) return;
+  // Its tree was removed, perhaps on another phone.
+  if (now.gone) return look(null, all);
   // Down to one tree again: nothing more to remember.
   if (!now.trees && (all || memory.get('tree'))) { all = false; memory.set({ tree: null, all }); }
   const first = !state, before = state?.show.id ?? null, flashed = state?.flashing !== false; state = now;
@@ -236,7 +247,8 @@ function redraw() {
   $('tune').disabled = $('share').disabled = $('film').disabled = here.id === null;
 
   const gone = (state?.strings || []).map((s, i) => (s.ok === false ? s.name || t('ui.string_n', { n: i + 1 }) : null)).filter(Boolean);
-  const trouble = (said && t(said)) || (state && !state.answers ? t('ui.server_gone') : state?.stopped ? t('ui.stopped', { title: titleOf(state.stopped) }) : gone.length ? t('ui.strings_gone', { names: gone.join(', ') }) : '');
+  const failed = (state?.trees || []).filter(one => one.failed).map(({ id }) => treeName(state.trees, id));
+  const trouble = (said && t(said)) || (state && !state.answers ? t('ui.server_gone') : state?.stopped ? t('ui.stopped', { title: titleOf(state.stopped) }) : gone.length ? t('ui.strings_gone', { names: gone.join(', ') }) : failed.length ? t('ui.tree_failed', { names: failed.join(', ') }) : '');
   if ($('trouble').textContent !== trouble) $('trouble').textContent = trouble;
 
   // Only a server that has no lights yet says so.
@@ -269,16 +281,18 @@ function redraw() {
 }
 /** The names of the trees to choose from, in place of the program's name; nothing with one tree. */
 function drawTrees() {
-  const { trees } = state ?? {}, select = $('trees');
-  document.body.classList.toggle('several', !!trees);
-  select.hidden = !trees;
-  if (!trees) return;
-  const names = [...trees.map(({ id }) => [id, treeName(trees, id)]), ['all', t('ui.all_trees')]];
+  const { trees = [] } = state ?? {}, open = trees.filter(one => !one.failed), select = $('trees'), { going } = way;
+  document.body.classList.toggle('several', open.length > 1);
+  select.hidden = open.length < 2;
+  // What is about the tree before takes no more taps.
+  $('toolBox').inert = !!going && !!tool?.module.oneTree;
+  if (!trees.length) return;
+  const names = [...open.map(({ id }) => [id, treeName(trees, id)]), ['all', t('ui.all_trees')]];
   if (select.dataset.names !== JSON.stringify(names)) {
     select.dataset.names = JSON.stringify(names);
     select.replaceChildren(...names.map(([value, textContent]) => Object.assign(document.createElement('option'), { value, textContent })));
   }
-  select.value = all ? 'all' : state.tree;
+  select.value = (going ?? { all }).all ? 'all' : going ? going.tree ?? trees[0].id : state.tree;
   if (tool?.module.oneTree) $('toolTree').textContent = treeName(trees, state.tree);
 }
 /** Files in data/effects that cannot be used, for whoever is writing them. More than one is a line that opens. */
@@ -313,7 +327,7 @@ function openTool(module, again = false) {
   scrolled = scroller().scrollTop;
   $('chooser').hidden = true; $('tool').hidden = false;
   $('toolTitle').textContent = t(module.title);
-  $('toolTree').hidden = !module.oneTree || !state?.trees;
+  $('toolTree').hidden = !module.oneTree || module.saysWhich || !state?.trees;
   const box = document.createElement('div'); $('toolBox').replaceChildren(box);
   tool = { module, close: module.open(box, { connection, view, page, t, again }) };
   drawTrees();
@@ -425,6 +439,8 @@ function clipOf(id) {
   const made = state?.clips?.[id];
   return made ? { video: `own-clips/${id}.mp4?${made}`, still: `own-clips/${id}.jpg?${made}` } : null;
 }
+/** Does something with the connection of the tree that the chooser names. */
+const send = act => (way.going ? way.there().then(act) : act(connection));
 const keep = promise => promise.then(() => say(''), () => say('ui.not_saved'));
 
 function wire() {
@@ -466,7 +482,7 @@ function wire() {
   $('moods').onclick = e => { const b = e.target.closest('button'); if (b) { memory.set({ mood: b.dataset.mood, ...(!b.dataset.mood && { onlyFavourites: false }) }); redraw(); } };       // "All" means all
   $('favourites').onclick = () => { memory.set({ onlyFavourites: !memory.get('onlyFavourites') }); redraw(); };
   $('groups').onclick = e => { const b = e.target.closest('button'); if (b) { memory.set({ group: b.value }); redraw(); } };
-  $('rotate').onclick = () => keep(connection.rotate($('rotate').getAttribute('aria-checked') !== 'true', chosenGroup().id));
+  $('rotate').onclick = () => { const on = $('rotate').getAttribute('aria-checked') !== 'true', { id } = chosenGroup(); keep(send(to => to.rotate(on, id))); };
   $('menuButton').onclick = () => toggleMenu($('menu').hidden);
   document.addEventListener('click', e => { if (!$('menu').hidden && !e.target.closest('#menu, #menuButton')) toggleMenu(false); });
   $('languages').onclick = async e => {
@@ -494,7 +510,9 @@ function openLink(blend) {
 // ----------------------------------------------------------------- the start
 const texts = i18n.start();
 if (!RECORD) all = memory.get('all');
-connection = await connect(RECORD ? {} : { tree: memory.get('tree'), all, signal: looking.signal });
+const ending = new AbortController();
+connection = await connect(RECORD ? {} : { tree: memory.get('tree'), all, signal: ending.signal });
+way = openWay(connection, ending);
 if (RECORD) (await import('./record.js')).record(view, connection);
 else {
   connection.layout().then(layout => { if (layout) view.setLayout(layout); }).catch(nothing);
@@ -508,11 +526,11 @@ else {
   lights = createLights($('lights'), { t, act: {
     lights(now) {
       if (now.brightness) view.dim(now.brightness / 100); else view.pause(false);
-      keep(connection.lights(now));
+      keep(send(to => to.lights(now)));
     },
-    follow() { view.pause(false); keep(connection.timetable({ follow: true })); },
+    follow() { view.pause(false); keep(send(to => to.timetable({ follow: true }))); },
   } });
-  cards = createCards($('cards'), { act: { play: choose, star: (id, on) => keep(connection.favourite(id, on)) }, clipOf, t });
+  cards = createCards($('cards'), { act: { play: choose, star: (id, on) => keep(send(to => to.favourite(id, on))) }, clipOf, t });
   write(); wire();
   await fillMenu();
   document.body.classList.add('ready');

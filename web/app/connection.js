@@ -70,7 +70,10 @@ async function ask(address, body, patience = PATIENCE_MS) {
 
 function onServer(first, { tree, all = false, signal }) {
   const of = about(tree), toAll = path => of(path) + (!all ? '' : tree ? '&all' : '?all');
-  const can = { tree: false, setup: first.players !== false, scan: true, timetable: true, clips: true };
+  // Without lights of its own the server plays on made-up strings, and the
+  // page is all there is to see. While it starts it does not know them yet.
+  const isReal = ({ players, strings, trees }) => players !== false && (!strings.length || strings.some(s => s.driver !== 'simulated') || (all && !!trees?.some(t => t.real)));
+  const can = { tree: isReal(first), setup: first.players !== false, scan: true, timetable: true, clips: true };
   let tell = () => {}, last = first, answers = true;
 
   // What is on the tree: { id, params, start }. What was chosen here counts at
@@ -88,9 +91,7 @@ function onServer(first, { tree, all = false, signal }) {
     report();
   }
   function report() {
-    // Without lights of its own the server plays on made-up strings, and the
-    // page is all there is to see. While it starts it does not know them yet.
-    can.tree = last.players !== false && (!last.strings.length || last.strings.some(s => s.driver !== 'simulated') || (all && !!last.trees?.some(t => t.real)));
+    can.tree = isReal(last);
     if (signal?.aborted) return;
     setOwn({ ...last, effects: ownShows(last.effects, report) });
     tell({ ...last, show: { id: show.id, params: show.params, seconds: performance.now() / 1000 - show.start }, answers });

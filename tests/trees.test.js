@@ -42,6 +42,10 @@ test('a data folder with one tree goes on as it was, and nobody hears a word abo
   assert.equal((await fetch(home.url + 'api/state?tree=2')).status, 404);
   assert.doesNotMatch(home.said(), /tree 1/);
   await home.post('rotate', { on: false });
+  // Nothing that is no id may be taken for the first tree.
+  for (const body of [{}, { id: null }, { id: '1' }, { id: 1 }, { id: ['1'] }, { id: '' }]) assert.equal((await home.post('tree/remove', body)).status, 400, JSON.stringify(body));
+  assert.equal((await fetch(home.url + 'api/state?tree=')).status, 404);
+  assert.equal((await home.playing()).set_up, true);
 });
 
 test('a second tree with a string of its own plays something else', { timeout: 120000 }, async () => {
@@ -102,7 +106,7 @@ test('whatever is everybody\'s is shared, whatever is one tree\'s is not', { tim
   assert.deepEqual([(await get('state')).show.id, (await get('state', 2)).show.id], ['sea', 'snow']);
   const copied = await home.post('timetable?tree=2', { on: true, copy: '1' });
   assert.deepEqual([copied.show.id, copied.timetable.slots[0].start, copied.trees.map(t => t.timetable)], ['sea', '00:00', [true, true]]);
-  assert.equal((await home.post('timetable?tree=2', { copy: '9' })).status, 400);
+  for (const copy of ['9', null, 1, '']) assert.equal((await home.post('timetable?tree=2', { copy })).status, 400);
   for (const tree of [1, 2]) await home.post('timetable?tree=' + tree, { slots: [] });
 
   // Nothing may flash: one answer for the whole home.
@@ -176,6 +180,29 @@ test('a damaged folder of one tree: the others play, and it can be set up again'
   await stop(home.server);
   fs.rmSync(path.join(DATA, 'trees', '2')); fs.renameSync(path.join(DATA, 'aside'), path.join(DATA, 'trees', '2'));
   home = await start();
+  await playing(2);
+});
+
+test('one that cannot be opened is named, and a string that is on two trees stays on the first', { timeout: 120000 }, async () => {
+  const place = name => path.join(DATA, 'trees', '2', name + '.json'), strings = kept('trees/2/strings'), [string] = (await get('layout')).strings;
+  await stop(home.server);
+  // Whole, but not what the program wrote.
+  const slot = { id: 's-1', days: [1, 2, 3, 4, 5, 6, 7], start: '00:00', play: null, every_min: 0, brightness: 50 };
+  fs.writeFileSync(place('timetable'), JSON.stringify({ on: true, slots: [slot], begun: { at: 1 } }));
+  home = await start();
+  assert.deepEqual((await get('state')).trees.map(t => [t.id, !!t.failed]), [['1', false], ['2', true]]);
+  assert.equal((await fetch(home.url + 'api/state?tree=2')).status, 404);
+  assert.match(home.said(), /tree 2 cannot be used/);
+  forget(lamps);
+  await eventually('the first plays', () => flowing(one));
+
+  await stop(home.server);
+  fs.rmSync(place('timetable'));
+  fs.writeFileSync(place('strings'), JSON.stringify([entry(one), strings[0]])); fs.writeFileSync(place('layout'), JSON.stringify({ strings: [string, string] }));
+  home = await start();
+  assert.match(home.said(), /tree 2: one of its strings is on another tree too/);
+  assert.deepEqual([(await get('setup', 1)).strings, (await get('setup', 2)).strings].map(list => list.map(s => s.address)), [[one.address], [three.address]]);
+  assert.deepEqual([kept('trees/2/strings').length, kept('trees/2/layout').strings.length], [1, 1]);
   await playing(2);
 });
 
