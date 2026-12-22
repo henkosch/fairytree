@@ -6,7 +6,7 @@ Az effekteknek tudniuk kell, hol van minden egyes égő. Felmérés nélkül egy
 
 Nagyjából tíz perc az egész. Kell hozzá egy telefon, amelyik tud filmezni, és az [ffmpeg](https://ffmpeg.org) azon a gépen, amelyik a fát vezérli (ez olvassa be a videókat). Semmi nem hagyja el az otthonodat, és nincs benne mesterséges intelligencia. A videókat a program törli, amint beolvasta őket.
 
-A füzérnek körbe kell futnia a fán, a fel-le lógatott füzért így nem lehet felmérni.
+A füzérnek körbe kell futnia a fán, a fel-le lógatott füzért így nem lehet felmérni. Összesen nagyjából 15 égő kell hozzá, ennél kevesebbnél jelöld meg kézzel a meneteket.
 
 Ha hiányzik az ffmpeg, az oldal szól. Így telepítheted: Windowson `winget install ffmpeg`, Macen `brew install ffmpeg`, Raspberry Pi-n és más Linuxon `sudo apt install ffmpeg`.
 

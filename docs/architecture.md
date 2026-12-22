@@ -349,6 +349,7 @@ A video is read, and the map worked out again, without being asked for. Both run
     problem: null,                     // what was wrong with it, one of the words below
   }],
   solving: null,                       // while the map is worked out, 0 to 1
+  unsolved: null,                      // no map came out of these videos: 'few' lights read, or it 'failed'. An earlier map stays
   map: {                               // null: none yet
     id, old: false, used: false,       // old: a better one is on its way; used: it is on the tree
     mirror: null,                      // 'ask': it may as well be its mirror image; 'told': somebody said which one it is

@@ -67,6 +67,8 @@ export default {
   once: '{n} lights seen from one side',
   guessed: '{n} lights not seen: placed by their neighbours',
   mirror: 'One thing the videos do not tell: this map could also be its mirror image. Look at your tree from the front and follow the string from its first light. Which way does it go in front?',
+  unsolved_few: 'No map from these videos yet: a video has to show at least twelve lights clearly, of a short string at least eight. If your string has fewer than about 15 lights, mark the turns by hand, below.',
+  unsolved_failed: 'No map could be worked out from these videos. Remove the last one, or start over.',
   poor: 'The videos do not fit together well, so this map is only a rough guess. Did the tree, the strings or the branches move between them? Then start over with new videos. It only works for strings that go round the tree, not for ones that hang up and down.',
   mirror_told: 'You told which way the string goes.',
   mirror_undo: 'No, it goes the other way',
