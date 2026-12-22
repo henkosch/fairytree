@@ -1,7 +1,7 @@
 /* The timetable and the program, on a made-up clock. */
 import assert from 'node:assert/strict';
 import test, { after } from 'node:test';
-import { find, isMeasuring, setOwn, shows } from '../web/app/catalogue.js';
+import { FIRST, find, isMeasuring, setOwn, shows } from '../web/app/catalogue.js';
 import { nextOf, openBook } from '../web/app/book.js';
 import { openProgram } from '../server/program.js';
 import { endOldPattern } from '../server/scan.js';
@@ -83,7 +83,7 @@ const open = [];
 after(() => open.forEach(p => p.close()));
 
 test('without a timetable the favourites take turns as ever, and do not repeat the last ones', () => {
-  const tree = made();
+  const tree = made(); tree.show.set('candles');
   assert.equal(tree.program.state().rotate, false);
   tree.pass(HOUR);
   assert.equal(tree.id(), 'candles');
@@ -351,10 +351,10 @@ test('a slot waits for a profile that is just being measured', () => {
     tree.lights.allowed = false;
     tree.program.setTimetable({ slots: [slot('x', '00:00', { show: 'p-new' })] });
     tree.pass(MINUTE);
-    assert.equal(tree.id(), 'candles');
+    assert.equal(tree.id(), FIRST);
     mine(flashes);
     tree.pass(MINUTE);
-    assert.equal(tree.id(), flashes ? 'candles' : 'p-new');
+    assert.equal(tree.id(), flashes ? FIRST : 'p-new');
     // Once only: what is chosen or renamed later stays.
     tree.show.set('aurora'); tree.pass(MINUTE);
     assert.equal(tree.id(), 'aurora');
@@ -416,13 +416,13 @@ test('an empty group, a missing one or a show that is gone: something stays on',
   const tree = made();
   tree.book.saveGroup({ id: 'favourites', shows: [] });
   tree.program.setTimetable({ slots: [slot('a', '16:00', { group: 'favourites' }), slot('b', '18:00', { group: 'g-gone' }), slot('c', '19:00'), slot('d', '20:00', { show: 'p-gone' }, { brightness: 70 })] });
-  assert.equal(tree.id(), 'candles');
+  assert.equal(tree.id(), FIRST);
   tree.goTo('2026-12-22T18:30');
-  assert.equal(tree.id(), 'candles');
+  assert.equal(tree.id(), FIRST);
   tree.goTo('2026-12-22T19:01');
   assert.equal(tree.id(), null);
   tree.goTo('2026-12-22T20:01');
-  assert.deepEqual([tree.id(), tree.lights.percent], ['candles', 70]);
+  assert.deepEqual([tree.id(), tree.lights.percent], [FIRST, 70]);
 });
 
 test('a changed timetable counts at once, and none leaves everything as it is', () => {

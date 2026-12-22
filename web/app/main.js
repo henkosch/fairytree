@@ -3,7 +3,7 @@
  */
 import livingRoom from '../trees/living_room.js';
 import { strings } from '../effects/draw.js';
-import { find, isMeasuring, shows } from './catalogue.js';
+import { FIRST, find, isMeasuring, shows } from './catalogue.js';
 import { connect } from './connection.js';
 import { createCards } from './cards.js';
 import { memory } from './storage.js';
@@ -24,7 +24,6 @@ const { t } = i18n;
 const $ = id => document.getElementById(id);
 const RECORD = new URLSearchParams(location.search).has('record');
 const PUBLIC = 'https://henkosch.github.io/magic-fairy-tree/';      // where a shared link leads
-const FIRST = 'old_lights';      // what a new visitor sees
 
 // ------------------------------------------------------------------ the tree
 document.body.classList.toggle('record', RECORD);

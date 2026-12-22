@@ -18,7 +18,7 @@ test('on GitHub Pages it works without asking anybody', async () => {
   assert.deepEqual(Object.keys(connection).sort(), METHODS);
   assert.equal(connection.can.tree, false);
   connection.watch(s => heard.push(s));
-  assert.equal(heard[0].show.id, 'old_lights', 'a visit starts with something to see');
+  assert.equal(heard[0].show.id, 'blades', 'a visit starts with something to see');
   await connection.show('candles', {});
   await new Promise(r => setTimeout(r, 30));
   await connection.show('candles', { count: 20 });

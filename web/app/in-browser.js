@@ -2,14 +2,13 @@
  * browser, and the only tree is the one on the screen. It is the online demo.
  */
 import { asShow, nextOf, openBook } from './book.js';
-import { find, setOwn, settingsOf, shows } from './catalogue.js';
+import { FIRST as FIRST_ID, find, setOwn, settingsOf, shows } from './catalogue.js';
 import { flashes } from './flashing.js';
 import { same, tidy } from './settings.js';
 import { remembered } from './storage.js';
 
 const TURN_S = [120, 180];
-/** What a new visitor sees. */
-const FIRST = { id: 'old_lights', params: {} };
+const FIRST = { id: FIRST_ID, params: {} };
 
 export function inBrowser() {
   const kept = remembered('magic-fairy-tree-demo', { show: FIRST, last: FIRST, groups: { groups: [], rotate: false }, profiles: [], recipes: [], brightness: 100, flashing: true }, { groups: 4, profiles: 1, recipes: 1 });

@@ -3,10 +3,10 @@
  * show.json, so a restart goes on where the tree was.
  */
 import { now } from '../player/clock.js';
+import { FIRST } from '../web/app/catalogue.js';
 import { log } from './log.js';
 
-/** On a tree that was never told what to play. */
-export const FIRST = 'candles';
+export { FIRST };
 const SAVE_AFTER_MS = 1000, FADE_S = 3;
 
 /** `find` tells what an id stands for, or null (web/app/catalogue.js); `codeOf`

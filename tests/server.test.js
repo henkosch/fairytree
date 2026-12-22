@@ -9,7 +9,7 @@ import { DATA, start, stop } from './run-server.js';
 test('starts with nothing, plays, does what it is asked, and goes on after a crash', { timeout: 120000 }, async () => {
   const first = await start(), { post } = first;
   const state = await first.playing();
-  assert.equal(state.show.id, 'candles');
+  assert.equal(state.show.id, 'blades');
   assert.deepEqual(state.strings.map(s => [s.driver, s.leds, s.points, s.ok]), [['simulated', 200, 200, true], ['simulated', 200, 200, true]]);
   assert.ok(!fs.existsSync(DATA), 'nothing is written until there is something to keep');
   assert.equal((await fetch(first.url)).status, 200);
@@ -137,6 +137,6 @@ test('starts whatever is wrong with its files', { timeout: 120000 }, async () =>
   // Not even the damaged one can be put aside: a folder is in its place.
   fs.mkdirSync(path.join(DATA, 'strings.json.damaged'));
   const { playing, url } = await start(), state = await playing();
-  assert.deepEqual([state.show.id, state.strings.length], ['candles', 2]);
+  assert.deepEqual([state.show.id, state.strings.length], ['blades', 2]);
   assert.equal(await (await fetch(url + 'api/layout')).json(), null);
 });

@@ -17,7 +17,23 @@ import { tidy } from './settings.js';
 const MEASURING = ['levels', 'space', 'scan', 'calibrate'];
 export const isMeasuring = id => MEASURING.includes(id);
 
-const OURS = [...EFFECTS, ...READY];
+/** What a new visitor sees, and a tree that was never told what to play. It does not flash. */
+export const FIRST = 'blades';
+/** The order of the cards, put together by hand. The first screen has to say what
+ * this can do, so it begins with the strongest pictures, mixed in colour and
+ * mood. After them the rest, the best of each mood first, for the filters keep
+ * this order. Last the first, flat versions of effects that have a better one in
+ * space. What is not named here comes before those. */
+const SHOWCASE = [
+  'blades', 'blaze_gusty', 'echoes_3d', 'comets_impact', 'rings', 'candles_drafty', 'flood', 'aurora_surging', 'fairy', 'planes', 'steam_train', 'storm', 'village',
+  'lava', 'galaxy', 'r-hearth', 'vortex', 'aurora_3d', 'candles_3d', 'disco', 'silent_night', 'sea', 'lasers', 'smoke', 'r-ice_disco', 'moon_candle', 'fireworks',
+  'starforge_3d', 'old_lights', 'glitter_wave', 'bass_drop', 'r-polar_night', 'candy_waltz_3d', 'snow_3d', 'equalizer', 'flask', 'velvet', 'aurora_stardust_3d', 'r-lanterns',
+  'sparkler', 'r-masquerade', 'elves', 'orbits', 'honey', 'night', 'blaze', 'r-sleigh', 'canopy', 'golden_comets_3d', 'dusk', 'r-rain_lake', 'frost', 'fireflies_3d', 'pearl',
+  'candy_wave', 'smoke_puff', 'pine_mist', 'aurora_sparkle_3d', 'glitter', 'dragon', 'embers', 'lullaby', 'deep_sea', 'r-owl_light', 'moon_wood',
+];
+const FLAT = ['candles', 'aurora', 'echoes', 'snow', 'fireflies', 'candy_waltz', 'starforge', 'golden_comets', 'aurora_sparkle', 'aurora_stardust'];
+const placeOf = ({ id }) => (SHOWCASE.includes(id) ? SHOWCASE.indexOf(id) : FLAT.includes(id) ? 1000 + FLAT.indexOf(id) : 500);
+const OURS = [...EFFECTS, ...READY].sort((a, b) => placeOf(a) - placeOf(b));
 const played = id => builtIn(id) ?? own.effects?.find(e => e.id === id)?.effect;
 const builtIn = id => OURS.find(e => e.id === id) || (id === STARTER.id ? STARTER : undefined);
 /** Whether one of ours flashes: always, or on the tree in use, which the server found out. */

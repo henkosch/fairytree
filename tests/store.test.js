@@ -142,12 +142,12 @@ test('takes over the files of the old program once, and leaves them', () => {
 
 test('the show survives a restart, and goes on where it was', () => {
   const store = openStore(fresh());
-  assert.equal(openShow(store, known).get().id, 'candles', 'a tree that was never told plays something');
+  assert.equal(openShow(store, known).get().id, 'blades', 'a tree that was never told plays something');
   store.write('show', { id: 'aurora', params: { speed: 2 }, since: new Date(Date.now() - 60000).toISOString() });
   const show = openShow(store, known), { id, params, start } = show.forPlayers();
   assert.deepEqual([id, params], ['aurora', { speed: 2 }]);
   assert.ok(Math.abs(now() - start - 60) < 1);
-  assert.equal(openShow(store, id => id !== 'aurora' && known(id)).get().id, 'candles', 'an effect that is gone');
+  assert.equal(openShow(store, id => id !== 'aurora' && known(id)).get().id, 'blades', 'an effect that is gone');
 });
 
 test('tuning keeps the start, and is saved a moment later', () => {

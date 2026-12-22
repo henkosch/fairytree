@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
-import { find, setOwn, shows } from '../web/app/catalogue.js';
+import { FIRST, find, setOwn, shows } from '../web/app/catalogue.js';
 import * as i18n from '../web/app/i18n.js';
 import * as panels from '../web/app/panels.js';
 import { atTempo, fromLink, limits, tempo, tidy, toLink } from '../web/app/settings.js';
@@ -32,6 +32,15 @@ test('a profile is its effect with other settings, also after the effect has cha
   // Tuned back to what the effect has: that is a change to the profile.
   assert.deepEqual(tidy({ turns: effect.defaults.turns }, effect.defaults, { ...effect.defaults, ...params }), { turns: effect.defaults.turns });
   setOwn({});
+});
+
+test('the cards begin with the showcase, and the flat versions come last', () => {
+  const ids = shows().map(s => s.id), at = id => ids.indexOf(id);
+  assert.deepEqual([ids[0], find(FIRST).flashes], [FIRST, false]);
+  assert.equal(new Set(ids).size, ids.length);
+  for (const id of ids.filter(id => id.endsWith('_3d'))) if (at(id.slice(0, -3)) >= 0) assert.ok(at(id.slice(0, -3)) >= ids.length - 10, id);
+  const source = fs.readFileSync(path.join(WEB, 'app', 'catalogue.js'), 'utf8'), named = [...source.slice(source.indexOf('const SHOWCASE'), source.indexOf('const placeOf')).matchAll(/'([\w-]+)'/g)].map(m => m[1]);
+  assert.deepEqual(named.toSorted(), ids.toSorted(), 'every built-in effect has its place, once');
 });
 
 test('every tool of the menu loads, and has its texts', async () => {
