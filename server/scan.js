@@ -139,15 +139,21 @@ export function openScan(store, { show, find, ledsNow, setLayout }) {
   }
 
   // -------------------------------------------------------------- the layout
-  /** Which way the wire goes round: told here, or already when setting up the lights. */
-  const direction = () => lastTold ?? inUse()?.wound?.clockwise;
+  /** Which way the wire goes round, if somebody said it. It is kept with the layout,
+   * whether it was said here or when setting up the lights: the last word counts. */
+  const direction = () => inUse()?.wound?.clockwise ?? lastTold;
   function use(layout) {
     store.write('layout_before', inUse());
     store.write('layout', layout);
     setLayout(layout);
   }
-  /** A measured layout: what the owner said about the winding stays with it. */
-  const measured = ({ strings }) => { const { wound } = inUse() || {}; return wound ? { strings, wound } : { strings }; };
+  /** A measured layout. What the owner said about the winding stays with it, but
+   * where that is the other way round than it turned out, it was a mistake. */
+  function measured({ strings }, clockwise) {
+    const wound = { ...inUse()?.wound };
+    if (direction() !== undefined) wound.clockwise = clockwise;
+    return Object.keys(wound).length ? { strings, wound } : { strings };
+  }
   const isUsed = ({ strings }) => same(strings, inUse()?.strings);
 
   // ---------------------------------------------------------------- the jobs
@@ -176,6 +182,7 @@ export function openScan(store, { show, find, ledsNow, setLayout }) {
   const madeOf = list => list.map(v => v.id).join(' ');
   /** The next thing to do: read a video, or work out the map again from all of them. */
   function work() {
+    matchDirection();
     if (job) return;
     const next = ffmpeg !== false && videos.find(v => v.state === 'waiting');
     if (next) {
@@ -196,20 +203,29 @@ export function openScan(store, { show, find, ledsNow, setLayout }) {
       if (!done) return;
       map = { of: madeOf(list), told, ...done };
       save('map', map);
-      // Told again while this was worked out.
-      if (map.told !== direction()) settle(direction());
+      matchDirection();                         // it may have been said again meanwhile
       log(`scan: a map from ${list.length} videos, ${done.seen.filter(n => n > 1).length} of ${done.seen.length} LEDs seen well`);
     });
   }
-  let lastTold = map?.told;
-  /** The videos fit two trees, one the other's mirror image, and the person looked
-   * which way the wire goes. Both are kept: they may have tapped the wrong one. */
-  function settle(clockwise) {
-    lastTold = clockwise;
-    if (!map?.other) return;
+  let lastTold = map?.told;                     // for as long as there is no layout to keep it with
+  /** If the videos fit two trees, one the other's mirror image, the map is the one
+   * that goes as somebody said. Both are kept: it may be corrected, here or in the setup. */
+  function matchDirection() {
+    const clockwise = direction();
+    if (!map?.other || clockwise === undefined || clockwise === map.told) return;
     const { other, of, told, ...one } = map;
     map = one.clockwise === clockwise ? { ...one, other, of, told: clockwise } : { ...other, other: one, of, told: clockwise };
     save('map', map);
+  }
+  /** Somebody looked, and says which way it goes. */
+  function settle(clockwise) {
+    // The layout to go back to is of the same strings: the mistake would come back with it.
+    for (const name of ['layout_before', 'layout']) {
+      const layout = store.has(name) && store.read(name);
+      if (layout && (name === 'layout' || typeof layout.wound?.clockwise === 'boolean')) store.write(name, { ...layout, wound: { ...layout.wound, clockwise } });
+    }
+    lastTold = clockwise;
+    matchDirection();
   }
 
   // ------------------------------------------------------------- the answers
@@ -294,8 +310,8 @@ export function openScan(store, { show, find, ledsNow, setLayout }) {
       work();
     },
     settle({ clockwise }) { if (typeof clockwise === 'boolean') settle(clockwise); },
-    use() { if (map) { use(measured(map.layout)); pattern(false); } },
-    by_hand(body) { const layout = fromMarks(body); if (layout) { use(measured(layout)); pattern(false); } },
+    use() { if (map) { use(measured(map.layout, map.clockwise)); pattern(false); } },
+    by_hand(body) { const layout = fromMarks(body); if (layout) { use(measured(layout, !!body.clockwise)); pattern(false); } },
     /** Back to the layout before, and with another go forth again. */
     back() { if (store.has('layout_before')) use(store.read('layout_before')); },
   };

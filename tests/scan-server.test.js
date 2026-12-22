@@ -193,6 +193,18 @@ test('whoever told the direction wrong can take it back', { timeout: 120000 }, a
   ({ get, post } = await start());
   assert.deepEqual(now(await post('settle', { clockwise: false })), ['told', false]);
   assert.deepEqual((await get('scan/map')).layout, tree(false).layout);
+
+  // The last word counts, whether it was said here or in the setup, and also after a restart.
+  assert.deepEqual(layoutNow().wound, { clockwise: false });
+  await post('use');
+  assert.deepEqual(layoutNow(), { ...tree(false).layout, wound: { clockwise: false } });
+  fs.writeFileSync(path.join(DATA, 'layout.json'), JSON.stringify({ ...tree(true).layout, wound: { from: 'bottom', clockwise: true }, guessed: true }));
+  assert.deepEqual(now(await get('scan/state')), ['told', true]);
+  await post('settle', { clockwise: false });
+  assert.deepEqual(layoutNow().wound, { from: 'bottom', clockwise: false });
+  fs.writeFileSync(path.join(DATA, 'layout.json'), JSON.stringify({ ...tree(true).layout, wound: { from: 'bottom', clockwise: true }, guessed: true }));
+  ({ get, post } = await start());
+  assert.deepEqual(now(await get('scan/state')), ['told', true]);
 });
 
 test('whoever said the direction when setting up the lights is not asked again', { timeout: 60000 }, async () => {
