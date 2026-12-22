@@ -20,7 +20,7 @@ export function liveRequests(of, changed) {
   const json = body => ({ headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   return {
     /** Resolves to { token, leds, lead_s }. */
-    begin: () => ask('begin', json({}), 20000),            // the one before may be fading out very softly
+    begin: () => ask('begin', json({}), 10000),
     /** Pictures from number `from` on, r, g, b of every LED. Resolves to { due }. */
     pictures: (token, from, colours) => ask('pictures?from=' + from, { headers: { 'Content-Type': 'application/octet-stream', 'Live-Token': token }, body: colours }, 2000),
     /** Also from a page that is just being closed. */

@@ -62,8 +62,8 @@ test('a player shows the picture that is due, the last one when the next is late
   assert.deepEqual([red(9.9), red(10), red(10.5)].map(Math.round), [10, 10, 63]);
   assert.equal(red(12), 160);
   assert.ok(live.covers(12));
-  assert.equal(red(12 + 1 / 60), 190, 'between two pictures, for lights with another pace');
-  assert.deepEqual([red(12 + 0.4 / 30, 30), red(12 + 0.6 / 30, 30)], [160, 220], 'but whole ones for lights with ours');
+  assert.equal(red(12 + 0.4 / 30, 30), 160, 'whole pictures for lights with our pace');
+  assert.equal(red(12 + 1 / 60), 190, 'between two pictures, for lights with another one');
   assert.equal(red(40), 220, 'the last one stays');
   live.add({ from: 1000, ...grey(50) }, 45);
   assert.deepEqual([red(45), red(45.5), red(46)], [220, 135, 50], 'and what comes after it does not jump');
@@ -79,10 +79,33 @@ test('a player shows the picture that is due, the last one when the next is late
   assert.deepEqual([red(65.9), red(66), red(66.5), red(67)], [10, 10, 105, 200]);
   live.set({ start: 64, end: 68, fade_s: 15 });
   assert.equal(red(75.5), 105, 'as softly as it is told');
+  live.set({ start: 64, end: 75.6, fade_s: 1 }, 75.5);
+  assert.deepEqual([red(75.55), red(76.1), red(76.7)], [105, 58, 10], 'and faster from where it is, if somebody is waiting');
+  live.set({ start: 77 });
+  live.add({ from: 0, leds: 0, rgb: '' }, 77);
+  assert.equal(live.over(under, 78), under, 'a string without LEDs in the layout');
   // Another one: it ends before anything of it was seen.
   live.set({ start: 70 });
   live.set({ start: 70, end: 71 });
   assert.equal(live.on, false);
+});
+
+test('no older picture ever follows a newer one, whatever changes below', () => {
+  for (const fps of [20, 25, 30, 60]) for (let round = 0; round < 60; round++) {
+    const live = openLive(), start = 100;
+    let from = 0, before = 0, t = start + 1;
+    live.set({ start });
+    for (let frame = 0; t < start + 7; frame++) {
+      // They come in batches, and at times too late.
+      if (frame % 7 === 0) for (; from < (t - start) * 30 + (frame % 90 < 70 ? 20 : -5); from++) live.add({ from, leds: 1, rgb: Buffer.alloc(3, from).toString('base64') }, t);
+      const [[number]] = live.over([[0, 0, 0]], t, fps);
+      assert.ok(number >= before, `${number} after ${before}, ${fps} a second`);
+      before = number;
+      // Another show below: its next frame may be due before the one that was just made.
+      t += (1 + (frame % 5 === 4 ? 2 * Math.random() - 1.5 : 0)) / fps;
+    }
+    assert.ok(before > 180);
+  }
 });
 
 test('a trial is over after twelve hours, and what changed below comes as softly as it was meant', async () => {
@@ -96,6 +119,11 @@ test('a trial is over after twelve hours, and what changed below comes as softly
   await pause(700);
   assert.deepEqual(send(1).body, { error: 'over', why: 'long' });
   assert.equal(told.at(-1).fade_s, 15);
+  // Somebody switches the lights off while it still fades: it makes way, once.
+  time += 5; trial.end('lights'); trial.end('lights');
+  assert.deepEqual([told.length, told.at(-1).fade_s, Math.round(10 * (told.at(-1).end - time))], [3, 1, 1]);
+  time += 20; trial.end('chosen');
+  assert.equal(told.length, 3, 'nothing is left of it');
 });
 
 test('the pictures are on all strings at the same moment, and go softly', async () => {

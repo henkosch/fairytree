@@ -48,6 +48,24 @@ test('tuning shows at once, and a show that does not work changes nothing', asyn
   await eventually('still playing', () => flowing(lamp));
 });
 
+test('another show below changes nothing in the pictures of a browser, and no older one ever comes back', async () => {
+  const start = now() + 0.3;
+  let from = 0;
+  const send = () => { for (; from < (now() - start) * 30 + 30; from++) tree.addPictures(from, [{ leds: 200, rgb: Buffer.alloc(600, from % 200).toString('base64') }]); };
+  tree.setLive({ start }); send();
+  const sending = setInterval(send, 100).unref(), GREEN = 4;
+  await pause(1600); forget([lamp]);
+  for (let k = 0; k < 40; k++) { show(tree, ...levels(100 + k)); await pause(60 + 7 * (k % 9)); }
+  clearInterval(sending); tree.setLive({ start, end: now(), fade_s: 15 });
+  const seen = lamp.frames.map(f => f.rgb[GREEN]), steps = seen.slice(1).map((v, i) => (v - seen[i] + 200) % 200);
+  assert.ok(seen.length > 60 && steps.every(s => s < 100), seen.join(' '));
+  // While it fades that softly somebody switches the lights off.
+  await pause(1000);
+  tree.setLive({ start, end: now(), fade_s: 1 }); tree.setShow({ id: null, params: {}, start: now(), fade_s: 1 });
+  await pause(2000);
+  assert.ok(picture(lamp).every(v => v === 0), 'dark at once');
+});
+
 test('the brightness glides, but a measuring pattern is as bright as it says', async () => {
   const start = now(), light = f => f.rgb.reduce((a, v) => a + v, 0);
   show(tree, 'velvet', {}, start);

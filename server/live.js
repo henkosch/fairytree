@@ -32,18 +32,26 @@ export function openLive({ show, lights, layout, players, isMeasuring, gently, c
    * second after the tree got dark, and of the latest that counts as flashing. */
   let trial = null;
   let over = {};                 // the one before: { token, why }
-  let faded = 0;                 // when nothing is left of it on the tree
+  let fading = { faded: 0 };     // the one before on the tree: { start, end, faded }, and `faded` is when nothing is left of it
 
   function end(why, fade_s = FADE_S) {
-    if (!trial) return;
+    if (!trial) return hurry(fade_s);
     const { token, start, dimmed } = trial, t = clock();
     trial = null; over = { token, why };
     clearInterval(timer);
     if (start === undefined) return;
     const rest = !lights.flashing() && dimmed >= dueAt(start, t) ? CALM_S : SOON_S;
-    players()?.setLive({ start, end: t + rest, fade_s });
-    faded = t + rest + fade_s;
+    fade(start, t + rest, fade_s);
     log('no more pictures from a browser:', why);
+  }
+  function fade(start, end, fade_s) {
+    players()?.setLive({ start, end, fade_s });
+    fading = { start, end, faded: end + fade_s };
+  }
+  /** What still fades away softly is in somebody's way now. */
+  function hurry(fade_s) {
+    const { start, end, faded } = fading, from = Math.max(end, clock() + SOON_S);
+    if (faded > from + fade_s) fade(start, from, fade_s);
   }
   const dueAt = (start, t) => Math.floor((t - start) * FPS);
   let timer = null;
@@ -74,7 +82,8 @@ export function openLive({ show, lights, layout, players, isMeasuring, gently, c
       if (!players()) return refused(409, 'no players');
       if (trial) return refused(409, 'busy');
       if (isMeasuring(show.get().id)) return refused(409, 'measuring');
-      const tree = layout() ?? livingRoom, wait = Math.max(0, faded - clock());
+      hurry(FADE_S);
+      const tree = layout() ?? livingRoom, wait = Math.max(0, fading.faded - clock());
       const mine = trial = { token: randomUUID(), leds: tree.strings.map(s => s.points.length), watch: flashWatcher(placesOf(tree)), begun: clock(), below: show.start(), next: 0, heard: clock() + wait, dimmed: -1, flashed: -1 };
       timer = setInterval(listen, 500);
       // The one before may still be fading out.

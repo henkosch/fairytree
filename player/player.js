@@ -42,7 +42,7 @@ goFirst();
 let news = {}, stopping = false;
 const live = openLive();
 process.on('message', ({ live: next, pictures, ...message }) => {
-  if (next) live.set(next);
+  if (next) live.set(next, now());
   if (pictures) live.add(pictures, now());
   Object.assign(news, message);
 });
