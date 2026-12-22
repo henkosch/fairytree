@@ -1,7 +1,7 @@
 /* The tree on the screen, in Hungarian. */
 export default {
-  title: 'A képernyőn látható fa',
-  what: 'Válaszd ki, melyik fa látsszon a 3D-s képen. Ez csak a képernyő képét módosítja, a valódi fát nem.',
+  title: 'Mintafák',
+  what: 'Válaszd ki, melyik fán szeretnéd látni az effektet a 3D-s képen. Ez csak a kép: a valódi fádon nem változik semmi.',
   details: 'Részletek',
   mine: 'Saját fa',
   living: 'Felmért nappali fa',
@@ -18,7 +18,7 @@ export default {
   own: 'Egyéni elrendezés',
   lights: '{n} égő',
 
-  fir: 'Fafajta',
+  fir: 'A képen látható fenyő',
   fir_nordmann: 'Nordmann-fenyő',
   fir_slim: 'Karcsú fenyő',
   fir_spruce: 'Ezüstfenyő',

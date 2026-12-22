@@ -1,7 +1,7 @@
 /* The tree on the screen, in English. */
 export default {
-  title: 'The tree on the screen',
-  what: 'Choose the tree that the 3D picture shows. This changes only the picture on this screen, never a real tree.',
+  title: 'Sample trees',
+  what: 'Choose the tree on which you want to see the effect in the 3D picture. It is only the picture: nothing changes on your real tree.',
   details: 'Details',
   mine: 'My tree',
   living: 'Our measured tree',
@@ -18,7 +18,7 @@ export default {
   own: 'My arrangement',
   lights: '{n} lights',
 
-  fir: 'Kind of tree',
+  fir: 'The fir in the picture',
   fir_nordmann: 'Nordmann fir',
   fir_slim: 'Slim fir',
   fir_spruce: 'Blue spruce',

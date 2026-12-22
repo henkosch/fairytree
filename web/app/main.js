@@ -739,6 +739,20 @@ function wire() {
   // On a phone the tree covers the cards that scroll away under it.
   const covered = new ResizeObserver(() => cards.watch(getComputedStyle($('side')).overflowY === 'auto' ? 0 : $('stage').offsetHeight));
   covered.observe($('stage'));
+  showAround();
+}
+/** The hint at the edge of the picture goes for good once somebody has turned the tree. */
+function showAround() {
+  if (memory.get('lookedAround') || !$('no3d').hidden) return;
+  $('around').hidden = false;
+  let from = null;
+  const move = e => {
+    if (!from || Math.abs(e.clientX - from) < 20) return;
+    removeEventListener('pointermove', move); $('around').hidden = true; memory.set({ lookedAround: true });
+  };
+  $('tree').addEventListener('pointerdown', e => { from = e.clientX; });
+  addEventListener('pointerup', () => { from = null; });
+  addEventListener('pointermove', move);
 }
 /** The top of the sheet can be pulled down, as one is used to on a phone. */
 function pullDown(handle, close) {

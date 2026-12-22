@@ -32,7 +32,7 @@ export function inBrowser() {
     favourites: book.group().shows, groups: book.groups(), profiles: book.profiles(), recipes: book.recipes(),
     rotate: book.rotation().on, group: book.rotation().group,
     next_s: book.rotation().on && inTurn().some(id => id !== kept.get('show').id) ? Math.max(0, Math.round((next - Date.now()) / 1000)) : null, by_timetable: false,
-    stopped, timetable: null, players: false, password: false, strings: [], clips: {}, answers: true,
+    stopped: kept.get('flashing') ? null : stopped, timetable: null, players: false, password: false, strings: [], clips: {}, answers: true,
   });
   const changed = () => tell(state());
   function play(id, params = {}) {

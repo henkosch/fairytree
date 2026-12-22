@@ -76,12 +76,10 @@ export default {
   changed: 'Közben valaki más módosította a füzéreket. Ez a jelenlegi állapot; ha szükséges, módosítsd újra.',
 
 
-  more_trees: 'Több karácsonyfa',
-  tree_note: 'Egy fán több füzér is lehet, ahhoz nem kell új fa. Új fát akkor vegyél fel, ha a lakásban egy másik karácsonyfa is áll. Minden fának saját füzérei, saját effektje és saját időzítése van. A kedvencek, a csoportok és a saját effektek közösek.',
   tree_add: 'Új fa hozzáadása',
   tree_most: 'A program ennél több fát nem tud kezelni.',
   tree_name: 'A fa neve',
-  tree_keeps: 'Ha törlöd ezt a fát, a füzérei visszatérnek a saját üzemmódjukra. A beállításai megmaradnak a program adatmappájában, itt: {folder}.',
+  tree_keeps: 'Ha törölsz egy fát, a füzérei visszatérnek a saját üzemmódjukra. A beállításai megmaradnak a program adatmappájában.',
   tree_remove: 'A fa törlése',
   tree_sure: 'Biztosan törlöd?',
   on_tree: 'Most egy másik fán van: {name}',

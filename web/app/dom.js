@@ -29,6 +29,18 @@ export function toggle(name, on, set) {
   return b;
 }
 
+/** The field of a thing's name. It holds a real name from the start, never a grey
+ * one that is gone at the first tap; whoever leaves it empty gets the one before back. */
+export function nameInput(name, props = {}) {
+  const input = el('input', { type: 'text', maxLength: 60, value: name, ...props });
+  let last = name;
+  input.addEventListener('input', () => { if (input.value.trim()) last = input.value; });
+  input.addEventListener('focusout', () => { if (!input.value.trim()) { input.value = last; input.dispatchEvent(new Event('input')); } });
+  return input;
+}
+/** "2. string", or the next one that is not taken: `say(n)` makes the name. */
+export function freeName(say, taken, n = taken.length + 1) { while (taken.includes(say(n))) n++; return say(n); }
+
 /** A button that asks once more before it does something for good. */
 export function careful(text, question, act) {
   const b = button(text, () => {

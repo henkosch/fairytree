@@ -43,5 +43,5 @@ export function remembered(name, usual, byEntry = {}) {
   };
 }
 /** The page's own memory: language, filter, changes nobody saved. */
-export const memory = remembered('magic-fairy-tree', { language: null, mood: '', onlyFavourites: false, group: 'favourites', onlyHere: false, tuned: {}, drafts: [], worked: {}, look: {}, setupLater: false, screen: null, tree: null, all: false },
+export const memory = remembered('magic-fairy-tree', { language: null, mood: '', onlyFavourites: false, group: 'favourites', onlyHere: false, tuned: {}, drafts: [], worked: {}, look: {}, setupLater: false, lookedAround: false, screen: null, tree: null, all: false },
   { tuned: 1, drafts: 1, worked: 1 });

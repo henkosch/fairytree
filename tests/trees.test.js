@@ -52,7 +52,7 @@ test('a second tree with a string of its own plays something else', { timeout: 1
   assert.equal((await setUp(1, [entry(one), entry(two)], { wound: WOUND })).status, 200);
   const added = await home.post('tree', { name: ' Balcony ' });
   assert.deepEqual([added.saved, added.tree, added.show.id], ['2', '1', 'aurora'], 'the answer is about the tree that was asked');
-  assert.deepEqual(added.trees, [{ id: '1', name: '', real: true, timetable: false }, { id: '2', name: 'Balcony', real: false, timetable: false }]);
+  assert.deepEqual(added.trees, [{ id: '1', name: '', strings: 2, leds: 400, real: true, timetable: false }, { id: '2', name: 'Balcony', strings: 0, leds: 0, real: false, timetable: false }]);
   assert.equal((await get('state', 2)).set_up, false);
 
   assert.equal((await setUp(2, [entry(three)], { wound: WOUND })).status, 200);
@@ -117,6 +117,7 @@ test('whatever is everybody\'s is shared, whatever is one tree\'s is not', { tim
   assert.equal((await home.post('show?tree=2', { id: 'disco' })).status, 403);
   await home.post('lights?tree=2', { flashing: true });
   assert.equal((await get('state')).flashing, true);
+  assert.equal((await get('state', 2)).stopped, null, 'nothing is stopped any more');
 
   // A profile that is what both of them show is what both go on with.
   await home.post('show?all', { id: 'candles', params: { count: 7 } });

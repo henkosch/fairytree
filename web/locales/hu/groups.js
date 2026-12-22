@@ -5,6 +5,7 @@ export default {
   calm: 'Csendes órák',
   party: 'Buli',
   night: 'Jó éjszakát',
+  group_n: '{n}. csoport',
   nameless: 'Névtelen csoport',
   gone: 'törölt csoport vagy effekt',
   count: '{n} effekt',

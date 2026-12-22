@@ -366,7 +366,7 @@ What the server answers. Bodies and answers are JSON (a body needs `Content-Type
   rotate: true, group: 'favourites',     // whether a group takes turns now, and which
   next_s: 95,                    // seconds until the next one, or until the timetable's next slot; null when nothing takes turns, or there is no other in the group. The page's connection counts it down between two answers
   by_timetable: false,           // whether the timetable lets them take turns, and not somebody by hand
-  stopped: null,                 // the show that was taken off because it flashes, for ten minutes or until somebody chooses another
+  stopped: null,                 // the show that was taken off because it flashes, for two minutes, until somebody chooses another, or until flashing is allowed again
   timetable: {                   // null in the browser form
     on: true,
     no_time: false,              // the clock is not to be believed yet: the timetable waits
@@ -381,7 +381,7 @@ What the server answers. Bodies and answers are JSON (a body needs `Content-Type
     next: { id: 's-1', start: '22:00', day: 3, in_s: 5400 },
   },
   password: false,               // whether one is set
-  tree: '1', trees: [{ id: '1', name: '', real: true, timetable: false }],      // only with several: which one this is about, and all of them. real: it has lights
+  tree: '1', trees: [{ id: '1', name: '', strings: 2, leds: 400, real: true, timetable: false }],      // only with several: which one this is about, and all of them. real: it has lights
   clips: { 'p-abc': 1766422800000 },   // own shows with a video of their own, and when it was made
   players: true,                 // false: this server only shows pages (--no-players), and strings is empty
   strings: [{

@@ -18,7 +18,7 @@ const SOFT_S = 15, FADE_S = 1;       // from one show to the next: for night lig
 const DIM = 40;                      // up to this brightness it is a quiet hour
 /** A clock that is set back a little must not bring the slot before back for a moment. */
 const CORRECTION_MS = 10 * 60e3;
-const TOLD_S = 600;                   // so long the page says that a show was taken off
+const TOLD_S = 120;                   // so long the page says that a show was taken off
 const MEASURING_MS = 3600e3;         // a measuring pattern is left alone, but not for ever
 /** A Raspberry Pi has no clock of its own: until the network tells it the time it
  * goes on from when it was switched off, or from 1970. */
@@ -177,7 +177,8 @@ export function openProgram({ store, show, book, lights, find, isMeasuring = () 
         rotate: !!taking, group: taking?.group ?? book.rotation().group,
         next_s: other ? Math.max(0, Math.round(left)) : null,
         by_timetable: !!taking && !!begun && !hand,
-        stopped: stopped && clock() - stopped.at < TOLD_S ? stopped.id : null,
+        // Once flashing is allowed again there is nothing to tell.
+        stopped: stopped && !lights.flashing() && clock() - stopped.at < TOLD_S ? stopped.id : null,
         timetable: {
           on, slots, no_time: on && slots.length > 0 && !trusted(),
           now: begun && slot ? begun.slot.id : null,

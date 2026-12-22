@@ -514,6 +514,9 @@ test('nothing that flashes comes by itself when it is not wanted', () => {
   tree.program.tick();
   assert.notEqual(tree.id(), 'p-new');
   assert.equal(tree.program.state().stopped, 'p-new', 'and it is said');
+  tree.lights.allowed = true;
+  assert.equal(tree.program.state().stopped, null, 'but no longer than the rule is on');
+  tree.lights.allowed = false;
   tree.program.pick('snow', {}); tree.program.another();
   assert.deepEqual([tree.id() !== 'snow', tree.program.state().stopped], [true, null], 'what is gone did not flash');
   setOwn({});

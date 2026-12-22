@@ -1,6 +1,7 @@
 /* The page's own texts in English. */
 export default {
   tree_3d: 'The tree in 3D. Drag to look around it.',
+  around: 'Drag the picture to look around.',
   no_3d: 'This browser cannot draw the tree in 3D.',
   playing: 'Playing',
   dark: 'The lights are off',
@@ -23,9 +24,9 @@ export default {
   go_on: 'Go on',
   full: 'Full screen',
   full_end: 'Leave full screen',
-  shape: 'The tree on the screen',
-  another_tree: 'You see another tree, not your own.',
-  my_tree: 'My tree',
+  shape: 'Sample trees',
+  another_tree: 'You see a sample tree.',
+  my_tree: 'Back to my own',
   language: 'Language',
   close: 'Close',
 

@@ -4,7 +4,7 @@
 
 This guide explains what the page can do. How to install the program is in [Installation](install.md).
 
-**Contents:** [The page](#the-page) · [Choosing an effect](#choosing-an-effect) · [Colours and tempo](#colours-and-tempo) · [The tree on the screen](#the-tree-on-the-screen) · [My effects](#my-effects) · [Saving your version](#saving-your-version) · [Favourites and groups](#favourites-and-groups) · [Timetable](#timetable) · [Setting up the lights](#setting-up-the-lights) · [Measuring the tree](#measuring-the-tree) · [Effect lab](#effect-lab) · [Effect editor](#effect-editor) · [Flashing effects](#flashing-effects) · [Sharing and video](#sharing-and-video) · [Several trees](#several-trees) · [When something is wrong](#when-something-is-wrong)
+**Contents:** [The page](#the-page) · [Choosing an effect](#choosing-an-effect) · [Colours and tempo](#colours-and-tempo) · [Sample trees](#sample-trees) · [My effects](#my-effects) · [Saving your version](#saving-your-version) · [Favourites and groups](#favourites-and-groups) · [Timetable](#timetable) · [Setting up the lights](#setting-up-the-lights) · [Measuring the tree](#measuring-the-tree) · [Effect lab](#effect-lab) · [Effect editor](#effect-editor) · [Flashing effects](#flashing-effects) · [Sharing and video](#sharing-and-video) · [Several trees](#several-trees) · [When something is wrong](#when-something-is-wrong)
 
 ## The page
 
@@ -14,7 +14,7 @@ Open the page in the browser of any phone or computer on the same network, at `h
 
 - **The tree in 3D** shows what the real tree is playing. Drag to turn it, use the wheel or two fingers to zoom. On a phone it stays at the top, on a wide screen at the left.
 - **‹ and ›** beside the name of what plays: back to what was on before, and forward again. An effect you were working on counts as one step, however much you changed. After the last one, **›** goes on to the next card. Going back also shows on the real tree, unless **Only here** is on.
-- **Buttons on the picture:** choose the tree on the screen, record a video, pause, full screen. Pause only stops the tree on the screen, not the real one.
+- **Buttons on the picture:** choose a sample tree, record a video, pause, full screen. Pause only stops the tree on the screen, not the real one.
 - **On and Brightness** apply to the whole tree. Changes fade softly.
 - **Filters:** All, Calm, Party, Night and Favourites (the star). Each card says which one it belongs to.
 - **Cards:** every effect has a short video and a description. The pencil opens an effect for changing, the star makes it a favourite.
@@ -26,13 +26,13 @@ Four buttons lead to the parts of the page. On a phone they are at the bottom, o
 | **Effects** | The cards, brightness and filters |
 | **My effects** | Everything you have made, and the ways to a new effect: the effect lab and the effect editor |
 | **Timetable** | What plays when, and the favourite groups. In the online demo there is no timetable, so this button is called **Groups** |
-| **Settings** | Setting up the lights, measuring the tree, the tree on the screen, flashing effects, language, signing out |
+| **Settings** | The list of your real trees, setting up the lights, measuring the tree, the sample trees, flashing effects, language, signing out |
 
 ![The page on a phone: the tree at the top, the cards below; beside it the panel Colours and tempo](pictures/phone.jpg)
 
 Every place keeps what you were doing in it. Go from the effect editor to the timetable and back to **My effects**, and the editor is there again, with the same text, and it plays again. A dot on the button says that something is still open there. Tapping the lit button leads to the beginning of its place, and so does the link at the top. The back button of the browser goes to what you saw before.
 
-**The tree on the screen** opens on the picture. The **colours and tempo** of an effect open where you ask for them: with the pencil under its card, with the button at the picture on the picture. On a phone both come up from below. Close them with the X, by tapping beside them or by pulling them down; everything else is as you left it, and goes on playing.
+**Sample trees** open on the picture. The **colours and tempo** of an effect open where you ask for them: with the pencil under its card, with the button at the picture on the picture. On a phone both come up from below. Close them with the X, by tapping beside them or by pulling them down; everything else is as you left it, and goes on playing.
 
 Everybody controls the same tree. When somebody else changes the effect, your screen follows.
 
@@ -55,11 +55,11 @@ An effect made of layers opens in the effect lab instead, for there every layer 
 
 Every change shows at once, on the real tree too. **Shuffle** starts the same effect in another random arrangement, and **Reset** brings the original settings back.
 
-## The tree on the screen
+## Sample trees
 
-![The panel The tree on the screen with the ready trees](pictures/guide-tree.jpg)
+![The panel Sample trees with the ready trees](pictures/guide-tree.jpg)
 
-The 3D picture can show other trees too. Open it with the tree button on the picture, or with **Settings → The tree on the screen**. Push the row of trees sideways and tap one: it takes the place of the other as soon as it has grown, and what is playing goes on, also an effect you are just writing. **Details** has the rest. Everything here changes only the picture, never a real tree.
+The sample trees show what an effect looks like on a tree of another shape or winding. They exist in the 3D picture only; your real trees are listed under **Settings → My Christmas trees**. Open it with the tree button on the picture, or with **Settings → Sample trees**. Push the row of trees sideways and tap one: it takes the place of the other as soon as it has grown, and what is playing goes on, also an effect you are just writing. **Details** has the rest. Everything here changes only the picture, never a real tree.
 
 - **Ready trees:** our measured tree, Matt Parker's tree, and nine others of different shapes, sizes and windings. With lights set up, **My tree** comes first.
 - **Kind of tree:** Nordmann fir, slim fir, blue spruce, or **Lights only**, which shows best how an effect moves in space. The baubles can be left out.
@@ -195,7 +195,7 @@ Under **Settings → Flashing effects** you can choose **Never play flashing eff
 
 ## Several trees
 
-One installation can run several trees. Add another one at the end of **Set up your lights**. Every tree has its own strings, map, effect, brightness and timetable. Favourites, groups and effects of your own are shared.
+One installation can run several trees. They are listed under **Settings → My Christmas trees**: there you add one, rename or remove it, and open the setup of its lights and its measuring. Every tree has its own strings, map, effect, brightness and timetable. Favourites, groups and effects of your own are shared.
 
 With two or more trees, choose at the top of the page which one to control. **All trees** plays the same effect on all of them in step. With a single tree this chooser does not appear.
 

@@ -1,6 +1,7 @@
 /* The page's own texts in Hungarian. */
 export default {
   tree_3d: 'A fa 3D-ben. Húzással körbenézheted.',
+  around: 'Húzd el a képet a körbenézéshez.',
   no_3d: 'Ez a böngésző nem tudja 3D-ben kirajzolni a fát.',
   playing: 'Most megy',
   dark: 'A fények ki vannak kapcsolva',
@@ -23,9 +24,9 @@ export default {
   go_on: 'Folytatás',
   full: 'Teljes képernyő',
   full_end: 'Kilépés a teljes képernyőből',
-  shape: 'A képernyőn látható fa',
-  another_tree: 'Most nem a saját fádat látod.',
-  my_tree: 'Saját fa',
+  shape: 'Mintafák',
+  another_tree: 'Most egy mintafát látsz.',
+  my_tree: 'Vissza a saját fához',
   language: 'Nyelv',
   close: 'Bezárás',
 

@@ -4,7 +4,7 @@
 
 Ez az útmutató a kezelőfelület funkcióit mutatja be. A program telepítéséről a [Telepítés](install.hu.md) szól.
 
-**Tartalom:** [A kezelőfelület](#a-kezelőfelület) · [Effekt választása](#effekt-választása) · [Színek és tempó](#színek-és-tempó) · [A képernyőn látható fa](#a-képernyőn-látható-fa) · [Saját effektjeim](#saját-effektjeim) · [Saját változat mentése](#saját-változat-mentése) · [Kedvencek és csoportok](#kedvencek-és-csoportok) · [Időzítés](#időzítés) · [Fényfüzérek beállítása](#fényfüzérek-beállítása) · [A fa felmérése](#a-fa-felmérése) · [Effektműhely](#effektműhely) · [Effektíró](#effektíró) · [Villogó effektek](#villogó-effektek) · [Megosztás és videó](#megosztás-és-videó) · [Több karácsonyfa](#több-karácsonyfa) · [Hibaelhárítás](#hibaelhárítás)
+**Tartalom:** [A kezelőfelület](#a-kezelőfelület) · [Effekt választása](#effekt-választása) · [Színek és tempó](#színek-és-tempó) · [Mintafák](#mintafák) · [Saját effektjeim](#saját-effektjeim) · [Saját változat mentése](#saját-változat-mentése) · [Kedvencek és csoportok](#kedvencek-és-csoportok) · [Időzítés](#időzítés) · [Fényfüzérek beállítása](#fényfüzérek-beállítása) · [A fa felmérése](#a-fa-felmérése) · [Effektműhely](#effektműhely) · [Effektíró](#effektíró) · [Villogó effektek](#villogó-effektek) · [Megosztás és videó](#megosztás-és-videó) · [Több karácsonyfa](#több-karácsonyfa) · [Hibaelhárítás](#hibaelhárítás)
 
 ## A kezelőfelület
 
@@ -14,7 +14,7 @@ A felület bármelyik, ugyanazon a hálózaton lévő telefonról vagy számít�
 
 - **3D-s fa.** Azt mutatja, ami a valódi fán megy. Húzással forgatható, görgővel vagy két ujjal nagyítható. Telefonon a képernyő tetején marad, széles képernyőn bal oldalt.
 - **‹ és ›** a futó effekt neve mellett: vissza az előző effekthez, illetve előre. Amin éppen dolgozol, az egy lépésnek számít, akármennyit változtatsz rajta. Az utolsó után a **›** a következő kártyára lép. A visszalépés a valódi fán is látszik, kivéve, ha a **Csak itt** van bekapcsolva.
-- **Gombok a képen:** a képernyőn látható fa kiválasztása, videó készítése, szünet és teljes képernyő. A szünet csak a képernyőn látható fát állítja meg, a valódit nem.
+- **Gombok a képen:** mintafa kiválasztása, videó készítése, szünet és teljes képernyő. A szünet csak a képernyőn látható fát állítja meg, a valódit nem.
 - **Be és Fényerő:** az egész fára vonatkozik. A változás lágy átmenettel történik.
 - **Szűrők:** Mind, Nyugis, Bulis, Éjszakai és Kedvencek (a csillag). A kártyán is látszik, melyik effekt melyik csoportba tartozik.
 - **Kártyák:** minden effektnek van egy rövid videója és leírása. A ceruza az effekt szerkesztését nyitja meg, a csillag a kedvencek közé teszi.
@@ -26,13 +26,13 @@ Négy gomb vezet az oldal részeihez. Telefonon alul, széles képernyőn jobb o
 | **Effektek** | A kártyák, a fényerő és a szűrők |
 | **Saját** | Minden, amit készítettél, és az új effektek készítése: az Effektműhely és az Effektíró |
 | **Időzítés** | Mikor mi menjen, és a kedvenccsoportok. Az online demóban nincs időzítés, ott a gomb neve **Csoportok** |
-| **Beállítások** | A fényfüzérek beállítása, a fa felmérése, a képernyőn látható fa, a villogó effektek, a nyelv és a kijelentkezés |
+| **Beállítások** | A valódi fák listája, a fényfüzérek beállítása, a fa felmérése, a mintafák, a villogó effektek, a nyelv és a kijelentkezés |
 
 ![A felület telefonon: felül a fa, alatta a kártyák, mellette a Színek és tempó panel](pictures/phone.hu.jpg)
 
 Minden rész megőrzi, hol tartottál benne. Ha az Effektíróból átmész az Időzítésre, majd vissza a **Saját** részre, a szerkesztő ugyanazzal a szöveggel fogad, és az effekt újra elindul. A gombon egy pont jelzi, ha ott valami nyitva maradt. A kiemelt gombra koppintva az adott rész kezdőoldalára jutsz, ahogy a felső hivatkozással is. A böngésző vissza gombja ahhoz visz, amit előzőleg láttál.
 
-A **képernyőn látható fa** beállításai a képen nyílnak meg. Egy effekt **színei és tempója** ott, ahol megnyitod: a ceruzával a kártya alatt, a kép alatti gombbal a képen. Telefonon mindkettő alulról jön fel. Az X gombbal, melléjük koppintva vagy lehúzva zárhatók be; közben minden más úgy marad, ahogy volt, és az effekt is megy tovább.
+A **Mintafák** a képen nyílnak meg. Egy effekt **színei és tempója** ott, ahol megnyitod: a ceruzával a kártya alatt, a kép alatti gombbal a képen. Telefonon mindkettő alulról jön fel. Az X gombbal, melléjük koppintva vagy lehúzva zárhatók be; közben minden más úgy marad, ahogy volt, és az effekt is megy tovább.
 
 Mindenki ugyanazt a fát vezérli. Ha valaki más vált effektet, az a többiek képernyőjén is megjelenik.
 
@@ -55,11 +55,11 @@ A rétegekből készült effektek ehelyett az Effektműhelyben nyílnak meg, mer
 
 A változás azonnal látszik, a valódi fán is. A **Véletlen elrendezés** ugyanazt az effektet más véletlen elrendezéssel indítja el, az **Eredeti beállítások** pedig mindent visszaállít.
 
-## A képernyőn látható fa
+## Mintafák
 
-![A képernyőn látható fa panel a kész fákkal](pictures/guide-tree.hu.jpg)
+![A Mintafák panel a kész fákkal](pictures/guide-tree.hu.jpg)
 
-A 3D-s kép más fákat is meg tud jeleníteni. A panel a képen lévő fenyő gombbal vagy a **Beállítások → A képernyőn látható fa** ponttal nyitható meg. A fák sora oldalra húzható, koppintásra a kiválasztott fa kerül a képre, amint megnőtt, és ami éppen megy, az folytatódik, az éppen írt effekt is. A többi beállítás a **Részletek** alatt van. Az itteni beállítások csak a képet módosítják, a valódi fát soha.
+A mintafákkal kipróbálhatod, hogyan mutat egy effekt más alakú vagy másképp feltekert fán. Ezek csak a 3D-s képen léteznek; a valódi fáidat a **Beállítások → Karácsonyfáim** sorolja fel. A panel a képen lévő fenyő gombbal vagy a **Beállítások → Mintafák** ponttal nyitható meg. A fák sora oldalra húzható, koppintásra a kiválasztott fa kerül a képre, amint megnőtt, és ami éppen megy, az folytatódik, az éppen írt effekt is. A többi beállítás a **Részletek** alatt van. Az itteni beállítások csak a képet módosítják, a valódi fát soha.
 
 - **Kész fák:** a felmért nappali fa, Matt Parker fája és további kilenc, eltérő alakkal, mérettel és füzérelrendezéssel. Ha van beállított füzér, a **Saját fa** az első.
 - **Fafajta:** Nordmann-fenyő, karcsú fenyő, ezüstfenyő vagy **Csak a fények**. Az utóbbin látszik a legjobban, hogyan mozog egy effekt a térben. A gömbdíszek kikapcsolhatók.
@@ -195,7 +195,7 @@ A **Beállítások → Villogó effektek** pontban a **Soha ne menjen villogó e
 
 ## Több karácsonyfa
 
-Egy telepítés több fát is kezelhet. Új fa a **Fényfüzérek beállítása** panel alján vehető fel. Minden fának saját füzérei, térképe, effektje, fényereje és időzítése van. A kedvencek, a csoportok és a saját effektek közösek.
+Egy telepítés több fát is kezelhet. A fák listája a **Beállítások → Karácsonyfáim** részben van: itt vehető fel új fa, itt nevezhető át vagy törölhető, és innen nyitható meg mindegyiknek a füzérbeállítása és a felmérése. Minden fának saját füzérei, térképe, effektje, fényereje és időzítése van. A kedvencek, a csoportok és a saját effektek közösek.
 
 Két vagy több fánál az oldal tetején választható ki, melyiket szeretnéd kezelni. A **Minden fa** választásnál ugyanaz az effekt egyszerre megy az összesen. Ha csak egy fád van, ez a választó nem jelenik meg.
 

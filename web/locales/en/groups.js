@@ -5,6 +5,7 @@ export default {
   calm: 'Quiet hours',
   party: 'Party time',
   night: 'Good night',
+  group_n: 'Group {n}',
   nameless: 'Group without a name',
   gone: 'a group or effect that is gone',
   count: '{n} effects',

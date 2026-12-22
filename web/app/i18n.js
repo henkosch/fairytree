@@ -46,8 +46,9 @@ export function t(key, values = {}) {
 export const has = key => typeof look('en', key) === 'string';
 
 /** Fills in the texts of the page's own elements: data-t for what it says,
- * data-t-label for the name of a button that only has a picture. */
+ * data-t-label for the name of a button that only has a picture (a picture
+ * itself has a name, too, but none that pops up wherever the mouse rests). */
 export function fill(root) {
   for (const el of root.querySelectorAll('[data-t]')) el.textContent = t(el.dataset.t);
-  for (const el of root.querySelectorAll('[data-t-label]')) { const text = t(el.dataset.tLabel); el.title = text; el.setAttribute('aria-label', text); }
+  for (const el of root.querySelectorAll('[data-t-label]')) { const text = t(el.dataset.tLabel); el.setAttribute('aria-label', text); if (el.getAttribute('role') !== 'img') el.title = text; }
 }

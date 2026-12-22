@@ -75,12 +75,10 @@ export default {
   not_measured: 'This one was not measured, so its place on the tree is only guessed. Measure the tree again to put it right.',
   changed: 'Somebody else has changed the strings in the meantime. This is how they are now; make your changes again if you still want them.',
 
-  more_trees: 'One more tree?',
-  tree_note: 'One tree can have several strings; that needs no second tree. Add a tree when there is another one in your home. Every tree has its own lights, its own show and its own timetable. Favourites and the effects you made are the same for all.',
   tree_add: 'Add a tree',
   tree_most: 'It cannot have more trees than this.',
   tree_name: 'Name of this tree',
-  tree_keeps: 'If you remove this tree, its lights go back to their own mode. Its settings stay in the data folder of the program, in {folder}.',
+  tree_keeps: 'If you remove a tree, its lights go back to their own mode. Its settings stay in the data folder of the program.',
   tree_remove: 'Remove this tree',
   tree_sure: 'Really remove it?',
   on_tree: 'It is on another tree now: {name}',

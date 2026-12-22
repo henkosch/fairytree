@@ -131,7 +131,7 @@ If you installed as administrator or with `sudo`, do the others that way too.
       sh -c 'cp -r /from/. /data && chown -R node:node /data'
     docker compose up -d
 
-**Several trees** need one installation only, on one computer. *Add a tree* is at the end of the panel *Set up your lights*. From then on you choose at the top of the page which tree it is about, or *All trees*: then what you choose plays on all of them in step. A string can be moved from one tree to another in the same panel. Every string takes a little of the computer's strength, also the simulated ones of a tree that has no lights yet.
+**Several trees** need one installation only, on one computer. The list of trees and *Add a tree* are at the top of *Settings*. From then on you choose at the top of the page which tree it is about, or *All trees*: then what you choose plays on all of them in step. A string can be moved from one tree to another in the same panel. Every string takes a little of the computer's strength, also the simulated ones of a tree that has no lights yet.
 
 **ffmpeg** is only needed for measuring the tree with a phone's video and for making clips of your own effects. On Windows: `winget install ffmpeg`. On a Mac: `brew install ffmpeg`. In Docker it is included.
 

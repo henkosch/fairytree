@@ -1,15 +1,61 @@
-/* Everything that is set once and then left alone, each with a line on what it is for. */
-import { el, icon } from '../dom.js';
+/* Everything that is set once and then left alone, each with a line on what it
+ * is for. First the real trees of the home, with what is about one of them. */
+import { button, careful, el, freeName, icon, nameInput } from '../dom.js';
 import { LANGUAGES, current } from '../i18n.js';
+import { treeName } from '../names.js';
 import { tools } from '../panels.js';
 
 export const title = 'preferences.title';
 const PROJECT = 'https://github.com/henkosch/magic-fairy-tree';
-const TOOLS = { setup: ['bulb', 'setup.title', 'preferences.setup_for'], scan: ['camera', 'scan.title', 'preferences.scan_for'], tree: ['fir', 'tree.title', 'preferences.tree_for'], flashing: ['flash', 'flashing.title', 'preferences.flashing_for'] };
+const TOOLS = { tree: ['fir', 'tree.title', 'preferences.tree_for'], flashing: ['flash', 'flashing.title', 'preferences.flashing_for'] };
 
 export function open(box, { connection, page, t }) {
   const row = (tag, picture, name, what, props) => el(tag, { className: 'item choice', ...props }, icon(picture), el('b', {}, t(name)), el('span', {}, t(what)));
+  // ------------------------------------------------------- the trees of the home
+  let naming = null, said = '';
+  /** The list as the server has it. With one tree it says nothing about others. */
+  function home() {
+    const state = page.state(), own = state?.set_up ? state.strings : [];
+    return state?.trees ?? [{ id: null, strings: own.length, leds: own.reduce((n, s) => n + (s.leds || 0), 0) }];
+  }
+  const change = (what, then = () => {}) => what.then(then, e => { said = t(e.reason === 'too many trees' ? 'setup.tree_most' : 'setup.no_answer'); }).then(draw);
+  /** Its lights and its map are set up in tools that are always about the chosen tree. */
+  const openFor = (id, tool) => async () => { if (id !== null && id !== page.state().tree) await page.look(id); page.open(tool); };
+  function treeRow({ id, strings, leds, failed }, i, all) {
+    const several = all.length > 1, called = several ? treeName(all, id) : t('preferences.one_tree'), now = several && id === page.state().tree;
+    const facts = failed ? t('preferences.tree_failed') : strings ? t(strings > 1 ? 'preferences.tree_has' : 'preferences.tree_has_one', { strings, leds }) : t('preferences.tree_empty');
+    const input = naming === id && several ? nameInput(called) : null;
+    input?.setAttribute('aria-label', t('setup.tree_name'));
+    const rename = e => { e.preventDefault(); naming = null; change(connection.setup.saveTree({ id, name: input.value.trim() || called })); };
+    return el('li', { className: now ? 'now' : '' },
+      input ? el('form', { className: 'name', onsubmit: rename }, input, el('button', { className: 'plain main', textContent: t('preferences.name_save') }))
+        : el('div', { className: 'head' }, icon('fir'), el('b', {}, called), el('small', {}, facts), ...(now ? [el('em', {}, t('preferences.tree_now'))] : [])),
+      el('div', { className: 'row' },
+        ...(failed ? [] : [button(t('setup.title'), openFor(id, 'setup'), strings ? 'plain' : 'plain main'), ...(strings && connection.can.scan ? [button(t('scan.title'), openFor(id, 'scan'))] : [])]),
+        ...(several && !input ? [button(t('preferences.rename'), () => { naming = id; draw(); box.querySelector('.home input').select(); })] : []),
+        // The first one's files are those of the home.
+        ...(i ? [careful(t('setup.tree_remove'), t('setup.tree_sure'), () => change(connection.setup.removeTree(id)))] : [])));
+  }
+  /** It gets a real name at once, and so does the one that was alone until now. */
+  async function addTree() {
+    const all = page.state()?.trees ?? [{ id: '1', name: '' }], say = n => t('ui.tree_n', { n }), names = all.map(({ id }) => treeName(all, id));
+    change((async () => {
+      const id = await connection.setup.saveTree({ name: freeName(say, names) });
+      for (const [i, one] of all.entries()) if (!one.name) await connection.setup.saveTree({ id: one.id, name: names[i] });
+      return id;
+    })(), page.look);
+  }
+  function trees() {
+    const all = home();
+    return el('section', {}, el('h3', {}, t('preferences.trees')), el('p', { className: 'note' }, t('preferences.trees_for')),
+      el('ul', { className: 'home' }, ...all.map(treeRow)),
+      ...(said ? [el('p', { className: 'line', textContent: said })] : []),
+      el('div', { className: 'row' }, button(t('setup.tree_add'), () => { said = ''; addTree(); })),
+      ...(all.length > 1 ? [el('p', { className: 'note' }, t('setup.tree_keeps'))] : []));
+  }
+
   function draw() {
+    if (!box.isConnected) return;
     const languages = el('div', { className: 'choices', role: 'group' }, ...Object.entries(LANGUAGES).map(([id, name]) => {
       const b = el('button', { type: 'button', className: 'chip', lang: id, textContent: name, onclick: () => page.speak(id) });
       b.setAttribute('aria-pressed', id === current());
@@ -17,14 +63,16 @@ export function open(box, { connection, page, t }) {
     }));
     languages.setAttribute('aria-label', t('preferences.language'));
     const outside = { target: '_blank', rel: 'noopener' };
-    box.replaceChildren(el('div', { className: 'rows' },
-      ...['setup', 'scan', 'tree', 'flashing'].filter(id => id === 'tree' || tools(connection.can).some(one => one.id === id)).map(id => row('button', ...TOOLS[id], { type: 'button', onclick: () => page.open(id) })),
+    box.replaceChildren(...(connection.can.setup ? [trees(), el('h3', {}, t('preferences.rest'))] : []), el('div', { className: 'rows' },
+      ...['tree', 'flashing'].filter(id => id === 'tree' || tools(connection.can).some(one => one.id === id)).map(id => row('button', ...TOOLS[id], { type: 'button', onclick: () => page.open(id) })),
       el('div', { className: 'item choice still' }, icon('speech'), el('b', {}, t('preferences.language')), languages),
       row('a', 'book', 'preferences.guide', 'preferences.guide_for', { href: `${PROJECT}/blob/main/docs/guide${current() === 'hu' ? '.hu' : ''}.md`, ...outside }),
       row('a', 'code', 'preferences.project', 'preferences.project_for', { href: PROJECT, ...outside }),
       ...(page.state()?.password ? [row('button', 'close', 'preferences.sign_out', 'preferences.sign_out_for', { type: 'button', onclick: () => connection.signOut() })] : [])));
   }
+  // The state comes every few seconds: only what is told here counts, and nobody is disturbed while typing a name.
+  const told = () => JSON.stringify([!!page.state()?.password, page.state()?.tree, home()]);
+  let last = told();
   draw();
-  let locked = !!page.state()?.password;
-  return page.listen(state => { if (!!state?.password !== locked) { locked = !locked; draw(); } });
+  return page.listen(() => { if (told() !== last && !box.querySelector('.home input')) { last = told(); draw(); } });
 }

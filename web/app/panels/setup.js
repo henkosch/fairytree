@@ -1,11 +1,11 @@
 /* Setting up the lights: find them, name them and put them in order, and say
  * how they are wound, with the 3D tree following every answer. Nothing changes
- * on the real tree before "Done"; only a string that is asked to blinks. Another
- * tree is added here too, named and removed; that counts at once.
+ * on the real tree before "Done"; only a string that is asked to blinks. With
+ * several trees this one is named here, too; that counts at once.
  */
 import naturalTree, { usualTurns } from '../../trees/natural.js';
 import { strings as treeStrings } from '../../effects/draw.js';
-import { careful } from '../dom.js';
+import { freeName, nameInput } from '../dom.js';
 import { treeName } from '../names.js';
 
 export const title = 'setup.title', oneTree = true, ownTree = true, saysWhich = true;      // it has a field with the tree's name
@@ -77,7 +77,7 @@ export function open(box, { connection, view, page, t }) {
     if (!closed) draw();
   }
   function add({ driver, address, id, leds, name, tree }) {
-    draft.strings.push({ driver, name: '', kind: name || '', guessed: true, ...(tree && { tree, move: true }), ...(address ? { address } : {}), ...(id ? { id } : {}), leds: leds || null });
+    draft.strings.push({ driver, name: freeName(n => t('ui.string_n', { n }), draft.strings.map(s => s.name)), kind: name || '', guessed: true, ...(tree && { tree, move: true }), ...(address ? { address } : {}), ...(id ? { id } : {}), leds: leds || null });
     said = ''; bad = -1; helpOpen = addOpen = false; draw(); preview();
     // It joins the list further up, which a phone does not show at the time.
     box.querySelector('.setup-list').lastElementChild.scrollIntoView({ block: 'nearest' });
@@ -98,8 +98,8 @@ export function open(box, { connection, view, page, t }) {
     return el('label', { className: 'setup-field' + (i === bad ? ' bad' : '') }, t('setup.leds'), input);
   }
   function stringRow(string, i) {
-    const name = named('name' + i, el('input', { type: 'text', maxLength: 60, value: string.name || '', placeholder: t('ui.string_n', { n: i + 1 }) }));
-    name.oninput = () => { string.name = name.value; };
+    const name = named('name' + i, nameInput(string.name));
+    name.addEventListener('input', () => { string.name = name.value; });
     const move = button('setup.up', () => { draft.strings.splice(i - 1, 0, ...draft.strings.splice(i, 1)); draw(); preview(); });
     // The lights usually say how many LEDs they have. If not, only their owner knows.
     string.asked ??= !string.leds;
@@ -191,16 +191,9 @@ export function open(box, { connection, view, page, t }) {
   const change = (what, then = () => {}) => what.then(then, e => { said = t(e.reason === 'too many trees' ? 'setup.tree_most' : 'setup.no_answer'); bad = -1; if (!closed) draw(); });
   /** Made once, so nothing typed gets lost. */
   function treeField() {
-    const { tree: id } = page.state(), input = named('tree', el('input', { type: 'text', maxLength: 60, value: trees().find(one => one.id === id).name, placeholder: nameOf(id) }));
-    input.onchange = () => change(connection.setup.saveTree({ id, name: input.value }));
+    const { tree: id } = page.state(), input = named('tree', nameInput(nameOf(id)));
+    input.onchange = () => { if (input.value.trim()) change(connection.setup.saveTree({ id, name: input.value })); };
     return el('label', { className: 'setup-field' }, t('setup.tree_name'), input);
-  }
-  function moreTrees() {
-    const { tree: id } = page.state(), first = !trees() || trees()[0].id === id;
-    return section('setup.more_trees', el('p', { className: 'note' }, t('setup.tree_note')),
-      el('div', { className: 'row' }, named('tree_add', button('setup.tree_add', () => change(connection.setup.saveTree({}), page.look)))),
-      first ? null : el('p', { className: 'note' }, t('setup.tree_keeps', { folder: `trees/${id}` })),
-      first ? null : el('div', { className: 'row' }, careful(t('setup.tree_remove'), t('setup.tree_sure'), () => change(connection.setup.removeTree(id)))));
   }
 
   // -------------------------------------------------------------------- done
@@ -288,14 +281,14 @@ export function open(box, { connection, view, page, t }) {
       draft.strings.length ? section('setup.wound', ...(draft.keep
         ? [el('p', { className: 'note' }, t('setup.measured')), el('div', { className: 'row' }, button('setup.wind_again', () => { draft.keep = false; draft.anew = true; draw(); preview(); }))]
         : winding()), el('p', { className: 'note' }, t('setup.only_picture')), el('div', { className: 'row' }, named('picture', button('tree.title', () => page.open('tree'))))) : '',
-      said === t('setup.changed') || draft.strings[bad] ? '' : warning, draft.strings.length || draft.had ? el('div', { className: 'setup-end' }, el('p', { className: 'note' }, t('setup.done_note')), end) : '', draft.had || trees() ? moreTrees() : '');
+      said === t('setup.changed') || draft.strings[bad] ? '' : warning, draft.strings.length || draft.had ? el('div', { className: 'setup-end' }, el('p', { className: 'note' }, t('setup.done_note')), end) : '');
     const again = focused && box.querySelector(`[data-key="${focused}"]`);
     if (again) { again.focus({ preventScroll: true }); if (selection) again.setSelectionRange(...selection); }
   }
   /** Starts from what is on the tree now. */
   function begin(now) {
     drivers = now.drivers;
-    draft = { revision: now.revision, strings: now.strings.map((s, i) => ({ ...s, guessed: now.unmeasured.includes(i) })), had: now.strings.length > 0, keep: now.measured,
+    draft = { revision: now.revision, strings: now.strings.map((s, i) => ({ ...s, name: s.name || t('ui.string_n', { n: i + 1 }), guessed: now.unmeasured.includes(i) })), had: now.strings.length > 0, keep: now.measured,
       wound: { from: 'bottom', stacked: false, ...now.wound } };
   }
 

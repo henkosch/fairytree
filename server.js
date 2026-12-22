@@ -160,7 +160,8 @@ async function removeTree(tree) {
 /** For the page: all trees, also those that could not be opened. */
 const about = ({ id, name = '' }) => {
   const tree = treeOf(id);
-  return tree ? { id, name, real: tree.strings().some(s => s.driver !== 'simulated'), timetable: tree.program.hasTimetable() } : { id, name, real: false, timetable: false, failed: true };
+  const strings = tree?.strings() ?? [];
+  return tree ? { id, name, strings: strings.length, leds: strings.reduce((n, s) => n + (s.leds || 0), 0), real: strings.some(s => s.driver !== 'simulated'), timetable: tree.program.hasTimetable() } : { id, name, real: false, timetable: false, failed: true };
 };
 /** What the page is told about a tree. With one tree there is no word about others. */
 const state = tree => ({

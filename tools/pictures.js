@@ -75,7 +75,7 @@ const thereIs = selector => `new Promise(done => { const wait = setInterval(() =
 const click = selector => `document.querySelector('${selector}').click()`;
 /** One of the four places, and a tool in it by the key of its name. */
 const place = id => click(`#places [value=${id}]`);
-const openTool = (id, key) => [place(id), `(async () => { const { t } = await import('./app/i18n.js'); [...document.querySelectorAll('#toolBox .choice')].find(b => b.querySelector('b').textContent === t('${key}')).click(); })()`];
+const openTool = (id, key) => [place(id), `(async () => { const { t } = await import('./app/i18n.js'); [...document.querySelectorAll('#toolBox .choice, #toolBox .home button')].find(b => (b.querySelector('b') ?? b).textContent === t('${key}')).click(); })()`];
 const post = (what, body) => `fetch('api/${what}', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: ${JSON.stringify(JSON.stringify(body))} })`;
 const below = (selector, by = 0) => `{ const side = document.querySelector('#side'), box = getComputedStyle(side).overflowY === 'auto' ? side : document.scrollingElement;
   box.scrollTop += document.querySelector('${selector}').getBoundingClientRect().top - document.querySelector('#stage').getBoundingClientRect().bottom * (box === side ? 0 : 1) - ${by}; }`;
