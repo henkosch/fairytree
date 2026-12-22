@@ -76,10 +76,11 @@ async function check(given, password, who) {
 }
 
 // -------------------------------------------------------------------- page
-/** In the first of the browser's languages that we have texts for. */
+/** In the language chosen on the page, or else the first of the browser's that we have texts for. */
 async function texts(req) {
   const ours = fs.readdirSync(LOCALES);
-  const wanted = (req.headers['accept-language'] || '').split(',').map(l => l.trim().slice(0, 2).toLowerCase());
+  const chosen = /(?:^|; *)language=(\w+)/.exec(req.headers.cookie || '')?.[1] || '';
+  const wanted = [chosen, ...(req.headers['accept-language'] || '').split(',')].map(l => l.trim().slice(0, 2).toLowerCase());
   const language = wanted.find(l => ours.includes(l)) || 'en';
   return { language, t: (await import(`../web/locales/${language}/sign_in.js`)).default };
 }

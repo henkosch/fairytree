@@ -331,7 +331,7 @@ export function open(box, { connection, page, t, again }) {
     changed = !!recipe && isChanged();
     if (!recipe || choosing) return bar.replaceChildren();
     const undo = mark(iconButton('undo', t('lab.undo'), () => step(past, ahead), { disabled: !past.length }), 'undo'), redo = mark(iconButton('redo', t('lab.redo'), () => step(ahead, past), { disabled: !ahead.length }), 'redo');
-    const keep = mark(button(t('lab.save'), () => { if (saved()) save({ ...recipe, id }); else if (asking) { asking = null; draw('save'); } else ask(); }, 'plain main'), 'save');
+    const keep = mark(button(t('lab.save'), () => { if (saved()) save({ ...recipe, id }); else if (asking) box.querySelector('.savebox').requestSubmit(); else ask(); }, 'plain main'), 'save');
     keep.disabled = !changed;
     bar.replaceChildren(undo, redo, mark(iconButton('dice', t('lab.surprise'), surpriseMe), 'surprise'), el('span', { className: 'space' }), keep);
   }

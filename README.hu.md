@@ -32,7 +32,7 @@ Kell egy gép, ami bekapcsolva marad, amíg a fa világít (PC, Mac vagy Raspber
     cd magic-fairy-tree
     node server.js
 
-Nyisd meg a <http://localhost:8765> címet. Először egy szimulált fán játszik, úgyhogy nyugodtan körülnézhetsz. Ha kész vagy, az oldal megkeresi a hálózaton a füzéreidet, megvillogtatja őket, hogy lásd, melyik melyik, és megkérdezi, hogyan tekerted fel őket.
+A Windows megkérdezi, hogy a Node.js használhatja-e a hálózatot: engedélyezd a magánhálózatokon, különben sem a telefonok, sem a füzérek nem érik el. Aztán nyisd meg a <http://localhost:8765> címet. Először egy szimulált fán játszik, úgyhogy nyugodtan körülnézhetsz. Ha kész vagy, az oldal megkeresi a hálózaton a füzéreidet, megvillogtatja őket, hogy lásd, melyik melyik, és megkérdezi, hogyan tekerted fel őket.
 
 A [telepítési útmutató](docs/install.hu.md) lépésről lépésre végigvezet, git nélkül és Dockerrel is, és azt is megmutatja, hogyan induljon el magától. Igazi füzéren eddig Windowsról ment; otthoni Raspberry Pi-n és Macen lehet, hogy te leszel az első, és nagyon kíváncsiak vagyunk, hogy sikerült. Ha jelszót tennél rá, olvasd el a [Biztonságban otthon](docs/security.hu.md) oldalt.
 
@@ -48,7 +48,7 @@ A tiéd működik? Vagy épp nem? Mindkettőről érdemes [pár sort írni](http
 
 ## Mutasd meg neki a fádat
 
-Eleinte egy kitalált fán játszik, amelyen nagyjából úgy futnak a füzérek, mint a tiéden, és már az is szép. De a te fádon máshogy lógnak az égők. Vedd fel a villogó fát a telefonoddal három-négy helyről, és a program kiszámolja, melyik égő hol van. Nagyjából tíz perc, nem kell hozzá semmi különleges, mesterséges intelligencia sem: [A fád felmérése](docs/scanning.hu.md). A demóban látható fa is igazi, így mértük fel.
+Eleinte egy kitalált fán játszik, amelyen nagyjából úgy futnak a füzérek, mint a tiéden, és már az is szép. De a te fádon máshogy lógnak az égők. Vedd fel a villogó fát a telefonoddal három-négy helyről, és a program kiszámolja, melyik égő hol van. Nagyjából tíz perc, és nem kell hozzá semmi különleges, mesterséges intelligencia sem; a gépre kell egy ingyenes program, az [ffmpeg](https://ffmpeg.org), az olvassa be a videókat: [A fád felmérése](docs/scanning.hu.md). A demóban látható fa is igazi, így mértük fel.
 
 ## Csinálj saját effektet
 

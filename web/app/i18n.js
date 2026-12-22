@@ -28,10 +28,13 @@ export async function use(one) {
 }
 /** The language chosen before, or else the first of the browser's that we speak. */
 export function start() {
+  if (memory.get('language')) tellServer(memory.get('language'));
   const wanted = [memory.get('language'), ...(navigator.languages || [navigator.language])].map(l => String(l || '').slice(0, 2).toLowerCase());
   return use(wanted.find(l => LANGUAGES[l]) || 'en');
 }
-export function choose(one) { memory.set({ language: one }); return use(one); }
+export function choose(one) { memory.set({ language: one }); tellServer(one); return use(one); }
+/** The sign-in page is the server's, and comes before any of ours. */
+function tellServer(one) { document.cookie = `language=${one}; Max-Age=31536000; SameSite=Lax`; }
 
 const look = (one, key) => key.split('.').reduce((o, k) => (o && Object.hasOwn(o, k) ? o[k] : undefined), texts[one]);
 /** A text by its key; {name} in it is replaced from `values`. */

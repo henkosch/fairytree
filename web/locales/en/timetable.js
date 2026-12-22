@@ -21,6 +21,7 @@ export default {
   changing: 'Changing',
   save: 'Save',
   cancel: 'Cancel',
+  unfinished: 'Not saved yet. Tap it to go on.',
   remove: 'Delete',
   sure: 'Really delete?',
 };

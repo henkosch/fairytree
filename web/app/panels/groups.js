@@ -7,8 +7,11 @@ import { thumb } from '../drawn.js';
 
 export const title = 'groups.title';
 
-export function open(box, { connection, page, t }) {
-  let chosen = null;                     // the id of the group being looked at
+let last = null;                         // the group that was open when another language was chosen
+
+export function open(box, { connection, page, t, again }) {
+  let chosen = again ? last : null;      // the id of the group being looked at
+  const up = () => { chosen = null; draw(); };
   const groups = () => page.state()?.groups || [];
   const trouble = el('p', { className: 'note', role: 'status' });
   /** Whatever goes wrong is said, and the panel shows what is really kept. */
@@ -44,23 +47,24 @@ export function open(box, { connection, page, t }) {
     const all = shows(), first = all.filter(s => inside.has(s.id)), others = all.filter(s => !inside.has(s.id));
     const rename = button(t('groups.rename'), () => ask(tools, groupName(group), async name => { await keep(connection.saveGroup({ id: group.id, name })); draw(); }));
     const tools = el('div', { className: 'row' }, rename,
-      ...(group.id === FAVOURITES ? [] : [careful(t('groups.remove'), t('groups.sure'), async () => { chosen = null; await keep(connection.remove(group.id)); draw(); })]));
-    box.replaceChildren(button('‹ ' + t('groups.all'), () => { chosen = null; draw(); }, 'back'), el('p', { className: 'playing' }, groupName(group)), tools, trouble,
+      ...(group.id === FAVOURITES ? [] : [careful(t('groups.remove'), t('groups.sure'), async () => { if (await keep(connection.remove(group.id).then(() => true))) page.up(); })]));
+    box.replaceChildren(button('‹ ' + t('groups.all'), page.up, 'back'), el('p', { className: 'playing' }, groupName(group)), tools, trouble,
       ...(first.length ? [el('div', { className: 'rows' }, ...first.map(row))] : []),
       el('h3', {}, t('groups.others')), el('div', { className: 'rows' }, ...others.map(row)));
   }
   function draw() {
     const group = groups().find(g => g.id === chosen);
-    if (group) edit(group); else { chosen = null; list(); }
+    if (group) { page.inside(up); edit(group); } else if (chosen) page.up(); else list();
   }
   draw();
   // The list follows the news; a group that somebody edits here is left alone.
   let known = '';
-  return page.listen(state => {
+  const unlisten = page.listen(state => {
     const now = JSON.stringify([state?.groups, state?.rotate, state?.group]);
     if (now === known) return;
     known = now;
     if (!chosen && !box.querySelector('form')) draw();
     else if (chosen && !groups().some(g => g.id === chosen)) draw();
   });
+  return () => { last = chosen; unlisten(); };
 }

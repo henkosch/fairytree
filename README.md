@@ -32,7 +32,7 @@ You need a computer that stays on while the tree shines (a PC, a Mac, a Raspberr
     cd magic-fairy-tree
     node server.js
 
-Open <http://localhost:8765>. It plays on a simulated tree, so you can look around first. When you are ready, the page searches your network for the lights, lets them blink so you see which is which, and asks how they are wound.
+Windows asks whether Node.js may use the network: allow it on private networks, or no phone and no lights get through. Then open <http://localhost:8765>. It plays on a simulated tree, so you can look around first. When you are ready, the page searches your network for the lights, lets them blink so you see which is which, and asks how they are wound.
 
 The [installation guide](docs/install.md) goes step by step, also without git and also with Docker, and shows how to let it start by itself. Real lights have been played from Windows so far; on a Raspberry Pi and a Mac at home you may be the first, and we would love to hear how it went. To put a password on it, read [Safe at home](docs/security.md).
 
@@ -48,7 +48,7 @@ Do yours work, or not? Either is worth [a short note](https://github.com/henkosc
 
 ## Show it your own tree
 
-At first the effects play on a made-up tree with strings wound roughly like yours, and that is already pretty. But the lights hang on yours in their own way. Film the blinking tree with your phone from three or four places, and the program works out where each light is. About ten minutes, no special equipment, no AI: [Measuring your tree](docs/scanning.md). The tree in the demo is a real one, measured like this.
+At first the effects play on a made-up tree with strings wound roughly like yours, and that is already pretty. But the lights hang on yours in their own way. Film the blinking tree with your phone from three or four places, and the program works out where each light is. About ten minutes, no special equipment, no AI; the computer needs a free program, [ffmpeg](https://ffmpeg.org), to read the videos: [Measuring your tree](docs/scanning.md). The tree in the demo is a real one, measured like this.
 
 ## Make your own effect
 

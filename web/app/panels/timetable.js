@@ -16,11 +16,20 @@ const USUAL = [
   { days: EVERY_DAY, start: '22:00', play: { group: 'g-night' }, every_min: 30, brightness: 40 },
 ];
 
-export function open(box, { connection, page, t }) {
-  let edited = null;                     // the entry in the form: a copy
+/** An entry that somebody left without saving it, for going on. */
+let unfinished = null;
+
+export function open(box, { connection, page, t, again }) {
+  let edited = null, before = '';        // the entry in the form: a copy, and how it was
+  const change = slot => { edited = slot; before = JSON.stringify(slot); draw(); };
+  /** Out of the form: what was changed is not lost. */
+  const putAside = () => { if (edited && JSON.stringify(edited) !== before) unfinished = edited; edited = null; };
+  const up = () => { putAside(); draw(); };
+  /** It was saved, removed or given up. */
+  const done = () => { if (edited) { edited = unfinished = null; page.up(); } else draw(); };
   const now = () => page.state()?.timetable, groups = () => page.state()?.groups || [];
   const trouble = el('p', { className: 'note', role: 'status' });
-  const send = changes => connection.timetable(changes).then(() => { trouble.textContent = ''; edited = null; draw(); }, () => { trouble.textContent = t('ui.not_saved'); });
+  const send = changes => connection.timetable(changes).then(() => { trouble.textContent = ''; done(); }, () => { trouble.textContent = t('ui.not_saved'); });
 
   const weekday = (d, how) => new Date(2024, 0, d).toLocaleDateString(document.documentElement.lang, { weekday: how });
   const same = (a, b) => a.join() === b.join();
@@ -35,20 +44,22 @@ export function open(box, { connection, page, t }) {
   }
 
   function list({ on, slots, now: current }) {
-    const add = button(t('timetable.add'), () => { edited = { days: EVERY_DAY, start: '18:00', play: { group: 'favourites' }, every_min: 3, brightness: 100 }; draw(); });
+    const add = button(t('timetable.add'), () => change({ days: EVERY_DAY, start: '18:00', play: { group: 'favourites' }, every_min: 3, brightness: 100 }));
+    const aside = unfinished ? [el('button', { type: 'button', className: 'item slot unfinished', onclick: () => { const slot = unfinished; before = ''; edited = slots.some(s => s.id === slot.id) ? slot : { ...slot, id: undefined }; draw(); } },
+      el('time', {}, unfinished.start), el('b', {}, what(unfinished.play)), el('span', {}, t('timetable.unfinished')))] : [];
     if (!slots.length) {
       const favourites = groups()[0]?.shows.filter(id => find(id)).length > 1;
-      return box.replaceChildren(el('p', { className: 'lead' }, t('timetable.what')), el('div', { className: 'row' }, button(t('timetable.usual'), () => send({ on: true, slots: USUAL.filter(s => favourites || s.play.group !== 'favourites') }), 'plain main'), add), el('p', { className: 'note' }, t(favourites ? 'timetable.usual_note' : 'timetable.usual_calm')), trouble);
+      return box.replaceChildren(el('p', { className: 'lead' }, t('timetable.what')), el('div', { className: 'row' }, button(t('timetable.usual'), () => send({ on: true, slots: USUAL.filter(s => favourites || s.play.group !== 'favourites') }), 'plain main'), add), ...aside, el('p', { className: 'note' }, t(favourites ? 'timetable.usual_note' : 'timetable.usual_calm')), trouble);
     }
     const waits = now().no_time ? [el('p', { className: 'note' }, t('lights.no_time'))] : [];
     refill(box, toggle(t('timetable.on'), on, wanted => send({ on: wanted })), ...waits, el('div', { className: on ? 'rows' : 'rows asleep' }, ...slots.map(s => {
       const details = [daysOf(s.days), ...(s.play ? [percent(s.brightness)] : []), ...(s.play?.group ? [often(s.every_min)] : [])].join(' · ');
-      const item = el('button', { type: 'button', className: 'item slot', onclick: () => { edited = structuredClone(s); draw(); } },
+      const item = el('button', { type: 'button', className: 'item slot', onclick: () => change(structuredClone(s)) },
         el('time', {}, s.start), el('b', {}, what(s.play)), el('span', {}, details), ...(on && s.id === current ? [el('em', {}, t('timetable.now'))] : []));
       const empty = s.play?.group && !groups().find(g => g.id === s.play.group)?.shows.some(id => find(id));
       if (empty) item.append(el('span', { className: 'hint' }, t('timetable.empty')));
       return item;
-    })), add, trouble);
+    })), ...aside, add, trouble);
   }
 
   function form(slot) {
@@ -85,15 +96,17 @@ export function open(box, { connection, page, t }) {
     box.replaceChildren(el('form', { className: 'entry', onsubmit: e => { e.preventDefault(); // Only this entry: somebody else may be changing another one.
         send({ slot, ...(now().slots.length ? {} : { on: true }) }); } },
       field('timetable.from', time), days, field('timetable.play', choice), changing, bright,
-      el('div', { className: 'row' }, el('button', { className: 'plain main', textContent: t('timetable.save') }), button(t('timetable.cancel'), () => { edited = null; draw(); }),
+      el('div', { className: 'row' }, el('button', { className: 'plain main', textContent: t('timetable.save') }), button(t('timetable.cancel'), done),
         ...(slot.id ? [careful(t('timetable.remove'), t('timetable.sure'), () => send({ remove: slot.id }))] : []))), trouble);
   }
-  function draw() { const table = now(); if (!table) return; if (edited) form(edited); else list(table); }
+  function draw() { const table = now(); if (!table) return; if (edited) { page.inside(up); form(edited); } else list(table); }
+  if (again && unfinished) { edited = unfinished; before = ''; }
   draw();
   let known = '';
-  return page.listen(() => {
+  const unlisten = page.listen(() => {
     const news = JSON.stringify([now()?.on, now()?.no_time, now()?.slots, now()?.now, groups()]);
     if (news !== known && !edited) draw();
     known = news;
   });
+  return () => { putAside(); unlisten(); };
 }

@@ -62,6 +62,8 @@ export default {
   solving: 'Kiszámolom, hol vannak az égők: {part}',
   solving_again: 'Pontosítom a térképet: {part}',
   ready: 'Kész a térkép. Nézd körbe a 3D-s fán:',
+  done: 'Kész. Az effektek mostantól a te fád égőit követik.',
+  done_by_hand: 'Kész. Az effektek mostantól a megjelölt meneteket követik.',
   in_use: 'Ez a térkép van használatban.',
   earlier: 'Ez még a korábbi térkép:',
   well: '{n} égő két vagy több irányból látszott',

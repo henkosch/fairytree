@@ -68,6 +68,7 @@ function setHere(id, params, options, why) {
   const show = meant(id, params);
   if (!show) return;
   filming?.abort();
+  if (id !== here.id) filmDone();
   here = show;
   playHere(options);
   for (const tell of watchers) tell(here, why);
@@ -137,7 +138,7 @@ function change(params) {
 }
 /** For the panels: what plays, and ways to change it. */
 const page = {
-  current: () => here, change, leave: () => leaveTool(), open: async id => openTool(await panels.load({ id }, i18n.need)), title: id => titleOf(id), play: (id, params) => { forgetLink(); return attempt(id, params, {}); },
+  current: () => here, change, leave: () => leaveTool(), inside: goInside, up: () => { if (history.state?.inside) history.back(); }, open: async id => openTool(await panels.load({ id }, i18n.need)), title: id => titleOf(id), play: (id, params) => { forgetLink(); return attempt(id, params, {}); },
   /** tell(show, why) whenever something else plays, or it was tuned from elsewhere; `why` is 'flashing' when a
    * change was taken back for that. Returns a function that ends it. */
   watch(tell) { watchers.add(tell); return () => watchers.delete(tell); },
@@ -208,7 +209,7 @@ function redraw() {
   $('offer').hidden = !connection.can.setup || state?.set_up !== false || memory.get('setupLater');
 
   const mood = memory.get('mood'), onlyFavourites = memory.get('onlyFavourites');
-  for (const b of $('moods').children) b.setAttribute('aria-pressed', b.dataset.mood === mood);
+  for (const b of $('moods').children) b.setAttribute('aria-pressed', b.dataset.mood === mood && !(onlyFavourites && !mood));
   $('favourites').setAttribute('aria-pressed', onlyFavourites);
   $('groups').hidden = !onlyFavourites || !group;
   $('turns').hidden = !onlyFavourites || !group?.shows.length;
@@ -259,6 +260,7 @@ let tool = null, scrolled = 0;           // the open tool: { module, close }
 const scroller = () => (getComputedStyle($('side')).overflowY === 'auto' ? $('side') : document.scrollingElement);
 function openTool(module, again = false) {
   closeTool();
+  if (again) inner = null; else if (history.state?.inside) history.replaceState({ tool: true }, '');
   scrolled = scroller().scrollTop;
   $('chooser').hidden = true; $('tool').hidden = false;
   $('toolTitle').textContent = t(module.title);
@@ -270,10 +272,13 @@ function openTool(module, again = false) {
   if (!history.state?.tool) history.pushState({ tool: true }, '');
 }
 /** Closes it the way the browser's "back" would. */
-function leaveTool() { if (history.state?.tool) history.back(); else closeTool(); }
+function leaveTool() { if (history.state?.tool) history.go(history.state.inside ? -2 : -1); else closeTool(); }
+/** A tool goes one level in: the next "back" calls `up` instead of closing it. */
+let inner = null;
+function goInside(up) { inner = up; if (!history.state?.inside) history.pushState({ tool: true, inside: true }, ''); }
 function closeTool() {
   if (!tool) return;
-  tool.close?.(); tool = null;
+  tool.close?.(); tool = inner = null;
   $('toolBox').replaceChildren(); $('tool').hidden = true; $('chooser').hidden = false;
   $('tune').setAttribute('aria-pressed', false);
   scroller().scrollTop = scrolled;
@@ -327,11 +332,15 @@ function playTogether(on) {
 // Seven seconds of what plays, filmed right here, from where the cards' videos are.
 const FILM_S = 7;
 let filmSays = () => '';         // the note beside it, in whatever language is chosen meanwhile
+let filmKept = null;             // while the note says that all is well
+/** That note goes by itself: it covers the tree on a phone. */
+function filmDone() { if (filmKept === null) return; clearTimeout(filmKept); filmKept = null; $('filmed').hidden = true; }
 const sayFilm = text => { filmSays = text; $('filmedText').textContent = text(); };
 /** A show's own video on the server, if it can keep one: only of profiles and recipes, as they are saved. */
 const isOwn = show => !!find(show.id)?.name && !Object.keys(show.params).length;
 async function makeFilm() {
   if (filming) return filming.abort();
+  filmDone();
   const box = $('filmed'), show = here, name = nameHere();
   box.hidden = false; $('filmFile').hidden = $('filmVideo').hidden = true;
   if (!canFilm(view.canvas)) { return sayFilm(() => t('ui.film_cannot')); }
@@ -353,7 +362,7 @@ async function makeFilm() {
   sayFilm(() => t('ui.filmed'));
   if (!connection.can.clips || !isOwn(show)) return;
   sayFilm(() => t('ui.film_sending'));
-  try { await connection.saveClip(show.id, made.video); sayFilm(() => t('ui.film_kept', { title: name })); }
+  try { await connection.saveClip(show.id, made.video); sayFilm(() => t('ui.film_kept', { title: name })); filmKept = setTimeout(filmDone, 8000); }
   catch (e) { sayFilm(() => t(e.status === 501 ? 'ui.film_no_ffmpeg' : 'ui.film_not_kept')); }
 }
 /** Where a show's video is: the built-in effects bring theirs, the server keeps those of the owner's shows. */
@@ -372,7 +381,7 @@ function wire() {
   document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) full(false); });
   document.addEventListener('keydown', e => {
     if (e.key !== 'Escape') return;
-    if (!$('menu').hidden) { toggleMenu(false); $('menuButton').focus(); } else if (document.body.classList.contains('full')) full(false); else if (tool) leaveTool();
+    if (!$('menu').hidden) { toggleMenu(false); $('menuButton').focus(); } else if (document.body.classList.contains('full')) full(false); else if (tool && history.state?.inside) history.back(); else if (tool) leaveTool();
   });
   // A recipe has its own way of being changed: the lab.
   $('tune').onclick = async () => {
@@ -381,6 +390,11 @@ function wire() {
   };
   $('toolBack').onclick = leaveTool;
   addEventListener('popstate', () => {
+    if (tool && history.state?.tool && !history.state.inside) {
+      // One level up; or a step left over from a tool that was open before this one.
+      const up = inner; inner = null;
+      if (up) up(); else history.back();
+    }
     if (!tool || history.state?.tool) return;
     // One step back the address may still have the link that something was made of meanwhile.
     if (location.hash && location.hash === forgotten) forgetLink();
@@ -393,7 +407,7 @@ function wire() {
   $('sharedClose').onclick = () => { $('shared').hidden = true; };
   $('together').onclick = () => playTogether(true);
   $('only').onclick = () => playTogether(false);
-  $('moods').onclick = e => { const b = e.target.closest('button'); if (b) { memory.set({ mood: b.dataset.mood }); redraw(); } };
+  $('moods').onclick = e => { const b = e.target.closest('button'); if (b) { memory.set({ mood: b.dataset.mood, ...(!b.dataset.mood && { onlyFavourites: false }) }); redraw(); } };       // "All" means all
   $('favourites').onclick = () => { memory.set({ onlyFavourites: !memory.get('onlyFavourites') }); redraw(); };
   $('groups').onclick = e => { const b = e.target.closest('button'); if (b) { memory.set({ group: b.value }); redraw(); } };
   $('rotate').onclick = () => keep(connection.rotate($('rotate').getAttribute('aria-checked') !== 'true', chosenGroup().id));

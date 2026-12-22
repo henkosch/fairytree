@@ -1,5 +1,6 @@
 .scan-warning{border:1px solid #7a3a36;border-radius:12px;padding:10px 14px;margin:12px 0;color:var(--warn);font-size:15px;display:grid;gap:8px}
 .scan-warning code{background:var(--bg);border-radius:8px;padding:8px 10px;color:var(--ink);user-select:all;overflow-x:auto}
+.scan-done{border:1px solid var(--gold);border-radius:12px;padding:10px 14px;margin:12px 0;color:var(--gold);font-weight:600;scroll-margin-top:calc(45svh + env(safe-area-inset-top) + 12px)}
 .scan-main{background:var(--accent-deep);border-color:var(--accent);color:#fff}
 .scan-check{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 6px;font-size:15px}
 .scan-check input{width:20px;height:20px;margin:0;accent-color:var(--accent)}
