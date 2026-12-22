@@ -116,9 +116,9 @@ export function open(box, { connection, view, page, t }) {
     // In front, from the first light on: to the left is clockwise seen from above.
     button('scan.mirror_left', () => settle(true)), button('scan.mirror_right', () => settle(false))));
   // A wrong tap can be taken back.
-  const told = el('div', { className: 'row scan-told' }, el('span', { className: 'note' }, t('scan.mirror_told')), button('scan.mirror_undo', () => settle(!state.map.clockwise)));
+  const direction = el('span', { className: 'note' }), told = el('div', { className: 'row scan-told' }, direction, button('scan.mirror_undo', () => settle(!state.map.clockwise)));
   const settle = async clockwise => { if (await change('settle', { clockwise })) showMap(); };
-  map.body.append(mapNote, unsolved, poor, legend, mirror, told, el('div', { className: 'row' }, useIt, look, back));
+  map.body.append(unsolved, mapNote, poor, legend, mirror, told, el('div', { className: 'row' }, useIt, look, back));
 
   let closeHand = null;
   const hand = el('details', {}, el('summary', {}, t('scan.hand_title'))), handBox = el('div');
@@ -165,12 +165,13 @@ export function open(box, { connection, view, page, t }) {
     map.hidden = !m && state.solving === null && !state.before && !state.unsolved;
     unsolved.hidden = !state.unsolved || state.solving !== null;
     unsolved.textContent = t(state.unsolved === 'few' ? 'scan.unsolved_few' : 'scan.unsolved_failed');
-    mapNote.textContent = state.solving !== null ? t(m ? 'scan.solving_again' : 'scan.solving', { part: percent(state.solving) }) : m ? t(m.used ? 'scan.in_use' : 'scan.ready') : t('scan.no_map');
+    mapNote.textContent = state.solving !== null ? t(m ? 'scan.solving_again' : 'scan.solving', { part: percent(state.solving) }) : m ? t(state.unsolved ? 'scan.earlier' : m.used ? 'scan.in_use' : 'scan.ready') : t('scan.no_map');
     legend.hidden = !m;
     if (m) legend.replaceChildren(...[['well', 'scan.well'], ['once', 'scan.once'], ['guessed', 'scan.guessed']].map(([k, key]) => el('li', { className: 'scan-' + k }, t(key, { n: m[k] }))));
-    poor.hidden = !m?.poor; mapNote.hidden = (!!m?.poor || (!m && !!state.unsolved)) && state.solving === null;
+    poor.hidden = !m?.poor; mapNote.hidden = ((!!m?.poor && !state.unsolved) || (!m && !!state.unsolved)) && state.solving === null;
     useIt.classList.toggle('scan-main', !m?.poor);
     mirror.hidden = m?.mirror !== 'ask' || m.used; told.hidden = m?.mirror !== 'told';
+    direction.textContent = t(m?.clockwise ? 'scan.told_left' : 'scan.told_right');
     useIt.hidden = !m || m.used || !mirror.hidden; useIt.disabled = !m || m.old;
     look.hidden = !m; look.textContent = t(overlay ? 'scan.look_away' : 'scan.look');
     back.hidden = !state.before;

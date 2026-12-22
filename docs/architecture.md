@@ -330,7 +330,7 @@ All under `/api/scan/`. Everything but `map`, `video` and `upload` answers with 
 | `POST video` | `{ name, size }` | announces a video. Answer: `{ id, have, piece }`; `have` is how many bytes are there already (the same video, stopped halfway), `piece` the most to send at once |
 | `POST upload?id=...&at=...` | bytes of the video from `at` on | Answer: `{ have }`. 409 with `{ error, have }` if `at` is not where the file ends: go on from `have` |
 | `POST remove` | `{ id }` or `{ all: true }` | deletes a video and what was read from it |
-| `POST settle` | `{ clockwise }` | tells a map from its mirror image, if `map.mirror` is `ask`; again to correct it |
+| `POST settle` | `{ clockwise }` | tells a map from its mirror image, if `map.mirror` is `ask`; again to correct it. The layout's `wound` keeps it. A finished map follows a direction corrected in the setup too |
 | `POST use` | | puts the map on the tree |
 | `POST back` | | back to the layout before; a second time, forth again |
 | `POST point` | `{ string, at, marks }` | marking by hand: string 0, 1, ... burns with one bright LED and the marks so far |
