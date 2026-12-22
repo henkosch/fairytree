@@ -1,15 +1,39 @@
 /* Everything that can be put on the tree, by id. The page and the player ask
  * here, and never look inside an id.
+ *
+ *   candles     an effect
+ *   p-...       a profile: an effect with settings and a name of its own
+ *
+ * The page and the server hand in the own ones with setOwn(). Recipes (r-...)
+ * and own code effects (own-...) have their place in find() and shows() too.
  */
 import { EFFECTS } from '../effects/index.js';
+import { fastest, tidy } from './settings.js';
 
 /** Patterns for measuring the tree: they can be played, but nobody chooses them for their looks. */
 const MEASURING = ['levels', 'space', 'scan', 'calibrate'];
+export const isMeasuring = id => MEASURING.includes(id);
 
-/** What an id stands for: { id, effect, params }, or null if there is no such show. */
+let own = { profiles: [] };
+export function setOwn({ profiles = [] }) { own = { profiles }; }
+
+/** What an id stands for, or null if there is no such show:
+ *   effect   what draws it
+ *   params   the settings it changes of the effect's own
+ *   name     what its owner called it; an effect has its name in the texts
+ *   flashes  whether it flashes. A profile not measured yet is judged by its tempo */
 export function find(id) {
   const effect = EFFECTS.find(e => e.id === id);
-  return effect ? { id, effect, params: {} } : null;
+  if (effect) return { id, effect, params: {}, flashes: !!effect.flashes };
+  const profile = own.profiles.find(p => p.id === id), of = profile && EFFECTS.find(e => e.id === profile.effect);
+  if (!of) return null;
+  // The effect may have changed since the profile was saved: what fits is used.
+  const params = tidy(profile.params, of.defaults);
+  return { id, effect: of, params, name: String(profile.name), flashes: profile.flashes ?? (!!of.flashes || fastest(params, of.defaults) > 1) };
 }
-/** Everything to choose from, in the order the page shows it. */
-export const shows = () => EFFECTS.filter(e => !MEASURING.includes(e.id)).map(e => find(e.id));
+/** All settings of a show, before anybody tunes it. */
+export const settingsOf = ({ effect, params }) => ({ ...effect.defaults, ...params });
+
+/** Everything to choose from, in the order the page shows it: each profile after its effect. */
+export const shows = () => EFFECTS.filter(e => !isMeasuring(e.id))
+  .flatMap(e => [e.id, ...own.profiles.filter(p => p.effect === e.id).map(p => p.id)]).map(find);

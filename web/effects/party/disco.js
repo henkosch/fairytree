@@ -25,6 +25,7 @@ function disco(t, p) {
 export default {
   id: 'disco',
   mood: 'party',
+  flashes: true,
   defaults: DISCO,
   colors: disco,
 };

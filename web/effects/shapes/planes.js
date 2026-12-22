@@ -34,6 +34,7 @@ function planes(t, p) {
 
 export default {
   id: 'planes',
+  flashes: true,
   defaults: PLANES,
   colors: planes,
 };

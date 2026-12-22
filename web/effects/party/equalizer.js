@@ -32,6 +32,7 @@ function equalizer(t, p) {
 export default {
   id: 'equalizer',
   mood: 'party',
+  flashes: true,
   defaults: EQUALIZER,
   colors: equalizer,
 };
