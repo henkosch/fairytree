@@ -139,7 +139,7 @@ export default {
   share: 'Share as a link',
   kept_note: 'This browser keeps what you write. Save anything important as a file, too. A link holds the whole code; it can have about 12,000 characters after packing.',
   to_tree: 'Put it on your tree',
-  to_tree_text: 'Save it as a file, and copy the file {file} into the folder data/effects of the program that plays your tree. A few seconds later the effect is among the cards. This page cannot send it there: only you can put a program on your computer.',
+  to_tree_text: 'Save it as a file, and copy the file {file} into the folder data/effects of the program that plays your tree. A few seconds later the effect is among the cards. This page cannot send it there: only you can put a program on your computer. There it is not locked in as it is here: a file in data/effects can do anything on that computer. Read code from others before you put it there.',
   to_tree_more: 'More about this',
   mine: 'Your other effects',
   none: 'There are no others yet.',

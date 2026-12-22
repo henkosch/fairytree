@@ -45,10 +45,10 @@ progress{width:100%;accent-color:var(--gold)}
   .writing #toolBox{flex:1;min-height:0}
   .writing #toolBox>div{height:100%}
   .code-parts{grid-template-columns:minmax(0,1.55fr) minmax(280px,1fr);gap:20px;height:100%}
-  .code-main{grid-template-rows:auto auto minmax(0,1fr) auto;min-height:0}
+  .code-main{grid-template-rows:auto auto auto minmax(0,1fr) auto;min-height:0}
   .code-head{display:contents}
-  .code-said{grid-row:4}
-  .code-field{grid-row:3;min-height:0;overflow:hidden}
+  .code-said{grid-row:5}
+  .code-field{grid-row:4;min-height:0;overflow:hidden}
   .code-host{height:100%}
   .code-side{overflow-y:auto;padding-right:4px}
 }

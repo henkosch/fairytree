@@ -131,7 +131,7 @@ export function open(box, { connection, view, page, t }) {
   function begin(next) {
     keepNow();
     work = { key: newKey(), mine: true, ...next };
-    trouble = lastGood = null;
+    trouble = lastGood = null; damaged.hidden = true;
     editor.open(work.text); editor.mark(null);
     nameField.value = work.name;
     stop(); say('');
@@ -172,7 +172,7 @@ export function open(box, { connection, view, page, t }) {
   const note = el('p', { className: 'code-note' });
   note.setAttribute('role', 'status');
   const lineButton = button('', () => editor.show(trouble.line)), fixButton = button('', () => { const change = source.importing(work.text, [trouble.fix]); if (change) editor.change(change); });
-  const stranger = el('div', { className: 'away', hidden: true }), said = el('div', { className: 'code-said' }, note, lineButton, fixButton);
+  const stranger = el('div', { className: 'away', hidden: true }), damaged = el('div', { className: 'away', hidden: true }), said = el('div', { className: 'code-said' }, note, lineButton, fixButton);
   function say(text) { note.textContent = text; }
   const tell = key => say(t(key));
 
@@ -183,7 +183,7 @@ export function open(box, { connection, view, page, t }) {
   const undo = iconButton('undo', t('lab.undo'), () => editor.undo()), redo = iconButton('redo', t('lab.redo'), () => editor.redo()), search = iconButton('find', t('code.find'), () => editor.find());
   const field = el('div', { className: 'code-field' }, el('p', { className: 'note' }, t('code.loading')));
   const bar = el('div', { className: 'code-bar' }, runButton, nameField, undo, redo, search);
-  const head = el('div', { className: 'code-head' }, bar, said), main = el('div', { className: 'code-main' }, head, stranger, field);
+  const head = el('div', { className: 'code-head' }, bar, said), main = el('div', { className: 'code-main' }, head, damaged, stranger, field);
   function drawBar() {
     const can = editor?.can() ?? {};
     undo.disabled = !can.undo; redo.disabled = !can.redo; search.disabled = runButton.disabled = !editor;
@@ -193,6 +193,7 @@ export function open(box, { connection, view, page, t }) {
     stranger.hidden = !work || work.mine;
   }
   stranger.append(el('p', {}, t('code.stranger')));
+  damaged.append(el('p', {}, t('code.link_damaged')));
 
   // ------------------------------------------------------------ beside it: the tabs
   const panel = el('div', { className: 'code-panel' }), tabs = el('div', { className: 'code-tabs' }, ...TABS.map(name => el('button', { type: 'button', value: name, textContent: t(`code.tabs.${name}`), onclick: () => { tab = name; drawTab(); } })));
@@ -311,11 +312,11 @@ export function open(box, { connection, view, page, t }) {
     field.replaceChildren(host);
     const was = before?.language === language() && before.editing?.doc.toString() === work?.text ? before.editing : undefined;
     editor = editing.createEditor(host, { text: '', was, label: t('code.field'), phrases, changed: typed, complete: suggestions, covered });
-    if (word && text === null) tell('code.link_damaged');
     if (text) begin({ name: t('code.from_link'), text, mine: false });
     else if (work) resume(work, { from: before?.seconds, inPlace: !!was });
     else if (works().length) { tab = 'files'; resume(works()[0]); }
     else await example('effects/lessons/1.js', t('code.lesson_name', { n: 1 }));
+    damaged.hidden = !word || text !== null;          // stays until something else is begun
   }
   const keys = e => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && editor) { e.preventDefault(); e.stopPropagation(); runButton.click(); } };
   box.addEventListener('keydown', keys, true);
