@@ -29,6 +29,10 @@ Four buttons lead to the parts of the page. On a phone they are at the bottom, o
 
 ![The page on a phone: the tree at the top, the cards below; beside it the panel Colours and tempo](pictures/phone.jpg)
 
+Every place keeps what you were doing in it. Go from the effect editor to the timetable and back to **My effects**, and the editor is there again, with the same text, and it plays again. A dot on the button says that something is still open there. Tapping the lit button leads to the beginning of its place, and so does the link at the top. The back button of the browser goes to what you saw before.
+
+What changes the picture opens on the picture: **the tree** and **Colours and tempo**. On a phone they come up from below. Close them with the X, by tapping beside them or by pulling them down; everything else is as you left it, and goes on playing.
+
 Everybody controls the same tree. When somebody else changes the effect, your screen follows.
 
 ## Choosing an effect
@@ -46,7 +50,7 @@ Once real lights are set up, a switch appears:
 
 **Colours and tempo** opens the settings of the effect that is playing. They differ from effect to effect: usually the colours, the tempo and a few sizes or amounts. Those needed less often are under **More settings**.
 
-At the end of the panel **Take it further** opens the program of a built-in effect in the effect editor, as a copy.
+An effect made of layers opens in the effect lab instead, for there every layer has its own colours. At the end of the panel **Take it further** opens the program of a built-in effect in the effect editor, as a copy.
 
 Every change shows at once, on the real tree too. **Shuffle** starts the same effect in another random arrangement, and **Reset** brings the original settings back.
 
@@ -54,7 +58,7 @@ Every change shows at once, on the real tree too. **Shuffle** starts the same ef
 
 ![The panel The tree on the screen with the ready trees](pictures/guide-tree.jpg)
 
-The 3D picture can show other trees too. Open it with the tree button on the picture, or with **Settings → The tree on the screen**. Everything here changes only the picture, never a real tree.
+The 3D picture can show other trees too. Open it with the tree button on the picture, or with **Settings → The tree on the screen**. Push the row of trees sideways and tap one: the picture changes at once, and what is playing goes on, also an effect you are just writing. **Details** has the rest. Everything here changes only the picture, never a real tree.
 
 - **Ready trees:** our measured tree, Matt Parker's tree, and nine others of different shapes, sizes and windings. With lights set up, **My tree** comes first.
 - **Kind of tree:** Nordmann fir, slim fir, blue spruce, or **Lights only**, which shows best how an effect moves in space. The baubles can be left out.
