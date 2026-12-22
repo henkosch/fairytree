@@ -8,7 +8,7 @@ globalThis.document = { hidden: false, addEventListener(what, then) { this.look 
 const { connect } = await import('../web/app/connection.js');
 const { find, shows } = await import('../web/app/catalogue.js');
 
-const METHODS = ['can', 'favourite', 'layout', 'lights', 'remove', 'rotate', 'saveClip', 'saveGroup', 'saveProfile', 'saveRecipe', 'scan', 'show', 'signOut', 'timetable', 'watch'];
+const METHODS = ['can', 'favourite', 'layout', 'lights', 'next', 'remove', 'rotate', 'saveClip', 'saveGroup', 'saveProfile', 'saveRecipe', 'scan', 'show', 'signOut', 'timetable', 'watch'];
 const at = address => { globalThis.location = new URL(address); };
 const noFetch = () => { throw new Error('asked for something'); };
 
@@ -94,6 +94,21 @@ test('in the browser: an effect of the lab is played, saved, changed and removed
   await assert.rejects(connection.saveRecipe({ name: 'x', layers: [] }));
   await connection.remove(saved);
   assert.deepEqual([state.show.id, state.show.params.recipe.layers[0].size, find(saved), state.favourites.includes(saved)], ['r-new', 1.5, null, false], 'the picture stays');
+});
+
+test('in the browser: the next one of the group at once, with a full turn', async () => {
+  const connection = await connect(); let state;
+  connection.watch(s => { state = s; });
+  const { id } = state.show;
+  await connection.next();
+  assert.equal(state.show.id, id, 'nobody takes turns');
+  await connection.rotate(true, 'g-calm');
+  await soon(30);
+  const first = state.show.id;
+  await connection.next();
+  assert.ok(state.show.id !== first && state.groups.find(g => g.id === 'g-calm').shows.includes(state.show.id));
+  assert.ok(state.next_s >= 119 && state.by_timetable === false);
+  await connection.rotate(false);
 });
 
 test('?demo leaves a server alone, and without a server it is the demo', async () => {
@@ -211,6 +226,23 @@ test('what was changed is known at once, also if a question overtook it', async 
   server.state.favourites = []; server.open[1](); await soon();
   server.slow = false; server.open[0](); await star;
   assert.deepEqual(heard.at(-1).favourites, ['sea']);
+  leave();
+});
+
+test('one step back while a group takes turns says so, and the time left runs on between two answers', async () => {
+  arrive(); const server = madeUp(); server.state.rotate = true; server.state.next_s = 100;
+  const connection = await connect(); let state;
+  connection.watch(s => { state = s; });
+  await soon(150);
+  assert.ok(state.next_s < 100 && state.next_s > 95);
+  await connection.show('galaxy', {}, { goOn: true });
+  assert.ok(server.asked.includes('POST show {"id":"galaxy","params":{},"go_on":true}'));
+  server.asked.length = 0; server.slow = true;
+  const chosen = connection.show('storm'), next = connection.next();
+  await until(() => server.open.length === 1);
+  assert.ok(!server.asked.some(a => a.includes('next')), 'the choice comes first');
+  server.slow = false; server.open[0](); await chosen; await next;
+  assert.equal(server.asked.at(-1), 'POST next {}');
   leave();
 });
 
