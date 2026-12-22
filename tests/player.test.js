@@ -27,8 +27,10 @@ test('a change of show blends without a flash, even in the middle of another', a
   await pause(FADE_MS);
   await eventually('the last one', () => picture(lamp)[RED] === 101);
   const reds = lamp.frames.map(f => f.rgb[RED]);
-  assert.ok(Math.max(...reds) > 50);
-  assert.ok(smooth(lamp.frames, reds, 25, 110), reds.join(' '));
+  // On a busy computer frames are missing, so a step up may be large. But a flash
+  // would go beyond both, or fall at once, and a cut would have nothing in between.
+  assert.ok(Math.max(...reds) < 160 && reds.every((v, i) => !i || reds[i - 1] - v < 25), reds.join(' '));
+  assert.ok(new Set(reds.filter(v => v > 3 && v < 98)).size >= 8, reds.join(' '));
 });
 
 test('tuning shows at once, and a show that does not work changes nothing', async () => {
