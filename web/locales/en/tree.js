@@ -13,6 +13,7 @@ export default {
   top: 'Wound from the top',
   loose: 'Few, wide turns',
   dense: 'Many close turns',
+  spiral: 'Perfect spiral',
   own: 'My arrangement',
   lights: '{n} lights',
 
@@ -41,6 +42,7 @@ export default {
   together: 'How the strings share the tree',
   beside: 'Side by side',
   above: 'One above the other',
+  regular: 'Regular winding',
   shuffle: 'Arrange differently',
 
   room: 'The room',

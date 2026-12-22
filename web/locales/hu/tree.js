@@ -13,6 +13,7 @@ export default {
   top: 'Felülről indított füzér',
   loose: 'Ritkán tekert füzér',
   dense: 'Sűrűn tekert füzér',
+  spiral: 'Tökéletes spirál',
   own: 'Egyéni elrendezés',
   lights: '{n} égő',
 
@@ -41,6 +42,7 @@ export default {
   together: 'A füzérek elhelyezkedése',
   beside: 'Egymás mellett',
   above: 'Egymás fölött',
+  regular: 'Szabályos tekerés',
   shuffle: 'Más véletlen elrendezés',
 
   room: 'A szoba',

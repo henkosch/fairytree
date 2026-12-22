@@ -7,6 +7,7 @@
  * page and no graphics card is needed here, only numbers.
  */
 import * as THREE from '../../vendor/three/three.module.min.js';
+import { sizeOf } from './size.js';
 
 /** Where the trunk stands: in the corner of the room, in metres. */
 export const CENTER = { x: 0.95, z: 0.95 };
@@ -22,18 +23,20 @@ const REACH = 0.88;           // no LED further from the trunk: there is a wall
  *   twigs    how long the side twigs are, `every` how close together
  *   needle   their length in metres; `brush`: all around the twig, not in two flat rows
  *   many     how many needles, in millions, a tree of one metre's radius would get
+ *   from     where the lowest whorl is, in metres; `skirt`: the lower branches reach the LEDs beside them
+ *   coat     needles all around the branches too, so none is bare
  */
 export const FIRS = {
   // Branches stand out flat, the upper ones point up, and every tip curves up a
   // little. Nothing hangs. Long needles (2-3.5 cm).
   nordmann: { wide: 1, round: 1, greens: [[0.018, 0.062, 0.03], [0.022, 0.07, 0.033], [0.019, 0.058, 0.04]], tiers: 0.085, crowd: 8, filled: 0.8, until: 0.66,
-    rise: low => 0.08 + 0.45 * (1 - low) ** 1.5, sag: low => 0.25 + 0.35 * low, twigs: 0.4, every: 0.034, needle: 0.026, many: 0.75 },
+    rise: low => 0.08 + 0.45 * (1 - low) ** 1.5, sag: low => 0.25 + 0.35 * low, twigs: 0.4, every: 0.034, needle: 0.026, many: 0.75, from: 0.3 },
   // Narrow, all branches reach up, and the tiers show.
-  slim: { wide: 0.92, round: 1, greens: [[0.04, 0.09, 0.016], [0.048, 0.1, 0.02], [0.034, 0.08, 0.018]], tiers: 0.11, crowd: 9, filled: 0.4, until: 0.8,
-    rise: low => 0.1 + 0.95 * Math.min(1, 3 * (1 - low)), sag: () => 0.15, twigs: 0.34, every: 0.03, needle: 0.031, many: 0.55 },
+  slim: { wide: 0.92, round: 1, greens: [[0.04, 0.09, 0.016], [0.048, 0.1, 0.02], [0.034, 0.08, 0.018]], tiers: 0.08, crowd: 14, filled: 0.75, until: 0.9,
+    rise: low => 0.05 + 0.8 * Math.min(1, 2.2 * (1 - low)), sag: () => 0.15, twigs: 0.42, every: 0.024, needle: 0.03, many: 1.9, from: 0.22, skirt: true, coat: true },
   // A blue spruce: dense and stiff, short needles like a brush.
   spruce: { wide: 1.06, round: 0.72, greens: [[0.036, 0.074, 0.08], [0.044, 0.084, 0.095], [0.03, 0.068, 0.066]], tiers: 0.08, crowd: 9, filled: 0.7, until: 0.8,
-    rise: low => 0.02 + 0.6 * (1 - low) ** 1.5, sag: low => 0.1 + 0.1 * low, twigs: 0.4, every: 0.042, needle: 0.018, brush: true, many: 1.2 },
+    rise: low => 0.02 + 0.6 * (1 - low) ** 1.5, sag: low => 0.1 + 0.1 * low, twigs: 0.4, every: 0.042, needle: 0.018, brush: true, many: 1.2, from: 0.3 },
 };
 
 /** Random numbers that are the same every time, so the fir is too (mulberry32). */
@@ -53,14 +56,14 @@ function seeded(s) {
 export function fit(strings, { high = HEIGHT, kind = 'nordmann' } = {}) {
   const all = strings.flat();
   const highest = Math.max(1e-6, ...all.map(L => L[4])), widest = Math.max(1e-6, ...all.map(L => Math.hypot(L[2], L[3])));
-  const k = Math.min(high / highest, REACH / widest), top = highest * k + 0.42;
-  const need = all.map(([, , x, y, z]) => Math.hypot(x, y) * k / Math.max(0.15, 1 - (FLOOR + z * k - 0.22) / (top - 0.18))).sort((a, b) => a - b);
-  const radius = Math.min(1, FIRS[kind].wide * Math.max(0.3 * Math.min(1, high / HEIGHT), 1.08 * need[Math.floor(need.length * 0.9)]));
+  const k = Math.min(high / highest, REACH / widest), size = sizeOf(high), top = highest * k + 0.42 * size;
+  const need = all.map(([, , x, y, z]) => Math.hypot(x, y) * k / Math.max(0.15, 1 - (FLOOR * size + z * k - 0.22 * size) / (top - 0.18 * size))).sort((a, b) => a - b);
+  const radius = Math.min(1, FIRS[kind].wide * Math.max(0.3 * size, 1.08 * need[Math.floor(need.length * 0.9)]));
   // The layout is x, y on the floor and z up; in the drawing y is up. Putting
   // the layout's y along the drawing's x (and x along z) keeps the turns of
   // the string going the same way as on the real tree, not mirrored.
-  const leds = strings.map(s => s.map(([, , x, y, z]) => new THREE.Vector3(CENTER.x + y * k, FLOOR + z * k, CENTER.z + x * k)));
-  return { shape: { top, radius, center: CENTER }, leds };
+  const leds = strings.map(s => s.map(([, , x, y, z]) => new THREE.Vector3(CENTER.x + y * k, FLOOR * size + z * k, CENTER.z + x * k)));
+  return { shape: { top, radius, size, center: CENTER }, leds };
 }
 
 export function tinted(geometry, colour) {
@@ -86,7 +89,10 @@ const MOST_NEEDLES = 0.28;
 
 /** Grows the fir and yields its pieces: { needles, solid }, either may be
  * missing. `ledPos` holds every LED's x, y, z in a row, `kind` is one of FIRS. */
-export function* growFir({ top: TOP, radius: R0 }, ledPos, { kind = 'nordmann', baubles = true } = {}) {
+export function* growFir({ top, radius, size = 1 }, ledPos, { kind = 'nordmann', baubles = true } = {}) {
+  // A small tree grows as a large one, and is made smaller when it is done.
+  const TOP = top / size, R0 = radius / size;
+  if (size !== 1) ledPos = ledPos.map((v, i) => (i % 3 === 1 ? v / size : CENTER.x + (v - CENTER.x) / size));
   const tree = FIRS[kind], coarse = Math.max(1, tree.many * R0 ** 2 * TOP / 1.9 / MOST_NEEDLES);
   const apart = coarse ** 0.5, thick = 0.0024 * coarse ** 0.45, long = coarse ** 0.2;
   const random = seeded(415870660), U = (a, b) => a + (b - a) * random();
@@ -122,7 +128,7 @@ export function* growFir({ top: TOP, radius: R0 }, ledPos, { kind = 'nordmann', 
     const corners = [one.x, one.y, one.z, two.x, two.y, two.z, c.x, c.y, c.z], normal = [n.x, n.y, n.z];
     nearest(c.copy(p).addScaledVector(d, len / 2));
     needles.push({ corners, normal, colour: col.map(v => v * shade), ao,
-      near: best.map(x => x[1]), nearW: best.map(([d2]) => 1 / (d2 + 0.0005) - 1 / (d2 + 0.05)) });
+      near: best.map(x => x[1]), nearW: best.map(([d2]) => { const near2 = d2 * size * size; return 1 / (near2 + 0.0005) - 1 / (near2 + 0.05); }) });
   }
   const aoAt = p => Math.min(1, Math.max(0.12, (Math.hypot(p.x - CENTER.x, p.z - CENTER.z) / Math.max(radiusAt(p.y), 0.05)) ** 1.5));
 
@@ -169,7 +175,7 @@ export function* growFir({ top: TOP, radius: R0 }, ledPos, { kind = 'nordmann', 
       const g = new THREE.CylinderGeometry(w1 + (w0 - w1) * (1 - (i + 1) / pts.length), w1 + (w0 - w1) * (1 - i / pts.length), 1, 4, 1, true).toNonIndexed();
       const from = pts[i], to = pts[i + 1], mid = from.clone().add(to).multiplyScalar(0.5), d = to.clone().sub(from);
       g.applyMatrix4(new THREE.Matrix4().compose(mid, new THREE.Quaternion().setFromUnitVectors(up, d.clone().normalize()), new V(1, d.length(), 1)));
-      wood.push(tinted(g, [0.035, 0.025, 0.018]));
+      wood.push(tinted(g, tree.coat ? [0.03, 0.05, 0.016] : [0.035, 0.025, 0.018]));
     }
   }
   // A branch from the trunk: rises a little, sags towards the tip, and
@@ -192,9 +198,12 @@ export function* growFir({ top: TOP, radius: R0 }, ledPos, { kind = 'nordmann', 
         flip = -flip; nextTwig += every * U(0.7, 1.3);
       }
       // Needles straight on the branch too, outside the bare start.
-      if (s > 0.08) {
+      if (tree.coat ? s > 0.03 && Math.round(s / step) % Math.round(apart) === 0 : s > 0.08) {
         const ao = aoAt(p);
-        for (const k of [-1, 1]) {
+        if (tree.coat) for (let k = 0, turn = U(0, 2 * Math.PI); k < 4; k++, turn += Math.PI / 2) {
+          dir.copy(t).multiplyScalar(0.8).addScaledVector(sideDir, Math.cos(turn)).addScaledVector(up, Math.sin(turn)); dir.y += U(-0.1, 0.1); dir.normalize();
+          needle(p, dir, tree.needle * U(0.8, 1.1), col, shade, ao);
+        } else for (const k of [-1, 1]) {
           dir.copy(t).multiplyScalar(0.5).addScaledVector(sideDir, k * 0.85).normalize(); dir.y += U(-0.1, 0.25); dir.normalize();
           needle(p, dir, tree.needle, col, shade, ao);
         }
@@ -206,7 +215,7 @@ export function* growFir({ top: TOP, radius: R0 }, ledPos, { kind = 'nordmann', 
       if (Math.round(s / step) % 8 === 0) pts.push(p.clone());
     }
     pts.push(p.clone());
-    if (!small) stem(pts, 0.008 * (0.5 + 0.5 * lowness), 0.002);
+    if (!small) stem(pts, (tree.coat ? 0.005 : 0.008) * (0.5 + 0.5 * lowness), tree.coat ? 0.001 : 0.002);
     twig(p, t, 0.08, -0.5, col, shade * 1.2);         // the leading twig at the tip, a lighter young shoot
     return p;
   }
@@ -214,6 +223,7 @@ export function* growFir({ top: TOP, radius: R0 }, ledPos, { kind = 'nordmann', 
   function piece() {
     const out = { needles: needles.length ? packed(needles) : null, solid: wood.length ? merged(wood) : null };
     needles = []; wood = [];
+    if (size !== 1) for (const { position } of [out.needles, out.solid].filter(Boolean)) for (let i = 0; i < position.length; i++) position[i] = i % 3 === 1 ? position[i] * size : CENTER.x + (position[i] - CENTER.x) * size;
     return out;
   }
 
@@ -229,13 +239,20 @@ export function* growFir({ top: TOP, radius: R0 }, ledPos, { kind = 'nordmann', 
   wood.push(tinted(trunk, [0.06, 0.04, 0.028]), tinted(stand, [0.06, 0.05, 0.045]), tinted(tip, [0.5, 0.04, 0.05]), tinted(knob, [0.5, 0.04, 0.05]));
   yield piece();
 
+  /** How far the LEDs beside a low whorl are from the trunk: its branches carry them. */
+  function skirt(y) {
+    let far = 0;
+    if (tree.skirt && y < 0.5) for (let i = 0; i < LEDS; i++) if (Math.abs(ledPos[i * 3 + 1] - y - 0.05) < 0.12) far = Math.max(far, Math.hypot(ledPos[i * 3] - CENTER.x, ledPos[i * 3 + 2] - CENTER.z));
+    return 0.96 * far;
+  }
   const tips = [];
-  for (let y = 0.3; y < TOP - 0.05; y += tree.tiers + U(-0.01, 0.01)) {
-    const R = radiusAt(y), count = Math.max(4, Math.round(4 + R * tree.crowd)), turn = U(0, Math.PI * 2);
+  for (let y = tree.from; y < TOP - 0.05; y += tree.tiers + U(-0.01, 0.01)) {
+    const R = Math.max(radiusAt(y), skirt(y)), count = Math.max(4, Math.round(4 + R * tree.crowd)), turn = U(0, Math.PI * 2);
     for (let j = 0; j < count; j++) {
       const ang = turn + (j + U(-0.3, 0.3)) / count * Math.PI * 2;
       const spread = 1 - 0.12 * Math.max(0, 1 - (y - 0.3) / 0.5);   // the lowest a little shorter, so their LEDs show
-      tips.push(branch(y + U(-0.015, 0.015), ang, R * spread * U(0.82, 1.12) + 0.03, false));
+      const end = branch(y + U(-0.015, 0.015), ang, R * spread * U(0.82, 1.12) + 0.03, false);
+      if (y >= 0.3) tips.push(end);                 // a bauble needs room below
     }
     // Smaller branches between the whorls fill the gaps: many below, none in
     // the top third, where the tiers show as on a real fir.
@@ -245,7 +262,7 @@ export function* growFir({ top: TOP, radius: R0 }, ledPos, { kind = 'nordmann', 
   }
   // The leader at the top, and baubles hanging from branch tips.
   twig(new V(CENTER.x, TOP - 0.1, CENTER.z), up.clone(), 0.2, 0, GREEN[0], 1.1);
-  for (let k = 0; baubles && k < (TOP > 1.3 ? 18 : 9); k++) {
+  for (let k = 0; baubles && k < 18; k++) {
     const p = tips[Math.floor(random() * tips.length)], back = 0.88;
     const ball = new THREE.SphereGeometry(0.03, 14, 10).toNonIndexed();
     ball.translate(CENTER.x + (p.x - CENTER.x) * back, p.y - 0.05, CENTER.z + (p.z - CENTER.z) * back);

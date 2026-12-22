@@ -34,6 +34,8 @@ Choose an effect and open **Colours and tempo**. Every change shows at once. **S
 - **Mistakes:** the editor shows the mistake and its line, while the tree keeps showing the last version that worked.
 - **Check:** measures whether the effect flashes, has enough contrast and is fast enough, and suggests what to do.
 
+For effects written by formula, choose **Perfect spiral** under **The tree on the screen**: every turn is equally high there, and the lights are the same distance apart.
+
 A finished effect can be saved in the browser, sent as a link and downloaded as a file. To play it on the real tree, [copy the file into its folder](#where-the-file-goes).
 
 Somebody else's code never starts by itself: it is shown in the editor first and runs only when you press **Run**, in an isolated part of the browser.

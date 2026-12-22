@@ -46,9 +46,9 @@ Every change shows at once, on the real tree too. **Shuffle** starts the same ef
 
 The 3D picture can show other trees too. Open **The tree on the screen** in the menu, or with the tree button on the picture. Everything here changes only the picture, never a real tree.
 
-- **Ready trees:** our measured tree, Matt Parker's tree, and eight others of different shapes, sizes and windings. With lights set up, **My tree** comes first.
+- **Ready trees:** our measured tree, Matt Parker's tree, and nine others of different shapes, sizes and windings. With lights set up, **My tree** comes first.
 - **Kind of tree:** Nordmann fir, slim fir, blue spruce, or **Lights only**, which shows best how an effect moves in space. The baubles can be left out.
-- **My arrangement:** set the number of strings and lights, the turns, the height, the width, and where and which way the strings run. All together there can be up to 1000 lights.
+- **My arrangement:** set the number of strings and lights, the turns, the height, the width, and where and which way the strings run. All together there can be up to 1000 lights. **Regular winding** makes a perfect spiral of it, which is good for writing effects by formula.
 - **The room:** the light on the walls and in the room.
 
 The choice stays in this browser. A shared link takes it along, so the other person sees the same tree.
