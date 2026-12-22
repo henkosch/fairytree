@@ -5,7 +5,7 @@
  * Every block: { id, blend, strength, settings, paint(t, s, on) }. `blend` and
  * `strength` are what a new layer starts with. paint() adds the block's light at
  * second t to the canvas `on`; `s` holds the layer's settings, colours as
- * [r, g, b]. It depends on nothing else, and it is smooth over the whole range
+ * [r, g, b], and `alike`: how many layers of this block there are. It depends on nothing else, and it is smooth over the whole range
  * of its settings: tests/lab.test.js tries them all.
  */
 import background from './background.js';

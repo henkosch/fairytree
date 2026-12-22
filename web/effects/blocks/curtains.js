@@ -8,7 +8,7 @@ import { lighter, pick } from './tools.js';
 // them. The first colour burns low, the second high up, a third at the top.
 export default {
   id: 'curtains', blend: 'add', strength: 0.9,
-  settings: [colors('#00be69', '#8c00aa'), speed(), size(), number('rays', 0, 1, 0.05, 0.6)],
+  settings: [{ ...colors('#00be69', '#8c00aa'), max: 3 }, speed(), size(), number('rays', 0, 1, 0.05, 0.6)],
   paint(t, s, on) {
     const S = s.seed, T = t * s.speed + 40 * S, times = f => Math.max(1, Math.round(f / s.size)), folds = times(4), veils = times(5), rays = times(13);
     const [low, high] = [pick(s.colors, 0), pick(s.colors, 1)], top = s.colors[2] || high;

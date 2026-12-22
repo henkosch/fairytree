@@ -11,7 +11,7 @@ export default {
   id: 'rings', blend: 'add', strength: 0.9,
   settings: [colors('#1478ff', '#a03cff', '#00d2a0'), speed(), size(), amount(), number('rims', 1, 3, 1, 1), number('fill', 0, 1, 0.05, 0.3)],
   paint(t, s, on) {
-    const T = t * s.speed, every = 0.9 * s.size ** 1.3 / often(s.amount);          // the larger, the fewer
+    const T = t * s.speed, every = Math.max(0.9 * s.size ** 1.3 / often(s.amount), 0.2 * (1 + s.size) * s.speed);          // the larger, the fewer
     recent(T, every, LIFE, k => {
       const r = Random(s.seed * 1013 + k), age = T - (k + 0.9 * r.random()) * every;
       if (age < 0 || age > LIFE) return;

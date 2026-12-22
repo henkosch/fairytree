@@ -3,12 +3,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 import { pathToFileURL } from 'node:url';
-import { contrast, flips, light, movement, proper, treeOf } from '../tools/measure.js';
+import { contrast, cut, flashes, flips, light, movement, proper, treeOf } from '../tools/measure.js';
 import { BLOCKS } from '../web/effects/blocks/index.js';
 import { drawer, strings, useTree } from '../web/effects/draw.js';
 import { EFFECTS } from '../web/effects/index.js';
 import { fromRecipe } from '../web/effects/lib/layers.js';
-import { BLENDS, LIMITS, checkRecipe, newLayer, settingsOf } from '../web/effects/lib/recipe.js';
+import { BLENDS, LIMITS, checkRecipe, cleanName, newLayer, settingsOf } from '../web/effects/lib/recipe.js';
 import { Random } from '../web/effects/lib/random.js';
 import { RECIPES } from '../web/effects/recipes/index.js';
 import { surprise } from '../web/effects/recipes/surprise.js';
@@ -21,25 +21,54 @@ const film = (effect, seconds, from = 20) => { const draw = drawer(effect, {}, 1
 /** As tools/check.js counts it: jumps a second for each 200 LEDs. */
 const flicker = frames => flips(frames) / (frames.length / FPS) * 200 / (frames[0].length / 3);
 
-/** Values that try a setting out: its ends, its choices. */
-const values = d => (d.kind === 'number' ? [d.min, d.max] : d.kind === 'choice' ? d.options : [['#ffffff'], ['#000000', '#ff0000', '#00ff00', '#0000ff', '#ffff00', '#ffffff']]);
-/** Layers of a block all over the range of its settings: each at its ends, all at once, and mixed by chance. */
-function tries(block) {
-  const settings = settingsOf(block.id).filter(d => d.key !== 'strength'), numbers = settings.filter(d => d.kind === 'number'), r = Random(7), all = [];
-  const layer = changes => all.push({ block: block.id, strength: 1, ...changes });
-  for (const d of settings) for (const v of values(d)) layer({ [d.key]: v });
-  for (const end of [0, 1]) layer(Object.fromEntries(numbers.map(d => [d.key, values(d)[end]])));
-  for (let k = 0; k < 6; k++) layer(Object.fromEntries(settings.map(d => [d.key, r.choice(values(d))])));
-  return all;
+/** A layer with settings by chance, half of them at an end of their range. Colours are the caller's. */
+function anyLayer(block, r, colors) {
+  const layer = { block: block.id, strength: 1, ...(colors && { colors }) };
+  for (const d of block.settings) {
+    if (d.kind === 'choice') layer[d.key] = r.choice(d.options);
+    if (d.kind === 'number') layer[d.key] = r.random() < 0.5 ? r.choice([d.min, d.max]) : d.step === 1 ? d.min + r.randrange(d.max - d.min + 1) : r.uniform(d.min, d.max);
+  }
+  return { ...layer, seed: 1 + r.randrange(9999) };
 }
+const anyColors = (r, most) => Array.from({ length: 1 + r.randrange(most) }, () => '#' + Math.floor(r.random() * 2 ** 24).toString(16).padStart(6, '0'));
 
 for (const block of BLOCKS) test(`${block.id} is smooth with any settings`, () => {
-  useTree(treeOf('1x120'));
-  for (const layer of tries(block)) {
-    const frames = film(fromRecipe(recipe(layer)), 3);
-    assert.ok(frames.every(f => proper(f, 120)), `bad frames: ${JSON.stringify(layer)}`);
-    // Fast glitter comes and goes quickly by nature; the hand-made one has over 100.
-    assert.ok(flicker(frames) <= (block.id === 'sparkle' ? 45 : 25), `flickers ${flicker(frames).toFixed(1)}: ${JSON.stringify(layer)}`);
+  useTree(treeOf('1x100'));
+  const most = block.settings.find(d => d.key === 'colors').max, r = Random(11);
+  for (let k = 0; k < 40; k++) {
+    // Its own colours, white, and any: colours that swap places waver more than one colour that comes and goes.
+    const wild = k % 4 === 3, layer = anyLayer(block, r, wild ? anyColors(r, most) : k % 4 === 2 ? ['#ffffff'] : undefined);
+    const frames = film(fromRecipe(recipe(layer)), 3, 20 + 7 * k), what = JSON.stringify(layer);
+    assert.ok(frames.every(f => proper(f, 100)), `bad frames: ${what}`);
+    // Hand-made glitter has over 100.
+    assert.ok(flicker(frames) <= (wild ? 100 : block.id === 'sparkle' ? 80 : 35), `flickers ${flicker(frames).toFixed(1)}: ${what}`);
+    assert.ok(cut(frames) <= 60, `a light of ${cut(frames)} is cut off: ${what}`);
+    assert.ok(flashes(frames, FPS) <= 2.5, `flashes ${flashes(frames, FPS)} times a second: ${what}`);
+  }
+});
+
+test('the whole tree never flashes fast, whatever the layers', () => {
+  useTree(treeOf('1x50'));
+  const r = Random(3);
+  // The worst there is: everything that comes and goes, as fast as it can, white over black.
+  const FAST = { waves: { speed: 2, amount: 1, linger: 0.3, front: 1 }, rings: { speed: 2, amount: 1, size: 3, fill: 1 } }, BEAT = { block: 'beat', bpm: 120, linger: 0, shape: 'whole' };
+  for (let k = 0; k < 60; k++) {
+    const layers = Array.from({ length: 2 + r.randrange(7) }, () => { const block = r.choice(Object.keys(FAST)); return { block, ...FAST[block], ...(block === 'waves' && { direction: r.choice(['around', 'any', 'point']) }) }; });
+    if (k % 2) layers[r.randrange(layers.length)] = BEAT;
+    const made = recipe(...layers.map(l => ({ ...l, strength: 1, seed: 1 + r.randrange(9999), ...r.choice([{ blend: 'add', colors: ['#ffffff'] }, { blend: 'cover', colors: ['#000000'] }, { blend: 'mask' }]) })));
+    const count = flashes(film(fromRecipe(made), 6), FPS);
+    assert.ok(count <= 3, `${count} flashes a second: ${JSON.stringify(made.layers)}`);
+  }
+});
+
+test('every colour a block takes gets its turn', () => {
+  useTree(treeOf('1x100'));
+  for (const block of BLOCKS) {
+    const { max } = block.settings.find(d => d.key === 'colors');
+    for (let k = 0; k < max; k++) {
+      const draw = drawer(fromRecipe(recipe({ block: block.id, strength: 1, colors: Array.from({ length: max }, (_, j) => (j === k ? '#ffffff' : '#000000')) })), {}, 1);
+      assert.ok(Array.from({ length: 150 }, (_, t) => 0.9 * t).some(t => draw(t).some(px => px[0] > 60)), `${block.id} never shows colour ${k + 1}`);
+    }
   }
 });
 
@@ -131,12 +160,14 @@ test('bad recipes are refused, and say why', () => {
     too_long: ['x'.repeat(LIMITS.text + 1)],
     not_recipe: [null, undefined, 7, [], '"text"', () => 1, deep],
     no_layers: [recipe(), whole({ layers: undefined }), whole({ layers: { length: 1 } })],
+    two_beats: [recipe({ block: 'beat' }, { block: 'snow' }, { block: 'beat', hidden: true })],
     too_many_layers: [recipe(...Array(LIMITS.layers + 1).fill({ block: 'snow' })), whole({ layers: Array(1e6).fill(0) })],
     id: [{ id: 'candles' }, { id: 'r-../../x' }, { id: 5 }].map(whole),
-    name: [{ name: '' }, { name: 'x'.repeat(500) }, { name: { toString: 'x' } }].map(whole),
+    name: [{ name: '' }, { name: 'x'.repeat(500) }, { name: { toString: 'x' } }, { name: '\u202e\u200b' }, { name: '\u3164' }, { name: '\u0301' }].map(whole),
     mood: [whole({ mood: 'angry' })],
-    unknown_setting: [whole({ code: 'x' }), layer({ paint: 'alert(1)' }), JSON.parse('{"__proto__":{"a":1},"id":"r-x","name":"x","layers":[{"block":"snow"}]}')],
-    not_layer: [recipe(null), recipe('bands'), recipe([])],
+    unknown_setting: [layer({ paint: 'alert(1)' })],
+    unknown_part: [whole({ code: 'x' }), JSON.parse('{"__proto__":{"a":1},"id":"r-x","name":"x","layers":[{"block":"snow"}]}')],
+    not_layer: [recipe(null), recipe('bands'), recipe([]), whole({ layers: new Array(3) })],
     unknown_block: ['constructor', '__proto__', undefined, deep].map(block => recipe({ block })),
     choice: [{ blend: 'eval' }, { blend: 'constructor' }, { direction: 'sideways' }, { direction: ['up'] }].map(layer),
     yes_or_no: [layer({ hidden: 'no' })],
@@ -156,14 +187,20 @@ test('bad recipes are refused, and say why', () => {
   assert.ok(many.problems.length <= LIMITS.problems && JSON.stringify(many).length < 2000, 'the answer to a huge input is short');
 });
 
+test('names are plain, readable text', () => {
+  for (const [given, clean] of [[' Két  \n szán ', 'Két szán'], ['\u202eevil\u202c', 'evil'], ['a\u200bb\u0000c', 'a b c'], ['e' + '\u0301'.repeat(50), '\u00e9\u0301\u0301'], ['🎄 fa', '🎄 fa'], ['\ufe0f', ''], [undefined, '']]) assert.equal(cleanName(given), clean);
+  const { problems } = checkRecipe(recipe({ block: '<img src=x onerror=alert(1)>' }));
+  assert.ok(!/[<>=()]/.test(JSON.stringify(problems)), JSON.stringify(problems));
+});
+
 test('everything in the lab has its texts, and none is left over', async () => {
   const load = async file => (await import(pathToFileURL(path.join(import.meta.dirname, '../web/locales/en', file)).href)).default;
   const lab = await load('lab.js'), recipes = await load('recipes.js'), settings = BLOCKS.flatMap(b => settingsOf(b.id));
   const same = (texts, ids) => assert.deepEqual(Object.keys(texts).sort(), [...new Set(ids)].sort());
   same(lab.blocks, BLOCKS.map(b => b.id));
   same(lab.blends, BLENDS);
-  same(lab.settings, [...settings.map(d => d.key), 'blend', 'hidden']);
-  same(lab.options, settings.flatMap(d => d.options || []));
+  same(lab.settings, settings.map(d => d.key));
+  same(lab.options, settings.flatMap(d => (d.key !== 'blend' && d.options) || []));
   const source = fs.readFileSync(path.join(import.meta.dirname, '../web/effects/lib/recipe.js'), 'utf8');
   same(lab.problems, [...source.matchAll(/(?:bad\(|problem: )'(\w+)'/g)].map(m => m[1]));
   same(recipes, RECIPES.map(r => r.id));

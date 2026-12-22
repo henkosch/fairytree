@@ -34,13 +34,14 @@ const LAY = {
     }
   },
 };
-/** Warm light dims like a candle, not like a lamp: its green fades first. The
+/** Warm light dims like a candle, not like a lamp: its blue and green fade first. The
  * LEDs show dim green too strongly, and a weak gold would look greenish. */
 function candled(px) {
   const [r, g, b] = px;
   if (r <= g || g <= b || r >= 255) return px;
-  const warm = smooth(clamp((r - g) / (0.35 * r), 0, 1)) * smooth(clamp((g - b) / (0.25 * r), 0, 1));
+  const warm = smooth(clamp((r - g) / (0.12 * r), 0, 1)) * smooth(clamp((g - b) / (0.25 * r), 0, 1));
   px[1] = g * (1 - warm * (1 - (r / 255) ** 0.3));
+  px[2] = b * (1 - warm * (1 - (r / 255) ** 1.2));
   return px;
 }
 const toRgb = hex => [1, 3, 5].map(k => parseInt(hex.slice(k, k + 2), 16));
@@ -50,9 +51,9 @@ const toRgb = hex => [1, 3, 5].map(k => parseInt(hex.slice(k, k + 2), 16));
 export function fromRecipe(input) {
   const { recipe, problems } = checkRecipe(input);
   if (!recipe) throw new Error('not a good recipe: ' + problems.map(p => JSON.stringify(p)).join(' '));
-  const layers = recipe.layers.filter(l => !l.hidden).map((layer, k) => ({
+  const layers = recipe.layers.filter(l => !l.hidden).map((layer, k, all) => ({
     block: BLOCKS.find(b => b.id === layer.block),
-    settings: { ...layer, colors: layer.colors.map(toRgb) },
+    settings: { ...layer, colors: layer.colors.map(toRgb), alike: all.filter(l => l.block === layer.block).length },
     // The lowest one has nothing to hide or reveal, and would only be black.
     lay: LAY[k ? layer.blend : 'add'],
   }));

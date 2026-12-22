@@ -7,11 +7,11 @@ import { often, pick, rise } from './tools.js';
 // in drifting clouds of dust.
 export default {
   id: 'sparkle', blend: 'add', strength: 1,
-  settings: [colors('#ffebb4'), speed(), amount(), number('gather', 0, 1, 0.05, 0.3)],
+  settings: [colors('#ffdca5'), speed(), amount(), number('gather', 0, 1, 0.05, 0.3)],
   paint(t, s, on) {
-    const T = t * s.speed, slot = 2.4, chance = Math.min(0.85, 0.22 * often(s.amount));
+    const T = t * s.speed, slot = 2.4, chance = Math.min(0.7, 0.22 * often(s.amount));
     // However fast they come, one glint takes several frames, or it would only tremble.
-    const up = 0.09 * s.speed, down = Math.max(0.26, 0.21 * s.speed);
+    const up = 0.11 * s.speed, down = Math.max(0.28, 0.26 * s.speed);
     on.leds.forEach(([, , x, y, z], i) => {
       const id = s.seed * 1000 + (on.first + i) * 5, at = T / slot + h01(id + 7);
       let v = 0;

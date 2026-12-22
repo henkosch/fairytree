@@ -100,11 +100,14 @@ The first layer is the lowest. A layer names a building block; what it leaves ou
 
 `mood: 'night'` keeps the whole effect dim, whatever the layers add up to.
 
+- `name` is text somebody typed, perhaps a stranger. `cleanName` takes out what is invisible or turns the text around, but it is never HTML: show it with `textContent`.
+- Only one layer can be a `beat`, at most 120 a minute, and what else comes and goes over the whole tree does so slowly enough: no recipe flashes more than three times a second.
+
 | Function | Where | What for |
 |---|---|---|
 | `checkRecipe(anything)` | `web/effects/lib/recipe.js` | returns `{ recipe, problems }`: a clean, complete copy, or null and what is wrong (texts: `lab.problems`). Takes an object or its JSON text. Everything that comes from outside goes through it |
 | `fromRecipe(recipe)` | `web/effects/lib/layers.js` | an ordinary effect, ready to draw. A bad recipe is an error here, never while drawing |
-| `BLOCKS`, `settingsOf(block)`, `newLayer(block, seed)`, `BLENDS`, `MOODS`, `LIMITS` | `web/effects/blocks/index.js`, `web/effects/lib/recipe.js` | what an editor needs: the blocks, and every setting as data (`web/effects/blocks/settings.js`) to draw a control from |
+| `BLOCKS`, `settingsOf(block)`, `newLayer(block, seed)`, `MOODS`, `LIMITS` | `web/effects/blocks/index.js`, `web/effects/lib/recipe.js` | what an editor needs: the blocks, and every setting of a layer as data (`web/effects/blocks/settings.js`) to draw a control from |
 | `RECIPES` | `web/effects/recipes/index.js` | the ready recipes. Texts: `web/locales/<language>/recipes.js`, under the id |
 | `surprise(seed, name)` | `web/effects/recipes/surprise.js` | a random recipe in good taste, always the same one for the same seed |
 

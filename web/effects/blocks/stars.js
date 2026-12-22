@@ -20,14 +20,14 @@ export default {
     });
     if (!s.falling) return;
     const every = 5 / often(s.falling);
-    recent(T, every, FLIGHT + FADE, k => {
-      const r = Random(S + 19 * k), since = T - (k + 0.8 * r.random()) * every;
+    recent(T, every, (FLIGHT + FADE) * s.speed, k => {
+      const r = Random(S + 19 * k), since = (T - (k + 0.8 * r.random()) * every) / s.speed;         // it falls in its own time
       if (since < 0 || since > FLIGHT + FADE) return;
       const a = r.uniform(0, TAU), z = ZTOP * r.uniform(0.65, 0.97), way = r.random() < 0.5 ? -1.5 : 1.5, deep = r.uniform(8, 13), tint = pick(s.colors, k);
       // The grains of its trail stay where it flew.
       for (let g = 0; g <= GRAINS; g++) {
         const u = g / GRAINS, age = since - u * FLIGHT;
-        if (age > 0) on.ball(onSurface(a + way * u, z - deep * u), soft(0.65, 5 * s.speed), tint, 0.55 * rise(age, 0, 0.09 * s.speed) * Math.exp(-age / 0.28) * Math.min(1, (FLIGHT + FADE - since) / 0.3));
+        if (age > 0) on.ball(onSurface(a + way * u, z - deep * u), soft(0.65, 8), tint, 0.55 * rise(age, 0, 0.09) * Math.exp(-age / 0.28) * Math.min(1, (FLIGHT + FADE - since) / 0.3));
       }
     });
   },
