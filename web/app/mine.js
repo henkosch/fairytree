@@ -45,7 +45,7 @@ export function openMine({ connection, state, current, play, t }) {
       if (kind === 'code') {
         // The title stands in the program, too.
         const source = await import('./panels/code/source.js'), change = source.titleInto(work.text, next, document.documentElement.lang), made = newKey();
-        if (!keepWork({ key: made, name: next, text: change ? source.patched(work.text, [change]) : work.text, mine: work.mine })) { dropWork(made); throw new Error('no room'); }
+        if (!keepWork({ key: made, name: next, text: change ? source.patched(work.text, [change]) : work.text, trusted: work.trusted })) { dropWork(made); throw new Error('no room'); }
         touch(made);
       } else if (kind === 'colours') {
         const { effect, params } = find(id);

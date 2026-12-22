@@ -1,7 +1,7 @@
-/* The programs somebody wrote in this browser: [{ key, name, text, mine }], and `own` for a step of the
+/* The programs somebody wrote in this browser: [{ key, name, text, trusted }], and `own` for a step of the
  * tutorial that was set back to its first code: the version that stood there before.
- * `mine` is false for one that came from elsewhere, until its reader pressed
- * Run: it must never run by itself. */
+ * Only a `trusted` one may run by itself. One that came from elsewhere is not, until
+ * its reader has pressed Run. */
 const NAME = 'magic-fairy-tree-code', MOST = 100;
 const isObject = v => typeof v === 'object' && v !== null && !Array.isArray(v);
 let kept = {};                           // for a browser that stores nothing: then it lasts until the page is closed
@@ -18,9 +18,15 @@ const askFirst = e => { e.preventDefault(); };
 function setHomeless(list) { homeless = list; if (list.length) globalThis.addEventListener?.('beforeunload', askFirst); else globalThis.removeEventListener?.('beforeunload', askFirst); }
 export const isHomeless = key => homeless.some(w => w.key === key);
 const signature = ({ name, text }) => JSON.stringify([name, text]);
-/** Each with `seen`: what it was when it was read or kept here the last time. */
+/** One as it is used here. `seen` is what it was when it was read or kept here the last time.
+ * What was stored before `trusted` had that name called it `mine`. */
+function asKept({ key, name, text, own, mine, trusted = mine }) {
+  const one = { key, name: String(name || ''), text, trusted: trusted === true };
+  if (typeof own === 'string') one.own = own;
+  return { ...one, seen: signature(one) };
+}
 const stored = () => (Array.isArray(load().works) ? load().works : []).filter(w => isObject(w) && typeof w.key === 'string' && typeof w.text === 'string')
-  .map(({ key, name, text, mine, own }) => { const one = { key, name: String(name || ''), text, mine: mine === true, ...(typeof own === 'string' && { own }) }; return { ...one, seen: signature(one) }; });
+  .map(asKept);
 export const works = () => [...homeless.map(w => ({ ...w, seen: signature(w) })), ...stored().filter(w => !isHomeless(w.key))];
 /** Stores a list, those without a home first: perhaps there is room for them now. False if not all of them fit. */
 function storeAll(list) {
@@ -45,7 +51,7 @@ export function keepWork(work) {
   if (beside) work.key = newKey();
   // It is another program now: what the one before did does not count any more.
   if (there && there.text !== work.text) wentWell(work.key);
-  const { key, name, text, mine, own } = work, one = { key, name, text, mine, own };
+  const { key, name, text, trusted, own } = work, one = { key, name, text, trusted, own };
   work.seen = signature(work);
   if (!storeAll([one, ...stored().filter(w => w.key !== key && !isHomeless(w.key))])) { setHomeless([one, ...homeless.filter(w => w.key !== key)]); return false; }
   return beside ? 'beside' : true;

@@ -47,7 +47,7 @@ export function openPlaying(on, t, run = replay) {
   // Looking through all programs takes a moment, and while somebody drags a slider the names are written all the time.
   let programs = { at: -1e9, keys: new Set() };
   function isStored(work) {
-    if (performance.now() - programs.at > 1000) programs = { at: performance.now(), keys: new Set(works().filter(w => w.mine).map(w => w.key)) };
+    if (performance.now() - programs.at > 1000) programs = { at: performance.now(), keys: new Set(works().filter(w => w.trusted).map(w => w.key)) };
     return programs.keys.has(work);
   }
   /** Whether it can still be played, as far as one can know without trying. */

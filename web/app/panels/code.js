@@ -50,7 +50,7 @@ const TYPING_MS = 500, KEEPING_MS = 400;
 
 /** What was worked on when the editor was closed, also when only another tree or language was chosen:
  * { work, tab, good, editing, language, seconds }; `good` is the last text that worked. `work` is
- * { key, name, text, mine }, and for a step of the tutorial also `lesson`, its number, `original`, its
+ * { key, name, text, trusted }, and for a step of the tutorial also `lesson`, its number, `original`, its
  * own code, and `fresh`, the lines that are new in it. */
 let left = null, received = null;
 /** A link brought a program: it is there when the editor opens. */
@@ -95,7 +95,7 @@ export function open(box, { connection, view, page, t, wish }) {
     if (work.lesson && tab === 'lessons' && (hinted || before !== (text === work.original))) drawTab();
     checking?.close(); if (checked || checking) { checking = checked = null; if (tab === 'check') drawTab(); }
     clearTimeout(soon);
-    if (work.mine) soon = setTimeout(run, TYPING_MS);
+    if (work.trusted) soon = setTimeout(run, TYPING_MS);
   }
   const dark = { id: 'code', defaults: {}, colors: (t, { string }) => Array.from({ length: leds[string - 1] ?? 0 }, () => [0, 0, 0]) };
   /** The title in the code is the name of the effect: here, in the list, and on the card it gets on a tree. */
@@ -122,7 +122,7 @@ export function open(box, { connection, view, page, t, wish }) {
     view.play(dark, {}, { at: 0, blend: 0.3 }); page.borrow(guest);
   }
   /** From its first second, because somebody asked for it: only so does the code of a stranger begin. */
-  function fromStart() { work.mine = true; stopped = false; say(''); keep(); run({ again: true }); drawBar(); said.focus({ preventScroll: true }); }
+  function fromStart() { work.trusted = true; stopped = false; say(''); keep(); run({ again: true }); drawBar(); said.focus({ preventScroll: true }); }
   /** Tries the text as it is now. If it is good it takes the place of the one on the screen, which otherwise goes on. */
   async function run({ again = false, from = 0, text = work.text } = {}) {
     clearTimeout(soon);
@@ -196,22 +196,23 @@ export function open(box, { connection, view, page, t, wish }) {
   }
 
   // ------------------------------------------------------- another one to work on
+  /** What is not said to be `trusted` waits until its reader starts it. */
   function begin(next) {
     keepNow();
-    work = { key: newKey(), mine: true, ...next };
+    work = { key: newKey(), trusted: false, ...next };
     work.name = source.titleIn(work.text, language()) ?? work.name;
     trouble = lastGood = null; stopped = false; inform(null);
     editor.open(work.text); editor.mark(null); editor.fresh(work.fresh ?? []);
     nameField.value = work.name;
     stop(); say(''); noWord();
-    if (work.mine) run({ again: true }); else { keep(); real.waits(); }
+    if (work.trusted) run({ again: true }); else { keep(); real.waits(); }
     drawBar(); drawTab();
     if (narrow()) parts.scrollIntoView({ block: 'start' });
   }
   /** Whether the tabs stand below the code, not beside it. */
   const narrow = () => getComputedStyle(parts).gridTemplateColumns.split(' ').length < 2;
   /** A small one that works, all of it selected: whoever brings code only has to paste it. */
-  function blank() { begin({ name: '', text: NEW_TEXT.replace('@', t('lab.unnamed').replace(/'/g, '’')) }); keep(); editor.all(); }
+  function blank() { begin({ name: '', trusted: true, text: NEW_TEXT.replace('@', t('lab.unnamed').replace(/'/g, '’')) }); keep(); editor.all(); }
   /** A file of ours, with its comments in the language of the page. */
   const inOurWords = async name => meaning.translated(await fromServer(name), sentences);
   async function example(name) {
@@ -231,7 +232,7 @@ export function open(box, { connection, view, page, t, wish }) {
     remember({ step: n });
     // The first step is about its one line that says a colour.
     const fresh = before ? meaning.newLines(before, text) : [text.split('\n').findIndex(line => line.includes('return')) + 1];
-    begin({ key: lessonKey(n), name: t('code.lesson_name', { n }), text, seen: kept?.seen, own: kept?.own, lesson: n, original, fresh, known: await knownBefore(n) });
+    begin({ key: lessonKey(n), trusted: true, name: t('code.lesson_name', { n }), text, seen: kept?.seen, own: kept?.own, lesson: n, original, fresh, known: await knownBefore(n) });
   }
   /** The words that the steps before have explained. */
   const knownBefore = async n => (await Promise.all(Array.from({ length: n - 1 }, (_, k) => fromServer(`effects/lessons/${k + 1}.js`)))).flatMap(text => meaning.wordsOf(text));
@@ -271,7 +272,7 @@ export function open(box, { connection, view, page, t, wish }) {
   /** The code of a step as an effect of one's own, under a name that is free. If it was made one before, that one is opened. */
   function keepLesson() {
     const { text } = work, before = ownWorks().find(w => w.text === titled(text, w.name)), name = before?.name ?? freeName(work.name, ownEffects().map(one => one.name));
-    if (before) resume(before); else { begin({ name, text: titled(text, name) }); keep(); }
+    if (before) resume(before); else { begin({ name, trusted: true, text: titled(text, name) }); keep(); }
     if (told !== 'code.not_kept') inform(before ? 'code.kept_before' : 'code.kept_as', { name });
   }
   /** One of our own effects, as a file that stands alone. */
@@ -284,7 +285,7 @@ export function open(box, { connection, view, page, t, wish }) {
   /** Another one of these: with a number if there is one of this name already. */
   function beginCopy(title, text) {
     const name = freeName(title, ownEffects().map(one => one.name));
-    begin({ name, text: name === title ? text : titled(text, name) });
+    begin({ name, trusted: true, text: name === title ? text : titled(text, name) });
   }
   /** A copy of a file on the server: this page cannot write there. */
   async function ownFile(id) {
@@ -298,7 +299,7 @@ export function open(box, { connection, view, page, t, wish }) {
       const file = input.files[0];
       if (!file) return;
       if (file.size > LARGEST) return tell('code.file_large');
-      begin({ name: file.name.replace(/\.js$/, ''), text: (await file.text()).replace(/^\uFEFF/, '').replaceAll('\r', ''), mine: false });
+      begin({ name: file.name.replace(/\.js$/, ''), text: (await file.text()).replace(/^\uFEFF/, '').replaceAll('\r', ''), trusted: false });
     };
     input.click();
   }
@@ -345,7 +346,7 @@ export function open(box, { connection, view, page, t, wish }) {
     fixButton.hidden = !trouble?.fix; if (trouble?.fix) fixButton.textContent = t('code.import_it', { name: trouble.fix });
     restart.hidden = !stopped;
     said.classList.toggle('wrong', !!trouble);
-    stranger.hidden = !work || work.mine;
+    stranger.hidden = !work || work.trusted;
   }
   stranger.append(el('p', {}, t('code.stranger')), button(t('code.run'), fromStart, 'plain main'));
 
@@ -493,7 +494,7 @@ export function open(box, { connection, view, page, t, wish }) {
     if (!inPlace) editor.open(work.text); editor.mark(null);
     if (!inPlace) editor.fresh(work.fresh && work.text === work.original ? work.fresh : []); nameField.value = work.name;
     stop(); say(''); noWord();
-    if (!work.mine) real.waits(); else if (endedBadly(work.key)) { stopped = true; real.waits(); tell('code.ended_badly'); } else comeBack(from);
+    if (!work.trusted) real.waits(); else if (endedBadly(work.key)) { stopped = true; real.waits(); tell('code.ended_badly'); } else comeBack(from);
     drawBar(); drawTab();
   }
   async function start() {
@@ -507,7 +508,7 @@ export function open(box, { connection, view, page, t, wish }) {
     const was = before?.language === language() && before.editing?.doc.toString() === work?.text ? before.editing : undefined;
     editor = editing.createEditor(host, { text: '', was, label: t('code.field'), phrases, colourLabel: t('code.colour'), changed: typed, cursor, card, complete, filling, covered });
     const wanted = wish?.work && ownWorks().find(w => w.key === wish.work);
-    if (text) begin({ name: t('code.from_link'), text, mine: false });
+    if (text) begin({ name: t('code.from_link'), text, trusted: false });
     else if (wanted && wanted.key !== work?.key) { lastGood = null; resume(wanted); }
     else if (wish?.inside) await lookInside(wish.inside);
     else if (wish?.file) await ownFile(wish.file);
@@ -519,7 +520,7 @@ export function open(box, { connection, view, page, t, wish }) {
     else await showLesson(progress().step);
     if (word && text === null) inform('code.link_damaged');
   }
-  const keys = e => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && editor) { e.preventDefault(); e.stopPropagation(); if (work.mine) { stopped = false; run({ again: true }); } } };
+  const keys = e => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && editor) { e.preventDefault(); e.stopPropagation(); if (work.trusted) { stopped = false; run({ again: true }); } } };
   box.addEventListener('keydown', keys, true);
   // On a phone the keyboard takes half of the window: the tree makes room for the text while somebody types.
   field.addEventListener('focusin', () => document.body.classList.toggle('typing', matchMedia('(pointer: coarse)').matches));

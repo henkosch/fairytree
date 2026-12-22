@@ -18,7 +18,7 @@ async function take({ key, text }, page) {
 /** Resolves to a canvas, or to null. `wanted()` says whether there is still a place for it. */
 export function codePicture(work, page, wanted) {
   return line = line.catch(() => {}).then(async () => {
-    if (!wanted() || !work.mine || endedBadly(work.key)) return null;
+    if (!wanted() || !work.trusted || endedBadly(work.key)) return null;
     if (!made.has(work.text)) made.set(work.text, await take(work, page));
     const one = made.get(work.text);
     if (!one) return null;
