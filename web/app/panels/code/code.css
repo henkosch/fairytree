@@ -6,14 +6,11 @@
 .code-head{position:sticky;top:calc(45svh + env(safe-area-inset-top));z-index:1;background:var(--bg);padding:6px 0;margin:0 -2px}
 .code-bar{display:flex;align-items:center;gap:2px}
 .code-bar input{flex:1;background:none;border:0;border-bottom:1px solid var(--line);min-height:44px;padding:0 8px;margin:0 6px;font-size:16px;font-weight:600;color:var(--gold)}
-.code-run{display:flex;align-items:center;gap:6px;flex:none;padding:0 16px 0 12px}
-.code-run svg{width:18px;height:18px}
-/* Room for the title on a phone, once the code runs; the word is still read out. */
-@media (max-width:480px){.code-run:not(.named){padding:0 13px}.code-run:not(.named) span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
 .code-field{border:1px solid var(--line);border-radius:12px;min-height:200px}
 .code-field>.note{padding:16px}
 .code-host{min-height:200px}
 .code-said{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:15px;line-height:1.4;min-height:27px;padding-top:4px}
+.code-said:focus{outline:0}
 .code-said.wrong{color:var(--warn)}
 .code-said .plain{min-height:38px;font-size:14px;color:var(--ink)}
 /* What the word at the cursor means: three lines at most, always as high, so the text does not jump. */
@@ -80,11 +77,12 @@ progress{width:100%;accent-color:var(--gold)}
   .writing #toolBox{flex:1;min-height:0}
   .writing #toolBox>div{height:100%}
   .code-parts{grid-template-columns:minmax(0,1.55fr) minmax(280px,1fr);gap:20px;height:100%}
-  .code-main{grid-template-rows:auto auto auto minmax(0,1fr) auto auto;min-height:0}
+  /* The bar, what has to be read, the code, and below it what is said about it. */
+  .code-main{display:flex;flex-direction:column;min-height:0}
   .code-head{display:contents}
-  .code-said{grid-row:5}
-  .code-help{grid-row:6}
-  .code-field{grid-row:4;min-height:0;overflow:hidden}
+  .code-said{order:1}
+  .code-help{order:2}
+  .code-field{flex:1;min-height:0;overflow:hidden}
   .code-host{height:100%}
   .code-side{overflow-y:auto;padding-right:4px}
 }
