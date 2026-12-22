@@ -10,6 +10,12 @@ const lamps = [made(1), made(2)], [one, two] = lamps;
 const entry = (lamp, name) => ({ name, driver: 'govee', address: lamp.address, id: lamp.id, leds: 200 });
 const saved = name => JSON.parse(fs.readFileSync(path.join(DATA, name + '.json'), 'utf8'));
 const setup = async () => (await fetch(tree.url + 'api/setup')).json();
+/** Puts a layout there as a scan would, the whole file at once. Windows refuses while the server reads the old one. */
+async function putLayout(layout) {
+  const file = path.join(DATA, 'layout.json');
+  fs.writeFileSync(file + '.new', JSON.stringify(layout));
+  for (;;) { try { return fs.renameSync(file + '.new', file); } catch (e) { await new Promise(r => setTimeout(r, 20)); } }
+}
 /** Saves as the page does: to the state it has just seen. */
 const save = async change => tree.post('setup', { revision: (await setup()).revision, ...change });
 let tree;
@@ -87,7 +93,7 @@ test('without any string it is the simulated tree again; and a measured tree sta
   assert.ok((await tree.playing()).strings.every(s => s.driver === 'simulated'));
   assert.equal((await tree.state()).set_up, false);
   const { strings } = saved('layout');
-  fs.writeFileSync(path.join(DATA, 'layout.json'), JSON.stringify({ strings }));
+  await putLayout({ strings });
   assert.equal((await save({ strings: [entry(one)] })).measured, true);
   assert.equal(saved('layout').strings.length, 1);
 });
@@ -95,7 +101,7 @@ test('without any string it is the simulated tree again; and a measured tree sta
 test('a measured string keeps its own points in any order, and a new one gets a place', { timeout: 120000 }, async () => {
   const points = z => Array.from({ length: 200 }, (_, i) => [Math.cos(i), Math.sin(i), z + i / 200]);
   assert.equal((await save({ strings: [entry(one), entry(two)] })).status, 200);
-  fs.writeFileSync(path.join(DATA, 'layout.json'), JSON.stringify({ strings: [{ points: points(0) }, { points: points(5) }] }));
+  await putLayout({ strings: [{ points: points(0) }, { points: points(5) }] });
   assert.equal((await save({ strings: [entry(two), entry(one)] })).measured, true);
   const lows = async () => (await (await fetch(tree.url + 'api/layout')).json()).strings.map(s => s.points[0][2]);
   assert.deepEqual(await lows(), [5, 0]);
@@ -119,7 +125,7 @@ test('the scan knows what was said here, and videos of another order do not coun
 
 test('a measured tree wound anew by mistake can be had back, for the strings as they are', { timeout: 120000 }, async () => {
   const points = z => Array.from({ length: 200 }, (_, i) => [Math.cos(i), Math.sin(i), z + i / 200]);
-  fs.writeFileSync(path.join(DATA, 'layout.json'), JSON.stringify({ strings: [{ points: points(0) }, { points: points(5) }] }));     // two, one
+  await putLayout({ strings: [{ points: points(0) }, { points: points(5) }] });     // two, one
   assert.equal((await save({ strings: [entry(one), entry(two)], wound: { from: 'top' }, anew: true })).measured, false);
   await tree.post('scan/back', {});
   assert.deepEqual((await (await fetch(tree.url + 'api/layout')).json()).strings.map(s => s.points[0][2]), [5, 0]);
@@ -145,7 +151,7 @@ test('a tree measured in the meantime is not thrown away by an older panel, or w
   const points = z => Array.from({ length: 200 }, (_, i) => [Math.cos(i), Math.sin(i), z + i / 200]), strings = [entry(one), entry(two)], wound = { from: 'top' };
   assert.equal((await save({ strings, wound, anew: true })).status, 200);
   const { revision } = await setup();                                      // the panel is open, with the questions about the winding
-  fs.writeFileSync(path.join(DATA, 'layout.json'), JSON.stringify({ strings: [{ points: points(0) }, { points: points(5) }] }));
+  await putLayout({ strings: [{ points: points(0) }, { points: points(5) }] });
   const late = await tree.post('setup', { revision, strings, wound });
   assert.deepEqual([late.status, late.error, late.now.measured], [409, 'changed meanwhile', true]);
   const silent = await save({ strings, wound });
