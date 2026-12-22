@@ -37,8 +37,8 @@ test('the search finds the lights, and one can be made to blink', { timeout: 120
 
   forget(lamps);
   assert.equal((await tree.post('setup/blink', entry(two))).status, 200);
-  await eventually('it blinks', () => new Set(two.frames.map(f => f.rgb.some(v => v))).size === 2, 5000);
-  await eventually('and is left alone again', () => two.streaming === 0, 6000);
+  await eventually('it blinks', () => new Set(two.frames.map(f => f.rgb.some(v => v))).size === 2);
+  await eventually('and is left alone again', () => two.streaming === 0);
   assert.equal(one.frames.length, 0);
 });
 
@@ -47,7 +47,7 @@ test('saving puts the strings on the tree at once, with a tree wound like theirs
   assert.equal(answer.status, 200);
   assert.deepEqual(answer.wound, { turns: 5, from: 'top', stacked: false, clockwise: true });
   assert.deepEqual([answer.strings[0].name, answer.measured], ['Low', false]);
-  await eventually('both play', () => lamps.every(flowing), 10000);
+  await eventually('both play', () => lamps.every(flowing));
   const state = await tree.playing();
   assert.deepEqual(state.strings.map(s => [s.driver, s.name, s.leds, s.points]), [['govee', 'Low', 200, 200], ['govee', '', 200, 200]]);
   assert.equal(state.set_up, true);
@@ -61,18 +61,18 @@ test('another order, and one that is played blinks where it is', { timeout: 1200
   await tree.post('show', { id: 'levels' });
   assert.equal((await save({ strings: [entry(two), entry(one)] })).status, 200);
   forget(lamps);
-  await eventually('both play', () => lamps.every(flowing), 10000);
+  await eventually('both play', () => lamps.every(flowing));
   await tree.playing();
   assert.equal((await tree.post('setup/blink', entry(one))).status, 200);
-  await eventually('the whole string', () => picture(one).every(v => v > 100), 3000);
+  await eventually('the whole string', () => picture(one).every(v => v > 100));
   assert.ok(!picture(two).every(v => v > 100));
 });
 
 test('a string less gets its own mode back, and the other plays on', { timeout: 120000 }, async () => {
   assert.equal((await save({ strings: [entry(one)] })).status, 200);
-  await eventually('string two is free', () => two.streaming === 0, 3000);
+  await eventually('string two is free', () => two.streaming === 0);
   forget(lamps);
-  await eventually('string one plays', () => flowing(one), 10000);
+  await eventually('string one plays', () => flowing(one));
   assert.equal(two.frames.length, 0);
   assert.equal((await tree.state()).strings.length, 1);
 });
@@ -186,7 +186,7 @@ test('saving while a string is slow to say who it is loses nothing', { timeout: 
     await new Promise(r => setTimeout(r, 150 * k));
     assert.deepEqual(saved('strings').map(s => [s.name, s.address]), strings.map(s => [s.name, s.address]), `round ${k}`);
   }
-  await eventually('both know who they are', () => saved('strings').every(s => s.id), 15000);
+  await eventually('both know who they are', () => saved('strings').every(s => s.id));
   assert.deepEqual(saved('strings').map(s => [s.name, s.id]), [['a5', two.id], ['b5', one.id]]);
   for (const l of lamps) l.delay = 0;
 });
