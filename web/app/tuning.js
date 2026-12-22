@@ -43,6 +43,7 @@ export function open(box, { view, page, t }) {
   const section = (key, ...children) => el('section', {}, el('h3', {}, t(key)), ...children);
 
   function draw() {
+    if (show.id === null) return box.replaceChildren(el('p', { className: 'note' }, page.title(null)));
     const own = show.effect.defaults, now = { ...own, ...show.params }, parts = [];
     reset.disabled = !Object.keys(show.params).length;
 
@@ -74,7 +75,7 @@ export function open(box, { view, page, t }) {
     const picture = [['walls', 'tuning.walls', 0, 3], ['room', 'tuning.room', 0, 20], ['fir', 'tuning.fir', 0.05, 1]].map(([key, name, min, max]) =>
       slider(t(name), { min, max, step: 0.05 }, look[key], v => Math.round(100 * v) + '%', v => { look[key] = v; memory.set({ look: { ...look } }); view.look(look); }));
 
-    box.replaceChildren(el('p', { className: 'playing' }, t(`effects.${show.id}.title`)), el('div', { className: 'row' }, reset, ...shuffled), ...parts,
+    box.replaceChildren(el('p', { className: 'playing' }, page.title(show.id)), el('div', { className: 'row' }, reset, ...shuffled), ...parts,
       el('details', {}, el('summary', {}, t('tuning.picture')), ...picture));
   }
   draw();

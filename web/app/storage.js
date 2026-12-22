@@ -13,4 +13,4 @@ export function remembered(name, defaults) {
   };
 }
 /** The page's own memory: language, filter, tuned effects. */
-export const memory = remembered('magic-fairy-tree', { language: null, mood: '', onlyFavourites: false, together: true, tuned: {}, look: {} });
+export const memory = remembered('magic-fairy-tree', { language: null, mood: '', onlyFavourites: false, onlyHere: false, tuned: {}, look: {} });

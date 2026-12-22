@@ -1,11 +1,13 @@
 /* The page's own texts in English. */
 export default {
   tree_3d: 'The tree in 3D. Drag to look around it.',
+  sign_out: 'Sign out',
   no_3d: 'This browser cannot draw the tree in 3D.',
   playing: 'Playing',
   dark: 'The lights are off',
   on_tree: 'On the tree',
   on_tree_now: 'On the tree now: {title}',
+  tree_dark: 'The lights on the tree are off',
   taking_turns: 'Favourites are taking turns',
   something_else: 'something of your own',
 
@@ -27,6 +29,16 @@ export default {
   share_text: '{title} on a Christmas tree in 3D',
   copied: 'The link is copied. Whoever opens it sees the same.',
   copy_this: 'Copy this link:',
+
+  film: 'Record a video of it',
+  film_stop: 'Stop recording',
+  filming: 'Recording {n} seconds …',
+  filmed: 'Your video is ready.',
+  film_save: 'Save the video',
+  film_sending: 'The server is making it small …',
+  film_kept: 'This is the card\'s video now: {title}.',
+  film_not_kept: 'The server could not keep it on the card: it needs ffmpeg for that. You can save it here.',
+  film_cannot: 'This browser cannot record the picture. The newest Chrome, Edge, Safari and Firefox can.',
 
   effects: 'Effects',
   mood: 'Mood',
@@ -52,5 +64,4 @@ export default {
   tree_refused: 'The tree did not change. Try it again.',
   not_saved: 'That could not be saved. Try it again.',
 
-  menu_scan: 'Measure your tree with a phone',
 };
