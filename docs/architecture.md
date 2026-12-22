@@ -8,7 +8,7 @@ The map for everybody who changes the code. If the code and this page disagree, 
 |---|---|
 | `web/` | The page. It also runs with no server at all: that is the online demo |
 | `web/app/` | The page's modules: 3D view (`view3d.js`, `tree3d/`), cards, tuning, language, connection |
-| `web/vendor/` | The two things made by others: the 3D library and the fonts, with their licences |
+| `web/vendor/` | What was made by others: the 3D library, the code editor and the fonts, with their licences |
 | `web/app/panels/` | Larger tools that open inside the page: setup, scan, groups, timetable, lab |
 | `web/effects/` | The effects, one file per family, and their shared tools in `lib/`; the lab's building blocks in `blocks/`, effects made of them in `recipes/` |
 | `web/trees/` | Ready-made layouts, and the generator of natural-looking trees |
