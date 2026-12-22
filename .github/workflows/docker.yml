@@ -1,0 +1,109 @@
+# The Docker image. Built for PCs and Raspberry Pis, started with simulated
+# strings and checked; published only for a version tag (v1.0.0). By hand it
+# builds and checks, and publishes nothing.
+name: docker
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+    branches: ['**']
+    paths: [Dockerfile, .dockerignore, compose.yml, .github/workflows/docker.yml]
+permissions:
+  contents: read
+env:
+  IMAGE: ghcr.io/henkosch/magic-fairy-tree
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [linux/amd64, linux/arm64]
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      # Run the image that was built here, and never the published one.
+      COMPOSE: docker compose --progress quiet
+      DOCKER_DEFAULT_PLATFORM: ${{ matrix.platform }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: ${{ matrix.platform }}
+          load: true
+          tags: ${{ env.IMAGE }}:latest
+          cache-from: type=gha,scope=${{ matrix.platform }}
+          cache-to: type=gha,scope=${{ matrix.platform }},mode=max
+      - name: It starts and plays on simulated strings
+        run: |
+          docker image inspect --format '{{.Architecture}} {{.Size}}' $IMAGE
+          $COMPOSE up -d --pull never
+          for i in $(seq 90); do
+            state=$(curl -sf http://localhost:8765/api/state || true)
+            [ "$(jq '[.strings[]?.playing] | length > 0 and all' <<< "${state:-null}")" = true ] && break
+            sleep 2
+          done
+          jq . <<< "$state"
+          jq -e '.strings | length == 2 and all(.playing and .ok and .driver == "simulated")' <<< "$state"
+          curl -sf http://localhost:8765/ | grep -q '<title>'
+      - name: It is healthy, not root, and goes before other programs
+        run: |
+          for i in $(seq 30); do [ "$(docker inspect -f '{{.State.Health.Status}}' magic-fairy-tree)" = healthy ] && break; sleep 2; done
+          test "$(docker inspect -f '{{.State.Health.Status}}' magic-fairy-tree)" = healthy
+          test "$(docker exec magic-fairy-tree id -un)" = node
+          docker exec magic-fairy-tree node -e "console.log(os.getPriority(1)); process.exit(os.getPriority(1) === -7 ? 0 : 1)"
+          docker exec magic-fairy-tree ffmpeg -v error -encoders | grep libx264
+      - name: It keeps what was chosen, stops when asked, and comes back after a crash
+        run: |
+          post() { curl -sf -H 'Content-Type: application/json' -d "$2" "http://localhost:8765/api/$1" > /dev/null; }
+          shown() { for i in $(seq 60); do id=$(curl -sf http://localhost:8765/api/state | jq -r .show.id) && [ "$id" = "$1" ] && return; sleep 1; done; echo "shows '$id'"; return 1; }
+          post show '{"id":"aurora"}'
+          time $COMPOSE stop
+          test "$(docker inspect -f '{{.State.ExitCode}}' magic-fairy-tree)" = 0
+          $COMPOSE start && shown aurora
+          sudo kill -9 "$(docker inspect -f '{{.State.Pid}}' magic-fairy-tree)"
+          sleep 3
+          shown aurora
+          $COMPOSE down && $COMPOSE up -d --pull never && shown aurora
+      - if: always()
+        run: docker logs magic-fairy-tree
+
+  publish:
+    if: github.ref_type == 'tag'
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: The tag is the version the program says it has
+        run: test "v$(jq -r .version package.json)" = "$GITHUB_REF_NAME"
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      # v1.2.3 becomes 1.2.3, 1.2 and latest.
+      - id: names
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.IMAGE }}
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.names.outputs.tags }}
+          labels: ${{ steps.names.outputs.labels }}
+          cache-from: |
+            type=gha,scope=linux/amd64
+            type=gha,scope=linux/arm64

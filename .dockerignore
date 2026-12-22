@@ -1,0 +1,10 @@
+# Only what the Dockerfile copies is needed; nothing personal may slip in.
+*
+!package.json
+!server.js
+!drivers
+!player
+!scan
+!server
+!tools
+!web
