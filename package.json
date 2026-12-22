@@ -1,0 +1,18 @@
+{
+  "name": "magic-fairy-tree",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Living light effects for your Christmas tree",
+  "license": "MIT",
+  "repository": "github:henkosch/magic-fairy-tree",
+  "type": "module",
+  "engines": {
+    "node": ">=22.15"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test \"tests/**/*.test.js\"",
+    "check": "node tools/check.js",
+    "privacy": "node tools/privacy.js"
+  }
+}

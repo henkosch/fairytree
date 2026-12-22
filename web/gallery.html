@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Karácsonyfa effektek – választó</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0b120e;--panel:#121c16;--card:#16221b;--line:#24342b;--ink:#efe9dc;--muted:#a6b2a7;--accent:#d8434b;--gold:#f3c68a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif}
+header{padding:14px 16px 16px}
+h1{font:600 clamp(26px,6vw,38px)/1.05 Fraunces,Georgia,serif;margin:0}
+.now{margin:4px 0 0;color:var(--gold);font-weight:600;min-height:1.5em}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
+.row button,.row a{font:inherit;font-size:15px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 14px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+.row button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.note{margin:8px 0 0;color:var(--muted);font-size:14px}
+.note.warn{color:#ffb4a8}
+main{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:12px;padding:4px 16px 40px}
+.card{position:relative;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+.card.live{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold),0 0 24px #f3c68a33}
+.pick{all:unset;cursor:pointer;display:block}
+.pick:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
+.shot{position:relative;aspect-ratio:3/4;background:#000}
+.shot video,.shot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.badge{position:absolute;left:8px;top:8px;background:var(--gold);color:#1b1206;font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;display:none}
+.card.live .badge{display:block}
+.text{position:relative;padding:10px 12px 12px}
+.text b{display:block;font-weight:600;line-height:1.25;padding-right:34px}
+.text p{margin:6px 0 0;color:var(--muted);font-size:13.5px;line-height:1.45}
+.star{all:unset;cursor:pointer;position:absolute;right:4px;top:2px;width:44px;height:44px;display:flex;align-items:center;justify-content:center;font-size:22px;color:#6f6a60}
+.star[aria-pressed=true]{color:var(--gold)}
+.star:focus-visible{outline:2px solid var(--gold);outline-offset:-4px;border-radius:10px}
+.sim{display:inline-block;margin-top:8px;font-size:13px;color:var(--gold);text-decoration:none}
+@media (min-width:900px){main{grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px;padding:4px 24px 48px}header{padding:18px 24px 20px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Karácsonyfa effektek</h1>
+  <p class="now" id="now"></p>
+  <div class="row">
+    <button id="rotate" type="button" aria-pressed="false" hidden>Kedvencek forgatása: ki</button>
+    <button id="onlyfav" type="button" aria-pressed="false">Csak a kedvencek</button>
+    <a href="index.html">3D szimulátor</a>
+  </div>
+  <div class="row" role="group" aria-label="Hangulat" id="moods">
+    <button type="button" data-mood="">Mind</button>
+    <button type="button" data-mood="calm">Nyugis</button>
+    <button type="button" data-mood="party">Bulis</button>
+    <button type="button" data-mood="night">Éjszakai</button>
+  </div>
+  <p class="note" id="rotnote" hidden></p>
+  <p class="note warn" id="health" role="status" hidden></p>
+</header>
+<main id="cards"></main>
+
+<script type="module">
+import { EFFECTS as ALL } from './effects/index.js';
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+// Patterns for measuring the tree have no place here.
+const TOOLS = ['levels', 'scan', 'calibrate'];
+const EFFECTS = ALL.filter(e => !TOOLS.includes(e.id));
+let store = {};
+try { store = JSON.parse(localStorage.getItem('treefx') || '{}'); } catch (e) {}
+const save = () => { try { localStorage.setItem('treefx', JSON.stringify(store)); } catch (e) {} };
+
+// Opened from the PC's server the cards switch the real tree; elsewhere
+// (the claude.ai page) a card opens the effect in the simulator.
+let live = false, onTree = null, favourites = store.favourites || [], rotating = false, onlyFav = !!store.onlyFav, mood = store.mood || '';
+
+function draw() {
+  const shown = EFFECTS.filter(e => (!mood || e.mood === mood) && (!onlyFav || !favourites.length || favourites.includes(e.id) || e.id === onTree));
+  document.querySelectorAll('[data-mood]').forEach(b => { b.classList.toggle('on', b.dataset.mood === mood); b.setAttribute('aria-pressed', b.dataset.mood === mood); });
+  $('cards').innerHTML = shown.map(e => {
+    const fav = favourites.includes(e.id);
+    return `<article class="card${e.id === onTree ? ' live' : ''}" data-id="${e.id}">
+      <button class="pick" type="button" data-pick="${e.id}" aria-label="${esc(e.title)}${live ? ' a fára' : ''}">
+        <div class="shot"><video muted loop playsinline preload="none" poster="clips/${e.id}.jpg" src="clips/${e.id}.mp4"></video><span class="badge">Most a fán</span></div>
+      </button>
+      <div class="text">
+        <b>${esc(e.title)}</b>
+        <button class="star" type="button" data-star="${e.id}" aria-pressed="${fav}" aria-label="${esc(e.title)} kedvenc" title="Kedvenc">${fav ? '★' : '☆'}</button>
+        <p>${esc(e.story || e.text)}</p>
+        <a class="sim" href="index.html?fx=${e.id}" data-sim="${e.id}">Megnézem 3D-ben →</a>
+      </div>
+    </article>`;
+  }).join('') || '<p class="note">Ebben a kategóriában még nincs kedvenced.</p>';
+  $('onlyfav').setAttribute('aria-pressed', onlyFav);
+  $('onlyfav').classList.toggle('on', onlyFav);
+  watch();
+}
+
+// Only the videos on screen play, so a phone is not playing fifty at once.
+const seen = new IntersectionObserver(entries => {
+  for (const en of entries) {
+    const v = en.target;
+    if (en.isIntersecting) { v.preload = 'auto'; v.play().catch(() => {}); } else v.pause();
+  }
+}, {threshold: 0.4});
+function watch() { seen.disconnect(); document.querySelectorAll('video').forEach(v => seen.observe(v)); }
+
+function showNow() {
+  const e = EFFECTS.find(x => x.id === onTree);
+  $('now').textContent = live ? (e ? `A fán most: ${e.title}` : 'Válassz egy effektet a fára') : 'Válassz egy effektet, és megnyílik a szimulátorban';
+  document.querySelectorAll('.card').forEach(c => c.classList.toggle('live', c.dataset.id === onTree));
+}
+function showRotation() {
+  $('rotate').hidden = !live; $('rotnote').hidden = !live;
+  $('rotate').textContent = `Kedvencek forgatása: ${rotating ? 'be' : 'ki'}`;
+  $('rotate').setAttribute('aria-pressed', rotating);
+  $('rotate').classList.toggle('on', rotating);
+  const n = favourites.length;
+  $('rotnote').textContent = n < 2 ? 'Jelölj meg csillaggal legalább két kedvencet a forgatáshoz.'
+    : rotating ? `${n} kedvenc váltja egymást 2–3 percenként.` : `${n} kedvenc. Bekapcsolva 2–3 percenként váltják egymást.`;
+}
+async function post(url, body) {
+  const r = await fetch(url, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+  if (!r.ok) throw new Error(r.status);
+  return r.json();
+}
+/** A warning line when a string does not answer, empty when all is well. */
+function health(state) {
+  const gone = (state.strings || []).filter(s => s.ok === false).map(s => s.string + '.');
+  return gone.length ? `A${gone.length > 1 ? 'z' : gone[0] === '1.' ? 'z' : ''} ${gone.join(' és ')} füzér nem válaszol (wifi vagy áram?). Amint visszajön, magától folytatja.` : '';
+}
+function take(state) {
+  const warn = health(state);
+  $('health').textContent = warn; $('health').hidden = !warn;
+  const before = favourites.join();
+  favourites = state.favourites || []; rotating = !!state.rotate; onTree = state.effect;
+  showRotation(); showNow();
+  if (favourites.join() !== before) draw();
+}
+
+$('cards').addEventListener('click', async ev => {
+  const star = ev.target.closest('[data-star]'), pick = ev.target.closest('[data-pick]'), sim = ev.target.closest('[data-sim]');
+  if (sim) { store.effect = sim.dataset.sim; save(); return; }       // the link then opens the simulator on it
+  if (star) {
+    const id = star.dataset.star, on = !favourites.includes(id);
+    if (live) { try { take({...await post('api/favourite', {effect: id, on}), effect: onTree}); } catch (e) { $('now').textContent = 'A kedvenc mentése nem sikerült'; } }
+    else { favourites = on ? favourites.concat(id) : favourites.filter(x => x !== id); store.favourites = favourites; save(); draw(); }
+    return;
+  }
+  if (pick) {
+    const id = pick.dataset.pick;
+    if (!live) { store.effect = id; save(); location.href = 'index.html?fx=' + id; return; }
+    try { await post('api/select', {effect: id}); onTree = id; showNow(); }
+    catch (e) { $('now').textContent = 'A fa nem váltott'; }
+  }
+});
+$('moods').addEventListener('click', ev => { const b = ev.target.closest('[data-mood]'); if (b) { mood = b.dataset.mood; store.mood = mood; save(); draw(); } });
+$('onlyfav').onclick = () => { onlyFav = !onlyFav; store.onlyFav = onlyFav; save(); draw(); };
+$('rotate').onclick = async () => {
+  try { take({...await post('api/rotate', {on: !rotating}), effect: onTree}); } catch (e) { $('now').textContent = 'A forgatás kapcsolása nem sikerült'; }
+};
+
+draw(); showNow();
+fetch('api/state').then(r => r.ok ? r.json() : null).then(state => {
+  if (!state) return;
+  live = true; take(state); draw();
+  setInterval(async () => { try { take(await (await fetch('api/state')).json()); } catch (e) { /* away for a moment */ } }, 10000);
+}).catch(() => {});
+}
+</script>
+</body>
+</html>

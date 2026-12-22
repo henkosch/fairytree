@@ -1,0 +1,9 @@
+# Everything personal: addresses, layouts, favourites, scan videos, logs.
+data/
+logs/
+scans/
+lamps.json
+favourites.json
+presets.json
+.private-words
+node_modules/
