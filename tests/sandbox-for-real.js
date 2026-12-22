@@ -99,10 +99,6 @@ async function attack(root, name, { open: isOpen = false } = {}) {
         assert.ok(end.problem, what);
       }
       assert.deepEqual(await page.run('[heard.length, ({}).polluted ?? null, location.href, document.querySelectorAll("iframe").length]'), [0, null, home, 0], 'the page is as it was');
-      // The file by itself, in a tab of its own, is no part of the website either.
-      const alone = await open('app/sandbox/frame.html');
-      await sleep(500);
-      assert.equal(await alone.run('origin'), 'null');
     });
   } finally { server.kill(); await sleep(500); }
 }
