@@ -15,12 +15,15 @@ import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { keep } from './player/keeper.js';
 import { isEffect, load, onEdit } from './player/effects.js';
+import { goFirst } from './player/priority.js';
 import { saveClip } from './server/clips.js';
 import { openFavourites } from './server/favourites.js';
-import { send, sendFile, jsonBody } from './server/http.js';
+import { HEADERS, refusal } from './server/guard.js';
+import { failed, send, sendFile, jsonBody } from './server/http.js';
 import { hide, log, recentLog } from './server/log.js';
 import { openScan } from './server/scan.js';
 import { openShow } from './server/show.js';
+import { SHORTEST, cookieFor, isSignedIn, setPassword, signIn, signInPage } from './server/sign-in.js';
 import { openStore, takeOver } from './server/store.js';
 import livingRoom from './web/trees/living_room.js';
 
@@ -34,6 +37,7 @@ const store = openStore(path.resolve(options.data || path.join(HERE, 'data')));
 // Only into the usual folder: a trial with a folder of its own must not find real lights.
 if (!options.data) takeOver(store, HERE);
 
+goFirst();
 await load();
 const show = openShow(store, isEffect);
 const favourites = openFavourites(store, show, isEffect);
@@ -47,15 +51,21 @@ keepPrivate();
 
 let tree = null;
 const state = () => ({
-  version: VERSION, show: show.get(), ...favourites.state(), players: PLAYERS,
+  version: VERSION, show: show.get(), ...favourites.state(), players: PLAYERS, password: !!store.read('settings').password,
   strings: tree ? tree.state() : [],
 });
 
 const scan = openScan(store, layout => { store.write('layout', layout); tree?.setLayout(layout); });
 
+/** Profiles and recipes: shows of the owner's own, whose clips stay in the data folder. */
+const isOwn = id => ['profiles', 'recipes'].some(file => store.read(file).some(x => x.id === id));
+const FILE_NAME = /^[\w-]+$/;
+const isLocal = req => ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress);
+
 /** What the page can ask: path, method, answer. Bodies are small JSON. */
 const API = {
   'GET state': (req, res) => send(res, 200, state()),
+  'GET layout': (req, res) => send(res, 200, JSON.stringify(store.read('layout'))),
   'GET log': (req, res) => send(res, 200, `version ${VERSION}, Node ${process.version}, ${os.type()} ${os.release()} ${os.arch()}\n\n${recentLog()}`, 'text/plain; charset=utf-8'),
   'POST show': (req, res) => jsonBody(req, res, ({ id, params = {} }) => {
     if (id !== null && !isEffect(id)) return send(res, 400, { error: 'unknown effect' });
@@ -76,27 +86,61 @@ const API = {
     log('rotation', on ? 'on' : 'off');
     send(res, 200, state());
   }),
+  'POST password': (req, res) => jsonBody(req, res, async ({ password }) => {
+    if (password !== null && !(typeof password === 'string' && password.length >= SHORTEST)) return send(res, 400, { error: `at least ${SHORTEST} characters, or null for none` });
+    await setPassword(store, password);
+    log(password === null ? 'password removed' : 'password set');
+    // Whoever set it stays signed in; everybody else has to sign in again.
+    res.setHeader('Set-Cookie', cookieFor(store.read('settings').password));
+    send(res, 200, state());
+  }),
+  'POST sign-out': (req, res) => { res.setHeader('Set-Cookie', cookieFor(null)); send(res, 200, { ok: true }); },
   'POST clip': (req, res, url) => {
-    const id = url.searchParams.get('id');
+    const id = url.searchParams.get('id') || '';
+    if (isOwn(id) && FILE_NAME.test(id)) return saveClip(req, res, id, store.folder('clips'));
     if (!isEffect(id)) return send(res, 400, { error: 'unknown effect' });
-    saveClip(req, res, id);
+    // The clips that come with the program are filmed by tools/record-clips.js on this computer.
+    if (!isLocal(req)) return send(res, 403, { error: 'only from the computer that runs the server' });
+    return saveClip(req, res, id, path.join(WEB, 'clips'));
   },
 };
 
-const server = http.createServer((req, res) => {
-  let url, file;
-  try { url = new URL(req.url, 'http://local'); file = decodeURIComponent(url.pathname); } catch (e) { return send(res, 400, { error: 'address' }); }
-  if (url.pathname.startsWith('/api/scan/')) return scan(req, res, url.pathname.slice(10), url);
-  if (url.pathname.startsWith('/api/')) {
-    const answer = API[`${req.method} ${url.pathname.slice(5)}`];
-    return answer ? answer(req, res, url) : send(res, 404, { error: 'unknown' });
+async function answer(req, res) {
+  for (const [name, value] of Object.entries(HEADERS)) res.setHeader(name, value);
+  let url;
+  try { url = new URL(req.url, 'http://local'); } catch (e) { return send(res, 400, { error: 'address' }); }
+  const file = url.pathname, settings = store.read('settings');
+  const refused = refusal(req, file, settings.names);
+  if (refused) {
+    res.setHeader('Connection', 'close');            // whatever else it wanted to send
+    return send(res, refused[0], { error: refused[1] });
+  }
+  if (file === '/sign-in' && req.method === 'POST') return signIn(req, res, settings.password);
+  if (!isSignedIn(req, settings.password)) {
+    // The files that come with the program are no secret; everything else is.
+    const shipped = /\.(js|css|svg|png|jpg|mp4|woff2)$/.test(file) && !file.startsWith('/own-clips/');
+    if (!shipped) return /^\/[^/]*$/.test(file) ? signInPage(req, res) : send(res, 401, { error: 'sign in first' });
+  }
+  if (file === '/sign-in') { res.writeHead(303, { Location: './' }); return res.end(); }
+
+  if (file.startsWith('/api/scan/')) return scan(req, res, file.slice(10), url);
+  if (file.startsWith('/api/')) {
+    const request = API[`${req.method} ${file.slice(5)}`];
+    return request ? request(req, res, url) : send(res, 404, { error: 'unknown' });
   }
   if (req.method !== 'GET') return send(res, 405, { error: 'method' });
-  // Only files inside web/, nothing above it.
-  file = path.join(WEB, file === '/' ? 'index.html' : file);
-  if (!file.startsWith(WEB + path.sep)) return send(res, 404, 'not found', 'text/plain');
-  sendFile(req, res, file);
+  // Our files have plain names only: nothing here leads out of the folder.
+  if (!/^(\/[\w-][\w.-]*)*\/?$/.test(file)) return send(res, 404, 'not found', 'text/plain');
+  if (file.startsWith('/own-clips/')) return sendFile(req, res, path.join(store.folder('clips'), file.slice(11)));
+  return sendFile(req, res, path.join(WEB, file === '/' ? 'index.html' : file));
+}
+
+const server = http.createServer((req, res) => {
+  res.on('error', () => {});
+  answer(req, res).catch(e => failed(res, e));
 });
+// A long video over a weak Wi-Fi takes its time.
+server.requestTimeout = 3600e3;
 
 onEdit(() => log('effects reloaded'), log);
 
@@ -115,6 +159,10 @@ server.listen(Number(options.port), '0.0.0.0', async () => {
   });
   show.onChange(() => tree.setShow(show.forPlayers()));
 });
+
+// Everything above answers for its own mistakes. If one slips through all the
+// same, a dark tree would be worse than a request that went wrong.
+for (const event of ['uncaughtException', 'unhandledRejection']) process.on(event, e => log('error:', e?.stack || e));
 
 let ending = false;
 for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(signal, async () => {

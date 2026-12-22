@@ -1,0 +1,94 @@
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import test, { before } from 'node:test';
+import { DATA, start } from './run-server.js';
+
+const PASSWORD = 'három manó & 7 tündér', FORM = { 'content-type': 'application/x-www-form-urlencoded' }, JSON_TYPE = { 'content-type': 'application/json' };
+let tree;
+before(async () => { tree = await start('--no-players'); });
+const form = password => new URLSearchParams({ password }).toString();
+const cookieOf = answer => answer.headers['set-cookie'][0].split(';')[0];
+const signIn = password => tree.raw('POST', '/sign-in', FORM, form(password));
+const tool = (args, input) => new Promise(resolve => {
+  const p = spawn(process.execPath, [path.join('tools', 'password.js'), '--data', DATA, ...args]);
+  p.stdin.end(input);
+  p.on('exit', resolve);
+});
+let cookie;
+
+test('without a password everything is open', async () => {
+  assert.equal((await tree.state()).password, false);
+  assert.equal((await tree.raw('GET', '/sign-in')).headers.location, './');
+});
+
+test('a password set by request counts at once, for everybody but who set it', async () => {
+  for (const password of ['short', 5, undefined, '']) assert.equal((await tree.post('password', { password })).status, 400);
+  const set = await tree.raw('POST', '/api/password', JSON_TYPE, JSON.stringify({ password: PASSWORD }));
+  assert.equal(set.status, 200);
+  assert.match(set.headers['set-cookie'][0], /HttpOnly; SameSite=Lax/);
+  cookie = cookieOf(set);
+  assert.ok(!fs.readFileSync(path.join(DATA, 'settings.json'), 'utf8').includes('manó'));
+
+  assert.equal((await tree.raw('GET', '/api/state', { cookie: 'other=1; ' + cookie })).status, 200);
+  for (const address of ['/api/state', '/api/log', '/api/layout', '/api/scan/views', '/own-clips/x.mp4']) assert.equal((await tree.raw('GET', address)).status, 401, address);
+  for (const what of ['show', 'password', 'sign-out', 'scan/forget']) assert.equal((await tree.raw('POST', '/api/' + what, JSON_TYPE, '{"password":null}')).status, 401, what);
+  assert.equal((await tree.raw('GET', '/effects/index.js')).status, 200, 'the program itself is no secret');
+});
+
+test('instead of the page comes the sign-in page, in the browser\'s language', async () => {
+  const page = await tree.raw('GET', '/', { 'accept-language': 'hu-HU,hu;q=0.9,en;q=0.8' });
+  assert.equal(page.status, 401);
+  assert.match(page.body, /lang="hu"[^]*Jelszó[^]*Belépés/);
+  assert.match((await tree.raw('GET', '/index.html', { 'accept-language': 'fi' })).body, /Sign in/);
+  assert.doesNotMatch(page.body, /<script|style=|undefined/);
+  assert.equal((await tree.raw('GET', '/sign-in.css')).status, 200);
+});
+
+test('signing in, and cookies that are not ours', async () => {
+  const right = await signIn(PASSWORD);
+  assert.deepEqual([right.status, right.headers.location], [303, './']);
+  assert.equal((await tree.raw('GET', '/', { cookie: cookieOf(right) })).status, 200);
+  const [until, signature] = cookieOf(right).slice(5).split('.');
+  for (const forged of ['', 'tree=', 'tree=.', `tree=${until}.`, `tree=${Number(until) + 1}.${signature}`, `tree=${until}.${signature.slice(1)}`, `tree=1.${signature}`, `tree=Infinity.${signature}`]) {
+    assert.equal((await tree.raw('GET', '/api/state', { cookie: forged })).status, 401, forged);
+  }
+  assert.equal((await tree.raw('POST', '/sign-in', { ...FORM, origin: 'http://evil.example' }, form(PASSWORD))).status, 403);
+  assert.match((await tree.raw('POST', '/api/sign-out', { cookie })).headers['set-cookie'][0], /^tree=;.*Max-Age=0/);
+});
+
+test('guessing gets slower and slower, even many at once', async () => {
+  const wrong = await signIn('wrong');
+  assert.equal(wrong.status, 401);
+  assert.match(wrong.body, /not the password/);
+  const many = await Promise.all(Array.from({ length: 20 }, (_, i) => signIn('guess ' + i)));
+  assert.ok(many.filter(a => a.status === 401).length <= 2, 'three tries are free');
+  const page = await signIn(PASSWORD);
+  assert.equal(page.status, 429, 'now even the right one has to wait');
+  const wait = Number(/Wait (\d+) s/.exec(page.body)[1]);
+  assert.ok(wait >= 1 && wait <= 2);
+  assert.equal((await tree.raw('GET', '/api/state', { cookie })).status, 200, 'who is signed in notices nothing');
+  await new Promise(r => setTimeout(r, wait * 1000 + 100));
+  assert.equal((await signIn(PASSWORD)).status, 303);
+});
+
+test('a new password from the command line signs everybody out; without one all is open again', async () => {
+  assert.equal(await tool([], 'short\n'), 1);
+  assert.equal((await tree.raw('GET', '/api/state', { cookie })).status, 200);
+  assert.equal(await tool([], 'another password\n'), 0);
+  assert.equal((await tree.raw('GET', '/api/state', { cookie })).status, 401);
+  assert.equal((await signIn('another password')).status, 303);
+  assert.equal(await tool(['--remove']), 0);
+  assert.equal((await tree.state()).password, false);
+});
+
+test('settings that cannot be read keep the door closed', async () => {
+  const file = path.join(DATA, 'settings.json');
+  fs.rmSync(file + '.bak', { force: true });
+  fs.writeFileSync(file, '{');
+  assert.equal((await tree.raw('GET', '/api/state')).status, 500);
+  assert.match(tree.said(), /settings\.json is damaged/);
+  fs.rmSync(file);
+  assert.equal((await tree.raw('GET', '/api/state')).status, 200);
+});

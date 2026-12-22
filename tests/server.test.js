@@ -1,30 +1,9 @@
 /* The whole program as a new user meets it: no settings, no lights. */
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
-import test, { after } from 'node:test';
-import { eventually } from './fake-govee.js';
-
-const ROOT = fs.mkdtempSync(path.join(os.tmpdir(), 'tree-server-')), DATA = path.join(ROOT, 'data');
-const running = [];
-const stop = async server => { if (server.exitCode === null && !server.signalCode) { server.kill('SIGKILL'); await new Promise(r => server.once('exit', r)); } };
-after(async () => { await Promise.all(running.map(stop)); fs.rmSync(ROOT, { recursive: true, force: true }); });
-
-async function start(...args) {
-  const server = spawn(process.execPath, [path.join(import.meta.dirname, '..', 'server.js'), '--port', '0', '--data', DATA, ...args]);
-  running.push(server);
-  let said = '';
-  server.stdout.on('data', d => { said += d; });
-  server.stderr.on('data', d => { said += d; });
-  await eventually('the server listens', () => /localhost:\d+/.test(said));
-  const url = `http://localhost:${/localhost:(\d+)/.exec(said)[1]}/`;
-  const state = async () => (await fetch(url + 'api/state')).json();
-  const playing = async () => { let s; do { await new Promise(r => setTimeout(r, 50)); s = await state(); } while (!s.strings.length || !s.strings.every(x => x.playing)); return s; };
-  const post = async (what, body) => { const r = await fetch(url + 'api/' + what, { method: 'POST', body: typeof body === 'string' ? body : JSON.stringify(body) }); return { status: r.status, ...await r.json() }; };
-  return { server, url, state, playing, post };
-}
+import test from 'node:test';
+import { DATA, start, stop } from './run-server.js';
 
 test('starts with nothing, plays, does what it is asked, and goes on after a crash', { timeout: 30000 }, async () => {
   const first = await start(), { post } = first;
@@ -66,4 +45,17 @@ test('with --no-players it only serves the pages', { timeout: 10000 }, async () 
   const pages = await start('--no-players'), state = await pages.state();
   assert.equal(state.players, false);
   assert.deepEqual(state.strings, []);
+});
+
+test('starts whatever is wrong with its files', { timeout: 20000 }, async () => {
+  fs.mkdirSync(DATA, { recursive: true });
+  for (const name of ['strings', 'layout', 'favourites', 'show', 'profiles']) {
+    fs.rmSync(path.join(DATA, name + '.json.bak'), { force: true });
+    fs.writeFileSync(path.join(DATA, name + '.json'), name === 'layout' ? '{"strings": [{"points": [[1, 2]]}]}' : '[null]');
+  }
+  // Not even the damaged one can be put aside: a folder is in its place.
+  fs.mkdirSync(path.join(DATA, 'strings.json.damaged'));
+  const { playing, url } = await start(), state = await playing();
+  assert.deepEqual([state.show.id, state.strings.length], ['candles', 2]);
+  assert.equal(await (await fetch(url + 'api/layout')).json(), null);
 });

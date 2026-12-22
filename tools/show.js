@@ -17,7 +17,7 @@ else if (name !== 'off' && !ids.includes(name)) {
   process.exitCode = 2;
 } else {
   try {
-    const answer = await fetch(`http://localhost:${port}/api/show`, { method: 'POST', body: JSON.stringify({ id: name === 'off' ? null : name }) });
+    const answer = await fetch(`http://localhost:${port}/api/show`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: name === 'off' ? null : name }) });
     if (!answer.ok) throw new Error((await answer.json()).error);
   } catch (e) {
     console.error(e.cause ? `no server on port ${port}` : e.message);
