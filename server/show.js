@@ -1,48 +1,60 @@
-/* What the tree shows: { id, params, since }, and id null for lights off. The
- * page, the rotation and the players all go by this one. It is kept in
+/* What the tree shows: { id, params, since, fade_s }, and id null for lights
+ * off. The page, the program and the players all go by this one. It is kept in
  * show.json, so a restart goes on where the tree was.
  */
 import { now } from '../player/clock.js';
 import { log } from './log.js';
 
 /** On a tree that was never told what to play. */
-const FIRST = 'candles';
-const SAVE_AFTER_MS = 1000;
+export const FIRST = 'candles';
+const SAVE_AFTER_MS = 1000, FADE_S = 3;
 
-/** `known` says whether an id can be played. */
-export function openShow(store, known) {
-  const kept = store.read('show');
-  let show = kept && (kept.id === null || known(kept.id)) ? { params: {}, ...kept } : { id: FIRST, params: {}, since: new Date().toISOString() };
+/** `find` tells what an id stands for, or null (web/app/catalogue.js). */
+export function openShow(store, find) {
+  const kept = store.read('show'), known = id => !!find(id);
+  let { id, params = {}, since, last = null } = kept && (kept.id === null || known(kept.id)) ? kept : { id: FIRST, since: new Date().toISOString() };
   // The computer's clock is used only here, once. From then on all players count
   // from this moment on the clock that never jumps.
-  let start = now() - Math.max(0, (Date.now() - Date.parse(show.since)) / 1000 || 0);
+  let start = now() - Math.max(0, (Date.now() - Date.parse(since)) / 1000 || 0);
+  let fade_s = FADE_S;
   const listeners = [];
 
   let unsaved = null;
   function save() {
     clearTimeout(unsaved); unsaved = null;
     // A full disk must not stop the tree.
-    try { store.write('show', show); } catch (e) { log('show.json not saved:', e.message); }
+    try { store.write('show', { id, params, since, last }); } catch (e) { log('show.json not saved:', e.message); }
   }
+  const tell = () => { for (const f of listeners) f(); };
 
   return {
-    get: () => show,
-    /** For the players: the same, with its start on their clock. */
-    forPlayers: () => ({ id: show.id, params: show.params, start }),
+    get: () => ({ id, params, since, fade_s }),
+    /** For the players: an effect with all changes to its settings, and the show's start on their clock. */
+    forPlayers() {
+      const of = id === null ? null : find(id);
+      return { id, effect: of && of.effect.id, params: { ...of?.params, ...params }, start, fade_s };
+    },
     /** The same id again only changes its parameters, where it is now. */
-    set(id, params = {}) {
-      if (id === show.id) {
-        show = { ...show, params };
+    set(next, changes = {}, over_s = FADE_S) {
+      if (next === id) {
+        params = changes;
         // Tuning sends many of these a second: too many for a memory card.
         unsaved ??= setTimeout(save, SAVE_AFTER_MS);
       } else {
-        show = { id, params, since: new Date().toISOString() };
+        if (next === null) last = { id, params };
+        id = next; params = changes; since = new Date().toISOString(); fade_s = over_s;
         start = now();
         save();
       }
-      for (const tell of listeners) tell();
+      tell();
     },
-    onChange(tell) { listeners.push(tell); },
+    /** The picture goes on under another name, as when it is saved as a profile. */
+    rename(next, changes = {}) { id = next; params = changes; save(); tell(); },
+    /** All settings of what plays, as { effect, settings }. */
+    playing() { const of = id === null ? null : find(id); return of && { effect: of.effect.id, settings: { ...of.effect.defaults, ...of.params, ...params } }; },
+    /** What was on before the lights went off. */
+    last: () => (last && known(last.id) ? last : { id: FIRST, params: {} }),
+    onChange(f) { listeners.push(f); },
     close() { if (unsaved) save(); },
   };
 }

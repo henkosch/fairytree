@@ -6,8 +6,9 @@ const stored = new Map();
 globalThis.localStorage = { getItem: k => stored.get(k) ?? null, setItem: (k, v) => stored.set(k, v) };
 globalThis.document = { hidden: false, addEventListener() {} };
 const { connect } = await import('../web/app/connection.js');
+const { find, shows } = await import('../web/app/catalogue.js');
 
-const SERVER = ['can', 'favourite', 'layout', 'rotate', 'saveClip', 'show', 'watch'];
+const SERVER = ['can', 'favourite', 'layout', 'lights', 'remove', 'rotate', 'saveClip', 'saveGroup', 'saveProfile', 'show', 'timetable', 'watch'];
 const at = address => { globalThis.location = new URL(address); };
 const noFetch = () => { throw new Error('asked for something'); };
 
@@ -37,6 +38,37 @@ test('the browser remembers, and rotation goes on to another favourite', async (
   await new Promise(r => setTimeout(r, 30));
   assert.ok(['aurora', 'galaxy'].includes(state.show.id) && state.next_s >= 119);
   await connection.rotate(false);
+});
+
+test('in the browser: profiles, groups and brightness, without a server', async () => {
+  const connection = await connect(); let state;
+  connection.watch(s => { state = s; });
+  assert.deepEqual(state.groups.map(g => g.id), ['favourites', 'g-calm', 'g-party', 'g-night']);
+  await connection.show('candles', { count: 20 });
+  const settings = { ...find('candles').effect.defaults, count: 20 };
+  const { saved } = await connection.saveProfile({ name: ' Many  candles ', effect: 'candles', params: settings });
+  assert.deepEqual([state.show.id, state.show.params, find(saved).name, find(saved).params], [saved, {}, 'Many candles', { count: 20 }], 'it goes on as the profile');
+  assert.ok(shows().findIndex(s => s.id === saved) === shows().findIndex(s => s.id === 'candles') + 1);
+  await connection.show(saved, { count: 9 });
+  await connection.saveProfile({ id: saved, params: { ...settings, count: 9 } });
+  assert.deepEqual([find(saved).params, state.show.params], [{ count: 9 }, {}]);
+  const { saved: group } = await connection.saveGroup({ name: 'Ours', shows: ['aurora', saved] });
+  await connection.favourite(saved, true);
+  await connection.remove(saved);
+  assert.deepEqual([state.show.id, state.show.params, find(saved)], ['candles', { count: 9 }, null], 'the picture stays');
+  assert.deepEqual(state.groups.at(-1), { id: group, name: 'Ours', shows: ['aurora'] });
+  assert.ok(!state.favourites.includes(saved));
+  await assert.rejects(connection.remove('favourites'));
+  await assert.rejects(connection.saveProfile({ name: '', effect: 'candles', params: {} }));
+  await assert.rejects(connection.saveProfile({ name: 'x', effect: 'nonsense', params: {} }));
+  assert.equal((await connection.lights({ brightness: 40 })).brightness, 40);
+  assert.equal((await connection.lights({ on: false })).show.id, null);
+  assert.deepEqual((await connection.lights({ on: true })).show.params, { count: 9 });
+  await connection.lights({ flashing: false });
+  await assert.rejects(connection.show('disco', {}), { reason: 'flashing' });
+  await connection.lights({ flashing: true });
+  await connection.show('disco', {});
+  assert.notEqual((await connection.lights({ flashing: false })).show.id, 'disco');
 });
 
 test('?demo leaves a server alone, and without a server it is the demo', async () => {

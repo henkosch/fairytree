@@ -1,0 +1,108 @@
+/* The profiles and groups somebody made: the rules for changing them, the same
+ * on the server and in the browser of the online demo.
+ *
+ *   profile  { id, name, effect, params, flashes }   only the changed params
+ *   group    { id, name, shows: [ids] }              the first one is "the favourites"
+ *
+ * A group may hold ids that mean nothing (any more): whoever plays it leaves
+ * them out. The suggested groups have no name until somebody gives them one;
+ * the page calls them by their id.
+ */
+import { changed, same, tidy } from './settings.js';
+
+export const FAVOURITES = 'favourites';
+const SUGGESTED = ['calm', 'party', 'night'];
+const LONGEST = 60, MOST = 200;                  // letters in a name; entries of a kind
+
+const newId = kind => `${kind}-${Math.random().toString(36).slice(2, 10)}`;
+export const cleanName = name => (typeof name === 'string' ? name.replace(/\s+/g, ' ').trim().slice(0, LONGEST) : '');
+const isText = v => typeof v === 'string' && v.length <= 100;
+
+/** `groups` is { groups, rotate, group, suggested }: rotate says whether they
+ * take turns while nothing else decides, and group which one. `save(what)` is
+ * called with 'groups' or 'profiles' after every change. */
+export function openBook({ groups: kept, profiles }, { find, shows, save }) {
+  kept.groups[0] ??= { id: FAVOURITES, name: '', shows: [] };
+  if (!kept.suggested) {
+    kept.suggested = true;
+    for (const mood of SUGGESTED) kept.groups.push({ id: 'g-' + mood, name: '', shows: shows().filter(s => s.effect.mood === mood).map(s => s.id) });
+  }
+  // Written by hand, or by an older version.
+  for (const g of kept.groups) { g.id = isText(g.id) ? g.id : newId('g'); g.name = cleanName(g.name); g.shows = [...new Set(g.shows)].filter(isText); }
+  const groupOf = id => kept.groups.find(g => g.id === (id ?? FAVOURITES)) ?? (id === undefined ? kept.groups[0] : undefined);
+
+  return {
+    /** The groups with everything about them, to be kept. */
+    kept: () => kept,
+    profiles: () => profiles,
+    groups: () => kept.groups,
+    group: groupOf,
+    rotation: () => ({ on: !!kept.rotate, group: (groupOf(kept.group) ?? kept.groups[0]).id }),
+    setRotation(on, group) { Object.assign(kept, { rotate: on, group: groupOf(group)?.id ?? kept.groups[0].id }); save('groups'); },
+
+    /** Puts a show into a group or takes it out. False if there is no such group or show. */
+    star(id, on, group) {
+      const g = groupOf(group);
+      if (!g || !isText(id) || (on && !find(id))) return false;
+      g.shows = g.shows.filter(other => other !== id);
+      if (on) g.shows.push(id);
+      save('groups');
+      return true;
+    },
+    /** A new group, or changes to one. Returns its id, null if it makes no sense. */
+    saveGroup({ id, name, shows: list }) {
+      const g = id === undefined ? { id: newId('g'), name: '', shows: [] } : kept.groups.find(x => x.id === id);
+      if (!g || (list !== undefined && !(Array.isArray(list) && list.every(x => isText(x) && find(x))))) return null;
+      if (id === undefined && (!cleanName(name) || kept.groups.length >= MOST)) return null;
+      if (cleanName(name)) g.name = cleanName(name);
+      if (list) g.shows = [...new Set(list)];
+      if (id === undefined) kept.groups.push(g);
+      save('groups');
+      return g.id;
+    },
+    /** A new profile, or changes to one. Returns its id, null if it makes no sense. */
+    saveProfile({ id, name, effect, params }) {
+      const old = id === undefined ? null : profiles.find(p => p.id === id), of = find(old ? old.effect : effect);
+      if (id !== undefined && !old) return null;
+      if (!old && (!cleanName(name) || !of || of.effect.id !== effect || profiles.length >= MOST)) return null;
+      const entry = { ...old, id: old?.id ?? newId('p'), name: cleanName(name) || old.name, effect: old?.effect ?? effect };
+      if (params !== undefined || !old) {
+        entry.params = of ? tidy(params, of.effect.defaults) : {};
+        // Other settings may flash, or not any more: it has to be measured.
+        if (!old || !same(entry.params, old.params)) delete entry.flashes;
+      }
+      profiles = old ? profiles.map(p => (p === old ? entry : p)) : [...profiles, entry];
+      save('profiles');
+      return entry.id;
+    },
+    /** What measuring a profile showed, unless it was changed in the meantime. */
+    measured(profile, flashes) {
+      if (!profiles.includes(profile)) return;
+      profiles = profiles.map(p => (p === profile ? { ...p, flashes } : p));
+      save('profiles');
+    },
+    /** Removes a profile, also from all groups, or a group. The favourites stay. */
+    remove(id) {
+      if (profiles.some(p => p.id === id)) {
+        profiles = profiles.filter(p => p.id !== id);
+        save('profiles');
+        if (kept.groups.some(g => g.shows.includes(id))) { for (const g of kept.groups) g.shows = g.shows.filter(x => x !== id); save('groups'); }
+        return true;
+      }
+      if (!kept.groups.slice(1).some(g => g.id === id)) return false;
+      kept.groups = kept.groups.filter(g => g.id !== id);
+      save('groups');
+      return true;
+    },
+  };
+}
+
+/** Whose turn is next: anyone but the last few, as far as the group is large enough. */
+export function nextOf(pool, recent, random = Math.random) {
+  const wait = Math.min(5, Math.floor(pool.length / 2)), last = wait ? recent.slice(-wait) : [];
+  const ready = pool.filter(id => !last.includes(id));
+  return ready[Math.floor(random() * ready.length)] ?? null;
+}
+
+/** The same picture as another show: its settings, told as changes to that one. */
+export const asShow = (settings, { effect, params }) => changed(tidy(settings, effect.defaults, {}), { ...effect.defaults, ...params });

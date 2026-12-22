@@ -5,18 +5,23 @@
  * What it is told, each of these when it changes:
  *   config   the string's entry in strings.json
  *   layout   where the LEDs are, or null for the ready-made tree
- *   show     { id, params, start }: what to play, and since when on our clock
+ *   show     { id, effect, params, start, fade_s }: what to play (without
+ *            `effect` the id is one), since when on our clock, and how long the
+ *            old show takes to fade into it. The same start with other
+ *            parameters, or another id, goes on where it is.
+ *   light    { level, over_s }: the overall brightness 0..1, and how soon
  *   session  what the lights gave the supervisor and only one can hold, such as a login
  *   start    the lights lost the picture (a power cut, Wi-Fi): get them ready again
  *   hold     send nothing for now, the lights are not ours
  */
 import { findDrivers } from '../drivers/index.js';
+import { createDimmer } from '../web/app/dimmer.js';
 import { now, sleep, until } from './clock.js';
-import { drawing, load, onEdit, pointsOf } from './effects.js';
+import { drawing, isMeasuring, load, onEdit, pointsOf } from './effects.js';
 import { evenness } from './evenness.js';
 import { goFirst } from './priority.js';
 
-const FADE_S = 3;                 // a switch blends the old show into the new one over this long
+const FADE_S = 3;                 // a switch blends the old show into the new one over this long, if nothing else is said
 const COMPLAIN_S = 60;            // not more often about the same mistake
 const BLACK = [0, 0, 0];
 
@@ -37,12 +42,13 @@ const drivers = await findDrivers();
 let light = null, raw = false, held = false;
 let show = null, draw = null;     // what plays, and its frames by the seconds since its start
 let start = 0, tick = 0;          // the show's start on our clock, and the frame being made
-let leaving = null;               // the show fading out: { draw, from, at }
+let leaving = null;               // the show fading out: { draw, from, at, lasts }
+const dimmer = createDimmer();
 let shown = [];                   // the last picture
 let even = null, complained = -Infinity;
 let painted = 0, paintedAt = 0, reported = 0, reportedAt = now();
 
-const make = ({ id, params }) => (id === null ? () => [] : drawing(id, params, n));
+const make = ({ id, effect = id, params }) => (id === null ? () => [] : drawing(effect, params, n));
 const nameOf = show => show?.id ?? 'lights off';
 const second = () => tick / light.fps;
 /** The frame that is due now. */
@@ -53,7 +59,7 @@ async function openLight(config, session) {
   light?.close();
   light = next;
   // For measuring the LEDs themselves, with the levels pattern.
-  raw = !!config.raw || !light.correct;
+  raw = !!config.raw;
   if (even?.fps !== light.fps) even = evenness(light.fps, line => console.log(line));
   even.begin(nameOf(show));
   if (session !== undefined) light.adopt?.(session);
@@ -71,20 +77,21 @@ function tried(next, at) {
   return drawNext;
 }
 function switchTo(next) {
-  if (show && next.id === show.id && next.start === show.start) { draw = tried(next, second()); show = next; return; }
+  if (show && next.start === show.start && (next.id === null) === (show.id === null)) { draw = tried(next, second()); show = next; return; }
   const drawNext = tried(next, 0);
   // A switch in the middle of a fade: the picture of this moment fades out.
   const picture = shown;
   const old = draw && { draw: leaving ? () => picture : draw, from: second() };
   show = next; draw = drawNext; start = next.start;
   catchUp();
-  leaving = old && { ...old, at: tick };
+  leaving = old && { ...old, at: tick, lasts: next.fade_s || FADE_S };
   even.begin(nameOf(show));
   console.log(show.id === null ? 'lights off' : 'playing ' + show.id);
 }
 async function hear() {
-  const { config, layout, show: next, start: again, hold, edited, session } = news;
+  const { config, layout, show: next, light: brightness, start: again, hold, edited, session } = news;
   news = {};
+  if (brightness) dimmer.set(brightness.level, brightness.over_s, now());
   if (layout !== undefined) await useLayout(layout);
   if (config) await openLight(config, session);
   else if (session !== undefined) light.adopt?.(session);
@@ -100,7 +107,7 @@ async function hear() {
 function picture() {
   let pixels = draw(second());
   if (leaving) {
-    const since = (tick - leaving.at) / light.fps, w = Math.min(1, since / FADE_S), keep = 1 - w * w * (3 - 2 * w);
+    const since = (tick - leaving.at) / light.fps, w = Math.min(1, since / leaving.lasts), keep = 1 - w * w * (3 - 2 * w);
     if (keep <= 0) leaving = null;
     else {
       let old;
@@ -118,7 +125,10 @@ function frameOf(pixels) {
   const frame = new Uint8Array(light.leds * 3);
   for (let i = 0; i < Math.min(light.leds, pixels.length); i++)
     for (let c = 0; c < 3; c++) frame[3 * i + c] = Math.min(255, Math.max(0, Math.round(pixels[i][c])));
-  return raw ? frame : light.correct(frame);
+  // Whoever measures the LEDs or the tree needs them as bright as they are told.
+  if (raw) return frame;
+  const dimmed = isMeasuring(show.id) ? frame : dimmer.dim(frame, now());
+  return light.correct ? light.correct(dimmed) : dimmed;
 }
 
 /** The frame of this tick. A mistake in an effect may be about this moment only:

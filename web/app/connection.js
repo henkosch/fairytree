@@ -5,15 +5,21 @@
  *   can                what this form is able to do; the page hides the rest
  *   watch(tell)        calls tell(state) now and whenever something may have changed
  *   show(id, params)   plays a show; the one that is on takes over new parameters
- *   favourite(id, on), rotate(on)
+ *   lights({ on, brightness, flashing })
+ *   favourite(id, on, group), rotate(on, group)
+ *   saveProfile(profile), saveGroup(group)     without an id a new one; the state then says its id as `saved`
+ *   remove(id)         a profile or a group
+ *   timetable({ on, slots, follow })
  *   layout()           the tree's own layout, null if it has none
  *   saveClip(id, video)
  *
  * The state is the one in docs/architecture.md, and `show.seconds`: for how
- * long the show has been on. It is null while the server does not answer.
+ * long the show has been on. It is null while the server does not answer. The
+ * catalogue knows its profiles by the time it is told. What is refused is an
+ * error, with the server's word for it as `reason`.
  */
-import { remembered } from './storage.js';
-import { shows } from './catalogue.js';
+import { setOwn } from './catalogue.js';
+import { inBrowser } from './in-browser.js';
 
 const POLL_MS = 3000;
 
@@ -34,11 +40,12 @@ function onServer(first) {
 
   function read(state) {
     const since = Date.parse(state.show?.since);
+    setOwn(state);
     return { ...state, show: { id: null, params: {}, ...state.show, seconds: Number.isFinite(since) ? Math.max(0, (Date.now() - ahead - since) / 1000) : 0 } };
   }
   async function ask(path, body) {
     const r = await fetch('api/' + path, body === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-    if (!r.ok) throw new Error(`${path}: ${r.status}`);
+    if (!r.ok) throw Object.assign(new Error(`${path}: ${r.status}`), { reason: await r.json().then(a => a.error, () => '') });
     // The Date header has whole seconds: good enough to notice a clock that is
     // really off, and otherwise the two clocks agree better than that.
     const off = Date.now() - Date.parse(r.headers.get('Date'));
@@ -57,17 +64,21 @@ function onServer(first) {
       if (before === changes) tell(state);      // an answer from before the last change is old news
     } catch (e) { if (++misses === 2) tell(null); }
   }
-  // While a slider is dragged only the latest value is worth sending.
-  let waiting = null, sending = null;
-  async function send() {
-    try {
-      while (waiting) {
-        const body = waiting; waiting = null;
-        await change('show', body);
-        if (waiting) await new Promise(r => setTimeout(r, 100));
-      }
-    } finally { sending = null; }
+  /** While a slider is dragged only the latest value is worth sending. */
+  function latest(path) {
+    let waiting = null, sending = null;
+    async function send() {
+      try {
+        while (waiting) {
+          const body = waiting; waiting = null;
+          await change(path, body);
+          if (waiting) await new Promise(r => setTimeout(r, 100));
+        }
+      } finally { sending = null; }
+    }
+    return body => { waiting = body; return sending ??= send(); };
   }
+  const show = latest('show'), brightness = latest('lights');
   return {
     can: { tree: first.players !== false, setup: true, scan: true, timetable: true, clips: true },
     watch(callback) {
@@ -76,9 +87,14 @@ function onServer(first) {
       document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
       poll();
     },
-    show(id, params = {}) { waiting = { id, params }; return sending ??= send(); },
-    favourite: (id, on) => change('favourite', { id, on }),
-    rotate: on => change('rotate', { on }),
+    show: (id, params = {}) => show({ id, params }),
+    lights: now => (Object.keys(now).join() === 'brightness' ? brightness(now) : change('lights', now)),
+    favourite: (id, on, group) => change('favourite', { id, on, group }),
+    rotate: (on, group) => change('rotate', { on, group }),
+    saveProfile: profile => change('profile', profile),
+    saveGroup: group => change('group', group),
+    remove: id => change('remove', { id }),
+    timetable: now => change('timetable', now),
     async layout() {
       const r = await fetch('api/layout');
       return r.ok ? r.json() : null;
@@ -87,51 +103,5 @@ function onServer(first) {
       const r = await fetch('api/clip?id=' + encodeURIComponent(id), { method: 'POST', body: video });
       if (!r.ok) throw new Error('clip: ' + r.status);
     },
-  };
-}
-
-function inBrowser() {
-  const kept = remembered('magic-fairy-tree-demo', { show: null, favourites: [], rotate: false });
-  const TURN_S = [120, 180];
-  let tell = () => {}, since = Date.now(), timer = 0, next = 0;
-
-  const state = () => ({
-    show: { id: kept.get('show')?.id ?? null, params: kept.get('show')?.params ?? {}, seconds: (Date.now() - since) / 1000 },
-    favourites: kept.get('favourites'), rotate: kept.get('rotate'),
-    next_s: kept.get('rotate') ? Math.max(0, Math.round((next - Date.now()) / 1000)) : null, players: false, strings: [],
-  });
-  const changed = () => { const s = state(); tell(s); return s; };
-  // In rotation every 2-3 minutes another random favourite takes its turn.
-  function turn(wait = 1000 * (TURN_S[0] + Math.random() * (TURN_S[1] - TURN_S[0]))) {
-    clearTimeout(timer);
-    if (!kept.get('rotate')) return;
-    next = Date.now() + wait;
-    timer = setTimeout(() => {
-      const known = shows().map(s => s.id), others = kept.get('favourites').filter(id => known.includes(id) && id !== kept.get('show')?.id);
-      if (others.length) { kept.set({ show: { id: others[Math.floor(Math.random() * others.length)], params: {} } }); since = Date.now(); }
-      turn(); changed();
-    }, wait);
-  }
-  return {
-    can: { tree: false, setup: false, scan: false, timetable: false, clips: false },
-    watch(callback) { tell = callback; turn(); changed(); },
-    async show(id, params = {}) {
-      if (id !== kept.get('show')?.id) { since = Date.now(); turn(); }
-      kept.set({ show: { id, params } });
-      return changed();
-    },
-    async favourite(id, on) {
-      const others = kept.get('favourites').filter(x => x !== id);
-      kept.set({ favourites: on ? [...others, id] : others });
-      return changed();
-    },
-    async rotate(on) {
-      kept.set({ rotate: on });
-      // Starting on something that is not a favourite: switch right away.
-      turn(on && !kept.get('favourites').includes(kept.get('show')?.id) ? 0 : undefined);
-      return changed();
-    },
-    layout: async () => null,
-    async saveClip() { throw new Error('no server'); },
   };
 }

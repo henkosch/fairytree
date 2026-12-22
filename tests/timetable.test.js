@@ -1,0 +1,277 @@
+/* The timetable and the program, on a made-up clock. */
+import assert from 'node:assert/strict';
+import test, { after } from 'node:test';
+import { find, isMeasuring, shows } from '../web/app/catalogue.js';
+import { nextOf, openBook } from '../web/app/book.js';
+import { openProgram } from '../server/program.js';
+import { openShow } from '../server/show.js';
+import { cleanSlots, slotAt } from '../server/timetable.js';
+
+// Budapest: summer time begins on 28 March 2027 at 2:00 and ends on 31 October 2027 at 3:00.
+const zone = process.env.TZ;
+process.env.TZ = 'Europe/Budapest';
+after(() => { if (zone === undefined) delete process.env.TZ; else process.env.TZ = zone; });
+
+const EVERY_DAY = [1, 2, 3, 4, 5, 6, 7], MINUTE = 60e3, HOUR = 60 * MINUTE;
+const at = text => new Date(text).getTime();
+const slot = (id, start, play = null, more = {}) => ({ id, days: EVERY_DAY, start, play, every_min: 3, brightness: 100, ...more });
+const day = cleanSlots([slot('morning', '07:00', { group: 'g-calm' }, { brightness: 60 }), slot('evening', '16:00', { group: 'favourites' }), slot('night', '22:30', { group: 'g-night' }, { brightness: 30, every_min: 20 })]);
+const on = (slots, when) => slotAt(slots, at(when))?.slot.id;
+
+test('a slot lasts until the next one, also over midnight', () => {
+  assert.deepEqual(['06:59', '07:00', '15:59', '16:00', '22:29', '22:30', '23:59'].map(t => on(day, `2026-12-22T${t}`)), ['night', 'morning', 'morning', 'evening', 'evening', 'night', 'night']);
+  assert.equal(on(day, '2026-12-23T00:00'), 'night');
+  const now = slotAt(day, at('2026-12-23T03:00'));
+  assert.deepEqual([new Date(now.at).getHours(), new Date(now.at).getDate(), now.next.slot.id], [22, 22, 'morning']);
+  assert.equal(slotAt([], at('2026-12-22T12:00')), null);
+});
+
+test('days of the week: a single slot lasts a week', () => {
+  const weekend = cleanSlots([slot('party', '18:00', null, { days: [6] }), slot('quiet', '09:00', null, { days: [1, 2, 3, 4, 5] })]);
+  assert.equal(on(weekend, '2026-12-26T17:59'), 'quiet');            // Saturday
+  assert.equal(on(weekend, '2026-12-26T18:00'), 'party');
+  assert.equal(on(weekend, '2026-12-28T08:59'), 'party');            // Monday
+  const once = cleanSlots([slot('only', '12:00', null, { days: [3] })]), now = slotAt(once, at('2026-12-23T11:59'));
+  assert.equal(new Date(now.at).getDate(), 16);
+  assert.equal(new Date(now.next.at).getDate(), 23);
+});
+
+test('summer time begins and ends', () => {
+  const early = cleanSlots([slot('late', '23:00'), slot('gap', '02:30'), slot('early', '06:00')]);
+  // 2:30 does not exist on that night: it comes when the clock shows 3:30.
+  const spring = m => slotAt(early, at('2027-03-28T01:00') + m * MINUTE);
+  assert.deepEqual([spring(0), spring(60), spring(89), spring(90), spring(239), spring(240)].map(s => s.slot.id), ['late', 'late', 'late', 'gap', 'gap', 'early']);
+  // 2:30 comes twice: it starts at the first and does not start again.
+  const autumn = m => slotAt(early, at('2027-10-31T01:00') + m * MINUTE);
+  assert.deepEqual([autumn(89), autumn(90), autumn(125), autumn(150), autumn(359), autumn(360)].map(s => s.slot.id), ['late', 'gap', 'gap', 'gap', 'gap', 'early']);
+  assert.equal(new Set([autumn(90), autumn(125), autumn(150), autumn(200)].map(s => s.at)).size, 1);
+  // The day after, everything is at its usual time.
+  assert.equal(new Date(slotAt(early, at('2027-03-29T07:00')).at).getHours(), 6);
+});
+
+test('slots that make no sense are refused', () => {
+  const good = slot('a', '10:00');
+  for (const bad of [{ days: [] }, { days: [0] }, { days: [8] }, { start: '24:00' }, { start: '7:00' }, { start: 7 }, { play: {} }, { play: 'candles' }, { brightness: 0 }, { every_min: -1 }, { every_min: 1.5 }]) assert.equal(cleanSlots([{ ...good, ...bad }]), null, JSON.stringify(bad));
+  assert.equal(cleanSlots([good, good]), null, 'the same id twice');
+  assert.equal(cleanSlots([null]), null);
+  assert.equal(cleanSlots('x'), null);
+  assert.deepEqual(cleanSlots([slot('b', '12:00'), good]).map(s => s.id), ['a', 'b']);
+});
+
+// ------------------------------------------------------------- the program
+/** A program on a clock that only moves when told. `files` is its data folder. */
+function made(files = {}, when = '2026-12-22T17:00') {
+  const time = { wall: at(when), clock: 1000 };
+  const store = { read: name => structuredClone(files[name] ?? { favourites: { groups: [{ id: 'favourites', shows: ['candles', 'aurora', 'snow', 'galaxy'] }] }, timetable: { slots: [] }, show: null }[name]), write: (name, value) => { files[name] = structuredClone(value); } };
+  const book = openBook({ groups: store.read('favourites'), profiles: [] }, { find, shows, save: () => store.write('favourites', book.kept()) });
+  const show = openShow(store, find);
+  const lights = { percent: 100, allowed: true, glide: 0, brightness: () => lights.percent, flashing: () => lights.allowed, setBrightness(v, s) { lights.percent = v; lights.glide = s; } };
+  const program = openProgram({ store, show, book, lights, find, isMeasuring, wall: () => time.wall, clock: () => time.clock });
+  open.push(program);
+  return {
+    files, time, book, show, lights, program, id: () => show.get().id, by: () => program.state().timetable,
+    in: group => book.group(group).shows.includes(show.get().id),
+    pass(ms) { for (const end = time.wall + ms; time.wall < end;) { const step = Math.min(10e3, end - time.wall); time.wall += step; time.clock += step / 1000; program.tick(); } },
+    goTo(text) { this.pass(at(text) - time.wall); },
+  };
+}
+const open = [];
+after(() => open.forEach(p => p.close()));
+
+test('without a timetable the favourites take turns as ever, and do not repeat the last ones', () => {
+  const tree = made();
+  assert.equal(tree.program.state().rotate, false);
+  tree.pass(HOUR);
+  assert.equal(tree.id(), 'candles');
+  tree.program.setRotation(true);
+  const seen = [];
+  tree.show.onChange(() => seen.push(tree.id()));
+  tree.pass(2 * HOUR);
+  assert.ok(seen.length >= 38 && seen.length <= 62, `${seen.length} in two hours`);
+  seen.forEach((id, i) => assert.ok(!seen.slice(Math.max(0, i - 2), i).includes(id), 'one of the last two again'));
+  const last = tree.id();
+  tree.program.switchOff();
+  tree.pass(HOUR);
+  assert.equal(tree.id(), null, 'off means off');
+  tree.program.switchOn();
+  assert.equal(tree.id(), last);
+  assert.equal(tree.by().by_hand, false);
+});
+
+test('whose turn is next', () => {
+  assert.equal(nextOf([], []), null);
+  assert.equal(nextOf(['a'], ['a']), 'a');
+  assert.equal(nextOf(['a', 'b'], ['b', 'a']), 'b');
+  const ten = [...'abcdefghij'];
+  for (let i = 0; i < 100; i++) assert.ok('fghij'.includes(nextOf(ten, [...'xabcde'])));
+});
+
+test('a day by the timetable: groups, brightness, and soft changes', () => {
+  const tree = made();
+  assert.ok(tree.program.setTimetable({ slots: day }));
+  assert.equal(tree.by().now, 'evening');
+  assert.ok(tree.in('favourites'));
+  tree.goTo('2026-12-22T22:31');
+  assert.deepEqual([tree.by().now, tree.lights.percent, tree.in('g-night'), tree.by().by_hand], ['night', 30, true, false]);
+  assert.equal(tree.show.get().fade_s, 15);
+  const seen = new Set();
+  tree.show.onChange(() => { seen.add(tree.id()); assert.equal(tree.show.get().fade_s, 15, 'softly at night'); });
+  tree.goTo('2026-12-23T06:59');
+  assert.ok(seen.size >= 4, 'night lights take turns');
+  for (const id of seen) assert.ok(tree.book.group('g-night').shows.includes(id));
+  assert.deepEqual([tree.by().next.start, tree.by().next.day], ['07:00', 3]);
+  tree.goTo('2026-12-23T07:01');
+  assert.ok(tree.in('g-calm') && tree.lights.percent === 60);
+});
+
+test('what is chosen by hand stays until the next slot, or until they go back', () => {
+  const tree = made();
+  tree.program.setTimetable({ slots: day });
+  tree.program.pick('storm', {});
+  tree.pass(HOUR);
+  assert.deepEqual([tree.id(), tree.by().by_hand, tree.program.state().rotate], ['storm', true, false]);
+  tree.program.follow();
+  assert.ok(tree.in('favourites') && !tree.by().by_hand && tree.program.state().rotate);
+  tree.lights.setBrightness(50);
+  assert.ok(tree.by().by_hand, 'another brightness, too');
+  tree.program.pick('storm', {});
+  tree.goTo('2026-12-22T22:31');
+  assert.ok(tree.in('g-night') && !tree.by().by_hand && tree.lights.percent === 30);
+  // Another group takes turns by hand.
+  tree.program.setRotation(true, 'g-calm');
+  tree.pass(HOUR);
+  assert.ok(tree.in('g-calm') && tree.by().by_hand);
+  tree.goTo('2026-12-23T07:01');
+  assert.equal(tree.by().by_hand, false);
+});
+
+test('tuning what the timetable shows is not a choice of another', () => {
+  const tree = made();
+  tree.program.setTimetable({ slots: day });
+  tree.program.pick(tree.id(), { seed: 3 });
+  assert.equal(tree.by().by_hand, false);
+  tree.program.pick(tree.id(), { seed: 3 });
+  assert.equal(tree.by().by_hand, true, 'tapping it is');
+});
+
+test('switched off by hand, and on again', () => {
+  const tree = made();
+  tree.program.setTimetable({ slots: day });
+  const id = tree.id();
+  tree.program.switchOff();
+  tree.pass(HOUR);
+  assert.deepEqual([tree.id(), tree.by().by_hand], [null, true]);
+  tree.program.switchOn();
+  assert.deepEqual([tree.id(), tree.by().by_hand], [id, false], 'the timetable goes on');
+  tree.pass(HOUR);
+  assert.ok(tree.in('favourites'));
+  tree.program.switchOff();
+  tree.goTo('2026-12-22T22:31');
+  assert.ok(tree.in('g-night'), 'the next slot switches them on');
+});
+
+test('lights off by the timetable, and somebody who wants them on', () => {
+  const tree = made({}, '2026-12-22T23:00');
+  tree.program.setTimetable({ slots: [slot('dark', '23:30'), slot('show', '08:00', { show: 'aurora' })] });
+  assert.equal(tree.id(), 'aurora');
+  tree.goTo('2026-12-22T23:31');
+  assert.deepEqual([tree.id(), tree.by().by_hand], [null, false]);
+  tree.program.switchOn();
+  tree.pass(5 * MINUTE);
+  assert.deepEqual([tree.id(), tree.by().by_hand], ['aurora', true]);
+  tree.program.follow();
+  assert.equal(tree.id(), null);
+  tree.goTo('2026-12-23T08:00');
+  assert.equal(tree.id(), 'aurora');
+});
+
+test('a restart in the middle of a slot goes on, also with what was chosen by hand', () => {
+  const first = made();
+  first.program.setTimetable({ slots: day });
+  const id = first.id();
+  const second = made(first.files, '2026-12-22T18:00');
+  second.program.tick();
+  assert.deepEqual([second.id(), second.by().by_hand], [id, false]);
+  second.program.pick('storm', {});
+  const third = made(first.files, '2026-12-22T19:00');
+  third.pass(MINUTE);
+  assert.deepEqual([third.id(), third.by().by_hand], ['storm', true]);
+  // Switched off over the change of slots: what is due now is put on.
+  const fourth = made(first.files, '2026-12-23T01:00');
+  fourth.program.tick();
+  assert.ok(fourth.in('g-night') && !fourth.by().by_hand);
+});
+
+test('the clock is corrected', () => {
+  const tree = made({}, '2026-12-22T22:29:50');
+  tree.program.setTimetable({ slots: day });
+  tree.pass(20e3);
+  assert.equal(tree.by().now, 'night');
+  tree.program.pick('storm', {});
+  tree.time.wall -= MINUTE;                          // back over the start
+  tree.pass(30e3);
+  assert.equal(tree.id(), 'storm');
+  tree.time.wall -= 12 * HOUR;                       // it was completely wrong
+  tree.program.tick();
+  assert.ok(tree.in('g-calm'));
+  tree.time.wall += 12 * HOUR + MINUTE;
+  tree.program.tick();
+  assert.ok(tree.in('g-night'));
+});
+
+test('an empty group, a missing one or a show that is gone: something stays on', () => {
+  const tree = made();
+  tree.book.saveGroup({ id: 'favourites', shows: [] });
+  tree.program.setTimetable({ slots: [slot('a', '16:00', { group: 'favourites' }), slot('b', '18:00', { group: 'g-gone' }), slot('c', '19:00'), slot('d', '20:00', { show: 'p-gone' }, { brightness: 70 })] });
+  assert.equal(tree.id(), 'candles');
+  tree.goTo('2026-12-22T18:30');
+  assert.equal(tree.id(), 'candles');
+  tree.goTo('2026-12-22T19:01');
+  assert.equal(tree.id(), null);
+  tree.goTo('2026-12-22T20:01');
+  assert.deepEqual([tree.id(), tree.lights.percent], ['candles', 70]);
+});
+
+test('a changed timetable counts at once, and none leaves everything as it is', () => {
+  const tree = made();
+  tree.program.setTimetable({ slots: day });
+  tree.program.setTimetable({ slots: day.map(s => (s.id === 'evening' ? { ...s, play: { show: 'snow' }, brightness: 80 } : s)) });
+  assert.deepEqual([tree.id(), tree.lights.percent], ['snow', 80]);
+  tree.program.setTimetable({ slots: [...day.filter(s => s.id !== 'evening'), slot('evening', '16:00', { show: 'snow' }, { brightness: 80 })] });
+  tree.program.setTimetable({ on: false });
+  assert.deepEqual([tree.id(), tree.by().now, tree.by().by_hand], ['snow', null, false]);
+  tree.goTo('2026-12-23T12:00');
+  assert.equal(tree.id(), 'snow');
+  tree.program.setTimetable({ on: true });
+  assert.ok(tree.in('g-calm'));
+  assert.equal(tree.program.setTimetable({ slots: [{}] }), false);
+});
+
+test('while somebody films the measuring pattern nothing comes between', () => {
+  const tree = made({}, '2026-12-22T22:20');
+  tree.program.setTimetable({ slots: day });
+  tree.show.set('scan');
+  tree.files.show.since = '';                        // the show's own clock is the real one: pretend it began just now
+  const since = tree.show.get().since;
+  tree.time.wall = at(since) + 5 * MINUTE;
+  for (let i = 0; i < 100; i++) { tree.time.clock += 60; tree.program.tick(); }
+  assert.equal(tree.id(), 'scan');
+  tree.time.wall = at(since) + 2 * HOUR;
+  tree.program.tick();
+  assert.notEqual(tree.id(), 'scan', 'forgotten');
+});
+
+test('nothing that flashes comes by itself when it is not wanted', () => {
+  const tree = made();
+  tree.lights.allowed = false;
+  tree.program.setRotation(true, 'g-party');
+  const seen = new Set();
+  tree.show.onChange(() => seen.add(tree.id()));
+  tree.pass(2 * HOUR);
+  for (const id of seen) assert.ok(!find(id).flashes, id);
+  tree.program.setTimetable({ slots: [slot('x', '00:00', { show: 'disco' })] });
+  assert.notEqual(tree.id(), 'disco');
+  tree.lights.allowed = true; tree.program.pick('disco', {});
+  tree.lights.allowed = false; tree.program.tick();
+  assert.notEqual(tree.id(), 'disco');
+});

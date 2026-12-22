@@ -1,0 +1,33 @@
+/* Who decides whether a show may be played when nothing may flash. Effects are
+ * measured by us (tools/flashing.js), profiles when they are saved, and what
+ * somebody is just tuning before it goes on the tree.
+ */
+import { flashes, isMeasuring } from '../player/effects.js';
+import { log } from './log.js';
+
+const SECONDS = 30, SECONDS_TUNING = 15;
+
+export function openFlashing(book) {
+  let busy = null, lately = {};
+  return {
+    /** Measures the profiles nobody has measured yet, one after the other. */
+    measure() {
+      return busy ??= (async () => {
+        for (let p; (p = book.profiles().find(x => x.flashes === undefined));) {
+          let result = false;
+          try { result = await flashes(p.effect, p.params, SECONDS); } catch (e) { log('not measured:', p.id, e.message); result = true; }
+          book.measured(p, result);
+        }
+      })().catch(e => log('not measured:', e.message)).finally(() => { busy = null; });
+    },
+    /** Resolves to whether `show` (from the catalogue) flashes, tuned with `params`. */
+    async of(show, params) {
+      if (isMeasuring(show.id)) return false;
+      if (show.flashes || !Object.keys(params).length) return show.flashes;
+      const { effect } = show, settings = { ...show.params, ...params }, key = effect.id + JSON.stringify(settings);
+      // A slider asks for the same again and again.
+      if (lately.key !== key) lately = { key, answer: flashes(effect.id, settings, SECONDS_TUNING) };
+      return lately.answer;
+    },
+  };
+}
