@@ -41,6 +41,10 @@ function isVideo(head, size) {
     || first === 0x1a45dfa3 || (word(0, 4) === 'RIFF' && word(8, 11) === 'AVI');
 }
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+/** Each tree has a scan of its own, but the heavy work is one job at a time for
+ * all of them: `inHand` is the job, and all are told when it is over. */
+let inHand = null;
+const waiting = new Set();
 
 const PATTERN = 'scan';
 /** Ends the pattern: what was on before it comes back. */
@@ -69,6 +73,7 @@ export function openScan(store, { show, find, ledsNow, setLayout }) {
   const videos = [];
   let map = null;                       // what the solver found, and { of: the ids of the videos it is from, told: the direction the person told }
   let job = null;                       // { what, id, progress, child }
+  let closed = false;
   let ffmpeg = null, asked = 0;         // whether it is there, and when we looked
   let unsolved = null;                  // the videos no map came out of: { of, why }, 'few' lights read or 'failed'
 
@@ -160,13 +165,14 @@ export function openScan(store, { show, find, ledsNow, setLayout }) {
   function start(what, id, message, done) {
     // Node clears up only when it has to; on a Raspberry Pi with 1 GB it has to early.
     const child = fork(JOB, { execArgv: ['--max-old-space-size=256', '--max-semi-space-size=2'], stdio: ['ignore', 'ignore', 'pipe', 'ipc'], serialization: 'advanced' });
-    const mine = job = { what, id, progress: 0, child }, late = setTimeout(() => child.kill('SIGKILL'), JOB_MS[what]);
+    const mine = inHand = job = { what, id, progress: 0, child }, late = setTimeout(() => child.kill('SIGKILL'), JOB_MS[what]);
     let answer = null, said = '';
     child.stderr.on('data', d => { said = (said + d).slice(-500); });
     child.on('error', e => { said = e.message; });
     child.on('message', m => { if (m.progress) mine.progress = m.progress; else answer = m; });
     child.on('close', () => {
       clearTimeout(late);
+      if (inHand === mine) { inHand = null; for (const next of waiting) if (next !== work) setImmediate(next); }
       if (job !== mine) return;                 // stopped: nobody waits for it
       job = null;
       if (!answer) answer = { failed: 'failed', detail: said.trim().split('\n').at(-1) };
@@ -176,14 +182,14 @@ export function openScan(store, { show, find, ledsNow, setLayout }) {
     });
     child.send(message, () => {});
   }
-  function stopJob() { const { child } = job; job = null; child.once('close', sweep); child.kill('SIGKILL'); setImmediate(work); }
+  function stopJob() { const { child } = job; job = null; child.once('close', () => { sweep(); work(); }); child.kill('SIGKILL'); }
 
   const ready = () => { const leds = ledsNow(); return videos.filter(v => v.state === 'ready' && same(v.leds, leds)); };
   const madeOf = list => list.map(v => v.id).join(' ');
   /** The next thing to do: read a video, or work out the map again from all of them. */
   function work() {
     matchDirection();
-    if (job) return;
+    if (job || inHand || closed) return;
     const next = ffmpeg !== false && videos.find(v => v.state === 'waiting');
     if (next) {
       next.state = 'reading';
@@ -316,7 +322,7 @@ export function openScan(store, { show, find, ledsNow, setLayout }) {
     back() { if (store.has('layout_before')) use(store.read('layout_before')); },
   };
 
-  setImmediate(work);
+  waiting.add(work); setImmediate(work);
   return {
     /** The strings are others now, or in another order. The layout to go back to
      * takes its points along; the videos count the strings as they were. */
@@ -339,6 +345,6 @@ export function openScan(store, { show, find, ledsNow, setLayout }) {
       if (req.method === 'POST' && Object.hasOwn(POST, action)) return jsonBody(req, res, body => { POST[action](body); send(res, 200, state()); });
       send(res, 404, { error: 'unknown' });
     },
-    close() { clearInterval(tidy); if (job) { const { child } = job; job = null; child.kill('SIGKILL'); } },
+    close() { closed = true; waiting.delete(work); clearInterval(tidy); if (job) { const { child } = job; job = null; child.kill('SIGKILL'); } },
   };
 }

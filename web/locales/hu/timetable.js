@@ -24,4 +24,6 @@ export default {
   unfinished: 'Nincs elmentve. Koppints rá a folytatáshoz.',
   remove: 'Törlés',
   sure: 'Biztosan törlöd?',
+
+  copy: 'Másolás innen: {name}',
 };

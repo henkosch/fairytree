@@ -3,9 +3,9 @@
  */
 import { el, button, careful, refill, slider, toggle } from '../dom.js';
 import { find, shows } from '../catalogue.js';
-import { groupName, titleOf } from '../names.js';
+import { groupName, titleOf, treeName } from '../names.js';
 
-export const title = 'timetable.title';
+export const title = 'timetable.title', oneTree = true;
 
 const EVERY_DAY = [1, 2, 3, 4, 5, 6, 7], WORKDAYS = [1, 2, 3, 4, 5], WEEKEND = [6, 7];
 const OFTEN = [0, 3, 10, 30, 60];
@@ -16,14 +16,15 @@ const USUAL = [
   { days: EVERY_DAY, start: '22:00', play: { group: 'g-night' }, every_min: 30, brightness: 40 },
 ];
 
-/** An entry that somebody left without saving it, for going on. */
-let unfinished = null;
+/** An entry that somebody left without saving it, for going on: tree -> entry. */
+const unfinished = {};
 
 export function open(box, { connection, page, t, again }) {
+  const tree = page.state()?.tree ?? '1';
   let edited = null, before = '';        // the entry in the form: a copy, and how it was
   const change = slot => { edited = slot; before = JSON.stringify(slot); draw(); };
   /** Out of the form: what was changed is not lost. */
-  const putAside = () => { if (edited && JSON.stringify(edited) !== before) unfinished = edited; edited = null; };
+  const putAside = () => { if (edited && JSON.stringify(edited) !== before) unfinished[tree] = edited; edited = null; };
   const up = () => { putAside(); draw(); };
   /** It was saved, removed or given up. */
   const done = () => { if (edited) { edited = null; page.up(); } else draw(); };
@@ -45,11 +46,13 @@ export function open(box, { connection, page, t, again }) {
 
   function list({ on, slots, now: current }) {
     const add = button(t('timetable.add'), () => change({ days: EVERY_DAY, start: '18:00', play: { group: 'favourites' }, every_min: 3, brightness: 100 }));
-    const aside = unfinished ? [el('button', { type: 'button', className: 'item slot unfinished', onclick: () => { const slot = unfinished; unfinished = null; before = ''; edited = slots.some(s => s.id === slot.id) ? slot : { ...slot, id: undefined }; draw(); } },
-      el('time', {}, unfinished.start), el('b', {}, what(unfinished.play)), el('span', {}, t('timetable.unfinished')))] : [];
+    const aside = unfinished[tree] ? [el('button', { type: 'button', className: 'item slot unfinished', onclick: () => { const slot = unfinished[tree]; unfinished[tree] = null; before = ''; edited = slots.some(s => s.id === slot.id) ? slot : { ...slot, id: undefined }; draw(); } },
+      el('time', {}, unfinished[tree].start), el('b', {}, what(unfinished[tree].play)), el('span', {}, t('timetable.unfinished')))] : [];
     if (!slots.length) {
       const favourites = groups()[0]?.shows.filter(id => find(id)).length > 1;
-      return box.replaceChildren(el('p', { className: 'lead' }, t('timetable.what')), el('div', { className: 'row' }, button(t('timetable.usual'), () => send({ on: true, slots: USUAL.filter(s => favourites || s.play.group !== 'favourites') }), 'plain main'), add), ...aside, el('p', { className: 'note' }, t(favourites ? 'timetable.usual_note' : 'timetable.usual_calm')), trouble);
+      const { trees = [] } = page.state(), copies = trees.filter(other => other.id !== tree && other.timetable)
+        .map(({ id }) => button(t('timetable.copy', { name: treeName(trees, id) }), () => send({ on: true, copy: id })));
+      return box.replaceChildren(el('p', { className: 'lead' }, t('timetable.what')), el('div', { className: 'row' }, button(t('timetable.usual'), () => send({ on: true, slots: USUAL.filter(s => favourites || s.play.group !== 'favourites') }), 'plain main'), ...copies, add), ...aside, el('p', { className: 'note' }, t(favourites ? 'timetable.usual_note' : 'timetable.usual_calm')), trouble);
     }
     const waits = now().no_time ? [el('p', { className: 'note' }, t('lights.no_time'))] : [];
     refill(box, toggle(t('timetable.on'), on, wanted => send({ on: wanted })), ...waits, el('div', { className: on ? 'rows' : 'rows asleep' }, ...slots.map(s => {
@@ -100,7 +103,7 @@ export function open(box, { connection, page, t, again }) {
         ...(slot.id ? [careful(t('timetable.remove'), t('timetable.sure'), () => send({ remove: slot.id }))] : []))), trouble);
   }
   function draw() { const table = now(); if (!table) return; if (edited) { page.inside(up); form(edited); } else list(table); }
-  if (again && unfinished) { edited = unfinished; unfinished = null; before = ''; }
+  if (again && unfinished[tree]) { edited = unfinished[tree]; unfinished[tree] = null; before = ''; }
   draw();
   let known = '';
   const unlisten = page.listen(() => {

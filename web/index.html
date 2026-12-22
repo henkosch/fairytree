@@ -55,6 +55,7 @@
   </div>
   <header class="title">
     <h1>Magic Fairy Tree</h1>
+    <select id="trees" data-t-label="ui.trees" hidden></select>
     <p id="now" aria-live="polite"></p>
     <p id="elsewhere"></p>
   </header>
@@ -128,6 +129,7 @@
   <section class="tool" id="tool" aria-labelledby="toolTitle" hidden>
     <button class="back" id="toolBack" type="button"><svg aria-hidden="true"><use href="#i-back"/></svg><span data-t="ui.back"></span></button>
     <h2 id="toolTitle" tabindex="-1"></h2>
+    <p class="playing" id="toolTree" hidden></p>
     <div id="toolBox"></div>
   </section>
 </main>

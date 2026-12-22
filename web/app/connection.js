@@ -2,6 +2,9 @@
  * asks the server that runs the lights, the other keeps everything in this
  * browser (the online demo, and working on effects).
  *
+ * A home can have several trees. Then there is one connection for each, made when
+ * somebody looks at it (lookAt), so nothing said about one is taken for another.
+ *
  *   can                what this form is able to do; the page hides the rest
  *   watch(tell)        calls tell(state) now and whenever something may have changed
  *   show(id, params)   plays a show; the one that is on takes over new parameters
@@ -12,13 +15,14 @@
  *   timetable({ on, slots, slot, remove, follow })
  *   layout()           the tree's own layout, null if it has none
  *   saveClip(id, video)
- *   setup              what the setup panel asks; there if can.setup is
+ *   setup              what the setup panel asks, and saveTree, removeTree; there if can.setup is
  *   scan               what the phone scan asks, or null
  *   signOut()
  *
  * The state is the one in docs/architecture.md, and besides:
  *   show.seconds   for how long the show has been on
  *   answers        false while the server does not answer; the rest is then what it last said
+ *   gone           true when this tree was removed
  * The catalogue knows the own shows in it by the time it is told. What the
  * server refuses is an error, with its word for it as `reason`.
  */
@@ -31,12 +35,16 @@ const POLL_MS = 3000;            // pause between two questions
 const PATIENCE_MS = 5000;        // for an answer
 const AGAIN_MS = 1000;           // until the next try without one
 
+/** The address of a request about a tree; without one it is the first. */
+const about = tree => path => 'api/' + path + (tree ? (path.includes('?') ? '&' : '?') + 'tree=' + encodeURIComponent(tree) : '');
+
 /** Finds out which form applies. Files on GitHub Pages have no server behind
- * them, so there is nothing to ask. */
-export async function connect() {
+ * them, so there is nothing to ask. `at` is as for lookAt. */
+export async function connect(at = {}) {
   if (location.hostname.endsWith('.github.io') || new URLSearchParams(location.search).has('demo')) return inBrowser();
   for (let tries = 0; tries < 3; tries++) {
-    try { return onServer((await ask('state')).body); } catch (e) {
+    try { return onServer((await ask(about(at.tree)('state'))).body, at); } catch (e) {
+      if (e.reason === 'unknown tree') { at = { ...at, tree: null }; continue; }      // it was removed meanwhile
       if (e.refused || e instanceof SyntaxError) break;               // somebody else serves these files
       await new Promise(r => setTimeout(r, AGAIN_MS));                // ours is slow, or the Wi-Fi is
     }
@@ -44,18 +52,28 @@ export async function connect() {
   return inBrowser();
 }
 
+/** The same server, with another tree: `tree` is its id. With `all`, what is
+ * chosen goes to all trees; everything else is still about that one. It is over
+ * when `signal` says so, but a choice on its way still arrives. An error if
+ * nobody answers. */
+export const lookAt = async at => onServer((await ask(about(at.tree)('state'))).body, at);
+
 /** One question to the server: { body, late_s }, where late_s is how old the answer is on arrival. */
-async function ask(path, body, patience = PATIENCE_MS) {
+async function ask(address, body, patience = PATIENCE_MS) {
   const post = body !== undefined && { method: 'POST', ...(body instanceof Blob ? { body } : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }) };
-  const from = performance.now(), r = await fetch('api/' + path, { ...post, signal: AbortSignal.timeout(patience) });
+  const from = performance.now(), r = await fetch(address, { ...post, signal: AbortSignal.timeout(patience) });
   // A password was set, or changed: the server has a sign-in page in our place.
   if (r.status === 401) { location.reload(); return new Promise(() => {}); }
-  if (!r.ok) { const answer = await r.json().catch(() => ({})); throw Object.assign(new Error(`${path}: ${r.status}`), { refused: true, status: r.status, reason: answer.error ?? '', answer }); }
+  if (!r.ok) { const answer = await r.json().catch(() => ({})); throw Object.assign(new Error(`${address}: ${r.status}`), { refused: true, status: r.status, reason: answer.error ?? '', answer }); }
   return { body: await r.json(), late_s: (performance.now() - from) / 2000 };
 }
 
-function onServer(first) {
-  const can = { tree: false, setup: first.players !== false, scan: true, timetable: true, clips: true };
+function onServer(first, { tree, all = false, signal }) {
+  const of = about(tree), toAll = path => of(path) + (!all ? '' : tree ? '&all' : '?all');
+  // Without lights of its own the server plays on made-up strings, and the
+  // page is all there is to see. While it starts it does not know them yet.
+  const isReal = ({ players, strings, trees }) => players !== false && (!strings.length || strings.some(s => s.driver !== 'simulated') || (all && !!trees?.some(t => t.real)));
+  const can = { tree: isReal(first), setup: first.players !== false, scan: true, timetable: true, clips: true };
   let tell = () => {}, last = first, answers = true;
 
   // What is on the tree: { id, params, start }. What was chosen here counts at
@@ -73,9 +91,8 @@ function onServer(first) {
     report();
   }
   function report() {
-    // Without lights of its own the server plays on made-up strings, and the
-    // page is all there is to see. While it starts it does not know them yet.
-    can.tree = last.players !== false && (!last.strings.length || last.strings.some(s => s.driver !== 'simulated'));
+    can.tree = isReal(last);
+    if (signal?.aborted) return;
     setOwn({ ...last, effects: ownShows(last.effects, report) });
     tell({ ...last, show: { id: show.id, params: show.params, seconds: performance.now() / 1000 - show.start }, answers });
   }
@@ -90,7 +107,7 @@ function onServer(first) {
     sending = true;
     const choice = waiting, number = ++asked;
     try {
-      const answer = await ask('show', { id: choice.id, params: choice.params });
+      const answer = await ask(toAll('show'), { id: choice.id, params: choice.params });
       if (waiting === choice) { waiting = null; turn++; take(answer, number, turn); }
       choice.done();
     } catch (e) {
@@ -105,7 +122,7 @@ function onServer(first) {
    * newest: a question asked after it may have overtaken it on the way. */
   async function change(path, body) {
     const at = turn;
-    try { const answer = await ask(path, body); take(answer, ++asked, at); return answer.body; } catch (e) { if (!e.refused) silent(); throw e; }
+    try { const answer = await ask((path === 'lights' ? toAll : of)(path), body); take(answer, ++asked, at); return answer.body; } catch (e) { if (!e.refused) silent(); throw e; }
   }
   /** Saving goes by what the tree shows: a choice still on its way comes first. */
   async function save(path, body) { await chosen?.catch(() => {}); return (await change(path, body)).saved; }
@@ -119,10 +136,13 @@ function onServer(first) {
   let timer = 0, polling = false, misses = 0;
   async function poll() {
     clearTimeout(timer);
-    if (polling) return;
+    if (polling || (signal?.aborted && !waiting)) return;
     polling = true;
     const number = ++asked, at = turn;
-    try { take(await ask('state'), number, at); misses = 0; send(); } catch (e) { if (++misses > 1) silent(); }
+    try { take(await ask(of('state')), number, at); misses = 0; send(); } catch (e) {
+      if (e.reason === 'unknown tree') { waiting?.done(); waiting = null; if (!signal?.aborted) tell({ ...last, answers, gone: true }); }
+      if (++misses > 1) silent();
+    }
     polling = false;
     clearTimeout(timer);
     if (!document.hidden) timer = setTimeout(poll, misses ? AGAIN_MS : POLL_MS);
@@ -132,7 +152,7 @@ function onServer(first) {
     can,
     watch(callback) {
       tell = callback; report(); poll();
-      document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); }, { signal });
     },
     show(id, params = {}) {
       turn++;
@@ -153,17 +173,20 @@ function onServer(first) {
     saveGroup: group => save('group', group),
     remove: id => change('remove', { id }),
     timetable: now => change('timetable', now),
-    layout: async () => (await ask('layout')).body,
-    scan: scanRequests,
+    layout: async () => (await ask(of('layout'))).body,
+    scan: scanRequests(of),
     // Sending a video and making it small takes a while.
-    async saveClip(id, video) { await ask('clip?id=' + encodeURIComponent(id), video, 300000); poll(); },
-    async signOut() { await ask('sign-out', {}); location.reload(); },
+    async saveClip(id, video) { await ask(of('clip?id=' + encodeURIComponent(id)), video, 300000); poll(); },
+    async signOut() { await ask(of('sign-out'), {}); location.reload(); },
     setup: {
       // The lights themselves are asked, and some take their time.
-      get: async () => (await ask('setup')).body,
-      search: async address => (await ask('setup/search', address ? { address } : {}, 15000)).body,
-      blink: async string => (await ask('setup/blink', string, 15000)).body,
-      async save(change) { const { body } = await ask('setup', change, 20000); poll(); return body; },
+      get: async () => (await ask(of('setup'))).body,
+      search: async address => (await ask(of('setup/search'), address ? { address } : {}, 15000)).body,
+      blink: async string => (await ask(of('setup/blink'), string, 15000)).body,
+      async save(change) { const { body } = await ask(of('setup'), change, 20000); poll(); return body; },
+      /** Without an id a new one; resolves to its id. */
+      saveTree: async tree => (await change('tree', tree)).saved,
+      removeTree: async id => { await ask(of('tree/remove'), { id }, 15000); poll(); },
     },
   };
 }

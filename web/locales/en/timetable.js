@@ -24,4 +24,5 @@ export default {
   unfinished: 'Not saved yet. Tap it to go on.',
   remove: 'Delete',
   sure: 'Really delete?',
+  copy: 'Copy from: {name}',
 };

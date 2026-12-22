@@ -1,17 +1,19 @@
 /* Setting up the lights: find them, name them and put them in order, and say
  * how they are wound, with the 3D tree following every answer. Nothing changes
- * on the real tree before "Done"; only a string that is asked to blinks.
+ * on the real tree before "Done"; only a string that is asked to blinks. Another
+ * tree is added here too, named and removed; that counts at once.
  */
-import livingRoom from '../../trees/living_room.js';
 import naturalTree, { usualTurns } from '../../trees/natural.js';
 import { strings as treeStrings } from '../../effects/draw.js';
+import { careful } from '../dom.js';
+import { treeName } from '../names.js';
 
-export const title = 'setup.title';
+export const title = 'setup.title', oneTree = true, saysWhich = true;      // it has a field with the tree's name
 
 /** What drivers ask for, as far as we have words for it; the rest is called what the driver calls it. */
 const FIELDS = { address: 'setup.address', leds: 'setup.leds' };
 /** What the server or a driver did not like about a string. */
-const WRONG = { address: 'setup.wrong_address', leds: 'setup.wrong_leds', twice: 'setup.twice' };
+const WRONG = { address: 'setup.wrong_address', leds: 'setup.wrong_leds', twice: 'setup.twice', elsewhere: 'setup.elsewhere' };
 const MOST_TURNS = 30, UNKNOWN_LEDS = 100;
 const TINTS = [[255, 150, 30], [40, 120, 255], [255, 40, 120], [60, 255, 90], [190, 80, 255]];
 
@@ -29,7 +31,7 @@ const WIRE = {
 };
 
 // What was answered so far outlives the panel, until it is saved.
-let draft = null;
+const drafts = {};               // tree -> its answers
 
 export function open(box, { connection, view, page, t }) {
   const el = (tag, props = {}, ...children) => { const e = Object.assign(document.createElement(tag), props); e.append(...children.filter(c => c !== null)); return e; };
@@ -39,6 +41,8 @@ export function open(box, { connection, view, page, t }) {
   const section = (key, ...children) => el('section', {}, el('h3', {}, t(key)), ...children);
   const style = document.head.appendChild(el('link', { rel: 'stylesheet', href: new URL('./setup/setup.css', import.meta.url).href }));
 
+  const mine = page.state()?.tree ?? '1';
+  let draft = drafts[mine] ?? null;
   let drivers = [], closed = false, busy = false;
   let found = null, searching = false, portTaken = false;        // the last search
   let said = '', bad = -1;                                       // what went wrong, and with which string
@@ -64,8 +68,7 @@ export function open(box, { connection, view, page, t }) {
   async function restore() {
     if (!overlay) return;
     overlay = false;
-    const layout = await connection.layout().catch(() => null);
-    view.setLayout(layout || livingRoom);
+    await page.ownTree();
     const { effect, params } = page.current();
     view.play(effect, params, { at: view.seconds() });
   }
@@ -79,8 +82,8 @@ export function open(box, { connection, view, page, t }) {
     if (found && !found.length) helpOpen = true;
     if (!closed) draw();
   }
-  function add({ driver, address, id, leds, name }) {
-    draft.strings.push({ driver, name: '', kind: name || '', guessed: true, ...(address ? { address } : {}), ...(id ? { id } : {}), leds: leds || null });
+  function add({ driver, address, id, leds, name, tree }) {
+    draft.strings.push({ driver, name: '', kind: name || '', guessed: true, ...(tree && { tree, move: true }), ...(address ? { address } : {}), ...(id ? { id } : {}), leds: leds || null });
     said = ''; bad = -1; helpOpen = addOpen = false; draw(); preview();
   }
   async function blink(string) {
@@ -107,13 +110,14 @@ export function open(box, { connection, view, page, t }) {
       el('label', { className: 'setup-field' }, t('setup.name'), name),
       facts(kindOf(string), count(string), string.address),
       string.asked ? ledsField(string, i) : null,
+      string.tree ? el('span', { className: 'note' }, t('setup.moves', { name: nameOf(string.tree) })) : null,
       draft.keep && string.guessed ? el('span', { className: 'note' }, t('setup.not_measured')) : null,
       said && i === bad ? warning : null,
       el('div', { className: 'row' }, string.address ? named('blink' + i, button('setup.blink', () => blink(string))) : null, i ? named('up' + i, move) : null,
         button('setup.remove', () => { draft.strings.splice(i, 1); bad = -1; draw(); preview(); })));
   }
-  const foundRow = f => el('li', {}, el('b', {}, f.name), facts(count(f), f.address),
-    el('div', { className: 'row' }, button('setup.add', () => add(f), 'plain main'), button('setup.blink', () => blink(f))));
+  const foundRow = f => el('li', {}, el('b', {}, f.name), facts(count(f), f.address), f.tree ? el('span', { className: 'note' }, t('setup.on_tree', { name: nameOf(f.tree) })) : null,
+    el('div', { className: 'row' }, button(f.tree ? 'setup.move' : 'setup.add', () => add(f), f.tree ? 'plain' : 'plain main'), button('setup.blink', () => blink(f))));
 
   /** For lights the search does not see: a kind, and what its driver needs to know. Made once, so nothing typed gets lost. */
   function byHand() {
@@ -173,12 +177,29 @@ export function open(box, { connection, view, page, t }) {
     ];
   }
 
+  // ----------------------------------------------------------- several trees
+  const trees = () => page.state()?.trees, nameOf = id => (trees() ? treeName(trees(), id) : '');
+  const change = (what, then = () => {}) => what.then(then, e => { said = t(e.reason === 'too many trees' ? 'setup.tree_most' : 'setup.no_answer'); bad = -1; if (!closed) draw(); });
+  /** Made once, so nothing typed gets lost. */
+  function treeField() {
+    const { tree: id } = page.state(), input = named('tree', el('input', { type: 'text', maxLength: 60, value: trees().find(one => one.id === id).name, placeholder: nameOf(id) }));
+    input.onchange = () => change(connection.setup.saveTree({ id, name: input.value }));
+    return el('label', { className: 'setup-field' }, t('setup.tree_name'), input);
+  }
+  function moreTrees() {
+    const { tree: id } = page.state(), first = !trees() || trees()[0].id === id;
+    return section('setup.more_trees', el('p', { className: 'note' }, t('setup.tree_note')),
+      el('div', { className: 'row' }, named('tree_add', button('setup.tree_add', () => change(connection.setup.saveTree({}), page.look)))),
+      first ? null : el('p', { className: 'note' }, t('setup.tree_keeps', { folder: `trees/${id}` })),
+      first ? null : el('div', { className: 'row' }, careful(t('setup.tree_remove'), t('setup.tree_sure'), () => change(connection.setup.removeTree(id)))));
+  }
+
   // -------------------------------------------------------------------- done
   async function done() {
     const nameless = draft.strings.findIndex(s => !s.leds);
     if (nameless >= 0) return complain(nameless, 'setup.leds_missing');
     busy = true; said = ''; draw();
-    const strings = draft.strings.map(({ kind, asked, guessed, ...string }) => string);
+    const strings = draft.strings.map(({ kind, asked, guessed, tree, ...string }) => string);
     try {
       const now = await connection.setup.save({ revision: draft.revision, strings, ...(strings.length && !draft.keep ? { wound: draft.wound, anew: draft.anew } : {}) });
       draft = null; overlay = true;                     // the new layout goes up
@@ -189,7 +210,9 @@ export function open(box, { connection, view, page, t }) {
     } catch (e) {
       busy = false;
       if (closed) return;
-      const { string, key, now } = e.answer || {};
+      const { string, key, now, tree } = e.answer || {};
+      // Pressed once more it moves: now its owner knows.
+      if (tree) Object.assign(draft.strings[string], { tree, move: true });
       if (now) { begin(now); return complain(-1, 'setup.changed'); }
       if (string >= 0) { draft.strings[string].asked ||= key === 'leds'; return complain(string, WRONG[key] || 'setup.wrong'); }
       complain(-1, 'setup.no_answer');
@@ -211,7 +234,7 @@ export function open(box, { connection, view, page, t }) {
   const warning = el('p', { className: 'setup-warning', hidden: true });
   warning.setAttribute('role', 'status');
 
-  let hand = null, focused = null;
+  let hand = null, field = null, focused = null;
   function draw() {
     // Who is typing or choosing goes on where they are.
     const active = box.contains(document.activeElement) ? document.activeElement : null, selection = active?.type === 'text' ? [active.selectionStart, active.selectionEnd] : null;
@@ -229,7 +252,9 @@ export function open(box, { connection, view, page, t }) {
     const end = button(busy ? 'setup.saving' : 'setup.done', done, 'plain main');
     end.disabled = busy;
 
-    box.replaceChildren(
+    if (trees()) field ??= treeField();
+
+    box.replaceChildren(field ?? '',
       section('setup.lights',
         said === t('setup.changed') ? warning : null,
         el('p', { className: 'note' }, t(draft.strings.length ? 'setup.lights_note' : 'setup.lights_none')),
@@ -241,7 +266,7 @@ export function open(box, { connection, view, page, t }) {
       draft.strings.length ? section('setup.wound', ...(draft.keep
         ? [el('p', { className: 'note' }, t('setup.measured')), el('div', { className: 'row' }, button('setup.wind_again', () => { draft.keep = false; draft.anew = true; draw(); preview(); }))]
         : winding())) : '',
-      said === t('setup.changed') || draft.strings[bad] ? '' : warning, draft.strings.length || draft.had ? el('div', { className: 'setup-end' }, end) : '');
+      said === t('setup.changed') || draft.strings[bad] ? '' : warning, draft.strings.length || draft.had ? el('div', { className: 'setup-end' }, end) : '', draft.had || trees() ? moreTrees() : '');
     const again = focused && box.querySelector(`[data-key="${focused}"]`);
     if (again) { again.focus({ preventScroll: true }); if (selection) again.setSelectionRange(...selection); }
   }
@@ -262,5 +287,5 @@ export function open(box, { connection, view, page, t }) {
       if (!draft.strings.length) search();
     } catch (e) { if (!closed) { warning.textContent = t('setup.no_answer'); warning.hidden = false; box.append(warning); } }
   })();
-  return () => { closed = true; clearTimeout(timer); unwatch(); restore(); style.remove(); };
+  return () => { closed = true; drafts[mine] = draft; clearTimeout(timer); unwatch(); restore(); style.remove(); };
 }

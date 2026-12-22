@@ -78,4 +78,10 @@ export default {
   offer: 'Ez egy szimulált fa. Ha van vezérelhető fényfüzéred, beállíthatod itt.',
   offer_yes: 'Füzérek beállítása',
   offer_later: 'Később',
+
+  trees: 'Melyik fa',
+  tree_n: '{n}. fa',
+  tree_failed: 'Nem sikerült megnyitni: {names}. Az okát a program naplójában találod.',
+  all_trees: 'Minden fa',
+  pictured: 'A képen: {name}',
 };

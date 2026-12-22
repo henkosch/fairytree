@@ -68,4 +68,18 @@ export default {
   wrong_leds: 'Ennél a típusnál ez az égőszám nem lehetséges. Ellenőrizd a számot.',
   not_measured: 'Ez a füzér még nincs felmérve, ezért a helye csak becslés. Egy új felmérés pontosítja.',
   changed: 'Közben valaki más módosította a füzéreket. Ez a jelenlegi állapot; ha szükséges, módosítsd újra.',
+
+
+  more_trees: 'Több karácsonyfa',
+  tree_note: 'Minden fának saját füzérei, saját effektje és saját időzítése van. A kedvencek, a csoportok és a saját effektek közösek.',
+  tree_add: 'Új fa hozzáadása',
+  tree_most: 'A program ennél több fát nem tud kezelni.',
+  tree_name: 'A fa neve',
+  tree_keeps: 'Ha törlöd ezt a fát, a füzérei visszatérnek a saját üzemmódjukra. A beállításai megmaradnak a program adatmappájában, itt: {folder}.',
+  tree_remove: 'A fa törlése',
+  tree_sure: 'Biztosan törlöd?',
+  on_tree: 'Most egy másik fán van: {name}',
+  move: 'Áthelyezem ide',
+  moves: 'A „Mentés és indítás” gombbal átkerül ide innen: {name}',
+  elsewhere: 'Ez a füzér egy másik fán van. Ha már ezen a fán van, nyomd meg még egyszer a „Mentés és indítás” gombot.',
 };
