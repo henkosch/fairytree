@@ -10,14 +10,14 @@
  * It starts a server of its own that touches no lights. TREE_URL names a
  * running one instead, CHROME the place of Chrome.
  */
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { shows } from '../web/app/catalogue.js';
 
 const PLACES = ['C:/Program Files/Google/Chrome/Application/chrome.exe', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome', '/usr/bin/chromium'];
-const CHROME = process.env.CHROME || PLACES.find(place => fs.existsSync(place)) || 'chrome';
+const CHROME = process.env.CHROME || PLACES.find(place => fs.existsSync(place)) || '(nowhere)';
 const CLIPS = path.join(import.meta.dirname, '..', 'web', 'clips');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
@@ -28,6 +28,10 @@ if (!jobs.length || unknown.length) {
   console.error(unknown.length ? 'unknown: ' + unknown.join(', ') : 'every effect has its clip');
   process.exit(unknown.length ? 2 : 0);
 }
+
+const stop = why => { console.error(why); process.exit(1); };
+if (!process.env.TREE_URL && spawnSync(process.env.FFMPEG || 'ffmpeg', ['-version']).error) stop('ffmpeg is needed for the videos: install it, or name its place in FFMPEG');
+if (!fs.existsSync(CHROME)) stop('Chrome is needed for the videos: install it, or name its place in CHROME');
 
 const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'tree-clips-'));
 let server = null;
@@ -71,7 +75,9 @@ try {
   for (let i = 0; i < 60 && !(await run('!!window.recordClip')); i++) await sleep(500);
   for (const job of jobs) {
     const [id, from] = job.split('@');
-    console.log(id, await run(`recordClip('${id}', ${parseFloat(from) || 4}, 7)`));
+    const said = await run(`recordClip('${id}', ${parseFloat(from) || 4}, 7)`);
+    console.log(id, said);
+    if (said !== 'ok') process.exitCode = 1;
   }
   ws.close();
 } finally {

@@ -83,9 +83,9 @@ const page = {
  * except while it stands still or is filmed. A visit always starts with
  * something to see, also when only here, or when the lights are off. */
 function follow(now) {
-  const before = state?.show.id ?? null; state = now;
+  const first = !state, before = state?.show.id ?? null; state = now;
   const { id, params, seconds } = state.show, show = id === null ? { effect: DARK } : find(id);
-  if (here.id === null && id === null) setHere(FIRST, {}, { at: 0 });
+  if (first && here.id === null && id === null) setHere(FIRST, {}, { at: 0 });
   else if (show && !view.paused && !filming && (inStep() || here.id === null) && !(id === null && before === null)) {
     const theirs = tidy(params, show.effect.defaults);
     if (id !== here.id || !same(theirs, here.params)) setHere(id, theirs, { at: seconds });
@@ -133,6 +133,7 @@ function write() {
   i18n.fill(document);
   for (const b of $('languages').children) b.setAttribute('aria-pressed', b.lang === i18n.current());
   cards.write();
+  $('filmedText').textContent = filmSays();
   redraw();
 }
 
@@ -203,32 +204,35 @@ function playTogether(on) {
 
 // Seven seconds of what plays, filmed right here, from where the cards' videos are.
 const FILM_S = 7;
+let filmSays = () => '';         // the note beside it, in whatever language is chosen meanwhile
+const sayFilm = text => { filmSays = text; $('filmedText').textContent = text(); };
 /** A show's own video on the server, if it can keep one: only of profiles and recipes, as they are saved. */
 const isOwn = show => show.effect.id !== show.id && !Object.keys(show.params).length;
 async function makeFilm() {
   if (filming) return filming.abort();
   const box = $('filmed'), show = here, name = titleOf(show.id);
   box.hidden = false; $('filmFile').hidden = $('filmVideo').hidden = true;
-  if (!canFilm(view.canvas)) { $('filmedText').textContent = t('ui.film_cannot'); return; }
-  const mine = filming = new AbortController(), stop = () => mine.abort();
+  if (!canFilm(view.canvas)) { return sayFilm(() => t('ui.film_cannot')); }
+  const mine = filming = new AbortController(), stop = () => mine.abort(), stopped = new Promise(r => mine.signal.addEventListener('abort', r));
   document.addEventListener('visibilitychange', stop);         // a page out of sight draws nothing
   view.pause(false); view.film(true); document.body.classList.add('filming');
-  $('filmedText').textContent = t('ui.filming', { n: FILM_S }); redraw();
+  sayFilm(() => t('ui.filming', { n: FILM_S })); redraw();
   let made = null;
-  try { await view.ready(); made = await film(view.canvas, FILM_S, mine.signal); } catch (e) { /* said below */ }
+  try { await Promise.race([view.ready(), stopped]); made = await film(view.canvas, FILM_S, mine.signal); } catch (e) { /* said below */ }
   document.removeEventListener('visibilitychange', stop);
   view.film(false); document.body.classList.remove('filming'); filming = null;
   redraw();
-  if (!made) { box.hidden = mine.signal.aborted; $('filmedText').textContent = t('ui.film_cannot'); return; }
+  if (!made) { box.hidden = mine.signal.aborted; return sayFilm(() => t('ui.film_cannot')); }
 
   URL.revokeObjectURL($('filmVideo').src);
   $('filmVideo').src = $('filmFile').href = URL.createObjectURL(made.video);
   $('filmFile').download = `${name}.${made.ending}`;
   $('filmFile').hidden = $('filmVideo').hidden = false;
-  $('filmedText').textContent = t('ui.filmed');
+  sayFilm(() => t('ui.filmed'));
   if (!connection.can.clips || !isOwn(show)) return;
-  $('filmedText').textContent = t('ui.film_sending');
-  try { await connection.saveClip(show.id, made.video); $('filmedText').textContent = t('ui.film_kept', { title: name }); } catch (e) { $('filmedText').textContent = t('ui.film_not_kept'); }
+  sayFilm(() => t('ui.film_sending'));
+  try { await connection.saveClip(show.id, made.video); sayFilm(() => t('ui.film_kept', { title: name })); }
+  catch (e) { sayFilm(() => t(e.status === 501 ? 'ui.film_no_ffmpeg' : 'ui.film_not_kept')); }
 }
 /** Where a show's video is: the built-in effects bring theirs, the server keeps those of the owner's shows. */
 function clipOf(id) {
