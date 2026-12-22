@@ -2,7 +2,7 @@
  * stand after the effect they come from, own recipes come first. What has no video is drawn.
  */
 import { drawing } from './drawn.js';
-import { titleOf } from './names.js';
+import { spoken, titleOf } from './names.js';
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -78,7 +78,7 @@ export function createCards(box, { act, clipOf, t }) {
     seen.unobserve(shot); drawn?.seen(false);
     card.remove(); cards.delete(id);
   }
-  const alike = (a, b) => a.name === b.name && a.flashes === b.flashes && JSON.stringify(a.params) === JSON.stringify(b.params);
+  const alike = (a, b) => a.name === b.name && a.flashes === b.flashes && JSON.stringify([a.params, a.titles, a.stories]) === JSON.stringify([b.params, b.titles, b.stories]) && a.effect === b.effect;
   /** Own shows come, go and change; the other cards stay as they are. */
   function sync(shows) {
     const wanted = new Map(shows.map(s => [s.id, s]));
@@ -111,7 +111,7 @@ export function createCards(box, { act, clipOf, t }) {
   function label(id) {
     const { show, name, story, flash, star } = cards.get(id), { effect } = show, title = titleOf(id), of = effect.id;
     name.textContent = title;
-    story.textContent = show.name && effect.defaults.recipe ? t('ui.own_effect') : show.name ? t('profiles.from', { title: titleOf(of) }) : t(`effects.${of}.story`);
+    story.textContent = show.titles ? spoken(show.stories) ?? t('ui.own_code') : show.name && effect.defaults.recipe ? t('ui.own_effect') : show.name ? t('profiles.from', { title: titleOf(of) }) : t(`effects.${of}.story`);
     flash.textContent = show.flashes ? t('ui.flashes') : '';
     star.setAttribute('aria-label', t('ui.favourite', { title }));
   }

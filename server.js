@@ -21,6 +21,7 @@ import { openFlashing } from './server/flashing.js';
 import { HEADERS, refusal } from './server/guard.js';
 import { failed, send, sendFile, jsonBody } from './server/http.js';
 import { isBrightness, openLights } from './server/lights.js';
+import { openOwnEffects } from './server/own-effects.js';
 import { hide, log, recentLog } from './server/log.js';
 import { openProgram } from './server/program.js';
 import { openScan } from './server/scan.js';
@@ -43,16 +44,23 @@ if (!options.data) takeOver(store, HERE);
 
 goFirst();
 await load();
+const written = openOwnEffects({ store, program: VERSION, layout: () => store.read('layout'), changed(id) {
+  catalogue();
+  // What plays is drawn by the new one from now on, or by something else if it is gone.
+  if (show.get().id !== null && !find(show.get().id)) program.replace();
+  else if (show.playing()?.effect === id) show.renewed();
+} });
 const own = { profiles: store.read('profiles'), recipes: store.read('recipes') };
-setOwn(own);
+setOwn({ ...own, effects: written.shows() });
 const book = openBook({ groups: store.read('favourites'), ...own }, { find, shows, save(what) {
   if (what === 'groups') return store.write('favourites', book.kept());
-  setOwn({ profiles: book.profiles(), recipes: book.recipes() });
+  catalogue();
   store.write(what, book[what]());
 } });
-const show = openShow(store, find);
+function catalogue() { setOwn({ profiles: book.profiles(), recipes: book.recipes(), effects: written.shows() }); }
+const show = openShow(store, find, written.code);
 const lights = openLights(store);
-const flashing = openFlashing(book);
+const flashing = openFlashing(book, written);
 const program = openProgram({ store, show, book, lights, find, isMeasuring });
 
 /** Until lights are set up, a simulated string for each one in the layout. */
@@ -65,14 +73,14 @@ keepPrivate();
 let tree = null;
 const state = () => ({
   version: VERSION, show: show.get(), shown_s: show.seconds(), brightness: lights.brightness(), flashing: lights.flashing(),
-  favourites: book.group().shows, groups: book.groups(), profiles: book.profiles(), recipes: book.recipes(), ...program.state(), players: PLAYERS, password: !!store.read('settings').password,
+  favourites: book.group().shows, groups: book.groups(), profiles: book.profiles(), recipes: book.recipes(), ...written.state(), ...program.state(), players: PLAYERS, password: !!store.read('settings').password,
   strings: tree ? tree.state() : [], clips: ownClips(),
 });
 
 const scan = openScan(store, layout => { store.write('layout', layout); tree?.setLayout(layout); });
 
-/** Profiles and recipes: shows of the owner's own, whose clips stay in the data folder. */
-const ownIds = () => [...book.profiles(), ...book.recipes()].map(x => x.id);
+/** Shows of the owner's own, whose clips stay in the data folder. */
+const ownIds = () => [...book.profiles(), ...book.recipes(), ...written.shows()].map(x => x.id);
 const isOwn = id => ownIds().includes(id);
 /** Which of them have a clip. */
 const ownClips = () => { const ids = ownIds(); return ids.length ? clipsOf(ids, store.folder('clips')) : {}; };
@@ -195,7 +203,7 @@ async function answer(req, res) {
   if (file === '/sign-in' && req.method === 'POST') return signIn(req, res, settings.password);
   if (!isSignedIn(req, settings.password)) {
     // The files that come with the program are no secret; everything else is.
-    const shipped = /\.(js|css|svg|png|jpg|mp4|woff2)$/.test(file) && !file.startsWith('/own-clips/');
+    const shipped = /\.(js|css|svg|png|jpg|mp4|woff2)$/.test(file) && !/^\/own-(clips|effects)\//.test(file);
     if (!shipped) return /^\/[^/]*$/.test(file) ? signInPage(req, res) : send(res, 401, { error: 'sign in first' });
   }
   if (file === '/sign-in') { res.writeHead(303, { Location: './' }); return res.end(); }
@@ -209,6 +217,8 @@ async function answer(req, res) {
   // Our files have plain names only: nothing here leads out of the folder.
   if (!/^(\/[\w-][\w.-]*)*\/?$/.test(file)) return send(res, 404, 'not found', 'text/plain');
   if (file.startsWith('/own-clips/')) return sendFile(req, res, path.join(store.folder('clips'), file.slice(11)));
+  const [, version, name] = /^\/own-effects\/(\w+)\/([\w-]+\.js)$/.exec(file) || [];
+  if (name) { const text = written.text(version, name); return text === undefined ? send(res, 404, 'not found', 'text/plain') : send(res, 200, text, 'text/javascript; charset=utf-8'); }
   return sendFile(req, res, path.join(WEB, file === '/' ? 'index.html' : file));
 }
 
@@ -247,7 +257,7 @@ let ending = false;
 for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(signal, async () => {
   if (ending) return;
   ending = true;
-  program.close(); show.close(); lights.close();
+  written.close(); program.close(); show.close(); lights.close();
   await tree?.close();
   process.exit(0);
 });

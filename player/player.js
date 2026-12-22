@@ -7,7 +7,8 @@
  *   layout   where the LEDs are, or null for the ready-made tree
  *   show     { id, effect, params, start, fade_s }: what to play (without
  *            `effect` the id is one), since when on our clock, and how long the
- *            old show takes to fade into it. The same start with other
+ *            old show takes to fade into it; `code` is the text of an effect
+ *            somebody wrote (loadOwn in effects.js). The same start with other
  *            parameters, or another id, goes on where it is.
  *   light    { level, over_s }: the overall brightness 0..1, and how soon
  *   session  what the lights gave the supervisor and only one can hold, such as a login
@@ -17,7 +18,7 @@
 import { findDrivers } from '../drivers/index.js';
 import { createDimmer } from '../web/app/dimmer.js';
 import { now, sleep, until } from './clock.js';
-import { drawing, isMeasuring, load, onEdit, pointsOf } from './effects.js';
+import { drawing, isMeasuring, load, loadOwn, onEdit, pointsOf } from './effects.js';
 import { evenness } from './evenness.js';
 import { goFirst } from './priority.js';
 
@@ -96,6 +97,8 @@ async function hear() {
   if (config) await openLight(config, session);
   else if (session !== undefined) light.adopt?.(session);
   try {
+    const code = (next || show)?.code;
+    if (code) await loadOwn(code);
     if (next) switchTo(next);
     else if (show && (edited || layout !== undefined)) { draw = tried(show, second()); console.log('reloaded', show.id); }
   } catch (e) { console.log('cannot play', (next || show).id + ':', e.message); }

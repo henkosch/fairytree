@@ -7,9 +7,9 @@ import test from 'node:test';
 
 const ROOT = path.join(import.meta.dirname, '..');
 /** For those who write code; English is enough. */
-const FOR_PROGRAMMERS = ['CHANGELOG.md', 'AGENTS.md', 'CLAUDE.md', 'docs/architecture.md', 'docs/drivers.md', 'docs/effects.md'];
+const FOR_PROGRAMMERS = ['CHANGELOG.md', 'AGENTS.md', 'CLAUDE.md', 'docs/architecture.md', 'docs/drivers.md'];
 /** Linked already, written on branches that are not here yet. Empty by the release. */
-const COMING = ['docs/install.md', 'docs/install.hu.md', 'docs/scanning.md', 'docs/scanning.hu.md', 'docs/effects.md'];
+const COMING = ['docs/install.md', 'docs/install.hu.md', 'docs/scanning.md', 'docs/scanning.hu.md'];
 
 const documents = ['', 'docs'].flatMap(dir => fs.readdirSync(path.join(ROOT, dir)).filter(f => f.endsWith('.md')).map(f => (dir ? dir + '/' : '') + f));
 const read = file => fs.readFileSync(path.join(ROOT, file), 'utf8').replace(/^(```|~~~)[^]*?^\1/gm, '').replace(/^(?: {4}|\t).*$/gm, '');

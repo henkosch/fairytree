@@ -15,6 +15,7 @@ const EMPTY = {
   favourites: { groups: [], rotate: false },
   profiles: [],
   recipes: [],
+  own_effects: {},
   timetable: { on: true, slots: [] },
   settings: {},
   show: null,
@@ -73,6 +74,8 @@ export function openStore(folder) {
     read,
     write,
     has: name => fs.existsSync(place(name)),
+    /** Where a folder inside is, whether there is one or not. */
+    place: name => path.join(folder, name),
     /** A folder inside, for videos and other large things; made when first asked for. */
     folder(name) { const dir = path.join(folder, name); fs.mkdirSync(dir, { recursive: true }); return dir; },
   };

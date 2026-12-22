@@ -26,7 +26,7 @@ Az oldal összes szövege a `web/locales` mappában van, nyelvenként külön. �
 Mást nem kell telepíteni, a program nem használ csomagokat. A `--no-players` kapcsolóval csak az oldalt mutatja, és egyetlen füzérhez sem nyúl.
 
 - [A kód térképe](docs/architecture.md) leírja, mi hol van, és miben egyeztek meg egymással a részek.
-- Új füzérhez a [drivers.md](docs/drivers.md), új effekthez az [effects.md](docs/effects.md) segít. A programozóknak szóló leírások angolul vannak.
+- Új füzérhez a [drivers.md](docs/drivers.md), új effekthez, és ha MI-vel dolgozol, az [AGENTS.md](AGENTS.md) segít. A programozóknak szóló leírások angolul vannak.
 - Nagyobb munka előtt nyiss egy issue-t, hogy ketten ne csináljátok ugyanazt.
 - Legyen egyszerű és olvasható. A megjegyzések azt mondják el, miért van valami úgy, érthető angolsággal. Csomagokat ne használj.
 - Az `npm test` legyen zöld. Nem kell hozzá sem füzér, sem internet.
