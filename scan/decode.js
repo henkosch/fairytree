@@ -1,54 +1,178 @@
 /* Reads a phone video of the scan pattern: finds the LEDs in the picture
  * and the number each one blinks.
  *
- *   node scan/decode.js VIDEO [OUT.json]
+ *   node scan/decode.js VIDEO LEDS [OUT.json]       LEDS: on all strings together
  *
- * Result: { width, height, cycles, points: [{ id, u, v, strength, sure }] },
- * u and v in pixels of the decoded picture (its long side is SIZE pixels).
+ * Result: { leds, width, height, cycles, points, maybe, shake, lost, room }
+ *   width, height   the analysed picture; its long side is SIZE pixels
+ *   cycles  how many times the pattern went through
+ *   points  [{ id, u, v }]: the LEDs read, and where they are in the picture
+ *   maybe   [{ u, v, ids }]: lights whose number is not clear, and what it could be
+ *   shake   how far the picture usually moves from one frame to the next, in pixels
+ *   lost    the part of the frames that did not match the others: too blurred, or turned away
+ *   room    how bright the room is while the pattern is dark, 0 to 255
+ *
+ * Nobody holds a phone quite still. So every frame is first laid over a
+ * reference picture, by the lights themselves: those lit in a frame are always
+ * some of those in the reference.
  */
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
-import path from 'node:path';
-import { SCAN, SCAN_BITS, SCAN_SLOTS, scanCodes } from '../web/effects/tools/scan.js';
+import { SCAN, codeFor } from '../web/effects/tools/scan.js';
+import { ffmpeg } from './ffmpeg.js';
 
 const SIZE = 960;            // long side of the analysed picture
+const FPS = 30;
+const MOST_CYCLES = 4;       // more only costs time and memory: a frame is half a megabyte
 const MARGIN = 0.25;         // how much better the best number must fit than the next
 const RING = 5;              // pixels: the neighbourhood whose glow is taken away
-const FPS = 30;
-// ffmpeg from the FFMPEG environment variable, else from the PATH.
-const FFMPEG = process.env.FFMPEG || 'ffmpeg';
+const mod = (a, n) => ((a % n) + n) % n;
+
+/** What went wrong, as a word the page has a text for. */
+export class ScanError extends Error {
+  constructor(word, detail = '') { super(word + (detail && ': ' + detail)); this.word = word; }
+}
 
 /** Grey frames of the video at FPS, the long side SIZE pixels. */
-function readFrames(file) {
+function readFrames(file, seconds, progress) {
+  // Only what is in the file itself: a video may name others to fetch.
   return new Promise((resolve, reject) => {
     const scale = `scale='if(gt(iw,ih),${SIZE},-2)':'if(gt(iw,ih),-2,${SIZE})'`;
-    const ff = spawn(FFMPEG, ['-v', 'error', '-i', file, '-vf', `fps=${FPS},${scale},format=gray`, '-f', 'image2pipe', '-vcodec', 'pgm', 'pipe:1']);
+    const ff = spawn(ffmpeg(), ['-v', 'error', '-nostdin', '-protocol_whitelist', 'file,pipe', '-threads', '2', '-i', file, '-t', String(seconds), '-an', '-vf', `fps=${FPS},${scale},format=gray`,
+      '-f', 'image2pipe', '-vcodec', 'pgm', 'pipe:1'], { windowsHide: true });
     const frames = [];
-    let buf = Buffer.alloc(0), width = 0, height = 0, err = '';
-    ff.stderr.on('data', d => { err += d; });
+    let parts = [], have = 0, width = 0, height = 0, need = 0, err = '';
+    ff.stderr.on('data', d => { err = (err + d).slice(-2000); });
     ff.stdout.on('data', chunk => {
-      buf = buf.length ? Buffer.concat([buf, chunk]) : chunk;
+      parts.push(chunk); have += chunk.length;
+      if (have < need) return;
+      let buf = Buffer.concat(parts);
       for (;;) {
         // A PGM frame: "P5\n<w> <h>\n255\n" and then w*h bytes.
         const m = /^P5\s+(\d+)\s+(\d+)\s+255\s/.exec(buf.subarray(0, 40).toString('latin1'));
-        if (!m) break;
-        width = +m[1]; height = +m[2];
-        const size = m[0].length + width * height;
-        if (buf.length < size) break;
-        frames.push(new Uint8Array(buf.subarray(m[0].length, size)));
-        buf = buf.subarray(size);
+        if (!m) { need = 0; break; }
+        width = +m[1]; height = +m[2]; need = m[0].length + width * height;
+        if (buf.length < need) break;
+        frames.push(new Uint8Array(buf.subarray(m[0].length, need)));
+        buf = buf.subarray(need);
+        if (frames.length % FPS === 0) progress(frames.length / FPS / seconds);
       }
+      parts = [buf]; have = buf.length;
     });
-    ff.on('error', reject);
-    ff.on('close', code => (code === 0 && frames.length ? resolve({ frames, width, height }) : reject(new Error('ffmpeg: ' + (err || code)))));
+    ff.on('error', e => reject(new ScanError(e.code === 'ENOENT' ? 'no_ffmpeg' : 'no_video', e.message)));
+    ff.on('close', () => (frames.length ? resolve({ frames, width, height }) : reject(new ScanError('no_video', err.trim()))));
   });
 }
 
+// ----------------------------------------------------------------- the lights
+/** Bright, sharp local peaks of a picture: how much each one stands out from the ring around it. */
+function peaksOf(img, width, height, least) {
+  const found = [], M = RING + 2;
+  for (let y = M; y < height - M; y++)
+    for (let x = M, i = y * width + M; x < width - M; x++, i++) {
+      const v = img[i];
+      if (v < least || v < img[i - 1] || v <= img[i + 1] || v < img[i - width] || v <= img[i + width]) continue;
+      if (v < img[i - width - 1] || v < img[i - width + 1] || v <= img[i + width - 1] || v <= img[i + width + 1]) continue;
+      const ring = (img[i - RING] + img[i + RING] + img[i - RING * width] + img[i + RING * width]
+        + img[i - 4 - 4 * width] + img[i + 4 - 4 * width] + img[i - 4 + 4 * width] + img[i + 4 + 4 * width]) / 8;
+      if (v - ring < least) continue;
+      let sw = 0, sx = 0, sy = 0;
+      for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+        const w = Math.max(0, img[i + dy * width + dx] - ring);
+        sw += w; sx += w * dx; sy += w * dy;
+      }
+      found.push({ x, y, u: x + sx / sw, v: y + sy / sw, out: v - ring, ring });
+    }
+  return found;
+}
+/** The brightest `most` of the peaks, none nearer to a brighter one than `apart` pixels. */
+function brightest(peaks, most, apart = 3) {
+  const taken = new Set(), kept = [], cell = (x, y) => Math.floor(x / apart) * 4096 + Math.floor(y / apart);
+  for (const p of [...peaks].sort((a, b) => b.out - a.out)) {
+    let near = false;
+    for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) near ||= taken.has(cell(p.u + dx * apart, p.v + dy * apart));
+    if (near) continue;
+    taken.add(cell(p.u, p.v)); kept.push(p);
+    if (kept.length === most) break;
+  }
+  return kept;
+}
+
+// ----------------------------------------------------------------- the motion
+// Where a point of the reference is in a frame: turned and scaled by (a, b), moved by (dx, dy).
+const STILL = { a: 1, b: 0, dx: 0, dy: 0 };
+const place = (m, u, v) => [m.a * u - m.b * v + m.dx, m.b * u + m.a * v + m.dy];
+
+/** The peaks of a reference picture, quickly found around a place. */
+function lookup(peaks) {
+  const CELL = 16, cells = new Map(), key = (x, y) => Math.floor(x / CELL) * 4096 + Math.floor(y / CELL);
+  for (const p of peaks) { const k = key(p.u, p.v); if (!cells.has(k)) cells.set(k, []); cells.get(k).push(p); }
+  return function* near(u, v) {
+    for (let dx = -CELL; dx <= CELL; dx += CELL) for (let dy = -CELL; dy <= CELL; dy += CELL) yield* cells.get(key(u + dx, v + dy)) || [];
+  };
+}
+/** How a frame moved against the reference, starting from a guess; null if they do not match. */
+function motion(near, peaks, guess) {
+  if (peaks.length < 8) return null;
+  // Back into the reference with the guess; then the shift most pairs agree on.
+  const back = m => { const d = m.a * m.a + m.b * m.b; return p => { const x = p.u - m.dx, y = p.v - m.dy; return [(m.a * x + m.b * y) / d, (m.a * y - m.b * x) / d]; }; };
+  const REACH = 15, W = 2 * REACH + 1, votes = new Float32Array(W * W);
+  const to = back(guess);
+  for (const p of peaks) {
+    const [u, v] = to(p);
+    for (const r of near(u, v)) {
+      const dx = Math.round(u - r.u) + REACH, dy = Math.round(v - r.v) + REACH;
+      if (dx < 1 || dy < 1 || dx >= W - 1 || dy >= W - 1) continue;
+      for (let ex = -1; ex <= 1; ex++) for (let ey = -1; ey <= 1; ey++) votes[(dy + ey) * W + dx + ex] += ex || ey ? 0.5 : 1;
+    }
+  }
+  let top = 0;
+  for (let i = 1; i < votes.length; i++) if (votes[i] > votes[top]) top = i;
+  const sx = top % W - REACH, sy = Math.floor(top / W) - REACH, moved = place({ ...guess, dx: 0, dy: 0 }, sx, sy);
+  let m = { a: guess.a, b: guess.b, dx: guess.dx + moved[0], dy: guess.dy + moved[1] }, share = 0;
+  // Then the turn, scale and shift that lay the matching pairs over each other best.
+  for (const reach of [4, 3, 2]) {
+    const from = back(m), pairs = [];
+    for (const p of peaks) {
+      const [u, v] = from(p);
+      let best = null, d = reach * reach;
+      for (const r of near(u, v)) { const e = (u - r.u) ** 2 + (v - r.v) ** 2; if (e < d) { d = e; best = r; } }
+      if (best) pairs.push([best, p]);
+    }
+    share = pairs.length / peaks.length;
+    if (pairs.length < 8) return null;
+    let mu = 0, mv = 0, pu = 0, pv = 0;
+    for (const [r, p] of pairs) { mu += r.u; mv += r.v; pu += p.u; pv += p.v; }
+    const n = pairs.length; mu /= n; mv /= n; pu /= n; pv /= n;
+    let c = 0, s = 0, q = 0;
+    for (const [r, p] of pairs) {
+      const x = r.u - mu, y = r.v - mv, X = p.u - pu, Y = p.v - pv;
+      c += x * X + y * Y; s += x * Y - y * X; q += x * x + y * y;
+    }
+    // With few pairs the turn is not to be trusted much: keep it near the guess.
+    const hold = 200 * 200;
+    const a = (c + hold * m.a) / (q + hold), b = (s + hold * m.b) / (q + hold);
+    m = { a, b, dx: pu - (a * mu - b * mv), dy: pv - (b * mu + a * mv) };
+  }
+  return share > 0.35 ? { ...m, share } : null;
+}
+/** The motion of every frame against the reference taken at frame `start`; null where it was lost. */
+function follow(peaks, reference, start) {
+  const near = lookup(reference), moves = new Array(peaks.length).fill(null);
+  for (const way of [1, -1]) {
+    let guess = STILL;
+    for (let f = way > 0 ? start : start - 1; f >= 0 && f < peaks.length; f += way) {
+      moves[f] = motion(near, peaks[f], guess);
+      if (moves[f]) guess = moves[f];
+    }
+  }
+  return moves;
+}
+
+// ---------------------------------------------------------------- the numbers
 /** Where the pattern starts: the phase that best matches the overall brightness. */
-function findPhase(frames, active) {
-  const level = frames.map(f => { let s = 0; for (const i of active) s += f[i]; return s / active.length; });
+function findPhase(level, cycle) {
   const mean = level.reduce((a, b) => a + b, 0) / level.length;
-  const cycle = SCAN_SLOTS * SCAN.slot_s;
   let best = 0, bestScore = -Infinity;
   for (let phase = 0; phase < cycle; phase += 1 / 120) {
     let score = 0;
@@ -61,120 +185,124 @@ function findPhase(frames, active) {
   }
   return best;
 }
-const mod = (a, n) => ((a % n) + n) % n;
 
-async function decode(file) {
-  const { frames, width, height } = await readFrames(file);
+export async function decode(file, leds, progress = () => {}) {
+  const code = codeFor(leds), cycle = code.slots * SCAN.slot_s;
+  const { frames, width, height } = await readFrames(file, MOST_CYCLES * cycle, p => progress(0.5 * p));
   const n = frames.length, P = width * height;
-  const cycle = SCAN_SLOTS * SCAN.slot_s;
-  if (n < cycle * FPS * 1.2) throw new Error(`video too short: ${(n / FPS).toFixed(1)} s, at least ${(cycle * 1.5).toFixed(0)} s needed`);
+  if (n < 1.5 * cycle * FPS) throw new ScanError('short');
 
-  // Pixels that change at all: the LEDs and their glow.
-  const hi = new Uint8Array(P), lo = new Uint8Array(P).fill(255);
-  for (const f of frames) for (let i = 0; i < P; i++) { if (f[i] > hi[i]) hi[i] = f[i]; if (f[i] < lo[i]) lo[i] = f[i]; }
-  const active = [];
-  for (let i = 0; i < P; i++) if (hi[i] - lo[i] > 40) active.push(i);
-  if (active.length < 50) throw new Error('no blinking lights found');
-  const phase = findPhase(frames, active);
+  // Every frame's own lights, and the frame where most are lit.
+  const LEAST = 25;
+  const own = frames.map(f => brightest(peaksOf(f, width, height, LEAST), 400));
+  const level = own.map(list => list.reduce((a, p) => a + p.out, 0));
+  const start = level.indexOf(Math.max(...level));
+  if (own[start].length < 8) throw new ScanError('no_lights');
+  progress(0.6);
+  const phase = findPhase(level, cycle);
+  let moves = follow(own, own[start], start);
 
   // Each frame's slot, keeping only frames well inside a slot.
   const slotOf = frames.map((_, f) => {
     const x = mod(f / FPS + phase, cycle) / SCAN.slot_s, slot = Math.floor(x), frac = x - slot;
-    return frac > 0.3 && frac < 0.8 ? { slot, cycle: Math.floor((f / FPS + phase) / cycle) } : null;
+    return frac > 0.3 && frac < 0.8 ? slot : -1;
   });
 
-  // On minus off in the header: bright where a LED is, dark elsewhere.
-  const on = new Float32Array(P), off = new Float32Array(P);
-  let nOn = 0, nOff = 0;
-  frames.forEach((f, k) => {
-    const s = slotOf[k];
-    if (!s || s.slot >= 4) return;
-    const acc = s.slot % 2 === 0 ? on : off;
-    for (let i = 0; i < P; i++) acc[i] += f[i];
-    if (s.slot % 2 === 0) nOn++; else nOff++;
-  });
-  const diff = new Float32Array(P);
-  for (let i = 0; i < P; i++) diff[i] = on[i] / nOn - off[i] / nOff;
-
-  // Bright, sharp local peaks are LEDs; soft glows on the walls are not.
-  const R = 3, peaks = [];
-  for (let y = R + 3; y < height - R - 3; y++)
-    for (let x = R + 3; x < width - R - 3; x++) {
-      const v = diff[y * width + x];
-      if (v < 25) continue;
-      let top = true;
-      for (let dy = -R; dy <= R && top; dy++)
-        for (let dx = -R; dx <= R; dx++)
-          if ((dx || dy) && diff[(y + dy) * width + x + dx] > v) { top = false; break; }
-      if (!top) continue;
-      let ring = 0;
-      for (let k = 0; k < 16; k++) {
-        const a = k / 16 * Math.PI * 2;
-        ring += diff[Math.round(y + 6 * Math.sin(a)) * width + Math.round(x + 6 * Math.cos(a))];
-      }
-      if (ring / 16 > 0.6 * v) continue;
-      // Centre of the light, weighted, for less than a pixel's error.
-      let sw = 0, sx = 0, sy = 0;
-      for (let dy = -2; dy <= 2; dy++)
-        for (let dx = -2; dx <= 2; dx++) {
-          const w = Math.max(0, diff[(y + dy) * width + x + dx] - ring / 16);
-          sw += w; sx += w * (x + dx); sy += w * (y + dy);
-        }
-      peaks.push({ x, y, u: sx / sw, v: sy / sw, strength: v });
-    }
-
-  // Read each peak's number from its brightness in the bit slots.
-  const found = new Map(), dropped = { weak: 0, unsure: 0, twin: 0 };
-  for (const pk of peaks) {
-    const at = [pk.y * width + pk.x, pk.y * width + pk.x + 1, pk.y * width + pk.x - 1, (pk.y + 1) * width + pk.x, (pk.y - 1) * width + pk.x];
-    // Light scattered in the needles from other LEDs lies over the whole
-    // neighbourhood; what a ring around the peak gets is taken away.
-    const ring = [];
-    for (let k = 0; k < 12; k++) {
-      const a = k / 12 * Math.PI * 2;
-      ring.push(Math.round(pk.y + RING * Math.sin(a)) * width + Math.round(pk.x + RING * Math.cos(a)));
-    }
-    const sum = new Float64Array(SCAN_SLOTS), count = new Float64Array(SCAN_SLOTS);
+  // On minus off in the header, all frames laid over each other: bright where
+  // an LED is, dark elsewhere. The second time with a better reference.
+  let peaks, room = 0;
+  for (let round = 0; round < 2; round++) {
+    const on = new Float32Array(P), off = new Float32Array(P);
+    let nOn = 0, nOff = 0;
     frames.forEach((f, k) => {
-      const s = slotOf[k];
-      if (!s) return;
-      let b = 0, around = 0;
-      for (const i of at) b += f[i];
-      for (const i of ring) around += f[i];
-      sum[s.slot] += b / at.length - around / ring.length; count[s.slot]++;
+      const slot = slotOf[k], m = moves[k];
+      if (slot < 0 || slot >= 4 || (!m && slot % 2 === 0)) return;
+      // In the dark there is nothing to follow; the frame before knows best.
+      overlay(f, m || lastMove(moves, k), slot % 2 === 0 ? on : off, width, height);
+      if (slot % 2 === 0) nOn++; else nOff++;
     });
-    const mean = s => sum[s] / Math.max(1, count[s]);
+    if (!nOn || !nOff) throw new ScanError('shaky');
+    room = off.reduce((a, v) => a + v, 0) / nOff / P;
+    const diff = on;
+    for (let i = 0; i < P; i++) diff[i] = Math.max(0, on[i] / nOn - off[i] / nOff);
+    peaks = brightest(peaksOf(diff, width, height, 12), 2 * leds + 200);
+    if (round === 0) moves = follow(own, peaks, start);
+  }
+  progress(0.8);
+  // A dark or half-lit moment gives too little to go by; only what is lost when all is lit counts.
+  const allLit = moves.filter((_, k) => slotOf[k] === 0 || slotOf[k] === 2), lost = allLit.filter(m => !m).length / Math.max(1, allLit.length);
+  moves = moves.map((m, k) => m || lastMove(moves, k));
+  const { points, maybe } = read(peaks, frames, moves, slotOf, code, width, height);
+  progress(1);
+  const centre = moves.map(m => place(m, width / 2, height / 2)), steps = centre.slice(1).map(([x, y], k) => Math.hypot(x - centre[k][0], y - centre[k][1]));
+  return {
+    leds, width, height, cycles: +(n / FPS / cycle).toFixed(1), points, maybe,
+    shake: +steps.sort((a, b) => a - b)[Math.floor(0.9 * steps.length)].toFixed(2), lost: +lost.toFixed(2), room: Math.round(room),
+  };
+}
+const lastMove = (moves, k) => { for (let d = 1; d < moves.length; d++) { const m = moves[k - d] || moves[k + d]; if (m) return m; } return STILL; };
+/** Adds a frame to a sum, moved back onto the reference. */
+function overlay(f, m, sum, width, height) {
+  for (let y = 0; y < height; y++) {
+    let u = -m.b * y + m.dx, v = m.a * y + m.dy;
+    for (let x = 0, i = y * width; x < width; x++, i++, u += m.a, v += m.b) {
+      const X = Math.floor(u), Y = Math.floor(v);
+      if (X < 0 || Y < 0 || X >= width - 1 || Y >= height - 1) continue;
+      const j = Y * width + X, p = u - X, q = v - Y;
+      sum[i] += (f[j] * (1 - p) + f[j + 1] * p) * (1 - q) + (f[j + width] * (1 - p) + f[j + width + 1] * p) * q;
+    }
+  }
+}
+
+/** Reads each peak's number from its brightness in the bit slots. */
+function read(peaks, frames, moves, slotOf, code, width, height) {
+  const sum = peaks.map(() => new Float64Array(code.slots)), count = new Float64Array(code.slots);
+  const ring = Array.from({ length: 12 }, (_, k) => [RING * Math.cos(k / 6 * Math.PI), RING * Math.sin(k / 6 * Math.PI)]);
+  frames.forEach((f, k) => {
+    const slot = slotOf[k];
+    if (slot < 0) return;
+    count[slot]++;
+    const at = (x, y) => (x < 0 || y < 0 || x >= width || y >= height ? 0 : f[y * width + x]);
+    peaks.forEach((pk, i) => {
+      const [u, v] = place(moves[k], pk.u, pk.v), x = Math.round(u), y = Math.round(v);
+      // Light scattered in the needles from other LEDs lies over the whole
+      // neighbourhood; what a ring around the peak gets is taken away.
+      let around = 0;
+      for (const [dx, dy] of ring) around += at(Math.round(u + dx), Math.round(v + dy));
+      sum[i][slot] += (at(x, y) + at(x + 1, y) + at(x - 1, y) + at(x, y + 1) + at(x, y - 1)) / 5 - around / ring.length;
+    });
+  });
+  const found = new Map(), maybe = [];
+  peaks.forEach((pk, i) => {
+    const mean = s => sum[i][s] / Math.max(1, count[s]);
     const swing = (mean(0) + mean(2) - mean(1) - mean(3)) / 2;
-    if (swing < 15) { dropped.weak++; continue; }
+    if (swing < 8) return;
     // Of all the numbers, take the one whose blinking matches best. A
     // single unclear bit is then settled by the parity bit; the runner-up
     // must be clearly worse, or the peak is two LEDs mixed, or noise.
-    const d = Array.from({ length: SCAN_BITS }, (_, b) => (mean(4 + 2 * b) - mean(5 + 2 * b)) / swing);
-    let id = -1, best = -Infinity, second = -Infinity;
-    scanCodes.forEach((code, k) => {
-      const score = code.reduce((a, bit, b) => a + (bit ? d[b] : -d[b]), 0);
-      if (score > best) { second = best; best = score; id = k; } else if (score > second) second = score;
-    });
-    const sure = (best - second) / 2;
-    const clear = d.reduce((a, v) => a + Math.abs(v), 0) / SCAN_BITS;
-    if (process.env.SCAN_DEBUG && (sure < MARGIN || clear < 0.3)) console.log('unsure', pk.x, pk.y, Math.round(swing), sure.toFixed(2), clear.toFixed(2), d.map(v => v.toFixed(2)).join(' '));
-    if (sure < MARGIN || clear < 0.3) { dropped.unsure++; continue; }
-    const point = { id, u: +pk.u.toFixed(2), v: +pk.v.toFixed(2), strength: Math.round(swing), sure: +sure.toFixed(2) };
-    const had = found.get(id);
-    if (had) dropped.twin++;
-    if (!had || had.strength * had.sure < point.strength * point.sure) found.set(id, point);
-  }
-  const points = [...found.values()].sort((a, b) => a.id - b.id);
-  return { file: path.basename(file), width, height, frames: n, cycles: +(n / FPS / cycle).toFixed(1), peaks: peaks.length, dropped, points };
+    const d = Array.from({ length: code.bits }, (_, b) => (mean(4 + 2 * b) - mean(5 + 2 * b)) / swing);
+    const scores = code.codes.map((bits, id) => [id, bits.reduce((a, bit, b) => a + (bit ? d[b] : -d[b]), 0)]).sort((a, b) => b[1] - a[1]);
+    const best = scores[0][1], sure = scores.length > 1 ? (best - scores[1][1]) / 2 : 1;
+    const clear = d.reduce((a, v) => a + Math.abs(v), 0) / code.bits;
+    const here = { u: +pk.u.toFixed(2), v: +pk.v.toFixed(2) };
+    if (sure < MARGIN || clear < 0.3) {
+      if (clear > 0.3) maybe.push({ ...here, ids: scores.filter(([, s]) => best - s < 2 * MARGIN).slice(0, 8).map(([id]) => id) });
+      return;
+    }
+    // The needles around an LED blink its number too, only weaker.
+    const id = scores[0][0], had = found.get(id), trust = swing * sure;
+    if (!had || had.trust < trust) found.set(id, { trust, point: { id, ...here } });
+  });
+  return { points: [...found.values()].map(f => f.point).sort((a, b) => a.id - b.id), maybe };
 }
 
-export { decode, FFMPEG, FPS, SIZE };
+export { FPS };
 
 if (process.argv[1] === import.meta.filename) {
-  const [file, out] = process.argv.slice(2);
-  decode(file).then(view => {
-    const json = JSON.stringify(view);
-    if (out) fs.writeFileSync(out, json);
-    console.log(`${view.file}: ${view.width}x${view.height}, ${view.cycles} cycles, ${view.peaks} lights, ${view.points.length} LEDs read`, JSON.stringify(view.dropped));
+  const [file, leds, out] = process.argv.slice(2);
+  decode(file, Number(leds)).then(view => {
+    if (out) fs.writeFileSync(out, JSON.stringify(view));
+    const { points, maybe, ...rest } = view;
+    console.log(`${points.length} LEDs read, ${maybe.length} unclear`, JSON.stringify(rest));
   }).catch(e => { console.error(e.message); process.exitCode = 1; });
 }

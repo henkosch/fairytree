@@ -4,25 +4,29 @@ import { treeOf } from '../tools/measure.js';
 import { drawer, useTree } from '../web/effects/draw.js';
 import calibrate from '../web/effects/tools/calibrate.js';
 import levels from '../web/effects/tools/levels.js';
-import { SCAN, SCAN_BITS, SCAN_SLOTS, scanCodes, scanLit } from '../web/effects/tools/scan.js';
+import scan, { SCAN, codeFor, litIn } from '../web/effects/tools/scan.js';
 import livingRoom from '../web/trees/living_room.js';
 import naturalTree from '../web/trees/natural.js';
 
 test('every LED blinks its own number, as long as needed', () => {
   for (const [tree, bits] of [[livingRoom, 9], [treeOf('1x50'), 6], [treeOf('3x100'), 9], [treeOf('1x1000'), 10], [treeOf('4x256'), 10]]) {
     useTree(tree);
-    const total = tree.strings.reduce((a, s) => a + s.points.length, 0);
-    assert.equal(SCAN_BITS, bits + 1);
-    assert.equal(scanCodes.length, total);
+    const total = tree.strings.reduce((a, s) => a + s.points.length, 0), code = codeFor(total);
+    assert.equal(code.bits, bits + 1);
+    assert.equal(code.codes.length, total);
     // What a camera sees in a cycle: the number, read back from the light.
     let id = 0;
-    tree.strings.forEach((s, k) => s.points.forEach((_, i) => {
-      const lit = Array.from({ length: SCAN_SLOTS }, (_, slot) => scanLit((slot + 0.5) * SCAN.slot_s, k + 1, i));
-      assert.deepEqual(lit.slice(0, 4), [true, false, true, false]);
-      let number = 0;
-      for (let b = 0; b < bits; b++) if (lit[4 + 2 * b]) number += 2 ** b;
-      assert.equal(number, id++);
-    }));
+    tree.strings.forEach((s, k) => {
+      const draw = drawer(scan, {}, k + 1), cycle = Array.from({ length: code.slots }, (_, slot) => draw((slot + 0.5) * SCAN.slot_s).map(([r]) => r > 0));
+      s.points.forEach((_, i) => {
+        const lit = cycle.map(slot => slot[i]);
+        assert.deepEqual(lit.slice(0, 4), [true, false, true, false]);
+        assert.deepEqual(lit, lit.map((_, slot) => litIn(code, id, slot)));
+        let number = 0;
+        for (let b = 0; b < bits; b++) if (lit[4 + 2 * b]) number += 2 ** b;
+        assert.equal(number, id++);
+      });
+    });
   }
 });
 

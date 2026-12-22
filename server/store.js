@@ -12,6 +12,7 @@ import { log } from './log.js';
 const EMPTY = {
   strings: [],
   layout: null,
+  layout_before: null,
   favourites: { groups: [{ id: 'favourites', shows: [] }], rotate: false },
   profiles: [],
   recipes: [],
@@ -23,7 +24,7 @@ const EMPTY = {
 function good(name, value) {
   if (value === null) return EMPTY[name] === null;
   if (!value || typeof value !== 'object') return false;
-  if (name === 'layout') return Array.isArray(value.strings) && value.strings.every(s => Array.isArray(s?.points));
+  if (name.startsWith('layout')) return Array.isArray(value.strings) && value.strings.every(s => Array.isArray(s?.points));
   if (name === 'favourites') return Array.isArray(value.groups) && value.groups.every(g => Array.isArray(g?.shows));
   return Array.isArray(value) === Array.isArray(EMPTY[name]);
 }

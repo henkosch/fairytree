@@ -1,0 +1,37 @@
+/* What would help the scan most, as words the page has texts for
+ * (web/locales/<language>/scan.js).
+ */
+const quarter = Math.PI / 2;
+
+/** What to do better in a video: a word, or null if it is fine. The worst first. */
+export function aboutVideo(view) {
+  const { points, leds, width, height, lost, shake, room, cycles } = view, long = Math.max(width, height), few = points.length < 0.2 * leds;
+  const vs = points.map(p => p.v), us = points.map(p => p.u);
+  const tall = points.length ? Math.max(Math.max(...vs) - Math.min(...vs), Math.max(...us) - Math.min(...us)) / long : 0;
+  const edge = 0.02 * long, cut = points.filter(({ u, v }) => u < edge || v < edge || u > width - edge || v > height - edge).length;
+  if (lost > 0.3 || shake > 4) return 'shaky';
+  if (room > 90 || (few && room > 60)) return 'bright_room';
+  if (cut > 0.01 * points.length + 1) return 'too_close';
+  if (tall < 0.4 && points.length < 0.5 * leds) return 'too_far';
+  if (cycles < 2) return 'short';
+  return few ? 'few' : null;
+}
+
+/** Where to film from next: 'front' for the first video, 'left', 'right' or 'between', or 'enough'.
+ * `sides` are the angles the videos were taken from, `seen` how many videos show each LED. */
+export function whereNext(sides, layout, seen) {
+  const taken = (sides || []).filter(s => s !== null).sort((a, b) => a - b);
+  if (!taken.length) return 'front';
+  const angles = layout.strings.flatMap(s => s.points).map(([x, y]) => Math.atan2(y, x));
+  // An LED needs two videos to be placed well. What would one from there add?
+  const adds = side => angles.reduce((sum, a, i) => sum + (seen[i] < 2 && Math.cos(a - side) > 0.25 ? (seen[i] ? 0.7 : 1) : 0), 0);
+  let best = null, most = 0.07 * angles.length;
+  for (let side = taken[0] - quarter; side <= taken.at(-1) + quarter; side += quarter / 9) {
+    if (taken.some(t => Math.abs(t - side) < quarter / 5)) continue;
+    // Half way round there may be a wall: rather a place not far from the others.
+    const far = Math.max(0, taken[0] - side, side - taken.at(-1)), worth = adds(side) * (1 - 0.35 * far / quarter);
+    if (worth > most) { most = worth; best = side; }
+  }
+  if (best === null) return 'enough';
+  return best < taken[0] ? 'left' : best > taken.at(-1) ? 'right' : 'between';
+}

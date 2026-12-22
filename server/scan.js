@@ -1,73 +1,278 @@
-/* The 3D scan from the phone: takes the videos, reads the LEDs from them,
- * works out the layout and puts it into use. The videos and what was read from
- * them stay in the data folder, under scans/.
+/* The 3D scan with a phone: takes the videos, has them read, works out the
+ * layout from them, and puts it into use.
+ *
+ * A film can be 200 MB, and a phone that locks its screen stops sending. So a
+ * video comes in pieces, and goes on where it stopped. The heavy work is done
+ * by a process of its own (scan/job.js), one job at a time. A video is deleted
+ * as soon as it is read: it shows somebody's home. What was read from it stays,
+ * under scans/ in the data folder.
  */
+import { fork } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { decode } from '../scan/decode.js';
-import { solve } from '../scan/solve.js';
-import { send, jsonBody } from './http.js';
+import { pipeline } from 'node:stream/promises';
+import { aboutVideo, whereNext } from '../scan/advice.js';
+import { haveFfmpeg } from '../scan/ffmpeg.js';
+import { codeFor, SCAN } from '../web/effects/tools/scan.js';
+import livingRoom from '../web/trees/living_room.js';
+import markedTree from '../web/trees/marked.js';
+import naturalTree from '../web/trees/natural.js';
+import { jsonBody, send } from './http.js';
 import { log } from './log.js';
 
-/** Answers /api/scan/ACTION. `useLayout` puts a new layout on the tree and keeps it. */
-export function openScan(store, useLayout) {
-  const views = () => {
-    const folder = store.folder('scans');
-    return fs.readdirSync(folder).filter(f => f.endsWith('.view.json')).sort()
-      .map(f => ({ id: f.replace('.view.json', ''), ...JSON.parse(fs.readFileSync(path.join(folder, f), 'utf8')) }));
-  };
-  const brief = v => ({ id: v.id, name: v.name, leds: v.points.length, lights: v.peaks, cycles: v.cycles });
+const MOST_VIDEOS = 12;
+const LARGEST = 1e9;                    // bytes of a video
+const PIECE = 16e6;                     // bytes sent at once
+const SPARE = 300e6;                    // bytes to leave free on the disk
+const FORGET_MS = 24 * 3600e3;          // a video that stopped halfway is kept this long
+const PATTERN_MS = 45 * 60e3;           // nobody films longer: the pattern was forgotten
+const JOB_MS = { decode: 20 * 60e3, solve: 15 * 60e3 };
+const DIM = 0.3;
+const JOB = path.join(import.meta.dirname, '..', 'scan', 'job.js');
 
-  let busy = Promise.resolve();          // one video at a time: decoding is heavy
-  function upload(req, res, name) {
-    const folder = store.folder('scans'), id = new Date().toISOString().replace(/[:.]/g, '-');
-    const file = path.join(folder, id + (path.extname(name).toLowerCase().replace(/[^.a-z0-9]/g, '') || '.mov'));
-    const out = fs.createWriteStream(file);
-    req.pipe(out);
-    out.on('error', e => { log('video not saved:', e.message); send(res, 500, { error: 'could not save' }); });
-    out.on('finish', () => {
-      busy = busy.then(() => decode(file)).then(view => {
-        view.name = name;
-        fs.writeFileSync(path.join(folder, id + '.view.json'), JSON.stringify(view));
-        log('scan', view.points.length, 'LEDs');
-        send(res, 200, brief({ id, ...view }));
-      }, e => {
-        log('scan failed:', e.message);
-        send(res, 422, { error: e.message });
+/** What phones and cameras write: MP4, MOV and 3GP, WebM and MKV, AVI. */
+function isVideo(head) {
+  const word = (from, to) => head.toString('latin1', from, to);
+  return ['ftyp', 'moov', 'mdat', 'wide', 'free', 'skip', 'pnot'].includes(word(4, 8))
+    || head.readUInt32BE(0) === 0x1a45dfa3 || (word(0, 4) === 'RIFF' && word(8, 11) === 'AVI');
+}
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+/**
+ * show        what the tree shows (server/show.js)
+ * ledsNow     tells how many LEDs each string has
+ * setLayout   puts a layout on the tree
+ * Answers /api/scan/ACTION with answer(req, res, action, url).
+ */
+export function openScan(store, { show, ledsNow, setLayout }) {
+  // Every video: { id, name, size, leds, state, view, problem }. Kept in a file each, without what only matters now.
+  //   state: 'sending', 'waiting', 'reading', 'ready' or 'failed'
+  const videos = [];
+  let map = null;                       // what the solver found, and { of: the ids of the videos it is from }
+  let job = null;                       // { what, id, progress, child }
+  let ffmpeg = null, asked = 0;         // whether it is there, and when we looked
+  let unsolvable = '';                  // the videos it did not work with
+
+  const folder = () => store.folder('scans');
+  const film = v => path.join(folder(), v.id + '.video');
+  const keep = v => store.write('scans/' + v.id, { ...v, progress: undefined, receiving: undefined });
+  const inUse = () => store.read('layout');
+
+  // ------------------------------------------------ what was there before a restart
+  if (store.has('scans/list')) {
+    for (const id of store.read('scans/list')?.ids || []) {
+      const v = store.read('scans/' + id);
+      if (!v?.id || (v.state === 'ready' && !v.view?.points)) continue;
+      if (v.state === 'reading') v.state = 'waiting';
+      if (v.state !== 'ready' && !fs.existsSync(film(v))) continue;
+      videos.push(v);
+    }
+    map = store.read('scans/map') || null;
+    if (!map?.layout) map = null;
+    sweep();
+  }
+  const saveList = () => store.write('scans/list', { ids: videos.map(v => v.id) });
+
+  function drop(v) {
+    videos.splice(videos.indexOf(v), 1);
+    if (job?.id === v.id) stopJob();
+    saveList();
+    sweep();
+  }
+  /** Deletes what belongs to no video any more. Windows refuses while a process still reads it: then the next time. */
+  function sweep() {
+    const known = new Set(['list', 'map', ...videos.map(v => v.id)]);
+    for (const file of fs.readdirSync(folder())) if (!known.has(file.split('.')[0])) fs.rm(path.join(folder(), file), { force: true }, () => {});
+  }
+  const have = v => { try { return fs.statSync(film(v)).size; } catch (e) { return 0; } };
+  const tidy = setInterval(() => {
+    if (videos.length) sweep();
+    for (const v of videos.filter(v => v.state === 'sending' && !v.receiving && Date.now() - v.since > FORGET_MS)) drop(v);
+    if (patternOn() && Date.now() - patternSince > PATTERN_MS) pattern(false);
+  }, 60e3);
+  tidy.unref();
+
+  // ------------------------------------------------------------- the pattern
+  let before = null, patternSince = Date.now();
+  const patternOn = () => show.get().id === 'scan';
+  /** The pattern counts through the LEDs of the layout, so there must be one for the strings there are. */
+  function fitLayout() {
+    const leds = ledsNow(), now = (inUse() || livingRoom).strings.map(s => s.points.length);
+    if (!same(leds, now)) use(naturalTree({ leds }));
+  }
+  function pattern(on, params = {}) {
+    if (on) {
+      if (!patternOn()) before = show.get();
+      fitLayout();
+      patternSince = Date.now();
+      show.set('scan', params);
+    } else if (patternOn()) {
+      show.set(before?.id === undefined ? 'candles' : before.id, before?.params);
+      before = null;
+    }
+  }
+
+  // -------------------------------------------------------------- the layout
+  function use(layout) {
+    store.write('layout_before', inUse());
+    store.write('layout', layout);
+    setLayout(layout);
+  }
+
+  // ---------------------------------------------------------------- the jobs
+  function start(what, id, message, done) {
+    const child = fork(JOB, { stdio: ['ignore', 'ignore', 'pipe', 'ipc'], serialization: 'advanced' });
+    const mine = job = { what, id, progress: 0, child }, late = setTimeout(() => child.kill('SIGKILL'), JOB_MS[what]);
+    let answer = null, said = '';
+    child.stderr.on('data', d => { said = (said + d).slice(-500); });
+    child.on('error', e => { said = e.message; });
+    child.on('message', m => { if (m.progress) mine.progress = m.progress; else answer = m; });
+    child.on('close', () => {
+      clearTimeout(late);
+      if (job !== mine) return;                 // stopped: nobody waits for it
+      job = null;
+      if (!answer) answer = { failed: 'failed', detail: said.trim().split('\n').at(-1) };
+      if (answer.failed) log(`scan, ${what}:`, answer.failed, answer.detail || '');
+      // A full disk must not stop the tree.
+      try { done(answer); } catch (e) { log('scan not saved:', e.message); }
+      work();
+    });
+    child.send(message, () => {});
+  }
+  function stopJob() { const { child } = job; job = null; child.kill('SIGKILL'); setImmediate(work); }
+
+  const ready = () => { const leds = ledsNow(); return videos.filter(v => v.state === 'ready' && same(v.leds, leds)); };
+  const madeOf = list => list.map(v => v.id).join(' ');
+  /** The next thing to do: read a video, or work out the map again from all of them. */
+  function work() {
+    if (job) return;
+    const next = ffmpeg !== false && videos.find(v => v.state === 'waiting');
+    if (next) {
+      next.state = 'reading';
+      return start('decode', next.id, { what: 'decode', file: film(next), leds: next.leds.reduce((a, n) => a + n, 0) }, ({ done, failed }) => {
+        if (failed === 'no_ffmpeg') { ffmpeg = false; next.state = 'waiting'; return; }
+        Object.assign(next, done ? { state: 'ready', view: done, problem: aboutVideo(done) } : { state: 'failed', problem: failed });
+        fs.rm(film(next), { force: true, maxRetries: 5, recursive: true }, () => {});
+        keep(next);
+        log(`scan: ${done ? done.points.length : 0} LEDs read from a video`);
       });
+    }
+    const list = ready();
+    if (!list.length || madeOf(list) === map?.of || madeOf(list) + known() === unsolvable) return;
+    const message = { what: 'solve', views: list.map(v => v.view), sizes: list[0].leds, hints };
+    start('solve', null, message, ({ done }) => {
+      if (!done) { unsolvable = madeOf(list) + known(); return; }
+      map = { of: madeOf(list), ...done };
+      store.write('scans/map', map);
+      log(`scan: a map from ${list.length} videos, ${done.seen.filter(n => n > 1).length} of ${done.seen.length} LEDs seen well`);
     });
+  }
+  let hints = {};                               // which way the wire goes round, if the person told us
+  const known = () => JSON.stringify(hints);
+
+  // ------------------------------------------------------------- the answers
+  function state() {
+    if (Date.now() - asked > 10e3 && !ffmpeg) { asked = Date.now(); haveFfmpeg().then(there => { ffmpeg = there; work(); }); }
+    const leds = ledsNow(), list = ready(), fresh = map && list.length && same(map.layout.strings.map(s => s.points.length), leds);
+    return {
+      ffmpeg, system: process.platform, leds, cycle_s: codeFor(leds.reduce((a, n) => a + n, 0)).slots * SCAN.slot_s,
+      pattern: patternOn() && !show.get().params?.point, before: store.has('layout_before'),
+      videos: videos.map(v => ({
+        id: v.id, name: v.name, size: v.size, state: v.state, have: v.state === 'sending' ? have(v) : v.size,
+        progress: job?.id === v.id ? job.progress : 0, read: v.view?.points.length ?? 0,
+        problem: v.state === 'ready' && !same(v.leds, leds) ? 'other_lights' : v.problem ?? null,
+      })),
+      solving: job?.what === 'solve' ? job.progress : null,
+      map: fresh ? {
+        id: map.of + (map.settled ? ' settled' : ''), old: map.of !== madeOf(list), used: same(map.layout, inUse()), unsure: !!map.other,
+        well: map.seen.filter(n => n > 1).length, once: map.seen.filter(n => n === 1).length, guessed: map.seen.filter(n => n === 0).length,
+        turns: map.turns, clockwise: map.clockwise,
+      } : null,
+      next: fresh ? whereNext(map.sides, map.layout, map.seen) : list.length ? 'left' : 'front',
+    };
   }
 
-  let solved = null;
-  function solveNow(res) {
-    const vs = views();
-    if (vs.length < 2) return send(res, 400, { error: 'at least two videos are needed' });
-    const lines = [];
-    const result = solve(vs, m => lines.push(m)), seen = result.seen;
-    solved = result.X.map(p => p.map(v => +v.toFixed(3)));
-    send(res, 200, {
-      log: lines, views: vs.length,
-      twice: seen.filter(n => n >= 2).length, once: seen.filter(n => n === 1).length, never: seen.filter(n => n === 0).length,
-    });
+  function announce({ name, size }) {
+    if (!Number.isInteger(size) || size <= 0) return [400, 'size'];
+    if (size > LARGEST) return [413, 'too_large'];
+    const half = videos.find(v => v.state === 'sending' && v.name === String(name) && v.size === size);
+    if (half) return [200, half];
+    if (videos.length >= MOST_VIDEOS) return [409, 'too_many'];
+    const { bavail, bsize } = fs.statfsSync(folder());
+    if (bavail * bsize < size + SPARE) return [507, 'no_space'];
+    const v = { id: `${Date.now().toString(36)}${videos.length}`, name: String(name).slice(0, 100), size, since: Date.now(), leds: ledsNow(), state: 'sending' };
+    fs.writeFileSync(film(v), '');
+    videos.push(v);
+    keep(v); saveList();
+    return [200, v];
   }
-  function apply(res) {
-    if (!solved) return send(res, 400, { error: 'work out the layout first' });
-    const half = solved.length / 2;      // the scan knows two strings of the same length so far
-    useLayout({ strings: [{ points: solved.slice(0, half) }, { points: solved.slice(half) }] });
-    send(res, 200, { ok: true });
+  /** The next piece of a video: a raw body, from the byte `at` on. */
+  async function receive(req, res, url) {
+    const v = videos.find(v => v.id === url.searchParams.get('id')), at = Number(url.searchParams.get('at')), length = Number(req.headers['content-length'] || 0);
+    const refuse = (status, error) => { req.resume(); send(res, status, { error, have: v ? have(v) : 0 }); };
+    if (!v || v.state !== 'sending') return refuse(404, 'unknown');
+    // The answer to the last piece may have been lost, or its connection hangs: the page asks and goes on from there.
+    if (v.receiving) { v.receiving.destroy(); return refuse(409, 'busy'); }
+    if (at !== have(v)) return refuse(409, 'at');
+    if (!length || length > PIECE || at + length > v.size) return refuse(413, 'too_large');
+    v.receiving = req;
+    // What arrived is kept, also when the phone goes away halfway.
+    try { await pipeline(req, fs.createWriteStream(film(v), { flags: 'a' })); } catch (e) { return res.destroyed || refuse(e.code === 'ENOSPC' ? 507 : 500, e.code === 'ENOSPC' ? 'no_space' : 'not_saved'); }
+    finally { v.receiving = null; }
+    if (!videos.includes(v)) { sweep(); return refuse(404, 'unknown'); }
+    if (!isVideo(firstBytes(film(v)))) { drop(v); return refuse(415, 'no_video'); }
+    if (have(v) === v.size) { v.state = 'waiting'; keep(v); work(); }
+    send(res, 200, { have: have(v) });
+  }
+  function firstBytes(file) {
+    const head = Buffer.alloc(12), from = fs.openSync(file, 'r');
+    try { fs.readSync(from, head, 0, 12, 0); } finally { fs.closeSync(from); }
+    return head;
   }
 
-  return (req, res, action, url) => {
-    if (action === 'views' && req.method === 'GET') return send(res, 200, views().map(brief));
-    if (action === 'upload' && req.method === 'POST') return upload(req, res, url.searchParams.get('name') || 'video.mov');
-    if (action === 'remove' && req.method === 'POST') return jsonBody(req, res, ({ id }) => {
-      const folder = store.folder('scans');
-      for (const f of fs.readdirSync(folder)) if (id && f.startsWith(id + '.')) fs.unlinkSync(path.join(folder, f));
-      send(res, 200, { ok: true });
-    });
-    if (action === 'solve' && req.method === 'POST') return solveNow(res);
-    if (action === 'apply' && req.method === 'POST') return apply(res);
-    if (action === 'forget' && req.method === 'POST') { useLayout(null); return send(res, 200, { ok: true }); }
-    send(res, 404, { error: 'unknown' });
+  /** Marks set by hand: only what can be a tree. */
+  function fromMarks({ strings, clockwise, stacked, width }) {
+    const leds = ledsNow();
+    if (!Array.isArray(strings) || strings.length !== leds.length) return null;
+    const marks = strings.map((list, s) => (Array.isArray(list) ? [...new Set(list.filter(i => Number.isInteger(i) && i >= 0 && i < leds[s]))].sort((a, b) => a - b) : []));
+    return markedTree({ leds, marks, clockwise: !!clockwise, stacked: !!stacked, width: Math.min(1.5, Math.max(0.2, Number(width) || 0.46)) });
+  }
+
+  const POST = {
+    pattern({ on, dim }) { pattern(!!on, dim ? { level: SCAN.level.map(v => Math.round(DIM * v)) } : {}); },
+    /** One bright LED, and the marks set so far: for telling the map by hand. */
+    point({ string, at, marks }) { if (Number.isInteger(string) && Number.isInteger(at)) pattern(true, { point: [string, at], marks: Array.isArray(marks) ? marks : [] }); },
+    remove({ id, all }) {
+      for (const v of videos.filter(v => all || v.id === id)) drop(v);
+      if (!videos.some(v => v.state === 'ready')) { map = null; hints = {}; store.write('scans/map', {}); }
+      work();
+    },
+    /** The videos fit two trees, one the other's mirror image, and the person looked which way the wire goes. */
+    settle({ clockwise }) {
+      if (!map?.other || typeof clockwise !== 'boolean') return;
+      hints = { clockwise };
+      map = { ...(map.clockwise === clockwise ? map : map.other), of: map.of, other: null, settled: true };
+      store.write('scans/map', map);
+    },
+    use() { if (map) { use(map.layout); pattern(false); } },
+    by_hand(body) { const layout = fromMarks(body); if (layout) { use(layout); pattern(false); } },
+    /** Back to the layout before, and with another go forth again. */
+    back() { if (store.has('layout_before')) use(store.read('layout_before')); },
+  };
+
+  setImmediate(work);
+  return {
+    async answer(req, res, action, url) {
+      if (req.method === 'GET' && action === 'state') return send(res, 200, state());
+      if (req.method === 'GET' && action === 'map') return map ? send(res, 200, { layout: map.layout, seen: map.seen, sides: map.sides }) : send(res, 404, { error: 'unknown' });
+      if (req.method === 'POST' && action === 'upload') return receive(req, res, url);
+      if (req.method === 'POST' && action === 'video') return jsonBody(req, res, body => {
+        const [status, v] = announce(body);
+        send(res, status, status === 200 ? { id: v.id, have: have(v), piece: PIECE } : { error: v });
+      });
+      if (req.method === 'POST' && Object.hasOwn(POST, action)) return jsonBody(req, res, body => { POST[action](body); send(res, 200, state()); });
+      send(res, 404, { error: 'unknown' });
+    },
+    close() { clearInterval(tidy); if (job) { const { child } = job; job = null; child.kill('SIGKILL'); } },
   };
 }

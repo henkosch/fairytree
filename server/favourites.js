@@ -24,8 +24,9 @@ export function openFavourites(store, show, known) {
     later();
   }
   later();                                 // after a restart the tree keeps its turn
-  // Lights off means off: the rotation waits for somebody to switch them on.
-  const timer = setInterval(() => { if (liked.rotate && show.get().id !== null && now() >= nextSwitch) rotate(); }, 2000);
+  // Lights off means off: the rotation waits for somebody to switch them on. Nor
+  // does it come between while somebody films the scan pattern.
+  const timer = setInterval(() => { if (liked.rotate && ![null, 'scan'].includes(show.get().id) && now() >= nextSwitch) rotate(); }, 2000);
 
   return {
     state: () => ({ favourites: group.shows, rotate: liked.rotate, next_s: liked.rotate ? Math.max(0, Math.round(nextSwitch - now())) : null }),

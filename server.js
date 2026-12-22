@@ -51,7 +51,12 @@ const state = () => ({
   strings: tree ? tree.state() : [],
 });
 
-const scan = openScan(store, layout => { store.write('layout', layout); tree?.setLayout(layout); });
+/** LEDs on each string: what the lights say, else what the layout has. */
+function ledsNow() {
+  const placed = (store.read('layout') || livingRoom).strings.map(s => s.points.length);
+  return tree ? tree.state().map((s, i) => s.leds || placed[i] || 100) : placed;
+}
+const scan = openScan(store, { show, ledsNow, setLayout: layout => tree?.setLayout(layout) });
 
 /** What the page can ask: path, method, answer. Bodies are small JSON. */
 const API = {
@@ -86,7 +91,7 @@ const API = {
 const server = http.createServer((req, res) => {
   let url, file;
   try { url = new URL(req.url, 'http://local'); file = decodeURIComponent(url.pathname); } catch (e) { return send(res, 400, { error: 'address' }); }
-  if (url.pathname.startsWith('/api/scan/')) return scan(req, res, url.pathname.slice(10), url);
+  if (url.pathname.startsWith('/api/scan/')) return scan.answer(req, res, url.pathname.slice(10), url);
   if (url.pathname.startsWith('/api/')) {
     const answer = API[`${req.method} ${url.pathname.slice(5)}`];
     return answer ? answer(req, res, url) : send(res, 404, { error: 'unknown' });
@@ -120,6 +125,7 @@ let ending = false;
 for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(signal, async () => {
   if (ending) return;
   ending = true;
+  scan.close();
   show.close();
   await tree?.close();
   process.exit(0);
