@@ -20,7 +20,7 @@ import { now } from './common/clock.js';
 import { find, isMeasuring, onEdit, setOwn, shows } from './player/effects.js';
 import { goFirst } from './common/priority.js';
 import { clipsOf, dropClip, saveClip } from './server/clips.js';
-import { HEADERS, SANDBOX, SANDBOX_POLICY, isEncrypted, refusal } from './server/guard.js';
+import { HEADERS, SANDBOX, SANDBOX_POLICY, isEncrypted, isPublic, refusal } from './server/guard.js';
 import { failed, send, sendFile, jsonBody, wholeBody } from './server/http.js';
 import { isBrightness } from './server/lights.js';
 import { hide, log, logTo, recentLog } from './common/log.js';
@@ -397,10 +397,8 @@ async function answer(req, res) {
     return send(res, refused[0], { error: refused[1] });
   }
   if (file === '/sign-in' && req.method === 'POST') return signIn(req, res, settings.password, encrypted(req));
-  if (!isSignedIn(req, settings.password)) {
-    // The files that come with the program are no secret; everything else is.
-    const shipped = (/\.(js|css|svg|png|jpg|mp4|woff2)$/.test(file) || file === SANDBOX) && !/^\/own-(clips|effects)\//.test(file);
-    if (!shipped) return /^\/[^/]*$/.test(file) ? signInPage(req, res) : send(res, 401, { error: 'sign in first' });
+  if (!isPublic(file) && !isSignedIn(req, settings.password)) {
+    return /^\/[^/]*$/.test(file) ? signInPage(req, res) : send(res, 401, { error: 'sign in first' });
   }
   if (file === '/sign-in') { res.writeHead(303, { Location: './' }); return res.end(); }
 

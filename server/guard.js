@@ -38,6 +38,17 @@ export const SANDBOX = '/app/sandbox/frame.html';
 const [, sandboxed] = /http-equiv="Content-Security-Policy" content="([^"]+)"/.exec(fs.readFileSync(path.join(import.meta.dirname, '..', 'web', SANDBOX), 'utf8'));
 export const SANDBOX_POLICY = `${sandboxed}; frame-ancestors 'self'; sandbox allow-scripts`;
 
+/** What everybody may load before signing in: the program itself, as it is shipped
+ * in web/. It is a list on purpose. Whatever is new asks for the password until
+ * somebody adds it here, and nothing personal ever belongs here. */
+const PUBLIC_FOLDERS = ['app', 'clips', 'effects', 'locales', 'shared', 'trees', 'vendor'];
+const PUBLIC_FILES = ['icon.png', 'icon.svg', 'preview.jpg', 'sign-in.css', 'touch-icon.png'];
+/** `address`: the path of the request, from the first slash on. */
+export function isPublic(address) {
+  const [, first, ...rest] = address.split('/');
+  return rest.length > 0 ? PUBLIC_FOLDERS.includes(first) : PUBLIC_FILES.includes(first);
+}
+
 const own = os.hostname().toLowerCase();
 /** A page elsewhere can point its own name at our address and then read our
  * answers ("DNS rebinding"). Names that nobody on the internet can own are safe:
