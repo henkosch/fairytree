@@ -59,7 +59,7 @@ export default {
   place_groups: 'Csoportok',
   place_settings: 'Beállítások',
   edit_it: '{name}: szerkesztés',
-  hint: 'Nyomd meg a ceruzát annak az effektnek a kártyáján, amelyiket át szeretnéd színezni. Ha tetszik az eredmény, a „Mentés másként…” gombbal saját effektként mentheted.',
+  hint: 'Válaszd ki, melyik effektet szeretnéd átszínezni: a kártyájára koppintva megnyílnak a színei és a tempója. Ha tetszik az eredmény, a „Mentés másként…” gombbal saját effektként mentheted.',
   mood: 'Hangulat',
   mood_all: 'Mind',
   mood_calm: 'Nyugis',

@@ -434,7 +434,7 @@ function write() {
 // colours open where they were asked for: on the picture, or under the card.
 let tool = null;                 // what is open there: { id, module, close }; null for the cards
 let sheet = null;                // what is in the sheet: { key, id, at, module, close, from }; `at` is the show under whose card it stands, if any
-let hinted = false;              // whether the cards say how one of them gets other colours
+let hinted = false;              // somebody came to give an effect other colours: a tap on a card opens them, and a line above says so
 const scrolled = {};             // how far each page was scrolled
 const scroller = () => (getComputedStyle($('side')).overflowY === 'auto' ? $('side') : document.scrollingElement);
 const trail = openTrail(show), pageOf = ({ place, open }) => (open && open !== INSIDE ? open : place), inLab = () => tool?.id === 'lab' && !!here.effect.defaults.recipe && !!$('toolBox').querySelector('.layers');
@@ -813,7 +813,7 @@ else {
     },
     follow() { view.pause(false); keep(send(to => to.timetable({ follow: true }))); },
   } });
-  cards = createCards($('cards'), { act: { play: chooseCard, star: (id, on) => keep(send(to => to.favourite(id, on))), edit }, clipOf, t });
+  cards = createCards($('cards'), { act: { play: id => (hinted && sheet?.key !== `tune:${id}` ? edit(id) : chooseCard(id)), star: (id, on) => keep(send(to => to.favourite(id, on))), edit }, clipOf, t });
   playing = openPlaying(forPast, t);
   playing.note();
   write(); wire();
