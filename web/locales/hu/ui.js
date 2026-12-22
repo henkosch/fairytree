@@ -12,6 +12,8 @@ export default {
   own_effect: 'A sajátod, az effektműhelyből.',
   own_code: 'A sajátod, a data/effects mappából.',
   broken: 'A data/effects mappában a(z) {file} nem használható: {message}',
+  broken_playing: 'A data/effects mappában a(z) {file} hibázik a fán, ilyenkor az utolsó képe marad kint: {message}',
+  broken_settings: 'Az effekt ezekkel a beállításokkal nem működik.',
   broken_line: 'A data/effects mappában a(z) {file} nem használható, {line}. sor: {message}',
   something_else: 'egy saját effekt',
 

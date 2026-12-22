@@ -10,21 +10,25 @@ const SHARED = /^_[\w-]*\.js$/;
 const NAME = /^[a-z0-9][a-z0-9_-]{0,40}\.js$/;
 
 export const idOf = file => 'own-' + file.slice(0, -3).replace(/^own-/, '');
-/** The texts of these files: { name: text }. */
+/** The texts of these files, { texts: { name: text }, unread: [name] }. Null
+ * stands for one that is too large. Those that cannot be read just now are not
+ * gone: another program may be using them. */
 export function readTexts(folder, names) {
-  const texts = {};
+  const texts = {}, unread = [];
   for (const name of names) {
-    try { if (fs.statSync(path.join(folder, name)).size <= LARGEST) texts[name] = fs.readFileSync(path.join(folder, name), 'utf8').replace(/^\uFEFF/, ''); } catch (e) { /* gone again */ }
+    const place = path.join(folder, name);
+    try { texts[name] = fs.statSync(place).size > LARGEST ? null : fs.readFileSync(place, 'utf8').replace(/^\uFEFF/, ''); } catch (e) { unread.push(name); }
   }
-  return texts;
+  return { texts, unread };
 }
 /** The effects among the texts, each with what it needs: { id, file, folder,
  * version, files }, or { file, problem }. The version is another one whenever
  * any of it changed, or the program itself (`program`, its version). */
 export function effectsOf(texts, folder, program = '') {
-  const shared = Object.fromEntries(Object.entries(texts).filter(([name]) => SHARED.test(name)));
+  const shared = Object.fromEntries(Object.entries(texts).filter(([name, text]) => SHARED.test(name) && text !== null));
   return Object.entries(texts).filter(([file]) => !SHARED.test(file)).map(([file, text]) => {
     if (!NAME.test(file)) return { file, problem: { message: 'the file name may have small letters, digits, _ and - only' } };
+    if (text === null) return { file, problem: { message: `it is larger than ${LARGEST / 1000} kB` } };
     const files = { [file]: text, ...shared };
     return { id: idOf(file), file, folder, version: createHash('sha1').update(JSON.stringify([program, files])).digest('hex').slice(0, 10), files };
   });

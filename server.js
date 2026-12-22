@@ -153,7 +153,8 @@ const API = {
     const mine = ++choices;
     if (wanted && !isMeasuring(id)) {
       params = tidy(params, wanted.effect.defaults, { ...wanted.effect.defaults, ...wanted.params });
-      if (!lights.flashing() && await flashing.of(wanted, params)) return send(res, 403, { error: 'flashing' });
+      try { if (!lights.flashing() && await flashing.of(wanted, params)) return send(res, 403, { error: 'flashing' }); }
+      catch (e) { if (e.broken) return send(res, 400, { error: 'broken settings' }); throw e; }
       if (mine !== choices) return send(res, 200, state());
     }
     if (id !== show.get().id) log(id === null ? 'lights off' : 'show ' + id);
@@ -168,7 +169,7 @@ const API = {
       log('flashing', allowed ? 'allowed' : 'never');
       const { id, params } = show.get(), now = !allowed && id !== null && !isMeasuring(id) && find(id);
       const mine = choices;
-      if (now && await flashing.of(now, params) && mine === choices && show.get().id === id) program.replace();
+      if (now && await flashing.of(now, params).catch(() => true) && mine === choices && show.get().id === id) program.replace();
     }
     if (on !== undefined) { choices++; log(on ? 'lights on' : 'lights off'); if (on) program.switchOn(); else program.switchOff(); }
     send(res, 200, state());
@@ -310,6 +311,7 @@ server.listen(Number(options.port), '0.0.0.0', async () => {
   tree = await keep(configs, {
     layout: layoutNow(), show: show.forPlayers(), light: lights.forPlayers(),
     save: changed => { configs = changed; keepPrivate(); store.write('strings', changed); },
+    mistake: ({ id, version, problem }) => written.failed(id, version, problem), stuck: ({ id, version }) => written.ban(id, version),
   });
   show.onChange(() => tree.setShow(show.forPlayers()));
   lights.onChange(() => tree.setLight(lights.forPlayers()));

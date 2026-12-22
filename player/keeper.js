@@ -29,8 +29,10 @@ const GOODBYE_S = 2;   // for the players to give the lights back at the end
 const sameId = (real, ours) => !!real && !!ours && String(real).toLowerCase().endsWith(String(ours).toLowerCase());
 
 /** Starts playing `configs` (the entries of strings.json).
- * `show` is { id, effect, params, start, fade_s } and `light` { level, over_s }, see player.js; `save` is called with the entries when one changed. */
-export async function keep(configs, { layout = null, show, light = { level: 1, over_s: 0 }, save = () => {}, pace: ownPace = {} }) {
+ * `show` is { id, effect, params, start, fade_s } and `light` { level, over_s }, see player.js; `save` is called with the entries when one changed.
+ * About effects somebody wrote (`show.code`): `mistake` is called with what a player says about one,
+ * `stuck` with the code of one that brought the same string to a standstill twice. */
+export async function keep(configs, { layout = null, show, light = { level: 1, over_s: 0 }, save = () => {}, mistake = () => {}, stuck = () => {}, pace: ownPace = {} }) {
   const pace = { ...PACE, ...ownPace }, drivers = await findDrivers(log);
   let closing = false;
   const unasked = () => ({
@@ -62,8 +64,9 @@ export async function keep(configs, { layout = null, show, light = { level: 1, o
     for (const out of [child.stdout, child.stderr]) out.on('data', d => String(d).split(/\r?\n/).forEach(line => line.trim() && say(s, line)));
     // One that could not even start says so here, and never exits.
     child.on('error', e => { say(s, 'player:', e.message); if (!child.pid) gone('not started'); });
-    child.on('message', ({ ready, ...stats }) => {
+    child.on('message', ({ ready, mistake: made, ...stats }) => {
       s.silent = 0;
+      if (made) return mistake(made);
       if (ready) { s.ready = true; tell(s, { layout, config: s.config, session: s.session, show, light: { ...light, over_s: 0 }, hold: s.hold }); }
       else s.stats = stats;
     });
@@ -91,7 +94,14 @@ export async function keep(configs, { layout = null, show, light = { level: 1, o
   // Counted in reports missed, not in time passed: after the computer slept no
   // player has reported for hours, and nothing is wrong.
   const watchdog = setInterval(() => {
-    for (const s of strings) if (s.player && ++s.silent > pace.hung * (s.ready ? 1 : 3)) { say(s, 'player hangs'); s.silent = 0; s.player.kill('SIGKILL'); }
+    for (const s of strings) if (s.player && ++s.silent > pace.hung * (s.ready ? 1 : 3)) {
+      say(s, 'player hangs'); s.silent = 0; s.player.kill('SIGKILL');
+      if (!s.ready || !show?.code) continue;
+      // Once may be the computer, and then it is all strings at the same time. The
+      // second time it is the effect: it would run into the same endless loop for ever.
+      if (s.blamed === show.code.version) stuck(show.code);
+      s.blamed = show.code.version;
+    }
   }, 1000);
   // A player ends with this process by itself, unless it hangs.
   const killHung = () => { for (const s of strings) if (s.player && s.silent > 3) s.player.kill('SIGKILL'); };

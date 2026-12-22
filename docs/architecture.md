@@ -136,9 +136,11 @@ An effect module as above, without an `id`: `snow.js` is `own-snow`. It may also
 - **It is a program with full access to the computer.** It comes from that folder only; no request can bring one.
 - It imports `'magic-fairy-tree'` (`web/effects/helpers.js`) and files beside it that begin with an underscore, nothing else. In Node a hook knows that name (`player/effects.js`), in the browser the import map in `index.html`; its hash is in the security header.
 - `server/own-effects.js` looks into the folder every second. What is new is tried in a process of its own (`player/trial.js`): frames for a quarter of an hour, their time, whether it flashes. Only then does it get into the catalogue. The results are kept in `own_effects.json`, so nothing is tried twice.
-- From then on everybody gets the text that was tried, by its version: the players with the show (`code`), the pages from `own-effects/VERSION/FILE`. A broken edit changes nothing until the program is started again.
+- From then on everybody gets the text that was tried, by its version: the players with the show (`code`), the pages from `own-effects/VERSION/FILE`. A broken edit, a locked file, a restart or an update of the program changes nothing: the last good text is in `own_effects.json`, too, and goes on until the new one was tried.
+- A verdict that may come from a busy computer (too slow, standing still, too much memory) is not kept; the file is tried again after ten minutes.
+- What the trial could not see: a player tells of a mistake (`mistake`), and the page shows it for a while. An effect that brings a string to a standstill twice (`stuck`) is taken off, something else plays, and it stays off until its file changes or the program starts again.
 - The server itself never runs any of it. It knows the settings, and has flashing measured by the trial.
-- In the state `effects` lists those that work, `broken` the rest: `{ file, line, message }`.
+- In the state `effects` lists those that work, `broken` the rest: `{ file, line, message }`, with `playing: true` for one that makes mistakes on the tree. Settings that break an effect are refused with 400 and `broken settings`.
 - `helpers.js` may grow, but nothing leaves it: somebody's effect may use it.
 
 ## Driver: one kind of lights

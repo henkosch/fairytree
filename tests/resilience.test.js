@@ -181,6 +181,27 @@ test('a player that dies or hangs is started again', async () => {
   await eventually('playing again', () => lamps.every(flowing), 30000);
 });
 
+test('an effect somebody wrote that ends in an endless loop, or makes mistakes, is told about', async () => {
+  const code = { id: 'own-late', file: 'late.js', folder: os.tmpdir(), version: 'v1', files: { 'late.js': `import { geo } from 'magic-fairy-tree';
+export default { colors(t, p) {
+  if (t > 5 && t < 500) return geo(p).map(L => L.nothing.x);
+  while (t > 900) t += 0;
+  return geo(p).map(() => [90, 0, 0]);
+} };` } }, stuck = [], mistakes = [], play = seconds => ({ id: 'own-late', effect: 'own-late', params: {}, start: now() - seconds, code });
+  const late = await keep([{ driver: 'simulated', leds: 5 }], { show: { id: 'candles', params: {}, start: now() }, pace: { ...QUICK, hung: 2 }, stuck: c => stuck.push(c.id), mistake: m => mistakes.push(m) });
+  try {
+    await eventually('it plays', () => late.state()[0].playing, 20000);
+    late.setShow(play(10));
+    await eventually('the mistake', () => mistakes.length, 10000);
+    assert.deepEqual([mistakes[0].id, mistakes[0].version, mistakes[0].problem.file, mistakes[0].problem.line], ['own-late', 'v1', 'late.js', 3]);
+    late.setShow(play(1000));
+    await eventually('it is given up', () => stuck.length, 40000);
+    late.setShow({ id: 'space', params: {}, start: now() });
+    await eventually('something else plays', () => late.state()[0].playing, 20000);
+    assert.deepEqual(stuck, ['own-late']);
+  } finally { await late.close(); }
+});
+
 test('a player that cannot even start is tried again, and nothing waits for it', async () => {
   const node = process.execPath, simulated = [{ driver: 'simulated', leds: 5 }], playing = { show: { id: 'candles', params: {}, start: now() }, pace: QUICK };
   process.execPath = path.join(os.tmpdir(), 'no-such-program');
