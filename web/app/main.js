@@ -8,6 +8,7 @@ import { connect } from './connection.js';
 import { createCards } from './cards.js';
 import { memory } from './storage.js';
 import { changed, fromLink, same, tidy, toLink } from './settings.js';
+import { titleOf } from './names.js';
 import { createView } from './view3d.js';
 import * as i18n from './i18n.js';
 import * as panels from './panels.js';
@@ -35,17 +36,27 @@ view.look(RECORD ? {} : memory.get('look'));
 // -------------------------------------------------------------- what is shown
 // `here` plays on the screen, `state` is what the connection last said.
 const DARK = { id: null, defaults: {}, colors: (t, p) => strings()[p.string - 1].map(() => [0, 0, 0]) };
-let here = { id: null, effect: DARK, params: {} }, state = null, connection = null;
+// A show is { id, effect, base, params }: `base` is what an own recipe makes of
+// the effect's settings, `params` what was tuned on top of that.
+const OFF = { id: null, effect: DARK, base: {}, params: {} };
+let here = OFF, state = null, connection = null;
 let together = false;            // whether the real tree and the screen show the same
 let touched = -1e9;              // when something was last changed here: a state from before that is old news
 const watchers = new Set();
 const treePlays = () => !!connection?.can.tree;
 
+/** Which show with which changes, or null if there is none. */
+function meant(id, params) {
+  if (id === null) return OFF;
+  const show = find(id), tuned = show && tidy(params, show.effect.defaults);
+  return show && { id, effect: show.effect, base: show.params, name: show.name ?? tuned.recipe?.name, params: tuned };
+}
+const playHere = options => view.play(here.effect, { ...here.base, ...here.params }, options);
 function setHere(id, params, options) {
-  const show = id === null ? { id: null, effect: DARK, params: {} } : find(id);
+  const show = meant(id, params);
   if (!show) return;
-  here = { id, effect: show.effect, params: tidy(params, show.effect.defaults) };
-  view.play(here.effect, here.params, options);
+  here = show;
+  playHere(options);
   for (const tell of watchers) tell(here);
   redraw();
 }
@@ -62,40 +73,48 @@ function choose(id) {
 }
 /** New parameters for what plays, from the tuning panel. */
 function change(params) {
-  here = { ...here, params };
-  view.play(here.effect, params);
-  const tuned = { ...memory.get('tuned') }; delete tuned[here.id];
-  memory.set({ tuned: Object.keys(params).length ? { ...tuned, [here.id]: params } : tuned });
+  here = { ...meant(here.id, params), effect: here.effect };
+  playHere();
+  remember(here.id, params);
   tellTree(); redraw();
+}
+function remember(id, params) {
+  const { [id]: was, ...tuned } = memory.get('tuned');
+  memory.set({ tuned: Object.keys(params).length ? { ...tuned, [id]: params } : tuned });
 }
 /** For the panels: what plays, and ways to change it. */
 const page = {
   current: () => here, change, play: (id, params) => { setHere(id, params, {}); tellTree(); },
   /** tell(show) whenever something else plays, or it was tuned from elsewhere. Returns a function that ends it. */
   watch(tell) { watchers.add(tell); return () => watchers.delete(tell); },
+  /** What plays goes on under another name: it was just saved. */
+  become(id) {
+    remember(here.id, {}); remember(id, {});
+    here = meant(id, {}); playHere({ at: view.seconds() });
+    for (const tell of watchers) tell(here);
+    redraw();
+  },
 };
 
 /** The connection's news. The screen follows the real tree, in step with it. */
 function follow(now) {
   state = now;
   if (state && (together || !treePlays()) && performance.now() - touched > 1500) {
-    const { id, params, seconds } = state.show, show = id === null ? { effect: DARK } : find(id);
-    const theirs = show && tidy(params, show.effect.defaults);
-    if (show && (id !== here.id || !same(theirs, here.params))) setHere(id, theirs, { at: seconds });
-    else if (show && treePlays() && !view.paused && Math.abs(view.seconds() - seconds) > 0.35) view.play(here.effect, here.params, { at: seconds });
+    const { id, params, seconds } = state.show, show = meant(id, params);
+    if (show && (id !== here.id || !same(show.params, here.params) || !same(show.base, here.base))) setHere(id, params, { at: seconds });
+    else if (show && treePlays() && !view.paused && Math.abs(view.seconds() - seconds) > 0.35) playHere({ at: seconds });
   }
   redraw();
 }
 
 // ----------------------------------------------------------------- the texts
-const titleOf = id => (find(id) ? t(`effects.${id}.title`) : t('ui.something_else'));
 let said = '';
 const say = text => { said = text; redraw(); };
 
 function redraw() {
   if (!cards) return;
   const tree = treePlays() ? state?.show.id ?? null : null, favourites = state?.favourites || [], rotating = !!state?.rotate;
-  $('now').textContent = here.id === null ? t('ui.dark') : titleOf(here.id);
+  $('now').textContent = here.id === null ? t('ui.dark') : here.name || titleOf(here.id);
   $('elsewhere').textContent = treePlays() && !together && tree && tree !== here.id ? t('ui.on_tree_now', { title: titleOf(tree) }) : rotating ? t('ui.taking_turns') : '';
   $('where').hidden = !treePlays();
   $('together').setAttribute('aria-pressed', together); $('only').setAttribute('aria-pressed', !together);
@@ -112,7 +131,7 @@ function redraw() {
   $('turns').hidden = !onlyFavourites && !rotating;
   $('rotate').setAttribute('aria-checked', rotating); $('rotate').disabled = favourites.length < 2 && !rotating;
   $('turnsNote').textContent = t(rotating ? 'ui.turns_on' : favourites.length < 2 ? 'ui.turns_few' : 'ui.turns_off');
-  const count = cards.draw({ mood, onlyFavourites, favourites, here: here.id, tree });
+  const count = cards.draw({ shows: shows(), mood, only: onlyFavourites ? favourites : null, favourites, here: here.id, tree });
   $('none').hidden = count > 0;
 }
 function write() {
@@ -133,7 +152,7 @@ function openTool(module) {
   $('toolTitle').textContent = t(module.title);
   const box = document.createElement('div'); $('toolBox').replaceChildren(box);
   tool = { module, close: module.open(box, { connection, view, page, t }) };
-  $('tune').setAttribute('aria-pressed', module === tuning);
+  $('tune').setAttribute('aria-pressed', module === tuning || module.title === 'lab.title');
   scroller().scrollTop = 0;
   $('toolTitle').focus({ preventScroll: true });
 }
@@ -168,7 +187,7 @@ function full(on) {
   else if (document.fullscreenElement) document.exitFullscreen().catch(nothing);
 }
 async function share() {
-  const url = `${treePlays() ? PUBLIC : location.origin + location.pathname}#${toLink(here.id, here.params)}`, title = titleOf(here.id);
+  const url = `${treePlays() ? PUBLIC : location.origin + location.pathname}#${toLink(here.effect.id, { ...here.base, ...here.params })}`, title = here.name || titleOf(here.id);
   if (navigator.share && matchMedia('(pointer: coarse)').matches) {
     try { await navigator.share({ title, text: t('ui.share_text', { title }), url }); return; } catch (e) { if (e.name === 'AbortError') return; }
   }
@@ -191,7 +210,11 @@ function wire() {
     if (e.key !== 'Escape') return;
     if (!$('menu').hidden) { toggleMenu(false); $('menuButton').focus(); } else if (document.body.classList.contains('full')) full(false); else if (tool) { closeTool(); $('tune').focus(); }
   });
-  $('tune').onclick = () => (tool?.module === tuning ? closeTool() : openTool(tuning));
+  // A recipe has its own way of being changed: the lab.
+  $('tune').onclick = async () => {
+    const module = here.effect.defaults.recipe ? await panels.load({ id: 'lab' }, i18n.need) : tuning;
+    if (tool?.module === module) closeTool(); else openTool(module);
+  };
   $('toolBack').onclick = () => { closeTool(); $('tune').focus({ preventScroll: true }); };
   $('share').onclick = share;
   $('sharedClose').onclick = () => { $('shared').hidden = true; };
@@ -235,7 +258,7 @@ else {
   await texts;
   $('project').hidden = false; $('intro').hidden = treePlays();
   for (const one of Object.keys(i18n.LANGUAGES)) $('languages').append(Object.assign(document.createElement('button'), { type: 'button', lang: one, textContent: one.toUpperCase(), title: i18n.LANGUAGES[one] }));
-  cards = createCards($('cards'), { shows: shows(), act: { play: choose, star: (id, on) => keep(connection.favourite(id, on)) }, t });
+  cards = createCards($('cards'), { act: { play: choose, star: (id, on) => keep(connection.favourite(id, on)) }, t });
   write(); wire();
   await fillMenu(); $('menuButton').hidden = !$('menu').children.length;
   document.body.classList.add('ready');

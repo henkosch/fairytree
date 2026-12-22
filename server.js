@@ -14,7 +14,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { keep } from './player/keeper.js';
-import { isEffect, load, onEdit } from './player/effects.js';
+import { find, isEffect, load, onEdit, setOwn } from './player/effects.js';
 import { goFirst } from './player/priority.js';
 import { saveClip } from './server/clips.js';
 import { openFavourites } from './server/favourites.js';
@@ -25,6 +25,8 @@ import { openScan } from './server/scan.js';
 import { openShow } from './server/show.js';
 import { SHORTEST, cookieFor, isSignedIn, setPassword, signIn, signInPage } from './server/sign-in.js';
 import { openStore, takeOver } from './server/store.js';
+import { tidy } from './web/app/settings.js';
+import { NEW, openRecipes } from './web/app/recipes.js';
 import livingRoom from './web/trees/living_room.js';
 
 const { values: options } = parseArgs({ options: {
@@ -39,8 +41,11 @@ if (!options.data) takeOver(store, HERE);
 
 goFirst();
 await load();
-const show = openShow(store, isEffect);
-const favourites = openFavourites(store, show, isEffect);
+const recipes = openRecipes(store.read('recipes'), () => { setOwn({ recipes: recipes.list() }); store.write('recipes', recipes.list()); });
+setOwn({ recipes: recipes.list() });
+const isShow = id => !!find(id);
+const show = openShow(store, find);
+const favourites = openFavourites(store, show, isShow);
 
 /** Until lights are set up, a simulated string for each one in the layout. */
 const simulated = () => (store.read('layout') || livingRoom).strings.map(s => ({ name: '', driver: 'simulated', leds: s.points.length }));
@@ -51,14 +56,14 @@ keepPrivate();
 
 let tree = null;
 const state = () => ({
-  version: VERSION, show: show.get(), ...favourites.state(), players: PLAYERS, password: !!store.read('settings').password,
+  version: VERSION, show: show.get(), ...favourites.state(), recipes: recipes.list(), players: PLAYERS, password: !!store.read('settings').password,
   strings: tree ? tree.state() : [],
 });
 
 const scan = openScan(store, layout => { store.write('layout', layout); tree?.setLayout(layout); });
 
 /** Profiles and recipes: shows of the owner's own, whose clips stay in the data folder. */
-const isOwn = id => ['profiles', 'recipes'].some(file => store.read(file).some(x => x.id === id));
+const isOwn = id => [...store.read('profiles'), ...recipes.list()].some(x => x.id === id);
 const FILE_NAME = /^[\w-]+$/;
 const isLocal = req => ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress);
 
@@ -68,15 +73,17 @@ const API = {
   'GET layout': (req, res) => send(res, 200, JSON.stringify(store.read('layout'))),
   'GET log': (req, res) => send(res, 200, `version ${VERSION}, Node ${process.version}, ${os.type()} ${os.release()} ${os.arch()}\n\n${recentLog()}`, 'text/plain; charset=utf-8'),
   'POST show': (req, res) => jsonBody(req, res, ({ id, params = {} }) => {
-    if (id !== null && !isEffect(id)) return send(res, 400, { error: 'unknown effect' });
+    if (id !== null && !isShow(id)) return send(res, 400, { error: 'unknown effect' });
     if (!params || typeof params !== 'object' || Array.isArray(params)) return send(res, 400, { error: 'params' });
     if (id !== show.get().id) log(id === null ? 'lights off' : 'show ' + id);
+    // What comes from outside goes into a player only if it is a good recipe.
+    if (params.recipe !== undefined) params = tidy(params, find(id).effect.defaults);
     show.set(id, params);
     favourites.picked();
     send(res, 200, state());
   }),
   'POST favourite': (req, res) => jsonBody(req, res, ({ id, on }) => {
-    if (!isEffect(id)) return send(res, 400, { error: 'unknown effect' });
+    if (!isShow(id)) return send(res, 400, { error: 'unknown effect' });
     favourites.set(id, !!on);
     log(on ? 'favourite' : 'not favourite', id);
     send(res, 200, state());
@@ -84,6 +91,24 @@ const API = {
   'POST rotate': (req, res) => jsonBody(req, res, ({ on }) => {
     favourites.setRotation(!!on);
     log('rotation', on ? 'on' : 'off');
+    send(res, 200, state());
+  }),
+  'POST recipe': (req, res) => jsonBody(req, res, recipe => {
+    const id = recipes.save(recipe), { id: on, params } = show.get();
+    if (!id) return send(res, 400, { error: 'not a good recipe' });
+    log('recipe', id, 'saved');
+    // The tree shows just this already, unsaved: it goes on under its own id.
+    const now = find(id).params.recipe, there = on && (params.recipe || find(on)?.params.recipe);
+    if (there && JSON.stringify(there.layers) === JSON.stringify(now.layers)) show.rename(id);
+    send(res, 200, { ...state(), saved: id });
+  }),
+  'POST remove': (req, res) => jsonBody(req, res, ({ id }) => {
+    // The picture stays, as a recipe that is not saved.
+    const plays = show.get().id === id, recipe = show.get().params.recipe || find(id)?.params.recipe;
+    if (!recipes.remove(id)) return send(res, 400, { error: 'nothing to remove' });
+    log('removed', id);
+    if (plays) show.rename(NEW, { recipe });
+    favourites.set(id, false);
     send(res, 200, state());
   }),
   'POST password': (req, res) => jsonBody(req, res, async ({ password }) => {
@@ -98,7 +123,7 @@ const API = {
   'POST clip': (req, res, url) => {
     const id = url.searchParams.get('id') || '';
     if (isOwn(id) && FILE_NAME.test(id)) return saveClip(req, res, id, store.folder('clips'));
-    if (!isEffect(id)) return send(res, 400, { error: 'unknown effect' });
+    if (!isShow(id)) return send(res, 400, { error: 'unknown effect' });
     // The clips that come with the program are filmed by tools/record-clips.js on this computer.
     if (!isLocal(req)) return send(res, 403, { error: 'only from the computer that runs the server' });
     return saveClip(req, res, id, path.join(WEB, 'clips'));

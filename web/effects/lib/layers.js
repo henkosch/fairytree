@@ -46,11 +46,8 @@ function candled(px) {
 }
 const toRgb = hex => [1, 3, 5].map(k => parseInt(hex.slice(k, k + 2), 16));
 
-/** An effect (docs/architecture.md) that draws a recipe. A bad recipe is an
- * error here, at once, and never while drawing. */
-export function fromRecipe(input) {
-  const { recipe, problems } = checkRecipe(input);
-  if (!recipe) throw new Error('not a good recipe: ' + problems.map(p => JSON.stringify(p)).join(' '));
+/** Everything about a recipe that does not change while it is drawn. */
+function prepare(recipe) {
   const layers = recipe.layers.filter(l => !l.hidden).map((layer, k, all) => ({
     block: BLOCKS.find(b => b.id === layer.block),
     settings: { ...layer, colors: layer.colors.map(toRgb), alike: all.filter(l => l.block === layer.block).length },
@@ -59,18 +56,33 @@ export function fromRecipe(input) {
   }));
   // By night everything stays dim, whatever the layers add up to.
   const finish = recipe.mood === 'night' ? dimmed : settle;
+  return (t, n) => {
+    const out = new Float64Array(3 * canvasOf(n).leds.length);
+    for (const { block, settings, lay } of layers) {
+      const on = canvasOf(n);
+      block.paint(t, settings, on);
+      lay(out, on.light, settings.strength);
+    }
+    return finish(Array.from({ length: out.length / 3 }, (_, i) => candled([out[3 * i], out[3 * i + 1], out[3 * i + 2]])));
+  };
+}
+
+/** An effect (docs/architecture.md) that draws a recipe. A bad recipe is an
+ * error here, at once, and never while drawing. Its only parameter is the
+ * recipe itself, so the lab changes it while it plays; one that is no good
+ * changes nothing. */
+export function fromRecipe(input) {
+  const { recipe: own, problems } = checkRecipe(input);
+  if (!own) throw new Error('not a good recipe: ' + problems.map(p => JSON.stringify(p)).join(' '));
+  const painters = new WeakMap([[own, prepare(own)]]);
+  function painterOf(recipe) {
+    if (!painters.has(recipe)) { const good = checkRecipe(recipe).recipe; painters.set(recipe, good ? prepare(good) : painters.get(own)); }
+    return painters.get(recipe);
+  }
   return {
-    id: recipe.id,
-    mood: recipe.mood,
-    defaults: {},
-    colors(t, p) {
-      const n = p.string || 1, out = new Float64Array(3 * canvasOf(n).leds.length);
-      for (const { block, settings, lay } of layers) {
-        const on = canvasOf(n);
-        block.paint(t, settings, on);
-        lay(out, on.light, settings.strength);
-      }
-      return finish(Array.from({ length: out.length / 3 }, (_, i) => candled([out[3 * i], out[3 * i + 1], out[3 * i + 2]])));
-    },
+    id: own.id,
+    mood: own.mood,
+    defaults: { recipe: own },
+    colors: (t, p) => painterOf(typeof p.recipe === 'object' && p.recipe || own)(t, p.string || 1),
   };
 }

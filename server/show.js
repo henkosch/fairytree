@@ -9,9 +9,9 @@ import { log } from './log.js';
 const FIRST = 'candles';
 const SAVE_AFTER_MS = 1000;
 
-/** `known` says whether an id can be played. */
-export function openShow(store, known) {
-  const kept = store.read('show');
+/** `find` tells what an id stands for, or null (web/app/catalogue.js). */
+export function openShow(store, find) {
+  const kept = store.read('show'), known = id => !!find(id);
   let show = kept && (kept.id === null || known(kept.id)) ? { params: {}, ...kept } : { id: FIRST, params: {}, since: new Date().toISOString() };
   // The computer's clock is used only here, once. From then on all players count
   // from this moment on the clock that never jumps.
@@ -27,8 +27,13 @@ export function openShow(store, known) {
 
   return {
     get: () => show,
-    /** For the players: the same, with its start on their clock. */
-    forPlayers: () => ({ id: show.id, params: show.params, start }),
+    /** For the players: an effect with all changes to its settings, and the show's start on their clock. */
+    forPlayers() {
+      const of = show.id === null ? null : find(show.id);
+      return { id: show.id, effect: of && of.effect.id, params: { ...of?.params, ...show.params }, start };
+    },
+    /** The picture goes on under another name, as when it is saved. */
+    rename(id, params = {}) { show = { ...show, id, params }; save(); for (const tell of listeners) tell(); },
     /** The same id again only changes its parameters, where it is now. */
     set(id, params = {}) {
       if (id === show.id) {

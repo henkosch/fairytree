@@ -33,6 +33,12 @@ export function newLayer(id, seed = 1) {
   return { block: id, ...Object.fromEntries(settingsOf(id).map(d => [d.key, structuredClone(d.default)])), seed };
 }
 
+/** The same without everything that has its usual value, to be kept or sent. */
+export const compactRecipe = ({ layers, ...rest }) => ({ ...rest, layers: layers.map((layer, k) => {
+  const usual = newLayer(layer.block, k + 1);
+  return Object.fromEntries(Object.entries(layer).filter(([key, v]) => key === 'block' || JSON.stringify(v) !== JSON.stringify(usual[key])));
+}) });
+
 const isObject = v => typeof v === 'object' && v !== null && !Array.isArray(v);
 /** What a stranger wrote, to be shown in a message: a few plain letters of it. */
 const short = v => (typeof v === 'string' ? v : typeof v).slice(0, 30).replace(/[^\w-]/g, '?');

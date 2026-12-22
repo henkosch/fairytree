@@ -5,7 +5,8 @@
  * What it is told, each of these when it changes:
  *   config   the string's entry in strings.json
  *   layout   where the LEDs are, or null for the ready-made tree
- *   show     { id, params, start }: what to play, and since when on our clock
+ *   show     { id, effect, params, start }: what to play (without `effect` the
+ *            id is one), and since when on our clock
  *   session  what the lights gave the supervisor and only one can hold, such as a login
  *   start    the lights lost the picture (a power cut, Wi-Fi): get them ready again
  *   hold     send nothing for now, the lights are not ours
@@ -42,7 +43,7 @@ let shown = [];                   // the last picture
 let even = null, complained = -Infinity;
 let painted = 0, paintedAt = 0, reported = 0, reportedAt = now();
 
-const make = ({ id, params }) => (id === null ? () => [] : drawing(id, params, n));
+const make = ({ id, effect = id, params }) => (id === null ? () => [] : drawing(effect, params, n));
 const nameOf = show => show?.id ?? 'lights off';
 const second = () => tick / light.fps;
 /** The frame that is due now. */
@@ -71,7 +72,7 @@ function tried(next, at) {
   return drawNext;
 }
 function switchTo(next) {
-  if (show && next.id === show.id && next.start === show.start) { draw = tried(next, second()); show = next; return; }
+  if (show && next.start === show.start && (next.id === null) === (show.id === null)) { draw = tried(next, second()); show = next; return; }
   const drawNext = tried(next, 0);
   // A switch in the middle of a fade: the picture of this moment fades out.
   const picture = shown;

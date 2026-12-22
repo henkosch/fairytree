@@ -195,7 +195,7 @@ test('names are plain, readable text', () => {
 
 test('everything in the lab has its texts, and none is left over', async () => {
   const load = async file => (await import(pathToFileURL(path.join(import.meta.dirname, '../web/locales/en', file)).href)).default;
-  const lab = await load('lab.js'), recipes = await load('recipes.js'), settings = BLOCKS.flatMap(b => settingsOf(b.id));
+  const lab = await load('lab.js'), effects = await load('effects.js'), settings = BLOCKS.flatMap(b => settingsOf(b.id));
   const same = (texts, ids) => assert.deepEqual(Object.keys(texts).sort(), [...new Set(ids)].sort());
   same(lab.blocks, BLOCKS.map(b => b.id));
   same(lab.blends, BLENDS);
@@ -203,7 +203,6 @@ test('everything in the lab has its texts, and none is left over', async () => {
   same(lab.options, settings.flatMap(d => (d.key !== 'blend' && d.options) || []));
   const source = fs.readFileSync(path.join(import.meta.dirname, '../web/effects/lib/recipe.js'), 'utf8');
   same(lab.problems, [...source.matchAll(/(?:bad\(|problem: )'(\w+)'/g)].map(m => m[1]));
-  same(recipes, RECIPES.map(r => r.id));
-  for (const r of RECIPES) assert.ok(recipes[r.id].title === r.name && recipes[r.id].text && recipes[r.id].story, r.id);
+  for (const r of RECIPES) assert.ok(effects[r.id].title === r.name && effects[r.id].story, r.id);
   assert.ok(!EFFECTS.some(e => e.id.startsWith('r-')), 'r- is for recipes only');
 });

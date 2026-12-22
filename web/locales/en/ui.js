@@ -8,6 +8,8 @@ export default {
   on_tree_now: 'On the tree now: {title}',
   taking_turns: 'Favourites are taking turns',
   something_else: 'something of your own',
+  own_effect: 'Your own, from the effect lab.',
+  flashes: 'It flashes',
 
   pause: 'Pause',
   go_on: 'Go on',

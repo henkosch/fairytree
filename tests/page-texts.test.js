@@ -19,8 +19,8 @@ const keys = (o, at) => Object.entries(o).flatMap(([k, v]) => (typeof v === 'obj
 
 // Effects' own names, and a tool's unit, are put together from pieces; they are checked below.
 // The lab's are checked in lab.test.js.
-const COMPOSED = /^(tuning\.(unit|colours|settings)|lab\.(blocks|settings|options|blends|problems))\./;
-const panels = fs.readdirSync(path.join(WEB, 'locales', 'en')).map(f => f.slice(0, -3)).filter(f => !['effects', 'recipes', 'sign_in'].includes(f));
+const COMPOSED = /^(tuning\.(unit|colours|settings)|lab\.(blocks|settings|options|blends|problems|palettes))\./;
+const panels = fs.readdirSync(path.join(WEB, 'locales', 'en')).map(f => f.slice(0, -3)).filter(f => !['effects', 'sign_in'].includes(f));
 const literal = new RegExp(`(['"\`])((?:${panels.join('|')})\\.[a-z0-9_.]+)\\1`, 'g');
 const used = new Set(sources.flatMap(s => [...s.matchAll(literal)].map(m => m[2])));
 

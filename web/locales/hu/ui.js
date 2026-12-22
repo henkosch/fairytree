@@ -7,6 +7,8 @@ export default {
   on_tree: 'A fán',
   on_tree_now: 'A fán most: {title}',
   taking_turns: 'A kedvencek váltják egymást',
+  own_effect: 'A sajátod, az effektműhelyből.',
+  flashes: 'Villog',
   something_else: 'egy saját effekt',
 
   pause: 'Szünet',

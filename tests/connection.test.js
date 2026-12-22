@@ -7,7 +7,7 @@ globalThis.localStorage = { getItem: k => stored.get(k) ?? null, setItem: (k, v)
 globalThis.document = { hidden: false, addEventListener() {} };
 const { connect } = await import('../web/app/connection.js');
 
-const SERVER = ['can', 'favourite', 'layout', 'rotate', 'saveClip', 'show', 'watch'];
+const SERVER = ['can', 'favourite', 'layout', 'remove', 'rotate', 'saveClip', 'saveRecipe', 'show', 'watch'];
 const at = address => { globalThis.location = new URL(address); };
 const noFetch = () => { throw new Error('asked for something'); };
 

@@ -6,14 +6,18 @@
  *   watch(tell)        calls tell(state) now and whenever something may have changed
  *   show(id, params)   plays a show; the one that is on takes over new parameters
  *   favourite(id, on), rotate(on)
+ *   saveRecipe(recipe)   without an own id a new one; the state then says its id as `saved`
+ *   remove(id)         an own recipe
  *   layout()           the tree's own layout, null if it has none
  *   saveClip(id, video)
  *
  * The state is the one in docs/architecture.md, and `show.seconds`: for how
- * long the show has been on. It is null while the server does not answer.
+ * long the show has been on. It is null while the server does not answer. The
+ * catalogue knows its recipes by the time it is told.
  */
 import { remembered } from './storage.js';
-import { shows } from './catalogue.js';
+import { find, setOwn, shows } from './catalogue.js';
+import { NEW, openRecipes } from './recipes.js';
 
 const POLL_MS = 3000;
 
@@ -34,6 +38,7 @@ function onServer(first) {
 
   function read(state) {
     const since = Date.parse(state.show?.since);
+    setOwn(state);
     return { ...state, show: { id: null, params: {}, ...state.show, seconds: Number.isFinite(since) ? Math.max(0, (Date.now() - ahead - since) / 1000) : 0 } };
   }
   async function ask(path, body) {
@@ -79,6 +84,8 @@ function onServer(first) {
     show(id, params = {}) { waiting = { id, params }; return sending ??= send(); },
     favourite: (id, on) => change('favourite', { id, on }),
     rotate: on => change('rotate', { on }),
+    saveRecipe: recipe => change('recipe', recipe),
+    remove: id => change('remove', { id }),
     async layout() {
       const r = await fetch('api/layout');
       return r.ok ? r.json() : null;
@@ -91,16 +98,19 @@ function onServer(first) {
 }
 
 function inBrowser() {
-  const kept = remembered('magic-fairy-tree-demo', { show: null, favourites: [], rotate: false });
+  const kept = remembered('magic-fairy-tree-demo', { show: null, favourites: [], rotate: false, recipes: [] });
+  const recipes = openRecipes(kept.get('recipes'), () => { setOwn({ recipes: recipes.list() }); kept.set({ recipes: recipes.list() }); });
+  setOwn({ recipes: recipes.list() });
   const TURN_S = [120, 180];
   let tell = () => {}, since = Date.now(), timer = 0, next = 0;
 
   const state = () => ({
     show: { id: kept.get('show')?.id ?? null, params: kept.get('show')?.params ?? {}, seconds: (Date.now() - since) / 1000 },
-    favourites: kept.get('favourites'), rotate: kept.get('rotate'),
+    favourites: kept.get('favourites'), rotate: kept.get('rotate'), recipes: recipes.list(),
     next_s: kept.get('rotate') ? Math.max(0, Math.round((next - Date.now()) / 1000)) : null, players: false, strings: [],
   });
-  const changed = () => { const s = state(); tell(s); return s; };
+  const changed = more => { const s = { ...state(), ...more }; tell(s); return s; };
+  const refuse = reason => { throw Object.assign(new Error(reason), { reason }); };
   // In rotation every 2-3 minutes another random favourite takes its turn.
   function turn(wait = 1000 * (TURN_S[0] + Math.random() * (TURN_S[1] - TURN_S[0]))) {
     clearTimeout(timer);
@@ -130,6 +140,17 @@ function inBrowser() {
       // Starting on something that is not a favourite: switch right away.
       turn(on && !kept.get('favourites').includes(kept.get('show')?.id) ? 0 : undefined);
       return changed();
+    },
+    async saveRecipe(recipe) {
+      const saved = recipes.save(recipe) ?? refuse('not a good recipe');
+      kept.set({ show: { id: saved, params: {} } });          // it is what plays, under its own id from now on
+      return changed({ saved });
+    },
+    async remove(id) {
+      const show = kept.get('show'), recipe = show?.params.recipe || find(id)?.params.recipe;
+      if (!recipes.remove(id)) refuse('nothing to remove');
+      if (show?.id === id) kept.set({ show: { id: NEW, params: { recipe } } });
+      return this.favourite(id, false);
     },
     layout: async () => null,
     async saveClip() { throw new Error('no server'); },
