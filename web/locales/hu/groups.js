@@ -1,0 +1,22 @@
+/* Favourite groups in Hungarian. */
+export default {
+  title: 'Kedvencek csoportjai',
+  what: 'Gyűjtsd össze, mi illik egy csendes reggelhez, egy bulihoz vagy az éjszakához. Egy csoport effektjei válthatják egymást.',
+  calm: 'Csendes órák',
+  party: 'Buli',
+  night: 'Jó éjszakát',
+  nameless: 'Névtelen csoport',
+  gone: 'egy már törölt csoport vagy effekt',
+  count: '{n} effekt',
+  empty: 'Üres',
+  taking_turns: 'Most ezek váltják egymást',
+  new: 'Új csoport',
+  name: 'A csoport neve',
+  save: 'Mentés',
+  cancel: 'Mégse',
+  rename: 'Átnevezés',
+  remove: 'Csoport törlése',
+  sure: 'Biztos törlöd?',
+  all: 'Összes csoport',
+  others: 'Koppints, és bekerül',
+};

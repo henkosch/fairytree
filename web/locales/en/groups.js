@@ -1,0 +1,22 @@
+/* Favourite groups in English. */
+export default {
+  title: 'Favourite groups',
+  what: 'Put together what goes well with a quiet morning, a party or the night. The effects of a group can take turns.',
+  calm: 'Quiet hours',
+  party: 'Party time',
+  night: 'Good night',
+  nameless: 'Group without a name',
+  gone: 'a group or effect that is gone',
+  count: '{n} effects',
+  empty: 'Empty',
+  taking_turns: 'Taking turns now',
+  new: 'New group',
+  name: 'Name of the group',
+  save: 'Save',
+  cancel: 'Cancel',
+  rename: 'Rename',
+  remove: 'Delete the group',
+  sure: 'Really delete?',
+  all: 'All groups',
+  others: 'Tap to add',
+};

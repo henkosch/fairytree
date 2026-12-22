@@ -4,6 +4,9 @@
  * tool that is still a page of its own has an `href` and the key of its name.
  */
 const PANELS = [
+  { id: 'timetable', needs: 'timetable' },
+  { id: 'groups' },
+  { id: 'flashing' },
   { id: 'scan', needs: 'scan', href: 'scan.html', title: 'ui.menu_scan' },
 ];
 export const offered = can => PANELS.filter(p => !p.needs || can[p.needs]);
