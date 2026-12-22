@@ -17,7 +17,7 @@ An effect is a pure function: the time goes in, one colour for each LED comes ou
 | `drivers/` | one file for each kind of lights |
 | `docs/architecture.md` | the map of the code and all contracts |
 
-You need Node 22.15 or newer and this repository. Without them you can still write an effect: hand the person the finished file and tell them where it goes.
+You need Node 22.15 or newer and this repository. Without them you can still write an effect. Give the person the whole code to paste into the effect editor: <https://henkosch.github.io/magic-fairy-tree/>, menu, "Effect editor". It runs there at once on a tree in 3D, says on which line a mistake is, and its "Check" tells the numbers explained [below](#check-it-and-look-at-it). Ask them what they see and for these numbers, for you cannot look yourself. From there they save the file for their own tree.
 
 ## Make an effect
 
@@ -325,6 +325,7 @@ Read [docs/architecture.md](docs/architecture.md) first: the contracts between t
 - Code in `web/effects`, `web/trees` and parts of `web/app` runs in the browser and in Node: no `fs`, no `document` there.
 - Whatever people read is in `web/locales`, English and Hungarian, never in the code. If you do not write good Hungarian, say so in the pull request.
 - Documents for people have a Hungarian twin (`.hu.md`) with the same headings.
+- A new helper needs a line in the table above, a place in `web/app/panels/code/lists.js` and a sentence in `web/locales/*/code.js`.
 - An effect that comes with the program is a file in a folder of `web/effects`, a line in `web/effects/index.js`, its texts, `node tests/frames.js NAME` and `node tools/flashing.js NAME` to record what it draws, and `npm run clips -- NAME` for its video.
 - Add tests for what you build. `npm test` needs no lights and no internet, and has to pass. `npm run privacy` looks for addresses and device ids: nothing private belongs into the repository.
 - Try it for real before you call it done: `node server.js --no-players`, and look at the page at the width of a phone too.

@@ -114,6 +114,7 @@ test('the tree plays the pictures a little ahead, and the last one stays when th
   box.frames = async () => { throw Object.assign(new Error(), { problem: { reason: 'closed' } }); };
   assert.deepEqual(at(500, 2), at(501, 2));
   assert.ok(at(500, 2)[0][0] > 0, 'the last picture stays');
+  box.closed = true;                     // and nobody asks it any more
   const tuned = fakeBox((f, i, p) => (p.dark ? 0 : 9)), other = streamOf(tuned, {}, () => {});
   other.effect.colors(0, { string: 1 }); await soon(); other.tune({ dark: 1 }); await soon();
   assert.deepEqual(other.effect.colors(0, { string: 1 })[0], [0, 0, 0]);

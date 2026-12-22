@@ -41,8 +41,9 @@ const LOOK = cm.EditorView.theme({
 }, { dark: true });
 
 /** `box` gets the editor. `changed(text)` is called when a person changed the text,
- * not when the page did. `complete()` gives [{ label, detail, info, write(from, to) }] to choose from while typing. */
-export function createEditor(box, { text, label, phrases, changed, complete }) {
+ * not when the page did. `complete()` gives [{ label, detail, info, write(from, to) }] to choose from while typing.
+ * `covered()` is how much of the window something else covers at the top. */
+export function createEditor(box, { text, label, phrases, changed, complete, covered }) {
   const root = box.attachShadow({ mode: 'open' }), quiet = cm.Annotation.define();
   const suggest = context => {
     const word = context.matchBefore(/[\w$]+/);
@@ -51,8 +52,8 @@ export function createEditor(box, { text, label, phrases, changed, complete }) {
   };
   const make = doc => cm.EditorState.create({ doc, extensions: [
     cm.lineNumbers(), cm.highlightActiveLineGutter(), cm.highlightSpecialChars(), cm.history(), cm.drawSelection(), cm.indentOnInput(), cm.bracketMatching(), cm.closeBrackets(),
-    cm.highlightActiveLine(), cm.highlightSelectionMatches(), cm.search({ top: true }), cm.lintGutter(), cm.javascript(), cm.syntaxHighlighting(COLOURS), LOOK, cm.autocompletion({ override: [suggest] }),
-    cm.EditorState.phrases.of(phrases), cm.EditorState.tabSize.of(2), cm.EditorView.lineWrapping,
+    cm.highlightActiveLine(), cm.highlightSelectionMatches(), cm.search({ top: matchMedia('(min-width:1250px)').matches }), cm.lintGutter(), cm.javascript(), cm.syntaxHighlighting(COLOURS), LOOK, cm.autocompletion({ override: [suggest] }),
+    cm.EditorView.scrollMargins.of(() => ({ top: covered() })), cm.EditorState.phrases.of(phrases), cm.EditorState.tabSize.of(2), cm.EditorView.lineWrapping,
     cm.EditorView.contentAttributes.of({ 'aria-label': label, spellcheck: 'false', autocorrect: 'off', autocapitalize: 'off' }),
     // Tab indents. Who has no mouse leaves the field with Escape, then Tab; the editor sees to that.
     cm.keymap.of([...cm.closeBracketsKeymap, ...cm.defaultKeymap, ...cm.searchKeymap, ...cm.historyKeymap, ...cm.completionKeymap, ...cm.lintKeymap, cm.indentWithTab]),

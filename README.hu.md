@@ -53,6 +53,7 @@ Eleinte egy kitalált fán játszik, amelyen nagyjából úgy futnak a füzérek
 ## Csinálj saját effektet
 
 - **Kód nélkül:** az oldal effektműhelyében sávokat, szalagokat, hóesést és csillogást rakhatsz egymásra, mindet a maga színeivel és tempójával, és azonnal látod a fán. Ha nem tudod, hol kezdd, ott a „Lepj meg!” gomb. A műhelyt a [demóban](https://henkosch.github.io/magic-fairy-tree/) is megtalálod.
+- **Kóddal, a böngészőben:** az effektíró gépelés közben mutatja a fán, amit írsz. A bevezető egyetlen színnel kezdődik, és bármelyik effekt kódját megnézheted. Ez is ott van a demóban.
 - **MI-vel vagy kézzel:** egy effekt csak egy kis függvény. Bemegy az idő, kijön minden égő színe. Mondd el egy MI-nek, mit szeretnél látni, a többihez kap egy neki írt útmutatót. A [Saját effektek](docs/effects.hu.md) oldal megmutatja, hogyan.
 - **Más fákról:** a program be tudja olvasni azokat a koordinátákat és animációs táblázatokat, amelyeket [Matt Parker fájához](https://github.com/standupmaths/xmastree2021) készítenek, és a Pixelblaze térképeit is. Ezt egyelőre csak kódból lehet, gomb még nincs hozzá az oldalon.
 
@@ -64,7 +65,7 @@ Egy mondat a füzéredről, egy jobb fordítás, egy új effekt, egy driver: min
 
 ## Köszönet és apró betű
 
-- A 3D-s fát a [three.js](https://threejs.org) rajzolja (MIT licenc). A betűk: [Inter](https://rsms.me/inter/) és [Fraunces](https://github.com/undercasetype/Fraunces) (SIL Open Font License). Mindhárom a program része, a licencük ott van mellettük a [web/vendor](web/vendor) mappában.
+- A 3D-s fát a [three.js](https://threejs.org) rajzolja (MIT licenc). Az effektíró a [CodeMirror](https://codemirror.net) szerkesztőt használja (MIT licenc). A betűk: [Inter](https://rsms.me/inter/) és [Fraunces](https://github.com/undercasetype/Fraunces) (SIL Open Font License). Mindegyik a program része, a licencük ott van mellettük a [web/vendor](web/vendor) mappában.
 - Az egyik beépített fa Matt Parker 2021-es fája, a koordinátái [az ő tárolójából](https://github.com/standupmaths/xmastree2021) valók (MIT licenc).
 - Ez egy hobbiprojekt. Nem a Govee vagy más füzérgyártó készítette, nem ellenőrizték és nem is támogatják; a nevük az övék.
 - Maga a program [MIT licencű](LICENSE): használd, alakítsd, add tovább.

@@ -25,6 +25,11 @@ function importOf(text, top = parse(text)) {
 }
 /** Where the imports end: nothing else can stand before that. */
 export const importsEnd = text => Math.max(0, ...children(parse(text)).filter(n => n.name === 'ImportDeclaration').map(n => n.to));
+/** The line of an import from anywhere else, which only works on a real tree (files beside it) or not at all; or null. */
+export function foreignImport(text) {
+  const node = children(parse(text)).find(n => n.name === 'ImportDeclaration' && !new RegExp(`['"]${MODULE}['"]\\s*;?$`).test(textOf(text, n)));
+  return node ? text.slice(0, node.from).split('\n').length : null;
+}
 /** The change that lets the code use these helpers, too; null if it can already. */
 export function importing(text, wanted) {
   const found = importOf(text), missing = wanted.filter(name => !found?.names.some(n => n === name || n.startsWith(name + ' ')));

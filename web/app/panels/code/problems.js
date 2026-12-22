@@ -6,7 +6,6 @@ const NAMES = Object.values(HELPERS).flat().map(nameOf);
 // Chrome, Firefox and Safari, in this order.
 const KNOWN = [
   ['no_export_named', /(?:does not|doesn't) provide an export named:? '?(\w+)|Importing binding name '(\w+)' is not found/],
-  ['no_such_file', /Failed to resolve module specifier|The specifier “|Module name, '/],
   ['unknown', /^(?:Can't find variable: )?([\w$]+)(?: is not defined)?$/],
   ['of_nothing', /of (?:undefined|null) \(reading '?([^')]*)|can't access property "([^"]+)"|(?:undefined|null) is not an object \(evaluating '(?:[^']*\.)?([^']+)'/],
   ['no_function', /^(.{1,60}?) is not a function/],

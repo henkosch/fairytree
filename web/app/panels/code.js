@@ -109,7 +109,10 @@ export function open(box, { connection, view, page, t }) {
     if (problem.reason === 'closed') return;
     if (problem.reason === 'endless') problem = await findLoop(text, at) ?? problem;
     if (closed || text !== work.text) return;
-    const said = problem.flashing ? t('code.flashes') : problem.library ? t('code.wrong.no_sandbox') : explain(problem, t, has);
+    // Browsers say this in many ways, and none says where.
+    const foreign = !problem.line && !problem.reason && source.foreignImport(text);
+    if (foreign) problem = { line: foreign, message: '', foreign: true };
+    const said = problem.foreign ? t('code.wrong.no_such_file') : problem.flashing ? t('code.flashes') : problem.library ? t('code.wrong.no_sandbox') : explain(problem, t, has);
     trouble = { line: problem.line, column: problem.column, said, fix: missingHelper(problem) };
     editor.mark(trouble.line ? trouble : null);
     say(said); drawBar();
@@ -177,7 +180,7 @@ export function open(box, { connection, view, page, t }) {
   const undo = iconButton('undo', t('lab.undo'), () => editor.undo()), redo = iconButton('redo', t('lab.redo'), () => editor.redo()), search = iconButton('find', t('code.find'), () => editor.find());
   const field = el('div', { className: 'code-field' }, el('p', { className: 'note' }, t('code.loading')));
   const bar = el('div', { className: 'code-bar' }, runButton, nameField, undo, redo, search);
-  const main = el('div', { className: 'code-main' }, el('div', { className: 'code-head' }, bar, said), stranger, field);
+  const head = el('div', { className: 'code-head' }, bar, said), main = el('div', { className: 'code-main' }, head, stranger, field);
   function drawBar() {
     const can = editor?.can() ?? {};
     undo.disabled = !can.undo; redo.disabled = !can.redo; search.disabled = runButton.disabled = !editor;
@@ -273,6 +276,8 @@ export function open(box, { connection, view, page, t }) {
   }
 
   // ------------------------------------------------------------------ the start
+  /** On a phone the tree stands over the text that scrolls away under it, and so do the buttons. */
+  const covered = () => { const { position, top } = getComputedStyle(head); return position === 'sticky' ? Math.max(0, parseFloat(top) || 0) + head.offsetHeight : 0; };
   const suggestions = () => NAMES.map(name => ({ label: name, info: t(`code.helpers.${name}`), write(from, to) {
     const change = source.importing(work.text, [name]);
     editor.change([{ from, to, insert: name }, ...(change && !(from >= change.from && from <= change.to) ? [change] : [])]);
@@ -294,7 +299,7 @@ export function open(box, { connection, view, page, t }) {
     const phrases = Object.fromEntries(['Find', 'Replace', 'next', 'previous', 'all', 'match case', 'regexp', 'by word', 'replace', 'replace all', 'close', 'current match', 'on line', 'replaced $ matches', 'replaced match on line $', 'Completions', 'Diagnostics', 'No diagnostics', 'Control character'].map(said => [said, t(`code.editor.${said.replace(/ \$|\$ /g, '').replace(/\W/g, '_').toLowerCase()}`)]));
     const host = el('div', { className: 'code-host' });
     field.replaceChildren(host);
-    editor = editing.createEditor(host, { text: '', label: t('code.field'), phrases, changed: typed, complete: suggestions });
+    editor = editing.createEditor(host, { text: '', label: t('code.field'), phrases, changed: typed, complete: suggestions, covered });
     if (word && text === null) tell('code.link_damaged');
     if (text) begin({ name: t('code.from_link'), text, mine: false });
     else if (work) resume(work);

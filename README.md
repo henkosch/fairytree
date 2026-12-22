@@ -53,6 +53,7 @@ At first the effects play on a made-up tree with strings wound roughly like your
 ## Make your own effect
 
 - **Without code:** in the effect lab on the page you lay bands, ribbons, falling snow and sparkles over each other, each with its own colours and pace, and see it on the tree at once. "Surprise me" makes the start for you. The [demo](https://henkosch.github.io/magic-fairy-tree/) has the lab too.
+- **In the browser, with code:** the effect editor shows what you write on the tree while you type. A tutorial begins with a single colour, and you can look into the code of every effect. The demo has it, too.
 - **With an AI, or by hand:** an effect is a small function: the time goes in, a colour for each light comes out. Tell an AI what you would like to see; a guide written for it does the rest. [Your own effects](docs/effects.md) shows how.
 - **From other trees:** the program can read the coordinates and animation tables that people make for [Matt Parker's tree](https://github.com/standupmaths/xmastree2021), and Pixelblaze maps. So far only from code, not from a button on the page.
 
@@ -64,7 +65,7 @@ A sentence about your lights, a better translation, a new effect, a driver: all 
 
 ## Thanks, and the small print
 
-- The 3D tree is drawn with [three.js](https://threejs.org) (MIT licence). The letters are [Inter](https://rsms.me/inter/) and [Fraunces](https://github.com/undercasetype/Fraunces) (SIL Open Font License). All three are shipped with the program, their licences beside them in [web/vendor](web/vendor).
+- The 3D tree is drawn with [three.js](https://threejs.org) (MIT licence). The effect editor uses [CodeMirror](https://codemirror.net) (MIT licence). The letters are [Inter](https://rsms.me/inter/) and [Fraunces](https://github.com/undercasetype/Fraunces) (SIL Open Font License). All of them are shipped with the program, their licences beside them in [web/vendor](web/vendor).
 - One of the ready-made trees is Matt Parker's of 2021; its coordinates come from [his repository](https://github.com/standupmaths/xmastree2021) (MIT licence).
 - This is a hobby project. It is not made, checked or supported by Govee or by any other maker of lights; their names belong to them.
 - The program itself is under the [MIT licence](LICENSE): use it, change it, pass it on.

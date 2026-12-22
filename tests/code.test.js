@@ -10,7 +10,7 @@ import { flips, light, movement, proper, treeOf } from '../tools/measure.js';
 import { EXAMPLES, LESSONS } from '../web/app/panels/code/lists.js';
 import { LARGEST, packCode, unpackCode } from '../web/app/panels/code/links.js';
 import { explain, missingHelper } from '../web/app/panels/code/problems.js';
-import { countingLoops, fileOf, importing, importsEnd, patched, settingsInto, standingAlone } from '../web/app/panels/code/source.js';
+import { countingLoops, fileOf, foreignImport, importing, importsEnd, patched, settingsInto, standingAlone } from '../web/app/panels/code/source.js';
 import { fileName } from '../web/app/panels/code/works.js';
 import { codeIn } from '../web/app/settings.js';
 import * as helpers from '../web/effects/helpers.js';
@@ -71,6 +71,7 @@ test('a helper gets into the import line once, whatever that looks like', () => 
   assert.equal(importing(good, ['a', 'geo']), null);
   assert.equal(change('x();\n', importing('x();\n', ['glow'])), "import { glow } from 'magic-fairy-tree';\nx();\n");
   assert.equal(change("import {\n  a,\n} from 'magic-fairy-tree';", importing("import {\n  a,\n} from 'magic-fairy-tree';", ['b'])), "import { a, b } from 'magic-fairy-tree';");
+  assert.deepEqual([foreignImport(good), foreignImport(good + "import x from './x.js';")], [null, 3]);
   assert.deepEqual([importsEnd('x();'), importsEnd(good)], [0, good.indexOf('\n')]);
 });
 
@@ -110,7 +111,6 @@ test('mistakes are explained in plain words, whichever browser found them', () =
   is('of_nothing', 'x', "undefined is not an object (evaluating 'L.a.x')", "Cannot read properties of undefined (reading 'x')", 'can\'t access property "x", L.a is undefined');
   is('no_function', 'foo', 'foo is not a function', "foo is not a function. (In 'foo()', 'foo' is undefined)");
   is('no_export_named', 'glwo', "The requested module 'blob:null/1' does not provide an export named 'glwo'", 'The requested module \'blob:null/1\' doesn\'t provide an export named: \'glwo\'', "Importing binding name 'glwo' is not found.");
-  is('no_such_file', '', 'Failed to resolve module specifier "./x.js". Invalid relative url or base scheme isn\'t hierarchical.', 'The specifier “lodash” was a bare specifier, but was not remapped to anything. Relative module specifiers must start with “./”, “../” or “/”.', "Module name, 'lodash' does not resolve to a valid URL.");
   is('twice', 'a', "Identifier 'a' has already been declared", 'redeclaration of const a', "Cannot declare a const variable twice: 'a'.");
   is('constant', '', 'Assignment to constant variable.', "invalid assignment to const 'a'", 'Attempted to assign to readonly property.');
   is('deep', '', 'Maximum call stack size exceeded', 'too much recursion', 'Maximum call stack size exceeded.');
