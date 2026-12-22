@@ -47,13 +47,28 @@ assert.equal(tool('install'), 0, 'once more, as after an update');
 await eventually('it plays', playing);
 assert.equal(running('server.js').length, 1);
 
-// An update from a zip is a new folder. The old one must not go on beside it.
-folder = path.join(process.env.RUNNER_TEMP, 'új mappa');
-fs.cpSync(process.cwd(), folder, { recursive: true, filter: f => !/[\\/]\.git$/.test(f) });
-if (process.getuid?.() === 0) spawnSync('chown', ['-R', `${process.env.SUDO_UID}:${process.env.SUDO_GID}`, folder]);
-assert.equal(tool('install'), 0, 'from a new folder');
-await eventually('it plays', playing);
-await eventually('only the new one', () => running('server.js').length === 1 && running('új mappa').length > 0);
+// An update from a zip is a new folder. The old one must not go on beside it. Several
+// times, back and forth, because once it worked only when the old one ended in time.
+const folders = [process.cwd(), path.join(process.env.RUNNER_TEMP, 'új mappa')];
+fs.cpSync(folders[0], folders[1], { recursive: true, filter: f => !/[\\/]\.git$/.test(f) });
+if (process.getuid?.() === 0) spawnSync('chown', ['-R', `${process.env.SUDO_UID}:${process.env.SUDO_GID}`, folders[1]]);
+async function update(how) {
+  const before = running('server.js');
+  folder = folders[1 - folders.indexOf(folder)];
+  assert.equal(tool('install'), 0, `from another folder, ${how}`);
+  await eventually('it plays', playing);
+  await eventually('only the new one', () => {
+    const now = running('server.js');
+    return now.length === 1 && !before.includes(now[0]) && (running('új mappa').length > 0) === (folder === folders[1]) && running('player.js').length === 2;
+  });
+}
+for (let k = 1; k <= (WINDOWS ? 5 : 2); k++) await update(`time ${k}`);
+if (WINDOWS) {
+  // What starts the server is gone, and the server goes on alone.
+  out('powershell', '-NoProfile', '-Command', "Get-CimInstance Win32_Process -Filter \"Name='wscript.exe'\" | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }");
+  assert.equal(running('server.js').length, 1);
+  await update('without its launcher');
+}
 
 assert.equal(tool('remove'), 0);
 await eventually('all is gone', async () => !running('server.js').length && !running('player.js').length && !await state());

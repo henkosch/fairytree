@@ -104,12 +104,18 @@ function windows({ node, server, args, me, port }) {
   const words = ['//B', '//Nologo', program, node, server, ...args].map(s => (/^\/\//.test(s) ? s : `"${s}"`)).join(' ');
   const file = path.win32.join(me.home, 'AppData', 'Local', NAME, 'task.xml');
   const powershell = script => ['powershell', '-NoProfile', '-NonInteractive', '-Command', script];
-  const q = s => `'${s.replace(/'/g, "''")}'`;
-  // First what starts it again, then the server. The players notice, give the lights back and end.
-  // From whatever folder it was installed: an update may be in a new one.
-  const kill = `$boss = Get-CimInstance Win32_Process -Filter "Name='wscript.exe'" | Where-Object { $_.CommandLine -and $_.CommandLine -like '*\\tools\\windows-start.wsf*' }; `
-    + '$servers = $boss | ForEach-Object { Get-CimInstance Win32_Process -Filter "ParentProcessId=$($_.ProcessId)" }; '
-    + '@($boss) + @($servers) | Where-Object { $_ } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }; Start-Sleep -Milliseconds 500; exit 0';
+  // What starts the server again, then the server itself. The players notice, give
+  // the lights back and end. Each is known by its own command line, from whatever
+  // folder it was installed: ending the task ends only the launcher, and then nobody
+  // could tell any more whose child the server was. It goes on until none is left.
+  const kill = [
+    '$end = (Get-Date).AddSeconds(15)',
+    'do {',
+    `  $all = @(Get-CimInstance Win32_Process -Filter "Name='wscript.exe' OR Name='node.exe'" | Where-Object { $_.CommandLine -like '*\\tools\\windows-start.wsf*' -or $_.CommandLine -like '*\\${NAME}\\log.txt*' } | Sort-Object { $_.Name -ne 'wscript.exe' })`,
+    '  $all | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }',
+    '  if ($all) { Start-Sleep -Milliseconds 300 }',
+    '} while ($all -and (Get-Date) -lt $end)',
+  ].join('\n');
   // The lights answer from a port we never wrote to, so Windows would drop it. Only devices at home get in.
   const allow = ['netsh', 'advfirewall', 'firewall', 'add', 'rule', `name=${TASK}`, 'dir=in', 'action=allow', `program=${node}`, 'profile=private,domain', 'remoteip=localsubnet'];
   const forbid = ['netsh', 'advfirewall', 'firewall', 'delete', 'rule', `name=${TASK}`];
@@ -251,8 +257,8 @@ async function main() {
     console.log('It does not start by itself any more. Your settings are still there.');
     return 0;
   }
-  if (!await become(async () => !await isTaken(port), 10)) {
-    console.error(await answers(port) ? `The tree is running already at port ${port}, started by hand or by somebody else. End that first.` : `Another program uses port ${port}. Choose another one with --port.`);
+  if (!await become(async () => !await isTaken(port), 20)) {
+    console.error(await answers(port) ? `The tree is running already at port ${port}, and it is not ours to end. Was it installed ${system === 'win32' ? 'as administrator? Then do this as administrator too' : 'with sudo? Then use sudo now too'}. Or was it started by hand? Then end it first.` : `Another program uses port ${port}. Choose another one with --port.`);
     return 1;
   }
   for (const { file, text, encoding } of plan.files) { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, text, encoding); }
