@@ -5,7 +5,6 @@ export default {
   loading: 'The editor is loading.',
   not_loaded: 'The editor could not be loaded. Load the page again.',
   name: 'Title of the effect',
-  new: 'New effect',
   trying: 'It is starting. This takes longer than usual.',
   run_first: 'The code is not running. Press "Run" first.',
   beside: 'This effect was changed in another tab, too. Yours is kept as a new one beside it.',
@@ -13,6 +12,7 @@ export default {
   run: 'Run',
   find: 'Find and replace',
   stranger: 'Somebody else wrote this code, so it does not run by itself. Read it, then press "Run". It can only draw on this tree: it cannot reach the page, your settings or the internet.',
+  others: 'These are the effects written in code. Those made of layers of light are in the effect lab, in your list there.',
   from_link: 'From a link',
   unnamed: 'No name',
   to_line: 'Line {line}',
@@ -145,11 +145,6 @@ export default {
   to_tree: 'Put it on your tree',
   to_tree_text: 'Save it as a file, and copy the file {file} into the folder data/effects of the program that plays your tree. A few seconds later the effect is among the cards. This page cannot send it there: only you can put a program on your computer. There it is not locked in as it is here: a file in data/effects can do anything on that computer. Read code from others before you put it there.',
   to_tree_more: 'More about this',
-  mine: 'Your other effects',
-  none: 'There are no others yet.',
-  go_on: 'Open',
-  remove: 'Delete',
-  sure: 'Really delete?',
 
   wrong: {
     loop: 'This loop never ends.',

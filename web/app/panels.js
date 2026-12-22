@@ -1,4 +1,4 @@
-/* The larger tools that open beside the tree: setup, scan, timetable, lab, effect editor.
+/* The larger tools that open beside the tree: setup, scan, the tree on the screen, timetable, lab, effect editor.
  * Each is a file in panels/ (docs/architecture.md, Panel) and a line here, in
  * the order of the menu: { id: 'setup', needs: 'setup' }. `needs` is the ability
  * the connection must have.
@@ -6,6 +6,7 @@
 const PANELS = [
   { id: 'setup', needs: 'setup' },
   { id: 'scan', needs: 'scan' },
+  { id: 'tree' },
   { id: 'lab' },
   { id: 'code' },
   { id: 'timetable', needs: 'timetable' },

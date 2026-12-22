@@ -4,11 +4,12 @@ import test from 'node:test';
 
 const stored = new Map();
 globalThis.localStorage = { getItem: k => stored.get(k) ?? null, setItem: (k, v) => stored.set(k, v) };
-const { changesTo, dropDraft, drafts, keepChanges, keepDraft, newDraft, oldChangesTo } = await import('../web/app/drafts.js');
+const { changesTo, dropDraft, drafts, keepChanges, keepDraft, newDraft, oldChangesTo, ownWork, touch } = await import('../web/app/drafts.js');
 const { memory, remembered } = await import('../web/app/storage.js');
 const { setOwn } = await import('../web/app/catalogue.js');
 const { inBrowser } = await import('../web/app/in-browser.js');
 const { NEW } = await import('../web/app/recipes.js');
+const { freeName } = await import('../web/app/own-list.js');
 const { fromLink } = await import('../web/app/settings.js');
 const { checkRecipe } = await import('../web/effects/lib/recipe.js');
 
@@ -21,10 +22,35 @@ test('unsaved effects are kept, the latest first, each under its own key', () =>
   assert.deepEqual(drafts()[0], { key: lake, recipe: recipe('Lake', 'rings', 'snow') }, 'as it was, to be gone on with');
   dropDraft(lake);
   assert.deepEqual(drafts().map(d => d.key), [fire]);
-  for (let k = 0; k < 20; k++) keepDraft(newDraft(), recipe('Many ' + k, 'snow'));
-  assert.deepEqual([drafts().length, drafts()[0].recipe.name], [6, 'Many 19']);
+  for (let k = 0; k < 50; k++) keepDraft(newDraft(), recipe('Many ' + k, 'snow'));
+  assert.deepEqual([drafts().length, drafts()[0].recipe.name], [40, 'Many 49']);
   memory.set({ drafts: [{ key: 'x', recipe: { name: 'Damaged' } }, ...memory.get('drafts')] });
   assert.ok(drafts().every(d => d.key !== 'x'));
+});
+
+test('the list of one\'s own has the saved and the unsaved, the one worked on last first', t => {
+  t.mock.timers.enable({ apis: ['Date'], now: 1000 });
+  memory.set({ drafts: [], tuned: {}, worked: {} });
+  const saved = name => ({ id: 'r-' + name.toLowerCase(), name, layers: [{ block: 'rings' }] });
+  setOwn({ recipes: [saved('Old'), saved('Newer')], profiles: [{ id: 'p-1', name: 'Tuned', effect: 'candles', params: {} }] });
+  const list = () => ownWork().map(({ name, unsaved }) => [name, unsaved]);
+  assert.deepEqual(list(), [['Newer', ''], ['Old', '']], 'without what the lab cannot open');
+  keepDraft(newDraft(), recipe('Lake', 'rings')); t.mock.timers.tick(1000);
+  keepChanges('r-old', { recipe: { ...recipe('Old', 'rings', 'snow'), id: 'r-old' } });
+  assert.deepEqual(list(), [['Old', 'changed'], ['Lake', 'new'], ['Newer', '']]);
+  assert.equal(ownWork()[0].recipe.layers.length, 2, 'with its changes');
+  t.mock.timers.tick(1000); touch('r-newer');
+  assert.equal(list()[0][0], 'Newer');
+  // What an older version kept as changes to one of ours is an effect of one's own.
+  keepChanges('r-hearth', { recipe: { ...recipe('By the Hearth', 'fire'), id: 'r-hearth' } });
+  assert.deepEqual([list()[0], changesTo('r-hearth')], [['By the Hearth', 'new'], undefined]);
+  setOwn({}); memory.set({ drafts: [], tuned: {}, worked: {} });
+});
+
+test('a copy gets a name that is free', () => {
+  assert.equal(freeName('Lake', ['Fire']), 'Lake');
+  assert.equal(freeName('Lake', ['Lake', 'Lake 2']), 'Lake 3');
+  assert.equal(freeName('Lake 2', ['Lake 2']), 'Lake 3');
 });
 
 test('in the demo a recipe that is saved goes on under its new id, but not in place of something else', async () => {

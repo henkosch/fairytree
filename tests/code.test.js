@@ -143,7 +143,7 @@ test('the loop that never ends says its line, the others do not mind being count
 
 test('a program goes into a link and comes back, and a bad link harms nobody', async () => {
   const text = await read('effects/examples/lost_star.js') + '// árvíztűrő 🎄\n', word = await packCode(text);
-  assert.ok(word.length < 3000 && codeIn('#code=' + word) === word);
+  assert.ok(word.length < 3000 && codeIn('#code=' + word) === word && codeIn(`#code=${word}&tree=slim`) === word);
   assert.equal(await unpackCode(word), text);
   assert.equal(await packCode(Array.from({ length: 30000 }, (_, k) => (k * 7919 % 65521).toString(36)).join(' ')), null, 'too long');
   const bomb = Buffer.from(await new Response(new Blob(['a'.repeat(LARGEST * 40)]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer()).toString('base64url');

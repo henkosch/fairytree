@@ -35,7 +35,8 @@ h1{font-size:21px}
 #trees option{font:16px Inter,system-ui,sans-serif;background:var(--panel)}
 .several h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #now{color:var(--gold);font-weight:600;font-size:15px;line-height:1.3;margin-top:2px;min-height:1.3em}
-#elsewhere{font-size:13px;line-height:1.3;color:#d7d2c6}
+#elsewhere,#another{font-size:13px;line-height:1.3;color:#d7d2c6}
+#another button{pointer-events:auto;border:0;background:none;padding:8px 4px;margin:-8px 0;color:var(--gold);font-weight:600;text-decoration:underline;text-underline-offset:3px;text-shadow:inherit}
 .corner{position:absolute;right:max(8px,env(safe-area-inset-right));top:calc(6px + env(safe-area-inset-top));z-index:3;display:flex;gap:4px;align-items:center}
 .languages{display:flex}
 .languages button{border:0;background:none;min-width:36px;min-height:44px;padding:0 6px;font-size:13px;color:#d7d2c6;text-shadow:0 1px 4px #000}
@@ -96,6 +97,9 @@ h1{font-size:21px}
 .chip[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}
 .chip[aria-pressed=true] svg{fill:currentColor}
 @media (max-width:480px),(orientation:landscape) and (max-height:500px){.moods button{padding:0 11px}.chip{padding:0 12px}.chip span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+/* With "Own" there are six of them, still in one line. */
+@media (max-width:480px){.filter:has([data-mood=own]:not([hidden])){gap:5px}.filter:has([data-mood=own]:not([hidden])) button{padding:0 9px;font-size:14px}}
+@media (max-width:385px){.filter:has([data-mood=own]:not([hidden])){gap:4px}.filter:has([data-mood=own]:not([hidden])) button{padding:0 7px}}
 .lights{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:4px 16px;margin-bottom:14px}
 .power{border:1px solid var(--edge);background:var(--panel);color:var(--muted);border-radius:24px;min-height:48px;padding:0 16px 0 12px;display:flex;align-items:center;gap:8px}
 .power[aria-checked=true]{background:var(--gold);border-color:var(--gold);color:var(--dark-ink);font-weight:600}
@@ -192,12 +196,26 @@ summary::before{content:'';width:8px;height:8px;border:solid var(--muted);border
 details[open]>summary::before{transform:rotate(45deg)}
 summary::-webkit-details-marker{display:none}
 
+/* ---- the tree on the screen */
+.shapes{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
+.shapes button{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:6px 6px 9px;display:grid;gap:2px;align-content:start;justify-items:center;text-align:center;overflow-wrap:anywhere;hyphens:auto}
+.shapes canvas{width:100%;max-width:132px;aspect-ratio:132/150;border-radius:8px;background:radial-gradient(circle at 50% 55%,#2a241d,#0b0a09)}
+.shapes b{font-size:14px;line-height:1.2;font-weight:600}
+.shapes small{color:var(--muted);font-size:12.5px}
+.shapes button[aria-pressed=true]{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}
+.pick-one{border:0;margin:10px 0 0;padding:0}
+.pick-one+.row{margin-top:14px}
+.pick-one legend{padding:0 0 6px;font-size:15px}
+.choices .chip[aria-pressed=true]{background:var(--chip)}
+
 /* ---- the effect lab */
 .tool .note+.row{margin-top:12px}
 .labtop{position:sticky;top:calc(45svh + env(safe-area-inset-top));z-index:1;background:var(--bg);margin:0 -12px;padding:0 12px}
 .labbar{display:flex;align-items:center;gap:2px;padding:6px 0}
-.labbar:empty,.labtop .note:empty{display:none}
-.labtop .note{padding-bottom:8px;color:var(--ink)}
+.labbar:empty,.said:empty{display:none}
+.said{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;padding:0 0 8px;font-size:15px;line-height:1.4}
+.labbar:empty+.said{padding-top:8px}
+.said .plain{min-height:44px;font-weight:600;border-color:var(--gold)}
 .line{display:block;color:var(--warn)}
 .away{background:var(--card);border:1px solid var(--gold);border-radius:12px;padding:12px;margin:8px 0 14px;display:grid;gap:10px;justify-items:start}
 .savebox{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin:8px 0 14px;display:grid;gap:8px}
@@ -205,14 +223,26 @@ summary::-webkit-details-marker{display:none}
 .add{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-bottom:10px}
 .add svg{width:18px;height:18px}
 .layers{list-style:none;margin:0;padding:0;display:grid;gap:8px}
-.layer,.savebox,.wrong{scroll-margin-top:calc(45svh + env(safe-area-inset-top) + 64px)}
-.layer{background:var(--card);border:1px solid var(--line);border-radius:12px}
+.layer,.savebox,.wrong,.ownrow .open{scroll-margin-top:calc(45svh + env(safe-area-inset-top) + 64px)}
+.layer,.ownrow{background:var(--card);border:1px solid var(--line);border-radius:12px}
+.ownrow.now{border-color:var(--gold)}
+.ownrow small b{color:var(--gold);font-weight:600}
+.question{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:2px 10px 10px}
+.question span{flex:1 1 auto}
+.ways{margin-bottom:4px}
+.templates{margin-bottom:14px}
+.templates .note{margin-bottom:10px}
+.tool .playing+.note{margin:-8px 0 12px}
 .layer.open{border-color:var(--gold)}
-.layer .head{display:flex;align-items:center}
-.layer .open{flex:1;display:flex;align-items:center;gap:12px;border:0;background:none;padding:6px 0;text-align:left;min-height:64px}
-.layer .open span{display:grid}
-.layer .open small,.blocks small{color:var(--muted);font-size:13px;line-height:1.35}
+.layer .head,.ownrow .head{display:flex;align-items:center}
+.layer .open,.ownrow .open{flex:1;display:flex;align-items:center;gap:12px;border:0;background:none;padding:6px 0;text-align:left;min-height:64px}
+.layer .open>span:last-child,.ownrow .open>span:last-child{display:grid}
+.layer .open small,.ownrow .open small,.blocks small{color:var(--muted);font-size:13px;line-height:1.35}
 .layer.off .open{opacity:.45}
+.ownrow .open{padding-left:8px}
+.ownrow .open:not(:has(.thumb)){padding-left:14px}
+.layer .grip{width:32px}
+.layer .open b,.ownrow .open b{overflow-wrap:anywhere;line-height:1.25}
 .layer .body{padding:0 14px 14px;display:grid;gap:12px}
 .grip{color:var(--muted);touch-action:none;cursor:grab}
 .moving .body{display:none}
@@ -227,9 +257,6 @@ span.thumb{overflow:hidden}
 @media (max-width:400px){.blocks b{font-size:14px}}
 .blocks small{grid-column:2}
 .blocks b:last-child{align-self:center;grid-row:1/3}
-.drafts>div{position:relative;display:grid}
-.drafts>div>button:first-child{padding-right:40px}
-.blocks.drafts .round{position:absolute;right:0;top:0;grid-template-columns:none;width:44px;border-radius:50%;color:var(--muted);border:0;background:none;padding:0;display:grid;place-items:center}
 .what{font-size:15px;margin-bottom:6px}
 .choices{display:flex;flex-wrap:wrap;gap:6px}
 .choices .chip{min-height:40px;padding:0 13px;font-size:14px}
@@ -253,7 +280,7 @@ span.thumb{overflow:hidden}
   .stage{position:relative;height:auto;box-shadow:none;border-right:1px solid var(--line)}
   .side{overflow-y:auto;padding-top:16px}
   .labtop{top:-16px}
-  .layer,.savebox,.wrong{scroll-margin-top:52px}
+  .layer,.savebox,.wrong,.ownrow .open{scroll-margin-top:52px}
 }
 @media (orientation:landscape) and (max-width:700px){.switch button{padding:0 8px;font-size:13px}}
 @media (min-width:860px) and (min-height:501px){
@@ -262,7 +289,7 @@ span.thumb{overflow:hidden}
   .several h1{position:static;width:auto;height:auto;clip-path:none}
   #trees{margin-top:8px}
   #now{font-size:18px;margin-top:4px}
-  #elsewhere{font-size:15px}
+  #elsewhere,#another{font-size:15px}
   .corner{top:12px;right:14px}
   .bar{padding:6px 12px}
   .switch:not([hidden])~.wide span{position:static;width:auto;height:auto;clip-path:none}

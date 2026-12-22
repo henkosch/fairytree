@@ -3,7 +3,6 @@ export default {
   loading: 'A szerkesztő betöltése folyamatban.',
   not_loaded: 'A szerkesztőt nem sikerült betölteni. Töltsd be újra az oldalt.',
   name: 'Az effekt címe',
-  new: 'Új effekt',
   trying: 'Indítás folyamatban. A szokásosnál tovább tart.',
   run_first: 'A kód még nem fut. Előbb nyomd meg a „Futtatás” gombot.',
   beside: 'Ez az effekt egy másik lapon is megváltozott. A tiéd új effektként megmaradt mellette.',
@@ -11,6 +10,7 @@ export default {
   run: 'Futtatás',
   find: 'Keresés és csere',
   stranger: 'Ezt a kódot más írta, ezért magától nem indul el. Olvasd el, aztán nyomd meg a „Futtatás” gombot. Csak erre a fára tud rajzolni: az oldalhoz, a beállításaidhoz és az internethez nem fér hozzá.',
+  others: 'Itt a kóddal írt effektek vannak. A fényrétegekből készültek az Effektműhelyben, a saját listádon találhatók.',
   from_link: 'Linkből',
   unnamed: 'Névtelen',
   to_line: '{line}. sor',
@@ -143,11 +143,6 @@ export default {
   to_tree: 'Lejátszás a saját fádon',
   to_tree_text: 'Mentsd el fájlba, és másold a(z) {file} fájlt annak a programnak a data/effects mappájába, amelyik a fádat vezérli. Az effekt néhány másodperc múlva ott lesz a kártyák között. Ez az oldal nem tudja odaküldeni: a gépedre csak te tehetsz programot. Ott már semmi sem korlátozza: a data/effects mappában lévő fájl a gépen bármihez hozzáfér. Más kódját olvasd el, mielőtt odateszed.',
   to_tree_more: 'Bővebben',
-  mine: 'A többi effekted',
-  none: 'Még nincs másik.',
-  go_on: 'Megnyitás',
-  remove: 'Törlés',
-  sure: 'Biztosan törlöd?',
 
   wrong: {
     loop: 'Ez a ciklus sosem ér véget.',

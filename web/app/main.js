@@ -17,6 +17,7 @@ import { groupName, titleOf, treeName } from './names.js';
 import { NEW } from './recipes.js';
 import { createView } from './view3d.js';
 import { canFilm, film } from './film.js';
+import { pictureOf, screenIn, screenLink, tidyScreen } from './screen.js';
 import * as i18n from './i18n.js';
 import * as panels from './panels.js';
 import * as tuning from './tuning.js';
@@ -36,7 +37,9 @@ try { view = createView($('tree')); } catch (e) {
   $('no3d').hidden = false;
 }
 window.view3d = view;            // for looking around from the console
-view.setLayout(livingRoom);
+let screen = tidyScreen(RECORD ? null : memory.get('screen'));      // which tree the picture shows (screen.js)
+const looksNow = () => pictureOf(screen).looks;
+view.setLayout(pictureOf(screen).layout ?? livingRoom, looksNow());
 view.look(RECORD ? {} : memory.get('look'));
 
 // -------------------------------------------------------------- what is shown
@@ -54,7 +57,9 @@ let filming = null;              // ends the film when aborted
 let cards = null, lights = null; // what stands beside the tree, once its texts are there
 const watchers = new Set(), listeners = new Set();
 const treePlays = () => !!connection?.can.tree;
-const inStep = () => !treePlays() || !onlyHere;      // the screen and the tree show the same
+/** The screen shows the tree the page is about, and not another one somebody chose to look at. */
+const ownPicture = () => screen.tree === null;
+const inStep = () => !treePlays() || (!onlyHere && ownPicture());      // the screen and the tree show the same
 
 /** Which show with which changes, or null if there is none. */
 function meant(id, params) {
@@ -79,7 +84,8 @@ function setHere(id, params, options, why) {
 async function mayPlay(show) {
   if (state?.flashing !== false || show.id === null || isMeasuring(show.id)) return true;
   const { flashes: marked, measured = true } = find(show.id) || {}, tuned = Object.keys(show.params).length > 0;
-  if (measured && (marked || !tuned)) return !marked;
+  // Ours are measured on the tree the page is about; on another one they may flash as well.
+  if (measured && (marked || (!tuned && ownPicture()))) return !marked;
   // One that does not work with these settings is for the server to refuse, with the right word.
   return flashes(show.effect, settings(show), 15).then(flashing => !flashing, () => true);
 }
@@ -113,7 +119,7 @@ async function showTuned() {
 /** Nothing may flash from now on: what is only on this screen has to be looked at, too. */
 async function stopFlashing() {
   const show = here;
-  if (show.id === null || (treePlays() && !onlyHere) || await mayPlay(show) || here !== show) return;
+  if (show.id === null || (treePlays() && inStep()) || await mayPlay(show) || here !== show) return;
   setHere(FIRST, {}, { at: 0 });
   if (!treePlays()) await tellTree();
   refuse();
@@ -123,7 +129,7 @@ async function tellTree() {
   try {
     // On the way to another tree it is for that one.
     const to = way.going ? await way.there() : connection;
-    if (onlyHere && to.can.tree) return;
+    if ((onlyHere || !ownPicture()) && to.can.tree) return;
     await to.show(id, params); say('');
   } catch (e) { if (e.reason === 'flashing') refuse(); else say(e.reason === 'broken settings' ? 'ui.broken_settings' : 'ui.tree_refused'); }
 }
@@ -170,12 +176,41 @@ const page = {
   listen(tell) { listeners.add(tell); return () => listeners.delete(tell); },
   /** Another tree of the home is looked at. */
   look: id => look(id, false),
-  /** Puts the tree's own layout back up. */
-  async ownTree() {
-    const from = connection, layout = await from.layout().catch(() => null);
-    if (from === connection) view.setLayout(layout || livingRoom);
-  },
+  /** Puts the page's own tree back up, as it is now. */
+  async ownTree() { if (await askLayout() && ownPicture()) putUp(); },
+  /** The layout everything is drawn on, and that of the page's own tree. */
+  layout: async () => pictureOf(screen).layout ?? page.myLayout(),
+  async myLayout() { if (mine.of !== connection) await askLayout(); return mine.layout ?? livingRoom; },
+  /** Which tree the picture shows (screen.js), and changes to that. */
+  shown3d: () => screen, show3d: changes => showTree(changes),
 };
+
+// ------------------------------------------------- the tree on the screen
+let mine = { of: null, layout: null };   // the layout of the page's own tree, as this connection last said
+/** Resolves to whether it still matters: another connection may have taken over. */
+async function askLayout() {
+  const of = connection, layout = await of.layout().catch(() => null);
+  if (of !== connection) return false;
+  mine = { of, layout };
+  return true;
+}
+function putUp() {
+  const { layout, looks } = pictureOf(screen);
+  view.setLayout(layout ?? mine.layout ?? livingRoom, looks);
+}
+/** Shows another tree, or another kind of fir. The real tree hears nothing of it:
+ * while the picture is not its own, what is chosen stays on the screen. `keep`:
+ * for the next visit, too. */
+function showTree(changes, keep = true) {
+  screen = tidyScreen({ ...screen, ...changes });
+  if (keep) memory.set({ screen });
+  if (!ownPicture() || mine.of === connection) putUp(); else page.ownTree();
+  if (state?.flashing === false) stopFlashing();
+  // What a tool draws itself begins anew on the new tree.
+  if (guest && tool) openTool(tool.module, true);
+  redraw();
+  for (const tell of listeners) tell(state);
+}
 
 // ------------------------------------------------------------- several trees
 // Each has a connection of its own; `all` sends what is chosen to the others, too.
@@ -193,12 +228,15 @@ async function look(id, toAll) {
   memory.set({ tree, all });
   filming?.abort();
   const open = tool?.module, focused = document.activeElement === $('trees');
-  connection = arrived.connection; state = null;
+  connection = arrived.connection; state = null; mine = { of: connection, layout: arrived.layout };
   closeTool();
-  view.setLayout(arrived.layout || livingRoom);
+  // Whoever chooses a real tree wants to see that one.
+  if (!ownPicture()) { screen = { ...screen, tree: null }; memory.set({ screen }); }
+  putUp();
   connection.watch(follow);
   await fillMenu();
-  if (open && !way.going) openTool(open);
+  // A tool that is not about the tree goes on where it was.
+  if (open && !way.going) openTool(open, !open.oneTree);
   if (focused) $('trees').focus({ preventScroll: true });
 }
 
@@ -222,7 +260,7 @@ function follow(now) {
   const { id, params, seconds, fade_s } = state.show, show = meant(id, params);
   if (first && here.id === null && id === null) setHere(FIRST, {}, { at: 0 });
   else if (show && !view.paused && !filming && !trying && (inStep() || here.id === null) && !(id === null && before === null)) {
-    if (id !== here.id || !same(show.params, here.params)) setHere(id, params, { at: seconds, blend: id === here.id ? undefined : fade_s });
+    if (id !== here.id || !same(show.params, here.params)) { setHere(id, params, { at: seconds, blend: id === here.id ? undefined : fade_s }); if (!ownPicture() && state.flashing === false) stopFlashing(); }
     else if (treePlays() && Math.abs(view.seconds() - seconds) > 0.35) playHere({ at: seconds });
   }
   if (flashed && state.flashing === false) stopFlashing();
@@ -251,7 +289,8 @@ function redraw() {
   $('now').textContent = guest ? guest.name() : nameHere();
   $('elsewhere').textContent = real && (guest || tree !== here.id) ? (tree === null ? t('ui.tree_dark') : t('ui.on_tree_now', { title: titleOf(tree) })) : all && state?.trees ? t('ui.pictured', { name: treeName(state.trees, state.tree) }) : takes ? t('ui.taking_turns', { group: groupName(takes) }) : '';
   $('where').hidden = !real || !!guest;
-  $('together').setAttribute('aria-pressed', !onlyHere); $('only').setAttribute('aria-pressed', onlyHere);
+  $('together').setAttribute('aria-pressed', inStep()); $('only').setAttribute('aria-pressed', !inStep());
+  $('another').hidden = !real || ownPicture();
   $('tune').classList.toggle('changed', !guest && !!Object.keys(here.params).length);
   $('tune').disabled = $('share').disabled = $('film').disabled = here.id === null && !guest;
 
@@ -263,7 +302,10 @@ function redraw() {
   // Only a server that has no lights yet says so.
   $('offer').hidden = !connection.can.setup || state?.set_up !== false || memory.get('setupLater');
 
-  const mood = memory.get('mood'), onlyFavourites = memory.get('onlyFavourites');
+  const every = shows(), hasOwn = every.some(show => show.name), kept = memory.get('mood'), mood = kept === 'own' && !hasOwn ? '' : kept, onlyFavourites = memory.get('onlyFavourites');
+  // The last one was deleted: the next one should not bring the filter back.
+  if (state && kept !== mood) memory.set({ mood });
+  $('moods').querySelector('[data-mood=own]').hidden = !hasOwn;
   for (const b of $('moods').children) b.setAttribute('aria-pressed', b.dataset.mood === mood && !(onlyFavourites && !mood));
   $('favourites').setAttribute('aria-pressed', onlyFavourites);
   $('groups').hidden = !onlyFavourites || !group;
@@ -280,7 +322,7 @@ function redraw() {
     $('rotate').setAttribute('aria-checked', rotating); $('rotate').disabled = few && !rotating;
     $('turnsNote').textContent = t(few && !rotating ? 'ui.turns_few' : 'ui.turns_every');
   }
-  const count = cards.draw({ shows: shows(), mood, only: onlyFavourites && group ? group.shows : null, flashing: state?.flashing !== false, favourites, here: here.id, tree });
+  const count = cards.draw({ shows: every, mood, only: onlyFavourites && group ? group.shows : null, flashing: state?.flashing !== false, favourites, here: here.id, tree });
   showBroken(state?.broken || []);
   $('none').hidden = count > 0;
   if (!count) $('none').textContent = t(!onlyFavourites || group?.id === 'favourites' ? 'ui.none_yet' : 'ui.group_empty');
@@ -330,33 +372,47 @@ function write() {
 // instead of leaving the page.
 let tool = null, scrolled = 0;           // the open tool: { module, close }
 const scroller = () => (getComputedStyle($('side')).overflowY === 'auto' ? $('side') : document.scrollingElement);
-function openTool(module, again = false) {
+/** `playing`: it was asked for because of what plays, not from the menu. */
+function openTool(module, again = false, playing = false) {
   closeTool();
+  // Setting up and measuring are about the real tree, so that is what they show.
+  if (module.ownTree && !ownPicture()) showTree({ tree: null });
   if (again) inner = null; else if (history.state?.inside) history.replaceState({ tool: true }, '');
   scrolled = scroller().scrollTop;
   $('chooser').hidden = true; $('tool').hidden = false;
   $('toolTitle').textContent = t(module.title);
   $('toolTree').hidden = !module.oneTree || module.saysWhich || !state?.trees;
+  // Before it opens: it may go one level in at once.
+  if (!history.state?.tool) history.pushState({ tool: true }, '');
   const box = document.createElement('div'); $('toolBox').replaceChildren(box);
-  tool = { module, close: module.open(box, { connection, view, page, t, again }) };
+  tool = { module, close: module.open(box, { connection, view, page, t, again, playing }) };
   drawTrees();
   $('tune').setAttribute('aria-pressed', module === tuning || module.title === 'lab.title');
   document.body.classList.toggle('writing', !!module.wide);
   scroller().scrollTop = 0;
   $('toolTitle').focus({ preventScroll: true });
-  if (!history.state?.tool) history.pushState({ tool: true }, '');
 }
 /** Closes it the way the browser's "back" would. */
 function leaveTool() { if (history.state?.tool) history.go(history.state.inside ? -2 : -1); else closeTool(); }
-/** A tool goes one level in: the next "back" calls `up` instead of closing it. */
-let inner = null;
+/** A tool goes one level in: the next "back" calls `up` instead of closing it.
+ * With `name`, what is up there, the button at the top leads there, too. */
+let inner = null, outer = 0;     // `outer`: how far the level above was scrolled
 /** Going back takes a moment; asked twice meanwhile, it is still one step. */
 let goingUp = false;
 function goUp() { if (history.state?.inside && !goingUp) { goingUp = true; history.back(); } }
-function goInside(up) { inner = up; if (!history.state?.inside) history.pushState({ tool: true, inside: true }, ''); }
+function goInside(up, name) {
+  inner = up; wayUp(name);
+  if (!history.state?.inside) {
+    outer = scroller().scrollTop;
+    history.scrollRestoration = 'manual';      // for this step only: we scroll back ourselves
+    history.pushState({ tool: true, inside: true }, ''); scroller().scrollTop = 0;
+  }
+}
+let named = false;               // whether the button at the top leads one level up
+function wayUp(name) { named = !!name; $('toolBack').lastElementChild.textContent = name || t('ui.back'); }
 function closeTool() {
   if (!tool) return;
-  tool.close?.(); tool = inner = null; document.body.classList.remove('writing');
+  tool.close?.(); tool = inner = null; wayUp(); document.body.classList.remove('writing');
   $('toolBox').replaceChildren(); $('tool').hidden = true; $('chooser').hidden = false;
   $('tune').setAttribute('aria-pressed', false);
   scroller().scrollTop = scrolled;
@@ -391,7 +447,7 @@ function full(on) {
 }
 /** Nobody else has this profile: the link says what it is made of. */
 /** What only this server knows, an effect somebody wrote here, needs a link to it. */
-const linkOf = show => `${connection.can.clips && !find(show.effect.id)?.titles ? PUBLIC : location.origin + location.pathname}#${toLink(show.effect.id, changed(settings(show), show.effect.defaults), show.name)}`;
+const linkOf = show => `${connection.can.clips && !find(show.effect.id)?.titles ? PUBLIC : location.origin + location.pathname}#${toLink(show.effect.id, changed(settings(show), show.effect.defaults), show.name)}${screenLink(screen)}`;
 async function share() {
   if (!guest) return offerLink(linkOf(here), nameHere());
   const url = await guest.link();
@@ -407,6 +463,7 @@ async function offerLink(url, title) {
 }
 function playTogether(on) {
   onlyHere = !on; memory.set({ onlyHere });
+  if (on && !ownPicture()) showTree({ tree: null });
   if (on) tellTree();
   redraw();
 }
@@ -423,7 +480,7 @@ const isOwn = show => !!find(show.id)?.name && !Object.keys(show.params).length;
 async function makeFilm() {
   if (filming) return filming.abort();
   filmDone();
-  const box = $('filmed'), show = here, name = guest ? guest.name() : nameHere(), kept = connection.can.clips && !guest && isOwn(here);
+  const box = $('filmed'), show = here, name = guest ? guest.name() : nameHere(), kept = connection.can.clips && !guest && isOwn(here) && ownPicture();
   box.hidden = false; $('filmFile').hidden = $('filmVideo').hidden = true;
   if (!canFilm(view.canvas)) { return sayFilm(() => t('ui.film_cannot')); }
   const mine = filming = new AbortController(), stop = () => mine.abort(), stopped = new Promise(r => mine.signal.addEventListener('abort', r));
@@ -470,16 +527,23 @@ function wire() {
   // A recipe has its own way of being changed: the lab.
   $('tune').onclick = async () => {
     if (guest?.tune) return guest.tune();
-    const module = here.effect.defaults.recipe ? await panels.load({ id: 'lab' }, i18n.need) : tuning;
-    if (tool?.module === module) leaveTool(); else openTool(module);
+    const isRecipe = !!here.effect.defaults.recipe, module = isRecipe ? await panels.load({ id: 'lab' }, i18n.need) : tuning;
+    if (tool?.module === module && (!isRecipe || history.state?.inside)) leaveTool(); else openTool(module, false, true);
   };
-  $('toolBack').onclick = leaveTool;
+  $('toolBack').onclick = () => (named ? goUp() : leaveTool());
+  $('shape').onclick = async () => {
+    const module = await panels.load({ id: 'tree' }, i18n.need);
+    if (tool?.module === module) return leaveTool();
+    if (document.body.classList.contains('full')) full(false);
+    openTool(module);
+  };
+  $('mine').onclick = () => showTree({ tree: null });
   addEventListener('popstate', () => {
     goingUp = false;
     if (tool && history.state?.tool && !history.state.inside) {
       // One level up; or a step left over from a tool that was open before this one.
       const up = inner; inner = null;
-      if (up) up(); else history.back();
+      if (up) { wayUp(); up(); scroller().scrollTop = outer; if ($('toolBox').contains(document.activeElement)) document.activeElement.scrollIntoView({ block: 'nearest' }); } else history.back();
     }
     if (!tool || history.state?.tool) return;
     // One step back the address may still have the link that something was made of meanwhile.
@@ -513,6 +577,8 @@ function wire() {
 }
 /** A link can carry a show with its colours. It plays on this screen only: opening it must not change a real tree. */
 function openLink(blend) {
+  const picture = screenIn(location.hash);
+  if (picture) showTree(picture, false);
   if (codeIn(location.hash)) return cards ? openCode() : false;            // the page has to be there first
   const link = fromLink(location.hash), show = link && find(link.id);
   if (!show) return false;
@@ -539,7 +605,7 @@ connection = await connect(RECORD ? {} : { tree: memory.get('tree'), all, signal
 way = openWay(connection, ending);
 if (RECORD) (await import('./record.js')).record(view, connection);
 else {
-  connection.layout().then(layout => { if (layout) view.setLayout(layout); }).catch(nothing);
+  askLayout().then(() => { if (mine.layout && ownPicture()) putUp(); });
   onlyHere = memory.get('onlyHere');
   // The lights first; the cards and the texts may take a moment longer.
   connection.watch(follow);

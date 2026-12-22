@@ -70,6 +70,8 @@ function next() {
   const one = waiting.shift();
   if (!one) return;
   const from = performance.now();
+  // Another tree may have more strings.
+  if (one.draws.length !== strings().length) one.begin();
   if (!document.hidden) draw(one.canvas, one.draws, calm.matches ? 5 : 5 + from / 1000);
   if (!calm.matches) waiting.push(one);
   // Never more than a tenth of the time, on a slow phone either.
@@ -79,13 +81,13 @@ function next() {
 /** A picture of a show. It moves slowly while `seen(true)` says that it is on the screen. */
 export function drawing({ effect, params }) {
   const canvas = document.createElement('canvas'); canvas.width = W; canvas.height = H;
-  const one = { canvas, draws: null };
+  const one = { canvas, draws: null, begin() { one.draws = strings().map((_, s) => drawer(effect, params, s + 1)); } };
   return {
     canvas,
     seen(on) {
       const at = waiting.indexOf(one);
       if (!on) { if (at >= 0) waiting.splice(at, 1); return; }
-      one.draws = strings().map((_, s) => drawer(effect, params, s + 1));
+      one.begin();
       if (at < 0) waiting.unshift(one);
       timer ||= setTimeout(next, 0);
     },

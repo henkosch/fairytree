@@ -3,19 +3,37 @@
  * opened, or the page is closed.
  */
 import { checkRecipe, compactRecipe } from '../effects/lib/recipe.js';
-import { find } from './catalogue.js';
+import { find, shows } from './catalogue.js';
 import { NEW } from './recipes.js';
 import { memory } from './storage.js';
 
-const MOST = 6;
+const MOST = 40;
 export const newDraft = () => Math.random().toString(36).slice(2, 10);
+/** Notes that an effect of one's own was worked on just now; `id` is a draft's key, or a show's. */
+export const touch = id => memory.set(now(id));
+const now = id => ({ worked: { ...memory.get('worked'), [id]: Date.now() } });
+/** For one that is no longer there. */
+export const forget = id => { const { [id]: gone, ...worked } = memory.get('worked'); if (gone) memory.set({ worked }); };
 /** Keeps a recipe under a key of newDraft(), the latest first. */
-export function keepDraft(key, recipe) { memory.set({ drafts: [{ key, recipe: compactRecipe(recipe) }, ...memory.get('drafts').filter(d => d.key !== key)].slice(0, MOST) }); }
-export function dropDraft(key) { memory.set({ drafts: memory.get('drafts').filter(d => d.key !== key) }); }
+export function keepDraft(key, recipe) { memory.set({ ...now(key), drafts: [{ key, recipe: compactRecipe(recipe) }, ...memory.get('drafts').filter(d => d.key !== key)].slice(0, MOST) }); }
+export function dropDraft(key) { forget(key); memory.set({ drafts: memory.get('drafts').filter(d => d.key !== key) }); }
 /** Those that can be gone on with: [{ key, recipe }]. */
 export function drafts() {
   rescue();
   return memory.get('drafts').map(({ key, recipe }) => ({ key, recipe: checkRecipe(recipe).recipe })).filter(d => d.recipe);
+}
+
+/** Every recipe of one's own, saved or not, the one worked on last before the others:
+ * [{ id, key, name, recipe, unsaved }]. `id` is the show it is, `key` that of a
+ * draft. `unsaved` is 'new' for a draft and 'changed' for one with changes. */
+export function ownWork() {
+  const list = drafts().map(({ key, recipe }) => ({ id: NEW, key, name: recipe.name, recipe, unsaved: 'new' }));
+  for (const show of shows()) if (show.name && show.effect.defaults.recipe) {
+    const changed = checkRecipe(changesTo(show.id)?.recipe ?? null).recipe, recipe = changed ?? show.params.recipe;
+    list.push({ id: show.id, key: null, name: recipe.name, recipe, unsaved: changed ? 'changed' : '' });
+  }
+  const worked = memory.get('worked'), when = one => Number(worked[one.key ?? one.id]) || 0;
+  return list.sort((a, b) => when(b) - when(a));         // those nobody has touched here stay in the order they were made
 }
 
 // Changes belong to the show as it was saved then: { of, params }. When somebody
@@ -26,6 +44,7 @@ const fitting = (id, kept) => !!find(id) && (kept?.of ?? 0) === savedAs(id);
 /** Keeps the changes to a show; none at all are forgotten. A new recipe is a draft, not a change. */
 export function keepChanges(id, params) {
   const { [id]: was, ...tuned } = memory.get('tuned');
+  if (params.recipe && find(id)?.name) touch(id);
   memory.set({ tuned: Object.keys(params).length && id !== NEW ? { ...tuned, [id]: { of: savedAs(id), params } } : tuned });
 }
 /** The changes this browser last made to a show, or nothing. */
@@ -33,11 +52,12 @@ export function changesTo(id) { const kept = memory.get('tuned')[id]; return kep
 /** Those to a version that is no longer the saved one: to be offered, not played. */
 export function oldChangesTo(id) { const kept = memory.get('tuned')[id]; return kept?.params && find(id) && !fitting(id, kept) ? kept.params : undefined; }
 
-/** A changed recipe whose show was saved anew or removed becomes a draft of its own. */
+/** A changed recipe becomes a draft of its own when its show was saved anew or removed, or is one of ours. */
 function rescue() {
   for (const [id, kept] of Object.entries(memory.get('tuned'))) {
-    if (fitting(id, kept)) continue;
     const { recipe } = checkRecipe(kept?.params?.recipe ?? null);
+    // Ours stay as they are: what somebody made of one is an effect of their own.
+    if (fitting(id, kept) && (find(id).name || !recipe)) continue;
     if (recipe) keepDraft(newDraft(), { ...recipe, id: NEW });
     if (recipe || !find(id)) keepChanges(id, {});
   }

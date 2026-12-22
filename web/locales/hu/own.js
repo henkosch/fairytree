@@ -3,7 +3,7 @@ export default {
   large: 'nagyobb, mint {most} kB',
   twin: '{id} lenne a neve, de az már a(z) {other} fájlé: az egyiket nevezd át',
   unreadable: 'nem lehet beolvasni',
-  endless: 'megakadt, talán végtelen ciklus van benne',
+  endless: 'Az effekt megakadt. Lehet, hogy végtelen ciklus van benne.',
   long: 'túl sokáig tart',
   memory: 'több mint {most} MB memória kell neki',
   ended: 'leállította az egész programot',

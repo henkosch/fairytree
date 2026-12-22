@@ -4,7 +4,7 @@ export default {
   large: 'it is larger than {most} kB',
   twin: 'it would be {id}, and so is {other}: one of them needs another name',
   unreadable: 'it cannot be read',
-  endless: 'it stands still: an endless loop?',
+  endless: 'The effect got stuck. There may be an endless loop in it.',
   long: 'it needs far too long',
   memory: 'it needs more than {most} MB of memory',
   ended: 'it ended the whole program',

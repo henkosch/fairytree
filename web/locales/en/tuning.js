@@ -17,10 +17,6 @@ export default {
   shuffle_note: 'The same effect, arranged another way.',
   reset: 'Reset',
   nothing: 'There is nothing to tune on this one.',
-  picture: 'The room on the screen',
-  walls: 'Light on the walls',
-  room: 'Light in the room',
-  fir: 'The fir',
   numbered: '{Name} {n}',
   unit: { none: '{n}', s: '{n} s', leds: '{n} lights', deg: '{n}°', per_s: '{n} a second' },
   colours: {

@@ -4,7 +4,7 @@
 import { button as plain, careful, el } from '../dom.js';
 import { byHand } from './scan/by_hand.js';
 
-export const title = 'scan.title', oneTree = true;
+export const title = 'scan.title', oneTree = true, ownTree = true;
 
 const VIDEO = { no_video: 'scan.video_no_video', short: 'scan.video_short', no_lights: 'scan.video_no_lights', shaky: 'scan.video_shaky', bright_room: 'scan.video_bright_room',
   too_close: 'scan.video_too_close', too_far: 'scan.video_too_far', few: 'scan.video_few', too_bright: 'scan.video_too_bright', no_space: 'scan.no_space', other_lights: 'scan.video_other_lights', failed: 'scan.video_failed' };

@@ -10,6 +10,7 @@ The first version for everybody.
 - The page: the tree in 3D is always in view, and plays the same as the real one. The [online demo](https://henkosch.github.io/magic-fairy-tree/) is the same page without a server.
 - Colours and tempo of every effect can be changed and saved as a profile. Links carry them to friends.
 - Favourites, groups that take turns, a timetable, brightness, and a switch that keeps everything that flashes away.
+- The tree on the screen can be chosen: ten ready ones, one of your own, and four kinds of trees. It is only a picture, and goes along in a link.
 - Several trees in one home: each with its own lights, show and timetable, or all in step.
 - An effect lab: effects of your own from layers of light, without code.
 - An effect editor: write an effect in the browser and see it on the tree while you type, with a tutorial, examples and a check. And a guide for the AI that writes one for you.

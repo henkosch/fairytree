@@ -11,6 +11,9 @@ export const FPS = 30;
 const TICK_MS = 250;
 /** In ticks: how long an answer may take. The first is only about our own library, on a slow phone. */
 const PATIENCE = { library: 60, code: 10, frames: 10 };
+/** A worker with nothing to do answers within this many ms, unless the device is busy with other things.
+ * Then the code gets the same time once more, not longer: it may be eating memory. */
+const BREATH_MS = 250;
 let library = null;
 
 /** Starts `code` for a tree: { leds, ready, frames, close }. `leds` is how many LEDs
@@ -23,7 +26,7 @@ export function openBox(code, layout, { leds, patience = PATIENCE }) {
   frame.setAttribute('aria-hidden', 'true');
   frame.src = new URL('frame.html', import.meta.url).href;
   const { port1: port, port2: theirs } = new MessageChannel();
-  let waiting = null, closed = false, timer = 0;
+  let waiting = null, closed = false, timer = 0, breathed = null;
 
   const failure = problem => Object.assign(new Error(problem.message || problem.reason), { problem });
   function settle(how, value) { const now = waiting; waiting = null; clearInterval(timer); now?.[how](value); }
@@ -34,6 +37,7 @@ export function openBox(code, layout, { leds, patience = PATIENCE }) {
     settle('reject', failure(why === 'closed' ? { reason: why } : refusal(why).known));
   }
   port.onmessage = ({ data }) => {
+    if (typeof data?.breath === 'number') return breathed?.(data.breath);
     if (!waiting) return close('rules');
     try {
       if (data?.problem !== undefined) return settle('reject', failure(readProblem(data.problem)));
@@ -47,9 +51,18 @@ export function openBox(code, layout, { leds, patience = PATIENCE }) {
     if (closed) return Promise.reject(failure({ reason: 'closed' }));
     return new Promise((resolve, reject) => {
       waiting = { resolve, reject, read };
-      // Counted, not measured: after the phone slept much time has passed, and nothing is wrong.
-      let left = ticks;
-      timer = setInterval(() => { if (--left < 0) close('endless'); }, TICK_MS);
+      // Only time in which an answer could have come counts: not while the page is out of
+      // sight or sleeps, and only a quarter of it while the page is busy itself. And before it is over we ask whether the device
+      // has time for anybody: on a slow phone the code may only wait for its turn.
+      let left = ticks, last = performance.now(), again = false;
+      breathed = null;
+      timer = setInterval(() => {
+        const now = performance.now(), late = now - last > 2 * TICK_MS;
+        last = now;
+        if (document.hidden || breathed || (left -= late ? 0.25 : 1) >= 0) return;
+        breathed = ms => { breathed = null; if (again || ms < BREATH_MS) close('endless'); else { again = true; left = ticks; } };
+        port.postMessage({ breathe: true });
+      }, TICK_MS);
       port.postMessage(message);
     });
   }

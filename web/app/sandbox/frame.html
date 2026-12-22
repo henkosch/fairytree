@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-KVpPuocbBPwkX3cHKq2VN4YtmOJEY1fOPS/kSyya9gE=' blob:; worker-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ky6P5DW82torYnpwflR4lLd0e/jcSaerdy76zziFU34=' blob:; worker-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Where the code of the effect editor runs</title>
 <script>
 /* Code that somebody typed, or got from a stranger, runs in here and nowhere
@@ -29,7 +29,7 @@ let port = null, worker = null, asked = null, code = '';
 addEventListener('message', e => {
   if (self.origin !== 'null' || port || e.source !== parent || !e.ports[0]) return;
   port = e.ports[0];
-  port.onmessage = ({ data }) => { if (data.files) begin(data); ask(data.question); };
+  port.onmessage = ({ data }) => { if (data.breathe) return breathe(); if (data.files) begin(data); ask(data.question); };
 });
 const file = text => URL.createObjectURL(new Blob([text], { type: 'text/javascript' }));
 
@@ -43,6 +43,11 @@ function begin(data) {
   worker.onmessage = ({ data }) => answered(data);
   worker.onerror = e => { e.preventDefault(); end({ problem: JSON.stringify({ message: e.message || '', reason: 'ended' }) }); };
   Object.assign(data.question, { draw: urls[data.draw], check: urls[data.check] });
+}
+/** How long another worker takes that has nothing to do: long if the whole device is busy. Then the code may only be waiting its turn. */
+function breathe() {
+  const began = performance.now(), other = new Worker(file('postMessage(0)'));
+  other.onmessage = () => { other.terminate(); port.postMessage({ breath: performance.now() - began }); };
 }
 function ask(question) { asked = question; worker.postMessage(question.start ? { code: file(code) } : question); }
 function end(answer) { worker.terminate(); asked = null; port.postMessage(answer); }
