@@ -12,9 +12,12 @@
  * Units: one LED spacing along the wire.
  */
 import fs from 'node:fs';
-import { N } from '../web/effects/lib/math.js';
-import { spiral as tree, spiral2 as tree2 } from '../web/effects/lib/tree.js';
-const ZTOP = Math.max(...tree.map(L => L[4]));
+import naturalTree from '../web/trees/natural.js';
+
+const N = 200;             // LEDs on each of the two strings
+/** The first guess: both strings in an even spiral, the second between the turns of the first. */
+export const GUESS = naturalTree({ leds: [N, N], turns: 7.4, width: 0.5, smooth: true }).strings.flatMap(s => s.points);
+const ZTOP = Math.max(...GUESS.map(p => p[2]));
 
 const PIXEL = 2;           // how far a seen LED may be from its picture, in pixels
 const PRIOR = 4;           // how far the spiral map may be off, in LED spacings
@@ -93,7 +96,7 @@ const robust = (r, k) => (Math.abs(r) <= k ? r : Math.sign(r) * Math.sqrt(k * (2
 
 // ------------------------------------------------------------------- solve
 function solve(views, log = () => {}) {
-  const prior = tree.concat(tree2).map(L => [L[2], L[3], L[4]]);
+  const prior = GUESS;
   const X = prior.map(p => p.slice());
   const seen = Array.from({ length: 2 * N }, () => []);           // [view, u, v]
   views.forEach((v, k) => v.points.forEach(pt => seen[pt.id].push([k, pt.u, pt.v])));

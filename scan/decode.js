@@ -9,7 +9,6 @@
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { N } from '../web/effects/lib/math.js';
 import { SCAN, SCAN_BITS, SCAN_SLOTS, scanCodes } from '../web/effects/tools/scan.js';
 
 const SIZE = 960;            // long side of the analysed picture
@@ -147,7 +146,7 @@ async function decode(file) {
     const mean = s => sum[s] / Math.max(1, count[s]);
     const swing = (mean(0) + mean(2) - mean(1) - mean(3)) / 2;
     if (swing < 15) { dropped.weak++; continue; }
-    // Of the 400 numbers, take the one whose blinking matches best. A
+    // Of all the numbers, take the one whose blinking matches best. A
     // single unclear bit is then settled by the parity bit; the runner-up
     // must be clearly worse, or the peak is two LEDs mixed, or noise.
     const d = Array.from({ length: SCAN_BITS }, (_, b) => (mean(4 + 2 * b) - mean(5 + 2 * b)) / swing);

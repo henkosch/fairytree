@@ -37,6 +37,23 @@ One entry per string, one point per LED, in wire order from the controller. `x` 
 - `useTree(layout)`, `strings()` and `drawer(effect, params, n)` in `web/effects/draw.js` are all the player and the page use of the effects.
 - `geo(p)` gives the LEDs of the string being drawn: `[height 0..1, angle, x, y, z]` each.
 - `bulbId(p, i)` numbers the LEDs over all strings.
+- Sizes in the effects are in LED spacings of our own tree (`web/trees/living_room.js`), which is the standard one: it is `ZTOP` = 27.071 high.
+- `glow()` lets small lights grow on a sparse tree, so they do not vanish between the LEDs. An effect that paints a small light in its own way uses `wide(size)`.
+- `wire(p)` is for patterns that run along the string: it gives a stretch of about 200 steps of wire, and `repeat` puts it on a string of any length.
+- What an effect works out from the tree and keeps must be forgotten when the tree changes: `onNewTree(() => cache.clear())`.
+
+`naturalTree(settings)` in `web/trees/natural.js` makes a layout that looks like a really decorated tree, always the same one for the same settings:
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `leds` | `[200, 200]` | how many LEDs each string has |
+| `turns` | by the number of LEDs | how many times each string goes round; for stacked strings, all of them together |
+| `from` | `'bottom'` | where the first LED is; or `'top'` |
+| `clockwise` | `false` | seen from above |
+| `stacked` | `false` | one string above the other, instead of side by side |
+| `width` | `0.46` | the tree's width at the bottom, for a height of 1 |
+| `seed` | `1` | another number, another tree |
+| `smooth` | `false` | an even spiral, with nothing left to chance |
 
 ## Effect
 
@@ -115,4 +132,4 @@ A file in `web/app/panels/` that exports `title` (a text key) and `open(box, { c
 
 ## Tests
 
-`npm test` needs no lights, no internet and no ffmpeg (tests that need ffmpeg skip themselves without it). `npm run check` measures flicker and movement of the effects.
+`npm test` needs no lights, no internet and no ffmpeg (tests that need ffmpeg skip themselves without it). `npm run check` measures flicker, movement and speed of the effects, on any tree: `npm run check -- --tree 1x50,3x100`. `tests/frames.json` holds fingerprints of what every effect draws on our own tree, so a change that was not meant shows up.
