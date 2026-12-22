@@ -12,7 +12,7 @@
 import { fork } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { effectsOf, idOf, readTexts } from '../player/own-files.js';
+import { effectsOf, idOf, readTexts, why } from '../player/own-files.js';
 import { goLast } from '../player/priority.js';
 import { log } from './log.js';
 
@@ -29,7 +29,7 @@ const names = entries => entries.filter(n => n.endsWith('.js')).sort();
 export function openOwnEffects({ store, program, layout, layouts = () => [layout()], changed, silent = SILENT_MS, again = AGAIN_MS }) {
   const folder = store.place('effects'), kept = store.read('own_effects');       // file -> { good, about, bad }
   const good = new Map();                // file -> { id, file, version, files, about, effect }
-  const problems = new Map();            // file -> { file, line, message, playing }
+  const problems = new Map();            // file -> { file, line, message, reason, values, playing }
   const mistakes = new Map();            // file -> when it last made one on the tree
   const later = new Map();               // file -> when it may be tried again
 
@@ -40,9 +40,9 @@ export function openOwnEffects({ store, program, layout, layouts = () => [layout
   }
   function drop(file) { if (good.delete(file)) changed(idOf(file)); }
   /** `playing`: it made a mistake on the tree. That is told for a while; the player says it again if it goes on. */
-  function complain(file, { message, file: where = file, line }, playing = false) {
+  function complain(file, { message, reason, values, file: where = file, line }, playing = false) {
     if (playing) mistakes.set(file, Date.now());
-    const now = { file: where, ...(line && { line }), message, ...(playing && { playing }) };
+    const now = { file: where, ...(line && { line }), message, ...(reason && { reason, values }), ...(playing && { playing }) };
     if (JSON.stringify(problems.get(file)) === JSON.stringify(now)) return;
     problems.set(file, now);
     log(playing ? 'own effect made a mistake:' : 'own effect not used:', where + (line ? `, line ${line}` : '') + ':', message);
@@ -55,18 +55,18 @@ export function openOwnEffects({ store, program, layout, layouts = () => [layout
   const run = task => new Promise(resolve => {
     const child = fork(path.join(import.meta.dirname, '..', 'player', 'trial.js'), [], { stdio: ['ignore', 'ignore', 'pipe', 'ipc'], execArgv: [`--max-old-space-size=${MEMORY_MB}`] });
     let answer = null, stopped = null, said = '', timer = null;
-    const stop = why => { stopped = why; child.kill('SIGKILL'); };
-    const wait = () => { clearTimeout(timer); timer = setTimeout(stop, silent, 'it stands still: an endless loop?'); };
-    const longest = setTimeout(stop, LONGEST_MS, 'it needs far too long');
+    const stop = reason => { stopped = why(reason); child.kill('SIGKILL'); };
+    const wait = () => { clearTimeout(timer); timer = setTimeout(stop, silent, 'endless'); };
+    const longest = setTimeout(stop, LONGEST_MS, 'long');
     if (child.pid) goLast(child.pid);
     wait();
     child.stderr.on('data', d => { said = (said + d).slice(-20000); });
     child.on('message', m => { if (m.alive) wait(); else answer = m; });
-    child.on('error', () => { clearTimeout(timer); clearTimeout(longest); resolve({ passing: true, problem: { message: 'it could not be tried' } }); });
+    child.on('error', () => { clearTimeout(timer); clearTimeout(longest); resolve({ passing: true, problem: why('untried') }); });
     child.on('close', () => {
       clearTimeout(timer); clearTimeout(longest);
-      const full = /heap out of memory|Allocation failed/i.test(said) && `it needs more than ${MEMORY_MB} MB of memory`;
-      resolve(answer ?? { passing: true, problem: { message: full || stopped || 'it ended the whole program' } });
+      const full = /heap out of memory|Allocation failed/i.test(said) && why('memory', { most: MEMORY_MB });
+      resolve(answer ?? { passing: true, problem: full || stopped || why('ended') });
     });
     child.send({ layouts: layouts(), ...task }, () => {});
   });
@@ -96,15 +96,14 @@ export function openOwnEffects({ store, program, layout, layouts = () => [layout
       if (kept[file]) { delete kept[file]; save(); }
       if (had) { log('own effect', file, 'is gone'); drop(file); }
     }
+    const found = effectsOf(texts, folder, program + layouts().map(l => JSON.stringify(l)).join());
+    // Two files that would have the same id: the one in use keeps it, even while it cannot be read.
     const taken = new Map();
-    return effectsOf(texts, folder, program + layouts().map(l => JSON.stringify(l)).join()).filter(({ file, id, version, problem }) => {
+    for (const file of good.keys()) if (!taken.has(idOf(file))) taken.set(idOf(file), file);
+    for (const { id, file } of found) if (id && !taken.has(id)) taken.set(id, file);
+    return found.filter(({ file, id, version, problem }) => {
       if (problem) { complain(file, problem); return false; }
-      if (taken.has(id)) {
-        complain(file, { message: `it would be ${id}, and so is ${taken.get(id)}: one of them needs another name` });
-        drop(file);
-        return false;
-      }
-      taken.set(id, file);
+      if (taken.get(id) !== file) { complain(file, why('twin', { id, other: taken.get(id) })); drop(file); return false; }
       if (banned.get(file) === version) return false;
       if (good.get(file)?.version === version) { if (!problems.get(file)?.playing) problems.delete(file); return false; }
       if (later.get(file) > Date.now() && tried.get(file) === version) return false;
@@ -133,7 +132,7 @@ export function openOwnEffects({ store, program, layout, layouts = () => [layout
         await Promise.all([0, 1].map(async () => { for (let job; !closed && (job = jobs.shift());) await attempt(job); }));
         used = unread.length ? '' : signature;
         // Locked by another program for a moment, or for longer: then its owner should know.
-        for (const file of unread) if (before.includes(file)) complain(file, { message: 'it cannot be read' });
+        for (const file of unread) if (before.includes(file)) complain(file, why('unreadable'));
         for (const file of before) if (file.startsWith('_') && !unread.includes(file)) problems.delete(file);
         before = unread;
       }
@@ -149,24 +148,25 @@ export function openOwnEffects({ store, program, layout, layouts = () => [layout
   timer = setTimeout(look, 0);
 
   // ----------------------------------------------- tuning, when nothing may flash
-  // One process at a time, and always for the newest settings: whoever asked for
-  // older ones gets that answer, too.
-  let busy = false, waiting = null;
-  async function measureNext() {
-    if (busy || !waiting) return;
+  // One process at a time. Every question gets its own answer; only while
+  // somebody drags a slider the newest settings take the place of the ones before.
+  const questions = [];
+  let busy = false;
+  async function answerNext() {
+    if (busy || !questions.length) return;
     busy = true;
-    const { task, answer } = waiting; waiting = null;
+    const { task, answer } = questions.shift();
     answer(await run(task));
     busy = false;
-    measureNext();
+    answerNext();
   }
-  function measure(id, params) {
-    const task = { code: code(id), params };
-    if (waiting) waiting.task = task;
-    else { let answer; const done = new Promise(r => { answer = r; }); waiting = { task, answer, done }; }
-    const { done } = waiting;
-    measureNext();
-    return done;
+  function ask(task, tuning) {
+    return new Promise(answer => {
+      const question = { task, tuning, answer }, at = questions.findIndex(q => tuning && q.tuning && q.task.code.id === task.code.id);
+      if (at < 0) questions.push(question);
+      else questions.splice(at, 1, question)[0].answer({ replaced: true });
+      answerNext();
+    });
   }
 
   const one = id => [...good.values()].find(e => e.id === id);
@@ -187,9 +187,13 @@ export function openOwnEffects({ store, program, layout, layouts = () => [layout
     code,
     /** For the pages: a file of a version, or nothing. */
     text: (version, file) => [...good.values()].find(e => e.version === version && Object.hasOwn(e.files, file))?.files[file],
-    /** Resolves to whether it flashes with these settings; an error if it does not work with them. */
-    async measure(id, params) {
-      const { flashes, problem } = await measure(id, params);
+    /** Resolves to whether it flashes with these settings; an error if it does not
+     * work with them (`broken`), or if it was only for `tuning` and newer settings came meanwhile (`replaced`). */
+    async measure(id, params, seconds, tuning = false) {
+      const tried = code(id);
+      if (!tried) throw new Error(`no effect ${id}`);
+      const { flashes, problem, replaced } = await ask({ code: tried, params, seconds }, tuning);
+      if (replaced) throw Object.assign(new Error('newer settings came'), { replaced });
       if (problem) throw Object.assign(new Error(problem.message), { broken: true });
       return flashes;
     },
@@ -200,7 +204,7 @@ export function openOwnEffects({ store, program, layout, layouts = () => [layout
       const e = one(id);
       if (e?.version !== version) return;
       banned.set(e.file, version);
-      complain(e.file, { message: 'the tree came to a standstill with it: an endless loop after a while?' });
+      complain(e.file, why('standstill'));
       drop(e.file);
     },
     /** Another layout is in use: they are tried on that one, too. */

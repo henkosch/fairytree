@@ -7,7 +7,7 @@
 import { memory } from './storage.js';
 
 export const LANGUAGES = { en: 'English', hu: 'Magyar' };
-const FILES = ['ui', 'effects', 'tuning', 'lights', 'profiles', 'groups'];      // what the page itself needs; panels ask for theirs
+const FILES = ['ui', 'effects', 'tuning', 'lights', 'profiles', 'groups', 'own'];      // what the page itself needs; panels ask for theirs
 const texts = {};                               // language -> file -> texts
 let language = 'en';
 

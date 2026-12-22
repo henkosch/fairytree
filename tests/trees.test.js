@@ -147,8 +147,7 @@ test('a string that dies on one tree is nothing to the other', { timeout: 120000
   await two.power(false); await three.power(false);
   for (;;) { const s = await get('state', 2); if (s.strings.every(x => x.ok === false)) break; await pause(200); }
   forget(lamps);
-  await pause(1500);
-  assert.ok(one.frames.length > 30, `${one.frames.length} frames`);
+  await eventually('the other plays', () => one.frames.length > 30 && flowing(one));
   assert.ok((await get('state')).strings.every(s => s.ok));
   await two.power(); await three.power();
   forget(lamps);

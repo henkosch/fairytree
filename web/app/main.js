@@ -164,12 +164,12 @@ const page = {
 
 // ------------------------------------------------------------- several trees
 // Each has a connection of its own; `all` sends what is chosen to the others, too.
-let looking = new AbortController(), looks = 0, all = false;
+let looking = new AbortController(), looks = 0, all = false, left = null;
 /** Looks at the tree with that id, null for the first. The picture, the cards and an open tool go over to it. */
 async function look(id, toAll) {
   const mine = ++looks, end = new AbortController(), tree = id === state?.trees?.[0].id ? null : id;
   let next, layout;
-  try { next = await lookAt({ tree, all: toAll, signal: end.signal }); layout = await next.layout(); } catch (e) { if (mine === looks) { say('ui.server_gone'); redraw(); } return; }
+  try { next = await lookAt({ tree, all: toAll, signal: end.signal }); layout = await next.layout(); } catch (e) { if (mine === looks) { left = null; say('ui.server_gone'); redraw(); } return; }
   if (mine !== looks) return;
   looking.abort(); looking = end; all = toAll;
   memory.set({ tree, all });
@@ -188,7 +188,8 @@ async function look(id, toAll) {
  * except while it stands still or is filmed. A visit always starts with
  * something to see, also when only here, or when the lights are off. */
 function follow(now) {
-  if (now.gone) return look(null, all);
+  // Its tree was removed, perhaps on another phone. It says so again and again.
+  if (now.gone) { if (left !== connection) { left = connection; look(null, all); } return; }
   // Down to one tree again: nothing more to remember.
   if (!now.trees && (all || memory.get('tree'))) { all = false; memory.set({ tree: null, all }); }
   const first = !state, before = state?.show.id ?? null, flashed = state?.flashing !== false; state = now;
@@ -258,10 +259,7 @@ function redraw() {
     $('turnsNote').textContent = t(few && !rotating ? 'ui.turns_few' : 'ui.turns_every');
   }
   const count = cards.draw({ shows: shows(), mood, only: onlyFavourites && group ? group.shows : null, flashing: state?.flashing !== false, favourites, here: here.id, tree });
-  // Files in data/effects that cannot be used, for whoever is writing them.
-  const broken = (state?.broken || []).map(({ file, line, message, playing }) => t(playing ? 'ui.broken_playing' : line ? 'ui.broken_line' : 'ui.broken', { file: playing && line ? `${file}:${line}` : file, line, message })).join('\n');
-  $('broken').hidden = !broken;
-  if ($('broken').textContent !== broken) $('broken').textContent = broken;
+  showBroken(state?.broken || []);
   $('none').hidden = count > 0;
   if (!count) $('none').textContent = t(!onlyFavourites || group?.id === 'favourites' ? 'ui.none_yet' : 'ui.group_empty');
   showPause();
@@ -281,6 +279,19 @@ function drawTrees() {
   }
   select.value = all ? 'all' : state.tree;
   if (tool?.module.oneTree) $('toolTree').textContent = treeName(trees, state.tree);
+}
+/** Files in data/effects that cannot be used, for whoever is writing them. More than one is a line that opens. */
+function showBroken(broken) {
+  const reason = b => (b.reason && i18n.has(`own.${b.reason}`) ? t(`own.${b.reason}`, b.values) : b.message), at = ({ file, line }) => (line ? `${file}:${line}` : file);
+  const all = broken.map(b => t(b.playing ? 'ui.broken_playing' : b.line ? 'ui.broken_line' : 'ui.broken', { file: b.playing ? at(b) : b.file, line: b.line, message: reason(b) }));
+  $('broken').hidden = !all.length;
+  if ($('broken').dataset.said === all.join('\n\n')) return;
+  $('broken').dataset.said = all.join('\n\n');
+  $('brokenOne').hidden = all.length > 1; $('brokenAll').hidden = all.length < 2;
+  $('brokenOne').textContent = all[0] || '';
+  $('brokenFirst').textContent = all.length ? `${at(broken[0])}: ${reason(broken[0])}` : '';
+  $('brokenMore').textContent = t('ui.broken_more', { count: all.length - 1 });
+  $('brokenList').textContent = all.join('\n\n');
 }
 function write() {
   i18n.fill(document);

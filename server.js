@@ -80,10 +80,10 @@ const tellCatalogue = () => setOwn({ profiles: book.profiles(), recipes: book.re
 
 /** Whether something flashes on any of the trees. What somebody wrote never runs
  * in this process, not even to be measured. */
-async function flashes(id, params, ...how) {
+async function flashes(id, params, seconds, rest, tuning) {
   await null;                    // while the trees are being opened: until all are there
-  if (written.has(id)) return written.measure(id, params);
-  for (const tree of [...trees]) if (await tree.flashes(id, params, ...how)) return true;
+  if (written.has(id)) return written.measure(id, params, seconds, tuning);
+  for (const tree of [...trees]) if (await tree.flashes(id, params, seconds, rest)) return true;
   return false;
 }
 /** The other tree that has these lights: { id, blink() }, or nothing. Simulated ones are nobody's. */
@@ -189,8 +189,12 @@ const API = {
     const mine = targets.map(t => ++t.choices);
     if (wanted && !isMeasuring(id)) {
       params = tidy(params, wanted.effect.defaults, { ...wanted.effect.defaults, ...wanted.params });
-      try { if (!tree.lights.flashing() && await flashing.of(wanted, params)) return send(res, 403, { error: 'flashing' }); }
-      catch (e) { if (e.broken) return send(res, 400, { error: 'broken settings' }); throw e; }
+      try { if (!tree.lights.flashing() && await flashing.of(wanted, params, { tuning: true })) return send(res, 403, { error: 'flashing' }); }
+      catch (e) {
+        if (e.replaced) return send(res, 200, state(tree));
+        if (e.broken) return send(res, 400, { error: 'broken settings' });
+        throw e;
+      }
       targets = targets.filter((t, i) => t.choices === mine[i]);
     }
     if (targets.some(t => t.show.get().id !== id)) log(id === null ? 'lights off' : 'show ' + id);
@@ -206,8 +210,9 @@ const API = {
       trees[0].lights.setFlashing(!!allowed);
       log('flashing', allowed ? 'allowed' : 'never');
       if (!allowed) for (const t of [...trees]) {
-        const { id, params } = t.show.get(), plays = id !== null && !isMeasuring(id) && find(id), mine = t.choices;
-        if (plays && await flashing.of(plays, params).catch(() => true) && mine === t.choices && t.show.get().id === id) t.program.replace();
+        const { id, params } = t.show.get(), plays = id !== null && !isMeasuring(id) && find(id);
+        // By what plays then, not by what was chosen: a choice that was refused meanwhile leaves this one on.
+        if (plays && await flashing.of(plays, params).catch(() => true) && t.show.get().id === id && same(t.show.get().params, params)) t.program.replace();
       }
     }
     if (on !== undefined) {

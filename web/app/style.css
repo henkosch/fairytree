@@ -76,7 +76,14 @@ h1{font-size:21px}
 
 /* ---- beside or below it: the cards, or a tool */
 .side{padding:12px max(12px,env(safe-area-inset-right)) calc(32px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));position:relative}
-.broken{color:var(--warn);background:var(--card);border:1px solid #7a3a36;border-radius:12px;padding:9px 13px;margin-bottom:12px;font-size:14px;white-space:pre-line;overflow-wrap:anywhere}
+.broken{color:var(--warn);background:var(--card);border:1px solid #7a3a36;border-radius:12px;padding:9px 13px;margin-bottom:12px;font-size:14px;overflow-wrap:anywhere}
+.broken p{margin:0;white-space:pre-line}
+.broken details{margin:-9px 0;border:0;padding:0}
+.broken summary{font-weight:400}
+.broken summary span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.broken summary b{margin-left:10px;white-space:nowrap}
+.broken details[open] summary :is(span,b){visibility:hidden}
+.broken details[open] p{padding-bottom:12px}
 .intro{color:var(--muted);font-size:15px;margin:2px 2px 12px}
 .intro a{white-space:nowrap}
 .offer{background:var(--panel);border:1px solid var(--gold);border-radius:var(--radius);padding:14px;margin-bottom:14px;display:flex;flex-wrap:wrap;gap:8px}

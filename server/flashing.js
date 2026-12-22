@@ -50,17 +50,18 @@ export function openFlashing({ store, book, flashes, anywhere = flashes, shows, 
       onMarks(marks.flashing);
       return this.measure();
     },
-    /** Resolves to whether `show` (from the catalogue) flashes, tuned with `params`. */
-    async of(show, params) {
+    /** Resolves to whether `show` (from the catalogue) flashes, tuned with `params`.
+     * `tuning`: newer settings may take the place of these; then it is an error with `replaced`. */
+    async of(show, params, { tuning = false } = {}) {
       if (isMeasuring(show.id)) return false;
       if (show.measured && (show.flashes || !Object.keys(params).length)) return show.flashes;
       const settings = { ...show.params, ...params }, key = show.effect.id + JSON.stringify(settings);
       // A slider asks for the same again and again.
-      if (lately.key !== key) lately = { key, answer: anywhere(show.effect.id, settings, SECONDS_TUNING) };
+      if (lately.key !== key) lately = { key, answer: anywhere(show.effect.id, settings, SECONDS_TUNING, 0, tuning) };
       return lately.answer;
     },
-    /** What was measured lately was on other trees. */
-    forget() { lately = {}; },
+    /** What was measured for all trees, and is just being measured, was for other ones. */
+    forget() { trees++; lately = {}; },
     close() { closed = true; },
   };
 }

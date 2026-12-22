@@ -90,10 +90,34 @@ test('after an update or a restart the good text plays at once, even if the file
 test('settings are measured one at a time, for the newest; broken ones are not called flashing', { timeout: 60000 }, async () => {
   const a = begin({ 'lean.js': `${head}export default { defaults: { lean: 1 }, colors: (t, p) => geo(p).map(L => [p.lean > 2 ? L[9].x : 90, 0, 0]) };\n` });
   await a.until('it is there', s => s.effects.length);
-  const asked = [1.1, 1.2, 1.3, 1.4, 1.5].map(lean => a.own.measure('own-lean', { lean }));
-  assert.equal(asked[0] === asked[1], false);
-  assert.deepEqual(await Promise.all(asked), [false, false, false, false, false]);
-  await assert.rejects(a.own.measure('own-lean', { lean: 2.5 }), { broken: true });
+  const asked = [1.1, 1.2, 1.3, 1.4, 1.5].map(lean => a.own.measure('own-lean', { lean }, 15, true).catch(e => (e.replaced ? 'replaced' : e)));
+  assert.deepEqual(await Promise.all(asked), [false, 'replaced', 'replaced', 'replaced', false]);
+  await assert.rejects(a.own.measure('own-lean', { lean: 2.5 }, 15), { broken: true });
+});
+
+test('every question about flashing gets its own answer, whatever is tuned meanwhile', { timeout: 60000 }, async () => {
+  const blink = `${head}export default { defaults: { fast: 0 }, colors: (t, p) => geo(p).map(() => (p.fast && Math.floor(t * 12) % 2 ? [0, 0, 0] : [200, 200, 200])) };\n`;
+  const a = begin({ 'blink.js': blink, 'snow.js': plain() });
+  await a.until('both are there', s => s.effects.length === 2);
+  const ask = (id, params, tuning) => a.own.measure(id, params, 15, tuning).catch(e => (e.replaced ? 'replaced' : e));
+  const answers = await Promise.all([
+    ask('own-snow', { lean: 1.1 }, true), ask('own-blink', { fast: 1 }, false), ask('own-blink', { fast: 0 }, false),
+    ask('own-blink', { fast: 1 }, true), ask('own-snow', { lean: 1.2 }, true), ask('own-blink', { fast: 0 }, true),
+  ]);
+  assert.deepEqual(answers, [false, true, false, 'replaced', false, false]);
+});
+
+test('of two files with one id the one in use keeps it', { timeout: 60000 }, async () => {
+  const a = begin({ 'snowy.js': plain() });
+  await a.until('it is there', s => s.effects.length);
+  const { version } = a.own.state().effects[0], before = a.changes.length;
+  a.write('own-snowy.js', 'const x = ;\n');
+  await a.until('the complaint', () => a.broken('own-snowy.js'));
+  assert.deepEqual([a.own.state().broken[0].reason, a.own.state().broken[0].values], ['twin', { id: 'own-snowy', other: 'snowy.js' }]);
+  a.write('own-snowy.js', plain('[0, 0, 90]')); await later(2500);
+  assert.deepEqual([a.own.state().effects.map(e => [e.file, e.version]), a.changes.length], [[['snowy.js', version]], before], 'nothing happened to the one in use');
+  fs.rmSync(path.join(a.dir, 'snowy.js'));
+  await a.until('now it is the other one', s => s.effects[0]?.file === 'own-snowy.js' && !s.broken.length);
 });
 
 test('one that brings the tree to a standstill is taken off, and a new text gets a new chance', { timeout: 60000 }, async () => {

@@ -19,6 +19,7 @@ const PACE = {
   retry: 1,            // the first pause after something went wrong; it doubles
   longest: 10,         // up to this
   answer: 1,           // how long an answer may take
+  forgive: 300,        // a player that hung because of an effect, and then played well for so long, may hang once more
   hung: 20,            // a player silent for this long is stopped; one that is starting gets three times as long
 };
 const LOST_AFTER = 3;  // questions in a row without an answer before a string counts as gone
@@ -43,6 +44,7 @@ export async function keep(configs, { layout = null, show, light = { level: 1, o
     wake: null, again: pace.retry,     // ends its pause; seconds before its next player
     next: null, leaving: false,        // other lights take its place; it is not wanted any more
     stats: { fps: 0, late: 0, points: 0 }, silent: 0,
+    well: 0, blamed: null,             // seconds of good play since it hung, and the version of the effect it hung with
   });
   let strings = configs.map(newString);
   const say = (s, ...what) => log(`[${label}string ${s.n}]`, ...what);
@@ -66,7 +68,7 @@ export async function keep(configs, { layout = null, show, light = { level: 1, o
       s.silent = 0;
       if (made) return mistake(made);
       if (ready) { s.ready = true; tell(s, { layout, config: s.config, session: s.session, show, light: { ...light, over_s: 0 }, hold: s.hold }); }
-      else s.stats = stats;
+      else { s.stats = stats; if (++s.well > pace.forgive) s.blamed = null; }
     });
     child.on('exit', (code, signal) => gone(signal || code));
     function gone(why) {
@@ -93,12 +95,13 @@ export async function keep(configs, { layout = null, show, light = { level: 1, o
   // player has reported for hours, and nothing is wrong.
   const watchdog = setInterval(() => {
     for (const s of strings) if (s.player && ++s.silent > pace.hung * (s.ready ? 1 : 3)) {
-      say(s, 'player hangs'); s.silent = 0; s.player.kill('SIGKILL');
-      if (!s.ready || !show?.code) continue;
+      const { code } = show;               // stuck() puts another show in its place
+      say(s, 'player hangs'); s.silent = 0; s.well = 0; s.player.kill('SIGKILL');
+      if (!s.ready || !code) continue;
       // Once may be the computer, and then it is all strings at the same time. The
       // second time it is the effect: it would run into the same endless loop for ever.
-      if (s.blamed === show.code.version) stuck(show.code);
-      s.blamed = show.code.version;
+      if (s.blamed === code.version) stuck(code);
+      s.blamed = code.version;
     }
   }, 1000);
   // A player ends with this process by itself, unless it hangs.

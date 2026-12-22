@@ -188,7 +188,7 @@ export default { colors(t, p) {
   while (t > 900) t += 0;
   return geo(p).map(() => [90, 0, 0]);
 } };` } }, stuck = [], mistakes = [], play = seconds => ({ id: 'own-late', effect: 'own-late', params: {}, start: now() - seconds, code });
-  const late = await keep([{ driver: 'simulated', leds: 5 }], { show: { id: 'candles', params: {}, start: now() }, pace: { ...QUICK, hung: 2 }, stuck: c => stuck.push(c.id), mistake: m => mistakes.push(m) });
+  const late = await keep([{ driver: 'simulated', leds: 5 }], { show: { id: 'candles', params: {}, start: now() }, pace: { ...QUICK, hung: 2 }, stuck: c => { stuck.push(c.id); late.setShow({ id: 'space', params: {}, start: now() }); }, mistake: m => mistakes.push(m) });
   try {
     await eventually('it plays', () => late.state()[0].playing, 20000);
     late.setShow(play(10));
@@ -196,10 +196,23 @@ export default { colors(t, p) {
     assert.deepEqual([mistakes[0].id, mistakes[0].version, mistakes[0].problem.file, mistakes[0].problem.line], ['own-late', 'v1', 'late.js', 3]);
     late.setShow(play(1000));
     await eventually('it is given up', () => stuck.length, 40000);
-    late.setShow({ id: 'space', params: {}, start: now() });
     await eventually('something else plays', () => late.state()[0].playing, 20000);
     assert.deepEqual(stuck, ['own-late']);
   } finally { await late.close(); }
+});
+
+test('a player that hangs now and then, and plays well in between, keeps its effect', async () => {
+  const code = { id: 'own-odd', file: 'odd.js', folder: os.tmpdir(), version: 'v2', files: { 'odd.js': `import { geo } from 'magic-fairy-tree';
+const began = performance.now();
+export default { colors(t, p) {
+  while (performance.now() - began > 5000);
+  return geo(p).map(() => [90, 0, 0]);
+} };` } }, stuck = [], players = new Set();
+  const odd = await keep([{ driver: 'simulated', leds: 5 }], { show: { id: 'own-odd', effect: 'own-odd', params: {}, start: now(), code }, pace: { ...QUICK, hung: 2, forgive: 2 }, stuck: c => stuck.push(c.id) });
+  try {
+    await eventually('it hung twice', () => { const [pid] = odd.players(); if (pid) players.add(pid); return players.size === 3; }, 60000);
+    assert.deepEqual(stuck, []);
+  } finally { await odd.close(); }
 });
 
 test('a player that cannot even start is tried again, and nothing waits for it', async () => {

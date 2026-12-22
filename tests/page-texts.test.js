@@ -19,7 +19,7 @@ const keys = (o, at) => Object.entries(o).flatMap(([k, v]) => (typeof v === 'obj
 
 // Effects' own names, and a tool's unit, are put together from pieces; they are checked below.
 // The lab's are checked in lab.test.js.
-const COMPOSED = /^(tuning\.(unit|colours|settings)|lab\.(blocks|settings|options|blends|problems|palettes))\./;
+const COMPOSED = /^(tuning\.(unit|colours|settings)|lab\.(blocks|settings|options|blends|problems|palettes)|own)\./;
 const panels = fs.readdirSync(path.join(WEB, 'locales', 'en')).map(f => f.slice(0, -3)).filter(f => !['effects', 'sign_in'].includes(f));
 const literal = new RegExp(`(['"\`])((?:${panels.join('|')})\\.[a-z0-9_.]+)\\1`, 'g');
 const used = new Set(sources.flatMap(s => [...s.matchAll(literal)].map(m => m[2])));
@@ -33,6 +33,12 @@ test('no text is missing and none is left over', async () => {
   for (const file of panels) for (const key of keys(await texts('en', file), file)) there.add(key);
   assert.deepEqual([...used].filter(key => !there.has(key)), [], 'used, but not in locales/en');
   assert.deepEqual([...there].filter(key => !COMPOSED.test(key) && !used.has(key)), [], 'in locales/en, but not used');
+});
+
+test('every reason why a file of data/effects is not used has its text', async () => {
+  const own = fs.readFileSync(path.join(WEB, '..', 'server', 'own-effects.js'), 'utf8') + ['own-files.js', 'trial.js'].map(f => fs.readFileSync(path.join(WEB, '..', 'player', f), 'utf8')).join('\n');
+  const given = [...own.matchAll(/(?:why|refusal)\('(\w+)'|setTimeout\(stop, \w+, '(\w+)'/g)].map(m => m[1] ?? m[2]);
+  assert.deepEqual([...new Set(given)].sort(), Object.keys(await texts('en', 'own')).sort());
 });
 
 test('no text is written into the page itself', () => {

@@ -75,7 +75,7 @@ export function openTree(id, { store, strings, home }) {
   const flashing = openFlashing({
     store, shows, isMeasuring, flashes: measuring.flashes, anywhere: home.flashes, onMarks: home.marks,
     // Own shows are measured by the first tree, for all of them.
-    book: first ? { unmeasured() {}, forgetMeasured() { book.forgetMeasured(); first.flashing.measure(); } } : book,
+    book: first ? { unmeasured() {}, forgetMeasured() { book.forgetMeasured(); first.flashing.forget(); first.flashing.measure(); } } : book,
   });
   flashing.useTree(drawnOn);
   endOldPattern(store, show, find);
