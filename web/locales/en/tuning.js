@@ -3,6 +3,8 @@
  * no name here is shown by its own (docs/architecture.md, Texts).
  */
 export default {
+  in_layers: 'This effect is made of layers. Each has its own colours and speed, in the Effect lab.',
+  to_lab: 'Open it in the Effect lab',
   further: 'Take it further:',
   by_code: 'as code, in the Effect editor',
   title: 'Colours and tempo',

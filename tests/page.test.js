@@ -49,14 +49,15 @@ test('every place and tool loads, and has its texts', async () => {
   // The timetable has the groups in it; without one they are a place of their own.
   assert.deepEqual([ids(all).includes('plan'), ids(all).includes('groups'), ids({}).includes('plan'), ids({}).includes('groups')], [true, false, false, true]);
   assert.deepEqual([panels.places(all).length, panels.places({}).length], [4, 4]);
-  const every = new Set([...ids(all), ...ids({})]);
-  // The cards are the page itself, the colours belong to it, and the timetable is part of the plan.
-  assert.deepEqual([...every, 'timetable'].filter(id => !['effects', 'tune'].includes(id)).sort(), fs.readdirSync(path.join(WEB, 'app', 'panels')).filter(f => f.endsWith('.js')).map(f => f.replace('.js', '')).sort());
-  for (const id of every) if (id !== 'effects') {
+  // The colours are at home beside the page, and the timetable is part of the plan.
+  assert.deepEqual([...panels.all(all), ...panels.all({}), 'timetable'].filter((id, k, list) => id !== 'tune' && list.indexOf(id) === k).sort(), fs.readdirSync(path.join(WEB, 'app', 'panels')).filter(f => f.endsWith('.js')).map(f => f.replace('.js', '')).sort());
+  for (const id of new Set([...panels.all(all), ...panels.all({})])) {
     const { title, open } = await panels.load(id, i18n.need);
     assert.ok(i18n.has(title) && typeof open === 'function', id);
   }
-  assert.deepEqual([panels.stepsTo('scan'), panels.stepsTo('mine'), panels.stepsTo('tune')], [['settings', 'scan'], ['mine'], ['tune']]);
+  // Every tool opens in one of the places, and only there.
+  for (const { id } of panels.tools(all)) assert.ok(panels.places(all).some(p => p.id === panels.placeOf(id)), id);
+  assert.deepEqual(['tree', 'tune', 'lab', 'mine'].map(panels.isSheet), [true, true, false, false]);
 });
 
 test('the page asks no other machine for anything', () => {

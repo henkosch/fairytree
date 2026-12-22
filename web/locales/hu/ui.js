@@ -49,6 +49,7 @@ export default {
   film_cannot: 'Ez a böngésző nem támogatja a videófelvételt. A Chrome, az Edge, a Safari és a Firefox legújabb változata igen.',
 
   places: 'Az oldal részei',
+  left_open: '(nyitva maradt)',
   effects: 'Effektek',
   place_mine: 'Saját',
   place_plan: 'Időzítés',

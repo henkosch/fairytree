@@ -2,6 +2,7 @@
 export default {
   title: 'A képernyőn látható fa',
   what: 'Válaszd ki, melyik fa látsszon a 3D-s képen. Ez csak a képernyő képét módosítja, a valódi fát nem.',
+  details: 'Részletek',
   mine: 'Saját fa',
   living: 'Felmért nappali fa',
   parker: 'Matt Parker fája',

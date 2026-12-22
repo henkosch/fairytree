@@ -416,7 +416,8 @@ export function open(box, { connection, page, t, again, wish }) {
   document.addEventListener('keydown', keys);
   box.replaceChildren(head, whispered, wrong, body);
   const first = page.current(), playsLeft = left?.recipe && first.id === left.id && json(recipeOf(first)) === json(left.recipe);
-  if (left && (again || (wish?.playing && playsLeft))) { ({ id, recipe, draft, fresh, past, ahead, opened, asking } = left); away = !!recipe && !playsLeft; }
+  if (again && !left && recipeOf(first)) adopt(first);           // the page was loaded again
+  else if (left && (again || (wish?.playing && playsLeft))) { ({ id, recipe, draft, fresh, past, ahead, opened, asking } = left); away = !!recipe && !playsLeft; }
   else if (wish?.playing && recipeOf(first)) adopt(first);
   else if (wish?.show) take(wish.show);
   else if (wish?.draft) { const one = drafts().find(d => d.key === wish.draft); if (one) begin(one.recipe, { key: one.key }); }

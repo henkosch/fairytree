@@ -49,6 +49,7 @@ export default {
   film_cannot: 'This browser cannot record the picture. The newest Chrome, Edge, Safari and Firefox can.',
 
   places: 'Parts of the page',
+  left_open: '(something is open)',
   effects: 'Effects',
   place_mine: 'My effects',
   place_plan: 'Timetable',

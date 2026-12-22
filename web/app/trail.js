@@ -1,60 +1,92 @@
-/* What is open beside the tree, as steps in the browser's history: none for the
- * cards, one for a place like the settings, two for a tool opened from there. So
- * "back" on a phone goes up one step, and leaves the page only from the cards.
+/* Where one is on the page, and the browser's history of it.
  *
- * `show(steps, how)` puts the last one on the screen; `how` is { wish, again }.
+ *   place   the lit one of the four; what stands beside the tree is always its own
+ *   open    what is open in it, one level at most: a tool, INSIDE for a step the
+ *           panel makes by itself (a group, an entry), or null
+ *   sheet   what lies on the picture: the choice of the tree, the colours, or null
+ *
+ * Every place remembers what was open in it. "Back" goes to what one saw before,
+ * the link at the top goes up; where both are the same it is one step.
+ *
+ * `show(now, before, how)` puts it on the screen; `how` is { wish, again }: what to
+ * begin with, and whether it goes on as it was left.
  */
-const INSIDE = '>';              // a step a panel makes by itself, such as one group of the list
-const same = (a, b) => a.join() === b.join();
+export const INSIDE = '>';
+const START = { place: 'effects', open: null, sheet: null };
+const same = (a, b) => !!a && !!b && a.place === b.place && a.open === b.open && a.sheet === b.sheet;
+const pick = ({ place, open = null, sheet = null }) => ({ place, open, sheet });
 const PATIENCE_MS = 700;         // a browser that has nothing to go back to says nothing
 
 export function openTrail(show) {
-  let steps = [], inner = null, expected = null, climbing = false, line = Promise.resolve();
-  if (history.state?.steps) history.replaceState(null, '');        // loaded again: nothing is open now
-  /** One after the other: going back takes a moment, and a panel may still be loading. */
-  const queue = act => { line = line.then(act).catch(e => console.error(e)); return line; };
-  const back = n => new Promise(done => {
-    const mine = expected = () => { if (expected === mine) expected = null; done(); };
-    history.go(-n); setTimeout(mine, PATIENCE_MS);
-  });
+  let now = START, kept = {}, inner = null, leaving = 0, line = Promise.resolve(), drawn = START;
+  // Loaded again: where one was, but nothing on the picture.
+  if (typeof history.state?.place === 'string') {
+    now = { ...pick(history.state), sheet: null }; kept = history.state.kept ?? {};
+    history.replaceState({ ...history.state, sheet: null }, '');
+  }
+
+  function put(next) { now = next; kept = { ...kept, [now.place]: now.open }; }
   function push(next) {
+    const before = now;
+    put(next);
     history.scrollRestoration = 'manual';                          // we scroll back ourselves
-    history.pushState({ steps: next }, ''); steps = next;
+    history.pushState({ ...now, kept, before }, '');
   }
-  async function arrive(next) {
-    if (same(next, steps)) return next.length ? history.back() : undefined;      // a step that was left over
-    const up = same([...next, INSIDE], steps) ? inner : null;
-    steps = next; inner = null;
-    if (up) return up();
-    await show(steps.filter(s => s !== INSIDE), { again: true });
-    // The panel did not go in again.
-    if (steps.at(-1) === INSIDE && !inner) { steps = steps.slice(0, -1); history.replaceState({ steps }, ''); }
+  function replace(next) { put(next); history.replaceState({ ...now, kept, before: history.state?.before }, ''); }
+  /** One after the other, for a panel may still be loading; what is no longer wanted by then is left out. */
+  function draw(how = {}) {
+    const next = now;
+    return line = line.then(async () => {
+      if (next !== now && !how.wish) return;
+      const before = drawn; drawn = next;
+      await show(next, before, how);
+      // The panel did not go in again by itself.
+      if (now === next && now.open === INSIDE && !inner) { replace({ ...now, open: null }); drawn = now; }
+    }).catch(e => console.error(e));
   }
-  addEventListener('popstate', () => { if (expected) return expected(); queue(() => arrive(history.state?.steps ?? [])); });
+  /** To where one could also get with "back": then it is that step. */
+  function leave(next, otherwise, how) {
+    if (leaving) return;
+    if (same(history.state?.before, next)) { leaving = setTimeout(() => { leaving = 0; }, PATIENCE_MS); return history.back(); }
+    otherwise(next); arrive(next, how);
+  }
+  /** `now` is there already; what has to change on the screen? */
+  function arrive(next, how = { again: true }) {
+    if (inner && drawn.open === INSIDE && same({ ...drawn, open: null }, next)) { const up = inner; inner = null; drawn = next; return up(); }
+    if (drawn.place !== next.place || drawn.open !== next.open) inner = null;
+    return draw(how);
+  }
+  addEventListener('popstate', () => {
+    clearTimeout(leaving); leaving = 0;
+    // An address with another hash has no state of its own.
+    const next = typeof history.state?.place === 'string' ? pick(history.state) : START;
+    put(next); arrive(next);
+  });
 
   return {
-    /** The ids of what is open, the last one on the screen. */
-    get steps() { return steps.filter(s => s !== INSIDE); },
-    get isInside() { return steps.at(-1) === INSIDE; },
-    go: (next, how = {}) => queue(async () => {
-      let kept = 0;
-      while (kept < steps.length && steps[kept] === next[kept]) kept++;
+    get now() { return now; },
+    /** What was left open in a place. */
+    openIn: place => (place === now.place ? now.open : kept[place] ?? null),
+    /** To a place: to what was left open there, or to `open`. A sheet stays only if `sheet` says so. */
+    go(place, { open, wish, sheet = null } = {}) {
+      const next = { place, open: open === undefined ? kept[place] ?? null : open, sheet };
+      const again = open === undefined && next.open !== null;
+      if (!same(next, now)) push(next); else if (!wish) return Promise.resolve();
       inner = null;
-      if (steps.length > kept) { await back(steps.length - kept); steps = steps.slice(0, kept); }
-      while (steps.length < next.length) push(next.slice(0, steps.length + 1));
-      await show(next.filter(s => s !== INSIDE), how);
-    }),
-    /** The same once more: in another language, or for another tree. */
-    again: (how = { again: true }) => queue(() => { inner = null; return show(steps.filter(s => s !== INSIDE), how); }),
-    /** A panel goes one step in: the next "back" calls `up` instead of closing it. */
-    inside(up) { inner = up; if (steps.at(-1) !== INSIDE) push([...steps, INSIDE]); },
-    /** One step back, as the browser's button would. Asked twice meanwhile it is still one. */
-    up() {
-      if (climbing || !steps.length) return;
-      climbing = true;
-      queue(async () => { const next = steps.slice(0, -1); try { await back(1); } finally { climbing = false; } await arrive(next); });
+      return draw({ wish, again });
     },
-    /** All steps, to put another one on top of them. */
-    all: () => steps,
+    /** To the root of the place. */
+    up() { if (now.open !== null) leave({ ...now, open: null }, push); },
+    /** A panel goes one step in: `up` is called when somebody leaves it again. */
+    inside(up) { inner = up; if (now.open !== INSIDE) { push({ ...now, open: INSIDE }); drawn = now; } },
+    /** Puts something on the picture, or takes it away with null. What is beside the tree stays. */
+    sheet(id) {
+      if (id === now.sheet) return;
+      if (id === null) return leave({ ...now, sheet: null }, replace);
+      if (now.sheet === null) push({ ...now, sheet: id }); else replace({ ...now, sheet: id });
+      return draw({ again: true });
+    },
+    /** The same once more: at the start, in another language, or for another tree. */
+    again(how = { again: true }) { inner = null; return draw({ ...how, anew: true }); },
   };
 }

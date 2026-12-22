@@ -80,7 +80,7 @@
     <div class="languages" id="languages" role="group" data-t-label="ui.language"></div>
   </div>
   <div class="controls">
-    <button class="round" id="shape" type="button" data-t-label="ui.shape"><svg aria-hidden="true"><use href="#i-fir"/></svg></button>
+    <button class="round" id="shape" type="button" aria-expanded="false" aria-controls="sheet" data-t-label="ui.shape"><svg aria-hidden="true"><use href="#i-fir"/></svg></button>
     <button class="round" id="film" type="button" data-t-label="ui.film"><svg aria-hidden="true"><use href="#i-film"/></svg></button>
     <button class="round" id="pause" type="button" data-t-label="ui.pause"><svg aria-hidden="true"><use href="#i-pause"/></svg></button>
     <button class="round" id="full" type="button" data-t-label="ui.full"><svg aria-hidden="true"><use href="#i-grow"/></svg></button>
@@ -101,12 +101,17 @@
       <button class="round" id="filmedClose" type="button" data-t-label="ui.close"><svg aria-hidden="true"><use href="#i-close"/></svg></button>
     </div>
   </div>
+  <div class="sheetback" id="sheetBack" hidden></div>
+  <section class="sheet" id="sheet" role="dialog" aria-labelledby="sheetTitle" hidden>
+    <header id="sheetHead"><i aria-hidden="true"></i><h2 id="sheetTitle" tabindex="-1"></h2><button class="round" id="sheetClose" type="button" data-t-label="ui.close"><svg aria-hidden="true"><use href="#i-close"/></svg></button></header>
+    <div class="tool" id="sheetBox"></div>
+  </section>
   <div class="bar">
     <div class="switch" id="where" role="group" data-t-label="ui.where" hidden>
       <button id="together" type="button" data-t="ui.together"></button>
       <button id="only" type="button" data-t="ui.only_here"></button>
     </div>
-    <button class="wide" id="tune" type="button" aria-pressed="false" data-t-label="ui.tune"><svg aria-hidden="true"><use href="#i-tune"/></svg><span data-t="ui.tune"></span></button>
+    <button class="wide" id="tune" type="button" aria-expanded="false" aria-controls="sheet" data-t-label="ui.tune"><svg aria-hidden="true"><use href="#i-tune"/></svg><span data-t="ui.tune"></span></button>
     <span class="space"></span>
     <button class="round" id="share" type="button" data-t-label="ui.share"><svg aria-hidden="true"><use href="#i-share"/></svg></button>
   </div>
@@ -146,8 +151,8 @@
   </div>
 
   <section class="tool" id="tool" aria-labelledby="toolTitle" hidden>
-    <button class="back" id="toolBack" type="button"><svg aria-hidden="true"><use href="#i-back"/></svg><span></span></button>
-    <h2 id="toolTitle" tabindex="-1"></h2>
+    <header class="heading"><button class="back" id="toolBack" type="button"><svg aria-hidden="true"><use href="#i-back"/></svg><span></span></button>
+      <h2 id="toolTitle" tabindex="-1"></h2></header>
     <p class="playing" id="toolTree" hidden></p>
     <div id="toolBox"></div>
   </section>

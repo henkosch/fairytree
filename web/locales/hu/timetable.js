@@ -7,6 +7,7 @@ export default {
   usual_calm: '7:00-tól nyugis fények, 22:00-tól halvány éjszakai fények. Bármelyiket átírhatod.',
   on: 'A fa kövesse az időzítést',
   add: 'Új időpont',
+  entry: 'Időpont',
   now: 'Most',
   empty: 'Ez a csoport üres, ezért a korábbi effekt megy tovább.',
   every_day: 'Minden nap',

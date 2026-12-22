@@ -476,6 +476,17 @@ export function open(box, { connection, view, page, t, wish }) {
   // On a phone the keyboard takes half of the window: the tree makes room for the text while somebody types.
   field.addEventListener('focusin', () => document.body.classList.toggle('typing', matchMedia('(pointer: coarse)').matches));
   field.addEventListener('focusout', () => document.body.classList.remove('typing'));
+  // Another tree in the picture: the same goes on there, from the same moment. Nothing of the text is touched.
+  let moving = 0;
+  const untree = page.onTree(() => {
+    clearTimeout(moving);
+    moving = setTimeout(async () => {
+      const own = await page.layout();
+      if (closed || !editor) return;
+      write(); layout = own; leds = layout.strings.map(s => s.points.length);
+      if (live) comeBack(view.seconds());
+    }, 200);
+  });
   let mayFlash = page.state()?.flashing !== false;
   const unlisten = page.listen(state => { const now = state.flashing !== false; if (mayFlash && !now && live) run(); mayFlash = now; });
   box.replaceChildren(parts);
@@ -485,7 +496,7 @@ export function open(box, { connection, view, page, t, wish }) {
   return () => {
     write();
     closed = true; turn++; keepNow(); clearTimeout(soon); clearTimeout(writing);
-    removeEventListener('pagehide', keepNow); unlisten();
+    removeEventListener('pagehide', keepNow); unlisten(); untree(); clearTimeout(moving);
     trying?.close(); live?.box.close(); checking?.close();
     wentWell();
     if (work) left = { work, tab, good: lastGood, editing: editor?.close() ?? before?.editing, language: opened, seconds: live ? view.seconds() : before?.seconds ?? 0 };
