@@ -30,7 +30,8 @@ contract(template, { address: '127.0.0.1', port: echo.address().port, leds: 1000
 contract(template, { address: '127.0.0.1', port: ports[0], leds: 10 }, { there: false });
 
 test('drivers are found by themselves, and a broken one does not stop the others', async () => {
-  assert.deepEqual(drivers.map(d => d.id), ['govee', 'simulated']);
+  // There may be more: whoever writes one puts it beside these.
+  for (const id of ['govee', 'simulated']) assert.ok(driver(id), id);
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'tree-drivers-')), said = [];
   fs.writeFileSync(path.join(folder, 'package.json'), '{"type":"module"}');
   fs.writeFileSync(path.join(folder, 'broken.js'), 'export default {');
@@ -39,6 +40,10 @@ test('drivers are found by themselves, and a broken one does not stop the others
   assert.match(said[0], /broken\.js/);
   assert.match(said[1], /nowhere/);
   fs.rmSync(folder, { recursive: true });
+});
+
+test('the template lists every setting it uses, or the setup would drop it', () => {
+  assert.deepEqual(template.settings.map(s => s.key), ['address', 'leds', 'port']);
 });
 
 // -------------------------------------------------------------- Govee's own

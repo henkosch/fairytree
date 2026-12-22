@@ -23,10 +23,10 @@ jobs:
     env:
       COMPOSE: docker compose --progress quiet
     steps:
-      - uses: actions/checkout@v4
-      - uses: docker/setup-qemu-action@v3
-      - uses: docker/setup-buildx-action@v3
-      - uses: docker/build-push-action@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1  # v4.4.0
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069  # v4.4.1
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc  # v7.4.0
         with:
           context: .
           platforms: ${{ matrix.platform }}
@@ -67,6 +67,12 @@ jobs:
           sleep 3
           shown aurora
           $COMPOSE down && $COMPOSE up -d --pull never && shown aurora
+      - name: A driver of one's own is found, put there as docs/drivers.md says
+        run: |
+          mkdir -p my/drivers && sed "s/id: 'simulated'/id: 'mine'/" drivers/simulated.js > my/drivers/mine.js
+          docker compose cp my/drivers tree:/data/ && $COMPOSE restart
+          for i in $(seq 60); do curl -sf http://localhost:8765/api/setup | jq -e '.drivers | any(.id == "mine")' && break; sleep 1; done
+          curl -sf http://localhost:8765/api/setup | jq -e '.drivers | any(.id == "mine")'
       - name: The password and the reverse proxy work as docs/security.md says
         run: |
           code() { curl -s -o /dev/null -w '%{http_code}' "$@"; }
@@ -99,25 +105,25 @@ jobs:
       contents: read
       packages: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - name: The tag is the version the program says it has
         run: test "v$(jq -r .version package.json)" = "$GITHUB_REF_NAME"
-      - uses: docker/setup-qemu-action@v3
-      - uses: docker/setup-buildx-action@v3
-      - uses: docker/login-action@v3
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1  # v4.4.0
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069  # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550  # v4.8.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       # v1.2.3 becomes 1.2.3, 1.2 and latest.
       - id: names
-        uses: docker/metadata-action@v5
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302  # v6.2.0
         with:
           images: ${{ env.IMAGE }}
           tags: |
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
-      - uses: docker/build-push-action@v6
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc  # v7.4.0
         with:
           context: .
           platforms: linux/amd64,linux/arm64

@@ -19,6 +19,14 @@ async function putLayout(layout) {
 /** Saves as the page does: to the state it has just seen. */
 const save = async change => tree.post('setup', { revision: (await setup()).revision, ...change });
 let tree;
+// A driver of the owner's own, in the data folder. The tests' other folder of drivers would take its place.
+delete process.env.TREE_DRIVERS;
+fs.mkdirSync(path.join(DATA, 'drivers'), { recursive: true });
+fs.writeFileSync(path.join(DATA, 'drivers', 'mine.js'), `export default {
+  id: 'mine', name: 'My lights', settings: [{ key: 'leds', label: 'LEDs', required: true }, { key: 'port', label: 'Port' }],
+  async discover() { return []; },
+  async open({ leds }) { return { leds, fps: 30, async start() {}, paint() {}, async stop() {}, async health() { return { ok: true, detail: '' }; }, close() {} }; },
+};`);
 before(async () => { await Promise.all(lamps.map(l => l.power())); tree = await start(); await tree.playing(); });
 after(() => Promise.all(lamps.map(l => l.power(false))));
 
@@ -109,6 +117,12 @@ test('a measured string keeps its own points in any order, and a new one gets a 
   assert.deepEqual([answer.measured, answer.unmeasured], [true, [1]]);
   assert.equal((await lows())[0], 0);
   assert.deepEqual((await tree.playing()).strings.map(s => s.points), [200, 60]);
+});
+
+test('a driver in data/drivers plays, and keeps the settings it lists', { timeout: 120000 }, async () => {
+  assert.equal((await save({ strings: [{ driver: 'mine', leds: 30, port: 7, other: 1 }] })).status, 200);
+  assert.deepEqual(saved('strings'), [{ name: '', driver: 'mine', leds: 30, port: 7 }]);
+  assert.deepEqual((await tree.playing()).strings.map(s => [s.driver, s.leds]), [['mine', 30]]);
 });
 
 test('the scan knows what was said here, and videos of another order do not count', { timeout: 120000 }, async () => {

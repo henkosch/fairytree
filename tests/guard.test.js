@@ -9,7 +9,7 @@ import path from 'node:path';
 import test, { before } from 'node:test';
 import { eventually } from './fake-govee.js';
 import { DATA, start } from './run-server.js';
-import { refusal } from '../server/guard.js';
+import { isEncrypted, refusal } from '../server/guard.js';
 import { sendFile } from '../server/http.js';
 
 const JSON_TYPE = { 'content-type': 'application/json' };
@@ -86,6 +86,30 @@ test('malformed and oversized requests are refused', async () => {
   await bytes('POST /api/show HTTP/1.1\r\nHost: x\r\nContent-Type: application/json\r\nContent-Length: 50\r\n\r\n{"id"');       // and hangs up
   await bytes('POST /api/clip?id=candles HTTP/1.1\r\nHost: x\r\nContent-Length: 50000\r\n\r\nabc');
   await alive();
+});
+
+test('something large that is refused is not read to its end', async () => {
+  const ask = head => new Promise(resolve => {
+    const s = net.connect(tree.port, '127.0.0.1', () => s.write(`${head}\r\nHost: x\r\n\r\nabc`)), began = performance.now();
+    let answer = '';
+    s.on('data', d => { answer += d; }); s.on('error', () => {});
+    s.on('close', () => resolve({ status: Number(answer.split(' ')[1]), ms: performance.now() - began }));
+  });
+  for (const [what, length, status] of [['scan/upload?id=x&at=0', 16000001, 413], ['clip?id=nothing', 40000000, 400], ['unknown', 90000, 415]]) {
+    const { status: got, ms } = await ask(`POST /api/${what} HTTP/1.1\r\nContent-Length: ${length}`);
+    assert.equal(got, status, what);
+    assert.ok(ms < 2000, 'the connection is closed at once');
+  }
+});
+
+test('encrypted is what came through the owner\'s proxy over https', () => {
+  const names = ['tree.example.com'], https = { 'x-forwarded-proto': 'https' };
+  for (const headers of [{ host: 'tree.example.com' }, { host: 'localhost:8765', 'x-forwarded-host': 'tree.example.com' }, { host: 'localhost', origin: 'https://tree.example.com' }]) {
+    assert.equal(isEncrypted({ headers: { ...headers, ...https } }, names), true);
+    assert.equal(isEncrypted({ headers }, names), false);
+    assert.equal(isEncrypted({ headers: { ...headers, 'x-forwarded-proto': 'http' } }, names), false);
+  }
+  assert.equal(isEncrypted({ headers: { host: 'raspberrypi:8765', ...https } }, names), false);
 });
 
 test('every answer carries the rules for the browser', async () => {

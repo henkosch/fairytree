@@ -44,7 +44,7 @@ export function openOwnEffects({ store, program, layout, changed, silent = SILEN
     if (playing) mistakes.set(file, Date.now());
     const now = { file: where, ...(line && { line }), message, ...(reason && { reason, values }), ...(playing && { playing }) };
     if (JSON.stringify(problems.get(file)) === JSON.stringify(now)) return;
-    problems.set(file, now);
+    problems.delete(file); problems.set(file, now);         // the newest is the last
     log(playing ? 'own effect made a mistake:' : 'own effect not used:', where + (line ? `, line ${line}` : '') + ':', message);
   }
   function save() { try { store.write('own_effects', kept); } catch (e) { log('own_effects.json not saved:', e.message); } }
@@ -176,10 +176,12 @@ export function openOwnEffects({ store, program, layout, changed, silent = SILEN
   }
   return {
     has: id => !!one(id),
-    /** For the page: what there is, and what is wrong with the rest. */
-    state: () => ({
+    /** For the page: what there is, and what is wrong with the rest. First what
+     * concerns the effect that plays (`playing`, its id) or was just taken off, then the newest. */
+    state: playing => ({
       effects: [...good.values()].map(({ id, file, version, about: { titles, stories, flashes } }) => ({ id, file, version, titles, stories, flashes })),
-      broken: [...problems].filter(([file, p]) => !p.playing || Date.now() - mistakes.get(file) < MISTAKE_MS).map(([, p]) => p),
+      broken: [...problems].filter(([file, p]) => !p.playing || Date.now() - mistakes.get(file) < MISTAKE_MS).reverse()
+        .map(([file, p]) => ({ p, first: idOf(file) === playing || p.reason === 'standstill' })).sort((a, b) => b.first - a.first).map(({ p }) => p),
     }),
     /** For the catalogue of this process. */
     shows: () => [...good.values()].map(({ id, effect, about: { titles, stories, flashes } }) => ({ id, effect, titles, stories, flashes })),

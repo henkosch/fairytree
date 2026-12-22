@@ -19,11 +19,13 @@ const LEDS_IN_A_PACKET = 480;        // a network packet carries about 1450 byte
 export default {
   id: 'template',                    // small letters; the same as the file's name
   name: 'My lights',
-  // What the owner can set. `address` and `id` are special: with an `id`, lights
+  // What the owner can set: everything open() takes. The page asks for it, and
+  // keeps nothing that is not in this list. `address` and `id` are special: with an `id`, lights
   // whose address has changed are found again through discover().
   settings: [
     { key: 'address', label: 'IP address', required: true },
     { key: 'leds', label: 'Number of LEDs', required: true },
+    { key: 'port', label: `Port (${PORT} if empty)` },
   ],
 
   /** Looks for lights for `timeout` milliseconds; with an `address`, only there.

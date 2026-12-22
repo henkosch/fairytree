@@ -21,7 +21,7 @@ import { find, flashes, isMeasuring, load, onEdit, setOwn, shows } from './playe
 import { goFirst } from './player/priority.js';
 import { clipsOf, dropClip, saveClip } from './server/clips.js';
 import { openFlashing } from './server/flashing.js';
-import { HEADERS, refusal } from './server/guard.js';
+import { HEADERS, isEncrypted, refusal } from './server/guard.js';
 import { failed, send, sendFile, jsonBody } from './server/http.js';
 import { isBrightness, openLights } from './server/lights.js';
 import { hide, log, logTo, recentLog } from './server/log.js';
@@ -59,6 +59,9 @@ keepPrivate();
 const layoutNow = () => (setUp ? layoutFor(store.read('layout'), configs) : store.read('layout'));
 let drawnOn = layoutNow();
 
+// Drivers of the owner's own. The players hear of the folder, too (drivers/index.js).
+if (!process.env.TREE_DRIVERS && fs.existsSync(store.place('drivers'))) process.env.TREE_DRIVERS = store.place('drivers');
+
 goFirst();
 /** Everything here is worked out on the owner's own tree, as far as it can be used. */
 const useTree = layout => load(layout).catch(e => { log('this layout cannot be used:', e.message); return load(null); });
@@ -91,7 +94,7 @@ const program = openProgram({ store, show, book, lights, find, isMeasuring });
 let tree = null;
 const state = () => ({
   version: VERSION, set_up: setUp, show: show.get(), shown_s: show.seconds(), brightness: lights.brightness(), flashing: lights.flashing(),
-  favourites: book.group().shows, groups: book.groups(), profiles: book.profiles(), recipes: book.recipes(), ...written.state(), marks, ...program.state(), players: PLAYERS, password: !!store.read('settings').password,
+  favourites: book.group().shows, groups: book.groups(), profiles: book.profiles(), recipes: book.recipes(), ...written.state(show.playing()?.effect), marks, ...program.state(), players: PLAYERS, password: !!store.read('settings').password,
   strings: tree ? tree.state() : [], clips: ownClips(),
 });
 
@@ -141,6 +144,8 @@ const FILE_NAME = /^[\w-]+$/;
 /** What somebody chose is counted: measuring a show takes a moment, and what was
  * chosen in the meantime, on whichever phone, must not be undone by it. */
 let choices = 0;
+
+const encrypted = req => isEncrypted(req, store.read('settings').names);
 
 /** What the page can ask: path, method, answer. Bodies are small JSON. */
 const API = {
@@ -238,10 +243,10 @@ const API = {
     await setPassword(store, password);
     log(password === null ? 'password removed' : 'password set');
     // Whoever set it stays signed in; everybody else has to sign in again.
-    res.setHeader('Set-Cookie', cookieFor(store.read('settings').password));
+    res.setHeader('Set-Cookie', cookieFor(store.read('settings').password, encrypted(req)));
     send(res, 200, state());
   }),
-  'POST sign-out': (req, res) => { res.setHeader('Set-Cookie', cookieFor(null)); send(res, 200, { ok: true }); },
+  'POST sign-out': (req, res) => { res.setHeader('Set-Cookie', cookieFor(null, encrypted(req))); send(res, 200, { ok: true }); },
   'POST clip': (req, res, url) => {
     const id = url.searchParams.get('id') || '';
     if (isOwn(id) && FILE_NAME.test(id)) return saveClip(req, res, id, store.folder('clips'));
@@ -273,7 +278,7 @@ async function answer(req, res) {
     res.setHeader('Connection', 'close');            // whatever else it wanted to send
     return send(res, refused[0], { error: refused[1] });
   }
-  if (file === '/sign-in' && req.method === 'POST') return signIn(req, res, settings.password);
+  if (file === '/sign-in' && req.method === 'POST') return signIn(req, res, settings.password, encrypted(req));
   if (!isSignedIn(req, settings.password)) {
     // The files that come with the program are no secret; everything else is.
     const shipped = /\.(js|css|svg|png|jpg|mp4|woff2)$/.test(file) && !/^\/own-(clips|effects)\//.test(file);

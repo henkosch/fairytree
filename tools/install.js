@@ -193,6 +193,12 @@ function whoAmI() {
   const home = process.getuid() === uid ? os.homedir() : process.platform === 'darwin' ? `/Users/${user}` : `/home/${user}`;
   return { user, uid, home, admin: process.getuid() === 0 };
 }
+/** Why it cannot be installed for this owner, or null. The tree runs as the owner
+ * of its folder, and that must not be root: a folder made with sudo is root's. */
+export function whyNot({ uid }, you = process.env.SUDO_USER) {
+  if (uid !== 0) return null;
+  return `This folder belongs to root, and the tree should not run as root. Make it yours, then try again:\n  sudo chown -R ${you && you !== 'root' ? you : 'YOUR-NAME'} "${ROOT}"`;
+}
 /** Whether our server answers there, not just anybody. */
 const answers = async port => { try { return (await fetch(`http://localhost:${port}/api/state`, { signal: AbortSignal.timeout(2000) })).headers.get('server') === NAME; } catch (e) { return false; } };
 /** Whether any program has the port. */
@@ -222,6 +228,8 @@ async function main() {
   if (!['install', 'status', 'remove'].includes(what)) { console.error('node tools/install.js install | status | remove'); return 2; }
 
   const { port } = options, me = whoAmI(), system = process.platform;
+  const trouble = what === 'install' && whyNot(me);
+  if (trouble) { console.error(trouble); return 1; }
   const args = ['--port', port, ...(options.data ? ['--data', path.resolve(options.data)] : [])];
   if (system === 'win32') args.push('--log', path.join(me.home, 'AppData', 'Local', NAME, 'log.txt'));
   const plan = planFor(system, { node: process.execPath, server: path.join(ROOT, 'server.js'), args, me, port });
