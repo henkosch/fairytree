@@ -81,7 +81,7 @@ const tellCatalogue = () => setOwn({ profiles: book.profiles(), recipes: book.re
 const show = openShow(store, find, { codeOf: written.code });
 const lights = openLights(store);
 /** What somebody wrote never runs in this process, not even to be measured. */
-const measured = (id, ...how) => (written.has(id) ? written.measure(id, how[0]) : flashes(id, ...how));
+const measured = (id, params, seconds, rest, tuning) => (written.has(id) ? written.measure(id, params, seconds, tuning) : flashes(id, params, seconds, rest));
 const flashing = openFlashing({ store, book, flashes: measured, shows, isMeasuring, onMarks(ids) { marks = ids; tellCatalogue(); } });
 flashing.useTree(drawnOn);
 endOldPattern(store, show, find);
@@ -154,8 +154,12 @@ const API = {
     const mine = ++choices;
     if (wanted && !isMeasuring(id)) {
       params = tidy(params, wanted.effect.defaults, { ...wanted.effect.defaults, ...wanted.params });
-      try { if (!lights.flashing() && await flashing.of(wanted, params)) return send(res, 403, { error: 'flashing' }); }
-      catch (e) { if (e.broken) return send(res, 400, { error: 'broken settings' }); throw e; }
+      try { if (!lights.flashing() && await flashing.of(wanted, params, { tuning: true })) return send(res, 403, { error: 'flashing' }); }
+      catch (e) {
+        if (e.replaced) return send(res, 200, state());
+        if (e.broken) return send(res, 400, { error: 'broken settings' });
+        throw e;
+      }
       if (mine !== choices) return send(res, 200, state());
     }
     if (id !== show.get().id) log(id === null ? 'lights off' : 'show ' + id);
@@ -169,8 +173,8 @@ const API = {
       lights.setFlashing(!!allowed);
       log('flashing', allowed ? 'allowed' : 'never');
       const { id, params } = show.get(), now = !allowed && id !== null && !isMeasuring(id) && find(id);
-      const mine = choices;
-      if (now && await flashing.of(now, params).catch(() => true) && mine === choices && show.get().id === id) program.replace();
+      // By what plays then, not by what was chosen: a choice that was refused meanwhile leaves this one on.
+      if (now && await flashing.of(now, params).catch(() => true) && show.get().id === id && same(show.get().params, params)) program.replace();
     }
     if (on !== undefined) { choices++; log(on ? 'lights on' : 'lights off'); if (on) program.switchOn(); else program.switchOff(); }
     send(res, 200, state());

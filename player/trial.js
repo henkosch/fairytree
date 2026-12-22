@@ -2,14 +2,15 @@
  * a process of its own: whatever the effect does (an error, no end, too slow),
  * nothing else notices. The server starts it (server/own-effects.js), sends
  *   { code, layout }           is it any good?
- *   { code, layout, params }   does it flash with these settings?
- * and says { alive: true } every second as long as it is getting on. It answers { good: { mood, defaults, titles, stories, flashes } }, { flashes }
- * or { problem: { message, file, line } }.
+ *   { code, layout, params, seconds }   does it flash with these settings?
+ * and says { alive: true } every second as long as it is getting on. It answers
+ * { good: { mood, defaults, titles, stories, flashes } }, { flashes } or { problem: { message, file, line } }.
  */
 import { drawing, find, flashes, load, loadOwn, placeOf, pointsOf } from './effects.js';
+import { why } from './own-files.js';
 
 const FPS = 30, SLOWEST_MS = 25;             // of the 33 ms a frame has. In time of the processor: a busy computer is not the effect's fault
-const SECONDS = 30, SECONDS_TUNING = 15;
+const SECONDS = 30;
 
 /** Throws if a frame is not one whole [r, g, b] for each LED. */
 function look(frame, leds, t) {
@@ -17,6 +18,7 @@ function look(frame, leds, t) {
   const wrong = frame.findIndex(px => !(Array.isArray(px) && px.length === 3 && px.every(v => Number.isInteger(v) && v >= 0 && v <= 255)));
   if (wrong >= 0) throw new Error(`LED ${wrong} at ${t.toFixed(2)} s is ${JSON.stringify(frame[wrong])}; whole numbers from 0 to 255 are needed (settle() makes them)`);
 }
+const refusal = (...reason) => { const known = why(...reason); return Object.assign(new Error(known.message), { known }); };
 async function check({ code, layout }) {
   await load(layout);
   const { effect, titles, stories } = await loadOwn(code);
@@ -33,21 +35,21 @@ async function check({ code, layout }) {
       if (performance.now() - rested > 200) { await new Promise(r => setImmediate(r)); rested = performance.now(); }      // so it can say that it is alive
     }
   }
-  if (!lit) throw new Error('it stays dark');
+  if (!lit) throw refusal('dark');
   const { user, system } = process.cpuUsage(began), each = (user + system) / 1000 / frames;
-  if (each > SLOWEST_MS) throw Object.assign(new Error(`it needs ${each.toFixed(0)} ms for a frame on this computer; more than ${SLOWEST_MS} is too slow for the tree`), { passing: true });
+  if (each > SLOWEST_MS) throw Object.assign(refusal('slow', { needed: Math.round(each), most: SLOWEST_MS }), { passing: true });
   return { good: { mood: effect.mood, defaults: effect.defaults, titles, stories, flashes: await flashes(code.id, {}, SECONDS) } };
 }
-async function measure({ code, layout, params }) {
+async function measure({ code, layout, params, seconds }) {
   await load(layout);
   await loadOwn(code);
-  return { flashes: await flashes(code.id, { ...find(code.id).params, ...params }, SECONDS_TUNING) };
+  return { flashes: await flashes(code.id, { ...find(code.id).params, ...params }, seconds) };
 }
 
 process.on('disconnect', () => process.exit());
 process.once('message', async task => {
   let answer;
   setInterval(() => process.send({ alive: true }), 1000);
-  try { answer = await (task.params ? measure(task) : check(task)); } catch (e) { answer = { passing: !!e?.passing, problem: { message: String(e?.message ?? e).split('\n')[0], file: task.code.file, ...placeOf(e, task.code) } }; }
+  try { answer = await (task.params ? measure(task) : check(task)); } catch (e) { answer = { passing: !!e?.passing, problem: { message: String(e?.message ?? e).split('\n')[0], ...e?.known, file: task.code.file, ...placeOf(e, task.code) } }; }
   process.send(answer, () => process.exit());
 });

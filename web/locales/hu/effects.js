@@ -51,7 +51,7 @@ export default {
     story: 'Egy tengeri kagyló belseje, amit a füledhez emeltél. Rózsa, menta és pezsgő csúszik egymásba, attól függően, honnan éri a fény.',
   },
   steam_train: {
-    title: 'Kis gőzmozdony',
+    title: 'Kis gőzös',
     text: 'Kivilágított ablakú vonat kapaszkodik körbe-körbe a fán, lila füstöt ereget, és amikor felér, meggyújtja a csillagot.',
     story: 'Körbe-körbe pöfög felfelé a havas ágak között, és az ablakokban mindenki egyvalamire vár: a csillagra.',
   },

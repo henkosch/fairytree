@@ -14,6 +14,7 @@ export default {
   own_code: 'Your own, from the folder data/effects.',
   broken: '{file} in data/effects cannot be used: {message}',
   broken_playing: '{file} in data/effects makes mistakes on the tree, and then its last picture stays: {message}',
+  broken_more: '{count} more',
   broken_settings: 'The effect does not work with these settings.',
   broken_line: '{file} in data/effects cannot be used, line {line}: {message}',
 
