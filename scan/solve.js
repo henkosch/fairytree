@@ -18,18 +18,22 @@ import { quantile, startingTrees } from './start.js';
 
 const FEW = 12;              // readings: a view with fewer says nothing
 const FITS = 6;              // pixels: a reading this close to its LED is believed
+const APART = 10 * Math.PI / 180;        // videos from places closer than this, seen from the LED, are one direction
+const AGREE = 0.5;           // the part of the readings that must fit the map
+const STRAINED = 5;          // and for each reading so much bending and stretching of the wire; 1 to 3 is usual
 const FRONT = Math.PI / 4;   // the page looks at the tree from here, so the middle of the videos goes here
 
 /**
  * sizes: LEDs on each string; hints: { turns, clockwise }, what the person knows.
  * Null if the views are not enough for anything, else
  *   layout    where the LEDs are
- *   seen      how many videos really show each LED
+ *   seen      from how many directions each LED was really seen: the same place twice counts once
+ *   poor      true if the videos do not really fit together: then it is not much more than a guess
  *   sides     where each video was taken from: angles around the trunk, more is further
  *             to the right as one faces the tree; null for a useless one
  *   error     the usual distance between a reading and its LED, in pixels
  *   turns, clockwise   how the wire goes round
- *   other     the same for its mirror image, if that fits as well and nobody knows better
+ *   other     the same for its mirror image, if that fits as well. Then the hint decides which is which
  */
 export function solve(views, { sizes, hints = {}, progress = () => {}, log = () => {} }) {
   const used = views.filter(v => v.points.length >= FEW), starts = startingTrees(used, sizes, hints);
@@ -48,16 +52,16 @@ export function solve(views, { sizes, hints = {}, progress = () => {}, log = () 
   }).sort((a, b) => a.cost - b.cost);
 
   const pair = [settled[0], settled.find(t => t.clockwise !== settled[0].clockwise)].filter(Boolean).map(t => finish(t, used));
-  for (const t of pair) log(`${t.clockwise ? 'clockwise' : 'anticlockwise'}: ${t.cost.toFixed(0)}, ${Math.round(100 * t.front)}% of the lights seen are in front, ${t.error.toFixed(2)} px off`);
+  for (const t of pair) log(`${t.clockwise ? 'clockwise' : 'anticlockwise'}: ${t.cost.toFixed(0)}, ${Math.round(100 * t.front)}% of the lights seen are in front, ${t.error.toFixed(2)} px off, ${Math.round(100 * t.agree)}% of the readings fit, strain ${(t.cost / Math.max(1, t.seen.reduce((a, n) => a + n, 0))).toFixed(1)}`);
   // How much more likely one is than the other, by both signs together.
   const evidence = t => 25 * Math.log(t.front / (1 - t.front)) - t.cost / 40;
   pair.sort((a, b) => evidence(b) - evidence(a));
-  let unsure = pair.length > 1 && evidence(pair[0]) - evidence(pair[1]) < 8;
-  if (unsure && typeof hints.clockwise === 'boolean') { unsure = false; if (pair[0].clockwise !== hints.clockwise) pair.reverse(); }
+  const unsure = pair.length > 1 && evidence(pair[0]) - evidence(pair[1]) < 8;
+  if (unsure && pair[1].clockwise === hints.clockwise) pair.reverse();
 
   const [best, other] = pair.map(t => {
     const sides = views.map(v => t.sides[used.indexOf(v)] ?? null);
-    return { layout: t.layout, seen: t.seen, sides, error: t.error, turns: roundsOf(t.layout), clockwise: t.clockwise };
+    return { layout: t.layout, seen: t.seen, poor: t.poor, sides, error: t.error, turns: roundsOf(t.layout), clockwise: t.clockwise };
   });
   progress(1);
   return { ...best, other: unsure ? other : null };
@@ -86,15 +90,20 @@ function finish(t, views) {
   const cost = adjust(tree, cams, views.map((v, k) => readings(v, believed[k])), { spread: 4, steps: 12 });
 
   const { X, sizes } = tree, count = X.length / 3, [x0, y0] = [0, 1].map(c => { let sum = 0; for (let i = 0; i < count; i++) sum += X[3 * i + c]; return sum / count; });
-  const seen = new Array(count).fill(0), errors = [];
+  const from = Array.from({ length: count }, () => []), errors = [];
   let front = 0;
   believed.forEach((points, k) => points.forEach(p => {
     const error = off(t, views[k], k, p), { C } = cams[k];
     if (error > FITS) return;
-    errors.push(error); seen[p.id]++;
+    errors.push(error);
+    const way = C.map((v, c) => v - X[3 * p.id + c]), length = Math.hypot(...way), to = way.map(v => v / length);
+    if (from[p.id].every(other => to[0] * other[0] + to[1] * other[1] + to[2] * other[2] < Math.cos(APART))) from[p.id].push(to);
     if ((X[3 * p.id] - x0) * (C[0] - x0) + (X[3 * p.id + 1] - y0) * (C[1] - y0) > 0) front++;
   }));
-  return { ...t, cost, seen, error: errors.length ? quantile(errors, 0.5) : Infinity, front: (front + 1) / (errors.length + 2), ...upright(X, sizes, cams, x0, y0) };
+  // Only what was read for sure can speak against the map: unclear lights were chosen to fit.
+  const agree = views.reduce((sum, view, k) => sum + view.points.filter(p => off(t, view, k, p) <= FITS).length, 0) / views.reduce((sum, v) => sum + v.points.length, 0);
+  const poor = !(agree > AGREE && cost < STRAINED * errors.length);
+  return { ...t, cost, seen: from.map(list => list.length), poor, agree, error: errors.length ? quantile(errors, 0.5) : Infinity, front: (front + 1) / (errors.length + 2), ...upright(X, sizes, cams, x0, y0) };
 }
 
 /** The layout with the trunk in the middle, the lowest LED on the floor, and the side it was filmed from in front. */

@@ -12,6 +12,11 @@ export function ffmpeg() {
   return process.env.FFMPEG || (process.platform === 'win32' && fs.existsSync(fromWinget) ? fromWinget : 'ffmpeg');
 }
 
+/** The arguments for reading a video somebody sent. Some kinds of files only
+ * name other files or addresses to read; so only what phones and browsers write
+ * is allowed, and nothing but the file itself. */
+export const reading = file => ['-protocol_whitelist', 'file', '-format_whitelist', 'mov,mp4,m4a,3gp,3g2,mj2,matroska,webm,avi', '-i', file];
+
 /** Whether it is there at all. */
 export const haveFfmpeg = () => new Promise(resolve => {
   const ff = spawn(ffmpeg(), ['-version'], { stdio: 'ignore', windowsHide: true });

@@ -40,7 +40,8 @@ test('takes a video in pieces, goes on where it stopped, and refuses what is non
   assert.deepEqual([state.leds, state.videos, state.map, state.next, state.pattern], [[200, 200], [], null, 'front', false]);
   assert.ok(!fs.existsSync(SCANS), 'nothing is written until there is something to keep');
 
-  const film = Buffer.alloc(3000, 7); film.write('ftypqt', 4, 'latin1');
+  const film = Buffer.alloc(3000, 7); film.writeUInt32BE(20, 0); film.write('ftypqt', 4, 'latin1');
+  assert.equal((await post('video', { name: 'a.mov', size: 0 })).error, 'no_video');
   assert.equal((await post('video', { name: 'a.mov' })).status, 400);
   assert.equal((await post('video', { name: 'a.mov', size: 5e9 })).status, 413);
   const { id, have } = await post('video', { name: 'a.mov', size: film.length });
@@ -64,6 +65,11 @@ test('takes a video in pieces, goes on where it stopped, and refuses what is non
   const other = await post('video', { name: 'page.html', size: 500 });
   assert.equal((await piece(other.id, 0, Buffer.alloc(500, 'x'))).error, 'no_video');
   assert.equal((await get('scan/state')).videos.length, 1);
+  const list = await post('video', { name: 'list.mp4', size: 500 });
+  assert.equal((await piece(list.id, 0, Buffer.from('<!--free--><MPD><BaseURL>/etc/passwd</BaseURL></MPD>'.padEnd(500)))).error, 'no_video', 'it only names another file');
+  const long = 'x'.repeat(300) + '.mov', { id: named } = await post('video', { name: long, size: 700 });
+  assert.equal((await post('video', { name: long, size: 700 })).id, named, 'also goes on with a long name');
+  await post('remove', { id: named });
   await post('remove', { id });
   await eventually('the video is deleted', () => !fs.readdirSync(SCANS).some(f => f.startsWith(id)));
 
@@ -73,11 +79,29 @@ test('takes a video in pieces, goes on where it stopped, and refuses what is non
   assert.equal((await post('nonsense')).status, 404);
 });
 
+test('a full disk stops nothing', { timeout: 30000 }, async () => {
+  const { get, post, piece } = await start(), film = Buffer.alloc(100, 7);
+  film.writeUInt32BE(20, 0); film.write('ftypqt', 4, 'latin1');
+  const { id } = await post('video', { name: 'b.mov', size: 100 });
+  // Nothing can be written over a folder, just as on a full disk.
+  const block = ['list', id].map(name => path.join(SCANS, name + '.json.tmp'));
+  for (const dir of block) fs.mkdirSync(dir);
+  assert.equal((await piece(id, 0, film)).status, 200);
+  assert.notEqual((await get('scan/state')).videos[0].state, 'sending');
+  assert.equal((await post('remove', { id })).videos.length, 0);
+  await eventually('the video is deleted all the same', () => !fs.existsSync(path.join(SCANS, id + '.video')));
+  assert.equal((await get('scan/state')).status, 200);
+  fs.rmSync(block[0], { recursive: true });
+});
+
 test('shows the pattern for the time of filming, and what was on comes back', { timeout: 20000 }, async () => {
-  const { get, post } = await start();
+  let { get, post } = await start();
   await post('../show', { id: 'candles', params: { count: 20 } });
   assert.equal((await post('pattern', { on: true, dim: true })).pattern, true);
   assert.deepEqual((await get('state')).show.params, { level: [24, 24, 24] });
+  // Also after a restart in between.
+  ({ get, post } = await start());
+  assert.equal((await get('scan/state')).pattern, true);
   assert.equal((await post('pattern', { on: false })).pattern, false);
   const { show } = await get('state');
   assert.deepEqual([show.id, show.params], ['candles', { count: 20 }]);
@@ -88,7 +112,7 @@ test('makes a map of what was read, uses it, and goes back', { timeout: 60000 },
   // What was read from three videos, one file torn by a power cut, and leftovers of a video.
   const truth = naturalTree({ leds: [60, 40], turns: 4, seed: 9 }), phones = phonesAround(truth, [-50, 0, 50]);
   fs.mkdirSync(SCANS, { recursive: true });
-  fs.writeFileSync(path.join(DATA, 'layout.json'), JSON.stringify(naturalTree({ leds: [60, 40] })));
+  fs.writeFileSync(path.join(DATA, 'layout.json'), JSON.stringify({ ...naturalTree({ leds: [60, 40] }), wound: { from: 'top' }, guessed: true }));
   phones.forEach((cam, k) => fs.writeFileSync(path.join(SCANS, `v${k}.json`), JSON.stringify({ id: `v${k}`, name: `${k}.mov`, size: 1, leds: [60, 40], state: 'ready', view: viewOf(truth, cam, { seed: k }) })));
   fs.writeFileSync(path.join(SCANS, 'torn.json'), '{"id":"torn","state":"rea');
   fs.writeFileSync(path.join(SCANS, 'empty.json'), '{"id":"empty","state":"ready"}');
@@ -98,7 +122,7 @@ test('makes a map of what was read, uses it, and goes back', { timeout: 60000 },
   assert.equal((await get('scan/state')).videos.length, 3);
   const { map } = await once(get, state => state.map);
   assert.equal(map.well + map.once + map.guessed, 100);
-  assert.deepEqual([map.used, map.old, map.unsure], [false, false, false]);
+  assert.deepEqual([map.used, map.old, map.poor, map.mirror], [false, false, false, null]);
   const { layout, seen } = await get('scan/map');
   assert.equal(seen.length, 100);
   assert.ok(compare(layout, truth).median < 0.5);
@@ -106,11 +130,11 @@ test('makes a map of what was read, uses it, and goes back', { timeout: 60000 },
 
   const used = await post('use');
   assert.ok(used.map.used && used.before);
-  assert.deepEqual(layoutNow(), layout);
+  assert.deepEqual(layoutNow(), { ...layout, wound: { from: 'top' } }, 'measured: nothing is guessed any more');
   await post('back');
   assert.deepEqual(layoutNow(), before);
   await post('back');
-  assert.deepEqual(layoutNow(), layout, 'and forth again');
+  assert.deepEqual(layoutNow().strings, layout.strings, 'and forth again');
 
   // By hand, also with nonsense.
   assert.equal((await post('by_hand', { strings: [[0, 15, 28, 40], [2, 12, 22]], clockwise: true, stacked: false, width: 0.5 })).status, 200);
@@ -120,4 +144,20 @@ test('makes a map of what was read, uses it, and goes back', { timeout: 60000 },
   assert.deepEqual(layoutNow(), kept);
   await post('remove', { all: true });
   assert.equal((await get('scan/state')).map, null);
+});
+
+test('whoever told the direction wrong can take it back', { timeout: 20000 }, async () => {
+  await stop();
+  const tree = clockwise => ({ layout: naturalTree({ leds: [30], clockwise }), seen: Array(30).fill(1), sides: [0], turns: 5, clockwise });
+  const readings = { id: 'm', name: 'm.mov', size: 1, leds: [30], state: 'ready', view: viewOf(tree(false).layout, phonesAround(tree(false).layout, [0])[0]) };
+  fs.writeFileSync(path.join(DATA, 'layout.json'), JSON.stringify(tree(false).layout));
+  for (const [name, value] of Object.entries({ list: { ids: ['m'] }, m: readings, map: { of: 'm', ...tree(false), other: tree(true) } })) fs.writeFileSync(path.join(SCANS, name + '.json'), JSON.stringify(value));
+  let { get, post } = await start();
+  const now = ({ map }) => [map.mirror, map.clockwise];
+  assert.deepEqual(now(await get('scan/state')), ['ask', false]);
+  assert.deepEqual(now(await post('settle', { clockwise: true })), ['told', true]);
+  assert.deepEqual((await get('scan/map')).layout, tree(true).layout);
+  ({ get, post } = await start());
+  assert.deepEqual(now(await post('settle', { clockwise: false })), ['told', false]);
+  assert.deepEqual((await get('scan/map')).layout, tree(false).layout);
 });

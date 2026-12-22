@@ -5,10 +5,11 @@ const quarter = Math.PI / 2;
 
 /** What to do better in a video: a word, or null if it is fine. The worst first. */
 export function aboutVideo(view) {
-  const { points, leds, width, height, lost, shake, room, cycles } = view, long = Math.max(width, height), few = points.length < 0.2 * leds;
+  const { points, leds, width, height, lost, shake, room, glare = 0, cycles } = view, long = Math.max(width, height), few = points.length < 0.2 * leds;
   const vs = points.map(p => p.v), us = points.map(p => p.u);
   const tall = points.length ? Math.max(Math.max(...vs) - Math.min(...vs), Math.max(...us) - Math.min(...us)) / long : 0;
   const edge = 0.02 * long, cut = points.filter(({ u, v }) => u < edge || v < edge || u > width - edge || v > height - edge).length;
+  if (glare > 45 && (few || lost > 0.3 || shake > 4)) return 'too_bright';
   if (lost > 0.3 || shake > 4) return 'shaky';
   if (room > 90 || (few && room > 60)) return 'bright_room';
   if (cut > 0.01 * points.length + 1) return 'too_close';
@@ -18,10 +19,13 @@ export function aboutVideo(view) {
 }
 
 /** Where to film from next: 'front' for the first video, 'left', 'right' or 'between', or 'enough'.
- * `sides` are the angles the videos were taken from, `seen` how many videos show each LED. */
+ * `sides` are the angles the videos were taken from, `seen` from how many directions each LED was seen. */
 export function whereNext(sides, layout, seen) {
   const taken = (sides || []).filter(s => s !== null).sort((a, b) => a - b);
   if (!taken.length) return 'front';
+  // Three places well apart put nearly every light within a quarter of a spacing, and more hardly help.
+  const apart = taken.filter((side, i) => !i || side - taken[i - 1] > quarter / 9).length, unseen = seen.filter(n => !n).length / seen.length;
+  if (apart >= 3 && taken.at(-1) - taken[0] > 0.75 * quarter && unseen < 0.15) return 'enough';
   const angles = layout.strings.flatMap(s => s.points).map(([x, y]) => Math.atan2(y, x));
   // An LED needs two videos to be placed well. What would one from there add?
   const adds = side => angles.reduce((sum, a, i) => sum + (seen[i] < 2 && Math.cos(a - side) > 0.25 ? (seen[i] ? 0.7 : 1) : 0), 0);

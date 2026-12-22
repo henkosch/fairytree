@@ -19,6 +19,7 @@ import markedTree from '../web/trees/marked.js';
 import naturalTree from '../web/trees/natural.js';
 import { jsonBody, send } from './http.js';
 import { log } from './log.js';
+import { FIRST } from './show.js';
 
 const MOST_VIDEOS = 12;
 const LARGEST = 1e9;                    // bytes of a video
@@ -31,31 +32,37 @@ const DIM = 0.3;
 const JOB = path.join(import.meta.dirname, '..', 'scan', 'job.js');
 
 /** What phones and cameras write: MP4, MOV and 3GP, WebM and MKV, AVI. */
-function isVideo(head) {
-  const word = (from, to) => head.toString('latin1', from, to);
-  return ['ftyp', 'moov', 'mdat', 'wide', 'free', 'skip', 'pnot'].includes(word(4, 8))
-    || head.readUInt32BE(0) === 0x1a45dfa3 || (word(0, 4) === 'RIFF' && word(8, 11) === 'AVI');
+function isVideo(head, size) {
+  const word = (from, to) => head.toString('latin1', from, to), first = head.readUInt32BE(0);
+  // The first box of an MP4 begins with its own length; 1 and 0 have a meaning too.
+  const box = first <= 1 || (first >= 8 && first <= size);
+  return (box && ['ftyp', 'moov', 'mdat', 'wide', 'free', 'skip', 'pnot'].includes(word(4, 8)))
+    || first === 0x1a45dfa3 || (word(0, 4) === 'RIFF' && word(8, 11) === 'AVI');
 }
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 /**
  * show        what the tree shows (server/show.js)
+ * find        what an id stands for, or null (web/app/catalogue.js)
  * ledsNow     tells how many LEDs each string has
  * setLayout   puts a layout on the tree
  * Answers /api/scan/ACTION with answer(req, res, action, url).
  */
-export function openScan(store, { show, ledsNow, setLayout }) {
+export function openScan(store, { show, find, ledsNow, setLayout }) {
   // Every video: { id, name, size, leds, state, view, problem }. Kept in a file each, without what only matters now.
   //   state: 'sending', 'waiting', 'reading', 'ready' or 'failed'
   const videos = [];
-  let map = null;                       // what the solver found, and { of: the ids of the videos it is from }
+  let map = null;                       // what the solver found, and { of: the ids of the videos it is from, told: the direction the person told }
   let job = null;                       // { what, id, progress, child }
   let ffmpeg = null, asked = 0;         // whether it is there, and when we looked
   let unsolvable = '';                  // the videos it did not work with
 
   const folder = () => store.folder('scans');
   const film = v => path.join(folder(), v.id + '.video');
-  const keep = v => store.write('scans/' + v.id, { ...v, progress: undefined, receiving: undefined });
+  /** What cannot be saved now, on a full disk, still counts until the next start: the lights go on. */
+  function save(name, value) { try { store.write('scans/' + name, value); } catch (e) { log(`scan, ${name} not saved:`, e.message); } }
+  const keep = v => save(v.id, { ...v, receiving: undefined });
+  const saveList = () => save('list', { ids: videos.map(v => v.id) });
   const inUse = () => store.read('layout');
 
   // ------------------------------------------------ what was there before a restart
@@ -71,43 +78,47 @@ export function openScan(store, { show, ledsNow, setLayout }) {
     if (!map?.layout) map = null;
     sweep();
   }
-  const saveList = () => store.write('scans/list', { ids: videos.map(v => v.id) });
 
   function drop(v) {
     videos.splice(videos.indexOf(v), 1);
     if (job?.id === v.id) stopJob();
-    saveList();
     sweep();
+    saveList();
   }
   /** Deletes what belongs to no video any more. Windows refuses while a process still reads it: then the next time. */
   function sweep() {
-    const known = new Set(['list', 'map', ...videos.map(v => v.id)]);
-    for (const file of fs.readdirSync(folder())) if (!known.has(file.split('.')[0])) fs.rm(path.join(folder(), file), { force: true }, () => {});
+    const known = new Set(['list', 'map', 'pattern', ...videos.map(v => v.id)]);
+    let files = [];
+    try { files = fs.readdirSync(folder()); } catch (e) { /* the next time */ }
+    for (const file of files) if (!known.has(file.split('.')[0])) fs.rm(path.join(folder(), file), { force: true }, () => {});
   }
   const have = v => { try { return fs.statSync(film(v)).size; } catch (e) { return 0; } };
   const tidy = setInterval(() => {
-    if (videos.length) sweep();
+    if (store.has('scans/list')) sweep();
     for (const v of videos.filter(v => v.state === 'sending' && !v.receiving && Date.now() - v.since > FORGET_MS)) drop(v);
     if (patternOn() && Date.now() - patternSince > PATTERN_MS) pattern(false);
   }, 60e3);
   tidy.unref();
 
   // ------------------------------------------------------------- the pattern
+  // What was on before is kept, so it comes back also after a restart in between.
   let before = null, patternSince = Date.now();
   const patternOn = () => show.get().id === 'scan';
   /** The pattern counts through the LEDs of the layout, so there must be one for the strings there are. */
   function fitLayout() {
     const leds = ledsNow(), now = (inUse() || livingRoom).strings.map(s => s.points.length);
-    if (!same(leds, now)) use(naturalTree({ leds }));
+    if (!same(leds, now)) use({ ...naturalTree({ leds }), guessed: true });
   }
   function pattern(on, params = {}) {
     if (on) {
-      if (!patternOn()) before = show.get();
+      if (!patternOn()) { before = show.get(); save('pattern', { before }); }
       fitLayout();
       patternSince = Date.now();
       show.set('scan', params);
     } else if (patternOn()) {
-      show.set(before?.id === undefined ? 'candles' : before.id, before?.params);
+      before ??= store.read('scans/pattern')?.before;
+      const { id, params } = before && (before.id === null || (before.id !== 'scan' && find(before.id))) ? before : { id: FIRST };
+      show.set(id, params);
       before = null;
     }
   }
@@ -118,10 +129,14 @@ export function openScan(store, { show, ledsNow, setLayout }) {
     store.write('layout', layout);
     setLayout(layout);
   }
+  /** A measured layout: what the owner said about the winding stays with it. */
+  const measured = ({ strings }) => { const { wound } = inUse() || {}; return wound ? { strings, wound } : { strings }; };
+  const isUsed = ({ strings }) => same(strings, inUse()?.strings);
 
   // ---------------------------------------------------------------- the jobs
   function start(what, id, message, done) {
-    const child = fork(JOB, { stdio: ['ignore', 'ignore', 'pipe', 'ipc'], serialization: 'advanced' });
+    // Node clears up only when it has to; on a Raspberry Pi with 1 GB it has to early.
+    const child = fork(JOB, { execArgv: ['--max-old-space-size=256', '--max-semi-space-size=2'], stdio: ['ignore', 'ignore', 'pipe', 'ipc'], serialization: 'advanced' });
     const mine = job = { what, id, progress: 0, child }, late = setTimeout(() => child.kill('SIGKILL'), JOB_MS[what]);
     let answer = null, said = '';
     child.stderr.on('data', d => { said = (said + d).slice(-500); });
@@ -133,13 +148,12 @@ export function openScan(store, { show, ledsNow, setLayout }) {
       job = null;
       if (!answer) answer = { failed: 'failed', detail: said.trim().split('\n').at(-1) };
       if (answer.failed) log(`scan, ${what}:`, answer.failed, answer.detail || '');
-      // A full disk must not stop the tree.
-      try { done(answer); } catch (e) { log('scan not saved:', e.message); }
+      done(answer);
       work();
     });
     child.send(message, () => {});
   }
-  function stopJob() { const { child } = job; job = null; child.kill('SIGKILL'); setImmediate(work); }
+  function stopJob() { const { child } = job; job = null; child.once('close', sweep); child.kill('SIGKILL'); setImmediate(work); }
 
   const ready = () => { const leds = ledsNow(); return videos.filter(v => v.state === 'ready' && same(v.leds, leds)); };
   const madeOf = list => list.map(v => v.id).join(' ');
@@ -153,22 +167,33 @@ export function openScan(store, { show, ledsNow, setLayout }) {
         if (failed === 'no_ffmpeg') { ffmpeg = false; next.state = 'waiting'; return; }
         Object.assign(next, done ? { state: 'ready', view: done, problem: aboutVideo(done) } : { state: 'failed', problem: failed });
         fs.rm(film(next), { force: true, maxRetries: 5, recursive: true }, () => {});
-        keep(next);
+        if (videos.includes(next)) keep(next);
         log(`scan: ${done ? done.points.length : 0} LEDs read from a video`);
       });
     }
     const list = ready();
-    if (!list.length || madeOf(list) === map?.of || madeOf(list) + known() === unsolvable) return;
-    const message = { what: 'solve', views: list.map(v => v.view), sizes: list[0].leds, hints };
+    if (!list.length || madeOf(list) === map?.of || madeOf(list) === unsolvable) return;
+    // Which way the wire goes round, if the person had to tell.
+    const told = map?.told, message = { what: 'solve', views: list.map(v => v.view), sizes: list[0].leds, hints: { clockwise: told } };
     start('solve', null, message, ({ done }) => {
-      if (!done) { unsolvable = madeOf(list) + known(); return; }
-      map = { of: madeOf(list), ...done };
-      store.write('scans/map', map);
+      if (!done) { unsolvable = madeOf(list); return; }
+      map = { of: madeOf(list), told, ...done };
+      save('map', map);
+      // Told again while this was worked out.
+      if (map.told !== lastTold) settle(lastTold);
       log(`scan: a map from ${list.length} videos, ${done.seen.filter(n => n > 1).length} of ${done.seen.length} LEDs seen well`);
     });
   }
-  let hints = {};                               // which way the wire goes round, if the person told us
-  const known = () => JSON.stringify(hints);
+  let lastTold = map?.told;
+  /** The videos fit two trees, one the other's mirror image, and the person looked
+   * which way the wire goes. Both are kept: they may have tapped the wrong one. */
+  function settle(clockwise) {
+    lastTold = clockwise;
+    if (!map?.other) return;
+    const { other, of, told, ...one } = map;
+    map = one.clockwise === clockwise ? { ...one, other, of, told: clockwise } : { ...other, other: one, of, told: clockwise };
+    save('map', map);
+  }
 
   // ------------------------------------------------------------- the answers
   function state() {
@@ -185,7 +210,8 @@ export function openScan(store, { show, ledsNow, setLayout }) {
       })),
       solving: job?.what === 'solve' ? job.progress : null,
       map: fresh ? {
-        id: map.of + (map.settled ? ' settled' : ''), old: map.of !== madeOf(list), used: same(map.layout, inUse()), unsure: !!map.other,
+        id: [map.of, map.clockwise].join(' '), old: map.of !== madeOf(list), used: isUsed(map.layout), poor: !!map.poor,
+        mirror: map.other ? (map.told === undefined ? 'ask' : 'told') : null,
         well: map.seen.filter(n => n > 1).length, once: map.seen.filter(n => n === 1).length, guessed: map.seen.filter(n => n === 0).length,
         turns: map.turns, clockwise: map.clockwise,
       } : null,
@@ -194,14 +220,15 @@ export function openScan(store, { show, ledsNow, setLayout }) {
   }
 
   function announce({ name, size }) {
-    if (!Number.isInteger(size) || size <= 0) return [400, 'size'];
+    if (!Number.isInteger(size) || size <= 0) return [400, 'no_video'];
     if (size > LARGEST) return [413, 'too_large'];
-    const half = videos.find(v => v.state === 'sending' && v.name === String(name) && v.size === size);
+    name = String(name).slice(0, 100);
+    const half = videos.find(v => v.state === 'sending' && v.name === name && v.size === size);
     if (half) return [200, half];
     if (videos.length >= MOST_VIDEOS) return [409, 'too_many'];
     const { bavail, bsize } = fs.statfsSync(folder());
     if (bavail * bsize < size + SPARE) return [507, 'no_space'];
-    const v = { id: `${Date.now().toString(36)}${videos.length}`, name: String(name).slice(0, 100), size, since: Date.now(), leds: ledsNow(), state: 'sending' };
+    const v = { id: `${Date.now().toString(36)}${videos.length}`, name, size, since: Date.now(), leds: ledsNow(), state: 'sending' };
     fs.writeFileSync(film(v), '');
     videos.push(v);
     keep(v); saveList();
@@ -221,7 +248,7 @@ export function openScan(store, { show, ledsNow, setLayout }) {
     try { await pipeline(req, fs.createWriteStream(film(v), { flags: 'a' })); } catch (e) { return res.destroyed || refuse(e.code === 'ENOSPC' ? 507 : 500, e.code === 'ENOSPC' ? 'no_space' : 'not_saved'); }
     finally { v.receiving = null; }
     if (!videos.includes(v)) { sweep(); return refuse(404, 'unknown'); }
-    if (!isVideo(firstBytes(film(v)))) { drop(v); return refuse(415, 'no_video'); }
+    if (!isVideo(firstBytes(film(v)), v.size)) { drop(v); return refuse(415, 'no_video'); }
     if (have(v) === v.size) { v.state = 'waiting'; keep(v); work(); }
     send(res, 200, { have: have(v) });
   }
@@ -245,18 +272,12 @@ export function openScan(store, { show, ledsNow, setLayout }) {
     point({ string, at, marks }) { if (Number.isInteger(string) && Number.isInteger(at)) pattern(true, { point: [string, at], marks: Array.isArray(marks) ? marks : [] }); },
     remove({ id, all }) {
       for (const v of videos.filter(v => all || v.id === id)) drop(v);
-      if (!videos.some(v => v.state === 'ready')) { map = null; hints = {}; store.write('scans/map', {}); }
+      if (!videos.some(v => v.state === 'ready')) { map = null; lastTold = undefined; save('map', {}); }
       work();
     },
-    /** The videos fit two trees, one the other's mirror image, and the person looked which way the wire goes. */
-    settle({ clockwise }) {
-      if (!map?.other || typeof clockwise !== 'boolean') return;
-      hints = { clockwise };
-      map = { ...(map.clockwise === clockwise ? map : map.other), of: map.of, other: null, settled: true };
-      store.write('scans/map', map);
-    },
-    use() { if (map) { use(map.layout); pattern(false); } },
-    by_hand(body) { const layout = fromMarks(body); if (layout) { use(layout); pattern(false); } },
+    settle({ clockwise }) { if (typeof clockwise === 'boolean') settle(clockwise); },
+    use() { if (map) { use(measured(map.layout)); pattern(false); } },
+    by_hand(body) { const layout = fromMarks(body); if (layout) { use(measured(layout)); pattern(false); } },
     /** Back to the layout before, and with another go forth again. */
     back() { if (store.has('layout_before')) use(store.read('layout_before')); },
   };

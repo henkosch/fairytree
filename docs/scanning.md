@@ -6,6 +6,8 @@ The effects need to know where each light is. Without measuring they play on a m
 
 It takes about ten minutes. You need a phone that can film, and [ffmpeg](https://ffmpeg.org) on the computer that runs the tree (it reads the videos). Nothing leaves your home, and no AI is involved. A video is deleted as soon as it is read.
 
+The strings have to go round the tree; strings that hang up and down cannot be measured this way.
+
 If ffmpeg is missing, the page says so. To install it: `winget install ffmpeg` on Windows, `brew install ffmpeg` on a Mac, `sudo apt install ffmpeg` on a Raspberry Pi or other Linux.
 
 ## Step by step
@@ -30,6 +32,7 @@ If ffmpeg is missing, the page says so. To install it: `winget install ffmpeg` o
 - Hold the phone upright and still. Leaning it on a chair or a shelf is best. A little shaking of the hand is taken out, walking is not.
 - From each place at least 20 seconds. With 500 lights or more 30 is better, for the numbers are longer.
 - The farther apart the places, the better the depth. There is no need to get behind the tree.
+- Draw the curtains. The tree's reflection in a dark window blinks too, and can be taken for the tree.
 - Do not move the tree, the strings or the branches between the videos.
 
 ## When something is wrong
@@ -42,8 +45,10 @@ If ffmpeg is missing, the page says so. To install it: `winget install ffmpeg` o
 | The tree is small in the picture | Step closer |
 | Too short | Film for at least 20 seconds |
 | No blinking lights in it | Start the blinking first, and keep it on while you film |
-| Few lights were clear | Tick **Dimmer**, if the lights are white blobs on the video. Else try another place: a branch may be in the way |
-| It could be its mirror image | The videos fit two trees, one the mirror image of the other. Look at your tree from the front, follow the string from its first light, and tell which way it goes |
+| The lights are blinding white | Tick **Dimmer**, and film again |
+| The videos do not fit together well | Something moved between them, or a window or mirror showed a second tree. **Start over** with new videos |
+| Few lights were clear | Try another place: a branch may be in the way. If the lights look like white blobs on the video, tick **Dimmer** |
+| It could be its mirror image | The videos fit two trees, one the mirror image of the other. Look at your tree from the front, follow the string from its first light, and tell which way it goes. If you tapped the wrong one, you can take it back |
 
 One poor video does no harm: what does not fit the others is left out. You can also remove it.
 

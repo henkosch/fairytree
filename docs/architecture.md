@@ -196,7 +196,7 @@ The core keeps the pace, fades, brightness, retries and logging. The brightness 
 | `show.json` | what the tree shows: `{ id, params, since }`, and `last`: what was on before the lights went off |
 | `effects/` | own code effects |
 | `clips/` | videos of own effects |
-| `scans/` | the phone scan: `list.json` with the videos in order, for each video a file with what was read from it, and `map.json` with the last result. A video itself is deleted once it is read |
+| `scans/` | the phone scan: `list.json` with the videos in order, for each video a file with what was read from it, `map.json` with the last result, and `pattern.json` with what was on before the pattern. A video itself is deleted once it is read. |
 
 ## Connection: with a server or without
 
@@ -292,18 +292,18 @@ All under `/api/scan/`. Everything but `map`, `video` and `upload` answers with 
 | Request | Body | What it does |
 |---|---|---|
 | `GET state` | | the state, below |
-| `GET map` | | the last result: `{ layout, seen, sides }`. `seen`: how many videos show each LED; `sides`: the angles the videos were taken from |
-| `POST pattern` | `{ on, dim }` | shows the blinking pattern, or what was on before. If the layout is not for the strings there are, a generated one takes its place |
+| `GET map` | | the last result: `{ layout, seen, sides }`. `seen`: from how many directions each LED was seen; `sides`: the angles the videos were taken from |
+| `POST pattern` | `{ on, dim }` | shows the blinking pattern, or what was on before. If the layout is not for the strings there are, a generated one takes its place, marked `guessed: true` |
 | `POST video` | `{ name, size }` | announces a video. Answer: `{ id, have, piece }`; `have` is how many bytes are there already (the same video, stopped halfway), `piece` the most to send at once |
 | `POST upload?id=...&at=...` | bytes of the video from `at` on | Answer: `{ have }`. 409 with `{ error, have }` if `at` is not where the file ends: go on from `have` |
 | `POST remove` | `{ id }` or `{ all: true }` | deletes a video and what was read from it |
-| `POST settle` | `{ clockwise }` | tells a map from its mirror image, if `map.unsure` |
+| `POST settle` | `{ clockwise }` | tells a map from its mirror image, if `map.mirror` is `ask`; again to correct it |
 | `POST use` | | puts the map on the tree |
 | `POST back` | | back to the layout before; a second time, forth again |
 | `POST point` | `{ string, at, marks }` | marking by hand: string 0, 1, ... burns with one bright LED and the marks so far |
 | `POST by_hand` | `{ strings: [[marks]], clockwise, stacked, width }` | puts the layout of `markedTree` on the tree |
 
-A video is read, and the map worked out again, without being asked for. Both run in a process of their own (`scan/job.js`) at the lowest priority, one at a time.
+A video is read, and the map worked out again, without being asked for. Both run in a process of their own (`scan/job.js`) at the lowest priority, one at a time; reading takes about 350 MB of memory for a minute.
 
 ```js
 {
@@ -320,8 +320,9 @@ A video is read, and the map worked out again, without being asked for. Both run
   solving: null,                       // while the map is worked out, 0 to 1
   map: {                               // null: none yet
     id, old: false, used: false,       // old: a better one is on its way; used: it is on the tree
-    unsure: false,                     // it may as well be its mirror image: ask, then `settle`
-    well: 280, once: 90, guessed: 30,  // LEDs seen in two videos or more, in one, in none
+    mirror: null,                      // 'ask': it may as well be its mirror image; 'told': somebody said which one it is
+    poor: false,                       // the videos do not fit together: only a rough guess
+    well: 280, once: 90, guessed: 30,  // LEDs seen from two directions or more, from one, from none
     turns: 7.6, clockwise: false,
   },
   next: 'left',                        // where to film from: 'front', 'left', 'right', 'between', or 'enough'
@@ -329,7 +330,7 @@ A video is read, and the map worked out again, without being asked for. Both run
 }
 ```
 
-`problem` of a video is `shaky`, `bright_room`, `too_close`, `too_far`, `short`, `few`, `other_lights` (the strings have changed since), `no_lights`, `no_video` or `failed`. A refused video has `no_video`, `too_large` (1 GB), `too_many` (12) or `no_space` as its `error`.
+`problem` of a video is `shaky`, `bright_room`, `too_bright` (the lights are white blobs), `too_close`, `too_far`, `short`, `few`, `other_lights` (the strings have changed since), `no_lights`, `no_video`, `no_space` or `failed`. A refused video has `no_video`, `too_large` (1 GB), `too_many` (12) or `no_space` as its `error`.
 
 ## Videos of the shows
 

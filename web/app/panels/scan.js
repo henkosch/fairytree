@@ -2,13 +2,14 @@
  * give, shown on the 3D tree while it gets better. Without a phone: by hand.
  */
 import livingRoom from '../../trees/living_room.js';
+import { button as plain, careful, el } from '../dom.js';
 import { byHand } from './scan/by_hand.js';
 
 export const title = 'scan.title';
 
 const VIDEO = { no_video: 'scan.video_no_video', short: 'scan.video_short', no_lights: 'scan.video_no_lights', shaky: 'scan.video_shaky', bright_room: 'scan.video_bright_room',
-  too_close: 'scan.video_too_close', too_far: 'scan.video_too_far', few: 'scan.video_few', other_lights: 'scan.video_other_lights', failed: 'scan.video_failed' };
-const REFUSED = { no_video: 'scan.video_no_video', too_large: 'scan.too_large', too_many: 'scan.too_many', no_space: 'scan.no_space' };
+  too_close: 'scan.video_too_close', too_far: 'scan.video_too_far', few: 'scan.video_few', too_bright: 'scan.video_too_bright', no_space: 'scan.no_space', other_lights: 'scan.video_other_lights', failed: 'scan.video_failed' };
+const REFUSED = { empty: 'scan.video_empty', no_video: 'scan.video_no_video', too_large: 'scan.too_large', too_many: 'scan.too_many', no_space: 'scan.no_space' };
 const NEXT = { front: 'scan.next_front', left: 'scan.next_left', right: 'scan.next_right', between: 'scan.next_between', enough: 'scan.next_enough' };
 const FFMPEG = { win32: 'winget install ffmpeg', darwin: 'brew install ffmpeg', linux: 'sudo apt install ffmpeg' };
 
@@ -23,8 +24,7 @@ function seenColours(seen, sizes) {
 
 export function open(box, { connection, view, page, t }) {
   const scan = connection.scan;
-  const el = (tag, props = {}, ...children) => { const e = Object.assign(document.createElement(tag), props); e.append(...children.filter(c => c !== null)); return e; };
-  const button = (key, onclick, className = 'plain') => el('button', { type: 'button', className, textContent: t(key), onclick });
+  const button = (key, onclick, className) => plain(t(key), onclick, className);
   const style = document.head.appendChild(el('link', { rel: 'stylesheet', href: new URL('./scan/scan.css', import.meta.url).href }));
 
   let state = null, closed = false, timer = 0, said = '';
@@ -79,6 +79,7 @@ export function open(box, { connection, view, page, t }) {
     for (const file of files) {                // one after the other: a phone's Wi-Fi is slow enough for one
       const own = sending.get(file);
       try {
+        if (!file.size) throw Object.assign(new Error(), { word: 'empty' });
         if (file.type && !file.type.startsWith('video/')) throw Object.assign(new Error(), { word: 'no_video' });
         await scan.send(file, (part, waiting) => { Object.assign(own, { part, waiting }); draw(); });
       } catch (e) { said = `${file.name}: ${t(REFUSED[e.word] || 'scan.not_sent')}`; }
@@ -98,29 +99,33 @@ export function open(box, { connection, view, page, t }) {
   const patternButton = button('scan.pattern_start', () => change('pattern', { on: !state.pattern, dim }));
   const patternNote = el('p', { className: 'note' });
   const dimmer = el('input', { type: 'checkbox', onchange: () => { dim = dimmer.checked; if (state.pattern) change('pattern', { on: true, dim }); } });
-  pattern.body.append(el('div', { className: 'row' }, patternButton, el('label', { className: 'scan-check' }, dimmer, t('scan.dim'))), patternNote);
+  const flashes = el('p', { className: 'scan-warning' }, t('scan.flashes'));
+  pattern.body.append(el('div', { className: 'row' }, patternButton, el('label', { className: 'scan-check' }, dimmer, t('scan.dim'))), patternNote, flashes);
 
   const picker = el('input', { type: 'file', accept: 'video/*', multiple: true, className: 'unseen', onchange: () => { const files = [...picker.files]; picker.value = ''; if (files.length) add(files); } });
   const advice = el('p', { className: 'scan-advice' }), videos = el('ul', { className: 'scan-videos' });
+  const startOver = careful(t('scan.start_over'), t('scan.start_over_sure'), async () => { if (await change('remove', { all: true })) backToOwn(); });
   const picture = el('img', { className: 'scan-where', src: new URL('./scan/where.svg', import.meta.url).href, alt: t('scan.where_picture') });
   film.body.append(picture, el('ul', { className: 'note scan-tips' }, ...['scan.tip_all', 'scan.tip_still', 'scan.tip_time'].map(k => el('li', {}, t(k)))), advice,
-    el('label', { className: 'plain scan-pick' }, picker, t('scan.add')), videos);
+    el('label', { className: 'plain scan-pick' }, picker, t('scan.add')), videos, startOver);
 
-  const mapNote = el('p', { className: 'note' }), legend = el('ul', { className: 'scan-legend' }), mirror = el('div', { className: 'scan-warning', hidden: true });
+  const mapNote = el('p', { className: 'note' }), poor = el('p', { className: 'scan-warning' }, t('scan.poor')), legend = el('ul', { className: 'scan-legend' }), mirror = el('div', { className: 'scan-warning', hidden: true });
   const useIt = button('scan.use', async () => { if (await change('use')) backToOwn(); }, 'plain scan-main');
   const look = button('scan.look', () => (overlay ? backToOwn() : showMap(true))), back = button('scan.back', async () => { if (await change('back')) backToOwn(); });
   mirror.append(el('p', {}, t('scan.mirror')), el('div', { className: 'row' },
     // In front, from the first light on: to the left is clockwise seen from above.
     button('scan.mirror_left', () => settle(true)), button('scan.mirror_right', () => settle(false))));
+  // A wrong tap can be taken back.
+  const told = el('div', { className: 'row scan-told' }, el('span', { className: 'note' }, t('scan.mirror_told')), button('scan.mirror_undo', () => settle(!state.map.clockwise)));
   const settle = async clockwise => { if (await change('settle', { clockwise })) showMap(); };
-  map.body.append(mapNote, legend, mirror, el('div', { className: 'row' }, useIt, look, back));
+  map.body.append(mapNote, poor, legend, mirror, told, el('div', { className: 'row' }, useIt, look, back));
 
   let closeHand = null;
   const hand = el('details', {}, el('summary', {}, t('scan.hand_title'))), handBox = el('div');
   hand.append(handBox);
   hand.ontoggle = () => {
     closeHand?.(); closeHand = null;
-    if (hand.open && state) closeHand = byHand(handBox, { leds: state.leds, change, t, el, button, show(layout, effect) { if (layout) view.setLayout(layout); paint(effect); },
+    if (hand.open && state) closeHand = byHand(handBox, { leds: state.leds, change, t, button, show(layout, effect) { if (layout) view.setLayout(layout); paint(effect); },
       async done(used) { hand.open = false; if (!used) await change('pattern', { on: false }); await backToOwn(); } });
   };
   box.append(el('p', { className: 'note' }, t('scan.intro')), missing, trouble, pattern, film, map, hand);
@@ -128,7 +133,7 @@ export function open(box, { connection, view, page, t }) {
   const percent = v => Math.round(100 * v).toLocaleString(document.documentElement.lang) + '%';
   function row(name, text, done, act, bad) {
     const bar = done === null ? null : Object.assign(el('progress', { max: 1, value: done }), { ariaLabel: name });
-    return el('li', {}, el('div', {}, el('b', {}, name), el('span', { className: bad ? 'bad' : 'note' }, text), bar), act);
+    return el('li', {}, el('div', {}, el('b', {}, name), el('span', { className: bad ? 'bad' : 'note' }, text), ...(bar ? [bar] : [])), ...(act ? [act] : []));
   }
   function draw() {
     if (closed) return;
@@ -141,7 +146,9 @@ export function open(box, { connection, view, page, t }) {
     patternButton.textContent = t(state.pattern ? 'scan.pattern_stop' : 'scan.pattern_start');
     patternButton.classList.toggle('scan-main', !state.pattern && !state.videos.length);
     patternNote.textContent = state.pattern ? t('scan.pattern_runs', { s: Math.ceil(state.cycle_s) }) : t('scan.pattern_note');
+    flashes.hidden = page.state()?.flashing !== false;
     advice.textContent = t(NEXT[state.next]);
+    startOver.hidden = !state.videos.length;
 
     const total = state.leds.reduce((a, n) => a + n, 0), mine = [...sending].map(([file, { part: p, waiting }]) => row(file.name, t(waiting ? 'scan.waits' : 'scan.sending', { part: percent(p) }), p, null));
     const names = new Set([...sending.keys()].map(f => f.name + f.size));
@@ -159,7 +166,8 @@ export function open(box, { connection, view, page, t }) {
     mapNote.textContent = state.solving !== null ? t(m ? 'scan.solving_again' : 'scan.solving', { part: percent(state.solving) }) : m ? t(m.used ? 'scan.in_use' : 'scan.ready') : t('scan.no_map');
     legend.hidden = !m;
     if (m) legend.replaceChildren(...[['well', 'scan.well'], ['once', 'scan.once'], ['guessed', 'scan.guessed']].map(([k, key]) => el('li', { className: 'scan-' + k }, t(key, { n: m[k] }))));
-    mirror.hidden = !m?.unsure || m.used;
+    poor.hidden = !m?.poor;
+    mirror.hidden = m?.mirror !== 'ask' || m.used; told.hidden = m?.mirror !== 'told';
     useIt.hidden = !m || m.used || !mirror.hidden; useIt.disabled = !m || m.old;
     look.hidden = !m; look.textContent = t(overlay ? 'scan.look_away' : 'scan.look');
     back.hidden = !state.before;

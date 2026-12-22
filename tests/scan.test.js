@@ -22,6 +22,7 @@ for (const name of ['1x100, few turns', '3x100 from the top', '1x500, dense', '2
   const found = solve(viewsOf(truth, sides), { sizes: tree.leds }), { median, most } = compare(found.layout, truth);
   assert.ok(median < 0.5 && most < 1, `median ${median.toFixed(2)}, 90% ${most.toFixed(2)}`);
   assert.equal(found.other, null);
+  assert.equal(found.poor, false);
   assert.equal(found.clockwise, !!tree.clockwise);
   assert.deepEqual(found.layout.strings.map(s => s.points.length), tree.leds);
 });
@@ -32,10 +33,22 @@ test('a mirrored result is never handed out silently', () => {
     const truth = naturalTree({ leds: [100], turns: 5, seed: 61, clockwise }), views = viewsOf(truth, [-20, 20], { front: 0.8, behind: 0.8 });
     const found = solve(views, { sizes: [100] });
     assert.ok(found.other || found.clockwise === clockwise);
-    const told = solve(views, { sizes: [100], hints: { clockwise } });
-    assert.equal(told.other, null);
-    assert.equal(told.clockwise, clockwise);
+    if (found.other) for (const said of [clockwise, !clockwise]) assert.equal(solve(views, { sizes: [100], hints: { clockwise: said } }).clockwise, said);
   }
+});
+
+test('the same video twice is not two sides', () => {
+  const truth = naturalTree({ leds: [100], turns: 5 }), [one, other] = viewsOf(truth, [-30, 30]);
+  assert.ok(solve([one, one, one], { sizes: [100] }).seen.every(n => n < 2));
+  assert.ok(solve([one, other], { sizes: [100] }).seen.filter(n => n > 1).length > 20);
+});
+
+test('a string that hangs up and down is a poor map, and is called so', () => {
+  const hung = { strings: [{ points: Array.from({ length: 100 }, (_, i) => {
+    const part = i / 100 * 8, up = Math.floor(part), h = up % 2 ? 1 - part + up : part - up, r = 6 * (1 - 0.9 * h);
+    return [r * Math.cos(up * Math.PI / 4), r * Math.sin(up * Math.PI / 4), 25 * h];
+  }) }] };
+  assert.equal(solve(viewsOf(hung, [-50, 0, 50]), { sizes: [100] }).poor, true);
 });
 
 test('whatever the videos hold, the solver does not break', () => {
@@ -53,6 +66,7 @@ test('says what would help', () => {
   assert.equal(aboutVideo(view), null);
   assert.equal(aboutVideo({ ...view, lost: 0.5 }), 'shaky');
   assert.equal(aboutVideo({ ...view, room: 120 }), 'bright_room');
+  assert.equal(aboutVideo({ ...view, lost: 0.5, glare: 80 }), 'too_bright');
   assert.equal(aboutVideo({ ...view, points: view.points.filter(p => p.id % 9 === 0) }), 'few');
   assert.equal(aboutVideo({ ...view, points: view.points.map(p => ({ ...p, u: 2.4 * (p.u - 270) + 270, v: 2.4 * (p.v - 480) + 480 })).filter(p => p.u > 0 && p.u < 540 && p.v > 0 && p.v < 960) }), 'too_close');
   assert.equal(aboutVideo({ ...view, points: view.points.slice(0, 90).map(p => ({ ...p, u: 0.4 * p.u, v: 0.4 * p.v })) }), 'too_far');
@@ -60,7 +74,8 @@ test('says what would help', () => {
   const seenFrom = sides => { const found = solve(viewsOf(truth, sides), { sizes: [200] }); return whereNext(found.sides, found.layout, found.seen); };
   assert.equal(whereNext([], truth, []), 'front');
   assert.ok(['left', 'right'].includes(seenFrom([0])));
-  assert.equal(seenFrom([-60, -45, -10]) && seenFrom([-60, -30, 0, 30, 60, 100, 150, 200, 250]), 'enough');
+  assert.equal(seenFrom([-50, 0, 50]), 'enough', 'three places well apart');
+  assert.notEqual(seenFrom([0, 0, 2]), 'enough');
 });
 
 test('more to the left is really the left of who faces the tree', () => {
@@ -99,8 +114,11 @@ test('reads a film held by hand', { skip: !(await haveFfmpeg()) && 'no ffmpeg he
     const off = view.points.map(p => { const w = would.points.find(q => q.id === p.id); return [p.u - w.u, p.v - w.v]; }), middle = k => off.map(o => o[k]).sort((a, b) => a - b)[off.length >> 1];
     const wrong = off.filter(([u, v]) => Math.hypot(u - middle(0), v - middle(1)) > 5).length;
     assert.ok(wrong <= 1, `${wrong} misread`);
-    fs.writeFileSync(file, 'not a film');
-    await assert.rejects(decode(file, 40), { word: 'no_video' });
+    // Files that only name another file to read, dressed up as a video.
+    for (const words of ['not a film', `<!--free--><MPD xmlns="urn:mpeg:dash:schema:mpd:2011"><Period><AdaptationSet><Representation id="0"><BaseURL>film.mp4</BaseURL></Representation></AdaptationSet></Period></MPD>`, `#EXTM3U\n#EXTINF:9,\nfilm.mp4\n`, "ffconcat version 1.0\nfile 'film.mp4'\n"]) {
+      fs.writeFileSync(path.join(folder, 'fake.mp4'), words);
+      await assert.rejects(decode(path.join(folder, 'fake.mp4'), 40), { word: 'no_video' }, words.slice(0, 20));
+    }
   } finally { fs.rmSync(folder, { recursive: true, force: true }); }
 });
 

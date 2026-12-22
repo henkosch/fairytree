@@ -74,7 +74,7 @@ function ledsNow() {
   const placed = (store.read('layout') || livingRoom).strings.map(s => s.points.length);
   return tree ? tree.state().map((s, i) => s.leds || placed[i] || 100) : placed;
 }
-const scan = openScan(store, { show, ledsNow, setLayout: layout => tree?.setLayout(layout) });
+const scan = openScan(store, { show, find, ledsNow, setLayout: layout => tree?.setLayout(layout) });
 
 /** Profiles and recipes: shows of the owner's own, whose clips stay in the data folder. */
 const ownIds = () => [...book.profiles(), ...book.recipes()].map(x => x.id);

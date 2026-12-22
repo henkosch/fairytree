@@ -6,6 +6,8 @@ Az effekteknek tudniuk kell, hol van minden egyes égő. Felmérés nélkül egy
 
 Nagyjából tíz perc az egész. Kell hozzá egy telefon, amelyik tud filmezni, és az [ffmpeg](https://ffmpeg.org) azon a gépen, amelyik a fát vezérli (ez olvassa be a videókat). Semmi nem hagyja el az otthonodat, és nincs benne mesterséges intelligencia. A videókat a program törli, amint beolvasta őket.
 
+A füzérnek körbe kell futnia a fán, a fel-le lógatott füzért így nem lehet felmérni.
+
 Ha hiányzik az ffmpeg, az oldal szól. Így telepítheted: Windowson `winget install ffmpeg`, Macen `brew install ffmpeg`, Raspberry Pi-n és más Linuxon `sudo apt install ffmpeg`.
 
 ## Lépésről lépésre
@@ -30,6 +32,7 @@ Ha hiányzik az ffmpeg, az oldal szól. Így telepítheted: Windowson `winget in
 - Tartsd a telefont függőlegesen és nyugodtan. A legjobb, ha egy széknek vagy polcnak támasztod. A kéz apró remegését kiszámolja a program, a sétálást már nem.
 - Minden helyről legalább 20 másodperc kell. 500 vagy több égőnél inkább 30, mert hosszabbak a sorszámok.
 - Minél messzebb vannak egymástól a helyek, annál pontosabb a mélység. A fa mögé nem kell bemásznod.
+- Húzd be a függönyt. A fa tükörképe a sötét ablakban is villog, és a program összekeverheti a fával.
 - A videók között ne mozdítsd el a fát, a füzért és az ágakat.
 
 ## Ha valami nem jó
@@ -42,8 +45,10 @@ Ha hiányzik az ffmpeg, az oldal szól. Így telepítheted: Windowson `winget in
 | A fa kicsi a képen | Menj közelebb |
 | Túl rövid | Legalább 20 másodpercet filmezz |
 | Nincs rajta villogó fény | Előbb indítsd el a villogást, és filmezés közben hagyd bekapcsolva |
-| Kevés égő látszott tisztán | Ha az égők fehér foltok a videón, pipáld be a **Halványabban** jelölőt. Ha nem, próbálj egy másik helyet, lehet, hogy egy ág takar |
-| Akár tükörkép is lehet | A videók két fára is illenek, amelyek egymás tükörképei. Nézz a fádra szemből, kövesd a füzért az első égőjétől, és mondd meg, merre halad |
+| Az égők vakító fehérek | Pipáld be a **Halványabban** jelölőt, és vedd fel újra |
+| A videók nem illenek jól össze | Valami elmozdult közben, vagy egy ablak vagy tükör egy második fát is mutatott. **Újrakezdés**, új videókkal |
+| Kevés égő látszott tisztán | Próbálj egy másik helyet, lehet, hogy egy ág takar. Ha az égők fehér foltok a videón, pipáld be a **Halványabban** jelölőt |
+| Akár tükörkép is lehet | A videók két fára is illenek, amelyek egymás tükörképei. Nézz a fádra szemből, kövesd a füzért az első égőjétől, és mondd meg, merre halad. Ha rosszra koppintottál, visszavonhatod |
 
 Egy rossz videó nem ront el semmit: ami nem illik a többihez, azt a program kihagyja. Törölni is tudod.
 

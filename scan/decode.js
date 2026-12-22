@@ -11,6 +11,7 @@
  *   shake   how far the picture usually moves from one frame to the next, in pixels
  *   lost    the part of the frames that did not match the others: too blurred, or turned away
  *   room    how bright the room is while the pattern is dark, 0 to 255
+ *   glare   how many pixels are burnt out white around a light; a small dot has a few
  *
  * Nobody holds a phone quite still. So every frame is first laid over a
  * reference picture, by the lights themselves: those lit in a frame are always
@@ -19,11 +20,12 @@
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import { SCAN, codeFor } from '../web/effects/tools/scan.js';
-import { ffmpeg } from './ffmpeg.js';
+import { ffmpeg, reading } from './ffmpeg.js';
 
 const SIZE = 960;            // long side of the analysed picture
 const FPS = 30;
-const MOST_CYCLES = 4;       // more only costs time and memory: a frame is half a megabyte
+const MOST_CYCLES = 4;       // more only costs time and memory
+const BLOB = 45;             // burnt-out pixels around a light: from here on it is a blob, not a dot
 const MARGIN = 0.25;         // how much better the best number must fit than the next
 const RING = 5;              // pixels: the neighbourhood whose glow is taken away
 const mod = (a, n) => ((a % n) + n) % n;
@@ -33,34 +35,33 @@ export class ScanError extends Error {
   constructor(word, detail = '') { super(word + (detail && ': ' + detail)); this.word = word; }
 }
 
-/** Grey frames of the video at FPS, the long side SIZE pixels. */
-function readFrames(file, seconds, progress) {
-  // Only what is in the file itself: a video may name others to fetch.
+/** Goes through the video in grey frames at FPS, the long side SIZE pixels:
+ * each(k, frame, width, height). The frame is good for that call only, so a
+ * long video takes no more memory than a short one. Resolves to how many there were. */
+function play(file, seconds, each) {
   return new Promise((resolve, reject) => {
     const scale = `scale='if(gt(iw,ih),${SIZE},-2)':'if(gt(iw,ih),-2,${SIZE})'`;
-    const ff = spawn(ffmpeg(), ['-v', 'error', '-nostdin', '-protocol_whitelist', 'file,pipe', '-threads', '2', '-i', file, '-t', String(seconds), '-an', '-vf', `fps=${FPS},${scale},format=gray`,
+    const ff = spawn(ffmpeg(), ['-v', 'error', '-nostdin', '-threads', '2', ...reading(file), '-t', String(seconds), '-an', '-vf', `fps=${FPS},${scale},format=gray`,
       '-f', 'image2pipe', '-vcodec', 'pgm', 'pipe:1'], { windowsHide: true });
-    const frames = [];
-    let parts = [], have = 0, width = 0, height = 0, need = 0, err = '';
+    // Every frame is a PGM picture: "P5\n<w> <h>\n255\n" and then w*h bytes, all of the same size.
+    let head = Buffer.alloc(0), frame = null, start = 0, have = 0, width = 0, height = 0, count = 0, err = '';
     ff.stderr.on('data', d => { err = (err + d).slice(-2000); });
     ff.stdout.on('data', chunk => {
-      parts.push(chunk); have += chunk.length;
-      if (have < need) return;
-      let buf = Buffer.concat(parts);
-      for (;;) {
-        // A PGM frame: "P5\n<w> <h>\n255\n" and then w*h bytes.
-        const m = /^P5\s+(\d+)\s+(\d+)\s+255\s/.exec(buf.subarray(0, 40).toString('latin1'));
-        if (!m) { need = 0; break; }
-        width = +m[1]; height = +m[2]; need = m[0].length + width * height;
-        if (buf.length < need) break;
-        frames.push(new Uint8Array(buf.subarray(m[0].length, need)));
-        buf = buf.subarray(need);
-        if (frames.length % FPS === 0) progress(frames.length / FPS / seconds);
+      if (!frame) {
+        head = Buffer.concat([head, chunk]);
+        const m = /^P5\s+(\d+)\s+(\d+)\s+255\s/.exec(head.subarray(0, 40).toString('latin1'));
+        if (!m) return;
+        start = m[0].length; width = +m[1]; height = +m[2]; frame = Buffer.alloc(start + width * height); chunk = head;
       }
-      parts = [buf]; have = buf.length;
+      for (let at = 0; at < chunk.length;) {
+        const part = Math.min(chunk.length - at, frame.length - have);
+        chunk.copy(frame, have, at, at + part); at += part; have += part;
+        if (have === frame.length) { each(count++, frame.subarray(start), width, height); have = 0; }
+      }
     });
     ff.on('error', e => reject(new ScanError(e.code === 'ENOENT' ? 'no_ffmpeg' : 'no_video', e.message)));
-    ff.on('close', () => (frames.length ? resolve({ frames, width, height }) : reject(new ScanError('no_video', err.trim()))));
+    // What it could read of a damaged video may well be enough.
+    ff.on('close', () => (count ? resolve(count) : reject(new ScanError('no_video', err.trim()))));
   });
 }
 
@@ -187,26 +188,44 @@ function findPhase(level, cycle) {
 }
 
 export async function decode(file, leds, progress = () => {}) {
-  const code = codeFor(leds), cycle = code.slots * SCAN.slot_s;
-  const { frames, width, height } = await readFrames(file, MOST_CYCLES * cycle, p => progress(0.5 * p));
-  const n = frames.length, P = width * height;
+  const code = codeFor(leds), cycle = code.slots * SCAN.slot_s, seconds = MOST_CYCLES * cycle, LEAST = 25;
+  // Twice through the video. First every frame's own lights, and the brightest and the darkest frame.
+  const own = [], lit = { light: -1 }, dark = { light: 256 };
+  let width = 0, height = 0;
+  const n = await play(file, seconds, (k, f, w, h) => {
+    width = w; height = h;
+    own.push(brightest(peaksOf(f, w, h, LEAST), 400));
+    let light = 0;
+    for (let i = 0; i < f.length; i++) light += f[i];
+    light /= f.length;
+    if (light > lit.light) Object.assign(lit, { light, frame: Uint8Array.from(f) });
+    if (light < dark.light) Object.assign(dark, { light, frame: Uint8Array.from(f) });
+    if (k % FPS === 0) progress(0.45 * k / FPS / seconds);
+  });
   if (n < 1.5 * cycle * FPS) throw new ScanError('short');
-
-  // Every frame's own lights, and the frame where most are lit.
-  const LEAST = 25;
-  const own = frames.map(f => brightest(peaksOf(f, width, height, LEAST), 400));
-  const level = own.map(list => list.reduce((a, p) => a + p.out, 0));
-  const start = level.indexOf(Math.max(...level));
-  if (own[start].length < 8) throw new ScanError('no_lights');
-  progress(0.6);
+  const level = own.map(list => list.reduce((a, p) => a + p.out, 0)), start = level.indexOf(Math.max(...level)), P = width * height;
+  // How many pixels are burnt out while most is lit, and not while most is dark.
+  const glare = lit.frame.reduce((sum, v, i) => sum + (v > 240 && dark.frame[i] < 150), 0) / Math.max(4, own[start].length);
+  // Lights that are white blobs have no place and no number.
+  const failed = word => new ScanError(glare > BLOB ? 'too_bright' : word);
+  if (own[start].length < 8) throw failed('no_lights');
   const phase = findPhase(level, cycle);
   let moves = follow(own, own[start], start);
 
   // Each frame's slot, keeping only frames well inside a slot.
-  const slotOf = frames.map((_, f) => {
+  const slotOf = own.map((_, f) => {
     const x = mod(f / FPS + phase, cycle) / SCAN.slot_s, slot = Math.floor(x), frac = x - slot;
     return frac > 0.3 && frac < 0.8 ? slot : -1;
   });
+
+  // Now the pictures of those: half of them, some 200 MB.
+  const frames = [];
+  await play(file, seconds, (k, f) => {
+    if (slotOf[k] >= 0) frames[k] = Uint8Array.from(f);
+    if (k % FPS === 0) progress(0.45 + 0.3 * k / n);
+  });
+  // Between the long steps there is a moment to tell how far it is.
+  const tell = p => { progress(p); return new Promise(setImmediate); };
 
   // On minus off in the header, all frames laid over each other: bright where
   // an LED is, dark elsewhere. The second time with a better reference.
@@ -214,21 +233,21 @@ export async function decode(file, leds, progress = () => {}) {
   for (let round = 0; round < 2; round++) {
     const on = new Float32Array(P), off = new Float32Array(P);
     let nOn = 0, nOff = 0;
-    frames.forEach((f, k) => {
+    for (let k = 0; k < n; k++) {
       const slot = slotOf[k], m = moves[k];
-      if (slot < 0 || slot >= 4 || (!m && slot % 2 === 0)) return;
+      if (!frames[k] || slot >= 4 || (!m && slot % 2 === 0)) continue;
       // In the dark there is nothing to follow; the frame before knows best.
-      overlay(f, m || lastMove(moves, k), slot % 2 === 0 ? on : off, width, height);
+      overlay(frames[k], m || lastMove(moves, k), slot % 2 === 0 ? on : off, width, height);
       if (slot % 2 === 0) nOn++; else nOff++;
-    });
-    if (!nOn || !nOff) throw new ScanError('shaky');
+    }
+    if (!nOn || !nOff) throw failed('shaky');
     room = off.reduce((a, v) => a + v, 0) / nOff / P;
     const diff = on;
     for (let i = 0; i < P; i++) diff[i] = Math.max(0, on[i] / nOn - off[i] / nOff);
     peaks = brightest(peaksOf(diff, width, height, 12), 2 * leds + 200);
     if (round === 0) moves = follow(own, peaks, start);
+    await tell(0.8 + 0.05 * round);
   }
-  progress(0.8);
   // A dark or half-lit moment gives too little to go by; only what is lost when all is lit counts.
   const allLit = moves.filter((_, k) => slotOf[k] === 0 || slotOf[k] === 2), lost = allLit.filter(m => !m).length / Math.max(1, allLit.length);
   moves = moves.map((m, k) => m || lastMove(moves, k));
@@ -237,7 +256,7 @@ export async function decode(file, leds, progress = () => {}) {
   const centre = moves.map(m => place(m, width / 2, height / 2)), steps = centre.slice(1).map(([x, y], k) => Math.hypot(x - centre[k][0], y - centre[k][1]));
   return {
     leds, width, height, cycles: +(n / FPS / cycle).toFixed(1), points, maybe,
-    shake: +steps.sort((a, b) => a - b)[Math.floor(0.9 * steps.length)].toFixed(2), lost: +lost.toFixed(2), room: Math.round(room),
+    shake: +steps.sort((a, b) => a - b)[Math.floor(0.9 * steps.length)].toFixed(2), lost: +lost.toFixed(2), room: Math.round(room), glare: Math.round(glare),
   };
 }
 const lastMove = (moves, k) => { for (let d = 1; d < moves.length; d++) { const m = moves[k - d] || moves[k + d]; if (m) return m; } return STILL; };
@@ -260,7 +279,6 @@ function read(peaks, frames, moves, slotOf, code, width, height) {
   const ring = Array.from({ length: 12 }, (_, k) => [RING * Math.cos(k / 6 * Math.PI), RING * Math.sin(k / 6 * Math.PI)]);
   frames.forEach((f, k) => {
     const slot = slotOf[k];
-    if (slot < 0) return;
     count[slot]++;
     const at = (x, y) => (x < 0 || y < 0 || x >= width || y >= height ? 0 : f[y * width + x]);
     peaks.forEach((pk, i) => {

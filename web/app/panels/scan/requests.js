@@ -16,6 +16,8 @@ async function ask(what, body, options = {}) {
   const r = await fetch('api/scan/' + what, body === undefined ? options : {
     ...options, method: 'POST', body: json ? JSON.stringify(body) : body, headers: { 'Content-Type': json ? 'application/json' : 'application/octet-stream' },
   });
+  // A password was set: the server has a sign-in page in our place.
+  if (r.status === 401) { location.reload(); return new Promise(() => {}); }
   const answer = await r.json().catch(() => ({}));
   if (!r.ok) throw Object.assign(new Error(answer.error || r.status), { word: answer.error, status: r.status, answer });
   return answer;

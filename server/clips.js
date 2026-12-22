@@ -8,14 +8,13 @@ import os from 'node:os';
 import path from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import { goLast } from '../player/priority.js';
+import { ffmpeg, reading } from '../scan/ffmpeg.js';
 import { send } from './http.js';
 import { log } from './log.js';
 
-const FFMPEG = process.env.FFMPEG || 'ffmpeg';
-
-function ffmpeg(args) {
+function run(args) {
   return new Promise((resolve, reject) => {
-    const ff = spawn(FFMPEG, ['-v', 'error', '-y', ...args]);
+    const ff = spawn(ffmpeg(), ['-v', 'error', '-y', ...args]);
     if (ff.pid) goLast(ff.pid);
     let err = '';
     ff.stderr.on('data', d => { err += d; });
@@ -44,9 +43,9 @@ export async function saveClip(req, res, id, folder) {
   try {
     await pipeline(req, fs.createWriteStream(raw));
     const mine = busy.then(async () => {
-      await ffmpeg(['-i', raw, '-vf', 'fps=30,scale=360:-2', '-c:v', 'libx264', '-preset', 'slow', '-crf', '24',
+      await run([...reading(raw), '-vf', 'fps=30,scale=360:-2', '-c:v', 'libx264', '-preset', 'slow', '-crf', '24',
         '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-an', video]);
-      await ffmpeg(['-ss', '2', '-i', raw, '-frames:v', '1', '-vf', 'scale=360:-2', '-q:v', '4', still]);
+      await run(['-ss', '2', ...reading(raw), '-frames:v', '1', '-vf', 'scale=360:-2', '-q:v', '4', still]);
     });
     busy = mine.catch(() => {});
     await mine;

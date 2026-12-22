@@ -1,6 +1,7 @@
 /* Telling the map by hand: one light burns on the string, and for every turn
  * the person moves it to where the wire passes right in front.
  */
+import { el } from '../../dom.js';
 import markedTree from '../../../trees/marked.js';
 import scan from '../../../effects/tools/scan.js';
 
@@ -10,7 +11,7 @@ import scan from '../../../effects/tools/scan.js';
  * show    puts a layout (null: the one that is there) and a picture on the 3D tree
  * done    ends it: done(true) if the map is in use now
  */
-export function byHand(box, { leds, change, t, el, button, show, done }) {
+export function byHand(box, { leds, change, t, button, show, done }) {
   const marks = leds.map(() => []), usual = n => Math.max(2, Math.round(n / (5 + n / 125)));
   let string = 0, at = 0, clockwise = false, stacked = false, width = 0.46;
   let shown = '', growing = 0;                 // the shape on the 3D tree, and the wait for the next
