@@ -1,6 +1,6 @@
 import { TAU, clamp, smooth, tilted, dot3 } from '../lib/math.js';
 import { Random } from '../lib/random.js';
-import { ZTOP, geo, onSecond, REACH } from '../lib/tree.js';
+import { ZTOP, geo, REACH } from '../lib/tree.js';
 import { blank, settle, BRIGHTS } from '../lib/light.js';
 
 // Blades of light: the planes of the space test, but never a dark moment.
@@ -8,7 +8,7 @@ import { blank, settle, BRIGHTS } from '../lib/light.js';
 // leaves a fading glow behind it.
 const BLADES = { every_s: 1.6, cross_s: 4.5, width_leds: 1.3, trail_leds: 5, trail: 0.35, seed: 8 };
 function blades(t, p) {
-  const G = geo(p), out = blank([0, 0, 0]), C = [0, 0, ZTOP / 2];
+  const G = geo(p), out = blank(p, [0, 0, 0]), C = [0, 0, ZTOP / 2];
   for (let k = Math.floor((t - p.cross_s) / p.every_s) - 1; k <= Math.floor(t / p.every_s); k++) {
     const r = Random(p.seed * 17 + k), age = t - k * p.every_s;
     if (age < 0 || age > p.cross_s + 1.5) continue;
@@ -31,5 +31,4 @@ export default {
   id: 'blades',
   defaults: BLADES,
   colors: blades,
-  second: onSecond,
 };

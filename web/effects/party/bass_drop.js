@@ -1,6 +1,6 @@
 import { TAU, mod, clamp, smooth, lerp3, dist3 } from '../lib/math.js';
 import { Random } from '../lib/random.js';
-import { ZTOP, geo, onSecond, onSurface } from '../lib/tree.js';
+import { ZTOP, geo, onSurface } from '../lib/tree.js';
 import { blank, settle, paintBy, addTo } from '../lib/light.js';
 import { beatAt } from '../lib/time.js';
 
@@ -20,7 +20,7 @@ function bassDrop(t, p) {
       return px;
     });
   }
-  const out = blank([3, 0, 8]);
+  const out = blank(p, [3, 0, 8]);
   if (b < 16) return settle(out);
   for (let j = Math.max(16, Math.floor(b) - 3); j <= Math.floor(b); j++) {
     const age = b - j, first = j === 16, r = Random(p.seed * 1000 + round * 64 + j);
@@ -41,5 +41,4 @@ export default {
   mood: 'party',
   defaults: BASSDROP,
   colors: bassDrop,
-  second: onSecond,
 };

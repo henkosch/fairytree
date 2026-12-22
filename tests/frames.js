@@ -7,7 +7,9 @@
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { drawer, useTree } from '../web/effects/draw.js';
 import { EFFECTS } from '../web/effects/index.js';
+import livingRoom from '../web/trees/living_room.js';
 
 export const FILE = path.join(import.meta.dirname, 'frames.json');
 /** The scan pattern follows the clock, so it has no fixed frames. */
@@ -15,10 +17,11 @@ export const measured = EFFECTS.filter(e => e.id !== 'scan');
 
 /** One fingerprint per string: two seconds of every frame, then a minute in steps. */
 export function fingerprints(e) {
-  return [1, 2].map(string => {
-    const p = string === 2 && e.second ? e.second(e.defaults) : e.defaults, hash = createHash('sha256');
-    for (let k = 0; k < 60; k++) hash.update(Uint8Array.from(e.colors(k / 30, p).flat()));
-    for (let t = 2; t < 62; t += 0.77) hash.update(Uint8Array.from(e.colors(t, p).flat()));
+  useTree(livingRoom);
+  return livingRoom.strings.map((_, k) => {
+    const draw = drawer(e, {}, k + 1), hash = createHash('sha256');
+    for (let f = 0; f < 60; f++) hash.update(Uint8Array.from(draw(f / 30).flat()));
+    for (let t = 2; t < 62; t += 0.77) hash.update(Uint8Array.from(draw(t).flat()));
     return hash.digest('hex').slice(0, 16);
   });
 }

@@ -1,5 +1,4 @@
 import { TAU } from '../lib/math.js';
-import { onSecond } from '../lib/tree.js';
 import { paintBy, addTo } from '../lib/light.js';
 import { alive } from '../lib/time.js';
 
@@ -20,5 +19,4 @@ export default {
   mood: 'calm',
   defaults: VELVET,
   colors: velvet,
-  second: onSecond,
 };

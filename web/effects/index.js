@@ -1,10 +1,10 @@
 /* All effects, in the order the pages list them. A new effect is a file in one
  * of the folders and a line here.
  *
- * Every effect: { id, title, text, story, mood, defaults, colors, second }.
- * colors(t, p) takes the seconds since the effect started and its parameters,
- * and returns 200 [r, g, b] triples, 0..255. second(p), if given, makes the
- * parameters of the second string.
+ * Every effect: { id, mood, defaults, colors, forString }. colors(t, p) takes
+ * the seconds since the effect started and its parameters, and returns one
+ * [r, g, b], 0..255, for every LED of string p.string. forString(p, n), if
+ * given, makes the parameters of string n. More in docs/architecture.md.
  */
 // Quiet background lights
 import moonCandle from './calm/moon_candle.js';

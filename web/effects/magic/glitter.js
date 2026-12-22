@@ -1,6 +1,6 @@
 import { TAU, clamp, smooth, tilted, dot3, dist3 } from '../lib/math.js';
 import { Random, h01, noise, fbm3 } from '../lib/random.js';
-import { ZTOP, geo, onSecond, REACH, bulbId } from '../lib/tree.js';
+import { ZTOP, geo, REACH, bulbId } from '../lib/tree.js';
 import { settle, glints } from '../lib/light.js';
 import { happenings } from '../lib/time.js';
 
@@ -48,10 +48,8 @@ export default [{
   id: 'glitter',
   defaults: GLITTER,
   colors: glitter,
-  second: onSecond,
 }, {
   id: 'glitter_wave',
   defaults: GLITTER_WAVE,
   colors: glitterWave,
-  second: onSecond,
 }];

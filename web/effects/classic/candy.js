@@ -1,5 +1,5 @@
-import { TAU, N, mod, rgb, smooth, dist3 } from '../lib/math.js';
-import { geo, onSecond, heightOf } from '../lib/tree.js';
+import { TAU, mod, rgb, smooth, dist3 } from '../lib/math.js';
+import { geo, heightOf, wire } from '../lib/tree.js';
 import { settle } from '../lib/light.js';
 import { happenings } from '../lib/time.js';
 
@@ -9,16 +9,15 @@ PALETTE.forEach((c, i) => { CANDY['stripe_' + (i + 1)] = c; });
 function candy(t, p) {
   const pal = PALETTE.map((_, i) => p['stripe_' + (i + 1)]);
   const [ribbon, sway, shine] = ['ribbon_s', 'sway_s', 'shine_s'].map(k => TAU * t / p[k]);
-  const out = [];
-  for (let i = 0; i < N; i++) {
-    const x = i * TAU / N;
+  const { step } = wire(p);
+  return geo(p).map((_, i) => {
+    const x = i * step * TAU / 200;
     const pp = 8 * (5 * x - ribbon + 0.62 * Math.sin(sway + 2 * x)) / TAU;
     const j = Math.floor(pp), w = smooth(pp - j);
     const satin = 0.53 + 0.47 * (0.5 + 0.5 * Math.cos(8 * x + shine)) ** 2;
     const a = pal[mod(j, 8)], b = pal[mod(j + 1, 8)];
-    out.push(rgb(...[0, 1, 2].map(k => satin * ((1 - w) * a[k] + w * b[k]))));
-  }
-  return out;
+    return rgb(...[0, 1, 2].map(k => satin * ((1 - w) * a[k] + w * b[k])));
+  });
 }
 
 // Peppermint ribbons wound round the tree like a candy cane.
@@ -59,10 +58,8 @@ export default [{
   id: 'candy_waltz_3d',
   defaults: CANDY,
   colors: candy3d,
-  second: onSecond,
 }, {
   id: 'candy_wave',
   defaults: CANDY_WAVE,
   colors: candyWave,
-  second: onSecond,
 }];

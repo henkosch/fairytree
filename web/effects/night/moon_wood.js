@@ -1,6 +1,6 @@
 import { TAU, clamp, smooth } from '../lib/math.js';
 import { Random, h01 } from '../lib/random.js';
-import { ZTOP, geo, onSecond, onSurface, bulbId } from '../lib/tree.js';
+import { ZTOP, geo, onSurface, bulbId } from '../lib/tree.js';
 import { glow, addTo } from '../lib/light.js';
 import { dimmed, awake, slow } from '../lib/dim.js';
 
@@ -29,5 +29,4 @@ export default {
   mood: 'night',
   defaults: MOONWOOD,
   colors: moonWood,
-  second: onSecond,
 };

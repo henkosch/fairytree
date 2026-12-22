@@ -1,6 +1,5 @@
 import { clamp, smooth } from '../lib/math.js';
 import { noise3 } from '../lib/random.js';
-import { onSecond } from '../lib/tree.js';
 import { addTo } from '../lib/light.js';
 import { awake, slow, glimmer, byNight } from '../lib/dim.js';
 
@@ -21,5 +20,4 @@ export default {
   mood: 'night',
   defaults: EMBERS,
   colors: embers,
-  second: onSecond,
 };

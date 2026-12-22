@@ -1,6 +1,6 @@
-import { N, TAU, clamp, smooth, lerp3, turnBy, dist3 } from '../lib/math.js';
+import { TAU, clamp, smooth, lerp3, turnBy, dist3 } from '../lib/math.js';
 import { Random, h01, noise } from '../lib/random.js';
-import { ZTOP, geo, onSecond, radiusAt, onSurface } from '../lib/tree.js';
+import { ZTOP, geo, bulbId, radiusAt, onSurface } from '../lib/tree.js';
 import { settle, blink } from '../lib/light.js';
 
 // A sea glowing in the dark, like plankton at night. Every bulb breathes
@@ -11,7 +11,7 @@ import { settle, blink } from '../lib/light.js';
 // its bell pulsing, sparkling tentacles trailing.
 const SEA = { calm: [0, 22, 85], teal: [0, 75, 85], spark: [90, 230, 255], white: [225, 245, 255], wave_s: 5, reach_leds: 12, speed_leds: 7, glint_s: 6, jelly: [170, 40, 255], jelly_every_s: 28, seed: 61 };
 function sea(t, p) {
-  const G = geo(p), first = p.string === 2 ? N : 0;
+  const G = geo(p), first = bulbId(p, 0);
   const out = G.map(([, a, , , z], i) => {
     const id = first + i, s = p.seed * 1000 + id * 5;
     // Breathing: each bulb its own slow pace and shade, a swell rolling up.
@@ -82,5 +82,4 @@ export default {
   id: 'sea',
   defaults: SEA,
   colors: sea,
-  second: onSecond,
 };

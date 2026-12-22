@@ -1,6 +1,6 @@
 import { TAU, ramp, dist3 } from '../lib/math.js';
 import { Random, h01, noise, fbm3 } from '../lib/random.js';
-import { ZTOP, geo, onSecond, onSurface, REACH } from '../lib/tree.js';
+import { ZTOP, geo, onSurface, REACH } from '../lib/tree.js';
 import { glow, settle } from '../lib/light.js';
 import { happenings } from '../lib/time.js';
 
@@ -56,10 +56,8 @@ export default [{
   id: 'blaze',
   defaults: BLAZE,
   colors: blaze,
-  second: onSecond,
 }, {
   id: 'blaze_gusty',
   defaults: BLAZE_GUSTY,
   colors: blazeGusty,
-  second: onSecond,
 }];

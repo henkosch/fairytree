@@ -8,21 +8,20 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { N } from '../web/effects/lib/math.js';
 import { Random } from '../web/effects/lib/random.js';
-import { spiral as tree, spiral2 as tree2 } from '../web/effects/lib/tree.js';
 import { scanLit } from '../web/effects/tools/scan.js';
 import { decode, FFMPEG } from './decode.js';
-import { solve, project, rotation } from './solve.js';
+import { GUESS, solve, project, rotation } from './solve.js';
 
+const N = 200, PITCH = Math.max(...GUESS.map(p => p[2])) / 7.4;
 const W = 540, H = 960, FPS = 30, SECONDS = 14;
 const dir = process.argv[2] || fs.mkdtempSync(path.join(os.tmpdir(), 'treescan-'));
 const r = Random(4242);
 
 // The "real" tree: each turn twisted and squashed differently, the second
 // string not exactly half a turn up, and some jitter.
-const truth = tree.concat(tree2).map(([, a, x, y, z], id) => {
-  const turn = Math.floor(z / 3), second = id >= N;
+const truth = GUESS.map(([x, y, z], id) => {
+  const a = Math.atan2(y, x), turn = Math.floor(z / PITCH), second = id >= N;
   const twist = 0.35 * Math.sin(turn * 1.7 + (second ? 0.9 : 0)) + (second ? 0.5 : 0);
   const R = Math.hypot(x, y) * (1 + 0.12 * Math.sin(turn * 2.3)) + r.uniform(-0.3, 0.3);
   return [R * Math.cos(a + twist), R * Math.sin(a + twist), z + (second ? -0.4 : 0) + r.uniform(-0.3, 0.3)];
@@ -109,8 +108,7 @@ function align(A, B) {
   const report = (label, ids) => {
     const A = align(ids.map(i => X[i]), ids.map(i => truth[i]));
     const errs = A.map((p, k) => Math.hypot(p[0] - truth[ids[k]][0], p[1] - truth[ids[k]][1], p[2] - truth[ids[k]][2])).sort((a, b) => a - b);
-    const prior = tree.concat(tree2).map(L => [L[2], L[3], L[4]]);
-    const P = align(ids.map(i => prior[i]), ids.map(i => truth[i]));
+    const P = align(ids.map(i => GUESS[i]), ids.map(i => truth[i]));
     const perrs = P.map((p, k) => Math.hypot(p[0] - truth[ids[k]][0], p[1] - truth[ids[k]][1], p[2] - truth[ids[k]][2])).sort((a, b) => a - b);
     const q = (e, f) => e[Math.floor(f * (e.length - 1))].toFixed(2);
     console.log(`${label.padEnd(22)} ${String(ids.length).padStart(3)} LEDs  error median ${q(errs, 0.5)}  90% ${q(errs, 0.9)}  (spiral map: ${q(perrs, 0.5)} / ${q(perrs, 0.9)})`);

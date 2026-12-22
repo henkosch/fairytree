@@ -1,13 +1,13 @@
-import { TAU, N, mod, clamp, smooth, lerp3 } from '../lib/math.js';
+import { TAU, mod, clamp, smooth, lerp3 } from '../lib/math.js';
 import { Random, noise } from '../lib/random.js';
-import { ZTOP, geo, onSecond, onSurface } from '../lib/tree.js';
+import { ZTOP, geo, onSurface } from '../lib/tree.js';
 import { blank, glow, settle } from '../lib/light.js';
 
 // A fairy spirals up the tree trailing glitter, lights the star at the top
 // with a shower of gold dust, then spirals back down.
 const FAIRY = { climb_s: 18, turns: 4.5, core: [255, 235, 170], gold: [255, 160, 30], rose: [255, 40, 140], violet: [120, 30, 255], trail_s: 2.2, dust: 30, seed: 77 };
 function fairy(t, p) {
-  const G = geo(p), out = blank([0, 0, 0]);
+  const G = geo(p), out = blank(p, [0, 0, 0]);
   const where = s => {
     const u = mod(s, p.climb_s) / p.climb_s;
     const z = (ZTOP + 0.5) * (0.5 - 0.5 * Math.cos(TAU * u)) + 0.8 * Math.sin(9 * TAU * u);
@@ -28,7 +28,7 @@ function fairy(t, p) {
     const fade = (1 - ts / 4) ** 2;
     glow(out, G, [0, 0, ZTOP + 1], 2.2, [255, 230, 160], 2 * Math.exp(-1.5 * ts));
     const ring = ZTOP + 1 - 9 * ts;
-    for (let i = 0; i < N; i++) {
+    for (let i = 0; i < G.length; i++) {
       const w = fade * Math.exp(-0.5 * ((G[i][4] - ring) / 1.2) ** 2);
       for (let c = 0; c < 3; c++) out[i][c] += p.gold[c] * 0.8 * w;
     }
@@ -45,5 +45,4 @@ export default {
   id: 'fairy',
   defaults: FAIRY,
   colors: fairy,
-  second: onSecond,
 };

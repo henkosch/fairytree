@@ -1,6 +1,6 @@
 import { TAU, clamp } from '../lib/math.js';
 import { Random, noise3 } from '../lib/random.js';
-import { ZTOP, geo, onSecond, onSurface } from '../lib/tree.js';
+import { ZTOP, geo, onSurface } from '../lib/tree.js';
 import { glow, settle } from '../lib/light.js';
 
 // A thunderstorm: dark clouds drift over the tree, and now and then a
@@ -46,5 +46,4 @@ export default {
   id: 'storm',
   defaults: STORM,
   colors: storm,
-  second: onSecond,
 };

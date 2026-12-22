@@ -1,6 +1,6 @@
-import { N, TAU, mod } from '../lib/math.js';
+import { TAU, mod } from '../lib/math.js';
 import { Random } from '../lib/random.js';
-import { tree, geo, onSecond } from '../lib/tree.js';
+import { landmarks, geo, likeFirst, wide } from '../lib/tree.js';
 import { finish, flash } from '../lib/light.js';
 
 // Fireflies that wander on the tree's surface, then fall into step.
@@ -11,37 +11,39 @@ const FIREFLIES = {
   sync_every_s: 26.0, sync_beats: 4, sync_beat_s: 1.35, sync_speed: 16.0,
 };
 const swarmCache = new Map();
-function swarm(p) {
-  const key = [p.count, p.seed, p.period_min_s, p.period_max_s, p.wander_min_s, p.wander_max_s].join();
+/** Each one's home is one of `homes` LEDs. */
+function swarm(p, homes) {
+  const key = [homes, p.count, p.seed, p.period_min_s, p.period_max_s, p.wander_min_s, p.wander_max_s].join();
   if (!swarmCache.has(key)) {
     const r = Random(p.seed), flies = [];
     for (let i = 0; i < p.count; i++)
-      flies.push([Math.floor((i + r.random()) * N / p.count), r.uniform(p.period_min_s, p.period_max_s), r.random(), r.uniform(0.55, 1),
+      flies.push([Math.floor((i + r.random()) * homes / p.count), r.uniform(p.period_min_s, p.period_max_s), r.random(), r.uniform(0.55, 1),
         [0, 1, 2, 3].map(() => [r.uniform(0.5, 1), TAU / r.uniform(p.wander_min_s, p.wander_max_s), r.uniform(0, TAU)])]);
     swarmCache.set(key, flies);
   }
   return swarmCache.get(key);
 }
-function fireflies(t, p, G = tree) {
+/** They live around the `homes` and light the LEDs at the places G. */
+function fireflies(t, p, G, homes) {
   let sync = 0, origin = null, start = 0;
   if (p.sync_every_s > 0) {
     const cycle = Math.floor(t / p.sync_every_s);
     start = cycle * p.sync_every_s + p.sync_every_s * 0.6;
     const local = t - start, span = p.sync_beats * p.sync_beat_s;
     if (local > -2 && local < span + 2) {
-      origin = tree[Random(p.seed * 31 + cycle).randrange(N)];
+      origin = homes[Random(p.seed * 31 + cycle).randrange(homes.length)];
       sync = Math.min(1, (local + 2) / 2, (span + 2 - local) / 2);
     }
   }
   const out = [];
-  for (let i = 0; i < N; i++) {
+  for (let i = 0; i < G.length; i++) {
     const g = (0.5 + 0.5 * Math.sin(0.21 * t + i * 0.09)) ** 2;
     out.push([0, 1, 2].map(k => p.night[k] + p.grass[k] * g));
   }
-  const tail = p.rise_s + p.hold_s + 5 * p.fade_s, reach = 3.2 * p.halo_leds;
-  const coreK = -0.5 / p.core_leds ** 2, haloK = -0.5 / p.halo_leds ** 2;
-  for (const [home, period, phase, bright, w] of swarm(p)) {
-    const [, a0, hx, hy, hz] = tree[home];
+  const tail = p.rise_s + p.hold_s + 5 * p.fade_s, halo = wide(p.halo_leds), reach = 3.2 * halo;
+  const coreK = -0.5 / wide(p.core_leds) ** 2, haloK = -0.5 / halo ** 2;
+  for (const [home, period, phase, bright, w] of swarm(p, homes.length)) {
+    const [, a0, hx, hy, hz] = homes[home];
     const radius = Math.max(2, Math.hypot(hx, hy));
     const a = a0 + p.wander_leds * (w[0][0] * Math.sin(w[0][1] * t + w[0][2]) + w[1][0] * Math.sin(w[1][1] * t + w[1][2])) / 1.5 / radius;
     const x = radius * Math.cos(a), y = radius * Math.sin(a);
@@ -60,7 +62,7 @@ function fireflies(t, p, G = tree) {
     // Hot yellow-green at the peak, cooling to amber as it fades.
     const heat = power ** 0.6;
     const core = [0, 1, 2].map(k => p.glow[k] * heat + p.ember[k] * (1 - heat));
-    for (let i = 0; i < N; i++) {
+    for (let i = 0; i < G.length; i++) {
       const L = G[i];
       if (Math.abs(L[4] - z) > reach) continue;
       const d2 = (L[2] - x) ** 2 + (L[3] - y) ** 2 + (L[4] - z) ** 2;
@@ -75,11 +77,10 @@ function fireflies(t, p, G = tree) {
 export default [{
   id: 'fireflies',
   defaults: FIREFLIES,
-  colors: fireflies,
-  second: p => ({ ...p, seed: p.seed + 1 }),
+  colors: (t, p) => fireflies(t, p, likeFirst(p), likeFirst(p)),
+  forString: (p, n) => ({ ...p, seed: p.seed + n - 1 }),
 }, {
   id: 'fireflies_3d',
   defaults: { ...FIREFLIES, count: 60 },
-  colors: (t, p) => fireflies(t, p, geo(p)),
-  second: onSecond,
+  colors: (t, p) => fireflies(t, p, geo(p), landmarks),
 }];

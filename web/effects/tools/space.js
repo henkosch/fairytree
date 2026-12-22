@@ -1,5 +1,5 @@
 import { TAU, mod, smooth } from '../lib/math.js';
-import { tree, ZTOP, geo, onSecond } from '../lib/tree.js';
+import { ZTOP, REACH, geo, wide } from '../lib/tree.js';
 import { settle } from '../lib/light.js';
 
 // Shows how true the map is: thin surfaces of light pass through the
@@ -11,8 +11,8 @@ import { settle } from '../lib/light.js';
 const SPACE = { width_leds: 1.0, step_s: 5, level: [0, 200, 255], cross_1: [255, 0, 170], cross_2: [255, 170, 0], beam: [40, 255, 60], ball: [255, 235, 210] };
 function space(t, p) {
   const G = geo(p), step = Math.floor(t / p.step_s), u = mod(t, p.step_s) / p.step_s;
-  const reach = Math.max(...tree.map(L => Math.hypot(L[2], L[3]))) + 1, mid = ZTOP / 2;
-  const ease = smooth(u), w = p.width_leds;
+  const reach = REACH + 1, mid = ZTOP / 2;
+  const ease = smooth(u), w = wide(p.width_leds);
   const band = d => Math.exp(-0.5 * (d / w) ** 2);
   return settle(G.map(([, , x, y, z]) => {
     let tint, v;
@@ -36,5 +36,4 @@ export default {
   id: 'space',
   defaults: SPACE,
   colors: space,
-  second: onSecond,
 };

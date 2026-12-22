@@ -1,27 +1,28 @@
-import { N, smooth, dist2 } from '../lib/math.js';
+import { smooth, dist2 } from '../lib/math.js';
 import { Random, h01 } from '../lib/random.js';
-import { geo, onSecond } from '../lib/tree.js';
+import { geo, onNewTree } from '../lib/tree.js';
 import { settle } from '../lib/light.js';
 
 // Frost creeps over the tree from a few seeds, sparkling as it freezes,
 // then shatters in a wave and glitters away.
 const FROST = { cycle_s: 23, grow_s: 13, hold_s: 5, seeds: 3, ice: [30, 90, 255], front: [200, 230, 255], night: [0, 0, 3], seed: 51 };
 const frostCache = new Map();
+onNewTree(() => frostCache.clear());
 function frostPlan(G, p, cycle) {
   const key = [p.seed, p.seeds, p.grow_s, p.string, cycle].join();
   let plan = frostCache.get(key);
   if (plan) return plan;
   const r = Random(p.seed * 1000 + cycle);
-  const seeds = Array.from({ length: p.seeds }, () => r.randrange(N));
+  const seeds = Array.from({ length: p.seeds }, () => r.randrange(G.length));
   // Each LED freezes when the nearest seed's frost arrives; the uneven
   // pace gives the front its ragged, feathery edge.
   let at = G.map((L, i) => Math.min(...seeds.map(s => Math.sqrt(dist2(L, G[s])))) * (1 + 0.6 * h01(cycle * 7919 + i)));
-  const last = Math.max(...at);
+  const last = Math.max(...at) || 1;
   at = at.map(v => v / last * p.grow_s);
-  const origin = G[r.randrange(N)];
+  const origin = G[r.randrange(G.length)];
   const shatter = G.map(L => p.grow_s + p.hold_s + Math.sqrt(dist2(L, origin)) / 18);
   plan = { at, shatter };
-  if (frostCache.size > 8) frostCache.clear();
+  if (frostCache.size > 100) frostCache.clear();
   frostCache.set(key, plan);
   return plan;
 }
@@ -52,5 +53,4 @@ export default {
   id: 'frost',
   defaults: FROST,
   colors: frost,
-  second: onSecond,
 };

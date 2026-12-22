@@ -1,7 +1,7 @@
-import { TAU, N, clamp, smooth, lerp3, dist3 } from '../lib/math.js';
+import { TAU, clamp, smooth, lerp3, dist2 } from '../lib/math.js';
 import { Random, noise3, fbm3 } from '../lib/random.js';
-import { tree, tree2, geo, onSecond, bulbId } from '../lib/tree.js';
-import { settle, addTo } from '../lib/light.js';
+import { allLeds, geo, bulbId } from '../lib/tree.js';
+import { settle, addTo, tintTo } from '../lib/light.js';
 import { alive } from '../lib/time.js';
 
 // Mist drifts sideways through a dark fir wood; red berries glow up in it.
@@ -17,11 +17,12 @@ function pineMist(t, p) {
   });
   for (let k = 0; k < p.berries; k++) {
     const s = t / p.berry_s + k / p.berries, gen = Math.floor(s), r = Random(p.seed * 61 + k * 100 + gen);
-    const at = [...tree, ...tree2][r.randrange(2 * N)];
-const w0 = Math.sin(Math.PI * (s - gen)) ** 2;
+    const at = allLeds[r.randrange(allLeds.length)];
+    const w0 = Math.sin(Math.PI * (s - gen)) ** 2;
     G.forEach((L, i) => {
-      const w = w0 * Math.exp(-0.5 * dist3(L, at.slice(2)) ** 2 / 0.6);
-      if (w > 0.002) for (let c = 0; c < 3; c++) out[i][c] += (p.berry[c] - out[i][c]) * w;
+      if (Math.abs(L[4] - at[4]) > 3) return;
+      const w = w0 * Math.exp(-0.5 * dist2(L, at) / 0.6);
+      if (w > 0.002) tintTo(out[i], p.berry, w);
     });
   }
   return settle(out);
@@ -32,5 +33,4 @@ export default {
   mood: 'calm',
   defaults: PINEMIST,
   colors: pineMist,
-  second: onSecond,
 };

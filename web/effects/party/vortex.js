@@ -1,5 +1,5 @@
 import { TAU, clamp, smooth, lerp3, dist3 } from '../lib/math.js';
-import { ZTOP, geo, onSecond, bulbId } from '../lib/tree.js';
+import { ZTOP, geo, bulbId } from '../lib/tree.js';
 import { settle, glints, paintBy, addTo } from '../lib/light.js';
 
 // A whirlwind winds itself tighter and faster, is sucked up into the tip,
@@ -37,5 +37,4 @@ export default {
   mood: 'party',
   defaults: VORTEX,
   colors: vortex,
-  second: onSecond,
 };

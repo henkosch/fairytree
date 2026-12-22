@@ -1,6 +1,6 @@
 import { TAU, tilted, dot3 } from '../lib/math.js';
 import { Random, h01, noise, fbm3 } from '../lib/random.js';
-import { ZTOP, geo, onSecond, onSurface, bulbId } from '../lib/tree.js';
+import { ZTOP, geo, onSurface, bulbId } from '../lib/tree.js';
 import { glow, settle } from '../lib/light.js';
 
 // A clear winter night: every bulb a star with its own colour, brightness
@@ -33,5 +33,4 @@ export default {
   id: 'night',
   defaults: NIGHT,
   colors: night,
-  second: onSecond,
 };
