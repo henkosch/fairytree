@@ -23,7 +23,7 @@ export function open(box, { connection, page, t }) {
     input.focus(); input.select();
   }
   function list() {
-    const state = page.state(), add = button(t('groups.new'), () => ask(add, '', async name => { chosen = (await keep(connection.saveGroup({ name })) ?? null; draw(); }));
+    const state = page.state(), add = button(t('groups.new'), () => ask(add, '', async name => { chosen = await keep(connection.saveGroup({ name })) ?? null; draw(); }));
     box.replaceChildren(el('p', { className: 'lead' }, t('groups.what')), el('div', { className: 'rows' }, ...groups().map(g => {
       const count = g.shows.filter(id => find(id)).length;
       return el('button', { type: 'button', className: 'item', onclick: () => { chosen = g.id; draw(); } },

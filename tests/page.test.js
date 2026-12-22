@@ -4,6 +4,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 import { find, setOwn, shows } from '../web/app/catalogue.js';
+import * as i18n from '../web/app/i18n.js';
+import * as panels from '../web/app/panels.js';
 import { atTempo, fromLink, limits, tempo, tidy, toLink } from '../web/app/settings.js';
 import { fit, growFir } from '../web/app/tree3d/fir.js';
 import { LIGHTS, createLight } from '../web/app/tree3d/light.js';
@@ -30,6 +32,16 @@ test('a profile is its effect with other settings, also after the effect has cha
   // Tuned back to what the effect has: that is a change to the profile.
   assert.deepEqual(tidy({ turns: effect.defaults.turns }, effect.defaults, { ...effect.defaults, ...params }), { turns: effect.defaults.turns });
   setOwn({});
+});
+
+test('every tool of the menu loads, and has its texts', async () => {
+  globalThis.matchMedia = () => ({ matches: false, addEventListener() {} });
+  const all = Object.fromEntries(['tree', 'setup', 'scan', 'timetable', 'clips'].map(ability => [ability, true])), offered = panels.offered(all);
+  assert.deepEqual(offered.map(p => p.id).sort(), fs.readdirSync(path.join(WEB, 'app', 'panels')).map(f => f.replace('.js', '')).sort());
+  for (const p of offered) {
+    const { title, open } = await panels.load(p, i18n.need);
+    assert.ok(i18n.has(title) && typeof open === 'function', p.id);
+  }
 });
 
 test('the page asks no other machine for anything', () => {

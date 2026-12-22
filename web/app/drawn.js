@@ -56,8 +56,8 @@ function draw(canvas, draws, t) {
 }
 
 /** A small picture of a show that does not move, for lists: the still of its video, or drawn. */
-export function thumb({ id, effect, params }) {
-  if (id === effect.id) return Object.assign(document.createElement('img'), { src: `clips/${id}.jpg`, alt: '', loading: 'lazy', className: 'thumb', onerror() { this.style.visibility = 'hidden'; } });
+export function thumb({ id, effect, params, name }) {
+  if (!name) return Object.assign(document.createElement('img'), { src: `clips/${id}.jpg`, alt: '', loading: 'lazy', className: 'thumb', onerror() { this.style.visibility = 'hidden'; } });
   const canvas = Object.assign(document.createElement('canvas'), { width: W, height: H, className: 'thumb' });
   draw(canvas, strings().map((_, s) => drawer(effect, params, s + 1)), 5);
   return canvas;

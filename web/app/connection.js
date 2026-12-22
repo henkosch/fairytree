@@ -97,10 +97,11 @@ function onServer(first) {
     sending = false;
     if (waiting && answers) setTimeout(send, 100);
   }
-  /** Any other change. Resolves to the server's answer. */
+  /** Any other change. Resolves to the server's answer. That counts as the
+   * newest: a question asked after it may have overtaken it on the way. */
   async function change(path, body) {
-    const number = ++asked, at = turn;
-    try { const answer = await ask(path, body); take(answer, number, at); return answer.body; } catch (e) { if (!e.refused) silent(); throw e; }
+    const at = turn;
+    try { const answer = await ask(path, body); take(answer, ++asked, at); return answer.body; } catch (e) { if (!e.refused) silent(); throw e; }
   }
   /** Saving goes by what the tree shows: a choice still on its way comes first. */
   async function save(path, body) { await chosen?.catch(() => {}); return (await change(path, body)).saved; }

@@ -4,7 +4,7 @@ import test from 'node:test';
 
 const stored = new Map();
 globalThis.localStorage = { getItem: k => stored.get(k) ?? null, setItem: (k, v) => stored.set(k, v) };
-globalThis.document = { hidden: false, addEventListener() {} };
+globalThis.document = { hidden: false, addEventListener(what, then) { this.look = then; } };
 const { connect } = await import('../web/app/connection.js');
 const { find, shows } = await import('../web/app/catalogue.js');
 
@@ -100,7 +100,8 @@ function madeUp() {
     server.asked.push(`${method} ${path.slice(4)}${body ? ' ' + body : ''}`);
     // It does what it is told when it is asked; only the answer takes its time.
     if (path === 'api/show') { const { id, params } = JSON.parse(body); if (id !== server.state.show.id) server.state.shown_s = 0; server.state.show = { id, params }; }
-    const said = JSON.stringify(server.state), { status } = server;
+    if (path === 'api/favourite' && server.stars) server.state.favourites = [JSON.parse(body).id];
+    const said = path === 'api/state' && server.stars && server.slow ? JSON.stringify({ ...server.state, favourites: [] }) : JSON.stringify(server.state), { status } = server;
     if (server.slow) await new Promise(go => server.open.push(go));
     return { ok: status === 200, status, json: async () => JSON.parse(said) };
   };
@@ -182,6 +183,18 @@ test('a profile is saved after the choice that is still on its way', async () =>
   assert.ok(!server.asked.some(a => a.includes('profile')));
   server.slow = false; server.open[0]();
   assert.equal(await saved, 'p-1');
+  leave();
+});
+
+test('what was changed is known at once, also if a question overtook it', async () => {
+  arrive(); const server = madeUp(), { connection, heard } = await joined(server);
+  server.stars = server.slow = true;
+  const star = connection.favourite('sea', true);
+  document.hidden = false; globalThis.document.look();        // the page asks again
+  await until(() => server.open.length === 2);
+  server.state.favourites = []; server.open[1](); await soon();
+  server.slow = false; server.open[0](); await star;
+  assert.deepEqual(heard.at(-1).favourites, ['sea']);
   leave();
 });
 

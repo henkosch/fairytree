@@ -99,7 +99,7 @@ h1{font-size:21px}
 #rotate[aria-checked=true] i,.toggle[aria-checked=true] i{background:var(--accent-deep);border-color:var(--accent)}
 #rotate[aria-checked=true] i::after,.toggle[aria-checked=true] i::after{transform:translateX(18px);background:#fff}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(160px,45%),1fr));gap:12px}
-.card{position:relative;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;content-visibility:auto;contain-intrinsic-size:auto 420px}
+.card{overflow-wrap:anywhere;hyphens:auto;position:relative;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;content-visibility:auto;contain-intrinsic-size:auto 420px}
 .pick{border:0;background:none;padding:0;display:block;width:100%;text-align:left}
 .pick:focus-visible{outline-offset:-3px;border-radius:var(--radius)}
 .shot{position:relative;display:block;aspect-ratio:3/4;background:radial-gradient(circle at 50% 60%,#26352b,#080c0a)}
