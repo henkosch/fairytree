@@ -1,0 +1,88 @@
+# What the server answers
+
+The requests and the state. The phone scan has [a page of its own](scan.md).
+
+Bodies and answers are JSON (a body needs `Content-Type: application/json` and at most 100 kB); a refused request answers with a 4xx status and `{ error }`. Who may ask at all: [security.md](../security.md). With a password set, whoever has not signed in gets 401, and the sign-in page instead of the page.
+
+| Request | Body | Answer |
+|---|---|---|
+| `GET /api/state` | | the state, below |
+| `GET /api/layout` | | the layout the tree is played on: the stored one with a place for every string, or one made for the strings there are. `null`: the living-room tree |
+| `POST /api/show` | `{ id, params, go_on }` | the state. With `go_on` a group that takes turns goes on after a full turn, also one of the timetable, which otherwise waits for its next slot when somebody chooses. `params` holds only what differs from the effect's own, and may be left out. What the effect does not have is left out, and numbers are kept within their range. The same `id` again changes the parameters where the effect is now, without starting it over: that is tuning. `{ id: null }` turns the lights off. An unknown `id` is refused with 400, and with 403 and `flashing` what flashes when that is not wanted |
+| `POST /api/lights` | `{ on, brightness, flashing }`, any of them | the state. `on` brings back what was on. `brightness` is a whole number from 5 to 100. `flashing: false`: nothing that flashes is played, whoever asks |
+| `POST /api/favourite` | `{ id, on, group }` | the state. Puts a show into a group or takes it out; without `group`: the favourites |
+| `POST /api/rotate` | `{ on, group }` | the state. On: every 2-3 minutes another show of the group, never one of the last few |
+| `POST /api/next` | | the state. The next one of the group that takes turns, at once and with a full turn; if none does, nothing happens |
+| `POST /api/group` | `{ id, name, shows }` | the state, and `saved`: its id. Without `id` a new group; otherwise what is given is changed |
+| `POST /api/profile` | `{ id, name, effect, params }` | the state, and `saved`: its id. Without `id` a new profile; otherwise what is given is changed. `params` counts from the effect's own settings. If the tree shows just this, it goes on as the profile |
+| `POST /api/recipe` | `{ id, name, mood, layers }` | the state, and `saved`: its id. Without the `id` of an own recipe it is a new one. If the tree shows just these layers, it goes on as the recipe. 400 if `checkRecipe` refuses it |
+| `POST /api/remove` | `{ id }` | the state. Removes a profile or recipe, also from all groups, or a group. A removed profile that plays goes on as its effect with the same settings, a recipe as `r-new` |
+| `POST /api/timetable` | `{ on, slots, slot, remove, follow, copy }`, any of them | the state. `copy`: the slots of the tree with that id. `slot` adds one, or changes the one with its `id`; `remove` is the `id` of one to take away; `slots` replaces them all, so it is only for the first ones. The slot of this moment starts at once if it is another one now. `follow: true`: back to the timetable |
+| `POST /api/clip?id=...` | the recorded video, webm or mp4, at most 50 MB; what comes after 20 s is left out | `{ ok: true }`; 415 if it is neither, 501 without ffmpeg. The clip of a profile goes when the profile gets other settings. The clip of a profile or recipe is at `own-clips/ID.mp4` and `own-clips/ID.jpg`, relative to the page. Clips of the built-in effects go to `web/clips`, and only if the server was started with `--film` (`npm run clips`) |
+| `POST /api/tree` | `{ id, name, sample }` | the state, and `saved`: its id. Without `id` a new tree, otherwise another name. `sample` (the shape of `screen.js`): it begins as a copy of that sample tree; 409 if there are strings on it, or if it was measured. 409 also if there are ten trees |
+| `POST /api/look` | `{ fir, baubles, table, height, width }`, any of them | the state. How the tree looks in everybody's picture (`web/trees/look.js`). Numbers are kept within their range, the rest is left out; 400 if nothing is left |
+| `POST /api/tree/remove` | `{ id }` | the state of the first tree. The lights get their own mode back; the folder stays. The first tree cannot be removed |
+| `POST /api/password` | `{ password }`, or `null` for none | the state. Signs out everybody but who asked |
+| `POST /api/sign-out` | | `{ ok: true }` |
+| `GET /api/setup` | | `{ revision, strings, drivers, wound, measured, unmeasured }`: the entries of `strings.json` (empty before the first setup), the drivers with their `settings` and `help`, the answers about the winding or `null`, whether the layout was measured, and which strings (from 0) were not |
+| `POST /api/setup` | `{ revision, strings, wound, anew }` | the same. Puts the strings on the tree at once. With `wound` the layout is made anew from it, without it every string keeps its points. `{ error: 'string', string, key, reason }`: string number `string` (from 0) cannot be used, because of its setting `key`, or `twice`, or `elsewhere`: it is on `tree`, and `move: true` in the entry takes it from there. 409 with `now`: the strings or the layout have changed since that `revision`; `now` is what there is. A measured layout is only replaced with `anew: true`, otherwise 409 `measured` |
+| `POST /api/setup/search` | `{}` or `{ address }` | `{ found: [{ driver, id, name, address, leds }], port_taken }`, with `tree` if another tree has it. `port_taken`: another program on this computer gets the answers |
+| `POST /api/setup/blink` | an entry | `{ ok: true }`. It blinks for four seconds, also if it is not saved yet. 409: it does not answer |
+| `/api/scan/...` | | the phone scan: [scan.md](scan.md) |
+| `POST /api/live/begin` | `{}` | `{ token, leds, lead_s }`: this page may send pictures now. `leds`: how many each string has in the layout; `lead_s`: how long before its time a picture should come. If the one before is still fading out, the answer waits for that. 409: `busy` (another page), `measuring`, `no players` |
+| `POST /api/live/pictures?from=N` | `application/octet-stream`, with the token in the header `Live-Token`: at most 30 pictures, 450 kB; r, g, b of every LED, string after string | `{ due }`: the number of the picture that is due now, with a fraction, below 0 before the first. `from` is the number of the first picture sent, 0 at the beginning; what came before is left out. 429: more than 3 s too early. 403 `flashing`. 410 `over`, with `why`: `chosen`, `lights`, `measuring`, `setup`, `flashing`, `silent`, `stopped`, `long`, or `unknown` |
+| `POST /api/live/stop` | `{ token }` | `{ ok: true }` |
+| `GET /api/log` | | the recent log as plain text, for a bug report: no addresses, no device ids |
+
+```js
+{
+  version: '1.0.0',
+  set_up: true,                  // false: no lights yet, it plays on simulated strings
+  measured: true,                // somebody measured where its LEDs are; such a map is never given up for a sample
+  look: { fir: 'spruce', baubles: true, table: false, height: 1.5, width: 0.46 },      // how the tree looks, as far as somebody said; null: nobody did
+  drawn: '3f2a9c01',             // another one whenever the layout is another one, so the page asks for it
+  show: { id: 'candles', params: {}, since: '2026-12-22T17:00:00.000Z', fade_s: 1 },   // id null: lights off. fade_s: how long it blended in
+  shown_s: 754.2,                // for how long it has been on: the clocks of two devices rarely agree
+  live: false,                   // true: somebody tries code on the tree, and that covers the show
+  brightness: 100, flashing: true,
+  marks: [],                     // effects that flash on this tree only
+  favourites: ['candles', 'aurora'],     // the shows of the first group
+  groups: [{ id: 'favourites', name: '', shows: ['candles', 'aurora'] }],   // no name: one of ours, the page has a text for it
+  profiles: [{ id: 'p-1', name: 'Blue candles', effect: 'candles', params: {}, flashes: false }],
+  effects: [{ id: 'own-snow', file: 'snow.js', version: '3f2a…', titles: { en: 'Snow' }, stories: {}, flashes: false }],
+  broken: [{ file: 'rain.js', line: 12, message: 'drop is not defined' }],     // files in data/effects that cannot be used
+  recipes: [{ id: 'r-1', name: 'My lake', mood: 'calm', layers: [{ block: 'rings', size: 1.5 }], flashes: false }],
+  rotate: true, group: 'favourites',     // whether a group takes turns now, and which
+  next_s: 95,                    // seconds until the next one, or until the timetable's next slot; null when nothing takes turns, or there is no other in the group. The page's connection counts it down between two answers
+  by_timetable: false,           // whether the timetable lets them take turns, and not somebody by hand
+  stopped: null,                 // the show that was taken off because it flashes, for two minutes, until somebody chooses another, or until flashing is allowed again
+  timetable: {                   // null in the browser form
+    on: true,
+    no_time: false,              // the clock is not to be believed yet: the timetable waits
+    slots: [{
+      id: 's-1', days: [1, 2, 3, 4, 5, 6, 7], start: '22:00',    // Monday is 1; local time of the server
+      play: { group: 'g-night' },        // or { show: 'candles' }, or null: lights off
+      every_min: 30,             // how often the group changes; 0: one of it, all the time
+      brightness: 40,
+    }],
+    now: 's-1',                  // the slot of this moment, null if there is none
+    by_hand: false,              // somebody chose something else since it started
+    next: { id: 's-1', start: '22:00', day: 3, in_s: 5400 },
+  },
+  password: false,               // whether one is set
+  tree: '1', trees: [{ id: '1', name: '', strings: 2, leds: 400, real: true, timetable: false }],      // only with several: which one this is about, and all of them. real: it has lights
+  clips: { 'p-abc': 1766422800000 },   // own shows with a video of their own, and when it was made
+  players: true,                 // false: this server only shows pages (--no-players), and strings is empty
+  strings: [{
+    name: 'Lower string',        // '' if it has none; then it is called by its number
+    driver: 'simulated',
+    leds: 200, points: 200,      // LEDs on the string, and in the layout: if they differ, what fits is played
+    ok: true, detail: '',        // ok null: not asked yet. detail: why not, one of the words below
+    playing: true, fps: 30,      // it answers and gets frames; frames a second just now, about 2 while the lights are off
+    late: 0,                     // frames left out because they would have been late, also by a freeze of the computer
+    lost: 0, seen_s: 2,          // questions without an answer, and seconds since the last answer (null: never)
+  }],
+}
+```
+
+`detail` is `no answer`, `port taken` (another program on this computer is using these lights), `another string` (something else answers at its address), `settings` (the driver cannot use what is in `strings.json`), or a driver's own words.

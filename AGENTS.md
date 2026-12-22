@@ -15,7 +15,8 @@ An effect is a pure function: the time goes in, one colour for each LED comes ou
 | `web/effects/recipes/index.js` | effects made of layers, as data |
 | `web/effects/helpers.js` | what `import ... from 'magic-fairy-tree'` gives you |
 | `drivers/` | one file for each kind of lights |
-| `docs/architecture.md` | the map of the code and all contracts |
+| `docs/architecture.md` | the map of the code, on one page |
+| `docs/contracts/` | what the parts have agreed on |
 
 You need Node 22.15 or newer and this repository. Without them you can still write an effect. Give the person the whole code to paste into the effect editor: <https://henkosch.github.io/magic-fairy-tree/>, "My effects", "As code". It runs there at once on a tree in 3D, says on which line a mistake is, and its "Check" tells the numbers explained [below](#check-it-and-look-at-it). Ask them what they see and for these numbers, for you cannot look yourself. From there they save the file for their own tree.
 
@@ -320,7 +321,7 @@ A driver makes other lights understand the program: one file that finds them, se
 
 ## Work on the project
 
-Read [docs/architecture.md](docs/architecture.md) first: the contracts between the parts are in it. If a change breaks one, change the document in the same commit.
+Read [docs/architecture.md](docs/architecture.md) first: it is one page, and leads to the contracts between the parts. If a change breaks one, change the document in the same commit.
 
 - No packages. Node, ES modules, and what the browser has.
 - Simple and readable before clever. Comments say why, in plain English, for somebody who does not know the code.

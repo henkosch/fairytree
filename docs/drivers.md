@@ -16,7 +16,7 @@ A driver is one file. It says how to find the lights, how to send them a picture
 4. With the file in `drivers/`, add a line for it to `tests/drivers.test.js` and run `npm test`. The shared test checks everything the program relies on.
 5. `http://localhost:8765/api/state` tells how the lights are, `http://localhost:8765/api/log` what happened.
 
-The exact contract is in [architecture.md](architecture.md#driver-one-kind-of-lights).
+The exact contract is in [contracts/driver.md](contracts/driver.md).
 
 ## What to measure
 

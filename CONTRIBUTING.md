@@ -25,15 +25,21 @@ All texts of the page are in `web/locales`, a folder for each language. A new la
 
 There is nothing to install: the program uses no packages. With `--no-players` it only shows the page and leaves all lights alone.
 
-- [The map of the code](docs/architecture.md) says what is where, and which agreements the parts keep.
+- [The map of the code](docs/architecture.md) is one page: what runs, what is where, and the words we use. It leads to the agreements between the parts.
 - For new lights: [drivers.md](docs/drivers.md). For new effects, and for an AI that helps you: [AGENTS.md](AGENTS.md).
 - Before larger work open an issue, so that two people do not do the same.
 - Keep it simple and readable. Comments say why, in plain English. No packages, please.
 - `npm test` has to pass. It needs no lights and no internet.
-- If you change a document that has a Hungarian twin (`.hu.md`) and do not speak Hungarian, say so in the pull request, and somebody will help.
+- Documents for people who use the program are in English and Hungarian (`.hu.md`), built alike. If you do not speak Hungarian, say so in the pull request, and somebody will help. What only programmers read is in English.
 - Nothing private belongs into the repository: `npm run privacy` looks for addresses and device ids.
 
 If the page looks different afterwards, `npm run pictures` takes the pictures of the README and the user guide again, and `npm run clips` the videos on the cards.
+
+## Look at an effect without a tree
+
+- `npm run check` measures flicker, movement and speed, on any tree: `npm run check -- --tree 1x50,3x100`.
+- `npm run sheet -- NAME` draws pictures of it into a PNG file.
+- `tests/frames.json` holds fingerprints of what every effect draws on our own tree, so a change that was not meant shows up.
 
 ## Be kind
 

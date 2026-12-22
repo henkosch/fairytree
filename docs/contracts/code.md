@@ -1,0 +1,38 @@
+# Code that somebody types
+
+The effect editor: the closed box its code runs in, its help, and the way of its pictures to the real tree.
+
+## Sandbox: code that runs in the page
+
+The effect editor (`web/app/panels/code.js`) runs code that somebody typed, or got from a stranger. It must not reach the page, its storage, the server or the internet, and no request may bring it to the server. Files: `web/app/sandbox/`.
+
+- `openBox(code, layout, { leds })` in `box.js` opens `frame.html` in a frame with `sandbox="allow-scripts"`: it belongs to no website. Its own policy (`default-src 'none'`, only scripts from `blob:`) is a line in the file, so it holds on GitHub Pages, too; the server sends the same one and `sandbox allow-scripts` with it. The hash of its script stands in the policy; `tests/sandbox.test.js` says what it has to be after a change.
+- Without that wall the file does nothing: any website could open it in a frame of its own, and code would run as ours. It asks for its own origin first (`null`).
+- In the frame a worker imports the code as a module. `'magic-fairy-tree'` is the same `helpers.js` as everywhere, read by the page and handed in (`library.js`). Before the code comes, everything but the language itself is taken away from the worker.
+- The page asks, the box answers, one answer to each question: `ready` resolves to what the code exports, `frames(from, count, params)` to `{ frames, ms }`, all LEDs of `count` pictures as bytes. The frame lets nothing else through, and `answers.js` checks everything again. An answer nobody asked for ends the box.
+- No answer for 2.5 seconds means an endless loop. Time in which the page is out of sight does not count, and little of that in which it is busy; and first the frame is asked how long an idle worker takes, for on a slow device the code may only wait its turn, and gets the same time once more. Then the frame is removed, and with it the worker. Then the code runs once more with every loop counted (`countingLoops` in `panels/code/source.js`), to find the line; if it comes to an end now, it was only slow and is tried again.
+- What leaves the box for the real tree are pictures, never the code: see [below](#trying-code-on-the-real-tree).
+- `stream.js` makes an effect for `view.play` of a box, `recording.js` some seconds for measuring. Whether something flashes is measured on the pictures, never asked.
+- Code from a link (`#code=`, packed by `panels/code/links.js`) or a file is shown and does not run before its reader presses "Run".
+- `node tests/sandbox-for-real.js` attacks the box in a real Chrome.
+
+## Effect editor: one list for all help
+
+`web/app/panels/code/lists.js` is the only list of the helpers: their arguments, what is put in, an example. `cards.js` makes the cards at the mouse, the line under the editor, the suggestions, the list of functions and the tutorial from it, with the words of `web/locales/*/helpers.js`. The tests hold it against the real functions and the table in [AGENTS.md](../../AGENTS.md).
+
+- `meaning.js` knows what stands where in a text: the first argument of `colors` is the time, whatever it is called there.
+- A step of the tutorial is a file in `web/effects/lessons/`. What is new in it, and which words it has to explain, is worked out from the files. `tasks.js` looks at the pictures, never at the text, to see whether a task is solved.
+- Comments in the lessons and examples are English. `web/locales/hu/comments.js` has them in Hungarian, by the English sentence.
+
+## Trying code on the real tree
+
+With the switch in the effect editor the real tree shows what is being written, whatever that is: a step of the tutorial, an example, something nobody has saved. The code stays in the browser. The page sends finished pictures, and they cover the show like a sheet; below it the show, its turns and the timetable go on.
+
+- `web/app/panels/code/feed.js` has a box of its own, on the layout of the real tree; the screen may show another tree. It makes pictures a little ahead of time, for the moment the screen will have reached then. A new version has to work in that box before it takes the place of the one before. Every change blends in over a second from the last picture that was sent: slowly enough not to count as a flash. While the code makes a mistake or does not answer, the last picture is sent again.
+- `on-tree.js` is the switch. It stays on from one work to the next, and while the editor is opened again in another language. It goes off when the editor is left, after two hours in which nobody changed anything, and when somebody ended it on the server's side. The page says why, also after it was loaded again or somebody had to sign in anew.
+- A program somebody else wrote reaches the real tree only once its reader has started it here, like everything that has not run on the screen yet. Until then the one before goes on there, and the page says so.
+- `ticker.js` is its clock, in a worker: so it goes on while the page is behind another tab. A browser that puts the page to sleep, or a phone that locks its screen, sends nothing, and that ends it.
+- `server/live.js`: one page at a time for each tree. It gets a token, and only pictures with that token count. They are numbered from 0, 30 a second. The first one is due 0.8 s after it came; from then on the clock alone says which is due, and every answer tells its number (`due`), so the page follows the server's clock. Without new pictures for 3 s it is over. The server looks at every picture with the rule of `web/shared/flashing.js`, and ends it before the third flash when nothing may flash; and at once if that is forbidden while it flashes. After 12 hours it is over in any case.
+- `player/live.js`: every player gets the pictures of its string, keeps them until they are due, and fades from the show to them and back in one second. If the show below has changed meanwhile, the way back takes as long as that change was meant to, or a second from the moment somebody chooses something, switches the lights off or begins another trial. At the end the picture that is seen stands still and fades; what was still waiting is thrown away. If nothing may flash, and the picture has just got dark, it stands for 0.8 s before that, so the end is not one flash more. When they are late the last picture stays on, and what comes then blends in within a second. The overall brightness holds for them, too.
+- **Who wins:** whoever chooses a show, a group or the timetable, switches the lights on or off, sets up the strings, changes the layout or starts the scan. Of the timetable only a slot with the lights off ends it. Everything else changes below: another brightness, a show whose time has come.
+- A string that comes back, or a player that starts again, is back in it with the next pictures. A server that starts again knows nothing of it: the switch goes off.

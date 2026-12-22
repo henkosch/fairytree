@@ -8,8 +8,13 @@ import test from 'node:test';
 const ROOT = path.join(import.meta.dirname, '..');
 /** For those who write code; English is enough. */
 const FOR_PROGRAMMERS = ['CHANGELOG.md', 'AGENTS.md', 'CLAUDE.md', 'docs/architecture.md', 'docs/drivers.md'];
+const CONTRACTS = 'docs/contracts';
 
-const documents = ['', 'docs'].flatMap(dir => fs.readdirSync(path.join(ROOT, dir)).filter(f => f.endsWith('.md')).map(f => (dir ? dir + '/' : '') + f));
+const documentsIn = folder => fs.readdirSync(path.join(ROOT, folder))
+  .filter(name => name.endsWith('.md'))
+  .map(name => path.posix.join(folder, name));
+const documents = ['', 'docs', CONTRACTS].flatMap(documentsIn);
+const needsTwin = file => !FOR_PROGRAMMERS.includes(file) && !file.startsWith(CONTRACTS);
 const read = file => fs.readFileSync(path.join(ROOT, file), 'utf8').replace(/^(```|~~~)[^]*?^\1/gm, '').replace(/^(?: {4}|\t).*$/gm, '');
 const twin = file => file.replace(/(\.hu)?\.md$/, (_, hu) => (hu ? '.md' : '.hu.md'));
 const headings = file => [...read(file).matchAll(/^(#+)\s+(.+?)\s*$/gm)].map(([, level, text]) => ({ level: level.length, text }));
@@ -18,7 +23,7 @@ const anchors = file => headings(file).map(h => h.text.replace(/\[([^\]]*)\]\([^
 const links = file => [...read(file).replace(/`[^`\n]*`/g, '').matchAll(/\]\(<?([^)\s>]+)>?(?:\s+"[^"]*")?\)/g)].map(m => m[1]).filter(to => !/^[a-z]+:/i.test(to));
 
 for (const file of documents) {
-  if (!FOR_PROGRAMMERS.includes(file)) test(`${file} has its twin in the other language`, () => {
+  if (needsTwin(file)) test(`${file} has its twin in the other language`, () => {
     const other = twin(file);
     assert.ok(documents.includes(other), `${other} is missing`);
     assert.deepEqual(headings(other).map(h => h.level), headings(file).map(h => h.level), `not the same headings:\n${headings(file).map(h => h.text).join('\n')}\n---\n${headings(other).map(h => h.text).join('\n')}`);

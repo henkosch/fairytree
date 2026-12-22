@@ -1,0 +1,40 @@
+# Layout: where the LEDs are
+
+Where the LEDs are, and how a tree is made up or read from elsewhere.
+
+```js
+{ strings: [ { points: [[x, y, z], ...] }, ... ] }
+```
+
+The stored layout may also have `wound: { turns, from, clockwise, stacked }` (and `regular` and `seed`, if the tree was made of a sample that has them), what the owner said about how the strings are wound (`turns` and `clockwise` are missing if they did not say), and `guessed: true` if the points come from those answers and nothing was measured. In a measured layout a string that was added later has `guessed: true` itself. The strings of the layout are in the order of `strings.json`; whoever changes that order takes the points along (`carryOver` in `server/places.js`).
+
+One entry per string, one point per LED, in wire order from the controller. `x` and `y` lie on the floor, `z` points up, in any unit. `useTree` centres the layout on the trunk and scales it to the standard tree, so an effect always sees a tree of the same height. The trunk is taken to be in the middle of the LEDs, unless the layout says `trunk: [x, y]`, as a perfect spiral does.
+
+- `useTree(layout)`, `strings()`, `placesOf(layout)` and `drawer(effect, params, n)` in `web/effects/draw.js` are all the player and the page use of the effects.
+- `geo(p)` gives the LEDs of the string being drawn: `[height 0..1, angle, x, y, z]` each.
+- `bulbId(p, i)` numbers the LEDs over all strings.
+- Sizes in the effects are in LED spacings of our own tree (`web/trees/living_room.js`), which is the standard one: it is `ZTOP` = 27.071 high.
+- `glow()` lets small lights grow on a sparse tree, so they do not vanish between the LEDs. An effect that paints a small light in its own way uses `wide(size)`.
+- `wire(p)` is for patterns that run along the string: it gives a stretch of about 200 steps of wire, and `repeat` puts it on a string of any length.
+- What an effect works out from the tree and keeps must be forgotten when the tree changes: `onNewTree(() => cache.clear())`.
+
+`naturalTree(settings)` in `web/trees/natural.js` makes a layout that looks like a really decorated tree, always the same one for the same settings:
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `leds` | `[200, 200]` | how many LEDs each string has |
+| `turns` | by the number of LEDs | how many times each string goes round; for stacked strings, all of them together |
+| `from` | `'bottom'` | where the first LED is; or `'top'` |
+| `clockwise` | `false` | the way round from the first LED on, seen from above |
+| `stacked` | `false` | one string above the other, instead of side by side |
+| `width` | `0.46` | the tree's width at the bottom, for a height of 1 |
+| `seed` | `1` | another number, another tree |
+| `smooth` | `false` | a perfect spiral on a cone: turns of equal height, LEDs the same length of wire apart, nothing left to chance |
+
+`markedTree({ leds, marks, clockwise, stacked, width })` in `web/trees/marked.js` makes one from the LEDs somebody marked as being right in front, one for each turn of each string.
+
+The page looks at the tree from halfway between `x` and `y` (45 degrees), so a measured layout is turned to have the side it was filmed from there.
+
+`web/trees/formats.js` reads and writes the maps of other tree projects: `toGift`, `fromGift` (lines `x,y,z`, as for Matt Parker's trees), `toPixelblaze`, `fromPixelblaze` (a JSON list), and `readMap(text, lengths)` for either. The axes are the same as ours. These formats do not know strings: `lengths`, for example `[200, 200]`, says how many LEDs each has. A bad file throws an error that says what is wrong and where.
+
+`web/trees/matt_parker_2021.js` is his tree of 2021 (MIT licence): the default export to paint on, and `numbered`, all 500 LEDs as the animation tables count them.
