@@ -1,6 +1,6 @@
 import { TAU, clamp, smooth, lerp3, turnBy } from '../lib/math.js';
 import { Random, noise } from '../lib/random.js';
-import { ZTOP, strings, geo, radiusAt, wide } from '../lib/tree.js';
+import { ZTOP, strings, allLeds, geo, radiusAt, wide } from '../lib/tree.js';
 import { blank, settle } from '../lib/light.js';
 
 // Calm snowfall seen on the tree's surface. A flake lights the LEDs nearest
@@ -15,11 +15,13 @@ function snow3d(t, p) {
   const own = geo(p), others = strings.filter(s => s !== own), size = wide(p.size_leds), out = blank(p, p.night);
   const top = ZTOP + 2, slowest = 0.65 * p.speed_leds, lasts = top / slowest + p.melt_s;
   const reach = 3 * size, k2 = -0.5 / (size * size);
+  // On a few LEDs fewer flakes, or they drown in them; among many LEDs a flake has more to share.
+  const room = Math.min(1, allLeds.length / 250), plenty = Math.max(1, allLeds.length / 400);
   const breeze = 1.6 * (noise(p.seed + 1, t * 0.11) - 0.5);   // all of them lean together, slowly
   for (let k = Math.floor((t - lasts) / p.every_s); k <= Math.floor(t / p.every_s); k++) {
     const r = Random(p.seed * 53 + k), born = (k + r.random()) * p.every_s;
     // Snow comes in thicker and thinner spells.
-    if (t < born || r.random() > 0.3 + 0.9 * noise(p.seed + 2, born * 0.07)) continue;
+    if (t < born || r.random() > (0.3 + 0.9 * noise(p.seed + 2, born * 0.07)) * room) continue;
     const near = r.random() ** 1.5, speed = p.speed_leds * (0.65 + 0.7 * near), power = 0.4 + 0.8 * near;
     const a0 = r.uniform(0, TAU), land = ZTOP * (1 - Math.sqrt(r.uniform(0.02, 0.98)));
     const wave = r.uniform(0.7, 1.2), phase = r.uniform(0, TAU), fall = (top - land) / speed;
@@ -42,7 +44,7 @@ function snow3d(t, p) {
     for (const G of others) share(G, (i, w) => { sum += w; });
     const u = rest / p.melt_s, melt = (1 - u) ** 1.6, cold = Math.min(1, 0.35 * (1 - near) + 1.2 * u);
     const glimmer = rest > 0 ? 0.5 * Math.exp(-0.5 * ((rest - r.uniform(1, 4)) / 0.18) ** 2) : 0;
-    const light = (power * melt + glimmer) * smooth(clamp(age / 0.8, 0, 1)) * 1.7 / (sum + 0.35);
+    const light = (power * melt + glimmer) * smooth(clamp(age / 0.8, 0, 1)) * 1.7 * plenty / (sum + 0.35);
     const tint = lerp3(p.flake, p.ice, cold);
     for (const [i, w] of mine) for (let c = 0; c < 3; c++) out[i][c] += tint[c] * light * w;
   }

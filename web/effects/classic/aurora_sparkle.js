@@ -3,6 +3,8 @@ import { clamp, rgb, smooth } from '../lib/math.js';
 import { Random } from '../lib/random.js';
 
 const SPARKLE = { ...AURORA, spark_interval_s: 0.31, spark_min_s: 0.14, spark_max_s: 0.21, rise_s: 0.025, fade_start_s: 0.055 };
+/** The time between two sparks: they come as often to every bulb, however many there are. */
+const pace = (p, out) => p.spark_interval_s * (200 / out.length);
 const sparkCache = new Map();
 function spark(slot, interval, shortest, longest) {
   const key = slot + '|' + interval + '|' + shortest + '|' + longest;
@@ -16,7 +18,7 @@ function spark(slot, interval, shortest, longest) {
   return v;
 }
 function sparkle(t, p) {
-  const interval = p.spark_interval_s, out = aurora(t, p);
+  const out = aurora(t, p), interval = pace(p, out);
   const current = Math.floor(t / interval);
   for (let slot = Math.floor((t - p.spark_max_s) / interval); slot <= current; slot++) {
     const [place, start, duration, strength] = spark(slot, interval, p.spark_min_s, p.spark_max_s);
@@ -34,7 +36,7 @@ function sparkle(t, p) {
 const STARDUST = { ...SPARKLE, spark_interval_s: 0.0775 };
 // The same curtains with bulbs flaring up; each string has its own sparks.
 function sparkle3d(t, p) {
-  const interval = p.spark_interval_s, out = aurora3d(t, p), k = (p.string || 1) - 1, own = (k & 1) + 1e6 * (k >> 1);
+  const out = aurora3d(t, p), interval = pace(p, out), k = (p.string || 1) - 1, own = (k & 1) + 1e6 * (k >> 1);
   for (let slot = Math.floor((t - p.spark_max_s) / interval); slot <= Math.floor(t / interval); slot++) {
     const r = Random(91000 + 2 * slot + own);
     const i = r.randrange(out.length), start = slot * interval + r.uniform(0, 0.24 * (interval / 0.31));

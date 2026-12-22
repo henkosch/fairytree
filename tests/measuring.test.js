@@ -1,0 +1,46 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { treeOf } from '../tools/measure.js';
+import { drawer, useTree } from '../web/effects/draw.js';
+import calibrate from '../web/effects/tools/calibrate.js';
+import levels from '../web/effects/tools/levels.js';
+import { SCAN, SCAN_BITS, SCAN_SLOTS, scanCodes, scanLit } from '../web/effects/tools/scan.js';
+import livingRoom from '../web/trees/living_room.js';
+import naturalTree from '../web/trees/natural.js';
+
+test('every LED blinks its own number, as long as needed', () => {
+  for (const [tree, bits] of [[livingRoom, 9], [treeOf('1x50'), 6], [treeOf('3x100'), 9], [treeOf('1x1000'), 10], [treeOf('4x256'), 10]]) {
+    useTree(tree);
+    const total = tree.strings.reduce((a, s) => a + s.points.length, 0);
+    assert.equal(SCAN_BITS, bits + 1);
+    assert.equal(scanCodes.length, total);
+    // What a camera sees in a cycle: the number, read back from the light.
+    let id = 0;
+    tree.strings.forEach((s, k) => s.points.forEach((_, i) => {
+      const lit = Array.from({ length: SCAN_SLOTS }, (_, slot) => scanLit((slot + 0.5) * SCAN.slot_s, k + 1, i));
+      assert.deepEqual(lit.slice(0, 4), [true, false, true, false]);
+      let number = 0;
+      for (let b = 0; b < bits; b++) if (lit[4 + 2 * b]) number += 2 ** b;
+      assert.equal(number, id++);
+    }));
+  }
+});
+
+test('the brightness steps fit on a short string', () => {
+  useTree(treeOf('1x50'));
+  const reds = new Set(drawer(levels, {}, 1)(1).map(px => px[0]));
+  for (const v of levels.defaults.values) assert.ok(reds.has(v), `no LED shows ${v}`);
+});
+
+test('the turn check counts the turns, whichever way the wire goes', () => {
+  for (const clockwise of [false, true]) {
+    useTree(naturalTree({ leds: [300], turns: 8, clockwise, smooth: true }));
+    const draw = drawer(calibrate, {}, 1);
+    // Every turn lights once: the coloured LEDs climb, and after the last turn it starts over.
+    const lit = k => draw((k + 0.9) * calibrate.defaults.step_s).map((px, i) => [px, i]).filter(([px, i]) => i > 0 && i < 299 && Math.max(...px) - Math.min(...px) > 60).map(([, i]) => i);
+    // A first turn of one LED, which has a colour of its own, does not count.
+    const middles = Array.from({ length: 8 }, (_, k) => lit(k)).filter(at => at.length).map(at => at.reduce((a, i) => a + i, 0) / at.length);
+    assert.ok(middles.length >= 7, `${middles.length} turns, clockwise ${clockwise}`);
+    for (let k = 1; k < middles.length; k++) assert.ok(middles[k] > middles[k - 1] + 10, `turn ${k + 1}, clockwise ${clockwise}`);
+  }
+});

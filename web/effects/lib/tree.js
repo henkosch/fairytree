@@ -8,7 +8,7 @@ import { TAU, mod, clamp, dist3 } from './math.js';
 /** The standard tree's height. The living-room tree, measured in LED spacings
  * along its wire; all sizes in the effects are in the same unit. */
 export const ZTOP = 27.071;
-/** LEDs in a standard string: patterns along the wire repeat after so many. */
+/** LEDs in a standard string: what patterns along the wire are made for. */
 const STANDARD_LEDS = 200;
 /** How far a place on the standard tree is from the nearest LED, on average. */
 const STANDARD_GAP = 1.06;
@@ -53,7 +53,7 @@ export function useTree(layout) {
     }
     return sum / weight;
   });
-  WIDENING = 0.6 * Math.max(0, averageGap() ** 2 - (1.15 * STANDARD_GAP) ** 2);
+  WIDENING = 0.4 * Math.max(0, averageGap() ** 2 - (1.15 * STANDARD_GAP) ** 2);
   followers.forEach(follow => follow());
 }
 
@@ -85,12 +85,13 @@ export const heightOf = L => clamp(L[4] / ZTOP, 0, 1);
 export const likeFirst = p => (strings[0].length === geo(p).length ? strings[0] : geo(p));
 
 /** The wire, for effects that run along it. LEDs count as one `step` of wire
- * each, less where they are packed closer than on the standard tree. A long
- * string shows the same pattern several times: it is painted on one stretch of
- * `size` LEDs, `length` steps of wire, and repeat() fills the string with it. */
+ * each, less where they are packed closer than on the standard tree. Patterns
+ * are painted on a stretch of `size` LEDs, `length` steps of wire: 200 or some
+ * more. repeat() puts it on the string, over and over on a long one; a short
+ * one shows its beginning. */
 export function wire(p) {
   const k = (p.string || 1) - 1, n = strings[k].length, step = Math.min(1, spacing[k]);
-  const size = Math.ceil(n / Math.max(1, Math.round(n * step / STANDARD_LEDS)));
+  const laps = Math.max(1, Math.round(n * step / STANDARD_LEDS)), size = Math.ceil(Math.max(n / laps, STANDARD_LEDS / step));
   return { step, size, length: size * step };
 }
 export const repeat = (p, stretch) => geo(p).map((_, i) => stretch[i % stretch.length]);

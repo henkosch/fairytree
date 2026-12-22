@@ -34,7 +34,8 @@ function elves(t, p) {
   });
   faces ??= findFaces();
   if (!faces.length) return settle(out);
-  for (let e = 0; e < p.elves; e++) {
+  const elves = Math.min(p.elves, Math.ceil(allLeds.length / 15));
+  for (let e = 0; e < elves; e++) {
     const cycle = p.stay_s + p.run_s + 2 * h01(p.seed + e), s = t + cycle * h01(p.seed * 3 + e), gen = Math.floor(s / cycle), age = s - gen * cycle;
     const face = g => faces[Math.floor(h01(p.seed * 97 + e * 1009 + g) * faces.length)], here = face(gen), r = Random(p.seed * 5 + e * 100 + gen);
     const stay = cycle - p.run_s, tint = EYES[Math.floor(4 * h01(p.seed + 13 * e))];

@@ -17,7 +17,7 @@ function frostPlan(G, p, cycle) {
   // Each LED freezes when the nearest seed's frost arrives; the uneven
   // pace gives the front its ragged, feathery edge.
   let at = G.map((L, i) => Math.min(...seeds.map(s => Math.sqrt(dist2(L, G[s])))) * (1 + 0.6 * h01(cycle * 7919 + i)));
-  const last = Math.max(...at);
+  const last = Math.max(...at) || 1;
   at = at.map(v => v / last * p.grow_s);
   const origin = G[r.randrange(G.length)];
   const shatter = G.map(L => p.grow_s + p.hold_s + Math.sqrt(dist2(L, origin)) / 18);

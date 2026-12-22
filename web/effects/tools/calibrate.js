@@ -15,7 +15,7 @@ function calibrate(t, p) {
   const lit = mod(Math.floor(t / p.step_s), turns[last] + 1);
   const fade = Math.min(1, mod(t, p.step_s) / 0.25);
   const out = G.map(([, a], i) => {
-    const step = Math.max(0.02, Math.abs(wrap(G[i < last ? i + 1 : i - 1][1] - a)));
+    const step = Math.max(0.02, Math.abs(wrap((G[i + 1] || G[i - 1] || G[i])[1] - a)));
     const line = Math.exp(-0.5 * (wrap(a) / (0.6 * step)) ** 2);
     if (turns[i] !== lit) return [3 + 60 * line, 3 + 60 * line, 3 + 60 * line];
     const half = Math.exp(-0.5 * (wrap(a - TAU / 2) / (0.6 * step)) ** 2);
