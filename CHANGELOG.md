@@ -12,7 +12,8 @@ The first version for everybody.
 - Favourites, groups that take turns, a timetable, brightness, and a switch that keeps everything that flashes away.
 - An effect lab: effects of your own from layers of light, without code. And effects written as a program, with a guide for the AI that writes them.
 - Films of what plays, made in the browser.
-- Measuring a tree with the videos of a phone.
+- Setting up on the page: it searches the network for the lights, lets them blink, and asks how they are wound.
+- Measuring a tree with the videos of a phone, so the effects know where each light really is.
 - Any number of strings with any number of lights. Govee strings over the home network, tried with the H80C4, and an interface for drivers of other lights.
-- It finds its lights again after power cuts and Wi-Fi drops, and starts by itself on Windows, Linux and Mac, or in Docker.
+- It finds its lights again after power cuts and Wi-Fi drops. An install command lets it start by itself on Windows, Linux and Mac, and there is a Docker image; the [installation guide](docs/install.md) says what was tried.
 - An optional password.
