@@ -20,7 +20,7 @@
 import { findDrivers } from '../drivers/index.js';
 import { createDimmer } from '../web/app/dimmer.js';
 import { now, sleep, until } from './clock.js';
-import { drawing, isMeasuring, load, loadOwn, onEdit, pointsOf } from './effects.js';
+import { drawing, isMeasuring, load, loadOwn, onEdit, placeOf, pointsOf } from './effects.js';
 import { evenness } from './evenness.js';
 import { goFirst } from './priority.js';
 
@@ -107,7 +107,7 @@ async function hear() {
     if (code) await loadOwn(code);
     if (next) switchTo(next);
     else if (show && (edited || layout !== undefined)) { draw = tried(show, second()); console.log('reloaded', show.id); }
-  } catch (e) { console.log('cannot play', (next || show).id + ':', e.message); }
+  } catch (e) { console.log('cannot play', (next || show).id + ':', e.message); mistake(e, next || show); }
   if (hold !== undefined) { if (held && !hold) { await light.start(); catchUp(); } held = hold; even.pause(); }
   if (again) await light.start();
   if (blink) blinkUntil = now() + BLINK_S;
@@ -141,6 +141,11 @@ function frameOf(pixels) {
   return light.correct ? light.correct(dimmed, dimmed !== frame) : dimmed;
 }
 
+/** Somebody who writes an effect wants to know: the page shows it. */
+function mistake(e, { code }) {
+  if (code) process.send?.({ mistake: { id: code.id, version: code.version, problem: { message: String(e?.message ?? e).split('\n')[0], ...placeOf(e, code) } } }, () => {});
+}
+
 /** The frame of this tick. A mistake in an effect may be about this moment only:
  * then the last picture stays, and the next frame is tried again. */
 function nextFrame() {
@@ -151,7 +156,7 @@ function nextFrame() {
     shown = pixels;
     return frame;
   } catch (e) {
-    if (now() - complained > COMPLAIN_S) { console.log('error in', nameOf(show) + ':', e.message); complained = now(); }
+    if (now() - complained > COMPLAIN_S) { console.log('error in', nameOf(show) + ':', e.message); mistake(e, show); complained = now(); }
     return frameOf(shown);
   }
 }

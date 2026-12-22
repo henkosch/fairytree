@@ -17,10 +17,11 @@ import rings from './rings.js';
 import waves from './waves.js';
 import lights from './lights.js';
 import candles from './candles.js';
+import windows from './windows.js';
 import fire from './fire.js';
 import snow from './snow.js';
 import stars from './stars.js';
 import sparkle from './sparkle.js';
 import beat from './beat.js';
 
-export const BLOCKS = [background, shimmer, bands, ribbon, curtains, rings, waves, lights, candles, fire, snow, stars, sparkle, beat];
+export const BLOCKS = [background, shimmer, bands, ribbon, curtains, rings, waves, lights, candles, windows, fire, snow, stars, sparkle, beat];

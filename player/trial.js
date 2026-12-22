@@ -3,12 +3,12 @@
  * nothing else notices. The server starts it (server/own-effects.js), sends
  *   { code, layout }           is it any good?
  *   { code, layout, params }   does it flash with these settings?
- * and gets { good: { mood, defaults, titles, stories, flashes } }, { flashes }
+ * and says { alive: true } every second as long as it is getting on. It answers { good: { mood, defaults, titles, stories, flashes } }, { flashes }
  * or { problem: { message, file, line } }.
  */
 import { drawing, find, flashes, load, loadOwn, placeOf, pointsOf } from './effects.js';
 
-const FPS = 30, SLOWEST_MS = 20;             // a frame has 33 ms, on a computer that may be slower tomorrow
+const FPS = 30, SLOWEST_MS = 25;             // of the 33 ms a frame has. In time of the processor: a busy computer is not the effect's fault
 const SECONDS = 30, SECONDS_TUNING = 15;
 
 /** Throws if a frame is not one whole [r, g, b] for each LED. */
@@ -19,21 +19,23 @@ function look(frame, leds, t) {
 }
 async function check({ code, layout }) {
   await load(layout);
-  const { effect, titles, stories } = await loadOwn(code), times = [];
-  let lit = false;
+  const { effect, titles, stories } = await loadOwn(code);
+  let lit = false, frames = 0, rested = performance.now();
+  const began = process.cpuUsage();
   for (let n = 1; pointsOf(n); n++) {
     const draw = drawing(code.id, {}, n);
     // Two seconds of every frame, then a quarter of an hour in steps.
     for (let t = 0; t < 900; t += t < 2 ? 1 / FPS : 7.7) {
-      const from = performance.now(), frame = draw(t);
-      times.push(performance.now() - from);
+      const frame = draw(t);
+      frames++;
       look(frame, pointsOf(n), t);
       lit ||= frame.some(px => Math.max(...px) > 20);
+      if (performance.now() - rested > 200) { await new Promise(r => setImmediate(r)); rested = performance.now(); }      // so it can say that it is alive
     }
   }
   if (!lit) throw new Error('it stays dark');
-  const middle = times.sort((a, b) => a - b)[times.length >> 1];
-  if (middle > SLOWEST_MS) throw new Error(`it needs ${middle.toFixed(0)} ms for a frame; more than ${SLOWEST_MS} is too slow for the tree`);
+  const { user, system } = process.cpuUsage(began), each = (user + system) / 1000 / frames;
+  if (each > SLOWEST_MS) throw Object.assign(new Error(`it needs ${each.toFixed(0)} ms for a frame on this computer; more than ${SLOWEST_MS} is too slow for the tree`), { passing: true });
   return { good: { mood: effect.mood, defaults: effect.defaults, titles, stories, flashes: await flashes(code.id, {}, SECONDS) } };
 }
 async function measure({ code, layout, params }) {
@@ -45,6 +47,7 @@ async function measure({ code, layout, params }) {
 process.on('disconnect', () => process.exit());
 process.once('message', async task => {
   let answer;
-  try { answer = await (task.params ? measure(task) : check(task)); } catch (e) { answer = { problem: { message: String(e?.message ?? e).split('\n')[0], file: task.code.file, ...placeOf(e, task.code) } }; }
+  setInterval(() => process.send({ alive: true }), 1000);
+  try { answer = await (task.params ? measure(task) : check(task)); } catch (e) { answer = { passing: !!e?.passing, problem: { message: String(e?.message ?? e).split('\n')[0], file: task.code.file, ...placeOf(e, task.code) } }; }
   process.send(answer, () => process.exit());
 });

@@ -74,6 +74,12 @@ test('every number an effect has can go to the ends of its range', () => {
   }
 });
 
+test('a number below zero can be tuned to both sides', () => {
+  const own = { lean: -0.5, drift: -2, seed: 1 };
+  assert.deepEqual([tidy({ lean: -0.7 }, own), tidy({ lean: 0.4 }, own), tidy({ lean: -9 }, own)], [{ lean: -0.7 }, { lean: 0.4 }, { lean: -1.5 }]);
+  for (const [key, v] of Object.entries(own)) if (key !== 'seed') { const { min, max, step } = limits(key, v); assert.ok(min <= v && v <= max && step > 0, key); }
+});
+
 test('the tempo changes every time and speed of an effect, and comes back', () => {
   for (const { id, effect } of shows()) {
     const own = effect.defaults, now = tempo({}, own);

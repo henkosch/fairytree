@@ -17,7 +17,7 @@ A menüben nyisd meg az „Effektműhely” pontot. Itt fényrétegeket rakhatsz
 - A „Lepj meg!” gomb elkezdi helyetted. Nyomogasd, amíg nem jön valami, amit érdemes megtartani, aztán alakítsd át.
 - Két-négy réteg a legszebb. Alulra egy sötét, arra egy, amelyik a képet adja, a tetejére pár csillanás.
 - A hullám és az ütem maszk is lehet: ilyenkor azt fedi fel, ami alatta van, és az egész ritmust kap.
-- A „Megosztás” olyan linket ad, amelyben benne van az egész effekt, a „Mentés fájlba” pedig egy kis fájlt. Az ilyen effekt csak egy lista beállításokkal, ezért bárkitől nyugodtan elfogadhatod.
+- A „Megosztás” olyan linket ad, amelyben benne van az egész effekt, a „Mentés fájlba” pedig egy kis fájlt. Az ilyen effekt csak beállítások listája, ezért bárkitől nyugodtan elfogadhatod.
 
 Erre jó: majdnem mindenre.
 
@@ -35,7 +35,7 @@ A link mögötti útmutató az MI-nek szól. Benne van, amit egy igazi fán megt
 
 ### Hová kerül a fájl
 
-A program saját mappájában a `data/effects` mappába. Ha még nincs ilyen, hozd létre. Az effekt néhány másodpercen belül kártyát kap az oldal tetején. Állíthatod, csillagozhatod, csoportba teheted, mint a többit. Ha már nem kell, töröld a fájlt. Ha Dockerrel telepítetted a programot, a `data` az a mappa, amelyet megadtál neki.
+A program mappáján belül a `data/effects` mappába. Ha még nincs ilyen, hozd létre. Az effekt néhány másodpercen belül kártyát kap az oldal tetején. Állíthatod, csillagozhatod, csoportba teheted, mint a többit. Ha már nem kell, töröld a fájlt. Ha Dockerrel telepítetted a programot, a `data` az a mappa, amelyet megadtál neki.
 
 Ha valami baj van a fájllal, az oldal kiírja, mi az, és melyik sorban. Másold be ezt a mondatot az MI-nek. A fa közben folytatja, amit addig játszott.
 

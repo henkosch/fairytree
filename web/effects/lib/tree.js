@@ -68,6 +68,7 @@ export function useTree(layout) {
     return sum / weight;
   });
   WIDENING = 0.4 * Math.max(0, averageGap() ** 2 - (1.15 * STANDARD_GAP) ** 2);
+  spirals.clear();
   followers.forEach(follow => follow());
 }
 
@@ -134,5 +135,27 @@ export function radiusAt(z) {
   return radii[i] + (radii[i + 1] - radii[i]) * (k - i);
 }
 export const onSurface = (a, z, out = 0) => { const r = radiusAt(z) + out; return [r * Math.cos(a), r * Math.sin(a), z]; };
+
+const spirals = new Map(), STEPS = 240;
+/** A track winding round the tree from the foot to the tip, so many times. On a
+ * cone an even angle is not an even pace: here `at(distance)` is the point after
+ * so many LED spacings of track, `length` the whole way. `out` and `above` put
+ * something beside the track. Before the start it goes on below the tree. */
+export function spiral(turns) {
+  if (spirals.has(turns)) return spirals.get(turns);
+  const far = [0];                       // how far along the track each step is
+  for (let k = 1; k <= STEPS; k++) far.push(far[k - 1] + Math.hypot(ZTOP / STEPS, TAU * turns / STEPS * radiusAt((k - 0.5) / STEPS * ZTOP)));
+  const length = far[STEPS];
+  function share(distance) {
+    if (distance <= 0) return distance / length;
+    if (distance >= length) return 1;
+    let low = 0, high = STEPS;
+    while (high - low > 1) { const half = (low + high) >> 1; if (far[half] <= distance) low = half; else high = half; }
+    return (low + (distance - far[low]) / (far[high] - far[low])) / STEPS;
+  }
+  const track = { length, at(distance, out = 0, above = 0) { const u = share(distance); return onSurface(TAU * turns * u, ZTOP * u + above, out); } };
+  spirals.set(turns, track);
+  return track;
+}
 
 useTree(livingRoom);

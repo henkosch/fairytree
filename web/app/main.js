@@ -77,7 +77,8 @@ async function mayPlay(show) {
   if (state?.flashing !== false || show.id === null || isMeasuring(show.id)) return true;
   const { flashes: marked, measured = true } = find(show.id) || {}, tuned = Object.keys(show.params).length > 0;
   if (measured && (marked || !tuned)) return !marked;
-  return !await flashes(show.effect, settings(show), 15);
+  // One that does not work with these settings is for the server to refuse, with the right word.
+  return flashes(show.effect, settings(show), 15).then(flashing => !flashing, () => true);
 }
 const refuse = () => say('ui.no_flashing');
 /** Something is chosen here: it goes on the screen, unless it must not. Resolves to whether it did. */
@@ -116,7 +117,7 @@ async function stopFlashing() {
 }
 async function tellTree() {
   if (!inStep()) return;
-  try { await connection.show(here.id, here.params); say(''); } catch (e) { if (e.reason === 'flashing') refuse(); else say('ui.tree_refused'); }
+  try { await connection.show(here.id, here.params); say(''); } catch (e) { if (e.reason === 'flashing') refuse(); else say(e.reason === 'broken settings' ? 'ui.broken_settings' : 'ui.tree_refused'); }
 }
 /** What came with a link is played once: after a reload it must not take the place of what was made of it. */
 let forgotten = '';
@@ -227,7 +228,7 @@ function redraw() {
   }
   const count = cards.draw({ shows: shows(), mood, only: onlyFavourites && group ? group.shows : null, flashing: state?.flashing !== false, favourites, here: here.id, tree });
   // Files in data/effects that cannot be used, for whoever is writing them.
-  const broken = (state?.broken || []).map(({ file, line, message }) => t(line ? 'ui.broken_line' : 'ui.broken', { file, line, message })).join('\n');
+  const broken = (state?.broken || []).map(({ file, line, message, playing }) => t(playing ? 'ui.broken_playing' : line ? 'ui.broken_line' : 'ui.broken', { file: playing && line ? `${file}:${line}` : file, line, message })).join('\n');
   $('broken').hidden = !broken;
   if ($('broken').textContent !== broken) $('broken').textContent = broken;
   $('none').hidden = count > 0;

@@ -1,34 +1,14 @@
-import { clamp, dist2, dist3 } from '../lib/math.js';
-import { Random, h01, noise } from '../lib/random.js';
-import { allLeds, onNewTree } from '../lib/tree.js';
+import { clamp, dist3 } from '../lib/math.js';
+import { h01, noise } from '../lib/random.js';
+import { allLeds } from '../lib/tree.js';
 import { happenings } from '../lib/time.js';
 import { amount, colors, number, size } from './settings.js';
+import { spread } from './spread.js';
 import { pick, rise } from './tools.js';
 
 // Candles on the branches: each breathes, wavers and sputters, lights the
 // needles around it, burns down, and another is lit elsewhere. A draught bows
 // the flames it passes and nearly blows them out.
-const places = new Map();                      // seed and number -> LEDs evenly all over the tree
-onNewTree(() => places.clear());
-function spread(seed, count) {
-  const key = seed + ':' + count;
-  if (places.has(key)) return places.get(key);
-  const r = Random(seed * 1013), away = allLeds.map(() => Infinity), list = [];
-  let next = r.randrange(allLeds.length);
-  while (list.length < count) {
-    const last = allLeds[next];
-    list.push(last);
-    let most = -1;
-    allLeds.forEach((L, i) => {
-      away[i] = Math.min(away[i], dist2(L, last));
-      const v = away[i] * r.uniform(0.7, 1);
-      if (v > most) { most = v; next = i; }
-    });
-  }
-  if (places.size > 50) places.clear();
-  places.set(key, list);
-  return list;
-}
 export default {
   id: 'candles', blend: 'cover', strength: 1,
   settings: [colors('#ff6412', '#ff7814'), amount(), size(), number('draught', 0, 1, 0.05, 0.5)],

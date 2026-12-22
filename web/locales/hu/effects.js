@@ -50,6 +50,11 @@ export default {
     text: 'Kagylóbelsőként irizáló rózsa, pezsgő, menta és lila fények csúsznak egymásba, lassú csillanásokkal.',
     story: 'Egy tengeri kagyló belseje, amit a füledhez emeltél. Rózsa, menta és pezsgő csúszik egymásba, attól függően, honnan éri a fény.',
   },
+  steam_train: {
+    title: 'Kis gőzmozdony',
+    text: 'Kivilágított ablakú vonat kapaszkodik körbe-körbe a fán, lila füstöt ereget, és amikor felér, meggyújtja a csillagot.',
+    story: 'Körbe-körbe pöfög felfelé a havas ágak között, és az ablakokban mindenki egyvalamire vár: a csillagra.',
+  },
   equalizer: {
     title: 'Hangszínoszlopok',
     text: 'Kék-lila-pink fényoszlopok ugrálnak ütemre a fa körül, a tetejükön lassan hulló fehér sapkával.',

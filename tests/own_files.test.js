@@ -1,0 +1,113 @@
+/* Whatever happens to the files in data/effects, the tree goes on: tried with
+ * the module itself, so a trial may be impatient. */
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import test, { after } from 'node:test';
+import { openOwnEffects } from '../server/own-effects.js';
+import { openStore } from '../server/store.js';
+
+const ROOT = fs.mkdtempSync(path.join(os.tmpdir(), 'tree-own-')), opened = [];
+after(() => { opened.forEach(o => o.close()); fs.rmSync(ROOT, { recursive: true, force: true }); });
+const head = "import { geo } from 'magic-fairy-tree';\n", plain = (colour = '[90, 20, 0]') => `${head}export default { defaults: { lean: 1 }, colors: (t, p) => geo(p).map(() => ${colour}) };\n`;
+const layout = { strings: [{ points: Array.from({ length: 30 }, (_, i) => [Math.cos(i), Math.sin(i), i / 3]) }] };
+let count = 0;
+/** A data folder with these files, and what watches it. */
+function begin(files, options = {}, folder = path.join(ROOT, String(++count))) {
+  const dir = path.join(folder, 'effects'), changes = [], write = (name, text) => fs.writeFileSync(path.join(dir, name), text);
+  fs.mkdirSync(dir, { recursive: true });
+  for (const [name, text] of Object.entries(files)) write(name, text);
+  const own = openOwnEffects({ store: openStore(folder), program: '1', layout: () => layout, changed: id => changes.push(id), ...options });
+  opened.push(own);
+  const until = async (what, is) => { for (let i = 0; i < 400; i++) { if (is(own.state())) return own.state(); await new Promise(r => setTimeout(r, 100)); } throw new Error(`waited in vain: ${what}: ${JSON.stringify(own.state())}`); };
+  return { own, dir, folder, changes, write, until, ids: () => own.state().effects.map(e => e.id), broken: file => own.state().broken.find(b => b.file === file)?.message ?? '' };
+}
+const later = ms => new Promise(r => setTimeout(r, ms));
+
+test('a file or folder that cannot be read for a moment is not gone', { timeout: 60000 }, async t => {
+  const a = begin({ 'snow.js': plain(), '_part.js': 'export {};\n' });
+  await a.until('it is there', s => s.effects.length);
+  const { version } = a.own.state().effects[0], locked = new Set(), { readFileSync } = fs, { readdir } = fs.promises;
+  let shut = false;
+  t.mock.method(fs, 'readFileSync', (file, ...rest) => { if (locked.has(path.basename(String(file)))) throw Object.assign(new Error('busy'), { code: 'EBUSY' }); return readFileSync(file, ...rest); });
+  t.mock.method(fs.promises, 'readdir', (...args) => (shut ? Promise.reject(Object.assign(new Error('shut'), { code: 'EACCES' })) : readdir(...args)));
+  locked.add('snow.js');
+  a.write('snow.js', plain('[0, 0, 90]'));
+  await a.until('it says so', () => /cannot be read/.test(a.broken('snow.js')));
+  assert.deepEqual([a.ids(), a.own.state().effects[0].version], [['own-snow'], version], 'the one before goes on');
+  locked.clear(); locked.add('_part.js');
+  await later(2500);
+  assert.deepEqual(a.ids(), ['own-snow']);
+  locked.clear();
+  await a.until('the new one', s => s.effects[0].version !== version && !s.broken.length);
+  shut = true; await later(2500);
+  assert.deepEqual(a.ids(), ['own-snow'], 'a folder that cannot be opened');
+  shut = false; fs.rmSync(path.join(a.dir, 'snow.js'));
+  await a.until('really gone', s => !s.effects.length);
+});
+
+test('too large, two of one name, too much memory, an endless loop: each says what it is, and holds up nobody', { timeout: 60000 }, async () => {
+  const a = begin({
+    'large.js': plain() + '/'.repeat(300000), 'good.js': plain(), 'own-good.js': plain('[0, 90, 0]'),
+    'endless.js': `${head}export default { colors(t, p) { while (t > 1) t += 0; return geo(p).map(() => [90, 0, 0]); } };\n`,
+    'hungry.js': `${head}const all = [];\nexport default { colors(t, p) { for (;;) all.push(new Array(1e5).fill(t)); } };\n`,
+    'zebra.js': plain(),
+  }, { silent: 6000 });
+  await a.until('the good ones, though an endless one is before them', () => a.ids().includes('own-zebra') && a.ids().includes('own-good'));
+  await a.until('the others', s => s.broken.length === 4);
+  assert.match(a.broken('large.js'), /larger than 200 kB/);
+  assert.match(a.broken('own-good.js'), /own-good.*good\.js/);
+  assert.match(a.broken('endless.js'), /endless loop/);
+  assert.match(a.broken('hungry.js'), /256 MB/);
+  assert.deepEqual(a.ids().sort(), ['own-good', 'own-zebra']);
+});
+
+test('slow is not endless, and a computer that was busy gets another chance', { timeout: 60000 }, async () => {
+  const slow = ms => `${head}export default { colors(t, p) { const from = performance.now(); while (performance.now() - from < ${ms}); return geo(p).map(() => [90, 20, 0]); } };\n`;
+  const a = begin({ 'slowish.js': slow(3), 'slow.js': slow(40) }, { silent: 3000, again: 1500 });
+  await a.until('the slower one is refused for its time', () => /ms for a frame/.test(a.broken('slow.js')));
+  await a.until('the other one takes its time', () => a.ids().includes('own-slowish'));
+  const kept = JSON.parse(fs.readFileSync(path.join(a.folder, 'own_effects.json'), 'utf8'));
+  assert.ok(!kept['slow.js']?.bad, 'nothing is held against it for ever');
+});
+
+test('after an update or a restart the good text plays at once, even if the file is broken by then', { timeout: 60000 }, async () => {
+  const a = begin({ 'snow.js': plain() });
+  await a.until('it is there', s => s.effects.length);
+  a.own.close();
+  a.write('snow.js', 'const x = ;\n');
+  const b = begin({}, { program: '2' }, a.folder);
+  assert.deepEqual(b.ids(), ['own-snow']);
+  assert.match(Object.values(b.own.code('own-snow').files)[0], /90, 20, 0/);
+  await b.until('the complaint', s => s.broken.length);
+  assert.deepEqual(b.ids(), ['own-snow']);
+  b.write('snow.js', plain('[1, 90, 0]'));
+  await b.until('repaired', s => !s.broken.length);
+  assert.match(Object.values(b.own.code('own-snow').files)[0], /1, 90, 0/);
+});
+
+test('settings are measured one at a time, for the newest; broken ones are not called flashing', { timeout: 60000 }, async () => {
+  const a = begin({ 'lean.js': `${head}export default { defaults: { lean: 1 }, colors: (t, p) => geo(p).map(L => [p.lean > 2 ? L[9].x : 90, 0, 0]) };\n` });
+  await a.until('it is there', s => s.effects.length);
+  const asked = [1.1, 1.2, 1.3, 1.4, 1.5].map(lean => a.own.measure('own-lean', { lean }));
+  assert.equal(asked[0] === asked[1], false);
+  assert.deepEqual(await Promise.all(asked), [false, false, false, false, false]);
+  await assert.rejects(a.own.measure('own-lean', { lean: 2.5 }), { broken: true });
+});
+
+test('one that brings the tree to a standstill is taken off, and a new text gets a new chance', { timeout: 60000 }, async () => {
+  const a = begin({ 'snow.js': plain() });
+  await a.until('it is there', s => s.effects.length);
+  const { version } = a.own.state().effects[0];
+  a.own.failed('own-snow', version, { message: 'x is not defined', file: 'snow.js', line: 2 });
+  assert.deepEqual(a.own.state().broken, [{ file: 'snow.js', line: 2, message: 'x is not defined', playing: true }]);
+  assert.deepEqual(a.ids(), ['own-snow'], 'a mistake now and then: it goes on');
+  a.own.ban('own-snow', version);
+  assert.deepEqual([a.ids(), a.changes.at(-1)], [[], 'own-snow']);
+  assert.match(a.broken('snow.js'), /standstill/);
+  a.write('snow.js', plain()); await later(2500);
+  assert.deepEqual(a.ids(), [], 'the same text again');
+  a.write('snow.js', plain('[2, 90, 0]'));
+  await a.until('another one', s => s.effects.length && !s.broken.length);
+});

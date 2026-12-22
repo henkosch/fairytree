@@ -50,6 +50,11 @@ export default {
     text: 'Rose, champagne, mint and lilac slide into one another like the inside of a shell, with slow gleams.',
     story: 'The inside of a seashell you once held to your ear. Rose, mint and champagne slip into one another, depending on where the light comes from.',
   },
+  steam_train: {
+    title: 'Little Steam Train',
+    text: 'A train climbs a spiral track round the tree with lit windows and violet smoke, and lights the star when it reaches the top.',
+    story: 'Round and round it puffs, up through the snowy branches, and everybody at the windows is waiting for one thing: the star.',
+  },
   equalizer: {
     title: 'Equalizer',
     text: 'Blue, purple and pink columns of light jump to the beat around the tree, with white caps drifting down from their tops.',

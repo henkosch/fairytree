@@ -20,6 +20,8 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 /** The range of a number: around the effect's own value, so nothing breaks however far it is dragged. */
 export function limits(key, own) {
   if (Number.isInteger(own) && !/_(s|leds|deg)$/.test(key) && own < 60) return { min: Math.min(own, 1), max: Math.max(2, own * 3), step: 1 };
+  // Around zero, for a lean to one side or the other.
+  if (own < 0) return { min: round(own * 3), max: round(-own * 3), step: round(-own * 3 / 100) };
   // Below one it is a share of something, and more than all of it makes no sense.
   const max = own < 1 && !PACE.test(key) && !/_(s|leds)$/.test(key) ? Math.min(1, own * 3) : own * 3;
   return { min: round(own * 0.25), max: round(max), step: round((max - own * 0.25) / 200) };
