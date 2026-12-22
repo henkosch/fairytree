@@ -48,12 +48,12 @@ await eventually('it plays', playing);
 assert.equal(running('server.js').length, 1);
 
 // An update from a zip is a new folder. The old one must not go on beside it.
-folder = path.join(process.env.RUNNER_TEMP, 'a new folder');
+folder = path.join(process.env.RUNNER_TEMP, 'új mappa');
 fs.cpSync(process.cwd(), folder, { recursive: true, filter: f => !/[\\/]\.git$/.test(f) });
 if (process.getuid?.() === 0) spawnSync('chown', ['-R', `${process.env.SUDO_UID}:${process.env.SUDO_GID}`, folder]);
 assert.equal(tool('install'), 0, 'from a new folder');
 await eventually('it plays', playing);
-await eventually('only the new one', () => running('server.js').length === 1 && running('a new folder').length > 0);
+await eventually('only the new one', () => running('server.js').length === 1 && running('új mappa').length > 0);
 
 assert.equal(tool('remove'), 0);
 await eventually('all is gone', async () => !running('server.js').length && !running('player.js').length && !await state());

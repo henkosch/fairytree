@@ -15,6 +15,13 @@ test('every string takes its points along', () => {
   assert.deepEqual(whose(carryOver(measured, [a, b], [{ ...a, leds: 150 }, b])), ['a', 'b'], 'a string cut shorter');
 });
 
+test('ids that are only the ends of the real ones, as taken over from the old program', () => {
+  const [short, other] = [{ ...a, id: '0a:01' }, { ...b, id: '0a:02' }], full = { ...a, id: 'XX:XX:XX:XX:XX:XX:0A:01', address: '192.0.2.99' };
+  assert.deepEqual(whose(carryOver(measured, [short, other], [other, full])), ['b', 'a']);
+  assert.deepEqual(whose(carryOver(measured, [short, other], [other, short])), ['b', 'a']);
+  assert.deepEqual(whose(carryOver(measured, [short, other], [{ ...full, id: 'XX:XX:XX:XX:XX:XX:0A:03' }])), ['guess']);
+});
+
 test('a new string gets a place on the measured tree, and a longer one too', () => {
   const layout = carryOver(measured, [a, b], [a, c, b]), [one, two, three] = whose(layout);
   assert.deepEqual([one, two, three], ['a', 'guess', 'b']);

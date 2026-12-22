@@ -48,19 +48,21 @@ jobs:
           node-version: 24
       - shell: pwsh
         run: |
-          $name = 'treeuser'; $secret = ConvertTo-SecureString "Tree-$([guid]::NewGuid())" -AsPlainText -Force
+          $name = 'Ödön László'; $secret = ConvertTo-SecureString "Tree-$([guid]::NewGuid())" -AsPlainText -Force
           New-LocalUser $name -Password $secret | Out-Null
           Add-LocalGroupMember -SID S-1-5-32-545 -Member $name
-          $folder = 'C:\tree'; Copy-Item -Recurse . $folder; icacls $folder /grant "${name}:(OI)(CI)F" /q | Out-Null
+          $folder = 'C:\Fák és fények'; Copy-Item -Recurse . $folder; icacls $folder /grant "${name}:(OI)(CI)F" /q | Out-Null
           $node = 'C:\node'; Copy-Item -Recurse (Split-Path (Get-Command node).Source) $node
           $who = [pscredential]::new("$env:COMPUTERNAME\$name", $secret)
           function Tool($what) {
-            $p = Start-Process "$node\node.exe" "tools/install.js $what" -Credential $who -LoadUserProfile -WorkingDirectory $folder -Wait -PassThru -RedirectStandardOutput C:\tree\out.txt -RedirectStandardError C:\tree\err.txt
-            Write-Host "--- $what : $($p.ExitCode)"; Get-Content C:\tree\out.txt, C:\tree\err.txt | Write-Host
+            $p = Start-Process "$node\node.exe" "tools/install.js $what" -Credential $who -LoadUserProfile -WorkingDirectory $folder -Wait -PassThru -RedirectStandardOutput C:\out.txt -RedirectStandardError C:\err.txt
+            Write-Host "--- $what : $($p.ExitCode)"; Get-Content C:\out.txt, C:\err.txt | Write-Host
           }
+          $sid = (Get-LocalUser $name).SID.Value
           Tool install
           $task = Get-ScheduledTask 'Magic Fairy Tree'
           $task.Triggers | Format-List | Out-String | Write-Host
-          if ($task.Principal.UserId -notmatch $name -or $task.Principal.LogonType -ne 'Interactive') { throw 'not the task we wanted' }
+          Write-Host "for $($task.Principal.UserId)"
+          if ($task.Principal.UserId -notin $sid, $name, "$env:COMPUTERNAME\$name" -or $task.Principal.LogonType -ne 'Interactive') { throw 'not the task we wanted' }
           Tool remove
           if (Get-ScheduledTask 'Magic Fairy Tree' -ErrorAction SilentlyContinue) { throw 'still there' }

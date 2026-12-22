@@ -175,8 +175,13 @@ export function planFor(system, settings) {
 function whoAmI() {
   if (process.platform === 'win32') {
     const admin = spawnSync('net', ['session'], { stdio: 'ignore' }).status === 0;
-    // Not from the environment: a program started as somebody else still has the old one.
-    return { user: spawnSync('whoami', { encoding: 'utf8' }).stdout.trim(), home: os.userInfo().homedir, admin };
+    // Not from the environment: a program started as somebody else still has the old
+    // one. And not by name: Windows writes László in an old alphabet of its own.
+    // The full path, because Git's shell has another program of that name.
+    const whoami = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'whoami.exe');
+    const [sid] = /S-1-[\d-]+/.exec(spawnSync(whoami, ['/user', '/fo', 'csv', '/nh'], { encoding: 'latin1' }).stdout) || [];
+    if (!sid) throw new Error('Windows does not say who you are (whoami /user)');
+    return { user: sid, home: os.userInfo().homedir, admin };
   }
   const { uid } = fs.statSync(ROOT), user = spawnSync('id', ['-un', String(uid)], { encoding: 'utf8' }).stdout.trim();
   const home = process.getuid() === uid ? os.homedir() : process.platform === 'darwin' ? `/Users/${user}` : `/home/${user}`;

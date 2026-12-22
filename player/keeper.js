@@ -9,7 +9,7 @@
  */
 import path from 'node:path';
 import { fork } from 'node:child_process';
-import { findDrivers } from '../drivers/index.js';
+import { findDrivers, sameId } from '../drivers/index.js';
 import { log } from '../server/log.js';
 import { now } from './clock.js';
 
@@ -24,9 +24,6 @@ const PACE = {
 const LOST_AFTER = 3;  // questions in a row without an answer before a string counts as gone
 const IDENTIFY_EVERY = 12;   // of the questions, also ask who it is: about once a minute
 const GOODBYE_S = 2;   // for the players to give the lights back at the end
-
-/** An id in the settings may be only the end of the real one, as in the old lamps.json. */
-const sameId = (real, ours) => !!real && !!ours && String(real).toLowerCase().endsWith(String(ours).toLowerCase());
 
 /** Starts playing `configs` (the entries of strings.json).
  * `show` is { id, effect, params, start, fade_s } and `light` { level, over_s }, see player.js; `save` is called with the entries when one changed. */

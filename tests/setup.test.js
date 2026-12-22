@@ -107,7 +107,7 @@ test('a measured string keeps its own points in any order, and a new one gets a 
 
 test('the scan knows what was said here, and videos of another order do not count', { timeout: 120000 }, async () => {
   const scan = async () => (await fetch(tree.url + 'api/scan/state')).json();
-  assert.equal((await save({ strings: [entry(one), entry(two)], wound: { from: 'top', clockwise: true, stacked: true } })).status, 200);
+  assert.equal((await save({ strings: [entry(one), entry(two)], wound: { from: 'top', clockwise: true, stacked: true }, anew: true })).status, 200);
   assert.deepEqual((await scan()).wound, { from: 'top', stacked: true, clockwise: true });
   assert.deepEqual((await save({ strings: [entry(one), entry(two)], wound: { from: 'top' } })).wound, { from: 'top', stacked: false }, 'what was not said is not made up');
   const { id } = await tree.post('scan/video', { name: 'v.mov', size: 100000 });
@@ -120,7 +120,7 @@ test('the scan knows what was said here, and videos of another order do not coun
 test('a measured tree wound anew by mistake can be had back, for the strings as they are', { timeout: 120000 }, async () => {
   const points = z => Array.from({ length: 200 }, (_, i) => [Math.cos(i), Math.sin(i), z + i / 200]);
   fs.writeFileSync(path.join(DATA, 'layout.json'), JSON.stringify({ strings: [{ points: points(0) }, { points: points(5) }] }));     // two, one
-  assert.equal((await save({ strings: [entry(one), entry(two)], wound: { from: 'top' } })).measured, false);
+  assert.equal((await save({ strings: [entry(one), entry(two)], wound: { from: 'top' }, anew: true })).measured, false);
   await tree.post('scan/back', {});
   assert.deepEqual((await (await fetch(tree.url + 'api/layout')).json()).strings.map(s => s.points[0][2]), [5, 0]);
   assert.equal((await setup()).measured, true);
@@ -128,7 +128,7 @@ test('a measured tree wound anew by mistake can be had back, for the strings as 
 
 test('on a new layout it is measured again which effects flash, and only then', { timeout: 120000 }, async () => {
   const measuredOn = () => (fs.existsSync(path.join(DATA, 'flashing.json')) ? saved('flashing').tree : null), earlier = measuredOn();
-  assert.equal((await save({ strings: [entry(one), entry(two)], wound: { from: 'top', turns: 7 } })).status, 200);
+  assert.equal((await save({ strings: [entry(one), entry(two)], wound: { from: 'top', turns: 7 }, anew: true })).status, 200);
   await eventually('its own tree', () => measuredOn() !== earlier);
   const before = measuredOn();
   assert.equal((await save({ strings: [entry(one, 'another name'), entry(two)] })).status, 200);
@@ -139,6 +139,19 @@ test('on a new layout it is measured again which effects flash, and only then', 
   const second = measuredOn();
   await tree.post('scan/by_hand', { strings: [[0, 60, 120, 180], [0, 60, 120, 180]], clockwise: false, stacked: false, width: 0.5 });
   await eventually('and after the scan', () => measuredOn() !== second);
+});
+
+test('a tree measured in the meantime is not thrown away by an older panel, or without a word', { timeout: 120000 }, async () => {
+  const points = z => Array.from({ length: 200 }, (_, i) => [Math.cos(i), Math.sin(i), z + i / 200]), strings = [entry(one), entry(two)], wound = { from: 'top' };
+  assert.equal((await save({ strings, wound, anew: true })).status, 200);
+  const { revision } = await setup();                                      // the panel is open, with the questions about the winding
+  fs.writeFileSync(path.join(DATA, 'layout.json'), JSON.stringify({ strings: [{ points: points(0) }, { points: points(5) }] }));
+  const late = await tree.post('setup', { revision, strings, wound });
+  assert.deepEqual([late.status, late.error, late.now.measured], [409, 'changed meanwhile', true]);
+  const silent = await save({ strings, wound });
+  assert.deepEqual([silent.status, silent.error], [409, 'measured']);
+  assert.equal((await save({ strings: [entry(one, 'a name'), entry(two)] })).measured, true);
+  assert.equal(saved('layout').strings[1].points[0][2], 5);
 });
 
 test('two people at it: the later one is told, and nothing of the first is lost', async () => {

@@ -43,8 +43,10 @@ export function open(box, { connection, view, page, t }) {
   let found = null, searching = false, portTaken = false;        // the last search
   let said = '', bad = -1;                                       // what went wrong, and with which string
   let helpOpen = false, addOpen = false;
+  // One id may be only the end of the other, as the program before 1.0 kept them.
+  const sameId = (a, b) => !!a && !!b && (a.endsWith(b) || b.endsWith(a));
   const lights = f => `${f.driver} ${f.address || ''}`;
-  const isOurs = f => draft.strings.some(s => s.address && (lights(s) === lights(f) || (f.id && s.id === f.id)));
+  const isOurs = f => draft.strings.some(s => s.address && (lights(s) === lights(f) || sameId(f.id, s.id)));
 
   // ------------------------------------------------------------ the 3D tree
   let overlay = false, timer = 0;
@@ -178,7 +180,7 @@ export function open(box, { connection, view, page, t }) {
     busy = true; said = ''; draw();
     const strings = draft.strings.map(({ kind, asked, guessed, ...string }) => string);
     try {
-      const now = await connection.setup.save({ revision: draft.revision, strings, ...(strings.length && !draft.keep ? { wound: draft.wound } : {}) });
+      const now = await connection.setup.save({ revision: draft.revision, strings, ...(strings.length && !draft.keep ? { wound: draft.wound, anew: draft.anew } : {}) });
       draft = null; overlay = true;                     // the new layout goes up
       if (closed) return;
       const exact = now.measured && !now.unmeasured.length;
@@ -237,7 +239,7 @@ export function open(box, { connection, view, page, t }) {
         el('ul', { className: 'setup-list' }, ...more.map(foundRow)),
         help, handed),
       draft.strings.length ? section('setup.wound', ...(draft.keep
-        ? [el('p', { className: 'note' }, t('setup.measured')), el('div', { className: 'row' }, button('setup.wind_again', () => { draft.keep = false; draw(); preview(); }))]
+        ? [el('p', { className: 'note' }, t('setup.measured')), el('div', { className: 'row' }, button('setup.wind_again', () => { draft.keep = false; draft.anew = true; draw(); preview(); }))]
         : winding())) : '',
       said === t('setup.changed') || draft.strings[bad] ? '' : warning, draft.strings.length || draft.had ? el('div', { className: 'setup-end' }, end) : '');
     const again = focused && box.querySelector(`[data-key="${focused}"]`);

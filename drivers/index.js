@@ -6,6 +6,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
+/** Whether two ids mean the same lights. One of them may be only the end of the
+ * other: that is how the program before 1.0 kept them. */
+export function sameId(a, b) {
+  const [x, y] = [a, b].map(id => String(id ?? '').toLowerCase());
+  return !!x && !!y && (x.endsWith(y) || y.endsWith(x));
+}
+
 /** All drivers. One that does not load is left out, so it cannot stop the others. */
 export async function findDrivers(log = console.log, folders = [import.meta.dirname, process.env.TREE_DRIVERS]) {
   const drivers = [];

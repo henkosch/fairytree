@@ -53,6 +53,7 @@ A Raspberry Pi 3 or newer with the 64-bit system. The commands are for Raspberry
 
 1. Install Node.js and the rest:
 
+       sudo apt install -y curl
        curl -fsSL https://deb.nodesource.com/setup_24.x | sudo -E bash -
        sudo apt install -y nodejs git ffmpeg
 
@@ -89,7 +90,12 @@ If lights are not found: System Settings, Privacy & Security, *Local Network*, a
 
 ## Docker
 
-For Linux and Raspberry Pi. Download [compose.yml](../compose.yml) into a folder. **Say where you are:** beside it make a file named `.env` with your time zone in it, for example
+For Linux and Raspberry Pi. Download [compose.yml](../compose.yml) into a folder. On a computer without a screen:
+
+    mkdir magic-fairy-tree && cd magic-fairy-tree
+    curl -fsSLO https://raw.githubusercontent.com/henkosch/magic-fairy-tree/main/compose.yml
+
+**Say where you are:** beside it make a file named `.env` with your time zone in it, for example
 
     TZ=Europe/Budapest
 
