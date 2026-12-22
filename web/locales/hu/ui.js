@@ -6,6 +6,8 @@ export default {
   dark: 'A fények ki vannak kapcsolva',
   on_tree: 'A fán',
   on_tree_now: 'A fán most: {title}',
+  tree_tries_code: 'Valaki kódot próbál a fán',
+  tree_shows_this: 'A valódi fán is ez megy',
   tree_dark: 'A fán most ki vannak kapcsolva a fények',
   taking_turns: 'Váltják egymást: {group}',
   own_effect: 'Saját effekt az Effektműhelyből.',

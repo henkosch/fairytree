@@ -8,6 +8,7 @@ import { flashes, flashesOn, load } from '../player/effects.js';
 import livingRoom from '../web/trees/living_room.js';
 import { openFlashing } from './flashing.js';
 import { openLights } from './lights.js';
+import { openLive } from './live.js';
 import { log } from './log.js';
 import { carryOver, layoutFor, sameLights } from './places.js';
 import { openProgram } from './program.js';
@@ -81,12 +82,14 @@ export function openTree(id, { store, strings, home }) {
   endOldPattern(store, show, find);
   // Before the players start: they begin with what is due now.
   const program = openProgram({ store, show, book, lights, find, isMeasuring });
+  const live = openLive({ show, lights, layout: strings.layout, players: () => players, isMeasuring, gently: program.gently });
 
   /** After a scan or the setup: the players, our own effects and what is known about flashing go by the new tree. */
   function newLayout() {
     const layout = strings.layout();
     if (JSON.stringify(layout) === JSON.stringify(drawnOn)) return;
     drawnOn = layout;
+    live.end('setup');
     players?.setLayout(layout);
     measuring.use(layout).then(() => { flashing.useTree(layout); written.again(); });
   }
@@ -100,6 +103,7 @@ export function openTree(id, { store, strings, home }) {
   /** Everything about other strings but the players: files first, all of it at once. */
   function put(next, layout) {
     const old = strings.own(), before = store.read('layout');
+    live.end('setup');
     store.write('strings', next);
     if (layout) store.write('layout', layout);
     // Wound anew by mistake? The scan panel can still go back to what was measured.
@@ -115,7 +119,7 @@ export function openTree(id, { store, strings, home }) {
   });
 
   return {
-    id, store, show, lights, program, flashing,
+    id, store, show, lights, program, flashing, live,
     flashes: measuring.flashes,
     /** Counts what somebody chose: measuring a show takes a moment, and what was
      * chosen in the meantime, on whichever phone, must not be undone by it. */
@@ -123,7 +127,7 @@ export function openTree(id, { store, strings, home }) {
     layout: strings.layout,
     strings: strings.own,
     state: () => ({
-      set_up: strings.setUp(), show: show.get(), shown_s: show.seconds(), brightness: lights.brightness(), ...program.state(), strings: players ? players.state() : [],
+      set_up: strings.setUp(), show: show.get(), shown_s: show.seconds(), live: live.on(), brightness: lights.brightness(), ...program.state(), strings: players ? players.state() : [],
     }),
     scan: scan.answer,
     async setup(...request) { return (await setup)(...request); },
@@ -156,7 +160,7 @@ export function openTree(id, { store, strings, home }) {
     },
     async close() {
       closed = true;
-      flashing.close(); scan.close(); program.close(); show.close(); lights.close();
+      flashing.close(); live.close(); scan.close(); program.close(); show.close(); lights.close();
       await players?.close();
     },
   };

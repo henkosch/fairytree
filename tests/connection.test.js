@@ -8,7 +8,7 @@ globalThis.document = { hidden: false, addEventListener(what, then) { this.look 
 const { connect } = await import('../web/app/connection.js');
 const { find, shows } = await import('../web/app/catalogue.js');
 
-const METHODS = ['can', 'favourite', 'layout', 'lights', 'remove', 'rotate', 'saveClip', 'saveGroup', 'saveProfile', 'saveRecipe', 'scan', 'show', 'signOut', 'timetable', 'watch'];
+const METHODS = ['can', 'favourite', 'layout', 'lights', 'live', 'remove', 'rotate', 'saveClip', 'saveGroup', 'saveProfile', 'saveRecipe', 'scan', 'show', 'signOut', 'timetable', 'watch'];
 const at = address => { globalThis.location = new URL(address); };
 const noFetch = () => { throw new Error('asked for something'); };
 

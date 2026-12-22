@@ -21,7 +21,7 @@ import { find, isMeasuring, onEdit, setOwn, shows } from './player/effects.js';
 import { goFirst } from './player/priority.js';
 import { clipsOf, dropClip, saveClip } from './server/clips.js';
 import { HEADERS, SANDBOX, SANDBOX_POLICY, isEncrypted, refusal } from './server/guard.js';
-import { failed, send, sendFile, jsonBody } from './server/http.js';
+import { failed, send, sendFile, jsonBody, wholeBody } from './server/http.js';
 import { isBrightness } from './server/lights.js';
 import { hide, log, logTo, recentLog } from './server/log.js';
 import { openOwnEffects } from './server/own-effects.js';
@@ -217,7 +217,7 @@ const API = {
     }
     if (targets.some(t => t.show.get().id !== id)) log(id === null ? 'lights off' : 'show ' + id);
     const from = together(targets, id);
-    for (const t of targets) t.program.pick(id, params, from);
+    for (const t of targets) { t.live.end('chosen'); t.program.pick(id, params, from); }
     send(res, 200, state(tree));
   }),
   'POST lights': (req, res, { tree, targets }) => jsonBody(req, res, async ({ on, brightness, flashing: allowed }) => {
@@ -238,6 +238,7 @@ const API = {
       const from = together(targets);
       for (const t of targets) {
         t.choices++;
+        t.live.end(on ? 'chosen' : 'lights');
         // In step with one that shows the same already.
         if (on) t.program.switchOn({ from: from && (targets.find(o => o.show.get().id === t.show.last().id)?.show.start() ?? from) }); else t.program.switchOff();
       }
@@ -252,6 +253,7 @@ const API = {
   'POST rotate': (req, res, { tree }) => jsonBody(req, res, ({ on, group }) => {
     if (!book.group(group)) return send(res, 400, { error: 'unknown group' });
     tree.choices++;
+    if (on) tree.live.end('chosen');
     tree.program.setRotation(!!on, group);
     log('rotation', on ? 'on' : 'off');
     send(res, 200, state(tree));
@@ -299,7 +301,7 @@ const API = {
     tree.choices++;
     if (copy !== undefined) slots = treeOf(copy)?.program.state().timetable.slots ?? null;
     if ([on, slots, slot, remove].some(x => x !== undefined) && !program.setTimetable({ on, slots, slot, remove })) return send(res, 400, { error: 'these times make no sense' });
-    if (follow) program.follow();
+    if (follow) { tree.live.end('chosen'); program.follow(); }
     send(res, 200, state(tree));
   }),
   'POST tree': (req, res, { tree }) => jsonBody(req, res, ({ id, name = '' }) => {
@@ -333,6 +335,15 @@ const API = {
     send(res, 200, state(tree));
   }),
   'POST sign-out': (req, res) => { res.setHeader('Set-Cookie', cookieFor(null, encrypted(req))); send(res, 200, { ok: true }); },
+  // Pictures of what somebody is writing, never the code (server/live.js).
+  'POST live/begin': (req, res, { tree }) => jsonBody(req, res, async () => { const { status, body } = await tree.live.begin(); send(res, status, body); }),
+  'POST live/pictures': async (req, res, { tree, url }) => {
+    // No website can send this kind without asking first, and it would be refused.
+    if (req.headers['content-type'] !== 'application/octet-stream') { req.resume(); return send(res, 415, { error: 'send the bytes of the pictures' }); }
+    const { status, body } = tree.live.pictures(req.headers['live-token'], Number(url.searchParams.get('from') ?? NaN), await wholeBody(req));
+    send(res, status, body);
+  },
+  'POST live/stop': (req, res, { tree }) => jsonBody(req, res, ({ token }) => { const { status, body } = tree.live.stop(token); send(res, status, body); }),
   'POST clip': (req, res, { url }) => {
     const id = url.searchParams.get('id') || '';
     if (isOwn(id) && FILE_NAME.test(id)) return saveClip(req, res, id, store.folder('clips'));

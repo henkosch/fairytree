@@ -227,7 +227,7 @@ export function openProgram({ store, show, book, lights, find, isMeasuring = () 
       // Starting on something that is not in the group: switch right away.
       if (poolOf(group).includes(show.get().id)) later(); else if (show.get().id !== null) turn(group, FADE_S);
     },
-    another, replace,
+    another, replace, gently,
 
     // ---------------------------------------------------------- the timetable
     /** All slots, or one to be added or changed (`slot`) or removed (its id), so

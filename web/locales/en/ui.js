@@ -6,6 +6,8 @@ export default {
   dark: 'The lights are off',
   on_tree: 'On the tree',
   on_tree_now: 'On the tree now: {title}',
+  tree_tries_code: 'Somebody is trying code on the tree',
+  tree_shows_this: 'The real tree shows this, too',
   tree_dark: 'The lights on the tree are off',
   taking_turns: 'Taking turns: {group}',
   something_else: 'something of your own',

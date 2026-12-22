@@ -24,12 +24,13 @@ export function failed(res, e) {
   if (res.headersSent) res.destroy(); else send(res, 500, { error: 'failed' });
 }
 
-/** The whole body as text. Its size was checked before (guard.js). */
-export async function textBody(req) {
+/** The whole body. Its size was checked before (guard.js). */
+export async function wholeBody(req) {
   const parts = [];
   for await (const part of req) parts.push(part);
-  return Buffer.concat(parts).toString('utf8');
+  return Buffer.concat(parts);
 }
+export const textBody = async req => (await wholeBody(req)).toString('utf8');
 /** Reads a small JSON object, then calls back with it. No body at all is {}. */
 export async function jsonBody(req, res, then) {
   try {

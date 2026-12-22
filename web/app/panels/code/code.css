@@ -6,6 +6,10 @@
 .code-head{position:sticky;top:calc(45svh + env(safe-area-inset-top));z-index:1;background:var(--bg);padding:6px 0;margin:0 -2px}
 .code-bar{display:flex;align-items:center;gap:2px}
 .code-bar input{flex:1;background:none;border:0;border-bottom:1px solid var(--line);min-height:44px;padding:0 8px;margin:0 6px;font-size:16px;font-weight:600;color:var(--gold)}
+.code-tree{display:flex;flex-wrap:wrap;align-items:center;gap:0 14px;font-size:14px;line-height:1.4;color:var(--muted)}
+.code-tree[hidden]{display:none}
+.code-tree .toggle{color:var(--ink);font-size:15px}
+.code-tree .wrong{color:var(--warn)}
 .code-run{display:flex;align-items:center;gap:6px;flex:none;padding:0 16px 0 12px}
 .code-run svg{width:18px;height:18px}
 /* Room for the title on a phone, once the code runs; the word is still read out. */

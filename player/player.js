@@ -16,12 +16,15 @@
  *   start    the lights lost the picture (a power cut, Wi-Fi): get them ready again
  *   hold     send nothing for now, the lights are not ours
  *   blink    blink for a few seconds, to show which string this is
+ *   live     { start, end }: pictures from a browser cover the show from then to then (live.js)
+ *   pictures { from, leds, rgb }: some of them
  */
 import { findDrivers } from '../drivers/index.js';
 import { createDimmer } from '../web/app/dimmer.js';
 import { now, sleep, until } from './clock.js';
 import { drawing, isMeasuring, load, loadOwn, onEdit, placeOf, pointsOf } from './effects.js';
 import { evenness } from './evenness.js';
+import { openLive } from './live.js';
 import { goFirst } from './priority.js';
 
 const FADE_S = 3;                 // a switch blends the old show into the new one over this long, if nothing else is said
@@ -37,7 +40,12 @@ if (!process.send || !n) {
 
 goFirst();
 let news = {}, stopping = false;
-process.on('message', message => { Object.assign(news, message); });
+const live = openLive();
+process.on('message', ({ live: next, pictures, ...message }) => {
+  if (next) live.set(next);
+  if (pictures) live.add(pictures, now());
+  Object.assign(news, message);
+});
 process.on('disconnect', () => { stopping = true; });
 process.on('SIGINT', () => { stopping = true; });
 process.on('SIGTERM', () => { stopping = true; });
@@ -90,7 +98,7 @@ function switchTo(next) {
   const old = draw && { draw: leaving ? () => picture : draw, from: second() };
   show = next; draw = drawNext; start = next.start;
   catchUp();
-  const lasts = next.fade_s ?? FADE_S;
+  const lasts = live.covers(now()) ? 0 : next.fade_s ?? FADE_S;    // under a browser's pictures nobody sees the change
   leaving = old && lasts > 0 ? { ...old, at: tick, lasts } : null;
   even.begin(nameOf(show));
   console.log(show.id === null ? 'lights off' : 'playing ' + show.id);
@@ -151,13 +159,15 @@ function mistake(e, { code }) {
 function nextFrame() {
   const blinking = blinkUntil - now();
   if (blinking > 0) return new Uint8Array(light.leds * 3).fill(Math.floor(blinking * 4) % 2 ? 0 : 160);
+  const t = start + second();
+  if (live.covers(t)) return frameOf(live.over([], t));
   try {
-    const pixels = picture(), frame = frameOf(pixels);
+    const pixels = picture(), frame = frameOf(live.over(pixels, t));
     shown = pixels;
     return frame;
   } catch (e) {
     if (now() - complained > COMPLAIN_S) { console.log('error in', nameOf(show) + ':', e.message); mistake(e, show); complained = now(); }
-    return frameOf(shown);
+    return frameOf(live.over(shown, t));
   }
 }
 
@@ -175,7 +185,7 @@ process.send({ ready: true });     // now it can be told what to play
 while (!stopping) {
   if (Object.keys(news).length) await hear();
   if (!light || !show || held) { await sleep(50); continue; }
-  const dark = show.id === null && !leaving && now() > blinkUntil;
+  const dark = show.id === null && !leaving && !live.on && now() > blinkUntil;
   const frame = nextFrame();
   // In the dark there is no hurry, only a reminder that the lights are ours.
   if (dark) await sleep(1000 / light.fps); else await until(start + second());
