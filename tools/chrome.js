@@ -65,7 +65,8 @@ async function openPage(port, address, { width = 700, height = 900, sharp = 1, p
   const ask = (method, params) => new Promise((res, rej) => { waiting.set(++n, m => (m.error ? rej(new Error(m.error.message)) : res(m.result))); ws.send(JSON.stringify({ id: n, method, params })); });
   await ask('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: sharp, mobile: phone });
   await ask('Page.enable');
-  await ask('Page.addScriptToEvaluateOnNewDocument', { source: `try { localStorage.setItem('magic-fairy-tree', '{"language":"${language}"}') } catch (e) {}\n${before}` });
+  // What an earlier page kept is not in this picture.
+  await ask('Page.addScriptToEvaluateOnNewDocument', { source: `try { localStorage.setItem('magic-fairy-tree', '{"language":"${language}"}'); localStorage.removeItem('magic-fairy-tree-demo') } catch (e) {}\n${before}` });
   await ask('Page.navigate', { url: address });
   await ask('Page.bringToFront');         // a tab behind another one draws nothing
   const page = {
