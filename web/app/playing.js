@@ -180,7 +180,7 @@ export function openPlaying(on, t, run = replay) {
   /** Where a button leads: { step } with its place in the list, { turn } or { card }; null if nowhere. */
   function target(by) {
     if (by < 0 && isCovered() && past.now && usable(past.now)) return { step: past.now, at: past.at };
-    const at = past.look(by, by < 0 ? usable : step => takesPart(step) && usable(step));
+    const at = past.find(by, by < 0 ? usable : step => takesPart(step) && usable(step));
     if (at >= 0) return { step: past.step(at), at };
     if (by < 0) return null;
     if (turning()) return { turn: true };

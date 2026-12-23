@@ -13,12 +13,12 @@ const walked = (...keys) => {
   return past;
 };
 const back = (past, usable = any) => {
-  const i = past.look(-1, usable);
+  const i = past.find(-1, usable);
   if (i >= 0) past.go(i);
   return past.now?.key;
 };
 const ahead = (past, usable = any) => {
-  const i = past.look(1, usable);
+  const i = past.find(1, usable);
   if (i >= 0) past.go(i);
   return past.now?.key;
 };
@@ -39,7 +39,7 @@ test('back and forward, and a new step takes the place of those one went back fr
   back(same);
   same.record(step('b'));
   assert.deepEqual([same.length, ahead(same)], [3, 'c']);
-  assert.deepEqual([openPast(null).now, openPast(null).look(-1, any)], [null, -1]);
+  assert.deepEqual([openPast(null).now, openPast(null).find(-1, any)], [null, -1]);
 });
 
 test('whatever is changed in a piece of work, it is one step', () => {
@@ -57,7 +57,7 @@ test('what is gone or not allowed is skipped, both ways', () => {
   const past = walked('a', 'gone', 'gone too', 'b');
   const usable = s => !s.key.startsWith('gone');
   assert.deepEqual([back(past, usable), ahead(past, usable)], ['a', 'b']);
-  assert.equal(walked('gone', 'b').look(-1, usable), -1);
+  assert.equal(walked('gone', 'b').find(-1, usable), -1);
 });
 
 test('saved under a name it is the same step, and the same thing twice in a row is one', () => {
@@ -151,7 +151,8 @@ test('what was tuned and then saved is the same picture, and another one is not'
 });
 
 // ------------------------------------------------------------- the two buttons
-/** A page around the buttons: what plays on its screen is `page.on`. `programs` says what becomes of each when it runs. */
+/** A page around the buttons: what plays on its screen is `page.on`. `programs` says what becomes of each when it
+ * runs. */
 function pressed(t, programs = {}) {
   t.mock.method(globalThis, 'setInterval', () => 0);
   const parts = {};

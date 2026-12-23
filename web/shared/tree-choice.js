@@ -21,7 +21,7 @@ const isKind = kind => KINDS.includes(kind);
 const LONGEST = 60;
 
 /** A choice with only what makes sense, whoever sent it. */
-export function tidyScreen(given) {
+export function tidyTreeChoice(given) {
   const { tree = null, id, name, own, fir, baubles, table } = given ?? {};
   const made = tree === 'own';
   return {
@@ -61,9 +61,9 @@ function settingsOf({ tree, own }) {
 }
 /** What a real tree gets when it is made of a sample, or takes over its look: { look, layout }. `layout`
  * says how it is wound, as far as the sample knows, and has its LEDs until there are real ones. */
-export function copyOf(screen) {
-  const { layout, looks } = pictureOf(screen);
-  const own = settingsOf(screen);
+export function copyOf(treeChoice) {
+  const { layout, looks } = pictureOf(treeChoice);
+  const own = settingsOf(treeChoice);
   const look = tidyLook({
     fir: looks.kind,
     baubles: looks.baubles,
@@ -83,7 +83,7 @@ export function copyOf(screen) {
   };
 }
 /** What a link says about the picture, to be put after the show: '&tree=slim&fir=none', or nothing. */
-export function screenLink({ tree, name, own, fir, baubles, table = null }) {
+export function treeChoiceLink({ tree, name, own, fir, baubles, table = null }) {
   const said = {
     ...(tree && { tree: toWord(tree, own) }),
     ...(tree === 'own' && name && { called: encodeURIComponent(name) }),
@@ -96,7 +96,7 @@ export function screenLink({ tree, name, own, fir, baubles, table = null }) {
     .join('');
 }
 /** Reads it back, only what is there and means something; null if nothing is. */
-export function screenIn(hash) {
+export function treeChoiceIn(hash) {
   const said = new URLSearchParams(hash.replace(/^#/, ''));
   const found = fromWord(said.get('tree'));
   const fir = said.get('fir');

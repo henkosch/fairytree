@@ -2,7 +2,7 @@
  * picture, or a program for the effect editor.
  */
 import { find } from '../../shared/catalogue.js';
-import { screenIn } from '../../shared/screen.js';
+import { treeChoiceIn } from '../../shared/tree-choice.js';
 import { changed, codeIn, fromLink, settings, toLink } from '../../shared/settings.js';
 import { openToAll, thisPage } from '../addresses.js';
 
@@ -37,7 +37,7 @@ export function openLinks({ realTree, picture, current, showTree, openCode, redr
     carrying: word => `${openToAll(realTree.connection)}#${word}${picture.link()}`,
     /** Does what the address says. `blend` is how long the show blends in. */
     async open(blend) {
-      const tree = screenIn(location.hash);
+      const tree = treeChoiceIn(location.hash);
       if (tree) showTree(tree, false);
       if (codeIn(location.hash)) return openCode();
       const link = fromLink(location.hash);

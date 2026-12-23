@@ -101,13 +101,13 @@ export function onTree({ connection, page, t, seconds }) {
   }
   async function start() {
     addEventListener('pagehide', leave);
-    const mine = (running = { connection, said: ['code.tree_waiting'], seconds, changed: heard });
+    const begun = (running = { connection, said: ['code.tree_waiting'], seconds, changed: heard });
     const ended = why => {
-      if (mine !== running) return;
-      clearTimeout(mine.leaving);
+      if (begun !== running) return;
+      clearTimeout(begun.leaving);
       running = null;
       off = ENDED[why] ?? 'code.tree_gone';
-      mine.changed();
+      begun.changed();
     };
     let layout;
     try {
@@ -115,19 +115,19 @@ export function onTree({ connection, page, t, seconds }) {
     } catch (e) {
       return ended('gone');
     }
-    if (mine !== running) return;
-    mine.feed = openFeed({
+    if (begun !== running) return;
+    begun.feed = openFeed({
       requests: connection.live,
       layout,
       ended,
-      seconds: () => mine.seconds(),
+      seconds: () => begun.seconds(),
       mayFlash: () => page.state()?.flashing !== false,
       tell(what, message) {
-        mine.said = [SAID[what], message];
-        if (mine === running) mine.changed();
+        begun.said = [SAID[what], message];
+        if (begun === running) begun.changed();
       },
     });
-    if (latest) mine.feed.play(...latest);
+    if (latest) begun.feed.play(...latest);
   }
   const heard = () => {
     draw();

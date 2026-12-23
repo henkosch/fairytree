@@ -9,7 +9,7 @@ import { button, careful, el, icon, nameInput, slider, toggle } from '../dom.js'
 import { refill } from '../refill.js';
 import { treeName } from '../names.js';
 import { addSample, removeSample, saveSample, unkept } from '../samples.js';
-import { pictureOf } from '../../shared/screen.js';
+import { pictureOf } from '../../shared/tree-choice.js';
 import { memory } from '../storage.js';
 import { MOST_LEDS, RANGES, mostLeds, tidyOwn } from '../../trees/ready.js';
 import { allSamples, card } from './tree/cards.js';
@@ -53,15 +53,16 @@ export function open(box, { connection, view, page, t }) {
     const { trees, tree } = page.state();
     return trees ? treeName(trees, tree) : t('tree.mine');
   };
-  function choices(now, mine) {
+  function choices(now, realLayout) {
     const cards = [];
-    const one = (key, name, screen, pressed, onclick) => card({ key, ...pictureOf(screen), name, pressed, onclick }, t);
-    if (mine)
+    const one = (key, name, treeChoice, pressed, onclick) =>
+      card({ key, ...pictureOf(treeChoice), name, pressed, onclick }, t);
+    if (realLayout)
       cards.push(
         card(
           {
             key: 'mine',
-            layout: mine,
+            layout: realLayout,
             looks: pictureOf({ ...now, tree: null }, page.state().look).looks,
             name: mineCalled(),
             pressed: now.tree === null,
@@ -73,9 +74,10 @@ export function open(box, { connection, view, page, t }) {
     // One that came with a link is there as long as it is looked at.
     if (now.tree === 'own' && !now.id) cards.push(one('own', now.name || t('tree.from_link'), now, true, () => {}));
     const all = allSamples(t);
-    const made = all.filter(({ screen }) => screen.id);
-    const ready = all.filter(({ screen }) => !screen.id);
-    for (const { key, name, screen } of made) cards.push(one(key, name, screen, now.id === key, () => choose(screen)));
+    const made = all.filter(({ treeChoice }) => treeChoice.id);
+    const ready = all.filter(({ treeChoice }) => !treeChoice.id);
+    for (const { key, name, treeChoice } of made)
+      cards.push(one(key, name, treeChoice, now.id === key, () => choose(treeChoice)));
     cards.push(
       el(
         'button',
@@ -84,11 +86,11 @@ export function open(box, { connection, view, page, t }) {
         el('b', {}, t('tree.new')),
       ),
     );
-    for (const { key, name, screen } of ready) {
+    for (const { key, name, treeChoice } of ready) {
       // Without lights of somebody's own the page's tree is the measured one.
-      const usual = key === 'living' && !mine;
+      const usual = key === 'living' && !realLayout;
       const on = now.tree === key || (usual && now.tree === null);
-      cards.push(one(key, name, on ? { ...now, tree: key } : screen, on, () => choose(usual ? {} : { tree: key })));
+      cards.push(one(key, name, on ? { ...now, tree: key } : treeChoice, on, () => choose(usual ? {} : { tree: key })));
     }
     return el(
       'div',
@@ -223,8 +225,8 @@ export function open(box, { connection, view, page, t }) {
   }
 
   // ---------------------------------------------------------------- the others
-  function about(now, mine) {
-    if (now.tree === null && mine)
+  function about(now, realLayout) {
+    if (now.tree === null && realLayout)
       return [
         el('p', { className: 'note' }, t('tree.real')),
         el(
@@ -254,8 +256,8 @@ export function open(box, { connection, view, page, t }) {
     ];
   }
   /** A real tree made of the sample in the picture. */
-  function realOne(now, mine) {
-    if ((now.tree === null && mine) || !connection.can.setup) return [];
+  function realOne(now, realLayout) {
+    if ((now.tree === null && realLayout) || !connection.can.setup) return [];
     return [
       section(
         'tree.make_title',
@@ -273,7 +275,7 @@ export function open(box, { connection, view, page, t }) {
   }
   /** How light the room is on this screen. */
   function room(kind) {
-    const look = { walls: 1, room: 1, fir: 1, ...memory.get('look') };
+    const light = { walls: 1, room: 1, fir: 1, ...memory.get('look') };
     return section(
       'tree.room',
       ...[
@@ -284,12 +286,12 @@ export function open(box, { connection, view, page, t }) {
         slider(
           t(name),
           { min, max, step: 0.05 },
-          look[key],
+          light[key],
           v => Math.round(100 * v) + '%',
           v => {
-            look[key] = v;
-            memory.set({ look: { ...look } });
-            view.look(look);
+            light[key] = v;
+            memory.set({ look: { ...light } });
+            view.lightRoom(light);
           },
         ),
       ),
@@ -312,12 +314,12 @@ export function open(box, { connection, view, page, t }) {
   let drawnFor = null;
   async function draw() {
     const mineNow = ++turn;
-    const mine = isReal() ? await page.picture.ownLayout() : null;
+    const realLayout = isReal() ? await page.picture.ownLayout() : null;
     const now = page.picture.shown();
     if (!box.isConnected || mineNow !== turn) return;
     shown = told();
     drawnFor = now.id;
-    const row = choices(now, mine);
+    const row = choices(now, realLayout);
     const more = el(
       'details',
       {
@@ -331,8 +333,8 @@ export function open(box, { connection, view, page, t }) {
       },
       el('summary', {}, t('tree.details')),
       el('p', { className: 'note' }, t('tree.what')),
-      ...about(now, mine),
-      ...realOne(now, mine),
+      ...about(now, realLayout),
+      ...realOne(now, realLayout),
       room(pictureOf(now, page.state()?.look).looks.kind),
     );
     refill(

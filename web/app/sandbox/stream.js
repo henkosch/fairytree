@@ -28,11 +28,11 @@ export function streamOf(box, params, tell) {
     return from;
   }
   async function askFor(from) {
-    const mine = change;
+    const changeThen = change;
     const began = performance.now();
     const { frames } = await box.frames(from, BATCH, params);
     took = (performance.now() - began) / 1000;
-    if (mine !== change) return;
+    if (changeThen !== change) return;
     for (let k = 0; k < BATCH; k++) pictures.set(from + k, frames.subarray(k * size, (k + 1) * size));
   }
   /** After a mistake it is tried again, if anybody still wants a picture then. */

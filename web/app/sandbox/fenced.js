@@ -55,15 +55,15 @@ export function fencedEffect({ id, mood, defaults, read }) {
     if (performance.now() - brokenAt < BROKEN_MS) throw new Error('it broke a moment ago');
     clearTimeout(idle);
     idle = setTimeout(close, IDLE_MS);
-    const mine = (box ??= open());
+    const opened = (box ??= open());
     try {
-      return await (await mine).frames(from, count, params);
+      return await (await opened).frames(from, count, params);
     } catch (e) {
-      const isOver = await mine.then(
+      const isOver = await opened.then(
         one => one.closed,
         () => true,
       );
-      if (isOver && mine === box) {
+      if (isOver && opened === box) {
         brokenAt = performance.now();
         close();
       }

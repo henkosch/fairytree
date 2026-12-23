@@ -10,7 +10,8 @@ const kept = new Map();
 globalThis.localStorage = storageIn(kept);
 const OLD = { tree: 'own', own: { ...STARTER, turns: 9, width: 0.6 }, fir: 'spruce', baubles: false };
 kept.set('magic-fairy-tree', JSON.stringify({ screen: OLD }));
-const { copyOf, pictureOf, screenIn, screenLink, tidyScreen } = await import('../web/shared/screen.js');
+const { copyOf, pictureOf, treeChoiceIn, treeChoiceLink, tidyTreeChoice } =
+  await import('../web/shared/tree-choice.js');
 const { MOST_SAMPLES, addSample, remembered, removeSample, samples, saveSample, takeOverFirst } =
   await import('../web/app/samples.js');
 
@@ -30,15 +31,15 @@ test('a look has only what makes sense, and only what was said', () => {
   });
   for (const bad of [null, undefined, 7, 'x', {}, { fir: 'oak', baubles: 1, table: 'yes', height: '2', width: NaN }])
     assert.equal(tidyLook(bad), null, JSON.stringify(bad));
-  assert.deepEqual(pictureOf(tidyScreen(null), { fir: 'slim' }).looks, { kind: 'slim', baubles: true, base: 0 });
-  assert.equal(pictureOf(tidyScreen(null), { table: true, height: 0.7 }).looks.base, 0.5);
+  assert.deepEqual(pictureOf(tidyTreeChoice(null), { fir: 'slim' }).looks, { kind: 'slim', baubles: true, base: 0 });
+  assert.equal(pictureOf(tidyTreeChoice(null), { table: true, height: 0.7 }).looks.base, 0.5);
   assert.equal(
-    pictureOf(tidyScreen(null), { table: true, height: 1.5 }).looks.base,
+    pictureOf(tidyTreeChoice(null), { table: true, height: 1.5 }).looks.base,
     0,
     'a large tree stands on the floor',
   );
   assert.equal(
-    pictureOf(tidyScreen({ tree: 'slim' }), { fir: 'spruce' }).looks.kind,
+    pictureOf(tidyTreeChoice({ tree: 'slim' }), { fir: 'spruce' }).looks.kind,
     'slim',
     'a sample does not look like the real tree',
   );
@@ -73,21 +74,21 @@ test('only guessed places move with the width, and none goes up or down', () => 
 
 test('a real tree gets a copy of a sample: the same picture, and how it is wound', () => {
   for (const id of Object.keys(READY)) {
-    const { look, layout } = copyOf(tidyScreen({ tree: id }));
+    const { look, layout } = copyOf(tidyTreeChoice({ tree: id }));
     const sample = readyTree(id);
     assert.ok(layout.guessed && tidyLook(look), id);
     near(widened(layout, look.width), sample.layout, 0.01);
     assert.equal(look.fir, sample.fir);
   }
-  const { look, layout } = copyOf(tidyScreen({ tree: 'top', fir: 'slim', baubles: false }));
+  const { look, layout } = copyOf(tidyTreeChoice({ tree: 'top', fir: 'slim', baubles: false }));
   assert.deepEqual([look.fir, look.baubles, layout.wound.from, layout.wound.turns], ['slim', false, 'top', 9]);
-  assert.equal(copyOf(tidyScreen({ tree: 'small' })).look.table, true);
-  assert.equal(copyOf(tidyScreen({ tree: 'spiral' })).layout.wound.regular, true);
-  assert.equal(copyOf(tidyScreen({ tree: 'nonsense' })).layout, null);
+  assert.equal(copyOf(tidyTreeChoice({ tree: 'small' })).look.table, true);
+  assert.equal(copyOf(tidyTreeChoice({ tree: 'spiral' })).layout.wound.regular, true);
+  assert.equal(copyOf(tidyTreeChoice({ tree: 'nonsense' })).layout, null);
 });
 
 test('samples have names of their own, and the arrangement of before is the first', () => {
-  const first = takeOverFirst(remembered(tidyScreen(OLD)), say);
+  const first = takeOverFirst(remembered(tidyTreeChoice(OLD)), say);
   assert.deepEqual(
     samples().map(s => [s.id, s.name, s.own.turns, s.fir, s.baubles]),
     [['s-first', 'Sample 1', 9, 'spruce', false]],
@@ -99,18 +100,18 @@ test('samples have names of their own, and the arrangement of before is the firs
   const again = addSample({ own: STARTER, name: 'Grandma' }, say);
   assert.deepEqual([second.name, named.name, again.name], ['Sample 2', 'Grandma', 'Sample 4']);
   saveSample({ ...second, name: 'Hall' });
-  assert.equal(remembered(tidyScreen(second)).name, 'Hall', 'as another tab left it');
+  assert.equal(remembered(tidyTreeChoice(second)).name, 'Hall', 'as another tab left it');
   removeSample(second.id);
   assert.deepEqual(
-    [remembered(tidyScreen(second)).id, samples().length],
+    [remembered(tidyTreeChoice(second)).id, samples().length],
     [null, 3],
     "one that is gone is still shown, but nobody's",
   );
   while (samples().length < MOST_SAMPLES) assert.ok(addSample({ own: STARTER }, say));
   assert.equal(addSample({ own: STARTER }, say), null);
 
-  const link = screenLink({ ...named, name: 'Ünnep & <b>fa</b>' });
-  const back = screenIn('#show=sea' + link);
+  const link = treeChoiceLink({ ...named, name: 'Ünnep & <b>fa</b>' });
+  const back = treeChoiceIn('#show=sea' + link);
   assert.deepEqual([back.tree, back.name, back.own], ['own', 'Ünnep & <b>fa</b>', named.own]);
-  assert.equal(screenIn('#show=sea&tree=slim&called=x').name, undefined, 'the ready ones have theirs');
+  assert.equal(treeChoiceIn('#show=sea&tree=slim&called=x').name, undefined, 'the ready ones have theirs');
 });

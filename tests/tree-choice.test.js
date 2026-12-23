@@ -1,7 +1,7 @@
 /* The tree on the screen: what can be chosen, what a link says about it, and the kinds of firs. */
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { KINDS, pictureOf, screenIn, screenLink, tidyScreen } from '../web/shared/screen.js';
+import { KINDS, pictureOf, treeChoiceIn, treeChoiceLink, tidyTreeChoice } from '../web/shared/tree-choice.js';
 import { FIRS, fit, growFir } from '../web/app/tree3d/fir.js';
 import { fromLink, toLink } from '../web/shared/settings.js';
 import { shows } from '../web/shared/catalogue.js';
@@ -92,14 +92,14 @@ test('a link says in a few letters which tree it is, and nonsense means nothing'
     if (bad !== '0x0-0-0-0-0') assert.equal(fromWord(bad), null, String(bad));
   assert.equal(count(readyTree('own', fromWord('99x9999-99-999-999-9999').own).layout), 960, 'too much is made less');
 
-  const usual = tidyScreen(null);
-  assert.equal(screenLink(usual), '');
-  const link = toLink('sea', {}) + screenLink({ ...usual, tree: 'slim', fir: 'none', baubles: false });
+  const usual = tidyTreeChoice(null);
+  assert.equal(treeChoiceLink(usual), '');
+  const link = toLink('sea', {}) + treeChoiceLink({ ...usual, tree: 'slim', fir: 'none', baubles: false });
   assert.equal(link, 'show=sea&tree=slim&fir=none&baubles=0');
-  assert.deepEqual(screenIn('#' + link), { tree: 'slim', fir: 'none', baubles: false });
+  assert.deepEqual(treeChoiceIn('#' + link), { tree: 'slim', fir: 'none', baubles: false });
   assert.deepEqual(fromLink('#' + link).for({ level: 1 }), {}, 'the effect does not mind');
-  assert.equal(screenIn('#show=sea&tree=nothing&fir=oak&baubles=7'), null);
-  assert.deepEqual(screenIn('#show=sea&fir=slim'), { tree: null, fir: 'slim', baubles: true });
+  assert.equal(treeChoiceIn('#show=sea&tree=nothing&fir=oak&baubles=7'), null);
+  assert.deepEqual(treeChoiceIn('#show=sea&fir=slim'), { tree: null, fir: 'slim', baubles: true });
   for (const { id, effect } of shows())
     for (const key of ['tree', 'fir', 'baubles'])
       assert.ok(!Number.isFinite(effect.defaults[key]), `${id}.${key} would be taken for the picture in a link`);
@@ -155,15 +155,18 @@ test('the perfect spiral is one: equal turns, equal steps, on an exact cone roun
 
 test('what this browser remembers may be damaged', () => {
   for (const bad of [undefined, 5, 'x', { tree: 'gone', fir: 'oak', own: 7 }])
-    assert.deepEqual(pictureOf(tidyScreen(bad)), { layout: null, looks: { kind: 'nordmann', baubles: true, base: 0 } });
-  assert.deepEqual(pictureOf(tidyScreen({ tree: 'small' })).looks, {
+    assert.deepEqual(pictureOf(tidyTreeChoice(bad)), {
+      layout: null,
+      looks: { kind: 'nordmann', baubles: true, base: 0 },
+    });
+  assert.deepEqual(pictureOf(tidyTreeChoice({ tree: 'small' })).looks, {
     kind: 'nordmann',
     baubles: true,
     base: 0.5,
     high: 0.68,
   });
-  assert.equal(pictureOf(tidyScreen({ tree: 'slim' })).looks.kind, 'slim');
-  assert.equal(pictureOf(tidyScreen({ tree: 'slim', fir: 'nordmann' })).looks.kind, 'nordmann');
+  assert.equal(pictureOf(tidyTreeChoice({ tree: 'slim' })).looks.kind, 'slim');
+  assert.equal(pictureOf(tidyTreeChoice({ tree: 'slim', fir: 'nordmann' })).looks.kind, 'nordmann');
 });
 
 test('each kind of fir grows in its own way, and by itself it is the Nordmann', () => {

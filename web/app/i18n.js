@@ -49,14 +49,14 @@ function tellServer(one) {
   document.cookie = `language=${one}; Max-Age=31536000; SameSite=Lax`;
 }
 
-const look = (one, key) => key.split('.').reduce((o, k) => (o && Object.hasOwn(o, k) ? o[k] : undefined), texts[one]);
+const find = (one, key) => key.split('.').reduce((o, k) => (o && Object.hasOwn(o, k) ? o[k] : undefined), texts[one]);
 /** A text by its key; {name} in it is replaced from `values`. */
 export function t(key, values = {}) {
-  const text = look(language, key) ?? look('en', key);
+  const text = find(language, key) ?? find('en', key);
   if (typeof text !== 'string') return key;
   return text.replace(/\{(\w+)\}/g, (all, name) => values[name] ?? all);
 }
-export const has = key => typeof look('en', key) === 'string';
+export const has = key => typeof find('en', key) === 'string';
 
 /** Fills in the texts of the page's own elements: data-t for what it says,
  * data-t-label for the name of a button that only has a picture (a picture

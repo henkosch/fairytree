@@ -15,15 +15,15 @@ function fits(value, usual) {
 /** What becomes of a value that was changed here and in another tab, since both
  * knew it as `base`: goes by the entries of a list or an object, `levels` deep.
  * Below that the later change wins. */
-function merged(base, mine, theirs, levels) {
-  if (json(mine) === json(base)) return theirs;
-  if (json(theirs) === json(base) || !levels) return mine;
-  const list = Array.isArray(mine) && Array.isArray(theirs);
-  if (!list && !(isObject(mine) && isObject(theirs))) return mine;
+function merged(base, ours, theirs, levels) {
+  if (json(ours) === json(base)) return theirs;
+  if (json(theirs) === json(base) || !levels) return ours;
+  const list = Array.isArray(ours) && Array.isArray(theirs);
+  if (!list && !(isObject(ours) && isObject(theirs))) return ours;
   const keyOf = entry => (isObject(entry) ? (entry.id ?? entry.key) : entry);
   const entriesOf = value => (list ? value.map(entry => [keyOf(entry), entry]) : Object.entries(value));
   const byKey = value => new Map(value ? entriesOf(value) : []);
-  const [was, here, there] = [base, mine, theirs].map(byKey);
+  const [was, here, there] = [base, ours, theirs].map(byKey);
   const out = new Map();
   for (const [key, v] of here) {
     if (there.has(key)) out.set(key, merged(was.get(key), v, there.get(key), levels - 1));
@@ -55,13 +55,13 @@ export function remembered(name, usual, byEntry = {}) {
       for (const [key, v] of Object.entries(changes))
         values[key] =
           now && byEntry[key] ? merged(JSON.parse(known[key]), v, fits(now[key], usual[key]), byEntry[key]) : v;
-      const mine = Object.fromEntries(Object.keys(changes).map(key => [key, values[key]]));
+      const toStore = Object.fromEntries(Object.keys(changes).map(key => [key, values[key]]));
       try {
-        localStorage.setItem(name, json({ ...now, ...mine }));
+        localStorage.setItem(name, json({ ...now, ...toStore }));
       } catch (e) {
         return false;
       }
-      for (const key of Object.keys(mine)) if (byEntry[key]) known[key] = json(mine[key]);
+      for (const key of Object.keys(toStore)) if (byEntry[key]) known[key] = json(toStore[key]);
       return true;
     },
   };
@@ -78,10 +78,10 @@ export const memory = remembered(
     tuned: {},
     drafts: [],
     worked: {},
-    look: {},
+    look: {}, // how light the room is (view.lightRoom)
     setupLater: false,
     lookedAround: false,
-    screen: null,
+    screen: null, // the tree that the picture shows (tree-choice.js)
     samples: [],
     tree: null,
     all: false,

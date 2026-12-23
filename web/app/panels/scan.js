@@ -370,7 +370,7 @@ export function open(box, { connection, view, page, t }) {
     startOver.hidden = !state.videos.length;
 
     const total = state.leds.reduce((a, n) => a + n, 0);
-    const mine = [...sending.files].map(([file, { part: p, waiting }]) =>
+    const onTheirWay = [...sending.files].map(([file, { part: p, waiting }]) =>
       row(file.name, t(waiting ? 'scan.waits' : 'scan.sending', { part: percent(p) }), p, null),
     );
     const names = new Set([...sending.files.keys()].map(f => f.name + f.size));
@@ -398,7 +398,7 @@ export function open(box, { connection, view, page, t }) {
             v.state === 'failed' || !!v.problem,
           );
         }),
-      ...mine,
+      ...onTheirWay,
     );
 
     const { map: m } = state;

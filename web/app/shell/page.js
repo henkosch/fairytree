@@ -44,7 +44,7 @@ function ownGroup({ realTree, current, editing, sheet }) {
 function pictureGroup({ picture, does }) {
   const { layout, ownLayout, putOwnUp, watch, tryLook } = picture;
   return {
-    shown: () => picture.screen,
+    shown: () => picture.choice,
     show: changes => does.showTree(changes),
     layout,
     ownLayout,

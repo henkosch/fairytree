@@ -168,8 +168,8 @@ export function inBrowser() {
       if (on === false && id !== null) play(null);
       if (on && id === null) {
         const last = kept.get('last');
-        const fine = allowed(last.id);
-        play(fine ? last.id : shows()[0].id, fine ? last.params : {});
+        const isAllowed = allowed(last.id);
+        play(isAllowed ? last.id : shows()[0].id, isAllowed ? last.params : {});
       }
       stop();
       changed();

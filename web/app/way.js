@@ -19,11 +19,11 @@ export function openWay(first, ending) {
      * Resolves to { connection, layout }, or to null if somebody chose yet another one meanwhile. */
     async go({ tree, all }) {
       const end = new AbortController();
-      const mine = (going = { tree, all, connection: lookAt({ tree, all, signal: end.signal }) });
+      const journey = (going = { tree, all, connection: lookAt({ tree, all, signal: end.signal }) });
       try {
-        const next = await mine.connection;
+        const next = await journey.connection;
         const layout = await next.layout();
-        if (mine !== going) {
+        if (journey !== going) {
           end.abort();
           return null;
         } // what was tapped for that one still arrives
@@ -34,7 +34,7 @@ export function openWay(first, ending) {
         return { connection, layout };
       } catch (e) {
         end.abort();
-        if (mine !== going) return null;
+        if (journey !== going) return null;
         going = null;
         throw e;
       }

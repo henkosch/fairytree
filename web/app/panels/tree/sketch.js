@@ -20,7 +20,7 @@ function dotFor(count) {
   if (count > 600) return 0.9;
   return count > 150 ? 1.15 : 1.6;
 }
-/** `picture` is what readyTree() gives, `kind` one of KINDS (screen.js). */
+/** `picture` is what readyTree() gives, `kind` one of KINDS (tree-choice.js). */
 export function sketch({ layout, high = 1.48, base = 0 }, kind) {
   const canvas = Object.assign(document.createElement('canvas'), { width: 2 * W, height: 2 * H });
   const g = canvas.getContext('2d');

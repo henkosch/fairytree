@@ -317,7 +317,7 @@ function onServer(first, { tree, all = false, signal }) {
         poll();
         return body;
       },
-      /** { id, name, sample }: without an id a new one; resolves to its id. `sample` (screen.js) is what a
+      /** { id, name, sample }: without an id a new one; resolves to its id. `sample` (tree-choice.js) is what a
        * tree without strings begins as. */
       saveTree: async changes => (await change('tree', changes)).saved,
       /** How the tree looks in everybody's picture (web/trees/look.js): what is given is changed. */

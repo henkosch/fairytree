@@ -19,10 +19,10 @@ export function createCards(box, { act, clipOf, t }) {
   let seen = { observe() {}, unobserve() {}, disconnect() {} };
   function watch(covered) {
     seen.disconnect();
-    seen = new IntersectionObserver(look, { threshold: [0, 0.35], rootMargin: `-${covered}px 0px 0px 0px` });
+    seen = new IntersectionObserver(playWhatIsSeen, { threshold: [0, 0.35], rootMargin: `-${covered}px 0px 0px 0px` });
     for (const { shot } of cards.values()) seen.observe(shot);
   }
-  function look(entries) {
+  function playWhatIsSeen(entries) {
     for (const { target, isIntersecting, intersectionRatio } of entries) {
       const card = cards.get(target.closest('.card').dataset.id);
       if (card?.shot !== target) continue; // removed a moment ago

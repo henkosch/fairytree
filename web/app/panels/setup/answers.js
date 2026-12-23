@@ -8,7 +8,7 @@
  *   had        whether there were strings on it
  *   keep       whether its measured layout stays; `anew` if its owner gave it up
  *   wound      how the strings are wound (docs/contracts/layout.md)
- *   sample     { key, screen } of the sample that it is made of, if one was chosen here
+ *   sample     { key, treeChoice } of the sample that it is made of, if one was chosen here
  */
 import { nextName } from '../../names.js';
 

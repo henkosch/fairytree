@@ -47,7 +47,7 @@ export function openPast(kept, keep = () => {}) {
       save();
     },
     /** Where the next one is that can be played, `by` -1 or 1 from there; -1 if there is none. */
-    look(by, usable, from = at) {
+    find(by, usable, from = at) {
       for (let i = from + by; i >= 0 && i < list.length; i += by) if (usable(list[i])) return i;
       return -1;
     },

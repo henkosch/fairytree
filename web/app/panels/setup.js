@@ -3,7 +3,7 @@
  * on the real tree before "Done"; only a string that is asked to blinks. With
  * several trees this one is named here, too; that counts at once.
  */
-import { copyOf } from '../../shared/screen.js';
+import { copyOf } from '../../shared/tree-choice.js';
 import { addStyles, button as plain, el, nameInput } from '../dom.js';
 import { treeName } from '../names.js';
 import { keyed, refill } from '../refill.js';
@@ -143,7 +143,7 @@ export function open(box, { connection, view, page, t }) {
     let now;
     try {
       now = await connection.setup.save(toSave(answers));
-      if (answers.sample) await connection.setup.saveLook(copyOf(answers.sample.screen).look);
+      if (answers.sample) await connection.setup.saveLook(copyOf(answers.sample.treeChoice).look);
     } catch (e) {
       isSaving = false;
       if (isOpen) refused(e.answer);

@@ -117,9 +117,9 @@ export function openBox(code, layout, { leds, beside = [], patience = PATIENCE }
   let line = Promise.resolve();
   /** One question after the other. */
   function queue(question) {
-    const mine = line.then(question);
-    line = mine.catch(() => {});
-    return mine;
+    const answer = line.then(question);
+    line = answer.catch(() => {});
+    return answer;
   }
 
   const loaded = new Promise((resolve, reject) => {

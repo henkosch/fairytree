@@ -7,7 +7,7 @@
 import { button, el } from '../dom.js';
 import { refill } from '../refill.js';
 import { addSample } from '../samples.js';
-import { copyOf } from '../../shared/screen.js';
+import { copyOf } from '../../shared/tree-choice.js';
 import { canWiden } from '../../trees/look.js';
 import { sampleRow } from './tree/cards.js';
 import { firFields, heightField, paced, widthField } from './tree/fields.js';
@@ -79,7 +79,7 @@ export function open(box, { connection, page, t }) {
     if (!layout || closed) return;
     const wide = canWiden(layout);
     const scrolled = box.querySelector('.shapes')?.scrollLeft;
-    const row = sampleRow({ place: 'look ', chosen: null, choose: (_, screen) => set(copyOf(screen).look) }, t);
+    const row = sampleRow({ place: 'look ', chosen: null, choose: (_, treeChoice) => set(copyOf(treeChoice).look) }, t);
     const from = el(
       'details',
       {},
@@ -108,21 +108,21 @@ export function open(box, { connection, page, t }) {
   box.onchange = e => {
     if (e.target.type === 'range') set({});
   };
-  page.picture.ownLayout().then(mine => {
-    layout = mine;
+  page.picture.ownLayout().then(now => {
+    layout = now;
     draw();
   });
   const unlisten = page.listen(async () => {
     if (saving || moving()) return;
-    const mine = await page.picture.ownLayout();
+    const next = await page.picture.ownLayout();
     if (
       closed ||
       saving ||
       moving() ||
-      (canWiden(mine) === canWiden(layout) && JSON.stringify(page.picture.look()) === JSON.stringify(look))
+      (canWiden(next) === canWiden(layout) && JSON.stringify(page.picture.look()) === JSON.stringify(look))
     )
       return;
-    layout = mine;
+    layout = next;
     look = page.picture.look();
     draw();
   });

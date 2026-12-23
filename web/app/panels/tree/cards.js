@@ -1,7 +1,7 @@
 /* The cards of the trees to choose from, each with a small picture. */
 import { el } from '../../dom.js';
 import { samples } from '../../samples.js';
-import { pictureOf, tidyScreen } from '../../../shared/screen.js';
+import { pictureOf, tidyTreeChoice } from '../../../shared/tree-choice.js';
 import { READY } from '../../../trees/ready.js';
 import { sketch } from './sketch.js';
 
@@ -42,27 +42,27 @@ export function card({ place = '', key, layout, looks, name, pressed, onclick },
   b.setAttribute('aria-pressed', pressed);
   return b;
 }
-/** Every sample: { key, name, screen }, one's own first. */
+/** Every sample: { key, name, treeChoice }, one's own first. */
 export const allSamples = t => [
-  ...samples().map(one => ({ key: one.id, name: one.name, screen: one })),
-  ...Object.keys(READY).map(id => ({ key: id, name: t(NAMES[id]), screen: tidyScreen({ tree: id }) })),
+  ...samples().map(one => ({ key: one.id, name: one.name, treeChoice: one })),
+  ...Object.keys(READY).map(id => ({ key: id, name: t(NAMES[id]), treeChoice: tidyTreeChoice({ tree: id }) })),
 ];
-/** A row of all samples, for making something of one: `choose(key, screen)`. */
+/** A row of all samples, for making something of one: `choose(key, treeChoice)`. */
 export function sampleRow({ place, chosen, choose }, t) {
   const row = el(
     'div',
     { className: 'shapes', role: 'group' },
-    ...allSamples(t).map(({ key, name, screen }) =>
+    ...allSamples(t).map(({ key, name, treeChoice }) =>
       card(
         {
           place,
           key,
-          ...pictureOf(screen),
+          ...pictureOf(treeChoice),
           name,
           pressed: key === chosen,
           onclick() {
             for (const b of row.children) b.setAttribute('aria-pressed', b === this);
-            choose(key, screen);
+            choose(key, treeChoice);
           },
         },
         t,

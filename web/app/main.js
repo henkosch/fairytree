@@ -3,7 +3,7 @@
  * in shell/surroundings.js.
  */
 import { codeIn } from '../shared/settings.js';
-import { tidyScreen } from '../shared/screen.js';
+import { tidyTreeChoice } from '../shared/tree-choice.js';
 import { announcer } from './announcer.js';
 import { connect } from './connection.js';
 import { byId } from './dom.js';
@@ -34,7 +34,7 @@ function openView() {
     return {
       play: nothing,
       setLayout: nothing,
-      look: nothing,
+      lightRoom: nothing,
       lookFrom: nothing,
       dim: nothing,
       pause: nothing,
@@ -54,9 +54,9 @@ const view = openView();
 window.view3d = view; // for looking around from the console
 const news = announcer(); // what the current show and whoever borrows the screen tell: see there
 const realTree = openRealTree();
-const screen = IS_RECORDING ? tidyScreen(null) : remembered(tidyScreen(memory.get('screen')));
-const picture = openPicture(screen, { view, realTree, isBusy: () => !!surroundings?.isTreeBusy() });
-view.look(IS_RECORDING ? {} : memory.get('look'));
+const treeChoice = IS_RECORDING ? tidyTreeChoice(null) : remembered(tidyTreeChoice(memory.get('screen')));
+const picture = openPicture(treeChoice, { view, realTree, isBusy: () => !!surroundings?.isTreeBusy() });
+view.lightRoom(IS_RECORDING ? {} : memory.get('look'));
 const trouble = openTrouble({ realTree, redraw });
 const borrowing = openBorrowing({ news, current: () => current });
 const isStill = () => view.paused || !!surroundings?.isFilming();
@@ -115,7 +115,7 @@ async function start(texts) {
   links.open(0);
   await texts;
   await i18n.need('tree');
-  picture.rename(takeOverFirst(picture.screen, n => i18n.t('tree.sample_n', { n })));
+  picture.rename(takeOverFirst(picture.choice, n => i18n.t('tree.sample_n', { n })));
   byId('project').hidden = false;
   byId('intro').hidden = realTree.connection.can.clips;
   const does = { showTree, together, follow };

@@ -1,13 +1,13 @@
 /* The sample trees somebody made: kept in this browser, each with a name.
- *   { id, name, own, fir, baubles, table }     as in screen.js
+ *   { id, name, own, fir, baubles, table }     as in tree-choice.js
  */
 import { nextName } from './names.js';
 import { memory } from './storage.js';
-import { pictureOf, tidyScreen } from '../shared/screen.js';
+import { pictureOf, tidyTreeChoice } from '../shared/tree-choice.js';
 
 export const MOST_SAMPLES = 20;
 /** What the picture shows when it is this one. */
-const shownAs = one => tidyScreen({ ...one, tree: 'own' });
+const shownAs = one => tidyTreeChoice({ ...one, tree: 'own' });
 const kept = ({ id, name, own, fir, baubles, table }) => ({ id, name, own, fir, baubles, table });
 const newId = () => 's-' + Math.random().toString(36).slice(2, 10);
 
@@ -40,19 +40,21 @@ export const removeSample = id => store(samples().filter(one => one.id !== id));
 
 /** What the picture shows when the page opens. A sample may have been changed
  * or removed in another tab meanwhile. */
-export function remembered(screen) {
-  if (!screen.id) return screen;
-  return samples().find(one => one.id === screen.id) ?? { ...screen, id: null };
+export function remembered(treeChoice) {
+  if (!treeChoice.id) return treeChoice;
+  return samples().find(one => one.id === treeChoice.id) ?? { ...treeChoice, id: null };
 }
 /** Before the samples had names there was one arrangement, kept with the choice of the
  * tree. It becomes the first of them. Returns what the picture shows from now on. */
-export function takeOverFirst(screen, say) {
+export function takeOverFirst(treeChoice, say) {
   const stored = memory.get('screen');
-  if (!stored?.own || 'id' in stored || memory.get('samples').length) return screen;
-  const old = tidyScreen(stored);
+  if (!stored?.own || 'id' in stored || memory.get('samples').length) return treeChoice;
+  const old = tidyTreeChoice(stored);
   const { kind } = pictureOf({ ...old, tree: 'own' }).looks;
   const one = addSample({ own: old.own, fir: kind, baubles: old.baubles }, say, 's-first');
   memory.set({ screen: old.tree === 'own' ? one : { ...old, own: null } });
   // A link may have brought another tree for this visit.
-  return screen.tree === 'own' && !screen.name && JSON.stringify(screen.own) === JSON.stringify(old.own) ? one : screen;
+  return treeChoice.tree === 'own' && !treeChoice.name && JSON.stringify(treeChoice.own) === JSON.stringify(old.own)
+    ? one
+    : treeChoice;
 }

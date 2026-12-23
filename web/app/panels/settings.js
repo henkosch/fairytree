@@ -3,7 +3,7 @@
 import { PROJECT } from '../addresses.js';
 import { button, careful, el, icon, nameInput } from '../dom.js';
 import { samples } from '../samples.js';
-import { tidyScreen } from '../../shared/screen.js';
+import { tidyTreeChoice } from '../../shared/tree-choice.js';
 import { sampleRow } from './tree/cards.js';
 import { LANGUAGES, current } from '../i18n.js';
 import { nextName, treeName } from '../names.js';
@@ -15,15 +15,15 @@ const TOOLS = {
   flashing: ['flash', 'flashing.title', 'preferences.flashing_for'],
 };
 
-/** `wish.sample`: another tree is to be made of this one (screen.js). */
+/** `wish.sample`: another tree is to be made of this one (tree-choice.js). */
 export function open(box, { connection, page, t, wish }) {
   const row = (tag, picture, name, what, props) =>
     el(tag, { className: 'item choice', ...props }, icon(picture), el('b', {}, t(name)), el('span', {}, t(what)));
   // ------------------------------------------------------- the trees of the home
   let naming = null;
   let said = '';
-  /** The sample a new tree is to be made of, while one is being chosen: { key, screen }. */
-  let making = wish?.sample ? { key: wish.sample.id ?? wish.sample.tree ?? 'living', screen: wish.sample } : null;
+  /** The sample a new tree is to be made of, while one is being chosen: { key, treeChoice }. */
+  let making = wish?.sample ? { key: wish.sample.id ?? wish.sample.tree ?? 'living', treeChoice: wish.sample } : null;
   /** The list as the server has it. With one tree it says nothing about others. */
   function home() {
     const state = page.state();
@@ -134,8 +134,8 @@ export function open(box, { connection, page, t, wish }) {
       {
         place: 'new ',
         chosen: making.key,
-        choose: (key, screen) => {
-          making = { key, screen };
+        choose: (key, treeChoice) => {
+          making = { key, treeChoice };
         },
       },
       t,
@@ -145,7 +145,7 @@ export function open(box, { connection, page, t, wish }) {
       () => {
         add.disabled = true;
         said = '';
-        addTree(making.screen);
+        addTree(making.treeChoice);
       },
       'plain main',
     );
@@ -183,7 +183,9 @@ export function open(box, { connection, page, t, wish }) {
             button(t('setup.tree_add'), () => {
               const [one] = samples();
               said = '';
-              making = one ? { key: one.id, screen: one } : { key: 'living', screen: tidyScreen({ tree: 'living' }) };
+              making = one
+                ? { key: one.id, treeChoice: one }
+                : { key: 'living', treeChoice: tidyTreeChoice({ tree: 'living' }) };
               draw();
               box.querySelector('.maker .main').focus({ preventScroll: true });
               box.querySelector('.maker').scrollIntoView({ block: 'nearest' });

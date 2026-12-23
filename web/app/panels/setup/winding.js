@@ -1,7 +1,7 @@
 /* How the strings are wound: a few choices, and the 3D tree shows what they mean.
  * A new tree may be made of a sample: then that knows the answers.
  */
-import { copyOf } from '../../../shared/screen.js';
+import { copyOf } from '../../../shared/tree-choice.js';
 import { usualTurns } from '../../../trees/natural.js';
 import { button, el, slider, toggle } from '../../dom.js';
 import { t } from '../../i18n.js';
@@ -81,9 +81,9 @@ export function openWinding({ panel }) {
     /** The samples to make a new tree of: its look, and the answers as far as the sample knows them. */
     drawSamples() {
       const answers = panel.answers();
-      function choose(key, screen) {
-        const { wound } = copyOf(screen).layout;
-        answers.sample = { key, screen };
+      function choose(key, treeChoice) {
+        const { wound } = copyOf(treeChoice).layout;
+        answers.sample = { key, treeChoice };
         if (wound) answers.wound = { ...wound };
         panel.changed();
       }

@@ -5,7 +5,7 @@
 import os from 'node:os';
 import { find, isMeasuring } from '../player/effects.js';
 import { log, recentLog } from '../common/log.js';
-import { copyOf, tidyScreen } from '../web/shared/screen.js';
+import { copyOf, tidyTreeChoice } from '../web/shared/tree-choice.js';
 import { saveClip } from './clips.js';
 import { FIRST_TREE } from './home.js';
 import { Refused, takesBytes, wholeBody } from './http.js';
@@ -167,7 +167,7 @@ export function openApi({ home, store, version, players, filmFolder }) {
     async 'POST tree'({ body: { id, name, sample }, tree }) {
       if (id === undefined) {
         need(home.hasRoom(), 409, 'too many trees');
-        const added = home.add(name ?? '', sample === undefined ? null : copyOf(tidyScreen(sample)));
+        const added = home.add(name ?? '', sample === undefined ? null : copyOf(tidyTreeChoice(sample)));
         need(added, 500, 'failed');
         return saved(tree, added.id);
       }
@@ -176,7 +176,7 @@ export function openApi({ home, store, version, players, filmFolder }) {
       if (sample !== undefined) {
         const empty = home.treeOf(id);
         need(empty && !empty.strings().length && !empty.isMeasured(), 409, 'it has strings, or was measured');
-        await empty.become(copyOf(tidyScreen(sample)));
+        await empty.become(copyOf(tidyTreeChoice(sample)));
       }
       return saved(tree, id);
     },

@@ -174,7 +174,7 @@ export function openFeed({ requests, layout, seconds, mayFlash, tell, ended }) {
     /** Another version that works on the screen. It has to work on this tree, too; until then the one before goes
      * on. */
     async play(text, now) {
-      const mine = ++turn;
+      const thisTurn = ++turn;
       settings = now;
       touched = performance.now();
       trying?.close();
@@ -186,11 +186,11 @@ export function openFeed({ requests, layout, seconds, mayFlash, tell, ended }) {
           throw Object.assign(new Error(), { flashing: true });
       } catch (e) {
         box.close();
-        if (mine !== turn) return;
+        if (thisTurn !== turn) return;
         trying = null;
         return tell(e.flashing ? 'flashes' : 'broken', e.message);
       }
-      if (mine !== turn) return box.close();
+      if (thisTurn !== turn) return box.close();
       const before = version;
       trying = null;
       version = { box, busy: false, ms: 0 };

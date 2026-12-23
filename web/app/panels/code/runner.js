@@ -45,7 +45,7 @@ export function openRunner({ view, page, writing, real, guest, modules, tell, re
    * plays. */
   async function run({ again = false, from = 0, text = writing.now.text } = {}) {
     clearTimeout(soon);
-    const mine = ++turn;
+    const thisTurn = ++turn;
     const begins = again || !live;
     const at = begins ? Math.floor(from * FPS) : Math.max(0, frameNow());
     trying?.close();
@@ -55,7 +55,7 @@ export function openRunner({ view, page, writing, real, guest, modules, tell, re
     const patience = setTimeout(() => report(null, t('code.trying')), TRYING_MS);
     const { made, problem, at: failedAt } = await tryOut(box, at, { mayFlash });
     clearTimeout(patience);
-    if (mine !== turn) return box.close();
+    if (thisTurn !== turn) return box.close();
     trying = null;
     wentWell();
     if (made) return show(box, { text, made }, at);
