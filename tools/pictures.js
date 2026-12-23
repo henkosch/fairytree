@@ -2,15 +2,13 @@
 /* Takes the pictures of the documents again, from the page as it is now:
  *
  *   npm run pictures                 all of them
- *   npm run pictures -- NAME ...     only these: trees, page, phone, preview, guide-tuning, ...
+ *   npm run pictures -- NAME ...     only these: page, phone, guide-tuning, ...
  *
- * docs/pictures/trees.webp    four effects side by side, moving, from web/clips
  * docs/pictures/page.jpg      the page on a wide screen
  * docs/pictures/phone.jpg     and on a phone, the cards and the colours
  * docs/pictures/guide-*.jpg   the tools of the page, for the user guide
- * web/preview.jpg             what a link to the demo shows in a chat
  *
- * All but the first and the last also in Hungarian (.hu.jpg). What is on each
+ * All also in Hungarian (.hu.jpg). The banner is made by banner.js. What is on each
  * still is in lib/stills.js. Lights that are found and a tree that is measured
  * are made up: nothing here looks for real ones.
  *
@@ -22,7 +20,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { FFMPEG, needHelpers, sleep, withChrome } from './lib/chrome.js';
 import { PAGE_IS_READY, RELOAD, TREE_IS_READY, forget, showBestMoment } from './lib/in-page.js';
-import { BEST_SECONDS, PREVIEW, STILLS } from './lib/stills.js';
+import { BEST_SECONDS, STILLS } from './lib/stills.js';
 
 const ROOT = path.join(import.meta.dirname, '..');
 const PICTURES = path.join(ROOT, 'docs', 'pictures');
@@ -34,35 +32,6 @@ const ENDINGS = { en: '.jpg', hu: '.hu.jpg' };
 function ffmpeg(...args) {
   const { status, stderr } = spawnSync(FFMPEG, ['-v', 'error', '-y', ...args]);
   if (status !== 0) throw new Error(String(stderr));
-}
-
-// ---------------------------------------------------------- the moving one
-/** Side by side, and from which second of its clip each begins: where it is full of light. */
-const SIDE_BY_SIDE = [
-  ['blades', 1],
-  ['blaze_gusty', 0.9],
-  ['flood', 1],
-  ['echoes_3d', 0.2],
-];
-const LENGTH_S = 6;
-/** The end is blended into the beginning, so it goes round without a jump. */
-const BLEND_S = 0.8;
-const FPS = 14;
-
-function makeTrees(file) {
-  const inputs = SIDE_BY_SIDE.flatMap(([id]) => ['-i', path.join(ROOT, 'web', 'clips', `${id}.mp4`)]);
-  const fromZero = `setpts=PTS-STARTPTS,fps=${FPS}`;
-  const cut = SIDE_BY_SIDE.map(([, from], i) => `[${i}]trim=start=${from},${fromZero},scale=276:-2,setsar=1[tree${i}]`);
-  const names = SIDE_BY_SIDE.map((_, i) => `[tree${i}]`).join('');
-  const steps = [
-    ...cut,
-    `${names}hstack=${SIDE_BY_SIDE.length},split[a][b]`,
-    `[a]trim=${BLEND_S}:${LENGTH_S},${fromZero}[rest]`,
-    `[b]trim=0:${BLEND_S},${fromZero}[start]`,
-    `[rest][start]xfade=duration=${BLEND_S}:offset=${LENGTH_S - 2 * BLEND_S}`,
-  ];
-  const small = ['-c:v', 'libwebp_anim', '-lossless', '0', '-q:v', '85', '-compression_level', '3', '-loop', '0'];
-  ffmpeg(...inputs, '-filter_complex', steps.join(';'), ...small, file);
 }
 
 // ------------------------------------------------------------------ the stills
@@ -106,8 +75,7 @@ const stills = STILLS.filter(isWanted);
 const work = fs.mkdtempSync(path.join(os.tmpdir(), 'tree-stills-'));
 const shotOf = ({ name, half = 'whole' }, language) => path.join(work, `${name}.${half}.${language}.png`);
 
-if (isWanted({ name: 'trees' })) makeTrees(path.join(PICTURES, 'trees.webp'));
-if (stills.length || isWanted(PREVIEW)) {
+if (stills.length) {
   await withChrome(
     async open => {
       for (const language of Object.keys(ENDINGS)) {
@@ -116,7 +84,6 @@ if (stills.length || isWanted(PREVIEW)) {
           await shoot(open, still, language, shotOf(still, language));
         }
       }
-      if (isWanted(PREVIEW)) await shoot(open, PREVIEW, 'en', shotOf(PREVIEW, 'en'));
     },
     { hour: EVENING },
   );
@@ -128,7 +95,6 @@ for (const [language, ending] of Object.entries(ENDINGS)) {
     join(shots, halves[0].size.phone, path.join(PICTURES, name + ending));
   }
 }
-if (isWanted(PREVIEW)) ffmpeg('-i', shotOf(PREVIEW, 'en'), '-q:v', '3', path.join(ROOT, 'web', 'preview.jpg'));
 fs.rmSync(work, { recursive: true, force: true });
 for (const name of fs.readdirSync(PICTURES)) {
   console.log(name, `${Math.round(fs.statSync(path.join(PICTURES, name)).size / 1024)} kB`);

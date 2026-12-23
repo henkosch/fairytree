@@ -3,7 +3,7 @@
 name: Magic Fairy Tree
 slug: magic_fairy_tree
 version: "1.0.0"
-description: Living light effects for your Christmas tree
+description: Bring your Christmas tree to life with light effects
 url: https://github.com/henkosch/magic-fairy-tree
 image: ghcr.io/henkosch/magic-fairy-tree
 arch: [aarch64, amd64]

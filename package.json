@@ -19,6 +19,7 @@
     "sheet": "node tools/sheet.js",
     "record": "node tools/record.js",
     "clips": "node tools/record-clips.js",
+    "banner": "node tools/banner.js",
     "pictures": "node tools/pictures.js",
     "privacy": "node tools/privacy.js"
   }

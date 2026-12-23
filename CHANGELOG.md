@@ -21,6 +21,7 @@ What is new for those who use it. The newest version is on top.
 - On a phone the lights can be switched and dimmed wherever you are on the page, from the bar at the top or below the picture.
 - Favourites, groups and taking turns are together above the effects, in a line that says so. A group is changed, and a new one made, right there; the timetable has a way to them.
 - How many pictures a second the lights get at most can be chosen in the settings, from 10 to 30. Fewer are less work for a small computer and for the Wi-Fi.
+- A new icon: the tree drawn by a single string of lights.
 - Smoother fronts: in Blades of Light, Discs of Light, Comet Impact, Peppermint Wave and High Tide single lights trembled where a wave had just reached them; and in Flames in the Wind the whole fire ducked a little when a gust ended.
 - The password of the page can be set, changed and removed in its settings.
 - A page that stays open for days, as in the app of Home Assistant, loads itself anew after an update.
