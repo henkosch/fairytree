@@ -81,6 +81,9 @@ export default {
 
   string_n: '{n}. füzér',
   strings_gone: 'Nem válaszol: {names}. Ellenőrizd az áramellátást és a wifit. Amint újra elérhető, a program magától folytatja.',
+  strings_taken: 'Egy másik program is használja ezen a gépen: {names}. Állítsd le azt a programot.',
+  strings_other: 'Másik füzér válaszol ezen a címen: {names}. A program keresi az igazit. Ha ez így marad, keresd meg újra a beállításnál.',
+  strings_wrong: 'Hibásak a füzér adatai: {names}. Javítsd ki őket a beállításnál.',
   no_player: 'Nem indul el a lejátszás: {names}. A program újra meg újra megpróbálja, az okát a napló írja le.',
   server_gone: 'A fát vezérlő gép nem válaszol.',
   tree_refused: 'A váltás nem sikerült. Próbáld újra.',
