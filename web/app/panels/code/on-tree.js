@@ -3,7 +3,8 @@
  * again in another language. It goes off with the editor.
  */
 import livingRoom from '../../../trees/living_room.js';
-import { el, refill, toggle } from '../../dom.js';
+import { el, toggle } from '../../dom.js';
+import { refill } from '../../refill.js';
 import { treeName } from '../../names.js';
 import { openFeed } from './feed.js';
 import { signedOut } from './requests.js';

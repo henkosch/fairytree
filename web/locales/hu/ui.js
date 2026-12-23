@@ -49,6 +49,7 @@ export default {
   film_kept: 'Mostantól ez a kártya videója: {title}.',
   film_not_kept: 'A videót nem sikerült a kártyához menteni. Próbáld újra, vagy töltsd le innen.',
   film_no_ffmpeg: 'A kártyához mentéshez ffmpeg kell a szerveren. Innen így is letöltheted.',
+  film_failed: 'A videó nem sikerült. Próbáld újra.',
   film_cannot: 'Ez a böngésző nem támogatja a videófelvételt. A Chrome, az Edge, a Safari és a Firefox legújabb változata igen.',
 
   places: 'Az oldal részei',

@@ -84,7 +84,7 @@ export function openFilming({ view, realTree, picture, current, borrowing, news,
     redraw();
     if (!made) {
       byId('filmed').hidden = ending.signal.aborted;
-      return say(() => t('ui.film_cannot'));
+      return say(() => t('ui.film_failed'));
     }
     offer(made, name);
     if (willBeKept) await keep(show, made.video, name);

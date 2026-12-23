@@ -4,7 +4,8 @@
  * chosen. All of it can be taken over from a sample tree, and a sample can be
  * made of the tree: a copy each time.
  */
-import { button, el, refill } from '../dom.js';
+import { button, el } from '../dom.js';
+import { refill } from '../refill.js';
 import { addSample } from '../samples.js';
 import { copyOf } from '../../shared/screen.js';
 import { canWiden } from '../../trees/look.js';
@@ -16,7 +17,7 @@ export const title = 'look.title', oneTree = true, ownTree = true;
 export function open(box, { connection, page, t }) {
   const status = el('p', { className: 'line' });
   status.setAttribute('role', 'status');
-  let look = page.picture.look(), layout = null, saving = false, waiting = null, closed = false, rowOpen = false;
+  let look = page.picture.look(), layout = null, saving = false, waiting = null, closed = false;
   let moved = {};                        // the sliders' values that are not kept yet
   const sliders = paced(() => page.picture.tryLook(look)), moving = () => Object.keys(moved).length > 0;
   /** What this browser showed until now is what the tree looks like from the first change on. */
@@ -71,9 +72,7 @@ export function open(box, { connection, page, t }) {
     if (!layout || closed) return;
     const wide = canWiden(layout), scrolled = box.querySelector('.shapes')?.scrollLeft;
     const row = sampleRow({ place: 'look ', chosen: null, choose: (_, screen) => set(copyOf(screen).look) }, t);
-    const from = el('details', { open: rowOpen, ontoggle: () => {
-      rowOpen = from.open;
-    } }, el('summary', {}, t('look.take')), el('p', { className: 'note' }, t('look.take_note')), row);
+    const from = el('details', {}, el('summary', {}, t('look.take')), el('p', { className: 'note' }, t('look.take_note')), row);
     refill(box, el('p', { className: 'lead' }, t('look.what')), ...firFields(look, set, t), heightField(look.height, height => move({ height }), t), ...(wide ? [widthField(look.width, width => move({ width }), t)] : []),
       el('p', { className: 'note' }, t(wide ? 'look.width_note' : 'look.measured')), status, from,
       el('section', {}, el('p', { className: 'note' }, t(wide ? 'look.sample_note' : 'look.sample_measured')), el('div', { className: 'row' }, button(t('look.make_sample'), makeSample))));

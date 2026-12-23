@@ -17,6 +17,21 @@ The effect editor (`web/app/panels/code.js`) runs code that somebody typed, or g
 - Code from a link (`#code=`, packed by `panels/code/links.js`) or a file is shown and does not run before its reader presses "Run".
 - `node tests/sandbox-for-real.js` attacks the box in a real Chrome.
 
+## Effect editor: what it is put together from
+
+`web/app/panels/code.js` shows what is there at once and says what to begin with. As soon as everything is loaded `code/desk.js` puts the parts together.
+
+| Part, in `web/app/panels/code/` | What it does |
+|---|---|
+| `writing.js`, `works.js` | what is being written, and keeping it in this browser. Only a `trusted` program may run by itself |
+| `runner.js`, `trial.js` | runs it: a new version has to show what it can do before it takes the place of the one on the screen |
+| `problems.js`, `source.js`, `meaning.js` | what is wrong with a text, and what stands where in it. They know no page |
+| `bar.js`, `said.js`, `word-help.js`, `editor.js` | the name and the buttons, what is said, the word at the cursor, the text field |
+| `tabs.js`, `tabs/` | the pages beside the text, a file for each |
+| `tutorial.js`, `tasks.js` | the steps, and whether a task is solved |
+| `ways.js`, `outside.js` | how something gets into the editor, and out of it |
+| `on-tree.js`, `feed.js` | the switch for the real tree, see [below](#trying-code-on-the-real-tree) |
+
 ## Effect editor: one list for all help
 
 `web/app/panels/code/lists.js` is the only list of the helpers: their arguments, what is put in, an example. `cards.js` makes the cards at the mouse, the line under the editor, the suggestions, the list of functions and the tutorial from it, with the words of `web/locales/*/helpers.js`. The tests hold it against the real functions and the table in [AGENTS.md](../../AGENTS.md).

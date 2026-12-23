@@ -7,7 +7,8 @@ const kind = () => (typeof MediaRecorder === 'undefined' ? undefined : KINDS.fin
 
 export const canFilm = canvas => !!canvas?.captureStream && !!kind();
 
-/** Films for so many seconds: { video, ending }, or null if `signal` ended it before. */
+/** Films for so many seconds: { video, ending }, or null if `signal` ended it before. An error if nothing came of
+ * it: on a busy computer the recorder may not have got a single picture. */
 export async function film(canvas, seconds, signal) {
   if (signal?.aborted) return null;
   const camera = new MediaRecorder(canvas.captureStream(30), { mimeType: kind(), videoBitsPerSecond: 10e6 });
@@ -24,5 +25,7 @@ export async function film(canvas, seconds, signal) {
   camera.stream.getTracks().forEach(track => track.stop());
   if (signal?.aborted) return null;
   const type = kind().split(';')[0];
-  return { video: new Blob(chunks, { type }), ending: type.slice(6) };
+  const video = new Blob(chunks, { type });
+  if (!video.size) throw new Error('the recording is empty');
+  return { video, ending: type.slice(6) };
 }

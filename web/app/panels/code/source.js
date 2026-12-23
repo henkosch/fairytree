@@ -91,6 +91,12 @@ export function titleInto(text, title, language) {
   return { from: object.from + 1, to: object.from + 1, insert: `${/^\s*\n/.test(text.slice(object.from + 1)) ? '\n ' : ''} title: ${quoted(title)},` };
 }
 
+/** The same program with this title, if it has a place for one. */
+export function titled(text, title, language) {
+  const change = titleInto(text, title, language);
+  return change ? patched(text, [change]) : text;
+}
+
 // ------------------------------------------------------------ what must not be used
 /** Math.random and the clocks: every string would show something else. { name, line, clock } of the first, or null. */
 export function unsteady(text) {
