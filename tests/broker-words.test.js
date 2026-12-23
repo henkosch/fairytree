@@ -9,7 +9,9 @@ import { lightOrder } from '../server/home-assistant/orders.js';
 import { openBrokerSettings } from '../server/home-assistant/settings.js';
 import { stateOf } from '../server/home-assistant/state.js';
 import { topicsOf } from '../server/home-assistant/topics.js';
+import { openWaiting } from '../server/home-assistant/waiting.js';
 import { shows } from '../web/shared/catalogue.js';
+import { pause } from './help/wait.js';
 
 const named = (...names) => names.map((name, i) => ({ id: `${i}`, name }));
 const namesIn = list => list.map(({ name }) => name);
@@ -99,6 +101,26 @@ test('the token of Home Assistant is for this program alone, and not for those i
   } finally {
     delete process.env.TREE_HOME_ASSISTANT;
   }
+});
+
+test('orders are done one after the other, and of far too many the newest', async () => {
+  const done = [];
+  const waiting = openWaiting(async order => {
+    await null;
+    done.push(order);
+  });
+  for (const order of ['effect', 'group']) assert.equal(waiting.add(order), true);
+  assert.deepEqual(done, [], 'the second does not overtake the first');
+  await pause(20);
+  assert.deepEqual(done, ['effect', 'group']);
+  for (let i = 0; i < 500; i++) waiting.add(i);
+  await pause(100);
+  assert.deepEqual([done.at(-1), done.length], [499, 2 + 1 + 100]);
+  waiting.add('begun already');
+  waiting.add('too late');
+  waiting.forget();
+  await pause(20);
+  assert.equal(done.at(-1), 'begun already');
 });
 
 test('settings written by hand: what cannot be is as good as not there, and the home keeps its name', () => {

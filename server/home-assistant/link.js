@@ -6,6 +6,7 @@
  *   device.js     a tree as Home Assistant wants it described, so that it appears by itself
  *   state.js      what is on, in its words
  *   orders.js     what is asked, the same way as from the page
+ *   waiting.js    one after the other
  *   names.js      what shows and groups are called there
  *
  * Nobody has to tell this part when something changes. It looks once a second, and at once after a change of the
@@ -25,6 +26,7 @@ import { openBrokerSettings } from './settings.js';
 import { stateOf } from './state.js';
 import { brokerOfHomeAssistant, isApp } from './supervisor.js';
 import { GONE, HERE, STARTED, topicsOf } from './topics.js';
+import { openWaiting } from './waiting.js';
 
 const LOOK_MS = 1000, SOON_MS = 50;
 /** Home Assistant takes a moment to build a device. A state that comes meanwhile would be read with the old names,
@@ -145,14 +147,21 @@ export function openLink({ home, store, version, plays, pace = USUAL_PACE }) {
     if (what !== refused) log('mqtt:', what);
     refused = what;
   }
-  async function hear({ topic, text, isRetained }) {
+  const waiting = openWaiting(doIt);
+  function hear({ topic, text, isRetained }) {
     // What the broker has kept was asked some time ago, perhaps last year.
     if (isRetained) return;
     if (topic === STARTED.topic) {
       if (text === STARTED.text) tellAllLater();
       return;
     }
-    const { tree: id, what } = topics.orderIn(topic) ?? {}, tree = home.treeOf(id);
+    const { tree: id, what } = topics.orderIn(topic) ?? {};
+    if (!home.treeOf(id)) return;
+    if (!waiting.add({ id, what, text })) sayRefused('too many orders at once, the oldest are left out');
+  }
+  async function doIt({ id, what, text }) {
+    const tree = home.treeOf(id);
+    // Meanwhile it may be gone, or the connection.
     if (!tree || !namesNow) return;
     try {
       await obey(tree, what, text);
@@ -202,6 +211,7 @@ export function openLink({ home, store, version, plays, pace = USUAL_PACE }) {
       tell(topics.status, '');
       settings.noteTold(left);
     } else tell(topics.status, GONE);
+    waiting.forget();
     client = null;
     namesNow = null;
     await last.close();

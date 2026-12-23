@@ -170,7 +170,9 @@ test('the door bell of the guide: a party, and then back to what was on, in what
       () => ha.ask(ha.device(), 'light', { state: 'ON', effect, brightness: 30 }),
       () => ha.ask(ha.device(), 'group', party),
     ];
-    for (const ask of isLightFirst ? back : back.reverse()) ask();
+    broker.inOnePiece(() => {
+      for (const ask of isLightFirst ? back : back.reverse()) ask();
+    });
     await soon('back', () => light().effect === effect && light().brightness === 30);
     assert.equal(partOf('group').state, party, 'and the group goes on');
   }
