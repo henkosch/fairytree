@@ -177,7 +177,10 @@ test('the picture scrolls away with the cards on a phone, and who puts it away d
       await phone.run(click('#hide'));
       await phone.wait(`!document.querySelector('#tree').checkVisibility()`);
 
-      const wide = await open('?demo', { width: 1400, height: 900 });
+      // Each page here begins with an empty memory, so the next one gets what this one kept.
+      const kept = await phone.run(`localStorage.getItem('magic-fairy-tree')`);
+      const before = `localStorage.setItem('magic-fairy-tree', ${JSON.stringify(kept)})`;
+      const wide = await open('?demo', { width: 1400, height: 900, before });
       await wide.wait(PAGE_IS_READY);
       assert.equal(await wide.run(`document.querySelector('#tree').checkVisibility()`), false, 'it stays away');
       await wide.run(click('#hide'));
