@@ -46,6 +46,7 @@ export function createView(box) {
   let coming = null;
   let playThen = null; // plays what was asked for and fits only the one that is coming
   let filmed = null; // while it is filmed: how the viewer had it
+  let shown = null; // the colours that are seen, for each string
 
   // ------------------------------------------------------ one tree after another
   function drop(tree) {
@@ -109,6 +110,7 @@ export function createView(box) {
   function lightUp() {
     const pictures = playback.next({ again: brightness.glide() });
     if (!pictures) return false;
+    shown = pictures;
     // A film shows it as it is.
     light.shine(up.show(pictures, filmed ? colour => colour : brightness.dimmed));
     return true;
@@ -121,6 +123,7 @@ export function createView(box) {
   const unprepared = [firMaterial.material, solidMaterial, stage.hidden];
 
   let isVisible = true;
+  let tellSight = () => {};
   let isChanged = true; // something else than the lights: the viewer moved, or the room is another one
   let asked = 0; // the number of the frame that was asked for
   /** Draws only when something changed. */
@@ -154,6 +157,7 @@ export function createView(box) {
     isVisible = entry.isIntersecting;
     pace.measureAgain();
     if (isVisible && !asked) asked = requestAnimationFrame(drawFrame);
+    tellSight();
   }).observe(box);
 
   // ----------------------------------------------------------- for the viewer
@@ -197,6 +201,18 @@ export function createView(box) {
       return playback.isPaused;
     },
     pause: playback.pause,
+    /** Lays pictures over what plays (playback.js): cover(bytes), uncover({ rest_s, fade_s }). */
+    cover: playback.cover,
+    uncover: playback.uncover,
+    /** Whether any of it is in the window, and tell() when that changes. */
+    get isInSight() {
+      return isVisible;
+    },
+    watchSight(tell) {
+      tellSight = tell;
+    },
+    /** The colours that are seen, an [r, g, b] for each LED of every string: for tests, and from the console. */
+    colours: () => shown,
     /** The overall brightness, 0..1. */
     dim: brightness.to,
     /** The bare tree, always from the same place and in the same size, until it is switched off. */

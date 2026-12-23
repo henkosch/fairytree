@@ -18,9 +18,13 @@ const BANDS = Array.from({ length: 16 }, (_, i) => 10 * i);
 test('a packet of WLED is read as its source says, and everything else is nothing', () => {
   const packet = packetOf({ bands: BANDS, isPeak: true });
   assert.equal(packet.length, 44);
-  assert.deepEqual(readSound(packet), { bands: Uint8Array.from(BANDS), isOurs: false, count: 0 });
+  assert.deepEqual(readSound(packet), { bands: Uint8Array.from(BANDS), isOurs: false, name: null, count: 0 });
   assert.equal(readSound(packetOf({ bands: BANDS, isOurs: true, count: 300 })).count, 44);
   assert.equal(readSound(packetOf({ bands: BANDS, isOurs: true })).isOurs, true);
+  assert.equal(readSound(packetOf({ bands: BANDS, isOurs: true, name: '0a1b2c' })).name, '0a1b2c');
+  // At first ours had the strongest pitch there, and WLED still has.
+  assert.equal(readSound(packetOf({ bands: BANDS, isOurs: true, magnitude: 812.5, pitch: 1031.25 })).name, null);
+  assert.equal(readSound(packetOf({ bands: BANDS, name: '0a1b2c' })).name, null);
   const old = Buffer.from(packet);
   old.write('00001', 0);
   for (const wrong of [old, packet.subarray(0, 43), Buffer.concat([packet, packet]), Buffer.alloc(44), Buffer.alloc(0)]) {
@@ -150,7 +154,7 @@ test('one port for the home, open while somebody listens, and one device at a ti
   const heard = [];
   const say = (count, address = '192.0.2.5') =>
     now.hear(readSound(packetOf({ bands: BANDS, isOurs: true, count })), { address, port: 1 });
-  const first = port.listen((sound, address) => heard.push([sound.count, address]));
+  const first = port.listen((sound, { address }) => heard.push([sound.count, address]));
   const second = port.listen(() => {});
   assert.equal(now.open, 1);
   for (const count of [254, 255, 255, 253, 0]) say(count);
@@ -166,6 +170,65 @@ test('one port for the home, open while somebody listens, and one device at a ti
   assert.equal(now.closed, 1);
 });
 
+test('several devices are kept apart: each tree hears the one it wants, or whichever spoke first', () => {
+  const now = { time: 100, hear: null };
+  const port = openSoundPort({
+    clock: () => now.time,
+    listen(_, { hear }) {
+      now.hear = hear;
+      return { close() {} };
+    },
+  });
+  const say = (address, { count = 0, ...how } = {}) =>
+    now.hear(readSound(packetOf({ bands: BANDS, count, ...how })), { address, port: 1 });
+  const heard = { any: [], kitchen: [] };
+  let wanted = '0a1b2c';
+  port.listen((_, { id }) => heard.any.push(id));
+  port.listen((_, { id }) => heard.kitchen.push(id), () => wanted);
+  say('192.0.2.7');
+  say('192.0.2.5', { isOurs: true, name: '0a1b2c', count: 1 });
+  assert.deepEqual(heard, { any: ['192.0.2.7'], kitchen: ['0a1b2c'] });
+  assert.deepEqual(port.devices(), [
+    { id: '192.0.2.7', name: null, ours: false, address: '192.0.2.7', speaks: true },
+    { id: '0a1b2c', name: '0a1b2c', ours: true, address: '192.0.2.5', speaks: true },
+  ]);
+  // It has another address after a restart, and is the same all the same.
+  now.time += 4;
+  say('192.0.2.9', { isOurs: true, name: '0a1b2c', count: 1 });
+  assert.deepEqual(heard, { any: ['192.0.2.7', '0a1b2c'], kitchen: ['0a1b2c', '0a1b2c'] });
+  assert.deepEqual(port.devices().map(({ address, speaks }) => [address, speaks]), [['192.0.2.7', false], ['192.0.2.9', true]]);
+  // The one that is wanted is silent: no other one takes its place.
+  wanted = '192.0.2.44';
+  say('192.0.2.9', { isOurs: true, name: '0a1b2c', count: 2 });
+  assert.equal(heard.kitchen.length, 2);
+  now.time += 700;
+  assert.deepEqual(port.devices(), []);
+});
+
+test('no more than eight, and none of them can shout the others down', () => {
+  const now = { time: 100, hear: null };
+  const port = openSoundPort({
+    clock: () => now.time,
+    listen(_, { hear }) {
+      now.hear = hear;
+      return { close() {} };
+    },
+  });
+  const heard = [];
+  port.listen((_, { id }) => heard.push(id));
+  const say = (number, count) => now.hear(readSound(packetOf({ bands: BANDS, count })), { address: `192.0.2.${number}`, port: 1 });
+  for (let i = 0; i < 1000; i++) say(1, 0);
+  assert.equal(heard.length, 200);
+  now.time += 1;
+  for (let number = 1; number <= 12; number++) say(number, 0);
+  assert.equal(port.devices().length, 8);
+  assert.equal(heard.length, 201);
+  now.time += 4;
+  say(12, 0);
+  assert.equal(port.devices().length, 8);
+  assert.ok(port.devices().some(({ id }) => id === '192.0.2.12'), 'one that is silent makes room');
+});
+
 // ------------------------------------------------------------------- the mode
 const POINTS = Array.from({ length: 30 }, (_, i) => [Math.cos(i), Math.sin(i), i / 10]);
 const LAYOUT = { strings: [{ points: POINTS }, { points: POINTS.slice(0, 7) }] };
@@ -173,6 +236,7 @@ const LAYOUT = { strings: [{ points: POINTS }, { points: POINTS.slice(0, 7) }] }
 function tree(t, { kept = { on: true }, mayFlash = true, openWay } = {}) {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const now = { time: 1000, id: 'rings', else: null, mayFlash, told: [], kept, device: openOurs(silence()), listening: false };
+  now.from = { id: '192.0.2.5', address: '192.0.2.5' };
   now.keep = settings => (now.kept = settings);
   let changed = () => {};
   let hear = null;
@@ -180,6 +244,7 @@ function tree(t, { kept = { on: true }, mayFlash = true, openWay } = {}) {
     kept: { read: () => now.kept, write: settings => now.keep(settings) },
     soundPort: {
       trouble: () => null,
+      devices: () => [],
       listen(tell) {
         hear = tell;
         now.listening = true;
@@ -213,7 +278,7 @@ function tree(t, { kept = { on: true }, mayFlash = true, openWay } = {}) {
       if (sound && sound !== now.sound) now.device = openOurs(sound);
       now.sound = sound;
       for (let i = 0; i < seconds * 50; i++) {
-        if (sound && now.listening) hear(readSound(now.device.next()), '192.0.2.5');
+        if (sound && now.listening) hear(readSound(now.device.next()), now.from);
         pass(20);
       }
     },
@@ -232,7 +297,7 @@ test('it is off until somebody switches it on, and what is kept may be nonsense'
   const { on, effect, sensitivity } = now.mode.state();
   assert.deepEqual([on, effect, sensitivity], [false, findMusicEffect('gone').id, 0]);
   now.mode.set({ on: true, effect: 'whirl' });
-  assert.deepEqual(now.kept, { on: true, effect: 'whirl', sensitivity: 0 });
+  assert.deepEqual(now.kept, { on: true, effect: 'whirl', sensitivity: 0, device: null });
   assert.equal(now.listening, true);
 });
 
@@ -294,6 +359,20 @@ test('whoever chooses an effect switches it off; dark lights, a scan and others 
   assert.deepEqual([on, ended, shown, now.listening, now.kept.on], [false, 'chosen', false, false, false]);
   now.mode.set({ on: true });
   assert.equal(now.mode.state().ended, null);
+});
+
+test('from one device to another the pictures blend, and the show does not come back in between', t => {
+  const now = tree(t, { kept: { on: true, effect: 'equalizer', device: 'nonsense' } });
+  assert.equal(now.mode.state().device, null);
+  now.hears(song(), 8);
+  now.told.length = 0;
+  now.mode.set({ device: '0a1b2c' });
+  now.from = { id: '0a1b2c', address: '192.0.2.8' };
+  now.hears(ballad(), 4);
+  assert.deepEqual([now.ends(), now.mode.state().from, now.kept.device], [[], '192.0.2.8', '0a1b2c']);
+  const lights = now.pictures().map(({ picture }) => picture.flat().reduce((sum, value) => sum + value, 0));
+  const jumps = lights.slice(1).map((light, i) => Math.abs(light - lights[i]));
+  assert.ok(Math.max(...jumps.slice(0, 20)) < 0.4 * lights[0], 'no cut into the dark');
 });
 
 test('a setting that cannot be kept is an error, but whoever chooses an effect gets it', t => {

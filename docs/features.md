@@ -67,6 +67,8 @@ The complete list, for the question "can it do this?". How each thing is done is
 - Listening ends by itself after 3 minutes without music.
 - A separate microphone device can take the place of the phone: a Home Assistant Voice PE with our addition to its firmware, or an ESP32 with WLED (the latter *simulated only*). It was tried with one Voice PE and a real tree. [How it is set up](music.md)
 - With such a device the tree moves with every sound while no page is open, and goes on softly in silence.
+- You can choose which microphone listens: one of those of the phone or computer, or for each tree one of the microphone devices in your home.
+- The 3D tree also shows what a microphone device or another light program is playing on the real tree.
 - LedFx, xLights and other light programs can play on the tree by DDP (*simulated only*). It is off until you switch it on. [How it is done](programs.md)
 - When the other program stops, your effect comes back by itself.
 
@@ -191,7 +193,7 @@ Only Govee has been tried on real lights, with two H80C4 strings. All others: *s
 - It cannot light RGBW LEDs over Art-Net, DDP or E1.31, or wired to the Raspberry Pi: there every LED gets red, green and blue only.
 - It cannot show readable text, photos or videos on the tree.
 - It cannot play music, and does not draw a show to a certain song; xLights does that and can play on the tree.
-- The effects for music cannot be put into groups or the timetable, and only one microphone device is heard at a time.
+- The effects for music cannot be put into groups or the timetable, and a tree follows only one microphone at a time.
 - The timetable knows days of the week and times, but no dates and no sunset; automations of Home Assistant do.
 - It has one password for everybody, with no users and no different rights.
 - It has no encryption of its own and must not be opened to the internet directly; from outside, use Home Assistant or a VPN.

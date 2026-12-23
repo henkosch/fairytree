@@ -48,7 +48,7 @@ Az 1-es az első füzér első égője, utána a vezeték mentén a füzér töb
 - A kikapcsolt fények kikapcsolva maradnak, akár te kapcsoltad ki őket, akár az időzítés.
 - Az oldalon beállított fényerő ezekre a képekre is érvényes.
 - Ha letiltottad a villogást, a program az érkező képeket is figyeli: mielőtt egy másodpercen belül harmadszor is felvillanna a fa, vagy hirtelen az egész kivilágosodna, visszatér a saját effekted. A zenéhez készült effektek közül sok villog.
-- Az oldalon a 3D-s kép továbbra is a saját effektedet mutatja. Kiírja, hogy másik program vezérli a fát, és azt is, milyen címről, de a képeit nem tudja megjeleníteni.
+- Az oldalon a 3D-s kép is a másik program képeit mutatja, és az oldal kiírja, milyen címről érkeznek.
 
 ## Ha nem történik semmi
 

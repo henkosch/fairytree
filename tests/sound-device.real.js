@@ -20,6 +20,8 @@ process.env.GOVEE_PORTS = ports.join();
 process.env.SOUND_AT = `127.0.0.1:${port}`;
 const HOW = { timeout: 180000 };
 const LEDS = 200;
+const NAME = '0a1b2c';
+const OTHER = '1b2c3d';
 const lamps = [made(1), made(2)];
 let home;
 before(async () => {
@@ -44,14 +46,14 @@ async function play(t, device, how = {}) {
 
 test('it is off, and nobody listens, until somebody switches it on; that survives a restart', HOW, async t => {
   assert.deepEqual([(await music()).on, (await music()).from], [false, null]);
-  for (const wrong of [{ on: 'yes' }, { effect: 'candles' }, { sensitivity: 5 }, { sensitivity: '0' }]) {
+  for (const wrong of [{ on: 'yes' }, { effect: 'candles' }, { sensitivity: 5 }, { sensitivity: '0' }, { device: 'x' }]) {
     assert.equal((await home.post('music', wrong)).status, 400);
   }
   const { close } = await play(t, openOurs(song()));
   await pause(500);
   assert.equal((await music()).from, null);
   await home.post('music', { on: true, effect: 'whirl', sensitivity: 0.2 });
-  assert.deepEqual(kept('settings').music, { on: true, effect: 'whirl', sensitivity: 0.2 });
+  assert.deepEqual(kept('settings').music, { on: true, effect: 'whirl', sensitivity: 0.2, device: null });
   await eventually('the tree follows it', isShown, 15000);
   assert.equal((await music()).from, '127.0.0.1');
   await stop(home.server);
@@ -135,10 +137,11 @@ test('WLED is understood, and whoever chooses an effect ends it', HOW, async t =
 
 const NO_MICROPHONE = `Object.defineProperty(window, 'isSecureContext', { value: false });
   Object.defineProperty(navigator, 'mediaDevices', { value: undefined });`;
-const isSaid = key => `(async () => {
+/** Whether the page says this of the device with that name. */
+const isSaid = (key, name = NAME) => `(async () => {
   const { t } = await import('./app/ui/i18n.js');
-  const { from } = (await (await fetch('api/state')).json()).music_device;
-  return document.querySelector('.music-note')?.textContent === t('${key}', { from });
+  const device = t('music.device_voice', { name: '${name}' });
+  return document.querySelector('.music-note')?.textContent === t('${key}', { device });
 })()`;
 async function openMusic(page) {
   await page.wait(PAGE_IS_READY);
@@ -146,13 +149,18 @@ async function openMusic(page) {
   await page.run(click('#followMusic'));
   await page.wait(`!!document.querySelector('.music-who')`);
 }
+const choose = id => `(() => {
+  const list = document.querySelector('[data-key=microphone]');
+  list.value = '${id}';
+  list.onchange();
+})()`;
 const chosen = `document.querySelector('.music-who [aria-pressed=true]')?.dataset.who`;
 const listed = `[...document.querySelectorAll('.music-who button')].map(one => one.dataset.who)`;
 
 test('the page says who listens, and switches it on', { ...HOW, skip: !hasChrome && 'there is no Chrome here' }, async t => {
   await home.post('music', { on: true });
   await home.post('show', { id: 'velvet' });
-  const device = await play(t, openOurs(silence()));
+  const device = await play(t, openOurs(silence(), { name: NAME }));
   await withChrome(
     async open => {
       const page = await open('./');
@@ -166,9 +174,25 @@ test('the page says who listens, and switches it on', { ...HOW, skip: !hasChrome
       await page.run(click('.choices .chip:nth-child(3)'));
       await eventually('another effect', async () => (await music()).effect === 'whirl');
       await device.close();
-      await play(t, openOurs(song()));
+      const again = await play(t, openOurs(song(), { name: NAME }));
       await page.wait(isSaid('music.device_shown'));
       assert.notEqual(await page.run(`document.querySelector('#elsewhere').textContent`), '');
+
+      // A second one: the first goes on until somebody chooses, and nothing takes the place of the chosen one.
+      const other = await play(t, openOurs(song(), { name: OTHER }), { address: '127.0.0.9' });
+      const list = `[...document.querySelectorAll('[data-key=microphone] option')].map(one => one.value)`;
+      await page.wait(`${list}.length === 3`);
+      assert.deepEqual(await page.run(list), ['', NAME, OTHER]);
+      await page.run(choose(OTHER));
+      await page.wait(isSaid('music.device_shown', OTHER));
+      assert.equal((await music()).from, '127.0.0.9');
+      await other.close();
+      await page.wait(isSaid('music.device_missing', OTHER));
+      await eventually('the usual effect is back', async () => !(await isShown()), 10000);
+      assert.equal(kept('settings').music.device, OTHER);
+      await page.run(choose(''));
+      await page.wait(isSaid('music.device_shown'));
+      await again.close();
       assert.deepEqual(page.errors, []);
       await page.close();
 

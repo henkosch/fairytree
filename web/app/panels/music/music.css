@@ -50,6 +50,17 @@
   border-color: var(--gold);
   color: var(--ink);
 }
+/* The list of microphones, and what is said of it */
+.music-says ~ .field,
+.music-note ~ .field {
+  margin-top: 4px;
+}
+.tool .field + .note {
+  margin: 6px 0 14px;
+}
+.tool .field + .switch {
+  margin-top: 18px;
+}
 /* A light that breathes with the music: --loud is 0 to 1. */
 .music-sign {
   --loud: 0;
