@@ -29,10 +29,10 @@ function bulb(number, time, { pulse_s, bulb_1, bulb_2, seed }) {
 }
 
 const WISPS = [[255, 0, 45], [0, 225, 75], [25, 75, 255], [190, 20, 255]];
-const WISP_SIZE = Math.sqrt(3.2);
+const WISP_SIZE = Math.sqrt(3.2);      // 1.8 LED spacings
 /** The bulbs around a wandering light take on its colour. */
 function paintWisp(picture, places, colour, number, time) {
-  const strength = rise(Math.sin(0.19 * time + 1.57 * number), -0.5 / 1.3, 0.5 / 1.3);   // it comes and goes
+  const strength = rise(1.3 * Math.sin(0.19 * time + 1.57 * number), -0.5, 0.5);         // it comes and goes
   const point = wandering(number, time), size = wide(WISP_SIZE);
   places.forEach((place, index) => {
     tintTo(picture[index], colour, strength * bell(distance(place, point), size));

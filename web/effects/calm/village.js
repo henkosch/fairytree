@@ -53,7 +53,7 @@ function windowLight(own, number, time, { seed }) {
 }
 
 // ----------------------------------------------------------------- the lantern and the moon
-const LANTERN_SIZE = Math.sqrt(1.5), MOON_SIZE = Math.sqrt(1.6);
+const LANTERN_SIZE = Math.sqrt(1.5), MOON_SIZE = Math.sqrt(1.6);           // 1.2 and 1.3 LED spacings
 /** The bulbs around the point take on its colour. */
 function paintLight(picture, places, point, size, colour, strength) {
   const width = wide(size);

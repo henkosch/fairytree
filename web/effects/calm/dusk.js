@@ -29,9 +29,10 @@ const SKY = [
   [0, [45, 0, 6]], [0.3, [170, 18, 8]], [0.46, [255, 100, 18]],
   [0.55, [255, 50, 70]], [0.72, [85, 12, 130]], [1, [6, 10, 70]],
 ];
+const GLOW = 0.17 * Math.SQRT1_2;     // the width of the bright band, as a share of the tree
 /** The colour changes over the whole tree, but only a band at the horizon is bright. */
 function sky(above) {
-  const brightness = 0.22 + bell(above, 0.17 * Math.SQRT1_2);
+  const brightness = 0.22 + bell(above, GLOW);
   return shade(ramp(SKY, 0.5 + above / 1.1), brightness);
 }
 
