@@ -367,6 +367,25 @@ const IN_A_FRAME = `new Promise(done => {
   document.body.append(frame);
 })`;
 
+/** Home Assistant answers a page that asks for the whole screen with what is covered of it. Below a line of its own
+ * the top is free. */
+const ASKS_FOR_THE_SCREEN = `(async () => {
+  const frame = document.createElement('iframe');
+  frame.style.cssText = 'position:fixed;top:60px;left:0;width:100%;height:600px';
+  const asked = new Promise(done => addEventListener('message', ({ data, source }) => {
+    if (data.type !== 'home-assistant/subscribe-properties' || source !== frame.contentWindow) return;
+    const safeAreaInsets = { top: '47px', right: '0px', bottom: '34px', left: 'evil' };
+    source.postMessage({ type: 'home-assistant/properties', safeAreaInsets }, '*');
+    done(data.handleSafeArea);
+  }));
+  frame.src = location.href;
+  document.body.append(frame);
+  const isAsked = await asked;
+  await new Promise(done => setTimeout(done, 200));
+  const styles = frame.contentWindow.getComputedStyle(frame.contentDocument.documentElement);
+  return [isAsked, ...['top', 'bottom', 'left'].map(side => styles.getPropertyValue('--safe-' + side))];
+})()`;
+
 test('in a frame, as in Home Assistant, the page keeps no room for the edges of a phone', HOW, async t => {
   const { url } = await serveFiles(t);
   await withChrome(
@@ -376,6 +395,7 @@ test('in a frame, as in Home Assistant, the page keeps no room for the edges of 
       assert.equal(await page.run(`document.documentElement.className`), '', 'by itself it is in no frame');
       assert.deepEqual(await page.run(IN_A_FRAME), ['framed', '0px']);
       assert.equal(await page.run(TAKES_OVER_IN_A_FRAME), true);
+      assert.deepEqual(await page.run(ASKS_FOR_THE_SCREEN), [true, '0px', '34px', '0px']);
     },
     { home: url },
   );
