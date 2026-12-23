@@ -66,6 +66,43 @@ test('a power cut: given up on after three questions, looked for after growing p
   await closed(supervisor);
 });
 
+test('lights that answer and never show the picture: started a few times, then it is said, until they do', async () => {
+  const supervisor = await started();
+  const seen = () => [supervisor.state()[0]].map(({ ok, detail }) => [ok, detail])[0];
+  Object.assign(one, { showsFrames: false, refuses: true });
+  await pass(12);
+  assert.deepEqual(seen(), [true, ''], 'once is no reason to say anything');
+  await pass(60);
+  assert.deepEqual(seen(), [true, 'not shown']);
+  assert.ok(timesOf('lights started').length > 3, 'it is tried again all the same');
+  one.refuses = false;
+  await pass(30);
+  assert.deepEqual(seen(), [true, '']);
+  await closed(supervisor);
+});
+
+test('what keeps lights dark that are well is said, and once in the log', async () => {
+  const supervisor = await started();
+  one.says = { detail: 'switched off' };
+  await pass(30);
+  assert.deepEqual([supervisor.state()[0].detail, isWell(supervisor)], ['switched off', [true, true]]);
+  assert.equal(timesOf('switched off').length, 1);
+  one.says = undefined;
+  await pass(10);
+  assert.equal(supervisor.state()[0].detail, '');
+  await closed(supervisor);
+});
+
+test('lights that never answer play, and nobody pretends to know that they are well', async () => {
+  one.says = { ready: undefined, unsure: true };
+  const supervisor = await started();
+  const [silent, other] = supervisor.state();
+  assert.deepEqual([silent.ok, silent.unsure, silent.seen_s], [true, true, null]);
+  assert.equal(silent.playing, true);
+  assert.equal('unsure' in other, false);
+  await closed(supervisor);
+});
+
 test('two answers that get lost are nothing', async () => {
   const supervisor = await started();
   one.loses = 2;

@@ -22,19 +22,43 @@ and the opened string:
 | `start()` | get ready to show frames; safe to call again, at any time |
 | `paint(frame)` | show a frame: a `Uint8Array` of `r, g, b` for each LED. Does not wait for the lights |
 | `stop()` | give the lights back to their own mode |
-| `health({ timeout })` | resolves to `{ ok, detail }`; never throws. `session`: see below. `ready: false` with it: the lights answer but do not show the frames, so `start()` is needed. `hold: true`: somebody else is using them, send nothing |
+| `health({ timeout })` | resolves to `{ ok, detail }`; never throws. `session`: see below. `ready: false` with it: the lights answer but do not show the frames, so `start()` is needed. `hold: true`: somebody else is using them, send nothing. `unsure: true` with `ok: true`: nobody can ask these lights; they are played on, and nobody claims that they are well |
 | `close()` | free sockets and timers |
 | `adopt(session)` | optional, with `session`: takes over what the supervisor's string got from the lights |
 | `correct(frame, dimmed)` | optional: colour correction for this kind of LED; returns a new frame. `dimmed`: the brightness is below 100%, and every colour keeps to its step: what is 1 is meant to be seen |
 | `points()` | optional, for lights that know where their LEDs are: resolves to `[[x, y, z], ...]`. Not used yet |
 
 - `discover` with an `address` asks only there. `leds` is null if the lights do not say.
-- Two settings have a meaning for the core: `address`, and `id`. When a string stops answering, it is looked for with `discover` by its `id`, and its new `address` is kept. A string without an `id` gets the one `discover` tells for its address.
+- Four settings have a meaning for the core. `address`, and `id`: when a string stops answering, it is looked for with `discover` by its `id`, and its new `address` is kept. A string without an `id` gets the one `discover` tells for its address. `universe` and `first` tell apart several strings at the same address.
 - Every string is opened in two processes. The supervisor calls `discover` and `health`; the player calls `paint` and `stop`; both call `start` and `close`. A player that was killed or hangs cannot say goodbye: then the supervisor calls `stop` in its place. The setup page also lets a string blink that nobody plays on yet: then the server's process does everything, in the order `open`, `health`, `start`, `paint`, `stop`, `close`. So a driver may keep something shared for `discover` and `health` (a port only one process can listen on), and never needs to know why.
 - Some lights know only the newest login, so two processes would log each other out. Then only `health` logs in, and returns the login as `session` (anything that fits into JSON). The core passes it to the player's string with `adopt(session)`: at its start, and whenever it changed. It is never saved, logged or shown.
 - Drivers of your own can stay outside the program, in `drivers/` in the data folder, or in another folder that `TREE_DRIVERS` names.
 - `help` is optional: the steps that make these lights ready to be found, a list for each language. The setup page shows them under the driver's name, in the page's language or else in English. The page itself knows no kind of lights.
-- `settings` lists everything `open` takes: the setup keeps nothing else.
+- `settings` lists everything `open` takes: the setup keeps nothing else. How a setting is described is below.
+- `detail` with `ok: true` says why lights that answer are dark or faint all the same. The page has texts for `taken over` (their owner shows something else on them), `switched off` and `turned down`, both in their own app. The core itself says `not shown` when `start()` was called three times and `ready` is still false.
+- `silent: true` at the driver: these lights never answer. The setup does not wait for them, and says so beside each. `discover` returns `[]`.
+- `expert: true`: one has to know something of the protocol to set them up. The page lists them last.
+- `available()` is optional, for lights that not every computer can have. It resolves to `true`, to `false` (the setup does not mention them), or to what is missing, as `{ en, hu }`: the setup says it instead of its questions.
+- `occupies(entry)` is optional, for controllers that carry several strings: a list of texts, one for each part that a string uses up. The setup refuses two strings that have one in common.
 - An entry with `raw: true` in `strings.json` gets its frames without `correct`, for measuring the LEDs with the levels pattern.
 
 The core keeps the pace, fades, brightness, retries and logging. The brightness (`web/shared/dimmer.js`) is applied before `correct`, so an LED keeps its colour; measuring patterns and strings with `raw` get their frames undimmed. A driver only speaks the language of its lights.
+
+## A setting
+
+`{ key, label }` is enough. The rest makes it easier to fill in:
+
+| Field | Meaning |
+|---|---|
+| `required` | it cannot be left empty |
+| `from`, `to` | it is a whole number in this range |
+| `choices` | it is one of these |
+| `preset` | what it is if nothing is said. Shown in the empty field, and saved |
+| `note` | a sentence below the field: where to find it, or when to change it |
+| `rare` | nearly nobody needs it: it is under *More settings* |
+
+`label`, `note` and the driver's `name` are a text, or one for each language: `{ en: 'First channel', hu: 'Első csatorna' }`. English has to be there. For `address` and `leds` the page has words of its own.
+
+What several drivers need is in `drivers/lib/`: checking an entry against this table (`settings.js`), the order of colours, DDP, DMX universes, mDNS, and sockets. Files there are no drivers.
+
+`TREE_EVERYBODY` is a list of addresses. If it is set, drivers that call to the whole network ask only these: for networks where such a call does not get through, and for the tests. A driver that calls to everybody has to respect it, and lets its ports be set from outside, too.

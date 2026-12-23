@@ -13,7 +13,9 @@ const ANSWER_MS = 20;
 export const world = {
   time: 0, // seconds since the start
   heard: [], // { at, what, ... } in order
-  lamps: [], // { id, address, isOn, showsFrames, loses: so many of the next answers }
+  // { id, address, isOn, showsFrames, loses: so many of the next answers, refuses: never shows our frames,
+  //   says: more of what its driver answers }
+  lamps: [],
   players: [], // the processes, in the order in which they were started
   isDiskFull: false,
   namesLost: 0, // so many of the next answers to "who is there?"
@@ -80,7 +82,7 @@ const driver = {
       leds,
       async start() {
         note('lights started', { address });
-        lampAt(address).showsFrames = true;
+        lampAt(address).showsFrames = !lampAt(address).refuses;
       },
       async stop() {
         note('lights given back', { address });
@@ -89,7 +91,7 @@ const driver = {
         note('how are you?', { address });
         const lamp = lampAt(address);
         if (!(await answers(lamp, timeout))) return { ok: false, detail: 'no answer' };
-        return { ok: true, detail: '', ready: lamp.showsFrames };
+        return { ok: true, detail: '', ready: lamp.showsFrames, ...lamp.says };
       },
       close() {},
     };
@@ -138,6 +140,7 @@ Object.assign(globalThis, {
 const INSTEAD = {
   'node:child_process': 'export const { fork } = pretended;',
   '../drivers/index.js': `export const sameId = (a, b) => a === b;
+    export const placeOf = ({ address }) => address;
     export const findDrivers = async () => [pretended.driver];`,
   '../common/log.js': 'export const { log } = pretended;',
   '../common/clock.js': 'export const { now } = pretended;',

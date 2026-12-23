@@ -79,7 +79,7 @@ The folders of the page: `data` is what the server or this browser knows, `ui` w
 | what can be put on the tree: profiles, groups, brightness, flashing | `web/shared/` | [effects.md](contracts/effects.md) |
 | where the LEDs are, sample trees | `web/trees/` | [layout.md](contracts/layout.md) |
 | the app for Home Assistant | `homeassistant/`, `start-in-container.js`, `server/guard.js` | |
-| another kind of lights | `drivers/` | [driver.md](contracts/driver.md), guide: [drivers.md](drivers.md) |
+| another kind of lights | `drivers/`; what several of them need: `drivers/lib/` | [driver.md](contracts/driver.md), guide: [drivers.md](drivers.md) |
 | pace, fades | `player/player.js`, `player/mixer.js` | [player.md](contracts/player.md) |
 | lights that are gone, or have another address | `server/string-lights.js`; when they are asked: `server/light-watch.js` | [player.md](contracts/player.md) |
 | a player that crashes or hangs | `server/player-process.js` | [player.md](contracts/player.md) |

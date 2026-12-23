@@ -140,7 +140,9 @@ Until lights are set up, the program shows a sample tree with simulated strings.
 
 For a new tree you can also choose the sample tree that is most like it. It then gets the look of the sample, and the questions about the winding are filled in.
 
-A string that the search does not find can be added by its IP address. You can add simulated strings too: they shine on the screen only, and help while you have no lights yet.
+The search finds Govee strings, WLED, and Art-Net controllers that answer. Everything else is added by hand, under **Add real lights by hand**: choose the kind, and the page says what to do with it and asks only for what it needs. **More settings** has the rest, for example the order of the colours, if red shows as green. Some kinds never answer; beside those the page says that it cannot tell whether they shine. Which lights are supported, and how well tried they are, is in the [list](../README.md#supported-lights).
+
+You can add simulated strings too: they shine on the screen only, and help while you have no lights yet.
 
 ## Measuring the tree
 
@@ -213,7 +215,8 @@ With two or more trees, choose at the top of the page which one to control. **Al
 |---|---|
 | The page does not open on the phone | The phone must be on the same network, not on the guest network. On Windows allow Node.js in the firewall. |
 | The page says a string does not answer | It has no power or no Wi-Fi. As soon as it is back, the program goes on by itself. |
-| The search does not find a string | Check LAN Control in the Govee Home app, and that the string and the computer are on the same network. |
+| The search does not find a string | That the string and the computer are on the same network, and with Govee LAN Control in the Govee Home app. *Lights not found?* in the setup has the steps for every kind. |
+| Red shows as green or blue on the tree | In the setup, under *More settings* of that string, choose another order of the colours. With WLED it is set in WLED itself. |
 | The picture on the tree stutters | Usually the Wi-Fi is weak at the tree, or the computer is overloaded. Connect the computer to the router by cable if you can. |
 | The effect moves the wrong way | Measure the tree, or check the direction of the strings in the setup. |
 | An effect does not start | Perhaps it flashes, and flashing effects are switched off. |
@@ -231,6 +234,10 @@ Go through this from the top. Most of it puts itself right. The log is at `http:
 | | `port taken` | Another program on the same computer is using the lights, perhaps a second copy of this one. End it. |
 | | what is wrong, such as `the address must be an IP address` | The entry of the string cannot be used. Correct it in the setup. |
 | Does the string answer, and stays dark all the same? | `player stopped (...), starting again in 10 s`, again and again | The part of the program that draws for this string does not start. The lines before it say why. Restart the program, and if that does not help, report it. |
+| | `taken over` | WLED: its owner shows something else on it (*Override*). End it in WLED. |
+| | `switched off`, `turned down` | WLED: it was switched off in its own app during the show, or its brightness is very low there. This program does not change either. |
+| | `not shown` | The lights answer, but their pictures do not arrive or are refused. Look for a firewall, and at the settings of the lights. |
+| | `never answers, so nobody can tell how it is` | Usual for controllers with DDP or E1.31. Compare the address and the numbers here with those of the controller. |
 | | `does not show our picture, starting it again` | The lights had forgotten us, for example after a power cut. In a few seconds all is well. |
 
 If you find another problem, please [report it on GitHub](https://github.com/henkosch/magic-fairy-tree/issues/new/choose). The log at `http://ADDRESS:8765/api/log` helps to find the cause; it does not contain the addresses of your devices.

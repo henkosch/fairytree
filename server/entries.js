@@ -21,8 +21,8 @@ export async function entryOf(given, drivers) {
   const driver = drivers.find(one => one.id === given?.driver);
   if (!driver) throw wrong('driver', 'unknown kind of lights');
   const entry = { name: String(given.name ?? '').trim().slice(0, LONGEST_NAME), driver: driver.id };
-  for (const { key, required } of driver.settings) {
-    const value = given[key];
+  for (const { key, required, preset } of driver.settings) {
+    const value = isEmpty(given[key]) ? preset : given[key];
     if (isEmpty(value)) {
       if (required) throw wrong(key, `${key} is missing`);
       continue;
@@ -44,11 +44,19 @@ function stepsOf({ help = {} }) {
   const texts = Object.entries(byLanguage).map(([language, steps]) => [language, [steps].flat().filter(isText)]);
   return Object.fromEntries(texts.filter(([, steps]) => steps.length));
 }
-/** What the page has to know of a driver. */
-export function aboutDriver(driver) {
-  let help = {};
+/** Resolves to what the page has to know of a driver, or to null if its lights are not for this computer. */
+async function aboutDriver(driver) {
+  let help = {}, isAvailable = true;
   try {
     help = stepsOf(driver);
+    isAvailable = await driver.available?.() ?? true;
   } catch (e) { /* whatever somebody's own driver has there must not keep the others from being set up */ }
-  return { id: driver.id, name: driver.name, settings: driver.settings, help };
+  if (!isAvailable) return null;
+  const { id, name, settings, silent = false, expert = false } = driver;
+  return { id, name, settings, silent, expert, help, ...(isAvailable !== true && { missing: isAvailable }) };
+}
+/** The same of all of them, those first that need no knowledge of their protocol. */
+export async function aboutDrivers(drivers) {
+  const all = (await Promise.all(drivers.map(aboutDriver))).filter(Boolean);
+  return all.sort((a, b) => a.expert - b.expert);
 }

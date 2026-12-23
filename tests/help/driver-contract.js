@@ -9,11 +9,14 @@ export function contract(driver, config, { there = true } = {}) {
   test(`driver ${driver.id}`, async t => {
     await t.test('says what it is and what it needs to know', () => {
       assert.match(driver.id, /^[a-z0-9_]+$/);
-      assert.ok(driver.name);
+      const isText = text => typeof text === 'string' || typeof text.en === 'string';
+      assert.ok(isText(driver.name));
       for (const s of driver.settings) {
-        // A setting has a key and a label.
         assert.ok(s.key);
-        assert.ok(s.label);
+        assert.ok(isText(s.label), `${s.key} has a label, in English at least`);
+        if (s.note) assert.ok(isText(s.note), s.key);
+        if (s.from !== undefined) assert.ok(s.to > s.from, s.key);
+        if (s.preset !== undefined && s.choices) assert.ok(s.choices.includes(s.preset), s.key);
       }
       for (const s of driver.settings)
         if (s.required) assert.ok(config[s.key], `${s.key} is required, so the test must give it`);
@@ -78,6 +81,7 @@ export function contract(driver, config, { there = true } = {}) {
       assert.equal(typeof health.ok, 'boolean');
       assert.equal(typeof health.detail, 'string');
       assert.equal(health.ok, there);
+      if (driver.silent && health.ok) assert.equal(health.unsure, true, 'lights that never answer say so');
       if (!health.ok) assert.ok(health.detail, 'says why not');
       // What only one process can hold goes to the player's string as JSON.
       if (health.session !== undefined) string.adopt(JSON.parse(JSON.stringify(health.session)));

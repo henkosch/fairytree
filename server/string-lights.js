@@ -9,6 +9,7 @@
  *   they are taken      by another program, says the driver: nothing is sent, and nobody is
  *                       looked for (`port taken`)
  *   nobody can ask      the driver cannot do anything with the entry (`settings`)
+ *   nobody can tell     lights that never answer: they are played on, and called `unsure`
  *
  * The words are the `detail` in the state. All that can make a string dark is in
  * docs/guide.md, "Why is a string dark?".
@@ -20,6 +21,7 @@ const LOST_AFTER = 3;                    // questions in a row without an answer
 const IDENTIFY_EVERY = 12;               // of the questions, also ask who it is: about once a minute
 const SEARCH = 2;                        // times as long as an answer may take
 const BLANK_AFTER = 2;                   // answers in a row that our frames are not shown: one may be odd
+const IN_VAIN = 3;                       // so often started again without a picture, it is said (`not shown`)
 
 /** What a question leads to. */
 export const RESULT = {
@@ -35,7 +37,8 @@ const nothingKnown = () => ({
   ok: null, detail: '',                  // whether they are well, null for not known yet, and why not
   seen: null,                            // when they last answered
   misses: 0, lost: 0,                    // questions without an answer: in a row, and all of them
-  blank: 0,                              // answers in a row that our frames are not shown
+  blank: 0, restarts: 0,                 // answers in a row that our frames are not shown; started again since then
+  isUnsure: false,                       // they never answer, so nobody can tell
   isHeld: false,                         // the player sends nothing for now: these are not our lights
   isOurs: false, doubts: 0, asked: 0,    // it said who it is; questions about that in vain; questions since then
 });
@@ -148,10 +151,19 @@ export function openStringLights({ entry: firstEntry, drivers, pace, player, say
     hold(true);
     return search();
   }
-  async function oursAnswered({ detail, ready, session: itsSession }) {
+  /** Well, as far as they say. `detail` with it: they answer, and are dark all the same. */
+  function noteWell(detail, isUnsure) {
     const isBack = known.ok === false, isNew = known.ok !== true;
-    if (isNew) say(isBack ? 'back' : 'answering');
-    Object.assign(known, { ok: true, detail: detail || '', seen: now() });
+    if (isUnsure && !known.isUnsure) say('never answers, so nobody can tell how it is');
+    else if (isNew) say(isBack ? 'back' : 'answering');
+    if (detail && detail !== known.detail) say(detail);
+    Object.assign(known, { ok: true, detail, isUnsure, seen: isUnsure ? known.seen : now() });
+    return { isBack, isNew };
+  }
+  async function oursAnswered({ detail, ready, unsure = false, session: itsSession }) {
+    if (ready !== false) known.restarts = 0;
+    const isInVain = known.restarts >= IN_VAIN;
+    const { isBack, isNew } = noteWell(detail || (isInVain ? 'not shown' : ''), unsure);
     hold(false);
     if (itsSession !== undefined) share(itsSession);
     // A player gets its lights ready itself when it begins, so this is only for one that plays.
@@ -160,6 +172,7 @@ export function openStringLights({ entry: firstEntry, drivers, pace, player, say
     if (!known.blank) return isNew ? THERE : WELL;
     if (known.blank >= BLANK_AFTER || isBack) {
       known.blank = 0;
+      known.restarts++;
       say('does not show our picture, starting it again');
       await light.start();
       player.tell({ start: true });
@@ -221,7 +234,7 @@ export function openStringLights({ entry: firstEntry, drivers, pace, player, say
     /** For the page. */
     state: () => ({
       leds: light?.leds ?? entry.leds ?? 0,
-      ok: known.ok, detail: known.detail, lost: known.lost,
+      ok: known.ok, detail: known.detail, unsure: known.isUnsure, lost: known.lost,
       seen_s: known.seen === null ? null : Math.round(now() - known.seen),
     }),
   };

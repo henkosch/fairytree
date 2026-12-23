@@ -8,6 +8,7 @@ import { addStyles, button as plain, el, nameInput } from '../../ui/dom.js';
 import { treeName } from '../../ui/names.js';
 import { keyed, refill } from '../../ui/refill.js';
 import { answersFrom, isReal, toSave } from './answers.js';
+import { labelOf } from './fields.js';
 import { nameFor, openLights } from './lights.js';
 import { openWinding } from './winding.js';
 import { openWires } from './wires.js';
@@ -22,6 +23,7 @@ const WRONG = {
   address: 'setup.wrong_address',
   leds: 'setup.wrong_leds',
   twice: 'setup.twice',
+  overlaps: 'setup.overlaps',
   elsewhere: 'setup.elsewhere',
 };
 
@@ -40,6 +42,7 @@ export function open(box, { connection, view, page, t }) {
   // The parts of the panel, as soon as the server has answered.
   let lights = null;
   let winding = null;
+  let drivers = []; // as the server tells of them
   let isOpen = true;
   let isSaving = false;
 
@@ -158,6 +161,12 @@ export function open(box, { connection, view, page, t }) {
     wires.giveBack();
     offerScan();
   }
+  /** Its text for a string: for what only its driver knows, the name of that setting. */
+  function wrongText({ driver }, key) {
+    if (WRONG[key]) return t(WRONG[key]);
+    const setting = drivers.find(one => one.id === driver)?.settings.find(one => one.key === key);
+    return setting ? t('setup.wrong_setting', { name: labelOf(setting) }) : t('setup.wrong');
+  }
   /** What the server does not like about it (POST api/setup), or nothing if it did not answer. */
   function refused({ string, key, now, tree: other } = {}) {
     const one = answers.strings[string];
@@ -168,7 +177,7 @@ export function open(box, { connection, view, page, t }) {
       complain(t('setup.changed'), 'top');
     } else if (one) {
       one.asked ||= key === 'leds';
-      complain(t(WRONG[key] || 'setup.wrong'), string);
+      complain(wrongText(one, key), string);
     } else complain(t('setup.no_answer'));
     showTrouble();
   }
@@ -195,7 +204,8 @@ export function open(box, { connection, view, page, t }) {
     if (!isOpen) return;
     // Answers from before count only as long as nobody else has changed anything.
     if (answers?.revision !== now.revision) answers = answersFrom(now, nameFor);
-    lights = openLights({ requests: connection.setup, drivers: now.drivers, panel });
+    drivers = now.drivers;
+    lights = openLights({ requests: connection.setup, drivers, panel });
     winding = openWinding({ panel });
     changed();
     if (!answers.strings.length) lights.search();

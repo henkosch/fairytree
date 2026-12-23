@@ -10,7 +10,9 @@ const { loadParser } = await import('../web/app/panels/code/syntax.js');
 await loadParser();
 const { openHistory } = await import('../web/app/panels/lab/history.js');
 const { read } = await import('../web/app/panels/lab/files.js');
-const { addLights, answersFrom, hasLights, ledsOf, toSave } = await import('../web/app/panels/setup/answers.js');
+const { addLights, answersFrom, hasLights, hasString, ledsOf, toSave } = await import(
+  '../web/app/panels/setup/answers.js'
+);
 await need('code');
 
 // ------------------------------------------------------------------- the lab
@@ -140,6 +142,17 @@ test('lights that are added get a free name, and what only the setup knows stays
     id: 'X',
   });
   assert.equal('wound' in toSave({ ...answers, keep: true }), false, 'a measured layout is not made anew');
+});
+
+test('one controller may have several strings, and what only its driver knows is kept', () => {
+  const answers = answersFrom({ ...ON_TREE, strings: [] }, nameFor);
+  const node = { driver: 'dmx', address: '192.0.2.5', universe: 0 };
+  addLights(answers, { ...node, name: 'Node', order: 'GRB' }, nameFor);
+  assert.equal(hasLights(answers, { ...node, universe: 4 }), true, 'the search does not offer it again');
+  assert.equal(hasString(answers, node), true);
+  assert.equal(hasString(answers, { ...node, universe: 4 }), false);
+  const [{ order, universe }] = toSave(answers).strings;
+  assert.deepEqual([order, universe], ['GRB', 0]);
 });
 
 // --------------------------------------------------------------- the effect editor

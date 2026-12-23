@@ -62,9 +62,14 @@ Részletes leírás Windowsra, Linuxra, Raspberry Pi-re, Macre és Dockerre, aut
 |---|---|
 | Govee H80C4 | Kipróbálva: két füzér, összesen 400 égő, Windowsról vezérelve |
 | Más Govee füzérek, amelyek támogatják a LAN Control funkciót | Elvileg működnek, még senki nem próbálta |
-| WLED, Twinkly | Még nincs hozzájuk illesztőprogram |
+| WLED | Valódi eszközön még senki nem próbálta. A keresés megtalálja |
+| DDP-, E1.31- (sACN-) vagy Art-Net-vezérlők, például Falcon vagy ESPixelStick | Valódi eszközön még senki nem próbálta |
+| WS2812 és APA102 égők a programot futtató Raspberry Pi-re kötve | Valódi eszközön még senki nem próbálta |
+| Twinkly | Még nincs hozzá illesztőprogram |
 
-Új füzértípushoz egyetlen fájlt kell írni, ehhez [sablon és leírás](docs/drivers.md) is van (angolul). Ha kipróbáltad a sajátodat, [írd meg, hogy működött-e](https://github.com/henkosch/magic-fairy-tree/issues/new/choose); magyarul is lehet.
+A „még senki nem próbálta” azt jelenti, hogy az illesztőprogram a szabvány leírása alapján készült, és egy gépen futó, utánzott vezérlővel teszteltük. Ha van ilyen füzéred, te lennél az első: [írd meg, hogyan ment](https://github.com/henkosch/magic-fairy-tree/issues/new/choose); magyarul is lehet.
+
+Új füzértípushoz egyetlen fájlt kell írni, ehhez [sablon és leírás](docs/drivers.md) is van (angolul).
 
 Valódi füzérrel eddig csak Windowson futott a program. Linuxon, Macen és Dockerben a telepítést szimulált füzérekkel ellenőriztük.
 
@@ -86,6 +91,6 @@ Hibajelentést, új effektet, illesztőprogramot és fordítást is szívesen fo
 
 ## Licenc
 
-A program [MIT licencű](LICENSE). A Govee, a Twinkly és a WLED fejlesztőitől független projekt.
+A program [MIT licencű](LICENSE). A Govee, a Twinkly és a WLED fejlesztőitől független projekt. Art-Net™ Designed by and Copyright Artistic Licence.
 
 A felhasznált munkák: [three.js](https://threejs.org) (MIT), az [Inter](https://rsms.me/inter/) és a [Fraunces](https://github.com/undercasetype/Fraunces) betűtípus (SIL Open Font License), valamint Matt Parker 2021-es karácsonyfájának [koordinátái](https://github.com/standupmaths/xmastree2021) (MIT). A licencszövegek a fájlok mellett találhatók.

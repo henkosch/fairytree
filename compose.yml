@@ -15,6 +15,7 @@ services:
     environment:
       TZ: ${TZ:-UTC}                    # set yours in .env, or the timetable runs in UTC
       TREE_PORT: ${TREE_PORT:-8765}
+      TREE_EVERYBODY: ${TREE_EVERYBODY:-}   # addresses of lights to ask instead of everybody: docs/install.md
       TREE_NAMES: ${TREE_NAMES:-}       # names of your own behind a reverse proxy: docs/security.md
     volumes:
       - data:/data                      # everything personal

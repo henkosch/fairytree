@@ -22,7 +22,8 @@ export default {
   name: 'My lights',
   // What the owner can set: everything open() takes. The page asks for it, and
   // keeps nothing that is not in this list. `address` and `id` are special: with an `id`, lights
-  // whose address has changed are found again through discover().
+  // whose address has changed are found again through discover(). More can be said of
+  // a setting (its range, a note, a text for each language): docs/contracts/driver.md.
   settings: [
     { key: 'address', label: 'IP address', required: true },
     { key: 'leds', label: 'Number of LEDs', required: true },

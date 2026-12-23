@@ -7,6 +7,7 @@ class Element {
     this.dataset = {};
     this.className = '';
     this.own = '';
+    if (tag === 'input') this.value = '';
   }
   get tagName() {
     return this.tag.toUpperCase();

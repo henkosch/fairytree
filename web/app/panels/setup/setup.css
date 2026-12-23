@@ -54,6 +54,18 @@
 .setup-field.bad input {
   border-color: var(--warn);
 }
+.setup-field small {
+  font-size: 13px;
+  line-height: 1.4;
+}
+.setup-list details,
+.setup-form details {
+  margin-top: 4px;
+}
+.setup-list details .setup-field,
+.setup-form details .setup-field {
+  margin: 4px 0 14px;
+}
 .setup-form {
   display: grid;
   gap: 12px;

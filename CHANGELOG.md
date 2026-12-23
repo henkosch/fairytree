@@ -7,6 +7,10 @@ What is new for those who use it. The newest version is on top.
 - An app for Home Assistant OS: installed from its app store, with the page in the side bar and the sign-in of Home Assistant. Not tried by anybody else yet.
 - What a first-time visitor stumbled over: turns marked by hand can only be used when there are enough of them, an address that does not exist is refused, a program with a mistake can neither be checked nor shared, and the last surprise of the effect lab is kept.
 - On a small laptop or a tablet the page fits its window, with two cards beside each other.
+- More lights, none of them tried on a real one yet: WLED, which the search finds; controllers that take DDP, E1.31 (sACN) or Art-Net, such as Falcon or ESPixelStick; and WS2812 or APA102 LEDs wired to the Raspberry Pi that runs the program. If you have some, please tell us how it went.
+- The setup says what to do with each kind of lights, asks for what they need in your language, and lets you change it later under *More settings*, for example the order of the colours.
+- The page says it when lights that answer are dark all the same, for example because somebody switched them off in their own app, and when lights never answer, so that nobody can tell.
+- Lights that cannot be found by a call to the whole network can be asked at their addresses (`TREE_EVERYBODY`).
 
 ## 1.0.0 (22 December 2026)
 

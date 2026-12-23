@@ -104,9 +104,11 @@ export function openHome(store, { version, plays }) {
       for (const tree of trees) tree.lookAgain();
     }
   }
-  /** The other tree that has these lights: { id, blink() }, or nothing. Simulated ones are nobody's. */
+  /** Simulated strings are nobody's. */
+  const isReal = ({ address, id, universe }) => !!address || !!id || universe !== undefined;
+  /** The other tree that has these lights: { id, blink() }, or nothing. */
   function whoHas(string, exceptOn) {
-    if (!string.address && !string.id) return undefined;
+    if (!isReal(string)) return undefined;
     for (const tree of trees.filter(other => other.id !== exceptOn)) {
       const i = tree.strings().findIndex(other => sameLights(other, string));
       if (i >= 0) return { id: tree.id, blink: () => tree.blink(i) };
@@ -115,7 +117,7 @@ export function openHome(store, { version, plays }) {
   }
   /** The plans to take strings off the other trees, of those that have any. */
   function planTakingOff(strings, exceptOn) {
-    const real = strings.filter(string => string.address || string.id);
+    const real = strings.filter(isReal);
     return trees.filter(other => other.id !== exceptOn).map(tree => tree.planWithout(real)).filter(Boolean);
   }
 

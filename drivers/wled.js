@@ -1,0 +1,149 @@
+/* WLED, the free program that runs on many small controllers (ESP32, ESP8266).
+ *
+ * It is found by mDNS, tells about itself in JSON (https://kno.wled.ge/interfaces/json-api/),
+ * and gets its pictures by DDP. From the first picture on it is "live": it shows
+ * only what it is sent, also when it was switched off before. 2.5 s after the
+ * last one (its "realtime timeout") it goes back to what it did, by itself.
+ *
+ * So nothing in it is ever changed: neither its brightness, nor whether it is
+ * on. That way it is as it was before also if this computer loses its power in
+ * the middle of a show. What its owner has set there and keeps the tree dark is
+ * told instead (`detail`). The names in this file are those of WLED's source:
+ * udp.cpp (realtimeLock, exitRealtime), e131.cpp (handleDDPPacket), json.cpp.
+ */
+import http from 'node:http';
+import { DDP_PORT, openDdp } from './lib/ddp.js';
+import { MDNS_PORT, lookFor } from './lib/mdns.js';
+import { onlyThese, openSocket, sent } from './lib/network.js';
+import { ADDRESS, LEDS, valuesOf } from './lib/settings.js';
+
+// They can be set from outside, for the tests. Looked up at every use, so a test that sets them late still
+// never talks to real lights.
+function port(which) {
+  const [mdns, web, ddp] = (process.env.WLED_PORTS || `${MDNS_PORT},80,${DDP_PORT}`).split(',').map(Number);
+  return { mdns, web, ddp }[which];
+}
+const SERVICE = '_wled._tcp.local';
+const SEARCH_SHARE = 0.7;                // of the time for a search; the rest is for what was found last
+
+// WLED draws 42 pictures a second at most, and less on long strings; it leaves out what is too much.
+const FPS = 30;
+const LOWEST_BRIGHTNESS = 51;            // of 255, WLED's own. Below a fifth most effects are hardly seen
+const LONGEST_ANSWER = 256 * 1024;       // bytes; a usual one has 2 to 5 thousand
+
+// ---------------------------------------------------------------- talking
+/** What WLED answers under /json/`what`, or null if it does not in time. With `state` it is told something. */
+function askJson(address, what, timeout, state) {
+  return new Promise(resolve => {
+    const options = {
+      host: address, port: port('web'), path: `/json/${what}`, method: state ? 'POST' : 'GET',
+      headers: { 'Content-Type': 'application/json' },
+      agent: false,                      // a small controller has few connections: none is kept
+      signal: AbortSignal.timeout(Math.max(1, Math.round(timeout))),
+    };
+    const request = http.request(options, answer => {
+      let text = '';
+      answer.setEncoding('utf8');
+      answer.on('data', piece => {
+        text += piece;
+        if (text.length > LONGEST_ANSWER) request.destroy();
+      });
+      answer.on('error', () => resolve(null));
+      answer.on('close', () => resolve(null));     // after `end` this changes nothing any more
+      answer.on('end', () => resolve(parsed(text)));
+    });
+    request.on('error', () => resolve(null));
+    request.end(state && JSON.stringify(state));
+  });
+}
+function parsed(text) {
+  try {
+    return JSON.parse(text);
+  } catch (e) {
+    return null;                         // something else than WLED
+  }
+}
+
+// ---------------------------------------------------------------- finding
+const isWled = info => typeof info?.mac === 'string' && Number.isInteger(info.leds?.count);
+function describe({ mac, name, leds }, address) {
+  const isUnnamed = !name || name === 'WLED';
+  return { id: mac, name: isUnnamed ? 'WLED' : `${name} (WLED)`, address, leds: leds.count };
+}
+/** The one at that address: a list of one, or of none. */
+async function lookAt(address, timeout) {
+  const info = await askJson(address, 'info', timeout);
+  return isWled(info) ? [describe(info, address)] : [];
+}
+async function discover({ timeout = 2000, address } = {}) {
+  if (address) return lookAt(address, timeout);
+  const end = performance.now() + timeout, asked = new Map();
+  function found(where) {
+    if (!asked.has(where)) asked.set(where, lookAt(where, end - performance.now()));
+  }
+  // Where the address is known the question for the service may not get through, but this does.
+  onlyThese().forEach(found);
+  await lookFor(SERVICE, { timeout: timeout * SEARCH_SHARE, port: port('mdns'), found });
+  return (await Promise.all(asked.values())).flat();
+}
+
+// -------------------------------------------------------------- one string
+/** Why the tree is dark or faint although WLED gets our pictures; '' if it is not. `wasOn`: it was on while it
+ * showed them. If not, it was off before the first one, and lights up for them all the same. */
+function troubleIn({ on, bri, lor }, wasOn) {
+  if (lor) return 'taken over';          // "live override": its owner wants to see WLED's own effect
+  if (!on && wasOn) return 'switched off';
+  if (on && bri < LOWEST_BRIGHTNESS) return 'turned down';
+  return '';
+}
+
+function openString({ address, leds }, socket) {
+  const packetsOf = openDdp();
+  let wasOn = false;
+  return {
+    leds,
+    fps: FPS,
+    // Nothing to get ready: the first picture does it.
+    async start() {},
+    paint(frame) {
+      for (const packet of packetsOf(frame)) socket.send(packet, port('ddp'), address, () => {});
+    },
+    /** It would go back by itself, but not if its owner has set a timeout without an end. */
+    async stop() {
+      await sent();
+      await askJson(address, 'state', 1000, { live: false });
+    },
+    async health({ timeout = 1000 } = {}) {
+      const { state, info } = await askJson(address, 'si', timeout) ?? {};
+      if (!isWled(info) || !state) return { ok: false, detail: 'no answer' };
+      if (state.on || !info.live) wasOn = !!state.on;
+      return { ok: true, detail: info.live ? troubleIn(state, wasOn) : '', ready: !!info.live };
+    },
+    close: () => socket.close(),
+  };
+}
+
+const settings = [ADDRESS, { key: 'id', label: { en: 'Device id', hu: 'Eszközazonosító' } }, LEDS];
+export default {
+  id: 'wled',
+  name: 'WLED',
+  settings,
+  help: {
+    en: [
+      'Plug the controller in, and check in the WLED app or on its own page that the lights work.',
+      'Connect it to the same Wi-Fi as this computer: in WLED under “Config”, “WiFi Setup”. While it only has a Wi-Fi of its own (WLED-AP), it cannot be found.',
+      'Search again. If it does not show up, add it by its IP address, which WLED tells under “Info”.',
+      'If the tree stays faint, turn the brightness up in WLED: this program does not change it.',
+    ],
+    hu: [
+      'Dugd be a vezérlőt, és nézd meg a WLED alkalmazásban vagy a saját weboldalán, hogy működnek-e az égők.',
+      'Csatlakoztasd ugyanahhoz a wifihez, amelyen ez a gép van: a WLED-ben a „Config”, majd a „WiFi Setup” menüben. Amíg csak a saját wifijét adja (WLED-AP), nem lehet megtalálni.',
+      'Keress újra. Ha így sem jelenik meg, vedd fel az IP-címe alapján; ezt a WLED az „Info” alatt írja ki.',
+      'Ha halvány marad a fa, a WLED-ben vedd feljebb a fényerőt: ez a program azt nem állítja át.',
+    ],
+  },
+  discover,
+  async open(config) {
+    return openString(valuesOf(settings, config), await openSocket());
+  },
+};

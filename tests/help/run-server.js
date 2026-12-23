@@ -5,6 +5,7 @@ import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { after } from 'node:test';
+import './pretended-home.js';
 import { eventually } from './wait.js';
 
 const SERVER = path.join(import.meta.dirname, '..', '..', 'server.js');
