@@ -10,7 +10,11 @@ import { isSmall, watchSmall } from '../ui/layout.js';
 export function openPictureMenu({ isAway }) {
   const menu = byId('moreMenu');
   const flap = createFlap(menu, byId('more'));
-  menu.addEventListener('click', flap.close);
+  menu.addEventListener('click', () => {
+    // What was pressed is about to be hidden, and whoever uses a keyboard goes on from where the menu was opened.
+    if (menu.contains(document.activeElement)) byId('more').focus({ preventScroll: true });
+    flap.close();
+  });
 
   /** Puts the buttons where they belong now. */
   function arrange() {

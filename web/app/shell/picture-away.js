@@ -38,7 +38,9 @@ export function openPictureAway({ filming, covers }) {
     const wasScrolled = box.scrollTop > 0;
     set(isWanted);
     memory.set({ pictureAway: !isWanted });
-    byId('hide').focus({ preventScroll: true }); // it has moved, and that takes the focus away
+    // The button has moved, and that takes the focus away; on a phone it is in the closed menu now.
+    const button = byId('hide').offsetParent ? byId('hide') : byId('more');
+    button.focus({ preventScroll: true });
     if (sideScrolls() || !wasScrolled) return;
     if (isWanted && !byId('chooser').hidden) box.scrollTop = 0;
     else box.scrollTop += byId('side').getBoundingClientRect().top - from;
