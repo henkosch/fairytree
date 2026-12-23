@@ -5,7 +5,7 @@
  */
 import { fork } from 'node:child_process';
 import path from 'node:path';
-import { now } from '../common/clock.js';
+import { now, sleep } from '../common/clock.js';
 
 const PROGRAM = path.join(import.meta.dirname, '..', 'player', 'player.js');
 const GOODBYE_S = 2;                     // to give the lights back at the end
@@ -14,6 +14,7 @@ const IN_VAIN = 2;                       // stops in a row: one may be an accide
 const STARTING = 3;                      // times as long a player may be silent while it is starting
 /** Reports. When this process ends, a player ends by itself, unless it is silent for longer than this. */
 const SILENT = 3;
+const LOOK_MS = 20;                      // how often is looked whether it holds still
 
 /**
  * n              the number of the string: 1, 2, ...
@@ -32,7 +33,7 @@ export function openPlayer({ n, pace, say, greeting, onMistake, onStuck, onSwitc
   let hasPlayed = false;                 // this child has said that its lights are ready
   let hasSaidGoodbye = false;            // the last child has ended by itself, and given the lights back
   let isWanted = true;
-  let stats = { fps: 0, late: 0, points: 0, off: false };      // the last report
+  let stats = { fps: 0, late: 0, points: 0, off: false, held: false };         // the last report
   let playedWell = 0;                    // reports since an effect hung
   let blamed = null;                     // the version of that effect
 
@@ -58,7 +59,7 @@ export function openPlayer({ n, pace, say, greeting, onMistake, onStuck, onSwitc
     ended = new Promise(resolve => {
       const gone = why => {
         child = null;
-        stats = { ...stats, fps: 0 };
+        stats = { ...stats, fps: 0, held: false };
         hasSaidGoodbye = why === 0;
         resolve();
         if (isWanted) startAgain(why, began);
@@ -115,7 +116,7 @@ export function openPlayer({ n, pace, say, greeting, onMistake, onStuck, onSwitc
     /** It stops again and again, and does not play just now. The log says why. */
     isInVain: () => stops >= IN_VAIN && !(child && hasPlayed),
     pid: () => child?.pid ?? null,
-    /** { fps, late, points, off }, see player.js. */
+    /** { fps, late, points, off, held }, see player.js. */
     stats: () => stats,
     /** Once a second: it should have reported by now. Reports are counted, not the time that passed: after
      * the computer slept no player has reported for hours, and nothing is wrong. */
@@ -135,6 +136,15 @@ export function openPlayer({ n, pace, say, greeting, onMistake, onStuck, onSwitc
     /** Ends it if it hangs. It is started again as ever. */
     async endIfHung() {
       if (!child || !isReady || silent <= SILENT) return;
+      child.kill('SIGKILL');
+      await ended;
+    },
+    /** After it was told to: resolves when it sends nothing to its lights any more, or is gone. One that does not say
+     * so in time is ended, and started again as ever. */
+    async holdsStill() {
+      const isSending = () => child && isReady && !stats.held;
+      for (const end = now() + SILENT; isSending() && now() < end;) await sleep(LOOK_MS);
+      if (!isSending()) return;
       child.kill('SIGKILL');
       await ended;
     },

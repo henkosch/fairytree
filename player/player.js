@@ -23,7 +23,7 @@
  *
  * What it tells: `ready` once, when it can be told all this; every second how it is
  * getting on ({ fps, late, points, starting: its lights are not ready yet, off: they are switched off, as they
- * should be }); and about an effect somebody wrote
+ * should be, held: nothing is sent to them }); and about an effect somebody wrote
  *   mistake  { id, version, problem }: it made a mistake
  *   stuck    { id, version }: its process hung or ended
  */
@@ -47,6 +47,7 @@ const BLINK_BRIGHTNESS = 160;
 const REMIND_S = 0.5;                    // how often lights that are off hear that they are ours
 const IDLE_MS = 50;
 const AGAIN_MS = 100;                    // so often a received picture is sent again until the next one comes
+const DARK = [0, 0, 0];
 const UNEVEN_S = 0.005;                  // they come a little early and late: so much the lights bear
 
 const string = parseInt(process.argv[2], 10);
@@ -174,6 +175,8 @@ async function hold(on) {
   if (held && !on) await tellAgain();
   held = on;
   even.pause();
+  // Somebody else may be waiting for these lights.
+  if (held) report();
 }
 async function hear() {
   const { config, layout, show, light: brightness, fps, start, hold: holding, edited, session, own, release, blink } = news;
@@ -226,8 +229,11 @@ function noteSwitched(on) {
 /** Lets the lights go: at the end, and when they are taken off the tree. They are left as bright as they were, for this
  * may be a restart in the middle of the night; and off if they are off. */
 async function giveBack() {
-  if (!light || isOn === false) return;
-  const colour = ownColour.atTheEnd();
+  if (!light) return;
+  // Also in the middle of the fade into the dark: whoever has switched them off wants them off.
+  const isDarkSoon = mixer.onNow()?.id === null && !live.on && !received.on && now() > blinkUntil;
+  if ((isOn === false || isDarkSoon) && await switchOff()) return;
+  const colour = isDarkSoon ? DARK : ownColour.atTheEnd();
   if (light.setOwnColour && colour) await light.setOwnColour(colour);
   await light.stop();
 }
@@ -307,7 +313,7 @@ function report() {
   const t = now();
   const playing = isOn && mixer.newest() && !held;
   const fps = playing ? Math.round((painted - reported.painted) / (t - reported.at)) : 0;
-  tell({ fps, late: lateBefore + (even?.late() ?? 0), points: light ? pointsOf(string) : 0, starting: isStarting, off: isOn === false });
+  tell({ fps, late: lateBefore + (even?.late() ?? 0), points: light ? pointsOf(string) : 0, starting: isStarting, off: isOn === false, held });
   reported = { painted, at: t };
 }
 function noteEdit() {

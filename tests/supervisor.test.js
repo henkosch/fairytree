@@ -18,12 +18,12 @@ let began; // when everything was well
 beforeEach(() => {
   one = { id: 'one', address: '192.0.2.1', isOn: true, showsFrames: true, loses: 0 };
   Object.assign(world, { heard: [], players: [], lamps: [one, { ...one, id: 'two', address: '192.0.2.2' }] });
-  Object.assign(world, { isDiskFull: false, namesLost: 0 });
+  Object.assign(world, { isDiskFull: false, namesLost: 0, users: {} });
   saved = [];
 });
 /** A supervisor that has everything well, and nothing written down yet. */
-async function started(options = {}) {
-  const supervisor = await openSupervisor(ENTRIES, {
+async function started(options = {}, strings = ENTRIES) {
+  const supervisor = await openSupervisor(strings, {
     show: { id: 'candles', start: 1 },
     save(entries) {
       if (world.isDiskFull) throw new Error('no space');
@@ -431,4 +431,72 @@ test('the colour that lights have of their own is passed on, and a new player kn
   assert.deepEqual(latest(1).news[0].own, [255, 255, 255]);
   assert.equal(latest(2).news[0].own, null, 'nobody knows that of the other one');
   await closed(supervisor);
+});
+
+test('lights that change their place are never in two hands, however busy who had them is, and nobody waits long', async () => {
+  const THREE = [...ENTRIES, { ...ENTRIES[0], id: 'three', address: '192.0.2.3' }];
+  const NEW = { ...ENTRIES[0], id: 'four', address: '192.0.2.4' };
+  const [A, B, C] = THREE;
+  const moves = {
+    'a swap': [[A, B], [B, A]],
+    'one more before the others': [[A, B], [NEW, A, B]],
+    'one more before the only one': [[A], [NEW, A]],
+    'all move on': [THREE, [C, A, B]],
+    'the first one goes': [THREE, [B, C]],
+    'a swap and a new one': [THREE, [B, A, NEW]],
+  };
+  for (const [what, [from, to]] of Object.entries(moves)) {
+    for (const trouble of ['plays', 'is asking', 'hangs', 'has just died']) {
+      world.lamps = [...THREE, NEW].map(({ id, address }) => ({ id, address, isOn: true, showsFrames: true, loses: 0 }));
+      const supervisor = await started({}, from);
+      if (trouble === 'is asking') world.lamps.forEach(lamp => Object.assign(lamp, { loses: 1 }));
+      if (trouble !== 'plays') await pass(4.9);
+      if (trouble === 'hangs') latest(1).hangs = true;
+      if (trouble === 'has just died') latest(1).end(1);
+      const asked = world.time;
+      let took = null;
+      const done = supervisor.configure(to).then(() => {
+        took = world.time - asked;
+      });
+      await pass(12);
+      await done;
+      const name = `${what}, the first player ${trouble}`;
+      assert.deepEqual(timesOf('two have the same lights'), [], name);
+      // One that hangs is waited for: it might be only slow.
+      assert.ok(took < (trouble === 'hangs' ? 3.5 : 1.5), `${name}: ${took} s`);
+      const places = to.map((_, i) => latest(i + 1).news.findLast(({ config }) => config).config.address);
+      assert.deepEqual(places, to.map(({ address }) => address), name);
+      const holds = to.map((_, i) => latest(i + 1).news.findLast(({ hold }) => hold !== undefined).hold);
+      assert.deepEqual([holds, supervisor.state().map(({ playing }) => playing)], [to.map(() => false), to.map(() => true)], name);
+      await closed(supervisor);
+    }
+  }
+});
+
+test('a string whose driver never answers keeps nobody dark who does not want its lights', async () => {
+  const third = { ...ENTRIES[0], id: 'three', address: '192.0.2.3' }, fourth = { ...third, id: 'four', address: '192.0.2.4' };
+  for (const { id, address } of [third, fourth]) world.lamps.push({ ...one, id, address });
+  const supervisor = await started({}, [...ENTRIES, third]);
+  world.lamps[2].never = true;
+  await pass(6);
+  const done = supervisor.configure([ENTRIES[1], ENTRIES[0], fourth]);
+  await pass(1);
+  assert.deepEqual([1, 2].map(n => latest(n).news.findLast(({ config }) => config).config.id), ['two', 'one']);
+  await pass(40);
+  await done;
+  await closed(supervisor);
+});
+
+test('everything ends in the middle of a swap: it does end, and nobody begins anew', async () => {
+  const supervisor = await started();
+  world.lamps[1].never = true;
+  await pass(6);
+  const swapped = supervisor.configure([ENTRIES[1], ENTRIES[0]]);
+  await pass(1);
+  const closing = supervisor.close();
+  await pass(32);
+  await Promise.all([swapped, closing]);
+  const { length } = world.heard;
+  await pass(60);
+  assert.equal(world.heard.length, length);
 });

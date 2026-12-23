@@ -35,6 +35,11 @@ export const RESULT = {
 };
 const { WELL, MOVED, THERE, TROUBLE } = RESULT;
 
+/** Whether two entries are the same, whatever one of the settings says. */
+const isSameBut = (key, ...entries) => (
+  new Set(entries.map(entry => JSON.stringify({ ...entry, [key]: undefined }))).size === 1
+);
+
 /** What is known about lights that nobody has asked yet. */
 const nothingKnown = () => ({
   ok: null, detail: '',                  // whether they are well, null for not known yet, and why not
@@ -256,12 +261,21 @@ export function openStringLights({ entry: firstEntry, drivers, pace, player, say
         say('not given back:', e.message);
       }
     },
+    /** Whether an entry means these lights, perhaps under another name. */
+    areThese: wanted => isSameBut('name', wanted, entry),
+    /** Another string takes them now: from then on nobody asks them, nobody is logged in to them, and nothing is sent
+     * there, not even by a player that is just being started. */
+    async letGo() {
+      hold(true);
+      closeLight();
+      await player.holdsStill();
+    },
     /** Other lights take the place of these, or they only get another name. `release`: the ones before are
      * given back. Only while nobody is asking. */
     become(wanted, release) {
-      const { name, ...lights } = wanted, { name: before, ...old } = entry;
+      const areThese = isSameBut('name', wanted, entry);
       entry = wanted;
-      if (JSON.stringify(lights) === JSON.stringify(old)) {
+      if (areThese) {
         // The search has just found them there. Whoever changes the strings has told the player to wait (keeper.js).
         player.tell({ hold: known.isHeld });
         return;

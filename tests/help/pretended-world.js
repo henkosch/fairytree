@@ -16,6 +16,7 @@ export const world = {
   // { id, address, isOn, showsFrames, never: its driver does not come to an end, loses: so many of the next answers, refuses: never shows our frames,
   //   says: more of what its driver answers }
   lamps: [],
+  users: {}, // who has opened the lights at an address
   players: [], // the processes, in the order in which they were started
   isDiskFull: false,
   namesLost: 0, // so many of the next answers to "who is there?"
@@ -78,6 +79,10 @@ const driver = {
     return found.filter(Boolean).map(({ id, address: its }) => ({ id, address: its }));
   },
   async open({ address, leds }) {
+    // As with Twinkly: whoever logs in ends the login of the one before.
+    const user = {};
+    const users = (world.users[address] ??= new Set()).add(user);
+    if (users.size > 1) note('two have the same lights', { address });
     return {
       leds,
       async start() {
@@ -94,7 +99,7 @@ const driver = {
         if (!(await answers(lamp, timeout))) return { ok: false, detail: 'no answer' };
         return { ok: true, detail: '', ready: lamp.showsFrames, ...lamp.says };
       },
-      close() {},
+      close: () => users.delete(user),
     };
   },
 };
@@ -108,10 +113,12 @@ function fork(program, [n]) {
     stdout: new EventEmitter(),
     stderr: new EventEmitter(),
     hangs: false,
+    held: false,
     says: { fps: 30, late: 0, points: 100 }, // once a second
     news: [], // what it was told
   });
-  const reports = addTimer(() => player.hangs || player.emit('message', { ...player.says }), 1000, 1000);
+  const report = () => player.hangs || player.emit('message', { ...player.says, held: player.held });
+  const reports = addTimer(report, 1000, 1000);
   /** Ends it, as a mistake or a signal would. */
   player.end = (code, signal = null) => {
     if (!player.connected && player.isOver) return;
@@ -121,6 +128,9 @@ function fork(program, [n]) {
   };
   player.send = news => {
     player.news.push(news);
+    if (news.hold === undefined) return player.hears?.(news);
+    player.held = news.hold;
+    if (player.held) addTimer(report, 10);
     player.hears?.(news);
   };
   player.kill = signal => player.end(null, signal);

@@ -31,7 +31,7 @@ function openPauses(pace) {
  */
 export function openWatch({ lights, player, pace, say, beforeEach, isClosing }) {
   const pauses = openPauses(pace);
-  let next = null;                       // other lights are to take the place of these: { entry, release, areFree, done }
+  let next = null;                       // other lights are to take the place of these, see changeTo()
   let isLeaving = false;                 // nobody wants this string any more
   let staysOurs = false;                 // but its lights: another string of ours has them now
   let endPause = () => {};
@@ -50,10 +50,20 @@ export function openWatch({ lights, player, pace, say, beforeEach, isClosing }) 
     await player.endIfHung();
     await lights.giveBack(() => !!next?.release);
   }
-  function changeOver() {
-    const { entry, release, done } = next;
+  /** First the lights of now are let go, and only then the next ones are waited for. So two strings that swap their
+   * lights never wait for each other. */
+  async function changeOver() {
+    const { entry, release, letGo, areFree, done } = next;
+    if (!lights.areThese(entry)) {
+      if (!release) await lights.letGo();
+      else if (!player.isHearing()) await giveBackForPlayer();
+      letGo();
+      await areFree;
+    }
+    if (isOver()) return;
     next = null;
     lights.become(entry, release);
+    letGo();
     done();
   }
   /** One question. Whatever goes wrong with it is only trouble. */
@@ -74,10 +84,9 @@ export function openWatch({ lights, player, pace, say, beforeEach, isClosing }) 
   async function watch() {
     while (!isOver()) {
       if (next) {
-        await next.areFree;
-        if (next.release && !player.isHearing()) await giveBackForPlayer();
-        changeOver();
+        await changeOver();
         pauses.startOver();
+        if (isOver()) break;
       }
       const result = await ask();
       if (!isOver() && !next) await pause(pauses.after(result));
@@ -86,22 +95,24 @@ export function openWatch({ lights, player, pace, say, beforeEach, isClosing }) 
     // The same at the end.
     if (!player.hasSaidGoodbye()) await lights.giveBack(() => !staysOurs);
     lights.close();
+    next?.letGo();
     next?.done();
   }
 
   return {
-    begin() {
-      ended = watch();
+    /** `areFree`: a promise, nobody else has these lights any more. */
+    begin(areFree) {
+      ended = areFree ? areFree.then(watch) : watch();
     },
     ended: () => ended,
     /** The entry to be saved: what was just set up, not the lights it is taking the place of. */
     entryToKeep: () => next?.entry ?? lights.entry(),
     /** Other lights, or another name. `release`: the ones before are given back. `areFree`: a promise,
-     * nobody else plays on the new ones any more. Resolves when it is done. */
-    changeTo(entry, release, areFree) {
+     * nobody else has the new ones any more. `letGo()` is called when nobody here has the ones before any more.
+     * Resolves when it is done. */
+    changeTo(entry, { release, areFree, letGo }) {
       return new Promise(done => {
-        next?.done();
-        next = { entry, release, areFree, done };
+        next = { entry, release, areFree, letGo, done };
         endPause();
       });
     },

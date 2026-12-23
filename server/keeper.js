@@ -105,7 +105,8 @@ export async function openSupervisor(entries, {
   process.on('exit', killSilent);
 
   /** Puts other strings in the place of those there are. Lights that change their place are let go there first: two
-   * players would write over each other, and two logins would end each other. */
+   * players would write over each other, and two logins would end each other. Whoever gets such lights waits for the
+   * string that had them, and for no other: one that does not answer keeps nobody else dark. */
   async function changeTo(next) {
     if (isClosing) return;
     const places = next.map(placeOf), old = strings, placeNow = ({ lights }) => placeOf(lights.entry());
@@ -114,15 +115,16 @@ export async function openSupervisor(entries, {
     old.forEach((string, i) => {
       if (isWanted(string) && placeNow(string) !== places[i]) string.player.tell({ hold: true });
     });
-    const gone = old.slice(next.length).map(string => {
+    const had = old.map(string => ({ place: placeNow(string), ...Promise.withResolvers() }));
+    const areFree = i => Promise.all(had.filter(({ place }, k) => k !== i && place === places[i]).map(({ promise }) => promise));
+    const changed = old.map((string, i) => {
+      const { resolve: letGo } = had[i], isTaken = isWanted(string);
+      if (i < next.length) return string.watch.changeTo(next[i], { release: !isTaken, areFree: areFree(i), letGo });
       // Lights that move to another place in the order stay ours.
-      const isTaken = isWanted(string);
-      return { isTaken, ended: string.watch.leave(isTaken) };
+      return string.watch.leave(isTaken).then(letGo);
     });
-    const areFree = Promise.all(gone.filter(({ isTaken }) => isTaken).map(({ ended }) => ended));
-    const changed = old.slice(0, next.length).map((string, i) => string.watch.changeTo(next[i], !isWanted(string), areFree));
-    for (const { watch } of strings.slice(old.length)) watch.begin();
-    await Promise.all([...changed, ...gone.map(({ ended }) => ended)]);
+    strings.slice(old.length).forEach(({ watch }, i) => watch.begin(areFree(old.length + i)));
+    await Promise.all(changed);
   }
 
   strings = entries.map(newString);
