@@ -65,7 +65,7 @@ A teljes lista arra a kérdésre, hogy „tudja-e ezt is?”. Hogy mit hogyan ke
 - A hangos és a halk zenéhez maguktól igazodnak, és az érzékenység is állítható.
 - Mehetnek csak a képernyőn vagy a valódi fán is; ezt telefonnal és valódi fával is kipróbáltuk.
 - Ha 3 percig nem szól zene, a figyelés magától leáll.
-- A telefon helyett külön mikrofonos eszköz is figyelheti a zenét: egy Home Assistant Voice PE a mi kiegészítésünkkel, vagy egy ESP32 WLED-del (*csak szimulálva*, és a kiegészítés valódi Voice PE-n még nem futott). [Beállítása](music.hu.md)
+- A telefon helyett külön mikrofonos eszköz is figyelheti a zenét: egy Home Assistant Voice PE a mi kiegészítésünkkel, vagy egy ESP32 WLED-del (ez utóbbi *csak szimulálva*). Egy Voice PE-vel valódi fán is kipróbáltuk. [Beállítása](music.hu.md)
 - Ilyen eszközzel a fa megnyitott oldal nélkül is minden hangra mozdul, és csendben is lágyan megy tovább.
 - A LedFx, az xLights és más fényprogramok DDP-n keresztül vezérelhetik a fát (*csak szimulálva*). Alapból ki van kapcsolva. [Így működik](programs.hu.md)
 - Ha a másik program leáll, magától visszatér az effekted.

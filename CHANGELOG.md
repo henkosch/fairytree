@@ -39,5 +39,5 @@ Magic Fairy Tree plays light effects on the strings of a real Christmas tree, an
 
 **What was tried**
 
-- **On a real tree:** two Govee H80C4 strings with 400 lights, from Home Assistant OS and from Windows; the tree as a light in one real Home Assistant; the music with a phone, by way of Home Assistant Link.
-- **With simulated lights and devices only:** other Govee strings, WLED, Twinkly, controllers for DDP, E1.31 and Art-Net, LEDs wired to a Raspberry Pi, the separate microphone device, LedFx and xLights; and the installation on Linux, Mac and in Docker. If you have one of these, please [tell us how it went](https://github.com/henkosch/magic-fairy-tree/issues/new/choose).
+- **On a real tree:** two Govee H80C4 strings with 400 lights, from Home Assistant OS and from Windows; the tree as a light in one real Home Assistant; the music with a phone, by way of Home Assistant Link, and with one Home Assistant Voice PE.
+- **With simulated lights and devices only:** other Govee strings, WLED, Twinkly, controllers for DDP, E1.31 and Art-Net, LEDs wired to a Raspberry Pi, an ESP32 with WLED as the microphone, LedFx and xLights; and the installation on Linux, Mac and in Docker. If you have one of these, please [tell us how it went](https://github.com/henkosch/magic-fairy-tree/issues/new/choose).

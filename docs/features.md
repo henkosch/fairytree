@@ -65,7 +65,7 @@ The complete list, for the question "can it do this?". How each thing is done is
 - They adapt to loud and soft music by themselves, and the sensitivity can be changed.
 - They can stay on the screen, or play on the real tree as well; that was tried with a phone and a real tree.
 - Listening ends by itself after 3 minutes without music.
-- A separate microphone device can take the place of the phone: a Home Assistant Voice PE with our addition to its firmware, or an ESP32 with WLED (*simulated only*, and the addition has not run on a real Voice PE yet). [How it is set up](music.md)
+- A separate microphone device can take the place of the phone: a Home Assistant Voice PE with our addition to its firmware, or an ESP32 with WLED (the latter *simulated only*). It was tried with one Voice PE and a real tree. [How it is set up](music.md)
 - With such a device the tree moves with every sound while no page is open, and goes on softly in silence.
 - LedFx, xLights and other light programs can play on the tree by DDP (*simulated only*). It is off until you switch it on. [How it is done](programs.md)
 - When the other program stops, your effect comes back by itself.
