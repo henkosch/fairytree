@@ -19,7 +19,8 @@ If a workflow fails, repair it and publish the next number. A tag that was pushe
 3. Settings, Pages, Source: *GitHub Actions*.
 4. Settings, Actions: workflows of people who contribute for the first time need an approval.
 5. Settings, Code security: private reports of security problems on.
-6. Tag and release as above, with `v1.0.0`. The tests and the installation on all systems run here for the first time for long, since minutes cost nothing in a public repository.
-7. The image is private at first: on the page of the package choose *Change visibility, Public*. Check it without being signed in: `docker manifest inspect ghcr.io/henkosch/magic-fairy-tree:1.0.0`.
-8. Install the app in a Home Assistant from the public address, with the button in the README, on both processors if there is a way. Then put the result into "How far this was tried" of `docs/install.md` and `docs/install.hu.md`.
-9. The demo on a phone, from the link in the README.
+6. In `CHANGELOG.md` *Unreleased* and 1.0.0 become one list: nobody had anything before. What was only repaired in between is left out.
+7. Tag and release as above, with `v1.0.0`. The tests and the installation on all systems run here for the first time for long, since minutes cost nothing in a public repository.
+8. The image is private at first: on the page of the package choose *Change visibility, Public*. Check it without being signed in: `docker manifest inspect ghcr.io/henkosch/magic-fairy-tree:1.0.0`.
+9. Install the app in a Home Assistant from the public address, with the button in the README, on both processors if there is a way. Then put the result into "How far this was tried" of `docs/install.md` and `docs/install.hu.md`.
+10. The demo on a phone, from the link in the README.
