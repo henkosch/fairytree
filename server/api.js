@@ -44,6 +44,13 @@ function eachOf(targets, act) {
   if (errors.length) throw errors[0];
 }
 
+/** How a page wants what comes in pieces (message-stream.js): so many a second at most, or only the newest. */
+function howOften(url) {
+  const fps = Number(url.searchParams.get('fps') ?? USUAL_RATE);
+  need(fps >= 1 && fps <= USUAL_RATE, 400, `fps is 1 to ${USUAL_RATE}`);
+  return { fps, isOne: url.searchParams.has('one') };
+}
+
 /**
  * Every handler gets { body, req, res, url, tree, targets, encrypted }: `tree` is the one the request
  * is about, `targets` that one or all of them, `encrypted` whether the browser came over https.
@@ -169,10 +176,11 @@ export function openApi({ home, store, version, page, plays, link, filmFolder })
       return tree.live.pictures(req.headers['live-token'], from, await wholeBody(req), { made_s });
     }),
     /** What covers the show on the lights: as it comes, or with `one` only the newest. */
-    'GET pictures'({ tree, url }) {
-      const fps = Number(url.searchParams.get('fps') ?? USUAL_RATE);
-      need(fps >= 1 && fps <= USUAL_RATE, 400, `fps is 1 to ${USUAL_RATE}`);
-      return tree.watchPictures({ fps, isOne: url.searchParams.has('one') });
+    'GET pictures': ({ tree, url }) => tree.watchPictures(howOften(url)),
+    /** The same for what the microphone devices say. Only the computer that plays the lights listens to them. */
+    'GET sound'({ url }) {
+      need(plays, 409, 'no players');
+      return home.watchSound(howOften(url));
     },
     'POST live/stop': ({ body: { token }, tree }) => tree.live.stop(token),
 
@@ -243,7 +251,7 @@ export function openApi({ home, store, version, page, plays, link, filmFolder })
       const isLong = typeof password === 'string' && password.length >= SHORTEST;
       need(password === null || isLong, 400, `at least ${SHORTEST} characters, or null for none`);
       await setPassword(store, password);
-      for (const one of home.trees()) one.endWatching();
+      home.endWatching();
       log(password === null ? 'password removed' : 'password set');
       // Whoever set it stays signed in; everybody else has to sign in again.
       res.setHeader('Set-Cookie', cookieFor(store.read('settings').password, encrypted));

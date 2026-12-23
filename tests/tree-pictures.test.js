@@ -22,7 +22,7 @@ test('messages are read as they were written, however they are cut up', () => {
     for (let at = 0; at < bytes.length; at += size) read.push(...messagesIn(bytes.subarray(at, at + size)));
     assert.deepEqual(read, [{ ...sent[0], bytes: new Uint8Array(0) }, sent[1], sent[2]]);
   }
-  assert.throws(() => openMessages()(Buffer.from('<!DOCTYPE html><html>')), /no pictures/);
+  assert.throws(() => openMessages()(Buffer.from('<!DOCTYPE html><html>')), /no messages/);
 });
 
 /** The server's side on a clock of its own, and pages that take a message only when they are told to. */

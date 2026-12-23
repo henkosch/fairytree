@@ -218,9 +218,8 @@ export function openTree(id, { store, strings, lightsFile, book, label, ...share
     /** Pictures of what somebody is writing: begin, pictures, stop (live.js). */
     live: { begin: live.begin, pictures: live.pictures, stop: live.stop },
 
-    /** What covers the show on the lights, for a page: { fps, isOne } (picture-stream.js). */
+    /** What covers the show on the lights, for a page: { fps, isOne } (picture-stream.js); and the end of that. */
     watchPictures: pictureStream.watch,
-    /** Whoever watches has to ask again, and is asked for the password. */
     endWatching: pictureStream.closeAll,
     /** Whether other light programs may send pictures: { on, port, resume } (received.js). */
     setReceived: received.set,

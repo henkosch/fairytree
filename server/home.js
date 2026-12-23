@@ -11,6 +11,7 @@ import { openFlashingRule, openFrameRate } from './brightness.js';
 import { openOwnShows } from './own-shows.js';
 import { sameLights } from './points.js';
 import { openJobs } from './scan-jobs.js';
+import { openSoundMeter } from './sound-meter.js';
 import { openSoundPort } from './sound-port.js';
 import { saveInto } from './store.js';
 import { openStrings } from './strings.js';
@@ -36,7 +37,7 @@ export function openHome(store, { version, plays }) {
   const trees = [];
   const stringsOf = new Map(), marksOf = new Map();          // tree -> its strings; what onMarks said (flashing.js)
   const treeOf = id => trees.find(tree => tree.id === id);
-  const jobs = openJobs(), soundPort = openSoundPort();
+  const jobs = openJobs(), soundPort = openSoundPort(), soundMeter = openSoundMeter({ soundPort });
 
   stringsOf.set(FIRST_TREE, openStrings(store));
   for (const { id } of list.all()) {
@@ -203,6 +204,13 @@ export function openHome(store, { version, plays }) {
         await Promise.all(trees.map(tree => tree.lookAgain()));
       }
     },
+    /** What the microphone devices say, for a page: { fps, isOne } (sound-meter.js). */
+    watchSound: soundMeter.watch,
+    /** Whoever watches a tree or the devices has to ask again, and is asked for the password. */
+    endWatching() {
+      soundMeter.closeAll();
+      for (const tree of trees) tree.endWatching();
+    },
     fps: frameRate.fps,
     /** So many pictures a second at most, on all trees from now on. */
     setFps(fps) {
@@ -215,6 +223,7 @@ export function openHome(store, { version, plays }) {
     async close() {
       own.close();
       jobs.close();
+      soundMeter.close();
       await Promise.all(trees.map(tree => tree.close()));
     },
   };
