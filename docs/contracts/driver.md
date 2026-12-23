@@ -39,7 +39,7 @@ and the opened string:
 - `detail` with `ok: true` says why lights that answer are dark or faint all the same. The page has texts for `taken over` (their owner shows something else on them), `switched off` and `turned down`, both in their own app. The core itself says `not shown` when `start()` was called three times and `ready` is still false.
 - `silent: true` at the driver: these lights never answer. The setup does not wait for them, and says so beside each. `discover` returns `[]`.
 - `expert: true`: one has to know something of the protocol to set them up. The page lists them last.
-- `available()` is optional, for lights that not every computer can have. It resolves to `true`, to `false` (the setup does not mention them), or to what is missing, as `{ en, hu }`: the setup says it instead of its questions.
+- `available()` is optional, for lights that not every computer can have. It resolves to `true`, to `false` (the setup does not mention them), or to what is missing, as a text for each language, `{ en, de, hu }`: the setup says it instead of its questions.
 - `occupies(entry)` is optional, for controllers that carry several strings: a list of texts, one for each part that a string uses up. The setup refuses two strings that have one in common.
 - An entry with `raw: true` in `strings.json` gets its frames without `correct`, for measuring the LEDs with the levels pattern.
 
@@ -58,7 +58,7 @@ The core keeps the pace, fades, brightness, retries and logging. The brightness 
 | `note` | a sentence below the field: where to find it, or when to change it |
 | `rare` | nearly nobody needs it: it is under *More settings* |
 
-`label`, `note` and the driver's `name` are a text, or one for each language: `{ en: 'First channel', hu: 'Első csatorna' }`. English has to be there. For `address` and `leds` the page has words of its own.
+`label`, `note` and the driver's `name` are a text, or one for each language: `{ en: 'First channel', de: 'Erster Kanal', hu: 'Első csatorna' }`. English has to be there. For `address` and `leds` the page has words of its own.
 
 What several drivers need is in `drivers/lib/`: checking an entry against this table (`settings.js`), the order of colours, DDP, DMX universes, mDNS, and sockets. Files there are no drivers.
 

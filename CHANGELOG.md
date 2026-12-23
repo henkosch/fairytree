@@ -4,6 +4,7 @@ What is new for those who use it. The newest version is on top.
 
 ## Unreleased
 
+- The page speaks German, too: all of it but the effect editor for programmers, which stays in English there, and so do the guides.
 - Lights that follow music, heard by the microphone of the phone or computer that has the page open: choose **Party** and then **Lights that follow music**. Six effects, on the screen and on the real tree. The sound stays in the browser. Browsers allow it only over https or on the computer itself; the page says what works. Tried with made-up music and pretended lights only: tell us how it is with yours. [How it works](docs/guide.md#lights-that-follow-music)
 - An app for Home Assistant OS: installed from its app store, with the page in the side bar and the sign-in of Home Assistant. If you have Home Assistant, this is the way we recommend: [Installation](docs/install.md#home-assistant).
 - What a first-time visitor stumbled over: turns marked by hand can only be used when there are enough of them, an address that does not exist is refused, a program with a mistake can neither be checked nor shared, and the last surprise of the effect lab is kept.

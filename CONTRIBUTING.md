@@ -66,13 +66,15 @@ For lights the program does not know yet:
 
 ## Add a language
 
-1. Copy the folder `web/locales/en` to `web/locales/de`, for example: the two letters of the language.
+1. Copy the folder `web/locales/en` to `web/locales/fr`, for example: the two letters of the language.
 2. Add it to `LANGUAGES` in `web/app/ui/i18n.js`, with its name in the language itself.
-3. Translate. What you leave for later is `'TO TRANSLATE'`: a single text, or a whole file (`export default 'TO TRANSLATE';`). The page shows English there. Only `sign_in.js` has to be complete.
-4. `npm test` lists what is still to be translated, and finds what is missing.
-5. Look at the page in your language, also at the width of a phone: long words need room.
+3. Translate. What you leave for later is `'TO TRANSLATE'`: a single text, or a whole file (`export default 'TO TRANSLATE';`). The page shows English there. Only `sign_in.js` has to be complete. `code.js` and `helpers.js` are the effect editor for programmers: they are half of the work, and can well wait.
+4. The names of the effects have to be all different, because Home Assistant lists them. `\u00ad` in a long one says where it may be parted.
+5. The setup steps of each kind of lights are in `drivers/*.js` and `drivers/lib/`, beside the English ones (`fr: [...]`), and the setting of the Home Assistant app in `homeassistant/translations`.
+6. `npm test` lists what is still to be translated, and finds what is missing.
+7. Look at the page in your language, also at the width of a phone (320 pixels): long words need room. Try a shorter word first; the last resort is a rule for `:lang(fr)` in `web/app/css`.
 
-The documents stay in English and Hungarian for now.
+The documents stay in English and Hungarian for now, and the page links to the English ones.
 
 ## Pictures and videos
 
