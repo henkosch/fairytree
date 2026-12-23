@@ -24,7 +24,8 @@ for (const name of ['1x100, few turns', '3x100 from the top', '1x500, dense', '2
     const truth = naturalTree(tree);
     const found = solve(viewsOf(truth, sides), { sizes: tree.leds });
     const { median, most } = compare(found.layout, truth);
-    assert.ok(median < 0.5 && most < 1, `median ${median.toFixed(2)}, 90% ${most.toFixed(2)}`);
+    assert.ok(median < 0.5, `median ${median.toFixed(2)}, 90% ${most.toFixed(2)}`);
+    assert.ok(most < 1, `median ${median.toFixed(2)}, 90% ${most.toFixed(2)}`);
     assert.equal(found.other, null);
     assert.equal(found.poor, false);
     assert.equal(found.clockwise, !!tree.clockwise);
@@ -186,7 +187,8 @@ test('the turns marked by hand give a usable tree', () => {
     [[0, 1, 2], [49]],
   ]) {
     const points = markedTree({ leds: [50, 50], marks }).strings.flatMap(s => s.points);
-    assert.ok(points.length === 100 && points.flat().every(Number.isFinite));
+    assert.equal(points.length, 100);
+    assert.ok(points.flat().every(Number.isFinite));
   }
 });
 

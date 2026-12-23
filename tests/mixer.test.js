@@ -125,7 +125,9 @@ test('the same start with other settings or another name goes on where it is', a
   const [first] = play(0.1);
   assert.ok(Math.abs(first - 120) < 1, `at once, and in its second second: ${first}`);
   await show('p-mine', { v: 100, step: 10 }, { start, effect: 'lamp' });
-  assert.deepEqual([runs.length, runs[0].plays, mixer.now().id], [1, 1, 'p-mine']);
+  assert.equal(runs.length, 1);
+  assert.equal(runs[0].plays, 1);
+  assert.equal(mixer.now().id, 'p-mine');
 });
 
 test('what does not work changes nothing', async () => {
@@ -158,7 +160,8 @@ test('a show that needs a while to get ready lets the one before go on, and only
   finish();
   await settled();
   assert.equal(play(1.5).at(-1), 200);
-  assert.deepEqual([said, !!runs[1].closed], [['on lamp', 'on later'], true]);
+  assert.deepEqual(said, ['on lamp', 'on later']);
+  assert.equal(!!runs[1].closed, true);
 });
 
 test('what is tuned while it gets ready is not lost, and does not begin it anew', async () => {
@@ -175,7 +178,8 @@ test('what is tuned while it gets ready is not lost, and does not begin it anew'
   await show('own', { v: 20 }, { start, code });
   finish();
   await settled();
-  assert.deepEqual([play(1.5).at(-1), runs.length], [20, 1]);
+  assert.equal(play(1.5).at(-1), 20);
+  assert.equal(runs.length, 1);
 });
 
 test('a mistake while it plays: the last picture stays', async () => {
@@ -212,7 +216,8 @@ test('nobody waits for a show that was replaced meanwhile', { timeout: 10000 }, 
   play(0.1);
   await show('lamp', { v: 90 });
   await pause(2300);
-  assert.deepEqual([runs.length, play(1.5).at(-1)], [2, 90]);
+  assert.equal(runs.length, 2);
+  assert.equal(play(1.5).at(-1), 90);
   mixer.close();
 });
 
@@ -223,7 +228,8 @@ test('another tree or other files: it is drawn afresh, without a fade', async ()
   mixer.show(mixer.newest(), { anew: true });
   await settled();
   play(0.1);
-  assert.deepEqual([said, runs.length], [['on lamp', 'again lamp'], 2]);
+  assert.deepEqual(said, ['on lamp', 'again lamp']);
+  assert.equal(runs.length, 2);
 });
 
 test('under the pictures of a browser nobody sees a change, so it does not fade', async () => {

@@ -103,7 +103,8 @@ test('a candle at one end of the wire does not light the other', () => {
       }
     });
   }
-  assert.ok(seen > 20 && both < 0.2 * seen, `${both} times of ${seen}`);
+  assert.ok(seen > 20, `${both} times of ${seen}`);
+  assert.ok(both < 0.2 * seen, `${both} times of ${seen}`);
 });
 
 test('sparse trees do not tremble', () => {

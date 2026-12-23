@@ -42,25 +42,28 @@ test(
         first.said,
       );
     await first.playing();
-    assert.deepEqual([(await state()).effects, (await state()).broken], [[], []]);
+    assert.deepEqual((await state()).effects, []);
+    assert.deepEqual((await state()).broken, []);
 
     write('_shared.js', 'export const faint = 0.8;\n');
     write('red_snow.js', snow('[255, 20, 0]'));
     const [one] = (await until('the effect', s => s.effects.length)).effects;
-    assert.deepEqual(
-      [one.id, one.titles, one.stories, one.flashes],
-      ['own-red_snow', { en: 'Red snow', hu: 'Vörös hó' }, { en: 'It falls.' }, false],
-    );
+    assert.equal(one.id, 'own-red_snow');
+    assert.deepEqual(one.titles, { en: 'Red snow', hu: 'Vörös hó' });
+    assert.deepEqual(one.stories, { en: 'It falls.' });
+    assert.equal(one.flashes, false);
     const file = await fetch(`${first.url}own-effects/${one.version}/red_snow.js`);
     assert.match(file.headers.get('content-type'), /^text\/plain/, 'no page can run it as a script');
     assert.match(await file.text(), /Vörös hó/);
-    assert.deepEqual([one.mood, one.defaults], ['night', { colour: [255, 20, 0], pace: 2 }]);
+    assert.equal(one.mood, 'night');
+    assert.deepEqual(one.defaults, { colour: [255, 20, 0], pace: 2 });
     assert.equal((await fetch(`${first.url}own-effects/${one.version}/_shared.js`)).status, 200);
     assert.equal((await fetch(`${first.url}own-effects/0000/red_snow.js`)).status, 404);
 
     // On the tree, tuned, starred, and as a profile.
     const shown = await post('show', { id: one.id, params: { pace: 4, nonsense: 1 } });
-    assert.deepEqual([shown.show.id, shown.show.params], [one.id, { pace: 4 }]);
+    assert.equal(shown.show.id, one.id);
+    assert.deepEqual(shown.show.params, { pace: 4 });
     assert.ok((await post('favourite', { id: one.id, on: true })).favourites.includes(one.id));
     const { saved } = await post('profile', { name: 'Slow', effect: one.id, params: { pace: 1 } });
     assert.match(saved, /^p-/);
@@ -69,9 +72,11 @@ test(
     // A broken edit: the page says where, and the tree goes on with the one before.
     write('red_snow.js', snow('[255, 20, 0]').replace('p.colour.map', 'p.color.map'));
     const broken = await until('the complaint', s => s.broken.length);
-    assert.deepEqual([broken.broken[0].file, broken.broken[0].line], ['red_snow.js', 5]);
+    assert.equal(broken.broken[0].file, 'red_snow.js');
+    assert.equal(broken.broken[0].line, 5);
     assert.match(broken.broken[0].message, /undefined/);
-    assert.deepEqual([broken.show.id, broken.effects[0].version], [one.id, one.version]);
+    assert.equal(broken.show.id, one.id);
+    assert.equal(broken.effects[0].version, one.version);
     write('endless.js', "import { placesOf } from 'magic-fairy-tree';\nconst x = ;\n");
     assert.equal(
       (await until('the other complaint', s => s.broken.length === 2)).broken.find(b => b.file === 'endless.js').line,
@@ -89,15 +94,16 @@ test(
     await stop(first.server);
     const second = await start('--no-players');
     const kept = await second.state();
-    assert.deepEqual(
-      [kept.show.id, kept.effects[0].version, kept.favourites],
-      [one.id, again.effects[0].version, [one.id]],
-      'there at once',
-    );
+    // There at once.
+    assert.equal(kept.show.id, one.id);
+    assert.equal(kept.effects[0].version, again.effects[0].version);
+    assert.deepEqual(kept.favourites, [one.id]);
     fs.rmSync(path.join(FOLDER, 'red_snow.js'));
     await eventually('it is gone', async () => !(await second.state()).effects.length);
     const gone = await second.state();
-    assert.deepEqual([gone.effects, gone.show.id === one.id], [[], false], 'something else plays');
+    // Something else plays.
+    assert.deepEqual(gone.effects, []);
+    assert.notEqual(gone.show.id, one.id);
     await stop(second.server);
   },
 );

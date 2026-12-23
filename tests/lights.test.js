@@ -62,7 +62,8 @@ test('colours keep their hue at 10%, bright or dim', () => {
         off += Math.max(...share(a).map((v, c) => Math.abs(v - share(b)[c])));
         count++;
       }
-    assert.ok(count > 20 && off / count < 0.06, `${id}: off by ${(off / count).toFixed(3)} (${count})`);
+    assert.ok(count > 20, `${id}: off by ${(off / count).toFixed(3)} (${count})`);
+    assert.ok(off / count < 0.06, `${id}: off by ${(off / count).toFixed(3)} (${count})`);
   }
 });
 
@@ -102,7 +103,8 @@ test('at 5% no light that should be on is missing, and none has lost a colour', 
             if (!low[k][j]) missing++;
           }
       });
-      assert.ok(count > 1000 && missing / count < 0.02, `${id}: ${missing} of ${count}`);
+      assert.ok(count > 1000, `${id}: ${missing} of ${count}`);
+      assert.ok(missing / count < 0.02, `${id}: ${missing} of ${count}`);
     }
   } finally {
     string.close();
@@ -161,7 +163,8 @@ test('somebody who makes an effect faster makes it flash, or not', () => {
     for (last of watchFlashes(effect, {}, { seconds: 4 }));
     return last.score;
   };
-  assert.ok(worst(wheel(4)) >= 1 && worst(wheel(1)) < 1);
+  assert.ok(worst(wheel(4)) >= 1);
+  assert.ok(worst(wheel(1)) < 1);
 });
 
 test('on few LEDs more effects flash, and the server finds out which', async () => {
@@ -200,16 +203,27 @@ test('on few LEDs more effects flash, and the server finds out which', async () 
       },
     });
   await open().useTree(null);
-  assert.deepEqual([asked, marks, forgotten], [[], [], 0], 'on our own tree all marks are known');
+  // On our own tree all marks are known.
+  assert.deepEqual(asked, []);
+  assert.deepEqual(marks, []);
+  assert.equal(forgotten, 0);
   const fifty = treeOf('1x50');
   await open().useTree(fifty);
-  assert.deepEqual([marks, forgotten, asked.includes('disco'), asked.length > 50], [['frost'], 1, false, true]);
+  assert.deepEqual(marks, ['frost']);
+  assert.equal(forgotten, 1);
+  assert.equal(asked.includes('disco'), false);
+  assert.equal(asked.length > 50, true);
   asked.length = 0;
   await open().useTree(fifty);
-  assert.deepEqual([asked, marks, forgotten], [[], ['frost'], 1], 'only once');
+  // Only once.
+  assert.deepEqual(asked, []);
+  assert.deepEqual(marks, ['frost']);
+  assert.equal(forgotten, 1);
   await open().useTree(null);
-  assert.deepEqual([marks, forgotten], [[], 2]);
+  assert.deepEqual(marks, []);
+  assert.equal(forgotten, 2);
   setOwn({ marks: ['frost'] });
-  assert.ok(find('frost').flashes && !find('snow').flashes);
+  assert.ok(find('frost').flashes);
+  assert.ok(!find('snow').flashes);
   setOwn({});
 });

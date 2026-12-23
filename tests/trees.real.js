@@ -50,12 +50,14 @@ test(
       fs.writeFileSync(path.join(DATA, name + '.json'), JSON.stringify(value, null, 2) + '\n');
     home = await start();
     const state = await home.playing();
-    assert.deepEqual(
-      [state.show.id, state.brightness, state.rotate, state.group, state.set_up],
-      ['aurora', 60, true, 'favourites', true],
-    );
+    assert.equal(state.show.id, 'aurora');
+    assert.equal(state.brightness, 60);
+    assert.equal(state.rotate, true);
+    assert.equal(state.group, 'favourites');
+    assert.equal(state.set_up, true);
     assert.ok(state.shown_s > 55, 'it goes on where it was');
-    assert.ok(!('tree' in state) && !('trees' in state));
+    assert.ok(!('tree' in state));
+    assert.ok(!('trees' in state));
     assert.deepEqual(
       files(DATA),
       Object.keys(old)
@@ -77,11 +79,10 @@ test(
 test('a second tree with a string of its own plays something else', { timeout: 120000 }, async () => {
   assert.equal((await setUp(1, [entry(one), entry(two)], { wound: WOUND })).status, 200);
   const added = await home.post('tree', { name: ' Balcony ' });
-  assert.deepEqual(
-    [added.saved, added.tree, added.show.id],
-    ['2', '1', 'aurora'],
-    'the answer is about the tree that was asked',
-  );
+  // The answer is about the tree that was asked.
+  assert.equal(added.saved, '2');
+  assert.equal(added.tree, '1');
+  assert.equal(added.show.id, 'aurora');
   assert.deepEqual(added.trees, [
     { id: '1', name: '', strings: 2, leds: 400, real: true, timetable: false },
     { id: '2', name: 'Balcony', strings: 0, leds: 0, real: false, timetable: false },
@@ -91,9 +92,11 @@ test('a second tree with a string of its own plays something else', { timeout: 1
   assert.equal((await setUp(2, [entry(three)], { wound: WOUND })).status, 200);
   await playing(2);
   await home.post('show?tree=2', { id: 'galaxy' });
-  assert.deepEqual([(await get('state')).show.id, (await get('state', 2)).show.id], ['aurora', 'galaxy']);
+  assert.equal((await get('state')).show.id, 'aurora');
+  assert.equal((await get('state', 2)).show.id, 'galaxy');
   await home.post('lights?tree=2', { brightness: 30 });
-  assert.deepEqual([(await get('state')).brightness, (await get('state', 2)).brightness], [60, 30]);
+  assert.equal((await get('state')).brightness, 60);
+  assert.equal((await get('state', 2)).brightness, 30);
   await home.post('lights?tree=2', { on: false });
   await eventually('the second is dark, the first is not', () => !lit(three) && lit(one) && lit(two));
   assert.equal((await get('layout', 2)).strings.length, 1);
@@ -110,12 +113,13 @@ test('the same show on all trees is in step, to the frame', { timeout: 120000 },
   await pause(1000);
   const { shown_s: earlier } = await get('state');
   const answer = await home.post('show?tree=2&all', { id: 'candles', params: { count: 9 } });
-  assert.deepEqual([answer.tree, answer.show.id, answer.show.params], ['2', 'candles', { count: 9 }]);
+  assert.equal(answer.tree, '2');
+  assert.equal(answer.show.id, 'candles');
+  assert.deepEqual(answer.show.params, { count: 9 });
   const [first, second] = [await get('state'), await get('state', 2)];
-  assert.ok(
-    first.shown_s >= earlier && Math.abs(first.shown_s - second.shown_s) < 0.5,
-    'the one that played it already goes on, the other joins it',
-  );
+  // The one that played it already goes on, the other joins it.
+  assert.ok(first.shown_s >= earlier);
+  assert.ok(Math.abs(first.shown_s - second.shown_s) < 0.5);
   await pause(4000); // the fade is over
   const same = (a, b) => a.every((v, i) => v === b[i]);
   const inStep = () => {
@@ -125,7 +129,9 @@ test('the same show on all trees is in step, to the frame', { timeout: 120000 },
   await eventually('the same pictures at the same time', inStep, 30000);
 
   const [a, b] = [home.said().length, await home.post('show?all', { id: 'candles', params: { count: 5 } })];
-  assert.ok(b.shown_s > first.shown_s && !home.said().slice(a).includes('show candles'), 'tuning starts nothing over');
+  // Tuning starts nothing over.
+  assert.ok(b.shown_s > first.shown_s);
+  assert.ok(!home.said().slice(a).includes('show candles'));
   await home.post('lights?all', { on: false });
   await eventually('all dark', () => !lit(one) && !lit(three));
   await home.post('lights?all', { on: true });
@@ -137,18 +143,22 @@ test("whatever is everybody's is shared, whatever is one tree's is not", { timeo
   await home.post('favourite?tree=2', { id: 'snow', on: true });
   assert.ok((await get('state')).favourites.includes('snow'));
   await home.post('rotate?tree=2', { on: true });
-  assert.deepEqual([(await get('state')).rotate, (await get('state', 2)).rotate], [false, true]);
+  assert.equal((await get('state')).rotate, false);
+  assert.equal((await get('state', 2)).rotate, true);
   assert.equal(kept('trees/2/tree').rotate, true);
   await home.post('show?all', { id: 'snow' });
   assert.equal((await get('state', 2)).rotate, false, 'in step means that none goes on by itself');
 
   const slot = { days: [1, 2, 3, 4, 5, 6, 7], start: '00:00', play: { show: 'sea' }, every_min: 0, brightness: 50 };
   await home.post('timetable', { slots: [slot] });
-  assert.deepEqual([(await get('state')).show.id, (await get('state', 2)).show.id], ['sea', 'snow']);
+  assert.equal((await get('state')).show.id, 'sea');
+  assert.equal((await get('state', 2)).show.id, 'snow');
   const copied = await home.post('timetable?tree=2', { on: true, copy: '1' });
+  assert.equal(copied.show.id, 'sea');
+  assert.equal(copied.timetable.slots[0].start, '00:00');
   assert.deepEqual(
-    [copied.show.id, copied.timetable.slots[0].start, copied.trees.map(t => t.timetable)],
-    ['sea', '00:00', [true, true]],
+    copied.trees.map(t => t.timetable),
+    [true, true],
   );
   for (const copy of ['9', null, 1, '']) assert.equal((await home.post('timetable?tree=2', { copy })).status, 400);
   for (const tree of [1, 2]) await home.post('timetable?tree=' + tree, { slots: [] });
@@ -157,7 +167,9 @@ test("whatever is everybody's is shared, whatever is one tree's is not", { timeo
   await home.post('show?tree=2', { id: 'disco' });
   await home.post('lights', { flashing: false });
   const second = await get('state', 2);
-  assert.deepEqual([second.flashing, second.show.id === 'disco', second.stopped], [false, false, 'disco']);
+  assert.equal(second.flashing, false);
+  assert.notEqual(second.show.id, 'disco');
+  assert.equal(second.stopped, 'disco');
   assert.equal((await home.post('show?tree=2', { id: 'disco' })).status, 403);
   await home.post('lights?tree=2', { flashing: true });
   assert.equal((await get('state')).flashing, true);
@@ -166,7 +178,8 @@ test("whatever is everybody's is shared, whatever is one tree's is not", { timeo
   // A profile that is what both of them show is what both go on with.
   await home.post('show?all', { id: 'candles', params: { count: 7 } });
   const { saved } = await home.post('profile', { name: 'Seven', effect: 'candles', params: { count: 7 } });
-  assert.deepEqual([(await get('state')).show.id, (await get('state', 2)).show.id], [saved, saved]);
+  assert.equal((await get('state')).show.id, saved);
+  assert.equal((await get('state', 2)).show.id, saved);
   await home.post('remove?tree=2', { id: saved });
   assert.deepEqual((await get('state')).show.params, { count: 7 });
 });
@@ -181,15 +194,24 @@ test('a string hangs on one tree only, and moves when somebody says so', { timeo
     [three.address, undefined],
   ]);
   const refused = await setUp(2, [entry(three), entry(two)]);
-  assert.deepEqual([refused.status, refused.string, refused.key, refused.tree], [400, 1, 'elsewhere', '1']);
+  assert.equal(refused.status, 400);
+  assert.equal(refused.string, 1);
+  assert.equal(refused.key, 'elsewhere');
+  assert.equal(refused.tree, '1');
   assert.equal((await get('setup', 1)).strings.length, 2);
   assert.equal((await home.post('setup/blink?tree=2', entry(two))).status, 200, 'the tree it is on lets it blink');
 
   const moved = await setUp(2, [entry(three), { ...entry(two), move: true }]);
-  assert.deepEqual([moved.status, moved.strings.length, moved.unmeasured], [200, 2, [1]]);
+  assert.equal(moved.status, 200);
+  assert.equal(moved.strings.length, 2);
+  assert.deepEqual(moved.unmeasured, [1]);
   assert.deepEqual(
-    [kept('strings').map(s => s.address), kept('trees/2/strings').map(s => s.address)],
-    [[one.address], [three.address, two.address]],
+    kept('strings').map(s => s.address),
+    [one.address],
+  );
+  assert.deepEqual(
+    kept('trees/2/strings').map(s => s.address),
+    [three.address, two.address],
   );
   assert.ok(!('move' in kept('trees/2/strings')[1]));
   forget(lamps);
@@ -224,7 +246,11 @@ test('a damaged folder of one tree: the others play, and it can be set up again'
   home = await start();
   await eventually('the first plays', () => flowing(one));
   const second = await get('state', 2);
-  assert.deepEqual([second.set_up, second.trees.map(t => t.name)], [false, ['', 'Balcony']]);
+  assert.equal(second.set_up, false);
+  assert.deepEqual(
+    second.trees.map(t => t.name),
+    ['', 'Balcony'],
+  );
   assert.ok(fs.existsSync(path.join(DATA, 'trees', '2', 'strings.json.damaged')));
   assert.equal((await setUp(2, [entry(three)])).status, 200);
   await playing(2);
@@ -278,7 +304,8 @@ test(
       [(await get('setup', 1)).strings, (await get('setup', 2)).strings].map(list => list.map(s => s.address)),
       [[one.address], [three.address]],
     );
-    assert.deepEqual([kept('trees/2/strings').length, kept('trees/2/layout').strings.length], [1, 1]);
+    assert.equal(kept('trees/2/strings').length, 1);
+    assert.equal(kept('trees/2/layout').strings.length, 1);
     await playing(2);
   },
 );
@@ -288,7 +315,8 @@ test('a tree that is removed gives its lights back, and its folder stays', { tim
   assert.equal((await home.post('tree', { id: '7', name: 'x' })).status, 400);
   assert.equal((await home.post('tree/remove', { id: '1' })).status, 400, "the first one is the home's");
   const left = await home.post('tree/remove', { id: '2' });
-  assert.ok(left.status === 200 && !('trees' in left));
+  assert.equal(left.status, 200);
+  assert.ok(!('trees' in left));
   assert.equal(three.streaming, 0);
   assert.equal((await fetch(home.url + 'api/state?tree=2')).status, 404);
   assert.equal(kept('trees/2/strings')[0].address, three.address);

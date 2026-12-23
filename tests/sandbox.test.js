@@ -58,12 +58,16 @@ test('what the code says about itself is cut down to what the page can use', () 
   };
   const { mood, defaults, titles, stories } = readEffect(JSON.stringify(told));
   assert.equal(mood, 'calm');
-  assert.deepEqual(
-    [defaults.speed, defaults.colour, defaults.text, defaults.deep, defaults['bad name'], defaults.list],
-    [1, [1, 2, 3], undefined, undefined, undefined, undefined],
-  );
+  assert.equal(defaults.speed, 1);
+  assert.deepEqual(defaults.colour, [1, 2, 3]);
+  assert.equal(defaults.text, undefined);
+  assert.equal(defaults.deep, undefined);
+  assert.equal(defaults['bad name'], undefined);
+  assert.equal(defaults.list, undefined);
   assert.ok(Object.keys(defaults).length <= 60);
-  assert.ok(titles.en.length < 100 && stories.hu.length <= 400 && !stories.long);
+  assert.ok(titles.en.length < 100);
+  assert.ok(stories.hu.length <= 400);
+  assert.ok(!stories.long);
   readEffect('{"isObject":true,"colors":"function","forString":"undefined","defaults":{"__proto__":{"polluted":1}}}');
   assert.equal({}.polluted, undefined);
   for (const [bad, reason] of [
@@ -169,11 +173,13 @@ test('the frame passes on one answer to each question, and ends a worker that sa
   worker.onmessage({ data: { frames: new ArrayBuffer(6), ms: 1 } });
   assert.equal(port.said[1].frames.byteLength, 6);
   worker.onmessage({ data: { frames: new ArrayBuffer(6), ms: 1 } });
-  assert.deepEqual([port.said[2].problem, worker.ended], ['{"reason":"rules"}', true]);
+  assert.equal(port.said[2].problem, '{"reason":"rules"}');
+  assert.equal(worker.ended, true);
   for (const bad of [{ frames: new ArrayBuffer(7), ms: 1 }, { told: 'x'.repeat(30000) }, { told: 5 }, null, 'x']) {
     port.onmessage({ data: { files: [], code: '', helpers: 'h', inside: 'i', question: { bytes: 6 } } });
     worker.onmessage({ data: bad });
-    assert.deepEqual([port.said.at(-1).problem, worker.ended], ['{"reason":"rules"}', true]);
+    assert.equal(port.said.at(-1).problem, '{"reason":"rules"}');
+    assert.equal(worker.ended, true);
   }
 });
 
@@ -243,7 +249,9 @@ test('the tree plays the pictures a little ahead, and the last one stays when th
   const asked = box.asked.length;
   assert.deepEqual(at(5, 2), [[56, 57, 58]]);
   await settled();
-  assert.ok(box.asked.length - asked <= 3 && box.asked.every(([, count]) => count === 4), 'it does not run far ahead');
+  // It does not run far ahead.
+  assert.ok(box.asked.length - asked <= 3);
+  assert.ok(box.asked.every(([, count]) => count === 4));
   box.frames = async () => {
     throw Object.assign(new Error(), { problem: { reason: 'closed' } });
   };
@@ -266,7 +274,9 @@ test('whether it flashes is measured on its pictures', async () => {
     {},
     { seconds: 3 },
   );
-  assert.deepEqual([still.frames.length, still.ms, await flashes(still, leds)], [90, 1, false]);
+  assert.equal(still.frames.length, 90);
+  assert.equal(still.ms, 1);
+  assert.equal(await flashes(still, leds), false);
   assert.equal(
     await flashes(
       await record(

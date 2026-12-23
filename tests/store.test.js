@@ -83,10 +83,8 @@ test('a disk that is full, or takes only a few bytes at a time, never costs a se
   room = 1e6;
   store.write('strings', [{ name: 'three' }]);
   assert.ok(disk.mock.callCount() > 10);
-  assert.deepEqual(
-    [store.read('strings'), JSON.parse(text('strings.json.bak'))],
-    [[{ name: 'three' }], [{ name: 'two' }]],
-  );
+  assert.deepEqual(store.read('strings'), [{ name: 'three' }]);
+  assert.deepEqual(JSON.parse(text('strings.json.bak')), [{ name: 'two' }]);
   disk.mock.restore();
   // A damaged file does not take the place of a good copy either.
   fs.writeFileSync(path.join(folder, 'strings.json'), '[{"na');
@@ -166,7 +164,9 @@ test('takes over the files of the old program once, and leaves them', () => {
   put('lamps.json', '{');
   put(path.join('web', 'ledmap.js'), 'export default null;\n');
   takeOver(other, from);
-  assert.ok(!other.has('strings') && !other.has('layout') && other.has('favourites'));
+  assert.ok(!other.has('strings'));
+  assert.ok(!other.has('layout'));
+  assert.ok(other.has('favourites'));
 });
 
 test('the show survives a restart, and goes on where it was', () => {
@@ -175,7 +175,8 @@ test('the show survives a restart, and goes on where it was', () => {
   store.write('show', { id: 'aurora', params: { speed: 2 }, since: new Date(Date.now() - 60000).toISOString() });
   const show = openShow(store, known);
   const { id, params, start } = show.forPlayers();
-  assert.deepEqual([id, params], ['aurora', { speed: 2 }]);
+  assert.equal(id, 'aurora');
+  assert.deepEqual(params, { speed: 2 });
   assert.ok(Math.abs(now() - start - 60) < 1);
   assert.equal(openShow(store, one => one !== 'aurora' && known(one)).get().id, 'blades', 'an effect that is gone');
   store.write('show', {
@@ -185,11 +186,9 @@ test('the show survives a restart, and goes on where it was', () => {
     last: { id: 'planes', params: { colors_1: [1, 2, 3] } },
   });
   const later = openShow(store, find);
-  assert.deepEqual(
-    [later.get().params, later.last().params],
-    [{ low_s: 6 }, { colour_1: [1, 2, 3] }],
-    'settings that were renamed since',
-  );
+  // Settings that were renamed since.
+  assert.deepEqual(later.get().params, { low_s: 6 });
+  assert.deepEqual(later.last().params, { colour_1: [1, 2, 3] });
 });
 
 test('tuning keeps the start, and is saved a moment later', () => {

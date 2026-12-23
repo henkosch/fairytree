@@ -37,11 +37,14 @@ test('ids that are only the ends of the real ones, as taken over from the old pr
 test('a new string gets a place on the measured tree, and a longer one too', () => {
   const layout = carryOver(measured, [a, b], [a, c, b]);
   const [one, two, three] = whose(layout);
-  assert.deepEqual([one, two, three], ['a', 'guess', 'b']);
+  assert.equal(one, 'a');
+  assert.equal(two, 'guess');
+  assert.equal(three, 'b');
   assert.equal(layout.strings[1].points.length, 200);
   const all = measured.strings.flatMap(s => s.points);
   const heights = layout.strings[1].points.map(p => p[2]);
-  assert.ok(Math.abs(Math.max(...heights) - Math.max(...all.map(p => p[2]))) < 0.1 && Math.min(...heights) >= -0.01);
+  assert.ok(Math.abs(Math.max(...heights) - Math.max(...all.map(p => p[2]))) < 0.1);
+  assert.ok(Math.min(...heights) >= -0.01);
   assert.ok(heights[0] > heights[199], 'wound like the others, from the top');
   const middle = layout.strings[1].points.reduce((s, p) => s + p[0], 0) / 200;
   assert.ok(middle > 1 && middle < 2, 'round the same trunk');

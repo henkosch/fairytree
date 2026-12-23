@@ -10,7 +10,11 @@ export function contract(driver, config, { there = true } = {}) {
     await t.test('says what it is and what it needs to know', () => {
       assert.match(driver.id, /^[a-z0-9_]+$/);
       assert.ok(driver.name);
-      for (const s of driver.settings) assert.ok(s.key && s.label, 'a setting has a key and a label');
+      for (const s of driver.settings) {
+        // A setting has a key and a label.
+        assert.ok(s.key);
+        assert.ok(s.label);
+      }
       for (const s of driver.settings)
         if (s.required) assert.ok(config[s.key], `${s.key} is required, so the test must give it`);
       if (driver.help) assert.ok(driver.help.en?.length, 'help is there in English at least');
@@ -25,14 +29,20 @@ export function contract(driver, config, { there = true } = {}) {
       const began = performance.now();
       const found = await driver.discover({ timeout: 300, address: config.address });
       assert.ok(performance.now() - began < 1500);
-      for (const f of found) assert.ok('id' in f && f.name && 'address' in f && 'leds' in f);
+      for (const f of found) {
+        assert.ok('id' in f);
+        assert.ok(f.name);
+        assert.ok('address' in f);
+        assert.ok('leds' in f);
+      }
     });
 
     const string = await driver.open(config);
     const frame = new Uint8Array(string.leds * 3);
 
     await t.test('knows its length and speed', () => {
-      assert.ok(Number.isInteger(string.leds) && string.leds > 0);
+      assert.ok(Number.isInteger(string.leds));
+      assert.ok(string.leds > 0);
       assert.ok(string.fps > 0 && string.fps <= 120);
     });
 

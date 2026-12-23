@@ -63,7 +63,8 @@ test("instead of the page comes the sign-in page, in the browser's language", as
 
 test('signing in, and cookies that are not ours', async () => {
   const right = await signIn(PASSWORD);
-  assert.deepEqual([right.status, right.headers.location], [303, './']);
+  assert.equal(right.status, 303);
+  assert.equal(right.headers.location, './');
   assert.equal((await tree.raw('GET', '/', { cookie: cookieOf(right) })).status, 200);
   assert.doesNotMatch(right.headers['set-cookie'][0], /Secure/, 'at home there is only http');
   const [until, signature] = cookieOf(right).slice(5).split('.');

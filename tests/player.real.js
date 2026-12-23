@@ -34,7 +34,11 @@ test('a change of show blends without a flash, even in the middle of another', a
   const reds = lamp.frames.map(f => f.rgb[RED]);
   // On a busy computer frames are missing, so a step up may be large. But a flash
   // would go beyond both, or fall at once, and a cut would have nothing in between.
-  assert.ok(Math.max(...reds) < 160 && reds.every((v, i) => !i || reds[i - 1] - v < 25), reds.join(' '));
+  assert.ok(Math.max(...reds) < 160, reds.join(' '));
+  assert.ok(
+    reds.every((v, i) => !i || reds[i - 1] - v < 25),
+    reds.join(' '),
+  );
   assert.ok(new Set(reds.filter(v => v > 3 && v < 98)).size >= 8, reds.join(' '));
 });
 
@@ -76,7 +80,11 @@ test('another show below changes nothing in the pictures of a browser, and no ol
   tree.setLive({ start, end: now(), fade_s: 15 });
   const seen = lamp.frames.map(f => f.rgb[GREEN]);
   const steps = seen.slice(1).map((v, i) => (v - seen[i] + 200) % 200);
-  assert.ok(seen.length > 60 && steps.every(s => s < 100), seen.join(' '));
+  assert.ok(seen.length > 60, seen.join(' '));
+  assert.ok(
+    steps.every(s => s < 100),
+    seen.join(' '),
+  );
   // While it fades that softly somebody switches the lights off.
   await pause(1000);
   tree.setLive({ start, end: now(), fade_s: 1 });
@@ -101,7 +109,8 @@ test('the brightness glides, but a measuring pattern is as bright as it says', a
   await eventually('darker', () => light(lamp.frames.at(-1)) < 0.5 * bright);
   const frames = lamp.frames.slice(already);
   const seen = frames.map(light);
-  assert.ok(seen.at(-1) > 0.2 * bright && smooth(frames, seen, 0.15 * bright, 2 * bright), seen.join(' '));
+  assert.ok(seen.at(-1) > 0.2 * bright, seen.join(' '));
+  assert.ok(smooth(frames, seen, 0.15 * bright, 2 * bright), seen.join(' '));
   show(tree, ...levels(200));
   await eventually('all of it', () => picture(lamp)[RED] === 200);
   tree.setLight({ level: 1, over_s: 0 });

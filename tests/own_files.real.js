@@ -74,7 +74,9 @@ test('a file or folder that cannot be read for a moment is not gone', { timeout:
   locked.add('snow.js');
   a.write('snow.js', plain('[0, 0, 90]'));
   await a.until('it says so', () => /cannot be read/.test(a.broken('snow.js')));
-  assert.deepEqual([a.ids(), a.own.state().effects[0].version], [['own-snow'], version], 'the one before goes on');
+  // The one before goes on.
+  assert.deepEqual(a.ids(), ['own-snow']);
+  assert.equal(a.own.state().effects[0].version, version);
   locked.clear();
   locked.add('_part.js');
   await pause(2500);
@@ -197,17 +199,16 @@ test('of two files with one id the one in use keeps it', { timeout: 60000 }, asy
   const before = a.changes.length;
   a.write('own-snowy.js', 'const x = ;\n');
   await a.until('the complaint', () => a.broken('own-snowy.js'));
-  assert.deepEqual(
-    [a.own.state().broken[0].reason, a.own.state().broken[0].values],
-    ['twin', { id: 'own-snowy', other: 'snowy.js' }],
-  );
+  assert.equal(a.own.state().broken[0].reason, 'twin');
+  assert.deepEqual(a.own.state().broken[0].values, { id: 'own-snowy', other: 'snowy.js' });
   a.write('own-snowy.js', plain('[0, 0, 90]'));
   await pause(2500);
+  // Nothing happened to the one in use.
   assert.deepEqual(
-    [a.own.state().effects.map(e => [e.file, e.version]), a.changes.length],
-    [[['snowy.js', version]], before],
-    'nothing happened to the one in use',
+    a.own.state().effects.map(e => [e.file, e.version]),
+    [['snowy.js', version]],
   );
+  assert.equal(a.changes.length, before);
   fs.rmSync(path.join(a.dir, 'snowy.js'));
   await a.until('now it is the other one', s => s.effects[0]?.file === 'own-snowy.js' && !s.broken.length);
 });
@@ -224,13 +225,8 @@ test(
     await a.until('the first', s => s.broken.length === 1);
     a.write('a.js', bad);
     await a.until('the second', s => s.broken.length === 2);
-    assert.deepEqual(
-      [files(), files('own-snow')],
-      [
-        ['a.js', 'snow.js'],
-        ['snow.js', 'a.js'],
-      ],
-    );
+    assert.deepEqual(files(), ['a.js', 'snow.js']);
+    assert.deepEqual(files('own-snow'), ['snow.js', 'a.js']);
     a.own.ban('own-rain', a.own.code('own-rain').version);
     a.write('b.js', bad);
     await a.until('the last', s => s.broken.length === 4);
@@ -249,7 +245,8 @@ test(
     assert.deepEqual(a.own.state().broken, [{ file: 'snow.js', line: 2, message: 'x is not defined', playing: true }]);
     assert.deepEqual(a.ids(), ['own-snow'], 'a mistake now and then: it goes on');
     a.own.ban('own-snow', version);
-    assert.deepEqual([a.ids(), a.changes.at(-1)], [[], 'own-snow']);
+    assert.deepEqual(a.ids(), []);
+    assert.equal(a.changes.at(-1), 'own-snow');
     assert.match(a.broken('snow.js'), /standstill/);
     a.write('snow.js', plain());
     await pause(2500);

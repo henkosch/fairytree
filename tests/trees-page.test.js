@@ -66,7 +66,8 @@ test('every request says which tree it is about; without one it is the first', a
     'scan/state?tree=2',
     'setup?tree=2',
   ]);
-  assert.deepEqual([first.heard.at(-1).show.id, second.heard.at(-1).show.id], ['candles', 'aurora']);
+  assert.equal(first.heard.at(-1).show.id, 'candles');
+  assert.equal(second.heard.at(-1).show.id, 'aurora');
   first.end.abort();
   second.end.abort();
 });
@@ -128,7 +129,9 @@ test('what is tapped on the way to another tree is for that one', async () => {
   server.asked.length = 0;
   server.slow = true;
   const arriving = way.go({ tree: '2', all: false });
-  assert.deepEqual([way.going.tree, way.going.all], ['2', false], 'the chooser names it at once');
+  // The chooser names it at once.
+  assert.equal(way.going.tree, '2');
+  assert.equal(way.going.all, false);
   const tapped = way.there().then(to => {
     to.show('sea');
     return to.lights({ brightness: 40 });
@@ -141,7 +144,9 @@ test('what is tapped on the way to another tree is for that one', async () => {
   assert.equal(heard.at(-1).show.id, 'sea', 'the picture goes on with it');
   await tapped;
   await eventually('the choice arrives', () => server.shows[2] === 'sea');
-  assert.deepEqual([server.shows[1], way.going, await way.there()], ['candles', null, connection]);
+  assert.equal(server.shows[1], 'candles');
+  assert.equal(way.going, null);
+  assert.equal(await way.there(), connection);
   assert.ok(server.asked.includes('lights?tree=2 {"brightness":40}'));
 
   // Two trees one after the other: each gets what was tapped while it was named.
@@ -153,10 +158,8 @@ test('what is tapped on the way to another tree is for that one', async () => {
   assert.equal(await one, null);
   await all;
   await Promise.all([forOne, forAll]);
-  assert.ok(
-    server.asked.includes('show {"id":"snow","params":{}}') && server.asked.includes('lights?tree=2&all {"on":true}'),
-    server.asked.join(),
-  );
+  assert.ok(server.asked.includes('show {"id":"snow","params":{}}'), server.asked.join());
+  assert.ok(server.asked.includes('lights?tree=2&all {"on":true}'), server.asked.join());
 
   // It cannot be reached: the page stays, and nothing went to the wrong tree.
   server.gone.push('2');
@@ -180,6 +183,10 @@ test('flashing is measured on another tree beside the one in use', async () => {
   const few = await openEffects(treeOf('1x50'));
   const flashes = effects =>
     runFlashes(openRun({ effect: 'glitter_wave' }, { effects }), effects.strings(), {}, { seconds: 10 });
-  assert.deepEqual([strings().map(s => s.length), await flashes(few)], [before, true]);
+  assert.deepEqual(
+    strings().map(s => s.length),
+    before,
+  );
+  assert.equal(await flashes(few), true);
   assert.equal(await flashes(inUse()), false);
 });

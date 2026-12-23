@@ -23,10 +23,10 @@ test('a show stays the same object as long as it is the same version', () => {
   const [other] = ownShows([snow('b')]);
   assert.equal(one.effect, again.effect);
   assert.notEqual(one.effect, other.effect);
-  assert.deepEqual(
-    [one.effect.id, one.effect.mood, one.effect.defaults, one.titles],
-    ['own-snow', 'night', { pace: 2 }, { en: 'Snow' }],
-  );
+  assert.equal(one.effect.id, 'own-snow');
+  assert.equal(one.effect.mood, 'night');
+  assert.deepEqual(one.effect.defaults, { pace: 2 });
+  assert.deepEqual(one.titles, { en: 'Snow' });
 });
 
 test('the files it shares are read too, each after those it needs, and its code goes nowhere but into the box', async t => {

@@ -50,7 +50,10 @@ test('the sign-in page is complete in every language, for no other stands in the
 test('every effect has its texts, and no text is left over', async () => {
   const texts = await textsOf('en', 'effects.js');
   const ids = [...EFFECTS.map(effect => effect.id), ...RECIPES.map(recipe => recipe.id), 'r-new'];
-  for (const id of ids) assert.ok(texts[id]?.title && texts[id].text, `${id} needs web/locales/en/effects.js`);
+  for (const id of ids) {
+    assert.ok(texts[id]?.title, `${id} needs web/locales/en/effects.js`);
+    assert.ok(texts[id].text, `${id} needs web/locales/en/effects.js`);
+  }
   const leftOver = Object.keys(texts).filter(id => !ids.includes(id));
   assert.deepEqual(leftOver, []);
 });

@@ -25,21 +25,27 @@ const ahead = (past, usable = any) => {
 
 test('back and forward, and a new step takes the place of those one went back from', () => {
   const past = walked('a', 'b', 'c');
-  assert.deepEqual(
-    [back(past), back(past), back(past), ahead(past), ahead(past), ahead(past)],
-    ['b', 'a', 'a', 'b', 'c', 'c'],
-  );
+  assert.equal(back(past), 'b');
+  assert.equal(back(past), 'a');
+  assert.equal(back(past), 'a');
+  assert.equal(ahead(past), 'b');
+  assert.equal(ahead(past), 'c');
+  assert.equal(ahead(past), 'c');
   back(past);
   back(past);
   past.record(step('d'));
-  assert.deepEqual([past.length, ahead(past), back(past)], [2, 'd', 'a']);
+  assert.equal(past.length, 2);
+  assert.equal(ahead(past), 'd');
+  assert.equal(back(past), 'a');
   // The one that comes next anyway is no new way.
   const same = walked('a', 'b', 'c');
   back(same);
   back(same);
   same.record(step('b'));
-  assert.deepEqual([same.length, ahead(same)], [3, 'c']);
-  assert.deepEqual([openPast(null).now, openPast(null).look(-1, any)], [null, -1]);
+  assert.equal(same.length, 3);
+  assert.equal(ahead(same), 'c');
+  assert.equal(openPast(null).now, null);
+  assert.equal(openPast(null).look(-1, any), -1);
 });
 
 test('whatever is changed in a piece of work, it is one step', () => {
@@ -56,19 +62,24 @@ test('whatever is changed in a piece of work, it is one step', () => {
 test('what is gone or not allowed is skipped, both ways', () => {
   const past = walked('a', 'gone', 'gone too', 'b');
   const usable = s => !s.key.startsWith('gone');
-  assert.deepEqual([back(past, usable), ahead(past, usable)], ['a', 'b']);
+  assert.equal(back(past, usable), 'a');
+  assert.equal(ahead(past, usable), 'b');
   assert.equal(walked('gone', 'b').look(-1, usable), -1);
 });
 
 test('saved under a name it is the same step, and the same thing twice in a row is one', () => {
   const past = walked('candles', 'new Mine');
   past.rename(step('r-1'));
-  assert.deepEqual([past.length, back(past), ahead(past)], [2, 'candles', 'r-1']);
+  assert.equal(past.length, 2);
+  assert.equal(back(past), 'candles');
+  assert.equal(ahead(past), 'r-1');
   const removed = walked('aurora', 'p-1', 'aurora', 'b');
   back(removed);
   back(removed);
   removed.rename(step('aurora'));
-  assert.deepEqual([removed.length, removed.at, ahead(removed)], [2, 0, 'b']);
+  assert.equal(removed.length, 2);
+  assert.equal(removed.at, 0);
+  assert.equal(ahead(removed), 'b');
   const empty = openPast(null);
   empty.rename(step('x'));
   assert.equal(empty.now.key, 'x');
@@ -77,9 +88,12 @@ test('saved under a name it is the same step, and the same thing twice in a row 
 test('a closed editor gives the screen back: that is a step back, and forward leads to the program again', () => {
   const past = walked('candles', 'code 1');
   past.returned(step('candles'));
-  assert.deepEqual([past.length, past.at, ahead(past)], [2, 0, 'code 1']);
+  assert.equal(past.length, 2);
+  assert.equal(past.at, 0);
+  assert.equal(ahead(past), 'code 1');
   past.returned(step('aurora')); // the tree went on to something else meanwhile
-  assert.deepEqual([past.length, past.now.key], [3, 'aurora']);
+  assert.equal(past.length, 3);
+  assert.equal(past.now.key, 'aurora');
 });
 
 test('fifty steps are kept, also over a reload, and nothing damaged does harm', () => {
@@ -90,7 +104,9 @@ test('fifty steps are kept, also over a reload, and nothing damaged does harm', 
   for (let i = 0; i < 70; i++) past.record(step('s' + i));
   back(past);
   const again = openPast(kept);
-  assert.deepEqual([again.length, again.now.key, ahead(again)], [50, 's68', 's69']);
+  assert.equal(again.length, 50);
+  assert.equal(again.now.key, 's68');
+  assert.equal(ahead(again), 's69');
   for (const bad of [
     'x',
     5,
@@ -144,7 +160,9 @@ test('what was tuned and then saved is the same picture, and another one is not'
     ],
   });
   const show = id => ({ id, effect, base: find(id).params, params: {} });
-  assert.ok(isSaved(tuned, show('p-1')) && !isSaved(tuned, show('p-2')) && !isSaved(tuned, show('candles')));
+  assert.ok(isSaved(tuned, show('p-1')));
+  assert.ok(!isSaved(tuned, show('p-2')));
+  assert.ok(!isSaved(tuned, show('candles')));
   assert.equal(isSaved(tuned, { id: 'aurora', effect: find('aurora').effect, base: {}, params: {} }), false);
   setOwn({});
   assert.equal(isSaved(stepOf({ id: 'p-1', params: {} }), show('candles')), false, 'one that is gone');
@@ -242,7 +260,8 @@ test('the colours somebody chose last are not lost on the way back', async t => 
   tuned(blue);
   page.choose('snow');
   for (let i = 0; i < 3; i++) await page.press('back');
-  assert.deepEqual([page.here.id, page.here.params], ['candles', blue]);
+  assert.equal(page.here.id, 'candles');
+  assert.equal(page.here.params, blue);
   // Those of a link or another phone are not kept here: they come back as they were.
   page.choose('candles', { count: 5 });
   page.choose('snow');
@@ -259,7 +278,9 @@ test('a program that does not run after all: one stays, and nothing else goes on
   assert.equal(page.says('next'), 'playing.next_is Second');
   page.told.length = 0;
   await page.press('next');
-  assert.deepEqual([page.on, page.told, page.said], ['candles', [], ['playing.failed']]);
+  assert.equal(page.on, 'candles');
+  assert.deepEqual(page.told, []);
+  assert.deepEqual(page.said, ['playing.failed']);
   // Now that it is known the button says something else, and that is what one gets.
   assert.notEqual(page.says('next'), 'playing.next_is Second');
   await page.press('next');
@@ -286,12 +307,14 @@ test('nothing may flash from now on: a program that plays by itself is tried aga
   page.run('Party');
   await page.press('back');
   await page.press('next');
-  assert.ok(page.guest.passing && page.on === 'Party');
+  assert.ok(page.guest.passing);
+  assert.equal(page.on, 'Party');
   await playing.again(0);
   assert.equal(page.on, 'Party', 'a harmless one goes on');
   programs.Party = 'flashing';
   await playing.again(0);
-  assert.deepEqual([page.on, page.said.at(-1)], ['snow', 'ui.no_flashing']);
+  assert.equal(page.on, 'snow');
+  assert.equal(page.said.at(-1), 'ui.no_flashing');
 });
 
 test('a group without another one: no time left, and the next card instead', async t => {

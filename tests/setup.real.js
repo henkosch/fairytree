@@ -49,7 +49,9 @@ after(() => Promise.all(lamps.map(l => l.power(false))));
 test('the search finds the lights, and one can be made to blink', { timeout: 120000 }, async () => {
   assert.equal((await tree.state()).set_up, false);
   const empty = await (await fetch(tree.url + 'api/setup')).json();
-  assert.deepEqual([empty.strings, empty.wound, empty.measured], [[], null, false]);
+  assert.deepEqual(empty.strings, []);
+  assert.equal(empty.wound, null);
+  assert.equal(empty.measured, false);
   assert.ok(empty.drivers.find(d => d.id === 'govee').settings.some(s => s.key === 'address' && s.required));
   // How to make lights ready to be found is the driver's to say, not the page's.
   assert.deepEqual(empty.drivers.find(d => d.id === 'mine').help, {
@@ -96,7 +98,8 @@ test('saving puts the strings on the tree at once, with a tree wound like theirs
   });
   assert.equal(answer.status, 200);
   assert.deepEqual(answer.wound, { turns: 5, from: 'top', stacked: false, clockwise: true });
-  assert.deepEqual([answer.strings[0].name, answer.measured], ['Low', false]);
+  assert.equal(answer.strings[0].name, 'Low');
+  assert.equal(answer.measured, false);
   await eventually('both play', () => lamps.every(flowing));
   const state = await tree.playing();
   assert.deepEqual(
@@ -186,7 +189,8 @@ test(
     const lows = async () => (await (await fetch(tree.url + 'api/layout')).json()).strings.map(s => s.points[0][2]);
     assert.deepEqual(await lows(), [5, 0]);
     const answer = await save({ strings: [entry(one), { driver: 'simulated', name: 'new', leds: 60 }] });
-    assert.deepEqual([answer.measured, answer.unmeasured], [true, [1]]);
+    assert.equal(answer.measured, true);
+    assert.deepEqual(answer.unmeasured, [1]);
     assert.equal((await lows())[0], 0);
     assert.deepEqual(
       (await tree.playing()).strings.map(s => s.points),
@@ -289,9 +293,12 @@ test(
     const { revision } = await setup(); // the panel is open, with the questions about the winding
     await putLayout({ strings: [{ points: points(0) }, { points: points(5) }] });
     const late = await tree.post('setup', { revision, strings, wound });
-    assert.deepEqual([late.status, late.error, late.now.measured], [409, 'changed meanwhile', true]);
+    assert.equal(late.status, 409);
+    assert.equal(late.error, 'changed meanwhile');
+    assert.equal(late.now.measured, true);
     const silent = await save({ strings, wound });
-    assert.deepEqual([silent.status, silent.error], [409, 'measured']);
+    assert.equal(silent.status, 409);
+    assert.equal(silent.error, 'measured');
     assert.equal((await save({ strings: [entry(one, 'a name'), entry(two)] })).measured, true);
     assert.equal(kept('layout').strings[1].points[0][2], 5);
   },
@@ -302,7 +309,9 @@ test('two people at it: the later one is told, and nothing of the first is lost'
   const theirs = await setup();
   assert.equal((await tree.post('setup', { revision: theirs.revision, strings: [entry(one, 'theirs')] })).status, 200);
   const answer = await tree.post('setup', { revision: mine.revision, strings: [entry(two, 'mine')] });
-  assert.deepEqual([answer.status, answer.error, answer.now.strings[0].name], [409, 'changed meanwhile', 'theirs']);
+  assert.equal(answer.status, 409);
+  assert.equal(answer.error, 'changed meanwhile');
+  assert.equal(answer.now.strings[0].name, 'theirs');
   assert.equal(kept('strings')[0].name, 'theirs');
   assert.equal((await tree.post('setup', { strings: [] })).status, 409);
 });
