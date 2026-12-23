@@ -355,7 +355,7 @@ The person can also paste a program into the effect editor of their page and swi
 - Where the file is, and that its card appears at the top of the page by itself within a few seconds. A recipe is opened in the effect lab.
 - What they can tune: name the two or three settings that change most.
 - Anything you noticed that they should know: it flashes, it is bright for a bedroom, you could not look at it.
-- If they got the file from somebody else: it is a program. It is locked in: it can draw pictures, and is kept from their files, their network and other programs. But no such lock is perfect, so they should install only what comes from people they trust. Read it for them first.
+- If they got the file from somebody else: it is a program. It is locked in: it can draw pictures, and is kept from their files and other programs, and from their network, there best with Node 25 or newer. But no such lock is perfect, so they should install only what comes from people they trust. Read it for them first.
 
 ## Make a driver
 

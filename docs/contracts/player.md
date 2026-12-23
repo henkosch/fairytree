@@ -36,7 +36,7 @@ The fence around a strange effect, one process for each string that plays it and
 
 1. A process of its own, `player/fenced/main.js`. With the player itself that makes 140 to 180 MB for each string that plays such an effect. It can be ended whatever the code does, and gets nothing of our surroundings.
 2. In it the code has a world of its own (`node:vm`, `player/fenced/world.js`) with nothing but the language: no files, no network, no timers, no way to make programs from text, no `import(...)`. Texts go in and a text comes out; no object or function of Node is ever within its reach, and nothing of the code is ever looked at outside. `player/fenced/bare.js` nails down the two things Node itself uses in there, `Promise` and the places of an error.
-3. Node's own permissions for that process: it may read its own folder, and nothing else. It cannot write, start programs or load addons. From Node 25 on that includes the network, from Node 26 on it even gives the reading back before the code comes.
+3. Node's own permissions for that process: it may read its own folder, and nothing else. It cannot write, start programs or load addons. From Node 25 on that includes the network: with 22 and 24 only the empty world of 2 is between a strange effect and the network. From Node 26 on it even gives the reading back before the code comes.
 4. Behind both, what is left of Node in that thread is frozen and has its dangerous parts removed (`harden.js`).
 5. Limits: 256 MB of memory; 5 s for an answer (20 s for the first, and in a trial), counted only while this computer works.
 6. Out of it come lines of JSON of a limited length. `web/shared/answers.js` takes only colours in exactly the number that was asked for, plain settings and short texts.
