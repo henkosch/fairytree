@@ -237,6 +237,65 @@ test('what cannot be kept is an error, and nothing has changed but what is darke
   assert.equal(treeOn(cut(folder), '18:10').lights.brightness(), 45);
 });
 
+test('a brightness that could not be saved is said, and tried again until it is', t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const said = t.mock.method(console, 'log', () => {});
+  const linesAbout = text => said.mock.calls.filter(call => call.arguments.join(' ').includes(text)).length;
+  const folder = fresh();
+  const lights = openBrightness(openStore(folder), { file: 'settings', mayFlash: () => true });
+  const kept = () => openStore(folder).read('settings').brightness;
+  lights.setBrightness(75);
+  block(folder, 'settings');
+  // Both were answered with 200, the second one before anybody could know.
+  lights.setBrightness(20);
+  assert.equal(lights.isUnsaved(), false);
+  t.mock.timers.tick(1000);
+  assert.deepEqual([lights.brightness(), kept(), lights.isUnsaved()], [20, 75, true]);
+  for (let i = 0; i < 20; i++) t.mock.timers.tick(60e3);
+  assert.equal(linesAbout('settings.json'), 1, 'the log is not filled');
+  unblock(folder, 'settings');
+  t.mock.timers.tick(60e3);
+  assert.deepEqual([lights.brightness(), kept(), lights.isUnsaved()], [20, 20, false]);
+  // What is not kept does not stay if it is brighter. That is said, too, until something can be saved again.
+  t.mock.timers.tick(1000);
+  lights.setBrightness(30);
+  block(folder, 'settings');
+  lights.setBrightness(90);
+  t.mock.timers.tick(1000);
+  assert.deepEqual([lights.brightness(), lights.isUnsaved()], [30, true]);
+  assert.throws(() => lights.setBrightness(10), NotSaved);
+  lights.setBrightness(30);
+  assert.equal(lights.isUnsaved(), false, 'back at the one that is on the disk');
+  assert.throws(() => lights.setBrightness(10), NotSaved);
+  assert.equal(lights.isUnsaved(), true, 'darker holds, and is not saved');
+  unblock(folder, 'settings');
+  lights.setBrightness(40);
+  assert.deepEqual([kept(), lights.isUnsaved()], [40, false], 'gone as soon as a save works');
+});
+
+test('what the tree shows and what the timetable notes are saved as soon as that is possible again', t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const night = nightBegan(OFF, 'show', 'timetable');
+  assert.equal(night.show.isUnsaved(), true);
+  assert.equal(night.store.read('show').id, 'snow');
+  for (const name of ['show', 'timetable']) unblock(night.folder, name);
+  t.mock.timers.tick(60e3);
+  assert.equal(night.show.isUnsaved(), false);
+  assert.equal(night.store.read('show').id, null);
+  assert.equal(night.store.read('timetable').begun.slot.id, 'off');
+  // The settings somebody is just changing are saved a second later, when nobody waits for the answer any more.
+  night.program.pick('snow', {});
+  block(night.folder, 'show');
+  night.program.pick('snow', { speed: 2 });
+  assert.equal(night.show.isUnsaved(), false);
+  t.mock.timers.tick(1000);
+  assert.equal(night.show.isUnsaved(), true);
+  // The end is the last try.
+  unblock(night.folder, 'show');
+  night.show.close();
+  assert.deepEqual(openStore(night.folder).read('show').params, { speed: 2 });
+});
+
 test('a slot begins also on a full disk', () => {
   const folder = fresh();
   const tree = treeOn(folder, '21:59');

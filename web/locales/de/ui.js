@@ -120,6 +120,8 @@ export default {
   trees: 'Welcher Baum',
   tree_n: 'Baum {n}',
   tree_failed: 'Das ließ sich nicht öffnen: {names}. Den Grund nennt das Protokoll des Programms.',
+  unsaved_brightness: 'Die Helligkeit lässt sich gerade nicht speichern, nach einem Neustart kann sie also anders sein. Vielleicht ist der Speicher voll, oder ein anderes Programm hält die Datei fest. Das Programm versucht es weiter.',
+  unsaved_show: 'Was auf dem Baum läuft, lässt sich gerade nicht speichern, nach einem Neustart kann also etwas anderes laufen. Vielleicht ist der Speicher voll, oder ein anderes Programm hält die Datei fest. Das Programm versucht es weiter.',
   all_trees: 'Alle Bäume',
   pictured: 'Im Bild: {name}',
 };

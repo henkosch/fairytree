@@ -57,7 +57,13 @@ test('of two troubles the first is told, with the names of those that have it', 
   assert.doesNotMatch(text, /Middle/);
 });
 
-test('the worst comes first: no server, then what was stopped, then strings, then trees', () => {
+test('what cannot be saved is said, also if nobody waited for the answer', () => {
+  assert.equal(troubleText({ ...well, unsaved: [] }), '');
+  assert.match(troubleText({ ...well, unsaved: ['brightness'] }), /^The brightness cannot be saved/);
+  assert.match(troubleText({ ...well, unsaved: ['show'] }), /^What is on the tree cannot be saved/);
+});
+
+test('the worst comes first: no server, then what was stopped, then strings, then trees, then what is not saved', () => {
   const state = {
     answers: false,
     stopped: 'candles',
@@ -66,13 +72,14 @@ test('the worst comes first: no server, then what was stopped, then strings, the
       { id: '1', name: 'Hall' },
       { id: '2', name: 'Porch', failed: true },
     ],
+    unsaved: ['brightness', 'show'],
   };
   const said = [];
   // One after the other is put right.
-  for (const better of [{}, { answers: true }, { stopped: null }, { strings: [] }]) {
+  for (const better of [{}, { answers: true }, { stopped: null }, { strings: [] }, { trees: [] }]) {
     said.push(troubleText(Object.assign(state, better)));
   }
-  assert.equal(new Set(said).size, 4);
+  assert.equal(new Set(said).size, 5);
   assert.match(said[2], /Lower/);
   assert.match(said[3], /Porch/);
 });

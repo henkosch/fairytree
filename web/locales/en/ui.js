@@ -120,6 +120,8 @@ export default {
   trees: 'Which tree',
   tree_n: 'Tree {n}',
   tree_failed: 'This could not be opened: {names}. The log of the program says why.',
+  unsaved_brightness: 'The brightness cannot be saved just now, so it may be another one after a restart. Perhaps the disk is full, or another program holds the file. The program keeps trying.',
+  unsaved_show: 'What is on the tree cannot be saved just now, so something else may be on after a restart. Perhaps the disk is full, or another program holds the file. The program keeps trying.',
   all_trees: 'All trees',
   pictured: 'In the picture: {name}',
 };

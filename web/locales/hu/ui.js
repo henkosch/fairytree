@@ -120,6 +120,8 @@ export default {
   trees: 'Melyik fa',
   tree_n: '{n}. fa',
   tree_failed: 'Nem sikerült megnyitni: {names}. Az okát a program naplójában találod.',
+  unsaved_brightness: 'A fényerőt most nem sikerül elmenteni, ezért újraindítás után más lehet. Lehet, hogy megtelt a tárhely, vagy egy másik program fogja a fájlt. A program tovább próbálkozik.',
+  unsaved_show: 'Most nem sikerül elmenteni, hogy mi megy a fán, ezért újraindítás után más indulhat el. Lehet, hogy megtelt a tárhely, vagy egy másik program fogja a fájlt. A program tovább próbálkozik.',
   all_trees: 'Minden fa',
   pictured: 'A képen: {name}',
 };

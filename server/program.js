@@ -12,10 +12,11 @@ import { log } from '../common/log.js';
 import { DIM, isNight, nightBrightness } from './night.js';
 import { openPlayable } from './playable.js';
 import { FIRST } from './show.js';
-import { tryToKeep, tryWrite } from './store.js';
+import { tryToKeep } from './store.js';
 import { cleanSlots, isSameSlot, slotAt } from './timetable.js';
 import { openTrustedClock } from './trusted-clock.js';
 import { openTurns } from './turns.js';
+import { openUntilKept } from './until-kept.js';
 
 const TURN_S = 150;                  // how long a show of a group is on, if the timetable does not say it
 /** From one show to the next: for night lights and by the timetable, or in the evening. */
@@ -61,9 +62,12 @@ export function openProgram({ store, show, book, lights, find, isMeasuring, wall
     { on: isOn, slots, begun, hand, before, seen: time.note(), missing: isMissing, bright: isBright }
   );
   /** What the program notes for itself. */
-  const save = () => tryWrite(store, 'timetable', noted());
+  const notes = openUntilKept(() => store.write('timetable', noted())), save = notes.tryIt;
   /** What somebody sets: an error if it cannot be kept, and then it does not hold either. */
-  const keep = changes => store.write('timetable', { ...noted(), ...changes });
+  function keep(changes) {
+    store.write('timetable', { ...noted(), ...changes });
+    notes.isKept();
+  }
   /** Somebody else decides from now on, until the next slot. Without one there is nothing to be noted. */
   function decides(who) {
     if (!begun || hand === who) return;
@@ -369,6 +373,9 @@ export function openProgram({ store, show, book, lights, find, isMeasuring, wall
     },
     /** Whether there is one, switched on or not. */
     hasTimetable: () => slots.length > 0,
-    close: () => clearInterval(timer),
+    close() {
+      clearInterval(timer);
+      notes.close();
+    },
   };
 }

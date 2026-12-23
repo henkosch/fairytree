@@ -1,0 +1,48 @@
+/* For what is saved when nobody waits for an answer any more: the last value of a
+ * slider, what the tree shows, what the timetable notes. If the disk is full or
+ * another program holds the file, it is tried again now and then until it works,
+ * and meanwhile the page can say so. The log has one line about it at the
+ * beginning and one at the end.
+ */
+import { log } from '../common/log.js';
+
+/** A file that is held stops the program for up to a second (files.js), so not too often. */
+const AGAIN_MS = 60e3;
+
+/** `save()` saves what holds now, or is an error. */
+export function openUntilKept(save) {
+  let again = null;                      // while something is not saved: the next try
+  function isKept() {
+    clearTimeout(again);
+    again = null;
+  }
+  /** It did not work: from now on it is tried again. */
+  function failed(error) {
+    if (!again) log(error.message);
+    clearTimeout(again);
+    again = setTimeout(tryIt, AGAIN_MS);
+  }
+  /** Tries it now. */
+  function tryIt() {
+    const wasMissing = !!again;
+    try {
+      save();
+      if (wasMissing) log('what could not be saved is saved now');
+      isKept();
+    } catch (e) {
+      failed(e);
+    }
+  }
+  return {
+    tryIt, failed,
+    /** It was saved in another way, or there is nothing to be saved any more. */
+    isKept,
+    /** Whether something is not saved just now. */
+    isMissing: () => !!again,
+    /** Tries it a last time, if something is missing. */
+    close() {
+      if (again) tryIt();
+      isKept();
+    },
+  };
+}

@@ -28,6 +28,8 @@ function stringsText(strings = []) {
   const names = strings.map(({ name }, i) => name || t('ui.string_n', { n: i + 1 }));
   return t(key, { names: names.filter((_, i) => keys[i] === key).join(', ') });
 }
+/** What the server could not save for later, and does not wait for an answer to say so (`unsaved` in http.md). */
+const UNSAVED = { brightness: 'ui.unsaved_brightness', show: 'ui.unsaved_show' };
 /** The trees that the server cannot use. */
 const failedTrees = (trees = []) => trees.filter(one => one.failed).map(({ id }) => treeName(trees, id));
 
@@ -40,7 +42,8 @@ export function troubleText(state) {
   if (dark) return dark;
   const failed = failedTrees(state.trees);
   if (failed.length) return t('ui.tree_failed', { names: failed.join(', ') });
-  return '';
+  const unsaved = (state.unsaved ?? []).map(what => UNSAVED[what]).filter(Boolean);
+  return unsaved.length ? t(unsaved[0]) : '';
 }
 
 /** `redraw()` draws the page anew. */

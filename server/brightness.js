@@ -4,7 +4,8 @@
  */
 import { log } from '../common/log.js';
 import { RATES, USUAL_RATE } from '../web/shared/frame-rate.js';
-import { saveInto, tryToKeep } from './store.js';
+import { saveInto } from './store.js';
+import { openUntilKept } from './until-kept.js';
 
 const SAVE_AFTER_MS = 1000, GLIDE_S = 0.6;
 export const isBrightness = v => Number.isInteger(v) && v >= 5 && v <= 100;
@@ -65,9 +66,11 @@ export function openBrightness(store, { file, mayFlash }) {
   // A slider sends many of these a second: too many for a memory card. The first one is kept at once, so whoever
   // sent it hears if that is not possible, and of those that follow only the last.
   let saved = brightness, resting = null, isWaiting = false;
+  const untilKept = openUntilKept(() => save(brightness));
   function save(percent) {
     saveInto(store, file, { brightness: percent });
     saved = percent;
+    untilKept.isKept();
     clearTimeout(resting);
     resting = setTimeout(saveLast, SAVE_AFTER_MS);
   }
@@ -75,8 +78,8 @@ export function openBrightness(store, { file, mayFlash }) {
     resting = null;
     if (!isWaiting) return;
     isWaiting = false;
-    tryToKeep(() => save(brightness));
-    // Nobody waits for an answer any more. But they see it: what is not kept does not stay, unless it is darker.
+    untilKept.tryIt();
+    // Nobody waits for an answer any more, but the page says it. What is not kept does not stay, unless it is darker.
     if (brightness > saved) change(saved, GLIDE_S);
   }
   function change(percent, over_s) {
@@ -87,6 +90,8 @@ export function openBrightness(store, { file, mayFlash }) {
   return {
     brightness: () => brightness,
     flashing: mayFlash,
+    /** Whether it could not be saved, and nobody was told in an answer. */
+    isUnsaved: untilKept.isMissing,
     /** For the players: 0..1, and how many seconds it takes to get there. */
     forPlayers: () => ({ level: brightness / 100, over_s: glide_s }),
     /** Somebody sets it. An error if it cannot be kept. Then it stays as it was, but for a darker one, which holds until
@@ -94,11 +99,15 @@ export function openBrightness(store, { file, mayFlash }) {
     setBrightness(percent) {
       if (percent === brightness && (resting || percent === saved)) return;
       if (resting) isWaiting = true;
+      else if (percent === saved) untilKept.isKept();
       else {
         try {
           save(percent);
         } catch (e) {
-          if (percent < brightness) change(percent, GLIDE_S);
+          if (percent < brightness) {
+            change(percent, GLIDE_S);
+            untilKept.failed(e);
+          }
           throw e;
         }
       }
@@ -107,16 +116,20 @@ export function openBrightness(store, { file, mayFlash }) {
     /** The program sets it, and it holds in any case. It is kept before anything else happens: if the power goes
      * a moment later, the tree must not shine as in the evening when it comes back at night. */
     setAtOnce(percent, over_s) {
+      const isOther = percent !== brightness;
       isWaiting = false;
-      if (percent !== saved) tryToKeep(() => save(percent));
-      if (percent !== brightness) change(percent, over_s);
+      brightness = percent;
+      if (percent === saved) untilKept.isKept();
+      else untilKept.tryIt();
+      if (isOther) change(percent, over_s);
     },
     onChange(tell) {
       listeners.push(tell);
     },
     close() {
-      if (isWaiting) tryToKeep(() => save(brightness));
+      if (isWaiting) untilKept.tryIt();
       isWaiting = false;
+      untilKept.close();
       clearTimeout(resting);
     },
   };

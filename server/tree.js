@@ -170,6 +170,7 @@ export function openTree(id, { store, strings, lightsFile, book, label, ...share
       received: received.state(),
       music_device: music.state(),
       brightness: lights.brightness(),
+      unsaved: [lights.isUnsaved() && 'brightness', show.isUnsaved() && 'show'].filter(Boolean),
       ...program.state(),
       strings: supervisor?.state() ?? [],
     }),

@@ -14,7 +14,7 @@ import { now } from '../common/clock.js';
 import { FIRST } from '../web/shared/catalogue.js';
 import { seenOf } from '../web/shared/held-back.js';
 import { renamed } from '../web/effects/former-names.js';
-import { tryWrite } from './store.js';
+import { openUntilKept } from './until-kept.js';
 
 export { FIRST };
 const SAVE_AFTER_MS = 1000, FADE_S = 1;
@@ -48,11 +48,12 @@ export function openShow(store, find, others = {}) {
   let start = now() - Math.max(0, (wall() - Date.parse(since)) / 1000 || 0);
   const listeners = [];
 
-  let unsaved = null;
+  const untilKept = openUntilKept(() => store.write('show', { id, params, since, last, saved: wall() }));
+  let isTuned = null;                    // the timer that saves the settings somebody is just changing
   function save() {
-    clearTimeout(unsaved);
-    unsaved = null;
-    tryWrite(store, 'show', { id, params, since, last, saved: wall() });
+    clearTimeout(isTuned);
+    isTuned = null;
+    untilKept.tryIt();
   }
   function tell() {
     for (const hear of listeners) hear();
@@ -70,7 +71,7 @@ export function openShow(store, find, others = {}) {
   function tune(changes) {
     params = changes;
     // Tuning sends many of these a second: too many for a memory card.
-    unsaved ??= setTimeout(save, SAVE_AFTER_MS);
+    isTuned ??= setTimeout(save, SAVE_AFTER_MS);
   }
   function putOn(next, changes, over_s, from) {
     // After a scan in the dark "on" should not bring its pattern.
@@ -91,6 +92,8 @@ export function openShow(store, find, others = {}) {
     asSeen: () => ({ ...seen(), since, fade_s: softly() }),
     /** When show.json was written that the program began with, in ms; 0 if there was none. */
     keptAt: () => keptAt,
+    /** Whether what is on could not be saved. */
+    isUnsaved: untilKept.isMissing,
     isHeldBack: () => seen().params !== params,
     /** For how long it has been on, by the clock that never jumps. */
     seconds: () => Math.max(0, now() - start),
@@ -132,7 +135,8 @@ export function openShow(store, find, others = {}) {
       listeners.push(hear);
     },
     close() {
-      if (unsaved) save();
+      if (isTuned) save();
+      untilKept.close();
     },
   };
 }
