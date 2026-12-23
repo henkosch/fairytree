@@ -2,8 +2,9 @@
  * off. With real players and pretended Govee strings, which waver like a real one (help/fake-govee.js).
  */
 import assert from 'node:assert/strict';
+import dgram from 'node:dgram';
 import test from 'node:test';
-import { flowing, forget, from, keep, made, RETURN_MS } from './help/made-up-tree.js';
+import { flowing, forget, from, keep, made, RETURN_MS, twoStrings } from './help/made-up-tree.js';
 import { eventually, pause, timed } from './help/wait.js';
 import { now } from '../common/clock.js';
 
@@ -166,4 +167,60 @@ test('taken off the tree it is left as bright as it was, and off if ours are off
   await tree.configure([]);
   await pause(500);
   assert.ok(isOff(lamp));
+});
+
+test('the program ends while the lights go off, or right after: nothing is left of the pictures before', async t => {
+  for (const after_ms of [100, 500, 560, 620, 800]) {
+    const { tree, lamp } = await oneString(t, { show: from('rings') });
+    await eventually('it plays', () => flowing(lamp));
+    tree.setShow(OFF());
+    await pause(after_ms);
+    const { length } = lamp.seen;
+    await tree.close();
+    assert.ok(isOff(lamp), `after ${after_ms} ms`);
+    assert.ok(brightestSince(lamp, length) <= FAINT, `after ${after_ms} ms: ${JSON.stringify(lamp.colour)}`);
+    await lamp.power(false);
+  }
+});
+
+test('the same with lights that cannot be switched off: they are left with a dark colour', async t => {
+  const socket = dgram.createSocket('udp4'), told = [];
+  t.after(() => socket.close());
+  socket.on('message', raw => told.push(JSON.parse(raw)));
+  await new Promise(done => socket.bind(0, '127.0.0.1', done));
+  const entries = [{ driver: 'keeps_colour', port: socket.address().port }];
+  for (const after_ms of [300, 560, 900]) {
+    const tree = await keep(t, entries, { show: from('rings') });
+    told.length = 0;
+    await eventually('it plays', () => told.filter(({ light }) => light > 0).length > 30);
+    tree.setShow(OFF());
+    await pause(after_ms);
+    await tree.close();
+    assert.deepEqual(told.slice(-2), [{ own: [0, 0, 0] }, { stop: true }], `after ${after_ms} ms`);
+  }
+  // On until the end: about what was on them.
+  const tree = await keep(t, entries, { show: from('rings') });
+  told.length = 0;
+  await eventually('it plays', () => told.filter(({ light }) => light > 0).length > 30);
+  await tree.close();
+  const { own } = told.at(-2);
+  assert.ok(own.reduce((sum, value) => sum + value, 0) > 20, `${own}`);
+});
+
+test('two strings that swap their places while ours are off, and while they are on', async t => {
+  const { tree, lamps } = await twoStrings(t);
+  const [low, other] = lamps.map(({ address, id }) => ({ driver: 'govee', address, id, leds: 200 }));
+  await tree.configure([other, low]);
+  forget(lamps);
+  await eventually('both play', () => lamps.every(flowing), RETURN_MS);
+  tree.setShow(OFF());
+  await eventually('both are off', () => lamps.every(isOff), 5000);
+  const before = lamps.map(({ seen }) => seen.length);
+  await tree.configure([low, other]);
+  await pause(1500);
+  assert.ok(lamps.every(isOff));
+  for (const [i, lamp] of lamps.entries()) assert.ok(brightestSince(lamp, before[i]) <= FAINT);
+  tree.setShow(ON());
+  await eventually('and both play again', () => lamps.every(flowing), RETURN_MS);
+  assert.deepEqual(lamps.flatMap(({ faults }) => faults), []);
 });

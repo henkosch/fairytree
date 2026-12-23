@@ -78,7 +78,8 @@ export function openOwnColour() {
     },
     /** The colour to be given to them before they are switched off, null if theirs is faint enough. */
     beforeDark: t => (isBrighter(CLEARLY, 0) ? given(bytesOf(faint(average.colour())), t) : null),
-    /** What they are left with when nothing more comes from us: about what is on them. Null if nothing was. */
+    /** What they are left with when nothing more comes from us while they are on: about what is on them. Null if
+     * nothing was. */
     atTheEnd: () => (average.colour() ? bytesOf(average.colour()) : null),
   };
 }

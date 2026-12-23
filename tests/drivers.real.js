@@ -100,7 +100,13 @@ test('Govee: the packets, byte by byte', async t => {
     Array(3).fill('bb0001b1000b'),
   );
   // Once it has a colour of its own from us that ends DreamView, too, and what it showed before is never seen.
-  for (const [colour, shown] of [[[60, 18, 2], { r: 60, g: 18, b: 2 }], [[2, 2, 2], { r: 1, g: 0, b: 0 }], [[0, 0, 0], { r: 1, g: 0, b: 0 }]]) {
+  // What is dim altogether is left dark; a clear green is not, although red and blue would not be seen in it.
+  const DARK = [1, 0, 0];
+  const colours = [
+    [[60, 18, 2], [60, 18, 2]], [[0, 180, 0], [0, 180, 0]], [[1, 10, 1], [1, 10, 1]], [[2, 2, 2], DARK], [[0, 0, 0], DARK],
+  ];
+  for (const [colour, [r, g, b]] of colours) {
+    const shown = { r, g, b };
     sent.length = 0;
     await string.setOwnColour(colour);
     assert.deepEqual(packets(), [['colorwc', { color: shown, colorTemInKelvin: 0 }]], 'once: more would be seen longer');

@@ -37,6 +37,8 @@ const LIFTED = DEAD_ZONE.map(zone => Uint8Array.from({ length: 256 }, (_, value)
 
 /** A colour that no LED shows. Without any at all the string would take its white. */
 const DARK = [1, 0, 0];
+/** Up to these a colour of the whole string is dark: red and blue do not show, and green would be left alone. */
+const HARDLY_SEEN = [2, 4, 4];
 
 /** For what must not get lost: Wi-Fi may lose one. */
 const REPEATED = 3;
@@ -198,9 +200,7 @@ function openString({ address, leds }, socket) {
     },
     /** It keeps this colour, also over a power cut. Its brightness is left alone: that would dim our frames, too. */
     async setOwnColour(colour) {
-      // So dim that red and blue would not show, green would be left alone: then rather nothing.
-      const isSeen = colour[0] > DEAD_ZONE[0] || colour[2] > DEAD_ZONE[2];
-      own = isSeen ? colour : DARK;
+      own = colour.some((value, i) => value > HARDLY_SEEN[i]) ? colour : DARK;
       sayOwn();
       announce();
     },
