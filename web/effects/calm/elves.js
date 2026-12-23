@@ -20,13 +20,9 @@ export default {
   colors(time, settings) {
     const places = placesOf(settings);
     const picture = places.map((_, index) => branch(bulbId(settings, index), time, settings));
-    if (hidingPlaces().length) {
-      for (let number = 0; number < elfCount(settings); number++) {
-        const elf = elfAt(number, time, settings);
-        paintEyes(picture, elf, settings);
-        paintRun(picture, places, elf.before, elf.here, elf.age + elf.lasts - elf.leaves, settings);
-        paintRun(picture, places, elf.here, elf.next, elf.age - elf.leaves, settings);
-      }
+    for (const elf of elvesAt(time, settings)) {
+      paintEyes(picture, elf, settings);
+      for (const run of elf.runs) paintRun(picture, places, run, settings);
     }
     return settle(picture);
   },
@@ -38,33 +34,32 @@ function branch(number, time, { fir, moss, seed }) {
 }
 
 // ----------------------------------------------------------------------------- the elves
-/** On a small tree there is no room for all of them. */
-const elfCount = ({ elves }) => Math.min(elves, Math.ceil(allLeds.length / 15));
-
-/** What an elf does just now. It stays, runs, stays, runs: `round` counts the hiding places, `age` is
- * how long it has been in this one, and it `leaves` for the next after so many seconds. Each elf has
- * a rhythm of its own: one round `lasts` a little longer than another's. */
+/** What each elf does just now. A small tree has no room for all of them, and a tiny one nowhere to hide. */
+function elvesAt(time, settings) {
+  if (!hidingPlaces().length) return [];
+  const count = Math.min(settings.elves, Math.ceil(allLeds.length / 15));
+  return Array.from({ length: count }, (_, number) => elfAt(number, time, settings));
+}
+/** An elf stays, runs, stays, runs, in a rhythm of its own. `place`: the two LEDs where it hides, and how far
+ * its eyes are `open` there, 0 to 1. `runs`: the one that ended here, whose last sparks may still be seen, and the
+ * one to the next place, with the seconds `since` it set out (below 0: not yet). */
 function elfAt(number, time, { stay_s, run_s, seed }) {
-  const lasts = stay_s + run_s + 2 * chanceOf(seed + number);
+  const lasts = stay_s + run_s + 2 * chanceOf(seed + number), stays = lasts - run_s;
   const { round, age } = cycle(time, lasts, lasts * chanceOf(seed * 3 + number));
   const hidingPlace = k => Random(seed * 97 + number * 1009 + k).choice(hidingPlaces());
+  const place = hidingPlace(round), leaves = stays - 0.1;    // it is off before its eyes are quite shut
   return {
-    number, round, age, lasts, stays: lasts - run_s, leaves: lasts - run_s - 0.1,
-    before: hidingPlace(round - 1), here: hidingPlace(round), next: hidingPlace(round + 1),
+    place,
+    eyes: Random(seed + 13 * number).choice(EYES),
+    open: comeAndGo(age, stays, 0.35, 0.3) * blinking(age, Random(seed * 5 + number * 100 + round)),
+    runs: [
+      { from: hidingPlace(round - 1), to: place, since: age - leaves + lasts },
+      { from: place, to: hidingPlace(round + 1), since: age - leaves },
+    ],
   };
 }
 
 const EYES = [[255, 150, 20], [90, 255, 50], [255, 95, 10], [120, 200, 255]];
-/** Two bulbs open, blink twice, and close again. */
-function paintEyes(picture, { number, round, age, stays, here }, settings) {
-  const open = comeAndGo(age, stays, 0.35, 0.3) * blinking(age, Random(settings.seed * 5 + number * 100 + round));
-  if (open <= 0) return;
-  const colour = Random(settings.seed + 13 * number).choice(EYES);
-  for (const led of here) {
-    const index = led - bulbId(settings, 0);                 // an eye may be on another string
-    if (picture[index]) tintTo(picture[index], colour, open);
-  }
-}
 /** 1 while the eyes are open, nearly 0 in the middle of a blink. Every second elf blinks twice in a row. */
 function blinking(age, chance) {
   const first = chance.uniform(1, 2.2), pause = chance.random() < 0.5 ? 0.45 : chance.uniform(1.2, 2.2);
@@ -72,11 +67,18 @@ function blinking(age, chance) {
   return lid(first) * lid(first + pause);
 }
 
+/** Two bulbs, side by side. One of them may be on another string. */
+function paintEyes(picture, { place, eyes, open }, settings) {
+  for (const led of place) {
+    const index = led - bulbId(settings, 0);
+    if (picture[index]) tintTo(picture[index], eyes, open);
+  }
+}
+
 const STEPS = 36, HOPS = 3;
-/** An elf runs over the branches from one hiding place to another, in little hops. It
- * set out `since` seconds ago, and the sparks it leaves behind fade where they are. */
-function paintRun(picture, places, [from], [to], since, { run_s, spark }) {
-  const start = allLeds[from], end = allLeds[to], aside = turnBy(end.angle, start.angle);
+/** An elf runs over the branches in little hops, and the sparks it leaves behind fade where they are. */
+function paintRun(picture, places, { from, to, since }, { run_s, spark }) {
+  const start = allLeds[from[0]], end = allLeds[to[0]], aside = turnBy(end.angle, start.angle);
   for (const { number, age } of trail(since, run_s / STEPS, 1.2)) {
     if (number < 0 || number > STEPS) continue;
     const share = rise(number, 0, STEPS), hop = 0.7 * Math.abs(Math.sin(HOPS * Math.PI * share));
