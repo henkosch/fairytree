@@ -45,6 +45,7 @@ What is new for those who use it. The newest version is on top.
 - Changing the order of the strings, or saving the setup twice in a row, no longer lets two players send to the same lights for a moment.
 - An answer without an end from the address of Twinkly lights no longer fills the memory.
 - The effect editor: when a program with files beside it has a mistake, nothing of these files is run any more just to find the line.
+- A new video of an effect of your own takes the place of the old one only when it is whole, also if the disk is full.
 - With several trees, the setup refuses a string that would write to the same part of a controller as a string of another tree, and says on which tree that one is.
 - With several trees, the narrow bar of a phone says which tree you control (or *All trees*) while the cards are scrolled.
 

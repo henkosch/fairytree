@@ -2,9 +2,11 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { DATA, start, stop } from './help/run-server.js';
+import { keepClip } from '../server/clips.js';
 
 const ffmpeg = process.env.FFMPEG || 'ffmpeg';
 const noFfmpeg = spawnSync(ffmpeg, ['-version']).status !== 0;
@@ -32,6 +34,35 @@ test('a browser loads a file once, and asks only whether it is still the same', 
     'parts of two files do not go together',
   );
   await stop(tree.server);
+});
+
+test('a new clip takes the place of the old one when it is whole, also while that is being read', t => {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'tree-clips-'));
+  t.after(() => fs.rmSync(folder, { recursive: true, force: true }));
+  const made = name => {
+    const [video, still] = ['video', 'still'].map(what => path.join(folder, `${name} ${what}`));
+    for (const file of [video, still]) fs.writeFileSync(file, `${path.basename(file)} `.repeat(1000));
+    return { video, still };
+  };
+  const clips = path.join(folder, 'clips');
+  const shown = () => ['p.mp4', 'p.jpg'].map(name => fs.readFileSync(path.join(clips, name), 'utf8').slice(0, 9));
+  keepClip(made('old'), 'p', clips);
+  // The disk is full in the middle of the second file.
+  const { copyFileSync } = fs;
+  const copy = t.mock.method(fs, 'copyFileSync', (from, to) => {
+    if (!from.endsWith('still')) return copyFileSync(from, to);
+    fs.writeFileSync(to, 'half');
+    throw new Error('no space left');
+  });
+  assert.throws(() => keepClip(made('new'), 'p', clips), /no space/);
+  assert.deepEqual([shown(), fs.readdirSync(clips)], [['old video', 'old still'], ['p.jpg', 'p.mp4']]);
+  copy.mock.restore();
+
+  const reading = fs.openSync(path.join(clips, 'p.mp4'));
+  keepClip(made('new'), 'p', clips);
+  assert.match(fs.readFileSync(reading, 'utf8'), /^(old video )+$/, 'whoever reads the old one gets all of it');
+  fs.closeSync(reading);
+  assert.deepEqual([shown(), fs.readdirSync(clips)], [['new video', 'new still'], ['p.jpg', 'p.mp4']]);
 });
 
 test('a profile without a video has none, and without ffmpeg it gets none', { timeout: 60000 }, async () => {
