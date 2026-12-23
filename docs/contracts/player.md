@@ -8,6 +8,7 @@ The supervisor (`server/keeper.js`) runs inside the server. It holds the strings
 
 - Every show has a start on a clock that never jumps and is the same for all processes of a computer (`common/clock.js`). That keeps the strings in step, also after a player is started again. The computer's own clock is read once, when the server starts.
 - A late frame is left out, never sent in a burst.
+- A string gets as many frames a second as its lights take, but no more than the owner wants (`fps` in the settings, one answer for the home). A pattern that measures the tree or the LEDs always gets all of them. Checks for flashing look at 30 a second whatever is chosen: fewer pictures of the same show cannot flash more often.
 - Players and server put themselves one priority class above the usual programs (`common/priority.js`). Linux usually refuses that; there the service file does it.
 - Who a string is gets checked after every lost answer, and about once a minute: two strings can swap their addresses.
 - Strings are asked every 5 s. Without an answer the pauses are 1, 2, 4, 8, 10 s; after three questions the string counts as gone and is looked for. So the picture is back within 15 s after the string can answer again, also at a new address.

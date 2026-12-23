@@ -9,6 +9,7 @@
  *   show     what to play (Show in mixer.js). The same start with other parameters,
  *            or another id, goes on where it is.
  *   light    { level, over_s }: the overall brightness 0..1, and how soon
+ *   fps      no more frames a second than that, even if the lights take more
  *   session  what the lights gave the supervisor and only one can hold, such as a login
  *   start    the lights lost the picture (a power cut, Wi-Fi): get them ready again
  *   hold     send nothing for now, the lights are not ours
@@ -25,6 +26,7 @@
  */
 import { findDrivers } from '../drivers/index.js';
 import { createDimmer } from '../web/shared/dimmer.js';
+import { USUAL_RATE } from '../web/shared/frame-rate.js';
 import { now, sleep, until } from '../common/clock.js';
 import { isMeasuring, onEdit, pointsOf, useLayout } from './effects.js';
 import { evenness } from './evenness.js';
@@ -55,7 +57,7 @@ const live = openLive(), received = openReceived();
 process.on('message', ({ live: next, pictures, received: one, ...message }) => {
   if (next) live.set(next, now());
   if (pictures) live.add(pictures, now());
-  if (one?.rgb) received.add(one, now());
+  if (one?.rgb) received.add(one, now(), even?.fps);
   else if (one) received.end(one, now());
   Object.assign(news, message);
 });
@@ -73,6 +75,7 @@ let light = null;                        // the driver's string
 let raw = false;                         // it gets its frames as they are, for measuring the LEDs themselves
 let held = false;
 let blinkUntil = 0;
+let most = USUAL_RATE;                   // frames a second somebody wants
 let even = null;
 let painted = 0;                         // frames so far
 const dimmer = createDimmer();
@@ -126,12 +129,19 @@ async function openLight(config, session, release) {
   mixer.catchUp();
 }
 const countAnew = () => even.begin(nameOf(mixer.onNow() ?? { id: null }));
-/** As many frames a second as the lights take. Some only say that with their login. */
+/** Frames a second: as many as wanted, if the lights take them. A pattern that measures the tree is made for
+ * all of them. */
+function fpsNow() {
+  const isPattern = raw || isMeasuring(mixer.onNow()?.id);
+  return isPattern ? light.fps : Math.min(light.fps, most);
+}
+/** Follows it. Some lights only say with their login how many they take. */
 function keepPace() {
-  if (even?.fps === light.fps) return;
-  even = evenness(light.fps, line => console.log(line));
+  const fps = fpsNow();
+  if (even?.fps === fps) return;
+  even = evenness(fps, line => console.log(line));
   countAnew();
-  mixer.setPace(light.fps);
+  mixer.setPace(fps);
 }
 function adopt(session) {
   light.adopt?.(session);
@@ -154,9 +164,10 @@ async function hold(on) {
   even.pause();
 }
 async function hear() {
-  const { config, layout, show, light: brightness, start, hold: holding, edited, session, release, blink } = news;
+  const { config, layout, show, light: brightness, fps, start, hold: holding, edited, session, release, blink } = news;
   news = {};
   if (brightness) dimmer.set(brightness.level, brightness.over_s, now());
+  if (fps) most = fps;
   if (layout !== undefined) standOn(layout);
   if (config) await openLight(config, session, release);
   else if (session !== undefined) adopt(session);
@@ -191,7 +202,7 @@ function blinkingFrame() {
 function nextFrame(show) {
   const due = mixer.dueAt();
   const pixels = live.covers(due) || received.covers(due) ? [] : mixer.picture();
-  return frameOf(received.over(live.over(pixels, due, light.fps), due), show);
+  return frameOf(received.over(live.over(pixels, due, even.fps), due), show);
 }
 
 let paintedAt = 0;
@@ -207,7 +218,7 @@ async function play(show) {
   const dark = mixer.isDark() && !live.on && !received.on && now() > blinkUntil;
   const frame = blinkingFrame() ?? nextFrame(show);
   // In the dark there is no hurry, only a reminder that the lights are ours.
-  if (dark) await sleep(1000 / light.fps);
+  if (dark) await sleep(1000 / even.fps);
   else await until(mixer.dueAt());
   const leftOut = mixer.advance();
   if (dark && now() - paintedAt <= REMIND_S) return;
@@ -216,7 +227,7 @@ async function play(show) {
 let freeAt = 0;
 /** Pictures of another program cover the show: each is sent as soon as it comes and the lights can take it. */
 async function playReceived(show) {
-  const lasts = 1 / light.fps;
+  const lasts = 1 / even.fps;
   await received.next(AGAIN_MS);
   await until(Math.max(freeAt, paintedAt + lasts - UNEVEN_S));
   const t = now();
@@ -246,7 +257,10 @@ tell({ ready: true });
 while (!stopping) {
   if (Object.keys(news).length) await hear();
   const canPlay = light && !held;
-  if (canPlay) mixer.putOnWhatIsReady();
+  if (canPlay) {
+    mixer.putOnWhatIsReady();
+    keepPace();
+  }
   const show = mixer.onNow();
   if (canPlay && show) await (received.covers(now()) && !blinkingFrame() ? playReceived : play)(show);
   else await sleep(IDLE_MS);

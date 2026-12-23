@@ -8,7 +8,7 @@
  */
 import { blend, coloursOf, smooth } from './blend.js';
 
-const GAP_S = 0.09;                      // later than this after the one before is a gap: two pictures are missing
+const GAP = 2.7;                         // pictures: so long after the one before, some are missing between
 const LONGEST_EASE_S = 0.25;             // longer than that would be late for the next beat
 const IN_S = 1.5;                        // no quicker than a show may change when nothing may flash
 
@@ -30,10 +30,11 @@ export function openReceived() {
     return ease ? blend(ease.from, picture, smooth((t - ease.began) / ease.lasts)) : picture;
   }
   return {
-    /** A new one: `rgb` holds r, g, b of each of the string's LEDs in the layout. */
-    add({ rgb, eased = false }, t) {
+    /** A new one: `rgb` holds r, g, b of each of the string's LEDs in the layout. `fps` is how many the lights show
+     * in a second, and a page sends no more. */
+    add({ rgb, eased = false }, t, fps = 30) {
       const gap_s = t - came;
-      if (eased && picture && gap_s > GAP_S) ease = { from: seenAt(t), began: t, lasts: Math.min(gap_s, LONGEST_EASE_S) };
+      if (eased && picture && gap_s > GAP / fps) ease = { from: seenAt(t), began: t, lasts: Math.min(gap_s, LONGEST_EASE_S) };
       came = t;
       if (glide.to !== 1) glide = { from: shareAt(t), to: 1, began: t, lasts: IN_S };
       picture = coloursOf(Buffer.from(rgb, 'base64'));

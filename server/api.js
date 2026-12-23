@@ -5,6 +5,8 @@
 import os from 'node:os';
 import { find, isMeasuring } from '../player/effects.js';
 import { log, recentLog } from '../common/log.js';
+import { RATES } from '../web/shared/frame-rate.js';
+import { SHORTEST } from '../web/shared/password.js';
 import { copyOf, tidyTreeChoice } from '../web/shared/tree-choice.js';
 import { saveClip } from './clips.js';
 import { FIRST_TREE } from './home.js';
@@ -12,7 +14,7 @@ import { Refused, takesBytes, wholeBody } from './http.js';
 import { playOn, switchAll } from './play-on.js';
 import { isBrightness } from './brightness.js';
 import { isPort } from './received.js';
-import { SHORTEST, cookieFor, setPassword } from './password.js';
+import { cookieFor, setPassword } from './password.js';
 
 const MOST_NUMBERS = 2000;
 const isObject = value => !!value && typeof value === 'object' && !Array.isArray(value);
@@ -61,9 +63,11 @@ export function openApi({ home, store, version, page, plays, link, filmFolder })
       version, page,
       ...tree.state(),
       flashing: home.mayFlash(),
+      fps: home.fps(),
       ...own.state(tree.playing()?.effect),
       players: plays,
       password: !!store.read('settings').password,
+      home_assistant: process.env.TREE_HOME_ASSISTANT || null,
       clips: own.clips(),
       ...(listed.length > 1 && { tree: tree.id, trees: listed.map(aboutTree) }),
     };
@@ -90,12 +94,14 @@ export function openApi({ home, store, version, page, plays, link, filmFolder })
       await playOn(home, targets, show, params, { goOn: goOn === true });
       return state(tree);
     },
-    async 'POST lights'({ body: { on, brightness, flashing }, tree, targets }) {
+    async 'POST lights'({ body: { on, brightness, flashing, fps }, tree, targets }) {
+      need(fps === undefined || RATES.includes(fps), 400, `fps is one of ${RATES.join(', ')}`);
       if (brightness !== undefined) {
         need(isBrightness(brightness), 400, 'brightness is 5 to 100');
         for (const target of targets) target.setBrightness(brightness);
       }
       if (flashing !== undefined) await home.allowFlashing(!!flashing);
+      if (fps !== undefined) home.setFps(fps);
       if (on !== undefined) switchAll(targets, !!on);
       return state(tree);
     },

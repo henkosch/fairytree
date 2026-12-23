@@ -31,7 +31,7 @@ Az oldal részeihez ezek a gombok vezetnek. Telefonon alul, széles képernyőn 
 | **Effektek** | A kártyák, a fényerő, a szűrők, a kedvencek és a csoportok |
 | **Saját** | Minden, amit készítettél, és az új effektek készítése: az Effektműhely és az Effektíró |
 | **Időzítés** | Mikor mi menjen. Az online demóban nincs időzítés |
-| **Beállítások** | A valódi fák listája, a fényfüzérek beállítása, a fa felmérése, a mintafák, a villogó effektek, a [Home Assistant](home-assistant.hu.md), a nyelv és a kijelentkezés |
+| **Beállítások** | A valódi fák listája, a fényfüzérek beállítása, a fa felmérése, a mintafák, a villogó effektek, a [Home Assistant](home-assistant.hu.md), az oldal jelszava, a képkockák száma másodpercenként, a nyelv és a kijelentkezés |
 
 ![A felület telefonon: felül a fa, alatta a kártyák, mellette a Színek és tempó panel](pictures/phone.hu.jpg)
 
@@ -230,10 +230,10 @@ Két vagy több fánál az oldal tetején választható ki, melyiket szeretnéd 
 | „Nem válaszol: …” | A füzér nem kap áramot, vagy nem éri el a wifit. Amint újra elérhető, a program magától folytatja. |
 | A keresés nem találja a füzért | Nézd meg, hogy a füzér és a gép egy hálózaton van-e, Goveenál pedig azt is, hogy be van-e kapcsolva a LAN Control a Govee Home alkalmazásban, a Twinkly alkalmazást pedig zárd be. Home Assistantban a *Govee lights local* integráció magának tartja fenn a Govee füzéreket: [tiltsd le](install.hu.md#govee-füzérek-amelyeket-a-home-assistant-már-vezérel). A beállításnál a *Nem találja a füzért?* alatt minden fajtához ott vannak a lépések. |
 | A piros zöldnek vagy kéknek látszik a fán | A beállításnál, az adott füzér *További beállítások* részében válassz más színsorrendet. WLED-nél ezt magában a WLED-ben kell beállítani. |
-| Akadozik a kép a fán | Általában gyenge a wifi a fánál, vagy túlterhelt a gép. A gépet érdemes kábellel a routerre kötni. |
+| Akadozik a kép a fán | Általában gyenge a wifi a fánál, vagy túlterhelt a gép. A gépet érdemes kábellel a routerre kötni. A kevesebb képkocka is segít: **Beállítások → Képkocka másodpercenként**. |
 | Az effekt helytelenül mozog a fán | Mérd fel a fát, vagy ellenőrizd a beállításnál a füzérek irányát. |
 | Nem indul el egy effekt | Lehet, hogy villog, és a villogó effektek le vannak tiltva. |
-| Elfelejtett jelszó | A programot futtató gépen, a program mappájában: `node tools/password.js --remove`. Home Assistantban az oldal nem kér jelszót. |
+| Elfelejtett jelszó | A programot futtató gépen, a program mappájában: `node tools/password.js --remove`. Home Assistantban az oldal nem kér jelszót: nyisd meg ott, és a **Beállítások → Jelszó** pontban adj meg egy másikat. |
 
 ### Miért sötét egy füzér?
 

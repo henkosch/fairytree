@@ -55,6 +55,9 @@ test('starts with nothing, plays, does what it is asked, and goes on after a cra
   for (const bad of [{ id: 'nonsense' }, {}, '{', '5', { id: 'aurora', params: [1] }, { id: ['aurora'] }])
     assert.equal((await post('show', bad)).status, 400, JSON.stringify(bad));
   assert.equal((await post('favourite', { id: '__proto__', on: true })).status, 400);
+  for (const bad of [0, 12, '20', null, 60]) assert.equal((await post('lights', { fps: bad })).status, 400, String(bad));
+  assert.equal((await first.state()).fps, 30);
+  assert.equal((await post('lights', { fps: 20 })).fps, 20);
   assert.equal((await post('nonsense', {})).status, 404);
   assert.equal((await first.state()).show.id, 'aurora');
 
@@ -72,6 +75,8 @@ test('starts with nothing, plays, does what it is asked, and goes on after a cra
   assert.deepEqual(again.show, { id: 'aurora', params: { low_s: 6 }, since, fade_s: 1 });
   assert.deepEqual(again.favourites, ['aurora']);
   assert.equal(again.rotate, true);
+  assert.equal(again.fps, 20);
+  await eventually('it plays at that pace', async () => (await second.state()).strings.every(({ fps }) => Math.abs(fps - 20) <= 2));
   assert.equal((await second.post('show', { id: null })).show.id, null);
   await stop(second.server);
 });

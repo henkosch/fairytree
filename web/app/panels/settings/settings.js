@@ -2,6 +2,7 @@
  * is for. First the real trees of the home, with what is about one of them. */
 import { PROJECT } from '../../ui/addresses.js';
 import { el, icon } from '../../ui/dom.js';
+import { RATES } from '../../../shared/frame-rate.js';
 import { LANGUAGES, current } from '../../ui/i18n.js';
 import { refill } from '../../ui/refill.js';
 import { tools } from '../index.js';
@@ -18,16 +19,37 @@ export function open(box, { connection, page, t, wish }) {
     el(tag, { className: 'item choice', ...props }, icon(picture), el('b', {}, t(name)), el('span', {}, t(what)));
   const tool = (id, ...words) => line('button', ...words, { type: 'button', onclick: () => page.going.open(id) });
   const link = (href, ...words) => line('a', ...words, { href, target: '_blank', rel: 'noopener' });
-  function languages() {
-    const buttons = Object.entries(LANGUAGES).map(([id, name]) => {
-      const onclick = () => page.speak(id);
-      const one = el('button', { type: 'button', className: 'chip', lang: id, textContent: name, onclick });
-      one.setAttribute('aria-pressed', id === current());
+  /** A line that has its answers in it: [{ text, isOn, choose(), ...props }]. */
+  function choiceOf(picture, name, what, answers) {
+    const buttons = answers.map(({ text, isOn, choose, ...props }) => {
+      const one = el('button', { type: 'button', className: 'chip', textContent: text, onclick: choose, ...props });
+      one.setAttribute('aria-pressed', isOn);
       return one;
     });
     const group = el('div', { className: 'choices', role: 'group' }, ...buttons);
-    group.setAttribute('aria-label', t('preferences.language'));
-    return el('div', { className: 'item choice still' }, icon('speech'), el('b', {}, t('preferences.language')), group);
+    group.setAttribute('aria-label', t(name));
+    const note = what && el('span', {}, t(what));
+    return el('div', { className: 'item choice still' }, icon(picture), el('b', {}, t(name)), note, group);
+  }
+  const languages = () =>
+    choiceOf(
+      'speech',
+      'preferences.language',
+      null,
+      Object.entries(LANGUAGES).map(([id, text]) => ({
+        text,
+        lang: id,
+        isOn: id === current(),
+        choose: () => page.speak(id),
+      })),
+    );
+  /** How many pictures a second the real trees get at most. */
+  function frameRate() {
+    const { fps } = page.state();
+    const failed = () => box.append(el('p', { className: 'line' }, t('ui.not_saved')));
+    const choose = rate => connection.lights({ fps: rate }).catch(failed);
+    const answers = RATES.map(rate => ({ text: String(rate), isOn: rate === fps, choose: () => choose(rate) }));
+    return choiceOf('film', 'preferences.frame_rate', 'preferences.frame_rate_for', answers);
   }
   function signOut() {
     const onclick = () => connection.signOut();
@@ -45,6 +67,8 @@ export function open(box, { connection, page, t, wish }) {
       has('homeassistant') ? tool('homeassistant', 'house', 'preferences.homeassistant', 'preferences.homeassistant_for') : null,
       has('programs') ? tool('programs', 'layers', 'programs.title', 'preferences.programs_for') : null,
       tool('music', 'note', 'music.title', 'preferences.music_for'),
+      has('password') ? tool('password', 'lock', 'password.title', 'preferences.password_for') : null,
+      connection.can.setup && page.state()?.fps ? frameRate() : null,
       languages(),
       link(guide, 'book', 'preferences.guide', 'preferences.guide_for'),
       link(PROJECT, 'code', 'preferences.project', 'preferences.project_for'),
@@ -55,7 +79,7 @@ export function open(box, { connection, page, t, wish }) {
   }
 
   // The state comes every few seconds: only what is told here counts, and nobody is disturbed while typing a name.
-  const whatIsThere = () => JSON.stringify([!!page.state()?.password, page.state()?.tree, home.trees()]);
+  const whatIsThere = () => JSON.stringify([!!page.state()?.password, page.state()?.fps, page.state()?.tree, home.trees()]);
   let known = whatIsThere();
   draw();
   if (home.isMaking) requestAnimationFrame(() => box.querySelector('.maker')?.scrollIntoView({ block: 'center' }));

@@ -50,7 +50,7 @@ If the tree already runs on another computer, end it there first: only one progr
 
 ### The page without Home Assistant
 
-If phones and tablets should also open the page without signing in to Home Assistant, switch on **The page also without Home Assistant** on the app's page, under **Configuration**, and restart the app. Then `http://ADDRESS-OF-HOME-ASSISTANT:8765` opens for everybody on your home network. The app has no setting for a password on this way yet, so leave it off if not everybody on your Wi-Fi should control the tree.
+If phones and tablets should also open the page without signing in to Home Assistant, switch on **The page also without Home Assistant** on the app's page, under **Configuration**, and restart the app. Then `http://ADDRESS-OF-HOME-ASSISTANT:8765` opens for everybody on your home network. If not everybody on your Wi-Fi should control the tree, set a password on the page of the tree, under **Settings → Password**. In Home Assistant nobody is asked for it.
 
 ### Updates, backups and your files
 
@@ -63,7 +63,7 @@ If phones and tablets should also open the page without signing in to Home Assis
 ### If something does not work
 
 - **No lights are found:** see [Govee](#govee-lights-that-home-assistant-has-already) above. Otherwise add them with their address, under **Add real lights by hand**.
-- **The lights stutter:** look at *CPU usage* on the app's page. Every string needs a little of the processor thirty times a second. If there is enough of it, look at the Wi-Fi at the tree.
+- **The lights stutter:** look at *CPU usage* on the app's page. Every string needs a little of the processor for every picture; with fewer of them (**Settings → Pictures per second** on the page of the tree) it is less. If there is enough of it, look at the Wi-Fi at the tree.
 - **The page is still the old one** after an update: it loads itself anew as soon as nobody has touched it for a while. If it does not, close the Home Assistant app on the phone completely and open it again.
 - The **Log** on the app's page says what happens with each string. What the lines mean is in the [user guide](guide.md#why-is-a-string-dark).
 

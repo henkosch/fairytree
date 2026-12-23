@@ -198,13 +198,14 @@ function overInternet({ url }) {
   if (chance < 1 / 30) return null;
   return chance < 1 / 30 + 1 / 40 ? 500 : 60 + 120 * Math.random();
 }
-test('by way of the internet the beats are later, but all of them alike', HOW, async () => {
+test('by way of the internet the beats are later, but most of them alike', HOW, async () => {
   const relay = await openFarAway(home.port, overInternet);
   try {
     for (const took of await delaysAt(relay.url)) {
       console.log(inWords(took));
       assert.ok(took.length > 8 && part(took, 0.5) < 350, inWords(took));
-      assert.ok(part(took, 0.9) - part(took, 0.1) < 100, inWords(took));
+      // Some of those that carry a beat are lost, or find no way at once: the next one has it.
+      assert.ok(part(took, 0.75) - part(took, 0.1) < 80, inWords(took));
     }
   } finally {
     relay.close();
@@ -218,6 +219,41 @@ function whenLitUp(frames, tick) {
   const found = frames.slice(first).find(({ rgb }) => rgb.some((value, i) => value > before_[i] + 40));
   return found && found.at < tick + 400 ? found.at - tick : null;
 }
+
+/** Lets the page at this address follow a song, and returns how much the lights change from one frame to the next: the
+ * average of all LEDs, for every frame, in order of size. */
+async function changesAt(url) {
+  const changes = [];
+  await withChrome(
+    async open => {
+      const page = await open('./');
+      await openMusic(page);
+      await page.run(click('.choices .chip:nth-child(3)'));
+      await page.run(click(START));
+      await eventually('the real tree shows it', () => !isDark());
+      await pause(4000);
+      forget(lamps);
+      await pause(12000);
+      for (const { frames } of lamps) {
+        frames.slice(1).forEach(({ rgb }, i) => {
+          changes.push(rgb.reduce((sum, value, k) => sum + Math.abs(value - frames[i].rgb[k]), 0) / rgb.length);
+        });
+      }
+    },
+    { home: url, microphone: soundFile('steady.wav', song({ bpm: 100 }), 24) },
+  );
+  return changes.sort((a, b) => a - b);
+}
+test('by way of the internet the lights stumble hardly more than at home', HOW, async () => {
+  const atHome = await changesAt(home.url);
+  const relay = await openFarAway(home.port, overInternet);
+  const away = await changesAt(relay.url).finally(relay.close);
+  const at = (changes, share) => changes[Math.floor(share * (changes.length - 1))].toFixed(1);
+  const say = changes => `${changes.length} frames, half change by ${at(changes, 0.5)}, 99% by ${at(changes, 0.99)}, most ${at(changes, 1)}`;
+  console.log(`at home: ${say(atHome)}\nfar away: ${say(away)}`);
+  assert.ok(away.length > 0.8 * atHome.length, 'about as many frames');
+  assert.ok(at(away, 0.99) < 2.2 * at(atHome, 0.99), say(away));
+});
 
 test('when nothing may flash it is softer, and when the browser says no the page says how to allow it', HOW, async () => {
   await home.post('lights', { flashing: false });

@@ -1,0 +1,25 @@
+# Publishing a version
+
+For whoever keeps the project. Everything here is public the moment it is done.
+
+## Every version
+
+1. Everything that belongs to it is on `main`, and `npm test`, `npm run lint` and `npm run privacy` have nothing to say.
+2. The number is the same in three places: `package.json`, `homeassistant/config.yaml` and the top heading of `CHANGELOG.md`, there with the date. A test holds them together. Home Assistant offers an update as soon as the number in `homeassistant/config.yaml` on `main` is higher, and fetches the image with that number. So push the tag right after `main`; until the image is there an update fails and can be tried again.
+3. `git tag v1.2.3 && git push origin main v1.2.3`. That starts three workflows: `test` (everywhere), `install` (on Linux, Mac and Windows) and `docker`, which checks the image and then publishes it.
+4. When all three are green, make the release from the tag, with the part of the changelog as its text: `gh release create v1.2.3 --notes-file NOTES.md`. That also publishes the online demo.
+5. Try it as others get it: the update in Home Assistant, and the demo on a phone.
+
+If a workflow fails, repair it and publish the next number. A tag that was pushed is not moved: somebody may have it already.
+
+## The first time
+
+1. **What becomes public is one commit, not the history.** `git archive main` into an empty folder, `git init`, one commit with the noreply address of GitHub, then `npm run privacy` there. Look at the files once more: the pictures in `docs/pictures`, the videos in `web/clips`, the texts.
+2. The old repository is renamed and stays private. The new one gets the name `magic-fairy-tree`, public, and the topics and the description of the old one. The issues that are still open are written anew; everything in them becomes public.
+3. Settings, Pages, Source: *GitHub Actions*.
+4. Settings, Actions: workflows of people who contribute for the first time need an approval.
+5. Settings, Code security: private reports of security problems on.
+6. Tag and release as above, with `v1.0.0`. The tests and the installation on all systems run here for the first time for long, since minutes cost nothing in a public repository.
+7. The image is private at first: on the page of the package choose *Change visibility, Public*. Check it without being signed in: `docker manifest inspect ghcr.io/henkosch/magic-fairy-tree:1.0.0`.
+8. Install the app in a Home Assistant from the public address, with the button in the README, on both processors if there is a way. Then put the result into "How far this was tried" of `docs/install.md` and `docs/install.hu.md`.
+9. The demo on a phone, from the link in the README.

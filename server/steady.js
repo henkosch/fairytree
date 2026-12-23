@@ -10,7 +10,8 @@
 const LOOKS_BACK_S = 6;                  // so long back it is seen how late they are
 const NEARLY_ALL = 0.85;                 // the share of them that has to come in time
 const LONGEST_S = 0.15;                  // no picture waits longer for the others: the music does not wait either
-const EVEN_S = 0.012;                    // so little unevenness nobody sees, and at home nothing waits
+const EVEN_S = 0.025;                    // so little unevenness nobody sees, and at home nothing waits
+const LITTLE_S = 0.004;                  // not worth a wait
 const FOLLOWS = 0.1;                     // so much the wait changes with every picture, or it would stumble itself
 
 /** `show(picture)` is called when one is due; `clock` tells the seconds. */
@@ -46,7 +47,7 @@ export function openSteady({ show, clock }) {
       const now = clock();
       if (made_s !== undefined) note(now - made_s, now);
       const wait_s = made_s === undefined ? 0 : made_s + late_s - now;
-      if (wait_s < EVEN_S / 4) {
+      if (wait_s < LITTLE_S) {
         showNow(number, picture);
         return;
       }

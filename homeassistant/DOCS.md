@@ -22,7 +22,7 @@ Govee lights send their answers to one fixed port, and only one program on a com
 
 Everybody who has signed in to Home Assistant, also from outside if you can reach your Home Assistant from there.
 
-If you want it on phones and tablets without Home Assistant, too, switch on **The page also without Home Assistant** under *Configuration* and restart the app. Then `http://ADDRESS-OF-HOME-ASSISTANT:8765` opens for everybody on your home network. The app has no setting for a password on this way yet, so leave it off if not everybody on your Wi-Fi should control the tree.
+If you want it on phones and tablets without Home Assistant, too, switch on **The page also without Home Assistant** under *Configuration* and restart the app. Then `http://ADDRESS-OF-HOME-ASSISTANT:8765` opens for everybody on your home network. If not everybody on your Wi-Fi should control the tree, set a password on the page of the tree: **Settings**, **Password**. In Home Assistant nobody is asked for it.
 
 ## Your files
 
@@ -33,6 +33,6 @@ To move a tree here from another computer: stop the program there and this app h
 ## If something does not work
 
 - **No lights are found.** See Govee above. Otherwise add them with their address, under **Add real lights by hand**.
-- **The lights stutter.** Look at *CPU usage* on the app's page. Every string needs a little of the processor thirty times a second.
+- **The lights stutter.** Look at *CPU usage* on the app's page. Every string needs a little of the processor for every picture. Choose fewer of them on the page of the tree: **Settings**, **Pictures per second**.
 - **The page is still the old one after an update:** it loads itself anew as soon as nobody has touched it for a while. If it does not, close the Home Assistant app on the phone completely and open it again.
 - The *Log* here and the state of every string in the settings of the page say what is wrong. [Report a problem](https://github.com/henkosch/magic-fairy-tree/issues)

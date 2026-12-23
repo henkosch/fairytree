@@ -9,8 +9,9 @@ import path from 'node:path';
 import { createInterface } from 'node:readline';
 import { Writable } from 'node:stream';
 import { parseArgs } from 'node:util';
-import { SHORTEST, setPassword } from '../server/password.js';
+import { setPassword } from '../server/password.js';
 import { openStore } from '../server/store.js';
+import { SHORTEST } from '../web/shared/password.js';
 
 const {
   values: { data, remove },

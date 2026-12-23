@@ -18,6 +18,7 @@ const TOOLS = [
   { id: 'flashing', of: 'settings' },
   { id: 'homeassistant', of: 'settings', needs: 'broker', texts: ['homeassistant', 'setup'] },
   { id: 'programs', of: 'settings', needs: 'setup' },
+  { id: 'password', of: 'settings', needs: 'password' },
   { id: 'lab', of: 'mine' },
   { id: 'code', of: 'mine', texts: ['code', 'lab'] },
 ];

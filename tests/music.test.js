@@ -353,6 +353,28 @@ test('by way of the internet they come unevenly and are shown evenly, the newest
   assert.ok(spreadOf(seen, 0.9) < 25, `they are ${spreadOf(seen, 0.9).toFixed(0)} ms apart, and came 120 apart`);
 });
 
+test('the real tree gets as many pictures as its lights show, and a beat at once', async () => {
+  const { openBand } = await import('../web/app/panels/music/band.js');
+  for (const fps of [10, 20, 30]) {
+    const sent = [];
+    const band = openBand({
+      rate: RATE,
+      effect: MUSIC_EFFECTS[0],
+      sensitivity: 0,
+      mayFlash: () => true,
+      treeFps: () => fps,
+    });
+    band.playOn({ layout: TREE, send: (bytes, time) => sent.push({ bytes, time }) });
+    const sound = samplesOf(clicks({ bpm: 60 }), 10);
+    for (let at = 0; at < sound.length; at += 512) band.hear(sound.subarray(at, at + 512));
+    assert.ok(sent.every(({ bytes }) => bytes.length === SIZE));
+    assert.ok(sent.length >= 10 * fps - 2 && sent.length <= 10 * (fps + 1), `${sent.length} in ten seconds at ${fps}`);
+    for (const second of [4, 5, 6]) {
+      assert.ok(sent.some(({ time }) => time > second && time < second + 0.025), `${fps}: the beat at second ${second}`);
+    }
+  }
+});
+
 test('a player shows it at once, and after a gap it blends in instead of jumping', () => {
   const player = openReceived();
   const under = [[0, 0, 0]];

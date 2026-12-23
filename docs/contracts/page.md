@@ -4,7 +4,7 @@ What the modules of `web/app` agree on among themselves.
 
 ## Connection: with a server or without
 
-The page never calls `fetch` for its data. `web/app/data/connection.js` returns an object with the same methods in two forms: one asks the server, the other (`in-browser.js`) keeps things in the browser's storage (the online demo, and working on effects). `connection.can` says what this form is able to do (`tree`, `setup`, `scan`, `timetable`, `clips`, `broker`), and the page hides the rest.
+The page never calls `fetch` for its data. `web/app/data/connection.js` returns an object with the same methods in two forms: one asks the server, the other (`in-browser.js`) keeps things in the browser's storage (the online demo, and working on effects). `connection.can` says what this form is able to do (`tree`, `setup`, `scan`, `timetable`, `clips`, `broker`, `password`), and the page hides the rest.
 
 | Method | What it does |
 |---|---|

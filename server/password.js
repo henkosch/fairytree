@@ -7,7 +7,6 @@ import { createHmac, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
 import { now } from '../common/clock.js';
 
-export const SHORTEST = 8;
 const COOKIE = 'tree', YEAR_S = 365 * 24 * 3600;
 /** A tenth of a second of work and 32 MB for every guess. */
 const COST = { N: 2 ** 15, r: 8, p: 1, maxmem: 64 * 1024 * 1024 };

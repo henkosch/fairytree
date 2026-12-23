@@ -21,6 +21,7 @@
  *   scan               what the phone scan asks, or null
  *   live               what trying code on the real tree asks (live-requests.js), or null
  *   broker             the connection to Home Assistant: get(), change(settings), see api/mqtt; or null
+ *   setPassword(password)     for the page, null for none; there if can.password is
  *   signOut()
  *
  * The state is the one in docs/contracts/http.md, and besides:
@@ -104,7 +105,16 @@ function onServer(first, { tree, all = false, signal }) {
   }
   // Another server plays the lights if this one does not, and that is the one to be connected.
   const isPlayedHere = first.players !== false;
-  const can = { tree: isReal(first), setup: isPlayedHere, broker: isPlayedHere, scan: true, timetable: true, clips: true };
+  const can = {
+    tree: isReal(first),
+    setup: isPlayedHere,
+    broker: isPlayedHere,
+    scan: true,
+    timetable: true,
+    clips: true,
+    // Home Assistant has asked already who it is, and here is no other way in.
+    password: first.home_assistant !== 'only',
+  };
   let tell = () => {};
   const said = openLastSaid(first);
   let answers = true;
@@ -261,6 +271,7 @@ function onServer(first, { tree, all = false, signal }) {
       await ask(of('clip?id=' + encodeURIComponent(id)), video, 300000);
       poll();
     },
+    setPassword: password => change('password', { password }),
     async signOut() {
       await ask(of('sign-out'), {});
       location.reload();

@@ -30,6 +30,7 @@ const METHODS = [
   'saveProfile',
   'saveRecipe',
   'scan',
+  'setPassword',
   'show',
   'signOut',
   'timetable',
@@ -283,6 +284,7 @@ test('it knows for how long the show has been on, whatever the clocks say', asyn
   const { connection, heard } = await joined();
   assert.deepEqual(Object.keys(connection).sort(), [...METHODS, 'setup'].sort());
   assert.ok(connection.can.tree);
+  assert.ok(connection.can.password);
   assert.ok(Math.abs(heard.at(-1).seconds - 5) < 0.2);
   server.state.strings = [{ driver: 'simulated' }];
   await connection.favourite('sea', true);

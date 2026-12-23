@@ -1,0 +1,21 @@
+/* The password of the page, in English. */
+export default {
+  title: 'Password',
+  what: 'Without a password everybody in your home network can open this page and change the lights. With one, every device has to give it once.',
+  home_assistant: 'In Home Assistant nobody is asked for it. It is for those who open the page without Home Assistant.',
+  on: 'The page has a password.',
+  off: 'The page has no password.',
+  new: 'New password',
+  again: 'The same again',
+  set: 'Set password',
+  change: 'Change password',
+  remove: 'Remove password',
+  sure: 'Remove it?',
+  note: 'At least {n} characters. Take one that you use nowhere else: in your home network it travels without encryption.',
+  short: 'At least {n} characters are needed.',
+  different: 'The two are not the same.',
+  saved: 'Saved. All other devices have to give the new password now.',
+  removed: 'The password is removed.',
+  forgotten: 'If you forget it: on the computer that runs the tree, in the program’s folder, this command removes it: node tools/password.js --remove',
+  forgotten_home_assistant: 'If you forget it, open the tree in Home Assistant, and set another one here.',
+};

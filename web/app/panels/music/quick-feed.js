@@ -6,14 +6,14 @@
  * of those that have to wait meanwhile only the newest is kept.
  */
 /** One alone would have to come back first, and by way of the internet that takes as long as several pictures last. A
- * browser has six ways to a server, and the page needs one for itself. */
-const ON_THE_WAY = 5;
+ * browser has six ways to a server: the page needs one for itself, and one is kept free for a beat. */
+const ON_THE_WAY = 4;
 const GONE_MS = 3000; // without an answer
 
 /** `requests` is connection.live. `ended(why)` hears that it is over, unless stop() was called: the server's word
  * (server/live.js), or `gone`. Resolves to { leds, send, stop } when the tree is ours: how many LEDs each string has, and
- * send(bytes, made_s) for r, g, b of every LED
- * and the moment they were made, on a clock of one's own. An error has that word as `word`. */
+ * send(bytes, made_s, isBeat) for r, g, b of every LED, the moment they were made on a clock of one's own, and whether a
+ * beat is seen in them for the first time. An error has that word as `word`. */
 export async function openQuickFeed({ requests, ended }) {
   const { token, leds } = await requests.begin({ quick: true });
   requests.changed();
@@ -39,16 +39,16 @@ export async function openQuickFeed({ requests, ended }) {
       else if (performance.now() - heard > GONE_MS) finish('gone');
     }
     onTheWay--;
-    if (!waiting || isOver) return;
+    if (!waiting || isOver || onTheWay >= ON_THE_WAY) return;
     const newest = waiting;
     waiting = null;
     sendOne(newest);
   }
   return {
     leds,
-    send(bytes, made_s) {
+    send(bytes, made_s, isBeat) {
       if (isOver) return;
-      if (onTheWay < ON_THE_WAY) sendOne({ bytes, made_s });
+      if (onTheWay < ON_THE_WAY + (isBeat ? 1 : 0)) sendOne({ bytes, made_s });
       else waiting = { bytes, made_s };
     },
     stop() {

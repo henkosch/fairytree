@@ -22,6 +22,8 @@ Programs that nobody needs for watching lights on a tree, but some at home and a
 
 ## For whoever changes the program
 
+How a version is published: [releasing.md](../docs/releasing.md).
+
 | Tool | What for, and when |
 |---|---|
 | `npm run pictures` | takes the pictures of the README and the user guide again. When the page looks different |

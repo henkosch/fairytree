@@ -19,8 +19,14 @@ What is new for those who use it. The newest version is on top.
 - The switch below the picture says it plainly: *On the real tree* or *Only on the screen*.
 - On a phone the lights can be switched and dimmed wherever you are on the page, from the bar at the top or below the picture.
 - Favourites, groups and taking turns are together above the effects, in a line that says so. A group is changed, and a new one made, right there; the timetable has a way to them.
+- How many pictures a second the lights get at most can be chosen in the settings, from 10 to 30. Fewer are less work for a small computer and for the Wi-Fi.
+- The password of the page can be set, changed and removed in its settings.
 - A page that stays open for days, as in the app of Home Assistant, loads itself anew after an update.
 - A search among the effects, by name and story, also without accents and with a slip.
+- A group made with the **+** above the effects is shown right away, empty and ready to be filled; the cards used to stay with the group chosen before.
+- In a window about 870 pixels wide, and on most phones held sideways, the magnifier of the search stays in the row of the filters, also in Hungarian, and no longer drops into a row of its own.
+- On a phone, a video that is being recorded is stopped with one tap: the stop button stands on the picture, not behind the three dots.
+- With several trees, the narrow bar of a phone says which tree you control (or *All trees*) while the cards are scrolled.
 
 ## 1.0.0 (22 December 2026)
 

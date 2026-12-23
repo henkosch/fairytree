@@ -8,6 +8,7 @@
  */
 import livingRoom from '../../../trees/living_room.js';
 import { findMusicEffect } from '../../../music/index.js';
+import { USUAL_RATE } from '../../../shared/frame-rate.js';
 import { memory } from '../../data/storage.js';
 import { ledsOf, openBand } from './band.js';
 import { openMicrophone } from './microphone.js';
@@ -119,7 +120,13 @@ export function openSession({ connection, page, view, name, changed }) {
     changed();
     /** It is there: whoever hears it from now on. */
     function begin(rate) {
-      mine.band = openBand({ rate, effect, sensitivity, mayFlash: () => page.state()?.flashing !== false });
+      mine.band = openBand({
+        rate,
+        effect,
+        sensitivity,
+        mayFlash: () => page.state()?.flashing !== false,
+        treeFps: () => page.state()?.fps ?? USUAL_RATE,
+      });
       return mine.band.hear;
     }
     let microphone;

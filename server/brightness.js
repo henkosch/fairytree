@@ -1,8 +1,9 @@
-/* What holds for every show: how bright a tree may be, and whether anything may
- * flash. Each tree has its own brightness; what may flash is one answer for the
- * whole home.
+/* What holds for every show: how bright a tree may be, whether anything may
+ * flash, and how many pictures a second there are at most. Each tree has its own
+ * brightness; the other two are one answer for the whole home.
  */
 import { log } from '../common/log.js';
+import { RATES, USUAL_RATE } from '../web/shared/frame-rate.js';
 
 const SAVE_AFTER_MS = 1000, GLIDE_S = 0.6;
 export const isBrightness = v => Number.isInteger(v) && v >= 5 && v <= 100;
@@ -32,6 +33,19 @@ export function openFlashingRule(store) {
     allow(next) {
       allowed = next;
       saveInto(store, 'settings', { flashing: allowed });
+    },
+  };
+}
+
+/** How many pictures a second the players make at most, in the whole home. It is kept in settings.json. */
+export function openFrameRate(store) {
+  const kept = readKept(store, 'settings').fps;
+  let fps = RATES.includes(kept) ? kept : USUAL_RATE;
+  return {
+    fps: () => fps,
+    set(next) {
+      fps = next;
+      saveInto(store, 'settings', { fps });
     },
   };
 }

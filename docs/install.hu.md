@@ -50,7 +50,7 @@ Ha a fa eddig egy másik gépről ment, ott előbb állítsd le: egy füzért eg
 
 ### Az oldal Home Assistant nélkül
 
-Ha azt szeretnéd, hogy a telefonokon és táblagépeken a Home Assistantba való belépés nélkül is megnyíljon az oldal, az alkalmazás oldalán, a **Konfiguráció** fülön kapcsold be **Az oldal Home Assistant nélkül is** beállítást, és indítsd újra az alkalmazást. Ezután a `http://A-HOME-ASSISTANT-CÍME:8765` címet az otthoni hálózaton bárki megnyithatja. Ehhez az úthoz az alkalmazásban még nem lehet jelszót beállítani, ezért hagyd kikapcsolva, ha nem mindenki vezérelheti a fát, aki a wifidet használja.
+Ha azt szeretnéd, hogy a telefonokon és táblagépeken a Home Assistantba való belépés nélkül is megnyíljon az oldal, az alkalmazás oldalán, a **Konfiguráció** fülön kapcsold be **Az oldal Home Assistant nélkül is** beállítást, és indítsd újra az alkalmazást. Ezután a `http://A-HOME-ASSISTANT-CÍME:8765` címet az otthoni hálózaton bárki megnyithatja. Ha nem mindenki vezérelheti a fát, aki a wifidet használja, a fa oldalán, a **Beállítások → Jelszó** pontban állíts be jelszót. A Home Assistantban ezt senkitől nem kéri.
 
 ### Frissítés, mentés és a fájljaid
 
@@ -63,7 +63,7 @@ Ha azt szeretnéd, hogy a telefonokon és táblagépeken a Home Assistantba val�
 ### Ha valami nem működik
 
 - **Nem találja a füzéreket:** nézd meg fent a [Goveera vonatkozó részt](#govee-füzérek-amelyeket-a-home-assistant-már-vezérel). Más füzért a címével is felvehetsz, a **Valódi füzér felvétele kézzel** alatt.
-- **Akadoznak a fények:** nézd meg a *CPU-használatot* az alkalmazás oldalán. Minden füzér másodpercenként harmincszor kér egy keveset a processzorból. Ha ebből van elég, a fánál lévő wifit ellenőrizd.
+- **Akadoznak a fények:** nézd meg a *CPU-használatot* az alkalmazás oldalán. Minden füzér minden képkockához kér egy keveset a processzorból; kevesebb képkockával (a fa oldalán: **Beállítások → Képkocka másodpercenként**) ez is kevesebb. Ha processzorból van elég, a fánál lévő wifit ellenőrizd.
 - **Frissítés után is a régi oldal látszik:** ha egy ideig senki nem nyúl hozzá, magától újratöltődik. Ha mégsem, zárd be teljesen a telefonon a Home Assistant alkalmazást, és nyisd meg újra.
 - Az alkalmazás oldalán a **Napló** megmutatja, mi történik az egyes füzérekkel. A sorok jelentése a [használati útmutatóban](guide.hu.md#miért-sötét-egy-füzér) van.
 

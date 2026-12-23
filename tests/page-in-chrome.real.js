@@ -386,6 +386,48 @@ const ASKS_FOR_THE_SCREEN = `(async () => {
   return [isAsked, ...['top', 'bottom', 'left'].map(side => styles.getPropertyValue('--safe-' + side))];
 })()`;
 
+/** Types both, presses the button, and resolves to what is said then. */
+const setPassword = (password, again) => `(async () => {
+  const [first, second] = document.querySelectorAll('#toolBox input[type=password]');
+  first.value = ${JSON.stringify(password)};
+  second.value = ${JSON.stringify(again)};
+  document.querySelector('#toolBox form').requestSubmit();
+  const said = document.querySelector('#toolBox [role=status]');
+  for (let i = 0; i < 100 && !said.textContent; i++) await new Promise(done => setTimeout(done, 50));
+  return said.textContent;
+})()`;
+const BUTTONS = `[...document.querySelectorAll('#toolBox button')].map(button => button.textContent)`;
+
+test('a password is set and removed in the settings: who sets it stays in, everybody else is asked', HOW, async () => {
+  const tree = await start('--no-players');
+  await withChrome(
+    async open => {
+      const page = await open('./');
+      await page.wait(PAGE_IS_READY);
+      for (const step of openTool('settings', 'password.title')) await page.run(step);
+      await page.wait(`!!document.querySelector('#toolBox input[type=password]')`);
+      assert.match(await page.run(setPassword('short', 'short')), /At least 8/);
+      assert.match(await page.run(setPassword('long enough', 'long enuogh')), /not the same/);
+      assert.equal((await tree.state()).password, false);
+
+      assert.match(await page.run(setPassword('long enough', 'long enough')), /Saved/);
+      await page.wait(`${BUTTONS}.includes('Remove password')`);
+      assert.equal((await fetch(tree.url + 'api/state')).status, 401, 'another device');
+      assert.equal(await page.run(`fetch('api/state').then(answer => answer.status)`), 200, 'this one');
+
+      const remove = click('#toolBox [data-removes]');
+      await page.run(remove);
+      assert.equal((await fetch(tree.url + 'api/state')).status, 401, 'it asks once more');
+      await page.run(remove);
+      await page.wait(`!${BUTTONS}.includes('Remove password')`);
+      assert.equal((await tree.state()).password, false);
+      await assertNoErrors(page);
+    },
+    { home: tree.url },
+  );
+  await stop(tree.server);
+});
+
 test('in a frame, as in Home Assistant, the page keeps no room for the edges of a phone', HOW, async t => {
   const { url } = await serveFiles(t);
   await withChrome(
@@ -399,4 +441,99 @@ test('in a frame, as in Home Assistant, the page keeps no room for the edges of 
     },
     { home: url },
   );
+});
+
+test('a new group, made with the + above the cards, is the one the cards show afterwards', HOW, async t => {
+  const { url } = await serveFiles(t);
+  await withChrome(
+    async open => {
+      const phone = await open('?demo', PHONE);
+      await phone.wait(PAGE_IS_READY);
+      await phone.run(click('#favourites'));
+      await phone.run(click('#groups .new'));
+      await phone.wait(HAS_FOCUS('#toolBox form.name input'));
+      await phone.run(`{
+        const field = document.querySelector('#toolBox form.name input');
+        field.value = 'Porch lights';
+        field.form.requestSubmit();
+      }`);
+      await phone.wait(`!!document.querySelector('#toolBox .pickable')`);
+      await phone.run(click('#toolBack'));
+      await phone.run(click('#toolBack'));
+      await phone.wait(`document.querySelector('#groups [aria-pressed=true]')?.textContent === 'Porch lights'`);
+      assert.equal(await phone.run(`document.querySelector('#none').textContent.length > 0`), true, 'empty, ready to be filled');
+      await assertNoErrors(phone);
+    },
+    { home: url },
+  );
+});
+
+/** Whether the magnifier stands in the row of the mood buttons: all of them have the same top. */
+const FILTERS_IN_ONE_ROW = `new Set(
+  [...document.querySelectorAll('#moods button, #find')].map(button => Math.round(button.getBoundingClientRect().top)),
+).size === 1`;
+
+test('the magnifier stays in the row of the filters, also in Hungarian and where the side is narrow', HOW, async t => {
+  const { url } = await serveFiles(t);
+  await withChrome(
+    async open => {
+      for (const width of [860, 870, 900, 949]) {
+        const page = await open('?demo', { width, height: 900, language: 'hu' });
+        await page.wait(PAGE_IS_READY);
+        assert.equal(await page.run(FILTERS_IN_ONE_ROW), true, `at ${width} pixels`);
+      }
+    },
+    { home: url },
+  );
+});
+
+test('on a phone the button that stops a video is on the picture, not behind the three dots', HOW, async t => {
+  const { url } = await serveFiles(t);
+  const isOn = place => `document.querySelector('#film').parentElement.matches('${place}')`;
+  await withChrome(
+    async open => {
+      const phone = await open('?demo', PHONE);
+      await phone.wait(PAGE_IS_READY);
+      assert.equal(await phone.run(isOn('#moreMenu')), true, 'before, it waits in the menu');
+      await phone.run(click('#more'));
+      await phone.run(click('#film'));
+      await phone.wait(`document.body.classList.contains('filming')`);
+      await phone.wait(`${isOn('.controls')} && document.querySelector('#film').checkVisibility()`);
+      await phone.run(click('#film'));
+      await phone.wait(`!document.body.classList.contains('filming') && ${isOn('#moreMenu')}`);
+      await assertNoErrors(phone);
+    },
+    { home: url },
+  );
+});
+
+test('on a phone the bar says which tree is controlled, but only if there are several', HOW, async () => {
+  const tree = await start();
+  const inBar = `document.querySelector('#nowInBar small').textContent`;
+  const scrolled = async page => {
+    await page.wait(PAGE_IS_READY);
+    await page.run(`document.scrollingElement.scrollTop = 900`);
+    await page.wait(`document.querySelector('#nowInBar').checkVisibility()`);
+  };
+  await withChrome(
+    async open => {
+      const alone = await open('./', PHONE);
+      await scrolled(alone);
+      assert.equal(await alone.run(inBar), '', 'one tree: nothing to tell apart');
+
+      await tree.post('tree', { name: 'Porch' });
+      const several = await open('./', PHONE);
+      await scrolled(several);
+      assert.equal(await several.run(inBar), 'Tree 1');
+      await several.run(`{
+        const choice = document.querySelector('#trees');
+        choice.value = 'all';
+        choice.dispatchEvent(new Event('change'));
+      }`);
+      await several.wait(`${inBar} === 'All trees'`);
+      await assertNoErrors(several);
+    },
+    { home: tree.url },
+  );
+  await stop(tree.server);
 });

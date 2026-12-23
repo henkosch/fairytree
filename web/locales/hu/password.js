@@ -1,0 +1,21 @@
+/* The password of the page, in Hungarian. */
+export default {
+  title: 'Jelszó',
+  what: 'Jelszó nélkül az otthoni hálózaton bárki megnyithatja ezt az oldalt, és átállíthatja a fényeket. Ha van jelszó, minden eszközön egyszer meg kell adni.',
+  home_assistant: 'A Home Assistantban senkitől nem kéri. Azoknak szól, akik a Home Assistant nélkül nyitják meg az oldalt.',
+  on: 'Az oldalnak van jelszava.',
+  off: 'Az oldalnak nincs jelszava.',
+  new: 'Új jelszó',
+  again: 'Még egyszer ugyanaz',
+  set: 'Jelszó beállítása',
+  change: 'Jelszó módosítása',
+  remove: 'Jelszó törlése',
+  sure: 'Biztosan törlöd?',
+  note: 'Legalább {n} karakter. Olyat válassz, amelyet máshol nem használsz, mert az otthoni hálózaton titkosítás nélkül megy át.',
+  short: 'Legalább {n} karakter kell.',
+  different: 'A kettő nem egyezik.',
+  saved: 'Elmentve. A többi eszközön mostantól az új jelszót kell megadni.',
+  removed: 'A jelszó törölve.',
+  forgotten: 'Ha elfelejted: a fát futtató gépen, a program mappájában ez a parancs törli: node tools/password.js --remove',
+  forgotten_home_assistant: 'Ha elfelejted, nyisd meg a fát a Home Assistantban, és adj meg itt egy másikat.',
+};

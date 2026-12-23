@@ -173,7 +173,8 @@ export function openSurroundings(begun) {
     if (state) lights.show(all ? { ...state, timetable: null } : state);
     treeChooser.draw();
     title.draw();
-    bar.draw(title.where(), { isOnlyHere: !current.isInStep() });
+    pictureAway.followFilm();
+    bar.draw(title.where(), { isOnlyHere: !current.isInStep(), tree: treeChooser.name() });
     chooser.draw();
     // After the cards: the button forward leads to the next one of those that are shown now.
     playing.draw();

@@ -32,7 +32,7 @@ export function liveRequests(of, changed) {
       ask(
         `pictures?from=${from}${made_s === undefined ? '' : `&made=${Math.round(1000 * made_s)}`}`,
         { headers: { 'Content-Type': 'application/octet-stream', 'Live-Token': token }, body: colours },
-        2000,
+        made_s === undefined ? 2000 : 1000, // after so long nobody wants a quick one any more
       ),
     /** Also from a page that is just being closed. */
     stop: token => ask('stop', { ...json({ token }), keepalive: true }, 5000).then(changed, () => {}),
