@@ -63,9 +63,10 @@ function openViewer({ fps, clock, send, gone }) {
   };
 }
 
-/** `current()` is the message for whoever comes new, null if there is none. `changed()` is called when a page has come or
+/** `current()` is the newest message, null if there is none, and `greeting()` the one for a page that comes new, if that
+ * is another one. `changed()` is called when a page has come or
  * gone. */
-export function openMessageStream({ clock, current, changed = () => {} }) {
+export function openMessageStream({ clock, current, greeting = current, changed = () => {} }) {
   const viewers = new Map();             // the answer of each page -> its viewer
   function begin(res, fps) {
     const end = () => {
@@ -77,7 +78,7 @@ export function openMessageStream({ clock, current, changed = () => {} }) {
     viewers.set(res, viewer);
     res.on('close', end);
     changed();
-    const message = current();
+    const message = greeting();
     if (message) viewer.offer(message);
   }
   return {

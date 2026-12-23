@@ -47,6 +47,7 @@ export function openPlayback() {
     pausedAt = null;
     for (const show of [playing, leaving]) if (show?.start !== undefined) show.start += stood;
     if (leaving) leaving.from += stood;
+    for (const covering of coverings) covering.delay(stood);
   }
   /** The next pictures of the show; null if it has none yet. */
   function ofShow() {
@@ -129,12 +130,12 @@ export function openPlayback() {
       if (!playing) return null;
       const now = clock();
       const frame = Math.floor((now - playing.start) * FPS);
-      const isMoving = isFresh || coverings.some(covering => covering.isMoving(now));
+      const isMoving = isFresh || (pausedAt === null && coverings.some(covering => covering.isMoving(now)));
       if (!again && !isMoving && frame === shownFrame) return null;
       shownFrame = frame;
       isFresh = false;
       const isCovered = coverings.length > 0 && coverings.every(covering => covering.covers(now));
-      if (!isCovered) shown = ofShow() ?? shown;
+      if (!isCovered || !shown) shown = ofShow() ?? shown;
       if (!shown) return null;
       return shown.map((leds, s) => coverings[s].over(leds, now));
     },

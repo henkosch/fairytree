@@ -128,3 +128,24 @@ test('pictures can cover what plays: they come in softly, the newest counts, and
   assert.equal(first()[0], 220);
   assert.ok(Math.abs(playback.seconds() - 3) < 0.1);
 });
+
+test('paused, a picture that covers the show stands still, and fades only when it goes on', t => {
+  const { playback, wait, first } = withClock(t);
+  playback.play(plain(100), {}, {});
+  playback.cover(new Uint8Array(3 * SIZES.reduce((sum, count) => sum + count, 0)).fill(200));
+  wait(3);
+  assert.equal(first()[0], 200);
+  playback.pause(true);
+  playback.uncover({ rest_s: 0, fade_s: 1 });
+  playback.next({ again: true });
+  for (let i = 0; i < 5; i++) {
+    wait(1);
+    assert.equal(playback.next({ again: false }), null, 'nothing is drawn');
+  }
+  assert.equal(first()[0], 200);
+  playback.pause(false);
+  wait(0.5);
+  assert.equal(Math.round(first()[0]), 150, 'halfway to the show');
+  wait(0.6);
+  assert.equal(first()[0], 100);
+});
