@@ -51,8 +51,8 @@ lights
 | where the LEDs are, sample trees | `web/trees/` | [layout.md](contracts/layout.md) |
 | another kind of lights | `drivers/` | [driver.md](contracts/driver.md), guide: [drivers.md](drivers.md) |
 | pace, fades, lights that are gone | `player/player.js`, `player/mixer.js`, `server/keeper.js` | [player.md](contracts/player.md) |
-| the strings of a tree, where their LEDs are, how it looks | `server/setup.js`, `server/strings.js`, `server/places.js`, `server/decoration.js` | [http.md](contracts/http.md), [layout.md](contracts/layout.md) |
-| what somebody chooses, and what comes after it by itself | `server/choosing.js`, `server/program.js`, `server/timetable.js` | [player.md](contracts/player.md) |
+| the strings of a tree, where their LEDs are, how it looks | `server/setup.js`, `server/strings.js`, `server/points.js`, `server/decoration.js` | [http.md](contracts/http.md), [layout.md](contracts/layout.md) |
+| what somebody chooses, and what comes after it by itself | `server/choosing.js`, `server/program.js`; its parts: `timetable.js`, `turns.js`, `playable.js`, `night.js`, `trusted-clock.js` | [player.md](contracts/player.md) |
 | several trees, and what they share | `server/home.js`, `server/own-shows.js`, `server/in-step.js`; one tree: `server/tree.js` | [player.md](contracts/player.md#several-trees) |
 | a request, the state | `server/api.js`, `server/http.js`, `web/app/connection.js` | [http.md](contracts/http.md) |
 | who may ask, and what is public without a password | `server/guard.js`, `server/requests.js`, `server/sign-in.js` | [security.md](security.md) |

@@ -20,7 +20,7 @@ import naturalTree from '../web/trees/natural.js';
 import { PIECE } from './guard.js';
 import { Refused, takesBytes } from './http.js';
 import { log } from '../common/log.js';
-import { sameLights } from './places.js';
+import { sameLights } from './points.js';
 import { FIRST } from './show.js';
 
 const MOST_VIDEOS = 12;

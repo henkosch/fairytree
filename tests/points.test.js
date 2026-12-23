@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { carryOver, layoutFor } from '../server/places.js';
+import { carryOver, layoutFor } from '../server/points.js';
 
 const string = (n, leds = 200) => ({ driver: 'govee', address: `192.0.2.${n}`, id: `id-${n}`, leds });
 const points = (n, leds = 200) => Array.from({ length: leds }, (_, i) => [n + Math.cos(i), Math.sin(i), i / 5]);

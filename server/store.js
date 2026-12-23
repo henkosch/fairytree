@@ -146,3 +146,11 @@ export function openStore(folder, together = openTogether(folder)) {
     inside: name => openStore(path.join(folder, name), together),
   };
 }
+/** For what may not stop the tree, whatever is wrong with the disk: that it was not saved is only told. */
+export function tryWrite(store, name, value) {
+  try {
+    store.write(name, value);
+  } catch (e) {
+    log(`${name}.json not saved:`, e.message);
+  }
+}

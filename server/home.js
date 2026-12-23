@@ -9,7 +9,7 @@ import { hide, log } from '../common/log.js';
 import { openFlashingRule } from './lights.js';
 import { aCopyOn, theEffects } from './measuring.js';
 import { openOwnShows } from './own-shows.js';
-import { sameLights } from './places.js';
+import { sameLights } from './points.js';
 import { openStrings } from './strings.js';
 import { openTree } from './tree.js';
 import { FIRST_TREE, MOST_TREES, openTreeList } from './tree-list.js';

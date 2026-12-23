@@ -7,7 +7,7 @@ import { now, sleep } from '../common/clock.js';
 import naturalTree from '../web/trees/natural.js';
 import { Refused } from './http.js';
 import { log } from '../common/log.js';
-import { carryOver, ledsOf } from './places.js';
+import { carryOver, ledsOf } from './points.js';
 
 const MOST_STRINGS = 50, MOST_LEDS = 2000, MOST_LEDS_TOGETHER = 5000;
 const SEARCH_MS = 3000, ASK_MS = 1500, BLINK_S = 4;

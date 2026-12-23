@@ -8,7 +8,7 @@
  */
 import { createHash } from 'node:crypto';
 import { tidyLook } from '../web/trees/look.js';
-import { carryOver, sameLights } from './places.js';
+import { carryOver, sameLights } from './points.js';
 
 const hashOf = layout => createHash('sha256').update(JSON.stringify(layout)).digest('hex').slice(0, 8);
 
