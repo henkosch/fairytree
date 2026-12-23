@@ -1,6 +1,6 @@
 /* Without the picture. On a phone it scrolls away with what is below it, and only its
- * bar stays. Where one works on the picture itself it stays, but takes less room
- * (.keeps-picture, shell/side.js). Somebody who does not want it at all puts it away,
+ * bar stays. Where one works on what it shows, and has no real tree to look at,
+ * it stays, but takes less room (.keeps-picture, shell/side.js). Somebody who does not want it at all puts it away,
  * everywhere (shell/picture-away.js). --stage and --bar are the heights of the picture with
  * everything on it, and of its bar. */
 body {
@@ -8,11 +8,11 @@ body {
 }
 /* A phone held upright, or a narrow window: everything that wide.css does not count as wide. */
 @media (max-width: 859px) and (orientation: portrait), (max-width: 859px) and (min-height: 501px) {
-  body:not(.keeps-picture, .sheeted, .filming, .full) .stage,
+  body:not(.keeps-picture, .sheeted, .filming, .full, .pulled) .stage,
   .no-picture:not(.sheeted) .stage {
     top: calc(var(--just-bar) - var(--stage, 45svh));
   }
-  body:not(.keeps-picture) {
+  body:not(.keeps-picture, .pulled) {
     --pinned: var(--just-bar);
   }
   /* Also a short page is long enough for it. */
@@ -34,6 +34,33 @@ body {
 }
 .no-picture {
   --pinned: var(--just-bar);
+}
+
+/* Pulled out over what one is reading, and put back again: a button in the bar, while the picture has scrolled away
+ * or is pulled out (shell/picture-away.js). */
+#pull {
+  display: none;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  min-height: 44px;
+  color: var(--gold);
+}
+:is(.passed, .pulled):not(.no-picture) #pull {
+  display: grid;
+}
+
+@media (max-width: 350px) {
+  .pulled .bar .wide {
+    padding: 0 11px;
+  }
+  .pulled .bar .wide span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
 }
 
 /* The name of what plays, in the bar while the one on the picture is out of sight. */

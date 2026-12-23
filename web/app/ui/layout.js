@@ -11,3 +11,5 @@ export const watchSmall = tell => small.addEventListener('change', tell);
 export const sideScrolls = () => getComputedStyle(byId('side')).overflowY === 'auto';
 /** What scrolls when somebody scrolls beside the tree. */
 export const scroller = () => (sideScrolls() ? byId('side') : document.scrollingElement);
+/** How far one scrolls until the picture is gone, on a phone; 0 where it stays (css/away.css). */
+export const pictureHeight = () => Math.max(0, -parseFloat(getComputedStyle(byId('stage')).top) || 0);

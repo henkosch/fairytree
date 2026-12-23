@@ -4,7 +4,7 @@
  */
 import { memory } from '../data/storage.js';
 import { byId, turnInto } from '../ui/dom.js';
-import { scroller, sideScrolls } from '../ui/layout.js';
+import { pictureHeight, scroller, sideScrolls, watchSmall } from '../ui/layout.js';
 import { openPictureMenu } from './picture-menu.js';
 
 /** `covers(height)` is called when another part of the page is covered by what stays at the top: the bar. */
@@ -45,6 +45,21 @@ export function openPictureAway({ filming, covers }) {
     if (isWanted && !body.classList.contains('keeps-picture')) box.scrollTop = 0;
     else box.scrollTop += byId('side').getBoundingClientRect().top - from;
   };
+  // ------------------------------------------------- pulled out on a phone, where it has scrolled away
+  const isPulled = () => body.classList.contains('pulled');
+  function pull(isOut) {
+    body.classList.toggle('pulled', isOut);
+    if (isOut) turnInto(byId('pull'), 'eye-off', 'ui.picture_hide');
+    else turnInto(byId('pull'), 'fir', 'ui.picture_show');
+  }
+  /** Over what somebody is reading, which stays where it is; and away again, also at the top of the page. */
+  byId('pull').onclick = () => {
+    pull(!isPulled());
+    const box = scroller();
+    if (!isPulled()) box.scrollTop = Math.max(box.scrollTop, pictureHeight());
+  };
+  watchSmall(() => pull(false));
+
   const sizes = new ResizeObserver(measure);
   sizes.observe(stage);
   sizes.observe(bar);

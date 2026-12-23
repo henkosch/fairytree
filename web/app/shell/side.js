@@ -3,7 +3,7 @@
  */
 import { byId } from '../ui/dom.js';
 import { need, t } from '../ui/i18n.js';
-import { scroller } from '../ui/layout.js';
+import { pictureHeight, scroller } from '../ui/layout.js';
 import * as panels from '../panels/index.js';
 import { isInside, toolOf } from './trail.js';
 
@@ -41,8 +41,6 @@ export function openSide({ realTree, cards, openPanel, leaving, arriving }) {
     byId('toolBox').replaceChildren(box);
     tool = { id, module, close: openPanel(module, box, how) };
   }
-  /** How far one scrolls until the picture is gone; 0 where it stays. */
-  const pictureHeight = () => Math.max(0, -parseFloat(getComputedStyle(byId('stage')).top) || 0);
   const focusTitle = () => byId('toolTitle').focus({ preventScroll: true });
   /** What had the focus is gone. */
   function focusPlaces() {
@@ -86,9 +84,11 @@ export function openSide({ realTree, cards, openPanel, leaving, arriving }) {
       const { body } = document;
       const wasPassed = body.classList.contains('passed');
       body.classList.toggle('writing', !!module?.wide);
-      body.classList.toggle('keeps-picture', !!module?.keepsPicture);
+      // Whoever has a real tree looks at that.
+      body.classList.toggle('keeps-picture', !!module?.keepsPicture && !realTree.connection.can.tree);
+      // Once the picture is gone it stays so from place to place.
       const from = wasPassed ? pictureHeight() : 0;
-      scroller().scrollTop = again || !module ? (scrolled[id] ?? from) : from;
+      scroller().scrollTop = Math.max(again || !module ? (scrolled[id] ?? 0) : 0, from);
     },
     /** Whether every layer has its own colours and its own speed there, so there is nothing more to tune. */
     showsLayers: () => tool?.id === 'lab' && !!byId('toolBox').querySelector('.layers'),

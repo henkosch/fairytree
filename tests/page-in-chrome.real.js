@@ -226,6 +226,51 @@ test('the picture scrolls away everywhere on a phone, and who puts it away does 
   );
 });
 
+test('who has a real tree looks at that: then the picture scrolls away in the effect lab, too', HOW, async () => {
+  const tree = await start();
+  await withChrome(
+    async open => {
+      const phone = await open('./', { ...PHONE, before: answerInstead({}, HAS_LIGHTS) });
+      await phone.wait(PAGE_IS_READY);
+      for (const step of openTool('mine', 'mine.by_layers')) await phone.run(step);
+      await phone.wait(`!!document.querySelector('#toolBox .labtop')`);
+      await phone.run(`document.scrollingElement.scrollTop = 900`);
+      await phone.wait(`${HEIGHT_OF_PICTURE} === 0`);
+    },
+    { home: tree.url },
+  );
+  await stop(tree.server);
+});
+
+test('a button in the bar pulls the picture out over what one is reading, and puts it back', HOW, async t => {
+  const { url } = await serveFiles(t);
+  await withChrome(
+    async open => {
+      const phone = await open('?demo', PHONE);
+      await phone.wait(PAGE_IS_READY);
+      const pull = click('#pull');
+      const isThere = `document.querySelector('#pull').checkVisibility()`;
+      const scrolled = `document.scrollingElement.scrollTop`;
+      assert.equal(await phone.run(isThere), false, 'there is nothing to pull out');
+      await phone.run(`${scrolled} = 900`);
+      await phone.wait(`${HEIGHT_OF_PICTURE} === 0 && ${isThere}`);
+      await phone.run(pull);
+      await phone.wait(`${HEIGHT_OF_PICTURE} > 200`);
+      assert.equal(await phone.run(scrolled), 900, 'the cards stay where they are');
+      assert.equal(await phone.run(isThere), true);
+
+      await phone.run(openPlace('settings'));
+      await phone.wait(`!!document.querySelector('#toolBox .rows') && ${HEIGHT_OF_PICTURE} > 200`);
+      const isCovered = `document.querySelector('#toolTitle').getBoundingClientRect().top < ${HEIGHT_OF_PICTURE}`;
+      assert.equal(await phone.run(isCovered), false, 'one sees where one is');
+      await phone.run(pull);
+      await phone.wait(`${HEIGHT_OF_PICTURE} === 0`);
+      await assertNoErrors(phone);
+    },
+    { home: url },
+  );
+});
+
 test('on a phone the lights can be switched and dimmed from the bar, wherever one is', HOW, async t => {
   const { url } = await serveFiles(t);
   const isSeen = selector => `document.querySelector('${selector}').checkVisibility()`;
