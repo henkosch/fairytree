@@ -35,7 +35,7 @@ function mistAt(place, time, { pine, mist, drift_s, seed }) {
   return shade(colour, thick);
 }
 
-const BERRY_SIZE = Math.sqrt(0.6), BERRY_REACH = 3;          // small: one bulb, and a little of its neighbours
+const BERRY_SIZE = 0.77, BERRY_REACH = 3;                    // small: one bulb, and a little of its neighbours
 /** A berry glows up at one LED and goes out; the next time it hangs somewhere else. */
 function paintBerry(picture, places, number, time, { berries, berry_s, berry, seed }) {
   const { round, share } = cycle(time / berry_s + number / berries, 1);          // evenly one after the other

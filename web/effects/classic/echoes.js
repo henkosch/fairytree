@@ -72,7 +72,7 @@ function notes(time, { tempo, beat_s, colour_1, colour_2, colour_3, colour_4 }) 
 /** A note so many seconds after it was struck: at which `bulb` it rings, how `loud`
  * that still is, and the two waves that it sends out. */
 function noteAt(number, age, colour) {
-  const loud = Math.min(1, 5 * age) * decay(age, 1 / 1.65), waves = [waveAt(age, 1), waveAt(age - 0.55, 0.52)];
+  const loud = Math.min(1, 5 * age) * decay(age, 0.6), waves = [waveAt(age, 1), waveAt(age - 0.55, 0.52)];
   return { bulb: pick(MELODY, number), colour, loud, waves: waves.filter(({ share }) => share > 0 && share < 1) };
 }
 const WAVE_S = 3.7;                   // so long a wave lives
