@@ -100,7 +100,7 @@ A file in `web/app/panels/` that exports `title` (a text key) and `open(box, { c
 - A panel that exports `wide` gets more room. A panel is closed when another place is lit, and opened with `again` when somebody comes back: what they were doing has to outlive it.
 - `web/app/ui/dom.js` has the buttons, sliders and switches. A button answers the mouse by itself; one that is only text or a picture is `bare`.
 - The styles are in `web/app/css/`, read in the order in which `web/index.html` names them: a later file may change what an earlier one says. A large panel has its own beside it, which is there only while the panel is open (`addStyles`).
-- A panel draws itself anew with `refill(box, ...children)` (`web/app/ui/refill.js`) whenever something has changed: what has the focus keeps it, selected text stays selected, and what somebody has opened stays open. Where the order or the name of a control may change, `keyed(key, control)` says which one it is.
+- A panel draws itself anew with `refill(box, () => children)` (`web/app/ui/refill.js`) whenever something has changed: what has the focus keeps it, selected text stays selected, and what somebody has opened stays open. Where the order or the name of a control may change, `keyed(key, control)` says which one it is.
 - A panel is `web/app/panels/<name>/<name>.js`; what it is put together from is beside it. In each large one there is one file that knows what is worked on and nothing of buttons: `lab/work.js`, `setup/answers.js`, `code/writing.js`.
 
 ## Back and forward

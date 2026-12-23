@@ -91,22 +91,20 @@ export function open(box, { connection, page, t, again }) {
       const children = beginning({ state: { ...page.state(), tree }, add, aside, begin });
       return box.replaceChildren(...children.filter(Boolean), trouble);
     }
-    const rows = slots.map(slot =>
+    const rowOf = slot =>
       slotRow(slot, {
         groups: groups(),
         isNow: on && slot.id === now,
         onclick: () => edit(structuredClone(slot)),
-      }),
-    );
-    refill(
-      box,
+      });
+    refill(box, () => [
       toggle(t('timetable.on'), on, wanted => send({ on: wanted })),
       hasNoTime ? el('p', { className: 'note' }, t('lights.no_time')) : null,
-      el('div', { className: on ? 'rows' : 'rows asleep' }, ...rows),
+      el('div', { className: on ? 'rows' : 'rows asleep' }, ...slots.map(rowOf)),
       aside,
       add,
       trouble,
-    );
+    ]);
   }
   function draw() {
     if (!table()) return;

@@ -75,25 +75,20 @@ export function open(box, { connection, page, t }) {
       row(button(t('tuning.to_lab'), () => page.going.open('lab', { playing: true }), 'plain main')),
     ];
   }
-  function draw() {
-    if (show.id === null) return refill(box, el('p', { className: 'note' }, titleOf(null)));
+  const draw = () => refill(box, parts);
+  function parts() {
+    if (show.id === null) return [el('p', { className: 'note' }, titleOf(null))];
     const own = show.effect.defaults;
     const heading = el('p', { className: 'playing' }, show.name || titleOf(show.id));
-    if (own.recipe) return refill(box, heading, oldChanges(), ...inLayers());
+    if (own.recipe) return [heading, oldChanges(), ...inLayers()];
     offered = '';
     keepBar();
     const now = settings(show);
     const all = controls({ own, now, set: setAll });
     const old = oldChanges();
     const dice = shuffle({ own, set: seeds => setAll({ ...settings(show), ...seeds }) });
-    refill(
-      box,
-      heading,
-      row(bar, reset, dice),
-      old,
-      ...(all.length || old ? all : [note('tuning.nothing')]),
-      asProgram(),
-    );
+    const settable = all.length || old ? all : [note('tuning.nothing')];
+    return [heading, row(bar, reset, dice), old, ...settable, asProgram()];
   }
   draw();
   // Another effect may start (the tree's favourites take turns), or somebody

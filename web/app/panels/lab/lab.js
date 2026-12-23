@@ -119,13 +119,16 @@ export function open(box, { connection, page, t, again, wish }) {
   function drawBar() {
     hasChanges = !!work.now.recipe && work.isChanged();
     if (!work.now.recipe) return bar.replaceChildren();
+    refill(bar, barButtons);
+  }
+  function barButtons() {
     const back = keyed('undo', iconButton('undo', t('lab.undo'), undo, { disabled: !work.canUndo }));
     const forth = keyed('redo', iconButton('redo', t('lab.redo'), redo, { disabled: !work.canRedo }));
     const isSurprise = work.now.fresh === 'chance';
     const another = isSurprise ? keyed('surprise', iconButton('dice', t('lab.surprise'), beginnings.surpriseMe)) : null;
     const save = keyed('save', button(t('lab.save'), keeping.save, 'plain main'));
     save.disabled = !hasChanges;
-    refill(bar, back, forth, another, el('span', { className: 'space' }), save);
+    return [back, forth, another, el('span', { className: 'space' }), save];
   }
   /** Something else plays: back to the work, or on with what plays, if that is made of layers, too. */
   function away() {
@@ -194,7 +197,7 @@ export function open(box, { connection, page, t, again, wish }) {
   function draw(key) {
     wrong.replaceChildren();
     drawBar();
-    refill(body, ...(work.now.recipe ? parts() : beginnings.draw()));
+    refill(body, () => (work.now.recipe ? parts() : beginnings.draw()));
     if (key) focusOn(box, key, { preventScroll: key !== 'name' });
   }
 

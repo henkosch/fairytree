@@ -145,7 +145,7 @@ export function open(box, { page, t }) {
     JSON.stringify([ownEffects().map(one => [keyOf(one), one.name, one.unsaved]), page.show.now().id]);
   function draw() {
     listed = known();
-    page.own.drawList(() => refill(list, ...parts()));
+    page.own.drawList(() => refill(list, parts));
   }
   /** Not while somebody is being asked something. */
   function follow() {

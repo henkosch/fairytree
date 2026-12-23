@@ -90,14 +90,12 @@ export function onTree({ connection, page, t, seconds }) {
     const name = trees ? t('code.on_tree_named', { name: treeName(trees, tree) }) : t('code.on_tree');
     if (drawn === name + !!running) return;
     drawn = name + !!running;
-    refill(
-      box,
-      toggle(name, !!running, on => {
-        stop();
-        if (on) start();
-        heard();
-      }),
-    );
+    function switchTo(on) {
+      stop();
+      if (on) start();
+      heard();
+    }
+    refill(box, () => [toggle(name, !!running, switchTo)]);
   }
   async function start() {
     addEventListener('pagehide', leave);

@@ -12,13 +12,26 @@ class Element {
     return this.tag.toUpperCase();
   }
   append(...more) {
-    this.children.push(...more);
-    for (const one of more) if (typeof one === 'object') one.parentNode = this;
+    for (const one of more) {
+      if (typeof one === 'object') one.leave();
+      this.children.push(one);
+      if (typeof one === 'object') one.parentNode = this;
+    }
+    // A choice begins with the first of its options.
+    if (this.tag === 'select') this.value ??= this.children[0]?.value;
+  }
+  /** Out of where it is. What has the focus loses it, as in a browser. */
+  leave() {
+    const { activeElement } = globalThis.document;
+    if (this.parentNode && activeElement && this.contains(activeElement)) globalThis.document.activeElement = null;
+    if (this.parentNode) this.parentNode.children = this.parentNode.children.filter(one => one !== this);
+    this.parentNode = null;
   }
   contains(other) {
     return this.all().includes(other);
   }
   replaceChildren(...more) {
+    for (const one of [...this.children]) if (typeof one === 'object') one.leave();
     this.children = [];
     this.append(...more);
   }
@@ -28,7 +41,13 @@ class Element {
     other.parentNode = this.parentNode;
   }
   matches(tags) {
-    return tags.split(/,\s*/).includes(this.tag);
+    return tags.split(/,\s*/).some(one => this.is(one));
+  }
+  /** A selector of one tag, or of one `data-` attribute with or without a value. */
+  is(selector) {
+    const [, name, value] = /^\[data-([\w-]+)(?:="(.*)")?\]$/.exec(selector) ?? [];
+    if (!name) return selector === this.tag;
+    return value === undefined ? name in this.dataset : this.dataset[name] === value;
   }
   closest(tags) {
     return this.matches(tags) ? this : (this.parentNode?.closest(tags) ?? null);
@@ -43,6 +62,9 @@ class Element {
     globalThis.document.activeElement = this;
   }
   select() {}
+  setSelectionRange(...range) {
+    this.selection = range;
+  }
   set textContent(text) {
     this.own = text;
     this.children = [];
@@ -64,6 +86,7 @@ class Element {
 export const element = tag => new Element(tag);
 export function fakePage() {
   globalThis.document = { createElement: element, documentElement: { lang: 'en' }, activeElement: null };
+  globalThis.CSS ??= { escape: text => text };
   globalThis.localStorage ??= { getItem: () => null, setItem() {} };
 }
 /** The button that says this. */

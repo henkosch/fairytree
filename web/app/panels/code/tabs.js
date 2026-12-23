@@ -19,7 +19,7 @@ export function openTabs(first) {
   function draw() {
     if (!pages) return;
     for (const button of buttons) button.setAttribute('aria-pressed', button.value === open);
-    refill(panel, ...pages[open].draw());
+    refill(panel, () => pages[open].draw());
   }
   function show(name) {
     open = name;

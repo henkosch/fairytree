@@ -43,13 +43,15 @@ function keepOpen(box) {
   };
 }
 
-/** Puts these children into the box, in place of those that are there. One that is null is left out. */
-export function refill(box, ...children) {
+/** Draws the box anew: `build()` returns the children, in place of those that are there; one that is null is left
+ * out. It is a function because a panel may use elements of before again: already putting one of them somewhere
+ * else takes the focus away, so what is used has to be known before anything is built. */
+export function refill(box, build) {
   const active = box.contains(document.activeElement) ? document.activeElement : null;
   const again = active && findAgain(active, box);
   const openAgain = keepOpen(box);
   const selection = active?.type === 'text' ? [active.selectionStart, active.selectionEnd] : null;
-  box.replaceChildren(...children.filter(child => child !== null));
+  box.replaceChildren(...build().filter(child => child !== null));
   openAgain();
   const control = again?.();
   if (!control) return;

@@ -75,35 +75,37 @@ export function open(box, { connection, page, t }) {
     page.going.toSample(one);
   }
 
-  function draw() {
-    if (!layout || closed) return;
-    const wide = canWiden(layout);
-    const scrolled = box.querySelector('.shapes')?.scrollLeft;
-    const row = sampleRow({ place: 'look ', chosen: null, choose: (_, treeChoice) => set(copyOf(treeChoice).look) }, t);
-    const from = el(
+  /** The samples: it can take over how one of them looks. */
+  function likeASample() {
+    const choose = (key, treeChoice) => set(copyOf(treeChoice).look);
+    return el(
       'details',
       {},
       el('summary', {}, t('look.take')),
       el('p', { className: 'note' }, t('look.take_note')),
-      row,
+      sampleRow({ place: 'look ', chosen: null, choose }, t),
     );
-    refill(
-      box,
+  }
+  function draw() {
+    if (!layout || closed) return;
+    const wide = canWiden(layout);
+    const scrolled = box.querySelector('.shapes')?.scrollLeft;
+    refill(box, () => [
       el('p', { className: 'lead' }, t('look.what')),
       ...firFields(look, set, t),
       heightField(look.height, height => move({ height }), t),
-      ...(wide ? [widthField(look.width, width => move({ width }), t)] : []),
+      wide ? widthField(look.width, width => move({ width }), t) : null,
       el('p', { className: 'note' }, t(wide ? 'look.width_note' : 'look.measured')),
       status,
-      from,
+      likeASample(),
       el(
         'section',
         {},
         el('p', { className: 'note' }, t(wide ? 'look.sample_note' : 'look.sample_measured')),
         el('div', { className: 'row' }, button(t('look.make_sample'), makeSample)),
       ),
-    );
-    if (scrolled) row.scrollLeft = scrolled;
+    ]);
+    if (scrolled) box.querySelector('.shapes').scrollLeft = scrolled;
   }
   box.onchange = e => {
     if (e.target.type === 'range') set({});

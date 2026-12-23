@@ -119,15 +119,14 @@ export function open(box, { connection, view, page, t }) {
     const hasStrings = strings.length > 0;
     const isNew = !had && !page.state()?.look;
     if (trees()) treeField ??= makeTreeField();
-    refill(
-      box,
+    refill(box, () => [
       treeField,
       section('setup.lights', troubleAt('top'), ...lights.draw()),
       hasStrings && isNew ? winding.drawSamples() : null,
       hasStrings ? wound() : null,
       troubleAt('end'),
       hasStrings || had ? end() : null,
-    );
+    ]);
   }
 
   // -------------------------------------------------------------------- saving it

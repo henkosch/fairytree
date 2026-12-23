@@ -49,7 +49,8 @@ export function createLights(box, { act, t }) {
     const back = timetable.by_hand ? button(t('lights.back'), act.follow) : null;
     return [el('div', { className: 'plan' }, el('p', {}, sentence(timetable, groups)), back)];
   }
-  function draw() {
+  const draw = () => refill(box, () => [powerButton(), brightness(), ...plan(state)]);
+  function powerButton() {
     const on = state.show.id !== null || !!state.live;
     const power = el('button', { type: 'button', className: 'power', onclick: () => act.lights({ on: !on }) });
     power.innerHTML = '<svg aria-hidden="true"><use href="#i-power"/></svg>';
@@ -57,17 +58,13 @@ export function createLights(box, { act, t }) {
     power.setAttribute('role', 'switch');
     power.setAttribute('aria-checked', on);
     power.setAttribute('aria-label', t('lights.switch'));
-    const bright = slider(
-      t('lights.brightness'),
-      { min: 5, max: 100, step: 5 },
-      state.brightness,
-      percent,
-      brightness => {
-        dragged = performance.now();
-        act.lights({ brightness });
-      },
-    );
-    refill(box, power, bright, ...plan(state));
+    return power;
+  }
+  function brightness() {
+    return slider(t('lights.brightness'), { min: 5, max: 100, step: 5 }, state.brightness, percent, wanted => {
+      dragged = performance.now();
+      act.lights({ brightness: wanted });
+    });
   }
   return {
     /** Somebody has just moved the slider: what the server says is older. */

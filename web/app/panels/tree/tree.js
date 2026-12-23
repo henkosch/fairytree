@@ -154,17 +154,16 @@ export function open(box, { connection, view, page, t }) {
     if (!box.isConnected || thisTime !== latest) return;
     shown = whatIsThere();
     shownId = now.id;
-    const trees = treeRow({ now, realLayout, state: page.state(), choose, makeNew: () => makeNew() });
-    trees.onscroll = () => {
-      pushedTo = trees.scrollLeft;
-    };
-    refill(
-      box,
-      trees,
+    refill(box, () => [
+      treeRow({ now, realLayout, state: page.state(), choose, makeNew: () => makeNew() }),
       unkept ? line(t('tree.not_kept')) : null,
       said ? line(said) : null,
       moreOf(now, now.tree === null && !!realLayout),
-    );
+    ]);
+    const trees = box.querySelector('.shapes');
+    trees.onscroll = () => {
+      pushedTo = trees.scrollLeft;
+    };
     // The chosen one in sight; after that the row stays where it was pushed to.
     const chosen = trees.querySelector('[aria-pressed=true]');
     trees.scrollLeft = pushedTo ?? chosen.offsetLeft - (trees.clientWidth - chosen.offsetWidth) / 2;
