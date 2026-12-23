@@ -13,9 +13,8 @@ import { EFFECTS } from '../effects/index.js';
 import { READY, STARTER, ownRecipe } from './recipes.js';
 import { tidy } from './settings.js';
 
-/** Patterns for measuring the tree: they can be played, but nobody chooses them for their looks. */
-const MEASURING = ['levels', 'space', 'scan', 'calibrate'];
-export const isMeasuring = id => MEASURING.includes(id);
+/** Whether it is one of our patterns that measure the tree: they can be played, but nobody chooses them for their looks. */
+export const isMeasuring = id => !!builtIn(id)?.measuring;
 
 /** What a new visitor sees, and a tree that was never told what to play. It does not flash. */
 export const FIRST = 'blades';
@@ -32,7 +31,10 @@ const SHOWCASE = [
   'candy_wave', 'smoke_puff', 'pine_mist', 'aurora_sparkle_3d', 'glitter', 'dragon', 'embers', 'lullaby', 'deep_sea', 'r-owl_light', 'moon_wood',
 ];
 const FLAT = ['candles', 'aurora', 'echoes', 'snow', 'fireflies', 'candy_waltz', 'starforge', 'golden_comets', 'aurora_sparkle', 'aurora_stardust'];
-const placeOf = ({ id }) => (SHOWCASE.includes(id) ? SHOWCASE.indexOf(id) : FLAT.includes(id) ? 1000 + FLAT.indexOf(id) : 500);
+function placeOf({ id }) {
+  if (SHOWCASE.includes(id)) return SHOWCASE.indexOf(id);
+  return FLAT.includes(id) ? 1000 + FLAT.indexOf(id) : 500;
+}
 const OURS = [...EFFECTS, ...READY].sort((a, b) => placeOf(a) - placeOf(b));
 const played = id => builtIn(id) ?? own.effects?.find(e => e.id === id)?.effect;
 const builtIn = id => OURS.find(e => e.id === id) || (id === STARTER.id ? STARTER : undefined);
@@ -53,7 +55,9 @@ const OWN = {
 let own = {};
 /** The lists of own shows, by kind: { profiles: [...] }, and `marks`: the ids of
  * those of ours that flash on this tree only. Other things in it do not matter. */
-export function setOwn(lists) { own = lists; }
+export function setOwn(lists) {
+  own = lists;
+}
 /** Those that can be played. */
 const ownShows = () => Object.keys(OWN).flatMap(kind => (own[kind] || []).map(OWN[kind])).filter(Boolean);
 
@@ -67,7 +71,7 @@ const ownShows = () => Object.keys(OWN).flatMap(kind => (own[kind] || []).map(OW
  *   measured false for an own one that nobody has measured yet: then `flashes` is a guess */
 export function find(id) {
   const effect = builtIn(id);
-  if (effect) return { id, effect, params: {}, flashes: marked(effect), measured: true, ...(isMeasuring(id) && { measuring: true }) };
+  if (effect) return { id, effect, params: {}, flashes: marked(effect), measured: true, ...(effect.measuring && { measuring: true }) };
   const kind = Object.keys(OWN).find(k => own[k]?.some(x => x.id === id));
   return kind ? OWN[kind](own[kind].find(x => x.id === id)) : null;
 }
@@ -77,6 +81,6 @@ export const settingsOf = ({ effect, params }) => ({ ...effect.defaults, ...para
 /** Everything to choose from, in the order the page shows it: first what somebody
  * made, the newest before the others, then ours, each with its profiles after it. */
 export function shows() {
-  const mine = ownShows(), ours = OURS.filter(e => !isMeasuring(e.id));
+  const mine = ownShows(), ours = OURS.filter(e => !e.measuring);
   return [...mine.filter(s => !OURS.includes(s.effect)).reverse(), ...ours.flatMap(e => [find(e.id), ...mine.filter(s => s.effect === e)])];
 }

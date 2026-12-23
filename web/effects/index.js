@@ -1,10 +1,10 @@
 /* All effects, by family. The order of the cards is in web/shared/catalogue.js. A new effect is a file in one
  * of the folders and a line here.
  *
- * Every effect: { id, mood, defaults, colors, forString }. colors(t, p) takes
- * the seconds since the effect started and its parameters, and returns one
- * [r, g, b], 0..255, for every LED of string p.string. forString(p, n), if
- * given, makes the parameters of string n. More in docs/contracts/effects.md.
+ * Every effect: { id, mood, defaults, colors, forString }. colors(time, settings)
+ * takes the seconds since the effect started and its settings, and returns one
+ * [r, g, b], 0..255, for every LED of string settings.string. forString(settings,
+ * number), if given, makes the settings of that string. More in docs/contracts/effects.md.
  */
 // Quiet background lights
 import moonCandle from './calm/moon_candle.js';
@@ -66,10 +66,10 @@ import galaxy from './shapes/galaxy.js';
 import orbits from './shapes/orbits.js';
 import cometsImpact from './shapes/comets_impact.js';
 // Patterns for measuring the tree and the LEDs
-import levels from './tools/levels.js';
-import space from './tools/space.js';
-import scan from './tools/scan.js';
-import calibrate from './tools/calibrate.js';
+import levels from './measuring/levels.js';
+import space from './measuring/space.js';
+import scan from './measuring/scan.js';
+import calibrate from './measuring/calibrate.js';
 
 export const EFFECTS = [
   // calm
@@ -86,6 +86,6 @@ export const EFFECTS = [
   fairy, glitter, flask, sparkler, smoke, fireworks,
   // shapes
   rings, blades, planes, galaxy, orbits, cometsImpact,
-  // tools
+  // measuring
   levels, space, scan, calibrate,
 ].flat();
