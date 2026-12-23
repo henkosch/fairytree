@@ -68,7 +68,7 @@ Only a hash of the password is kept. But on the way from the browser it travels 
 
 ## As an app of Home Assistant
 
-Then the page is opened in Home Assistant, by people who have signed in, and nobody else reaches it. A password of its own is not asked for on that way. If the app's setting *The page also without Home Assistant* is on, everybody on your network can use port 8765 as well, and what this page says about that counts there. So set a password under **Settings → Password**. The page in Home Assistant is never locked by it: there you can always change or remove it. The commands on this page cannot be used in the app, and are not needed.
+Then the page is opened in Home Assistant, by people who have signed in, and nobody else reaches it. The app shares the network of the computer, because it has to find the lights; so other apps that do the same could ask it. They are told only that the program is running, and everything else is refused. A password of its own is not asked for on that way. If the app's setting *The page also without Home Assistant* is on, everybody on your network can use port 8765 as well, and what this page says about that counts there. So set a password under **Settings → Password**. The page in Home Assistant is never locked by it: there you can always change or remove it. The commands on this page cannot be used in the app, and are not needed.
 
 ## Home Assistant and MQTT
 

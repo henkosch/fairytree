@@ -40,6 +40,7 @@ What is new for those who use it. The newest version is on top.
 - After a power cut in the middle of saving, strings and their measured positions fit together also on file systems that store the names of files later than their contents.
 - The log holds no addresses and no ids of your lights any more, wherever you copy it from: also not in Home Assistant, in Docker or in a log file. Until now that was only so on the page `api/log`.
 - Who uses the page with the keyboard always sees where they are: also on the title of what was just opened, and on a phone no longer behind the bar when going back with Shift+Tab.
+- As an app of Home Assistant the program no longer answers other apps on the same computer: they learn that it is running, and nothing else.
 - With several trees, the setup refuses a string that would write to the same part of a controller as a string of another tree, and says on which tree that one is.
 - With several trees, the narrow bar of a phone says which tree you control (or *All trees*) while the cards are scrolled.
 

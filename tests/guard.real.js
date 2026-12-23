@@ -11,6 +11,8 @@ import { DATA, start } from './help/run-server.js';
 import { eventually } from './help/wait.js';
 import { isEncrypted, isFromHomeAssistant, isPublic, mayConnect, refusal, SANDBOX_POLICY } from '../server/guard.js';
 import { sendFile } from '../server/http.js';
+import { openRequests } from '../server/requests.js';
+import { openStore } from '../server/store.js';
 
 const JSON_TYPE = { 'content-type': 'application/json' };
 const settings = value => {
@@ -53,6 +55,35 @@ test('Home Assistant asks for its own people, under any name; nobody else is tak
     assert.equal(mayConnect({ remoteAddress: '127.0.0.1' }), true);
     assert.equal(mayConnect({ remoteAddress: '192.0.2.7' }), how === 'open');
   }
+});
+
+test('as an app of Home Assistant it tells others on this computer only that it is well', async t => {
+  const store = openStore(fs.mkdtempSync(path.join(os.tmpdir(), 'tree-app-')));
+  t.after(() => fs.rmSync(store.pathOf('.'), { recursive: true, force: true }));
+  const home = { treeOf: () => ({}), trees: () => [] };
+  const handlerOf = () => () => ({ secret: true });
+  const server = http.createServer(openRequests({ store, home, handlerOf, web: 'web' }));
+  await new Promise(done => server.listen(0, '127.0.0.1', done));
+  t.after(() => server.close());
+  t.after(() => delete process.env.TREE_HOME_ASSISTANT);
+  const ask = async (address, how) => {
+    const answer = await fetch(`http://127.0.0.1:${server.address().port}${address}`, how);
+    return [answer.status, await answer.text()];
+  };
+  const post = { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' };
+  const everything = [['/'], ['/api/state'], ['/api/log'], ['/api/show', post], ['/api/health', post], ['/sign-in'], ['/app/main.js']];
+  for (const how of [undefined, 'open', 'only']) {
+    if (how) process.env.TREE_HOME_ASSISTANT = how;
+    assert.deepEqual(await ask('/api/health'), [200, '{"ok":true}'], how);
+    for (const [address, what] of everything) {
+      const [status, text] = await ask(address, what);
+      assert.equal(status === 403, how === 'only', `${how} ${address}`);
+      if (how === 'only') assert.ok(!text.includes('secret'));
+    }
+  }
+  for (const name of ['settings.json', 'settings.json.bak']) fs.writeFileSync(store.pathOf(name), '{"passw');
+  assert.deepEqual(await ask('/api/health'), [503, '{"ok":false}'], 'nobody comes in any more');
+  assert.equal((await ask('/api/state'))[0], 403);
 });
 
 test('names that can only mean this computer are fine, others are not', () => {

@@ -4,7 +4,9 @@
 import path from 'node:path';
 import { log } from '../common/log.js';
 import { FIRST_TREE } from './home.js';
-import { HEADERS, SANDBOX, SANDBOX_POLICY, isEncrypted, isFromHomeAssistant, isPublic, refusal } from './guard.js';
+import {
+  HEADERS, SANDBOX, SANDBOX_POLICY, isAboutHealth, isEncrypted, isFromHomeAssistant, isPublic, mayAskMore, refusal,
+} from './guard.js';
 import { failed, respond, send, sendFile } from './http.js';
 import { isSignedIn } from './password.js';
 import { damagedPage, openSignIn, signInPage } from './sign-in.js';
@@ -46,6 +48,11 @@ export function openRequests({ store, home, handlerOf, web }) {
     if (address === SANDBOX) res.setHeader('Content-Security-Policy', SANDBOX_POLICY);
 
     const { settings, trouble } = readSettings();
+    if (isAboutHealth(req, address)) return send(res, trouble ? 503 : 200, { ok: !trouble });
+    if (!mayAskMore(req)) {
+      res.setHeader('Connection', 'close');
+      return send(res, 403, { error: 'open the page in Home Assistant' });
+    }
     if (trouble) return sayDamaged(req, res, address, trouble);
     const refused = refusal(req, address, settings.names);
     if (refused) {
