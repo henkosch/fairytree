@@ -70,4 +70,6 @@ What the program does, the page, the settings and the addresses of the API stay 
 
 **Packages.** Fastify under the API is the one library of the running program that is not ours; an `npm install` brings it. The page has no build step and no framework.
 
+**This may change.** If something new does not fit, the picture is changed, with a reason: [Decisions](decisions.md).
+
 **Left out on purpose for now:** a player on another computer. The border is ready for it: only plain data goes over the API. What it still needs is a network connection with authentication, clocks in step, and a player that goes on by itself when the server is gone.

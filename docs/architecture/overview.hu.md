@@ -70,4 +70,6 @@ A viselkedés, az oldal, a beállítások és az API címei nem változnak.
 
 **Csomagok.** A futó programban az API alatti Fastify az egyetlen külső könyvtár, ezt egy `npm install` hozza. Az oldalon nincs fordítási lépés és keretrendszer.
 
+**Ez változhat.** Ha valami új nem fér bele, az ábrát igazítjuk, indoklással: [Döntések](decisions.md) (angolul).
+
 **Amit szándékosan nem építünk most:** a lejátszó külön gépen való futtatását. A határ készen áll rá: az API-n csak egyszerű adat megy át. Hiányzik hozzá a hálózati kapcsolat és a hitelesítés, az órák összehangolása, és hogy a lejátszó egyedül is továbbmenjen, ha a szerver eltűnik.
