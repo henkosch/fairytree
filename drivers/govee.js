@@ -172,7 +172,9 @@ function openString({ address, leds }, socket) {
      * for that would dim our frames, too. */
     async stopWith(colour) {
       toAnnounce = 0;
-      const [r, g, b] = colour.some(value => value > 0) ? colour : DARK;
+      // So dim that red and blue would not show, green would be left alone: then rather nothing.
+      const isSeen = colour[0] > DEAD_ZONE[0] || colour[2] > DEAD_ZONE[2];
+      const [r, g, b] = isSeen ? colour : DARK;
       for (let i = 0; i < REPEATED; i++) {
         say(socket, address, 'colorwc', { color: { r, g, b }, colorTemInKelvin: 0 });
         await sleep(100);

@@ -95,7 +95,7 @@ test('Govee: the packets, byte by byte', async t => {
     Array(3).fill('bb0001b1000b'),
   );
   // Left with a colour, it never shows its own light in between.
-  for (const [colour, shown] of [[[60, 18, 2], { r: 60, g: 18, b: 2 }], [[0, 0, 0], { r: 1, g: 0, b: 0 }]]) {
+  for (const [colour, shown] of [[[60, 18, 2], { r: 60, g: 18, b: 2 }], [[2, 2, 2], { r: 1, g: 0, b: 0 }], [[0, 0, 0], { r: 1, g: 0, b: 0 }]]) {
     sent.length = 0;
     await string.stopWith(colour);
     assert.deepEqual(sent.map(({ cmd }) => cmd), Array(3).fill('colorwc'));

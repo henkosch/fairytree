@@ -30,6 +30,19 @@ function need(isFine, status, error) {
   if (!isFine) throw new Refused(status, error);
 }
 
+/** Does it for all of them, also if one is an error; that is told afterwards. */
+function eachOf(targets, act) {
+  const errors = [];
+  for (const target of targets) {
+    try {
+      act(target);
+    } catch (e) {
+      errors.push(e);
+    }
+  }
+  if (errors.length) throw errors[0];
+}
+
 /**
  * Every handler gets { body, req, res, url, tree, targets, encrypted }: `tree` is the one the request
  * is about, `targets` that one or all of them, `encrypted` whether the browser came over https.
@@ -100,7 +113,7 @@ export function openApi({ home, store, version, page, plays, link, filmFolder })
       need(fps === undefined || RATES.includes(fps), 400, `fps is one of ${RATES.join(', ')}`);
       if (brightness !== undefined) {
         need(isBrightness(brightness), 400, 'brightness is 5 to 100');
-        for (const target of targets) target.setBrightness(brightness);
+        eachOf(targets, target => target.setBrightness(brightness));
       }
       if (flashing !== undefined) await home.allowFlashing(!!flashing);
       if (fps !== undefined) home.setFps(fps);

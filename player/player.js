@@ -215,9 +215,10 @@ function nextFrame(show) {
 let paintedAt = 0;
 /** Sends a frame; so many before it were left out because they would have been late. */
 function paint(frame, leftOut) {
+  const before = paintedAt;
   paintedAt = now();
   light.paint(frame);
-  average.add(frame);
+  average.add(frame, paintedAt - before);
   painted++;
   even.frame(paintedAt, leftOut);
 }
