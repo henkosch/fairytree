@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     tags: ['v*']
-    branches: ['**']
+    branches: [main]
     paths: [tools/install.js, tools/windows-start.wsf, tests/install-for-real.js, tests/help/wait.js, .github/workflows/install.yml]
 permissions:
   contents: read

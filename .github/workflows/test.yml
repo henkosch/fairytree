@@ -1,6 +1,9 @@
 name: test
 on:
+  workflow_dispatch:
+  # Not for every push of a branch at work: the free time of a private repository is short.
   push:
+    branches: [main]
   pull_request:
 permissions:
   contents: read
