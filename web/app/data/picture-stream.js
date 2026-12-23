@@ -1,5 +1,6 @@
 /* What covers the show on the real tree just now, picture by picture, from the server
- * (server/picture-stream.js). Usually it is one answer that never ends. Where something
+ * (server/picture-stream.js), or in the same way what the microphone devices say
+ * (server/sound-meter.js). Usually it is one answer that never ends. Where something
  * on the way keeps the pieces back, the page asks for the newest picture again and again
  * instead, which gives fewer of them.
  *
@@ -41,9 +42,9 @@ function openPaceWatch(isSlower) {
   };
 }
 
-/** `of(path)` is the whole address of a request, with the tree in it. `see(message)` gets each picture, { bytes }, and
- * the end, { rest_s, fade_s }, evenly and in order. Returns what ends it. */
-export function openPictureStream({ of, see }) {
+/** `of(path)` is the whole address of a request, with the tree in it, and `what` is 'pictures' or 'sound'. `see(message)`
+ * gets each picture or sound, { bytes }, and the end, { rest_s, fade_s }, evenly and in order. Returns what ends it. */
+export function openPictureStream({ of, see, what = 'pictures' }) {
   const closing = new AbortController();
   const { signal } = closing;
   let isOneByOne = false;
@@ -89,7 +90,7 @@ export function openPictureStream({ of, see }) {
     const messagesIn = openMessages();
     beginAnew();
     try {
-      const reader = (await ask(`pictures?fps=${RATES[slowness]}`, stopping.signal)).body.getReader();
+      const reader = (await ask(`${what}?fps=${RATES[slowness]}`, stopping.signal)).body.getReader();
       for (let piece = await reader.read(); !piece.done; piece = await reader.read()) {
         hearFrom();
         for (const message of messagesIn(piece.value)) {
@@ -111,10 +112,10 @@ export function openPictureStream({ of, see }) {
   async function askForOne() {
     const stopping = openStop();
     const patience = setTimeout(() => stopping.abort(), PATIENCE_MS);
-    const answer = await ask('pictures?one', stopping.signal).finally(() => clearTimeout(patience));
+    const answer = await ask(`${what}?one`, stopping.signal).finally(() => clearTimeout(patience));
     const [message] = openMessages()(new Uint8Array(await answer.arrayBuffer()));
     stopping.abort();
-    if (message.kind === KINDS.picture) {
+    if (message.kind !== KINDS.nothing) {
       see(message);
       return ONE_BY_ONE_MS;
     }

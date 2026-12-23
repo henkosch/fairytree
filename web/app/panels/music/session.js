@@ -7,6 +7,7 @@
  */
 import { findMusicEffect } from '../../../music/index.js';
 import { USUAL_RATE } from '../../../shared/frame-rate.js';
+import { openShared } from '../../data/shared-stream.js';
 import { memory } from '../../data/storage.js';
 import { openBand } from './band.js';
 import { openMicrophone } from './microphone.js';
@@ -34,6 +35,8 @@ const ENDED = {
   gone: 'music.ended_gone',
 };
 
+const METER_MS = 50; // so often a meter gets what the microphone has given
+
 /** `changed()` is called when anything of what is written above has changed. */
 export function openSession({ connection, page, view, name, changed }) {
   const kept = memory.get('music');
@@ -48,7 +51,15 @@ export function openSession({ connection, page, view, name, changed }) {
 
   const keep = () => memory.set({ music: { effect: effect.id, sensitivity, microphone } });
   const follow = () => playing?.tree?.follow();
-  const guest = { name, switched: follow, left: () => finish('chosen') };
+  /** see(sound) many times a second as long as the microphone listens. Returns what ends that. */
+  const watchSound = openShared(tellAll => {
+    const looking = setInterval(() => {
+      const sound = phase === 'on' && playing.band.takeSound();
+      if (sound) tellAll(sound);
+    }, METER_MS);
+    return () => clearInterval(looking);
+  });
+  const guest = { name, switched: follow, left: () => finish('chosen'), watchSound };
 
   // ---------------------------------------------------------------- the end
   function finish(why) {
@@ -158,6 +169,7 @@ export function openSession({ connection, page, view, name, changed }) {
     },
     /** How loud it is, 0 to 1, and how many beats there were; null if nothing is heard. */
     heard: () => (phase === 'on' ? playing.band.heard() : null),
+    watchSound,
     start,
     stop: () => finish(''),
     choose(id) {

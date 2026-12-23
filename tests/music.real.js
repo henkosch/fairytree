@@ -50,7 +50,7 @@ const isSaid = (selector, key) => `(async () => {
   return document.querySelector('${selector}')?.textContent === t('${key}');
 })()`;
 const says = key => isSaid('.music-note', key);
-const hears = key => isSaid('.music-says', key);
+const hears = key => isSaid('.meter-says', key);
 async function openMusic(page) {
   await page.wait(PAGE_IS_READY);
   await page.run(click('[data-mood=party]'));
@@ -68,7 +68,7 @@ test('the lights follow a song, and whoever chooses something else ends it', HOW
       await page.run(click(START));
       await page.wait(isPlaying);
       await eventually('the real tree shows it', () => !isDark());
-      await page.wait(hears('music.hears'));
+      await page.wait(hears('music.meter_hears'));
       const state = await home.state();
       assert.deepEqual([state.live, state.music, state.show.id], [true, true, null]);
 
@@ -363,7 +363,7 @@ test('the demo listens, too; over plain http the page says what works instead', 
       await demo.wait(`!!document.querySelector('${START}')`);
       await demo.run(click(START));
       await demo.wait(isPlaying);
-      await demo.wait(hears('music.hears'));
+      await demo.wait(hears('music.meter_hears'));
       // The lights of the demo are only on the screen, and switching them off ends it all the same.
       await demo.run(`document.querySelector('#barPower').click()`);
       await demo.wait(`!${isPlaying}`);

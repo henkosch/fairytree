@@ -9,6 +9,7 @@ import { onTree, placesOf, strings } from '../../../effects/draw.js';
 import { openCalming } from '../../../music/calming.js';
 import { openHearing } from '../../../music/hearing.js';
 import { bytesOf, openPlaying } from '../../../music/playing.js';
+import { measureOfPage } from '../../../music/strengths.js';
 
 const SCREEN_FPS = 30;
 const EARLY_S = 0.0055; // sound comes in pieces of a hundredth of a second: half of one too early is on time
@@ -50,6 +51,7 @@ function openPace() {
 export function openBand({ rate, effect, sensitivity, mayFlash, treeFps, quiet }) {
   const hearing = openHearing({ rate });
   hearing.setSensitivity(sensitivity);
+  const measure = measureOfPage(hearing.bandCount);
   const playing = openPlaying(effect);
   let tree = null; // the real one: { layout, send(bytes, time, isBeat) }
   let latest = null; // the pictures for the screen
@@ -77,17 +79,24 @@ export function openBand({ rate, effect, sensitivity, mayFlash, treeFps, quiet }
       draw();
       if (hearing.quiet_s > QUIET_S) quiet();
     },
-    setSensitivity: hearing.setSensitivity,
+    setSensitivity(value) {
+      sensitivity = value;
+      hearing.setSensitivity(value);
+    },
+    /** What the microphone has given since this was asked last, for a meter (bars.js); null if that is nothing. */
+    takeSound() {
+      const bands_db = hearing.takeStrongest();
+      return bands_db && { strengths: measure.strengths(bands_db), countsFrom: measure.countsFrom(sensitivity) };
+    },
     choose: next => playing.choose(next, hearing.time),
     /** Pictures for a real tree with this layout, as bytes; null: not any more. */
     playOn(next) {
       tree = next;
     },
-    /** How loud it is now, 0 to 1, how many beats there were, for how many seconds there has been no music, and whether
-     * there ever was. */
+    /** How loud it is now, 0 to 1, how many beats there were, and for how many seconds there has been no music. */
     heard() {
-      const { counted: beatsSoFar, quiet_s, time } = hearing;
-      return { swell: hearing.now().swell, beats: beatsSoFar, quiet_s, hasHeard: quiet_s < time };
+      const { counted: beatsSoFar, quiet_s } = hearing;
+      return { swell: hearing.now().swell, beats: beatsSoFar, quiet_s };
     },
     /** For view.play(): what the screen shows of it. */
     onScreen: {

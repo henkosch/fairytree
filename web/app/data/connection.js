@@ -23,6 +23,8 @@
  *   live               what trying code on the real tree asks (live-requests.js), or null
  *   watchPictures(see)   what covers the show on the lights and no page can draw: see({ bytes }) for each picture, r, g, b
  *                      of every LED, and see({ rest_s, fade_s }) at the end. Returns what ends it; there with a server
+ *   watchSound(see)    what the microphone devices in the home say, some 20 times a second: see([{ id, name, ours,
+ *                      address, bands }]), whoever speaks (web/music/values.js). Returns what ends it; there with a server
  *   broker             the connection to Home Assistant: get(), change(settings), see api/mqtt; or null
  *   setPassword(password)     for the page, null for none; there if can.password is
  *   signOut()
@@ -42,6 +44,7 @@ import { openLastSaid } from './last-said.js';
 import { ownShows } from './own-shows.js';
 import { liveRequests } from './live-requests.js';
 import { openPictureStream } from './picture-stream.js';
+import { openShared } from './shared-stream.js';
 import { scanRequests } from './scan-requests.js';
 
 const POLL_MS = 3000; // pause between two questions
@@ -95,6 +98,8 @@ function newestOnly(send) {
     return running;
   };
 }
+
+const soundsIn = bytes => (bytes ? JSON.parse(new TextDecoder().decode(bytes)) : []);
 
 function onServer(first, { tree, all = false, signal }) {
   const of = about(tree);
@@ -268,6 +273,7 @@ function onServer(first, { tree, all = false, signal }) {
     scan: scanRequests(of),
     live: liveRequests(of, () => poll()),
     watchPictures: see => openPictureStream({ of, see }),
+    watchSound: openShared(tellAll => openPictureStream({ of, what: 'sound', see: ({ bytes }) => tellAll(soundsIn(bytes)) })),
     broker: {
       get: async () => (await ask(of('mqtt'))).body,
       change: async settings => (await ask(of('mqtt'), settings)).body,
