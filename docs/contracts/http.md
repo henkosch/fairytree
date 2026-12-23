@@ -58,7 +58,7 @@ Bodies and answers are JSON (a body needs `Content-Type: application/json` and a
     trouble: null,               // 'port taken', 'flood' (far too much came: a pause of some seconds) or 'failed'
     from: null,                  // the address of the one that sends just now
     sent: null,                  // { first: 0, leds: 400 }: its first LED, and how many there are up to its last
-    shown: false,                // its pictures cover the show
+    shown: false,                // the effect for music covers the show: as long as the device speaks and nothing else has the lights
     why: null,                   // why not, although it sends: 'chosen', 'flashing', 'lights' (off), 'code', 'measuring'
   },
   music_device: {                // the tree follows a microphone device, see music.md

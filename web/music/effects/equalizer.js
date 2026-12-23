@@ -31,8 +31,8 @@ export default {
 };
 
 const TURNS_BY = 0.18; // all of it goes slowly round the tree: so much of an angle a second
-/** From the bass to the treble and back again: so half of the tree, which is what one sees, has all of it. */
-const PITCHES = [0, 0.5, 1, 1.5, 2, 1.5, 1, 0.5]; // 0 is the bass, 1 the middle, 2 the treble
+/** From the bass to the treble and back again: so half of the tree, which is what one sees, has deep and high ones. */
+const PITCHES = [0, 2, 4, 6, 7, 5, 3, 1]; // the bands of the sound: 0 is the deepest, 7 the highest
 const COLUMNS = PITCHES.length;
 
 const LOOKS_BACK_S = 1.6;
@@ -53,7 +53,7 @@ function columnsNow(time, settings, sound) {
     const sunk = SINKS * Math.max(0, ago - STAYS_S);
     const fallen = FALLS * Math.max(0, ago - HANGS_S) ** 2;
     for (const column of columns) {
-      const loud = column.reach * heightOf(loudnessAt(column.pitch, then));
+      const loud = column.reach * heightOf(then.bands[column.pitch]);
       column.level = Math.max(column.level, loud - sunk, column.least);
       column.cap = Math.max(column.cap, loud - fallen, column.least);
     }
@@ -64,10 +64,6 @@ function columnsNow(time, settings, sound) {
 function ownWay(number, time, { seed }) {
   const own = 10 * seed + number;
   return { reach: 0.5 + 0.6 * noise(own, 0.6 * time), least: 0.02 + 0.4 * noise(own + 50, 0.7 * time) ** 2 };
-}
-/** How loud it was there: the ear tells three parts, and between two of them is what they have in common. */
-function loudnessAt(pitch, { bass, middle, treble }) {
-  return pitch < 1 ? bass + (middle - bass) * pitch : middle + (treble - middle) * (pitch - 1);
 }
 /** What is soft shows more than its number says, or only drums would be seen. */
 const heightOf = loudness => loudness ** 0.65;

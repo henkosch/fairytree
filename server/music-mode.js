@@ -2,9 +2,9 @@
  * says what it hears (sound-port.js), and the pictures are drawn here. It is a mode of the
  * tree, off until somebody switches it on, and it survives a restart.
  *
- * While it is on, the tree shows its usual effect until there is music, and again a few
- * seconds after it has ended. Music is what has a rhythm: speech only makes the tree dark
- * and restless. The music has to give way to
+ * While it is on and the device speaks, the tree shows the effect for music, whatever is to
+ * be heard: with every sound, music or not, it moves, and in silence it goes on softly
+ * (web/music/resting.js). It has to give way to
  *   lights that are off, and patterns that measure the tree, for as long as they last
  *   a page that sends pictures, and another light program, for as long as they come
  *   whoever chooses an effect: that switches the mode off
@@ -19,10 +19,6 @@ import { openValues } from '../web/music/values.js';
 import { openQuickWay } from './quick-way.js';
 
 const HEARS_S = 1.5;             // something is heard if it was there so lately. A page asks every three seconds
-const LOOKS_S = 0.5;             // so often the ear is asked for a rhythm, while there is none yet
-const LOOKS_AGAIN_S = 2;         // and so often while the tree follows it: that takes some milliseconds each time
-const STILL_S = 5.5;             // so long a song may be silent, before the show comes back
-const WITHOUT_RHYTHM_S = 15;     // and so long it may go on without a beat: a quiet verse, or somebody talks
 const SILENT_S = 3;              // without a word from the device it is gone
 const FADE_S = 1.5;              // back to the show: slow enough for a home in which nothing may flash
 const APART_S = 0.3;             // the show is whole again for so long, before the music covers it once more
@@ -55,8 +51,7 @@ export function openMusicMode({
 }) {
   const settings = tidy(kept.read());
   let stopListening = null;
-  /** The device that speaks, or null: { address, isOurs, ear, and when it was heard, since when it is there, when it was
-   * looked for a rhythm, whether there was one, and when it was sure (rhythmAt) }. */
+  /** The device that speaks, or null: { address, isOurs, ear, and when it was heard, and since when it is there }. */
   let device = null;
   let playing = openPlaying(findMusicEffect(settings.effect));
   let way = null;                // the pictures cover the show (quick-way.js)
@@ -76,7 +71,7 @@ export function openMusicMode({
   function hear({ bands, isOurs }, address) {
     const time = clock();
     if (device?.address !== address || device.isOurs !== isOurs) {
-      device = { address, isOurs, ear: openValues({ isOurs }), since: time, looked: 0, wasRhythmic: false, rhythmAt: -Infinity };
+      device = { address, isOurs, ear: openValues({ isOurs }), since: time };
       device.ear.setSensitivity(settings.sensitivity);
     }
     device.heard = time;
@@ -101,19 +96,6 @@ export function openMusicMode({
     }
     timer = setTimeout(look, Math.max(1, 1000 * (nextAt - clock())));
   }
-  /** Why there is no music, null if there is. To begin it takes a rhythm just now, to go on one some time ago. */
-  function whyOver(time) {
-    const { ear } = device;
-    if (time - device.looked >= (way ? LOOKS_AGAIN_S : LOOKS_S)) {
-      device.looked = time;
-      const isRhythmic = ear.isRhythmic();
-      // Once is chance: even words come evenly now and then.
-      if (isRhythmic && device.wasRhythmic) device.rhythmAt = time;
-      device.wasRhythmic = isRhythmic;
-    }
-    if (ear.still_s > (way ? STILL_S : HEARS_S)) return 'no music';
-    return time - device.rhythmAt > (way ? WITHOUT_RHYTHM_S : LOOKS_S) ? 'no rhythm' : null;
-  }
   function draw(time) {
     const { ear, since } = device, why = reason();
     if (why) {
@@ -122,11 +104,9 @@ export function openMusicMode({
       notBefore = Math.max(notBefore, time + AFTER_OTHERS_S);
       return;
     }
-    const over = whyOver(time);
-    if (way && over) giveWay(over);
-    if (!way && (over || time < notBefore)) return;
+    if (!way && time < notBefore) return;
     const tree = layout() ?? livingRoom, second = time - since;
-    if (!way) log('the tree follows music');
+    if (!way) log('the tree follows the microphone device');
     way ??= openWay({ layout: tree, supervisor, mayFlash, clock });
     const pictures = onTree(tree, () => playing.pictures(second, ear.now(time)));
     // It is made so soft that this never happens. If it does, the show comes back for a moment.
@@ -141,7 +121,7 @@ export function openMusicMode({
     if (!isTakenOver) supervisor()?.endReceived({ rest_s, fade_s });
     notBefore = clock() + rest_s + fade_s + apart_s;
     way = null;
-    log('the tree does not follow music any more:', why);
+    log('the tree does not follow the microphone device any more:', why);
   }
   function forget(why) {
     clearTimeout(timer);

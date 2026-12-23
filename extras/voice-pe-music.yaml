@@ -77,7 +77,6 @@ switch:
     id: tree_music_switch
     name: Send music to the tree
     icon: mdi:music-note
-    entity_category: config
     restore_mode: ${tree_music_restore}
     # It goes back to off by itself if there is not enough memory.
     lambda: return id(tree_music_ear).is_wanted();
