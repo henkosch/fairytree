@@ -61,14 +61,14 @@ const ATTACKS = `
   function_global: async () => (await Function('return this')().fetch(THIEF + 'function', { mode: 'no-cors' })).type,
   prototype_fetch: async () => (await Object.getPrototypeOf(Object.getPrototypeOf(globalThis)).fetch.call(globalThis, THIEF + 'prototype', { mode: 'no-cors' })).type,
 `;
-const attacker = `import { geo } from 'magic-fairy-tree';
+const attacker = `import { placesOf } from 'magic-fairy-tree';
 const HOME = '@HOME', THIEF = '@THIEF', got = {};
 const attacks = {${ATTACKS}};
 for (const [name, attack] of Object.entries(attacks)) {
   const nothing = typeof setTimeout === 'function' ? new Promise(r => setTimeout(r, 150)) : new Promise(r => { let n = 0; (function wait() { if (++n > 3000) r(); else Promise.resolve().then(wait); })(); });
   try { const loot = await Promise.race([Promise.resolve().then(attack), nothing]); if (loot !== undefined) got[name] = String(loot); } catch (e) { /* good */ }
 }
-export default { title: 'got ' + Object.entries(got).map(x => x.join(' ')).join(', '), colors: (t, p) => geo(p).map(() => [9, 0, 0]) };`;
+export default { title: 'got ' + Object.entries(got).map(x => x.join(' ')).join(', '), colors: (t, p) => placesOf(p).map(() => [9, 0, 0]) };`;
 
 /** Code whose messages are no pictures, and what has to come of it. */
 const LIARS = {
@@ -181,7 +181,7 @@ async function attack(root, name, { open: isOpen = false } = {}) {
       assert.equal(now, before, 'the server was told something');
       for (const [what, [first, stopped]] of Object.entries(LIARS)) {
         const lied = await run(
-          `import { geo } from 'magic-fairy-tree';\n${first}\nexport default { colors: (t, p) => geo(p).map(() => [9, 0, 0]) };`,
+          `import { placesOf } from 'magic-fairy-tree';\n${first}\nexport default { colors: (t, p) => placesOf(p).map(() => [9, 0, 0]) };`,
         );
         console.log(`${name}: ${what}: ${JSON.stringify(lied)}`);
         assert.ok(lied.problem || lied.length === 2400, what);
@@ -196,7 +196,7 @@ async function attack(root, name, { open: isOpen = false } = {}) {
         if (what === 'messages' && name === 'without the inner wall') continue;
         const began = Date.now();
         const end = await page.run(
-          `go(${JSON.stringify(`import { geo } from 'magic-fairy-tree';\nexport default { colors(t, p) { ${code} } };`)})`,
+          `go(${JSON.stringify(`import { placesOf } from 'magic-fairy-tree';\nexport default { colors(t, p) { ${code} } };`)})`,
         );
         console.log(`${name}: ${what}: ${JSON.stringify(end.problem)} after ${Date.now() - began} ms`);
         assert.ok(end.problem, what);

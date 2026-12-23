@@ -69,11 +69,11 @@ const height = (1 + Math.max(...pictures.map(p => p.row))) * (H + GAP);
 const image = new Float32Array(width * height * 3);
 
 // From the same side as the page's drawings (web/app/drawn.js).
-const across = ([, , x, y]) => 0.676 * y - 0.737 * x;
-const near = ([, , x, y]) => 0.676 * x + 0.737 * y;
+const across = ({ x, y }) => 0.676 * y - 0.737 * x;
+const near = ({ x, y }) => 0.676 * x + 0.737 * y;
 const leds = strings();
 const reach = Math.max(1, ...leds.flat().map(L => Math.abs(across(L))));
-const top = Math.max(1, ...leds.flat().map(L => L[4]));
+const top = Math.max(1, ...leds.flat().map(L => L.z));
 const scale = Math.min((W / 2 - 6 * ZOOM) / reach, (H - 22 * ZOOM) / top);
 const far = 9 * ZOOM;
 /** One LED: a bright point and a faint glow around it. */
@@ -105,7 +105,7 @@ for (const { id, t, back, column, row } of pictures)
         column * (W + GAP),
         row * (H + GAP),
         W / 2 + side * across(L) * scale,
-        H - 11 * ZOOM - L[4] * scale,
+        H - 11 * ZOOM - L.z * scale,
         px.map(v => v * (most / 255) ** -0.4),
         side * near(L) < 0 ? 0.35 : 1,
       );

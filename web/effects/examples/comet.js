@@ -1,4 +1,4 @@
-import { TAU, ZTOP, blank, geo, glow, noise, onSurface, settle } from 'magic-fairy-tree';
+import { TAU, ZTOP, blank, glow, noise, onSurface, placesOf, settle } from 'magic-fairy-tree';
 
 // One light flies round the tree and leaves a tail.
 /** Where it is at a moment. Everything is worked out from the time alone, so
@@ -11,7 +11,7 @@ export default {
   title: { en: 'Comet', hu: 'Üstökös' },
   defaults: { core: [255, 190, 90], tail: [120, 20, 160], sky: [0, 1, 12], round_s: 7, tail_s: 1.6, seed: 4 },
   colors(time, settings) {
-    const places = geo(settings), picture = blank(settings, settings.sky);
+    const places = placesOf(settings), picture = blank(settings, settings.sky);
     // The tail is thirty small lights where the head was before. Each stays on
     // its place and goes out: count in steps of time, not back from now.
     const step = settings.tail_s / 30;

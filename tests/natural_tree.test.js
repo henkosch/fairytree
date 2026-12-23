@@ -57,13 +57,13 @@ test('it is shaped like the scanned tree', () => {
   const shape = layout => {
     useTree(layout);
     const leds = strings().flat();
-    const radius = L => Math.hypot(L[2], L[3]);
+    const radius = L => Math.hypot(L.x, L.y);
     // The spread of the LEDs in and out of the branches, at the same height.
     const spread = leds.map(L => {
-      const near = leds.filter(o => Math.abs(o[4] - L[4]) < 1.5).map(radius);
+      const near = leds.filter(o => Math.abs(o.z - L.z) < 1.5).map(radius);
       return Math.abs(radius(L) - average(near)) / average(near);
     });
-    const third = k => average(leds.filter(L => Math.floor(3 * Math.min(L[0], 0.999)) === k).map(radius));
+    const third = k => average(leds.filter(L => Math.floor(3 * Math.min(L.height, 0.999)) === k).map(radius));
     return [average(spread), third(0), third(1), third(2)];
   };
   const real = shape(livingRoom);

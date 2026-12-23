@@ -47,6 +47,7 @@ import {
   isHomeless,
   keepWork,
   starting,
+  upToDate,
   wentWell,
   works,
 } from '../web/app/panels/code/works.js';
@@ -179,7 +180,7 @@ test('a task is solved by what the tree shows, whichever way that came about', {
   const three = instead('time / 3');
   const four = instead('** 3');
   const glowAt = (point, size = 1.6, colour = '[120, 20, 160]') =>
-    another(`    glow(picture, geo(settings), ${point}, ${size}, ${colour}, 1);`);
+    another(`    glow(picture, placesOf(settings), ${point}, ${size}, ${colour}, 1);`);
   const dark = instead('[0, 2, 20]');
   const sized = instead('point, 2');
   const moving = (a, h, ...rest) => glowAt(`onSurface(${a}, 3 + 20 * noise(1, ${h}))`, ...rest);
@@ -194,7 +195,7 @@ test('a task is solved by what the tree shows, whichever way that came about', {
       nothing: one('[0, 255, 0]', '[255, 0, 0]', '[200, 200, 255]'),
     },
     2: {
-      right: two('lerp3([0, 0, 255], [255, 0, 0], height)', '[200 * height, 0, 255 - 255 * height]'),
+      right: two('mix([0, 0, 255], [255, 0, 0], height)', '[200 * height, 0, 255 - 255 * height]'),
       swap: [[['200 * height]', '100 * height]']]],
       blue_above: two('[255 * height, 0, 200 * 1 - height]'),
       nothing: two('[255 * height, 200 * (1 - height), 0]', '[255 * height, 0, 0]', '[200, 0, 200]'),
@@ -218,7 +219,7 @@ test('a task is solved by what the tree shows, whichever way that came about', {
       keep_first: [[['onSurface(1, 14)', 'onSurface(4.14, 14)']]],
       nothing: [
         ...dark('[0, 80, 255]', '[255, 255, 255]'),
-        [[LAST, `${LAST}\n    glow(picture, geo(settings), onSurface(4.14, 14), 2, [255, 150, 30], 1);`]],
+        [[LAST, `${LAST}\n    glow(picture, placesOf(settings), onSurface(4.14, 14), 2, [255, 150, 30], 1);`]],
       ],
     },
     6: {
@@ -344,7 +345,7 @@ test('the editor knows what stands where, whatever it is called', () => {
     ['x = { a: glow(b, [1, 2, 3], ', 2],
   ])
     assert.deepEqual(callAt(half, parse(half), half.length), { name: 'glow', k }, half);
-  const taken = 'geo(p).map(([h, a], i) => bulbId(p, i))';
+  const taken = 'placesOf(p).map(([h, a], i) => bulbId(p, i))';
   assert.equal(meaningAt(taken, parse(taken), taken.length - 3).name, 'index');
   assert.equal(callAt('glow(a, b) + 1', parse('glow(a, b) + 1'), 14), null);
   assert.deepEqual(
@@ -369,24 +370,24 @@ test('the editor knows what stands where, whatever it is called', () => {
 
 test('an argument that cannot be right is named in the words of the list', () => {
   const code = line =>
-    `import { blank, geo, glow, noise, onSurface, paintBy, settle } from 'magic-fairy-tree'; export default { defaults: { big: 2 }, colors(t, p) {\n const picture = blank(p, [0, 2, 20]);\n const point = onSurface(1, 14);\n ${line}\n return settle(picture);\n} };`;
+    `import { blank, placesOf, glow, noise, onSurface, paintBy, settle } from 'magic-fairy-tree'; export default { defaults: { big: 2 }, colors(t, p) {\n const picture = blank(p, [0, 2, 20]);\n const point = onSurface(1, 14);\n ${line}\n return settle(picture);\n} };`;
   const said = line =>
     misfits(code(line))
       .map(m => `${m.name} ${m.k + 1} ${m.need} ${m.line}`)
       .join();
   const wrong = {
     'glow(picture, point, 2, [255, 150, 30], 1);': 'glow 2 places 4',
-    'glow(picture, geo, point, 2, [1, 2, 3]);': 'glow 2 places 4',
-    'glow(geo(p), picture, 14, 2, [1, 2, 3]);': 'glow 1 picture 4',
-    'glow(picture, geo(p), 14, p.big, [1, 2, 3]);': 'glow 3 point 4',
-    'glow(picture, geo(p), point, 2);': 'glow 5 colour 4',
+    'glow(picture, placesOf, point, 2, [1, 2, 3]);': 'glow 2 places 4',
+    'glow(placesOf(p), picture, 14, 2, [1, 2, 3]);': 'glow 1 picture 4',
+    'glow(picture, placesOf(p), 14, p.big, [1, 2, 3]);': 'glow 3 point 4',
+    'glow(picture, placesOf(p), point, 2);': 'glow 5 colour 4',
     'blank([0, 2, 20]);': 'blank 1 settings 4',
     'blank(p, 3);': 'blank 2 colour 4',
     'noise(t);': 'noise 2 number 4',
     'paintBy(p, [255, 90, 8]);': 'paintBy 2 function 4',
     'paintBy(p, () => 255);': 'paintBy 2 answer 4',
     'paintBy(p, () => { [1, 2, 3]; });': 'paintBy 2 return 4',
-    'glow(picture, geo(p), point, p.big, [1, 2, 3]);': '',
+    'glow(picture, placesOf(p), point, p.big, [1, 2, 3]);': '',
     'paintBy(p, height => { if (height) return [1, 2, 3]; });': '',
     'blank(...given);': '',
     'blank(3': '',
@@ -404,12 +405,15 @@ test('an argument that cannot be right is named in the words of the list', () =>
   assert.deepEqual(misfit(misfits(text), argumentNames(text), t, 4), {
     line: 4,
     column: 2,
-    said: 'glow, argument 2: this has to be the list of the lights: geo(p).',
+    said: 'glow, argument 2: this has to be the list of the lights: placesOf(p).',
   });
   assert.equal(misfit([], {}, t), null);
   assert.deepEqual(
-    [argumentNames('export default { colors(t, p) {} };'), imported("import { a, geo as g } from 'magic-fairy-tree';")],
-    [{ time: 't', settings: 'p' }, ['a', 'geo']],
+    [
+      argumentNames('export default { colors(t, p) {} };'),
+      imported("import { a, placesOf as g } from 'magic-fairy-tree';"),
+    ],
+    [{ time: 't', settings: 'p' }, ['a', 'placesOf']],
   );
   assert.deepEqual(
     ['glow is not defined', 'P is not iterable'].map(message => isUnknown({ message })),
@@ -448,12 +452,12 @@ test('each of our effects opens as a file that stands alone and draws the same',
 });
 
 test('a helper gets into the import line once, whatever that looks like', () => {
-  const good = "import { a, geo as g } from 'magic-fairy-tree';\nx();\n";
+  const good = "import { a, placesOf as g } from 'magic-fairy-tree';\nx();\n";
   assert.equal(
     change(good, importing(good, ['glow'])),
-    "import { a, geo as g, glow } from 'magic-fairy-tree';\nx();\n",
+    "import { a, placesOf as g, glow } from 'magic-fairy-tree';\nx();\n",
   );
-  assert.equal(importing(good, ['a', 'geo']), null);
+  assert.equal(importing(good, ['a', 'placesOf']), null);
   assert.equal(change('x();\n', importing('x();\n', ['glow'])), "import { glow } from 'magic-fairy-tree';\nx();\n");
   assert.equal(
     change(
@@ -520,6 +524,15 @@ test('chance and clocks that would tear the strings apart are found, and only th
   );
   for (const fine of ['Random(p.seed).random()', '// Math.random()', "const s = 'Date.now()';", 'Math.round(1)', ''])
     assert.equal(unsteady(fine), null);
+});
+
+test('a program from before the helpers got their names still runs', () => {
+  const before =
+    "import { dist3, geo, h01 } from 'magic-fairy-tree';\ngeo(settings).map(place => dist3(place, point) * h01(3) + place[4] + settings.geo);";
+  assert.equal(
+    upToDate(before),
+    "import { distance, placesOf, chanceOf } from 'magic-fairy-tree';\nplacesOf(settings).map(place => distance(place, point) * chanceOf(3) + place.z + settings.geo);",
+  );
 });
 
 test('two tabs with the same effect: nothing is written over', async () => {

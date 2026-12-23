@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto';
 import { findDrivers } from '../drivers/index.js';
 import { now, sleep } from '../common/clock.js';
 import naturalTree from '../web/trees/natural.js';
-import { jsonBody, send } from './http.js';
+import { Refused } from './http.js';
 import { log } from '../common/log.js';
 import { carryOver, ledsOf } from './places.js';
 
@@ -31,7 +31,7 @@ function tidyWound(wound) {
   return { ...(turns >= 1 && turns <= 60 ? { turns } : {}), from: from === 'top' ? 'top' : 'bottom', stacked: stacked === true, ...(typeof clockwise === 'boolean' ? { clockwise } : {}), ...(regular === true && { regular }), ...(Number.isInteger(seed) && seed >= 1 && seed <= 9999 && { seed }) };
 }
 
-/** Answers /api/setup and /api/setup/ACTION.
+/** Resolves to what the page can ask for the setup: request -> handler (http.js).
  *
  * strings()              the strings set up so far, as in strings.json
  * layout()               the stored layout, or null
@@ -120,24 +120,28 @@ export async function openSetup({ strings, layout, tree, apply, elsewhere = () =
   }
 
   async function save({ revision, strings: given, wound, anew }) {
-    if (!Array.isArray(given) || given.length > MOST_STRINGS) return [400, { error: 'strings' }];
+    if (!Array.isArray(given) || given.length > MOST_STRINGS) throw new Refused(400, 'strings');
     const wanted = [];
     for (const [i, one] of given.entries()) {
-      try { wanted.push(await tidyString(one)); } catch (e) { return [400, { error: 'string', string: i, key: e.key ?? null, reason: e.message }]; }
-      const { driver, address } = wanted[i];
-      if (address && wanted.findIndex(s => s.driver === driver && s.address === address) < i) return [400, { error: 'string', string: i, key: 'twice', reason: 'it is in the list twice' }];
+      try {
+        wanted.push(await tidyString(one));
+      } catch (e) {
+        throw new Refused(400, 'string', { string: i, key: e.key ?? null, reason: e.message });
+      }
+      const { driver, address } = wanted[i], first = wanted.findIndex(s => s.driver === driver && s.address === address);
+      if (address && first < i) throw new Refused(400, 'string', { string: i, key: 'twice', reason: 'it is in the list twice' });
     }
     // Lights hang on one tree only. Somebody has to say that they hang here now.
     for (const [i, one] of wanted.entries()) {
       const theirs = given[i].move !== true && elsewhere(one);
-      if (theirs) return [400, { error: 'string', string: i, key: 'elsewhere', tree: theirs.id, reason: 'it is on another tree' }];
+      if (theirs) throw new Refused(400, 'string', { string: i, key: 'elsewhere', tree: theirs.id, reason: 'it is on another tree' });
     }
     const leds = wanted.map(ledsOf);
-    if (leds.reduce((a, n) => a + n, 0) > MOST_LEDS_TOGETHER) return [400, { error: 'too many LEDs' }];
+    if (leds.reduce((a, n) => a + n, 0) > MOST_LEDS_TOGETHER) throw new Refused(400, 'too many LEDs');
     // From here on nothing waits, so nobody can come in between.
-    if (revision !== present().revision) return [409, { error: 'changed meanwhile', now: present() }];
+    if (revision !== present().revision) throw new Refused(409, 'changed meanwhile', { now: present() });
     // Measuring takes ten minutes: it is only thrown away for somebody who says so.
-    if (wound && wanted.length && isMeasured() && anew !== true) return [409, { error: 'measured', now: present() }];
+    if (wound && wanted.length && isMeasured() && anew !== true) throw new Refused(409, 'measured', { now: present() });
     saves++;
     // The layout is only made anew if somebody says how it is wound. Otherwise
     // every string takes its points along, wherever it is in the order now.
@@ -146,22 +150,34 @@ export async function openSetup({ strings, layout, tree, apply, elsewhere = () =
     const free = take(wanted);
     await apply(wanted, how && wanted.length ? { ...naturalTree({ leds, ...how, smooth: how.regular }), wound: how, guessed: true } : old && carryOver(old, strings(), wanted), free);
     log(`set up: ${wanted.length} strings, ${leds.join(' + ') || 0} LEDs`);
-    return [200, present()];
+    return present();
   }
 
-  return (req, res, action) => {
-    if (req.method === 'GET' && action === '') return send(res, 200, present());
-    if (req.method !== 'POST') return send(res, 404, { error: 'unknown' });
-    if (!tree()) return send(res, 409, { error: 'the lights are not played from here' });
-    return jsonBody(req, res, async body => {
-      if (action === '') return send(res, ...await save(body));
-      if (action === 'search') return body.address === undefined || isAddress(body.address) ? send(res, 200, await (body.address ? look({ timeout: ASK_MS, address: body.address }) : search())) : send(res, 400, { error: 'address' });
-      if (action === 'blink') {
-        let answered;
-        try { answered = await blink(body); } catch (e) { return send(res, 400, { error: 'string', key: e.key ?? null, reason: e.message }); }
-        return answered ? send(res, 200, { ok: true }) : send(res, 409, { error: 'no answer' });
+  function refuseWithoutPlayers() {
+    if (!tree()) throw new Refused(409, 'the lights are not played from here');
+  }
+  return {
+    'GET setup': present,
+    'POST setup'({ body }) {
+      refuseWithoutPlayers();
+      return save(body);
+    },
+    'POST setup/search'({ body: { address } }) {
+      refuseWithoutPlayers();
+      if (address === undefined) return search();
+      if (!isAddress(address)) throw new Refused(400, 'address');
+      return look({ timeout: ASK_MS, address });
+    },
+    async 'POST setup/blink'({ body }) {
+      refuseWithoutPlayers();
+      let answered;
+      try {
+        answered = await blink(body);
+      } catch (e) {
+        throw new Refused(400, 'string', { key: e.key ?? null, reason: e.message });
       }
-      send(res, 404, { error: 'unknown' });
-    });
+      if (!answered) throw new Refused(409, 'no answer');
+      return { ok: true };
+    },
   };
 }

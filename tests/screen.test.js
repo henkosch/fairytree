@@ -29,7 +29,7 @@ test('every ready tree is a tree, not too large for a phone, and none is like an
       count(layout) <= MOST_LEDS &&
         standard(layout)
           .flat()
-          .every(L => L.every(Number.isFinite)),
+          .every(L => Object.values(L).every(Number.isFinite)),
       id,
     );
     assert.ok(KINDS.includes(fir), id);
@@ -130,9 +130,9 @@ test('the perfect spiral is one: equal turns, equal steps, on an exact cone roun
     const angles = [];
     const step = [];
     for (let i = 1; i < leds.length; i++) {
-      const turned = round(leds[i][1], leds[i - 1][1]);
-      const climbed = leds[i][4] - leds[i - 1][4];
-      const out = r => Math.hypot(r[2], r[3]);
+      const turned = round(leds[i].angle, leds[i - 1].angle);
+      const climbed = leds[i].z - leds[i - 1].z;
+      const out = r => Math.hypot(r.x, r.y);
       angles.push(turned);
       pitch.push(climbed / turned);
       // Along the wire, not straight across the turn.
@@ -142,7 +142,7 @@ test('the perfect spiral is one: equal turns, equal steps, on an exact cone roun
     near(pitch, 0.001);
     near(step, 0.002);
     near(
-      leds.map(L => Math.hypot(L[2], L[3]) / (1 - 0.9 * L[0])),
+      leds.map(L => Math.hypot(L.x, L.y) / (1 - 0.9 * L.height)),
       0.001,
     );
   }

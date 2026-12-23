@@ -2,12 +2,14 @@
  * the text: every way that leads there is right. The functions here only look
  * at pictures. A picture is one row of numbers: r, g, b of the first LED, of the second ...
  */
-import { turnBy } from '../../../effects/lib/math.js';
+import { distance, turnBy } from '../../../effects/lib/math.js';
 
 const at = (picture, i) => [picture[3 * i], picture[3 * i + 1], picture[3 * i + 2]];
 const most = (picture, i) => Math.max(picture[3 * i], picture[3 * i + 1], picture[3 * i + 2]);
 const mean = list => list.reduce((a, v) => a + v, 0) / (list.length || 1);
 const range = (from, to, step) => Array.from({ length: Math.round((to - from) / step) }, (_, k) => from + k * step);
+/** A point, from what a function says about each of its axes. */
+const pointOf = value => ({ x: value('x'), y: value('y'), z: value('z') });
 const each = places => places.map((_, i) => i);
 /** The average colour of these LEDs. */
 const colourOf = (picture, some) => [0, 1, 2].map(c => mean(some.map(i => picture[3 * i + c])));
@@ -40,7 +42,7 @@ const kept = (pictures, original, places) => mean(pictures.map((p, k) => share(b
 /** How well a second light follows where the first one was `by` pictures before. In light spacings:
  * how far it is from there `around` the tree and `up` and down; and which share of its light is anywhere else. */
 function follows(by, { pictures, original, places }) {
-  const middle = (weights, some) => { const all = weights.reduce((a, v) => a + v, 0); return all < 60 ? null : [2, 3, 4].map(c => weights.reduce((sum, w, k) => sum + w * places[some[k]][c], 0) / all); };
+  const middle = (weights, some) => { const all = weights.reduce((a, v) => a + v, 0); return all < 60 ? null : pointOf(axis => weights.reduce((sum, w, k) => sum + w * places[some[k]][axis], 0) / all); };
   const seen = pictures.map((picture, k) => {
     const then = original[k - by], now = original[k];
     if (!then) return null;
@@ -50,7 +52,7 @@ function follows(by, { pictures, original, places }) {
     if (!wanted) return null;
     if (!found) return { around: Infinity, up: Infinity, beside: 1 };
     const beside = here.reduce((sum, v, m) => sum + (there[m] < 5 ? v : 0), 0) / here.reduce((a, v) => a + v, 0);
-    return { around: Math.hypot(found[0] - wanted[0], found[1] - wanted[1]), up: Math.abs(found[2] - wanted[2]), beside };
+    return { around: Math.hypot(found.x - wanted.x, found.y - wanted.y), up: Math.abs(found.z - wanted.z), beside };
   }).filter(Boolean);
   const usual = key => seen.map(one => one[key]).sort((a, b) => a - b)[seen.length >> 1] ?? Infinity, around = usual('around'), up = usual('up'), beside = usual('beside');
   return { around, up, well: around < 1 && up < 1 && beside < 0.5 };
@@ -77,7 +79,7 @@ export const TASKS = {
     return b > 60 && r > b && r > 1.2 * g && b > 0.4 * r && say('now_pink');
   } },
   2: { times: [1], look({ pictures: [picture], places }) {
-    const part = test => colourOf(picture, each(places).filter(i => test(places[i][0]))), [r1, g1, b1] = part(h => h < 0.25), [r2, g2, b2] = part(h => h > 0.8);
+    const part = test => colourOf(picture, each(places).filter(i => test(places[i].height))), [r1, g1, b1] = part(h => h < 0.25), [r2, g2, b2] = part(h => h > 0.8);
     const blue = b1 > 60 && b1 > 1.5 * r1 && b1 > 1.6 * g1, red = r2 > 60 && r2 > 1.6 * g2;
     if (blue && red && r2 > 2 * b2) return true;
     if (red && r2 > r1 + 30 && b2 > 0.5 * r2) return say('blue_above');
@@ -97,14 +99,14 @@ export const TASKS = {
   5: { times: [1], look({ pictures: [picture], original: [first], places }) {
     if (kept([picture], [first], places) < 0.7) return say('keep_first');
     // Near the tip everything is close together, there no light is on the other side.
-    const low = each(places).filter(i => places[i][0] < 0.85), lit = bright(first, places).filter(i => low.includes(i)), centre = list => [2, 3, 4].map(c => mean(list.map(i => places[i][c])));
+    const low = each(places).filter(i => places[i].height < 0.85), lit = bright(first, places).filter(i => low.includes(i)), centre = list => pointOf(axis => mean(list.map(i => places[i][axis])));
     const dark = low.filter(i => most(first, i) < 45), fresh = dark.filter(i => most(picture, i) > most(first, i) + 40);
     // Light nearly everywhere is another background, not a light.
     if (!fresh.length || fresh.length > 0.8 * dark.length) return false;
-    const [x, y] = centre(lit), off = fresh.map(i => Math.abs(turnBy(places[i][1], Math.atan2(y, x))));
+    const { x, y } = centre(lit), off = fresh.map(i => Math.abs(turnBy(places[i].angle, Math.atan2(y, x))));
     if (fresh.length < 0.4 * dark.length && share(off, v => v > 1.6) > 0.7 && off.some(v => v > 2.6)) return true;
     const from = centre(lit), to = centre(fresh);
-    return Math.hypot(...from.map((v, c) => v - to[c])) > 4 ? say('other_side') : say('one_light');
+    return distance(from, to) > 4 ? say('other_side') : say('one_light');
   } },
   6: { times: range(2, 22, 1), look: secondLight },
   7: { times: range(1, 13, 1), look(all) {
@@ -115,7 +117,7 @@ export const TASKS = {
     return !name ? say('paint_it', { name: colours[0] }) : second;
   } },
   8: { times: [0.7], look({ pictures: [picture], original: [first], places }) {
-    const lit = p => { const some = bright(p, places); return some.length ? mean(some.map(i => places[i][0])) : 0; }, now = lit(picture);
+    const lit = p => { const some = bright(p, places); return some.length ? mean(some.map(i => places[i].height)) : 0; }, now = lit(picture);
     return now > 0.75 || (now > lit(first) + 0.1 && say('to_the_top'));
   } },
 };
@@ -125,8 +127,8 @@ export const SOLUTIONS = {
   2: [['[255 * (1 - height), 0, 200 * height]', '[255 * height, 0, 200 * (1 - height)]']],
   3: [['time / 3', 'time / 6']],
   4: [['** 3', '** 6']],
-  5: [['    return settle(picture);', '    glow(picture, geo(settings), onSurface(1 + 3.14, 14), 2, [255, 150, 30], 1);\n    return settle(picture);']],
-  6: [['    return settle(picture);', '    const second = onSurface(0.9 * (time - 1), 3 + 20 * noise(1, (time - 1) / 4));\n    glow(picture, geo(settings), second, 1.6, [120, 20, 160], 1);\n    return settle(picture);']],
-  7: [['size_leds: 1.6 }', 'size_leds: 1.6, tail: [120, 20, 160] }'], ['    return settle(picture);', '    const second = onSurface(settings.speed * (time - 1), 3 + 20 * noise(1, (time - 1) / 4));\n    glow(picture, geo(settings), second, settings.size_leds, settings.tail, 1);\n    return settle(picture);']],
+  5: [['    return settle(picture);', '    glow(picture, placesOf(settings), onSurface(1 + 3.14, 14), 2, [255, 150, 30], 1);\n    return settle(picture);']],
+  6: [['    return settle(picture);', '    const second = onSurface(0.9 * (time - 1), 3 + 20 * noise(1, (time - 1) / 4));\n    glow(picture, placesOf(settings), second, 1.6, [120, 20, 160], 1);\n    return settle(picture);']],
+  7: [['size_leds: 1.6 }', 'size_leds: 1.6, tail: [120, 20, 160] }'], ['    return settle(picture);', '    const second = onSurface(settings.speed * (time - 1), 3 + 20 * noise(1, (time - 1) / 4));\n    glow(picture, placesOf(settings), second, settings.size_leds, settings.tail, 1);\n    return settle(picture);']],
   8: [['onSurface(1, 5)', 'onSurface(1, 27)']],
 };

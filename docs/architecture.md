@@ -45,12 +45,16 @@ lights
 | What | Where | What was agreed |
 |---|---|---|
 | an effect, a recipe, a building block | `web/effects/` | [effects.md](contracts/effects.md) |
+| the name of a setting (the old one goes on working) | `web/effects/former-names.js` | [effects.md](contracts/effects.md) |
 | what can be put on the tree: profiles, groups, brightness, flashing | `web/shared/` | [effects.md](contracts/effects.md) |
 | where the LEDs are, sample trees | `web/trees/` | [layout.md](contracts/layout.md) |
 | another kind of lights | `drivers/` | [driver.md](contracts/driver.md), guide: [drivers.md](drivers.md) |
 | pace, fades, lights that are gone | `player/`, `server/keeper.js` | [player.md](contracts/player.md) |
-| what is on: by hand, timetable, taking turns, several trees | `server/program.js`, `server/timetable.js`, `server/tree.js` | [player.md](contracts/player.md) |
-| a request, the state | `server.js`, `server/http.js`, `web/app/connection.js` | [http.md](contracts/http.md) |
+| the strings of a tree, where their LEDs are, how it looks | `server/setup.js`, `server/strings.js`, `server/places.js`, `server/decoration.js` | [http.md](contracts/http.md), [layout.md](contracts/layout.md) |
+| what somebody chooses, and what comes after it by itself | `server/choosing.js`, `server/program.js`, `server/timetable.js` | [player.md](contracts/player.md) |
+| several trees, and what they share | `server/home.js`, `server/own-shows.js`, `server/in-step.js`; one tree: `server/tree.js` | [player.md](contracts/player.md#several-trees) |
+| a request, the state | `server/api.js`, `server/http.js`, `web/app/connection.js` | [http.md](contracts/http.md) |
+| who may ask, and what is public without a password | `server/guard.js`, `server/requests.js`, `server/sign-in.js` | [security.md](security.md) |
 | what is kept | `server/store.js` | [data.md](contracts/data.md) |
 | the page, a panel | `web/app/`, `web/app/panels/` | [page.md](contracts/page.md) |
 | the effect editor and its closed box | `web/app/panels/code/`, `web/app/sandbox/` | [code.md](contracts/code.md) |
@@ -63,6 +67,7 @@ lights
 |---|---|
 | string | one chain of lights with a controller of its own |
 | layout | where every LED of every string is; `measured` by the scan, or `guessed` from what the owner said |
+| place | what an effect knows of one LED: `{ height, angle, x, y, z }`, made of the point `[x, y, z]` in the layout |
 | sample | a made-up tree to look at, or to begin a real one with |
 | effect | a function of time that gives every LED its colour |
 | recipe | an effect made of layers: data, not a program |

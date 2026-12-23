@@ -1,8 +1,8 @@
-import { TAU, mod, clamp, rgb, smooth, dist2, dist3 } from '../lib/math.js';
-import { Random, h01, noise } from '../lib/random.js';
-import { allLeds, geo, likeFirst, wire, onNewTree } from '../lib/tree.js';
-import { spot } from '../lib/light.js';
-import { happenings } from '../lib/time.js';
+import {
+  Random, TAU, allLeds, chanceOf, clamp, distance, happenings, likeFirst, mod, noise, onNewTree, placesOf, rgb,
+  smooth, spot, wire,
+} from '../helpers.js';
+import { squareDistance } from '../lib/math.js';
 
 // Candles on an old-fashioned tree: lit one by one from the bottom up,
 // flickering, swaying, now and then a draft; they burn down and a new one
@@ -28,17 +28,17 @@ function candleState(p) {
     const last = T[chosen[chosen.length - 1]];
     let best = 0, bestV = -1;
     for (let i = 0; i < n; i++) {
-      away[i] = Math.min(away[i], dist2(T[i], last));
+      away[i] = Math.min(away[i], squareDistance(T[i], last));
       const v = away[i] + r.random() * 2;
       if (v > bestV) { bestV = v; best = i; }
     }
     chosen.push(best);
   }
-  chosen.sort((a, b) => T[a][4] - T[b][4]);                // lit from the bottom up
+  chosen.sort((a, b) => T[a].z - T[b].z);                // lit from the bottom up
   const areas = chosen.map(() => []);
   for (let i = 0; i < n; i++) {
     let k = 0;
-    chosen.forEach((c, j) => { if (dist2(T[i], T[c]) < dist2(T[i], T[chosen[k]])) k = j; });
+    chosen.forEach((c, j) => { if (squareDistance(T[i], T[c]) < squareDistance(T[i], T[chosen[k]])) k = j; });
     areas[k].push(i);
   }
   st = { chosen, areas, lives: new Map(), cursor: new Array(count).fill(0), drafts: new Map(), light: new Map() };
@@ -111,16 +111,16 @@ function candles(t, p, G) {
   for (let k = 0; k < st.chosen.length; k++) {
     const [g, [led, lit, end]] = currentLife(st, p, k, t);
     const seed = p.seed * 100 + k * 31 + g;
-    const f = flame(st, p, t, seed, lit, end, G[led][1]);
+    const f = flame(st, p, t, seed, lit, end, G[led].angle);
     if (f > 0) flames.push([led, f, seed]);
   }
   // The branches catch the light, so they flicker and darken with the flame.
   const warm = new Float64Array(G.length);
   for (const [led, f] of flames) {
-    const key = (G === geo(p) ? 'a' : 'b') + led;
+    const key = (G === placesOf(p) ? 'a' : 'b') + led;
     let w = st.light.get(key);
     if (!w) {
-      w = G.map(L => Math.exp(-Math.sqrt(dist2(L, G[led])) / p.glow_leds));
+      w = G.map(L => Math.exp(-Math.sqrt(squareDistance(L, G[led])) / p.glow_leds));
       st.light.set(key, w);
     }
     for (let i = 0; i < G.length; i++) warm[i] += w[i] * f * f;
@@ -130,7 +130,7 @@ function candles(t, p, G) {
     // Pale gold when it burns tall, deep orange-red when it dips;
     // every candle is a slightly different wax.
     let heat = clamp((f - 0.45) / 0.55, 0, 1);
-    heat = clamp(heat + 0.35 * (h01(seed) - 0.5), 0, 1);
+    heat = clamp(heat + 0.35 * (chanceOf(seed) - 0.5), 0, 1);
     const core = [0, 1, 2].map(k => p.deep[k] + (p.bright[k] - p.deep[k]) * heat);
     // The flame sways, so the light slides between neighbouring LEDs.
     const lean = p.lean_leds * (noise(seed + 300, t * 1.7) - 0.5) * 2;
@@ -152,11 +152,11 @@ function candles(t, p, G) {
 // as it goes by, then slowly stand up again.
 const DRAFTY = { ...CANDLES, draft_s: 9, speed_leds: 5, gust_seed: 151 };
 function drafty(t, p) {
-  const G = geo(p), out = candles(t, p, G), gusts = happenings(t, p.draft_s, p.gust_seed, 9);
+  const G = placesOf(p), out = candles(t, p, G), gusts = happenings(t, p.draft_s, p.gust_seed, 9);
   return out.map((px, i) => {
     let f = 1;
     for (const g of gusts) {
-      const dist = dist3(G[i], g.P), strength = g.size * Math.exp(-dist / 22);
+      const dist = distance(G[i], g.point), strength = g.size * Math.exp(-dist / 22);
       const e = dist - p.speed_leds * (t - g.at);   // > 0: not reached yet
       if (e > 0) f *= 1 + 0.3 * strength * Math.exp(-0.5 * ((e - 1) / 0.8) ** 2);
       else {
@@ -182,7 +182,7 @@ export default [{
   id: 'candles_3d',
   mood: 'calm',
   defaults: CANDLES,
-  colors: (t, p) => candles(t, p, geo(p)),
+  colors: (t, p) => candles(t, p, placesOf(p)),
   forString,
 }, {
   id: 'candles_drafty',

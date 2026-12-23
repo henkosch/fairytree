@@ -11,7 +11,7 @@ import { atTempo } from '../web/shared/settings.js';
 import { drawer, useTree } from '../web/effects/draw.js';
 import livingRoom from '../web/trees/living_room.js';
 import { treeOf } from '../tools/measure.js';
-import { openFlashing } from '../server/flashing.js';
+import { openMarks } from '../server/flashing.js';
 
 useTree(livingRoom);
 const read = name => JSON.parse(fs.readFileSync(path.join(import.meta.dirname, name), 'utf8'));
@@ -190,14 +190,11 @@ test('on few LEDs more effects flash, and the server finds out which', async () 
   let marks;
   let forgotten = 0;
   const open = () =>
-    openFlashing({
+    openMarks({
       store,
       shows,
-      book: {
-        unmeasured() {},
-        forgetMeasured() {
-          forgotten++;
-        },
+      onNewTree() {
+        forgotten++;
       },
       onMarks: ids => {
         marks = [...ids];

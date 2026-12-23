@@ -159,7 +159,7 @@ const own = async file =>
         encodeURIComponent(
           fs
             .readFileSync(path.join(WEB, 'effects', file + '.js'), 'utf8')
-            .replace(/^import .*$/m, 'const TAU = 6.283;'),
+            .replace(/^import [^;]*;$/m, 'const TAU = 6.283;'),
         )
     )
   ).default;

@@ -7,6 +7,7 @@ import { pathToFileURL } from 'node:url';
 import { now } from '../common/clock.js';
 import { hide, log, recentLog } from '../common/log.js';
 import { openShow } from '../server/show.js';
+import { find } from '../web/shared/catalogue.js';
 import { openStore, takeOver } from '../server/store.js';
 
 const ROOT = fs.mkdtempSync(path.join(os.tmpdir(), 'tree-store-'));
@@ -177,6 +178,18 @@ test('the show survives a restart, and goes on where it was', () => {
   assert.deepEqual([id, params], ['aurora', { speed: 2 }]);
   assert.ok(Math.abs(now() - start - 60) < 1);
   assert.equal(openShow(store, one => one !== 'aurora' && known(one)).get().id, 'blades', 'an effect that is gone');
+  store.write('show', {
+    id: 'aurora',
+    params: { mint_s: 6 },
+    since: new Date().toISOString(),
+    last: { id: 'planes', params: { colors_1: [1, 2, 3] } },
+  });
+  const later = openShow(store, find);
+  assert.deepEqual(
+    [later.get().params, later.last().params],
+    [{ low_s: 6 }, { colour_1: [1, 2, 3] }],
+    'settings that were renamed since',
+  );
 });
 
 test('tuning keeps the start, and is saved a moment later', () => {

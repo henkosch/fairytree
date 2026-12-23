@@ -1,83 +1,126 @@
-import { TAU, dist3, lerp3, turnBy } from '../lib/math.js';
-import { h01, noise } from '../lib/random.js';
-import { ZTOP, bulbId, geo, spiral } from '../lib/tree.js';
-import { addTo, blank, cover, glints, glow, settle } from '../lib/light.js';
-import { alive } from '../lib/time.js';
-import { rise, soft } from '../blocks/tools.js';
-
-// A little steam train climbs a spiral track round the tree, lit windows
-// behind it, and leaves puffs of glowing smoke hanging in the branches. When
-// it reaches the top it lights the star, and gold runs down over the tree.
-// The star goes out slowly while the next train is already on its way.
-const TURNS = 3.6, WAGON_GAP = 3.3, PUFF_S = 0.42, PUFF_LIFE_S = 5.5, GOLD_PACE = 8;
-
-/** How far the engine of trip k has come: it puffs and pants, now quicker, now slower. */
-function travelled(age, k, p) {
-  const u = age / p.climb_s;
-  return spiral(TURNS).length * (u + 0.07 * (noise(p.seed + k, 5 * u) - noise(p.seed + k, 0)));
-}
-/** When it reaches the star. */
-function arrival(k, p) {
-  let low = 0.8 * p.climb_s, high = 1.2 * p.climb_s;
-  for (let i = 0; i < 18; i++) { const mid = (low + high) / 2; if (travelled(mid, k, p) < spiral(TURNS).length) low = mid; else high = mid; }
-  return high;
-}
-
-function steamTrain(t, p) {
-  const G = geo(p), out = blank(p, [0, 0, 5]), track = spiral(TURNS), total = track.length, every = p.climb_s + p.rest_s;
-  // The snow-blue rails, dim, so that one sees where the train will go.
-  G.forEach((L, i) => {
-    const lap = ZTOP / TURNS, q = L[4] / ZTOP;
-    const off = turnBy(TAU * TURNS * q, L[1]) / TAU * lap;                   // how far above or below the nearest rail
-    addTo(out[i], p.rails, Math.exp(-0.5 * (off / 0.9) ** 2) * alive(t, p, bulbId(p, i), 0.75));
-  });
-  const now = Math.floor(t / every);
-  for (let k = now - 1; k <= now; k++) {
-    if (k < 0) continue;
-    const age = t - k * every, there = arrival(k, p), since = age - there;
-    // Smoke: each puff was let out at its own moment; it hangs there, swells, climbs a little and thins out.
-    for (let n = Math.max(1, Math.ceil((age - PUFF_LIFE_S) / PUFF_S)); n * PUFF_S < Math.min(age, there); n++) {
-      const old = age - n * PUFF_S, u = old / PUFF_LIFE_S, own = h01(p.seed * 997 + k * 211 + n);
-      const at = track.at(travelled(n * PUFF_S, k, p), 0.5, 1.9 + 2.6 * (1 - Math.exp(-old / 2.2)));
-      const tint = lerp3(lerp3([190, 120, 255], p.smoke, rise(old, 0, 1.2)), [20, 10, 120], u);
-      glow(out, G, at, 0.85 + 1.1 * Math.sqrt(u), tint, (0.3 + 0.35 * own) * rise(old, 0, 0.35) * (1 - rise(u, 0.25, 1)));
-    }
-    // The train itself. Whoever arrives melts into the light of the star.
-    const head = travelled(age, k, p), pace = total / p.climb_s;
-    const shows = d => rise(d, -2, 1) * (1 - rise(d, total - 2.5, total));
-    if (head - WAGON_GAP * (p.wagon_count + 1) < total) {
-      for (let w = 1; w <= p.wagon_count; w++) {
-        const d = head - 0.6 - WAGON_GAP * w, someone = 0.7 + 0.3 * noise(p.seed * 50 + w, 1.5 * t);
-        cover(out, G, track.at(d, 0.3), soft(0.95, pace), p.windows.map(v => v * someone), shows(d));
-      }
-      cover(out, G, track.at(head - 0.8, 0.3), 1, [230, 14, 0], shows(head));                      // the fire in the engine
-      glow(out, G, track.at(head + 4, 0.3), 1.9, p.lamp, 0.14 * shows(head + 1));                          // what the lamp shows of the way
-      cover(out, G, track.at(head + 1, 0.3), 0.95, p.lamp, shows(head + 1));                        // the lamp
-    }
-    // The star. It is lit by the engine, and goes out while the next train climbs.
-    if (since > 0 && since < p.rest_s + 14) {
-      const lasts = 1 - rise(since, p.rest_s, p.rest_s + 13);
-      const breath = 0.75 + 0.25 * noise(p.seed + 70, 1.6 * t);
-      glow(out, G, [0, 0, ZTOP], 1.7, p.star, 1.5 * rise(since, 0, 0.5) * lasts * breath);
-      glow(out, G, [0, 0, ZTOP - 1], 3.6, p.star, 0.4 * rise(since, 0, 1) * lasts * breath);
-      G.forEach((L, i) => {
-        const behind = GOLD_PACE * since - dist3(L, [0, 0, ZTOP]), id = bulbId(p, i);
-        const front = Math.exp(-0.5 * (behind / soft(1.5, GOLD_PACE)) ** 2);
-        const dust = behind > 0 ? rise(behind, 0, 3) * Math.exp(-behind / (3.5 * GOLD_PACE)) : 0;
-        addTo(out[i], p.star, 0.5 * front * Math.exp(-since / 2.5));
-        if (dust > 0.02) addTo(out[i], p.star, 1.1 * dust * glints(t, id * 7 + p.seed, 1.6, 0.5, 0.12, 0.45));
-      });
-    }
-  }
-  return settle(out);
-}
+/* A little steam train climbs a spiral track round the tree, lit windows behind
+ * it, and leaves puffs of glowing smoke hanging in the branches. When it reaches
+ * the top it lights the star, and gold runs down over the tree. The star goes
+ * out slowly while the next train is already on its way.
+ */
+import {
+  TAU, ZTOP, addTo, alive, bell, blank, bulbId, chanceOf, cover, cycle, decay, distance, glints, glow, mix, noise,
+  onTrunk, placesOf, rise, settle, shade, soft, spiral, turnBy,
+} from '../helpers.js';
 
 export default {
   id: 'steam_train',
   mood: 'calm',
   defaults: {
     rails: [0, 10, 44], windows: [255, 105, 12], lamp: [255, 215, 140], smoke: [120, 60, 255], star: [255, 175, 50],
-    climb_s: 26, rest_s: 8, wagon_count: 4, seed: 5,
+    climb_s: 26, rest_s: 8,           // the way up, and the pause until the next train
+    wagon_count: 4,
+    seed: 5,
   },
-  colors: steamTrain,
+  colors(time, settings) {
+    const places = placesOf(settings), picture = blank(settings, [0, 0, 5]);
+    paintRails(picture, places, time, settings);
+    for (const trip of trips(time, settings)) {
+      paintSmoke(picture, places, trip, settings);
+      paintTrain(picture, places, trip, time, settings);
+      paintStar(picture, places, trip, time, settings);
+      paintGold(picture, places, trip, time, settings);
+    }
+    return settle(picture);
+  },
 };
+
+const TURNS = 3.6;                    // how many times the track goes round the tree
+/** Dim, blue as snow, so that one sees where the train will go. */
+function paintRails(picture, places, time, settings) {
+  const fromTurnToTurn = ZTOP / TURNS;
+  places.forEach(({ height, angle }, index) => {
+    const above = turnBy(TAU * TURNS * height, angle) / TAU * fromTurnToTurn;       // how far above the nearest rail
+    addTo(picture[index], settings.rails, bell(above, 0.9) * alive(time, settings, bulbId(settings, index), 0.75));
+  });
+}
+
+// ----------------------------------------------------------------------------- the trips
+/** This trip and the one before: `age` in seconds since the train set out, `arrival` how long it takes to the star. */
+function trips(time, settings) {
+  const { round, age } = cycle(time, settings.climb_s + settings.rest_s);
+  const trip = (number, since) => ({ number, age: since, arrival: arrivalOf(number, settings) });
+  const now = trip(round, age);
+  return round > 0 ? [trip(round - 1, age + settings.climb_s + settings.rest_s), now] : [now];
+}
+/** How far the engine has come along the track: it puffs and pants, now quicker, now slower. */
+function travelled(age, number, { climb_s, seed }) {
+  const share = age / climb_s, panting = noise(seed + number, 5 * share) - noise(seed + number, 0);
+  return spiral(TURNS).length * (share + 0.07 * panting);
+}
+/** When the engine is at the end of the track: found by halving the time it may be in. */
+function arrivalOf(number, settings) {
+  let early = 0.8 * settings.climb_s, late = 1.2 * settings.climb_s;
+  for (let i = 0; i < 18; i++) {
+    const middle = (early + late) / 2;
+    if (travelled(middle, number, settings) < spiral(TURNS).length) early = middle;
+    else late = middle;
+  }
+  return late;
+}
+
+// ----------------------------------------------------------------- the smoke and the train
+const PUFF_EVERY_S = 0.42, PUFF_LASTS_S = 5.5;
+const FRESH = [190, 120, 255], OLD = [20, 10, 120];
+/** Each puff was let out at its own moment. It hangs there, swells, climbs a little and thins out. */
+function paintSmoke(picture, places, { number, age, arrival }, settings) {
+  const first = Math.max(1, Math.ceil((age - PUFF_LASTS_S) / PUFF_EVERY_S));
+  for (let puff = first; puff * PUFF_EVERY_S < Math.min(age, arrival); puff++) {
+    const born = puff * PUFF_EVERY_S, since = age - born, share = since / PUFF_LASTS_S;
+    const point = spiral(TURNS).at(travelled(born, number, settings), 0.5, 1.9 + 2.6 * (1 - decay(since, 2.2)));
+    const colour = mix(mix(FRESH, settings.smoke, rise(since, 0, 1.2)), OLD, share);
+    const thick = 0.3 + 0.35 * chanceOf(settings.seed * 997 + number * 211 + puff);
+    const strength = thick * rise(since, 0, 0.35) * (1 - rise(share, 0.25, 1));
+    glow(picture, places, point, 0.85 + 1.1 * Math.sqrt(share), colour, strength);
+  }
+}
+const WAGON = 3.3;                    // from one wagon to the next
+const FIRE = [230, 14, 0];
+function paintTrain(picture, places, { number, age }, time, settings) {
+  const track = spiral(TURNS), engine = travelled(age, number, settings), speed = track.length / settings.climb_s;
+  if (engine - WAGON * (settings.wagon_count + 1) >= track.length) return;       // all of it has arrived
+  /** It comes out of the snow at the foot, and whoever arrives melts into the light of the star. */
+  const seen = way => rise(way, -2, 1) * (1 - rise(way, track.length - 2.5, track.length));
+  const on = way => track.at(way, 0.3);
+
+  for (let wagon = 1; wagon <= settings.wagon_count; wagon++) {
+    const way = engine - 0.6 - WAGON * wagon;
+    const flicker = 0.7 + 0.3 * noise(settings.seed * 50 + wagon, 1.5 * time);
+    cover(picture, places, on(way), soft(0.95, speed), shade(settings.windows, flicker), seen(way));
+  }
+  cover(picture, places, on(engine - 0.8), 1, FIRE, seen(engine));
+  const lamp = engine + 1;
+  glow(picture, places, on(lamp + 3), 1.9, settings.lamp, 0.14 * seen(lamp));    // what it shows of the way
+  cover(picture, places, on(lamp), 0.95, settings.lamp, seen(lamp));
+}
+
+// ------------------------------------------------------------------ the star and the gold
+const STAR_FADES_S = 13;
+/** The engine lights it, and it goes out while the next train climbs. */
+function paintStar(picture, places, { age, arrival }, time, settings) {
+  const since = age - arrival;
+  if (since <= 0) return;
+  const level = 1 - rise(since, settings.rest_s, settings.rest_s + STAR_FADES_S);
+  const breath = 0.75 + 0.25 * noise(settings.seed + 70, 1.6 * time);
+  glow(picture, places, onTrunk(ZTOP), 1.7, settings.star, 1.5 * rise(since, 0, 0.5) * level * breath);
+  glow(picture, places, onTrunk(ZTOP - 1), 3.6, settings.star, 0.4 * rise(since, 0, 1) * level * breath);
+}
+const GOLD_PACE = 8;                  // LED spacings a second
+/** A wave of gold runs down from the star and leaves glittering dust. */
+function paintGold(picture, places, { age, arrival }, time, settings) {
+  const since = age - arrival;
+  if (since <= 0 || since >= settings.rest_s + STAR_FADES_S + 1) return;
+  places.forEach((place, index) => {
+    const behind = GOLD_PACE * since - distance(place, onTrunk(ZTOP));             // below 0: not here yet
+    const dust = rise(behind, 0, 3) * decay(behind, 3.5 * GOLD_PACE);
+    addTo(picture[index], settings.star, 0.5 * bell(behind, soft(1.5, GOLD_PACE)) * decay(since, 2.5));
+    if (dust < 0.02) return;
+    const glitter = glints(time, bulbId(settings, index) * 7 + settings.seed, 1.6, 0.5, 0.12, 0.45);
+    addTo(picture[index], settings.star, 1.1 * dust * glitter);
+  });
+}

@@ -266,11 +266,11 @@ test('an effect somebody wrote that ends in an endless loop, or makes mistakes, 
     folder: os.tmpdir(),
     version: 'v1',
     files: {
-      'late.js': `import { geo } from 'magic-fairy-tree';
+      'late.js': `import { placesOf } from 'magic-fairy-tree';
 export default { colors(t, p) {
-  if (t > 5 && t < 500) return geo(p).map(L => L.nothing.x);
+  if (t > 5 && t < 500) return placesOf(p).map(L => L.nothing.x);
   while (t > 900) t += 0;
-  return geo(p).map(() => [90, 0, 0]);
+  return placesOf(p).map(() => [90, 0, 0]);
 } };`,
     },
   };
@@ -310,11 +310,11 @@ test('a player that hangs now and then, and plays well in between, keeps its eff
     folder: os.tmpdir(),
     version: 'v2',
     files: {
-      'odd.js': `import { geo } from 'magic-fairy-tree';
+      'odd.js': `import { placesOf } from 'magic-fairy-tree';
 const began = performance.now();
 export default { colors(t, p) {
   while (performance.now() - began > 5000);
-  return geo(p).map(() => [90, 0, 0]);
+  return placesOf(p).map(() => [90, 0, 0]);
 } };`,
     },
   };

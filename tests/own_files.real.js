@@ -16,9 +16,9 @@ after(() => {
   opened.forEach(o => o.close());
   fs.rmSync(ROOT, { recursive: true, force: true });
 });
-const head = "import { geo } from 'magic-fairy-tree';\n";
+const head = "import { placesOf } from 'magic-fairy-tree';\n";
 const plain = (colour = '[90, 20, 0]') =>
-  `${head}export default { defaults: { lean: 1 }, colors: (t, p) => geo(p).map(() => ${colour}) };\n`;
+  `${head}export default { defaults: { lean: 1 }, colors: (t, p) => placesOf(p).map(() => ${colour}) };\n`;
 const layout = { strings: [{ points: Array.from({ length: 30 }, (_, i) => [Math.cos(i), Math.sin(i), i / 3]) }] };
 let count = 0;
 /** A data folder with these files, and what watches it. */
@@ -97,7 +97,7 @@ test(
         'large.js': plain() + '/'.repeat(300000),
         'good.js': plain(),
         'own-good.js': plain('[0, 90, 0]'),
-        'endless.js': `${head}export default { colors(t, p) { while (t > 1) t += 0; return geo(p).map(() => [90, 0, 0]); } };\n`,
+        'endless.js': `${head}export default { colors(t, p) { while (t > 1) t += 0; return placesOf(p).map(() => [90, 0, 0]); } };\n`,
         'hungry.js': `${head}const all = [];\nexport default { colors(t, p) { for (;;) all.push(new Array(1e5).fill(t)); } };\n`,
         'zebra.js': plain(),
       },
@@ -118,7 +118,7 @@ test(
 
 test('slow is not endless, and a computer that was busy gets another chance', { timeout: 60000 }, async () => {
   const slow = ms =>
-    `${head}export default { colors(t, p) { const from = performance.now(); while (performance.now() - from < ${ms}); return geo(p).map(() => [90, 20, 0]); } };\n`;
+    `${head}export default { colors(t, p) { const from = performance.now(); while (performance.now() - from < ${ms}); return placesOf(p).map(() => [90, 20, 0]); } };\n`;
   const a = begin({ 'slowish.js': slow(3), 'slow.js': slow(40) }, { silent: 3000, again: 1500 });
   await a.until('the slower one is refused for its time', () => /ms for a frame/.test(a.broken('slow.js')));
   await a.until('the other one takes its time', () => a.ids().includes('own-slowish'));
@@ -150,7 +150,7 @@ test(
   { timeout: 60000 },
   async () => {
     const a = begin({
-      'lean.js': `${head}export default { defaults: { lean: 1 }, colors: (t, p) => geo(p).map(L => [p.lean > 2 ? L[9].x : 90, 0, 0]) };\n`,
+      'lean.js': `${head}export default { defaults: { lean: 1 }, colors: (t, p) => placesOf(p).map(L => [p.lean > 2 ? L[9].x : 90, 0, 0]) };\n`,
     });
     await a.until('it is there', s => s.effects.length);
     const asked = [1.1, 1.2, 1.3, 1.4, 1.5].map(lean =>
@@ -162,7 +162,7 @@ test(
 );
 
 test('every question about flashing gets its own answer, whatever is tuned meanwhile', { timeout: 60000 }, async () => {
-  const blink = `${head}export default { defaults: { fast: 0 }, colors: (t, p) => geo(p).map(() => (p.fast && Math.floor(t * 12) % 2 ? [0, 0, 0] : [200, 200, 200])) };\n`;
+  const blink = `${head}export default { defaults: { fast: 0 }, colors: (t, p) => placesOf(p).map(() => (p.fast && Math.floor(t * 12) % 2 ? [0, 0, 0] : [200, 200, 200])) };\n`;
   const a = begin({ 'blink.js': blink, 'snow.js': plain() });
   await a.until('both are there', s => s.effects.length === 2);
   const ask = (id, params, tuning) => a.own.measure(id, params, 15, tuning).catch(e => (e.replaced ? 'replaced' : e));
@@ -249,7 +249,7 @@ test(
 test('with several trees it has to work on each of them', { timeout: 60000 }, async () => {
   const colours = list => `${head}export default { colors: (t, p) => ${list}.map(() => [90, 20, 0]) };\n`;
   const a = begin(
-    { 'good.js': colours('geo(p)'), 'fifty.js': colours('Array(50).fill()') },
+    { 'good.js': colours('placesOf(p)'), 'fifty.js': colours('Array(50).fill()') },
     { layouts: () => [treeOf('1x50'), treeOf('1x60')] },
   );
   await a.until('both were tried', s => s.effects.length + s.broken.length === 2);

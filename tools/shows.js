@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { find, isMeasuring, load, loadOwn, placeOf, setOwn, shows } from '../player/effects.js';
 import { effectsOf, idOf, readTexts } from '../player/own-files.js';
-import { checkRecipe } from '../web/effects/lib/recipe.js';
+import { checkRecipe } from '../web/effects/recipes/recipe.js';
 
 /** What an id of putUp is called: a recipe has the name of its file. */
 export const label = id => files.get(id) ?? id;

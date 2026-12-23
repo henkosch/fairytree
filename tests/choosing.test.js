@@ -1,0 +1,113 @@
+/* What somebody chooses on a tree: whoever chooses last wins, and what a browser is trying makes way. */
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import test from 'node:test';
+import { openChoosing } from '../server/choosing.js';
+import { Refused, respond, takesBytes, wholeBody } from '../server/http.js';
+import { find, isMeasuring } from '../web/shared/catalogue.js';
+
+/** A tree that writes down what its parts are asked. */
+function made({ shown = { id: 'disco', params: {} }, flashes = async () => true } = {}) {
+  const asked = [];
+  const note =
+    name =>
+    (...what) => {
+      asked.push([name, ...what]);
+      return true;
+    };
+  const program = Object.fromEntries(
+    ['pick', 'switchOn', 'switchOff', 'setRotation', 'next', 'setTimetable', 'follow', 'setBrightness', 'replace'].map(
+      name => [name, note(name)],
+    ),
+  );
+  const tree = { shown };
+  const live = { end: note('end'), calm: note('calm') };
+  const choosing = openChoosing({ show: { get: () => tree.shown }, program, live, find, isMeasuring, flashes });
+  return Object.assign(tree, { asked, choosing, names: () => asked.map(([name]) => name) });
+}
+
+test('whatever somebody chooses ends an older choice, and what a browser is trying', () => {
+  const ways = {
+    choose: tree => tree.choose('sea', {}),
+    'lights on': tree => tree.switchLights(true),
+    'lights off': tree => tree.switchLights(false),
+    turns: tree => tree.rotate(true, 'favourites'),
+    next: tree => tree.next(),
+    'the timetable again': tree => tree.followTimetable(),
+  };
+  for (const [name, choose] of Object.entries(ways)) {
+    const { choosing, asked } = made();
+    const isLatest = choosing.nextChoice();
+    assert.ok(isLatest(), name);
+    choose(choosing);
+    assert.ok(!isLatest(), name);
+    assert.deepEqual(asked[0], ['end', name === 'lights off' ? 'lights' : 'chosen'], name);
+    assert.equal(asked.length, 2, name);
+  }
+});
+
+test('what says nothing about the picture leaves a browser alone', () => {
+  const { choosing, names } = made();
+  const isLatest = choosing.nextChoice();
+  choosing.setBrightness(50);
+  assert.ok(isLatest(), 'the brightness is no choice of a show');
+  choosing.rotate(false);
+  assert.ok(!isLatest());
+  choosing.setTimetable({ on: false });
+  assert.deepEqual(names(), ['setBrightness', 'setRotation', 'setTimetable']);
+});
+
+test('what flashes is taken off when nothing may, unless something else is on by then', async () => {
+  const flashing = made();
+  await flashing.choosing.calm();
+  assert.deepEqual(flashing.names(), ['calm', 'replace']);
+
+  const still = made({ flashes: async () => false });
+  await still.choosing.calm();
+  assert.deepEqual(still.names(), ['calm']);
+
+  const broken = made({ flashes: () => Promise.reject(new Error('broken')) });
+  await broken.choosing.calm();
+  assert.deepEqual(broken.names(), ['calm', 'replace'], 'what cannot be measured goes, too');
+
+  const changed = made();
+  const measuring = changed.choosing.calm();
+  changed.shown = { id: 'sea', params: {} };
+  await measuring;
+  assert.deepEqual(changed.names(), ['calm']);
+
+  const dark = made({ shown: { id: null, params: {} } });
+  await dark.choosing.calm();
+  assert.deepEqual(dark.names(), ['calm']);
+});
+
+test('a handler returns what is sent, or throws why not', async () => {
+  const handlers = {
+    '/object': ({ body, name }) => ({ body, name }),
+    '/nothing': () => null,
+    '/text': () => 'plain',
+    '/no': () => {
+      throw new Refused(409, 'busy', { why: 'because' });
+    },
+    '/bug': () => {
+      throw new Error('secret detail');
+    },
+    '/bytes': takesBytes(async ({ req, body }) => ({ body: body ?? null, length: (await wholeBody(req)).length })),
+  };
+  const server = http.createServer((req, res) => respond(req, res, handlers[req.url], { name: 'x' }));
+  await new Promise(done => server.listen(0, '127.0.0.1', done));
+  const ask = async (address, body) => {
+    const answer = await fetch(`http://127.0.0.1:${server.address().port}${address}`, { method: 'POST', body });
+    return [answer.status, answer.headers.get('content-type'), await answer.text()];
+  };
+  const json = 'application/json';
+  assert.deepEqual(await ask('/object', '{"a":1}'), [200, json, '{"body":{"a":1},"name":"x"}']);
+  assert.deepEqual(await ask('/object'), [200, json, '{"body":{},"name":"x"}']);
+  assert.deepEqual(await ask('/object', '[1]'), [400, json, '{"error":"the body must be a JSON object"}']);
+  assert.deepEqual(await ask('/nothing'), [200, json, 'null']);
+  assert.deepEqual(await ask('/text'), [200, 'text/plain; charset=utf-8', 'plain']);
+  assert.deepEqual(await ask('/no'), [409, json, '{"error":"busy","why":"because"}']);
+  assert.deepEqual(await ask('/bug'), [500, json, '{"error":"failed"}']);
+  assert.deepEqual(await ask('/bytes', '[1]'), [200, json, '{"body":null,"length":3}']);
+  server.close();
+});

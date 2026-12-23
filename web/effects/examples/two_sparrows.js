@@ -1,4 +1,4 @@
-import { TAU, ZTOP, blank, geo, glow, lerp3, noise, onSurface, rise, settle } from 'magic-fairy-tree';
+import { TAU, ZTOP, blank, glow, mix, noise, onSurface, placesOf, rise, settle } from 'magic-fairy-tree';
 
 // Two small lights chase each other round the tree and drop glitter as they go.
 const GRAIN_S = 0.06;  // a grain of glitter every so often
@@ -15,13 +15,13 @@ export default {
   story: { en: 'They have found the tree, and now nobody can stop them.', hu: 'Rátaláltak a fára, és most már nincs megállás.' },
   defaults: { night: [0, 2, 14], first: [255, 170, 60], second: [90, 190, 255], pace_s: 9, tail_s: 2.4, seed: 3 },
   colors(time, settings) {
-    const places = geo(settings), picture = blank(settings, settings.night);
+    const places = placesOf(settings), picture = blank(settings, settings.night);
     [settings.first, settings.second].forEach((tint, bird) => {
       // The grains were dropped at fixed moments and stay where they fell. They come up softly, twinkle and fade.
       for (let grain = Math.ceil((time - settings.tail_s) / GRAIN_S); grain * GRAIN_S < time; grain++) {
         const age = time - grain * GRAIN_S, left = 1 - age / settings.tail_s;
         const twinkle = 0.3 + 0.7 * noise(settings.seed + 100 * bird + grain, 4 * time);
-        glow(picture, places, where(bird, grain * GRAIN_S, settings), 0.75, lerp3([20, 0, 60], tint, left), 0.5 * rise(age, 0, 0.1) * left ** 2 * twinkle);
+        glow(picture, places, where(bird, grain * GRAIN_S, settings), 0.75, mix([20, 0, 60], tint, left), 0.5 * rise(age, 0, 0.1) * left ** 2 * twinkle);
       }
       glow(picture, places, where(bird, time, settings), 1.1, tint, 1.2);  // the bird itself
     });

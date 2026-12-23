@@ -46,9 +46,9 @@ test('whatever is changed in a piece of work, it is one step', () => {
   const past = walked('candles');
   for (let i = 0; i < 100; i++) past.record(step('code 1', { text: `version ${i}` }));
   past.record(step('aurora', { params: {} }));
-  past.record(step('aurora', { params: { mint_s: 5 } }));
+  past.record(step('aurora', { params: { low_s: 5 } }));
   assert.equal(past.length, 3);
-  assert.deepEqual(past.now.params, { mint_s: 5 });
+  assert.deepEqual(past.now.params, { low_s: 5 });
   back(past);
   assert.equal(past.now.text, 'version 99', 'as it was last');
 });
