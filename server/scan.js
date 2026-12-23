@@ -13,7 +13,7 @@ import path from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import { aboutVideo, whereNext } from '../scan/advice.js';
 import { haveFfmpeg } from '../scan/ffmpeg.js';
-import { codeFor, SCAN } from '../web/effects/tools/scan.js';
+import { codeFor, SCAN } from '../web/effects/measuring/scan.js';
 import livingRoom from '../web/trees/living_room.js';
 import markedTree from '../web/trees/marked.js';
 import naturalTree from '../web/trees/natural.js';

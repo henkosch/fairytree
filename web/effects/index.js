@@ -65,10 +65,10 @@ import galaxy from './shapes/galaxy.js';
 import orbits from './shapes/orbits.js';
 import cometsImpact from './shapes/comets_impact.js';
 // Patterns for measuring the tree and the LEDs
-import levels from './tools/levels.js';
-import space from './tools/space.js';
-import scan from './tools/scan.js';
-import calibrate from './tools/calibrate.js';
+import levels from './measuring/levels.js';
+import space from './measuring/space.js';
+import scan from './measuring/scan.js';
+import calibrate from './measuring/calibrate.js';
 
 export const EFFECTS = [
   // calm
@@ -85,6 +85,6 @@ export const EFFECTS = [
   fairy, glitter, flask, sparkler, smoke, fireworks,
   // shapes
   rings, blades, planes, galaxy, orbits, cometsImpact,
-  // tools
+  // measuring
   levels, space, scan, calibrate,
 ].flat();

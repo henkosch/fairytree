@@ -3,7 +3,7 @@
  */
 import { el } from '../../dom.js';
 import markedTree from '../../../trees/marked.js';
-import scan from '../../../effects/tools/scan.js';
+import scan from '../../../effects/measuring/scan.js';
 
 /**
  * leds    how many LEDs each string has

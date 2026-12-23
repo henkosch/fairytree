@@ -11,7 +11,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
-import { SCAN, codeFor, litIn } from '../web/effects/tools/scan.js';
+import { SCAN, codeFor, litIn } from '../web/effects/measuring/scan.js';
 import { Random, noise } from '../web/effects/lib/random.js';
 import naturalTree from '../web/trees/natural.js';
 import { look } from './adjust.js';
