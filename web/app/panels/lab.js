@@ -1,648 +1,247 @@
 /* The effect lab: an effect made of layers, changed while it plays.
  *
- * Every change shows at once on the 3D tree, and on the real one if it is on: the
- * recipe is the show's parameter `recipe` until it is saved as an own effect.
- * One of ours is never changed: the first change makes it an effect of one's own.
+ * Every change shows at once on the 3D tree, and on the real one if it is on.
  * It begins with `wish`: { show: id }, { draft: key }, or `playing` for what plays;
  * without any there are the ways to a new one. All of one's own are in panels/mine.js.
  * When something else is played, by another phone or the favourites taking turns,
  * the lab keeps its work and says so; only its person decides what comes next.
  */
-import { BLOCKS } from '../../effects/blocks/index.js';
-import { fromRecipe } from '../../effects/recipes/layers.js';
-import { LIMITS, MOODS, checkRecipe, compactRecipe, newLayer, settingsOf } from '../../effects/recipes/recipe.js';
-import { PALETTES, recolour, coloursFor } from '../../effects/recipes/palettes.js';
-import { surprise } from '../../effects/recipes/surprise.js';
-import { find, shows } from '../../shared/catalogue.js';
-import { button, careful, el, icon, iconButton, slider } from '../dom.js';
-import { changesTo, dropDraft, drafts, keepChanges, keepDraft, newDraft, ownWork, touch } from '../drafts.js';
-import { flashes } from '../../shared/flashing.js';
-import { has } from '../i18n.js';
-import { thumb } from '../drawn.js';
-import { chooseFile, saveFile } from '../files.js';
-import { freeName, titleOf } from '../names.js';
+import { recolour } from '../../effects/recipes/palettes.js';
+import { checkRecipe } from '../../effects/recipes/recipe.js';
+import { find } from '../../shared/catalogue.js';
 import { NEW } from '../../shared/recipes.js';
+import { button, el, icon, iconButton } from '../dom.js';
+import { drafts } from '../drafts.js';
+import { titleOf } from '../names.js';
+import { focusOn, keyed, refill } from '../refill.js';
+import { openBeginnings } from './lab/beginnings.js';
+import { palettes } from './lab/controls.js';
+import { openKeeping } from './lab/keeping.js';
+import { openLayers } from './lab/layers.js';
+import { openLabWork, recipeOf } from './lab/work.js';
 
 export const title = 'lab.title';
 
-/** The recipe of a show, whether it was tuned, saved, or is one of ours; null if it is no recipe. */
-const recipeOf = ({ effect, base, params }) => ({ ...effect.defaults, ...base, ...params }).recipe ?? null;
-const json = JSON.stringify;
-const anySeed = () => 1 + Math.floor(Math.random() * 9999);
-
-/** Where the lab was when it was closed: { id, recipe, draft, past, ahead, opened, asking }; before anything was begun `recipe` is null. */
+/** How the lab was when it was closed: { work, open, asked }. */
 let left = null;
+/** Whether what was worked on then plays still. */
+function isLeft(show) {
+  const { id, recipe } = left?.work ?? {};
+  return !!recipe && show.id === id && JSON.stringify(recipeOf(show)) === JSON.stringify(recipe);
+}
 
 export function open(box, { connection, page, t, again, wish }) {
-  let id = null, recipe = null;        // what is worked on, or null: then the ways to a new one are there
-  let draft = null;               // the key in drafts.js of an unsaved one that was changed
-  let fresh = '';                      // for one that nobody has changed yet, so it is not kept: 'chance' made it, or it is 'empty'
-  let past = [], ahead = [], dragged = '';        // each { id, draft, recipe, fresh }; `dragged`: the slider or colour being changed just now
-  let asking = null, adding = false, opened = null;     // which part of the panel is open; `asking`: the name and mood in the form, and `keep`, the id it is saved under
-  let away = false, refused = false;   // something else plays now; or what is here must not, for it would flash
-  let changed = false;                 // as it was drawn last: whether there is something to save
-  let own = false, closed = false;     // `own`: the lab itself is playing something just now
-  let surprises = anySeed();
-  const said = el('div', { className: 'said', role: 'status' }), whispered = el('p', { className: 'unseen', role: 'status' });     // the second only for who cannot see a layer move
+  let isOpen = true;
+  let hasChanges = false; // as it was drawn last: whether there is something to save
+  const said = el('div', { className: 'said', role: 'status' });
+  const bar = el('div', { className: 'labbar' });
+  const whispered = el('p', { className: 'unseen', role: 'status' }); // for who cannot see a layer move
+  const wrong = el('p', { className: 'note wrong', role: 'status' });
+  const body = el('div');
+  /** A line that stays at the top, perhaps with a button. */
+  function say(text = '', ...buttons) {
+    said.replaceChildren(...(text ? [el('span', {}, text), ...buttons] : []));
+  }
 
-  /** The recipe as it was saved, if it is one of one's own that was. */
-  const savedRecipe = () => (find(id)?.name && id !== NEW ? recipeOf({ effect: { defaults: {} }, base: find(id).params }) : null);
-  const original = () => {
-    const show = find(id);
-    return recipeOf({ effect: show.effect, base: show.params });
-  };
-  const isChanged = () => id === NEW || json(original()) !== json(recipe);
-  const workName = () => (find(id)?.name || id === NEW ? recipe.name : titleOf(id));
-  const nameOf = layer => t(`lab.blocks.${layer.block}.name`);
-  const mark = (e, focus) => {
-    e.dataset.focus = focus;
-    return e;
-  };       // it gets the focus back after the panel is drawn again
+  const before = again || (wish?.playing && isLeft(page.show.now())) ? left : null;
+  const work = openLabWork({ page, tell: heard }, before?.work);
+  const layers = openLayers(
+    {
+      work,
+      say,
+      undo,
+      redraw: draw,
+      moved: drawBar,
+      list: () => body,
+      whisper: text => {
+        whispered.textContent = text;
+      },
+    },
+    { open: before?.open },
+  );
+  const keeping = openKeeping({ connection, page, work, panel: { say, draw, isOpen: () => isOpen } }, before?.asked);
+  const beginnings = openBeginnings({ work, begin, take, refuse, isOpen: () => isOpen });
 
-  // ------------------------------------------------------------- changing it
-  const mine = f => {
-    own = true;
-    try {
-      return f();
-    } finally {
-      own = false;
-    }
-  };
-  const here = () => ({ id, draft, recipe, fresh });
-  function show(next) {
-    recipe = next;
+  function heard(what) {
+    if (what === 'not kept') say(t('lab.not_kept'));
+    if (what === 'refused' && isOpen) draw();
+    if (what !== 'shown') return;
     say();
-    away = refused = false;
+    // The controls stay as they are, for somebody may be dragging one of them.
     body.querySelector('.away')?.remove();
-    if (id === NEW && !fresh && !keepDraft(draft ??= newDraft(), next)) tell('lab.not_kept');
-    const params = json(next) === json(original()) ? {} : { recipe: next };
-    if (page.show.now().id === id) return mine(() => page.show.change(params));
-    // It may not be played when it flashes and nothing may.
-    mine(() => page.show.play(id, params)).then(played => {
-      if (!played && recipe === next && !closed) {
-        away = refused = true;
-        draw();
-      }
-    });
+    if (!work.isOurs()) body.querySelector('.ours')?.remove();
   }
-  /** One step that can be undone. While `what` is being dragged, all of it is one step. */
-  function edit(next, what = '') {
-    if (!what || what !== dragged) past.push(here());
-    dragged = what;
-    ahead = [];
-    fresh = '';
-    if (id !== NEW && !savedRecipe()) {
-      next = { ...next, id: NEW, name: freeName(titleOf(id), [titleOf(id), ...ownWork().map(one => one.name)]) };
-      id = NEW;
-      draft = null;
-      ours?.remove();
-    }
-    show(next);
+
+  // ------------------------------------------------------- something to work on
+  /** Another recipe is there: nothing of the panel is open. */
+  function foldAll() {
+    keeping.end();
+    layers.fold();
   }
-  const editLayer = (k, changes, what) => edit({ ...recipe, layers: recipe.layers.map((l, j) => (j === k ? { ...l, ...changes } : l)) }, what);
-  const editLayers = layers => edit({ ...recipe, layers });
-  function step(from, to) {
-    if (!from.length) return;
-    to.push(here());
-    dragged = '';
-    asking = null;
-    const back = from.pop();
-    // Undone to where it was not there yet: it comes back with "redo".
-    if (draft && draft !== back.draft) dropDraft(draft);
-    id = find(back.id) ? back.id : NEW;
-    ({ draft, fresh } = back);
-    show(back.recipe);
-    if (opened !== null && opened >= recipe.layers.length) opened = null;
+  function begin(recipe, how) {
+    if (!work.now.recipe) page.going.toTop();
+    foldAll();
+    work.begin(recipe, how);
+    if (how?.as === 'empty') layers.startAdding();
     draw();
-  }
-  /** Begins with another recipe: it plays at once. One surprise after the other can be undone. */
-  function begin(next, { key = null, as = '', instead = false } = {}) {
-    if (fresh !== 'chance') past = [];
-    else if (!instead) past.push(here());
-    if (!recipe) page.going.toTop();
-    adding = false;
-    asking = opened = null;
-    dragged = '';
-    ahead = [];
-    id = NEW;
-    draft = key;
-    fresh = as;
-    show({ ...next, id: NEW });
-    draw();
-  }
-  /** One in fifty flashes. Nobody asked for that: another one takes its place. */
-  async function surpriseMe() {
-    for (let instead = false; ; instead = true) {
-      begin(checkRecipe({ ...surprise(++surprises, t('lab.surprise_name', { n: surprises % 1000 })), id: NEW }).recipe, { as: 'chance', instead });
-      const now = recipe;
-      if (!await flashes(fromRecipe(now), {}, 20) || recipe !== now || closed) return;
-    }
   }
   /** Works on what plays. */
-  function adopt(show) {
-    refused = false;
-    ({ id } = show);
-    recipe = recipeOf(show);
-    draft = id === NEW ? drafts().find(d => json(d.recipe) === json(recipe))?.key ?? null : null;
-    past = [];
-    ahead = [];
-    dragged = '';
-    asking = opened = null;
-    adding = away = false;
-    fresh = '';
+  function adopt(show, how) {
+    foldAll();
+    work.adopt(show, how);
     say();
   }
-  /** The work goes on under another id, and all that can be undone goes along:
-   * undo never leads out of it, not to the template either that it was made from. */
-  function rename(next) {
-    if (draft) dropDraft(draft);
-    const { name, mood } = recipe, of = e => checkRecipe({ layers: e.recipe.layers, id: next, name, ...(mood && { mood }) }).recipe, others = list => list.findLastIndex(e => e.fresh === 'chance');
-    id = next;
-    draft = next === NEW ? newDraft() : null;
-    recipe = of({ recipe });
-    // Other surprises are not this one.
-    past = fresh === 'chance' ? [] : past.slice(Math.max(0, others(past)));
-    ahead = ahead.slice(others(ahead) + 1);
-    fresh = '';
-    [past, ahead] = [past, ahead].map(list => list.map(e => ({ id, draft, recipe: of(e), fresh })));
-    if (draft) keepDraft(draft, recipe);
-  }
-  const empty = () => {
-    begin({ id: NEW, name: free(t('lab.unnamed')), layers: [newLayer('background', anySeed())] }, { as: 'empty' });
-    adding = true;
-    draw();
-  };
-  const free = name => freeName(name, ownWork().map(one => one.name));
-
-  function remove(k) {
-    const layer = recipe.layers[k], name = nameOf(layer);
-    // An effect without layers would be dark, and could not be saved.
-    if (recipe.layers.length < 2) return say(t('lab.last_layer'));
-    if (opened !== null) opened = opened === k ? null : opened - (opened > k);
-    editLayers(recipe.layers.filter((_, j) => j !== k));
-    draw(`layer-${Math.max(0, k - 1)}`);
-    say(t('lab.layer_removed', { name }), button(t('lab.undo'), () => step(past, ahead)));
-  }
-
-  function move(from, to) {
-    if (to < 0 || to >= recipe.layers.length || to === from) return;
-    const layers = [...recipe.layers], [layer] = layers.splice(from, 1);
-    layers.splice(to, 0, layer);
-    const order = recipe.layers.map((_, k) => k);
-    order.splice(to, 0, ...order.splice(from, 1));
-    if (opened !== null) opened = order.indexOf(opened);
-    editLayers(layers);
-    whispered.textContent = t('lab.moved', { name: nameOf(layer), n: layers.length - to, of: layers.length });
-    draw(`grip-${to}`);
-  }
-  /** Dragging a layer by its handle, with a finger or the mouse. */
-  function drag(e, k, row) {
-    if (e.button > 0) return;
-    const list = row.parentNode, handle = e.currentTarget, scroller = getComputedStyle(box.closest('.side')).overflowY === 'auto' ? box.closest('.side') : document.scrollingElement;
-    // Everything folds up while a layer is moving; it stays under the finger.
-    const before = row.getBoundingClientRect().top;
-    list.classList.add('moving');
-    row.classList.add('moved');
-    scroller.scrollTop += row.getBoundingClientRect().top - before;
-    handle.setPointerCapture(e.pointerId);
-    const follow = ev => {
-      for (const other of list.children) {
-        if (other === row) continue;
-        const { top, height } = other.getBoundingClientRect(), after = !!(row.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_FOLLOWING);
-        if (after && ev.clientY > top + height / 2) {
-          other.after(row);
-          handle.setPointerCapture(e.pointerId);
-        }
-        else if (!after && ev.clientY < top + height / 2) {
-          other.before(row);
-          handle.setPointerCapture(e.pointerId);
-          break;
-        }
-      }
-    };
-    const end = () => {
-      handle.removeEventListener('pointermove', follow);
-      handle.removeEventListener('pointerup', end);
-      handle.removeEventListener('pointercancel', end);
-      list.classList.remove('moving');
-      row.classList.remove('moved');
-      move(k, recipe.layers.length - 1 - [...list.children].indexOf(row));
-    };
-    handle.addEventListener('pointermove', follow);
-    handle.addEventListener('pointerup', end);
-    handle.addEventListener('pointercancel', end);
-  }
-
-  // ------------------------------------------------------- the controls of a layer
-  const lang = () => document.documentElement.lang;
-  /** A number as people read it: 60%, 1.5×, 112. */
-  function amount(d, v) {
-    if (d.max === 1) return Math.round(100 * v) + '%';
-    const n = v.toLocaleString(lang(), { maximumFractionDigits: 2 });
-    return ['speed', 'size'].includes(d.key) ? n + '×' : n;
-  }
-  function choices(label, options, value, set) {
-    const group = el('div', { className: 'choices' }, ...options.map(([v, text]) => {
-      const b = button(text, () => set(v), 'chip');
-      b.setAttribute('aria-pressed', v === value);
-      return mark(b, `${label}-${v}`);
-    }));
-    group.setAttribute('role', 'group');
-    group.setAttribute('aria-label', label);
-    return group;
-  }
-  const palettes = (label, colours, use) => {
-    const row = el('div', { className: 'palettes' }, ...PALETTES.map(p => {
-      const name = t(`lab.palettes.${p.id}`), b = el('button', { type: 'button', title: name, onclick: () => use(p) }, ...colours(p).slice(0, 3).map(c => {
-        const i = el('i');
-        i.style.background = c;
-        return i;
-      }));
-      b.setAttribute('aria-label', name);
-      return mark(b, `${label}-${p.id}`);
-    }));
-    row.setAttribute('role', 'group');
-    row.setAttribute('aria-label', label);
-    return row;
-  };
-  function coloursOf(k, layer, d) {
-    const name = t('lab.settings.colors.name'), set = colors => {
-      editLayer(k, { colors });
-      draw();
-    };
-    const swatches = layer.colors.map((c, j) => {
-      const input = mark(el('input', { type: 'color', value: c }), `colour-${j}`);
-      input.setAttribute('aria-label', t('lab.colour_n', { n: j + 1 }));
-      input.oninput = () => {
-        editLayer(k, { colors: recipe.layers[k].colors.map((x, i) => (i === j ? input.value : x)) }, `colour ${k} ${j}`);
-        refresh(k);
-      };
-      input.onchange = () => {
-        dragged = '';
-      };
-      const one = el('span', { className: 'swatch' }, input);
-      if (layer.colors.length > 1) one.append(iconButton('close', t('lab.colour_remove', { n: j + 1 }), () => set(layer.colors.filter((_, i) => i !== j)), { className: 'less' }));
-      return one;
-    });
-    if (layer.colors.length < d.max) swatches.push(mark(iconButton('plus', t('lab.colour_add'), () => set([...layer.colors, layer.colors.at(-1)]), { className: 'round more' }), 'colour-add'));
-    return el('div', {}, el('p', { className: 'what' }, name), el('div', { className: 'swatches' }, ...swatches),
-      palettes(t('lab.palettes_of_layer'), p => coloursFor(p, layer.block, k === 0), p => set(coloursFor(p, layer.block, k === 0).slice(0, d.max))));
-  }
-  function control(k, layer, d) {
-    const name = t(`lab.settings.${d.key}.name`), v = layer[d.key];
-    if (d.kind === 'colors') return coloursOf(k, layer, d);
-    if (d.kind === 'number') {
-      const s = slider(name, d, v, x => amount(d, x), x => {
-        editLayer(k, { [d.key]: x }, `${k} ${d.key}`);
-        refresh(k);
-      });
-      s.title = t(`lab.settings.${d.key}.text`);
-      mark(s.querySelector('input'), d.key).onchange = () => {
-        dragged = '';
-      };
-      return s;
-    }
-    const text = o => (d.key === 'blend' ? t(`lab.blends.${o}.name`) : t(`lab.options.${o}`));
-    const group = el('div', {}, el('p', { className: 'what' }, name), choices(name, d.options.map(o => [o, text(o)]), v, o => {
-      editLayer(k, { [d.key]: o });
-      draw();
-    }));
-    if (d.key === 'blend') group.append(el('p', { className: 'note' }, k === 0 ? t('lab.lowest') : t(`lab.blends.${v}.text`)));
-    return group;
-  }
-
-  // ------------------------------------------------------------------ pictures
-  const pictures = new Map();          // a layer's row -> its small picture
-  /** The layer alone, as it looks by itself. */
-  const alone = layer => ({ id: NEW, name: nameOf(layer), effect: fromRecipe({ id: NEW, name: 'x', layers: [{ ...layer, blend: 'add', strength: 1, hidden: false }] }), params: {} });
-  /** The controls first, then the pictures: a slow phone should not wait for them. */
-  function picture(show) {
-    const c = el('span', { className: 'thumb' });
-    setTimeout(() => {
-      if (c.isConnected) c.replaceChildren(thumb(show));
-    });
-    return c;
-  }
-  let later = 0;
-  /** After a slider: the layer's picture and the head of the panel, without drawing the controls again under the finger. */
-  function refresh(k) {
-    clearTimeout(later);
-    later = setTimeout(() => {
-      const c = pictures.get(k), layer = recipe?.layers[k];
-      if (c?.isConnected && layer) c.replaceChildren(thumb(alone(layer)));
-    }, 250);
-    drawHead();
-  }
-
-  // ------------------------------------------------------------------ the parts
-  /** An open layer goes to the top of the panel, so a phone shows its controls together with the tree. */
-  function bring(k) {
-    if (opened === k) box.querySelector('li.open')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
-  }
-  function layerRow(layer, k) {
-    const name = nameOf(layer), isOpen = opened === k, row = el('li', { className: 'layer' + (isOpen ? ' open' : '') + (layer.hidden ? ' off' : '') });
-    const grip = mark(iconButton('grip', t('lab.move', { name }), null, { className: 'round grip' }), `grip-${k}`);
-    grip.onpointerdown = e => drag(e, k, row);
-    // The list shows the topmost layer first.
-    grip.onkeydown = e => {
-      const by = { ArrowUp: 1, ArrowDown: -1 }[e.key];
-      if (by) {
-        e.preventDefault();
-        move(k, k + by);
-      }
-    };
-    const small = picture(alone(layer));
-    pictures.set(k, small);
-    const head = mark(el('button', { type: 'button', className: 'open', onclick: () => {
-      opened = isOpen ? null : k;
-      adding = false;
-      say();
-      draw();
-      bring(k);
-    } },
-      small, el('span', {}, el('b', {}, name), el('small', {}, k === 0 ? t('lab.at_the_bottom') : t(`lab.blends.${layer.blend}.name`)))), `layer-${k}`);
-    head.setAttribute('aria-expanded', isOpen);
-    const eye = mark(iconButton(layer.hidden ? 'eye-off' : 'eye', t(layer.hidden ? 'lab.unhide' : 'lab.hide', { name }), () => {
-      editLayer(k, { hidden: !layer.hidden });
-      draw();
-    }), `eye-${k}`);
-    const bin = mark(iconButton('bin', t('lab.delete_it', { name }), () => remove(k)), `bin-${k}`);
-    row.append(el('div', { className: 'head' }, grip, head, eye, bin));
-    if (isOpen) {
-      const all = settingsOf(layer.block), own = all.filter(d => !['blend', 'strength', 'seed', 'hidden'].includes(d.key)), [blend, strength] = ['blend', 'strength'].map(key => all.find(d => d.key === key));
-      const twin = layer.block === 'beat' || recipe.layers.length >= LIMITS.layers;
-      row.append(el('div', { className: 'body' }, el('p', { className: 'note' }, t(`lab.blocks.${layer.block}.text`)), ...own.map(d => control(k, layer, d)), control(k, layer, strength), control(k, layer, blend),
-        el('div', { className: 'row' },
-          mark(button(t('lab.shuffle'), () => {
-            editLayer(k, { seed: anySeed() });
-            refresh(k);
-          }), 'shuffle'),
-          el('button', { type: 'button', className: 'plain', textContent: t('lab.copy_layer'), disabled: twin, onclick: () => {
-            opened = k + 1;
-            editLayers([...recipe.layers.slice(0, k + 1), { ...layer, seed: anySeed() }, ...recipe.layers.slice(k + 1)]);
-            draw(`layer-${k + 1}`);
-          } }))));
-    }
-    return row;
-  }
-  function picker() {
-    const beats = recipe.layers.some(l => l.block === 'beat');
-    return el('div', { className: 'blocks' }, ...BLOCKS.map(({ id: block }) => {
-      const layer = newLayer(block, anySeed()), taken = block === 'beat' && beats;
-      const b = el('button', { type: 'button', disabled: taken, onclick: () => {
-        adding = false;
-        opened = recipe.layers.length;
-        editLayers([...recipe.layers, layer]);
-        draw(`layer-${opened}`);
-        bring(opened);
-      } },
-        picture(alone(layer)), el('b', {}, t(`lab.blocks.${block}.name`)), el('small', {}, taken ? t('lab.one_beat') : t(`lab.blocks.${block}.text`)));
-      return mark(b, `block-${block}`);
-    }));
-  }
-  // ------------------------------------------------------------ a new one
-  /** Empty, by chance, from a file, or from one of ours. */
-  function beginnings() {
-    return [el('p', { className: 'lead' }, t('lab.intro')),
-      el('div', { className: 'row ways' }, mark(button(t('lab.empty'), empty, 'plain main'), 'empty'), mark(button(t('lab.surprise'), surpriseMe), 'surprise'), button(t('lab.import'), importFile)),
-      el('h3', {}, t('lab.templates')), el('p', { className: 'note' }, t('lab.templates_note')),
-      el('div', { className: 'blocks templates' }, ...shows().filter(s => !s.name && recipeOf({ effect: s.effect, base: s.params })).map(s => el('button', { type: 'button', onclick: () => take(s.id) }, thumb(s), el('b', {}, titleOf(s.id)))))];
-  }
   /** Works on one that is there already. */
-  async function take(wanted) {
-    if (await mine(() => page.show.play(wanted, changesTo(wanted) || {})) === false || closed) return;
+  async function take(id) {
+    if (!(await work.take(id)) || !isOpen) return;
     page.going.toTop();
     adopt(page.show.now());
     draw();
   }
-  /** Out of the lab: in the list one can undo it. */
-  async function removeIt() {
-    const { name } = recipe, one = { kind: 'layers', id, key: draft, name, recipe }, plays = page.own.isPlaying(one);
-    let undo;
-    own = true;
-    try {
-      undo = await page.own.remove(one);
-    } catch (e) {
-      return tell('lab.not_saved');
-    } finally {
-      own = false;
-    }
-    page.own.tell({ undo, text: t(plays ? 'mine.removed_plays' : 'mine.removed', { name }) });
-    recipe = id = draft = null;
-    if (!closed) page.going.up();
+  function refuse(sentences) {
+    wrong.replaceChildren(t('lab.import_failed'), ...sentences.map(text => el('span', { className: 'line' }, text)));
+    wrong.scrollIntoView({ block: 'nearest' });
   }
 
-  // -------------------------------------------------------- keeping it
-  /** A line that stays at the top, perhaps with a button; nothing takes it away. */
-  function say(text = '', ...buttons) {
-    said.replaceChildren(...(text ? [el('span', {}, text), ...buttons] : []));
+  // ------------------------------------------------------------- drawing it
+  function undo() {
+    afterStep(work.undo());
   }
-  const tell = key => say(t(key));
-  let saving = false;
-  async function save(as) {
-    if (saving) return;                 // a double tap
-    const elsewhere = away, was = here();
-    let now = null;
-    // The show gets its new id on the way: that is no other one.
-    saving = own = true;
-    try {
-      now = await connection.saveRecipe(as);
-    } catch (e) {
-      tell('lab.not_saved');
-    } finally {
-      saving = own = false;
-    }
-    if (now) saved(now, was, elsewhere);
-    if (!closed) draw();
+  function redo() {
+    afterStep(work.redo());
   }
-  /** It is kept as `now`. `was` is what the lab worked on when it was sent, and `elsewhere` whether something else played then. */
-  function saved(now, was, elsewhere) {
-    touch(now);
-    // Somebody has gone on to another one meanwhile, or left.
-    if (closed || id !== was.id || draft !== was.draft) return dropDraft(was.draft);
-    // What was changed is in it now: it must not come back as another effect.
-    keepChanges(now, {});
-    asking = null;
-    recipe = recipeOf({ effect: find(now).effect, base: find(now).params });
-    rename(now);
-    // What plays goes on under its new name, unless it is something else.
-    if (!elsewhere) mine(() => page.show.become(now));
-    away = elsewhere && !isPlayed(page.show.now());
-    tell('lab.saved');
-  }
-  const ask = ({ name = recipe.name, keep = null } = {}) => {
-    asking = { name, mood: recipe.mood ?? '', keep };
-    say();
-    draw('name');
-    box.querySelector('.savebox').scrollIntoView({ block: 'start' });
-    box.querySelector('.savebox input').select();
-  };
-  function saveForm() {
-    const input = mark(el('input', { type: 'text', value: asking.name, maxLength: LIMITS.name, enterKeyHint: 'done', required: true, oninput: () => {
-      asking.name = input.value;
-    } }), 'name');
-    input.setAttribute('aria-label', t('lab.name'));
-    const moods = el('div'), cancel = () => {
-      asking = null;
-      draw('save');
-    };
-    const drawMoods = () => moods.replaceChildren(choices(t('lab.mood'), [['', t('lab.any_mood')], ...MOODS.map(m => [m, t(`ui.mood_${m}`)])], asking.mood, v => {
-      asking.mood = v;
-      drawMoods();
-    }));
-    drawMoods();
-    return el('form', { className: 'savebox',
-      onsubmit: e => {
-        e.preventDefault();
-        const { mood: was, id: old, ...rest } = recipe;
-        if (asking.name.trim()) save({ ...rest, name: asking.name, ...(asking.keep && { id: asking.keep }), ...(asking.mood && { mood: asking.mood }) });
-      },
-      // Only the form: the lab stays open.
-      onkeydown: e => {
-        if (e.key === 'Escape') {
-          e.stopPropagation();
-          cancel();
-        }
-      } },
-    el('label', {}, el('span', { className: 'what' }, t('lab.name')), input), el('p', { className: 'what' }, t('lab.mood')), moods,
-    el('div', { className: 'row' }, el('button', { className: 'plain main', textContent: t('lab.save') }), button(t('lab.cancel'), cancel)));
-  }
-  function exportFile() {
-    const name = recipe.name.normalize('NFD').replace(/[^\w]+/g, '-').replace(/^-+|-+$/g, '').toLowerCase() || 'effect';
-    saveFile(name + '.json', json(compactRecipe(recipe), null, 2) + '\n', 'application/json');
-  }
-  function importFile() {
-    chooseFile('.json,application/json', async file => {
-      const text = file.size > 10 * LIMITS.text ? ' '.repeat(LIMITS.text + 1) : await file.text();
-      let from = text;
-      // Whatever its id was, it gets a new one here.
-      if (text.length <= LIMITS.text) try {
-        const read = JSON.parse(text.replace(/^\uFEFF/, ''));
-        if (read && typeof read === 'object' && !Array.isArray(read)) from = { ...read, id: NEW };
-      } catch (e) { /* said below */ }
-      const { recipe: good, problems } = checkRecipe(from);
-      if (good) return begin(good);
-      wrong.replaceChildren(t('lab.import_failed'), ...problems.map(p => el('span', { className: 'line' }, t(`lab.problems.${p.problem}`, { ...p, setting: has(`lab.settings.${p.setting}.name`) ? t(`lab.settings.${p.setting}.name`) : p.setting }))));
-      wrong.scrollIntoView({ block: 'nearest' });
-    });
-  }
-  function more() {
-    const kept = savedRecipe(), items = [];
-    if (kept) items.push(button(t('lab.rename'), () => ask({ keep: id })), button(t('lab.save_copy'), () => ask({ name: free(recipe.name) })));
-    items.push(button(t('lab.export'), exportFile));
-    if (kept && isChanged()) items.push(button(t('lab.start_over'), () => {
-      edit(original());
-      draw();
-    }));
-    if (kept || draft) items.push(careful(t('lab.remove'), t('lab.sure'), removeIt));
-    return el('details', { open: moreOpen, ontoggle: e => {
-      moreOpen = e.target.open;
-    } }, el('summary', {}, t('lab.more')), el('div', { className: 'row' }, ...items));
-  }
-  let moreOpen = false;
-
-  // ---------------------------------------------------------------- all of it
-  let ours = null;                     // says that this is one of ours, until the first change
-  const bar = el('div', { className: 'labbar' }), head = el('div', { className: 'labtop' }, bar, said), wrong = el('p', { className: 'note wrong', role: 'status' }), body = el('div');
-  function drawHead() {
-    changed = !!recipe && isChanged();
-    if (!recipe) return bar.replaceChildren();
-    const undo = mark(iconButton('undo', t('lab.undo'), () => step(past, ahead), { disabled: !past.length }), 'undo'), redo = mark(iconButton('redo', t('lab.redo'), () => step(ahead, past), { disabled: !ahead.length }), 'redo');
-    const keep = mark(button(t('lab.save'), () => {
-      if (asking) box.querySelector('.savebox').requestSubmit();
-      else if (savedRecipe()) save({ ...recipe, id });
-      else ask();
-    }, 'plain main'), 'save');
-    keep.disabled = !changed;
-    bar.replaceChildren(undo, redo, ...(fresh === 'chance' ? [mark(iconButton('dice', t('lab.surprise'), surpriseMe), 'surprise')] : []), el('span', { className: 'space' }), keep);
-  }
-  /** Something else plays: back to the work, or on with what plays, if that is made of layers, too. */
-  function elsewhere() {
-    const now = page.show.now(), theirs = recipeOf(now), name = theirs && (now.id === NEW ? theirs.name : titleOf(now.id)), alike = name === workName();
-    const buttons = refused ? [] : [button(alike ? t('lab.back_mine') : t('lab.back', { name: workName() }), () => {
-      show(recipe);
-      draw();
-    })];
-    // The same one in another state is a step like any other, and can be undone.
-    if (theirs) buttons.push(button(alike ? t('lab.take_playing') : t('lab.take', { name }), () => {
-      const one = page.show.now(), step = one.id === id ? [...past, here()] : [], key = refused ? draft : null;
-      adopt(one);
-      past = step;
-      draft ??= key;
-      draw();
-    }));
-    return el('div', { className: 'away' }, el('p', {}, t(refused ? 'lab.flashes' : alike ? 'lab.changed_elsewhere' : 'lab.away')), el('div', { className: 'row' }, ...buttons));
-  }
-  function draw(focus = document.activeElement?.dataset.focus) {
-    pictures.clear();
-    wrong.replaceChildren();
-    drawHead();
-    if (!recipe) body.replaceChildren(...beginnings());
-    else {
-      const full = recipe.layers.length >= LIMITS.layers;
-      const add = mark(el('button', { type: 'button', className: 'plain add', disabled: full, onclick: () => {
-        adding = !adding;
-        opened = null;
-        draw();
-      } }, icon('plus'), full ? t('lab.full', { max: LIMITS.layers }) : t('lab.add')), 'add');
-      add.setAttribute('aria-expanded', adding);
-      ours = id !== NEW && !savedRecipe() ? el('p', { className: 'note' }, t('lab.template_note')) : null;
-      body.replaceChildren(
-        ...(away ? [elsewhere()] : []),
-        ...(asking ? [saveForm()] : []),
-        ...(ours ? [el('p', { className: 'playing' }, workName()), ours] : [mark(el('button', { type: 'button', className: 'playing rename', title: t('lab.rename'), onclick: () => ask({ keep: savedRecipe() ? id : null }) }, el('span', {}, workName()), icon('pen')), 'rename')]),
-        add, ...(adding ? [picker()] : []),
-        el('ol', { className: 'layers' }, ...recipe.layers.map(layerRow).reverse()),
-        el('h3', {}, t('lab.palettes_title')), palettes(t('lab.palettes_title'), p => p.main, p => {
-          edit(checkRecipe(recolour(recipe, p)).recipe ?? recipe);
-          draw();
-        }),
-        more());
-    }
-    if (focus) box.querySelector(`[data-focus="${CSS.escape(focus)}"]`)?.focus({ preventScroll: focus !== 'name' });
-  }
-
-  const isPlayed = now => now.id === id && json(recipeOf(now)) === json(recipe);
-  /** What plays was changed elsewhere: by a link, another phone, or the favourites taking turns. */
-  function follow(now, why) {
-    if (own) return;
-    if (!recipe) return;
-    refused = why === 'flashing' && now.id === id;
-    // Removed, here or elsewhere: it goes on as one that nobody has saved.
-    if (!find(id)) rename(NEW);
-    const same = isPlayed(now);
-    // Somebody saved it anew, and there is nothing here that would get lost.
-    if (!same && now.id === id && id !== NEW && !changed) adopt(now);
-    else away = !same;
+  function afterStep(isDone) {
+    if (!isDone) return;
+    keeping.end();
+    layers.keepInside();
     draw();
   }
-  const keys = e => {
-    if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== 'z' || /^(text|file)$/.test(e.target.type)) return;
-    e.preventDefault();
-    if (e.shiftKey) step(ahead, past);
-    else step(past, ahead);
-  };
-  document.addEventListener('keydown', keys);
-  box.replaceChildren(head, whispered, wrong, body);
-  const first = page.show.now(), playsLeft = left?.recipe && first.id === left.id && json(recipeOf(first)) === json(left.recipe);
-  if (again && !left && recipeOf(first)) adopt(first);           // the page was loaded again
-  else if (left && (again || (wish?.playing && playsLeft))) {
-    ({ id, recipe, draft, fresh, past, ahead, opened, asking } = left);
-    away = !!recipe && !playsLeft;
+  function drawBar() {
+    hasChanges = !!work.now.recipe && work.isChanged();
+    if (!work.now.recipe) return bar.replaceChildren();
+    const back = keyed('undo', iconButton('undo', t('lab.undo'), undo, { disabled: !work.canUndo }));
+    const forth = keyed('redo', iconButton('redo', t('lab.redo'), redo, { disabled: !work.canRedo }));
+    const isSurprise = work.now.fresh === 'chance';
+    const another = isSurprise ? keyed('surprise', iconButton('dice', t('lab.surprise'), beginnings.surpriseMe)) : null;
+    const save = keyed('save', button(t('lab.save'), keeping.save, 'plain main'));
+    save.disabled = !hasChanges;
+    refill(bar, back, forth, another, el('span', { className: 'space' }), save);
   }
-  else if (wish?.playing && recipeOf(first)) adopt(first);
-  else if (wish?.show) take(wish.show);
-  else if (wish?.draft) {
-    const one = drafts().find(d => d.key === wish.draft);
+  /** Something else plays: back to the work, or on with what plays, if that is made of layers, too. */
+  function away() {
+    const now = page.show.now();
+    const theirs = recipeOf(now);
+    const isRefused = work.absence === 'refused';
+    const name = theirs && (now.id === NEW ? theirs.name : titleOf(now.id));
+    const isAlike = name === work.name;
+    function playMine() {
+      work.playAgain();
+      draw();
+    }
+    function takeTheirs() {
+      const show = page.show.now();
+      const { id, draft } = work.now;
+      adopt(show, { isStep: show.id === id });
+      if (isRefused) work.keepIn(draft);
+      draw();
+    }
+    const back = button(isAlike ? t('lab.back_mine') : t('lab.back', { name: work.name }), playMine);
+    const on = button(isAlike ? t('lab.take_playing') : t('lab.take', { name }), takeTheirs);
+    const other = isAlike ? 'lab.changed_elsewhere' : 'lab.away';
+    return el(
+      'div',
+      { className: 'away' },
+      el('p', {}, t(isRefused ? 'lab.flashes' : other)),
+      el('div', { className: 'row' }, isRefused ? null : back, theirs ? on : null),
+    );
+  }
+  /** The name; that of one of ours cannot be changed. */
+  function heading() {
+    if (work.isOurs())
+      return [
+        el('p', { className: 'playing' }, work.name),
+        el('p', { className: 'note ours' }, t('lab.template_note')),
+      ];
+    const name = [el('span', {}, work.name), icon('pen')];
+    return [
+      keyed(
+        'rename',
+        el(
+          'button',
+          { type: 'button', className: 'playing rename', title: t('lab.rename'), onclick: keeping.rename },
+          ...name,
+        ),
+      ),
+    ];
+  }
+  function paint(palette) {
+    const { recipe } = work.now;
+    work.edit(checkRecipe(recolour(recipe, palette)).recipe ?? recipe);
+    draw();
+  }
+  function parts() {
+    return [
+      work.absence ? away() : null,
+      keeping.form(),
+      ...heading(),
+      ...layers.draw(),
+      el('h3', {}, t('lab.palettes_title')),
+      palettes(t('lab.palettes_title'), palette => palette.main, paint),
+      keeping.more(),
+    ];
+  }
+  /** `key` is that of the control that gets the focus; without it, whatever has it keeps it. */
+  function draw(key) {
+    wrong.replaceChildren();
+    drawBar();
+    refill(body, ...(work.now.recipe ? parts() : beginnings.draw()));
+    if (key) focusOn(box, key, { preventScroll: key !== 'name' });
+  }
+
+  // --------------------------------------------------------- what happens elsewhere
+  /** What plays was changed elsewhere: by a link, another phone, or the favourites taking turns. */
+  function follow(now, why) {
+    if (work.isBusy || !work.now.recipe) return;
+    // Removed, here or elsewhere: it goes on as one that nobody has saved.
+    if (!find(work.now.id)) work.goOnAs(NEW);
+    const { id } = work.now;
+    const isSavedAnew = now.id === id && id !== NEW && !work.isPlayed(now);
+    // There is nothing here that would get lost.
+    if (isSavedAnew && !hasChanges) adopt(now);
+    else work.compare(now, why);
+    draw();
+  }
+  function keyDown(event) {
+    const isUndo = (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z';
+    if (!isUndo || /^(text|file)$/.test(event.target.type)) return;
+    event.preventDefault();
+    if (event.shiftKey) redo();
+    else undo();
+  }
+
+  // ----------------------------------------------------------------- the start
+  function start() {
+    const now = page.show.now();
+    if (before) {
+      if (work.now.recipe) work.compare(now);
+      return;
+    }
+    // `again` without anything left: the page was loaded again.
+    if ((again || wish?.playing) && recipeOf(now)) return adopt(now);
+    if (wish?.show) return take(wish.show);
+    const one = wish?.draft && drafts().find(draft => draft.key === wish.draft);
     if (one) begin(one.recipe, { key: one.key });
   }
+  document.addEventListener('keydown', keyDown);
+  box.replaceChildren(el('div', { className: 'labtop' }, bar, said), whispered, wrong, body);
+  start();
   draw();
   const unwatch = page.show.watch(follow);
   return () => {
-    closed = true;
-    left = { id, recipe, draft, fresh, past, ahead, opened, asking };
+    isOpen = false;
+    left = { work: work.leave(), open: layers.open, asked: keeping.answers };
     unwatch();
-    clearTimeout(later);
-    document.removeEventListener('keydown', keys);
+    layers.close();
+    document.removeEventListener('keydown', keyDown);
   };
 }
