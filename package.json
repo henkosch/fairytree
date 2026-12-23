@@ -2,7 +2,7 @@
   "name": "magic-fairy-tree",
   "version": "1.0.0",
   "private": true,
-  "description": "Living light effects for your Christmas tree",
+  "description": "Bring your Christmas tree to life with light effects",
   "license": "MIT",
   "repository": "github:henkosch/magic-fairy-tree",
   "type": "module",
