@@ -27,6 +27,7 @@ How a version is published: [releasing.md](../docs/releasing.md).
 | Tool | What for, and when |
 |---|---|
 | `npm run pictures` | takes the pictures of the README and the user guide again. When the page looks different |
+| `npm run banner` | makes the banner of the README, the picture of a link, and all icons from `web/icon.svg`. When the mark, the words or the trees in it change |
 | `npm run privacy` | looks for home addresses and device ids in all files and commits. Before you push |
 | `node tools/check-scan.js` | runs the whole phone scan on made-up trees and says how close it came. When something in `scan/` changed |
 

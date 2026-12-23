@@ -217,7 +217,10 @@ async function openPage(port, address, how = {}) {
         throw new Error([e.message, ...errors].join('\n'));
       }
     },
-    async shot(file) {
+    /** `isSeeThrough`: where the page has no background, the picture has none either. */
+    async shot(file, { isSeeThrough = false } = {}) {
+      const nothing = { r: 0, g: 0, b: 0, a: 0 };
+      await ask('Emulation.setDefaultBackgroundColorOverride', isSeeThrough ? { color: nothing } : {});
       const { data } = await ask('Page.captureScreenshot', { format: 'png' });
       fs.writeFileSync(file, Buffer.from(data, 'base64'));
     },

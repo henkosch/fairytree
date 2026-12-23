@@ -89,16 +89,19 @@ export const showBestMoment = inPage(async bestSeconds => {
     if (video.src) video.currentTime = 2.2;
   }
 });
-/** Only the tree and the name, for a link in a chat. The page allows no styles from outside, but these are its own
- * elements. */
-export const showOnlyTree = inPage(() => {
-  document.querySelector('#full').click();
-  for (const one of document.querySelectorAll('.controls, .corner, .playing-now, #elsewhere')) {
-    one.style.display = 'none';
-  }
-  Object.assign(document.querySelector('.title').style, { left: '610px', top: '195px', right: '20px' });
-  Object.assign(document.querySelector('h1').style, { fontSize: '96px', maxWidth: '500px', lineHeight: 1.05 });
-  window.view3d.lookFrom([3.75, 1.25, 2.65], [1.55, 0.98, 0.45]);
+/** With ?record: the bare tree in a night without walls, so that several can be laid over each other. */
+export const filmOnBlack = inPage(async () => {
+  await window.view3d.ready();
+  window.view3d.film(false);
+  window.view3d.lightRoom({ walls: 0, room: 0, fir: 1 });
+  window.view3d.lookFrom([3.35, 1.22, 3.15], [0.95, 0.98, 0.95]);
+});
+/** An effect as it is at that second, standing still, once it is drawn. */
+export const playAt = inPage(async (id, second) => {
+  const { find } = await import('./shared/catalogue.js');
+  window.view3d.play(find(id).effect, {}, { at: second, blend: 0 });
+  window.view3d.pause(true);
+  await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
 });
 
 // ------------------------------------------- before the page's own scripts

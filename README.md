@@ -1,12 +1,23 @@
-# Magic Fairy Tree
+<div align="center">
 
-[Magyarul](README.hu.md)
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/pictures/banner.jpg">
+  <img src="docs/pictures/banner.webp" alt="Magic Fairy Tree: three Christmas trees side by side, one in coloured sheets of light, one in candlelight, one in northern lights" width="100%">
+</picture>
 
-Open-source light effects for the addressable LED strings on your Christmas tree. The program knows where every light hangs, so an effect moves through the whole tree: flames leap up from the bottom, sheets of light cut through it, a comet races around it.
+**[Try it in your browser](https://henkosch.github.io/magic-fairy-tree/)** · [Install](#installation) · [User guide](docs/guide.md) · [Make an effect](docs/effects.md) · [Magyarul](README.hu.md)
 
-![Four effects side by side: blades of light, flames in the wind, high tide and ice chimes](docs/pictures/trees.webp)
+</div>
 
-**[Try it in your browser](https://henkosch.github.io/magic-fairy-tree/)**: every effect on a tree in 3D, no lights and no installation needed.
+# Bring your Christmas tree to life
+
+An ordinary light string blinks along its wire. Magic Fairy Tree knows where every single bulb hangs, so the whole tree becomes the stage: flames leap up through the branches, northern lights drift across them, blades of light cut through, and a little steam train climbs to the star.
+
+- **Over seventy effects**, from quiet candles to a thunderstorm. Recolour them, or invent your own.
+- **Your phone is the remote control**, with a tree in 3D that shows what the real one is playing.
+- **It lives in your home**, in Home Assistant or on any small computer. Free, open source, no account, no cloud.
+
+**No lights yet? [Look at all the effects on a tree in 3D](https://henkosch.github.io/magic-fairy-tree/)**, without installing anything.
 
 ## What it does
 
