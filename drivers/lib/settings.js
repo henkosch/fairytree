@@ -28,15 +28,16 @@ export function valuesOf(settings, entry) {
 }
 
 // ---------------------------------------------------- settings that several have
-export const ADDRESS = { key: 'address', label: { en: 'IP address', hu: 'IP-cím' }, required: true };
+export const ADDRESS = { key: 'address', label: { en: 'IP address', de: 'IP-Adresse', hu: 'IP-cím' }, required: true };
 export const LEDS = {
-  key: 'leds', label: { en: 'Number of LEDs', hu: 'Égők száma' }, required: true, from: 1, to: 2000,
+  key: 'leds', label: { en: 'Number of LEDs', de: 'Anzahl der LEDs', hu: 'Égők száma' }, required: true, from: 1, to: 2000,
 };
 export const ORDER = {
   key: 'order',
-  label: { en: 'Order of the colours', hu: 'A színek sorrendje' },
+  label: { en: 'Order of the colours', de: 'Reihenfolge der Farben', hu: 'A színek sorrendje' },
   note: {
     en: 'Change it if red shows as green or blue on the tree.',
+    de: 'Ändere sie, wenn Rot am Baum grün oder blau aussieht.',
     hu: 'Akkor módosítsd, ha a piros zöldnek vagy kéknek látszik a fán.',
   },
   choices: ['RGB', 'RBG', 'GRB', 'GBR', 'BRG', 'BGR'],

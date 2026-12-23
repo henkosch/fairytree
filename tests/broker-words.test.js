@@ -4,14 +4,14 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
-import { distinct, openNames } from '../server/home-assistant/names.js';
+import { LANGUAGES, distinct, openNames } from '../server/home-assistant/names.js';
 import { lightOrder } from '../server/home-assistant/orders.js';
 import { openBrokerSettings } from '../server/home-assistant/settings.js';
 import { stateOf } from '../server/home-assistant/state.js';
 import { topicsOf } from '../server/home-assistant/topics.js';
 import { openWaiting } from '../server/home-assistant/waiting.js';
 import { shows } from '../web/shared/catalogue.js';
-import { eventually, pause } from './help/wait.js';
+import { eventually, settled } from './help/wait.js';
 
 const named = (...names) => names.map((name, i) => ({ id: `${i}`, name }));
 const namesIn = list => list.map(({ name }) => name);
@@ -23,7 +23,7 @@ test('every name is there once: the first keeps it, and a number takes the name 
 });
 
 test('all shows that come with the program have a name of their own, in every language', async () => {
-  for (const language of ['en', 'hu']) {
+  for (const language of LANGUAGES) {
     const names = await openNames(language);
     const list = names.ofShows(shows());
     assert.equal(list.length, shows().length);
@@ -112,15 +112,20 @@ test('orders are done one after the other, and of far too many the newest', asyn
   });
   for (const order of ['effect', 'group']) assert.equal(waiting.add(order), true);
   assert.deepEqual(done, [], 'the second does not overtake the first');
-  await eventually('both orders', () => done.length === 2);
+  /** That one is done, and it waits for nothing any more: only then the next one begins at once. */
+  async function restAfter(last) {
+    await eventually('it is done', () => done.at(-1) === last);
+    await settled();
+  }
+  await restAfter('group');
   assert.deepEqual(done, ['effect', 'group']);
   for (let i = 0; i < 500; i++) waiting.add(i);
-  await eventually('the newest order', () => done.at(-1) === 499);
+  await restAfter(499);
   assert.deepEqual([done.at(-1), done.length], [499, 2 + 1 + 100]);
   waiting.add('begun already');
   waiting.add('too late');
   waiting.forget();
-  await pause(20);
+  await settled();
   assert.equal(done.at(-1), 'begun already');
 });
 

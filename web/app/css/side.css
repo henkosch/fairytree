@@ -28,6 +28,12 @@
   line-height: 1.2;
   position: relative;
 }
+/* "Einstellungen" fills a quarter of the smallest phones, held either way. */
+@media (max-width: 350px), (orientation: landscape) and (max-height: 500px) and (max-width: 720px) {
+  :lang(de) .places button {
+    font-size: 11.5px;
+  }
+}
 .places button:focus-visible {
   outline-offset: -3px;
 }
@@ -43,6 +49,15 @@
   margin: 0 -12px 1px 5px;
   border-radius: 50%;
   background: var(--gold);
+}
+/* Beside so long a word there is no room for the dot: it goes to the picture. */
+@media (max-width: 859px) {
+  :lang(de) .places .left span:not(.unseen)::after {
+    position: absolute;
+    top: 7px;
+    left: calc(50% + 14px);
+    margin: 0;
+  }
 }
 .places [aria-current]::before {
   content: '';

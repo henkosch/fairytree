@@ -1,0 +1,22 @@
+/* Lights on and off, brightness, and what the timetable is doing, in German. */
+export default {
+  switch: 'Lichter',
+  on: 'An',
+  off: 'Aus',
+  dark: 'Lichter aus',
+  brightness: 'Helligkeit',
+  percent: '{n}\u00a0%',
+  by_plan: 'Nach Zeitplan: {what}, bis {when} Uhr',
+  by_hand: 'Von Hand gewählt, bis {when} Uhr',
+  off_by_hand: 'Von Hand ausgeschaltet. Die Lichter gehen {when} wieder an.',
+  at: 'um {time} Uhr',
+  monday: 'am Montag um {time} Uhr',
+  tuesday: 'am Dienstag um {time} Uhr',
+  wednesday: 'am Mittwoch um {time} Uhr',
+  thursday: 'am Donnerstag um {time} Uhr',
+  friday: 'am Freitag um {time} Uhr',
+  saturday: 'am Samstag um {time} Uhr',
+  sunday: 'am Sonntag um {time} Uhr',
+  no_time: 'Dieser Computer weiß noch nicht, wie spät es ist. Sobald er es weiß, geht der Zeitplan weiter.',
+  back: 'Zurück zum Zeitplan',
+};

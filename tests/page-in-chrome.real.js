@@ -9,6 +9,7 @@ import test from 'node:test';
 import { hasChrome, withChrome } from '../tools/lib/chrome.js';
 import { PAGE_IS_READY, answerInstead, click, openPlace, openTool } from '../tools/lib/in-page.js';
 import { HAS_LIGHTS } from '../tools/lib/made-up-answers.js';
+import { LANGUAGES } from '../web/app/ui/i18n.js';
 import { start, stop } from './help/run-server.js';
 import { eventually } from './help/wait.js';
 
@@ -473,14 +474,16 @@ const FILTERS_IN_ONE_ROW = `new Set(
   [...document.querySelectorAll('#moods button, #find')].map(button => Math.round(button.getBoundingClientRect().top)),
 ).size === 1`;
 
-test('the magnifier stays in the row of the filters, also in Hungarian and where the side is narrow', HOW, async t => {
+test('the magnifier stays in the row of the filters, in every language and where the side is narrow', HOW, async t => {
   const { url } = await serveFiles(t);
   await withChrome(
     async open => {
-      for (const width of [860, 870, 900, 949]) {
-        const page = await open('?demo', { width, height: 900, language: 'hu' });
-        await page.wait(PAGE_IS_READY);
-        assert.equal(await page.run(FILTERS_IN_ONE_ROW), true, `at ${width} pixels`);
+      for (const language of Object.keys(LANGUAGES)) {
+        for (const width of [860, 870, 900, 949]) {
+          const page = await open('?demo', { width, height: 900, language });
+          await page.wait(PAGE_IS_READY);
+          assert.equal(await page.run(FILTERS_IN_ONE_ROW), true, `${language} at ${width} pixels`);
+        }
       }
     },
     { home: url },

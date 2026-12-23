@@ -123,7 +123,7 @@ function openString({ address, leds }, socket) {
   };
 }
 
-const settings = [ADDRESS, { key: 'id', label: { en: 'Device id', hu: 'Eszközazonosító' } }, LEDS];
+const settings = [ADDRESS, { key: 'id', label: { en: 'Device id', de: 'Geräte-ID', hu: 'Eszközazonosító' } }, LEDS];
 export default {
   id: 'wled',
   name: 'WLED',
@@ -134,6 +134,12 @@ export default {
       'Connect it to the same Wi-Fi as this computer: in WLED under “Config”, “WiFi Setup”. While it only has a Wi-Fi of its own (WLED-AP), it cannot be found.',
       'Search again. If it does not show up, add it by its IP address, which WLED tells under “Info”.',
       'If the tree stays faint, turn the brightness up in WLED: this program does not change it.',
+    ],
+    de: [
+      'Steck den Controller ein und sieh in der WLED-App oder auf seiner Webseite nach, ob die Lichterkette funktioniert.',
+      'Verbinde ihn mit demselben WLAN wie diesen Computer: in WLED unter „Config“, „WiFi Setup“. Solange er nur sein eigenes WLAN hat (WLED-AP), ist er nicht zu finden.',
+      'Such dann noch einmal. Erscheint er nicht, füge ihn mit seiner IP-Adresse hinzu; sie steht in WLED unter „Info“.',
+      'Bleibt der Baum schwach, stell in WLED die Helligkeit höher: Dieses Programm ändert sie nicht.',
     ],
     hu: [
       'Dugd be a vezérlőt, és nézd meg a WLED alkalmazásban vagy a saját weboldalán, hogy működnek-e az égők.',

@@ -7,7 +7,7 @@
  */
 import { memory } from '../data/storage.js';
 
-export const LANGUAGES = { en: 'English', hu: 'Magyar' };
+export const LANGUAGES = { en: 'English', de: 'Deutsch', hu: 'Magyar' };
 /** What the page itself needs; panels ask for theirs. */
 const FILES = ['ui', 'effects', 'tuning', 'lights', 'profiles', 'groups', 'own', 'playing'];
 /** Stands instead of a text, of all texts of an effect, or of a whole file, until somebody translates it. */

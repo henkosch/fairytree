@@ -66,13 +66,15 @@ Olyan füzérhez, amelyet a program még nem ismer:
 
 ## Új nyelv
 
-1. Másold le a `web/locales/en` mappát például `web/locales/de` néven: ez a nyelv kétbetűs kódja.
+1. Másold le a `web/locales/en` mappát például `web/locales/fr` néven: ez a nyelv kétbetűs kódja.
 2. Vedd fel a `LANGUAGES` listába a `web/app/ui/i18n.js` fájlban, a saját nyelvén írt nevével.
-3. Fordítsd le a szövegeket. Amit későbbre hagysz, az legyen `'TO TRANSLATE'`: egyetlen szöveg vagy egy egész fájl (`export default 'TO TRANSLATE';`). Ott a felület az angolt mutatja. Csak a `sign_in.js` fájlnak kell teljesnek lennie.
-4. Az `npm test` felsorolja, mi vár még fordításra, és megtalálja, ami hiányzik.
-5. Nézd meg a felületet a saját nyelveden, telefon szélességében is: a hosszú szavaknak hely kell.
+3. Fordítsd le a szövegeket. Amit későbbre hagysz, az legyen `'TO TRANSLATE'`: egyetlen szöveg vagy egy egész fájl (`export default 'TO TRANSLATE';`). Ott a felület az angolt mutatja. Csak a `sign_in.js` fájlnak kell teljesnek lennie. A `code.js` és a `helpers.js` a programozóknak szóló Effektíró szövege: ez a munka fele, és nyugodtan várhat.
+4. Az effektek neve mind különböző legyen, mert a Home Assistant is felsorolja őket. Hosszú szóban a `\u00ad` jelöli, hol választható el.
+5. Az egyes füzérfajták beállításának lépései a `drivers/*.js` fájlokban és a `drivers/lib/` mappában vannak, az angol szöveg mellett (`fr: [...]`), a Home Assistant-alkalmazás beállítása pedig a `homeassistant/translations` mappában.
+6. Az `npm test` felsorolja, mi vár még fordításra, és megtalálja, ami hiányzik.
+7. Nézd meg a felületet a saját nyelveden, telefon szélességében is (320 képpont): a hosszú szavaknak hely kell. Először keress rövidebb szót; ha nincs, jöhet egy `:lang(fr)` szabály a `web/app/css` mappában.
 
-A leírások egyelőre angolul és magyarul készülnek.
+A leírások egyelőre angolul és magyarul készülnek, a felület ilyenkor az angolra mutat.
 
 ## Képek és videók
 

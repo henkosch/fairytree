@@ -376,7 +376,7 @@ Read [docs/architecture.md](docs/architecture.md) first: it is one page, and lea
 - No packages. Node, ES modules, and what the browser has.
 - Simple and readable before clever. Comments say why, in plain English, for somebody who does not know the code.
 - Code in `web/effects`, `web/trees` and parts of `web/app` runs in the browser and in Node: no `fs`, no `document` there.
-- Whatever people read is in `web/locales`, English and Hungarian, never in the code. If you do not write good Hungarian, write `'TO TRANSLATE'` instead of the Hungarian text: the page shows the English one, and the tests list it.
+- Whatever people read is in `web/locales`, English, German and Hungarian, never in the code. If you do not write good German or Hungarian, write `'TO TRANSLATE'` instead of that text: the page shows the English one, and the tests list it.
 - Documents for people have a Hungarian twin (`.hu.md`) with the same headings.
 - A new helper needs a line in the table above, with the same arguments an entry in `web/app/panels/code/lists.js`, and its words in `web/locales/*/helpers.js`. The tests say what is missing.
 - An effect that comes with the program is a file in a folder of `web/effects`, a line in `web/effects/index.js`, its texts, its place in `web/shared/catalogue.js`, `npm run record -- NAME` to record what it draws and whether it flashes, and `npm run clips -- NAME` for its video. CONTRIBUTING.md has the steps.

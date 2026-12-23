@@ -27,15 +27,17 @@ const settings = [
     required: false,
     note: {
       en: 'If you leave it empty, the picture goes to everybody on the network (multicast). With the address it runs more smoothly over Wi-Fi.',
+      de: 'Wenn du sie leer lässt, geht das Bild an alle im Netzwerk (Multicast). Mit der Adresse läuft es im WLAN flüssiger.',
       hu: 'Ha üresen hagyod, a kép a hálózaton mindenkihez eljut (multicast). Wifin a cím megadásával simábban megy.',
     },
   },
   LEDS,
   {
     key: 'universe',
-    label: { en: 'First universe', hu: 'Első univerzum' },
+    label: { en: 'First universe', de: 'Erstes Universum', hu: 'Első univerzum' },
     note: {
       en: 'As on the controller’s own page. After every 170 LEDs the next number follows by itself.',
+      de: 'Wie auf der Webseite des Controllers. Nach jeweils 170 LEDs folgt von selbst die nächste Nummer.',
       hu: 'Ugyanaz a szám, amely a vezérlő weboldalán áll. 170 égőnként magától a következő szám jön.',
     },
     from: 1, to: LAST_UNIVERSE, preset: 1,
@@ -45,9 +47,10 @@ const settings = [
   ORDER,
   {
     key: 'priority',
-    label: { en: 'Priority', hu: 'Elsőbbség' },
+    label: { en: 'Priority', de: 'Priorität', hu: 'Elsőbbség' },
     note: {
       en: 'Only matters if another program sends to the same lights: the higher number wins.',
+      de: 'Nur wichtig, wenn noch ein anderes Programm an dieselbe Lichterkette sendet: Die höhere Zahl gewinnt.',
       hu: 'Csak akkor számít, ha más program is küld ugyanezeknek az égőknek: a nagyobb szám nyer.',
     },
     from: 0, to: 200, preset: 100, rare: true,
@@ -121,7 +124,7 @@ function openString(values, socket) {
 
 export default {
   id: 'e131',
-  name: { en: 'E1.31 (sACN) controller', hu: 'E1.31- (sACN-) vezérlő' },
+  name: { en: 'E1.31 (sACN) controller', de: 'E1.31-Controller (sACN)', hu: 'E1.31- (sACN-) vezérlő' },
   settings,
   silent: true,
   expert: true,
@@ -130,6 +133,11 @@ export default {
       'Open the controller’s own page and choose “E1.31” or “sACN” as its input.',
       'Note the number of the first universe there, and set how many LEDs hang on the output, 170 to a universe.',
       'Enter the same numbers here, and the controller’s IP address.',
+    ],
+    de: [
+      'Öffne die Webseite des Controllers und wähle als Eingang „E1.31“ oder „sACN“.',
+      'Merk dir die Nummer des ersten Universums und stell dort ein, wie viele LEDs am Ausgang hängen, 170 je Universum.',
+      'Trag hier dieselben Zahlen ein und die IP-Adresse des Controllers.',
     ],
     hu: [
       'Nyisd meg a vezérlő saját weboldalát, és bemenetnek válaszd az „E1.31” vagy „sACN” lehetőséget.',

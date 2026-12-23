@@ -1,0 +1,6 @@
+configuration:
+  home_network:
+    name: Seite auch ohne Home Assistant
+    description: >-
+      Aus: Nur wer in Home Assistant angemeldet ist, kann die Seite öffnen, und nur von hier aus.
+      Ein: Auch alle in deinem Heimnetz können sie öffnen, ohne Anmeldung, über Port 8765 dieses Computers.

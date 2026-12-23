@@ -9,7 +9,7 @@ const SLIDERS = [
   ['room', 'tree.around', 0, 20],
   ['fir', 'tree.solid', 0.05, 1],
 ];
-const percent = share => Math.round(100 * share) + '%';
+const percent = share => t('lights.percent', { n: Math.round(100 * share) });
 
 /** `hasFir`: whether there is anything but lights in the picture. */
 export function roomFields({ view, hasFir }) {

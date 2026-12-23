@@ -30,9 +30,10 @@ const settings = [
   LEDS,
   {
     key: 'chip',
-    label: { en: 'Kind of LEDs', hu: 'Az égők fajtája' },
+    label: { en: 'Kind of LEDs', de: 'Art der LEDs', hu: 'Az égők fajtája' },
     note: {
       en: 'WS2812: one data wire; also sold as WS2811, SK6812 or NeoPixel. APA102: data and clock; also sold as SK9822 or DotStar.',
+      de: 'WS2812: eine Datenleitung; auch als WS2811, SK6812 oder NeoPixel im Handel. APA102: Daten und Takt; auch als SK9822 oder DotStar im Handel.',
       hu: 'WS2812: egy adatvezeték; WS2811, SK6812 vagy NeoPixel néven is árulják. APA102: adat- és órajelvezeték; SK9822 vagy DotStar néven is árulják.',
     },
     choices: Object.keys(USUAL_ORDER), preset: 'WS2812',
@@ -45,18 +46,22 @@ const settings = [
 const MISSING = {
   'no python': {
     en: 'Python is missing. Install it with: sudo apt install python3 python3-spidev',
+    de: 'Python fehlt. So installierst du es: sudo apt install python3 python3-spidev',
     hu: 'Hiányzik a Python. Így telepítheted: sudo apt install python3 python3-spidev',
   },
   'no spidev': {
     en: 'A part of Python is missing. Install it with: sudo apt install python3-spidev',
+    de: 'Ein Teil von Python fehlt. So installierst du ihn: sudo apt install python3-spidev',
     hu: 'Hiányzik a Python egyik kiegészítője. Így telepítheted: sudo apt install python3-spidev',
   },
   'no spi': {
     en: 'SPI is switched off on this Raspberry Pi. Type sudo raspi-config, choose “Interface Options”, “SPI”, “Yes”, then restart it.',
+    de: 'Auf diesem Raspberry Pi ist SPI ausgeschaltet. Gib sudo raspi-config ein, wähle „Interface Options“, „SPI“, „Yes“ und starte ihn dann neu.',
     hu: 'Ezen a Raspberry Pi-n ki van kapcsolva az SPI. Írd be: sudo raspi-config, válaszd az „Interface Options”, „SPI”, „Yes” lehetőséget, majd indítsd újra a gépet.',
   },
   'no rights': {
     en: 'The program may not use SPI. Type sudo usermod -aG spi YOUR-NAME, then restart the Raspberry Pi.',
+    de: 'Das Programm darf SPI nicht verwenden. Gib sudo usermod -aG spi DEIN-BENUTZERNAME ein und starte den Raspberry Pi dann neu.',
     hu: 'A program nem használhatja az SPI-t. Írd be: sudo usermod -aG spi FELHASZNÁLÓNÉV, majd indítsd újra a Raspberry Pi-t.',
   },
 };
@@ -142,7 +147,7 @@ function openString({ leds, chip, order }) {
 
 export default {
   id: 'raspberry',
-  name: { en: 'LEDs wired to this Raspberry Pi', hu: 'Erre a Raspberry Pi-re kötött égősor' },
+  name: { en: 'LEDs wired to this Raspberry Pi', de: 'LEDs direkt an diesem Raspberry Pi', hu: 'Erre a Raspberry Pi-re kötött égősor' },
   settings,
   silent: true,
   expert: true,
@@ -152,6 +157,12 @@ export default {
       'Connect their data wire to pin 19 (GPIO 10). APA102 also has a clock wire: to pin 23 (GPIO 11).',
       'Many LEDs for 5 V need a level shifter in the data wire (such as 74AHCT125), because the Raspberry Pi gives 3.3 V.',
       'Only one string can be connected like this. More about it is in the installation guide.',
+    ],
+    de: [
+      'Die LEDs brauchen ein eigenes Netzteil. Verbinde dessen Minuspol mit einem GND-Pin des Raspberry Pi, zum Beispiel Pin 6.',
+      'Verbinde ihre Datenleitung mit Pin 19 (GPIO 10). APA102 hat auch eine Taktleitung: Sie kommt an Pin 23 (GPIO 11).',
+      'Viele LEDs für 5 V brauchen in der Datenleitung einen Pegelwandler (zum Beispiel 74AHCT125), weil der Raspberry Pi nur 3,3 V liefert.',
+      'So lässt sich nur eine Lichterkette anschließen. Mehr dazu steht in der Installationsanleitung.',
     ],
     hu: [
       'Az égőknek saját tápegység kell. Ennek a mínusz pólusát kösd össze a Raspberry Pi egyik GND lábával, például a 6-ossal.',

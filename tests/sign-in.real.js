@@ -53,6 +53,7 @@ test("instead of the page comes the sign-in page, in the browser's language", as
   const page = await tree.raw('GET', '/', { 'accept-language': 'hu-HU,hu;q=0.9,en;q=0.8' });
   assert.equal(page.status, 401);
   assert.match(page.body, /lang="hu"[^]*Jelszó[^]*Belépés/);
+  assert.match((await tree.raw('GET', '/', { 'accept-language': 'de-AT,de;q=0.9' })).body, /lang="de"[^]*Passwort[^]*Anmelden/);
   assert.match((await tree.raw('GET', '/index.html', { 'accept-language': 'fi' })).body, /Sign in/);
   // What was chosen on the page counts more; what we do not speak does not.
   assert.match((await tree.raw('GET', '/', { 'accept-language': 'en', cookie: 'x=1; language=hu' })).body, /Belépés/);

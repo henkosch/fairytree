@@ -37,15 +37,17 @@ export function receive(word) {
   received = word;
 }
 
+/** The languages that have the comments of our programs; elsewhere they stay English. */
+const HAVE_COMMENTS = ['hu'];
 /** What is fetched when somebody opens the editor: it is much. */
 async function load(page) {
   const comments =
-    language() === 'en'
-      ? {}
-      : import(`../../../locales/${language()}/comments.js`).then(
+    HAVE_COMMENTS.includes(language())
+      ? import(`../../../locales/${language()}/comments.js`).then(
           file => file.default,
           () => ({}),
-        );
+        )
+      : {};
   const [{ createTextField }, layout, sentences] = await Promise.all([
     import('./text-field.js'),
     page.picture.layout(),
