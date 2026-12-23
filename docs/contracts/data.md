@@ -19,7 +19,7 @@
 | `drivers/` | drivers of the owner's own |
 | `effects/` | own code effects |
 | `own_effects.json` | what trying them showed |
-| `clips/` | videos of own effects |
+| `clips/` | videos of own effects. On Windows one that a browser is just reading can only get another name when a new one takes its place: such a `.old` is deleted with the next clip or at the next start |
 | `trees.json` | with several trees: `[{ id, name }]`, the first one's id is `1` |
 | `trees/ID/` | the files of every tree but the first: `strings`, `layout`, `layout_before`, `timetable`, `show`, `look`, `flashing`, `scans/`, and `tree.json` with `brightness`, `receive`, `music`, `rotate` and `group` |
 | `scans/` | the phone scan: `list.json` with the videos in order, for each video a file with what was read from it, `map.json` with the last result, and `pattern.json` with what was on before the pattern. A video itself is deleted once it is read. |

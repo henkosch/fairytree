@@ -7,7 +7,7 @@ import { asShow, openBook } from '../web/shared/book.js';
 import { same } from '../web/shared/settings.js';
 import { openOwnChecks } from '../web/shared/own-checks.js';
 import { log } from '../common/log.js';
-import { clipsOf, dropClip, saveClip } from './clips.js';
+import { clipsOf, dropClip, saveClip, sweepClips } from './clips.js';
 import { openLine } from './line.js';
 import { openOwnEffects } from './own-effects.js';
 
@@ -68,6 +68,7 @@ export function openOwnShows({ store, version, trees, layouts, marks }) {
   }
 
   const clips = () => store.folder('clips');
+  sweepClips(store.pathOf('clips'));
   const ids = () => [...book.profiles(), ...book.recipes(), ...ownEffects.shows()].map(own => own.id);
   /** What each tree plays just now, before something about it changes. */
   const playingNow = () => trees().map(tree => ({ tree, playing: tree.playing(), ...tree.shown() }));

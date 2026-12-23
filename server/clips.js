@@ -3,6 +3,7 @@
  * it loads.
  */
 import { spawn } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -56,37 +57,59 @@ function kindOf(file) {
   return first.toString('latin1', 4, 8) === 'ftyp' ? 'mp4' : null;
 }
 
+// What a browser is just reading can neither be replaced nor always be deleted on Windows. But it can get another name:
+// then its place is free, and it is deleted when nobody reads it any more.
+const NEW = '.new', OLD = '.old';
+/** Frees the place of a file. One from before may still be read, too, so each gets a name of its own. */
+function putAside(place) {
+  const aside = `${place}.${randomUUID()}${OLD}`;
+  patiently(() => fs.renameSync(place, aside));
+}
+/** Deletes what is not needed any more: files that were put aside, and halves from before a power cut. What cannot be
+ * deleted now stays until the next clip or the next start. */
+export function sweepClips(folder) {
+  const names = fs.existsSync(folder) ? fs.readdirSync(folder) : [];
+  for (const name of names.filter(one => one.endsWith(OLD) || one.endsWith(NEW))) {
+    try {
+      fs.rmSync(path.join(folder, name), { force: true });
+    } catch (e) { /* somebody still reads it */ }
+  }
+}
 /** Takes a clip away: its show is gone, or looks different now. */
 export function dropClip(id, folder) {
   if (!isName(id)) return;
-  for (const ending of ['.mp4', '.jpg']) fs.rmSync(path.join(folder, id + ending), { force: true });
+  const places = ['.mp4', '.jpg'].map(ending => path.join(folder, id + ending));
+  try {
+    places.filter(place => fs.existsSync(place)).forEach(putAside);
+  } catch (e) {
+    // The show itself has changed already, and that is what counts.
+    log('clip', id, 'cannot be taken away:', e.message);
+  }
+  sweepClips(folder);
 }
 
-/** What somebody reads cannot be replaced on Windows. But it can get another name, and goes when it was read. */
 function takePlace(beside, place) {
-  const aside = place + '.old';
   try {
     fs.renameSync(beside, place);
   } catch (e) {
     if (!isHeld(e)) throw e;
-    patiently(() => fs.renameSync(place, aside));
+    putAside(place);
     fs.renameSync(beside, place);
   }
-  fs.rmSync(aside, { force: true });
 }
 /** Puts a clip that was made into the folder. The one before may just be on its way to a browser, and the disk may be
  * full: so both files are copied beside it first, and only when they are whole they take its place. */
 export function keepClip({ video, still }, id, folder) {
   const files = [[video, '.mp4'], [still, '.jpg']].map(([made, ending]) => {
     const place = path.join(folder, id + ending);
-    return { made, place, beside: place + '.new' };
+    return { made, place, beside: place + NEW };
   });
   fs.mkdirSync(folder, { recursive: true });
   try {
     for (const { made, beside } of files) fs.copyFileSync(made, beside);
     for (const { place, beside } of files) takePlace(beside, place);
   } finally {
-    for (const { beside } of files) fs.rmSync(beside, { force: true });
+    sweepClips(folder);
   }
 }
 
