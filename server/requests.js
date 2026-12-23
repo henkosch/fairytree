@@ -7,7 +7,7 @@ import { FIRST_TREE } from './home.js';
 import {
   HEADERS, SANDBOX, SANDBOX_POLICY, isAboutHealth, isEncrypted, isFromHomeAssistant, isPublic, mayAskMore, refusal,
 } from './guard.js';
-import { failed, respond, send, sendFile } from './http.js';
+import { failed, isNamedSo, respond, send, sendFile } from './http.js';
 import { isSignedIn } from './password.js';
 import { damagedPage, openSignIn, signInPage } from './sign-in.js';
 
@@ -97,11 +97,12 @@ export function openRequests({ store, home, handlerOf, web }) {
     if (req.method !== 'GET') return send(res, 405, { error: 'method' });
     const notFound = () => send(res, 404, 'not found', 'text/plain');
     if (!isPlainPath(address)) return notFound();
-    if (address.startsWith(OWN_CLIPS)) {
-      return sendFile(req, res, path.join(store.folder('clips'), address.slice(OWN_CLIPS.length)));
-    }
+    const sendFrom = async (folder, file) => (
+      await isNamedSo(folder, file) ? sendFile(req, res, path.join(folder, file)) : notFound()
+    );
+    if (address.startsWith(OWN_CLIPS)) return sendFrom(store.folder('clips'), address.slice(OWN_CLIPS.length));
     const [, version, name] = /^\/own-effects\/(\w+)\/([\w-]+\.js)$/.exec(address) ?? [];
-    if (!name) return sendFile(req, res, path.join(web, address === '/' ? 'index.html' : address));
+    if (!name) return sendFrom(web, address === '/' ? 'index.html' : address);
     const text = home.own.effects.text(version, name);
     // As a text and not as a program: the page may only run it in its closed box.
     return text === undefined ? notFound() : send(res, 200, text, 'text/plain; charset=utf-8');

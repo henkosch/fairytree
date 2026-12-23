@@ -222,6 +222,11 @@ test("no path leads out of the page's folder, or ends the server", async () => {
     '/index.html::$DATA',
     '/index.html:x',
     '/.gitignore',
+    // One file, one address: this one has rules of its own.
+    '/app/sandbox/FRAME.html',
+    '/App/sandbox/frame.html',
+    '/app/sandbox/frame.html.',
+    '/INDEX.html',
     '/app/../../package.json',
     '/con',
     '/nul',
