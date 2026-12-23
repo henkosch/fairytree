@@ -49,7 +49,7 @@ Bodies and answers are JSON (a body needs `Content-Type: application/json` and a
   favourites: ['candles', 'aurora'],     // the shows of the first group
   groups: [{ id: 'favourites', name: '', shows: ['candles', 'aurora'] }],   // no name: one of ours, the page has a text for it
   profiles: [{ id: 'p-1', name: 'Blue candles', effect: 'candles', params: {}, flashes: false }],
-  effects: [{ id: 'own-snow', file: 'snow.js', version: '3f2a…', titles: { en: 'Snow' }, stories: {}, flashes: false }],
+  effects: [{ id: 'own-snow', file: 'snow.js', version: '3f2a…', mood: 'calm', defaults: { pace: 2 }, titles: { en: 'Snow' }, stories: {}, flashes: false }],
   broken: [{ file: 'rain.js', line: 12, message: 'drop is not defined' }],     // files in data/effects that cannot be used
   recipes: [{ id: 'r-1', name: 'My lake', mood: 'calm', layers: [{ block: 'rings', size: 1.5 }], flashes: false }],
   rotate: true, group: 'favourites',     // whether a group takes turns now, and which

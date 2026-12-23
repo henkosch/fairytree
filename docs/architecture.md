@@ -16,7 +16,8 @@ lights
 
 - Page and player draw with the same files, `web/effects`: the time goes in, a colour for each LED comes out. So everybody draws the same picture, and no pictures have to be sent.
 - Without a server the page runs alone, in the browser (the online demo). `web/app/connection.js` hides which of the two it is.
-- What may hang runs in a process of its own: a player, the trial of somebody's own effect (`player/trial.js`), reading a video (`scan/job.js`). In the page that is the sandbox, for code that somebody typed.
+- What may hang runs in a process of its own: a player, reading a video (`scan/job.js`).
+- An effect that did not come with the program runs behind a fence: on the server in a process that may do nothing but draw (`player/fence.js`), in the page in a closed box (`web/app/sandbox/`). `player/run.js` is the one place that decides, and nobody else asks where an effect came from.
 
 ## Who may use whom
 
@@ -48,7 +49,7 @@ lights
 | what can be put on the tree: profiles, groups, brightness, flashing | `web/shared/` | [effects.md](contracts/effects.md) |
 | where the LEDs are, sample trees | `web/trees/` | [layout.md](contracts/layout.md) |
 | another kind of lights | `drivers/` | [driver.md](contracts/driver.md), guide: [drivers.md](drivers.md) |
-| pace, fades, lights that are gone | `player/`, `server/keeper.js` | [player.md](contracts/player.md) |
+| pace, fades, lights that are gone | `player/player.js`, `player/mixer.js`, `server/keeper.js` | [player.md](contracts/player.md) |
 | what is on: by hand, timetable, taking turns, several trees | `server/program.js`, `server/timetable.js`, `server/tree.js` | [player.md](contracts/player.md) |
 | a request, the state | `server.js`, `server/http.js`, `web/app/connection.js` | [http.md](contracts/http.md) |
 | what is kept | `server/store.js` | [data.md](contracts/data.md) |
@@ -70,5 +71,7 @@ lights
 | catalogue | the list that turns an id into a show (`web/shared/catalogue.js`) |
 | book | the profiles, recipes and groups somebody made, and the rules for changing them (`web/shared/book.js`) |
 | marks | which effects flash on this very tree (in the state); when a map is made by hand, the LEDs somebody pointed out |
-| trial | running somebody's own effect in a process of its own before it may go on the tree |
+| run | what makes the pictures of an effect, wherever it came from: "these pictures, from here on, with these settings" (`player/run.js`) |
+| fence | the walls around code nobody has to trust (`player/fence.js`; in the page: the sandbox) |
+| trial | running somebody's own effect before it may go on the tree (`player/trial.js`) |
 | supervisor | the part of the server that starts the players and watches the lights (`server/keeper.js`) |

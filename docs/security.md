@@ -21,6 +21,17 @@ If your guests are of that kind, set one yourself first.
 
 Whoever can change the lights can also try code on the tree, from the effect editor. That code runs in their browser, in a box that can reach nothing. Only colours come to the computer that runs the tree, never a program, and they are not kept.
 
+## Effects written by others
+
+An effect from the effect lab is only settings. One written as code is a program, and there are two places where it can run:
+
+- **In the browser**, in the effect editor. It is locked into a box that can reach neither the page nor the network, and code from a link does not start before you press **Run**.
+- **On the computer that runs the tree**, as a file in `data/effects`. Only somebody with access to that folder can put it there; no request through the page can.
+
+A file in `data/effects` runs in a process of its own that can draw pictures and nothing else. It sees no files, no network and no other programs, it gets a limited amount of memory and time, and all that is taken from it are colours. If it hangs, the tree goes on with something else.
+
+**This is a strong lock, not a guarantee.** It is built from what Node offers, and the makers of Node say themselves that it is not meant to stop somebody who knows a flaw in Node and wants to get out. So the rule stays: install only what you trust, and read it first. Keep Node up to date (24 or newer; from 25 on it also forbids the network by itself). In Docker there is one more wall around everything.
+
 ## With a password
 
     node tools/password.js

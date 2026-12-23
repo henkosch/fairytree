@@ -74,7 +74,7 @@ Save it anywhere, for example as `data/my-lake.json`: nothing looks for it there
 
 ### A program
 
-A file in `data/effects/`, for example `data/effects/two_sparrows.js`. Its name (small letters, digits, `_`, `-`) becomes the id: `own-two_sparrows`. The server notices it within seconds, tries it in a process of its own, and shows it as a card. If it does not work, the card list says why and on which line, and the tree goes on with what it played. Saving a better version changes the running effect where it is.
+A file in `data/effects/`, for example `data/effects/two_sparrows.js`. Its name (small letters, digits, `_`, `-`) becomes the id: `own-two_sparrows`. The server notices it within seconds, tries it, and shows it as a card. It runs locked in, with nothing but the language itself and the helpers: no files, no network, no timers, no `import(...)`. If it does not work, the card list says why and on which line, and the tree goes on with what it played. Saving a better version changes the running effect where it is.
 
 ```js
 import { geo, settle } from 'magic-fairy-tree';

@@ -4,7 +4,7 @@ The supervisor, the players, and what decides which show is on.
 
 ## On the real tree
 
-`server/keeper.js` runs inside the server: one player process per string, and a watch over each string. `player/player.js` is told everything by the supervisor over their channel (its entry, the layout, the show, "start again"), so it reads no file but the effects. It ends when its server ends.
+`server/keeper.js` runs inside the server: one player process per string, and a watch over each string. `player/player.js` is told everything by the supervisor over their channel (its entry, the layout, the show, "start again"), so it reads no file but the effects. It ends when its server ends. `player/mixer.js` is what it shows: the show, the one that fades out, and the one that is getting ready.
 
 - Every show has a start on a clock that never jumps and is the same for all processes of a computer (`common/clock.js`). That keeps the strings in step, also after a player is started again. The computer's own clock is read once, when the server starts.
 - A late frame is left out, never sent in a burst.
@@ -23,6 +23,28 @@ The supervisor, the players, and what decides which show is on.
 
 - Strings and layout can change while everything plays: `configure(strings)` and `setLayout(layout)` of the supervisor. A player changes over to other lights in place; lights that are not wanted any more get their own mode back.
 
+## How an effect is run
+
+Whoever needs pictures asks a *run* for them: the player, the trial of a new file, the measuring of flashes and the tools. `openRun({ effect, code })` in `player/run.js` makes one, and is the only place that asks where the effect came from. What comes with the program is drawn at once (`player/direct.js`); if there is a `code`, somebody wrote it, and it runs behind the fence (`player/fence.js`). The types `Run` and `Play` are described there.
+
+- `frames(from, count, params, { fps, string })` resolves to `count` pictures as bytes and how long one took. The box of the page has the same (`web/app/sandbox/box.js`), and the same code answers in all three places: `web/shared/inside.js`.
+- `play({ string, fps, params, seconds })` is for a player: `at(second)` gives the picture for a moment without waiting. Behind the fence they are made about a second ahead (`player/ahead.js`), ten at a time at most. What is late leaves the last one on, and an older one never follows a newer.
+- `tune(params)`: other settings. Pictures with them come from as soon as they can be there; until then the old ones go on. If they do not work, that is an error, and the old ones stay.
+- A show is put on when it is ready. Behind the fence that takes a moment (0.2 s on a PC, a second or two on a small computer): the show before goes on meanwhile, and only then begins to fade.
+
+The fence around a strange effect, one process for each string that plays it and for each trial:
+
+1. A process of its own, `player/fenced/main.js`, of about 80 MB. It can be ended whatever the code does, and gets nothing of our surroundings.
+2. In it the code has a world of its own (`node:vm`, `player/fenced/world.js`) with nothing but the language: no files, no network, no timers, no way to make programs from text, no `import(...)`. Texts go in and a text comes out; no object or function of Node is ever within its reach, and nothing of the code is ever looked at outside. `player/fenced/bare.js` nails down the two things Node itself uses in there, `Promise` and the places of an error.
+3. Node's own permissions for that process: it may read its own folder, and nothing else. It cannot write, start programs or load addons. From Node 25 on that includes the network, from Node 26 on it even gives the reading back before the code comes.
+4. Behind both, what is left of Node in that thread is frozen and has its dangerous parts removed (`harden.js`).
+5. Limits: 256 MB of memory; 5 s for an answer (20 s for the first, and in a trial), counted only while this computer works.
+6. Out of it come lines of JSON of a limited length. `web/shared/answers.js` takes only colours in exactly the number that was asked for, plain settings and short texts.
+
+`tests/fence.test.js` tries to get out. If you find another way, add it there first.
+
+- When the process hangs or ends, the last picture stays, the player starts it again after 2 s (then 4, 8 ...) and tells the supervisor (`stuck`). The second time within five minutes the effect is taken off, and something else plays. The player itself never stops for it.
+
 ## Several trees
 
 One installation runs any number of trees (ten at most), all in one server process: Govee's answers come to one port of the computer, so every supervisor has to be in the process that listens there. With one tree there is no trace of this: no file, no request, no word on the page.
@@ -32,6 +54,6 @@ One installation runs any number of trees (ten at most), all in one server proce
 - A request says which tree it is about with `?tree=ID`; without it the first is meant. `POST /api/show` and `/api/lights` with `all` in the address go to all of them. The answer is always the state of the one tree. An unknown id is 404 `unknown tree`.
 - In step means the same start on the clock all processes share. Trees that are to play a show together take the start of one that has it on already, or else begin now, all at the same moment. Then nobody takes turns by themselves any more. Slots of the timetable stay each tree's own.
 - Lights hang on one tree at most. If the files say otherwise at the start, the later tree loses the string, and the log says so. Whoever saves a string that another tree has must say `move: true` with it. It is taken away there first, and played here when the player there has let go.
-- What flashes on any of the trees counts as flashing on all: one answer, on the safe side. The effects know one tree at a time, so each further tree is measured on a second copy of them in the same process (`flashesOn` in `player/effects.js`, about 6 MB), made when there is something to measure. Own effects are tried on the layouts of all trees.
+- What flashes on any of the trees counts as flashing on all: one answer, on the safe side. The effects know one tree at a time, so each further tree is measured on a second copy of them in the same process (`openEffects` in `player/effects.js`, about 6 MB), made when there is something to measure. Own effects are tried on the layouts of all trees.
 - A tree that cannot be opened is left out: `trees` in the state has it with `failed: true`, the page names it, and the log says why. The others go on.
 - On the page every tree has a connection of its own (`lookAt`), so no late answer about one is taken for another. While the page is on its way to another tree (`web/app/way.js`), what is tapped waits for that one: it belongs to the tree the chooser names.
