@@ -6,7 +6,8 @@ import { log } from '../common/log.js';
 import { FIRST_TREE } from './home.js';
 import { HEADERS, SANDBOX, SANDBOX_POLICY, isEncrypted, isPublic, refusal } from './guard.js';
 import { failed, respond, send, sendFile } from './http.js';
-import { damagedPage, isSignedIn, signIn, signInPage } from './sign-in.js';
+import { isSignedIn } from './password.js';
+import { damagedPage, openSignIn, signInPage } from './sign-in.js';
 
 const API = '/api/', OWN_CLIPS = '/own-clips/';
 // Our files have plain names only: nothing here leads out of the folder.
@@ -21,6 +22,7 @@ const isPage = address => /^\/[^/]*$/.test(address);
  * Returns the function that answers a request.
  */
 export function openRequests({ store, home, handlerOf, web }) {
+  const signIn = openSignIn();
   let isDamaged = false;                 // the settings, when they were last read
   /** The settings, or an error to be told if nobody can read them. They are read at every request,
    * so a password set from the command line counts at once. */

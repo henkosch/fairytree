@@ -38,7 +38,8 @@ export const HEADERS = {
 /** Where the code of the effect editor runs: a page that may do nothing but what
  * its own policy says, and that belongs to no website, however it is opened. */
 export const SANDBOX = '/app/sandbox/frame.html';
-const [, sandboxed] = /http-equiv="Content-Security-Policy" content="([^"]+)"/.exec(fs.readFileSync(path.join(import.meta.dirname, '..', 'web', SANDBOX), 'utf8'));
+const frame = fs.readFileSync(path.join(import.meta.dirname, '..', 'web', SANDBOX), 'utf8');
+const [, sandboxed] = /http-equiv="Content-Security-Policy" content="([^"]+)"/.exec(frame);
 export const SANDBOX_POLICY = `${sandboxed}; frame-ancestors 'self'; sandbox allow-scripts`;
 
 /** What everybody may load before signing in: the program itself, as it is shipped

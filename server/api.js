@@ -11,7 +11,7 @@ import { FIRST_TREE } from './home.js';
 import { Refused, takesBytes, wholeBody } from './http.js';
 import { playOn, switchAll } from './in-step.js';
 import { isBrightness } from './lights.js';
-import { SHORTEST, cookieFor, setPassword } from './sign-in.js';
+import { SHORTEST, cookieFor, setPassword } from './password.js';
 
 const MOST_NUMBERS = 2000;
 const isObject = value => !!value && typeof value === 'object' && !Array.isArray(value);

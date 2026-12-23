@@ -13,7 +13,10 @@ import net from 'node:net';
 // Both can be set from outside, for the tests and for networks where the usual
 // group address does not get through (then a list of addresses to ask). Looked up
 // at every use, so a test that sets them late still never talks to real lights.
-const port = which => Number((process.env.GOVEE_PORTS || '4001,4002,4003').split(',')[['scan', 'reply', 'command'].indexOf(which)]);
+function port(which) {
+  const [scan, reply, command] = (process.env.GOVEE_PORTS || '4001,4002,4003').split(',').map(Number);
+  return { scan, reply, command }[which];
+}
 const everybody = () => (process.env.GOVEE_EVERYBODY || '239.255.255.250').split(',');
 
 /** How many LEDs a model has. The strings do not say, so for others the owner is asked. */
@@ -29,44 +32,70 @@ const FPS = 30;
 // turned green, and red or blue dropped out as a light faded. Each colour is
 // lifted by its dead zone, so what the effect asks for is what the tree shows.
 const DEAD_ZONE = [2, 0, 4];
-const LIFTED = DEAD_ZONE.map(zone => Uint8Array.from({ length: 256 }, (_, v) => (v ? Math.round(zone + v * (255 - zone) / 255) : 0)));
+const liftedBy = zone => value => (value ? Math.round(zone + value * (255 - zone) / 255) : 0);
+const LIFTED = DEAD_ZONE.map(zone => Uint8Array.from({ length: 256 }, (_, value) => value).map(liftedBy(zone)));
 
-const sleep = ms => new Promise(r => setTimeout(r, ms));
+/** For what must not get lost: Wi-Fi may lose one. */
+const REPEATED = 3;
+const sleep = ms => new Promise(done => setTimeout(done, ms));
 
 // ---------------------------------------------------------------- talking
 /** A lost message is normal here (Wi-Fi, a string without power): the next one gets through. */
-const say = (sock, address, cmd, data) =>
-  sock.send(JSON.stringify({ msg: { cmd, data } }), port(cmd === 'scan' ? 'scan' : 'command'), address, () => {});
+const say = (socket, address, cmd, data) =>
+  socket.send(JSON.stringify({ msg: { cmd, data } }), port(cmd === 'scan' ? 'scan' : 'command'), address, () => {});
 
-let listener = null;
+let listener = null;                 // a promise of the socket that hears all replies
 const questions = new Set();         // waiting for a reply: { cmd, address, hear }
 function listen() {
   listener ??= new Promise((resolve, reject) => {
-    const sock = dgram.createSocket('udp4');
-    sock.on('error', e => { listener = null; sock.close(); reject(e); });       // the next question opens it again
-    sock.on('message', (raw, from) => {
-      let msg;
-      try { msg = JSON.parse(raw).msg; } catch (e) { return; }
-      for (const q of questions) if (msg?.cmd === q.cmd && (!q.address || q.address === from.address)) q.hear(msg.data || {}, from.address);
+    const socket = dgram.createSocket('udp4');
+    socket.on('error', e => {
+      listener = null;               // the next question opens it again
+      socket.close();
+      reject(e);
     });
-    sock.bind(port('reply'), () => { sock.unref(); resolve(sock); });
+    socket.on('message', (raw, from) => hear(raw, from.address));
+    socket.bind(port('reply'), () => {
+      socket.unref();
+      resolve(socket);
+    });
   });
   return listener;
 }
+/** Hands a reply to whoever asked for it. */
+function hear(raw, address) {
+  let msg = null;
+  try {
+    ({ msg } = JSON.parse(raw));
+  } catch (e) {
+    return;                          // not from these lights
+  }
+  for (const question of questions) {
+    const isHis = !question.address || question.address === address;
+    if (msg?.cmd === question.cmd && isHis) question.hear(msg.data || {}, address);
+  }
+}
 /** The reply's data, or null if none came in time. */
 async function ask(address, cmd, data, timeout) {
-  const sock = await listen();
+  const socket = await listen();
   return new Promise(resolve => {
-    const done = reply => { clearTimeout(timer); questions.delete(question); resolve(reply); };
-    const question = { cmd, address, hear: done };
+    const question = { cmd, address };
+    const done = reply => {
+      clearTimeout(timer);
+      questions.delete(question);
+      resolve(reply);
+    };
     const timer = setTimeout(done, timeout, null);
+    question.hear = done;
     questions.add(question);
-    say(sock, address, cmd, data);
+    say(socket, address, cmd, data);
   });
 }
 
 // ---------------------------------------------------------------- finding
-const describe = (reply, address) => ({ id: reply.device, name: `Govee ${reply.sku}`, address, leds: LEDS[reply.sku] ?? null });
+function describe({ device, sku }, address) {
+  return { id: device, name: `Govee ${sku}`, address, leds: LEDS[sku] ?? null };
+}
 const SCAN = { account_topic: 'reserve' };
 
 async function discover({ timeout = 2000, address } = {}) {
@@ -74,12 +103,12 @@ async function discover({ timeout = 2000, address } = {}) {
     const reply = await ask(address, 'scan', SCAN, timeout);
     return reply ? [describe(reply, address)] : [];
   }
-  const sock = await listen(), found = new Map();
+  const socket = await listen(), found = new Map();
   const question = { cmd: 'scan', hear: (reply, from) => found.set(from, describe(reply, from)) };
   questions.add(question);
   // Twice, because Wi-Fi may lose one.
   for (let i = 0; i < 2; i++) {
-    for (const where of everybody()) say(sock, where, 'scan', SCAN);
+    for (const where of everybody()) say(socket, where, 'scan', SCAN);
     await sleep(timeout / 2);
   }
   questions.delete(question);
@@ -89,63 +118,84 @@ async function discover({ timeout = 2000, address } = {}) {
 // -------------------------------------------------------------- one string
 const xor = bytes => bytes.reduce((a, b) => a ^ b, 0);
 
-class GoveeString {
-  constructor({ address, leds }, sock) {
-    this.address = address; this.leds = leds; this.fps = FPS;
-    this.sock = sock;
-    this.announce = 0;               // frames still to begin with "DreamView on"
-    this.off = false;                // switched off, as far as health() knows
-    this.lit = new Uint8Array(leds * 3);
-  }
-  raw(op, payload) {
-    const packet = Buffer.concat([Buffer.from([0xbb, payload.length >> 8, payload.length & 255, op]), payload, Buffer.alloc(1)]);
-    packet[packet.length - 1] = xor(packet);
-    say(this.sock, this.address, 'razer', { pt: packet.toString('base64') });
-  }
-  /** DreamView on or off: while on, the string shows only the frames sent. */
-  stream(on) { this.raw(0xb1, Buffer.from([on ? 1 : 0])); }
-
-  async start() {
-    if (this.off) { say(this.sock, this.address, 'turn', { value: 1 }); this.off = false; }
-    this.announce = 3;               // said a few times, Wi-Fi may lose one
-  }
-  paint(frame) {
-    if (this.announce > 0) { this.stream(true); this.announce--; }
-    this.raw(0xb0, Buffer.concat([Buffer.from([0, this.leds]), frame]));
-  }
-  async stop() {
-    this.announce = 0;
-    for (let i = 0; i < 3; i++) { this.stream(false); await sleep(100); }
-  }
-
-  /** After a power cut or a Wi-Fi drop the string is out of DreamView and shows
-   * its own colour. So it is asked whether DreamView is on. */
-  async health({ timeout = 1000 } = {}) {
-    try {
-      const packet = Buffer.from((await ask(this.address, 'status', {}, timeout))?.pt || '', 'base64');
-      const clear = packet.length === 6 && packet.subarray(0, 4).equals(Buffer.from([0xbb, 0, 1, 0xb2])) && xor(packet) === 0;
-      if (!clear) return { ok: false, detail: 'no answer' };
-      const ready = packet[4] === 1;
-      if (!ready) this.off = (await ask(this.address, 'devStatus', {}, timeout))?.onOff === 0;
-      return { ok: true, detail: '', ready };
-    } catch (e) {
-      // Another server or program listens here: two senders would only fight over the string.
-      if (e.code === 'EADDRINUSE') return { ok: false, detail: 'port taken', hold: true };
-      return { ok: false, detail: e.message };
-    }
-  }
-  close() { this.sock.close(); }
-
-  /** The lift makes even the faintest step a visible one, so a colour wavering
-   * between 0 and 1 would blink: it comes on from 2 and goes out at 0. A dimmed
-   * frame does not waver, and at 5% many lights are at 1: there they all come on. */
-  correct(frame, dimmed = false) {
-    return frame.map((v, j) => {
-      if (v === 0) this.lit[j] = 0; else if (v >= 2 || dimmed) this.lit[j] = 1;
-      return this.lit[j] ? LIFTED[j % 3][v] : 0;
-    });
-  }
+const NOTHING = Buffer.alloc(0);
+/** The commands of a string, the byte that names each. */
+const COMMAND = { frame: 0xb0, stream: 0xb1, status: 0xb2 };
+/** A command as bytes: a sign, the length of what follows the name, the name, the rest, and a checksum. */
+function packetOf(command, payload = NOTHING) {
+  const { length } = payload, start = Buffer.from([0xbb, length >> 8, length & 255, command]);
+  const bytes = Buffer.concat([start, payload]);
+  return Buffer.concat([bytes, Buffer.from([xor(bytes)])]);
 }
+/** What a string says about DreamView: true for on, null if this is no such answer. */
+function streamsBy(text) {
+  const packet = Buffer.from(text || '', 'base64');
+  const isAnswer = packet.length === 6 && packet.subarray(0, 4).equals(Buffer.from([0xbb, 0, 1, COMMAND.status]));
+  return isAnswer && xor(packet) === 0 ? packet[4] === 1 : null;
+}
+
+function openString({ address, leds }, socket) {
+  let toAnnounce = 0;                // frames still to begin with "DreamView on"
+  let isOff = false;                 // switched off, as far as health() knows
+  const lit = new Uint8Array(leds * 3);              // which colours of which LEDs are on
+  const send = packet => say(socket, address, 'razer', { pt: packet.toString('base64') });
+  /** DreamView on or off: while on, the string shows only the frames sent. */
+  const stream = on => send(packetOf(COMMAND.stream, Buffer.from([on ? 1 : 0])));
+
+  return {
+    leds,
+    fps: FPS,
+    async start() {
+      if (isOff) say(socket, address, 'turn', { value: 1 });
+      isOff = false;
+      toAnnounce = REPEATED;
+    },
+    paint(frame) {
+      if (toAnnounce > 0) {
+        stream(true);
+        toAnnounce--;
+      }
+      send(packetOf(COMMAND.frame, Buffer.concat([Buffer.from([0, leds]), frame])));
+    },
+    async stop() {
+      toAnnounce = 0;
+      for (let i = 0; i < REPEATED; i++) {
+        stream(false);
+        await sleep(100);
+      }
+    },
+    /** After a power cut or a Wi-Fi drop the string is out of DreamView and shows
+     * its own colour. So it is asked whether DreamView is on. */
+    async health({ timeout = 1000 } = {}) {
+      try {
+        const status = await ask(address, 'status', {}, timeout), ready = streamsBy(status?.pt);
+        if (ready === null) return { ok: false, detail: 'no answer' };
+        if (!ready) {
+          const device = await ask(address, 'devStatus', {}, timeout);
+          isOff = device?.onOff === 0;
+        }
+        return { ok: true, detail: '', ready };
+      } catch (e) {
+        // Another server or program listens here: two senders would only fight over the string.
+        if (e.code === 'EADDRINUSE') return { ok: false, detail: 'port taken', hold: true };
+        return { ok: false, detail: e.message };
+      }
+    },
+    close: () => socket.close(),
+    /** The lift makes even the faintest step a visible one, so a colour wavering
+     * between 0 and 1 would blink: it comes on from 2 and goes out at 0. A dimmed
+     * frame does not waver, and at 5% many lights are at 1: there they all come on. */
+    correct(frame, dimmed = false) {
+      return frame.map((value, i) => {
+        if (value === 0) lit[i] = 0;
+        else if (value >= 2 || dimmed) lit[i] = 1;
+        return lit[i] ? LIFTED[i % 3][value] : 0;
+      });
+    },
+  };
+}
+/** What is wrong with an entry: `key` is the setting. */
+const wrong = (key, message) => Object.assign(new Error(message), { key });
 
 export default {
   id: 'govee',
@@ -172,12 +222,15 @@ export default {
   discover,
   async open(config) {
     // Their answers are told apart by where they come from, so a name would not do.
-    if (!net.isIP(config.address || '')) throw Object.assign(new Error('the address must be an IP address'), { key: 'address' });
+    if (!net.isIP(config.address || '')) throw wrong('address', 'the address must be an IP address');
     // A frame says its length in one byte.
-    if (!(config.leds >= 1 && config.leds <= 255)) throw Object.assign(new Error('the number of LEDs must be 1 to 255'), { key: 'leds' });
-    const sock = dgram.createSocket('udp4');
-    sock.on('error', () => {});      // no network just now: the supervisor notices
-    await new Promise((resolve, reject) => { sock.once('error', reject); sock.bind(0, resolve); });
-    return new GoveeString(config, sock);
+    if (!(config.leds >= 1 && config.leds <= 255)) throw wrong('leds', 'the number of LEDs must be 1 to 255');
+    const socket = dgram.createSocket('udp4');
+    socket.on('error', () => {});    // no network just now: the supervisor notices
+    await new Promise((resolve, reject) => {
+      socket.once('error', reject);
+      socket.bind(0, resolve);
+    });
+    return openString(config, socket);
   },
 };

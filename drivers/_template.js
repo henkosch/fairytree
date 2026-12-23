@@ -34,7 +34,7 @@ export default {
   /** Looks for lights for `timeout` milliseconds; with an `address`, only there.
    * Resolves to [{ id, name, address, leds }]; leds is null if the lights do not
    * say. Lights that cannot be looked for: return []. */
-  async discover({ timeout, address }) {
+  async discover(/* { timeout, address } */) {
     return [];
   },
 
@@ -72,7 +72,10 @@ export default {
       async health({ timeout = 1000 } = {}) {
         const ok = await new Promise(resolve => {
           const timer = setTimeout(resolve, timeout, false);
-          waiting = () => { clearTimeout(timer); resolve(true); };
+          waiting = () => {
+            clearTimeout(timer);
+            resolve(true);
+          };
           send('hello');
         });
         return { ok, detail: ok ? '' : 'no answer' };

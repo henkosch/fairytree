@@ -14,16 +14,27 @@ export function sameId(a, b) {
   return !!x && !!y && (x.endsWith(y) || y.endsWith(x));
 }
 
+const isDriver = file => file.endsWith('.js') && file !== 'index.js' && !file.startsWith('_');
+function filesIn(folder, log) {
+  try {
+    return fs.readdirSync(folder).filter(isDriver).sort();
+  } catch (e) {
+    log(`no drivers from ${folder}: ${e.message}`);
+    return [];
+  }
+}
 /** All drivers. One that does not load is left out, so it cannot stop the others. */
 export async function findDrivers(log = console.log, folders = [import.meta.dirname, process.env.TREE_DRIVERS]) {
   const drivers = [];
   for (const folder of folders.filter(Boolean)) {
-    try {
-      for (const file of fs.readdirSync(folder).filter(f => f.endsWith('.js') && f !== 'index.js' && !f.startsWith('_')).sort()) {
-        try { drivers.push((await import(pathToFileURL(path.join(folder, file)).href)).default); }
-        catch (e) { log(`driver ${file} does not load: ${e.message}`); }
+    for (const file of filesIn(folder, log)) {
+      try {
+        const { default: driver } = await import(pathToFileURL(path.join(folder, file)).href);
+        drivers.push(driver);
+      } catch (e) {
+        log(`driver ${file} does not load: ${e.message}`);
       }
-    } catch (e) { log(`no drivers from ${folder}: ${e.message}`); }
+    }
   }
   return drivers;
 }
