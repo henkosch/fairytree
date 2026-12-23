@@ -26,7 +26,7 @@ export function openKeeping({ connection, page, work, panel }, asked) {
   async function save(recipe) {
     if (isSaving) return; // a double tap
     const { id, draft } = work.now;
-    const wasAway = work.absence !== '';
+    const { absence } = work;
     let saved = null;
     isSaving = true;
     try {
@@ -41,19 +41,20 @@ export function openKeeping({ connection, page, work, panel }, asked) {
       touch(saved);
       // Somebody has gone on to another one meanwhile, or left.
       if (!panel.isOpen() || work.now.id !== id || work.now.draft !== draft) dropDraft(draft);
-      else goOnAs(saved, wasAway);
+      else goOnAs(saved, absence);
     }
     if (panel.isOpen()) panel.draw();
   }
-  /** The work is saved under this id now. `wasAway`: something else played when it was sent. */
-  function goOnAs(id, wasAway) {
+  /** The work is saved under this id now. `absence` says why something else played when it was sent, if it did. */
+  function goOnAs(id, absence) {
     // What was changed is in it now: it must not come back as another effect.
     keepChanges(id, {});
     naming.end();
     work.goOnAs(id, recipeOf({ effect: find(id).effect, base: find(id).params }));
     // What plays goes on under its new name, unless it is something else.
-    if (!wasAway) work.quietly(() => page.show.become(id));
-    work.compare(page.show.now());
+    if (!absence) work.quietly(() => page.show.become(id));
+    // One that must not flash is not played for being saved: what is said about it stays true.
+    if (absence !== 'refused') work.compare(page.show.now());
     panel.say(t('lab.saved'));
   }
   /** Out of the lab: in the list one can undo it. */
