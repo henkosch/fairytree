@@ -17,6 +17,7 @@
     "lint": "npx --yes eslint@10.17.0 .",
     "check": "node tools/check.js",
     "sheet": "node tools/sheet.js",
+    "record": "node tools/record.js",
     "clips": "node tools/record-clips.js",
     "pictures": "node tools/pictures.js",
     "privacy": "node tools/privacy.js"

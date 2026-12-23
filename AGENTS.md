@@ -353,10 +353,10 @@ Read [docs/architecture.md](docs/architecture.md) first: it is one page, and lea
 - No packages. Node, ES modules, and what the browser has.
 - Simple and readable before clever. Comments say why, in plain English, for somebody who does not know the code.
 - Code in `web/effects`, `web/trees` and parts of `web/app` runs in the browser and in Node: no `fs`, no `document` there.
-- Whatever people read is in `web/locales`, English and Hungarian, never in the code. If you do not write good Hungarian, say so in the pull request.
+- Whatever people read is in `web/locales`, English and Hungarian, never in the code. If you do not write good Hungarian, write `'TO TRANSLATE'` instead of the Hungarian text: the page shows the English one, and the tests list it.
 - Documents for people have a Hungarian twin (`.hu.md`) with the same headings.
 - A new helper needs a line in the table above, with the same arguments an entry in `web/app/panels/code/lists.js`, and its words in `web/locales/*/helpers.js`. The tests say what is missing.
-- An effect that comes with the program is a file in a folder of `web/effects`, a line in `web/effects/index.js`, its texts, `node tests/frames.js NAME` and `node tools/flashing.js NAME` to record what it draws, and `npm run clips -- NAME` for its video.
+- An effect that comes with the program is a file in a folder of `web/effects`, a line in `web/effects/index.js`, its texts, its place in `web/shared/catalogue.js`, `npm run record -- NAME` to record what it draws and whether it flashes, and `npm run clips -- NAME` for its video. CONTRIBUTING.md has the steps.
 - Add tests for what you build. `npm test` is quick, for while you work: made-up clocks, nothing started. `npm run test:real` starts servers and players and watches the real clock, one file after the other (`tests/*.real.js`, some minutes). Both have to pass; neither needs lights or the internet. `npm run privacy` looks for addresses and device ids: nothing private belongs into the repository.
 - Try it for real before you call it done: `node server.js --no-players`, and look at the page at the width of a phone too.
 - Never send anything to real lights in a test, and never stop a server you did not start: it may be playing somebody's tree.

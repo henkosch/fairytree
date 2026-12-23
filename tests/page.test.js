@@ -66,6 +66,8 @@ test('the cards begin with the showcase, and the flat versions come last', () =>
   const named = [
     ...source.slice(source.indexOf('const SHOWCASE'), source.indexOf('const placeOf')).matchAll(/'([\w-]+)'/g),
   ].map(m => m[1]);
+  const without = ids.filter(id => !named.includes(id));
+  assert.deepEqual(without, [], 'give it a place among the cards: SHOWCASE in web/shared/catalogue.js');
   assert.deepEqual(named.toSorted(), ids.toSorted(), 'every built-in effect has its place, once');
 });
 
