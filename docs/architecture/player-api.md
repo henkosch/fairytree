@@ -1,6 +1,6 @@
 # Player API
 
-**State: a proposal, waiting for approval.** · [Architecture](overview.md) · [Magyarul](player-api.hu.md)
+**State: decided; not built yet.** · [Architecture](overview.md) · [Magyarul](player-api.hu.md)
 
 The server reaches the player through this one door: `player/index.js`. Only plain data goes through it, never a function or an object that both hold, so it can go over a network one day.
 

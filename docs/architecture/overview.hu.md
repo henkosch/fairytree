@@ -1,6 +1,6 @@
 # Architektúra
 
-**Állapot: javaslat, jóváhagyásra vár.** Ez a célállapot. Hogy ma mi hol van, azt az utolsó oszlopok és a [lap alja](#mi-változik-a-maihoz-képest) mutatja. · [In English](overview.md)
+**Állapot: 2026. december 24-én elfogadva, a kód átrendezése folyamatban.** Hogy addig mi hol van, azt az utolsó oszlopok és a [lap alja](#mi-változik-a-maihoz-képest) mutatja. · [In English](overview.md)
 
 ## Mi fut, és ki kivel beszél
 
@@ -64,8 +64,10 @@ Kártya megérintése → `POST /api/show` *(1)* → a szerver eldönti, hogy me
 | A füzérek felügyelete és keresése a szerverben van | A lejátszóban |
 | Mások effektkódját a szerver és a lejátszó is futtatja | Csak a lejátszó futtatja; a szerver megkéri, hogy próbálja ki |
 | A szerver kérdezgeti, hogy vannak a füzérek | A lejátszó jelzi, ha változik valami |
-| Az API leírása kézzel írt szöveg | OpenAPI-leírás és Swagger UI, teszttel ellenőrizve |
+| Az API leírása kézzel írt szöveg, a kéréseket saját kód kezeli | [Fastify](https://fastify.dev): minden kérésnek sémája van, ez ellenőrzi a bemenetet, és ebből készül az OpenAPI-leírás és a Swagger UI |
 
 A viselkedés, az oldal, a beállítások és az API címei nem változnak.
+
+**Csomagok.** A futó programban az API alatti Fastify az egyetlen külső könyvtár, ezt egy `npm install` hozza. Az oldalon nincs fordítási lépés és keretrendszer.
 
 **Amit szándékosan nem építünk most:** a lejátszó külön gépen való futtatását. A határ készen áll rá: az API-n csak egyszerű adat megy át. Hiányzik hozzá a hálózati kapcsolat és a hitelesítés, az órák összehangolása, és hogy a lejátszó egyedül is továbbmenjen, ha a szerver eltűnik.

@@ -1,6 +1,6 @@
 # Architecture
 
-**State: a proposal, waiting for approval.** This is where the code is to go. Where things are today stands in the last columns and at the [end of the page](#what-changes). · [Magyarul](overview.hu.md)
+**State: decided on 24 December 2026; the code is on its way there.** Where things are until then stands in the last columns and at the [end of the page](#what-changes). · [Magyarul](overview.hu.md)
 
 ## What runs, and who talks to whom
 
@@ -64,8 +64,10 @@ A tap on a card → `POST /api/show` *(1)* → the server decides whether it may
 | Watching over the strings and finding them is in the server | In the player |
 | Server and player both run effects written by strangers | Only the player does; the server asks it to try one |
 | The server asks again and again how the strings are | The player says when something changes |
-| The API is described in handwritten text | An OpenAPI description with Swagger UI, held to the code by a test |
+| The API is described in handwritten text, and its requests are handled by code of our own | [Fastify](https://fastify.dev): each request has a schema, which checks what comes in and makes the OpenAPI description and Swagger UI |
 
 What the program does, the page, the settings and the addresses of the API stay as they are.
+
+**Packages.** Fastify under the API is the one library of the running program that is not ours; an `npm install` brings it. The page has no build step and no framework.
 
 **Left out on purpose for now:** a player on another computer. The border is ready for it: only plain data goes over the API. What it still needs is a network connection with authentication, clocks in step, and a player that goes on by itself when the server is gone.
