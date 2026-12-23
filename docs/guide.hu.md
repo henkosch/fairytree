@@ -201,7 +201,7 @@ A **Beállítások → Villogó effektek** pontban a **Soha ne menjen villogó e
 
 ## Zenére mozgó fények
 
-Válaszd a kártyák fölött a **Bulis** szűrőt, majd a **Zenére mozgó fények** sort, vagy nyisd meg a **Beállítások → Zene** pontot. Tedd a telefont vagy a számítógépet olyan helyre, ahol jól hallja a zenét, nyomd meg a **Zene figyelése** gombot, és engedélyezd a mikrofont, amikor a böngésző kéri. A gombon lévő fény mutatja, milyen hangosan hallja az oldal a zenét.
+Válaszd a kártyák fölött a **Bulis** szűrőt, majd a **Zenére mozgó fények** sort, vagy nyisd meg a **Beállítások → Zene** pontot. Ott kiválaszthatod, ki figyelje a zenét: **Ez az eszköz** vagy egy **[Külön mikrofonos eszköz](music.hu.md)**. Itt az elsőről van szó. Tedd a telefont vagy a számítógépet olyan helyre, ahol jól hallja a zenét, nyomd meg a **Zene figyelése** gombot, és engedélyezd a mikrofont, amikor a böngésző kéri. A gombon lévő fény mutatja, milyen hangosan hallja az oldal a zenét.
 
 - **Effekt:** hat közül választhatsz, zene közben is. Ezek nincsenek a kártyák között, és csoportba vagy időzítésbe sem tehetők.
 - A **Valódi fán** és a **Csak a képernyőn** ugyanaz a kapcsoló, mint a kép alatt.
@@ -212,8 +212,9 @@ A hangot a böngésző dolgozza fel. Nem készül felvétel, és a hang nem ker�
 
 **Ha nincs mikrofon.** A böngészők csak biztonságos kapcsolaton, vagyis https címen adnak mikrofont egy oldalnak, vagy azon a gépen, amelyen a program fut. Otthon az oldal többnyire http címen nyílik meg, ezért ott nem tudja figyelni a zenét. Ezek a megoldások működnek:
 
-- **Home Assistant https címen:** a Home Assistantot a telefon böngészőjében nyisd meg, ne az alkalmazásában, a Home Assistant Cloud címén vagy a saját https címeden, és ott válaszd az oldalsávban a **Magic Fairy Tree** pontot. A Home Assistant alkalmazása otthon a belső címet használja, amely többnyire http. A Home Assistant Cloudon át a képek az interneten keresztül jutnak el a fához, ezért a fények kicsit késnek, nagyjából egyötöd másodpercet.
+- **Home Assistant https címen:** a Home Assistantot a telefon böngészőjében nyisd meg, ne az alkalmazásában, a Home Assistant Link (korábbi nevén Home Assistant Cloud) címén vagy a saját https címeden, és ott válaszd az oldalsávban a **Magic Fairy Tree** pontot. A Home Assistant alkalmazása otthon a belső címet használja, amely többnyire http. A Home Assistant Linken át a képek az interneten keresztül jutnak el a fához, ezért a fények kicsit késnek, nagyjából egyötöd másodpercet.
 - **Azon a gépen, amelyen a program fut**, ha az nem Home Assistant: nyisd meg ott egy böngészőben a `http://localhost:8765` címet. Mikrofon is kell hozzá.
+- **[Külön mikrofonos eszköz](music.hu.md)**, például egy Home Assistant Voice PE vagy egy ESP32 WLED-del: ekkor a fa magától követi a zenét, telefon és megnyitott oldal nélkül.
 - **Az [online demó](https://henkosch.github.io/magic-fairy-tree/)** bármelyik telefonon figyeli a zenét, de csak a képernyőn látható fa követi.
 - **A LedFx**, egy számítógépes program, az oldal nélkül is működik: [Más fényprogramok](programs.hu.md).
 

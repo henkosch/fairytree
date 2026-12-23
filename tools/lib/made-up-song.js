@@ -48,6 +48,34 @@ export const noise =
   ({ loud = 0.02 } = {}) =>
   time =>
     loud * hiss(time);
+/** Several people at a table: syllables of all lengths, words, pauses, and a cup now and then. As the like of it is never
+ * even, neither is this. */
+export const chatter = ({ loud = 0.2 } = {}) => {
+  const chance = seed => {
+    const x = Math.sin(seed * 78.233) * 43758.5453;
+    return x - Math.floor(x);
+  };
+  let number = 0;
+  let began = 0;
+  let lasts = 0;
+  let pitch = 120;
+  let turned = 0;
+  let last = 0;
+  return time => {
+    if (time > began + lasts) {
+      number++;
+      began = time;
+      lasts = 0.09 + 0.22 * chance(number) + (chance(number + 0.5) < 0.2 ? 0.7 * chance(number + 0.7) : 0);
+      pitch = 95 + 130 * chance(number + 0.3);
+    }
+    const age = time - began;
+    turned += pitch * (time - last);
+    last = time;
+    const opens = Math.min(1, age / 0.02) * Math.exp(-age / (0.05 + 0.1 * chance(number + 0.9)));
+    const voice = [1, 2, 3, 4, 5, 6, 9].reduce((sum, up) => sum + Math.sin(TAU * turned * up) / up, 0) / 2.4;
+    return loud * opens * (0.4 + 0.6 * chance(number + 0.1)) * (0.85 * voice + 0.15 * hiss(time));
+  };
+};
 /** A cooker hood, a lorry in front of the house: noise mostly below `hertz`, on average `level_db` below as loud as can be.
  * It goes on from where it was, so it has to be asked for one moment after the other. */
 export const rumble = ({ hertz = 120, level_db = -40 } = {}) => {

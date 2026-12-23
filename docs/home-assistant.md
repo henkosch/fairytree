@@ -45,6 +45,8 @@ Every tree is a device with these parts:
 | Next effect | The next one of that group. If none takes turns, nothing happens |
 | Timetable | Switches the timetable on and off. Grey as long as the tree has none |
 | Back to the timetable | After something was chosen by hand |
+| Follow music | The tree follows a [separate microphone device](music.md), whenever it hears music. Choosing an effect switches it off |
+| Effect for music | Which effect that is |
 | Lights reachable | Whether all strings answer. A string without power does not make the tree disappear: what you choose meanwhile shows when it is back |
 
 - **It is the same as choosing on the page.** For the timetable it counts as chosen by hand: it stays until the next entry starts. What you change on the page shows in Home Assistant, and the other way round.
@@ -88,6 +90,26 @@ actions:
   - action: light.turn_off
     target:
       entity_id: light.christmas_tree
+```
+
+**While the music player plays, the tree follows the music** (with a [separate microphone device](music.md)):
+
+```yaml
+alias: The tree and the music
+triggers:
+  - trigger: state
+    entity_id: media_player.living_room
+    to: playing
+    id: "on"
+  - trigger: state
+    entity_id: media_player.living_room
+    from: playing
+    for: "00:01:00"
+    id: "off"
+actions:
+  - action: "switch.turn_{{ trigger.id }}"
+    target:
+      entity_id: switch.christmas_tree_follow_music
 ```
 
 **When the door bell rings, a party for 15 seconds, and then back to what was on:**

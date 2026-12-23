@@ -66,7 +66,7 @@ test('what is asked of the light, in the words of Home Assistant and in plain on
 });
 
 test('the state in the words of Home Assistant', () => {
-  const names = { shows: named('Snow'), groups: named('Party'), none: 'No group' };
+  const names = { shows: named('Snow'), groups: named('Party'), music: named('Marbles'), none: 'No group' };
   const strings = (...oks) => oks.map(ok => ({ ok }));
   const tree = {
     show: { id: '0' },
@@ -75,8 +75,9 @@ test('the state in the words of Home Assistant', () => {
     group: '0',
     timetable: { on: true, slots: [{}] },
     strings: strings(true, true),
+    music_device: { on: true, effect: '0' },
   };
-  const all = { state: 'ON', brightness: 40, effect: 'Snow', show: '0', group: 'Party', timetable: 'ON', lights: 'ON' };
+  const all = { state: 'ON', brightness: 40, effect: 'Snow', show: '0', group: 'Party', timetable: 'ON', lights: 'ON', music: 'ON', music_effect: 'Marbles' };
   assert.deepEqual(stateOf(tree, names), all);
   const dark = { ...tree, show: { id: null }, rotate: false, timetable: { on: true, slots: [] }, strings: strings(true, false) };
   const nothing = { state: 'OFF', effect: null, show: null, group: 'No group', timetable: null, lights: 'OFF' };

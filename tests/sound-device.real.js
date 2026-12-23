@@ -1,0 +1,186 @@
+/* A pretended microphone device plays on a tree: the whole program, two made-up strings
+ * that note when they are told what, and packets over a real port of this computer. And the
+ * place on the page, in a hidden Chrome.
+ */
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import test, { after, before } from 'node:test';
+import { hasChrome, withChrome } from '../tools/lib/chrome.js';
+import { PAGE_IS_READY, answerInstead, click } from '../tools/lib/in-page.js';
+import { clicks, silence, song } from '../tools/lib/made-up-song.js';
+import { freePorts } from './help/fake-govee.js';
+import { forget, made, picture, ports } from './help/made-up-tree.js';
+import { openOurs, openPretendedDevice, openWled } from './help/pretended-device.js';
+import { DATA, kept, start, stop } from './help/run-server.js';
+import { eventually, pause } from './help/wait.js';
+
+const [port] = await freePorts();
+process.env.GOVEE_PORTS = ports.join();
+process.env.SOUND_AT = `127.0.0.1:${port}`;
+const HOW = { timeout: 180000 };
+const LEDS = 200;
+const lamps = [made(1), made(2)];
+let home;
+before(async () => {
+  await Promise.all(lamps.map(lamp => lamp.power()));
+  fs.mkdirSync(DATA, { recursive: true });
+  const strings = lamps.map(({ address, id }) => ({ driver: 'govee', address, id, leds: LEDS }));
+  fs.writeFileSync(path.join(DATA, 'strings.json'), JSON.stringify(strings));
+  fs.writeFileSync(path.join(DATA, 'show.json'), JSON.stringify({ id: 'velvet', params: {}, since: new Date().toISOString() }));
+  home = await start();
+  await home.playing();
+});
+after(() => Promise.all(lamps.map(lamp => lamp.power(false))));
+
+const music = async () => (await home.state()).music_device;
+const isShown = async () => (await music()).shown;
+/** Plays the sound of a device until the test is over. */
+async function play(t, device, how = {}) {
+  const playing = await openPretendedDevice({ device, port, ...how });
+  t.after(playing.close);
+  return playing;
+}
+
+test('it is off, and nobody listens, until somebody switches it on; that survives a restart', HOW, async t => {
+  assert.deepEqual([(await music()).on, (await music()).from], [false, null]);
+  for (const wrong of [{ on: 'yes' }, { effect: 'candles' }, { sensitivity: 5 }, { sensitivity: '0' }]) {
+    assert.equal((await home.post('music', wrong)).status, 400);
+  }
+  const { close } = await play(t, openOurs(song()));
+  await pause(500);
+  assert.equal((await music()).from, null);
+  await home.post('music', { on: true, effect: 'whirl', sensitivity: 0.2 });
+  assert.deepEqual(kept('settings').music, { on: true, effect: 'whirl', sensitivity: 0.2 });
+  await eventually('the tree follows it', isShown, 15000);
+  assert.equal((await music()).from, '127.0.0.1');
+  await stop(home.server);
+  home = await start();
+  await eventually('after a restart, too', isShown, 30000);
+  await close();
+  await eventually('without the device the show is back', async () => !(await isShown()), 10000);
+  assert.equal((await home.state()).show.id, 'velvet');
+});
+
+/** How long after a tick something lit up, in ms: some LED at once became much brighter. Null if nothing did. */
+function whenLitUp(frames, tick) {
+  const first = frames.findIndex(({ at }) => at >= tick);
+  if (first < 1) return null;
+  const { rgb: dark } = frames[first - 1];
+  const found = frames.slice(first).find(({ rgb }) => rgb.some((value, i) => value > dark[i] + 40));
+  return found && found.at < tick + 400 ? found.at - tick : null;
+}
+/** Two clicks a second for a while; returns when each was sent, and from then on how long it took to the strings. */
+async function delays(t, open, delay) {
+  await home.post('music', { on: true, effect: 'lanterns', sensitivity: 0 });
+  const sent = [];
+  const { close } = await play(t, open(clicks({ bpm: 90, loud: 0.8 })), {
+    delay,
+    /** The first packet whose sound has the click in it. */
+    told(second, at) {
+      const every = 60 / 90;
+      const isFirst = Math.floor(second / every) > Math.floor((second - 0.0199) / every);
+      if (isFirst) sent.push(at);
+    },
+  });
+  await eventually('the tree follows it', isShown, 20000);
+  await pause(3000);
+  forget(lamps);
+  await pause(15000);
+  const all = lamps.map(({ frames }) => sent.flatMap(tick => whenLitUp(frames, tick) ?? []).sort((a, b) => a - b));
+  await close();
+  await eventually('it is over', async () => !(await isShown()), 10000);
+  return all;
+}
+const part = (took, share) => Math.round(took[Math.floor(share * (took.length - 1))]);
+const inWords = took => `${took.length} beats, half within ${part(took, 0.5)} ms, 90% within ${part(took, 0.9)} ms`;
+
+test('from the packet to the strings it takes less than 60 ms', HOW, async t => {
+  for (const took of await delays(t, openOurs)) {
+    console.log('a device of our kind:', inWords(took));
+    assert.ok(took.length >= 15 && part(took, 0.5) < 60, inWords(took));
+  }
+  // One in twenty is lost, one in ten is 30 to 80 ms late.
+  const uneven = () => {
+    if (Math.random() < 0.05) return null;
+    return Math.random() < 0.1 ? 30 + 50 * Math.random() : 3 * Math.random();
+  };
+  for (const took of await delays(t, openOurs, uneven)) {
+    console.log('over a bad Wi-Fi:', inWords(took));
+    assert.ok(took.length >= 13 && part(took, 0.5) < 80, inWords(took));
+  }
+});
+
+test('WLED is understood, and whoever chooses an effect ends it', HOW, async t => {
+  await home.post('music', { on: true, effect: 'ripples', sensitivity: 0 });
+  await play(t, openWled(song({ bpm: 120 })));
+  await eventually('the tree follows it', isShown, 20000);
+  forget(lamps);
+  await pause(4000);
+  const [lamp] = lamps;
+  assert.ok(lamp.frames.length > 90, `${lamp.frames.length} pictures in four seconds`);
+  // The timetable or a brightness change nothing, dark lights only interrupt it.
+  await home.post('lights', { brightness: 60 });
+  await pause(300);
+  assert.equal(await isShown(), true);
+  await home.post('lights', { on: false });
+  await eventually('dark', () => picture(lamp).every(value => value === 0), 8000);
+  assert.equal((await music()).why, 'lights');
+  await home.post('lights', { on: true, brightness: 100 });
+  await eventually('it goes on', isShown, 10000);
+  await home.post('show', { id: 'candles' });
+  const { on, shown, ended } = await music();
+  assert.deepEqual([on, shown, ended], [false, false, 'chosen']);
+});
+
+const NO_MICROPHONE = `Object.defineProperty(window, 'isSecureContext', { value: false });
+  Object.defineProperty(navigator, 'mediaDevices', { value: undefined });`;
+const isSaid = key => `(async () => {
+  const { t } = await import('./app/ui/i18n.js');
+  const { from } = (await (await fetch('api/state')).json()).music_device;
+  return document.querySelector('.music-note')?.textContent === t('${key}', { from });
+})()`;
+async function openMusic(page) {
+  await page.wait(PAGE_IS_READY);
+  await page.run(click('[data-mood=party]'));
+  await page.run(click('#followMusic'));
+  await page.wait(`!!document.querySelector('.music-who')`);
+}
+const chosen = `document.querySelector('.music-who [aria-pressed=true]')?.dataset.who`;
+const listed = `[...document.querySelectorAll('.music-who button')].map(one => one.dataset.who)`;
+
+test('the page says who listens, and switches it on', { ...HOW, skip: !hasChrome && 'there is no Chrome here' }, async t => {
+  await home.post('music', { on: true });
+  await home.post('show', { id: 'velvet' });
+  const device = await play(t, openOurs(silence()));
+  await withChrome(
+    async open => {
+      const page = await open('./');
+      await openMusic(page);
+      assert.deepEqual([await page.run(chosen), await page.run(listed)], ['here', ['here', 'device']]);
+      await page.run(click('[data-who=device]'));
+      await page.wait(isSaid('music.device_chosen'));
+      await page.run(click('#toolBox .toggle'));
+      await page.wait(isSaid('music.device_quiet'));
+      assert.equal((await music()).on, true);
+      await page.run(click('.choices .chip:nth-child(3)'));
+      await eventually('another effect', async () => (await music()).effect === 'whirl');
+      await device.close();
+      await play(t, openOurs(song()));
+      await page.wait(isSaid('music.device_shown'));
+      assert.notEqual(await page.run(`document.querySelector('#elsewhere').textContent`), '');
+      assert.deepEqual(page.errors, []);
+      await page.close();
+
+      const plain = await open('./', { before: NO_MICROPHONE });
+      await openMusic(plain);
+      assert.deepEqual([await plain.run(chosen), await plain.run(listed)], ['device', ['device', 'here']]);
+      await plain.close();
+
+      const without = await open('./', { before: answerInstead({}, { players: false }) });
+      await openMusic(without);
+      assert.equal(await without.run(`document.querySelector('.music-who').hidden`), true, 'no real tree, no choice');
+    },
+    { home: home.url },
+  );
+});

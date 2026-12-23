@@ -165,6 +165,7 @@ export function inBrowser() {
     saveRecipe,
     saveGroup,
     remove,
+    saveMusic: needsServer,
     timetable: needsServer,
     layout: async () => null,
     scan: null,

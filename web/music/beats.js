@@ -8,26 +8,27 @@
  */
 import { openRestlessness } from './restlessness.js';
 
-const BANDS = 18;
-const LOWEST = 40; // Hz
-const HIGHEST = 11000;
-const DEEP = 200; // up to here it is a kick drum or a bass
-const DEEP_COUNTS = 2.5; // it carries the beat, so it counts more
+const DEEP_COUNTS = 2.5; // a kick drum or a bass carries the beat, so it counts more
 
-const LOOKS_BACK = 3; // pieces of sound: neighbours share half of their samples, and noise is never the same
 const APART_S = 0.2; // no two beats are closer together
-const LEAST_APART_S = 0.08; // but for one that is much stronger or deeper: a drum just after a rattle
+const LEAST_APART_S = 0.055; // but for one that is much stronger or deeper: a drum just after a rattle
 const DEEPER = 0.1;
 const GROWS_S = 0.035; // so long a stroke may turn out stronger than it began
-const LEAST_DB = 1.5; // the average rise of all bands
+const USUAL_LEAST_DB = 1.5; // the average rise of all bands
 const NOISE = 1; // times its restlessness a band may get louder for no reason
 const USUAL_S = 1.5; // what is usual is learnt in this time
 const PEAK_S = 5; // and what is strong is forgotten in this
 const BAND_QUIET_DB = 14; // a single band is weaker than all of the sound
 
-/** `size` pieces of sound follow each other every `lasts_s`; the spectrum has `size` pitches. */
-export function openBeats({ rate, size, lasts_s }) {
-  const bands = bandsOf(rate, size).map(band => ({ ...band, restlessnessOf: openRestlessness() }));
+/** `bands` are bands of pitches from the lowest to the highest; `isDeep`: it is one of a kick drum or a bass. Pieces of
+ * sound that are `apart` have nothing in common any more. `least_db`: so much all bands have to get louder on average. */
+export function openBeats({ bands: given, apart, least_db = USUAL_LEAST_DB }) {
+  const looksBack = apart + 1; // pieces of sound, for noise is never the same
+  const bands = given.map(({ isDeep }) => ({
+    isDeep,
+    counts: isDeep ? DEEP_COUNTS : 1,
+    restlessnessOf: openRestlessness(apart),
+  }));
   const total = bands.reduce((sum, { counts }) => sum + counts, 0);
   let before = []; // each band in the last pieces, the latest first
   let usual = 0;
@@ -36,7 +37,7 @@ export function openBeats({ rate, size, lasts_s }) {
   const beats = []; // { number, time, strength, high }
 
   /** How much louder the bands have become, on average: all of them, and the deep ones only. */
-  function riseOf(now) {
+  function riseOf(now, lasts_s) {
     let all = 0;
     let deep = 0;
     bands.forEach(({ counts, isDeep, restlessnessOf }, i) => {
@@ -47,12 +48,12 @@ export function openBeats({ rate, size, lasts_s }) {
     });
     return { rise: all / total, high: all ? 1 - deep / all : 1 };
   }
-  function note({ rise, high }, time, isLoud) {
+  function note({ rise, high }, { time, lasts_s, isLoud }) {
     const latest = beats.at(-1);
     const since = latest ? time - latest.time : Infinity;
-    const strength = Math.min(1, rise / Math.max(strongest, 2 * LEAST_DB));
-    if (since <= GROWS_S && strength > latest.strength) Object.assign(latest, { strength, high });
-    const sticksOut = rise > LEAST_DB && rise > 0.6 + 2 * usual && rise > 0.35 * strongest;
+    const strength = Math.min(1, rise / Math.max(strongest, 2 * least_db));
+    if (since <= Math.max(GROWS_S, 1.5 * lasts_s) && strength > latest.strength) Object.assign(latest, { strength, high });
+    const sticksOut = rise > least_db && rise > 0.4 * least_db + 2 * usual && rise > 0.35 * strongest;
     const isNext = !latest || strength > 1.4 * latest.strength || high < latest.high - DEEPER;
     const isApart = since >= (isNext ? LEAST_APART_S : APART_S);
     if (!isLoud || !sticksOut || !isApart) return;
@@ -64,20 +65,17 @@ export function openBeats({ rate, size, lasts_s }) {
     get counted() {
       return counted;
     },
-    /** A spectrum. `isLoud`: there is something to hear; what is weaker than `quiet_db` is nothing. */
-    hear(strengths, { time, isLoud, quiet_db }) {
-      const now = bands.map(({ from, to }) => {
-        let power = 0;
-        for (let i = from; i < to; i++) power += strengths[i] ** 2;
-        return Math.max(quiet_db - BAND_QUIET_DB, 10 * Math.log10(power + 1e-12));
-      });
-      if (before.length === LOOKS_BACK) {
-        const heard = riseOf(now);
+    /** How strong each band is now, in dB. `isLoud`: there is something to hear; what is weaker than `quiet_db` is
+     * nothing. */
+    hear(bands_db, { time, lasts_s, isLoud, quiet_db }) {
+      const now = bands_db.map(db => Math.max(quiet_db - BAND_QUIET_DB, db));
+      if (before.length === looksBack) {
+        const heard = riseOf(now, lasts_s);
         strongest = Math.max(heard.rise, strongest * Math.exp(-lasts_s / PEAK_S));
-        note(heard, time, isLoud);
+        note(heard, { time, lasts_s, isLoud });
         usual += (heard.rise - usual) * (1 - Math.exp(-lasts_s / USUAL_S));
       }
-      before = [now, ...before].slice(0, LOOKS_BACK);
+      before = [now, ...before].slice(0, looksBack);
     },
     /** Those after `from`, as they look at the moment `time`, the oldest first. */
     since: (from, time) =>
@@ -85,21 +83,4 @@ export function openBeats({ rate, size, lasts_s }) {
         .filter(beat => beat.time > from)
         .map(({ number, time: began, strength, high }) => ({ number, age: time - began, strength, high })),
   };
-}
-
-/** Bands of pitches, each as much higher than the one before: the numbers of its pitches in the spectrum, `from` the first
- * and `to` the one after the last. */
-function bandsOf(rate, size) {
-  const pitchOf = hz => (hz * 2 * size) / rate;
-  const edges = Array.from({ length: BANDS + 1 }, (_, i) => LOWEST * (HIGHEST / LOWEST) ** (i / BANDS));
-  const bands = [];
-  let from = 1;
-  for (const edge of edges.slice(1)) {
-    const to = Math.min(size, Math.round(pitchOf(edge)));
-    if (to <= from) continue; // narrower than what the spectrum tells apart
-    const isDeep = edge <= DEEP;
-    bands.push({ from, to, isDeep, counts: isDeep ? DEEP_COUNTS : 1 });
-    from = to;
-  }
-  return bands;
 }

@@ -29,6 +29,13 @@ A **Beállítások → Más fényprogramok** kapcsolóval az xLights, a LedFx é
 - Ha sokkal több adat érkezik, mint amennyit egy fényprogram küldeni szokott, a program néhány másodpercig semmit sem fogad.
 - Ha letiltottad a villogást, az ezekre a képekre is érvényes.
 
+## Külön mikrofonos eszköz
+
+A **Beállítások → Zene → Külön mikrofonos eszköz** beállítással a fa azt követi, amit egy [mikrofonos eszköz](music.hu.md) hall. Ez fánként külön kapcsolható, és alapból ki van kapcsolva. Ahogy fent, itt sincs jelszó a protokollban: amíg be van kapcsolva, a hálózatod bármelyik eszköze mozgathatja a fát, mintha zene szólna. Másra nem használható.
+
+- Hang nem érkezik, és semmi sem marad meg: csak az, hogy 16 hangmagasság-sáv milyen erős.
+- A program csak otthoni címeket hall meg, a túl sok adatot nem fogadja, semmire nem válaszol, és ami nem villoghat, az nem villog.
+
 ## Mások által írt effektek
 
 Az Effektműhelyben készült effekt csak beállításokból áll. A kóddal írt effekt viszont program, és két helyen futhat:

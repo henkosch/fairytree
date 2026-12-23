@@ -5,9 +5,7 @@
  * Here is what arrives at one port: packets that make sense, from computers at
  * home. What is made of them is in received.js.
  */
-import dgram from 'node:dgram';
-import net from 'node:net';
-import { log } from '../common/log.js';
+import { listenAtPort } from './listening.js';
 
 /** The port of the protocol. */
 export const USUAL_PORT = 4048;
@@ -33,63 +31,11 @@ export function readPacket(bytes) {
 }
 
 // ---------------------------------------------------------------- the port
-/** Addresses that only exist at home. A packet from the internet, should one get here, has another one. */
-const HOME = new net.BlockList();
-const HOME_NETWORKS = [['127.0.0.0', 8], ['10.0.0.0', 8], ['172.16.0.0', 12], ['192.168.0.0', 16], ['169.254.0.0', 16]];
-for (const [address, bits] of HOME_NETWORKS) HOME.addSubnet(address, bits);
-export const isFromHome = address => HOME.check(address);
-
 /** Packets in a second. The largest tree there can be, 5000 LEDs, needs 660 for 60 pictures. */
 const MOST = 3000;
-const REST_MS = 5000;                    // so long nobody listens after more than that
 
 /** Listens at a port until it is closed. `hear(packet, { address, port })` gets what makes sense, `trouble(what)`
  * is told 'port taken', 'flood', or null when all is well. */
-export function listenAt(port, { hear, trouble, create = () => dgram.createSocket('udp4') }) {
-  let socket = null, isClosed = false, again = null;
-  let count = 0;                         // packets in this second
-
-  function listen() {
-    socket = create();
-    socket.on('error', e => {
-      if (isClosed) return;
-      log('pictures from other programs cannot be received:', e.message);
-      trouble(e.code === 'EADDRINUSE' ? 'port taken' : 'failed');
-      rest();
-    });
-    socket.on('message', (bytes, from) => {
-      count++;
-      if (count > MOST) return flood();
-      const packet = isFromHome(from.address) && readPacket(bytes);
-      if (packet) hear(packet, from);
-      return undefined;
-    });
-    socket.bind(port, () => trouble(null));
-  }
-  /** Closed, so nobody has to look at what comes. Then once more. */
-  function rest() {
-    socket?.close();
-    socket = null;
-    clearTimeout(again);
-    again = setTimeout(listen, REST_MS);
-  }
-  function flood() {
-    if (!socket) return;
-    log('far too much comes from other programs, nothing is received for a moment');
-    trouble('flood');
-    rest();
-  }
-  const second = setInterval(() => {
-    count = 0;
-  }, 1000);
-  listen();
-  return {
-    close() {
-      isClosed = true;
-      clearInterval(second);
-      clearTimeout(again);
-      socket?.close();
-      socket = null;
-    },
-  };
-}
+export const listenAt = (port, { hear, trouble, create }) => listenAtPort(port, {
+  read: readPacket, hear, trouble, create, most: MOST, name: 'pictures from other programs',
+});

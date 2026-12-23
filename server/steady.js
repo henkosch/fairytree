@@ -1,6 +1,6 @@
 /* Makes pictures that come unevenly even again. A page that hears music sends each as
  * soon as it is made. At home they take a few milliseconds; by way of the internet, as
- * with Home Assistant Cloud, once 60 and once 180. Shown as they come, every movement
+ * with Home Assistant Link, once 60 and once 180. Shown as they come, every movement
  * would stumble and the beat would limp. So those that were quick wait for a moment, and
  * all are seen equally late: as late as nearly all of them manage.
  *

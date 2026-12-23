@@ -69,7 +69,7 @@ test('switched on, the tree appears by itself', async () => {
   nobodyComplains();
   const device = ha.device();
   assert.equal(device.name, 'Christmas tree');
-  assert.deepEqual(Object.keys(device.parts), ['light', 'group', 'next', 'timetable', 'follow', 'lights']);
+  assert.deepEqual(Object.keys(device.parts), ['light', 'group', 'next', 'timetable', 'follow', 'music', 'music_effect', 'lights']);
   assert.ok(partOf('light').config.effect_list.length > 60);
   assert.ok(partOf('light').config.effect_list.includes(CANDLES));
   assert.deepEqual(partOf('group').config.options, [
@@ -242,6 +242,19 @@ test('for the timetable it is "chosen by hand", and there is a way back', async 
   assert.equal((await tree.state()).timetable.on, false);
   await tree.post('timetable', { slots: [] });
   await soon('grey again', () => !ha.isAvailable(ha.device(), 'timetable'));
+  nobodyComplains();
+});
+
+test('music is switched on and off there, and gets another effect', async () => {
+  assert.deepEqual([partOf('music').state, partOf('music_effect').state], ['OFF', 'Stones in the Water']);
+  assert.equal(partOf('music_effect').config.options.length, 6);
+  ha.ask(ha.device(), 'music', 'ON');
+  ha.ask(ha.device(), 'music_effect', 'Marble Run');
+  await soon('that shows', () => partOf('music').state === 'ON' && partOf('music_effect').state === 'Marble Run');
+  const { on, effect } = (await tree.state()).music_device;
+  assert.deepEqual([on, effect], [true, 'marbles']);
+  ha.ask(ha.device(), 'light', { state: 'ON', effect: CANDLES });
+  await soon('whoever chooses an effect ends it', () => partOf('music').state === 'OFF');
   nobodyComplains();
 });
 

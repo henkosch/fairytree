@@ -7,7 +7,8 @@ import { EventEmitter } from 'node:events';
 import test from 'node:test';
 import { packetOf } from './help/ddp-sender.js';
 import { openReceived as openPlayerSide } from '../player/received.js';
-import { isFromHome, listenAt, readPacket } from '../server/ddp.js';
+import { listenAt, readPacket } from '../server/ddp.js';
+import { isFromHome } from '../server/listening.js';
 import { openReceived } from '../server/received.js';
 import { flashWatcher } from '../web/shared/flashing.js';
 

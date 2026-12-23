@@ -45,6 +45,8 @@ Minden fa egy eszköz, ezekkel a részekkel:
 | Következő effekt | A csoport következő effektje. Ha egyik csoport sem váltakozik, nem történik semmi |
 | Időzítés | Be- és kikapcsolja az időzítést. Szürke, amíg a fának nincs időzítése |
 | Vissza az időzítéshez | Miután valaki kézzel választott valamit |
+| Zenekövetés | A fa egy [külön mikrofonos eszközt](music.hu.md) követ, amikor az zenét hall. Ha valaki effektet választ, kikapcsol |
+| Effekt zenéhez | Melyik effekt legyen az |
 | Elérhető füzérek | Válaszol-e az összes füzér. A fa nem tűnik el attól, hogy egy füzér nem kap áramot: amit közben választasz, az látszik majd rajta, amikor visszatér |
 
 - **Ugyanaz, mintha az oldalon választanál.** Az időzítés szempontjából kézi választásnak számít: a következő időpontig marad. Amit az oldalon módosítasz, az látszik a Home Assistantban, és fordítva.
@@ -88,6 +90,26 @@ actions:
   - action: light.turn_off
     target:
       entity_id: light.karacsonyfa
+```
+
+**Amíg szól a zenelejátszó, a fa a zenét követi** (egy [külön mikrofonos eszközzel](music.hu.md)):
+
+```yaml
+alias: A fa és a zene
+triggers:
+  - trigger: state
+    entity_id: media_player.nappali
+    to: playing
+    id: "on"
+  - trigger: state
+    entity_id: media_player.nappali
+    from: playing
+    for: "00:01:00"
+    id: "off"
+actions:
+  - action: "switch.turn_{{ trigger.id }}"
+    target:
+      entity_id: switch.karacsonyfa_zenekovetes
 ```
 
 **Ha csengetnek, 15 másodpercig buli, aztán vissza oda, ami előtte volt:**

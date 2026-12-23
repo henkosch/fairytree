@@ -10,6 +10,7 @@ export default {
   tree_tries_code: 'Valaki kódot próbál a fán',
   tree_plays_other: 'A fát most egy másik program vezérli ({from}). Ez a kép azt nem tudja mutatni.',
   tree_follows_music: 'A fa most zenét követ, amelyet egy másik telefon vagy számítógép hall',
+  tree_follows_device: 'A fa most zenét követ. Ez a kép azt nem tudja mutatni.',
   tree_your_code: 'A valódi fán a te kódod megy',
   tree_shows_this: 'A valódi fán is ez megy',
   tree_dark: 'A fán most ki vannak kapcsolva a fények',

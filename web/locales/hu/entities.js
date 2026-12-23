@@ -6,5 +6,7 @@ export default {
   next: 'Következő effekt',
   timetable: 'Időzítés',
   follow: 'Vissza az időzítéshez',
+  music: 'Zenekövetés',
+  music_effect: 'Effekt zenéhez',
   lights: 'Elérhető füzérek',
 };

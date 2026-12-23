@@ -27,6 +27,7 @@ const METHODS = [
   'rotate',
   'saveClip',
   'saveGroup',
+  'saveMusic',
   'saveProfile',
   'saveRecipe',
   'scan',

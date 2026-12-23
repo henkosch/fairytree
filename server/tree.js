@@ -7,6 +7,7 @@
  *   choosing     what somebody can choose by hand
  *   live         pictures from a browser, over the show
  *   received     pictures from another light program, over the show
+ *   music        follows what a microphone device in the home hears, over the show
  *   scan, setup  the phone scan, and setting up the lights
  *   lookout      if nothing may flash: looks at what plays, some seconds before the lights show it
  *   supervisor   has it played on the lights (keeper.js), once play() was called
@@ -18,6 +19,7 @@ import livingRoom from '../web/trees/living_room.js';
 import { openChoosing } from './choosing.js';
 import { openDecoration } from './decoration.js';
 import { openMarks } from './flashing.js';
+import { openMusicMode } from './music-mode.js';
 import { openBrightness, readKept, saveInto } from './brightness.js';
 import { openSupervisor } from './keeper.js';
 import { openLive } from './live.js';
@@ -50,12 +52,13 @@ const USUAL_LEDS = 100;
  *                 that have some of these (decoration.js)
  *   hideAddresses()   keeps those of all strings out of the log; for when ours are others now
  *   jobs          the heavy work of the scan (scan-jobs.js)
+ *   soundPort     where microphone devices are heard (sound-port.js)
  *   fps()         how many frames a second its strings get at most (brightness.js)
  *
  * @typedef {ReturnType<typeof openTree>} Tree
  */
 export function openTree(id, { store, strings, lightsFile, book, label, ...shared }) {
-  const { flashing, ownEffects, otherTrees, hideAddresses, jobs, fps } = shared;
+  const { flashing, ownEffects, otherTrees, hideAddresses, jobs, fps, soundPort } = shared;
   let supervisor = null, isClosed = false;
   const decoration = openDecoration({ store, strings, onStrings, onLayout });
   const mayPlay = (one, params) => flashing.mayFlash() || flashing.isCalm(one, params);
@@ -79,7 +82,18 @@ export function openTree(id, { store, strings, lightsFile, book, label, ...share
     usualPort: portFor(id),
     isTrying: live.on,
   });
-  const choosing = openChoosing({ show, program, live, received, find, wouldFlash: flashing.wouldFlash });
+  const music = openMusicMode({
+    soundPort, show, isMeasuring, fps, layout: decoration.layout, supervisor: () => supervisor, mayFlash: flashing.mayFlash,
+    kept: {
+      read: () => readKept(store, lightsFile).music ?? {},
+      write: settings => saveInto(store, lightsFile, { music: settings }),
+    },
+    whoElse() {
+      if (live.on()) return live.isQuick() ? 'page' : 'code';
+      return received.isShown() ? 'program' : null;
+    },
+  });
+  const choosing = openChoosing({ show, program, live, received, music, find, wouldFlash: flashing.wouldFlash });
   const lookout = openLookout({
     show, layout: decoration.layout, mayFlash: flashing.mayFlash, isMeasuring, onFlash: flashing.flashesAfterAll,
   });
@@ -120,6 +134,7 @@ export function openTree(id, { store, strings, lightsFile, book, label, ...share
   function onStrings(before, now) {
     live.end('setup');
     received.startOver();
+    music.startOver();
     scan.reordered(before, now);
     hideAddresses();
   }
@@ -127,6 +142,7 @@ export function openTree(id, { store, strings, lightsFile, book, label, ...share
   function onLayout(layout) {
     live.end('setup');
     received.startOver();
+    music.startOver();
     supervisor?.setLayout(layout);
     marks.useLayout(layout);
     lookout.follow();
@@ -150,6 +166,7 @@ export function openTree(id, { store, strings, lightsFile, book, label, ...share
       live: live.on(),
       music: live.isQuick(),
       received: received.state(),
+      music_device: music.state(),
       brightness: lights.brightness(),
       ...program.state(),
       strings: supervisor?.state() ?? [],
@@ -168,10 +185,11 @@ export function openTree(id, { store, strings, lightsFile, book, label, ...share
     onChange(hear) {
       show.onChange(hear);
       lights.onChange(hear);
+      music.onChange(hear);
     },
     /** Whether anything may flash, or the trees, are other ones now. Resolves when what is on is known. */
     async lookAgain() {
-      if (!flashing.mayFlash()) for (const pictures of [live, received]) pictures.calm();
+      if (!flashing.mayFlash()) for (const pictures of [live, received, music]) pictures.calm();
       show.renewed();
       await choosing.checkHeldBack();
     },
@@ -197,6 +215,9 @@ export function openTree(id, { store, strings, lightsFile, book, label, ...share
 
     /** Whether other light programs may send pictures: { on, port, resume } (received.js). */
     setReceived: received.set,
+    /** Whether it follows a microphone device, and how: { on, effect, sensitivity } (music-mode.js). */
+    setMusic: music.set,
+    music: music.state,
 
     // ------------------------------------------------ its strings and places
     strings: strings.own,
@@ -248,11 +269,12 @@ export function openTree(id, { store, strings, lightsFile, book, label, ...share
       tellLight();
       tellFps();
       received.follow();
+      music.follow();
       if (isClosed) await supervisor.close();
     },
     async close() {
       isClosed = true;
-      for (const part of [marks, live, received, scan, lookout, choosing, program, show, lights]) part.close();
+      for (const part of [marks, live, received, music, scan, lookout, choosing, program, show, lights]) part.close();
       await supervisor?.close();
     },
   };

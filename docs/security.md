@@ -29,6 +29,13 @@ Whoever can change the lights can also try code on the tree, from the effect edi
 - If far more arrives than a light program sends, nobody listens for some seconds.
 - If nothing may flash, that holds for these pictures too.
 
+## A separate microphone device
+
+**Settings → Music → A separate microphone device** lets the tree follow what a [device with a microphone](music.md) hears. It is off until somebody switches it on, for each tree separately. As above, the protocol has no password: while it is on, every device in your network can make the tree move as if there were music. It can do nothing else that way.
+
+- No sound arrives, and none is kept: only how strong 16 bands of pitches are.
+- Only addresses that exist at home are heard, far too much of it is not, nothing is answered, and what may not flash does not.
+
 ## Effects written by others
 
 An effect from the effect lab is only settings. One written as code is a program, and there are two places where it can run:

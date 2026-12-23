@@ -180,6 +180,7 @@ export function openReceived({ kept, usualPort, show, layout, supervisor, mayFla
     },
     /** The LEDs are other ones now, or somewhere else. The next picture begins anew. */
     startOver: forget,
+    isShown: () => isCovering,
     /** `resume`: whoever has to wait because of a chosen show may play again. */
     set({ on = isOn, port: wanted = port, resume = false }) {
       if (resume && sender) sender.refused = null;
