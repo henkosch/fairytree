@@ -3,9 +3,8 @@
  * At most 116 beats a minute, and only one beat in a recipe: a tree flashing
  * more than three times a second can harm some people.
  */
-import { ZTOP, beatAt, bell, chanceOf, decay, distance, mod, onTrunk, rise, soft } from '../helpers.js';
-import { pick } from '../lib/colour.js';
-import { crests, hit } from '../lib/curves.js';
+import { ZTOP, beatAt, bell, chanceOf, crests, decay, distance, mod, onTrunk, pick, rise, soft } from '../helpers.js';
+import { hit } from '../lib/curves.js';
 import { choice, colors, number } from './settings.js';
 
 export default {

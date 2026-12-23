@@ -4,8 +4,11 @@
 import { el } from '../../dom.js';
 import { ALL, CALLBACKS } from './lists.js';
 
-/** An argument as it is written in a signature: for a function, what it gets and gives. */
-const written = (name, arg, t) => (arg === 'colourOf' ? `(${CALLBACKS[name].join(', ')}) => ${t('helpers.rgb')}` : arg);
+/** An argument as it is written in a signature: for a function, what it gets and gives; for an object, what it holds. */
+function written(name, arg, t) {
+  if (arg === 'colourOf') return `(${CALLBACKS[name].join(', ')}) => ${t('helpers.rgb')}`;
+  return arg === 'events' ? `{ ${ALL[name].fields.join(', ')} }` : arg;
+}
 export const argumentText = (name, arg, t, has) => t(has(`helpers.helpers.${name}.args.${arg}`) ? `helpers.helpers.${name}.args.${arg}` : `helpers.args.${arg}`);
 /** glow(picture, places, point ...); argument number `k` stands out. */
 export function signature(name, t, k = -1) {
@@ -33,9 +36,9 @@ export function lineFor(found, { t, has, written: asWritten, value, inLesson }) 
 }
 /** All there is to say about a helper. */
 export function helperCard(name, { t, has, example = true }) {
-  const { args = [], example: code } = ALL[name], gives = `helpers.helpers.${name}.gives`;
+  const { args = [], fields, example: code } = ALL[name], gives = `helpers.helpers.${name}.gives`;
   return el('div', { className: 'card-help' }, signature(name, t), el('p', {}, sentenceFor(name, t, has)),
-    ...(args.length ? [el('dl', {}, ...args.flatMap(arg => [el('dt', {}, arg === 'colourOf' ? '=>' : arg), el('dd', {}, argumentText(name, arg, t, has))]))] : []),
+    ...(args.length ? [el('dl', {}, ...args.flatMap(arg => (arg === 'events' ? fields : [arg])).flatMap(arg => [el('dt', {}, arg === 'colourOf' ? '=>' : arg), el('dd', {}, argumentText(name, arg, t, has))]))] : []),
     ...(has(gives) ? [el('p', { className: 'note' }, t('helpers.gives', { what: t(gives) }))] : []),
     ...(example ? [el('pre', {}, code)] : []));
 }

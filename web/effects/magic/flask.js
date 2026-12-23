@@ -3,10 +3,9 @@
  * potion sloshes from side to side and splashes drops at the high edge.
  */
 import {
-  REACH, Random, TAU, ZTOP, addTo, bell, chanceOf, cycle, decay, fbm3, glints, glow, mix, noise, placesOf, pointAt,
-  radiusAt, rise, settle, shade,
+  REACH, Random, TAU, ZTOP, addTo, bell, chanceOf, cycle, decay, fbm3, glints, glow, mix, noise, ownSeed, placesOf,
+  pointAt, radiusAt, rise, settle, shade,
 } from '../helpers.js';
-import { ownNumber } from '../lib/tree.js';
 
 export default {
   id: 'flask',
@@ -24,7 +23,7 @@ export default {
     const places = placesOf(settings), push = latestPush(time, settings);
     const surfaceAt = surface(push, time, settings);
     const picture = places.map((place, index) =>
-      potion(place, surfaceAt(place), ownNumber(settings, index), time, settings));
+      potion(place, surfaceAt(place), ownSeed(settings, index), time, settings));
     paintDrops(picture, places, push, surfaceAt, settings);
     paintBubbles(picture, places, time, settings);
     return settle(picture);

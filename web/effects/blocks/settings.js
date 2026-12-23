@@ -11,7 +11,7 @@
  * The usual ones mean the same in every block: speed 1 and size 1 are how the
  * block looks best, and amount goes from little (0) to a lot (1).
  */
-import { between, pick } from '../lib/colour.js';
+import { between, pick } from '../helpers.js';
 
 export const number = (key, min, max, step, value) => ({ key, kind: 'number', min, max, step, default: value });
 export const choice = (key, options, value = options[0]) => ({ key, kind: 'choice', options, default: value });

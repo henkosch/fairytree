@@ -78,7 +78,7 @@ function paintFallingStar(picture, places, time, { seed }) {
   const since = age - chance.uniform(0, 7), angle = chance.uniform(0, TAU), way = chance.random() < 0.5 ? -1 : 1;
   const star = flown => onSurface(angle + 1.7 * way * flown, ZTOP * (0.98 - 0.36 * flown));
   for (const { born, age: faded } of trail(since, 0.025, 2)) {
-    const isFlying = born >= 0 && born <= FALLS_S;
-    if (isFlying) glow(picture, places, star(born), 0.7, FALLING, 0.6 * rise(faded, 0, 0.06) * decay(faded, 0.28));
+    if (born > FALLS_S) return;
+    glow(picture, places, star(born), 0.7, FALLING, 0.6 * rise(faded, 0, 0.06) * decay(faded, 0.28));
   }
 }

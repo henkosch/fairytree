@@ -3,10 +3,9 @@
  * up as it passes and sink back.
  */
 import {
-  REACH, Random, ZTOP, bell, decay, distance, lighter, noise3, recent, rise, soft, somewhere, tilted, turnBy,
+  REACH, ZTOP, bell, decay, distance, fromMiddle, lighter, noise3, pick, recent, rise, soft, somewhere, tilted,
+  turnBy,
 } from '../helpers.js';
-import { pick } from '../lib/colour.js';
-import { fromMiddle } from '../lib/tree.js';
 import { amount, colors, direction, number, often, speed } from './settings.js';
 
 export default {
@@ -23,10 +22,8 @@ export default {
     const { linger, seed } = settings, own = time * settings.speed, lasts = 5 + 3 * linger;
     const every = Math.max(4 * (0.6 + 0.27 * linger) / often(settings.amount), 0.9 * settings.speed);
     const ragged = canvas.places.map(({ x, y, z }) => 2.4 * noise3(seed + 3, 0.25 * x, 0.25 * y, 0.25 * z) - 1.2);
-    for (const wave of recent(own, every, lasts)) {
-      const chance = Random(seed * 1013 + wave), age = own - (wave + 0.8 * chance.random()) * every;
-      if (age < 0 || age > lasts) continue;
-      const wayTo = COURSES[settings.direction](somewhere(chance, 0.05, 0.9), chance);
+    for (const { number: wave, age, chance } of recent(own, { every, lasts, seed: seed * 1013 })) {
+      const wayTo = COURSES[settings.direction](somewhere(chance), chance);
       const strength = chance.uniform(0.7, 1) * rise(age, 0, 0.35 * settings.speed) * decay(age, 2.5 + linger);
       const ends = Math.min(1, (lasts - age) / 1.5), colour = pick(settings.colors, wave);
       // The front is a little uneven.
@@ -60,8 +57,8 @@ const COURSES = {
     Math.abs(turnBy(place.angle, angle)) * Math.max(Math.hypot(place.x, place.y), 2) + 0.4 * Math.abs(place.z - z),
   /** A plane from anywhere, right through the tree. */
   any({ angle }, chance) {
-    const { n } = tilted(Math.acos(chance.uniform(-1, 1)), angle);
-    const fromEdge = Math.hypot(n.x, n.y) * REACH + Math.abs(n.z) * ZTOP / 2 + 2;
-    return place => fromMiddle(place, n) + fromEdge;
+    const { axis } = tilted(Math.acos(chance.uniform(-1, 1)), angle);
+    const fromEdge = Math.hypot(axis.x, axis.y) * REACH + Math.abs(axis.z) * ZTOP / 2 + 2;
+    return place => fromMiddle(place, axis) + fromEdge;
   },
 };

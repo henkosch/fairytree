@@ -4,7 +4,8 @@ import { contrast, flips, light, movement, proper, treeOf } from '../tools/measu
 import { drawer, strings, useTree } from '../web/effects/draw.js';
 import { EFFECTS } from '../web/effects/index.js';
 import { distance } from '../web/effects/lib/math.js';
-import { likeFirst, onTrunk, pointAt } from '../web/effects/lib/tree.js';
+import { onTrunk, pointAt } from '../web/effects/lib/tree.js';
+import { likeFirst } from '../web/effects/lib/wire.js';
 import livingRoom from '../web/trees/living_room.js';
 import parker from '../web/trees/matt_parker_2021.js';
 import naturalTree from '../web/trees/natural.js';

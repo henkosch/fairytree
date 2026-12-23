@@ -1,5 +1,5 @@
 /* Northern lights with bulbs flaring up in them, like frozen dew. */
-import { Random, recent, rgb, rise, shade } from '../helpers.js';
+import { recent, rgb, rise, shade } from '../helpers.js';
 import { AURORA, alongTheWire, roundTheTree } from './aurora.js';
 
 const SPARKLING = {
@@ -10,12 +10,8 @@ const SPARKLING = {
 };
 const STARDUST = { ...SPARKLING, spark_interval_s: 0.0775 };
 
-const onTheWire = (time, settings) => withSparks(alongTheWire(time, settings), time, settings, 77423, 1);
-/** Each string has sparks of its own. */
-function onTheTree(time, settings) {
-  const k = (settings.string || 1) - 1, own = (k & 1) + 1e6 * (k >> 1);
-  return withSparks(roundTheTree(time, settings), time, settings, 91000 + own, 2);
-}
+const onTheWire = (time, settings) => withSparks(alongTheWire(time, settings), time, settings);
+const onTheTree = (time, settings) => withSparks(roundTheTree(time, settings), time, settings);
 export default [
   { id: 'aurora_sparkle', mood: 'calm', defaults: SPARKLING, colors: onTheWire },
   { id: 'aurora_sparkle_3d', mood: 'calm', defaults: SPARKLING, colors: onTheTree },
@@ -23,18 +19,14 @@ export default [
   { id: 'aurora_stardust_3d', mood: 'calm', defaults: STARDUST, colors: onTheTree },
 ];
 
-/** A spark may be so much of the time between two late, so that they do not tick. */
-const LATEST = 0.24 / 0.31;
-/** Lets one bulb after the other flare up. The chance of spark number k comes from firstSeed + stride * k. */
-function withSparks(picture, time, settings, firstSeed, stride) {
-  // They come as often to every bulb, however many there are.
-  const every = settings.spark_interval_s * (200 / picture.length);
-  for (const number of recent(time, every, settings.spark_max_s)) {
-    const chance = Random(firstSeed + stride * number);
-    const index = chance.randrange(picture.length), start = number * every + chance.uniform(0, LATEST * every);
-    const lasts = chance.uniform(settings.spark_min_s, settings.spark_max_s), strength = chance.uniform(0.55, 0.9);
-    const age = time - start;
-    if (age >= 0 && age < lasts) picture[index] = flaring(picture[index], strength * sparkLight(age, lasts, settings));
+/** Lets one bulb after the other flare up. */
+function withSparks(picture, time, settings) {
+  // They come as often to every bulb, however many there are, and each string has sparks of its own.
+  const every = settings.spark_interval_s * 200 / picture.length, seed = 1e6 * settings.string;
+  for (const { age, chance } of recent(time, { every, lasts: settings.spark_max_s, seed })) {
+    const index = chance.randrange(picture.length), strength = chance.uniform(0.55, 0.9);
+    const lasts = chance.uniform(settings.spark_min_s, settings.spark_max_s);
+    picture[index] = flaring(picture[index], strength * sparkLight(age, lasts, settings));
   }
   return picture;
 }

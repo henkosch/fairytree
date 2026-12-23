@@ -1,9 +1,7 @@
 /* Northern lights: curtains fold round the tree, rays hang straight down in
  * them. The first colour burns low, the second high up, a third at the top.
  */
-import { bell, lighter, mix, noise } from '../helpers.js';
-import { pick } from '../lib/colour.js';
-import { crests } from '../lib/curves.js';
+import { bell, crests, lighter, mix, noise, pick } from '../helpers.js';
 import { colors, number, size, speed } from './settings.js';
 
 export default {

@@ -2,10 +2,9 @@
  * gleam that wanders over them.
  */
 import {
-  TAU, addTo, bell, decay, distance, happenings, mix, placesOf, rgb, settle, shade, smooth, wire,
+  TAU, addTo, bell, crests, decay, distance, happenings, mix, pick, placesOf, rgb, settle, shade, smooth,
 } from '../helpers.js';
-import { pick } from '../lib/colour.js';
-import { crests } from '../lib/curves.js';
+import { wire } from '../lib/wire.js';
 
 const WALTZ = {
   stripe_1: [170, 1, 4], stripe_2: [214, 6, 8], stripe_3: [250, 139, 38], stripe_4: [159, 107, 60],
@@ -63,19 +62,20 @@ const EDGE = [255, 225, 170];
 /** A dark tree. Now and then a wave spreads from a point and lights up the ribbons
  * behind its bright edge, which then slowly go dark. */
 function inWaves(time, settings) {
-  const places = placesOf(settings), waves = happenings(time, settings.every_s, settings.seed, 9);
+  const waves = happenings(time, { every: settings.every_s, lasts: 9, seed: settings.seed });
+  const places = placesOf(settings);
   return settle(roundTheTree(time, settings).map((candy, index) => {
-    const { edge, lit } = waveAt(places[index], waves, time, settings);
+    const { edge, lit } = waveAt(places[index], waves, settings);
     const colour = shade(candy, Math.min(lit, 1.2));
     addTo(colour, EDGE, 0.8 * edge);
     return colour;
   }));
 }
 /** What the waves do to an LED: the bright `edge` of one that passes, and how much of the candy is `lit`. */
-function waveAt(place, waves, time, { ambient, speed_leds: speed, glow_s }) {
+function waveAt(place, waves, { ambient, speed_leds: speed, glow_s }) {
   let edge = 0, lit = ambient;
-  for (const { at, point, size } of waves) {
-    const age = time - at, behind = speed * age - distance(place, point);              // below 0: it is not here yet
+  for (const { age, point, size } of waves) {
+    const behind = speed * age - distance(place, point);              // below 0: it is not here yet
     edge += size * bell(behind, 1) * decay(age, 4);
     lit += size * decay(behind, glow_s * speed);
   }

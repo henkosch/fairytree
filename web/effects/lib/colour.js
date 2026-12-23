@@ -1,7 +1,7 @@
 /* Colours are [red, green, blue], 0 to 255. While a picture is painted they may
  * be brighter than that and need not be whole numbers.
  */
-import { clamp, mod } from './math.js';
+import { mod } from './math.js';
 import { rise } from './curves.js';
 
 const byte = v => Math.min(255, Math.max(0, Math.round(v)));
@@ -26,21 +26,21 @@ export function tintTo(colour, light, strength) {
   for (let part = 0; part < 3; part++) colour[part] += (light[part] - colour[part]) * strength;
 }
 
-/** A colour from a scale of [where 0..1, colour] steps. */
+/** A colour from a scale of [where, colour] steps, the lowest first. Outside it stays the first or the last. */
 export function ramp(stops, x) {
-  const at = clamp(x, 0, 1);
+  if (x <= stops[0][0]) return [...stops[0][1]];
   for (let k = 1; k < stops.length; k++) {
     const [from, below] = stops[k - 1], [to, above] = stops[k];
-    if (at <= to) return mix(below, above, (at - from) / (to - from));
+    if (x <= to) return mix(below, above, (x - from) / (to - from));
   }
-  return stops.at(-1)[1].slice();
+  return [...stops.at(-1)[1]];
 }
-/** One of a list, which goes on from its beginning for ever. */
-export const pick = (colours, k) => colours[mod(k, colours.length)];
+/** One of a list, by its whole number; the list begins again and again, so every number will do. */
+export const pick = (colours, number) => colours[mod(number, colours.length)];
 /** Round and round a list of colours: x = 0, 1, 2 ... are the pure ones, and each
  * lasts a while, as the mixtures are less beautiful. */
 export function between(colours, x) {
-  if (colours.length === 1) return colours[0];
+  if (colours.length === 1) return [...colours[0]];                       // a copy: it may be painted on
   const k = Math.floor(x);
   return mix(pick(colours, k), pick(colours, k + 1), rise(x - k, 0.25, 0.75));
 }
@@ -51,7 +51,7 @@ export function lighter(colour, amount) {
   return mix(colour, isWarm ? [255, 190, 90] : [255, 240, 225], amount);
 }
 
-/** For a party: each of them strong, no two alike. */
+/** Colours for a party: each of them strong, no two alike. */
 export const BRIGHTS = [
   [255, 30, 0], [255, 140, 0], [255, 0, 120], [150, 30, 255],
   [0, 90, 255], [0, 220, 200], [40, 255, 60], [255, 210, 120],

@@ -3,7 +3,7 @@
  * crackle into a tiny fork at the end.
  */
 import {
-  Random, TAU, ZTOP, allLeds, blank, blink, glow, mix, noise, onSurface, placesOf, pointAt, recent, settle,
+  TAU, ZTOP, allLeds, blank, blink, glow, mix, noise, onSurface, placesOf, pointAt, recent, settle,
 } from '../helpers.js';
 import { moved } from '../lib/math.js';
 
@@ -44,10 +44,10 @@ const LONGEST_S = 0.4;                // the life of a spark
 function paintSparks(picture, places, sparkler, time, settings) {
   // On a few LEDs fewer sparks, or it would only flicker.
   const perSecond = settings.sparks_per_s * Math.min(1, allLeds.length / 200);
-  for (const number of recent(time, 1 / perSecond, LONGEST_S)) {
-    const chance = Random(settings.seed * 17 + sparkler * 100003 + number);
-    const born = (number + chance.random()) / perSecond, share = (time - born) / chance.uniform(0.12, LONGEST_S);
-    if (share >= 0 && share <= 1) paintSpark(picture, places, tip(sparkler, born, settings), share, chance, settings);
+  const seed = settings.seed * 17 + sparkler * 100003;
+  for (const { age, chance } of recent(time, { every: 1 / perSecond, lasts: LONGEST_S, seed, late: 1 })) {
+    const share = age / chance.uniform(0.12, LONGEST_S);
+    if (share <= 1) paintSpark(picture, places, tip(sparkler, time - age, settings), share, chance, settings);
   }
 }
 /** A spark flies along the surface of the tree from where the sparkler was, slower and slower. */

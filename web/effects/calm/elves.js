@@ -80,7 +80,7 @@ const STEPS = 36, HOPS = 3;
 function paintRun(picture, places, { from, to, since }, { run_s, spark }) {
   const start = allLeds[from[0]], end = allLeds[to[0]], aside = turnBy(end.angle, start.angle);
   for (const { number, age } of trail(since, run_s / STEPS, 1.2)) {
-    if (number < 0 || number > STEPS) continue;
+    if (number > STEPS) continue;                            // it has arrived
     const share = rise(number, 0, STEPS), hop = 0.7 * Math.abs(Math.sin(HOPS * Math.PI * share));
     const point = onSurface(start.angle + aside * share, start.z + (end.z - start.z) * share + hop);
     glow(picture, places, point, 0.7, spark, 0.4 * rise(age, 0, 0.08) * decay(age, 0.22));

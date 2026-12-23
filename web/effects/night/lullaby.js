@@ -2,9 +2,9 @@
  * down the tree. What it touches keeps glimmering rose for a while.
  */
 import {
-  ZTOP, addTo, bulbId, chanceOf, dimmed, glimmer, glow, mix, mod, noise, onSurface, placesOf, rise, shade, trail,
+  ZTOP, addTo, bulbId, chanceOf, dimmed, glimmer, glow, mix, mod, noise, onSurface, placesOf, rise, shade, sleepy,
+  trail,
 } from '../helpers.js';
-import { sleepy } from '../lib/dim.js';
 
 export default {
   id: 'lullaby',

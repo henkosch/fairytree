@@ -1,8 +1,7 @@
 /* A clear night: some bulbs are stars, most of them faint and a few bright, all
  * twinkling, and now and then one falls and leaves a trail.
  */
-import { Random, TAU, ZTOP, chanceOf, decay, noise, onSurface, recent, rise, soft } from '../helpers.js';
-import { pick } from '../lib/colour.js';
+import { TAU, ZTOP, chanceOf, decay, noise, onSurface, pick, recent, rise, soft } from '../helpers.js';
 import { amount, colors, number, often, speed } from './settings.js';
 
 export default {
@@ -34,10 +33,9 @@ function paintSky(canvas, time, { colors: list, speed: fast, amount: many, seed 
 const FLIES_S = 1, FADES_S = 0.9;
 function paintFallingStars(canvas, time, { colors: list, speed: fast, falling, seed }) {
   const lasts = FLIES_S + FADES_S, own = time * fast, every = 5 / often(falling);
-  for (const star of recent(own, every, lasts * fast)) {
-    // The speed says how often one falls; it flies at a pace of its own.
-    const chance = Random(seed * 1000 + 19 * star), since = (own - (star + 0.8 * chance.random()) * every) / fast;
-    if (since >= 0 && since <= lasts) paintFall(canvas, chance, since, pick(list, star));
+  // The speed says how often one falls; it flies at a pace of its own.
+  for (const { number: star, age, chance } of recent(own, { every, lasts: lasts * fast, seed: seed * 1000 })) {
+    paintFall(canvas, chance, age / fast, pick(list, star));
   }
 }
 const GRAINS = 34;

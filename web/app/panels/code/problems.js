@@ -19,6 +19,8 @@ const KNOWN = [
   ['text', /Invalid or unexpected token|unterminated|Unexpected EOF|string literal contains/i],
   ['token', /Unexpected (?:token|identifier|number|string|keyword|strict mode reserved word) ?'?([^'\s]*)|got '?([^'\s]+)|Unexpected/],
 ];
+/** What some helpers were called before. */
+const NOW = { geo: 'placesOf', lerp3: 'mix', dist3: 'distance', h01: 'chanceOf' };
 
 /** An argument that cannot be right, as a sentence, with its place: { line, column, said }, or null. `all` are those
  * that were found (meaning.js), `names` what the code calls the settings; the one in `line` comes first. */
@@ -44,6 +46,7 @@ export function explain({ reason, values, message, loop }, t, has, text = messag
     if (kind === 'unknown' && !/defined|variable/.test(message)) continue;
     // A name from inside a helper tells nobody anything.
     if (['of_nothing', 'no_function', 'not_a_list'].includes(kind) && !text.includes(name)) return t('code.wrong.inside');
+    if (kind === 'no_export_named' && Object.hasOwn(NOW, name)) return t('code.wrong.renamed', { name, now: NOW[name] });
     return t(`code.wrong.${kind}`, { name });
   }
   return message;

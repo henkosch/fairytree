@@ -36,7 +36,8 @@ import fireflies from './classic/fireflies.js';
 import echoes from './classic/echoes.js';
 import candy from './classic/candy.js';
 import goldenComets from './classic/golden_comets.js';
-import starforge from './classic/starforge.js';
+import starforge from './classic/starforge_wire.js';
+import starforge3d from './classic/starforge.js';
 import aurora from './classic/aurora.js';
 import auroraSparkle from './classic/aurora_sparkle.js';
 // Weather, water and fire
@@ -78,7 +79,7 @@ export const EFFECTS = [
   // night
   embers, dragon, deepSea, moonWood, lullaby,
   // classic
-  candles, fireflies, echoes, candy, goldenComets, starforge, aurora, auroraSparkle,
+  candles, fireflies, echoes, candy, goldenComets, starforge, starforge3d, aurora, auroraSparkle,
   // nature
   sea, starryNight, canopy, storm, frost, snow, snow3d, flood, lava, blaze,
   // magic
