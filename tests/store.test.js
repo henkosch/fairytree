@@ -8,7 +8,6 @@ import { now } from '../common/clock.js';
 import { hide, log, logTo, recentLog } from '../common/log.js';
 import { openShow } from '../server/show.js';
 import { find } from '../web/shared/catalogue.js';
-import { takeOver } from '../server/former-version.js';
 import { openStore } from '../server/store.js';
 
 const ROOT = fs.mkdtempSync(path.join(os.tmpdir(), 'tree-store-'));
@@ -512,52 +511,6 @@ test('a forgotten layout stays forgotten', () => {
   store.write('layout', { strings: [{ points: [[0, 0, 0]] }] });
   store.write('layout', null);
   assert.equal(store.read('layout'), null);
-});
-
-test('takes over the files of the old program once, and leaves them', () => {
-  const from = fresh();
-  const folder = fresh();
-  const store = openStore(folder);
-  fs.mkdirSync(path.join(from, 'web'), { recursive: true });
-  const put = (file, text) => fs.writeFileSync(path.join(from, file), text);
-  put('lamps.json', '{"lamps": [{"ip": "192.0.2.7", "id": "0a:01"}, {"ip": "192.0.2.8", "id": "0a:02"}]}');
-  put('favourites.json', '{"favourites": ["candles", "aurora"], "rotate": true}');
-  put('presets.json', '{"candles": {"count": 9}}');
-  const points = Array.from({ length: 400 }, (_, i) => [i, 0, i]);
-  put(path.join('web', 'ledmap.js'), `/* measured */\nexport default ${JSON.stringify({ measured: 'x', points })};\n`);
-  takeOver(store, from);
-  assert.deepEqual(store.read('strings')[1], {
-    name: '',
-    driver: 'govee',
-    address: '192.0.2.8',
-    id: '0a:02',
-    leds: 200,
-  });
-  assert.deepEqual(store.read('favourites'), {
-    groups: [{ id: 'favourites', shows: ['candles', 'aurora'] }],
-    rotate: true,
-  });
-  assert.deepEqual(store.read('profiles'), [
-    { id: 'p-candles', name: 'candles', effect: 'candles', params: { count: 9 } },
-  ]);
-  assert.deepEqual(
-    store.read('layout').strings.map(s => s.points.length),
-    [200, 200],
-  );
-  assert.equal(store.read('layout').strings[1].points[0][0], 200);
-  assert.equal(fs.readdirSync(from).length, 4);
-  store.write('strings', []);
-  takeOver(store, from);
-  assert.deepEqual(store.read('strings'), [], 'only once');
-  // Nothing there, a damaged file, and a map before the first scan: no harm.
-  const other = openStore(fresh());
-  takeOver(other, fresh());
-  put('lamps.json', '{');
-  put(path.join('web', 'ledmap.js'), 'export default null;\n');
-  takeOver(other, from);
-  assert.ok(!other.has('strings'));
-  assert.ok(!other.has('layout'));
-  assert.ok(other.has('favourites'));
 });
 
 test('the show survives a restart, and goes on where it was', () => {

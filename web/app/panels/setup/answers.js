@@ -17,8 +17,7 @@ export const UNKNOWN_LEDS = 100; // as long as nobody has said how many there ar
 
 /** Lights that are only on the screen are nobody's. */
 export const isReal = string => string.driver !== 'simulated';
-/** One id may be only the end of the other, as the program before 1.0 kept them. */
-const isSameId = (a, b) => !!a && !!b && (a.endsWith(b) || b.endsWith(a));
+const isSameId = (a, b) => !!a && !!b && a.toLowerCase() === b.toLowerCase();
 function isSame(a, b) {
   const isSameAddress = a.driver === b.driver && (a.address || '') === (b.address || '');
   return isSameAddress || isSameId(a.id, b.id);

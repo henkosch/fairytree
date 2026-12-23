@@ -25,7 +25,6 @@ import { openLink } from './server/home-assistant/link.js';
 import { openHome } from './server/home.js';
 import { pageVersion } from './server/page-version.js';
 import { openRequests } from './server/requests.js';
-import { takeOver } from './server/former-version.js';
 import { openStore } from './server/store.js';
 
 const HERE = import.meta.dirname, WEB = path.join(HERE, 'web');
@@ -42,8 +41,6 @@ const { values: options } = parseArgs({ options: {
 if (options.log) logTo(path.resolve(options.log));
 
 const store = openStore(path.resolve(options.data || path.join(HERE, 'data')));
-// Only into the usual folder: a trial with a folder of its own must not find real lights.
-if (!options.data) takeOver(store, HERE);
 // Drivers of the owner's own. The players hear of the folder, too (drivers/index.js).
 const ownDrivers = store.pathOf('drivers');
 if (!process.env.TREE_DRIVERS && fs.existsSync(ownDrivers)) process.env.TREE_DRIVERS = ownDrivers;
