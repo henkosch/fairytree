@@ -8,6 +8,7 @@ import { DATA, kept, start, stop } from './help/run-server.js';
 import { StrictBroker } from './help/strict-broker.js';
 import { StrictHomeAssistant } from './help/strict-home-assistant.js';
 import { eventually, pause } from './help/wait.js';
+import { MUSIC_EFFECTS } from '../web/music/index.js';
 
 const SECRET = 'három manó & 7 tündér';
 const SOON = 20000;
@@ -247,7 +248,7 @@ test('for the timetable it is "chosen by hand", and there is a way back', async 
 
 test('music is switched on and off there, and gets another effect', async () => {
   assert.deepEqual([partOf('music').state, partOf('music_effect').state], ['OFF', 'Stones in the Water']);
-  assert.equal(partOf('music_effect').config.options.length, 6);
+  assert.equal(partOf('music_effect').config.options.length, MUSIC_EFFECTS.length);
   ha.ask(ha.device(), 'music', 'ON');
   ha.ask(ha.device(), 'music_effect', 'Marble Run');
   await soon('that shows', () => partOf('music').state === 'ON' && partOf('music_effect').state === 'Marble Run');
