@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
+import { drawer } from '../web/effects/draw.js';
 import { FIRST, find, setOwn, shows } from '../web/shared/catalogue.js';
 import * as i18n from '../web/app/i18n.js';
 import * as panels from '../web/app/panels.js';
@@ -70,12 +71,26 @@ test('the page asks no other machine for anything', () => {
   }
 });
 
+test('a setting that was renamed is still found under its old name', async () => {
+  const { FORMER_NAMES, renamed } = await import('../web/effects/former-names.js');
+  const { effect } = find('aurora_3d'), old = { mint: [255, 0, 136], mint_s: 6, fold_s: 4.2 }, now = { low: [255, 0, 136], low_s: 6, fold_s: 4.2 };
+  assert.deepEqual(tidy(old, effect.defaults), now, 'a saved version, or a request');
+  assert.deepEqual(fromLink('#show=aurora_3d&mint=ff0088&mint_s=6&fold_s=4.2').for(effect.defaults), now, 'a link');
+  assert.deepEqual(drawer(effect, old, 1)(3), drawer(effect, now, 1)(3), 'what a player gets');
+  assert.deepEqual(renamed({ mint: 1, low: 2 }, effect.defaults), { low: 2 }, 'the new name wins');
+  assert.deepEqual(renamed({ gold: 1 }, find('velvet').effect.defaults), { gold: 1 });
+  // Each leads somewhere, and an effect that still has the old name keeps it.
+  const all = shows().map(show => show.effect.defaults);
+  for (const name of FORMER_NAMES) assert.ok(all.some(defaults => !Object.hasOwn(defaults, name) && !Object.hasOwn(renamed({ [name]: 1 }, defaults), name)), name);
+  for (const defaults of all) assert.deepEqual(renamed(defaults, defaults), defaults);
+});
+
 test('a link carries a show with its changes, and nothing else', () => {
-  const { effect } = find('aurora_3d'), params = { mint: [255, 0, 136], fold_s: 4.2 };
+  const { effect } = find('aurora_3d'), params = { low: [255, 0, 136], fold_s: 4.2 };
   const link = toLink('aurora_3d', params);
-  assert.equal(link, 'show=aurora_3d&mint=ff0088&fold_s=4.2');
+  assert.equal(link, 'show=aurora_3d&low=ff0088&fold_s=4.2');
   assert.deepEqual(fromLink('#' + link).for(effect.defaults), params);
-  assert.deepEqual(fromLink('#show=aurora_3d&mint=5&fold_s=1e9&what=3&constructor=1').for(effect.defaults), { fold_s: limits('fold_s', effect.defaults.fold_s).max });
+  assert.deepEqual(fromLink('#show=aurora_3d&low=5&fold_s=1e9&what=3&constructor=1').for(effect.defaults), { fold_s: limits('fold_s', effect.defaults.fold_s).max });
   assert.equal(fromLink('#elsewhere'), null);
   assert.equal(link.includes('name'), false);
   assert.equal(fromLink('#' + toLink('aurora_3d', params, 'Ice & <b>fire</b>')).name, 'Ice & <b>fire</b>');
@@ -112,7 +127,7 @@ test('the tempo changes every time and speed of an effect, and comes back', () =
 // A tree of any size: a cone of `count` strings with `leds` LEDs each, as useTree would give it.
 const cone = (count, leds, reach = 8, high = 22) => Array.from({ length: count }, (_, s) => Array.from({ length: leds }, (_, i) => {
   const h = (i + 0.5) / leds, a = h * 30 + s, r = reach * (1 - 0.9 * h);
-  return [h, a, r * Math.cos(a), r * Math.sin(a), h * high];
+  return { height: h, angle: a, x: r * Math.cos(a), y: r * Math.sin(a), z: h * high };
 }));
 for (const [count, leds, reach] of [[1, 50, 8], [5, 100, 9], [2, 200, 30], [60, 5, 8], [1, 1, 1]]) {
   test(`a fir fits ${count} x ${leds} LEDs`, () => {

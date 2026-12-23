@@ -1,19 +1,36 @@
 /* For the night effects: dim light, half of the bulbs, slow glimmers. These do
  * not use settle(): its colour rules are for bright scenes.
  */
-import { clamp, rgb, smooth } from './math.js';
-import { h01, noise } from './random.js';
-import { geo, bulbId } from './tree.js';
+import { clamp } from './math.js';
+import { smooth } from './curves.js';
+import { rgb } from './colour.js';
+import { chanceOf, noise } from './random.js';
+import { bulbId, placesOf } from './tree.js';
 
-/** Nothing may dazzle in the dark: above 45 the light is squeezed, up to about 80. */
-export const dimmed = out => out.map(px => {
-  const m = Math.max(px[0], px[1], px[2]), s = m > 45 ? (45 + 38 * (1 - Math.exp(-(m - 45) / 60))) / m : 1;
-  return rgb(px[0] * s, px[1] * s, px[2] * s);
+/** Up to this brightness (of 255) light stays as it is; above it is squeezed, up to about 80. */
+const DAZZLES_FROM = 45;
+/** The last step by night, instead of settle(): nothing may dazzle in the dark. */
+export const dimmed = picture => picture.map(([red, green, blue]) => {
+  const most = Math.max(red, green, blue), over = most - DAZZLES_FROM;
+  const scale = over > 0 ? (DAZZLES_FROM + 38 * (1 - Math.exp(-over / 60))) / most : 1;
+  return rgb(red * scale, green * scale, blue * scale);
 });
-/** 0..1: whether a bulb is one of the lit half; over minutes they swap. */
-export const awake = (t, p, id) => smooth(clamp((noise(p.seed * 70 + id, t / 40 + 30 * h01(id * 13)) - 0.42) / 0.16, 0, 1));
-/** A bulb's own slow breath, 0..1. */
-export const slow = (t, p, id, pace = 5) => noise(p.seed * 90 + id, t / (pace * (0.7 + 0.8 * h01(id * 17))) + 40 * h01(id * 19));
-/** Now and then one bulb in many glows up for a few seconds, 0..1. */
-export const glimmer = (t, p, id, pace = 4, rare = 0.72) => smooth(clamp((noise(p.seed * 110 + id, t / pace + 60 * h01(id * 23)) - rare) / (1 - rare), 0, 1));
-export const byNight = (p, colour) => dimmed(geo(p).map((L, i) => colour(L, bulbId(p, i))));
+/** Paints every LED by itself, and dim: colourOf(place, number). */
+export const byNight = (settings, colourOf) =>
+  dimmed(placesOf(settings).map((place, index) => colourOf(place, bulbId(settings, index))));
+
+/** Whether a bulb is one of the lit half, 0 to 1; over minutes they swap. */
+export function awake(time, settings, number) {
+  const lot = noise(settings.seed * 70 + number, time / 40 + 30 * chanceOf(number * 13));
+  return smooth(clamp((lot - 0.42) / 0.16, 0, 1));
+}
+/** A bulb's own slow breath, 0 to 1; a change takes about `pace` seconds. */
+export function slow(time, settings, number, pace = 5) {
+  const own = pace * (0.7 + 0.8 * chanceOf(number * 17));
+  return noise(settings.seed * 90 + number, time / own + 40 * chanceOf(number * 19));
+}
+/** Now and then one bulb in many glows up for a few seconds, 0 to 1. */
+export function glimmer(time, settings, number, pace = 4, rare = 0.72) {
+  const lot = noise(settings.seed * 110 + number, time / pace + 60 * chanceOf(number * 23));
+  return smooth(clamp((lot - rare) / (1 - rare), 0, 1));
+}

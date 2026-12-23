@@ -7,7 +7,7 @@ import { find, inUse, isMeasuring, load, setOwn, shows } from '../player/effects
 import { effectsOf, idOf, readTexts } from '../player/own-files.js';
 import { openRun } from '../player/run.js';
 import { placesOf } from '../web/effects/draw.js';
-import { checkRecipe } from '../web/effects/lib/recipe.js';
+import { checkRecipe } from '../web/effects/recipes/recipe.js';
 import { runFlashes } from '../web/shared/flashing.js';
 
 const files = new Map();                 // id -> the file of a recipe

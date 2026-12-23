@@ -1,15 +1,56 @@
-/* Small helpers for answering requests. */
+/* Reading requests and answering them.
+ *
+ * Whoever handles a request of the page is a function of one object,
+ * { body, req, res, url, ... }. What it returns is sent: an object as JSON, a
+ * text as it is. If it cannot do what was asked it throws Refused. respond()
+ * does all the rest, so no handler ever sends anything itself.
+ */
 import { open } from 'node:fs/promises';
 import path from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import { log } from '../common/log.js';
 
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css', '.json': 'application/json',
-  '.mp4': 'video/mp4', '.jpg': 'image/jpeg', '.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
-
+const TYPES = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css',
+  '.json': 'application/json',
+  '.mp4': 'video/mp4',
+  '.jpg': 'image/jpeg',
+  '.png': 'image/png',
+  '.svg': 'image/svg+xml',
+  '.woff2': 'font/woff2',
+};
+const PLAIN_TEXT = 'text/plain; charset=utf-8';
 const LARGE = 1e6;
 
-export function send(res, status, body, type = 'application/json') {
+/** Thrown by whoever finds out that a request asks for something that cannot be.
+ * `error` is for the page, in few words, and `more` goes into the answer beside it. */
+export class Refused extends Error {
+  constructor(status, error, more = {}) {
+    super(error);
+    Object.assign(this, { status, more });
+  }
+}
+/** Marks a handler that reads the body itself: a video, or the bytes of pictures. */
+export const takesBytes = handler => Object.assign(handler, { takesBytes: true });
+
+/** Has a handler answer a request. `about` is what it gets to know besides the request itself. */
+export async function respond(req, res, handler, about = {}) {
+  try {
+    const body = req.method === 'GET' || handler.takesBytes ? undefined : await jsonBody(req);
+    const answer = await handler({ ...about, req, res, body });
+    send(res, 200, answer, typeof answer === 'string' ? PLAIN_TEXT : TYPES['.json']);
+  } catch (e) {
+    if (e instanceof Refused) refuse(res, e);
+    else failed(res, e);
+  }
+}
+function refuse(res, { status, message, more }) {
+  if (!res.destroyed) send(res, status, { error: message, ...more });
+}
+
+export function send(res, status, body, type = TYPES['.json']) {
   if (res.headersSent) return;                   // it has its answer already, or gave up
   // Something large that was refused before anybody read it: nobody waits for the rest.
   const { headers, readableFlowing } = res.req;
@@ -21,7 +62,8 @@ export function send(res, status, body, type = 'application/json') {
 export function failed(res, e) {
   if (res.destroyed) return;                     // whoever asked is gone
   log('request failed:', e.message);
-  if (res.headersSent) res.destroy(); else send(res, 500, { error: 'failed' });
+  if (res.headersSent) res.destroy();
+  else send(res, 500, { error: 'failed' });
 }
 
 /** The whole body. Its size was checked before (guard.js). */
@@ -31,47 +73,77 @@ export async function wholeBody(req) {
   return Buffer.concat(parts);
 }
 export const textBody = async req => (await wholeBody(req)).toString('utf8');
-/** Reads a small JSON object, then calls back with it. No body at all is {}. */
-export async function jsonBody(req, res, then) {
+/** A small JSON object. No body at all is {}. */
+async function jsonBody(req) {
+  const text = await textBody(req);
+  let body = null;
   try {
-    const text = await textBody(req);
-    let body;
-    try { body = JSON.parse(text || '{}'); } catch (e) { /* refused below */ }
-    if (!body || typeof body !== 'object' || Array.isArray(body)) return send(res, 400, { error: 'the body must be a JSON object' });
-    await then(body);
-  } catch (e) { failed(res, e); }
+    body = JSON.parse(text || '{}');
+  } catch (e) { /* refused below */ }
+  if (body && typeof body === 'object' && !Array.isArray(body)) return body;
+  throw new Refused(400, 'the body must be a JSON object');
 }
 
 /** Videos need byte ranges, or iPhones will not play them. A browser keeps what
  * it got and asks only whether it is still the same (ETag), so scrolling back
  * and forth loads each video once. */
 export async function sendFile(req, res, name) {
-  let file, size, tag;
+  const found = await openFile(name);
+  if (!found) return send(res, 404, 'not found', 'text/plain');
+  const { file, size, tag } = found;
+  const head = {
+    'Content-Type': TYPES[path.extname(name)] || 'application/octet-stream',
+    'Accept-Ranges': 'bytes',
+    'Cache-Control': 'no-cache',
+    ETag: tag,
+  };
+  const end = async (status, headers) => {
+    await file.close();
+    res.writeHead(status, headers);
+    res.end();
+  };
+  if (isKnown(req, tag)) return end(304, head);
+  const range = rangeOf(req, size, tag);
+  if (range && range.first > range.last) return end(416, { 'Content-Range': `bytes */${size}` });
+  if (!size) return end(200, { ...head, 'Content-Length': 0 });
+
+  const { first, last } = range ?? { first: 0, last: size - 1 };
+  res.writeHead(range ? 206 : 200, {
+    ...head,
+    ...(range && { 'Content-Range': `bytes ${first}-${last}/${size}` }),
+    'Content-Length': last - first + 1,
+  });
+  // Closes the file, also when whoever asked goes away halfway.
+  try {
+    await pipeline(file.createReadStream({ start: first, end: last }), res);
+  } catch (e) {
+    res.destroy();
+  }
+}
+/** { file, size, tag }, or null if there is no such file. */
+async function openFile(name) {
+  let file = null;
   try {
     file = await open(name);
     const about = await file.stat();
     if (!about.isFile()) throw new Error('not a file');
-    size = about.size;
-    tag = `"${size.toString(36)}-${Math.round(about.mtimeMs).toString(36)}"`;
+    return { file, size: about.size, tag: `"${about.size.toString(36)}-${Math.round(about.mtimeMs).toString(36)}"` };
   } catch (e) {
     await file?.close();
-    return send(res, 404, 'not found', 'text/plain');
+    return null;
   }
-  const head = { 'Content-Type': TYPES[path.extname(name)] || 'application/octet-stream', 'Accept-Ranges': 'bytes', 'Cache-Control': 'no-cache', ETag: tag };
-  if ((req.headers['if-none-match'] || '').split(/\s*,\s*/).some(t => t.replace(/^W\//, '') === tag)) { await file.close(); res.writeHead(304, head); return res.end(); }
-  let first = 0, last = size - 1, status = 200;
+}
+/** Whether the browser has this very file already. */
+function isKnown({ headers }, tag) {
+  const known = (headers['if-none-match'] || '').split(/\s*,\s*/);
+  return known.some(one => one.replace(/^W\//, '') === tag);
+}
+/** The part that is asked for, { first, last } with the last byte included, or null for all of it. */
+function rangeOf({ headers }, size, tag) {
   // A part goes with the parts the browser has only if the file is still the same.
-  const wanted = req.headers['if-range'] && req.headers['if-range'] !== tag ? '' : req.headers.range;
-  const m = /^bytes=(\d*)-(\d*)$/.exec(wanted || '');
-  if (m && (m[1] || m[2])) {
-    first = m[1] ? +m[1] : Math.max(0, size - +m[2]);
-    if (m[1] && m[2]) last = Math.min(+m[2], last);
-    if (first > last) { await file.close(); res.writeHead(416, { 'Content-Range': `bytes */${size}` }); return res.end(); }
-    status = 206;
-    head['Content-Range'] = `bytes ${first}-${last}/${size}`;
-  }
-  res.writeHead(status, { ...head, 'Content-Length': last - first + 1 });
-  if (!size) { await file.close(); return res.end(); }
-  // Closes the file, also when whoever asked goes away halfway.
-  try { await pipeline(file.createReadStream({ start: first, end: last }), res); } catch (e) { res.destroy(); }
+  if (headers['if-range'] && headers['if-range'] !== tag) return null;
+  const [, from, to] = /^bytes=(\d*)-(\d*)$/.exec(headers.range || '') ?? [];
+  if (from) return { first: Number(from), last: to ? Math.min(Number(to), size - 1) : size - 1 };
+  // Only a second number: so many bytes from the end.
+  return to ? { first: Math.max(0, size - Number(to)), last: size - 1 } : null;
 }

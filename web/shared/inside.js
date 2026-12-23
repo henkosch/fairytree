@@ -32,9 +32,10 @@ export function openInside(layout) {
   return {
     /** Takes what the file exports, and says as a text what that is (readEffect in answers.js). */
     take(module) {
-      effect = module.default;
-      const { title, story, mood, defaults, colors, forString } = Object(effect);
-      const isObject = !!effect && typeof effect === 'object' && !Array.isArray(effect);
+      const made = module.default;
+      const { title, story, mood, defaults, colors, forString } = Object(made);
+      const isObject = !!made && typeof made === 'object' && !Array.isArray(made);
+      effect = { ...made, defaults: defaults ?? {} };
       return stringify({ isObject, title, story, mood, defaults, colors: typeof colors, forString: typeof forString });
     },
     /** The bytes of `count` pictures, number `from` being the first, `fps` of them for each second:

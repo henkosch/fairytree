@@ -29,7 +29,7 @@ test('a picture keeps its place on any other tree', () => {
     strings().forEach((leds, k) => {
       const frame = drawer(table, {}, k + 1)(0);
       assert.ok(proper(frame.flat(), leds.length));
-      leds.forEach(([h, , , y], i) => {
+      leds.forEach(({ height: h, y }, i) => {
         if (Math.abs(h - 0.5) < 0.1 || Math.abs(y) < 1) return;
         asked += 2;
         right += (h < 0.5 ? frame[i][0] > frame[i][1] : frame[i][1] > frame[i][0]) + (y > 0 ? frame[i][2] > 100 : frame[i][2] < 100);

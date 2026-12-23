@@ -9,7 +9,7 @@ import path from 'node:path';
 import test, { before } from 'node:test';
 import { eventually } from './fake-govee.js';
 import { DATA, start } from './run-server.js';
-import { isEncrypted, refusal } from '../server/guard.js';
+import { isEncrypted, isPublic, refusal } from '../server/guard.js';
 import { sendFile } from '../server/http.js';
 
 const JSON_TYPE = { 'content-type': 'application/json' };
@@ -36,6 +36,15 @@ test('names that can only mean this computer are fine, others are not', () => {
   assert.equal(ask('tree.example.org:443'), null);
   assert.equal(ask('b.example')[0], 403);
   delete process.env.TREE_NAMES;
+});
+
+test('before signing in one gets the program, and nothing else', () => {
+  // The start page is not public: the sign-in page stands in its place.
+  const shipped = fs.readdirSync('web', { withFileTypes: true }).filter(({ name }) => name !== 'index.html');
+  for (const entry of shipped) assert.ok(isPublic('/' + entry.name + (entry.isDirectory() ? '/x.js' : '')), `web/${entry.name}: may everybody have it? Then say so in server/guard.js`);
+  for (const file of ['/', '/index.html', '/sign-in', '/app', '/api/state', '/api/scan/state', '/own-clips/p-1.mp4', '/own-effects/1/snow.js', '/new-folder/film.mp4', '/x/app/main.js', '//app/main.js', '/App/main.js', '/settings.json', 'app/main.js', '']) {
+    assert.equal(isPublic(file), false, file);
+  }
 });
 
 test('another website can neither ask nor change anything', async () => {

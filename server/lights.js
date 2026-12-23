@@ -1,42 +1,71 @@
-/* What holds for every show: how bright the tree may be, and whether anything
- * may flash. Both are in settings.json. With several trees each has its own
- * brightness, those after the first in their tree.json; what may flash is one
- * answer for the whole home.
+/* What holds for every show: how bright a tree may be, and whether anything may
+ * flash. Each tree has its own brightness; what may flash is one answer for the
+ * whole home.
  */
 import { log } from '../common/log.js';
 
 const SAVE_AFTER_MS = 1000, GLIDE_S = 0.6;
 export const isBrightness = v => Number.isInteger(v) && v >= 5 && v <= 100;
 
-/** `home` is that of the first tree, for all others. */
-export function openLights(store, home = null) {
-  const file = home ? 'tree' : 'settings';
-  // Damaged settings stop every request, but not the tree.
-  const kept = (() => { try { return store.read(file); } catch (e) { return {}; } })();
-  let brightness = isBrightness(kept.brightness) ? kept.brightness : 100, flashing = kept.flashing !== false;
-  let glide = 0;
+/** Damaged settings stop every request, but not the tree. */
+function readKept(store, file) {
+  try {
+    return store.read(file);
+  } catch (e) {
+    return {};
+  }
+}
+/** Other things are in the same file, so it is read again. */
+function saveInto(store, file, change) {
+  try {
+    store.write(file, { ...store.read(file), ...change });
+  } catch (e) {
+    log(`${file}.json not saved:`, e.message);
+  }
+}
+
+/** Whether anything may flash in this home. It is kept in settings.json. */
+export function openFlashingRule(store) {
+  let allowed = readKept(store, 'settings').flashing !== false;
+  return {
+    allowed: () => allowed,
+    allow(next) {
+      allowed = next;
+      saveInto(store, 'settings', { flashing: allowed });
+    },
+  };
+}
+
+/** The brightness of one tree, kept in `file`; `mayFlash()` is the home's answer. */
+export function openLights(store, { file, mayFlash }) {
+  const kept = readKept(store, file).brightness;
+  let brightness = isBrightness(kept) ? kept : 100, glide_s = 0;
   const listeners = [];
 
   let unsaved = null;
   function save() {
-    clearTimeout(unsaved); unsaved = null;
-    // Read again: the password is in there too.
-    try { store.write(file, { ...store.read(file), brightness, ...(!home && { flashing }) }); } catch (e) { log(`${file}.json not saved:`, e.message); }
+    clearTimeout(unsaved);
+    unsaved = null;
+    saveInto(store, file, { brightness });
   }
   return {
     brightness: () => brightness,
-    flashing: () => (home ? home.flashing() : flashing),
+    flashing: mayFlash,
     /** For the players: 0..1, and how many seconds it takes to get there. */
-    forPlayers: () => ({ level: brightness / 100, over_s: glide }),
+    forPlayers: () => ({ level: brightness / 100, over_s: glide_s }),
     setBrightness(percent, over_s = GLIDE_S) {
       if (percent === brightness) return;
-      brightness = percent; glide = over_s;
+      brightness = percent;
+      glide_s = over_s;
       // A slider sends many of these a second: too many for a memory card.
       unsaved ??= setTimeout(save, SAVE_AFTER_MS);
       for (const tell of listeners) tell();
     },
-    setFlashing(allowed) { flashing = allowed; save(); },
-    onChange(tell) { listeners.push(tell); },
-    close() { if (unsaved) save(); },
+    onChange(tell) {
+      listeners.push(tell);
+    },
+    close() {
+      if (unsaved) save();
+    },
   };
 }

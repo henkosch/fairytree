@@ -2,7 +2,7 @@
  * suggestions and the tutorial. `top` is the tree the editor's parser made of the text.
  */
 import { javascriptLanguage } from '../../../vendor/codemirror/codemirror.js';
-import { ALL, CALLBACKS, GIVES, MATH, OPTIONAL, WORDS, needOf } from './lists.js';
+import { ALL, CALLBACKS, GIVES, LED, MATH, OPTIONAL, WORDS, needOf } from './lists.js';
 
 export const parse = text => javascriptLanguage.parser.parse(text).topNode;
 const children = node => { const out = []; for (let c = node?.firstChild; c; c = c.nextSibling) out.push(c); return out; };
@@ -69,6 +69,7 @@ function meaningOf(text, node) {
     const object = node.parent.firstChild;
     if (textOf(text, object) === 'Math') return is(MATH.includes(name) ? 'math' : 'other');
     if (NAMES.includes(object.name) && argumentAt(text, object) === 'settings') return name === 'string' ? is('word') : is('setting');
+    if (LED.includes(name) && NAMES.includes(object.name) && argumentAt(text, object) === 'place') return is('word');
     return is(['map', 'push', 'slice'].includes(name) ? 'word' : 'other');
   }
   // Where a setting gets its value.
@@ -93,7 +94,7 @@ export function callAt(text, top, pos) {
   return null;
 }
 // ------------------------------------------- what does not fit in the calls of helpers
-const FITS = { settings: ['settings', 'object'], function: ['function'], colour: ['colour', 'three'], point: ['point', 'three'], place: ['place', 'list'], picture: ['picture', 'list'], places: ['places', 'list'], list: ['list', 'three', 'places', 'picture'], number: ['number'] };
+const FITS = { settings: ['settings', 'object'], function: ['function'], colour: ['colour', 'three'], point: ['point', 'place', 'object'], place: ['point', 'place', 'object'], picture: ['picture', 'list'], places: ['places', 'list'], chance: ['object'], list: ['list', 'three', 'places', 'picture'], number: ['number'] };
 const parts = node => children(node).filter(n => !['(', ')', '[', ']', ',', 'LineComment', 'BlockComment'].includes(n.name));
 /** What an expression is for sure: 'number', 'colour', 'function' ..., or null if one would have to run it. */
 function kindOf(text, top, node, depth = 0) {

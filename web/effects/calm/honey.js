@@ -1,6 +1,4 @@
-import { TAU } from '../lib/math.js';
-import { paintBy, addTo } from '../lib/light.js';
-import { alive } from '../lib/time.js';
+import { TAU, addTo, alive, paintBy } from '../helpers.js';
 
 // Honey light rises through the tree in long, slow swells over cinnamon.
 const HONEY = { swell_s: 8, cinnamon: [120, 10, 0], honey: [255, 105, 10], cream: [255, 195, 115], seed: 855 };

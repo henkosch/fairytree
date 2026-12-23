@@ -11,7 +11,7 @@ import { atTempo } from '../web/shared/settings.js';
 import { drawer, useTree } from '../web/effects/draw.js';
 import livingRoom from '../web/trees/living_room.js';
 import { treeOf } from '../tools/measure.js';
-import { openFlashing } from '../server/flashing.js';
+import { openMarks } from '../server/flashing.js';
 
 useTree(livingRoom);
 const read = name => JSON.parse(fs.readFileSync(path.join(import.meta.dirname, name), 'utf8'));
@@ -121,7 +121,7 @@ test('on few LEDs more effects flash, and the server finds out which', async () 
 
   const files = {}, store = { read: name => structuredClone(files[name] ?? {}), write: (name, value) => { files[name] = structuredClone(value); } };
   const asked = []; let marks, forgotten = 0;
-  const open = () => openFlashing({ store, shows, book: { unmeasured() {}, forgetMeasured() { forgotten++; } }, onMarks: ids => { marks = [...ids]; }, flashes: async id => { asked.push(id); return id === 'frost'; } });
+  const open = () => openMarks({ store, shows, onNewTree() { forgotten++; }, onMarks: ids => { marks = [...ids]; }, flashes: async id => { asked.push(id); return id === 'frost'; } });
   await open().useTree(null);
   assert.deepEqual([asked, marks, forgotten], [[], [], 0], 'on our own tree all marks are known');
   const fifty = treeOf('1x50');

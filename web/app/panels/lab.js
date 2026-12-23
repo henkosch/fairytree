@@ -9,8 +9,8 @@
  * the lab keeps its work and says so; only its person decides what comes next.
  */
 import { BLOCKS } from '../../effects/blocks/index.js';
-import { fromRecipe } from '../../effects/lib/layers.js';
-import { LIMITS, MOODS, checkRecipe, compactRecipe, newLayer, settingsOf } from '../../effects/lib/recipe.js';
+import { fromRecipe } from '../../effects/recipes/layers.js';
+import { LIMITS, MOODS, checkRecipe, compactRecipe, newLayer, settingsOf } from '../../effects/recipes/recipe.js';
 import { PALETTES, recolour, coloursFor } from '../../effects/recipes/palettes.js';
 import { surprise } from '../../effects/recipes/surprise.js';
 import { find, shows } from '../../shared/catalogue.js';

@@ -4,9 +4,7 @@
  */
 import { BLOCKS } from '../blocks/index.js';
 import { canvasOf } from '../blocks/canvas.js';
-import { dimmed } from './dim.js';
-import { settle } from './light.js';
-import { clamp, smooth } from './math.js';
+import { clamp, dimmed, settle, smooth } from '../helpers.js';
 import { checkRecipe } from './recipe.js';
 
 /** 0 and 1 as they are, and what is brighter counts as 1. */
@@ -67,7 +65,7 @@ function prepare(recipe) {
   };
 }
 
-/** An effect (docs/architecture.md) that draws a recipe. A bad recipe is an
+/** An effect (docs/contracts/effects.md) that draws a recipe. A bad recipe is an
  * error here, at once, and never while drawing. Its only parameter is the
  * recipe itself, so the lab changes it while it plays; one that is no good
  * changes nothing. */
@@ -76,7 +74,10 @@ export function fromRecipe(input) {
   if (!own) throw new Error('not a good recipe: ' + problems.map(p => JSON.stringify(p)).join(' '));
   const painters = new WeakMap([[own, prepare(own)]]);
   function painterOf(recipe) {
-    if (!painters.has(recipe)) { const good = checkRecipe(recipe).recipe; painters.set(recipe, good ? prepare(good) : painters.get(own)); }
+    if (!painters.has(recipe)) {
+      const good = checkRecipe(recipe).recipe;
+      painters.set(recipe, good ? prepare(good) : painters.get(own));
+    }
     return painters.get(recipe);
   }
   return {

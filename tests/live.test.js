@@ -112,12 +112,12 @@ test('a trial is over after twelve hours, and what changed below comes as softly
   let time = 1000, start = 900, tell;
   const told = [], show = { get: () => ({ id: 'rings', fade_s: 15 }), start: () => start, onChange(f) { tell = f; } };
   const trial = trials({ show, lights: { flashing: () => true }, layout: () => ({ strings: [{ points: [[0, 0, 0], [0, 1, 1]] }] }), players: () => ({ setLive: x => told.push(x), addPictures() {} }), isMeasuring: () => false, gently() {}, clock: () => time });
-  const { body: { token } } = await trial.begin(), send = (from, count = 1) => trial.pictures(token, from, new Uint8Array(6 * count));
-  assert.equal(send(0).status, 200);
+  const { token } = await trial.begin(), send = (from, count = 1) => trial.pictures(token, from, new Uint8Array(6 * count));
+  assert.ok(send(0).due < 0);
   start = 950; tell();                       // the timetable goes on below
   time += 12 * 3600 + 1;
   await pause(700);
-  assert.deepEqual(send(1).body, { error: 'over', why: 'long' });
+  assert.throws(() => send(1), { status: 410, message: 'over', more: { why: 'long' } });
   assert.equal(told.at(-1).fade_s, 15);
   // Somebody switches the lights off while it still fades: it makes way, once.
   time += 5; trial.end('lights'); trial.end('lights');

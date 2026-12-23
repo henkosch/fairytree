@@ -11,7 +11,7 @@ import { openStore } from '../server/store.js';
 
 const ROOT = fs.mkdtempSync(path.join(os.tmpdir(), 'tree-own-')), opened = [];
 after(() => { opened.forEach(o => o.close()); fs.rmSync(ROOT, { recursive: true, force: true }); });
-const head = "import { geo } from 'magic-fairy-tree';\n", plain = (colour = '[90, 20, 0]') => `${head}export default { defaults: { lean: 1 }, colors: (t, p) => geo(p).map(() => ${colour}) };\n`;
+const head = "import { placesOf } from 'magic-fairy-tree';\n", plain = (colour = '[90, 20, 0]') => `${head}export default { defaults: { lean: 1 }, colors: (t, p) => placesOf(p).map(() => ${colour}) };\n`;
 const layout = { strings: [{ points: Array.from({ length: 30 }, (_, i) => [Math.cos(i), Math.sin(i), i / 3]) }] };
 let count = 0;
 /** A data folder with these files, and what watches it. */
@@ -51,7 +51,7 @@ test('a file or folder that cannot be read for a moment is not gone', { timeout:
 test('too large, two of one name, too much memory, an endless loop: each says what it is, and holds up nobody', { timeout: 60000 }, async () => {
   const a = begin({
     'large.js': plain() + '/'.repeat(300000), 'good.js': plain(), 'own-good.js': plain('[0, 90, 0]'),
-    'endless.js': `${head}export default { colors(t, p) { while (t > 1) t += 0; return geo(p).map(() => [90, 0, 0]); } };\n`,
+    'endless.js': `${head}export default { colors(t, p) { while (t > 1) t += 0; return placesOf(p).map(() => [90, 0, 0]); } };\n`,
     'hungry.js': `${head}const all = [];\nexport default { colors(t, p) { for (;;) all.push(new Array(1e5).fill(t)); } };\n`,
     'zebra.js': plain(),
   }, { patience_s: 6 });
@@ -65,7 +65,7 @@ test('too large, two of one name, too much memory, an endless loop: each says wh
 });
 
 test('slow is not endless, and a computer that was busy gets another chance', { timeout: 60000 }, async () => {
-  const slow = ms => `${head}export default { colors(t, p) { const from = performance.now(); while (performance.now() - from < ${ms}); return geo(p).map(() => [90, 20, 0]); } };\n`;
+  const slow = ms => `${head}export default { colors(t, p) { const from = performance.now(); while (performance.now() - from < ${ms}); return placesOf(p).map(() => [90, 20, 0]); } };\n`;
   const a = begin({ 'slowish.js': slow(3), 'slow.js': slow(40) }, { patience_s: 3, again: 1500 });
   await a.until('the slower one is refused for its time', () => /ms for a frame/.test(a.broken('slow.js')));
   await a.until('the other one takes its time', () => a.ids().includes('own-slowish'));

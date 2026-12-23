@@ -1,79 +1,101 @@
-import { TAU, rgb, turnBy } from '../lib/math.js';
-import { noise } from '../lib/random.js';
-import { geo, heightOf, wire } from '../lib/tree.js';
-import { settle } from '../lib/light.js';
-import { happenings } from '../lib/time.js';
+/* Northern lights: curtains fold round the tree, and their rays hang straight
+ * down in them.
+ */
+import { TAU, addTo, bell, decay, happenings, noise, placesOf, rgb, settle, shade, turnBy, wire } from '../helpers.js';
 
 export const AURORA = {
-  sky: [3, 3, 32], mint: [0, 136, 74], violet: [94, 0, 100], ice: [65, 84, 62],
-  bend_s: TAU / 0.63, fold_s: TAU / 0.8, mint_s: TAU / 0.93, violet_s: TAU / 0.68, silk_s: TAU / 1.6,
+  sky: [3, 3, 32],
+  low: [0, 136, 74],                  // the curtain that burns low
+  high: [94, 0, 100],                 // the one high up
+  rays: [65, 84, 62],
+  bend_s: TAU / 0.63, fold_s: TAU / 0.8, low_s: TAU / 0.93, high_s: TAU / 0.68, rays_s: TAU / 1.6,
 };
-export function aurora(t, p) {
-  const [b1, b2, m, v, s] = ['bend_s', 'fold_s', 'mint_s', 'violet_s', 'silk_s'].map(k => TAU * t / p[k]);
-  const { step } = wire(p);
-  return geo(p).map((_, i) => {
-    const a = TAU * (i * step) / 200;
-    const bend = 0.8 * Math.sin(3 * a + b1) + 0.42 * Math.cos(7 * a - b2);
-    const mint = (0.5 + 0.5 * Math.cos(4 * a - m + bend)) ** 3;
-    const violet = (0.5 + 0.5 * Math.sin(5 * a + v - 0.7 * bend)) ** 4;
-    const silk = (0.5 + 0.5 * Math.cos(13 * a + s + 2 * bend)) ** 6;
-    const edge = silk * mint;
-    return rgb(...[0, 1, 2].map(k => p.sky[k] + p.violet[k] * violet + p.mint[k] * mint + p.ice[k] * edge));
-  });
+const SURGING = {
+  ...AURORA,
+  rest: 0.25,                         // how bright they are between two surges
+  surge_s: 5, speed_leds: 6, seed: 131,
+};
+export default [
+  { id: 'aurora', mood: 'calm', defaults: AURORA, colors: alongTheWire },
+  { id: 'aurora_3d', mood: 'calm', defaults: AURORA, colors: roundTheTree },
+  { id: 'aurora_surging', mood: 'calm', defaults: SURGING, colors: surging },
+];
+
+/** Real curtains: they hang round the tree, one low, one high up. */
+export function roundTheTree(time, settings) {
+  const moved = movement(time, settings);
+  return placesOf(settings).map(place => coloured(settings, hung(place, moved)));
+}
+/** The first version: the same folds along the wire. */
+export function alongTheWire(time, settings) {
+  const moved = movement(time, settings), { step } = wire(settings);
+  return placesOf(settings).map((_, index) => coloured(settings, folds(TAU * (index * step) / 200, 0, moved)));
+}
+function coloured({ sky, low, high, rays }, light) {
+  const colour = [...sky];
+  addTo(colour, high, light.high);
+  addTo(colour, low, light.low);
+  addTo(colour, rays, light.rays * light.low);
+  return rgb(...colour);
 }
 
-// Northern lights as real curtains: they fold round the tree, rays hang
-// straight down, mint low and violet high.
-export function aurora3d(t, p) {
-  const [b1, b2, m, v, s] = ['bend_s', 'fold_s', 'mint_s', 'violet_s', 'silk_s'].map(k => TAU * t / p[k]);
-  return geo(p).map(L => {
-    const a = L[1], h = heightOf(L);
-    const bend = 0.8 * Math.sin(3 * a + b1 + 1.5 * h) + 0.42 * Math.cos(7 * a - b2 - h);
-    const mint = (0.5 + 0.5 * Math.cos(4 * a - m + bend)) ** 3 * (0.35 + 0.65 * Math.exp(-(((h - 0.4) / 0.3) ** 2)));
-    const violet = (0.5 + 0.5 * Math.sin(5 * a + v - 0.7 * bend)) ** 4 * (0.3 + 0.7 * h);
-    const silk = (0.5 + 0.5 * Math.cos(13 * a + s + 2 * bend)) ** 6;
-    return rgb(...[0, 1, 2].map(k => p.sky[k] + p.violet[k] * violet + p.mint[k] * mint + p.ice[k] * silk * mint));
-  });
+// --------------------------------------------------------------------------- the curtains
+/** How far each movement of the curtains has come, as angles. */
+function movement(time, settings) {
+  const angle = lasts => TAU * time / lasts;
+  return {
+    bend: angle(settings.bend_s), fold: angle(settings.fold_s),
+    low: angle(settings.low_s), high: angle(settings.high_s), rays: angle(settings.rays_s),
+  };
+}
+/** How bright each curtain is in a direction, 0 to 1. `shiver` moves the rays to and fro. */
+function folds(angle, height, moved, shiver = 0) {
+  const bend = 0.8 * Math.sin(3 * angle + moved.bend + 1.5 * height) + 0.42 * Math.cos(7 * angle - moved.fold - height);
+  return {
+    low: crests(Math.cos(4 * angle - moved.low + bend), 3),
+    high: crests(Math.sin(5 * angle + moved.high - 0.7 * bend), 4),
+    rays: crests(Math.cos(13 * angle + moved.rays + 2 * bend + shiver), 6),
+  };
+}
+/** A wave between -1 and 1 as light: the sharper, the narrower its crests and the wider the dark between them. */
+const crests = (wave, sharpness) => (0.5 + 0.5 * wave) ** sharpness;
+/** The folds at an LED, each curtain at its height. */
+function hung({ angle, height }, moved, shiver) {
+  const { low, high, rays } = folds(angle, height, moved, shiver);
+  return { low: low * (0.35 + 0.65 * bell(height - 0.4, 0.3 * Math.SQRT1_2)), high: high * (0.3 + 0.7 * height), rays };
 }
 
-// Northern lights that burn low and then flare: now and then a surge runs
-// sideways round the tree, the curtains blaze up behind its bright edge,
-// the rays shiver, and it all sinks back.
-const SURGING = { ...AURORA, surge_s: 5, speed_leds: 6, rest: 0.25, seed: 131 };
-function surging(t, p) {
-  const [b1, b2, m, v, s] = ['bend_s', 'fold_s', 'mint_s', 'violet_s', 'silk_s'].map(k => TAU * t / p[k]);
-  const surges = happenings(t, p.surge_s, p.seed, 7);
-  return settle(geo(p).map((L, i) => {
-    const [, a, x, y, z] = L, h = heightOf(L), round = Math.max(Math.hypot(x, y), 2);
-    const bend = 0.8 * Math.sin(3 * a + b1 + 1.5 * h) + 0.42 * Math.cos(7 * a - b2 - h);
-    const mint = (0.5 + 0.5 * Math.cos(4 * a - m + bend)) ** 3 * (0.35 + 0.65 * Math.exp(-(((h - 0.4) / 0.3) ** 2)));
-    const violet = (0.5 + 0.5 * Math.sin(5 * a + v - 0.7 * bend)) ** 4 * (0.3 + 0.7 * h);
-    let lift = p.rest, edge = 0, shiver = 0;
-    for (const u of surges) {
-      const age = t - u.at, fade = Math.exp(-age / 3.5) * u.size;
-      const e = Math.abs(turnBy(a, u.a)) * round + 0.4 * Math.abs(z - u.z) - p.speed_leds * age;
-      edge += fade * Math.exp(-0.5 * (e / 1.1) ** 2);
-      if (e < 0) { lift += 1.8 * fade * Math.exp(e / (3 * p.speed_leds)); shiver += fade * Math.exp(e / (2 * p.speed_leds)); }
-    }
-    const silk = (0.5 + 0.5 * Math.cos(13 * a + s + 2 * bend + 3 * shiver * Math.sin(9 * t))) ** 6;
-    const rays = silk * mint * (1 + 2 * shiver) * (0.6 + 0.8 * noise(p.seed * 1000 + i, 6 * t) * Math.min(1, shiver));
-    return [0, 1, 2].map(k => p.sky[k] * Math.min(1, 0.35 + 0.4 * lift) + (p.violet[k] * violet + p.mint[k] * mint + p.ice[k] * rays) * lift + [140, 255, 200][k] * edge * (0.4 + 0.6 * mint));
+// ------------------------------------------------------------------------ the surging ones
+const SURGE_LASTS_S = 7;
+const EDGE = [140, 255, 200];
+/** The curtains burn low. Now and then a surge runs sideways round the tree: they
+ * blaze up behind its bright edge, the rays shiver, and it all sinks back. */
+function surging(time, settings) {
+  const surges = happenings(time, settings.surge_s, settings.seed, SURGE_LASTS_S), moved = movement(time, settings);
+  return settle(placesOf(settings).map((place, index) => {
+    const { edge, lift, shiver } = surgeAt(place, surges, time, settings);
+    const light = hung(place, moved, 3 * shiver * Math.sin(9 * time));
+    const trembling = 0.6 + 0.8 * noise(settings.seed * 1000 + index, 6 * time) * Math.min(1, shiver);
+    const colour = shade(settings.sky, Math.min(1, 0.35 + 0.4 * lift));
+    addTo(colour, settings.high, light.high * lift);
+    addTo(colour, settings.low, light.low * lift);
+    addTo(colour, settings.rays, light.rays * light.low * (1 + 2 * shiver) * trembling * lift);
+    addTo(colour, EDGE, edge * (0.4 + 0.6 * light.low));
+    return colour;
   }));
 }
-
-export default [{
-  id: 'aurora',
-  mood: 'calm',
-  defaults: AURORA,
-  colors: aurora,
-}, {
-  id: 'aurora_3d',
-  mood: 'calm',
-  defaults: AURORA,
-  colors: aurora3d,
-}, {
-  id: 'aurora_surging',
-  mood: 'calm',
-  defaults: SURGING,
-  colors: surging,
-}];
+/** What the surges do to an LED: the bright `edge` of one that passes, how far they
+ * `lift` the curtains behind it, and how much the rays `shiver`. */
+function surgeAt(place, surges, time, { rest, speed_leds: speed }) {
+  const fromTrunk = Math.max(Math.hypot(place.x, place.y), 2);
+  let edge = 0, lift = rest, shiver = 0;
+  for (const surge of surges) {
+    const age = time - surge.at, strength = decay(age, 3.5) * surge.size;
+    const away = Math.abs(turnBy(place.angle, surge.angle)) * fromTrunk + 0.4 * Math.abs(place.z - surge.point.z);
+    const behind = speed * age - away;                    // below 0: it is not here yet
+    edge += strength * bell(behind, 1.1);
+    lift += 1.8 * strength * decay(behind, 3 * speed);
+    shiver += strength * decay(behind, 2 * speed);
+  }
+  return { edge, lift, shiver };
+}

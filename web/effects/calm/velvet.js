@@ -1,6 +1,4 @@
-import { TAU } from '../lib/math.js';
-import { paintBy, addTo } from '../lib/light.js';
-import { alive } from '../lib/time.js';
+import { TAU, addTo, alive, paintBy } from '../helpers.js';
 
 // A burgundy ribbon and a gold one wind slowly up the tree.
 const VELVET = { climb_s: 14, turns: 1.8, burgundy: [200, 0, 18], gold: [255, 125, 14], shade: [4, 0, 1], seed: 822 };

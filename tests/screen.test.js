@@ -14,7 +14,7 @@ test('every ready tree is a tree, not too large for a phone, and none is like an
   const seen = new Set();
   for (const id of Object.keys(READY)) {
     const { layout, fir } = readyTree(id);
-    assert.ok(count(layout) <= MOST_LEDS && standard(layout).flat().every(L => L.every(Number.isFinite)), id);
+    assert.ok(count(layout) <= MOST_LEDS && standard(layout).flat().every(L => Object.values(L).every(Number.isFinite)), id);
     assert.ok(KINDS.includes(fir), id);
     seen.add(JSON.stringify(layout));
     assert.deepEqual(asOwn(id), tidyOwn(asOwn(id)), id);
@@ -59,13 +59,13 @@ test('the perfect spiral is one: equal turns, equal steps, on an exact cone roun
   for (const [layout, turns, way] of [[readyTree('spiral').layout, 12, 1], [readyTree('own', { ...STARTER, strings: 1, leds: 100, turns: 5, from: 'top', clockwise: true, regular: true }).layout, 5, -1]]) {
     const [leds] = standard(layout), pitch = [], angles = [], step = [];
     for (let i = 1; i < leds.length; i++) {
-      const turned = round(leds[i][1], leds[i - 1][1]), climbed = leds[i][4] - leds[i - 1][4], out = r => Math.hypot(r[2], r[3]);
+      const turned = round(leds[i].angle, leds[i - 1].angle), climbed = leds[i].z - leds[i - 1].z, out = r => Math.hypot(r.x, r.y);
       angles.push(turned); pitch.push(climbed / turned);
       // Along the wire, not straight across the turn.
       step.push(Math.hypot((out(leds[i]) + out(leds[i - 1])) / 2 * turned, out(leds[i]) - out(leds[i - 1]), climbed));
     }
     assert.ok(Math.abs(angles.reduce((a, b) => a + b, 0) - way * 2 * Math.PI * turns) < 1e-3, 'whole turns');
-    near(pitch, 0.001); near(step, 0.002); near(leds.map(L => Math.hypot(L[2], L[3]) / (1 - 0.9 * L[0])), 0.001);
+    near(pitch, 0.001); near(step, 0.002); near(leds.map(L => Math.hypot(L.x, L.y) / (1 - 0.9 * L.height)), 0.001);
   }
   assert.deepEqual(readyTree('own', { ...STARTER, regular: true, seed: 5 }), readyTree('own', { ...STARTER, regular: true }), 'nothing left to chance');
 });

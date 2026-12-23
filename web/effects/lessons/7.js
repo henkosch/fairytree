@@ -1,4 +1,4 @@
-import { blank, geo, glow, noise, onSurface, settle } from 'magic-fairy-tree';
+import { blank, glow, noise, onSurface, placesOf, settle } from 'magic-fairy-tree';
 
 export default {
   title: { en: 'My Lantern', hu: 'A lámpásom' },
@@ -6,7 +6,7 @@ export default {
   colors(time, settings) {
     const picture = blank(settings, settings.night);
     const point = onSurface(settings.speed * time, 3 + 20 * noise(1, time / 4));
-    glow(picture, geo(settings), point, settings.size_leds, settings.lamp, 1);
+    glow(picture, placesOf(settings), point, settings.size_leds, settings.lamp, 1);
     return settle(picture);
   },
 };

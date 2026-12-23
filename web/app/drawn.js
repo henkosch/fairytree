@@ -36,7 +36,7 @@ function fir() {
 
 function draw(canvas, draws, t) {
   const g = canvas.getContext('2d'), tree = strings(), all = tree.flat();
-  const top = Math.max(1e-6, ...all.map(L => L[4])), wide = Math.max(1e-6, ...all.map(L => Math.hypot(L[2], L[3])));
+  const top = Math.max(1e-6, ...all.map(L => L.z)), wide = Math.max(1e-6, ...all.map(L => Math.hypot(L.x, L.y)));
   const k = Math.min(HIGH / top, 78 / wide), pictures = draws.map(one => one(t));
   // The wall behind catches the light of all of them.
   const sum = [0, 0, 0]; let n = 0;
@@ -49,7 +49,7 @@ function draw(canvas, draws, t) {
   g.globalCompositeOperation = 'lighter';
   pictures.forEach((leds, s) => leds.forEach((px, i) => {
     const m = Math.max(...px); if (m < 4) return;
-    const [, , x, y, z] = tree[s][i], behind = -LOOKS[1] * y + LOOKS[0] * x < -2;
+    const { x, y, z } = tree[s][i], behind = -LOOKS[1] * y + LOOKS[0] * x < -2;
     const seen = (m / 255) ** 0.45 * (behind ? 0.5 : 1), at = [W / 2 + k * (LOOKS[0] * y + LOOKS[1] * x), FOOT - k * z];
     for (const [size, by] of [[4.2 * seen, 0.3], [1.5, 0.9]]) {
       g.fillStyle = `rgba(${px.map(v => Math.round(v / m * 255)).join()},${(by * seen).toFixed(2)})`;

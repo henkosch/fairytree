@@ -63,7 +63,12 @@ export function fromPixelblaze(text, lengths) {
   const source = plain(text).trim();
   if (/^(function|\(|\w+\s*=>)/.test(source)) throw new Error('this Pixelblaze map is a program; only a list of places can be read');
   let list;
-  try { list = JSON.parse(source.replace(/^[ \t]*\/\/.*$/gm, '').replace(/,(\s*\])/g, '$1')); } catch { throw new Error('this is not a Pixelblaze map: a JSON list of [x, y, z] is needed'); }
+  try {
+    // Comments and a comma after the last one are usual there, but no JSON.
+    list = JSON.parse(source.replace(/^[ \t]*\/\/.*$/gm, '').replace(/,(\s*\])/g, '$1'));
+  } catch {
+    list = null;
+  }
   if (!Array.isArray(list)) throw new Error('this is not a Pixelblaze map: a JSON list of [x, y, z] is needed');
   list.forEach((P, i) => {
     if (!Array.isArray(P) || P.length !== 3 || !P.every(Number.isFinite)) throw new Error(`entry ${i + 1} is not the place of an LED, three numbers [x, y, z]: ${shorten(JSON.stringify(P) ?? '')}`);

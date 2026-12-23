@@ -1,7 +1,6 @@
 /* Places for lights that stay where they are: some LEDs evenly all over the tree. */
-import { dist2 } from '../lib/math.js';
-import { Random } from '../lib/random.js';
-import { allLeds, onNewTree } from '../lib/tree.js';
+import { Random, allLeds, onNewTree } from '../helpers.js';
+import { squareDistance } from '../lib/math.js';
 
 const places = new Map();                      // seed and number -> LEDs evenly all over the tree
 onNewTree(() => places.clear());
@@ -16,7 +15,7 @@ export function spread(seed, count) {
     list.push(last);
     let most = -1;
     allLeds.forEach((L, i) => {
-      away[i] = Math.min(away[i], dist2(L, last));
+      away[i] = Math.min(away[i], squareDistance(L, last));
       const v = away[i] * r.uniform(0.7, 1);
       if (v > most) { most = v; next = i; }
     });

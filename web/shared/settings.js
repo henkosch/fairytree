@@ -1,7 +1,8 @@
 /* An effect's settings: what range makes sense, what was changed, and the
  * tempo, which most effects spread over many of their numbers.
  */
-import { LIMITS, checkRecipe, cleanName } from '../effects/lib/recipe.js';
+import { LIMITS, checkRecipe, cleanName } from '../effects/recipes/recipe.js';
+import { renamed } from '../effects/former-names.js';
 import { packRecipe, unpackRecipe } from './recipes.js';
 
 export const isColour = v => Array.isArray(v) && v.length === 3 && v.every(Number.isFinite);
@@ -32,7 +33,7 @@ export function limits(key, own) {
  * same there is left out. */
 export function tidy(params, defaults, own = defaults) {
   const out = {};
-  for (const [key, v] of Object.entries(params || {})) {
+  for (const [key, v] of Object.entries(renamed(params, defaults))) {
     const own = Object.hasOwn(defaults, key) ? defaults[key] : undefined;
     if (key === 'recipe' && own) { const { recipe } = checkRecipe(v); if (recipe) out.recipe = recipe; }
     else if (isColour(own) && isColour(v)) out[key] = v.map(c => clamp(Math.round(c), 0, 255));
@@ -77,7 +78,7 @@ const unhex = h => [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16));
 export const toHex = c => '#' + hex(c);
 export const fromHex = h => unhex(h.replace('#', ''));
 
-/** A show as the end of an address: show=aurora_3d&mint=00ff88&fold_s=4.2, and
+/** A show as the end of an address: show=aurora_3d&low=00ff88&fold_s=4.2, and
  * with a name if it is a profile, which nobody else has. */
 export const toLink = (id, params, name) => new URLSearchParams({ show: id, ...(name && { name }), ...Object.fromEntries(Object.entries(params).map(([k, v]) => [k, k === 'recipe' ? packRecipe(v) : isColour(v) ? hex(v) : round(v)])) }).toString();
 /** The program in an address (panels/code/links.js), still packed, or null. */
@@ -88,5 +89,5 @@ export function fromLink(hash) {
   if (!id) return null;
   const params = {};
   for (const [k, v] of said) if (k !== 'show' && k !== 'name') params[k] = k === 'recipe' ? { number: unpackRecipe(v) } : /^[0-9a-f]{6}$/i.test(v) ? { colour: unhex(v), number: Number(v) } : { number: parseFloat(v) };
-  return { id, name: cleanName(said.get('name')).slice(0, LIMITS.name) || undefined, for: defaults => tidy(Object.fromEntries(Object.entries(params).map(([k, v]) => [k, isColour(defaults[k]) ? v.colour : v.number])), defaults) };
+  return { id, name: cleanName(said.get('name')).slice(0, LIMITS.name) || undefined, for: defaults => tidy(Object.fromEntries(Object.entries(renamed(params, defaults)).map(([k, v]) => [k, isColour(defaults[k]) ? v.colour : v.number])), defaults) };
 }

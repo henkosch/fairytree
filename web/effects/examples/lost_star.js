@@ -1,4 +1,7 @@
-import { Random, TAU, ZTOP, addTo, alive, blank, bulbId, dist3, geo, glints, glow, h01, lerp3, onSurface, rise, settle } from 'magic-fairy-tree';
+import {
+  Random, TAU, ZTOP, addTo, alive, blank, bulbId, chanceOf, distance, glints, glow, mix, onSurface, onTrunk, placesOf,
+  rise, settle,
+} from 'magic-fairy-tree';
 
 // A story in three parts: a star falls from the top, lies in the branches
 // and waits, and the tree lifts it up again.
@@ -18,8 +21,11 @@ export default {
   mood: 'calm',
   defaults: { night: [0, 3, 26], star: [255, 200, 90], halo: [30, 190, 90], seed: 5 },
   colors(time, settings) {
-    const places = geo(settings), picture = blank(settings, settings.night), round = Math.floor(time / ALL_S), age = time - round * ALL_S;
-    places.forEach((place, index) => { const life = alive(time, settings, bulbId(settings, index), 0.7); picture[index] = picture[index].map(value => value * life); });
+    const places = placesOf(settings), picture = blank(settings, settings.night), round = Math.floor(time / ALL_S), age = time - round * ALL_S;
+    places.forEach((place, index) => {
+      const life = alive(time, settings, bulbId(settings, index), 0.7);
+      picture[index] = picture[index].map(value => value * life);
+    });
     const at = where(round, age, settings), found = age - FALL_S - WAIT_S - LIFT_S;  // below 0: it is still on its way
     // The branches around it glow green while they carry it.
     const carried = rise(age, FALL_S + 2, FALL_S + WAIT_S) * (1 - rise(age, ALL_S - SHINE_S, ALL_S - SHINE_S + 2));
@@ -28,11 +34,11 @@ export default {
     for (let grain = Math.ceil((age - 2.5) / 0.08); grain * 0.08 < age; grain++) {
       if (grain < 0) continue;
       const left = 1 - (age - grain * 0.08) / 2.5;
-      glow(picture, places, where(round, grain * 0.08, settings), 0.75, lerp3(settings.halo, settings.star, left), 0.3 * left ** 2 * h01(97 * round + grain));
+      glow(picture, places, where(round, grain * 0.08, settings), 0.75, mix(settings.halo, settings.star, left), 0.3 * left ** 2 * chanceOf(97 * round + grain));
     }
     // Home again, its light runs down the whole tree and sinks back.
     if (found > 0) places.forEach((place, index) => {
-      const behind = 7 * found - dist3(place, [0, 0, ZTOP]);
+      const behind = 7 * found - distance(place, onTrunk(ZTOP));
       const light = rise(behind, 0, 4) * (1 - rise(found, 3, SHINE_S));
       addTo(picture[index], settings.star, light * (0.12 + glints(time, bulbId(settings, index) + settings.seed, 1.8, 0.5, 0.12, 0.4)));
     });

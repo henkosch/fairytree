@@ -16,7 +16,7 @@ test('a show stays the same object as long as it is the same version', () => {
 
 test('the files it shares are read too, each after those it needs, and its code goes nowhere but into the box', async t => {
   const files = {
-    'snow.js': "import { geo } from 'magic-fairy-tree';\nimport { a } from \"./_a.js\";\nimport './_b.js';\nexport default {};",
+    'snow.js': "import { placesOf } from 'magic-fairy-tree';\nimport { a } from \"./_a.js\";\nimport './_b.js';\nexport default {};",
     '_a.js': "export { a } from './_b.js';", '_b.js': "import { c } from './_c.js';\nexport const a = c;", '_c.js': 'export const c = 1;',
   };
   const asked = [], opened = [];

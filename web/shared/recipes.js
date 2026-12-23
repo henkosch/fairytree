@@ -5,8 +5,8 @@
  * the lab can play what is not saved yet. The rules for changing the own ones
  * are the same on the server and in the browser of the online demo.
  */
-import { fromRecipe } from '../effects/lib/layers.js';
-import { MOODS, checkRecipe, compactRecipe } from '../effects/lib/recipe.js';
+import { fromRecipe } from '../effects/recipes/layers.js';
+import { MOODS, checkRecipe, compactRecipe } from '../effects/recipes/recipe.js';
 import { FLASHING, RECIPES } from '../effects/recipes/index.js';
 
 /** The id under which a recipe plays that has none of its own yet. */

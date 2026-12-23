@@ -50,7 +50,7 @@ function counter() {
  * picture's number. It tells about the last second: how many `flashes`, the
  * `rise` of the whole tree, and a `score` of both: from 1 on it flashes. */
 export function flashWatcher(places) {
-  const parts = places.map(string => string.map(([height, angle]) => [Math.min(2, Math.floor(height * 3)), 3 + Math.floor(4 * angle / (2 * Math.PI)) % 4]));
+  const parts = places.map(string => string.map(({ height, angle }) => [Math.min(2, Math.floor(height * 3)), 3 + Math.floor(4 * angle / (2 * Math.PI)) % 4]));
   // For each of the seven parts its brightness, then for each its red.
   const PARTS = 7, size = Array(PARTS).fill(0), counters = Array.from({ length: 2 * PARTS }, counter);
   for (const p of parts.flat(2)) size[p]++;

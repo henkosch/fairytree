@@ -50,8 +50,10 @@ lights
 | where the LEDs are, sample trees | `web/trees/` | [layout.md](contracts/layout.md) |
 | another kind of lights | `drivers/` | [driver.md](contracts/driver.md), guide: [drivers.md](drivers.md) |
 | pace, fades, lights that are gone | `player/player.js`, `player/mixer.js`, `server/keeper.js` | [player.md](contracts/player.md) |
-| what is on: by hand, timetable, taking turns, several trees | `server/program.js`, `server/timetable.js`, `server/tree.js` | [player.md](contracts/player.md) |
-| a request, the state | `server.js`, `server/http.js`, `web/app/connection.js` | [http.md](contracts/http.md) |
+| what somebody chooses, and what comes after it by itself | `server/choosing.js`, `server/program.js`, `server/timetable.js` | [player.md](contracts/player.md) |
+| several trees, and what they share | `server/home.js`, `server/own-shows.js`, `server/in-step.js`; one tree: `server/tree.js` | [player.md](contracts/player.md#several-trees) |
+| a request, the state | `server/api.js`, `server/http.js`, `web/app/connection.js` | [http.md](contracts/http.md) |
+| who may ask, and what is public without a password | `server/guard.js`, `server/requests.js`, `server/sign-in.js` | [security.md](security.md) |
 | what is kept | `server/store.js` | [data.md](contracts/data.md) |
 | the page, a panel | `web/app/`, `web/app/panels/` | [page.md](contracts/page.md) |
 | the effect editor and its closed box | `web/app/panels/code/`, `web/app/sandbox/` | [code.md](contracts/code.md) |

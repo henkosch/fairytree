@@ -10,15 +10,24 @@ import path from 'node:path';
 const MB = 1e6;
 /** The videos of a scan come in pieces no larger than this (server/scan.js). */
 export const PIECE = 16 * MB;
-/** The largest body in bytes. Videos are large, and pictures for the tree are a second of 5000 LEDs at most;
- * everything else is small JSON. */
+/** The largest body in bytes. Videos are large, and pictures for the tree are a second of 5000 LEDs
+ * at most; everything else is small JSON. */
 const LARGEST = { '/api/clip': 50 * MB, '/api/scan/upload': PIECE, '/api/live/pictures': 0.45 * MB };
 const LARGEST_OTHER = 0.1 * MB;
 const NOT_JSON = new Set([...Object.keys(LARGEST), '/sign-in']);
 
 export const HEADERS = {
   // Everything the page uses comes from here, and no script is written into it.
-  'Content-Security-Policy': "default-src 'self'; script-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'",
+  'Content-Security-Policy': [
+    "default-src 'self'",
+    "script-src 'self'",
+    "img-src 'self' data: blob:",
+    "media-src 'self' blob:",
+    "object-src 'none'",
+    "base-uri 'none'",
+    "form-action 'self'",
+    "frame-ancestors 'self'",
+  ].join('; '),
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'same-origin',
   'Cross-Origin-Resource-Policy': 'same-origin',
@@ -32,15 +41,31 @@ export const SANDBOX = '/app/sandbox/frame.html';
 const [, sandboxed] = /http-equiv="Content-Security-Policy" content="([^"]+)"/.exec(fs.readFileSync(path.join(import.meta.dirname, '..', 'web', SANDBOX), 'utf8'));
 export const SANDBOX_POLICY = `${sandboxed}; frame-ancestors 'self'; sandbox allow-scripts`;
 
+/** What everybody may load before signing in: the program itself, as it is shipped
+ * in web/. It is a list on purpose. Whatever is new asks for the password until
+ * somebody adds it here, and nothing personal ever belongs here. */
+const PUBLIC_FOLDERS = ['app', 'clips', 'effects', 'locales', 'shared', 'trees', 'vendor'];
+const PUBLIC_FILES = ['icon.png', 'icon.svg', 'preview.jpg', 'sign-in.css', 'touch-icon.png'];
+/** `address`: the path of the request, from the first slash on. */
+export function isPublic(address) {
+  const [, first, ...rest] = address.split('/');
+  return rest.length > 0 ? PUBLIC_FOLDERS.includes(first) : PUBLIC_FILES.includes(first);
+}
+
 const own = os.hostname().toLowerCase();
 /** A page elsewhere can point its own name at our address and then read our
  * answers ("DNS rebinding"). Names that nobody on the internet can own are safe:
  * addresses, names without a dot, and the endings kept for home networks. */
-const isOurs = name => net.isIP(name.replace(/^\[|\]$/g, '')) !== 0 || !name.includes('.') || /\.(local|localhost|lan|internal|home\.arpa)$/.test(name) || name === own;
+function isOurs(name) {
+  const isAddress = net.isIP(name.replace(/^\[|\]$/g, '')) !== 0;
+  return isAddress || !name.includes('.') || /\.(local|localhost|lan|internal|home\.arpa)$/.test(name) || name === own;
+}
+const parse = address => (URL.canParse(address) ? new URL(address) : null);
 
-function parse(address) { try { return new URL(address); } catch (e) { return null; } }
-
-const knownNames = names => [...(Array.isArray(names) ? names : []), ...(process.env.TREE_NAMES || '').split(',')].map(name => String(name).trim().toLowerCase()).filter(Boolean);
+function knownNames(names) {
+  const all = [...(Array.isArray(names) ? names : []), ...(process.env.TREE_NAMES || '').split(',')];
+  return all.map(name => String(name).trim().toLowerCase()).filter(Boolean);
+}
 
 /** Whether the browser asked over https, through the owner's reverse proxy: the
  * proxy says so, and one of its names was asked for. The proxy may ask us under another name. */
@@ -53,23 +78,28 @@ export function isEncrypted({ headers }, names) {
 /** Why a request is refused, as [status, reason], or null if it is fine. `names`
  * are the owner's own names for the tree, for example behind a reverse proxy.
  * TREE_NAMES has more of them, for Docker, where the settings are out of reach. */
-export function refusal(req, path, names = []) {
+export function refusal(req, address, names = []) {
   const known = knownNames(names);
   const { host = '', origin } = req.headers;
   const here = /^[\w.:[\]-]+$/.test(host) && parse('http://' + host);
   if (!here) return [400, 'no proper host name'];
   const name = here.hostname.replace(/\.$/, '');
-  if (!isOurs(name) && !known.includes(name)) return [403, `the name ${name} is not known here; if it is yours, add it to "names" in data/settings.json, or to TREE_NAMES`];
+  if (!isOurs(name) && !known.includes(name)) {
+    const advice = 'if it is yours, add it to "names" in data/settings.json, or to TREE_NAMES';
+    return [403, `the name ${name} is not known here; ${advice}`];
+  }
   if (origin !== undefined) {
     // A proxy may ask us under another name than the browser asked it.
     const from = parse(origin);
-    if (!from || (from.host !== here.host && !known.includes(from.hostname))) return [403, 'asked from another website'];
+    const isOurPage = from && (from.host === here.host || known.includes(from.hostname));
+    if (!isOurPage) return [403, 'asked from another website'];
   }
   if (req.method !== 'GET' && req.method !== 'POST') return [405, 'method'];
 
   if (req.headers['transfer-encoding']) return [411, 'the length is missing'];
   const length = Number(req.headers['content-length'] || 0);
-  if (length > (LARGEST[path] ?? LARGEST_OTHER)) return [413, 'too large'];
-  if (req.method === 'POST' && length && !NOT_JSON.has(path) && !/^application\/json\b/i.test(req.headers['content-type'] || '')) return [415, 'send JSON'];
+  if (length > (LARGEST[address] ?? LARGEST_OTHER)) return [413, 'too large'];
+  const needsJson = req.method === 'POST' && length > 0 && !NOT_JSON.has(address);
+  if (needsJson && !/^application\/json\b/i.test(req.headers['content-type'] || '')) return [415, 'send JSON'];
   return null;
 }
