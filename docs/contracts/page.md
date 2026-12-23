@@ -25,7 +25,7 @@ The page never calls `fetch` for its data. `web/app/data/connection.js` returns 
 
 `can.tree` follows the state: with simulated strings only, there is no real tree, and what plays on the screen is all there is. When the server answers 401, a password was set, and the page loads again, so its sign-in page appears.
 
-If nothing may flash, the browser form holds back what is not known to be harmless by the same rule as the server (`web/shared/held-back.js`, `web/shared/own-checks.js`). It has no lookout: what flashes only after the time that is measured is seen there, as on the page's screen when it plays "only here".
+If nothing may flash, the browser form holds back what is not known to be harmless by the same rule as the server (`web/shared/held-back.js`, `web/shared/own-checks.js`). It has no lookout: what flashes only after the time that is measured is seen there, as on the page's screen when it plays "Only on the screen".
 
 The browser form is used on GitHub Pages, with `?demo`, and when nobody answers `GET api/state`. All addresses are relative, so the page works under any sub-address.
 
@@ -68,7 +68,7 @@ A file in `web/app/panels/` that exports `title` (a text key) and `open(box, { c
 |---|---|
 | **`show`** | **what plays** |
 | `show.now()` | `{ id, effect, base, params, name }`: `base` is what a profile changes of the effect, `params` what was tuned on top |
-| `show.play(id, params)`, `show.change(params)` | on the screen, and on the real tree unless the person chose "only here". When nothing may flash, what is not known yet is measured first: `play` resolves to false if it may not be played, and after such a `change` the picture goes back to the last one that may |
+| `show.play(id, params)`, `show.change(params)` | on the screen, and on the real tree unless the person chose "Only on the screen". When nothing may flash, what is not known yet is measured first: `play` resolves to false if it may not be played, and after such a `change` the picture goes back to the last one that may |
 | `show.become(id)` | it goes on as the profile or recipe that it was just saved as |
 | `show.watch(tell)` | `tell(show, why)` when something else starts; `why` is `flashing` when a change was taken back for that. Returns a function that ends it |
 | **`own`** | **one's own effects, however they were made** (`web/app/own/effects.js`) |
@@ -128,12 +128,12 @@ A sample tree is something to look at, and something a real tree can be made of.
 | Kept | by the server, for everybody | in the browser (`samples` and `screen` in `web/app/data/storage.js`); eleven come with the program |
 | Lights | strings and a map | made up, at most 1000 LEDs |
 | How it looks | `look.json`, set in the look panel | part of the sample |
-| What is chosen | plays on the lights | plays only here |
+| What is chosen | plays on the lights | plays only on the screen |
 
 - **The look** (`web/trees/look.js`): kind of fir, baubles, on a table, height, width. It is for the picture. Only the width says something about the LEDs: `widened()` moves the places of a layout that is `guessed` in or out, when it is read (`layoutFor`), never those of a measured one, and never up or down. The stored layout is as wide as usual. What nobody said is left out, and then the page goes by what this browser chose before trees had a look; the first change sends that along.
 - **`copyOf(treeChoice)`** in `web/shared/tree-choice.js` is what a real tree gets from a sample: `{ look, layout }`, the layout guessed and with `wound`, so the setup begins with these answers. Used by the server for a tree that begins (`become`, `addTree`), by the setup, and by the look panel, which takes only the look. Until there are strings the tree plays on the sample's LEDs, simulated. The other way, `page.picture.sample()` makes a sample of the tree in the picture. Of a measured one it does not get the map: a sample is made of numbers.
 - `web/shared/tree-choice.js` is which tree the picture shows: `{ tree, id, name, own, fir, baubles, table }`, `tree` being an id of `READY` in `web/trees/ready.js`, `own`, or null for the page's own; `id` belongs to one's own samples (`web/app/own/samples.js`, at most 20). Everything from outside goes through `tidyTreeChoice`. In a link: `&tree=slim`, or the settings of one made by hand with its name (`&tree=2x200-8-46-150-1-tcsr&called=Hall`), `&fir=none`, `&baubles=0`, `&table=1`; so no effect may have a setting of these names. Of a real tree only the kind of fir goes along.
-- `showTree()` in `web/app/main.js` is the only way to change it; `web/app/shell/picture.js` keeps it. While it is not the page's own tree nothing is sent to real lights, just as with "Only here", and what is not known to flash is measured on the tree that is shown. Choosing a real tree, and the panels that export `ownTree` (setup, scan and look), bring the own one back. A tool that has borrowed the screen begins anew on another tree.
+- `showTree()` in `web/app/main.js` is the only way to change it; `web/app/shell/picture.js` keeps it. While it is not the page's own tree nothing is sent to real lights, just as with "Only on the screen", and what is not known to flash is measured on the tree that is shown. Choosing a real tree, and the panels that export `ownTree` (setup, scan and look), bring the own one back. A tool that has borrowed the screen begins anew on another tree.
 - `refresh()` in `picture.js` keeps the own tree up to date: when `drawn` in the state is another one the layout is asked for again, and another look goes up at once, on every screen at home. `page.picture.tryLook(look)` shows one before it is kept.
 - `view.setLayout(layout, { kind, baubles, high, base })`: which kind of fir (`FIRS` in `web/app/tree3d/kinds.js`, or `none`), how high it is and how far above the floor. By itself it is the Nordmann fir, and what it draws must not change by accident. A tree less than 1.2 m high is grown as a large one and then made smaller, needles, pot and all (`size.js`).
 

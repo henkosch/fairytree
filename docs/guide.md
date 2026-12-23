@@ -13,7 +13,7 @@ This guide explains what the page can do. How to install the program is in [Inst
 Open the page in the browser of any phone or computer on the same network, at `http://ADDRESS:8765`. `ADDRESS` is the address of the computer that runs the program; the program prints it when it starts.
 
 - **The tree in 3D** shows what the real tree is playing. Drag to turn it, use the wheel or two fingers to zoom. On a wide screen it stands at the left. On a phone it is at the top and scrolls away with the list of effects; then only a narrow bar with the name of what plays stays. **Hide the 3D picture** puts it away, and the button **3D picture** that stays in its place brings it back. The page remembers that. The real tree plays on.
-- **‹ and ›** beside the name of what plays: back to what was on before, and forward again. An effect you were working on counts as one step, however much you changed. After the last one, **›** goes on to the next card. Going back also shows on the real tree, unless **Only here** is on.
+- **‹ and ›** beside the name of what plays: back to what was on before, and forward again. An effect you were working on counts as one step, however much you changed. After the last one, **›** goes on to the next card. Going back also shows on the real tree, unless **Only on the screen** is chosen.
 - **Buttons on the picture:** pause, full screen, **Sample trees**, **Record a video** and **Hide the 3D picture**; **Share** is below the picture. On a phone pause and full screen are on the picture, and **…** opens the others. Pause only stops the tree on the screen, not the real one.
 - **On and Brightness** apply to the whole tree. Changes fade softly.
 - **Filters:** All, Calm, Party, Night and Favourites (the star). Each card says which one it belongs to.
@@ -42,8 +42,8 @@ Tap a card. The tree fades to the new effect in about a second.
 
 Once real lights are set up, a switch appears:
 
-- **On the tree too:** the effect you choose also starts on the real tree.
-- **Only here:** the effect is shown on the screen only, the real tree does not change. This way you can look around without disturbing anybody.
+- **On the real tree:** the effect you choose also starts on the real tree.
+- **Only on the screen:** the real tree does not change. This way you can look around without disturbing anybody.
 
 ## Colours and tempo
 
@@ -70,7 +70,7 @@ Open the samples with **Sample trees** on the picture (on a phone under **…**)
 
 A shared link takes the sample along with its name, so the other person sees the same tree.
 
-With real lights, while a sample is on the screen, what you choose plays **only here**. The page says so, and a button takes you back to your own tree.
+With real lights, while a sample is on the screen, what you choose plays **only on the screen**. The page says so, and a button takes you back to your own tree.
 
 ## My effects
 

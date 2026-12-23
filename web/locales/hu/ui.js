@@ -36,8 +36,8 @@ export default {
   close: 'Bezárás',
 
   where: 'Hol induljon el',
-  together: 'A fán is',
-  only_here: 'Csak itt',
+  together: 'Valódi fán',
+  only_here: 'Csak a képernyőn',
 
   tune: 'Színek és tempó',
   share: 'Megosztás',

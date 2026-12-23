@@ -14,6 +14,7 @@ What is new for those who use it. The newest version is on top.
 - Home Assistant: every tree appears there by itself as a light with its effects, with its groups and its timetable, by way of an MQTT broker. Other programs can use the same topics. It is off until you switch it on under **Settings → Home Assistant**. Tried with a pretended broker and by the documentation, not with a real Home Assistant yet: [how to set it up](docs/home-assistant.md).
 - On an iPhone, in the app of Home Assistant, the page leaves no empty strips at the top and at the bottom any more.
 - The buttons on the picture say in words what they do. On a phone only pause and full screen stay there, the others are in a menu behind “…”. A hidden picture comes back with a button that says so. In full screen a phone shows the tree again.
+- The switch below the picture says it plainly: *On the real tree* or *Only on the screen*.
 
 ## 1.0.0 (22 December 2026)
 

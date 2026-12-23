@@ -13,7 +13,7 @@ Ez az útmutató a kezelőfelület funkcióit mutatja be. A program telepítés�
 A felület bármelyik, ugyanazon a hálózaton lévő telefonról vagy számítógépről megnyitható a böngészőben, a `http://CÍM:8765` címen. A `CÍM` annak a gépnek a címe, amelyen a program fut; indításkor a program ki is írja.
 
 - **3D-s fa.** Azt mutatja, ami a valódi fán megy. Húzással forgatható, görgővel vagy két ujjal nagyítható. Széles képernyőn bal oldalt áll. Telefonon az oldal tetején van, és az effektek listájával együtt kigördül; ilyenkor csak egy keskeny sáv marad a futó effekt nevével. A **3D kép elrejtése** eltünteti, a helyén maradó **3D kép** gomb pedig visszahozza. Az oldal ezt megjegyzi. A valódi fára nincs hatással.
-- **‹ és ›** a futó effekt neve mellett: vissza az előző effekthez, illetve előre. Amin éppen dolgozol, az egy lépésnek számít, akármennyit változtatsz rajta. Az utolsó után a **›** a következő kártyára lép. A visszalépés a valódi fán is látszik, kivéve, ha a **Csak itt** van bekapcsolva.
+- **‹ és ›** a futó effekt neve mellett: vissza az előző effekthez, illetve előre. Amin éppen dolgozol, az egy lépésnek számít, akármennyit változtatsz rajta. Az utolsó után a **›** a következő kártyára lép. A visszalépés a valódi fán is látszik, kivéve, ha a **Csak a képernyőn** van kiválasztva.
 - **Gombok a képen:** szünet, teljes képernyő, **Mintafák**, **Videó készítése** és **3D kép elrejtése**; a **Megosztás** a kép alatt van. Telefonon a képen a szünet és a teljes képernyő látszik, a többit a **…** gomb nyitja meg. A szünet csak a képernyőn látható fát állítja meg, a valódit nem.
 - **Be és Fényerő:** az egész fára vonatkozik. A változás lágy átmenettel történik.
 - **Szűrők:** Mind, Nyugis, Bulis, Éjszakai és Kedvencek (a csillag). A kártyán is látszik, melyik effekt melyik csoportba tartozik.
@@ -42,8 +42,8 @@ Koppints egy kártyára. A fa körülbelül egy másodperc alatt átúszik az ú
 
 Ha be van állítva valódi fényfüzér, egy kapcsoló is megjelenik:
 
-- **A fán is:** a választott effekt a valódi fán is elindul.
-- **Csak itt:** az effekt csak a képernyőn látszik, a valódi fa nem változik. Így nézelődés közben másokat sem zavarsz.
+- **Valódi fán:** a választott effekt a valódi fán is elindul.
+- **Csak a képernyőn:** az effekt csak itt látszik, a valódi fa nem változik. Így nézelődés közben másokat sem zavarsz.
 
 ## Színek és tempó
 
@@ -70,7 +70,7 @@ A mintafák a képen lévő **Mintafák** gombbal (telefonon a **…** alatt) va
 
 A megosztott link a mintafát is tartalmazza a nevével együtt, így a címzett ugyanazt a fát látja.
 
-Beállított füzérek mellett, amíg mintafa van a képernyőn, a választott effekt **csak itt** indul el. Ezt az oldal jelzi, és egy gombbal visszatérhetsz a saját fádhoz.
+Beállított füzérek mellett, amíg mintafa van a képernyőn, a választott effekt **csak a képernyőn** indul el. Ezt az oldal jelzi, és egy gombbal visszatérhetsz a saját fádhoz.
 
 ## Saját effektjeim
 

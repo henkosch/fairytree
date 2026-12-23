@@ -347,6 +347,7 @@ h1 {
 }
 .switch {
   display: flex;
+  flex: none;
   background: var(--bg);
   border: 1px solid var(--line);
   border-radius: 22px;
@@ -377,6 +378,18 @@ h1 {
 }
 .switch:not([hidden]) ~ .wide {
   padding: 0 11px;
+}
+@media (max-width: 859px), (max-height: 500px) {
+  .bar .worded span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .bar .worded {
+    padding: 0 11px;
+  }
 }
 
 .controls [aria-expanded='true'] {

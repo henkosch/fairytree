@@ -36,8 +36,8 @@ export default {
   close: 'Close',
 
   where: 'Where to play',
-  together: 'On the tree too',
-  only_here: 'Only here',
+  together: 'On the real tree',
+  only_here: 'Only on the screen',
 
   tune: 'Colours and tempo',
   share: 'Share',
