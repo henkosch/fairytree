@@ -5,7 +5,7 @@ on:
   push:
     tags: ['v*']
     branches: [main]
-    paths: [tools/install.js, tools/windows-start.wsf, tests/install-for-real.js, tests/help/wait.js, .github/workflows/install.yml]
+    paths: [tools/install.js, tools/lib/services.js, tools/windows-start.wsf, tests/install-for-real.js, tests/help/wait.js, .github/workflows/install.yml]
 permissions:
   contents: read
 jobs:

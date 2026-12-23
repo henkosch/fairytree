@@ -25,11 +25,11 @@ test('every ready tree is a tree, not too large for a phone, and none is like an
   const seen = new Set();
   for (const id of Object.keys(READY)) {
     const { layout, fir } = readyTree(id);
+    assert.ok(count(layout) <= MOST_LEDS, id);
     assert.ok(
-      count(layout) <= MOST_LEDS &&
-        standard(layout)
-          .flat()
-          .every(L => Object.values(L).every(Number.isFinite)),
+      standard(layout)
+        .flat()
+        .every(L => Object.values(L).every(Number.isFinite)),
       id,
     );
     assert.ok(KINDS.includes(fir), id);
@@ -55,10 +55,16 @@ test("one of one's own stays within its limits, whatever is asked for", () => {
     junk: 5,
   });
   assert.deepEqual(wild, { ...STARTER, strings: 8, leds: 120, turns: 1, stacked: true });
-  for (let strings = RANGES.strings[0]; strings <= RANGES.strings[1]; strings++)
-    assert.ok(strings * mostLeds(strings) <= MOST_LEDS && mostLeds(strings) >= RANGES.leds[0]);
+  for (let strings = RANGES.strings[0]; strings <= RANGES.strings[1]; strings++) {
+    assert.ok(strings * mostLeds(strings) <= MOST_LEDS);
+    assert.ok(mostLeds(strings) >= RANGES.leds[0]);
+  }
   const { layout, high } = readyTree('own', { ...STARTER, strings: 3, leds: 40, height: 0.9 });
-  assert.deepEqual([layout.strings.map(s => s.points.length), high], [[40, 40, 40], 0.9]);
+  assert.deepEqual(
+    layout.strings.map(s => s.points.length),
+    [40, 40, 40],
+  );
+  assert.equal(high, 0.9);
 });
 
 test('a link says in a few letters which tree it is, and nonsense means nothing', () => {
@@ -184,7 +190,8 @@ test('each kind of fir grows in its own way, and by itself it is the Nordmann', 
   const all = Object.fromEntries(Object.keys(FIRS).map(kind => [kind, grow({ kind })]));
   const bare = grow({ baubles: false });
   assert.deepEqual(all.nordmann, usual);
-  assert.deepEqual([bare.count, bare.first], [usual.count, usual.first]);
+  assert.equal(bare.count, usual.count);
+  assert.deepEqual(bare.first, usual.first);
   assert.ok(bare.solid < usual.solid);
   for (const kind of Object.keys(FIRS)) {
     assert.ok(all[kind].count > 5000, kind);
@@ -198,10 +205,9 @@ test('each kind of fir grows in its own way, and by itself it is the Nordmann', 
   assert.ok(parts.reduce((n, p) => n + (p.needles?.position.length ?? 0) / 9, 0) > 100000);
   const high = solid.filter((_, i) => i % 3 === 1);
   const wide = Math.max(...solid.filter((_, i) => i % 3 === 0)) - small.shape.center.x;
-  assert.ok(
-    Math.max(...high) < small.shape.top + 0.13 && Math.min(...high) > -0.001 && wide < 0.1,
-    `${Math.max(...high)}, ${wide}`,
-  );
+  assert.ok(Math.max(...high) < small.shape.top + 0.13, `${Math.max(...high)}, ${wide}`);
+  assert.ok(Math.min(...high) > -0.001, `${Math.max(...high)}, ${wide}`);
+  assert.ok(wide < 0.1, `${Math.max(...high)}, ${wide}`);
   const { count: many } = grow({ kind: 'spruce', high: 1.3 }, standard(readyTree('wide').layout));
   assert.ok(many < 400000, `a wide tree is still for phones: ${many}`);
 });

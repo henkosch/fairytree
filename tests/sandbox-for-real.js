@@ -13,7 +13,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
-import { sleep, withChrome } from '../tools/chrome.js';
+import { sleep, withChrome } from '../tools/lib/chrome.js';
 import { eventually } from './help/wait.js';
 
 const ROOT = path.join(import.meta.dirname, '..');

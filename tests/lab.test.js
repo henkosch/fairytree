@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 import { pathToFileURL } from 'node:url';
-import { contrast, cut, flashes, flips, light, movement, proper, treeOf } from '../tools/measure.js';
+import { contrast, cut, flashes, flips, light, movement, proper, treeOf } from '../tools/lib/measure.js';
 import { BLOCKS } from '../web/effects/blocks/index.js';
 import { fromLink, tidy, toLink } from '../web/shared/settings.js';
 import { packRecipe, unpackRecipe } from '../web/shared/recipes.js';
@@ -288,10 +288,9 @@ test('bad recipes are refused, and say why', () => {
       assert.throws(() => fromRecipe(input), /not a good recipe/);
     });
   const many = checkRecipe(layer(Object.fromEntries(Array.from({ length: 1000 }, (_, k) => ['x'.repeat(900) + k, 1]))));
-  assert.ok(
-    many.problems.length <= LIMITS.problems && JSON.stringify(many).length < 2000,
-    'the answer to a huge input is short',
-  );
+  // The answer to a huge input is short.
+  assert.ok(many.problems.length <= LIMITS.problems);
+  assert.ok(JSON.stringify(many).length < 2000);
 });
 
 test('a recipe goes into a link and comes back the same, and a bad one does not', () => {
@@ -371,6 +370,9 @@ test('everything in the lab has its texts, and none is left over', async () => {
     lab.problems,
     [...source.matchAll(/(?:bad\(|problem: )'(\w+)'/g)].map(m => m[1]),
   );
-  for (const r of RECIPES) assert.ok(effects[r.id].title === r.name && effects[r.id].story, r.id);
+  for (const r of RECIPES) {
+    assert.equal(effects[r.id].title, r.name, r.id);
+    assert.ok(effects[r.id].story, r.id);
+  }
   assert.ok(!EFFECTS.some(e => e.id.startsWith('r-')), 'r- is for recipes only');
 });

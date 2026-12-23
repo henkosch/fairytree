@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /* Records the cards' short videos of the built-in effects: opens the page in a
- * hidden Chrome and lets it film them. Needs Chrome and ffmpeg (tools/chrome.js),
+ * hidden Chrome and lets it film them. Needs Chrome and ffmpeg (tools/lib/chrome.js),
  * and a graphics card that is not busy. The tree goes on undisturbed.
  *
  *   npm run clips                           all of them: about ten seconds each
@@ -10,7 +10,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { shows } from '../web/shared/catalogue.js';
-import { needHelpers, withChrome } from './chrome.js';
+import { needHelpers, withChrome } from './lib/chrome.js';
 
 const CLIPS = path.join(import.meta.dirname, '..', 'web', 'clips');
 

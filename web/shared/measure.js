@@ -1,6 +1,6 @@
 /* Numbers that tell how an effect looks without looking. A frame here is one row
  * of numbers: r, g, b of the first LED, of the second, and so on. For the tools
- * (tools/measure.js), the tests, and the check in the effect editor.
+ * (tools/lib/measure.js), the tests, and the check in the effect editor.
  */
 
 /** The share of the light that is elsewhere `apart` frames later, 0..1. */

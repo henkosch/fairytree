@@ -26,7 +26,10 @@ test('starts with nothing, plays, does what it is asked, and goes on after a cra
     'show',
     `{"id":"sea","params":{"wave_s":${nested},"nothing_of_it":1,"seed":"x","__proto__":{"a":1},"constructor":2}}`,
   );
-  assert.deepEqual([odd.status, odd.show.id, odd.show.params], [200, 'sea', {}], 'only what the effect has');
+  // Only what the effect has.
+  assert.equal(odd.status, 200);
+  assert.equal(odd.show.id, 'sea');
+  assert.deepEqual(odd.show.params, {});
   for (const deep of [nested, '{"a":1}', '[[1]]', '"x"'])
     assert.equal((await post('show', `{"id":"levels","params":{"values":${deep}}}`)).status, 400);
 
@@ -43,7 +46,9 @@ test('starts with nothing, plays, does what it is asked, and goes on after a cra
   assert.deepEqual((await post('favourite', { id: 'snow', on: false })).favourites, ['aurora']);
   assert.equal((await post('next', {})).show.id, 'aurora', 'nobody takes turns');
   const rotating = await post('rotate', { on: true });
-  assert.ok(rotating.rotate && rotating.next_s === null, 'one alone has nobody to change with');
+  // One alone has nobody to change with.
+  assert.ok(rotating.rotate);
+  assert.equal(rotating.next_s, null);
   assert.ok((await post('favourite', { id: 'snow', on: true })).next_s > 100, 'a favourite is on: it gets its turn');
   await post('favourite', { id: 'snow', on: false });
 
@@ -65,7 +70,8 @@ test('starts with nothing, plays, does what it is asked, and goes on after a cra
   const second = await start();
   const again = await second.playing();
   assert.deepEqual(again.show, { id: 'aurora', params: { low_s: 6 }, since, fade_s: 1 });
-  assert.deepEqual([again.favourites, again.rotate], [['aurora'], true]);
+  assert.deepEqual(again.favourites, ['aurora']);
+  assert.equal(again.rotate, true);
   assert.equal((await second.post('show', { id: null })).show.id, null);
   await stop(second.server);
 });
@@ -90,10 +96,10 @@ test('an effect of the lab plays before it is saved, and after a restart', { tim
   }
   await post('show', { id: 'r-new', params: { recipe: { ...recipe, id: 'r-new' } } });
   const { saved, show, recipes } = await post('recipe', { ...recipe, id: 'r-hearth' });
-  assert.ok(
-    saved !== 'r-hearth' && show.id === saved && Object.keys(show.params).length === 0,
-    'the picture goes on under an id of its own',
-  );
+  // The picture goes on under an id of its own.
+  assert.notEqual(saved, 'r-hearth');
+  assert.equal(show.id, saved);
+  assert.equal(Object.keys(show.params).length, 0);
   assert.deepEqual(recipes, [{ id: saved, ...recipe }]);
   assert.equal((await post('recipe', { ...recipe, layers: [] })).status, 400);
   assert.ok((await post('favourite', { id: saved, on: true })).favourites.includes(saved));
@@ -102,12 +108,14 @@ test('an effect of the lab plays before it is saved, and after a restart', { tim
   await stop(first.server);
   const again = await start('--no-players');
   const state = await again.state();
-  assert.deepEqual([state.show.id, state.recipes[0].name, state.favourites.includes(saved)], [saved, 'Lab', true]);
+  assert.equal(state.show.id, saved);
+  assert.equal(state.recipes[0].name, 'Lab');
+  assert.equal(state.favourites.includes(saved), true);
   const gone = await again.post('remove', { id: saved });
-  assert.deepEqual(
-    [gone.show.id, gone.show.params.recipe.name, gone.recipes, gone.favourites.includes(saved)],
-    ['r-new', 'Lab', [], false],
-  );
+  assert.equal(gone.show.id, 'r-new');
+  assert.equal(gone.show.params.recipe.name, 'Lab');
+  assert.deepEqual(gone.recipes, []);
+  assert.equal(gone.favourites.includes(saved), false);
   await again.post('show', { id: 'candles' });
   await stop(again.server);
 });
@@ -145,10 +153,9 @@ test(
     const planned = await post('timetable', {
       slots: [{ days: [1, 2, 3, 4, 5, 6, 7], start: '00:00', play: { show: id }, every_min: 0, brightness: 80 }],
     });
-    assert.deepEqual(
-      [planned.brightness, planned.timetable.now, planned.timetable.by_hand],
-      [80, planned.timetable.slots[0].id, false],
-    );
+    assert.equal(planned.brightness, 80);
+    assert.equal(planned.timetable.now, planned.timetable.slots[0].id);
+    assert.equal(planned.timetable.by_hand, false);
     assert.equal((await post('timetable', { slots: [{ start: 'noon' }] })).status, 400);
     const state = await eventually('the profile is measured', async () => {
       const now = await first.state();
@@ -161,31 +168,31 @@ test(
 
     const second = await start();
     const again = await second.playing();
-    assert.deepEqual(
-      [again.show.id, again.timetable.by_hand, again.brightness, again.profiles, again.groups],
-      ['snow', true, 80, state.profiles, group.groups],
-    );
+    assert.equal(again.show.id, 'snow');
+    assert.equal(again.timetable.by_hand, true);
+    assert.equal(again.brightness, 80);
+    assert.deepEqual(again.profiles, state.profiles);
+    assert.deepEqual(again.groups, group.groups);
     await second.post('timetable', { follow: true });
     const without = await second.post('remove', { id });
-    assert.deepEqual(
-      [without.status, without.show.id, without.show.params.low_s, without.groups.at(-1).shows],
-      [200, 'aurora', 5, ['snow']],
-      'the picture of a removed profile stays',
-    );
+    // The picture of a removed profile stays.
+    assert.equal(without.status, 200);
+    assert.equal(without.show.id, 'aurora');
+    assert.equal(without.show.params.low_s, 5);
+    assert.deepEqual(without.groups.at(-1).shows, ['snow']);
     assert.equal((await second.post('remove', { id: 'favourites' })).status, 400);
     assert.equal((await second.post('remove', { id })).status, 400);
 
     const never = await second.post('lights', { flashing: false });
     assert.equal(never.flashing, false);
-    assert.deepEqual(
-      [(await second.post('show', { id: 'disco' })).error, (await second.state()).show.id],
-      ['flashing', 'aurora'],
-    );
+    assert.equal((await second.post('show', { id: 'disco' })).error, 'flashing');
+    assert.equal((await second.state()).show.id, 'aurora');
     // Measuring what somebody tunes takes a moment. Whoever switches the lights off meanwhile wants them off.
     const tuned = second.post('show', { id: 'aurora', params: { low_s: 4 } });
     await pause(30);
     await second.post('lights', { on: false });
-    assert.deepEqual([(await tuned).status, (await second.state()).show.id], [200, null]);
+    assert.equal((await tuned).status, 200);
+    assert.equal((await second.state()).show.id, null);
     await second.post('lights', { on: true });
     assert.equal((await second.post('show', { id: 'scan' })).status, 200, 'measuring the tree must work');
     await stop(second.server);
@@ -212,6 +219,7 @@ test('starts whatever is wrong with its files', { timeout: 120000 }, async () =>
   fs.mkdirSync(path.join(DATA, 'strings.json.damaged'));
   const { playing, url } = await start();
   const state = await playing();
-  assert.deepEqual([state.show.id, state.strings.length], ['blades', 2]);
+  assert.equal(state.show.id, 'blades');
+  assert.equal(state.strings.length, 2);
   assert.equal(await (await fetch(url + 'api/layout')).json(), null);
 });

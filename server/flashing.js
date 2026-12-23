@@ -1,6 +1,6 @@
 /* Who decides whether a show may be played when nothing may flash.
  *
- * Our own effects are measured on our tree and carry a mark (tools/flashing.js).
+ * Our own effects are measured on our tree and carry a mark (tools/record.js).
  * On a tree of another shape they are measured again, once, because on few LEDs
  * more of them flash: that is openMarks, one for each tree. Profiles and recipes
  * are measured when they are saved, and what somebody is just tuning before it

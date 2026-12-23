@@ -23,46 +23,59 @@ const PATTERNS = {
   'user folder': /(?:[A-Z]:[\\/]Users[\\/]|\/home\/(?!node|pi|user|tree)|\/Users\/)[a-z]\w+/,
   'phone video name': /\bIMG_\d{4}\b/,
 };
-const own = path.join(ROOT, '.private-words');
-if (fs.existsSync(own))
-  for (const word of fs
-    .readFileSync(own, 'utf8')
-    .split(/\r?\n/)
-    .map(w => w.trim())
-    .filter(Boolean))
-    PATTERNS[`private word "${word}"`] = new RegExp(
-      `(?<![a-z0-9])${word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![a-z0-9])`,
-      'i',
-    );
+const PRIVATE_WORDS = path.join(ROOT, '.private-words');
+/** What others have written, with the addresses they chose to have in it. */
+const VENDOR = 'web/vendor';
 
-let found = 0;
-const look = (where, text) => {
-  for (const [what, pattern] of Object.entries(PATTERNS)) {
-    const hit = pattern.exec(text);
-    if (hit) {
-      found++;
-      console.error(`${where}: ${what}: ${hit[0]}`);
-    }
+function ownPatterns() {
+  if (!fs.existsSync(PRIVATE_WORDS)) return {};
+  const words = fs.readFileSync(PRIVATE_WORDS, 'utf8').split(/\r?\n/);
+  const patternOf = word => {
+    const literally = word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return new RegExp(`(?<![a-z0-9])${literally}(?![a-z0-9])`, 'i');
+  };
+  return Object.fromEntries(
+    words
+      .map(word => word.trim())
+      .filter(Boolean)
+      .map(word => [`private word "${word}"`, patternOf(word)]),
+  );
+}
+const patterns = { ...PATTERNS, ...ownPatterns() };
+
+let findings = 0;
+function look(where, text) {
+  for (const [what, pattern] of Object.entries(patterns)) {
+    const [found] = pattern.exec(text) ?? [];
+    if (!found) continue;
+    findings++;
+    console.error(`${where}: ${what}: ${found}`);
   }
-};
-const SHIPPED = /^web\/vendor\//; // third-party files carry their authors' addresses
-for (const file of git('ls-files', '--cached', '--others', '--exclude-standard').trim().split('\n'))
-  if (fs.existsSync(path.join(ROOT, file)) && !SHIPPED.test(file))
-    look(file, fs.readFileSync(path.join(ROOT, file), 'latin1'));
+}
+function lookAtFiles() {
+  for (const file of git('ls-files', '--cached', '--others', '--exclude-standard').trim().split('\n')) {
+    const place = path.join(ROOT, file);
+    // One that was deleted a moment ago is still on the list.
+    if (fs.existsSync(place) && !file.startsWith(`${VENDOR}/`)) look(file, fs.readFileSync(place, 'latin1'));
+  }
+}
+function allCommits() {
+  try {
+    return git('rev-list', '--all').trim().split('\n').filter(Boolean);
+  } catch (e) {
+    return []; // none yet
+  }
+}
+function lookAtCommit(commit) {
+  const short = commit.slice(0, 8);
+  look(`commit ${short}`, git('show', '-s', '--format=%an <%ae> %cn <%ce>%n%B', commit));
+  const change = git('show', '--format=', '--unified=0', '--no-color', commit, '--', '.', `:!${VENDOR}`);
+  const added = change.split('\n').filter(line => line.startsWith('+'));
+  look(`change ${short}`, added.join('\n'));
+}
 
-let commits = [];
-try {
-  commits = git('rev-list', '--all').trim().split('\n').filter(Boolean);
-} catch (e) {
-  /* no commit yet */
-}
-for (const c of commits) {
-  look(`commit ${c.slice(0, 8)}`, git('show', '-s', '--format=%an <%ae> %cn <%ce>%n%B', c));
-  const added = git('show', '--format=', '--unified=0', '--no-color', c, '--', '.', ':!web/vendor')
-    .split('\n')
-    .filter(l => l.startsWith('+'))
-    .join('\n');
-  look(`change ${c.slice(0, 8)}`, added);
-}
-console.log(found ? `${found} finding(s)` : `nothing private in the files and ${commits.length} commits`);
-process.exitCode = found ? 1 : 0;
+lookAtFiles();
+const commits = allCommits();
+commits.forEach(lookAtCommit);
+console.log(findings ? `${findings} finding(s)` : `nothing private in the files and ${commits.length} commits`);
+process.exitCode = findings ? 1 : 0;

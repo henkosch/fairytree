@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
-import { compare, phonesAround, viewOf } from '../scan/simulate.js';
+import { compare, phonesAround, viewOf } from '../tools/lib/made-up-scan.js';
 import { openScan } from '../server/scan.js';
 import { openStore } from '../server/store.js';
 import naturalTree from '../web/trees/natural.js';
@@ -42,10 +42,11 @@ const layoutNow = () => kept('layout');
 test('takes a video in pieces, goes on where it stopped, and refuses what is none', { timeout: 120000 }, async () => {
   let { get, post, piece } = await start();
   const state = await get('scan/state');
-  assert.deepEqual(
-    [state.leds, state.videos, state.map, state.next, state.pattern],
-    [[200, 200], [], null, 'front', false],
-  );
+  assert.deepEqual(state.leds, [200, 200]);
+  assert.deepEqual(state.videos, []);
+  assert.equal(state.map, null);
+  assert.equal(state.next, 'front');
+  assert.equal(state.pattern, false);
   assert.ok(!fs.existsSync(SCANS), 'nothing is written until there is something to keep');
 
   const film = Buffer.alloc(3000, 7);
@@ -129,7 +130,8 @@ test('shows the pattern for the time of filming, and what was on comes back', { 
   assert.equal((await get('scan/state')).pattern, true);
   assert.equal((await post('pattern', { on: false })).pattern, false);
   const { show } = await get('state');
-  assert.deepEqual([show.id, show.params], ['candles', { count: 20 }]);
+  assert.equal(show.id, 'candles');
+  assert.deepEqual(show.params, { count: 20 });
 });
 
 test('makes a map of what was read, uses it, and goes back', { timeout: 120000 }, async () => {
@@ -164,14 +166,18 @@ test('makes a map of what was read, uses it, and goes back', { timeout: 120000 }
   assert.equal((await get('scan/state')).videos.length, 3);
   const { map } = await once('there is a map', get, state => state.map);
   assert.equal(map.well + map.once + map.guessed, 100);
-  assert.deepEqual([map.used, map.old, map.poor, map.mirror], [false, false, false, null]);
+  assert.equal(map.used, false);
+  assert.equal(map.old, false);
+  assert.equal(map.poor, false);
+  assert.equal(map.mirror, null);
   const { layout, seen } = await get('scan/map');
   assert.equal(seen.length, 100);
   assert.ok(compare(layout, truth).median < 0.5);
   assert.ok(!fs.existsSync(path.join(SCANS, 'old.video')));
 
   const used = await post('use');
-  assert.ok(used.map.used && used.before);
+  assert.ok(used.map.used);
+  assert.ok(used.before);
   assert.deepEqual(layoutNow(), { ...layout, wound: { from: 'top' } }, 'measured: nothing is guessed any more');
   await post('back');
   assert.deepEqual(layoutNow(), before);
@@ -224,7 +230,9 @@ test('says so when no map comes out of the videos', { timeout: 120000 }, async (
   );
   const { get } = await start();
   const state = await once('it says why there is no map', get, s => s.unsolved);
-  assert.deepEqual([state.unsolved, state.map, state.solving], ['few', null, null]);
+  assert.equal(state.unsolved, 'few');
+  assert.equal(state.map, null);
+  assert.equal(state.solving, null);
 });
 
 test('a video that stopped halfway goes after a day, also on a full disk', async t => {

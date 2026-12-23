@@ -73,7 +73,8 @@ test('the browser remembers, and rotation goes on to another favourite', async (
   await connection.favourite('galaxy', true);
   await connection.rotate(true); // candles is no favourite: it gives way at once
   await pause(30);
-  assert.ok(['aurora', 'galaxy'].includes(state.show.id) && state.next_s >= 119);
+  assert.ok(['aurora', 'galaxy'].includes(state.show.id));
+  assert.ok(state.next_s >= 119);
   await connection.rotate(false);
 });
 
@@ -90,23 +91,23 @@ test('in the browser: profiles, groups and brightness, without a server', async 
   await connection.show('candles', { count: 20 });
   const settings = { ...find('candles').effect.defaults, count: 20 };
   const saved = await connection.saveProfile({ name: ' Many  candles ', effect: 'candles', params: settings });
-  assert.deepEqual(
-    [state.show.id, state.show.params, find(saved).name, find(saved).params],
-    [saved, {}, 'Many candles', { count: 20 }],
-    'it goes on as the profile',
-  );
+  // It goes on as the profile.
+  assert.equal(state.show.id, saved);
+  assert.deepEqual(state.show.params, {});
+  assert.equal(find(saved).name, 'Many candles');
+  assert.deepEqual(find(saved).params, { count: 20 });
   assert.ok(shows().findIndex(s => s.id === saved) === shows().findIndex(s => s.id === 'candles') + 1);
   await connection.show(saved, { count: 9 });
   await connection.saveProfile({ id: saved, params: { ...settings, count: 9 } });
-  assert.deepEqual([find(saved).params, state.show.params], [{ count: 9 }, {}]);
+  assert.deepEqual(find(saved).params, { count: 9 });
+  assert.deepEqual(state.show.params, {});
   const group = await connection.saveGroup({ name: 'Ours', shows: ['aurora', saved] });
   await connection.favourite(saved, true);
   await connection.remove(saved);
-  assert.deepEqual(
-    [state.show.id, state.show.params, find(saved)],
-    ['candles', { count: 9 }, null],
-    'the picture stays',
-  );
+  // The picture stays.
+  assert.equal(state.show.id, 'candles');
+  assert.deepEqual(state.show.params, { count: 9 });
+  assert.equal(find(saved), null);
   assert.deepEqual(state.groups.at(-1), { id: group, name: 'Ours', shows: ['aurora'] });
   assert.ok(!state.favourites.includes(saved));
   await assert.rejects(connection.remove('favourites'));
@@ -142,20 +143,21 @@ test('in the browser: an effect of the lab is played, saved, changed and removed
   await connection.show('r-new', { recipe: { ...recipe, id: 'r-new' } });
   const saved = await connection.saveRecipe({ ...recipe, id: 'r-hearth' });
   assert.notEqual(saved, 'r-hearth', 'ours cannot be replaced');
-  assert.deepEqual(
-    [state.show.id, state.show.params, find(saved).name, find(saved).effect.mood, shows()[0].id],
-    [saved, {}, 'My lake', 'calm', saved],
-  );
+  assert.equal(state.show.id, saved);
+  assert.deepEqual(state.show.params, {});
+  assert.equal(find(saved).name, 'My lake');
+  assert.equal(find(saved).effect.mood, 'calm');
+  assert.equal(shows()[0].id, saved);
   await connection.favourite(saved, true);
   assert.equal(await connection.saveRecipe({ ...recipe, id: saved, name: 'Pond' }), saved);
   assert.equal(find(saved).name, 'Pond');
   await assert.rejects(connection.saveRecipe({ name: 'x', layers: [] }));
   await connection.remove(saved);
-  assert.deepEqual(
-    [state.show.id, state.show.params.recipe.layers[0].size, find(saved), state.favourites.includes(saved)],
-    ['r-new', 1.5, null, false],
-    'the picture stays',
-  );
+  // The picture stays.
+  assert.equal(state.show.id, 'r-new');
+  assert.equal(state.show.params.recipe.layers[0].size, 1.5);
+  assert.equal(find(saved), null);
+  assert.equal(state.favourites.includes(saved), false);
 });
 
 test('in the browser: the next one of the group at once, with a full turn', async () => {
@@ -171,8 +173,10 @@ test('in the browser: the next one of the group at once, with a full turn', asyn
   await pause(30);
   const first = state.show.id;
   await connection.next();
-  assert.ok(state.show.id !== first && state.groups.find(g => g.id === 'g-calm').shows.includes(state.show.id));
-  assert.ok(state.next_s >= 119 && state.by_timetable === false);
+  assert.notEqual(state.show.id, first);
+  assert.ok(state.groups.find(g => g.id === 'g-calm').shows.includes(state.show.id));
+  assert.ok(state.next_s >= 119);
+  assert.equal(state.by_timetable, false);
   await connection.rotate(false);
 });
 
@@ -253,7 +257,8 @@ test('it knows for how long the show has been on, whatever the clocks say', asyn
   const server = madeUp();
   const { connection, heard } = await joined();
   assert.deepEqual(Object.keys(connection).sort(), [...METHODS, 'setup'].sort());
-  assert.ok(connection.can.tree && Math.abs(heard.at(-1).seconds - 5) < 0.2);
+  assert.ok(connection.can.tree);
+  assert.ok(Math.abs(heard.at(-1).seconds - 5) < 0.2);
   server.state.strings = [{ driver: 'simulated' }];
   await connection.favourite('sea', true);
   assert.equal(connection.can.tree, false, 'made-up strings are no real tree');
@@ -279,7 +284,11 @@ test('two quick choices over a slow network: the screen never goes back', async 
     server.asked.filter(a => a.includes('show')),
     ['POST show {"id":"galaxy","params":{}}', 'POST show {"id":"storm","params":{}}'],
   );
-  assert.ok(heard.length && heard.every(s => s.id === 'storm'), JSON.stringify(heard));
+  assert.ok(heard.length, JSON.stringify(heard));
+  assert.ok(
+    heard.every(s => s.id === 'storm'),
+    JSON.stringify(heard),
+  );
   leave();
 });
 

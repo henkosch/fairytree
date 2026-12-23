@@ -92,8 +92,9 @@ test('one that is too slow leaves pictures out, and never goes back', async () =
     seen.every(({ number }, i) => !i || number >= seen[i - 1].number),
     JSON.stringify(seen),
   );
+  assert.ok(new Set(seen.map(({ number }) => number)).size > 15, JSON.stringify(seen));
   assert.ok(
-    new Set(seen.map(({ number }) => number)).size > 15 && seen.every(({ due, number }) => due - number < 10),
+    seen.every(({ due, number }) => due - number < 10),
     JSON.stringify(seen),
   );
 });
@@ -123,7 +124,11 @@ test('settings that do not work: the ones before go on', async () => {
   await assert.rejects(play.tune({ v: 13 }), /number/);
   const { seen, thrown } = await watch(play, start, 0.5);
   inTime(seen);
-  assert.deepEqual([thrown, seen.every(({ v }) => v === 1)], [[], true]);
+  assert.deepEqual(thrown, []);
+  assert.equal(
+    seen.every(({ v }) => v === 1),
+    true,
+  );
 });
 
 test('a mistake costs its own picture only', async () => {
@@ -145,5 +150,6 @@ test('when the run ends, what is there is still shown, then it says why', async 
   const { seen, thrown } = await watch(play, start, 1.5);
   assert.ok(seen.length > 0, 'something was there');
   inTime(seen);
-  assert.ok(thrown.length > 0 && thrown.every(message => message === 'endless'));
+  assert.ok(thrown.length > 0);
+  assert.ok(thrown.every(message => message === 'endless'));
 });

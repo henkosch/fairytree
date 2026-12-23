@@ -1,7 +1,5 @@
 /* Brightness and flashing. */
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import path from 'node:path';
 import test from 'node:test';
 import govee from '../drivers/govee.js';
 import { find, setOwn, shows } from '../web/shared/catalogue.js';
@@ -10,11 +8,11 @@ import { watchFlashes } from '../web/shared/flashing.js';
 import { atTempo } from '../web/shared/settings.js';
 import { drawer, useTree } from '../web/effects/draw.js';
 import livingRoom from '../web/trees/living_room.js';
-import { treeOf } from '../tools/measure.js';
+import { FINGERPRINTS, FLASHING, readRecord } from '../tools/lib/fingerprints.js';
+import { treeOf } from '../tools/lib/measure.js';
 import { openMarks } from '../server/flashing.js';
 
 useTree(livingRoom);
-const read = name => JSON.parse(fs.readFileSync(path.join(import.meta.dirname, name), 'utf8'));
 const FPS = 30;
 /** What string 1 gets of an effect at a brightness, through `correct` if given. */
 function dimmed(id, level, seconds, correct = x => x) {
@@ -64,7 +62,8 @@ test('colours keep their hue at 10%, bright or dim', () => {
         off += Math.max(...share(a).map((v, c) => Math.abs(v - share(b)[c])));
         count++;
       }
-    assert.ok(count > 20 && off / count < 0.06, `${id}: off by ${(off / count).toFixed(3)} (${count})`);
+    assert.ok(count > 20, `${id}: off by ${(off / count).toFixed(3)} (${count})`);
+    assert.ok(off / count < 0.06, `${id}: off by ${(off / count).toFixed(3)} (${count})`);
   }
 });
 
@@ -104,7 +103,8 @@ test('at 5% no light that should be on is missing, and none has lost a colour', 
             if (!low[k][j]) missing++;
           }
       });
-      assert.ok(count > 1000 && missing / count < 0.02, `${id}: ${missing} of ${count}`);
+      assert.ok(count > 1000, `${id}: ${missing} of ${count}`);
+      assert.ok(missing / count < 0.02, `${id}: ${missing} of ${count}`);
     }
   } finally {
     string.close();
@@ -130,20 +130,17 @@ test('the brightness glides', () => {
 });
 
 test('the marks of the flashing effects are true', () => {
-  const recorded = read('flashing.json');
-  const frames = read('frames.json');
+  const recorded = readRecord(FLASHING);
+  const prints = readRecord(FINGERPRINTS);
   for (const { id, effect } of shows()) {
-    assert.equal(
-      recorded[id]?.frames,
-      frames[id].join(' '),
-      `${id} draws other frames now; measure again: node tools/flashing.js ${id}`,
-    );
-    const { score, at } = recorded[id];
-    assert.equal(!!effect.flashes, score >= 1, `${id}: ${score}`);
+    assert.ok(recorded[id], `${id} is new: npm run record -- ${id}`);
+    const { score, at, frames } = recorded[id];
+    assert.equal(frames, prints[id].join(' '), `${id} draws other pictures now: npm run record -- ${id}`);
+    assert.equal(Boolean(effect.flashes), score >= 1, `the mark "flashes" of ${id} is wrong: its score is ${score}`);
     if (score < 0.6) continue; // the rest is measured again where it flashed most
     let last;
     for (last of watchFlashes(effect, {}, { from: Math.max(0, at - 2), seconds: 2.2 }));
-    assert.equal(last.score >= 1, score >= 1, id);
+    assert.equal(last.score >= 1, score >= 1, `${id} at second ${at}`);
   }
 });
 
@@ -166,7 +163,8 @@ test('somebody who makes an effect faster makes it flash, or not', () => {
     for (last of watchFlashes(effect, {}, { seconds: 4 }));
     return last.score;
   };
-  assert.ok(worst(wheel(4)) >= 1 && worst(wheel(1)) < 1);
+  assert.ok(worst(wheel(4)) >= 1);
+  assert.ok(worst(wheel(1)) < 1);
 });
 
 test('on few LEDs more effects flash, and the server finds out which', async () => {
@@ -205,16 +203,27 @@ test('on few LEDs more effects flash, and the server finds out which', async () 
       },
     });
   await open().useTree(null);
-  assert.deepEqual([asked, marks, forgotten], [[], [], 0], 'on our own tree all marks are known');
+  // On our own tree all marks are known.
+  assert.deepEqual(asked, []);
+  assert.deepEqual(marks, []);
+  assert.equal(forgotten, 0);
   const fifty = treeOf('1x50');
   await open().useTree(fifty);
-  assert.deepEqual([marks, forgotten, asked.includes('disco'), asked.length > 50], [['frost'], 1, false, true]);
+  assert.deepEqual(marks, ['frost']);
+  assert.equal(forgotten, 1);
+  assert.equal(asked.includes('disco'), false);
+  assert.equal(asked.length > 50, true);
   asked.length = 0;
   await open().useTree(fifty);
-  assert.deepEqual([asked, marks, forgotten], [[], ['frost'], 1], 'only once');
+  // Only once.
+  assert.deepEqual(asked, []);
+  assert.deepEqual(marks, ['frost']);
+  assert.equal(forgotten, 1);
   await open().useTree(null);
-  assert.deepEqual([marks, forgotten], [[], 2]);
+  assert.deepEqual(marks, []);
+  assert.equal(forgotten, 2);
   setOwn({ marks: ['frost'] });
-  assert.ok(find('frost').flashes && !find('snow').flashes);
+  assert.ok(find('frost').flashes);
+  assert.ok(!find('snow').flashes);
   setOwn({});
 });

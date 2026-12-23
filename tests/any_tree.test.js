@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { contrast, flips, light, movement, proper, treeOf } from '../tools/measure.js';
+import { contrast, flips, light, movement, proper, treeOf } from '../tools/lib/measure.js';
 import { drawer, strings, useTree } from '../web/effects/draw.js';
 import { EFFECTS } from '../web/effects/index.js';
 import { distance } from '../web/effects/lib/math.js';
@@ -103,7 +103,8 @@ test('a candle at one end of the wire does not light the other', () => {
       }
     });
   }
-  assert.ok(seen > 20 && both < 0.2 * seen, `${both} times of ${seen}`);
+  assert.ok(seen > 20, `${both} times of ${seen}`);
+  assert.ok(both < 0.2 * seen, `${both} times of ${seen}`);
 });
 
 test('sparse trees do not tremble', () => {
