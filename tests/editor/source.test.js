@@ -17,7 +17,6 @@ import {
 import { fileOf, standingAlone } from '../../web/app/panels/code/standing-alone.js';
 import { loadParser } from '../../web/app/panels/code/syntax.js';
 import { useTree } from '../../web/effects/draw.js';
-import * as helpers from '../../web/effects/helpers.js';
 import { EFFECTS } from '../../web/effects/index.js';
 import livingRoom from '../../web/trees/living_room.js';
 
@@ -25,7 +24,7 @@ await loadParser();
 
 test('each of our effects opens as a file that stands alone and draws the same', { timeout: 60000 }, async () => {
   useTree(livingRoom);
-  const how = { read: readWeb, helpers: Object.keys(helpers), title: { en: 'It\'s "mine"', hu: 'Ez az' } };
+  const how = { read: readWeb, title: { en: 'It\'s "mine"', hu: 'Ez az' }, builtOn: id => `From ${id}` };
   const toOpen = EFFECTS.filter(effect => !effect.measuring);
   assert.ok(toOpen.length > 60);
   for (const effect of toOpen) {
@@ -43,6 +42,91 @@ test('each of our effects opens as a file that stands alone and draws the same',
       }
     }
   }
+});
+
+/** These tell a longer story than the others. Nobody reads two screens of code gladly, so think twice before you add one. */
+const MAY_BE_LONG = ['candles_drafty', 'elves', 'steam_train', 'flask', 'fireflies', 'fireflies_3d'];
+test('our effects can be read in the editor: the effect comes first, and it is short', async () => {
+  const how = { read: readWeb, title: { en: 'It', hu: 'Ez' }, builtOn: id => `From ${id}` };
+  for (const { id } of EFFECTS.filter(effect => !effect.measuring)) {
+    const file = await fileOf(id, readWeb);
+    assert.doesNotMatch(await readWeb(file), /from '[^']*lib\//, `${file}: only '../helpers.js' and effects beside it`);
+    const text = await standingAlone(id, file, how);
+    const linesOf = part => part.trimEnd().split('\n').length;
+    assert.match(text, /^\/\* [^]*?\*\/\nimport \{/, `${id} begins with its story`);
+    const begins = linesOf(text.slice(0, text.indexOf('export default') + 1));
+    assert.ok(begins <= 15, `${id} begins in line ${begins} only: settings and functions belong below it`);
+    const most = MAY_BE_LONG.includes(id) ? 140 : 100;
+    assert.ok(linesOf(text) <= most, `${id} has ${linesOf(text)} lines, and ${most} are enough`);
+  }
+});
+
+test('of a file with several effects only what this one needs is shown, with its settings written out', async () => {
+  const files = {
+    'effects/a/one.js': `/* One and two. */
+import { mix, noise, rgb } from '../helpers.js';
+
+export const ONE = {
+  speed: 1,                           // how fast
+  sky: [1, 2, 3],
+};
+const TWO = { ...ONE, speed: 2, count: 3 };
+export default [
+  { id: 'one', mood: 'calm', defaults: ONE, colors: first },
+  { id: 'two', mood: 'calm', defaults: TWO, colors: second },
+];
+
+// ------- only for one
+/** The first. */
+export function first() {
+  return noise(1, 2);
+}
+// ------- for both
+const SHARED = 1;                     // is needed
+/** The second. */
+function second() {
+  return rgb(SHARED, 0, 0);
+}
+`,
+    'effects/a/three.js': `/* Three. */
+import { mix } from '../helpers.js';
+import { ONE, first } from './one.js';
+
+export default {
+  id: 'three',
+  defaults: ONE,
+  colors: () => mix(first()),
+};
+`,
+  };
+  const how = { read: async name => files[name], title: { en: 'T' }, builtOn: id => `From ${id}` };
+  assert.equal(
+    await standingAlone('two', 'effects/a/one.js', how),
+    `/* One and two. */
+import { rgb } from 'magic-fairy-tree';
+
+export default {
+  title: { en: 'T' },
+  mood: 'calm',
+  defaults: {
+    speed: 2,                           // how fast
+    sky: [1, 2, 3],
+    count: 3,
+  },
+  colors: second,
+};
+
+// ------- for both
+const SHARED = 1;                     // is needed
+/** The second. */
+function second() {
+  return rgb(SHARED, 0, 0);
+}
+`,
+  );
+  const three = await standingAlone('three', 'effects/a/three.js', how);
+  assert.match(three, /^\/\* Three. \*\/\nimport \{ mix, noise \} from 'magic-fairy-tree';\n\nexport default \{/);
+  assert.match(three, /\};\n\n\/\/ -+ From one\n\/\/ ------- only for one\n\/\*\* The first. \*\/\nfunction first\(\) \{/);
 });
 
 // ------------------------------------------------------------ imports
