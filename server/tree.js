@@ -146,6 +146,7 @@ export function openTree(id, { store, strings, lightsFile, book, label, ...share
       show: show.asSeen(),
       shown_s: show.seconds(),
       live: live.on(),
+      music: live.isQuick(),
       received: received.state(),
       brightness: lights.brightness(),
       ...program.state(),

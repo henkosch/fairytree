@@ -124,7 +124,7 @@ export function openApi({ home, store, version, page, plays, link, filmFolder })
       return state(tree);
     },
     // Pictures of what somebody is writing, never the code.
-    'POST live/begin': ({ tree }) => tree.live.begin(),
+    'POST live/begin': ({ tree, body }) => tree.live.begin(body),
     'POST live/pictures': takesBytes(async ({ req, tree, url }) => {
       // No website can send this kind without asking first, and it would be refused.
       if (req.headers['content-type'] !== 'application/octet-stream') {

@@ -15,7 +15,8 @@
  *   blink    blink for a few seconds, to show which string this is
  *   live     { start, end, fade_s }: pictures from a browser cover the show from then to then (live.js)
  *   pictures { from, leds, rgb }: some of them
- *   received { rgb }: a picture from another light program, or its end, { rest_s, fade_s } (received.js)
+ *   received { rgb, eased }: a picture to be shown at once, from another light program or from a page
+ *            that hears music; or the end of them, { rest_s, fade_s } (received.js)
  *
  * What it tells: `ready` once, when it can be told all this; every second how it is
  * getting on ({ fps, late, points }); and about an effect somebody wrote
