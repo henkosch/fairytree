@@ -14,7 +14,7 @@ What did you do, what did you expect, what happened instead? The same form asks 
 
 ## Improve the texts
 
-All texts of the page are in `web/locales`, a folder for each language. A new language is a copy of `web/locales/en`, translated, and a line in `web/app/i18n.js`. Translate the stories as stories, not word for word. The tests tell what is missing.
+All texts of the page are in `web/locales`, a folder for each language, a file for each part of the page. Change what is wrong, run `npm test`, and send it. Translate the stories as stories, not word for word.
 
 ## Write code
 
@@ -23,23 +23,60 @@ All texts of the page are in `web/locales`, a folder for each language. A new la
     npm test
     node server.js --no-players
 
-There is nothing to install: the program uses no packages. With `--no-players` it only shows the page and leaves all lights alone.
+You need Node 22.15 or newer. There is nothing else to install: the program uses no packages. With `--no-players` it only shows the page and leaves all lights alone.
 
 - [The map of the code](docs/architecture.md) is one page: what runs, what is where, and the words we use. It leads to the agreements between the parts.
-- For new lights: [drivers.md](docs/drivers.md). For new effects, and for an AI that helps you: [AGENTS.md](AGENTS.md).
 - Before larger work open an issue, so that two people do not do the same.
-- Keep it simple and readable. Comments say why, in plain English. No packages, please.
-- The tests have to pass, and need no lights and no internet. `npm test` takes a minute. `npm run test:real` starts servers and players and watches the real clock, one file after the other, so it takes some more; `npm run test:all` runs both.
+- Keep it simple and readable. Comments say why, in plain English. No packages, please. `npm run lint` finds the usual slips; it is fetched from the internet for that.
 - Documents for people who use the program are in English and Hungarian (`.hu.md`), built alike. If you do not speak Hungarian, say so in the pull request, and somebody will help. What only programmers read is in English.
 - Nothing private belongs into the repository: `npm run privacy` looks for addresses and device ids.
 
-If the page looks different afterwards, `npm run pictures` takes the pictures of the README and the user guide again, and `npm run clips` the videos on the cards.
+The tests have to pass, and need no lights:
 
-## Look at an effect without a tree
+| Command | What it does |
+|---|---|
+| `npm test` | the quick ones, about a minute: for while you work |
+| `npm run test:real` | starts servers and players and watches the real clock, one file after the other: some ten minutes, before you send something |
+| `npm run test:all` | both |
 
-- `npm run check` measures flicker, movement and speed, on any tree: `npm run check -- --tree 1x50,3x100`.
-- `npm run sheet -- NAME` draws pictures of it into a PNG file.
-- `tests/frames.json` holds fingerprints of what every effect draws on our own tree, so a change that was not meant shows up.
+## Add an effect
+
+Try it first as a file of your own, in `data/effects` or in the effect editor of the page: [AGENTS.md](AGENTS.md) says how, and what looks good on a real tree. To let it come with the program:
+
+1. Put the file into the folder of its family, `web/effects/calm/tide.js` for example, with an `id`: the name of the file. Import the helpers from `'../helpers.js'`.
+2. Add it to `web/effects/index.js`: a line with the import, and its name in the list.
+3. Write its name, text and story into `web/locales/en/effects.js`, under its id. In every other language too, or `tide: 'TO TRANSLATE'` if you do not speak it.
+4. Give it a place among the cards: `SHOWCASE` in `web/shared/catalogue.js`.
+5. `npm run record -- tide` records what it draws and measures whether it flashes. If it says so, add `flashes: true`.
+6. `npm run check -- tide` and `npm run sheet -- tide` show how it looks without a tree, `npm run check -- tide --tree 1x50,3x100` on others.
+7. `npm test` says what is still missing.
+8. `npm run clips -- tide` films the card's video. It needs Chrome and ffmpeg; if you have none, leave it to us.
+
+A recipe of the effect lab goes into `web/effects/recipes/index.js` instead of the first two steps. When you change an effect on purpose, step 5 is needed again: `tests/frames.json` holds a fingerprint of what each one draws, so a change nobody meant shows up.
+
+## Add a driver
+
+For lights the program does not know yet:
+
+1. Copy `drivers/_template.js` to `drivers/mylights.js`, and give it an `id` (the name of the file) and a `name`. It is found at the next start.
+2. Write `open` and `paint`, then `health`, then `discover`. [drivers.md](docs/drivers.md) leads through them.
+3. Add a line for it to `tests/drivers.real.js`, beside those of the template, and run `node --test tests/drivers.real.js`. Test it against made-up lights on your own computer, as `tests/help/fake-govee.js` does.
+4. Play it on the real lights for an evening, and measure what [drivers.md](docs/drivers.md#what-to-measure) names.
+5. Tell in the pull request which model you have tried, and what happens when it loses its power.
+
+## Add a language
+
+1. Copy the folder `web/locales/en` to `web/locales/de`, for example: the two letters of the language.
+2. Add it to `LANGUAGES` in `web/app/i18n.js`, with its name in the language itself.
+3. Translate. What you leave for later is `'TO TRANSLATE'`: a single text, or a whole file (`export default 'TO TRANSLATE';`). The page shows English there. Only `sign_in.js` has to be complete.
+4. `npm test` lists what is still to be translated, and finds what is missing.
+5. Look at the page in your language, also at the width of a phone: long words need room.
+
+The documents stay in English and Hungarian for now.
+
+## Pictures and videos
+
+If the page looks different afterwards, `npm run pictures` takes the pictures of the README and the user guide again, and `npm run clips` the videos on the cards. What every tool does is in [tools/README.md](tools/README.md).
 
 ## Be kind
 

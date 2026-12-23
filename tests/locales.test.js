@@ -11,32 +11,29 @@ import { RECIPES } from '../web/effects/recipes/index.js';
 const LOCALES = path.join(import.meta.dirname, '..', 'web', 'locales');
 const textsOf = async (language, file) =>
   (await import(pathToFileURL(path.join(LOCALES, language, file)).href)).default;
-/** The keys of all texts, 'candles.title' for one inside another. */
-const keysOf = (texts, before = '') =>
-  Object.entries(texts).flatMap(([key, text]) =>
-    typeof text === 'object' ? keysOf(text, `${before}${key}.`) : [before + key],
-  );
-const at = (texts, key) => key.split('.').reduce((inside, name) => inside?.[name], texts);
-/** Whether this text is marked, or everything around it is. */
-function isMarked(texts, key) {
-  const names = key.split('.');
-  return names.some((name, i) => at(texts, names.slice(0, i + 1).join('.')) === TO_TRANSLATE);
-}
+/** Every text with its key, 'candles.title' for one inside another: [[key, text], ...]. */
+const listOf = (texts, before = '') =>
+  typeof texts === 'object'
+    ? Object.entries(texts).flatMap(([key, text]) => listOf(text, before ? `${before}.${key}` : key))
+    : [[before, texts]];
 
 for (const language of fs.readdirSync(LOCALES)) {
   test(`${language} has the same texts as English`, async t => {
     const toTranslate = [];
     for (const file of fs.readdirSync(path.join(LOCALES, 'en'))) {
-      const english = keysOf(await textsOf('en', file));
-      const texts = await textsOf(language, file);
-      const marked = english.filter(key => isMarked(texts, key));
-      const own = keysOf(texts).filter(key => !isMarked(texts, key));
-      const missing = english.filter(key => !own.includes(key) && !marked.includes(key));
+      const english = listOf(await textsOf('en', file)).map(([key]) => key);
+      const texts = listOf(await textsOf(language, file));
+      // The mark stands for one text, for all of an effect, or for the whole file.
+      const marked = texts.filter(([, text]) => text === TO_TRANSLATE).map(([key]) => key);
+      const isMarked = key => marked.some(mark => mark === '' || key === mark || key.startsWith(`${mark}.`));
+      const there = texts.map(([key]) => key).filter(key => !marked.includes(key));
+
       const place = `web/locales/${language}/${file}`;
+      const missing = english.filter(key => !there.includes(key) && !isMarked(key));
       assert.deepEqual(missing, [], `${place} lacks them; if you do not speak ${language}, write '${TO_TRANSLATE}'`);
-      const leftOver = own.filter(key => !english.includes(key));
+      const leftOver = there.filter(key => !english.includes(key));
       assert.deepEqual(leftOver, [], `${place} has them, and English has not`);
-      toTranslate.push(...marked.map(key => `${file.slice(0, -'.js'.length)}.${key}`));
+      toTranslate.push(...marked.map(mark => (mark ? `${mark} in ${file}` : `all of ${file}`)));
     }
     if (language === 'en') assert.deepEqual(toTranslate, [], 'English stands in for the others');
     if (toTranslate.length) t.diagnostic(`${language}, to translate: ${toTranslate.join(', ')}`);
@@ -45,8 +42,8 @@ for (const language of fs.readdirSync(LOCALES)) {
 
 test('the sign-in page is complete in every language, for no other stands in there', async () => {
   for (const language of fs.readdirSync(LOCALES)) {
-    const texts = await textsOf(language, 'sign_in.js');
-    assert.ok(!Object.values(texts).includes(TO_TRANSLATE), `web/locales/${language}/sign_in.js`);
+    const texts = listOf(await textsOf(language, 'sign_in.js')).map(([, text]) => text);
+    assert.ok(!texts.includes(TO_TRANSLATE), `web/locales/${language}/sign_in.js`);
   }
 });
 

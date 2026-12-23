@@ -11,7 +11,7 @@ import { decode } from '../scan/decode.js';
 import { haveFfmpeg } from '../scan/ffmpeg.js';
 import { TREES, compare, phonesAround, viewOf } from '../tools/lib/made-up-scan.js';
 import { solve } from '../scan/solve.js';
-import { film } from '../tools/check-scan.js';
+import { film } from '../tools/lib/made-up-film.js';
 import markedTree from '../web/trees/marked.js';
 import naturalTree from '../web/trees/natural.js';
 

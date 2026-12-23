@@ -9,7 +9,7 @@ import { memory } from './storage.js';
 
 export const LANGUAGES = { en: 'English', hu: 'Magyar' };
 const FILES = ['ui', 'effects', 'tuning', 'lights', 'profiles', 'groups', 'own', 'playing'];      // what the page itself needs; panels ask for theirs
-/** Stands instead of a text, or of all texts of an effect, until somebody translates it. */
+/** Stands instead of a text, of all texts of an effect, or of a whole file, until somebody translates it. */
 export const TO_TRANSLATE = 'TO TRANSLATE';
 const texts = {};                               // language -> file -> texts
 let language = 'en';

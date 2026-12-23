@@ -38,7 +38,8 @@ const literal = new RegExp(`(['"\`])((?:${panels.join('|')})\\.[a-z0-9_.]+)\\1`,
 const used = new Set(sources.flatMap(s => [...s.matchAll(literal)].map(m => m[2])));
 
 test('the languages offered are the ones there are', () => {
-  assert.deepEqual(Object.keys(LANGUAGES).sort(), fs.readdirSync(path.join(WEB, 'locales')).sort());
+  const folders = fs.readdirSync(path.join(WEB, 'locales')).sort();
+  assert.deepEqual(Object.keys(LANGUAGES).sort(), folders, 'each needs its line in LANGUAGES, web/app/i18n.js');
 });
 
 test('no text is missing and none is left over', async () => {
@@ -124,15 +125,15 @@ test('the effect editor has its texts, and none is left over', async () => {
 
 test('every helper, argument and word has its meaning, and none is left over', async () => {
   const names = list => [...new Set(list)].sort();
-  for (const language of Object.keys(LANGUAGES)) {
-    const { args, helpers, words, math } = await texts(language, 'helpers');
-    assert.deepEqual(names(Object.keys(helpers)), names(Object.keys(ALL)));
-    assert.deepEqual(names(Object.keys(args)), names(Object.values(ALL).flatMap(one => one.args ?? [])));
-    for (const [name, one] of Object.entries(helpers))
-      for (const arg of Object.keys(one.args ?? {})) assert.ok(ALL[name].args.includes(arg), `${name}: ${arg}`);
-    assert.deepEqual(names(Object.keys(words)), names(WORDS.map(w => (w === '...' ? 'spread' : w))));
-    assert.deepEqual(names(Object.keys(math)), names(MATH));
+  // The other languages have the same: locales.test.js.
+  const { args, helpers, words, math } = await texts('en', 'helpers');
+  assert.deepEqual(names(Object.keys(helpers)), names(Object.keys(ALL)));
+  assert.deepEqual(names(Object.keys(args)), names(Object.values(ALL).flatMap(one => one.args ?? [])));
+  for (const [name, one] of Object.entries(helpers)) {
+    for (const arg of Object.keys(one.args ?? {})) assert.ok(ALL[name].args.includes(arg), `${name}: ${arg}`);
   }
+  assert.deepEqual(names(Object.keys(words)), names(WORDS.map(word => (word === '...' ? 'spread' : word))));
+  assert.deepEqual(names(Object.keys(math)), names(MATH));
 });
 
 test('no text is written into the page itself', () => {
