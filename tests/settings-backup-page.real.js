@@ -85,7 +85,7 @@ test('somebody saves, looks into the file, says no, says yes, and goes back agai
 
       await page.run(choose(file));
       await page.wait(`${TEXT}.includes('Restore these settings?')`);
-      await page.run(press('Replace everything'));
+      await page.run(press('Yes, replace everything'));
       await page.wait(`${TEXT}.includes('The settings are restored.')`);
       const restored = await tree.state();
       assert.deepEqual([restored.brightness, restored.trees.length], [100, 2]);

@@ -1,6 +1,6 @@
 /* Saving and restoring all settings, in English. */
 export default {
-  title: 'Save and restore settings',
+  title: 'Save and restore',
   what: 'Everything you have set up in one file: for moving to another computer, or in case something goes wrong.',
   home_assistant: 'The backups of Home Assistant contain all of this already.',
   save_title: 'Save',
@@ -19,7 +19,7 @@ export default {
   has_groups: 'Groups of your own: {n}',
   has_slots: 'Timetable entries: {n}',
   replaces: 'They replace everything that is set now. What is set now is kept, so you can go back to it. Lights that are off stay off.',
-  yes: 'Replace everything',
+  yes: 'Yes, replace everything',
   no: 'Cancel',
   restoring: 'Restoring…',
   restored: 'The settings are restored.',

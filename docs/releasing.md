@@ -6,6 +6,7 @@ For whoever keeps the project. Everything here is public the moment it is done.
 
 1. Everything that belongs to it is on `main`, and `npm test`, `npm run lint` and `npm run privacy` have nothing to say.
 2. The number is the same in three places: `package.json`, `homeassistant/config.yaml` and the top heading of `CHANGELOG.md`, there with the date. A test holds them together. Home Assistant offers an update as soon as the number in `homeassistant/config.yaml` on `main` is higher, and fetches the image with that number. So push the tag right after `main`; until the image is there an update fails and can be tried again.
+   Then `npm run changelog`: it makes `homeassistant/CHANGELOG.md`, which Home Assistant shows beside the update, from the released part of `CHANGELOG.md`. Nobody writes in that file by hand, and the same test holds the two together.
 3. `git tag v1.2.3 && git push origin main v1.2.3`. That starts three workflows: `test` (everywhere), `install` (on Linux, Mac and Windows) and `docker`, which checks the image and then publishes it.
 4. When all three are green, make the release from the tag, with the part of the changelog as its text: `gh release create v1.2.3 --notes-file NOTES.md`. That also publishes the online demo.
 5. Try it as others get it: the update in Home Assistant, and the demo on a phone.

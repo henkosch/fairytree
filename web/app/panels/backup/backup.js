@@ -168,9 +168,11 @@ export function open(box, { connection, page, t }) {
       ...(before ? wayBack() : []),
     ];
   }
-  const draw = () => refill(box, () => (chosen ? question(chosen) : beginning()));
+  const content = el('div', { className: 'backup' });
+  const draw = () => refill(content, () => (chosen ? question(chosen) : beginning()));
 
   draw();
+  box.append(content);
   connection.backup.before().then(
     found => {
       before = found;

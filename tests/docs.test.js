@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
+import { forHomeAssistant } from '../tools/lib/changelog.js';
 
 const ROOT = path.join(import.meta.dirname, '..');
 /** For those who write code; English is enough. */
@@ -87,6 +88,20 @@ test('the changelog begins with the version the program says it has, after what 
     headings('CHANGELOG.md').find(h => h.level === 2 && h.text !== 'Unreleased').text,
     new RegExp(`^${version.replaceAll('.', '\\.')} `),
   );
+});
+
+test('Home Assistant shows the changes of every released version, as our changelog has them', () => {
+  const shown = fs.readFileSync(path.join(ROOT, 'homeassistant/CHANGELOG.md'), 'utf8').replaceAll('\r\n', '\n');
+  const ours = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
+  assert.ok(shown === forHomeAssistant(ours), 'CHANGELOG.md is another one: npm run changelog');
+  const example = forHomeAssistant(
+    '# Changelog\n\n## Unreleased\n\n- Soon.\n\n## 1.1.0 (1 May 2027)\n\n- [New](docs/a.md#b), [out](https://x.org).\n\n## 1.0.0 (x)\n\n- Old.\n',
+  );
+  assert.ok(!example.includes('Soon'));
+  assert.match(example, /\[New\]\(https:\/\/github\.com\/[\w/-]+\/docs\/a\.md#b\), \[out\]\(https:\/\/x\.org\)/);
+  // How Home Assistant finds what is new for somebody who has 1.0.0.
+  const [news] = /^#* 1\.1\.0\n(?:^(?!#* 1\.0\.0).*\n)*/m.exec(example);
+  assert.ok(news.includes('New') && !news.includes('Old'));
 });
 
 test('the app for Home Assistant has the version of the program', () => {

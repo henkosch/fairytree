@@ -1,0 +1,26 @@
+# Changelog
+
+What is new for those who use it. The newest version is on top.
+
+## 1.0.0
+
+22 December 2026
+
+The first version for everybody.
+
+- More than seventy effects, with their stories in English and Hungarian.
+- The page: the tree in 3D is always in view, and plays the same as the real one. The [online demo](https://henkosch.github.io/magic-fairy-tree/) is the same page without a server.
+- Colours and tempo of every effect can be changed and saved as a profile. Links carry them to friends.
+- Favourites, groups that take turns, a timetable, brightness, and a switch that keeps everything that flashes away.
+- Sample trees: see an effect on eleven ready ones, or on as many of your own as you like, each with a name. They go along in a link, and a real tree can be made of one.
+- Every real tree has its own look: which fir it is, how high and how wide, the same on every screen at home.
+- Several trees in one home: each with its own lights, show and timetable, or all in step.
+- An effect lab: effects of your own from layers of light, without code.
+- An effect editor: write an effect in the browser and see it on the tree while you type, with a tutorial, examples and a check. And a guide for the AI that writes one for you.
+- Films of what plays, made in the browser.
+- Setting up on the page: it searches the network for the lights, lets them blink, and asks how they are wound.
+- Measuring a tree with the videos of a phone, so the effects know where each light really is.
+- Any number of strings with any number of lights. Govee strings over the home network, tried with the H80C4, and an interface for drivers of other lights.
+- It finds its lights again after power cuts and Wi-Fi drops. An install command lets it start by itself on Windows, Linux and Mac, and there is a Docker image; the [installation guide](https://github.com/henkosch/magic-fairy-tree/blob/main/docs/install.md) says what was tried.
+- An effect somebody wrote as a file is locked in: it can draw, and is kept from your files and other programs, and from your network, there best with Node 25 or newer.
+- An optional password.

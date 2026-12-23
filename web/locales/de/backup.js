@@ -1,6 +1,6 @@
 /* Saving and restoring all settings, in German. */
 export default {
-  title: 'Einstellungen sichern und wiederherstellen',
+  title: 'Sichern und wiederherstellen',
   what: 'Alles, was du eingestellt hast, in einer Datei: für den Umzug auf einen anderen Computer oder falls etwas schiefgeht.',
   home_assistant: 'In den Sicherungen von Home Assistant ist das alles schon enthalten.',
   save_title: 'Sichern',
@@ -19,7 +19,7 @@ export default {
   has_groups: 'Eigene Gruppen: {n}',
   has_slots: 'Einträge im Zeitplan: {n}',
   replaces: 'Sie ersetzen alles, was jetzt eingestellt ist. Die jetzigen Einstellungen werden aufbewahrt, du kannst also zurück. Lichter, die aus sind, bleiben aus.',
-  yes: 'Alles ersetzen',
+  yes: 'Ja, alles ersetzen',
   no: 'Abbrechen',
   restoring: 'Wird wiederhergestellt …',
   restored: 'Die Einstellungen sind wiederhergestellt.',
