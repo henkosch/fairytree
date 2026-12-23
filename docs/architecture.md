@@ -68,6 +68,7 @@ The timetable and a group that takes turns begin at step 4, and so does an own e
 | pace, fades | `player/player.js`, `player/mixer.js` | [player.md](contracts/player.md) |
 | lights that are gone, or have another address | `server/string-lights.js`; when they are asked: `server/light-watch.js` | [player.md](contracts/player.md) |
 | a player that crashes or hangs | `server/player-process.js` | [player.md](contracts/player.md) |
+| why a string is dark | the state's `detail`, the log | [guide](guide.md#why-is-a-string-dark) |
 | the strings of a tree, where their LEDs are, how it looks | `server/setup.js`, `server/entries.js`, `server/lights-around.js`, `server/strings.js`, `server/points.js`, `server/decoration.js` | [http.md](contracts/http.md), [layout.md](contracts/layout.md) |
 | what somebody chooses, and what comes after it by itself | `server/play-on.js`, `server/choosing.js`, `server/program.js`; its parts: `timetable.js`, `turns.js`, `playable.js`, `night.js`, `trusted-clock.js` | [player.md](contracts/player.md) |
 | several trees, and what they share | `server/home.js`, `server/own-shows.js`; one tree: `server/tree.js` | [player.md](contracts/player.md#several-trees) |

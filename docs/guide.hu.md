@@ -219,4 +219,18 @@ Két vagy több fánál az oldal tetején választható ki, melyiket szeretnéd 
 | Nem indul el egy effekt | Lehet, hogy villog, és a villogó effektek le vannak tiltva. |
 | Elfelejtett jelszó | A programot futtató gépen, a program mappájában: `node tools/password.js --remove` |
 
+### Miért sötét egy füzér?
+
+Nézd végig fentről lefelé. A legtöbb hiba magától megoldódik. A napló a `http://CÍM:8765/api/log` oldalon van; a `[string 1]` jelzés mutatja, hányadik füzérről szól a sor.
+
+| Mit nézz meg? | A naplóban | Mit jelent? |
+|---|---|---|
+| Ki vannak kapcsolva a fények a felületen? | `lights off` vagy `timetable 23:30 lights off` | Valaki kikapcsolta őket, vagy az időzítés. Kapcsold be. |
+| Azt írja az oldal, hogy a füzér nem válaszol? | `no answer` | Nem kap áramot, nem éri el a wifit, vagy ki van kapcsolva a LAN Control. A program folyamatosan keresi, új címen is, és amint megvan, folytatja. |
+| | `another string` | A címén egy másik füzér válaszol, ezért oda nem küld semmit a program, és keresi az igazit. Ha ez így marad, keresd meg újra a füzért a beállításnál. |
+| | `port taken` | Ugyanezen a gépen egy másik program is használja a füzéreket, talán ennek a programnak egy második példánya. Állítsd le. |
+| | a hiba leírása, például `the address must be an IP address` | A füzér adatai nem használhatók. Javítsd ki őket a beállításnál. |
+| Válaszol a füzér, mégis sötét marad? | újra meg újra: `player stopped (...), starting again in 10 s` | Nem indul el a programnak az a része, amely erre a füzérre rajzol. Az okát az előtte álló sorok írják le. Indítsd újra a programot, és ha ez sem segít, jelentsd a hibát. |
+| | `does not show our picture, starting it again` | A füzér elfelejtette a kapcsolatot, például áramszünet után. Néhány másodperc múlva helyreáll. |
+
 Ha más hibát találsz, [jelentsd a GitHubon](https://github.com/henkosch/magic-fairy-tree/issues/new/choose), magyarul is lehet. A `http://CÍM:8765/api/log` oldal naplója segít a hiba megkeresésében, és nem tartalmazza az eszközeid címét.
