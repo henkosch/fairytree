@@ -66,9 +66,22 @@ export async function openSupervisor(entries, {
     };
     const player = openPlayer({ n, pace, say, greeting, onMistake: mistake, onStuck: stuck });
     const closing = () => isClosing;
-    const lights = openStringLights({ entry, drivers, pace, player, say, onEntry: saveEntries, isClosing: closing });
+    const lights = openStringLights({
+      entry, drivers, pace, player, say, isClosing: closing,
+      onEntry: saveEntries,
+      onMoved: () => doubtOthersAt(lights),
+    });
     const watch = openWatch({ lights, player, pace, say, beforeEach: saveAgain, isClosing: closing });
     return { player, lights, watch };
+  }
+  /** One string was found where another was thought to be. Until that one has said who it is, two players would
+   * send to the same lights: so it is asked now, and not only when it is its turn, up to a minute later. */
+  function doubtOthersAt(found) {
+    for (const { lights, watch } of strings) {
+      if (lights === found || lightsOf(lights.entry()) !== lightsOf(found.entry())) continue;
+      lights.doubt();
+      watch.wake();
+    }
   }
   function tellAll(news) {
     for (const { player } of strings) player.tell(news);

@@ -18,7 +18,7 @@ let began; // when everything was well
 beforeEach(() => {
   one = { id: 'one', address: '192.0.2.1', isOn: true, showsFrames: true, loses: 0 };
   Object.assign(world, { heard: [], players: [], lamps: [one, { ...one, id: 'two', address: '192.0.2.2' }] });
-  Object.assign(world, { isDiskFull: false });
+  Object.assign(world, { isDiskFull: false, namesLost: 0 });
   saved = [];
 });
 /** A supervisor that has everything well, and nothing written down yet. */
@@ -100,6 +100,19 @@ test('two strings that swapped their addresses: nothing is sent to the wrong one
   const heldAt = news.findIndex(({ hold }) => hold === true);
   assert.ok(heldAt >= 0 && heldAt < news.findIndex(({ config }, i) => i > 0 && config));
   assert.deepEqual(saved.at(-1), ['192.0.2.2', '192.0.2.1']);
+  assert.deepEqual(isWell(supervisor), [true, true]);
+  await closed(supervisor);
+});
+
+test('swapped just after the set-up, and nobody could say who is who: soon no two play on one string', async () => {
+  const [, two] = world.lamps;
+  [one.address, two.address] = [two.address, one.address];
+  const supervisor = await openSupervisor(ENTRIES, { show: { id: 'candles', start: 1 } });
+  // Those of the first string all get lost, so what is there is taken for it; the second one then hears the truth.
+  world.namesLost = 5;
+  const places = () => world.players.map(({ news }) => news.findLast(({ config }) => config)?.config.address);
+  await pass(25);
+  assert.deepEqual(places(), ['192.0.2.2', '192.0.2.1']);
   assert.deepEqual(isWell(supervisor), [true, true]);
   await closed(supervisor);
 });

@@ -40,9 +40,10 @@ const nothingKnown = () => ({
  * player        plays on these lights (player-process.js)
  * say(...what)  writes into the log
  * onEntry()     the entry has changed: another address, or the id is known now
+ * onMoved()     it was found at a new address
  * isClosing()   whether everything ends
  */
-export function openStringLights({ entry: firstEntry, drivers, pace, player, say, onEntry, isClosing }) {
+export function openStringLights({ entry: firstEntry, drivers, pace, player, say, onEntry, onMoved, isClosing }) {
   let entry = firstEntry;
   let light = null;                      // the driver's string
   let session;                           // what the lights gave us and only one process can hold, such as a login
@@ -93,6 +94,7 @@ export function openStringLights({ entry: firstEntry, drivers, pace, player, say
     entry = { ...entry, address: ours.address };
     player.tell({ config: entry });
     onEntry();
+    onMoved();
     return MOVED;
   }
   /** Asks at its address who is there: 'ours', 'another', or 'unknown' if that question got no answer. */
@@ -181,6 +183,10 @@ export function openStringLights({ entry: firstEntry, drivers, pace, player, say
       return !!health?.ok;
     },
     isAway: () => known.misses > 0,
+    /** Another string was found where these are said to be: the next time they have to say who they are. */
+    doubt() {
+      Object.assign(known, { isOurs: false, doubts: 0 });
+    },
     /** Gives them back to their own mode in place of the player. Only if they say now that they are ours, and
      * `isUnwanted()` at that very moment: nobody else may be playing on them. */
     async giveBack(isUnwanted) {
