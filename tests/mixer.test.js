@@ -130,6 +130,46 @@ test('the same start with other settings or another name goes on where it is', a
   assert.equal(mixer.onNow().id, 'p-mine');
 });
 
+test('if nothing may flash other settings blend in, one after the other, however fast they come', async () => {
+  const { show, play, runs, said, now } = setUp();
+  const start = now();
+  const soft = { start, blend_s: 1.5 };
+  await show('lamp', { v: 0 }, soft);
+  play(0.5);
+  const seen = [];
+  for (let i = 0; i < 30; i++) {
+    await show('lamp', { v: i % 2 ? 0 : 255 }, soft);
+    seen.push(...play(0.1));
+    await settled();
+  }
+  await show('lamp', { v: 255 }, soft);
+  for (let i = 0; i < 40; i++) {
+    seen.push(...play(0.1));
+    await settled();
+  }
+  assert.ok(Math.max(...steps(seen).map(Math.abs)) <= 9, seen.join(' '));
+  assert.equal(seen.at(-1), 255, 'the newest settings are the ones that stay');
+  assert.equal(runs.length, 1, 'it is still the same process');
+  assert.equal(runs[0].closed, null);
+  assert.deepEqual(said, ['on lamp'], 'and the same show');
+  await show('other', { v: 100 });
+  play(2);
+  assert.ok(runs[0].closed, 'it ends with the show');
+});
+
+test('settings that do not work do not blend in either, and the ones before stay', async () => {
+  const { show, play, said, runs, now } = setUp();
+  const soft = { start: now(), blend_s: 1.5 };
+  await show('lamp', { v: 50 }, soft);
+  play(0.5);
+  await show('lamp', { v: null }, soft);
+  play(0.1);
+  await settled();
+  assert.equal(play(1).at(-1), 50);
+  assert.deepEqual(said, ['on lamp', 'refused lamp: broken']);
+  assert.equal(runs[0].closed, null);
+});
+
 test('what does not work changes nothing', async () => {
   const { show, play, said, now } = setUp();
   const start = now();

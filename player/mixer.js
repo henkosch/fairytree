@@ -12,7 +12,10 @@
  * @property {object} params  its settings
  * @property {number} start  since when it plays, on our clock
  * @property {number} [fade_s]  how long the show before takes to fade into it
+ * @property {number} [blend_s]  how long other settings of the same show take to blend in; without it they are
+ *   there at once
  */
+import { same } from '../web/shared/settings.js';
 import { openRun } from './run.js';
 
 const FADE_S = 1;
@@ -47,6 +50,8 @@ export function openMixer({ string, clock, isCovered = () => false, open = openR
   let coming = null;                     // the one that is being prepared
   let ready = null;                      // the one that is prepared, and comes on with the next picture
   let leaving = null;                    // the one that fades out: { at(since), close(), began, lasts }
+  let tuned = null;                      // the newest settings, until those before have blended in: a Show
+  let blended = -Infinity;               // when they have, on our clock
   let shown = [];                        // the last picture
   let waiting = null;                    // one whose process has ended, until it is started again: { show, timer }
   let pause_s = AGAIN_S;
@@ -59,20 +64,24 @@ export function openMixer({ string, clock, isCovered = () => false, open = openR
   /** What is on, or will be in a moment. */
   const latest = () => coming ?? ready ?? on;
   /** The show that somebody wanted last, also while it waits for its next try. */
-  const newest = () => waiting?.show ?? latest()?.show ?? null;
+  const newest = () => tuned ?? waiting?.show ?? latest()?.show ?? null;
 
   // ------------------------------------------------------------ getting a show ready
-  function begin(show, anew) {
-    const run = show.id === null ? DARK : open({ effect: effectOf(show), code: show.code });
+  const runOf = show => (show.id === null ? DARK : open({ effect: effectOf(show), code: show.code }));
+  /** `shared` is the run of the show that is on, if it only gets other settings: it still belongs to that one. */
+  function begin(show, anew, shared = null) {
+    const run = shared ?? runOf(show);
     const play = run.play({ string, fps, params: show.params, seconds: () => clock() - show.start });
-    const close = () => {
+    const made = { show, run, play, anew, isGuest: shared !== null, close };
+    function close() {
       play.close();
-      run.close();
-    };
-    return { show, run, play, anew, close };
+      if (!made.isGuest) run.close();
+    }
+    return made;
   }
   /** Prepares a show; the last one that is asked for counts. */
-  async function prepare(show, anew = false) {
+  async function prepare(show, { anew = false, shared } = {}) {
+    tuned = null;
     const interrupted = waiting?.show;
     clearTimeout(waiting?.timer);
     waiting = null;
@@ -80,7 +89,7 @@ export function openMixer({ string, clock, isCovered = () => false, open = openR
     coming = null;
     let next;
     try {
-      next = begin(show, anew);
+      next = begin(show, anew, shared);
     } catch (e) { return refuse(e, show, interrupted); }
     coming = next;
     const mistake = await next.play.ready.then(() => null, e => e);
@@ -91,7 +100,7 @@ export function openMixer({ string, clock, isCovered = () => false, open = openR
       ready = next;
       return;
     }
-    if (next.run.closed) startAgain(next);
+    if (next.run.closed) startAgain(next.isGuest ? on : next);
     else refuse(mistake, show, interrupted);
     next.close();
   }
@@ -108,8 +117,15 @@ export function openMixer({ string, clock, isCovered = () => false, open = openR
     prepareLater(ended.show);
   }
   function prepareLater(show) {
-    waiting = { show, timer: setTimeout(prepare, 1000 * pause_s, show) };
+    waiting = { show, timer: setTimeout(() => prepare(newest()), 1000 * pause_s) };
     pause_s = Math.min(LONGEST_AGAIN_S, 2 * pause_s);
+  }
+
+  /** Other settings that blend in: one change after the other, however fast they come. */
+  function blendInTuned() {
+    if (!tuned || !on || coming || ready || clock() < blended) return;
+    const isOn = goesOn(on.show, tuned) && !on.run.closed;
+    prepare(tuned, { shared: isOn ? on.run : undefined });
   }
 
   // ------------------------------------------------------------ what is on
@@ -120,12 +136,24 @@ export function openMixer({ string, clock, isCovered = () => false, open = openR
     on = ready;
     ready = null;
     pause_s = AGAIN_S;
-    catchUp();
-    if (old && isCovered()) replaceUnseen(old);
+    const isTuned = on.isGuest;
+    if (isTuned) {
+      old.isGuest = true;
+      on.isGuest = false;
+    } else catchUp();
+    if (old) replace(old, oldSecond);
+    if (!isTuned) events.began(on.show, on.anew);
+  }
+  function replace(old, oldSecond) {
+    const { fade_s = FADE_S, blend_s } = on.show;
+    if (isCovered()) replaceUnseen(old);
+    else if (old.run.closed || !takesItsPlace(old.show, on.show)) fadeOut(old, oldSecond, fade_s);
+    else if (blend_s) {
+      fadeOut(old, oldSecond, blend_s);
+      blended = clock() + blend_s;
+    }
     // What may still be fading out goes on doing so: this is no change that anybody should see.
-    else if (old && !old.run.closed && takesItsPlace(old.show, on.show)) old.close();
-    else if (old) fadeOut(old, oldSecond);
-    events.began(on.show, on.anew);
+    else old.close();
   }
   function replaceUnseen(old) {
     endFade();
@@ -133,8 +161,7 @@ export function openMixer({ string, clock, isCovered = () => false, open = openR
   }
   /** The show before goes on where it is, and gets darker. In the middle of another fade, or if its process has
    * ended, it is the last picture that does. */
-  function fadeOut(old, oldSecond) {
-    const lasts = on.show.fade_s ?? FADE_S;
+  function fadeOut(old, oldSecond, lasts) {
     const picture = shown;
     const isStill = leaving || old.run.closed;
     endFade();
@@ -175,18 +202,25 @@ export function openMixer({ string, clock, isCovered = () => false, open = openR
     async show(next, { anew = false } = {}) {
       const present = latest();
       if (present && !anew && !present.run.closed && goesOn(present.show, next)) {
+        if (next.blend_s) {
+          tuned = same(present.show.params, next.params) ? null : next;
+          if (!tuned) present.show = next;
+          return;
+        }
+        tuned = null;
         try {
           await present.play.tune(next.params);
           present.show = next;
         } catch (e) { events.refused(e, next); }
         return;
       }
-      await prepare(next, anew && next === on?.show);
+      await prepare(next, { anew: anew && next === on?.show });
     },
     newest,
     /** Puts on what has got ready, if something has. Between two pictures, so nothing changes in the middle of one. */
     putOnWhatIsReady() {
       if (ready) takeOver();
+      blendInTuned();
     },
     /** The show that is on, or null. */
     onNow: () => on?.show ?? null,
@@ -220,7 +254,7 @@ export function openMixer({ string, clock, isCovered = () => false, open = openR
       fps = next;
       if (on) catchUp();
       const show = newest();
-      if (show) prepare(show, true);
+      if (show) prepare(show, { anew: true });
     },
     close() {
       clearTimeout(waiting?.timer);
