@@ -8,11 +8,13 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
+import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { FLAGS, openFence } from '../player/fence.js';
 import { effectsOf } from '../player/own-files.js';
+import { eventually, pause } from './help/wait.js';
 
 const LEDS = 5;
 const layout = { strings: [{ points: Array.from({ length: LEDS }, (_, i) => [Math.cos(i), Math.sin(i), i]) }] };
@@ -308,6 +310,49 @@ test('the second wall: what the process may not do, even if somebody got out of 
   const lines = stdout.trim().split('\n');
   assert.ok(lines.length >= 7, stderr);
   for (const line of lines) assert.match(line, /: (ERR_ACCESS_DENIED|ERR_DLOPEN_DISABLED|EvalError)/, line);
+});
+
+test('it cannot reach the network, though Node 24 has no permission for that', { timeout: 60000 }, async t => {
+  let visits = 0;
+  const server = net.createServer(socket => {
+    visits++;
+    socket.destroy();
+  });
+  await new Promise(done => server.listen(0, '127.0.0.1', done));
+  t.after(() => server.close());
+  const { port } = server.address();
+  const address = `http://127.0.0.1:${port}/`;
+
+  const run = fence(`
+    const ways = {
+      fetch: () => fetch('${address}'),
+      WebSocket: () => new WebSocket('ws://127.0.0.1:${port}/'),
+      EventSource: () => new EventSource('${address}'),
+      Worker: () => new Worker('${address}'),
+      require: () => require('node:net').connect(${port}, '127.0.0.1'),
+      getBuiltinModule: () => process.getBuiltinModule('node:net').connect(${port}, '127.0.0.1'),
+      'process of an error': () => new Error().constructor.constructor('return process')().getBuiltinModule('node:net').connect(${port}, '127.0.0.1'),
+    };
+    const did = [];
+    for (const [name, way] of Object.entries(ways)) {
+      try { way(); did.push(name); } catch (e) { /* as it should be */ }
+    }
+    ${GOOD.replace('{ colors', "{ title: did.join(', ') || 'nothing', colors")}`);
+  t.after(() => run.close());
+  const { titles } = await run.ready;
+  assert.equal(titles.en, 'nothing');
+  await run.frames(0, 1, {});
+
+  for (const module of ['node:net', 'net', 'node:http', 'node:dgram', address]) {
+    const importing = fence(`import x from '${module}';\n${GOOD}`);
+    await assert.rejects(importing.ready, e => e.problem.reason === 'import', module);
+    importing.close();
+  }
+  await pause(300);
+  assert.equal(visits, 0);
+  // Or nobody would have been let in at all.
+  net.connect(port, '127.0.0.1').on('error', () => {});
+  await eventually('the door is open for us', () => visits === 1, 5000);
 });
 
 test('where no process can be started, that is said, and nothing waits', { timeout: 30000 }, async () => {
