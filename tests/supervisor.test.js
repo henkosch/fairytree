@@ -119,6 +119,26 @@ test('a player that crashes again and again waits longer every time, until it ha
   await closed(supervisor);
 });
 
+test('a player that cannot start is told about, as long as it does not play', async () => {
+  const supervisor = await started();
+  const seen = () => [supervisor.state()[0]].map(({ ok, detail, playing }) => [ok, detail, playing])[0];
+  latest(1).end(1);
+  await pass(0.5);
+  assert.deepEqual(seen(), [true, '', false], 'once may be an accident');
+  await pass(0.8);
+  latest(1).end(1);
+  assert.deepEqual(seen(), [true, 'no player', false]);
+  await pass(2.1);
+  assert.deepEqual(seen(), [true, 'no player', false], 'it was started, but nobody knows yet whether it plays');
+  await pass(2);
+  assert.deepEqual(seen(), [true, '', true]);
+  latest(1).end(1);
+  one.isOn = false;
+  await pass(20);
+  assert.equal(seen()[1], 'no answer', 'without power that is what counts');
+  await closed(supervisor);
+});
+
 test('a player that hangs is stopped after twenty seconds of silence', async () => {
   const supervisor = await started();
   latest(2).hangs = true;

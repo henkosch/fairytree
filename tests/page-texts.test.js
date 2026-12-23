@@ -33,6 +33,8 @@ const keys = (o, at) =>
 // The lab's are checked in lab.test.js.
 const COMPOSED =
   /^(tuning\.(unit|colours|settings)|lab\.(blocks|settings|options|blends|problems|palettes)|own|code\.(tabs|lessons|examples|groups|helps|needs|checks|wrong|editor)|helpers)\./;
+// For what the server says already and the page does not look at yet: `no player` as the detail of a string.
+const WAITING = ['ui.no_player'];
 const panels = fs
   .readdirSync(path.join(WEB, 'locales', 'en'))
   .map(f => f.slice(0, -3))
@@ -54,7 +56,7 @@ test('no text is missing and none is left over', async () => {
     'used, but not in locales/en',
   );
   assert.deepEqual(
-    [...there].filter(key => !COMPOSED.test(key) && !used.has(key)),
+    [...there].filter(key => !COMPOSED.test(key) && !used.has(key) && !WAITING.includes(key)),
     [],
     'in locales/en, but not used',
   );

@@ -81,6 +81,7 @@ export default {
 
   string_n: '{n}. füzér',
   strings_gone: 'Nem válaszol: {names}. Ellenőrizd az áramellátást és a wifit. Amint újra elérhető, a program magától folytatja.',
+  no_player: 'Nem indul el a lejátszás: {names}. A program újra meg újra megpróbálja, az okát a napló írja le.',
   server_gone: 'A fát vezérlő gép nem válaszol.',
   tree_refused: 'A váltás nem sikerült. Próbáld újra.',
   no_flashing: 'Ez az effekt villog, a villogó effektek pedig le vannak tiltva.',

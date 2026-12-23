@@ -139,7 +139,8 @@ export async function openSupervisor(entries, {
       const { leds, ok, detail, lost, seen_s } = lights.state();
       return {
         name: name || '', driver, leds, points,
-        ok, detail,
+        // If the lights are to blame, they come first.
+        ok, detail: ok !== false && player.isInVain() ? 'no player' : detail,
         playing: ok === true && fps > 0 && points > 0, fps, late,
         lost, seen_s,
       };

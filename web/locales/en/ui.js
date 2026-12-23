@@ -81,6 +81,7 @@ export default {
 
   string_n: 'string {n}',
   strings_gone: 'No answer from: {names}. Is it the Wi-Fi or the power? They go on by themselves as soon as they are back.',
+  no_player: 'The program cannot play on: {names}. It keeps trying. The log says why.',
   server_gone: 'The computer that runs the tree does not answer.',
   tree_refused: 'The tree did not change. Try it again.',
   no_flashing: 'This would flash, and flashing is switched off in the settings.',
