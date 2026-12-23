@@ -1,7 +1,7 @@
 /* For the tests: runs the text of an effect behind the fence, as the players do with what somebody wrote. */
 import { effectsOf } from '../../player/own-files.js';
 import { openRun } from '../../player/run.js';
-import { inUse } from '../../player/effects.js';
+import { layoutInUse } from '../../player/effects.js';
 import { placesOf } from '../../web/effects/draw.js';
 import { runFlashes } from '../../web/shared/flashing.js';
 
@@ -27,4 +27,4 @@ export async function picturesOf(run, string, from_s, count) {
   return pictures;
 }
 /** Whether it flashes on the tree in use. */
-export const flashesOf = (run, seconds) => runFlashes(run, placesOf(inUse().layout), {}, { seconds });
+export const flashesOf = (run, seconds) => runFlashes(run, placesOf(layoutInUse()), {}, { seconds });

@@ -47,11 +47,8 @@ if (!process.env.TREE_DRIVERS && fs.existsSync(ownDrivers)) process.env.TREE_DRI
 goFirst();
 const { version } = JSON.parse(fs.readFileSync(path.join(HERE, 'package.json'), 'utf8'));
 const players = !options['no-players'];
-const home = await openHome(store, { version, players });
-onEdit(() => {
-  home.renew();
-  log('effects reloaded');
-}, log);
+const home = openHome(store, { version, players });
+onEdit(() => log('effects reloaded'), log);
 
 const handlerOf = openApi({ home, store, version, players, filmFolder: options.film ? path.join(WEB, 'clips') : null });
 const server = http.createServer(openRequests({ store, home, handlerOf, web: WEB }));
