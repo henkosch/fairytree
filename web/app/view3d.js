@@ -11,7 +11,7 @@
 import { useTree } from '../effects/draw.js';
 import { openBrightness } from './tree3d/brightness.js';
 import { createFirMaterial } from './tree3d/fir-material.js';
-import { HEIGHT } from './tree3d/fir.js';
+import { HEIGHT } from './tree3d/fit.js';
 import { openGrowing } from './tree3d/growing.js';
 import { createLight } from './tree3d/light.js';
 import { openPace } from './tree3d/pace.js';
@@ -25,8 +25,8 @@ const DARK = 0.006; // how light the room is without the strings
 // The cards' videos show the tree from here, in this size.
 const FILM = { width: 540, height: 720, from: [3.35, 1.25, 3.15], at: [0.95, 0.98, 0.95] };
 
-/** How a tree looks: `kind` is one of FIRS (tree3d/fir.js) or 'none' for the lights
- * alone, `high` its height (fit() there), `base` how high above the floor it stands. */
+/** How a tree looks: `kind` is one of FIRS (tree3d/kinds.js) or 'none' for the lights
+ * alone, `high` its height (tree3d/fit.js), `base` how high above the floor it stands. */
 const USUAL = { kind: 'nordmann', baubles: true, high: HEIGHT, base: 0 };
 
 export function createView(box) {

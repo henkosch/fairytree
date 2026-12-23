@@ -2,7 +2,7 @@
 import * as THREE from '../../vendor/three/three.module.min.js';
 import { stringsOf } from '../../effects/draw.js';
 import { createBulbs } from './bulbs.js';
-import { fit } from './fir.js';
+import { fit } from './fit.js';
 
 /** `looks` as in view.setLayout, every value of it; `camera` and `depth` as in createBulbs. */
 export function createTreeLights(layout, looks, { camera, depth }) {

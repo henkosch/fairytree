@@ -1,6 +1,7 @@
 /* What stands around the tree: the corner of the room, and a table under a small tree. */
 import * as THREE from '../../vendor/three/three.module.min.js';
-import { CENTER, tinted } from './fir.js';
+import { CENTER } from './fit.js';
+import { tinted } from './solid.js';
 
 const WALL_GAIN = 0.0035;
 const WALL = [0.8, 0.78, 0.74];

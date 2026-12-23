@@ -8,7 +8,8 @@ import { FIRST, find, isMeasuring, setOwn, shows } from '../web/shared/catalogue
 import * as i18n from '../web/app/i18n.js';
 import * as panels from '../web/app/panels.js';
 import { atTempo, fromLink, limits, tempo, tidy, toLink } from '../web/shared/settings.js';
-import { fit, growFir } from '../web/app/tree3d/fir.js';
+import { growFir } from '../web/app/tree3d/fir.js';
+import { fit } from '../web/app/tree3d/fit.js';
 import { LIGHTS, createLight } from '../web/app/tree3d/light.js';
 
 const WEB = path.join(import.meta.dirname, '..', 'web');

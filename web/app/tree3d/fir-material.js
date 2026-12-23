@@ -3,8 +3,8 @@
  * of the clusters (light.js).
  */
 import * as THREE from '../../vendor/three/three.module.min.js';
-import { TINT_SCALE } from './fir.js';
 import { FOLIAGE, LIGHTS, TONE } from './light.js';
+import { TINT_SCALE } from './needles.js';
 
 const VERTEX = `
   attribute vec4 tint; attribute vec4 near; attribute vec4 nearW;

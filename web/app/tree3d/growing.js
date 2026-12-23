@@ -72,8 +72,8 @@ export function openGrowing({ place, remove, needles, solid }) {
     },
     /** Takes the fir away. */
     fell,
-    /** Grows one for these LEDs, `base` metres above the floor; `shape`, `leds` and `dress` as in fir.js.
-     * `grown(swap)` is called when it is ready: swap() puts it in the place of the one before. */
+    /** Grows one for these LEDs, `base` metres above the floor; `shape` as from fit() (fit.js), `leds` and `dress`
+     * as in fir.js. `grown(swap)` is called when it is ready: swap() puts it in the place of the one before. */
     grow({ shape, leds, dress, base }, grown) {
       isGrown = new Promise(resolve => {
         done = () => {

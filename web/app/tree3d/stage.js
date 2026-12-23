@@ -3,7 +3,7 @@
  */
 import * as THREE from '../../vendor/three/three.module.min.js';
 import { OrbitControls } from '../../vendor/three/OrbitControls.js';
-import { CENTER } from './fir.js';
+import { CENTER } from './fit.js';
 
 const FADE_MS = 400; // from one tree to another
 const FOV = 42; // degrees

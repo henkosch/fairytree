@@ -2,7 +2,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { KINDS, pictureOf, treeChoiceIn, treeChoiceLink, tidyTreeChoice } from '../web/shared/tree-choice.js';
-import { FIRS, fit, growFir } from '../web/app/tree3d/fir.js';
+import { growFir } from '../web/app/tree3d/fir.js';
+import { fit } from '../web/app/tree3d/fit.js';
+import { FIRS } from '../web/app/tree3d/kinds.js';
 import { fromLink, toLink } from '../web/shared/settings.js';
 import { shows } from '../web/shared/catalogue.js';
 import { standard } from '../web/effects/lib/tree.js';
