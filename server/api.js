@@ -204,8 +204,9 @@ export function openApi({ home, store, version, plays, filmFolder }) {
     },
   };
 
-  return async (request, tree) => {
-    const ofTree = { ...tree.scanRequests, ...await tree.setupRequests };
-    return requests[request] ?? ofTree[request];
+  return (request, tree) => {
+    const handler = requests[request] ?? tree.scanRequests[request];
+    // Only the setup has to wait until the drivers are found.
+    return handler ?? tree.setupRequests.then(setup => setup[request]);
   };
 }
