@@ -30,16 +30,17 @@ const LOOK_MS = 250;
 /** After every bit of work, so that nothing else has to wait. */
 const REST_MS = 4;
 /** After a mistake in the effect, until it is looked at again. */
-const AGAIN_MS = 2000;
+const AGAIN_S = 2;
 
 /**
  * show              what is on the tree (show.js)
- * layout()          as for the players
+ * layout()          as for the players: the same object for as long as it is the same layout
  * mayFlash()        whether anything may flash: then there is nothing to be looked at
  * isMeasuring(id)   whether a show is a pattern for measuring
  * onFlash({ id, params })   this will flash in some seconds, with these changes to its settings
+ * open              instead of openRun, for the tests
  */
-export function openLookout({ show, layout, mayFlash, isMeasuring, onFlash }) {
+export function openLookout({ show, layout, mayFlash, isMeasuring, onFlash, open = openRun }) {
   /** What is looked at: { seen: { id, params }, effect, code, params, start, layout }, null if there is no need. */
   let subject = null;
   let drawn = null;              // what draws it: { effect, code, layout, run }
@@ -63,7 +64,7 @@ export function openLookout({ show, layout, mayFlash, isMeasuring, onFlash }) {
   function runFor({ effect, code, layout: its }) {
     if (drawn && !drawn.run.closed && isDrawnAlike(drawn, { effect, code, layout: its })) return drawn.run;
     putAway();
-    drawn = { effect, code, layout: its, run: openRun({ effect, code }, { layout: usable(its), background: true }) };
+    drawn = { effect, code, layout: its, run: open({ effect, code }, { layout: usable(its), background: true }) };
     return drawn.run;
   }
   function putAway() {
@@ -97,7 +98,7 @@ export function openLookout({ show, layout, mayFlash, isMeasuring, onFlash }) {
   async function waitAfter(mistake, mine) {
     if (!mine.hasFailed) log('not looked at for flashing:', mine.seen.id, mistake.message);
     mine.hasFailed = true;
-    await sleep(AGAIN_MS);
+    for (const again = now() + AGAIN_S; mine === subject && now() < again;) await sleep(LOOK_MS);
   }
   async function look() {
     if (isLooking) return;
@@ -124,6 +125,8 @@ export function openLookout({ show, layout, mayFlash, isMeasuring, onFlash }) {
         return;
       }
       subject = next;
+      // An own effect may hang, and the new show must not wait for its answer.
+      if (drawn && !(next && isDrawnAlike(drawn, next))) putAway();
       look();
     },
     close() {

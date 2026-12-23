@@ -69,7 +69,7 @@ export function openTree(id, { store, strings, lightsFile, book, label, ...share
   });
   const choosing = openChoosing({ show, program, live, find, wouldFlash: flashing.wouldFlash });
   const lookout = openLookout({
-    show, layout: strings.layout, mayFlash: flashing.mayFlash, isMeasuring, onFlash: flashing.flashesAfterAll,
+    show, layout: decoration.layout, mayFlash: flashing.mayFlash, isMeasuring, onFlash: flashing.flashesAfterAll,
   });
   const scan = openScan(store, { show, find, ledsNow, setLayout: decoration.lookAgain, jobs });
   const setup = openSetup({

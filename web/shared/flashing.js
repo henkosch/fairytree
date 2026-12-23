@@ -163,7 +163,7 @@ export async function picturesFlash(run, watch, params, { from, to, rest }) {
   let number = from;
   let together = 1;
   while (number < to) {
-    const { frames, ms } = await run.frames(number, together, params);
+    const { frames, ms } = await run.frames(number, Math.min(together, to - number), params);
     for (let at = 0; at < frames.length; at += size) {
       if (watch(pictureOf(frames.subarray(at, at + size), run.leds), number).score >= 1) return true;
       number++;
