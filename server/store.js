@@ -102,7 +102,8 @@ export function openStore(folder, together = openTogether(folder)) {
   /** Before a file is replaced: as it is now it becomes the copy. Only a whole one may take the place of the copy. */
   function keepCopy(name) {
     const file = fileOf(name);
-    fs.mkdirSync(folder, { recursive: true });
+    // Some are in a folder of their own, as 'scans/map'.
+    fs.mkdirSync(path.dirname(file), { recursive: true });
     const present = load(name, together.whereIs(file));
     if (present) replace(file + '.bak', present.value);
   }
