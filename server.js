@@ -20,6 +20,7 @@ import { log, logTo } from './common/log.js';
 import { goFirst } from './common/priority.js';
 import { onEdit } from './player/effects.js';
 import { openApi } from './server/api.js';
+import { openLink } from './server/home-assistant/link.js';
 import { openHome } from './server/home.js';
 import { openRequests } from './server/requests.js';
 import { takeOver } from './server/former-version.js';
@@ -51,7 +52,8 @@ const plays = !options['no-players'];
 const home = openHome(store, { version, plays });
 onEdit(() => log('effects reloaded'), log);
 
-const handlerOf = openApi({ home, store, version, plays, filmFolder: options.film ? path.join(WEB, 'clips') : null });
+const link = openLink({ home, store, version, plays });
+const handlerOf = openApi({ home, store, version, plays, link, filmFolder: options.film ? path.join(WEB, 'clips') : null });
 const server = http.createServer(openRequests({ store, home, handlerOf, web: WEB }));
 server.requestTimeout = LONGEST_REQUEST_MS;
 server.on('error', e => {
@@ -65,6 +67,7 @@ server.listen(Number(options.port), '0.0.0.0', async () => {
   log('open', names.map(name => `http://${name}:${port}`).join('  '));
   if (plays) await home.play();
   else log('pages only, the tree is not played from here');
+  await link.start();
 });
 
 // Everything above answers for its own mistakes. If one slips through all the
@@ -75,7 +78,7 @@ let isEnding = false;
 async function end() {
   if (isEnding) return;
   isEnding = true;
-  await home.close();
+  await Promise.all([link.close(), home.close()]);
   process.exit(0);
 }
 for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(signal, end);

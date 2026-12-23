@@ -32,11 +32,12 @@ function need(isFine, status, error) {
  * home, store   home.js, store.js
  * version       of the program
  * plays         whether the lights are played from here
+ * link          the connection to Home Assistant (home-assistant/link.js)
  * filmFolder    where the clips of the built-in effects go; null: nobody films them now
  *
  * Returns the function that finds the handler of a request such as 'POST show'.
  */
-export function openApi({ home, store, version, plays, filmFolder }) {
+export function openApi({ home, store, version, plays, link, filmFolder }) {
   const { own } = home;
 
   /** For the page: all trees, also those that could not be opened. */
@@ -75,6 +76,7 @@ export function openApi({ home, store, version, plays, filmFolder }) {
   const saved = (tree, id) => ({ ...state(tree), saved: id });
 
   const requests = {
+    ...link.requests,
     'GET state': ({ tree }) => state(tree),
     'GET layout': ({ tree }) => tree.layout(),
     'GET log': logText,

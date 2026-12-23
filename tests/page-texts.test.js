@@ -36,7 +36,8 @@ const COMPOSED =
 const panels = fs
   .readdirSync(path.join(WEB, 'locales', 'en'))
   .map(f => f.slice(0, -3))
-  .filter(f => !['effects', 'sign_in'].includes(f));
+  // These are the server's: for the sign-in page, and for Home Assistant.
+  .filter(f => !['effects', 'sign_in', 'entities'].includes(f));
 const literal = new RegExp(`(['"\`])((?:${panels.join('|')})\\.[a-z0-9_.]+)\\1`, 'g');
 const used = new Set(sources.flatMap(s => [...s.matchAll(literal)].map(m => m[2])));
 

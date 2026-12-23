@@ -1,0 +1,63 @@
+/* A tree as Home Assistant wants it described: "MQTT discovery", one message for the whole device.
+ * https://www.home-assistant.io/integrations/mqtt/#device-discovery-payload, there since Home Assistant 2024.11.
+ *
+ * All its parts read the same message, the tree's state (state.js), each its own piece of it.
+ */
+import { ORDER } from './orders.js';
+
+const PROGRAM = 'Magic Fairy Tree', PROJECT = 'https://github.com/henkosch/magic-fairy-tree';
+/** Our brightness is a percentage. */
+const FULL = 100;
+const piece = name => `{{ value_json.${name} }}`;
+
+/**
+ * topics    of the tree, and `status` of the home (topics.js)
+ * name      of the tree
+ * effects   the names of all shows that can be chosen, and `groups` those of the groups, with the one for none
+ * text      finds a text by its key (names.js)
+ */
+export function deviceOf({ topics, status, name, effects, groups, text, version }) {
+  const { device, state, set } = topics;
+  const hears = { state_topic: state };
+  const part = (platform, id, more) => ({ platform, unique_id: `${device}-${id}`, ...more });
+  // These two only make sense if the tree has a timetable. Without one Home Assistant shows them in grey.
+  const withTimetable = {
+    availability: [
+      { topic: status },
+      { topic: state, value_template: "{{ 'offline' if value_json.timetable is none else 'online' }}" },
+    ],
+    availability_mode: 'all',
+  };
+  return {
+    device: { identifiers: [device], name, manufacturer: PROGRAM, model: text('entities.tree'), sw_version: version },
+    origin: { name: PROGRAM, sw_version: version, support_url: PROJECT },
+    availability: [{ topic: status }],
+    components: {
+      // Without a name of its own it is called like the tree.
+      light: part('light', 'light', {
+        ...hears, name: null, icon: 'mdi:pine-tree', schema: 'json', command_topic: set(ORDER.LIGHT),
+        brightness: true, brightness_scale: FULL, supported_color_modes: ['brightness'],
+        effect: true, effect_list: effects,
+        transition: false, flash: false,
+      }),
+      group: part('select', 'group', {
+        ...hears, name: text('entities.group'), icon: 'mdi:shuffle-variant', command_topic: set(ORDER.GROUP),
+        value_template: piece('group'), options: groups,
+      }),
+      next: part('button', 'next', {
+        name: text('entities.next'), icon: 'mdi:skip-next', command_topic: set(ORDER.NEXT),
+      }),
+      timetable: part('switch', 'timetable', {
+        ...hears, name: text('entities.timetable'), icon: 'mdi:clock-outline', command_topic: set(ORDER.TIMETABLE),
+        value_template: piece('timetable'), ...withTimetable,
+      }),
+      follow: part('button', 'follow', {
+        name: text('entities.follow'), icon: 'mdi:clock-start', command_topic: set(ORDER.FOLLOW), ...withTimetable,
+      }),
+      lights: part('binary_sensor', 'lights', {
+        ...hears, name: text('entities.lights'), device_class: 'connectivity', entity_category: 'diagnostic',
+        value_template: piece('lights'),
+      }),
+    },
+  };
+}
