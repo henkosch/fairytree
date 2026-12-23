@@ -30,7 +30,7 @@ The effect editor (`web/app/panels/code/code.js`) runs code that somebody typed,
 | `tabs.js`, `tabs/` | the pages beside the text, a file for each |
 | `tutorial.js`, `tasks.js` | the steps, and whether a task is solved |
 | `ways.js`, `outside.js` | how something gets into the editor, and out of it |
-| `on-tree.js`, `feed.js` | the switch for the real tree, see [below](#trying-code-on-the-real-tree) |
+| `on-tree.js`, `feed.js`, `timeline.js` | the switch for the real tree, see [below](#trying-code-on-the-real-tree) |
 
 ## Effect editor: one list for all help
 

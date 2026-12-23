@@ -39,7 +39,7 @@ lights
 | `web/app/ui` | `web/app/data`, `web/shared`, `web/locales` |
 | `web/app/own` | `web/app/data`, `web/app/ui`, `web/shared`, `web/effects` |
 | `web/app/sandbox` | `web/shared`, `web/effects` |
-| `web/app/tree3d` | `web/shared`, `web/effects`, `web/trees`, `web/vendor` |
+| `web/app/tree3d` | `web/shared`, `web/effects`, `web/vendor` |
 | `web/app/panels` | `web/app/data`, `web/app/ui`, `web/app/own`, `web/app/sandbox`, `web/app/tree3d`, `web/shared`, `web/effects`, `web/trees`, `web/locales`, `web/vendor` |
 | `web/app/shell` | `web/app/data`, `web/app/ui`, `web/app/own`, `web/app/sandbox`, `web/app/tree3d`, `web/app/panels`, `web/shared`, `web/effects`, `web/trees` |
 
