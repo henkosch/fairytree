@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import test from 'node:test';
+import { openHome } from '../server/home.js';
 import { carryOver, layoutFor } from '../server/points.js';
+import { openStore } from '../server/store.js';
 
 const string = (n, leds = 200) => ({ driver: 'govee', address: `192.0.2.${n}`, id: `id-${n}`, leds });
 const points = (n, leds = 200) => Array.from({ length: leds }, (_, i) => [n + Math.cos(i), Math.sin(i), i / 5]);
@@ -68,4 +73,22 @@ test('without a layout: the ready-made tree if it fits, else one for our strings
     [100, 100, 50],
   );
   assert.deepEqual(whose(layoutFor(measured, [a, b, c])), ['a', 'b', 'guess']);
+});
+
+test('LEDs wired to this computer have no address, and hang on one tree all the same', async t => {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'tree-points-'));
+  const store = openStore(folder);
+  const wired = { name: '', driver: 'raspberry', leds: 50 };
+  const simulated = { name: '', driver: 'simulated', leds: 50 };
+  store.write('trees', [{ id: '1' }, { id: '2' }]);
+  store.write('strings', [wired, simulated]);
+  fs.mkdirSync(path.join(folder, 'trees', '2'), { recursive: true });
+  fs.writeFileSync(path.join(folder, 'trees', '2', 'strings.json'), JSON.stringify([wired, simulated]));
+  const home = openHome(store, { version: '1.0.0', plays: false });
+  t.after(async () => {
+    await home.close();
+    fs.rmSync(folder, { recursive: true, force: true });
+  });
+  const driversOf = id => home.treeOf(id).strings().map(({ driver }) => driver);
+  assert.deepEqual([driversOf('1'), driversOf('2')], [['raspberry', 'simulated'], ['simulated']]);
 });

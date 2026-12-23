@@ -105,7 +105,7 @@ export function openHome(store, { version, plays }) {
     }
   }
   /** Simulated strings are nobody's. */
-  const isReal = ({ address, id, universe }) => !!address || !!id || universe !== undefined;
+  const isReal = ({ driver }) => driver !== 'simulated';
   /** The other tree that has these lights: { id, blink() }, or nothing. */
   function whoHas(string, exceptOn) {
     if (!isReal(string)) return undefined;
