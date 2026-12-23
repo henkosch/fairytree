@@ -199,8 +199,10 @@ async function hear() {
 }
 
 // ------------------------------------------------- the lights without our pictures
+/** Whether something else than the show is seen: pictures of a page or a program, or the blinking. */
+const isCovered = () => live.on || received.on || now() <= blinkUntil;
 /** Whether nothing is to be seen on them, and will be. */
-const isDark = () => mixer.isDark() && !live.on && !received.on && now() > blinkUntil;
+const isDark = () => mixer.isDark() && !isCovered();
 /** Off means off: with black pictures the lights would shine by themselves as soon as nobody sends any. True if they
  * are switched off, false if they cannot be. */
 async function switchOff() {
@@ -231,7 +233,7 @@ function noteSwitched(on) {
 async function giveBack() {
   if (!light) return;
   // Also in the middle of the fade into the dark: whoever has switched them off wants them off.
-  const isDarkSoon = mixer.onNow()?.id === null && !live.on && !received.on && now() > blinkUntil;
+  const isDarkSoon = mixer.onNow()?.id === null && !isCovered();
   if ((isOn === false || isDarkSoon) && await switchOff()) return;
   const colour = isDarkSoon ? DARK : ownColour.atTheEnd();
   if (light.setOwnColour && colour) await light.setOwnColour(colour);
@@ -239,7 +241,7 @@ async function giveBack() {
 }
 /** Whether the pictures say how bright the show is. Those that measure the tree or the LEDs, those of a browser and
  * those that go with music do not, and nothing may come between them. */
-const isUsual = () => !(raw || live.on || received.on || now() <= blinkUntil || isMeasuring(mixer.onNow().id));
+const isUsual = () => !(raw || isCovered() || isMeasuring(mixer.onNow().id));
 /** Sees to it that the lights' own colour is not much brighter than the pictures (own-colour.js). */
 async function keepOwnColour() {
   if (!light.setOwnColour) return;
