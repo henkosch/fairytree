@@ -23,7 +23,7 @@ What is new for those who use it. The newest version is on top.
 - A page that stays open for days, as in the app of Home Assistant, loads itself anew after an update.
 - A search among the effects, by name and story, also without accents and with a slip.
 - A group made with the **+** above the effects is shown right away, empty and ready to be filled; the cards used to stay with the group chosen before.
-- In a window about 870 pixels wide the magnifier of the search stays in the row of the filters, also in Hungarian, and no longer drops into a row of its own.
+- In a window about 870 pixels wide, and on most phones held sideways, the magnifier of the search stays in the row of the filters, also in Hungarian, and no longer drops into a row of its own.
 - On a phone, a video that is being recorded is stopped with one tap: the stop button stands on the picture, not behind the three dots.
 - With several trees, the narrow bar of a phone says which tree you control (or *All trees*) while the cards are scrolled.
 
