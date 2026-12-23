@@ -132,6 +132,18 @@ test('on a new tree none of our own effects comes by itself before it was checke
   assert.equal(seen().id, 'blades');
 });
 
+test('on a tree with so few LEDs that even the first show flashes, something else is on, or nothing', async t => {
+  const { tree, seen, home } = homeWith(t, NEVER);
+  await tree.become({ look: { fir: 'spruce' }, layout: treeOf('1x5') });
+  await eventually('the first show is gone', () => tree.shown().id !== 'blades');
+  await eventually('all are checked', () => !home.own.book.group('g-calm').shows.some(id => !find(id).measured));
+  // And that stays so, whatever is tried.
+  switchAll([tree], false);
+  switchAll([tree], true);
+  await eventually('it is settled', () => tree.shown().id !== 'blades');
+  assert.ok(seen().id === null || !find(seen().id).flashes, seen().id);
+});
+
 test('the players get what the page is told', () => {
   const store = { read: () => null, write() {} };
   let isAllowed = false;
