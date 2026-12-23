@@ -6,17 +6,24 @@ const ANSWER_MS = 5000;
 /** Where to ask. Another place only in the tests. */
 const supervisor = () => process.env.TREE_SUPERVISOR || 'http://supervisor';
 
-export const isApp = () => !!process.env.TREE_HOME_ASSISTANT && !!process.env.SUPERVISOR_TOKEN;
+/** What lets us ask. The players and other programs that are started from here inherit the environment, and this is
+ * none of their business: so it is taken out of it at once. */
+const { SUPERVISOR_TOKEN: token } = process.env;
+delete process.env.SUPERVISOR_TOKEN;
+
+export const isApp = () => !!process.env.TREE_HOME_ASSISTANT && !!token;
 
 /** { address, port, tls, name, password }, or null if there is no broker (yet). */
 export async function brokerOfHomeAssistant() {
   try {
     const answer = await fetch(`${supervisor()}/services/mqtt`, {
-      headers: { Authorization: `Bearer ${process.env.SUPERVISOR_TOKEN}` },
+      headers: { Authorization: `Bearer ${token}` },
       signal: AbortSignal.timeout(ANSWER_MS),
     });
+    // Read also if it is a no: an answer nobody reads keeps its connection.
+    const { data } = await answer.json();
     if (!answer.ok) return null;
-    const { host, port, ssl, username, password } = (await answer.json()).data;
+    const { host, port, ssl, username, password } = data;
     return { address: host, port: Number(port), tls: !!ssl, name: username, password };
   } catch (e) {
     return null;                         // it is just starting, for example

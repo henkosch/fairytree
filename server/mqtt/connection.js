@@ -48,7 +48,9 @@ export function openConnection(to, about, { pace, onReady, onMessage, onEnd }) {
   let pinging = null;
 
   const where = { host: to.address, port: to.port };
-  const socket = to.tls ? tls.connect({ ...where, ca: to.authorities }) : net.connect(where);
+  // A broker that several people share has to hear its name (RFC 6066, 3). An address must not be sent as one.
+  const servername = net.isIP(to.address) ? '' : to.address;
+  const socket = to.tls ? tls.connect({ ...where, servername, ca: to.authorities }) : net.connect(where);
   const patience = setTimeout(() => end(isReached ? WHY.STRANGE : WHY.NOBODY), 1000 * pace.answer_s);
 
   function stop() {

@@ -225,9 +225,12 @@ test('encrypted only with a broker somebody vouches for', { skip: !secure && 'no
   assert.deepEqual(said, [WHY.CERTIFICATE]);
   assert.deepEqual(broker.connects, [], 'the password was not told');
 
+  const called = [];
+  broker.server.on('secureConnection', ({ servername }) => called.push(servername));
   const trusting = { to: { ...to, authorities: [secure.cert] }, about: { id: 'fairytree02' } };
   const { connected, client } = open(t, broker, trusting);
   await connected();
+  assert.deepEqual(called, ['localhost'], 'one of several brokers at an address knows that it is meant');
   client.publish('home/1/state', 'ON', { retain: true });
   await eventually('it arrives', () => broker.retained.get('home/1/state') === 'ON', SOON);
   assert.deepEqual(broker.faults, []);

@@ -9,7 +9,9 @@ import { lightOrder } from '../server/home-assistant/orders.js';
 import { openBrokerSettings } from '../server/home-assistant/settings.js';
 import { stateOf } from '../server/home-assistant/state.js';
 import { topicsOf } from '../server/home-assistant/topics.js';
+import { openWaiting } from '../server/home-assistant/waiting.js';
 import { shows } from '../web/shared/catalogue.js';
+import { pause } from './help/wait.js';
 
 const named = (...names) => names.map((name, i) => ({ id: `${i}`, name }));
 const namesIn = list => list.map(({ name }) => name);
@@ -90,6 +92,37 @@ test('orders are known by their topic', () => {
   assert.equal(orderIn('magic-fairy-tree/another/2/set'), null);
 });
 
+test('the token of Home Assistant is for this program alone, and not for those it starts', async () => {
+  Object.assign(process.env, { TREE_HOME_ASSISTANT: 'only', SUPERVISOR_TOKEN: 'made-up-token' });
+  try {
+    const { isApp } = await import('../server/home-assistant/supervisor.js');
+    assert.equal(isApp(), true);
+    assert.equal(process.env.SUPERVISOR_TOKEN, undefined);
+  } finally {
+    delete process.env.TREE_HOME_ASSISTANT;
+  }
+});
+
+test('orders are done one after the other, and of far too many the newest', async () => {
+  const done = [];
+  const waiting = openWaiting(async order => {
+    await null;
+    done.push(order);
+  });
+  for (const order of ['effect', 'group']) assert.equal(waiting.add(order), true);
+  assert.deepEqual(done, [], 'the second does not overtake the first');
+  await pause(20);
+  assert.deepEqual(done, ['effect', 'group']);
+  for (let i = 0; i < 500; i++) waiting.add(i);
+  await pause(100);
+  assert.deepEqual([done.at(-1), done.length], [499, 2 + 1 + 100]);
+  waiting.add('begun already');
+  waiting.add('too late');
+  waiting.forget();
+  await pause(20);
+  assert.equal(done.at(-1), 'begun already');
+});
+
 test('settings written by hand: what cannot be is as good as not there, and the home keeps its name', () => {
   const files = { mqtt: { on: true, address: 'broker.lan', port: 'x', language: '../en', home: '0a1b2c3d', told: ['1'] } };
   const store = {
@@ -101,8 +134,9 @@ test('settings written by hand: what cannot be is as good as not there, and the 
   const settings = openBrokerSettings(store);
   const { on, address, port, language, home } = settings.now();
   assert.deepEqual([on, address, port, language, home], [true, 'broker.lan', 1883, 'en', '0a1b2c3d']);
-  settings.change({ name: 'fairy', password: 'secret', home: 'ffffffff', told: [], more: 1 });
+  settings.change({ name: 'fairy', password: 'secret', home: 'ffffffff', told: [], more: 1, toString: 1 });
   assert.deepEqual([files.mqtt.home, files.mqtt.told, files.mqtt.more], ['0a1b2c3d', ['1'], undefined]);
+  assert.ok(!Object.hasOwn(files.mqtt, 'toString'));
   settings.change({ on: false });
   assert.equal(files.mqtt.password, 'secret');
   assert.throws(() => settings.change({ address: 'other.lan' }), { message: 'password again' });

@@ -333,6 +333,13 @@ export class StrictBroker {
     const body = Buffer.concat([withLength(topic), Buffer.from(text)]);
     this.send(client, packet(KINDS.PUBLISH, isRetained ? 1 : 0, body));
   }
+  /** What is sent meanwhile arrives together, as from a real broker that has several messages at once. */
+  inOnePiece(work) {
+    const sockets = [...this.clients].map(({ socket }) => socket);
+    for (const socket of sockets) socket.cork();
+    work();
+    for (const socket of sockets) socket.uncork();
+  }
   send(client, bytes) {
     if (this.isDumb || client.socket.destroyed) return;
     if (!this.inPieces) client.socket.write(bytes);

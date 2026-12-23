@@ -45,6 +45,7 @@ If a tree is removed, or the connection is switched off, an empty message takes 
 
 - **Do not retain an order.** One that the broker had kept is ignored, or it would be carried out again after every power cut.
 - An order goes the same way as a choice on the page (`server/play-on.js`, `server/choosing.js`): for the timetable it is chosen by hand, and what flashes is refused while nothing may flash.
+- Orders are done one after the other, so several can be sent at once. If more than a hundred are waiting, the oldest are left out.
 - What cannot be done is answered with the state as it is, and with a line in the log; for the same thing again and again there is only one line.
 - If names and ids are the same, names count more. If two effects or groups have the same name, the second is called `Snow 2`; so ids are safer in a script.
 
@@ -71,4 +72,4 @@ For example, with the tools of Mosquitto:
 
 The settings are asked for and changed with [`/api/mqtt`](http.md), and kept in [`mqtt.json`](data.md).
 
-Tried with a pretended broker (`tests/help/strict-broker.js`), which throws out whoever breaks a rule of the specification, and a pretended Home Assistant (`tests/help/strict-home-assistant.js`), written after its source code. Never with real ones.
+Tried with a pretended broker (`tests/help/strict-broker.js`), which throws out whoever breaks a rule of the specification, and a pretended Home Assistant (`tests/help/strict-home-assistant.js`), written after its source code. How far it was tried with a real one is in the [guide](../home-assistant.md).
