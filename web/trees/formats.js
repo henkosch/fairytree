@@ -12,22 +12,31 @@ const rounded = v => +v.toFixed(6);
 
 /** All LEDs of a layout, in the size and place GIFT asks for. */
 function normal(layout) {
-  const points = layout.strings.flatMap(s => s.points), range = c => points.reduce(([a, b], P) => [Math.min(a, P[c]), Math.max(b, P[c])], [Infinity, -Infinity]);
-  const [[x0, x1], [y0, y1], [z0]] = [0, 1, 2].map(range), half = Math.max(x1 - x0, y1 - y0) / 2 || 1;
-  return points.map(([x, y, z]) => [(x - (x0 + x1) / 2) / half, (y - (y0 + y1) / 2) / half, (z - z0) / half].map(rounded));
+  const points = layout.strings.flatMap(string => string.points);
+  const [xs, ys, zs] = [0, 1, 2].map(axis => {
+    const values = points.map(point => point[axis]), least = Math.min(...values), most = Math.max(...values);
+    return { least, size: most - least, middle: (least + most) / 2 };
+  });
+  const unit = Math.max(xs.size, ys.size) / 2 || 1;
+  return points.map(([x, y, z]) =>
+    [(x - xs.middle) / unit, (y - ys.middle) / unit, (z - zs.least) / unit].map(rounded));
 }
 /** No line end after the last LED: some viewers would take it for one more. */
-export const toGift = layout => normal(layout).map(P => P.join(',')).join('\n');
+export const toGift = layout => normal(layout).map(point => point.join(',')).join('\n');
 export const toPixelblaze = layout => JSON.stringify(normal(layout));
 
 /** Splits the LEDs into strings of the given lengths; without them it is one string. */
 function toLayout(points, lengths = [points.length]) {
   if (!points.length) throw new Error('there are no LEDs in this file');
-  const total = lengths.reduce((a, n) => a + n, 0);
-  if (!lengths.length || !lengths.every(n => Number.isInteger(n) && n > 0)) throw new Error('the length of every string must be a whole number above 0');
-  if (total !== points.length) throw new Error(`the strings have ${total} LEDs together, but the file has ${points.length}`);
+  if (!lengths.length || !lengths.every(length => Number.isInteger(length) && length > 0)) {
+    throw new Error('the length of every string must be a whole number above 0');
+  }
+  const total = lengths.reduce((sum, length) => sum + length, 0);
+  if (total !== points.length) {
+    throw new Error(`the strings have ${total} LEDs together, but the file has ${points.length}`);
+  }
   let at = 0;
-  return { strings: lengths.map(n => ({ points: points.slice(at, at += n) })) };
+  return { strings: lengths.map(length => ({ points: points.slice(at, at += length) })) };
 }
 
 /** Reads GIFT coordinates. Spaces, tabs or semicolons may part the numbers,
@@ -48,7 +57,9 @@ export function fromGift(text, lengths) {
       if (!columns.includes(-1)) return;
     }
     const three = columns && !columns.includes(-1) ? columns.map(k => cells[k]) : cells;
-    if (three.length !== 3 || !three.every(isNumber)) throw new Error(`line ${i + 1} is not the place of an LED, three numbers x,y,z: ${shorten(raw)}`);
+    if (three.length !== 3 || !three.every(isNumber)) {
+      throw new Error(`line ${i + 1} is not the place of an LED, three numbers x,y,z: ${shorten(raw)}`);
+    }
     points.push(three.map(Number));
   });
   return toLayout(points, lengths);
@@ -61,7 +72,9 @@ const plain = text => String(text).replace(/^\uFEFF/, '');
 /** Reads a Pixelblaze map. Only a list: a map that is a program is not run. */
 export function fromPixelblaze(text, lengths) {
   const source = plain(text).trim();
-  if (/^(function|\(|\w+\s*=>)/.test(source)) throw new Error('this Pixelblaze map is a program; only a list of places can be read');
+  if (/^(function|\(|\w+\s*=>)/.test(source)) {
+    throw new Error('this Pixelblaze map is a program; only a list of places can be read');
+  }
   let list;
   try {
     // Comments and a comma after the last one are usual there, but no JSON.
@@ -70,11 +83,16 @@ export function fromPixelblaze(text, lengths) {
     list = null;
   }
   if (!Array.isArray(list)) throw new Error('this is not a Pixelblaze map: a JSON list of [x, y, z] is needed');
-  list.forEach((P, i) => {
-    if (!Array.isArray(P) || P.length !== 3 || !P.every(Number.isFinite)) throw new Error(`entry ${i + 1} is not the place of an LED, three numbers [x, y, z]: ${shorten(JSON.stringify(P) ?? '')}`);
+  list.forEach((point, i) => {
+    if (Array.isArray(point) && point.length === 3 && point.every(Number.isFinite)) return;
+    const found = shorten(JSON.stringify(point) ?? '');
+    throw new Error(`entry ${i + 1} is not the place of an LED, three numbers [x, y, z]: ${found}`);
   });
   return toLayout(list, lengths);
 }
 
 /** Reads either kind. */
-export const readMap = (text, lengths) => (/^\s*\[\s*(\[|\/\/)/.test(plain(text)) ? fromPixelblaze : fromGift)(text, lengths);
+export function readMap(text, lengths) {
+  const isList = /^\s*\[\s*(\[|\/\/)/.test(plain(text));
+  return isList ? fromPixelblaze(text, lengths) : fromGift(text, lengths);
+}
