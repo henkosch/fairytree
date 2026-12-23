@@ -19,7 +19,8 @@ export class DdpReceiver extends Lights {
     if (packet[0] & 0b00111110) return 'flags that a plain picture does not have';
     if (packet[1] >> 4) return 'reserved bits beside the sequence';
     const sequence = packet[1] & 15;
-    if (sequence === 0 || !this.follows(this.sequence, sequence, 1, 15)) return `sequence ${sequence}`;
+    // 0 means that nobody counts.
+    if (sequence !== 0 && !this.follows(this.sequence, sequence, 1, 15)) return `sequence ${sequence}`;
     if (packet[2] !== 0b00_001_011) return `data type ${packet[2]}: not RGB with 8 bits each`;
     if (packet[3] !== 1) return `not for the default output: ${packet[3]}`;
     const offset = packet.readUInt32BE(4);

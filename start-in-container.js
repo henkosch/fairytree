@@ -8,10 +8,15 @@ import { appSettings } from './homeassistant/app-settings.js';
 
 const USER = 'node';                 // the one the image of Node brings along
 
-/** Gives the folder and what is in it to the user. A link is not followed: it may lead anywhere. */
+/** Gives the folder and what is in it to the user. A link is not followed: it may lead anywhere. (`recursive` of
+ * readdir would go through it.) */
 function handOver(folder, { uid, gid }) {
-  const inside = fs.readdirSync(folder, { recursive: true }).map(name => path.join(folder, name));
-  for (const one of [folder, ...inside]) fs.lchownSync(one, uid, gid);
+  fs.lchownSync(folder, uid, gid);
+  for (const one of fs.readdirSync(folder, { withFileTypes: true })) {
+    const its = path.join(folder, one.name);
+    if (one.isDirectory()) handOver(its, { uid, gid });
+    else fs.lchownSync(its, uid, gid);
+  }
 }
 function becomeOrdinary(folder) {
   const { uid, gid } = fs.statSync(`/home/${USER}`);

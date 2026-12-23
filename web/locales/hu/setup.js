@@ -17,7 +17,7 @@ export default {
   searching_note: 'Ez eltart pár másodpercig.',
   found: 'Talált füzérek:',
   no_more: 'Nincs több füzér a hálózaton.',
-  nothing: 'Egy füzér sem válaszolt. Ellenőrizd az alábbi lépéseket, majd keress újra.',
+  nothing: 'Egy füzér sem válaszolt. Válaszd ki alább a füzéred fajtáját, menj végig a lépésein, majd keress újra.',
   port_taken: 'Ugyanezen a gépen egy másik program is használja a füzéreket, ezért nem jutnak el ide a válaszaik. Állítsd le azt a programot, aztán keress újra.',
   leds_n: '{n} égő',
   blink: 'Villogjon',

@@ -203,8 +203,8 @@ export function openLights({ requests, drivers, panel }) {
     // Those that never answer cannot be found at all: their steps are where they are added.
     const steps = drivers
       .filter(driver => !driver.silent && Object.keys(driver.help ?? {}).length)
-      .map(driver => el('details', {}, el('summary', {}, said(driver.name)), stepList(driver.help)));
-    return details('setup.help', note(t('setup.help_network')), ...steps);
+      .map(driver => el('details', { className: 'setup-kind' }, el('summary', {}, said(driver.name)), stepList(driver.help)));
+    return details('setup.help', ...steps, note(t('setup.help_network')));
   }
   function about({ strings, had, keep }) {
     if (!strings.length) return t(had ? 'setup.lights_gone' : 'setup.lights_none');

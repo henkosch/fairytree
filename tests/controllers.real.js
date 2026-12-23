@@ -254,7 +254,6 @@ test('answers to a search that are none, or have no end, do no harm', async t =>
 // ------------------------------------------------- those that never answer
 test('several strings one after the other on one DDP controller', async t => {
   const lights = await on(t, new FakeDdp({ address: AT, port: justDdp, leds: 100 }));
-  lights.problemWith = () => undefined; // two senders, each with a count of its own
   const [first, second] = [
     await opened(t, 'ddp', { address: AT, leds: 60 }),
     await opened(t, 'ddp', { address: AT, leds: 40, first: 61 }),
@@ -263,6 +262,8 @@ test('several strings one after the other on one DDP controller', async t => {
   second.paint(colourful(40, 9));
   await eventually('both', () => lights.frames.length === 2, 1000);
   assert.deepEqual(lights.frames.at(-1).rgb, Uint8Array.of(...colourful(60), ...colourful(40, 9)));
+  // Two counts side by side would look like packets that come too late: some controllers leave those out.
+  assert.equal(lights.sequence, 0, 'nobody counts');
 });
 
 test('a controller that would keep the last picture gets a dark one at the end', async t => {
@@ -279,7 +280,9 @@ test('a controller that would keep the last picture gets a dark one at the end',
     await string.stop();
     string.close();
     string.close = () => {};
-    await eventually(id, () => lights.frames.length === 2 && lights.frames[1].rgb.every(v => v === 0), 1000);
+    // More than once, for one may get lost.
+    const isDark = ({ rgb }) => rgb.every(v => v === 0);
+    await eventually(id, () => lights.frames.length >= 4 && lights.frames.slice(1).every(isDark), 1000);
     assert.deepEqual(lights.faults, []);
   }
   assert.equal(kinds.e131.ends, 3 * 2, 'three times in each universe');

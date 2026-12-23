@@ -98,7 +98,7 @@ function troubleIn({ on, bri, lor }, wasOn) {
 }
 
 function openString({ address, leds }, socket) {
-  const packetsOf = openDdp();
+  const packetsOf = openDdp({ isCounted: true });
   let wasOn = false;
   return {
     leds,

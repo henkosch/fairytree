@@ -17,7 +17,7 @@ export default {
   searching_note: 'This takes a few seconds.',
   found: 'Found on the network:',
   no_more: 'No other lights were found.',
-  nothing: 'No lights answered. Have a look at the steps below, then search again.',
+  nothing: 'No lights answered. Open your kind of lights below, go through its steps, then search again.',
   port_taken: 'Another program on the same computer is using the lights, so their answers do not get here. End that program, then search again.',
   leds_n: '{n} LEDs',
   blink: 'Blink',
