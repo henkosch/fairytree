@@ -24,6 +24,7 @@ import { ownWorks, progress } from '../../own/works.js';
 export const title = 'code.title';
 /** It needs more room beside the tree than the others. */
 export const wide = true;
+export const keepsPicture = true;
 
 const MOVING_MS = 200; // somebody may be moving a slider of the tree
 

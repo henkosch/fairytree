@@ -180,7 +180,7 @@ test('the online demo starts without a server, and asks for none', HOW, async t 
 const HEIGHT_OF_PICTURE = `Math.max(0, document.querySelector('#tree').getBoundingClientRect().bottom)`;
 const PHONE = { width: 390, height: 844, phone: true };
 
-test('the picture scrolls away with the cards on a phone, and who puts it away does not get it back', HOW, async t => {
+test('the picture scrolls away everywhere on a phone, and who puts it away does not get it back', HOW, async t => {
   const { url } = await serveFiles(t);
   await withChrome(
     async open => {
@@ -194,8 +194,20 @@ test('the picture scrolls away with the cards on a phone, and who puts it away d
       await phone.run(`document.scrollingElement.scrollTop = 900`);
       await phone.wait(`${HEIGHT_OF_PICTURE} === 0 && document.querySelector('#nowInBar').checkVisibility()`);
 
+      // Once it is out of the way it stays so from place to place, also above a short page, until it is asked for.
+      for (const place of ['settings', 'mine']) {
+        await phone.run(openPlace(place));
+        await phone.wait(`!!document.querySelector('#toolBox > *') && ${HEIGHT_OF_PICTURE} === 0`);
+      }
+      await phone.run(click('#nowInBar'));
+      await phone.wait(`${HEIGHT_OF_PICTURE} > 200`);
+      // Where one works on it, it does not go away.
+      for (const step of openTool('mine', 'mine.by_layers')) await phone.run(step);
+      await phone.wait(`document.body.classList.contains('keeps-picture')`);
+      await phone.run(`document.scrollingElement.scrollTop = 900`);
+      assert.ok((await phone.run(HEIGHT_OF_PICTURE)) > 150);
       await phone.run(openPlace('settings'));
-      await phone.wait(`!!document.querySelector('#toolBox > *') && ${HEIGHT_OF_PICTURE} > 200`);
+      await phone.wait(`!!document.querySelector('#toolBox .rows')`);
       await phone.run(click('#hide'));
       await phone.wait(`!document.querySelector('#tree').checkVisibility()`);
 

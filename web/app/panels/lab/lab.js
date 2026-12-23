@@ -21,6 +21,7 @@ import { openLayers } from './layers.js';
 import { openWorkbench, recipeOf } from './workbench.js';
 
 export const title = 'lab.title';
+export const keepsPicture = true;
 
 /** How the lab was when it was closed: { work, open, asked }. */
 let left = null;

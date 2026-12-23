@@ -41,6 +41,8 @@ export function openSide({ realTree, cards, openPanel, leaving, arriving }) {
     byId('toolBox').replaceChildren(box);
     tool = { id, module, close: openPanel(module, box, how) };
   }
+  /** How far one scrolls until the picture is gone; 0 where it stays. */
+  const pictureHeight = () => Math.max(0, -parseFloat(getComputedStyle(byId('stage')).top) || 0);
   const focusTitle = () => byId('toolTitle').focus({ preventScroll: true });
   /** What had the focus is gone. */
   function focusPlaces() {
@@ -81,8 +83,12 @@ export function openSide({ realTree, cards, openPanel, leaving, arriving }) {
         openTool(id, module, root, { again: again || inside, inside, wish });
         if (!now.sheet) focusTitle();
       } else if (was !== id) focusPlaces();
-      document.body.classList.toggle('writing', !!module?.wide);
-      scroller().scrollTop = again || !module ? (scrolled[id] ?? 0) : 0;
+      const { body } = document;
+      const wasPassed = body.classList.contains('passed');
+      body.classList.toggle('writing', !!module?.wide);
+      body.classList.toggle('keeps-picture', !!module?.keepsPicture);
+      const from = wasPassed ? pictureHeight() : 0;
+      scroller().scrollTop = again || !module ? (scrolled[id] ?? from) : from;
     },
     /** Whether every layer has its own colours and its own speed there, so there is nothing more to tune. */
     showsLayers: () => tool?.id === 'lab' && !!byId('toolBox').querySelector('.layers'),

@@ -1,5 +1,5 @@
 /* The picture out of the way: put away by its button, everywhere and until it is
- * wanted again, or scrolled away with the cards on a phone (css/away.css). While
+ * wanted again, or scrolled away with what is below it on a phone (css/away.css). While
  * nobody sees it nothing is drawn (tree3d/view3d.js); the real tree plays on.
  */
 import { memory } from '../data/storage.js';
@@ -42,7 +42,7 @@ export function openPictureAway({ filming, covers }) {
     const button = byId('hide').offsetParent ? byId('hide') : byId('more');
     button.focus({ preventScroll: true });
     if (sideScrolls() || !wasScrolled) return;
-    if (isWanted && !byId('chooser').hidden) box.scrollTop = 0;
+    if (isWanted && !body.classList.contains('keeps-picture')) box.scrollTop = 0;
     else box.scrollTop += byId('side').getBoundingClientRect().top - from;
   };
   const sizes = new ResizeObserver(measure);

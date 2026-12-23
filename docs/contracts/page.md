@@ -103,7 +103,7 @@ A file in `web/app/panels/` that exports `title` (a text key) and `open(box, { c
 | `share(address, title)`, `linkWith(word)` | shares an address; the one of the page with `word` after the `#` |
 | `speak(language)`, `redraw()` | another language; the texts and buttons of the page anew |
 
-- A panel that exports `wide` gets more room. A panel is closed when another place is lit, and opened with `again` when somebody comes back: what they were doing has to outlive it.
+- A panel that exports `wide` gets more room. One that exports `keepsPicture` works on what the picture shows: on a phone the picture stays there, a little smaller, instead of scrolling away. A panel is closed when another place is lit, and opened with `again` when somebody comes back: what they were doing has to outlive it.
 - `web/app/ui/dom.js` has the buttons, sliders and switches, `ui/flap.js` what opens beside a button and goes by itself. A button answers the mouse by itself; one that is only text or a picture is `bare`.
 - The styles are in `web/app/css/`, read in the order in which `web/index.html` names them: a later file may change what an earlier one says. A large panel has its own beside it, which is there only while the panel is open (`addStyles`).
 - What a phone covers at its edges is `--safe-top`, `--safe-right`, `--safe-bottom` and `--safe-left` in the styles, from `css/base.css`; nobody else asks the browser for it. In a frame they are nothing, for whoever has the frame keeps away from the edges already. Home Assistant is asked for the whole screen, and tells how much of it is covered (`framed.js`).

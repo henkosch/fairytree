@@ -14,6 +14,7 @@ import { firFields, heightField, paced, widthField } from '../tree/fields.js';
 
 export const title = 'look.title';
 export const oneTree = true;
+export const keepsPicture = true;
 export const ownTree = true;
 
 export function open(box, { connection, page, t }) {

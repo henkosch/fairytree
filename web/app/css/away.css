@@ -1,15 +1,29 @@
-/* Without the picture. On a phone it scrolls away with the cards, and only the bar
- * below it stays; somebody who does not want it at all puts it away, everywhere
- * (shell/picture-away.js). --stage and --bar are the heights of the picture with
+/* Without the picture. On a phone it scrolls away with what is below it, and only its
+ * bar stays. Where one works on the picture itself it stays, but takes less room
+ * (.keeps-picture, shell/side.js). Somebody who does not want it at all puts it away,
+ * everywhere (shell/picture-away.js). --stage and --bar are the heights of the picture with
  * everything on it, and of its bar. */
 body {
   --just-bar: calc(var(--bar, 53px) + var(--safe-top));
 }
 /* A phone held upright, or a narrow window: everything that wide.css does not count as wide. */
 @media (max-width: 859px) and (orientation: portrait), (max-width: 859px) and (min-height: 501px) {
-  body:has(#chooser:not([hidden])):not(.sheeted, .filming, .full) .stage,
+  body:not(.keeps-picture, .sheeted, .filming, .full) .stage,
   .no-picture:not(.sheeted) .stage {
     top: calc(var(--just-bar) - var(--stage, 45svh));
+  }
+  body:not(.keeps-picture) {
+    --pinned: var(--just-bar);
+  }
+  /* Also a short page is long enough for it. */
+  body:not(.keeps-picture) .side {
+    min-height: calc(100svh - var(--just-bar));
+  }
+  .keeps-picture:not(.no-picture, .full, .typing) {
+    --pinned: calc(32svh + var(--safe-top));
+  }
+  .keeps-picture:not(.no-picture, .full, .typing) .stage {
+    height: var(--pinned);
   }
 }
 /* Few cards may be found: the page stays long enough for the field to stay at the top. */
