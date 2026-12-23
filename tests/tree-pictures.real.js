@@ -229,3 +229,16 @@ test('on a slow way there are fewer pictures, and none of them is old', HOW, asy
   assert.ok(late.length > 40 && late.length < 100, `${late.length}`);
   assert.ok(late.at(-1) < 1.2, `${late.at(-1)}`);
 });
+
+test('they are behind the sign-in, and a new password ends what is under way', HOW, async () => {
+  await follow();
+  await eventually('it is shown', isShown);
+  const answer = await fetch(`${home.url}api/pictures`);
+  const isOver = (async () => {
+    for await (const piece of answer.body) assert.ok(piece.length);
+    return true;
+  })();
+  assert.equal((await home.post('password', { password: 'a long secret' })).status, 200);
+  assert.equal(await isOver, true);
+  for (const query of ['', '?one']) assert.equal((await fetch(`${home.url}api/pictures${query}`)).status, 401);
+});

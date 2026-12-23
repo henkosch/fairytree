@@ -320,23 +320,26 @@ test('where there are several microphones one can be chosen, and if it is gone t
       await page.wait(`asked.length === 2`);
       await page.wait(isPlaying);
       assert.equal(await page.run('asked[1]'), names[2]);
+      const kept = JSON.parse(await page.run(`localStorage.getItem('magic-fairy-tree')`)).music.microphone;
+      assert.equal(kept.label, names[2]);
       await page.close();
 
-      const later = await open('./', { before: noteAsked });
+      // Another browser window; here the tool that opens it empties what is kept. Safari gives them new ids.
+      const withKept = microphone => ({
+        before: `${noteAsked}
+          const kept = JSON.parse(localStorage.getItem('magic-fairy-tree'));
+          kept.music = { microphone: ${JSON.stringify(microphone)} };
+          localStorage.setItem('magic-fairy-tree', JSON.stringify(kept));`,
+      });
+      const later = await open('./', withKept({ id: 'an old one', label: names[2] }));
       await openMusic(later);
       await later.run(click(START));
-      // It is kept, and found by its name if the browser has given it another id.
       await later.wait(`asked.at(-1) === '${names[2]}'`);
       await later.wait(isPlaying);
       assert.equal(await later.run(`document.querySelector('${LIST}').selectedOptions[0].textContent`), names[2]);
       await later.close();
 
-      const unplugged = await open('./', {
-        before: `${noteAsked}
-          const kept = JSON.parse(localStorage.getItem('magic-fairy-tree'));
-          kept.music.microphone = { id: 'gone', label: 'In a drawer' };
-          localStorage.setItem('magic-fairy-tree', JSON.stringify(kept));`,
-      });
+      const unplugged = await open('./', withKept({ id: 'gone', label: 'In a drawer' }));
       await openMusic(unplugged);
       await unplugged.run(click(START));
       await unplugged.wait(isPlaying);
