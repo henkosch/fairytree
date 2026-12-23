@@ -47,7 +47,7 @@ export function openLink({ home, store, version, plays, pace = USUAL_PACE }) {
   const told = new Map();                // topic -> what the broker keeps there, as far as we said it
   const builtAt = new Map();             // id of a tree -> when its device is there, in ms
   const watched = new WeakSet();         // the trees that tell us of their changes
-  let looking = null, soon = null;       // timers
+  let looking = null, soon = null, again = null;             // timers; `again`: Home Assistant has just started
   let refused = null;                    // the last order that could not be done, for the log
 
   // ----------------------------------------------------------------- what is said
@@ -130,6 +130,13 @@ export function openLink({ home, store, version, plays, pace = USUAL_PACE }) {
     tell(topics.status, HERE);
     lookSafely();
   }
+  /** Once, however often it says that it has started. */
+  function tellAllLater() {
+    again ??= setTimeout(() => {
+      again = null;
+      if (client?.state().isConnected) tellAll();
+    }, AFTER_START_MS);
+  }
 
   // ---------------------------------------------------------------- what is asked
   const obey = openOrders({ home, names: () => namesNow });
@@ -142,7 +149,7 @@ export function openLink({ home, store, version, plays, pace = USUAL_PACE }) {
     // What the broker has kept was asked some time ago, perhaps last year.
     if (isRetained) return;
     if (topic === STARTED.topic) {
-      if (text === STARTED.text) setTimeout(() => client?.state().isConnected && tellAll(), AFTER_START_MS);
+      if (text === STARTED.text) tellAllLater();
       return;
     }
     const { tree: id, what } = topics.orderIn(topic) ?? {}, tree = home.treeOf(id);
@@ -188,7 +195,8 @@ export function openLink({ home, store, version, plays, pace = USUAL_PACE }) {
     const last = client;
     clearInterval(looking);
     clearTimeout(soon);
-    soon = null;
+    clearTimeout(again);
+    soon = again = null;
     if (forGood) {
       const left = settings.now().told.filter(id => !takeBack(id));
       tell(topics.status, '');

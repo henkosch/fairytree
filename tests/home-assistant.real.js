@@ -280,9 +280,11 @@ test('a broker that starts anew and has forgotten everything hears it all again,
 test('when Home Assistant starts it is told everything again', async () => {
   await pause(1500);
   const { length } = broker.heard;
-  ha.sayStarted();
-  await soon('the device', () => broker.heard.slice(length).some(({ topic }) => topic.endsWith('/config')));
-  await soon('and its state', () => broker.heard.slice(length).some(({ topic }) => topic.endsWith('/state')));
+  const saidOf = part => broker.heard.slice(length).filter(({ topic }) => topic.endsWith(part)).length;
+  for (let i = 0; i < 5; i++) ha.sayStarted();
+  await soon('the device', () => saidOf('/config'));
+  await soon('and its state', () => saidOf('/state'));
+  assert.equal(saidOf('/config'), 1, 'once, however often it says so');
   nobodyComplains();
 });
 
