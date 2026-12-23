@@ -76,7 +76,8 @@ export function openSide({ realTree, cards, openPanel, leaving, arriving }) {
       byId('tool').hidden = id === CARDS;
       arriving(module);
       if (module) {
-        openTool(id, module, root, { again: again || now.open === INSIDE, wish });
+        const inside = now.open === INSIDE;
+        openTool(id, module, root, { again: again || inside, inside, wish });
         if (!now.sheet) focusTitle();
       } else if (was !== id) focusPlaces();
       document.body.classList.toggle('writing', !!module?.wide);

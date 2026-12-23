@@ -13,8 +13,10 @@ export const oneTree = true;
 const NEW = { days: EVERY_DAY, start: '18:00', play: { group: 'favourites' }, every_min: 3, brightness: 100 };
 /** An entry that somebody left without saving it, for going on: tree -> entry. */
 const unfinished = {};
+/** What was there when this was last closed, for opening it again as it was: tree -> { edited, before, aside }. */
+const asLeft = {};
 
-export function open(box, { connection, page, t, again }) {
+export function open(box, { connection, page, t, inside }) {
   const tree = page.state()?.tree ?? '1';
   let edited = null; // the entry in the form: a copy
   let before = ''; // how it was
@@ -112,7 +114,17 @@ export function open(box, { connection, page, t, again }) {
     else drawList(table());
   }
 
-  if (again && unfinished[tree]) goOn();
+  /** The form is to be open: as it was (another language), or with what was left (a step forward). */
+  function openForm() {
+    const { aside, ...form } = asLeft[tree] ?? {};
+    delete asLeft[tree];
+    if (form.edited) {
+      ({ edited, before } = form);
+      unfinished[tree] = aside;
+    } else if (unfinished[tree]) goOn();
+  }
+
+  if (inside) openForm();
   draw();
   const unlisten = page.listen(() => {
     const { on, no_time: hasNoTime, slots, now } = table() ?? {};
@@ -121,6 +133,7 @@ export function open(box, { connection, page, t, again }) {
     known = latest;
   });
   return () => {
+    asLeft[tree] = { edited, before, aside: unfinished[tree] };
     putAside();
     unlisten();
   };
