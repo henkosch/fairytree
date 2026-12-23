@@ -18,6 +18,8 @@ const LATE_COUNTS = 0.25;
 /** A worker with nothing to do answers within this time, unless the device is busy with other things.
  * Then the code gets the same time once more, not longer: it may be eating memory. */
 const BREATH_MS = 250;
+/** In ticks: a frame that cannot even say how long that took will never answer. */
+const LONGEST_BREATH = 40;
 const LOADING_MS = 15000;
 let library = null;
 
@@ -79,6 +81,7 @@ export function openBox(code, layout, { leds, beside = [], patience = PATIENCE }
     let left = ticks;
     let last = performance.now();
     let again = false;
+    let breathless = 0;                  // ticks since the frame was asked for the time of an idle worker
     breathed = null;
     function decide(breath_ms) {
       breathed = null;
@@ -90,7 +93,13 @@ export function openBox(code, layout, { leds, beside = [], patience = PATIENCE }
       const now = performance.now();
       const isLate = now - last > LATE_MS;
       last = now;
-      if (document.hidden || breathed) return;
+      if (document.hidden) return;
+      if (breathed) {
+        breathless++;
+        if (breathless > LONGEST_BREATH) close('endless');
+        return;
+      }
+      breathless = 0;
       left -= isLate ? LATE_COUNTS : 1;
       if (left >= 0) return;
       breathed = decide;
