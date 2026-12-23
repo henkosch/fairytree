@@ -8,7 +8,7 @@ A felmérés nagyjából tíz perc. Kell hozzá egy telefon a videókhoz, és az
 
 A módszer körbetekert füzérrel működik, fel-le lógatottal nem. Legalább 15 égő szükséges; ennél kevesebbnél a menetek kézzel jelölhetők meg.
 
-Ha hiányzik az ffmpeg, az oldal szól. Így telepítheted: Windowson `winget install ffmpeg`, Macen `brew install ffmpeg`, Raspberry Pi-n és más Linuxon `sudo apt install ffmpeg`.
+A Home Assistantba telepített változatban és a Docker-változatban az ffmpeg már benne van. Ha hiányzik, az oldal szól. Így telepítheted: Windowson `winget install ffmpeg`, Macen `brew install ffmpeg`, Raspberry Pi-n és más Linuxon `sudo apt install ffmpeg`.
 
 ## Lépésről lépésre
 

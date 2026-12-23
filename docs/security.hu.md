@@ -59,7 +59,7 @@ A program a jelszónak csak a lenyomatát tárolja. Az oldal viszont önmagában
 
 ## A Home Assistant alkalmazásaként
 
-Ha a program a Home Assistant alkalmazásaként fut, az oldalt ott nyitják meg, belépett felhasználók, és más nem éri el. Ezen az úton a program saját jelszavát sem kéri. Ha az alkalmazás *Az oldal Home Assistant nélkül is* beállítása be van kapcsolva, a 8765-ös portra minden igaz, ami ezen az oldalon áll.
+Ha a program a Home Assistant alkalmazásaként fut, az oldalt ott nyitják meg, belépett felhasználók, és más nem éri el. Ezen az úton a program saját jelszavát sem kéri. Ha az alkalmazás *Az oldal Home Assistant nélkül is* beállítása be van kapcsolva, a 8765-ös portot a hálózatodon bárki használhatja, és arra is érvényes, amit ez az oldal erről ír. A jelszó parancsai az alkalmazásban nem használhatók, ezért ezen az úton egyelőre nem tudsz jelszót beállítani. A hálózatodról viszont más megteheti, és ezzel kizárhatja a többieket a 8765-ös portról. A Home Assistantban az oldal ilyenkor is megnyílik. Visszavonni úgy lehet, hogy az [alkalmazás saját mappájában](install.hu.md#frissítés-mentés-és-a-fájljaid) lévő `settings.json` fájlból törlöd a `password` részt. Ha ez gond, hagyd kikapcsolva a beállítást.
 
 ## Home Assistant és MQTT
 

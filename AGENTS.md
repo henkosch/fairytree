@@ -10,7 +10,7 @@ An effect is a pure function: the time goes in, one colour for each LED comes ou
 
 | Where | What |
 |---|---|
-| `data/effects/` | effects somebody wrote for their own tree: **your file goes here** |
+| `data/effects/` | effects somebody wrote for their own tree: **your file goes here**. If the program runs as an app of Home Assistant, it is `effects` in [the app's own folder](docs/install.md#updates-backups-and-your-files) |
 | `web/effects/` | the effects that come with the program, a file for each family: good ones to learn from are named below |
 | `web/effects/recipes/index.js` | effects made of layers, as data |
 | `web/effects/helpers.js` | what `import ... from 'magic-fairy-tree'` gives you |

@@ -2,22 +2,70 @@
 
 [In English](install.md)
 
-A program egy olyan otthoni számítógépen fut, ami bekapcsolva marad, amíg a fának világítania kell: PC-n, Macen vagy Raspberry Pi-n. A telefonok és a többi gép böngészőben nyitják meg az oldalát. Semmit nem küld az internetre, és nem kell hozzá fiók.
+A program egy olyan otthoni számítógépen fut, ami bekapcsolva marad, amíg a fának világítania kell. **Ha van Home Assistant OS-ed, azon futtasd:** ez a legegyszerűbb út. Bármelyik PC, Mac vagy Raspberry Pi is megfelel. Az oldalát a telefonok és a többi gép is megnyithatják. Semmit nem küld az internetre, és nem kell hozzá fiók.
 
 Fényfüzér nélkül is elindíthatod. Ilyenkor egy szimulált fán futnak az effektek, és mindent ki lehet rajta próbálni.
 
-| A géped | Ezt az utat válaszd |
+| Mid van? | Ezt az utat válaszd |
 |---|---|
+| Home Assistant OS | [Home Assistant](#home-assistant): ezt ajánljuk |
 | Windows | [Windows](#windows) |
 | Raspberry Pi vagy más linuxos gép | [Raspberry Pi és Linux](#raspberry-pi-és-linux), vagy a [Docker](#docker), ha már használod |
 | Mac | [Mac](#mac) |
 
-Eddig ezt próbáltuk ki, a GitHub gépein, szimulált füzérekkel:
-- telepítés, visszatérés összeomlás után, frissítés új mappából és eltávolítás: Linuxon, Macen (bejelentkezéskor és a géppel indulva is), Windowson pedig rendszergazdaként;
-- Windowson rendszergazdai jog nélkül csak annyit, hogy létrejön és törölhető a bejelentkezéskor induló feladat;
-- a Docker-változatot PC-n, a Raspberry Pi-re valót pedig a processzorát utánzó környezetben.
+## Home Assistant
 
-A gép újraindítása utáni automatikus indulást és a valódi Raspberry Pi-t még senki nem próbálta ki. Ha megteszed, kérjük, írd meg a tapasztalataidat.
+A Home Assistant OS alkalmazásként (régi nevén bővítményként) futtatja a programot. Ha ilyened van, ezt az utat ajánljuk:
+
+- Semmi mást nem kell telepíteni: a Node.js és az ffmpeg benne van az alkalmazásban.
+- Az a gép úgyis éjjel-nappal megy, és az alkalmazás vele együtt indul.
+- A fa oldala az oldalsávban van, a telefonod Home Assistant alkalmazásában is. Kívülről is megnyílik, ha a Home Assistantodat onnan is eléred.
+- Csak az nyithatja meg, aki belépett a Home Assistantba.
+- A Home Assistant biztonsági mentéseiben a beállításaid is benne vannak.
+
+64 bites processzorú gép kell hozzá, például Home Assistant Green, Raspberry Pi 4 vagy mini PC. Ha a Home Assistantod Dockerben fut, abban nincsenek alkalmazások: ilyenkor a fát is [Dockerben](#docker) futtasd, és [kösd össze a kettőt](home-assistant.hu.md).
+
+### Az alkalmazás telepítése
+
+1. Add hozzá a tárolót:
+
+   [![A tároló hozzáadása a Home Assistantomhoz](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fhenkosch%2Fmagic-fairy-tree)
+
+   Vagy kézzel: **Beállítások → Alkalmazások → Alkalmazás telepítése**, a három pontos menüben **Tárolók**, írd be, hogy `https://github.com/henkosch/magic-fairy-tree`, és nyomd meg a **Hozzáadás** gombot.
+2. Válaszd ki a listából a **Magic Fairy Tree** nevűt, és nyomd meg a **Telepítés** gombot. Ha nincs a listában, töltsd újra az oldalt.
+3. Kapcsold be a **Megjelenítés az oldalsávban** kapcsolót és a **Watchdogot**; ez utóbbi újraindítja az alkalmazást, ha valaha összeomlana. Aztán nyomd meg az **Indítás** gombot.
+4. Nyisd meg az oldalsávból a **Magic Fairy Tree** oldalt. Először egy szimulált fán fut.
+5. Készítsd elő a füzéreket. Govee füzérnél a Govee Home alkalmazásban mindegyiknél kapcsold be a **LAN Control** funkciót. A többi fajtánál az oldal írja le a teendőt. Aztán a fa oldalán nyisd meg a **Beállítások → Fényfüzérek beállítása** pontot. A program megkeresi a füzéreket a hálózaton, mindegyiket meg tudja villogtatni, és megkérdezi, hogyan vannak feltekerve a fára.
+6. Ha azt szeretnéd, hogy a fa lámpaként is megjelenjen a Home Assistantban, irányítópultokhoz és automatizmusokhoz: telepítsd és indítsd el a **Mosquitto broker** alkalmazást. Ezután a Home Assistant **Beállítások → Eszközök és szolgáltatások** oldalán megjelenik a felfedezett MQTT: nyomd meg nála a **Hozzáadás** gombot. Végül a fa oldalán válaszd a **Beállítások → Home Assistant → Csatlakozás** gombot. [Bővebben](home-assistant.hu.md)
+
+Az oldal összes funkciója a [használati útmutatóban](guide.hu.md) van.
+
+### Govee füzérek, amelyeket a Home Assistant már vezérel
+
+A Govee füzérek egy rögzített portra küldik a válaszaikat, és egy gépen csak egy program hallhatja őket. Ha a *Govee lights local* integrációt használod, ez a program a Home Assistant. Ilyenkor az alkalmazás nem talál füzért, vagy az oldal azt írja, hogy egy másik program használja őket.
+
+Tiltsd le az integrációt: **Beállítások → Eszközök és szolgáltatások → Govee lights local**, a három pontos menüben **Letiltás**. Aztán indítsd újra az alkalmazást. A fa a fenti 6. lépéssel kerül vissza lámpaként. A Home Assistantban ekkor már más lesz a neve, ezért a régi lámpát használó automatizmusokat át kell írni.
+
+Ha a fa eddig egy másik gépről ment, ott előbb állítsd le: egy füzért egyszerre csak egy program vezérelhet.
+
+### Az oldal Home Assistant nélkül
+
+Ha azt szeretnéd, hogy a telefonokon és táblagépeken a Home Assistantba való belépés nélkül is megnyíljon az oldal, az alkalmazás oldalán, a **Konfiguráció** fülön kapcsold be **Az oldal Home Assistant nélkül is** beállítást, és indítsd újra az alkalmazást. Ezután a `http://A-HOME-ASSISTANT-CÍME:8765` címet az otthoni hálózaton bárki megnyithatja. Ehhez az úthoz az alkalmazásban még nem lehet jelszót beállítani, ezért hagyd kikapcsolva, ha nem mindenki vezérelheti a fát, aki a wifidet használja.
+
+### Frissítés, mentés és a fájljaid
+
+- **A frissítések** a Home Assistant **Beállítások** oldalán jelennek meg, ugyanúgy, mint a többi alkalmazáséi. Frissítés közben a fények néhány másodpercre megállnak. Az alkalmazás oldalán az **Automatikus frissítés** kapcsolóval maguktól települnek.
+- **Biztonsági mentés:** a Home Assistant mentéseiben az alkalmazás is benne van, minden beállításoddal.
+- **A fájljaid** az alkalmazás saját mappájában vannak: az `app_configs` (régebbi változatokban `addon_configs`) mappán belül abban, amelyiknek a neve `magic_fairy_tree` végű. A *Samba share* alkalmazással a hálózatról is eléred. Ahol ezek az útmutatók a `data` mappát említik, ott erről van szó: az effektek az `effects`, az illesztőprogramok a `drivers` mappába kerülnek.
+- **Költözés másik gépről:** állítsd le a programot a régi gépen, itt pedig az alkalmazást. Másold át a régi `data` mappa teljes tartalmát az alkalmazás mappájába, és indítsd el az alkalmazást. A füzérek, a térkép, a kedvencek és az időzítés ugyanúgy megvannak.
+- **Az időzítés órája** a Home Assistantban beállított időzóna szerint jár.
+
+### Ha valami nem működik
+
+- **Nem találja a füzéreket:** nézd meg fent a [Goveera vonatkozó részt](#govee-füzérek-amelyeket-a-home-assistant-már-vezérel). Más füzért a címével is felvehetsz, a **Valódi füzér felvétele kézzel** alatt.
+- **Akadoznak a fények:** nézd meg a *CPU-használatot* az alkalmazás oldalán. Minden füzér másodpercenként harmincszor kér egy keveset a processzorból. Ha ebből van elég, a fánál lévő wifit ellenőrizd.
+- **Frissítés után is a régi oldal látszik:** ha egy ideig senki nem nyúl hozzá, magától újratöltődik. Ha mégsem, zárd be teljesen a telefonon a Home Assistant alkalmazást, és nyisd meg újra.
+- Az alkalmazás oldalán a **Napló** megmutatja, mi történik az egyes füzérekkel. A sorok jelentése a [használati útmutatóban](guide.hu.md#miért-sötét-egy-füzér) van.
 
 ## Windows
 
@@ -82,7 +130,7 @@ Root jog nem kell hozzá. A WS2812-nél minden impulzus hossza számít, ezért 
 - **435-nél több égő:** a `/boot/firmware/cmdline.txt` egyetlen sorának végére írd oda, hogy `spidev.bufsiz=32768`, és indítsd újra a gépet. Enélkül a napló azt írja, hogy túl sok az égő. Így 3600 égőig elég.
 - **Rossz vagy villódzó színek:** a `/boot/firmware/config.txt` fájlba Raspberry Pi 3-on írd be, hogy `core_freq=250`, Raspberry Pi 4-en azt, hogy `core_freq=500` és `core_freq_min=500`, mindegyiket külön sorba, és indítsd újra a gépet.
 
-Dockerben nem működik: a konténer nem éri el a lábakat, és Python sincs benne.
+Dockerben és a Home Assistant alkalmazásaként nem működik: a program ott nem éri el a lábakat, és Python sincs mellette.
 
 ## Mac
 
@@ -101,15 +149,6 @@ Dockerben nem működik: a konténer nem éri el a lábakat, és Python sincs be
    Elindul, amikor bejelentkezel, és összeomlás után is újraindul. A `sudo node tools/install.js install` paranccsal már a gép indulásakor elindul.
 
 Ha nem találja a füzéreket: Rendszerbeállítások, Adatvédelem és biztonság, *Helyi hálózat*, és kapcsold be a Node-ot (vagy a Terminált). A Mac ne aludjon el: Rendszerbeállítások, Energia.
-
-## Home Assistant
-
-Ha Home Assistant OS-t használsz, a fa ott is futhat alkalmazásként (régi nevén bővítményként), és az oldala az oldalsávból nyílik.
-
-1. Beállítások, Alkalmazások, *Alkalmazásbolt*. A három pontos menüben: *Tárolók*. Add hozzá ezt: `https://github.com/henkosch/magic-fairy-tree`.
-2. Válaszd ki a listából a *Magic Fairy Tree*-t, telepítsd, indítsd el, és kapcsold be a *Megjelenítés az oldalsávon* kapcsolót.
-
-A többi tudnivaló, főleg az, **mi a teendő, ha a Govee füzéreidet már a Home Assistant is vezérli**, az alkalmazás oldalán van, a *Dokumentáció* fülön, és [itt](../homeassistant/DOCS.md) (angolul).
 
 ## Docker
 
@@ -169,7 +208,7 @@ Ha rendszergazdaként vagy `sudo`-val telepítetted, ezeket is úgy add ki.
 | E1.31 (sACN) | 5568 | |
 | WLED, az állapota | 80 (TCP) | |
 
-**Az ffmpeg** csak ahhoz kell, hogy telefonos videóval mérd fel a fát, és hogy videó készüljön a saját effektjeidről. Windowson: `winget install ffmpeg`. Macen: `brew install ffmpeg`. A Docker-változatban benne van.
+**Az ffmpeg** csak ahhoz kell, hogy telefonos videóval mérd fel a fát, és hogy videó készüljön a saját effektjeidről. Windowson: `winget install ffmpeg`. Macen: `brew install ffmpeg`. A Docker-változatban és a Home Assistantba telepítettben benne van.
 
 **A router.** Négy dolog segít, mind a router beállításai között:
 - Adj a füzéreknek *állandó címet* (DHCP-foglalás, címfoglalás). A program megtalálja a füzért, ha új címet kapott, de így sosem kap újat.
@@ -178,3 +217,11 @@ Ha rendszergazdaként vagy `sudo`-val telepítetted, ezeket is úgy add ki.
 - Legyen erős a jel a fánál. A kép másodpercenként harmincszor érkezik. Ha akadozik, először a wifit nézd meg, aztán kösd kábelre a gépet.
 
 **Jelszó**, saját név, fordított proxy: [security.hu.md](security.hu.md). Az oldalt soha ne nyisd meg közvetlenül az internet felé.
+
+## Mennyire próbáltuk ki?
+
+- **Home Assistant OS-en**, valódi fával: két Govee füzérrel, egy ODROID-N2 gépen, Home Assistant 2026.12-vel. Az alkalmazás ott a gép egyik mappájából települt. Ebből a tárolóból és más gépre még senki nem telepítette.
+- **Windowson**, ugyanezzel a fával.
+- **A GitHub gépein, szimulált füzérekkel:** telepítés, visszatérés összeomlás után, frissítés új mappából és eltávolítás Linuxon, Macen (bejelentkezéskor és a géppel indulva is), Windowson pedig rendszergazdaként. Windowson rendszergazdai jog nélkül csak annyit, hogy létrejön és törölhető a bejelentkezéskor induló feladat. A Docker-változatot PC-n, a Raspberry Pi-re valót pedig a processzorát utánzó környezetben.
+
+A gép újraindítása utáni automatikus indulást és a valódi Raspberry Pi-t még senki nem próbálta ki. Ha megteszed, [írd meg, hogyan ment](https://github.com/henkosch/magic-fairy-tree/issues/new/choose).

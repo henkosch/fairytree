@@ -6,7 +6,7 @@ You do not have to write code to help.
 
 ## Tell us about your lights
 
-Which model do you have, and does it work? One sentence is enough, and "it does not work" helps just as much. There is [a form](https://github.com/henkosch/magic-fairy-tree/issues/new/choose) for it. Please leave out the addresses and ids of your devices. The log at `http://localhost:8765/api/log` leaves them out by itself, so it can be copied as it is.
+Which model do you have, and does it work? One sentence is enough, and "it does not work" helps just as much. There is [a form](https://github.com/henkosch/magic-fairy-tree/issues/new/choose) for it. Please leave out the addresses and ids of your devices. The log (in Home Assistant on the app's page, otherwise at `http://localhost:8765/api/log`) leaves them out by itself, so it can be copied as it is.
 
 ## Report what went wrong
 

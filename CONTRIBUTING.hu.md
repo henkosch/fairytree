@@ -6,7 +6,7 @@ A legtöbb módjához nem kell programozni.
 
 ## Visszajelzés a füzéredről
 
-A legnagyobb segítség, ha megírod, milyen típusú füzérrel próbáltad a programot, és működött-e. A sikertelen próba is hasznos információ. Erre [űrlap](https://github.com/henkosch/magic-fairy-tree/issues/new/choose) van, magyarul is kitölthető. Az eszközeid címét és azonosítóját ne add meg. A `http://localhost:8765/api/log` oldal naplója ezeket nem tartalmazza, így változtatás nélkül bemásolható.
+A legnagyobb segítség, ha megírod, milyen típusú füzérrel próbáltad a programot, és működött-e. A sikertelen próba is hasznos információ. Erre [űrlap](https://github.com/henkosch/magic-fairy-tree/issues/new/choose) van, magyarul is kitölthető. Az eszközeid címét és azonosítóját ne add meg. A napló (Home Assistantban az alkalmazás oldalán, egyébként a `http://localhost:8765/api/log` oldalon) ezeket nem tartalmazza, így változtatás nélkül bemásolható.
 
 ## Hibajelentés
 

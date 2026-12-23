@@ -2,22 +2,70 @@
 
 [Magyarul](install.hu.md)
 
-The program runs on a computer at home that stays on while the tree should shine: a PC, a Mac, a Raspberry Pi. Phones and other computers open its page in their browser. It sends nothing to the internet and needs no account.
+The program runs on a computer at home that stays on while the tree should shine. **If you have Home Assistant OS, let it run there:** that is the easiest way. Any PC, Mac or Raspberry Pi will do as well. Phones and other computers open its page. It sends nothing to the internet and needs no account.
 
 You need no lights to start. Without any it plays on a simulated tree, and everything can be tried.
 
-| Your computer | Take this way |
+| What you have | Take this way |
 |---|---|
+| Home Assistant OS | [Home Assistant](#home-assistant): recommended |
 | Windows | [Windows](#windows) |
 | Raspberry Pi, or another Linux computer | [Raspberry Pi and Linux](#raspberry-pi-and-linux), or [Docker](#docker) if you use it already |
 | Mac | [Mac](#mac) |
 
-What was tried so far, on GitHub's computers with simulated strings:
-- installing, coming back after a crash, updating from a new folder and removing: on Linux, on a Mac (at sign-in and at boot), and on Windows as administrator;
-- on Windows without administrator rights only that the task for signing in is made and removed;
-- the Docker image on a PC, and the one for the Raspberry Pi in an emulation of its processor.
+## Home Assistant
 
-Nobody has restarted a computer yet to see the tree start with it, or tried a real Raspberry Pi. If you do, please write how it went.
+Home Assistant OS can run the program as an app (they used to be called add-ons). If you have it, we recommend this way:
+
+- There is nothing else to install: Node.js and ffmpeg are in the app.
+- That computer runs day and night anyway, and the app starts with it.
+- The page is in the side bar, also in the Home Assistant app of your phone, and from outside if you can reach your Home Assistant from there.
+- Nobody opens it without having signed in to Home Assistant.
+- The backups of Home Assistant include your settings.
+
+It needs a computer with a 64-bit processor, such as a Home Assistant Green, a Raspberry Pi 4 or a mini PC. If your Home Assistant runs in Docker, it has no apps: then run the tree [in Docker](#docker) too, and [connect the two](home-assistant.md).
+
+### Installing the app
+
+1. Add the repository:
+
+   [![Add this repository to my Home Assistant](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fhenkosch%2Fmagic-fairy-tree)
+
+   Or by hand: **Settings → Apps → Install app**, in the menu with the three dots **Repositories**, enter `https://github.com/henkosch/magic-fairy-tree` and press **Add**.
+2. Choose **Magic Fairy Tree** in the list and press **Install**. If it is not in the list, reload the page.
+3. Switch on **Show in sidebar**, and **Watchdog**, which starts the app again if it ever crashes. Then press **Start**.
+4. Open **Magic Fairy Tree** in the side bar. It plays on a simulated tree.
+5. Get your lights ready. Govee: in the Govee Home app switch on **LAN Control** for each string. Other lights: the page says what they need. Then, on the page of the tree: **Settings → Set up your lights**. It searches the network, lets each string blink, and asks how they are wound on the tree.
+6. If the tree should also be a light in Home Assistant, for dashboards and automations: install and start the app **Mosquitto broker**. In Home Assistant, under **Settings → Devices & services**, MQTT then appears as discovered: press **Add**. Last, on the page of the tree: **Settings → Home Assistant → Connect**. [More about it](home-assistant.md)
+
+Everything the page can do is in the [user guide](guide.md).
+
+### Govee lights that Home Assistant has already
+
+Govee lights send their answers to one fixed port, and only one program on a computer can hear them. If you use the integration *Govee lights local*, Home Assistant is that program. This app then finds no lights, or the page says that another program is using them.
+
+Disable the integration: **Settings → Devices & services → Govee lights local**, the menu with the three dots, **Disable**. Then restart this app. The tree comes back as a light with step 6 above. Its name in Home Assistant is then another one, so automations with the old light have to be changed.
+
+If the tree already runs on another computer, end it there first: only one program can play on a string.
+
+### The page without Home Assistant
+
+If phones and tablets should also open the page without signing in to Home Assistant, switch on **The page also without Home Assistant** on the app's page, under **Configuration**, and restart the app. Then `http://ADDRESS-OF-HOME-ASSISTANT:8765` opens for everybody on your home network. The app has no setting for a password on this way yet, so leave it off if not everybody on your Wi-Fi should control the tree.
+
+### Updates, backups and your files
+
+- **Updates** show up under **Settings** in Home Assistant, like all others. The lights stop for some seconds meanwhile. With **Auto update** on the app's page they are installed by themselves.
+- **Backups:** the backups of Home Assistant include the app with everything you have set.
+- **Your files** are in the app's own folder: under `app_configs` (`addon_configs` in older versions) the one whose name ends in `magic_fairy_tree`. The app *Samba share* shows it on your network. Where these guides speak of the folder `data`, this is the one: effects go into `effects`, drivers into `drivers`.
+- **Moving here from another computer:** stop the program there and the app here. Copy everything from the old `data` folder into the app's folder, and start the app. Lights, map, favourites and timetable are as they were.
+- **The clock** of the timetable is the time zone you have set in Home Assistant.
+
+### If something does not work
+
+- **No lights are found:** see [Govee](#govee-lights-that-home-assistant-has-already) above. Otherwise add them with their address, under **Add real lights by hand**.
+- **The lights stutter:** look at *CPU usage* on the app's page. Every string needs a little of the processor thirty times a second. If there is enough of it, look at the Wi-Fi at the tree.
+- **The page is still the old one** after an update: it loads itself anew as soon as nobody has touched it for a while. If it does not, close the Home Assistant app on the phone completely and open it again.
+- The **Log** on the app's page says what happens with each string. What the lines mean is in the [user guide](guide.md#why-is-a-string-dark).
 
 ## Windows
 
@@ -82,7 +130,7 @@ Root is not needed. For WS2812 the time of every pulse counts, and two settings 
 - **More than 435 LEDs:** add `spidev.bufsiz=32768` to the end of the one line in `/boot/firmware/cmdline.txt`, and restart. Without it the log says that they are too many. That is enough for 3600 LEDs.
 - **Wrong or flickering colours:** on a Raspberry Pi 3 add `core_freq=250` to `/boot/firmware/config.txt`, on a Raspberry Pi 4 `core_freq=500` and `core_freq_min=500`, each on a line of its own, and restart.
 
-It does not work in Docker: the container has neither the pins nor Python.
+It works neither in Docker nor as an app of Home Assistant: there the program has neither the pins nor Python.
 
 ## Mac
 
@@ -101,15 +149,6 @@ It does not work in Docker: the container has neither the pins nor Python.
    It starts when you sign in, and again after a crash. With `sudo node tools/install.js install` it starts already with the computer.
 
 If lights are not found: System Settings, Privacy & Security, *Local Network*, and switch on Node (or Terminal). The Mac must not go to sleep: System Settings, Energy.
-
-## Home Assistant
-
-If you have Home Assistant OS, the tree can run there as an app (they used to be called add-ons), and its page opens in the side bar.
-
-1. Settings, Apps, *App store*. In the menu with the three dots: *Repositories*. Add `https://github.com/henkosch/magic-fairy-tree`.
-2. Choose *Magic Fairy Tree* in the list, install it, start it, and switch on *Show in sidebar*.
-
-What else there is to know, above all **if Home Assistant already controls your Govee lights**, is on the app's page under *Documentation*, and [here](../homeassistant/DOCS.md).
 
 ## Docker
 
@@ -169,7 +208,7 @@ If you installed as administrator or with `sudo`, do the others that way too.
 | E1.31 (sACN) | 5568 | |
 | WLED, how it is | 80 (TCP) | |
 
-**ffmpeg** is only needed for measuring the tree with a phone's video and for making clips of your own effects. On Windows: `winget install ffmpeg`. On a Mac: `brew install ffmpeg`. In Docker it is included.
+**ffmpeg** is only needed for measuring the tree with a phone's video and for making clips of your own effects. On Windows: `winget install ffmpeg`. On a Mac: `brew install ffmpeg`. In Docker and in the app for Home Assistant it is included.
 
 **The router.** Four things help, all in its settings:
 - Give the lights a *fixed address* (DHCP reservation, address reservation). The program finds lights that moved, but this way they never do.
@@ -178,3 +217,11 @@ If you installed as administrator or with `sudo`, do the others that way too.
 - A strong signal at the tree. The picture arrives 30 times a second; if it stutters, first look at the Wi-Fi, then connect the computer by cable.
 
 **A password**, a name of your own, a reverse proxy: [security.md](security.md). Never open the page to the internet directly.
+
+## How far this was tried
+
+- **Home Assistant OS** with a real tree: two Govee strings on an ODROID-N2 with Home Assistant 2026.12. The app was put there from a folder on that computer. From this repository, and on other computers, nobody has installed it yet.
+- **Windows** with the same tree.
+- **On GitHub's computers with simulated strings:** installing, coming back after a crash, updating from a new folder and removing on Linux, on a Mac (at sign-in and at boot), and on Windows as administrator. On Windows without administrator rights only that the task for signing in is made and removed. The Docker image on a PC, and the one for the Raspberry Pi in an emulation of its processor.
+
+Nobody has restarted a computer yet to see the tree start with it, or tried a real Raspberry Pi. If you do, please [write how it went](https://github.com/henkosch/magic-fairy-tree/issues/new/choose).

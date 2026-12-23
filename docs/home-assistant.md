@@ -2,6 +2,8 @@
 
 [Magyarul](home-assistant.hu.md)
 
+This page is about the tree as a light in Home Assistant. How the whole program runs there is in [Installation](install.md#home-assistant); it works just as well with the program on another computer.
+
 Your tree can appear in Home Assistant by itself, as a light with all its effects. You can switch it there, and use it in automations. The two talk through MQTT, which nearly every Home Assistant has or can get in a few minutes.
 
 **How far this was tried:** with one real Home Assistant (2026.12) and its Mosquitto broker: the light, its effects, the groups and the buttons. The example automations below, a broker with encryption and older versions only in tests, against a pretended one. If something is different with yours, please [tell us](https://github.com/henkosch/magic-fairy-tree/issues/new/choose).
@@ -10,7 +12,7 @@ You need Home Assistant 2024.11 or newer.
 
 ## Setting it up
 
-**If the program runs as an [app of Home Assistant](install.md#home-assistant)**, step 1 is enough. Then press **Connect** on the page, under **Settings → Home Assistant**: the program is told by Home Assistant where the broker is.
+**If the program runs as an [app of Home Assistant](install.md#home-assistant)**, do step 1 only; you need neither a user nor an address. Then press **Connect** on the page, under **Settings → Home Assistant**: the program is told by Home Assistant where the broker is. If you already use the app Mosquitto broker with the MQTT integration, even step 1 is done. If your broker runs somewhere else, open **Another broker** there and fill in the fields as in steps 2 and 3.
 
 **1. The broker.** This is a small program that passes messages on. If your Home Assistant already has the MQTT integration, go on with step 2.
 
@@ -136,6 +138,8 @@ The program only trusts a certificate that is made out to the address you gave a
 
     docker compose cp mqtt-ca.pem tree:/data/
 
+As an app of Home Assistant the data folder is [this one](install.md#updates-backups-and-your-files).
+
 ## Without Home Assistant
 
 Any program that speaks MQTT can control the tree, for example Node-RED, openHAB or a script. The topics are listed in [contracts/mqtt.md](contracts/mqtt.md). A broker is enough; Home Assistant does not have to be there.
@@ -147,7 +151,7 @@ Any program that speaks MQTT can control the tree, for example Node-RED, openHAB
 | The page says why there is no connection | Correct it, then **Try again**. If nothing is wrong on your side, wait: the program keeps trying, at least every two minutes |
 | *Connected*, but the tree is not in Home Assistant | Is the MQTT integration added, and connected to the same broker? Is discovery switched on there, with the usual prefix `homeassistant`? |
 | The tree is there, but grey | The program is not running, or has no connection. The page of the tree says which |
-| An automation starts no effect | Is the name written exactly as in the list, in the language you chose? Does the effect flash while flashing effects are switched off? The log at `http://ADDRESS:8765/api/log` has a line that begins with `mqtt:` |
+| An automation starts no effect | Is the name written exactly as in the list, in the language you chose? Does the effect flash while flashing effects are switched off? The log (in Home Assistant on the page of the app, otherwise at `http://ADDRESS:8765/api/log`) has a line that begins with `mqtt:` |
 | The tree stays in Home Assistant although it was switched off here | Then the broker could not be reached at that moment. Delete the device in Home Assistant |
 
 **Switch off** takes the trees out of Home Assistant again. If you only stop the program, they stay there in grey until it is back.

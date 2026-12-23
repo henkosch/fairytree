@@ -2,6 +2,8 @@
 
 [In English](home-assistant.md)
 
+Ez az oldal arról szól, hogyan lesz a fából lámpa a Home Assistantban. Hogyan futhat ott az egész program, azt a [Telepítés](install.hu.md#home-assistant) írja le; a lámpa akkor is működik, ha a program másik gépen fut.
+
 A fa magától megjelenhet a Home Assistantban, lámpaként, az összes effektjével. Onnan is kapcsolhatod, és automatizmusokban is használhatod. A kettő MQTT-n keresztül beszél egymással, ami szinte minden Home Assistantban megvan, vagy pár perc alatt telepíthető.
 
 **Mennyire próbáltuk ki:** egy valódi Home Assistanttal (2026.12) és a Mosquitto brókerével: a lámpát, az effektjeit, a csoportokat és a gombokat. A lenti példa automatizmusokat, a titkosított kapcsolatot és a régebbi változatokat csak tesztekben, utánzott brókerrel. Ha nálad valami máshogy működik, [írd meg](https://github.com/henkosch/magic-fairy-tree/issues/new/choose).
@@ -10,7 +12,7 @@ Home Assistant 2024.11 vagy újabb kell hozzá.
 
 ## Beállítás
 
-**Ha a program a [Home Assistant alkalmazásaként](install.hu.md#home-assistant) fut**, az 1. lépés elég. Utána az oldalon, a **Beállítások → Home Assistant** pontban nyomd meg a **Csatlakozás** gombot: a program a Home Assistanttól tudja meg, hol a bróker.
+**Ha a program a [Home Assistant alkalmazásaként](install.hu.md#home-assistant) fut**, csak az 1. lépés kell, felhasználót és címet nem kell megadnod. Utána az oldalon, a **Beállítások → Home Assistant** pontban nyomd meg a **Csatlakozás** gombot: a program a Home Assistanttól tudja meg, hol a bróker. Ha már a Mosquitto broker alkalmazást használod az MQTT-integrációval, az 1. lépés is kész. Ha a brókered máshol fut, nyisd meg ott a **Másik bróker** részt, és töltsd ki a mezőket a 2. és a 3. lépés szerint.
 
 **1. A bróker.** Ez egy kis program, amely üzeneteket továbbít. Ha a Home Assistantodban már ott van az MQTT-integráció, folytasd a 2. lépéssel.
 
@@ -53,7 +55,7 @@ Minden fa egy eszköz, ezekkel a részekkel:
 
 ## Példa automatizmusok
 
-A Home Assistantban nyisd meg a **Beállítások → Automatizmusok és jelenetek → Automatizmus létrehozása → Új automatizmus létrehozása** oldalt, a jobb felső menüben válaszd a **Szerkesztés YAML-ban** pontot, és illeszd be valamelyiket. A te fád nevei mások lehetnek: az eszköz oldalán látod őket, ha rákoppintasz egy részre, majd a fogaskerékre.
+A Home Assistantban nyisd meg a **Beállítások → Automatizmusok és jelenetek → Automatizmus hozzáadása → Új automatizmus létrehozása** oldalt, a jobb felső menüben válaszd a **Szerkesztés YAML-ként** pontot, és illeszd be valamelyiket. A te fád nevei mások lehetnek: az eszköz oldalán látod őket, ha rákoppintasz egy részre, majd a fogaskerékre.
 
 **Napnyugtakor bekapcsol, az éjszakai csoporttal:**
 
@@ -136,6 +138,8 @@ A program csak olyan tanúsítványt fogad el, amely a megadott címre szól, é
 
     docker compose cp mqtt-ca.pem tree:/data/
 
+Ha a program a Home Assistant alkalmazásaként fut, az adatmappa [ez](install.hu.md#frissítés-mentés-és-a-fájljaid).
+
 ## Home Assistant nélkül
 
 Bármelyik MQTT-t ismerő program vezérelheti a fát, például a Node-RED, az openHAB vagy egy szkript. A témák (topicok) listája angolul: [contracts/mqtt.md](contracts/mqtt.md). Elég hozzá egy bróker, Home Assistant nem kell.
@@ -147,7 +151,7 @@ Bármelyik MQTT-t ismerő program vezérelheti a fát, például a Node-RED, az 
 | Az oldal megírja, miért nincs kapcsolat | Javítsd ki, majd **Újra próbálom**. Ha nálad minden rendben, várj: a program tovább próbálkozik, legalább kétpercenként |
 | *Kapcsolódva*, de a fa nincs a Home Assistantban | Hozzá van adva az MQTT-integráció, és ugyanahhoz a brókerhez kapcsolódik? Be van kapcsolva benne a felfedezés, a szokásos `homeassistant` előtaggal? |
 | A fa ott van, de szürke | A program nem fut, vagy nincs kapcsolata. A fa oldala megmondja, melyik |
-| Egy automatizmus nem indít el egy effektet | Pontosan úgy írtad a nevét, ahogy a listában áll, a választott nyelven? Nem villog az effekt, miközben a villogó effektek le vannak tiltva? A `http://CÍM:8765/api/log` naplóban van egy sor, amely így kezdődik: `mqtt:` |
+| Egy automatizmus nem indít el egy effektet | Pontosan úgy írtad a nevét, ahogy a listában áll, a választott nyelven? Nem villog az effekt, miközben a villogó effektek le vannak tiltva? A naplóban (Home Assistantban az alkalmazás oldalán, egyébként a `http://CÍM:8765/api/log` oldalon) van egy sor, amely így kezdődik: `mqtt:` |
 | A fa a Home Assistantban maradt, pedig itt kikapcsoltad | Akkor éppen nem volt elérhető a bróker. Töröld az eszközt a Home Assistantban |
 
 A **Kikapcsolás** kiveszi a fákat a Home Assistantból. Ha csak a programot állítod le, szürkén ott maradnak, amíg vissza nem tér.

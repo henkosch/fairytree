@@ -8,7 +8,7 @@ It takes about ten minutes. You need a phone that can film, and [ffmpeg](https:/
 
 The strings have to go round the tree; strings that hang up and down cannot be measured this way. They need about 15 lights together; below that, mark the turns by hand.
 
-If ffmpeg is missing, the page says so. To install it: `winget install ffmpeg` on Windows, `brew install ffmpeg` on a Mac, `sudo apt install ffmpeg` on a Raspberry Pi or other Linux.
+The app for Home Assistant and the Docker image have ffmpeg already. If it is missing, the page says so. To install it: `winget install ffmpeg` on Windows, `brew install ffmpeg` on a Mac, `sudo apt install ffmpeg` on a Raspberry Pi or other Linux.
 
 ## Step by step
 

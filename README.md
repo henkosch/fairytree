@@ -22,68 +22,80 @@ Open-source light effects for the addressable LED strings on your Christmas tree
 
 ### Control
 
-- **From any phone.** It is a web page, no app to install. The 3D tree always shows what the real tree is playing.
+- **From any phone.** It is a web page: in the side bar of Home Assistant, or in any browser. The 3D tree always shows what the real tree is playing.
 - **Favourite groups.** Sort effects into groups, and let the effects of a group take turns.
 - **Timetable.** A different group or effect for each part of the day and day of the week, with its own brightness: calm lights in the morning, favourites in the evening, a dim glow at night, dark in the small hours.
 - **Brightness and off**, with soft fades.
-- **Home Assistant.** The tree appears there by itself, as a light with all its effects, for your automations.
+- **Home Assistant.** The whole program can run there as an app. The tree is also a light there, with all its effects, for your dashboards and automations.
 - **Several trees.** One installation runs more than one tree, each with its own effect and timetable, or the same effect on all of them in step.
 - **Flash filter.** Effects that flash fast are marked, and one switch turns them off for everybody. This matters to people with photosensitive epilepsy.
 
 ### Measuring the tree
 
-The program works out from phone videos where every light is on the tree. It takes three or four videos from different sides, about ten minutes in all. The calculation runs on your own computer, without AI. You can also use the program without measuring: it then works with an estimated layout.
+The program works out from phone videos where every light is on the tree. It takes three or four videos from different sides, about ten minutes in all. The calculation runs at your home, without AI. You can also use the program without measuring: it then works with an estimated layout.
 
 ### Reliability and privacy
 
 - It reconnects to the lights by itself after a power cut or a Wi-Fi failure.
 - The settings survive a power cut.
-- Everything runs on your own computer. No account, no cloud, and nothing is sent to the internet.
-- The page can be protected by a password.
+- Everything runs at your home. No account, no cloud, and nothing is sent to the internet.
+- In Home Assistant the page opens only for people who have signed in there. On a computer of your own it can have a password.
 
 Every function in detail, with pictures: **[User guide](docs/guide.md)**.
 
-## Quick start
+## Installation
 
-You need a computer that stays on while the tree is lit, with [Node.js](https://nodejs.org) 22.15 or newer.
+### In Home Assistant (recommended)
+
+If Home Assistant OS runs at your home, this is the easiest way. That computer is on day and night anyway, there is nothing else to install, and you open the tree in the Home Assistant app of your phone, also when you are out, if you can reach your Home Assistant from there.
+
+[![Add this repository to my Home Assistant](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fhenkosch%2Fmagic-fairy-tree)
+
+1. Press the button above. Or add the repository by hand: in Home Assistant **Settings → Apps → Install app**, the menu with the three dots, **Repositories**, and there `https://github.com/henkosch/magic-fairy-tree`. (Apps used to be called add-ons.)
+2. Choose **Magic Fairy Tree** in the list, and install it. Switch on **Show in sidebar** and **Watchdog**, then start it.
+3. Open it in the side bar. It starts on a simulated tree. On this page (not in the side bar of Home Assistant) choose **Settings → Set up your lights**: it searches the network for your strings and guides you through the rest.
+
+**Does Home Assistant already control your Govee lights?** Then [one more step](docs/install.md#govee-lights-that-home-assistant-has-already) is needed, or they will not be found.
+
+### On a computer of your own
+
+Without Home Assistant any computer will do that stays on while the tree is lit: Windows, Linux, Raspberry Pi or Mac, with [Node.js](https://nodejs.org) 22.15 or newer.
 
     git clone https://github.com/henkosch/magic-fairy-tree.git
     cd magic-fairy-tree
     node server.js
 
-1. If Windows asks whether Node.js may use the network, allow it on private networks.
-2. Open <http://localhost:8765>. The program starts on a simulated tree.
-3. **Settings → Set up your lights** searches the network for your strings and guides you through the rest.
+If Windows asks whether Node.js may use the network, allow it on private networks. Then open <http://localhost:8765>.
 
-Step by step for Windows, Linux, Raspberry Pi, Mac and Docker, with automatic start: [Installation](docs/install.md).
+Every way step by step, also Docker, and how it starts by itself: **[Installation](docs/install.md)**.
 
 ## Supported lights
 
 | Lights | Status |
 |---|---|
-| Govee H80C4 | Tried: two strings, 400 LEDs in all, driven from Windows |
+| Govee H80C4 | Tried: two strings, 400 LEDs in all, from Home Assistant and from Windows |
 | Other Govee strings with LAN Control | Should work, nobody has tried yet |
 | WLED | Not tried on a real one yet. Found by the search |
 | Controllers that take DDP, E1.31 (sACN) or Art-Net, such as Falcon or ESPixelStick | Not tried on a real one yet |
-| WS2812 and APA102 LEDs wired to the Raspberry Pi that runs the program | Not tried on a real one yet |
+| WS2812 and APA102 LEDs wired to the Raspberry Pi that runs the program | Not tried on a real one yet. Not in Home Assistant or Docker |
 | Twinkly | Not tried on a real one yet. Found by the search |
 
 “Not tried yet” means: written from the specification, and tested against a pretended controller on one computer. If you have such lights, you would be the first; [tell us how it went](https://github.com/henkosch/magic-fairy-tree/issues/new/choose).
 
 A new kind of lights takes a single file; there is a [template and a guide](docs/drivers.md).
 
-So far the program has driven real lights only from Windows. On Linux, Mac and in Docker the installation was checked with simulated strings.
+Real lights were driven so far from Home Assistant OS and from Windows. On Linux, Mac and in Docker the installation was checked with simulated strings.
 
 ## Documentation
 
 | | |
 |---|---|
 | [User guide](docs/guide.md) | Everything the page can do |
-| [Installation](docs/install.md) | Windows, Linux, Raspberry Pi, Mac, Docker |
+| [Installation](docs/install.md) | Home Assistant, Windows, Linux, Raspberry Pi, Mac, Docker |
 | [Measuring the tree](docs/scanning.md) | How to film, and what the messages mean |
 | [Other light programs](docs/programs.md) | LedFx (music) and xLights on your tree |
 | [Your own effects](docs/effects.md) | Recolouring, effect lab, effect editor, AI |
-| [Home Assistant](docs/home-assistant.md) | Setting it up, example automations, MQTT |
+| [The tree as a light in Home Assistant](docs/home-assistant.md) | Connecting it, example automations, MQTT |
 | [Security](docs/security.md) | Password, access from outside |
 | [Writing a driver](docs/drivers.md) | Support for another kind of lights |
 | [Architecture](docs/architecture.md) | How the code is organised |

@@ -58,6 +58,8 @@ The guide behind this link is written for AI assistants. It explains how effects
 
 Into the folder `data/effects` inside the program's folder. Create it if it does not exist. Within a few seconds the effect appears among the cards and can be used like any other. To remove it, delete the file.
 
+In Home Assistant the folder is `effects` in [the app's own folder](install.md#updates-backups-and-your-files).
+
 With Docker, put the file into a folder named `effects` beside your `compose.yml`, then run:
 
     docker compose cp effects tree:/data/

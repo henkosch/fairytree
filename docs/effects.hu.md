@@ -58,6 +58,8 @@ A hivatkozott útmutató kifejezetten az MI-k számára készült: leírja az ef
 
 A program mappáján belül a `data/effects` mappába. Ha nem létezik, hozd létre. Az effekt néhány másodpercen belül megjelenik a kártyák között, és ugyanúgy használható, mint a többi. Eltávolításhoz töröld a fájlt.
 
+Home Assistantban ez az [alkalmazás saját mappájában](install.hu.md#frissítés-mentés-és-a-fájljaid) lévő `effects` mappa.
+
 Docker használatakor tedd a fájlt egy `effects` nevű mappába a `compose.yml` mellé, majd add ki ezt a parancsot:
 
     docker compose cp effects tree:/data/

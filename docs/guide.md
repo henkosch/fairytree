@@ -2,7 +2,7 @@
 
 [Magyarul](guide.hu.md)
 
-This guide explains what the page can do. How to install the program is in [Installation](install.md).
+This guide explains what the page can do. How to install the program, best in Home Assistant, is in [Installation](install.md).
 
 **Contents:** [The page](#the-page) · [Choosing an effect](#choosing-an-effect) · [Colours and tempo](#colours-and-tempo) · [Sample trees](#sample-trees) · [My effects](#my-effects) · [Saving your version](#saving-your-version) · [Favourites and groups](#favourites-and-groups) · [Timetable](#timetable) · [Setting up the lights](#setting-up-the-lights) · [Measuring the tree](#measuring-the-tree) · [Effect lab](#effect-lab) · [Effect editor](#effect-editor) · [Flashing effects](#flashing-effects) · [Other light programs](#other-light-programs) · [Sharing and video](#sharing-and-video) · [Several trees](#several-trees) · [When something is wrong](#when-something-is-wrong)
 
@@ -10,7 +10,12 @@ This guide explains what the page can do. How to install the program is in [Inst
 
 ![The page: the tree in 3D on the left; brightness, filters and the effects as cards on the right](pictures/page.jpg)
 
-Open the page in the browser of any phone or computer on the same network, at `http://ADDRESS:8765`. `ADDRESS` is the address of the computer that runs the program; the program prints it when it starts.
+How you open the page depends on where the program runs:
+
+- **In Home Assistant:** tap **Magic Fairy Tree** in the side bar, in the browser or in the Home Assistant app of your phone. If it is not there, switch on **Show in sidebar** on the page of the app, under **Settings → Apps → Magic Fairy Tree**.
+- **On a computer of its own:** open `http://ADDRESS:8765` in the browser of any phone or computer on the same network. `ADDRESS` is the address of the computer that runs the program; the program prints it when it starts.
+
+The page is the same in both. This is what is on it:
 
 - **The tree in 3D** shows what the real tree is playing. Drag to turn it, use the wheel or two fingers to zoom. On a wide screen it stands at the left. On a phone it is at the top and scrolls away with the list of effects; then only a narrow bar stays. **Hide the 3D picture** puts it away, and the button **3D picture** that stays in its place brings it back. The page remembers that. The real tree plays on.
 - **‹ and ›** beside the name of what plays: back to what was on before, and forward again. An effect you were working on counts as one step, however much you changed. After the last one, **›** goes on to the next card. Going back also shows on the real tree, unless **Only on the screen** is chosen.
@@ -122,7 +127,7 @@ Under **Timetable** you decide what the tree plays at which part of the day. Eac
 
 **If you switch the tree on during a dark period,** it starts dimly between 10 in the evening and the morning.
 
-The timetable uses the clock of the computer that runs the program.
+The timetable uses the clock of the computer that runs the program; in Home Assistant that is the time zone set there.
 
 ## Setting up the lights
 
@@ -158,7 +163,7 @@ Without measuring, the program only estimates where the lights are. Once measure
 4. Upload the videos. You can go to another part of the page meanwhile, only do not close it. The page tells you if one cannot be used, and from where another one would help.
 5. When the map is ready, put it on the tree. The earlier map can be brought back.
 
-Measuring needs a free program, [ffmpeg](https://ffmpeg.org). In detail: [Measuring the tree](scanning.md).
+Measuring needs a free program, [ffmpeg](https://ffmpeg.org). The app for Home Assistant and the Docker image have it already. In detail: [Measuring the tree](scanning.md).
 
 ## Effect lab
 
@@ -184,7 +189,7 @@ Tip: two to four layers are usually enough. A dark background at the bottom, a m
 
 ![The effect editor: the tree in 3D, the code of an example, and the list of examples](pictures/guide-code.jpg)
 
-The **Effect editor** is for those who want to program, in JavaScript. Open it with **My effects → As code**. The effect shows on the 3D tree at once, and there are examples and a tutorial. With **Try it on the real tree** you see it on your own tree, too, while you write; when you leave the editor or somebody chooses another effect, the tree goes back. What you wrote is kept by this browser, and is in the list **My effects**. A finished effect can be downloaded as a file; put into the folder `data/effects` of the program, it plays on the real tree too. In detail: [Your own effects](effects.md).
+The **Effect editor** is for those who want to program, in JavaScript. Open it with **My effects → As code**. The effect shows on the 3D tree at once, and there are examples and a tutorial. With **Try it on the real tree** you see it on your own tree, too, while you write; when you leave the editor or somebody chooses another effect, the tree goes back. What you wrote is kept by this browser, and is in the list **My effects**. A finished effect can be downloaded as a file; put into the folder `data/effects` of the program ([where that is in Home Assistant](install.md#updates-backups-and-your-files)), it plays on the real tree too. In detail: [Your own effects](effects.md).
 
 ## Flashing effects
 
@@ -215,31 +220,31 @@ One installation can run several trees. They are listed under **Settings → My 
 
 With two or more trees, choose at the top of the page which one to control. **All trees** plays the same effect on all of them in step. With a single tree this chooser does not appear.
 
-**In Home Assistant** every tree is a device of its own, once you have connected it under **Settings → Home Assistant**: [Home Assistant](home-assistant.md).
+**In Home Assistant** every tree is a device of its own, once you have connected it under **Settings → Home Assistant**: a light with all its effects, for dashboards and automations. This works wherever the program runs. In detail: [Home Assistant](home-assistant.md).
 
 ## When something is wrong
 
 | What you see | What to do |
 |---|---|
-| The page does not open on the phone | The phone must be on the same network, not on the guest network. On Windows allow Node.js in the firewall. |
+| The page does not open on the phone | In Home Assistant: is the app *Magic Fairy Tree* running? Its page and its **Log** say so. Otherwise: the phone must be on the same network, not on the guest network. On Windows allow Node.js in the firewall. |
 | The page says a string does not answer | It has no power or no Wi-Fi. As soon as it is back, the program goes on by itself. |
-| The search does not find a string | That the string and the computer are on the same network, and with Govee LAN Control in the Govee Home app. Close the Twinkly app: only one program can talk to those lights. *Lights not found?* in the setup has the steps for every kind. |
+| The search does not find a string | That the string and the computer are on the same network, and with Govee LAN Control in the Govee Home app. Close the Twinkly app: only one program can talk to those lights. In Home Assistant the integration *Govee lights local* keeps Govee strings to itself: [disable it](install.md#govee-lights-that-home-assistant-has-already). *Lights not found?* in the setup has the steps for every kind. |
 | Red shows as green or blue on the tree | In the setup, under *More settings* of that string, choose another order of the colours. With WLED it is set in WLED itself. |
 | The picture on the tree stutters | Usually the Wi-Fi is weak at the tree, or the computer is overloaded. Connect the computer to the router by cable if you can. |
 | The effect moves the wrong way | Measure the tree, or check the direction of the strings in the setup. |
 | An effect does not start | Perhaps it flashes, and flashing effects are switched off. |
-| Forgotten password | On the computer that runs the program, in its folder: `node tools/password.js --remove` |
+| Forgotten password | On the computer that runs the program, in its folder: `node tools/password.js --remove`. In Home Assistant the page asks for none. |
 
 ### Why is a string dark?
 
-Go through this from the top. Most of it puts itself right. The log is at `http://ADDRESS:8765/api/log`; behind `[string 1]` it says which string it is about.
+Go through this from the top. Most of it puts itself right. The log is in Home Assistant on the page of the app, under **Log**, and otherwise at `http://ADDRESS:8765/api/log`; behind `[string 1]` it says which string it is about.
 
 | Look here | In the log | What it means |
 |---|---|---|
 | Are the lights switched off on the page? | `lights off`, or `timetable 23:30 lights off` | Somebody switched them off, or the timetable did. Switch them on. |
 | Does the page say that the string does not answer? | `no answer` | It has no power or no Wi-Fi, or LAN Control is off. It is looked for all the time, also at a new address, and goes on as soon as it is back. |
 | | `another string` | Other lights answer at its address, so nothing is sent there. Ours are looked for. If it stays like this, search for the string again in the setup. |
-| | `port taken` | Another program on the same computer is using the lights, perhaps a second copy of this one. End it. |
+| | `port taken` | Another program on the same computer is using the lights, perhaps a second copy of this one. End it. In Home Assistant it is usually the integration [Govee lights local](install.md#govee-lights-that-home-assistant-has-already). |
 | | what is wrong, such as `the address must be an IP address` | The entry of the string cannot be used. Correct it in the setup. |
 | Does the string answer, and stays dark all the same? | `player stopped (...), starting again in 10 s`, again and again | The part of the program that draws for this string does not start. The lines before it say why. Restart the program, and if that does not help, report it. |
 | | `taken over` | WLED: its owner shows something else on it (*Override*). End it in WLED. |
@@ -248,4 +253,4 @@ Go through this from the top. Most of it puts itself right. The log is at `http:
 | | `never answers, so nobody can tell how it is` | Usual for controllers with DDP or E1.31. Compare the address and the numbers here with those of the controller. |
 | | `does not show our picture, starting it again` | The lights had forgotten us, for example after a power cut. In a few seconds all is well. |
 
-If you find another problem, please [report it on GitHub](https://github.com/henkosch/magic-fairy-tree/issues/new/choose). The log at `http://ADDRESS:8765/api/log` helps to find the cause; it does not contain the addresses of your devices.
+If you find another problem, please [report it on GitHub](https://github.com/henkosch/magic-fairy-tree/issues/new/choose). The log helps to find the cause; it does not contain the addresses of your devices.

@@ -2,7 +2,7 @@
 
 [In English](guide.md)
 
-Ez az útmutató a kezelőfelület funkcióit mutatja be. A program telepítéséről a [Telepítés](install.hu.md) szól.
+Ez az útmutató a kezelőfelület funkcióit mutatja be. A program telepítéséről a [Telepítés](install.hu.md) szól; ehhez a Home Assistantot ajánljuk.
 
 **Tartalom:** [A kezelőfelület](#a-kezelőfelület) · [Effekt választása](#effekt-választása) · [Színek és tempó](#színek-és-tempó) · [Mintafák](#mintafák) · [Saját effektjeim](#saját-effektjeim) · [Saját változat mentése](#saját-változat-mentése) · [Kedvencek és csoportok](#kedvencek-és-csoportok) · [Időzítés](#időzítés) · [Fényfüzérek beállítása](#fényfüzérek-beállítása) · [A fa felmérése](#a-fa-felmérése) · [Effektműhely](#effektműhely) · [Effektíró](#effektíró) · [Villogó effektek](#villogó-effektek) · [Más fényprogramok](#más-fényprogramok) · [Megosztás és videó](#megosztás-és-videó) · [Több karácsonyfa](#több-karácsonyfa) · [Hibaelhárítás](#hibaelhárítás)
 
@@ -10,7 +10,12 @@ Ez az útmutató a kezelőfelület funkcióit mutatja be. A program telepítés�
 
 ![A kezelőfelület: balra a 3D-s fa, jobbra a fényerő, a szűrők és az effektek kártyái](pictures/page.hu.jpg)
 
-A felület bármelyik, ugyanazon a hálózaton lévő telefonról vagy számítógépről megnyitható a böngészőben, a `http://CÍM:8765` címen. A `CÍM` annak a gépnek a címe, amelyen a program fut; indításkor a program ki is írja.
+Hogy hol nyitható meg, az attól függ, hol fut a program:
+
+- **Home Assistantban:** koppints az oldalsávban a **Magic Fairy Tree** pontra, böngészőben vagy a telefonod Home Assistant alkalmazásában. Ha nincs ott, kapcsold be a **Megjelenítés az oldalsávban** kapcsolót az alkalmazás oldalán: **Beállítások → Alkalmazások → Magic Fairy Tree**.
+- **Saját gépen:** nyisd meg a `http://CÍM:8765` címet bármelyik, ugyanazon a hálózaton lévő telefon vagy számítógép böngészőjében. A `CÍM` annak a gépnek a címe, amelyen a program fut; indításkor a program ki is írja.
+
+A felület mindkét helyen ugyanaz. Ezek vannak rajta:
 
 - **3D-s fa.** Azt mutatja, ami a valódi fán megy. Húzással forgatható, görgővel vagy két ujjal nagyítható. Széles képernyőn bal oldalt áll. Telefonon az oldal tetején van, és az effektek listájával együtt kigördül; ilyenkor csak egy keskeny sáv marad. A **3D kép elrejtése** eltünteti, a helyén maradó **3D kép** gomb pedig visszahozza. Az oldal ezt megjegyzi. A valódi fára nincs hatással.
 - **‹ és ›** a futó effekt neve mellett: vissza az előző effekthez, illetve előre. Amin éppen dolgozol, az egy lépésnek számít, akármennyit változtatsz rajta. Az utolsó után a **›** a következő kártyára lép. A visszalépés a valódi fán is látszik, kivéve, ha a **Csak a képernyőn** van kiválasztva.
@@ -122,7 +127,7 @@ A **Kezdés egy mintanappal** gomb kitölt egy mintát, amelyet átírhatsz. Az 
 
 **Ha egy sötét időszakban kapcsolod be a fát,** este 10 és reggel között halvány fénnyel indul.
 
-Az időzítés annak a gépnek az óráját használja, amelyen a program fut.
+Az időzítés annak a gépnek az óráját használja, amelyen a program fut; Home Assistantban az ott beállított időzónát.
 
 ## Fényfüzérek beállítása
 
@@ -158,7 +163,7 @@ Felmérés nélkül a program csak becsüli, hol vannak az égők. A felmérés 
 4. Töltsd fel a videókat. Közben a lap más részeire is átmehetsz, csak ne zárd be. Az oldal jelzi, ha valamelyik nem használható, és azt is, honnan érdemes még felvenni egyet.
 5. Ha elkészült a térkép, koppints az **Alkalmazás a fán** gombra. A korábbi térkép visszaállítható.
 
-A felméréshez az [ffmpeg](https://ffmpeg.org) nevű ingyenes program is kell. Részletesen: [A fa felmérése](scanning.hu.md).
+A felméréshez az [ffmpeg](https://ffmpeg.org) nevű ingyenes program is kell. A Home Assistantba telepített változatban és a Docker-változatban már benne van. Részletesen: [A fa felmérése](scanning.hu.md).
 
 ## Effektműhely
 
@@ -184,7 +189,7 @@ Tipp: kettő-négy réteg általában elég. Alulra sötét háttér kerüljön,
 
 ![Az Effektíró: a 3D-s fa, egy példa kódja és a példák listája](pictures/guide-code.hu.jpg)
 
-Az **Effektíró** JavaScript-szerkesztő azoknak, akik szívesen programoznak. A **Saját → Kóddal** ponttal nyitható meg. A megírt effekt azonnal látszik a 3D-s fán, példák és lépésenkénti bevezető is van hozzá. A **Próba a valódi fán** kapcsolóval írás közben a saját fádon is látod. Ha kilépsz a szerkesztőből, vagy valaki másik effektet választ, a próba véget ér. A kódokat ez a böngésző őrzi meg, és a **Saját effektjeim** listában is ott vannak. A kész effekt fájlként letölthető, és a program `data/effects` mappájába téve a valódi fán is lejátszható. Részletesen: [Saját effektek](effects.hu.md).
+Az **Effektíró** JavaScript-szerkesztő azoknak, akik szívesen programoznak. A **Saját → Kóddal** ponttal nyitható meg. A megírt effekt azonnal látszik a 3D-s fán, példák és lépésenkénti bevezető is van hozzá. A **Próba a valódi fán** kapcsolóval írás közben a saját fádon is látod. Ha kilépsz a szerkesztőből, vagy valaki másik effektet választ, a próba véget ér. A kódokat ez a böngésző őrzi meg, és a **Saját effektjeim** listában is ott vannak. A kész effekt fájlként letölthető, és a program `data/effects` mappájába téve ([hol van ez a Home Assistantban](install.hu.md#frissítés-mentés-és-a-fájljaid)) a valódi fán is lejátszható. Részletesen: [Saját effektek](effects.hu.md).
 
 ## Villogó effektek
 
@@ -215,31 +220,31 @@ Az **Új fa hozzáadása** mintafa választásával kezdődik: válaszd azt, ame
 
 Két vagy több fánál az oldal tetején választható ki, melyiket szeretnéd kezelni. A **Minden fa** választásnál ugyanaz az effekt egyszerre megy az összesen. Ha csak egy fád van, ez a választó nem jelenik meg.
 
-**A Home Assistantban** minden fa külön eszköz, ha a **Beállítások → Home Assistant** alatt csatlakoztattad: [Home Assistant](home-assistant.hu.md).
+**A Home Assistantban** minden fa külön eszköz, ha a **Beállítások → Home Assistant** alatt csatlakoztattad: lámpa az összes effekttel, irányítópultokhoz és automatizmusokhoz. Ez mindegy, hol fut a program. Részletesen: [Home Assistant](home-assistant.hu.md).
 
 ## Hibaelhárítás
 
 | Jelenség | Mit tehetsz? |
 |---|---|
-| Az oldal nem nyílik meg a telefonon | A telefon ugyanazon a hálózaton legyen, ne a vendéghálózaton. Windowson engedélyezd a Node.js-t a tűzfalban. |
+| Az oldal nem nyílik meg a telefonon | Home Assistantban: fut a *Magic Fairy Tree* alkalmazás? Az oldalán és a **Naplójában** látszik. Egyébként: a telefon ugyanazon a hálózaton legyen, ne a vendéghálózaton. Windowson engedélyezd a Node.js-t a tűzfalban. |
 | „Nem válaszol: …” | A füzér nem kap áramot, vagy nem éri el a wifit. Amint újra elérhető, a program magától folytatja. |
-| A keresés nem találja a füzért | Nézd meg, hogy a füzér és a gép egy hálózaton van-e, Goveenál pedig azt is, hogy be van-e kapcsolva a LAN Control a Govee Home alkalmazásban, a Twinkly alkalmazást pedig zárd be. A beállításnál a *Nem találja a füzért?* alatt minden fajtához ott vannak a lépések. |
+| A keresés nem találja a füzért | Nézd meg, hogy a füzér és a gép egy hálózaton van-e, Goveenál pedig azt is, hogy be van-e kapcsolva a LAN Control a Govee Home alkalmazásban, a Twinkly alkalmazást pedig zárd be. Home Assistantban a *Govee lights local* integráció magának tartja fenn a Govee füzéreket: [tiltsd le](install.hu.md#govee-füzérek-amelyeket-a-home-assistant-már-vezérel). A beállításnál a *Nem találja a füzért?* alatt minden fajtához ott vannak a lépések. |
 | A piros zöldnek vagy kéknek látszik a fán | A beállításnál, az adott füzér *További beállítások* részében válassz más színsorrendet. WLED-nél ezt magában a WLED-ben kell beállítani. |
 | Akadozik a kép a fán | Általában gyenge a wifi a fánál, vagy túlterhelt a gép. A gépet érdemes kábellel a routerre kötni. |
 | Az effekt helytelenül mozog a fán | Mérd fel a fát, vagy ellenőrizd a beállításnál a füzérek irányát. |
 | Nem indul el egy effekt | Lehet, hogy villog, és a villogó effektek le vannak tiltva. |
-| Elfelejtett jelszó | A programot futtató gépen, a program mappájában: `node tools/password.js --remove` |
+| Elfelejtett jelszó | A programot futtató gépen, a program mappájában: `node tools/password.js --remove`. Home Assistantban az oldal nem kér jelszót. |
 
 ### Miért sötét egy füzér?
 
-Nézd végig fentről lefelé. A legtöbb hiba magától megoldódik. A napló a `http://CÍM:8765/api/log` oldalon van; a `[string 1]` jelzés mutatja, hányadik füzérről szól a sor.
+Nézd végig fentről lefelé. A legtöbb hiba magától megoldódik. A napló Home Assistantban az alkalmazás oldalán, a **Napló** fülön van, egyébként a `http://CÍM:8765/api/log` oldalon; a `[string 1]` jelzés mutatja, hányadik füzérről szól a sor.
 
 | Mit nézz meg? | A naplóban | Mit jelent? |
 |---|---|---|
 | Ki vannak kapcsolva a fények a felületen? | `lights off` vagy `timetable 23:30 lights off` | Valaki kikapcsolta őket, vagy az időzítés. Kapcsold be. |
 | Azt írja az oldal, hogy a füzér nem válaszol? | `no answer` | Nem kap áramot, nem éri el a wifit, vagy ki van kapcsolva a LAN Control. A program folyamatosan keresi, új címen is, és amint megvan, folytatja. |
 | | `another string` | A címén egy másik füzér válaszol, ezért oda nem küld semmit a program, és keresi az igazit. Ha ez így marad, keresd meg újra a füzért a beállításnál. |
-| | `port taken` | Ugyanezen a gépen egy másik program is használja a füzéreket, talán ennek a programnak egy második példánya. Állítsd le. |
+| | `port taken` | Ugyanezen a gépen egy másik program is használja a füzéreket, talán ennek a programnak egy második példánya. Állítsd le. Home Assistantban ez többnyire a [Govee lights local](install.hu.md#govee-füzérek-amelyeket-a-home-assistant-már-vezérel) integráció. |
 | | a hiba leírása, például `the address must be an IP address` | A füzér adatai nem használhatók. Javítsd ki őket a beállításnál. |
 | Válaszol a füzér, mégis sötét marad? | újra meg újra: `player stopped (...), starting again in 10 s` | Nem indul el a programnak az a része, amely erre a füzérre rajzol. Az okát az előtte álló sorok írják le. Indítsd újra a programot, és ha ez sem segít, jelentsd a hibát. |
 | | `taken over` | WLED: a gazdája mást játszik le rajta (*Override*). Kapcsold ki a WLED-ben. |
@@ -248,4 +253,4 @@ Nézd végig fentről lefelé. A legtöbb hiba magától megoldódik. A napló a
 | | `never answers, so nobody can tell how it is` | A DDP- és E1.31-vezérlőknél ez a szokásos. Hasonlítsd össze az itt megadott címet és számokat a vezérlőével. |
 | | `does not show our picture, starting it again` | A füzér elfelejtette a kapcsolatot, például áramszünet után. Néhány másodperc múlva helyreáll. |
 
-Ha más hibát találsz, [jelentsd a GitHubon](https://github.com/henkosch/magic-fairy-tree/issues/new/choose), magyarul is lehet. A `http://CÍM:8765/api/log` oldal naplója segít a hiba megkeresésében, és nem tartalmazza az eszközeid címét.
+Ha más hibát találsz, [jelentsd a GitHubon](https://github.com/henkosch/magic-fairy-tree/issues/new/choose), magyarul is lehet. A napló segít a hiba megkeresésében, és nem tartalmazza az eszközeid címét.

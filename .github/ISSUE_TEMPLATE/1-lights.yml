@@ -31,4 +31,4 @@ body:
     id: more
     attributes:
       label: What did you see? / Mit láttál?
-      description: How many strings and lights, wrong colours, stutter, or anything else. If something is wrong, the log from http://localhost:8765/api/log helps; it holds no addresses.
+      description: How many strings and lights, wrong colours, stutter, or anything else. If something is wrong, the log helps (in Home Assistant the tab Log on the app's page, otherwise http://localhost:8765/api/log); it holds no addresses.

@@ -13,10 +13,10 @@ body:
     id: where
     attributes:
       label: Where does it run? / Hol fut?
-      placeholder: Raspberry Pi 4, Docker; the page on an iPhone with Safari. Or - the online demo
+      placeholder: Home Assistant Green, app 1.0.0; the page in the Home Assistant app of an iPhone. Or - the online demo
   - type: textarea
     id: log
     attributes:
       label: The log / A napló
-      description: From http://localhost:8765/api/log. It starts with the version, and holds no addresses and no ids.
+      description: In Home Assistant the tab Log on the app's page, otherwise from http://localhost:8765/api/log. It starts with the version, and holds no addresses and no ids.
       render: text
