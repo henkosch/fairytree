@@ -16,6 +16,9 @@ export const bell = (away, width) => Math.exp(-0.5 * (away / width) ** 2);
 export const decay = (age, time) => (age < 0 ? 0 : Math.exp(-age / time));
 /** The light of something that lives for a while: up in `up` seconds, down in the last `down` seconds. */
 export const comeAndGo = (age, lasts, up, down) => rise(age, 0, up) * rise(lasts - age, 0, down);
+/** A wave between -1 and 1 as light, 0 to 1: the sharper, the narrower its crests and
+ * the wider the dark between them. crests(Math.cos(3 * angle), 4) are three soft upright beams. */
+export const crests = (wave, sharpness) => (0.5 + 0.5 * wave) ** sharpness;
 /** One quick flash: up in `up` seconds, then dying away. */
 export function blink(age, up, down) {
   if (age < 0) return 0;
