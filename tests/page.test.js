@@ -78,7 +78,7 @@ test('a setting that was renamed is still found under its old name', async () =>
   assert.deepEqual(fromLink('#show=aurora_3d&mint=ff0088&mint_s=6&fold_s=4.2').for(effect.defaults), now, 'a link');
   assert.deepEqual(drawer(effect, old, 1)(3), drawer(effect, now, 1)(3), 'what a player gets');
   assert.deepEqual(renamed({ mint: 1, low: 2 }, effect.defaults), { low: 2 }, 'the new name wins');
-  assert.deepEqual(renamed({ gold: 1 }, find('velvet').effect.defaults), { gold: 1 });
+  assert.deepEqual(renamed({ rose: 1 }, find('lullaby').effect.defaults), { rose: 1 }, 'it still has the old name');
   // Each leads somewhere, and an effect that still has the old name keeps it.
   const all = shows().map(show => show.effect.defaults);
   for (const name of FORMER_NAMES) assert.ok(all.some(defaults => !Object.hasOwn(defaults, name) && !Object.hasOwn(renamed({ [name]: 1 }, defaults), name)), name);
