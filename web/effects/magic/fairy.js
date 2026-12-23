@@ -1,48 +1,63 @@
+/* A fairy spirals up the tree and trails glitter. At the top she lights the star:
+ * a golden ring runs down and gold dust falls. Then she spirals down again.
+ */
 import {
-  Random, TAU, ZTOP, blank, clamp, glow, mix, mod, noise, onSurface, onTrunk, placesOf, settle, smooth,
+  Random, TAU, ZTOP, addTo, bell, blank, clamp, cycle, decay, glow, mod, noise, onSurface, onTrunk, placesOf, ramp,
+  rise, settle, trail,
 } from '../helpers.js';
-
-// A fairy spirals up the tree trailing glitter, lights the star at the top
-// with a shower of gold dust, then spirals back down.
-const FAIRY = { climb_s: 18, turns: 4.5, core: [255, 235, 170], gold: [255, 160, 30], rose: [255, 40, 140], violet: [120, 30, 255], trail_s: 2.2, dust: 30, seed: 77 };
-function fairy(t, p) {
-  const G = placesOf(p), out = blank(p, [0, 0, 0]);
-  const where = s => {
-    const u = mod(s, p.climb_s) / p.climb_s;
-    const z = (ZTOP + 0.5) * (0.5 - 0.5 * Math.cos(TAU * u)) + 0.8 * Math.sin(9 * TAU * u);
-    return onSurface(2 * TAU * p.turns * u + 0.4 * Math.sin(3 * TAU * u), clamp(z, 0, ZTOP + 1), 0.4);
-  };
-  // The glitter stays where the fairy dropped it, twinkles and fades there.
-  // (Grains that move along with her pass the LEDs like beads and strobe.)
-  const every = 0.025;
-  for (let k = Math.ceil((t - p.trail_s) / every); k * every < t; k++) {
-    const age = t - k * every, u = age / p.trail_s;
-    const tint = u < 0.5 ? mix(p.gold, p.rose, u * 2) : mix(p.rose, p.violet, u * 2 - 1);
-    glow(out, G, where(k * every), 0.75, tint, 0.375 * smooth(Math.min(1, age / 0.1)) * (1 - u) ** 2 * noise(p.seed + mod(k, 1000), t * 4));
-  }
-  glow(out, G, where(t), 0.8, p.core, 1.2);
-  // The star: a flash at the top, a golden ring running down, falling dust.
-  const ts = mod(t, p.climb_s) - p.climb_s / 2;
-  if (ts >= 0 && ts < 4) {
-    const fade = (1 - ts / 4) ** 2;
-    glow(out, G, onTrunk(ZTOP + 1), 2.2, [255, 230, 160], 2 * Math.exp(-1.5 * ts));
-    const ring = ZTOP + 1 - 9 * ts;
-    for (let i = 0; i < G.length; i++) {
-      const w = fade * Math.exp(-0.5 * ((G[i].z - ring) / 1.2) ** 2);
-      for (let c = 0; c < 3; c++) out[i][c] += p.gold[c] * 0.8 * w;
-    }
-    const r = Random(p.seed * 31 + Math.floor(t / p.climb_s));
-    for (let k = 0; k < p.dust; k++) {
-      const a = r.uniform(0, TAU), speed = r.uniform(2.5, 6), z = ZTOP + 1 - speed * ts;
-      if (z > 0) glow(out, G, onSurface(a + 0.25 * ts, z, 0.2), 0.6, p.gold, fade * noise(p.seed + 500 + k, t * 6));
-    }
-  }
-  return settle(out);
-}
 
 export default {
   id: 'fairy',
   mood: 'calm',
-  defaults: FAIRY,
-  colors: fairy,
+  defaults: {
+    climb_s: 18,                      // up and down again
+    turns: 4.5,                       // round the tree on the way up
+    core: [255, 235, 170],            // the fairy herself
+    gold: [255, 160, 30], rose: [255, 40, 140], violet: [120, 30, 255],  // her glitter, as it fades
+    trail_s: 2.2,
+    dust: 30,                         // so many grains fall from the star
+    seed: 77,
+  },
+  colors(time, settings) {
+    const places = placesOf(settings), picture = blank(settings, [0, 0, 0]);
+    paintGlitter(picture, places, time, settings);
+    glow(picture, places, fairy(time, settings), 0.8, settings.core, 1.2);
+    const { round, age } = cycle(time, settings.climb_s), since = age - settings.climb_s / 2;
+    if (since >= 0 && since < STAR_S) paintStar(picture, places, round, since, time, settings);
+    return settle(picture);
+  },
 };
+
+/** Where she is at a moment: round and round, up and down, and she wavers. */
+function fairy(time, { climb_s, turns }) {
+  const { share } = cycle(time, climb_s), way = TAU * share;
+  const z = (ZTOP + 0.5) * (0.5 - 0.5 * Math.cos(way)) + 0.8 * Math.sin(9 * way);
+  return onSurface(2 * turns * way + 0.4 * Math.sin(3 * way), clamp(z, 0, ZTOP + 1), 0.4);
+}
+
+/** Forty grains a second. Each stays where she dropped it, twinkles and fades there. */
+function paintGlitter(picture, places, time, settings) {
+  const fading = [[0, settings.gold], [0.5, settings.rose], [1, settings.violet]];
+  for (const { number, born, age } of trail(time, 0.025, settings.trail_s)) {
+    const share = age / settings.trail_s, twinkle = noise(settings.seed + mod(number, 1000), 4 * time);
+    const strength = 0.375 * rise(age, 0, 0.1) * (1 - share) ** 2 * twinkle;
+    glow(picture, places, fairy(born, settings), 0.75, ramp(fading, share), strength);
+  }
+}
+
+const STAR_S = 4;
+/** What happens when she has reached the top: a flash there, a ring that runs down, and dust that falls. */
+function paintStar(picture, places, round, since, time, settings) {
+  const top = ZTOP + 1, fade = (1 - since / STAR_S) ** 2;
+  glow(picture, places, onTrunk(top), 2.2, [255, 230, 160], 2 * decay(since, 1 / 1.5));
+
+  const ring = top - 9 * since;
+  places.forEach(({ z }, index) => addTo(picture[index], settings.gold, 0.8 * fade * bell(z - ring, 1.2)));
+
+  const chance = Random(settings.seed * 31 + round);
+  for (let grain = 0; grain < settings.dust; grain++) {
+    const angle = chance.uniform(0, TAU) + 0.25 * since, z = top - chance.uniform(2.5, 6) * since;
+    const twinkle = noise(settings.seed + 500 + grain, 6 * time);
+    if (z > 0) glow(picture, places, onSurface(angle, z, 0.2), 0.6, settings.gold, fade * twinkle);
+  }
+}
