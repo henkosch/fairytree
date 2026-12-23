@@ -263,7 +263,6 @@ test('an effect somebody wrote that ends in an endless loop, or makes mistakes, 
   const code = {
     id: 'own-late',
     file: 'late.js',
-    folder: os.tmpdir(),
     version: 'v1',
     files: {
       'late.js': `import { placesOf } from 'magic-fairy-tree';
@@ -303,11 +302,10 @@ export default { colors(t, p) {
   }
 });
 
-test('a player that hangs now and then, and plays well in between, keeps its effect', async () => {
+test('an effect that hangs now and then, and plays well in between, stays on', async t => {
   const code = {
     id: 'own-odd',
     file: 'odd.js',
-    folder: os.tmpdir(),
     version: 'v2',
     files: {
       'odd.js': `import { placesOf } from 'magic-fairy-tree';
@@ -319,22 +317,19 @@ export default { colors(t, p) {
     },
   };
   const stuck = [];
-  const players = new Set();
+  const { log } = console;
+  let hung = 0;
+  t.mock.method(console, 'log', (...what) => {
+    if (/has stopped/.test(what.join(' '))) hung++;
+    log(...what);
+  });
   const odd = await keep([{ driver: 'simulated', leds: 5 }], {
     show: { id: 'own-odd', effect: 'own-odd', params: {}, start: now(), code },
     pace: { ...QUICK, hung: 2, forgive: 2 },
     stuck: c => stuck.push(c.id),
   });
   try {
-    await eventually(
-      'it hung twice',
-      () => {
-        const [pid] = odd.players();
-        if (pid) players.add(pid);
-        return players.size === 3;
-      },
-      60000,
-    );
+    await eventually('it hung twice', () => hung === 2, 60000);
     assert.deepEqual(stuck, []);
   } finally {
     await odd.close();

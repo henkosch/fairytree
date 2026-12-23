@@ -2,7 +2,6 @@
  * send requests here, so every request must come from our own page (or from a
  * program), under a name that can only mean this computer.
  */
-import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import net from 'node:net';
 import os from 'node:os';
@@ -17,17 +16,11 @@ const LARGEST = { '/api/clip': 50 * MB, '/api/scan/upload': PIECE, '/api/live/pi
 const LARGEST_OTHER = 0.1 * MB;
 const NOT_JSON = new Set([...Object.keys(LARGEST), '/sign-in']);
 
-// The one thing written into the page: what 'magic-fairy-tree' means in an effect
-// somebody wrote. The browser takes it only if it is exactly this.
-const textOf = file => fs.readFileSync(path.join(import.meta.dirname, '..', 'web', file), 'utf8');
-const [, importMap] = /<script type="importmap">([^]*?)<\/script>/.exec(textOf('index.html'));
-const MAP_HASH = createHash('sha256').update(importMap.replace(/\r\n/g, '\n')).digest('base64');
-
 export const HEADERS = {
   // Everything the page uses comes from here, and no script is written into it.
   'Content-Security-Policy': [
     "default-src 'self'",
-    `script-src 'self' 'sha256-${MAP_HASH}'`,
+    "script-src 'self'",
     "img-src 'self' data: blob:",
     "media-src 'self' blob:",
     "object-src 'none'",
@@ -45,7 +38,7 @@ export const HEADERS = {
 /** Where the code of the effect editor runs: a page that may do nothing but what
  * its own policy says, and that belongs to no website, however it is opened. */
 export const SANDBOX = '/app/sandbox/frame.html';
-const [, sandboxed] = /http-equiv="Content-Security-Policy" content="([^"]+)"/.exec(textOf(SANDBOX));
+const [, sandboxed] = /http-equiv="Content-Security-Policy" content="([^"]+)"/.exec(fs.readFileSync(path.join(import.meta.dirname, '..', 'web', SANDBOX), 'utf8'));
 export const SANDBOX_POLICY = `${sandboxed}; frame-ancestors 'self'; sandbox allow-scripts`;
 
 /** What everybody may load before signing in: the program itself, as it is shipped

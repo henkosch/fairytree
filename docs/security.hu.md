@@ -21,6 +21,17 @@ Ha ettől tartasz, állíts be előre egy jelszót.
 
 Aki átállíthatja a fényeket, az Effektíróból kódot is kipróbálhat a fán. A kód az ő böngészőjében fut, elzárt környezetben, ahonnan semmihez nem fér hozzá. A fát vezérlő gépre csak színek érkeznek, program soha, és a gép ezeket sem őrzi meg.
 
+## Mások által írt effektek
+
+Az Effektműhelyben készült effekt csak beállításokból áll. A kóddal írt effekt viszont program, és két helyen futhat:
+
+- **A böngészőben**, az Effektíróban. Elzárt környezetben fut, ahonnan sem az oldalhoz, sem a hálózathoz nem fér hozzá, és a linkben kapott kód csak a **Futtatás** gombra indul el.
+- **A fát vezérlő gépen**, a `data/effects` mappába tett fájlként. Oda csak az tehet fájlt, aki hozzáfér a mappához; az oldalon keresztül nem lehet.
+
+A `data/effects` mappában lévő fájl külön folyamatban fut, amely képeket rajzolhat, mást nem. Nem lát fájlokat, hálózatot és más programokat, a memóriája és az ideje korlátozott, és a program csak színeket vesz át tőle. Ha lefagy, a fán valami más megy tovább.
+
+**Ez erős zár, de nem garancia.** Arra épül, amit a Node nyújt, és a Node fejlesztői maguk írják, hogy ez nem állítja meg azt, aki ismeri a Node valamelyik hibáját, és ki akar jutni. A szabály ezért marad: csak olyat telepíts, amiben megbízol, és előtte olvasd el. Tartsd frissen a Node-ot (24-es vagy újabb; a 25-östől a hálózatot is maga tiltja). Dockerben az egész program körül van még egy fal.
+
 ## Jelszóval
 
     node tools/password.js

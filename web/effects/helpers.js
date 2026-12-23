@@ -1,7 +1,7 @@
 /* What an effect can use, ours and yours: import { glow, settle } from 'magic-fairy-tree'.
- * The same name works in Node (player/effects.js) and in the browser (the import
- * map in index.html). What each is for: AGENTS.md. This list is a promise: it
- * may grow a little, but nothing leaves it, for somebody's effect may use it.
+ * Whoever runs the effect hands this file in under that name (web/shared/library.js).
+ * What each is for: AGENTS.md. This list is a promise: it may grow a little, but
+ * nothing leaves it, for somebody's effect may use it.
  */
 // Numbers, and distances and directions in the room
 export { TAU, mod, clamp, distance, dot, turnBy, turned, tilted } from './lib/math.js';

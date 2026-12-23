@@ -97,8 +97,8 @@ function embed(home, sandbox) {
     const { port1, port2 } = new MessageChannel();
     port1.onmessage = () => {};
     frame.contentWindow.postMessage('', '*', [port2]);
-    port1.postMessage({ files: [{ name: 'h.js', text: steal }, { name: 'd.js', text: 'export const useTree = () => { throw new SyntaxError("x"); }; export const strings = () => [];' }, { name: 'c.js', text: '' }],
-      helpers: 'h.js', draw: 'd.js', check: 'c.js', code: "import 'magic-fairy-tree';", question: { layout: null, bytes: 0 } });
+    port1.postMessage({ files: [{ name: 'h.js', text: steal }, { name: 'i.js', text: 'export const openInside = () => { throw new SyntaxError("x"); };' }],
+      helpers: 'h.js', inside: 'i.js', code: "import 'magic-fairy-tree';", question: { layout: null, bytes: 0 } });
   };
   document.body.append(frame);
 }

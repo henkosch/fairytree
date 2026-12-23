@@ -9,8 +9,8 @@ import vm from 'node:vm';
 import { settled } from './help/wait.js';
 import { strings } from '../web/effects/draw.js';
 import { SANDBOX_POLICY } from '../server/guard.js';
-import { readEffect, readFrames, readProblem } from '../web/app/sandbox/answers.js';
-import { readLibrary } from '../web/app/sandbox/library.js';
+import { readEffect, readFrames, readProblem } from '../web/shared/answers.js';
+import { readLibrary } from '../web/shared/library.js';
 import { streamOf } from '../web/app/sandbox/stream.js';
 import { flashes, record } from '../web/app/sandbox/recording.js';
 
@@ -162,7 +162,7 @@ test('the frame passes on one answer to each question, and ends a worker that sa
   listeners[0]({ source: {}, ports: [port] });
   assert.equal(port.onmessage, undefined, 'only the page that opened it is listened to');
   listeners[0]({ source: parent, ports: [port] });
-  port.onmessage({ data: { files: [], code: '', helpers: 'h', draw: 'd', check: 'c', question: { bytes: 0 } } });
+  port.onmessage({ data: { files: [], code: '', helpers: 'h', inside: 'i', question: { bytes: 0 } } });
   worker.onmessage({ data: { told: '', more: 'x' } });
   assert.deepEqual({ ...port.said[0] }, { told: '' }, 'nothing else goes along');
   port.onmessage({ data: { question: { from: 0, count: 1, bytes: 6 } } });
@@ -171,7 +171,7 @@ test('the frame passes on one answer to each question, and ends a worker that sa
   worker.onmessage({ data: { frames: new ArrayBuffer(6), ms: 1 } });
   assert.deepEqual([port.said[2].problem, worker.ended], ['{"reason":"rules"}', true]);
   for (const bad of [{ frames: new ArrayBuffer(7), ms: 1 }, { told: 'x'.repeat(30000) }, { told: 5 }, null, 'x']) {
-    port.onmessage({ data: { files: [], code: '', helpers: 'h', draw: 'd', check: 'c', question: { bytes: 6 } } });
+    port.onmessage({ data: { files: [], code: '', helpers: 'h', inside: 'i', question: { bytes: 6 } } });
     worker.onmessage({ data: bad });
     assert.deepEqual([port.said.at(-1).problem, worker.ended], ['{"reason":"rules"}', true]);
   }

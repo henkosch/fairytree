@@ -17,6 +17,7 @@ import { openMarks } from './flashing.js';
 import { keep } from './keeper.js';
 import { openLights } from './lights.js';
 import { openLive } from './live.js';
+import { measuringOn } from './measuring.js';
 import { openProgram } from './program.js';
 import { endOldPattern, openScan } from './scan.js';
 import { openSetup } from './setup.js';
@@ -46,7 +47,8 @@ export function openTree(id, { store, strings, lightsFile, book, measuring, labe
   const show = openShow(store, find, { codeOf: home.codeOf });
   const lights = openLights(store, { file: lightsFile, mayFlash: home.mayFlash });
   const { onMarks, onNewTree } = home;
-  const marks = openMarks({ store, shows, flashes: measuring.flashes, onMarks, onNewTree });
+  const flashes = measuringOn(measuring, home.codeOf);
+  const marks = openMarks({ store, shows, flashes, onMarks, onNewTree });
   marks.useTree(strings.layout());
   endOldPattern(store, show, find);
   // Before the players start: they begin with what is due now.
@@ -125,7 +127,7 @@ export function openTree(id, { store, strings, lightsFile, book, measuring, labe
     /** The files of our effects have changed. */
     renew: measuring.renew,
     /** Whether an effect flashes on this tree. */
-    flashes: measuring.flashes,
+    flashes,
     slots: () => program.state().timetable.slots,
     hasTimetable: program.hasTimetable,
     /** Pictures of what somebody is writing: begin, pictures, stop (live.js). */

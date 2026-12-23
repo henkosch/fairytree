@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ky6P5DW82torYnpwflR4lLd0e/jcSaerdy76zziFU34=' blob:; worker-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-xGpXFICOBvjEQkYa0vGwBYmvSRx/Ly6NK3gr9W8G80Y=' blob:; worker-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Where the code of the effect editor runs</title>
 <script>
 /* Code that somebody typed, or got from a stranger, runs in here and nowhere
@@ -35,14 +35,18 @@ const file = text => URL.createObjectURL(new Blob([text], { type: 'text/javascri
 
 /** Makes a module of every file: first those that the others need. */
 function begin(data) {
-  const urls = {};
+  const urls = {}, own = {};
   for (const { name, text } of data.files) urls[name] = file(text.replace(/\b(from\s*)'(\.[^']+)'/g, (all, from, other) => `${from}'${urls[new URL(other, 'http://x/' + name).pathname.slice(1)]}'`));
-  code = data.code.replace(/\b(from\s*|import\s*)(['"])magic-fairy-tree\2/g, (all, from) => `${from}"${urls[data.helpers]}"`);
+  own['magic-fairy-tree'] = urls[data.helpers];
+  // One that asks for anything else finds nothing: there is nothing to be loaded from in here.
+  const linked = text => text.replace(/\b(from\s*|import\s*)(['"])(magic-fairy-tree|\.\/_[\w-]*\.js)\2/g, (all, from, quote, what) => `${from}"${own[what] ?? what}"`);
+  for (const { name, text } of data.beside ?? []) own['./' + name] = file(linked(text));
+  code = linked(data.code);
   // Not a module: Chrome starts none in a frame like this. The code itself is one all the same.
   worker = new Worker(file(`(${inWorker})()`));
   worker.onmessage = ({ data }) => answered(data);
   worker.onerror = e => { e.preventDefault(); end({ problem: JSON.stringify({ message: e.message || '', reason: 'ended' }) }); };
-  Object.assign(data.question, { draw: urls[data.draw], check: urls[data.check] });
+  data.question.inside = urls[data.inside];
 }
 /** How long another worker takes that has nothing to do: long if the whole device is busy. Then the code may only be waiting its turn. */
 function breathe() {
@@ -84,39 +88,30 @@ function inWorker() {
     if (Object.hasOwn(o, key)) try { Object.defineProperty(o, key, { value: undefined }); } catch (e) { /* it has nothing to give */ }
   }
 
-  let drawing, checking, effect, leds, own = '', known = null, draws;
+  let inside = null, own = '';
   /** Where in the code it happened: the first place of its own on the way to the error. */
   function placeOf(e) {
-    const at = typeof e?.stack === 'string' ? e.stack.split(own + ':')[1] : '', [, line, column] = /^(\d+):(\d+)/.exec(at ?? '') ?? [];
+    const at = own && typeof e?.stack === 'string' ? e.stack.split(own + ':')[1] : '', [, line, column] = /^(\d+):(\d+)/.exec(at ?? '') ?? [];
     return line ? { line: Number(line), column: Number(column) } : {};
   }
-  async function answer({ draw, check, code, layout, from, count, params, bytes }) {
-    let t;
+  let taken = false;
+  /** The first question brings our library, the second the code, all others want pictures. */
+  async function answer(question) {
     try {
-      if (draw) {
-        drawing = await import(draw); checking = await import(check);
-        drawing.useTree(layout);
-        leds = drawing.strings().map(s => s.length);
+      if (question.inside) {
+        inside = (await import(question.inside)).openInside(question.layout);
         return say({ told: '' });
       }
-      if (code) {
-        own = code;
-        effect = (await import(code)).default;
-        const { title, story, mood, defaults, colors, forString } = Object(effect), isObject = !!effect && typeof effect === 'object' && !Array.isArray(effect);
-        return say({ told: stringify({ isObject, title, story, mood, defaults, colors: typeof colors, forString: typeof forString }) });
+      if (question.code) {
+        own = question.code;
+        const told = inside.take(await import(own));
+        taken = true;
+        return say({ told });
       }
-      const pictures = new Uint8Array(bytes), wanted = stringify(params), began = clock();
-      if (wanted !== known) { draws = leds.map((_, k) => drawing.drawer(effect, params, k + 1)); known = wanted; }
-      let at = 0;
-      for (let f = from; f < from + count; f++) draws.forEach((draw, k) => {
-        t = f / 30;
-        const frame = draw(t);
-        checking.checkFrame(frame, leds[k], t);
-        for (const px of frame) { pictures[at] = px[0]; pictures[at + 1] = px[1]; pictures[at + 2] = px[2]; at += 3; }
-      });
-      say({ frames: pictures.buffer, ms: (clock() - began) / count }, [pictures.buffer]);
+      const began = clock(), { buffer } = inside.frames(question);
+      say({ frames: buffer, ms: (clock() - began) / question.count }, [buffer]);
     } catch (e) {
-      say({ problem: stringify({ message: String(e?.message ?? e).slice(0, 500), ...e?.known, loop: e?.loop, at: t, ...placeOf(e) }), unread: !effect && e instanceof SyntaxError });
+      say({ problem: inside ? inside.mistake(e, placeOf(e)) : stringify({ message: String(e) }), unread: !taken && e instanceof SyntaxError });
     }
   }
 }

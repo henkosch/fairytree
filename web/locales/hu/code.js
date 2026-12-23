@@ -145,7 +145,7 @@ export default {
   tree_busy: 'Ezen a fán most valaki más próbál kódot. Próbáld újra, ha befejezte.',
   tree_gone: 'Megszakadt a kapcsolat a valódi fával. Ha a szerver újra elérhető, kapcsold be megint.',
   to_tree: 'Végleg a saját fádra',
-  to_tree_text: 'Mentsd el fájlba, és másold a(z) {file} fájlt annak a programnak a data/effects mappájába, amelyik a fádat vezérli. Az effekt néhány másodperc múlva ott lesz a kártyák között. Ez az oldal nem tudja odaküldeni: a gépedre csak te tehetsz programot. Ott már semmi sem korlátozza: a data/effects mappában lévő fájl a gépen bármihez hozzáfér. Más kódját olvasd el, mielőtt odateszed.',
+  to_tree_text: 'Mentsd el fájlba, és másold a(z) {file} fájlt annak a programnak a data/effects mappájába, amelyik a fádat vezérli. Az effekt néhány másodperc múlva ott lesz a kártyák között. Ez az oldal nem tudja odaküldeni: a gépedre csak te tehetsz programot. Ott is elzárva fut, ahogy itt, de tökéletes zár nincs: más kódját olvasd el, mielőtt odateszed.',
   to_tree_more: 'Bővebben',
 
   wrong: {

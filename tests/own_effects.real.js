@@ -1,11 +1,10 @@
 /* Effects somebody wrote: files in data/effects/, picked up while it runs. */
 import assert from 'node:assert/strict';
-import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
-import { drawing, flashes, load, loadOwn, pointsOf } from '../player/effects.js';
-import { effectsOf } from '../player/own-files.js';
+import { load } from '../player/effects.js';
+import { flashesOf, picturesOf, withCode } from './help/own-code.js';
 import { flips, light, movement, proper, treeOf } from '../tools/measure.js';
 import { BLOCKS } from '../web/effects/blocks/index.js';
 import { checkRecipe } from '../web/effects/recipes/recipe.js';
@@ -52,7 +51,10 @@ test(
       [one.id, one.titles, one.stories, one.flashes],
       ['own-red_snow', { en: 'Red snow', hu: 'Vörös hó' }, { en: 'It falls.' }, false],
     );
-    assert.match(await (await fetch(`${first.url}own-effects/${one.version}/red_snow.js`)).text(), /Vörös hó/);
+    const file = await fetch(`${first.url}own-effects/${one.version}/red_snow.js`);
+    assert.match(file.headers.get('content-type'), /^text\/plain/, 'no page can run it as a script');
+    assert.match(await file.text(), /Vörös hó/);
+    assert.deepEqual([one.mood, one.defaults], ['night', { colour: [255, 20, 0], pace: 2 }]);
     assert.equal((await fetch(`${first.url}own-effects/${one.version}/_shared.js`)).status, 200);
     assert.equal((await fetch(`${first.url}own-effects/0000/red_snow.js`)).status, 404);
 
@@ -100,21 +102,12 @@ test(
   },
 );
 
-test('no request can bring a program, and the page accepts only its own import map', async () => {
+test('no request can bring a program, and the page runs nothing that is written into it', async () => {
   const { url, server, post } = await start('--no-players');
   for (const what of ['effect', 'effects', 'own-effects'])
     assert.equal((await post(what, { file: 'x.js', text: 'export default {}' })).status, 404);
   assert.equal((await fetch(url + 'own-effects/abc/x.js', { method: 'PUT', body: 'x' })).status, 405);
-  const page = await fetch(url);
-  const html = await page.text();
-  const [, map] = /<script type="importmap">([^]*?)<\/script>/.exec(html);
-  assert.ok(
-    page.headers
-      .get('content-security-policy')
-      .includes(`'sha256-${createHash('sha256').update(map.replace(/\r\n/g, '\n')).digest('base64')}'`),
-  );
-  assert.equal(JSON.parse(map).imports['magic-fairy-tree'], './effects/helpers.js');
-  assert.ok(html.indexOf('importmap') < html.indexOf('modulepreload'), 'it has to come before the first module');
+  assert.match((await fetch(url)).headers.get('content-security-policy'), /; script-src 'self';/);
   await stop(server);
 });
 
@@ -148,19 +141,18 @@ test('the examples in the guide are as good as it asks for', { timeout: 60000 },
   assert.equal(examples.length, 3);
   for (const tree of ['living', '1x100']) {
     await load(treeOf(tree));
-    for (const [, text, file] of examples) {
-      const [code] = effectsOf({ [file]: text }, '/nowhere/effects');
-      await loadOwn(code);
-      const draw = drawing(code.id, {}, 1);
-      const frames = Array.from({ length: 20 * 30 }, (_, f) => draw(5 + f / 30).flat());
-      assert.ok(
-        frames.every(f => proper(f, pointsOf(1))),
-        file,
-      );
-      assert.ok(((flips(frames) / 20) * 200) / pointsOf(1) < 5, `${file} flickers`);
-      assert.ok(movement(frames, 30, 15) > 0.18, `${file} moves ${movement(frames, 30, 15)}`);
-      assert.ok(light(frames) > 5 && light(frames) < 50, `${file} light ${light(frames)}`);
-      if (tree === 'living') assert.equal(await flashes(code.id, {}, 10), false, file);
-    }
+    for (const [, text, file] of examples)
+      await withCode(text, async run => {
+        const frames = await picturesOf(run, 1, 5, 20 * 30);
+        const [leds] = run.leds;
+        assert.ok(
+          frames.every(f => proper(f, leds)),
+          file,
+        );
+        assert.ok(((flips(frames) / 20) * 200) / leds < 5, `${file} flickers`);
+        assert.ok(movement(frames, 30, 15) > 0.18, `${file} moves ${movement(frames, 30, 15)}`);
+        assert.ok(light(frames) > 5 && light(frames) < 50, `${file} light ${light(frames)}`);
+        if (tree === 'living') assert.equal(await flashesOf(run, 10), false, file);
+      });
   }
 });

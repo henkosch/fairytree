@@ -147,7 +147,7 @@ export default {
   tree_busy: 'Somebody else is trying code on this tree. Try again when they have finished.',
   tree_gone: 'The connection to the real tree is lost. Switch it on again when the server answers.',
   to_tree: 'Put it on your tree for good',
-  to_tree_text: 'Save it as a file, and copy the file {file} into the folder data/effects of the program that plays your tree. A few seconds later the effect is among the cards. This page cannot send it there: only you can put a program on your computer. There it is not locked in as it is here: a file in data/effects can do anything on that computer. Read code from others before you put it there.',
+  to_tree_text: 'Save it as a file, and copy the file {file} into the folder data/effects of the program that plays your tree. A few seconds later the effect is among the cards. This page cannot send it there: only you can put a program on your computer. It is locked in there as it is here, but no lock is perfect: read code from others before you put it there.',
   to_tree_more: 'More about this',
 
   wrong: {

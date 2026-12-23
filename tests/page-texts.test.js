@@ -64,11 +64,17 @@ test('every reason why a file of data/effects is not used has its text', async (
       'player/trial.js',
       'web/shared/own-effects.js',
       'web/shared/frame-check.js',
-      'web/app/sandbox/answers.js',
+      'web/shared/answers.js',
+      'player/fence.js',
+      'player/questions.js',
+      'player/fenced/world.js',
+      'player/fenced/main.js',
     ]
       .map(f => fs.readFileSync(path.join(WEB, '..', f), 'utf8'))
       .join('\n');
-  const given = [...own.matchAll(/(?:why|refusal)\('(\w+)'|setTimeout\(stop, \w+, '(\w+)'/g)].map(m => m[1] ?? m[2]);
+  const given = [
+    ...own.matchAll(/(?:why|refusal|\bend)\('(\w+)'|reason: '(\w+)'|setTimeout\(run\.close, \w+, '(\w+)'/g),
+  ].map(m => m[1] ?? m[2] ?? m[3]);
   assert.deepEqual([...new Set(given)].sort(), Object.keys(await texts('en', 'own')).sort());
 });
 

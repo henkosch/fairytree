@@ -4,9 +4,13 @@
  */
 import { drawer, strings } from '../effects/draw.js';
 import { onNewTree } from '../effects/lib/tree.js';
+import { pictureOf } from '../shared/flashing.js';
 
 const W = 180, H = 240, FOOT = 206, HIGH = 158;      // the tree's place in the picture
 const LOOKS = [0.676, -0.737];                       // from the same side as the videos
+
+/** The moment on the picture of an effect somebody wrote: looking for the best one would take too long. */
+const STILL_S = 5;
 
 let sketch = null;
 /** The bare fir, the same behind every effect. */
@@ -58,9 +62,17 @@ function draw(canvas, draws, t) {
 export function thumb({ id, effect, params, name }) {
   if (!name) return Object.assign(document.createElement('img'), { src: `clips/${id}.jpg`, alt: '', loading: 'lazy', className: 'thumb', onerror() { this.style.visibility = 'hidden'; } });
   const canvas = Object.assign(document.createElement('canvas'), { width: W, height: H, className: 'thumb' });
-  const draws = strings().map((_, s) => drawer(effect, params, s + 1));
-  draw(canvas, draws, bestMoment(draws));
+  if (effect.still) drawStill(canvas, effect, params);
+  else {
+    const draws = strings().map((_, s) => drawer(effect, params, s + 1));
+    draw(canvas, draws, bestMoment(draws));
+  }
   return canvas;
+}
+/** One that somebody wrote draws somewhere else (sandbox/fenced.js), and its picture comes later. */
+function drawStill(canvas, effect, params) {
+  const leds = strings().map(string => string.length);
+  effect.still(STILL_S, params).then(bytes => draw(canvas, drawsOf(bytes, leds), 0), () => {});
 }
 
 /** A moment with much to see: the brightest of a few. */
@@ -74,12 +86,12 @@ function bestMoment(draws) {
   return best;
 }
 
-/** The same of one frame that was worked out elsewhere: the bytes of all LEDs, string after string. */
+/** What draws the strings of one picture that was worked out elsewhere: the bytes of all LEDs, string after string. */
+const drawsOf = (bytes, leds) => pictureOf(bytes, leds).map(string => () => string);
+/** A picture of such a one. */
 export function drawFrame(bytes, leds) {
   const canvas = Object.assign(document.createElement('canvas'), { width: W, height: H, className: 'thumb' });
-  let at = 0;
-  const draws = leds.map(n => { const from = at; at += 3 * n; return () => Array.from({ length: n }, (_, i) => [...bytes.subarray(from + 3 * i, from + 3 * i + 3)]); });
-  draw(canvas, draws, 0);
+  draw(canvas, drawsOf(bytes, leds), 0);
   return canvas;
 }
 
@@ -103,6 +115,10 @@ export function drawing({ effect, params }) {
   const now = () => {
     if (!shown.has(now) || tree === strings()) return;
     tree = strings();
+    if (effect.still) {
+      drawStill(canvas, effect, params);
+      return;
+    }
     const draws = tree.map((_, s) => drawer(effect, params, s + 1));
     draw(canvas, draws, bestMoment(draws));
   };

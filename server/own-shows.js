@@ -8,6 +8,7 @@ import { same } from '../web/shared/settings.js';
 import { log } from '../common/log.js';
 import { clipsOf, dropClip, saveClip } from './clips.js';
 import { openOwnMeasuring } from './flashing.js';
+import { openLine } from './line.js';
 import { openOwnEffects } from './own-effects.js';
 
 /**
@@ -40,13 +41,15 @@ export function openOwnShows({ store, version, trees, layouts, marks }) {
     tellCatalogue();
     return store.write(what, book[what]());
   }
-  /** Whether something flashes on any of the trees. What somebody wrote never runs
-   * in this process, not even to be measured. */
-  async function flashesAnywhere(id, params, seconds, rest, tuning) {
+  async function measureOnAll(id, params, seconds, rest) {
     await null;                  // while the trees are being opened: until all are there
-    if (written.has(id)) return written.measure(id, params, seconds, tuning);
     for (const tree of trees()) if (await tree.flashes(id, params, seconds, rest)) return true;
     return false;
+  }
+  const inTurn = openLine();
+  /** Resolves to whether something flashes on any of the trees. */
+  function flashesAnywhere(id, params, seconds, rest, tuning) {
+    return inTurn(id, () => measureOnAll(id, params, seconds, rest), { tuning });
   }
 
   const clips = () => store.folder('clips');

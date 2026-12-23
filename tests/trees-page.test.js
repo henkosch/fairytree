@@ -10,7 +10,9 @@ globalThis.document = { hidden: false, addEventListener() {} };
 globalThis.location = new URL('http://localhost:1234/');
 const { connect, lookAt } = await import('../web/app/connection.js');
 const { openWay } = await import('../web/app/way.js');
-const { flashesOn, load, strings } = await import('../player/effects.js');
+const { inUse, load, openEffects, strings } = await import('../player/effects.js');
+const { openRun } = await import('../player/run.js');
+const { runFlashes } = await import('../web/shared/flashing.js');
 const { treeOf } = await import('../tools/measure.js');
 
 const simulated = { driver: 'simulated', ok: true };
@@ -175,8 +177,9 @@ test('what is tapped on the way to another tree is for that one', async () => {
 test('flashing is measured on another tree beside the one in use', async () => {
   await load(null);
   const before = strings().map(s => s.length);
-  const few = await flashesOn(treeOf('1x50'));
-  assert.deepEqual([strings().map(s => s.length), await few('glitter_wave', {}, 10)], [before, true]);
-  const { flashes } = await import('../player/effects.js');
-  assert.equal(await flashes('glitter_wave', {}, 10), false);
+  const few = await openEffects(treeOf('1x50'));
+  const flashes = effects =>
+    runFlashes(openRun({ effect: 'glitter_wave' }, { effects }), effects.strings(), {}, { seconds: 10 });
+  assert.deepEqual([strings().map(s => s.length), await flashes(few)], [before, true]);
+  assert.equal(await flashes(inUse()), false);
 });

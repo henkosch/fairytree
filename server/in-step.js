@@ -27,7 +27,7 @@ export async function choose(home, trees, show, changes, { goOn }) {
       if (mustNot) throw new Refused(403, 'flashing');
     } catch (e) {
       if (e.replaced) return;                    // newer settings came: they decide
-      throw e.broken ? new Refused(400, 'broken settings') : e;
+      throw e.problem ? new Refused(400, 'broken settings') : e;
     }
   }
   const left = choices.filter(({ isLatest }) => isLatest()).map(({ tree }) => tree);
