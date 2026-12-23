@@ -124,10 +124,12 @@ async function start(texts) {
   const does = { showTree, together, follow };
   surroundings = openSurroundings({ view, news, realTree, picture, current, borrowing, links, trouble, does });
   addEventListener('hashchange', () => links.open());
-  // So that they open at once, also when the Wi-Fi is gone by then.
-  await Promise.all(panels.all(realTree.connection.can).map(id => panels.load(id, i18n.need)));
+  // First what was open when the page was loaded: its name stands in the menu already.
   if (codeIn(location.hash)) await surroundings.openCode();
   else await surroundings.goOn();
+  // Then all others, so that they open at once, also when the Wi-Fi is gone by then. One that does not come is
+  // asked for again when somebody opens it.
+  await Promise.allSettled(panels.all(realTree.connection.can).map(id => panels.load(id, i18n.need)));
   document.body.classList.add('ready');
 }
 
