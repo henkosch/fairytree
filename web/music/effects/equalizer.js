@@ -1,50 +1,56 @@
-/* The columns of an equalizer stand round the tree, and each is as high as its
- * pitches are loud: the bass blue and purple at the foot, all of it up into the pink.
- * They leap at once and sink more slowly. Where one peaked a white cap hangs for a
- * moment and falls.
+/* The columns of an equalizer. The deepest pitches are on the left and red, the highest on
+ * the right and violet, in the order of the rainbow; behind the tree they go back the same
+ * way, so from every side neighbours are neighbours in pitch, too. Each is as high as its
+ * pitches are loud: it leaps at once and sinks more slowly. Where it peaked a white cap
+ * hangs for a moment and falls. Nothing else moves, so whatever does is the music.
  */
-import { TAU, addTo, bell, clamp, mod, noise, paintBy, ramp, rise } from '../../effects/helpers.js';
+import { TAU, addTo, bell, decay, mod, paintBy, rise } from '../../effects/helpers.js';
 
 export default {
   id: 'equalizer',
   defaults: {
-    foot: [3, 0, 9], low: [20, 30, 255], mid: [150, 10, 255], high: [255, 15, 110], cap: [255, 235, 215], seed: 91,
+    foot: [3, 1, 5],
+    pitch_1: [255, 10, 0], pitch_2: [255, 90, 0], pitch_3: [180, 185, 5],
+    pitch_4: [20, 205, 70], pitch_5: [0, 85, 230], pitch_6: [130, 0, 255],
+    cap: [255, 235, 215],
   },
   colors(time, settings, sound) {
     const awake = rise(sound.swell, 0, 0.2);
-    const columns = columnsNow(time, settings, sound);
-    const scale = [[0, settings.low], [0.4, settings.mid], [0.8, settings.high]];
+    const columns = columnsNow(sound);
+    const colours = columns.map((_, i) => settings[`pitch_${i + 1}`]);
+    const foot = settings.foot.map(value => value * awake);
     return paintBy(settings, (height, angle) => {
-      const across = (COLUMNS * mod(angle - TURNS_BY * time, TAU)) / TAU;
+      const across = mod(angle - LEFT, TAU) / WIDTH;
       const number = Math.floor(across);
-      const { level, cap } = columns[number];
-      const inside = awake * (1 - rise(Math.abs(across - number - 0.5), 0.22, 0.44)); // dark between the columns
-      const filled = 1 - rise(height, level - 0.06, level + 0.06);
-      const brighter = 0.12 + 0.88 * clamp(height / Math.max(level, 0.1), 0, 1) ** 3; // towards the top of the column
-      const colour = settings.foot.map(value => value * awake);
-      const softer = 0.95 - 0.42 * height; // the tip has so few lights that it would flash
-      addTo(colour, ramp(scale, height), softer * inside * filled * brighter);
-      addTo(colour, settings.cap, 0.9 * inside * bell(height - cap - 0.03, 0.028));
+      const pitch = number < PITCHES ? number : 2 * PITCHES - 1 - number; // the way back is behind the tree
+      const { level, cap } = columns[pitch];
+      const inside = awake * (1 - rise(Math.abs(across - number - 0.5), 0.3, 0.5)); // dark between the columns
+      const filled = 1 - rise(height, level - 0.05, level + 0.05);
+      const brighter = 0.2 + 0.8 * decay(Math.max(0, level - height), 0.12); // only its top, so it moves and does not blink
+      const softer = 1 - 0.85 * height; // the tip has so few lights that it would flash
+      const colour = [...foot];
+      addTo(colour, colours[pitch], 0.9 * softer * inside * filled * brighter);
+      addTo(colour, settings.cap, 0.65 * softer * inside * rise(cap, 0.02, 0.1) * bell(height - cap - 0.03, 0.028));
       return colour;
     });
   },
 };
 
-const TURNS_BY = 0.18; // all of it goes slowly round the tree: so much of an angle a second
-/** From the bass to the treble and back again: so half of the tree, which is what one sees, has deep and high ones. */
-const PITCHES = [0, 2, 4, 6, 7, 5, 3, 1]; // the bands of the sound: 0 is the deepest, 7 the highest
-const COLUMNS = PITCHES.length;
+const PITCHES = 6; // as many as the ear tells apart (`pitches` in web/music/moments.js)
+const WIDTH = TAU / (2 * PITCHES);
+const LEFT = -0.742; // the angle at the left edge of the tree, seen from where the page looks at it
 
 const LOOKS_BACK_S = 1.6;
 const STEP_S = 0.002; // fine enough to tell when each hundredth of a second began, or the columns would tremble
-const STAYS_S = 0.1; // a leap lasts at least so long, or it would be a mere twitch
-const SINKS = 0.45; // then: of the tree's height in a second
+const HIGHEST = 0.88; // of the tree
+const STAYS_S = 0.17; // a leap lasts at least so long, or it would be a mere twitch
+const SINKS = 1.3; // then: of the tree's height in a second
 const HANGS_S = 0.3; // so long a cap stays before it falls
 const FALLS = 1.1; // faster and faster: so much of the tree's height in the first second
-/** For each column how high it is and where its cap hangs, both 0 to 1. Nothing is remembered: it is as high as the
- * highest peak of the last seconds that has not sunk below it yet. */
-function columnsNow(time, settings, sound) {
-  const columns = PITCHES.map((pitch, number) => ({ pitch, level: 0, cap: 0, ...ownWay(number, time, settings) }));
+/** For each pitch how high its column is and where its cap hangs, both 0 to 1. Nothing is remembered: it is as high as
+ * the highest peak of the last seconds that has not sunk below it yet. */
+function columnsNow(sound) {
+  const columns = Array.from({ length: PITCHES }, () => ({ level: 0, cap: 0 }));
   let last = null;
   for (let ago = 0; ago < LOOKS_BACK_S; ago += STEP_S) {
     const then = sound.ago(ago);
@@ -52,18 +58,11 @@ function columnsNow(time, settings, sound) {
     last = then;
     const sunk = SINKS * Math.max(0, ago - STAYS_S);
     const fallen = FALLS * Math.max(0, ago - HANGS_S) ** 2;
-    for (const column of columns) {
-      const loud = column.reach * heightOf(then.bands[column.pitch]);
-      column.level = Math.max(column.level, loud - sunk, column.least);
-      column.cap = Math.max(column.cap, loud - fallen, column.least);
-    }
+    columns.forEach((column, pitch) => {
+      const loud = HIGHEST * then.pitches[pitch];
+      column.level = Math.max(column.level, loud - sunk);
+      column.cap = Math.max(column.cap, loud - fallen);
+    });
   }
   return columns;
 }
-/** No two of them are quite alike, not even those of the same pitch; and in a soft passage they sway a little. */
-function ownWay(number, time, { seed }) {
-  const own = 10 * seed + number;
-  return { reach: 0.5 + 0.6 * noise(own, 0.6 * time), least: 0.02 + 0.4 * noise(own + 50, 0.7 * time) ** 2 };
-}
-/** What is soft shows more than its number says, or only drums would be seen. */
-const heightOf = loudness => loudness ** 0.65;

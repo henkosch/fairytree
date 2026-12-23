@@ -114,6 +114,25 @@ export const ballad =
     const drum = 0.5 * kick(since(time, 2 * beat_s)) + 0.25 * snare(since(time, 2 * beat_s, beat_s), time);
     return loud * (drum + 0.25 * Math.sin(TAU * note * time) + 0.35 * swells * chord);
   };
+/** A sound as the small loudspeaker of a phone plays it: hardly anything below `hertz`. It has to be asked for one moment
+ * after the other. (Two high passes of the second order, robert bristow-johnson's cookbook.) */
+export const throughPhone = (sound, { hertz = 300 } = {}) => {
+  const turn = (TAU * hertz) / RATE;
+  const alpha = Math.sin(turn) / Math.SQRT2;
+  const [a0, a1, a2] = [1 + alpha, -2 * Math.cos(turn), 1 - alpha];
+  const b = (1 + Math.cos(turn)) / 2;
+  const highPass = () => {
+    let [x1, x2, y1, y2] = [0, 0, 0, 0];
+    return x => {
+      const y = (b * (x - 2 * x1 + x2) - a1 * y1 - a2 * y2) / a0;
+      [x2, x1, y2, y1] = [x1, x, y1, y];
+      return y;
+    };
+  };
+  const first = highPass();
+  const second = highPass();
+  return time => second(first(sound(time)));
+};
 /** Somebody who talks: syllables at an uneven pace, with pauses for breath. */
 export const speech =
   ({ loud = 0.2 } = {}) =>

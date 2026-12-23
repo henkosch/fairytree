@@ -29,13 +29,14 @@ const REPORT_MS = 1000;                  // so often a player says how it is get
  *                ready-made tree; what to play; the brightness, { level, over_s }; the most frames a second
  * save(entries)  is called when one has changed; if that is an error it is tried again later
  * mistake(what)  what a player says about an effect somebody wrote
+ * received(what) what covers the show, as the players get it: { parts }, or { end } (picture-stream.js)
  * stuck(code)    { id, version } of one whose process hung or ended twice on the same string
- *                These three may become others later (goOnFor)
+ *                These four may become others later (goOnFor)
  * pace           instead of PACE
  */
 export async function openSupervisor(entries, {
   label = '', layout = null, show, light = { level: 1, over_s: 0 }, fps: most = USUAL_RATE, pace: otherPace = {},
-  save = () => {}, mistake = () => {}, stuck = () => {},
+  save = () => {}, mistake = () => {}, stuck = () => {}, received = () => {},
 }) {
   const drivers = withLimits(await findDrivers(log)), pace = { ...PACE, ...otherPace };
   /** What all players have been told last. `live`: a browser's pictures cover the show, { start }. */
@@ -44,7 +45,7 @@ export async function openSupervisor(entries, {
   let changing = null;                   // a promise: other strings are being put in place
   let waiting = 0;                       // changes that come after that
   let isClosing = false;
-  let owner = { save, mistake, stuck };
+  let owner = { save, mistake, stuck, received };
 
   // The lights come first: a full disk only means that it is tried again later.
   let isUnsaved = false;
@@ -167,9 +168,13 @@ export async function openSupervisor(entries, {
       strings.forEach(({ player }, i) => {
         if (parts[i]) player.tell({ received: parts[i] });
       });
+      owner.received({ parts });
     },
     /** It stands still for `rest_s` seconds, and then fades. */
-    endReceived: ({ rest_s, fade_s }) => tellAll({ received: { rest_s, fade_s } }),
+    endReceived({ rest_s, fade_s }) {
+      tellAll({ received: { rest_s, fade_s } });
+      owner.received({ end: { rest_s, fade_s } });
+    },
     /** Other strings, while everything goes on. Resolves when they are in place. If some are just being put in place
      * these come after them: lights that are still being given back must not be begun with at the same time.
      * `areFree`: a promise that never fails. The new ones may only be begun with when it is over. */
@@ -193,7 +198,7 @@ export async function openSupervisor(entries, {
     },
     /** The strings it plays on now, as in strings.json. */
     entries: () => strings.map(({ lights }) => lights.entry()),
-    /** From now on it plays for somebody else, who is told what these three say: { save, mistake, stuck }. */
+    /** From now on it plays for somebody else, who is told what these four say: { save, mistake, stuck, received }. */
     goOnFor(next) {
       owner = next;
     },

@@ -21,6 +21,7 @@ import { Refused } from './http.js';
 import { isMusicEffect, isSensitivity } from './music-mode.js';
 import { ledsOf, sameLights } from './points.js';
 import { isPort } from './received.js';
+import { isDevice } from './sound-port.js';
 import { cleanSlots } from './timetable.js';
 import { FIRST_TREE, MOST_TREES, isTreeId } from './tree-list.js';
 
@@ -72,7 +73,10 @@ const HOME = {
   home_assistant_language: value => LANGUAGES.includes(value),
 };
 const RECEIVE = { on: isYesOrNo, port: isPort };
-const MUSIC = { on: isYesOrNo, effect: isMusicEffect, sensitivity: isSensitivity };
+const MUSIC = {
+  on: isYesOrNo, effect: isMusicEffect, sensitivity: isSensitivity,
+  device: value => value === null || isDevice(value),
+};
 const TURNS = { on: isYesOrNo, group: value => isText(value) };
 const WOUND = {
   turns: value => Number.isFinite(value) && value >= 1 && value <= MOST_TURNS,

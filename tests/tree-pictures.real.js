@@ -1,0 +1,245 @@
+/* The page shows what covers the show on the lights: the whole program, two made-up strings
+ * that note when they are told what, a pretended microphone device, and a hidden Chrome that
+ * is asked for the colours of its 3D tree.
+ */
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import http from 'node:http';
+import path from 'node:path';
+import test, { after, before } from 'node:test';
+import { hasChrome, withChrome } from '../tools/lib/chrome.js';
+import { PAGE_IS_READY, click } from '../tools/lib/in-page.js';
+import { song } from '../tools/lib/made-up-song.js';
+import { now } from '../common/clock.js';
+import { openPictureStream } from '../web/app/data/picture-stream.js';
+import { KINDS, openMessages } from '../web/shared/picture-messages.js';
+import { freePorts } from './help/fake-govee.js';
+import { made, ports } from './help/made-up-tree.js';
+import { openOurs, openPretendedDevice } from './help/pretended-device.js';
+import { DATA, start } from './help/run-server.js';
+import { eventually, pause } from './help/wait.js';
+
+const [port] = await freePorts();
+process.env.GOVEE_PORTS = ports.join();
+process.env.SOUND_AT = `127.0.0.1:${port}`;
+const HOW = { timeout: 240000 };
+const IN_CHROME = { ...HOW, skip: !hasChrome && 'there is no Chrome here' };
+const LEDS = 200;
+const lamps = [made(1), made(2)];
+let home;
+let device;
+before(async () => {
+  await Promise.all(lamps.map(lamp => lamp.power()));
+  fs.mkdirSync(DATA, { recursive: true });
+  const strings = lamps.map(({ address, id }) => ({ driver: 'govee', address, id, leds: LEDS }));
+  fs.writeFileSync(path.join(DATA, 'strings.json'), JSON.stringify(strings));
+  fs.writeFileSync(path.join(DATA, 'show.json'), JSON.stringify({ id: 'velvet', params: {}, since: new Date().toISOString() }));
+  home = await start();
+  await home.playing();
+  device = await openPretendedDevice({ device: openOurs(song({ bpm: 100 })), port });
+});
+after(async () => {
+  await device?.close();
+  await Promise.all(lamps.map(lamp => lamp.power(false)));
+});
+
+const follow = (effect = 'swinging_planes') => home.post('music', { on: true, effect, sensitivity: 0 });
+const isShown = async () => (await home.state()).music_device.shown;
+
+/** Everything that comes from the server until `signal` ends it: { kind, at, ... }. */
+function listen(signal, query = '') {
+  const heard = [];
+  const messages = openMessages();
+  fetch(`${home.url}api/pictures${query}`, { signal })
+    .then(async ({ body }) => {
+      for await (const piece of body) for (const one of messages(piece)) heard.push({ ...one, at: performance.now() });
+    })
+    .catch(() => {});
+  return heard;
+}
+
+test('whoever asks gets the pictures as long as they cover the show, and then the end', HOW, async t => {
+  const ending = new AbortController();
+  t.after(() => ending.abort());
+  const heard = listen(ending.signal);
+  await eventually('the way is open', () => heard.length);
+  await pause(1000);
+  const kinds = heard.filter(({ kind }) => kind !== KINDS.alive).map(({ kind }) => kind);
+  assert.deepEqual(kinds, [KINDS.end], 'nothing covers the show: that is said once');
+  await follow();
+  await eventually('it is shown', isShown);
+  await pause(3000);
+  const few = listen(ending.signal, '?fps=5');
+  await pause(4000);
+  const pictures = heard.filter(({ kind }) => kind === KINDS.picture);
+  assert.ok(pictures.length > 150 && pictures.length < 235, `${pictures.length} in seven seconds`);
+  assert.ok(pictures.every(({ bytes }) => bytes.length === 2 * 3 * LEDS));
+  assert.ok(few.length > 15 && few.length < 25, `${few.length} at five a second`);
+  assert.equal((await fetch(`${home.url}api/pictures?fps=0`)).status, 400);
+  await home.post('show', { id: 'velvet' });
+  await eventually('the end', () => heard.at(-1).kind === KINDS.end, 3000);
+  const { rest_s, fade_s } = heard.at(-1);
+  assert.deepEqual([rest_s, fade_s], [0, 1.5]);
+  const one = new Uint8Array(await (await fetch(`${home.url}api/pictures?one`)).arrayBuffer());
+  assert.equal(openMessages()(one)[0].kind, KINDS.nothing);
+});
+
+/** Notes in the page for so long what its 3D tree shows, 24 values of each picture, and when. */
+const PLACES = Array.from({ length: 24 }, (_, i) => 1 + 25 * i);
+const noted = ms => `(async () => {
+  const notes = [];
+  let last = '';
+  for (const end = performance.now() + ${ms}; performance.now() < end;) {
+    await new Promise(requestAnimationFrame);
+    const colours = view3d.colours().flat(2);
+    const values = ${JSON.stringify(PLACES)}.map(place => Math.round(colours[place]));
+    if (values.join() !== last) notes.push({ at: performance.timeOrigin + performance.now(), values });
+    last = values.join();
+  }
+  return notes;
+})()`;
+/** How much later than the lights the page shows the same, in ms, and how much it differs then on average. */
+function compare(notes, ahead) {
+  const seenAt = moment => PLACES.map(place => {
+    const lamp = lamps[Math.floor(place / (3 * LEDS))];
+    const at = moment - performance.timeOrigin;
+    return lamp.frames.findLast(frame => frame.at <= at)?.rgb[place % (3 * LEDS)] ?? 0;
+  });
+  const differs = delay => {
+    const all = notes.flatMap(({ at, values }) => seenAt(at - ahead - delay).map((value, i) => Math.abs(value - values[i])));
+    return all.reduce((sum, one) => sum + one, 0) / all.length;
+  };
+  const delays = Array.from({ length: 100 }, (_, i) => 5 * i - 100);
+  const [delay, by] = delays.map(one => [one, differs(one)]).sort((a, b) => a[1] - b[1])[0];
+  return { delay, by, usual: differs(1000) };
+}
+
+test('the 3D tree shows what is on the lights, from its soft beginning to its soft end', IN_CHROME, async () => {
+  await home.post('show', { id: 'velvet' });
+  await withChrome(
+    async open => {
+      const page = await open('./');
+      await page.wait(PAGE_IS_READY);
+      await page.run('view3d.ready()');
+      const asked = `performance.getEntriesByType('resource').filter(one => one.name.includes('api/pictures')).length`;
+      assert.equal(await page.run(asked), 0, 'nobody asks while nothing covers the show');
+      await follow();
+      await eventually('it is shown', isShown);
+      await pause(6000);
+      const before_ = performance.timeOrigin + performance.now();
+      const there = await page.run('performance.timeOrigin + performance.now()');
+      const ahead = there - (before_ + performance.timeOrigin + performance.now()) / 2;
+      const notes = await page.run(noted(5000));
+      const { delay, by, usual } = compare(notes, ahead);
+      console.log(`${notes.length} pictures in 5 s, ${delay} ms after the lights; they differ by ${by.toFixed(1)}, a second later by ${usual.toFixed(1)}`);
+      assert.ok(notes.length > 110, `${notes.length} pictures`);
+      assert.ok(by < 0.35 * usual, 'the same as on the lights');
+      assert.ok(delay > -30 && delay < 150, `${delay}`);
+
+      // Only on the screen: there it has its own show again, and nobody asks any more.
+      await page.run(click('#only'));
+      await pause(2500);
+      const isOwn = `(async () => {
+        const { find } = await import('./shared/catalogue.js');
+        const { drawer } = await import('./effects/draw.js');
+        const drawn = drawer(find('velvet').effect, {}, 1)(Math.floor(view3d.seconds() * 30) / 30);
+        const seen = view3d.colours()[0];
+        return drawn.reduce((sum, colour, i) => sum + Math.abs(colour[0] - seen[i][0]), 0) / drawn.length < 4;
+      })()`;
+      assert.equal(await page.run(isOwn), true);
+      await page.run(click('#together'));
+      await pause(4000);
+      assert.equal(await page.run(isOwn), false);
+      // Somebody chooses an effect, on another phone.
+      await home.post('show', { id: 'velvet' });
+      await page.wait(isOwn);
+      assert.deepEqual(page.errors, []);
+      await page.close();
+    },
+    { home: home.url },
+  );
+});
+
+/** A proxy that hands an answer on only when it is whole. */
+async function openHoldingProxy() {
+  const relay = http.createServer((req, res) => {
+    const there = http.request({ port: home.port, host: '127.0.0.1', method: req.method, path: req.url, headers: req.headers }, answer => {
+      const pieces = [];
+      answer.on('data', piece => pieces.push(piece));
+      answer.on('end', () => res.writeHead(answer.statusCode, answer.headers).end(Buffer.concat(pieces)));
+    });
+    there.on('error', () => res.destroy());
+    res.on('close', () => there.destroy());
+    req.pipe(there);
+  });
+  await new Promise(done => relay.listen(0, '127.0.0.1', done));
+  return { url: `http://localhost:${relay.address().port}/`, close: () => relay.closeAllConnections() || relay.close() };
+}
+test('where the pieces do not come through the page asks for one picture after the other', IN_CHROME, async () => {
+  const relay = await openHoldingProxy();
+  await follow();
+  await withChrome(
+    async open => {
+      const page = await open('./');
+      await page.wait(PAGE_IS_READY);
+      await eventually('it is shown', isShown);
+      await pause(9000);
+      const notes = await page.run(noted(4000));
+      console.log(`one by one: ${notes.length} pictures in 4 s`);
+      assert.ok(notes.length > 40, `${notes.length}`);
+      await page.close();
+    },
+    { home: relay.url },
+  ).finally(relay.close);
+});
+
+/** A way that lets only so many bytes through in a second, and has its good and its bad moments. */
+async function openNarrowWay(bytesPerSecond) {
+  const relay = http.createServer((req, res) => {
+    const there = http.request({ port: home.port, host: '127.0.0.1', path: req.url, headers: req.headers }, async answer => {
+      res.writeHead(answer.statusCode, answer.headers);
+      try {
+        for await (const piece of answer) {
+          res.write(piece);
+          await pause((1000 * piece.length) / bytesPerSecond);
+        }
+      } catch (e) {
+        /* the page has begun anew */
+      }
+      res.end();
+    });
+    there.on('error', () => res.destroy());
+    there.end();
+    res.on('close', () => there.destroy());
+  });
+  await new Promise(done => relay.listen(0, '127.0.0.1', done));
+  return { url: `http://localhost:${relay.address().port}/`, close: () => relay.closeAllConnections() || relay.close() };
+}
+test('on a slow way there are fewer pictures, and none of them is old', HOW, async t => {
+  await follow();
+  await eventually('it is shown', isShown);
+  // 400 LEDs at 30 a second are 36 kB, and at 15 still 18.
+  const way = await openNarrowWay(14000);
+  t.after(way.close);
+  const seen = [];
+  const stop = openPictureStream({ of: what => `${way.url}api/${what}`, see: ({ made_s }) => seen.push({ made_s, late: now() - made_s }) });
+  t.after(stop);
+  await pause(25000);
+  const late = seen.filter(({ made_s }) => made_s > now() - 8).map(one => one.late).sort((a, b) => a - b);
+  console.log(`${(late.length / 8).toFixed(1)} pictures a second, half of them ${(1000 * late[late.length >> 1]).toFixed(0)} ms old, the oldest ${(1000 * late.at(-1)).toFixed(0)}`);
+  assert.ok(late.length > 40 && late.length < 100, `${late.length}`);
+  assert.ok(late.at(-1) < 1.2, `${late.at(-1)}`);
+});
+
+test('they are behind the sign-in, and a new password ends what is under way', HOW, async () => {
+  await follow();
+  await eventually('it is shown', isShown);
+  const answer = await fetch(`${home.url}api/pictures`);
+  const isOver = (async () => {
+    for await (const piece of answer.body) assert.ok(piece.length);
+    return true;
+  })();
+  assert.equal((await home.post('password', { password: 'a long secret' })).status, 200);
+  assert.equal(await isOver, true);
+  for (const query of ['', '?one']) assert.equal((await fetch(`${home.url}api/pictures${query}`)).status, 401);
+});

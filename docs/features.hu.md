@@ -67,6 +67,8 @@ A teljes lista arra a kérdésre, hogy „tudja-e ezt is?”. Hogy mit hogyan ke
 - Ha 3 percig nem szól zene, a figyelés magától leáll.
 - A telefon helyett külön mikrofonos eszköz is figyelheti a zenét: egy Home Assistant Voice PE a mi kiegészítésünkkel, vagy egy ESP32 WLED-del (ez utóbbi *csak szimulálva*). Egy Voice PE-vel valódi fán is kipróbáltuk. [Beállítása](music.hu.md)
 - Ilyen eszközzel a fa megnyitott oldal nélkül is minden hangra mozdul, és csendben is lágyan megy tovább.
+- Kiválasztható, melyik mikrofon figyeljen: a telefon vagy a számítógép mikrofonjai közül az egyik, vagy fánként egy az otthoni mikrofonos eszközök közül.
+- A 3D-s fa azt is mutatja, amit a mikrofonos eszköz vagy egy másik fényprogram játszik a valódi fán.
 - A LedFx, az xLights és más fényprogramok DDP-n keresztül vezérelhetik a fát (*csak szimulálva*). Alapból ki van kapcsolva. [Így működik](programs.hu.md)
 - Ha a másik program leáll, magától visszatér az effekted.
 
@@ -192,7 +194,7 @@ Valódi füzéren csak a Goveet próbáltuk ki, két H80C4 füzérrel. A többi 
 - RGBW égőket Art-Neten, DDP-n és E1.31-en, illetve a Raspberry Pi-re kötve nem tud vezérelni: ott minden égő csak pirosat, zöldet és kéket kap.
 - Olvasható szöveget, fényképet vagy videót nem tud megjeleníteni a fán.
 - Zenét nem játszik le, és nem lehet benne egy adott számhoz műsort rajzolni; az xLights ezt tudja, és a fán is le tudja játszani.
-- A zenére mozgó effektek nem tehetők csoportba vagy időzítésbe, és egyszerre csak egy mikrofonos eszközt figyel.
+- A zenére mozgó effektek nem tehetők csoportba vagy időzítésbe, és egy fa egyszerre csak egy mikrofont követ.
 - Az időzítés a hét napjait és az órát ismeri, a dátumot és a napnyugtát nem; a Home Assistant automatizmusai igen.
 - Egyetlen közös jelszava van, felhasználók és külön jogok nincsenek.
 - Saját titkosítása nincs, és nem szabad közvetlenül megnyitni az internet felé; kívülről a Home Assistanton vagy VPN-en át érhető el.

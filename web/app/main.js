@@ -16,6 +16,7 @@ import { openLinks } from './shell/links.js';
 import { openPicture } from './shell/picture.js';
 import { openRealTree } from './shell/real-tree.js';
 import { openSurroundings } from './shell/surroundings.js';
+import { openTreePictures } from './shell/tree-pictures.js';
 import { openTrouble } from './shell/trouble.js';
 import { memory } from './data/storage.js';
 import { createView } from './tree3d/view3d.js';
@@ -69,6 +70,7 @@ const current = openCurrentShow({
   say: trouble.say,
   borrowing: () => borrowing,
 });
+const treePictures = openTreePictures({ view, realTree, news, current, borrowing, isStill });
 const openCode = () => surroundings?.openCode();
 const links = openLinks({ realTree, picture, current, showTree, openCode, redraw });
 news.listen(links.hear); // the others: shell/surroundings.js
@@ -89,7 +91,8 @@ function together(on) {
   current.together(on);
   if (on && !picture.isOwn()) showTree({ tree: null });
   if (guest?.switched) guest.switched();
-  else if (on) current.tellTree();
+  // If it is there already, telling it would only end the music that covers it.
+  else if (on && (realTree.all || !current.isOnTree())) current.tellTree();
   redraw();
 }
 /** The connection's news. */
@@ -122,7 +125,7 @@ async function start(texts) {
   byId('project').hidden = false;
   byId('intro').hidden = realTree.connection.can.clips;
   const does = { showTree, together, follow };
-  surroundings = openSurroundings({ view, news, realTree, picture, current, borrowing, links, trouble, does });
+  surroundings = openSurroundings({ view, news, realTree, picture, current, borrowing, links, trouble, treePictures, does });
   addEventListener('hashchange', () => links.open());
   // First what was open when the page was loaded: its name stands in the menu already.
   if (codeIn(location.hash)) await surroundings.openCode();

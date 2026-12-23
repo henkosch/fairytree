@@ -10,7 +10,8 @@ What **Settings → Save and restore** makes and takes: everything somebody has 
     id: '1', name: '',           // the first one is always there
     brightness: 60,
     receive: { on: false, port: 4048 },                             // other light programs
-    music: { on: false, effect: 'ripples', sensitivity: 0 },        // a microphone device
+    music: { on: false, effect: 'ripples', sensitivity: 0, device: null },   // `device`: the microphone it follows, by its
+                                                                    // name or address; null for whichever there is
     turns: { on: true, group: 'favourites' },                       // the group that takes turns
     timetable: { on: true, slots: [] },
     look: {}, strings: [], layout: {}, layout_before: null,         // as in the files with these names
@@ -20,6 +21,7 @@ What **Settings → Save and restore** makes and takes: everything somebody has 
 }
 ```
 
+- **A new setting belongs in here, too:** in `server/settings-check.js`, and in `settings-backup.js` if it has a file or a key of its own. `tests/every-setting.real.js` changes everything that a request can set, and fails if some of it is not in the file, or if there is a request, or a part of one, that it does not know.
 - What was never set is left out, and has its usual value after restoring. Only without `home_assistant_language` the language stays as it is, because the connection it belongs to stays, too.
 - **Not in it:** the password and the names of the page, the connection to Home Assistant, scan videos and what was read from them, clips, logs, drivers of the owner's own, and what is on just now. Drivers run without a fence, so they must never come in by a file. A name of the page opens it to that name.
 - Whether something flashes is not in it either: it is found out anew.

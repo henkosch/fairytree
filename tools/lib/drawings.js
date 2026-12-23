@@ -1,7 +1,8 @@
 /* For the tools that draw shows without a page: our effects and recipes, and
  * those somebody made: own-NAME is data/effects/NAME.js, and a name that ends
  * in .json is a file with a recipe of the effect lab. music-NAME is one of the
- * effects that follow music (web/music), with a made-up song at 120 beats a minute. */
+ * effects that follow music (web/music), with a made-up song at 120 beats a minute, and
+ * music-NAME@phone with the same song out of the loudspeaker of a phone. */
 import fs from 'node:fs';
 import path from 'node:path';
 import { find, isMeasuring, layoutInUse, setOwn, shows, useLayout } from '../../player/effects.js';
@@ -12,7 +13,7 @@ import { checkRecipe } from '../../web/effects/recipes/recipe.js';
 import { flashWatcher, pictureOf, runFlashes } from '../../web/shared/flashing.js';
 import { openHearing } from '../../web/music/hearing.js';
 import { MUSIC_EFFECTS, drawMusic } from '../../web/music/index.js';
-import { RATE, samplesOf, song } from './made-up-song.js';
+import { RATE, samplesOf, song, throughPhone } from './made-up-song.js';
 
 const USUAL_DATA = path.join(import.meta.dirname, '..', '..', 'data');
 const files = new Map(); // id -> the file of a recipe
@@ -75,17 +76,20 @@ export async function putUp(layout, asked, data = process.env.TREE_DATA || USUAL
 }
 
 const MUSIC = 'music-';
-const musicEffect = id => MUSIC_EFFECTS.find(effect => MUSIC + effect.id === id);
+const FROM_PHONE = '@phone';
+const musicEffect = id => MUSIC_EFFECTS.find(effect => MUSIC + effect.id === id.replace(FROM_PHONE, ''));
 const followsMusic = id => !!musicEffect(id);
 /** The pictures of an effect that follows music. A moment is only known to whoever has heard all before it, so going back
  * means to listen anew. */
-function openMusicDrawing(effect, sound = song()) {
+function openMusicDrawing(effect, openSound) {
   const PIECE_S = 0.01;
+  let sound = openSound();
   let hearing = openHearing({ rate: RATE });
   let heard = 0; // pieces of sound
   const sizes = strings().map(string => string.length);
   function pictureAt(second) {
     if (second < heard * PIECE_S - PIECE_S) {
+      sound = openSound();
       hearing = openHearing({ rate: RATE });
       heard = 0;
     }
@@ -111,7 +115,7 @@ function openMusicDrawing(effect, sound = song()) {
 /** Draws one of these on the tree that was put up: { frames(from, count, { fps, string }), flashes(), close() }.
  * Ends the tool if it cannot even start. */
 export async function drawingOf(id) {
-  if (followsMusic(id)) return openMusicDrawing(musicEffect(id));
+  if (followsMusic(id)) return openMusicDrawing(musicEffect(id), () => (id.endsWith(FROM_PHONE) ? throughPhone(song()) : song()));
   const code = codes.get(id);
   const { effect, params } = code ? { effect: { id }, params: {} } : find(id);
   const run = openRun({ effect: effect.id, code });

@@ -3,8 +3,10 @@
  * (extras/esphome/tree_music). No sound comes here, only how strong 16 bands of pitches
  * are, some fifty times a second.
  *
- * One port for the whole home, open as long as some tree wants to hear it.
+ * One port for the whole home, open as long as some tree wants to hear it. Several devices
+ * are kept apart, so each tree can have its own.
  */
+import net from 'node:net';
 import { listenAtPort } from './listening.js';
 import { log } from '../common/log.js';
 import { now } from '../common/clock.js';
@@ -13,21 +15,31 @@ import { BAND_COUNT } from '../web/music/values.js';
 /** Theirs: `audioSyncPort`, and the group in connectUDPSoundSync() (usermods/audioreactive_v1/audio_reactive.cpp). */
 export const SOUND_PORT = 11988;
 const GROUP = '239.0.0.1';
-const MOST = 400;                        // packets a second. WLED sends 45, ours 50; there may be several of them
+const MOST_DEVICES = 8;                  // are told apart; a ninth is not heard
+const MOST = 200;                        // packets a second of one device: WLED sends 45, ours 50
+const MOST_OF_ALL = 2 * MOST_DEVICES * MOST;       // whoever sends that much means no good
 const SILENT_S = 3;                      // without a word for so long, another device may speak
+const LATELY_S = 600;                    // and so long it can still be chosen
 
 /** `struct audioSyncPacket` in WLED: char header[6]; uint8 reserved1[2]; float sampleRaw, sampleSmth; uint8 samplePeak,
  * reserved2; uint8 fftResult[16]; uint16 reserved3; float FFT_Magnitude, FFT_MajorPeak. */
-const SIZE = 44, HEADER = Buffer.from('00002\0', 'latin1'), COUNT = 17, BANDS = 18, KIND = 34;
+const SIZE = 44, HEADER = Buffer.from('00002\0', 'latin1'), COUNT = 17, BANDS = 18, KIND = 34, NAME = 36;
 /** Ours writes this where WLED has nothing: the bands are finer (web/music/values.js), and `reserved2` counts. */
 const OURS = Buffer.from('MT', 'latin1');
+/** The name of one of ours, in the place of the two last numbers: "0a1", a zero, "b2c", a zero. */
+const NAME_FORM = /^([0-9a-f]{3})\0([0-9a-f]{3})\0$/;
+/** What a device is known by: its name, or without one its address. */
+export const isDevice = id => typeof id === 'string' && (/^[0-9a-f]{6}$/.test(id) || net.isIPv4(id));
 
-/** What a packet says: { bands, isOurs, count }, null if it is none. Its peak is left out: WLED means by it that much is
- * going on in one band, and not that a beat is there. */
+/** What a packet says: { bands, isOurs, name, count }, null if it is none. `name` is null if it says none: WLED never
+ * does, and neither did ours at first. Its peak is left out: WLED means by it that much is going on in one band, and not
+ * that a beat is there. */
 export function readSound(bytes) {
   if (bytes.length !== SIZE || !bytes.subarray(0, HEADER.length).equals(HEADER)) return null;
   const isOurs = bytes.subarray(KIND, KIND + OURS.length).equals(OURS);
-  return { bands: Uint8Array.from(bytes.subarray(BANDS, BANDS + BAND_COUNT)), isOurs, count: bytes[COUNT] };
+  const [, first, last] = (isOurs && NAME_FORM.exec(bytes.toString('latin1', NAME))) || [];
+  const bands = Uint8Array.from(bytes.subarray(BANDS, BANDS + BAND_COUNT));
+  return { bands, isOurs, name: first ? first + last : null, count: bytes[COUNT] };
 }
 
 /** SOUND_AT=127.0.0.1:PORT hears only this computer, so tests stay off the network. */
@@ -37,28 +49,54 @@ function placeToListen() {
 }
 
 export function openSoundPort({ listen = listenAtPort, clock = now } = {}) {
-  const listeners = new Set();
+  const listeners = new Set();           // { tell, wanted }
   let socket = null, trouble = null;
-  let sender = null;                     // { address, isOurs, count, heard }
+  /** Those that were heard lately: id -> { id, name, isOurs, address, heard, count, and how many packets in this
+   * `second` }. */
+  let devices = new Map();
+  let first = null;                      // the one for whoever takes any: the first that spoke, until it is silent
 
+  const speaks = device => clock() - device.heard <= SILENT_S;
   /** Whether it comes twice, by way of two networks, or later than one that was sent after it. */
-  function isOld({ isOurs, count }) {
-    if (!isOurs || sender.count === undefined) return false;
-    return ((count - sender.count) & 255) === 0 || ((count - sender.count) & 255) > 200;
+  function isOld({ isOurs, count }, device) {
+    if (!isOurs || device.count === undefined || !speaks(device)) return false;
+    return ((count - device.count) & 255) === 0 || ((count - device.count) & 255) > 200;
+  }
+  function isTooMuch(device) {
+    const second = Math.floor(clock());
+    if (second !== device.second) Object.assign(device, { second, packets: 0 });
+    return ++device.packets > MOST;
+  }
+  /** Those that have not been heard for long are forgotten; if there is no room, also the one that has been silent the
+   * longest. */
+  function makeRoom() {
+    for (const [id, { heard }] of devices) if (clock() - heard > LATELY_S) devices.delete(id);
+    if (devices.size < MOST_DEVICES) return;
+    const [oldest] = [...devices.values()].sort((a, b) => a.heard - b.heard);
+    if (!speaks(oldest)) devices.delete(oldest.id);
+  }
+  /** The device with this name or address, null if there are too many. */
+  function deviceOf({ isOurs, name }, address) {
+    const id = name ?? address;
+    if (!devices.has(id)) {
+      makeRoom();
+      if (devices.size >= MOST_DEVICES) return null;
+      log('a microphone device can be heard');
+      devices.set(id, { id, name, isOurs, address, heard: clock(), count: undefined });
+    }
+    return devices.get(id);
   }
   function hear(sound, { address }) {
-    const time = clock();
-    if (sender && time - sender.heard > SILENT_S) sender = null;
-    if (!sender) log('a microphone device can be heard');
-    sender ??= { address, isOurs: sound.isOurs };
-    if (address !== sender.address || isOld(sound)) return;
-    Object.assign(sender, { isOurs: sound.isOurs, count: sound.count, heard: time });
-    for (const tell of listeners) tell(sound, address);
+    const device = deviceOf(sound, address);
+    if (!device || isTooMuch(device) || isOld(sound, device)) return;
+    Object.assign(device, { address, isOurs: sound.isOurs, count: sound.count, heard: clock() });
+    if (!first || !speaks(first)) first = device;
+    for (const { tell, wanted } of listeners) if ((wanted() ?? first.id) === device.id) tell(sound, device);
   }
   function open() {
     const { port, ...place } = placeToListen();
     socket = listen(port, {
-      ...place, read: readSound, hear, most: MOST, name: 'the words of a microphone device',
+      ...place, read: readSound, hear, most: MOST_OF_ALL, name: 'the words of a microphone device',
       trouble(what) {
         trouble = what;
       },
@@ -66,18 +104,27 @@ export function openSoundPort({ listen = listenAtPort, clock = now } = {}) {
   }
   function close() {
     socket?.close();
-    socket = sender = trouble = null;
+    socket = first = trouble = null;
+    devices = new Map();
   }
   return {
-    /** `tell({ bands, isOurs }, address)` hears everything from now on. Returns what ends that. */
-    listen(tell) {
-      listeners.add(tell);
+    /** `tell({ bands, isOurs }, { id, address })` hears a device from now on: the one with the id that `wanted()` says,
+     * or if that is null whichever spoke first. Returns what ends that. */
+    listen(tell, wanted = () => null) {
+      const listener = { tell, wanted };
+      listeners.add(listener);
       if (!socket) open();
       return () => {
-        listeners.delete(tell);
+        listeners.delete(listener);
         if (!listeners.size) close();
       };
     },
+    /** Those that were heard lately, for the page: { id, name, ours, address, speaks }, `name` null if it says none. */
+    devices: () => [...devices.values()]
+      .filter(({ heard }) => clock() - heard <= LATELY_S)
+      .map(device => ({
+        id: device.id, name: device.name, ours: device.isOurs, address: device.address, speaks: speaks(device),
+      })),
     /** What keeps it from hearing anything (listening.js), or null. */
     trouble: () => trouble,
   };
