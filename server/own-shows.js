@@ -16,11 +16,12 @@ import { openOwnEffects } from './own-effects.js';
  * version    of the program: own effects are tried anew with every one
  * trees()    those in use (tree.js)
  * layouts()  one for each kind of tree: own effects are tried on all of them
- * marks      a Map of tree -> which of our effects flash on it
+ * marks      a Map of tree -> which of our effects flash on it, { flashing, isUnchecked } (openMarks in flashing.js)
  */
 export function openOwnShows({ store, version, trees, layouts, marks }) {
   const kept = { profiles: store.read('profiles'), recipes: store.read('recipes') };
-  const allMarks = () => [...new Set([...marks.values()].flat())];
+  const allMarks = () => [...new Set([...marks.values()].flatMap(({ flashing }) => flashing))];
+  const isUnchecked = id => [...marks.values()].some(one => one.isUnchecked(id));
   const ownEffects = openOwnEffects({
     store, version, layouts,
     changed(id) {
@@ -32,13 +33,14 @@ export function openOwnShows({ store, version, trees, layouts, marks }) {
     },
   });
   // The book asks the catalogue, so that has to know them first.
-  setOwn({ ...kept, effects: ownEffects.shows(), marks: allMarks() });
+  setOwn({ ...kept, effects: ownEffects.shows(), marks: allMarks(), isUnchecked });
   const versionOf = id => ownEffects.code(id)?.version ?? '';
   const book = openBook({ groups: store.read('favourites'), ...kept }, { find, shows, save });
   const checks = openOwnChecks({ book, checkEverywhere, isMeasuring, versionOf });
 
   function tellCatalogue() {
-    setOwn({ profiles: book.profiles(), recipes: book.recipes(), effects: ownEffects.shows(), marks: allMarks() });
+    const lists = { profiles: book.profiles(), recipes: book.recipes(), effects: ownEffects.shows() };
+    setOwn({ ...lists, marks: allMarks(), isUnchecked });
   }
   function save(what) {
     if (what === 'groups') return store.write('favourites', book.kept());

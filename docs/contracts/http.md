@@ -41,7 +41,7 @@ Bodies and answers are JSON (a body needs `Content-Type: application/json` and a
   measured: true,                // somebody measured where its LEDs are; such a map is never given up for a sample
   look: { fir: 'spruce', baubles: true, table: false, height: 1.5, width: 0.46 },      // how the tree looks, as far as somebody said; null: nobody did
   drawn: '3f2a9c01',             // another one whenever the layout is another one, so the page asks for it
-  show: { id: 'candles', params: {}, since: '2026-12-22T17:00:00.000Z', fade_s: 1 },   // id null: lights off. fade_s: how long it blended in
+  show: { id: 'candles', params: {}, since: '2026-12-22T17:00:00.000Z', fade_s: 1 },   // as it is seen: if nothing may flash, what is not checked yet has its effect's own settings (player.md). id null: lights off. fade_s: how long it blended in
   shown_s: 754.2,                // for how long it has been on: the clocks of two devices rarely agree
   live: false,                   // true: somebody tries code on the tree, and that covers the show
   brightness: 100, flashing: true,

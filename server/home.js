@@ -27,12 +27,14 @@ export function openHome(store, { version, plays }) {
   const list = openTreeList(store), flashingRule = openFlashingRule(store);
   /** Those in use, in the order of the list. One that cannot be opened is missing here. */
   const trees = [];
-  const stringsOf = new Map(), marksOf = new Map();          // tree -> its strings; which of our effects flash on it
+  const stringsOf = new Map(), marksOf = new Map();          // tree -> its strings; what onMarks said (flashing.js)
   const treeOf = id => trees.find(tree => tree.id === id);
   const jobs = openJobs();
 
   stringsOf.set(FIRST_TREE, openStrings(store));
-  for (const { id } of list.all()) marksOf.set(id, list.storeOf(id).read('flashing').flashing || []);
+  for (const { id } of list.all()) {
+    marksOf.set(id, { flashing: list.storeOf(id).read('flashing').flashing || [], isUnchecked: () => false });
+  }
   const own = openOwnShows({ store, version, trees: () => [...trees], layouts, marks: marksOf });
 
   /** Each layout once: two trees that are not set up yet are the same. */
@@ -66,9 +68,9 @@ export function openHome(store, { version, plays }) {
       isCalm: own.isCalm,
       version,
       onNewTree: checkAgain,
-      onMarks(ids) {
+      onMarks(marks) {
         if (!stringsOf.has(id)) return;          // it was removed in the meantime
-        marksOf.set(id, ids);
+        marksOf.set(id, marks);
         own.tellCatalogue();
       },
     },

@@ -36,7 +36,7 @@ const USUAL_LEDS = 100;
  *   book              the groups, with the one that takes turns on this tree
  *   label             stands before its strings in the log
  * and what it shares with the others:
- *   flashing      { mayFlash(), wouldFlash(show, params), isCalm(show, params), version, onMarks(ids), onNewTree() }:
+ *   flashing      { mayFlash(), wouldFlash(show, params), isCalm(show, params), version, onMarks(marks), onNewTree() }:
  *                 whether anything may flash, whether a show does on any tree, whether it is known by now that it
  *                 does not, and the rest is for openMarks (flashing.js)
  *   ownEffects    { codeOf(id), tryAgain(), mistake(...), stuck(...) }: the text of what somebody wrote, that all

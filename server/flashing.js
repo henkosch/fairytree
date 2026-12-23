@@ -52,7 +52,8 @@ const hashOf = value => createHash('sha256').update(JSON.stringify(value)).diges
  * version        of the program: with another one effects may draw something else
  * shows()        the catalogue's
  * check          on this tree
- * onMarks(ids)   which of ours flash on it, whenever there is something new
+ * onMarks({ flashing, isUnchecked })   which of ours flash on it, whenever there is something new, and a
+ *                function that tells whether that is not known yet of one
  * onNewTree()    the tree or the program is another one than last time: whatever else was checked is no
  *                longer true
  */
@@ -63,6 +64,8 @@ export function openMarks({ store, version, shows, check, onMarks, onNewTree }) 
   const isOpen = show => !show.name && !show.effect.flashes && !marks.done.includes(show.id);
   /** One nobody has checked on this tree. On our own tree all marks are known. */
   const next = () => (marks.tree ? shows().find(isOpen) : undefined);
+
+  const isUnchecked = id => marks.tree !== null && !marks.done.includes(id);
 
   /** In a new home on our own tree there is nothing to forget, and nothing to be written. */
   const hasBeenUsed = () => ['flashing', 'profiles', 'recipes'].some(store.has);
@@ -76,7 +79,7 @@ export function openMarks({ store, version, shows, check, onMarks, onNewTree }) 
       if (flashes) {
         marks.flashing.push(id);
         log('flashes on this tree:', id);
-        onMarks(marks.flashing);
+        onMarks({ flashing: marks.flashing, isUnchecked });
       }
     }
     // Once, at the end: a memory card does not like many writes.
@@ -96,7 +99,7 @@ export function openMarks({ store, version, shows, check, onMarks, onNewTree }) 
         onNewTree();
         tryWrite(store, 'flashing', marks);
       }
-      onMarks(marks.flashing);
+      onMarks({ flashing: marks.flashing, isUnchecked });
       return next() ? checkAll() : Promise.resolve();
     },
     close() {
