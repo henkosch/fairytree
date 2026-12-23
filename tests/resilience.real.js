@@ -164,8 +164,13 @@ test('a login only one process can hold: the supervisor makes it, the player use
   assert.ok(!JSON.stringify(tree.state()).includes('login":'), 'nobody is told the login');
 });
 
-test('at the end the lights get their own mode back', async t => {
+test('at the end the lights stay as bright as they were, in the colour of the last pictures', async t => {
   const { tree, lamps } = await twoStrings(t);
   await tree.close();
   await eventually('out of DreamView', () => lamps.every(lamp => lamp.streaming === 0), 1000);
+  for (const { colour, frames } of lamps) {
+    const { rgb } = frames.at(-1);
+    const light = [...rgb].reduce((sum, value) => sum + value, 0) / (rgb.length / 3);
+    assert.ok(Math.abs(colour.r + colour.g + colour.b - light) < 0.5 * light + 3, `${JSON.stringify(colour)} for ${light}`);
+  }
 });

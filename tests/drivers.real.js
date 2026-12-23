@@ -52,7 +52,7 @@ test('drivers are found by themselves, and a broken one does not stop the others
   const said = [];
   fs.writeFileSync(path.join(folder, 'package.json'), '{"type":"module"}');
   fs.writeFileSync(path.join(folder, 'broken.js'), 'export default {');
-  fs.writeFileSync(path.join(folder, 'mine.js'), 'export default { id: "mine" }');
+  fs.writeFileSync(path.join(folder, 'mine.js'), 'export default { id: "mine", open() {} }');
   assert.deepEqual(
     (await findDrivers(m => said.push(m), [folder, path.join(folder, 'nowhere')])).map(d => d.id),
     ['mine'],
@@ -94,6 +94,13 @@ test('Govee: the packets, byte by byte', async t => {
     sent.map(m => Buffer.from(m.data.pt, 'base64').toString('hex')),
     Array(3).fill('bb0001b1000b'),
   );
+  // Left with a colour, it never shows its own light in between.
+  for (const [colour, shown] of [[[60, 18, 2], { r: 60, g: 18, b: 2 }], [[0, 0, 0], { r: 1, g: 0, b: 0 }]]) {
+    sent.length = 0;
+    await string.stopWith(colour);
+    assert.deepEqual(sent.map(({ cmd }) => cmd), Array(3).fill('colorwc'));
+    assert.deepEqual(sent[0].data, { color: shown, colorTemInKelvin: 0 });
+  }
 });
 
 test('Govee: the colour correction measured on the real tree', async () => {
