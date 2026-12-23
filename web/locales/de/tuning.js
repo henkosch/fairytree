@@ -38,7 +38,7 @@ export default {
     pace: 'Zeit für eine Runde', tail: 'Länge des Schweifs', wagon_count: 'Waggons', ambient: 'Licht in Ruhe', arms: 'Arme', beat: 'Takt', bend: 'Biegung', berries: 'Anzahl der Beeren', berry: 'Leuchten der Beeren', blanket: 'Schneedecke',
     blobs: 'Anzahl der Wachsblasen', bob: 'Wippen', breath: 'Ein Atemzug', bubbles: 'Blasen', burn_max: 'Längste Brenndauer', burn_min: 'Kürzeste Brenndauer',
     burst: 'Größe eines Ausbruchs', climb: 'Aufstieg', columns: 'Säulen', core: 'Größe eines Lichts', count: 'Anzahl', cross: 'Weg durch den Baum', curl: 'Kräuselung', cycle: 'Ein Durchlauf',
-    draft: 'Dauer eines Luftzugs', draft_max: 'Längste Ruhe', draft_min: 'Kürzeste Ruhe', draft_speed: 'Tempo eines Luftzugs', drain: 'Ebbe', drift: 'Treiben',
+    draft: 'Dauer eines Luftzugs', draft_every: 'Luftzüge: wie oft', draft_max: 'Längste Ruhe', draft_min: 'Kürzeste Ruhe', draft_speed: 'Tempo eines Luftzugs', drain: 'Ebbe', drift: 'Treiben',
     dust: 'Staubkörner', eighth: 'Länge eines Tons', elves: 'Anzahl der Wichtel', every: 'Wie oft', fade: 'Verblassen', fade_start: 'Beginn des Verblassens',
     fall_max: 'Langsamster Fall', fall_min: 'Schnellster Fall', fill: 'Füllung', flicker: 'Flackern', flies: 'Anzahl der Glühwürmchen', flow: 'Fließen', fold: 'Faltenwurf',
     gap_max: 'Längste Pause', gap_min: 'Kürzeste Pause', glint: 'Glitzern', glow: 'Glimmen', gravity: 'Schwerkraft', grow: 'Wachsen', gust: 'Dauer einer Böe',

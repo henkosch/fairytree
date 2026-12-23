@@ -1,6 +1,7 @@
 /* Golden comets climb the tree one after the other. */
-import { TAU, ZTOP, addTo, bell, blank, glow, mix, mod, onSurface, placesOf, rgb, rise, settle } from '../helpers.js';
-import { wire } from '../lib/wire.js';
+import {
+  TAU, ZTOP, addTo, bell, blank, glow, mix, mod, onSurface, placesOf, rgb, rise, settle, wireOf,
+} from '../helpers.js';
 
 const defaults = {
   background: [0, 0, 34],
@@ -40,9 +41,9 @@ function paintComet(picture, places, share, { tail, core }) {
 const APART = 40;                     // steps of wire from one comet to the next
 const TAIL = 16;
 function alongTheWire(time, settings) {
-  const { step } = wire(settings), travelled = 4 + 200 / settings.lap_s * time;
-  return placesOf(settings).map((_, index) => {
-    const behind = mod(travelled - index * step + 10, APART) - 10;         // below 0: the comet is still to come
+  const travelled = 4 + 200 / settings.lap_s * time;
+  return wireOf(settings).map(way => {
+    const behind = mod(travelled - way + 10, APART) - 10;         // below 0: the comet is still to come
     const head = bell(behind, 1.35), tail = behind < 0 ? head : (1 - rise(behind, 0, TAIL)) ** 1.6;
     const colour = mix(settings.background, settings.tail, 0.55 * tail + 0.45 * head);
     addTo(colour, settings.core, head);

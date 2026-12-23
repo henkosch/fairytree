@@ -2,10 +2,8 @@
  * spreads through the whole tree.
  */
 import {
-  addTo, bell, blank, clamp, cycle, decay, distance, glow, landmarks, pick, placesOf, settle,
+  addTo, bell, blank, clamp, cycle, decay, distance, glow, landmarks, mod, pick, placesOf, rgb, settle, wireOf,
 } from '../helpers.js';
-import { canvas, finish } from '../lib/light.js';
-import { repeat, spot, wire } from '../lib/wire.js';
 
 const defaults = {
   sky: [1, 2, 12],
@@ -45,19 +43,24 @@ function paintWave(picture, places, point, { share, opened, strength }, colour) 
 
 /** The first version: the same along the wire, where a wave is two lights that run apart. */
 function alongTheWire(time, settings) {
-  const { step, size, length } = wire(settings), picture = canvas(size, settings.sky);
+  const picture = blank(settings, settings.sky), wire = wireOf(settings);
   for (const { bulb, colour, loud, waves } of notes(time, settings)) {
-    const origin = bulb * length / 200, reach = 72 * length / 200;
-    spot(picture, step, origin, 1.6, STRIKE, loud);
+    paintSpot(picture, wire, bulb, 1.6, STRIKE, loud);
     for (const { share, opened, strength } of waves) {
-      for (const side of [-1, 1]) {
-        const at = origin + side * reach * opened;
-        spot(picture, step, at, 1.15 + 2.7 * share, colour, strength);
-        spot(picture, step, at, 0.8, SHEEN, strength ** 2);
+      for (const at of [bulb - 72 * opened, bulb + 72 * opened]) {
+        paintSpot(picture, wire, at, 1.15 + 2.7 * share, colour, strength);
+        paintSpot(picture, wire, at, 0.8, SHEEN, strength ** 2);
       }
     }
   }
-  return repeat(settings, finish(picture));
+  return picture.map(colour => rgb(...colour));
+}
+/** A soft light on the wire. The picture is made for 200 LEDs; on more of them it begins again. */
+function paintSpot(picture, wire, at, width, colour, strength) {
+  wire.forEach((way, index) => {
+    const away = mod(way - at + 100, 200) - 100;
+    if (Math.abs(away) < 4 * width) addTo(picture[index], colour, strength * bell(away, width));
+  });
 }
 
 // ----------------------------------------------------------------------------- the notes

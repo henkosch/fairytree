@@ -124,6 +124,20 @@ export const HELPERS = {
     strings: value('const second = strings[1];'),
     spiral: f(['turns'], ['3'], 'const track = spiral(3);\nconst point = track.at(5 * time % track.length);'),
     wide: f(['size'], ['1'], 'const size = wide(1);\nconst light = bell(distance(place, onTrunk(14)), size);'),
+    wireOf: f(
+      ['settings'],
+      ['settings'],
+      'return settle(wireOf(settings).map((way) =>\n  shade([255, 90, 8], bell(mod(way - 20 * time, 40) - 20, 3))));',
+    ),
+    keep: f(
+      ['places', 'key', 'workOut'],
+      ['placesOf(settings)', "'near the top'", '() => 1'],
+      lines(
+        "const near = keep(allLeds, 'near the top', () =>",
+        '  allLeds.filter((led) => distance(led, onTrunk(ZTOP)) < 5));',
+        'const lamp = Random(7).choice(near);',
+      ),
+    ),
     onNewTree: f(['forget'], ['() => { }'], 'let near = null;\nonNewTree(() => { near = null; });'),
   },
   chance: {
@@ -331,6 +345,8 @@ const NEEDS = {
   settings: 'settings',
   colourOf: 'function',
   forget: 'function',
+  workOut: 'function',
+  key: 'text',
   colour: 'colour',
   light: 'colour',
   picture: 'picture',
@@ -365,6 +381,8 @@ export const GIVES = {
   ramp: 'colour',
   pick: 'colour',
   BRIGHTS: 'list',
+  wireOf: 'list',
+  keep: 'anything',
   between: 'colour',
   lighter: 'colour',
   rgb: 'colour',

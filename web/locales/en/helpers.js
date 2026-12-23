@@ -72,6 +72,8 @@ export default {
     other: 'the direction it is measured from',
     tilt: 'how far it is tilted; 0 is level',
     toward: 'the direction in which it is tilted',
+    key: 'a text that says what it is, and all else it depends on: `flakes ${settings.seed}`',
+    workOut: 'a function that works it out',
   },
 
   helpers: {
@@ -99,6 +101,8 @@ export default {
     strings: { text: 'The lights of every string: strings[0] is the first one.' },
     spiral: { text: 'A track round the tree, from the foot to the top.', gives: 'an object: .at(distance) is a point of the track, .length its length' },
     wide: { text: 'The size a small light needs so that it can be seen on a tree with few lights. glow does this by itself.', gives: 'a size' },
+    wireOf: { text: 'Where the lights hang along the wire, for patterns that run along it. Whoever looks at the tree sees the tree and not the wire: placesOf mostly gives a better picture.', gives: 'a list: for each light how far it is from the beginning of the wire, 0, 1, 2 ...' },
+    keep: { text: 'Works something out only once and remembers it. For what takes long and does not depend on the time. On another tree it is worked out anew.', gives: 'what your function has given', args: { places: 'the lights it is worked out from: placesOf(settings) or allLeds' } },
     onNewTree: { text: 'Calls your function when another tree is put up. Forget there what you worked out from the old one.' },
     noise: { text: 'Smooth chance: a number that wanders up and down and never repeats.', gives: 'a number between 0 and 1' },
     chanceOf: { text: 'Makes a number between 0 and 1 out of a whole number, always the same out of the same one. So every light can have something of its own.', gives: 'a number between 0 and 1' },

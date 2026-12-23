@@ -3,10 +3,8 @@
  * through all of them, four times. Then each goes its own way again.
  */
 import {
-  Random, TAU, addTo, bell, crests, cycle, distance, landmarks, mix, mod, placesOf, pointAt, rise, wide,
+  Random, TAU, addTo, crests, cycle, distance, glow, keep, landmarks, mix, mod, placesOf, pointAt, rgb, rise,
 } from '../helpers.js';
-import { finish } from '../lib/light.js';
-import { likeFirst } from '../lib/wire.js';
 
 const defaults = {
   night: [0, 3, 7], grass: [2, 7, 2],
@@ -25,26 +23,26 @@ const defaults = {
 export default [
   {
     id: 'fireflies', mood: 'calm', defaults,
-    colors: (time, settings) => fireflies(likeFirst(settings), likeFirst(settings), time, settings),
+    colors: (time, settings) => fireflies(placesOf(settings), time, settings),
     forString: (settings, number) => ({ ...settings, seed: settings.seed + number - 1 }),
   },
   {
     id: 'fireflies_3d', mood: 'calm', defaults: { ...defaults, count: 60 },
-    colors: (time, settings) => fireflies(placesOf(settings), landmarks, time, settings),
+    colors: (time, settings) => fireflies(landmarks, time, settings),
   },
 ];
 
-/** Paints the LEDs at the `places`; the flies live around the `homes`. */
-function fireflies(places, homes, time, settings) {
-  const picture = places.map((_, index) => meadow(index, time, settings));
+/** The flies live around the `homes`. In the first version every string has flies of its own. */
+function fireflies(homes, time, settings) {
+  const places = placesOf(settings), picture = places.map((_, index) => meadow(index, time, settings));
   const lineup = lineupAt(homes, time, settings);
-  for (const fly of swarm(homes.length, settings)) {
+  for (const fly of swarm(homes, settings)) {
     const point = wandering(fly, homes[fly.home], time, settings);
     const own = flash(mod(time / fly.period + fly.phase, 1) * fly.period, settings);
     const together = flashInStep(lineup, point, settings);
     paintFly(picture, places, point, fly.bright * (own + (together - own) * lineup.share), settings);
   }
-  return finish(picture);
+  return picture.map(colour => rgb(...colour));
 }
 /** A faint green moves through the grass. */
 function meadow(index, time, { night, grass }) {
@@ -54,26 +52,21 @@ function meadow(index, time, { night, grass }) {
 }
 
 // ----------------------------------------------------------------------------- one firefly
-const swarms = new Map();
 /** The flies with what is their own: at which of the `homes` each lives, its pace, its brightness, its four `sways`. */
-function swarm(homes, { count, seed, period_min_s, period_max_s, wander_min_s, wander_max_s }) {
-  const key = [homes, count, seed, period_min_s, period_max_s, wander_min_s, wander_max_s].join();
-  if (!swarms.has(key)) {
-    const chance = Random(seed);
-    const sway = () => ({
-      size: chance.uniform(0.5, 1),
-      pace: TAU / chance.uniform(wander_min_s, wander_max_s),
-      start: chance.uniform(0, TAU),
-    });
-    swarms.set(key, Array.from({ length: count }, (_, number) => ({
-      home: Math.floor((number + chance.random()) * homes / count),
-      period: chance.uniform(period_min_s, period_max_s), phase: chance.random(),
-      bright: chance.uniform(0.55, 1),
-      sways: [sway(), sway(), sway(), sway()],
-    })));
-  }
-  return swarms.get(key);
-}
+const swarm = (homes, settings) => keep(homes, `fireflies ${JSON.stringify(settings)}`, () => {
+  const { count, seed, period_min_s, period_max_s, wander_min_s, wander_max_s } = settings, chance = Random(seed);
+  const sway = () => ({
+    size: chance.uniform(0.5, 1),
+    pace: TAU / chance.uniform(wander_min_s, wander_max_s),
+    start: chance.uniform(0, TAU),
+  });
+  return Array.from({ length: count }, (_, number) => ({
+    home: Math.floor((number + chance.random()) * homes.length / count),
+    period: chance.uniform(period_min_s, period_max_s), phase: chance.random(),
+    bright: chance.uniform(0.55, 1),
+    sways: [sway(), sway(), sway(), sway()],
+  }));
+});
 /** Where a fly is just now: it strays round its home, sideways by two of its sways, up and down by the others. */
 function wandering({ sways }, home, time, { wander_leds, bob_leds }) {
   const [left, right, up, down] = sways.map(({ size, pace, start }) => size * Math.sin(pace * time + start) / 1.5);
@@ -86,16 +79,8 @@ function flash(age, { rise_s, hold_s, fade_s }) {
   return Math.min(1, Math.exp((rise_s + hold_s - age) / fade_s));
 }
 function paintFly(picture, places, point, light, settings) {
-  if (light < 0.01) return;
-  const core = wide(settings.core_leds), halo = wide(settings.halo_leds), reach = 3.2 * halo;
-  const colour = mix(settings.ember, settings.flash, light ** 0.6);
-  places.forEach((place, index) => {
-    if (Math.abs(place.z - point.z) > reach) return;         // most LEDs are dealt with here
-    const away = distance(place, point);
-    if (away > reach) return;
-    addTo(picture[index], colour, light * bell(away, core));
-    addTo(picture[index], settings.halo, light * bell(away, halo));
-  });
+  glow(picture, places, point, settings.core_leds, mix(settings.ember, settings.flash, light ** 0.6), light);
+  glow(picture, places, point, settings.halo_leds, settings.halo, light);
 }
 
 // ------------------------------------------------------------------------ the flashes in step

@@ -19,9 +19,6 @@ export const comeAndGo = (age, lasts, up, down) => rise(age, 0, up) * rise(lasts
 /** A wave between -1 and 1 as light, 0 to 1: the sharper, the narrower its crests and
  * the wider the dark between them. crests(Math.cos(3 * angle), 4) are three soft upright beams. */
 export const crests = (wave, sharpness) => (0.5 + 0.5 * wave) ** sharpness;
-/** Light that winds round the trunk: 1 at the angle 0, dark on the other side of the tree, and no
- * seam between. The sharper, the narrower: ribbon(place.angle - 2 * time, 9) is a beam that goes round. */
-export const ribbon = (angle, sharpness) => Math.exp(sharpness * (Math.cos(angle) - 1));
 /** One quick flash: up in `up` seconds, then dying away. */
 export function blink(age, up, down) {
   if (age < 0) return 0;

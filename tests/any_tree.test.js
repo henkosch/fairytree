@@ -5,7 +5,6 @@ import { drawer, strings, useTree } from '../web/effects/draw.js';
 import { EFFECTS } from '../web/effects/index.js';
 import { distance } from '../web/effects/lib/math.js';
 import { onTrunk, pointAt } from '../web/effects/lib/tree.js';
-import { likeFirst } from '../web/effects/lib/wire.js';
 import livingRoom from '../web/trees/living_room.js';
 import parker from '../web/trees/matt_parker_2021.js';
 import naturalTree from '../web/trees/natural.js';
@@ -69,42 +68,24 @@ const shown = (id, n = 1) =>
     n,
   );
 
-test('a string counts as a copy of the first only if it goes up beside it', () => {
-  const copied = [];
-  for (const [layout, beside] of [
-    [livingRoom, true],
-    [naturalTree(), true],
-    [TREES['two stacked'], false],
-    [TREES['the second from the top'], false],
-    [TREES['100+300'], false],
-  ]) {
-    useTree(layout);
-    assert.equal(likeFirst({ string: 2 }), strings()[beside ? 0 : 1]);
-    // Without a first string to copy, both candles are the same effect: light where the LEDs are.
-    copied.push(JSON.stringify(shown('candles', 2)(30)) !== JSON.stringify(shown('candles_3d', 2)(30)));
-  }
-  assert.deepEqual(copied, [true, true, false, false, false]);
-});
-
 test('a candle at one end of the wire does not light the other', () => {
-  let seen = 0;
-  let both = 0;
+  const tip = { always: [], whileFootBurns: [] };
   for (const layout of [livingRoom, naturalTree(), TREES['3x100']]) {
     useTree(layout);
-    strings().forEach((leds, k) => {
+    strings().forEach((_, k) => {
       const draw = shown('candles_3d', k + 1);
-      const last = leds.length - 1;
-      for (let t = 1; t < 600; t += 1.5) {
+      for (let t = 20; t < 1500; t += 1.5) {
         const levels = draw(t).map(px => Math.max(...px));
-        // A flame at the foot, and none around the tip; the tip may still have a small one of its own.
-        if (levels[0] < 150 || levels.slice(-8, -2).some(v => v > 30)) continue;
-        seen++;
-        if (levels[last] > 60) both++;
+        const isLit = levels.at(-1) > 60;
+        tip.always.push(isLit);
+        if (levels[0] > 150) tip.whileFootBurns.push(isLit);
       }
     });
   }
-  assert.ok(seen > 20, `${both} times of ${seen}`);
-  assert.ok(both < 0.2 * seen, `${both} times of ${seen}`);
+  // A candle of its own may burn at the tip, but no more often than at any other time.
+  const often = list => list.filter(Boolean).length / list.length;
+  assert.ok(tip.whileFootBurns.length > 100, `${tip.whileFootBurns.length} times`);
+  assert.ok(often(tip.whileFootBurns) < often(tip.always) + 0.15, `${often(tip.whileFootBurns)}, ${often(tip.always)}`);
 });
 
 test('sparse trees do not tremble', () => {

@@ -6,14 +6,8 @@ import { smooth } from './curves.js';
 import { addTo, rgb, tintTo } from './colour.js';
 import { bulbId, placesOf, wide } from './tree.js';
 
-/** A picture of so many LEDs in one colour, to paint on. */
-export function canvas(size, [red, green, blue]) {
-  const picture = [];
-  for (let index = 0; index < size; index++) picture.push([red, green, blue]);
-  return picture;
-}
-/** The string that is being drawn, in one colour. */
-export const blank = (settings, colour) => canvas(placesOf(settings).length, colour);
+/** A picture in one colour to paint on, for the string that is being drawn. */
+export const blank = (settings, colour) => placesOf(settings).map(() => [...colour]);
 
 /** Under this strength nothing can be seen. */
 const FAINTEST = 0.002;
@@ -62,7 +56,7 @@ export const settle = picture => picture.map(([red, green, blue]) => {
   const cleaned = v => v * scale * (kept + (1 - kept) * smooth(clamp((v * scale / most - 0.3) / 0.7, 0, 1)));
   return rgb(cleaned(red), cleaned(green), cleaned(blue));
 });
-/** The last step without any cleaning: for patterns that measure the LEDs, and old effects tuned without it. */
+/** The last step without any cleaning: for patterns that measure the LEDs, and for tables. */
 export const finish = picture => picture.map(([red, green, blue]) => rgb(red, green, blue));
 /** Paints every LED by itself: colourOf(height, angle, place, number). */
 export const paintBy = (settings, colourOf) =>

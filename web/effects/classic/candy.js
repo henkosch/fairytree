@@ -3,8 +3,8 @@
  */
 import {
   TAU, addTo, bell, crests, decay, distance, happenings, mix, pick, placesOf, rgb, settle, shade, smooth,
+  wireOf,
 } from '../helpers.js';
-import { wire } from '../lib/wire.js';
 
 const WALTZ = {
   stripe_1: [170, 1, 4], stripe_2: [214, 6, 8], stripe_3: [250, 139, 38], stripe_4: [159, 107, 60],
@@ -37,10 +37,10 @@ function roundTheTree(time, settings) {
 }
 /** The first version: the same stripes along the wire. */
 function alongTheWire(time, settings) {
-  const candy = candyAt(time, settings), { step } = wire(settings);
-  return placesOf(settings).map((_, index) => {
-    const way = TAU * (index * step) / 200;
-    return rgb(...candy(5 * way, 2 * way, 8 * way));
+  const candy = candyAt(time, settings);
+  return wireOf(settings).map(way => {
+    const angle = TAU * way / 200;
+    return rgb(...candy(5 * angle, 2 * angle, 8 * angle));
   });
 }
 /** The sweet at a moment, as a function of three angles that say where one looks: how far `across`

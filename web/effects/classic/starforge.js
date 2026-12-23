@@ -27,7 +27,8 @@ export default {
     return settle(picture);
   },
 };
-export const HEAD = [115, 93, 65];    // of a racing light
+/** The middle of a racing light, and the flash where two meet. */
+export const HEAD = [115, 93, 65];
 export const FLASH = [255, 200, 104];
 export const SPARK = [205, 122, 34];
 /** The rings after a meeting, the largest first. */

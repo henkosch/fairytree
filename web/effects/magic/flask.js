@@ -3,10 +3,9 @@
  * potion sloshes from side to side and splashes drops at the high edge.
  */
 import {
-  REACH, Random, TAU, ZTOP, addTo, bell, cycle, decay, fbm3, glints, glow, mix, noise, ownSeed, placesOf, pointAt,
-  recent, rise, settle, shade,
+  REACH, Random, TAU, ZTOP, addTo, bell, chanceOf, cycle, decay, fbm3, glints, glow, mix, noise, ownSeed, placesOf,
+  pointAt, radiusAt, recent, rise, settle, shade,
 } from '../helpers.js';
-import { bubblesAt } from '../lib/bubbles.js';
 
 export default {
   id: 'flask',
@@ -96,9 +95,12 @@ function paintDrops(picture, places, { round, age, toward }, surfaceAt, settings
     }
   }
 }
+/** Five of them climb, each at its own pace and turning a little, and begin anew elsewhere. */
 function paintBubbles(picture, places, time, { level, seed }) {
-  const top = level * ZTOP - 1;
-  for (const point of bubblesAt(time, { count: 5, top, climb_s: 2.2, later_s: 0.4, seed, ways: seed * 13 })) {
-    glow(picture, places, point, 0.7, [255, 220, 255], 0.9);
+  for (let number = 0; number < 5; number++) {
+    const climbs = 2.2 + 0.4 * number, { round, share } = cycle(time, climbs, climbs * chanceOf(seed + number));
+    const chance = Random(seed * 13 + number * 1000 + round), z = (level * ZTOP - 1) * share;
+    const angle = chance.uniform(0, TAU) + 2 * share, radius = radiusAt(z) * chance.uniform(0.3, 0.9);
+    glow(picture, places, pointAt(angle, radius, z), 0.7, [255, 220, 255], 0.9);
   }
 }

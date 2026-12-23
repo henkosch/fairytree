@@ -38,7 +38,7 @@ export default {
     pace: 'Egy kör ideje', tail: 'A csóva hossza', wagon_count: 'Vagonok', ambient: 'Nyugalmi fény', arms: 'Karok', beat: 'Ütem', bend: 'Hajlás', berries: 'Bogyók száma', berry: 'Bogyók izzása', blanket: 'Hótakaró',
     blobs: 'Gömbök száma', bob: 'Ringás', breath: 'Egy lélegzet', bubbles: 'Buborékok', burn_max: 'Leghosszabb égés', burn_min: 'Legrövidebb égés',
     burst: 'Robbanás mérete', climb: 'Kúszás', columns: 'Oszlopok', core: 'Fénypont mérete', count: 'Hány legyen', cross: 'Áthaladás', curl: 'Kunkorodás', cycle: 'Egy kör',
-    draft: 'Huzat hossza', draft_max: 'Leghosszabb nyugalom', draft_min: 'Legrövidebb nyugalom', draft_speed: 'Huzat sebessége', drain: 'Apály', drift: 'Sodródás',
+    draft: 'Huzat hossza', draft_every: 'Huzat gyakorisága', draft_max: 'Leghosszabb nyugalom', draft_min: 'Legrövidebb nyugalom', draft_speed: 'Huzat sebessége', drain: 'Apály', drift: 'Sodródás',
     dust: 'Porszemek', eighth: 'Egy hang hossza', elves: 'Manók száma', every: 'Milyen gyakran', fade: 'Elhalványulás', fade_start: 'Halványulás kezdete',
     fall_max: 'Leglassabb esés', fall_min: 'Leggyorsabb esés', fill: 'Telítettség', flicker: 'Lobogás', flies: 'Szentjánosbogarak száma', flow: 'Áramlás', fold: 'Redőződés',
     gap_max: 'Leghosszabb szünet', gap_min: 'Legrövidebb szünet', glint: 'Csillanás', glow: 'Derengés', gravity: 'Gravitáció', grow: 'Növekedés', gust: 'Széllökés hossza',
