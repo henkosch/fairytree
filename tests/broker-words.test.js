@@ -11,7 +11,7 @@ import { stateOf } from '../server/home-assistant/state.js';
 import { topicsOf } from '../server/home-assistant/topics.js';
 import { openWaiting } from '../server/home-assistant/waiting.js';
 import { shows } from '../web/shared/catalogue.js';
-import { pause } from './help/wait.js';
+import { eventually, pause } from './help/wait.js';
 
 const named = (...names) => names.map((name, i) => ({ id: `${i}`, name }));
 const namesIn = list => list.map(({ name }) => name);
@@ -111,10 +111,10 @@ test('orders are done one after the other, and of far too many the newest', asyn
   });
   for (const order of ['effect', 'group']) assert.equal(waiting.add(order), true);
   assert.deepEqual(done, [], 'the second does not overtake the first');
-  await pause(20);
+  await eventually('both orders', () => done.length === 2);
   assert.deepEqual(done, ['effect', 'group']);
   for (let i = 0; i < 500; i++) waiting.add(i);
-  await pause(100);
+  await eventually('the newest order', () => done.at(-1) === 499);
   assert.deepEqual([done.at(-1), done.length], [499, 2 + 1 + 100]);
   waiting.add('begun already');
   waiting.add('too late');
