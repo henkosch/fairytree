@@ -55,6 +55,20 @@ test('a program runs by itself only if it is known to be trusted', t => {
   assert.deepEqual(trusted(), ['a', 'd'], 'the new one is not, and the old ones still are');
 });
 
+test('a program from before is kept to the letter, whatever became of the helpers it uses', t => {
+  const text = "import { geo, dist3 } from 'magic-fairy-tree';\n// place[4]\n";
+  const before = { key: 'old', name: 'Régi', text, mine: true, own: 'its first code' };
+  const storage = openStorage(t, { works: [before, { key: 'b', name: 'B', text: '2', mine: false }] });
+  const [old] = works();
+  assert.equal(old.text, text);
+  keepWork(work('new'));
+  keepWork(old);
+  const kept = JSON.parse(storage.stored).works.find(one => one.key === 'old');
+  assert.equal(kept.text, text);
+  assert.equal(kept.own, 'its first code');
+  assert.equal(kept.trusted, true);
+});
+
 // ------------------------------------------------------------ two tabs
 test('one change after the other goes to the same place', t => {
   openStorage(t);

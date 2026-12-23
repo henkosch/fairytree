@@ -294,6 +294,49 @@ export function afterReturn(text, top = parse(text)) {
   return found;
 }
 
+/** What the numbers in a place and in a point meant before they had names. */
+const POINT = ['x', 'y', 'z'];
+const METHODS = ['map', 'forEach', 'filter', 'find', 'some', 'every'];
+/** Whether a function gets places one after the other: that of paintBy() or byNight(), or placesOf(...).map(). */
+function getsPlaces(text, top, node, k) {
+  const call = node.parent?.name === 'ArgList' ? node.parent.parent.firstChild : null;
+  if (!call) return false;
+  if (call.name !== 'MemberExpression') return CALLBACKS[textOf(text, call)]?.[k] === 'place';
+  const method = textOf(text, call.getChild('PropertyName') ?? call);
+  return k === 0 && METHODS.includes(method) && kindOf(text, top, call.firstChild) === 'places';
+}
+/** The names of what stands under a number in this variable, or null if it is neither a place nor a point. */
+function partsOf(text, top, node) {
+  const name = textOf(text, node);
+  if (kindOf(text, top, node) === 'point') return POINT;
+  for (let up = node.parent; up; up = up.parent) {
+    if (!FUNCTIONS.includes(up.name)) continue;
+    const k = paramsOf(up).findIndex(one => textOf(text, one) === name);
+    if (k >= 0) return name === 'place' || getsPlaces(text, top, up, k) ? LED : null;
+  }
+  return null;
+}
+/** The places that are still read as lists, as they were before their parts had names: [{ line, column, was, now }],
+ * `place[4]` and `place.z`. */
+export function numberedPlaces(text, top = parse(text)) {
+  const out = [];
+  const add = (node, now) => {
+    const before = text.slice(0, node.from).split('\n');
+    out.push({ line: before.length, column: before.at(-1).length + 1, was: textOf(text, node), now });
+  };
+  top.cursor().iterate(({ name, node }) => {
+    if (name === 'MemberExpression' && node.lastChild.name === ']') {
+      const [object, , number] = children(node);
+      const part = object.name === 'VariableName' && partsOf(text, top, object)?.[textOf(text, number)];
+      if (part) add(node, `${textOf(text, object)}.${part}`);
+    }
+    if (!FUNCTIONS.includes(name)) return;
+    paramsOf(node).forEach((one, k) => {
+      if (one.name === 'ArrayPattern' && getsPlaces(text, top, node, k)) add(one, `{ ${LED.join(', ')} }`);
+    });
+  });
+  return out;
+}
 /** What colors(time, settings) calls its two arguments here: { time, settings }. */
 export function argumentNames(text, top = parse(text)) {
   const out = { time: 'time', settings: 'settings' };

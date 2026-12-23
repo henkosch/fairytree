@@ -10,7 +10,7 @@ import * as i18n from '../web/app/ui/i18n.js';
 import { named } from '../web/app/ui/setting-controls.js';
 import { ALL, EXAMPLES, HELPERS, LESSONS, MATH, NAMES, WORDS, needOf } from '../web/app/panels/code/lists.js';
 import { PHRASES, keyOf } from '../web/app/panels/code/phrases.js';
-import { KNOWN } from '../web/app/panels/code/problems.js';
+import { GONE, KNOWN } from '../web/app/panels/code/problems.js';
 import { TABS } from '../web/app/panels/code/tabs.js';
 import { colours, numbers } from '../web/shared/settings.js';
 
@@ -32,7 +32,7 @@ const keys = (o, at) =>
 // Effects' own names, and a tool's unit, are put together from pieces; they are checked below.
 // The lab's are checked in lab.test.js.
 const COMPOSED =
-  /^(tuning\.(unit|colours|settings)|lab\.(blocks|settings|options|blends|problems|palettes)|own|code\.(tabs|lessons|examples|groups|helps|needs|checks|wrong|editor)|helpers)\./;
+  /^(tuning\.(unit|colours|settings)|lab\.(blocks|settings|options|blends|problems|palettes)|own|code\.(tabs|lessons|examples|groups|helps|needs|checks|wrong|instead|editor)|helpers)\./;
 const panels = fs
   .readdirSync(path.join(WEB, 'locales', 'en'))
   .map(f => f.slice(0, -3))
@@ -114,6 +114,7 @@ test('the effect editor has its texts, and none is left over', async () => {
     ...[...source('code/problems.js').matchAll(/code\.wrong\.(\w+)'/g)].map(m => m[1]),
   ];
   assert.deepEqual(names(code.wrong), said(wrong));
+  assert.deepEqual(names(code.instead), said(Object.values(GONE)));
   assert.deepEqual(names(code.editor), said(PHRASES.map(keyOf)));
 });
 

@@ -34,6 +34,16 @@ export const KNOWN = [
 ];
 /** What some helpers were called before. */
 const NOW = { geo: 'placesOf', lerp3: 'mix', dist3: 'distance', h01: 'chanceOf' };
+/** Helpers that there were before, and what helps now: the end of the key of its text (code.instead). */
+export const GONE = {
+  dot3: 'direction',
+  heightOf: 'height',
+  hit: 'beat',
+  likeFirst: 'places',
+  repeat: 'wire',
+  spot: 'wire',
+  wire: 'wire',
+};
 
 /** An argument that cannot be right, as a sentence, with its place: { line, column, said }, or null. `all` are
  * those that were found (meaning.js), `names` what the code calls the settings; the one in `line` comes first. */
@@ -68,6 +78,8 @@ export function explain({ reason, values, message, loop }, t, has, text = messag
       return t('code.wrong.inside');
     if (kind === 'no_export_named' && Object.hasOwn(NOW, name))
       return t('code.wrong.renamed', { name, now: NOW[name] });
+    if (kind === 'no_export_named' && Object.hasOwn(GONE, name))
+      return t('code.wrong.gone', { name, instead: t(`code.instead.${GONE[name]}`) });
     return t(`code.wrong.${kind}`, { name });
   }
   return message;
@@ -81,8 +93,12 @@ export const missingHelper = ({ message = '' }) => {
   return NAMES.includes(name) ? name : null;
 };
 
-/** An argument in this text that does not fit, as a sentence with its place, or null. The one in `line` comes first. */
+/** A place that is still read by numbers, or an argument that does not fit, as a sentence with its place, or null.
+ * The one in `line` comes first. */
 function slipIn(text, line, { meaning, t }) {
+  const numbered = meaning.numberedPlaces(text);
+  const { was, now, ...where } = numbered.find(one => one.line === line) ?? numbered[0] ?? {};
+  if (was) return { ...where, said: t('code.wrong.numbered', { was, now }) };
   return misfit(meaning.misfits(text), meaning.argumentNames(text), t, line);
 }
 function sentenceOf(problem, text, { t, has }) {
