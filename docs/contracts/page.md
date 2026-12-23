@@ -39,7 +39,7 @@ A link can carry a show: `#show=aurora_3d&low=00ff88&fold_s=4.2`. A profile goes
 | `shell/current-show.js` | what plays here: choosing, tuning and saving it, following the real tree |
 | `shell/borrowing.js` | who has the screen instead of the current show |
 | `shell/trail.js`, `shell/side.js`, `shell/sheet.js`, `shell/places.js` | where one is; what is open beside the tree, and in the sheet; the bar with the places |
-| `shell/title.js`, `shell/chooser.js`, `shell/tree-chooser.js`, `shell/trouble.js` | what is written on the picture and above the cards. They know nothing, they only draw it |
+| `shell/title.js`, `shell/chooser.js`, `shell/tree-chooser.js`, `shell/trouble.js` | what is written on the picture and above the cards. They draw what the others know; of their own they have only what was said last, and whether a hint stands there |
 | `shell/back-and-forward.js` | what the two buttons (`playing.js`) need of the page |
 | `shell/editing.js`, `shell/filming.js`, `shell/links.js`, `shell/sharing.js`, `shell/full-screen.js` | one button or two each |
 
@@ -99,6 +99,8 @@ A file in `web/app/panels/` that exports `title` (a text key) and `open(box, { c
 
 - A panel that exports `wide` gets more room. A panel is closed when another place is lit, and opened with `again` when somebody comes back: what they were doing has to outlive it.
 - `web/app/dom.js` has the buttons, sliders and switches.
+- A panel draws itself anew with `refill(box, ...children)` (`web/app/refill.js`) whenever something has changed: what has the focus keeps it, selected text stays selected, and what somebody has opened stays open. Where the order or the name of a control may change, `keyed(key, control)` says which one it is.
+- A large panel has a folder beside it. In each there is one file that knows what is worked on and nothing of buttons: `lab/work.js`, `setup/answers.js`, `code/writing.js`.
 
 ## Back and forward
 

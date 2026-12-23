@@ -5,7 +5,7 @@
  * A show is { id, effect, base, params, name }: `base` is what a profile makes of
  * the effect's settings, `params` only what was tuned on top of that.
  *
- * It says what happens, and the others listen (main.js):
+ * It says what happens, and the others listen (surroundings.js):
  *
  *   news(what, { show, before, why })
  *   'chosen'      somebody chooses something here, or changes it; it may not play yet
