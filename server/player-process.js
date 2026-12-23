@@ -29,6 +29,7 @@ export function openPlayer({ n, pace, say, greeting, onMistake, onStuck }) {
   let pause = pace.retry;                // before the next start
   let stops = 0;                         // in a row, without playing well in between
   let hasReported = false;               // this child has
+  let hasSaidGoodbye = false;            // the last child has ended by itself, and given the lights back
   let isWanted = true;
   let stats = { fps: 0, late: 0, points: 0 };        // the last report
   let playedWell = 0;                    // reports since an effect hung
@@ -57,6 +58,7 @@ export function openPlayer({ n, pace, say, greeting, onMistake, onStuck }) {
       const gone = why => {
         child = null;
         stats = { ...stats, fps: 0 };
+        hasSaidGoodbye = why === 0;
         resolve();
         if (isWanted) startAgain(why, began);
       };
@@ -125,6 +127,15 @@ export function openPlayer({ n, pace, say, greeting, onMistake, onStuck }) {
     killIfSilent() {
       if (child && silent > SILENT) child.kill('SIGKILL');
     },
+    /** Whether it hears what it is told: it may be gone, still starting, or hang. */
+    isHearing: () => child !== null && isReady && silent <= SILENT,
+    /** Ends it if it hangs. It is started again as ever. */
+    async endIfHung() {
+      if (!child || !isReady || silent <= SILENT) return;
+      child.kill('SIGKILL');
+      await ended;
+    },
+    hasSaidGoodbye: () => hasSaidGoodbye,
     /** From now on it is not started again. */
     retire() {
       isWanted = false;

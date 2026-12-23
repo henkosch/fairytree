@@ -119,8 +119,9 @@ export async function openSupervisor(entries, {
       const changed = old.slice(0, next.length).map((string, i) => string.watch.changeTo(next[i], !isWanted(string)));
       const gone = old.slice(next.length).map(string => {
         // Lights that move to another place in the order stay ours.
-        if (isWanted(string)) string.player.tell({ hold: true });
-        return string.watch.leave();
+        const isTaken = isWanted(string);
+        if (isTaken) string.player.tell({ hold: true });
+        return string.watch.leave(isTaken);
       });
       for (const { watch } of strings.slice(old.length)) watch.begin();
       await Promise.all([...changed, ...gone]);

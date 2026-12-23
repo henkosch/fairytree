@@ -181,6 +181,17 @@ export function openStringLights({ entry: firstEntry, drivers, pace, player, say
       return !!health?.ok;
     },
     isAway: () => known.misses > 0,
+    /** Gives them back to their own mode in place of the player. Only if they say now that they are ours, and
+     * `isUnwanted()` at that very moment: nobody else may be playing on them. */
+    async giveBack(isUnwanted) {
+      if (!light || !known.ok || known.isHeld) return;
+      try {
+        const who = entry.address ? await identify() : 'ours';
+        if (who === 'ours' && isUnwanted()) await light.stop();
+      } catch (e) {
+        say('not given back:', e.message);
+      }
+    },
     /** Other lights take the place of these, or they only get another name. `release`: the ones before get
      * their own mode back. Only while nobody is asking. */
     become(wanted, release) {

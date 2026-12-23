@@ -165,6 +165,40 @@ test('an effect that hangs twice is told about; after five good minutes it may h
   await closed(supervisor);
 });
 
+test('the supervisor gives lights back for a player that hangs or is gone, if nobody wants them', async () => {
+  const isGivenBack = () => timesOf('lights given back').length;
+  // What becomes of the first string, and how often its lights are given back in its player's place.
+  const ends = [
+    ['both are taken away', supervisor => supervisor.configure([]), 1],
+    ['the other one takes its place', supervisor => supervisor.configure([ENTRIES[1]]), 1],
+    ['it only changes its place', supervisor => supervisor.configure([ENTRIES[1], ENTRIES[0]]), 0],
+    ['it gets another name', supervisor => supervisor.configure([{ ...ENTRIES[0], name: 'x' }, ENTRIES[1]]), 0],
+    ['everything ends', supervisor => closed(supervisor), 1],
+  ];
+  for (const [what, happens, times] of ends) {
+    for (const trouble of ['hangs', 'is gone', 'plays']) {
+      const supervisor = await started();
+      if (trouble === 'hangs') latest(1).hangs = true;
+      await pass(6);
+      if (trouble === 'is gone') latest(1).end(1);
+      const done = happens(supervisor);
+      await pass(6);
+      await done;
+      assert.equal(isGivenBack(), trouble === 'plays' ? 0 : times, `${what}, its player ${trouble}`);
+      await closed(supervisor);
+    }
+  }
+});
+
+test('lights that are not ours just now are not given back', async () => {
+  const supervisor = await started();
+  one.id = 'somebody else';
+  latest(1).hangs = true;
+  await pass(6);
+  await closed(supervisor);
+  assert.deepEqual(timesOf('lights given back'), []);
+});
+
 test('strings can be changed and everything closed in the middle of a search', async () => {
   const supervisor = await started();
   one.isOn = false;

@@ -6,7 +6,7 @@
  * rest of the program never learns of it.
  *
  * Every string is opened twice, in two processes: a player only calls start,
- * paint and stop; the supervisor calls discover and health, and start when
+ * paint and stop; the supervisor calls discover and health, stop if the player cannot any more, and start when
  * health says the lights are not ready. Both call close.
  *
  * Try it: add a line to tests/drivers.real.js, then node --test tests/drivers.real.js.

@@ -33,6 +33,7 @@ export function openWatch({ lights, player, pace, say, beforeEach, isClosing }) 
   const pauses = openPauses(pace);
   let next = null;                       // other lights are to take the place of these: { entry, release, done }
   let isLeaving = false;                 // nobody wants this string any more
+  let staysOurs = false;                 // but its lights: another string of ours has them now
   let endPause = () => {};
   let ended = null;                      // a promise: nobody asks these lights any more
 
@@ -43,6 +44,12 @@ export function openWatch({ lights, player, pace, say, beforeEach, isClosing }) 
       resolve();
     };
   });
+  /** Before other lights take the place of these: a player that was killed or hangs cannot give them back,
+   * so it is done here. Meanwhile something else may be wanted: then they stay. */
+  async function giveBackForPlayer() {
+    await player.endIfHung();
+    await lights.giveBack(() => !!next?.release);
+  }
   function changeOver() {
     const { entry, release, done } = next;
     next = null;
@@ -67,13 +74,16 @@ export function openWatch({ lights, player, pace, say, beforeEach, isClosing }) 
   async function watch() {
     while (!isOver()) {
       if (next) {
+        if (next.release && !player.isHearing()) await giveBackForPlayer();
         changeOver();
         pauses.startOver();
       }
       const result = await ask();
       if (!isOver() && !next) await pause(pauses.after(result));
     }
-    if (isLeaving) await player.end();
+    await player.end();
+    // The same at the end.
+    if (!player.hasSaidGoodbye()) await lights.giveBack(() => !staysOurs);
     lights.close();
     next?.done();
   }
@@ -93,9 +103,11 @@ export function openWatch({ lights, player, pace, say, beforeEach, isClosing }) 
         endPause();
       });
     },
-    /** Nobody wants this string any more. Resolves when its player has given the lights back. */
-    leave() {
+    /** Nobody wants this string any more. `isTaken`: another string of ours has its lights now. Resolves when
+     * they were given back, or its player has ended. */
+    leave(isTaken) {
       isLeaving = true;
+      staysOurs = isTaken;
       player.retire();
       endPause();
       return ended;

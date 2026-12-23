@@ -76,6 +76,9 @@ const driver = {
         note('lights started', { address });
         lampAt(address).showsFrames = true;
       },
+      async stop() {
+        note('lights given back', { address });
+      },
       async health({ timeout }) {
         note('how are you?', { address });
         const lamp = lampAt(address);
