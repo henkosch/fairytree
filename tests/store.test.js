@@ -400,6 +400,79 @@ test('the same with something waiting from the save before, or with its list lef
   );
 });
 
+/** A disk that keeps names in a folder only when it is told to, as some file systems do. `unsafe` are the changes
+ * that a power cut could undo: { name, how }. */
+function lazyDisk(t, folder) {
+  const platform = Object.getOwnPropertyDescriptor(process, 'platform');
+  Object.defineProperty(process, 'platform', { ...platform, value: 'linux' });
+  t.after(() => Object.defineProperty(process, 'platform', platform));
+  const real = { ...fs };
+  const nameOf = file => path.relative(folder, file).replaceAll('\\', '/');
+  const disk = { unsafe: [], before: () => {} };
+  const change = (name, how) => {
+    disk.before(name, how, disk.unsafe);
+    disk.unsafe.push({ name, how });
+  };
+  const folders = new Map(); // opened folders, which Windows does not have: a made-up number -> the folder
+  t.mock.method(fs, 'openSync', (file, how, ...rest) => {
+    if (fs.existsSync(file) && fs.statSync(file).isDirectory()) {
+      folders.set(-1 - folders.size, nameOf(file));
+      return -folders.size;
+    }
+    if (how === 'w' && !fs.existsSync(file)) change(nameOf(file), 'made');
+    return real.openSync(file, how, ...rest);
+  });
+  t.mock.method(fs, 'fsyncSync', opened => {
+    if (!folders.has(opened)) return real.fsyncSync(opened);
+    const safe = folders.get(opened) || '.';
+    disk.unsafe = disk.unsafe.filter(({ name }) => path.posix.dirname(name) !== safe);
+    return undefined;
+  });
+  t.mock.method(fs, 'closeSync', opened => folders.has(opened) || real.closeSync(opened));
+  t.mock.method(fs, 'renameSync', (from, to) => {
+    change(nameOf(to), 'in its place');
+    real.renameSync(from, to);
+  });
+  t.mock.method(fs, 'rmSync', (file, how) => {
+    if (fs.existsSync(file)) change(nameOf(file), 'gone');
+    real.rmSync(file, how);
+  });
+  return disk;
+}
+
+test('each step of a save is safe on the disk before the next one relies on it', t => {
+  const folder = fresh();
+  const { move, read, later, again } = twice(folder);
+  const disk = lazyDisk(t, folder);
+  const steps = [];
+  disk.before = (name, how, unsafe) => {
+    if (name !== 'together.json') return;
+    steps.push(how);
+    // Before it decides all new files are there; before it goes they are in their places.
+    const [relies, on] = how === 'gone' ? ['in its place', /./] : ['made', /\.next$/];
+    assert.deepEqual(unsafe.filter(one => one.how === relies && on.test(one.name)), [], how);
+  };
+  for (const save of [move, again]) {
+    save();
+    assert.deepEqual(disk.unsafe.filter(({ how }) => how !== 'made'), [], 'nothing of it can be undone');
+  }
+  assert.deepEqual(steps, ['in its place', 'gone', 'in its place', 'gone']);
+  assert.deepEqual(read(), later);
+});
+
+test('a disk that cannot keep folders safe does no harm', t => {
+  const folder = fresh();
+  const { move, read, moved } = moving(folder);
+  lazyDisk(t, folder);
+  const { openSync } = fs;
+  t.mock.method(fs, 'openSync', (file, ...rest) => {
+    if (fs.existsSync(file) && fs.statSync(file).isDirectory()) throw Object.assign(new Error('no'), { code: 'EINVAL' });
+    return openSync(file, ...rest);
+  });
+  move();
+  assert.deepEqual([read(), leftovers(folder)], [moved, []]);
+});
+
 test('a file that cannot even be read for a moment is waited for, and never taken for a damaged one', t => {
   const folder = fresh();
   const store = openStore(folder);

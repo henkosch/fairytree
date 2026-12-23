@@ -11,7 +11,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { log } from '../common/log.js';
-import { isHeld, openTogether, patiently, pause, replace } from './files.js';
+import { isHeld, makeFolder, openTogether, patiently, pause, replace } from './files.js';
 
 /** What each file holds as long as it does not exist. */
 const EMPTY = {
@@ -147,7 +147,7 @@ export function openStore(folder, together = openTogether(folder)) {
   function keepCopy(name) {
     const file = fileOf(name);
     // Some are in a folder of their own, as 'scans/map'.
-    fs.mkdirSync(path.dirname(file), { recursive: true });
+    makeFolder(path.dirname(file));
     const present = load(name, together.whereIs(file));
     if (present && !present.isHeld) replace(file + '.bak', present.value);
   }
@@ -163,7 +163,7 @@ export function openStore(folder, together = openTogether(folder)) {
   /** Here the copy is never older than the file. */
   function writeSettings(value) {
     const file = fileOf('settings');
-    fs.mkdirSync(folder, { recursive: true });
+    makeFolder(folder);
     replace(file + '.bak', value);
     replace(file, value);
   }
@@ -193,7 +193,7 @@ export function openStore(folder, together = openTogether(folder)) {
     /** A folder inside, for videos and other large things; made when first asked for. */
     folder(name) {
       const inside = path.join(folder, name);
-      fs.mkdirSync(inside, { recursive: true });
+      makeFolder(inside);
       return inside;
     },
     /** The files of a folder inside, as a store of their own. */

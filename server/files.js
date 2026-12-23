@@ -12,6 +12,11 @@
  * it, and whoever reads the file here gets what is decided. The same may happen to
  * together.json itself. An old one does no harm: what it names has taken its place
  * long ago, and what is being written gets names that are not in it.
+ *
+ * Which name stands for which file is itself something the disk keeps, and some file
+ * systems do that later, and not in the order in which it was done. So after a
+ * power cut a new name could be there and an older one not. Wherever the next step
+ * relies on the one before, the folder is made safe in between (syncFolder).
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -54,6 +59,25 @@ function create(file, value) {
   }
   fs.closeSync(out);
 }
+/** Has the disk keep which names are in a folder now. Windows has nothing like it, and not every file system can: then
+ * it is as it would be without. */
+function syncFolder(folder) {
+  if (process.platform === 'win32') return;
+  let opened = null;
+  try {
+    opened = fs.openSync(folder, 'r');
+    fs.fsyncSync(opened);
+  } catch (e) { /* the files are whole all the same */ }
+  if (opened !== null) fs.closeSync(opened);
+}
+const syncFoldersOf = files => new Set(files.map(file => path.dirname(file))).forEach(syncFolder);
+/** Makes a folder, and those around it. */
+export function makeFolder(folder) {
+  const first = fs.mkdirSync(folder, { recursive: true });
+  if (!first) return;                    // it was there
+  // Each new one is a name in the one around it.
+  for (let made = folder; made.length >= first.length; made = path.dirname(made)) syncFolder(path.dirname(made));
+}
 /** Deletes a file nobody needs. If that is not possible now, it does no harm. */
 function tidyAway(file) {
   try {
@@ -70,6 +94,7 @@ export function replace(file, value) {
     tidyAway(beside);
     throw e;
   }
+  syncFoldersOf([file]);
 }
 
 /** For files in this folder and in those below it. What takes a place is a move, { from, to }: two names,
@@ -124,8 +149,12 @@ export function openTogether(folder) {
   function finish(how = patiently) {
     waiting = waiting.filter(move => !make(move, how));
     if (waiting.length || !listed.length) return;
+    // Without the list nobody could make the moves again. And if an old list came back, it could name new files that
+    // nobody has decided on yet.
+    syncFoldersOf(listed.map(({ to }) => fileOf(to)));
     try {
       fs.rmSync(list, { force: true });
+      syncFoldersOf([list]);
       listed = [];
     } catch (e) {
       log('together.json stays for now:', e.message);
@@ -166,6 +195,8 @@ export function openTogether(folder) {
           create(fileOf(moves[i].from), value);
           created.push(moves[i].from);
         });
+        // The list must not name a file that is not there.
+        syncFoldersOf(created.map(fileOf));
         replace(list, next);
       } catch (e) {
         for (const from of created) tidyAway(fileOf(from));
