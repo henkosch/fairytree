@@ -143,9 +143,10 @@ export function openSurroundings({ view, news, realTree, picture, current, borro
     if (state) lights.show(all ? { ...state, timetable: null } : state);
     treeChooser.draw();
     title.draw();
+    chooser.draw();
+    // The button forward leads to the next one of the cards that are shown now.
     playing.draw();
     trouble.draw();
-    chooser.draw();
     // The card is not among those that are shown any more.
     const { at } = sheet.open ?? {};
     if (at && !side.tool && !cards.find(at)) trail.sheet(null);
