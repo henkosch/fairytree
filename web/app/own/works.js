@@ -52,22 +52,25 @@ export const works = () => [
   ...homeless.map(w => ({ ...w, seen: signature(w) })),
   ...stored().filter(w => !isHomeless(w.key)),
 ];
-/** Stores a list, those without a home first: perhaps there is room for them now. False if not all of them fit. */
+/** Stores exactly these. False if they are too many, or if the browser has no room for them. */
+function storeThese(list) {
+  return list.length <= MOST && store({ works: list.map(({ seen, ...work }) => work) });
+}
+const isIn = (list, { key }) => list.some(one => one.key === key);
+/** Stores a list, and those without a home behind it: perhaps there is room for them now. False if the list does
+ * not fit. */
 function storeAll(list) {
-  const plain = some => some.map(({ seen, ...w }) => w);
-  const others = homeless.filter(w => !list.some(o => o.key === w.key));
-  const older = stored().filter(w => others.some(o => o.key === w.key));
-  const all = [...plain(list), ...others];
-  if (all.length <= MOST && store({ works: all })) {
+  const waiting = homeless.filter(one => !isIn(list, one));
+  if (storeThese([...list, ...waiting])) {
     setHomeless([]);
     return true;
   }
-  // Otherwise at least what stood there before stays.
-  if (others.length && list.length + older.length <= MOST && store({ works: plain([...list, ...older]) })) {
-    setHomeless(others);
-    return true;
-  }
-  return false;
+  if (!waiting.length) return false;
+  // There is no room for them. What stood there of them before stays at least.
+  const before = stored().filter(one => isIn(waiting, one));
+  if (!storeThese([...list, ...before])) return false;
+  setHomeless(waiting);
+  return true;
 }
 /** What somebody changed in a step of the tutorial, under a key of its own. They are not in the list. */
 export const lessonKey = n => `lesson-${n}`;

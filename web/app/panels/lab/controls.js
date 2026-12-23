@@ -52,21 +52,21 @@ export function palettes(label, coloursOf, use) {
   );
 }
 
-/** Makes the control for `setting` of layer number `k`. `work` is what the lab works on (work.js). `moved(k)` is called
- * while something is dragged, `redraw()` after everything else. */
-export function openControls({ work, moved, redraw }) {
+/** Makes the control for `setting` of layer number `k`. `bench` is what the lab works on (workbench.js). `moved(k)`
+ * is called while something is dragged, `redraw()` after everything else. */
+export function openControls({ bench, moved, redraw }) {
   function colours(k, layer, { max }) {
     const label = t('lab.settings.colors.name');
     function set(colors) {
-      work.editLayer(k, { colors });
+      bench.editLayer(k, { colors });
       redraw();
     }
     function swatch(colour, at) {
-      const input = keyed(`colour-${at}`, el('input', { type: 'color', value: colour, onchange: work.letGo }));
+      const input = keyed(`colour-${at}`, el('input', { type: 'color', value: colour, onchange: bench.letGo }));
       input.setAttribute('aria-label', t('lab.colour_n', { n: at + 1 }));
       input.oninput = () => {
-        const colors = work.now.recipe.layers[k].colors.map((one, i) => (i === at ? input.value : one));
-        work.editLayer(k, { colors }, `colour ${k} ${at}`);
+        const colors = bench.now.recipe.layers[k].colors.map((one, i) => (i === at ? input.value : one));
+        bench.editLayer(k, { colors }, `colour ${k} ${at}`);
         moved(k);
       };
       const remove = () => set(layer.colors.filter((_, i) => i !== at));
@@ -101,12 +101,12 @@ export function openControls({ work, moved, redraw }) {
       layer[key],
       value => amount(setting, value),
       value => {
-        work.editLayer(k, { [key]: value }, `${k} ${key}`);
+        bench.editLayer(k, { [key]: value }, `${k} ${key}`);
         moved(k);
       },
     );
     control.title = t(`lab.settings.${key}.text`);
-    keyed(key, control.querySelector('input')).onchange = work.letGo;
+    keyed(key, control.querySelector('input')).onchange = bench.letGo;
     return control;
   }
   function choice(k, layer, { key, options }) {
@@ -114,7 +114,7 @@ export function openControls({ work, moved, redraw }) {
     const isBlend = key === 'blend';
     const nameOf = option => t(isBlend ? `lab.blends.${option}.name` : `lab.options.${option}`);
     function set(value) {
-      work.editLayer(k, { [key]: value });
+      bench.editLayer(k, { [key]: value });
       redraw();
     }
     // The lowest layer has nothing below that it could meet.

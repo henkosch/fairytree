@@ -18,7 +18,7 @@ import { openBeginnings } from './beginnings.js';
 import { palettes } from './controls.js';
 import { openKeeping } from './keeping.js';
 import { openLayers } from './layers.js';
-import { openLabWork, recipeOf } from './work.js';
+import { openWorkbench, recipeOf } from './workbench.js';
 
 export const title = 'lab.title';
 
@@ -44,10 +44,10 @@ export function open(box, { connection, page, t, again, wish }) {
   }
 
   const before = again || (wish?.playing && isLeft(page.show.now())) ? left : null;
-  const work = openLabWork({ page, tell: heard }, before?.work);
+  const bench = openWorkbench({ page, tell: heard }, before?.work);
   const layers = openLayers(
     {
-      work,
+      bench,
       say,
       undo,
       redraw: draw,
@@ -59,8 +59,8 @@ export function open(box, { connection, page, t, again, wish }) {
     },
     { open: before?.open },
   );
-  const keeping = openKeeping({ connection, page, work, panel: { say, draw, isOpen: () => isOpen } }, before?.asked);
-  const beginnings = openBeginnings({ work, begin, take, refuse, isOpen: () => isOpen });
+  const keeping = openKeeping({ connection, page, bench, panel: { say, draw, isOpen: () => isOpen } }, before?.asked);
+  const beginnings = openBeginnings({ bench, begin, take, refuse, isOpen: () => isOpen });
 
   function heard(what) {
     if (what === 'not kept') say(t('lab.not_kept'));
@@ -69,7 +69,7 @@ export function open(box, { connection, page, t, again, wish }) {
     say();
     // The controls stay as they are, for somebody may be dragging one of them.
     body.querySelector('.away')?.remove();
-    if (!work.isOurs()) body.querySelector('.ours')?.remove();
+    if (!bench.isOurs()) body.querySelector('.ours')?.remove();
   }
 
   // ------------------------------------------------------- something to work on
@@ -79,21 +79,21 @@ export function open(box, { connection, page, t, again, wish }) {
     layers.fold();
   }
   function begin(recipe, how) {
-    if (!work.now.recipe) page.going.toTop();
+    if (!bench.now.recipe) page.going.toTop();
     foldAll();
-    work.begin(recipe, how);
+    bench.begin(recipe, how);
     if (how?.as === 'empty') layers.startAdding();
     draw();
   }
   /** Works on what plays. */
   function adopt(show, how) {
     foldAll();
-    work.adopt(show, how);
+    bench.adopt(show, how);
     say();
   }
   /** Works on one that is there already. */
   async function take(id) {
-    if (!(await work.take(id)) || !isOpen) return;
+    if (!(await bench.take(id)) || !isOpen) return;
     page.going.toTop();
     adopt(page.show.now());
     draw();
@@ -105,10 +105,10 @@ export function open(box, { connection, page, t, again, wish }) {
 
   // ------------------------------------------------------------- drawing it
   function undo() {
-    afterStep(work.undo());
+    afterStep(bench.undo());
   }
   function redo() {
-    afterStep(work.redo());
+    afterStep(bench.redo());
   }
   function afterStep(isDone) {
     if (!isDone) return;
@@ -117,14 +117,14 @@ export function open(box, { connection, page, t, again, wish }) {
     draw();
   }
   function drawBar() {
-    hasChanges = !!work.now.recipe && work.isChanged();
-    if (!work.now.recipe) return bar.replaceChildren();
+    hasChanges = !!bench.now.recipe && bench.isChanged();
+    if (!bench.now.recipe) return bar.replaceChildren();
     refill(bar, barButtons);
   }
   function barButtons() {
-    const back = keyed('undo', iconButton('undo', t('lab.undo'), undo, { disabled: !work.canUndo }));
-    const forth = keyed('redo', iconButton('redo', t('lab.redo'), redo, { disabled: !work.canRedo }));
-    const isSurprise = work.now.fresh === 'chance';
+    const back = keyed('undo', iconButton('undo', t('lab.undo'), undo, { disabled: !bench.canUndo }));
+    const forth = keyed('redo', iconButton('redo', t('lab.redo'), redo, { disabled: !bench.canRedo }));
+    const isSurprise = bench.now.fresh === 'chance';
     const another = isSurprise ? keyed('surprise', iconButton('dice', t('lab.surprise'), beginnings.surpriseMe)) : null;
     const save = keyed('save', button(t('lab.save'), keeping.save, 'plain main'));
     save.disabled = !hasChanges;
@@ -134,21 +134,21 @@ export function open(box, { connection, page, t, again, wish }) {
   function away() {
     const now = page.show.now();
     const theirs = recipeOf(now);
-    const isRefused = work.absence === 'refused';
+    const isRefused = bench.absence === 'refused';
     const name = theirs && (now.id === NEW ? theirs.name : titleOf(now.id));
-    const isAlike = name === work.name;
+    const isAlike = name === bench.name;
     function playMine() {
-      work.playAgain();
+      bench.playAgain();
       draw();
     }
     function takeTheirs() {
       const show = page.show.now();
-      const { id, draft } = work.now;
+      const { id, draft } = bench.now;
       adopt(show, { isStep: show.id === id });
-      if (isRefused) work.keepIn(draft);
+      if (isRefused) bench.keepIn(draft);
       draw();
     }
-    const back = button(isAlike ? t('lab.back_mine') : t('lab.back', { name: work.name }), playMine);
+    const back = button(isAlike ? t('lab.back_mine') : t('lab.back', { name: bench.name }), playMine);
     const on = button(isAlike ? t('lab.take_playing') : t('lab.take', { name }), takeTheirs);
     const other = isAlike ? 'lab.changed_elsewhere' : 'lab.away';
     return el(
@@ -160,12 +160,12 @@ export function open(box, { connection, page, t, again, wish }) {
   }
   /** The name; that of one of ours cannot be changed. */
   function heading() {
-    if (work.isOurs())
+    if (bench.isOurs())
       return [
-        el('p', { className: 'playing' }, work.name),
+        el('p', { className: 'playing' }, bench.name),
         el('p', { className: 'note ours' }, t('lab.template_note')),
       ];
-    const name = [el('span', {}, work.name), icon('pen')];
+    const name = [el('span', {}, bench.name), icon('pen')];
     return [
       keyed(
         'rename',
@@ -178,13 +178,13 @@ export function open(box, { connection, page, t, again, wish }) {
     ];
   }
   function paint(palette) {
-    const { recipe } = work.now;
-    work.edit(checkRecipe(recolour(recipe, palette)).recipe ?? recipe);
+    const { recipe } = bench.now;
+    bench.edit(checkRecipe(recolour(recipe, palette)).recipe ?? recipe);
     draw();
   }
   function parts() {
     return [
-      work.absence ? away() : null,
+      bench.absence ? away() : null,
       keeping.form(),
       ...heading(),
       ...layers.draw(),
@@ -197,21 +197,21 @@ export function open(box, { connection, page, t, again, wish }) {
   function draw(key) {
     wrong.replaceChildren();
     drawBar();
-    refill(body, () => (work.now.recipe ? parts() : beginnings.draw()));
+    refill(body, () => (bench.now.recipe ? parts() : beginnings.draw()));
     if (key) focusOn(box, key, { preventScroll: key !== 'name' });
   }
 
   // --------------------------------------------------------- what happens elsewhere
   /** What plays was changed elsewhere: by a link, another phone, or the favourites taking turns. */
   function follow(now, why) {
-    if (work.isBusy || !work.now.recipe) return;
+    if (bench.isBusy || !bench.now.recipe) return;
     // Removed, here or elsewhere: it goes on as one that nobody has saved.
-    if (!find(work.now.id)) work.goOnAs(NEW);
-    const { id } = work.now;
-    const isSavedAnew = now.id === id && id !== NEW && !work.isPlayed(now);
+    if (!find(bench.now.id)) bench.goOnAs(NEW);
+    const { id } = bench.now;
+    const isSavedAnew = now.id === id && id !== NEW && !bench.isPlayed(now);
     // There is nothing here that would get lost.
     if (isSavedAnew && !hasChanges) adopt(now);
-    else work.compare(now, why);
+    else bench.compare(now, why);
     draw();
   }
   function keyDown(event) {
@@ -226,7 +226,7 @@ export function open(box, { connection, page, t, again, wish }) {
   function start() {
     const now = page.show.now();
     if (before) {
-      if (work.now.recipe) work.compare(now);
+      if (bench.now.recipe) bench.compare(now);
       return;
     }
     // `again` without anything left: the page was loaded again.
@@ -242,7 +242,7 @@ export function open(box, { connection, page, t, again, wish }) {
   const unwatch = page.show.watch(follow);
   return () => {
     isOpen = false;
-    left = { work: work.leave(), open: layers.open, asked: keeping.answers };
+    left = { work: bench.leave(), open: layers.open, asked: keeping.answers };
     unwatch();
     layers.close();
     document.removeEventListener('keydown', keyDown);

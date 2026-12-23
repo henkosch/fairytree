@@ -24,7 +24,7 @@ export const freeRecipeName = (name, more = []) => freeName(name, [...more, ...o
 
 /** `left` is what leave() gave before, or null. It calls tell('shown') when another state plays, tell('refused')
  * when it must not because it would flash, and tell('not kept') when this browser has no room for it. */
-export function openLabWork({ page, tell }, left) {
+export function openWorkbench({ page, tell }, left) {
   let { id = null, recipe = null, draft = null, fresh = '' } = left ?? {};
   let absence = '';
   let isBusy = false; // the lab itself is changing what plays

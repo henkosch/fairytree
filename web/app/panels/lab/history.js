@@ -1,5 +1,5 @@
 /* Undo and redo of the lab: the states that the work had before, and those that
- * were undone. What a state is, only the lab knows (work.js).
+ * were undone. What a state is, only the lab knows (workbench.js).
  */
 
 /** `kept` is what states() gave when the lab was closed. */
