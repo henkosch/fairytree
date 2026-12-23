@@ -1,5 +1,6 @@
 /* What is wrong just now, in one line on the picture: what somebody tried and
  * could not be done, or else what the connection tells. */
+import { loadHomeAssistant } from '../data/entry.js';
 import { byId } from '../ui/dom.js';
 import { t } from '../ui/i18n.js';
 import { titleOf, treeName } from '../ui/names.js';
@@ -34,7 +35,7 @@ const failedTrees = (trees = []) => trees.filter(one => one.failed).map(({ id })
 /** What the connection's last news say is wrong; '' if all is well. */
 export function troubleText(state) {
   if (!state) return '';
-  if (!state.answers) return t('ui.server_gone');
+  if (!state.answers) return t(state.isShutOut ? 'ui.shut_out' : 'ui.server_gone');
   if (state.stopped) return t('ui.stopped', { title: titleOf(state.stopped) });
   const dark = stringsText(state.strings);
   if (dark) return dark;
@@ -47,6 +48,7 @@ export function troubleText(state) {
 export function openTrouble({ realTree, redraw }) {
   let said = ''; // the key of what went wrong
   let timer = 0;
+  byId('reloadOuter').addEventListener('click', loadHomeAssistant);
   /** Says what went wrong, by the key of its text, for a while; '' takes it back. */
   function say(key) {
     clearTimeout(timer);
@@ -61,6 +63,7 @@ export function openTrouble({ realTree, redraw }) {
       const text = said ? t(said) : troubleText(realTree.state);
       // It is read out whenever it is written.
       if (byId('trouble').textContent !== text) byId('trouble').textContent = text;
+      byId('reloadOuter').hidden = !!said || !realTree.state?.isShutOut;
     },
   };
 }

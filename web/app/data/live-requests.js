@@ -2,20 +2,13 @@
  * Requests. The connection hands this out as `connection.live`, for the tree it
  * is about. Nothing here ever holds code: pictures are all the server gets.
  */
-/** Whether a password was set or changed, so the page loads again and asks for it. */
-export let signedOut = false;
-export function signInAgain() {
-  signedOut = true;
-  location.reload();
-  return new Promise(() => {});
-}
+import { signInAgain } from './entry.js';
 
 /** `of(path)` is the whole address of a request, with the tree in it. `changed` is called when it began or ended. */
 export function liveRequests(of, changed) {
   /** An error has `status` and the server's word for it, if the server said no; otherwise nobody answered. */
   async function ask(what, options, patience) {
     const r = await fetch(of('live/' + what), { method: 'POST', signal: AbortSignal.timeout(patience), ...options });
-    // A password was set: the server has a sign-in page in our place.
     if (r.status === 401) return signInAgain();
     const answer = await r.json().catch(() => ({}));
     if (!r.ok)

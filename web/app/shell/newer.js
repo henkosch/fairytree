@@ -1,10 +1,12 @@
 /* The server may get a newer page while this one is open, for days in the app of
  * Home Assistant. Then it loads itself anew, as soon as that disturbs nobody.
  */
+import { loadAnew } from '../data/entry.js';
+
 const QUIET_MS = 20000; // nobody has touched it for so long
 
 /** `mayLeave()`: nothing is open or running that would be lost. `reload()` is only another one in the tests. */
-export function openNewer({ realTree, mayLeave, reload = () => location.reload() }) {
+export function openNewer({ realTree, mayLeave, reload = loadAnew }) {
   let ours = null; // the version of the page that this one was loaded with
   let touchedAt = Date.now();
   const touched = () => {

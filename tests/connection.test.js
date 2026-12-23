@@ -449,6 +449,7 @@ test('when a password was set meanwhile, the page makes room for the sign-in pag
   const { connection } = await joined();
   let reloaded = 0;
   globalThis.location = {
+    pathname: '/',
     reload() {
       reloaded++;
     },
@@ -456,5 +457,31 @@ test('when a password was set meanwhile, the page makes room for the sign-in pag
   server.status = 401;
   connection.show('storm');
   await eventually('the page is loaded again', () => reloaded > 0);
+  leave();
+});
+
+test('in Home Assistant the page stays when it is shut out, and goes on when it is let in again', async () => {
+  arrive();
+  const server = madeUp();
+  const { connection } = await joined();
+  let state;
+  connection.watch(now => {
+    state = now;
+  });
+  let reloaded = 0;
+  globalThis.location = {
+    pathname: '/api/hassio_ingress/made-up/',
+    reload() {
+      reloaded++;
+    },
+  };
+  server.status = 401;
+  const chosen = connection.show('storm');
+  await eventually('it says so', () => state.isShutOut && !state.answers);
+  server.status = 200;
+  await chosen;
+  assert.equal(server.state.show.id, 'storm', 'what was tapped meanwhile is not lost');
+  assert.deepEqual([state.answers, state.isShutOut], [true, false]);
+  assert.equal(reloaded, 0);
   leave();
 });

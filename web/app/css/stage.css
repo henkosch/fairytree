@@ -252,8 +252,11 @@ h1 {
   border-color: #7a3a36;
   padding: 9px 13px;
 }
-.trouble:empty {
+.trouble:has(> p:empty) {
   display: none;
+}
+.trouble button {
+  margin-top: 9px;
 }
 .shared {
   display: grid;

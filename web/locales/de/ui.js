@@ -108,6 +108,8 @@ export default {
   strings_not_shown: 'Es kommt eine Antwort, aber das Bild wird nicht gezeigt: {names}. Das Programm versucht es weiter. Vielleicht ist eine Firewall im Weg, oder die Einstellungen der Lichterkette lassen es nicht zu.',
   no_player: 'Das Programm kann hier nichts abspielen: {names}. Es versucht es weiter. Den Grund nennt das Protokoll.',
   server_gone: 'Der Computer, der den Baum steuert, antwortet nicht.',
+  shut_out: 'Home Assistant muss diese Seite wieder hereinlassen. Meist geschieht das innerhalb einer Minute von selbst.',
+  shut_out_reload: 'Home Assistant neu laden',
   tree_refused: 'Am Baum hat sich nichts geändert. Versuch es noch einmal.',
   no_flashing: 'Das würde blitzen, und blitzende Effekte sind in den Einstellungen abgeschaltet.',
   stopped: '„{title}“ blitzt und wurde deshalb am Baum beendet.',

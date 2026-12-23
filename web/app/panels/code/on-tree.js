@@ -7,7 +7,7 @@ import { el, toggle } from '../../ui/dom.js';
 import { refill } from '../../ui/refill.js';
 import { treeName } from '../../ui/names.js';
 import { openFeed } from './feed.js';
-import { signedOut } from '../../data/live-requests.js';
+import { signedOut } from '../../data/entry.js';
 
 const AGAIN_MS = 1500; // so soon the editor is back if it is only opened again
 const SAID = {
