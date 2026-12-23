@@ -154,7 +154,7 @@ export async function openHome(store, { version, players }) {
       // What flashed on that one only does not flash any more.
       own.forgetMeasured();
       own.written.again();
-      log(`tree ${tree.id} removed, its files stay in`, list.placeOf(tree.id));
+      log(`tree ${tree.id} removed, its files stay in`, list.pathOf(tree.id));
     },
     mayFlash: flashingRule.allowed,
     /** One answer for the whole home. Resolves when nothing plays any more that may not. */

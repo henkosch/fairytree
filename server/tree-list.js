@@ -6,7 +6,6 @@
  */
 import fs from 'node:fs';
 import { cleanName } from '../web/shared/book.js';
-import { openStore } from './store.js';
 
 /** The first tree is always there. Its files lie in the data folder itself, so it cannot be removed. */
 export const FIRST_TREE = '1';
@@ -24,13 +23,13 @@ export function openTreeList(store) {
     all: () => list,
     has: id => list.some(tree => tree.id === id),
     /** The files of a tree. */
-    storeOf: id => (id === FIRST_TREE ? store : openStore(store.place(folderOf(id)))),
-    placeOf: id => store.place(folderOf(id)),
+    storeOf: id => (id === FIRST_TREE ? store : store.inside(folderOf(id))),
+    pathOf: id => store.pathOf(folderOf(id)),
     /** An id and a folder for a tree more. It is in the list only after add(). */
     makeFolder() {
       // The folder of one that was removed is kept, so its number is not used again.
       let number = 2;
-      while (list.some(tree => tree.id === String(number)) || fs.existsSync(store.place(folderOf(number)))) number++;
+      while (list.some(tree => tree.id === String(number)) || fs.existsSync(store.pathOf(folderOf(number)))) number++;
       store.folder(folderOf(number));
       return String(number);
     },

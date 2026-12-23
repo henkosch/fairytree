@@ -44,7 +44,7 @@ function effectOf({ id }, { mood, defaults }) {
 /** `changed(id)` is called when an effect came, went or is another one now; `layouts()` gives the layouts it
  * is tried on, one for each tree. `patience_s` and `again` are for impatient tests. */
 export function openOwnEffects({ store, program, layouts, changed, patience_s, again = AGAIN_MS }) {
-  const folder = store.place('effects');
+  const folder = store.pathOf('effects');
   /** file -> { good: the code, about: what the trial showed, bad: { version, problem } } */
   const kept = store.read('own_effects');
   const records = new Map();                     // file -> what is known, see above
