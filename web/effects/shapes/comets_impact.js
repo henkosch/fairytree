@@ -1,43 +1,60 @@
+/* Comets crash into the tree: one streaks in from above and strikes with a double
+ * flash. A ring of fire spreads from there and leaves glittering embers.
+ */
 import {
-  Random, blank, blink, bulbId, clamp, distance, glints, glow, happenings, onSurface, placesOf, settle, smooth,
+  Random, addTo, bell, blank, blink, decay, distance, glints, glow, happenings, onSurface, placesOf, rise, settle,
 } from '../helpers.js';
-
-// Comets crash into the tree: one streaks in from above, strikes with a
-// double flash, and a ring of fire spreads from there, leaving embers.
-const IMPACT = { sky: [0, 0, 8], tail: [255, 110, 0], hot: [255, 230, 170], every_s: 3.5, speed_leds: 7, seed: 191 };
-function impact(t, p) {
-  const G = placesOf(p), out = blank(p, p.sky), fall = 0.7;
-  for (const w of happenings(t, p.every_s, p.seed, fall + 6)) {
-    const age = t - w.at, r = Random(Math.round(w.at * 1000));
-    const da = (r.random() < 0.5 ? -1 : 1) * r.uniform(0.8, 1.4), dz = r.uniform(6, 10);
-    if (age < fall) {
-      const u = age / fall, path = v => onSurface(w.angle + da * (1 - v), w.point.z + dz * (1 - v), 0.2);
-      for (let j = 8; j >= 1; j--) if (u - 0.05 * j > 0) glow(out, G, path(u - 0.05 * j), 0.7, p.tail, 0.7 * (1 - j / 9));
-      glow(out, G, path(u), 0.8, p.hot, 1.3);
-      continue;
-    }
-    const since = age - fall;
-    // One front: it bursts out, slows to the ring's pace and only ever grows.
-    // The double flash fills what is behind it and dims in place; a ball of
-    // light fading on its own would look like the front stepping back.
-    const front = 3 * (1 - Math.exp(-since / 0.07)) + p.speed_leds * since;
-    const flash = 1.6 * Math.exp(-since / 0.15) + 1.1 * blink(since - 0.13, 0.02, 0.08);
-    G.forEach((L, i) => {
-      const e = distance(L, w.point) - front;
-      const filled = flash * (1 - smooth(clamp((e + 1) / 2, 0, 1)));
-      const ring = w.size * Math.exp(-0.5 * (e / 1.1) ** 2) * Math.exp(-since / 2.2);
-      const behind = e < 0 ? 0.35 * w.size * Math.exp(e / (0.8 * p.speed_leds)) * Math.exp(-since / 2.5) : 0;
-      const ember = behind > 0.02 ? 2 * behind * glints(t, p.seed * 1000 + bulbId(p, i) * 5, 0.4, 0.5) : 0;
-      for (let c = 0; c < 3; c++) out[i][c] += p.tail[c] * (ring + behind) + p.hot[c] * (0.6 * ring + ember + filled);
-    });
-  }
-  return settle(out);
-}
+import { ownNumber } from '../lib/tree.js';
 
 export default {
   id: 'comets_impact',
   mood: 'party',
   flashes: true,
-  defaults: IMPACT,
-  colors: impact,
+  defaults: {
+    sky: [0, 0, 8], tail: [255, 110, 0], hot: [255, 230, 170],
+    every_s: 3.5,                     // from one comet to the next
+    speed_leds: 7,                    // the pace of the ring of fire
+    seed: 191,
+  },
+  colors(time, settings) {
+    const places = placesOf(settings), picture = blank(settings, settings.sky);
+    for (const comet of happenings(time, settings.every_s, settings.seed, FALL_S + FIRE_S)) {
+      const since = time - comet.at - FALL_S;                // the impact; below 0: it is still falling
+      if (since < 0) paintComet(picture, places, comet, 1 + since / FALL_S, settings);
+      else paintImpact(picture, places, comet, since, time, settings);
+    }
+    return settle(picture);
+  },
 };
+
+const FALL_S = 0.7, FIRE_S = 6;       // how long it falls, and how long the ring and the embers can be seen
+/** It comes from the left or the right, high above the place where it strikes. `share` of its way is over. */
+function paintComet(picture, places, { at, angle, point }, share, settings) {
+  const chance = Random(Math.round(at * 1000)), side = chance.random() < 0.5 ? -1 : 1;
+  const beside = side * chance.uniform(0.8, 1.4), above = chance.uniform(6, 10);
+  const way = come => onSurface(angle + beside * (1 - come), point.z + above * (1 - come), 0.2);
+  for (let k = 1; k <= 8; k++) {
+    const behind = share - 0.05 * k;
+    if (behind > 0) glow(picture, places, way(behind), 0.7, settings.tail, 0.7 * (1 - k / 9));
+  }
+  glow(picture, places, way(share), 0.8, settings.hot, 1.3);
+}
+
+/** There is one front: it bursts out, slows down to the pace of the ring, and never goes back. The
+ * flash fills what is behind it and dims where it is; a ball of light that fades by itself would
+ * look like the front stepping back. */
+function paintImpact(picture, places, { point, size }, since, time, settings) {
+  const pace = settings.speed_leds, front = 3 * (1 - decay(since, 0.07)) + pace * since;
+  const flash = 1.6 * decay(since, 0.15) + 1.1 * blink(since - 0.13, 0.02, 0.08);
+  places.forEach((place, index) => {
+    const behind = front - distance(place, point);           // below 0: it is not here yet
+    const flashed = flash * rise(behind, -1, 1);
+    const ring = size * bell(behind, 1.1) * decay(since, 2.2);
+    const afterglow = 0.35 * size * decay(behind, 0.8 * pace) * decay(since, 2.5);
+    addTo(picture[index], settings.tail, ring + afterglow);
+    addTo(picture[index], settings.hot, 0.6 * ring + flashed);
+    if (afterglow < 0.02) return;
+    const glitter = glints(time, ownNumber(settings, index), 0.4, 0.5);
+    addTo(picture[index], settings.hot, 2 * afterglow * glitter);
+  });
+}

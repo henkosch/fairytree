@@ -1,57 +1,79 @@
+/* Rockets climb the tree and burst into two shells of sparks, one inside the
+ * other. They sink, cool to embers and crackle out.
+ */
 import {
-  Random, TAU, ZTOP, blank, chanceOf, clamp, distance, glow, mix, noise, onSurface, placesOf, radiusAt, settle,
-  smooth,
+  Random, TAU, ZTOP, addTo, bell, blank, chanceOf, decay, distance, glow, mix, noise, onSurface, placesOf, radiusAt,
+  recent, rise, settle,
 } from '../helpers.js';
-
-// Rockets climb the tree and burst into shells of sparks that sink,
-// cool to embers and crackle out.
-const FW_COLORS = [[255, 25, 0], [255, 150, 15], [30, 255, 60], [40, 90, 255], [255, 0, 150], [255, 215, 170], [150, 40, 255]];
-const FIREWORKS = { every_s: 1.7, rise_s: 1.0, life_s: 2.4, burst_leds: 7, shell_leds: 1.1, gravity: 2.2, ember: [255, 40, 0], seed: 2024 };
-function fireworks(t, p) {
-  const G = placesOf(p), out = blank(p, [0, 0, 0]), span = 1.2 * p.rise_s + p.life_s;
-  for (let k = Math.max(0, Math.floor((t - span) / p.every_s) - 1); k <= Math.floor(t / p.every_s); k++) {
-    const r = Random(p.seed * 7 + k);
-    const launch = k * p.every_s + r.uniform(0, 0.5 * p.every_s), rise = p.rise_s * r.uniform(0.8, 1.2);
-    const a0 = r.uniform(0, TAU), zb = ZTOP * r.uniform(0.4, 0.85), size = p.burst_leds * r.uniform(0.7, 1.25);
-    const outer = r.choice(FW_COLORS), inner = r.random() < 0.4 ? r.choice(FW_COLORS) : outer;
-    const age = t - launch;
-    if (age < 0 || age > rise + p.life_s) continue;
-    if (age < rise) {
-      // The rocket: a hot head and a sputtering tail, slowing near the top.
-      const u = age / rise, z = zb * (1 - (1 - u) ** 2), a = a0 + 0.5 * u;
-      glow(out, G, onSurface(a, z, 0.3), 0.7, [255, 190, 90]);
-      for (let j = 1; j < 6; j++)
-        glow(out, G, onSurface(a - 0.03 * j, z - 1.1 * j, 0.3), 0.6, p.ember, 0.55 * (1 - j / 6) * noise(k * 9 + j, t * 9));
-      continue;
-    }
-    const tau = age - rise, f = tau / p.life_s;
-    const R = size * (1 - Math.exp(-3.2 * tau)), drop = 0.5 * p.gravity * tau * tau;
-    const C = onSurface(a0, zb, -0.45 * radiusAt(zb));
-    C.z -= drop;
-    if (tau < 0.18) glow(out, G, C, 2.4, [255, 240, 225], 1.6 * (1 - tau / 0.18));
-    const fade = (1 - f) ** 1.6, cool = smooth(clamp((f - 0.35) / 0.5, 0, 1));
-    const c1 = mix(outer, p.ember, cool), c2 = mix(inner, p.ember, cool);
-    const crackle = Math.floor(t * 14) + k * 1000;
-    for (let i = 0; i < G.length; i++) {
-      const L = G[i], d = distance(L, C);
-      if (d > R + 4) continue;
-      const a = fade * Math.exp(-0.5 * ((d - R) / p.shell_leds) ** 2);
-      const b = fade * 0.8 * Math.exp(-0.5 * ((d - 0.55 * R) / p.shell_leds) ** 2);
-      const px = out[i];
-      for (let c = 0; c < 3; c++) px[c] += c1[c] * a + c2[c] * b;
-      if (f > 0.5 && d < R + 1 && chanceOf(crackle * 211 + i) > 0.88) {
-        const s = 2.2 * (1 - f);
-        px[0] += 255 * s; px[1] += 225 * s; px[2] += 190 * s;
-      }
-    }
-  }
-  return settle(out);
-}
 
 export default {
   id: 'fireworks',
   mood: 'party',
   flashes: true,
-  defaults: FIREWORKS,
-  colors: fireworks,
+  defaults: {
+    every_s: 1.7,                     // from one rocket to the next
+    rise_s: 1.0, life_s: 2.4,         // how long it climbs, and how long its sparks live
+    burst_leds: 7,                    // how far they fly
+    shell_leds: 1.1,                  // how thick a shell is
+    gravity: 2.2,
+    ember: [255, 40, 0],
+    seed: 2024,
+  },
+  colors(time, settings) {
+    const places = placesOf(settings), picture = blank(settings, [0, 0, 0]);
+    for (const number of recent(time, settings.every_s, 1.2 * settings.rise_s + settings.life_s)) {
+      if (number < 0) continue;                              // the first one starts with the effect
+      const rocket = rocketOf(number, settings), age = time - rocket.starts, since = age - rocket.climbs;
+      if (age < 0 || since > settings.life_s) continue;
+      if (since < 0) paintRocket(picture, places, rocket, age / rocket.climbs, time, settings);
+      else paintBurst(picture, places, rocket, since, time, settings);
+    }
+    return settle(picture);
+  },
 };
+
+const COLOURS = [
+  [255, 25, 0], [255, 150, 15], [30, 255, 60], [40, 90, 255], [255, 0, 150], [255, 215, 170], [150, 40, 255],
+];
+/** What a rocket is like: when it `starts`, how long it `climbs`, where it bursts, how large, in which colours. */
+function rocketOf(number, settings) {
+  const chance = Random(settings.seed * 7 + number);
+  const starts = (number + chance.uniform(0, 0.5)) * settings.every_s;
+  const climbs = settings.rise_s * chance.uniform(0.8, 1.2);
+  const angle = chance.uniform(0, TAU), z = ZTOP * chance.uniform(0.4, 0.85);
+  const size = settings.burst_leds * chance.uniform(0.7, 1.25);
+  const outer = chance.choice(COLOURS), inner = chance.random() < 0.4 ? chance.choice(COLOURS) : outer;
+  return { number, starts, climbs, angle, z, size, outer, inner };
+}
+
+/** A hot head and a sputtering tail. The rocket gets slower towards the top. */
+function paintRocket(picture, places, rocket, share, time, settings) {
+  const angle = rocket.angle + 0.5 * share, z = rocket.z * (1 - (1 - share) ** 2);
+  glow(picture, places, onSurface(angle, z, 0.3), 0.7, [255, 190, 90]);
+  for (let k = 1; k <= 5; k++) {
+    const point = onSurface(angle - 0.03 * k, z - 1.1 * k, 0.3);
+    const sputter = noise(9 * rocket.number + k, 9 * time);
+    glow(picture, places, point, 0.6, settings.ember, 0.55 * (1 - k / 6) * sputter);
+  }
+}
+
+const FLASH_S = 0.18;
+/** A white flash, then two shells that open quickly and slow down. Near the end sparks crackle inside them. */
+function paintBurst(picture, places, rocket, since, time, settings) {
+  const share = since / settings.life_s, middle = onSurface(rocket.angle, rocket.z, -0.45 * radiusAt(rocket.z));
+  middle.z -= settings.gravity * since ** 2 / 2;
+  if (since < FLASH_S) glow(picture, places, middle, 2.4, [255, 240, 225], 1.6 * (1 - since / FLASH_S));
+
+  const radius = rocket.size * (1 - decay(since, 1 / 3.2)), fade = (1 - share) ** 1.6, cool = rise(share, 0.35, 0.85);
+  const outer = mix(rocket.outer, settings.ember, cool), inner = mix(rocket.inner, settings.ember, cool);
+  places.forEach((place, index) => {
+    const away = distance(place, middle);
+    if (away > radius + 4) return;
+    addTo(picture[index], outer, fade * bell(away - radius, settings.shell_leds));
+    addTo(picture[index], inner, fade * 0.8 * bell(away - 0.55 * radius, settings.shell_leds));
+    const isCrackling = share > 0.5 && away < radius + 1 && crackles(rocket.number, index, time);
+    if (isCrackling) addTo(picture[index], [255, 225, 190], 2.2 * (1 - share));
+  });
+}
+/** Fourteen times a second another eighth of the LEDs flashes. */
+const crackles = (number, index, time) => chanceOf((Math.floor(14 * time) + 1000 * number) * 211 + index) > 0.88;

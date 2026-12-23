@@ -2,9 +2,10 @@
  * and each leaves a fading glow behind it. Never a dark moment.
  */
 import {
-  Random, REACH, TAU, ZTOP, addTo, bell, blank, decay, dot, placesOf, recent, rise, settle, tilted,
+  REACH, Random, TAU, ZTOP, addTo, bell, blank, decay, placesOf, recent, rise, settle, tilted,
 } from '../helpers.js';
 import { BRIGHTS } from '../lib/colour.js';
+import { fromMiddle } from '../lib/tree.js';
 
 export default {
   id: 'blades',
@@ -32,8 +33,8 @@ function paintBlade(picture, places, number, age, settings) {
   const chance = Random(settings.seed * 17 + number), ahead = direction(chance);
   const reach = halfWidth(ahead), front = -reach + 2 * reach * age / settings.cross_s;
   const colour = chance.choice(BRIGHTS), strength = 1 - rise(age, settings.cross_s, settings.cross_s + FADES_S);
-  places.forEach(({ x, y, z }, index) => {
-    const behind = front - dot({ x, y, z: z - ZTOP / 2 }, ahead);        // below 0: it is not here yet
+  places.forEach((place, index) => {
+    const behind = front - fromMiddle(place, ahead);                     // below 0: it is not here yet
     const glow = settings.trail * decay(behind, settings.trail_leds);
     addTo(picture[index], colour, strength * (bell(behind, settings.width_leds) + glow));
   });

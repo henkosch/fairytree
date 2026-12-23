@@ -26,7 +26,7 @@ export default {
   colours: {
     rays: 'Rays', flash: 'Flash',
     amber: 'Amber', first: 'First light', second: 'Second light', snow: 'Snow', window: 'Lit window', rails: 'Track', windows: 'Windows', smoke: 'Smoke', after: 'Afterglow', arm: 'Arms', background: 'Background', ball: 'Ball', bark: 'Bark', base: 'Base glow', bass: 'Low notes', beam: 'Beam',
-    belly: 'Belly', berry: 'Berries', blue: 'Blue', blush: 'Blush', bolt: 'Lightning', bright: 'Brightest flame', build: 'Build-up', bulb: 'Bulbs',
+    belly: 'Belly', berry: 'Berries', blush: 'Blush', bolt: 'Lightning', bright: 'Brightest flame', build: 'Build-up', bulb: 'Bulbs',
     burst: 'Burst', candle: 'Candlelight', cap: 'Peaks', cinnamon: 'Cinnamon', clouds: 'Clouds', cold: 'Cold',
     colour: 'Colour', cool: 'Cooling', core: 'Centre', cream: 'Cream', cross: 'Upright blade', deep: 'Deepest flame', dust: 'Dust',
     ember: 'Embers', fir: 'Fir green', flake: 'Snowflakes', fly: 'Fireflies', foam: 'Foam', front: 'Frost edge', glint: 'Glints', glow: 'Glow', gold: 'Gold',
@@ -34,7 +34,7 @@ export default {
     level: 'Level blade', liquid: 'Potion', low: 'Bottom', marker: 'Marker', mid: 'Middle', milky: 'Milky Way', mist: 'Mist', moon: 'Moon',
     moss: 'Moss', night: 'Night', pine: 'Pine', ribbon: 'Ribbon', rose: 'Rose', scale: 'Scales', shade: 'Shadows', shallow: 'Shallow water',
     silver: 'Silver', sky: 'Sky', spark: 'Sparks', star: 'Star', stars: 'Stars', stripe: 'Stripe', sun: 'Sun', surface: 'Surface', tail: 'Tail',
-    teal: 'Turquoise', under: 'Underside of the leaves', violet: 'Violet', warm: 'Warm', water: 'Water', wax: 'Wax', white: 'White',
+    under: 'Underside of the leaves', violet: 'Violet', warm: 'Warm', water: 'Water', wax: 'Wax',
   },
   settings: {
     low: 'Sway of the lower light', high: 'Sway of the upper light', rays: 'Sway of the rays',

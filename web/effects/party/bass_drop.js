@@ -1,44 +1,63 @@
+/* The bass drop: rings climb the tree faster and faster, then one beat of
+ * darkness, a burst of white gold, and a shock wave on every beat after it.
+ */
 import {
-  Random, TAU, ZTOP, addTo, beatAt, blank, clamp, distance, mix, mod, onSurface, onTrunk, paintBy, placesOf, settle,
-  smooth,
+  Random, TAU, ZTOP, addTo, beatAt, bell, blank, cycle, decay, distance, mix, mod, onSurface, onTrunk, paintBy,
+  placesOf, rise, settle, shade,
 } from '../helpers.js';
-
-// The bass drop: rings climb faster and faster, one beat of darkness, a
-// white-gold burst, then a shock wave on every beat.
-const BASSDROP = { bpm: 122, build: [90, 10, 255], hot: [255, 0, 95], cold: [0, 190, 255], burst: [255, 205, 120], seed: 922 };
-function bassDrop(t, p) {
-  const b = mod(beatAt(t, p), 32), round = Math.floor(beatAt(t, p) / 32), G = placesOf(p);
-  if (b < 15) {
-    // Ring number r has climbed as far as the integral of an ever faster pace.
-    const climbed = 0.35 * b + 0.038 * b * b, tense = b / 15, fade = 1 - smooth(clamp((b - 14.6) / 0.4, 0, 1));
-    return paintBy(p, h => {
-      const at = mod(1.5 * h - climbed, 1), near = at < 0.5 ? at : at - 1, behind = 1 - at;
-      const ring = Math.exp(-((near / 0.11) ** 2)) + 0.5 * behind * Math.exp(-behind / 0.25) * (1 - Math.exp(-behind / 0.05));
-      const px = [0, 0, 0];
-      addTo(px, mix(p.build, p.hot, tense), ring * (0.5 + 0.5 * tense) * fade);
-      return px;
-    });
-  }
-  const out = blank(p, [3, 0, 8]);
-  if (b < 16) return settle(out);
-  for (let j = Math.max(16, Math.floor(b) - 3); j <= Math.floor(b); j++) {
-    const age = b - j, first = j === 16, r = Random(p.seed * 1000 + round * 64 + j);
-    const C = first ? onTrunk(0.45 * ZTOP) : onSurface(r.uniform(0, TAU), ZTOP * (0.1 + 0.5 * r.random()));
-    const front = (first ? 13 : 10.5) * (1 - Math.exp(-1.1 * age)) + 1.2 * age, tint = first ? p.burst : j % 2 ? p.hot : p.cold;
-    const power = (first ? 1.5 : 1.1) * smooth(Math.min(1, age / 0.12)) * (1 - smooth(clamp((age - 1) / 2.6, 0, 1)));
-    G.forEach((L, i) => {
-      const e = distance(L, C) - front, rim = Math.exp(-0.5 * (e / 1.2) ** 2), fill = e < 0 ? Math.exp(e / 3.2) : 0;
-      addTo(out[i], tint, power * (0.75 * rim + 0.5 * fill));
-      addTo(out[i], [255, 240, 225], 0.4 * power * rim * Math.exp(-1.4 * age));
-    });
-  }
-  return settle(out);
-}
 
 export default {
   id: 'bass_drop',
   mood: 'party',
   flashes: true,
-  defaults: BASSDROP,
-  colors: bassDrop,
+  defaults: {
+    bpm: 122,
+    build: [90, 10, 255],             // the rings at first; towards the end they get hot
+    hot: [255, 0, 95], cold: [0, 190, 255],                  // the waves, by turns
+    burst: [255, 205, 120],
+    seed: 922,
+  },
+  colors(time, settings) {
+    const { round, age: beat } = cycle(beatAt(time, settings), ROUND);
+    if (beat < DARK) return climbingRings(beat, settings);
+    const places = placesOf(settings), picture = blank(settings, [3, 0, 8]), latest = Math.floor(beat);
+    for (let number = Math.max(DROP, latest - 3); number <= latest; number++) {
+      paintWave(picture, places, wave(number, round, settings), beat - number);
+    }
+    return settle(picture);
+  },
 };
+
+/** The beats of a round: at which it gets dark, and at which the bass drops. */
+const DARK = 15, DROP = 16, ROUND = 32;
+
+function climbingRings(beat, settings) {
+  const tense = beat / DARK, colour = mix(settings.build, settings.hot, tense);
+  const strength = (0.5 + 0.5 * tense) * (1 - rise(beat, DARK - 0.4, DARK));
+  const climbed = 0.35 * beat + 0.038 * beat ** 2;           // in rings; faster and faster
+  return paintBy(settings, height => {
+    // One and a half rings fit on the tree. Under each a glow, which begins a little below it.
+    const ahead = mod(1.5 * height - climbed, 1), behind = 1 - ahead;
+    const glow = 0.5 * behind * decay(behind, 0.25) * (1 - decay(behind, 0.05));
+    return shade(colour, strength * (bell(Math.min(ahead, behind), 0.11 * Math.SQRT1_2) + glow));
+  });
+}
+
+/** Where the wave of a beat begins, how far and how bright it gets. The first, from inside the tree, is the largest. */
+function wave(number, round, settings) {
+  if (number === DROP) return { point: onTrunk(0.45 * ZTOP), reach: 13, power: 1.5, colour: settings.burst };
+  const chance = Random(settings.seed * 1000 + round * 64 + number);
+  const point = onSurface(chance.uniform(0, TAU), ZTOP * chance.uniform(0.1, 0.6));
+  return { point, reach: 10.5, power: 1.1, colour: number % 2 ? settings.hot : settings.cold };
+}
+const WHITE = [255, 240, 225];
+/** It bursts out, slows down and fills with a glow behind its edge. `age` in beats. */
+function paintWave(picture, places, { point, reach, power, colour }, age) {
+  const front = reach * (1 - decay(age, 1 / 1.1)) + 1.2 * age;
+  const strength = power * rise(age, 0, 0.12) * (1 - rise(age, 1, 3.6));
+  places.forEach((place, index) => {
+    const behind = front - distance(place, point), edge = bell(behind, 1.2);           // below 0: not here yet
+    addTo(picture[index], colour, strength * (0.75 * edge + 0.5 * decay(behind, 3.2)));
+    addTo(picture[index], WHITE, strength * 0.4 * edge * decay(age, 1 / 1.4));
+  });
+}
