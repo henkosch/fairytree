@@ -109,4 +109,4 @@ Hibajelentést, új effektet, illesztőprogramot és fordítást is szívesen fo
 
 A program [MIT licencű](LICENSE). A Govee, a Twinkly és a WLED fejlesztőitől független projekt. Art-Net™ Designed by and Copyright Artistic Licence.
 
-A felhasznált munkák: [three.js](https://threejs.org) (MIT), az [Inter](https://rsms.me/inter/) és a [Fraunces](https://github.com/undercasetype/Fraunces) betűtípus (SIL Open Font License), valamint Matt Parker 2021-es karácsonyfájának [koordinátái](https://github.com/standupmaths/xmastree2021) (MIT). A licencszövegek a fájlok mellett találhatók.
+A felhasznált munkák: a [three.js](https://threejs.org) és a [CodeMirror](https://codemirror.net) (mindkettő MIT), az [Inter](https://rsms.me/inter/) és a [Fraunces](https://github.com/undercasetype/Fraunces) betűtípus (SIL Open Font License), valamint Matt Parker 2021-es karácsonyfájának [koordinátái](https://github.com/standupmaths/xmastree2021) (MIT). A licencszövegek a fájlok mellett találhatók.

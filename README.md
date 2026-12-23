@@ -109,4 +109,4 @@ Bug reports, new effects, drivers and translations are welcome: [Contributing](C
 
 [MIT](LICENSE). This project is not affiliated with Govee, Twinkly or WLED. Art-Net™ Designed by and Copyright Artistic Licence.
 
-It uses [three.js](https://threejs.org) (MIT), the typefaces [Inter](https://rsms.me/inter/) and [Fraunces](https://github.com/undercasetype/Fraunces) (SIL Open Font License), and the [coordinates](https://github.com/standupmaths/xmastree2021) of Matt Parker's Christmas tree of 2021 (MIT). The licence texts are next to the files.
+It uses [three.js](https://threejs.org) and [CodeMirror](https://codemirror.net) (both MIT), the typefaces [Inter](https://rsms.me/inter/) and [Fraunces](https://github.com/undercasetype/Fraunces) (SIL Open Font License), and the [coordinates](https://github.com/standupmaths/xmastree2021) of Matt Parker's Christmas tree of 2021 (MIT). The licence texts are next to the files.
