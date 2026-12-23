@@ -548,3 +548,43 @@ summary::-webkit-details-marker {
 .choices .chip[aria-pressed='true'] {
   background: var(--chip);
 }
+
+/* The connection to Home Assistant, and how it is */
+.broker-state {
+  display: grid;
+  gap: 4px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin-bottom: 14px;
+}
+.broker-state[hidden] {
+  display: none;
+}
+.broker-state p {
+  margin: 0;
+}
+.broker-state b {
+  font-weight: 600;
+}
+.broker-state i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  margin-right: 9px;
+  background: var(--warn);
+}
+.broker-state .well {
+  background: #7fd99a;
+}
+.broker .field + .note {
+  margin-top: -8px;
+}
+.broker > details {
+  margin-top: 6px;
+}
+.broker .line:empty {
+  display: none;
+}

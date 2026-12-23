@@ -19,6 +19,8 @@ export default {
   rest: 'Other settings',
   tree_for: 'Try other trees and windings in the 3D picture. The real trees stay as they are.',
   flashing_for: 'Switch off effects that flash fast.',
+  homeassistant: 'Home Assistant',
+  homeassistant_for: 'Switch the tree from there, and use it in automations.',
   language: 'Language',
   guide: 'User guide',
   guide_for: 'Every function explained, with pictures.',

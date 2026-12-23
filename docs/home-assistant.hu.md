@@ -1,0 +1,151 @@
+# Home Assistant
+
+[In English](home-assistant.md)
+
+A fa magától megjelenhet a Home Assistantban, lámpaként, az összes effektjével. Onnan is kapcsolhatod, és automatizmusokban is használhatod. A kettő MQTT-n keresztül beszél egymással, ami szinte minden Home Assistantban megvan, vagy pár perc alatt telepíthető.
+
+**Meddig próbáltuk ki:** egy színlelt brókerrel és egy színlelt Home Assistanttal, amelyek az MQTT szabványa, valamint a Home Assistant dokumentációja és forráskódja alapján készültek (2024.12 és 2026.12 közötti változatok). Valódival még senki sem próbálta. Ha te igen, kérjük, [írd meg, hogyan sikerült](https://github.com/henkosch/magic-fairy-tree/issues/new/choose).
+
+Home Assistant 2024.11 vagy újabb kell hozzá.
+
+## Beállítás
+
+**1. A bróker.** Ez egy kis program, amely üzeneteket továbbít. Ha a Home Assistantodban már ott van az MQTT-integráció, folytasd a 2. lépéssel.
+
+- A Home Assistantban nyisd meg a **Beállítások → Alkalmazások** oldalt (régebbi változatokban **Bővítmények**), telepítsd a **Mosquitto broker** nevűt, és indítsd el.
+- A **Beállítások → Eszközök és szolgáltatások** oldalon ezután megjelenik a felfedezett MQTT. Add hozzá.
+
+**2. Egy felhasználó a fának.** A **Beállítások → Személyek → Felhasználók** oldalon vegyél fel egy felhasználót, például `fairytree` néven, saját jelszóval. Rendszergazdai jog nem kell neki. Ha nem látod a felhasználókat, kapcsold be a profilodban a haladó módot. A `homeassistant` és az `addons` név foglalt, azokat a bróker használja.
+
+Ne a saját felhasználódat add meg: a programnak eredeti formájában kell tárolnia a jelszót, így el tudja olvasni, aki hozzáfér az adatmappájához.
+
+**3. A fa oldalán** nyisd meg a **Beállítások → Home Assistant** részt, és töltsd ki:
+
+| Mező | Mi kerül bele |
+|---|---|
+| A bróker címe | A Home Assistant címe, például `homeassistant.local` vagy `192.0.2.10`. Ha a nevet nem találja, az IP-címet add meg |
+| Felhasználónév, jelszó | Az új felhasználóé |
+| További beállítások: port | 1883, titkosított kapcsolatnál 8883 |
+| További beállítások: nevek a Home Assistantban | Milyen nyelven szerepeljenek ott az effektek és a csoportok |
+
+**Csatlakozás.** Néhány másodperc múlva az oldal azt írja, hogy *Kapcsolódva*, a fa pedig ott van a Home Assistantban a **Beállítások → Eszközök és szolgáltatások → MQTT** alatt. Ha mégsem, az oldal megmondja, miért.
+
+## Mit találsz ott
+
+Minden fa egy eszköz, ezekkel a részekkel:
+
+| Rész | Mit csinál |
+|---|---|
+| A lámpa, amelynek a neve a fáé | Be- és kikapcsolás, fényerő, és az effektek: a programéi és a sajátjaid |
+| Váltakozó csoport | Melyik kedvenccsoport effektjei váltják egymást, vagy *Nincs váltakozás* |
+| Következő effekt | A csoport következő effektje. Ha egyik csoport sem váltakozik, nem történik semmi |
+| Időzítés | Be- és kikapcsolja az időzítést. Szürke, amíg a fának nincs időzítése |
+| Vissza az időzítéshez | Miután valaki kézzel választott valamit |
+| Elérhető füzérek | Válaszol-e az összes füzér. A fa nem tűnik el attól, hogy egy füzér nem kap áramot: amit közben választasz, az látszik majd rajta, amikor visszatér |
+
+- **Ugyanaz, mintha az oldalon választanál.** Az időzítés szempontjából kézi választásnak számít: a következő időpontig marad. Amit az oldalon módosítasz, az látszik a Home Assistantban, és fordítva.
+- **A villogó effektek** nincsenek a listában, amíg a villogó effektek le vannak tiltva, és automatizmus sem tudja elindítani őket.
+- **Két azonos nevű effekt** közül a második számot kap: *Hóesés 2*. A program saját effektjeinek a neve nem változik.
+- **A fényerő** itt sem lehet 5%-nál kisebb.
+- **Az átnevezett és törölt** fák, csoportok és effektek néhány másodperc múlva a Home Assistantban is megváltoznak, illetve eltűnnek. A régi nevet használó automatizmusokat neked kell átírnod, a Home Assistant ezt nem teszi meg.
+
+## Példa automatizmusok
+
+A Home Assistantban nyisd meg a **Beállítások → Automatizmusok és jelenetek → Automatizmus létrehozása → Új automatizmus létrehozása** oldalt, a jobb felső menüben válaszd a **Szerkesztés YAML-ban** pontot, és illeszd be valamelyiket. A te fád nevei mások lehetnek: az eszköz oldalán látod őket, ha rákoppintasz egy részre, majd a fogaskerékre.
+
+**Napnyugtakor bekapcsol, az éjszakai csoporttal:**
+
+```yaml
+alias: A fa napnyugtakor
+triggers:
+  - trigger: sun
+    event: sunset
+actions:
+  - action: light.turn_on
+    target:
+      entity_id: light.karacsonyfa
+    data:
+      brightness_pct: 40
+  - action: select.select_option
+    target:
+      entity_id: select.karacsonyfa_valtakozo_csoport
+    data:
+      option: Jó éjszakát
+```
+
+**Éjfélkor kikapcsol:**
+
+```yaml
+alias: A fa éjfélkor
+triggers:
+  - trigger: time
+    at: "00:00:00"
+actions:
+  - action: light.turn_off
+    target:
+      entity_id: light.karacsonyfa
+```
+
+**Ha csengetnek, 15 másodpercig buli, aztán vissza oda, ami előtte volt:**
+
+```yaml
+alias: A fa és a csengő
+mode: single
+triggers:
+  - trigger: state
+    entity_id: binary_sensor.csengo
+    to: "on"
+actions:
+  - action: scene.create
+    data:
+      scene_id: fa_a_csengetes_elott
+      snapshot_entities:
+        - light.karacsonyfa
+        - select.karacsonyfa_valtakozo_csoport
+  - action: light.turn_on
+    target:
+      entity_id: light.karacsonyfa
+    data:
+      effect: Jégdiszkó
+      brightness_pct: 100
+  - delay: 15
+  - action: scene.turn_on
+    target:
+      entity_id: scene.fa_a_csengetes_elott
+```
+
+A Home Assistant csak az effekt nevét ismeri. Ha valaki az oldalon átszínezte, de nem mentette el, akkor az eredeti színeivel tér vissza: az ilyen változatot előbb mentsd el valamilyen néven.
+
+Ha a fád műsorát az időzítés adja, ezt tedd az utolsó művelet helyére. Így az időzítés szerint folytatja, akkor is, ha közben eljött a következő időpont:
+
+```yaml
+  - action: button.press
+    target:
+      entity_id: button.karacsonyfa_vissza_az_idoziteshez
+```
+
+A legjobb, ha csak az egyik dönti el, mikor világít a fa: vagy a program időzítése, vagy az automatizmusok.
+
+## Titkosított kapcsolat
+
+Csak akkor kell, ha valaki lehallgathatja a hálózatodat. A **További beállítások** között kapcsold be a **Titkosított kapcsolat (TLS)** lehetőséget. A port ilyenkor általában 8883, a brókernek pedig tanúsítvány kell.
+
+A program csak olyan tanúsítványt fogad el, amely a megadott címre szól, és amelyet egy ismert hitelesítő igazol. Ha sajátot készítettél, tedd a hitelesítőd tanúsítványát az adatmappába `mqtt-ca.pem` néven, majd nyomd meg a **Mentés** vagy az **Újra próbálom** gombot. Dockerben:
+
+    docker compose cp mqtt-ca.pem tree:/data/
+
+## Home Assistant nélkül
+
+Bármelyik MQTT-t ismerő program vezérelheti a fát, például a Node-RED, az openHAB vagy egy szkript. A témák (topicok) listája angolul: [contracts/mqtt.md](contracts/mqtt.md). Elég hozzá egy bróker, Home Assistant nem kell.
+
+## Hibaelhárítás
+
+| Mit látsz | Mit tegyél |
+|---|---|
+| Az oldal megírja, miért nincs kapcsolat | Javítsd ki, majd **Újra próbálom**. Ha nálad minden rendben, várj: a program tovább próbálkozik, legalább kétpercenként |
+| *Kapcsolódva*, de a fa nincs a Home Assistantban | Hozzá van adva az MQTT-integráció, és ugyanahhoz a brókerhez kapcsolódik? Be van kapcsolva benne a felfedezés, a szokásos `homeassistant` előtaggal? |
+| A fa ott van, de szürke | A program nem fut, vagy nincs kapcsolata. A fa oldala megmondja, melyik |
+| Egy automatizmus nem indít el egy effektet | Pontosan úgy írtad a nevét, ahogy a listában áll, a választott nyelven? Nem villog az effekt, miközben a villogó effektek le vannak tiltva? A `http://CÍM:8765/api/log` naplóban van egy sor, amely így kezdődik: `mqtt:` |
+| A fa a Home Assistantban maradt, pedig itt kikapcsoltad | Akkor éppen nem volt elérhető a bróker. Töröld az eszközt a Home Assistantban |
+
+A **Kikapcsolás** kiveszi a fákat a Home Assistantból. Ha csak a programot állítod le, szürkén ott maradnak, amíg vissza nem tér.

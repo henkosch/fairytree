@@ -1,0 +1,151 @@
+# Home Assistant
+
+[Magyarul](home-assistant.hu.md)
+
+Your tree can appear in Home Assistant by itself, as a light with all its effects. You can switch it there, and use it in automations. The two talk through MQTT, which nearly every Home Assistant has or can get in a few minutes.
+
+**How far this was tried:** against a pretended broker and a pretended Home Assistant, written after the MQTT specification and after the documentation and source code of Home Assistant (versions 2024.12 to 2026.12). Nobody has tried it with a real one yet. If you do, please [tell us how it went](https://github.com/henkosch/magic-fairy-tree/issues/new/choose).
+
+You need Home Assistant 2024.11 or newer.
+
+## Setting it up
+
+**1. The broker.** This is a small program that passes messages on. If your Home Assistant already has the MQTT integration, go on with step 2.
+
+- In Home Assistant open **Settings → Apps** (in older versions **Add-ons**), install **Mosquitto broker**, and start it.
+- Under **Settings → Devices & services**, MQTT now appears as discovered. Add it.
+
+**2. A user for the tree.** Under **Settings → People → Users** add a user, for example `fairytree`, with a password of its own. It needs no administrator rights. If you do not see the users, switch on the advanced mode in your profile. The names `homeassistant` and `addons` are taken by the broker.
+
+Do not use your own user: the program has to keep the password as it is, so whoever can open its data folder can read it.
+
+**3. On the page of the tree** open **Settings → Home Assistant** and fill in:
+
+| Field | What belongs there |
+|---|---|
+| Address of the broker | The address of Home Assistant, such as `homeassistant.local` or `192.0.2.10`. If the name is not found, use the IP address |
+| User name, password | Those of the new user |
+| More settings: port | 1883, or 8883 if the connection is encrypted |
+| More settings: names in Home Assistant | The language in which effects and groups are listed there |
+
+**Connect.** A few seconds later the page says *Connected*, and the tree is in Home Assistant under **Settings → Devices & services → MQTT**. If not, the page says why.
+
+## What you find there
+
+Every tree is a device with these parts:
+
+| Part | What it does |
+|---|---|
+| The light, called like the tree | On and off, brightness, and the effects: those of the program and your own |
+| Group taking turns | Which favourite group takes turns, or *No group* |
+| Next effect | The next one of that group. If none takes turns, nothing happens |
+| Timetable | Switches the timetable on and off. Grey as long as the tree has none |
+| Back to the timetable | After something was chosen by hand |
+| Lights reachable | Whether all strings answer. A string without power does not make the tree disappear: what you choose meanwhile shows when it is back |
+
+- **It is the same as choosing on the page.** For the timetable it counts as chosen by hand: it stays until the next entry starts. What you change on the page shows in Home Assistant, and the other way round.
+- **Effects that flash** are missing from the list as long as flashing effects are switched off, and cannot be started by an automation either.
+- **Two effects of the same name:** the second gets a number, *Snowfall 2*. The effects of the program keep their names.
+- **The brightness** is never below 5%, as on the page.
+- **Renamed and removed** trees, groups and effects are so in Home Assistant after a few seconds. Automations that use an old name have to be changed; Home Assistant does not do that by itself.
+
+## Example automations
+
+In Home Assistant open **Settings → Automations & scenes → Create automation → Create new automation**, choose **Edit in YAML** in the menu at the top right, and paste one of these. The names of your own tree may differ: you find them on the page of the device, by tapping a part and then the gear.
+
+**At dusk on, with the night group:**
+
+```yaml
+alias: The tree at dusk
+triggers:
+  - trigger: sun
+    event: sunset
+actions:
+  - action: light.turn_on
+    target:
+      entity_id: light.christmas_tree
+    data:
+      brightness_pct: 40
+  - action: select.select_option
+    target:
+      entity_id: select.christmas_tree_group_taking_turns
+    data:
+      option: Good night
+```
+
+**At midnight off:**
+
+```yaml
+alias: The tree at midnight
+triggers:
+  - trigger: time
+    at: "00:00:00"
+actions:
+  - action: light.turn_off
+    target:
+      entity_id: light.christmas_tree
+```
+
+**When the door bell rings, a party for 15 seconds, and then back to what was on:**
+
+```yaml
+alias: The tree and the door bell
+mode: single
+triggers:
+  - trigger: state
+    entity_id: binary_sensor.door_bell
+    to: "on"
+actions:
+  - action: scene.create
+    data:
+      scene_id: tree_before_the_bell
+      snapshot_entities:
+        - light.christmas_tree
+        - select.christmas_tree_group_taking_turns
+  - action: light.turn_on
+    target:
+      entity_id: light.christmas_tree
+    data:
+      effect: Ice Disco
+      brightness_pct: 100
+  - delay: 15
+  - action: scene.turn_on
+    target:
+      entity_id: scene.tree_before_the_bell
+```
+
+Home Assistant only knows the name of an effect. If its colours were changed on the page without saving them, it comes back in its own colours: save such a version under a name first.
+
+If the timetable decides what your tree plays, put this in place of the last action. It goes on as the timetable says, also if the time for the next entry has come meanwhile:
+
+```yaml
+  - action: button.press
+    target:
+      entity_id: button.christmas_tree_back_to_the_timetable
+```
+
+It is best to let one of the two decide when the tree is on: either the timetable of the program, or automations.
+
+## Encrypted connection
+
+Needed only if somebody could listen on your network. Switch on **Encrypted connection (TLS)** under **More settings**; the port is then usually 8883, and the broker needs a certificate.
+
+The program only trusts a certificate that is made out to the address you gave and that a known authority vouches for. If you made your own, put the certificate of your authority into the data folder, as a file named `mqtt-ca.pem`, and press **Save** or **Try again**. In Docker:
+
+    docker compose cp mqtt-ca.pem tree:/data/
+
+## Without Home Assistant
+
+Any program that speaks MQTT can control the tree, for example Node-RED, openHAB or a script. The topics are listed in [contracts/mqtt.md](contracts/mqtt.md). A broker is enough; Home Assistant does not have to be there.
+
+## When something is wrong
+
+| What you see | What to do |
+|---|---|
+| The page says why there is no connection | Correct it, then **Try again**. If nothing is wrong on your side, wait: the program keeps trying, at least every two minutes |
+| *Connected*, but the tree is not in Home Assistant | Is the MQTT integration added, and connected to the same broker? Is discovery switched on there, with the usual prefix `homeassistant`? |
+| The tree is there, but grey | The program is not running, or has no connection. The page of the tree says which |
+| An automation starts no effect | Is the name written exactly as in the list, in the language you chose? Does the effect flash while flashing effects are switched off? The log at `http://ADDRESS:8765/api/log` has a line that begins with `mqtt:` |
+| The tree stays in Home Assistant although it was switched off here | Then the broker could not be reached at that moment. Delete the device in Home Assistant |
+
+**Switch off** takes the trees out of Home Assistant again. If you only stop the program, they stay there in grey until it is back.

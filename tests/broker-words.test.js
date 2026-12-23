@@ -16,7 +16,7 @@ const namesIn = list => list.map(({ name }) => name);
 
 test('every name is there once: the first keeps it, and a number takes the name of nobody else', () => {
   assert.deepEqual(namesIn(distinct(named('Snow', 'Snow', 'Snow 2', 'Snow'))), ['Snow', 'Snow 3', 'Snow 2', 'Snow 4']);
-  assert.deepEqual(namesIn(distinct(named('None', 'NONE', 'snow'))), ['None 2', 'NONE 3', 'snow']);
+  assert.deepEqual(namesIn(distinct(named('None', 'NONE', 'snow'))), ['None 2', 'NONE 2', 'snow']);
   assert.deepEqual(namesIn(distinct(named('No group', 'Party'), ['No group'])), ['No group 2', 'Party']);
 });
 

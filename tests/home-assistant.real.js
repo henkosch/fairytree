@@ -157,6 +157,28 @@ test('groups take turns, and "next" is the next one', async () => {
   nobodyComplains();
 });
 
+test('the door bell of the guide: a party, and then back to what was on, in whatever order that comes', async () => {
+  const [bell, party] = ['Ice Disco', 'Good night'];
+  await tree.post('lights', { brightness: 30 });
+  ha.ask(ha.device(), 'group', party);
+  await soon('a group takes turns', () => partOf('group').state === party && light().brightness === 30);
+  for (const isLightFirst of [true, false]) {
+    const { effect } = light(); // that is what "scene.create" notes
+    ha.ask(ha.device(), 'light', { state: 'ON', effect: bell, brightness: 100 });
+    await soon('the party', () => light().effect === bell && light().brightness === 100);
+    const back = [
+      () => ha.ask(ha.device(), 'light', { state: 'ON', effect, brightness: 30 }),
+      () => ha.ask(ha.device(), 'group', party),
+    ];
+    for (const ask of isLightFirst ? back : back.reverse()) ask();
+    await soon('back', () => light().effect === effect && light().brightness === 30);
+    assert.equal(partOf('group').state, party, 'and the group goes on');
+  }
+  ha.ask(ha.device(), 'group', 'No group');
+  await soon('it ends', () => partOf('group').state === 'No group');
+  nobodyComplains();
+});
+
 test('what is changed on the page shows there', async () => {
   await tree.post('show', { id: 'aurora' });
   await soon('the effect', () => light().effect === 'Northern Lights');

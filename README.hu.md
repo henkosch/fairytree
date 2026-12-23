@@ -26,6 +26,7 @@ Nyílt forráskódú program, amely fényeffekteket játszik le karácsonyfára 
 - **Kedvenccsoportok.** Az effektek csoportokba rendezhetők, és egy csoport effektjei maguktól válthatják egymást.
 - **Időzítés.** Napszakonként és naponként más-más csoport vagy effekt mehet, saját fényerővel. Például reggel nyugodt fények, este a kedvencek, éjszaka halvány derengés, hajnalban sötét.
 - **Fényerő és kikapcsolás**, lágy átmenettel.
+- **Home Assistant.** A fa ott is megjelenik magától, lámpaként, az összes effektjével, és automatizmusokban is használható. Eddig csak színlelt Home Assistanttal próbáltuk ki.
 - **Több karácsonyfa.** Egy telepítés több fát is kezel, külön effekttel és időzítéssel. Ugyanaz az effekt az összes fán is futhat, szinkronban.
 - **Villogásszűrő.** A gyorsan villogó effektek jelölést kapnak, és egy kapcsolóval mindenkinél letilthatók. Ez a fényérzékeny epilepszia miatt fontos.
 
@@ -76,6 +77,7 @@ Valódi füzérrel eddig csak Windowson futott a program. Linuxon, Macen és Doc
 | [Telepítés](docs/install.hu.md) | Windows, Linux, Raspberry Pi, Mac, Docker |
 | [A fa felmérése](docs/scanning.hu.md) | Hogyan készüljenek a videók, és mit jelentenek az üzenetek |
 | [Saját effektek](docs/effects.hu.md) | Átszínezés, effektműhely, effektíró, MI |
+| [Home Assistant](docs/home-assistant.hu.md) | Beállítás, példa automatizmusok, MQTT |
 | [Biztonság](docs/security.hu.md) | Jelszó, távoli elérés |
 | [Illesztőprogram írása](docs/drivers.md) | Új füzértípus támogatása (angolul) |
 | [Felépítés](docs/architecture.md) | A kód szerkezete (angolul) |

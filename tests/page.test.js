@@ -80,7 +80,7 @@ test('the cards begin with the showcase, and the flat versions come last', () =>
 test('every place and tool loads, and has its texts', async () => {
   globalThis.matchMedia = () => ({ matches: false, addEventListener() {} });
   const everything = Object.fromEntries(
-    ['tree', 'setup', 'scan', 'timetable', 'clips'].map(ability => [ability, true]),
+    ['tree', 'setup', 'scan', 'timetable', 'clips', 'broker'].map(ability => [ability, true]),
   );
   const ids = can => [...panels.places(can), ...panels.tools(can)].map(p => p.id);
   // The timetable has the groups in it; without one they are a place of their own.

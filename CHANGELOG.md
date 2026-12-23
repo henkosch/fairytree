@@ -2,6 +2,10 @@
 
 What is new for those who use it. The newest version is on top.
 
+## Unreleased
+
+- Home Assistant: every tree appears there by itself as a light with its effects, with its groups and its timetable, by way of an MQTT broker. Other programs can use the same topics. It is off until you switch it on under **Settings → Home Assistant**. Tried with a pretended broker and by the documentation, not with a real Home Assistant yet: [how to set it up](docs/home-assistant.md).
+
 ## 1.0.0 (22 December 2026)
 
 The first version for everybody.

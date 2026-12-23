@@ -15,6 +15,7 @@ const TOOLS = [
   { id: 'scan', of: 'settings', needs: 'scan' },
   { id: 'look', of: 'settings', needs: 'setup', texts: ['look', 'tree'] },
   { id: 'flashing', of: 'settings' },
+  { id: 'homeassistant', of: 'settings', needs: 'broker', texts: ['homeassistant', 'setup'] },
   { id: 'lab', of: 'mine' },
   { id: 'code', of: 'mine', texts: ['code', 'lab'] },
 ];

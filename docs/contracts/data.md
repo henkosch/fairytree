@@ -11,6 +11,8 @@
 | `profiles.json`, `recipes.json` | own profiles and recipes |
 | `timetable.json` | `{ on, slots }`, and what survives a restart in the middle of a slot: which one was put on last (`begun`), and whether somebody chose by hand since then (`hand`, `before`) or set the brightness (`bright`), whether the slot waits for a measurement (`missing`), and `seen`: the latest time that was right |
 | `settings.json` | `brightness`, `flashing` (false: never), `password` (its hash), and `names`: the tree's own names behind a reverse proxy (`TREE_NAMES` adds more) |
+| `mqtt.json` | the connection to Home Assistant: `{ on, address, port, tls, name, password, language }`, the password as it is; `home`, its own name at the broker; and `told`, the trees the broker knows of. Only the program's own user can read it (not on Windows, which has rules of its own) |
+| `mqtt-ca.pem` | put there by the owner: who vouches for the broker's certificate |
 | `look.json` | how the tree looks in the picture: `{ fir, baubles, table, height, width }`, only what somebody said |
 | `show.json` | what the tree shows: `{ id, params, since }`, and `last`: what was on before the lights went off |
 | `flashing.json` | which effects flash on this tree: `{ tree, version, done, flashing }`, `tree` being a hash of the layout and `version` that of the program |
