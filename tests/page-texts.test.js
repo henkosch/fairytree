@@ -9,6 +9,9 @@ import { LANGUAGES, has, t } from '../web/app/i18n.js';
 import * as i18n from '../web/app/i18n.js';
 import { named } from '../web/app/tuning.js';
 import { ALL, EXAMPLES, HELPERS, LESSONS, MATH, NAMES, WORDS, needOf } from '../web/app/panels/code/lists.js';
+import { PHRASES, keyOf } from '../web/app/panels/code/phrases.js';
+import { KNOWN } from '../web/app/panels/code/problems.js';
+import { TABS } from '../web/app/panels/code/tabs.js';
 import { colours, numbers } from '../web/shared/settings.js';
 
 const WEB = path.join(import.meta.dirname, '..', 'web');
@@ -77,7 +80,6 @@ test('the effect editor has its texts, and none is left over', async () => {
   const names = list => Object.keys(list).sort();
   const said = list => [...new Set(list)].sort();
   const source = name => fs.readFileSync(path.join(WEB, 'app', 'panels', name), 'utf8');
-  const panel = source('code.js');
   assert.deepEqual(
     names(code.lessons),
     Array.from({ length: LESSONS }, (_, k) => String(k + 1)),
@@ -87,33 +89,24 @@ test('the effect editor has its texts, and none is left over', async () => {
   assert.deepEqual(
     names(code.helps),
     said(
-      [...source('code/tasks.js').matchAll(/say\('(\w+)'/g), ...panel.matchAll(/hint = .*?key: '(\w+)'/g)].map(
-        m => m[1],
-      ),
+      [
+        ...source('code/tasks.js').matchAll(/say\('(\w+)'/g),
+        ...source('code/tutorial.js').matchAll(/key: '(\w+)'/g),
+      ].map(m => m[1]),
     ),
   );
   assert.deepEqual(
     names(code.needs),
     said([...NAMES.flatMap(name => (ALL[name].args ?? []).map(arg => needOf(name, arg))), 'answer', 'return']),
   );
-  assert.deepEqual(names(code.tabs), said(/const TABS = \[(.*)\]/.exec(panel)[1].match(/\w+/g)));
+  assert.deepEqual(names(code.tabs), said(TABS));
   assert.deepEqual(names(code.checks), said([...source('code/checks.js').matchAll(/add\('(\w+)'/g)].map(m => m[1])));
   const wrong = [
-    ...source('code/problems.js').matchAll(/^  \['(\w+)'|code\.wrong\.(\w+)'/gm),
-    ...panel.matchAll(/(code)\.wrong\.(\w+)'/g),
-  ].map(m => m[2] ?? m[1]);
+    ...KNOWN.map(([kind]) => kind),
+    ...[...source('code/problems.js').matchAll(/code\.wrong\.(\w+)'/g)].map(m => m[1]),
+  ];
   assert.deepEqual(names(code.wrong), said(wrong));
-  const phrases = /const phrases = Object.fromEntries\(\[(.*?)\]\.map/
-    .exec(panel)[1]
-    .match(/'[^']+'/g)
-    .map(s =>
-      s
-        .slice(1, -1)
-        .replace(/ \$|\$ /g, '')
-        .replace(/\W/g, '_')
-        .toLowerCase(),
-    );
-  assert.deepEqual(names(code.editor), said(phrases));
+  assert.deepEqual(names(code.editor), said(PHRASES.map(keyOf)));
 });
 
 test('every helper, argument and word has its meaning, and none is left over', async () => {

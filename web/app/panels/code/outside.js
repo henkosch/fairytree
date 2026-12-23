@@ -1,0 +1,22 @@
+/* What is written goes out of the page: as a file, or as an address. */
+import { saveFile } from '../../files.js';
+import { packCode } from './links.js';
+import { fileName } from './works.js';
+
+export function openOutside({ writing, said, page }) {
+  /** Its address, or null if it is too long for one. */
+  async function link() {
+    const word = await packCode(writing.now.text).catch(() => null);
+    if (word) return page.linkWith(`code=${word}`);
+    said.tell('code.link_long');
+    return null;
+  }
+  return {
+    link,
+    save: () => saveFile(fileName(writing.now.name), writing.now.text, 'text/javascript'),
+    async share() {
+      const url = await link();
+      if (url) page.share(url, writing.now.name);
+    },
+  };
+}
