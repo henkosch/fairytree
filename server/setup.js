@@ -36,11 +36,11 @@ function tidyWound(wound) {
  * strings()              the strings set up so far, as in strings.json
  * layout()               the stored layout, or null
  * tree()                 the supervisor
- * apply(strings, layout, free) saves both and puts them on the tree, once `free` resolved
  * elsewhere(string)      the other tree of this home that has it: { id, blink() }, or nothing
- * take(strings)          takes these from the other trees; resolves when their players let go
+ * hang(strings, layout)  puts them on this tree and takes them off the others: all of it, or an error and nothing
+ *                        has changed. Resolves when they play here
  */
-export async function openSetup({ strings, layout, tree, apply, elsewhere = () => undefined, take = () => undefined }) {
+export async function openSetup({ strings, layout, tree, elsewhere, hang }) {
   const drivers = await findDrivers(log), driverOf = config => drivers.find(d => d.id === config?.driver);
 
   // Two people may be at it at the same time. Whoever saves says which state
@@ -142,13 +142,13 @@ export async function openSetup({ strings, layout, tree, apply, elsewhere = () =
     if (revision !== present().revision) throw new Refused(409, 'changed meanwhile', { now: present() });
     // Measuring takes ten minutes: it is only thrown away for somebody who says so.
     if (wound && wanted.length && isMeasured() && anew !== true) throw new Refused(409, 'measured', { now: present() });
-    saves++;
     // The layout is only made anew if somebody says how it is wound. Otherwise
     // every string takes its points along, wherever it is in the order now.
     const how = wound && tidyWound(wound), old = layout();
-    // Taken away there before it is put here: never on two trees.
-    const free = take(wanted);
-    await apply(wanted, how && wanted.length ? { ...naturalTree({ leds, ...how, smooth: how.regular }), wound: how, guessed: true } : old && carryOver(old, strings(), wanted), free);
+    const next = how && wanted.length ? { ...naturalTree({ leds, ...how, smooth: how.regular }), wound: how, guessed: true } : old && carryOver(old, strings(), wanted);
+    const playing = hang(wanted, next);
+    saves++;
+    await playing;
     log(`set up: ${wanted.length} strings, ${leds.join(' + ') || 0} LEDs`);
     return present();
   }

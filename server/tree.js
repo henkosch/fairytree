@@ -37,7 +37,8 @@ import { openShow } from './show.js';
  *   mistake(...), stuck(...)   what the players say about own effects (keeper.js)
  *   onMarks(ids), onNewTree()  see openMarks
  *   onStrings()                something about the strings has changed
- *   elsewhere(string), take(strings)     see openSetup
+ *   elsewhere(string)          the other tree that has it, see openSetup
+ *   planTakingOff(strings)     the plans of the other trees that have some of these (decoration.js)
  *
  * @typedef {ReturnType<typeof openTree>} Tree
  */
@@ -63,13 +64,17 @@ export function openTree(id, { store, strings, lightsFile, book, measuring, labe
     layout: () => store.read('layout'),
     tree: () => players,
     elsewhere: home.elsewhere,
-    take: home.take,
-    async apply(next, layout, free) {
-      decoration.hang(next, layout);
-      await free;
-      await players.configure(strings.all());
-    },
+    hang,
   });
+  /** Puts strings on this tree, with this layout, and takes them off the others: all of it, or an error and
+   * nothing has changed. Resolves when they play here. */
+  function hang(next, layout) {
+    const plans = [...home.planTakingOff(next), decoration.plan(next, layout)];
+    store.writeAll(plans.flatMap(plan => plan.changes));
+    // The players there let go of them before ours begins.
+    const free = Promise.all(plans.map(plan => plan.use()));
+    return free.then(() => players.configure(strings.all()));
+  }
 
   function onStrings(before, now) {
     live.end('setup');
@@ -142,8 +147,18 @@ export function openTree(id, { store, strings, lightsFile, book, measuring, labe
       decoration.become(sample);
       await players?.configure(strings.all());
     },
-    /** These hang on another tree from now on. Resolves when nobody here plays on them any more. */
-    release: taken => (decoration.takeOff(taken) ? players?.configure(strings.all()) : undefined),
+    /** The plan to take these off, null if none of them hangs here (decoration.js). Its use() resolves when
+     * nobody here plays on them any more. */
+    planWithout(taken) {
+      const plan = decoration.planWithout(taken);
+      return plan && {
+        changes: plan.changes,
+        use() {
+          plan.use();
+          return players?.configure(strings.all());
+        },
+      };
+    },
     /** Lets a string blink. */
     blink: i => players?.blink(i),
     /** What the page asks of the scan and of the setup: request -> handler (http.js).

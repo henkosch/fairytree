@@ -1,5 +1,10 @@
 /* What hangs on one tree and how it looks: its strings, where their LEDs are, and
  * what the picture of it is like. Files first, then everybody who has to know.
+ *
+ * Strings and their layout belong together, also those of two trees when a string
+ * moves from one to the other. So other strings are a plan at first: { changes,
+ * use }. Whoever has all the plans writes their changes together (writeAll in
+ * store.js), and calls use() of each when that worked.
  */
 import { createHash } from 'node:crypto';
 import { tidyLook } from '../web/trees/look.js';
@@ -24,16 +29,27 @@ export function openDecoration({ store, strings, onStrings, onLayout }) {
     drawn = hashOf(layout);
     onLayout(layout);
   }
-  /** Other strings, with their layout or with the one there is. */
-  function hang(next, itsLayout) {
-    const before = strings.own(), kept = store.read('layout');
-    store.write('strings', next);
-    if (itsLayout) store.write('layout', itsLayout);
+  /** The layout to go back to. Its strings are those of now. Null if there is none. */
+  function layoutBefore(next) {
+    const kept = store.read('layout');
     // Wound anew by mistake? The scan panel can still go back to what was measured.
-    if (itsLayout?.guessed && kept && !kept.guessed) store.write('layout_before', kept);
-    strings.use(next);
-    onStrings(before, next);
-    lookAgain();
+    if (next?.guessed && kept && !kept.guessed) return kept;
+    return store.has('layout_before') ? store.read('layout_before') : null;
+  }
+  /** Other strings, with their layout or with the one there is. */
+  function plan(next, itsLayout) {
+    const own = strings.own(), before = layoutBefore(itsLayout);
+    const changes = [store.change('strings', next)];
+    if (itsLayout) changes.push(store.change('layout', itsLayout));
+    if (before) changes.push(store.change('layout_before', carryOver(before, own, next)));
+    return {
+      changes,
+      use() {
+        strings.use(next);
+        onStrings(own, next);
+        lookAgain();
+      },
+    };
   }
 
   return {
@@ -46,14 +62,13 @@ export function openDecoration({ store, strings, onStrings, onLayout }) {
       return !!kept && !kept.guessed;
     },
     lookAgain,
-    hang,
-    /** Takes these strings off. False if none of them hangs here. */
-    takeOff(taken) {
+    plan,
+    /** The plan to take these strings off, null if none of them hangs here. */
+    planWithout(taken) {
       const own = strings.own(), left = own.filter(string => !taken.some(other => sameLights(string, other)));
-      if (left.length === own.length) return false;
+      if (left.length === own.length) return null;
       const kept = store.read('layout');
-      hang(left, kept && carryOver(kept, own, left));
-      return true;
+      return plan(left, kept && carryOver(kept, own, left));
     },
     /** Changes how it looks in everybody's picture. False if what is given makes no sense. */
     setLook(changes) {
@@ -68,8 +83,7 @@ export function openDecoration({ store, strings, onStrings, onLayout }) {
     /** It begins as a copy of a sample ({ look, layout }, see copyOf in web/shared/screen.js),
      * whose LEDs it has until there are real ones. */
     become(sample) {
-      store.write('look', sample.look);
-      store.write('layout', sample.layout);
+      store.writeAll([store.change('look', sample.look), store.change('layout', sample.layout)]);
       look = tidyLook(sample.look);
       strings.use([]);
       lookAgain();

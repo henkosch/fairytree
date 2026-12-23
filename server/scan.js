@@ -20,7 +20,7 @@ import naturalTree from '../web/trees/natural.js';
 import { PIECE } from './guard.js';
 import { Refused, takesBytes } from './http.js';
 import { log } from '../common/log.js';
-import { carryOver, sameLights } from './places.js';
+import { sameLights } from './places.js';
 import { FIRST } from './show.js';
 
 const MOST_VIDEOS = 12;
@@ -148,8 +148,7 @@ export function openScan(store, { show, find, ledsNow, setLayout }) {
    * whether it was said here or when setting up the lights: the last word counts. */
   const direction = () => inUse()?.wound?.clockwise ?? lastTold;
   function use(layout) {
-    store.write('layout_before', inUse());
-    store.write('layout', layout);
+    store.writeAll([store.change('layout_before', inUse()), store.change('layout', layout)]);
     setLayout(layout);
   }
   /** A measured layout. What the owner said about the winding stays with it, but
@@ -347,10 +346,8 @@ export function openScan(store, { show, find, ledsNow, setLayout }) {
 
   waiting.add(work); setImmediate(work);
   return {
-    /** The strings are others now, or in another order. The layout to go back to
-     * takes its points along; the videos count the strings as they were. */
+    /** The strings are others now, or in another order. The videos count them as they were. */
     reordered(before, after) {
-      if (store.has('layout_before')) { const old = store.read('layout_before'); if (old) store.write('layout_before', carryOver(old, before, after)); }
       if (after.length === before.length && after.every((s, i) => sameLights(s, before[i]))) return;
       map = null; lastTold = undefined;
       if (!videos.length) return;

@@ -76,7 +76,7 @@ export async function openHome(store, { version, players }) {
     onNewTree: own.forgetMeasured,
     onStrings: keepPrivate,
     elsewhere: string => whoHas(string, id),
-    take: strings => takeAway(strings, id),
+    planTakingOff: strings => planTakingOff(strings, id),
   });
 
   /** The other tree that has these lights: { id, blink() }, or nothing. Simulated ones are nobody's. */
@@ -88,10 +88,10 @@ export async function openHome(store, { version, players }) {
     }
     return undefined;
   }
-  /** Takes strings off all other trees. Resolves when their players have let go. */
-  function takeAway(strings, exceptOn) {
+  /** The plans to take strings off the other trees, of those that have any. */
+  function planTakingOff(strings, exceptOn) {
     const real = strings.filter(string => string.address || string.id);
-    return Promise.all(trees.filter(other => other.id !== exceptOn).map(tree => tree.release(real)));
+    return trees.filter(other => other.id !== exceptOn).map(tree => tree.planWithout(real)).filter(Boolean);
   }
 
   /** Opens a tree, all in one go. One that fails is left out, and the others never notice. */
@@ -106,7 +106,9 @@ export async function openHome(store, { version, players }) {
       if (doubles.length) {
         const which = doubles.length === 1 ? 'one of its strings is' : `${doubles.length} of its strings are`;
         log(`tree ${id}: ${which} on another tree too, and taken off this one`);
-        tree.release(doubles);
+        const plan = tree.planWithout(doubles);
+        its.store.writeAll(plan.changes);
+        plan.use();
       }
       trees.push(tree);
       return tree;
