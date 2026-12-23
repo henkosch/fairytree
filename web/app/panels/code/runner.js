@@ -7,6 +7,7 @@ import { streamOf } from '../../sandbox/stream.js';
 import { findLoop, treeOf, tryOut } from './trial.js';
 import { doubtAbout, explain, troubleOf } from './problems.js';
 import { starting, wentWell } from '../../own/works.js';
+import { countingLoops } from './loops.js';
 
 const TYPING_MS = 500; // it runs when nobody has typed for so long
 const TRYING_MS = 700; // after so long the page says that it is trying: an endless loop takes a while to be known
@@ -19,12 +20,10 @@ function dark(leds) {
   return { id: 'code', defaults: {}, colors };
 }
 
-/** `writing` is the text (writing.js), `real` the switch for the real tree (on-tree.js), `guest` what borrows
- * the screen, and `modules` are { source, meaning }. It calls tell('plays') when another version is on the
- * screen, tell('stopped') when nothing of it is, and report(trouble, said) when there is something to say:
- * `trouble` as in problems.js, or null. */
-export function openRunner({ view, page, writing, real, guest, modules, tell, report }) {
-  const tools = { ...modules, t, has };
+/** `writing` is the text (writing.js), `treeSwitch` that for the real tree (on-tree.js), `guest` what borrows the
+ * screen. It calls changed('plays') when another version is on the screen, changed('stopped') when nothing of it
+ * is, and showTrouble(trouble, text) when there is something to say: `trouble` as in problems.js, or null. */
+export function openRunner({ view, page, writing, treeSwitch, guest, changed, showTrouble }) {
   let tree = null; // what it is tried on (trial.js)
   let live = null; // what is on the screen: { text, box, stream, made, tuned }
   let trying = null; // the box of a newer version that has to show first what it can do
@@ -52,7 +51,7 @@ export function openRunner({ view, page, writing, real, guest, modules, tell, re
     const box = (trying = tree.boxFor(text));
     starting(writing.now.key);
     // What was wrong before is not true any more, and somebody waits.
-    const patience = setTimeout(() => report(null, t('code.trying')), TRYING_MS);
+    const patience = setTimeout(() => showTrouble(null, t('code.trying')), TRYING_MS);
     const { made, problem, at: failedAt } = await tryOut(box, at, { mayFlash });
     clearTimeout(patience);
     if (thisTurn !== turn) return box.close();
@@ -73,18 +72,18 @@ export function openRunner({ view, page, writing, real, guest, modules, tell, re
     hasBadEnd = false;
     page.screen.borrow(guest);
     view.play(stream.effect, {}, { at: at / FPS, blend: BLEND_S });
-    real.play(text, {});
+    treeSwitch.play(text, {});
     before?.box.close();
-    const doubt = doubtAbout(text, tools);
-    report(doubt, doubt?.said ?? '');
-    tell('plays');
+    const doubt = doubtAbout(text, t);
+    showTrouble(doubt, doubt?.said ?? '');
+    changed('plays');
   }
   async function fail(problem, text, at) {
     if (problem.reason === 'closed') return;
     let known = problem;
     if (problem.reason === 'endless') {
-      if (isWritten(text)) report(null, explain(problem, t, has));
-      const found = await findLoop(modules.source.countingLoops(text), at, tree);
+      if (isWritten(text)) showTrouble(null, explain(problem, t, has));
+      const found = await findLoop(countingLoops(text), at, tree);
       // With every loop counted it came to an end: then it was only slow, and may try again.
       if (found?.ends && isOpen() && isWritten(text) && slowly < MOST_SLOW) {
         slowly++;
@@ -96,9 +95,9 @@ export function openRunner({ view, page, writing, real, guest, modules, tell, re
     // What is on the screen may not go on when nothing may flash from now on.
     if (known.flashing && live?.text === text && page.screen.isLentTo(guest)) stop();
     hasBadEnd = (known.reason === 'endless' && !known.loop) || !!known.library;
-    const trouble = troubleOf(known, text, tools);
-    report(trouble, trouble.said);
-    if (!live) real.waits();
+    const trouble = troubleOf(known, text, t, has);
+    showTrouble(trouble, trouble.said);
+    if (!live) treeSwitch.waits();
   }
   function closeBoxes() {
     turn++;
@@ -112,7 +111,7 @@ export function openRunner({ view, page, writing, real, guest, modules, tell, re
     closeBoxes();
     view.play(dark(tree.leds), {}, { at: 0, blend: BLEND_S });
     page.screen.borrow(guest);
-    tell('stopped');
+    changed('stopped');
   }
   const isOpen = () => tree !== null;
   /** What was on the screen before goes on, even if the text has a mistake by now. */
@@ -170,13 +169,13 @@ export function openRunner({ view, page, writing, real, guest, modules, tell, re
       run();
     },
     /** The text says the same in other words now: another name, or the settings that were tuned. */
-    isNow(text) {
+    countAsSame(text) {
       live.text = lastGood = text;
     },
     tune(tuned) {
       live.tuned = tuned;
       live.stream.tune(tuned);
-      real.tune(tuned);
+      treeSwitch.tune(tuned);
     },
     /** Another tree in the picture: the same goes on there, from the same moment. */
     moveTo(layout) {

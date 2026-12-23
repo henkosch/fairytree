@@ -4,23 +4,24 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { changed, readWeb } from '../help/editor.js';
 import { drawingOf, effectOf } from '../help/own-text.js';
-import { afterReturn, misfits } from '../../web/app/panels/code/meaning.js';
+import { afterReturn, misfits, unsteady } from '../../web/app/panels/code/fitting.js';
+import { countingLoops } from '../../web/app/panels/code/loops.js';
 import {
-  countingLoops,
-  fileOf,
   foreignImport,
   importing,
   importsEnd,
   settingsInto,
-  standingAlone,
   titleIn,
   titleInto,
-  unsteady,
 } from '../../web/app/panels/code/source.js';
+import { fileOf, standingAlone } from '../../web/app/panels/code/standing-alone.js';
+import { loadParser } from '../../web/app/panels/code/syntax.js';
 import { useTree } from '../../web/effects/draw.js';
 import * as helpers from '../../web/effects/helpers.js';
 import { EFFECTS } from '../../web/effects/index.js';
 import livingRoom from '../../web/trees/living_room.js';
+
+await loadParser();
 
 test('each of our effects opens as a file that stands alone and draws the same', { timeout: 60000 }, async () => {
   useTree(livingRoom);

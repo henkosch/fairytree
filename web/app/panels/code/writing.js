@@ -14,11 +14,11 @@ import { announcer } from '../../data/announcer.js';
 import { touch } from '../../own/drafts.js';
 import { current as language } from '../../ui/i18n.js';
 import { keepWork, newKey } from '../../own/works.js';
+import { titleIn } from './source.js';
 
 const KEEPING_MS = 400;
 
-/** `source` is the module that reads a program's text (source.js), which is loaded with the editor. */
-export function openWriting(source) {
+export function openWriting() {
   let work = null;
   let waiting = 0;
   const listeners = announcer();
@@ -42,7 +42,7 @@ export function openWriting(source) {
   function open(next) {
     keepNow();
     work = next;
-    work.name = source.titleIn(work.text, language()) ?? work.name;
+    work.name = titleIn(work.text, language()) ?? work.name;
   }
   return {
     get now() {
@@ -57,7 +57,7 @@ export function openWriting(source) {
     /** The person changed the text. */
     type(text) {
       work.text = text;
-      const title = source.titleIn(text, language());
+      const title = titleIn(text, language());
       if (title && title !== work.name) {
         work.name = title;
         listeners.tell('named');

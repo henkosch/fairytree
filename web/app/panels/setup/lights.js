@@ -17,8 +17,8 @@ const countOf = ({ leds }) => (leds ? t('setup.leds_n', { n: leds }) : null);
 const helpOf = ({ help = {} }) => help[document.documentElement.lang] ?? help.en ?? Object.values(help)[0] ?? [];
 const details = (key, ...children) => el('details', {}, el('summary', {}, t(key)), ...children);
 
-/** `requests` is connection.setup. `panel` is the setup: { answers(), draw(), changed(), preview(), complain(text,
- * at), troubleAt(i), isOpen(), trees() }. */
+/** `requests` is connection.setup. `panel` is the setup:
+ * { answers(), draw(), changed(), preview(), complain(text, at), troubleAt(i), isOpen(), trees() }. */
 export function openLights({ requests, drivers, panel }) {
   let found = null; // what the last search has found, or null
   let isSearching = false;

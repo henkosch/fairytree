@@ -42,6 +42,7 @@ export async function load(id, need) {
 }
 /** The text of a program (panels/code) under another title. What reads programs is large: it is loaded only now. */
 export async function retitled(text, title) {
-  const { titled } = await import('./code/source.js');
+  const [{ titled }, { loadParser }] = await Promise.all([import('./code/source.js'), import('./code/syntax.js')]);
+  await loadParser();
   return titled(text, title, document.documentElement.lang);
 }

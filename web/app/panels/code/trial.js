@@ -29,7 +29,7 @@ export async function tryOut(box, now, { mayFlash }) {
     return { problem: e.problem ?? { message: e.message }, at };
   }
 }
-/** The same program once more, with every loop counted (source.js): the one that never ends says its line. Resolves
+/** The same program once more, with every loop counted (loops.js): the one that never ends says its line. Resolves
  * to that problem, to { ends: true } if there is none, or to null if something else went wrong. */
 export async function findLoop(countingText, at, tree) {
   const box = tree.boxFor(countingText, PATIENCE);

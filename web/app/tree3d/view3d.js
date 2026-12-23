@@ -185,8 +185,8 @@ export function createView(box) {
 
   return {
     play,
-    /** Another tree: { strings: [{ points: [[x, y, z], ...] }, ...] }, and how it looks: any of { kind, baubles,
-     * high, base }, see USUAL. What plays goes on: on the one before until the new one has grown. With
+    /** Another tree: { strings: [{ points: [[x, y, z], ...] }, ...] }, and how it looks: any of
+     * { kind, baubles, high, base }, see USUAL. What plays goes on: on the one before until the new one has grown. With
      * `atOnce`, for a slider, the new lights hang in the fir before until then. */
     setLayout,
     /** Resolves when the fir has grown. */

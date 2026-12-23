@@ -5,9 +5,9 @@ import test from 'node:test';
 
 globalThis.localStorage = { getItem: () => null, setItem() {} };
 const { need, t, has } = await import('../web/app/ui/i18n.js');
-const meaning = await import('../web/app/panels/code/meaning.js');
 const { doubtAbout, troubleOf } = await import('../web/app/panels/code/problems.js');
-const source = await import('../web/app/panels/code/source.js');
+const { loadParser } = await import('../web/app/panels/code/syntax.js');
+await loadParser();
 const { openHistory } = await import('../web/app/panels/lab/history.js');
 const { read } = await import('../web/app/panels/lab/files.js');
 const { addLights, answersFrom, hasLights, ledsOf, toSave } = await import('../web/app/panels/setup/answers.js');
@@ -143,19 +143,18 @@ test('lights that are added get a free name, and what only the setup knows stays
 });
 
 // --------------------------------------------------------------- the effect editor
-const tools = { source, meaning, t, has };
 const program = line =>
   `import { glow } from 'magic-fairy-tree';\nexport default { colors: (time, settings) => ${line} };`;
 
 test('what is wrong is said with its line, and what can be done about it', () => {
-  const unknown = troubleOf({ message: 'blank is not defined', line: 2 }, program('blank(settings, [0, 0, 0])'), tools);
+  const unknown = troubleOf({ message: 'blank is not defined', line: 2 }, program('blank(settings, [0, 0, 0])'), t, has);
   assert.deepEqual([unknown.line, unknown.fix], [2, 'blank']);
   const foreign = "import x from './beside.js';\nexport default { colors: () => [] };";
-  assert.deepEqual(troubleOf({ message: 'Failed to fetch' }, foreign, tools).line, 1);
-  assert.equal(troubleOf({ flashing: true }, program('[]'), tools).said, t('code.flashes'));
+  assert.deepEqual(troubleOf({ message: 'Failed to fetch' }, foreign, t, has).line, 1);
+  assert.equal(troubleOf({ flashing: true }, program('[]'), t, has).said, t('code.flashes'));
 });
 
 test('a program that runs may still be told of something that no tree could show', () => {
-  assert.equal(doubtAbout(program('[]'), tools), null);
-  assert.match(doubtAbout(program('[Math.random()]'), tools).said, /Math\.random/);
+  assert.equal(doubtAbout(program('[]'), t), null);
+  assert.match(doubtAbout(program('[Math.random()]'), t).said, /Math\.random/);
 });

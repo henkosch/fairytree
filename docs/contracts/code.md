@@ -10,7 +10,7 @@ The effect editor (`web/app/panels/code/code.js`) runs code that somebody typed,
 - Without that wall the file does nothing: any website could open it in a frame of its own, and code would run as ours. It asks for its own origin first (`null`).
 - In the frame a worker imports the code as a module. `'magic-fairy-tree'` is the same `helpers.js` as everywhere, read by the page and handed in (`web/shared/library.js`). What answers for the code in there is `web/shared/inside.js`, the same as on the server. Before the code comes, everything but the language itself is taken away from the worker.
 - The page asks, the box answers, one answer to each question: `ready` resolves to what the code exports, `frames(from, count, params)` to `{ frames, ms }`, all LEDs of `count` pictures as bytes. The frame lets nothing else through, and `web/shared/answers.js` checks everything again. An answer nobody asked for ends the box.
-- No answer for 2.5 seconds means an endless loop. Time in which the page is out of sight does not count, and little of that in which it is busy; and first the frame is asked how long an idle worker takes, for on a slow device the code may only wait its turn, and gets the same time once more. Then the frame is removed, and with it the worker. Then the code runs once more with every loop counted (`countingLoops` in `panels/code/source.js`), to find the line; if it comes to an end now, it was only slow and is tried again.
+- No answer for 2.5 seconds means an endless loop. Time in which the page is out of sight does not count, and little of that in which it is busy; and first the frame is asked how long an idle worker takes, for on a slow device the code may only wait its turn, and gets the same time once more. Then the frame is removed, and with it the worker. Then the code runs once more with every loop counted (`countingLoops` in `panels/code/loops.js`), to find the line; if it comes to an end now, it was only slow and is tried again.
 - What leaves the box for the real tree are pictures, never the code: see [below](#trying-code-on-the-real-tree).
 - Effects from `data/effects/` run in the same box in every page that shows them: `web/app/data/own-shows.js` makes shows of the server's list, and `fenced.js` an effect that opens its box when somebody wants a picture. The files they share (`_name.js`) are handed in `beside` them.
 - `stream.js` makes an effect for `view.play` of a box, `recording.js` some seconds for measuring. Whether something flashes is measured on the pictures, never asked.
@@ -19,14 +19,18 @@ The effect editor (`web/app/panels/code/code.js`) runs code that somebody typed,
 
 ## Effect editor: what it is put together from
 
-`web/app/panels/code/code.js` shows what is there at once and says what to begin with. As soon as everything is loaded `desk.js` puts the parts together.
+`web/app/panels/code/code.js` shows what is there at once and says what to begin with. As soon as everything is loaded `editor.js` puts the parts together.
 
 | Part, in `web/app/panels/code/` | What it does |
 |---|---|
 | `writing.js` | what is being written; `web/app/own/works.js` keeps it in this browser. Only a `trusted` program may run by itself |
 | `runner.js`, `trial.js` | runs it: a new version has to show what it can do before it takes the place of the one on the screen |
-| `problems.js`, `source.js`, `meaning.js` | what is wrong with a text, and what stands where in it. They know no page |
-| `bar.js`, `said.js`, `word-help.js`, `editor.js` | the name and the buttons, what is said, the word at the cursor, the text field |
+| `syntax.js` | a program as a tree, from the parser of the code editor (`web/vendor/codemirror`), which is large: `loadParser()` fetches it when the editor is opened, and nothing below works before |
+| `meaning.js`, `source.js` | what stands where in a program; its imports, settings and title, and how to change them |
+| `fitting.js`, `loops.js`, `problems.js` | what cannot be right in it, which loop never ends, and all that is wrong in plain words |
+| `comments.js`, `standing-alone.js`, `new-lines.js` | our lessons in the language of the page, one of our effects as a program, what is new in a step |
+| `bar.js`, `said.js`, `word-help.js` | the name and the buttons, what is said, the word at the cursor |
+| `text-field.js`, `text-field-look.js`, `swatches.js` | the text field, and the colours in it |
 | `tabs.js`, `tabs/` | the pages beside the text, a file for each |
 | `tutorial.js`, `tasks.js` | the steps, and whether a task is solved |
 | `ways.js`, `outside.js` | how something gets into the editor, and out of it |

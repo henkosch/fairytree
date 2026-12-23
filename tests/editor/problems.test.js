@@ -2,13 +2,14 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { check } from '../../web/app/panels/code/checks.js';
-import * as meaning from '../../web/app/panels/code/meaning.js';
+import { numberedPlaces } from '../../web/app/panels/code/fitting.js';
 import { explain, isUnknown, missingHelper, troubleOf } from '../../web/app/panels/code/problems.js';
-import * as source from '../../web/app/panels/code/source.js';
+import { loadParser } from '../../web/app/panels/code/syntax.js';
 import { checkFrame } from '../../web/shared/frame-check.js';
 import { MISTAKES } from './browser-mistakes.js';
 import { englishText, hasText } from './english.js';
 
+await loadParser();
 /** What effects could import when the first ones were written in the page's editor. */
 const HELPERS_BEFORE = [
   ...['TAU', 'mod', 'clamp', 'smooth', 'rgb', 'lerp3', 'ramp', 'turnBy', 'dist3', 'dot3', 'tilted'],
@@ -66,7 +67,7 @@ test('a place that is read by numbers is told by its names, and where that stand
       '} };',
     ].join('\n');
   const problem = { reason: 'number_missing', values: {}, message: '' };
-  const troubleIn = line => troubleOf(problem, program(line), { source, meaning, t: englishText, has: hasText });
+  const troubleIn = line => troubleOf(problem, program(line), englishText, hasText);
   const first = troubleIn('    return paintBy(settings, (height, angle, place) => [9 * place[4], 0, 0]);');
   assert.equal(first.said, englishText('code.wrong.numbered', { was: 'place[4]', now: 'place.z' }));
   assert.equal(first.line, 4);
@@ -75,7 +76,7 @@ test('a place that is read by numbers is told by its names, and where that stand
   assert.equal(taken.said, englishText('code.wrong.numbered', { was: '[h, a, x, y, z]', now: names }));
   // A list of something else is read by numbers for good.
   const colours = '    return placesOf(settings).map(() => settings.colours.map(colour => colour[2]));';
-  assert.deepEqual(meaning.numberedPlaces(program(colours)), []);
+  assert.deepEqual(numberedPlaces(program(colours)), []);
 });
 
 test('a helper that only has to be imported is known', () => {

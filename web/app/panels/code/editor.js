@@ -19,39 +19,39 @@ import { openWays } from './ways.js';
 import { openWordHelp } from './word-help.js';
 import { endedBadly, isHomeless } from '../../own/works.js';
 import { openWriting } from './writing.js';
+import { translated } from './comments.js';
+import { importing, importsEnd, titleInto } from './source.js';
 
-/** `frame` has the parts that are there already: { bar, said, tabs, real, help, host, isNarrow(), covered(), show()
- * }. `loaded` is what had to be fetched: { createEditor, source, meaning, sentences, layout }. `editing` is a
- * state of the editor to go on with (editor.js), or undefined. */
-export function openDesk({ view, page }, frame, { createEditor, source, meaning, sentences, layout }, editing) {
-  const { bar, said, tabs, real } = frame;
-  const modules = { source, meaning };
+/** `frame` has the parts that are there already (code.js, openFrame). `loaded` is what had to be fetched: the
+ * function createTextField, `sentences` for the comments, and the `layout` of the tree in the picture. `before` is a
+ * state of the text field to go on with, or undefined. */
+export function openEditor({ view, page }, frame, { createTextField, sentences, layout }, before) {
+  const { bar, said, tabs, treeSwitch } = frame;
   let trouble = null; // what is marked in the text (problems.js)
 
-  const writing = openWriting(source);
+  const writing = openWriting();
   const outside = openOutside({ writing, said, page });
   const guest = guestFor({ writing, runner: () => runner, link: outside.link, tune: showSettings });
-  const runner = openRunner({ view, page, writing, real, guest, modules, tell: heard, report });
-  const tuner = openTuner({ writing, runner, source, rewrite });
-  const readFile = async name => meaning.translated(await fromServer(name), sentences);
-  const desk = { begin, resume, replaceAll, isOpen: () => runner.tree !== null };
+  const runner = openRunner({ view, page, writing, treeSwitch, guest, changed: runnerChanged, showTrouble });
+  const tuner = openTuner({ writing, runner, rewrite });
+  const readFile = async name => translated(await fromServer(name), sentences);
+  const isOpen = () => runner.tree !== null;
   const tutorial = openTutorial({
     writing,
     runner,
-    modules,
     said,
     readFile,
-    desk,
+    editor: { begin, resume, replaceAll, isOpen },
     redraw: () => tabs.redraw('lessons'),
   });
-  const ways = openWays({ source, said, readFile, begin, ownFiles: () => page.state().effects });
-  const wordHelp = openWordHelp({ line: frame.help, modules, isLesson: () => !!writing.now?.lesson });
+  const ways = openWays({ said, readFile, begin, ownFiles: () => page.state().effects });
+  const wordHelp = openWordHelp({ line: frame.help, isLesson: () => !!writing.now?.lesson });
   const checking = checkPage({ runner, redraw: () => tabs.redraw('check'), seen: () => tutorial.saw('check') });
   const { cursor, card, complete, filling } = wordHelp;
   const { covered } = frame;
-  const editor = createEditor(frame.host, {
+  const field = createTextField(frame.host, {
     text: '',
-    was: editing,
+    was: before,
     label: t('code.field'),
     phrases: phrasesIn(t),
     colourLabel: t('code.colour'),
@@ -64,7 +64,7 @@ export function openDesk({ view, page }, frame, { createEditor, source, meaning,
   });
   runner.moveTo(layout);
   tabs.fill({
-    lessons: lessonsPage({ writing, tutorial, modules }),
+    lessons: lessonsPage({ writing, tutorial }),
     examples: examplesPage({ ways, seen: () => tutorial.saw('example') }),
     helpers: helpersPage({ insert }),
     settings: settingsPage({ runner, tune: tuner.tune, redraw: () => tabs.redraw('settings') }),
@@ -74,17 +74,17 @@ export function openDesk({ view, page }, frame, { createEditor, source, meaning,
 
   // --------------------------------------------------------------- what is said
   function drawBar() {
-    bar.draw({ can: editor.can(), isLive: !!runner.live });
+    bar.draw({ can: field.can(), isLive: !!runner.live });
     said.draw({ trouble, hasBadEnd: runner.hasBadEnd, isStranger: !writing.now.trusted });
   }
-  /** The runner has something to say (runner.js). */
-  function report(found, text) {
+  /** Marks what is wrong in the text, if that is known, and says it. */
+  function showTrouble(found, text) {
     trouble = found;
-    editor.mark(found?.line ? found : null);
+    field.mark(found?.line ? found : null);
     said.say(text);
     drawBar();
   }
-  function heard(what) {
+  function runnerChanged(what) {
     if (what === 'stopped') return checking.reset();
     tabs.redraw('settings', 'check');
     if (writing.now.lesson) tutorial.check();
@@ -98,10 +98,10 @@ export function openDesk({ view, page }, frame, { createEditor, source, meaning,
     if (what === 'kept') sayKept(kept);
   });
   function sayKept(kept) {
-    if (!kept) said.inform('code.not_kept');
-    else if (said.informed === 'code.not_kept') said.inform(null);
+    if (!kept) said.putNote('code.not_kept');
+    else if (said.noted === 'code.not_kept') said.putNote(null);
     if (kept !== 'beside') return;
-    said.inform('code.beside');
+    said.putNote('code.beside');
     tabs.redraw('files');
   }
 
@@ -111,7 +111,7 @@ export function openDesk({ view, page }, frame, { createEditor, source, meaning,
     const wasOriginal = writing.isOriginal();
     writing.type(text);
     drawBar();
-    real.touch();
+    treeSwitch.touch();
     tutorial.typed(wasOriginal);
     checking.reset();
     runner.typed();
@@ -119,54 +119,54 @@ export function openDesk({ view, page }, frame, { createEditor, source, meaning,
   /** The page changes it, and what plays goes on: it means the same. */
   function rewrite(changes) {
     const isPlaying = runner.live?.text === writing.now.text;
-    editor.change(changes, { silent: true });
-    writing.rewrite(editor.text());
-    if (isPlaying) runner.isNow(writing.now.text);
+    field.change(changes, { silent: true });
+    writing.rewrite(field.text());
+    if (isPlaying) runner.countAsSame(writing.now.text);
     drawBar();
   }
   /** The whole text, as if somebody had typed it: "undo" brings back what was there. */
   function replaceAll(text) {
-    editor.change([{ from: 0, to: writing.now.text.length, insert: text }]);
+    field.change([{ from: 0, to: writing.now.text.length, insert: text }]);
   }
   /** The name in the field goes into the code, too. A program that has no place for it only keeps the name. */
   function rename(name) {
-    const change = source.titleInto(writing.now.text, name, language());
+    const change = titleInto(writing.now.text, name, language());
     if (change) rewrite([change]);
     writing.rename(name);
   }
   /** Puts a helper where the cursor is, with its arguments as fields to fill, and its name into the import line. */
   function insert(name) {
-    if (editor.selection().to <= source.importsEnd(writing.now.text)) return said.tell('code.place_first');
-    editor.put(name);
+    if (field.selection().to <= importsEnd(writing.now.text)) return said.say(t('code.place_first'));
+    field.put(name);
   }
   function importIt() {
-    const change = source.importing(writing.now.text, [trouble.fix]);
-    if (change) editor.change(change);
+    const change = importing(writing.now.text, [trouble.fix]);
+    if (change) field.change(change);
   }
 
   // -------------------------------------------------------- another one to work on
   /** Shows another work. `isThere`: its text is in the editor already, with everything that can be undone. */
-  function lay({ isThere = false, fresh = [], good, isBad } = {}) {
+  function showWork({ isThere = false, fresh = [], good, isBad } = {}) {
     const { text, name } = writing.now;
     if (!isThere) {
-      editor.open(text);
-      editor.fresh(fresh);
+      field.open(text);
+      field.fresh(fresh);
     }
     bar.showName(name, true);
     runner.reset({ good, endedBadly: isBad });
     wordHelp.nothing();
-    report(null, '');
+    showTrouble(null, '');
   }
   /** Begins with a new one: { name, text, trusted }. `tab`: the page beside it is another one, too. */
   function begin(work, tab = tabs.open) {
-    if (!desk.isOpen()) return;
+    if (!isOpen()) return;
     writing.begin(work);
-    said.inform(null);
-    lay({ fresh: work.fresh });
+    said.putNote(null);
+    showWork({ fresh: work.fresh });
     if (work.trusted) runner.run({ again: true });
     else {
       writing.keep();
-      real.waits();
+      treeSwitch.waits();
     }
     drawBar();
     tabs.show(tab);
@@ -176,17 +176,17 @@ export function openDesk({ view, page }, frame, { createEditor, source, meaning,
   function blank() {
     ways.blank();
     writing.keep();
-    editor.all();
+    field.all();
   }
   /** Goes on with one that there is. `good` is its last text that worked, and `from` the second it was at. */
   function resume(work, { good, from, isThere, tab = tabs.open } = {}) {
     writing.open(work);
-    said.inform(isHomeless(work.key) ? 'code.not_kept' : null);
+    said.putNote(isHomeless(work.key) ? 'code.not_kept' : null);
     const isBad = work.trusted && endedBadly(work.key);
-    lay({ isThere, fresh: writing.isOriginal() ? work.fresh : [], good, isBad });
+    showWork({ isThere, fresh: writing.isOriginal() ? work.fresh : [], good, isBad });
     if (work.trusted && !isBad) runner.comeBack(from);
-    else real.waits();
-    if (isBad) said.tell('code.ended_badly');
+    else treeSwitch.waits();
+    if (isBad) said.say(t('code.ended_badly'));
     drawBar();
     tabs.show(tab);
   }
@@ -210,7 +210,7 @@ export function openDesk({ view, page }, frame, { createEditor, source, meaning,
     runner,
     tutorial,
     ways,
-    editor,
+    field,
     begin,
     blank,
     resume,
@@ -218,7 +218,7 @@ export function openDesk({ view, page }, frame, { createEditor, source, meaning,
     importIt,
     start,
     save: outside.save,
-    showTrouble: () => editor.show(trouble.line),
+    goToTrouble: () => field.show(trouble.line),
     /** Another tree in the picture. Nothing of the text is touched. */
     moveTo(next) {
       tuner.writeNow();
@@ -232,7 +232,7 @@ export function openDesk({ view, page }, frame, { createEditor, source, meaning,
       const left = { work: writing.now, good, seconds: live ? view.seconds() : seconds };
       runner.close();
       checking.close();
-      return { ...left, editing: editor.close() };
+      return { ...left, editing: field.close() };
     },
   };
 }

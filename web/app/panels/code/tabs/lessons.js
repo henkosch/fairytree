@@ -6,6 +6,7 @@ import { ALL, LESSONS } from '../lists.js';
 import { SOLUTIONS } from '../tasks.js';
 import { isDone } from '../tutorial.js';
 import { progress } from '../../../own/works.js';
+import { wordsOf } from '../meaning.js';
 
 /** 4, 5, 6, 9 as "4–6, 9". */
 function ranges(numbers) {
@@ -29,7 +30,7 @@ function solutionOf(n) {
   return newLines.map(line => line.trim()).join('\n');
 }
 
-export function lessonsPage({ writing, tutorial, modules }) {
+export function lessonsPage({ writing, tutorial }) {
   function stepButton(n) {
     const isSolved = isDone(n);
     const tick = isSolved ? icon('check') : null;
@@ -104,7 +105,7 @@ export function lessonsPage({ writing, tutorial, modules }) {
   }
   /** The words that were not explained before. */
   function newWords({ original, known }) {
-    const words = modules.meaning.wordsOf(original).filter(word => !known.includes(word));
+    const words = wordsOf(original).filter(word => !known.includes(word));
     if (!words.length) return [];
     const nameOf = word => (Object.hasOwn(ALL, word) ? signature(word, t) : el('code', {}, word));
     const items = words.map(word => el('li', {}, nameOf(word), ' ', ...withCode(sentenceFor(word, t, has, true))));

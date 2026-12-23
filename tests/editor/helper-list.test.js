@@ -6,8 +6,10 @@ import test from 'node:test';
 import { GUIDE } from '../help/editor.js';
 import { proper } from '../../tools/lib/measure.js';
 import { ALL, CALLBACKS, NAMES, OPTIONAL } from '../../web/app/panels/code/lists.js';
-import { parse } from '../../web/app/panels/code/meaning.js';
+import { loadParser, parse } from '../../web/app/panels/code/syntax.js';
 import * as helpers from '../../web/effects/helpers.js';
+
+await loadParser();
 
 const entries = Object.entries(ALL);
 const functions = entries.filter(([, { args }]) => args);

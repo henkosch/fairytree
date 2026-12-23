@@ -10,27 +10,30 @@ import { fromServer } from '../../sandbox/library.js';
 import { LESSONS } from './lists.js';
 import { SOLUTIONS, TASKS } from './tasks.js';
 import { lessonKey, ownWorks, progress, remember, works } from '../../own/works.js';
+import { afterReturn } from './fitting.js';
+import { wordsOf } from './meaning.js';
+import { newLines } from './new-lines.js';
+import { titled } from './source.js';
 
 const fileOf = n => `effects/lessons/${n}.js`;
 export const isDone = n => progress().done.includes(n);
 /** What one has to have looked at in the last step. */
 const LOOKED_AT = ['check', 'example'];
 
-/** `readFile(name)` gives a file of ours with its comments in the language of the page. `desk` is { begin, resume,
- * replaceAll, isOpen } of the editor, and `redraw()` draws the page of the tutorial anew. */
-export function openTutorial({ writing, runner, modules, said, readFile, desk, redraw }) {
-  const { source, meaning } = modules;
+/** `readFile(name)` gives a file of ours with its comments in the language of the page, and `redraw()` draws the
+ * page of the tutorial anew. Of the `editor` it needs begin(), resume(), replaceAll() and isOpen() (editor.js). */
+export function openTutorial({ writing, runner, said, readFile, editor, redraw }) {
   let help = null; // { key, values } of the sentence that helps with the task
   let showsSolution = false;
 
   /** The words that the steps before have explained. */
   async function wordsBefore(n) {
     const files = await Promise.all(Array.from({ length: n - 1 }, (_, k) => fromServer(fileOf(k + 1))));
-    return files.flatMap(text => meaning.wordsOf(text));
+    return files.flatMap(text => wordsOf(text));
   }
   /** The lines that are new in a step. The first one is about its one line that says a colour. */
   function newIn(text, before) {
-    return before ? meaning.newLines(before, text) : [text.split('\n').findIndex(line => line.includes('return')) + 1];
+    return before ? newLines(before, text) : [text.split('\n').findIndex(line => line.includes('return')) + 1];
   }
   /** A step and its code belong together: whoever goes to a step gets its code, as they left it there, and it plays. */
   async function show(n) {
@@ -40,14 +43,14 @@ export function openTutorial({ writing, runner, modules, said, readFile, desk, r
       n > 1 ? readFile(fileOf(n - 1)) : null,
       wordsBefore(n),
     ]);
-    if (!desk.isOpen()) return;
+    if (!editor.isOpen()) return;
     const { text = original, seen, own } = works().find(work => work.key === lessonKey(n)) ?? {};
     help = null;
     showsSolution = false;
     remember({ step: n });
     const name = t('code.lesson_name', { n });
     const fresh = newIn(text, before);
-    desk.begin(
+    editor.begin(
       { key: lessonKey(n), trusted: true, name, text, seen, own, lesson: n, original, fresh, known },
       'lessons',
     );
@@ -92,7 +95,7 @@ export function openTutorial({ writing, runner, modules, said, readFile, desk, r
     const { text, made } = runner.live;
     const { turn } = runner;
     if (!TASKS[n]) return;
-    const isCurrent = () => turn === runner.turn && desk.isOpen();
+    const isCurrent = () => turn === runner.turn && editor.isOpen();
     const answer = await judge(TASKS[n], text, made, isCurrent);
     if (answer === null || !isCurrent()) return;
     if (answer === true) return solved(n);
@@ -102,7 +105,7 @@ export function openTutorial({ writing, runner, modules, said, readFile, desk, r
     if (help || before) redraw();
   }
   function sentenceFor(text, answer) {
-    return meaning.afterReturn(text) ? { key: 'after_return' } : answer || null;
+    return afterReturn(text) ? { key: 'after_return' } : answer || null;
   }
 
   return {
@@ -137,16 +140,16 @@ export function openTutorial({ writing, runner, modules, said, readFile, desk, r
     toOriginal() {
       const { now } = writing;
       now.own = now.text;
-      desk.replaceAll(now.original);
+      editor.replaceAll(now.original);
     },
-    toOwnVersion: () => desk.replaceAll(writing.now.own),
+    toOwnVersion: () => editor.replaceAll(writing.now.own),
     /** Writes one way to solve it into the code; into the step's own code if this one is no longer like that. */
     putSolution() {
       const { now } = writing;
       const changes = SOLUTIONS[now.lesson];
       const fits = changes.every(([before]) => now.text.split(before).length === 2);
       if (!writing.isOriginal()) now.own = now.text;
-      desk.replaceAll(
+      editor.replaceAll(
         changes.reduce((text, [before, after]) => text.replace(before, () => after), fits ? now.text : now.original),
       );
     },
@@ -154,20 +157,20 @@ export function openTutorial({ writing, runner, modules, said, readFile, desk, r
      * is opened. */
     keepAsOwn() {
       const { text, name: called } = writing.now;
-      const titled = name => source.titled(text, name, language());
-      const before = ownWorks().find(work => work.text === titled(called));
+      const withTitle = name => titled(text, name, language());
+      const before = ownWorks().find(work => work.text === withTitle(called));
       const name =
         before?.name ??
         freeName(
           called,
           ownEffects().map(one => one.name),
         );
-      if (before) desk.resume(before);
+      if (before) editor.resume(before);
       else {
-        desk.begin({ name, trusted: true, text: titled(name) });
+        editor.begin({ name, trusted: true, text: withTitle(name) });
         writing.keep();
       }
-      if (said.informed !== 'code.not_kept') said.inform(before ? 'code.kept_before' : 'code.kept_as', { name });
+      if (said.noted !== 'code.not_kept') said.putNote(before ? 'code.kept_before' : 'code.kept_as', { name });
     },
   };
 }
