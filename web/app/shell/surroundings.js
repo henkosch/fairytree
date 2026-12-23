@@ -21,6 +21,7 @@ import { openPlaces } from './places.js';
 import { openSharing } from './sharing.js';
 import { openSheet } from './sheet.js';
 import { openSide } from './side.js';
+import { openNewer } from './newer.js';
 import { openTitle } from './title.js';
 import { openTrail } from './trail.js';
 import { openTreeChooser } from './tree-chooser.js';
@@ -200,6 +201,15 @@ export function openSurroundings(begun) {
     trail.again();
   }
 
+  openNewer({
+    realTree,
+    /** Reading and choosing can go on after it; what somebody makes or sets up is left alone. */
+    mayLeave: () =>
+      !filming.isRunning &&
+      !sheet.shown &&
+      (!side.tool || (['mine', 'timetable', 'settings'].includes(side.tool.id) && !trail.now.open)) &&
+      !document.activeElement?.matches('input, textarea, select'),
+  });
   showTurnHint();
   playing.note();
   write();

@@ -31,14 +31,14 @@ function need(isFine, status, error) {
  * is about, `targets` that one or all of them, `encrypted` whether the browser came over https.
  *
  * home, store   home.js, store.js
- * version       of the program
+ * version, page of the program, and of its page (page-version.js)
  * plays         whether the lights are played from here
  * link          the connection to Home Assistant (home-assistant/link.js)
  * filmFolder    where the clips of the built-in effects go; null: nobody films them now
  *
  * Returns the function that finds the handler of a request such as 'POST show'.
  */
-export function openApi({ home, store, version, plays, link, filmFolder }) {
+export function openApi({ home, store, version, page, plays, link, filmFolder }) {
   const { own } = home;
 
   /** For the page: all trees, also those that could not be opened. */
@@ -58,7 +58,7 @@ export function openApi({ home, store, version, plays, link, filmFolder }) {
   function state(tree) {
     const listed = home.listed();
     return {
-      version,
+      version, page,
       ...tree.state(),
       flashing: home.mayFlash(),
       ...own.state(tree.playing()?.effect),

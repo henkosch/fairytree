@@ -42,6 +42,7 @@ Bodies and answers are JSON (a body needs `Content-Type: application/json` and a
 ```js
 {
   version: '1.0.0',
+  page: '3f2a9c01b7',            // another one when the files of the page have changed: an open page loads itself anew then
   set_up: true,                  // false: no lights yet, it plays on simulated strings
   measured: true,                // somebody measured where its LEDs are; such a map is never given up for a sample
   look: { fir: 'spruce', baubles: true, table: false, height: 1.5, width: 0.46 },      // how the tree looks, as far as somebody said; null: nobody did

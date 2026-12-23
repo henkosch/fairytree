@@ -23,6 +23,7 @@ import { openApi } from './server/api.js';
 import { mayConnect } from './server/guard.js';
 import { openLink } from './server/home-assistant/link.js';
 import { openHome } from './server/home.js';
+import { pageVersion } from './server/page-version.js';
 import { openRequests } from './server/requests.js';
 import { takeOver } from './server/former-version.js';
 import { openStore } from './server/store.js';
@@ -54,7 +55,10 @@ const home = openHome(store, { version, plays });
 onEdit(() => log('effects reloaded'), log);
 
 const link = openLink({ home, store, version, plays });
-const handlerOf = openApi({ home, store, version, plays, link, filmFolder: options.film ? path.join(WEB, 'clips') : null });
+const handlerOf = openApi({
+  home, store, version, page: pageVersion(WEB), plays, link,
+  filmFolder: options.film ? path.join(WEB, 'clips') : null,
+});
 const server = http.createServer(openRequests({ store, home, handlerOf, web: WEB }));
 server.requestTimeout = LONGEST_REQUEST_MS;
 server.on('connection', socket => mayConnect(socket) || socket.destroy());
