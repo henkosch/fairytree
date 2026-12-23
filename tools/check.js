@@ -20,7 +20,8 @@
  * flashes: only for those asked for by name, and only if it does. An effect that
  *   flashes fast over a large part of the tree can harm people; it gets a warning
  *   on its card, and nobody sees it who wants no flashing.
- * frame: the average and the longest time to compute one, for one string.
+ * frame: the average time to compute one, for one string. Above 25 ms an own effect is
+ *   refused. The slowest one, in brackets, says more about how busy the computer was.
  *   A Raspberry Pi 4 needs about six times as long, and has 33 ms.
  */
 import { parseArgs } from 'node:util';
@@ -64,7 +65,7 @@ async function check(drawing, string, leds) {
     `moves ${percent(movement(frames, FPS, FPS / 2))}`,
     `contrast ${percent(contrast(frames))}`,
     `light ${light(frames).toFixed(0).padStart(3)}`,
-    `frame ${(total / frames.length).toFixed(2)} ms, longest ${slowest.toFixed(1)} ms`,
+    `frame ${(total / frames.length).toFixed(2)} ms (the slowest ${slowest.toFixed(0)} ms)`,
   ].join('  ');
 }
 

@@ -22,5 +22,7 @@ export default {
   no_colour: 'a(z) {led}. LED színe a(z) {t}. másodpercben: {is}; három egész szám kell, 0 és 255 között (a settle() ilyet készít)',
   rules: 'olyasmit küldött, ami nem kép, ezért leállt',
   number_missing: 'a(z) {led}. LED színe a(z) {t}. másodpercben: {is}. Egy szám hiányzik, vagy nem számolható ki. Egy színhez három szám kell: [vörös, zöld, kék]',
+  unknown_name: 'a {helper} nem ismeri ezt: {given}. Ezeket ismeri: {names}',
+  no_time: 'a {helper} függvényben a(z) {name} egy időtartam, ezért nem lehet {given}',
   standstill: 'megállt tőle a fa, talán egy idő után végtelen ciklusba kerül',
 };
