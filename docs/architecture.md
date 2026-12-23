@@ -29,7 +29,7 @@ Somebody taps a show. What happens until it shines:
 4. `server/program.js` (`pick`): who decides from now on, the timetable, somebody, or a group that takes turns; and how long until the next one.
 5. `server/show.js` (`set`): this is what is on. It is kept, and everybody who has asked for it is told (`onChange`).
 6. `server/tree.js` is one of them: two lines hand the show and the brightness to the supervisor.
-7. `server/keeper.js` (`setShow`) sends it to the player of each string.
+7. `server/keeper.js` (`setShow`) sends it to the player of each string (`server/player-process.js`).
 8. `player/player.js` blends into it with `player/mixer.js`, draws 30 pictures a second, and hands them to the driver.
 
 The timetable and a group that takes turns begin at step 4, own effects that have changed at step 6. The answer to the page is the new state, right after step 7.
@@ -65,7 +65,9 @@ The timetable and a group that takes turns begin at step 4, own effects that hav
 | what can be put on the tree: profiles, groups, brightness, flashing | `web/shared/` | [effects.md](contracts/effects.md) |
 | where the LEDs are, sample trees | `web/trees/` | [layout.md](contracts/layout.md) |
 | another kind of lights | `drivers/` | [driver.md](contracts/driver.md), guide: [drivers.md](drivers.md) |
-| pace, fades, lights that are gone | `player/player.js`, `player/mixer.js`, `server/keeper.js` | [player.md](contracts/player.md) |
+| pace, fades | `player/player.js`, `player/mixer.js` | [player.md](contracts/player.md) |
+| lights that are gone, or have another address | `server/string-lights.js`; when they are asked: `server/light-watch.js` | [player.md](contracts/player.md) |
+| a player that crashes or hangs | `server/player-process.js` | [player.md](contracts/player.md) |
 | the strings of a tree, where their LEDs are, how it looks | `server/setup.js`, `server/entries.js`, `server/lights-around.js`, `server/strings.js`, `server/points.js`, `server/decoration.js` | [http.md](contracts/http.md), [layout.md](contracts/layout.md) |
 | what somebody chooses, and what comes after it by itself | `server/choosing.js`, `server/program.js`; its parts: `timetable.js`, `turns.js`, `playable.js`, `night.js`, `trusted-clock.js` | [player.md](contracts/player.md) |
 | several trees, and what they share | `server/home.js`, `server/own-shows.js`, `server/in-step.js`; one tree: `server/tree.js` | [player.md](contracts/player.md#several-trees) |

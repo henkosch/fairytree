@@ -11,7 +11,7 @@ export const ports = await freePorts();
 process.env.GOVEE_PORTS = ports.join();
 process.env.GOVEE_EVERYBODY = '127.0.0.2,127.0.0.3,127.0.0.4,127.0.0.5';
 process.env.TREE_DRIVERS = path.join(import.meta.dirname, 'one-login');
-const { keep: keepOn } = await import('../../server/keeper.js');
+const { openSupervisor: keepOn } = await import('../../server/keeper.js');
 
 /** Less patient than on a real tree. With the usual pace a string is back within 15 s, with this one within 5;
  * a busy computer may need more. */

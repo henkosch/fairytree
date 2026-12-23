@@ -4,7 +4,7 @@ The supervisor, the players, and what decides which show is on.
 
 ## On the real tree
 
-`server/keeper.js` runs inside the server: one player process per string, and a watch over each string. `player/player.js` is told everything by the supervisor over their channel (its entry, the layout, the show, "start again"), so it reads no file but the effects. It ends when its server ends. `player/mixer.js` is what it shows: the show, the one that fades out, and the one that is getting ready.
+The supervisor (`server/keeper.js`) runs inside the server. It holds the strings together; each has a player process (`server/player-process.js`), its lights with all that is known about them (`server/string-lights.js`), and a watch that asks them how they are (`server/light-watch.js`). `player/player.js` is told everything by the supervisor over their channel (its entry, the layout, the show, "start again"), so it reads no file but the effects. It ends when its server ends. `player/mixer.js` is what it shows: the show, the one that fades out, and the one that is getting ready.
 
 - Every show has a start on a clock that never jumps and is the same for all processes of a computer (`common/clock.js`). That keeps the strings in step, also after a player is started again. The computer's own clock is read once, when the server starts.
 - A late frame is left out, never sent in a burst.

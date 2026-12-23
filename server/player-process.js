@@ -1,0 +1,133 @@
+/* The process that plays on one string (player/player.js): starts it, starts it
+ * again when it stops, ends one that hangs, and passes the news on.
+ *
+ * Times are in seconds. How patient it is comes with `pace`, see keeper.js.
+ */
+import { fork } from 'node:child_process';
+import path from 'node:path';
+import { now } from '../common/clock.js';
+
+const PROGRAM = path.join(import.meta.dirname, '..', 'player', 'player.js');
+const GOODBYE_S = 2;                     // to give the lights back at the end
+const PLAYED_WELL_S = 30;                // after so long a stop is a new one, and not the same trouble again
+const STARTING = 3;                      // times as long a player may be silent while it is starting
+/** Reports. When this process ends, a player ends by itself, unless it is silent for longer than this. */
+const SILENT = 3;
+
+/**
+ * n              the number of the string: 1, 2, ...
+ * say(...what)   writes into the log
+ * greeting()     all a new player has to know: its first news
+ * onMistake(what), onStuck(code)     about effects somebody wrote, see keep()
+ */
+export function openPlayer({ n, pace, say, greeting, onMistake, onStuck }) {
+  let child = null;
+  let isReady = false;                   // it has asked for everything
+  let ended = null;                      // a promise: this child has ended
+  let silent = 0;                        // reports missed in a row
+  let pause = pace.retry;                // before the next start
+  let isWanted = true;
+  let stats = { fps: 0, late: 0, points: 0 };        // the last report
+  let playedWell = 0;                    // reports since an effect hung
+  let blamed = null;                     // the version of that effect
+
+  // Before it is ready it would hear half of the story.
+  function tell(news) {
+    if (isReady && child?.connected) child.send(news, () => {});
+  }
+
+  function start() {
+    if (!isWanted || child) return;
+    const began = now();
+    let started;
+    try {
+      started = fork(PROGRAM, [String(n)], { stdio: ['ignore', 'pipe', 'pipe', 'ipc'] });
+    } catch (e) {
+      startAgain(e.message, began);
+      return;
+    }
+    child = started;
+    isReady = false;
+    silent = 0;
+    ended = new Promise(resolve => {
+      const gone = why => {
+        child = null;
+        stats = { ...stats, fps: 0 };
+        resolve();
+        if (isWanted) startAgain(why, began);
+      };
+      started.on('exit', (code, signal) => gone(signal || code));
+      // One that could not even start says so here, and never exits.
+      started.on('error', e => {
+        say('player:', e.message);
+        if (!started.pid) gone('not started');
+      });
+    });
+    started.on('message', hear);
+    for (const output of [started.stdout, started.stderr]) output.on('data', sayLines);
+  }
+  function startAgain(why, began) {
+    const wait = now() - began > PLAYED_WELL_S ? pace.retry : pause;
+    pause = Math.min(pace.longest, wait * 2);
+    say(`player stopped (${why}), starting again in ${wait} s`);
+    setTimeout(start, wait * 1000).unref();
+  }
+  function sayLines(text) {
+    for (const line of String(text).split(/\r?\n/)) if (line.trim()) say(line);
+  }
+
+  /** What it tells: see player.js. */
+  function hear({ ready, mistake, stuck, ...report }) {
+    silent = 0;
+    if (mistake) onMistake(mistake);
+    else if (stuck) blame(stuck);
+    else if (ready) {
+      isReady = true;
+      tell(greeting());
+    } else {
+      stats = report;
+      playedWell++;
+      if (playedWell > pace.forgive) blamed = null;
+    }
+  }
+  /** The process of an effect somebody wrote hung or ended. Once may be the computer. The second time it is
+   * the effect: it would run into the same endless loop for ever. */
+  function blame(code) {
+    playedWell = 0;
+    if (blamed === code.version) onStuck(code);
+    blamed = code.version;
+  }
+
+  return {
+    start, tell,
+    isRunning: () => child !== null,
+    pid: () => child?.pid ?? null,
+    /** { fps, late, points }, see player.js. */
+    stats: () => stats,
+    /** Once a second: it should have reported by now. Reports are counted, not the time that passed: after
+     * the computer slept no player has reported for hours, and nothing is wrong. */
+    expectReport() {
+      if (!child) return;
+      silent++;
+      if (silent <= pace.hung * (isReady ? 1 : STARTING)) return;
+      say('player hangs');
+      silent = 0;
+      child.kill('SIGKILL');
+    },
+    killIfSilent() {
+      if (child && silent > SILENT) child.kill('SIGKILL');
+    },
+    /** From now on it is not started again. */
+    retire() {
+      isWanted = false;
+    },
+    /** It gives the lights back and ends. */
+    async end() {
+      if (!child) return;
+      const ending = child, late = setTimeout(() => ending.kill('SIGKILL'), GOODBYE_S * 1000);
+      if (ending.connected) ending.disconnect();
+      await ended;
+      clearTimeout(late);
+    },
+  };
+}

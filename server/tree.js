@@ -16,7 +16,7 @@ import livingRoom from '../web/trees/living_room.js';
 import { openChoosing } from './choosing.js';
 import { openDecoration } from './decoration.js';
 import { openMarks } from './flashing.js';
-import { keep } from './keeper.js';
+import { openSupervisor } from './keeper.js';
 import { openLights } from './lights.js';
 import { openLive } from './live.js';
 import { checkOn } from './flash-check.js';
@@ -177,7 +177,7 @@ export function openTree(id, { store, strings, lightsFile, book, label, ...share
     // --------------------------------------------------------------- playing
     /** Starts the players; until then it only knows what to play. */
     async play() {
-      supervisor = await keep(strings.all(), {
+      supervisor = await openSupervisor(strings.all(), {
         label,
         layout: strings.layout(),
         show: show.forPlayers(),
