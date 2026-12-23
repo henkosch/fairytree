@@ -6,7 +6,7 @@ The tree can follow music without a phone: a small device with a microphone stan
 
 **You do not need any of this for the tree itself.** All other effects work without it, and to try the effects for music, the microphone of a phone or computer is enough: [Lights that follow music](guide.md#lights-that-follow-music).
 
-**How far this was tried:** with made-up music, pretended devices and pretended lights. The addition to the Voice PE has not run on a real one yet; only its arithmetic was tested, on a computer. If you try it, please [tell us how it went](https://github.com/henkosch/magic-fairy-tree/issues/new/choose).
+**How far this was tried:** on one evening with one Voice PE (the variant with 8 MB, ESPHome 2026.12), music from a phone's loudspeaker and a real tree. How well the wake word works beside it was not looked at yet. An ESP32 with WLED was only pretended. If you try it, please [tell us how it went](https://github.com/henkosch/magic-fairy-tree/issues/new/choose).
 
 ## Which devices
 
