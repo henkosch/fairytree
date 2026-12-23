@@ -28,7 +28,7 @@ export default {
 };
 
 // ----------------------------------------------------------------------------- the stars
-/** What part of the stars has which colour. */
+/** What part of the stars has which colour: red, amber, white and blue ones. */
 const COLOURS = [
   [0.12, [255, 90, 35]], [0.23, [255, 185, 110]], [0.47, [215, 225, 255]], [0.18, [140, 170, 255]],
 ];

@@ -57,9 +57,9 @@ function potion(place, surfaceZ, own, time, settings) {
   if (depth < -1.5) return shade(settings.liquid_1, 0.4 * glints(time, own, 2.5, 0.2, 0.05, 0.3));
   const edge = shade(settings.surface, bell(depth, 0.7) * (0.7 + 0.3 * noise(own, 2 * time)));
   if (depth <= 0) return edge;
-  const paler = 0.6 + 0.4 * (1 - place.z / Math.max(surfaceZ, 1));                    // brightest at the bottom
+  const deeper = 0.6 + 0.4 * (1 - place.z / Math.max(surfaceZ, 1));                    // brightest at the bottom
   const breath = 0.6 + 0.4 * noise(own + 1, 0.5 * time);
-  const colour = shade(swirl(place, time, settings), (0.08 + 0.8 * vein(place, time, settings)) * breath * paler);
+  const colour = shade(swirl(place, time, settings), (0.08 + 0.8 * vein(place, time, settings)) * breath * deeper);
   addTo(colour, edge, 1);
   addTo(colour, [255, 255, 255], 0.8 * glints(time, own + 2, 3, 0.3));
   return colour;

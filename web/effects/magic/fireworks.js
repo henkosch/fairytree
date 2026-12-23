@@ -47,16 +47,18 @@ function rocketOf(number, settings) {
 }
 
 /** A hot head and a sputtering tail. The rocket gets slower towards the top. */
-function paintRocket(picture, places, { number, angle, z }, share, time, settings) {
-  const height = z * (1 - (1 - share) ** 2), turned = angle + 0.5 * share;
-  glow(picture, places, onSurface(turned, height, 0.3), 0.7, [255, 190, 90]);
+function paintRocket(picture, places, rocket, share, time, settings) {
+  const angle = rocket.angle + 0.5 * share, z = rocket.z * (1 - (1 - share) ** 2);
+  glow(picture, places, onSurface(angle, z, 0.3), 0.7, [255, 190, 90]);
   for (let k = 1; k <= 5; k++) {
-    const point = onSurface(turned - 0.03 * k, height - 1.1 * k, 0.3), sputter = noise(9 * number + k, 9 * time);
+    const point = onSurface(angle - 0.03 * k, z - 1.1 * k, 0.3);
+    const sputter = noise(9 * rocket.number + k, 9 * time);
     glow(picture, places, point, 0.6, settings.ember, 0.55 * (1 - k / 6) * sputter);
   }
 }
 
 const FLASH_S = 0.18;
+/** A white flash, then two shells that open quickly and slow down. Near the end sparks crackle inside them. */
 function paintBurst(picture, places, rocket, since, time, settings) {
   const share = since / settings.life_s, middle = onSurface(rocket.angle, rocket.z, -0.45 * radiusAt(rocket.z));
   middle.z -= settings.gravity * since ** 2 / 2;

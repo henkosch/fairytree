@@ -3,7 +3,7 @@
  */
 import {
   Random, TAU, ZTOP, addTo, beatAt, bell, blank, cycle, decay, distance, mix, mod, onSurface, onTrunk, paintBy,
-  placesOf, rise, settle,
+  placesOf, rise, settle, shade,
 } from '../helpers.js';
 
 export default {
@@ -39,9 +39,7 @@ function climbingRings(beat, settings) {
     // One and a half rings fit on the tree. Under each a glow, which begins a little below it.
     const ahead = mod(1.5 * height - climbed, 1), behind = 1 - ahead;
     const glow = 0.5 * behind * decay(behind, 0.25) * (1 - decay(behind, 0.05));
-    const picture = [0, 0, 0];
-    addTo(picture, colour, strength * (bell(Math.min(ahead, behind), 0.11 * Math.SQRT1_2) + glow));
-    return picture;
+    return shade(colour, strength * (bell(Math.min(ahead, behind), 0.11 * Math.SQRT1_2) + glow));
   });
 }
 

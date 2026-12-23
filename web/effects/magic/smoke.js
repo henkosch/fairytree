@@ -46,24 +46,30 @@ const PUFF_COLOURS = [[120, 0, 255], [0, 170, 200], [255, 0, 120], [60, 0, 255],
 function puffs(time, settings) {
   const places = placesOf(settings), picture = blank(settings, [0, 0, 0]);
   for (const puff of happenings(time, settings.every_s, settings.puff_seed, settings.life_s)) {
-    paintPuff(picture, places, puff, time, settings);
+    paintPuff(picture, places, puffNow(puff, time, settings), time, settings);
   }
   return settle(picture);
 }
-/** It bursts out quickly, then grows slower and slower, and climbs. A bright rim runs ahead of the smoke. */
-function paintPuff(picture, places, { at, point, size }, time, settings) {
-  const age = time - at, number = Math.round(100 * at), life = settings.life_s;
+/** A puff bursts out quickly, grows slower and slower, climbs, and thins out. How bright its `smoke` is now, and the
+ * `rim` around it, which shines only at the beginning. */
+function puffNow({ at, point, size }, time, { grow_leds, life_s }) {
+  const age = time - at, seen = comeAndGo(age, life_s, 0.3, 0.4 * life_s);
+  return {
+    number: Math.round(100 * at), age,
+    middle: { ...point, z: point.z + 1.2 * age }, radius: grow_leds * size * (1 - decay(age, 1.1)),
+    smoke: seen * decay(age, 0.45 * life_s), rim: 0.6 * seen * decay(age, 1.2),
+  };
+}
+function paintPuff(picture, places, { number, age, middle, radius, smoke, rim }, time, settings) {
   const colour = PUFF_COLOURS[Math.floor(chanceOf(number) * PUFF_COLOURS.length)];
-  const middle = { ...point, z: point.z + 1.2 * age }, radius = settings.grow_leds * size * (1 - decay(age, 1.1));
-  const strength = comeAndGo(age, life, 0.3, 0.4 * life);
-  const thick = strength * decay(age, 0.45 * life), bright = strength * 0.6 * decay(age, 1.2);
+  const billows = ({ x, y, z }) =>
+    rise(fbm3(settings.seed + mod(number, 97), 0.3 * x, 0.3 * y, 0.25 * z - 0.4 * age), 0.35, 0.55);
   places.forEach((place, index) => {
     const away = distance(place, middle);
     if (away > radius + 2.5) return;
-    const smoke = thick * (1 - rise(away, 0, Math.max(radius, 0.5)) ** 2), rim = bright * bell(away - radius, 0.9);
-    const { x, y, z } = place, cloud = fbm3(settings.seed + mod(number, 97), 0.3 * x, 0.3 * y, 0.25 * z - 0.4 * age);
-    addTo(picture[index], colour, 2.4 * smoke * rise(cloud, 0.35, 0.55) + rim);
+    const thick = smoke * (1 - rise(away, 0, Math.max(radius, 0.5)) ** 2);
+    addTo(picture[index], colour, 2.4 * thick * billows(place) + rim * bell(away - radius, 0.9));
     const glitter = glints(time, ownNumber(settings, index) + number, 1.2, 0.35, 0.03, 0.15);
-    addTo(picture[index], [230, 230, 230], 0.6 * smoke * glitter);
+    addTo(picture[index], [230, 230, 230], 0.6 * thick * glitter);
   });
 }
