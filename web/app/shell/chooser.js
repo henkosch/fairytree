@@ -47,7 +47,7 @@ export function openChooser({ trail, cards, realTree, current, keep, redraw }) {
     sought = byId('searchText').value = '';
     redraw();
     byId('searchText').focus({ preventScroll: true });
-    // On a phone the keyboard covers the lower half, so the field goes up to the bar, and what is found is above it.
+    // On a phone the keyboard covers the lower half, so the field goes up to the bar: what is found is seen above the keyboard.
     if (isSmall() && !sideScrolls()) byId('search').scrollIntoView();
   }
   function closeSearch() {
