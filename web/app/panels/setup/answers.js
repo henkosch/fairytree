@@ -37,10 +37,15 @@ export function answersFrom({ revision, strings, unmeasured, measured, wound }, 
 }
 /** Whether these lights are among the strings already. */
 export const hasLights = ({ strings }, lights) => strings.some(string => string.address && isSame(string, lights));
+/** The same, and not only another string on the same controller. */
+export function hasString({ strings }, lights) {
+  const isSamePart = string => string.universe === lights.universe && string.first === lights.first;
+  return hasLights({ strings: strings.filter(isSamePart) }, lights);
+}
 export const ledsOf = ({ strings }) => strings.map(string => string.leds || UNKNOWN_LEDS);
 
 /** Adds lights that were found, or whose owner has described them. Those of another tree move here. */
-export function addLights({ strings }, { driver, address, id, leds, name, tree }, nameFor) {
+export function addLights({ strings }, { driver, address, id, leds, name, tree, ...others }, nameFor) {
   const names = strings.map(string => string.name);
   strings.push({
     driver,
@@ -51,6 +56,7 @@ export function addLights({ strings }, { driver, address, id, leds, name, tree }
     ...(tree && { tree, move: true }),
     ...(address && { address }),
     ...(id && { id }),
+    ...others,
   });
 }
 /** What the server is told (POST api/setup). */

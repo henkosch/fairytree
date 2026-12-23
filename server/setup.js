@@ -2,10 +2,10 @@
  * which order, and how they are wound.
  */
 import { createHash } from 'node:crypto';
-import { findDrivers } from '../drivers/index.js';
+import { findDrivers, placeOf } from '../drivers/index.js';
 import naturalTree from '../web/trees/natural.js';
 import { log } from '../common/log.js';
-import { MOST_STRINGS, aboutDriver, entryOf, isAddress } from './entries.js';
+import { MOST_STRINGS, aboutDrivers, entryOf, isAddress } from './entries.js';
 import { Refused } from './http.js';
 import { openLightsAround } from './lights-around.js';
 import { carryOver, ledsOf } from './points.js';
@@ -46,6 +46,7 @@ const hashOf = value => createHash('sha256').update(JSON.stringify(value)).diges
 export async function openSetup({ id, strings, layout, supervisor, elsewhere, hang }) {
   const drivers = await findDrivers(log);
   const around = openLightsAround({ drivers, treeOf: string => elsewhere(string)?.id });
+  let about = await aboutDrivers(drivers);
 
   // Two people may be at it at the same time. Whoever saves says which state
   // their changes were made to, so nobody undoes the other's without knowing. A
@@ -57,7 +58,7 @@ export async function openSetup({ id, strings, layout, supervisor, elsewhere, ha
   const present = () => ({
     revision: revision(),
     strings: strings(),
-    drivers: drivers.map(aboutDriver),
+    drivers: about,
     wound: layout()?.wound ?? null,
     measured: isMeasured(),
     unmeasured: (layout()?.strings ?? []).flatMap((string, i) => (string.guessed ? [i] : [])),
@@ -74,6 +75,7 @@ export async function openSetup({ id, strings, layout, supervisor, elsewhere, ha
       });
       const isTwice = !!entry.address && entries.some(other => isAt(entry, other));
       if (isTwice) throw refused(i, 'twice', 'it is in the list twice');
+      if (entries.some(other => isInTheWay(entry, other))) throw refused(i, 'overlaps', 'another string has a part of it');
       entries.push(entry);
     }
     // Lights hang on one tree only. Somebody has to say that they hang here now.
@@ -83,7 +85,12 @@ export async function openSetup({ id, strings, layout, supervisor, elsewhere, ha
     }
     return entries;
   }
-  const isAt = (a, b) => a.driver === b.driver && a.address === b.address;
+  const isAt = (a, b) => placeOf(a) === placeOf(b);
+  /** Whether two strings would write over each other, as far as their driver knows. */
+  function isInTheWay(a, b) {
+    const { occupies } = drivers.find(driver => driver.id === a.driver);
+    return !!occupies && a.driver === b.driver && occupies(a).some(part => occupies(b).includes(part));
+  }
 
   async function save({ revision: known, strings: given, wound, anew }) {
     const entries = await entriesOf(given), leds = entries.map(ledsOf), isWoundAnew = !!wound && entries.length > 0;
@@ -118,7 +125,11 @@ export async function openSetup({ id, strings, layout, supervisor, elsewhere, ha
     return handler(request);
   };
   return {
-    'GET setup': present,
+    async 'GET setup'() {
+      // Whoever has just mended what was missing opens the setup again.
+      about = await aboutDrivers(drivers);
+      return present();
+    },
     'POST setup': withLights(({ body }) => save(body)),
     'POST setup/search': withLights(({ body: { address } }) => {
       if (address === undefined) return around.search();

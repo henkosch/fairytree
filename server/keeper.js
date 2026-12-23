@@ -3,7 +3,7 @@
  * (light-watch.js), so a missing one never holds up the others. Here is what holds
  * them together: what all players have to know, and which strings there are.
  */
-import { findDrivers } from '../drivers/index.js';
+import { findDrivers, placeOf } from '../drivers/index.js';
 import { log } from '../common/log.js';
 import { openWatch } from './light-watch.js';
 import { openPlayer } from './player-process.js';
@@ -19,9 +19,6 @@ const PACE = {
   hung: 20,            // a player silent for this long is stopped; one that is starting gets three times as long
 };
 const REPORT_MS = 1000;                  // so often a player says how it is getting on
-
-/** Which lights an entry means. Simulated ones are nobody's. */
-const lightsOf = ({ driver, address }) => (address ? `${driver} ${address}` : null);
 
 /** Starts playing on the strings of these entries (strings.json).
  *
@@ -78,7 +75,7 @@ export async function openSupervisor(entries, {
    * send to the same lights: so it is asked now, and not only when it is its turn, up to a minute later. */
   function doubtOthersAt(found) {
     for (const { lights, watch } of strings) {
-      if (lights === found || lightsOf(lights.entry()) !== lightsOf(found.entry())) continue;
+      if (lights === found || placeOf(lights.entry()) !== placeOf(found.entry())) continue;
       lights.doubt();
       watch.wake();
     }
@@ -126,7 +123,7 @@ export async function openSupervisor(entries, {
     },
     /** Other strings, while everything goes on. Resolves when they are in place. */
     async configure(next) {
-      const wanted = next.map(lightsOf), isWanted = ({ lights }) => wanted.includes(lightsOf(lights.entry()));
+      const wanted = next.map(placeOf), isWanted = ({ lights }) => wanted.includes(placeOf(lights.entry()));
       const old = strings;
       strings = next.map((entry, i) => old[i] ?? newString(entry, i));
       const changed = old.slice(0, next.length).map((string, i) => string.watch.changeTo(next[i], !isWanted(string)));
@@ -150,11 +147,12 @@ export async function openSupervisor(entries, {
     /** For the page, see docs/contracts/http.md. */
     state: () => strings.map(({ player, lights }) => {
       const { name, driver } = lights.entry(), { fps, late, points } = player.stats();
-      const { leds, ok, detail, lost, seen_s } = lights.state();
+      const { leds, ok, detail, unsure, lost, seen_s } = lights.state();
       return {
         name: name || '', driver, leds, points,
         // If the lights are to blame, they come first.
         ok, detail: ok !== false && player.isInVain() ? 'no player' : detail,
+        ...(unsure && { unsure }),
         playing: ok === true && fps > 0 && points > 0, fps, late,
         lost, seen_s,
       };

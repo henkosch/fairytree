@@ -2,7 +2,7 @@
  * strings.json, so whoever changes that order, or takes a string away, must
  * take the points along: otherwise each string plays another one's part.
  */
-import { sameId } from '../drivers/index.js';
+import { placeOf, sameId } from '../drivers/index.js';
 import livingRoom from '../web/trees/living_room.js';
 import { widened } from '../web/trees/look.js';
 import naturalTree from '../web/trees/natural.js';
@@ -11,8 +11,8 @@ const USUAL_LEDS = 200;
 export const ledsOf = entry => entry.leds ?? USUAL_LEDS;
 /** Whether two entries mean the same lights. An id says it best: addresses change. Simulated ones have neither. */
 export function sameLights(a, b) {
-  if (a.driver !== b.driver) return false;
-  return a.id && b.id ? sameId(a.id, b.id) : a.address === b.address;
+  if (!a.id || !b.id) return placeOf(a) === placeOf(b);
+  return sameId(a.id, b.id) && placeOf({ ...a, address: b.address }) === placeOf(b);
 }
 
 /** How a tree of these points stands in the room: the middle of it, how far it reaches from there, and its height. */
@@ -43,7 +43,7 @@ function guess(leds, layout) {
 export function carryOver(layout, before, after) {
   const known = layout.strings.map((string, i) => ({ string, entry: before[i] ?? string.of ?? {} }));
   if (!after.length) {
-    const whose = ({ driver, id, address }) => ({ driver, id, address });
+    const whose = ({ driver, id, address, universe, first }) => ({ driver, id, address, universe, first });
     return { ...layout, strings: known.map(({ string, entry }) => ({ ...string, of: whose(entry) })) };
   }
   const strings = after.map(entry => {

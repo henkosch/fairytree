@@ -39,6 +39,11 @@ test('why a string is dark is said as it is', () => {
   assert.match(said(false, 'another string'), /^Other lights .*Lower/);
   assert.match(said(false, 'settings'), /^The settings .*Lower/);
   assert.match(said(true, 'no player'), /^The program cannot play on: Lower/, 'the lights answer all the same');
+  assert.match(said(true, 'switched off'), /^Switched off .*Lower/);
+  assert.match(said(true, 'turned down'), /^Turned down .*Lower/);
+  assert.match(said(true, 'taken over'), /own app: Lower/);
+  assert.match(said(true, 'not shown'), /^They answer, .*Lower/);
+  assert.match(said(false, 'not possible here'), /^This computer .*Lower/);
 });
 
 test('of two troubles the first is told, with the names of those that have it', () => {

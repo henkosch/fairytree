@@ -5,15 +5,8 @@ import { button, el } from '../../ui/dom.js';
 import { t } from '../../ui/i18n.js';
 import { keyed } from '../../ui/refill.js';
 import { UNKNOWN_LEDS } from './answers.js';
+import { field, ledsInput, openField, said, stepList, wholeNumber } from './fields.js';
 
-const MOST_LEDS = 2000;
-/** What drivers ask for, as far as we have words for it; the rest is called what the driver calls it. */
-const FIELDS = { address: 'setup.address', leds: 'setup.leds' };
-
-const field = (label, input) => el('label', { className: 'setup-field' }, label, input);
-export const ledsInput = props => el('input', { type: 'number', min: 1, max: MOST_LEDS, ...props });
-/** A whole number, or null for whatever is none. */
-export const wholeNumber = input => Math.round(Number(input.value)) || null;
 const addButton = () => el('div', { className: 'row' }, Object.assign(button(t('setup.add')), { type: 'submit' }));
 
 /** A kind of lights, and what its driver needs to know. `add(lights)` adds them, `isKnown(lights)` says whether
@@ -21,33 +14,34 @@ const addButton = () => el('div', { className: 'row' }, Object.assign(button(t('
  * silent. */
 export function byHand({ drivers, add, isKnown, ask }) {
   const kinds = drivers.filter(driver => driver.id !== 'simulated');
-  const options = kinds.map(({ id, name }) => el('option', { value: id, textContent: name }));
+  const options = kinds.map(({ id, name }) => el('option', { value: id, textContent: said(name) }));
   const kind = keyed('kind', el('select', {}, ...options));
   const fields = el('div', { className: 'setup-form' });
   const note = el('p', { className: 'note' });
-  let inputs = {}; // key of a setting -> its input
+  const submit = addButton();
+  const chosen = () => kinds.find(driver => driver.id === kind.value);
+  let answers = []; // [setting, field] of the kind that is chosen
 
-  function inputFor(key) {
-    return keyed(
-      `hand-${key}`,
-      key === 'leds' ? ledsInput() : el('input', { type: 'text', autocapitalize: 'off', spellcheck: false }),
-    );
-  }
   function drawFields() {
+    const { settings, missing, silent, help } = chosen();
     // An id is what lights say about themselves.
-    const settings = kinds.find(driver => driver.id === kind.value).settings.filter(({ key }) => key !== 'id');
-    inputs = Object.fromEntries(settings.map(({ key }) => [key, inputFor(key)]));
-    note.textContent = '';
+    const asked = missing ? [] : settings.filter(({ key }) => key !== 'id');
+    answers = asked.map(setting => [setting, openField(setting, { key: `hand-${setting.key}` })]);
+    const elements = isRare => answers.filter(([{ rare }]) => !!rare === isRare).map(([, { element }]) => element);
+    const rare = elements(true);
+    note.textContent = said(missing);
+    submit.hidden = !!missing;
     fields.replaceChildren(
-      ...settings.map(({ key, label }) => field(FIELDS[key] ? t(FIELDS[key]) : label, inputs[key])),
+      // For lights that can be searched the steps are told where the search is.
+      ...(silent ? [stepList(help)] : []),
+      ...elements(false),
+      ...(rare.length ? [el('details', {}, el('summary', {}, t('setup.more')), ...rare)] : []),
     );
   }
+  /** What was answered. */
   function described() {
-    const values = Object.entries(inputs).map(([key, input]) => [
-      key,
-      key === 'leds' ? wholeNumber(input) : input.value.trim(),
-    ]);
-    return { driver: kind.value, ...Object.fromEntries(values) };
+    const values = answers.map(([{ key }, { value }]) => [key, value()]);
+    return { driver: kind.value, ...Object.fromEntries(values.filter(([, value]) => value !== null)) };
   }
   function finish(lights, how) {
     drawFields();
@@ -56,22 +50,23 @@ export function byHand({ drivers, add, isKnown, ask }) {
   async function submitted(event) {
     event.preventDefault();
     const lights = described();
-    if ('address' in lights && !lights.address) return inputs.address.focus();
+    const unanswered = answers.find(([{ key, required }]) => required && key !== 'leds' && !(key in lights));
+    if (unanswered) return unanswered[1].input.focus();
     if (isKnown(lights)) {
       note.textContent = t('setup.twice');
       return;
     }
-    if (!lights.address) return finish(lights);
+    if (!lights.address || chosen().silent) return finish(lights);
     note.textContent = t('setup.asking');
     const answer = await ask(lights);
     if (!answer) return finish(lights, { isSilent: true });
     // What their owner says counts more.
-    finish({ ...lights, ...answer, ...(lights.leds && { leds: lights.leds }) });
+    finish({ ...answer, ...lights });
   }
   kind.onchange = drawFields;
   drawFields();
   const form = el('form', { className: 'setup-form', onsubmit: submitted });
-  form.append(field(t('setup.kind'), kind), fields, addButton(), note);
+  form.append(field(t('setup.kind'), kind), fields, submit, note);
   return form;
 }
 

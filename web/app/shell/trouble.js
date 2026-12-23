@@ -11,15 +11,18 @@ const DARK = {
   'port taken': 'ui.strings_taken',
   'another string': 'ui.strings_other',
   settings: 'ui.strings_wrong',
+  'not possible here': 'ui.strings_not_here',
+  // With these the lights answer.
   'no player': 'ui.no_player',
+  'taken over': 'ui.strings_override',
+  'switched off': 'ui.strings_off',
+  'turned down': 'ui.strings_faint',
+  'not shown': 'ui.strings_not_shown',
 };
 /** What is wrong with the strings, each by its name or its number; '' if nothing is. Of several troubles it is the
  * one of the first string: the others are said when that is put right. */
 function stringsText(strings = []) {
-  const keys = strings.map(({ ok, detail }) => {
-    if (detail === 'no player') return DARK[detail]; // its lights answer
-    return ok === false ? (DARK[detail] ?? 'ui.strings_gone') : null;
-  });
+  const keys = strings.map(({ ok, detail }) => DARK[detail] ?? (ok === false ? 'ui.strings_gone' : null));
   const key = keys.find(Boolean);
   if (!key) return '';
   const names = strings.map(({ name }, i) => name || t('ui.string_n', { n: i + 1 }));
