@@ -77,6 +77,52 @@ test('the page starts, a card plays, every place opens, and the editor runs its 
   await stop(tree.server);
 });
 
+/** Presses a button as a keyboard does: it has the focus before. The text is the key of what stands on it. */
+const press = (selector, key) => `(async () => {
+  const { t } = await import('./app/ui/i18n.js');
+  const all = [...document.querySelectorAll('${selector}')];
+  const button = all.find(one => one.checkVisibility() && (!'${key}' || one.textContent === t('${key}')));
+  button.focus();
+  button.click();
+})()`;
+const HAS_FOCUS = selector => `!!document.activeElement?.matches('${selector}')`;
+
+test('who uses a keyboard does not lose the place: the focus goes on after something was pressed', HOW, async () => {
+  const tree = await start();
+  await tree.playing();
+  await tree.post('tree', { name: 'Porch' });
+  await withChrome(
+    async open => {
+      const page = await open('./');
+      await page.wait(PAGE_IS_READY);
+
+      await page.run(openPlace('plan'));
+      await page.wait(`!!document.querySelector('#toolBox .lead')`);
+      await page.run(press('#toolBox button', 'timetable.add'));
+      await page.wait(`!!document.querySelector('#toolBox form.entry') && ${HAS_FOCUS('#toolTitle')}`);
+      await page.run(press('#toolBox button', 'timetable.cancel'));
+      await page.wait(`!document.querySelector('#toolBox form.entry')`);
+      await page.run(press('#toolBox button.item', ''));
+      await page.wait(`!!document.querySelector('#toolBox .pickable') && ${HAS_FOCUS('#toolTitle')}`);
+
+      await page.run(openPlace('settings'));
+      await page.wait(`document.querySelectorAll('#toolBox .home li').length === 2`);
+      await page.run(press('#toolBox .home li:last-child button', 'preferences.rename'));
+      await page.wait(HAS_FOCUS('.home input'));
+      await page.run(`document.querySelector('.home input').value = 'Garden'`);
+      await page.run(press('#toolBox .home button', 'preferences.name_save'));
+      await page.wait(`document.querySelector('#toolBox .home').textContent.includes('Garden')`);
+      await page.wait(HAS_FOCUS('#toolBox .home li:last-child button'));
+      for (let taps = 0; taps < 2; taps++) await page.run(press('#toolBox .home li:last-child button:last-child', ''));
+      await page.wait(`document.querySelectorAll('#toolBox .home li').length === 1`);
+      await page.wait(HAS_FOCUS('#toolBox button'));
+      await assertNoErrors(page);
+    },
+    { home: tree.url },
+  );
+  await stop(tree.server);
+});
+
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' };
 /** Files and nothing else, as on GitHub Pages: { url, asked }. */
 async function serveFiles(t) {
