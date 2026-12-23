@@ -39,11 +39,14 @@ export function openSession({ connection, page, view, name, changed }) {
   const kept = memory.get('music');
   let effect = findMusicEffect(kept.effect);
   let sensitivity = kept.sensitivity ?? 0;
+  let microphone = kept.microphone ?? null; // { id, label }, null for the usual one of this device
+  let isMissing = false; // the chosen one is gone, and the usual one listens
   let phase = 'off';
   let note = '';
   let playing = null; // while it is on or asked for: { ending, band, tree }; `ending.abort()` lets go of the microphone
   let awake = null; // keeps the screen of a phone from going dark
 
+  const keep = () => memory.set({ music: { effect: effect.id, sensitivity, microphone } });
   const follow = () => playing?.tree?.follow();
   const guest = { name, switched: follow, left: () => finish('chosen') };
 
@@ -70,6 +73,7 @@ export function openSession({ connection, page, view, name, changed }) {
     const over = why => mine === playing && finish(why);
     phase = 'asking';
     note = '';
+    isMissing = false;
     changed();
     function begin(rate) {
       mine.band = openBand({
@@ -83,7 +87,12 @@ export function openSession({ connection, page, view, name, changed }) {
       return mine.band.hear;
     }
     try {
-      await openMicrophone({ start: begin, lost: () => over('lost'), signal: mine.ending.signal });
+      ({ isMissing } = await openMicrophone({
+        wanted: microphone,
+        start: begin,
+        lost: () => over('lost'),
+        signal: mine.ending.signal,
+      }));
     } catch (e) {
       if (mine !== playing) return;
       playing = null;
@@ -145,7 +154,7 @@ export function openSession({ connection, page, view, name, changed }) {
 
   return {
     get now() {
-      return { phase, note, effect, sensitivity, canReach: canReach(connection) };
+      return { phase, note, effect, sensitivity, microphone, isMissing, canReach: canReach(connection) };
     },
     /** How loud it is, 0 to 1, and how many beats there were; null if nothing is heard. */
     heard: () => (phase === 'on' ? playing.band.heard() : null),
@@ -153,15 +162,24 @@ export function openSession({ connection, page, view, name, changed }) {
     stop: () => finish(''),
     choose(id) {
       effect = findMusicEffect(id);
-      memory.set({ music: { effect: id, sensitivity } });
+      keep();
       playing?.band?.choose(effect);
       page.redraw();
       changed();
     },
     setSensitivity(value) {
       sensitivity = value;
-      memory.set({ music: { effect: effect.id, sensitivity } });
+      keep();
       playing?.band?.setSensitivity(value);
+    },
+    /** Another microphone of this device, { id, label }, or null for the usual one. */
+    listenWith(one) {
+      microphone = one;
+      isMissing = false;
+      keep();
+      if (!playing) return changed();
+      finish('');
+      return start();
     },
     close() {
       document.removeEventListener('visibilitychange', comeBack);

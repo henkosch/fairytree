@@ -5,8 +5,8 @@ import { PROJECT } from '../../ui/addresses.js';
 import { el, icon } from '../../ui/dom.js';
 import { current } from '../../ui/i18n.js';
 import { keyed, refill } from '../../ui/refill.js';
-import { whyNoMicrophone } from './microphone.js';
-import { effectChoice, sensitivitySlider } from './controls.js';
+import { listMicrophones, watchMicrophones, whyNoMicrophone } from './microphone.js';
+import { effectChoice, microphoneChoice, sensitivitySlider } from './controls.js';
 import { openSession } from './session.js';
 
 const DEMO = 'https://henkosch.github.io/magic-fairy-tree/';
@@ -30,7 +30,11 @@ export function openHere(box, { connection, page, view, t }) {
     page,
     view,
     name: () => t('music.playing', { title: t(`music.effects.${session.now.effect.id}.title`) }),
-    changed: draw,
+    changed() {
+      draw();
+      // Their names are told only after somebody has allowed the page to listen.
+      if (session.now.phase === 'on') lookForMicrophones();
+    },
   });
 
   // ------------------------------------------------- whether it hears something
@@ -98,6 +102,30 @@ export function openHere(box, { connection, page, view, t }) {
     both.setAttribute('aria-label', t('ui.where'));
     return both;
   }
+  let microphones = []; // those of this device, as far as the browser tells
+  let isOver = false;
+  async function lookForMicrophones() {
+    const found = await listMicrophones();
+    if (isOver || JSON.stringify(found) === JSON.stringify(microphones)) return;
+    microphones = found;
+    draw();
+  }
+  /** Only where there is something to choose. */
+  function whichOne({ microphone, isMissing }) {
+    if (microphones.length < 2 && !microphone) return [];
+    // Safari gives them other ids from time to time.
+    const chosen =
+      microphones.find(({ id }) => id === microphone?.id) ??
+      microphones.find(({ label }) => label === microphone?.label);
+    const gone = microphone && !chosen ? [microphone] : [];
+    const usual = { id: '', text: t('music.microphone_usual') };
+    const choices = [usual, ...[...microphones, ...gone].map(({ id, label }) => ({ id, text: label }))];
+    const choose = id => session.listenWith(microphones.find(one => one.id === id) ?? null);
+    return [
+      microphoneChoice(t('music.microphone'), choices, (chosen ?? microphone)?.id ?? '', choose),
+      isMissing ? note('music.microphone_missing', { name: microphone.label }) : null,
+    ];
+  }
   function draw() {
     const { now } = session;
     const why = whyNoMicrophone();
@@ -106,15 +134,20 @@ export function openHere(box, { connection, page, view, t }) {
       el('p', { className: 'lead' }, t('music.what')),
       ...(why ? instead(why) : [startButton(now), says, isRelayed() && now.canReach ? note('music.relayed') : null]),
       now.note ? el('p', { className: 'music-note', role: 'status' }, t(now.note)) : null,
+      ...(why ? [] : whichOne(now)),
       ...(why ? [] : [where(now), ...effectChoice(t, now.effect.id, session.choose)]),
       ...(why ? [] : sensitivitySlider(t, now.sensitivity, session.setSensitivity)),
       el('p', { className: 'note music-private' }, t('music.private')),
     ]);
   }
   draw();
+  lookForMicrophones();
+  const unwatchMicrophones = watchMicrophones(lookForMicrophones);
   if (left && left.language !== current() && performance.now() - left.at < AGAIN_MS) session.start();
   left = null;
   return () => {
+    isOver = true;
+    unwatchMicrophones();
     clearInterval(looking);
     if (session.now.phase === 'on') left = { at: performance.now(), language: current() };
     session.close();

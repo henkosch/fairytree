@@ -24,8 +24,13 @@ Az oldalon válaszd a **Bulis** szűrőt, majd a **Zenére mozgó fények** sort
 - Ez a fához tartozik, nem a telefonodhoz: az oldal bezárása és áramszünet után is folytatódik. Ha több fád van, mindegyiknek külön kapcsolója van.
 - Amíg be van kapcsolva, a fa végig a zenéhez választott effektet mutatja. Mindenre mozdul, amit az eszköz hall, akár zene, akár nem, csendben pedig nyugodtan megy tovább. Ha három másodpercig semmi nem jön az eszköztől, visszatér a megszokott effekt.
 - Kikapcsol, ha valaki effektet, csoportot vagy az időzítést választja. A kikapcsolt fények kikapcsolva maradnak, bármi szól is.
+- Az oldalon a 3D fa közben ugyanazt mutatja, mint a valódi, nagyjából ugyanabban a pillanatban.
 - Ha letiltottad a villogó effekteket, az ütések helyett lágyan erősödik fel a fény.
 - A beszélgetésre is mozdul. Ha ez zavar, vedd lejjebb az **érzékenységet**, vagy csak akkor kapcsold be, amikor szeretnéd, például a Home Assistantból.
+
+**Ha több eszközöd van:** a **Melyik eszközt kövesse?** listában válaszd ki, melyiket kövesse ez a fa. A listában minden eszköz szerepel, amelytől az elmúlt tíz percben érkezett valami. A Voice PE azzal a névvel látszik, amelyet eredetileg a Home Assistantban kapott, például *Home Assistant Voice 0a1b2c*; egy ESP32 WLED-del a címével szerepel. Az **Amelyik éppen elérhető** beállítással a fa az elsőt követi, amelyik küld, amíg három másodpercig el nem hallgat. Ha kiválasztottál egyet, és az ki van kapcsolva, a fa nem vált át egy másikra: a szokásos effektjét mutatja, és ezt az oldal is kiírja. Ha több fád van, mindegyik másik eszközt követhet.
+
+**Egy számítógép mikrofonja** is használható: nyisd meg az oldalt egy böngészőben azon a számítógépen, ott válaszd az **Ez az eszköz** lehetőséget, és hagyd nyitva az oldalt. Ezt a böngészők csak https címen engedik, vagy azon a gépen, amelyen a program fut: [így működik](guide.hu.md#zenére-mozgó-fények). Maga a program nem figyeli annak a gépnek a mikrofonját, amelyen fut.
 
 **A Home Assistantból:** ha a fa [össze van kötve vele](home-assistant.hu.md), az eszközénél van egy **Zenekövetés** kapcsoló és egy **Effekt zenéhez** lista. Így egy automatizmus bekapcsolhatja, amikor elindul a zenelejátszód, és kikapcsolhatja, amikor leáll.
 
@@ -91,6 +96,8 @@ A WLED az egész hálózatnak küld. Ha a fát vezérlő gép másik hálózaton
 | Mit ír az oldal? | Mit tegyél? |
 |---|---|
 | Mikrofonos eszköztől nem érkezik semmi | Be van kapcsolva az eszköz, és a küldés is? A Voice PE-n erre a *Send music to the tree* kapcsoló való. Jó a cím? Nem változott meg? Adj a fát vezérlő gépnek állandó címet a routeren. Dockerben a gép saját hálózata kell (`network_mode: host`), ahogy a `compose.yml` fájlunkban van |
+| A kiválasztott eszköztől most nem érkezik semmi | Be van kapcsolva az eszköz, és a küldés is? Ha másikat szeretnél, válaszd ki a listából. Ha egy WLED-es eszköz új címet kap, a fának az új eszköz: adj neki állandó címet a routeren |
+| Egy Voice PE csak címmel szerepel a listában, név nélkül | A kiegészítés régebbi változata fut rajta: telepítsd újra az ESPHome Device Builderben |
 | Az eszköz elérhető, és csend van, pedig szól a zene | Tedd közelebb a hangszóróhoz, vagy vedd feljebb az érzékenységet |
 | Egy másik program már figyeli az ilyen eszközöket | A fát vezérlő gépen egy másik program használja a 11988-as portot, például a LedFx. Zárd be |
 | A fa csendben is mozog | Vedd lejjebb az érzékenységet. WLED-nél emeld a *Squelch* értékét |

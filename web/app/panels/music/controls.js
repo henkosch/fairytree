@@ -1,6 +1,8 @@
-/* What can be chosen for the music, whoever listens: the effect, and how sensitive the ear is. */
+/* What can be chosen for the music, whoever listens: the effect, how sensitive the ear is, and which of several
+ * microphones it is. */
 import { MUSIC_EFFECTS } from '../../../music/index.js';
 import { el, slider } from '../../ui/dom.js';
+import { keyed } from '../../ui/refill.js';
 
 /** `chosen` is the id of an effect; `choose(id)` is called for another one. */
 export function effectChoice(t, chosen, choose) {
@@ -14,6 +16,15 @@ export function effectChoice(t, chosen, choose) {
   group.setAttribute('aria-label', t('music.which'));
   const story = el('p', { className: 'note' }, t(`music.effects.${chosen}.story`));
   return [el('h3', {}, t('music.which')), group, story];
+}
+
+/** A list of microphones, [{ id, text }], the first with the id '' for whichever there is; `choose(id)` is called for
+ * another one. */
+export function microphoneChoice(name, choices, chosen, choose) {
+  const select = el('select', {}, ...choices.map(({ id, text }) => el('option', { value: id, textContent: text })));
+  select.value = chosen;
+  select.onchange = () => choose(select.value);
+  return el('label', { className: 'field' }, el('span', {}, name), keyed('microphone', select));
 }
 
 /** -1 to 1; `set(value)` is called while it is dragged. */
