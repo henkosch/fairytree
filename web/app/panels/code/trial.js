@@ -23,7 +23,7 @@ export async function tryOut(box, now, { mayFlash }) {
   try {
     const made = await box.ready;
     for (at of [0, now, now + LATER_S * FPS]) await box.frames(at, LOOKED_AT, {});
-    const isRefused = !mayFlash() && (await flashes(await record(box, {}, { seconds: MEASURED_S }), box.leds));
+    const isRefused = !mayFlash() && (await flashes(await record(box, {}, { seconds: MEASURED_S }), box.layout));
     return isRefused ? { problem: { flashing: true }, at } : { made };
   } catch (e) {
     return { problem: e.problem ?? { message: e.message }, at };

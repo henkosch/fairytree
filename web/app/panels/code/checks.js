@@ -30,7 +30,7 @@ export async function check(box, params, { night, told }) {
   const moves = movement(frames, FPS, FPS / 2);
   const dark = contrast(frames);
   const jumps = ((flips(frames) / SECONDS) * 200) / leds;
-  await add('flashes', null, (await flashes(recording, box.leds)) ? 'high' : 'good');
+  await add('flashes', null, (await flashes(recording, box.layout)) ? 'high' : 'good');
   await add('moves', Math.round(100 * moves), between(moves, night ? 0.08 : 0.18, 0.65));
   await add('contrast', Math.round(100 * dark), between(dark, 0.8, 1));
   await add('light', Math.round(bright), night ? between(bright, 2, 14) : between(bright, 6, 55));

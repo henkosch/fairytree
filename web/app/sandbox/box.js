@@ -38,7 +38,7 @@ function openFrame() {
   return frame;
 }
 
-/** Starts `code` for a tree: { leds, ready, frames, close }. `leds` is how many LEDs
+/** Starts `code` for a tree: { layout, leds, ready, frames, close }. `leds` is how many LEDs
  * each string has, `beside` the files it may import: [{ name, text }], each after those it
  * needs itself. What goes wrong is an error with a `problem`. */
 export function openBox(code, layout, { leds, beside = [], patience = PATIENCE }) {
@@ -152,6 +152,7 @@ export function openBox(code, layout, { leds, beside = [], patience = PATIENCE }
     return ask({ question: { start: true, bytes: 0 } }, ({ told }) => readEffect(told), patience.code);
   }
   return {
+    layout,
     leds,
     /** Resolves to what the code exports: { mood, defaults, titles, stories }. */
     ready: queue(start),

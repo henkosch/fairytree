@@ -8,7 +8,6 @@
  * moment as the screen (timeline.js). Every change (another version, another
  * setting, a gap) blends in from the last picture that was sent.
  */
-import { placesOf } from '../../../effects/draw.js';
 import { FPS, openBox } from '../../sandbox/box.js';
 import { flashes, record } from '../../sandbox/recording.js';
 import { openBlending, openTimeline } from './timeline.js';
@@ -163,7 +162,7 @@ export function openFeed({ requests, layout, seconds, mayFlash, tell, ended }) {
       try {
         await box.ready;
         await box.frames(Math.round((seconds() ?? 0) * FPS), 3, settings);
-        if (!mayFlash() && (await flashes(await record(box, settings, { seconds: 15 }), leds, placesOf(layout))))
+        if (!mayFlash() && (await flashes(await record(box, settings, { seconds: 15 }), layout)))
           throw Object.assign(new Error(), { flashing: true });
       } catch (e) {
         box.close();
