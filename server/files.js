@@ -84,9 +84,16 @@ function tidyAway(file) {
     fs.rmSync(file, { force: true });
   } catch (e) { /* the next one that is written takes its place */ }
 }
+let ending = '.tmp';
+/** For another program that writes into the folder while the server runs (tools/password.js): it writes beside the file
+ * under a name of its own, so that neither puts the half of the other in its place. The name is always the same,
+ * so what is left of one that was ended goes with the next. */
+export function writeAs(name) {
+  ending = `.${name}.tmp`;
+}
 /** Puts a value in the place of a file, or is an error and changes nothing. */
 export function replace(file, value) {
-  const beside = file + '.tmp';
+  const beside = file + ending;
   create(beside, value);
   try {
     patiently(() => fs.renameSync(beside, file));

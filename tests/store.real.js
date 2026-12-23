@@ -50,6 +50,38 @@ test('a layout that another program holds for three seconds: saved, read, and in
   assert.deepEqual(fs.readdirSync(folder).sort(), ['layout.json', 'layout.json.bak', 'strings.json', 'strings.json.bak']);
 });
 
+/** Runs first in the tool: hashing takes a second there, and it says when it begins. */
+const SLOW_HASHING = `
+  import crypto from 'node:crypto';
+  import { syncBuiltinESMExports } from 'node:module';
+  const { scrypt } = crypto;
+  crypto.scrypt = (...given) => {
+    console.error('hashing');
+    setTimeout(() => scrypt(...given), 1000);
+  };
+  syncBuiltinESMExports();`;
+
+test('what the server saves while the tool sets a password is not lost', async t => {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'tree-store-'));
+  t.after(() => fs.rmSync(folder, { recursive: true, force: true }));
+  const store = openStore(folder);
+  store.write('settings', { fps: 30 });
+  // The server is writing just now.
+  fs.writeFileSync(path.join(folder, 'settings.json.tmp'), 'half');
+  const tool = path.join(import.meta.dirname, '..', 'tools', 'password.js');
+  const first = 'data:text/javascript,' + encodeURIComponent(SLOW_HASHING);
+  const child = spawn(process.execPath, ['--import', first, tool, '--data', folder]);
+  const ended = new Promise(resolve => child.once('exit', resolve));
+  child.stdin.end('long enough\n');
+  await new Promise(resolve => child.stderr.on('data', said => String(said).includes('hashing') && resolve()));
+  assert.equal(fs.readFileSync(path.join(folder, 'settings.json.tmp'), 'utf8'), 'half');
+  store.write('settings', { fps: 10, flashing: false });
+  assert.equal(await ended, 0);
+  const { password, ...others } = store.read('settings');
+  assert.deepEqual([typeof password.hash, others], ['string', { fps: 10, flashing: false }]);
+  assert.deepEqual(fs.readdirSync(folder).filter(name => name.endsWith('.tmp')), []);
+});
+
 test('damaged settings start afresh with the tool, and what was forbidden is not allowed by that', t => {
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'tree-store-'));
   t.after(() => fs.rmSync(folder, { recursive: true, force: true }));
