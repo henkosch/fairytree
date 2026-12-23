@@ -76,9 +76,16 @@ export function openSoundPort({ listen = listenAtPort, clock = now } = {}) {
     const [oldest] = [...devices.values()].sort((a, b) => a.heard - b.heard);
     if (!speaks(oldest)) devices.delete(oldest.id);
   }
+  /** Another device has this address now, or the same one says its name now: what was there before is gone. */
+  function forgetOthersAt(address, id) {
+    for (const other of [...devices.values()]) {
+      if (other.address === address && other.id !== id && !speaks(other)) devices.delete(other.id);
+    }
+  }
   /** The device with this name or address, null if there are too many. */
   function deviceOf({ isOurs, name }, address) {
     const id = name ?? address;
+    if (devices.get(id)?.address !== address) forgetOthersAt(address, id);
     if (!devices.has(id)) {
       makeRoom();
       if (devices.size >= MOST_DEVICES) return null;

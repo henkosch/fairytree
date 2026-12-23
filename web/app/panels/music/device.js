@@ -104,7 +104,8 @@ export function openDevice(box, { connection, page, t }) {
     const key = JSON.stringify([on, from, effect, saying, device, devices, isUnsaved]);
     if (key === drawn) return;
     drawn = key;
-    const speaking = devices.find(({ address }) => address === from) ?? { address: from };
+    // One that is gone may have had the same address.
+    const speaking = devices.find(({ address, speaks }) => speaks && address === from) ?? { address: from };
     const about = isMissing(state) ? nameOfId(device, devices) : nameOf(speaking);
     const says = el('p', { className: 'music-note', role: 'status' }, t(saying, { device: about }));
     const link = el('a', { href: guide, target: '_blank', rel: 'noopener' }, t('music.device_guide'));
