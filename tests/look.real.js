@@ -143,6 +143,8 @@ test(
       [now.look, now.set_up, layout.strings.map(s => s.points.length), layout.wound],
       [look, true, [60], wound],
     );
+    const refused = await home.post('tree', { id: '2', name: 'Attic', sample: { tree: 'slim' } });
+    assert.deepEqual([refused.status, kept('trees').at(-1).name], [409, 'Hall'], 'nothing of what is refused stays');
     assert.equal(
       JSON.stringify([await get(home, 'layout'), (await home.state()).look]),
       first,

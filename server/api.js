@@ -172,12 +172,13 @@ export function openApi({ home, store, version, players, filmFolder }) {
         return saved(tree, added.id);
       }
       need(home.listed().some(one => one.id === id), 400, 'unknown tree');
-      if (name !== undefined) home.rename(id, name);
+      // The sample first: if it is refused, the name stays as it was, too.
       if (sample !== undefined) {
         const empty = home.treeOf(id);
         need(empty && !empty.strings().length && !empty.isMeasured(), 409, 'it has strings, or was measured');
         await empty.become(copyOf(tidyScreen(sample)));
       }
+      if (name !== undefined) home.rename(id, name);
       return saved(tree, id);
     },
     async 'POST tree/remove'({ body: { id } }) {
