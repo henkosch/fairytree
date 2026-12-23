@@ -95,7 +95,10 @@ const FOUND = {
 /** Our own tree, as if three videos had shown most of it. */
 const SEEN = livingRoom.strings
   .flatMap(s => s.points)
-  .map((_, i) => (i % 37 === 5 ? 0 : i % 11 === 3 || i % 53 === 20 ? 1 : 2));
+  .map((_, i) => {
+    if (i % 37 === 5) return 0;
+    return i % 11 === 3 || i % 53 === 20 ? 1 : 2;
+  });
 const count = n => SEEN.filter(v => v === n).length;
 const SCAN = {
   ffmpeg: true,

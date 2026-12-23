@@ -248,8 +248,8 @@ function whoAmI() {
   }
   const { uid } = fs.statSync(ROOT);
   const user = spawnSync('id', ['-un', String(uid)], { encoding: 'utf8' }).stdout.trim();
-  const home =
-    process.getuid() === uid ? os.homedir() : process.platform === 'darwin' ? `/Users/${user}` : `/home/${user}`;
+  const homes = process.platform === 'darwin' ? '/Users' : '/home';
+  const home = process.getuid() === uid ? os.homedir() : `${homes}/${user}`;
   return { user, uid, home, admin: process.getuid() === 0 };
 }
 /** Why it cannot be installed for this owner, or null. The tree runs as the owner
@@ -340,12 +340,8 @@ async function main() {
       fs.writeFileSync(place, text, encoding);
       console.log(`${file}\n  written to ${place}`);
     }
-    for (const command of what === 'remove'
-      ? [...plan.stop, ...plan.afterwards]
-      : what === 'status'
-        ? plan.look
-        : plan.start)
-      console.log(command.join(' '));
+    const commands = { install: plan.start, remove: [...plan.stop, ...plan.afterwards], status: plan.look }[what];
+    for (const command of commands) console.log(command.join(' '));
     return 0;
   }
   if (what === 'status') {

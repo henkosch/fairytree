@@ -44,11 +44,9 @@ const args = process.argv.slice(2);
 const ids = shows()
   .filter(show => show.id === show.effect.id)
   .map(show => show.id);
-const jobs = args.includes('--missing')
-  ? ids.filter(id => !fs.existsSync(path.join(CLIPS, id + '.mp4')))
-  : args.length
-    ? args
-    : ids;
+const hasNone = id => !fs.existsSync(path.join(CLIPS, id + '.mp4'));
+let jobs = args.length ? args : ids;
+if (args.includes('--missing')) jobs = ids.filter(hasNone);
 const unknown = jobs.map(j => j.split('@')[0]).filter(id => !ids.includes(id));
 if (!jobs.length || unknown.length) {
   console.error(unknown.length ? 'unknown: ' + unknown.join(', ') : 'every effect has its clip');
