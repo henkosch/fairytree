@@ -17,40 +17,91 @@ import { KINDS, TABLE, USUAL_WIDTH, tidyLook, widened } from '../trees/look.js';
 import { READY, asOwn, fromWord, readyTree, tidyOwn, toWord } from '../trees/ready.js';
 
 export { KINDS };
-const isKind = kind => KINDS.includes(kind), LONGEST = 60;
+const isKind = kind => KINDS.includes(kind);
+const LONGEST = 60;
 
 /** A choice with only what makes sense, whoever sent it. */
 export function tidyScreen(given) {
-  const { tree = null, id, name, own, fir, baubles, table } = given ?? {}, made = tree === 'own';
-  return { tree: readyTree(tree) ? tree : null, id: made && typeof id === 'string' ? id : null, name: made ? cleanName(name).slice(0, LONGEST) : '', own: own ? tidyOwn(own) : null,
-    fir: isKind(fir) ? fir : null, baubles: baubles !== false, table: typeof table === 'boolean' ? table : null };
+  const { tree = null, id, name, own, fir, baubles, table } = given ?? {};
+  const made = tree === 'own';
+  return {
+    tree: readyTree(tree) ? tree : null,
+    id: made && typeof id === 'string' ? id : null,
+    name: made ? cleanName(name).slice(0, LONGEST) : '',
+    own: own ? tidyOwn(own) : null,
+    fir: isKind(fir) ? fir : null,
+    baubles: baubles !== false,
+    table: typeof table === 'boolean' ? table : null,
+  };
 }
 /** What to put up: { layout, looks }, `layout` null for the page's own tree, which looks as
  * `look` says if there is one; `looks` is for view.setLayout. */
 export function pictureOf({ tree, own, fir, baubles, table }, look = null) {
   const standing = (on, high) => (on && high <= TABLE.most ? TABLE.base : 0);
-  if (tree === null && look) return { layout: null, looks: { kind: look.fir ?? 'nordmann', baubles: look.baubles ?? true, base: standing(look.table, look.height), ...(look.height && { high: look.height }) } };
+  if (tree === null && look)
+    return {
+      layout: null,
+      looks: {
+        kind: look.fir ?? 'nordmann',
+        baubles: look.baubles ?? true,
+        base: standing(look.table, look.height),
+        ...(look.height && { high: look.height }),
+      },
+    };
   const { layout = null, high, base = 0, fir: suits = 'nordmann' } = readyTree(tree, own) ?? {};
-  return { layout, looks: { kind: fir ?? suits, baubles, base: standing(table ?? base > 0, high), ...(high && { high }) } };
+  return {
+    layout,
+    looks: { kind: fir ?? suits, baubles, base: standing(table ?? base > 0, high), ...(high && { high }) },
+  };
 }
 /** What a real tree gets when it is made of a sample, or takes over its look: { look, layout }. `layout`
  * says how it is wound, as far as the sample knows, and has its LEDs until there are real ones. */
 export function copyOf(screen) {
-  const { layout, looks } = pictureOf(screen), own = screen.tree === 'own' ? tidyOwn(screen.own) : READY[screen.tree]?.settings ? asOwn(screen.tree) : null;
-  const look = tidyLook({ fir: looks.kind, baubles: looks.baubles, table: looks.base > 0, height: own?.height ?? looks.high, width: own?.width });
+  const { layout, looks } = pictureOf(screen);
+  const own = screen.tree === 'own' ? tidyOwn(screen.own) : READY[screen.tree]?.settings ? asOwn(screen.tree) : null;
+  const look = tidyLook({
+    fir: looks.kind,
+    baubles: looks.baubles,
+    table: looks.base > 0,
+    height: own?.height ?? looks.high,
+    width: own?.width,
+  });
   if (!layout) return { look, layout: null };
   const { turns, from, clockwise, stacked, regular, seed } = own ?? {};
   // The width is the look's business (widened): here everything is as wide as usual.
-  return { look, layout: { ...widened({ ...layout, guessed: true }, own ? USUAL_WIDTH ** 2 / own.width : undefined), ...(own && { wound: { turns, from, clockwise, stacked, ...(regular && { regular }), seed } }) } };
+  return {
+    look,
+    layout: {
+      ...widened({ ...layout, guessed: true }, own ? USUAL_WIDTH ** 2 / own.width : undefined),
+      ...(own && { wound: { turns, from, clockwise, stacked, ...(regular && { regular }), seed } }),
+    },
+  };
 }
 /** What a link says about the picture, to be put after the show: '&tree=slim&fir=none', or nothing. */
 export function screenLink({ tree, name, own, fir, baubles, table = null }) {
-  const said = { ...(tree && { tree: toWord(tree, own) }), ...(tree === 'own' && name && { called: encodeURIComponent(name) }), ...(fir && { fir }), ...(!baubles && { baubles: 0 }), ...(table !== null && { table: Number(table) }) };
-  return Object.entries(said).map(([key, v]) => `&${key}=${v}`).join('');
+  const said = {
+    ...(tree && { tree: toWord(tree, own) }),
+    ...(tree === 'own' && name && { called: encodeURIComponent(name) }),
+    ...(fir && { fir }),
+    ...(!baubles && { baubles: 0 }),
+    ...(table !== null && { table: Number(table) }),
+  };
+  return Object.entries(said)
+    .map(([key, v]) => `&${key}=${v}`)
+    .join('');
 }
 /** Reads it back, only what is there and means something; null if nothing is. */
 export function screenIn(hash) {
-  const said = new URLSearchParams(hash.replace(/^#/, '')), found = fromWord(said.get('tree')), fir = said.get('fir'), name = found?.own ? cleanName(said.get('called')).slice(0, LONGEST) : '';
-  const changes = { ...found, ...(name && { name }), ...(isKind(fir) && { fir }), ...(said.get('baubles') === '0' && { baubles: false }), ...(['0', '1'].includes(said.get('table')) && { table: said.get('table') === '1' }) };
+  const said = new URLSearchParams(hash.replace(/^#/, ''));
+  const found = fromWord(said.get('tree'));
+  const fir = said.get('fir');
+  const name = found?.own ? cleanName(said.get('called')).slice(0, LONGEST) : '';
+  const changes = {
+    ...found,
+    ...(name && { name }),
+    ...(isKind(fir) && { fir }),
+    ...(said.get('baubles') === '0' && { baubles: false }),
+    ...(['0', '1'].includes(said.get('table')) && { table: said.get('table') === '1' }),
+  };
   return Object.keys(changes).length ? { tree: null, fir: null, baubles: true, ...changes } : null;
 }

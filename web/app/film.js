@@ -3,7 +3,8 @@
 // An mp4 plays everywhere. Safari records nothing else, Chrome and Edge know it
 // too by now; Firefox and older ones record webm.
 const KINDS = ['video/mp4;codecs=avc1.4d401f', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'];
-const kind = () => (typeof MediaRecorder === 'undefined' ? undefined : KINDS.find(k => MediaRecorder.isTypeSupported(k)));
+const kind = () =>
+  typeof MediaRecorder === 'undefined' ? undefined : KINDS.find(k => MediaRecorder.isTypeSupported(k));
 
 export const canFilm = canvas => !!canvas?.captureStream && !!kind();
 
@@ -19,7 +20,11 @@ export async function film(canvas, seconds, signal) {
     camera.onerror = ev => failed(ev.error || new Error('not recorded'));
   });
   camera.start();
-  await Promise.race([new Promise(r => setTimeout(r, seconds * 1000)), new Promise(r => signal?.addEventListener('abort', r)), stopped]);
+  await Promise.race([
+    new Promise(r => setTimeout(r, seconds * 1000)),
+    new Promise(r => signal?.addEventListener('abort', r)),
+    stopped,
+  ]);
   if (camera.state !== 'inactive') camera.stop();
   await stopped;
   camera.stream.getTracks().forEach(track => track.stop());

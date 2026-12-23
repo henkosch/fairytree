@@ -46,7 +46,8 @@ export function openEditing({ trail, sheet, current, borrowing, links }) {
     },
     /** A link can carry a program, for the effect editor. It is only shown there: running it is up to its reader. */
     async linkedCode() {
-      const word = codeIn(location.hash), editor = await load('code', need);
+      const word = codeIn(location.hash);
+      const editor = await load('code', need);
       links.forget();
       editor.receive(word);
       await inEditor({ received: true });

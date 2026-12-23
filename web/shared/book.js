@@ -15,7 +15,8 @@ import { changed, same, tidy } from './settings.js';
 
 export const FAVOURITES = 'favourites';
 const SUGGESTED = ['calm', 'party', 'night'];
-const LONGEST = 60, MOST = 200;                  // letters in a name; entries of a kind
+const LONGEST = 60;
+const MOST = 200; // letters in a name; entries of a kind
 
 const newId = kind => `${kind}-${Math.random().toString(36).slice(2, 10)}`;
 export const cleanName = name => cleaned(name).slice(0, LONGEST);
@@ -29,11 +30,23 @@ export function openBook({ groups: kept, profiles, recipes: own = [] }, { find, 
   kept.groups[0] ??= { id: FAVOURITES, name: '', shows: [] };
   if (!kept.suggested) {
     kept.suggested = true;
-    for (const mood of SUGGESTED) kept.groups.push({ id: 'g-' + mood, name: '', shows: shows().filter(s => s.effect.mood === mood).map(s => s.id) });
+    for (const mood of SUGGESTED)
+      kept.groups.push({
+        id: 'g-' + mood,
+        name: '',
+        shows: shows()
+          .filter(s => s.effect.mood === mood)
+          .map(s => s.id),
+      });
   }
   // Written by hand, or by an older version.
-  for (const g of kept.groups) { g.id = isText(g.id) ? g.id : newId('g'); g.name = cleanName(g.name); g.shows = [...new Set(g.shows)].filter(isText); }
-  const groupOf = id => kept.groups.find(g => g.id === (id ?? FAVOURITES)) ?? (id === undefined ? kept.groups[0] : undefined);
+  for (const g of kept.groups) {
+    g.id = isText(g.id) ? g.id : newId('g');
+    g.name = cleanName(g.name);
+    g.shows = [...new Set(g.shows)].filter(isText);
+  }
+  const groupOf = id =>
+    kept.groups.find(g => g.id === (id ?? FAVOURITES)) ?? (id === undefined ? kept.groups[0] : undefined);
 
   return {
     /** The groups with everything about them, to be kept. */
@@ -50,7 +63,10 @@ export function openBook({ groups: kept, profiles, recipes: own = [] }, { find, 
     groups: () => kept.groups,
     group: groupOf,
     rotation: () => ({ on: !!kept.rotate, group: (groupOf(kept.group) ?? kept.groups[0]).id }),
-    setRotation(on, group) { Object.assign(kept, { rotate: on, group: groupOf(group)?.id ?? kept.groups[0].id }); save('groups'); },
+    setRotation(on, group) {
+      Object.assign(kept, { rotate: on, group: groupOf(group)?.id ?? kept.groups[0].id });
+      save('groups');
+    },
 
     /** Puts a show into a group or takes it out. False if there is no such group or show. */
     star(id, on, group) {
@@ -74,10 +90,16 @@ export function openBook({ groups: kept, profiles, recipes: own = [] }, { find, 
     },
     /** A new profile, or changes to one. Returns its id, null if it makes no sense. */
     saveProfile({ id, name, effect, params }) {
-      const old = id === undefined ? null : profiles.find(p => p.id === id), of = find(old ? old.effect : effect);
+      const old = id === undefined ? null : profiles.find(p => p.id === id);
+      const of = find(old ? old.effect : effect);
       if (id !== undefined && !old) return null;
       if (!old && (!cleanName(name) || !of || of.effect.id !== effect || profiles.length >= MOST)) return null;
-      const entry = { ...old, id: old?.id ?? newId('p'), name: cleanName(name) || old.name, effect: old?.effect ?? effect };
+      const entry = {
+        ...old,
+        id: old?.id ?? newId('p'),
+        name: cleanName(name) || old.name,
+        effect: old?.effect ?? effect,
+      };
       if (params !== undefined || !old) {
         entry.params = of ? tidy(params, of.effect.defaults) : {};
         // Other settings may flash, or not any more: it has to be measured.
@@ -89,12 +111,18 @@ export function openBook({ groups: kept, profiles, recipes: own = [] }, { find, 
     },
     /** A profile or recipe nobody has measured yet: { entry, effect, params }, or nothing. */
     unmeasured() {
-      const p = profiles.find(x => x.flashes === undefined), r = p ? null : recipes.list().find(x => x.flashes === undefined && find(x.id));
-      return p ? { entry: p, effect: p.effect, params: p.params } : r && { entry: r, effect: NEW, params: find(r.id).params };
+      const p = profiles.find(x => x.flashes === undefined);
+      const r = p ? null : recipes.list().find(x => x.flashes === undefined && find(x.id));
+      return p
+        ? { entry: p, effect: p.effect, params: p.params }
+        : r && { entry: r, effect: NEW, params: find(r.id).params };
     },
     /** Another tree: what flashed on the one before may not on this one, and the other way round. */
     forgetMeasured() {
-      if (profiles.some(p => p.flashes !== undefined)) { profiles = profiles.map(({ flashes, ...p }) => p); save('profiles'); }
+      if (profiles.some(p => p.flashes !== undefined)) {
+        profiles = profiles.map(({ flashes, ...p }) => p);
+        save('profiles');
+      }
       recipes.forgetMeasured();
     },
     /** What measuring one showed, unless it was changed in the meantime. */
@@ -107,9 +135,15 @@ export function openBook({ groups: kept, profiles, recipes: own = [] }, { find, 
     /** Removes a profile or recipe, also from all groups, or a group. The favourites stay. */
     remove(id) {
       const profile = profiles.some(p => p.id === id);
-      if (profile) { profiles = profiles.filter(p => p.id !== id); save('profiles'); }
+      if (profile) {
+        profiles = profiles.filter(p => p.id !== id);
+        save('profiles');
+      }
       if (profile || recipes.remove(id)) {
-        if (kept.groups.some(g => g.shows.includes(id))) { for (const g of kept.groups) g.shows = g.shows.filter(x => x !== id); save('groups'); }
+        if (kept.groups.some(g => g.shows.includes(id))) {
+          for (const g of kept.groups) g.shows = g.shows.filter(x => x !== id);
+          save('groups');
+        }
         return true;
       }
       if (!kept.groups.slice(1).some(g => g.id === id)) return false;
@@ -122,10 +156,12 @@ export function openBook({ groups: kept, profiles, recipes: own = [] }, { find, 
 
 /** Whose turn is next: anyone but the last few, as far as the group is large enough. */
 export function nextOf(pool, recent, random = Math.random) {
-  const wait = Math.min(5, Math.floor(pool.length / 2)), last = wait ? recent.slice(-wait) : [];
+  const wait = Math.min(5, Math.floor(pool.length / 2));
+  const last = wait ? recent.slice(-wait) : [];
   const ready = pool.filter(id => !last.includes(id));
   return ready[Math.floor(random() * ready.length)] ?? null;
 }
 
 /** The same picture as another show: its settings, told as changes to that one. */
-export const asShow = (settings, { effect, params }) => changed(tidy(settings, effect.defaults, {}), { ...effect.defaults, ...params });
+export const asShow = (settings, { effect, params }) =>
+  changed(tidy(settings, effect.defaults, {}), { ...effect.defaults, ...params });

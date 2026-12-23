@@ -4,7 +4,7 @@
 import { byId } from '../dom.js';
 import { memory } from '../storage.js';
 
-const TURNED = 20;               // pixels
+const TURNED = 20; // pixels
 
 export function showTurnHint() {
   if (memory.get('lookedAround') || !byId('no3d').hidden) return;

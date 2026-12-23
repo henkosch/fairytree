@@ -1,7 +1,7 @@
 /* Files that go out of the page, and those that come in. */
 import { el } from './dom.js';
 
-const KEPT_MS = 10000;           // a browser may need a moment until it has begun to save
+const KEPT_MS = 10000; // a browser may need a moment until it has begun to save
 
 /** Hands somebody a text as a file with this name. */
 export function saveFile(name, text, type) {

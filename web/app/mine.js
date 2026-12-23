@@ -27,21 +27,28 @@ export function entryOf(id) {
   return { kind, id, key: null, name: titleOf(id), unsaved: changesTo(id) && kind === 'colours' ? 'changed' : '' };
 }
 /** All of them, the one worked on last before the others. */
-export const ownEffects = () => lastFirst([
-  ...ownWork().map(one => ({ kind: 'layers', ...one })),
-  ...ownWorks().map(work => {
-    const { key, name } = work;
-    return { kind: 'code', id: null, key, name, unsaved: isHomeless(key) ? 'changed' : '', work };
-  }),
-  ...shows().filter(show => show.name && kindOf(show) !== 'layers').map(show => entryOf(show.id)),
-]);
+export const ownEffects = () =>
+  lastFirst([
+    ...ownWork().map(one => ({ kind: 'layers', ...one })),
+    ...ownWorks().map(work => {
+      const { key, name } = work;
+      return { kind: 'code', id: null, key, name, unsaved: isHomeless(key) ? 'changed' : '', work };
+    }),
+    ...shows()
+      .filter(show => show.name && kindOf(show) !== 'layers')
+      .map(show => entryOf(show.id)),
+  ]);
 
 /** What changes them. `connection` is a function: another tree may be looked at. The panels get it as
  * `page.own`. */
 export function openMine({ connection, state, current, play, t }) {
-  let news = null;                     // said in the list when it is opened next: { text, undo }
+  let news = null; // said in the list when it is opened next: { text, undo }
   const nameless = () => t('code.unnamed');
-  const free = name => freeName(name, ownEffects().map(one => one.name));
+  const free = name =>
+    freeName(
+      name,
+      ownEffects().map(one => one.name),
+    );
   return {
     /** What there is to say, once. */
     takeNews() {
@@ -49,13 +56,17 @@ export function openMine({ connection, state, current, play, t }) {
       news = null;
       return now;
     },
-    tell(what) { news = what; },
+    tell(what) {
+      news = what;
+    },
     /** Another one like it, of the same kind. Resolves to its name; an error if it could not be kept. */
     async copy({ kind, id, key, name, recipe, work }) {
-      const next = free(name || nameless()), played = current();
+      const next = free(name || nameless());
+      const played = current();
       if (kind === 'code') {
         // The title stands in the program, too.
-        const { titled } = await import('./panels/code/source.js'), made = newKey();
+        const { titled } = await import('./panels/code/source.js');
+        const made = newKey();
         const text = titled(work.text, next, document.documentElement.lang);
         if (!keepWork({ key: made, name: next, text, trusted: work.trusted })) {
           dropWork(made);
@@ -64,9 +75,12 @@ export function openMine({ connection, state, current, play, t }) {
         touch(made);
       } else if (kind === 'colours') {
         const { effect, params } = find(id);
-        touch(await connection().saveProfile({ name: next, effect: effect.id, params: { ...params, ...changesTo(id) } }));
+        touch(
+          await connection().saveProfile({ name: next, effect: effect.id, params: { ...params, ...changesTo(id) } }),
+        );
       } else {
-        const { id: old, ...rest } = recipe, made = newDraft();
+        const { id: old, ...rest } = recipe;
+        const made = newDraft();
         if (key) {
           if (!keepDraft(made, { ...rest, id: NEW, name: next })) {
             dropDraft(made);
@@ -92,9 +106,12 @@ export function openMine({ connection, state, current, play, t }) {
         dropDraft(key);
         return async () => keepDraft(key, { ...recipe, id: NEW });
       }
-      const { effect, params, name } = find(id), changes = changesTo(id), { groups = [], timetable } = state() ?? {};
-      const places = groups.filter(g => g.shows.includes(id)), slots = timetable?.slots.filter(slot => slot.play?.show === id) ?? [];
-      keepChanges(id, {});             // or they would be kept as an effect of their own
+      const { effect, params, name } = find(id);
+      const changes = changesTo(id);
+      const { groups = [], timetable } = state() ?? {};
+      const places = groups.filter(g => g.shows.includes(id));
+      const slots = timetable?.slots.filter(slot => slot.play?.show === id) ?? [];
+      keepChanges(id, {}); // or they would be kept as an effect of their own
       try {
         await connection().remove(id);
         forget(id);
@@ -104,7 +121,10 @@ export function openMine({ connection, state, current, play, t }) {
       }
       return async () => {
         const { id: old, ...rest } = params.recipe ?? {};
-        const back = kind === 'layers' ? await connection().saveRecipe(rest) : await connection().saveProfile({ name, effect: effect.id, params });
+        const back =
+          kind === 'layers'
+            ? await connection().saveRecipe(rest)
+            : await connection().saveProfile({ name, effect: effect.id, params });
         touch(back);
         if (changes) keepChanges(back, changes.recipe ? { recipe: { ...changes.recipe, id: back } } : changes);
         // It has another id now, and goes where it was.

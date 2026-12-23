@@ -20,7 +20,10 @@ export const forget = id => {
 };
 /** Keeps a recipe under a key of newDraft(), the latest first. Says whether this browser had room for it. */
 export function keepDraft(key, recipe) {
-  return memory.set({ ...now(key), drafts: [{ key, recipe: compactRecipe(recipe) }, ...memory.get('drafts').filter(d => d.key !== key)].slice(0, MOST) });
+  return memory.set({
+    ...now(key),
+    drafts: [{ key, recipe: compactRecipe(recipe) }, ...memory.get('drafts').filter(d => d.key !== key)].slice(0, MOST),
+  });
 }
 export function dropDraft(key) {
   forget(key);
@@ -29,7 +32,10 @@ export function dropDraft(key) {
 /** Those that can be gone on with: [{ key, recipe }]. */
 export function drafts() {
   rescue();
-  return memory.get('drafts').map(({ key, recipe }) => ({ key, recipe: checkRecipe(recipe).recipe })).filter(d => d.recipe);
+  return memory
+    .get('drafts')
+    .map(({ key, recipe }) => ({ key, recipe: checkRecipe(recipe).recipe }))
+    .filter(d => d.recipe);
 }
 
 /** Every recipe of one's own, saved or not, the one worked on last before the others:
@@ -37,15 +43,18 @@ export function drafts() {
  * draft. `unsaved` is 'new' for a draft and 'changed' for one with changes. */
 export function ownWork() {
   const list = drafts().map(({ key, recipe }) => ({ id: NEW, key, name: recipe.name, recipe, unsaved: 'new' }));
-  for (const show of shows()) if (show.name && show.effect.defaults.recipe) {
-    const changed = checkRecipe(changesTo(show.id)?.recipe ?? null).recipe, recipe = changed ?? show.params.recipe;
-    list.push({ id: show.id, key: null, name: recipe.name, recipe, unsaved: changed ? 'changed' : '' });
-  }
+  for (const show of shows())
+    if (show.name && show.effect.defaults.recipe) {
+      const changed = checkRecipe(changesTo(show.id)?.recipe ?? null).recipe;
+      const recipe = changed ?? show.params.recipe;
+      list.push({ id: show.id, key: null, name: recipe.name, recipe, unsaved: changed ? 'changed' : '' });
+    }
   return lastFirst(list);
 }
 /** The one worked on last before the others; those nobody has touched here stay in their order. */
 export function lastFirst(list) {
-  const worked = memory.get('worked'), when = one => Number(worked[one.key ?? one.id]) || 0;
+  const worked = memory.get('worked');
+  const when = one => Number(worked[one.key ?? one.id]) || 0;
   return list.sort((a, b) => when(b) - when(a));
 }
 
@@ -63,7 +72,9 @@ const fitting = (id, kept) => !!find(id) && (kept?.of ?? 0) === savedAs(id);
 export function keepChanges(id, params) {
   const { [id]: was, ...tuned } = memory.get('tuned');
   if (Object.keys(params).length && find(id)?.name) touch(id);
-  memory.set({ tuned: Object.keys(params).length && id !== NEW ? { ...tuned, [id]: { of: savedAs(id), params } } : tuned });
+  memory.set({
+    tuned: Object.keys(params).length && id !== NEW ? { ...tuned, [id]: { of: savedAs(id), params } } : tuned,
+  });
 }
 /** The changes this browser last made to a show, or nothing. */
 export function changesTo(id) {
@@ -82,9 +93,11 @@ function rescue() {
     const { recipe } = checkRecipe(kept?.params?.recipe ?? null);
     // Ours stay as they are: what somebody made of one is an effect of their own.
     if (fitting(id, kept) && (find(id).name || !recipe)) continue;
-    const same = r => JSON.stringify({ ...r, id: NEW }), names = [...shows().map(show => show.name), ...memory.get('drafts').map(d => d.recipe?.name)];
+    const same = r => JSON.stringify({ ...r, id: NEW });
+    const names = [...shows().map(show => show.name), ...memory.get('drafts').map(d => d.recipe?.name)];
     // Two of the same name would be hard to tell apart, and one that was saved meanwhile is not needed twice.
-    if (recipe && same(recipe) !== same(find(id)?.params.recipe)) keepDraft(newDraft(), { ...recipe, id: NEW, name: freeName(recipe.name, names) });
+    if (recipe && same(recipe) !== same(find(id)?.params.recipe))
+      keepDraft(newDraft(), { ...recipe, id: NEW, name: freeName(recipe.name, names) });
     if (recipe || !find(id)) keepChanges(id, {});
   }
 }

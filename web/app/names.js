@@ -20,7 +20,10 @@ export function treeName(trees, id) {
 }
 /** The groups that come with the program have no name of their own. */
 const OURS = {
-  favourites: 'ui.favourites', 'g-calm': 'groups.calm', 'g-party': 'groups.party', 'g-night': 'groups.night',
+  favourites: 'ui.favourites',
+  'g-calm': 'groups.calm',
+  'g-party': 'groups.party',
+  'g-night': 'groups.night',
 };
 export const groupName = group => group.name || t(OURS[group.id] ?? 'groups.nameless');
 
@@ -28,7 +31,9 @@ export const groupName = group => group.name || t(OURS[group.id] ?? 'groups.name
  * be parted. */
 export function freeName(title, taken) {
   const whole = text => String(text).replaceAll('\u00ad', '');
-  const name = whole(title), names = taken.map(whole), base = name.replace(/ \d+$/, '');
+  const name = whole(title);
+  const names = taken.map(whole);
+  const base = name.replace(/ \d+$/, '');
   let free = name;
   for (let n = 2; names.includes(free); n++) free = `${base} ${n}`;
   return free;

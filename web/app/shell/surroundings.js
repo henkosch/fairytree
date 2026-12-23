@@ -37,14 +37,19 @@ function clipOf(id, state) {
 export function openSurroundings({ view, news, realTree, picture, current, borrowing, links, trouble, does }) {
   const { showTree } = does;
   /** Says so if something could not be kept. */
-  const keep = promise => promise.then(() => trouble.say(''), () => trouble.say('ui.not_saved'));
+  const keep = promise =>
+    promise.then(
+      () => trouble.say(''),
+      () => trouble.say('ui.not_saved'),
+    );
   const send = act => keep(realTree.send(act));
 
   const trail = openTrail(putOnScreen);
   const fullScreen = openFullScreen();
   const cards = createCards(byId('cards'), {
     act: { play: pickCard, star: (id, on) => send(to => to.favourite(id, on)), edit: id => editing.show(id) },
-    clipOf: id => clipOf(id, realTree.state), t,
+    clipOf: id => clipOf(id, realTree.state),
+    t,
   });
   const lights = createLights(byId('lights'), { act: { lights: switchLights, follow: followTimetable }, t });
   /** Opens a panel (docs/contracts/page.md); returns what closes it. */
@@ -61,26 +66,74 @@ export function openSurroundings({ view, news, realTree, picture, current, borro
    * that 'before'. The editor may be closed meanwhile. */
   let askAboutCode = () => null;
   const page = openPage({
-    news, realTree, picture, current, borrowing, trail, side, sheet, editing, sharing, links,
+    news,
+    realTree,
+    picture,
+    current,
+    borrowing,
+    trail,
+    side,
+    sheet,
+    editing,
+    sharing,
+    links,
     does: { showTree, lookAt: (id, all) => treeChooser.lookAt(id, all), speak, redraw, hint },
-    codeOnTree(ask) { askAboutCode = ask; },
+    codeOnTree(ask) {
+      askAboutCode = ask;
+    },
   });
   const filming = openFilming({
-    view, realTree, picture, current, borrowing, news, redraw,
+    view,
+    realTree,
+    picture,
+    current,
+    borrowing,
+    news,
+    redraw,
     title: () => title.name(),
   });
   const title = openTitle({
-    view, realTree, picture, current, borrowing, side, sheet, filming,
+    view,
+    realTree,
+    picture,
+    current,
+    borrowing,
+    side,
+    sheet,
+    filming,
     codeOnTree: () => askAboutCode(),
   });
   const treeChooser = openTreeChooser({
-    realTree, picture, current, trail, side, sheet, places, filming, trouble, redraw,
+    realTree,
+    picture,
+    current,
+    trail,
+    side,
+    sheet,
+    places,
+    filming,
+    trouble,
+    redraw,
     follow: does.follow,
   });
   // It is told before the page is drawn anew, so its buttons say where they lead now.
   const playing = openBackAndForward({
-    view, news, realTree, picture, current, borrowing, trouble, links, cards, chooser, places, editing, filming,
-    send, choose, redraw,
+    view,
+    news,
+    realTree,
+    picture,
+    current,
+    borrowing,
+    trouble,
+    links,
+    cards,
+    chooser,
+    places,
+    editing,
+    filming,
+    send,
+    choose,
+    redraw,
   });
 
   // ------------------------------------------------------------- the cards

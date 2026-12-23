@@ -8,7 +8,10 @@ import { openWay } from '../way.js';
 
 /** It knows nothing until begin() is called with the connection the page starts with. */
 export function openRealTree() {
-  let way = null, connection = null, state = null, all = false;
+  let way = null;
+  let connection = null;
+  let state = null;
+  let all = false;
   const news = announcer();
   return {
     /** `ending` ends the first connection when another takes its place (way.js). */
@@ -17,12 +20,20 @@ export function openRealTree() {
       way = openWay(first, ending);
       all = toAll;
     },
-    get connection() { return connection; },
+    get connection() {
+      return connection;
+    },
     /** What the connection last said, or null if that was nothing yet. */
-    get state() { return state; },
-    get all() { return all; },
+    get state() {
+      return state;
+    },
+    get all() {
+      return all;
+    },
     /** Where the page is on its way to: { tree, all }, or null. */
-    get going() { return way?.going ?? null; },
+    get going() {
+      return way?.going ?? null;
+    },
     /** Whether there are real lights, and not only the picture. */
     plays: () => !!connection?.can.tree,
     /** Whether nothing may flash, as far as is known. */

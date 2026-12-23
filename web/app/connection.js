@@ -36,12 +36,13 @@ import { ownShows } from './own-shows.js';
 import { liveRequests, signInAgain } from './panels/code/requests.js';
 import { scanRequests } from './panels/scan/requests.js';
 
-const POLL_MS = 3000;            // pause between two questions
-const PATIENCE_MS = 5000;        // for an answer
-const AGAIN_MS = 1000;           // until the next try without one
+const POLL_MS = 3000; // pause between two questions
+const PATIENCE_MS = 5000; // for an answer
+const AGAIN_MS = 1000; // until the next try without one
 
 /** The address of a request about a tree; without one it is the first. */
-const about = tree => path => 'api/' + path + (tree ? (path.includes('?') ? '&' : '?') + 'tree=' + encodeURIComponent(tree) : '');
+const about = tree => path =>
+  'api/' + path + (tree ? (path.includes('?') ? '&' : '?') + 'tree=' + encodeURIComponent(tree) : '');
 
 /** Finds out which form applies. Files on GitHub Pages have no server behind
  * them, so there is nothing to ask. `at` is as for lookAt. */
@@ -54,9 +55,9 @@ export async function connect(at = {}) {
       if (e.reason === 'unknown tree') {
         at = { ...at, tree: null };
         continue;
-      }      // it was removed meanwhile
-      if (e.refused || e instanceof SyntaxError) break;               // somebody else serves these files
-      await new Promise(r => setTimeout(r, AGAIN_MS));                // ours is slow, or the Wi-Fi is
+      } // it was removed meanwhile
+      if (e.refused || e instanceof SyntaxError) break; // somebody else serves these files
+      await new Promise(r => setTimeout(r, AGAIN_MS)); // ours is slow, or the Wi-Fi is
     }
   }
   return inBrowser();
@@ -70,19 +71,32 @@ export const lookAt = async at => onServer((await ask(about(at.tree)('state'))).
 
 /** One question to the server: { body, late_s }, where late_s is how old the answer is on arrival. */
 async function ask(address, body, patience = PATIENCE_MS) {
-  const post = body !== undefined && { method: 'POST', ...(body instanceof Blob ? { body } : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }) };
-  const from = performance.now(), r = await fetch(address, { ...post, signal: AbortSignal.timeout(patience) });
+  const post = body !== undefined && {
+    method: 'POST',
+    ...(body instanceof Blob
+      ? { body }
+      : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }),
+  };
+  const from = performance.now();
+  const r = await fetch(address, { ...post, signal: AbortSignal.timeout(patience) });
   // A password was set, or changed: the server has a sign-in page in our place.
   if (r.status === 401) return signInAgain();
   if (!r.ok) {
     const answer = await r.json().catch(() => ({}));
-    throw Object.assign(new Error(`${address}: ${r.status}`), { refused: true, status: r.status, reason: answer.error ?? '', answer });
+    throw Object.assign(new Error(`${address}: ${r.status}`), {
+      refused: true,
+      status: r.status,
+      reason: answer.error ?? '',
+      answer,
+    });
   }
   return { body: await r.json(), late_s: (performance.now() - from) / 2000 };
 }
 
 function onServer(first, { tree, all = false, signal }) {
-  const of = about(tree), more = tree ? '&all' : '?all', toAll = path => of(path) + (all ? more : '');
+  const of = about(tree);
+  const more = tree ? '&all' : '?all';
+  const toAll = path => of(path) + (all ? more : '');
   // Without lights of its own the server plays on made-up strings, and the
   // page is all there is to see. While it starts it does not know them yet.
   function isReal({ players, strings, trees }) {
@@ -91,16 +105,25 @@ function onServer(first, { tree, all = false, signal }) {
     return hasLights || (all && !!trees?.some(one => one.real));
   }
   const can = { tree: isReal(first), setup: first.players !== false, scan: true, timetable: true, clips: true };
-  let tell = () => {}, last = first, answers = true;
+  let tell = () => {};
+  let last = first;
+  let answers = true;
 
   // What is on the tree: { id, params, start }. What was chosen here counts at
   // once, and an answer to a question from before the choice is old news,
   // however late it arrives. `turn` tells before from after.
-  let show, turn = 0;
-  const heard = ({ show: { id, params = {} }, shown_s }, late_s) => ({ id, params, start: performance.now() / 1000 - shown_s - late_s });
+  let show;
+  let turn = 0;
+  const heard = ({ show: { id, params = {} }, shown_s }, late_s) => ({
+    id,
+    params,
+    start: performance.now() / 1000 - shown_s - late_s,
+  });
   show = heard(first, 0);
 
-  let asked = 0, newest = 0, heardAt = performance.now();             // questions are numbered; an answer older than another one is not used
+  let asked = 0;
+  let newest = 0;
+  let heardAt = performance.now(); // questions are numbered; an answer older than another one is not used
   function take({ body, late_s }, number, at) {
     if (at === turn && !waiting) show = heard(body, late_s);
     if (number > newest) {
@@ -112,12 +135,18 @@ function onServer(first, { tree, all = false, signal }) {
     report();
   }
   /** Seconds until the group's next one: what the server said, less what has passed since. */
-  const left = () => (typeof last.next_s === 'number' ? Math.max(0, last.next_s - (performance.now() - heardAt) / 1000) : null);
+  const left = () =>
+    typeof last.next_s === 'number' ? Math.max(0, last.next_s - (performance.now() - heardAt) / 1000) : null;
   function report() {
     can.tree = isReal(last);
     if (signal?.aborted) return;
     setOwn({ ...last, effects: ownShows(last.effects) });
-    tell({ ...last, show: { id: show.id, params: show.params, seconds: performance.now() / 1000 - show.start }, next_s: left(), answers });
+    tell({
+      ...last,
+      show: { id: show.id, params: show.params, seconds: performance.now() / 1000 - show.start },
+      next_s: left(),
+      answers,
+    });
   }
   function silent() {
     if (answers) {
@@ -129,13 +158,20 @@ function onServer(first, { tree, all = false, signal }) {
   // ------------------------------------------------------------- choices
   // One at a time, and always the newest: while a slider is dragged the ones
   // between are skipped. Without an answer it waits here until the server is back.
-  let waiting = null, sending = false, chosen = null;
+  let waiting = null;
+  let sending = false;
+  let chosen = null;
   async function send() {
     if (sending || !waiting) return;
     sending = true;
-    const choice = waiting, number = ++asked;
+    const choice = waiting;
+    const number = ++asked;
     try {
-      const answer = await ask(toAll('show'), { id: choice.id, params: choice.params, ...(choice.goOn && { go_on: true }) });
+      const answer = await ask(toAll('show'), {
+        id: choice.id,
+        params: choice.params,
+        ...(choice.goOn && { go_on: true }),
+      });
       if (waiting === choice) {
         waiting = null;
         turn++;
@@ -151,7 +187,7 @@ function onServer(first, { tree, all = false, signal }) {
         }
         choice.failed(e);
       }
-      poll();                            // is it there again, and what does it show?
+      poll(); // is it there again, and what does it show?
     }
     sending = false;
     if (waiting && answers) setTimeout(send, 100);
@@ -175,7 +211,8 @@ function onServer(first, { tree, all = false, signal }) {
     return (await change(path, body)).saved;
   }
   // The brightness is dragged, too: only the newest is sent.
-  let level = null, dimming = null;
+  let level = null;
+  let dimming = null;
   async function dim() {
     try {
       while (level) {
@@ -189,12 +226,15 @@ function onServer(first, { tree, all = false, signal }) {
   }
 
   // ----------------------------------------------------------- questions
-  let timer = 0, polling = false, misses = 0;
+  let timer = 0;
+  let polling = false;
+  let misses = 0;
   async function poll() {
     clearTimeout(timer);
     if (polling || (signal?.aborted && !waiting)) return;
     polling = true;
-    const number = ++asked, at = turn;
+    const number = ++asked;
+    const at = turn;
     try {
       take(await ask(of('state')), number, at);
       misses = 0;
@@ -218,25 +258,30 @@ function onServer(first, { tree, all = false, signal }) {
       tell = guarded(callback);
       report();
       poll();
-      document.addEventListener('visibilitychange', () => {
-        if (!document.hidden) poll();
-      }, { signal });
+      document.addEventListener(
+        'visibilitychange',
+        () => {
+          if (!document.hidden) poll();
+        },
+        { signal },
+      );
     },
     show(id, params = {}, { goOn = false } = {}) {
       turn++;
       show = { id, params, start: id === show.id ? show.start : performance.now() / 1000 };
-      const was = waiting, same = was?.id === id;
+      const was = waiting;
+      const same = was?.id === id;
       waiting?.done();
       report();
-      return chosen = new Promise((done, failed) => {
+      return (chosen = new Promise((done, failed) => {
         waiting = { id, params, goOn: goOn || (same && was.goOn), done, failed };
         send();
-      });
+      }));
     },
     lights(now) {
       if (Object.keys(now).join() !== 'brightness') return change('lights', now);
       level = now;
-      return dimming ??= dim();
+      return (dimming ??= dim());
     },
     favourite: (id, on, group) => change('favourite', { id, on, group }),
     rotate: (on, group) => change('rotate', { on, group }),

@@ -21,7 +21,8 @@
 /** `news` hears 'borrowed', 'returned' and, when a program that played by itself is over, 'ended'.
  * `current` is the current show, which gets the screen back. */
 export function openBorrowing({ news, current }) {
-  let guest = null, aside = null;
+  let guest = null;
+  let aside = null;
   /** The guest makes room for something that is chosen. */
   function leave() {
     const was = guest;
@@ -31,8 +32,12 @@ export function openBorrowing({ news, current }) {
     was?.left?.();
   }
   return {
-    get guest() { return guest; },
-    get aside() { return aside; },
+    get guest() {
+      return guest;
+    },
+    get aside() {
+      return aside;
+    },
     leave,
     /** The program that played by itself is over. */
     end() {

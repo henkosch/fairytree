@@ -6,7 +6,7 @@ import { flashWatcher, pictureOf } from '../../shared/flashing.js';
 import { FPS } from './box.js';
 
 const BATCH = 15;
-const WORK_MS = 8;                       // so long we work before the page gets its turn
+const WORK_MS = 8; // so long we work before the page gets its turn
 const rest = () => new Promise(resolve => setTimeout(resolve));
 
 /** Resolves to { frames: [Uint8Array], ms }, one after the other from second `from` on. */

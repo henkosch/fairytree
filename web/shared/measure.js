@@ -5,11 +5,17 @@
 
 /** The share of the light that is elsewhere `apart` frames later, 0..1. */
 export function movement(frames, apart, every = 1) {
-  let moved = 0, pairs = 0;
+  let moved = 0;
+  let pairs = 0;
   for (let k = 0; k + apart < frames.length; k += every, pairs++) {
-    const a = frames[k], b = frames[k + apart];
-    let off = 0, sum = 0;
-    for (let j = 0; j < a.length; j++) { off += Math.abs(a[j] - b[j]); sum += a[j] + b[j]; }
+    const a = frames[k];
+    const b = frames[k + apart];
+    let off = 0;
+    let sum = 0;
+    for (let j = 0; j < a.length; j++) {
+      off += Math.abs(a[j] - b[j]);
+      sum += a[j] + b[j];
+    }
     moved += sum ? off / sum : 0;
   }
   return moved / pairs;
@@ -36,11 +42,16 @@ export function flips(frames) {
   let count = 0;
   for (let k = 1; k < frames.length - 4; k++)
     for (let j = 0; j < frames[k].length; j++) {
-      const a = frames[k - 1][j], b = frames[k][j], hi = Math.max(a, b);
+      const a = frames[k - 1][j];
+      const b = frames[k][j];
+      const hi = Math.max(a, b);
       if (Math.abs(a - b) < 4 || Math.min(a, b) >= 0.5 * hi) continue;
       for (let q = 1; q <= 3; q++) {
         const z = frames[k + q][j];
-        if ((z - b) * (b - a) < 0 && Math.abs(z - a) <= 0.35 * hi) { count++; break; }
+        if ((z - b) * (b - a) < 0 && Math.abs(z - a) <= 0.35 * hi) {
+          count++;
+          break;
+        }
       }
     }
   return count;

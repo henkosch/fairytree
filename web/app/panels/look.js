@@ -12,14 +12,21 @@ import { canWiden } from '../../trees/look.js';
 import { sampleRow } from './tree/cards.js';
 import { firFields, heightField, paced, widthField } from './tree/fields.js';
 
-export const title = 'look.title', oneTree = true, ownTree = true;
+export const title = 'look.title';
+export const oneTree = true;
+export const ownTree = true;
 
 export function open(box, { connection, page, t }) {
   const status = el('p', { className: 'line' });
   status.setAttribute('role', 'status');
-  let look = page.picture.look(), layout = null, saving = false, waiting = null, closed = false;
-  let moved = {};                        // the sliders' values that are not kept yet
-  const sliders = paced(() => page.picture.tryLook(look)), moving = () => Object.keys(moved).length > 0;
+  let look = page.picture.look();
+  let layout = null;
+  let saving = false;
+  let waiting = null;
+  let closed = false;
+  let moved = {}; // the sliders' values that are not kept yet
+  const sliders = paced(() => page.picture.tryLook(look));
+  const moving = () => Object.keys(moved).length > 0;
   /** What this browser showed until now is what the tree looks like from the first change on. */
   const first = () => (page.state()?.look ? {} : { fir: look.fir, baubles: look.baubles });
   /** One after the other. Only what was changed here is sent: somebody else may be changing another field. */
@@ -38,7 +45,7 @@ export function open(box, { connection, page, t }) {
       }
     }
     saving = false;
-    if (moving()) return;                // a slider is on its way again
+    if (moving()) return; // a slider is on its way again
     page.picture.tryLook(null);
     if (!closed) {
       look = page.picture.look();
@@ -70,12 +77,32 @@ export function open(box, { connection, page, t }) {
 
   function draw() {
     if (!layout || closed) return;
-    const wide = canWiden(layout), scrolled = box.querySelector('.shapes')?.scrollLeft;
+    const wide = canWiden(layout);
+    const scrolled = box.querySelector('.shapes')?.scrollLeft;
     const row = sampleRow({ place: 'look ', chosen: null, choose: (_, screen) => set(copyOf(screen).look) }, t);
-    const from = el('details', {}, el('summary', {}, t('look.take')), el('p', { className: 'note' }, t('look.take_note')), row);
-    refill(box, el('p', { className: 'lead' }, t('look.what')), ...firFields(look, set, t), heightField(look.height, height => move({ height }), t), ...(wide ? [widthField(look.width, width => move({ width }), t)] : []),
-      el('p', { className: 'note' }, t(wide ? 'look.width_note' : 'look.measured')), status, from,
-      el('section', {}, el('p', { className: 'note' }, t(wide ? 'look.sample_note' : 'look.sample_measured')), el('div', { className: 'row' }, button(t('look.make_sample'), makeSample))));
+    const from = el(
+      'details',
+      {},
+      el('summary', {}, t('look.take')),
+      el('p', { className: 'note' }, t('look.take_note')),
+      row,
+    );
+    refill(
+      box,
+      el('p', { className: 'lead' }, t('look.what')),
+      ...firFields(look, set, t),
+      heightField(look.height, height => move({ height }), t),
+      ...(wide ? [widthField(look.width, width => move({ width }), t)] : []),
+      el('p', { className: 'note' }, t(wide ? 'look.width_note' : 'look.measured')),
+      status,
+      from,
+      el(
+        'section',
+        {},
+        el('p', { className: 'note' }, t(wide ? 'look.sample_note' : 'look.sample_measured')),
+        el('div', { className: 'row' }, button(t('look.make_sample'), makeSample)),
+      ),
+    );
     if (scrolled) row.scrollLeft = scrolled;
   }
   box.onchange = e => {
@@ -88,7 +115,13 @@ export function open(box, { connection, page, t }) {
   const unlisten = page.listen(async () => {
     if (saving || moving()) return;
     const mine = await page.picture.ownLayout();
-    if (closed || saving || moving() || (canWiden(mine) === canWiden(layout) && JSON.stringify(page.picture.look()) === JSON.stringify(look))) return;
+    if (
+      closed ||
+      saving ||
+      moving() ||
+      (canWiden(mine) === canWiden(layout) && JSON.stringify(page.picture.look()) === JSON.stringify(look))
+    )
+      return;
     layout = mine;
     look = page.picture.look();
     draw();

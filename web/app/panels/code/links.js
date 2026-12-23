@@ -1,10 +1,11 @@
 /* A program as one word for an address, and back. It is squeezed, or a link
  * would soon be too long for most messengers. */
-const LONGEST = 12000;                   // characters of a link; more do not arrive everywhere
-export const LARGEST = 200000;           // characters of a program: the server takes no larger file (player/own-files.js)
+const LONGEST = 12000; // characters of a link; more do not arrive everywhere
+export const LARGEST = 200000; // characters of a program: the server takes no larger file (player/own-files.js)
 
 async function through(bytes, stream, most = Infinity) {
-  const reader = new Blob([bytes]).stream().pipeThrough(stream).getReader(), parts = [];
+  const reader = new Blob([bytes]).stream().pipeThrough(stream).getReader();
+  const parts = [];
   let size = 0;
   for (;;) {
     const { done, value } = await reader.read();
@@ -31,7 +32,13 @@ export async function packCode(text) {
 export async function unpackCode(word) {
   if (word.length > LONGEST) return null;
   try {
-    const bytes = await through(Uint8Array.from(atob(word.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)), new DecompressionStream('deflate-raw'), LARGEST);
+    const bytes = await through(
+      Uint8Array.from(atob(word.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)),
+      new DecompressionStream('deflate-raw'),
+      LARGEST,
+    );
     return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
-  } catch (e) { return null; }
+  } catch (e) {
+    return null;
+  }
 }

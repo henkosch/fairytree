@@ -16,9 +16,9 @@ export function openInside(layout) {
   /** How many LEDs a string has: none, if the layout does not know it. */
   const ledsOf = string => strings()[string - 1]?.length ?? 0;
   let effect = null;
-  let drawings = [];                     // what draws string 1, 2, ... with the settings of the last question
-  let tuned = null;                      // those settings, as text
-  let second;                            // the moment being drawn
+  let drawings = []; // what draws string 1, 2, ... with the settings of the last question
+  let tuned = null; // those settings, as text
+  let second; // the moment being drawn
 
   function drawingOf(string, params) {
     const settings = stringify(params);

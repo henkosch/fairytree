@@ -4,13 +4,15 @@
  */
 
 /** The same function, with its mistakes only logged. */
-export const guarded = listener => (...news) => {
-  try {
-    listener(...news);
-  } catch (e) {
-    console.error(e);
-  }
-};
+export const guarded =
+  listener =>
+  (...news) => {
+    try {
+      listener(...news);
+    } catch (e) {
+      console.error(e);
+    }
+  };
 
 /** A list of listeners: `listen(listener)` returns a function that ends it, `tell(...news)` calls them all. */
 export function announcer() {

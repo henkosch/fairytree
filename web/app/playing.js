@@ -26,14 +26,18 @@ const read = () => {
 const write = past => {
   try {
     sessionStorage.setItem(NAME, JSON.stringify(past));
-  } catch (e) { /* then it lasts until the page is closed */ }
+  } catch (e) {
+    /* then it lasts until the page is closed */
+  }
 };
 
 const isDrafted = name => memory.get('drafts').some(d => d.recipe?.name === name);
 /** A step of the past from what plays: { id, params }. A recipe that is being written has no id of its own yet. */
-export const stepOf = ({ id, params }) => (id === NEW ? { key: `new ${params.recipe?.name}`, id, params, drafted: isDrafted(params.recipe?.name) }
-  // `mine`: these are the changes this browser keeps, and not those of a link or of another phone.
-  : { key: id, id, params, mine: same(params, changesTo(id) ?? {}) });
+export const stepOf = ({ id, params }) =>
+  id === NEW
+    ? { key: `new ${params.recipe?.name}`, id, params, drafted: isDrafted(params.recipe?.name) }
+    : // `mine`: these are the changes this browser keeps, and not those of a link or of another phone.
+      { key: id, id, params, mine: same(params, changesTo(id) ?? {}) };
 /** The same picture under another name: it was just saved. */
 export function isSaved(step, show) {
   const was = step.id && find(step.id);
@@ -46,7 +50,8 @@ export function isSaved(step, show) {
 export function openPlaying(on, t, run = replay) {
   const $ = id => document.getElementById(id);
   // Written a moment later: while somebody drags a slider this changes all the time.
-  let unwritten = null, timer = 0;
+  let unwritten = null;
+  let timer = 0;
   const flush = () => {
     clearTimeout(timer);
     timer = 0;
@@ -65,7 +70,15 @@ export function openPlaying(on, t, run = replay) {
   // Looking through all programs takes a moment, and while somebody drags a slider the names are written all the time.
   let programs = { at: -1e9, keys: new Set() };
   function isStored(work) {
-    if (performance.now() - programs.at > 1000) programs = { at: performance.now(), keys: new Set(works().filter(w => w.trusted).map(w => w.key)) };
+    if (performance.now() - programs.at > 1000)
+      programs = {
+        at: performance.now(),
+        keys: new Set(
+          works()
+            .filter(w => w.trusted)
+            .map(w => w.key),
+        ),
+      };
     return programs.keys.has(work);
   }
   /** Whether it can still be played, as far as one can know without trying. */
@@ -82,7 +95,9 @@ export function openPlaying(on, t, run = replay) {
   }
   /** What is on the screen now is a step, or part of the one it belongs to. */
   function note() {
-    const guest = on.guest(), here = on.here(), now = past.now;
+    const guest = on.guest();
+    const here = on.here();
+    const now = past.now;
     if (guest) {
       const step = guest.step?.();
       if (step) past.record({ ...step, key: `code ${step.work}`, stored: isStored(step.work) });
@@ -110,9 +125,14 @@ export function openPlaying(on, t, run = replay) {
       on.aside().again();
       return true;
     }
-    const isLatest = on.choosing(), made = await run(step, { layout: await on.layout(), mayFlash: on.state()?.flashing !== false, failed: () => {
-      if (on.guest() === guest) on.ended();
-    } });
+    const isLatest = on.choosing();
+    const made = await run(step, {
+      layout: await on.layout(),
+      mayFlash: on.state()?.flashing !== false,
+      failed: () => {
+        if (on.guest() === guest) on.ended();
+      },
+    });
     if (!isLatest()) {
       made.close?.();
       return null;
@@ -122,7 +142,10 @@ export function openPlaying(on, t, run = replay) {
       return false;
     }
     const guest = {
-      passing: true, close: made.close, name: () => nameOf(step), step: () => step,
+      passing: true,
+      close: made.close,
+      name: () => nameOf(step),
+      step: () => step,
       async link() {
         const word = await wordOf(step.text);
         return word && on.linkTo(`code=${word}`);
@@ -143,11 +166,17 @@ export function openPlaying(on, t, run = replay) {
   /** Something covers the screen, or it is dark: "back" leads to what was on last. */
   const isCovered = () => (on.guest() ? !on.guest().step?.() : on.here().id === null);
   const nextCard = () => {
-    const ids = on.cards(), at = ids.indexOf(on.here().id);
+    const ids = on.cards();
+    const at = ids.indexOf(on.here().id);
     return ids.length > 1 || at < 0 ? ids[(at + 1) % ids.length] : undefined;
   };
   /** While a group takes turns "next" always leads to one of the group, also among what one went back from. */
-  const takesPart = step => !turning() || !!on.state().groups.find(g => g.id === on.state().group)?.shows.includes(step.id);
+  const takesPart = step =>
+    !turning() ||
+    !!on
+      .state()
+      .groups.find(g => g.id === on.state().group)
+      ?.shows.includes(step.id);
   /** Where a button leads: { step } with its place in the list, { turn } or { card }; null if nowhere. */
   function target(by) {
     if (by < 0 && isCovered() && past.now && usable(past.now)) return { step: past.now, at: past.at };
@@ -165,8 +194,9 @@ export function openPlaying(on, t, run = replay) {
     moving = true;
     try {
       on.wake();
-      if (on.guest()) note();                    // its last words
-      const to = target(by), from = past.at;
+      if (on.guest()) note(); // its last words
+      const to = target(by);
+      const from = past.at;
       if (to?.turn) {
         on.leaveGuest();
         on.next();
@@ -174,7 +204,7 @@ export function openPlaying(on, t, run = replay) {
       if (to?.card) await on.choose(to.card);
       if (!to?.step) return;
       past.go(to.at);
-      if (await play(to.step) === false) {
+      if ((await play(to.step)) === false) {
         past.go(from);
         failed.add(to.step.key);
       } else failed.clear();
@@ -191,7 +221,7 @@ export function openPlaying(on, t, run = replay) {
   }
 
   // ------------------------------------------------------------ taking turns
-  let until = 0;                     // when the next one comes, by performance.now()
+  let until = 0; // when the next one comes, by performance.now()
   const timeLeft = seconds => (seconds < 1 ? t('playing.soon') : t('playing.left', { time: minutes(seconds) }));
   function count() {
     const text = turning() ? timeLeft((until - performance.now()) / 1000) : '';
@@ -209,11 +239,13 @@ export function openPlaying(on, t, run = replay) {
   }
   /** The group that takes turns on the screen just now. */
   function groupInTurn() {
-    const state = on.state(), isSeen = on.inStep() && !on.guest() && state?.show.id !== null;
+    const state = on.state();
+    const isSeen = on.inStep() && !on.guest() && state?.show.id !== null;
     return state?.rotate && isSeen ? state.groups.find(one => one.id === state.group) : null;
   }
   function draw() {
-    const state = on.state(), group = groupInTurn();
+    const state = on.state();
+    const group = groupInTurn();
     const inside = $('turning').contains(document.activeElement);
     $('turning').hidden = !group;
     if (group) {
@@ -226,7 +258,8 @@ export function openPlaying(on, t, run = replay) {
       label($('turnsOff'), t(state.by_timetable ? 'playing.stay' : 'playing.stop'));
       count();
     }
-    const back = target(-1), next = target(1);
+    const back = target(-1);
+    const next = target(1);
     $('back').disabled = !back;
     label($('back'), back ? t('playing.back_to', { name: nameOf(back.step) }) : t('playing.back'));
     $('next').disabled = !next;
@@ -241,17 +274,24 @@ export function openPlaying(on, t, run = replay) {
   $('turnsOff').onclick = () => on.stopTurns();
   let soon = 0;
   return {
-    note, draw,
+    note,
+    draw,
     /** The picture shows another tree, or nothing may flash from now on: a program that plays by itself
      * has to show anew what it does. If it may not go on, what was on before it comes back. */
     again(wait = 250) {
       clearTimeout(soon);
       return new Promise(done => {
         soon = setTimeout(async () => {
-        const guest = on.guest();
-        if (guest?.passing && past.now?.text !== undefined && await playProgram(past.now) === false && on.guest() === guest) on.ended();
-        done();
-      }, wait);
+          const guest = on.guest();
+          if (
+            guest?.passing &&
+            past.now?.text !== undefined &&
+            (await playProgram(past.now)) === false &&
+            on.guest() === guest
+          )
+            on.ended();
+          done();
+        }, wait);
       });
     },
     /** What covered the screen was closed: what is on now was on before it. */

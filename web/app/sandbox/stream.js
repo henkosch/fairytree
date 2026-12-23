@@ -4,22 +4,22 @@
 import { pictureOf } from '../../shared/flashing.js';
 import { FPS } from './box.js';
 
-const AHEAD = 8;                         // pictures
+const AHEAD = 8; // pictures
 const BATCH = 4;
-const AGAIN_MS = 1000;                   // after a mistake
-const FAR_AHEAD = 5 * FPS;               // what is so far from now belongs to another moment
+const AGAIN_MS = 1000; // after a mistake
+const FAR_AHEAD = 5 * FPS; // what is so far from now belongs to another moment
 
 /** An effect for view.play(). `tell(problem, over)` hears of mistakes while it
  * plays; `over` if the box is gone, otherwise it is tried again. */
 export function streamOf(box, params, tell) {
   const size = 3 * box.leds.reduce((sum, n) => sum + n, 0);
-  const pictures = new Map();            // picture number -> its colours
-  let wanted = 0;                        // the number that is due
-  let last = { number: -1, picture: null };      // what was shown last: [r, g, b] of every LED, for each string
+  const pictures = new Map(); // picture number -> its colours
+  let wanted = 0; // the number that is due
+  let last = { number: -1, picture: null }; // what was shown last: [r, g, b] of every LED, for each string
   let busy = false;
   let resting = false;
-  let took = 0;                          // how long the last answer took, in seconds
-  let change = 0;                        // counts how often the settings have changed
+  let took = 0; // how long the last answer took, in seconds
+  let change = 0; // counts how often the settings have changed
 
   /** The first picture that is missing and can be there in time. */
   function nextMissing() {
@@ -78,7 +78,9 @@ export function streamOf(box, params, tell) {
       fill();
     },
     effect: {
-      id: 'code', defaults: {}, leds: box.leds,
+      id: 'code',
+      defaults: {},
+      leds: box.leds,
       /** null as long as no picture has come at all. */
       colors(t, { string }) {
         const frame = Math.round(t * FPS);

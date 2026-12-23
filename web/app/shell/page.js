@@ -22,8 +22,11 @@ function showGroup({ news, current }) {
 /** One's own effects, however they were made (mine.js). */
 function ownGroup({ realTree, current, editing, sheet }) {
   const changes = openMine({
-    connection: () => realTree.connection, state: () => realTree.state,
-    current: () => current.now, play: current.play, t,
+    connection: () => realTree.connection,
+    state: () => realTree.state,
+    current: () => current.now,
+    play: current.play,
+    t,
   });
   return {
     ...changes,
@@ -46,9 +49,15 @@ function ownGroup({ realTree, current, editing, sheet }) {
 function pictureGroup({ picture, does }) {
   const { layout, ownLayout, putOwnUp, watch, tryLook } = picture;
   return {
-    shown: () => picture.screen, show: changes => does.showTree(changes),
-    layout, ownLayout, putOwnUp, watch,
-    look: picture.lookNow, tryLook, sample: picture.sampleNow,
+    shown: () => picture.screen,
+    show: changes => does.showTree(changes),
+    layout,
+    ownLayout,
+    putOwnUp,
+    watch,
+    look: picture.lookNow,
+    tryLook,
+    sample: picture.sampleNow,
   };
 }
 
@@ -67,7 +76,9 @@ function goingGroup({ trail, side, does }) {
       });
       side.heading(name, title);
     },
-    toTop: () => { scroller().scrollTop = 0; },
+    toTop: () => {
+      scroller().scrollTop = 0;
+    },
     toColours: does.hint,
     toTree: id => does.lookAt(id, false),
     toSample(one) {

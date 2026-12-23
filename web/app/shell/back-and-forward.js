@@ -9,29 +9,40 @@ import { openPlaying } from '../playing.js';
 export function openBackAndForward(parts) {
   const { view, news, realTree, picture, current, borrowing, trouble, links, cards } = parts;
   const { chooser, places, editing, filming, send, choose, redraw } = parts;
-  const playing = openPlaying({
-    view, choose, say: trouble.say,
-    here: () => current.now, attempt: current.goBackTo, choosing: current.choosing,
-    // Trees that play together have nothing on their own to go on to.
-    state: () => realTree.state, inStep: () => current.isInStep() && !realTree.all,
-    layout: picture.layout,
-    guest: () => borrowing.guest, aside: () => borrowing.aside,
-    borrow: borrowing.borrow, leaveGuest: borrowing.leave, ended: borrowing.end,
-    wake() {
-      filming.abort();
-      view.pause(false);
+  const playing = openPlaying(
+    {
+      view,
+      choose,
+      say: trouble.say,
+      here: () => current.now,
+      attempt: current.goBackTo,
+      choosing: current.choosing,
+      // Trees that play together have nothing on their own to go on to.
+      state: () => realTree.state,
+      inStep: () => current.isInStep() && !realTree.all,
+      layout: picture.layout,
+      guest: () => borrowing.guest,
+      aside: () => borrowing.aside,
+      borrow: borrowing.borrow,
+      leaveGuest: borrowing.leave,
+      ended: borrowing.end,
+      wake() {
+        filming.abort();
+        view.pause(false);
+      },
+      cards: cards.shown,
+      next: () => send(to => to.next()),
+      stopTurns: () => send(to => to.rotate(false, realTree.state.group)),
+      openGroup(id) {
+        chooser.openGroup(id);
+        places.goTo('effects');
+        redraw();
+      },
+      linkTo: links.carrying,
+      edit: key => (key ? editing.own({ kind: 'code', key }) : editing.program()),
     },
-    cards: cards.shown,
-    next: () => send(to => to.next()),
-    stopTurns: () => send(to => to.rotate(false, realTree.state.group)),
-    openGroup(id) {
-      chooser.openGroup(id);
-      places.goTo('effects');
-      redraw();
-    },
-    linkTo: links.carrying,
-    edit: key => (key ? editing.own({ kind: 'code', key }) : editing.program()),
-  }, t);
+    t,
+  );
 
   /** What is on the screen is a step that one can go back to. */
   news.listen(what => {

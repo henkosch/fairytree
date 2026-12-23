@@ -38,10 +38,19 @@ export function createLight() {
   const positions = Array.from({ length: LIGHTS }, () => new THREE.Vector3());
   const colours = Array.from({ length: LIGHTS }, () => new THREE.Vector3());
   const uniforms = {
-    uL: { value: positions }, uC: { value: colours }, uAmb: { value: 0.006 },
-    uR0: { value: 1 }, uTop: { value: 1 }, uBase: { value: 0 }, uSize: { value: 1 }, uCx: { value: 0 }, uCz: { value: 0 }, uOcc: { value: 9 },
+    uL: { value: positions },
+    uC: { value: colours },
+    uAmb: { value: 0.006 },
+    uR0: { value: 1 },
+    uTop: { value: 1 },
+    uBase: { value: 0 },
+    uSize: { value: 1 },
+    uCx: { value: 0 },
+    uCz: { value: 0 },
+    uOcc: { value: 9 },
   };
-  let clusters = [], power = 1;
+  let clusters = [];
+  let power = 1;
 
   return {
     uniforms,
@@ -49,22 +58,31 @@ export function createLight() {
     /** Takes a new tree: its shape, and where its LEDs are, string by string. It
      * stands `base` metres above the floor; without needles nothing keeps the light back. */
     setTree({ top, radius, size, center }, strings, { base = 0, needles = true } = {}) {
-      uniforms.uTop.value = top / size; uniforms.uSize.value = size; uniforms.uBase.value = base; uniforms.uOcc.value = needles ? 9 / size : 0; uniforms.uR0.value = radius / size; uniforms.uCx.value = center.x; uniforms.uCz.value = center.z;
+      uniforms.uTop.value = top / size;
+      uniforms.uSize.value = size;
+      uniforms.uBase.value = base;
+      uniforms.uOcc.value = needles ? 9 / size : 0;
+      uniforms.uR0.value = radius / size;
+      uniforms.uCx.value = center.x;
+      uniforms.uCz.value = center.z;
       // Neighbouring LEDs of the same string make a cluster, as many as fit.
       const total = strings.reduce((n, s) => n + s.length, 0);
       const runs = strings.length <= LIGHTS ? strings : [strings.flat()];
       let per = Math.max(1, Math.floor(total / LIGHTS));
       while (runs.reduce((n, s) => n + Math.ceil(s.length / per), 0) > LIGHTS) per++;
-      clusters = []; let first = 0;
+      clusters = [];
+      let first = 0;
       for (const run of runs) {
-        for (let at = 0; at < run.length; at += per) clusters.push({ from: first + at, to: first + Math.min(run.length, at + per) });
+        for (let at = 0; at < run.length; at += per)
+          clusters.push({ from: first + at, to: first + Math.min(run.length, at + per) });
         first += run.length;
       }
       const all = strings.flat();
       clusters.forEach(({ from, to }, c) => {
         positions[c].set(0, 0, 0);
         for (let i = from; i < to; i++) positions[c].add(all[i]);
-        positions[c].multiplyScalar(1 / (to - from)); positions[c].y += base;
+        positions[c].multiplyScalar(1 / (to - from));
+        positions[c].y += base;
       });
       colours.forEach(c => c.set(0, 0, 0));
       // Eyes get used to a small string's dimmer light, so it still lights the room.
@@ -74,8 +92,14 @@ export function createLight() {
     /** Takes the LEDs' colours, 0..1, three numbers for each. */
     shine(lit) {
       clusters.forEach(({ from, to }, c) => {
-        let r = 0, g = 0, b = 0;
-        for (let i = from; i < to; i++) { r += lit[i * 3]; g += lit[i * 3 + 1]; b += lit[i * 3 + 2]; }
+        let r = 0;
+        let g = 0;
+        let b = 0;
+        for (let i = from; i < to; i++) {
+          r += lit[i * 3];
+          g += lit[i * 3 + 1];
+          b += lit[i * 3 + 2];
+        }
         colours[c].set(r * power, g * power, b * power);
       });
     },

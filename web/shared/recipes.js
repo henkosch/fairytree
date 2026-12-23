@@ -18,13 +18,22 @@ const PLAYERS = new Map([undefined, ...MOODS].map(mood => [mood, fromRecipe({ ..
 /** What plays a recipe without an id of its own. */
 export const STARTER = PLAYERS.get(undefined);
 
-const checked = new WeakMap();           // the kept form of an own recipe -> what checkRecipe made of it
+const checked = new WeakMap(); // the kept form of an own recipe -> what checkRecipe made of it
 /** An own recipe as a show (catalogue.js), or null if it is no good. */
 export function ownRecipe(kept) {
-  const { flashes, ...recipe } = kept;                 // what was measured is no part of the recipe
+  const { flashes, ...recipe } = kept; // what was measured is no part of the recipe
   if (!checked.has(kept)) checked.set(kept, checkRecipe(recipe).recipe);
   const good = checked.get(kept);
-  return good && { id: good.id, effect: PLAYERS.get(good.mood), params: { recipe: good }, name: good.name, flashes: !!flashes, measured: flashes !== undefined };
+  return (
+    good && {
+      id: good.id,
+      effect: PLAYERS.get(good.mood),
+      params: { recipe: good },
+      name: good.name,
+      flashes: !!flashes,
+      measured: flashes !== undefined,
+    }
+  );
 }
 
 const MOST = 200;
@@ -32,11 +41,16 @@ const MOST = 200;
 export function openRecipes(list, save) {
   return {
     list: () => list,
-    take(lists) { list = lists; },
+    take(lists) {
+      list = lists;
+    },
     /** A new one, or changes to one. Returns its id, or null if it is not a good recipe. */
     save({ id, flashes, ...recipe }) {
       const old = list.findIndex(r => r.id === id);
-      if (old < 0) { if (list.length >= MOST) return null; id = 'r-' + Math.random().toString(36).slice(2, 10).padEnd(8, '0'); }
+      if (old < 0) {
+        if (list.length >= MOST) return null;
+        id = 'r-' + Math.random().toString(36).slice(2, 10).padEnd(8, '0');
+      }
       const { recipe: clean } = checkRecipe({ ...recipe, id });
       if (!clean) return null;
       const kept = compactRecipe(clean);
@@ -67,13 +81,20 @@ export function openRecipes(list, save) {
 /** A recipe as one word for an address, and back: null if it is no good. */
 export function packRecipe(recipe) {
   const { id, ...rest } = compactRecipe(recipe);
-  return btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(rest)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  return btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(rest))))
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/, '');
 }
 const LONGEST = 6000;
 export function unpackRecipe(word) {
   if (word.length > LONGEST) return null;
   try {
-    const text = new TextDecoder().decode(Uint8Array.from(atob(word.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)));
+    const text = new TextDecoder().decode(
+      Uint8Array.from(atob(word.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)),
+    );
     return checkRecipe({ ...JSON.parse(text), id: NEW }).recipe;
-  } catch (e) { return null; }
+  } catch (e) {
+    return null;
+  }
 }

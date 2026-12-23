@@ -3,7 +3,7 @@
  * (docs/contracts/page.md, Panel) and a line here. `needs` is the ability the
  * connection must have, `lacks` one it must not have. */
 export const PLACES = [
-  { id: 'effects', icon: 'cards' },                  // the cards: the page itself
+  { id: 'effects', icon: 'cards' }, // the cards: the page itself
   { id: 'mine', icon: 'brush', texts: ['mine', 'lab', 'code'] },
   { id: 'plan', icon: 'clock', needs: 'timetable', texts: ['timetable'] },
   { id: 'groups', icon: 'star', lacks: 'timetable' },
@@ -23,7 +23,10 @@ const SHEETS = [
   { id: 'tree', texts: ['tree', 'look', 'setup'] },
   { id: 'tune', texts: ['tuning'] },
 ];
-const fits = can => ({ needs, lacks }) => (!needs || can[needs]) && !(lacks && can[lacks]);
+const fits =
+  can =>
+  ({ needs, lacks }) =>
+    (!needs || can[needs]) && !(lacks && can[lacks]);
 export const places = can => PLACES.filter(fits(can));
 export const tools = can => TOOLS.filter(fits(can));
 export const placeOf = id => TOOLS.find(p => p.id === id).of;
@@ -34,6 +37,9 @@ export const all = can => [...places(can).slice(1), ...tools(can), ...SHEETS].ma
 /** Loads a panel's code and its texts: { title, open }. */
 export async function load(id, need) {
   const { texts = [id] } = [...PLACES, ...TOOLS, ...SHEETS].find(p => p.id === id);
-  const [panel] = await Promise.all([id === 'tune' ? import('./tuning.js') : import(`./panels/${id}.js`), ...texts.map(need)]);
+  const [panel] = await Promise.all([
+    id === 'tune' ? import('./tuning.js') : import(`./panels/${id}.js`),
+    ...texts.map(need),
+  ]);
   return panel;
 }

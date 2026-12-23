@@ -20,13 +20,14 @@ function merged(base, mine, theirs, levels) {
   if (json(theirs) === json(base) || !levels) return mine;
   const list = Array.isArray(mine) && Array.isArray(theirs);
   if (!list && !(isObject(mine) && isObject(theirs))) return mine;
-  const keyOf = entry => (isObject(entry) ? entry.id ?? entry.key : entry);
+  const keyOf = entry => (isObject(entry) ? (entry.id ?? entry.key) : entry);
   const entriesOf = value => (list ? value.map(entry => [keyOf(entry), entry]) : Object.entries(value));
   const byKey = value => new Map(value ? entriesOf(value) : []);
-  const [was, here, there] = [base, mine, theirs].map(byKey), out = new Map();
+  const [was, here, there] = [base, mine, theirs].map(byKey);
+  const out = new Map();
   for (const [key, v] of here) {
     if (there.has(key)) out.set(key, merged(was.get(key), v, there.get(key), levels - 1));
-    else if (!was.has(key) || json(v) !== json(was.get(key))) out.set(key, v);         // otherwise it was removed there
+    else if (!was.has(key) || json(v) !== json(was.get(key))) out.set(key, v); // otherwise it was removed there
   }
   for (const [key, v] of there) if (!here.has(key) && !was.has(key)) out.set(key, v);
   return list ? [...out.values()] : Object.fromEntries(out);
@@ -43,13 +44,16 @@ export function remembered(name, usual, byEntry = {}) {
       return null;
     }
   };
-  const first = stored(), values = Object.fromEntries(Object.entries(usual).map(([key, d]) => [key, fits(first?.[key], d)]));
-  const known = Object.fromEntries(Object.keys(byEntry).map(key => [key, json(values[key])]));           // as it was stored when we last saw it
+  const first = stored();
+  const values = Object.fromEntries(Object.entries(usual).map(([key, d]) => [key, fits(first?.[key], d)]));
+  const known = Object.fromEntries(Object.keys(byEntry).map(key => [key, json(values[key])])); // as it was stored when we last saw it
   return {
     get: key => values[key],
     set(changes) {
       const now = stored();
-      for (const [key, v] of Object.entries(changes)) values[key] = now && byEntry[key] ? merged(JSON.parse(known[key]), v, fits(now[key], usual[key]), byEntry[key]) : v;
+      for (const [key, v] of Object.entries(changes))
+        values[key] =
+          now && byEntry[key] ? merged(JSON.parse(known[key]), v, fits(now[key], usual[key]), byEntry[key]) : v;
       const mine = Object.fromEntries(Object.keys(changes).map(key => [key, values[key]]));
       try {
         localStorage.setItem(name, json({ ...now, ...mine }));
@@ -62,5 +66,24 @@ export function remembered(name, usual, byEntry = {}) {
   };
 }
 /** The page's own memory: language, filter, changes nobody saved. */
-export const memory = remembered('magic-fairy-tree', { language: null, mood: '', onlyFavourites: false, group: 'favourites', onlyHere: false, tuned: {}, drafts: [], worked: {}, look: {}, setupLater: false, lookedAround: false, screen: null, samples: [], tree: null, all: false },
-  { tuned: 1, drafts: 1, worked: 1, samples: 1 });
+export const memory = remembered(
+  'magic-fairy-tree',
+  {
+    language: null,
+    mood: '',
+    onlyFavourites: false,
+    group: 'favourites',
+    onlyHere: false,
+    tuned: {},
+    drafts: [],
+    worked: {},
+    look: {},
+    setupLater: false,
+    lookedAround: false,
+    screen: null,
+    samples: [],
+    tree: null,
+    all: false,
+  },
+  { tuned: 1, drafts: 1, worked: 1, samples: 1 },
+);

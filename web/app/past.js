@@ -14,8 +14,12 @@ export function openPast(kept, keep = () => {}) {
   let at = Math.min(Math.max(Number.isInteger(kept?.at) ? kept.at : list.length - 1, 0), list.length - 1);
   const save = () => keep({ list, at });
   return {
-    get now() { return list[at] ?? null; },
-    get length() { return list.length; },
+    get now() {
+      return list[at] ?? null;
+    },
+    get length() {
+      return list.length;
+    },
     /** This is on the screen now. A new step takes the place of those one had gone back from. */
     record(step) {
       if (list[at]?.key === step.key) list[at] = step;
@@ -48,7 +52,9 @@ export function openPast(kept, keep = () => {}) {
       return -1;
     },
     step: i => list[i] ?? null,
-    get at() { return at; },
+    get at() {
+      return at;
+    },
     go(i) {
       at = i;
       save();

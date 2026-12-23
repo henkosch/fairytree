@@ -14,15 +14,22 @@
  */
 import { drawer, strings } from '../effects/draw.js';
 
-const FPS = 30, STEP = 0.1, SHARE = 0.75, FLASHES = 3;
+const FPS = 30;
+const STEP = 0.1;
+const SHARE = 0.75;
+const FLASHES = 3;
 // Lightning and impacts brighten the tree by a quarter of full brightness within
 // this many frames, what does not flash by a seventh at most.
-const SUDDEN = 0.17, SUDDEN_FRAMES = 5;
+const SUDDEN = 0.17;
+const SUDDEN_FRAMES = 5;
 
 /** Counts the flashes of one part from its brightness, 0..1, frame by frame. */
 function counter() {
-  let high = 0, low = 0, falling = false, first = true;
-  const ends = [];                       // the frames in which a flash of the last second was over
+  let high = 0;
+  let low = 0;
+  let falling = false;
+  let first = true;
+  const ends = []; // the frames in which a flash of the last second was over
   return (v, frame) => {
     if (first) high = low = v;
     first = false;
@@ -50,16 +57,26 @@ function counter() {
  * picture's number. It tells about the last second: how many `flashes`, the
  * `rise` of the whole tree, and a `score` of both: from 1 on it flashes. */
 export function flashWatcher(places) {
-  const parts = places.map(string => string.map(({ height, angle }) => [Math.min(2, Math.floor(height * 3)), 3 + Math.floor(4 * angle / (2 * Math.PI)) % 4]));
+  const parts = places.map(string =>
+    string.map(({ height, angle }) => [
+      Math.min(2, Math.floor(height * 3)),
+      3 + (Math.floor((4 * angle) / (2 * Math.PI)) % 4),
+    ]),
+  );
   // For each of the seven parts its brightness, then for each its red.
-  const PARTS = 7, size = Array(PARTS).fill(0), counters = Array.from({ length: 2 * PARTS }, counter);
+  const PARTS = 7;
+  const size = Array(PARTS).fill(0);
+  const counters = Array.from({ length: 2 * PARTS }, counter);
   for (const p of parts.flat(2)) size[p]++;
-  const total = size[0] + size[1] + size[2], before = [];
+  const total = size[0] + size[1] + size[2];
+  const before = [];
   return (picture, f) => {
     const sum = counters.map(() => 0);
     picture.forEach((px, k) => {
       parts[k].forEach(([band, side], i) => {
-        const [r, g, b] = px[i], bright = Math.max(r, g, b) / 255, red = Math.max(0, r - g - b) / 255;
+        const [r, g, b] = px[i];
+        const bright = Math.max(r, g, b) / 255;
+        const red = Math.max(0, r - g - b) / 255;
         for (const part of [band, side]) {
           sum[part] += bright;
           sum[PARTS + part] += red;
@@ -67,7 +84,8 @@ export function flashWatcher(places) {
       });
     });
     const most = Math.max(...counters.map((count, k) => count(sum[k] / (size[k % PARTS] || 1), f)));
-    const whole = (sum[0] + sum[1] + sum[2]) / total, rise = before.length ? Math.max(0, whole - Math.min(...before)) : 0;
+    const whole = (sum[0] + sum[1] + sum[2]) / total;
+    const rise = before.length ? Math.max(0, whole - Math.min(...before)) : 0;
     before.push(whole);
     if (before.length > SUDDEN_FRAMES) before.shift();
     return { flashes: most, rise, score: Math.max(most / FLASHES, rise / SUDDEN) };
@@ -78,10 +96,18 @@ export function flashWatcher(places) {
  * worst so far: `most` flashes in one second, the most `sudden` rise of the
  * whole tree, a `score` of both (from 1 on it flashes), and when that was. */
 export function* watchFlashes(effect, params = {}, { from = 0, seconds = 30 } = {}) {
-  const places = strings(), draws = places.map((_, k) => drawer(effect, params, k + 1)), watch = flashWatcher(places);
-  let most = 0, sudden = 0, score = 0, at = from;
+  const places = strings();
+  const draws = places.map((_, k) => drawer(effect, params, k + 1));
+  const watch = flashWatcher(places);
+  let most = 0;
+  let sudden = 0;
+  let score = 0;
+  let at = from;
   for (let f = 0; f < seconds * FPS; f++) {
-    const now = watch(draws.map(draw => draw(from + f / FPS)), f);
+    const now = watch(
+      draws.map(draw => draw(from + f / FPS)),
+      f,
+    );
     most = Math.max(most, now.flashes);
     sudden = Math.max(sudden, now.rise);
     if (now.score > score) {

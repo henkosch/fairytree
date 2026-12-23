@@ -2,9 +2,10 @@
  * tutorial that was set back to its first code: the version that stood there before.
  * Only a `trusted` one may run by itself. One that came from elsewhere is not, until
  * its reader has pressed Run. */
-const NAME = 'magic-fairy-tree-code', MOST = 100;
+const NAME = 'magic-fairy-tree-code';
+const MOST = 100;
 const isObject = v => typeof v === 'object' && v !== null && !Array.isArray(v);
-let kept = {};                           // for a browser that stores nothing: then it lasts until the page is closed
+let kept = {}; // for a browser that stores nothing: then it lasts until the page is closed
 /** Always as it is stored now: another tab may be writing, too. */
 function load() {
   try {
@@ -43,12 +44,20 @@ function asKept({ key, name, text, own, mine, trusted = mine }) {
   if (typeof own === 'string') one.own = own;
   return { ...one, seen: signature(one) };
 }
-const stored = () => (Array.isArray(load().works) ? load().works : []).filter(w => isObject(w) && typeof w.key === 'string' && typeof w.text === 'string')
-  .map(asKept);
-export const works = () => [...homeless.map(w => ({ ...w, seen: signature(w) })), ...stored().filter(w => !isHomeless(w.key))];
+const stored = () =>
+  (Array.isArray(load().works) ? load().works : [])
+    .filter(w => isObject(w) && typeof w.key === 'string' && typeof w.text === 'string')
+    .map(asKept);
+export const works = () => [
+  ...homeless.map(w => ({ ...w, seen: signature(w) })),
+  ...stored().filter(w => !isHomeless(w.key)),
+];
 /** Stores a list, those without a home first: perhaps there is room for them now. False if not all of them fit. */
 function storeAll(list) {
-  const plain = some => some.map(({ seen, ...w }) => w), others = homeless.filter(w => !list.some(o => o.key === w.key)), older = stored().filter(w => others.some(o => o.key === w.key)), all = [...plain(list), ...others];
+  const plain = some => some.map(({ seen, ...w }) => w);
+  const others = homeless.filter(w => !list.some(o => o.key === w.key));
+  const older = stored().filter(w => others.some(o => o.key === w.key));
+  const all = [...plain(list), ...others];
   if (all.length <= MOST && store({ works: all })) {
     setHomeless([]);
     return true;
@@ -66,7 +75,12 @@ export const ownWorks = () => works().filter(w => !/^lesson-\d+$/.test(w.key));
 /** What the tutorial remembers: { step, done: [n], seen: ['check'] }; `tab`: the hint about the key was read. */
 export const progress = () => {
   const { step, done, seen, tab } = isObject(load().tutorial) ? load().tutorial : {};
-  return { step: Number.isInteger(step) && step > 0 ? step : 1, done: Array.isArray(done) ? done : [], seen: Array.isArray(seen) ? seen : [], tab: tab === true };
+  return {
+    step: Number.isInteger(step) && step > 0 ? step : 1,
+    done: Array.isArray(done) ? done : [],
+    seen: Array.isArray(seen) ? seen : [],
+    tab: tab === true,
+  };
 };
 export const remember = changes => store({ tutorial: { ...progress(), ...changes } });
 export const newKey = () => Math.random().toString(36).slice(2, 10);
@@ -74,11 +88,14 @@ export const newKey = () => Math.random().toString(36).slice(2, 10);
  * becomes a new one beside it, and the answer is 'beside'. False if this browser has no room for it:
  * then it lasts until the page is closed. */
 export function keepWork(work) {
-  const all = works(), there = all.find(w => w.key === work.key), beside = !!there && work.seen !== undefined && there.seen !== work.seen;
+  const all = works();
+  const there = all.find(w => w.key === work.key);
+  const beside = !!there && work.seen !== undefined && there.seen !== work.seen;
   if (beside) work.key = newKey();
   // It is another program now: what the one before did does not count any more.
   if (there && there.text !== work.text) wentWell(work.key);
-  const { key, name, text, trusted, own } = work, one = { key, name, text, trusted, own };
+  const { key, name, text, trusted, own } = work;
+  const one = { key, name, text, trusted, own };
   work.seen = signature(work);
   if (!storeAll([one, ...stored().filter(w => w.key !== key && !isHomeless(w.key))])) {
     setHomeless([one, ...homeless.filter(w => w.key !== key)]);
@@ -100,8 +117,8 @@ const noted = () => {
   // An older page noted one only.
   return running ? [running] : [];
 };
-let latest = null;                       // the one that the editor on this page started last
-const running = new Map();               // key -> who on this page runs it just now: that has not ended badly
+let latest = null; // the one that the editor on this page started last
+const running = new Map(); // key -> who on this page runs it just now: that has not ended badly
 /** `by` is 'editor', 'picture' or 'replay': they do not know of each other. */
 export function starting(key, { by = 'editor' } = {}) {
   if (by === 'editor') latest = key;
@@ -110,11 +127,19 @@ export function starting(key, { by = 'editor' } = {}) {
 }
 export function wentWell(key = latest, { by = 'editor' } = {}) {
   running.get(key)?.delete(by);
-  if (running.get(key)?.size) return;                  // another one is still at it
+  if (running.get(key)?.size) return; // another one is still at it
   running.delete(key);
   if (noted().includes(key)) store({ running: noted().filter(k => k !== key) });
 }
 export const endedBadly = key => noted().includes(key) && !running.has(key);
 
 /** A name for the file: small letters, digits and _, as data/effects wants it. */
-export const fileName = name => (name.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 40).replace(/_+$/, '') || 'my_effect') + '.js';
+export const fileName = name =>
+  (name
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+    .slice(0, 40)
+    .replace(/_+$/, '') || 'my_effect') + '.js';

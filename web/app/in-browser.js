@@ -13,31 +13,68 @@ const TURN_S = [120, 180];
 const FIRST = { id: FIRST_ID, params: {} };
 
 export function inBrowser() {
-  const kept = remembered('magic-fairy-tree-demo', { show: FIRST, last: FIRST, groups: { groups: [], rotate: false }, profiles: [], recipes: [], brightness: 100, flashing: true }, { groups: 4, profiles: 1, recipes: 1 });
+  const kept = remembered(
+    'magic-fairy-tree-demo',
+    {
+      show: FIRST,
+      last: FIRST,
+      groups: { groups: [], rotate: false },
+      profiles: [],
+      recipes: [],
+      brightness: 100,
+      flashing: true,
+    },
+    { groups: 4, profiles: 1, recipes: 1 },
+  );
   const own = () => ({ profiles: kept.get('profiles'), recipes: kept.get('recipes') });
   setOwn(own());
   let stored = true;
-  const book = openBook({ groups: kept.get('groups'), ...own() }, { find, shows, save(what) {
-    stored = kept.set({ [what]: what === 'groups' ? book.kept() : book[what]() });
-    book.take({ [what]: kept.get(what) });                  // with what another tab has added
-    setOwn(own());
-  } });
+  const book = openBook(
+    { groups: kept.get('groups'), ...own() },
+    {
+      find,
+      shows,
+      save(what) {
+        stored = kept.set({ [what]: what === 'groups' ? book.kept() : book[what]() });
+        book.take({ [what]: kept.get(what) }); // with what another tab has added
+        setOwn(own());
+      },
+    },
+  );
   // A visit always starts with something to see.
   if (!find(kept.get('show').id)) kept.set({ show: find(kept.get('last').id) ? kept.get('last') : FIRST });
   // Kept by an older version, perhaps with settings that have other names now.
   const { id: wasOn, params: wasTuned } = kept.get('show');
   kept.set({ show: { id: wasOn, params: renamed(wasTuned, find(wasOn).effect.defaults) } });
-  let stopped = null;                    // taken off because it flashes, until something else is chosen
-  let tell = () => {}, since = Date.now(), timer = 0, next = 0;
+  let stopped = null; // taken off because it flashes, until something else is chosen
+  let tell = () => {};
+  let since = Date.now();
+  let timer = 0;
+  let next = 0;
   const recent = [];
 
   const state = () => ({
     show: { ...kept.get('show'), seconds: (Date.now() - since) / 1000 },
-    brightness: kept.get('brightness'), flashing: kept.get('flashing'),
-    favourites: book.group().shows, groups: book.groups(), profiles: book.profiles(), recipes: book.recipes(),
-    rotate: book.rotation().on, group: book.rotation().group,
-    next_s: book.rotation().on && inTurn().some(id => id !== kept.get('show').id) ? Math.max(0, Math.round((next - Date.now()) / 1000)) : null, by_timetable: false,
-    stopped: kept.get('flashing') ? null : stopped, timetable: null, players: false, password: false, strings: [], clips: {}, answers: true,
+    brightness: kept.get('brightness'),
+    flashing: kept.get('flashing'),
+    favourites: book.group().shows,
+    groups: book.groups(),
+    profiles: book.profiles(),
+    recipes: book.recipes(),
+    rotate: book.rotation().on,
+    group: book.rotation().group,
+    next_s:
+      book.rotation().on && inTurn().some(id => id !== kept.get('show').id)
+        ? Math.max(0, Math.round((next - Date.now()) / 1000))
+        : null,
+    by_timetable: false,
+    stopped: kept.get('flashing') ? null : stopped,
+    timetable: null,
+    players: false,
+    password: false,
+    strings: [],
+    clips: {},
+    answers: true,
   });
   const changed = () => tell(state());
   function play(id, params = {}) {
@@ -53,7 +90,8 @@ export function inBrowser() {
   };
   /** Something that flashes is on and must not be. What is not measured yet waits for that. */
   function stop() {
-    const { id } = kept.get('show'), s = id === null ? null : find(id);
+    const { id } = kept.get('show');
+    const s = id === null ? null : find(id);
     if (s?.flashes && s.measured && !kept.get('flashing')) {
       play(shows().find(x => !x.flashes).id);
       stopped = id;
@@ -87,14 +125,17 @@ export function inBrowser() {
   };
   /** Profiles and recipes are measured one after the other, without holding up the picture. */
   let measuring = null;
-  const measure = () => (measuring ??= (async () => {
-    for (let one; (one = book.unmeasured());) {
-      const of = find(one.entry.id);
-      book.measured(one.entry, of ? await flashes(of.effect, of.params) : false);
-      stop();
-      changed();
-    }
-  })().finally(() => { measuring = null; }));
+  const measure = () =>
+    (measuring ??= (async () => {
+      for (let one; (one = book.unmeasured());) {
+        const of = find(one.entry.id);
+        book.measured(one.entry, of ? await flashes(of.effect, of.params) : false);
+        stop();
+        changed();
+      }
+    })().finally(() => {
+      measuring = null;
+    }));
 
   return {
     can: { tree: false, setup: false, scan: false, timetable: false, clips: false },
@@ -106,7 +147,14 @@ export function inBrowser() {
     },
     async show(id, params = {}) {
       const show = id === null ? null : find(id);
-      if (show && !kept.get('flashing') && ((show.flashes && show.measured) || ((!show.measured || Object.keys(params).length) && await flashes(show.effect, { ...show.params, ...params }, 10)))) refuse('flashing');
+      if (
+        show &&
+        !kept.get('flashing') &&
+        ((show.flashes && show.measured) ||
+          ((!show.measured || Object.keys(params).length) &&
+            (await flashes(show.effect, { ...show.params, ...params }, 10))))
+      )
+        refuse('flashing');
       const again = id === kept.get('show').id;
       stopped = null;
       play(id, params);
@@ -119,7 +167,8 @@ export function inBrowser() {
       const { id } = kept.get('show');
       if (on === false && id !== null) play(null);
       if (on && id === null) {
-        const last = kept.get('last'), fine = allowed(last.id);
+        const last = kept.get('last');
+        const fine = allowed(last.id);
         play(fine ? last.id : shows()[0].id, fine ? last.params : {});
       }
       stop();
@@ -143,18 +192,24 @@ export function inBrowser() {
       changed();
     },
     async saveProfile(profile) {
-      const before = kept.get('show'), on = before.id === null ? null : find(before.id), settings = on && { ...settingsOf(on), ...before.params };
-      const saved = book.saveProfile(profile) ?? refuse('name'), now = find(saved);
+      const before = kept.get('show');
+      const on = before.id === null ? null : find(before.id);
+      const settings = on && { ...settingsOf(on), ...before.params };
+      const saved = book.saveProfile(profile) ?? refuse('name');
+      const now = find(saved);
       mustBeStored(saved, profile.id === undefined);
       // The same as on the server: the picture goes on under the new name.
-      if (saved === before.id) kept.set({ show: { id: saved, params: Object.keys(before.params).length ? asShow(settings, now) : {} } });
-      else if (on?.effect === now.effect && same(settings, settingsOf(now))) kept.set({ show: { id: saved, params: {} } });
+      if (saved === before.id)
+        kept.set({ show: { id: saved, params: Object.keys(before.params).length ? asShow(settings, now) : {} } });
+      else if (on?.effect === now.effect && same(settings, settingsOf(now)))
+        kept.set({ show: { id: saved, params: {} } });
       measure();
       changed();
       return saved;
     },
     async saveRecipe(recipe) {
-      const { id, params } = kept.get('show'), on = id === null ? null : find(id);
+      const { id, params } = kept.get('show');
+      const on = id === null ? null : find(id);
       const before = on && { ...settingsOf(on), ...tidy(params, on.effect.defaults) }.recipe;
       const saved = book.saveRecipe(recipe) ?? refuse('recipe');
       mustBeStored(saved, saved !== recipe.id);
@@ -171,15 +226,26 @@ export function inBrowser() {
       return saved;
     },
     async remove(id) {
-      const show = kept.get('show'), of = show.id === id ? find(id) : null;
+      const show = kept.get('show');
+      const of = show.id === id ? find(id) : null;
       if (!book.remove(id)) refuse('unknown');
-      if (of) kept.set({ show: { id: of.effect.id, params: asShow({ ...settingsOf(of), ...show.params }, find(of.effect.id)) } });
+      if (of)
+        kept.set({
+          show: { id: of.effect.id, params: asShow({ ...settingsOf(of), ...show.params }, find(of.effect.id)) },
+        });
       changed();
     },
-    async timetable() { refuse('no server'); },
+    async timetable() {
+      refuse('no server');
+    },
     layout: async () => null,
-    scan: null, live: null,
-    async saveClip() { refuse('no server'); },
-    async signOut() { refuse('no server'); },
+    scan: null,
+    live: null,
+    async saveClip() {
+      refuse('no server');
+    },
+    async signOut() {
+      refuse('no server');
+    },
   };
 }

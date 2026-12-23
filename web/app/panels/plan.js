@@ -4,10 +4,12 @@ import { el } from '../dom.js';
 import * as groups from './groups.js';
 import * as timetable from './timetable.js';
 
-export const title = 'timetable.title', oneTree = true;
+export const title = 'timetable.title';
+export const oneTree = true;
 
 export function open(box, given) {
-  const { page, t } = given, parts = [timetable, groups].map(() => el('div'));
+  const { page, t } = given;
+  const parts = [timetable, groups].map(() => el('div'));
   const heading = el('h2', { className: 'part' }, t(groups.title));
   /** Shows only this one of them; null: all. */
   function alone(part) {
@@ -18,10 +20,14 @@ export function open(box, given) {
   function pageFor(part) {
     function inside(up, name, called) {
       alone(part);
-      page.going.inside(() => {
-        alone(null);
-        up();
-      }, t(title), called);
+      page.going.inside(
+        () => {
+          alone(null);
+          up();
+        },
+        t(title),
+        called,
+      );
     }
     return { ...page, going: { ...page.going, inside } };
   }

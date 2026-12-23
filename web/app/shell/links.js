@@ -9,7 +9,7 @@ import { openToAll, thisPage } from '../addresses.js';
 /** `showTree(changes, keep)` puts another tree up, `openCode()` shows the program of the address in the
  * editor, `redraw()` draws the page anew. */
 export function openLinks({ realTree, picture, current, news, showTree, openCode, redraw }) {
-  let forgotten = '';              // the last hash that was taken out of the address
+  let forgotten = ''; // the last hash that was taken out of the address
   /** What came with a link is played once: after a reload it must not take the place of what was made of it. */
   function forget() {
     if (!location.hash) return;
@@ -39,7 +39,8 @@ export function openLinks({ realTree, picture, current, news, showTree, openCode
       const tree = screenIn(location.hash);
       if (tree) showTree(tree, false);
       if (codeIn(location.hash)) return openCode();
-      const link = fromLink(location.hash), show = link && find(link.id);
+      const link = fromLink(location.hash);
+      const show = link && find(link.id);
       if (!show) return;
       await current.playLinked(show.id, link.for(show.effect.defaults), { name: link.name, blend });
       redraw();

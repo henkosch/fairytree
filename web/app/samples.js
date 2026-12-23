@@ -12,7 +12,12 @@ const kept = ({ id, name, own, fir, baubles, table }) => ({ id, name, own, fir, 
 const newId = () => 's-' + Math.random().toString(36).slice(2, 10);
 
 /** The list, in the order they were made: each as the picture shows it. */
-export const samples = () => memory.get('samples').map(shownAs).filter((one, i, all) => one.id && one.own && all.findIndex(other => other.id === one.id) === i).slice(0, MOST_SAMPLES);
+export const samples = () =>
+  memory
+    .get('samples')
+    .map(shownAs)
+    .filter((one, i, all) => one.id && one.own && all.findIndex(other => other.id === one.id) === i)
+    .slice(0, MOST_SAMPLES);
 /** Whether this browser had no room for the last change. */
 export let unkept = false;
 const store = list => {
@@ -24,7 +29,8 @@ export const saveSample = one => store(samples().map(other => (other.id === one.
 /** A new one with these settings, called `say(n)` with a free number unless it has a name that
  * is not taken. Returns what the picture then shows, or null if there are too many. */
 export function addSample({ name, ...settings }, say, id = newId()) {
-  const list = samples(), names = list.map(one => one.name);
+  const list = samples();
+  const names = list.map(one => one.name);
   if (list.length >= MOST_SAMPLES) return null;
   const one = shownAs({ ...settings, id, name: name && !names.includes(name) ? name : nextName(say, names) });
   store([...list, one]);
@@ -43,7 +49,8 @@ export function remembered(screen) {
 export function takeOverFirst(screen, say) {
   const stored = memory.get('screen');
   if (!stored?.own || 'id' in stored || memory.get('samples').length) return screen;
-  const old = tidyScreen(stored), { kind } = pictureOf({ ...old, tree: 'own' }).looks;
+  const old = tidyScreen(stored);
+  const { kind } = pictureOf({ ...old, tree: 'own' }).looks;
   const one = addSample({ own: old.own, fir: kind, baubles: old.baubles }, say, 's-first');
   memory.set({ screen: old.tree === 'own' ? one : { ...old, own: null } });
   // A link may have brought another tree for this visit.

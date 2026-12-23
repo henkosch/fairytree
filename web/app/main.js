@@ -20,7 +20,7 @@ import { openTrouble } from './shell/trouble.js';
 import { memory } from './storage.js';
 import { createView } from './view3d.js';
 
-const IS_RECORDING = new URLSearchParams(location.search).has('record');       // only the bare tree (record.js)
+const IS_RECORDING = new URLSearchParams(location.search).has('record'); // only the bare tree (record.js)
 document.body.classList.toggle('record', IS_RECORDING);
 
 /** The tree in 3D; without one the rest of the page still works, and so does the real tree. */
@@ -32,19 +32,27 @@ function openView() {
     byId('no3d').hidden = false;
     const nothing = () => {};
     return {
-      play: nothing, setLayout: nothing, look: nothing, lookFrom: nothing, dim: nothing, pause: nothing, film: nothing,
-      seconds: () => 0, paused: false, ready: async () => {},
+      play: nothing,
+      setLayout: nothing,
+      look: nothing,
+      lookFrom: nothing,
+      dim: nothing,
+      pause: nothing,
+      film: nothing,
+      seconds: () => 0,
+      paused: false,
+      ready: async () => {},
     };
   }
 }
 
 // ---------------------------------------------------- the picture and the show
-let surroundings = null;         // what is around the picture, once its texts are there
+let surroundings = null; // what is around the picture, once its texts are there
 const redraw = () => surroundings?.redraw();
 
 const view = openView();
-window.view3d = view;            // for looking around from the console
-const news = announcer();        // what the current show and whoever borrows the screen tell: see there
+window.view3d = view; // for looking around from the console
+const news = announcer(); // what the current show and whoever borrows the screen tell: see there
 const realTree = openRealTree();
 const screen = IS_RECORDING ? tidyScreen(null) : remembered(tidyScreen(memory.get('screen')));
 const picture = openPicture(screen, { view, realTree, isBusy: () => !!surroundings?.isTreeBusy() });
@@ -53,8 +61,13 @@ const trouble = openTrouble({ realTree, redraw });
 const borrowing = openBorrowing({ news, current: () => current });
 const isStill = () => view.paused || !!surroundings?.isFilming();
 const current = openCurrentShow({
-  view, realTree, picture, news, isStill,
-  say: trouble.say, borrowing: () => borrowing,
+  view,
+  realTree,
+  picture,
+  news,
+  isStill,
+  say: trouble.say,
+  borrowing: () => borrowing,
 });
 const openCode = () => surroundings?.openCode();
 const links = openLinks({ realTree, picture, current, news, showTree, openCode, redraw });
@@ -114,7 +127,8 @@ async function start(texts) {
   document.body.classList.add('ready');
 }
 
-const texts = i18n.start(), ending = new AbortController();
+const texts = i18n.start();
+const ending = new AbortController();
 const all = !IS_RECORDING && memory.get('all');
 const connection = await connect(IS_RECORDING ? {} : { tree: memory.get('tree'), all, signal: ending.signal });
 realTree.begin(connection, ending, all);

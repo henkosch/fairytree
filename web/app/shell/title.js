@@ -20,7 +20,9 @@ export function openTitle({ view, realTree, picture, current, borrowing, side, s
   const name = () => (borrowing.guest ? borrowing.guest.name() : nameOf(current.now));
 
   function elsewhere() {
-    const { guest } = borrowing, { state } = realTree, code = codeOnTree();
+    const { guest } = borrowing;
+    const { state } = realTree;
+    const code = codeOnTree();
     if (code) return t(code === 'this' && guest && !guest.passing ? 'ui.tree_shows_this' : 'ui.tree_your_code');
     if (isKnown(realTree) && state.live) return t('ui.tree_tries_code');
     const shown = shownOn(realTree);
@@ -38,7 +40,9 @@ export function openTitle({ view, realTree, picture, current, borrowing, side, s
     return isOwn && !['lab', 'code'].includes(side.tool?.id) && sheet.open?.id !== 'tune';
   }
   function drawButtons() {
-    const { guest } = borrowing, { now } = current, isLit = now.id !== null;
+    const { guest } = borrowing;
+    const { now } = current;
+    const isLit = now.id !== null;
     byId('where').hidden = !isKnown(realTree) || !!guest;
     byId('together').setAttribute('aria-pressed', current.isInStep());
     byId('only').setAttribute('aria-pressed', !current.isInStep());

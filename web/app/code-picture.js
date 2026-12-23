@@ -6,12 +6,14 @@ import { drawFrame } from './drawn.js';
 import { endedBadly, starting, wentWell } from './panels/code/works.js';
 import { FPS, openBox } from './sandbox/box.js';
 
-const AT_S = 5;                          // the moment on the picture, as in thumb()
-const made = new Map();                  // text -> its canvas, or null if it does not work
+const AT_S = 5; // the moment on the picture, as in thumb()
+const made = new Map(); // text -> its canvas, or null if it does not work
 let line = Promise.resolve();
 
 async function take({ key, text }, page) {
-  const layout = await page.picture.layout(), leds = layout.strings.map(s => s.points.length), box = openBox(text, layout, { leds });
+  const layout = await page.picture.layout();
+  const leds = layout.strings.map(s => s.points.length);
+  const box = openBox(text, layout, { leds });
   starting(key, { by: 'picture' });
   try {
     await box.ready;
@@ -25,14 +27,20 @@ async function take({ key, text }, page) {
 }
 /** Resolves to a canvas, or to null. `wanted()` says whether there is still a place for it. */
 export function codePicture(work, page, wanted) {
-  return line = line.catch(() => {}).then(async () => {
-    if (!wanted() || !work.trusted || endedBadly(work.key)) return null;
-    if (!made.has(work.text)) made.set(work.text, await take(work, page));
-    const one = made.get(work.text);
-    if (!one) return null;
-    // The list may be drawn again: every row has a canvas of its own.
-    const copy = Object.assign(document.createElement('canvas'), { width: one.width, height: one.height, className: 'thumb' });
-    copy.getContext('2d').drawImage(one, 0, 0);
-    return copy;
-  });
+  return (line = line
+    .catch(() => {})
+    .then(async () => {
+      if (!wanted() || !work.trusted || endedBadly(work.key)) return null;
+      if (!made.has(work.text)) made.set(work.text, await take(work, page));
+      const one = made.get(work.text);
+      if (!one) return null;
+      // The list may be drawn again: every row has a canvas of its own.
+      const copy = Object.assign(document.createElement('canvas'), {
+        width: one.width,
+        height: one.height,
+        className: 'thumb',
+      });
+      copy.getContext('2d').drawImage(one, 0, 0);
+      return copy;
+    }));
 }

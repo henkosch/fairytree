@@ -28,7 +28,7 @@ async function readAll(version, file) {
   return { code, beside };
 }
 
-const known = new Map();                 // id -> { version, effect }
+const known = new Map(); // id -> { version, effect }
 /** The same effect for as long as it is the same version: that is how the view knows that it goes on. */
 function effectOf({ id, version, file, mood, defaults }) {
   if (known.get(id)?.version !== version) {

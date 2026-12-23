@@ -45,10 +45,10 @@ export function openBox(code, layout, { leds, beside = [], patience = PATIENCE }
   const total = leds.reduce((sum, n) => sum + n, 0);
   const frame = openFrame();
   const { port1: port, port2: theirs } = new MessageChannel();
-  let waiting = null;                    // the question without an answer: { resolve, reject, read }
+  let waiting = null; // the question without an answer: { resolve, reject, read }
   let closed = false;
   let timer = 0;
-  let breathed = null;                   // called with how long an idle worker took
+  let breathed = null; // called with how long an idle worker took
 
   function settle(how, value) {
     const question = waiting;
@@ -81,7 +81,7 @@ export function openBox(code, layout, { leds, beside = [], patience = PATIENCE }
     let left = ticks;
     let last = performance.now();
     let again = false;
-    let breathless = 0;                  // ticks since the frame was asked for the time of an idle worker
+    let breathless = 0; // ticks since the frame was asked for the time of an idle worker
     breathed = null;
     function decide(breath_ms) {
       breathed = null;
@@ -132,7 +132,7 @@ export function openBox(code, layout, { leds, beside = [], patience = PATIENCE }
       resolve();
     };
   });
-  loaded.catch(() => {});                // start() hears of it
+  loaded.catch(() => {}); // start() hears of it
   document.body.append(frame);
 
   async function start() {
@@ -156,12 +156,15 @@ export function openBox(code, layout, { leds, beside = [], patience = PATIENCE }
     /** Resolves to what the code exports: { mood, defaults, titles, stories }. */
     ready: queue(start),
     /** `count` pictures of the whole tree from picture `from` on (30 a second), one after the other: { frames, ms }. */
-    frames: (from, count, params) => queue(() => {
-      const bytes = 3 * total * count;
-      const question = { from, count, params, fps: FPS, bytes };
-      return ask({ question }, data => readFrames(data, bytes), patience.frames);
-    }),
+    frames: (from, count, params) =>
+      queue(() => {
+        const bytes = 3 * total * count;
+        const question = { from, count, params, fps: FPS, bytes };
+        return ask({ question }, data => readFrames(data, bytes), patience.frames);
+      }),
     close: () => close(),
-    get closed() { return closed; },
+    get closed() {
+      return closed;
+    },
   };
 }

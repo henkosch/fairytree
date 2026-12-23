@@ -11,8 +11,13 @@ export function record(view, connection) {
     const { effect } = find(id);
     await view.ready();
     view.play(effect, {}, { at: from, blend: 0 });
-    await new Promise(r => setTimeout(r, 300));            // the first frames after a change may be late
+    await new Promise(r => setTimeout(r, 300)); // the first frames after a change may be late
     view.play(effect, {}, { at: from, blend: 0 });
-    try { await connection.saveClip(id, (await film(view.canvas, seconds)).video); return 'ok'; } catch (e) { return 'failed: ' + e.message; }
+    try {
+      await connection.saveClip(id, (await film(view.canvas, seconds)).video);
+      return 'ok';
+    } catch (e) {
+      return 'failed: ' + e.message;
+    }
   };
 }

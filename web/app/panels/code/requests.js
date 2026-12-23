@@ -18,7 +18,8 @@ export function liveRequests(of, changed) {
     // A password was set: the server has a sign-in page in our place.
     if (r.status === 401) return signInAgain();
     const answer = await r.json().catch(() => ({}));
-    if (!r.ok) throw Object.assign(new Error(answer.error || r.status), { status: r.status, word: answer.why ?? answer.error });
+    if (!r.ok)
+      throw Object.assign(new Error(answer.error || r.status), { status: r.status, word: answer.why ?? answer.error });
     return answer;
   }
   const json = body => ({ headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -26,7 +27,12 @@ export function liveRequests(of, changed) {
     /** Resolves to { token, leds, lead_s }. */
     begin: () => ask('begin', json({}), 10000),
     /** Pictures from number `from` on, r, g, b of every LED. Resolves to { due }. */
-    pictures: (token, from, colours) => ask('pictures?from=' + from, { headers: { 'Content-Type': 'application/octet-stream', 'Live-Token': token }, body: colours }, 2000),
+    pictures: (token, from, colours) =>
+      ask(
+        'pictures?from=' + from,
+        { headers: { 'Content-Type': 'application/octet-stream', 'Live-Token': token }, body: colours },
+        2000,
+      ),
     /** Also from a page that is just being closed. */
     stop: token => ask('stop', { ...json({ token }), keepalive: true }, 5000).then(changed, () => {}),
     changed,

@@ -4,7 +4,7 @@ import { byId } from '../dom.js';
 import { t } from '../i18n.js';
 import { titleOf, treeName } from '../names.js';
 
-const SAID_MS = 10000;           // so long it stays what went wrong: the next try may do better
+const SAID_MS = 10000; // so long it stays what went wrong: the next try may do better
 
 /** The strings that do not answer, each by its name or its number. */
 function lostStrings(strings = []) {
@@ -28,7 +28,8 @@ export function troubleText(state) {
 
 /** `redraw()` draws the page anew. */
 export function openTrouble({ realTree, redraw }) {
-  let said = '', timer = 0;        // the key of what went wrong
+  let said = '';
+  let timer = 0; // the key of what went wrong
   /** Says what went wrong, by the key of its text, for a while; '' takes it back. */
   function say(key) {
     clearTimeout(timer);

@@ -7,18 +7,20 @@
 import { memory } from './storage.js';
 
 export const LANGUAGES = { en: 'English', hu: 'Magyar' };
-const FILES = ['ui', 'effects', 'tuning', 'lights', 'profiles', 'groups', 'own', 'playing'];      // what the page itself needs; panels ask for theirs
-const texts = {};                               // language -> file -> texts
+const FILES = ['ui', 'effects', 'tuning', 'lights', 'profiles', 'groups', 'own', 'playing']; // what the page itself needs; panels ask for theirs
+const texts = {}; // language -> file -> texts
 let language = 'en';
 
 export const current = () => language;
 
 /** Loads a file of texts, in the language in use and in English. */
 export async function need(file) {
-  await Promise.all([...new Set([language, 'en'])].map(async one => {
-    texts[one] ??= {};
-    texts[one][file] ??= (await import(`../locales/${one}/${file}.js`)).default;
-  }));
+  await Promise.all(
+    [...new Set([language, 'en'])].map(async one => {
+      texts[one] ??= {};
+      texts[one][file] ??= (await import(`../locales/${one}/${file}.js`)).default;
+    }),
+  );
 }
 export async function use(one) {
   const files = new Set([...FILES, ...Object.keys(texts[language] || {})]);
@@ -29,7 +31,11 @@ export async function use(one) {
 /** The language chosen before, or else the first of the browser's that we speak. */
 export function start() {
   if (memory.get('language')) tellServer(memory.get('language'));
-  const wanted = [memory.get('language'), ...(navigator.languages || [navigator.language])].map(l => String(l || '').slice(0, 2).toLowerCase());
+  const wanted = [memory.get('language'), ...(navigator.languages || [navigator.language])].map(l =>
+    String(l || '')
+      .slice(0, 2)
+      .toLowerCase(),
+  );
   return use(wanted.find(l => LANGUAGES[l]) || 'en');
 }
 export function choose(one) {

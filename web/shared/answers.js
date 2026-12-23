@@ -16,7 +16,9 @@ function parsed(text) {
   let value;
   try {
     value = JSON.parse(text);
-  } catch (e) { throw refusal('rules'); }
+  } catch (e) {
+    throw refusal('rules');
+  }
   if (!isObject(value)) throw refusal('rules');
   return value;
 }

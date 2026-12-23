@@ -16,10 +16,15 @@ export const INSIDE = '>';
 const START = { place: 'effects', open: null, sheet: null };
 const same = (a, b) => !!a && !!b && a.place === b.place && a.open === b.open && a.sheet === b.sheet;
 const pick = ({ place, open = null, sheet = null }) => ({ place, open, sheet });
-const PATIENCE_MS = 700;         // a browser that has nothing to go back to says nothing
+const PATIENCE_MS = 700; // a browser that has nothing to go back to says nothing
 
 export function openTrail(show) {
-  let now = START, kept = {}, inner = null, leaving = 0, line = Promise.resolve(), drawn = START;
+  let now = START;
+  let kept = {};
+  let inner = null;
+  let leaving = 0;
+  let line = Promise.resolve();
+  let drawn = START;
   // Loaded again: where one was, but nothing on the picture.
   if (typeof history.state?.place === 'string') {
     now = { ...pick(history.state), sheet: null };
@@ -34,7 +39,7 @@ export function openTrail(show) {
   function push(next) {
     const before = now;
     put(next);
-    history.scrollRestoration = 'manual';                          // we scroll back ourselves
+    history.scrollRestoration = 'manual'; // we scroll back ourselves
     history.pushState({ ...now, kept, before }, '');
   }
   function replace(next) {
@@ -44,17 +49,19 @@ export function openTrail(show) {
   /** One after the other, for a panel may still be loading; what is no longer wanted by then is left out. */
   function draw(how = {}) {
     const next = now;
-    return line = line.then(async () => {
-      if (next !== now && !how.wish) return;
-      const before = drawn;
-      drawn = next;
-      await show(next, before, how);
-      // The panel did not go in again by itself.
-      if (now === next && now.open === INSIDE && !inner) {
-        replace({ ...now, open: null });
-        drawn = now;
-      }
-    }).catch(e => console.error(e));
+    return (line = line
+      .then(async () => {
+        if (next !== now && !how.wish) return;
+        const before = drawn;
+        drawn = next;
+        await show(next, before, how);
+        // The panel did not go in again by itself.
+        if (now === next && now.open === INSIDE && !inner) {
+          replace({ ...now, open: null });
+          drawn = now;
+        }
+      })
+      .catch(e => console.error(e)));
   }
   /** To where one could also get with "back": then it is that step. */
   function leave(next, otherwise, how) {
@@ -89,12 +96,14 @@ export function openTrail(show) {
   });
 
   return {
-    get now() { return now; },
+    get now() {
+      return now;
+    },
     /** What was left open in a place. */
-    openIn: place => (place === now.place ? now.open : kept[place] ?? null),
+    openIn: place => (place === now.place ? now.open : (kept[place] ?? null)),
     /** To a place: to what was left open there, or to `open`. A sheet stays only if `sheet` says so. */
     go(place, { open, wish, sheet = null } = {}) {
-      const next = { place, open: open === undefined ? kept[place] ?? null : open, sheet };
+      const next = { place, open: open === undefined ? (kept[place] ?? null) : open, sheet };
       const again = open === undefined && next.open !== null;
       if (!same(next, now)) push(next);
       else if (!wish) return Promise.resolve();
@@ -102,7 +111,9 @@ export function openTrail(show) {
       return draw({ wish, again });
     },
     /** To the root of the place. */
-    up() { if (now.open !== null) leave({ ...now, open: null }, push); },
+    up() {
+      if (now.open !== null) leave({ ...now, open: null }, push);
+    },
     /** A panel goes one step in: `up` is called when somebody leaves it again. */
     inside(up) {
       inner = up;
