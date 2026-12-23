@@ -197,7 +197,7 @@ The **Effect editor** is for those who want to program, in JavaScript. Open it w
 
 Fast flashing can trigger seizures in people with photosensitive epilepsy. The program therefore measures which effects flash, and marks them on their cards.
 
-Under **Settings → Flashing effects** you can choose **Never play flashing effects**. Their cards then disappear, and nothing can start them: not by hand, not by the timetable, not from another phone. While one plays, the program looks some seconds ahead, and if it is going to flash after all, something else comes on. New colours and settings then blend in slowly on the lights. The measurement is a help, not a medical guarantee.
+Under **Settings → Flashing effects** you can choose **Never play flashing effects**. Their cards then disappear, and nothing can start them: not by hand, not by the timetable, not from another phone. While one plays, the program looks some seconds ahead, and if it is going to flash after all, something else comes on. New colours and settings then blend in slowly on the lights. If the program cannot read its settings any more, it also plays nothing that flashes, because nobody knows what you chose. The measurement is a help, not a medical guarantee.
 
 ## Lights that follow music
 

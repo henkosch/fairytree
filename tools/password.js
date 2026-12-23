@@ -44,8 +44,9 @@ if (password !== null && password.length < SHORTEST) {
   try {
     settings = store.read('settings');
   } catch (e) {
-    console.error('They were damaged, and start afresh.');
-    settings = {};
+    // Whether flashing was forbidden is lost with the rest: it is, until somebody allows it on the page.
+    console.error('They were damaged, and start afresh. Nothing may flash now: that can be changed on the page.');
+    settings = { flashing: false };
   }
   await setPassword(store, password, settings);
   console.error(remove ? 'The password is gone.' : 'The password is set.');

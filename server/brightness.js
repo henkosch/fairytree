@@ -25,9 +25,19 @@ export function saveInto(store, file, change) {
   }
 }
 
+/** What was said about flashing. If nobody can read it, it may have been "never": then nothing may, until
+ * somebody says so again or the program starts with settings it can read. */
+function isFlashingKept(store) {
+  try {
+    return store.read('settings').flashing !== false;
+  } catch (e) {
+    log('nobody can tell whether anything may flash, so nothing may:', e.message);
+    return false;
+  }
+}
 /** Whether anything may flash in this home. It is kept in settings.json. */
 export function openFlashingRule(store) {
-  let allowed = readKept(store, 'settings').flashing !== false;
+  let allowed = isFlashingKept(store);
   return {
     allowed: () => allowed,
     allow(next) {
