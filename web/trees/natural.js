@@ -29,7 +29,8 @@ export default function naturalTree(settings = {}) {
   const turns = settings.turns || usualTurns(stacked ? total : total / leds.length);
   // Stacked strings are one long wire, cut in pieces.
   const lengths = stacked ? [total] : leds;
-  const wires = lengths.map((n, own) => hang(n, { turns, width, seed, isPerfect, own, start: TAU * own / lengths.length }));
+  const wires = lengths.map((n, own) =>
+    hang(n, { turns, width, seed, isPerfect, own, start: TAU * own / lengths.length }));
   if (from === 'top') wires.forEach(wire => wire.points.reverse());        // now it goes round clockwise
   const mirrored = clockwise !== (from === 'top') ? -1 : 1;
   const pieces = stacked ? cut(wires[0].points, leds) : wires.map(wire => wire.points);

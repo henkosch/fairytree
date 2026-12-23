@@ -24,8 +24,12 @@ export const inRange = (v, [min, max, step]) => +Math.min(max, Math.max(min, Mat
 /** Only what makes sense, whoever sent it; null if nothing does. */
 export function tidyLook(given) {
   const look = { ...(KINDS.includes(given?.fir) && { fir: given.fir }) };
-  for (const key of ['baubles', 'table']) if (typeof given?.[key] === 'boolean') look[key] = given[key];
-  for (const [key, range] of Object.entries(SIZES)) if (Number.isFinite(given?.[key])) look[key] = inRange(given[key], range);
+  for (const key of ['baubles', 'table']) {
+    if (typeof given?.[key] === 'boolean') look[key] = given[key];
+  }
+  for (const [key, range] of Object.entries(SIZES)) {
+    if (Number.isFinite(given?.[key])) look[key] = inRange(given[key], range);
+  }
   return Object.keys(look).length ? look : null;
 }
 
@@ -37,6 +41,9 @@ export const canWiden = layout => !!layout?.guessed;
 /** A guessed layout as wide as its owner says; every LED stays as high as it was. */
 export function widened(layout, width) {
   if (!canWiden(layout) || !width || width === USUAL_WIDTH) return layout;
-  const by = width / USUAL_WIDTH, place = v => +(v * by).toFixed(3);
-  return { ...layout, strings: layout.strings.map(s => ({ ...s, points: s.points.map(([x, y, z]) => [place(x), place(y), z]) })) };
+  const by = width / USUAL_WIDTH, wider = v => +(v * by).toFixed(3);
+  const strings = layout.strings.map(string => (
+    { ...string, points: string.points.map(([x, y, z]) => [wider(x), wider(y), z]) }
+  ));
+  return { ...layout, strings };
 }
