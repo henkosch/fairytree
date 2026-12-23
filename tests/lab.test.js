@@ -32,16 +32,11 @@ function anyLayer(block, r, colors) {
   const layer = { block: block.id, strength: 1, ...(colors && { colors }) };
   for (const d of block.settings) {
     if (d.kind === 'choice') layer[d.key] = r.choice(d.options);
-    if (d.kind === 'number')
-      layer[d.key] =
-        r.random() < 0.5
-          ? r.choice([d.min, d.max])
-          : d.step === 1
-            ? d.min + r.randrange(d.max - d.min + 1)
-            : r.uniform(d.min, d.max);
+    if (d.kind === 'number') layer[d.key] = r.random() < 0.5 ? r.choice([d.min, d.max]) : numberWithin(d, r);
   }
   return { ...layer, seed: 1 + r.randrange(9999) };
 }
+const numberWithin = ({ min, max, step }, r) => (step === 1 ? min + r.randrange(max - min + 1) : r.uniform(min, max));
 const anyColors = (r, most) =>
   Array.from(
     { length: 1 + r.randrange(most) },
@@ -60,7 +55,10 @@ for (const block of BLOCKS)
     for (let k = 0; k < 40; k++) {
       // Its own colours, white, and any: colours that swap places waver more than one colour that comes and goes.
       const wild = k % 4 === 3;
-      const layer = anyLayer(block, r, wild ? anyColors(r, most) : k % 4 === 2 ? ['#ffffff'] : undefined);
+      let colors;
+      if (k % 4 === 2) colors = ['#ffffff'];
+      if (wild) colors = anyColors(r, most);
+      const layer = anyLayer(block, r, colors);
       const frames = film(fromRecipe(recipe(layer)), 3, 20 + 7 * k);
       const what = JSON.stringify(layer);
       assert.ok(
@@ -68,10 +66,9 @@ for (const block of BLOCKS)
         `bad frames: ${what}`,
       );
       // Hand-made glitter has over 100.
-      assert.ok(
-        flicker(frames) <= (wild ? 100 : block.id === 'sparkle' ? 80 : 35),
-        `flickers ${flicker(frames).toFixed(1)}: ${what}`,
-      );
+      let most_flicker = block.id === 'sparkle' ? 80 : 35;
+      if (wild) most_flicker = 100;
+      assert.ok(flicker(frames) <= most_flicker, `flickers ${flicker(frames).toFixed(1)}: ${what}`);
       assert.ok(cut(frames) <= 60, `a light of ${cut(frames)} is cut off: ${what}`);
       assert.ok(flashes(frames, FPS) <= 2.5, `flashes ${flashes(frames, FPS)} times a second: ${what}`);
     }
@@ -275,7 +272,7 @@ test('bad recipes are refused, and say why', () => {
     choice: [{ blend: 'eval' }, { blend: 'constructor' }, { direction: 'sideways' }, { direction: ['up'] }].map(layer),
     yes_or_no: [layer({ hidden: 'no' })],
     number: [{ speed: '1' }, { speed: null }].map(layer),
-    range: [{ speed: 99 }, { speed: -1 }, { speed: NaN }, { speed: 1e999 }, { seed: 0 }, { strength: 2 }].map(layer),
+    range: [{ speed: 99 }, { speed: -1 }, { speed: NaN }, { speed: Infinity }, { seed: 0 }, { strength: 2 }].map(layer),
     whole: [layer({ count: 2.5 })],
     colors: ['#ff0000', [], Array(7).fill('#ff0000')].map(colors => layer({ colors })),
     color: [['red'], [[255, 0, 0]], ['#ff0000;url(x)']].map(colors => layer({ colors })),

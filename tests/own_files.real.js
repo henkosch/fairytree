@@ -7,6 +7,8 @@ import path from 'node:path';
 import test, { after } from 'node:test';
 import { openOwnEffects } from '../server/own-effects.js';
 import { openStore } from '../server/store.js';
+import { treeOf } from '../tools/measure.js';
+import { eventually, pause } from './help/wait.js';
 
 const ROOT = fs.mkdtempSync(path.join(os.tmpdir(), 'tree-own-'));
 const opened = [];
@@ -34,13 +36,13 @@ function begin(files, options = {}, folder = path.join(ROOT, String(++count))) {
     ...options,
   });
   opened.push(own);
-  const until = async (what, is) => {
-    for (let i = 0; i < 400; i++) {
-      if (is(own.state())) return own.state();
-      await new Promise(r => setTimeout(r, 100));
-    }
-    throw new Error(`waited in vain: ${what}: ${JSON.stringify(own.state())}`);
-  };
+  const until = (what, is) =>
+    eventually(
+      what,
+      () => is(own.state()) && own.state(),
+      40000,
+      () => JSON.stringify(own.state()),
+    );
   return {
     own,
     dir,
@@ -52,7 +54,6 @@ function begin(files, options = {}, folder = path.join(ROOT, String(++count))) {
     broken: file => own.state().broken.find(b => b.file === file)?.message ?? '',
   };
 }
-const later = ms => new Promise(r => setTimeout(r, ms));
 
 test('a file or folder that cannot be read for a moment is not gone', { timeout: 60000 }, async t => {
   const a = begin({ 'snow.js': plain(), '_part.js': 'export {};\n' });
@@ -75,12 +76,12 @@ test('a file or folder that cannot be read for a moment is not gone', { timeout:
   assert.deepEqual([a.ids(), a.own.state().effects[0].version], [['own-snow'], version], 'the one before goes on');
   locked.clear();
   locked.add('_part.js');
-  await later(2500);
+  await pause(2500);
   assert.deepEqual(a.ids(), ['own-snow']);
   locked.clear();
   await a.until('the new one', s => s.effects[0].version !== version && !s.broken.length);
   shut = true;
-  await later(2500);
+  await pause(2500);
   assert.deepEqual(a.ids(), ['own-snow'], 'a folder that cannot be opened');
   shut = false;
   fs.rmSync(path.join(a.dir, 'snow.js'));
@@ -188,7 +189,7 @@ test('of two files with one id the one in use keeps it', { timeout: 60000 }, asy
     ['twin', { id: 'own-snowy', other: 'snowy.js' }],
   );
   a.write('own-snowy.js', plain('[0, 0, 90]'));
-  await later(2500);
+  await pause(2500);
   assert.deepEqual(
     [a.own.state().effects.map(e => [e.file, e.version]), a.changes.length],
     [[['snowy.js', version]], before],
@@ -238,9 +239,20 @@ test(
     assert.deepEqual([a.ids(), a.changes.at(-1)], [[], 'own-snow']);
     assert.match(a.broken('snow.js'), /standstill/);
     a.write('snow.js', plain());
-    await later(2500);
+    await pause(2500);
     assert.deepEqual(a.ids(), [], 'the same text again');
     a.write('snow.js', plain('[2, 90, 0]'));
     await a.until('another one', s => s.effects.length && !s.broken.length);
   },
 );
+
+test('with several trees it has to work on each of them', { timeout: 60000 }, async () => {
+  const colours = list => `${head}export default { colors: (t, p) => ${list}.map(() => [90, 20, 0]) };\n`;
+  const a = begin(
+    { 'good.js': colours('geo(p)'), 'fifty.js': colours('Array(50).fill()') },
+    { layouts: () => [treeOf('1x50'), treeOf('1x60')] },
+  );
+  await a.until('both were tried', s => s.effects.length + s.broken.length === 2);
+  assert.deepEqual(a.ids(), ['own-good']);
+  assert.match(a.broken('fifty.js'), /60 colours/);
+});

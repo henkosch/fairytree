@@ -3,18 +3,8 @@
  */
 import assert from 'node:assert/strict';
 import test, { after, before } from 'node:test';
-import {
-  eventually,
-  flowing,
-  forget,
-  keep,
-  made,
-  pause,
-  picture,
-  QUICK,
-  RETURN_MS,
-  show,
-} from './help/made-up-tree.js';
+import { flowing, forget, keep, made, picture, QUICK, RETURN_MS, show } from './help/made-up-tree.js';
+import { eventually, pause } from './help/wait.js';
 import { now } from '../common/clock.js';
 
 const FADE_MS = 3000;
@@ -106,14 +96,14 @@ test('the brightness glides, but a measuring pattern is as bright as it says', a
   const light = f => f.rgb.reduce((a, v) => a + v, 0);
   show(tree, 'velvet', {}, start);
   await pause(FADE_MS + 300);
-  const before = light(lamp.frames.at(-1));
+  const bright = light(lamp.frames.at(-1));
   const from = lamp.frames.length;
   tree.setLight({ level: 0.3, over_s: 0.6 });
   await pause(700);
-  await eventually('darker', () => light(lamp.frames.at(-1)) < 0.5 * before);
+  await eventually('darker', () => light(lamp.frames.at(-1)) < 0.5 * bright);
   const frames = lamp.frames.slice(from);
   const seen = frames.map(light);
-  assert.ok(seen.at(-1) > 0.2 * before && smooth(frames, seen, 0.15 * before, 2 * before), seen.join(' '));
+  assert.ok(seen.at(-1) > 0.2 * bright && smooth(frames, seen, 0.15 * bright, 2 * bright), seen.join(' '));
   show(tree, ...levels(200));
   await eventually('all of it', () => picture(lamp)[RED] === 200);
   tree.setLight({ level: 1, over_s: 0 });

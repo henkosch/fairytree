@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { element } from './help/fake-page.js';
+import { pause } from './help/wait.js';
 import { minutes, openPast } from '../web/app/past.js';
 
 const step = (key, more = {}) => ({ key, ...more });
@@ -135,7 +136,7 @@ test('a recipe that is being written is one step by its name, a show by its id',
 
 test('what was tuned and then saved is the same picture, and another one is not', () => {
   const { effect } = find('candles');
-  const step = stepOf({ id: 'candles', params: { count: 9 } });
+  const tuned = stepOf({ id: 'candles', params: { count: 9 } });
   setOwn({
     profiles: [
       { id: 'p-1', name: 'Nine', effect: 'candles', params: { count: 9 } },
@@ -143,8 +144,8 @@ test('what was tuned and then saved is the same picture, and another one is not'
     ],
   });
   const show = id => ({ id, effect, base: find(id).params, params: {} });
-  assert.ok(isSaved(step, show('p-1')) && !isSaved(step, show('p-2')) && !isSaved(step, show('candles')));
-  assert.equal(isSaved(step, { id: 'aurora', effect: find('aurora').effect, base: {}, params: {} }), false);
+  assert.ok(isSaved(tuned, show('p-1')) && !isSaved(tuned, show('p-2')) && !isSaved(tuned, show('candles')));
+  assert.equal(isSaved(tuned, { id: 'aurora', effect: find('aurora').effect, base: {}, params: {} }), false);
   setOwn({});
   assert.equal(isSaved(stepOf({ id: 'p-1', params: {} }), show('candles')), false, 'one that is gone');
 });
@@ -178,14 +179,14 @@ function pressed(t, programs = {}) {
       playing.draw();
     },
     run(name) {
-      const step = { work: name, name, text: name };
-      page.guest = { name: () => name, step: () => step };
+      const played = { work: name, name, text: name };
+      page.guest = { name: () => name, step: () => played };
       playing.note();
       playing.draw();
     },
     async press(id) {
       parts[id].onclick();
-      await new Promise(r => setTimeout(r, 5));
+      await pause(5);
     },
     says: id => parts[id].title,
   };

@@ -108,7 +108,8 @@ test('a link says in a few letters which tree it is, and nonsense means nothing'
 test('the perfect spiral is one: equal turns, equal steps, on an exact cone round the trunk', () => {
   const round = (a, b) => {
     const d = (a - b) % (2 * Math.PI);
-    return d > Math.PI ? d - 2 * Math.PI : d < -Math.PI ? d + 2 * Math.PI : d;
+    if (d > Math.PI) return d - 2 * Math.PI;
+    return d < -Math.PI ? d + 2 * Math.PI : d;
   };
   const near = (values, share) => {
     const low = Math.min(...values);
@@ -209,7 +210,7 @@ test('every needle is lit by the four LEDs nearest to it, though only a few are 
   const { layout, high, fir: kind } = readyTree('big');
   const { shape, leds } = fit(standard(layout), { high, kind });
   const places = new Float32Array(leds.flat().flatMap(p => [p.x, p.y, p.z]));
-  const count = places.length / 3;
+  const all = places.length / 3;
   let looked = 0;
   for (const { needles } of growFir(shape, places, { kind })) {
     if (!needles) continue;
@@ -217,7 +218,7 @@ test('every needle is lit by the four LEDs nearest to it, though only a few are 
     for (let j = 0; j < position.length / 9; j += 397) {
       const at = q => ((position[j * 9 + q] + position[j * 9 + 3 + q]) / 2 + position[j * 9 + 6 + q]) / 2;
       const far = i => Math.hypot(places[i * 3] - at(0), places[i * 3 + 1] - at(1), places[i * 3 + 2] - at(2));
-      const fourth = Array.from({ length: count }, (_, i) => far(i)).sort((a, b) => a - b)[3];
+      const fourth = Array.from({ length: all }, (_, i) => far(i)).sort((a, b) => a - b)[3];
       for (let k = 0; k < 4; k++) assert.ok(far(near[j * 12 + k]) < fourth + 1e-4);
       looked++;
     }

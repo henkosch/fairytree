@@ -1,9 +1,11 @@
 /* The page's connection in its two forms, with a made-up browser around it. */
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { storageIn } from './help/fake-page.js';
+import { eventually, pause, settled } from './help/wait.js';
 
 const stored = new Map();
-globalThis.localStorage = { getItem: k => stored.get(k) ?? null, setItem: (k, v) => stored.set(k, v) };
+globalThis.localStorage = storageIn(stored);
 globalThis.document = {
   hidden: false,
   addEventListener(what, then) {
@@ -49,7 +51,7 @@ test('on GitHub Pages it works without asking anybody', async () => {
   connection.watch(s => heard.push(s));
   assert.equal(heard[0].show.id, 'blades', 'a visit starts with something to see');
   await connection.show('candles', {});
-  await new Promise(r => setTimeout(r, 30));
+  await pause(30);
   await connection.show('candles', { count: 20 });
   assert.deepEqual(heard.at(-1).show.params, { count: 20 });
   assert.ok(heard.at(-1).show.seconds >= 0.02, 'tuning does not start the effect over');
@@ -70,7 +72,7 @@ test('the browser remembers, and rotation goes on to another favourite', async (
   await connection.favourite('aurora', true);
   await connection.favourite('galaxy', true);
   await connection.rotate(true); // candles is no favourite: it gives way at once
-  await new Promise(r => setTimeout(r, 30));
+  await pause(30);
   assert.ok(['aurora', 'galaxy'].includes(state.show.id) && state.next_s >= 119);
   await connection.rotate(false);
 });
@@ -166,7 +168,7 @@ test('in the browser: the next one of the group at once, with a full turn', asyn
   await connection.next();
   assert.equal(state.show.id, id, 'nobody takes turns');
   await connection.rotate(true, 'g-calm');
-  await soon(30);
+  await pause(30);
   const first = state.show.id;
   await connection.next();
   assert.ok(state.show.id !== first && state.groups.find(g => g.id === 'g-calm').shows.includes(state.show.id));
@@ -223,12 +225,7 @@ function madeUp() {
   };
   return server;
 }
-const soon = (ms = 20) => new Promise(r => setTimeout(r, ms));
-const until = async what => {
-  for (let i = 0; i < 300 && !what(); i++) await soon(10);
-  assert.ok(what());
-};
-async function joined(server) {
+async function joined() {
   const connection = await connect();
   const heard = [];
   connection.watch(s =>
@@ -240,7 +237,7 @@ async function joined(server) {
       favourites: s.favourites,
     }),
   );
-  await soon();
+  await settled();
   return { connection, heard };
 }
 // Its questions go on by themselves; the tests end when they are done.
@@ -254,7 +251,7 @@ const arrive = () => {
 test('it knows for how long the show has been on, whatever the clocks say', async () => {
   arrive();
   const server = madeUp();
-  const { connection, heard } = await joined(server);
+  const { connection, heard } = await joined();
   assert.deepEqual(Object.keys(connection).sort(), [...METHODS, 'setup'].sort());
   assert.ok(connection.can.tree && Math.abs(heard.at(-1).seconds - 5) < 0.2);
   server.state.strings = [{ driver: 'simulated' }];
@@ -266,15 +263,15 @@ test('it knows for how long the show has been on, whatever the clocks say', asyn
 test('two quick choices over a slow network: the screen never goes back', async () => {
   arrive();
   const server = madeUp();
-  const { connection, heard } = await joined(server);
+  const { connection, heard } = await joined();
   server.slow = true;
   connection.show('galaxy');
   const second = connection.show('storm');
   heard.length = 0;
   const stars = connection.favourite('sea', true);
-  await until(() => server.open.length === 2);
+  await eventually('two answers wait', () => server.open.length === 2);
   server.open[1]();
-  await soon(); // the star's answer still says galaxy
+  await settled(); // the star's answer still says galaxy
   server.open[0]();
   server.slow = false;
   await Promise.all([second, stars]);
@@ -289,12 +286,12 @@ test('two quick choices over a slow network: the screen never goes back', async 
 test('while tuning only the newest is sent, and nothing older is heard', async () => {
   arrive();
   const server = madeUp();
-  const { connection, heard } = await joined(server);
+  const { connection, heard } = await joined();
   server.asked.length = 0;
   server.slow = true;
   const all = [1, 2, 3, 4, 5].map(count => connection.show('candles', { count }));
   heard.length = 0;
-  await until(() => server.open.length === 1);
+  await eventually('one answer waits', () => server.open.length === 1);
   server.slow = false;
   server.open[0]();
   await Promise.all(all);
@@ -312,12 +309,12 @@ test('while tuning only the newest is sent, and nothing older is heard', async (
 test('a server that went away: it says so, keeps what it knew, and gets the newest choice when it is back', async () => {
   arrive();
   const server = madeUp();
-  const { connection, heard } = await joined(server);
+  const { connection, heard } = await joined();
   await connection.favourite('sea', true);
   server.down = true;
   connection.show('galaxy');
   const last = connection.show('storm');
-  await until(() => heard.at(-1).answers === false);
+  await eventually('it says that nobody answers', () => heard.at(-1).answers === false);
   assert.equal(heard.at(-1).id, 'storm');
   assert.deepEqual(heard.at(-1).favourites, []);
   await assert.rejects(connection.rotate(true));
@@ -336,12 +333,12 @@ test('a server that went away: it says so, keeps what it knew, and gets the newe
 test('a profile is saved after the choice that is still on its way', async () => {
   arrive();
   const server = madeUp();
-  const { connection } = await joined(server);
+  const { connection } = await joined();
   server.state.saved = 'p-1';
   server.slow = true;
   connection.show('candles', { count: 9 });
   const saved = connection.saveProfile({ name: 'Mine', effect: 'candles', params: { count: 9 } });
-  await until(() => server.open.length === 1);
+  await eventually('one answer waits', () => server.open.length === 1);
   assert.ok(!server.asked.some(a => a.includes('profile')));
   server.slow = false;
   server.open[0]();
@@ -352,15 +349,15 @@ test('a profile is saved after the choice that is still on its way', async () =>
 test('what was changed is known at once, also if a question overtook it', async () => {
   arrive();
   const server = madeUp();
-  const { connection, heard } = await joined(server);
+  const { connection, heard } = await joined();
   server.stars = server.slow = true;
   const star = connection.favourite('sea', true);
   document.hidden = false;
   globalThis.document.look(); // the page asks again
-  await until(() => server.open.length === 2);
+  await eventually('two answers wait', () => server.open.length === 2);
   server.state.favourites = [];
   server.open[1]();
-  await soon();
+  await settled();
   server.slow = false;
   server.open[0]();
   await star;
@@ -378,7 +375,7 @@ test('one step back while a group takes turns says so, and the time left runs on
   connection.watch(s => {
     state = s;
   });
-  await soon(150);
+  await pause(150);
   assert.ok(state.next_s < 100 && state.next_s > 95);
   await connection.show('galaxy', {}, { goOn: true });
   assert.ok(server.asked.includes('POST show {"id":"galaxy","params":{},"go_on":true}'));
@@ -386,7 +383,7 @@ test('one step back while a group takes turns says so, and the time left runs on
   server.slow = true;
   const chosen = connection.show('storm');
   const next = connection.next();
-  await until(() => server.open.length === 1);
+  await eventually('one answer waits', () => server.open.length === 1);
   assert.ok(!server.asked.some(a => a.includes('next')), 'the choice comes first');
   server.slow = false;
   server.open[0]();
@@ -399,20 +396,20 @@ test('one step back while a group takes turns says so, and the time left runs on
 test('a refused choice is given up, and the tree has the last word', async () => {
   arrive();
   const server = madeUp();
-  const { connection, heard } = await joined(server);
+  const { connection, heard } = await joined();
   server.status = 400;
   const refused = assert.rejects(connection.show('nonsense'));
   await refused;
   server.status = 200;
   server.state.show = { id: 'candles', params: {} };
-  await until(() => heard.at(-1).id === 'candles');
+  await eventually('the tree has the last word', () => heard.at(-1).id === 'candles');
   leave();
 });
 
 test('when a password was set meanwhile, the page makes room for the sign-in page', async () => {
   arrive();
   const server = madeUp();
-  const { connection } = await joined(server);
+  const { connection } = await joined();
   let reloaded = 0;
   globalThis.location = {
     reload() {
@@ -421,6 +418,6 @@ test('when a password was set meanwhile, the page makes room for the sign-in pag
   };
   server.status = 401;
   connection.show('storm');
-  await until(() => reloaded > 0);
+  await eventually('the page is loaded again', () => reloaded > 0);
   leave();
 });

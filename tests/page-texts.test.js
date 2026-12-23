@@ -130,9 +130,11 @@ test('every helper, argument and word has its meaning, and none is left over', a
 });
 
 test('no text is written into the page itself', () => {
-  const NAMES = ['Magic Fairy Tree']; // the same in every language
+  const SAME_EVERYWHERE = ['Magic Fairy Tree'];
   const body = page.slice(page.indexOf('<body>')).replace(/<!--.*?-->/gs, '');
-  const said = [...body.matchAll(/>([^<>]*\p{L}[^<>]*)</gu)].map(m => m[1].trim()).filter(s => !NAMES.includes(s));
+  const said = [...body.matchAll(/>([^<>]*\p{L}[^<>]*)</gu)]
+    .map(m => m[1].trim())
+    .filter(s => !SAME_EVERYWHERE.includes(s));
   assert.deepEqual(said, []);
   assert.doesNotMatch(body, /(?:aria-label|title|placeholder|alt)="[^"]*\p{L}/u);
   for (const file of [...files(path.join(WEB, 'app')), ...files(path.join(WEB, 'shared'))]) {

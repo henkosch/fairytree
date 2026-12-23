@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -125,24 +124,6 @@ test('a forgotten layout stays forgotten', () => {
   assert.equal(store.read('layout'), null);
 });
 
-test('killed while saving, every time: the settings are whole', async () => {
-  const folder = fresh();
-  const size = 200000;
-  const program = `import { openStore } from ${JSON.stringify(pathToFileURL(path.resolve('server/store.js')).href)};
-    const store = openStore(process.argv[1]);
-    for (let i = 0; ; i++) { store.write('strings', [{ i, big: 'x'.repeat(${size}) }]); if (i === 1) console.log('writing'); }`;
-  for (let k = 0; k < 5; k++) {
-    const child = spawn(process.execPath, ['--input-type=module', '-e', program, folder]);
-    await new Promise(r => child.stdout.once('data', r));
-    await new Promise(r => setTimeout(r, 7 * k));
-    child.kill('SIGKILL');
-    await new Promise(r => child.once('exit', r));
-    const text = fs.readFileSync(path.join(folder, 'strings.json'), 'utf8');
-    assert.equal(JSON.parse(text)[0].big.length, size);
-    assert.equal(openStore(folder).read('strings')[0].big.length, size);
-  }
-});
-
 test('takes over the files of the old program once, and leaves them', () => {
   const from = fresh();
   const folder = fresh();
@@ -195,7 +176,7 @@ test('the show survives a restart, and goes on where it was', () => {
   const { id, params, start } = show.forPlayers();
   assert.deepEqual([id, params], ['aurora', { speed: 2 }]);
   assert.ok(Math.abs(now() - start - 60) < 1);
-  assert.equal(openShow(store, id => id !== 'aurora' && known(id)).get().id, 'blades', 'an effect that is gone');
+  assert.equal(openShow(store, one => one !== 'aurora' && known(one)).get().id, 'blades', 'an effect that is gone');
 });
 
 test('tuning keeps the start, and is saved a moment later', () => {

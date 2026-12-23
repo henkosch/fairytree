@@ -116,8 +116,8 @@ test('the list of the helpers is true: their arguments, what is put in, the exam
   for (const [name, { args, fill, example }] of Object.entries(ALL)) {
     assert.equal(typeof helpers[name] === 'function', !!args, name);
     if (args) {
-      const own = `(${helpers[name]})`;
-      const list = parse(own).firstChild.firstChild.firstChild.nextSibling; // the function in its brackets
+      const text = `(${helpers[name]})`;
+      const list = parse(text).firstChild.firstChild.firstChild.nextSibling; // the function in its brackets
       const count = list.getChild('ParamList').getChildren('VariableDefinition').length;
       assert.deepEqual([args.length, fill.length], [count, count], name);
       const written = `${name}(${args.map(arg => (arg === 'colourOf' ? `(${CALLBACKS[name].join(', ')}) => colour` : arg)).join(', ')})`;
@@ -178,11 +178,11 @@ test('a task is solved by what the tree shows, whichever way that came about', {
   const two = instead('[255 * (1 - height), 0, 200 * height]');
   const three = instead('time / 3');
   const four = instead('** 3');
-  const light = (point, size = 1.6, colour = '[120, 20, 160]') =>
+  const glowAt = (point, size = 1.6, colour = '[120, 20, 160]') =>
     another(`    glow(picture, geo(settings), ${point}, ${size}, ${colour}, 1);`);
   const dark = instead('[0, 2, 20]');
   const sized = instead('point, 2');
-  const moving = (a, h, ...rest) => light(`onSurface(${a}, 3 + 20 * noise(1, ${h}))`, ...rest);
+  const moving = (a, h, ...rest) => glowAt(`onSurface(${a}, 3 + 20 * noise(1, ${h}))`, ...rest);
   const setting = (name = 'tail') => ['size_leds: 1.6 }', `size_leds: 1.6, ${name}: [120, 20, 160] }`];
   const late = colour => moving('settings.speed * (time - 1)', '(time - 1) / 4', 1.6, colour);
   /** Other ways to try, each a list of what becomes what: the right ones, and the wrong ones by what is said about them. */
@@ -212,8 +212,8 @@ test('a task is solved by what the tree shows, whichever way that came about', {
       nothing: [[['0.3 + 0.5', '0.4 + 0.5']]],
     },
     5: {
-      right: [light('onSurface(-2, 9)', 1.5, '[0, 200, 60]'), light('onSurface(4.14, 14)', 3)],
-      other_side: [light('onSurface(1.6, 9)', 2), light('onSurface(2.4, 14)', 2)],
+      right: [glowAt('onSurface(-2, 9)', 1.5, '[0, 200, 60]'), glowAt('onSurface(4.14, 14)', 3)],
+      other_side: [glowAt('onSurface(1.6, 9)', 2), glowAt('onSurface(2.4, 14)', 2)],
       one_light: sized('point, 4', 'point, 5'),
       keep_first: [[['onSurface(1, 14)', 'onSurface(4.14, 14)']]],
       nothing: [
@@ -241,7 +241,7 @@ test('a task is solved by what the tree shows, whichever way that came about', {
       paint_it: [[setting()], [setting(), ...late('settings.lamp')]],
       to_defaults: [late('[120, 20, 160]')],
       behind: [[setting(), ...moving('settings.speed * (time + 1)', '(time + 1) / 4', 1.6, 'settings.tail')]],
-      nothing: [[setting(), ['settings.night', 'settings.tail']], light('onSurface(2, 10)', 2, '[0, 200, 0]')],
+      nothing: [[setting(), ['settings.night', 'settings.tail']], glowAt('onSurface(2, 10)', 2, '[0, 200, 0]')],
     },
     8: {
       right: [[['onSurface(1, 5)', 'onSurface(4, 26)']]],
@@ -271,7 +271,8 @@ test('a task is solved by what the tree shows, whichever way that came about', {
       const { pictures: original, defaults: was } = await pictures(text, times);
       const said = async changes => {
         const answer = look({ ...(await pictures(changes.reduce(become, text), times)), original, places, was });
-        return answer === true ? 'right' : answer ? answer.key : 'nothing';
+        if (answer === true) return 'right';
+        return answer ? answer.key : 'nothing';
       };
       const become = (from, [a, b]) => {
         assert.equal(from.split(a).length, 2, `step ${n}: ${a}`);

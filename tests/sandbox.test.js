@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 import vm from 'node:vm';
-import { start, stop } from './help/run-server.js';
+import { settled } from './help/wait.js';
 import { strings } from '../web/effects/draw.js';
 import { SANDBOX_POLICY } from '../server/guard.js';
 import { readEffect, readFrames, readProblem } from '../web/app/sandbox/answers.js';
@@ -108,7 +108,7 @@ test('a mistake is a short text, a reason we know, and a place that can exist', 
   for (const bad of ['x', '[]', undefined]) rules(() => readProblem(bad));
 });
 
-test('the frame has its own policy, and the server adds the rest', async () => {
+test('the frame has its own policy, and what the server adds fits it', async () => {
   const html = (await read('app/sandbox/frame.html')).replaceAll('\r', '');
   const [, policy] = /http-equiv="Content-Security-Policy" content="([^"]+)"/.exec(html);
   const scripts = [...html.matchAll(/<script>([^]*?)<\/script>/g)];
@@ -122,12 +122,6 @@ test('the frame has its own policy, and the server adds the rest', async () => {
   assert.ok(html.indexOf('Content-Security-Policy') < html.indexOf('<script>'));
   assert.doesNotMatch(await read('app/sandbox/box.js'), /sandbox', '(?!allow-scripts'\))/);
   assert.equal(SANDBOX_POLICY, `${policy}; frame-ancestors 'self'; sandbox allow-scripts`);
-  const { url, server } = await start('--no-players');
-  const frame = await fetch(url + 'app/sandbox/frame.html');
-  const other = await fetch(url + 'app/sandbox/box.js');
-  assert.equal(frame.headers.get('content-security-policy'), SANDBOX_POLICY);
-  assert.match(other.headers.get('content-security-policy'), /default-src 'self'/);
-  await stop(server);
 });
 
 test('the frame passes on one answer to each question, and ends a worker that says more', async () => {
@@ -224,14 +218,13 @@ const fakeBox = (colour, leds = [2, 1]) => ({
     };
   },
 });
-const soon = () => new Promise(r => setTimeout(r, 20));
 
 test('the tree plays the pictures a little ahead, and the last one stays when there is no newer', async () => {
   const box = fakeBox((f, i, p) => (p.dark ? 0 : 10 * f + i));
   const stream = streamOf(box, {}, () => assert.fail());
   const at = (f, string) => stream.effect.colors(f / 30, { string });
   assert.equal(at(0, 1), null, 'nothing yet: what was before goes on');
-  await soon();
+  await settled();
   assert.deepEqual(
     [at(0, 1), at(0, 2), at(1, 1)],
     [
@@ -246,10 +239,10 @@ test('the tree plays the pictures a little ahead, and the last one stays when th
       ],
     ],
   );
-  await soon();
+  await settled();
   const asked = box.asked.length;
   assert.deepEqual(at(5, 2), [[56, 57, 58]]);
-  await soon();
+  await settled();
   assert.ok(box.asked.length - asked <= 3 && box.asked.every(([, count]) => count === 4), 'it does not run far ahead');
   box.frames = async () => {
     throw Object.assign(new Error(), { problem: { reason: 'closed' } });
@@ -260,9 +253,9 @@ test('the tree plays the pictures a little ahead, and the last one stays when th
   const tuned = fakeBox((f, i, p) => (p.dark ? 0 : 9));
   const other = streamOf(tuned, {}, () => {});
   other.effect.colors(0, { string: 1 });
-  await soon();
+  await settled();
   other.tune({ dark: 1 });
-  await soon();
+  await settled();
   assert.deepEqual(other.effect.colors(0, { string: 1 })[0], [0, 0, 0]);
 });
 

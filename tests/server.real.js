@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
-import { eventually } from './help/fake-govee.js';
 import { DATA, start, stop } from './help/run-server.js';
+import { eventually, pause } from './help/wait.js';
 
 test('starts with nothing, plays, does what it is asked, and goes on after a crash', { timeout: 120000 }, async () => {
   const first = await start();
@@ -84,8 +84,8 @@ test('an effect of the lab plays before it is saved, and after a restart', { tim
   );
   await post('show', { id: 'r-new', params: { recipe: { ...recipe, id: 'r-new' } } });
   const nested = '['.repeat(40000) + ']'.repeat(40000);
-  for (const recipe of [nested, `{"layers":${nested}}`, `{"layers":[{"block":"rings","size":${nested}}]}`]) {
-    assert.ok((await post('show', `{"id":"r-new","params":{"recipe":${recipe}}}`)).status <= 400);
+  for (const bad of [nested, `{"layers":${nested}}`, `{"layers":[{"block":"rings","size":${nested}}]}`]) {
+    assert.ok((await post('show', `{"id":"r-new","params":{"recipe":${bad}}}`)).status <= 400);
     assert.equal((await first.state()).show.id, 'r-new', 'and the state can still be told');
   }
   await post('show', { id: 'r-new', params: { recipe: { ...recipe, id: 'r-new' } } });
@@ -150,14 +150,13 @@ test(
       [80, planned.timetable.slots[0].id, false],
     );
     assert.equal((await post('timetable', { slots: [{ start: 'noon' }] })).status, 400);
-    let state;
-    do {
-      await new Promise(r => setTimeout(r, 100));
-      state = await first.state();
-    } while (state.profiles[0].flashes === undefined);
+    const state = await eventually('the profile is measured', async () => {
+      const now = await first.state();
+      return now.profiles[0].flashes !== undefined && now;
+    });
     assert.equal(state.profiles[0].flashes, false);
     assert.equal((await post('show', { id: 'snow' })).timetable.by_hand, true);
-    await new Promise(r => setTimeout(r, 1100));
+    await pause(1100); // what is chosen is saved a second later
     await stop(first.server);
 
     const second = await start();
@@ -184,7 +183,7 @@ test(
     );
     // Measuring what somebody tunes takes a moment. Whoever switches the lights off meanwhile wants them off.
     const tuned = second.post('show', { id: 'aurora', params: { mint_s: 4 } });
-    await new Promise(r => setTimeout(r, 30));
+    await pause(30);
     await second.post('lights', { on: false });
     assert.deepEqual([(await tuned).status, (await second.state()).show.id], [200, null]);
     await second.post('lights', { on: true });

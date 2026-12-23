@@ -33,7 +33,7 @@ test('every LED blinks its own number, as long as needed', () => {
         assert.deepEqual(lit.slice(0, 4), [true, false, true, false]);
         assert.deepEqual(
           lit,
-          lit.map((_, slot) => litIn(code, id, slot)),
+          cycle.map((lights, slot) => litIn(code, id, slot)),
         );
         let number = 0;
         for (let b = 0; b < bits; b++) if (lit[4 + 2 * b]) number += 2 ** b;

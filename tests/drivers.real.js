@@ -5,7 +5,8 @@ import os from 'node:os';
 import path from 'node:path';
 import test, { after } from 'node:test';
 import { contract } from './help/driver-contract.js';
-import { eventually, FakeGovee, freePorts } from './help/fake-govee.js';
+import { FakeGovee, freePorts } from './help/fake-govee.js';
+import { eventually } from './help/wait.js';
 import { findDrivers } from '../drivers/index.js';
 
 // Before the driver loads: never the real ports, never the real network.

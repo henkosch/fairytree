@@ -91,13 +91,3 @@ export class FakeGovee {
     if (this.streaming && this.on) this.frames.push({ at: performance.now(), rgb: Uint8Array.from(body.subarray(2)) });
   }
 }
-
-/** Waits until something is true, and fails after so many ms. Returns how long it took. */
-export async function eventually(what, happens, ms = 60000) {
-  const began = performance.now();
-  while (!happens()) {
-    if (performance.now() - began > ms) throw new Error('waited in vain: ' + what);
-    await new Promise(r => setTimeout(r, 20));
-  }
-  return performance.now() - began;
-}

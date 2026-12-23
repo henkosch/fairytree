@@ -14,6 +14,7 @@ import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { sleep, withChrome } from '../tools/chrome.js';
+import { eventually } from './help/wait.js';
 
 const ROOT = path.join(import.meta.dirname, '..');
 const work = fs.mkdtempSync(path.join(os.tmpdir(), 'tree-sandbox-'));
@@ -154,8 +155,8 @@ async function attack(root, name, { open: isOpen = false } = {}) {
     server.stdout.on('data', d => {
       said += d;
     });
-    while (!/localhost:\d+/.test(said)) await sleep(100);
-    const home = `http://localhost:${/localhost:(\d+)/.exec(said)[1]}/`;
+    const [address] = await eventually('the server listens', () => /localhost:\d+/.exec(said));
+    const home = `http://${address}/`;
     const before = (await (await fetch(home + 'api/state')).json()).show.id;
     process.env.TREE_URL = home;
     await withChrome(async open => {

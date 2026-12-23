@@ -2,12 +2,8 @@
  * said about one is taken for another. With a made-up browser and server. And
  * the effects, which have to do with all trees at a time. */
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import os from 'node:os';
-import path from 'node:path';
 import test from 'node:test';
-import { openOwnEffects } from '../server/own-effects.js';
-import { openStore } from '../server/store.js';
+import { eventually, pause, settled } from './help/wait.js';
 
 globalThis.localStorage = { getItem: () => null, setItem() {} };
 globalThis.document = { hidden: false, addEventListener() {} };
@@ -17,19 +13,14 @@ const { openWay } = await import('../web/app/way.js');
 const { flashesOn, load, strings } = await import('../player/effects.js');
 const { treeOf } = await import('../tools/measure.js');
 
-const soon = (ms = 20) => new Promise(r => setTimeout(r, ms));
-const until = async what => {
-  for (let i = 0; i < 300 && !what(); i++) await soon(10);
-  assert.ok(what());
-};
 const simulated = { driver: 'simulated', ok: true };
 const real = { driver: 'govee', ok: true };
 const server = { asked: [], open: [], slow: false, gone: [], shows: { 1: 'candles', 2: 'aurora' } };
-globalThis.fetch = async (path, { body } = {}) => {
-  const url = new URL(path, 'http://x/');
+globalThis.fetch = async (address, { body } = {}) => {
+  const url = new URL(address, 'http://x/');
   const tree = url.searchParams.get('tree') ?? '1';
   const given = body && JSON.parse(body);
-  server.asked.push(path.slice(4) + (body ? ' ' + body : ''));
+  server.asked.push(address.slice(4) + (body ? ' ' + body : ''));
   if (server.gone.includes(tree)) return { ok: false, status: 404, json: async () => ({ error: 'unknown tree' }) };
   if (given && 'id' in given)
     for (const one of url.searchParams.has('all') ? [1, 2] : [tree]) server.shows[one] = given.id;
@@ -53,7 +44,7 @@ async function looking(at, how = lookAt) {
   const connection = await how({ ...at, signal: end.signal });
   const heard = [];
   connection.watch(s => heard.push(s));
-  await soon();
+  await settled();
   return { connection, heard, end };
 }
 
@@ -99,14 +90,14 @@ test('who looks at another tree hears nothing more of this one, but the last cho
   server.slow = true;
   connection.show('galaxy');
   const last = connection.show('sea');
-  await until(() => server.open.length);
+  await eventually('an answer waits', () => server.open.length);
   end.abort();
   heard.length = 0;
   server.slow = false;
   server.open.splice(0).forEach(go => go());
   await last;
   assert.equal(server.shows[1], 'sea');
-  await soon(50);
+  await pause(50);
   assert.deepEqual(heard, []);
 });
 
@@ -115,7 +106,7 @@ test('a tree that was removed says so, and is no reason to do without the server
   server.gone.push('2');
   await connection.lights({ on: true }).catch(() => {});
   connection.show('sea').catch(() => {}); // its refusal asks for the state
-  await until(() => heard.at(-1).gone);
+  await eventually('it hears that the tree is gone', () => heard.at(-1).gone);
   end.abort();
   const again = await looking({ tree: '2' }, connect);
   assert.equal(again.heard.at(-1).tree, '1');
@@ -131,7 +122,7 @@ test('what is tapped on the way to another tree is for that one', async () => {
   const way = openWay(first, ending);
   const heard = [];
   first.watch(s => heard.push(s));
-  await soon();
+  await settled();
   server.asked.length = 0;
   server.slow = true;
   const arriving = way.go({ tree: '2', all: false });
@@ -140,14 +131,14 @@ test('what is tapped on the way to another tree is for that one', async () => {
     to.show('sea');
     return to.lights({ brightness: 40 });
   });
-  await until(() => server.open.length);
+  await eventually('an answer waits', () => server.open.length);
   assert.ok(!server.asked.some(a => /^(show|lights)/.test(a)), 'nothing goes to the tree before');
   const letGo = setInterval(() => server.open.splice(0).forEach(go => go()), 10);
   const { connection } = await arriving;
   connection.watch(s => heard.push(s));
   assert.equal(heard.at(-1).show.id, 'sea', 'the picture goes on with it');
   await tapped;
-  await until(() => server.shows[2] === 'sea');
+  await eventually('the choice arrives', () => server.shows[2] === 'sea');
   assert.deepEqual([server.shows[1], way.going, await way.there()], ['candles', null, connection]);
   assert.ok(server.asked.includes('lights?tree=2 {"brightness":40}'));
 
@@ -188,35 +179,4 @@ test('flashing is measured on another tree beside the one in use', async () => {
   assert.deepEqual([strings().map(s => s.length), await few('glitter_wave', {}, 10)], [before, true]);
   const { flashes } = await import('../player/effects.js');
   assert.equal(await flashes('glitter_wave', {}, 10), false);
-});
-
-test('an effect somebody wrote has to work on all trees', { timeout: 60000 }, async () => {
-  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'tree-several-'));
-  const problems = {};
-  fs.mkdirSync(path.join(folder, 'effects'));
-  const file = (name, count) =>
-    fs.writeFileSync(
-      path.join(folder, 'effects', name),
-      `import { geo } from 'magic-fairy-tree';\nexport default { colors: (t, p) => ${count}.map(() => [90, 20, 0]) };\n`,
-    );
-  file('good.js', 'geo(p)');
-  file('fifty.js', 'Array(50).fill()');
-  const own = openOwnEffects({
-    store: openStore(folder),
-    program: '1',
-    layouts: () => [treeOf('1x50'), treeOf('1x60')],
-    changed() {},
-  });
-  try {
-    for (let s = own.state(); s.effects.length + s.broken.length < 2; s = own.state()) await soon(100);
-    for (const { file, message } of own.state().broken) problems[file] = message;
-    assert.deepEqual(
-      own.state().effects.map(e => e.id),
-      ['own-good'],
-    );
-    assert.match(problems['fifty.js'], /60 colours/);
-  } finally {
-    own.close();
-    fs.rmSync(folder, { recursive: true, force: true });
-  }
 });

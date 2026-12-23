@@ -7,7 +7,10 @@ const points = (n, leds = 200) => Array.from({ length: leds }, (_, i) => [n + Ma
 const [a, b, c] = [string(1), string(2), string(3)];
 const measured = { strings: [{ points: points(1) }, { points: points(2) }], wound: { from: 'top' } };
 const whose = layout =>
-  layout.strings.map(s => (s.guessed ? 'guess' : s.points === measured.strings[0].points ? 'a' : 'b'));
+  layout.strings.map(s => {
+    if (s.guessed) return 'guess';
+    return s.points === measured.strings[0].points ? 'a' : 'b';
+  });
 
 test('every string takes its points along', () => {
   assert.deepEqual(whose(carryOver(measured, [a, b], [b, a])), ['b', 'a']);

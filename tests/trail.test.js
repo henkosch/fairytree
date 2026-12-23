@@ -1,6 +1,7 @@
 /* Where one is on the page (web/app/trail.js), with a history made up like a browser's. */
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { pause } from './help/wait.js';
 
 let entries = [null];
 let at = 0;
@@ -28,7 +29,7 @@ globalThis.history = {
   forward: () => jump(at + 1),
 };
 const { INSIDE, openTrail } = await import('../web/app/trail.js');
-const rest = () => new Promise(r => setTimeout(r, 40));
+const rest = () => pause(40);
 const name = ({ place, open, sheet }) => place + (open ? '/' + open : '') + (sheet ? '+' + sheet : '');
 /** A page of its own for every test; with `loaded` the same one, loaded again. */
 function page({ loaded = false, panel = () => {} } = {}) {
@@ -119,8 +120,8 @@ test('a panel goes in by itself, and leaving that is its own business', async ()
   const ups = [];
   let goesIn = true;
   const { trail, shown, is } = page({
-    panel: (trail, now) => {
-      if (now.open === INSIDE && goesIn) trail.inside(() => ups.push('again'));
+    panel: (its, now) => {
+      if (now.open === INSIDE && goesIn) its.inside(() => ups.push('again'));
     },
   });
   await trail.go('plan');

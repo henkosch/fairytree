@@ -440,7 +440,7 @@ test('the scan pattern after a restart: only while somebody may still be filming
   const before = evening.show.get();
   evening.show.set('scan', {});
   const files = { ...evening.files, 'scans/pattern': { before } };
-  const after = when => {
+  const startedAt = when => {
     const f = structuredClone(files);
     const store = {
       read: name => structuredClone(f[name] ?? null),
@@ -453,11 +453,11 @@ test('the scan pattern after a restart: only while somebody may still be filming
     show.close();
     return [show.get().id, f];
   };
-  assert.equal(after('2026-12-22T22:10')[0], 'scan', 'a short restart');
+  assert.equal(startedAt('2026-12-22T22:10')[0], 'scan', 'a short restart');
   for (const when of ['2026-12-22T22:46', '2026-12-23T01:00', '2026-12-22T21:00', '1970-01-01T00:00'])
-    assert.equal(after(when)[0], before.id, when);
+    assert.equal(startedAt(when)[0], before.id, when);
   // At night the program then goes on with what is due, and nothing bright comes in between.
-  const night = made(after('2026-12-23T01:00')[1], '2026-12-23T01:00');
+  const night = made(startedAt('2026-12-23T01:00')[1], '2026-12-23T01:00');
   assert.deepEqual([night.in('g-night'), night.lights.percent], [true, 30]);
 });
 

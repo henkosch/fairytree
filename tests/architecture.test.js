@@ -73,3 +73,13 @@ test('what the browser and Node share needs neither of them', () => {
     assert.doesNotMatch(text, /\b(?:document|window|localStorage|process)\s*[.[]/, file);
   }
 });
+
+test('what starts programs or listens at a port is a .real.js test, and does not run beside forty others', () => {
+  const REAL =
+    /child_process|node:dgram|node:net|help\/(?:run-server|made-up-tree|fake-govee|driver-contract)\.js|server\/own-effects\.js/;
+  const quick = filesOf('tests').filter(file => file.endsWith('.test.js'));
+  for (const file of quick) {
+    const real = importsOf(file).filter(name => REAL.test(name));
+    assert.deepEqual(real, [], `${file}: call it .real.js, or move these tests to one`);
+  }
+});

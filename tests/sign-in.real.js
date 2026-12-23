@@ -5,6 +5,7 @@ import path from 'node:path';
 import { Readable } from 'node:stream';
 import test, { before } from 'node:test';
 import { DATA, start } from './help/run-server.js';
+import { pause } from './help/wait.js';
 import { setPassword, signIn as signInTo } from '../server/sign-in.js';
 
 const PASSWORD = 'három manó & 7 tündér';
@@ -111,7 +112,7 @@ test('guessing gets slower and slower, even many at once', async () => {
   const wait = Number(/Wait (\d+) s/.exec(page.body)[1]);
   assert.ok(wait >= 1 && wait <= 2);
   assert.equal((await tree.raw('GET', '/api/state', { cookie })).status, 200, 'who is signed in notices nothing');
-  await new Promise(r => setTimeout(r, wait * 1000 + 100));
+  await pause(wait * 1000 + 100);
   assert.equal((await signIn(PASSWORD)).status, 303);
 });
 

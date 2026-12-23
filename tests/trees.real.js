@@ -5,32 +5,25 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import test, { after, before } from 'node:test';
-import { eventually, flowing, forget, made, pause } from './help/made-up-tree.js';
-import { DATA, start, stop } from './help/run-server.js';
+import { flowing, forget, made } from './help/made-up-tree.js';
+import { DATA, kept, start, stop } from './help/run-server.js';
+import { eventually, pause } from './help/wait.js';
 
 const lamps = [made(1), made(2), made(3)];
 const [one, two, three] = lamps;
 const entry = lamp => ({ name: '', driver: 'govee', address: lamp.address, id: lamp.id, leds: 200 });
 const WOUND = { from: 'bottom', turns: 6, clockwise: true, stacked: false };
 let home;
-const get = async (what, tree) => (await fetch(`${home.url}api/${what}${tree ? '?tree=' + tree : ''}`)).json();
+const get = (what, tree) => home.get(what, tree);
 /** Puts strings on a tree as the page does. */
 const setUp = async (tree, strings, more = {}) =>
-  home.post('setup?tree=' + tree, { revision: (await get('setup', tree)).revision, strings, ...more });
-/** Until every string of that tree plays. */
-async function playing(tree) {
-  for (;;) {
-    const s = await get('state', tree);
-    if (s.strings.length && s.strings.every(x => x.playing)) return s;
-    await pause(100);
-  }
-}
+  home.post('setup', { revision: (await get('setup', tree)).revision, strings, ...more }, tree);
+const playing = tree => home.playing(tree);
 const files = folder =>
   fs
     .readdirSync(folder, { recursive: true })
     .filter(f => f.endsWith('.json'))
     .sort();
-const kept = name => JSON.parse(fs.readFileSync(path.join(DATA, name + '.json'), 'utf8'));
 const lit = lamp => lamp.frames.at(-1).rgb.some(v => v);
 
 before(() => Promise.all(lamps.map(l => l.power())));
@@ -212,11 +205,7 @@ test('a string hangs on one tree only, and moves when somebody says so', { timeo
 test('a string that dies on one tree is nothing to the other', { timeout: 120000 }, async () => {
   await two.power(false);
   await three.power(false);
-  for (;;) {
-    const s = await get('state', 2);
-    if (s.strings.every(x => x.ok === false)) break;
-    await pause(200);
-  }
+  await eventually('they are given up', async () => (await get('state', 2)).strings.every(s => s.ok === false));
   forget(lamps);
   await eventually('the other plays', () => one.frames.length > 30 && flowing(one));
   assert.ok((await get('state')).strings.every(s => s.ok));

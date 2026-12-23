@@ -1,12 +1,13 @@
 /* What tools/install.js would write and call. Nothing is installed here; that
  * is tried on GitHub's computers (.github/workflows/install.yml). */
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { planFor, whyNot } from '../tools/install.js';
+import { eventually } from './help/wait.js';
 
 const posix = {
   node: '/usr/bin/node',
@@ -126,7 +127,6 @@ test(
       program,
       `require('fs').appendFileSync(${JSON.stringify(count)}, process.argv.slice(2).join('|') + '\\n');`,
     );
-    const { spawn } = await import('node:child_process');
     const launcher = spawn(
       'wscript.exe',
       [
@@ -142,7 +142,7 @@ test(
     );
     const lines = () => (fs.existsSync(count) ? fs.readFileSync(count, 'utf8').trim().split('\n') : []);
     try {
-      for (let i = 0; i < 150 && lines().length < 2; i++) await new Promise(r => setTimeout(r, 100));
+      await eventually('it was started twice', () => lines().length >= 2, 15000);
       assert.deepEqual(lines().slice(0, 2), ['egy szó, ő|x', 'egy szó, ő|x']);
     } finally {
       launcher.kill();

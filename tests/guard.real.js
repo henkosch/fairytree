@@ -7,9 +7,9 @@ import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import test, { before } from 'node:test';
-import { eventually } from './help/fake-govee.js';
 import { DATA, start } from './help/run-server.js';
-import { isEncrypted, refusal } from '../server/guard.js';
+import { eventually } from './help/wait.js';
+import { isEncrypted, refusal, SANDBOX_POLICY } from '../server/guard.js';
 import { sendFile } from '../server/http.js';
 
 const JSON_TYPE = { 'content-type': 'application/json' };
@@ -73,7 +73,7 @@ test('names that can only mean this computer are fine, others are not', () => {
 
 test('another website can neither ask nor change anything', async () => {
   const show = JSON.stringify({ id: 'aurora' });
-  const before = (await tree.state()).show.id;
+  const shown = (await tree.state()).show.id;
   // Its name points at our address (DNS rebinding).
   assert.equal((await tree.raw('GET', '/api/state', { host: 'evil.example' })).status, 403);
   // Or it sends a form or a request from its own pages.
@@ -88,7 +88,7 @@ test('another website can neither ask nor change anything', async () => {
   }
   for (const type of ['text/plain', 'application/x-www-form-urlencoded', undefined])
     assert.equal((await tree.raw('POST', '/api/show', type ? { 'content-type': type } : {}, show)).status, 415);
-  assert.equal((await tree.state()).show.id, before);
+  assert.equal((await tree.state()).show.id, shown);
   // Our own page may.
   assert.equal(
     (
@@ -244,6 +244,13 @@ test('every answer carries the rules for the browser', async () => {
     assert.doesNotMatch(headers['content-security-policy'], /unsafe/);
     assert.equal(headers['x-content-type-options'], 'nosniff');
   }
+});
+
+test('the closed box of the effect editor gets rules of its own', async () => {
+  const frame = await fetch(tree.url + 'app/sandbox/frame.html');
+  const besideIt = await fetch(tree.url + 'app/sandbox/box.js');
+  assert.equal(frame.headers.get('content-security-policy'), SANDBOX_POLICY);
+  assert.match(besideIt.headers.get('content-security-policy'), /default-src 'self'/);
 });
 
 test('files that cannot be saved end the request, not the server', async () => {

@@ -1,9 +1,10 @@
 /* What the lab and the page keep for somebody who has not saved it, and what the demo makes of a saved recipe. */
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { storageIn } from './help/fake-page.js';
 
 const stored = new Map();
-globalThis.localStorage = { getItem: k => stored.get(k) ?? null, setItem: (k, v) => stored.set(k, v) };
+globalThis.localStorage = storageIn(stored);
 const { changesTo, dropDraft, drafts, keepChanges, keepDraft, newDraft, oldChangesTo, ownWork, touch } =
   await import('../web/app/drafts.js');
 const { memory, remembered } = await import('../web/app/storage.js');

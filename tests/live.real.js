@@ -5,8 +5,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import test, { after, before } from 'node:test';
-import { eventually, flowing, forget, made, pause, picture, ports } from './help/made-up-tree.js';
+import { flowing, forget, made, picture, ports } from './help/made-up-tree.js';
 import { DATA, start, stop } from './help/run-server.js';
+import { eventually, pause } from './help/wait.js';
 import { openLive } from '../player/live.js';
 import { openLive as trials } from '../server/live.js';
 
@@ -133,34 +134,34 @@ test('no older picture ever follows a newer one, whatever changes below', () => 
   for (const fps of [20, 25, 30, 60])
     for (let round = 0; round < 60; round++) {
       const live = openLive();
-      const start = 100;
+      const began = 100;
       let from = 0;
-      let before = 0;
-      let t = start + 1;
-      live.set({ start });
-      for (let frame = 0; t < start + 7; frame++) {
+      let shown = 0;
+      let t = began + 1;
+      live.set({ start: began });
+      for (let frame = 0; t < began + 7; frame++) {
         // They come in batches, and at times too late.
         if (frame % 7 === 0)
-          for (; from < (t - start) * 30 + (frame % 90 < 70 ? 20 : -5); from++)
+          for (; from < (t - began) * 30 + (frame % 90 < 70 ? 20 : -5); from++)
             live.add({ from, leds: 1, rgb: Buffer.alloc(3, from).toString('base64') }, t);
         const [[number]] = live.over([[0, 0, 0]], t, fps);
-        assert.ok(number >= before, `${number} after ${before}, ${fps} a second`);
-        before = number;
+        assert.ok(number >= shown, `${number} after ${shown}, ${fps} a second`);
+        shown = number;
         // Another show below: its next frame may be due before the one that was just made.
         t += (1 + (frame % 5 === 4 ? 2 * Math.random() - 1.5 : 0)) / fps;
       }
-      assert.ok(before > 180);
+      assert.ok(shown > 180);
     }
 });
 
 test('a trial is over after twelve hours, and what changed below comes as softly as it was meant', async () => {
   let time = 1000;
-  let start = 900;
+  let shownSince = 900;
   let tell;
   const told = [];
   const show = {
     get: () => ({ id: 'rings', fade_s: 15 }),
-    start: () => start,
+    start: () => shownSince,
     onChange(f) {
       tell = f;
     },
@@ -188,7 +189,7 @@ test('a trial is over after twelve hours, and what changed below comes as softly
   } = await trial.begin();
   const send = (from, count = 1) => trial.pictures(token, from, new Uint8Array(6 * count));
   assert.equal(send(0).status, 200);
-  start = 950;
+  shownSince = 950;
   tell(); // the timetable goes on below
   time += 12 * 3600 + 1;
   await pause(700);
@@ -335,11 +336,10 @@ test('the timetable goes on below, but its dark hours count, and so do other str
 test('every tree has its own', async () => {
   const { saved } = await home.post('tree', { name: 'Balcony' });
   const page = await browser(() => [0, 90, 0]);
-  let other;
-  do {
-    await pause(50);
-    other = await home.post(`live/begin?tree=${saved}`, {});
-  } while (other.error === 'no players');
+  const other = await eventually('the new tree has its players', async () => {
+    const begun = await home.post('live/begin', {}, saved);
+    return begun.error !== 'no players' && begun;
+  });
   assert.equal(other.status, 200);
   assert.equal((await home.post(`lights?tree=${saved}`, { on: false })).status, 200);
   assert.equal((await page.send(page.next, 6)).status, 200, 'the other tree is dark, this one goes on');

@@ -11,6 +11,7 @@ import { BLOCKS } from '../web/effects/blocks/index.js';
 import { checkRecipe } from '../web/effects/lib/recipe.js';
 import * as helpers from '../web/effects/helpers.js';
 import { DATA, start, stop } from './help/run-server.js';
+import { eventually } from './help/wait.js';
 
 const FOLDER = path.join(DATA, 'effects');
 const write = (name, text) => {
@@ -31,20 +32,22 @@ test(
   async () => {
     const first = await start();
     const { post, state } = first;
-    const until = async (what, is) => {
-      for (let i = 0; i < 600; i++) {
-        const s = await state();
-        if (is(s)) return s;
-        await new Promise(r => setTimeout(r, 100));
-      }
-      throw new Error('waited in vain: ' + what + '\n' + first.said());
-    };
+    const until = (what, is) =>
+      eventually(
+        what,
+        async () => {
+          const now = await state();
+          return is(now) && now;
+        },
+        60000,
+        first.said,
+      );
     await first.playing();
     assert.deepEqual([(await state()).effects, (await state()).broken], [[], []]);
 
     write('_shared.js', 'export const faint = 0.8;\n');
     write('red_snow.js', snow('[255, 20, 0]'));
-    let [one] = (await until('the effect', s => s.effects.length)).effects;
+    const [one] = (await until('the effect', s => s.effects.length)).effects;
     assert.deepEqual(
       [one.id, one.titles, one.stories, one.flashes],
       ['own-red_snow', { en: 'Red snow', hu: 'Vörös hó' }, { en: 'It falls.' }, false],
@@ -90,7 +93,7 @@ test(
       'there at once',
     );
     fs.rmSync(path.join(FOLDER, 'red_snow.js'));
-    for (let i = 0; i < 100 && (await second.state()).effects.length; i++) await new Promise(r => setTimeout(r, 100));
+    await eventually('it is gone', async () => !(await second.state()).effects.length);
     const gone = await second.state();
     assert.deepEqual([gone.effects, gone.show.id === one.id], [[], false], 'something else plays');
     await stop(second.server);
@@ -128,12 +131,11 @@ test('every helper has its line in the guide, and the guide names no other', () 
 });
 
 test('the guide knows the blocks of the lab as they are, and its recipe is good', () => {
-  const said = d =>
-    d.kind === 'colors'
-      ? `\`colors\` 1–${d.max}`
-      : d.kind === 'choice'
-        ? `\`${d.key}\` ${d.options.join(' / ')}`
-        : `\`${d.key}\` ${d.min}–${d.max} (${d.default})`;
+  const said = d => {
+    if (d.kind === 'colors') return `\`colors\` 1–${d.max}`;
+    if (d.kind === 'choice') return `\`${d.key}\` ${d.options.join(' / ')}`;
+    return `\`${d.key}\` ${d.min}–${d.max} (${d.default})`;
+  };
   for (const b of BLOCKS) {
     const line = `| \`${b.id}\` | ${b.settings.map(said).join(', ')} | \`${b.blend}\`, ${b.strength} |`;
     assert.ok(guide.includes(line), 'AGENTS.md needs this line: ' + line);

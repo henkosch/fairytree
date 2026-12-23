@@ -8,18 +8,8 @@ import os from 'node:os';
 import path from 'node:path';
 import test, { after, before } from 'node:test';
 import { pathToFileURL } from 'node:url';
-import {
-  eventually,
-  flowing,
-  forget,
-  keep,
-  made,
-  pause,
-  picture,
-  QUICK,
-  RETURN_MS,
-  show,
-} from './help/made-up-tree.js';
+import { flowing, forget, keep, made, picture, QUICK, RETURN_MS, show } from './help/made-up-tree.js';
+import { eventually, pause, timed } from './help/wait.js';
 import govee from '../drivers/govee.js';
 import { now } from '../common/clock.js';
 import { drawer, useTree } from '../web/effects/draw.js';
@@ -218,7 +208,7 @@ test('after a long absence a lost answer costs only moments', async () => {
     let answers = 0;
     one.deaf = cmd => cmd === 'status' && ++answers === 1; // back, but the first answer gets lost
     await eventually('the first question', () => answers > 1, 10000);
-    const took = await eventually('it plays', () => patient.state()[0].ok, 10000);
+    const took = await timed(() => eventually('it plays', () => patient.state()[0].ok, 10000));
     assert.ok(took < 1500, `${took} ms`);
   } finally {
     one.deaf = () => false;
@@ -228,11 +218,11 @@ test('after a long absence a lost answer costs only moments', async () => {
 });
 
 test('a swap between two questions is noticed too, though an answer gets lost', async () => {
-  const before = saved.map(s => s.address);
+  const old = saved.map(s => s.address);
   [one.id, two.id] = [two.id, one.id];
   let lost = 0;
   one.deaf = two.deaf = cmd => cmd === 'scan' && lost++ < 2;
-  await eventually('noticed', () => saved[0].address === before[1] && saved[1].address === before[0], 2 * RETURN_MS);
+  await eventually('noticed', () => saved[0].address === old[1] && saved[1].address === old[0], 2 * RETURN_MS);
   await eventually('both well', () => tree.state().every(s => s.playing), RETURN_MS);
   assert.ok(lost > 2);
   one.deaf = two.deaf = () => false;

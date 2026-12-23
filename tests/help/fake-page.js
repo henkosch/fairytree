@@ -47,3 +47,8 @@ export function fakePage() {
 }
 /** The button that says this. */
 export const button = (box, text) => box.all().find(e => e.tag === 'button' && e.textContent === text);
+/** What the browser keeps for a page, in a map the test can look into. */
+export const storageIn = kept => ({
+  getItem: key => kept.get(key) ?? null,
+  setItem: (key, value) => kept.set(key, value),
+});

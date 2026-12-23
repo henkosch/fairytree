@@ -59,7 +59,7 @@ test('the cards begin with the showcase, and the flat versions come last', () =>
   const at = id => ids.indexOf(id);
   assert.deepEqual([ids[0], find(FIRST).flashes], [FIRST, false]);
   assert.equal(new Set(ids).size, ids.length);
-  for (const id of ids.filter(id => id.endsWith('_3d')))
+  for (const id of ids.filter(one => one.endsWith('_3d')))
     if (at(id.slice(0, -3)) >= 0) assert.ok(at(id.slice(0, -3)) >= ids.length - 10, id);
   const source = fs.readFileSync(path.join(WEB, 'shared', 'catalogue.js'), 'utf8');
   const named = [
@@ -70,17 +70,24 @@ test('the cards begin with the showcase, and the flat versions come last', () =>
 
 test('every place and tool loads, and has its texts', async () => {
   globalThis.matchMedia = () => ({ matches: false, addEventListener() {} });
-  const all = Object.fromEntries(['tree', 'setup', 'scan', 'timetable', 'clips'].map(ability => [ability, true]));
+  const everything = Object.fromEntries(
+    ['tree', 'setup', 'scan', 'timetable', 'clips'].map(ability => [ability, true]),
+  );
   const ids = can => [...panels.places(can), ...panels.tools(can)].map(p => p.id);
   // The timetable has the groups in it; without one they are a place of their own.
   assert.deepEqual(
-    [ids(all).includes('plan'), ids(all).includes('groups'), ids({}).includes('plan'), ids({}).includes('groups')],
+    [
+      ids(everything).includes('plan'),
+      ids(everything).includes('groups'),
+      ids({}).includes('plan'),
+      ids({}).includes('groups'),
+    ],
     [true, false, false, true],
   );
-  assert.deepEqual([panels.places(all).length, panels.places({}).length], [4, 4]);
+  assert.deepEqual([panels.places(everything).length, panels.places({}).length], [4, 4]);
   // The colours are at home beside the page, and the timetable is part of the plan.
   assert.deepEqual(
-    [...panels.all(all), ...panels.all({}), 'timetable']
+    [...panels.all(everything), ...panels.all({}), 'timetable']
       .filter((id, k, list) => id !== 'tune' && list.indexOf(id) === k)
       .sort(),
     fs
@@ -89,14 +96,14 @@ test('every place and tool loads, and has its texts', async () => {
       .map(f => f.replace('.js', ''))
       .sort(),
   );
-  for (const id of new Set([...panels.all(all), ...panels.all({})])) {
+  for (const id of new Set([...panels.all(everything), ...panels.all({})])) {
     const { title, open } = await panels.load(id, i18n.need);
     assert.ok(i18n.has(title) && typeof open === 'function', id);
   }
   // Every tool opens in one of the places, and only there.
-  for (const { id } of panels.tools(all))
+  for (const { id } of panels.tools(everything))
     assert.ok(
-      panels.places(all).some(p => p.id === panels.placeOf(id)),
+      panels.places(everything).some(p => p.id === panels.placeOf(id)),
       id,
     );
   assert.deepEqual(['tree', 'tune', 'lab', 'mine'].map(panels.isSheet), [true, true, false, false]);
@@ -167,8 +174,8 @@ test('the tempo changes every time and speed of an effect, and comes back', () =
 
 // A tree of any size: a cone of `count` strings with `leds` LEDs each, as useTree would give it.
 const cone = (count, leds, reach = 8, high = 22) =>
-  Array.from({ length: count }, (_, s) =>
-    Array.from({ length: leds }, (_, i) => {
+  Array.from({ length: count }, (one, s) =>
+    Array.from({ length: leds }, (led, i) => {
       const h = (i + 0.5) / leds;
       const a = h * 30 + s;
       const r = reach * (1 - 0.9 * h);

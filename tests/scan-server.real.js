@@ -1,74 +1,42 @@
 /* What the page asks of the scan, on a real server without lights and without ffmpeg. */
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
-import test, { after } from 'node:test';
+import test from 'node:test';
 import { compare, phonesAround, viewOf } from '../scan/simulate.js';
 import { openScan } from '../server/scan.js';
 import { openStore } from '../server/store.js';
 import naturalTree from '../web/trees/natural.js';
-import { eventually } from './help/fake-govee.js';
+import { DATA, kept, start as startServer, stop } from './help/run-server.js';
+import { eventually } from './help/wait.js';
 
-const DATA = fs.mkdtempSync(path.join(os.tmpdir(), 'tree-scan-server-'));
+process.env.FFMPEG = 'no-such-program';
 const SCANS = path.join(DATA, 'scans');
-let server = null;
-const stop = async () => {
-  if (server?.exitCode === null && !server.signalCode) {
-    server.kill('SIGKILL');
-    await new Promise(r => server.once('exit', r));
-  }
-};
-after(async () => {
-  await stop();
-  fs.rmSync(DATA, { recursive: true, force: true, maxRetries: 10 });
-});
+let running = null;
+const stopIt = async () => running && stop(running.server);
 
+/** The server anew, on what the one before has left. */
 async function start() {
-  await stop();
-  server = spawn(
-    process.execPath,
-    [path.join(import.meta.dirname, '..', 'server.js'), '--port', '0', '--data', DATA, '--no-players'],
-    { env: { ...process.env, FFMPEG: 'no-such-program' } },
-  );
-  let said = '';
-  for (const out of [server.stdout, server.stderr])
-    out.on('data', d => {
-      said += d;
-    });
-  await eventually('the server listens', () => /localhost:\d+/.test(said), 60000);
-  const url = `http://localhost:${/localhost:(\d+)/.exec(said)[1]}/api/`;
-  const answer = async r => ({ status: r.status, ...(await r.json()) });
+  await stopIt();
+  running = await startServer('--no-players');
+  const { url, get, post } = running;
   return {
-    get: async what => answer(await fetch(url + what)),
-    post: async (what, body = {}) =>
-      answer(
-        await fetch(url + 'scan/' + what, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(body),
-        }),
-      ),
-    piece: async (id, at, bytes) =>
-      answer(
-        await fetch(`${url}scan/upload?id=${id}&at=${at}`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/octet-stream' },
-          body: bytes,
-        }),
-      ),
+    get,
+    post: (what, body = {}) => post(`scan/${what}`, body),
+    async piece(id, at, body) {
+      const headers = { 'Content-Type': 'application/octet-stream' };
+      const answer = await fetch(`${url}api/scan/upload?id=${id}&at=${at}`, { method: 'POST', headers, body });
+      return { status: answer.status, ...(await answer.json()) };
+    },
   };
 }
 /** The state of the scan, once it is as wanted. */
-async function once(get, wanted) {
-  for (;;) {
+const once = (what, get, wanted) =>
+  eventually(what, async () => {
     const state = await get('scan/state');
-    if (wanted(state)) return state;
-    await new Promise(r => setTimeout(r, 100));
-  }
-}
-const layoutNow = () => JSON.parse(fs.readFileSync(path.join(DATA, 'layout.json'), 'utf8'));
+    return wanted(state) && state;
+  });
+const layoutNow = () => kept('layout');
 
 // Dozens of small files, each safe on the disk before the next: slow while others use it.
 test('takes a video in pieces, goes on where it stopped, and refuses what is none', { timeout: 120000 }, async () => {
@@ -109,7 +77,7 @@ test('takes a video in pieces, goes on where it stopped, and refuses what is non
   });
   assert.equal((await piece(id, 1000, film.subarray(1000))).have, 3000);
   assert.deepEqual(fs.readFileSync(path.join(SCANS, id + '.video')), film);
-  await once(get, state => state.ffmpeg === false);
+  await once('it knows that there is no ffmpeg', get, s => s.ffmpeg === false);
   assert.equal((await get('scan/state')).videos[0].state, 'waiting');
 
   const other = await post('video', { name: 'page.html', size: 500 });
@@ -147,7 +115,7 @@ test('a full disk stops nothing', { timeout: 120000 }, async () => {
   assert.notEqual((await get('scan/state')).videos[0].state, 'sending');
   assert.equal((await post('remove', { id })).videos.length, 0);
   await eventually('the video is deleted all the same', () => !fs.existsSync(path.join(SCANS, id + '.video')));
-  assert.equal((await get('scan/state')).status, 200);
+  assert.equal((await get('scan/state')).videos.length, 0);
   fs.rmSync(block[0], { recursive: true });
 });
 
@@ -165,7 +133,7 @@ test('shows the pattern for the time of filming, and what was on comes back', { 
 });
 
 test('makes a map of what was read, uses it, and goes back', { timeout: 120000 }, async () => {
-  await stop();
+  await stopIt();
   // What was read from three videos, one file torn by a power cut, and leftovers of a video.
   const truth = naturalTree({ leds: [60, 40], turns: 4, seed: 9 });
   const phones = phonesAround(truth, [-50, 0, 50]);
@@ -194,7 +162,7 @@ test('makes a map of what was read, uses it, and goes back', { timeout: 120000 }
   const { get, post } = await start();
   const before = layoutNow();
   assert.equal((await get('scan/state')).videos.length, 3);
-  const { map } = await once(get, state => state.map);
+  const { map } = await once('there is a map', get, state => state.map);
   assert.equal(map.well + map.once + map.guessed, 100);
   assert.deepEqual([map.used, map.old, map.poor, map.mirror], [false, false, false, null]);
   const { layout, seen } = await get('scan/map');
@@ -229,15 +197,15 @@ test('makes a map of what was read, uses it, and goes back', { timeout: 120000 }
     layoutNow().strings.map(s => s.points.length),
     [60, 40],
   );
-  const kept = layoutNow();
+  const marked = layoutNow();
   for (const bad of [{}, { strings: 5 }, { strings: [[1]] }]) assert.equal((await post('by_hand', bad)).status, 200);
-  assert.deepEqual(layoutNow(), kept);
+  assert.deepEqual(layoutNow(), marked);
   await post('remove', { all: true });
   assert.equal((await get('scan/state')).map, null);
 });
 
 test('says so when no map comes out of the videos', { timeout: 120000 }, async () => {
-  await stop();
+  await stopIt();
   const truth = naturalTree({ leds: [30] });
   const view = viewOf(truth, phonesAround(truth, [0])[0]);
   fs.writeFileSync(path.join(DATA, 'layout.json'), JSON.stringify(truth));
@@ -255,12 +223,12 @@ test('says so when no map comes out of the videos', { timeout: 120000 }, async (
     }),
   );
   const { get } = await start();
-  const state = await once(get, s => s.unsolved);
+  const state = await once('it says why there is no map', get, s => s.unsolved);
   assert.deepEqual([state.unsolved, state.map, state.solving], ['few', null, null]);
 });
 
 test('a video that stopped halfway goes after a day, also on a full disk', async t => {
-  await stop();
+  await stopIt();
   const folder = path.join(DATA, 'old');
   const scans = path.join(folder, 'scans');
   const id = 'half';
@@ -298,7 +266,7 @@ test('a video that stopped halfway goes after a day, also on a full disk', async
 });
 
 test('whoever told the direction wrong can take it back', { timeout: 120000 }, async () => {
-  await stop();
+  await stopIt();
   const tree = clockwise => ({
     layout: naturalTree({ leds: [30], clockwise }),
     seen: Array(30).fill(1),
@@ -350,7 +318,7 @@ test('whoever told the direction wrong can take it back', { timeout: 120000 }, a
 });
 
 test('whoever said the direction when setting up the lights is not asked again', { timeout: 60000 }, async () => {
-  await stop();
+  await stopIt();
   // One phone cannot tell a tree from its mirror image.
   const truth = naturalTree({ leds: [60], clockwise: true, seed: 3 });
   const [phone] = phonesAround(truth, [0]);
@@ -365,7 +333,7 @@ test('whoever said the direction when setting up the lights is not asked again',
   fs.writeFileSync(path.join(SCANS, 'list.json'), JSON.stringify({ ids: ['w'] }));
   fs.writeFileSync(path.join(SCANS, 'map.json'), '{}');
   const { get, post } = await start();
-  const { map } = await once(get, state => state.map);
+  const { map } = await once('there is a map', get, state => state.map);
   assert.equal(map.clockwise, true);
   assert.notEqual(map.mirror, 'ask');
   if (map.mirror)

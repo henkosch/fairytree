@@ -6,13 +6,13 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { eventually as waitFor, pause } from './help/wait.js';
 
 if (process.env.GITHUB_ACTIONS !== 'true' || !process.env.RUNNER_TEMP)
   throw new Error('not on a computer that somebody uses');
 
 const PORT = '8765';
 const WINDOWS = process.platform === 'win32';
-const pause = ms => new Promise(r => setTimeout(r, ms));
 const out = (program, ...args) => spawnSync(program, args, { encoding: 'utf8' }).stdout.trim();
 let folder = process.cwd();
 function tool(...args) {
@@ -28,12 +28,13 @@ async function state() {
   }
 }
 async function eventually(what, happens) {
-  for (let i = 0; i < 120; i++) {
-    if (await happens()) return console.log('ok:', what);
-    await pause(500);
+  try {
+    await waitFor(what, happens, 60000);
+    console.log('ok:', what);
+  } catch (error) {
+    tool('status');
+    throw error;
   }
-  tool('status');
-  assert.fail('waited in vain: ' + what);
 }
 const playing = async () => {
   const s = await state();
