@@ -72,18 +72,28 @@ export function openBrightness(store, { file, mayFlash }) {
     unsaved = null;
     saveInto(store, file, { brightness });
   }
+  function change(percent, over_s) {
+    brightness = percent;
+    glide_s = over_s;
+    for (const tell of listeners) tell();
+  }
   return {
     brightness: () => brightness,
     flashing: mayFlash,
     /** For the players: 0..1, and how many seconds it takes to get there. */
     forPlayers: () => ({ level: brightness / 100, over_s: glide_s }),
-    setBrightness(percent, over_s = GLIDE_S) {
+    setBrightness(percent) {
       if (percent === brightness) return;
-      brightness = percent;
-      glide_s = over_s;
       // A slider sends many of these a second: too many for a memory card.
       unsaved ??= setTimeout(save, SAVE_AFTER_MS);
-      for (const tell of listeners) tell();
+      change(percent, GLIDE_S);
+    },
+    /** What nobody drags is kept before anything else happens. If the power goes a moment later, the tree must
+     * not shine as in the evening when it comes back at night. */
+    setAtOnce(percent, over_s) {
+      if (percent === brightness && !unsaved) return;
+      change(percent, over_s);
+      save();
     },
     onChange(tell) {
       listeners.push(tell);

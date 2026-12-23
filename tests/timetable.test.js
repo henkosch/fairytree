@@ -146,6 +146,7 @@ function made(files = {}, when = '2026-12-22T17:00') {
       lights.percent = v;
       lights.glide = s;
     },
+    setAtOnce: (v, s) => lights.setBrightness(v, s),
   };
   const program = openProgram({
     store,

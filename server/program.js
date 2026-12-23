@@ -113,6 +113,8 @@ export function openProgram({ store, show, book, lights, find, isMeasuring, wall
   /** Puts a slot on: from now on it decides. */
   function begin({ slot, at }, fade_s = SOFT_S) {
     const { play, brightness, start } = slot, choice = play ? playableOf(play) : [];
+    // Before the slot is noted: whoever finds the note after a power cut also finds its brightness.
+    if (play) lights.setAtOnce(brightness, fade_s);
     begun = { at, slot };
     hand = SLOT;
     isBright = false;
@@ -120,7 +122,6 @@ export function openProgram({ store, show, book, lights, find, isMeasuring, wall
     save();
     log('timetable', start, play ? `${play.group || play.show} ${brightness}%` : 'lights off');
     if (play) {
-      lights.setBrightness(brightness, fade_s);
       if (!choice.length) stay(fade_s);
       else if (!choice.includes(show.get().id)) putOn(play, fade_s);
     } else if (show.get().id !== null) {
@@ -182,6 +183,8 @@ export function openProgram({ store, show, book, lights, find, isMeasuring, wall
     return undefined;
   }
   if (!slots.length || !isOn) forgetSlot();
+  // In the middle of a slot its brightness holds, unless somebody set another one: whatever was kept, or could not be.
+  if (begun?.slot.play && !isBright) lights.setAtOnce(begun.slot.brightness, 0);
   beginTurn();                       // after a restart the tree keeps its turn
   tick(0);                           // what is due now is on from the first moment: no evening show at night
   const timer = setInterval(() => tick(), LOOK_MS);
@@ -192,7 +195,7 @@ export function openProgram({ store, show, book, lights, find, isMeasuring, wall
   function gently() {
     const isOffBySlot = !!begun && !begun.slot.play && !isBright;
     if (!isOffBySlot || lights.brightness() <= DIM) return;
-    if (time.isTrusted() && isNight(slots, begun.at, time.now())) lights.setBrightness(nightBrightness(slots), 0);
+    if (time.isTrusted() && isNight(slots, begun.at, time.now())) lights.setAtOnce(nightBrightness(slots), 0);
   }
   /** In step with other trees means that none goes on to its next show by itself. */
   function stopTurnsByHand() {
