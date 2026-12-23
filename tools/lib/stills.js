@@ -14,7 +14,6 @@ import {
   openTool,
   post,
   scrollTo,
-  showOnlyTree,
   tuneColours,
   waitForElement,
   waitForSecond,
@@ -197,11 +196,3 @@ export const STILLS = [
     act: [...playing('blaze_gusty'), click('#share')],
   },
 ];
-
-/** What a link to the demo shows in a chat. */
-export const PREVIEW = {
-  name: 'preview',
-  address: '?demo#show=blaze_gusty',
-  size: { width: 1200, height: 630 },
-  act: [showOnlyTree()],
-};

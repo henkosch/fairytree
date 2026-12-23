@@ -1,12 +1,23 @@
-# Magic Fairy Tree
+<div align="center">
 
-[In English](README.md)
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/pictures/banner.hu.jpg">
+  <img src="docs/pictures/banner.hu.webp" alt="Magic Fairy Tree: három karácsonyfa egymás mellett, az egyiken színes fénysíkok, a másikon gyertyafény, a harmadikon sarki fény" width="100%">
+</picture>
 
-Nyílt forráskódú program, amely fényeffekteket játszik le karácsonyfára tett, egyenként vezérelhető LED-füzéreken. Ismeri minden égő térbeli helyét, ezért az effektek a fa egészén mozognak: a láng alulról felfelé csap, a fénysíkok átszelik a fát, az üstökös körbefut rajta.
+**[Kipróbálom a böngészőben](https://henkosch.github.io/magic-fairy-tree/)** · [Telepítés](#telepítés) · [Használati útmutató](docs/guide.hu.md) · [Saját effektek](docs/effects.hu.md) · [In English](README.md)
 
-![Négy effekt egymás mellett: fénypengék, széllökéses lángok, áradás és jégcsengők](docs/pictures/trees.webp)
+</div>
 
-**[Kipróbálom a böngészőben](https://henkosch.github.io/magic-fairy-tree/)** – egy 3D-s fán minden effekt megnézhető, telepítés és fényfüzér nélkül.
+# Keltsd életre a karácsonyfádat!
+
+Egy átlagos fényfüzér a vezeték mentén villog. A Magic Fairy Tree minden egyes égőről tudja, hol van a fán, így nála az egész fa a színpad: lángok csapnak fel az ágak között, sarki fény hullámzik rajta végig, fénypengék szelik át, és egy kis gőzmozdony kapaszkodik fel a csúcsdíszig.
+
+- **Több mint hetven effekt**, a csendes gyertyafénytől a viharig. Átszínezheted őket, vagy kitalálhatsz sajátot.
+- **A telefonod a távirányító**, egy 3D-s fával, amely mindig azt mutatja, ami a valódin megy.
+- **Az otthonodban fut**, a Home Assistantban vagy bármilyen kis számítógépen. Ingyenes, nyílt forráskódú, regisztráció és felhő nélkül.
+
+**Még nincs hozzá füzéred? [Nézd meg az összes effektet egy 3D-s fán](https://henkosch.github.io/magic-fairy-tree/)**, telepítés nélkül.
 
 ## Mit tud?
 

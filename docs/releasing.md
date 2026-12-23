@@ -16,7 +16,7 @@ If a workflow fails, repair it and publish the next number. A tag that was pushe
 
 1. **What becomes public is one commit, not the history.** `git archive main` into an empty folder, `git init`, one commit with the noreply address of GitHub, then `npm run privacy` there. Look at the files once more: the pictures in `docs/pictures`, the videos in `web/clips`, the texts.
 2. The old repository is renamed and stays private. The new one gets the name `magic-fairy-tree`, public, and the topics and the description of the old one. The issues that are still open are written anew; everything in them becomes public.
-3. Settings, Pages, Source: *GitHub Actions*.
+3. Settings, Pages, Source: *GitHub Actions*. Settings, General, Social preview: `web/preview.jpg`. The description of the repository: *Bring your Christmas tree to life. Light effects that know where every bulb hangs, for Home Assistant or any small computer.*
 4. Settings, Actions: workflows of people who contribute for the first time need an approval.
 5. Settings, Code security: private reports of security problems on.
 6. In `CHANGELOG.md` *Unreleased* and 1.0.0 become one list: nobody had anything before. What was only repaired in between is left out.
