@@ -7,6 +7,7 @@ import {
   Random, TAU, ZTOP, addTo, bell, blink, bulbId, chanceOf, clamp, comeAndGo, cycle, decay, distance, mix, noise,
   onSurface, placesOf, radiusAt, recent, settle, shade, somewhere, turnBy,
 } from '../helpers.js';
+import { ownNumber } from '../lib/tree.js';
 
 export default {
   id: 'sea',
@@ -22,7 +23,7 @@ export default {
   colors(time, settings) {
     const places = placesOf(settings);
     const picture = places.map((place, index) => {
-      const own = ownNumber(index, settings), colour = water(place, own, time, settings);
+      const own = ownNumber(settings, index), colour = water(place, own, time, settings);
       addTo(colour, settings.spark, glint(own, time, settings.glint_s));
       return colour;
     });
@@ -32,8 +33,6 @@ export default {
   },
 };
 
-/** The beginning of all chance of a bulb. */
-const ownNumber = (index, settings) => settings.seed * 1000 + bulbId(settings, index) * 5;
 /** Each bulb breathes at its own slow pace and in its own shade, and a swell rolls up the tree. */
 function water({ angle, z }, own, time, settings) {
   const pace = 0.12 + 0.25 * chanceOf(own), breath = 0.3 + 0.7 * noise(own + 1, pace * time);
@@ -78,7 +77,7 @@ function paintWave(picture, places, touch, time, settings) {
   places.forEach((place, index) => {
     const away = distance(place, touch.point);
     if (away > reach) return;
-    const own = ownNumber(index, settings) + touch.number;
+    const own = ownNumber(settings, index) + touch.number;
     const age = time - (touch.at + away / settings.speed_leds + 0.2 * chanceOf(own));
     if (age < 0) return;
     const strength = (1 - away / reach) ** 0.7 * (0.45 + 0.55 * chanceOf(own + 1)), isDouble = chanceOf(own + 2) < 0.4;

@@ -136,6 +136,8 @@ const stringOf = settings => (settings.string || 1) - 1;
 export const placesOf = settings => strings[stringOf(settings)];
 /** An LED's number over all strings, from 0. */
 export const bulbId = (settings, index) => firstNumbers[stringOf(settings)] + index;
+/** Where the chance of a bulb begins: it has this number and the four after it for itself. */
+export const ownNumber = (settings, index) => settings.seed * 1000 + bulbId(settings, index) * 5;
 /** For effects that take every string for a copy of the first, wound beside
  * it: the first string's LEDs if that is so, else the string's own. */
 export const likeFirst = settings => (isBesideFirst[stringOf(settings)] ? strings[0] : placesOf(settings));
@@ -170,6 +172,9 @@ export const pointAt = (angle, radius, z) => ({ x: radius * Math.cos(angle), y: 
 export const onSurface = (angle, z, out = 0) => pointAt(angle, radiusAt(z) + out, z);
 /** A point in the middle of the tree: onTrunk(ZTOP) is its tip. @returns {Point} */
 export const onTrunk = z => ({ x: 0, y: 0, z });
+/** How far a place is from the middle of the tree in a direction; below 0 it is on the other side. */
+export const fromMiddle = (place, direction) =>
+  place.x * direction.x + place.y * direction.y + (place.z - ZTOP / 2) * direction.z;
 /** A place on the surface by chance, { angle, z, point }: as likely here as there, so
  * more often low down, where the tree is wide. `top` and `foot` say which part of
  * the surface, counted from the tip (0) to the foot (1). */
