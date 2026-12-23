@@ -1,5 +1,7 @@
 # How it is built
 
+The picture of the whole, and where the code is going: [architecture/overview.md](architecture/overview.md). This page is about the code as it is today.
+
 The first page for everybody who changes the code. What the parts have agreed on in detail is in [contracts/](contracts/). If the code and these pages disagree, one of them is a bug: fix it in the same change.
 
 ## What runs
