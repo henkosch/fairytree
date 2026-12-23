@@ -8,6 +8,7 @@ import { has, t } from '../../ui/i18n.js';
 const fileName = name =>
   name
     .normalize('NFD')
+    .replace(/\p{M}/gu, '')
     .replace(/[^\w]+/g, '-')
     .replace(/^-+|-+$/g, '')
     .toLowerCase() || 'effect';

@@ -35,6 +35,7 @@ export function openRunner({ view, page, writing, treeSwitch, guest, changed, sh
   let hasBadEnd = false;
   // It was not on the screen when the tree changed or flashing was forbidden: it has to be tried anew.
   let isStale = false;
+  let isBroken = false; // the text as it is now was tried and does not work
 
   const mayFlash = () => page.state()?.flashing !== false;
   const frameNow = () => Math.floor(view.seconds() * FPS);
@@ -69,7 +70,7 @@ export function openRunner({ view, page, writing, treeSwitch, guest, changed, sh
     });
     live = { text, box, stream, made, tuned: {} };
     lastGood = text;
-    hasBadEnd = false;
+    hasBadEnd = isBroken = false;
     page.screen.borrow(guest);
     view.play(stream.effect, {}, { at: at / FPS, blend: BLEND_S });
     treeSwitch.play(text, {});
@@ -95,6 +96,7 @@ export function openRunner({ view, page, writing, treeSwitch, guest, changed, sh
     // What is on the screen may not go on when nothing may flash from now on.
     if (known.flashing && live?.text === text && page.screen.isLentTo(guest)) stop();
     hasBadEnd = (known.reason === 'endless' && !known.loop) || !!known.library;
+    isBroken = true;
     const trouble = troubleOf(known, text, t, has);
     showTrouble(trouble, trouble.said);
     if (!live) treeSwitch.waits();
@@ -137,6 +139,9 @@ export function openRunner({ view, page, writing, treeSwitch, guest, changed, sh
     get hasBadEnd() {
       return hasBadEnd;
     },
+    get isBroken() {
+      return isBroken;
+    },
     /** Changes whenever something else is tried: whoever works on the picture sees that it is out of date. */
     get turn() {
       return turn;
@@ -147,6 +152,7 @@ export function openRunner({ view, page, writing, treeSwitch, guest, changed, sh
     /** The person changed the text. */
     typed() {
       slowly = 0;
+      isBroken = false;
       clearTimeout(soon);
       if (writing.now.trusted) soon = setTimeout(run, TYPING_MS);
     },
@@ -159,6 +165,7 @@ export function openRunner({ view, page, writing, treeSwitch, guest, changed, sh
     reset({ good = null, endedBadly = false } = {}) {
       lastGood = good;
       hasBadEnd = endedBadly;
+      isBroken = false;
       stop();
     },
     /** Goes on where it was, after something else had the screen. */

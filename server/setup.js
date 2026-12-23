@@ -2,6 +2,7 @@
  * which order, and how they are wound.
  */
 import { createHash } from 'node:crypto';
+import dns from 'node:dns/promises';
 import { findDrivers } from '../drivers/index.js';
 import naturalTree from '../web/trees/natural.js';
 import { log } from '../common/log.js';
@@ -12,6 +13,13 @@ import { carryOver, ledsOf } from './points.js';
 
 const MOST_LEDS_TOGETHER = 5000;
 const MOST_TURNS = 60, MOST_SEEDS = 9999;
+
+/** Whether this address, or the computer with this name, exists on the network at all. */
+const isSomewhere = address =>
+  dns.lookup(address).then(
+    () => true,
+    () => false,
+  );
 
 /** What a person can say about how the strings are wound: the settings of
  * naturalTree, and those of the sample a tree was made from. What they did not
@@ -120,9 +128,9 @@ export async function openSetup({ id, strings, layout, supervisor, elsewhere, ha
   return {
     'GET setup': present,
     'POST setup': withLights(({ body }) => save(body)),
-    'POST setup/search': withLights(({ body: { address } }) => {
+    'POST setup/search': withLights(async ({ body: { address } }) => {
       if (address === undefined) return around.search();
-      if (!isAddress(address)) throw new Refused(400, 'address');
+      if (!isAddress(address) || !(await isSomewhere(address))) throw new Refused(400, 'address');
       return around.askAt(address);
     }),
     'POST setup/blink': withLights(async ({ body }) => {

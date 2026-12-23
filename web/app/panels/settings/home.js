@@ -23,7 +23,8 @@ function factsOf({ strings, leds, failed }) {
 /** `sample`: a tree is to be made of this one, or null. `draw()` draws the panel anew, `box`. */
 export function openHome({ box, connection, page, sample, draw }) {
   let naming = null; // the id of the tree that gets another name
-  let said = '';
+  let said = ''; // what went wrong, or: that it is done
+  let isDone = false;
   let making = sample ? chosenOf(sample) : null; // the sample a new tree is to be made of, while one is being chosen
 
   /** The list as the server has it. With one tree it says nothing about others. */
@@ -37,6 +38,7 @@ export function openHome({ box, connection, page, sample, draw }) {
     try {
       await then(await promise);
     } catch (e) {
+      isDone = false;
       said = t(e.reason === 'too many trees' ? 'setup.tree_most' : 'setup.no_answer');
     }
     draw();
@@ -71,6 +73,7 @@ export function openHome({ box, connection, page, sample, draw }) {
     const [{ id }] = trees();
     keep(connection.setup.saveTree({ id: id ?? '1', sample: treeChoice }), () => {
       making = null;
+      isDone = true;
       said = t('preferences.made_first');
       page.picture.show({ tree: null, id: null, own: null });
     });
@@ -186,7 +189,7 @@ export function openHome({ box, connection, page, sample, draw }) {
         el('h3', {}, t('preferences.trees')),
         el('p', { className: 'note' }, t('preferences.trees_for')),
         el('ul', { className: 'home' }, ...all.map(treeRow)),
-        said ? el('p', { className: 'line', textContent: said }) : null,
+        said ? el('p', { className: isDone ? 'line good' : 'line', role: 'status', textContent: said }) : null,
         making ? maker() : row(button(t('setup.tree_add'), startMaking)),
         all.length > 1 ? el('p', { className: 'note' }, t('setup.tree_keeps')) : null,
       );

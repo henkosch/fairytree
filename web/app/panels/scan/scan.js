@@ -137,7 +137,7 @@ export function open(box, { connection, view, page, t }) {
   function draw() {
     if (isClosed) return;
     drawTrouble();
-    for (const button of box.querySelectorAll('section button')) button.disabled = !state;
+    for (const button of box.querySelectorAll(':scope > section button')) button.disabled = !state;
     if (!state) return;
     pattern.draw(state, page.state()?.flashing !== false);
     videos.draw(state);

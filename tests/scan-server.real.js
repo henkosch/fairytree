@@ -205,7 +205,8 @@ test('makes a map of what was read, uses it, and goes back', { timeout: 120000 }
     [60, 40],
   );
   const marked = layoutNow();
-  for (const bad of [{}, { strings: 5 }, { strings: [[1]] }]) assert.equal((await post('by_hand', bad)).status, 200);
+  for (const bad of [{}, { strings: 5 }, { strings: [[1]] }, { strings: [[], []] }, { strings: [[1, 30], [2]] }])
+    assert.equal((await post('by_hand', bad)).status, 400);
   assert.deepEqual(layoutNow(), marked);
   await post('remove', { all: true });
   assert.equal((await get('scan/state')).map, null);

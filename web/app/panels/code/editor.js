@@ -30,7 +30,7 @@ export function openEditor({ view, page }, frame, { createTextField, sentences, 
   let trouble = null; // what is marked in the text (problems.js)
 
   const writing = openWriting();
-  const outside = openOutside({ writing, said, page });
+  const outside = openOutside({ writing, said, page, isBroken: () => runner.isBroken });
   const guest = guestFor({ writing, runner: () => runner, link: outside.link, tune: showSettings });
   const runner = openRunner({ view, page, writing, treeSwitch, guest, changed: runnerChanged, showTrouble });
   const tuner = openTuner({ writing, runner, rewrite });

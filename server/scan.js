@@ -29,6 +29,8 @@ const WIDTH = { least: 0.2, usual: 0.46, most: 1.5 };
 
 const total = list => list.reduce((sum, value) => sum + value, 0);
 
+/** So many marks each string needs: from one alone nobody knows how long a turn is. */
+const FEWEST_MARKS = 2;
 /** Marks set by hand: a list for each string of the LEDs in front. Null if that cannot be this tree. */
 function layoutFromMarks({ strings, clockwise, stacked, width }, leds) {
   if (!Array.isArray(strings) || strings.length !== leds.length) return null;
@@ -36,6 +38,7 @@ function layoutFromMarks({ strings, clockwise, stacked, width }, leds) {
     const real = Array.isArray(list) ? list.filter(i => Number.isInteger(i) && i >= 0 && i < leds[s]) : [];
     return [...new Set(real)].sort((a, b) => a - b);
   });
+  if (marks.some(list => list.length < FEWEST_MARKS)) return null;
   const itsWidth = Math.min(WIDTH.most, Math.max(WIDTH.least, Number(width) || WIDTH.usual));
   return markedTree({ leds, marks, clockwise: !!clockwise, stacked: !!stacked, width: itsWidth });
 }
@@ -181,7 +184,7 @@ export function openScan(store, { show, find, ledsNow, setLayout, jobs }) {
     },
     by_hand(body) {
       const layout = layoutFromMarks(body, ledsNow());
-      if (!layout) return;
+      if (!layout) throw new Refused(400, 'marks');
       use(map.withWound(layout, !!body.clockwise));
       pattern.end();
     },

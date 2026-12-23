@@ -73,6 +73,7 @@ test('the search finds the lights, and one can be made to blink', { timeout: 120
   );
   assert.deepEqual((await tree.post('setup/search', { address: '127.0.0.5' })).found, []);
   assert.equal((await tree.post('setup/search', { address: 'a b' })).status, 400);
+  assert.equal((await tree.post('setup/search', { address: 'nowhere.invalid' })).status, 400);
 
   forget(lamps);
   assert.equal((await tree.post('setup/blink', entry(two))).status, 200);

@@ -5,6 +5,7 @@ export default {
   name: 'Az effekt címe',
   trying: 'Indítás folyamatban. A szokásosnál tovább tart.',
   run_first: 'A kód most nem fut. A szerkesztőnél olvashatod, miért.',
+  fix_first: 'Előbb javítsd ki a hibát, amelyet a szerkesztőnél olvashatsz: ez a kód most nem működik.',
   beside: 'Ez az effekt egy másik lapon is megváltozott. A tiéd új effektként megmaradt mellette.',
   field: 'Az effekt kódja',
   run: 'Futtatás',
