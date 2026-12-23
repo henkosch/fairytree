@@ -1,11 +1,11 @@
-/* Who decides whether a show may be played when nothing may flash. Our own
- * effects are measured on our tree and carry a mark (tools/flashing.js). On a
- * tree of another shape they are measured again, once, because on few LEDs more
- * of them flash. Profiles and recipes are measured when they are saved, and what
- * somebody is just tuning before it goes on the tree.
+/* Who decides whether a show may be played when nothing may flash.
  *
- * A home may have several trees: there is one of these for each. What flashes on
- * any of them counts as flashing.
+ * Our own effects are measured on our tree and carry a mark (tools/flashing.js).
+ * On a tree of another shape they are measured again, once, because on few LEDs
+ * more of them flash: that is openMarks, one for each tree. Profiles and recipes
+ * are measured when they are saved, and what somebody is just tuning before it
+ * goes on the tree: that is openOwnMeasuring, one for the home. What flashes on
+ * any of its trees counts as flashing.
  */
 import { createHash } from 'node:crypto';
 import { log } from '../common/log.js';
@@ -13,55 +13,129 @@ import { log } from '../common/log.js';
 const SECONDS = 30, SECONDS_TUNING = 15;
 const REST_MS = 24;              // between two bits of work when nobody is waiting for the answer
 
-/** `flashes`, `shows` and `isMeasuring` are those of player/effects.js, and `anywhere`
- * measures on all trees of the home, for what they share. `onMarks` is called
- * with the ids of our shows that flash on this tree. */
-export function openFlashing({ store, book, flashes, anywhere = flashes, shows, isMeasuring = () => false, onMarks }) {
-  let marks = { tree: null, done: [], flashing: [] };
-  let busy = null, lately = {}, trees = 0, closed = false;
-  const save = () => { try { store.write('flashing', marks); } catch (e) { log('flashing.json not saved:', e.message); } };
+/** Runs a job in the background, one at a time: called again while it runs, it only goes on. */
+function background(job) {
+  let running = null;
+  return () => {
+    running ??= job().catch(e => log('not measured:', e.message)).finally(() => {
+      running = null;
+    });
+    return running;
+  };
+}
+/** Whether something flashes. What cannot be measured counts as flashing. */
+async function measured(id, measure) {
+  try {
+    return await measure();
+  } catch (e) {
+    log('not measured:', id, e.message);
+    return true;
+  }
+}
 
-  /** One of ours nobody has measured on this tree: only if it is not our own tree. */
-  const ours = () => marks.tree && shows().find(s => !s.name && !s.effect.flashes && !marks.done.includes(s.id));
-  async function measureAll() {
-    while (!closed) {
-      const mine = trees, own = book.unmeasured(), one = own ? null : ours();
-      if (!own && !one) break;
-      let result = false;
-      try { result = own ? await anywhere(own.effect, own.params, SECONDS) : await flashes(one.id, {}, SECONDS, REST_MS); }
-      catch (e) { log('not measured:', own ? own.entry.id : one.id, e.message); result = true; }
-      if (mine !== trees || closed) continue;                  // another tree in the meantime
-      if (own) { book.measured(own.entry, result); continue; }
-      marks.done.push(one.id);
-      if (result) { marks.flashing.push(one.id); log('flashes on this tree:', one.id); onMarks(marks.flashing); }
-      if (!ours()) save();                           // once, at the end: a memory card does not like many writes
+/** Which of our effects flash on one tree.
+ *
+ * shows()          the catalogue's, of player/effects.js
+ * flashes          measures on this tree
+ * onMarks(ids)     which of ours flash on it, whenever there is something new
+ * onNewTree()      the tree is another one than last time: whatever else was measured on it is no longer true
+ */
+export function openMarks({ store, shows, flashes, onMarks, onNewTree }) {
+  let marks = { tree: null, done: [], flashing: [] };
+  let round = 0;                 // another one with every tree: what was begun before does not count
+  let closed = false;
+  function save() {
+    try {
+      store.write('flashing', marks);
+    } catch (e) {
+      log('flashing.json not saved:', e.message);
     }
   }
+  /** One nobody has measured on this tree. On our own tree all marks are known. */
+  const isOpen = show => !show.name && !show.effect.flashes && !marks.done.includes(show.id);
+  const next = () => (marks.tree ? shows().find(isOpen) : undefined);
+
+  const measureAll = background(async () => {
+    for (let show = next(); show && !closed; show = next()) {
+      const mine = round, { id } = show, result = await measured(id, () => flashes(id, {}, SECONDS, REST_MS));
+      if (mine !== round || closed) continue;
+      marks.done.push(id);
+      if (result) {
+        marks.flashing.push(id);
+        log('flashes on this tree:', id);
+        onMarks(marks.flashing);
+      }
+    }
+    // Once, at the end: a memory card does not like many writes.
+    if (marks.tree && !closed) save();
+  });
+
   return {
-    /** Measures what nobody has measured yet, one after the other. */
-    measure() { return busy ??= measureAll().catch(e => log('not measured:', e.message)).finally(() => { busy = null; }); },
-    /** Another tree is in use: null is ours, where everything has its mark already. */
+    /** Another tree is in use: null is ours, where everything has its mark already.
+     * Resolves when everything is measured on it. */
     useTree(layout) {
-      const tree = layout && createHash('sha256').update(JSON.stringify(layout.strings)).digest('hex').slice(0, 16), kept = store.read('flashing');
-      trees++; lately = {};
-      const known = (kept.tree ?? null) === tree;
-      marks = known ? { tree, done: [...kept.done || []], flashing: [...kept.flashing || []] } : { tree, done: [], flashing: [] };
-      if (!known) { book.forgetMeasured(); save(); }
+      const tree = layout && hashOf(layout.strings), kept = store.read('flashing');
+      const isKnown = (kept.tree ?? null) === tree, { done = [], flashing = [] } = isKnown ? kept : {};
+      round++;
+      marks = { tree, done: [...done], flashing: [...flashing] };
+      if (!isKnown) {
+        onNewTree();
+        save();
+      }
       onMarks(marks.flashing);
-      return this.measure();
+      return next() ? measureAll() : Promise.resolve();
     },
-    /** Resolves to whether `show` (from the catalogue) flashes, tuned with `params`.
+    close() {
+      closed = true;
+    },
+  };
+}
+
+/** Which shows somebody made or is just tuning flash on any tree of the home.
+ *
+ * book             the profiles and recipes (web/shared/book.js); it keeps the answers
+ * flashesAnywhere  measures on all trees
+ * isMeasuring(id)  whether a show is a pattern for measuring: those are not asked
+ */
+export function openOwnMeasuring({ book, flashesAnywhere, isMeasuring }) {
+  let round = 0;                 // another one whenever the trees are others: what was begun before does not count
+  let latest = { key: null, answer: null };                  // the settings that were asked about last
+  let closed = false;
+
+  const measure = background(async () => {
+    for (let own = book.unmeasured(); own && !closed; own = book.unmeasured()) {
+      const mine = round, { entry, effect, params } = own;
+      const result = await measured(entry.id, () => flashesAnywhere(effect, params, SECONDS));
+      if (mine === round && !closed) book.measured(entry, result);
+    }
+  });
+
+  return {
+    /** Measures in the background what nobody has measured yet. */
+    measure,
+    /** The trees are others now: everything is measured again. */
+    forget() {
+      round++;
+      latest = { key: null, answer: null };
+      book.forgetMeasured();
+      measure();
+    },
+    /** Resolves to whether a show (from the catalogue) flashes, tuned with `params`.
      * `tuning`: newer settings may take the place of these; then it is an error with `replaced`. */
-    async of(show, params, { tuning = false } = {}) {
+    async flashes(show, params, { tuning = false } = {}) {
       if (isMeasuring(show.id)) return false;
       if (show.measured && (show.flashes || !Object.keys(params).length)) return show.flashes;
       const settings = { ...show.params, ...params }, key = show.effect.id + JSON.stringify(settings);
       // A slider asks for the same again and again.
-      if (lately.key !== key) lately = { key, answer: anywhere(show.effect.id, settings, SECONDS_TUNING, 0, tuning) };
-      return lately.answer;
+      if (latest.key !== key) {
+        latest = { key, answer: flashesAnywhere(show.effect.id, settings, SECONDS_TUNING, 0, tuning) };
+      }
+      return latest.answer;
     },
-    /** What was measured for all trees, and is just being measured, was for other ones. */
-    forget() { trees++; lately = {}; },
-    close() { closed = true; },
+    close() {
+      closed = true;
+    },
   };
 }
+
+const hashOf = value => createHash('sha256').update(JSON.stringify(value)).digest('hex').slice(0, 16);

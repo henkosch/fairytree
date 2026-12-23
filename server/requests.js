@@ -1,0 +1,103 @@
+/* Every request comes in here: first whether whoever asks may ask at all
+ * (guard.js, sign-in.js), then it is something the page asks (api.js), or a file.
+ */
+import path from 'node:path';
+import { log } from '../common/log.js';
+import { FIRST_TREE } from './home.js';
+import { HEADERS, SANDBOX, SANDBOX_POLICY, isEncrypted, isPublic, refusal } from './guard.js';
+import { failed, respond, send, sendFile } from './http.js';
+import { damagedPage, isSignedIn, signIn, signInPage } from './sign-in.js';
+
+const API = '/api/', OWN_CLIPS = '/own-clips/';
+// Our files have plain names only: nothing here leads out of the folder.
+const isPlainPath = address => /^(\/[\w-][\w.-]*)*\/?$/.test(address);
+/** At the top, where the page itself is. */
+const isPage = address => /^\/[^/]*$/.test(address);
+
+/**
+ * store, home   store.js, home.js
+ * handlerOf     finds who answers a request of the page (api.js)
+ * web           the folder of the page's files
+ * Returns the function that answers a request.
+ */
+export function openRequests({ store, home, handlerOf, web }) {
+  let isDamaged = false;                 // the settings, when they were last read
+  /** The settings, or an error to be told if nobody can read them. They are read at every request,
+   * so a password set from the command line counts at once. */
+  function readSettings() {
+    try {
+      const settings = store.read('settings');
+      isDamaged = false;
+      return { settings };
+    } catch (e) {
+      if (!isDamaged) log(e.message);
+      isDamaged = true;
+      return { trouble: e.message };
+    }
+  }
+
+  async function answer(req, res) {
+    for (const [name, value] of Object.entries(HEADERS)) res.setHeader(name, value);
+    const url = URL.canParse(req.url, 'http://local') ? new URL(req.url, 'http://local') : null;
+    if (!url) return send(res, 400, { error: 'address' });
+    const address = url.pathname;
+    if (address === SANDBOX) res.setHeader('Content-Security-Policy', SANDBOX_POLICY);
+
+    const { settings, trouble } = readSettings();
+    if (trouble) return sayDamaged(req, res, address, trouble);
+    const refused = refusal(req, address, settings.names);
+    if (refused) {
+      res.setHeader('Connection', 'close');            // whatever else it wanted to send
+      return send(res, refused[0], { error: refused[1] });
+    }
+    const encrypted = isEncrypted(req, settings.names);
+    if (address === '/sign-in' && req.method === 'POST') return signIn(req, res, settings.password, encrypted);
+    if (!isPublic(address) && !isSignedIn(req, settings.password)) {
+      return isPage(address) ? signInPage(req, res) : send(res, 401, { error: 'sign in first' });
+    }
+    if (address === '/sign-in') {
+      res.writeHead(303, { Location: './' });
+      return res.end();
+    }
+    return address.startsWith(API) ? answerPage(req, res, url, encrypted) : sendPart(req, res, address);
+  }
+
+  /** Nobody knows whether there is a password, so nobody comes in. */
+  function sayDamaged(req, res, address, trouble) {
+    if (address.startsWith(API)) return send(res, 503, { error: trouble });
+    // The page that says so has a picture and a style.
+    const isPart = isPublic(address) && isPlainPath(address) && /\.(css|svg)$/.test(address);
+    return isPart ? sendFile(req, res, path.join(web, address)) : damagedPage(req, res);
+  }
+  async function answerPage(req, res, url, encrypted) {
+    const request = `${req.method} ${url.pathname.slice(API.length)}`;
+    // Without a word about it the first tree is meant; with `all`, the others too.
+    const tree = home.treeOf(url.searchParams.get('tree') ?? FIRST_TREE);
+    if (!tree) {
+      req.resume();
+      return send(res, 404, { error: 'unknown tree' });
+    }
+    const handler = await handlerOf(request, tree);
+    if (!handler) return send(res, 404, { error: 'unknown' });
+    const targets = url.searchParams.has('all') ? home.trees() : [tree];
+    return respond(req, res, handler, { url, tree, targets, encrypted });
+  }
+  /** A file of the page, a clip of somebody's own show, or a file of an own effect as it was tried. */
+  function sendPart(req, res, address) {
+    if (req.method !== 'GET') return send(res, 405, { error: 'method' });
+    const notFound = () => send(res, 404, 'not found', 'text/plain');
+    if (!isPlainPath(address)) return notFound();
+    if (address.startsWith(OWN_CLIPS)) {
+      return sendFile(req, res, path.join(store.folder('clips'), address.slice(OWN_CLIPS.length)));
+    }
+    const [, version, name] = /^\/own-effects\/(\w+)\/([\w-]+\.js)$/.exec(address) ?? [];
+    if (!name) return sendFile(req, res, path.join(web, address === '/' ? 'index.html' : address));
+    const text = home.own.written.text(version, name);
+    return text === undefined ? notFound() : send(res, 200, text, 'text/javascript; charset=utf-8');
+  }
+
+  return (req, res) => {
+    res.on('error', () => {});
+    answer(req, res).catch(e => failed(res, e));
+  };
+}

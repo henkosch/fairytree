@@ -18,7 +18,7 @@ import livingRoom from '../web/trees/living_room.js';
 import markedTree from '../web/trees/marked.js';
 import naturalTree from '../web/trees/natural.js';
 import { PIECE } from './guard.js';
-import { jsonBody, send } from './http.js';
+import { Refused, takesBytes } from './http.js';
 import { log } from '../common/log.js';
 import { carryOver, sameLights } from './places.js';
 import { FIRST } from './show.js';
@@ -65,7 +65,7 @@ export function endOldPattern(store, show, find, wall = Date.now) {
  * find        what an id stands for, or null (web/shared/catalogue.js)
  * ledsNow     tells how many LEDs each string has
  * setLayout   puts a layout on the tree
- * Answers /api/scan/ACTION with answer(req, res, action, url).
+ * `requests` is what the page can ask: request -> handler (http.js).
  */
 export function openScan(store, { show, find, ledsNow, setLayout }) {
   // Every video: { id, name, size, leds, state, view, problem }. Kept in a file each, without what only matters now.
@@ -260,37 +260,59 @@ export function openScan(store, { show, find, ledsNow, setLayout }) {
   }
 
   function announce({ name, size }) {
-    if (!Number.isInteger(size) || size <= 0) return [400, 'no_video'];
-    if (size > LARGEST) return [413, 'too_large'];
+    if (!Number.isInteger(size) || size <= 0) throw new Refused(400, 'no_video');
+    if (size > LARGEST) throw new Refused(413, 'too_large');
     name = String(name).slice(0, 100);
     const half = videos.find(v => v.state === 'sending' && v.name === name && v.size === size);
-    if (half) return [200, half];
-    if (videos.length >= MOST_VIDEOS) return [409, 'too_many'];
+    if (half) return half;
+    if (videos.length >= MOST_VIDEOS) throw new Refused(409, 'too_many');
     const { bavail, bsize } = fs.statfsSync(folder());
-    if (bavail * bsize < size + SPARE) return [507, 'no_space'];
+    if (bavail * bsize < size + SPARE) throw new Refused(507, 'no_space');
     const v = { id: `${Date.now().toString(36)}${videos.length}`, name, size, since: Date.now(), leds: ledsNow(), state: 'sending' };
     fs.writeFileSync(film(v), '');
     videos.push(v);
     keep(v); saveList();
-    return [200, v];
+    return v;
   }
   /** The next piece of a video: a raw body, from the byte `at` on. */
-  async function receive(req, res, url) {
-    const v = videos.find(v => v.id === url.searchParams.get('id')), at = Number(url.searchParams.get('at')), length = Number(req.headers['content-length'] || 0);
-    const refuse = (status, error) => { req.resume(); send(res, status, { error, have: v ? have(v) : 0 }); };
-    if (!v || v.state !== 'sending') return refuse(404, 'unknown');
+  async function receive({ req, url }) {
+    const v = videos.find(one => one.id === url.searchParams.get('id')), at = Number(url.searchParams.get('at')), length = Number(req.headers['content-length'] || 0);
+    /** The rest of the piece is read all the same: whoever is still sending does not hear an answer. */
+    const refused = (status, error) => {
+      req.resume();
+      return new Refused(status, error, { have: v ? have(v) : 0 });
+    };
+    if (!v || v.state !== 'sending') throw refused(404, 'unknown');
     // The answer to the last piece may have been lost, or its connection hangs: the page asks and goes on from there.
-    if (v.receiving) { v.receiving.destroy(); return refuse(409, 'busy'); }
-    if (at !== have(v)) return refuse(409, 'at');
-    if (!length || length > PIECE || at + length > v.size) return refuse(413, 'too_large');
+    if (v.receiving) {
+      v.receiving.destroy();
+      throw refused(409, 'busy');
+    }
+    if (at !== have(v)) throw refused(409, 'at');
+    if (!length || length > PIECE || at + length > v.size) throw refused(413, 'too_large');
     v.receiving = req;
     // What arrived is kept, also when the phone goes away halfway.
-    try { await pipeline(req, fs.createWriteStream(film(v), { flags: 'a' })); } catch (e) { return res.destroyed || refuse(e.code === 'ENOSPC' ? 507 : 500, e.code === 'ENOSPC' ? 'no_space' : 'not_saved'); }
-    finally { v.receiving = null; }
-    if (!videos.includes(v)) { sweep(); return refuse(404, 'unknown'); }
-    if (!isVideo(firstBytes(film(v)), v.size)) { drop(v); return refuse(415, 'no_video'); }
-    if (have(v) === v.size) { v.state = 'waiting'; keep(v); work(); }
-    send(res, 200, { have: have(v) });
+    try {
+      await pipeline(req, fs.createWriteStream(film(v), { flags: 'a' }));
+    } catch (e) {
+      throw e.code === 'ENOSPC' ? refused(507, 'no_space') : refused(500, 'not_saved');
+    } finally {
+      v.receiving = null;
+    }
+    if (!videos.includes(v)) {
+      sweep();
+      throw refused(404, 'unknown');
+    }
+    if (!isVideo(firstBytes(film(v)), v.size)) {
+      drop(v);
+      throw refused(415, 'no_video');
+    }
+    if (have(v) === v.size) {
+      v.state = 'waiting';
+      keep(v);
+      work();
+    }
+    return { have: have(v) };
   }
   function firstBytes(file) {
     const head = Buffer.alloc(12), from = fs.openSync(file, 'r');
@@ -306,7 +328,8 @@ export function openScan(store, { show, find, ledsNow, setLayout }) {
     return markedTree({ leds, marks, clockwise: !!clockwise, stacked: !!stacked, width: Math.min(1.5, Math.max(0.2, Number(width) || 0.46)) });
   }
 
-  const POST = {
+  /** These all answer with the state. */
+  const actions = {
     pattern({ on, dim }) { pattern(!!on, dim ? { level: SCAN.level.map(v => Math.round(DIM * v)) } : {}); },
     /** One bright LED, and the marks set so far: for telling the map by hand. */
     point({ string, at, marks }) { if (Number.isInteger(string) && Number.isInteger(at)) pattern(true, { point: [string, at], marks: Array.isArray(marks) ? marks : [] }); },
@@ -334,16 +357,21 @@ export function openScan(store, { show, find, ledsNow, setLayout }) {
       save('map', {});
       for (const v of [...videos]) if (v.state === 'ready') { v.leds = []; keep(v); } else drop(v);
     },
-    async answer(req, res, action, url) {
-      if (req.method === 'GET' && action === 'state') return send(res, 200, state());
-      if (req.method === 'GET' && action === 'map') return map ? send(res, 200, { layout: map.layout, seen: map.seen, sides: map.sides }) : send(res, 404, { error: 'unknown' });
-      if (req.method === 'POST' && action === 'upload') return receive(req, res, url);
-      if (req.method === 'POST' && action === 'video') return jsonBody(req, res, body => {
-        const [status, v] = announce(body);
-        send(res, status, status === 200 ? { id: v.id, have: have(v), piece: PIECE } : { error: v });
-      });
-      if (req.method === 'POST' && Object.hasOwn(POST, action)) return jsonBody(req, res, body => { POST[action](body); send(res, 200, state()); });
-      send(res, 404, { error: 'unknown' });
+    requests: {
+      'GET scan/state': state,
+      'GET scan/map'() {
+        if (!map) throw new Refused(404, 'unknown');
+        return { layout: map.layout, seen: map.seen, sides: map.sides };
+      },
+      'POST scan/video'({ body }) {
+        const v = announce(body);
+        return { id: v.id, have: have(v), piece: PIECE };
+      },
+      'POST scan/upload': takesBytes(receive),
+      ...Object.fromEntries(Object.entries(actions).map(([name, act]) => [`POST scan/${name}`, ({ body }) => {
+        act(body);
+        return state();
+      }])),
     },
     close() { closed = true; waiting.delete(work); clearInterval(tidy); if (job) { const { child } = job; job = null; child.kill('SIGKILL'); } },
   };

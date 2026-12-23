@@ -1,0 +1,210 @@
+/* What the page can ask (docs/contracts/http.md): request -> handler, see
+ * http.js. Here is only what a request may contain and what it is answered; who
+ * does it is in home.js, own-shows.js, in-step.js and choosing.js.
+ */
+import os from 'node:os';
+import { find, isMeasuring } from '../player/effects.js';
+import { log, recentLog } from '../common/log.js';
+import { copyOf, tidyScreen } from '../web/shared/screen.js';
+import { saveClip } from './clips.js';
+import { FIRST_TREE } from './home.js';
+import { Refused, takesBytes, wholeBody } from './http.js';
+import { choose, switchLights } from './in-step.js';
+import { isBrightness } from './lights.js';
+import { SHORTEST, cookieFor, setPassword } from './sign-in.js';
+
+const MOST_NUMBERS = 2000;
+const isObject = value => !!value && typeof value === 'object' && !Array.isArray(value);
+/** For the measuring patterns, whose settings have no range: numbers and lists of numbers, nothing deeper. */
+const isPlain = params => Object.values(params).every(value => {
+  if (Array.isArray(value)) return value.length <= MOST_NUMBERS && value.every(Number.isFinite);
+  return typeof value === 'boolean' || Number.isFinite(value);
+});
+const isFileName = id => /^[\w-]+$/.test(id);
+function need(isFine, status, error) {
+  if (!isFine) throw new Refused(status, error);
+}
+
+/**
+ * Every handler gets { body, req, res, url, tree, targets, encrypted }: `tree` is the one the request
+ * is about, `targets` that one or all of them, `encrypted` whether the browser came over https.
+ *
+ * home, store   home.js, store.js
+ * version       of the program
+ * players       whether the lights are played from here
+ * filmFolder    where the clips of the built-in effects go; null: nobody films them now
+ *
+ * Returns the function that finds the handler of a request such as 'POST show'.
+ */
+export function openApi({ home, store, version, players, filmFolder }) {
+  const { own } = home;
+
+  /** For the page: all trees, also those that could not be opened. */
+  function aboutTree({ id, name = '' }) {
+    const tree = home.treeOf(id);
+    if (!tree) return { id, name, real: false, timetable: false, failed: true };
+    const strings = tree.strings();
+    return {
+      id, name,
+      strings: strings.length,
+      leds: strings.reduce((sum, string) => sum + (string.leds || 0), 0),
+      real: strings.some(string => string.driver !== 'simulated'),
+      timetable: tree.hasTimetable(),
+    };
+  }
+  /** What the page is told about a tree. With one tree there is no word about others. */
+  function state(tree) {
+    const listed = home.listed();
+    return {
+      version,
+      ...tree.state(),
+      flashing: home.mayFlash(),
+      ...own.state(tree.playing()?.effect),
+      players,
+      password: !!store.read('settings').password,
+      clips: own.clips(),
+      ...(listed.length > 1 && { tree: tree.id, trees: listed.map(aboutTree) }),
+    };
+  }
+  /** For a bug report. */
+  function logText() {
+    const system = `${os.type()} ${os.release()} ${os.arch()}`;
+    return `version ${version}, Node ${process.version}, ${system}\n\n${recentLog()}`;
+  }
+  /** After a request that made something: its id, and the state. */
+  const saved = (tree, id) => ({ ...state(tree), saved: id });
+
+  const requests = {
+    'GET state': ({ tree }) => state(tree),
+    'GET layout': ({ tree }) => tree.layout(),
+    'GET log': logText,
+
+    // ----------------------------------------------------------- what is on
+    async 'POST show'({ body: { id, params = {}, go_on: goOn }, tree, targets }) {
+      const show = id === null ? null : find(id);
+      need(show || id === null, 400, 'unknown effect');
+      need(isObject(params) && (!isMeasuring(id) || isPlain(params)), 400, 'params');
+      await choose(home, targets, show, params, { goOn: goOn === true });
+      return state(tree);
+    },
+    async 'POST lights'({ body: { on, brightness, flashing }, tree, targets }) {
+      if (brightness !== undefined) {
+        need(isBrightness(brightness), 400, 'brightness is 5 to 100');
+        for (const target of targets) target.setBrightness(brightness);
+      }
+      if (flashing !== undefined) await home.allowFlashing(!!flashing);
+      if (on !== undefined) switchLights(targets, !!on);
+      return state(tree);
+    },
+    'POST rotate'({ body: { on, group }, tree }) {
+      need(own.book.group(group), 400, 'unknown group');
+      tree.rotate(!!on, group);
+      log('rotation', on ? 'on' : 'off');
+      return state(tree);
+    },
+    'POST next'({ tree }) {
+      tree.next();
+      return state(tree);
+    },
+    'POST timetable'({ body: { on, slots, slot, remove, follow, copy }, tree }) {
+      const wanted = { on, slots: copy === undefined ? slots : home.treeOf(copy)?.slots() ?? null, slot, remove };
+      const isChange = Object.values(wanted).some(change => change !== undefined);
+      if (isChange) need(tree.setTimetable(wanted), 400, 'these times make no sense');
+      if (follow) tree.followTimetable();
+      return state(tree);
+    },
+    // Pictures of what somebody is writing, never the code.
+    'POST live/begin': ({ tree }) => tree.live.begin(),
+    'POST live/pictures': takesBytes(async ({ req, tree, url }) => {
+      // No website can send this kind without asking first, and it would be refused.
+      if (req.headers['content-type'] !== 'application/octet-stream') {
+        req.resume();
+        throw new Refused(415, 'send the bytes of the pictures');
+      }
+      const from = Number(url.searchParams.get('from') ?? NaN);
+      return tree.live.pictures(req.headers['live-token'], from, await wholeBody(req));
+    }),
+    'POST live/stop': ({ body: { token }, tree }) => tree.live.stop(token),
+
+    // ----------------------------------------------------- what somebody made
+    'POST favourite'({ body: { id, on, group }, tree }) {
+      need(own.star(id, !!on, group), 400, 'unknown effect or group');
+      return state(tree);
+    },
+    'POST group'({ body, tree }) {
+      const id = own.book.saveGroup(body);
+      need(id, 400, 'a group needs a name and known shows');
+      return saved(tree, id);
+    },
+    'POST profile'({ body, tree }) {
+      const id = own.saveProfile(body);
+      need(id, 400, 'a profile needs a name and a known effect');
+      return saved(tree, id);
+    },
+    'POST recipe'({ body, tree }) {
+      const id = own.saveRecipe(body);
+      need(id, 400, 'not a good recipe');
+      return saved(tree, id);
+    },
+    'POST remove'({ body: { id }, tree }) {
+      need(own.remove(id), 400, 'nothing to remove');
+      return state(tree);
+    },
+    'POST clip': takesBytes(({ req, res, url }) => {
+      const id = url.searchParams.get('id') || '';
+      if (own.has(id) && isFileName(id)) return own.saveClip({ req, res }, id);
+      need(find(id), 400, 'unknown effect');
+      // The clips that come with the program are filmed by its developers (tools/record-clips.js).
+      need(filmFolder, 403, 'start the server with --film for that');
+      return saveClip({ req, res }, id, filmFolder);
+    }),
+
+    // ------------------------------------------------------------- the trees
+    'POST look'({ body, tree }) {
+      need(tree.setLook(body), 400, 'look');
+      return state(tree);
+    },
+    async 'POST tree'({ body: { id, name, sample }, tree }) {
+      if (id === undefined) {
+        need(home.hasRoom(), 409, 'too many trees');
+        const added = home.add(name ?? '', sample === undefined ? null : copyOf(tidyScreen(sample)));
+        need(added, 500, 'failed');
+        return saved(tree, added.id);
+      }
+      need(home.listed().some(one => one.id === id), 400, 'unknown tree');
+      if (name !== undefined) home.rename(id, name);
+      if (sample !== undefined) {
+        const empty = home.treeOf(id);
+        need(empty && !empty.strings().length && !empty.isMeasured(), 409, 'it has strings, or was measured');
+        await empty.become(copyOf(tidyScreen(sample)));
+      }
+      return saved(tree, id);
+    },
+    async 'POST tree/remove'({ body: { id } }) {
+      const tree = id === FIRST_TREE ? null : home.treeOf(id);
+      need(tree, 400, 'unknown tree');
+      await home.remove(tree);
+      return state(home.treeOf(FIRST_TREE));
+    },
+
+    // ------------------------------------------------------------ the password
+    async 'POST password'({ body: { password }, res, tree, encrypted }) {
+      const isLong = typeof password === 'string' && password.length >= SHORTEST;
+      need(password === null || isLong, 400, `at least ${SHORTEST} characters, or null for none`);
+      await setPassword(store, password);
+      log(password === null ? 'password removed' : 'password set');
+      // Whoever set it stays signed in; everybody else has to sign in again.
+      res.setHeader('Set-Cookie', cookieFor(store.read('settings').password, encrypted));
+      return state(tree);
+    },
+    'POST sign-out'({ res, encrypted }) {
+      res.setHeader('Set-Cookie', cookieFor(null, encrypted));
+      return { ok: true };
+    },
+  };
+
+  return async (request, tree) => {
+    const ofTree = { ...tree.scanRequests, ...await tree.setupRequests };
+    return requests[request] ?? ofTree[request];
+  };
+}
