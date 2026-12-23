@@ -50,6 +50,15 @@
   border-radius: 50%;
   background: var(--gold);
 }
+/* Beside so long a word there is no room for the dot: it goes to the picture. */
+@media (max-width: 859px) {
+  :lang(de) .places .left span:not(.unseen)::after {
+    position: absolute;
+    top: 7px;
+    left: calc(50% + 14px);
+    margin: 0;
+  }
+}
 .places [aria-current]::before {
   content: '';
   position: absolute;
