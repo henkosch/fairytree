@@ -23,7 +23,7 @@ export default {
   colours: {
     rays: 'Sugarak', flash: 'Villanás',
     amber: 'Borostyán', first: 'Első fény', second: 'Második fény', snow: 'Hó', window: 'Kivilágított ablak', rails: 'Sínek', windows: 'Ablakok', smoke: 'Füst', after: 'Utófény', arm: 'Karok', background: 'Háttér', ball: 'Gömb', bark: 'Fakéreg', base: 'Alapfény', bass: 'Mély hangok', beam: 'Forgó sík',
-    belly: 'Pocak', berry: 'Bogyók', blue: 'Kék', blush: 'Pír', bolt: 'Villám', bright: 'Legvilágosabb láng', build: 'Felpörgés',
+    belly: 'Pocak', berry: 'Bogyók', blue: 'Kék', blush: 'Pír', bolt: 'Villám', bright: 'Legvilágosabb láng', build: 'Felpörgés', bulb: 'Égők',
     burst: 'Robbanás', candle: 'Gyertyafény', cap: 'Csúcsok', cinnamon: 'Fahéj', clouds: 'Felhők', cold: 'Hideg',
     colour: 'Szín', cool: 'Kihűlő', core: 'Közép', cream: 'Krém', cross: 'Függőleges sík', deep: 'Legmélyebb láng', dust: 'Por',
     ember: 'Parázs', fir: 'Fenyőzöld', flake: 'Hópelyhek', fly: 'Szentjánosbogarak', foam: 'Hab', front: 'Fagy széle', glint: 'Csillanások', glow: 'Derengés', gold: 'Arany',
