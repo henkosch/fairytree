@@ -1,14 +1,14 @@
 /* What a block paints one layer on: the light of every LED of a string, and
  * how much the layer covers there, so layers can hide or reveal each other.
  */
-import { strings, allLeds, onNewTree, wide } from '../lib/tree.js';
+import { allLeds, onNewTree, strings, wide } from '../helpers.js';
 
 /** Some LEDs in the order of their height, to find those near a point quickly. */
 class Shelf {
   constructor(leds) {
     this.leds = leds;
-    this.order = leds.map((_, i) => i).sort((a, b) => leds[a][4] - leds[b][4]);
-    this.heights = Float64Array.from(this.order, i => leds[i][4]);
+    this.order = leds.map((_, i) => i).sort((a, b) => leds[a].z - leds[b].z);
+    this.heights = Float64Array.from(this.order, i => leds[i].z);
   }
   /** Calls use(number of the LED, LED) for those from one height to another. */
   between(low, high, use) {
@@ -35,11 +35,11 @@ class Canvas {
     px[at] += tint[0] * power; px[at + 1] += tint[1] * power; px[at + 2] += tint[2] * power; px[at + 3] += cover;
   }
   /** Adds a soft ball of light at a point of the room; it ends at nothing. */
-  ball([x, y, z], size, tint, power = 1) {
+  ball({ x, y, z }, size, tint, power = 1) {
     if (power <= 0.002) return;
     const w = wide(size), reach = 3.2 * w, k = -0.5 / (w * w);
     this.shelf.between(z - reach, z + reach, (i, L) => {
-      const d2 = (L[2] - x) ** 2 + (L[3] - y) ** 2 + (L[4] - z) ** 2;
+      const d2 = (L.x - x) ** 2 + (L.y - y) ** 2 + (L.z - z) ** 2;
       if (d2 < reach * reach) this.add(i, tint, power * (Math.exp(k * d2) - EDGE) / (1 - EDGE));
     });
   }

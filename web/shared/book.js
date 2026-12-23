@@ -9,7 +9,7 @@
  * them out. The suggested groups have no name until somebody gives them one;
  * the page calls them by their id.
  */
-import { cleanName as cleaned } from '../effects/lib/recipe.js';
+import { cleanName as cleaned } from '../effects/recipes/recipe.js';
 import { NEW, openRecipes } from './recipes.js';
 import { changed, same, tidy } from './settings.js';
 

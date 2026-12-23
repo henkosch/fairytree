@@ -12,6 +12,8 @@ export default { id, mood, flashes, defaults, colors, forString };
 - `mood` is `calm`, `party` or `night`: the filters go by it, and the card says it. Every effect of ours has one, only the measuring patterns do not; for somebody's own it may be missing.
 - `flashes: true` marks an effect that flashes fast. That is three flashes a second over a large part of the tree, strong red counted by itself, or a sudden flash of the whole tree such as lightning (`web/shared/flashing.js`). It is measured, not judged: `node tools/flashing.js` says which effects need it and records that for the tests. An effect that draws other frames than before has to be measured again. On few LEDs more effects flash: the server measures them once on its own layout, if it has one, and the state says which as `marks`. With several trees: on each.
 - `forString(p, n)` is optional: the parameters for string `n`, for effects that vary from string to string.
+- `defaults` are the settings: colours as `[r, g, b]`, and numbers, whose ending says what they are (`_s`, `_leds`, `_deg`). A setting is named for what it is in the picture (`leaf`, `wax`, `night`), not for the colour it happens to have; colours that are only counted are `colour_1`, `colour_2`. The names are in people's saved versions, links and on their trees: whoever renames one adds a line to `web/effects/former-names.js`, and the old name works for ever.
+- An LED is `{ height, angle, x, y, z }`, a point `{ x, y, z }` ([layout.md](layout.md)).
 - The texts are in `web/locales/<language>/effects.js`, under the effect's id.
 
 `fromTable(csv, layout)` in `web/effects/table.js` turns an animation table (`FRAME_ID,R_0,G_0,B_0,R_1,...`, a line for each frame) into an ordinary effect for any tree. `layout` is the tree the table was made for, usually `numbered`. Its parameters are `fps` and `turn_deg`, to turn a picture towards the room. Tables belong to their authors: none in the repository.
@@ -51,9 +53,9 @@ The first layer is the lowest. A layer names a building block; what it leaves ou
 
 | Function | Where | What for |
 |---|---|---|
-| `checkRecipe(anything)` | `web/effects/lib/recipe.js` | returns `{ recipe, problems }`: a clean, complete copy, or null and what is wrong (texts: `lab.problems`). Takes an object or its JSON text. Everything that comes from outside goes through it |
-| `fromRecipe(recipe)` | `web/effects/lib/layers.js` | an ordinary effect, ready to draw. Its only parameter is `recipe`, so the lab changes it while it plays. A bad recipe is an error here, never while drawing |
-| `BLOCKS`, `settingsOf(block)`, `newLayer(block, seed)`, `MOODS`, `LIMITS` | `web/effects/blocks/index.js`, `web/effects/lib/recipe.js` | what an editor needs: the blocks, and every setting of a layer as data (`web/effects/blocks/settings.js`) to draw a control from |
+| `checkRecipe(anything)` | `web/effects/recipes/recipe.js` | returns `{ recipe, problems }`: a clean, complete copy, or null and what is wrong (texts: `lab.problems`). Takes an object or its JSON text. Everything that comes from outside goes through it |
+| `fromRecipe(recipe)` | `web/effects/recipes/layers.js` | an ordinary effect, ready to draw. Its only parameter is `recipe`, so the lab changes it while it plays. A bad recipe is an error here, never while drawing |
+| `BLOCKS`, `settingsOf(block)`, `newLayer(block, seed)`, `MOODS`, `LIMITS` | `web/effects/blocks/index.js`, `web/effects/recipes/recipe.js` | what an editor needs: the blocks, and every setting of a layer as data (`web/effects/blocks/settings.js`) to draw a control from |
 | `RECIPES` | `web/effects/recipes/index.js` | the ready recipes. Texts: `web/locales/<language>/effects.js`, under the id |
 | `surprise(seed, name)` | `web/effects/recipes/surprise.js` | a random recipe in good taste, always the same one for the same seed |
 

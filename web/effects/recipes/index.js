@@ -1,9 +1,9 @@
 /* Effects made in the lab, ready to play and to learn from: plain data, as
- * anybody can make them on the page or by hand (docs/architecture.md, Recipe).
+ * anybody can make them on the page or by hand (docs/contracts/effects.md, Recipe).
  * What is left out has its usual value. Their texts are in
  * web/locales/<language>/effects.js, under the id.
  */
-/** Those that flash (docs/architecture.md, Effect): measured, not judged. */
+/** Those that flash (docs/contracts/effects.md, Effect): measured, not judged. */
 export const FLASHING = ['r-masquerade'];
 export const RECIPES = [
   // Curtains that smoulder until a surge runs round the tree and wakes them.

@@ -3,6 +3,13 @@
  * Only a `trusted` one may run by itself. One that came from elsewhere is not, until
  * its reader has pressed Run. */
 const NAME = 'magic-fairy-tree-code', MOST = 100;
+/** What the helpers were called while the program was being made. Whoever tried
+ * the editor then keeps a program that runs. */
+const FORMER = { geo: 'placesOf', lerp3: 'mix', dist3: 'distance', dot3: 'dot', h01: 'chanceOf' };
+const FORMER_PLACES = ['height', 'angle', 'x', 'y', 'z'];          // place[4] was z
+export const upToDate = text => text
+  .replace(/(?<![\w.])(geo|lerp3|dist3|dot3|h01)\b(?= *[(,}])/g, name => FORMER[name])
+  .replace(/\bplace\[([0-4])\]/g, (_, k) => `place.${FORMER_PLACES[k]}`);
 const isObject = v => typeof v === 'object' && v !== null && !Array.isArray(v);
 let kept = {};                           // for a browser that stores nothing: then it lasts until the page is closed
 /** Always as it is stored now: another tab may be writing, too. */
@@ -39,8 +46,8 @@ const signature = ({ name, text }) => JSON.stringify([name, text]);
 /** One as it is used here. `seen` is what it was when it was read or kept here the last time.
  * What was stored before `trusted` had that name called it `mine`. */
 function asKept({ key, name, text, own, mine, trusted = mine }) {
-  const one = { key, name: String(name || ''), text, trusted: trusted === true };
-  if (typeof own === 'string') one.own = own;
+  const one = { key, name: String(name || ''), text: upToDate(text), trusted: trusted === true };
+  if (typeof own === 'string') one.own = upToDate(own);
   return { ...one, seen: signature(one) };
 }
 const stored = () => (Array.isArray(load().works) ? load().works : []).filter(w => isObject(w) && typeof w.key === 'string' && typeof w.text === 'string')

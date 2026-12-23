@@ -14,37 +14,53 @@ const FRONT = TAU / 8;                 // where the page looks at the tree from
  * width      the tree's width at the bottom, for a height of 1
  */
 export default function markedTree({ leds, marks, clockwise = false, stacked = false, width = 0.46 }) {
-  const wires = leds.map((n, s) => wind(n, marks[s] || []));
-  const widest = Math.max(...wires.flatMap(w => [w.reach(w.first), w.reach(w.last)])), high = 2 * widest / width;
-  // Stacked: the one with the longest turns is at the bottom, and each takes as much height as it has turns.
-  const whole = wires.reduce((a, w) => a + w.last - w.first, 0), floor = new Map();
-  let at = 0;
-  for (const w of [...wires].sort((a, b) => b.reach((b.first + b.last) / 2) - a.reach((a.first + a.last) / 2))) { floor.set(w, at); at += (w.last - w.first) / whole; }
-  return { strings: wires.map((w, s) => {
-    const from = stacked ? floor.get(w) : 0, share = stacked ? (w.last - w.first) / whole : 1;
-    return { points: Array.from({ length: leds[s] }, (_, i) => {
-      const turn = w.turn(i), u = (turn - w.first) / (w.last - w.first || 1);
-      const angle = FRONT + TAU * turn * (clockwise ? -1 : 1), r = w.reach(turn), h = from + share * (w.climbs ? u : 1 - u);
-      return [r * Math.cos(angle), r * Math.sin(angle), h * high].map(v => +v.toFixed(3));
-    }) };
-  }) };
+  const wires = leds.map((n, k) => wind(n, marks[k] || []));
+  const widest = Math.max(...wires.flatMap(wire => [wire.radiusAt(wire.first), wire.radiusAt(wire.last)]));
+  const high = 2 * widest / width, parts = stacked ? oneAboveTheOther(wires) : wires.map(() => ({ from: 0, share: 1 }));
+  const placeOf = (wire, { from, share }, i) => {
+    const turn = wire.turnOf(i), way = (turn - wire.first) / (turnsOf(wire) || 1);
+    const angle = FRONT + TAU * turn * (clockwise ? -1 : 1), radius = wire.radiusAt(turn);
+    const height = from + share * (wire.climbs ? way : 1 - way);
+    return [radius * Math.cos(angle), radius * Math.sin(angle), height * high].map(v => +v.toFixed(3));
+  };
+  const pointsOf = (wire, k) => Array.from({ length: leds[k] }, (_, i) => placeOf(wire, parts[k], i));
+  return { strings: wires.map((wire, k) => ({ points: pointsOf(wire, k) })) };
 }
 
-/** One wire of n LEDs: the turn each LED is on (a mark is a whole number), and how far from the trunk that turn is. */
-function wind(n, marks) {
-  // Without two marks: as most people wind it.
-  if (marks.length < 2) { const step = Math.max(2, Math.round(n / (5 + n / 125))), from = marks[0] ?? 0; marks = []; for (let i = from % step; i < n; i += step) marks.push(i); }
-  if (marks.length < 2) marks = [0, Math.max(1, n - 1)];
-  const last = marks.length - 1, lengths = marks.slice(1).map((m, k) => m - marks[k]);
-  const turn = i => {
+const turnsOf = wire => wire.last - wire.first;
+/** Which part of the height each stacked wire has, { from, share }: the one with the
+ * longest turns is at the bottom, and each takes as much as it has turns. */
+function oneAboveTheOther(wires) {
+  const whole = wires.reduce((sum, wire) => sum + turnsOf(wire), 0), parts = new Map();
+  const middle = wire => wire.radiusAt((wire.first + wire.last) / 2);
+  let from = 0;
+  for (const wire of [...wires].sort((a, b) => middle(b) - middle(a))) {
+    parts.set(wire, { from, share: turnsOf(wire) / whole });
+    from += turnsOf(wire) / whole;
+  }
+  return wires.map(wire => parts.get(wire));
+}
+
+/** One wire of n LEDs: `turnOf` an LED (a mark is a whole number), the `first` and
+ * the `last` of them, how far from the trunk a turn is, and whether it `climbs`. */
+function wind(n, given) {
+  const marks = given.length < 2 ? usualMarks(n, given[0] ?? 0) : given;
+  const lengths = marks.slice(1).map((mark, k) => mark - marks[k]);
+  const turnOf = i => {
     let k = 0;
-    while (k < last - 1 && marks[k + 1] < i) k++;
+    while (k < lengths.length - 1 && marks[k + 1] < i) k++;
     return k + (i - marks[k]) / lengths[k];
   };
   // A tree gets evenly narrower: the straight line through the lengths of the turns.
-  const count = lengths.length, mean = lengths.reduce((a, l) => a + l, 0) / count, middle = (count - 1) / 2;
-  let up = 0, down = 0;
-  lengths.forEach((l, k) => { up += (k - middle) * (l - mean); down += (k - middle) ** 2; });
-  const slope = down ? up / down : 0, first = turn(0), end = turn(n - 1);
-  return { turn, first, last: end, climbs: slope <= 0, reach: t => clamp(mean + slope * (t - 0.5 - middle), 0.15 * mean, 3 * mean) / TAU };
+  const mean = lengths.reduce((sum, length) => sum + length, 0) / lengths.length, middle = (lengths.length - 1) / 2;
+  const together = lengths.reduce((sum, length, k) => sum + (k - middle) * (length - mean), 0);
+  const slope = lengths.length > 1 ? together / lengths.reduce((sum, _, k) => sum + (k - middle) ** 2, 0) : 0;
+  const radiusAt = turn => clamp(mean + slope * (turn - 0.5 - middle), 0.15 * mean, 3 * mean) / TAU;
+  return { turnOf, radiusAt, first: turnOf(0), last: turnOf(n - 1), climbs: slope <= 0 };
+}
+/** Without two marks: as most people wind it, through the one there is. */
+function usualMarks(n, mark) {
+  const step = Math.max(2, Math.round(n / (5 + n / 125))), marks = [];
+  for (let i = mark % step; i < n; i += step) marks.push(i);
+  return marks.length < 2 ? [0, Math.max(1, n - 1)] : marks;
 }

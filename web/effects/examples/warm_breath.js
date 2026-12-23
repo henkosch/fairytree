@@ -1,4 +1,4 @@
-import { bulbId, h01, lerp3, noise, paintBy, rise } from 'magic-fairy-tree';
+import { chanceOf, mix, noise, paintBy, rise } from 'magic-fairy-tree';
 
 export default {
   title: { en: 'Warm Breath', hu: 'Meleg lélegzet' },
@@ -9,9 +9,9 @@ export default {
   colors(time, settings) {
     // paintBy calls this for every LED: height 0 to 1, angle, the LED itself, its number.
     return paintBy(settings, (height, angle, place, number) => {
-      const own = settings.breath_s * (0.7 + 0.8 * h01(number + settings.seed));  // each bulb has a pace of its own
+      const own = settings.breath_s * (0.7 + 0.8 * chanceOf(number + settings.seed));  // each bulb has a pace of its own
       const level = rise(noise(settings.seed * 1000 + number, time / own), 0.3, 0.95);  // and spends much of its time in the dark
-      return lerp3(settings.rose, settings.amber, height).map(value => value * level);  // rose below, amber above
+      return mix(settings.rose, settings.amber, height).map(value => value * level);  // rose below, amber above
     });
   },
 };

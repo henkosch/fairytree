@@ -12,11 +12,11 @@ const FIR = { nordmann: ['#22492f', '#1a3a26', 1], slim: ['#385a22', '#2c4a1c', 
 export function sketch({ layout, high = 1.48, base = 0 }, kind) {
   const canvas = Object.assign(document.createElement('canvas'), { width: 2 * W, height: 2 * H }), g = canvas.getContext('2d');
   g.scale(2, 2);
-  const strings = standard(layout), all = strings.flat(), top = Math.max(...all.map(L => L[4])), wide = Math.max(1e-6, ...all.map(L => Math.hypot(L[2], L[3])));
+  const strings = standard(layout), all = strings.flat(), top = Math.max(...all.map(L => L.z)), wide = Math.max(1e-6, ...all.map(L => Math.hypot(L.x, L.y)));
   const k = METRE * Math.min(high / top, 0.88 / wide), floor = FOOT - METRE * base, foot = floor - 0.2 * METRE, peak = floor - 0.3 * METRE - k * top - 0.12 * METRE;
   if (base) { g.fillStyle = '#3a2717'; g.fillRect(W / 2 - 23, floor, 46, 3); g.fillRect(W / 2 - 2, floor, 4, FOOT - floor); g.fillRect(W / 2 - 12, FOOT - 1, 24, 2); }
   if (FIR[kind]) {
-    const [light, dark, reach] = FIR[kind], tiers = Math.max(5, Math.round((foot - peak) / 11)), radii = all.map(L => Math.hypot(L[2], L[3]) / Math.max(0.15, 1 - L[4] / top * 0.92)).sort((a, b) => a - b);
+    const [light, dark, reach] = FIR[kind], tiers = Math.max(5, Math.round((foot - peak) / 11)), radii = all.map(L => Math.hypot(L.x, L.y) / Math.max(0.15, 1 - L.z / top * 0.92)).sort((a, b) => a - b);
     const half = Math.max(8, 1.12 * reach * k * radii[Math.floor(0.9 * radii.length)]);
     g.fillStyle = '#231a14'; g.fillRect(W / 2 - 7, foot + 2, 14, floor - foot - 2);
     for (let tier = tiers; tier >= 1; tier--) {
@@ -27,7 +27,7 @@ export function sketch({ layout, high = 1.48, base = 0 }, kind) {
       g.fill();
     }
   }
-  const place = ([, , x, y, z]) => [W / 2 + k * (SIDE[0] * y + SIDE[1] * x), floor - 0.3 * METRE - k * z], behind = ([, , x, y]) => SIDE[0] * x - SIDE[1] * y < 0;
+  const place = ({ x, y, z }) => [W / 2 + k * (SIDE[0] * y + SIDE[1] * x), floor - 0.3 * METRE - k * z], behind = ({ x, y }) => SIDE[0] * x - SIDE[1] * y < 0;
   const size = all.length > 600 ? 0.9 : all.length > 150 ? 1.15 : 1.6;
   for (const back of [true, false]) strings.forEach((leds, s) => {
     g.fillStyle = TINTS[s % TINTS.length];

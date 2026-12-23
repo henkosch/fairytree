@@ -9,75 +9,101 @@ import path from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import { goLast } from '../common/priority.js';
 import { ffmpeg as program, reading } from '../scan/ffmpeg.js';
-import { send } from './http.js';
+import { Refused } from './http.js';
 import { log } from '../common/log.js';
 
-const LONGEST_S = 20, LONGEST_MS = 180000;      // of a video, and of one step of the work on it
+const LONGEST_S = 20;                    // of a clip: what comes after is left out
+const LONGEST_MS = 180000;               // for one step of the work on it
+const WIDTH = 360;                       // pixels
+const STILL_AT_S = 2;                    // the picture is from here
+const isName = id => /^[\w-]+$/.test(id);
 
 /** Runs ffmpeg until it is done, takes too long, or `signal` ends it. */
 function ffmpeg(args, signal) {
   return new Promise((resolve, reject) => {
-    const ff = spawn(program(), ['-v', 'error', '-nostdin', '-y', ...args], { signal, timeout: LONGEST_MS, killSignal: 'SIGKILL' });
-    if (ff.pid) goLast(ff.pid);
-    let err = '';
-    ff.stderr.on('data', d => { err = (err + d).slice(-500); });
-    ff.on('error', reject);
-    ff.on('close', code => code === 0 ? resolve() : reject(new Error(err.trim() || (code === null ? 'took too long' : 'ffmpeg ' + code))));
+    const options = { signal, timeout: LONGEST_MS, killSignal: 'SIGKILL' };
+    const child = spawn(program(), ['-v', 'error', '-nostdin', '-y', ...args], options);
+    if (child.pid) goLast(child.pid);
+    let said = '';
+    child.stderr.on('data', text => {
+      said = (said + text).slice(-500);
+    });
+    child.on('error', reject);
+    child.on('close', code => {
+      if (code === 0) resolve();
+      else reject(new Error(said.trim() || (code === null ? 'took too long' : 'ffmpeg ' + code)));
+    });
   });
 }
 
 /** The clips these shows have: { id: when it was made }, so a new one is not mistaken for the old. */
 export function clipsOf(ids, folder) {
-  const made = id => fs.statSync(path.join(folder, id + '.mp4'), { throwIfNoEntry: false })?.mtimeMs;
-  return Object.fromEntries(ids.map(id => [id, made(id)]).filter(([, at]) => at).map(([id, at]) => [id, Math.round(at)]));
+  const made = id => fs.statSync(path.join(folder, id + '.mp4'), { throwIfNoEntry: false })?.mtimeMs ?? 0;
+  return Object.fromEntries(ids.map(id => [id, Math.round(made(id))]).filter(([, at]) => at > 0));
 }
 
 /** What a file is by its first bytes, whatever it calls itself. ffmpeg is told,
  * so it never goes looking for one of the many kinds that lead somewhere else. */
 function kindOf(file) {
-  const first = Buffer.alloc(8), fd = fs.openSync(file, 'r');
-  try { fs.readSync(fd, first, 0, 8, 0); } finally { fs.closeSync(fd); }
+  const first = Buffer.alloc(8), opened = fs.openSync(file, 'r');
+  try {
+    fs.readSync(opened, first, 0, 8, 0);
+  } finally {
+    fs.closeSync(opened);
+  }
   if (first.readUInt32BE(0) === 0x1a45dfa3) return 'matroska';       // webm is a kind of it
   return first.toString('latin1', 4, 8) === 'ftyp' ? 'mp4' : null;
 }
 
 /** Takes a clip away: its show is gone, or looks different now. */
 export function dropClip(id, folder) {
-  if (!/^[\w-]+$/.test(id)) return;
+  if (!isName(id)) return;
   for (const ending of ['.mp4', '.jpg']) fs.rmSync(path.join(folder, id + ending), { force: true });
 }
 
-let busy = Promise.resolve();            // one video at a time: converting is heavy
-/** Takes a recorded video and puts ID.mp4 and ID.jpg into the folder. */
-export async function saveClip(req, res, id, folder) {
-  const work = fs.mkdtempSync(path.join(os.tmpdir(), 'tree-clip-'));
-  const raw = path.join(work, 'raw'), video = path.join(work, 'clip.mp4'), still = path.join(work, 'clip.jpg');
+let lastWork = Promise.resolve();        // one video at a time: converting is heavy
+/** Handles a request that brings a recorded video: puts ID.mp4 and ID.jpg into the folder. */
+export async function saveClip({ req, res }, id, folder) {
+  const work = fs.mkdtempSync(path.join(os.tmpdir(), 'tree-clip-')), raw = path.join(work, 'raw');
   // Nobody waits for it any more: the next one gets its turn.
   const gone = new AbortController();
-  res.on('close', () => { if (!res.writableEnded) gone.abort(); });
+  res.on('close', () => {
+    if (!res.writableEnded) gone.abort();
+  });
   try {
     await pipeline(req, fs.createWriteStream(raw));
     const kind = kindOf(raw);
-    if (!kind) return send(res, 415, { error: 'send a webm or mp4 video' });
-    // A small file can claim to last for days, so only its beginning is read.
-    const from = ['-f', kind, '-t', String(LONGEST_S), ...reading(raw)];
-    const mine = busy.then(async () => {
+    if (!kind) throw new Refused(415, 'send a webm or mp4 video');
+    const mine = lastWork.then(() => {
       gone.signal.throwIfAborted();
-      await ffmpeg([...from, '-vf', 'fps=30,scale=360:-2', '-t', String(LONGEST_S), '-c:v', 'libx264', '-preset', 'slow', '-crf', '24',
-        '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-an', video], gone.signal);
-      await ffmpeg([...from, '-ss', '2', '-frames:v', '1', '-vf', 'scale=360:-2', '-q:v', '4', still], gone.signal);
+      return convert(raw, kind, work, gone.signal);
     });
-    busy = mine.catch(() => {});
-    await mine;
+    lastWork = mine.catch(() => {});
+    const { video, still } = await mine;
     // Only a whole clip takes the place of the one before.
     fs.mkdirSync(folder, { recursive: true });
     fs.copyFileSync(video, path.join(folder, id + '.mp4'));
     fs.copyFileSync(still, path.join(folder, id + '.jpg'));
     log('clip', id, Math.round(fs.statSync(video).size / 1024) + ' kB');
-    send(res, 200, { ok: true });
+    return { ok: true };
   } catch (e) {
+    if (e instanceof Refused) throw e;
     log('clip failed:', id, e.message);
-    if (res.destroyed) return;
-    if (e.code === 'ENOENT' && e.syscall?.startsWith('spawn')) send(res, 501, { error: 'no ffmpeg' }); else send(res, 500, { error: 'could not convert' });
-  } finally { fs.rmSync(work, { recursive: true, force: true }); }
+    const missing = e.code === 'ENOENT' && e.syscall?.startsWith('spawn');
+    throw missing ? new Refused(501, 'no ffmpeg') : new Refused(500, 'could not convert');
+  } finally {
+    fs.rmSync(work, { recursive: true, force: true });
+  }
+}
+/** Makes the clip and its still picture in the folder `work`: { video, still }. */
+async function convert(raw, kind, work, signal) {
+  const video = path.join(work, 'clip.mp4'), still = path.join(work, 'clip.jpg'), size = `scale=${WIDTH}:-2`;
+  // A small file can claim to last for days, so only its beginning is read.
+  const from = ['-f', kind, '-t', String(LONGEST_S), ...reading(raw)];
+  await ffmpeg([
+    ...from, '-vf', `fps=30,${size}`, '-t', String(LONGEST_S), '-an',
+    '-c:v', 'libx264', '-preset', 'slow', '-crf', '24', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', video,
+  ], signal);
+  await ffmpeg([...from, '-ss', String(STILL_AT_S), '-frames:v', '1', '-vf', size, '-q:v', '4', still], signal);
+  return { video, still };
 }

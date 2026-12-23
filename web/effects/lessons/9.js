@@ -1,4 +1,4 @@
-import { Random, addTo, dist3, onSurface, paintBy } from 'magic-fairy-tree';
+import { Random, addTo, distance, onSurface, paintBy } from 'magic-fairy-tree';
 
 export default {
   title: { en: 'My Waves', hu: 'A hullámaim' },
@@ -14,7 +14,7 @@ export default {
     return paintBy(settings, (height, angle, place) => {
       const colour = [...settings.night];
       for (const wave of waves) {
-        const away = Math.abs(dist3(place, wave.start) - settings.speed_leds * wave.age);
+        const away = Math.abs(distance(place, wave.start) - settings.speed_leds * wave.age);
         if (away < 3) addTo(colour, settings.foam, 1 - away / 3);
       }
       return colour;

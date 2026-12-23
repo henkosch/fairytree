@@ -56,14 +56,21 @@ export const cleanName = v => (typeof v !== 'string' ? '' : v.slice(0, 10 * LIMI
  * ...values }: its text is `problems.<problem>` in web/locales/<language>/lab.js;
  * the layers count from 1. */
 export function checkRecipe(input) {
-  const problems = [], bad = (problem, more = {}) => { if (problems.length < LIMITS.problems) problems.push({ problem, ...more }); };
+  const problems = [];
+  const bad = (problem, more = {}) => {
+    if (problems.length < LIMITS.problems) problems.push({ problem, ...more });
+  };
   const recipe = readRecipe(input, bad);
   return { recipe: problems.length ? null : recipe, problems };
 }
 function readRecipe(input, bad) {
   if (typeof input === 'string') {
     if (input.length > LIMITS.text) return bad('too_long', { max: LIMITS.text });
-    try { input = JSON.parse(input); } catch { return bad('not_json'); }
+    try {
+      input = JSON.parse(input);
+    } catch {
+      return bad('not_json');
+    }
   }
   if (!isObject(input)) return bad('not_recipe');
   const { id, name, mood, layers } = input;

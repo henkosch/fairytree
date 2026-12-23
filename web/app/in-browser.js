@@ -2,6 +2,7 @@
  * browser, and the only tree is the one on the screen. It is the online demo.
  */
 import { asShow, nextOf, openBook } from '../shared/book.js';
+import { renamed } from '../effects/former-names.js';
 import { FIRST as FIRST_ID, find, setOwn, settingsOf, shows } from '../shared/catalogue.js';
 import { flashes } from '../shared/flashing.js';
 import { same, tidy } from '../shared/settings.js';
@@ -23,6 +24,9 @@ export function inBrowser() {
   } });
   // A visit always starts with something to see.
   if (!find(kept.get('show').id)) kept.set({ show: find(kept.get('last').id) ? kept.get('last') : FIRST });
+  // Kept by an older version, perhaps with settings that have other names now.
+  const { id: wasOn, params: wasTuned } = kept.get('show');
+  kept.set({ show: { id: wasOn, params: renamed(wasTuned, find(wasOn).effect.defaults) } });
   let stopped = null;                    // taken off because it flashes, until something else is chosen
   let tell = () => {}, since = Date.now(), timer = 0, next = 0;
   const recent = [];

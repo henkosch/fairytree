@@ -4,6 +4,7 @@
  */
 import { now } from '../common/clock.js';
 import { FIRST } from '../web/shared/catalogue.js';
+import { renamed } from '../web/effects/former-names.js';
 import { log } from '../common/log.js';
 
 export { FIRST };
@@ -15,6 +16,13 @@ const TOGETHER_S = 0.02;         // two starts this close are the same: after a 
 export function openShow(store, find, { codeOf = () => undefined, wall = Date.now } = {}) {
   const kept = store.read('show'), known = id => !!find(id);
   let { id, params = {}, since, last = null } = kept && (kept.id === null || known(kept.id)) ? kept : { id: FIRST, since: new Date(wall()).toISOString() };
+  // Kept by an older version, perhaps with settings that have other names now.
+  const present = show => {
+    const defaults = show?.params && find(show.id)?.effect?.defaults;
+    return defaults ? { ...show, params: renamed(show.params, defaults) } : show;
+  };
+  params = present({ id, params }).params;
+  last = present(last);
   // The computer's clock is used only here, once. From then on all players count
   // from this moment on the clock that never jumps.
   let start = now() - Math.max(0, (wall() - Date.parse(since)) / 1000 || 0);

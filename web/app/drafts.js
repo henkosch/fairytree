@@ -2,7 +2,7 @@
  * browser keeps them, so none is lost when something else is played, a link is
  * opened, or the page is closed.
  */
-import { checkRecipe, compactRecipe } from '../effects/lib/recipe.js';
+import { checkRecipe, compactRecipe } from '../effects/recipes/recipe.js';
 import { find, shows } from '../shared/catalogue.js';
 import { NEW } from '../shared/recipes.js';
 import { freeName } from './names.js';

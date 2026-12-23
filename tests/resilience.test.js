@@ -198,11 +198,11 @@ test('a player that dies or hangs is started again', async () => {
 });
 
 test('an effect somebody wrote that ends in an endless loop, or makes mistakes, is told about', async () => {
-  const code = { id: 'own-late', file: 'late.js', folder: os.tmpdir(), version: 'v1', files: { 'late.js': `import { geo } from 'magic-fairy-tree';
+  const code = { id: 'own-late', file: 'late.js', folder: os.tmpdir(), version: 'v1', files: { 'late.js': `import { placesOf } from 'magic-fairy-tree';
 export default { colors(t, p) {
-  if (t > 5 && t < 500) return geo(p).map(L => L.nothing.x);
+  if (t > 5 && t < 500) return placesOf(p).map(L => L.nothing.x);
   while (t > 900) t += 0;
-  return geo(p).map(() => [90, 0, 0]);
+  return placesOf(p).map(() => [90, 0, 0]);
 } };` } }, stuck = [], mistakes = [], play = seconds => ({ id: 'own-late', effect: 'own-late', params: {}, start: now() - seconds, code });
   const late = await keep([{ driver: 'simulated', leds: 5 }], { show: { id: 'candles', params: {}, start: now() }, pace: { ...QUICK, hung: 2 }, stuck: c => { stuck.push(c.id); late.setShow({ id: 'space', params: {}, start: now() }); }, mistake: m => mistakes.push(m) });
   try {
@@ -218,11 +218,11 @@ export default { colors(t, p) {
 });
 
 test('a player that hangs now and then, and plays well in between, keeps its effect', async () => {
-  const code = { id: 'own-odd', file: 'odd.js', folder: os.tmpdir(), version: 'v2', files: { 'odd.js': `import { geo } from 'magic-fairy-tree';
+  const code = { id: 'own-odd', file: 'odd.js', folder: os.tmpdir(), version: 'v2', files: { 'odd.js': `import { placesOf } from 'magic-fairy-tree';
 const began = performance.now();
 export default { colors(t, p) {
   while (performance.now() - began > 5000);
-  return geo(p).map(() => [90, 0, 0]);
+  return placesOf(p).map(() => [90, 0, 0]);
 } };` } }, stuck = [], players = new Set();
   const odd = await keep([{ driver: 'simulated', leds: 5 }], { show: { id: 'own-odd', effect: 'own-odd', params: {}, start: now(), code }, pace: { ...QUICK, hung: 2, forgive: 2 }, stuck: c => stuck.push(c.id) });
   try {

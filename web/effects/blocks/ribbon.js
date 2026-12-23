@@ -1,8 +1,6 @@
-import { TAU, mod } from '../lib/math.js';
-import { noise } from '../lib/random.js';
-import { ZTOP } from '../lib/tree.js';
+import { TAU, ZTOP, mod, noise, soft, uneven } from '../helpers.js';
+import { breath, turnOf } from './tools.js';
 import { colors, direction, number, speed } from './settings.js';
-import { breath, soft, turnOf, uneven } from './tools.js';
 
 // Ribbons wound round the tree. They turn slowly, wind a little tighter and
 // looser, and a sheen runs along the silk.
@@ -17,7 +15,7 @@ export default {
     // them a second. Not narrower than about a bulb, or they would come and go between them.
     const w = Math.max(soft(0.36 * s.width, 0.27 * n * s.speed), 0.55 * n * s.turns / ZTOP), end = Math.exp(-0.5 * (1.5 / w) ** 2);
     on.leds.forEach((L, i) => {
-      const h = L[4] / ZTOP, at = n * (turns * h - L[1] / TAU - moved), near = Math.round(at);
+      const h = L.z / ZTOP, at = n * (turns * h - L.angle / TAU - moved), near = Math.round(at);
       for (let k = near - 1; k <= near + 1; k++) {
         const own = mod(k, n), body = Math.exp(-0.5 * ((at - k) / w) ** 2) - end;
         if (body <= 0) continue;

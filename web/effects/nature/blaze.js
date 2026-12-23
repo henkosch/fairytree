@@ -1,65 +1,82 @@
-import { TAU, ramp, dist3 } from '../lib/math.js';
-import { Random, h01, noise, fbm3 } from '../lib/random.js';
-import { ZTOP, geo, onSurface, REACH } from '../lib/tree.js';
-import { glow, settle } from '../lib/light.js';
-import { happenings } from '../lib/time.js';
+/* Flames lick up through the tree and throw sparks above themselves. */
+import {
+  Random, REACH, TAU, ZTOP, bell, chanceOf, cycle, decay, distance, fbm3, glow, happenings, noise, onSurface, placesOf,
+  ramp, settle, turned,
+} from '../helpers.js';
 
-// Flames rising through the whole tree: a turbulent fire that licks up,
-// reaches higher in gusts and throws sparks above itself.
-const BLAZE = { rise: 1.4, height: 0.6, swirl: 0.25, sparks: 6, spark: [255, 130, 20], seed: 21 };
-const FIRE = [[0, [0, 0, 0]], [0.22, [80, 0, 0]], [0.42, [255, 15, 0]], [0.62, [255, 70, 0]], [0.82, [255, 150, 15]], [1, [255, 220, 120]]];
-function blaze(t, p) {
-  const G = geo(p), reach = p.height * ZTOP * (0.75 + 0.5 * noise(p.seed, 0.25 * t));
-  const out = G.map(([, , x, y, z]) => {
-    const turn = p.swirl * t + 0.04 * z, c = Math.cos(turn), s = Math.sin(turn);
-    const n = fbm3(p.seed, 0.3 * (c * x - s * y), 0.3 * (s * x + c * y), 0.16 * z - 0.5 * p.rise * t);
-    const inner = 0.15 * (1 - Math.hypot(x, y) / REACH);
-    return ramp(FIRE, (1 - z / reach) * 0.9 + (n - 0.5) * 1.3 + inner);
+const BLAZE = {
+  rise: 1.4,                          // how fast the flames climb
+  height: 0.6,                        // how high they reach, as a share of the tree
+  swirl: 0.25,                        // how fast they turn round the trunk
+  sparks: 6,
+  spark: [255, 130, 20],
+  seed: 21,
+};
+const GUSTY = { ...BLAZE, height: 0.3, every_s: 6, speed_leds: 6, gust_seed: 167 };
+export default [
+  { id: 'blaze', mood: 'calm', defaults: BLAZE, colors: blaze },
+  { id: 'blaze_gusty', mood: 'party', defaults: GUSTY, colors: gusty },
+];
+
+/** From the dark over red and orange to the pale heart of the fire. */
+const FIRE = [
+  [0, [0, 0, 0]], [0.22, [80, 0, 0]], [0.42, [255, 15, 0]],
+  [0.62, [255, 70, 0]], [0.82, [255, 150, 15]], [1, [255, 220, 120]],
+];
+
+/** A calm fire through the whole tree. */
+function blaze(time, settings) {
+  const reach = settings.height * ZTOP * (0.75 + 0.5 * noise(settings.seed, 0.25 * time));
+  const picture = placesOf(settings).map(place => {
+    const swirls = turbulence(place, time, settings);
+    return ramp(FIRE, heat(place, swirls, reach));
   });
-  for (let b = 0; b < p.sparks; b++) {
-    const period = 1.4 + 0.3 * b, shift = h01(p.seed * 3 + b) * period, k = Math.floor((t + shift) / period);
-    const r = Random(p.seed * 71 + b * 1000 + k), age = (t + shift) / period - k;
-    const z = reach * r.uniform(0.7, 1) + 9 * age, a = r.uniform(0, TAU) + 1.5 * age * r.uniform(-1, 1);
-    glow(out, G, onSurface(a, Math.min(z, ZTOP), -0.3), 0.6, p.spark, 1.3 * (1 - age) ** 1.5);
-  }
-  return settle(out);
+  paintSparks(picture, reach, time, settings);
+  return settle(picture);
 }
 
-// Flames that crouch low and then leap: gusts come in from a point now
-// and then, and as each passes the fire flares up the tree behind it.
-const BLAZE_GUSTY = { ...BLAZE, height: 0.3, every_s: 6, speed_leds: 6, gust_seed: 167 };
-function blazeGusty(t, p) {
-  const G = geo(p), reach = p.height * ZTOP * (0.85 + 0.3 * noise(p.seed, 0.25 * t));
-  const gusts = happenings(t, p.every_s, p.gust_seed, 6);
-  const out = G.map(([, , x, y, z]) => {
-    const turn = p.swirl * t + 0.04 * z, c = Math.cos(turn), s = Math.sin(turn);
-    const n = fbm3(p.seed, 0.3 * (c * x - s * y), 0.3 * (s * x + c * y), 0.16 * z - 0.5 * p.rise * t);
-    let boost = 0;
-    for (const g of gusts) {
-      const e = dist3([0, 0, x, y, z], g.P) - p.speed_leds * (t - g.at);
-      if (e < 0) boost += g.size * 0.9 * Math.exp(e / (1.3 * p.speed_leds));
-      boost += g.size * 0.35 * Math.exp(-0.5 * (e / 1.2) ** 2);
-    }
-    const inner = 0.15 * (1 - Math.hypot(x, y) / REACH);
-    return ramp(FIRE, (1 - z / reach) * 0.9 + (n - 0.5) * 1.3 + inner + boost * (0.6 + 0.8 * n));
+const GUST_LASTS_S = 6;
+/** Flames that crouch low and then leap: now and then a gust comes in from a
+ * point, and as it passes the fire flares up the tree behind it. */
+function gusty(time, settings) {
+  const reach = settings.height * ZTOP * (0.85 + 0.3 * noise(settings.seed, 0.25 * time));
+  const gusts = happenings(time, settings.every_s, settings.gust_seed, GUST_LASTS_S);
+  const picture = placesOf(settings).map(place => {
+    const swirls = turbulence(place, time, settings);
+    return ramp(FIRE, heat(place, swirls, reach) + fanned(place, gusts, time, settings) * (0.6 + 0.8 * swirls));
   });
-  for (let b = 0; b < p.sparks; b++) {
-    const period = 1.4 + 0.3 * b, shift = h01(p.seed * 3 + b) * period, k = Math.floor((t + shift) / period);
-    const r = Random(p.seed * 71 + b * 1000 + k), age = (t + shift) / period - k;
-    const z = reach * r.uniform(0.7, 1) + 9 * age, a = r.uniform(0, TAU) + 1.5 * age * r.uniform(-1, 1);
-    glow(out, G, onSurface(a, Math.min(z, ZTOP), -0.3), 0.6, p.spark, 1.3 * (1 - age) ** 1.5);
-  }
-  return settle(out);
+  paintSparks(picture, reach, time, settings);
+  return settle(picture);
 }
 
-export default [{
-  id: 'blaze',
-  mood: 'calm',
-  defaults: BLAZE,
-  colors: blaze,
-}, {
-  id: 'blaze_gusty',
-  mood: 'party',
-  defaults: BLAZE_GUSTY,
-  colors: blazeGusty,
-}];
+/** The restless part of a fire, 0 to 1: noise that climbs, and turns round the trunk while it does. */
+function turbulence(place, time, { seed, rise, swirl }) {
+  const { x, y, z } = turned(place, swirl * time + 0.04 * place.z);
+  return fbm3(seed, 0.3 * x, 0.3 * y, 0.16 * z - 0.5 * rise * time);
+}
+/** Hot below and dark at `reach`, a little hotter inside the tree. */
+function heat({ x, y, z }, swirls, reach) {
+  const inner = 0.15 * (1 - Math.hypot(x, y) / REACH);
+  return (1 - z / reach) * 0.9 + (swirls - 0.5) * 1.3 + inner;
+}
+/** How much hotter the gusts make the fire at a place: most right behind their front. */
+function fanned(place, gusts, time, { speed_leds: speed }) {
+  let hotter = 0;
+  for (const { at, point, size } of gusts) {
+    const behind = speed * (time - at) - distance(place, point);       // below 0: it is not here yet
+    hotter += size * 0.9 * decay(behind, 1.3 * speed) + size * 0.35 * bell(behind, 1.2);
+  }
+  return hotter;
+}
+
+/** Sparks fly up from the tips of the flames and go out, each in its own rhythm. */
+function paintSparks(picture, reach, time, settings) {
+  const places = placesOf(settings);
+  for (let spark = 0; spark < settings.sparks; spark++) {
+    const lasts = 1.4 + 0.3 * spark, { round, share } = cycle(time, lasts, chanceOf(settings.seed * 3 + spark) * lasts);
+    const chance = Random(settings.seed * 71 + spark * 1000 + round);
+    const z = reach * chance.uniform(0.7, 1) + 9 * share;
+    const angle = chance.uniform(0, TAU) + 1.5 * share * chance.uniform(-1, 1);
+    glow(picture, places, onSurface(angle, Math.min(z, ZTOP), -0.3), 0.6, settings.spark, 1.3 * (1 - share) ** 1.5);
+  }
+}

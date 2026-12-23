@@ -1,7 +1,5 @@
-import { smooth, dist2 } from '../lib/math.js';
-import { Random, h01 } from '../lib/random.js';
-import { geo, onNewTree } from '../lib/tree.js';
-import { settle } from '../lib/light.js';
+import { Random, chanceOf, onNewTree, placesOf, settle, smooth } from '../helpers.js';
+import { squareDistance } from '../lib/math.js';
 
 // Frost creeps over the tree from a few seeds, sparkling as it freezes,
 // then shatters in a wave and glitters away.
@@ -16,18 +14,18 @@ function frostPlan(G, p, cycle) {
   const seeds = Array.from({ length: p.seeds }, () => r.randrange(G.length));
   // Each LED freezes when the nearest seed's frost arrives; the uneven
   // pace gives the front its ragged, feathery edge.
-  let at = G.map((L, i) => Math.min(...seeds.map(s => Math.sqrt(dist2(L, G[s])))) * (1 + 0.6 * h01(cycle * 7919 + i)));
+  let at = G.map((L, i) => Math.min(...seeds.map(s => Math.sqrt(squareDistance(L, G[s])))) * (1 + 0.6 * chanceOf(cycle * 7919 + i)));
   const last = Math.max(...at) || 1;
   at = at.map(v => v / last * p.grow_s);
   const origin = G[r.randrange(G.length)];
-  const shatter = G.map(L => p.grow_s + p.hold_s + Math.sqrt(dist2(L, origin)) / 18);
+  const shatter = G.map(L => p.grow_s + p.hold_s + Math.sqrt(squareDistance(L, origin)) / 18);
   plan = { at, shatter };
   if (frostCache.size > 100) frostCache.clear();
   frostCache.set(key, plan);
   return plan;
 }
 function frost(t, p) {
-  const G = geo(p), cycle = Math.floor(t / p.cycle_s), local = t - cycle * p.cycle_s;
+  const G = placesOf(p), cycle = Math.floor(t / p.cycle_s), local = t - cycle * p.cycle_s;
   const { at, shatter } = frostPlan(G, p, cycle), slot = Math.floor(t * 10);
   return settle(G.map((_, i) => {
     const px = p.night.slice();
@@ -40,10 +38,10 @@ function frost(t, p) {
     if (broken < 0) {
       add(p.front, Math.exp(-age / 0.35));                      // the freezing front
       add(p.ice, 0.32 * smooth(Math.min(1, age)));
-      if (h01(slot * 977 + i + cycle * 31) > 0.97) add(p.front, 0.9);
+      if (chanceOf(slot * 977 + i + cycle * 31) > 0.97) add(p.front, 0.9);
     } else if (broken < 1.6) {
       add([255, 255, 255], 1.4 * Math.exp(-broken / 0.12));    // it cracks
-      if (h01(slot * 613 + i + cycle * 17) > 0.8) add(p.front, 0.8 * (1 - broken / 1.6));
+      if (chanceOf(slot * 613 + i + cycle * 17) > 0.8) add(p.front, 0.8 * (1 - broken / 1.6));
     }
     return px;
   }));

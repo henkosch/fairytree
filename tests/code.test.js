@@ -13,7 +13,7 @@ import { SOLUTIONS, TASKS } from '../web/app/panels/code/tasks.js';
 import { LARGEST, packCode, unpackCode } from '../web/app/panels/code/links.js';
 import { explain, isUnknown, misfit, missingHelper } from '../web/app/panels/code/problems.js';
 import { countingLoops, fileOf, foreignImport, imported, importing, importsEnd, patched, settingsInto, standingAlone, titleIn, titleInto, unsteady } from '../web/app/panels/code/source.js';
-import { dropWork, endedBadly, fileName, isHomeless, keepWork, starting, wentWell, works } from '../web/app/panels/code/works.js';
+import { dropWork, endedBadly, fileName, isHomeless, keepWork, starting, upToDate, wentWell, works } from '../web/app/panels/code/works.js';
 import { check } from '../web/app/panels/code/checks.js';
 import { checkFrame } from '../web/shared/frame-check.js';
 import { codeIn } from '../web/shared/settings.js';
@@ -96,15 +96,15 @@ test('each step explains every word that is new in it, in both languages, and us
 test('a task is solved by what the tree shows, whichever way that came about', { timeout: 60000 }, async () => {
   const LAST = '    return settle(picture);', another = line => [[LAST, `${line}\n${LAST}`]], instead = from => (...all) => all.map(to => [[from, to]]);
   const one = instead('[255, 90, 8]'), two = instead('[255 * (1 - height), 0, 200 * height]'), three = instead('time / 3'), four = instead('** 3');
-  const light = (point, size = 1.6, colour = '[120, 20, 160]') => another(`    glow(picture, geo(settings), ${point}, ${size}, ${colour}, 1);`), dark = instead('[0, 2, 20]'), sized = instead('point, 2'), moving = (a, h, ...rest) => light(`onSurface(${a}, 3 + 20 * noise(1, ${h}))`, ...rest);
+  const light = (point, size = 1.6, colour = '[120, 20, 160]') => another(`    glow(picture, placesOf(settings), ${point}, ${size}, ${colour}, 1);`), dark = instead('[0, 2, 20]'), sized = instead('point, 2'), moving = (a, h, ...rest) => light(`onSurface(${a}, 3 + 20 * noise(1, ${h}))`, ...rest);
   const setting = (name = 'tail') => ['size_leds: 1.6 }', `size_leds: 1.6, ${name}: [120, 20, 160] }`], late = colour => moving('settings.speed * (time - 1)', '(time - 1) / 4', 1.6, colour);
   /** Other ways to try, each a list of what becomes what: the right ones, and the wrong ones by what is said about them. */
   const ways = {
     1: { right: one('[255, 0, 255]', '[90, 10, 200]', '[238, 130, 238]', 'rgb(130, 0, 200)'), now_purple: one('[0, 50, 255]'), now_pink: one('[255, 0, 150]', '[255, 105, 180]', '[255, 192, 203]'), nothing: one('[0, 255, 0]', '[255, 0, 0]', '[200, 200, 255]') },
-    2: { right: two('lerp3([0, 0, 255], [255, 0, 0], height)', '[200 * height, 0, 255 - 255 * height]'), swap: [[['200 * height]', '100 * height]']]], blue_above: two('[255 * height, 0, 200 * 1 - height]'), nothing: two('[255 * height, 200 * (1 - height), 0]', '[255 * height, 0, 0]', '[200, 0, 200]') },
+    2: { right: two('mix([0, 0, 255], [255, 0, 0], height)', '[200 * height, 0, 255 - 255 * height]'), swap: [[['200 * height]', '100 * height]']]], blue_above: two('[255 * height, 0, 200 * 1 - height]'), nothing: two('[255 * height, 200 * (1 - height), 0]', '[255 * height, 0, 0]', '[200, 0, 200]') },
     3: { right: three('time * 0.1667', 'time / 3 / 2', 'time / 5.8'), larger_number: three('time * 2'), twice_three: three('time / 4', 'time / 5', 'time / 7', 'time / 8') },
     4: { right: four('** 5', '** 9'), larger_power: four('** 2'), more_power: four('** 3.5'), none_left: four('* 0'), nothing: [[['0.3 + 0.5', '0.4 + 0.5']]] },
-    5: { right: [light('onSurface(-2, 9)', 1.5, '[0, 200, 60]'), light('onSurface(4.14, 14)', 3)], other_side: [light('onSurface(1.6, 9)', 2), light('onSurface(2.4, 14)', 2)], one_light: sized('point, 4', 'point, 5'), keep_first: [[['onSurface(1, 14)', 'onSurface(4.14, 14)']]], nothing: [...dark('[0, 80, 255]', '[255, 255, 255]'), [[LAST, `${LAST}\n    glow(picture, geo(settings), onSurface(4.14, 14), 2, [255, 150, 30], 1);`]]] },
+    5: { right: [light('onSurface(-2, 9)', 1.5, '[0, 200, 60]'), light('onSurface(4.14, 14)', 3)], other_side: [light('onSurface(1.6, 9)', 2), light('onSurface(2.4, 14)', 2)], one_light: sized('point, 4', 'point, 5'), keep_first: [[['onSurface(1, 14)', 'onSurface(4.14, 14)']]], nothing: [...dark('[0, 80, 255]', '[255, 255, 255]'), [[LAST, `${LAST}\n    glow(picture, placesOf(settings), onSurface(4.14, 14), 2, [255, 150, 30], 1);`]]] },
     6: { right: [moving('0.9 * time - 0.9', 'time / 4 - 0.25', 1.4, '[255, 150, 30]')], behind: [moving('0.9 * (time + 1)', '(time + 1) / 4')], height_too: [moving('0.9 * (time - 1)', 'time / 4'), moving('0.9 * time - 1', 'time - 1 / 4')], direction_too: [moving('0.9 * time', '(time - 1) / 4')], keep_first: [[['onSurface(0.9 * time, 3 + 20 * noise(1, time / 4))', 'onSurface(0.9 * (time - 1), 3 + 20 * noise(1, (time - 1) / 4))']]], nothing: [[['1.6', '4']], ...dark('[120, 20, 160]'), [['settle(picture)', 'blank(settings, [255, 150, 30])']]] },
     7: { right: [[setting('comet'), ...late('settings.comet')]], paint_it: [[setting()], [setting(), ...late('settings.lamp')]], to_defaults: [late('[120, 20, 160]')], behind: [[setting(), ...moving('settings.speed * (time + 1)', '(time + 1) / 4', 1.6, 'settings.tail')]], nothing: [[setting(), ['settings.night', 'settings.tail']], light('onSurface(2, 10)', 2, '[0, 200, 0]')] },
     8: { right: [[['onSurface(1, 5)', 'onSurface(4, 26)']]], to_the_top: [[['onSurface(1, 5)', 'onSurface(1, 14)']]], nothing: [[['onSurface(1, 5)', 'onSurface(3, 5)']]] },
@@ -148,7 +148,7 @@ test('the editor knows what stands where, whatever it is called', () => {
   assert.deepEqual([at('glow(out'), at('a_s, 2'), at('**'), at('sin('), at('export'), at('colors'), at("'magic", 3)], ['helper glow', 'setting a_s', 'word **', 'math sin', 'word export default', 'word colors', null]);
   assert.deepEqual([callAt(text, top, text.indexOf('2 **')), callAt(text, top, text.indexOf('[h'))], [{ name: 'glow', k: 3 }, null]);
   for (const [half, k] of [['glow(', 0], ['glow(picture, ', 1], ['x = { a: glow(b, [1, 2, 3], ', 2]]) assert.deepEqual(callAt(half, parse(half), half.length), { name: 'glow', k }, half);
-  const taken = 'geo(p).map(([h, a], i) => bulbId(p, i))'; assert.equal(meaningAt(taken, parse(taken), taken.length - 3).name, 'index');
+  const taken = 'placesOf(p).map(([h, a], i) => bulbId(p, i))'; assert.equal(meaningAt(taken, parse(taken), taken.length - 3).name, 'index');
   assert.equal(callAt('glow(a, b) + 1', parse('glow(a, b) + 1'), 14), null);
   assert.deepEqual([defaultsIn(text), argumentNames(text)], [{ a_s: '1', sky: '[1, 2, 3]' }, { time: 't', settings: 'p' }]);
   assert.deepEqual(coloursIn('[1, 2, 3], [1, 2], [300, 0, 0], [a, 0, 0], [0.5, 0, 0]', parse('[1, 2, 3], [1, 2], [300, 0, 0], [a, 0, 0], [0.5, 0, 0]')), [{ from: 0, to: 9, colour: [1, 2, 3] }]);
@@ -156,19 +156,19 @@ test('the editor knows what stands where, whatever it is called', () => {
 });
 
 test('an argument that cannot be right is named in the words of the list', () => {
-  const code = line => `import { blank, geo, glow, noise, onSurface, paintBy, settle } from 'magic-fairy-tree'; export default { defaults: { big: 2 }, colors(t, p) {\n const picture = blank(p, [0, 2, 20]);\n const point = onSurface(1, 14);\n ${line}\n return settle(picture);\n} };`;
+  const code = line => `import { blank, placesOf, glow, noise, onSurface, paintBy, settle } from 'magic-fairy-tree'; export default { defaults: { big: 2 }, colors(t, p) {\n const picture = blank(p, [0, 2, 20]);\n const point = onSurface(1, 14);\n ${line}\n return settle(picture);\n} };`;
   const said = line => misfits(code(line)).map(m => `${m.name} ${m.k + 1} ${m.need} ${m.line}`).join();
   const wrong = {
-    'glow(picture, point, 2, [255, 150, 30], 1);': 'glow 2 places 4', 'glow(picture, geo, point, 2, [1, 2, 3]);': 'glow 2 places 4', 'glow(geo(p), picture, 14, 2, [1, 2, 3]);': 'glow 1 picture 4', 'glow(picture, geo(p), 14, p.big, [1, 2, 3]);': 'glow 3 point 4',
-    'glow(picture, geo(p), point, 2);': 'glow 5 colour 4', 'blank([0, 2, 20]);': 'blank 1 settings 4', 'blank(p, 3);': 'blank 2 colour 4', 'noise(t);': 'noise 2 number 4', 'paintBy(p, [255, 90, 8]);': 'paintBy 2 function 4',
+    'glow(picture, point, 2, [255, 150, 30], 1);': 'glow 2 places 4', 'glow(picture, placesOf, point, 2, [1, 2, 3]);': 'glow 2 places 4', 'glow(placesOf(p), picture, 14, 2, [1, 2, 3]);': 'glow 1 picture 4', 'glow(picture, placesOf(p), 14, p.big, [1, 2, 3]);': 'glow 3 point 4',
+    'glow(picture, placesOf(p), point, 2);': 'glow 5 colour 4', 'blank([0, 2, 20]);': 'blank 1 settings 4', 'blank(p, 3);': 'blank 2 colour 4', 'noise(t);': 'noise 2 number 4', 'paintBy(p, [255, 90, 8]);': 'paintBy 2 function 4',
     'paintBy(p, () => 255);': 'paintBy 2 answer 4', 'paintBy(p, () => { [1, 2, 3]; });': 'paintBy 2 return 4',
-    'glow(picture, geo(p), point, p.big, [1, 2, 3]);': '', 'paintBy(p, height => { if (height) return [1, 2, 3]; });': '', 'blank(...given);': '', 'blank(3': '',
+    'glow(picture, placesOf(p), point, p.big, [1, 2, 3]);': '', 'paintBy(p, height => { if (height) return [1, 2, 3]; });': '', 'blank(...given);': '', 'blank(3': '',
   };
   for (const [line, answer] of Object.entries(wrong)) assert.equal(said(line), answer, line);
   const t = (key, values) => Object.entries(values).reduce((text, [name, v]) => text.replaceAll(`{${name}}`, v), key.split('.').slice(1).reduce((o, k) => o[k], en)), text = code('glow(picture, 5, point, 2, [1, 2, 3]);');
-  assert.deepEqual(misfit(misfits(text), argumentNames(text), t, 4), { line: 4, column: 2, said: 'glow, argument 2: this has to be the list of the lights: geo(p).' });
+  assert.deepEqual(misfit(misfits(text), argumentNames(text), t, 4), { line: 4, column: 2, said: 'glow, argument 2: this has to be the list of the lights: placesOf(p).' });
   assert.equal(misfit([], {}, t), null);
-  assert.deepEqual([argumentNames('export default { colors(t, p) {} };'), imported("import { a, geo as g } from 'magic-fairy-tree';")], [{ time: 't', settings: 'p' }, ['a', 'geo']]);
+  assert.deepEqual([argumentNames('export default { colors(t, p) {} };'), imported("import { a, placesOf as g } from 'magic-fairy-tree';")], [{ time: 't', settings: 'p' }, ['a', 'placesOf']]);
   assert.deepEqual(['glow is not defined', 'P is not iterable'].map(message => isUnknown({ message })), [true, false]);
   assert.deepEqual([afterReturn('f = () => { return 1; g(); }'), afterReturn('f = () => { if (a) { return 1; } g(); return 2; // so\n }')], [true, false]);
   for (const [name, { args }] of Object.entries(ALL)) if (args) assert.equal(helpers[name].length, args.length - (OPTIONAL[name] ?? 0), name);
@@ -191,9 +191,9 @@ test('each of our effects opens as a file that stands alone and draws the same',
 });
 
 test('a helper gets into the import line once, whatever that looks like', () => {
-  const good = "import { a, geo as g } from 'magic-fairy-tree';\nx();\n";
-  assert.equal(change(good, importing(good, ['glow'])), "import { a, geo as g, glow } from 'magic-fairy-tree';\nx();\n");
-  assert.equal(importing(good, ['a', 'geo']), null);
+  const good = "import { a, placesOf as g } from 'magic-fairy-tree';\nx();\n";
+  assert.equal(change(good, importing(good, ['glow'])), "import { a, placesOf as g, glow } from 'magic-fairy-tree';\nx();\n");
+  assert.equal(importing(good, ['a', 'placesOf']), null);
   assert.equal(change('x();\n', importing('x();\n', ['glow'])), "import { glow } from 'magic-fairy-tree';\nx();\n");
   assert.equal(change("import {\n  a,\n} from 'magic-fairy-tree';", importing("import {\n  a,\n} from 'magic-fairy-tree';", ['b'])), "import { a, b } from 'magic-fairy-tree';");
   assert.deepEqual([foreignImport(good), foreignImport(good + "import x from './x.js';")], [null, 3]);
@@ -237,6 +237,11 @@ test('a program runs by itself only if it is known to be trusted', async () => {
   assert.equal(keep({ key: 'g', name: 'From elsewhere', text: '7' }), true);
   assert.equal(all().find(w => w.key === 'g').trusted, false);
   assert.equal(all().find(w => w.key === 'd').trusted, true, 'it is still known after another one was stored');
+});
+
+test('a program from before the helpers got their names still runs', () => {
+  const before = "import { dist3, geo, h01 } from 'magic-fairy-tree';\ngeo(settings).map(place => dist3(place, point) * h01(3) + place[4] + settings.geo);";
+  assert.equal(upToDate(before), "import { distance, placesOf, chanceOf } from 'magic-fairy-tree';\nplacesOf(settings).map(place => distance(place, point) * chanceOf(3) + place.z + settings.geo);");
 });
 
 test('two tabs with the same effect: nothing is written over', async () => {

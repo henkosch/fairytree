@@ -24,7 +24,7 @@ import { changed } from '../../shared/settings.js';
 import { controls, shuffle } from '../tuning.js';
 import { check } from './code/checks.js';
 import { argumentText, cardFor, helperCard, lineFor, sentenceFor, signature } from './code/cards.js';
-import { ALL, EXAMPLES, HELPERS, LESSONS, MATH, NAMES } from './code/lists.js';
+import { ALL, EXAMPLES, HELPERS, LED, LESSONS, MATH, NAMES } from './code/lists.js';
 import { LARGEST, packCode, unpackCode } from './code/links.js';
 import { onTree } from './code/on-tree.js';
 import { explain, isUnknown, misfit, missingHelper } from './code/problems.js';
@@ -616,6 +616,7 @@ export function open(box, { connection, view, page, t, wish }) {
   function complete({ text, top, pos, object }) {
     const beside = matchMedia('(min-width:700px)').matches, info = dom => (beside ? { info: () => dom() } : {});
     if (object === 'Math') return MATH.map(name => ({ label: name, type: 'function', detail: '', ...info(() => el('div', { className: 'card-help' }, el('p', {}, t(`helpers.math.${name}`)))) }));
+    if (object === 'place') return LED.map(name => ({ label: name, type: 'property', detail: '', ...info(() => el('div', { className: 'card-help' }, el('p', {}, t(`helpers.words.${name}`)))) }));
     if (object !== null) return object === meaning.argumentNames(text, top).settings ? Object.entries(meaning.defaultsIn(text, top)).map(([name, value]) => ({ label: name, type: 'property', detail: value })) : [];
     // What the code uses already comes first.
     const known = new Set(NAMES), used = new Set(source.imported(text));

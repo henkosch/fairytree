@@ -11,7 +11,7 @@ const { inBrowser } = await import('../web/app/in-browser.js');
 const { NEW } = await import('../web/shared/recipes.js');
 const { freeName } = await import('../web/app/names.js');
 const { fromLink } = await import('../web/shared/settings.js');
-const { checkRecipe } = await import('../web/effects/lib/recipe.js');
+const { checkRecipe } = await import('../web/effects/recipes/recipe.js');
 
 const recipe = (name, ...blocks) => checkRecipe({ id: NEW, name, layers: blocks.map(block => ({ block })) }).recipe;
 
