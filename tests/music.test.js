@@ -4,11 +4,11 @@
  */
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { RATE, clicks, noise, samplesOf, silence, song, speech } from '../tools/lib/made-up-song.js';
+import { RATE, ballad, clicks, noise, rain, rumble, samplesOf, silence, song, speech } from '../tools/lib/made-up-song.js';
 import { openReceived } from '../player/received.js';
 import { openLive } from '../server/live.js';
 import { openSteady } from '../server/steady.js';
-import { onTree, strings } from '../web/effects/draw.js';
+import { onTree, placesOf, strings } from '../web/effects/draw.js';
 import { openCalming } from '../web/music/calming.js';
 import { openHearing } from '../web/music/hearing.js';
 import { MUSIC_EFFECTS, drawMusic, findMusicEffect } from '../web/music/index.js';
@@ -85,6 +85,61 @@ test('silence is nothing, and a fan is soon taken for silence', () => {
   const fan = heardIn(noise({ loud: 0.05 }), { seconds: 30, after: 15 });
   assert.ok(fan.average.level < 0.3, `${fan.average.level}`);
   assert.ok(fan.beats.filter(({ at }) => at > 10).length < 6, 'hardly a beat in it');
+});
+
+test('a cooker hood, a lorry and rain are no music, however deep they are', () => {
+  const noises = {
+    'mostly below 60 Hz': rumble({ hertz: 60 }),
+    'mostly below 120 Hz': rumble({ hertz: 120 }),
+    'the same, loud': rumble({ hertz: 120, level_db: -25 }),
+    'mostly below 400 Hz': rumble({ hertz: 400 }),
+    rain: rain({ level_db: -40 }),
+  };
+  for (const [name, sound] of Object.entries(noises)) {
+    const { beats, average } = heardIn(sound, { seconds: 40, after: 10 });
+    assert.ok(average.level < 0.13 && average.bass < 0.13, `${name}: ${average.level.toFixed(2)}`);
+    const late = beats.filter(({ at }) => at > 10).length;
+    assert.ok(late <= 3, `${name}: ${late} beats in half a minute`);
+  }
+});
+
+test('deep and slow music is still heard, also beside a cooker hood', () => {
+  const hood = rumble({ hertz: 120 });
+  const quietSong = song({ bpm: 120, loud: 0.15 });
+  const bassOnly = time => 0.3 * Math.sin(2 * Math.PI * 55 * time) * Math.exp(-(time % 0.5) / 0.15);
+  const cases = [
+    ['a ballad', ballad({ bpm: 70 }), 70, 0.8],
+    ['four to the floor', song({ bpm: 174 }), 174, 0.85],
+    ['nothing but bass', bassOnly, 120, 0.9],
+    ['beside a hood', time => quietSong(time) + hood(time), 120, 0.75],
+  ];
+  for (const [name, sound, bpm, least] of cases) {
+    const { beats } = heardIn(sound, { seconds: 16 });
+    const beat_s = 60 / bpm;
+    const strokes = Array.from({ length: 60 }, (_, i) => i)
+      .filter(i => i * beat_s > 2 && i * beat_s < 15.9 && Math.floor(i / 4) % 8 !== 7)
+      .map(i => i * beat_s);
+    const found = strokes.filter(at => beats.some(beat => Math.abs(beat.at - at) < 0.06)).length;
+    assert.ok(found >= least * strokes.length, `${name}: ${found} of ${strokes.length}`);
+  }
+});
+
+test('it knows for how long there has been no music, and a hood is none', () => {
+  const quietAfter = (sound, seconds) => listen(sound, seconds, () => {}).quiet_s;
+  assert.ok(quietAfter(silence(), 30) > 29);
+  assert.ok(quietAfter(rumble(), 40) > 25);
+  for (const music of [song(), ballad(), song({ loud: 0.03 })]) assert.ok(quietAfter(music, 30) < 3);
+  const stops = song();
+  assert.ok(quietAfter(time => (time < 15 ? stops(time) : 0), 40) > 15);
+});
+
+test('what is no number is silence, and is forgotten again', () => {
+  const hearing = openHearing({ rate: RATE });
+  hearing.hear(new Float32Array(2000).fill(NaN));
+  hearing.hear(Float32Array.of(Infinity, -Infinity));
+  assert.equal(hearing.now().level, 0);
+  hearing.hear(samplesOf(song(), 3));
+  assert.ok(hearing.now().swell > 0.1);
 });
 
 test('somebody who talks makes no more beats than syllables, and no sound breaks anything', () => {
@@ -282,28 +337,113 @@ test('without the word quick everything is as before', async t => {
   assert.equal(way.live.isQuick(), false);
 });
 
-test('the third flash of quick pictures is not shown, and forbidden in the middle of it they end', async t => {
-  const strobe = (way, token, count) => {
-    for (let number = 0; number < count; number++) {
-      way.time += 1 / FPS;
-      way.live.pictures(token, number, grey(number % 6 < 3 ? 255 : 0));
-    }
-  };
-  const calm = openWay({ flashing: false });
-  t.after(() => calm.live.close());
-  const first = await calm.live.begin({ quick: true });
-  assert.throws(() => strobe(calm, first.token, 60), { status: 410, more: { why: 'flashing' } });
-  assert.ok(calm.told.length < 20);
-  const { rest_s } = calm.told.at(-1).end;
-  assert.equal(Math.round(10 * rest_s), 8, 'it rests before it fades: that would be one flash more');
+/** The worst score of the flashing rule in what the players were told, and how bright it got. */
+function lookBack(told) {
+  const watch = flashWatcher(placesOf(TREE));
+  const coloursIn = bytes => Array.from({ length: bytes.length / 3 }, (_, i) => bytes.slice(3 * i, 3 * i + 3));
+  let worst = 0;
+  let brightest = 0;
+  for (const { now, at } of told) {
+    const picture = now.map(([bytes]) => coloursIn(bytes));
+    worst = Math.max(worst, watch(picture, at * FPS).score);
+    brightest = Math.max(brightest, lightOf(picture));
+  }
+  return { worst, brightest };
+}
+/** Sends these pictures, thirty a second; `isLost(number)` says which never arrive. */
+function sendAll(way, token, pictureOf, count, isLost = () => false) {
+  const told = [];
+  for (let number = 0; number < count; number++) {
+    way.time += 1 / FPS;
+    if (isLost(number)) continue;
+    const before = way.told.length;
+    way.live.pictures(token, number, pictureOf(number));
+    for (const message of way.told.slice(before)) if (message.now) told.push({ ...message, at: way.time });
+  }
+  return told;
+}
 
+test('where nothing may flash the server makes quick pictures soft, and a gap on the way does not end them', async t => {
+  const strobe = number => grey(number % 6 < 3 ? 255 : 0);
+  const steadily = () => grey(255);
+  const isInGap = number => number > 20 && number < 80; // two seconds
+  for (const [pictureOf, isLost] of [[strobe], [steadily, isInGap], [strobe, isInGap]]) {
+    const way = openWay({ flashing: false });
+    t.after(() => way.live.close());
+    const { token } = await way.live.begin({ quick: true });
+    const told = sendAll(way, token, pictureOf, 240, isLost);
+    assert.equal(way.live.on(), true, 'it goes on');
+    const { worst, brightest } = lookBack(told);
+    assert.ok(worst < 1, `${worst}`);
+    assert.ok(brightest > 5, 'and is seen');
+  }
+});
+
+test('flashing that is forbidden in the middle of it ends what flashes, and softens what does not', async t => {
+  const wild = openWay();
+  t.after(() => wild.live.close());
+  sendAll(wild, (await wild.live.begin({ quick: true })).token, number => grey(number % 6 < 3 ? 255 : 0), 60);
+  wild.flashing = false;
+  wild.live.calm();
+  assert.equal(wild.live.on(), false);
+
+  const mild = openWay();
+  t.after(() => mild.live.close());
+  const { token } = await mild.live.begin({ quick: true });
+  mild.live.pictures(token, 0, grey(200));
+  mild.flashing = false;
+  mild.live.calm();
+  mild.time += 1 / FPS;
+  mild.live.pictures(token, 1, grey(200));
+  assert.equal(mild.told.at(-1).now[0][0][0], 200, 'it goes on from what is seen, and not from the dark');
+});
+
+test('a number far ahead is refused, and whoever only repeats old pictures has fallen silent', async t => {
   const way = openWay();
   t.after(() => way.live.close());
-  const second = await way.live.begin({ quick: true });
-  strobe(way, second.token, 60);
-  way.flashing = false;
-  way.live.calm();
+  const { token } = await way.live.begin({ quick: true });
+  assert.throws(() => way.live.pictures(token, 1e9, grey(9)), { status: 400 });
+  way.live.pictures(token, 0, grey(9));
+  assert.throws(() => way.live.pictures(token, 5000, grey(9)), { status: 400 });
+  way.time += 1;
+  way.live.pictures(token, 1, grey(9));
+  way.time += 2.9;
+  way.live.pictures(token, 0, grey(9));
+  way.time += 0.2;
+  await new Promise(done => setTimeout(done, 600)); // it looks twice a second
   assert.equal(way.live.on(), false);
+  assert.throws(() => way.live.pictures(token, 2, grey(9)), { status: 410, more: { why: 'silent' } });
+});
+
+test('of far too many pictures sixty a second are shown, and the last one always', t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  let ms = 0;
+  const seen = [];
+  const steady = openSteady({ clock: () => ms / 1000, show: number => seen.push(number) });
+  for (; ms < 2000; ms++) {
+    steady.take(ms, undefined, ms);
+    t.mock.timers.tick(1);
+  }
+  for (; ms < 2100; ms++) t.mock.timers.tick(1);
+  assert.ok(seen.length > 110 && seen.length <= 170, `${seen.length} in two seconds`);
+  assert.equal(seen.at(-1), 1999);
+});
+
+test('no picture waits longer than it should, whatever the clock of the page says', t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  let ms = 0;
+  const seen = [];
+  const steady = openSteady({ clock: () => ms / 1000, show: number => seen.push(number) });
+  const go = until => {
+    for (; ms < until; ms++) t.mock.timers.tick(1);
+  };
+  for (let number = 0; number < 30; number++) {
+    steady.take(number, number / 30, number);
+    go(33 * (number + 1));
+  }
+  steady.take(30, 500, 30); // its clock has jumped ahead by minutes
+  go(ms + 160);
+  assert.equal(seen.at(-1), 30);
 });
 
 /** Sends thirty pictures a second that take `delay(number)` ms, null for one that is lost, and returns what was shown:
@@ -363,6 +503,7 @@ test('the real tree gets as many pictures as its lights show, and a beat at once
       sensitivity: 0,
       mayFlash: () => true,
       treeFps: () => fps,
+      quiet: () => assert.fail('there is music'),
     });
     band.playOn({ layout: TREE, send: (bytes, time) => sent.push({ bytes, time }) });
     const sound = samplesOf(clicks({ bpm: 60 }), 10);
@@ -373,6 +514,110 @@ test('the real tree gets as many pictures as its lights show, and a beat at once
       assert.ok(sent.some(({ time }) => time > second && time < second + 0.025), `${fps}: the beat at second ${second}`);
     }
   }
+});
+
+test('after three minutes without music it is over', async () => {
+  const { openBand } = await import('../web/app/panels/music/band.js');
+  let ended = 0;
+  const band = openBand({
+    rate: RATE,
+    effect: MUSIC_EFFECTS[0],
+    sensitivity: 0,
+    mayFlash: () => true,
+    treeFps: () => 10,
+    quiet: () => ended++,
+  });
+  band.hear(samplesOf(song(), 5));
+  const second = new Float32Array(RATE);
+  for (let i = 0; i < 175; i++) band.hear(second);
+  assert.equal(ended, 0);
+  for (let i = 0; i < 20; i++) band.hear(second);
+  assert.ok(ended > 0);
+});
+
+// ----------------------------------------------------------- the microphone
+/** A browser whose sound starts when `starts` says so; `log` is what became of its microphone. */
+function pretendBrowser(t, { starts = Promise.resolve(), allowed = Promise.resolve() } = {}) {
+  const log = { stopped: 0, closed: 0 };
+  const track = { stop: () => log.stopped++ };
+  const before = ['navigator', 'AudioContext', 'AudioWorkletNode'].map(name => [
+    name,
+    Object.getOwnPropertyDescriptor(globalThis, name),
+  ]);
+  t.after(() => {
+    for (const [name, was] of before) {
+      if (was) Object.defineProperty(globalThis, name, was);
+      else delete globalThis[name];
+    }
+  });
+  const put = (name, value) => Object.defineProperty(globalThis, name, { value, configurable: true });
+  put('navigator', { mediaDevices: { getUserMedia: () => allowed.then(() => ({ getTracks: () => [track] })) } });
+  put(
+    'AudioContext',
+    class {
+      audioWorklet = { addModule: () => starts };
+      sampleRate = RATE;
+      destination = {};
+      resume = async () => {};
+      close = async () => log.closed++;
+      createMediaStreamSource = () => ({ connect() {} });
+    },
+  );
+  put(
+    'AudioWorkletNode',
+    class {
+      port = {};
+      connect() {}
+    },
+  );
+  return log;
+}
+const forever = new Promise(() => {});
+const { openMicrophone } = await import('../web/app/panels/music/microphone.js');
+const soon = () => new Promise(done => setImmediate(done));
+
+test('whoever stops while the sound is still starting gets the microphone back at once', async t => {
+  const log = pretendBrowser(t, { starts: forever });
+  const ending = new AbortController();
+  const opening = openMicrophone({ start: () => () => {}, lost() {}, signal: ending.signal });
+  const over = assert.rejects(opening);
+  await soon();
+  assert.equal(log.stopped, 0);
+  ending.abort();
+  assert.deepEqual(log, { stopped: 1, closed: 1 });
+  await over;
+});
+
+test('whoever stops before the person has said yes does not listen afterwards', async t => {
+  let allow;
+  const log = pretendBrowser(t, { allowed: new Promise(done => (allow = done)) });
+  const ending = new AbortController();
+  const over = assert.rejects(
+    openMicrophone({ start: () => assert.fail('nobody listens'), lost() {}, signal: ending.signal }),
+  );
+  ending.abort();
+  allow();
+  await over;
+  assert.equal(log.stopped, 1);
+});
+
+test('a sound that never starts is given up, and one that listens is let go at the end', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const stuck = pretendBrowser(t, { starts: forever });
+  const opening = openMicrophone({ start: () => () => {}, lost() {}, signal: new AbortController().signal });
+  const over = assert.rejects(opening, { why: 'slow' });
+  await soon();
+  t.mock.timers.tick(10000);
+  await over;
+  assert.deepEqual(stuck, { stopped: 1, closed: 1 });
+
+  const good = pretendBrowser(t);
+  const ending = new AbortController();
+  await openMicrophone({ start: () => () => {}, lost() {}, signal: ending.signal });
+  t.mock.timers.tick(20000);
+  assert.deepEqual(good, { stopped: 0, closed: 0 });
+  ending.abort();
+  assert.deepEqual(good, { stopped: 1, closed: 1 });
 });
 
 test('a player shows it at once, and after a gap it blends in instead of jumping', () => {

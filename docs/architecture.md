@@ -52,7 +52,7 @@ The timetable and a group that takes turns begin at step 4, and so does an own e
 | `web/shared` | `web/effects`, `web/trees`, `web/locales` |
 | `scan` | `common`, `web/shared`, `web/effects`, `web/trees` |
 | `player` | `common`, `drivers`, `web/shared`, `web/effects`, `web/trees` |
-| `server` | `common`, `drivers`, `player`, `scan`, `web/shared`, `web/effects`, `web/trees`, `web/locales` |
+| `server` | `common`, `drivers`, `player`, `scan`, `web/shared`, `web/effects`, `web/music`, `web/trees`, `web/locales` |
 | `web/app` (`main.js`) | `web/app/data`, `web/app/ui`, `web/app/own`, `web/app/tree3d`, `web/app/panels`, `web/app/shell`, `web/shared` |
 | `web/app/data` | `web/app/sandbox`, `web/shared`, `web/effects` |
 | `web/app/ui` | `web/app/data`, `web/shared`, `web/locales` |

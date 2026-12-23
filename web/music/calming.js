@@ -10,11 +10,12 @@ const SOFT_S = 0.3; // how long the light takes to follow
 const BRIGHTER = 0.018; // the whole tree in a thirtieth of a second; the rule allows 0.17 in five of them
 const HOLDS = 0.01; // so much it follows when one flash more would be too many
 
-/** For the LEDs at these `places` (web/effects/draw.js). Returns calm(pictures, seconds): the pictures of all strings
+/** For the LEDs at these `places` (web/effects/draw.js), beginning with what is seen now: `shown`, the pictures of all
+ * strings, or the dark. Returns calm(pictures, seconds): the pictures of all strings
  * as they may be shown at that moment. */
-export function openCalming(places) {
+export function openCalming(places, shown = places.map(string => string.map(() => [0, 0, 0]))) {
   const watch = flashWatcher(places);
-  let shown = places.map(string => string.map(() => [0, 0, 0]));
+  shown = shown.map(string => string.map(colour => [...colour])); // bytes would forget what is less than one step
   let before = null; // the moment of the last one
   let flashes = 0; // in the last second
 

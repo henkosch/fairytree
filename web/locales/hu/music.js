@@ -17,11 +17,12 @@ export default {
   refused: 'A böngésző nem használhatja a mikrofont. Engedélyezd ennek az oldalnak: általában a cím melletti ikonnál, alkalmazásban a telefon beállításainál. Utána indítsd el újra.',
   no_microphone: 'Ezen az eszközön nincs mikrofon.',
   microphone_busy: 'A mikrofont egy másik program használja. Zárd be, aztán indítsd el újra.',
+  microphone_slow: 'A mikrofon megvan, de nem jött belőle hang. Próbáld újra, és ha ez sem segít, töltsd be újra az oldalt.',
   microphone_failed: 'A mikrofont nem sikerült elindítani. Próbáld újra.',
 
   insecure: 'A böngészők csak biztonságos kapcsolaton (https) adnak mikrofont egy oldalnak. Ez az oldal sima http-n nyílt meg, ahogy otthoni hálózaton szokás, ezért itt nem tudja figyelni a zenét.',
   old_browser: 'Ez a böngésző nem tud zenét figyelni. Egy újabb igen.',
-  what_works: 'Így működik',
+  what_works: 'Ami helyette működik',
   way_https: 'Home Assistant https címen',
   way_https_how: 'A Home Assistantot ennek az eszköznek a böngészőjében nyisd meg, a Home Assistant Cloud címén vagy más, https-sel kezdődő címen, és ott válaszd ezt az oldalt az oldalsávból. A Home Assistant alkalmazása otthon többnyire nem https címet használ.',
   way_here: 'Azon a gépen, amelyen a program fut',
@@ -44,6 +45,8 @@ export default {
   ended_flashing: 'A zenekövetés leállt: villogás következett volna, ez pedig a beállításokban le van tiltva.',
   ended_long: 'A zenekövetés tizenkét óra után leállt. Ha szeretnéd, indítsd el újra.',
   ended_lost: 'A zenekövetés leállt: a mikrofon már nem elérhető.',
+  ended_quiet: 'Három percig nem szólt zene, ezért a mikrofon kikapcsolt, és a fán újra a korábbi effekt megy.',
+  ended_somehow: 'A zenekövetés a valódi fán leállt. Ha szeretnéd, indítsd el újra.',
   ended_gone: 'A zenekövetés leállt: a fát vezérlő gép nem válaszol.',
 
   effects: {

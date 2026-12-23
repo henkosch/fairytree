@@ -13,27 +13,31 @@ import { drawMusic } from '../../../music/index.js';
 const SCREEN_FPS = 30;
 const EARLY_S = 0.0055; // sound comes in pieces of a hundredth of a second: half of one too early is on time
 const BLEND_S = 1; // one effect into another
+const QUIET_S = 180; // so long without music, and it is over: the tree would stay dark for as long as the page is open
 
 const mixed = (from, to, share) =>
   to.map((string, s) => string.map((colour, i) => colour.map((value, c) => Math.round(from[s][i][c] + (value - from[s][i][c]) * share))));
 
-/** The pictures of one tree, whose LEDs are at these places: they blend, and are calm where nothing may flash. */
-function openCanvas() {
+/** The pictures of the tree in use, one effect blending into another. */
+function picturesOf({ effect, before, share }, time, sound) {
+  const now = drawMusic(effect, time, sound);
+  return share < 1 ? mixed(drawMusic(before, time, sound), now, share) : now;
+}
+/** The same for the screen: soft where nothing may flash. For the real tree the server does that (server/live.js). */
+function openScreen() {
   let places = null;
   let calm = null;
-  return ({ effect, before, share }, time, sound, mayFlash) => {
+  let seen;
+  return (what, time, sound, mayFlash) => {
     if (places !== strings()) {
       places = strings();
       calm = null;
+      seen = undefined;
     }
-    const now = drawMusic(effect, time, sound);
-    const picture = share < 1 ? mixed(drawMusic(before, time, sound), now, share) : now;
-    if (mayFlash) {
-      calm = null;
-      return picture;
-    }
-    calm ??= openCalming(places);
-    return calm(picture, time);
+    const pictures = picturesOf(what, time, sound);
+    calm = mayFlash ? null : (calm ?? openCalming(places, seen));
+    seen = calm ? calm(pictures, time) : pictures;
+    return seen;
   };
 }
 
@@ -54,14 +58,15 @@ function openPace() {
 }
 
 /** `rate` is how many samples make a second, `effect` the first one (web/music/index.js), `mayFlash()` whether
- * anything may, and `treeFps()` how many pictures a second the real tree shows. */
-export function openBand({ rate, effect, sensitivity, mayFlash, treeFps }) {
+ * anything may, and `treeFps()` how many pictures a second the real tree shows. `quiet()` is called when there has been
+ * no music for a while. */
+export function openBand({ rate, effect, sensitivity, mayFlash, treeFps, quiet }) {
   const hearing = openHearing({ rate });
   hearing.setSensitivity(sensitivity);
   let playing = { effect, before: effect, since: -BLEND_S };
-  let tree = null; // the real one: { layout, send(bytes, time, isBeat), draw }
+  let tree = null; // the real one: { layout, send(bytes, time, isBeat) }
   let latest = null; // the pictures for the screen
-  const drawForScreen = openCanvas();
+  const drawForScreen = openScreen();
   const isDueOnTree = openPace();
   const isDueOnScreen = openPace();
 
@@ -74,7 +79,7 @@ export function openBand({ rate, effect, sensitivity, mayFlash, treeFps }) {
     const sound = hearing.now();
     const what = { ...playing, share: Math.min(1, (time - playing.since) / BLEND_S) };
     if (forTree) {
-      const pictures = onTree(tree.layout, () => tree.draw(what, time, sound, mayFlash()));
+      const pictures = onTree(tree.layout, () => picturesOf(what, time, sound));
       tree.send(bytesOf(pictures), time, forTree === 'beat');
     }
     if (forScreen) latest = drawForScreen(what, time, sound, mayFlash());
@@ -84,6 +89,7 @@ export function openBand({ rate, effect, sensitivity, mayFlash, treeFps }) {
     hear(samples) {
       hearing.hear(samples);
       draw();
+      if (hearing.quiet_s > QUIET_S) quiet();
     },
     setSensitivity: hearing.setSensitivity,
     choose(next) {
@@ -91,10 +97,14 @@ export function openBand({ rate, effect, sensitivity, mayFlash, treeFps }) {
     },
     /** Pictures for a real tree with this layout, as bytes; null: not any more. */
     playOn(next) {
-      tree = next && { ...next, draw: openCanvas() };
+      tree = next;
     },
-    /** How loud it is now, 0 to 1, and how many beats there were. */
-    heard: () => ({ swell: hearing.now().swell, beats: hearing.counted }),
+    /** How loud it is now, 0 to 1, how many beats there were, for how many seconds there has been no music, and whether
+     * there ever was. */
+    heard() {
+      const { counted: beatsSoFar, quiet_s, time } = hearing;
+      return { swell: hearing.now().swell, beats: beatsSoFar, quiet_s, hasHeard: quiet_s < time };
+    },
     /** For view.play(): what the screen shows of it. */
     onScreen: {
       id: 'music',

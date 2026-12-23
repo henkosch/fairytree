@@ -48,6 +48,44 @@ export const noise =
   ({ loud = 0.02 } = {}) =>
   time =>
     loud * hiss(time);
+/** A cooker hood, a lorry in front of the house: noise mostly below `hertz`, on average `level_db` below as loud as can be.
+ * It goes on from where it was, so it has to be asked for one moment after the other. */
+export const rumble = ({ hertz = 120, level_db = -40 } = {}) => {
+  const follows = 1 - Math.exp((-TAU * hertz) / RATE);
+  const poles = [0, 0, 0, 0];
+  let power = 0; // on average, so far
+  return time => {
+    poles.reduce((from, now, i) => (poles[i] = now + (from - now) * follows), hiss(time));
+    const heard = poles.at(-1);
+    power = Math.max(power, 1e-9) + (heard ** 2 - power) / (time * RATE + 1000);
+    return (10 ** (level_db / 20) * heard) / Math.sqrt(power);
+  };
+};
+/** Pink noise: as strong in every octave, as rain or a waterfall. (Paul Kellet's filter, musicdsp.org) */
+export const rain = ({ level_db = -40 } = {}) => {
+  let slow = 0;
+  let middle = 0;
+  let quick = 0;
+  return time => {
+    const white = hiss(time);
+    slow = 0.99765 * slow + white * 0.099046;
+    middle = 0.963 * middle + white * 0.2965164;
+    quick = 0.57 * quick + white * 1.0526913;
+    return 10 ** (level_db / 20) * 0.6 * (slow + middle + quick + white * 0.1848);
+  };
+};
+/** A slow song: a soft drum on the first and the third of four beats, a softer one between, and chords that swell. */
+export const ballad =
+  ({ bpm = 70, loud = 0.4 } = {}) =>
+  time => {
+    const beat_s = 60 / bpm;
+    const bar = Math.floor(time / (4 * beat_s));
+    const note = [55, 49, 61.7, 41.2][bar % 4];
+    const swells = 0.6 + 0.4 * Math.sin((TAU * time) / (4 * beat_s));
+    const chord = [2, 2.5, 3, 4].reduce((sum, up) => sum + Math.sin(TAU * note * up * time), 0) / 4;
+    const drum = 0.5 * kick(since(time, 2 * beat_s)) + 0.25 * snare(since(time, 2 * beat_s, beat_s), time);
+    return loud * (drum + 0.25 * Math.sin(TAU * note * time) + 0.35 * swells * chord);
+  };
 /** Somebody who talks: syllables at an uneven pace, with pauses for breath. */
 export const speech =
   ({ loud = 0.2 } = {}) =>

@@ -17,6 +17,7 @@ export default {
   refused: 'The browser may not use the microphone. Allow it for this page: usually with the symbol beside the address, in an app in the settings of the phone. Then start again.',
   no_microphone: 'There is no microphone on this device.',
   microphone_busy: 'Another program is using the microphone. Close it, then start again.',
+  microphone_slow: 'The microphone is there, but no sound came from it. Try it again; if that does not help, load the page again.',
   microphone_failed: 'The microphone could not be started. Try it again.',
 
   insecure: 'Browsers give a page the microphone only over a secure connection. This page was opened over plain http, as is usual at home, so it cannot listen here.',
@@ -44,6 +45,8 @@ export default {
   ended_flashing: 'The music has ended: it would have flashed, and flashing is switched off in the settings.',
   ended_long: 'The music has ended after twelve hours. Start it again if you like.',
   ended_lost: 'The music has ended: the microphone was taken away.',
+  ended_quiet: 'There was no music for three minutes, so the microphone is off, and the tree has its own effect again.',
+  ended_somehow: 'The music has ended on the real tree. Start it again if you like.',
   ended_gone: 'The music has ended: the computer that runs the tree does not answer.',
 
   effects: {

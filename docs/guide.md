@@ -206,14 +206,14 @@ Choose **Party** above the cards and press **Lights that follow music**, or go t
 - **Effect:** there are six of them. You can change them while the music plays. They are not among the cards, and not for groups or the timetable.
 - **On the real tree** or **Only on the screen** is the same switch as below the picture.
 - **Sensitivity:** the page adapts to loud and quiet music by itself. Change this only if the lights stay dark, or stir when nothing plays.
-- **The end:** press **Stop** or go to another part of the page; then the microphone is off, too. It also ends when somebody chooses an effect, on any phone, when the lights are switched off, or when the timetable switches them off. A phone stops listening when its screen goes dark; as far as the browser allows it, the page keeps the screen on.
+- **The end:** press **Stop** or go to another part of the page; then the microphone is off, too. It also ends when somebody chooses an effect, on any phone, when the lights are switched off, or when the timetable switches them off. After three minutes without music it ends by itself, and the tree has its own effect again. A phone stops listening when its screen goes dark; as far as the browser allows it, the page keeps the screen on.
 
 The sound is worked out in the browser. It is not recorded and not sent anywhere: only the finished colours go to the tree. If you chose never to play flashing effects, the beats become soft swells.
 
 **When there is no microphone.** Browsers give a page the microphone only over a secure connection, that is over https, or on the very computer that the page comes from. At home the page is usually opened over http, and then it cannot listen. What works:
 
 - **Home Assistant by its https address:** open Home Assistant in the browser of the phone, not in its app, at the address of Home Assistant Cloud or at an https address of your own, and there **Magic Fairy Tree** in the side bar. At home the app of Home Assistant uses the internal address, which is usually http. Over Home Assistant Cloud the pictures go by way of the internet, so the lights follow a little late, about a fifth of a second.
-- **On the computer that runs the program:** open `http://localhost:8765` in a browser there. It needs a microphone.
+- **On the computer that runs the program**, if that is not Home Assistant: open `http://localhost:8765` in a browser there. It needs a microphone.
 - **The [online demo](https://henkosch.github.io/magic-fairy-tree/)** listens on any phone, but only the tree on the screen follows.
 - **LedFx**, a program for a computer, does without the page: [Other light programs](programs.md).
 

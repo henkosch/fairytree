@@ -6,6 +6,8 @@
  * out of what was usual in the last seconds, something was struck. It is said at
  * once: waiting for the top of the rise would make the lights late.
  */
+import { openRestlessness } from './restlessness.js';
+
 const BANDS = 18;
 const LOWEST = 40; // Hz
 const HIGHEST = 11000;
@@ -14,16 +16,18 @@ const DEEP_COUNTS = 2.5; // it carries the beat, so it counts more
 
 const LOOKS_BACK = 3; // pieces of sound: neighbours share half of their samples, and noise is never the same
 const APART_S = 0.2; // no two beats are closer together
-const LEAST_APART_S = 0.08; // but for one that is much stronger: a drum just after a rattle
+const LEAST_APART_S = 0.08; // but for one that is much stronger or deeper: a drum just after a rattle
+const DEEPER = 0.1;
 const GROWS_S = 0.035; // so long a stroke may turn out stronger than it began
-const LEAST_DB = 1.6; // the average rise of all bands
+const LEAST_DB = 1.5; // the average rise of all bands
+const NOISE = 1; // times its restlessness a band may get louder for no reason
 const USUAL_S = 1.5; // what is usual is learnt in this time
 const PEAK_S = 5; // and what is strong is forgotten in this
 const BAND_QUIET_DB = 14; // a single band is weaker than all of the sound
 
 /** `size` pieces of sound follow each other every `lasts_s`; the spectrum has `size` pitches. */
 export function openBeats({ rate, size, lasts_s }) {
-  const bands = bandsOf(rate, size);
+  const bands = bandsOf(rate, size).map(band => ({ ...band, restlessnessOf: openRestlessness() }));
   const total = bands.reduce((sum, { counts }) => sum + counts, 0);
   let before = []; // each band in the last pieces, the latest first
   let usual = 0;
@@ -35,8 +39,9 @@ export function openBeats({ rate, size, lasts_s }) {
   function riseOf(now) {
     let all = 0;
     let deep = 0;
-    bands.forEach(({ counts, isDeep }, i) => {
-      const rise = counts * Math.max(0, now[i] - Math.max(...before.map(piece => piece[i])));
+    bands.forEach(({ counts, isDeep, restlessnessOf }, i) => {
+      const byItself = NOISE * restlessnessOf(now[i], lasts_s);
+      const rise = counts * Math.max(0, now[i] - Math.max(...before.map(piece => piece[i])) - byItself);
       all += rise;
       if (isDeep) deep += rise;
     });
@@ -47,8 +52,9 @@ export function openBeats({ rate, size, lasts_s }) {
     const since = latest ? time - latest.time : Infinity;
     const strength = Math.min(1, rise / Math.max(strongest, 2 * LEAST_DB));
     if (since <= GROWS_S && strength > latest.strength) Object.assign(latest, { strength, high });
-    const sticksOut = rise > LEAST_DB && rise > 0.8 + 2 * usual && rise > 0.4 * strongest;
-    const isApart = since >= (strength > 1.4 * (latest?.strength ?? 0) ? LEAST_APART_S : APART_S);
+    const sticksOut = rise > LEAST_DB && rise > 0.6 + 2 * usual && rise > 0.35 * strongest;
+    const isNext = !latest || strength > 1.4 * latest.strength || high < latest.high - DEEPER;
+    const isApart = since >= (isNext ? LEAST_APART_S : APART_S);
     if (!isLoud || !sticksOut || !isApart) return;
     counted++;
     beats.push({ number: counted, time, strength: Math.max(0.3, strength), high });

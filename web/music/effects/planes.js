@@ -28,7 +28,7 @@ function paintCut(picture, places, { number, age, strength }, settings) {
   const way = chance.random() < 0.5 ? 1 : -1;
   const colour = pick([settings.sheet_1, settings.sheet_2, settings.sheet_3], number);
   const front = PACE * age - BEGINS;
-  const light = 0.75 * strength * rise(age, 0, 0.1) * (1 - rise(age, 0.6, LASTS_S));
+  const light = 0.66 * strength * rise(age, 0, 0.1) * (1 - rise(age, 0.6, LASTS_S));
   places.forEach((place, index) => {
     const behind = front - way * fromMiddle(place, axis);
     if (behind < -4) return;

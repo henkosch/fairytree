@@ -1,24 +1,23 @@
 /* From "Start" to "Stop": gets the microphone, lets the band play (band.js) on the
- * screen and on the real tree, and puts everything back at the end, whoever ends it.
+ * screen and on the real tree (tree-side.js), and puts everything back at the end,
+ * whoever ends it.
  *
  *   phase    'off', 'asking' (the browser asks the person for the microphone) or 'on'
  *   note     the key of a text that says why it went off, or why the real tree stays out of it; '' for none
- *
- * Whether the real tree shows it goes by the page's own switch (page.screen.isOnTree).
  */
-import livingRoom from '../../../trees/living_room.js';
 import { findMusicEffect } from '../../../music/index.js';
 import { USUAL_RATE } from '../../../shared/frame-rate.js';
 import { memory } from '../../data/storage.js';
-import { ledsOf, openBand } from './band.js';
+import { openBand } from './band.js';
 import { openMicrophone } from './microphone.js';
-import { openQuickFeed } from './quick-feed.js';
+import { canReach, openTreeSide } from './tree-side.js';
 
 /** Why there is no microphone (microphone.js). */
 const NO_MICROPHONE = {
   refused: 'music.refused',
   none: 'music.no_microphone',
   busy: 'music.microphone_busy',
+  slow: 'music.microphone_slow',
   failed: 'music.microphone_failed',
 };
 /** Why it is over, as the server says it (server/live.js), or the page itself. */
@@ -31,9 +30,9 @@ const ENDED = {
   flashing: 'music.ended_flashing',
   long: 'music.ended_long',
   lost: 'music.ended_lost',
+  quiet: 'music.ended_quiet',
+  gone: 'music.ended_gone',
 };
-/** Why the real tree does not take part from the start. */
-const NOT_ON_TREE = { busy: 'music.tree_busy', measuring: 'music.tree_measuring' };
 
 /** `changed()` is called when anything of what is written above has changed. */
 export function openSession({ connection, page, view, name, changed }) {
@@ -42,83 +41,36 @@ export function openSession({ connection, page, view, name, changed }) {
   let sensitivity = kept.sensitivity ?? 0;
   let phase = 'off';
   let note = '';
-  let playing = null; // while it is on or asked for: { band, microphone, feed, isAsking: whether the real tree is asked for }
+  let playing = null; // while it is on or asked for: { ending, band, tree }; `ending.abort()` lets go of the microphone
   let awake = null; // keeps the screen of a phone from going dark
 
-  /** Without lights there is no real tree, and that may change while the page is open. */
-  function canReach() {
-    return connection.can.tree && !!connection.live;
-  }
+  const follow = () => playing?.tree?.follow();
   const guest = { name, switched: follow, left: () => finish('chosen') };
 
   // ---------------------------------------------------------------- the end
   function finish(why) {
     if (!playing) return;
-    const { microphone, feed } = playing;
+    const { ending, tree } = playing;
     playing = null;
-    microphone?.close();
-    feed?.stop();
+    ending.abort();
+    tree?.close();
     awake?.release().catch(() => {});
     awake = null;
     phase = 'off';
-    note = why ? (ENDED[why] ?? 'music.ended_gone') : '';
+    note = why ? (ENDED[why] ?? 'music.ended_somehow') : '';
     page.screen.codeOnTree(() => null);
     if (page.screen.isLentTo(guest)) page.screen.giveBack();
     changed();
   }
 
-  // ------------------------------------------------------------ the real tree
-  /** Goes by the switch: the real tree shows it, or is left alone. */
-  function follow() {
-    if (!playing?.band) return;
-    if (!canReach() || !page.screen.isOnTree()) takeOffTree();
-    else if (!playing.feed && !playing.isAsking) layOnTree();
-  }
-  async function layOnTree() {
-    const mine = playing;
-    mine.isAsking = true;
-    note = '';
-    let layout;
-    let feed;
-    try {
-      layout = (await connection.layout()) ?? livingRoom;
-      feed = await openQuickFeed({ requests: connection.live, ended: why => mine === playing && finish(why) });
-    } catch (e) {
-      mine.isAsking = false;
-      if (mine === playing) say(NOT_ON_TREE[e.word] ?? 'music.tree_gone');
-      return;
-    }
-    mine.isAsking = false;
-    if (mine !== playing || !page.screen.isOnTree()) feed.stop();
-    else if (feed.leds.join() !== ledsOf(layout).join()) {
-      feed.stop();
-      say('music.tree_gone');
-    } else {
-      mine.feed = feed;
-      mine.band.playOn({ layout, send: feed.send });
-      say('');
-    }
-  }
-  function takeOffTree() {
-    playing.feed?.stop();
-    playing.feed = null;
-    playing.band.playOn(null);
-    say('');
-  }
-  /** Why the real tree does not show it, or ''. */
-  function say(why) {
-    note = why;
-    page.redraw();
-    changed();
-  }
-
   // -------------------------------------------------------------- the beginning
   async function start() {
-    const mine = (playing = { band: null, microphone: null, feed: null, isAsking: false });
+    const mine = (playing = { ending: new AbortController(), band: null, tree: null });
+    /** Ends it, unless that has happened and something else is on by now. */
+    const over = why => mine === playing && finish(why);
     phase = 'asking';
     note = '';
     changed();
-    /** It is there: whoever hears it from now on. */
     function begin(rate) {
       mine.band = openBand({
         rate,
@@ -126,12 +78,12 @@ export function openSession({ connection, page, view, name, changed }) {
         sensitivity,
         mayFlash: () => page.state()?.flashing !== false,
         treeFps: () => page.state()?.fps ?? USUAL_RATE,
+        quiet: () => over('quiet'),
       });
       return mine.band.hear;
     }
-    let microphone;
     try {
-      microphone = await openMicrophone({ start: begin, lost: () => mine === playing && finish('lost') });
+      await openMicrophone({ start: begin, lost: () => over('lost'), signal: mine.ending.signal });
     } catch (e) {
       if (mine !== playing) return;
       playing = null;
@@ -140,14 +92,23 @@ export function openSession({ connection, page, view, name, changed }) {
       changed();
       return;
     }
-    if (mine !== playing) return microphone.close();
-    mine.microphone = microphone;
+    if (mine === playing) play(mine, over);
+  }
+  /** The microphone is there: now it is seen. */
+  function play(mine, ended) {
     phase = 'on';
     page.screen.borrow(guest);
-    page.screen.codeOnTree(() => (playing?.feed ? 'this' : null));
+    page.screen.codeOnTree(() => (playing?.tree?.isOn ? 'this' : null));
     view.play(mine.band.onScreen);
     stayAwake();
+    mine.tree = openTreeSide({ connection, page, band: mine.band, say, ended });
     follow();
+    changed();
+  }
+  /** Why the real tree does not show it, or ''. */
+  function say(why) {
+    note = why;
+    page.redraw();
     changed();
   }
   /** A phone that goes dark hears nothing any more. */
@@ -171,20 +132,20 @@ export function openSession({ connection, page, view, name, changed }) {
   // Another tree in the picture: what plays there does not reach the real one, as everywhere on the page.
   const unwatch = page.picture.watch(follow);
   // Without a real tree nobody else says that the lights were switched off.
-  let hadTree = canReach();
+  let hadTree = canReach(connection);
   let wasLit = page.state()?.show.id !== null;
   const unlisten = page.listen(state => {
     const isLit = state.show.id !== null;
-    if (wasLit && !isLit && !canReach()) finish('lights');
+    if (wasLit && !isLit && !canReach(connection)) finish('lights');
     wasLit = isLit;
     // The state comes every few seconds, and only this of it is seen in the panel.
-    if (canReach() !== hadTree) changed();
-    hadTree = canReach();
+    if (canReach(connection) !== hadTree) changed();
+    hadTree = canReach(connection);
   });
 
   return {
     get now() {
-      return { phase, note, effect, sensitivity, canReach: canReach() };
+      return { phase, note, effect, sensitivity, canReach: canReach(connection) };
     },
     /** How loud it is, 0 to 1, and how many beats there were; null if nothing is heard. */
     heard: () => (phase === 'on' ? playing.band.heard() : null),

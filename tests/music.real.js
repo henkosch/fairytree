@@ -7,7 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test, { after, before } from 'node:test';
 import { hasChrome, withChrome } from '../tools/lib/chrome.js';
-import { PAGE_IS_READY, click, openPlace, openTool } from '../tools/lib/in-page.js';
+import { PAGE_IS_READY, answerInstead, click, openPlace, openTool } from '../tools/lib/in-page.js';
 import { clicks, samplesOf, song, wavOf } from '../tools/lib/made-up-song.js';
 import { openFarAway } from './help/far-away.js';
 import { forget, made, picture, ports } from './help/made-up-tree.js';
@@ -309,19 +309,25 @@ test('the demo listens, too; over plain http the page says what works instead', 
       await demo.close();
 
       const plain = await open('./', {
-        before: `Object.defineProperty(window, 'isSecureContext', { value: false });
-          Object.defineProperty(navigator, 'mediaDevices', { value: undefined });`,
+        before: NO_MICROPHONE,
       });
-      await openMusicWithout(plain);
+      await openMusicWithout(plain, 4);
+      // The computer of Home Assistant has no browser to open anything in.
+      const inHomeAssistant = await open('./', { before: `${NO_MICROPHONE};${answerInstead({}, { home_assistant: 'only' })}` });
+      await openMusicWithout(inHomeAssistant, 3);
     },
     { home: home.url, microphone: soundFile('demo.wav', song(), 10) },
   );
 });
-async function openMusicWithout(page) {
+/** As over plain http. */
+const NO_MICROPHONE = `Object.defineProperty(window, 'isSecureContext', { value: false });
+  Object.defineProperty(navigator, 'mediaDevices', { value: undefined });`;
+/** The place, where there is no microphone: it says so many ways that work instead. */
+async function openMusicWithout(page, ways) {
   await page.wait(PAGE_IS_READY);
   await page.run(click('[data-mood=party]'));
   await page.run(click('#followMusic'));
-  await page.wait(`document.querySelectorAll('.music-ways li').length === 4`);
+  await page.wait(`document.querySelectorAll('.music-ways li').length === ${ways}`);
   assert.equal(await page.run(`!!document.querySelector('${START}')`), false);
   assert.deepEqual(page.errors, []);
 }

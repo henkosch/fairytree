@@ -9,10 +9,10 @@ microphone -> ear.js -> hearing.js -> effect -> screen
 
 | Where | What |
 |---|---|
-| `web/music/hearing.js`, `beats.js`, `spectrum.js` | the ear: samples go in, a *sound* comes out. No microphone and no clock, so the tests hear made-up songs (`tools/lib/made-up-song.js`) |
+| `web/music/hearing.js`, `beats.js`, `spectrum.js`, `restlessness.js` | the ear: samples go in, a *sound* comes out. No microphone and no clock, so the tests hear made-up songs (`tools/lib/made-up-song.js`) |
 | `web/music/index.js`, `effects/` | the effects, and `drawMusic(effect, time, sound)`: a picture of the tree in use |
 | `web/music/calming.js` | makes any pictures so soft that they do not flash |
-| `web/app/panels/music/` | the place on the page: `session.js` from start to stop, `band.js` what plays, `microphone.js` and `ear.js` the sound, `quick-feed.js` the way to the real tree |
+| `web/app/panels/music/` | the place on the page: `session.js` from start to stop, `tree-side.js` its real tree, `band.js` what plays, `microphone.js` and `ear.js` the sound, `quick-feed.js` the way to the real tree |
 
 ## The sound of a moment
 
@@ -20,13 +20,13 @@ microphone -> ear.js -> hearing.js -> effect -> screen
 
 | | |
 |---|---|
-| `level`, `bass`, `middle`, `treble` | how loud it is, all of it and the three parts, 0 to 1 in the measure of this room: a scale that follows the loudest and the quietest of the last seconds. A sound that never changes, such as a fan, is taken for silence after some seconds. They rise at once and sink softly |
+| `level`, `bass`, `middle`, `treble` | how loud it is, all of it and the three parts, 0 to 1 in the measure of this room: a scale that follows the loudest and the quietest of the last seconds. A sound that never changes, such as a fan, is taken for silence after some seconds; so is one that is only restless, as a cooker hood or rain are: from moment to moment noise differs much more than music, and only what stands out of that counts. They rise at once and sink softly |
 | `swell` | the same as `level`, but slow: it goes with the song and not with the beat. For backgrounds, which must not pump |
 | `flow` | seconds that count only as much as it is loud. What moves by it runs with loud music and stands still in silence |
 | `beats` | those of the last eight seconds, the oldest first: `{ number, age, strength, high }`. `number` counts on for ever, `strength` is 0 to 1 beside the others of the last seconds, `high` is 0 for a deep drum and 1 for a rattle. A beat is told at once; in the next hundredths of a second it may still turn out stronger |
 | `ago(seconds)` | `{ level, bass, middle, treble, swell, flow }` of so long ago, up to five seconds |
 
-`setSensitivity(-1 to 1)` moves what counts as silence by 20 dB to each side.
+`quiet_s` says for how long there has been no music: neither loud enough for a song nor five beats in ten seconds. `setSensitivity(-1 to 1)` moves what counts as silence by 20 dB to each side.
 
 ## An effect
 
@@ -44,8 +44,8 @@ As an ordinary effect, with the sound of the moment besides ([effects.md](effect
 
 ## On the page
 
-- The microphone is asked for when somebody presses start, without the echo, noise and gain corrections of the browser, which take music for noise. It is let go when the music ends, the place is left, the page is closed, or another language opens the panel anew (there it goes on by itself). Nothing of the sound leaves the page, and nothing is kept.
+- The microphone is asked for when somebody presses start, without the echo, noise and gain corrections of the browser, which take music for noise. It is let go when the music ends, the place is left, the page is closed, or another language opens the panel anew (there it goes on by itself); also while the sound is still starting, which may take ten seconds at most. After three minutes without music all of it ends: otherwise the tree would stay dark for as long as the page is open. Nothing of the sound leaves the page, and nothing is kept.
 - A browser gives the microphone only to a page from https or localhost. Otherwise the place says why, and what works instead.
 - The sound is the clock: each hundredth of a second of it may lead to a picture. The screen gets 30 a second, the real tree as many as its lights show (`fps` in the state), both one at once when there is a beat.
-- If nothing may flash, all pictures go through `calming.js`, for the screen and for the tree. Nobody can measure beforehand what will be played. The server looks at them once more.
+- If nothing may flash, all pictures go through `calming.js`: those of the screen in the page, those of the tree in the server. Nobody can measure beforehand what will be played.
 - It borrows the screen (`borrow`, [page.md](page.md)) and follows the switch between the real tree and the screen. If another page has the real tree, it goes on on the screen and says so. When the real tree ends it, by a choice, the lights or anything else in [code.md](code.md#pictures-that-follow-music), all of it ends, and the page says why.

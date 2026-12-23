@@ -16,8 +16,7 @@ const DEMO = 'https://henkosch.github.io/magic-fairy-tree/';
 /** Home Assistant Cloud: every picture goes by way of the internet, also from the next room. */
 const isRelayed = () => location.hostname.endsWith('.ui.nabu.casa');
 const LOOK_MS = 60; // so often the sign that it hears something is drawn
-const QUIET = 0.04; // a level below that is nothing
-const QUIET_MS = 5000; // so long it has to last until it is said
+const QUIET_S = 6; // so long without music until that is said
 const AGAIN_MS = 1500; // so soon the panel is back if only the language is another one
 
 /** Closed while it played, only to be opened again in another language: { at, language }. */
@@ -45,18 +44,16 @@ export function open(box, { connection, page, view, t }) {
   const says = el('p', { className: 'music-says' });
   says.setAttribute('role', 'status');
   let beats = 0;
-  let loudAt = 0;
   let isOnTree; // as the switch says it here
   function look() {
     if (page.screen.isOnTree() !== isOnTree) draw(); // the same switch is below the picture, too
     const heard = session.heard();
     if (!heard) return;
-    if (heard.swell > QUIET) loudAt = performance.now();
     sign.style.setProperty('--loud', heard.swell.toFixed(2));
     if (heard.beats !== beats) sign.animate([{ scale: 1.25 }, { scale: 1 }], 260);
     beats = heard.beats;
-    const isQuiet = performance.now() - loudAt > QUIET_MS;
-    say(isQuiet ? 'music.quiet' : 'music.hears');
+    if (heard.quiet_s > QUIET_S) say('music.quiet');
+    else if (heard.hasHeard) say('music.hears');
   }
   function say(key) {
     const text = key ? t(key) : '';
@@ -67,13 +64,12 @@ export function open(box, { connection, page, view, t }) {
   // ------------------------------------------------------------------ the parts
   /** Why there is no microphone in this browser, and what works instead. */
   function instead(why) {
-    const isFramed = window !== window.top;
     const here = `http://localhost${location.port && `:${location.port}`}`;
     const way = (name, ...what) => el('li', {}, el('b', {}, name), el('span', {}, ...what));
     const ways = [
       way(t('music.way_https'), t('music.way_https_how')),
-      // In the frame of Home Assistant this address is that one's, and the computer often has no screen.
-      ...(isFramed ? [] : [way(t('music.way_here'), t('music.way_here_how', { address: here }))]),
+      // Home Assistant has its own address there, and its computer no browser.
+      ...(page.state()?.home_assistant ? [] : [way(t('music.way_here'), t('music.way_here_how', { address: here }))]),
       way(t('music.way_demo'), t('music.way_demo_how'), ' ', link(DEMO, t('music.way_demo_open'))),
       way(t('music.way_ledfx'), t('music.way_ledfx_how'), ' ', link(chapter('programs'), t('music.way_ledfx_open'))),
     ];

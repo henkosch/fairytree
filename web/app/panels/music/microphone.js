@@ -18,37 +18,58 @@ const TROUBLE = {
   NotFoundError: 'none',
   NotReadableError: 'busy',
   AbortError: 'busy',
+  TimeoutError: 'slow',
 };
+/** So long the sound may take to start once the person has said yes. */
+const PATIENCE_MS = 10000;
+
+/** What `promise` comes to; an error as soon as `signal` says that it is over. */
+const unless = (signal, promise) =>
+  new Promise((resolve, reject) => {
+    signal.addEventListener('abort', () => reject(signal.reason), { once: true });
+    if (signal.aborted) reject(signal.reason);
+    promise.then(resolve, reject);
+  });
+
+/** Leads the sound of a stream to what `start(rate)` returns. */
+async function listen({ stream, context, start, signal }) {
+  await unless(signal, context.audioWorklet.addModule(new URL('./ear.js', import.meta.url)));
+  await unless(signal, context.resume());
+  const ear = new AudioWorkletNode(context, 'ear', { channelCount: 1, channelCountMode: 'explicit' });
+  const hear = start(context.sampleRate);
+  ear.port.onmessage = ({ data }) => {
+    if (!signal.aborted) hear(data);
+  };
+  context.createMediaStreamSource(stream).connect(ear);
+  // A browser asks only those for sound that lead to its loudspeaker. This one is silent.
+  ear.connect(context.destination);
+}
 
 /** Asks for the microphone; the browser asks the person. `start(rate)` is called with the samples of a second when it is
- * there, and returns what hears them; `lost()` when it is taken away. Resolves to { close() }, or it is an error with
- * `why`: refused, none, busy or failed. */
-export async function openMicrophone({ start, lost }) {
-  let stream = null;
-  let context = null;
-  function close() {
-    for (const track of stream?.getTracks() ?? []) track.stop();
-    stream = null;
-    context?.close();
-    context = null;
-  }
+ * there, and returns what hears them; `lost()` when it is taken away. It is let go as soon as `signal` says so, however
+ * far it has come. Resolves when it listens, or it is an error with `why`: refused, none, busy, slow or failed. */
+export async function openMicrophone({ start, lost, signal }) {
+  const ending = new AbortController();
+  signal.addEventListener('abort', () => ending.abort(signal.reason), { once: true });
+  let patience = 0;
   try {
-    stream = await navigator.mediaDevices.getUserMedia({ audio: AS_IT_IS });
-    for (const track of stream.getTracks()) track.onended = lost;
-    context = new AudioContext({ latencyHint: 'interactive' });
-    await context.audioWorklet.addModule(new URL('./ear.js', import.meta.url));
-    await context.resume();
-    const ear = new AudioWorkletNode(context, 'ear', { channelCount: 1, channelCountMode: 'explicit' });
-    const hear = start(context.sampleRate);
-    ear.port.onmessage = ({ data }) => {
-      if (stream) hear(data);
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: AS_IT_IS });
+    const letGo = () => {
+      for (const track of stream.getTracks()) track.stop();
     };
-    context.createMediaStreamSource(stream).connect(ear);
-    // A browser asks only those for sound that lead to its loudspeaker. This one is silent.
-    ear.connect(context.destination);
+    // It may have been over before the person said yes.
+    if (signal.aborted) letGo();
+    signal.throwIfAborted();
+    ending.signal.addEventListener('abort', letGo, { once: true });
+    for (const track of stream.getTracks()) track.onended = lost;
+    patience = setTimeout(() => ending.abort(new DOMException('no sound', 'TimeoutError')), PATIENCE_MS);
+    const context = new AudioContext({ latencyHint: 'interactive' });
+    ending.signal.addEventListener('abort', () => context.close().catch(() => {}), { once: true });
+    await listen({ stream, context, start, signal: ending.signal });
   } catch (e) {
-    close();
+    ending.abort(e);
     throw Object.assign(new Error(e.message), { why: TROUBLE[e.name] ?? 'failed' });
+  } finally {
+    clearTimeout(patience);
   }
-  return { close };
 }

@@ -13,6 +13,7 @@
  */
 import { randomUUID } from 'node:crypto';
 import { now, sleep } from '../common/clock.js';
+import { openCalming } from '../web/music/calming.js';
 import { flashWatcher } from '../web/shared/flashing.js';
 import { placesOf } from '../web/effects/draw.js';
 import livingRoom from '../web/trees/living_room.js';
@@ -25,7 +26,10 @@ const LEAD_S = 0.8;              // so long before its time a picture should be 
 const MOST_AHEAD_S = 3;          // no picture may come earlier than this
 const MOST_AT_ONCE = 30;         // pictures in one request
 const SILENT_S = 3;              // without new pictures it is over
-const LONGEST_S = 12 * 3600;     // whatever comes: our own page gives up much sooner (feed.js)
+const MOST_LEFT_OUT = 300;       // so many numbers may be missing between two quick pictures, and not more
+/** Whatever comes. The effect editor gives up after two hours without a change (web/app/panels/code/feed.js), and music
+ * after three minutes of quiet (web/app/panels/music/band.js); but nobody ends what goes on and on. */
+const LONGEST_S = 12 * 3600;
 const LISTEN_MS = 500;
 const FADE_S = 1;                // how long the players take to go back to the show (player/live.js)
 const SOON_S = 0.1;              // from the end until they begin to fade
@@ -48,6 +52,7 @@ export function openLive({ show, lights, layout, supervisor, isMeasuring, gently
    *   watch            looks for flashes
    *   below            the start of the show that was on then
    *   steady           for quick ones, each of which is shown at once: makes them even. Otherwise null
+   *   seen, calm       for quick ones: the last that was shown, and what makes them soft while nothing may flash
    *   start            when picture 0 is due; undefined until the first one came
    *   next, heard      the number of the next picture, and when the last one came
    *   dimmed, flashed  numbers of pictures: the latest that comes less than a second after the tree
@@ -127,15 +132,57 @@ export function openLive({ show, lights, layout, supervisor, isMeasuring, gently
     const bytesOf = s => Buffer.concat(pictures.map(picture => picture[s])).toString('base64');
     send(sender.leds.map((leds, s) => ({ leds, rgb: bytesOf(s) })));
   }
-  /** A quick picture, now. If it must not be seen that is the end: the page hears of it with its next one. */
+  /** So soft that it does not flash. That is done here and not in the page: some may be lost on the way, and what
+   * comes after them would be a flash although none was made. */
+  function calmed(picture, time) {
+    sender.calm ??= openCalming(sender.places, sender.seen);
+    return sender.calm(picture.map(coloursOf), time).map(string => Buffer.from(string.flat()));
+  }
+  /** A quick picture, now. */
   function showNow(colours) {
-    const picture = stringsIn(colours, 0, sender.leds), number = (clock() - sender.start) * FPS;
+    const time = clock(), number = (time - sender.start) * FPS, asItCame = stringsIn(colours, 0, sender.leds);
+    if (lights.flashing()) sender.calm = null;
+    const picture = lights.flashing() ? asItCame : calmed(asItCame, time);
     lookAt([picture], number);
+    // It is made so that this never happens. If it does, the page hears of it with its next one.
     if (sender.flashed >= number && !lights.flashing()) {
       end('flashing');
       return;
     }
+    sender.seen = picture.map(coloursOf);
     handOn([picture], parts => supervisor().receive(parts.map(({ rgb }) => ({ rgb, eased: true }))));
+  }
+  /** One picture that is to be seen as soon as it is here. */
+  function takeQuick(from, colours, made_s) {
+    if (from > sender.next + MOST_LEFT_OUT) throw new Refused(400, 'pictures');
+    if (sender.start === undefined) cover(clock());
+    const mine = sender;
+    // Whoever only repeats old ones has nothing more to show.
+    if (mine.steady.take(from, made_s, colours)) mine.heard = clock();
+    mine.next = Math.max(mine.next, from + 1);
+    return { due: from };
+  }
+  /** Some that come ahead of their time. */
+  function takeAhead(from, colours, count) {
+    const time = clock(), { size, leds } = sender;
+    if (sender.start === undefined) cover(time);
+    const due = (time - sender.start) * FPS;
+    if (from + count > due + MOST_AHEAD_S * FPS) throw new Refused(429, 'too early', { due });
+
+    // Left out is what came twice, because an answer got lost on the way, and what is late already: nobody
+    // will see it, and a slow rise of which only the end is seen is a flash.
+    const old = Math.max(0, sender.next - from, Math.floor(due) - from);
+    if (old >= count) return { due };
+    const fresh = Array.from({ length: count - old }, (_, k) => stringsIn(colours, (old + k) * size, leds));
+    lookAt(fresh, from + old);
+    if (sender.flashed >= from + old && !lights.flashing()) {
+      end('flashing');
+      throw new Refused(403, 'flashing');
+    }
+    sender.next = from + count;
+    sender.heard = time;
+    handOn(fresh, parts => supervisor().addPictures(from + old, parts));
+    return { due };
   }
 
   return {
@@ -156,11 +203,12 @@ export function openLive({ show, lights, layout, supervisor, isMeasuring, gently
       hurry(FADE_S);
       const tree = layout() ?? livingRoom, leds = tree.strings.map(string => string.points.length);
       const begun = clock(), wait_s = Math.max(0, fading.faded - begun);
+      const places = placesOf(tree);
       const mine = {
         token: randomUUID(), begun,
         steady: quick === true ? openSteady({ show: showNow, clock }) : null,
         leds, size: 3 * leds.reduce((sum, count) => sum + count, 0),
-        watch: flashWatcher(placesOf(tree)),
+        places, watch: flashWatcher(places), seen: undefined, calm: null,
         below: show.start(), start: undefined,
         next: 0, heard: begun + wait_s,
         dimmed: -Infinity, flashed: -Infinity,
@@ -177,33 +225,10 @@ export function openLive({ show, lights, layout, supervisor, isMeasuring, gently
      * clock, and is due when it is there. */
     pictures(token, from, colours, { made_s } = {}) {
       refuseOthers(token);
-      const time = clock(), { size, leds } = sender, count = colours.length / size, { steady } = sender;
-      const isFirst = sender.start === undefined, most = steady ? 1 : MOST_AT_ONCE;
-      const fits = isCount(from, 0) && isCount(count, 1) && count <= most;
-      if (!fits || (isFirst && from > 0 && !steady)) throw new Refused(400, 'pictures');
-      if (isFirst) cover(time);
-      if (steady) {
-        sender.heard = time;
-        steady.take(from, made_s, colours);
-        return { due: from };
-      }
-      const due = (time - sender.start) * FPS;
-      if (from + count > due + MOST_AHEAD_S * FPS) throw new Refused(429, 'too early', { due });
-
-      // Left out is what came twice, because an answer got lost on the way, and what is late already: nobody
-      // will see it, and a slow rise of which only the end is seen is a flash.
-      const old = Math.max(0, sender.next - from, Math.floor(due) - from);
-      if (old >= count) return { due };
-      const fresh = Array.from({ length: count - old }, (_, k) => stringsIn(colours, (old + k) * size, leds));
-      lookAt(fresh, from + old);
-      if (sender.flashed >= from + old && !lights.flashing()) {
-        end('flashing');
-        throw new Refused(403, 'flashing');
-      }
-      sender.next = from + count;
-      sender.heard = time;
-      handOn(fresh, parts => supervisor().addPictures(from + old, parts));
-      return { due };
+      const { size, steady, start } = sender, count = colours.length / size, most = steady ? 1 : MOST_AT_ONCE;
+      const fits = isCount(from, 0) && isCount(count, 1) && count <= most, isMissingFirst = start === undefined && from > 0;
+      if (!fits || (isMissingFirst && !steady)) throw new Refused(400, 'pictures');
+      return steady ? takeQuick(from, colours, made_s) : takeAhead(from, colours, count);
     },
     stop(token) {
       if (sender && token === sender.token) leave('stopped');
