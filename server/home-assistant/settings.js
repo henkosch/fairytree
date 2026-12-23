@@ -49,7 +49,7 @@ export function openBrokerSettings(store, { isApp = false } = {}) {
     now: () => now,
     /** Takes over what is given. Refused with the name of the setting that cannot be that, or with 'password again'. */
     change(given) {
-      const changes = Object.fromEntries(Object.entries(given).filter(([key]) => key in CAN_BE));
+      const changes = Object.fromEntries(Object.entries(given).filter(([key]) => Object.hasOwn(CAN_BE, key)));
       const wrong = Object.keys(changes).find(key => !CAN_BE[key](changes[key]));
       if (wrong) throw new Refused(400, wrong);
       const next = { ...now, ...changes }, isElsewhere = PLACE.some(key => next[key] !== now[key]);
