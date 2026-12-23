@@ -244,6 +244,40 @@ test('on a phone the lights can be switched and dimmed from the bar, wherever on
   );
 });
 
+/** Types into the search, and says how many cards are left. */
+const look = text => `{
+  const field = document.querySelector('#searchText');
+  field.value = '${text}';
+  field.dispatchEvent(new Event('input'));
+}
+document.querySelectorAll('.card:not([hidden])').length`;
+
+test('the search leaves the cards that have the words, and gives the others back', HOW, async t => {
+  const { url } = await serveFiles(t);
+  await withChrome(
+    async open => {
+      const phone = await open('?demo', PHONE);
+      await phone.wait(PAGE_IS_READY);
+      const all = await phone.run(`document.querySelectorAll('.card:not([hidden])').length`);
+      await phone.run(click('#moods [data-mood=night]'));
+      await phone.run(click('#find'));
+      await phone.wait(HAS_FOCUS('#searchText'));
+      const found = await phone.run(look('candle'));
+      assert.ok(found > 2 && found < all / 2, `${found} of ${all}`);
+      assert.match(await phone.run(`document.querySelector('.card:not([hidden]) b').textContent`), /Candle/);
+      assert.equal(await phone.run(look('zebra')), 0);
+      // The keyboard of a phone would cover the lower half: the field stays at the top.
+      assert.ok((await phone.run(`document.querySelector('#search').getBoundingClientRect().top`)) < 100);
+      await phone.run(click('#searchClear'));
+      assert.equal(await phone.run(`document.querySelectorAll('.card:not([hidden])').length`), all);
+      await phone.run(click('#searchClose'));
+      assert.equal(await phone.run(`document.querySelector('#moods [aria-pressed=true]').dataset.mood`), 'night');
+      await assertNoErrors(phone);
+    },
+    { home: url },
+  );
+});
+
 /** What the page keeps clear at the top, in a frame that is laid into this one. */
 const IN_A_FRAME = `new Promise(done => {
   const frame = document.createElement('iframe');

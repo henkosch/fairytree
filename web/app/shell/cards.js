@@ -83,9 +83,12 @@ export function createCards(box, { act, clipOf }) {
     let before = null;
     for (const show of shows) {
       if (!cards.has(show.id)) add(show);
-      const { element } = cards.get(show.id);
+      const { element, shot } = cards.get(show.id);
       const place = after(before);
-      if (element !== place) box.insertBefore(element, place);
+      if (element !== place) {
+        box.insertBefore(element, place);
+        lookAgain(shot); // a video that is moved stands still
+      }
       before = element;
     }
   }

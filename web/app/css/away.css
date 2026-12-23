@@ -12,6 +12,12 @@ body {
     top: calc(var(--just-bar) - var(--stage, 45svh));
   }
 }
+/* Few cards may be found: the page stays long enough for the field to stay at the top. */
+@media (max-width: 859px) and (orientation: portrait), (max-width: 859px) and (min-height: 501px) {
+  .searching:has(#chooser:not([hidden])) .side {
+    min-height: calc(100svh + 160px);
+  }
+}
 .no-picture {
   --pinned: var(--just-bar);
 }

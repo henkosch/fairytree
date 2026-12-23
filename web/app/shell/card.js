@@ -17,7 +17,7 @@ const HTML = `
   <p></p>`;
 
 /** What stands under the name: a story, or how one's own was made. */
-function storyOf({ titles, stories, name, effect }) {
+export function storyOf({ titles, stories, name, effect }) {
   if (titles) return spoken(stories) ?? t('ui.own_code');
   if (!name) return t(`effects.${effect.id}.story`);
   return effect.defaults.recipe ? t('ui.own_effect') : t('profiles.from', { title: titleOf(effect.id) });

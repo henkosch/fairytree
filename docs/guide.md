@@ -16,7 +16,7 @@ Open the page in the browser of any phone or computer on the same network, at `h
 - **‹ and ›** beside the name of what plays: back to what was on before, and forward again. An effect you were working on counts as one step, however much you changed. After the last one, **›** goes on to the next card. Going back also shows on the real tree, unless **Only on the screen** is chosen.
 - **Buttons on the picture:** pause, full screen, **Sample trees**, **Record a video** and **Hide the 3D picture**; **Share** is below the picture. On a phone pause and full screen are on the picture, and **…** opens the others. Pause only stops the tree on the screen, not the real one.
 - **On and Brightness** apply to the whole tree. Changes fade softly. On a phone they stay at hand while you scroll and in the other parts of the page, in the bar at the top or below the picture: one tap switches, and the sun opens the brightness, and the choice where an effect plays.
-- **Filters:** All, Calm, Party and Night, and below them **Favourites, groups**. Each card says which one it belongs to.
+- **Filters:** All, Calm, Party and Night, and below them **Favourites, groups**. The magnifier is the **Search**: it looks through the names and stories of all effects, also of your own. Accents can be left out, and one slip does not matter. Each card says which one it belongs to.
 - **Cards:** every effect has a short video and a description. The pencil opens an effect for changing, the star makes it a favourite.
 
 These buttons lead to the parts of the page. On a phone they are at the bottom, on a wide screen at the top right.

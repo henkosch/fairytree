@@ -154,13 +154,20 @@
     <div class="broken" id="broken" role="status" hidden><p id="brokenOne"></p><details id="brokenAll"><summary><span id="brokenFirst"></span><b id="brokenMore"></b></summary><p id="brokenList"></p></details></div>
     <div class="lights" id="lights" hidden></div>
     <h2 class="unseen" data-t="ui.effects"></h2>
-    <div class="filter" role="group" data-t-label="ui.mood">
+    <form class="search" id="search" role="search" hidden>
+      <svg aria-hidden="true"><use href="#i-find"/></svg>
+      <input id="searchText" type="search" enterkeyhint="search" autocomplete="off" data-t-label="ui.find_what">
+      <button class="round" id="searchClose" type="button" data-t-label="ui.find_close"><svg aria-hidden="true"><use href="#i-close"/></svg></button>
+      <p class="unseen" id="searchSays" role="status"></p>
+    </form>
+    <div class="filter" id="filter" role="group" data-t-label="ui.mood">
       <div class="moods" id="moods">
         <button type="button" data-mood="" data-t="ui.mood_all"></button>
         <button type="button" data-mood="calm" data-t="ui.mood_calm"></button>
         <button type="button" data-mood="party" data-t="ui.mood_party"></button>
         <button type="button" data-mood="night" data-t="ui.mood_night"></button>
       </div>
+      <button class="chip" id="find" type="button" data-t-label="ui.find"><svg aria-hidden="true"><use href="#i-find"/></svg><span data-t="ui.find"></span></button>
     </div>
     <button class="favourites" id="favourites" type="button" aria-expanded="false" aria-controls="favouritesBox"><svg aria-hidden="true"><use href="#i-star"/></svg><span data-t="ui.favourites_groups"></span><small id="turnsSay"></small></button>
     <div id="favouritesBox" hidden>
@@ -174,6 +181,7 @@
     <div class="hint" id="hint" role="status" hidden><p data-t="ui.hint"></p><button class="round" id="hintClose" type="button" data-t-label="ui.close"><svg aria-hidden="true"><use href="#i-close"/></svg></button></div>
     <div class="cards" id="cards"></div>
     <p class="note" id="none" hidden></p>
+    <button class="plain" id="searchClear" type="button" data-t="ui.find_clear" hidden></button>
     <p class="project" id="project" hidden><a href="https://github.com/henkosch/magic-fairy-tree" data-t="ui.project"></a></p>
   </div>
 

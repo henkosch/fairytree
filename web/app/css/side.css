@@ -142,6 +142,49 @@
 .moods {
   display: contents;
 }
+/* In place of the filters: it looks among all effects. */
+.search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+  padding-left: 14px;
+  border: 1px solid var(--edge);
+  border-radius: 22px;
+  background: var(--panel);
+  scroll-margin-top: calc(var(--just-bar) + 12px);
+}
+.search:focus-within {
+  border-color: var(--gold);
+}
+.search > svg {
+  width: 18px;
+  height: 18px;
+  color: var(--muted);
+}
+.search input {
+  flex: 1;
+  appearance: none;
+  min-height: 42px;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  font-size: 16px;
+}
+.search input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+.search input::-webkit-search-cancel-button {
+  display: none;
+}
+.search .round {
+  height: 42px;
+}
+#searchClear {
+  margin-top: 12px;
+}
 .moods button,
 .chip {
   border: 1px solid var(--line);
@@ -167,22 +210,16 @@
   border-color: var(--gold);
   color: var(--gold);
 }
-.filter .chip[aria-pressed='true'] {
-  background: var(--accent-deep);
-  border-color: var(--accent);
-  color: #fff;
-}
-.chip[aria-pressed='true'] svg {
-  fill: currentColor;
-}
 @media (max-width: 480px), (orientation: landscape) and (max-height: 500px) {
   .moods button {
     padding: 0 11px;
   }
-  .chip {
+}
+@media (max-width: 480px), (min-width: 860px) and (max-width: 1099px), (orientation: landscape) and (max-height: 500px) {
+  #find {
     padding: 0 12px;
   }
-  .chip span {
+  #find span {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -190,12 +227,20 @@
     clip-path: inset(50%);
   }
 }
+/* All of it in one row, also on a small phone. */
+@media (max-width: 385px) {
+  .filter {
+    gap: 5px;
+  }
+  .moods button {
+    padding: 0 9px;
+  }
+}
 @media (max-width: 350px) {
   .filter {
     gap: 4px;
   }
-  .filter button,
-  .filter .chip {
+  .filter button {
     padding: 0 7px;
     font-size: 14px;
   }
@@ -338,6 +383,16 @@
 }
 .favourites:has(small[hidden])::after {
   margin-left: auto;
+}
+@media (max-width: 385px) {
+  .favourites {
+    gap: 7px;
+    padding: 0 13px 0 12px;
+    font-size: 14px;
+  }
+  .favourites small {
+    font-size: 13px;
+  }
 }
 .favourites[aria-expanded='true'] {
   border-color: var(--gold);

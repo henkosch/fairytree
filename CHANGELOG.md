@@ -17,6 +17,7 @@ What is new for those who use it. The newest version is on top.
 - The switch below the picture says it plainly: *On the real tree* or *Only on the screen*.
 - On a phone the lights can be switched and dimmed wherever you are on the page, from the bar at the top or below the picture.
 - Favourites, groups and taking turns are together above the effects, in a line that says so. A group is changed, and a new one made, right there; the timetable has a way to them.
+- A search among the effects, by name and story, also without accents and with a slip.
 
 ## 1.0.0 (22 December 2026)
 
