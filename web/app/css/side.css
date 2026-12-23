@@ -28,6 +28,12 @@
   line-height: 1.2;
   position: relative;
 }
+/* "Einstellungen" fills a quarter of the smallest phones, held either way. */
+@media (max-width: 350px), (orientation: landscape) and (max-height: 500px) and (max-width: 720px) {
+  :lang(de) .places button {
+    font-size: 11.5px;
+  }
+}
 .places button:focus-visible {
   outline-offset: -3px;
 }

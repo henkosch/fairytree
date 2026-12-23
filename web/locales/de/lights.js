@@ -5,7 +5,7 @@ export default {
   off: 'Aus',
   dark: 'Lichter aus',
   brightness: 'Helligkeit',
-  percent: '{n} %',
+  percent: '{n}\u00a0%',
   by_plan: 'Nach Zeitplan: {what}, bis {when} Uhr',
   by_hand: 'Von Hand gewählt, bis {when} Uhr',
   off_by_hand: 'Von Hand ausgeschaltet. Die Lichter gehen {when} wieder an.',

@@ -11,7 +11,7 @@ export default {
     story: 'Aus Großmutters Schachtel kommen das weinrote Samtband und die goldene Kordel zum Vorschein, und eine unsichtbare Hand wickelt sie um den Baum, ganz ohne Eile.',
   },
   dusk: {
-    title: 'Winterdämmerung',
+    title: 'Winter\u00addämmerung',
     text: 'Ein glühender Horizont sinkt und steigt am Baum: unten Glut, darüber violetter Himmel und ein paar Sterne.',
     story: 'Es ist kurz nach vier, und die Sonne schlüpft hinter die Schneefelder. Unter dem glimmenden Himmel kriecht ein violetter Abend hervor, und einer nach dem anderen gehen die ersten Sterne auf.',
   },
@@ -141,12 +141,12 @@ export default {
     story: 'Am Baum erklingen Glöckchen aus Eis, jeder Ton von einem anderen Zweig. Ihre Doppelwellen ziehen Kreise, und nie weißt du, wo es als Nächstes klingt.',
   },
   candy_waltz: {
-    title: 'Pfefferminzwalzer',
+    title: 'Pfefferminz\u00adwalzer',
     text: 'Bänder in Rot, Creme und Tannengrün, mit Gold gesäumt.',
     story: 'Das Schaufenster eines alten Süßwarenladens zur Weihnachtszeit. Rot-weiße Zuckerstangen und Bänder aus grünem Marzipan tanzen im Walzer vorüber, mit Gold gesäumt.',
   },
   candy_waltz_3d: {
-    title: 'Pfefferminzwalzer 3D',
+    title: 'Pfefferminz\u00adwalzer 3D',
     text: 'Die Bänder winden sich um den Baum wie um eine Zuckerstange, nach seiner wirklichen Höhe und Richtung.',
     story: 'Bänder wie von einer Zuckerstange umarmen den Baum: Rote, cremeweiße und tannengrüne Spiralen drehen sich nach oben wie in einem Weihnachtstanz.',
   },
@@ -166,12 +166,12 @@ export default {
     story: 'Fünf goldene Kometen schlängeln sich um den Baum zur Spitze hinauf, wie Laternen auf einem Bergpfad.',
   },
   starforge: {
-    title: 'Sternenschmiede',
+    title: 'Sternen\u00adschmiede',
     text: 'Zwei Lichter treffen sich, und goldene Wellen und Funken entstehen.',
     story: 'Zwei helle Funken begegnen sich im Dunkeln, und aus dem Zusammenprall sprühen goldene Wellen und Glitzer, wie in der Schmiede, in der die Sterne gemacht werden.',
   },
   starforge_3d: {
-    title: 'Sternenschmiede 3D',
+    title: 'Sternen\u00adschmiede 3D',
     text: 'Zwei Lichter rasen um den Baum aufeinander zu, treffen sich in einem goldenen Blitz, und goldene Ringe breiten sich über die Zweige aus.',
     story: 'Zwei Lichter rasen um den Baum aufeinander zu. Wo sie zusammenstoßen, blitzt es golden, und immer größere Ringe laufen durch die Zweige hinaus.',
   },
@@ -331,7 +331,7 @@ export default {
     story: 'Das Räderwerk eines Astronomen läuft durch die Nacht. Auf schrägen Bahnen umkreisen Planeten die pulsierende Sonne, und einer hat sogar seinen eigenen kleinen Mond.',
   },
   comets_impact: {
-    title: 'Kometeneinschlag',
+    title: 'Kometen\u00adeinschlag',
     text: 'Ein Komet stürzt von oben herein, schlägt mit doppeltem Blitz ein, und ein Feuerring breitet sich über den Baum aus und hinterlässt eine glimmende Spur.',
     story: 'Eine Sternschnuppe stürzt herab und schlägt mit doppeltem Blitz in den Wald ein. Der Feuerring wird größer und lässt eine glimmende Spur zwischen den Bäumen zurück.',
   },
@@ -369,12 +369,12 @@ export default {
     story: 'Von den Scheiten ist nur noch warme, rote Glut geblieben. Jemand hat die Kerzen auf dem Sims angezündet, und ab und zu steigt ein Funke den Schornstein hinauf, um nachzusehen, ob es noch schneit.',
   },
   'r-lanterns': {
-    title: 'Wunschlaternen',
+    title: 'Wunsch\u00adlaternen',
     text: 'Orange glühende Laternen steigen langsam rund um den Baum durch eine dunkelblaue Nacht.',
     story: 'Alle flüstern einen Wunsch in ihre Papierlaterne und lassen sie los. Sie schweben über die Dächer hinaus, immer langsamer, immer kleiner, bis du sie nicht mehr von den Sternen unterscheiden kannst.',
   },
   'r-sleigh': {
-    title: 'Schlittenfahrt',
+    title: 'Schlitten\u00adfahrt',
     text: 'Ein goldenes Licht umkreist den Baum mit langem, glühendem Schweif, und ringsum fällt weißer und blauer Schnee.',
     story: 'Glöckchen, erst kaum zu hören, dann näher und näher. Ein Schlitten mit Laterne biegt um den Hügel, wirbelt eine Wolke aus glitzerndem Schnee auf und ist schon wieder hinter den Tannen verschwunden.',
   },

@@ -1,6 +1,6 @@
 /* Favourite groups in German. */
 export default {
-  title: 'Gruppen von Favoriten',
+  title: 'Favoritengruppen',
   what: 'Stell zusammen, was zu einem ruhigen Morgen, zu einer Party oder zur Nacht passt. Die Effekte einer Gruppe können sich abwechseln.',
   calm: 'Ruhige Stunden',
   party: 'Partyzeit',

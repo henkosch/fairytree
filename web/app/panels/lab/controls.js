@@ -9,7 +9,7 @@ import { keyed, removing } from '../../ui/refill.js';
 const TIMES = ['speed', 'size']; // these are so many times the usual
 /** A number as people read it: 60%, 1.5×, 112. */
 function amount({ key, max }, value) {
-  if (max === 1) return Math.round(100 * value) + '%';
+  if (max === 1) return t('lights.percent', { n: Math.round(100 * value) });
   const number = value.toLocaleString(document.documentElement.lang, { maximumFractionDigits: 2 });
   return TIMES.includes(key) ? number + '×' : number;
 }

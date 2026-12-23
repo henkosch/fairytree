@@ -1,11 +1,11 @@
 /* The page's own texts in German. */
 export default {
   tree_3d: 'Der Baum in 3D. Zum Umsehen ziehen.',
-  around: 'Zieh am Bild, um dich umzusehen.',
+  around: 'Zum Umsehen am Bild ziehen.',
   no_3d: 'Dieser Browser kann den Baum nicht in 3D zeichnen.',
-  playing: 'Läuft gerade',
+  playing: 'Läuft',
   dark: 'Die Lichter sind aus',
-  on_tree: 'Auf dem Baum',
+  on_tree: 'Am Baum',
   on_tree_now: 'Jetzt auf dem Baum: {title}',
   tree_tries_code: 'Gerade probiert jemand Code auf dem Baum aus',
   tree_plays_other: 'Gerade steuert ein anderes Programm den Baum ({from}). Dieses Bild kann das nicht zeigen.',
@@ -38,7 +38,7 @@ export default {
   close: 'Schließen',
 
   where: 'Wo der Effekt laufen soll',
-  together: 'Auf dem echten Baum',
+  together: 'Am echten Baum',
   only_here: 'Nur am Bildschirm',
 
   tune: 'Farben und Tempo',
@@ -84,8 +84,8 @@ export default {
   favourite: '{title}: Favorit',
   none_yet: 'Hier sind noch keine Favoriten. Tippe bei einem Effekt, der dir gefällt, auf den Stern.',
   turns: 'Abwechseln',
-  turning: 'Abwechseln: an',
-  not_turning: 'Abwechseln: aus',
+  turning: 'Wechsel: an',
+  not_turning: 'Wechsel: aus',
   turns_few: 'Dafür braucht die Gruppe mindestens zwei Effekte.',
   turns_every: 'Alle 2 bis 3 Minuten kommt ein anderer.',
   group_empty: 'Hier ist noch nichts. Mit „Bearbeiten“ fügst du der Gruppe Effekte hinzu.',

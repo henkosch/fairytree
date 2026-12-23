@@ -21,7 +21,7 @@ export default {
   tip_still: 'Halte das Telefon ruhig oder lehne es irgendwo an. Geh beim Filmen nicht umher.',
   tip_time: 'Mindestens 20 Sekunden von jeder Stelle. Drei oder vier Stellen genügen meist.',
   add: 'Videos hinzufügen',
-  next_front: 'Fang von vorn an.',
+  next_front: 'Fang mit der Ansicht von vorn an.',
   next_left: 'Als Nächstes: eines von weiter links.',
   next_right: 'Als Nächstes: eines von weiter rechts.',
   next_between: 'Als Nächstes: eines von einer Stelle zwischen den bisherigen.',

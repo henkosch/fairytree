@@ -3,7 +3,7 @@ export default {
   title: 'Musik',
   playing: 'Musik: {title}',
   what: 'Leg dieses Telefon oder stell diesen Computer dorthin, wo die Musik gut zu hören ist. Die Lichter folgen dem Takt und der Lautstärke.',
-  start: 'Musik hören',
+  start: 'Der Musik zuhören',
   asking: 'Der Browser fragt nach dem Mikrofon …',
   stop: 'Beenden',
   hears: 'Ich höre sie.',

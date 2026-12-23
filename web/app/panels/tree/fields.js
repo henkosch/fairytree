@@ -47,7 +47,7 @@ export const heightField = (value, set, t) =>
     set,
   );
 export const widthField = (value, set, t) =>
-  slider(t('tree.width'), range('width'), value, v => Math.round(100 * v) + '%', set);
+  slider(t('tree.width'), range('width'), value, v => t('lights.percent', { n: Math.round(100 * v) }), set);
 
 /** While a slider moves: `put(value)` soon, and at a pace a phone can follow. */
 export function paced(put) {

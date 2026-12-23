@@ -3,8 +3,8 @@ export default {
   title: 'Andere Lichtprogramme',
   what: 'xLights, LedFx und andere Lichtprogramme können diesen Baum steuern. Mit LedFx folgt er zum Beispiel deiner Musik.',
   allow: 'Andere Programme dürfen diesen Baum steuern',
-  off: 'Wenn du das einschaltest, kann jedes Gerät in deinem Heimnetz die Lichter dieses Baums steuern, ohne Passwort. Sonst kann es nichts.',
-  on: 'Jedes Gerät in deinem Heimnetz kann jetzt die Lichter dieses Baums steuern, ohne Passwort. Sonst kann es nichts. Wenn das andere Programm aufhört, kommt dein Effekt von selbst zurück.',
+  off: 'Wenn du das einschaltest, kann jedes Gerät in deinem Heimnetz die Lichter dieses Baums steuern, ohne Passwort. Mehr kann es nicht.',
+  on: 'Jedes Gerät in deinem Heimnetz kann jetzt die Lichter dieses Baums steuern, ohne Passwort. Mehr kann es nicht. Wenn das andere Programm aufhört, kommt dein Effekt von selbst zurück.',
 
   now: 'Was gerade ankommt',
   nothing: 'Im Moment nichts.',

@@ -10,4 +10,4 @@ export function part(key) {
   const body = el('div');
   return { element: el('section', {}, el('h3', {}, t(key)), body), body };
 }
-export const percent = share => Math.round(100 * share).toLocaleString(document.documentElement.lang) + '%';
+export const percent = share => t('lights.percent', { n: Math.round(100 * share) });
