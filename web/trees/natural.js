@@ -24,75 +24,89 @@ export const usualTurns = leds => 5 + leds / 125;
  * differ), so no two neighbours are farther apart than 1.
  */
 export default function naturalTree(settings = {}) {
-  const { leds = [200, 200], from = 'bottom', clockwise = false, stacked = false, width = 0.46, seed = 1, smooth = false } = settings;
-  const total = leds.reduce((a, n) => a + n, 0);
+  const { leds = [200, 200], from = 'bottom', clockwise = false, stacked = false, width = 0.46, seed = 1 } = settings;
+  const isPerfect = settings.smooth ?? false, total = leds.reduce((sum, n) => sum + n, 0);
   const turns = settings.turns || usualTurns(stacked ? total : total / leds.length);
   // Stacked strings are one long wire, cut in pieces.
-  const wires = (stacked ? [total] : leds).map((n, k, all) => hang(n, { turns, width, seed, smooth, own: k, start: TAU * k / all.length }));
-  if (from === 'top') wires.forEach(w => w.points.reverse());        // now it goes round clockwise
-  const mirror = clockwise !== (from === 'top');
-  const pieces = stacked ? cut(wires[0].points, leds) : wires.map(w => w.points);
-  const spacing = Math.max(...wires.map(w => w.length / Math.max(1, w.points.length - 1)));
-  const place = v => +(v / spacing).toFixed(smooth ? 6 : 3);
+  const lengths = stacked ? [total] : leds;
+  const wires = lengths.map((n, own) => hang(n, { turns, width, seed, isPerfect, own, start: TAU * own / lengths.length }));
+  if (from === 'top') wires.forEach(wire => wire.points.reverse());        // now it goes round clockwise
+  const mirrored = clockwise !== (from === 'top') ? -1 : 1;
+  const pieces = stacked ? cut(wires[0].points, leds) : wires.map(wire => wire.points);
+  const spacing = Math.max(...wires.map(wire => wire.length / Math.max(1, wire.points.length - 1)));
+  const place = v => +(v / spacing).toFixed(isPerfect ? 6 : 3);
+  const placed = points => points.map(([x, y, z]) => [place(x), place(mirrored * y), place(z)]);
+  const strings = pieces.map(points => ({ points: placed(points) }));
   // Its middle is where the wire goes round, not where most LEDs happen to be.
-  return { ...(smooth && { trunk: [0, 0] }), strings: pieces.map(points => ({ points: points.map(([x, y, z]) => [place(x), place(mirror ? -y : y), place(z)]) })) };
+  return isPerfect ? { trunk: [0, 0], strings } : { strings };
 }
-
-function cut(points, leds) {
+function cut(points, lengths) {
   let at = 0;
-  return leds.map(n => points.slice(at, at += n));
+  return lengths.map(n => points.slice(at, at += n));
 }
 
 /** One wire from the bottom to the tip of a tree of height 1, with `n` LEDs
  * the same length of wire apart: their places, and the wire's length. */
-function hang(n, { turns, width, seed, smooth: even, own, start }) {
+function hang(n, { turns, width, seed, isPerfect, own, start }) {
   const STEP = 0.02, steps = Math.ceil(TAU * turns / STEP);
-  // The wire goes round almost level for a while, then climbs a branch higher.
-  // Turns are nowhere equally far apart, but alike on all strings.
-  const climbs = [0];
-  for (let k = 0; k < steps; k++) {
-    const turn = k / steps * turns;
-    const pace = even ? 1 : Math.exp(1.1 * (noise(seed * 11, 1.1 * turn) - 0.5) + 2.6 * (noise(seed * 13 + own, 4.5 * turn) - 0.5));
-    climbs.push(climbs[k] + pace);
-  }
-  const path = [], branches = even ? null : pickBranches(turns, width, Random(seed * 1009 + own)), deeper = 0.88 + 0.24 * noise(seed * 29, own + 0.5);
-  let b = 0;
-  for (let k = 0; k <= steps; k++) {
-    const turned = TAU * turns * k / steps, a = start + turned;
-    let h = even ? k / steps : 0.8 * climbs[k] / climbs[steps] + 0.2 * k / steps, r = even ? width / 2 * (1 - 0.9 * h) : coneAt(h, width);
-    if (!even) {
-      while (b < branches.length - 2 && turned > branches[b + 1].at) b++;
-      const A = branches[b], B = branches[b + 1], u = clamp((turned - A.at) / (B.at - A.at), 0, 1), w = smooth(u);
-      // No tree is quite round.
-      r *= 0.9 + 0.25 * around(seed * 17, a, 3 * h);
-      r *= deeper * (A.out + (B.out - A.out) * w);
-      h += A.up + (B.up - A.up) * w - A.sag * 4 * u * (1 - u);
-      // The wire is stiff and was never pulled tight.
-      const along = 15 * turned * coneAt(h, width);
-      h += 0.04 * (noise(seed * 19 + own, along) - 0.5);
-      r += 0.055 * (noise(seed * 23 + own, along) - 0.5);
-    }
-    path.push([r * Math.cos(a), r * Math.sin(a), Math.max(0, h)]);
-  }
+  const hung = isPerfect ? null : hangingLoosely(turns, steps, width, seed, own);
+  const path = Array.from({ length: steps + 1 }, (_, k) => {
+    const share = k / steps, turned = TAU * turns * k / steps, angle = start + turned;
+    const { height, radius } = hung ? hung(k, turned, angle) : { height: share, radius: width / 2 * (1 - 0.9 * share) };
+    return [radius * Math.cos(angle), radius * Math.sin(angle), Math.max(0, height)];
+  });
   return spread(path, n);
 }
-const coneAt = (h, width) => width / 2 * (0.17 + 0.83 * clamp(1 - h, 0, 1) ** 0.95);
+/** How people hang a wire: for step k of it, in order, its height and how far from the trunk it is. */
+function hangingLoosely(turns, steps, width, seed, own) {
+  const climbed = climbing(turns, steps, seed, own), branches = pickBranches(turns, width, Random(seed * 1009 + own));
+  const deeper = 0.88 + 0.24 * noise(seed * 29, own + 0.5);
+  let b = 0;
+  return (k, turned, angle) => {
+    while (b < branches.length - 2 && turned > branches[b + 1].at) b++;
+    const last = branches[b], next = branches[b + 1];
+    const share = clamp((turned - last.at) / (next.at - last.at), 0, 1), way = smooth(share);
+    let height = 0.8 * climbed[k] / climbed[steps] + 0.2 * k / steps, radius = coneAt(height, width);
+    // No tree is quite round.
+    radius *= 0.9 + 0.25 * around(seed * 17, angle, 3 * height);
+    radius *= deeper * (last.out + (next.out - last.out) * way);
+    height += last.up + (next.up - last.up) * way - last.sag * 4 * share * (1 - share);
+    // The wire is stiff and was never pulled tight.
+    const along = 15 * turned * coneAt(height, width);
+    height += 0.04 * (noise(seed * 19 + own, along) - 0.5);
+    radius += 0.055 * (noise(seed * 23 + own, along) - 0.5);
+    return { height, radius };
+  };
+}
+/** The wire goes round almost level for a while, then climbs a branch higher: how far
+ * it has climbed at each step. Turns are nowhere equally far apart, but alike on all strings. */
+function climbing(turns, steps, seed, own) {
+  const climbed = [0];
+  for (let k = 0; k < steps; k++) {
+    const turn = k / steps * turns;
+    const alike = 1.1 * (noise(seed * 11, 1.1 * turn) - 0.5), itsOwn = 2.6 * (noise(seed * 13 + own, 4.5 * turn) - 0.5);
+    climbed.push(climbed[k] + Math.exp(alike + itsOwn));
+  }
+  return climbed;
+}
+const coneAt = (height, width) => width / 2 * (0.17 + 0.83 * clamp(1 - height, 0, 1) ** 0.95);
 /** Smooth noise that meets itself after a whole turn. */
 function around(seed, angle, x) {
-  const u = angle / TAU - Math.floor(angle / TAU), row = k => noise(seed + 31 * (k % 5), x);
-  const k = Math.floor(5 * u);
-  return row(k) + (row(k + 1) - row(k)) * smooth(5 * u - k);
+  const share = angle / TAU - Math.floor(angle / TAU), row = k => noise(seed + 31 * (k % 5), x);
+  const k = Math.floor(5 * share);
+  return row(k) + (row(k + 1) - row(k)) * smooth(5 * share - k);
 }
 
-/** The branches the wire is hung on, one after another: how far round, how
- * far out on the branch, how much higher or lower than the last, and how
+/** The branches the wire is hung on, one after another: `at` how far round, how
+ * far `out` on the branch, how much higher or lower than the last (`up`), and how
  * deep the wire sags behind it. */
-function pickBranches(turns, width, r) {
+function pickBranches(turns, width, chance) {
   const list = [];
   for (let at = -0.1; ;) {
-    const h = clamp(at / (TAU * turns), 0, 1), inside = r.random() < 0.27;
-    const apart = clamp(r.uniform(0.07, 0.2) / coneAt(h, width), 0.25, 1.3);
-    list.push({ at, out: inside ? r.uniform(0.25, 0.8) : r.uniform(0.85, 1.3), up: r.uniform(-0.018, 0.018), sag: r.uniform(0, 0.025) });
+    const height = clamp(at / (TAU * turns), 0, 1), isInside = chance.random() < 0.27;
+    const apart = clamp(chance.uniform(0.07, 0.2) / coneAt(height, width), 0.25, 1.3);
+    const out = isInside ? chance.uniform(0.25, 0.8) : chance.uniform(0.85, 1.3);
+    list.push({ at, out, up: chance.uniform(-0.018, 0.018), sag: chance.uniform(0, 0.025) });
     if (at > TAU * turns) return list;
     at += apart;
   }
@@ -100,15 +114,18 @@ function pickBranches(turns, width, r) {
 
 /** Puts `n` LEDs along a path, the first and the last at its ends. */
 function spread(path, n) {
-  const far = [0];
-  for (let k = 1; k < path.length; k++) far.push(far[k - 1] + Math.hypot(...path[k].map((v, c) => v - path[k - 1][c])));
-  const length = far[far.length - 1], points = [];
+  const walked = [0];
+  for (let k = 1; k < path.length; k++) {
+    const step = path[k].map((v, axis) => v - path[k - 1][axis]);
+    walked.push(walked[k - 1] + Math.hypot(...step));
+  }
+  const length = walked.at(-1), points = [];
   let k = 1;
   for (let i = 0; i < n; i++) {
     const at = n > 1 ? length * i / (n - 1) : length / 2;
-    while (k < path.length - 1 && far[k] < at) k++;
-    const u = clamp((at - far[k - 1]) / (far[k] - far[k - 1] || 1), 0, 1);
-    points.push(path[k].map((v, c) => path[k - 1][c] + (v - path[k - 1][c]) * u));
+    while (k < path.length - 1 && walked[k] < at) k++;
+    const share = clamp((at - walked[k - 1]) / (walked[k] - walked[k - 1] || 1), 0, 1), before = path[k - 1];
+    points.push(path[k].map((v, axis) => before[axis] + (v - before[axis]) * share));
   }
   return { points, length };
 }
