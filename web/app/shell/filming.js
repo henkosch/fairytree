@@ -13,7 +13,7 @@ const KEPT_NOTE_MS = 8000; // so long the note stays that all is well: it covers
 const isSaved = show => !!find(show.id)?.name && !Object.keys(show.params).length;
 
 /** `title()` is what the film is called. `redraw()` draws the page's buttons anew. */
-export function openFilming({ view, realTree, picture, current, borrowing, news, title, redraw }) {
+export function openFilming({ view, realTree, picture, current, borrowing, title, redraw }) {
   let running = null; // ends the film when aborted
   let says = () => ''; // the note beside it, in whatever language is chosen meanwhile
   let hiding = 0; // while the note says that all is well: it goes by itself then
@@ -76,7 +76,7 @@ export function openFilming({ view, realTree, picture, current, borrowing, news,
   }
   async function start() {
     hideGoodNews();
-    const show = current.now;
+    const show = current.show;
     const name = title();
     const willBeKept = realTree.connection.can.clips && !borrowing.guest && isSaved(show) && picture.isOwn();
     byId('filmed').hidden = false;
@@ -94,16 +94,17 @@ export function openFilming({ view, realTree, picture, current, borrowing, news,
     if (willBeKept) await keep(show, made.video, name);
   }
 
-  news.listen((what, { show, before } = {}) => {
-    if (what === 'returned' || (what === 'plays' && !borrowing.guest)) abort();
-    if (what === 'plays' && show.id !== before.id) hideGoodNews();
-  });
   byId('film').onclick = () => (running ? abort() : start());
   byId('filmedClose').onclick = () => {
     abort();
     byId('filmed').hidden = true;
   };
   return {
+    /** The news of the current show. */
+    hear(what, { show, before } = {}) {
+      if (what === 'returned' || (what === 'plays' && !borrowing.guest)) abort();
+      if (what === 'plays' && show.id !== before.id) hideGoodNews();
+    },
     get isRunning() {
       return running !== null;
     },

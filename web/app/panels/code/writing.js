@@ -21,14 +21,14 @@ const KEEPING_MS = 400;
 export function openWriting(source) {
   let work = null;
   let waiting = 0;
-  const news = announcer();
+  const listeners = announcer();
 
   function keep() {
     clearTimeout(waiting);
     waiting = 0;
     const kept = keepWork(work);
     if (!work.lesson) touch(work.key);
-    news.tell('kept', kept);
+    listeners.tell('kept', kept);
   }
   function keepSoon() {
     clearTimeout(waiting);
@@ -48,7 +48,7 @@ export function openWriting(source) {
     get now() {
       return work;
     },
-    listen: news.listen,
+    listen: listeners.listen,
     open,
     /** A new one. What is not said to be `trusted` waits until its reader starts it. */
     begin: next => open({ key: newKey(), trusted: false, ...next }),
@@ -60,7 +60,7 @@ export function openWriting(source) {
       const title = source.titleIn(text, language());
       if (title && title !== work.name) {
         work.name = title;
-        news.tell('named');
+        listeners.tell('named');
       }
       keepSoon();
     },
@@ -73,7 +73,7 @@ export function openWriting(source) {
     rename(name) {
       work.name = name;
       keepSoon();
-      news.tell('named');
+      listeners.tell('named');
     },
     /** Its reader has started it: from now on it may run by itself. */
     trust() {

@@ -17,8 +17,8 @@ import { createBulbs } from './tree3d/bulbs.js';
 import { factor } from '../shared/dimmer.js';
 
 const FPS = 30; // the strings get this many frames a second, so the picture steps the same way
-const SWITCH_S = 1;
-const TUNE_S = 0.4; // blending into another effect (as on the real tree), and into new settings
+const SWITCH_S = 1; // blending into another effect, as on the real tree
+const TUNE_S = 0.4; // blending into new settings
 const FADE_MS = 400; // from one tree to another
 const WALL_GAIN = 0.0035;
 const FOV = 42;

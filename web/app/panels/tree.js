@@ -25,7 +25,7 @@ export function open(box, { connection, view, page, t }) {
   const say = n => t('tree.sample_n', { n });
   let shown = '';
   let said = '';
-  let along = null; // `along`: how far the row of trees is pushed
+  let along = null; // how far the row of trees is pushed
   /** A sample of one's own is kept as it is changed; everything else is only for looking. */
   function put(changes) {
     page.picture.show(changes);

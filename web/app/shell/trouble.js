@@ -28,8 +28,8 @@ export function troubleText(state) {
 
 /** `redraw()` draws the page anew. */
 export function openTrouble({ realTree, redraw }) {
-  let said = '';
-  let timer = 0; // the key of what went wrong
+  let said = ''; // the key of what went wrong
+  let timer = 0;
   /** Says what went wrong, by the key of its text, for a while; '' takes it back. */
   function say(key) {
     clearTimeout(timer);

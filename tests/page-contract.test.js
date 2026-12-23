@@ -12,7 +12,6 @@ const { openPage } = await import('../web/app/shell/page.js');
 /** Something that has every member that is asked for: a function that returns nothing. */
 const anything = () => new Proxy({}, { get: () => () => {} });
 const PARTS = [
-  'news',
   'realTree',
   'picture',
   'current',
@@ -25,7 +24,11 @@ const PARTS = [
   'links',
   'does',
 ];
-const page = openPage({ ...Object.fromEntries(PARTS.map(name => [name, anything()])), codeOnTree() {} });
+const page = openPage({
+  ...Object.fromEntries(PARTS.map(name => [name, anything()])),
+  codeOnTree() {},
+  watchShow() {},
+});
 
 const isGroup = member => typeof member === 'object';
 /** The names of all functions, those of a group with its name before them. */

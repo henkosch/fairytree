@@ -68,7 +68,7 @@ export function openChooser({ cards, realTree, current, keep, redraw }) {
       only: chosen?.shows ?? null,
       flashing: !realTree.mustNotFlash(),
       favourites,
-      here: current.now.id,
+      here: current.show.id,
       tree: shownOn(realTree),
     });
     byId('none').hidden = count > 0;

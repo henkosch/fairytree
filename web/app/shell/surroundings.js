@@ -3,12 +3,14 @@
  * other. It is put up once its texts are there, a moment after the picture.
  */
 import { find } from '../../shared/catalogue.js';
+import { announcer } from '../announcer.js';
 import { createCards } from '../cards.js';
-import { byId, el } from '../dom.js';
+import { byId } from '../dom.js';
 import * as i18n from '../i18n.js';
 import { sideScrolls } from '../layout.js';
 import { createLights } from '../lights.js';
 import { openBackAndForward } from './back-and-forward.js';
+import { openButtons } from './buttons.js';
 import { openChooser } from './chooser.js';
 import { openEditing } from './editing.js';
 import { openFilming } from './filming.js';
@@ -32,9 +34,10 @@ function clipOf(id, state) {
   return made ? { video: `own-clips/${id}.mp4?${made}`, still: `own-clips/${id}.jpg?${made}` } : null;
 }
 
-/** Gets the parts that the page begins with (main.js), and what it `does` with them: showTree(changes, keep),
- * together(on), and follow(state), which hears the connection's news. */
-export function openSurroundings({ view, news, realTree, picture, current, borrowing, links, trouble, does }) {
+/** `begun` are the parts that the page begins with (main.js), and `does` what they do together: showTree(changes,
+ * keep), together(on), and follow(state), which hears the connection's news. */
+export function openSurroundings(begun) {
+  const { view, news, realTree, picture, current, links, trouble, does } = begun;
   const { showTree } = does;
   /** Says so if something could not be kept. */
   const keep = promise =>
@@ -44,6 +47,9 @@ export function openSurroundings({ view, news, realTree, picture, current, borro
     );
   const send = act => keep(realTree.send(act));
 
+  // ------------------------------------------------------------- the parts
+  // Each gets those above it. Where one needs something from further down it gets a function for it, which is
+  // called only when somebody does something: by then everything is there.
   const trail = openTrail(putOnScreen);
   const fullScreen = openFullScreen();
   const cards = createCards(byId('cards'), {
@@ -52,98 +58,62 @@ export function openSurroundings({ view, news, realTree, picture, current, borro
     t,
   });
   const lights = createLights(byId('lights'), { act: { lights: switchLights, follow: followTimetable }, t });
-  /** Opens a panel (docs/contracts/page.md); returns what closes it. */
-  function openPanel(module, box, how = { again: true }) {
-    return module.open(box, { connection: realTree.connection, view, page, t, ...how });
-  }
   const side = openSide({ realTree, cards: () => cards, openPanel, leaving: () => sheet.letGo(), arriving });
-  const sheet = openSheet({ trail, side, current, news, openPanel, letWaitersDraw: realTree.tell });
+  const sheet = openSheet({ trail, side, current, openPanel, letWaitersDraw: realTree.tell });
   const places = openPlaces({ trail, realTree, sheet, fullScreen });
-  const editing = openEditing({ trail, sheet, current, borrowing, links });
-  const sharing = openSharing({ current, borrowing, links });
-  const chooser = openChooser({ cards, realTree, current, keep, redraw });
+  const editing = openEditing({ ...begun, trail, sheet });
+  const sharing = openSharing(begun);
+  const chooser = openChooser({ ...begun, cards, keep, redraw });
+  const panelsWatch = announcer();
   /** Whether code written on this page is on the real tree, as the effect editor says: 'this' that is open, or
    * that 'before'. The editor may be closed meanwhile. */
   let askAboutCode = () => null;
   const page = openPage({
-    news,
-    realTree,
-    picture,
-    current,
-    borrowing,
+    ...begun,
     trail,
     side,
     sheet,
     editing,
     sharing,
-    links,
-    does: { showTree, lookAt: (id, all) => treeChooser.lookAt(id, all), speak, redraw, hint },
+    watchShow: panelsWatch.listen,
     codeOnTree(ask) {
       askAboutCode = ask;
     },
+    does: { showTree, lookAt: (id, all) => treeChooser.lookAt(id, all), speak, redraw, hint },
   });
-  const filming = openFilming({
-    view,
-    realTree,
-    picture,
-    current,
-    borrowing,
-    news,
-    redraw,
-    title: () => title.name(),
-  });
-  const title = openTitle({
-    view,
-    realTree,
-    picture,
-    current,
-    borrowing,
-    side,
-    sheet,
-    filming,
-    codeOnTree: () => askAboutCode(),
-  });
-  const treeChooser = openTreeChooser({
-    realTree,
-    picture,
-    current,
-    trail,
-    side,
-    sheet,
-    places,
-    filming,
-    trouble,
-    redraw,
-    follow: does.follow,
-  });
-  // It is told before the page is drawn anew, so its buttons say where they lead now.
-  const playing = openBackAndForward({
-    view,
-    news,
-    realTree,
-    picture,
-    current,
-    borrowing,
-    trouble,
-    links,
-    cards,
-    chooser,
-    places,
-    editing,
-    filming,
-    send,
-    choose,
-    redraw,
-  });
+  const filming = openFilming({ ...begun, title: () => title.name(), redraw });
+  const title = openTitle({ ...begun, side, sheet, filming, codeOnTree: () => askAboutCode() });
+  const treeChooser = openTreeChooser({ ...begun, trail, side, sheet, places, filming, redraw, follow: does.follow });
+  const playing = openBackAndForward({ ...begun, cards, chooser, places, editing, filming, send, choose, redraw });
+  openButtons({ view, trail, sheet, fullScreen, editing, filming, does: { ...does, speak, redraw } });
 
-  // ------------------------------------------------------------- the cards
+  /** Opens a panel (docs/contracts/page.md); returns what closes it. */
+  function openPanel(module, box, how = { again: true }) {
+    return module.open(box, { connection: realTree.connection, view, page, t, ...how });
+  }
+
+  // ------------------------------------------- what happens to the current show
+  // Who hears of it, in this order; the links do before all of them (main.js). What matters is the end: the buttons
+  // on the page say how all others stand, so they are drawn when those know.
+  news.listen(sheet.hear);
+  news.listen(tellPanels);
+  news.listen(filming.hear);
+  news.listen(playing.hear);
+  news.listen(what => {
+    if (!['chosen', 'restricted'].includes(what)) redraw();
+  });
+  function tellPanels(what, { show, why } = {}) {
+    if (what === 'plays' || what === 'saved') panelsWatch.tell(show, why);
+  }
+
+  // --------------------------------------------------- the cards and the lights
   /** A card was pressed. While the colours of another one are open they go along. */
   function choose(id) {
-    const { at } = sheet.open ?? {};
+    const { at } = sheet.shown ?? {};
     return at && at !== id ? sheet.tuneAt(id) : current.choose(id);
   }
   function pickCard(id) {
-    if (chooser.isHinting && sheet.open?.key !== `tune:${id}`) editing.show(id);
+    if (chooser.isHinting && sheet.shown?.key !== `tune:${id}`) editing.show(id);
     else choose(id);
   }
   /** To the cards, with a word on how one gets other colours. */
@@ -151,8 +121,6 @@ export function openSurroundings({ view, news, realTree, picture, current, borro
     chooser.hint(true);
     trail.go('effects');
   }
-
-  // ------------------------------------------------------------ the lights
   function switchLights(now) {
     if (now.brightness) view.dim(now.brightness / 100);
     else view.pause(false);
@@ -179,15 +147,11 @@ export function openSurroundings({ view, news, realTree, picture, current, borro
       return;
     }
     if (anew || wish || place !== before.place || open !== before.open) await side.show(now, before, { wish, again });
-    if (anew || now.sheet !== (sheet.open?.key ?? null)) await sheet.show(now.sheet);
+    if (anew || now.sheet !== (sheet.shown?.key ?? null)) await sheet.show(now.sheet);
     places.draw();
     redraw();
     picture.refresh();
   }
-
-  news.listen(what => {
-    if (!['chosen', 'restricted'].includes(what)) redraw();
-  });
 
   // ------------------------------------------------------- drawing all of it
   /** Everything on the page that says how things stand. Only what has changed is touched. */
@@ -197,11 +161,11 @@ export function openSurroundings({ view, news, realTree, picture, current, borro
     treeChooser.draw();
     title.draw();
     chooser.draw();
-    // The button forward leads to the next one of the cards that are shown now.
+    // After the cards: the button forward leads to the next one of those that are shown now.
     playing.draw();
     trouble.draw();
     // The card is not among those that are shown any more.
-    const { at } = sheet.open ?? {};
+    const { at } = sheet.shown ?? {};
     if (at && !side.tool && !cards.find(at)) trail.sheet(null);
     sharing.draw();
   }
@@ -222,33 +186,6 @@ export function openSurroundings({ view, news, realTree, picture, current, borro
     trail.again();
   }
 
-  // ---------------------------------------------------------- the other buttons
-  for (const [id, name] of Object.entries(i18n.LANGUAGES)) {
-    byId('languages').append(el('button', { type: 'button', lang: id, textContent: id.toUpperCase(), title: name }));
-  }
-  byId('languages').onclick = event => {
-    const button = event.target.closest('button');
-    if (button) speak(button.lang);
-  };
-  byId('pause').onclick = () => {
-    filming.abort();
-    view.pause(!view.paused);
-    redraw();
-  };
-  byId('tune').onclick = editing.tuneCurrent;
-  byId('edit').onclick = editing.current;
-  byId('shape').onclick = () => sheet.toggle('tree');
-  byId('together').onclick = () => does.together(true);
-  byId('only').onclick = () => does.together(false);
-  byId('mine').onclick = () => showTree({ tree: null });
-  byId('offerYes').onclick = () => page.going.open('setup');
-  byId('toolBack').onclick = trail.up;
-  document.addEventListener('keydown', event => {
-    if (event.key !== 'Escape') return;
-    if (sheet.open) trail.sheet(null);
-    else if (fullScreen.isOn()) fullScreen.end();
-    else trail.up();
-  });
   // On a phone the tree covers the cards that scroll away under it.
   new ResizeObserver(() => cards.watch(sideScrolls() ? 0 : byId('stage').offsetHeight)).observe(byId('stage'));
   showTurnHint();

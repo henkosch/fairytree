@@ -7,8 +7,9 @@ import { argumentText, cardFor, helperCard, lineFor, signature } from './cards.j
 import { ALL, LED, MATH, NAMES } from './lists.js';
 import { progress, remember } from './works.js';
 
+/** What the code uses already, and the names in it, come before all others. */
 const USED = 50;
-const WRITTEN = 40; // what the code uses already, and the names in it, come before all others
+const WRITTEN = 40;
 
 /** `line` is the element under the buttons. `isLesson()` says whether a step of the tutorial is open: then more
  * words are explained. */

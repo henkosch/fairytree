@@ -10,7 +10,7 @@ import { load } from '../panels.js';
 export function openEditing({ trail, sheet, current, borrowing, links }) {
   const inLab = wish => trail.go('mine', { open: 'lab', wish });
   const inEditor = wish => trail.go('mine', { open: 'code', wish });
-  const colours = id => (sheet.open?.key === `tune:${id}` ? trail.sheet(null) : sheet.tuneAt(id));
+  const colours = id => (sheet.shown?.key === `tune:${id}` ? trail.sheet(null) : sheet.tuneAt(id));
   const isLayers = show => !!show.effect.defaults.recipe;
 
   /** Opens one of one's own (mine.js) where it was made. */
@@ -24,7 +24,7 @@ export function openEditing({ trail, sheet, current, borrowing, links }) {
   function tuneCurrent() {
     const { guest } = borrowing;
     if (guest?.tune) return guest.tune();
-    if (isLayers(current.now)) inLab({ playing: true });
+    if (isLayers(current.show)) inLab({ playing: true });
     else sheet.toggle('tune');
   }
   return {
@@ -39,8 +39,8 @@ export function openEditing({ trail, sheet, current, borrowing, links }) {
       return isLayers(find(id)) ? inLab({ show: id }) : colours(id);
     },
     /** The pencil beside the name of what plays. */
-    current() {
-      const entry = entryOf(current.now.id);
+    editCurrent() {
+      const entry = entryOf(current.show.id);
       if (entry?.kind === 'code' || entry?.kind === 'file') own(entry);
       else tuneCurrent();
     },

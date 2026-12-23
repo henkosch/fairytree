@@ -8,8 +8,9 @@ import { pictureOf } from '../shared/flashing.js';
 
 const W = 180;
 const H = 240;
+/** The tree's place in the picture: where it stands, and how high it is. */
 const FOOT = 206;
-const HIGH = 158; // the tree's place in the picture
+const HIGH = 158;
 const LOOKS = [0.676, -0.737]; // from the same side as the videos
 
 /** The moment on the picture of an effect somebody wrote: looking for the best one would take too long. */

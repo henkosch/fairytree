@@ -8,14 +8,30 @@ class Element {
     this.className = '';
     this.own = '';
   }
+  get tagName() {
+    return this.tag.toUpperCase();
+  }
   append(...more) {
     this.children.push(...more);
+    for (const one of more) if (typeof one === 'object') one.parentNode = this;
   }
   contains(other) {
     return this.all().includes(other);
   }
   replaceChildren(...more) {
-    this.children = more;
+    this.children = [];
+    this.append(...more);
+  }
+  replaceWith(other) {
+    const { children } = this.parentNode;
+    children[children.indexOf(this)] = other;
+    other.parentNode = this.parentNode;
+  }
+  matches(tags) {
+    return tags.split(/,\s*/).includes(this.tag);
+  }
+  closest(tags) {
+    return this.matches(tags) ? this : (this.parentNode?.closest(tags) ?? null);
   }
   setAttribute(name, value) {
     this.attributes[name] = String(value);
@@ -23,7 +39,9 @@ class Element {
   getAttribute(name) {
     return this.attributes[name] ?? null;
   }
-  focus() {}
+  focus() {
+    globalThis.document.activeElement = this;
+  }
   select() {}
   set textContent(text) {
     this.own = text;
@@ -37,7 +55,7 @@ class Element {
     return [this, ...this.children.flatMap(c => (typeof c === 'string' ? [] : c.all()))];
   }
   querySelectorAll(tags) {
-    return this.all().filter(e => tags.split(/,\s*/).includes(e.tag));
+    return this.all().filter(e => e.matches(tags));
   }
   querySelector(tags) {
     return this.querySelectorAll(tags)[0] ?? null;

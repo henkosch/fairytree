@@ -117,7 +117,7 @@ async function begin(desk, { wish = {}, text, before, isThere, t }) {
  * in data/effects/, { new: true }. Without it, it goes on where it was. */
 export function open(box, { connection, view, page, t, wish }) {
   const before = left;
-  const opened = language(); // when it is closed, the page may speak another one already
+  const openedIn = language(); // when it is closed, the page may speak another one already
   let desk = null;
   let isClosed = false;
   const does = {
@@ -186,7 +186,7 @@ export function open(box, { connection, view, page, t, wish }) {
     clearTimeout(moving);
     const now = desk?.close(before?.seconds ?? 0);
     frame.real.close();
-    if (now?.work) left = { ...now, tab: frame.tabs.open, language: opened };
+    if (now?.work) left = { ...now, tab: frame.tabs.open, language: openedIn };
     page.screen.giveBack();
     document.body.classList.remove('typing');
     style.remove();

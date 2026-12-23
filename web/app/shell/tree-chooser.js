@@ -28,7 +28,7 @@ export function openTreeChooser(parts) {
   async function lookAt(id, all) {
     const { state } = realTree;
     const isFirst = id === state?.trees?.[0].id;
-    if (id !== state?.tree && sheet.open?.id === 'tune') trail.sheet(null);
+    if (id !== state?.tree && sheet.shown?.id === 'tune') trail.sheet(null);
     current.choosing(); // what is still being measured was chosen for the tree before
     const onItsWay = realTree.goTo(isFirst ? null : id, all);
     redraw();

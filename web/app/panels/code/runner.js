@@ -27,8 +27,8 @@ export function openRunner({ view, page, writing, real, guest, modules, tell, re
   const tools = { ...modules, t, has };
   let tree = null; // what it is tried on (trial.js)
   let live = null; // what is on the screen: { text, box, stream, made, tuned }
-  let trying = null;
-  let turn = 0; // the box of a newer version that has to show first what it can do
+  let trying = null; // the box of a newer version that has to show first what it can do
+  let turn = 0;
   let soon = 0;
   let lastGood = null; // the last text of this work that worked
   let slowly = 0; // how often this text was too slow for our patience

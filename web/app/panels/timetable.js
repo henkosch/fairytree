@@ -25,8 +25,8 @@ const unfinished = {};
 
 export function open(box, { connection, page, t, again }) {
   const tree = page.state()?.tree ?? '1';
-  let edited = null;
-  let before = ''; // the entry in the form: a copy, and how it was
+  let edited = null; // the entry in the form: a copy
+  let before = ''; // how it was
   const change = slot => {
     edited = slot;
     before = JSON.stringify(slot);

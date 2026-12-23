@@ -20,8 +20,8 @@ export function byHand(box, { leds, wound, change, t, button, show, done }) {
   let clockwise = !!wound?.clockwise;
   let stacked = !!wound?.stacked;
   let width = 0.46;
-  let shown = '';
-  let growing = 0; // the shape on the 3D tree, and the wait for the next
+  let shown = ''; // the shape on the 3D tree
+  let growing = 0; // the wait for the next
 
   const slider = el('input', { type: 'range', min: 0, step: 1 });
   const number = el('output');

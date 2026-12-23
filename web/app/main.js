@@ -70,7 +70,8 @@ const current = openCurrentShow({
   borrowing: () => borrowing,
 });
 const openCode = () => surroundings?.openCode();
-const links = openLinks({ realTree, picture, current, news, showTree, openCode, redraw });
+const links = openLinks({ realTree, picture, current, showTree, openCode, redraw });
+news.listen(links.hear); // the others: shell/surroundings.js
 
 /** Shows another tree in the picture, or another kind of fir. `keep`: for the next visit, too. */
 function showTree(changes, keep) {

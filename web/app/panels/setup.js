@@ -37,8 +37,9 @@ export function open(box, { connection, view, page, t }) {
   const trees = () => page.state()?.trees;
   const wires = openWires({ view, page });
   let answers = kept[tree] ?? null;
+  // The parts of the panel, as soon as the server has answered.
   let lights = null;
-  let winding = null; // the parts of the panel, as soon as the server has answered
+  let winding = null;
   let isOpen = true;
   let isSaving = false;
 

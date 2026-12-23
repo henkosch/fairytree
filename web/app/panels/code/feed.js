@@ -12,8 +12,9 @@ import { placesOf } from '../../../effects/draw.js';
 import { FPS, openBox } from '../../sandbox/box.js';
 import { flashes, record } from '../../sandbox/recording.js';
 
+/** Pictures in one request. */
 const LEAST = 6;
-const MOST = 15; // pictures in one request
+const MOST = 15;
 const BLEND = FPS; // pictures; slowly enough not to count as a flash
 const LATE = 8; // ticks of the clock (ticker.js) until the last picture is sent again
 const SLOW_MS = 25; // for one picture: then there is hardly time for anything else
@@ -49,8 +50,8 @@ export function openFeed({ requests, layout, seconds, mayFlash, tell, ended }) {
   let turn = 0;
   let over = false;
   let token = null;
-  let last = null;
-  let changed = true; // the last picture that was sent, and whether the next one has to blend in
+  let last = null; // the last picture that was sent
+  let changed = true; // whether the next one has to blend in
   let touched = performance.now(); // when somebody last changed something
 
   function close() {
@@ -91,7 +92,7 @@ export function openFeed({ requests, layout, seconds, mayFlash, tell, ended }) {
   }
   async function feed() {
     let lead;
-    let ahead = null; // `ahead`: the number of the picture that is due, less those of our own clock
+    let ahead = null; // the number of the picture that is due, less those of our own clock
     const clock = () => (performance.now() * FPS) / 1000;
     try {
       const begun = await requests.begin();

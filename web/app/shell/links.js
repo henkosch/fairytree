@@ -8,7 +8,7 @@ import { openToAll, thisPage } from '../addresses.js';
 
 /** `showTree(changes, keep)` puts another tree up, `openCode()` shows the program of the address in the
  * editor, `redraw()` draws the page anew. */
-export function openLinks({ realTree, picture, current, news, showTree, openCode, redraw }) {
+export function openLinks({ realTree, picture, current, showTree, openCode, redraw }) {
   let forgotten = ''; // the last hash that was taken out of the address
   /** What came with a link is played once: after a reload it must not take the place of what was made of it. */
   function forget() {
@@ -16,10 +16,11 @@ export function openLinks({ realTree, picture, current, news, showTree, openCode
     forgotten = location.hash;
     history.replaceState(history.state, '', location.pathname + location.search);
   }
-  news.listen(what => {
-    if (what === 'chosen') forget();
-  });
   return {
+    /** The news of the current show. */
+    hear(what) {
+      if (what === 'chosen') forget();
+    },
     forget,
     /** One step back the address may still have the link that something was made of meanwhile. */
     forgetOld() {

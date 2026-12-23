@@ -15,8 +15,8 @@ import { changed, same, tidy } from './settings.js';
 
 export const FAVOURITES = 'favourites';
 const SUGGESTED = ['calm', 'party', 'night'];
-const LONGEST = 60;
-const MOST = 200; // letters in a name; entries of a kind
+const LONGEST = 60; // letters in a name
+const MOST = 200; // entries of a kind
 
 const newId = kind => `${kind}-${Math.random().toString(36).slice(2, 10)}`;
 export const cleanName = name => cleaned(name).slice(0, LONGEST);

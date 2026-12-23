@@ -6,7 +6,7 @@ import { NEW } from '../../shared/recipes.js';
 import { byId, label, turnInto } from '../dom.js';
 import { t } from '../i18n.js';
 import { titleOf, treeName } from '../names.js';
-import { nameOf } from './current-show.js';
+import { nameOf } from './show.js';
 
 /** Whether there is a real tree, and it has said how it is: on the way to another one nobody has yet. */
 export const isKnown = realTree => !!realTree.state && realTree.plays();
@@ -17,7 +17,7 @@ export const shownOn = realTree => (isKnown(realTree) && !realTree.state.live ? 
  * 'before'. */
 export function openTitle({ view, realTree, picture, current, borrowing, side, sheet, filming, codeOnTree }) {
   /** What plays, by its name. */
-  const name = () => (borrowing.guest ? borrowing.guest.name() : nameOf(current.now));
+  const name = () => (borrowing.guest ? borrowing.guest.name() : nameOf(current.show));
 
   function elsewhere() {
     const { guest } = borrowing;
@@ -26,7 +26,7 @@ export function openTitle({ view, realTree, picture, current, borrowing, side, s
     if (code) return t(code === 'this' && guest && !guest.passing ? 'ui.tree_shows_this' : 'ui.tree_your_code');
     if (isKnown(realTree) && state.live) return t('ui.tree_tries_code');
     const shown = shownOn(realTree);
-    if (isKnown(realTree) && (guest || shown !== current.now.id)) {
+    if (isKnown(realTree) && (guest || shown !== current.show.id)) {
       return shown === null ? t('ui.tree_dark') : t('ui.on_tree_now', { title: titleOf(shown) });
     }
     return realTree.all && state?.trees ? t('ui.pictured', { name: treeName(state.trees, state.tree) }) : '';
@@ -34,10 +34,10 @@ export function openTitle({ view, realTree, picture, current, borrowing, side, s
   /** Whether what plays can be changed with the pencil beside its name: it is one's own, and not being
    * changed already. */
   function canEdit() {
-    const { id } = current.now;
+    const { id } = current.show;
     if (borrowing.guest || id === null) return false;
     const isOwn = id === NEW || !!find(id)?.name;
-    return isOwn && !['lab', 'code'].includes(side.tool?.id) && sheet.open?.id !== 'tune';
+    return isOwn && !['lab', 'code'].includes(side.tool?.id) && sheet.shown?.id !== 'tune';
   }
   function drawButtons() {
     const { guest } = borrowing;

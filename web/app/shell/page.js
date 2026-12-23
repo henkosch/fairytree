@@ -3,20 +3,15 @@
  */
 import { NEW } from '../../shared/recipes.js';
 import { same } from '../../shared/settings.js';
-import { announcer } from '../announcer.js';
 import { t } from '../i18n.js';
 import { scroller } from '../layout.js';
 import { openMine } from '../mine.js';
 import { isSheet, placeOf } from '../panels.js';
 
 /** What plays. */
-function showGroup({ news, current }) {
-  const watchers = announcer();
-  news.listen((what, { show, why } = {}) => {
-    if (what === 'plays' || what === 'saved') watchers.tell(show, why);
-  });
+function showGroup({ current, watchShow }) {
   const { play, change, become } = current;
-  return { now: () => current.now, play, change, become, watch: watchers.listen };
+  return { now: () => current.show, play, change, become, watch: watchShow };
 }
 
 /** One's own effects, however they were made (mine.js). */
@@ -24,7 +19,7 @@ function ownGroup({ realTree, current, editing, sheet }) {
   const changes = openMine({
     connection: () => realTree.connection,
     state: () => realTree.state,
-    current: () => current.now,
+    current: () => current.show,
     play: current.play,
     t,
   });
@@ -41,7 +36,7 @@ function ownGroup({ realTree, current, editing, sheet }) {
     },
     edit: editing.own,
     drawList: sheet.keepThrough,
-    isTuning: () => !!sheet.open?.at,
+    isTuning: () => !!sheet.shown?.at,
   };
 }
 
@@ -101,7 +96,8 @@ function screenGroup({ borrowing, codeOnTree }) {
 }
 
 /** `parts` are those of surroundings.js, and `does` what they do together: showTree(changes), lookAt(id, all),
- * speak(language), redraw() and hint(). `codeOnTree(ask)`: see screenGroup. */
+ * speak(language), redraw() and hint(). `watchShow(tell)` is page.show.watch, and for `codeOnTree(ask)` see
+ * screenGroup. */
 export function openPage(parts) {
   const { realTree, sharing, links, does } = parts;
   return {

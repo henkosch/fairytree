@@ -18,7 +18,7 @@ export function openPicture(screen, { view, realTree, isBusy }) {
   let own = { of: null, layout: null, drawn: undefined };
   let trial = null; // a look that is being tried on it
   let ownShown = ''; // what of the own tree is in the picture
-  const news = announcer();
+  const watchers = announcer();
 
   const isOwn = () => screen.tree === null;
   const ownLooks = look => pictureOf({ ...screen, tree: null }, look).looks;
@@ -73,7 +73,7 @@ export function openPicture(screen, { view, realTree, isBusy }) {
     const { layout, looks } = ownNow();
     if (JSON.stringify([layout, looks]) === ownShown) return;
     putUp();
-    news.tell();
+    watchers.tell();
   }
 
   view.setLayout(pictureOf(screen).layout ?? livingRoom, pictureOf(screen).looks);
@@ -111,9 +111,9 @@ export function openPicture(screen, { view, realTree, isBusy }) {
     },
     putOwnUp,
     refresh,
-    announce: news.tell,
+    announce: watchers.tell,
     /** watch(tell): tell() when it shows another tree. Returns a function that ends it. */
-    watch: news.listen,
+    watch: watchers.listen,
 
     ownLayout,
     /** The layout everything is drawn on. */

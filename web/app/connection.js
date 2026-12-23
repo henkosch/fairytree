@@ -122,8 +122,8 @@ function onServer(first, { tree, all = false, signal }) {
   show = heard(first, 0);
 
   let asked = 0;
-  let newest = 0;
-  let heardAt = performance.now(); // questions are numbered; an answer older than another one is not used
+  let newest = 0; // questions are numbered; an answer older than another one is not used
+  let heardAt = performance.now();
   function take({ body, late_s }, number, at) {
     if (at === turn && !waiting) show = heard(body, late_s);
     if (number > newest) {

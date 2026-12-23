@@ -12,7 +12,7 @@ export function openRealTree() {
   let connection = null;
   let state = null;
   let all = false;
-  const news = announcer();
+  const listeners = announcer();
   return {
     /** `ending` ends the first connection when another takes its place (way.js). */
     begin(first, ending, toAll) {
@@ -53,9 +53,9 @@ export function openRealTree() {
       memory.set({ tree: null, all });
     },
     /** listen(tell): tell(state) whenever there are news. Returns a function that ends it. */
-    listen: news.listen,
+    listen: listeners.listen,
     /** Tells the listeners, also when something they waited for is over. */
-    tell: () => news.tell(state),
+    tell: () => listeners.tell(state),
 
     /** Goes over to the tree with that id; null is the first. Resolves to { connection, layout }, to null if
      * somebody chose yet another one meanwhile, and to an error if it cannot be reached. */

@@ -25,8 +25,9 @@ export function openLights({ requests, drivers, panel }) {
   let isPortTaken = false; // another program on that computer gets the answers
   const hand = byHand({ drivers, add, isKnown: lights => hasLights(panel.answers(), lights), ask });
   const guess = byGuess({ add });
+  // As they were drawn last.
   let helpBox = null;
-  let handBox = null; // as they were drawn last
+  let handBox = null;
   const nameOfTree = id => (panel.trees() ? treeName(panel.trees(), id) : '');
 
   async function search() {
