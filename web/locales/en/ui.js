@@ -26,6 +26,8 @@ export default {
   full_end: 'Leave full screen',
   picture_hide: 'Hide the 3D picture',
   picture_show: 'Show the 3D picture',
+  picture: '3D picture',
+  more: 'More',
   to_top: 'Back to the top',
   shape: 'Sample trees',
   another_tree: 'You see a sample tree.',
@@ -43,7 +45,7 @@ export default {
   copied: 'The link is copied. Whoever opens it sees the same.',
   copy_this: 'Copy this link:',
 
-  film: 'Record a video of it',
+  film: 'Record a video',
   film_stop: 'Stop recording',
   filming: 'Recording {n} seconds …',
   filmed: 'Your video is ready.',

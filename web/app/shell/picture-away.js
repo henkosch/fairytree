@@ -5,6 +5,7 @@
 import { memory } from '../data/storage.js';
 import { byId, turnInto } from '../ui/dom.js';
 import { scroller, sideScrolls } from '../ui/layout.js';
+import { openPictureMenu } from './picture-menu.js';
 
 /** `covers(height)` is called when another part of the page is covered by what stays at the top. */
 export function openPictureAway({ filming, covers }) {
@@ -12,12 +13,15 @@ export function openPictureAway({ filming, covers }) {
   const stage = byId('stage');
   const bar = byId('bar');
   const isAway = () => body.classList.contains('no-picture');
+  const menu = openPictureMenu({ isAway });
 
   function set(isWanted) {
     if (isWanted !== isAway()) return;
     filming.abort();
     body.classList.toggle('no-picture', !isWanted);
-    turnInto(byId('hide'), isWanted ? 'eye-off' : 'eye', isWanted ? 'ui.picture_hide' : 'ui.picture_show');
+    if (isWanted) turnInto(byId('hide'), 'eye-off', 'ui.picture_hide');
+    else turnInto(byId('hide'), 'eye', 'ui.picture_show', 'ui.picture');
+    menu.arrange();
   }
   function measure() {
     body.style.setProperty('--stage', `${stage.offsetHeight}px`);
@@ -34,6 +38,7 @@ export function openPictureAway({ filming, covers }) {
     const wasScrolled = box.scrollTop > 0;
     set(isWanted);
     memory.set({ pictureAway: !isWanted });
+    byId('hide').focus({ preventScroll: true }); // it has moved, and that takes the focus away
     if (sideScrolls() || !wasScrolled) return;
     if (isWanted && !byId('chooser').hidden) box.scrollTop = 0;
     else box.scrollTop += byId('side').getBoundingClientRect().top - from;

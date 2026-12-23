@@ -26,6 +26,8 @@ export default {
   full_end: 'Kilépés a teljes képernyőből',
   picture_hide: '3D kép elrejtése',
   picture_show: '3D kép megjelenítése',
+  picture: '3D kép',
+  more: 'További lehetőségek',
   to_top: 'Vissza az oldal tetejére',
   shape: 'Mintafák',
   another_tree: 'Most egy mintafát látsz.',

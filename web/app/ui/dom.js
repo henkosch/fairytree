@@ -35,11 +35,16 @@ export function iconButton(name, text, onclick, props = {}) {
   return round;
 }
 
-/** Gives a button that is in index.html another picture and another meaning, by the key of its text. */
-export function turnInto(control, picture, key) {
+/** Gives a button that is in index.html another picture and another meaning, by the key of its text. If
+ * there are words on it, they are the same, or those of `short`. */
+export function turnInto(control, picture, key, short = key) {
   control.querySelector('use').setAttribute('href', '#i-' + picture);
   control.dataset.tLabel = key;
   label(control, t(key));
+  const words = control.querySelector('span');
+  if (!words) return;
+  words.dataset.t = short;
+  words.textContent = t(short);
 }
 
 /** A slider with its name and its value in words. `set` is called while it is dragged. */

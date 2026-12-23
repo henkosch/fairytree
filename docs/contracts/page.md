@@ -44,7 +44,7 @@ A link can carry a show: `#show=aurora_3d&low=00ff88&fold_s=4.2`. A profile goes
 | `shell/trail.js`, `shell/side.js`, `shell/sheet.js`, `shell/places.js` | where one is; what is open beside the tree, and in the sheet; the bar with the places |
 | `shell/title.js`, `shell/chooser.js`, `shell/tree-chooser.js`, `shell/trouble.js` | what is written on the picture and above the cards. They draw what the others know; of their own they have only what was said last, and whether a hint stands there |
 | `shell/cards.js`, `shell/lights.js`, `shell/playing.js`, `shell/turns.js` | the cards, the row with the switch and the brightness, the buttons back and forward, the line of the group that takes turns: they know nothing of the page. `shell/back-and-forward.js` has what the two buttons need of it |
-| `shell/editing.js`, `shell/filming.js`, `shell/links.js`, `shell/sharing.js`, `shell/full-screen.js`, `shell/picture-away.js` | one button or two each; `shell/buttons.js` has those that only call something |
+| `shell/editing.js`, `shell/filming.js`, `shell/links.js`, `shell/sharing.js`, `shell/full-screen.js`, `shell/picture-away.js`, `shell/picture-menu.js` | one button or two each, the last one the menu behind "…" on a phone; `shell/buttons.js` has those that only call something |
 
 The current show and whoever borrows the screen tell what happens as `news`: what is said there stands at the top of `current-show.js` and `borrowing.js`, and who hears it, in which order, in `surroundings.js`. After any of it `redraw()` in `surroundings.js` puts everything right that says how things stand.
 
@@ -101,7 +101,7 @@ A file in `web/app/panels/` that exports `title` (a text key) and `open(box, { c
 | `speak(language)`, `redraw()` | another language; the texts and buttons of the page anew |
 
 - A panel that exports `wide` gets more room. A panel is closed when another place is lit, and opened with `again` when somebody comes back: what they were doing has to outlive it.
-- `web/app/ui/dom.js` has the buttons, sliders and switches. A button answers the mouse by itself; one that is only text or a picture is `bare`.
+- `web/app/ui/dom.js` has the buttons, sliders and switches, `ui/flap.js` what opens beside a button and goes by itself. A button answers the mouse by itself; one that is only text or a picture is `bare`.
 - The styles are in `web/app/css/`, read in the order in which `web/index.html` names them: a later file may change what an earlier one says. A large panel has its own beside it, which is there only while the panel is open (`addStyles`).
 - What a phone covers at its edges is `--safe-top`, `--safe-right`, `--safe-bottom` and `--safe-left` in the styles, from `css/base.css`; nobody else asks the browser for it. In a frame, as in Home Assistant, they are nothing (`framed.js`), for whoever has the frame keeps away from the edges already.
 - A panel draws itself anew with `refill(box, () => children)` (`web/app/ui/refill.js`) whenever something has changed: what has the focus keeps it, selected text stays selected, and what somebody has opened stays open. Where the order or the name of a control may change, `keyed(key, control)` says which one it is. `removing(key, control)` is for a button that removes something at once: pressed twice it does not remove the next one.

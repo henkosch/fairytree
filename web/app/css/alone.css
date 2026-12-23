@@ -9,7 +9,7 @@
   z-index: 5;
   border: 0;
 }
-.full .bar {
+.full :is(.bar, #hide) {
   display: none;
 }
 .full .controls {

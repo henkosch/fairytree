@@ -34,8 +34,11 @@ export function openSheet({ trail, side, current, openPanel, letWaitersDraw }) {
   const coverRest = isCovered => {
     byId('side').inert = byId('places').inert = isCovered;
   };
-  /** The button on the picture that opens it. */
-  const buttonOf = id => byId(id === 'tree' ? 'shape' : 'tune');
+  /** The button on the picture that opens it, or on a phone the one for the menu that it is in. */
+  function buttonOf(id) {
+    const button = byId(id === 'tree' ? 'shape' : 'tune');
+    return button.offsetParent ? button : byId('more');
+  }
   /** The show under whose card it is to stand, if there is one in sight and room for it. */
   function cardFor(key) {
     const [, id] = partsOf(key);

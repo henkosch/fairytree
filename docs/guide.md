@@ -12,9 +12,9 @@ This guide explains what the page can do. How to install the program is in [Inst
 
 Open the page in the browser of any phone or computer on the same network, at `http://ADDRESS:8765`. `ADDRESS` is the address of the computer that runs the program; the program prints it when it starts.
 
-- **The tree in 3D** shows what the real tree is playing. Drag to turn it, use the wheel or two fingers to zoom. On a wide screen it stands at the left. On a phone it is at the top and scrolls away with the list of effects; then only a narrow bar with the name of what plays stays. The eye hides it anywhere, and brings it back. The page remembers that. The real tree plays on.
+- **The tree in 3D** shows what the real tree is playing. Drag to turn it, use the wheel or two fingers to zoom. On a wide screen it stands at the left. On a phone it is at the top and scrolls away with the list of effects; then only a narrow bar with the name of what plays stays. **Hide the 3D picture** puts it away, and the button **3D picture** that stays in its place brings it back. The page remembers that. The real tree plays on.
 - **‹ and ›** beside the name of what plays: back to what was on before, and forward again. An effect you were working on counts as one step, however much you changed. After the last one, **›** goes on to the next card. Going back also shows on the real tree, unless **Only here** is on.
-- **Buttons on the picture:** choose a sample tree, record a video, pause, full screen. Pause only stops the tree on the screen, not the real one.
+- **Buttons on the picture:** pause, full screen, **Sample trees**, **Record a video** and **Hide the 3D picture**; **Share** is below the picture. On a phone pause and full screen are on the picture, and **…** opens the others. Pause only stops the tree on the screen, not the real one.
 - **On and Brightness** apply to the whole tree. Changes fade softly.
 - **Filters:** All, Calm, Party, Night and Favourites (the star). Each card says which one it belongs to.
 - **Cards:** every effect has a short video and a description. The pencil opens an effect for changing, the star makes it a favourite.
@@ -61,7 +61,7 @@ Every change shows at once, on the real tree too. **Shuffle** starts the same ef
 
 A sample tree exists in the 3D picture only. You can see an effect on it, and you can make a real tree of it. Your real trees are listed under **Settings → My Christmas trees**.
 
-Open the samples with the tree button on the picture, or with **Settings → Sample trees**. Push the row sideways and tap a tree: it takes the place of the other as soon as it has grown, and what is playing goes on, also an effect you are just writing.
+Open the samples with **Sample trees** on the picture (on a phone under **…**), or with **Settings → Sample trees**. Push the row sideways and tap a tree: it takes the place of the other as soon as it has grown, and what is playing goes on, also an effect you are just writing.
 
 - **Ready samples:** our measured tree, Matt Parker's tree, and nine others of different shapes, sizes and windings. **Perfect spiral** is good for writing effects by formula.
 - **New sample tree** makes one of your own from the tree in the picture. It has a name from the start. Under **Details** you set its name, the kind of tree, the baubles, the height and width, the number of strings and lights, and how they are wound; copy or delete it there too. You can have 20, each with up to 1000 lights. They are kept in this browser.
@@ -197,7 +197,7 @@ Under **Settings → Flashing effects** you can choose **Never play flashing eff
 ![The link for sharing, on the page](pictures/guide-share.jpg)
 
 - **Share** makes a link to the effect on the screen, with its colours and tempo. The link opens the online demo, so it also works for people who have not installed the program. Nobody can control your tree with it.
-- **Video:** the camera button records seven seconds of the 3D tree, which you can save. For effects of your own it also becomes the video of the card, if the computer has ffmpeg.
+- **Video:** **Record a video** records seven seconds of the 3D tree, which you can save. For effects of your own it also becomes the video of the card, if the computer has ffmpeg.
 
 ## Several trees
 

@@ -44,6 +44,7 @@
   <symbol id="i-grow" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
   <symbol id="i-shrink" viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></symbol>
   <symbol id="i-tune" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><path d="M5.5 12h.01M12 12h.01M18.5 12h.01" stroke-width="3"/></symbol>
   <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V4M8 7l4-4 4 4M5 12v7h14v-7"/></symbol>
   <symbol id="i-cards" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></symbol>
   <symbol id="i-brush" viewBox="0 0 24 24"><path d="M20 4c-5 1.5-9 5-11 9l2 2c4-2 7.5-6 9-11zM8.5 14.5c-2 0-3 1.5-3 3S5 20 3.5 20c4 1 7.5-.5 7.5-3"/></symbol>
@@ -94,11 +95,14 @@
     <div class="languages" id="languages" role="group" data-t-label="ui.language"></div>
   </div>
   <div class="controls">
-    <button class="round" id="shape" type="button" aria-expanded="false" aria-controls="sheet" data-t-label="ui.shape"><svg aria-hidden="true"><use href="#i-fir"/></svg></button>
-    <button class="round" id="film" type="button" data-t-label="ui.film"><svg aria-hidden="true"><use href="#i-film"/></svg></button>
+    <button class="worded" id="shape" type="button" aria-expanded="false" aria-controls="sheet" data-t-label="ui.shape"><svg aria-hidden="true"><use href="#i-fir"/></svg><span data-t="ui.shape"></span></button>
+    <button class="worded" id="film" type="button" data-t-label="ui.film"><svg aria-hidden="true"><use href="#i-film"/></svg><span data-t="ui.film"></span></button>
+    <button class="worded" id="hide" type="button" data-t-label="ui.picture_hide"><svg aria-hidden="true"><use href="#i-eye-off"/></svg><span data-t="ui.picture_hide"></span></button>
     <button class="round" id="pause" type="button" data-t-label="ui.pause"><svg aria-hidden="true"><use href="#i-pause"/></svg></button>
     <button class="round" id="full" type="button" data-t-label="ui.full"><svg aria-hidden="true"><use href="#i-grow"/></svg></button>
+    <button class="round" id="more" type="button" aria-expanded="false" aria-controls="moreMenu" data-t-label="ui.more"><svg aria-hidden="true"><use href="#i-more"/></svg></button>
   </div>
+  <div class="menu" id="moreMenu" role="group" data-t-label="ui.more" hidden></div>
   <div class="notes">
     <p class="trouble" id="trouble" role="status"></p>
     <div class="shared" id="shared" hidden>
@@ -128,8 +132,7 @@
     <button class="wide" id="tune" type="button" aria-expanded="false" aria-controls="sheet" data-t-label="ui.tune"><svg aria-hidden="true"><use href="#i-tune"/></svg><span data-t="ui.tune"></span></button>
     <button class="bare" id="nowInBar" type="button"><span></span></button>
     <span class="space"></span>
-    <button class="round" id="hide" type="button" data-t-label="ui.picture_hide"><svg aria-hidden="true"><use href="#i-eye-off"/></svg></button>
-    <button class="round" id="share" type="button" data-t-label="ui.share"><svg aria-hidden="true"><use href="#i-share"/></svg></button>
+    <button class="worded" id="share" type="button" data-t-label="ui.share"><svg aria-hidden="true"><use href="#i-share"/></svg><span data-t="ui.share"></span></button>
   </div>
 </div>
 

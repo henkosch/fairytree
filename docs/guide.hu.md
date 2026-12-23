@@ -12,9 +12,9 @@ Ez az útmutató a kezelőfelület funkcióit mutatja be. A program telepítés�
 
 A felület bármelyik, ugyanazon a hálózaton lévő telefonról vagy számítógépről megnyitható a böngészőben, a `http://CÍM:8765` címen. A `CÍM` annak a gépnek a címe, amelyen a program fut; indításkor a program ki is írja.
 
-- **3D-s fa.** Azt mutatja, ami a valódi fán megy. Húzással forgatható, görgővel vagy két ujjal nagyítható. Széles képernyőn bal oldalt áll. Telefonon az oldal tetején van, és az effektek listájával együtt kigördül; ilyenkor csak egy keskeny sáv marad a futó effekt nevével. A szem ikonnal bárhol elrejthető, és ugyanott hozható vissza. Az oldal ezt megjegyzi. A valódi fára nincs hatással.
+- **3D-s fa.** Azt mutatja, ami a valódi fán megy. Húzással forgatható, görgővel vagy két ujjal nagyítható. Széles képernyőn bal oldalt áll. Telefonon az oldal tetején van, és az effektek listájával együtt kigördül; ilyenkor csak egy keskeny sáv marad a futó effekt nevével. A **3D kép elrejtése** eltünteti, a helyén maradó **3D kép** gomb pedig visszahozza. Az oldal ezt megjegyzi. A valódi fára nincs hatással.
 - **‹ és ›** a futó effekt neve mellett: vissza az előző effekthez, illetve előre. Amin éppen dolgozol, az egy lépésnek számít, akármennyit változtatsz rajta. Az utolsó után a **›** a következő kártyára lép. A visszalépés a valódi fán is látszik, kivéve, ha a **Csak itt** van bekapcsolva.
-- **Gombok a képen:** mintafa kiválasztása, videó készítése, szünet és teljes képernyő. A szünet csak a képernyőn látható fát állítja meg, a valódit nem.
+- **Gombok a képen:** szünet, teljes képernyő, **Mintafák**, **Videó készítése** és **3D kép elrejtése**; a **Megosztás** a kép alatt van. Telefonon a képen a szünet és a teljes képernyő látszik, a többit a **…** gomb nyitja meg. A szünet csak a képernyőn látható fát állítja meg, a valódit nem.
 - **Be és Fényerő:** az egész fára vonatkozik. A változás lágy átmenettel történik.
 - **Szűrők:** Mind, Nyugis, Bulis, Éjszakai és Kedvencek (a csillag). A kártyán is látszik, melyik effekt melyik csoportba tartozik.
 - **Kártyák:** minden effektnek van egy rövid videója és leírása. A ceruza az effekt szerkesztését nyitja meg, a csillag a kedvencek közé teszi.
@@ -61,7 +61,7 @@ A változás azonnal látszik, a valódi fán is. A **Véletlen elrendezés** ug
 
 A mintafa csak a 3D-s képen létezik. Megnézheted rajta, hogyan mutat egy effekt, és valódi fát is készíthetsz belőle. A valódi fáidat a **Beállítások → Karácsonyfáim** sorolja fel.
 
-A mintafák a képen lévő fenyő gombbal vagy a **Beállítások → Mintafák** ponttal nyithatók meg. A fák sora oldalra húzható. Koppintásra a kiválasztott fa kerül a képre, amint megnőtt, és ami éppen megy, az folytatódik, az éppen írt effekt is.
+A mintafák a képen lévő **Mintafák** gombbal (telefonon a **…** alatt) vagy a **Beállítások → Mintafák** ponttal nyithatók meg. A fák sora oldalra húzható. Koppintásra a kiválasztott fa kerül a képre, amint megnőtt, és ami éppen megy, az folytatódik, az éppen írt effekt is.
 
 - **Kész minták:** a felmért nappali fa, Matt Parker fája és további kilenc, eltérő alakkal, mérettel és tekeréssel. A **Tökéletes spirál** a képlettel leírt effektek írásához hasznos.
 - **Új mintafa:** saját mintát készít a képen látható fából. Rögtön kap nevet. A **Részletek** alatt állítható a neve, a fenyő fajtája, a gömbdíszek, a magasság és a szélesség, a füzérek és az égők száma, valamint a tekerés módja; itt másolható és törölhető is. Legfeljebb 20 saját minta lehet, egyenként legfeljebb 1000 égővel. Ezeket ez a böngésző tárolja.
@@ -197,7 +197,7 @@ A **Beállítások → Villogó effektek** pontban a **Soha ne menjen villogó e
 ![A megosztás linkje az oldalon](pictures/guide-share.hu.jpg)
 
 - **Megosztás:** linket készít az éppen látható effektről, a beállított színekkel és tempóval együtt. A link az online demót nyitja meg, így annak is működik, akinek nincs telepítve a program. A te fádat senki nem tudja vele vezérelni.
-- **Videó:** a kamera ikon hét másodperces felvételt készít a 3D-s fáról, amelyet elmenthetsz. Saját effektnél ez lesz a kártya videója is, ha a gépen van ffmpeg.
+- **Videó:** a **Videó készítése** hét másodperces felvételt készít a 3D-s fáról, amelyet elmenthetsz. Saját effektnél ez lesz a kártya videója is, ha a gépen van ffmpeg.
 
 ## Több karácsonyfa
 
