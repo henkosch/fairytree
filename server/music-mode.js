@@ -14,9 +14,10 @@ import { log } from '../common/log.js';
 import livingRoom from '../web/trees/living_room.js';
 import { onTree } from '../web/effects/draw.js';
 import { MUSIC_EFFECTS, findMusicEffect } from '../web/music/index.js';
-import { bytesOf, openPlaying } from '../web/music/playing.js';
+import { between, bytesOf, openPlaying } from '../web/music/playing.js';
 import { openValues } from '../web/music/values.js';
 import { openQuickWay } from './quick-way.js';
+import { isDevice } from './sound-port.js';
 import { tryToKeep } from './store.js';
 
 const HEARS_S = 1.5;             // something is heard if it was there so lately. A page asks every three seconds
@@ -25,20 +26,23 @@ const FADE_S = 1.5;              // back to the show: slow enough for a home in 
 const APART_S = 0.3;             // the show is whole again for so long, before the music covers it once more
 const AFTER_OTHERS_S = 2.6;      // so long the pictures of a page or a program take to go: they rest 0.8 s at most and fade
                                  // for 1.5 (quick-way.js, received.js)
+const OTHER_S = 1;               // from the pictures to one device into those to another
 const AFTER_FLASH_S = 5;         // and for so long if the pictures would have flashed
 
 export const isMusicEffect = id => MUSIC_EFFECTS.some(effect => effect.id === id);
 export const isSensitivity = value => Number.isFinite(value) && value >= -1 && value <= 1;
 
 /** The settings as they were kept; the file may have been changed by hand. */
-const tidy = ({ on, effect, sensitivity }) => ({
+const tidy = ({ on, effect, sensitivity, device }) => ({
   on: on === true,
   effect: findMusicEffect(effect).id,
   sensitivity: isSensitivity(sensitivity) ? sensitivity : 0,
+  device: isDevice(device) ? device : null,
 });
 
 /**
- * kept             { read(), write(settings) }: { on, effect, sensitivity }, as somebody set them
+ * kept             { read(), write(settings) }: { on, effect, sensitivity, device }, as somebody set them. `device` is
+ *                  the one that is heard (sound-port.js), null for whichever there is
  * soundPort        sound-port.js, the home's
  * show, layout()   of this tree, as for live.js
  * supervisor()     plays on the lights (keeper.js), null while nothing is played
@@ -52,9 +56,11 @@ export function openMusicMode({
 }) {
   let settings = tidy(kept.read());
   let stopListening = null;
-  /** The device that speaks, or null: { address, isOurs, ear, and when it was heard, and since when it is there }. */
+  /** The device that speaks, or null: { id, address, isOurs, ear, and when it was heard, and since when it is there }. */
   let device = null;
   let playing = openPlaying(findMusicEffect(settings.effect));
+  let seen = null;               // the last picture, as it was drawn
+  let before = null;             // while another device takes over: { picture, since }, the last one to the sound before
   let way = null;                // the pictures cover the show (quick-way.js)
   let notBefore = 0;             // until then nothing covers it: something else still fades away
   let timer = null, nextAt = 0;
@@ -69,14 +75,15 @@ export function openMusicMode({
   }
 
   // ---------------------------------------------------------------- the pictures
-  function hear({ bands, isOurs }, address) {
+  function hear({ bands, isOurs }, { id, address }) {
     const time = clock();
-    if (device?.address !== address || device.isOurs !== isOurs) {
-      device = { address, isOurs, ear: openValues({ isOurs }), since: time };
+    if (device?.id !== id || device.isOurs !== isOurs) {
+      if (way) before = { picture: seen, since: time };
+      device = { id, address, isOurs, ear: openValues({ isOurs }), since: time };
       device.ear.setSensitivity(settings.sensitivity);
       playing = openPlaying(findMusicEffect(settings.effect)); // its clock begins anew
     }
-    device.heard = time;
+    Object.assign(device, { address, heard: time });
     // A beat is seen at once, and not when the next picture is due.
     if (device.ear.hear(bands, time)) nextAt = time;
     if (!timer || nextAt === time) look();
@@ -110,7 +117,9 @@ export function openMusicMode({
     const tree = layout() ?? livingRoom, second = time - since;
     if (!way) log('the tree follows the microphone device');
     way ??= openWay({ layout: tree, supervisor, mayFlash, clock });
-    const pictures = onTree(tree, () => playing.pictures(second, ear.now(time)));
+    seen = onTree(tree, () => playing.pictures(second, ear.now(time)));
+    if (before && time - before.since > OTHER_S) before = null;
+    const pictures = before ? between(before.picture, seen, (time - before.since) / OTHER_S) : seen;
     // It is made so soft that this never happens. If it does, the show comes back for a moment.
     if (!way.show(pictures.map(bytesOf))) giveWay('flashing', FADE_S, AFTER_FLASH_S);
   }
@@ -122,7 +131,7 @@ export function openMusicMode({
     const isTakenOver = ['page', 'program'].includes(whoElse());
     if (!isTakenOver) supervisor()?.endReceived({ rest_s, fade_s });
     notBefore = clock() + rest_s + fade_s + apart_s;
-    way = null;
+    way = seen = before = null;
     log('the tree does not follow the microphone device any more:', why);
   }
   function forget(why) {
@@ -141,7 +150,7 @@ export function openMusicMode({
   function follow() {
     const isWanted = settings.on && !!supervisor();
     if (isWanted === !!stopListening) return;
-    if (isWanted) stopListening = soundPort.listen(hear);
+    if (isWanted) stopListening = soundPort.listen(hear, () => settings.device);
     else {
       stopListening();
       stopListening = null;
@@ -149,9 +158,9 @@ export function openMusicMode({
     }
   }
   function set(changes, keep = kept.write) {
-    const before = settings, given = Object.keys(before).filter(key => changes[key] !== undefined);
-    const isOther = given.some(key => changes[key] !== before[key]);
-    const next = { ...before, ...Object.fromEntries(given.map(key => [key, changes[key]])) };
+    const old = settings, given = Object.keys(old).filter(key => changes[key] !== undefined);
+    const isOther = given.some(key => changes[key] !== old[key]);
+    const next = { ...old, ...Object.fromEntries(given.map(key => [key, changes[key]])) };
     if (isOther) keep(next);
     if (changes.on !== undefined) ended = null;
     if (!isOther) return;
@@ -160,14 +169,14 @@ export function openMusicMode({
       playing.choose(findMusicEffect(settings.effect), clock() - device.since);
       device.ear.setSensitivity(settings.sensitivity);
     } else playing = openPlaying(findMusicEffect(settings.effect));
-    if (settings.on !== before.on) log('music from a microphone device', settings.on ? 'on' : 'off');
+    if (settings.on !== old.on) log('music from a microphone device', settings.on ? 'on' : 'off');
     follow();
     for (const tell of listeners) tell();
   }
 
   return {
     follow,
-    /** { on, effect, sensitivity }, any of them. An error if it cannot be kept. */
+    /** { on, effect, sensitivity, device }, any of them. An error if it cannot be kept. */
     set: changes => set(changes),
     /** `tell()` is called after every change of the settings. */
     onChange: tell => listeners.push(tell),
@@ -190,6 +199,7 @@ export function openMusicMode({
       ...settings,
       trouble: soundPort.trouble(),
       from: device?.address ?? null,
+      devices: soundPort.devices(),
       hears: !!device && device.ear.still_s < HEARS_S,
       shown: !!way,
       why: settings.on && device ? reason() : null,

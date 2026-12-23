@@ -14,7 +14,7 @@
  *   next()             the next one of the group that takes turns
  *   saveProfile(profile), saveRecipe(recipe), saveGroup(group)     without an id a new one; resolves to its id
  *   remove(id)         a profile, a recipe or a group
- *   saveMusic({ on, effect, sensitivity })   whether the tree follows a microphone device; there if can.tree is
+ *   saveMusic({ on, effect, sensitivity, device })   whether the tree follows a microphone device; there if can.tree is
  *   timetable({ on, slots, slot, remove, was, follow })
  *   layout()           the tree's own layout, null if it has none
  *   saveClip(id, video)

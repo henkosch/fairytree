@@ -224,7 +224,7 @@ export function openTree(id, { store, strings, lightsFile, book, label, ...share
     endWatching: pictureStream.closeAll,
     /** Whether other light programs may send pictures: { on, port, resume } (received.js). */
     setReceived: received.set,
-    /** Whether it follows a microphone device, and how: { on, effect, sensitivity } (music-mode.js). */
+    /** Whether it follows a microphone device, and how: { on, effect, sensitivity, device } (music-mode.js). */
     setMusic: music.set,
     music: music.state,
 

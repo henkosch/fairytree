@@ -15,6 +15,7 @@ import { playOn, switchAll } from './play-on.js';
 import { isBrightness } from './brightness.js';
 import { isMusicEffect, isSensitivity } from './music-mode.js';
 import { isPort } from './received.js';
+import { isDevice } from './sound-port.js';
 import { cookieFor, setPassword } from './password.js';
 import { meanwhile } from './timetable.js';
 
@@ -134,11 +135,12 @@ export function openApi({ home, store, version, page, plays, link, filmFolder })
       return state(tree);
     },
     /** Whether the tree follows music that a microphone device in the home hears. */
-    'POST music'({ body: { on, effect, sensitivity }, tree }) {
+    'POST music'({ body: { on, effect, sensitivity, device }, tree }) {
       need(on === undefined || typeof on === 'boolean', 400, 'on');
       need(effect === undefined || isMusicEffect(effect), 400, 'unknown effect');
       need(sensitivity === undefined || isSensitivity(sensitivity), 400, 'sensitivity is -1 to 1');
-      tree.setMusic({ on, effect, sensitivity });
+      need(device === undefined || device === null || isDevice(device), 400, 'device');
+      tree.setMusic({ on, effect, sensitivity, device });
       return state(tree);
     },
     // Pictures of what somebody is writing, never the code.

@@ -3,6 +3,7 @@
 #ifdef USE_ESP32
 
 #include "esphome/components/network/util.h"
+#include "esphome/core/helpers.h"
 #include "esphome/core/log.h"
 
 namespace esphome::tree_music {
@@ -45,6 +46,9 @@ void TreeMusic::begin_() {
     this->is_wanted_ = false;
     return;
   }
+  char mac[MAC_ADDRESS_BUFFER_SIZE];
+  get_mac_address_into_buffer(mac);
+  this->bands_->set_name(mac + 6);  // ESPHome ends the name of the device with the same six (Application::pre_setup)
   this->read_ = this->written_.load(std::memory_order_acquire);
   // From here on the microphone's task may write to kept_.
   this->is_sending_.store(true, std::memory_order_release);
