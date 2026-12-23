@@ -12,7 +12,7 @@ This guide explains what the page can do. How to install the program is in [Inst
 
 Open the page in the browser of any phone or computer on the same network, at `http://ADDRESS:8765`. `ADDRESS` is the address of the computer that runs the program; the program prints it when it starts.
 
-- **The tree in 3D** shows what the real tree is playing. Drag to turn it, use the wheel or two fingers to zoom. On a phone it stays at the top, on a wide screen at the left.
+- **The tree in 3D** shows what the real tree is playing. Drag to turn it, use the wheel or two fingers to zoom. On a wide screen it stands at the left. On a phone it is at the top and scrolls away with the list of effects; then only a narrow bar with the name of what plays stays. The eye hides it anywhere, and brings it back. The page remembers that. The real tree plays on.
 - **‹ and ›** beside the name of what plays: back to what was on before, and forward again. An effect you were working on counts as one step, however much you changed. After the last one, **›** goes on to the next card. Going back also shows on the real tree, unless **Only here** is on.
 - **Buttons on the picture:** choose a sample tree, record a video, pause, full screen. Pause only stops the tree on the screen, not the real one.
 - **On and Brightness** apply to the whole tree. Changes fade softly.

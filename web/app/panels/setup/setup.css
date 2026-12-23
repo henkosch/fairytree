@@ -111,7 +111,7 @@ details h4 {
 }
 .setup-list li,
 .setup-warning {
-  scroll-margin: calc(45vh + 76px) 0 20px;
+  scroll-margin: calc(var(--pinned) + 76px) 0 20px;
 } /* on a phone the tree covers the top */
 @media (min-width: 860px), (orientation: landscape) and (max-height: 500px) {
   .setup-list li,

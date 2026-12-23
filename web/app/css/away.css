@@ -1,0 +1,150 @@
+/* Without the picture. On a phone it scrolls away with the cards, and only the bar
+ * below it stays; somebody who does not want it at all puts it away, everywhere
+ * (shell/picture-away.js). --stage and --bar are the heights of the picture with
+ * everything on it, and of its bar. */
+body {
+  --just-bar: calc(var(--bar, 53px) + env(safe-area-inset-top));
+}
+/* A phone held upright, or a narrow window: everything that wide.css does not count as wide. */
+@media (max-width: 859px) and (orientation: portrait), (max-width: 859px) and (min-height: 501px) {
+  body:has(#chooser:not([hidden])):not(.sheeted, .filming) .stage,
+  .no-picture:not(.sheeted) .stage {
+    top: calc(var(--just-bar) - var(--stage, 45svh));
+  }
+}
+.no-picture {
+  --pinned: var(--just-bar);
+}
+
+/* The name of what plays, in the bar while the one on the picture is out of sight. */
+#nowInBar {
+  display: none;
+  flex: 1;
+  min-height: 44px;
+  padding: 0 4px;
+  color: var(--gold);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: left;
+}
+#nowInBar span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.passed #nowInBar {
+  display: block;
+}
+.passed :is(.bar .space, #share) {
+  display: none;
+}
+.passed .bar .wide {
+  padding: 0 11px;
+}
+.passed .bar .wide span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+/* What has to be said is said below the bar then. */
+.passed .notes {
+  position: fixed;
+  top: calc(var(--just-bar) + 8px);
+  left: 0;
+  right: 0;
+  margin: 0 10px;
+}
+
+/* Put away: what was written on the picture stands in lines of its own. */
+.no-picture .stage {
+  height: auto;
+  grid-template: auto auto auto auto / minmax(0, 1fr) auto;
+  background: var(--panel);
+}
+.no-picture :is(.tree, .around, .controls) {
+  display: none;
+}
+.no-picture .title {
+  position: static;
+  grid-area: 1/1;
+  padding: calc(12px + env(safe-area-inset-top)) 0 10px max(14px, env(safe-area-inset-left));
+  text-shadow: none;
+}
+.no-picture :is(.playing-now, .turning) {
+  margin-right: 0;
+}
+.no-picture .corner {
+  position: static;
+  grid-area: 1/2;
+  align-self: start;
+  padding: calc(4px + env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) 0 0;
+}
+.no-picture:not(.passed) .notes {
+  grid-area: 2/1/3/3;
+  margin: 0;
+  padding: 0 10px;
+}
+.no-picture:not(.passed) .notes > * {
+  margin-bottom: 10px;
+}
+.no-picture .bar {
+  grid-area: 3/1/4/3;
+}
+.no-picture .sheet {
+  grid-area: 4/1/5/3;
+}
+@media (max-width: 859px), (max-height: 500px) {
+  .no-picture .sheetback {
+    inset: 0;
+  }
+  .no-picture .sheet {
+    max-height: calc(100svh - var(--stage, 130px) - 10px);
+  }
+}
+@media (min-width: 860px), (orientation: landscape) and (max-height: 500px) {
+  .no-picture,
+  .no-picture.writing {
+    grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr);
+  }
+  .no-picture .stage {
+    grid-area: 1/1;
+    grid-template: auto auto auto / minmax(0, 1fr) auto auto;
+    align-items: center;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .no-picture .bar {
+    grid-area: 1/2;
+    border: 0;
+  }
+  .no-picture .corner {
+    grid-area: 1/3;
+    align-self: center;
+    padding-top: 0;
+  }
+  .no-picture:not(.passed) .notes {
+    grid-area: 2/1/3/4;
+  }
+  .no-picture .sheet:not(.under) {
+    grid-area: 3/1/4/4;
+  }
+  .no-picture .places {
+    grid-area: 2/1;
+    padding-left: env(safe-area-inset-left);
+  }
+  .no-picture .side {
+    grid-area: 3/1;
+  }
+  .no-picture .side > .tool {
+    max-width: 1100px;
+    margin-inline: auto;
+  }
+  .no-picture.writing .side > .tool {
+    max-width: none;
+    margin-inline: 0;
+  }
+}

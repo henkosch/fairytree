@@ -158,3 +158,33 @@ test('the online demo starts without a server, and asks for none', HOW, async t 
   const requests = asked.filter(address => address.startsWith('/api/'));
   assert.deepEqual(requests, []);
 });
+
+const HEIGHT_OF_PICTURE = `Math.max(0, document.querySelector('#tree').getBoundingClientRect().bottom)`;
+const PHONE = { width: 390, height: 844, phone: true };
+
+test('the picture scrolls away with the cards on a phone, and who puts it away does not get it back', HOW, async t => {
+  const { url } = await serveFiles(t);
+  await withChrome(
+    async open => {
+      const phone = await open('?demo', PHONE);
+      await phone.wait(PAGE_IS_READY);
+      assert.ok((await phone.run(HEIGHT_OF_PICTURE)) > 200);
+      await phone.run(`document.scrollingElement.scrollTop = 900`);
+      await phone.wait(`${HEIGHT_OF_PICTURE} === 0 && document.querySelector('#nowInBar').checkVisibility()`);
+
+      await phone.run(openPlace('settings'));
+      await phone.wait(`!!document.querySelector('#toolBox > *') && ${HEIGHT_OF_PICTURE} > 200`);
+      await phone.run(click('#hide'));
+      await phone.wait(`!document.querySelector('#tree').checkVisibility()`);
+
+      const wide = await open('?demo', { width: 1400, height: 900 });
+      await wide.wait(PAGE_IS_READY);
+      assert.equal(await wide.run(`document.querySelector('#tree').checkVisibility()`), false, 'it stays away');
+      await wide.run(click('#hide'));
+      assert.ok((await wide.run(HEIGHT_OF_PICTURE)) > 400);
+      await assertNoErrors(phone);
+      await assertNoErrors(wide);
+    },
+    { home: url },
+  );
+});

@@ -23,7 +23,7 @@
   margin: 12px 0;
   color: var(--gold);
   font-weight: 600;
-  scroll-margin-top: calc(45svh + env(safe-area-inset-top) + 12px);
+  scroll-margin-top: calc(var(--pinned) + 12px);
 }
 .scan-main {
   background: var(--accent-deep);

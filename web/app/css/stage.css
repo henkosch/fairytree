@@ -1,4 +1,8 @@
-/* The tree: on a phone it stays on top while the cards scroll below */
+/* The tree: on a phone it is on top of everything else, and a panel scrolls below it. --pinned is how much
+ * of the window that takes; with the cards it scrolls away (away.css). */
+body {
+  --pinned: calc(45svh + env(safe-area-inset-top));
+}
 .stage {
   position: sticky;
   top: 0;

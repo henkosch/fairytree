@@ -7,7 +7,6 @@ import { announcer } from '../data/announcer.js';
 import { createCards } from './cards.js';
 import { byId } from '../ui/dom.js';
 import * as i18n from '../ui/i18n.js';
-import { sideScrolls } from '../ui/layout.js';
 import { createLights } from './lights.js';
 import { openBackAndForward } from './back-and-forward.js';
 import { openButtons } from './buttons.js';
@@ -16,6 +15,7 @@ import { openEditing } from './editing.js';
 import { openFilming } from './filming.js';
 import { openFullScreen } from './full-screen.js';
 import { openPage } from './page.js';
+import { openPictureAway } from './picture-away.js';
 import { openPlaces } from './places.js';
 import { openSharing } from './sharing.js';
 import { openSheet } from './sheet.js';
@@ -81,6 +81,7 @@ export function openSurroundings(begun) {
     does: { showTree, lookAt: (id, all) => treeChooser.lookAt(id, all), speak, redraw, hint },
   });
   const filming = openFilming({ ...begun, title: () => title.name(), redraw });
+  const pictureAway = openPictureAway({ filming, covers: cards.watch });
   const title = openTitle({ ...begun, side, sheet, filming, codeOnTree: () => askAboutCode() });
   const treeChooser = openTreeChooser({ ...begun, trail, side, sheet, places, filming, redraw, follow: does.follow });
   const playing = openBackAndForward({ ...begun, cards, chooser, places, editing, filming, send, choose, redraw });
@@ -146,6 +147,7 @@ export function openSurroundings(begun) {
       return;
     }
     if (anew || wish || place !== before.place || open !== before.open) await side.show(now, before, { wish, again });
+    if (now.sheet === 'tree') pictureAway.bringBack();
     if (anew || now.sheet !== (sheet.shown?.key ?? null)) await sheet.show(now.sheet);
     places.draw();
     redraw();
@@ -185,8 +187,6 @@ export function openSurroundings(begun) {
     trail.again();
   }
 
-  // On a phone the tree covers the cards that scroll away under it.
-  new ResizeObserver(() => cards.watch(sideScrolls() ? 0 : byId('stage').offsetHeight)).observe(byId('stage'));
   showTurnHint();
   playing.note();
   write();

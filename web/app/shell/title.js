@@ -54,6 +54,7 @@ export function openTitle({ view, realTree, picture, current, borrowing, side, s
     byId('tune').disabled = guest ? !guest.tune : !isLit;
     byId('share').disabled = guest ? !guest.link : !isLit;
     byId('film').disabled = !guest && !isLit;
+    byId('hide').disabled = filming.isRunning;
     byId('shape').disabled = !!side.tool?.module.ownTree;
     turnInto(byId('film'), filming.isRunning ? 'stop' : 'film', filming.isRunning ? 'ui.film_stop' : 'ui.film');
     turnInto(byId('pause'), view.paused ? 'play' : 'pause', view.paused ? 'ui.go_on' : 'ui.pause');
@@ -62,6 +63,8 @@ export function openTitle({ view, realTree, picture, current, borrowing, side, s
     name,
     draw() {
       byId('now').textContent = name();
+      byId('nowInBar').firstElementChild.textContent = name();
+      byId('nowInBar').title = t('ui.to_top');
       byId('elsewhere').textContent = elsewhere();
       byId('another').hidden = !isKnown(realTree) || picture.isOwn();
       drawButtons();

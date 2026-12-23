@@ -81,6 +81,7 @@ export const memory = remembered(
     look: {}, // how light the room is (view.lightRoom)
     setupLater: false,
     lookedAround: false,
+    pictureAway: false,
     screen: null, // the tree that the picture shows (tree-choice.js)
     samples: [],
     tree: null,

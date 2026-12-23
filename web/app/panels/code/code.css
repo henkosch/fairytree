@@ -1,11 +1,11 @@
 /* The effect editor. The tree keeps its place, and the editor gets the rest. */
 .code-side {
-  scroll-margin-top: calc(45svh + env(safe-area-inset-top) + 140px);
+  scroll-margin-top: calc(var(--pinned) + 140px);
 }
 .code-parts {
   display: grid;
   gap: 16px;
-  scroll-margin-top: calc(45svh + env(safe-area-inset-top));
+  scroll-margin-top: var(--pinned);
 }
 .code-main {
   display: grid;
@@ -14,7 +14,7 @@
 }
 .code-head {
   position: sticky;
-  top: calc(45svh + env(safe-area-inset-top));
+  top: var(--pinned);
   z-index: 1;
   background: var(--bg);
   padding: 6px 0;
@@ -374,8 +374,14 @@ progress {
   .typing .stage .controls {
     display: none;
   }
-  .typing .code-head {
-    top: calc(22svh + env(safe-area-inset-top));
+  .typing {
+    --pinned: calc(22svh + env(safe-area-inset-top));
+  }
+  .typing.no-picture {
+    --pinned: 0px;
+  }
+  .typing.no-picture .stage {
+    display: none;
   }
 }
 @media (min-width: 860px), (orientation: landscape) and (max-height: 500px) {

@@ -4,7 +4,7 @@
 }
 .labtop {
   position: sticky;
-  top: calc(45svh + env(safe-area-inset-top));
+  top: var(--pinned);
   z-index: 1;
   background: var(--bg);
   margin: 0 -12px;
@@ -91,7 +91,7 @@
 .savebox,
 .wrong,
 .ownrow .open {
-  scroll-margin-top: calc(45svh + env(safe-area-inset-top) + 64px);
+  scroll-margin-top: calc(var(--pinned) + 64px);
 }
 .layer,
 .ownrow {

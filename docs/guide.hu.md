@@ -12,7 +12,7 @@ Ez az útmutató a kezelőfelület funkcióit mutatja be. A program telepítés�
 
 A felület bármelyik, ugyanazon a hálózaton lévő telefonról vagy számítógépről megnyitható a böngészőben, a `http://CÍM:8765` címen. A `CÍM` annak a gépnek a címe, amelyen a program fut; indításkor a program ki is írja.
 
-- **3D-s fa.** Azt mutatja, ami a valódi fán megy. Húzással forgatható, görgővel vagy két ujjal nagyítható. Telefonon a képernyő tetején marad, széles képernyőn bal oldalt.
+- **3D-s fa.** Azt mutatja, ami a valódi fán megy. Húzással forgatható, görgővel vagy két ujjal nagyítható. Széles képernyőn bal oldalt áll. Telefonon az oldal tetején van, és az effektek listájával együtt kigördül; ilyenkor csak egy keskeny sáv marad a futó effekt nevével. A szem ikonnal bárhol elrejthető, és ugyanott hozható vissza. Az oldal ezt megjegyzi. A valódi fára nincs hatással.
 - **‹ és ›** a futó effekt neve mellett: vissza az előző effekthez, illetve előre. Amin éppen dolgozol, az egy lépésnek számít, akármennyit változtatsz rajta. Az utolsó után a **›** a következő kártyára lép. A visszalépés a valódi fán is látszik, kivéve, ha a **Csak itt** van bekapcsolva.
 - **Gombok a képen:** mintafa kiválasztása, videó készítése, szünet és teljes képernyő. A szünet csak a képernyőn látható fát állítja meg, a valódit nem.
 - **Be és Fényerő:** az egész fára vonatkozik. A változás lágy átmenettel történik.
