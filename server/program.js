@@ -151,11 +151,15 @@ export function openProgram({ store, show, book, lights, find, isMeasuring, wall
   // ------------------------------------------------------------- what goes away
   /** What is on cannot stay: another one takes its place. Returns the id of the one before. */
   function another() {
-    const taking = takingTurns(), { id } = show.get();
+    const taking = takingTurns(), { id, params } = show.get();
     if (taking) turn(taking.group);
-    if (show.get().id === id) show.set(FIRST);
+    if (show.get().id !== id) return id;
+    // On a tree with very few LEDs even that one may flash. Rather dark than that.
+    const isFirst = id === FIRST && !Object.keys(params).length;
+    show.set(isFirst ? anythingElse() : FIRST);
     return id;
   }
+  const anythingElse = () => book.groups().flatMap(({ shows }) => shows).find(isPlayable) ?? null;
   /** Something that flashes is on and must not be. */
   function replace() {
     const id = another();

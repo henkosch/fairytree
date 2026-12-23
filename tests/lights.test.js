@@ -203,8 +203,8 @@ test('on few LEDs more effects flash, and the server finds out which', async () 
       onNewTree() {
         forgotten++;
       },
-      onMarks: ids => {
-        marks = [...ids];
+      onMarks: ({ flashing }) => {
+        marks = [...flashing];
       },
       check: async id => {
         asked.push(id);

@@ -36,8 +36,9 @@ const USUAL_LEDS = 100;
  *   book              the groups, with the one that takes turns on this tree
  *   label             stands before its strings in the log
  * and what it shares with the others:
- *   flashing      { mayFlash(), wouldFlash(show, params), version, onMarks(ids), onNewTree() }: whether anything
- *                 may flash, whether a show does on any tree, and the rest is for openMarks (flashing.js)
+ *   flashing      { mayFlash(), wouldFlash(show, params), isCalm(show, params), version, onMarks(marks), onNewTree() }:
+ *                 whether anything may flash, whether a show does on any tree, whether it is known by now that it
+ *                 does not, and the rest is for openMarks (flashing.js)
  *   ownEffects    { codeOf(id), tryAgain(), mistake(...), stuck(...) }: the text of what somebody wrote, that all
  *                 of it has to be tried on another layout, and what the players say about it (keeper.js)
  *   otherTrees    { whoHas(string), planTakingOff(strings) }: the one that has a string, and the plans of those
@@ -51,7 +52,8 @@ export function openTree(id, { store, strings, lightsFile, book, label, ...share
   const { flashing, ownEffects, otherTrees, hideAddresses, jobs } = shared;
   let supervisor = null, isClosed = false;
   const decoration = openDecoration({ store, strings, onStrings, onLayout });
-  const show = openShow(store, find, { codeOf: ownEffects.codeOf });
+  const mayPlay = (one, params) => flashing.mayFlash() || flashing.isCalm(one, params);
+  const show = openShow(store, find, { codeOf: ownEffects.codeOf, mayPlay });
   const lights = openBrightness(store, { file: lightsFile, mayFlash: flashing.mayFlash });
   const check = checkOn(decoration.layout, ownEffects.codeOf);
   const marks = openMarks({ store, shows, check, ...flashing });
@@ -62,7 +64,7 @@ export function openTree(id, { store, strings, lightsFile, book, label, ...share
   const live = openLive({
     show, lights, isMeasuring, layout: strings.layout, supervisor: () => supervisor, gently: program.gently,
   });
-  const choosing = openChoosing({ show, program, live, find, isMeasuring, wouldFlash: flashing.wouldFlash });
+  const choosing = openChoosing({ show, program, live, find, wouldFlash: flashing.wouldFlash });
   const scan = openScan(store, { show, find, ledsNow, setLayout: decoration.lookAgain, jobs });
   const setup = openSetup({
     id,
@@ -78,6 +80,9 @@ export function openTree(id, { store, strings, lightsFile, book, label, ...share
   const tellLight = () => supervisor?.setLight(lights.forPlayers());
   show.onChange(tellShow);
   lights.onChange(tellLight);
+  // Whoever put it on: what is held back has to be checked.
+  show.onChange(choosing.checkHeldBack);
+  choosing.checkHeldBack();
 
   /** Puts strings on this tree, with this layout, and takes them off the others: all of it, or an error and
    * nothing has changed. Resolves when they play here. */
@@ -114,7 +119,7 @@ export function openTree(id, { store, strings, lightsFile, book, label, ...share
       measured: decoration.isMeasured(),
       look: decoration.look(),
       drawn: decoration.drawn(),
-      show: show.get(),
+      show: show.asSeen(),
       shown_s: show.seconds(),
       live: live.on(),
       brightness: lights.brightness(),
@@ -131,6 +136,12 @@ export function openTree(id, { store, strings, lightsFile, book, label, ...share
     playing: show.playing,
     /** When it began, on the clock all processes share. */
     shownSince: show.start,
+    /** Whether anything may flash, or the trees, are other ones now. Resolves when what is on is known. */
+    async lookAgain() {
+      if (!flashing.mayFlash()) live.calm();
+      show.renewed();
+      await choosing.checkHeldBack();
+    },
     /** The same picture goes on under another id. */
     goOnAs: show.rename,
     /** An own effect came, went or is another one now. What plays is drawn by the

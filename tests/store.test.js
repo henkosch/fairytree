@@ -400,6 +400,40 @@ test('the same with something waiting from the save before, or with its list lef
   );
 });
 
+test('a file that cannot even be read for a moment is waited for, and never taken for a damaged one', t => {
+  const folder = fresh();
+  const store = openStore(folder);
+  store.write('strings', [{ name: 'one' }]);
+  store.write('strings', [{ name: 'two' }]);
+  const { readFileSync } = fs;
+  let tries = 0;
+  t.mock.method(Atomics, 'wait', () => 'timed-out');
+  t.mock.method(fs, 'readFileSync', (file, ...how) => {
+    if (String(file).endsWith('strings.json') && tries-- > 0) throw Object.assign(new Error('busy'), { code: 'EBUSY' });
+    return readFileSync(file, ...how);
+  });
+  tries = 20;
+  assert.deepEqual(store.read('strings'), [{ name: 'two' }]);
+  tries = Infinity;
+  assert.deepEqual(store.read('strings'), [{ name: 'two' }], 'if it takes too long, what was known last');
+  assert.deepEqual(openStore(folder).read('strings'), [{ name: 'one' }], 'or the copy, at a start');
+  tries = 0;
+  assert.deepEqual(store.read('strings'), [{ name: 'two' }], 'nothing was repaired meanwhile');
+  assert.deepEqual(fs.readdirSync(folder).sort(), ['strings.json', 'strings.json.bak']);
+});
+
+test('a damaged together.json is put aside, and said once', () => {
+  for (const damage of ['[{"from', '{}', '["strings.json"]', 'null']) {
+    const folder = fresh();
+    openStore(folder).write('strings', [{ name: 'one' }]);
+    fs.writeFileSync(path.join(folder, 'together.json'), damage);
+    const store = openStore(folder);
+    assert.deepEqual(fs.readdirSync(folder).sort(), ['strings.json', 'together.json.damaged']);
+    store.writeAll([store.asChange('strings', [{ name: 'two' }])]);
+    assert.deepEqual(openStore(folder).read('strings'), [{ name: 'two' }]);
+  }
+});
+
 test('a forgotten layout stays forgotten', () => {
   const store = openStore(fresh());
   store.write('layout', { strings: [{ points: [[0, 0, 0]] }] });

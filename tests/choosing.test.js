@@ -4,10 +4,10 @@ import http from 'node:http';
 import test from 'node:test';
 import { openChoosing } from '../server/choosing.js';
 import { Refused, respond, takesBytes, wholeBody } from '../server/http.js';
-import { find, isMeasuring } from '../web/shared/catalogue.js';
+import { find } from '../web/shared/catalogue.js';
 
 /** A tree that writes down what its parts are asked. */
-function made({ shown = { id: 'disco', params: {} }, wouldFlash = async () => true } = {}) {
+function made({ shown = { id: 'disco', params: {} }, wouldFlash = async () => true, isHeldBack = true } = {}) {
   const asked = [];
   const note =
     name =>
@@ -22,7 +22,8 @@ function made({ shown = { id: 'disco', params: {} }, wouldFlash = async () => tr
   );
   const tree = { shown };
   const live = { end: note('end'), calm: note('calm') };
-  const choosing = openChoosing({ show: { get: () => tree.shown }, program, live, find, isMeasuring, wouldFlash });
+  const show = { get: () => tree.shown, isHeldBack: () => isHeldBack, renewed: note('renewed') };
+  const choosing = openChoosing({ show, program, live, find, wouldFlash });
   return Object.assign(tree, { asked, choosing, names: () => asked.map(([name]) => name) });
 }
 
@@ -57,28 +58,28 @@ test('what says nothing about the picture leaves a browser alone', () => {
   assert.deepEqual(names(), ['setBrightness', 'setRotation', 'setTimetable']);
 });
 
-test('what flashes is taken off when nothing may, unless something else is on by then', async () => {
+test('what is held back is checked: it goes if it flashes, unless something else is on by then', async () => {
   const flashing = made();
-  await flashing.choosing.calm();
-  assert.deepEqual(flashing.names(), ['calm', 'replace']);
+  await flashing.choosing.checkHeldBack();
+  assert.deepEqual(flashing.names(), ['replace']);
 
   const still = made({ wouldFlash: async () => false });
-  await still.choosing.calm();
-  assert.deepEqual(still.names(), ['calm']);
+  await still.choosing.checkHeldBack();
+  assert.deepEqual(still.names(), ['renewed'], 'it is seen as it is meant');
 
   const broken = made({ wouldFlash: () => Promise.reject(new Error('broken')) });
-  await broken.choosing.calm();
-  assert.deepEqual(broken.names(), ['calm', 'replace'], 'what cannot be measured goes, too');
+  await broken.choosing.checkHeldBack();
+  assert.deepEqual(broken.names(), ['replace'], 'what cannot be checked goes, too');
 
   const changed = made();
-  const measuring = changed.choosing.calm();
+  const checking = changed.choosing.checkHeldBack();
   changed.shown = { id: 'sea', params: {} };
-  await measuring;
-  assert.deepEqual(changed.names(), ['calm']);
+  await checking;
+  assert.deepEqual(changed.names(), []);
 
-  const dark = made({ shown: { id: null, params: {} } });
-  await dark.choosing.calm();
-  assert.deepEqual(dark.names(), ['calm']);
+  const free = made({ isHeldBack: false });
+  await free.choosing.checkHeldBack();
+  assert.deepEqual(free.names(), []);
 });
 
 test('a handler returns what is sent, or throws why not', async () => {

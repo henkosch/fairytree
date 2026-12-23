@@ -54,7 +54,8 @@ const OWN = {
 };
 let own = {};
 /** The lists of own shows, by kind: { profiles: [...] }, and `marks`: the ids of
- * those of ours that flash on this tree only. Other things in it do not matter. */
+ * those of ours that flash on this tree only. On the server also `isUnchecked(id)`:
+ * whether nobody knows that yet of one of ours. Other things in it do not matter. */
 export function setOwn(lists) {
   own = lists;
 }
@@ -68,10 +69,13 @@ const ownShows = () => Object.keys(OWN).flatMap(kind => (own[kind] || []).map(OW
  *   titles, stories   of an effect somebody wrote, by language: { en: '...' }
  *   flashes  whether it flashes
  *   measuring true for a pattern that measures the tree
- *   measured false for an own one that nobody has measured yet: then `flashes` is a guess */
+ *   measured false if nobody has measured it yet (one's own, or any on a new tree): then `flashes` is a guess */
 export function find(id) {
   const effect = builtIn(id);
-  if (effect) return { id, effect, params: {}, flashes: marked(effect), measured: true, ...(effect.measuring && { measuring: true }) };
+  if (effect) {
+    const isKnown = effect.measuring || effect.flashes || effect === STARTER || !own.isUnchecked?.(id);
+    return { id, effect, params: {}, flashes: marked(effect), measured: !!isKnown, ...(effect.measuring && { measuring: true }) };
+  }
   const kind = Object.keys(OWN).find(k => own[k]?.some(x => x.id === id));
   return kind ? OWN[kind](own[kind].find(x => x.id === id)) : null;
 }

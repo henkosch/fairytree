@@ -92,10 +92,15 @@ export function openBook({ groups: kept, profiles, recipes: own = [] }, { find, 
       const p = profiles.find(x => x.flashes === undefined), r = p ? null : recipes.list().find(x => x.flashes === undefined && find(x.id));
       return p ? { entry: p, effect: p.effect, params: p.params } : r && { entry: r, effect: NEW, params: find(r.id).params };
     },
-    /** Another tree: what flashed on the one before may not on this one, and the other way round. */
-    forgetMeasured() {
-      if (profiles.some(p => p.flashes !== undefined)) { profiles = profiles.map(({ flashes, ...p }) => p); save('profiles'); }
-      recipes.forgetMeasured();
+    /** Another tree: what flashed on the one before may not on this one, and the other way round. Or only
+     * another version of this `effect`. */
+    forgetMeasured(effect = undefined) {
+      const isMeant = profile => effect === undefined || profile.effect === effect;
+      if (profiles.some(p => isMeant(p) && p.flashes !== undefined)) {
+        profiles = profiles.map(({ flashes, ...p }) => (isMeant(p) || flashes === undefined ? p : { ...p, flashes }));
+        save('profiles');
+      }
+      if (effect === undefined) recipes.forgetMeasured();
     },
     /** What measuring one showed, unless it was changed in the meantime. */
     measured(profile, flashes) {
