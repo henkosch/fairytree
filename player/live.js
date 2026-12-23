@@ -31,7 +31,7 @@ export function openLive() {
   let end = { at: 0, lasts: OUT_S };     // when it begins to fade, and how long that takes
   let since = null;                      // when the first picture is due, and with it the fade from the show
   let pictures = [];                     // { number, rgb }, the first is the one that is shown
-  let stood = null;                      // the picture that had to stay on for too long, and until when: { picture, at }
+  let stood = null;                      // a picture that had to stay on for too long, and until when: { picture, at }
   let latest = -Infinity;                // the last moment that was shown
   let shown = null;                      // what was seen last: { picture, seen }, `seen` being the share of it, 0..1
   let held = null;                       // the same while it fades out
@@ -76,7 +76,8 @@ export function openLive() {
     since = null;
   }
   return {
-    /** It begins, or it ends: { start, end, fade_s }. A second end only changes how fast it goes on from where it is. */
+    /** It begins, or it ends: { start, end, fade_s }. A second end only changes how fast it goes on
+     * from where it is. */
     set(next, t) {
       if (next.start !== start) {
         start = next.start;
@@ -91,7 +92,8 @@ export function openLive() {
       forget();
       if (!held) start = null;             // nothing of it was seen yet
     },
-    /** Pictures from number `from` on, one after the other: `rgb` holds r, g, b of each of the string's LEDs in the layout. */
+    /** Pictures from number `from` on, one after the other: `rgb` holds r, g, b of each of the string's
+     * LEDs in the layout. */
     add({ from, leds, rgb }, t) {
       if (start === null || held) return;
       const all = Buffer.from(rgb, 'base64');
@@ -100,7 +102,9 @@ export function openLive() {
       since ??= Math.max(start + from / FPS, t);           // later than `start` for a player that was started again
       const isLate = pictures.length && pictures.at(-1).number < Math.floor(numberAt(t));
       if (isLate) stood = { picture: pictureAt(t, FPS), at: t };
-      for (let k = 0; k * size < all.length; k++) pictures.push({ number: from + k, rgb: all.subarray(k * size, (k + 1) * size) });
+      for (let k = 0; k * size < all.length; k++) {
+        pictures.push({ number: from + k, rgb: all.subarray(k * size, (k + 1) * size) });
+      }
       dropOld(t);                          // also while nothing is played, or they would pile up
     },
     get on() { return start !== null; },

@@ -3,7 +3,8 @@
  * not come in time or was never asked for ends the process. */
 
 const TICK_MS = 250;
-/** A tick that comes later than this says that this computer is busy, or slept: then the process could not work either. */
+/** A tick that comes later than this says that this computer is busy, or slept: then the process could not
+ * work either. */
 const LATE_MS = 2 * TICK_MS;
 const LATE_COUNTS = 0.25;
 
@@ -71,7 +72,8 @@ export function openQuestions(child, ended) {
   let line = Promise.resolve();
   return {
     end,
-    /** Resolves to the answer, an object. `patience_s` is how long it may take, `longest` how many signs it may have. */
+    /** Resolves to the answer, an object. `patience_s` is how long it may take, `longest` how many signs it
+     * may have. */
     ask(question, limits) {
       const mine = line.then(() => ask(question, limits));
       line = mine.catch(() => {});

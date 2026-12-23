@@ -127,8 +127,9 @@ export function openBox(code, layout, { leds, beside = [], patience = PATIENCE }
       throw e;
     });
     const [files] = await Promise.all([library, loaded]);
+    const all = { files, helpers: HELPERS, inside: INSIDE, code, beside, question: { layout, bytes: 0 } };
     try {
-      await ask({ files, helpers: HELPERS, inside: INSIDE, code, beside, question: { layout, bytes: 0 } }, () => {}, patience.library);
+      await ask(all, () => {}, patience.library);
     } catch (e) {
       // Whatever is wrong now, it is not the code: it has not been touched yet.
       if (e.problem && e.problem.reason !== 'closed') e.problem = { library: true, message: e.problem.message };
@@ -143,7 +144,8 @@ export function openBox(code, layout, { leds, beside = [], patience = PATIENCE }
     /** `count` pictures of the whole tree from picture `from` on (30 a second), one after the other: { frames, ms }. */
     frames: (from, count, params) => queue(() => {
       const bytes = 3 * total * count;
-      return ask({ question: { from, count, params, fps: FPS, bytes } }, data => readFrames(data, bytes), patience.frames);
+      const question = { from, count, params, fps: FPS, bytes };
+      return ask({ question }, data => readFrames(data, bytes), patience.frames);
     }),
     close: () => close(),
     get closed() { return closed; },

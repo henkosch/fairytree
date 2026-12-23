@@ -17,7 +17,8 @@ const say = (answer, done) => process.stdout.write(JSON.stringify(answer) + '\n'
 /** The last word: a `reason` as in web/shared/reasons.js. */
 const end = reason => say({ end: reason }, () => process.exit());
 
-const world = new Worker(new URL('./world.js', import.meta.url), { resourceLimits: { maxOldGenerationSizeMb: memoryMb } });
+const resourceLimits = { maxOldGenerationSizeMb: memoryMb };
+const world = new Worker(new URL('./world.js', import.meta.url), { resourceLimits });
 world.on('error', e => end(e?.code === 'ERR_WORKER_OUT_OF_MEMORY' ? 'memory' : 'ended'));
 world.on('exit', () => end('ended'));
 

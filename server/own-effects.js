@@ -27,7 +27,11 @@ const RUNS = `fence 1, Node ${process.version}`;
 
 /** What is known about a file: `good` is { code, about, effect }, the last version that worked, and
  * `problem` what is wrong with the file now. The others are versions of the code, and when. */
-const newRecord = () => ({ good: null, problem: null, complainedAt: 0, mistakeAt: 0, triedVersion: null, tryAgainAt: Infinity, bannedVersion: null });
+const newRecord = () => ({
+  good: null,
+  problem: null, complainedAt: 0, mistakeAt: 0,
+  triedVersion: null, tryAgainAt: Infinity, bannedVersion: null,
+});
 
 /** For the catalogue of this process: the server knows its settings, but only the others draw it. */
 function effectOf({ id }, { mood, defaults }) {
@@ -41,7 +45,8 @@ function effectOf({ id }, { mood, defaults }) {
  * is tried on, one for each tree. `patience_s` and `again` are for impatient tests. */
 export function openOwnEffects({ store, program, layouts, changed, patience_s, again = AGAIN_MS }) {
   const folder = store.place('effects');
-  const kept = store.read('own_effects');        // file -> { good: the code, about: what the trial showed, bad: { version, problem } }
+  /** file -> { good: the code, about: what the trial showed, bad: { version, problem } } */
+  const kept = store.read('own_effects');
   const records = new Map();                     // file -> what is known, see above
   let complaints = 0;                            // counts them, to know which is the newest
   let closed = false;
@@ -73,7 +78,11 @@ export function openOwnEffects({ store, program, layouts, changed, patience_s, a
   function complain(file, { message, reason, values, file: where = file, line }, playing = false) {
     const record = recordOf(file);
     if (playing) record.mistakeAt = Date.now();
-    const problem = { file: where, ...(line && { line }), message, ...(reason && { reason, values }), ...(playing && { playing }) };
+    const problem = {
+      file: where, ...(line && { line }),
+      message, ...(reason && { reason, values }),
+      ...(playing && { playing }),
+    };
     if (JSON.stringify(record.problem) === JSON.stringify(problem)) return;
     record.problem = problem;
     record.complainedAt = ++complaints;
@@ -121,7 +130,8 @@ export function openOwnEffects({ store, program, layouts, changed, patience_s, a
       if (kept[file]) keep(file, null);
     }
   }
-  /** Two files may stand for the same id: { id: the file that has it }. The one in use keeps it, even while it cannot be read. */
+  /** Two files may stand for the same id: { id: the file that has it }. The one in use keeps it, even while
+   * it cannot be read. */
   function ownersOf(found) {
     const inUse = allGood().map(({ code }) => code.file);
     const usable = found.filter(({ id }) => id).map(({ file }) => file);
@@ -146,7 +156,8 @@ export function openOwnEffects({ store, program, layouts, changed, patience_s, a
       if (!record.problem?.playing) record.problem = null;
       return false;
     }
-    if (record.triedVersion === version && record.tryAgainAt !== Infinity && record.tryAgainAt > Date.now()) return false;
+    const waits = record.tryAgainAt !== Infinity && record.tryAgainAt > Date.now();
+    if (record.triedVersion === version && waits) return false;
     record.triedVersion = version;
     return true;
   }
@@ -183,7 +194,8 @@ export function openOwnEffects({ store, program, layouts, changed, patience_s, a
     isDue: () => [...records.values()].some(({ tryAgainAt }) => tryAgainAt <= Date.now()),
   });
 
-  /** What is wrong with the files. First what concerns the effect that plays (`playing`, its id) or was just taken off, then the newest. */
+  /** What is wrong with the files. First what concerns the effect that plays (`playing`, its id) or was just
+   * taken off, then the newest. */
   function problems(playing) {
     const isTold = ({ problem, mistakeAt }) => problem && (!problem.playing || Date.now() - mistakeAt < MISTAKE_MS);
     const isFirst = ([file, { problem }]) => idOf(file) === playing || problem.reason === 'standstill';
@@ -196,7 +208,9 @@ export function openOwnEffects({ store, program, layouts, changed, patience_s, a
     /** For the page: what there is, and what is wrong with the rest. */
     state: playing => ({ effects: allGood().map(shown), broken: problems(playing) }),
     /** For the catalogue of this process. */
-    shows: () => allGood().map(({ code: { id }, effect, about: { titles, stories, flashes } }) => ({ id, effect, titles, stories, flashes })),
+    shows: () => allGood().map(({ code: { id }, effect, about: { titles, stories, flashes } }) => (
+      { id, effect, titles, stories, flashes }
+    )),
     /** For whoever draws it (player/run.js): the text that was tried, or undefined if it is none of these. */
     code: id => goodOf(id)?.code,
     /** For the pages: a file of a version, or nothing. */
@@ -209,7 +223,8 @@ export function openOwnEffects({ store, program, layouts, changed, patience_s, a
       const code = goodOf(id)?.code;
       if (code?.version === version) complain(code.file, problem, true);
     },
-    /** The players came to a standstill with this version. It is not used any more until the file is another one, or the program starts again. */
+    /** The players came to a standstill with this version. It is not used any more until the file is another
+     * one, or the program starts again. */
     ban(id, version) {
       const code = goodOf(id)?.code;
       if (code?.version !== version) return;

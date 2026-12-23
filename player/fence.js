@@ -41,7 +41,7 @@ export const FLAGS = [
   '--unhandled-rejections=none',
   '--experimental-vm-modules', '--no-warnings',
 ];
-export const MEMORY_MB = 256;
+const MEMORY_MB = 256;
 const FPS = 30;
 const LONGEST_TEXT = 60000;              // of an answer that is no picture: more than answers.js takes
 /** How long an answer may take. Who plays has pictures for a second only, and cannot wait long. */
@@ -127,7 +127,8 @@ export function openFence({ id, file, files }, layout, { background = false, pat
     async frames(from, count, params, { fps = FPS, string } = {}) {
       await ready;
       const bytes = 3 * count * (string ? leds[string - 1] ?? 0 : leds.reduce((sum, n) => sum + n, 0));
-      const { frames, spent_ms } = await ask({ from, count, params, fps, string }, { patience_s: framesTake_s, longest: 2 * bytes + LONGEST_TEXT });
+      const limits = { patience_s: framesTake_s, longest: 2 * bytes + LONGEST_TEXT };
+      const { frames, spent_ms } = await ask({ from, count, params, fps, string }, limits);
       return checked(() => readFrames({ frames: bytesOf(frames), ms: spent_ms / count }, bytes));
     },
     play: how => playAhead(run, how),

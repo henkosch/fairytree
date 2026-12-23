@@ -247,6 +247,16 @@ test('the second wall: what the process may not do, even if somebody got out of 
   for (const line of lines) assert.match(line, /: (ERR_ACCESS_DENIED|ERR_DLOPEN_DISABLED|EvalError)/, line);
 });
 
+test('where no process can be started, that is said, and nothing waits', { timeout: 30000 }, async () => {
+  const node = process.execPath;
+  process.execPath = path.join(os.tmpdir(), 'no-such-program');
+  const run = fence(GOOD);
+  process.execPath = node;
+  await assert.rejects(run.ready, e => e.problem.reason === 'untried');
+  await assert.rejects(run.frames(0, 1, {}), e => e.problem.reason === 'untried');
+  run.close();
+});
+
 test('it knows nothing of the surroundings of the program', { timeout: 60000 }, async () => {
   const run = fence(`export default { title: Object.keys(globalThis).join() + new Error().stack, colors() {} };`);
   const { titles } = await run.ready;

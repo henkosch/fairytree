@@ -28,7 +28,10 @@ const DARK = {
 
 const effectOf = ({ id, effect = id }) => effect;
 /** Whether it is the same picture, only with other settings or under another name. */
-const goesOn = (show, next) => next.start === show.start && effectOf(next) === effectOf(show) && next.code?.version === show.code?.version;
+function goesOn(show, next) {
+  const isSameCode = next.code?.version === show.code?.version;
+  return next.start === show.start && effectOf(next) === effectOf(show) && isSameCode;
+}
 /** Whether it takes the place of the other one where that is, without a fade. */
 const takesItsPlace = (show, next) => next.start === show.start && (next.id === null) === (show.id === null);
 
@@ -43,7 +46,7 @@ export function openMixer({ string, clock, isCovered = () => false, open = openR
   let on = null;                         // the show that is on, as begin() makes it
   let coming = null;                     // the one that is being prepared
   let ready = null;                      // the one that is prepared, and comes on with the next picture
-  let leaving = null;                    // the one that fades out: { at(second), close(), since, lasts }
+  let leaving = null;                    // the one that fades out: { at(since), close(), tick, lasts }
   let shown = [];                        // the last picture
   let startingAgain = null;              // the timer for one whose process has ended
   let pause_s = AGAIN_S;
@@ -191,6 +194,8 @@ export function openMixer({ string, clock, isCovered = () => false, open = openR
       fps = next;
       leaving?.close();
       leaving = null;
+      const newest = coming ?? ready ?? on;
+      if (newest) prepare(newest.show, true);
     },
     close() {
       clearTimeout(startingAgain);

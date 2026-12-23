@@ -23,7 +23,7 @@ export function playAhead(run, { string, fps, params, seconds }) {
   let next = 0;                          // the number of the next one to ask for
   let singly = 0;                        // up to this number they are asked for one by one, to find a mistake
   let each_ms = TOGETHER_MS;             // how long one takes, with the way there and back
-  let tuned = null;                      // other settings that have not proved themselves yet: { params, resolve, reject }
+  let tuned = null;                      // settings that have not proved themselves yet: { params, resolve, reject }
   let last = { number: -1, picture: [] };
   let closed = false;
 
@@ -115,4 +115,7 @@ export function playAhead(run, { string, fps, params, seconds }) {
     close() { closed = true; },
   };
 }
-const coloursOf = bytes => Array.from({ length: bytes.length / 3 }, (_, i) => [bytes[3 * i], bytes[3 * i + 1], bytes[3 * i + 2]]);
+/** An [r, g, b] for every LED. */
+function coloursOf(bytes) {
+  return Array.from({ length: bytes.length / 3 }, (_, i) => [bytes[3 * i], bytes[3 * i + 1], bytes[3 * i + 2]]);
+}

@@ -15,7 +15,8 @@ function placesOf(error, places) {
   for (let i = 0; i < places.length; i++) {
     const file = places[i].getFileName();
     // Outside they are addresses, like node:vm, and nobody's business.
-    if (typeof file === 'string' && !apply(includes, file, [':'])) text += `\n${file}:${places[i].getLineNumber()}:${places[i].getColumnNumber()}`;
+    if (typeof file !== 'string' || apply(includes, file, [':'])) continue;
+    text += `\n${file}:${places[i].getLineNumber()}:${places[i].getColumnNumber()}`;
   }
   return text;
 }
@@ -27,5 +28,6 @@ freeze(Promise.prototype);
 
 // What a browser has as well, and effects may use.
 const nothing = () => {};
-globalThis.console = Object.fromEntries(['log', 'info', 'warn', 'error', 'debug', 'table', 'trace', 'time', 'timeEnd'].map(name => [name, nothing]));
+const says = ['log', 'info', 'warn', 'error', 'debug', 'table', 'trace', 'time', 'timeEnd'];
+globalThis.console = Object.fromEntries(says.map(name => [name, nothing]));
 globalThis.performance = { now: () => Date.now() };

@@ -15,7 +15,10 @@ const BROKEN_MS = 10000;
 const FADED_MS = 2000;
 
 /** The tree in use as a layout: what the effects draw on now, not what will be. */
-const layoutNow = () => ({ trunk: [0, 0], strings: strings().map(leds => ({ points: leds.map(({ x, y, z }) => [x, y, z]) })) });
+function layoutNow() {
+  const stringOf = leds => ({ points: leds.map(({ x, y, z }) => [x, y, z]) });
+  return { trunk: [0, 0], strings: strings().map(stringOf) };
+}
 const ledsNow = () => strings().map(string => string.length);
 
 /** `read()` resolves to the text of the effect, and of the files beside it: { code, beside: [{ name, text }] }. */

@@ -36,7 +36,8 @@ async function runOurs(name, find = () => {}) {
 async function prepare({ library, imports, layout, files }) {
   await runOurs('bare.js');
   const ours = new Map(library.map(({ name, text }) => [name, moduleOf(text, name)]));
-  const find = (what, from) => ours.get(imports[what] ?? new URL(what, 'http://web/' + from.identifier).pathname.slice(1));
+  const nameFrom = (what, file) => new URL(what, 'http://web/' + file).pathname.slice(1);
+  const find = (what, from) => ours.get(imports[what] ?? nameFrom(what, from.identifier));
   door = { ...await runOurs('door.js', find) };
   helpers = find('magic-fairy-tree');
   await helpers.link(find);
@@ -82,7 +83,9 @@ async function begin(question) {
   const given = JSON.parse(question);
   try {
     await prepare(given);
-  } catch (e) { return problem({ message: `the fence for own effects does not work here (Node ${process.version}): ${e.message}` }); }
+  } catch (e) {
+    return problem({ message: `the fence for own effects does not work with Node ${process.version}: ${e.message}` });
+  }
   const told = await read(given);
   answer = start;
   return told;

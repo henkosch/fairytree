@@ -10,6 +10,7 @@ import { placesOf } from '../web/effects/draw.js';
 import { checkRecipe } from '../web/effects/recipes/recipe.js';
 import { runFlashes } from '../web/shared/flashing.js';
 
+const USUAL_DATA = path.join(import.meta.dirname, '..', 'data');
 const files = new Map();                 // id -> the file of a recipe
 const codes = new Map();                 // id -> the text of an effect somebody wrote
 
@@ -47,7 +48,7 @@ function readCodes(ids, folder) {
 
 /** Puts a tree up and gets these ids ready (without any: all of ours). Returns
  * them, or ends the tool with a plain word about what is wrong. */
-export async function putUp(layout, asked, data = process.env.TREE_DATA || path.join(import.meta.dirname, '..', 'data')) {
+export async function putUp(layout, asked, data = process.env.TREE_DATA || USUAL_DATA) {
   await load(layout);
   const recipes = [];
   const ids = asked.map(name => {

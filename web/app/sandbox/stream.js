@@ -38,7 +38,9 @@ export function streamOf(box, params, tell) {
   /** After a mistake it is tried again, if anybody still wants a picture then. */
   function rest() {
     resting = true;
-    setTimeout(() => { resting = false; }, AGAIN_MS);
+    setTimeout(() => {
+      resting = false;
+    }, AGAIN_MS);
   }
   async function fill() {
     if (busy || resting || box.closed) return;

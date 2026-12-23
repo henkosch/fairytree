@@ -11,7 +11,8 @@ const LONGEST_STORY = 400;
 function texts(given, what, clean) {
   const all = typeof given === 'string' ? { en: given } : given ?? {};
   if (!isObject(all) || !Object.values(all).every(v => typeof v === 'string')) throw refusal('no_text', { what });
-  return Object.fromEntries(Object.entries(all).map(([language, text]) => [language, clean(text)]).filter(([language, text]) => /^[a-z]{2}$/.test(language) && text));
+  const cleaned = Object.entries(all).map(([language, text]) => [language, clean(text)]);
+  return Object.fromEntries(cleaned.filter(([language, text]) => /^[a-z]{2}$/.test(language) && text));
 }
 /** Makes a show of what a file exports: { effect, titles, stories }. Throws a plain word about what is wrong. */
 export function ownEffect(id, module) {
@@ -22,7 +23,8 @@ export function ownEffect(id, module) {
   if (forString !== undefined && typeof forString !== 'function') throw refusal('no_function');
   if (mood !== undefined && !MOODS.includes(mood)) throw refusal('mood');
   if (!isObject(defaults)) throw refusal('defaults');
-  const titles = texts(title, 'title', cleanName), stories = texts(story, 'story', text => text.replace(/\s+/g, ' ').trim().slice(0, LONGEST_STORY));
+  const titles = texts(title, 'title', cleanName);
+  const stories = texts(story, 'story', text => text.replace(/\s+/g, ' ').trim().slice(0, LONGEST_STORY));
   if (!Object.keys(titles).length) titles.en = id.slice(4).replace(/[_-]+/g, ' ');
   // The file may say what it likes about its id: its name decides.
   return { effect: { id, mood, defaults, colors, ...(forString && { forString }) }, titles, stories };

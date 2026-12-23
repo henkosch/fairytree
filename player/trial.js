@@ -6,7 +6,7 @@ import { placesOf } from '../web/effects/draw.js';
 import { runFlashes } from '../web/shared/flashing.js';
 import { refusal } from '../web/shared/reasons.js';
 import livingRoom from '../web/trees/living_room.js';
-import { openFence } from './fence.js';
+import { openRun } from './run.js';
 
 const FPS = 30;
 /** Of the 33 ms a frame has. In time of the processor: a busy computer is not the effect's fault. */
@@ -25,7 +25,7 @@ const PASSING = ['slow', 'endless', 'long', 'memory', 'ended', 'untried'];
 
 /** Resolves to what the page is told of it, on the tree of this layout. */
 async function tryOn(code, layout, patience_s) {
-  const run = openFence(code, layout, { background: true, patience_s });
+  const run = openRun({ code }, { layout, background: true, patience_s });
   const longest = setTimeout(run.close, LONGEST_MS, 'long');
   try {
     const { mood, defaults, titles, stories } = await run.ready;

@@ -6,8 +6,12 @@
 import process from 'node:process';
 
 const WITHOUT_CONSTRUCTOR = ['Math', 'JSON', 'Reflect', 'Intl'];
-const LEADS_TO_NODE = ['getBuiltinModule', 'binding', '_linkedBinding', 'dlopen', 'mainModule', 'kill', '_debugProcess', 'env', 'report'];
-const REACHES_OUT = ['fetch', 'WebSocket', 'EventSource', 'Worker', 'BroadcastChannel', 'process', 'Buffer', 'navigator'];
+const LEADS_TO_NODE = [
+  'getBuiltinModule', 'binding', '_linkedBinding', 'dlopen', 'mainModule', 'kill', '_debugProcess', 'env', 'report',
+];
+const REACHES_OUT = [
+  'fetch', 'WebSocket', 'EventSource', 'BroadcastChannel', 'MessageChannel', 'process', 'Buffer', 'navigator',
+];
 
 /** Everything the language has, as this thread sees it. */
 function partsOfTheLanguage() {

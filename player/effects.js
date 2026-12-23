@@ -82,10 +82,11 @@ export function onEdit(then, log) {
     clearTimeout(timer);
     timer = setTimeout(() => load().then(then, e => log('effects not reloaded:', e.message)), QUIET_MS);
   };
+  // Not every system can watch files. Then an edit needs a restart.
+  const unnoticed = e => log('edits are not noticed:', e.message);
   for (const folder of ['effects', 'trees']) {
-    // Not every system can watch files. Then an edit needs a restart.
     try {
-      fs.watch(path.join(WEB, folder), { recursive: true }, changed).on('error', e => log('edits are not noticed:', e.message));
-    } catch (e) { log('edits are not noticed:', e.message); }
+      fs.watch(path.join(WEB, folder), { recursive: true }, changed).on('error', unnoticed);
+    } catch (e) { unnoticed(e); }
   }
 }
