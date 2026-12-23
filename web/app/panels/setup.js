@@ -4,7 +4,7 @@
  * several trees this one is named here, too; that counts at once.
  */
 import { copyOf } from '../../shared/screen.js';
-import { button as plain, el, nameInput } from '../dom.js';
+import { addStyles, button as plain, el, nameInput } from '../dom.js';
 import { treeName } from '../names.js';
 import { keyed, refill } from '../refill.js';
 import { answersFrom, isReal, toSave } from './setup/answers.js';
@@ -32,9 +32,7 @@ export function open(box, { connection, view, page, t }) {
   const button = (key, onclick, className) => plain(t(key), onclick, className);
   const note = key => el('p', { className: 'note' }, t(key));
   const section = (key, ...children) => el('section', {}, el('h3', {}, t(key)), ...children);
-  const style = document.head.appendChild(
-    el('link', { rel: 'stylesheet', href: new URL('./setup/setup.css', import.meta.url).href }),
-  );
+  const style = addStyles(new URL('./setup/setup.css', import.meta.url).href);
   const tree = page.state()?.tree ?? '1';
   const trees = () => page.state()?.trees;
   const wires = openWires({ view, page });

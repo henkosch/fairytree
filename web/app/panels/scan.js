@@ -1,7 +1,7 @@
 /* Measuring the tree with a phone: the pattern, the videos, and the map they
  * give, shown on the 3D tree while it gets better. Without a phone: by hand.
  */
-import { button as plain, careful, el } from '../dom.js';
+import { addStyles, button as plain, careful, el } from '../dom.js';
 import { byHand } from './scan/by_hand.js';
 
 export const title = 'scan.title', oneTree = true, ownTree = true;
@@ -27,7 +27,7 @@ const ways = {};                 // tree -> { files: file -> { part, waiting }, 
 export function open(box, { connection, view, page, t }) {
   const scan = connection.scan;
   const button = (key, onclick, className) => plain(t(key), onclick, className);
-  const style = document.head.appendChild(el('link', { rel: 'stylesheet', href: new URL('./scan/scan.css', import.meta.url).href }));
+  const style = addStyles(new URL('./scan/scan.css', import.meta.url).href);
 
   let state = null, closed = false, timer = 0, said = '';
   const sending = ways[page.state()?.tree ?? ''] ??= { files: new Map(), wrong: [], tell: null };

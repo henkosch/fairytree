@@ -96,3 +96,15 @@ export function careful(text, question, act) {
   });
   return control;
 }
+
+/** The styles of a panel, for as long as it is open: { ready, remove() }. `ready` resolves when the page has them,
+ * or if they cannot be had. */
+export function addStyles(address) {
+  const link = el('link', { rel: 'stylesheet', href: address });
+  const ready = new Promise(done => {
+    link.onload = done;
+    link.onerror = done;
+  });
+  document.head.append(link);
+  return { ready, remove: () => link.remove() };
+}

@@ -9,7 +9,7 @@
  * Here is what one sees at once, and what to begin with. The rest is put together
  * in code/desk.js when it has been loaded.
  */
-import { el } from '../dom.js';
+import { addStyles, el } from '../dom.js';
 import { current as language, need } from '../i18n.js';
 import { openBar } from './code/bar.js';
 import { openDesk } from './code/desk.js';
@@ -132,9 +132,7 @@ export function open(box, { connection, view, page, t, wish }) {
   };
   const seconds = () => desk?.runner.seconds() ?? null;
   const frame = openFrame({ connection, page, t, does, seconds, tab: before?.tab ?? 'lessons' });
-  const style = document.head.appendChild(
-    el('link', { rel: 'stylesheet', href: new URL('./code/code.css', import.meta.url).href }),
-  );
+  const style = addStyles(new URL('./code/code.css', import.meta.url).href);
   box.replaceChildren(frame.element);
   frame.bar.draw({ can: null, isLive: false });
   frame.said.draw({ trouble: null, hasBadEnd: false, isStranger: false });
@@ -142,7 +140,8 @@ export function open(box, { connection, view, page, t, wish }) {
   async function start() {
     const word = received;
     received = null;
-    const [loaded, text] = await Promise.all([load(page), word ? unpackCode(word) : null]);
+    // The editor measures its lines as soon as it is there: the page has to look then as it will.
+    const [loaded, text] = await Promise.all([load(page), word ? unpackCode(word) : null, style.ready]);
     if (isClosed) return;
     const isThere = before?.language === language() && before.editing?.doc.toString() === before.work?.text;
     frame.field.replaceChildren(frame.host);
