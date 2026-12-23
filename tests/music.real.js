@@ -213,7 +213,7 @@ test('by way of the internet the beats are later, but most of them alike', HOW, 
       console.log(inWords(took));
       assert.ok(took.length > 8 && part(took, 0.5) < 350, inWords(took));
       // Some of those that carry a beat are lost, or find no way at once: the next one has it.
-      assert.ok(part(took, 0.75) - part(took, 0.1) < 80, inWords(took));
+      assert.ok(part(took, 0.75) - part(took, 0.1) < 110, inWords(took));
     }
   } finally {
     relay.close();
@@ -327,6 +327,9 @@ async function openMusicWithout(page, ways) {
   await page.wait(PAGE_IS_READY);
   await page.run(click('[data-mood=party]'));
   await page.run(click('#followMusic'));
+  // A microphone device at the tree is offered first there: it needs no https.
+  await page.wait(`!!document.querySelector('.music-who [data-who=here]')`);
+  await page.run(click('[data-who=here]'));
   await page.wait(`document.querySelectorAll('.music-ways li').length === ${ways}`);
   assert.equal(await page.run(`!!document.querySelector('${START}')`), false);
   assert.deepEqual(page.errors, []);

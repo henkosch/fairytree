@@ -253,7 +253,7 @@ test('music is switched on and off there, and gets another effect', async () => 
   await soon('that shows', () => partOf('music').state === 'ON' && partOf('music_effect').state === 'Marble Run');
   const { on, effect } = (await tree.state()).music_device;
   assert.deepEqual([on, effect], [true, 'marbles']);
-  ha.ask(ha.device(), 'light', { state: 'ON', effect: 'aurora' });
+  ha.ask(ha.device(), 'light', { state: 'ON', effect: CANDLES });
   await soon('whoever chooses an effect ends it', () => partOf('music').state === 'OFF');
   nobodyComplains();
 });
