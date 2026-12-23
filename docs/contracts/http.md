@@ -85,6 +85,7 @@ Bodies and answers are JSON (a body needs `Content-Type: application/json` and a
     next: { id: 's-1', start: '22:00', day: 3, in_s: 5400 },
   },
   password: false,               // whether one is set
+  home_assistant: null,          // as an app of Home Assistant: 'only' (the page opens nowhere else, so a password is of no use) or 'open' (at port 8765, too)
   tree: '1', trees: [{ id: '1', name: '', strings: 2, leds: 400, real: true, timetable: false }],      // only with several: which one this is about, and all of them. real: it has lights
   clips: { 'p-abc': 1766422800000 },   // own shows with a video of their own, and when it was made
   players: true,                 // false: this server only shows pages (--no-players), and strings is empty

@@ -386,6 +386,48 @@ const ASKS_FOR_THE_SCREEN = `(async () => {
   return [isAsked, ...['top', 'bottom', 'left'].map(side => styles.getPropertyValue('--safe-' + side))];
 })()`;
 
+/** Types both, presses the button, and resolves to what is said then. */
+const setPassword = (password, again) => `(async () => {
+  const [first, second] = document.querySelectorAll('#toolBox input[type=password]');
+  first.value = ${JSON.stringify(password)};
+  second.value = ${JSON.stringify(again)};
+  document.querySelector('#toolBox form').requestSubmit();
+  const said = document.querySelector('#toolBox [role=status]');
+  for (let i = 0; i < 100 && !said.textContent; i++) await new Promise(done => setTimeout(done, 50));
+  return said.textContent;
+})()`;
+const BUTTONS = `[...document.querySelectorAll('#toolBox button')].map(button => button.textContent)`;
+
+test('a password is set and removed in the settings: who sets it stays in, everybody else is asked', HOW, async () => {
+  const tree = await start('--no-players');
+  await withChrome(
+    async open => {
+      const page = await open('./');
+      await page.wait(PAGE_IS_READY);
+      for (const step of openTool('settings', 'password.title')) await page.run(step);
+      await page.wait(`!!document.querySelector('#toolBox input[type=password]')`);
+      assert.match(await page.run(setPassword('short', 'short')), /At least 8/);
+      assert.match(await page.run(setPassword('long enough', 'long enuogh')), /not the same/);
+      assert.equal((await tree.state()).password, false);
+
+      assert.match(await page.run(setPassword('long enough', 'long enough')), /Saved/);
+      await page.wait(`${BUTTONS}.includes('Remove password')`);
+      assert.equal((await fetch(tree.url + 'api/state')).status, 401, 'another device');
+      assert.equal(await page.run(`fetch('api/state').then(answer => answer.status)`), 200, 'this one');
+
+      const remove = click('#toolBox [data-removes]');
+      await page.run(remove);
+      assert.equal((await fetch(tree.url + 'api/state')).status, 401, 'it asks once more');
+      await page.run(remove);
+      await page.wait(`!${BUTTONS}.includes('Remove password')`);
+      assert.equal((await tree.state()).password, false);
+      await assertNoErrors(page);
+    },
+    { home: tree.url },
+  );
+  await stop(tree.server);
+});
+
 test('in a frame, as in Home Assistant, the page keeps no room for the edges of a phone', HOW, async t => {
   const { url } = await serveFiles(t);
   await withChrome(

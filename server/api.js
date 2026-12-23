@@ -5,6 +5,7 @@
 import os from 'node:os';
 import { find, isMeasuring } from '../player/effects.js';
 import { log, recentLog } from '../common/log.js';
+import { SHORTEST } from '../web/shared/password.js';
 import { copyOf, tidyTreeChoice } from '../web/shared/tree-choice.js';
 import { saveClip } from './clips.js';
 import { FIRST_TREE } from './home.js';
@@ -12,7 +13,7 @@ import { Refused, takesBytes, wholeBody } from './http.js';
 import { playOn, switchAll } from './play-on.js';
 import { isBrightness } from './brightness.js';
 import { isPort } from './received.js';
-import { SHORTEST, cookieFor, setPassword } from './password.js';
+import { cookieFor, setPassword } from './password.js';
 
 const MOST_NUMBERS = 2000;
 const isObject = value => !!value && typeof value === 'object' && !Array.isArray(value);
@@ -64,6 +65,7 @@ export function openApi({ home, store, version, page, plays, link, filmFolder })
       ...own.state(tree.playing()?.effect),
       players: plays,
       password: !!store.read('settings').password,
+      home_assistant: process.env.TREE_HOME_ASSISTANT || null,
       clips: own.clips(),
       ...(listed.length > 1 && { tree: tree.id, trees: listed.map(aboutTree) }),
     };

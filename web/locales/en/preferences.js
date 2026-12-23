@@ -22,6 +22,7 @@ export default {
   homeassistant: 'Home Assistant',
   homeassistant_for: 'Switch the tree from there, and use it in automations.',
   programs_for: 'xLights, LedFx and others can play on the tree, to music, too.',
+  password_for: 'So that not everybody in your home network can change the lights.',
   language: 'Language',
   guide: 'User guide',
   guide_for: 'Every function explained, with pictures.',

@@ -44,6 +44,7 @@ export function open(box, { connection, page, t, wish }) {
       has('flashing') ? tool('flashing', 'flash', 'flashing.title', 'preferences.flashing_for') : null,
       has('homeassistant') ? tool('homeassistant', 'house', 'preferences.homeassistant', 'preferences.homeassistant_for') : null,
       has('programs') ? tool('programs', 'layers', 'programs.title', 'preferences.programs_for') : null,
+      has('password') ? tool('password', 'lock', 'password.title', 'preferences.password_for') : null,
       languages(),
       link(guide, 'book', 'preferences.guide', 'preferences.guide_for'),
       link(PROJECT, 'code', 'preferences.project', 'preferences.project_for'),

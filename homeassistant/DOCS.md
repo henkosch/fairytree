@@ -22,7 +22,7 @@ Govee lights send their answers to one fixed port, and only one program on a com
 
 Everybody who has signed in to Home Assistant, also from outside if you can reach your Home Assistant from there.
 
-If you want it on phones and tablets without Home Assistant, too, switch on **The page also without Home Assistant** under *Configuration* and restart the app. Then `http://ADDRESS-OF-HOME-ASSISTANT:8765` opens for everybody on your home network. The app has no setting for a password on this way yet, so leave it off if not everybody on your Wi-Fi should control the tree.
+If you want it on phones and tablets without Home Assistant, too, switch on **The page also without Home Assistant** under *Configuration* and restart the app. Then `http://ADDRESS-OF-HOME-ASSISTANT:8765` opens for everybody on your home network. If not everybody on your Wi-Fi should control the tree, set a password on the page of the tree: **Settings**, **Password**. In Home Assistant nobody is asked for it.
 
 ## Your files
 

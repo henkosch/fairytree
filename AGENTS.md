@@ -10,7 +10,7 @@ An effect is a pure function: the time goes in, one colour for each LED comes ou
 
 | Where | What |
 |---|---|
-| `data/effects/` | effects somebody wrote for their own tree: **your file goes here**. If the program runs as an app of Home Assistant, it is `effects` in [the app's own folder](docs/install.md#updates-backups-and-your-files) |
+| `data/effects/` | effects somebody wrote for their own tree: **your file goes here**; make the folder if it is missing, it does not come with the program. If the program runs as an app of Home Assistant, it is `effects` in [the app's own folder](docs/install.md#updates-backups-and-your-files) |
 | `web/effects/` | the effects that come with the program, a file for each family: good ones to learn from are named below |
 | `web/effects/recipes/index.js` | effects made of layers, as data |
 | `web/effects/helpers.js` | what `import ... from 'magic-fairy-tree'` gives you |
@@ -118,7 +118,7 @@ export default {
 | `onTrunk(z)`, `pointAt(angle, radius, z)` | a point in the middle, `onTrunk(ZTOP)` is the tip; a point so far from the trunk |
 | `radiusAt(z)` | the tree's radius at a height |
 | `somewhere(chance, lowest, highest)` | a place on the surface by chance, `{ angle, z, point }`, as likely here as there. `chance` is a `Random(...)`; `lowest` and `highest` are heights like every z, from 0 to `ZTOP` |
-| `spiral(turns)` | a track round the tree from the foot to the tip. `.at(way, out, above)` is the point after so many spacings, `.length` the whole way. An even angle is not an even pace on a cone; this is |
+| `spiral(turns)` | a track round the tree from the foot to the tip. `.at(way, out, above)` is the point after so many spacings, `out` from the branches (0.3 for something that runs on them) and `above` the track, for a chimney; `.length` is the whole way, in spacings, too. An even angle is not an even pace on a cone; this is |
 | `distance(place, point)` | the distance between an LED and a point, or any two |
 | `turnBy(angle, other)` | how far `angle` is from `other`, the short way round, with its sign. Times `radiusAt(z)` it is in LED spacings |
 | `turned(point, angle)` | a point turned round the trunk: look up `fbm3` there, and the clouds turn |
@@ -127,7 +127,7 @@ export default {
 | **Painting** | |
 | `paintBy(settings, (height, angle, place, number) => colour)` | the shortest way to an effect: a colour for each LED, already settled |
 | `blank(settings, colour)` | a picture in one colour to paint on |
-| `glow(picture, places, point, size, colour, strength)` | adds a soft ball of light at a point of the room. The brush for everything that moves |
+| `glow(picture, places, point, size, colour, strength)` | adds a soft ball of light at a point of the room. The brush for everything that moves. `strength` is about 1 to 1.5 for a lamp, 0.15 to 0.4 for the light it throws around, an ember or steam |
 | `cover(picture, places, point, size, colour, strength)` | puts a solid light there: it hides what was painted before, so its colour stays its own. For whatever stands in front: a lantern, a bird, a train. `glow` adds and turns pale over other light |
 | `settle(picture)` | **the last step, always** (except by night): whole numbers, too bright ones scaled so their colour stays, and dim colours cleaned, because LEDs show dim green too strongly |
 | `wide(size)` | the size a small light needs on a tree with few LEDs. `glow` and `cover` do it by themselves |
@@ -185,6 +185,8 @@ A tree is a few hundred points of light in a dark room, seen from three metres, 
 - **Sizes** (the `size` of `glow`, or the width of a bell curve): below 0.7 it vanishes between two bulbs; 0.7 to 1 is a spark or a snowflake, 1.3 to 2 a lantern or a comet's head, 3 the glow around it, and 5 is half the tree already. Text, faces and logos do not work at all.
 - **What goes round is behind the tree half of the time.** Let it come back within 20 seconds, or have something else to see meanwhile.
 - **No fast flashing.** Three flashes a second over a large part of the tree can harm people with epilepsy. A single bulb may sparkle as it likes.
+
+First look whether there is one already: the titles and stories of all effects are in `web/locales/en/effects.js`. If so, tell the person, and make yours different on purpose.
 
 Worth reading before a larger one, the easy ones first: `web/effects/night/lullaby.js` (a walk with a trail, by night), `web/effects/shapes/blades.js` (one event after the other), `web/effects/party/lasers.js` (a beat), `web/effects/nature/blaze.js` (fire, and gusts that fan it), `web/effects/nature/sea.js` (a surface that lives), `web/effects/classic/starforge.js` (an event with a before and an after), `web/effects/calm/steam_train.js` (a whole story). They stand alone as yours does: copy one, and all it needs is `'magic-fairy-tree'` in place of `'../helpers.js'` in its import.
 
@@ -341,9 +343,9 @@ Try it on other trees too: `npm run check -- own-NAME --tree 1x100,3x200`. A com
 
     npm run sheet -- own-NAME
 
-draws a picture file and prints its name (`--out FILE` puts it where you like). A recipe works here, too. **Open that file and look**; good numbers do not make a good picture. Its first row is a tenth of a second from picture to picture: do things glide? The second row is three seconds: can you point at the main thing in most of the pictures, does something happen, are there dark places? Put a good one beside it to compare: `npm run sheet -- own-NAME comets_impact pine_mist`. `--from 60` begins at another second. If something is too small to judge, take one moment large, from the front and from behind: `npm run sheet -- own-NAME --at 38`. Lights that stay in one place, like the `windows` block, may sit at the back: try a few seeds in one sheet with `--at` (save the recipe a few times, each with another `seed`: `npm run sheet -- lamp-1.json lamp-2.json lamp-3.json --at 10`) and take one that faces the room; the picture on the left is seen from there.
+draws a picture file and prints where it is (`--out FILE` puts it where you like). A recipe works here, too. **Open that file and look**; good numbers do not make a good picture. Its first row is a tenth of a second from picture to picture: do things glide? The second row is three seconds: can you point at the main thing in most of the pictures, does something happen, are there dark places? Put a good one beside it to compare: `npm run sheet -- own-NAME comets_impact pine_mist`. The rows begin at second 20, and the lower one ends some 35 seconds later: `--from 0` shows the beginning, and an effect with a long story needs more than one sheet. A small thing that moves, such as a bird or a train, can only be judged large. Take one moment, from the front and from behind: `npm run sheet -- own-NAME --at 38`. Lights that stay in one place, like the `windows` block, may sit at the back: try a few seeds in one sheet with `--at` (save the recipe a few times, each with another `seed`: `npm run sheet -- lamp-1.json lamp-2.json lamp-3.json --at 10`) and take one that faces the room; the picture on the left is seen from there.
 
-If the settings are not in `data/`, add `--data FOLDER`, or set `TREE_DATA`.
+The checks and sheets are all there is to run; install nothing. If your file is not in `data/effects/` of this folder, because the program keeps its settings elsewhere, add `--data FOLDER`, or set `TREE_DATA`.
 
 For the real impression, and to show it to the person: `node server.js --no-players` serves the page on <http://localhost:8765> without touching any lights. If the server runs already, the effect is there by itself.
 

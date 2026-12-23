@@ -50,7 +50,7 @@ Ha a fa eddig egy másik gépről ment, ott előbb állítsd le: egy füzért eg
 
 ### Az oldal Home Assistant nélkül
 
-Ha azt szeretnéd, hogy a telefonokon és táblagépeken a Home Assistantba való belépés nélkül is megnyíljon az oldal, az alkalmazás oldalán, a **Konfiguráció** fülön kapcsold be **Az oldal Home Assistant nélkül is** beállítást, és indítsd újra az alkalmazást. Ezután a `http://A-HOME-ASSISTANT-CÍME:8765` címet az otthoni hálózaton bárki megnyithatja. Ehhez az úthoz az alkalmazásban még nem lehet jelszót beállítani, ezért hagyd kikapcsolva, ha nem mindenki vezérelheti a fát, aki a wifidet használja.
+Ha azt szeretnéd, hogy a telefonokon és táblagépeken a Home Assistantba való belépés nélkül is megnyíljon az oldal, az alkalmazás oldalán, a **Konfiguráció** fülön kapcsold be **Az oldal Home Assistant nélkül is** beállítást, és indítsd újra az alkalmazást. Ezután a `http://A-HOME-ASSISTANT-CÍME:8765` címet az otthoni hálózaton bárki megnyithatja. Ha nem mindenki vezérelheti a fát, aki a wifidet használja, a fa oldalán, a **Beállítások → Jelszó** pontban állíts be jelszót. A Home Assistantban ezt senkitől nem kéri.
 
 ### Frissítés, mentés és a fájljaid
 

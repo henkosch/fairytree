@@ -45,9 +45,11 @@ A `data/effects` mappában lévő fájl külön folyamatban fut, amely képeket 
 
 ## Jelszóval
 
+Az oldalon a **Beállítások → Jelszó** pontban állítható be (legalább 8 karakter), vagy a fát futtató gépen ezzel a paranccsal:
+
     node tools/password.js
 
-Ez kér egy jelszót (legalább 8 karaktert). Azonnal érvényes, akkor is, ha közben fut a szerver. Innentől belépés nélkül senki nem lát és nem állít át semmit. Minden böngésző egy évig marad belépve; új jelszó megadásakor mindegyiknek újra be kell lépnie.
+Azonnal érvényes, akkor is, ha közben fut a szerver. Innentől belépés nélkül senki nem lát és nem állít át semmit. Minden böngésző egy évig marad belépve; új jelszó megadásakor mindegyiknek újra be kell lépnie.
 
     node tools/password.js --remove
 
@@ -59,7 +61,7 @@ A program a jelszónak csak a lenyomatát tárolja. Az oldal viszont önmagában
 
 ## A Home Assistant alkalmazásaként
 
-Ha a program a Home Assistant alkalmazásaként fut, az oldalt ott nyitják meg, belépett felhasználók, és más nem éri el. Ezen az úton a program saját jelszavát sem kéri. Ha az alkalmazás *Az oldal Home Assistant nélkül is* beállítása be van kapcsolva, a 8765-ös portot a hálózatodon bárki használhatja, és arra is érvényes, amit ez az oldal erről ír. A jelszó parancsai az alkalmazásban nem használhatók, ezért ezen az úton egyelőre nem tudsz jelszót beállítani. A hálózatodról viszont más megteheti, és ezzel kizárhatja a többieket a 8765-ös portról. A Home Assistantban az oldal ilyenkor is megnyílik. Visszavonni úgy lehet, hogy az [alkalmazás saját mappájában](install.hu.md#frissítés-mentés-és-a-fájljaid) lévő `settings.json` fájlból törlöd a `password` részt. Ha ez gond, hagyd kikapcsolva a beállítást.
+Ha a program a Home Assistant alkalmazásaként fut, az oldalt ott nyitják meg, belépett felhasználók, és más nem éri el. Ezen az úton a program saját jelszavát sem kéri. Ha az alkalmazás *Az oldal Home Assistant nélkül is* beállítása be van kapcsolva, a 8765-ös portot a hálózatodon bárki használhatja, és arra is érvényes, amit ez az oldal erről ír. Ezért a **Beállítások → Jelszó** pontban állíts be jelszót. A Home Assistantban az oldal ettől még jelszó nélkül megnyílik: ott bármikor módosíthatod vagy törölheted. Az ezen az oldalon lévő parancsok az alkalmazásban nem használhatók, és nincs is rájuk szükség.
 
 ## Home Assistant és MQTT
 

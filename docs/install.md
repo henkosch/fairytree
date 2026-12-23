@@ -50,7 +50,7 @@ If the tree already runs on another computer, end it there first: only one progr
 
 ### The page without Home Assistant
 
-If phones and tablets should also open the page without signing in to Home Assistant, switch on **The page also without Home Assistant** on the app's page, under **Configuration**, and restart the app. Then `http://ADDRESS-OF-HOME-ASSISTANT:8765` opens for everybody on your home network. The app has no setting for a password on this way yet, so leave it off if not everybody on your Wi-Fi should control the tree.
+If phones and tablets should also open the page without signing in to Home Assistant, switch on **The page also without Home Assistant** on the app's page, under **Configuration**, and restart the app. Then `http://ADDRESS-OF-HOME-ASSISTANT:8765` opens for everybody on your home network. If not everybody on your Wi-Fi should control the tree, set a password on the page of the tree, under **Settings → Password**. In Home Assistant nobody is asked for it.
 
 ### Updates, backups and your files
 

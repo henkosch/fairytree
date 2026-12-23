@@ -45,9 +45,11 @@ A file in `data/effects` runs in a process of its own that can draw pictures and
 
 ## With a password
 
+Set it on the page, under **Settings → Password** (at least 8 characters). Or on the computer that runs the tree:
+
     node tools/password.js
 
-asks for one (at least 8 characters). It counts at once, also while the server runs. Then nobody sees or changes anything before signing in. Every browser stays signed in for a year; a new password signs all of them out.
+It counts at once, also while the server runs. Then nobody sees or changes anything before signing in. Every browser stays signed in for a year; a new password signs all of them out.
 
     node tools/password.js --remove
 
@@ -59,7 +61,7 @@ Only a hash of the password is kept. But on the way from the browser it travels 
 
 ## As an app of Home Assistant
 
-Then the page is opened in Home Assistant, by people who have signed in, and nobody else reaches it. A password of its own is not asked for on that way. If the app's setting *The page also without Home Assistant* is on, everybody on your network can use port 8765 as well, and what this page says about that counts there. The commands for the password cannot be used in the app, so you cannot set one on this way yet. Somebody on your network could, and shut the others out of port 8765. The page in Home Assistant stays open; to undo it, delete the entry `password` from `settings.json` in [the app's own folder](install.md#updates-backups-and-your-files). Leave the setting off if that matters to you.
+Then the page is opened in Home Assistant, by people who have signed in, and nobody else reaches it. A password of its own is not asked for on that way. If the app's setting *The page also without Home Assistant* is on, everybody on your network can use port 8765 as well, and what this page says about that counts there. So set a password under **Settings → Password**. The page in Home Assistant is never locked by it: there you can always change or remove it. The commands on this page cannot be used in the app, and are not needed.
 
 ## Home Assistant and MQTT
 
