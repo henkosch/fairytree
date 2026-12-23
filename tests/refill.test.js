@@ -30,9 +30,9 @@ test('a field that is used again in the new drawing keeps the focus and the curs
   assert.deepEqual(address.selection, [5, 5]);
 });
 
-test('an address can be typed while a search for lights comes to its end', async () => {
+/** The lights in the setup, and a search that lasts until answer() is called. */
+function openSearch() {
   const box = element('div');
-  let found;
   const panel = {
     answers: () => ({ strings: [], keep: false, had: false }),
     draw: () => refill(box, () => lights.draw()),
@@ -42,12 +42,25 @@ test('an address can be typed while a search for lights comes to its end', async
     troubleAt: () => null,
   };
   const drivers = [{ id: 'made-up', name: 'Made-up lights', settings: [{ key: 'address', required: true }], help: {} }];
-  const requests = { search: () => new Promise(resolve => (found = resolve)) };
+  const search = { times: 0, found: null };
+  const requests = {
+    search() {
+      search.times++;
+      return new Promise(resolve => {
+        search.found = resolve;
+      });
+    },
+  };
   const lights = openLights({ requests, drivers, panel });
   panel.draw();
+  return { box, lights, search, answer: () => search.found({ found: [], port_taken: false }) };
+}
+
+test('an address can be typed while a search for lights comes to its end', async () => {
+  const { box, lights, answer } = openSearch();
   const searching = lights.search();
   type(inputOf(box, 'hand-address'), '192.0');
-  found({ found: [], port_taken: false });
+  answer();
   await searching;
   const field = inputOf(box, 'hand-address');
   assert.equal(document.activeElement, field);
@@ -91,11 +104,40 @@ test('Enter pressed twice on "Remove" removes one, wherever it stands', () => {
   }
 });
 
+test('a button in closed details does not get the focus: nobody would see it', () => {
+  const box = element('div');
+  const draw = (...first) =>
+    refill(box, () => [...first, button('Search'), el('details', {}, el('summary', {}, 'By hand'), button('Add'))]);
+  draw(removing('remove0', button('Remove')));
+  inputOf(box, 'remove0').focus();
+  document.activeElement.onclick = () => {};
+  document.activeElement.dataset.isDone = 'true';
+  draw();
+  assert.equal(document.activeElement.textContent, 'Search');
+  // The only one that is left is out of sight.
+  document.activeElement.dataset.isDone = 'true';
+  refill(box, () => [el('details', {}, button('Add'))]);
+  assert.equal(document.activeElement, null);
+});
+
 test('a button that removes something keeps the focus while the panel is drawn anew', () => {
   const rows = rowsOf('A', 'B');
   rows.remove(1).focus();
   rows.draw();
   assert.equal(document.activeElement, rows.remove(1));
+});
+
+test('the button that searches keeps the focus while it searches, and does not search twice', async () => {
+  const { box, lights, search, answer } = openSearch();
+  inputOf(box, 'search').focus();
+  const searching = lights.search();
+  assert.equal(document.activeElement, inputOf(box, 'search'));
+  assert.ok(!document.activeElement.disabled);
+  document.activeElement.onclick();
+  assert.equal(search.times, 1);
+  answer();
+  await searching;
+  assert.equal(document.activeElement, inputOf(box, 'search'));
 });
 
 test('what stands at the place of a control that is gone gets the focus, but no text field', () => {

@@ -172,8 +172,10 @@ export function openLights({ requests, drivers, panel }) {
   }
   function searchButton(isMain) {
     const again = found ? 'setup.search_again' : 'setup.search';
-    const control = button(isSearching ? 'setup.searching' : again, search, isMain ? 'plain main' : 'plain');
-    control.disabled = isSearching;
+    const act = () => (isSearching ? undefined : search());
+    const control = button(isSearching ? 'setup.searching' : again, act, isMain ? 'plain main' : 'plain');
+    // Not really disabled: whoever pressed it has the focus there, and would lose it.
+    if (isSearching) control.setAttribute('aria-disabled', 'true');
     return keyed('search', control);
   }
   function help() {

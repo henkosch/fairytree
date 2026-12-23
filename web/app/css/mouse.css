@@ -2,7 +2,7 @@
 @media (hover: hover) {
   /* A veil of light over the colour that it has: so it fits a chosen, a red and a dark one alike. A button gets it
      unless it is .bare. */
-  :root :is(button:not(.bare, .link), a.item, .pickable, .colour, .scan-pick):hover:not(:disabled, .still) {
+  :root :is(button:not(.bare, .link), a.item, .pickable, .colour, .scan-pick):hover:not(:disabled, [aria-disabled='true'], .still) {
     background-image: linear-gradient(#ffffff1f, #ffffff1f);
   }
   :is(
@@ -18,7 +18,7 @@
       .pickable,
       .colour,
       .code-tabs button
-    ):hover:not(:disabled, .still, [aria-pressed='true']) {
+    ):hover:not(:disabled, [aria-disabled='true'], .still, [aria-pressed='true']) {
     border-color: var(--edge);
   }
   :is(
@@ -30,7 +30,7 @@
       summary,
       .toggle,
       #rotate
-    ):hover:not(:disabled) {
+    ):hover:not(:disabled, [aria-disabled='true']) {
     color: #fff;
   }
   :is(.back, .link, #another button, #turnsGroup, a):hover {
@@ -39,7 +39,7 @@
   .star:hover {
     color: var(--gold);
   }
-  :is(.star, .round):hover:not(:disabled) svg {
+  :is(.star, .round):hover:not(:disabled, [aria-disabled='true']) svg {
     scale: 1.12;
   }
   .card:not(.here, .on-tree):has(.pick:hover) {

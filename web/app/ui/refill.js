@@ -30,8 +30,10 @@ export function removing(key, control) {
   control.dataset.removes = '';
   return keyed(key, control);
 }
+/** Whether it is on the page, and not in something that is hidden or closed: only then it can have the focus. */
+const isShown = control => control.checkVisibility?.() ?? control.offsetParent !== null;
 const isHarmless = control =>
-  control.matches('button') && !('removes' in control.dataset) && !control.disabled && !control.closest('[hidden]');
+  control.matches('button') && !('removes' in control.dataset) && !control.disabled && isShown(control);
 
 /** Returns a function that finds the same control again when everything in the box was made anew: by its key, or
  * else by its place and its name. If it is gone, what stands there now takes its place, for whoever uses a
@@ -46,7 +48,7 @@ function findAgain(control, box) {
     if (isDone) return null;
     if (key !== undefined) return byKey(box, key);
     if (controls[at] && isSame(controls[at])) return controls[at];
-    return 'removes' in control.dataset ? null : controls.find(isSame);
+    return 'removes' in control.dataset ? null : controls.find(one => isSame(one) && isShown(one));
   }
   return () => {
     const controls = controlsIn(box);
