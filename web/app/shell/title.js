@@ -41,7 +41,7 @@ export function openTitle({ view, realTree, picture, current, borrowing, side, s
   }
   function drawButtons() {
     const { guest } = borrowing;
-    const { now } = current;
+    const { show: now } = current;
     const isLit = now.id !== null;
     byId('where').hidden = !isKnown(realTree) || !!guest;
     byId('together').setAttribute('aria-pressed', current.isInStep());

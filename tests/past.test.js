@@ -114,7 +114,9 @@ test('minutes', () =>
 globalThis.localStorage ??= { getItem: () => null, setItem() {} };
 globalThis.document ??= { hidden: false, addEventListener() {}, documentElement: {} };
 globalThis.matchMedia ??= () => ({ matches: false, addEventListener() {} });
-const { isSaved, openPlaying, stepOf } = await import('../web/app/playing.js');
+const { need, t: text } = await import('../web/app/i18n.js');
+const { openPlaying } = await import('../web/app/playing.js');
+const { isSaved, stepOf } = await import('../web/app/steps.js');
 const { keepChanges } = await import('../web/app/drafts.js');
 const { find, setOwn } = await import('../web/shared/catalogue.js');
 const { NEW } = await import('../web/shared/recipes.js');
@@ -151,6 +153,7 @@ test('what was tuned and then saved is the same picture, and another one is not'
 });
 
 // ------------------------------------------------------------- the two buttons
+await need('playing');
 /** A page around the buttons: what plays on its screen is `page.on`. `programs` says what becomes of each when it
  * runs. */
 function pressed(t, programs = {}) {
@@ -224,7 +227,6 @@ function pressed(t, programs = {}) {
       },
       next: () => page.told.push('next'),
     },
-    (key, values) => `${key} ${Object.values(values ?? {}).join()}`.trim(),
     async ({ work }) => (programs[work] ? { problem: programs[work] } : { effect: {}, close() {} }),
   );
   return { page, playing };
@@ -257,12 +259,12 @@ test('a program that does not run after all: one stays, and nothing else goes on
   page.choose('candles');
   page.run('Second');
   await page.press('back');
-  assert.equal(page.says('next'), 'playing.next_is Second');
+  assert.equal(page.says('next'), text('playing.next_is', { name: 'Second' }));
   page.told.length = 0;
   await page.press('next');
   assert.deepEqual([page.on, page.told, page.said], ['candles', [], ['playing.failed']]);
   // Now that it is known the button says something else, and that is what one gets.
-  assert.notEqual(page.says('next'), 'playing.next_is Second');
+  assert.notEqual(page.says('next'), text('playing.next_is', { name: 'Second' }));
   await page.press('next');
   assert.equal(page.on, 'storm');
 });
@@ -312,7 +314,7 @@ test('a group without another one: no time left, and the next card instead', asy
   assert.equal(page.on, 'storm');
   page.state = { ...page.state, next_s: 90 };
   playing.draw();
-  assert.equal(page.says('next'), 'playing.next_turn');
+  assert.equal(page.says('next'), text('playing.next_turn'));
   await page.press('next');
   assert.equal(page.told.at(-1), 'next');
 });

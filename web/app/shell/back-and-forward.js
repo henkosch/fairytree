@@ -1,7 +1,6 @@
 /* The buttons back and forward know nothing of the page (playing.js): here they
  * get what they need of it, and hear what is on the screen.
  */
-import { t } from '../i18n.js';
 import { openPlaying } from '../playing.js';
 
 /** `send(act)` does something with the real tree's connection, `choose(id)` is what a tap on a card does,
@@ -9,40 +8,37 @@ import { openPlaying } from '../playing.js';
 export function openBackAndForward(parts) {
   const { view, realTree, picture, current, borrowing, trouble, links, cards } = parts;
   const { chooser, places, editing, filming, send, choose, redraw } = parts;
-  const playing = openPlaying(
-    {
-      view,
-      choose,
-      say: trouble.say,
-      here: () => current.show,
-      attempt: current.goBackTo,
-      choosing: current.choosing,
-      // Trees that play together have nothing on their own to go on to.
-      state: () => realTree.state,
-      inStep: () => current.isInStep() && !realTree.all,
-      layout: picture.layout,
-      guest: () => borrowing.guest,
-      aside: () => borrowing.aside,
-      borrow: borrowing.borrow,
-      leaveGuest: borrowing.leave,
-      ended: borrowing.end,
-      wake() {
-        filming.abort();
-        view.pause(false);
-      },
-      cards: cards.shown,
-      next: () => send(to => to.next()),
-      stopTurns: () => send(to => to.rotate(false, realTree.state.group)),
-      openGroup(id) {
-        chooser.openGroup(id);
-        places.goTo('effects');
-        redraw();
-      },
-      linkTo: links.carrying,
-      edit: key => (key ? editing.own({ kind: 'code', key }) : editing.program()),
+  const playing = openPlaying({
+    view,
+    choose,
+    say: trouble.say,
+    here: () => current.show,
+    attempt: current.goBackTo,
+    choosing: current.choosing,
+    // Trees that play together have nothing on their own to go on to.
+    state: () => realTree.state,
+    inStep: () => current.isInStep() && !realTree.all,
+    layout: picture.layout,
+    guest: () => borrowing.guest,
+    aside: () => borrowing.aside,
+    borrow: borrowing.borrow,
+    leaveGuest: borrowing.leave,
+    ended: borrowing.end,
+    wake() {
+      filming.abort();
+      view.pause(false);
     },
-    t,
-  );
+    cards: cards.shown,
+    next: () => send(to => to.next()),
+    stopTurns: () => send(to => to.rotate(false, realTree.state.group)),
+    openGroup(id) {
+      chooser.openGroup(id);
+      places.goTo('effects');
+      redraw();
+    },
+    linkTo: links.carrying,
+    edit: key => (key ? editing.own({ kind: 'code', key }) : editing.program()),
+  });
 
   picture.watch(() => {
     if (borrowing.guest?.passing) playing.again();

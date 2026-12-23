@@ -27,7 +27,7 @@ function ownGroup({ realTree, current, editing, sheet }) {
     ...changes,
     /** A draft has no show of its own: it goes by its layers. */
     isPlaying({ kind, id, key, recipe }) {
-      const { now } = current;
+      const { show: now } = current;
       if (kind === 'code' || now.id !== id) return false;
       return !key || same(now.params.recipe?.layers, recipe.layers);
     },
