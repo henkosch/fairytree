@@ -148,61 +148,77 @@ const FITS = {
 };
 const parts = node =>
   children(node).filter(n => !['(', ')', '[', ']', ',', 'LineComment', 'BlockComment'].includes(n.name));
+/** What some expressions are, whatever stands in them. */
+const SURE = {
+  Number: 'number',
+  String: 'text',
+  TemplateString: 'text',
+  ArrowFunction: 'function',
+  FunctionExpression: 'function',
+  ObjectExpression: 'object',
+};
+const DEEPEST = 5; // a name may stand for an expression with another name in it, and so on
 /** What an expression is for sure: 'number', 'colour', 'function' ..., or null if one would have to run it. */
 function kindOf(text, top, node, depth = 0) {
   if (!node) return 'nothing';
-  const name = textOf(text, node);
-  const sure = {
-    Number: 'number',
-    String: 'text',
-    TemplateString: 'text',
-    ArrowFunction: 'function',
-    FunctionExpression: 'function',
-    ObjectExpression: 'object',
-  }[node.name];
-  if (sure || depth > 5) return sure ?? null;
-  if (node.name === 'ParenthesizedExpression') return kindOf(text, top, parts(node)[0], depth + 1);
-  if (node.name === 'BinaryExpression')
-    return children(node).some(n => n.name === 'ArithOp') && !/['"`]/.test(name) ? 'number' : null;
-  if (node.name === 'ArrayExpression') {
-    const all = parts(node);
-    return all.some(n => n.name === 'Spread')
-      ? null
-      : all.length === 3 && !all.some(n => n.name === 'ArrayExpression')
-        ? 'three'
-        : 'list';
+  if (SURE[node.name]) return SURE[node.name];
+  if (depth > DEEPEST) return null;
+  switch (node.name) {
+    case 'ParenthesizedExpression':
+      return kindOf(text, top, parts(node)[0], depth + 1);
+    case 'BinaryExpression':
+      return isSum(text, node) ? 'number' : null;
+    case 'ArrayExpression':
+      return kindOfList(parts(node));
+    case 'CallExpression':
+      return kindOfAnswer(text, top, textOf(text, node.firstChild));
+    case 'MemberExpression':
+      return kindOfMember(text, top, node);
+    case 'VariableName':
+      return kindOfName(text, top, node, depth);
+    default:
+      return null;
   }
-  if (node.name === 'CallExpression' || node.name === 'MemberExpression') {
-    const called = textOf(text, node.firstChild);
-    if (node.name === 'CallExpression')
-      return called.startsWith('Math.')
-        ? 'number'
-        : ALL[called]?.args && !ownNames(text, top).includes(called)
-          ? (GIVES[called] ?? 'number')
-          : null;
-    const value =
-      argumentAt(text, node.firstChild) === 'settings' && defaultsIn(text, top)[name.slice(called.length + 1)];
-    return !value
-      ? null
-      : /^-?[\d.]+$/.test(value)
-        ? 'number'
-        : /^\[[^[\]]*\]$/.test(value) && value.split(',').length === 3
-          ? 'three'
-          : null;
-  }
-  if (node.name !== 'VariableName') return null;
+}
+/** Whether something is worked out, and no text put together. */
+const isSum = (text, node) => children(node).some(n => n.name === 'ArithOp') && !/['"`]/.test(textOf(text, node));
+function kindOfList(items) {
+  if (items.some(n => n.name === 'Spread')) return null;
+  return items.length === 3 && !items.some(n => n.name === 'ArrayExpression') ? 'three' : 'list';
+}
+/** What a function gives. */
+function kindOfAnswer(text, top, called) {
+  if (called.startsWith('Math.')) return 'number';
+  const isHelper = ALL[called]?.args && !ownNames(text, top).includes(called);
+  return isHelper ? (GIVES[called] ?? 'number') : null;
+}
+/** Of what stands behind a dot only the settings are known, by their usual values. */
+function kindOfMember(text, top, node) {
+  if (argumentAt(text, node.firstChild) !== 'settings') return null;
+  const name = textOf(text, node).slice(textOf(text, node.firstChild).length + 1);
+  const value = defaultsIn(text, top)[name] ?? '';
+  if (/^-?[\d.]+$/.test(value)) return 'number';
+  return /^\[[^[\]]*\]$/.test(value) && value.split(',').length === 3 ? 'three' : null;
+}
+function kindOfName(text, top, node, depth) {
   const argument = argumentAt(text, node);
   // What a list gives to a function need not be a light.
-  if (argument) return argument === 'place' ? null : argument === 'settings' ? 'settings' : 'number';
+  if (argument === 'place') return null;
+  if (argument) return argument === 'settings' ? 'settings' : 'number';
+  const name = textOf(text, node);
   const named = [];
   top.cursor().iterate(n => {
     if (n.name === 'ImportDeclaration') return false;
     if (n.name === 'VariableDefinition' && textOf(text, n) === name) named.push(n.node);
   });
-  if (!named.length) return !Object.hasOwn(ALL, name) ? null : ALL[name].args ? 'function' : (GIVES[name] ?? 'number');
-  return named.length === 1 && named[0].nextSibling?.name === 'Equals'
-    ? kindOf(text, top, named[0].nextSibling.nextSibling, depth + 1)
-    : null;
+  if (!named.length) return kindOfHelper(name);
+  const [{ nextSibling: sign }] = named;
+  return named.length === 1 && sign?.name === 'Equals' ? kindOf(text, top, sign.nextSibling, depth + 1) : null;
+}
+/** One of ours by its name alone, without being called. */
+function kindOfHelper(name) {
+  if (!Object.hasOwn(ALL, name)) return null;
+  return ALL[name].args ? 'function' : (GIVES[name] ?? 'number');
 }
 /** Whether a function gives something back: { answer: kind }, or { answer: 'nothing' } if there is no `return` in
  * it. */
@@ -366,13 +382,8 @@ export function commentsOf(text, top = parse(text)) {
       last.said += ' ' + said;
       return;
     }
-    out.push({
-      from,
-      to,
-      said,
-      indent: alone ? indent : '',
-      kind: name === 'BlockComment' ? 'block' : alone ? 'lines' : 'beside',
-    });
+    const line = alone ? 'lines' : 'beside';
+    out.push({ from, to, said, indent: alone ? indent : '', kind: name === 'BlockComment' ? 'block' : line });
   });
   return out;
 }

@@ -73,7 +73,9 @@ export function createCards(box, { act, clipOf, t }) {
     card.dataset.id = id;
     card.innerHTML = `
       <button class="pick" type="button">
-        <span class="shot"><img loading="lazy" decoding="async" alt="" width="360" height="480"><video muted loop playsinline preload="none" tabindex="-1" aria-hidden="true"></video><span class="badge"></span></span>
+        <span class="shot"><img loading="lazy" decoding="async" alt="" width="360" height="480"
+          ><video muted loop playsinline preload="none" tabindex="-1" aria-hidden="true"></video
+          ><span class="badge"></span></span>
         <b></b><small class="kind"></small><small class="flash"></small>
       </button>
       <button class="star" type="button"><svg aria-hidden="true"><use href="#i-star"/></svg></button>

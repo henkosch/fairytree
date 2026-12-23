@@ -43,8 +43,8 @@ export function openFeed({ requests, layout, seconds, mayFlash, tell, ended }) {
       });
   };
 
-  let version = null;
-  let trying = null; // what is on the tree: { box, busy, ms, said }; the box of a newer one that has to show first what it can do
+  let version = null; // what is on the tree: { box, busy, ms, said }
+  let trying = null; // the box of a newer one that has to show first what it can do
   let settings = {};
   let turn = 0;
   let over = false;
@@ -151,7 +151,8 @@ export function openFeed({ requests, layout, seconds, mayFlash, tell, ended }) {
           for (let j = 0; j < size; j++) part[j] = Math.round(blending.last[j] + (part[j] - blending.last[j]) * w);
       }
       held = made ? 0 : held + 1;
-      say(held > 2 ? 'stands' : version.ms > SLOW_MS ? 'slow' : 'on');
+      const pace = version.ms > SLOW_MS ? 'slow' : 'on';
+      say(held > 2 ? 'stands' : pace);
       const sent = clock();
       try {
         const told = (await requests.pictures(token, from, pictures)).due - (sent + clock()) / 2;

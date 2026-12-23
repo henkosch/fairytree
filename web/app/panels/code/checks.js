@@ -13,7 +13,10 @@ export async function check(box, params, { night, told }) {
   const recording = await record(box, params, { from: FROM, seconds: SECONDS, told: share => told(0.8 * share) });
   const { frames, ms } = recording;
   const leds = box.leds.reduce((a, n) => a + n, 0);
-  const between = (v, low, high) => (v < low ? 'low' : v > high ? 'high' : 'good');
+  function between(value, low, high) {
+    if (value < low) return 'low';
+    return value > high ? 'high' : 'good';
+  }
   const result = [];
   const add = async (key, value, verdict) => {
     result.push({ key, value, verdict });

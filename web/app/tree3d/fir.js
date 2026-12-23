@@ -13,6 +13,8 @@ import { sizeOf } from './size.js';
 export const CENTER = { x: 0.95, z: 0.95 };
 const FLOOR = 0.3; // the lowest LED's height
 export const HEIGHT = 1.48; // from the lowest LED to the highest, if nobody says otherwise
+/** How far forward a needle leans, by the row it stands in: 0 on top of the twig, 1 at its sides. */
+const FORWARD = { 0: 1.1, 0.5: 0.9, 1: 0.45 };
 const REACH = 0.88; // no LED further from the trunk: there is a wall
 
 /** The kinds of trees. `low` in their formulas is 1 for the lowest branch, 0 for the highest.
@@ -352,7 +354,7 @@ export function* growFir({ top, radius, size = 1 }, ledPos, { kind = 'nordmann',
         for (const k of [-1, 1, -0.5, 0.5, 0]) {
           if (Math.abs(k) === 0.5 && random() < 0.7) continue;
           if (k === 0 && random() < 0.4) continue;
-          const fwd = k === 0 ? 1.1 : Math.abs(k) === 1 ? 0.45 : 0.9;
+          const fwd = FORWARD[Math.abs(k)];
           dir
             .copy(t)
             .multiplyScalar(fwd)
@@ -501,12 +503,13 @@ export function* growFir({ top, radius, size = 1 }, ledPos, { kind = 'nordmann',
 
   /** How far the LEDs beside a low whorl are from the trunk: its branches carry them. */
   function skirt(y) {
-    let far = 0;
-    if (tree.skirt && y < 0.5)
-      for (let i = 0; i < LEDS; i++)
-        if (Math.abs(ledPos[i * 3 + 1] - y - 0.05) < 0.12)
-          far = Math.max(far, Math.hypot(ledPos[i * 3] - CENTER.x, ledPos[i * 3 + 2] - CENTER.z));
-    return 0.96 * far;
+    if (!tree.skirt || y >= 0.5) return 0;
+    let widest = 0;
+    for (let i = 0; i < LEDS; i++) {
+      if (Math.abs(ledPos[i * 3 + 1] - y - 0.05) >= 0.12) continue;
+      widest = Math.max(widest, Math.hypot(ledPos[i * 3] - CENTER.x, ledPos[i * 3 + 2] - CENTER.z));
+    }
+    return 0.96 * widest;
   }
   const tips = [];
   for (let y = tree.from; y < TOP - 0.05; y += tree.tiers + U(-0.01, 0.01)) {

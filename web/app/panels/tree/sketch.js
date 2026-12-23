@@ -15,6 +15,11 @@ const FIR = {
   spruce: ['#335a63', '#28474f', 1.06],
 };
 
+/** The more lights there are, the smaller are the dots. */
+function dotFor(count) {
+  if (count > 600) return 0.9;
+  return count > 150 ? 1.15 : 1.6;
+}
 /** `picture` is what readyTree() gives, `kind` one of KINDS (screen.js). */
 export function sketch({ layout, high = 1.48, base = 0 }, kind) {
   const canvas = Object.assign(document.createElement('canvas'), { width: 2 * W, height: 2 * H });
@@ -57,7 +62,7 @@ export function sketch({ layout, high = 1.48, base = 0 }, kind) {
   }
   const place = ({ x, y, z }) => [W / 2 + k * (SIDE[0] * y + SIDE[1] * x), floor - 0.3 * METRE - k * z];
   const behind = ({ x, y }) => SIDE[0] * x - SIDE[1] * y < 0;
-  const size = all.length > 600 ? 0.9 : all.length > 150 ? 1.15 : 1.6;
+  const size = dotFor(all.length);
   for (const back of [true, false])
     strings.forEach((leds, s) => {
       g.fillStyle = TINTS[s % TINTS.length];

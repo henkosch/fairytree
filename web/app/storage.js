@@ -46,7 +46,8 @@ export function remembered(name, usual, byEntry = {}) {
   };
   const first = stored();
   const values = Object.fromEntries(Object.entries(usual).map(([key, d]) => [key, fits(first?.[key], d)]));
-  const known = Object.fromEntries(Object.keys(byEntry).map(key => [key, json(values[key])])); // as it was stored when we last saw it
+  /** Each collection as it was stored when we last saw it. */
+  const known = Object.fromEntries(Object.keys(byEntry).map(key => [key, json(values[key])]));
   return {
     get: key => values[key],
     set(changes) {

@@ -24,6 +24,7 @@ export const EXAMPLES = [
  * the code, and an example; `fields` are what the object called `events` can hold. No arguments: it is a value. */
 const f = (args, fill, example, fields = []) => ({ args, fill, example, fields });
 const value = example => ({ example });
+const lines = (...all) => all.join('\n');
 const COLOUR = '[255, 150, 30]';
 export const HELPERS = {
   paint: {
@@ -40,12 +41,18 @@ export const HELPERS = {
     glow: f(
       ['picture', 'places', 'point', 'size', 'colour', 'strength'],
       ['picture', 'placesOf(settings)', 'onSurface(0, 14)', '1.5', COLOUR, '1'],
-      'const picture = blank(settings, [0, 2, 20]);\nglow(picture, placesOf(settings), onSurface(0, 14), 1.5, [255, 150, 30], 1);',
+      lines(
+        'const picture = blank(settings, [0, 2, 20]);',
+        'glow(picture, placesOf(settings), onSurface(0, 14), 1.5, [255, 150, 30], 1);',
+      ),
     ),
     cover: f(
       ['picture', 'places', 'point', 'size', 'colour', 'strength'],
       ['picture', 'placesOf(settings)', 'onSurface(0, 14)', '1', COLOUR, '1'],
-      'const picture = blank(settings, [0, 2, 20]);\ncover(picture, placesOf(settings), onSurface(0, 14), 1, [255, 150, 30], 1);',
+      lines(
+        'const picture = blank(settings, [0, 2, 20]);',
+        'cover(picture, placesOf(settings), onSurface(0, 14), 1, [255, 150, 30], 1);',
+      ),
     ),
     addTo: f(
       ['colour', 'light', 'strength'],
@@ -77,7 +84,11 @@ export const HELPERS = {
     ownSeed: f(
       ['settings', 'index'],
       ['settings', 'index'],
-      'return settle(placesOf(settings).map((place, index) => {\n  const own = ownSeed(settings, index);\n  return [255 * noise(own, (0.2 + chanceOf(own + 1)) * time), 0, 0]; }));',
+      lines(
+        'return settle(placesOf(settings).map((place, index) => {',
+        '  const own = ownSeed(settings, index);',
+        '  return [255 * noise(own, (0.2 + chanceOf(own + 1)) * time), 0, 0]; }));',
+      ),
     ),
     onSurface: f(
       ['angle', 'z', 'out'],
@@ -179,7 +190,10 @@ export const HELPERS = {
     recent: f(
       ['time', 'events'],
       ['time', '{ every: 5, lasts: 3, seed: settings.seed }'],
-      'const waves = recent(time, { every: 5, lasts: 3, seed: 1 });\nconst lights = waves.map(({ age }) => decay(age, 1));',
+      lines(
+        'const waves = recent(time, { every: 5, lasts: 3, seed: 1 });',
+        'const lights = waves.map(({ age }) => decay(age, 1));',
+      ),
       ['every', 'lasts', 'seed', 'late'],
     ),
     trail: f(
@@ -190,7 +204,10 @@ export const HELPERS = {
     happenings: f(
       ['time', 'events'],
       ['time', '{ every: 5, lasts: 6, seed: settings.seed }'],
-      'const waves = happenings(time, { every: 5, lasts: 6, seed: 1 });\nconst ways = waves.map(({ age, point }) => distance(place, point) - 6 * age);',
+      lines(
+        'const waves = happenings(time, { every: 5, lasts: 6, seed: 1 });',
+        'const ways = waves.map(({ age, point }) => distance(place, point) - 6 * age);',
+      ),
       ['every', 'lasts', 'seed'],
     ),
     uneven: f(['time', 'seed'], ['time', '1'], 'const own = uneven(time, 1);\nconst point = onSurface(own, 14);'),

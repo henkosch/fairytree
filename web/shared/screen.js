@@ -54,11 +54,16 @@ export function pictureOf({ tree, own, fir, baubles, table }, look = null) {
     looks: { kind: fir ?? suits, baubles, base: standing(table ?? base > 0, high), ...(high && { high }) },
   };
 }
+/** The settings that a sample is made of; null if it is a map that somebody measured. */
+function settingsOf({ tree, own }) {
+  if (tree === 'own') return tidyOwn(own);
+  return READY[tree]?.settings ? asOwn(tree) : null;
+}
 /** What a real tree gets when it is made of a sample, or takes over its look: { look, layout }. `layout`
  * says how it is wound, as far as the sample knows, and has its LEDs until there are real ones. */
 export function copyOf(screen) {
   const { layout, looks } = pictureOf(screen);
-  const own = screen.tree === 'own' ? tidyOwn(screen.own) : READY[screen.tree]?.settings ? asOwn(screen.tree) : null;
+  const own = settingsOf(screen);
   const look = tidyLook({
     fir: looks.kind,
     baubles: looks.baubles,

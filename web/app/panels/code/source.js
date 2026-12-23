@@ -165,13 +165,23 @@ const LOOPS = ['ForStatement', 'WhileStatement', 'DoStatement'];
 /* One second after a picture was begun it is clear that something does not end.
  * But which loop? Several may be going round, one inside the other. So all that
  * still turn are counted for a moment: the one that turns least is the outermost. */
-const COUNTER = `const __turn = (() => { let began = 0, last = 0, counts = {}, n = 0; const now = () => Date.now();
-return line => { if (++n % 64 && !counts.on) return; const t = now(); if (t - last > 200 && !counts.on) began = t; last = t; if (t - began < 1000) return;
-if (!counts.on) counts.on = t; counts[line] = (counts[line] ?? 0) + 1;
-if (t - counts.on > 300) { delete counts.on; const turning = Object.entries(counts).filter(([, c]) => c > 1).sort((a, b) => a[1] - b[1]); throw Object.assign(new Error('endless'), { loop: Number(turning[0]?.[0] ?? line) }); } }; })(); `.replace(
-  /\n/g,
-  ' ',
-);
+const COUNTER = `const __turn = (() => {
+  let began = 0, last = 0, counts = {}, n = 0;
+  const now = () => Date.now();
+  return line => {
+    if (++n % 64 && !counts.on) return;
+    const t = now();
+    if (t - last > 200 && !counts.on) began = t;
+    last = t;
+    if (t - began < 1000) return;
+    if (!counts.on) counts.on = t;
+    counts[line] = (counts[line] ?? 0) + 1;
+    if (t - counts.on <= 300) return;
+    delete counts.on;
+    const turning = Object.entries(counts).filter(([, c]) => c > 1).sort((a, b) => a[1] - b[1]);
+    throw Object.assign(new Error('endless'), { loop: Number(turning[0]?.[0] ?? line) });
+  };
+})(); `.replace(/\n */g, ' '); // on one line, or the lines of the program would move
 /** The same program, but a loop that does not end throws { loop: its line }. Every line stays where it was. */
 export function countingLoops(text) {
   const changes = [];
@@ -239,10 +249,10 @@ export async function standingAlone(id, file, { read, helpers, title }) {
     if (!node) throw new Error(`${name} is not in ${place}`);
     const needs = uses(theirs, node);
     const own = declarations(theirs, theirTop);
-    const imported = importsOf(theirs, theirTop);
+    const broughtIn = importsOf(theirs, theirTop);
     for (const need of needs) {
       if (need === name) continue;
-      const known = imported.find(i => i.as === need);
+      const known = broughtIn.find(i => i.as === need);
       if (known) await bring(known, place);
       else if (own.has(need)) await bring({ name: need, as: need, from: './' + place.split('/').at(-1) }, place);
     }
@@ -276,7 +286,8 @@ export async function fileOf(id, read) {
   const files = [...(await read('effects/index.js')).matchAll(/from '\.\/([\w/]+\.js)'/g)].map(m => m[1]);
   const likely = f => {
     const name = f.split('/').at(-1).slice(0, -3);
-    return name === id ? 0 : id.startsWith(name) ? 1 : 2;
+    if (name === id) return 0;
+    return id.startsWith(name) ? 1 : 2;
   };
   for (const file of files.sort((a, b) => likely(a) - likely(b)))
     if (new RegExp(`\\bid: '${id}'`).test(await read('effects/' + file))) return 'effects/' + file;

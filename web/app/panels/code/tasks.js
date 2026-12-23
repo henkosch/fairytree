@@ -23,8 +23,9 @@ const levels = pictures => pictures.map(p => mean(Array.from(p)));
 /** How much a tree gets brighter and darker, in a minute or so: 1 is once from its darkest to its brightest. */
 function changes(pictures) {
   const all = levels(pictures);
-  const most = Math.max(...all) - Math.min(...all);
-  return most < 1 ? 0 : all.slice(1).reduce((sum, v, k) => sum + Math.abs(v - all[k]), 0) / most;
+  const span = Math.max(...all) - Math.min(...all);
+  if (span < 1) return 0;
+  return all.slice(1).reduce((sum, v, k) => sum + Math.abs(v - all[k]), 0) / span;
 }
 /** How many times as fast as before the tree gets brighter and darker: 0.5 is half as fast. `sure`, if it takes the
  * same course. */
@@ -195,30 +196,30 @@ export const TASKS = {
     },
   },
 };
+const END = '    return settle(picture);';
+/** These lines come before one that stands there. */
+const before = (line, ...more) => [line, [...more.map(one => '    ' + one), line].join('\n')];
 /** One way to solve each: [what stands there, what it becomes]. The last step is solved by looking around. */
 export const SOLUTIONS = {
   1: [['[255, 90, 8]', '[150, 0, 255]']],
   2: [['[255 * (1 - height), 0, 200 * height]', '[255 * height, 0, 200 * (1 - height)]']],
   3: [['time / 3', 'time / 6']],
   4: [['** 3', '** 6']],
-  5: [
-    [
-      '    return settle(picture);',
-      '    glow(picture, placesOf(settings), onSurface(1 + 3.14, 14), 2, [255, 150, 30], 1);\n    return settle(picture);',
-    ],
-  ],
+  5: [before(END, 'glow(picture, placesOf(settings), onSurface(1 + 3.14, 14), 2, [255, 150, 30], 1);')],
   6: [
-    [
-      '    return settle(picture);',
-      '    const second = onSurface(0.9 * (time - 1), 3 + 20 * noise(1, (time - 1) / 4));\n    glow(picture, placesOf(settings), second, 1.6, [120, 20, 160], 1);\n    return settle(picture);',
-    ],
+    before(
+      END,
+      'const second = onSurface(0.9 * (time - 1), 3 + 20 * noise(1, (time - 1) / 4));',
+      'glow(picture, placesOf(settings), second, 1.6, [120, 20, 160], 1);',
+    ),
   ],
   7: [
     ['size_leds: 1.6 }', 'size_leds: 1.6, tail: [120, 20, 160] }'],
-    [
-      '    return settle(picture);',
-      '    const second = onSurface(settings.speed * (time - 1), 3 + 20 * noise(1, (time - 1) / 4));\n    glow(picture, placesOf(settings), second, settings.size_leds, settings.tail, 1);\n    return settle(picture);',
-    ],
+    before(
+      END,
+      'const second = onSurface(settings.speed * (time - 1), 3 + 20 * noise(1, (time - 1) / 4));',
+      'glow(picture, placesOf(settings), second, settings.size_leds, settings.tail, 1);',
+    ),
   ],
   8: [['onSurface(1, 5)', 'onSurface(1, 27)']],
 };

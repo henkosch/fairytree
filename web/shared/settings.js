@@ -29,25 +29,23 @@ export function limits(key, own) {
   return { min: round(own * 0.25), max: round(max), step: round((max - own * 0.25) / 200) };
 }
 
+/** One setting as the effect can use it; undefined if it is of another kind than `usual`, the effect's own. */
+function tidyValue(key, value, usual) {
+  if (key === 'recipe') return checkRecipe(value).recipe ?? undefined;
+  if (isColour(usual)) return isColour(value) ? value.map(c => clamp(Math.round(c), 0, 255)) : undefined;
+  if (!Number.isFinite(usual) || !Number.isFinite(value)) return undefined;
+  if (isSeed(key)) return clamp(Math.round(value), 0, 1e6);
+  const { min, max } = limits(key, usual);
+  return clamp(value, min, max);
+}
 /** Only what an effect has, within its range, whoever sent it: a link or a
  * server. `own` is what a profile makes of the effect's settings: what is the
  * same there is left out. */
 export function tidy(params, defaults, own = defaults) {
   const out = {};
-  for (const [key, v] of Object.entries(renamed(params, defaults))) {
-    const own = Object.hasOwn(defaults, key) ? defaults[key] : undefined;
-    if (key === 'recipe' && own) {
-      const { recipe } = checkRecipe(v);
-      if (recipe) out.recipe = recipe;
-    } else if (isColour(own) && isColour(v)) out[key] = v.map(c => clamp(Math.round(c), 0, 255));
-    else if (Number.isFinite(own) && Number.isFinite(v)) {
-      if (isSeed(key)) {
-        out[key] = clamp(Math.round(v), 0, 1e6);
-        continue;
-      }
-      const { min, max } = limits(key, own);
-      out[key] = clamp(v, min, max);
-    }
+  for (const [key, given] of Object.entries(renamed(params, defaults))) {
+    const value = Object.hasOwn(defaults, key) ? tidyValue(key, given, defaults[key]) : undefined;
+    if (value !== undefined) out[key] = value;
   }
   return changed(out, own);
 }
@@ -66,7 +64,10 @@ export const same = (a, b) => {
 // tempo of its own has just that one number.
 function paced(defaults) {
   for (const key of ['tempo', 'bpm']) if (Number.isFinite(defaults[key])) return [[key, 1]];
-  return numbers(defaults).flatMap(key => (PACE.test(key) ? [[key, 1]] : /_s$/.test(key) ? [[key, -1]] : []));
+  const isTime = key => /_s$/.test(key) && !PACE.test(key);
+  return numbers(defaults)
+    .filter(key => PACE.test(key) || isTime(key))
+    .map(key => [key, isTime(key) ? -1 : 1]);
 }
 export const TEMPO = { min: 0.5, max: 2, step: 0.05 };
 /** How fast it plays: 1 is the effect's own tempo, null if it has none to change. */
@@ -91,16 +92,23 @@ const unhex = h => [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16));
 export const toHex = c => '#' + hex(c);
 export const fromHex = h => unhex(h.replace('#', ''));
 
+/** A setting as it stands in an address. */
+function toWord(key, value) {
+  if (key === 'recipe') return packRecipe(value);
+  return isColour(value) ? hex(value) : round(value);
+}
+/** What a word in an address may mean: which it is, only the effect knows. */
+function meaningsOf(key, word) {
+  if (key === 'recipe') return { number: unpackRecipe(word) };
+  if (/^[0-9a-f]{6}$/i.test(word)) return { colour: unhex(word), number: Number(word) };
+  return { number: parseFloat(word) };
+}
 /** A show as the end of an address: show=aurora_3d&low=00ff88&fold_s=4.2, and
  * with a name if it is a profile, which nobody else has. */
-export const toLink = (id, params, name) =>
-  new URLSearchParams({
-    show: id,
-    ...(name && { name }),
-    ...Object.fromEntries(
-      Object.entries(params).map(([k, v]) => [k, k === 'recipe' ? packRecipe(v) : isColour(v) ? hex(v) : round(v)]),
-    ),
-  }).toString();
+export function toLink(id, params, name) {
+  const words = Object.entries(params).map(([key, value]) => [key, toWord(key, value)]);
+  return new URLSearchParams({ show: id, ...(name && { name }), ...Object.fromEntries(words) }).toString();
+}
 /** The program in an address (panels/code/links.js), still packed, or null. */
 export const codeIn = hash => /^#code=([\w-]+)(?:&|$)/.exec(hash)?.[1] ?? null;
 /** Reads it back: { id, name, for }, or null. What does not fit the effect is left out by tidy(). */
@@ -109,14 +117,7 @@ export function fromLink(hash) {
   const id = said.get('show');
   if (!id) return null;
   const params = {};
-  for (const [k, v] of said)
-    if (k !== 'show' && k !== 'name')
-      params[k] =
-        k === 'recipe'
-          ? { number: unpackRecipe(v) }
-          : /^[0-9a-f]{6}$/i.test(v)
-            ? { colour: unhex(v), number: Number(v) }
-            : { number: parseFloat(v) };
+  for (const [key, word] of said) if (key !== 'show' && key !== 'name') params[key] = meaningsOf(key, word);
   return {
     id,
     name: cleanName(said.get('name')).slice(0, LIMITS.name) || undefined,

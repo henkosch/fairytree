@@ -73,9 +73,9 @@ export function onTree({ connection, page, t, seconds }) {
   const box = el('div', { className: 'code-tree' });
   const note = el('p', { className: 'code-tree-note' });
   note.setAttribute('role', 'status');
-  let latest = null;
-  let idle = false;
-  let drawn = ''; // what works: [text, settings], whether nothing of what is open runs, and the switch as it stands there
+  let latest = null; // what works: [text, settings]
+  let idle = false; // whether nothing of what is open runs
+  let drawn = ''; // the switch as it stands there
 
   /** On the tree is still what was open before. */
   const plays = () => !!running && running.said[0] !== SAID.waiting;
