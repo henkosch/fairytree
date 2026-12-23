@@ -400,6 +400,11 @@
     font-size: 13px;
   }
 }
+/* One that leads to another page. */
+.favourites.leads::after {
+  margin: 0 5px 0 auto;
+  rotate: -45deg;
+}
 .favourites[aria-expanded='true'] {
   border-color: var(--gold);
   background: var(--chip);

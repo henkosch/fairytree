@@ -130,15 +130,16 @@ export function openApi({ home, store, version, page, plays, link, filmFolder })
       return state(tree);
     },
     // Pictures of what somebody is writing, never the code.
-    'POST live/begin': ({ tree }) => tree.live.begin(),
+    'POST live/begin': ({ tree, body }) => tree.live.begin(body),
     'POST live/pictures': takesBytes(async ({ req, tree, url }) => {
       // No website can send this kind without asking first, and it would be refused.
       if (req.headers['content-type'] !== 'application/octet-stream') {
         req.resume();
         throw new Refused(415, 'send the bytes of the pictures');
       }
-      const from = Number(url.searchParams.get('from') ?? NaN);
-      return tree.live.pictures(req.headers['live-token'], from, await wholeBody(req));
+      const from = Number(url.searchParams.get('from') ?? NaN), made = Number(url.searchParams.get('made') ?? NaN);
+      const made_s = Number.isFinite(made) ? made / 1000 : undefined;
+      return tree.live.pictures(req.headers['live-token'], from, await wholeBody(req), { made_s });
     }),
     'POST live/stop': ({ body: { token }, tree }) => tree.live.stop(token),
 

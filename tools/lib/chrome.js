@@ -54,13 +54,15 @@ function stop(why) {
 }
 
 /** Opens Chrome and hands `work` what it needs: open(address, how) gives a page (openPage), its address
- * counted from `home`, that of a server. Our own has the time of a zone where it is `hour` o'clock just now. */
-export async function withChrome(work, { home = process.env.TREE_URL, hour } = {}) {
+ * counted from `home`, that of a server. Our own has the time of a zone where it is `hour` o'clock just now.
+ * `microphone` is a sound file that Chrome pretends to hear, over and over again;
+ * 'refused' means that the person says no to it. */
+export async function withChrome(work, { home = process.env.TREE_URL, hour, microphone } = {}) {
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'tree-pictures-'));
   const started = [];
   try {
     const base = home || (await startServer(path.join(folder, 'data'), started, hour));
-    const port = await startChrome(started);
+    const port = await startChrome(started, hearing(microphone));
     await work((address, how) => openPage(port, new URL(address, base).href, how));
   } finally {
     for (const child of started) child.kill();
@@ -92,8 +94,15 @@ function zoneWhereItIs(hour) {
   const ahead = ((hour - new Date().getUTCHours() + 36) % 24) - 12;
   return `Etc/GMT${ahead > 0 ? '-' : '+'}${Math.abs(ahead)}`;
 }
+/** What makes Chrome hear a file, or have no permission to hear anything. Without either it asks, and nobody answers. */
+function hearing(microphone) {
+  if (!microphone) return [];
+  if (microphone === 'refused') return ['--use-fake-device-for-media-stream', '--deny-permission-prompts'];
+  const file = `--use-file-for-fake-audio-capture=${microphone}`;
+  return ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', file];
+}
 /** Returns the port at which it takes orders. */
-async function startChrome(started) {
+async function startChrome(started, more) {
   // With port 0 Chrome picks a free one and writes it into its profile folder.
   const portFile = path.join(PROFILE, 'DevToolsActivePort');
   fs.rmSync(portFile, { force: true });
@@ -106,6 +115,7 @@ async function startChrome(started) {
     '--no-first-run',
     ...QUIET,
     ...graphics,
+    ...more,
   ];
   const chrome = spawn(CHROME, [...options, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
   started.push(chrome);

@@ -10,7 +10,7 @@ const ROOT = path.join(import.meta.dirname, '..');
  * "Who may use whom" in the document, so that there is only one. */
 const MAY_USE = tableOf('docs/architecture.md', '## Who may use whom');
 /** These run in the browser and in Node, so they may only use the language itself. */
-const EVERYWHERE = ['web/shared', 'web/effects', 'web/trees'];
+const EVERYWHERE = ['web/shared', 'web/effects', 'web/music', 'web/trees'];
 
 function tableOf(file, heading) {
   const chapter = fs.readFileSync(path.join(ROOT, file), 'utf8').split(heading)[1].split(/^## /m)[0];
@@ -59,6 +59,7 @@ test('the document has a line for every part', () => {
     'web/app/ui',
     'web/effects',
     'web/locales',
+    'web/music',
     'web/shared',
     'web/trees',
   ];

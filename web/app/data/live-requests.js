@@ -24,14 +24,15 @@ export function liveRequests(of, changed) {
   }
   const json = body => ({ headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   return {
-    /** Resolves to { token, leds, lead_s }. */
-    begin: () => ask('begin', json({}), 10000),
-    /** Pictures from number `from` on, r, g, b of every LED. Resolves to { due }. */
-    pictures: (token, from, colours) =>
+    /** Resolves to { token, leds, lead_s }. With `quick` pictures are shown at once, one at a time. */
+    begin: ({ quick = false } = {}) => ask('begin', json(quick ? { quick } : {}), 10000),
+    /** Pictures from number `from` on, r, g, b of every LED. Resolves to { due }. `made_s` is for quick ones: when it was
+     * made, on any clock that goes on evenly. */
+    pictures: (token, from, colours, made_s) =>
       ask(
-        'pictures?from=' + from,
+        `pictures?from=${from}${made_s === undefined ? '' : `&made=${Math.round(1000 * made_s)}`}`,
         { headers: { 'Content-Type': 'application/octet-stream', 'Live-Token': token }, body: colours },
-        2000,
+        made_s === undefined ? 2000 : 1000, // after so long nobody wants a quick one any more
       ),
     /** Also from a page that is just being closed. */
     stop: token => ask('stop', { ...json({ token }), keepalive: true }, 5000).then(changed, () => {}),

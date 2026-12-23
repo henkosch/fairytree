@@ -8,7 +8,7 @@ const NODE = named('process Buffer');
 const BROWSER = named(`window self document location history navigator localStorage sessionStorage matchMedia getComputedStyle getSelection
   requestAnimationFrame cancelAnimationFrame addEventListener removeEventListener dispatchEvent postMessage innerWidth innerHeight devicePixelRatio scrollTo
   Blob File FileReader Image Worker MessageChannel MediaRecorder Event CustomEvent FocusEvent ResizeObserver IntersectionObserver MutationObserver
-  HTMLElement Element Node DOMException crypto CSS onmessage CompressionStream DecompressionStream Response parent onerror confirm alert`);
+  HTMLElement Element Node DOMException crypto CSS onmessage isSecureContext AudioContext AudioWorkletNode CompressionStream DecompressionStream Response parent onerror confirm alert`);
 
 const RULES = {
   'no-undef': 'error',

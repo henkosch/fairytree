@@ -16,7 +16,7 @@ Programs that nobody needs for watching lights on a tree, but some at home and a
 | Tool | What for, and when |
 |---|---|
 | `npm run check -- NAME` | says in numbers whether it flickers, moves and is fast enough, on any tree. While you work on it |
-| `npm run sheet -- NAME` | draws it into a PNG file, to look at without a page or a tree. While you work on it |
+| `npm run sheet -- NAME` | draws it into a PNG file, to look at without a page or a tree. While you work on it. `music-NAME` is an effect that follows music, with a made-up song |
 | `npm run record -- NAME` | records what it draws and whether it flashes, for the tests. When an effect of ours is new, or was changed on purpose |
 | `npm run clips -- NAME` | films the video of its card. When it looks different |
 

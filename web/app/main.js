@@ -82,11 +82,14 @@ function showTree(changes, keep) {
   redraw();
   realTree.tell();
 }
-/** Whether the real tree is to show the same as the screen, or is left alone. */
+/** Whether the real tree is to show the same as the screen, or is left alone. Some of those who borrow the screen see
+ * to that themselves (borrowing.js). */
 function together(on) {
+  const { guest } = borrowing;
   current.together(on);
   if (on && !picture.isOwn()) showTree({ tree: null });
-  if (on) current.tellTree();
+  if (guest?.switched) guest.switched();
+  else if (on) current.tellTree();
   redraw();
 }
 /** The connection's news. */

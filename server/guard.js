@@ -45,7 +45,7 @@ export const SANDBOX_POLICY = `${sandboxed}; frame-ancestors 'self'; sandbox all
 /** What everybody may load before signing in: the program itself, as it is shipped
  * in web/. It is a list on purpose. Whatever is new asks for the password until
  * somebody adds it here, and nothing personal ever belongs here. */
-const PUBLIC_FOLDERS = ['app', 'clips', 'effects', 'locales', 'shared', 'trees', 'vendor'];
+const PUBLIC_FOLDERS = ['app', 'clips', 'effects', 'locales', 'music', 'shared', 'trees', 'vendor'];
 const PUBLIC_FILES = ['icon.png', 'icon.svg', 'preview.jpg', 'sign-in.css', 'touch-icon.png'];
 /** `address`: the path of the request, from the first slash on. */
 export function isPublic(address) {

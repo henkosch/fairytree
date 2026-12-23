@@ -6,11 +6,12 @@ export const PLACES = [
   { id: 'effects', icon: 'cards' }, // the cards: the page itself
   { id: 'mine', icon: 'brush', texts: ['mine', 'lab', 'code'] },
   { id: 'plan', icon: 'clock', needs: 'timetable', texts: ['timetable'] },
-  { id: 'settings', icon: 'gear', texts: ['preferences', 'setup', 'scan', 'look', 'tree', 'flashing', 'programs'] },
+  { id: 'settings', icon: 'gear', texts: ['preferences', 'music', 'setup', 'scan', 'look', 'tree', 'flashing', 'programs'] },
 ];
 /** `of` is the place a tool belongs to: only there it opens. */
 const TOOLS = [
   { id: 'groups', of: 'effects' },
+  { id: 'music', of: 'effects' },
   { id: 'setup', of: 'settings', needs: 'setup', texts: ['setup', 'tree'] },
   { id: 'scan', of: 'settings', needs: 'scan' },
   { id: 'look', of: 'settings', needs: 'setup', texts: ['look', 'tree'] },

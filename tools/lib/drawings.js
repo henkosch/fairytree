@@ -1,14 +1,18 @@
 /* For the tools that draw shows without a page: our effects and recipes, and
  * those somebody made: own-NAME is data/effects/NAME.js, and a name that ends
- * in .json is a file with a recipe of the effect lab. */
+ * in .json is a file with a recipe of the effect lab. music-NAME is one of the
+ * effects that follow music (web/music), with a made-up song at 120 beats a minute. */
 import fs from 'node:fs';
 import path from 'node:path';
 import { find, isMeasuring, layoutInUse, setOwn, shows, useLayout } from '../../player/effects.js';
 import { effectsOf, idOf, readTexts } from '../../player/own-files.js';
 import { openRun } from '../../player/run.js';
-import { placesOf } from '../../web/effects/draw.js';
+import { placesOf, strings } from '../../web/effects/draw.js';
 import { checkRecipe } from '../../web/effects/recipes/recipe.js';
-import { runFlashes } from '../../web/shared/flashing.js';
+import { flashWatcher, pictureOf, runFlashes } from '../../web/shared/flashing.js';
+import { openHearing } from '../../web/music/hearing.js';
+import { MUSIC_EFFECTS, drawMusic } from '../../web/music/index.js';
+import { RATE, samplesOf, song } from './made-up-song.js';
 
 const USUAL_DATA = path.join(import.meta.dirname, '..', '..', 'data');
 const files = new Map(); // id -> the file of a recipe
@@ -61,7 +65,7 @@ export async function putUp(layout, asked, data = process.env.TREE_DATA || USUAL
     ids.filter(id => id.startsWith('own-')),
     path.join(path.resolve(data), 'effects'),
   );
-  const unknown = ids.filter(id => !codes.has(id) && !find(id));
+  const unknown = ids.filter(id => !codes.has(id) && !find(id) && !followsMusic(id));
   if (unknown.length) stop('unknown: ' + unknown.join(', '));
   return ids.length
     ? ids
@@ -70,9 +74,44 @@ export async function putUp(layout, asked, data = process.env.TREE_DATA || USUAL
         .filter(id => !isMeasuring(id));
 }
 
+const MUSIC = 'music-';
+const musicEffect = id => MUSIC_EFFECTS.find(effect => MUSIC + effect.id === id);
+const followsMusic = id => !!musicEffect(id);
+/** The pictures of an effect that follows music. A moment is only known to whoever has heard all before it, so going back
+ * means to listen anew. */
+function openMusicDrawing(effect, sound = song()) {
+  const PIECE_S = 0.01;
+  let hearing = openHearing({ rate: RATE });
+  let heard = 0; // pieces of sound
+  const sizes = strings().map(string => string.length);
+  function pictureAt(second) {
+    if (second < heard * PIECE_S - PIECE_S) {
+      hearing = openHearing({ rate: RATE });
+      heard = 0;
+    }
+    while ((heard + 1) * PIECE_S <= second) hearing.hear(samplesOf(sound, PIECE_S, heard++ * PIECE_S));
+    return drawMusic(effect, second, hearing.now()).flat(2);
+  }
+  return {
+    async frames(from, count, { fps = 30 } = {}) {
+      const pictures = Array.from({ length: count }, (_, i) => pictureAt((from + i) / fps));
+      return { frames: Uint8Array.from(pictures.flat()), ms: 1 };
+    },
+    async flashes() {
+      const watch = flashWatcher(strings());
+      for (let number = 0; number < 30 * 30; number++) {
+        if (watch(pictureOf(Uint8Array.from(pictureAt(number / 30)), sizes), number).score >= 1) return true;
+      }
+      return false;
+    },
+    close() {},
+  };
+}
+
 /** Draws one of these on the tree that was put up: { frames(from, count, { fps, string }), flashes(), close() }.
  * Ends the tool if it cannot even start. */
 export async function drawingOf(id) {
+  if (followsMusic(id)) return openMusicDrawing(musicEffect(id));
   const code = codes.get(id);
   const { effect, params } = code ? { effect: { id }, params: {} } : find(id);
   const run = openRun({ effect: effect.id, code });
