@@ -51,6 +51,7 @@ export function turnInto(control, picture, key, short = key) {
 export function slider(name, { min, max, step }, value, say, set) {
   const input = el('input', { type: 'range', min, max, step, value });
   const shown = el('output', {}, say(value));
+  input.setAttribute('aria-label', name); // the label is that of its first control, and the output counts as one
   input.setAttribute('aria-valuetext', say(value));
   input.oninput = () => {
     const now = Number(input.value);
