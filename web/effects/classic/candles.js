@@ -1,193 +1,224 @@
+/* Candles on an old-fashioned tree: lit one by one from the bottom up, they
+ * flicker and sway, now and then in a draught. They burn down, and a new one is
+ * lit elsewhere in the same part of the tree.
+ */
 import {
-  Random, TAU, allLeds, chanceOf, clamp, distance, happenings, likeFirst, mod, noise, onNewTree, placesOf, rgb,
-  smooth, spot, wire,
+  Random, TAU, addTo, allLeds, bell, chanceOf, clamp, decay, distance, happenings, likeFirst, mix, noise, onNewTree,
+  placesOf, recent, rgb, rise, spot, strings, turnBy, wire,
 } from '../helpers.js';
+import { canvas } from '../lib/light.js';
 import { squareDistance } from '../lib/math.js';
 
-// Candles on an old-fashioned tree: lit one by one from the bottom up,
-// flickering, swaying, now and then a draft; they burn down and a new one
-// is lit elsewhere in the same part of the tree. `count` is for a string that
-// holds half of the tree's LEDs; others get their share.
 const CANDLES = {
-  count: 14, seed: 1903, bright: [255, 100, 18], deep: [255, 48, 0], glow: [38, 9, 0], night: [0, 0, 0],
-  glow_leds: 2.3, light_every_s: 0.7, flicker: 1.3, lean_leds: 0.8,
-  burn_min_s: 35, burn_max_s: 120, out_s: 6, gap_min_s: 2, gap_max_s: 9,
-  draft_min_s: 7, draft_max_s: 16, draft_s: 2.2, draft_speed: 2.6,
+  count: 14,                          // for a string that holds half of the tree's LEDs; others get their share
+  seed: 1903,
+  bright: [255, 100, 18], deep: [255, 48, 0],                // a flame that stands tall, and one that ducks
+  flicker: 1.3,                       // how restless they are
+  lean_leds: 0.8,                     // how far they sway along the wire
+  night: [0, 0, 0],
+  glow: [38, 9, 0], glow_leds: 2.3,   // the branches around a flame catch its light
+  light_every_s: 0.7,                 // in the beginning, from one match to the next
+  burn_min_s: 35, burn_max_s: 120,    // how long a candle lasts
+  out_s: 6,                           // so long it takes to go out
+  gap_min_s: 2, gap_max_s: 9,         // until the next one is lit
+  draft_min_s: 7, draft_max_s: 16,    // the calm between two draughts
+  draft_s: 2.2,                       // how long one can be seen
+  draft_speed: 2.6,                   // how fast it goes round the tree, as an angle a second
 };
-const candleCache = new Map();
-onNewTree(() => candleCache.clear());
-function candleState(p) {
-  const key = JSON.stringify(p);
-  let st = candleCache.get(key);
-  if (st) return st;
-  const r = Random(p.seed), T = likeFirst(p), n = T.length;
-  // Each needs a few LEDs around it, or the string would be all flames.
-  const count = clamp(Math.round(2 * p.count * n / allLeds.length), 1, Math.ceil(n / 8));
-  const chosen = [r.randrange(Math.floor(n / 6))], away = new Array(n).fill(Infinity);
-  while (chosen.length < count) {
-    const last = T[chosen[chosen.length - 1]];
-    let best = 0, bestV = -1;
-    for (let i = 0; i < n; i++) {
-      away[i] = Math.min(away[i], squareDistance(T[i], last));
-      const v = away[i] + r.random() * 2;
-      if (v > bestV) { bestV = v; best = i; }
-    }
-    chosen.push(best);
-  }
-  chosen.sort((a, b) => T[a].z - T[b].z);                // lit from the bottom up
-  const areas = chosen.map(() => []);
-  for (let i = 0; i < n; i++) {
-    let k = 0;
-    chosen.forEach((c, j) => { if (squareDistance(T[i], T[c]) < squareDistance(T[i], T[chosen[k]])) k = j; });
-    areas[k].push(i);
-  }
-  st = { chosen, areas, lives: new Map(), cursor: new Array(count).fill(0), drafts: new Map(), light: new Map() };
-  if (candleCache.size > 100) candleCache.clear();
-  candleCache.set(key, st);
-  return st;
-}
-function life(st, p, k, g) {
-  const key = k * 100000 + g;
-  let v = st.lives.get(key);
-  if (v) return v;
-  const r = Random(p.seed * 1000 + k * 97 + g);
-  let led, lit, burn;
-  if (g === 0) {
-    led = st.chosen[k]; lit = k * p.light_every_s + 0.4;
-    burn = r.uniform(p.burn_min_s * 0.4, p.burn_max_s);   // the first ones go at scattered times
-  } else {
-    led = r.choice(st.areas[k]); lit = life(st, p, k, g - 1)[3];
-    burn = r.uniform(p.burn_min_s, p.burn_max_s);
-  }
-  const end = lit + burn;
-  v = [led, lit, end, end + p.out_s + r.uniform(p.gap_min_s, p.gap_max_s)];
-  st.lives.set(key, v);
-  return v;
-}
-function currentLife(st, p, k, t) {
-  let g = st.cursor[k];
-  if (t < life(st, p, k, g)[1]) g = 0;
-  while (t >= life(st, p, k, g)[3]) g++;
-  st.cursor[k] = g;
-  return [g, life(st, p, k, g)];
-}
-function draftStrength(st, p, t, angle) {
-  const longest = p.draft_max_s;
-  let strength = 0;
-  for (const slot of [Math.floor(t / longest) - 1, Math.floor(t / longest)]) {
-    let d = st.drafts.get(slot);
-    if (!d) {
-      const r = Random(p.seed * 131 + slot);
-      d = [slot * longest + r.uniform(0, longest - p.draft_min_s), r.uniform(0, TAU)];
-      st.drafts.set(slot, d);
-    }
-    // The draft travels around the tree from its origin, both ways.
-    const away = Math.abs(mod(angle - d[1] + TAU / 2, TAU) - TAU / 2);
-    const age = t - d[0] - away / p.draft_speed;
-    if (age > 0 && age < p.draft_s)
-      strength = Math.max(strength, (age < 0.3 ? age / 0.3 : 1) * (1 - age / p.draft_s) ** 1.5);
-  }
-  return strength;
-}
-function flame(st, p, t, seed, lit, end, angle) {
-  const age = t - lit, out = (t - end) / p.out_s;
-  if (age < 0 || out >= 1) return 0;
-  // Match flare, then the wick takes a moment to draw up.
-  const start = Math.min(1, age / 1.2) * 0.9 + 0.5 * Math.exp(-age / 0.12);
-  // Breathing, wavering and a fast restless shiver, never quite still.
-  let wave = 0.20 * noise(seed, t * 0.8) + 0.17 * noise(seed + 50, t * 3.1) + 0.13 * noise(seed + 90, t * 7.7) - 0.25;
-  // Now and then the flame sputters, and it sputters hard as it goes out.
-  let sputter = Math.max(0, noise(seed + 210, t * 0.45) - 0.78) / 0.22;
-  if (out > 0) sputter = Math.max(sputter, out);
-  if (sputter) wave -= sputter * 0.45 * noise(seed + 250, t * 11);
-  const gust = draftStrength(st, p, t, angle);
-  if (gust) wave -= gust * (0.15 + 0.45 * noise(seed + 130, t * 13));
-  const fading = out > 0 ? (1 - out) ** 1.6 : 1;
-  return Math.max(0.05, start * (0.86 + p.flicker * wave)) * fading;
-}
-/** G: where the LEDs are that catch the light. */
-function candles(t, p, G) {
-  const st = candleState(p), flames = [], { step } = wire(p);
-  for (let k = 0; k < st.chosen.length; k++) {
-    const [g, [led, lit, end]] = currentLife(st, p, k, t);
-    const seed = p.seed * 100 + k * 31 + g;
-    const f = flame(st, p, t, seed, lit, end, G[led].angle);
-    if (f > 0) flames.push([led, f, seed]);
-  }
-  // The branches catch the light, so they flicker and darken with the flame.
-  const warm = new Float64Array(G.length);
-  for (const [led, f] of flames) {
-    const key = (G === placesOf(p) ? 'a' : 'b') + led;
-    let w = st.light.get(key);
-    if (!w) {
-      w = G.map(L => Math.exp(-Math.sqrt(squareDistance(L, G[led])) / p.glow_leds));
-      st.light.set(key, w);
-    }
-    for (let i = 0; i < G.length; i++) warm[i] += w[i] * f * f;
-  }
-  const out = Array.from(warm, w => [0, 1, 2].map(k => p.night[k] + p.glow[k] * w));
-  for (const [led, f, seed] of flames) {
-    // Pale gold when it burns tall, deep orange-red when it dips;
-    // every candle is a slightly different wax.
-    let heat = clamp((f - 0.45) / 0.55, 0, 1);
-    heat = clamp(heat + 0.35 * (chanceOf(seed) - 0.5), 0, 1);
-    const core = [0, 1, 2].map(k => p.deep[k] + (p.bright[k] - p.deep[k]) * heat);
-    // The flame sways, so the light slides between neighbouring LEDs.
-    const lean = p.lean_leds * (noise(seed + 300, t * 1.7) - 0.5) * 2;
-    spot(out, step, led * step + lean, 0.6, core.map(c => c * Math.min(1.1, f)), 1, false);
-    spot(out, step, led * step + lean, 1.6, core.map(c => c * 0.07 * f), 1, false);
-  }
-  // Scale an overbright pixel as a whole, so the flame keeps its hue.
-  // Dim light holds no green or blue: the LEDs show their lowest green
-  // and blue steps as bright as a much stronger red, so a dim glow turned
-  // green or lilac, flipping as those steps came and went.
-  return out.map(px => {
-    const s = Math.min(1, 255 / Math.max(px[0], px[1], px[2], 1)), r = px[0] * s;
-    return rgb(r, px[1] * s * smooth(clamp((r - 20) / 60, 0, 1)), px[2] * s * smooth(clamp((r - 80) / 100, 0, 1)));
-  });
-}
-
-// Candles in a draughty room: now and then a gust comes in somewhere and
-// passes through the tree; the flames flare as it arrives, bow and gutter
-// as it goes by, then slowly stand up again.
+/** In a draughty room: a draught can be felt longer, and as often a gust passes through the tree. */
 const DRAFTY = { ...CANDLES, draft_s: 9, speed_leds: 5, gust_seed: 151 };
-function drafty(t, p) {
-  const G = placesOf(p), out = candles(t, p, G), gusts = happenings(t, p.draft_s, p.gust_seed, 9);
-  return out.map((px, i) => {
-    let f = 1;
-    for (const g of gusts) {
-      const dist = distance(G[i], g.point), strength = g.size * Math.exp(-dist / 22);
-      const e = dist - p.speed_leds * (t - g.at);   // > 0: not reached yet
-      if (e > 0) f *= 1 + 0.3 * strength * Math.exp(-0.5 * ((e - 1) / 0.8) ** 2);
-      else {
-        const since = -e / p.speed_leds;
-        f *= 1 - strength * Math.exp(-since / 0.7) * (0.6 + 0.5 * (noise(g.at * 100 + i, 14 * t) - 0.5));
-      }
-    }
-    const s = Math.min(Math.max(f, 0.05), 255 / Math.max(px[0], 1)), r = px[0] * s;
-    return rgb(r, px[1] * s * smooth(clamp((r - 20) / 60, 0, 1)), px[2] * s * smooth(clamp((r - 80) / 100, 0, 1)));
-  });
-}
 
 /** Every string has candles of its own. */
-const forString = (p, n) => ({ ...p, seed: p.seed + 508 * (n - 1) });
+const forString = (settings, number) => ({ ...settings, seed: settings.seed + 508 * (number - 1) });
+export default [
+  {
+    id: 'candles', mood: 'calm', defaults: CANDLES, forString,
+    colors: (time, settings) => candles(likeFirst(settings), time, settings),
+  },
+  {
+    id: 'candles_3d', mood: 'calm', defaults: CANDLES, forString,
+    colors: (time, settings) => candles(placesOf(settings), time, settings),
+  },
+  { id: 'candles_drafty', mood: 'calm', defaults: DRAFTY, forString, colors: inTheDraught },
+];
 
-export default [{
-  id: 'candles',
-  mood: 'calm',
-  defaults: CANDLES,
-  colors: (t, p) => candles(t, p, likeFirst(p)),
-  forString,
-}, {
-  id: 'candles_3d',
-  mood: 'calm',
-  defaults: CANDLES,
-  colors: (t, p) => candles(t, p, placesOf(p)),
-  forString,
-}, {
-  id: 'candles_drafty',
-  mood: 'calm',
-  defaults: DRAFTY,
-  colors: drafty,
-  forString,
-}];
+/** Paints the LEDs at the `places`. */
+function candles(places, time, settings) {
+  const drafts = draftsAt(time, settings);
+  const flames = candlesOn(settings)
+    .map(candle => flameOf(candle, places, drafts, time, settings))
+    .filter(({ strength }) => strength > 0);
+  const picture = canvas(places.length, settings.night), { step } = wire(settings);
+  paintBranches(picture, places, flames, settings);
+  for (const flame of flames) paintFlame(picture, step, flame, time, settings);
+  return picture.map(colour => {
+    const strongest = Math.max(colour[0], colour[1], colour[2]);
+    return candlelight(colour, strongest > 255 ? 255 / strongest : 1);
+  });
+}
+/** Dim light holds no green or blue: the LEDs show their lowest steps of these as bright as a much
+ * stronger red, so a dim glow would turn green or lilac, and flip as those steps come and go. */
+function candlelight([red, green, blue], scale) {
+  const strength = red * scale;
+  return rgb(strength, green * scale * rise(strength, 20, 80), blue * scale * rise(strength, 80, 180));
+}
+
+// ------------------------------------------------------------------- the candles on the tree
+const plans = new Map();
+onNewTree(() => plans.clear());
+/** The candles of a string, each with its first `spot`, the LEDs of its `area`, and the `lives` it
+ * has had, up to the `current` one. Worked out once and kept. */
+function candlesOn(settings) {
+  const key = JSON.stringify(settings);
+  if (!plans.has(key)) {
+    if (plans.size > 100) plans.clear();
+    plans.set(key, planned(settings));
+  }
+  return plans.get(key);
+}
+function planned(settings) {
+  const places = likeFirst(settings), spots = scattered(places, settings);
+  spots.sort((one, other) => places[one].z - places[other].z);             // lit from the bottom up
+  const plan = spots.map((led, number) => ({ number, spot: led, area: [], lives: [], current: 0 }));
+  const points = spots.map(led => places[led]);
+  places.forEach((place, led) => plan[nearest(place, points)].area.push(led));
+  return plan;
+}
+/** Spots far from each other. The next is always the farthest from all chosen before, give or take a little,
+ * or they would hang too evenly. */
+function scattered(places, { count, seed }) {
+  const size = places.length, chance = Random(seed);
+  // Each needs a few LEDs around it, or the string would be all flames.
+  const wanted = clamp(Math.round(2 * count * size / allLeds.length), 1, Math.ceil(size / 8));
+  const chosen = [chance.randrange(Math.floor(size / 6))], away = new Array(size).fill(Infinity);
+  while (chosen.length < wanted) {
+    const last = places[chosen.at(-1)];
+    let best = 0, farthest = -1;
+    places.forEach((place, led) => {
+      away[led] = Math.min(away[led], squareDistance(place, last));        // from the nearest of those chosen
+      const far = away[led] + 2 * chance.random();
+      if (far > farthest) {
+        farthest = far;
+        best = led;
+      }
+    });
+    chosen.push(best);
+  }
+  return chosen;
+}
+function nearest(place, points) {
+  let best = 0;
+  points.forEach((point, number) => {
+    if (squareDistance(place, point) < squareDistance(place, points[best])) best = number;
+  });
+  return best;
+}
+
+// ------------------------------------------------------------------------ the life of a candle
+/** The next life of a candle: which `led` it burns at, when it is `lit`, when it starts to go `out`, and
+ * when the `next` one is lit in its place, somewhere else in its area. */
+function newLife({ number: candle, spot: firstSpot, area, lives }, settings) {
+  const number = lives.length, before = lives.at(-1), chance = Random(settings.seed * 1000 + candle * 97 + number);
+  const led = before ? chance.choice(area) : firstSpot;
+  const lit = before ? before.next : 0.4 + candle * settings.light_every_s;
+  const shortest = settings.burn_min_s * (before ? 1 : 0.4);                 // the first ones go out at scattered times
+  const out = lit + chance.uniform(shortest, settings.burn_max_s);
+  const next = out + settings.out_s + chance.uniform(settings.gap_min_s, settings.gap_max_s);
+  return { number, led, lit, out, next };
+}
+/** The life a candle is in, mostly still the `current` one. Each follows from the one before, so they are kept. */
+function currentLife(candle, time, settings) {
+  const { lives } = candle;
+  function life(number) {
+    if (number === lives.length) lives.push(newLife(candle, settings));
+    return lives[number];
+  }
+  if (time < life(candle.current).lit) candle.current = 0;
+  while (time >= life(candle.current).next) candle.current++;
+  return life(candle.current);
+}
+
+// ---------------------------------------------------------------------------------- the flame
+/** The flame of a candle just now: at which LED, how strong, 0 if there is none, and the `seed` of its own chance. */
+function flameOf(candle, places, drafts, time, settings) {
+  const life = currentLife(candle, time, settings), seed = settings.seed * 100 + candle.number * 31 + life.number;
+  const age = time - life.lit, out = Math.max(0, (time - life.out) / settings.out_s);
+  if (age < 0 || out >= 1) return { led: life.led, seed, strength: 0 };
+  const draft = draftAt(places[life.led].angle, drafts, time, settings);
+  const height = kindled(age) * (0.86 + settings.flicker * wavering(seed, out, draft, time));
+  return { led: life.led, seed, strength: Math.max(0.05, height) * (1 - out) ** 1.6 };
+}
+/** The match flares, then the wick takes a moment to draw up. */
+const kindled = age => 0.9 * Math.min(1, age / 1.2) + 0.5 * decay(age, 0.12);
+/** How much higher or lower a flame stands: it breathes, wavers and shivers, never quite still. */
+function wavering(seed, out, draft, time) {
+  let wave = 0.2 * noise(seed, 0.8 * time) + 0.17 * noise(seed + 50, 3.1 * time) + 0.13 * noise(seed + 90, 7.7 * time);
+  // Now and then it sputters, and it sputters hard as it goes out.
+  const sputter = Math.max(0, (noise(seed + 210, 0.45 * time) - 0.78) / 0.22, out);
+  wave -= sputter * 0.45 * noise(seed + 250, 11 * time);
+  wave -= draft * (0.15 + 0.45 * noise(seed + 130, 13 * time));
+  return wave - 0.25;
+}
+/** Pale gold when it burns tall, deep orange when it ducks; every candle is of a slightly different
+ * wax. The flame sways, so the light slides between neighbouring LEDs. */
+function paintFlame(picture, step, { led, seed, strength }, time, { deep, bright, lean_leds }) {
+  const lean = lean_leds * (2 * noise(seed + 300, 1.7 * time) - 1);
+  const heat = clamp((strength - 0.45) / 0.55, 0, 1) + 0.35 * (chanceOf(seed) - 0.5);
+  const colour = mix(deep, bright, clamp(heat, 0, 1));
+  spot(picture, step, led * step + lean, 0.6, colour, Math.min(1.1, strength), false);
+  spot(picture, step, led * step + lean, 1.6, colour, 0.07 * strength, false);
+}
+/** The branches catch the light, so they flicker and darken with the flames. */
+function paintBranches(picture, places, flames, { glow, glow_leds }) {
+  const caught = new Array(places.length).fill(0);           // the light of all flames together
+  for (const { led, strength } of flames) {
+    const shine = shineAround(places, led, glow_leds);
+    for (let index = 0; index < caught.length; index++) caught[index] += strength ** 2 * shine[index];
+  }
+  picture.forEach((colour, index) => addTo(colour, glow, caught[index]));
+}
+const shines = new Map();
+onNewTree(() => shines.clear());
+/** How much light of a flame at an LED reaches each of the others. Kept, for this takes longer than all the rest. */
+function shineAround(places, led, glow_leds) {
+  const key = [strings.indexOf(places), led, glow_leds].join();
+  if (!shines.has(key)) {
+    if (shines.size > 1000) shines.clear();
+    shines.set(key, places.map(place => decay(distance(place, places[led]), glow_leds)));
+  }
+  return shines.get(key);
+}
+
+// --------------------------------------------------------------------- draughts and gusts
+/** The draughts that may be felt now: when each came in, and from which side. */
+function draftsAt(time, { seed, draft_min_s, draft_max_s, draft_s }) {
+  return recent(time, draft_max_s, draft_s).map(number => {
+    const chance = Random(seed * 131 + number), late = chance.uniform(0, draft_max_s - draft_min_s);
+    return { at: number * draft_max_s + late, angle: chance.uniform(0, TAU) };
+  });
+}
+/** How strong the draughts are at a side of the tree, 0 to 1. They travel round it both ways. */
+function draftAt(angle, drafts, time, { draft_s, draft_speed }) {
+  const strengths = drafts.map(draft => {
+    const age = time - draft.at - Math.abs(turnBy(angle, draft.angle)) / draft_speed;
+    return clamp(age / 0.3, 0, 1) * clamp(1 - age / draft_s, 0, 1) ** 1.5;
+  });
+  return Math.max(...strengths);
+}
+/** Now and then a gust comes in somewhere and passes through the tree: the flames flare as it
+ * arrives, bow and gutter as it goes by, then slowly stand up again. */
+function inTheDraught(time, settings) {
+  const places = placesOf(settings), gusts = happenings(time, settings.draft_s, settings.gust_seed, 9);
+  return candles(places, time, settings).map((colour, index) => {
+    const strength = gusts.reduce((all, gust) => all * inGust(places[index], index, gust, time, settings), 1);
+    return candlelight(colour, Math.min(Math.max(strength, 0.05), 255 / Math.max(colour[0], 1)));
+  });
+}
+/** What a gust makes of the light at a place: 1 is as it was. It gets weaker on its way. */
+function inGust(place, index, { at, point, size }, time, { speed_leds: speed }) {
+  const away = distance(place, point), strength = size * decay(away, 22);
+  const behind = speed * (time - at) - away;                 // below 0: it is not here yet
+  if (behind < 0) return 1 + 0.3 * strength * bell(behind + 1, 0.8);
+  const guttering = 0.6 + 0.5 * (noise(at * 100 + index, 14 * time) - 0.5);
+  return 1 - strength * decay(behind / speed, 0.7) * guttering;
+}
