@@ -1,8 +1,8 @@
-/* A program in a link: #code=... (web/app/panels/code/links.js). */
+/* A program in a link: #code=... (web/app/own/code-links.js). */
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { exampleFile, readWeb } from '../help/editor.js';
-import { LARGEST, packCode, unpackCode } from '../../web/app/panels/code/links.js';
+import { LARGEST, packCode, unpackCode } from '../../web/app/own/code-links.js';
 import { codeIn } from '../../web/shared/settings.js';
 
 const TEXT = `${await readWeb(exampleFile('lost_star'))}// árvíztűrő 🎄\n`;

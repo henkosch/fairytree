@@ -1,8 +1,8 @@
 /* The page about files: saving, opening and sharing what is written, and the way of a file to one's own tree. */
-import { PROJECT } from '../../../addresses.js';
-import { button, el } from '../../../dom.js';
-import { current as language, t } from '../../../i18n.js';
-import { fileName } from '../works.js';
+import { PROJECT } from '../../../ui/addresses.js';
+import { button, el } from '../../../ui/dom.js';
+import { current as language, t } from '../../../ui/i18n.js';
+import { fileName } from '../../../own/works.js';
 
 /** `save()`, `open()` and `share()` are what the buttons do. */
 export function filesPage({ writing, save, open, share }) {

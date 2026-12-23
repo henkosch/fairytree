@@ -1,37 +1,38 @@
 /* Which tree the 3D picture shows: the page's own, or another one to look at
- * (screen.js), and how it looks. The real tree hears nothing of that: while the
+ * (tree-choice.js), and how it looks. The real tree hears nothing of that: while the
  * picture is not its own, what is chosen stays on the screen.
  */
 import livingRoom from '../../trees/living_room.js';
 import { USUAL_WIDTH, widened } from '../../trees/look.js';
 import { asOwn, tidyOwn } from '../../trees/ready.js';
-import { pictureOf, screenLink, tidyScreen } from '../../shared/screen.js';
-import { announcer } from '../announcer.js';
-import { memory } from '../storage.js';
+import { pictureOf, treeChoiceLink, tidyTreeChoice } from '../../shared/tree-choice.js';
+import { announcer } from '../data/announcer.js';
+import { memory } from '../data/storage.js';
 
 const USUAL_LOOK = { height: 1.5, width: USUAL_WIDTH, table: false };
 
-/** `screen` is what it begins with. `isBusy()` says whether a tool shows something of its own on the page's
+/** `treeChoice` is what it begins with. `isBusy()` says whether a tool shows something of its own on the page's
  * own tree. */
-export function openPicture(screen, { view, realTree, isBusy }) {
+export function openPicture(treeChoice, { view, realTree, isBusy }) {
   // The layout of the page's own tree, as this connection last said, and its `drawn` in the state then.
   let own = { of: null, layout: null, drawn: undefined };
-  let trial = null;                // a look that is being tried on it
-  let ownShown = '';               // what of the own tree is in the picture
-  const news = announcer();
+  let trial = null; // a look that is being tried on it
+  let ownShown = ''; // what of the own tree is in the picture
+  const watchers = announcer();
 
-  const isOwn = () => screen.tree === null;
-  const ownLooks = look => pictureOf({ ...screen, tree: null }, look).looks;
+  const isOwn = () => treeChoice.tree === null;
+  const ownLooks = look => pictureOf({ ...treeChoice, tree: null }, look).looks;
   /** The page's own tree as it looks now: { layout, looks }. */
   function ownNow() {
-    const { look } = realTree.state ?? {}, looks = ownLooks(trial ?? look);
+    const { look } = realTree.state ?? {};
+    const looks = ownLooks(trial ?? look);
     if (!own.layout) return { layout: livingRoom, looks };
     // The server has made it as wide as its owner said; another width is only being tried.
-    const wider = trial?.width && USUAL_WIDTH * trial.width / (look?.width ?? USUAL_WIDTH);
+    const wider = trial?.width && (USUAL_WIDTH * trial.width) / (look?.width ?? USUAL_WIDTH);
     return { layout: wider ? widened(own.layout, wider) : own.layout, looks };
   }
   function putUp(atOnce = false) {
-    const { layout, looks } = isOwn() ? ownNow() : pictureOf(screen);
+    const { layout, looks } = isOwn() ? ownNow() : pictureOf(treeChoice);
     ownShown = isOwn() ? JSON.stringify([layout, looks]) : '';
     view.setLayout(layout, { ...looks, atOnce });
   }
@@ -39,7 +40,8 @@ export function openPicture(screen, { view, realTree, isBusy }) {
    * taken over. */
   async function askLayout() {
     const { connection: of, state } = realTree;
-    let layout, drawn = state?.drawn;
+    let layout;
+    let drawn = state?.drawn;
     try {
       layout = await of.layout();
     } catch (e) {
@@ -52,7 +54,7 @@ export function openPicture(screen, { view, realTree, isBusy }) {
     return true;
   }
   async function putOwnUp() {
-    if (await askLayout() && isOwn()) putUp();
+    if ((await askLayout()) && isOwn()) putUp();
   }
   /** The layout of the page's own tree. */
   async function ownLayout() {
@@ -65,30 +67,34 @@ export function openPicture(screen, { view, realTree, isBusy }) {
     const { state } = realTree;
     // It came together with this state.
     if (state && own.drawn === null) own.drawn = state.drawn;
-    if (state && state.drawn !== own.drawn && !await askLayout()) return;
+    if (state && state.drawn !== own.drawn && !(await askLayout())) return;
     // A tool shows something of its own; the tree comes when that is done.
     if (!isOwn() || trial || own.of !== realTree.connection || isBusy()) return;
     const { layout, looks } = ownNow();
     if (JSON.stringify([layout, looks]) === ownShown) return;
     putUp();
-    news.tell();
+    watchers.tell();
   }
 
-  view.setLayout(pictureOf(screen).layout ?? livingRoom, pictureOf(screen).looks);
+  view.setLayout(pictureOf(treeChoice).layout ?? livingRoom, pictureOf(treeChoice).looks);
   return {
-    get screen() { return screen; },
+    get choice() {
+      return treeChoice;
+    },
     /** The same tree under a name: a first sample gets it once there is a language (samples.js). */
-    rename(one) { screen = one; },
+    rename(one) {
+      treeChoice = one;
+    },
     /** Whether it is the tree that the page is about, and not another one that somebody chose to look at. */
     isOwn,
     /** Shows another tree, or another kind of fir. `keep`: for the next visit, too. Its watchers hear of it
      * from announce(). */
     show(changes, keep = true) {
       // Then a slider is moved, and the tree has to follow at once.
-      const isSameSample = (changes.id ?? screen.id) === screen.id;
-      const slides = screen.tree === 'own' && !!changes.own && isSameSample;
-      screen = tidyScreen({ ...screen, ...changes });
-      if (keep) memory.set({ screen });
+      const isSameSample = (changes.id ?? treeChoice.id) === treeChoice.id;
+      const slides = treeChoice.tree === 'own' && !!changes.own && isSameSample;
+      treeChoice = tidyTreeChoice({ ...treeChoice, ...changes });
+      if (keep) memory.set({ screen: treeChoice });
       if (!isOwn() || own.of === realTree.connection) putUp(slides);
       else putOwnUp();
     },
@@ -100,21 +106,22 @@ export function openPicture(screen, { view, realTree, isBusy }) {
     /** Whoever chooses a real tree wants to see that one. It is put up with its first news. */
     comeHome() {
       if (isOwn()) return;
-      screen = tidyScreen({ ...screen, tree: null });
-      memory.set({ screen });
+      treeChoice = tidyTreeChoice({ ...treeChoice, tree: null });
+      memory.set({ screen: treeChoice });
     },
     putOwnUp,
     refresh,
-    announce: news.tell,
+    announce: watchers.tell,
     /** watch(tell): tell() when it shows another tree. Returns a function that ends it. */
-    watch: news.listen,
+    watch: watchers.listen,
 
     ownLayout,
     /** The layout everything is drawn on. */
-    layout: async () => pictureOf(screen).layout ?? ownLayout(),
+    layout: async () => pictureOf(treeChoice).layout ?? ownLayout(),
     /** How the real tree looks, every value of it; until somebody has said something, as this browser showed it. */
     lookNow() {
-      const look = realTree.state?.look, { kind: fir, baubles } = ownLooks(look);
+      const look = realTree.state?.look;
+      const { kind: fir, baubles } = ownLooks(look);
       return { ...USUAL_LOOK, fir, baubles, ...look };
     },
     /** Shows the real tree with another look before it is kept; null: as it is. */
@@ -127,20 +134,21 @@ export function openPicture(screen, { view, realTree, isBusy }) {
     /** What a sample of the tree in the picture begins with. Of a real one it has how it looks and how
      * it is wound as somebody said, but not what was measured. */
     async sampleNow() {
-      const { looks } = isOwn() ? ownNow() : pictureOf(screen);
+      const { looks } = isOwn() ? ownNow() : pictureOf(treeChoice);
       const dress = { fir: looks.kind, baubles: looks.baubles, table: looks.base > 0 };
       if (!isOwn()) {
-        const settings = screen.tree === 'own' ? screen.own : asOwn(screen.tree);
-        return { ...dress, own: settings, name: screen.id ? '' : screen.name };
+        const settings = treeChoice.tree === 'own' ? treeChoice.own : asOwn(treeChoice.tree);
+        return { ...dress, own: settings, name: treeChoice.id ? '' : treeChoice.name };
       }
-      const { strings, wound } = await ownLayout(), size = { height: looks.high, width: realTree.state?.look?.width };
+      const { strings, wound } = await ownLayout();
+      const size = { height: looks.high, width: realTree.state?.look?.width };
       return { ...dress, own: tidyOwn({ ...wound, strings: strings.length, leds: strings[0].points.length, ...size }) };
     },
     /** Which tree it is, for a link. Of a real one only the kind of fir goes along. */
     link() {
-      if (!isOwn() || !realTree.state?.look) return screenLink(screen);
+      if (!isOwn() || !realTree.state?.look) return treeChoiceLink(treeChoice);
       const { kind, baubles } = ownNow().looks;
-      return screenLink({ tree: null, fir: kind === 'nordmann' ? null : kind, baubles });
+      return treeChoiceLink({ tree: null, fir: kind === 'nordmann' ? null : kind, baubles });
     },
   };
 }

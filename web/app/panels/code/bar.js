@@ -1,6 +1,6 @@
 /* The bar over the text: the name of the work, and the round buttons. */
-import { el, iconButton } from '../../dom.js';
-import { t } from '../../i18n.js';
+import { el, iconButton } from '../../ui/dom.js';
+import { t } from '../../ui/i18n.js';
 
 /** `does` is what they do: rename(name), start(), undo(), redo() and find(). */
 export function openBar(does) {

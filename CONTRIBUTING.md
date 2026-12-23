@@ -67,7 +67,7 @@ For lights the program does not know yet:
 ## Add a language
 
 1. Copy the folder `web/locales/en` to `web/locales/de`, for example: the two letters of the language.
-2. Add it to `LANGUAGES` in `web/app/i18n.js`, with its name in the language itself.
+2. Add it to `LANGUAGES` in `web/app/ui/i18n.js`, with its name in the language itself.
 3. Translate. What you leave for later is `'TO TRANSLATE'`: a single text, or a whole file (`export default 'TO TRANSLATE';`). The page shows English there. Only `sign_in.js` has to be complete.
 4. `npm test` lists what is still to be translated, and finds what is missing.
 5. Look at the page in your language, also at the width of a phone: long words need room.

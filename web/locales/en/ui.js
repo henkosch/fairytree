@@ -81,6 +81,9 @@ export default {
 
   string_n: 'string {n}',
   strings_gone: 'No answer from: {names}. Is it the Wi-Fi or the power? They go on by themselves as soon as they are back.',
+  strings_taken: 'Another program on the same computer is using these lights: {names}. End that program.',
+  strings_other: 'Other lights answer at the address of: {names}. The right ones are looked for. If it stays like this, search for them again in the setup.',
+  strings_wrong: 'The settings of these lights cannot be used: {names}. Correct them in the setup.',
   no_player: 'The program cannot play on: {names}. It keeps trying. The log says why.',
   server_gone: 'The computer that runs the tree does not answer.',
   tree_refused: 'The tree did not change. Try it again.',

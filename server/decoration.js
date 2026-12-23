@@ -82,7 +82,7 @@ export function openDecoration({ store, strings, onStrings, onLayout }) {
       lookAgain();                               // the width moves the places that are only guessed
       return true;
     },
-    /** It begins as a copy of a sample ({ look, layout }, see copyOf in web/shared/screen.js),
+    /** It begins as a copy of a sample ({ look, layout }, see copyOf in web/shared/tree-choice.js),
      * whose LEDs it has until there are real ones. */
     become(sample) {
       store.writeAll([store.asChange('look', sample.look), store.asChange('layout', sample.layout)]);

@@ -1,9 +1,9 @@
 /* The names of the home's trees to choose from, in place of the program's name;
  * nothing with one tree. And going over to another one.
  */
-import { byId, el } from '../dom.js';
-import { t } from '../i18n.js';
-import { treeName } from '../names.js';
+import { byId, el } from '../ui/dom.js';
+import { t } from '../ui/i18n.js';
+import { treeName } from '../ui/names.js';
 
 const ALL = 'all';
 
@@ -22,13 +22,14 @@ export function openTreeChooser(parts) {
   function chosen(trees) {
     const { going, all, state } = realTree;
     if (going ? going.all : all) return ALL;
-    return going ? going.tree ?? trees[0].id : state.tree;
+    return going ? (going.tree ?? trees[0].id) : state.tree;
   }
   /** Looks at the tree with that id. The picture, the cards and an open tool go over to it. */
   async function lookAt(id, all) {
-    const { state } = realTree, isFirst = id === state?.trees?.[0].id;
-    if (id !== state?.tree && sheet.open?.id === 'tune') trail.sheet(null);
-    current.choosing();            // what is still being measured was chosen for the tree before
+    const { state } = realTree;
+    const isFirst = id === state?.trees?.[0].id;
+    if (id !== state?.tree && sheet.shown?.id === 'tune') trail.sheet(null);
+    current.choosing(); // what is still being measured was chosen for the tree before
     const onItsWay = realTree.goTo(isFirst ? null : id, all);
     redraw();
     let arrived;
@@ -41,7 +42,8 @@ export function openTreeChooser(parts) {
     }
     if (!arrived) return;
     filming.abort();
-    const isAboutTree = side.tool?.module.oneTree, hadFocus = document.activeElement === select;
+    const isAboutTree = side.tool?.module.oneTree;
+    const hadFocus = document.activeElement === select;
     picture.goOver(arrived);
     side.close();
     picture.comeHome();
@@ -58,7 +60,9 @@ export function openTreeChooser(parts) {
   return {
     lookAt,
     draw() {
-      const { state } = realTree, { trees = [] } = state ?? {}, usable = trees.filter(one => !one.failed);
+      const { state } = realTree;
+      const { trees = [] } = state ?? {};
+      const usable = trees.filter(one => !one.failed);
       document.body.classList.toggle('several', usable.length > 1);
       select.hidden = usable.length < 2;
       // What is about the tree before takes no more taps.

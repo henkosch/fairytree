@@ -9,7 +9,7 @@ const LONGEST_STORY = 400;
 
 /** A text of the file, in one language or several: { en: '...', hu: '...' }. */
 function texts(given, what, clean) {
-  const all = typeof given === 'string' ? { en: given } : given ?? {};
+  const all = typeof given === 'string' ? { en: given } : (given ?? {});
   if (!isObject(all) || !Object.values(all).every(v => typeof v === 'string')) throw refusal('no_text', { what });
   const cleaned = Object.entries(all).map(([language, text]) => [language, clean(text)]);
   return Object.fromEntries(cleaned.filter(([language, text]) => /^[a-z]{2}$/.test(language) && text));

@@ -1,7 +1,7 @@
-/* Telling those who want to know (web/app/announcer.js). */
+/* Telling those who want to know (web/app/data/announcer.js). */
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { announcer, guarded } from '../web/app/announcer.js';
+import { announcer, guarded } from '../web/app/data/announcer.js';
 
 /** What was written to the console as an error while `act` ran. */
 function logged(act) {

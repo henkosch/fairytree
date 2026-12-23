@@ -3,20 +3,34 @@
  * again in another language. It goes off with the editor.
  */
 import livingRoom from '../../../trees/living_room.js';
-import { el, toggle } from '../../dom.js';
-import { refill } from '../../refill.js';
-import { treeName } from '../../names.js';
+import { el, toggle } from '../../ui/dom.js';
+import { refill } from '../../ui/refill.js';
+import { treeName } from '../../ui/names.js';
 import { openFeed } from './feed.js';
-import { signedOut } from './requests.js';
+import { signedOut } from '../../data/live-requests.js';
 
-const AGAIN_MS = 1500;           // so soon the editor is back if it is only opened again
+const AGAIN_MS = 1500; // so soon the editor is back if it is only opened again
 const SAID = {
-  waiting: 'code.tree_waiting', on: 'code.tree_on', broken: 'code.tree_broken', flashes: 'code.tree_flashes', stands: 'code.tree_stands', slow: 'code.tree_slow',
+  waiting: 'code.tree_waiting',
+  on: 'code.tree_on',
+  broken: 'code.tree_broken',
+  flashes: 'code.tree_flashes',
+  stands: 'code.tree_stands',
+  slow: 'code.tree_slow',
 };
 /** Why it is off, as the server says it (server/live.js), or the page itself. */
 const ENDED = {
-  chosen: 'code.tree_chosen', lights: 'code.tree_lights', silent: 'code.tree_silent', setup: 'code.tree_setup', measuring: 'code.tree_measuring', flashing: 'code.tree_flashing', busy: 'code.tree_busy',
-  forgotten: 'code.tree_forgotten', long: 'code.tree_long', reloaded: 'code.tree_reloaded', signed_out: 'code.tree_signed_out',
+  chosen: 'code.tree_chosen',
+  lights: 'code.tree_lights',
+  silent: 'code.tree_silent',
+  setup: 'code.tree_setup',
+  measuring: 'code.tree_measuring',
+  flashing: 'code.tree_flashing',
+  busy: 'code.tree_busy',
+  forgotten: 'code.tree_forgotten',
+  long: 'code.tree_long',
+  reloaded: 'code.tree_reloaded',
+  signed_out: 'code.tree_signed_out',
 };
 
 /** While it is on: { connection, feed, said: [key, message], seconds, changed, leaving }. */
@@ -37,7 +51,9 @@ function leave() {
   stop();
   try {
     sessionStorage.setItem(NOTE, signedOut ? 'signed_out' : 'reloaded');
-  } catch (e) { /* then nothing is said */ }
+  } catch (e) {
+    /* then nothing is said */
+  }
 }
 function whyLeft() {
   try {
@@ -54,54 +70,62 @@ function whyLeft() {
  * for every change, also one that does not work yet, waits()
  * while nothing of what is open runs, close(). */
 export function onTree({ connection, page, t, seconds }) {
-  const box = el('div', { className: 'code-tree' }), note = el('p', { className: 'code-tree-note' });
+  const box = el('div', { className: 'code-tree' });
+  const note = el('p', { className: 'code-tree-note' });
   note.setAttribute('role', 'status');
-  let latest = null, idle = false, drawn = '';     // what works: [text, settings], whether nothing of what is open runs, and the switch as it stands there
+  let latest = null; // what works: [text, settings]
+  let idle = false; // whether nothing of what is open runs
+  let drawn = ''; // the switch as it stands there
 
   /** On the tree is still what was open before. */
-  const plays = () => !!running && running.said[0] !== SAID.waiting, isBefore = () => plays() && idle;
+  const plays = () => !!running && running.said[0] !== SAID.waiting;
+  const isBefore = () => plays() && idle;
   function draw() {
     const { trees, tree } = page.state() ?? {};
     box.hidden = !connection.can.tree && !running;
-    const [key, message] = isBefore() ? ['code.tree_before'] : running?.said ?? [off];
+    const [key, message] = isBefore() ? ['code.tree_before'] : (running?.said ?? [off]);
     const said = key ? t(key, { message }) : '';
     if (note.textContent !== said) note.textContent = said;
     note.classList.toggle('wrong', !!key && !['code.tree_on', 'code.tree_waiting', 'code.tree_before'].includes(key));
     const name = trees ? t('code.on_tree_named', { name: treeName(trees, tree) }) : t('code.on_tree');
     if (drawn === name + !!running) return;
     drawn = name + !!running;
-    refill(box, toggle(name, !!running, on => {
+    function switchTo(on) {
       stop();
       if (on) start();
       heard();
-    }));
+    }
+    refill(box, () => [toggle(name, !!running, switchTo)]);
   }
   async function start() {
     addEventListener('pagehide', leave);
-    const mine = running = { connection, said: ['code.tree_waiting'], seconds, changed: heard };
+    const begun = (running = { connection, said: ['code.tree_waiting'], seconds, changed: heard });
     const ended = why => {
-      if (mine !== running) return;
-      clearTimeout(mine.leaving);
+      if (begun !== running) return;
+      clearTimeout(begun.leaving);
       running = null;
       off = ENDED[why] ?? 'code.tree_gone';
-      mine.changed();
+      begun.changed();
     };
     let layout;
     try {
-      layout = await connection.layout() ?? livingRoom;
+      layout = (await connection.layout()) ?? livingRoom;
     } catch (e) {
       return ended('gone');
     }
-    if (mine !== running) return;
-    mine.feed = openFeed({
-      requests: connection.live, layout, ended,
-      seconds: () => mine.seconds(), mayFlash: () => page.state()?.flashing !== false,
+    if (begun !== running) return;
+    begun.feed = openFeed({
+      requests: connection.live,
+      layout,
+      ended,
+      seconds: () => begun.seconds(),
+      mayFlash: () => page.state()?.flashing !== false,
       tell(what, message) {
-        mine.said = [SAID[what], message];
-        if (mine === running) mine.changed();
+        begun.said = [SAID[what], message];
+        if (begun === running) begun.changed();
       },
     });
-    if (latest) mine.feed.play(...latest);
+    if (latest) begun.feed.play(...latest);
   }
   const heard = () => {
     draw();
@@ -117,12 +141,12 @@ export function onTree({ connection, page, t, seconds }) {
   if (running) {
     clearTimeout(running.leaving);
     Object.assign(running, { seconds, changed: heard });
-  }
-  else off ||= whyLeft();
+  } else off ||= whyLeft();
   const unlisten = page.listen(draw);
   draw();
   return {
-    box, note,
+    box,
+    note,
     play(text, settings) {
       latest = [text, settings];
       if (idle) {
@@ -135,7 +159,9 @@ export function onTree({ connection, page, t, seconds }) {
       if (latest) latest[1] = settings;
       running?.feed?.tune(settings);
     },
-    touch() { running?.feed?.touch(); },
+    touch() {
+      running?.feed?.touch();
+    },
     waits() {
       latest = null;
       idle = true;

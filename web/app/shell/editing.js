@@ -3,17 +3,17 @@
  */
 import { find } from '../../shared/catalogue.js';
 import { codeIn } from '../../shared/settings.js';
-import { need } from '../i18n.js';
-import { entryOf } from '../mine.js';
-import { load } from '../panels.js';
+import { need } from '../ui/i18n.js';
+import { entryOf } from '../own/effects.js';
+import { load } from '../panels/index.js';
 
 export function openEditing({ trail, sheet, current, borrowing, links }) {
   const inLab = wish => trail.go('mine', { open: 'lab', wish });
   const inEditor = wish => trail.go('mine', { open: 'code', wish });
-  const colours = id => (sheet.open?.key === `tune:${id}` ? trail.sheet(null) : sheet.tuneAt(id));
+  const colours = id => (sheet.shown?.key === `tune:${id}` ? trail.sheet(null) : sheet.tuneAt(id));
   const isLayers = show => !!show.effect.defaults.recipe;
 
-  /** Opens one of one's own (mine.js) where it was made. */
+  /** Opens one of one's own (own/effects.js) where it was made. */
   function own({ kind, id, key }) {
     if (kind === 'layers') return inLab(key ? { draft: key } : { show: id });
     if (kind === 'code') return inEditor({ work: key });
@@ -24,7 +24,7 @@ export function openEditing({ trail, sheet, current, borrowing, links }) {
   function tuneCurrent() {
     const { guest } = borrowing;
     if (guest?.tune) return guest.tune();
-    if (isLayers(current.now)) inLab({ playing: true });
+    if (isLayers(current.show)) inLab({ playing: true });
     else sheet.toggle('tune');
   }
   return {
@@ -39,14 +39,15 @@ export function openEditing({ trail, sheet, current, borrowing, links }) {
       return isLayers(find(id)) ? inLab({ show: id }) : colours(id);
     },
     /** The pencil beside the name of what plays. */
-    current() {
-      const entry = entryOf(current.now.id);
+    editCurrent() {
+      const entry = entryOf(current.show.id);
       if (entry?.kind === 'code' || entry?.kind === 'file') own(entry);
       else tuneCurrent();
     },
     /** A link can carry a program, for the effect editor. It is only shown there: running it is up to its reader. */
     async linkedCode() {
-      const word = codeIn(location.hash), editor = await load('code', need);
+      const word = codeIn(location.hash);
+      const editor = await load('code', need);
       links.forget();
       editor.receive(word);
       await inEditor({ received: true });

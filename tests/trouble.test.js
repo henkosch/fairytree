@@ -1,7 +1,7 @@
 /* The line on the picture that says what is wrong (web/app/shell/trouble.js). */
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { need } from '../web/app/i18n.js';
+import { need } from '../web/app/ui/i18n.js';
 import { troubleText } from '../web/app/shell/trouble.js';
 
 await need('ui');
@@ -29,6 +29,27 @@ test('strings that are gone are named, or numbered', () => {
   ];
   assert.match(troubleText({ ...well, strings }), /Lower, .*2/);
   assert.doesNotMatch(troubleText({ ...well, strings }), /Top/);
+});
+
+test('why a string is dark is said as it is', () => {
+  const said = (ok, detail) => troubleText({ ...well, strings: [{ name: 'Lower', ok, detail }] });
+  assert.match(said(false, 'no answer'), /^No answer from: Lower/);
+  assert.match(said(false, "a driver's own words"), /^No answer from: Lower/);
+  assert.match(said(false, 'port taken'), /^Another program .*Lower/);
+  assert.match(said(false, 'another string'), /^Other lights .*Lower/);
+  assert.match(said(false, 'settings'), /^The settings .*Lower/);
+  assert.match(said(true, 'no player'), /^The program cannot play on: Lower/, 'the lights answer all the same');
+});
+
+test('of two troubles the first is told, with the names of those that have it', () => {
+  const strings = [
+    { name: 'Lower', ok: false, detail: 'port taken' },
+    { name: 'Middle', ok: false, detail: 'no answer' },
+    { name: 'Top', ok: false, detail: 'port taken' },
+  ];
+  const text = troubleText({ ...well, strings });
+  assert.match(text, /Lower, Top/);
+  assert.doesNotMatch(text, /Middle/);
 });
 
 test('the worst comes first: no server, then what was stopped, then strings, then trees', () => {

@@ -1,8 +1,8 @@
 /* What the editor says: the line under the buttons with what is wrong and what
  * can be done about it, and the notes over the text.
  */
-import { button, el } from '../../dom.js';
-import { t } from '../../i18n.js';
+import { button, el } from '../../ui/dom.js';
+import { t } from '../../ui/i18n.js';
 
 /** `does` is what the buttons do: showLine(), importIt(), start() and save(). */
 export function openSaid(does) {
@@ -15,28 +15,27 @@ export function openSaid(does) {
   const news = el('div', { className: 'away', hidden: true });
   const stranger = el('div', { className: 'away', hidden: true });
   stranger.append(el('p', {}, t('code.stranger')), button(t('code.run'), does.start, 'plain main'));
-  let informed = null; // the key of what stands in `news`
+  let noted = null;
 
   return {
     line,
     news,
     stranger,
+    /** Says this in the line, a text or '' for nothing. */
     say(text) {
       note.textContent = text;
     },
-    /** The same by the key of a text. */
-    tell(key) {
-      note.textContent = t(key);
-    },
-    /** Something that has to be read: it stays until another work is opened. */
-    inform(key, values) {
-      informed = key;
+    /** Puts a note over the text that has to be read, by the key of its text, or takes it away with null. It stays
+     * until another work is opened. */
+    putNote(key, values) {
+      noted = key;
       news.hidden = !key;
       const save = key === 'code.not_kept' ? button(t('code.save_file'), does.save) : null;
       news.replaceChildren(...(key ? [el('p', {}, t(key, values)), save].filter(Boolean) : []));
     },
-    get informed() {
-      return informed;
+    /** The key of the note that stands there, or null. */
+    get noted() {
+      return noted;
     },
     /** `trouble` as in problems.js, or null. */
     draw({ trouble, hasBadEnd, isStranger }) {

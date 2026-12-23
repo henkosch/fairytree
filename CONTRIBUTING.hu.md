@@ -67,7 +67,7 @@ Olyan füzérhez, amelyet a program még nem ismer:
 ## Új nyelv
 
 1. Másold le a `web/locales/en` mappát például `web/locales/de` néven: ez a nyelv kétbetűs kódja.
-2. Vedd fel a `LANGUAGES` listába a `web/app/i18n.js` fájlban, a saját nyelvén írt nevével.
+2. Vedd fel a `LANGUAGES` listába a `web/app/ui/i18n.js` fájlban, a saját nyelvén írt nevével.
 3. Fordítsd le a szövegeket. Amit későbbre hagysz, az legyen `'TO TRANSLATE'`: egyetlen szöveg vagy egy egész fájl (`export default 'TO TRANSLATE';`). Ott a felület az angolt mutatja. Csak a `sign_in.js` fájlnak kell teljesnek lennie.
 4. Az `npm test` felsorolja, mi vár még fordításra, és megtalálja, ami hiányzik.
 5. Nézd meg a felületet a saját nyelveden, telefon szélességében is: a hosszú szavaknak hely kell.

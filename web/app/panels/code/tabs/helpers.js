@@ -1,6 +1,6 @@
 /* The page of the functions: a tap puts one into the code. */
-import { el } from '../../../dom.js';
-import { has, t } from '../../../i18n.js';
+import { el } from '../../../ui/dom.js';
+import { has, t } from '../../../ui/i18n.js';
 import { helperCard } from '../cards.js';
 import { HELPERS } from '../lists.js';
 

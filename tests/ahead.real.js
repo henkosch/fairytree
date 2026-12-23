@@ -6,7 +6,8 @@ import { playAhead } from '../player/ahead.js';
 import { now, sleep } from '../common/clock.js';
 
 const FPS = 30;
-/** A run whose picture shows its own number and the setting `v`. One takes `ms`, and `mistakes(number)` says which fail. */
+/** A run whose picture shows its own number and the setting `v`. One takes `ms`, and `mistakes(number)` says which
+ * fail. */
 function slowRun({ ms = 1, mistakes = () => false } = {}) {
   const run = {
     leds: [1],

@@ -148,11 +148,21 @@ export default {
   to_tree_text: 'Mentsd el fájlba, és másold a(z) {file} fájlt annak a programnak a data/effects mappájába, amelyik a fádat vezérli. Az effekt néhány másodperc múlva ott lesz a kártyák között. Ez az oldal nem tudja odaküldeni: a gépedre csak te tehetsz programot. Ott is elzárva fut, ahogy itt, de tökéletes zár nincs: más kódját olvasd el, mielőtt odateszed.',
   to_tree_more: 'Bővebben',
 
+  // Mit használj egy megszűnt függvény helyett.
+  instead: {
+    direction: 'A fromMiddle(place, direction) adja meg, hogy egy fény milyen messze van a fa közepétől egy adott irányban.',
+    height: 'Ezt minden hely tudja magáról: place.height.',
+    beat: 'Zenéhez ott van a pulse(beats, fall), egyetlen villanáshoz a decay(age, fade).',
+    places: 'Kezdd a placesOf(settings) függvénnyel.',
+    wire: 'Ez a vezeték mentén festett. A térben így festhetsz: glow(picture, placesOf(settings), point, size, colour, strength).',
+  },
   wrong: {
     loop: 'Ez a ciklus sosem ér véget.',
     no_sandbox: 'Ez a böngésző nem tudja futtatni a kódot. Próbáld meg egy másikkal vagy egy újabb változattal.',
     no_export_named: 'Nincs {name} nevű függvény.',
     renamed: 'A(z) {name} új neve {now}.',
+    gone: '{name} nevű függvény már nincs. {instead}',
+    numbered: 'Egy hely adatainak most már neve van: {was} helyett {now} kell.',
     no_such_file: "Itt csak a 'magic-fairy-tree' importálható.",
     not_imported: 'A(z) {name} létezik, de hiányzik az import sorból.',
     unknown: 'A(z) {name} ismeretlen. Elírás, vagy máshol van megadva?',

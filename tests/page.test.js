@@ -5,10 +5,11 @@ import path from 'node:path';
 import test from 'node:test';
 import { drawer } from '../web/effects/draw.js';
 import { FIRST, find, isMeasuring, setOwn, shows } from '../web/shared/catalogue.js';
-import * as i18n from '../web/app/i18n.js';
-import * as panels from '../web/app/panels.js';
+import * as i18n from '../web/app/ui/i18n.js';
+import * as panels from '../web/app/panels/index.js';
 import { atTempo, fromLink, limits, tempo, tidy, toLink } from '../web/shared/settings.js';
-import { fit, growFir } from '../web/app/tree3d/fir.js';
+import { growFir } from '../web/app/tree3d/fir.js';
+import { fit } from '../web/app/tree3d/fit.js';
 import { LIGHTS, createLight } from '../web/app/tree3d/light.js';
 
 const WEB = path.join(import.meta.dirname, '..', 'web');
@@ -96,13 +97,11 @@ test('every place and tool loads, and has its texts', async () => {
   assert.equal(panels.places({}).length, 4);
   // The colours are at home beside the page, and the timetable is part of the plan.
   assert.deepEqual(
-    [...panels.all(everything), ...panels.all({}), 'timetable']
-      .filter((id, k, list) => id !== 'tune' && list.indexOf(id) === k)
-      .sort(),
+    [...panels.all(everything), ...panels.all({}), 'timetable'].filter((id, k, list) => list.indexOf(id) === k).sort(),
     fs
-      .readdirSync(path.join(WEB, 'app', 'panels'))
-      .filter(f => f.endsWith('.js'))
-      .map(f => f.replace('.js', ''))
+      .readdirSync(path.join(WEB, 'app', 'panels'), { withFileTypes: true })
+      .filter(one => one.isDirectory())
+      .map(one => one.name)
       .sort(),
   );
   for (const id of new Set([...panels.all(everything), ...panels.all({})])) {

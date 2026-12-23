@@ -23,14 +23,17 @@ const ledsNow = () => strings().map(string => string.length);
 
 /** `read()` resolves to the text of the effect, and of the files beside it: { code, beside: [{ name, text }] }. */
 export function fencedEffect({ id, mood, defaults, read }) {
-  let box = null;                        // a promise of the open box
-  let idle = null;                       // the timer that closes it
+  let box = null; // a promise of the open box
+  let idle = null; // the timer that closes it
   let brokenAt = -Infinity;
-  const streams = new Map();             // settings as text -> { stream, usedAt }: while they change there are two
+  const streams = new Map(); // settings as text -> { stream, usedAt }: while they change there are two
 
   function close() {
     clearTimeout(idle);
-    box?.then(one => one.close(), () => {});
+    box?.then(
+      one => one.close(),
+      () => {},
+    );
     box = null;
     streams.clear();
   }
@@ -52,12 +55,15 @@ export function fencedEffect({ id, mood, defaults, read }) {
     if (performance.now() - brokenAt < BROKEN_MS) throw new Error('it broke a moment ago');
     clearTimeout(idle);
     idle = setTimeout(close, IDLE_MS);
-    const mine = box ??= open();
+    const opened = (box ??= open());
     try {
-      return await (await mine).frames(from, count, params);
+      return await (await opened).frames(from, count, params);
     } catch (e) {
-      const isOver = await mine.then(one => one.closed, () => true);
-      if (isOver && mine === box) {
+      const isOver = await opened.then(
+        one => one.closed,
+        () => true,
+      );
+      if (isOver && opened === box) {
         brokenAt = performance.now();
         close();
       }
@@ -65,7 +71,9 @@ export function fencedEffect({ id, mood, defaults, read }) {
     }
   }
   const run = {
-    get leds() { return ledsNow(); },
+    get leds() {
+      return ledsNow();
+    },
     frames,
     closed: false,
   };
@@ -82,11 +90,15 @@ export function fencedEffect({ id, mood, defaults, read }) {
     return one.stream;
   }
   return {
-    id, mood, defaults,
+    id,
+    mood,
+    defaults,
     /** For whoever can wait for pictures: a run, as in player/run.js. */
     run,
     /** Null as long as there is no picture yet. */
-    colors(t, { string, ...params }) { return streamWith(params).effect.colors(t, { string }); },
+    colors(t, { string, ...params }) {
+      return streamWith(params).effect.colors(t, { string });
+    },
     /** One picture of the whole tree at a second, as bytes. */
     still: async (second, params) => (await frames(Math.round(second * FPS), 1, params)).frames,
   };

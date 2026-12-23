@@ -3,10 +3,10 @@
  */
 import { find, shows } from '../../shared/catalogue.js';
 import { FAVOURITES } from '../../shared/book.js';
-import { byId, el } from '../dom.js';
-import { t } from '../i18n.js';
-import { groupName } from '../names.js';
-import { memory } from '../storage.js';
+import { byId, el } from '../ui/dom.js';
+import { t } from '../ui/i18n.js';
+import { groupName } from '../ui/names.js';
+import { memory } from '../data/storage.js';
 import { drawBroken } from './broken.js';
 import { shownOn } from './title.js';
 
@@ -38,7 +38,8 @@ export function openChooser({ cards, realTree, current, keep, redraw }) {
     if (group()) drawGroups(realTree.state.groups);
   }
   function drawGroups(groups) {
-    const names = groups.map(one => [one.id, groupName(one)]), box = byId('groups');
+    const names = groups.map(one => [one.id, groupName(one)]);
+    const box = byId('groups');
     if (box.dataset.names !== JSON.stringify(names)) {
       box.dataset.names = JSON.stringify(names);
       box.replaceChildren(...names.map(([value, textContent]) => el('button', { type: 'button', textContent, value })));
@@ -47,7 +48,8 @@ export function openChooser({ cards, realTree, current, keep, redraw }) {
   }
   /** The switch that lets the effects of the group take turns. */
   function drawTurns() {
-    const chosen = group(), { state } = realTree;
+    const chosen = group();
+    const { state } = realTree;
     // Trees that take turns would not stay in step.
     byId('turns').hidden = !onlyFavourites() || !chosen?.shows.length || realTree.all;
     if (!chosen) return;
@@ -58,10 +60,16 @@ export function openChooser({ cards, realTree, current, keep, redraw }) {
     byId('turnsNote').textContent = t(isTooSmall && !isOn ? 'ui.turns_few' : 'ui.turns_every');
   }
   function drawCards() {
-    const { favourites = [] } = realTree.state ?? {}, chosen = onlyFavourites() ? group() : undefined;
+    const { favourites = [] } = realTree.state ?? {};
+    const chosen = onlyFavourites() ? group() : undefined;
     const count = cards.draw({
-      shows: shows(), mood: mood(), only: chosen?.shows ?? null, flashing: !realTree.mustNotFlash(),
-      favourites, here: current.now.id, tree: shownOn(realTree),
+      shows: shows(),
+      mood: mood(),
+      only: chosen?.shows ?? null,
+      flashing: !realTree.mustNotFlash(),
+      favourites,
+      here: current.show.id,
+      tree: shownOn(realTree),
     });
     byId('none').hidden = count > 0;
     if (count) return;
@@ -82,7 +90,8 @@ export function openChooser({ cards, realTree, current, keep, redraw }) {
   byId('favourites').onclick = () => choose({ mood: '', onlyFavourites: true });
   byId('groups').onclick = onButton(button => choose({ group: button.value }));
   byId('rotate').onclick = () => {
-    const on = byId('rotate').getAttribute('aria-checked') !== 'true', { id } = group();
+    const on = byId('rotate').getAttribute('aria-checked') !== 'true';
+    const { id } = group();
     keep(realTree.send(to => to.rotate(on, id)));
   };
   byId('hintClose').onclick = () => {
@@ -93,13 +102,18 @@ export function openChooser({ cards, realTree, current, keep, redraw }) {
 
   return {
     /** Whether a tap on a card is to open its colours. */
-    get isHinting() { return isHinting; },
-    hint(on) { isHinting = on; },
+    get isHinting() {
+      return isHinting;
+    },
+    hint(on) {
+      isHinting = on;
+    },
     /** Shows the cards of a group. */
     openGroup: id => memory.set({ mood: '', onlyFavourites: true, group: id }),
     draw() {
       // Only a server that has no lights yet offers to set them up.
-      const { connection, state } = realTree, hasNoLights = connection.can.setup && state?.set_up === false;
+      const { connection, state } = realTree;
+      const hasNoLights = connection.can.setup && state?.set_up === false;
       byId('offer').hidden = !hasNoLights || memory.get('setupLater');
       drawFilter();
       drawTurns();

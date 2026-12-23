@@ -2,10 +2,10 @@
  * with the answers so far.
  */
 import { strings as treeStrings } from '../../../effects/draw.js';
-import { copyOf, pictureOf } from '../../../shared/screen.js';
+import { copyOf, pictureOf } from '../../../shared/tree-choice.js';
 import { widened } from '../../../trees/look.js';
 import naturalTree from '../../../trees/natural.js';
-import { t } from '../../i18n.js';
+import { t } from '../../ui/i18n.js';
 import { ledsOf } from './answers.js';
 
 const SOON_MS = 120; // while a slider moves, a new tree not more often than this
@@ -48,7 +48,7 @@ export function openWires({ view, page }) {
   const isShown = () => page.screen.isLentTo(guest);
   function putUp(answers) {
     // It looks as its owner said, or like the sample that was chosen here.
-    const look = answers.sample ? copyOf(answers.sample.screen).look : page.state()?.look;
+    const look = answers.sample ? copyOf(answers.sample.treeChoice).look : page.state()?.look;
     const { wound } = answers;
     const layout = naturalTree({ leds: ledsOf(answers), ...wound, smooth: wound.regular });
     const { looks } = pictureOf({ ...page.picture.shown(), tree: null }, look);

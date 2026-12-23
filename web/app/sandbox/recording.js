@@ -1,12 +1,12 @@
 /* Some seconds of an effect from a box, all at once: for measuring it. The
  * numbers are worked out from the pictures, by the page; what the code says
  * about itself does not count. */
-import { strings } from '../../effects/draw.js';
+import { placesOf } from '../../effects/draw.js';
 import { flashWatcher, pictureOf } from '../../shared/flashing.js';
 import { FPS } from './box.js';
 
 const BATCH = 15;
-const WORK_MS = 8;                       // so long we work before the page gets its turn
+const WORK_MS = 8; // so long we work before the page gets its turn
 const rest = () => new Promise(resolve => setTimeout(resolve));
 
 /** Resolves to { frames: [Uint8Array], ms }, one after the other from second `from` on. */
@@ -25,9 +25,11 @@ export async function record(box, params, { from = 0, seconds, told = () => {} }
   }
   return { frames: pictures, ms: spent / count };
 }
-/** Whether a recording flashes, by the same rule as every other effect. `places` are
- * those of the LEDs it was made for, if that is not the tree on the screen. */
-export async function flashes({ frames }, leds, places = strings()) {
+/** Whether a recording flashes, by the same rule as every other effect. `layout` is that of the tree it was made
+ * for (`box.layout`), which need not be the one on the screen. */
+export async function flashes({ frames }, layout) {
+  const places = placesOf(layout);
+  const leds = places.map(string => string.length);
   const watch = flashWatcher(places);
   let since = performance.now();
   for (const [number, frame] of frames.entries()) {

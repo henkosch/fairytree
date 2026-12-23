@@ -3,9 +3,9 @@
  */
 import { BLOCKS } from '../../../effects/blocks/index.js';
 import { LIMITS, newLayer, settingsOf } from '../../../effects/recipes/recipe.js';
-import { button, el, icon, iconButton } from '../../dom.js';
-import { t } from '../../i18n.js';
-import { keyed } from '../../refill.js';
+import { button, el, icon, iconButton } from '../../ui/dom.js';
+import { t } from '../../ui/i18n.js';
+import { keyed, removing } from '../../ui/refill.js';
 import { openControls } from './controls.js';
 import { dragRow } from './dragging.js';
 import { openPictures, pictureOf } from './pictures.js';
@@ -18,18 +18,18 @@ const COMMON = ['blend', 'strength', 'seed', 'hidden'];
 const ONLY_ONE = 'beat';
 const nameOf = layer => t(`lab.blocks.${layer.block}.name`);
 
-/** `work` is what the lab works on (work.js). `say(text, ...buttons)` tells something in the panel, `whisper(text)`
- * only to who cannot see it; `redraw(key)` draws the panel anew and gives the control with that key the focus;
- * `moved()` is called while a slider is moved; `undo()` takes the last step back. */
-export function openLayers({ work, list, say, whisper, redraw, moved, undo }, { open = null } = {}) {
+/** `bench` is what the lab works on (workbench.js). `say(text, ...buttons)` tells something in the panel,
+ * `whisper(text)` only to who cannot see it; `redraw(key)` draws the panel anew and gives the control with that
+ * key the focus; `moved()` is called while a slider is moved; `undo()` takes the last step back. */
+export function openLayers({ bench, list, say, whisper, redraw, moved, undo }, { open = null } = {}) {
   let isAdding = false; // whether the building blocks are shown
   const pictures = openPictures();
-  const layers = () => work.now.recipe.layers;
+  const layers = () => bench.now.recipe.layers;
   const control = openControls({
-    work,
+    bench,
     redraw,
     moved(k) {
-      pictures.refresh(k, () => work.now.recipe?.layers[k]);
+      pictures.refresh(k, () => bench.now.recipe?.layers[k]);
       moved();
     },
   });
@@ -41,7 +41,7 @@ export function openLayers({ work, list, say, whisper, redraw, moved, undo }, { 
   function insert(at, layer) {
     open = at;
     isAdding = false;
-    work.editLayers([...layers().slice(0, at), layer, ...layers().slice(at)]);
+    bench.editLayers([...layers().slice(0, at), layer, ...layers().slice(at)]);
     redraw(`layer-${at}`);
   }
   function remove(k) {
@@ -50,7 +50,7 @@ export function openLayers({ work, list, say, whisper, redraw, moved, undo }, { 
     if (layers().length < 2) return say(t('lab.last_layer'));
     if (open === k) open = null;
     else if (open > k) open--;
-    work.editLayers(layers().filter((_, j) => j !== k));
+    bench.editLayers(layers().filter((_, j) => j !== k));
     redraw(`layer-${Math.max(0, k - 1)}`);
     say(t('lab.layer_removed', { name }), button(t('lab.undo'), undo));
   }
@@ -61,7 +61,7 @@ export function openLayers({ work, list, say, whisper, redraw, moved, undo }, { 
     const opened = layers()[open];
     next.splice(to, 0, layer);
     if (opened) open = next.indexOf(opened);
-    work.editLayers(next);
+    bench.editLayers(next);
     whisper(t('lab.moved', { name: nameOf(layer), n: next.length - to, of: next.length }));
     redraw(`grip-${to}`);
   }
@@ -93,7 +93,7 @@ export function openLayers({ work, list, say, whisper, redraw, moved, undo }, { 
   }
   function eye(k, { hidden, ...layer }) {
     function toggle() {
-      work.editLayer(k, { hidden: !hidden });
+      bench.editLayer(k, { hidden: !hidden });
       redraw();
     }
     const label = t(hidden ? 'lab.unhide' : 'lab.hide', { name: nameOf(layer) });
@@ -109,8 +109,8 @@ export function openLayers({ work, list, say, whisper, redraw, moved, undo }, { 
       );
     const own = all.filter(one => !COMMON.includes(one.key)).map(one => control(k, layer, one));
     const shuffle = button(t('lab.shuffle'), () => {
-      work.editLayer(k, { seed: anySeed() });
-      pictures.refresh(k, () => work.now.recipe?.layers[k]);
+      bench.editLayer(k, { seed: anySeed() });
+      pictures.refresh(k, () => bench.now.recipe?.layers[k]);
       moved();
     });
     const copy = button(t('lab.copy_layer'), () => insert(k + 1, { ...layer, seed: anySeed() }));
@@ -134,7 +134,7 @@ export function openLayers({ work, list, say, whisper, redraw, moved, undo }, { 
       grip(k, layer),
       title(k, layer),
       eye(k, layer),
-      keyed(`bin-${k}`, bin),
+      removing(`bin-${k}`, bin),
     );
     const className = ['layer', isOpen && 'open', layer.hidden && 'off'].filter(Boolean).join(' ');
     return el('li', { className }, head, isOpen ? controlsOf(k, layer) : null);

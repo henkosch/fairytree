@@ -17,19 +17,19 @@ export function treeOf(layout) {
 }
 
 /** Looks at what is in a box as it begins, at picture number `now`, and later. Resolves to { made }, what the program
- * exports, or to { problem, at }: what is wrong (sandbox/answers.js), and at which picture. */
+ * exports, or to { problem, at }: what is wrong (web/shared/answers.js), and at which picture. */
 export async function tryOut(box, now, { mayFlash }) {
   let at = 0;
   try {
     const made = await box.ready;
     for (at of [0, now, now + LATER_S * FPS]) await box.frames(at, LOOKED_AT, {});
-    const isRefused = !mayFlash() && (await flashes(await record(box, {}, { seconds: MEASURED_S }), box.leds));
+    const isRefused = !mayFlash() && (await flashes(await record(box, {}, { seconds: MEASURED_S }), box.layout));
     return isRefused ? { problem: { flashing: true }, at } : { made };
   } catch (e) {
     return { problem: e.problem ?? { message: e.message }, at };
   }
 }
-/** The same program once more, with every loop counted (source.js): the one that never ends says its line. Resolves
+/** The same program once more, with every loop counted (loops.js): the one that never ends says its line. Resolves
  * to that problem, to { ends: true } if there is none, or to null if something else went wrong. */
 export async function findLoop(countingText, at, tree) {
   const box = tree.boxFor(countingText, PATIENCE);

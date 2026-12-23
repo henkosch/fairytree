@@ -2,21 +2,21 @@
  * are: for whoever wants to send it to somebody, and for the card of one's own show.
  */
 import { find } from '../../shared/catalogue.js';
-import { byId } from '../dom.js';
-import { canFilm, film } from '../film.js';
-import { t } from '../i18n.js';
+import { byId } from '../ui/dom.js';
+import { canFilm, film } from '../tree3d/film.js';
+import { t } from '../ui/i18n.js';
 
 const LENGTH_S = 7;
-const KEPT_NOTE_MS = 8000;       // so long the note stays that all is well: it covers the tree on a phone
+const KEPT_NOTE_MS = 8000; // so long the note stays that all is well: it covers the tree on a phone
 
 /** Only of profiles and recipes, as they are saved, the server can keep a video. */
 const isSaved = show => !!find(show.id)?.name && !Object.keys(show.params).length;
 
 /** `title()` is what the film is called. `redraw()` draws the page's buttons anew. */
-export function openFilming({ view, realTree, picture, current, borrowing, news, title, redraw }) {
-  let running = null;              // ends the film when aborted
-  let says = () => '';             // the note beside it, in whatever language is chosen meanwhile
-  let hiding = 0;                  // while the note says that all is well: it goes by itself then
+export function openFilming({ view, realTree, picture, current, borrowing, title, redraw }) {
+  let running = null; // ends the film when aborted
+  let says = () => ''; // the note beside it, in whatever language is chosen meanwhile
+  let hiding = 0; // while the note says that all is well: it goes by itself then
 
   const abort = () => running?.abort();
   function say(text) {
@@ -47,7 +47,9 @@ export function openFilming({ view, realTree, picture, current, borrowing, news,
     try {
       await Promise.race([view.ready(), stopped]);
       made = await film(view.canvas, LENGTH_S, ending.signal);
-    } catch (e) { console.error('not filmed:', e); }
+    } catch (e) {
+      console.error('not filmed:', e);
+    }
     document.removeEventListener('visibilitychange', stop);
     view.film(false);
     document.body.classList.remove('filming');
@@ -74,12 +76,14 @@ export function openFilming({ view, realTree, picture, current, borrowing, news,
   }
   async function start() {
     hideGoodNews();
-    const show = current.now, name = title();
+    const show = current.show;
+    const name = title();
     const willBeKept = realTree.connection.can.clips && !borrowing.guest && isSaved(show) && picture.isOwn();
     byId('filmed').hidden = false;
     byId('filmFile').hidden = byId('filmVideo').hidden = true;
     if (!canFilm(view.canvas)) return say(() => t('ui.film_cannot'));
-    const ending = running = new AbortController(), made = await record(ending);
+    const ending = (running = new AbortController());
+    const made = await record(ending);
     running = null;
     redraw();
     if (!made) {
@@ -90,17 +94,20 @@ export function openFilming({ view, realTree, picture, current, borrowing, news,
     if (willBeKept) await keep(show, made.video, name);
   }
 
-  news.listen((what, { show, before } = {}) => {
-    if (what === 'returned' || (what === 'plays' && !borrowing.guest)) abort();
-    if (what === 'plays' && show.id !== before.id) hideGoodNews();
-  });
   byId('film').onclick = () => (running ? abort() : start());
   byId('filmedClose').onclick = () => {
     abort();
     byId('filmed').hidden = true;
   };
   return {
-    get isRunning() { return running !== null; },
+    /** The news of the current show. */
+    hear(what, { show, before } = {}) {
+      if (what === 'returned' || (what === 'plays' && !borrowing.guest)) abort();
+      if (what === 'plays' && show.id !== before.id) hideGoodNews();
+    },
+    get isRunning() {
+      return running !== null;
+    },
     abort,
     /** The note again, in another language. */
     write,

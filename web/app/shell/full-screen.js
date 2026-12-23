@@ -1,5 +1,5 @@
 /* The tree alone, over the whole screen. */
-import { byId, turnInto } from '../dom.js';
+import { byId, turnInto } from '../ui/dom.js';
 
 const nothing = () => {};
 

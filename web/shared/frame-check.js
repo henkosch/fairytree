@@ -2,7 +2,16 @@
 import { refusal } from './reasons.js';
 
 const isColour = px => Array.isArray(px) && px.length === 3 && px.every(v => Number.isInteger(v) && v >= 0 && v <= 255);
-const shown = v => { try { return String(JSON.stringify(v, (key, x) => (typeof x === 'number' && !Number.isFinite(x) ? String(x) : x))).slice(0, 60); } catch (e) { return typeof v; } };
+const shown = v => {
+  try {
+    return String(JSON.stringify(v, (key, x) => (typeof x === 'number' && !Number.isFinite(x) ? String(x) : x))).slice(
+      0,
+      60,
+    );
+  } catch (e) {
+    return typeof v;
+  }
+};
 
 /** Throws if what colors() returned at second `t` is no picture for a string of `leds` LEDs. */
 export function checkFrame(frame, leds, t) {

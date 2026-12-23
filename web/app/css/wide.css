@@ -1,0 +1,153 @@
+/* On a wide screen the tree stands beside the cards */
+@media (min-width: 860px), (orientation: landscape) and (max-height: 500px) {
+  html {
+    scroll-padding-bottom: 0;
+  }
+  body {
+    display: grid;
+    grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) clamp(280px, 44vw, 760px);
+    height: 100vh;
+    height: 100dvh;
+  }
+  .places {
+    position: static;
+    grid-area: 1/2;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    padding: 0 env(safe-area-inset-right) 0 0;
+    box-shadow: none;
+  }
+  .places button {
+    min-height: 48px;
+    font-size: 11.5px;
+    gap: 1px;
+  }
+  .places [aria-current]::before {
+    top: auto;
+    bottom: 0;
+    border-radius: 3px 3px 0 0;
+  }
+  .side {
+    grid-area: 2/2;
+    padding-bottom: calc(32px + env(safe-area-inset-bottom));
+  }
+  .stage {
+    grid-area: 1/1/3/2;
+    position: relative;
+    height: auto;
+    box-shadow: none;
+    border-right: 1px solid var(--line);
+  }
+  .side {
+    overflow-y: auto;
+    padding-top: 16px;
+  }
+  .labtop {
+    top: -16px;
+  }
+  .layer,
+  .savebox,
+  .wrong,
+  .ownrow .open {
+    scroll-margin-top: 52px;
+  }
+}
+@media (max-width: 350px), (orientation: landscape) and (max-height: 500px) {
+  .ownrow .round {
+    width: 36px;
+  }
+  .ownrow .open {
+    gap: 8px;
+  }
+  .ways.known .choice {
+    font-size: 12px;
+    padding-inline: 2px;
+  }
+}
+/* A phone on its side: the sheet covers the side beside the tree. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .sheet {
+    left: auto;
+    top: 0;
+    width: clamp(280px, 44vw, 760px);
+    max-height: none;
+    border-radius: 20px 0 0 0;
+  }
+  .sheetback {
+    inset: 0 0 0 auto;
+    width: clamp(280px, 44vw, 760px);
+  }
+}
+@media (orientation: landscape) and (max-width: 700px) {
+  .switch button {
+    padding: 0 8px;
+    font-size: 13px;
+  }
+}
+@media (min-width: 860px) and (min-height: 501px) {
+  h1 {
+    font-size: clamp(28px, 3vw, 40px);
+  }
+  .title {
+    left: 20px;
+    top: 16px;
+  }
+  .several h1 {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+  }
+  #trees {
+    margin-top: 8px;
+  }
+  #now {
+    font-size: 18px;
+    margin-top: 4px;
+  }
+  #elsewhere,
+  #another {
+    font-size: 15px;
+  }
+  .corner {
+    top: 12px;
+    right: 14px;
+  }
+  .bar {
+    padding: 6px 12px;
+  }
+  .switch:not([hidden]) ~ .wide span {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+  }
+  .switch:not([hidden]) ~ .wide {
+    padding: 0 14px 0 10px;
+  }
+  .side {
+    padding: 20px 20px 40px;
+  }
+  .places button {
+    grid-auto-flow: column;
+    justify-content: center;
+    align-items: center;
+    gap: 9px;
+    min-height: 56px;
+    font-size: 15px;
+  }
+  .labtop {
+    top: -20px;
+    margin: 0 -20px;
+    padding: 0 20px;
+  }
+  .cards {
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+    gap: 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}

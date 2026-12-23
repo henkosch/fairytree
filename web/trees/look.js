@@ -11,7 +11,7 @@
  * where the LEDs of a tree probably are that nobody has measured.
  */
 
-/** The firs of the picture (web/app/tree3d/fir.js), and 'none': the lights alone. */
+/** The firs of the picture (web/app/tree3d/kinds.js), and 'none': the lights alone. */
 export const KINDS = ['nordmann', 'slim', 'spruce', 'none'];
 /** [least, most, step], also for the trees somebody makes up (ready.js). */
 export const SIZES = { width: [0.2, 1, 0.02], height: [0.5, 1.7, 0.05] };

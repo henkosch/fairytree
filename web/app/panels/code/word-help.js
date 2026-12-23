@@ -1,23 +1,25 @@
 /* What the word at the cursor means: the line under the buttons, the card at the
  * mouse, and what can stand where somebody types. The words are in cards.js.
  */
-import { el } from '../../dom.js';
-import { has, t } from '../../i18n.js';
+import { el } from '../../ui/dom.js';
+import { has, t } from '../../ui/i18n.js';
 import { argumentText, cardFor, helperCard, lineFor, signature } from './cards.js';
 import { ALL, LED, MATH, NAMES } from './lists.js';
-import { progress, remember } from './works.js';
+import { progress, remember } from '../../own/works.js';
+import { argumentNames, callAt, defaultsIn, fieldAt, meaningAt, ownNames } from './meaning.js';
+import { imported } from './source.js';
 
+/** What the code uses already, and the names in it, come before all others. */
 const USED = 50;
-const WRITTEN = 40; // what the code uses already, and the names in it, come before all others
+const WRITTEN = 40;
 
 /** `line` is the element under the buttons. `isLesson()` says whether a step of the tutorial is open: then more
  * words are explained. */
-export function openWordHelp({ line, modules, isLesson }) {
-  const { source, meaning } = modules;
+export function openWordHelp({ line, isLesson }) {
   let saysNext = false; // whether the line says how to get to the next argument
 
   function describe(found, text, top) {
-    const value = found?.kind === 'setting' ? meaning.defaultsIn(text, top)[found.name] : undefined;
+    const value = found?.kind === 'setting' ? defaultsIn(text, top)[found.name] : undefined;
     return { t, has, inLesson: isLesson(), written: found && text.slice(found.from, found.to), value };
   }
   const nothing = () => line.replaceChildren(el('span', {}, t('code.help_here')));
@@ -38,15 +40,15 @@ export function openWordHelp({ line, modules, isLesson }) {
   const members = (names, type, keyOf) =>
     names.map(name => ({ label: name, type, detail: '', ...explained(() => textCard(keyOf(name))) }));
   function settingsOf(text, top) {
-    return Object.entries(meaning.defaultsIn(text, top)).map(([label, detail]) => ({
+    return Object.entries(defaultsIn(text, top)).map(([label, detail]) => ({
       label,
       type: 'property',
       detail,
     }));
   }
   function namesIn(text, top) {
-    const used = new Set(source.imported(text));
-    const own = meaning.ownNames(text, top).filter(name => !NAMES.includes(name));
+    const used = new Set(imported(text));
+    const own = ownNames(text, top).filter(name => !NAMES.includes(name));
     const helpers = NAMES.map(name => ({
       label: name,
       type: 'function',
@@ -72,10 +74,10 @@ export function openWordHelp({ line, modules, isLesson }) {
     nothing,
     /** The cursor is somewhere else; this and the next two are for editor.js. */
     cursor(text, top, pos) {
-      const found = meaning.meaningAt(text, top, pos);
-      const call = meaning.callAt(text, top, pos);
+      const found = meaningAt(text, top, pos);
+      const call = callAt(text, top, pos);
       const word = lineFor(found, describe(found, text, top));
-      const field = meaning.fieldAt(text, top, pos);
+      const field = fieldAt(text, top, pos);
       const known = field && ALL[field.helper].fields.includes(field.name) ? field.name : undefined;
       const next = saysNext && call ? [el('b', {}, t('code.tab_next'))] : [];
       if (!next.length) saysNext = false;
@@ -84,19 +86,20 @@ export function openWordHelp({ line, modules, isLesson }) {
       else nothing();
     },
     card(text, top, pos) {
-      const found = meaning.meaningAt(text, top, pos);
+      const found = meaningAt(text, top, pos);
       const dom = found && cardFor(found, describe(found, text, top));
       return dom && { from: found.from, to: found.to, dom };
     },
-    /** In the braces of `recent` the names it knows, after `settings.` the settings, after `Math.` and `place.` what they have, else our functions and the names
-     * in the text. `object` is what stands before the dot, or null. */
+    /** In the braces of `recent` the names it knows, after `settings.` the settings, after `Math.` and `place.`
+     * what they have, else our functions and the names in the text. `object` is what stands before the dot, or
+     * null. */
     complete({ text, top, pos, object }) {
-      const field = meaning.fieldAt(text, top, pos);
+      const field = fieldAt(text, top, pos);
       if (field?.isName) return fieldsLeft(field);
       if (object === null) return namesIn(text, top);
       if (object === 'Math') return members(MATH, 'function', name => `helpers.math.${name}`);
       if (object === 'place') return members(LED, 'property', name => `helpers.words.${name}`);
-      return object === meaning.argumentNames(text, top).settings ? settingsOf(text, top) : [];
+      return object === argumentNames(text, top).settings ? settingsOf(text, top) : [];
     },
     /** A helper with so many arguments comes into the code. The first time it is said how one goes on to the next. */
     filling(count) {

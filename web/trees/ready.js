@@ -11,7 +11,7 @@ import naturalTree from './natural.js';
 export const MOST_LEDS = 1000;
 
 /** By id. `layout`, or `settings` for naturalTree; `high`: metres from the lowest LED
- * to the highest (1.48 if not said), `base`: metres above the floor; `fir`: tree3d/fir.js. */
+ * to the highest (1.48 if not said), `base`: metres above the floor; `fir`: tree3d/kinds.js. */
 export const READY = {
   living: { layout: livingRoom },
   parker: { layout: mattParker },

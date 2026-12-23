@@ -150,11 +150,21 @@ export default {
   to_tree_text: 'Save it as a file, and copy the file {file} into the folder data/effects of the program that plays your tree. A few seconds later the effect is among the cards. This page cannot send it there: only you can put a program on your computer. It is locked in there as it is here, but no lock is perfect: read code from others before you put it there.',
   to_tree_more: 'More about this',
 
+  // What to use instead of a helper that is gone.
+  instead: {
+    direction: 'fromMiddle(place, direction) says how far a light is from the middle of the tree in a direction.',
+    height: 'Every place knows it: place.height.',
+    beat: 'For music there is pulse(beats, fall), for a single flash decay(age, fade).',
+    places: 'Begin with placesOf(settings).',
+    wire: 'It painted along the wire. In the room you paint with glow(picture, placesOf(settings), point, size, colour, strength).',
+  },
   wrong: {
     loop: 'This loop never ends.',
     no_sandbox: 'This browser cannot run the code. Try another one, or a newer version.',
     no_export_named: 'There is no helper called {name}.',
     renamed: '{name} is called {now} now.',
+    gone: 'There is no {name} any more. {instead}',
+    numbered: 'What a place holds has names now: write {now} instead of {was}.',
     no_such_file: "Only 'magic-fairy-tree' can be imported here.",
     not_imported: '{name} is a helper, but it is missing in the import line.',
     unknown: '{name} is not known. Is it misspelt, or declared somewhere else?',

@@ -1,4 +1,4 @@
-/* The texts of the editor without a page: englishText('code.wrong.loop'), as t() of web/app/i18n.js. */
+/* The texts of the editor without a page: englishText('code.wrong.loop'), as t() of web/app/ui/i18n.js. */
 import code from '../../web/locales/en/code.js';
 import own from '../../web/locales/en/own.js';
 

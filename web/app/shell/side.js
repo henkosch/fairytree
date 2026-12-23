@@ -1,13 +1,13 @@
 /* What stands beside the tree: the cards of the effects, or one panel. It belongs
  * to the lit one of the places, and shows its own page, or one tool of it.
  */
-import { byId } from '../dom.js';
-import { need, t } from '../i18n.js';
-import { scroller } from '../layout.js';
-import * as panels from '../panels.js';
+import { byId } from '../ui/dom.js';
+import { need, t } from '../ui/i18n.js';
+import { scroller } from '../ui/layout.js';
+import * as panels from '../panels/index.js';
 import { INSIDE } from './trail.js';
 
-const CARDS = 'effects';         // the place that is no panel, but in index.html
+const CARDS = 'effects'; // the place that is no panel, but in index.html
 /** What is open: a tool, or else the place itself. */
 const pageOf = ({ place, open }) => (open && open !== INSIDE ? open : place);
 /** Loads a panel; there is nothing to load for the cards. */
@@ -16,9 +16,9 @@ const load = id => (id === CARDS ? null : panels.load(id, need));
 /** `cards()` are the cards. `openPanel(module, box, how)` opens a panel; it returns what closes it. `leaving()` is
  * called when what is there is about to go, and `arriving(module)` when it has gone; `module` is null for the cards. */
 export function openSide({ realTree, cards, openPanel, leaving, arriving }) {
-  let tool = null;                 // the panel that is open: { id, module, close }; null for the cards
-  let headed = { title: '', above: '' };      // the line on top of it: its name, and what is above it
-  const scrolled = {};             // how far each page was scrolled
+  let tool = null; // the panel that is open: { id, module, close }; null for the cards
+  let headed = { title: '', above: '' }; // the line on top of it: its name, and what is above it
+  const scrolled = {}; // how far each page was scrolled
 
   /** The line at the top is the same everywhere: where the link leads, then where one is. */
   function heading(above = headed.above, title = headed.title) {
@@ -49,19 +49,23 @@ export function openSide({ realTree, cards, openPanel, leaving, arriving }) {
 
   return {
     /** The panel that is open: { id, module }, or null for the cards. */
-    get tool() { return tool; },
+    get tool() {
+      return tool;
+    },
     heading,
     close,
     /** Whether the connection can do what is asked for: { place } and { open } as far as it can. */
     allowed({ place, open }) {
-      const { can } = realTree.connection, hasOne = (list, id) => list.some(one => one.id === id);
+      const { can } = realTree.connection;
+      const hasOne = (list, id) => list.some(one => one.id === id);
       if (!hasOne(panels.places(can), place)) return { place: CARDS, open: null };
       const id = pageOf({ place, open });
       return { place, open: id === place || hasOne(panels.tools(can), id) ? open : null };
     },
     /** Puts the page of `now` there, in place of that of `before` (trail.js). */
     async show(now, before, { wish, again = false }) {
-      const id = pageOf(now), was = pageOf(before);
+      const id = pageOf(now);
+      const was = pageOf(before);
       const [root, module] = await Promise.all([load(now.place), load(id)]);
       scrolled[was] = scroller().scrollTop;
       leaving();
@@ -74,7 +78,7 @@ export function openSide({ realTree, cards, openPanel, leaving, arriving }) {
         if (!now.sheet) byId('toolTitle').focus({ preventScroll: true });
       } else if (was !== id) focusPlaces();
       document.body.classList.toggle('writing', !!module?.wide);
-      scroller().scrollTop = again || !module ? scrolled[id] ?? 0 : 0;
+      scroller().scrollTop = again || !module ? (scrolled[id] ?? 0) : 0;
     },
     /** Whether every layer has its own colours and its own speed there, so there is nothing more to tune. */
     showsLayers: () => tool?.id === 'lab' && !!byId('toolBox').querySelector('.layers'),

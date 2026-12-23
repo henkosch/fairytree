@@ -83,7 +83,7 @@ const sheetHeight = rows * (HEIGHT + GAP);
 const sheet = new Float32Array(sheetWidth * sheetHeight * 3);
 
 // -------------------------------------------------------------- the tree
-// From the same side as the page's drawings (web/app/drawn.js).
+// From the same side as the page's drawings (web/app/tree3d/drawn.js).
 const toTheRight = ({ x, y }) => 0.676 * y - 0.737 * x;
 const towardsUs = ({ x, y }) => 0.676 * x + 0.737 * y;
 const leds = strings();

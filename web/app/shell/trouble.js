@@ -1,15 +1,29 @@
 /* What is wrong just now, in one line on the picture: what somebody tried and
  * could not be done, or else what the connection tells. */
-import { byId } from '../dom.js';
-import { t } from '../i18n.js';
-import { titleOf, treeName } from '../names.js';
+import { byId } from '../ui/dom.js';
+import { t } from '../ui/i18n.js';
+import { titleOf, treeName } from '../ui/names.js';
 
-const SAID_MS = 10000;           // so long it stays what went wrong: the next try may do better
+const SAID_MS = 10000; // so long it stays what went wrong: the next try may do better
 
-/** The strings that do not answer, each by its name or its number. */
-function lostStrings(strings = []) {
-  const names = strings.map(({ ok, name }, i) => (ok === false ? name || t('ui.string_n', { n: i + 1 }) : null));
-  return names.filter(Boolean);
+/** Why a string is dark (`detail` in docs/contracts/http.md), and the key of what is said about it. */
+const DARK = {
+  'port taken': 'ui.strings_taken',
+  'another string': 'ui.strings_other',
+  settings: 'ui.strings_wrong',
+  'no player': 'ui.no_player',
+};
+/** What is wrong with the strings, each by its name or its number; '' if nothing is. Of several troubles it is the
+ * one of the first string: the others are said when that is put right. */
+function stringsText(strings = []) {
+  const keys = strings.map(({ ok, detail }) => {
+    if (detail === 'no player') return DARK[detail]; // its lights answer
+    return ok === false ? (DARK[detail] ?? 'ui.strings_gone') : null;
+  });
+  const key = keys.find(Boolean);
+  if (!key) return '';
+  const names = strings.map(({ name }, i) => name || t('ui.string_n', { n: i + 1 }));
+  return t(key, { names: names.filter((_, i) => keys[i] === key).join(', ') });
 }
 /** The trees that the server cannot use. */
 const failedTrees = (trees = []) => trees.filter(one => one.failed).map(({ id }) => treeName(trees, id));
@@ -19,8 +33,8 @@ export function troubleText(state) {
   if (!state) return '';
   if (!state.answers) return t('ui.server_gone');
   if (state.stopped) return t('ui.stopped', { title: titleOf(state.stopped) });
-  const lost = lostStrings(state.strings);
-  if (lost.length) return t('ui.strings_gone', { names: lost.join(', ') });
+  const dark = stringsText(state.strings);
+  if (dark) return dark;
   const failed = failedTrees(state.trees);
   if (failed.length) return t('ui.tree_failed', { names: failed.join(', ') });
   return '';
@@ -28,7 +42,8 @@ export function troubleText(state) {
 
 /** `redraw()` draws the page anew. */
 export function openTrouble({ realTree, redraw }) {
-  let said = '', timer = 0;        // the key of what went wrong
+  let said = ''; // the key of what went wrong
+  let timer = 0;
   /** Says what went wrong, by the key of its text, for a while; '' takes it back. */
   function say(key) {
     clearTimeout(timer);

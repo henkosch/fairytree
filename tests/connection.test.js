@@ -12,7 +12,7 @@ globalThis.document = {
     this.look = then;
   },
 };
-const { connect } = await import('../web/app/connection.js');
+const { connect } = await import('../web/app/data/connection.js');
 const { find, shows } = await import('../web/shared/catalogue.js');
 
 const METHODS = [

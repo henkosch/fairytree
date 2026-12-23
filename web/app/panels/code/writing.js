@@ -10,25 +10,25 @@
  * It tells what happens to it: 'named' when it has another name, and 'kept' with
  * what keepWork() says: true, 'beside' or false.
  */
-import { announcer } from '../../announcer.js';
-import { touch } from '../../drafts.js';
-import { current as language } from '../../i18n.js';
-import { keepWork, newKey } from './works.js';
+import { announcer } from '../../data/announcer.js';
+import { touch } from '../../own/drafts.js';
+import { current as language } from '../../ui/i18n.js';
+import { keepWork, newKey } from '../../own/works.js';
+import { titleIn } from './source.js';
 
 const KEEPING_MS = 400;
 
-/** `source` is the module that reads a program's text (source.js), which is loaded with the editor. */
-export function openWriting(source) {
+export function openWriting() {
   let work = null;
   let waiting = 0;
-  const news = announcer();
+  const listeners = announcer();
 
   function keep() {
     clearTimeout(waiting);
     waiting = 0;
     const kept = keepWork(work);
     if (!work.lesson) touch(work.key);
-    news.tell('kept', kept);
+    listeners.tell('kept', kept);
   }
   function keepSoon() {
     clearTimeout(waiting);
@@ -42,13 +42,13 @@ export function openWriting(source) {
   function open(next) {
     keepNow();
     work = next;
-    work.name = source.titleIn(work.text, language()) ?? work.name;
+    work.name = titleIn(work.text, language()) ?? work.name;
   }
   return {
     get now() {
       return work;
     },
-    listen: news.listen,
+    listen: listeners.listen,
     open,
     /** A new one. What is not said to be `trusted` waits until its reader starts it. */
     begin: next => open({ key: newKey(), trusted: false, ...next }),
@@ -57,10 +57,10 @@ export function openWriting(source) {
     /** The person changed the text. */
     type(text) {
       work.text = text;
-      const title = source.titleIn(text, language());
+      const title = titleIn(text, language());
       if (title && title !== work.name) {
         work.name = title;
-        news.tell('named');
+        listeners.tell('named');
       }
       keepSoon();
     },
@@ -73,7 +73,7 @@ export function openWriting(source) {
     rename(name) {
       work.name = name;
       keepSoon();
-      news.tell('named');
+      listeners.tell('named');
     },
     /** Its reader has started it: from now on it may run by itself. */
     trust() {

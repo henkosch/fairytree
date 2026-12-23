@@ -4,14 +4,17 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import livingRoom from '../web/trees/living_room.js';
 import { useTree } from '../web/effects/draw.js';
+import { element, fakePage } from './help/fake-page.js';
 import { settled } from './help/wait.js';
 
 globalThis.localStorage = { getItem: () => null, setItem() {} };
 const { FIRST, find, setOwn, shows } = await import('../web/shared/catalogue.js');
-const { announcer } = await import('../web/app/announcer.js');
+const { announcer } = await import('../web/app/data/announcer.js');
 const { openBorrowing } = await import('../web/app/shell/borrowing.js');
 const { openCurrentShow } = await import('../web/app/shell/current-show.js');
-const { memory } = await import('../web/app/storage.js');
+const { memory } = await import('../web/app/data/storage.js');
+const i18n = await import('../web/app/ui/i18n.js');
+const tuning = await import('../web/app/panels/tune/tune.js');
 useTree(livingRoom);
 
 /** A page with a tree: `played` is what the 3D tree was told, `sent` what went to the real one. */
@@ -36,7 +39,7 @@ function openPage({ flashing = true, isReal = true } = {}) {
       return page.state;
     },
   };
-  const news = announcer();
+  const news = (page.news = announcer());
   const picture = { isOwn: () => page.isOwn };
   news.listen((what, { show, why } = {}) => page.heard.push([what, show?.id, why]));
   page.borrowing = openBorrowing({ news, current: () => page.current });
@@ -61,16 +64,16 @@ function openPage({ flashing = true, isReal = true } = {}) {
 test('what is chosen plays on the screen and on the real tree', async () => {
   const page = openPage();
   assert.equal(await page.current.choose('candles'), true);
-  assert.equal(page.current.now.id, 'candles');
+  assert.equal(page.current.show.id, 'candles');
   assert.equal(page.played.at(-1)[0], 'candles');
   assert.deepEqual(page.sent, [['candles', {}]]);
   page.current.change({ count: 9 });
   assert.deepEqual(page.sent.at(-1), ['candles', { count: 9 }]);
   await page.current.choose('aurora_3d');
   await page.current.choose('candles');
-  assert.deepEqual(page.current.now.params, { count: 9 }, 'the changes last made to it come along');
+  assert.deepEqual(page.current.show.params, { count: 9 }, 'the changes last made to it come along');
   assert.equal(await page.current.play('nothing_like_it', {}), false);
-  assert.equal(page.current.now.id, 'candles');
+  assert.equal(page.current.show.id, 'candles');
 });
 
 test('only here: the real tree is left alone, and not followed', async () => {
@@ -81,17 +84,17 @@ test('only here: the real tree is left alone, and not followed', async () => {
   await page.current.choose('aurora_3d');
   page.follow({ show: { id: 'velvet' } });
   assert.equal(page.sent.length, 1);
-  assert.equal(page.current.now.id, 'aurora_3d');
+  assert.equal(page.current.show.id, 'aurora_3d');
   page.current.together(true);
   page.follow({ show: { id: 'velvet' } });
-  assert.equal(page.current.now.id, 'velvet');
+  assert.equal(page.current.show.id, 'velvet');
   assert.deepEqual(page.heard.at(-1), ['plays', 'velvet', 'followed']);
 });
 
 test('a link plays on the screen only, and keeps the name it came with', async () => {
   const page = openPage();
   await page.current.playLinked('aurora_3d', { fold_s: 4.2 }, { name: 'Ice', blend: 0 });
-  assert.equal(page.current.now.name, 'Ice');
+  assert.equal(page.current.show.name, 'Ice');
   assert.equal(page.current.isInStep(), false);
   assert.equal(page.sent.length, 0);
   assert.equal(memory.get('onlyHere'), false, 'the next visit is not about that link');
@@ -100,15 +103,15 @@ test('a link plays on the screen only, and keeps the name it came with', async (
 test('the screen does not follow while it stands still, and a visit begins with something to see', () => {
   const page = openPage();
   page.current.follow(page.state, null);
-  assert.equal(page.current.now.id, FIRST);
+  assert.equal(page.current.show.id, FIRST);
   page.isStill = true;
   page.follow({ show: { id: 'velvet' } });
-  assert.equal(page.current.now.id, FIRST);
+  assert.equal(page.current.show.id, FIRST);
   page.isStill = false;
   page.follow({ show: { id: 'velvet' } });
-  assert.equal(page.current.now.id, 'velvet');
+  assert.equal(page.current.show.id, 'velvet');
   page.follow({ show: { id: null } });
-  assert.equal(page.current.now.id, null);
+  assert.equal(page.current.show.id, null);
 });
 
 test('when nothing may flash, a flashing one is refused, by the page and by the real tree', async () => {
@@ -116,7 +119,7 @@ test('when nothing may flash, a flashing one is refused, by the page and by the 
   const page = openPage({ flashing: false });
   await page.current.choose('candles');
   assert.equal(await page.current.choose(flashing), false);
-  assert.equal(page.current.now.id, 'candles');
+  assert.equal(page.current.show.id, 'candles');
   assert.equal(page.said.at(-1), 'ui.no_flashing');
   // The real tree says no as well, and that is told like that.
   page.refuses = 'flashing';
@@ -127,6 +130,35 @@ test('when nothing may flash, a flashing one is refused, by the page and by the 
   assert.equal(page.said.at(-1), 'ui.tree_refused');
 });
 
+test('a change that flashes is taken back, and whoever holds the slider keeps it', async () => {
+  fakePage();
+  await i18n.need('tuning');
+  const page = openPage({ flashing: false });
+  await page.current.choose('fireflies_3d');
+  // The panel with the colours and the tempo, as it hears of the current show on the page (shell/page.js).
+  const watchers = announcer();
+  page.news.listen((what, { show, why } = {}) => {
+    if (what === 'plays' || what === 'saved') watchers.tell(show, why);
+  });
+  const show = { now: () => page.current.show, change: page.current.change, watch: watchers.listen };
+  const box = element('div');
+  tuning.open(box, { connection: { can: {} }, page: { show }, t: i18n.t });
+  const tempo = () => box.querySelectorAll('input').find(input => input.type === 'range');
+
+  const held = tempo();
+  held.focus();
+  held.value = '2';
+  held.oninput();
+  assert.ok(Object.keys(page.current.show.params).length, 'the panel shows it at once');
+  const sentBefore = page.sent.length;
+  while (page.heard.at(-1)[2] !== 'flashing') await settled();
+  assert.deepEqual([page.current.show.params, page.said.at(-1)], [{}, 'ui.no_flashing']);
+  assert.equal(page.sent.length, sentBefore, 'the real tree has heard nothing of it');
+  assert.equal(Number(tempo().value), 1);
+  assert.notEqual(tempo(), held, 'the controls were made anew');
+  assert.equal(document.activeElement, tempo());
+});
+
 test('of two that are chosen one after the other the later one counts', async () => {
   const page = openPage({ flashing: false });
   setOwn({ profiles: [{ id: 'p-1', name: 'Not measured', effect: 'velvet', params: { turns: 3 } }] });
@@ -134,7 +166,7 @@ test('of two that are chosen one after the other the later one counts', async ()
   const second = page.current.choose('candles');
   assert.equal(await first, false);
   assert.equal(await second, true);
-  assert.equal(page.current.now.id, 'candles');
+  assert.equal(page.current.show.id, 'candles');
   setOwn({});
 });
 
@@ -145,8 +177,8 @@ test('a profile that is removed goes on as its effect, with the same settings', 
   setOwn({});
   assert.equal(find('p-1'), null);
   page.follow({ show: { id: 'velvet', params: { turns: 3 } } });
-  assert.equal(page.current.now.id, 'velvet');
-  assert.deepEqual(page.current.now.params, { turns: 3 });
+  assert.equal(page.current.show.id, 'velvet');
+  assert.deepEqual(page.current.show.params, { turns: 3 });
 });
 
 test('a tool that borrows the screen covers what is chosen elsewhere, and gives it back', async () => {
@@ -158,7 +190,7 @@ test('a tool that borrows the screen covers what is chosen elsewhere, and gives 
   const before = page.played.length;
   page.follow({ show: { id: 'velvet' } });
   // The map stays on the screen.
-  assert.equal(page.current.now.id, 'velvet');
+  assert.equal(page.current.show.id, 'velvet');
   assert.equal(page.played.length, before);
   page.borrowing.borrow(null);
   assert.equal(page.played.at(-1)[0], 'velvet');

@@ -1,14 +1,15 @@
 /* What is written goes out of the page: as a file, or as an address. */
-import { saveFile } from '../../files.js';
-import { packCode } from './links.js';
-import { fileName } from './works.js';
+import { saveFile } from '../../ui/files.js';
+import { t } from '../../ui/i18n.js';
+import { packCode } from '../../own/code-links.js';
+import { fileName } from '../../own/works.js';
 
 export function openOutside({ writing, said, page }) {
   /** Its address, or null if it is too long for one. */
   async function link() {
     const word = await packCode(writing.now.text).catch(() => null);
     if (word) return page.linkWith(`code=${word}`);
-    said.tell('code.link_long');
+    said.say(t('code.link_long'));
     return null;
   }
   return {

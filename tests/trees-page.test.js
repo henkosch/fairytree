@@ -8,8 +8,8 @@ import { eventually, pause, settled } from './help/wait.js';
 globalThis.localStorage = { getItem: () => null, setItem() {} };
 globalThis.document = { hidden: false, addEventListener() {} };
 globalThis.location = new URL('http://localhost:1234/');
-const { connect, lookAt } = await import('../web/app/connection.js');
-const { openWay } = await import('../web/app/way.js');
+const { connect, lookAt } = await import('../web/app/data/connection.js');
+const { openGoingOver } = await import('../web/app/data/going-over.js');
 const { layoutInUse, strings, useLayout } = await import('../player/effects.js');
 const { openRun } = await import('../player/run.js');
 const { runFlashes } = await import('../web/shared/flashing.js');
@@ -123,17 +123,17 @@ test('what is tapped on the way to another tree is for that one', async () => {
   Object.assign(server.shows, { 1: 'candles', 2: 'aurora' });
   const ending = new AbortController();
   const first = await connect({ signal: ending.signal });
-  const way = openWay(first, ending);
+  const goingOver = openGoingOver(first, ending);
   const heard = [];
   first.watch(s => heard.push(s));
   await settled();
   server.asked.length = 0;
   server.slow = true;
-  const arriving = way.go({ tree: '2', all: false });
+  const arriving = goingOver.go({ tree: '2', all: false });
   // The chooser names it at once.
-  assert.equal(way.going.tree, '2');
-  assert.equal(way.going.all, false);
-  const tapped = way.there().then(to => {
+  assert.equal(goingOver.going.tree, '2');
+  assert.equal(goingOver.going.all, false);
+  const tapped = goingOver.there().then(to => {
     to.show('sea');
     return to.lights({ brightness: 40 });
   });
@@ -146,16 +146,16 @@ test('what is tapped on the way to another tree is for that one', async () => {
   await tapped;
   await eventually('the choice arrives', () => server.shows[2] === 'sea');
   assert.equal(server.shows[1], 'candles');
-  assert.equal(way.going, null);
-  assert.equal(await way.there(), connection);
+  assert.equal(goingOver.going, null);
+  assert.equal(await goingOver.there(), connection);
   assert.ok(server.asked.includes('lights?tree=2 {"brightness":40}'));
 
   // Two trees one after the other: each gets what was tapped while it was named.
   server.asked.length = 0;
-  const one = way.go({ tree: null, all: false });
-  const forOne = way.there().then(to => to.show('snow'));
-  const all = way.go({ tree: '2', all: true });
-  const forAll = way.there().then(to => to.lights({ on: true }));
+  const one = goingOver.go({ tree: null, all: false });
+  const forOne = goingOver.there().then(to => to.show('snow'));
+  const all = goingOver.go({ tree: '2', all: true });
+  const forAll = goingOver.there().then(to => to.lights({ on: true }));
   assert.equal(await one, null);
   await all;
   await Promise.all([forOne, forAll]);
@@ -165,12 +165,12 @@ test('what is tapped on the way to another tree is for that one', async () => {
   // It cannot be reached: the page stays, and nothing went to the wrong tree.
   server.gone.push('2');
   server.asked.length = 0;
-  const { connection: still } = { connection: await way.there() };
-  const failing = way.go({ tree: '2', all: false });
-  const lost = way.there().then(to => to.show('disco'));
+  const { connection: still } = { connection: await goingOver.there() };
+  const failing = goingOver.go({ tree: '2', all: false });
+  const lost = goingOver.there().then(to => to.show('disco'));
   await assert.rejects(failing);
   await assert.rejects(lost);
-  assert.equal(await way.there(), still);
+  assert.equal(await goingOver.there(), still);
   assert.ok(!server.asked.some(a => a.startsWith('show')));
   clearInterval(letGo);
   server.slow = false;

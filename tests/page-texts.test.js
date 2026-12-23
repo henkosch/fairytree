@@ -5,12 +5,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 import { EFFECTS } from '../web/effects/index.js';
-import { LANGUAGES, has } from '../web/app/i18n.js';
-import * as i18n from '../web/app/i18n.js';
-import { named } from '../web/app/setting-controls.js';
+import { LANGUAGES, has } from '../web/app/ui/i18n.js';
+import * as i18n from '../web/app/ui/i18n.js';
+import { named } from '../web/app/ui/setting-controls.js';
 import { ALL, EXAMPLES, HELPERS, LESSONS, MATH, NAMES, WORDS, needOf } from '../web/app/panels/code/lists.js';
 import { PHRASES, keyOf } from '../web/app/panels/code/phrases.js';
-import { KNOWN } from '../web/app/panels/code/problems.js';
+import { GONE, KNOWN } from '../web/app/panels/code/problems.js';
 import { TABS } from '../web/app/panels/code/tabs.js';
 import { colours, numbers } from '../web/shared/settings.js';
 
@@ -32,9 +32,7 @@ const keys = (o, at) =>
 // Effects' own names, and a tool's unit, are put together from pieces; they are checked below.
 // The lab's are checked in lab.test.js.
 const COMPOSED =
-  /^(tuning\.(unit|colours|settings)|lab\.(blocks|settings|options|blends|problems|palettes)|own|code\.(tabs|lessons|examples|groups|helps|needs|checks|wrong|editor)|helpers)\./;
-// For what the server says already and the page does not look at yet: `no player` as the detail of a string.
-const WAITING = ['ui.no_player'];
+  /^(tuning\.(unit|colours|settings)|lab\.(blocks|settings|options|blends|problems|palettes)|own|code\.(tabs|lessons|examples|groups|helps|needs|checks|wrong|instead|editor)|helpers)\./;
 const panels = fs
   .readdirSync(path.join(WEB, 'locales', 'en'))
   .map(f => f.slice(0, -3))
@@ -44,7 +42,7 @@ const used = new Set(sources.flatMap(s => [...s.matchAll(literal)].map(m => m[2]
 
 test('the languages offered are the ones there are', () => {
   const folders = fs.readdirSync(path.join(WEB, 'locales')).sort();
-  assert.deepEqual(Object.keys(LANGUAGES).sort(), folders, 'each needs its line in LANGUAGES, web/app/i18n.js');
+  assert.deepEqual(Object.keys(LANGUAGES).sort(), folders, 'each needs its line in LANGUAGES, web/app/ui/i18n.js');
 });
 
 test('no text is missing and none is left over', async () => {
@@ -56,7 +54,7 @@ test('no text is missing and none is left over', async () => {
     'used, but not in locales/en',
   );
   assert.deepEqual(
-    [...there].filter(key => !COMPOSED.test(key) && !used.has(key) && !WAITING.includes(key)),
+    [...there].filter(key => !COMPOSED.test(key) && !used.has(key)),
     [],
     'in locales/en, but not used',
   );
@@ -116,6 +114,7 @@ test('the effect editor has its texts, and none is left over', async () => {
     ...[...source('code/problems.js').matchAll(/code\.wrong\.(\w+)'/g)].map(m => m[1]),
   ];
   assert.deepEqual(names(code.wrong), said(wrong));
+  assert.deepEqual(names(code.instead), said(Object.values(GONE)));
   assert.deepEqual(names(code.editor), said(PHRASES.map(keyOf)));
 });
 

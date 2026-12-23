@@ -1,179 +1,238 @@
-/* The text field for code: CodeMirror, dressed like the page. It lives in a
- * shadow root, where it may bring its own styles without our policy having to
- * allow styles in general. */
-import * as cm from '../../../vendor/codemirror/codemirror.js';
-import { ALL, NAMES } from './lists.js';
-import { argumentNames, coloursIn } from './meaning.js';
-import { importing } from './source.js';
+/* The effect editor once everything is loaded: the text, what runs it, the
+ * tutorial and the pages beside it get to know each other here.
+ */
+import { current as language, t } from '../../ui/i18n.js';
+import { fromServer } from '../../sandbox/library.js';
+import { guestFor } from './guest.js';
+import { openOutside } from './outside.js';
+import { phrasesIn } from './phrases.js';
+import { openRunner } from './runner.js';
+import { checkPage } from './tabs/check.js';
+import { examplesPage } from './tabs/examples.js';
+import { filesPage } from './tabs/files.js';
+import { helpersPage } from './tabs/helpers.js';
+import { lessonsPage } from './tabs/lessons.js';
+import { settingsPage } from './tabs/settings.js';
+import { openTuner } from './tuner.js';
+import { openTutorial } from './tutorial.js';
+import { openWays } from './ways.js';
+import { openWordHelp } from './word-help.js';
+import { endedBadly, isHomeless } from '../../own/works.js';
+import { openWriting } from './writing.js';
+import { translated } from './comments.js';
+import { importing, importsEnd, titleInto } from './source.js';
 
-const { tags } = cm;
-const COLOURS = cm.HighlightStyle.define([
-  { tag: tags.comment, color: '#8fa595', fontStyle: 'italic' },
-  { tag: [tags.keyword, tags.operatorKeyword, tags.modifier], color: '#ff9d8a' },
-  { tag: [tags.string, tags.special(tags.string)], color: '#a8d99a' },
-  { tag: [tags.number, tags.bool, tags.null], color: '#f3c68a' },
-  { tag: [tags.function(tags.variableName), tags.function(tags.propertyName)], color: '#9fd0ff' },
-  { tag: tags.propertyName, color: '#d9d2ff' },
-  { tag: tags.invalid, color: '#ffb4a8' },
-]);
-const LOOK = cm.EditorView.theme({
-  '&': { color: '#efe9dc', backgroundColor: '#0a100d', fontSize: '14px', borderRadius: '12px', height: '100%' },
-  '&.cm-focused': { outline: '2px solid #f3c68a' },
-  '.cm-scroller': { fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace', lineHeight: '1.55', borderRadius: '12px' },
-  '.cm-content': { caretColor: '#f3c68a', padding: '10px 0' },
-  '.cm-cursor': { borderLeftColor: '#f3c68a', borderLeftWidth: '2px' },
-  '&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground, .cm-content ::selection': { backgroundColor: '#35503f' },
-  '.cm-activeLine': { backgroundColor: '#ffffff0a' },
-  '.cm-gutters': { backgroundColor: '#0a100d', color: '#7d8f83', border: 'none', borderRadius: '12px 0 0 12px' },
-  '.cm-activeLineGutter': { backgroundColor: '#ffffff0a', color: '#efe9dc' },
-  '.cm-matchingBracket, &.cm-focused .cm-matchingBracket': { backgroundColor: '#f3c68a33', outline: '1px solid #f3c68a88' },
-  '.cm-selectionMatch': { backgroundColor: '#f3c68a26' },
-  '.cm-searchMatch': { backgroundColor: '#f3c68a55' },
-  '.cm-searchMatch-selected': { backgroundColor: '#f3c68aaa', color: '#1b1206' },
-  '.cm-panels': { backgroundColor: '#14201a', color: '#efe9dc', borderColor: '#24342b' },
-  '.cm-panel.cm-search': { padding: '8px 34px 8px 8px', fontFamily: 'inherit' },
-  '.cm-textfield': { backgroundColor: '#0d1511', border: '1px solid #6b7f72', borderRadius: '8px', padding: '7px 9px', color: 'inherit', fontSize: '16px' },
-  '.cm-button': { backgroundImage: 'none', backgroundColor: '#1b2a22', border: '1px solid #24342b', borderRadius: '16px', padding: '7px 12px', color: 'inherit', fontSize: '14px' },
-  '.cm-panel.cm-search [name=close]': { color: 'inherit', fontSize: '22px', padding: '4px 10px' },
-  '.cm-tooltip': { backgroundColor: '#14201a', border: '1px solid #6b7f72', borderRadius: '8px', maxWidth: 'min(440px, 80vw)' },
-  '.cm-tooltip-autocomplete > ul > li': { padding: '5px 8px' },
-  '.cm-tooltip.cm-tooltip-autocomplete > ul > li[aria-selected]': { backgroundColor: '#35503f', color: '#fff' },
-  '.cm-completionInfo': { padding: '7px 10px', fontFamily: 'Inter, system-ui, sans-serif' },
-  '.cm-fresh': { backgroundColor: '#f3c68a1f', boxShadow: 'inset 3px 0 #f3c68a' },
-  '.cm-colour': { appearance: 'none', width: '1.05em', height: '1.05em', padding: 0, margin: '0 4px 0 1px', border: '1px solid #ffffff60', borderRadius: '4px', background: 'none', cursor: 'pointer', verticalAlign: '-0.16em' },
-  '.cm-colour::-webkit-color-swatch-wrapper': { padding: 0 },
-  '.cm-colour::-webkit-color-swatch': { border: 0, borderRadius: '3px' },
-  '.cm-snippetField': { backgroundColor: '#f3c68a2e' },
-  '.card-help': { padding: '8px 11px', fontFamily: 'Inter, system-ui, sans-serif', fontSize: '14px', lineHeight: '1.45' },
-  '.card-help code, .card-help pre': { fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace', fontSize: '13px', color: '#f3c68a', whiteSpace: 'pre-wrap' },
-  '.card-help p': { margin: '4px 0 0' },
-  '.card-help pre': { margin: '8px 0 0', padding: '7px 9px', borderRadius: '7px', backgroundColor: '#0a100d', color: '#efe9dc' },
-  '.card-help dl': { margin: '5px 0 0', display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '1px 10px' },
-  '.card-help dt': { color: '#9fd0ff', fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace', fontSize: '13px' },
-  '.card-help dd': { margin: 0, color: '#c9d2c9' },
-  '.card-help .note': { color: '#a6b2a7' },
-  '.cm-diagnostic': { padding: '6px 10px', fontFamily: 'Inter, system-ui, sans-serif' },
-  '.cm-diagnostic-error': { borderLeft: '4px solid #ffb4a8' },
-}, { dark: true });
+/** `frame` has the parts that are there already (code.js, openFrame). `loaded` is what had to be fetched: the
+ * function createTextField, `sentences` for the comments, and the `layout` of the tree in the picture. `before` is a
+ * state of the text field to go on with, or undefined. */
+export function openEditor({ view, page }, frame, { createTextField, sentences, layout }, before) {
+  const { bar, said, tabs, treeSwitch } = frame;
+  let trouble = null; // what is marked in the text (problems.js)
 
-/** Whom the editor talks to. Its state outlives it (see close), and the next one goes on with it. */
-let hooks = {};
-const quiet = cm.Annotation.define();
+  const writing = openWriting();
+  const outside = openOutside({ writing, said, page });
+  const guest = guestFor({ writing, runner: () => runner, link: outside.link, tune: showSettings });
+  const runner = openRunner({ view, page, writing, treeSwitch, guest, changed: runnerChanged, showTrouble });
+  const tuner = openTuner({ writing, runner, rewrite });
+  const readFile = async name => translated(await fromServer(name), sentences);
+  const isOpen = () => runner.tree !== null;
+  const tutorial = openTutorial({
+    writing,
+    runner,
+    said,
+    readFile,
+    editor: { begin, resume, replaceAll, isOpen },
+    redraw: () => tabs.redraw('lessons'),
+  });
+  const ways = openWays({ said, readFile, begin, ownFiles: () => page.state().effects });
+  const wordHelp = openWordHelp({ line: frame.help, isLesson: () => !!writing.now?.lesson });
+  const checking = checkPage({ runner, redraw: () => tabs.redraw('check'), seen: () => tutorial.saw('check') });
+  const { cursor, card, complete, filling } = wordHelp;
+  const { covered } = frame;
+  const field = createTextField(frame.host, {
+    text: '',
+    was: before,
+    label: t('code.field'),
+    phrases: phrasesIn(t),
+    colourLabel: t('code.colour'),
+    changed: typed,
+    cursor,
+    card,
+    complete,
+    filling,
+    covered,
+  });
+  runner.moveTo(layout);
+  tabs.fill({
+    lessons: lessonsPage({ writing, tutorial }),
+    examples: examplesPage({ ways, seen: () => tutorial.saw('example') }),
+    helpers: helpersPage({ insert }),
+    settings: settingsPage({ runner, tune: tuner.tune, redraw: () => tabs.redraw('settings') }),
+    check: checking,
+    files: filesPage({ writing, save: outside.save, open: ways.openFile, share: outside.share }),
+  });
 
-// ------------------------------------------------------------- the marked lines
-const setFresh = cm.StateEffect.define();
-const fresh = cm.StateField.define({
-  create: () => cm.Decoration.none,
-  update(marks, tr) {
-    for (const e of tr.effects) if (e.is(setFresh)) return cm.Decoration.set(e.value.filter(line => line <= tr.state.doc.lines).map(line => cm.Decoration.line({ class: 'cm-fresh' }).range(tr.state.doc.line(line).from)));
-    return marks.map(tr.changes);
-  },
-  provide: field => cm.EditorView.decorations.from(field),
-});
-
-// ------------------------------------------------------------ colours in the code
-const hex = colour => '#' + colour.map(v => v.toString(16).padStart(2, '0')).join('');
-/** A small square before [r, g, b]: it shows the colour, and a tap chooses another one. */
-class Swatch extends cm.WidgetType {
-  constructor(colour) { super(); this.hex = hex(colour); }
-  eq(other) { return other.hex === this.hex; }
-  toDOM(view) {
-    const input = Object.assign(document.createElement('input'), { type: 'color', className: 'cm-colour', value: this.hex, tabIndex: -1 });
-    input.setAttribute('aria-label', hooks.colourLabel);
-    input.oninput = () => {
-      const at = view.posAtDOM(input), one = coloursIn(view.state.doc.toString(), cm.syntaxTree(view.state).topNode).find(c => c.from === at);
-      if (one) view.dispatch({ changes: { from: one.from, to: one.to, insert: `[${[1, 3, 5].map(i => parseInt(input.value.slice(i, i + 2), 16)).join(', ')}]` }, userEvent: 'input' });
-    };
-    return input;
+  // --------------------------------------------------------------- what is said
+  function drawBar() {
+    bar.draw({ can: field.can(), isLive: !!runner.live });
+    said.draw({ trouble, hasBadEnd: runner.hasBadEnd, isStranger: !writing.now.trusted });
   }
-  // The same square goes on while its chooser is open.
-  updateDOM(input) { input.value = this.hex; return true; }
-  ignoreEvent() { return true; }
-}
-const swatches = cm.ViewPlugin.fromClass(class {
-  constructor(view) { this.decorations = this.find(view); }
-  update(u) { if (u.docChanged || u.viewportChanged || cm.syntaxTree(u.state) !== cm.syntaxTree(u.startState)) this.decorations = this.find(u.view); }
-  find({ state, viewport: { from, to } }) { return cm.Decoration.set(coloursIn(state.doc.toString(), cm.syntaxTree(state).topNode, from, to).map(c => cm.Decoration.widget({ widget: new Swatch(c.colour), side: -1 }).range(c.from)), true); }
-}, { decorations: plugin => plugin.decorations });
+  /** Marks what is wrong in the text, if that is known, and says it. */
+  function showTrouble(found, text) {
+    trouble = found;
+    field.mark(found?.line ? found : null);
+    said.say(text);
+    drawBar();
+  }
+  function runnerChanged(what) {
+    if (what === 'stopped') return checking.reset();
+    tabs.redraw('settings', 'check');
+    if (writing.now.lesson) tutorial.check();
+  }
+  writing.listen((what, kept) => {
+    // The page says the name, too, unless something else has the screen just now.
+    if (what === 'named') {
+      bar.showName(writing.now.name);
+      if (page.screen.isLentTo(guest)) page.screen.borrow(guest);
+    }
+    if (what === 'kept') sayKept(kept);
+  });
+  function sayKept(kept) {
+    if (!kept) said.putNote('code.not_kept');
+    else if (said.noted === 'code.not_kept') said.putNote(null);
+    if (kept !== 'beside') return;
+    said.putNote('code.beside');
+    tabs.redraw('files');
+  }
 
-// ------------------------------------------------------------- putting a helper in
-/** Puts a helper into the code, its arguments as fields to fill, and its name into the import line. */
-function put(view, name, from, to) {
-  const text = view.state.doc.toString(), { fill } = ALL[name], own = argumentNames(text), inCode = s => s.replace(/\b(time|settings)\b/g, word => own[word]);
-  const filled = (fill ?? []).map(inCode), needs = NAMES.filter(other => filled.some(s => new RegExp(`\\b${other}\\(`).test(s)));
-  const change = importing(text, [name, ...needs]), inImport = change && from >= change.from && from <= change.to;
-  let by = 0;
-  if (change && !inImport) { view.dispatch({ changes: change }); if (change.from <= from) by = change.insert.length - (change.to - change.from); }
-  // Where a bracket stands already, only the name is missing.
-  const isCall = fill && !inImport && text[to] !== '(', fields = filled.map((s, k) => (/[{}]/.test(s) ? s.replace(/[{}]/g, '\\$&') : `\${${k + 1}:${s}}`));
-  if (isCall) hooks.filling(fields.length);
-  cm.snippet(name + (isCall ? `(${fields.join(', ')})` : ''))(view, null, from + by, to + by);
-  view.focus();
-}
+  // ------------------------------------------------------------- changing the text
+  /** The person changed it. */
+  function typed(text) {
+    const wasOriginal = writing.isOriginal();
+    writing.type(text);
+    drawBar();
+    treeSwitch.touch();
+    tutorial.typed(wasOriginal);
+    checking.reset();
+    runner.typed();
+  }
+  /** The page changes it, and what plays goes on: it means the same. */
+  function rewrite(changes) {
+    const isPlaying = runner.live?.text === writing.now.text;
+    field.change(changes, { silent: true });
+    writing.rewrite(field.text());
+    if (isPlaying) runner.countAsSame(writing.now.text);
+    drawBar();
+  }
+  /** The whole text, as if somebody had typed it: "undo" brings back what was there. */
+  function replaceAll(text) {
+    field.change([{ from: 0, to: writing.now.text.length, insert: text }]);
+  }
+  /** The name in the field goes into the code, too. A program that has no place for it only keeps the name. */
+  function rename(name) {
+    const change = titleInto(writing.now.text, name, language());
+    if (change) rewrite([change]);
+    writing.rename(name);
+  }
+  /** Puts a helper where the cursor is, with its arguments as fields to fill, and its name into the import line. */
+  function insert(name) {
+    if (field.selection().to <= importsEnd(writing.now.text)) return said.say(t('code.place_first'));
+    field.put(name);
+  }
+  function importIt() {
+    const change = importing(writing.now.text, [trouble.fix]);
+    if (change) field.change(change);
+  }
 
-/** `box` gets the editor. `was` is what close() of the one before gave: then its
- * text and undo are there again. It calls:
- *   changed(text)               a person changed the text, not the page
- *   cursor(text, top, pos)      the cursor is there now; `top` is the parsed text
- *   card(text, top, pos)        for the mouse: { from, to, dom } or null
- *   complete({ text, top, pos, object })   what to choose from: [{ label, type, detail, info, helper }];
- *                               `object` is what stands before a dot, `helper` is put in with its arguments
- *   filling(n)                  a helper comes into the code with n arguments to fill
- *   covered()                   how much of the window something else covers at the top */
-export function createEditor(box, { text, was, label, phrases, ...calls }) {
-  hooks = calls;
-  const root = box.attachShadow({ mode: 'open' });
-  /** After two letters, after a dot, or when asked for with Ctrl+Space. */
-  const suggest = context => {
-    const { state, pos } = context, { from } = context.matchBefore(/[\w$]*/), top = cm.syntaxTree(state).topNode;
-    if (/String|Comment/.test(top.resolveInner(pos, -1).name)) return null;
-    const [, object] = /([\w$]+)\s*\.$/.exec(state.sliceDoc(Math.max(0, from - 60), from)) ?? [], isMember = state.sliceDoc(from - 1, from) === '.';
-    if (!isMember && !context.explicit && pos - from < 2) return null;
-    const options = hooks.complete({ text: state.doc.toString(), top, pos: from, object: isMember ? object ?? '' : null });
-    return options.length ? { from, validFor: /^[\w$]*$/, options: options.map(({ helper, ...o }) => ({ ...o, ...(helper && { apply: (view, option, a, b) => put(view, helper, a, b) }) })) } : null;
-  };
-  const hover = cm.hoverTooltip((view, pos) => {
-    const found = hooks.card(view.state.doc.toString(), cm.syntaxTree(view.state).topNode, pos);
-    return found && { pos: found.from, end: found.to, above: true, create: () => ({ dom: found.dom }) };
-  }, { hideOnChange: true });
-  const make = doc => cm.EditorState.create({ doc, extensions: [
-    cm.lineNumbers(), cm.highlightActiveLineGutter(), cm.highlightSpecialChars(), cm.history(), cm.drawSelection(), cm.indentOnInput(), cm.bracketMatching(), cm.closeBrackets(),
-    cm.highlightActiveLine(), cm.highlightSelectionMatches(), cm.search({ top: matchMedia('(min-width:1250px)').matches }), cm.lintGutter(), cm.javascript(), cm.syntaxHighlighting(COLOURS), LOOK, cm.autocompletion({ override: [suggest], icons: false }), hover, fresh, swatches,
-    cm.EditorView.scrollMargins.of(() => ({ top: hooks.covered() })), cm.EditorState.phrases.of(phrases), cm.EditorState.tabSize.of(2), cm.EditorView.lineWrapping,
-    cm.EditorView.contentAttributes.of({ 'aria-label': label, spellcheck: 'false', autocorrect: 'off', autocapitalize: 'off' }),
-    // Tab indents. Who has no mouse leaves the field with Escape, then Tab; the editor sees to that.
-    cm.keymap.of([...cm.closeBracketsKeymap, ...cm.defaultKeymap, ...cm.searchKeymap, ...cm.historyKeymap, ...cm.completionKeymap, ...cm.lintKeymap, cm.indentWithTab]),
-    cm.EditorView.updateListener.of(u => { if (u.docChanged || u.selectionSet || u.focusChanged) hooks.cursor(u.state.doc.toString(), cm.syntaxTree(u.state).topNode, u.state.selection.main.head); if (u.docChanged && !u.transactions.some(tr => tr.annotation(quiet))) hooks.changed(u.state.doc.toString()); }),
-  ] });
-  const view = new cm.EditorView({ state: was ?? make(text), parent: root, root });
-  // Escape closes what is open in the editor, or lets Tab out; it does not close the tool.
-  box.addEventListener('keydown', e => { if (e.key === 'Escape') e.stopPropagation(); });
-  const doc = () => view.state.doc;
+  // -------------------------------------------------------- another one to work on
+  /** Shows another work. `isThere`: its text is in the editor already, with everything that can be undone. */
+  function showWork({ isThere = false, fresh = [], good, isBad } = {}) {
+    const { text, name } = writing.now;
+    if (!isThere) {
+      field.open(text);
+      field.fresh(fresh);
+    }
+    bar.showName(name, true);
+    runner.reset({ good, endedBadly: isBad });
+    wordHelp.nothing();
+    showTrouble(null, '');
+  }
+  /** Begins with a new one: { name, text, trusted }. `tab`: the page beside it is another one, too. */
+  function begin(work, tab = tabs.open) {
+    if (!isOpen()) return;
+    writing.begin(work);
+    said.putNote(null);
+    showWork({ fresh: work.fresh });
+    if (work.trusted) runner.run({ again: true });
+    else {
+      writing.keep();
+      treeSwitch.waits();
+    }
+    drawBar();
+    tabs.show(tab);
+    if (frame.isNarrow()) frame.show();
+  }
+  /** Begins with a small one that works, all of it selected: whoever brings code only has to paste it. */
+  function blank() {
+    ways.blank();
+    writing.keep();
+    field.all();
+  }
+  /** Goes on with one that there is. `good` is its last text that worked, and `from` the second it was at. */
+  function resume(work, { good, from, isThere, tab = tabs.open } = {}) {
+    writing.open(work);
+    said.putNote(isHomeless(work.key) ? 'code.not_kept' : null);
+    const isBad = work.trusted && endedBadly(work.key);
+    showWork({ isThere, fresh: writing.isOriginal() ? work.fresh : [], good, isBad });
+    if (work.trusted && !isBad) runner.comeBack(from);
+    else treeSwitch.waits();
+    if (isBad) said.say(t('code.ended_badly'));
+    drawBar();
+    tabs.show(tab);
+  }
+
+  // -------------------------------------------------------------- the other buttons
+  function showSettings() {
+    tabs.show('settings');
+    if (frame.isNarrow()) tabs.element.scrollIntoView({ block: 'start' });
+  }
+  /** Its reader has asked for it. */
+  function start() {
+    said.say('');
+    writing.trust();
+    runner.fromStart();
+    drawBar();
+    said.focus();
+  }
+
   return {
-    text: () => doc().toString(),
-    /** Another text altogether: nothing of the one before can be undone into it. */
-    open(next) { view.setState(make(next)); view.scrollDOM.scrollTop = 0; },
-    /** Changes made by the page, one step for "undo". `silent`: `changed` does not hear of it. */
-    change(changes, { silent = false, select } = {}) { view.dispatch({ changes, ...(select && { selection: { anchor: select.from, head: select.to }, scrollIntoView: true }), userEvent: 'input', annotations: silent ? quiet.of(true) : [] }); },
-    selection: () => view.state.selection.main,
-    /** Marks a mistake, { line, column, said }, or none. */
-    mark(problem) {
-      const at = problem && problem.line <= doc().lines ? doc().line(problem.line) : null;
-      const from = at ? Math.min(at.to, at.from + Math.max(0, (problem.column ?? 1) - 1)) : 0, word = at ? view.state.wordAt(from) : null;
-      view.dispatch(cm.setDiagnostics(view.state, at ? [{ from: word?.from ?? Math.max(at.from, Math.min(from, at.to - 1)), to: word?.to ?? Math.min(at.to, from + 1), severity: 'error', message: problem.said }] : []));
+    writing,
+    runner,
+    tutorial,
+    ways,
+    field,
+    begin,
+    blank,
+    resume,
+    rename,
+    importIt,
+    start,
+    save: outside.save,
+    goToTrouble: () => field.show(trouble.line),
+    /** Another tree in the picture. Nothing of the text is touched. */
+    moveTo(next) {
+      tuner.writeNow();
+      runner.moveTo(next);
     },
-    show(line) { const at = doc().line(Math.min(line, doc().lines)); view.dispatch({ selection: { anchor: at.from + /^\s*/.exec(at.text)[0].length }, effects: cm.EditorView.scrollIntoView(at.from, { y: 'center' }) }); view.focus(); },
-    find: () => { cm.openSearchPanel(view); },
-    undo: () => cm.undo(view), redo: () => cm.redo(view),
-    can: () => ({ undo: cm.undoDepth(view.state) > 0, redo: cm.redoDepth(view.state) > 0 }),
-    focus: () => view.focus(),
-    /** Marks lines, by their numbers: they are what this step is about. */
-    fresh(lines) { view.dispatch({ effects: setFresh.of(lines) }); },
-    /** Puts a helper where the cursor is. */
-    put(name) { const { from, to } = view.state.selection.main; put(view, name, from, to); },
-    /** Selects everything: the next thing typed or pasted takes its place. */
-    all() { view.dispatch({ selection: { anchor: 0, head: doc().length } }); view.focus(); },
     /** Ends it, and gives what another one can go on with. */
-    close() { const { state } = view; view.destroy(); return state; },
+    close(seconds) {
+      tuner.writeNow();
+      writing.keepNow();
+      const { live, lastGood: good } = runner;
+      const left = { work: writing.now, good, seconds: live ? view.seconds() : seconds };
+      runner.close();
+      checking.close();
+      return { ...left, editing: field.close() };
+    },
   };
 }

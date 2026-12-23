@@ -1,6 +1,9 @@
 /* What a browser says about a mistake, in plain words. Every browser has words of
  * its own, so the common mistakes are known by theirs; whatever is left is shown as the browser says it. */
+import { misfits, numberedPlaces, unsteady } from './fitting.js';
 import { NAMES } from './lists.js';
+import { argumentNames } from './meaning.js';
+import { foreignImport } from './source.js';
 
 /** The common mistakes: the end of the key of its text (code.wrong), and what Chrome, Firefox and Safari say, in
  * this order. */
@@ -34,9 +37,19 @@ export const KNOWN = [
 ];
 /** What some helpers were called before. */
 const NOW = { geo: 'placesOf', lerp3: 'mix', dist3: 'distance', h01: 'chanceOf' };
+/** Helpers that there were before, and what helps now: the end of the key of its text (code.instead). */
+export const GONE = {
+  dot3: 'direction',
+  heightOf: 'height',
+  hit: 'beat',
+  likeFirst: 'places',
+  repeat: 'wire',
+  spot: 'wire',
+  wire: 'wire',
+};
 
 /** An argument that cannot be right, as a sentence, with its place: { line, column, said }, or null. `all` are
- * those that were found (meaning.js), `names` what the code calls the settings; the one in `line` comes first. */
+ * those that were found (fitting.js), `names` what the code calls the settings; the one in `line` comes first. */
 export function misfit(all, names, t, line) {
   const one = all.find(m => m.line === line) ?? all[0];
   if (!one) return null;
@@ -48,7 +61,7 @@ export function misfit(all, names, t, line) {
     said: t('code.wrong.misfit', { name, the: /^[aeiou]/i.test(name) ? 'Az' : 'A', n: k + 1, what }),
   };
 }
-/** A problem (sandbox/answers.js) as one sentence. `loop` is for an endless loop whose line was found; `text` is
+/** A problem (web/shared/answers.js) as one sentence. `loop` is for an endless loop whose line was found; `text` is
  * the code. */
 export function explain({ reason, values, message, loop }, t, has, text = message) {
   if (loop) return t('code.wrong.loop');
@@ -68,6 +81,8 @@ export function explain({ reason, values, message, loop }, t, has, text = messag
       return t('code.wrong.inside');
     if (kind === 'no_export_named' && Object.hasOwn(NOW, name))
       return t('code.wrong.renamed', { name, now: NOW[name] });
+    if (kind === 'no_export_named' && Object.hasOwn(GONE, name))
+      return t('code.wrong.gone', { name, instead: t(`code.instead.${GONE[name]}`) });
     return t(`code.wrong.${kind}`, { name });
   }
   return message;
@@ -81,34 +96,37 @@ export const missingHelper = ({ message = '' }) => {
   return NAMES.includes(name) ? name : null;
 };
 
-/** An argument in this text that does not fit, as a sentence with its place, or null. The one in `line` comes first. */
-function slipIn(text, line, { meaning, t }) {
-  return misfit(meaning.misfits(text), meaning.argumentNames(text), t, line);
+/** A place that is still read by numbers, or an argument that does not fit, as a sentence with its place, or null.
+ * The one in `line` comes first. */
+function slipIn(text, line, t) {
+  const numbered = numberedPlaces(text);
+  const { was, now, ...where } = numbered.find(one => one.line === line) ?? numbered[0] ?? {};
+  if (was) return { ...where, said: t('code.wrong.numbered', { was, now }) };
+  return misfit(misfits(text), argumentNames(text), t, line);
 }
-function sentenceOf(problem, text, { t, has }) {
+function sentenceOf(problem, text, t, has) {
   if (problem.foreign) return t('code.wrong.no_such_file');
   if (problem.flashing) return t('code.flashes');
   if (problem.library) return t('code.wrong.no_sandbox');
   return explain(problem, t, has, text);
 }
 /** What is wrong with a text, for whoever wrote it: { line, column, said, fix }; `line` may be missing, and `fix`
- * is the helper to import. `tools` are the page's: { source, meaning, t, has }. */
-export function troubleOf(problem, text, tools) {
+ * is the helper to import. `t` and `has` are the page's (ui/i18n.js). */
+export function troubleOf(problem, text, t, has) {
   // Browsers say in many ways that a file cannot be imported, and none says where.
-  const foreign = !problem.line && !problem.reason && tools.source.foreignImport(text);
-  if (foreign) return { line: foreign, said: sentenceOf({ foreign: true }, text, tools), fix: null };
+  const foreign = !problem.line && !problem.reason && foreignImport(text);
+  if (foreign) return { line: foreign, said: sentenceOf({ foreign: true }, text, t, has), fix: null };
   // An argument that does not fit explains more than what the helper stumbled over because of it.
   const isClear = problem.flashing || problem.library || problem.loop || isUnknown(problem);
-  const slip = isClear ? null : slipIn(text, problem.line, tools);
+  const slip = isClear ? null : slipIn(text, problem.line, t);
   const { line, column } = slip ?? problem;
-  return { line, column, said: slip?.said ?? sentenceOf(problem, text, tools), fix: missingHelper(problem) };
+  return { line, column, said: slip?.said ?? sentenceOf(problem, text, t, has), fix: missingHelper(problem) };
 }
 /** What is to be said about a program that runs, but will not do what its writer expects; null if nothing. */
-export function doubtAbout(text, tools) {
+export function doubtAbout(text, t) {
   // Every string would show something else.
-  const chance = tools.source.unsteady(text);
-  const { t } = tools;
+  const chance = unsteady(text);
   if (chance)
     return { line: chance.line, column: 1, said: t(chance.clock ? 'code.wrong.clock' : 'code.wrong.random', chance) };
-  return slipIn(text, undefined, tools);
+  return slipIn(text, undefined, t);
 }

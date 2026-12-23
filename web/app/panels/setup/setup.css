@@ -1,28 +1,143 @@
-.setup-list{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:10px}
-.setup-list li{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:8px}
-.setup-list b{font-weight:600}
-.setup-dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:8px;vertical-align:-1px}
-.setup-list+h4,.note+h4{margin:20px 0 4px;font-size:15px;font-weight:600}
-.setup-list .note{overflow-wrap:anywhere}
-.setup-field{display:grid;gap:4px;font-size:14px;color:var(--muted)}
-.setup-field input,.setup-field select{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--edge);border-radius:10px;min-height:44px;padding:0 12px;width:100%}
-.setup-field.bad input{border-color:var(--warn)}
-.setup-form{display:grid;gap:12px;margin-top:4px}
-.setup-form h4,details h4{margin:0 0 6px;font-size:15px;font-weight:600}
-.setup-steps+.note{margin-top:12px}
-.setup-steps{margin:0;padding-left:22px;color:var(--muted);font-size:15px;display:grid;gap:6px}
-.setup-steps li{overflow-wrap:anywhere}
-.setup-choice{border:0;margin:0 0 16px;padding:0}
-.setup-choice legend{padding:0 0 6px;font-size:15px}
-.setup-choice div{display:flex;gap:8px}
-.setup-choice button{flex:1}
-.setup-choice button[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:var(--dark-ink);font-weight:600}
-.setup-warning{border:1px solid #7a3a36;border-radius:12px;padding:10px 14px;margin:12px 0;color:var(--warn);font-size:15px}
-.setup-list li,.setup-warning{scroll-margin:calc(45vh + 76px) 0 20px}       /* on a phone the tree covers the top */
-@media (min-width:860px),(orientation:landscape) and (max-height:500px){.setup-list li,.setup-warning{scroll-margin:20px 0}}
-.setup-end{margin-top:22px}
-.setup-end .note{margin-bottom:10px}
-.setup-end .main{width:100%;min-height:52px;font-weight:600}
-.tool .note+.row,.tool .row+.note,.setup-list+.row{margin-top:12px}
-.note+.setup-list{margin-top:10px}
-.note+.setup-choice{margin-top:14px}
+.setup-list {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.setup-list li {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px;
+  display: grid;
+  gap: 8px;
+}
+.setup-list b {
+  font-weight: 600;
+}
+.setup-dot {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  margin-right: 8px;
+  vertical-align: -1px;
+}
+.setup-list + h4,
+.note + h4 {
+  margin: 20px 0 4px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.setup-list .note {
+  overflow-wrap: anywhere;
+}
+.setup-field {
+  display: grid;
+  gap: 4px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.setup-field input,
+.setup-field select {
+  font: inherit;
+  font-size: 16px;
+  color: var(--ink);
+  background: var(--bg);
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  min-height: 44px;
+  padding: 0 12px;
+  width: 100%;
+}
+.setup-field.bad input {
+  border-color: var(--warn);
+}
+.setup-form {
+  display: grid;
+  gap: 12px;
+  margin-top: 4px;
+}
+.setup-form h4,
+details h4 {
+  margin: 0 0 6px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.setup-steps + .note {
+  margin-top: 12px;
+}
+.setup-steps {
+  margin: 0;
+  padding-left: 22px;
+  color: var(--muted);
+  font-size: 15px;
+  display: grid;
+  gap: 6px;
+}
+.setup-steps li {
+  overflow-wrap: anywhere;
+}
+.setup-choice {
+  border: 0;
+  margin: 0 0 16px;
+  padding: 0;
+}
+.setup-choice legend {
+  padding: 0 0 6px;
+  font-size: 15px;
+}
+.setup-choice div {
+  display: flex;
+  gap: 8px;
+}
+.setup-choice button {
+  flex: 1;
+}
+.setup-choice button[aria-pressed='true'] {
+  background: var(--gold);
+  border-color: var(--gold);
+  color: var(--dark-ink);
+  font-weight: 600;
+}
+.setup-warning {
+  border: 1px solid #7a3a36;
+  border-radius: 12px;
+  padding: 10px 14px;
+  margin: 12px 0;
+  color: var(--warn);
+  font-size: 15px;
+}
+.setup-list li,
+.setup-warning {
+  scroll-margin: calc(45vh + 76px) 0 20px;
+} /* on a phone the tree covers the top */
+@media (min-width: 860px), (orientation: landscape) and (max-height: 500px) {
+  .setup-list li,
+  .setup-warning {
+    scroll-margin: 20px 0;
+  }
+}
+.setup-end {
+  margin-top: 22px;
+}
+.setup-end .note {
+  margin-bottom: 10px;
+}
+.setup-end .main {
+  width: 100%;
+  min-height: 52px;
+  font-weight: 600;
+}
+.tool .note + .row,
+.tool .row + .note,
+.setup-list + .row {
+  margin-top: 12px;
+}
+.note + .setup-list {
+  margin-top: 10px;
+}
+.note + .setup-choice {
+  margin-top: 14px;
+}

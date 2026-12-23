@@ -1,8 +1,8 @@
 /* The strings on the tree, and those that the search finds. */
-import { button as plain, el, nameInput } from '../../dom.js';
-import { t } from '../../i18n.js';
-import { treeName } from '../../names.js';
-import { keyed } from '../../refill.js';
+import { button as plain, el, nameInput } from '../../ui/dom.js';
+import { t } from '../../ui/i18n.js';
+import { treeName } from '../../ui/names.js';
+import { keyed, removing } from '../../ui/refill.js';
 import { UNKNOWN_LEDS, addLights, hasLights, isReal } from './answers.js';
 import { byGuess, byHand, ledsInput, wholeNumber } from './by-hand.js';
 import { tintOf } from './wires.js';
@@ -17,16 +17,17 @@ const countOf = ({ leds }) => (leds ? t('setup.leds_n', { n: leds }) : null);
 const helpOf = ({ help = {} }) => help[document.documentElement.lang] ?? help.en ?? Object.values(help)[0] ?? [];
 const details = (key, ...children) => el('details', {}, el('summary', {}, t(key)), ...children);
 
-/** `requests` is connection.setup. `panel` is the setup: { answers(), draw(), changed(), preview(), complain(text,
- * at), troubleAt(i), isOpen(), trees() }. */
+/** `requests` is connection.setup. `panel` is the setup:
+ * { answers(), draw(), changed(), preview(), complain(text, at), troubleAt(i), isOpen(), trees() }. */
 export function openLights({ requests, drivers, panel }) {
   let found = null; // what the last search has found, or null
   let isSearching = false;
   let isPortTaken = false; // another program on that computer gets the answers
   const hand = byHand({ drivers, add, isKnown: lights => hasLights(panel.answers(), lights), ask });
   const guess = byGuess({ add });
+  // As they were drawn last.
   let helpBox = null;
-  let handBox = null; // as they were drawn last
+  let handBox = null;
   const nameOfTree = id => (panel.trees() ? treeName(panel.trees(), id) : '');
 
   async function search() {
@@ -123,7 +124,7 @@ export function openLights({ requests, drivers, panel }) {
         )
       : null;
     const up = i ? keyed(`up${i}`, button('setup.up', moveUp)) : null;
-    return el('div', { className: 'row' }, light, up, button('setup.remove', remove));
+    return el('div', { className: 'row' }, light, up, removing(`remove${i}`, button('setup.remove', remove)));
   }
   function stringRow(string, i) {
     const { tree } = string;

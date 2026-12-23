@@ -2,21 +2,15 @@
  * stands where, and which argument cannot be right. */
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {
-  afterReturn,
-  argumentNames,
-  callAt,
-  coloursIn,
-  defaultsIn,
-  fieldAt,
-  meaningAt,
-  misfits,
-  newLines,
-  parse,
-} from '../../web/app/panels/code/meaning.js';
-import { misfit } from '../../web/app/panels/code/problems.js';
+import { afterReturn, misfits } from '../../web/app/panels/code/fitting.js';
+import { argumentNames, callAt, coloursIn, defaultsIn, fieldAt, meaningAt } from '../../web/app/panels/code/meaning.js';
+import { newLines } from '../../web/app/panels/code/new-lines.js';
 import { imported } from '../../web/app/panels/code/source.js';
+import { loadParser, parse } from '../../web/app/panels/code/syntax.js';
+import { misfit } from '../../web/app/panels/code/problems.js';
 import { englishText } from './english.js';
+
+await loadParser();
 
 const TEXT = `import { glow } from 'magic-fairy-tree';
 const D = { a_s: 1, sky: [1, 2, 3] };

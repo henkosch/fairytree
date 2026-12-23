@@ -1,10 +1,10 @@
 /* The hint at the edge of the picture that the tree can be turned. It goes for
  * good once somebody has done it.
  */
-import { byId } from '../dom.js';
-import { memory } from '../storage.js';
+import { byId } from '../ui/dom.js';
+import { memory } from '../data/storage.js';
 
-const TURNED = 20;               // pixels
+const TURNED = 20; // pixels
 
 export function showTurnHint() {
   if (memory.get('lookedAround') || !byId('no3d').hidden) return;

@@ -1,4 +1,4 @@
-/* What somebody writes is kept in the browser (web/app/panels/code/works.js):
+/* What somebody writes is kept in the browser (web/app/own/works.js):
  * whatever other tabs do, however little room there is, and without running
  * anything by itself that is not known to be good. */
 import assert from 'node:assert/strict';
@@ -12,7 +12,7 @@ import {
   starting,
   wentWell,
   works,
-} from '../../web/app/panels/code/works.js';
+} from '../../web/app/own/works.js';
 
 /** A browser's storage for one test: { stored, room }. What it holds, and how many letters fit. */
 function openStorage(t, content = {}) {
@@ -53,6 +53,20 @@ test('a program runs by itself only if it is known to be trusted', t => {
   assert.deepEqual(trusted(), ['a', 'd']);
   assert.equal(keepWork({ key: 'g', name: 'From elsewhere', text: '7' }), true);
   assert.deepEqual(trusted(), ['a', 'd'], 'the new one is not, and the old ones still are');
+});
+
+test('a program from before is kept to the letter, whatever became of the helpers it uses', t => {
+  const text = "import { geo, dist3 } from 'magic-fairy-tree';\n// place[4]\n";
+  const before = { key: 'old', name: 'Régi', text, mine: true, own: 'its first code' };
+  const storage = openStorage(t, { works: [before, { key: 'b', name: 'B', text: '2', mine: false }] });
+  const [old] = works();
+  assert.equal(old.text, text);
+  keepWork(work('new'));
+  keepWork(old);
+  const kept = JSON.parse(storage.stored).works.find(one => one.key === 'old');
+  assert.equal(kept.text, text);
+  assert.equal(kept.own, 'its first code');
+  assert.equal(kept.trusted, true);
 });
 
 // ------------------------------------------------------------ two tabs
@@ -175,7 +189,7 @@ test('as soon as there is room everything is kept', t => {
 test('a program that took the page down does not run by itself again', async t => {
   openStorage(t, { works: [work('b')] });
   // The page that ran it is gone, with all it knew; this one is loaded anew.
-  const pageBefore = await import('../../web/app/panels/code/works.js?gone');
+  const pageBefore = await import('../../web/app/own/works.js?gone');
   pageBefore.starting('b', { by: 'picture' });
   assert.equal(endedBadly('b'), true);
   wentWell();

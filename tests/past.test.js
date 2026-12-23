@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { element } from './help/fake-page.js';
 import { pause } from './help/wait.js';
-import { minutes, openPast } from '../web/app/past.js';
+import { minutes, openPast } from '../web/app/shell/past.js';
 
 const step = (key, more = {}) => ({ key, ...more });
 const any = () => true;
@@ -13,12 +13,12 @@ const walked = (...keys) => {
   return past;
 };
 const back = (past, usable = any) => {
-  const i = past.look(-1, usable);
+  const i = past.find(-1, usable);
   if (i >= 0) past.go(i);
   return past.now?.key;
 };
 const ahead = (past, usable = any) => {
-  const i = past.look(1, usable);
+  const i = past.find(1, usable);
   if (i >= 0) past.go(i);
   return past.now?.key;
 };
@@ -45,7 +45,7 @@ test('back and forward, and a new step takes the place of those one went back fr
   assert.equal(same.length, 3);
   assert.equal(ahead(same), 'c');
   assert.equal(openPast(null).now, null);
-  assert.equal(openPast(null).look(-1, any), -1);
+  assert.equal(openPast(null).find(-1, any), -1);
 });
 
 test('whatever is changed in a piece of work, it is one step', () => {
@@ -64,7 +64,7 @@ test('what is gone or not allowed is skipped, both ways', () => {
   const usable = s => !s.key.startsWith('gone');
   assert.equal(back(past, usable), 'a');
   assert.equal(ahead(past, usable), 'b');
-  assert.equal(walked('gone', 'b').look(-1, usable), -1);
+  assert.equal(walked('gone', 'b').find(-1, usable), -1);
 });
 
 test('saved under a name it is the same step, and the same thing twice in a row is one', () => {
@@ -130,8 +130,10 @@ test('minutes', () =>
 globalThis.localStorage ??= { getItem: () => null, setItem() {} };
 globalThis.document ??= { hidden: false, addEventListener() {}, documentElement: {} };
 globalThis.matchMedia ??= () => ({ matches: false, addEventListener() {} });
-const { isSaved, openPlaying, stepOf } = await import('../web/app/playing.js');
-const { keepChanges } = await import('../web/app/drafts.js');
+const { need, t: text } = await import('../web/app/ui/i18n.js');
+const { openPlaying } = await import('../web/app/shell/playing.js');
+const { isSaved, stepOf } = await import('../web/app/shell/steps.js');
+const { keepChanges } = await import('../web/app/own/drafts.js');
 const { find, setOwn } = await import('../web/shared/catalogue.js');
 const { NEW } = await import('../web/shared/recipes.js');
 
@@ -169,7 +171,9 @@ test('what was tuned and then saved is the same picture, and another one is not'
 });
 
 // ------------------------------------------------------------- the two buttons
-/** A page around the buttons: what plays on its screen is `page.on`. `programs` says what becomes of each when it runs. */
+await need('playing');
+/** A page around the buttons: what plays on its screen is `page.on`. `programs` says what becomes of each when it
+ * runs. */
 function pressed(t, programs = {}) {
   t.mock.method(globalThis, 'setInterval', () => 0);
   const parts = {};
@@ -241,7 +245,6 @@ function pressed(t, programs = {}) {
       },
       next: () => page.told.push('next'),
     },
-    (key, values) => `${key} ${Object.values(values ?? {}).join()}`.trim(),
     async ({ work }) => (programs[work] ? { problem: programs[work] } : { effect: {}, close() {} }),
   );
   return { page, playing };
@@ -275,14 +278,14 @@ test('a program that does not run after all: one stays, and nothing else goes on
   page.choose('candles');
   page.run('Second');
   await page.press('back');
-  assert.equal(page.says('next'), 'playing.next_is Second');
+  assert.equal(page.says('next'), text('playing.next_is', { name: 'Second' }));
   page.told.length = 0;
   await page.press('next');
   assert.equal(page.on, 'candles');
   assert.deepEqual(page.told, []);
   assert.deepEqual(page.said, ['playing.failed']);
   // Now that it is known the button says something else, and that is what one gets.
-  assert.notEqual(page.says('next'), 'playing.next_is Second');
+  assert.notEqual(page.says('next'), text('playing.next_is', { name: 'Second' }));
   await page.press('next');
   assert.equal(page.on, 'storm');
 });
@@ -334,7 +337,7 @@ test('a group without another one: no time left, and the next card instead', asy
   assert.equal(page.on, 'storm');
   page.state = { ...page.state, next_s: 90 };
   playing.draw();
-  assert.equal(page.says('next'), 'playing.next_turn');
+  assert.equal(page.says('next'), text('playing.next_turn'));
   await page.press('next');
   assert.equal(page.told.at(-1), 'next');
 });

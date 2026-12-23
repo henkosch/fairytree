@@ -5,20 +5,20 @@ import { surprise } from '../../../effects/recipes/surprise.js';
 import { shows } from '../../../shared/catalogue.js';
 import { flashes } from '../../../shared/flashing.js';
 import { NEW } from '../../../shared/recipes.js';
-import { button, el } from '../../dom.js';
-import { thumb } from '../../drawn.js';
-import { t } from '../../i18n.js';
-import { titleOf } from '../../names.js';
-import { keyed } from '../../refill.js';
+import { button, el } from '../../ui/dom.js';
+import { thumb } from '../../tree3d/drawn.js';
+import { t } from '../../ui/i18n.js';
+import { titleOf } from '../../ui/names.js';
+import { keyed } from '../../ui/refill.js';
 import { importRecipe } from './files.js';
 import { anySeed } from './layers.js';
-import { freeRecipeName, recipeOf } from './work.js';
+import { freeRecipeName, recipeOf } from './workbench.js';
 
 const MEASURED_S = 20; // how much of a surprise is looked at to say whether it flashes
 
-/** `begin(recipe, how)` works on a new one (work.js), `take(id)` on one of ours. `refuse(sentences)` says what is wrong
- * with a file. `isOpen()`: the lab is still there. */
-export function openBeginnings({ work, begin, take, refuse, isOpen }) {
+/** `begin(recipe, how)` works on a new one (workbench.js), `take(id)` on one of ours. `refuse(sentences)` says what
+ * is wrong with a file. `isOpen()`: the lab is still there. */
+export function openBeginnings({ bench, begin, take, refuse, isOpen }) {
   let surprises = anySeed();
   const empty = () =>
     begin(
@@ -31,9 +31,9 @@ export function openBeginnings({ work, begin, take, refuse, isOpen }) {
       surprises++;
       const made = surprise(surprises, t('lab.surprise_name', { n: surprises % 1000 }));
       begin(checkRecipe({ ...made, id: NEW }).recipe, { as: 'chance', isInstead });
-      const { recipe } = work.now;
+      const { recipe } = bench.now;
       const isFlashing = await flashes(fromRecipe(recipe), {}, MEASURED_S);
-      if (!isFlashing || work.now.recipe !== recipe || !isOpen()) return;
+      if (!isFlashing || bench.now.recipe !== recipe || !isOpen()) return;
     }
   }
   function templates() {

@@ -6,7 +6,9 @@ import { GUIDE, STEPS, TEACHING, exampleFile, lessonFile, namesIn, readWeb } fro
 import { drawingOf, effectOf } from '../help/own-text.js';
 import { flips, light, movement, proper, treeOf } from '../../tools/lib/measure.js';
 import { EXAMPLES } from '../../web/app/panels/code/lists.js';
-import { commentsOf, ownNames, translated, wordsOf } from '../../web/app/panels/code/meaning.js';
+import { commentsOf, translated } from '../../web/app/panels/code/comments.js';
+import { ownNames, wordsOf } from '../../web/app/panels/code/meaning.js';
+import { loadParser } from '../../web/app/panels/code/syntax.js';
 import { strings, useTree } from '../../web/effects/draw.js';
 import { flashes } from '../../web/shared/flashing.js';
 import livingRoom from '../../web/trees/living_room.js';
@@ -15,6 +17,8 @@ import hu from '../../web/locales/hu/code.js';
 import enWords from '../../web/locales/en/helpers.js';
 import huWords from '../../web/locales/hu/helpers.js';
 import huComments from '../../web/locales/hu/comments.js';
+
+await loadParser();
 
 const FPS = 30;
 const jsFiles = names => names.map(name => `${name}.js`).sort();

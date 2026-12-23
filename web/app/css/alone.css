@@ -1,0 +1,49 @@
+/* The tree alone */
+.full {
+  overflow: hidden;
+}
+.full .stage {
+  position: fixed;
+  inset: 0;
+  height: auto;
+  z-index: 5;
+  border: 0;
+}
+.full .bar {
+  display: none;
+}
+.full .controls {
+  margin-bottom: calc(10px + env(safe-area-inset-bottom));
+}
+.full .notes {
+  margin-bottom: calc(66px + env(safe-area-inset-bottom));
+}
+.full :is(.side, .places) {
+  visibility: hidden;
+}
+.full .stage {
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+/* index.html?record: a bare portrait picture for filming the cards' videos */
+.record {
+  display: block;
+}
+.record .title,
+.record .corner,
+.record .bar,
+.record .controls,
+.record .notes,
+.record .side,
+.record .places {
+  display: none;
+}
+.record .stage {
+  position: static;
+  display: block;
+  width: 540px;
+  height: 720px;
+  border: 0;
+}
+.record .tree {
+  height: 100%;
+}

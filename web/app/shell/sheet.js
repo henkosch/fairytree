@@ -6,14 +6,14 @@
  * Which sheet is open is known by the trail; here it is put on the screen.
  */
 import { same, settings } from '../../shared/settings.js';
-import { byId } from '../dom.js';
-import { need, t } from '../i18n.js';
-import { isSmall, scroller } from '../layout.js';
-import { load } from '../panels.js';
+import { byId } from '../ui/dom.js';
+import { need, t } from '../ui/i18n.js';
+import { isSmall, scroller } from '../ui/layout.js';
+import { load } from '../panels/index.js';
 
-const NEAR = 12;                 // pixels between the sheet and the edge of the window
-const CARD_IN_SIGHT = 0.35;      // so much of the window at most is left for the card that the sheet belongs to
-const PULLED_AWAY = 70;          // pixels by which it has to be pulled down
+const NEAR = 12; // pixels between the sheet and the edge of the window
+const CARD_IN_SIGHT = 0.35; // so much of the window at most is left for the card that the sheet belongs to
+const PULLED_AWAY = 70; // pixels by which it has to be pulled down
 
 /** The element that has the focus, also inside of the text of the editor. */
 const deepest = one => (one?.shadowRoot?.activeElement ? deepest(one.shadowRoot.activeElement) : one);
@@ -22,15 +22,15 @@ const partsOf = key => key?.split(':') ?? [];
 
 /** `side` says where the card of a show stands. `openPanel(module, box)` opens what is in the sheet; it returns
  * what closes it. `letWaitersDraw()`: lists that did not draw themselves anew while it was open may do so. */
-export function openSheet({ trail, side, current, news, openPanel, letWaitersDraw }) {
+export function openSheet({ trail, side, current, openPanel, letWaitersDraw }) {
   const element = byId('sheet');
   // What is in it: { key, id, at, close, from, scroll }. `at` is the show under whose card it stands, if any,
   // `from` had the focus before, and `scroll` is as bring() returns it.
-  let open = null;
-  let isMoving = false;            // from one card to another, while that show is chosen
+  let shown = null;
+  let isMoving = false; // from one card to another, while that show is chosen
 
   /** On a phone it covers what is under the tree; on a wide screen it takes a part of the picture. */
-  const covers = () => isSmall() && !open?.at;
+  const covers = () => isSmall() && !shown?.at;
   const coverRest = isCovered => {
     byId('side').inert = byId('places').inert = isCovered;
   };
@@ -54,8 +54,11 @@ export function openSheet({ trail, side, current, news, openPanel, letWaitersDra
   }
   /** Scrolls so that it is in sight, together with a good part of its card. Returns { from, to }. */
   function bring(id) {
-    const box = scroller(), from = box.scrollTop, edge = box.getBoundingClientRect();
-    const own = element.getBoundingClientRect(), card = side.spotOf(id).getBoundingClientRect();
+    const box = scroller();
+    const from = box.scrollTop;
+    const edge = box.getBoundingClientRect();
+    const own = element.getBoundingClientRect();
+    const card = side.spotOf(id).getBoundingClientRect();
     const cardStays = Math.min(card.height, edge.height * CARD_IN_SIGHT);
     const down = Math.min(own.bottom - edge.bottom + NEAR, own.top - edge.top - cardStays);
     if (down > 0) box.scrollTop += down;
@@ -68,17 +71,21 @@ export function openSheet({ trail, side, current, news, openPanel, letWaitersDra
   }
   /** To where it was before the sheet opened, or to the button for it. */
   function giveFocusBack(was) {
-    const { from } = was ?? {}, isThere = from?.isConnected && !from.disabled && from.offsetParent;
+    const { from } = was ?? {};
+    const isThere = from?.isConnected && !from.disabled && from.offsetParent;
     (isThere ? from : buttonOf(was?.id)).focus({ preventScroll: true });
   }
 
   /** Puts the sheet with that key on the screen; null takes it away. */
   async function show(key) {
-    const [id] = partsOf(key), at = cardFor(key), focused = document.activeElement, was = open;
+    const [id] = partsOf(key);
+    const at = cardFor(key);
+    const focused = document.activeElement;
+    const was = shown;
     const from = was?.from ?? (focused === document.body ? buttonOf(id) : deepest(focused));
     // Whoever is somewhere else already stays there.
     const isInSheet = [document.body, byId('sheetBack')].includes(focused) || element.contains(focused);
-    open = null;
+    shown = null;
     was?.close?.();
     byId('sheetBox').replaceChildren();
     goHome();
@@ -97,22 +104,24 @@ export function openSheet({ trail, side, current, news, openPanel, letWaitersDra
     byId('tune').setAttribute('aria-expanded', key === 'tune');
   }
   async function fill({ key, id, at, from }) {
-    const module = await load(id, need), box = document.createElement('div');
+    const module = await load(id, need);
+    const box = document.createElement('div');
     byId('sheetTitle').textContent = t(module.title);
     element.dataset.of = id;
     if (at) goUnder(at);
     byId('sheetBox').replaceChildren(box);
     byId('sheetBox').scrollTop = 0;
-    open = { key, id, at, from, scroll: null, close: openPanel(module, box) };
-    if (at) open.scroll = bring(at);
+    shown = { key, id, at, from, scroll: null, close: openPanel(module, box) };
+    if (at) shown.scroll = bring(at);
     byId('sheetTitle').focus({ preventScroll: true });
   }
   /** After the window was turned or got another size it may have to stand somewhere else. What it covers takes
    * no taps and no focus. */
   function fit() {
-    const { sheet: key } = trail.now, hasCard = !!partsOf(key)[1];
-    if (open && hasCard && !!open.at !== !!cardFor(key)) return show(key);
-    coverRest(!!open && covers());
+    const { sheet: key } = trail.now;
+    const hasCard = !!partsOf(key)[1];
+    if (shown && hasCard && !!shown.at !== !!cardFor(key)) return show(key);
+    coverRest(!!shown && covers());
   }
 
   /** The top of it can be pulled down, as one is used to on a phone. */
@@ -139,23 +148,26 @@ export function openSheet({ trail, side, current, news, openPanel, letWaitersDra
   /** Something else plays, so these are not its colours any more. */
   function closeColours(now, before, why) {
     // On the picture they are those of whatever is chosen here; but this was chosen elsewhere.
-    if (open?.key === 'tune' && why === 'followed' && now.id !== before.id) trail.sheet(null);
-    if (!open?.at || open.at === now.id || isMoving) return;
+    if (shown?.key === 'tune' && why === 'followed' && now.id !== before.id) trail.sheet(null);
+    if (!shown?.at || shown.at === now.id || isMoving) return;
     // Only the same under another name: it was just saved, and has a card of its own.
     const isSaved = before.effect === now.effect && same(settings(before), settings(now));
     trail.sheet(isSaved ? `tune:${now.id}` : null);
   }
-  news.listen((what, { show: now, before, why } = {}) => {
-    if (what === 'plays') closeColours(now, before, why);
-    if (what === 'saved' && open?.at) trail.sheet(`tune:${now.id}`);
-  });
   byId('sheetClose').onclick = byId('sheetBack').onclick = () => trail.sheet(null);
   byId('sheetHead').onpointerdown = pull;
   addEventListener('resize', fit);
 
   return {
-    /** What is open: { key, id, at }, or null. */
-    get open() { return open; },
+    /** What is in it: { key, id, at }, or null. */
+    get shown() {
+      return shown;
+    },
+    /** The news of the current show. */
+    hear(what, { show: now, before, why } = {}) {
+      if (what === 'plays') closeColours(now, before, why);
+      if (what === 'saved' && shown?.at) trail.sheet(`tune:${now.id}`);
+    },
     show,
     covers,
     toggle: id => trail.sheet(trail.now.sheet === id ? null : id),
@@ -163,18 +175,20 @@ export function openSheet({ trail, side, current, news, openPanel, letWaitersDra
     async tuneAt(id) {
       isMoving = true;
       try {
-        if (await current.choose(id)) trail.sheet(current.now.effect.defaults.recipe ? null : `tune:${id}`);
-      } finally { isMoving = false; }
+        if (await current.choose(id)) trail.sheet(current.show.effect.defaults.recipe ? null : `tune:${id}`);
+      } finally {
+        isMoving = false;
+      }
     },
     /** Its card is about to go: it is put aside, and there is nowhere to scroll back to. */
     letGo() {
-      if (!open?.at) return;
-      open.scroll = null;
+      if (!shown?.at) return;
+      shown.scroll = null;
       goHome();
     },
     /** Draws a list anew in which it may stand under a row: it is put away and back. */
     keepThrough(draw) {
-      const at = open?.at;
+      const at = shown?.at;
       if (at) goHome();
       draw();
       if (!at) return;

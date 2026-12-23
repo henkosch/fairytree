@@ -1,7 +1,7 @@
 /* Sharing what plays: with whatever the phone has for that, else as a link to copy. */
-import { byId } from '../dom.js';
-import { t } from '../i18n.js';
-import { nameOf } from './current-show.js';
+import { byId } from '../ui/dom.js';
+import { t } from '../ui/i18n.js';
+import { nameOf } from './show.js';
 
 export function openSharing({ current, borrowing, links }) {
   async function offer(url, title) {
@@ -25,7 +25,7 @@ export function openSharing({ current, borrowing, links }) {
   }
   async function share() {
     const { guest } = borrowing;
-    if (!guest) return offer(links.of(current.now), nameOf(current.now));
+    if (!guest) return offer(links.of(current.show), nameOf(current.show));
     const url = await guest.link();
     if (url) offer(url, guest.name());
   }
@@ -38,7 +38,7 @@ export function openSharing({ current, borrowing, links }) {
     offer,
     /** A link to what does not play any more is put away. */
     draw() {
-      if (!borrowing.guest && byId('sharedLink').value !== links.of(current.now)) byId('shared').hidden = true;
+      if (!borrowing.guest && byId('sharedLink').value !== links.of(current.show)) byId('shared').hidden = true;
     },
   };
 }

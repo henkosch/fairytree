@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 import { pathToFileURL } from 'node:url';
-import { TO_TRANSLATE } from '../web/app/i18n.js';
+import { TO_TRANSLATE } from '../web/app/ui/i18n.js';
 import { EFFECTS } from '../web/effects/index.js';
 import { RECIPES } from '../web/effects/recipes/index.js';
 
@@ -63,7 +63,7 @@ test('until a text is translated, the page shows the English one', async t => {
   const { candles } = texts;
   t.after(() => Object.assign(texts, { candles }));
   globalThis.document ??= { documentElement: {} };
-  const i18n = await import('../web/app/i18n.js');
+  const i18n = await import('../web/app/ui/i18n.js');
   await i18n.use('hu');
   const english = (await textsOf('en', 'effects.js')).candles.title;
   assert.notEqual(i18n.t('effects.candles.title'), english);
