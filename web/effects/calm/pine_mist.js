@@ -1,35 +1,49 @@
+/* Mist drifts sideways through a dark fir wood; red berries glow up in it. */
 import {
-  Random, TAU, addTo, alive, allLeds, bulbId, clamp, fbm3, mix, noise3, placesOf, settle, smooth, tintTo,
+  Random, TAU, addTo, alive, allLeds, bell, bulbId, cycle, distance, fbm3, mix, noise3, placesOf, rise, settle, shade,
+  tintTo, turned,
 } from '../helpers.js';
-import { squareDistance } from '../lib/math.js';
-
-// Mist drifts sideways through a dark fir wood; red berries glow up in it.
-const PINEMIST = { drift_s: 15, pine: [0, 150, 40], mist: [0, 130, 165], berry: [255, 34, 4], shade: [0, 4, 2], berries: 30, berry_s: 5, seed: 844 };
-function pineMist(t, p) {
-  const G = placesOf(p), turn = TAU * t / p.drift_s, c0 = Math.cos(turn), s0 = Math.sin(turn);
-  const out = G.map(({ x, y, z }, i) => {
-    const X = c0 * x + s0 * y, Y = c0 * y - s0 * x;
-    const n = smooth(clamp((fbm3(p.seed, 0.22 * X, 0.22 * Y, 0.2 * z - 0.12 * t) - 0.42) / 0.2, 0, 1));
-    const px = p.shade.slice();
-    addTo(px, mix(p.pine, p.mist, noise3(p.seed + 5, 0.15 * X, 0.15 * Y, 0.12 * z)), n * alive(t, p, bulbId(p, i)));
-    return px;
-  });
-  for (let k = 0; k < p.berries; k++) {
-    const s = t / p.berry_s + k / p.berries, gen = Math.floor(s), r = Random(p.seed * 61 + k * 100 + gen);
-    const at = allLeds[r.randrange(allLeds.length)];
-    const w0 = Math.sin(Math.PI * (s - gen)) ** 2;
-    G.forEach((L, i) => {
-      if (Math.abs(L.z - at.z) > 3) return;
-      const w = w0 * Math.exp(-0.5 * squareDistance(L, at) / 0.6);
-      if (w > 0.002) tintTo(out[i], p.berry, w);
-    });
-  }
-  return settle(out);
-}
 
 export default {
   id: 'pine_mist',
   mood: 'calm',
-  defaults: PINEMIST,
-  colors: pineMist,
+  defaults: {
+    shade: [0, 4, 2],                 // the wood where no mist is
+    pine: [0, 150, 40], mist: [0, 130, 165],                 // the mist is now more of the one, now of the other
+    drift_s: 15,                      // until it has drifted once round the tree
+    berry: [255, 34, 4],
+    berries: 30, berry_s: 5,          // how many there are at a time, and how long each glows
+    seed: 844,
+  },
+  colors(time, settings) {
+    const places = placesOf(settings);
+    const picture = places.map((place, index) => {
+      const colour = [...settings.shade];
+      addTo(colour, mistAt(place, time, settings), alive(time, settings, bulbId(settings, index)));
+      return colour;
+    });
+    for (let number = 0; number < settings.berries; number++) paintBerry(picture, places, number, time, settings);
+    return settle(picture);
+  },
 };
+
+/** The light of the mist at a place: thick clouds with dark between them, which also climb a little. */
+function mistAt(place, time, { pine, mist, drift_s, seed }) {
+  const { x, y, z } = turned(place, -TAU * time / drift_s);
+  const thick = rise(fbm3(seed, 0.22 * x, 0.22 * y, 0.2 * z - 0.12 * time), 0.42, 0.62);
+  const colour = mix(pine, mist, noise3(seed + 5, 0.15 * x, 0.15 * y, 0.12 * z));
+  return shade(colour, thick);
+}
+
+const BERRY_SIZE = Math.sqrt(0.6), BERRY_REACH = 3;          // small: one bulb, and a little of its neighbours
+/** A berry glows up at one LED and goes out; the next time it hangs somewhere else. */
+function paintBerry(picture, places, number, time, { berries, berry_s, berry, seed }) {
+  const { round, share } = cycle(time / berry_s + number / berries, 1);          // evenly one after the other
+  const chance = Random(seed * 61 + number * 100 + round);
+  const point = allLeds[chance.randrange(allLeds.length)], light = Math.sin(Math.PI * share) ** 2;
+  places.forEach((place, index) => {
+    if (Math.abs(place.z - point.z) > BERRY_REACH) return;
+    const strength = light * bell(distance(place, point), BERRY_SIZE);
+    if (strength > 0.002) tintTo(picture[index], berry, strength);
+  });
+}
