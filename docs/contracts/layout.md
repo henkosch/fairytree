@@ -17,7 +17,7 @@ One entry per string, one point per LED, in wire order from the controller. `x` 
 - Sizes in the effects are in LED spacings of our own tree (`web/trees/living_room.js`), which is the standard one: it is `ZTOP` = 27.071 high.
 - `glow()` lets small lights grow on a sparse tree, so they do not vanish between the LEDs. An effect that paints a small light in its own way uses `wide(size)`.
 - `wire(p)` is for patterns that run along the string: it gives a stretch of about 200 steps of wire, and `repeat` puts it on a string of any length.
-- What an effect works out from the tree and keeps must be forgotten when the tree changes: `onNewTree(() => cache.clear())`. Ours use `keep()` (`web/effects/lib/keep.js`), which keeps it for each tree.
+- What an effect works out from the tree and keeps must be forgotten when the tree changes: the helper `keep(places, key, workOut)` keeps it for each tree, `onNewTree(forget)` says when to forget it by hand.
 
 `naturalTree(settings)` in `web/trees/natural.js` makes a layout that looks like a really decorated tree, always the same one for the same settings:
 

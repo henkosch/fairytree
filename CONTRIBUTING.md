@@ -43,7 +43,7 @@ The tests have to pass, and need no lights:
 
 Try it first as a file of your own, in `data/effects` or in the effect editor of the page: [AGENTS.md](AGENTS.md) says how, and what looks good on a real tree. To let it come with the program:
 
-1. Put the file into the folder of its family, `web/effects/calm/tide.js` for example, with an `id`: the name of the file. Import the helpers from `'../helpers.js'`.
+1. Put the file into the folder of its family, `web/effects/calm/tide.js` for example, with an `id`: the name of the file. Import the helpers from `'../helpers.js'`, and nothing else: people open it in the effect editor to learn from it.
 2. Add it to `web/effects/index.js`: a line with the import, and its name in the list.
 3. Write its name, text and story into `web/locales/en/effects.js`, under its id. In every other language too, or `tide: 'TO TRANSLATE'` if you do not speak it.
 4. Give it a place among the cards: `SHOWCASE` in `web/shared/catalogue.js`.

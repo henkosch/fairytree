@@ -33,6 +33,9 @@ What is new for those who use it. The newest version is on top.
 - In a window about 870 pixels wide, and on most phones held sideways, the magnifier of the search stays in the row of the filters, also in Hungarian, and no longer drops into a row of its own.
 - On a phone, a video that is being recorded is stopped with one tap: the stop button stands on the picture, not behind the three dots.
 - With several trees, the narrow bar of a phone says which tree you control (or *All trees*) while the cards are scrolled.
+- Our effects can be read when you open them in the effect editor: the effect comes first, only what it needs is there, and with nothing but the helpers you have, too. Candles is a third as long. Programs you saved before stay as they are.
+- Two new helpers for your own effects: `keep` works something out only once, and `wireOf` says how far along the wire each light is.
+- Candles and Candles 3D were written anew and look as before, with other candles at other places. Some of their settings are gone, among them how far the flames sway and how long one takes to go out; versions you saved go on without these. In Candles the light of a flame falls on its neighbours along the wire; in Candles 3D on those around it in the tree.
 
 ## 1.0.0 (22 December 2026)
 
