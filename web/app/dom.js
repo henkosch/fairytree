@@ -59,7 +59,7 @@ export function slider(name, { min, max, step }, value, say, set) {
 /** An on/off switch: `set(on)` when it is tapped. */
 export function toggle(name, on, set) {
   const change = () => set(!on);
-  const control = el('button', { type: 'button', className: 'toggle', onclick: change }, el('i'), el('span', {}, name));
+  const control = el('button', { type: 'button', className: 'toggle bare', onclick: change }, el('i'), el('span', {}, name));
   control.setAttribute('role', 'switch');
   control.setAttribute('aria-checked', on);
   return control;

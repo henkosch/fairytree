@@ -1,0 +1,63 @@
+/* Whatever can be pressed answers the mouse */
+@media (hover: hover) {
+  /* A veil of light over the colour that it has: so it fits a chosen, a red and a dark one alike. A button gets it
+     unless it is .bare. */
+  :root :is(button:not(.bare, .link), a.item, .pickable, .colour, .scan-pick):hover:not(:disabled, .still) {
+    background-image: linear-gradient(#ffffff1f, #ffffff1f);
+  }
+  :is(
+      .plain:not(.main, .sure),
+      .chip,
+      .moods button,
+      .groups button,
+      .day,
+      .shapes button,
+      .blocks button,
+      .palettes button,
+      .item:is(button, a),
+      .pickable,
+      .colour,
+      .code-tabs button
+    ):hover:not(:disabled, .still, [aria-pressed='true']) {
+    border-color: var(--edge);
+  }
+  :is(
+      .places button:not([aria-current]),
+      .languages button:not([aria-pressed='true']),
+      .switch button:not([aria-pressed='true']),
+      .round,
+      .rename,
+      summary,
+      .toggle,
+      #rotate
+    ):hover:not(:disabled) {
+    color: #fff;
+  }
+  :is(.back, .link, #another button, #turnsGroup, a):hover {
+    color: #ffe6c0;
+  }
+  .star:hover {
+    color: var(--gold);
+  }
+  :is(.star, .round):hover:not(:disabled) svg {
+    scale: 1.12;
+  }
+  .card:not(.here, .on-tree):has(.pick:hover) {
+    border-color: var(--edge);
+  }
+  .card:has(.pick:hover) b {
+    color: var(--gold);
+  }
+  :is(.toggle, #rotate):hover i {
+    border-color: var(--ink);
+  }
+  .slider input:hover::-webkit-slider-thumb {
+    box-shadow: 0 0 0 6px #d8434b40;
+  }
+  .slider input:hover::-moz-range-thumb {
+    box-shadow: 0 0 0 6px #d8434b40;
+  }
+  button svg {
+    transition: scale 0.12s;
+  }
+}

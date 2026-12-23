@@ -1,0 +1,78 @@
+/* Back and forward beside the name of what plays, and the line of who takes turns
+ * (playing.js). The buttons stand before the name, so they stay where they are
+ * whatever it is. Both lines may go below the language buttons, up to the edge. */
+.playing-now,
+.turning {
+  margin-right: -116px;
+}
+#back,
+#next {
+  pointer-events: auto;
+  width: 38px;
+  height: 44px;
+  margin: -9px 0;
+  border-radius: 12px;
+  filter: drop-shadow(0 1px 3px #000);
+}
+#back {
+  margin-left: -12px;
+}
+#next {
+  margin-right: 4px;
+}
+#next svg {
+  transform: scaleX(-1);
+}
+#back:disabled,
+#next:disabled {
+  opacity: 0.3;
+}
+.turning {
+  display: flex;
+  align-items: center;
+  gap: 0 8px;
+  font-size: 13px;
+  line-height: 1.3;
+  color: #d7d2c6;
+  font-variant-numeric: tabular-nums;
+}
+.turning span {
+  flex: none;
+  white-space: nowrap;
+}
+#turnsGroup {
+  pointer-events: auto;
+  padding: 8px 0;
+  margin: -6px 0;
+  color: inherit;
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-color: #d7d2c688;
+  text-underline-offset: 3px;
+  text-shadow: inherit;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#turnsOff {
+  pointer-events: auto;
+  width: 40px;
+  height: 40px;
+  margin: -10px 0 -10px -8px;
+  filter: drop-shadow(0 1px 3px #000);
+}
+#turnsOff svg {
+  width: 16px;
+  height: 16px;
+}
+@media (min-width: 860px) and (min-height: 501px) {
+  .turning {
+    font-size: 15px;
+  }
+  .playing-now {
+    margin-top: 4px;
+  }
+  .playing-now #now {
+    margin-top: 0;
+  }
+}

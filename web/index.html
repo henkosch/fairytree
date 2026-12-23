@@ -17,8 +17,16 @@
 <link rel="icon" href="icon.png" sizes="96x96">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="touch-icon.png">
-<link rel="stylesheet" href="app/style.css">
-<link rel="stylesheet" href="app/playing.css">
+<link rel="stylesheet" href="app/css/base.css">
+<link rel="stylesheet" href="app/css/stage.css">
+<link rel="stylesheet" href="app/css/sheet.css">
+<link rel="stylesheet" href="app/css/side.css">
+<link rel="stylesheet" href="app/css/panels.css">
+<link rel="stylesheet" href="app/css/lab.css">
+<link rel="stylesheet" href="app/css/wide.css">
+<link rel="stylesheet" href="app/css/mouse.css">
+<link rel="stylesheet" href="app/css/alone.css">
+<link rel="stylesheet" href="app/css/playing.css">
 <link rel="modulepreload" href="vendor/three/three.module.min.js">
 <link rel="modulepreload" href="app/view3d.js">
 <link rel="modulepreload" href="effects/index.js">
@@ -75,9 +83,9 @@
     <h1>Magic Fairy Tree</h1>
     <select id="trees" data-t-label="ui.trees" hidden></select>
     <div class="playing-now"><button class="round" id="back" type="button" disabled><svg aria-hidden="true"><use href="#i-back"/></svg></button><button class="round" id="next" type="button" disabled><svg aria-hidden="true"><use href="#i-back"/></svg></button><p id="now" aria-live="polite"></p><button class="round" id="edit" type="button" hidden><svg aria-hidden="true"><use href="#i-pen"/></svg></button></div>
-    <div class="turning" id="turning" hidden><button id="turnsGroup" type="button"></button><span id="turnsLeft"></span><button class="round" id="turnsOff" type="button"><svg aria-hidden="true"><use href="#i-close"/></svg></button></div>
+    <div class="turning" id="turning" hidden><button class="bare" id="turnsGroup" type="button"></button><span id="turnsLeft"></span><button class="round" id="turnsOff" type="button"><svg aria-hidden="true"><use href="#i-close"/></svg></button></div>
     <p id="elsewhere"></p>
-    <p id="another" hidden><span data-t="ui.another_tree"></span> <button id="mine" type="button" data-t="ui.my_tree"></button></p>
+    <p id="another" hidden><span data-t="ui.another_tree"></span> <button class="bare" id="mine" type="button" data-t="ui.my_tree"></button></p>
   </header>
   <div class="corner">
     <div class="languages" id="languages" role="group" data-t-label="ui.language"></div>
@@ -144,7 +152,7 @@
     </div>
     <div class="groups" id="groups" role="group" data-t-label="groups.title" hidden></div>
     <div class="turns" id="turns" hidden>
-      <button id="rotate" type="button" role="switch" aria-checked="false"><i aria-hidden="true"></i><span data-t="ui.turns"></span></button>
+      <button class="bare" id="rotate" type="button" role="switch" aria-checked="false"><i aria-hidden="true"></i><span data-t="ui.turns"></span></button>
       <p class="note" id="turnsNote"></p>
     </div>
     <div class="hint" id="hint" role="status" hidden><p data-t="ui.hint"></p><button class="round" id="hintClose" type="button" data-t-label="ui.close"><svg aria-hidden="true"><use href="#i-close"/></svg></button></div>
@@ -154,7 +162,7 @@
   </div>
 
   <section class="tool" id="tool" aria-labelledby="toolTitle" hidden>
-    <header class="heading"><button class="back" id="toolBack" type="button"><svg aria-hidden="true"><use href="#i-back"/></svg><span></span></button>
+    <header class="heading"><button class="back bare" id="toolBack" type="button"><svg aria-hidden="true"><use href="#i-back"/></svg><span></span></button>
       <h2 id="toolTitle" tabindex="-1"></h2></header>
     <p class="playing" id="toolTree" hidden></p>
     <div id="toolBox"></div>

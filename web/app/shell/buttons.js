@@ -7,7 +7,7 @@ import { LANGUAGES } from '../i18n.js';
 function openLanguages(speak) {
   const box = byId('languages');
   for (const [id, name] of Object.entries(LANGUAGES)) {
-    box.append(el('button', { type: 'button', lang: id, textContent: id.toUpperCase(), title: name }));
+    box.append(el('button', { type: 'button', className: 'bare', lang: id, textContent: id.toUpperCase(), title: name }));
   }
   box.onclick = event => {
     const button = event.target.closest('button');

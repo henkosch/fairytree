@@ -1,0 +1,183 @@
+/* The sheet: what changes the picture lies on the picture. On a wide screen it takes the lower part of it */
+.sheet {
+  grid-row: 2;
+  background: var(--bg);
+  border-top: 1px solid var(--line);
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  max-height: min(52vh, 560px);
+  min-height: 0;
+}
+.sheet header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 6px 0 16px;
+}
+.sheet header i {
+  display: none;
+}
+.sheet header h2 {
+  flex: 1;
+  font-size: 19px;
+}
+.sheet header h2:focus-visible {
+  outline: none;
+}
+.sheet > .tool {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px 16px 14px;
+}
+.sheet .playing {
+  margin-bottom: 8px;
+}
+.sheet[data-of='tree'] > .tool {
+  padding-inline: 0;
+  container-type: inline-size;
+}
+/* The last card in sight is always a cut one, so everybody sees that there are more. */
+.sheet .shapes {
+  --fit: 2.5;
+  scrollbar-width: none;
+  display: flex;
+  overflow-x: auto;
+  overscroll-behavior: contain;
+  padding: 4px 16px 8px;
+  scroll-snap-type: x proximity;
+  scroll-padding: 16px;
+}
+.sheet .shapes button {
+  flex: 0 0 calc((100% + 16px) / var(--fit) - 8px);
+  scroll-snap-align: start;
+}
+.sheet .shapes canvas {
+  width: 84px;
+}
+@container (min-width:340px) {
+  .sheet .shapes {
+    --fit: 3.5;
+  }
+}
+@container (min-width:480px) {
+  .sheet .shapes {
+    --fit: 4.5;
+  }
+}
+@container (min-width:600px) {
+  .sheet .shapes {
+    --fit: 5.5;
+  }
+}
+@container (min-width:720px) {
+  .sheet .shapes {
+    --fit: 6.5;
+  }
+}
+@container (min-width:850px) {
+  .sheet .shapes {
+    --fit: 7.5;
+  }
+}
+@media (pointer: fine) {
+  .sheet .shapes {
+    scrollbar-width: thin;
+    scrollbar-color: var(--edge) transparent;
+  }
+}
+/* The chosen tree is still growing; the one before is in the picture until then. */
+@media (prefers-reduced-motion: no-preference) {
+  body:has(.tree.growing) .sheet .shapes [aria-pressed='true'] canvas {
+    animation: grow 1.2s 0.5s ease-in-out infinite alternate;
+  }
+}
+@keyframes grow {
+  to {
+    opacity: 0.45;
+  }
+}
+/* Under a card or a row, with a tip that points to it. */
+.sheet.under {
+  grid-column: 1/-1;
+  grid-row: auto;
+  max-height: none;
+  border: 1px solid var(--gold);
+  border-radius: var(--radius);
+  background: var(--panel);
+  position: relative;
+}
+.sheet.under::before {
+  content: '';
+  position: absolute;
+  top: -8px;
+  left: calc(var(--at, 40px) - 7px);
+  width: 14px;
+  height: 14px;
+  background: var(--panel);
+  border: 1px solid var(--gold);
+  border-width: 1px 0 0 1px;
+  rotate: 45deg;
+}
+.sheet.under header {
+  position: static;
+}
+.sheet.under > .tool {
+  overflow: visible;
+}
+.more-tree {
+  margin: 6px 16px 0;
+}
+.sheetback {
+  display: none;
+}
+/* On a phone it comes up over what is under the tree, which waits in the dark. */
+@media (max-width: 859px), (max-height: 500px) {
+  .sheeted .stage {
+    z-index: 6;
+  }
+  .sheet {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 1;
+    max-height: calc(55svh - env(safe-area-inset-top) - 10px);
+    border: 1px solid var(--line);
+    border-bottom: 0;
+    border-radius: 20px 20px 0 0;
+    box-shadow: 0 -10px 30px #000c;
+    animation: rise 0.22s ease-out;
+  }
+  .sheet > .tool {
+    padding-bottom: calc(16px + env(safe-area-inset-bottom));
+  }
+  .sheet header {
+    position: relative;
+    padding-top: 12px;
+    touch-action: none;
+    cursor: grab;
+  }
+  .sheet header i {
+    display: block;
+    position: absolute;
+    top: 7px;
+    left: 50%;
+    width: 40px;
+    height: 4px;
+    margin-left: -20px;
+    border-radius: 2px;
+    background: var(--edge);
+  }
+  .sheetback {
+    display: block;
+    position: fixed;
+    inset: calc(45svh + env(safe-area-inset-top)) 0 0;
+    background: #000a;
+    touch-action: none;
+  }
+}
+@keyframes rise {
+  from {
+    translate: 0 60%;
+  }
+}

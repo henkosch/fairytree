@@ -168,7 +168,7 @@ export function open(box, { connection, page, t, again, wish }) {
         'rename',
         el(
           'button',
-          { type: 'button', className: 'playing rename', title: t('lab.rename'), onclick: keeping.rename },
+          { type: 'button', className: 'playing rename bare', title: t('lab.rename'), onclick: keeping.rename },
           ...name,
         ),
       ),
