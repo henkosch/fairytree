@@ -20,7 +20,7 @@
  *            that hears music; or the end of them, { rest_s, fade_s } (received.js)
  *
  * What it tells: `ready` once, when it can be told all this; every second how it is
- * getting on ({ fps, late, points }); and about an effect somebody wrote
+ * getting on ({ fps, late, points, starting: its lights are not ready yet }); and about an effect somebody wrote
  *   mistake  { id, version, problem }: it made a mistake
  *   stuck    { id, version }: its process hung or ended
  */
@@ -33,6 +33,7 @@ import { evenness } from './evenness.js';
 import { openLive } from './live.js';
 import { openMixer } from './mixer.js';
 import { openReceived } from './received.js';
+import { withLimits } from '../common/driver-limits.js';
 import { goFirst } from '../common/priority.js';
 
 const COMPLAIN_S = 60;                   // not more often about the same mistake
@@ -70,8 +71,9 @@ function tell(message) {
   if (process.connected) process.send(message, () => {});
 }
 
-const drivers = await findDrivers();
+const drivers = withLimits(await findDrivers());
 let light = null;                        // the driver's string
+let isStarting = true;                   // its first lights are not ready yet
 let raw = false;                         // it gets its frames as they are, for measuring the LEDs themselves
 let held = false;
 let blinkUntil = 0;
@@ -127,6 +129,7 @@ async function openLight(config, session, release) {
   keepPace();
   countAnew();
   await light.start();
+  isStarting = false;
   mixer.catchUp();
 }
 const countAnew = () => even.begin(nameOf(mixer.onNow() ?? { id: null }));
@@ -246,7 +249,7 @@ function report() {
   const t = now();
   const playing = light && mixer.newest() && !held;
   const fps = playing ? Math.round((painted - reported.painted) / (t - reported.at)) : 0;
-  tell({ fps, late: lateBefore + (even?.late() ?? 0), points: light ? pointsOf(string) : 0 });
+  tell({ fps, late: lateBefore + (even?.late() ?? 0), points: light ? pointsOf(string) : 0, starting: isStarting });
   reported = { painted, at: t };
 }
 function noteEdit() {

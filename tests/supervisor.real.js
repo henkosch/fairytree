@@ -2,6 +2,7 @@
  * again whatever happens to them. Every test has strings of its own.
  */
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
@@ -10,6 +11,7 @@ import { flowing, forget, from, keep, picture, QUICK, show, twoStrings } from '.
 import { eventually, pause } from './help/wait.js';
 import govee from '../drivers/govee.js';
 import { now } from '../common/clock.js';
+import { recentLog } from '../common/log.js';
 import { drawer, useTree } from '../web/effects/draw.js';
 import { EFFECTS } from '../web/effects/index.js';
 import livingRoom from '../web/trees/living_room.js';
@@ -217,4 +219,16 @@ test('a player that cannot even start is tried again, and nothing waits for it',
   await never.close();
   process.execPath = node;
   await eventually('it plays', () => later.state()[0].playing, 20000);
+});
+
+test('a driver that never comes to an end: its player is started again, and the log says why', { timeout: 120000 }, async t => {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'tree-diary-'));
+  t.after(() => fs.rmSync(folder, { recursive: true, force: true }));
+  const tree = await keep(t, [{ driver: 'slow_starter', diary: path.join(folder, 'diary') }], { show: from('rings') });
+  const string = () => tree.state()[0];
+  // Its report comes from a timer, and that alone looked like life.
+  await eventually('it was stopped twice', () => string().detail === 'no player', 60000);
+  assert.match(recentLog(), /"slow_starter": start\(\) did not come to an end in 15 s/);
+  await eventually('and the third one plays', () => string().playing, 40000);
+  assert.equal(string().detail, '');
 });

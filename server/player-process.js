@@ -28,7 +28,7 @@ export function openPlayer({ n, pace, say, greeting, onMistake, onStuck }) {
   let silent = 0;                        // reports missed in a row
   let pause = pace.retry;                // before the next start
   let stops = 0;                         // in a row, without playing well in between
-  let hasReported = false;               // this child has
+  let hasPlayed = false;                 // this child has said that its lights are ready
   let hasSaidGoodbye = false;            // the last child has ended by itself, and given the lights back
   let isWanted = true;
   let stats = { fps: 0, late: 0, points: 0 };        // the last report
@@ -52,7 +52,7 @@ export function openPlayer({ n, pace, say, greeting, onMistake, onStuck }) {
     }
     child = started;
     isReady = false;
-    hasReported = false;
+    hasPlayed = false;
     silent = 0;
     ended = new Promise(resolve => {
       const gone = why => {
@@ -93,7 +93,7 @@ export function openPlayer({ n, pace, say, greeting, onMistake, onStuck }) {
       tell(greeting());
     } else {
       stats = report;
-      hasReported = true;
+      hasPlayed ||= !report.starting;
       playedWell++;
       if (playedWell > pace.forgive) blamed = null;
     }
@@ -110,7 +110,7 @@ export function openPlayer({ n, pace, say, greeting, onMistake, onStuck }) {
     start, tell,
     isRunning: () => child !== null,
     /** It stops again and again, and does not play just now. The log says why. */
-    isInVain: () => stops >= IN_VAIN && !(child && hasReported),
+    isInVain: () => stops >= IN_VAIN && !(child && hasPlayed),
     pid: () => child?.pid ?? null,
     /** { fps, late, points }, see player.js. */
     stats: () => stats,

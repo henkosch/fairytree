@@ -199,6 +199,24 @@ test('a player that hangs is stopped after twenty seconds of silence', async () 
   await closed(supervisor);
 });
 
+test('a driver that never answers counts as lights that do not, and nothing waits for it', async () => {
+  const supervisor = await started();
+  one.never = true;
+  await pass(100);
+  assert.deepEqual(isWell(supervisor), [false, true]);
+  assert.ok(timesOf('"pretended": health() did not come to an end in 30 s').length >= 3);
+  one.never = false;
+  await pass(45);
+  assert.deepEqual(isWell(supervisor), [true, true]);
+  one.never = true;
+  await pass(6);
+  let isClosed = false;
+  const closing = supervisor.close().then(() => (isClosed = true));
+  await pass(31);
+  assert.ok(isClosed);
+  await closing;
+});
+
 test('an effect that hangs twice is told about; after five good minutes it may hang once more', async () => {
   const told = [];
   const supervisor = await started({ stuck: code => told.push(code.version) });

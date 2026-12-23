@@ -4,6 +4,7 @@
  * them together: what all players have to know, and which strings there are.
  */
 import { findDrivers, placeOf } from '../drivers/index.js';
+import { withLimits } from '../common/driver-limits.js';
 import { log } from '../common/log.js';
 import { USUAL_RATE } from '../web/shared/frame-rate.js';
 import { openWatch } from './light-watch.js';
@@ -35,7 +36,7 @@ export async function openSupervisor(entries, {
   label = '', layout = null, show, light = { level: 1, over_s: 0 }, fps: most = USUAL_RATE, pace: otherPace = {},
   save = () => {}, mistake = () => {}, stuck = () => {},
 }) {
-  const drivers = await findDrivers(log), pace = { ...PACE, ...otherPace };
+  const drivers = withLimits(await findDrivers(log)), pace = { ...PACE, ...otherPace };
   /** What all players have been told last. `live`: a browser's pictures cover the show, { start }. */
   const now = { layout, show, light, fps: most, live: undefined };
   let strings = [];                      // in order: { player, lights, watch }

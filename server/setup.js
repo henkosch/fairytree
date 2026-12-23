@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto';
 import dns from 'node:dns/promises';
 import { findDrivers, placeOf } from '../drivers/index.js';
 import naturalTree from '../web/trees/natural.js';
+import { withLimits } from '../common/driver-limits.js';
 import { log } from '../common/log.js';
 import { MOST_STRINGS, aboutDrivers, entryOf, isAddress } from './entries.js';
 import { Refused } from './http.js';
@@ -56,7 +57,7 @@ const hashOf = value => createHash('sha256').update(JSON.stringify(value)).diges
  *                        has changed. Resolves when they play here
  */
 export async function openSetup({ id, strings, layout, places, place, supervisor, elsewhere, onOtherTrees, hang }) {
-  const drivers = await findDrivers(log);
+  const drivers = withLimits(await findDrivers(log));
   const around = openLightsAround({ drivers, treeOf: string => elsewhere(string)?.id });
   let about = await aboutDrivers(drivers);
 
