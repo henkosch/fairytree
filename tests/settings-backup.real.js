@@ -230,6 +230,14 @@ test('a file that cannot be used changes nothing, and says why', { timeout: 1200
     await refused(o => void (o.trees[1].strings = [{ driver: 'nobody' }]), 400, { part: 'strings', tree: '2' }, sendTo);
     await refused(o => void (o.effects['../../server.js'] = ''), 400, { error: 'part', part: 'effects' }, sendTo);
   }
+  // Nothing can be written over a folder, just as on a full disk.
+  const inTheWay = path.join(DATA, 'profiles.json.next');
+  fs.mkdirSync(inTheWay);
+  await refused(o => void (o.home.fps = 10), 507, { error: 'not saved' });
+  fs.rmdirSync(inTheWay);
+  assert.equal((await get('state')).fps, file.home.fps);
+  await home.playing(1);
+
   const large = Buffer.alloc(50e6, 32);
   const { status } = await home
     .raw('POST', '/api/settings-backup/restore', { 'content-type': 'application/json' }, large)

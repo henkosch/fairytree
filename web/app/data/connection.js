@@ -23,7 +23,7 @@
  *   live               what trying code on the real tree asks (live-requests.js), or null
  *   broker             the connection to Home Assistant: get(), change(settings), see api/mqtt; or null
  *   backup             all settings as one file: get(), check(file), restore(file), before(), undo(), see
- *                      api/settings-backup; there if can.backup is
+ *                      api/settings-backup; or null
  *   setPassword(password)     for the page, null for none; there if can.password is
  *   signOut()
  *

@@ -170,6 +170,7 @@ export function inBrowser() {
     layout: async () => null,
     scan: null,
     live: null,
+    backup: null,
     broker: null,
     saveClip: needsServer,
     setPassword: needsServer,

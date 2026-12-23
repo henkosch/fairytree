@@ -218,6 +218,26 @@ test('while somebody holds a file, everybody reads what is decided, also after a
   assert.deepEqual([read(), leftovers(folder)], [moved, []], 'the next one to ask puts it in its place');
 });
 
+test('a file that is to be gone is gone for everybody, also while somebody holds it, and comes back only anew', () => {
+  const folder = fresh();
+  const store = openStore(folder);
+  store.write('look', { fir: 'spruce' });
+  store.write('settings', { fps: 20 });
+  const isThere = one => [one.has('look'), one.read('look'), one.read('settings').fps];
+  const letGo = hold(name => name.endsWith('/look.json.bak'));
+  try {
+    store.writeAll([store.asGone('look.json'), store.asChange('settings', { fps: 10 })]);
+    assert.deepEqual(isThere(store), [false, null, 10]);
+    assert.deepEqual(isThere(openStore(folder)), [false, null, 10], 'after a restart, too');
+    assert.throws(() => store.write('look', { fir: 'slim' }), /another program holds it/);
+  } finally {
+    letGo();
+  }
+  assert.deepEqual([isThere(store), leftovers(folder)], [[false, null, 10], []]);
+  store.write('look', { fir: 'slim' });
+  assert.deepEqual(openStore(folder).read('look'), { fir: 'slim' });
+});
+
 test('what is written by itself is not undone by what was decided before', () => {
   const folder = fresh();
   const { store, second, read, moved, move } = moving(folder);

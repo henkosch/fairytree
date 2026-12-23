@@ -277,8 +277,9 @@ export function openTree(id, { store, strings, lightsFile, book, label, ...share
 
     // --------------------------------------------------------------- playing
     /** Starts the players; until then it only knows what to play. With `running`, the supervisor of this tree from
-     * before (letGo), they go on. */
+     * before (letGo), they go on. `areFree`: whoever has some of its lights has let them go. */
     async play(running = null, areFree = null) {
+      if (!running) await areFree;
       supervisor = running ?? await openSupervisor(strings.all(), {
         label,
         layout: strings.layout(),

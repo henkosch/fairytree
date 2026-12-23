@@ -62,17 +62,21 @@ function effectsNow(store) {
   return { texts: Object.fromEntries(Object.entries(texts).filter(([, text]) => isUsableText(text))), unread };
 }
 
+const groupsNow = store => store.read('favourites').groups.map(group => pick(group, ['id', 'name', 'shows']));
+
 /** What is set now. `version`: of the program. An error if an effect cannot be read just now: a file without it would
  * be found out too late. */
 export function settingsNow(store, version) {
   const list = openTreeList(store), { flashing, fps } = store.read('settings');
   const { texts, unread } = effectsNow(store);
-  if (unread.length) throw new Refused(409, 'cannot be saved', { part: 'effects', reason: `${unread.join(', ')} cannot be read` });
+  if (unread.length) {
+    throw new Refused(409, 'cannot be saved', { part: 'effects', reason: `${unread.join(', ')} cannot be read` });
+  }
   return {
     program: PROGRAM, format: FORMAT, version, saved: new Date().toISOString(),
-    home: pick({ flashing, fps, home_assistant_language: store.read('mqtt').language }, [...RULES, 'home_assistant_language']),
+    home: JSON.parse(JSON.stringify({ flashing, fps, home_assistant_language: store.read('mqtt').language })),
     trees: list.all().map(tree => treeNow(tree, list.storeOf(tree.id))),
-    ...(store.has('favourites') && { groups: store.read('favourites').groups.map(group => pick(group, ['id', 'name', 'shows'])) }),
+    ...(store.has('favourites') && { groups: groupsNow(store) }),
     profiles: unmeasured(store.read('profiles')),
     recipes: unmeasured(store.read('recipes')),
     effects: texts,
@@ -104,7 +108,10 @@ function putTree(tree, store, { groups, isHere, isDark }) {
   const { id, timetable, turns, strings = [], look, layout, layout_before: before } = tree;
   const { seen } = store.read('timetable'), rotation = turns && { rotate: turns.on, group: turns.group };
   const lights = pick(tree, LIGHTS), isFirst = id === FIRST_TREE;
-  const favourites = (groups || turns) && { groups: groups ?? [], ...(groups && { suggested: true }), rotate: false, ...rotation };
+  // Without groups of somebody's the book suggests some.
+  const favourites = (groups || turns) && {
+    groups: groups ?? [], ...(groups && { suggested: true }), rotate: false, ...rotation,
+  };
   return [
     // Those of the first tree are written with what holds for the home (putHome).
     ...(isFirst ? put(store, 'favourites', favourites) : put(store, 'tree', orNothing({ ...lights, ...rotation }))),

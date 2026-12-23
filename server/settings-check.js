@@ -66,7 +66,11 @@ function haveOwnIds(list, part) {
 }
 
 // ------------------------------------------------------------------ one tree
-const HOME = { flashing: isYesOrNo, fps: value => RATES.includes(value), home_assistant_language: value => LANGUAGES.includes(value) };
+const HOME = {
+  flashing: isYesOrNo,
+  fps: value => RATES.includes(value),
+  home_assistant_language: value => LANGUAGES.includes(value),
+};
 const RECEIVE = { on: isYesOrNo, port: isPort };
 const MUSIC = { on: isYesOrNo, effect: isMusicEffect, sensitivity: isSensitivity };
 const TURNS = { on: isYesOrNo, group: value => isText(value) };
@@ -108,7 +112,8 @@ function checkPoints(string) {
   return { points, ...(guessed === true && { guessed }), ...(of !== undefined && { of: checkOwner(of) }) };
 }
 function checkTrunk(given) {
-  if (!Array.isArray(given) || given.length !== 2 || !given.every(Number.isFinite)) throw wrong('layout', 'the trunk is no point');
+  const isFine = Array.isArray(given) && given.length === 2 && given.every(Number.isFinite);
+  if (!isFine) throw wrong('layout', 'the trunk is no point');
   return given;
 }
 function checkLayout(given) {

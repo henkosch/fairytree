@@ -107,7 +107,7 @@ export function replace(file, value) {
 }
 
 /** The copy of a file. */
-export const copyOf = file => file + '.bak';
+const copyOf = file => file + '.bak';
 /** Whether a move only takes a file out of the way. */
 const isPutAway = ({ from, to }) => to === copyOf(from);
 /** Whether a move is about the file with this name, and not about the copy of it. */
