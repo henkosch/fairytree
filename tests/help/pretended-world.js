@@ -16,6 +16,7 @@ export const world = {
   lamps: [], // { id, address, isOn, showsFrames, loses: so many of the next answers }
   players: [], // the processes, in the order in which they were started
   isDiskFull: false,
+  namesLost: 0, // so many of the next answers to "who is there?"
 };
 let timers = [];
 let count = 0;
@@ -65,6 +66,11 @@ const driver = {
   async discover({ timeout, address }) {
     note(address ? 'who is there?' : 'looks everywhere');
     const asked = world.lamps.filter(lamp => !address || lamp.address === address);
+    if (address && world.namesLost > 0) {
+      world.namesLost--;
+      await wait(timeout);
+      return [];
+    }
     const found = await Promise.all(asked.map(async lamp => ((await answers(lamp, timeout)) ? lamp : null)));
     if (!asked.length) await wait(timeout);
     return found.filter(Boolean).map(({ id, address: its }) => ({ id, address: its }));
@@ -75,6 +81,9 @@ const driver = {
       async start() {
         note('lights started', { address });
         lampAt(address).showsFrames = true;
+      },
+      async stop() {
+        note('lights given back', { address });
       },
       async health({ timeout }) {
         note('how are you?', { address });

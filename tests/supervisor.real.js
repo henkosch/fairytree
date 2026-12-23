@@ -118,6 +118,13 @@ test('a player that dies is started again, and the other one is left alone', asy
   assert.equal(tree.players()[1], second);
 });
 
+test('a player that is killed at the end cannot give the lights back: the supervisor does', async t => {
+  const { tree, lamps } = await twoStrings(t);
+  process.kill(tree.players()[0], 'SIGKILL');
+  await tree.configure([]);
+  await eventually('out of DreamView', () => lamps.every(lamp => lamp.streaming === 0), 1000);
+});
+
 test('a player that hangs is started again', async t => {
   const { tree, lamps } = await twoStrings(t);
   const [, second] = tree.players();

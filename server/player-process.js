@@ -10,6 +10,7 @@ import { now } from '../common/clock.js';
 const PROGRAM = path.join(import.meta.dirname, '..', 'player', 'player.js');
 const GOODBYE_S = 2;                     // to give the lights back at the end
 const PLAYED_WELL_S = 30;                // after so long a stop is a new one, and not the same trouble again
+const IN_VAIN = 2;                       // stops in a row: one may be an accident
 const STARTING = 3;                      // times as long a player may be silent while it is starting
 /** Reports. When this process ends, a player ends by itself, unless it is silent for longer than this. */
 const SILENT = 3;
@@ -18,7 +19,7 @@ const SILENT = 3;
  * n              the number of the string: 1, 2, ...
  * say(...what)   writes into the log
  * greeting()     all a new player has to know: its first news
- * onMistake(what), onStuck(code)     about effects somebody wrote, see keep()
+ * onMistake(what), onStuck(code)     about effects somebody wrote, see openSupervisor()
  */
 export function openPlayer({ n, pace, say, greeting, onMistake, onStuck }) {
   let child = null;
@@ -26,6 +27,9 @@ export function openPlayer({ n, pace, say, greeting, onMistake, onStuck }) {
   let ended = null;                      // a promise: this child has ended
   let silent = 0;                        // reports missed in a row
   let pause = pace.retry;                // before the next start
+  let stops = 0;                         // in a row, without playing well in between
+  let hasReported = false;               // this child has
+  let hasSaidGoodbye = false;            // the last child has ended by itself, and given the lights back
   let isWanted = true;
   let stats = { fps: 0, late: 0, points: 0 };        // the last report
   let playedWell = 0;                    // reports since an effect hung
@@ -48,11 +52,13 @@ export function openPlayer({ n, pace, say, greeting, onMistake, onStuck }) {
     }
     child = started;
     isReady = false;
+    hasReported = false;
     silent = 0;
     ended = new Promise(resolve => {
       const gone = why => {
         child = null;
         stats = { ...stats, fps: 0 };
+        hasSaidGoodbye = why === 0;
         resolve();
         if (isWanted) startAgain(why, began);
       };
@@ -67,8 +73,9 @@ export function openPlayer({ n, pace, say, greeting, onMistake, onStuck }) {
     for (const output of [started.stdout, started.stderr]) output.on('data', sayLines);
   }
   function startAgain(why, began) {
-    const wait = now() - began > PLAYED_WELL_S ? pace.retry : pause;
+    const isNew = now() - began > PLAYED_WELL_S, wait = isNew ? pace.retry : pause;
     pause = Math.min(pace.longest, wait * 2);
+    stops = isNew ? 1 : stops + 1;
     say(`player stopped (${why}), starting again in ${wait} s`);
     setTimeout(start, wait * 1000).unref();
   }
@@ -86,6 +93,7 @@ export function openPlayer({ n, pace, say, greeting, onMistake, onStuck }) {
       tell(greeting());
     } else {
       stats = report;
+      hasReported = true;
       playedWell++;
       if (playedWell > pace.forgive) blamed = null;
     }
@@ -101,6 +109,8 @@ export function openPlayer({ n, pace, say, greeting, onMistake, onStuck }) {
   return {
     start, tell,
     isRunning: () => child !== null,
+    /** It stops again and again, and does not play just now. The log says why. */
+    isInVain: () => stops >= IN_VAIN && !(child && hasReported),
     pid: () => child?.pid ?? null,
     /** { fps, late, points }, see player.js. */
     stats: () => stats,
@@ -117,6 +127,15 @@ export function openPlayer({ n, pace, say, greeting, onMistake, onStuck }) {
     killIfSilent() {
       if (child && silent > SILENT) child.kill('SIGKILL');
     },
+    /** Whether it hears what it is told: it may be gone, still starting, or hang. */
+    isHearing: () => child !== null && isReady && silent <= SILENT,
+    /** Ends it if it hangs. It is started again as ever. */
+    async endIfHung() {
+      if (!child || !isReady || silent <= SILENT) return;
+      child.kill('SIGKILL');
+      await ended;
+    },
+    hasSaidGoodbye: () => hasSaidGoodbye,
     /** From now on it is not started again. */
     retire() {
       isWanted = false;

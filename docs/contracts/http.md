@@ -85,4 +85,4 @@ Bodies and answers are JSON (a body needs `Content-Type: application/json` and a
 }
 ```
 
-`detail` is `no answer`, `port taken` (another program on this computer is using these lights), `another string` (something else answers at its address), `settings` (the driver cannot use what is in `strings.json`), or a driver's own words.
+`detail` is `no answer`, `port taken` (another program on this computer is using these lights), `another string` (something else answers at its address), `settings` (the driver cannot use what is in `strings.json`), or a driver's own words. `no player` comes with `ok: true`: the lights answer, but the process that plays on them stops again and again; the log says why.

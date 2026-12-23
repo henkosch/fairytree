@@ -219,4 +219,18 @@ With two or more trees, choose at the top of the page which one to control. **Al
 | An effect does not start | Perhaps it flashes, and flashing effects are switched off. |
 | Forgotten password | On the computer that runs the program, in its folder: `node tools/password.js --remove` |
 
+### Why is a string dark?
+
+Go through this from the top. Most of it puts itself right. The log is at `http://ADDRESS:8765/api/log`; behind `[string 1]` it says which string it is about.
+
+| Look here | In the log | What it means |
+|---|---|---|
+| Are the lights switched off on the page? | `lights off`, or `timetable 23:30 lights off` | Somebody switched them off, or the timetable did. Switch them on. |
+| Does the page say that the string does not answer? | `no answer` | It has no power or no Wi-Fi, or LAN Control is off. It is looked for all the time, also at a new address, and goes on as soon as it is back. |
+| | `another string` | Other lights answer at its address, so nothing is sent there. Ours are looked for. If it stays like this, search for the string again in the setup. |
+| | `port taken` | Another program on the same computer is using the lights, perhaps a second copy of this one. End it. |
+| | what is wrong, such as `the address must be an IP address` | The entry of the string cannot be used. Correct it in the setup. |
+| Does the string answer, and stays dark all the same? | `player stopped (...), starting again in 10 s`, again and again | The part of the program that draws for this string does not start. The lines before it say why. Restart the program, and if that does not help, report it. |
+| | `does not show our picture, starting it again` | The lights had forgotten us, for example after a power cut. In a few seconds all is well. |
+
 If you find another problem, please [report it on GitHub](https://github.com/henkosch/magic-fairy-tree/issues/new/choose). The log at `http://ADDRESS:8765/api/log` helps to find the cause; it does not contain the addresses of your devices.

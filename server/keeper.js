@@ -66,9 +66,22 @@ export async function openSupervisor(entries, {
     };
     const player = openPlayer({ n, pace, say, greeting, onMistake: mistake, onStuck: stuck });
     const closing = () => isClosing;
-    const lights = openStringLights({ entry, drivers, pace, player, say, onEntry: saveEntries, isClosing: closing });
+    const lights = openStringLights({
+      entry, drivers, pace, player, say, isClosing: closing,
+      onEntry: saveEntries,
+      onMoved: () => doubtOthersAt(lights),
+    });
     const watch = openWatch({ lights, player, pace, say, beforeEach: saveAgain, isClosing: closing });
     return { player, lights, watch };
+  }
+  /** One string was found where another was thought to be. Until that one has said who it is, two players would
+   * send to the same lights: so it is asked now, and not only when it is its turn, up to a minute later. */
+  function doubtOthersAt(found) {
+    for (const { lights, watch } of strings) {
+      if (lights === found || lightsOf(lights.entry()) !== lightsOf(found.entry())) continue;
+      lights.doubt();
+      watch.wake();
+    }
   }
   function tellAll(news) {
     for (const { player } of strings) player.tell(news);
@@ -119,8 +132,9 @@ export async function openSupervisor(entries, {
       const changed = old.slice(0, next.length).map((string, i) => string.watch.changeTo(next[i], !isWanted(string)));
       const gone = old.slice(next.length).map(string => {
         // Lights that move to another place in the order stay ours.
-        if (isWanted(string)) string.player.tell({ hold: true });
-        return string.watch.leave();
+        const isTaken = isWanted(string);
+        if (isTaken) string.player.tell({ hold: true });
+        return string.watch.leave(isTaken);
       });
       for (const { watch } of strings.slice(old.length)) watch.begin();
       await Promise.all([...changed, ...gone]);
@@ -139,7 +153,8 @@ export async function openSupervisor(entries, {
       const { leds, ok, detail, lost, seen_s } = lights.state();
       return {
         name: name || '', driver, leds, points,
-        ok, detail,
+        // If the lights are to blame, they come first.
+        ok, detail: ok !== false && player.isInVain() ? 'no player' : detail,
         playing: ok === true && fps > 0 && points > 0, fps, late,
         lost, seen_s,
       };
