@@ -1,5 +1,6 @@
 /* A burgundy ribbon and a gold one wind slowly up the tree. */
 import { TAU, addTo, alive, paintBy, shade } from '../helpers.js';
+import { ribbon } from '../lib/curves.js';
 
 export default {
   id: 'velvet',
@@ -28,6 +29,3 @@ export default {
 
 /** A bright thread in the middle of the golden ribbon. */
 const SHEEN = [255, 205, 120];
-
-/** A soft upright ribbon: 1 in its middle, at the angle 0, and dark on the far side. The sharper, the narrower. */
-const ribbon = (angle, sharpness) => Math.exp(sharpness * (Math.cos(angle) - 1));
