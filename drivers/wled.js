@@ -5,11 +5,17 @@
  * only what it is sent, also when it was switched off before. 2.5 s after the
  * last one (its "realtime timeout") it goes back to what it did, by itself.
  *
- * So nothing in it is ever changed: neither its brightness, nor whether it is
- * on. That way it is as it was before also if this computer loses its power in
- * the middle of a show. What its owner has set there and keeps the tree dark is
- * told instead (`detail`). The names in this file are those of WLED's source:
- * udp.cpp (realtimeLock, exitRealtime), e131.cpp (handleDDPPacket), json.cpp.
+ * So nothing in it is changed for that, neither its brightness, nor whether it is
+ * on, and it is as it was before also if this computer loses its power in the middle
+ * of a show. What its owner has set there and keeps the tree dark is told instead
+ * (`detail`). Only when somebody switches our lights off WLED is switched off, too:
+ * otherwise its own effect would shine as soon as we are gone. For our next picture
+ * it lights up again, and afterwards it is off.
+ *
+ * What it shows after a power cut is up to its own settings ("Turn LEDs on after power
+ * up", a preset): beginStrip() in wled.cpp. A colour given to it now would not last,
+ * so there is no setOwnColour() here. The names in this file are those of WLED's source:
+ * udp.cpp (realtimeLock, exitRealtime), e131.cpp (handleDDPPacket), json.cpp, led.cpp.
  */
 import { DDP_PORT, openDdp } from './lib/ddp.js';
 import { askByHttp } from './lib/http.js';
@@ -93,11 +99,17 @@ function openString({ address, leds }, socket) {
       await sent();
       await askJson(address, 'state', 1000, { live: false });
     },
+    /** Off without its usual fade (`tt`): otherwise its own effect would be seen fading out (stateUpdated). And its
+     * neighbours that follow it (`udpn`) are not told: nobody has switched them off. */
+    async switchOff() {
+      await sent();
+      await askJson(address, 'state', 1000, { on: false, tt: 0, live: false, udpn: { nn: true } });
+    },
     async health({ timeout = 1000 } = {}) {
       const { state, info } = await askJson(address, 'si', timeout) ?? {};
       if (!isWled(info) || !state) return { ok: false, detail: 'no answer' };
       if (state.on || !info.live) wasOn = !!state.on;
-      return { ok: true, detail: info.live ? troubleIn(state, wasOn) : '', ready: !!info.live };
+      return { ok: true, detail: info.live ? troubleIn(state, wasOn) : '', ready: !!info.live, on: !!(state.on || info.live) };
     },
     close: () => socket.close(),
   };

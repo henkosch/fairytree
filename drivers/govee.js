@@ -40,6 +40,9 @@ const DARK = [1, 0, 0];
 
 /** For what must not get lost: Wi-Fi may lose one. */
 const REPEATED = 3;
+/** After a colour or after it was switched on the string is deaf to "DreamView on" for up to a third of a second, and
+ * goes to and fro for a moment (measured on the H80C4 on 2026-12-23). So that is said again and again for so long. */
+const ANNOUNCED_MS = 1000, ANNOUNCED_EVERY_MS = 60;
 const sleep = ms => new Promise(done => setTimeout(done, ms));
 
 // ---------------------------------------------------------------- talking
@@ -137,60 +140,86 @@ function streamsBy(text) {
   return isAnswer && xor(packet) === 0 ? packet[4] === 1 : null;
 }
 
+/** The colour that a string has of its own, by its answer. Null if it shows a white of some temperature, or a scene: then
+ * nobody says how bright it is. */
+function ownColourIn({ color, colorTemInKelvin }) {
+  const { r = 0, g = 0, b = 0 } = color ?? {};
+  return colorTemInKelvin > 0 || r + g + b === 0 ? null : [r, g, b];
+}
+
 function openString({ address, leds }, socket) {
-  let toAnnounce = 0;                // frames still to begin with "DreamView on"
-  let isOff = false;                 // switched off, as far as health() knows
+  let announcedUntil = 0, announcedAt = -Infinity;           // "DreamView on" goes with the frames until then; when it last did
+  let isOff = true;                  // switched off: it may be, until somebody knows
+  let own = null;                    // the colour it was given, for when it shows nothing of ours
   const lit = new Uint8Array(leds * 3);              // which colours of which LEDs are on
   const send = packet => say(socket, address, 'razer', { pt: packet.toString('base64') });
   /** DreamView on or off: while on, the string shows only the frames sent. */
   const stream = on => send(packetOf(COMMAND.stream, Buffer.from([on ? 1 : 0])));
+  const turn = value => say(socket, address, 'turn', { value });
+  /** This ends DreamView at once, without a glimpse of what the string showed on its own before. */
+  function sayOwn() {
+    const [r, g, b] = own;
+    say(socket, address, 'colorwc', { color: { r, g, b }, colorTemInKelvin: 0 });
+  }
+  function announce() {
+    announcedUntil = performance.now() + ANNOUNCED_MS;
+    announcedAt = -Infinity;
+  }
+  async function repeat(what) {
+    for (let i = 0; i < REPEATED; i++) {
+      what();
+      await sleep(100);
+    }
+  }
 
   return {
     leds,
     fps: FPS,
     async start() {
-      if (isOff) say(socket, address, 'turn', { value: 1 });
+      if (isOff) {
+        // Before and after: that way it was back soonest.
+        stream(true);
+        turn(1);
+      }
       isOff = false;
-      toAnnounce = REPEATED;
+      announce();
     },
     paint(frame) {
-      if (toAnnounce > 0) {
+      const t = performance.now();
+      if (t < announcedUntil && t - announcedAt >= ANNOUNCED_EVERY_MS) {
         stream(true);
-        toAnnounce--;
+        announcedAt = t;
       }
       send(packetOf(COMMAND.frame, Buffer.concat([Buffer.from([0, leds]), frame])));
     },
     async stop() {
-      toAnnounce = 0;
-      for (let i = 0; i < REPEATED; i++) {
-        stream(false);
-        await sleep(100);
-      }
+      announcedUntil = 0;
+      await repeat(own ? sayOwn : () => stream(false));
     },
-    /** A colour for the whole string ends DreamView at once, without a glimpse of what it showed on its own before
-     * (tried on the H80C4 on 2026-12-23). It keeps this colour, also for after a power cut; its brightness is left alone,
-     * for that would dim our frames, too. */
-    async stopWith(colour) {
-      toAnnounce = 0;
+    /** It keeps this colour, also over a power cut. Its brightness is left alone: that would dim our frames, too. */
+    async setOwnColour(colour) {
       // So dim that red and blue would not show, green would be left alone: then rather nothing.
       const isSeen = colour[0] > DEAD_ZONE[0] || colour[2] > DEAD_ZONE[2];
-      const [r, g, b] = isSeen ? colour : DARK;
-      for (let i = 0; i < REPEATED; i++) {
-        say(socket, address, 'colorwc', { color: { r, g, b }, colorTemInKelvin: 0 });
-        await sleep(100);
-      }
+      own = isSeen ? colour : DARK;
+      sayOwn();
+      announce();
+    },
+    /** That ends DreamView, too. */
+    async switchOff() {
+      announcedUntil = 0;
+      isOff = true;
+      await repeat(() => turn(0));
     },
     /** After a power cut or a Wi-Fi drop the string is out of DreamView and shows
-     * its own colour. So it is asked whether DreamView is on. */
+     * its own colour. So it is asked whether DreamView is on, whether it is switched on, and which colour that is. */
     async health({ timeout = 1000 } = {}) {
       try {
-        const status = await ask(address, 'status', {}, timeout), ready = streamsBy(status?.pt);
+        const asked = ['status', 'devStatus'].map(cmd => ask(address, cmd, {}, timeout));
+        const [status, device] = await Promise.all(asked), ready = streamsBy(status?.pt);
         if (ready === null) return { ok: false, detail: 'no answer' };
-        if (!ready) {
-          const device = await ask(address, 'devStatus', {}, timeout);
-          isOff = device?.onOff === 0;
-        }
-        return { ok: true, detail: '', ready };
+        if (!device) return { ok: true, detail: '', ready };
+        isOff = device.onOff === 0;
+        return { ok: true, detail: '', ready, on: !isOff, own: ownColourIn(device) };
       } catch (e) {
         // Another server or program listens here: two senders would only fight over the string.
         if (e.code === 'EADDRINUSE') return { ok: false, detail: 'port taken', hold: true };

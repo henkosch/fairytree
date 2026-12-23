@@ -20,8 +20,9 @@ const SILENT = 3;
  * say(...what)   writes into the log
  * greeting()     all a new player has to know: its first news
  * onMistake(what), onStuck(code)     about effects somebody wrote, see openSupervisor()
+ * onSwitchedOff()                    it has just switched its lights off, because ours are off
  */
-export function openPlayer({ n, pace, say, greeting, onMistake, onStuck }) {
+export function openPlayer({ n, pace, say, greeting, onMistake, onStuck, onSwitchedOff }) {
   let child = null;
   let isReady = false;                   // it has asked for everything
   let ended = null;                      // a promise: this child has ended
@@ -31,7 +32,7 @@ export function openPlayer({ n, pace, say, greeting, onMistake, onStuck }) {
   let hasPlayed = false;                 // this child has said that its lights are ready
   let hasSaidGoodbye = false;            // the last child has ended by itself, and given the lights back
   let isWanted = true;
-  let stats = { fps: 0, late: 0, points: 0 };        // the last report
+  let stats = { fps: 0, late: 0, points: 0, off: false };      // the last report
   let playedWell = 0;                    // reports since an effect hung
   let blamed = null;                     // the version of that effect
 
@@ -92,7 +93,9 @@ export function openPlayer({ n, pace, say, greeting, onMistake, onStuck }) {
       isReady = true;
       tell(greeting());
     } else {
+      const isNewlyOff = report.off && !stats.off;
       stats = report;
+      if (isNewlyOff) onSwitchedOff();
       hasPlayed ||= !report.starting;
       playedWell++;
       if (playedWell > pace.forgive) blamed = null;
@@ -112,7 +115,7 @@ export function openPlayer({ n, pace, say, greeting, onMistake, onStuck }) {
     /** It stops again and again, and does not play just now. The log says why. */
     isInVain: () => stops >= IN_VAIN && !(child && hasPlayed),
     pid: () => child?.pid ?? null,
-    /** { fps, late, points }, see player.js. */
+    /** { fps, late, points, off }, see player.js. */
     stats: () => stats,
     /** Once a second: it should have reported by now. Reports are counted, not the time that passed: after
      * the computer slept no player has reported for hours, and nothing is wrong. */

@@ -7,7 +7,7 @@ import test, { after } from 'node:test';
 import { contract } from './help/driver-contract.js';
 import { FakeGovee, freePorts } from './help/fake-govee.js';
 import { FakeTwinkly } from './help/fake-twinkly.js';
-import { eventually } from './help/wait.js';
+import { eventually, pause } from './help/wait.js';
 import { findDrivers } from '../drivers/index.js';
 
 // Before the driver loads: never the real ports, never the real network.
@@ -82,25 +82,34 @@ test('Govee: the packets, byte by byte', async t => {
   const on = 'bb0001b1010a';
   const frame =
     'bb0008b00002010203040506' + (0xbb ^ 8 ^ 0xb0 ^ 2 ^ 1 ^ 2 ^ 3 ^ 4 ^ 5 ^ 6).toString(16).padStart(2, '0');
-  // "DreamView on" goes with the first three frames.
-  assert.deepEqual(
-    sent.map(m => Buffer.from(m.data.pt, 'base64').toString('hex')),
-    [on, frame, on, frame, on, frame, frame],
-  );
-  assert.ok(sent.every(m => m.cmd === 'razer' && m.port === ports[2] && m.address === '127.0.0.2'));
+  // Nobody has said yet whether it is switched on. "DreamView on" goes before that, and with some frames of the first second.
+  const packets = () => sent.map(({ cmd, data }) => (cmd === 'razer' ? Buffer.from(data.pt, 'base64').toString('hex') : [cmd, data]));
+  assert.deepEqual(packets(), [on, ['turn', { value: 1 }], on, frame, frame, frame, frame]);
+  assert.ok(sent.every(m => m.port === ports[2] && m.address === '127.0.0.2'));
+  sent.length = 0;
+  for (let i = 0; i < 40; i++) {
+    string.paint(Uint8Array.of(1, 2, 3, 4, 5, 6));
+    await pause(33);
+  }
+  const announced = packets().flatMap((packet, i) => (packet === on ? [i] : []));
+  assert.ok(announced.length >= 8 && announced.at(-1) < 60, `${announced}`);
   sent.length = 0;
   await string.stop();
   assert.deepEqual(
     sent.map(m => Buffer.from(m.data.pt, 'base64').toString('hex')),
     Array(3).fill('bb0001b1000b'),
   );
-  // Left with a colour, it never shows its own light in between.
+  // Once it has a colour of its own from us that ends DreamView, too, and what it showed before is never seen.
   for (const [colour, shown] of [[[60, 18, 2], { r: 60, g: 18, b: 2 }], [[2, 2, 2], { r: 1, g: 0, b: 0 }], [[0, 0, 0], { r: 1, g: 0, b: 0 }]]) {
     sent.length = 0;
-    await string.stopWith(colour);
-    assert.deepEqual(sent.map(({ cmd }) => cmd), Array(3).fill('colorwc'));
-    assert.deepEqual(sent[0].data, { color: shown, colorTemInKelvin: 0 });
+    await string.setOwnColour(colour);
+    assert.deepEqual(packets(), [['colorwc', { color: shown, colorTemInKelvin: 0 }]], 'once: more would be seen longer');
+    await string.stop();
+    assert.deepEqual(packets(), Array(4).fill(['colorwc', { color: shown, colorTemInKelvin: 0 }]));
   }
+  sent.length = 0;
+  await string.switchOff();
+  assert.deepEqual(packets(), Array(3).fill(['turn', { value: 0 }]));
 });
 
 test('Govee: the colour correction measured on the real tree', async () => {
@@ -158,12 +167,19 @@ test('Govee: notices a string that lost the picture or was switched off', async 
   const string = await driver('govee').open(govee);
   lamp.streaming = 0;
   lamp.on = 0;
-  assert.deepEqual(await string.health(), { ok: true, detail: '', ready: false });
+  lamp.colour = { r: 9, g: 4, b: 0 };
+  assert.deepEqual(await string.health(), { ok: true, detail: '', ready: false, on: false, own: [9, 4, 0] });
   await string.start();
-  string.paint(new Uint8Array(600));
-  await eventually('switched on and showing', () => lamp.on && lamp.streaming, 1000);
-  assert.deepEqual(await string.health(), { ok: true, detail: '', ready: true });
+  const isShowing = () => {
+    string.paint(new Uint8Array(600));
+    return lamp.on && lamp.streaming;
+  };
+  await eventually('switched on and showing', isShowing, 1000);
+  assert.deepEqual(await string.health(), { ok: true, detail: '', ready: true, on: true, own: [9, 4, 0] });
   assert.deepEqual(lamp.faults, []);
+  // A white of some temperature, or a scene: nobody says how bright that is.
+  lamp.colour = { r: 0, g: 0, b: 0 };
+  assert.equal((await string.health()).own, null);
   string.close();
 });
 

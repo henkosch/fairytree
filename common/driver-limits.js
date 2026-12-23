@@ -11,7 +11,10 @@ const FOR_PLAYING = 15;
  * it has. */
 const FOR_ASKING = 30;
 const OF_A_DRIVER = { open: FOR_PLAYING, discover: FOR_ASKING, available: FOR_ASKING };
-const OF_A_STRING = { start: FOR_PLAYING, stop: FOR_PLAYING, stopWith: FOR_PLAYING, health: FOR_ASKING, points: FOR_ASKING };
+const OF_A_STRING = {
+  start: FOR_PLAYING, stop: FOR_PLAYING, setOwnColour: FOR_PLAYING, switchOff: FOR_PLAYING,
+  health: FOR_ASKING, points: FOR_ASKING,
+};
 
 /** The answer, or an error if it takes longer. Steps are counted, not the time that passed: while the computer
  * slept nothing could answer. `late(answer)` gets one that comes after all. */

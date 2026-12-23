@@ -67,10 +67,12 @@ export async function openSupervisor(entries, {
   function newString(entry, i) {
     const n = i + 1, say = (...what) => log(`[${label}string ${n}]`, ...what);
     const greeting = () => {
-      const { layout: itsLayout, show: itsShow, fps, live } = now, { config, session, hold } = lights.forPlayer();
-      return { layout: itsLayout, config, session, show: itsShow, light: { ...now.light, over_s: 0 }, fps, hold, live };
+      const { layout: itsLayout, show: itsShow, fps, live } = now;
+      return { layout: itsLayout, ...lights.forPlayer(), show: itsShow, light: { ...now.light, over_s: 0 }, fps, live };
     };
-    const player = openPlayer({ n, pace, say, greeting, onMistake: mistake, onStuck: stuck });
+    const player = openPlayer({
+      n, pace, say, greeting, onMistake: mistake, onStuck: stuck, onSwitchedOff: () => watch.wake(),
+    });
     const closing = () => isClosing;
     const lights = openStringLights({
       entry, drivers, pace, player, say, isClosing: closing,
@@ -199,14 +201,14 @@ export async function openSupervisor(entries, {
     players: () => strings.map(({ player }) => player.pid()),
     /** For the page, see docs/contracts/http.md. */
     state: () => strings.map(({ player, lights }) => {
-      const { name, driver } = lights.entry(), { fps, late, points } = player.stats();
+      const { name, driver } = lights.entry(), { fps, late, points, off } = player.stats();
       const { leds, ok, detail, unsure, lost, seen_s } = lights.state();
       return {
         name: name || '', driver, leds, points,
         // If the lights are to blame, they come first.
         ok, detail: ok !== false && player.isInVain() ? 'no player' : detail,
         ...(unsure && { unsure }),
-        playing: ok === true && fps > 0 && points > 0, fps, late,
+        playing: ok === true && (fps > 0 || !!off) && points > 0, fps, late,
         lost, seen_s,
       };
     }),

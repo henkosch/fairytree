@@ -108,9 +108,10 @@ function fork(program, [n]) {
     stdout: new EventEmitter(),
     stderr: new EventEmitter(),
     hangs: false,
+    says: { fps: 30, late: 0, points: 100 }, // once a second
     news: [], // what it was told
   });
-  const reports = addTimer(() => player.hangs || player.emit('message', { fps: 30, late: 0, points: 100 }), 1000, 1000);
+  const reports = addTimer(() => player.hangs || player.emit('message', { ...player.says }), 1000, 1000);
   /** Ends it, as a mistake or a signal would. */
   player.end = (code, signal = null) => {
     if (!player.connected && player.isOver) return;
@@ -118,7 +119,10 @@ function fork(program, [n]) {
     removeTimer(reports);
     player.emit('exit', code, signal);
   };
-  player.send = news => player.news.push(news);
+  player.send = news => {
+    player.news.push(news);
+    player.hears?.(news);
+  };
   player.kill = signal => player.end(null, signal);
   player.disconnect = () => {
     player.connected = false;

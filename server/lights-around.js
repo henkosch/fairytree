@@ -27,9 +27,10 @@ export function openLightsAround({ drivers, treeOf }) {
     }));
     return { found: lists.flat().map(one => ({ ...one, tree: treeOf(one) })), port_taken: isPortTaken };
   }
-  /** Blinks for a few seconds and gives the lights back; at once and as they are when `isHung()` says that a
-   * tree has them now, for then its player has them, and nobody may switch them off any more. */
-  async function blinkNow(light, isHung) {
+  /** Blinks for a few seconds and gives the lights back, switched off again if they were (`wasOff`); at once and as
+   * they are when `isHung()` says that a tree has them now, for then its player has them, and nobody may switch them
+   * off any more. */
+  async function blinkNow(light, wasOff, isHung) {
     try {
       if (isHung()) return;
       await light.start();
@@ -38,7 +39,9 @@ export function openLightsAround({ drivers, treeOf }) {
         light.paint(new Uint8Array(light.leds * 3).fill(isDark ? 0 : BLINK_BRIGHTNESS));
         await sleep(STEP_MS);
       }
-      if (!isHung()) await light.stop();
+      if (isHung()) return;
+      if (wasOff && light.switchOff) await light.switchOff();
+      else await light.stop();
     } finally {
       light.close();
     }
@@ -56,12 +59,12 @@ export function openLightsAround({ drivers, treeOf }) {
     /** Resolves to false if they do not answer. They blink after that, one after the other. */
     async blink(entry, isHung) {
       const light = await drivers.find(driver => driver.id === entry.driver).open(entry);
-      const { ok } = await light.health({ timeout: ASK_MS });
+      const { ok, on } = await light.health({ timeout: ASK_MS });
       if (!ok) {
         light.close();
         return false;
       }
-      blinking = blinking.then(() => blinkNow(light, isHung)).catch(e => log('blinking failed:', e.message));
+      blinking = blinking.then(() => blinkNow(light, on === false, isHung)).catch(e => log('blinking failed:', e.message));
       return true;
     },
   };

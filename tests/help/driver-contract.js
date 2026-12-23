@@ -87,6 +87,38 @@ export function contract(driver, config, { there = true } = {}) {
       if (health.session !== undefined) string.adopt(JSON.parse(JSON.stringify(health.session)));
     });
 
+    await t.test(
+      'can be switched off, says so, and shows pictures again after start()',
+      { skip: (!string.switchOff || !there) && 'cannot be, or is not there' },
+      async () => {
+        await string.switchOff();
+        await string.switchOff();
+        assert.equal((await string.health({ timeout: 300 })).on, false);
+        await string.start();
+        for (let i = 0; i < 20; i++) {
+          string.paint(frame);
+          await new Promise(r => setTimeout(r, 40));
+        }
+        const { on, ready } = await string.health({ timeout: 300 });
+        assert.deepEqual([on, ready], [true, true]);
+      },
+    );
+
+    await t.test(
+      'takes a colour of its own in the middle of the pictures, and says which it has if it can',
+      { skip: (!string.setOwnColour || !there) && 'has none, or is not there' },
+      async () => {
+        await string.setOwnColour([20, 8, 1]);
+        for (let i = 0; i < 20; i++) {
+          string.paint(frame);
+          await new Promise(r => setTimeout(r, 40));
+        }
+        const { own, ready } = await string.health({ timeout: 300 });
+        assert.equal(ready, true, 'the pictures are back by themselves');
+        if (own !== undefined) assert.deepEqual(own, [20, 8, 1]);
+      },
+    );
+
     await t.test('ends cleanly', async () => {
       await string.stop();
       string.close();

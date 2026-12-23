@@ -363,3 +363,72 @@ test('new addresses are saved while the search is just finding them: afterwards 
     await closed(supervisor);
   }
 });
+
+/** Ours are off from now on: the player of string `n` has switched `lamp` off, and does it again when it is told to. */
+function switchedOff(n, lamp) {
+  const player = latest(n);
+  player.says = { fps: 0, late: 0, points: 100, off: true };
+  const switchOff = () => Object.assign(lamp, { showsFrames: false, says: { on: false } });
+  player.hears = ({ start }) => {
+    if (!start) return;
+    world.heard.push({ at: world.time, what: 'told to be off' });
+    switchOff();
+  };
+  switchOff();
+  player.emit('message', { ...player.says });
+}
+
+test('lights that are off as they should be are left alone, and count as playing', async () => {
+  const supervisor = await started();
+  switchedOff(1, one);
+  await pass(120);
+  assert.deepEqual([timesOf('lights started'), timesOf('told to be off'), timesOf('does not show')], [[], [], []]);
+  const [{ ok, detail, playing, fps }] = supervisor.state();
+  assert.deepEqual([ok, detail, playing, fps], [true, '', true, 0]);
+  const { length } = timesOf('how are you?');
+  assert.ok(length <= 52, `asked ${length} times: at the usual pace, not again and again`);
+  await closed(supervisor);
+});
+
+test('lights that shine although ours are off are switched off again within a check, not started', async () => {
+  const supervisor = await started();
+  switchedOff(1, one);
+  await pass(30);
+  one.says = { on: true }; // somebody has done it in their own app
+  await pass(6);
+  assert.equal(timesOf('told to be off').length, 1);
+  assert.ok(timesOf('told to be off')[0] <= 35.1, `${timesOf('told to be off')}`);
+
+  // A power cut, and it comes back shining.
+  Object.assign(one, { isOn: false });
+  await pass(60);
+  Object.assign(one, { isOn: true, says: { on: true } });
+  const back = world.time - began;
+  await pass(15);
+  const [, again] = timesOf('told to be off');
+  assert.ok(again - back < 14, `${again - back} s`);
+  assert.deepEqual(timesOf('lights started'), []);
+  await closed(supervisor);
+  assert.deepEqual(timesOf('lights given back'), []);
+});
+
+test('a player that dies while the lights are off: they are left off, also at the end', async () => {
+  const supervisor = await started();
+  switchedOff(1, one);
+  await pass(3);
+  latest(1).end(null, 'SIGKILL');
+  await pass(0.5);
+  await closed(supervisor);
+  assert.deepEqual([timesOf('lights given back'), timesOf('lights started')], [[], []]);
+});
+
+test('the colour that lights have of their own is passed on, and a new player knows it from the start', async () => {
+  one.says = { own: [255, 255, 255] };
+  const supervisor = await started();
+  assert.ok(latest(1).news.some(({ own }) => own?.[0] === 255));
+  latest(1).end(1);
+  await pass(3);
+  assert.deepEqual(latest(1).news[0].own, [255, 255, 255]);
+  assert.equal(latest(2).news[0].own, null, 'nobody knows that of the other one');
+  await closed(supervisor);
+});
