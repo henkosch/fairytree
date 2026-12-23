@@ -1,32 +1,57 @@
-import { TAU, mod, placesOf, turnBy } from '../helpers.js';
+/* Lights the turns of the wire one by one from its beginning, to check the map
+ * of the tree: a line of white LEDs should run straight up the front, an orange
+ * one up the back. The first LED is green, the last one red.
+ */
+import { TAU, addTo, bell, mix, mod, placesOf, shade, turnBy } from '../helpers.js';
+import { pick } from '../lib/colour.js';
 import { finish } from '../lib/light.js';
-
-// Lights the turns one by one from the bottom up, to check the tree map.
-const TURN_TINTS = [[255, 0, 0], [255, 110, 0], [200, 200, 0], [0, 255, 0], [0, 200, 230], [0, 0, 255], [190, 0, 255], [255, 0, 120]];
-const CALIBRATE = { step_s: 2.5 };
-function calibrate(t, p) {
-  const G = placesOf(p), last = G.length - 1;
-  const wrap = a => mod(a + TAU / 2, TAU) - TAU / 2;
-  // A new turn starts where the angle jumps back to 0, or to a whole turn if the wire runs the other way.
-  const way = G.reduce((sum, L, i) => sum + (i ? turnBy(L.angle, G[i - 1].angle) : 0), 0) < 0 ? -1 : 1;
-  const turns = [0];
-  for (let i = 1; i <= last; i++) turns.push(turns[i - 1] + (way * G[i].angle < way * G[i - 1].angle ? 1 : 0));
-  const lit = mod(Math.floor(t / p.step_s), turns[last] + 1);
-  const fade = Math.min(1, mod(t, p.step_s) / 0.25);
-  const out = G.map(({ angle: a }, i) => {
-    const step = Math.max(0.02, Math.abs(wrap((G[i + 1] || G[i - 1] || G[i]).angle - a)));
-    const line = Math.exp(-0.5 * (wrap(a) / (0.6 * step)) ** 2);
-    if (turns[i] !== lit) return [3 + 60 * line, 3 + 60 * line, 3 + 60 * line];
-    const half = Math.exp(-0.5 * (wrap(a - TAU / 2) / (0.6 * step)) ** 2);
-    const tint = TURN_TINTS[lit % 8];
-    return tint.map((c, k) => fade * (c * (1 - line - half) + 255 * line + [255, 140, 0][k] * half));
-  });
-  out[0] = [0, 200, 0]; out[last] = [200, 0, 0];
-  return finish(out);
-}
 
 export default {
   id: 'calibrate',
-  defaults: CALIBRATE,
-  colors: calibrate,
+  measuring: true,
+  defaults: {
+    step_s: 2.5,                      // from one turn to the next
+  },
+  colors(time, settings) {
+    const places = placesOf(settings), turns = turnsOf(places), last = places.length - 1;
+    const lit = mod(Math.floor(time / settings.step_s), turns[last] + 1);
+    const fadesIn = Math.min(1, mod(time, settings.step_s) / 0.25);
+    const picture = places.map((_, index) => {
+      const isLit = turns[index] === lit;
+      return isLit ? shade(brightTurn(places, index, lit), fadesIn) : darkTurn(places, index);
+    });
+    picture[0] = [0, 200, 0];
+    picture[last] = [200, 0, 0];
+    return finish(picture);
+  },
 };
+
+/** For each LED in which turn of the wire it is. */
+function turnsOf(places) {
+  const turned = places.slice(1).reduce((sum, { angle }, k) => sum + turnBy(angle, places[k].angle), 0);
+  const way = turned < 0 ? -1 : 1, turns = [0];
+  for (let index = 1; index < places.length; index++) {
+    // A new turn starts where the angle jumps back to 0, or to a whole turn if the wire runs the other way.
+    const isNew = way * places[index].angle < way * places[index - 1].angle;
+    turns.push(turns[index - 1] + (isNew ? 1 : 0));
+  }
+  return turns;
+}
+const TURNS = [
+  [255, 0, 0], [255, 110, 0], [200, 200, 0], [0, 255, 0], [0, 200, 230], [0, 0, 255], [190, 0, 255], [255, 0, 120],
+];
+const FRONT = [255, 255, 255], BACK = [255, 140, 0];
+function brightTurn(places, index, turn) {
+  const front = nearness(places, index, 0), back = nearness(places, index, TAU / 2);
+  const colour = shade(pick(TURNS, turn), 1 - front - back);
+  addTo(colour, FRONT, front);
+  addTo(colour, BACK, back);
+  return colour;
+}
+const darkTurn = (places, index) => mix([3, 3, 3], [63, 63, 63], nearness(places, index, 0));
+/** 1 for the LED of a turn that is right at an angle, less for its neighbours. */
+function nearness(places, index, angle) {
+  const place = places[index], beside = places[index + 1] ?? places[index - 1] ?? place;
+  const step = Math.max(0.02, Math.abs(turnBy(beside.angle, place.angle)));
+  return bell(turnBy(place.angle, angle), 0.6 * step);
+}
