@@ -6,16 +6,34 @@ const NAME = 'magic-fairy-tree-code', MOST = 100;
 const isObject = v => typeof v === 'object' && v !== null && !Array.isArray(v);
 let kept = {};                           // for a browser that stores nothing: then it lasts until the page is closed
 /** Always as it is stored now: another tab may be writing, too. */
-function load() { try { const v = JSON.parse(localStorage.getItem(NAME)); return isObject(v) ? v : kept; } catch (e) { return kept; } }
+function load() {
+  try {
+    const v = JSON.parse(localStorage.getItem(NAME));
+    return isObject(v) ? v : kept;
+  } catch (e) {
+    return kept;
+  }
+}
 function store(changes) {
   kept = { ...load(), ...changes };
-  try { localStorage.setItem(NAME, JSON.stringify(kept)); return true; } catch (e) { return false; }
+  try {
+    localStorage.setItem(NAME, JSON.stringify(kept));
+    return true;
+  } catch (e) {
+    return false;
+  }
 }
 /** Those that this browser had no room for. They are in the list like the others, but only until the
  * page is closed; so the browser asks before that. */
 let homeless = [];
-const askFirst = e => { e.preventDefault(); };
-function setHomeless(list) { homeless = list; if (list.length) globalThis.addEventListener?.('beforeunload', askFirst); else globalThis.removeEventListener?.('beforeunload', askFirst); }
+const askFirst = e => {
+  e.preventDefault();
+};
+function setHomeless(list) {
+  homeless = list;
+  if (list.length) globalThis.addEventListener?.('beforeunload', askFirst);
+  else globalThis.removeEventListener?.('beforeunload', askFirst);
+}
 export const isHomeless = key => homeless.some(w => w.key === key);
 const signature = ({ name, text }) => JSON.stringify([name, text]);
 /** One as it is used here. `seen` is what it was when it was read or kept here the last time.
@@ -31,16 +49,25 @@ export const works = () => [...homeless.map(w => ({ ...w, seen: signature(w) }))
 /** Stores a list, those without a home first: perhaps there is room for them now. False if not all of them fit. */
 function storeAll(list) {
   const plain = some => some.map(({ seen, ...w }) => w), others = homeless.filter(w => !list.some(o => o.key === w.key)), older = stored().filter(w => others.some(o => o.key === w.key)), all = [...plain(list), ...others];
-  if (all.length <= MOST && store({ works: all })) { setHomeless([]); return true; }
+  if (all.length <= MOST && store({ works: all })) {
+    setHomeless([]);
+    return true;
+  }
   // Otherwise at least what stood there before stays.
-  if (others.length && list.length + older.length <= MOST && store({ works: plain([...list, ...older]) })) { setHomeless(others); return true; }
+  if (others.length && list.length + older.length <= MOST && store({ works: plain([...list, ...older]) })) {
+    setHomeless(others);
+    return true;
+  }
   return false;
 }
 /** What somebody changed in a step of the tutorial, under a key of its own. They are not in the list. */
 export const lessonKey = n => `lesson-${n}`;
 export const ownWorks = () => works().filter(w => !/^lesson-\d+$/.test(w.key));
 /** What the tutorial remembers: { step, done: [n], seen: ['check'] }; `tab`: the hint about the key was read. */
-export const progress = () => { const { step, done, seen, tab } = isObject(load().tutorial) ? load().tutorial : {}; return { step: Number.isInteger(step) && step > 0 ? step : 1, done: Array.isArray(done) ? done : [], seen: Array.isArray(seen) ? seen : [], tab: tab === true }; };
+export const progress = () => {
+  const { step, done, seen, tab } = isObject(load().tutorial) ? load().tutorial : {};
+  return { step: Number.isInteger(step) && step > 0 ? step : 1, done: Array.isArray(done) ? done : [], seen: Array.isArray(seen) ? seen : [], tab: tab === true };
+};
 export const remember = changes => store({ tutorial: { ...progress(), ...changes } });
 export const newKey = () => Math.random().toString(36).slice(2, 10);
 /** Keeps one, the latest first. If another tab changed the same one meanwhile, this
@@ -53,15 +80,24 @@ export function keepWork(work) {
   if (there && there.text !== work.text) wentWell(work.key);
   const { key, name, text, trusted, own } = work, one = { key, name, text, trusted, own };
   work.seen = signature(work);
-  if (!storeAll([one, ...stored().filter(w => w.key !== key && !isHomeless(w.key))])) { setHomeless([one, ...homeless.filter(w => w.key !== key)]); return false; }
+  if (!storeAll([one, ...stored().filter(w => w.key !== key && !isHomeless(w.key))])) {
+    setHomeless([one, ...homeless.filter(w => w.key !== key)]);
+    return false;
+  }
   return beside ? 'beside' : true;
 }
-export function dropWork(key) { setHomeless(homeless.filter(w => w.key !== key)); storeAll(stored().filter(w => w.key !== key && !isHomeless(w.key))); }
+export function dropWork(key) {
+  setHomeless(homeless.filter(w => w.key !== key));
+  storeAll(stored().filter(w => w.key !== key && !isHomeless(w.key)));
+}
 /** Before a program runs its key is noted, and taken back when it came to an end.
  * If it was so bad that the whole page went down, it stays noted: then it does not
  * run by itself, in the editor or for its picture, until it has been changed or
  * somebody started it and it went well. */
-const noted = () => { const { running } = load(); return Array.isArray(running) ? running : running ? [running] : []; };
+const noted = () => {
+  const { running } = load();
+  return Array.isArray(running) ? running : running ? [running] : [];
+};
 let latest = null;                       // the one that the editor on this page started last
 const running = new Map();               // key -> who on this page runs it just now: that has not ended badly
 /** `by` is 'editor', 'picture' or 'replay': they do not know of each other. */

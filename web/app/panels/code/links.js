@@ -11,7 +11,10 @@ async function through(bytes, stream, most = Infinity) {
     if (done) break;
     size += value.length;
     // A few characters can unpack to gigabytes.
-    if (size > most) { reader.cancel().catch(() => {}); throw new Error('too large'); }
+    if (size > most) {
+      reader.cancel().catch(() => {});
+      throw new Error('too large');
+    }
     parts.push(value);
   }
   return new Uint8Array(await new Blob(parts).arrayBuffer());

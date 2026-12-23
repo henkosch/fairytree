@@ -55,7 +55,9 @@ const TYPING_MS = 500, KEEPING_MS = 400;
  * own code, and `fresh`, the lines that are new in it. */
 let left = null, received = null;
 /** A link brought a program: it is there when the editor opens. */
-export function receive(word) { received = word; }
+export function receive(word) {
+  received = word;
+}
 
 /** `wish` is what to work on: { work: key }, { inside: id } for a copy of one of ours, { file: id } for one of a file
  * in data/effects/, { new: true }. Without it, it goes on where it was. */
@@ -74,14 +76,24 @@ export function open(box, { connection, view, page, t, wish }) {
   // ------------------------------------------------------------- keeping it
   let keeping = 0;
   function keep() {
-    clearTimeout(keeping); keeping = 0;
+    clearTimeout(keeping);
+    keeping = 0;
     const kept = keepWork(work);
     if (!work.lesson) touch(work.key);
-    if (!kept) inform('code.not_kept'); else if (told === 'code.not_kept') inform(null);
-    if (kept === 'beside') { inform('code.beside'); if (tab === 'files') drawTab(); }
+    if (!kept) inform('code.not_kept');
+    else if (told === 'code.not_kept') inform(null);
+    if (kept === 'beside') {
+      inform('code.beside');
+      if (tab === 'files') drawTab();
+    }
   }
-  const keepSoon = () => { clearTimeout(keeping); keeping = setTimeout(keep, KEEPING_MS); };
-  const keepNow = () => { if (keeping) keep(); };
+  const keepSoon = () => {
+    clearTimeout(keeping);
+    keeping = setTimeout(keep, KEEPING_MS);
+  };
+  const keepNow = () => {
+    if (keeping) keep();
+  };
   addEventListener('pagehide', keepNow);
 
   // --------------------------------------------------------------- running it
@@ -89,39 +101,87 @@ export function open(box, { connection, view, page, t, wish }) {
   /** The person changed the text. */
   function typed(text) {
     const before = work.text === work.original;
-    slowly = 0; const hinted = !!helping; helping = null;
-    work.text = text; called(source.titleIn(text, language())); keepSoon(); drawBar(); real.touch();
+    slowly = 0;
+    const hinted = !!helping;
+    helping = null;
+    work.text = text;
+    called(source.titleIn(text, language()));
+    keepSoon();
+    drawBar();
+    real.touch();
     if (work.lesson && tab === 'lessons' && (hinted || before !== (text === work.original))) drawTab();
-    checking?.close(); if (checked || checking) { checking = checked = null; if (tab === 'check') drawTab(); }
+    checking?.close();
+    if (checked || checking) {
+      checking = checked = null;
+      if (tab === 'check') drawTab();
+    }
     clearTimeout(soon);
     if (work.trusted) soon = setTimeout(run, TYPING_MS);
   }
   const dark = { id: 'code', defaults: {}, colors: (t, { string }) => Array.from({ length: leds[string - 1] ?? 0 }, () => [0, 0, 0]) };
   /** The title in the code is the name of the effect: here, in the list, and on the card it gets on a tree. */
-  function called(title) { if (title && title !== work.name) { work.name = title; if (nameField !== document.activeElement) nameField.value = title; renamed(); } }
+  function called(title) {
+    if (title && title !== work.name) {
+      work.name = title;
+      if (nameField !== document.activeElement) nameField.value = title;
+      renamed();
+    }
+  }
   /** The other way round: the name in the field goes into the code. A program that has no place for it only keeps the name. */
   function rename(name) {
     const change = source.titleInto(work.text, name, language()), isLive = live?.text === work.text;
     work.name = name;
-    if (change) { editor.change(change, { silent: true }); work.text = editor.text(); if (isLive) live.text = lastGood = work.text; }
-    keepSoon(); drawBar(); renamed();
+    if (change) {
+      editor.change(change, { silent: true });
+      work.text = editor.text();
+      if (isLive) live.text = lastGood = work.text;
+    }
+    keepSoon();
+    drawBar();
+    renamed();
   }
   /** The page says the name, too, unless something else has the screen just now. */
-  function renamed() { if (page.screen.isLentTo(guest)) page.screen.borrow(guest); }
+  function renamed() {
+    if (page.screen.isLentTo(guest)) page.screen.borrow(guest);
+  }
   const guest = {
     name: () => work.name || t('code.unnamed'), link,
     // For going back to it, and from there to here again (../playing.js). The steps of the tutorial are one.
     step: () => (live ? { work: work.lesson ? 'lessons' : work.key, noted: work.key, lesson: !!work.lesson, name: work.name, text: live.text } : null),
-    again() { page.screen.borrow(guest); if (live && !moved) view.play(live.stream.effect, {}, { at: view.seconds(), blend: 0.3 }); else { moved = false; run(); } },
-    tune() { tab = 'settings'; drawTab(); if (narrow()) side.scrollIntoView({ block: 'start' }); } };
+    again() {
+      page.screen.borrow(guest);
+      if (live && !moved) view.play(live.stream.effect, {}, { at: view.seconds(), blend: 0.3 });
+      else {
+        moved = false;
+        run();
+      }
+    },
+    tune() {
+      tab = 'settings';
+      drawTab();
+      if (narrow()) side.scrollIntoView({ block: 'start' });
+    } };
   function stop() {
-    turn++; clearTimeout(soon);
-    trying?.close(); live?.box.close(); trying = live = null;
-    checking?.close(); checking = checked = null;
-    view.play(dark, {}, { at: 0, blend: 0.3 }); page.screen.borrow(guest);
+    turn++;
+    clearTimeout(soon);
+    trying?.close();
+    live?.box.close();
+    trying = live = null;
+    checking?.close();
+    checking = checked = null;
+    view.play(dark, {}, { at: 0, blend: 0.3 });
+    page.screen.borrow(guest);
   }
   /** From its first second, because somebody asked for it: only so does the code of a stranger begin. */
-  function fromStart() { work.trusted = true; stopped = false; say(''); keep(); run({ again: true }); drawBar(); said.focus({ preventScroll: true }); }
+  function fromStart() {
+    work.trusted = true;
+    stopped = false;
+    say('');
+    keep();
+    run({ again: true });
+    drawBar();
+    said.focus({ preventScroll: true });
+  }
   /** Tries the text as it is now. If it is good it takes the place of the one on the screen, which otherwise goes on. */
   async function run({ again = false, from = 0, text = work.text } = {}) {
     clearTimeout(soon);
@@ -131,14 +191,20 @@ export function open(box, { connection, view, page, t, wish }) {
     starting(work.key);
     let made, asked = 0;
     // What was wrong before is not true any more, and somebody waits: an endless loop takes a while to be known.
-    const slow = setTimeout(() => { trouble = null; editor.mark(null); say(t('code.trying')); drawBar(); }, 700), over = () => clearTimeout(slow);
+    const slow = setTimeout(() => {
+      trouble = null;
+      editor.mark(null);
+      say(t('code.trying'));
+      drawBar();
+    }, 700), over = () => clearTimeout(slow);
     try {
       made = await one.ready;
       // As it begins, now, and later: some mistakes wait.
       for (asked of [0, at, at + 60 * FPS]) await one.frames(asked, 3, {});
       if (page.state()?.flashing === false && await flashes(await record(one, {}, { seconds: 15 }), leds)) throw Object.assign(new Error(), { problem: { flashing: true } });
     } catch (e) {
-      one.close(); over();
+      one.close();
+      over();
       if (mine !== turn || closed) return;
       trying = null;
       wentWell();
@@ -146,16 +212,24 @@ export function open(box, { connection, view, page, t, wish }) {
     }
     over();
     if (mine !== turn || closed) return one.close();
-    trying = null; stopped = false; wentWell();
-    const old = live, stream = streamOf(one, {}, (problem, over) => { if (live?.box === one) fail({ problem }, text, Math.floor(view.seconds() * FPS), over); });
-    live = { text, box: one, stream, made, tuned: {} }; lastGood = text;
+    trying = null;
+    stopped = false;
+    wentWell();
+    const old = live, stream = streamOf(one, {}, (problem, over) => {
+      if (live?.box === one) fail({ problem }, text, Math.floor(view.seconds() * FPS), over);
+    });
+    live = { text, box: one, stream, made, tuned: {} };
+    lastGood = text;
     page.screen.borrow(guest);
-    view.play(stream.effect, {}, { at: at / FPS, blend: 0.3 }); real.play(text, {});
+    view.play(stream.effect, {}, { at: at / FPS, blend: 0.3 });
+    real.play(text, {});
     old?.box.close();
     // It runs, but every string would show something else.
     const chance = source.unsteady(text);
     trouble = chance ? { line: chance.line, column: 1, said: t(chance.clock ? 'code.wrong.clock' : 'code.wrong.random', chance) } : slipIn(text);
-    editor.mark(trouble); say(trouble?.said ?? ''); drawBar();
+    editor.mark(trouble);
+    say(trouble?.said ?? '');
+    drawBar();
     if (tab === 'settings' || tab === 'check') drawTab();
     if (work.lesson) checkTask(text, made);
   }
@@ -166,9 +240,16 @@ export function open(box, { connection, view, page, t, wish }) {
     if (problem.reason === 'closed') return;
     if (problem.reason === 'endless') {
       // With every loop counted it came to an end: then it was only slow, and may try again.
-      if (text === work.text) { trouble = null; editor.mark(null); say(explain(problem, t, has)); }
+      if (text === work.text) {
+        trouble = null;
+        editor.mark(null);
+        say(explain(problem, t, has));
+      }
       const found = await findLoop(text, at);
-      if (found?.ends && !closed && text === work.text && slowly < 2) { slowly++; return run(); }
+      if (found?.ends && !closed && text === work.text && slowly < 2) {
+        slowly++;
+        return run();
+      }
       problem = found?.line ? found : problem;
     }
     if (closed || text !== work.text) return;
@@ -183,7 +264,8 @@ export function open(box, { connection, view, page, t, wish }) {
     trouble = { line: problem.line, column: problem.column, ...slip, said, fix: missingHelper(problem) };
     stopped = (problem.reason === 'endless' && !problem.loop) || !!problem.library;
     editor.mark(trouble.line ? trouble : null);
-    say(said); drawBar();
+    say(said);
+    drawBar();
     if (!live) real.waits();
   }
   let stopped = false;             // whether the code came to a bad end that its text does not explain: it may be worth another try
@@ -191,7 +273,15 @@ export function open(box, { connection, view, page, t, wish }) {
   /** The same once more, with every loop counted: the one that never ends says its line. `ends` if there is none. */
   async function findLoop(text, at) {
     const counting = openBox(source.countingLoops(text), layout, { leds, patience: { library: 60, code: 14, frames: 14 } });
-    try { await counting.ready; await counting.frames(at, 3, {}); return { ends: true }; } catch (e) { return e.problem?.loop ? e.problem : null; } finally { counting.close(); }
+    try {
+      await counting.ready;
+      await counting.frames(at, 3, {});
+      return { ends: true };
+    } catch (e) {
+      return e.problem?.loop ? e.problem : null;
+    } finally {
+      counting.close();
+    }
   }
 
   // ------------------------------------------------------- another one to work on
@@ -200,18 +290,33 @@ export function open(box, { connection, view, page, t, wish }) {
     keepNow();
     work = { key: newKey(), trusted: false, ...next };
     work.name = source.titleIn(work.text, language()) ?? work.name;
-    trouble = lastGood = null; stopped = false; inform(null);
-    editor.open(work.text); editor.mark(null); editor.fresh(work.fresh ?? []);
+    trouble = lastGood = null;
+    stopped = false;
+    inform(null);
+    editor.open(work.text);
+    editor.mark(null);
+    editor.fresh(work.fresh ?? []);
     nameField.value = work.name;
-    stop(); say(''); noWord();
-    if (work.trusted) run({ again: true }); else { keep(); real.waits(); }
-    drawBar(); drawTab();
+    stop();
+    say('');
+    noWord();
+    if (work.trusted) run({ again: true });
+    else {
+      keep();
+      real.waits();
+    }
+    drawBar();
+    drawTab();
     if (narrow()) parts.scrollIntoView({ block: 'start' });
   }
   /** Whether the tabs stand below the code, not beside it. */
   const narrow = () => getComputedStyle(parts).gridTemplateColumns.split(' ').length < 2;
   /** A small one that works, all of it selected: whoever brings code only has to paste it. */
-  function blank() { begin({ name: '', trusted: true, text: NEW_TEXT.replace('@', t('lab.unnamed').replace(/'/g, '’')) }); keep(); editor.all(); }
+  function blank() {
+    begin({ name: '', trusted: true, text: NEW_TEXT.replace('@', t('lab.unnamed').replace(/'/g, '’')) });
+    keep();
+    editor.all();
+  }
   /** A file of ours, with its comments in the language of the page. */
   const inOurWords = async name => meaning.translated(await fromServer(name), sentences);
   async function example(name) {
@@ -227,7 +332,9 @@ export function open(box, { connection, view, page, t, wish }) {
     const [original, before] = await Promise.all([n, n - 1].map(k => (k ? inOurWords(`effects/lessons/${k}.js`) : null)));
     if (closed) return;
     const kept = works().find(w => w.key === lessonKey(n)), text = kept?.text ?? original;
-    helping = null; solving = false; tab = 'lessons';
+    helping = null;
+    solving = false;
+    tab = 'lessons';
     remember({ step: n });
     // The first step is about its one line that says a colour.
     const fresh = before ? meaning.newLines(before, text) : [text.split('\n').findIndex(line => line.includes('return')) + 1];
@@ -236,7 +343,11 @@ export function open(box, { connection, view, page, t, wish }) {
   /** The words that the steps before have explained. */
   const knownBefore = async n => (await Promise.all(Array.from({ length: n - 1 }, (_, k) => fromServer(`effects/lessons/${k + 1}.js`)))).flatMap(text => meaning.wordsOf(text));
   const isDone = n => progress().done.includes(n);
-  function solved(n) { if (!isDone(n)) remember({ done: [...progress().done, n] }); helping = null; if (tab === 'lessons') drawTab(); }
+  function solved(n) {
+    if (!isDone(n)) remember({ done: [...progress().done, n] });
+    helping = null;
+    if (tab === 'lessons') drawTab();
+  }
   /** For the last step, which is about looking around. */
   function sawSomething(what) {
     const { seen, step } = progress();
@@ -248,7 +359,15 @@ export function open(box, { connection, view, page, t, wish }) {
     const task = TASKS[work.lesson], n = work.lesson;
     if (!task) return;
     const mine = turn, one = openBox(text, layout, { leds }), own = openBox(work.original, layout, { leds });
-    const pictures = async box => { await box.ready; const out = []; for (const at of task.times) { if (mine !== turn || closed) return null; out.push((await box.frames(Math.round(at * FPS), 1, {})).frames); } return out; };
+    const pictures = async box => {
+      await box.ready;
+      const out = [];
+      for (const at of task.times) {
+        if (mine !== turn || closed) return null;
+        out.push((await box.frames(Math.round(at * FPS), 1, {})).frames);
+      }
+      return out;
+    };
     try {
       const [now, original] = await Promise.all([pictures(one), pictures(own)]), was = (await own.ready).defaults;
       if (!now || !original || mine !== turn || closed) return;
@@ -256,12 +375,21 @@ export function open(box, { connection, view, page, t, wish }) {
       if (answer === true) return solved(n);
       // Whoever solved it only plays with it now.
       const hint = isDone(n) ? null : meaning.afterReturn(text) ? { key: 'after_return' } : answer || null;
-      if (hint || helping) { helping = hint; if (tab === 'lessons') drawTab(); }
-    } catch (e) { /* what is wrong with the code is said already */ } finally { one.close(); own.close(); }
+      if (hint || helping) {
+        helping = hint;
+        if (tab === 'lessons') drawTab();
+      }
+    } catch (e) { /* what is wrong with the code is said already */ } finally {
+      one.close();
+      own.close();
+    }
   }
   const replaceAll = text => editor.change([{ from: 0, to: work.text.length, insert: text }]);
   /** The step's own code again. It is a change like any other, and "undo" takes it back; the version that stood there is kept as well. */
-  function toOriginal() { work.own = work.text; replaceAll(work.original); }
+  function toOriginal() {
+    work.own = work.text;
+    replaceAll(work.original);
+  }
   /** Writes one way to solve it into the code; into the step's own code if this one is no longer like that. */
   function putSolution() {
     const changes = SOLUTIONS[work.lesson], start = changes.every(([a]) => work.text.split(a).length === 2) ? work.text : work.original;
@@ -271,7 +399,11 @@ export function open(box, { connection, view, page, t, wish }) {
   /** The code of a step as an effect of one's own, under a name that is free. If it was made one before, that one is opened. */
   function keepLesson() {
     const { text } = work, before = ownWorks().find(w => w.text === titled(text, w.name)), name = before?.name ?? freeName(work.name, ownEffects().map(one => one.name));
-    if (before) resume(before); else { begin({ name, trusted: true, text: titled(text, name) }); keep(); }
+    if (before) resume(before);
+    else {
+      begin({ name, trusted: true, text: titled(text, name) });
+      keep();
+    }
     if (told !== 'code.not_kept') inform(before ? 'code.kept_before' : 'code.kept_as', { name });
   }
   /** One of our own effects, as a file that stands alone. */
@@ -280,7 +412,10 @@ export function open(box, { connection, view, page, t, wish }) {
     const text = await source.standingAlone(id, file, { read: fromServer, helpers: NAMES, title: { en: english.default[id].title, ...(language() !== 'en' && { [language()]: here }) } });
     beginCopy(here, text);
   }
-  const titled = (text, name) => { const change = source.titleInto(text, name, language()); return change ? source.patched(text, [change]) : text; };
+  const titled = (text, name) => {
+    const change = source.titleInto(text, name, language());
+    return change ? source.patched(text, [change]) : text;
+  };
   /** Another one of these: with a number if there is one of this name already. */
   function beginCopy(title, text) {
     const name = freeName(title, ownEffects().map(one => one.name));
@@ -290,7 +425,8 @@ export function open(box, { connection, view, page, t, wish }) {
   async function ownFile(id) {
     const { version, file } = page.state().effects.find(e => e.id === id), answer = await fetch(`own-effects/${version}/${file}`);
     if (!answer.ok) throw new Error(`${file}: ${answer.status}`);
-    beginCopy(titleOf(id), await answer.text()); inform('code.file_copy', { file });
+    beginCopy(titleOf(id), await answer.text());
+    inform('code.file_copy', { file });
   }
   function openFile() {
     chooseFile('.js,text/javascript', async file => {
@@ -301,26 +437,37 @@ export function open(box, { connection, view, page, t, wish }) {
   const saveWork = () => saveFile(fileName(work.name), work.text, 'text/javascript');
   async function link() {
     const word = await packCode(work.text).catch(() => null);
-    if (!word) { tell('code.link_long'); return null; }
+    if (!word) {
+      tell('code.link_long');
+      return null;
+    }
     return page.linkWith(`code=${word}`);
   }
 
   // --------------------------------------------------------------- what is said
   const note = el('p', { className: 'code-note' });
   note.setAttribute('role', 'status');
-  const lineButton = button('', () => editor.show(trouble.line)), fixButton = button('', () => { const change = source.importing(work.text, [trouble.fix]); if (change) editor.change(change); });
+  const lineButton = button('', () => editor.show(trouble.line)), fixButton = button('', () => {
+    const change = source.importing(work.text, [trouble.fix]);
+    if (change) editor.change(change);
+  });
   const stranger = el('div', { className: 'away', hidden: true }), news = el('div', { className: 'away', hidden: true }), restart = button(t('code.restart'), () => fromStart()), said = el('div', { className: 'code-said', tabIndex: -1 }, note, lineButton, fixButton, restart), help = el('p', { className: 'code-help' });
   let told = null;                 // the key of what stands in `news`
-  function say(text) { note.textContent = text; }
+  function say(text) {
+    note.textContent = text;
+  }
   const tell = key => say(t(key));
   /** Something that has to be read: it stays until another effect is begun. */
   function inform(key, values) {
-    told = key; news.hidden = !key;
+    told = key;
+    news.hidden = !key;
     news.replaceChildren(...(key ? [el('p', {}, t(key, values)), ...(key === 'code.not_kept' ? [button(t('code.save_file'), saveWork)] : [])] : []));
   }
 
   // -------------------------------------------------------------- the main part
-  const nameField = el('input', { type: 'text', maxLength: 60, enterKeyHint: 'done', title: t('code.name'), placeholder: t('code.name'), oninput: () => { if (editor) rename(nameField.value); } });
+  const nameField = el('input', { type: 'text', maxLength: 60, enterKeyHint: 'done', title: t('code.name'), placeholder: t('code.name'), oninput: () => {
+    if (editor) rename(nameField.value);
+  } });
   nameField.setAttribute('aria-label', t('code.name'));
   const undo = iconButton('undo', t('lab.undo'), () => editor.undo()), redo = iconButton('redo', t('lab.redo'), () => editor.redo()), search = iconButton('find', t('code.find'), () => editor.find());
   const first = iconButton('first', t('code.from_start'), fromStart);
@@ -331,9 +478,14 @@ export function open(box, { connection, view, page, t, wish }) {
   const head = el('div', { className: 'code-head' }, bar, real.box, said, help), main = el('div', { className: 'code-main' }, head, real.note, news, stranger, field);
   function drawBar() {
     const can = editor?.can() ?? {};
-    undo.disabled = !can.undo; redo.disabled = !can.redo; search.disabled = !editor; first.disabled = !live;
-    lineButton.hidden = !trouble?.line; if (trouble?.line) lineButton.textContent = t('code.to_line', { line: trouble.line });
-    fixButton.hidden = !trouble?.fix; if (trouble?.fix) fixButton.textContent = t('code.import_it', { name: trouble.fix });
+    undo.disabled = !can.undo;
+    redo.disabled = !can.redo;
+    search.disabled = !editor;
+    first.disabled = !live;
+    lineButton.hidden = !trouble?.line;
+    if (trouble?.line) lineButton.textContent = t('code.to_line', { line: trouble.line });
+    fixButton.hidden = !trouble?.fix;
+    if (trouble?.fix) fixButton.textContent = t('code.import_it', { name: trouble.fix });
     restart.hidden = !stopped;
     said.classList.toggle('wrong', !!trouble);
     stranger.hidden = !work || work.trusted;
@@ -341,12 +493,21 @@ export function open(box, { connection, view, page, t, wish }) {
   stranger.append(el('p', {}, t('code.stranger')), button(t('code.run'), fromStart, 'plain main'));
 
   // ------------------------------------------------------------ beside it: the tabs
-  const panel = el('div', { className: 'code-panel' }), tabs = el('div', { className: 'code-tabs' }, ...TABS.map(name => el('button', { type: 'button', value: name, textContent: t(`code.tabs.${name}`), onclick: () => { tab = name; drawTab(); } })));
-  tabs.setAttribute('role', 'group'); tabs.setAttribute('aria-label', t('code.tabs_label'));
+  const panel = el('div', { className: 'code-panel' }), tabs = el('div', { className: 'code-tabs' }, ...TABS.map(name => el('button', { type: 'button', value: name, textContent: t(`code.tabs.${name}`), onclick: () => {
+    tab = name;
+    drawTab();
+  } })));
+  tabs.setAttribute('role', 'group');
+  tabs.setAttribute('aria-label', t('code.tabs_label'));
   const side = el('div', { className: 'code-side' }, tabs, panel), parts = el('div', { className: 'code-parts' }, main, side);
 
   /** 4, 5, 6, 9 as 4–6, 9. */
-  const ranges = list => list.reduce((out, n) => { const last = out.at(-1); if (last && n === last[1] + 1) last[1] = n; else out.push([n, n]); return out; }, []).map(([a, b]) => (a === b ? a : `${a}–${b}`)).join(', ');
+  const ranges = list => list.reduce((out, n) => {
+    const last = out.at(-1);
+    if (last && n === last[1] + 1) last[1] = n;
+    else out.push([n, n]);
+    return out;
+  }, []).map(([a, b]) => (a === b ? a : `${a}–${b}`)).join(', ');
   /** What stands between ` and ` in a text is code. */
   const withCode = text => text.split('`').map((part, k) => (k % 2 ? el('code', {}, part) : part));
 
@@ -355,7 +516,8 @@ export function open(box, { connection, view, page, t, wish }) {
       const { done, step } = progress(), n = work?.lesson;
       const row = el('div', { className: 'code-steps', role: 'group' }, ...Array.from({ length: LESSONS }, (_, k) => {
         const is = done.includes(k + 1), b = el('button', { type: 'button', className: is ? 'done' : '', onclick: () => showLesson(k + 1) }, String(k + 1), ...(is ? [icon('check')] : []));
-        b.setAttribute('aria-label', t(is ? 'code.step_solved' : 'code.step', { n: k + 1 })); if (k + 1 === n) b.setAttribute('aria-current', 'step');
+        b.setAttribute('aria-label', t(is ? 'code.step_solved' : 'code.step', { n: k + 1 }));
+        if (k + 1 === n) b.setAttribute('aria-current', 'step');
         return b;
       }));
       if (!n) return [el('p', { className: 'note' }, t('code.intro')), el('p', { className: 'note' }, t('code.to_lessons')), row, el('div', { className: 'row' }, button(t('code.start_lesson', { n: step }), () => showLesson(step), 'plain main'))];
@@ -367,31 +529,45 @@ export function open(box, { connection, view, page, t, wish }) {
       return [row, ...(n === 1 ? [el('p', { className: 'note' }, t('code.intro'))] : []), el('h3', { tabIndex: -1 }, `${n}. ${t(`code.lessons.${n}.title`)}`),
         ...(lines && !changed ? [el('p', { className: 'code-marked' }, t(n === 1 ? 'code.this_line' : 'code.new_lines', { lines }))] : []), el('p', {}, ...withCode(t(`code.lessons.${n}.text`))),
         el('div', { className: 'code-task' + (is ? ' done' : '') }, ring, el('p', {}, ...withCode(t(`code.lessons.${n}.task`))), ...(helping ? [el('p', { className: 'code-hint' }, ...withCode(t(`code.helps.${helping.key}`, helping.values)))] : []), ...(n === 1 ? [el('p', { className: 'note' }, t('code.tasks_note'))] : []),
-          el('div', { className: 'row' }, ...(SOLUTIONS[n] ? [button(t(solving ? 'code.solution_hide' : 'code.solution'), () => { solving = !solving; drawTab(); })] : []), ...(changed ? [button(t('code.original'), toOriginal)] : work.own ? [button(t('code.own_version'), () => replaceAll(work.own))] : [])),
+          el('div', { className: 'row' }, ...(SOLUTIONS[n] ? [button(t(solving ? 'code.solution_hide' : 'code.solution'), () => {
+            solving = !solving;
+            drawTab();
+          })] : []), ...(changed ? [button(t('code.original'), toOriginal)] : work.own ? [button(t('code.own_version'), () => replaceAll(work.own))] : [])),
           ...(solving && SOLUTIONS[n] ? [el('pre', {}, SOLUTIONS[n].map(([, b]) => b.split('\n').filter(line => !SOLUTIONS[n].some(([a]) => a === line)).map(line => line.trim()).join('\n')).join('\n')), el('div', { className: 'row' }, button(t('code.solution_in'), putSolution))] : [])),
         ...words,
         el('div', { className: 'row' }, Object.assign(button(t('code.before'), () => showLesson(n - 1)), { disabled: n === 1 }), Object.assign(button(t('code.next'), () => showLesson(n + 1), 'plain main'), { disabled: n === LESSONS }), ...(changed ? [button(t('code.keep_lesson'), keepLesson)] : []))];
     },
     examples() {
       const ours = el('div', { className: 'code-list' }, ...EXAMPLES.map(name => el('button', { type: 'button', className: 'item', onclick: () => example(name) }, el('b', {}, t(`code.examples.${name}.title`)), el('span', {}, t(`code.examples.${name}.text`)))));
-      const inside = el('div', { className: 'blocks' }), more = el('details', { ontoggle: () => { if (more.open && !inside.children.length) inside.replaceChildren(...shows().filter(s => !s.name && !s.titles && !s.effect.defaults.recipe).map(s => el('button', { type: 'button', onclick: () => lookInside(s.id) }, thumb(s), el('b', {}, titleOf(s.id))))); } },
+      const inside = el('div', { className: 'blocks' }), more = el('details', { ontoggle: () => {
+        if (more.open && !inside.children.length) inside.replaceChildren(...shows().filter(s => !s.name && !s.titles && !s.effect.defaults.recipe).map(s => el('button', { type: 'button', onclick: () => lookInside(s.id) }, thumb(s), el('b', {}, titleOf(s.id)))));
+      } },
         el('summary', {}, t('code.inside')), el('p', { className: 'note' }, t('code.inside_note')), inside);
       return [ours, more];
     },
     helpers: () => [el('p', { className: 'note' }, t('code.helpers_note')), ...Object.entries(HELPERS).flatMap(([group, list]) => [el('h3', {}, t(`code.groups.${group}`)), el('div', { className: 'code-list' }, ...Object.keys(list).map(name => el('button', { type: 'button', className: 'item', onclick: () => insert(name) }, helperCard(name, { t, has, example: false }))))])],
     settings() {
       const own = live?.made.defaults ?? {}, set = values => tune(changed(values, own));
-      const all = live ? [...shuffle({ own, t, set: seeds => { tune({ ...live.tuned, ...changed(seeds, own) }); drawTab(); } }), ...controls({ own, now: { ...own, ...live.tuned }, t, set })] : [];
+      const all = live ? [...shuffle({ own, t, set: seeds => {
+        tune({ ...live.tuned, ...changed(seeds, own) });
+        drawTab();
+      } }), ...controls({ own, now: { ...own, ...live.tuned }, t, set })] : [];
       return [el('p', { className: 'note' }, t(!live ? 'code.run_first' : all.length ? 'code.settings_note' : 'code.no_settings')), ...all];
     },
     check() {
-      const list = checked?.map(({ key, value, verdict }) => { const good = verdict === 'good'; return el('li', { className: good ? '' : 'weak' }, el('b', {}, t(`code.checks.${key}.name`)), el('span', {}, value === null ? t(`code.checks.${key}.${verdict}_short`) : t(`code.checks.${key}.value`, { n: value.toLocaleString(language()) })), el('p', {}, t(`code.checks.${key}.${verdict}`))); });
+      const list = checked?.map(({ key, value, verdict }) => {
+        const good = verdict === 'good';
+        return el('li', { className: good ? '' : 'weak' }, el('b', {}, t(`code.checks.${key}.name`)), el('span', {}, value === null ? t(`code.checks.${key}.${verdict}_short`) : t(`code.checks.${key}.value`, { n: value.toLocaleString(language()) })), el('p', {}, t(`code.checks.${key}.${verdict}`)));
+      });
       const progress = el('progress', { max: 1, value: 0, hidden: !checking });
       progress.setAttribute('aria-label', t('code.checking'));
       return [el('p', { className: 'note' }, t(live ? 'code.check_note' : 'code.run_first')), el('div', { className: 'row' }, Object.assign(button(t('code.check'), () => measure(progress), 'plain main'), { disabled: !live || !!checking })), progress, ...(list ? [el('ul', { className: 'code-checks' }, ...list)] : [])];
     },
     files() {
-      return [el('div', { className: 'row' }, button(t('code.save_file'), saveWork), button(t('code.open_file'), openFile), button(t('code.share'), async () => { const url = await link(); if (url) page.share(url, work.name); })),
+      return [el('div', { className: 'row' }, button(t('code.save_file'), saveWork), button(t('code.open_file'), openFile), button(t('code.share'), async () => {
+        const url = await link();
+        if (url) page.share(url, work.name);
+      })),
         el('p', { className: 'note' }, t('code.kept_note')),
         el('h3', {}, t('code.to_tree')), el('p', {}, t('code.to_tree_text', { file: fileName(work.name) }), ' ', el('a', { href: `${PROJECT}/blob/main/docs/effects${language() === 'hu' ? '.hu' : ''}.md`, target: '_blank', rel: 'noopener' }, t('code.to_tree_more')))];
     },
@@ -412,8 +588,15 @@ export function open(box, { connection, view, page, t, wish }) {
   const inLesson = () => !!work?.lesson;
   let tabHint = false;             // whether the line under the editor says how to get to the next argument
   /** The first time that somebody gets a helper with several arguments. */
-  function filling(n) { if (n > 1 && !progress().tab && !matchMedia('(pointer: coarse)').matches) { tabHint = true; remember({ tab: true }); } }
-  function describe(found, text, top) { return { ...how, inLesson: inLesson(), written: found && text.slice(found.from, found.to), value: found?.kind === 'setting' ? meaning.defaultsIn(text, top)[found.name] : undefined }; }
+  function filling(n) {
+    if (n > 1 && !progress().tab && !matchMedia('(pointer: coarse)').matches) {
+      tabHint = true;
+      remember({ tab: true });
+    }
+  }
+  function describe(found, text, top) {
+    return { ...how, inLesson: inLesson(), written: found && text.slice(found.from, found.to), value: found?.kind === 'setting' ? meaning.defaultsIn(text, top)[found.name] : undefined };
+  }
   /** The line under the editor: where one is in the arguments of a function, and what the word there means. */
   function cursor(text, top, pos) {
     const found = meaning.meaningAt(text, top, pos), call = meaning.callAt(text, top, pos), line = lineFor(found, describe(found, text, top)), hint = tabHint && call ? [el('b', {}, t('code.tab_next'))] : [];
@@ -443,16 +626,21 @@ export function open(box, { connection, view, page, t, wish }) {
   let writing = 0, write = () => {};
   /** At once on the screen, and a moment later in the text: what the sliders say is what the file says. */
   function tune(tuned) {
-    live.tuned = tuned; live.stream.tune(tuned); real.tune(tuned);
+    live.tuned = tuned;
+    live.stream.tune(tuned);
+    real.tune(tuned);
     clearTimeout(writing);
     const { made, text } = live;
     write = () => {
-      clearTimeout(writing); write = () => {};
+      clearTimeout(writing);
+      write = () => {};
       if (live?.text !== text || work.text !== text) return;
       const changes = source.settingsInto(work.text, { ...made.defaults, ...tuned });
       if (!changes.length) return;
       editor.change(changes, { silent: true });
-      work.text = live.text = lastGood = editor.text(); keep(); drawBar();
+      work.text = live.text = lastGood = editor.text();
+      keep();
+      drawBar();
     };
     writing = setTimeout(() => write(), 300);
   }
@@ -460,9 +648,17 @@ export function open(box, { connection, view, page, t, wish }) {
   // ----------------------------------------------------------- measuring it
   async function measure(progress) {
     const { text, tuned, made } = live, one = checking = openBox(text, layout, { leds });
-    checked = null; drawTab(); sawSomething('check');
+    checked = null;
+    drawTab();
+    sawSomething('check');
     const shown = () => panel.querySelector('progress');
-    try { await one.ready; checked = await check(one, tuned, { night: made.mood === 'night', told: share => { const p = shown(); if (p) p.value = share; } }); }
+    try {
+      await one.ready;
+      checked = await check(one, tuned, { night: made.mood === 'night', told: share => {
+        const p = shown();
+        if (p) p.value = share;
+      } });
+    }
     catch (e) { if (checking === one) fail(e, text, 0); }
     one.close();
     if (checking !== one || closed) return;
@@ -472,26 +668,51 @@ export function open(box, { connection, view, page, t, wish }) {
 
   // ------------------------------------------------------------------ the start
   /** On a phone the tree stands over the text that scrolls away under it, and so do the buttons. */
-  const covered = () => { const { position, top } = getComputedStyle(head); return position === 'sticky' ? Math.max(0, parseFloat(top) || 0) + head.offsetHeight : 0; };
+  const covered = () => {
+    const { position, top } = getComputedStyle(head);
+    return position === 'sticky' ? Math.max(0, parseFloat(top) || 0) + head.offsetHeight : 0;
+  };
   /** What was on the screen before goes on, even if the text has a mistake by now. */
   async function comeBack(from) {
-    if (lastGood && lastGood !== work.text) { const mine = work; await run({ again: true, from, text: lastGood }); if (closed || work !== mine) return; }
+    if (lastGood && lastGood !== work.text) {
+      const mine = work;
+      await run({ again: true, from, text: lastGood });
+      if (closed || work !== mine) return;
+    }
     run({ from });
   }
   function resume(w, { from, inPlace } = {}) {
-    work = w; trouble = null; stopped = false; inform(isHomeless(w.key) ? 'code.not_kept' : null);
+    work = w;
+    trouble = null;
+    stopped = false;
+    inform(isHomeless(w.key) ? 'code.not_kept' : null);
     work.name = source.titleIn(work.text, language()) ?? work.name;
-    if (!inPlace) editor.open(work.text); editor.mark(null);
-    if (!inPlace) editor.fresh(work.fresh && work.text === work.original ? work.fresh : []); nameField.value = work.name;
-    stop(); say(''); noWord();
-    if (!work.trusted) real.waits(); else if (endedBadly(work.key)) { stopped = true; real.waits(); tell('code.ended_badly'); } else comeBack(from);
-    drawBar(); drawTab();
+    if (!inPlace) editor.open(work.text);
+    editor.mark(null);
+    if (!inPlace) editor.fresh(work.fresh && work.text === work.original ? work.fresh : []);
+    nameField.value = work.name;
+    stop();
+    say('');
+    noWord();
+    if (!work.trusted) real.waits();
+    else if (endedBadly(work.key)) {
+      stopped = true;
+      real.waits();
+      tell('code.ended_badly');
+    } else comeBack(from);
+    drawBar();
+    drawTab();
   }
   async function start() {
-    const word = received; received = null;
+    const word = received;
+    received = null;
     const [editing, reading, saying, own, text, , words] = await Promise.all([import('./code/editor.js'), import('./code/source.js'), import('./code/meaning.js'), page.picture.layout(), word ? unpackCode(word) : null, need('helpers'), language() === 'en' ? {} : import(`../../locales/${language()}/comments.js`).then(m => m.default, () => ({}))]);
     if (closed) return;
-    source = reading; meaning = saying; sentences = words; layout = own; leds = layout.strings.map(s => s.points.length);
+    source = reading;
+    meaning = saying;
+    sentences = words;
+    layout = own;
+    leds = layout.strings.map(s => s.points.length);
     const phrases = Object.fromEntries(['Find', 'Replace', 'next', 'previous', 'all', 'match case', 'regexp', 'by word', 'replace', 'replace all', 'close', 'current match', 'on line', 'replaced $ matches', 'replaced match on line $', 'Completions', 'Diagnostics', 'No diagnostics', 'Control character'].map(said => [said, t(`code.editor.${said.replace(/ \$|\$ /g, '').replace(/\W/g, '_').toLowerCase()}`)]));
     const host = el('div', { className: 'code-host' });
     field.replaceChildren(host);
@@ -499,18 +720,33 @@ export function open(box, { connection, view, page, t, wish }) {
     editor = editing.createEditor(host, { text: '', was, label: t('code.field'), phrases, colourLabel: t('code.colour'), changed: typed, cursor, card, complete, filling, covered });
     const wanted = wish?.work && ownWorks().find(w => w.key === wish.work);
     if (text) begin({ name: t('code.from_link'), text, trusted: false });
-    else if (wanted && wanted.key !== work?.key) { lastGood = null; resume(wanted); }
+    else if (wanted && wanted.key !== work?.key) {
+      lastGood = null;
+      resume(wanted);
+    }
     else if (wish?.inside) await lookInside(wish.inside);
     else if (wish?.file) await ownFile(wish.file);
     else if (wish?.new && (ownWorks().length || progress().done.length === LESSONS)) blank();
     else if (wish?.new) await showLesson(progress().step);
     else if (work?.lesson && work.text === work.original && before.language !== language()) await showLesson(work.lesson);
     else if (work) resume(work, { from: before?.seconds, inPlace: !!was });
-    else if (ownWorks().length) { tab = 'files'; resume(ownWorks()[0]); }
+    else if (ownWorks().length) {
+      tab = 'files';
+      resume(ownWorks()[0]);
+    }
     else await showLesson(progress().step);
     if (word && text === null) inform('code.link_damaged');
   }
-  const keys = e => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && editor) { e.preventDefault(); e.stopPropagation(); if (work.trusted) { stopped = false; run({ again: true }); } } };
+  const keys = e => {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && editor) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (work.trusted) {
+        stopped = false;
+        run({ again: true });
+      }
+    }
+  };
   box.addEventListener('keydown', keys, true);
   // On a phone the keyboard takes half of the window: the tree makes room for the text while somebody types.
   field.addEventListener('focusin', () => document.body.classList.toggle('typing', matchMedia('(pointer: coarse)').matches));
@@ -522,25 +758,48 @@ export function open(box, { connection, view, page, t, wish }) {
     moving = setTimeout(async () => {
       const own = await page.picture.layout();
       if (closed || !editor) return;
-      write(); layout = own; leds = layout.strings.map(s => s.points.length);
+      write();
+      layout = own;
+      leds = layout.strings.map(s => s.points.length);
       moved = !page.screen.isLentTo(guest);
       if (live && !moved) comeBack(view.seconds());
     }, 200);
   });
   let mayFlash = page.state()?.flashing !== false;
-  const unlisten = page.listen(state => { const now = state.flashing !== false; if (mayFlash && !now && live) { if (page.screen.isLentTo(guest)) run(); else moved = true; } mayFlash = now; });
+  const unlisten = page.listen(state => {
+    const now = state.flashing !== false;
+    if (mayFlash && !now && live) {
+      if (page.screen.isLentTo(guest)) run();
+      else moved = true;
+    }
+    mayFlash = now;
+  });
   box.replaceChildren(parts);
   drawBar();
-  start().catch(e => { console.error(e); field.replaceChildren(el('p', { className: 'note wrong' }, t('code.not_loaded'))); });
+  start().catch(e => {
+    console.error(e);
+    field.replaceChildren(el('p', { className: 'note wrong' }, t('code.not_loaded')));
+  });
 
   return () => {
     write();
-    closed = true; turn++; keepNow(); clearTimeout(soon); clearTimeout(writing);
-    removeEventListener('pagehide', keepNow); unlisten(); untree(); clearTimeout(moving); real.close();
-    trying?.close(); live?.box.close(); checking?.close();
+    closed = true;
+    turn++;
+    keepNow();
+    clearTimeout(soon);
+    clearTimeout(writing);
+    removeEventListener('pagehide', keepNow);
+    unlisten();
+    untree();
+    clearTimeout(moving);
+    real.close();
+    trying?.close();
+    live?.box.close();
+    checking?.close();
     wentWell();
     if (work) left = { work, tab, good: lastGood, editing: editor?.close() ?? before?.editing, language: opened, seconds: live ? view.seconds() : before?.seconds ?? 0 };
-    page.screen.giveBack(); document.body.classList.remove('typing');
+    page.screen.giveBack();
+    document.body.classList.remove('typing');
     style.remove();
   };
 }

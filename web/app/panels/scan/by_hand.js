@@ -28,20 +28,43 @@ export function byHand(box, { leds, wound, change, t, button, show, done }) {
     const last = own.length > 1 ? own.at(-1) - own.at(-2) : usual(leds[string]);
     move(own.at(-1) + last);
   }, 'plain scan-main');
-  const undo = button('scan.hand_undo', () => { marks[string].pop(); move(marks[string].at(-1) ?? 0); });
-  const next = button('scan.hand_next', () => { string = (string + 1) % leds.length; slider.max = leds[string] - 1; move(marks[string].at(-1) ?? 0); });
+  const undo = button('scan.hand_undo', () => {
+    marks[string].pop();
+    move(marks[string].at(-1) ?? 0);
+  });
+  const next = button('scan.hand_next', () => {
+    string = (string + 1) % leds.length;
+    slider.max = leds[string] - 1;
+    move(marks[string].at(-1) ?? 0);
+  });
   slider.max = leds[0] - 1;
   slider.oninput = () => move(Number(slider.value));
 
   const choice = (key, options, get, set) => {
-    const group = el('div', { className: 'switch' }), all = options.map(([value, name]) => Object.assign(button(name, () => { set(value); redraw(); }, ''), { value_: value }));
-    group.setAttribute('role', 'group'); group.setAttribute('aria-label', t(key)); group.append(...all);
-    return { row: el('div', { className: 'scan-choice' }, el('span', {}, t(key)), group), draw: () => { for (const b of all) b.setAttribute('aria-pressed', b.value_ === get()); } };
+    const group = el('div', { className: 'switch' }), all = options.map(([value, name]) => Object.assign(button(name, () => {
+      set(value);
+      redraw();
+    }, ''), { value_: value }));
+    group.setAttribute('role', 'group');
+    group.setAttribute('aria-label', t(key));
+    group.append(...all);
+    return { row: el('div', { className: 'scan-choice' }, el('span', {}, t(key)), group), draw: () => {
+      for (const b of all) b.setAttribute('aria-pressed', b.value_ === get());
+    } };
   };
-  const way = choice('scan.hand_way', [[false, 'scan.hand_right'], [true, 'scan.hand_left']], () => clockwise, v => { clockwise = v; });
-  const placed = choice('scan.hand_strings', [[false, 'scan.hand_beside'], [true, 'scan.hand_stacked']], () => stacked, v => { stacked = v; });
-  const wide = el('input', { type: 'range', min: 0.25, max: 1.2, step: 0.01, value: width, oninput: () => { width = Number(wide.value); redraw(); } });
-  const use = button('scan.hand_use', async () => { if (await change('by_hand', told())) done(true); }, 'plain scan-main');
+  const way = choice('scan.hand_way', [[false, 'scan.hand_right'], [true, 'scan.hand_left']], () => clockwise, v => {
+    clockwise = v;
+  });
+  const placed = choice('scan.hand_strings', [[false, 'scan.hand_beside'], [true, 'scan.hand_stacked']], () => stacked, v => {
+    stacked = v;
+  });
+  const wide = el('input', { type: 'range', min: 0.25, max: 1.2, step: 0.01, value: width, oninput: () => {
+    width = Number(wide.value);
+    redraw();
+  } });
+  const use = button('scan.hand_use', async () => {
+    if (await change('by_hand', told())) done(true);
+  }, 'plain scan-main');
   const told = () => ({ strings: marks, clockwise, stacked, width });
 
   box.replaceChildren(el('p', { className: 'note' }, t('scan.hand_intro')), which, el('label', { className: 'slider' }, el('span', {}, t('scan.hand_light')), number, slider),
@@ -52,19 +75,25 @@ export function byHand(box, { leds, wound, change, t, button, show, done }) {
 
   function move(to) {
     at = Math.min(leds[string] - 1, Math.max(0, to));
-    redraw(); tellTree();
+    redraw();
+    tellTree();
   }
   function redraw() {
-    slider.value = at; number.textContent = at + 1;
+    slider.value = at;
+    number.textContent = at + 1;
     which.textContent = leds.length > 1 ? t('scan.hand_string', { n: string + 1, all: leds.length }) : '';
     count.textContent = t('scan.hand_count', { n: marks[string].length });
     undo.disabled = !marks[string].length;
     use.disabled = marks.some(m => m.length < 2);
-    way.draw(); placed.draw();
+    way.draw();
+    placed.draw();
     // Another shape makes the fir grow again, so only when it is another, and not while a slider moves.
     const shape = JSON.stringify([marks, clockwise, stacked, width]);
     clearTimeout(growing);
-    if (shape !== shown) growing = setTimeout(() => { shown = shape; picture(markedTree({ leds, marks, clockwise, stacked, width })); }, shown ? 400 : 0);
+    if (shape !== shown) growing = setTimeout(() => {
+      shown = shape;
+      picture(markedTree({ leds, marks, clockwise, stacked, width }));
+    }, shown ? 400 : 0);
     picture(null);
   }
   function picture(layout) {
@@ -73,11 +102,20 @@ export function byHand(box, { leds, wound, change, t, button, show, done }) {
   // While the slider is dragged only the latest place is worth sending.
   let sending = false, late = false;
   async function tellTree() {
-    if (sending) { late = true; return; }
+    if (sending) {
+      late = true;
+      return;
+    }
     sending = true;
-    do { late = false; await change('point', { string: string + 1, at, marks }); } while (late);
+    do {
+      late = false;
+      await change('point', { string: string + 1, at, marks });
+    } while (late);
     sending = false;
   }
   move(0);
-  return () => { clearTimeout(growing); box.replaceChildren(); };
+  return () => {
+    clearTimeout(growing);
+    box.replaceChildren();
+  };
 }

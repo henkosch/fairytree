@@ -25,6 +25,9 @@ export function sampleRow({ place, chosen, choose }, t) {
     for (const b of row.children) b.setAttribute('aria-pressed', b === this);
     choose(key, screen);
   } }, t)));
-  requestAnimationFrame(() => { const on = row.querySelector('[aria-pressed=true]'); if (on) row.scrollLeft = on.offsetLeft - (row.clientWidth - on.offsetWidth) / 2; });
+  requestAnimationFrame(() => {
+    const on = row.querySelector('[aria-pressed=true]');
+    if (on) row.scrollLeft = on.offsetLeft - (row.clientWidth - on.offsetWidth) / 2;
+  });
   return row;
 }

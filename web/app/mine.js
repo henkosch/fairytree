@@ -37,7 +37,11 @@ export function openMine({ connection, state, current, play, t }) {
   const free = name => freeName(name, ownEffects().map(one => one.name));
   return {
     /** What there is to say, once. */
-    takeNews() { const now = news; news = null; return now; },
+    takeNews() {
+      const now = news;
+      news = null;
+      return now;
+    },
     tell(what) { news = what; },
     /** Another one like it, of the same kind. Resolves to its name; an error if it could not be kept. */
     async copy({ kind, id, key, name, recipe, work }) {
@@ -45,14 +49,22 @@ export function openMine({ connection, state, current, play, t }) {
       if (kind === 'code') {
         // The title stands in the program, too.
         const source = await import('./panels/code/source.js'), change = source.titleInto(work.text, next, document.documentElement.lang), made = newKey();
-        if (!keepWork({ key: made, name: next, text: change ? source.patched(work.text, [change]) : work.text, trusted: work.trusted })) { dropWork(made); throw new Error('no room'); }
+        if (!keepWork({ key: made, name: next, text: change ? source.patched(work.text, [change]) : work.text, trusted: work.trusted })) {
+          dropWork(made);
+          throw new Error('no room');
+        }
         touch(made);
       } else if (kind === 'colours') {
         const { effect, params } = find(id);
         touch(await connection().saveProfile({ name: next, effect: effect.id, params: { ...params, ...changesTo(id) } }));
       } else {
         const { id: old, ...rest } = recipe, made = newDraft();
-        if (key) { if (!keepDraft(made, { ...rest, id: NEW, name: next })) { dropDraft(made); throw new Error('no room'); } } else touch(await connection().saveRecipe({ ...rest, name: next }));
+        if (key) {
+          if (!keepDraft(made, { ...rest, id: NEW, name: next })) {
+            dropDraft(made);
+            throw new Error('no room');
+          }
+        } else touch(await connection().saveRecipe({ ...rest, name: next }));
       }
       // Whoever keeps what is playing as a new one makes that the one that plays. This is only a copy.
       if (id && played.id === id && current().id !== id) await play(id, played.params);
@@ -60,12 +72,28 @@ export function openMine({ connection, state, current, play, t }) {
     },
     /** Resolves to a function that brings it back; an error if it is still there. */
     async remove({ kind, id, key, recipe, work }) {
-      if (kind === 'code') { dropWork(key); forget(key); return async () => { keepWork({ ...work, seen: undefined }); touch(key); }; }
-      if (key) { dropDraft(key); return async () => keepDraft(key, { ...recipe, id: NEW }); }
+      if (kind === 'code') {
+        dropWork(key);
+        forget(key);
+        return async () => {
+          keepWork({ ...work, seen: undefined });
+          touch(key);
+        };
+      }
+      if (key) {
+        dropDraft(key);
+        return async () => keepDraft(key, { ...recipe, id: NEW });
+      }
       const { effect, params, name } = find(id), changes = changesTo(id), { groups = [], timetable } = state() ?? {};
       const places = groups.filter(g => g.shows.includes(id)), slots = timetable?.slots.filter(slot => slot.play?.show === id) ?? [];
       keepChanges(id, {});             // or they would be kept as an effect of their own
-      try { await connection().remove(id); forget(id); } catch (e) { keepChanges(id, changes ?? {}); throw e; }
+      try {
+        await connection().remove(id);
+        forget(id);
+      } catch (e) {
+        keepChanges(id, changes ?? {});
+        throw e;
+      }
       return async () => {
         const { id: old, ...rest } = params.recipe ?? {};
         const back = kind === 'layers' ? await connection().saveRecipe(rest) : await connection().saveProfile({ name, effect: effect.id, params });

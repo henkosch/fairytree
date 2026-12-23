@@ -20,12 +20,18 @@ export function openPast(kept, keep = () => {}) {
     record(step) {
       if (list[at]?.key === step.key) list[at] = step;
       else if (list[at + 1]?.key === step.key) list[++at] = step;
-      else { list = [...list.slice(0, at + 1), step].slice(-MOST); at = list.length - 1; }
+      else {
+        list = [...list.slice(0, at + 1), step].slice(-MOST);
+        at = list.length - 1;
+      }
       save();
     },
     /** The screen goes back to this by itself, because what covered it was closed: that is a step back. */
     returned(step) {
-      if (list[at - 1]?.key === step.key) { list[--at] = step; save(); } else this.record(step);
+      if (list[at - 1]?.key === step.key) {
+        list[--at] = step;
+        save();
+      } else this.record(step);
     },
     /** What is on goes on as something else: it was saved, or what it was made of is gone. */
     rename(step) {
@@ -43,9 +49,15 @@ export function openPast(kept, keep = () => {}) {
     },
     step: i => list[i] ?? null,
     get at() { return at; },
-    go(i) { at = i; save(); },
+    go(i) {
+      at = i;
+      save();
+    },
   };
 }
 
 /** "1:40", and nothing below zero. */
-export const minutes = seconds => { const s = Math.max(0, Math.round(seconds)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+export const minutes = seconds => {
+  const s = Math.max(0, Math.round(seconds));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+};

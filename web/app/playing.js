@@ -16,8 +16,18 @@ import { replay, wordOf } from './replay.js';
 import { memory } from './storage.js';
 
 const NAME = 'magic-fairy-tree-past';
-const read = () => { try { return JSON.parse(sessionStorage.getItem(NAME)); } catch (e) { return null; } };
-const write = past => { try { sessionStorage.setItem(NAME, JSON.stringify(past)); } catch (e) { /* then it lasts until the page is closed */ } };
+const read = () => {
+  try {
+    return JSON.parse(sessionStorage.getItem(NAME));
+  } catch (e) {
+    return null;
+  }
+};
+const write = past => {
+  try {
+    sessionStorage.setItem(NAME, JSON.stringify(past));
+  } catch (e) { /* then it lasts until the page is closed */ }
+};
 
 const isDrafted = name => memory.get('drafts').some(d => d.recipe?.name === name);
 /** A step of the past from what plays: { id, params }. A recipe that is being written has no id of its own yet. */
@@ -37,8 +47,16 @@ export function openPlaying(on, t, run = replay) {
   const $ = id => document.getElementById(id);
   // Written a moment later: while somebody drags a slider this changes all the time.
   let unwritten = null, timer = 0;
-  const flush = () => { clearTimeout(timer); timer = 0; if (unwritten) write(unwritten); unwritten = null; };
-  const past = openPast(read(), next => { unwritten = next; timer ||= setTimeout(flush, 1000); });
+  const flush = () => {
+    clearTimeout(timer);
+    timer = 0;
+    if (unwritten) write(unwritten);
+    unwritten = null;
+  };
+  const past = openPast(read(), next => {
+    unwritten = next;
+    timer ||= setTimeout(flush, 1000);
+  });
   addEventListener('pagehide', flush);
 
   // ------------------------------------------------------------- what was on
@@ -62,10 +80,15 @@ export function openPlaying(on, t, run = replay) {
   /** What is on the screen now is a step, or part of the one it belongs to. */
   function note() {
     const guest = on.guest(), here = on.here(), now = past.now;
-    if (guest) { const step = guest.step?.(); if (step) past.record({ ...step, key: `code ${step.work}`, stored: isStored(step.work) }); return; }
+    if (guest) {
+      const step = guest.step?.();
+      if (step) past.record({ ...step, key: `code ${step.work}`, stored: isStored(step.work) });
+      return;
+    }
     if (here.id === null) return;
     const gone = now?.id && now.id !== NEW && !find(now.id);
-    if (now && now.key !== here.id && (gone || (here.id !== NEW && isSaved(now, here)))) past.rename(stepOf(here)); else past.record(stepOf(here));
+    if (now && now.key !== here.id && (gone || (here.id !== NEW && isSaved(now, here)))) past.rename(stepOf(here));
+    else past.record(stepOf(here));
   }
 
   /** Resolves to whether it plays now; null if something else was chosen meanwhile. */
@@ -80,13 +103,27 @@ export function openPlaying(on, t, run = replay) {
   }
   async function playProgram(step) {
     // The editor with it is still open: it goes on there.
-    if (on.aside()?.step?.()?.work === step.work) { on.aside().again(); return true; }
-    const isLatest = on.choosing(), made = await run(step, { layout: await on.layout(), mayFlash: on.state()?.flashing !== false, failed: () => { if (on.guest() === guest) on.ended(); } });
-    if (!isLatest()) { made.close?.(); return null; }
-    if (made.problem) { on.say(made.problem === 'flashing' ? 'ui.no_flashing' : 'playing.failed'); return false; }
+    if (on.aside()?.step?.()?.work === step.work) {
+      on.aside().again();
+      return true;
+    }
+    const isLatest = on.choosing(), made = await run(step, { layout: await on.layout(), mayFlash: on.state()?.flashing !== false, failed: () => {
+      if (on.guest() === guest) on.ended();
+    } });
+    if (!isLatest()) {
+      made.close?.();
+      return null;
+    }
+    if (made.problem) {
+      on.say(made.problem === 'flashing' ? 'ui.no_flashing' : 'playing.failed');
+      return false;
+    }
     const guest = {
       passing: true, close: made.close, name: () => nameOf(step), step: () => step,
-      async link() { const word = await wordOf(step.text); return word && on.linkTo(`code=${word}`); },
+      async link() {
+        const word = await wordOf(step.text);
+        return word && on.linkTo(`code=${word}`);
+      },
       tune: () => on.edit(step.lesson ? null : step.work),
     };
     on.borrow(guest);
@@ -96,10 +133,16 @@ export function openPlaying(on, t, run = replay) {
 
   // --------------------------------------------------------------- the buttons
   /** Whether there is a next one of the group: nothing takes turns with itself. */
-  const turning = () => { const state = on.state(); return !!state?.rotate && state.next_s !== null && on.inStep(); };
+  const turning = () => {
+    const state = on.state();
+    return !!state?.rotate && state.next_s !== null && on.inStep();
+  };
   /** Something covers the screen, or it is dark: "back" leads to what was on last. */
   const isCovered = () => (on.guest() ? !on.guest().step?.() : on.here().id === null);
-  const nextCard = () => { const ids = on.cards(), at = ids.indexOf(on.here().id); return ids.length > 1 || at < 0 ? ids[(at + 1) % ids.length] : undefined; };
+  const nextCard = () => {
+    const ids = on.cards(), at = ids.indexOf(on.here().id);
+    return ids.length > 1 || at < 0 ? ids[(at + 1) % ids.length] : undefined;
+  };
   /** While a group takes turns "next" always leads to one of the group, also among what one went back from. */
   const takesPart = step => !turning() || !!on.state().groups.find(g => g.id === on.state().group)?.shows.includes(step.id);
   /** Where a button leads: { step } with its place in the list, { turn } or { card }; null if nowhere. */
@@ -117,14 +160,28 @@ export function openPlaying(on, t, run = replay) {
       on.wake();
       if (on.guest()) note();                    // its last words
       const to = target(by), from = past.at;
-      if (to?.turn) { on.leaveGuest(); on.next(); }
+      if (to?.turn) {
+        on.leaveGuest();
+        on.next();
+      }
       if (to?.card) await on.choose(to.card);
       if (!to?.step) return;
       past.go(to.at);
-      if (await play(to.step) === false) { past.go(from); failed.add(to.step.key); } else failed.clear();
-    } finally { moving = false; draw(); }
+      if (await play(to.step) === false) {
+        past.go(from);
+        failed.add(to.step.key);
+      } else failed.clear();
+    } finally {
+      moving = false;
+      draw();
+    }
   }
-  function label(button, text) { if (button.title !== text) { button.title = text; button.setAttribute('aria-label', text); } }
+  function label(button, text) {
+    if (button.title !== text) {
+      button.title = text;
+      button.setAttribute('aria-label', text);
+    }
+  }
 
   // ------------------------------------------------------------ taking turns
   let until = 0;                     // when the next one comes, by performance.now()
@@ -132,7 +189,9 @@ export function openPlaying(on, t, run = replay) {
     const left = (until - performance.now()) / 1000, text = !turning() ? '' : left < 1 ? t('playing.soon') : t('playing.left', { time: minutes(left) });
     if ($('turnsLeft').textContent !== text) $('turnsLeft').textContent = text;
   }
-  setInterval(() => { if (!$('turning').hidden && !document.hidden) count(); }, 1000);
+  setInterval(() => {
+    if (!$('turning').hidden && !document.hidden) count();
+  }, 1000);
 
   function draw() {
     const state = on.state(), group = state?.rotate && on.inStep() && !on.guest() && state.show.id !== null ? state.groups.find(g => g.id === state.group) : null;
@@ -149,8 +208,10 @@ export function openPlaying(on, t, run = replay) {
       count();
     }
     const back = target(-1), next = target(1);
-    $('back').disabled = !back; label($('back'), back ? t('playing.back_to', { name: nameOf(back.step) }) : t('playing.back'));
-    $('next').disabled = !next; label($('next'), !next ? t('playing.next') : next.turn ? t('playing.next_turn') : t('playing.next_is', { name: next.step ? nameOf(next.step) : titleOf(next.card) }));
+    $('back').disabled = !back;
+    label($('back'), back ? t('playing.back_to', { name: nameOf(back.step) }) : t('playing.back'));
+    $('next').disabled = !next;
+    label($('next'), !next ? t('playing.next') : next.turn ? t('playing.next_turn') : t('playing.next_is', { name: next.step ? nameOf(next.step) : titleOf(next.card) }));
     // The line went away under somebody's keyboard: what is nearest gets its place.
     if (inside && !group) [$('next'), $('back')].find(b => !b.disabled)?.focus({ preventScroll: true });
   }
@@ -166,13 +227,18 @@ export function openPlaying(on, t, run = replay) {
      * has to show anew what it does. If it may not go on, what was on before it comes back. */
     again(wait = 250) {
       clearTimeout(soon);
-      return new Promise(done => { soon = setTimeout(async () => {
+      return new Promise(done => {
+        soon = setTimeout(async () => {
         const guest = on.guest();
         if (guest?.passing && past.now?.text !== undefined && await playProgram(past.now) === false && on.guest() === guest) on.ended();
         done();
-      }, wait); });
+      }, wait);
+      });
     },
     /** What covered the screen was closed: what is on now was on before it. */
-    returned() { const here = on.here(); if (here.id !== null) past.returned(stepOf(here)); },
+    returned() {
+      const here = on.here();
+      if (here.id !== null) past.returned(stepOf(here));
+    },
   };
 }

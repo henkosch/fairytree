@@ -15,7 +15,9 @@ const newId = () => 's-' + Math.random().toString(36).slice(2, 10);
 export const samples = () => memory.get('samples').map(shownAs).filter((one, i, all) => one.id && one.own && all.findIndex(other => other.id === one.id) === i).slice(0, MOST_SAMPLES);
 /** Whether this browser had no room for the last change. */
 export let unkept = false;
-const store = list => { unkept = !memory.set({ samples: list.map(kept) }); };
+const store = list => {
+  unkept = !memory.set({ samples: list.map(kept) });
+};
 
 /** Keeps one that was changed. */
 export const saveSample = one => store(samples().map(other => (other.id === one.id ? one : other)));

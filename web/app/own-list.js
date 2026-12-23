@@ -13,9 +13,19 @@ export function ownRow({ id, show, name, picture, note, unsaved, playing, open, 
   const row = el('li', { className: 'ownrow' + (playing ? ' now' : '') }, el('div', { className: 'head' }, main, ...tools));
   if (show) row.dataset.show = show;
   if (!remove) return row;
-  const bin = iconButton('bin', t('lab.delete_it', { name }), () => { question.hidden = !question.hidden; if (!question.hidden) { no.focus({ preventScroll: true }); question.scrollIntoView({ block: 'nearest' }); } });
-  const no = button(t('lab.cancel'), () => { question.hidden = true; bin.focus({ preventScroll: true }); });
+  const bin = iconButton('bin', t('lab.delete_it', { name }), () => {
+    question.hidden = !question.hidden;
+    if (!question.hidden) {
+      no.focus({ preventScroll: true });
+      question.scrollIntoView({ block: 'nearest' });
+    }
+  });
+  const no = button(t('lab.cancel'), () => {
+    question.hidden = true;
+    bin.focus({ preventScroll: true });
+  });
   const question = el('div', { className: 'question', hidden: true }, el('span', {}, t('lab.sure')), button(t('lab.delete'), remove, 'plain main'), no);
-  row.firstElementChild.append(bin); row.append(question);
+  row.firstElementChild.append(bin);
+  row.append(question);
   return row;
 }

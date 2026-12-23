@@ -43,18 +43,28 @@ export function inBrowser() {
     if (id !== null && id !== recent.at(-1)) recent.push(id);
   }
 
-  const allowed = id => { const s = find(id); return !!s && (kept.get('flashing') || (!s.flashes && s.measured)); };
+  const allowed = id => {
+    const s = find(id);
+    return !!s && (kept.get('flashing') || (!s.flashes && s.measured));
+  };
   /** Something that flashes is on and must not be. What is not measured yet waits for that. */
   function stop() {
     const { id } = kept.get('show'), s = id === null ? null : find(id);
-    if (s?.flashes && s.measured && !kept.get('flashing')) { play(shows().find(x => !x.flashes).id); stopped = id; }
+    if (s?.flashes && s.measured && !kept.get('flashing')) {
+      play(shows().find(x => !x.flashes).id);
+      stopped = id;
+    }
   }
   /** After a while another one of the group that takes turns. */
   function turn(wait = 1000 * (TURN_S[0] + Math.random() * (TURN_S[1] - TURN_S[0]))) {
     clearTimeout(timer);
     if (!book.rotation().on) return;
     next = Date.now() + wait;
-    timer = setTimeout(() => { if (kept.get('show').id !== null) another(); turn(); changed(); }, wait);
+    timer = setTimeout(() => {
+      if (kept.get('show').id !== null) another();
+      turn();
+      changed();
+    }, wait);
   }
   const inTurn = () => book.group(book.rotation().group).shows.filter(allowed);
   function another() {
@@ -62,15 +72,23 @@ export function inBrowser() {
     if (id) play(id);
   }
   /** Whether this browser really keeps what was just saved. If not, a new one is not there either. */
-  function mustBeStored(saved, isNew) { if (stored) return; if (isNew) book.remove(saved); changed(); refuse('not stored'); }
-  const refuse = reason => { throw Object.assign(new Error(reason), { reason }); };
+  function mustBeStored(saved, isNew) {
+    if (stored) return;
+    if (isNew) book.remove(saved);
+    changed();
+    refuse('not stored');
+  }
+  const refuse = reason => {
+    throw Object.assign(new Error(reason), { reason });
+  };
   /** Profiles and recipes are measured one after the other, without holding up the picture. */
   let measuring = null;
   const measure = () => (measuring ??= (async () => {
     for (let next; (next = book.unmeasured());) {
       const of = find(next.entry.id);
       book.measured(next.entry, of ? await flashes(of.effect, of.params) : false);
-      stop(); changed();
+      stop();
+      changed();
     }
   })().finally(() => { measuring = null; }));
 
@@ -86,7 +104,9 @@ export function inBrowser() {
       const show = id === null ? null : find(id);
       if (show && !kept.get('flashing') && ((show.flashes && show.measured) || ((!show.measured || Object.keys(params).length) && await flashes(show.effect, { ...show.params, ...params }, 10)))) refuse('flashing');
       const again = id === kept.get('show').id;
-      stopped = null; play(id, params); if (!again) turn();
+      stopped = null;
+      play(id, params);
+      if (!again) turn();
       changed();
     },
     async lights({ on, brightness, flashing }) {
@@ -94,17 +114,30 @@ export function inBrowser() {
       if (flashing !== undefined) kept.set({ flashing });
       const { id } = kept.get('show');
       if (on === false && id !== null) play(null);
-      if (on && id === null) { const last = kept.get('last'), fine = allowed(last.id); play(fine ? last.id : shows()[0].id, fine ? last.params : {}); }
-      stop(); changed();
+      if (on && id === null) {
+        const last = kept.get('last'), fine = allowed(last.id);
+        play(fine ? last.id : shows()[0].id, fine ? last.params : {});
+      }
+      stop();
+      changed();
     },
-    async favourite(id, on, group) { if (!book.star(id, on, group)) refuse('unknown'); changed(); },
+    async favourite(id, on, group) {
+      if (!book.star(id, on, group)) refuse('unknown');
+      changed();
+    },
     async rotate(on, group) {
       book.setRotation(on, group);
       // Starting on something that is not in the group: switch right away.
       turn(on && !book.group(group).shows.includes(kept.get('show').id) ? 0 : undefined);
       changed();
     },
-    async next() { if (!book.rotation().on) return; stopped = null; another(); turn(); changed(); },
+    async next() {
+      if (!book.rotation().on) return;
+      stopped = null;
+      another();
+      turn();
+      changed();
+    },
     async saveProfile(profile) {
       const before = kept.get('show'), on = before.id === null ? null : find(before.id), settings = on && { ...settingsOf(on), ...before.params };
       const saved = book.saveProfile(profile) ?? refuse('name'), now = find(saved);
@@ -123,10 +156,16 @@ export function inBrowser() {
       mustBeStored(saved, saved !== recipe.id);
       // The same as on the server: the picture goes on under its own id from now on.
       if (same(before?.layers, find(saved).params.recipe.layers)) kept.set({ show: { id: saved, params: {} } });
-      measure(); changed();
+      measure();
+      changed();
       return saved;
     },
-    async saveGroup(group) { const saved = book.saveGroup(group) ?? refuse('name'); mustBeStored(saved, group.id === undefined); changed(); return saved; },
+    async saveGroup(group) {
+      const saved = book.saveGroup(group) ?? refuse('name');
+      mustBeStored(saved, group.id === undefined);
+      changed();
+      return saved;
+    },
     async remove(id) {
       const show = kept.get('show'), of = show.id === id ? find(id) : null;
       if (!book.remove(id)) refuse('unknown');

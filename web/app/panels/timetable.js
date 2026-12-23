@@ -22,15 +22,35 @@ const unfinished = {};
 export function open(box, { connection, page, t, again }) {
   const tree = page.state()?.tree ?? '1';
   let edited = null, before = '';        // the entry in the form: a copy, and how it was
-  const change = slot => { edited = slot; before = JSON.stringify(slot); draw(); };
+  const change = slot => {
+    edited = slot;
+    before = JSON.stringify(slot);
+    draw();
+  };
   /** Out of the form: what was changed is not lost. */
-  const putAside = () => { if (edited && JSON.stringify(edited) !== before) unfinished[tree] = edited; edited = null; };
-  const up = () => { putAside(); draw(); };
+  const putAside = () => {
+    if (edited && JSON.stringify(edited) !== before) unfinished[tree] = edited;
+    edited = null;
+  };
+  const up = () => {
+    putAside();
+    draw();
+  };
   /** It was saved, removed or given up. */
-  const done = () => { if (edited) { edited = null; page.going.up(); } else draw(); };
+  const done = () => {
+    if (edited) {
+      edited = null;
+      page.going.up();
+    } else draw();
+  };
   const now = () => page.state()?.timetable, groups = () => page.state()?.groups || [];
   const trouble = el('p', { className: 'note', role: 'status' });
-  const send = changes => connection.timetable(changes).then(() => { trouble.textContent = ''; done(); }, () => { trouble.textContent = t('ui.not_saved'); });
+  const send = changes => connection.timetable(changes).then(() => {
+    trouble.textContent = '';
+    done();
+  }, () => {
+    trouble.textContent = t('ui.not_saved');
+  });
 
   const weekday = (d, how) => new Date(2024, 0, d).toLocaleDateString(document.documentElement.lang, { weekday: how });
   const same = (a, b) => a.join() === b.join();
@@ -46,7 +66,13 @@ export function open(box, { connection, page, t, again }) {
 
   function list({ on, slots, now: current }) {
     const add = button(t('timetable.add'), () => change({ days: EVERY_DAY, start: '18:00', play: { group: 'favourites' }, every_min: 3, brightness: 100 }));
-    const aside = unfinished[tree] ? [el('button', { type: 'button', className: 'item slot unfinished', onclick: () => { const slot = unfinished[tree]; unfinished[tree] = null; before = ''; edited = slots.some(s => s.id === slot.id) ? slot : { ...slot, id: undefined }; draw(); } },
+    const aside = unfinished[tree] ? [el('button', { type: 'button', className: 'item slot unfinished', onclick: () => {
+      const slot = unfinished[tree];
+      unfinished[tree] = null;
+      before = '';
+      edited = slots.some(s => s.id === slot.id) ? slot : { ...slot, id: undefined };
+      draw();
+    } },
       el('time', {}, unfinished[tree].start), el('b', {}, what(unfinished[tree].play)), el('span', {}, t('timetable.unfinished')))] : [];
     if (!slots.length) {
       const favourites = groups()[0]?.shows.filter(id => find(id)).length > 1;
@@ -67,43 +93,77 @@ export function open(box, { connection, page, t, again }) {
 
   function form(slot) {
     const time = el('input', { type: 'time', value: slot.start, required: true });
-    time.oninput = () => { slot.start = time.value; };
+    time.oninput = () => {
+      slot.start = time.value;
+    };
     const days = el('div', { className: 'days', role: 'group' }, ...EVERY_DAY.map(d => {
       const b = button(weekday(d, 'short'), () => {
         const next = slot.days.includes(d) ? slot.days.filter(x => x !== d) : [...slot.days, d].sort();
         if (next.length) slot.days = next;
         b.setAttribute('aria-pressed', slot.days.includes(d));
       }, 'day');
-      b.setAttribute('aria-label', weekday(d, 'long')); b.setAttribute('aria-pressed', slot.days.includes(d));
+      b.setAttribute('aria-label', weekday(d, 'long'));
+      b.setAttribute('aria-pressed', slot.days.includes(d));
       return b;
     }));
     days.setAttribute('aria-label', t('timetable.days'));
 
     const option = (value, text) => el('option', { value, textContent: text });
-    const section = (label, ...options) => { const g = el('optgroup', {}, ...options); g.label = label; return g; };
+    const section = (label, ...options) => {
+      const g = el('optgroup', {}, ...options);
+      g.label = label;
+      return g;
+    };
     const choice = el('select', {}, option('off', t('timetable.dark')),
       section(t('groups.title'), ...groups().map(g => option('group ' + g.id, groupName(g)))),
       section(t('ui.effects'), ...shows().filter(s => page.state().flashing !== false || !s.flashes).map(s => option('show ' + s.id, titleOf(s.id)))));
     choice.value = !slot.play ? 'off' : slot.play.show ? 'show ' + slot.play.show : 'group ' + slot.play.group;
     // A group or profile that is gone: something has to be chosen anew.
-    if (choice.selectedIndex < 0) { choice.value = 'group favourites'; slot.play = { group: 'favourites' }; }
+    if (choice.selectedIndex < 0) {
+      choice.value = 'group favourites';
+      slot.play = { group: 'favourites' };
+    }
     const turns = el('select', {}, ...[...new Set([...OFTEN, slot.every_min])].sort((a, b) => a - b).map(m => option(m, often(m))));
     turns.value = slot.every_min;
-    turns.onchange = () => { slot.every_min = Number(turns.value); };
+    turns.onchange = () => {
+      slot.every_min = Number(turns.value);
+    };
     const field = (name, input) => el('label', { className: 'field' }, el('span', {}, t(name)), input);
-    const changing = field('timetable.changing', turns), bright = slider(t('lights.brightness'), { min: 5, max: 100, step: 5 }, slot.brightness, percent, v => { slot.brightness = v; });
-    const fit = () => { changing.hidden = !slot.play?.group; bright.hidden = !slot.play; };
-    choice.onchange = () => { const [kind, id] = choice.value.split(' '); slot.play = kind === 'off' ? null : { [kind]: id }; fit(); };
+    const changing = field('timetable.changing', turns), bright = slider(t('lights.brightness'), { min: 5, max: 100, step: 5 }, slot.brightness, percent, v => {
+      slot.brightness = v;
+    });
+    const fit = () => {
+      changing.hidden = !slot.play?.group;
+      bright.hidden = !slot.play;
+    };
+    choice.onchange = () => {
+      const [kind, id] = choice.value.split(' ');
+      slot.play = kind === 'off' ? null : { [kind]: id };
+      fit();
+    };
     fit();
 
-    box.replaceChildren(el('form', { className: 'entry', onsubmit: e => { e.preventDefault(); // Only this entry: somebody else may be changing another one.
-        send({ slot, ...(now().slots.length ? {} : { on: true }) }); } },
+    box.replaceChildren(el('form', { className: 'entry', onsubmit: e => {
+      e.preventDefault(); // Only this entry: somebody else may be changing another one.
+        send({ slot, ...(now().slots.length ? {} : { on: true }) });
+    } },
       field('timetable.from', time), days, field('timetable.play', choice), changing, bright,
       el('div', { className: 'row' }, el('button', { className: 'plain main', textContent: t('timetable.save') }), button(t('timetable.cancel'), done),
         ...(slot.id ? [careful(t('timetable.remove'), t('timetable.sure'), () => send({ remove: slot.id }))] : []))), trouble);
   }
-  function draw() { const table = now(); if (!table) return; if (edited) { page.going.inside(up, t('timetable.title'), t(edited.id ? 'timetable.entry' : 'timetable.add')); form(edited); } else list(table); }
-  if (again && unfinished[tree]) { edited = unfinished[tree]; unfinished[tree] = null; before = ''; }
+  function draw() {
+    const table = now();
+    if (!table) return;
+    if (edited) {
+      page.going.inside(up, t('timetable.title'), t(edited.id ? 'timetable.entry' : 'timetable.add'));
+      form(edited);
+    } else list(table);
+  }
+  if (again && unfinished[tree]) {
+    edited = unfinished[tree];
+    unfinished[tree] = null;
+    before = '';
+  }
   draw();
   let known = '';
   const unlisten = page.listen(() => {
@@ -111,5 +171,8 @@ export function open(box, { connection, page, t, again }) {
     if (news !== known && !edited) draw();
     known = news;
   });
-  return () => { putAside(); unlisten(); };
+  return () => {
+    putAside();
+    unlisten();
+  };
 }

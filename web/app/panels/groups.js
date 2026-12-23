@@ -11,26 +11,50 @@ let last = null;                         // the group that was open when another
 
 export function open(box, { connection, page, t, again }) {
   let chosen = again ? last : null;      // the id of the group being looked at
-  const up = () => { chosen = null; draw(); };
+  const up = () => {
+    chosen = null;
+    draw();
+  };
   const groups = () => page.state()?.groups || [];
   const trouble = el('p', { className: 'note', role: 'status' });
   /** Whatever goes wrong is said, and the panel shows what is really kept. */
-  const keep = promise => promise.then(answer => { trouble.textContent = ''; return answer; }, () => { trouble.textContent = t('ui.not_saved'); draw(); });
+  const keep = promise => promise.then(answer => {
+    trouble.textContent = '';
+    return answer;
+  }, () => {
+    trouble.textContent = t('ui.not_saved');
+    draw();
+  });
 
   /** A name is asked for in place of what was tapped. */
   function ask(place, name, then) {
     const input = el('input', { type: 'text', value: name, maxLength: 60, enterKeyHint: 'done' });
     input.setAttribute('aria-label', t('groups.name'));
-    place.replaceWith(el('form', { className: 'name', onsubmit: e => { e.preventDefault(); if (input.value.trim()) then(input.value); },
-      onkeydown: e => { if (e.key === 'Escape') { e.stopPropagation(); draw(); } } },
+    place.replaceWith(el('form', { className: 'name', onsubmit: e => {
+      e.preventDefault();
+      if (input.value.trim()) then(input.value);
+    },
+      onkeydown: e => {
+        if (e.key === 'Escape') {
+          e.stopPropagation();
+          draw();
+        }
+      } },
       input, el('button', { className: 'plain main', textContent: t('groups.save') }), button(t('groups.cancel'), draw)));
-    input.focus(); input.select();
+    input.focus();
+    input.select();
   }
   function list() {
-    const state = page.state(), add = button(t('groups.new'), () => ask(add, nextName(n => t('groups.group_n', { n }), state.groups.map(groupName)), async name => { chosen = await keep(connection.saveGroup({ name })) ?? null; draw(); }));
+    const state = page.state(), add = button(t('groups.new'), () => ask(add, nextName(n => t('groups.group_n', { n }), state.groups.map(groupName)), async name => {
+      chosen = await keep(connection.saveGroup({ name })) ?? null;
+      draw();
+    }));
     box.replaceChildren(el('p', { className: 'lead' }, t('groups.what')), el('div', { className: 'rows' }, ...groups().map(g => {
       const count = g.shows.filter(id => find(id)).length;
-      return el('button', { type: 'button', className: 'item', onclick: () => { chosen = g.id; draw(); } },
+      return el('button', { type: 'button', className: 'item', onclick: () => {
+        chosen = g.id;
+        draw();
+      } },
         el('b', {}, groupName(g)), el('span', {}, state.rotate && state.group === g.id ? t('groups.taking_turns') : count ? t('groups.count', { n: count }) : t('groups.empty')));
     })), add, trouble);
   }
@@ -39,14 +63,18 @@ export function open(box, { connection, page, t, again }) {
     const row = show => {
       const tick = el('input', { type: 'checkbox', checked: inside.has(show.id) });
       tick.onchange = () => {
-        if (tick.checked) inside.add(show.id); else inside.delete(show.id);
+        if (tick.checked) inside.add(show.id);
+        else inside.delete(show.id);
         keep(connection.favourite(show.id, tick.checked, group.id));
       };
       return el('label', { className: 'pickable' }, thumb(show), el('span', {}, titleOf(show.id)), tick);
     };
     // Those of the group first; they stay where they are while somebody taps.
     const all = shows(), first = all.filter(s => inside.has(s.id)), others = all.filter(s => !inside.has(s.id));
-    const rename = button(t('groups.rename'), () => ask(tools, groupName(group), async name => { await keep(connection.saveGroup({ id: group.id, name })); draw(); }));
+    const rename = button(t('groups.rename'), () => ask(tools, groupName(group), async name => {
+      await keep(connection.saveGroup({ id: group.id, name }));
+      draw();
+    }));
     const tools = el('div', { className: 'row' }, rename,
       ...(group.id === FAVOURITES ? [] : [careful(t('groups.remove'), t('groups.sure'), async () => { if (await keep(connection.remove(group.id).then(() => true))) page.going.up(); })]));
     box.replaceChildren(tools, trouble,
@@ -55,7 +83,11 @@ export function open(box, { connection, page, t, again }) {
   }
   function draw() {
     const group = groups().find(g => g.id === chosen);
-    if (group) { page.going.inside(up, t('groups.title'), groupName(group)); edit(group); } else if (chosen) page.going.up(); else list();
+    if (group) {
+      page.going.inside(up, t('groups.title'), groupName(group));
+      edit(group);
+    } else if (chosen) page.going.up();
+    else list();
   }
   draw();
   // The list follows the news; a group that somebody edits here is left alone.
@@ -67,5 +99,8 @@ export function open(box, { connection, page, t, again }) {
     if (!chosen && !box.querySelector('form')) draw();
     else if (chosen && !groups().some(g => g.id === chosen)) draw();
   });
-  return () => { last = chosen; unlisten(); };
+  return () => {
+    last = chosen;
+    unlisten();
+  };
 }

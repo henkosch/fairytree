@@ -13,7 +13,10 @@ export async function film(canvas, seconds, signal) {
   const camera = new MediaRecorder(canvas.captureStream(30), { mimeType: kind(), videoBitsPerSecond: 10e6 });
   const chunks = [];
   camera.ondataavailable = ev => chunks.push(ev.data);
-  const stopped = new Promise((done, failed) => { camera.onstop = done; camera.onerror = ev => failed(ev.error || new Error('not recorded')); });
+  const stopped = new Promise((done, failed) => {
+    camera.onstop = done;
+    camera.onerror = ev => failed(ev.error || new Error('not recorded'));
+  });
   camera.start();
   await Promise.race([new Promise(r => setTimeout(r, seconds * 1000)), new Promise(r => signal?.addEventListener('abort', r)), stopped]);
   if (camera.state !== 'inactive') camera.stop();

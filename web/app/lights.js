@@ -33,8 +33,13 @@ export function createLights(box, { act, t }) {
     const on = state.show.id !== null || !!state.live, power = el('button', { type: 'button', className: 'power', onclick: () => act.lights({ on: !on }) });
     power.innerHTML = '<svg aria-hidden="true"><use href="#i-power"/></svg>';
     power.append(el('span', {}, t(on ? 'lights.on' : 'lights.off')));
-    power.setAttribute('role', 'switch'); power.setAttribute('aria-checked', on); power.setAttribute('aria-label', t('lights.switch'));
-    const bright = slider(t('lights.brightness'), { min: 5, max: 100, step: 5 }, state.brightness, percent, brightness => { dragged = performance.now(); act.lights({ brightness }); });
+    power.setAttribute('role', 'switch');
+    power.setAttribute('aria-checked', on);
+    power.setAttribute('aria-label', t('lights.switch'));
+    const bright = slider(t('lights.brightness'), { min: 5, max: 100, step: 5 }, state.brightness, percent, brightness => {
+      dragged = performance.now();
+      act.lights({ brightness });
+    });
     refill(box, power, bright, ...plan(state));
   }
   return {
@@ -47,7 +52,10 @@ export function createLights(box, { act, t }) {
       // Never take the slider out of somebody's hand.
       if (this.held()) return;
       const key = JSON.stringify([now.show.id === null && !now.live, { ...now.timetable, next: now.timetable?.next && [now.timetable.next.id, now.timetable.next.start, now.timetable.next.in_s < 86400] }, now.groups.map(g => g.name)]);
-      if (key !== drawn || Number(box.querySelector('input').value) !== now.brightness) { drawn = key; draw(); }
+      if (key !== drawn || Number(box.querySelector('input').value) !== now.brightness) {
+        drawn = key;
+        draw();
+      }
     },
     /** Again in another language. */
     write() { if (state) draw(); },

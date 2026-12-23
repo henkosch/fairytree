@@ -27,7 +27,14 @@ function merged(base, mine, theirs, levels) {
 /** `byEntry` names what is a collection, and how many levels of it are merged
  * with what another tab stored in the meantime. set() says whether it was stored. */
 export function remembered(name, usual, byEntry = {}) {
-  const stored = () => { try { const v = JSON.parse(localStorage.getItem(name)); return isObject(v) ? v : null; } catch (e) { return null; } };
+  const stored = () => {
+    try {
+      const v = JSON.parse(localStorage.getItem(name));
+      return isObject(v) ? v : null;
+    } catch (e) {
+      return null;
+    }
+  };
   const first = stored(), values = Object.fromEntries(Object.entries(usual).map(([key, d]) => [key, fits(first?.[key], d)]));
   const known = Object.fromEntries(Object.keys(byEntry).map(key => [key, json(values[key])]));           // as it was stored when we last saw it
   return {
@@ -36,7 +43,11 @@ export function remembered(name, usual, byEntry = {}) {
       const now = stored();
       for (const [key, v] of Object.entries(changes)) values[key] = now && byEntry[key] ? merged(JSON.parse(known[key]), v, fits(now[key], usual[key]), byEntry[key]) : v;
       const mine = Object.fromEntries(Object.keys(changes).map(key => [key, values[key]]));
-      try { localStorage.setItem(name, json({ ...now, ...mine })); } catch (e) { return false; }
+      try {
+        localStorage.setItem(name, json({ ...now, ...mine }));
+      } catch (e) {
+        return false;
+      }
       for (const key of Object.keys(mine)) if (byEntry[key]) known[key] = json(mine[key]);
       return true;
     },

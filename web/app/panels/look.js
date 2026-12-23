@@ -27,24 +27,43 @@ export function open(box, { connection, page, t }) {
     if (saving) return;
     saving = true;
     while (waiting) {
-      const now = waiting; waiting = null;
-      try { await connection.setup.saveLook(now); status.textContent = ''; } catch (e) { status.textContent = t('ui.not_saved'); }
+      const now = waiting;
+      waiting = null;
+      try {
+        await connection.setup.saveLook(now);
+        status.textContent = '';
+      } catch (e) {
+        status.textContent = t('ui.not_saved');
+      }
     }
     saving = false;
     if (moving()) return;                // a slider is on its way again
     page.picture.tryLook(null);
-    if (!closed) { look = page.picture.look(); draw(); }
+    if (!closed) {
+      look = page.picture.look();
+      draw();
+    }
   }
-  function move(changes) { look = { ...look, ...changes }; moved = { ...moved, ...changes }; sliders.soon(true); }
+  function move(changes) {
+    look = { ...look, ...changes };
+    moved = { ...moved, ...changes };
+    sliders.soon(true);
+  }
   function set(changes) {
     sliders.drop();
     const all = { ...first(), ...moved, ...changes };
-    moved = {}; look = { ...look, ...all };
-    page.picture.tryLook(look); draw(); save(all);
+    moved = {};
+    look = { ...look, ...all };
+    page.picture.tryLook(look);
+    draw();
+    save(all);
   }
   async function makeSample() {
     const one = addSample(await page.picture.sample(), n => t('tree.sample_n', { n }));
-    if (!one) { status.textContent = t('tree.most'); return; }
+    if (!one) {
+      status.textContent = t('tree.most');
+      return;
+    }
     page.going.toSample(one);
   }
 
@@ -52,22 +71,37 @@ export function open(box, { connection, page, t }) {
     if (!layout || closed) return;
     const wide = canWiden(layout), scrolled = box.querySelector('.shapes')?.scrollLeft;
     const row = sampleRow({ place: 'look ', chosen: null, choose: (_, screen) => set(copyOf(screen).look) }, t);
-    const from = el('details', { open: rowOpen, ontoggle: () => { rowOpen = from.open; } }, el('summary', {}, t('look.take')), el('p', { className: 'note' }, t('look.take_note')), row);
+    const from = el('details', { open: rowOpen, ontoggle: () => {
+      rowOpen = from.open;
+    } }, el('summary', {}, t('look.take')), el('p', { className: 'note' }, t('look.take_note')), row);
     refill(box, el('p', { className: 'lead' }, t('look.what')), ...firFields(look, set, t), heightField(look.height, height => move({ height }), t), ...(wide ? [widthField(look.width, width => move({ width }), t)] : []),
       el('p', { className: 'note' }, t(wide ? 'look.width_note' : 'look.measured')), status, from,
       el('section', {}, el('p', { className: 'note' }, t(wide ? 'look.sample_note' : 'look.sample_measured')), el('div', { className: 'row' }, button(t('look.make_sample'), makeSample))));
     if (scrolled) row.scrollLeft = scrolled;
   }
-  box.onchange = e => { if (e.target.type === 'range') set({}); };
-  page.picture.ownLayout().then(mine => { layout = mine; draw(); });
+  box.onchange = e => {
+    if (e.target.type === 'range') set({});
+  };
+  page.picture.ownLayout().then(mine => {
+    layout = mine;
+    draw();
+  });
   const unlisten = page.listen(async () => {
     if (saving || moving()) return;
     const mine = await page.picture.ownLayout();
     if (closed || saving || moving() || (canWiden(mine) === canWiden(layout) && JSON.stringify(page.picture.look()) === JSON.stringify(look))) return;
-    layout = mine; look = page.picture.look(); draw();
+    layout = mine;
+    look = page.picture.look();
+    draw();
   });
   return () => {
-    closed = true; unlisten(); sliders.drop();
-    if (moving()) { const all = { ...first(), ...moved }; moved = {}; save(all); } else if (!saving) page.picture.tryLook(null);
+    closed = true;
+    unlisten();
+    sliders.drop();
+    if (moving()) {
+      const all = { ...first(), ...moved };
+      moved = {};
+      save(all);
+    } else if (!saving) page.picture.tryLook(null);
   };
 }

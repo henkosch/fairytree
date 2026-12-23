@@ -76,17 +76,28 @@ export function open(box, { connection, page, t }) {
     if (now === offered) return;
     offered = now;
     const next = profileBar({ connection, page, t });
-    keep?.replaceWith(next); keep = next;
+    keep?.replaceWith(next);
+    keep = next;
   }
-  const reset = el('button', { type: 'button', className: 'plain', textContent: t('tuning.reset'), onclick: () => { change({}); draw(); } });
+  const reset = el('button', { type: 'button', className: 'plain', textContent: t('tuning.reset'), onclick: () => {
+    change({});
+    draw();
+  } });
 
   function draw() {
     if (show.id === null) return box.replaceChildren(el('p', { className: 'note' }, titleOf(null)));
     const own = show.effect.defaults, now = settings(show), parts = [];
-    offered = ''; keepBar();
+    offered = '';
+    keepBar();
     // Somebody saved it anew since: then the changes from before wait until they are asked for.
     const old = !Object.keys(show.params).length && oldChangesTo(show.id);
-    if (old) parts.push(el('div', { className: 'away' }, el('p', {}, t('tuning.old_changes')), el('div', { className: 'row' }, el('button', { type: 'button', className: 'plain', textContent: t('tuning.old_again'), onclick: () => { change(old); draw(); } }), el('button', { type: 'button', className: 'plain', textContent: t('tuning.old_forget'), onclick: () => { keepChanges(show.id, {}); draw(); } }))));
+    if (old) parts.push(el('div', { className: 'away' }, el('p', {}, t('tuning.old_changes')), el('div', { className: 'row' }, el('button', { type: 'button', className: 'plain', textContent: t('tuning.old_again'), onclick: () => {
+      change(old);
+      draw();
+    } }), el('button', { type: 'button', className: 'plain', textContent: t('tuning.old_forget'), onclick: () => {
+      keepChanges(show.id, {});
+      draw();
+    } }))));
 
     parts.push(...controls({ own, now, t, set: setAll }));
     // One made of layers has its colours in them.
@@ -101,5 +112,8 @@ export function open(box, { connection, page, t }) {
   draw();
   // Another effect may start (the tree's favourites take turns), or somebody
   // else may tune this one: then the panel shows that.
-  return page.show.watch(next => { show = next; draw(); });
+  return page.show.watch(next => {
+    show = next;
+    draw();
+  });
 }

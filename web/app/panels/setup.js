@@ -39,7 +39,10 @@ const drafts = {};               // tree -> its answers
 export function open(box, { connection, view, page, t }) {
   const button = (key, onclick, className) => plain(t(key), onclick, className);
   /** Gives a control a name, so whoever is using it stays there when the panel is drawn anew. */
-  const named = (key, e) => { e.dataset.key = key; return e; };
+  const named = (key, e) => {
+    e.dataset.key = key;
+    return e;
+  };
   const section = (key, ...children) => el('section', {}, el('h3', {}, t(key)), ...children);
   const style = document.head.appendChild(el('link', { rel: 'stylesheet', href: new URL('./setup/setup.css', import.meta.url).href }));
 
@@ -57,7 +60,9 @@ export function open(box, { connection, view, page, t }) {
   // ------------------------------------------------------------ the 3D tree
   let timer = 0;
   /** While the wires are in the picture they have the screen, and their own name. */
-  const lent = { name: () => t('setup.picture'), left: () => page.picture.putOwnUp() }, restore = () => { if (page.screen.isLentTo(lent)) page.screen.giveBack(); };
+  const lent = { name: () => t('setup.picture'), left: () => page.picture.putOwnUp() }, restore = () => {
+    if (page.screen.isLentTo(lent)) page.screen.giveBack();
+  };
   /** How it looks: as kept, or like the sample that was chosen here. */
   const lookNow = () => (draft.sample ? copyOf(draft.sample.screen).look : page.state()?.look);
   /** The tree as it was answered so far, unless a measured one is kept. */
@@ -75,20 +80,36 @@ export function open(box, { connection, view, page, t }) {
 
   // -------------------------------------------------------------- the lights
   async function search() {
-    searching = true; draw();
-    try { ({ found, port_taken: portTaken } = await connection.setup.search()); said = ''; } catch (e) { found = null; said = t('setup.no_answer'); }
+    searching = true;
+    draw();
+    try {
+      ({ found, port_taken: portTaken } = await connection.setup.search());
+      said = '';
+    } catch (e) {
+      found = null;
+      said = t('setup.no_answer');
+    }
     searching = false;
     if (found && !found.length && !portTaken) helpOpen = true;
     if (!closed) draw();
   }
   function add({ driver, address, id, leds, name, tree }) {
     draft.strings.push({ driver, name: nextName(n => t('ui.string_n', { n }), draft.strings.map(s => s.name)), kind: name || '', guessed: true, ...(tree && { tree, move: true }), ...(address ? { address } : {}), ...(id ? { id } : {}), leds: leds || null });
-    said = ''; bad = -1; helpOpen = addOpen = false; draw(); preview();
+    said = '';
+    bad = -1;
+    helpOpen = addOpen = false;
+    draw();
+    preview();
     // It joins the list further up, which a phone does not show at the time.
     box.querySelector('.setup-list').lastElementChild.scrollIntoView({ block: 'nearest' });
   }
   async function blink(string) {
-    try { await connection.setup.blink({ ...string, leds: string.leds || UNKNOWN_LEDS }); said = ''; } catch (e) { said = t(e.refused ? 'setup.no_blink' : 'setup.no_answer'); }
+    try {
+      await connection.setup.blink({ ...string, leds: string.leds || UNKNOWN_LEDS });
+      said = '';
+    } catch (e) {
+      said = t(e.refused ? 'setup.no_blink' : 'setup.no_answer');
+    }
     bad = draft.strings.indexOf(string);
     if (!closed) draw();
   }
@@ -99,18 +120,30 @@ export function open(box, { connection, view, page, t }) {
 
   function ledsField(string, i) {
     const input = named('leds' + i, el('input', { type: 'number', min: 1, max: 2000, inputMode: 'numeric', value: string.leds || '' }));
-    input.oninput = () => { string.leds = Math.round(Number(input.value)) || null; preview(); };
+    input.oninput = () => {
+      string.leds = Math.round(Number(input.value)) || null;
+      preview();
+    };
     return el('label', { className: 'setup-field' + (i === bad ? ' bad' : '') }, t('setup.leds'), input);
   }
   function stringRow(string, i) {
     const name = named('name' + i, nameInput(string.name));
-    name.addEventListener('input', () => { string.name = name.value; });
-    const move = button('setup.up', () => { draft.strings.splice(i - 1, 0, ...draft.strings.splice(i, 1)); draw(); preview(); });
+    name.addEventListener('input', () => {
+      string.name = name.value;
+    });
+    const move = button('setup.up', () => {
+      draft.strings.splice(i - 1, 0, ...draft.strings.splice(i, 1));
+      draw();
+      preview();
+    });
     // The lights usually say how many LEDs they have. If not, only their owner knows.
     string.asked ??= !string.leds;
     // In the colour that its light has on the 3D tree, as long as that shows the wires.
     const dot = draft.keep ? null : el('i', { className: 'setup-dot' });
-    if (dot) { dot.style.background = `rgb(${TINTS[i % TINTS.length].join()})`; dot.setAttribute('aria-hidden', 'true'); }
+    if (dot) {
+      dot.style.background = `rgb(${TINTS[i % TINTS.length].join()})`;
+      dot.setAttribute('aria-hidden', 'true');
+    }
     return el('li', {},
       el('label', { className: 'setup-field' }, el('span', {}, dot, t('setup.name')), name),
       facts(kindOf(string), count(string), string.address),
@@ -119,7 +152,12 @@ export function open(box, { connection, view, page, t }) {
       draft.keep && string.guessed ? el('span', { className: 'note' }, t('setup.not_measured')) : null,
       said && i === bad ? warning : null,
       el('div', { className: 'row' }, string.address ? named('blink' + i, button('setup.blink', () => blink(string))) : null, i ? named('up' + i, move) : null,
-        button('setup.remove', () => { draft.strings.splice(i, 1); bad = -1; draw(); preview(); })));
+        button('setup.remove', () => {
+          draft.strings.splice(i, 1);
+          bad = -1;
+          draw();
+          preview();
+        })));
   }
   const foundRow = f => el('li', {}, el('b', {}, f.name), facts(count(f), f.address), f.tree ? el('span', { className: 'note' }, t('setup.on_tree', { name: nameOf(f.tree) })) : null,
     el('div', { className: 'row' }, button(f.tree ? 'setup.move' : 'setup.add', () => add(f), f.tree ? 'plain' : 'plain main'), button('setup.blink', () => blink(f))));
@@ -137,23 +175,42 @@ export function open(box, { connection, view, page, t }) {
         return el('label', { className: 'setup-field' }, FIELDS[key] ? t(FIELDS[key]) : label, input);
       }));
     }
-    kind.onchange = drawFields; drawFields(); named('kind', kind);
+    kind.onchange = drawFields;
+    drawFields();
+    named('kind', kind);
     const form = el('form', { className: 'setup-form' }, el('label', { className: 'setup-field' }, t('setup.kind'), kind), fields, el('div', { className: 'row' }, el('button', { className: 'plain', textContent: t('setup.add') })), note);
     form.onsubmit = async e => {
       e.preventDefault();
       const string = { driver: kind.value, ...Object.fromEntries(Object.entries(inputs).map(([key, input]) => [key, key === 'leds' ? Math.round(Number(input.value)) || null : input.value.trim()])) };
-      if ('address' in string && !string.address) { inputs.address.focus(); return; }
-      if (isOurs(string)) { note.textContent = t('setup.twice'); return; }
+      if ('address' in string && !string.address) {
+        inputs.address.focus();
+        return;
+      }
+      if (isOurs(string)) {
+        note.textContent = t('setup.twice');
+        return;
+      }
       if (string.address) {
         note.textContent = t('setup.asking');
         const answer = await connection.setup.search(string.address).then(r => r.found.find(f => f.driver === string.driver), () => null);
         if (closed) return;
         if (answer) Object.assign(string, answer, string.leds ? { leds: string.leds } : {});
-        else { reset(); add(string); said = t('setup.silent', { address: string.address }); bad = draft.strings.length - 1; draw(); return; }
+        else {
+          reset();
+          add(string);
+          said = t('setup.silent', { address: string.address });
+          bad = draft.strings.length - 1;
+          draw();
+          return;
+        }
       }
-      reset(); add(string);
+      reset();
+      add(string);
     };
-    const reset = () => { note.textContent = ''; drawFields(); };
+    const reset = () => {
+      note.textContent = '';
+      drawFields();
+    };
     return form;
   }
 
@@ -162,14 +219,21 @@ export function open(box, { connection, view, page, t }) {
     const leds = named('simulated-leds', el('input', { type: 'number', min: 1, max: 2000, required: true, inputMode: 'numeric', value: UNKNOWN_LEDS }));
     const form = el('form', { className: 'setup-form' }, el('p', { className: 'note' }, t('setup.simulated_note')), el('label', { className: 'setup-field' }, t('setup.leds'), leds),
       el('div', { className: 'row' }, el('button', { className: 'plain', textContent: t('setup.add') })));
-    form.onsubmit = e => { e.preventDefault(); add({ driver: 'simulated', leds: Math.round(Number(leds.value)) }); };
+    form.onsubmit = e => {
+      e.preventDefault();
+      add({ driver: 'simulated', leds: Math.round(Number(leds.value)) });
+    };
     return form;
   }
 
   // ----------------------------------------------------------------- winding
   function choice(key, options, now, set) {
     return el('fieldset', { className: 'setup-choice' }, el('legend', {}, t(key)), el('div', {}, ...options.map(([label, value]) => {
-      const b = named(label, button(label, () => { set(value); draw(); preview(); }));
+      const b = named(label, button(label, () => {
+        set(value);
+        draw();
+        preview();
+      }));
       b.setAttribute('aria-pressed', value === now);
       return b;
     })));
@@ -182,10 +246,13 @@ export function open(box, { connection, view, page, t }) {
       draft.sample = { key, screen };
       const { layout: { wound } } = copyOf(screen);
       if (wound) draft.wound = { ...wound };
-      draw(); preview();
+      draw();
+      preview();
     } }, t);
     const one = el('details', { open: sampleOpen }, el('summary', {}, t('setup.sample')), el('p', { className: 'note' }, t('setup.sample_note')), row);
-    one.ontoggle = () => { sampleOpen = one.open; };
+    one.ontoggle = () => {
+      sampleOpen = one.open;
+    };
     return one;
   }
   function winding() {
@@ -194,25 +261,43 @@ export function open(box, { connection, view, page, t }) {
     const say = v => t('setup.turns_n', { n: v.toLocaleString(document.documentElement.lang) });
     const slider = named('turns', el('input', { type: 'range', min: 1, max: MOST_TURNS, step: 0.5, value: turns })), shown = el('output', {}, say(turns));
     slider.setAttribute('aria-valuetext', say(turns));
-    slider.oninput = () => { wound.turns = Number(slider.value); shown.textContent = say(wound.turns); slider.setAttribute('aria-valuetext', shown.textContent); preview(); };
+    slider.oninput = () => {
+      wound.turns = Number(slider.value);
+      shown.textContent = say(wound.turns);
+      slider.setAttribute('aria-valuetext', shown.textContent);
+      preview();
+    };
     return [
       el('p', { className: 'note' }, t('setup.wound_note')),
       choice('setup.from', [['setup.from_bottom', 'bottom'], ['setup.from_top', 'top']], wound.from, v => { wound.from = v; }),
-      many ? choice('setup.together', [['setup.beside', false], ['setup.stacked', true]], wound.stacked, v => { wound.stacked = v; delete wound.turns; }) : null,
+      many ? choice('setup.together', [['setup.beside', false], ['setup.stacked', true]], wound.stacked, v => {
+        wound.stacked = v;
+        delete wound.turns;
+      }) : null,
       // In front of the tree, to the left is clockwise seen from above.
       choice('setup.way', [['setup.left', true], ['setup.right', false]], wound.clockwise ?? false, v => { wound.clockwise = v; }),
       el('label', { className: 'slider' }, el('span', {}, t(many ? (wound.stacked ? 'setup.turns_all' : 'setup.turns_each') : 'setup.turns')), shown, slider),
-      wound.regular === undefined ? null : named('regular', toggle(t('tree.regular'), wound.regular, on => { wound.regular = on; draw(); preview(); })),
+      wound.regular === undefined ? null : named('regular', toggle(t('tree.regular'), wound.regular, on => {
+        wound.regular = on;
+        draw();
+        preview();
+      })),
     ];
   }
 
   // ----------------------------------------------------------- several trees
   const trees = () => page.state()?.trees, nameOf = id => (trees() ? treeName(trees(), id) : '');
-  const change = (what, then = () => {}) => what.then(then, e => { said = t(e.reason === 'too many trees' ? 'setup.tree_most' : 'setup.no_answer'); bad = -1; if (!closed) draw(); });
+  const change = (what, then = () => {}) => what.then(then, e => {
+    said = t(e.reason === 'too many trees' ? 'setup.tree_most' : 'setup.no_answer');
+    bad = -1;
+    if (!closed) draw();
+  });
   /** Made once, so nothing typed gets lost. */
   function treeField() {
     const { tree: id } = page.state(), input = named('tree', nameInput(nameOf(id)));
-    input.onchange = () => { if (input.value.trim()) change(connection.setup.saveTree({ id, name: input.value })); };
+    input.onchange = () => {
+      if (input.value.trim()) change(connection.setup.saveTree({ id, name: input.value }));
+    };
     return el('label', { className: 'setup-field' }, t('setup.tree_name'), input);
   }
 
@@ -220,7 +305,9 @@ export function open(box, { connection, view, page, t }) {
   async function done() {
     const nameless = draft.strings.findIndex(s => !s.leds);
     if (nameless >= 0) return complain(nameless, 'setup.leds_missing');
-    busy = true; said = ''; draw();
+    busy = true;
+    said = '';
+    draw();
     const strings = draft.strings.map(({ kind, asked, guessed, tree, ...string }) => string);
     let now;
     try {
@@ -262,7 +349,9 @@ export function open(box, { connection, view, page, t }) {
   }
   /** Says what is wrong where it can be put right, and goes there. */
   function complain(i, key) {
-    said = t(key); bad = i; draw();
+    said = t(key);
+    bad = i;
+    draw();
     (warning.closest('li') || warning).scrollIntoView({ block: 'start' });
     warning.closest('li')?.querySelector('.bad input')?.focus({ preventScroll: true });
   }
@@ -280,16 +369,23 @@ export function open(box, { connection, view, page, t }) {
     // Who is typing or choosing goes on where they are.
     const active = box.contains(document.activeElement) ? document.activeElement : null, selection = active?.type === 'text' ? [active.selectionStart, active.selectionEnd] : null;
     focused = active?.dataset.key ?? null;
-    warning.textContent = said; warning.hidden = !said;
+    warning.textContent = said;
+    warning.hidden = !said;
     const more = found?.filter(f => !isOurs(f)) || [];
     const help = el('details', { open: helpOpen }, el('summary', {}, t('setup.help')), ...steps(), el('p', { className: 'note' }, t('setup.help_network')));
-    help.ontoggle = () => { helpOpen = help.open; };
+    help.ontoggle = () => {
+      helpOpen = help.open;
+    };
     hand ??= byHand();
     const handed = el('details', { open: addOpen }, el('summary', {}, t('setup.by_hand')), hand);
-    handed.ontoggle = () => { addOpen = handed.open; };
+    handed.ontoggle = () => {
+      addOpen = handed.open;
+    };
     guess ??= byGuess();
     const guessed = el('details', { open: guessOpen }, el('summary', {}, t('setup.simulated')), guess);
-    guessed.ontoggle = () => { guessOpen = guessed.open; };
+    guessed.ontoggle = () => {
+      guessOpen = guessed.open;
+    };
     const searchButton = named('search', button(searching ? 'setup.searching' : found ? 'setup.search_again' : 'setup.search', search, draft.strings.length || more.length ? 'plain' : 'plain main'));
     searchButton.disabled = searching;
     const result = searching ? 'setup.searching_note' : portTaken ? 'setup.port_taken' : !found ? null : !found.length && !draft.strings.some(isReal) ? 'setup.nothing' : !more.length ? 'setup.no_more' : 'setup.found';
@@ -312,11 +408,19 @@ export function open(box, { connection, view, page, t }) {
         help, handed, guessed),
       draft.strings.length ? fromSample() ?? '' : '',
       draft.strings.length ? section('setup.wound', ...(draft.keep
-        ? [el('p', { className: 'note' }, t('setup.measured')), el('div', { className: 'row' }, button('setup.wind_again', () => { draft.keep = false; draft.anew = true; draw(); preview(); }))]
+        ? [el('p', { className: 'note' }, t('setup.measured')), el('div', { className: 'row' }, button('setup.wind_again', () => {
+          draft.keep = false;
+          draft.anew = true;
+          draw();
+          preview();
+        }))]
         : winding()), el('p', { className: 'note' }, t('setup.only_picture')), el('div', { className: 'row' }, named('picture', button('tree.title', () => page.going.open('tree'))))) : '',
       said === t('setup.changed') || draft.strings[bad] ? '' : warning, draft.strings.length || draft.had ? el('div', { className: 'setup-end' }, el('p', { className: 'note' }, t('setup.done_note')), end) : '');
     const again = focused && box.querySelector(`[data-key="${focused}"]`);
-    if (again) { again.focus({ preventScroll: true }); if (selection) again.setSelectionRange(...selection); }
+    if (again) {
+      again.focus({ preventScroll: true });
+      if (selection) again.setSelectionRange(...selection);
+    }
   }
   /** Starts from what is on the tree now, or was copied from its sample. */
   function begin(now) {
@@ -327,7 +431,9 @@ export function open(box, { connection, view, page, t }) {
 
   async function start() {
     let now;
-    try { now = await connection.setup.get(); } catch (e) {
+    try {
+      now = await connection.setup.get();
+    } catch (e) {
       warning.textContent = t('setup.no_answer');
       warning.hidden = false;
       if (!closed) box.append(warning);
@@ -335,11 +441,18 @@ export function open(box, { connection, view, page, t }) {
     }
     if (closed) return;
     // Answers from before count only as long as nobody else has changed anything.
-    if (draft?.revision === now.revision) drivers = now.drivers; else begin(now);
+    if (draft?.revision === now.revision) drivers = now.drivers;
+    else begin(now);
     draw();
     preview();
     if (!draft.strings.length) search();
   }
   start();
-  return () => { closed = true; drafts[mine] = draft; clearTimeout(timer); restore(); style.remove(); };
+  return () => {
+    closed = true;
+    drafts[mine] = draft;
+    clearTimeout(timer);
+    restore();
+    style.remove();
+  };
 }

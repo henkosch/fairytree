@@ -17,7 +17,9 @@ export function profileBar({ connection, page, t }) {
 
   async function save(profile) {
     let id;
-    try { id = await connection.saveProfile(profile); } catch (e) {
+    try {
+      id = await connection.saveProfile(profile);
+    } catch (e) {
       box.append(el('p', { className: 'note', role: 'status' }, t('ui.not_saved')));
       return;
     }
@@ -28,12 +30,22 @@ export function profileBar({ connection, page, t }) {
   function ask(name, then) {
     const input = el('input', { type: 'text', value: name, maxLength: 60, enterKeyHint: 'done' });
     input.setAttribute('aria-label', t('profiles.name'));
-    const form = el('form', { className: 'name', onsubmit: e => { e.preventDefault(); if (input.value.trim()) then(input.value); },
+    const form = el('form', { className: 'name', onsubmit: e => {
+      e.preventDefault();
+      if (input.value.trim()) then(input.value);
+    },
       // Only the form: what it is in stays open.
-      onkeydown: e => { if (e.key === 'Escape') { e.stopPropagation(); buttons(); box.querySelector('button')?.focus(); } } },
+      onkeydown: e => {
+        if (e.key === 'Escape') {
+          e.stopPropagation();
+          buttons();
+          box.querySelector('button')?.focus();
+        }
+      } },
       input, el('button', { className: 'plain main', textContent: t('profiles.save') }), button(t('profiles.cancel'), buttons));
     box.replaceChildren(form);
-    input.focus(); input.select();
+    input.focus();
+    input.select();
   }
   /** A name that is not taken: "Aurora 2". */
   const free = () => freeName(show.name || titleOf(show.id), shows().map(one => titleOf(one.id)));

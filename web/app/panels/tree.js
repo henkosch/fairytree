@@ -30,13 +30,26 @@ export function open(box, { connection, view, page, t }) {
     if (now.id) saveSample(now);
   }
   const sliders = paced(put);
-  const change = changes => { sliders.now(); put(changes); };
-  const choose = next => { sliders.now(); said = ''; page.picture.show({ tree: null, id: null, name: '', own: null, fir: null, baubles: true, table: null, ...next }); };
+  const change = changes => {
+    sliders.now();
+    put(changes);
+  };
+  const choose = next => {
+    sliders.now();
+    said = '';
+    page.picture.show({ tree: null, id: null, name: '', own: null, fir: null, baubles: true, table: null, ...next });
+  };
 
   // ------------------------------------------------------------ the row of trees
   /** Whether the page has a real tree, or one that is to become one. */
-  const isReal = () => { const { set_up: setUp, look } = page.state() ?? {}; return !!(setUp || look); };
-  const mineCalled = () => { const { trees, tree } = page.state(); return trees ? treeName(trees, tree) : t('tree.mine'); };
+  const isReal = () => {
+    const { set_up: setUp, look } = page.state() ?? {};
+    return !!(setUp || look);
+  };
+  const mineCalled = () => {
+    const { trees, tree } = page.state();
+    return trees ? treeName(trees, tree) : t('tree.mine');
+  };
   function choices(now, mine) {
     const cards = [], one = (key, name, screen, pressed, onclick) => card({ key, ...pictureOf(screen), name, pressed, onclick }, t);
     if (mine) cards.push(card({ key: 'mine', layout: mine, looks: pictureOf({ ...now, tree: null }, page.state().look).looks, name: mineCalled(), pressed: now.tree === null, onclick: () => choose({}) }, t));
@@ -50,7 +63,9 @@ export function open(box, { connection, view, page, t }) {
       const usual = key === 'living' && !mine, on = now.tree === key || (usual && now.tree === null);
       cards.push(one(key, name, on ? { ...now, tree: key } : screen, on, () => choose(usual ? {} : { tree: key })));
     }
-    return el('div', { className: 'shapes', role: 'group', onscroll: e => { along = e.target.scrollLeft; } }, ...cards);
+    return el('div', { className: 'shapes', role: 'group', onscroll: e => {
+      along = e.target.scrollLeft;
+    } }, ...cards);
   }
 
   // ------------------------------------------------------------ one's own samples
@@ -58,31 +73,58 @@ export function open(box, { connection, view, page, t }) {
   async function makeNew() {
     sliders.now();
     const one = addSample(await page.picture.sample(), say);
-    if (!one) { said = t('tree.most'); return draw(); }
-    details = true; along = null;
+    if (!one) {
+      said = t('tree.most');
+      return draw();
+    }
+    details = true;
+    along = null;
     choose(one);
     await draw();
     const field = box.querySelector('.name-of input');
-    field?.focus({ preventScroll: true }); field?.select();
+    field?.focus({ preventScroll: true });
+    field?.select();
     field?.closest('label').scrollIntoView({ block: 'center' });
   }
-  const looksOf = now => { const { looks } = pictureOf(now); return { fir: looks.kind, baubles: looks.baubles, table: looks.base > 0, height: looks.high }; };
+  const looksOf = now => {
+    const { looks } = pictureOf(now);
+    return { fir: looks.kind, baubles: looks.baubles, table: looks.base > 0, height: looks.high };
+  };
   function ownSample(now) {
     const name = nameInput(now.name);
-    name.onchange = () => { if (name.value.trim()) change({ name: name.value }); };
+    name.onchange = () => {
+      if (name.value.trim()) change({ name: name.value });
+    };
     return [el('label', { className: 'field name-of' }, el('span', {}, t('tree.name')), name),
       section('tree.fir', ...firFields(looksOf(now), change, t)),
       winding(now),
-      el('div', { className: 'row' }, button(t('tree.copy'), () => makeNew()), careful(t('tree.remove'), t('tree.sure'), () => { sliders.drop(); removeSample(now.id); choose({}); }))];
+      el('div', { className: 'row' }, button(t('tree.copy'), () => makeNew()), careful(t('tree.remove'), t('tree.sure'), () => {
+        sliders.drop();
+        removeSample(now.id);
+        choose({});
+      }))];
   }
   function winding(now) {
     let { own } = now;
-    const parts = {}, move = (key, v) => { own = tidyOwn({ ...own, [key]: v }); sliders.soon({ own }); }, set = (key, v) => { own = tidyOwn({ ...own, [key]: v }); change({ own }); };
-    const one = (key, name) => { const [min, max, step] = RANGES[key]; return parts[key] = slider(t(name), { min, max, step }, own[key], number, v => { move(key, v); if (key === 'strings') fit(); }); };
+    const parts = {}, move = (key, v) => {
+      own = tidyOwn({ ...own, [key]: v });
+      sliders.soon({ own });
+    }, set = (key, v) => {
+      own = tidyOwn({ ...own, [key]: v });
+      change({ own });
+    };
+    const one = (key, name) => {
+      const [min, max, step] = RANGES[key];
+      return parts[key] = slider(t(name), { min, max, step }, own[key], number, v => {
+        move(key, v);
+        if (key === 'strings') fit();
+      });
+    };
     /** More strings, fewer LEDs on each: all together there is an end. */
     function fit() {
       const input = parts.leds.querySelector('input');
-      input.max = mostLeds(own.strings); input.value = own.leds;
+      input.max = mostLeds(own.strings);
+      input.value = own.leds;
       parts.leds.querySelector('output').textContent = number(own.leds);
       parts.together.hidden = own.strings < 2;
       parts.turns.querySelector('span').textContent = t(own.stacked && own.strings > 1 ? 'tree.turns_all' : 'tree.turns');
@@ -110,22 +152,37 @@ export function open(box, { connection, view, page, t }) {
   /** A real tree made of the sample in the picture. */
   function realOne(now, mine) {
     if ((now.tree === null && mine) || !connection.can.setup) return [];
-    return [section('tree.make_title', el('p', { className: 'note' }, t('tree.make_note')), el('div', { className: 'row' }, button(t('tree.make'), () => { sliders.now(); page.going.toNewTree(page.picture.shown()); })))];
+    return [section('tree.make_title', el('p', { className: 'note' }, t('tree.make_note')), el('div', { className: 'row' }, button(t('tree.make'), () => {
+      sliders.now();
+      page.going.toNewTree(page.picture.shown());
+    })))];
   }
   /** How light the room is on this screen. */
   function room(kind) {
     const look = { walls: 1, room: 1, fir: 1, ...memory.get('look') };
     return section('tree.room', ...[['walls', 'tree.walls', 0, 3], ['room', 'tree.around', 0, 20], ...(kind === 'none' ? [] : [['fir', 'tree.solid', 0.05, 1]])].map(([key, name, min, max]) =>
-      slider(t(name), { min, max, step: 0.05 }, look[key], v => Math.round(100 * v) + '%', v => { look[key] = v; memory.set({ look: { ...look } }); view.look(look); })));
+      slider(t(name), { min, max, step: 0.05 }, look[key], v => Math.round(100 * v) + '%', v => {
+        look[key] = v;
+        memory.set({ look: { ...look } });
+        view.look(look);
+      })));
   }
 
-  const told = () => { const { set_up: setUp, look, tree, trees, drawn } = page.state() ?? {}; return JSON.stringify([page.picture.shown(), setUp, look, tree, trees?.map(one => one.name), drawn, memory.get('samples')]); };
+  const told = () => {
+    const { set_up: setUp, look, tree, trees, drawn } = page.state() ?? {};
+    return JSON.stringify([page.picture.shown(), setUp, look, tree, trees?.map(one => one.name), drawn, memory.get('samples')]);
+  };
   let turn = 0, drawnFor = null;
   async function draw() {
     const mineNow = ++turn, mine = isReal() ? await page.picture.ownLayout() : null, now = page.picture.shown();
     if (!box.isConnected || mineNow !== turn) return;
-    shown = told(); drawnFor = now.id;
-    const row = choices(now, mine), more = el('details', { className: 'more-tree', open: details, ontoggle: () => { if (details === more.open) return; details = more.open; if (more.open) more.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } }, el('summary', {}, t('tree.details')),
+    shown = told();
+    drawnFor = now.id;
+    const row = choices(now, mine), more = el('details', { className: 'more-tree', open: details, ontoggle: () => {
+      if (details === more.open) return;
+      details = more.open;
+      if (more.open) more.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    } }, el('summary', {}, t('tree.details')),
       el('p', { className: 'note' }, t('tree.what')), ...about(now, mine), ...realOne(now, mine), room(pictureOf(now, page.state()?.look).looks.kind));
     refill(box, row, ...(unkept ? [el('p', { className: 'line', textContent: t('tree.not_kept') })] : []), ...(said ? [el('p', { className: 'line', textContent: said })] : []), more);
     // The chosen one in sight; after that the row stays where it was pushed to.
@@ -133,7 +190,12 @@ export function open(box, { connection, view, page, t }) {
     row.scrollLeft = along ?? chosen.offsetLeft - (row.clientWidth - chosen.offsetWidth) / 2;
   }
   // A slider was let go: now the small pictures can follow.
-  box.onchange = e => { if (e.target.type === 'range' && e.target.closest('.winding')) { sliders.now(); draw(); } };
+  box.onchange = e => {
+    if (e.target.type === 'range' && e.target.closest('.winding')) {
+      sliders.now();
+      draw();
+    }
+  };
   draw();
   const unlisten = page.listen(() => {
     // What the sliders did they show already.
@@ -142,5 +204,8 @@ export function open(box, { connection, view, page, t }) {
     if (active?.type === 'range' || (active?.type === 'text' && drawnFor === page.picture.shown().id && active.value !== page.picture.shown().name)) return;
     draw();
   });
-  return () => { sliders.now(); unlisten(); };
+  return () => {
+    sliders.now();
+    unlisten();
+  };
 }

@@ -24,21 +24,34 @@ export function open(box, { connection, page, t, wish }) {
     const state = page.state(), own = state?.set_up ? state.strings : [];
     return state?.trees ?? [{ id: null, strings: own.length, leds: own.reduce((n, s) => n + (s.leds || 0), 0) }];
   }
-  const change = (what, then = () => {}) => what.then(then, e => { said = t(e.reason === 'too many trees' ? 'setup.tree_most' : 'setup.no_answer'); }).then(draw);
+  const change = (what, then = () => {}) => what.then(then, e => {
+    said = t(e.reason === 'too many trees' ? 'setup.tree_most' : 'setup.no_answer');
+  }).then(draw);
   /** Its lights and its map are set up in tools that are always about the chosen tree. */
-  const openFor = (id, tool) => async () => { if (id !== null && id !== page.state().tree) await page.going.toTree(id); page.going.open(tool); };
+  const openFor = (id, tool) => async () => {
+    if (id !== null && id !== page.state().tree) await page.going.toTree(id);
+    page.going.open(tool);
+  };
   function treeRow({ id, strings, leds, failed }, i, all) {
     const several = all.length > 1, called = several ? treeName(all, id) : t('preferences.one_tree'), now = several && id === page.state().tree;
     const facts = failed ? t('preferences.tree_failed') : strings ? t(strings > 1 ? 'preferences.tree_has' : 'preferences.tree_has_one', { strings, leds }) : t('preferences.tree_empty');
     const input = naming === id && several ? nameInput(called) : null;
     input?.setAttribute('aria-label', t('setup.tree_name'));
-    const rename = e => { e.preventDefault(); naming = null; change(connection.setup.saveTree({ id, name: input.value.trim() || called })); };
+    const rename = e => {
+      e.preventDefault();
+      naming = null;
+      change(connection.setup.saveTree({ id, name: input.value.trim() || called }));
+    };
     return el('li', { className: now ? 'now' : '' },
       input ? el('form', { className: 'name', onsubmit: rename }, input, el('button', { className: 'plain main', textContent: t('preferences.name_save') }))
         : el('div', { className: 'head' }, icon('fir'), el('b', {}, called), el('small', {}, facts), ...(now ? [el('em', {}, t('preferences.tree_now'))] : [])),
       el('div', { className: 'row' },
         ...(failed ? [] : [button(t('setup.title'), openFor(id, 'setup'), strings ? 'plain' : 'plain main'), ...(strings && connection.can.scan ? [button(t('scan.title'), openFor(id, 'scan'))] : []), button(t('look.title'), openFor(id, 'look'))]),
-        ...(several && !input ? [button(t('preferences.rename'), () => { naming = id; draw(); box.querySelector('.home input').select(); })] : []),
+        ...(several && !input ? [button(t('preferences.rename'), () => {
+          naming = id;
+          draw();
+          box.querySelector('.home input').select();
+        })] : []),
         // The first one's files are those of the home.
         ...(i ? [careful(t('setup.tree_remove'), t('setup.tree_sure'), () => change(connection.setup.removeTree(id)))] : [])));
   }
@@ -46,20 +59,36 @@ export function open(box, { connection, page, t, wish }) {
   async function addTree(sample) {
     // The first tree is there from the start. As long as nothing was ever done with it, it is the one that is meant.
     const [only, ...others] = home();
-    if (!others.length && !only.strings && !page.state()?.look && !page.state()?.measured) return change(connection.setup.saveTree({ id: only.id ?? '1', sample }), () => { making = null; said = t('preferences.made_first'); page.picture.show({ tree: null, id: null, own: null }); });
+    if (!others.length && !only.strings && !page.state()?.look && !page.state()?.measured) return change(connection.setup.saveTree({ id: only.id ?? '1', sample }), () => {
+      making = null;
+      said = t('preferences.made_first');
+      page.picture.show({ tree: null, id: null, own: null });
+    });
     const all = page.state()?.trees ?? [{ id: '1', name: '' }], say = n => t('ui.tree_n', { n }), names = all.map(({ id }) => treeName(all, id));
     change((async () => {
       const id = await connection.setup.saveTree({ name: nextName(say, names), sample });
       for (const [i, one] of all.entries()) if (!one.name) await connection.setup.saveTree({ id: one.id, name: names[i] });
       return id;
-    })(), id => { making = null; return page.going.toTree(id); });
+    })(), id => {
+      making = null;
+      return page.going.toTree(id);
+    });
   }
   /** A new tree begins as a copy of a sample. One is chosen already, so whoever does not care presses once more. */
   function maker() {
-    const row = sampleRow({ place: 'new ', chosen: making.key, choose: (key, screen) => { making = { key, screen }; } }, t);
-    const add = button(t('preferences.make'), () => { add.disabled = true; said = ''; addTree(making.screen); }, 'plain main');
+    const row = sampleRow({ place: 'new ', chosen: making.key, choose: (key, screen) => {
+      making = { key, screen };
+    } }, t);
+    const add = button(t('preferences.make'), () => {
+      add.disabled = true;
+      said = '';
+      addTree(making.screen);
+    }, 'plain main');
     return el('div', { className: 'maker' }, el('h4', {}, t('preferences.make_title')), el('p', { className: 'note' }, t('preferences.make_note')), row,
-      el('div', { className: 'row' }, add, button(t('preferences.make_not'), () => { making = null; draw(); })));
+      el('div', { className: 'row' }, add, button(t('preferences.make_not'), () => {
+        making = null;
+        draw();
+      })));
   }
   function trees() {
     const all = home();
@@ -68,8 +97,11 @@ export function open(box, { connection, page, t, wish }) {
       ...(said ? [el('p', { className: 'line', textContent: said })] : []),
       making ? maker() : el('div', { className: 'row' }, button(t('setup.tree_add'), () => {
         const [one] = samples();
-        said = ''; making = one ? { key: one.id, screen: one } : { key: 'living', screen: tidyScreen({ tree: 'living' }) };
-        draw(); box.querySelector('.maker .main').focus({ preventScroll: true }); box.querySelector('.maker').scrollIntoView({ block: 'nearest' });
+        said = '';
+        making = one ? { key: one.id, screen: one } : { key: 'living', screen: tidyScreen({ tree: 'living' }) };
+        draw();
+        box.querySelector('.maker .main').focus({ preventScroll: true });
+        box.querySelector('.maker').scrollIntoView({ block: 'nearest' });
       })),
       ...(all.length > 1 ? [el('p', { className: 'note' }, t('setup.tree_keeps'))] : []));
   }
@@ -95,5 +127,10 @@ export function open(box, { connection, page, t, wish }) {
   let last = told();
   draw();
   if (making) requestAnimationFrame(() => box.querySelector('.maker')?.scrollIntoView({ block: 'center' }));
-  return page.listen(() => { if (told() !== last && !box.querySelector('.home input')) { last = told(); draw(); } });
+  return page.listen(() => {
+    if (told() !== last && !box.querySelector('.home input')) {
+      last = told();
+      draw();
+    }
+  });
 }
