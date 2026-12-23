@@ -24,6 +24,10 @@ ulimits:
 # Time to give the lights back to their own mode.
 timeout: 20
 
+# The broker of Home Assistant, so that the tree can appear there as a light.
+services:
+  - mqtt:want
+
 # Everything personal is in the app's own folder, which the file editors and
 # the network share of Home Assistant show as well.
 map:

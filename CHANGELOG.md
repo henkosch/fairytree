@@ -11,6 +11,7 @@ What is new for those who use it. The newest version is on top.
 - The setup says what to do with each kind of lights, asks for what they need in your language, and lets you change it later under *More settings*, for example the order of the colours.
 - The page says it when lights that answer are dark all the same, for example because somebody switched them off in their own app, and when lights never answer, so that nobody can tell.
 - Lights that cannot be found by a call to the whole network can be asked at their addresses (`TREE_EVERYBODY`).
+- Home Assistant: every tree appears there by itself as a light with its effects, with its groups and its timetable, by way of an MQTT broker. Other programs can use the same topics. It is off until you switch it on under **Settings → Home Assistant**. Tried with a pretended broker and by the documentation, not with a real Home Assistant yet: [how to set it up](docs/home-assistant.md).
 
 ## 1.0.0 (22 December 2026)
 

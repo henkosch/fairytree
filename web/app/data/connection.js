@@ -20,6 +20,7 @@
  *   setup              what the setup panel asks, and saveTree, removeTree; there if can.setup is
  *   scan               what the phone scan asks, or null
  *   live               what trying code on the real tree asks (live-requests.js), or null
+ *   broker             the connection to Home Assistant: get(), change(settings), see api/mqtt; or null
  *   signOut()
  *
  * The state is the one in docs/contracts/http.md, and besides:
@@ -101,7 +102,9 @@ function onServer(first, { tree, all = false, signal }) {
     const hasLights = !strings.length || strings.some(string => string.driver !== 'simulated');
     return hasLights || (all && !!trees?.some(one => one.real));
   }
-  const can = { tree: isReal(first), setup: first.players !== false, scan: true, timetable: true, clips: true };
+  // Another server plays the lights if this one does not, and that is the one to be connected.
+  const isPlayedHere = first.players !== false;
+  const can = { tree: isReal(first), setup: isPlayedHere, broker: isPlayedHere, scan: true, timetable: true, clips: true };
   let tell = () => {};
   const said = openLastSaid(first);
   let answers = true;
@@ -249,6 +252,10 @@ function onServer(first, { tree, all = false, signal }) {
     layout: async () => (await ask(of('layout'))).body,
     scan: scanRequests(of),
     live: liveRequests(of, () => poll()),
+    broker: {
+      get: async () => (await ask(of('mqtt'))).body,
+      change: async settings => (await ask(of('mqtt'), settings)).body,
+    },
     // Sending a video and making it small takes a while.
     async saveClip(id, video) {
       await ask(of('clip?id=' + encodeURIComponent(id)), video, 300000);

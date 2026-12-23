@@ -49,9 +49,18 @@ Ha a `settings.json` és a másolata is megsérül, az oldal zárva marad, és e
 
 A program a jelszónak csak a lenyomatát tárolja. Az oldal viszont önmagában nem titkosít, ezért a jelszó olvasható formában halad át a hálózaton: ne olyat adj meg, amelyet máshol is használsz. Titkosítás fordított proxyval érhető el.
 
-## Home Assistantban
+## A Home Assistant alkalmazásaként
 
 Ha a program a Home Assistant alkalmazásaként fut, az oldalt ott nyitják meg, belépett felhasználók, és más nem éri el. Ezen az úton a program saját jelszavát sem kéri. Ha az alkalmazás *Az oldal Home Assistant nélkül is* beállítása be van kapcsolva, a 8765-ös portra minden igaz, ami ezen az oldalon áll.
+
+## Home Assistant és MQTT
+
+A kapcsolat ki van kapcsolva, amíg be nem kapcsolod, és utána is csak a megadott címre megy.
+
+- **Aki írhat a brókeredre, az vezérelheti a fát,** akkor is, ha az oldalt jelszó védi. De csak azt választhatja meg, mi menjen: beállításokhoz, fájlokhoz nem fér hozzá, és saját effektet sem tud felvenni.
+- **A bróker jelszavát** eredeti formájában kell tárolni, az adatmappa `mqtt.json` fájljában és annak másolatában (`mqtt.json.bak`). Az oldal soha nem mutatja meg, és a naplóba sem kerül be. Ha valaki más címet, portot vagy titkosítást ad meg, a jelszót is újra be kell írnia, így senki sem küldetheti el magának. Ennek ellenére adj a fának [saját felhasználót](home-assistant.hu.md#beállítás).
+- **Titkosítás nélkül** a jelszó olvashatóan megy át a hálózatodon. TLS-sel csak olyan bróker kapja meg, amelynek a tanúsítványa megbízható.
+- Ha az oldalnak nincs jelszava, a hálózatodon bárki be- és kikapcsolhatja ezt a kapcsolatot, ahogy minden mást is.
 
 ## Fordított proxy mögött
 

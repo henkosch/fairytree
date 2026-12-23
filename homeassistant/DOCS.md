@@ -10,6 +10,10 @@ The page is described in the [user guide](https://github.com/henkosch/magic-fair
 
 **Only one program can play on a string.** If the tree already runs on another computer, end it there first.
 
+## The tree as a light in Home Assistant
+
+On the page open **Settings**, **Home Assistant**, choose the language of the names, and press **Connect**. If the app *Mosquitto broker* is running, that is all: the tree appears as a light with all its effects, for dashboards and automations. [What you find there, and examples](https://github.com/henkosch/magic-fairy-tree/blob/main/docs/home-assistant.md)
+
 ## Govee lights that Home Assistant has, too
 
 Govee lights send their answers to one fixed port, and only one program on a computer can hear them. If you use the integration *Govee lights local*, Home Assistant is that program: this app then finds no lights, and the page says "port taken". Disable the integration (Settings, Devices & services, Govee lights local, the three dots, Disable), then restart this app.

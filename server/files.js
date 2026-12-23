@@ -39,8 +39,8 @@ export function patiently(act) {
 }
 /** Writes a new file, safe on the disk, or none at all. */
 function create(file, value) {
-  // What is in the settings is nobody else's business. (Windows has its own rules for that.)
-  const isSecret = path.basename(file).startsWith('settings.');
+  // Passwords are in these, and nobody else's business. (Windows has its own rules for that.)
+  const isSecret = /^(settings|mqtt)\./.test(path.basename(file));
   if (isSecret) fs.rmSync(file, { force: true });
   const out = fs.openSync(file, 'w', isSecret ? 0o600 : 0o666);
   try {

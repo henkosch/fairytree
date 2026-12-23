@@ -51,7 +51,7 @@ The timetable and a group that takes turns begin at step 4, and so does an own e
 | `web/shared` | `web/effects`, `web/trees`, `web/locales` |
 | `scan` | `common`, `web/shared`, `web/effects`, `web/trees` |
 | `player` | `common`, `drivers`, `web/shared`, `web/effects`, `web/trees` |
-| `server` | `common`, `drivers`, `player`, `scan`, `web/shared`, `web/effects`, `web/trees` |
+| `server` | `common`, `drivers`, `player`, `scan`, `web/shared`, `web/effects`, `web/trees`, `web/locales` |
 | `web/app` (`main.js`) | `web/app/data`, `web/app/ui`, `web/app/own`, `web/app/tree3d`, `web/app/panels`, `web/app/shell`, `web/shared` |
 | `web/app/data` | `web/app/sandbox`, `web/shared`, `web/effects` |
 | `web/app/ui` | `web/app/data`, `web/shared`, `web/locales` |
@@ -94,6 +94,7 @@ The folders of the page: `data` is what the server or this browser knows, `ui` w
 | whether something flashes | the rule: `web/shared/flashing.js`; who asks when, and the answers: `server/flashing.js`, `web/shared/own-checks.js`, `server/flash-check.js`; while it plays: `server/lookout.js`; what follows: `web/shared/held-back.js`, `server/playable.js` | [effects.md](contracts/effects.md) |
 | the page, a panel | `web/app/`, `web/app/panels/` | [page.md](contracts/page.md) |
 | the effect editor and its closed box | `web/app/panels/code/`, `web/app/sandbox/` | [code.md](contracts/code.md) |
+| Home Assistant, and other programs by MQTT | `server/home-assistant/`, the client: `server/mqtt/`, the panel: `web/app/panels/homeassistant/` | [mqtt.md](contracts/mqtt.md) |
 | the phone scan | `scan/`, `server/scan.js` and `server/scan-*.js`, `web/app/panels/scan/` | [scan.md](contracts/scan.md), how it works: [scanning.md](scanning.md) |
 | a text or a language | `web/locales/` | [page.md](contracts/page.md#texts) |
 

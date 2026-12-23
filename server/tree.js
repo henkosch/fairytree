@@ -145,6 +145,11 @@ export function openTree(id, { store, strings, lightsFile, book, label, ...share
     playing: show.playing,
     /** When it began, on the clock all processes share. */
     shownSince: show.start,
+    /** `hear()` is called after every change of the show or the brightness. */
+    onChange(hear) {
+      show.onChange(hear);
+      lights.onChange(hear);
+    },
     /** Whether anything may flash, or the trees, are other ones now. Resolves when what is on is known. */
     async lookAgain() {
       if (!flashing.mayFlash()) live.calm();

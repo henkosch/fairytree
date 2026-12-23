@@ -29,6 +29,7 @@ const EMPTY = {
   look: null,
   trees: [],
   tree: {},
+  mqtt: {},
 };
 /** Somebody may be saving a file in an editor: so long they get to finish it. */
 const HALF_SAVED_MS = 100;

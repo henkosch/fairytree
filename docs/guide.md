@@ -26,7 +26,7 @@ Four buttons lead to the parts of the page. On a phone they are at the bottom, o
 | **Effects** | The cards, brightness and filters |
 | **My effects** | Everything you have made, and the ways to a new effect: the effect lab and the effect editor |
 | **Timetable** | What plays when, and the favourite groups. In the online demo there is no timetable, so this button is called **Groups** |
-| **Settings** | The list of your real trees, setting up the lights, measuring the tree, the sample trees, flashing effects, language, signing out |
+| **Settings** | The list of your real trees, setting up the lights, measuring the tree, the sample trees, flashing effects, [Home Assistant](home-assistant.md), language, signing out |
 
 ![The page on a phone: the tree at the top, the cards below; beside it the panel Colours and tempo](pictures/phone.jpg)
 
@@ -208,6 +208,8 @@ One installation can run several trees. They are listed under **Settings → My 
 **Look of the tree** is how it is shown in the 3D picture on every screen at home: the kind of fir, the baubles, the height, and as long as the tree is not measured, the width. You can take all of it over from a sample tree, or make a sample of your real one to try things on.
 
 With two or more trees, choose at the top of the page which one to control. **All trees** plays the same effect on all of them in step. With a single tree this chooser does not appear.
+
+**In Home Assistant** every tree is a device of its own, once you have connected it under **Settings → Home Assistant**: [Home Assistant](home-assistant.md).
 
 ## When something is wrong
 

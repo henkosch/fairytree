@@ -26,7 +26,7 @@ Négy gomb vezet az oldal részeihez. Telefonon alul, széles képernyőn jobb o
 | **Effektek** | A kártyák, a fényerő és a szűrők |
 | **Saját** | Minden, amit készítettél, és az új effektek készítése: az Effektműhely és az Effektíró |
 | **Időzítés** | Mikor mi menjen, és a kedvenccsoportok. Az online demóban nincs időzítés, ott a gomb neve **Csoportok** |
-| **Beállítások** | A valódi fák listája, a fényfüzérek beállítása, a fa felmérése, a mintafák, a villogó effektek, a nyelv és a kijelentkezés |
+| **Beállítások** | A valódi fák listája, a fényfüzérek beállítása, a fa felmérése, a mintafák, a villogó effektek, a [Home Assistant](home-assistant.hu.md), a nyelv és a kijelentkezés |
 
 ![A felület telefonon: felül a fa, alatta a kártyák, mellette a Színek és tempó panel](pictures/phone.hu.jpg)
 
@@ -208,6 +208,8 @@ Az **Új fa hozzáadása** mintafa választásával kezdődik: válaszd azt, ame
 **A fa megjelenése** azt adja meg, hogyan látszik a fa a 3D-s képen otthon minden képernyőn: a fenyő fajtája, a gömbdíszek, a magasság, és amíg a fa nincs felmérve, a szélesség. Mindez átvehető egy mintafáról, és a valódi fából is készíthető mintafa, amelyen szabadon próbálkozhatsz.
 
 Két vagy több fánál az oldal tetején választható ki, melyiket szeretnéd kezelni. A **Minden fa** választásnál ugyanaz az effekt egyszerre megy az összesen. Ha csak egy fád van, ez a választó nem jelenik meg.
+
+**A Home Assistantban** minden fa külön eszköz, ha a **Beállítások → Home Assistant** alatt csatlakoztattad: [Home Assistant](home-assistant.hu.md).
 
 ## Hibaelhárítás
 

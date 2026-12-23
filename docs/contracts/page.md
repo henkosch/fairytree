@@ -4,7 +4,7 @@ What the modules of `web/app` agree on among themselves.
 
 ## Connection: with a server or without
 
-The page never calls `fetch` for its data. `web/app/data/connection.js` returns an object with the same methods in two forms: one asks the server, the other (`in-browser.js`) keeps things in the browser's storage (the online demo, and working on effects). `connection.can` says what this form is able to do (`tree`, `setup`, `scan`, `timetable`, `clips`), and the page hides the rest.
+The page never calls `fetch` for its data. `web/app/data/connection.js` returns an object with the same methods in two forms: one asks the server, the other (`in-browser.js`) keeps things in the browser's storage (the online demo, and working on effects). `connection.can` says what this form is able to do (`tree`, `setup`, `scan`, `timetable`, `clips`, `broker`), and the page hides the rest.
 
 | Method | What it does |
 |---|---|
@@ -20,6 +20,7 @@ The page never calls `fetch` for its data. `web/app/data/connection.js` returns 
 | `scan` | what the phone scan asks (`web/app/data/scan-requests.js`); null without `can.scan` |
 | `signOut()` | |
 | `live` | what trying code on the real tree asks (`web/app/data/live-requests.js`): `begin()`, `pictures(token, from, colours)`, `stop(token)`; null in the browser form |
+| `broker` | the connection to Home Assistant, there if `can.broker` is: `get()`, `change(settings)`; see `/api/mqtt` |
 | `setup` | there if `can.setup` is: `get()`, `search(address)`, `blink(string)`, `save({ revision, strings, wound })`; see `/api/setup`. `saveTree({ id, name, sample })`, without an `id` a new one, `saveLook(look)`, and `removeTree(id)` |
 
 `can.tree` follows the state: with simulated strings only, there is no real tree, and what plays on the screen is all there is. When the server answers 401, a password was set, and the page loads again, so its sign-in page appears.

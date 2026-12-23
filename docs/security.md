@@ -49,9 +49,18 @@ If `settings.json` and its copy are both damaged, the page stays closed and says
 
 Only a hash of the password is kept. But on the way from the browser it travels as it is, because the page has no encryption of its own: do not use one that you use elsewhere. For encryption put a reverse proxy in front.
 
-## In Home Assistant
+## As an app of Home Assistant
 
-As an app of Home Assistant the page is opened there, by people who have signed in, and nobody else reaches it. A password of its own is not asked for on that way. If the app's setting *The page also without Home Assistant* is on, everything on this page counts for port 8765.
+Then the page is opened in Home Assistant, by people who have signed in, and nobody else reaches it. A password of its own is not asked for on that way. If the app's setting *The page also without Home Assistant* is on, everything on this page counts for port 8765.
+
+## Home Assistant and MQTT
+
+The connection is off until you switch it on, and then it goes only to the address you gave.
+
+- **Whoever may write to your broker can control the tree,** also if the page has a password. They can choose what plays, no more: no settings, no files, no effects of their own.
+- **The broker's password** has to be kept as it is, in `mqtt.json` in the data folder, and in its copy `mqtt.json.bak`. The page never shows it and the log never has it. If somebody enters another address, port or encryption, it has to be given again, so nobody can have it sent to themselves. Still, give the tree [a user of its own](home-assistant.md#setting-it-up).
+- **Without encryption** it travels over your network as it is. With TLS it is only sent to a broker whose certificate is trusted.
+- Without a password for the page, anybody on your network can switch this connection on and off, as everything else.
 
 ## Behind a reverse proxy
 

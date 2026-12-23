@@ -19,6 +19,8 @@ export default {
   rest: 'Egyéb beállítások',
   tree_for: 'Más fák és füzérelrendezések kipróbálása a 3D-s képen. A valódi fákat nem érinti.',
   flashing_for: 'A gyorsan villogó effektek letiltása.',
+  homeassistant: 'Home Assistant',
+  homeassistant_for: 'A fa vezérlése onnan is, automatizmusokkal.',
   language: 'Nyelv',
   guide: 'Használati útmutató',
   guide_for: 'Minden funkció leírása képekkel.',
