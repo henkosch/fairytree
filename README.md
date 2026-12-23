@@ -26,7 +26,7 @@ Open-source light effects for the addressable LED strings on your Christmas tree
 - **Favourite groups.** Sort effects into groups, and let the effects of a group take turns.
 - **Timetable.** A different group or effect for each part of the day and day of the week, with its own brightness: calm lights in the morning, favourites in the evening, a dim glow at night, dark in the small hours.
 - **Brightness and off**, with soft fades.
-- **Home Assistant.** The tree appears there by itself, as a light with all its effects, for your automations. Tried only with a pretended one so far.
+- **Home Assistant.** The tree appears there by itself, as a light with all its effects, for your automations.
 - **Several trees.** One installation runs more than one tree, each with its own effect and timetable, or the same effect on all of them in step.
 - **Flash filter.** Effects that flash fast are marked, and one switch turns them off for everybody. This matters to people with photosensitive epilepsy.
 

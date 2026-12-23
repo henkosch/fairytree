@@ -26,7 +26,7 @@ Nyílt forráskódú program, amely fényeffekteket játszik le karácsonyfára 
 - **Kedvenccsoportok.** Az effektek csoportokba rendezhetők, és egy csoport effektjei maguktól válthatják egymást.
 - **Időzítés.** Napszakonként és naponként más-más csoport vagy effekt mehet, saját fényerővel. Például reggel nyugodt fények, este a kedvencek, éjszaka halvány derengés, hajnalban sötét.
 - **Fényerő és kikapcsolás**, lágy átmenettel.
-- **Home Assistant.** A fa ott is megjelenik magától, lámpaként, az összes effektjével, és automatizmusokban is használható. Eddig csak színlelt Home Assistanttal próbáltuk ki.
+- **Home Assistant.** A fa ott is megjelenik magától, lámpaként, az összes effektjével, és automatizmusokban is használható.
 - **Több karácsonyfa.** Egy telepítés több fát is kezel, külön effekttel és időzítéssel. Ugyanaz az effekt az összes fán is futhat, szinkronban.
 - **Villogásszűrő.** A gyorsan villogó effektek jelölést kapnak, és egy kapcsolóval mindenkinél letilthatók. Ez a fényérzékeny epilepszia miatt fontos.
 

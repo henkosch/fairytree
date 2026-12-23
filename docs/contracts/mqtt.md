@@ -71,4 +71,4 @@ For example, with the tools of Mosquitto:
 
 The settings are asked for and changed with [`/api/mqtt`](http.md), and kept in [`mqtt.json`](data.md).
 
-Tried with a pretended broker (`tests/help/strict-broker.js`), which throws out whoever breaks a rule of the specification, and a pretended Home Assistant (`tests/help/strict-home-assistant.js`), written after its source code. Never with real ones.
+Tried with a pretended broker (`tests/help/strict-broker.js`), which throws out whoever breaks a rule of the specification, and a pretended Home Assistant (`tests/help/strict-home-assistant.js`), written after its source code. How far it was tried with a real one is in the [guide](../home-assistant.md).
