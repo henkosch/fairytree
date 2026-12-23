@@ -18,7 +18,7 @@ const SILENT = 3;
  * n              the number of the string: 1, 2, ...
  * say(...what)   writes into the log
  * greeting()     all a new player has to know: its first news
- * onMistake(what), onStuck(code)     about effects somebody wrote, see keep()
+ * onMistake(what), onStuck(code)     about effects somebody wrote, see openSupervisor()
  */
 export function openPlayer({ n, pace, say, greeting, onMistake, onStuck }) {
   let child = null;
