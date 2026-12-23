@@ -2,6 +2,10 @@
 
 What is new for those who use it. The newest version is on top.
 
+## Unreleased
+
+- An app for Home Assistant OS: installed from its app store, with the page in the side bar and the sign-in of Home Assistant. Not tried by anybody else yet.
+
 ## 1.0.0 (22 December 2026)
 
 The first version for everybody.

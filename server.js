@@ -20,6 +20,7 @@ import { log, logTo } from './common/log.js';
 import { goFirst } from './common/priority.js';
 import { onEdit } from './player/effects.js';
 import { openApi } from './server/api.js';
+import { mayConnect } from './server/guard.js';
 import { openHome } from './server/home.js';
 import { openRequests } from './server/requests.js';
 import { takeOver } from './server/former-version.js';
@@ -54,6 +55,7 @@ onEdit(() => log('effects reloaded'), log);
 const handlerOf = openApi({ home, store, version, plays, filmFolder: options.film ? path.join(WEB, 'clips') : null });
 const server = http.createServer(openRequests({ store, home, handlerOf, web: WEB }));
 server.requestTimeout = LONGEST_REQUEST_MS;
+server.on('connection', socket => mayConnect(socket) || socket.destroy());
 server.on('error', e => {
   log(e.code === 'EADDRINUSE' ? `port ${options.port} is taken: is another server running?` : e.message);
   process.exit(1);
@@ -62,7 +64,8 @@ server.on('error', e => {
 server.listen(Number(options.port), '0.0.0.0', async () => {
   const mine = Object.values(os.networkInterfaces()).flat().filter(one => one?.family === 'IPv4' && !one.internal);
   const names = ['localhost', ...mine.map(one => one.address)], { port } = server.address();
-  log('open', names.map(name => `http://${name}:${port}`).join('  '));
+  if (process.env.TREE_HOME_ASSISTANT === 'only') log('open in Home Assistant');
+  else log('open', names.map(name => `http://${name}:${port}`).join('  '));
   if (plays) await home.play();
   else log('pages only, the tree is not played from here');
 });

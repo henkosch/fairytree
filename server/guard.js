@@ -61,6 +61,18 @@ function isOurs(name) {
   const isAddress = net.isIP(name.replace(/^\[|\]$/g, '')) !== 0;
   return isAddress || !name.includes('.') || /\.(local|localhost|lan|internal|home\.arpa)$/.test(name) || name === own;
 }
+/** From here Home Assistant asks, for people who have signed in there. Nobody else can have this address:
+ * it is on the network inside that computer. (developers.home-assistant.io/docs/apps/presentation#ingress) */
+const HOME_ASSISTANT = '172.30.32.2';
+export const isFromHomeAssistant = ({ socket }) =>
+  !!process.env.TREE_HOME_ASSISTANT && socket.remoteAddress === HOME_ASSISTANT;
+/** Whether a connection is taken at all. As an app of Home Assistant the page is only there, unless
+ * its owner has opened it to the home network. */
+export function mayConnect({ remoteAddress }) {
+  const isHere = [HOME_ASSISTANT, '127.0.0.1'].includes(remoteAddress);
+  return process.env.TREE_HOME_ASSISTANT !== 'only' || isHere;
+}
+
 const parse = address => (URL.canParse(address) ? new URL(address) : null);
 
 function knownNames(names) {
@@ -80,6 +92,20 @@ export function isEncrypted({ headers }, names) {
  * are the owner's own names for the tree, for example behind a reverse proxy.
  * TREE_NAMES has more of them, for Docker, where the settings are out of reach. */
 export function refusal(req, address, names = []) {
+  // Home Assistant asks under its own names, and has looked at who asks it.
+  const refused = isFromHomeAssistant(req) ? null : strangeness(req, names);
+  if (refused) return refused;
+  if (req.method !== 'GET' && req.method !== 'POST') return [405, 'method'];
+
+  if (req.headers['transfer-encoding']) return [411, 'the length is missing'];
+  const length = Number(req.headers['content-length'] || 0);
+  if (length > (LARGEST[address] ?? LARGEST_OTHER)) return [413, 'too large'];
+  const needsJson = req.method === 'POST' && length > 0 && !NOT_JSON.has(address);
+  if (needsJson && !/^application\/json\b/i.test(req.headers['content-type'] || '')) return [415, 'send JSON'];
+  return null;
+}
+/** Why the name that was asked for, or the page that asks, is not ours; null if both are. */
+function strangeness(req, names) {
   const known = knownNames(names);
   const { host = '', origin } = req.headers;
   const here = /^[\w.:[\]-]+$/.test(host) && parse('http://' + host);
@@ -95,12 +121,5 @@ export function refusal(req, address, names = []) {
     const isOurPage = from && (from.host === here.host || known.includes(from.hostname));
     if (!isOurPage) return [403, 'asked from another website'];
   }
-  if (req.method !== 'GET' && req.method !== 'POST') return [405, 'method'];
-
-  if (req.headers['transfer-encoding']) return [411, 'the length is missing'];
-  const length = Number(req.headers['content-length'] || 0);
-  if (length > (LARGEST[address] ?? LARGEST_OTHER)) return [413, 'too large'];
-  const needsJson = req.method === 'POST' && length > 0 && !NOT_JSON.has(address);
-  if (needsJson && !/^application\/json\b/i.test(req.headers['content-type'] || '')) return [415, 'send JSON'];
   return null;
 }

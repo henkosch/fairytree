@@ -2,8 +2,10 @@
 *
 !package.json
 !server.js
+!start-in-container.js
 !common
 !drivers
+!homeassistant
 !player
 !scan
 !server

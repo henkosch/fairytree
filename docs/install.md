@@ -88,6 +88,15 @@ A Raspberry Pi 3 or newer with the 64-bit system. The commands are for Raspberry
 
 If lights are not found: System Settings, Privacy & Security, *Local Network*, and switch on Node (or Terminal). The Mac must not go to sleep: System Settings, Energy.
 
+## Home Assistant
+
+If you have Home Assistant OS, the tree can run there as an app (they used to be called add-ons), and its page opens in the side bar.
+
+1. Settings, Apps, *App store*. In the menu with the three dots: *Repositories*. Add `https://github.com/henkosch/magic-fairy-tree`.
+2. Choose *Magic Fairy Tree* in the list, install it, start it, and switch on *Show in sidebar*.
+
+What else there is to know, above all **if Home Assistant already controls your Govee lights**, is on the app's page under *Documentation*, and [here](../homeassistant/DOCS.md).
+
 ## Docker
 
 For Linux and Raspberry Pi. Download [compose.yml](../compose.yml) into a folder. On a computer without a screen:

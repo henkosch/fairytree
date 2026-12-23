@@ -4,7 +4,7 @@
 import path from 'node:path';
 import { log } from '../common/log.js';
 import { FIRST_TREE } from './home.js';
-import { HEADERS, SANDBOX, SANDBOX_POLICY, isEncrypted, isPublic, refusal } from './guard.js';
+import { HEADERS, SANDBOX, SANDBOX_POLICY, isEncrypted, isFromHomeAssistant, isPublic, refusal } from './guard.js';
 import { failed, respond, send, sendFile } from './http.js';
 import { isSignedIn } from './password.js';
 import { damagedPage, openSignIn, signInPage } from './sign-in.js';
@@ -54,7 +54,8 @@ export function openRequests({ store, home, handlerOf, web }) {
     }
     const encrypted = isEncrypted(req, settings.names);
     if (address === '/sign-in' && req.method === 'POST') return signIn(req, res, settings.password, encrypted);
-    if (!isPublic(address) && !isSignedIn(req, settings.password)) {
+    const mayEnter = isPublic(address) || isFromHomeAssistant(req) || isSignedIn(req, settings.password);
+    if (!mayEnter) {
       return isPage(address) ? signInPage(req, res) : send(res, 401, { error: 'sign in first' });
     }
     if (address === '/sign-in') {

@@ -88,6 +88,12 @@ test('the changelog begins with the version the program says it has, after what 
   );
 });
 
+test('the app for Home Assistant has the version of the program', () => {
+  const { version } = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
+  const app = fs.readFileSync(path.join(ROOT, 'homeassistant/config.yaml'), 'utf8');
+  assert.match(app, new RegExp(`^version: "${version.replaceAll('.', '\\.')}"$`, 'm'));
+});
+
 test('the table of the tools has every one of them, and no other', () => {
   const { scripts } = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
   const text = fs.readFileSync(path.join(ROOT, 'tools/README.md'), 'utf8');

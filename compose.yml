@@ -11,6 +11,7 @@ services:
     # answer to a fixed port. Neither gets through Docker's own network.
     network_mode: host
     restart: unless-stopped
+    user: node
     environment:
       TZ: ${TZ:-UTC}                    # set yours in .env, or the timetable runs in UTC
       TREE_PORT: ${TREE_PORT:-8765}

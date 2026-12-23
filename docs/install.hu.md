@@ -88,6 +88,15 @@ Raspberry Pi 3 vagy újabb kell hozzá, 64 bites rendszerrel. A parancsok Raspbe
 
 Ha nem találja a füzéreket: Rendszerbeállítások, Adatvédelem és biztonság, *Helyi hálózat*, és kapcsold be a Node-ot (vagy a Terminált). A Mac ne aludjon el: Rendszerbeállítások, Energia.
 
+## Home Assistant
+
+Ha Home Assistant OS-t használsz, a fa ott is futhat alkalmazásként (régi nevén bővítményként), és az oldala az oldalsávból nyílik.
+
+1. Beállítások, Alkalmazások, *Alkalmazásbolt*. A három pontos menüben: *Tárolók*. Add hozzá ezt: `https://github.com/henkosch/magic-fairy-tree`.
+2. Válaszd ki a listából a *Magic Fairy Tree*-t, telepítsd, indítsd el, és kapcsold be a *Megjelenítés az oldalsávon* kapcsolót.
+
+A többi tudnivaló, főleg az, **mi a teendő, ha a Govee füzéreidet már a Home Assistant is vezérli**, az alkalmazás oldalán van, a *Dokumentáció* fülön, és [itt](../homeassistant/DOCS.md) (angolul).
+
 ## Docker
 
 Linuxra és Raspberry Pi-re. Töltsd le a [compose.yml](../compose.yml) fájlt egy mappába. Képernyő nélküli gépen így:

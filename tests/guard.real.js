@@ -9,7 +9,7 @@ import path from 'node:path';
 import test, { before } from 'node:test';
 import { DATA, start } from './help/run-server.js';
 import { eventually } from './help/wait.js';
-import { isEncrypted, isPublic, refusal, SANDBOX_POLICY } from '../server/guard.js';
+import { isEncrypted, isFromHomeAssistant, isPublic, mayConnect, refusal, SANDBOX_POLICY } from '../server/guard.js';
 import { sendFile } from '../server/http.js';
 
 const JSON_TYPE = { 'content-type': 'application/json' };
@@ -35,6 +35,25 @@ const bytes = text =>
     s.on('error', () => resolve(answer));
     setTimeout(() => s.destroy(), 400);
   });
+
+test('Home Assistant asks for its own people, under any name; nobody else is taken for it', t => {
+  t.after(() => delete process.env.TREE_HOME_ASSISTANT);
+  const from = (remoteAddress, headers = {}) => ({ method: 'GET', socket: { remoteAddress }, headers });
+  const itsPage = { host: 'home.example', origin: 'https://home.example' };
+  const refused = address => refusal(from(address, itsPage), '/')?.[0] ?? null;
+  assert.equal(isFromHomeAssistant(from('172.30.32.2')), false, 'only where it is an app');
+  assert.equal(refused('172.30.32.2'), 403);
+  for (const how of ['only', 'open']) {
+    process.env.TREE_HOME_ASSISTANT = how;
+    assert.equal(isFromHomeAssistant(from('172.30.32.2')), true);
+    assert.equal(isFromHomeAssistant(from('172.30.33.7')), false, 'another app');
+    assert.equal(refused('172.30.32.2'), null);
+    assert.equal(refused('192.0.2.7'), 403);
+    assert.equal(mayConnect({ remoteAddress: '172.30.32.2' }), true);
+    assert.equal(mayConnect({ remoteAddress: '127.0.0.1' }), true);
+    assert.equal(mayConnect({ remoteAddress: '192.0.2.7' }), how === 'open');
+  }
+});
 
 test('names that can only mean this computer are fine, others are not', () => {
   const ask = (host, names) => refusal({ method: 'GET', headers: { host } }, '/', names);

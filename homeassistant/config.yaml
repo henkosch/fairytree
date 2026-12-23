@@ -1,0 +1,37 @@
+# Magic Fairy Tree as an app of Home Assistant. What each line means:
+# https://developers.home-assistant.io/docs/apps/configuration
+name: Magic Fairy Tree
+slug: magic_fairy_tree
+version: "1.0.0"
+description: Living light effects for your Christmas tree
+url: https://github.com/henkosch/magic-fairy-tree
+image: ghcr.io/henkosch/magic-fairy-tree
+arch: [aarch64, amd64]
+
+# The page opens inside Home Assistant, for everybody who has signed in there.
+ingress: true
+ingress_port: 8765
+panel_icon: mdi:pine-tree
+panel_title: Magic Fairy Tree
+panel_admin: false
+
+# The lights are searched by calling to everybody on the network, and they
+# answer to a fixed port. Neither gets through the network of the apps.
+host_network: true
+# Lets the lights go before other programs (nice down to -7).
+ulimits:
+  nice: 27
+# Time to give the lights back to their own mode.
+timeout: 20
+
+# Everything personal is in the app's own folder, which the file editors and
+# the network share of Home Assistant show as well.
+map:
+  - type: app_config
+    read_only: false
+    path: /config
+
+options:
+  home_network: false
+schema:
+  home_network: bool

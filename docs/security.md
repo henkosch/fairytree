@@ -49,6 +49,10 @@ If `settings.json` and its copy are both damaged, the page stays closed and says
 
 Only a hash of the password is kept. But on the way from the browser it travels as it is, because the page has no encryption of its own: do not use one that you use elsewhere. For encryption put a reverse proxy in front.
 
+## In Home Assistant
+
+As an app of Home Assistant the page is opened there, by people who have signed in, and nobody else reaches it. A password of its own is not asked for on that way. If the app's setting *The page also without Home Assistant* is on, everything on this page counts for port 8765.
+
 ## Behind a reverse proxy
 
 A reverse proxy gives the page a name of its own and encryption. The server answers under addresses, names without a dot (`raspberrypi`), names that exist only at home (`.local`, `.lan`, `.internal`, `.home.arpa`), and its own name. Any other name is refused, because a website could point its name at your tree. So tell it yours.

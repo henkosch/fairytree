@@ -49,6 +49,10 @@ Ha a `settings.json` és a másolata is megsérül, az oldal zárva marad, és e
 
 A program a jelszónak csak a lenyomatát tárolja. Az oldal viszont önmagában nem titkosít, ezért a jelszó olvasható formában halad át a hálózaton: ne olyat adj meg, amelyet máshol is használsz. Titkosítás fordított proxyval érhető el.
 
+## Home Assistantban
+
+Ha a program a Home Assistant alkalmazásaként fut, az oldalt ott nyitják meg, belépett felhasználók, és más nem éri el. Ezen az úton a program saját jelszavát sem kéri. Ha az alkalmazás *Az oldal Home Assistant nélkül is* beállítása be van kapcsolva, a 8765-ös portra minden igaz, ami ezen az oldalon áll.
+
 ## Fordított proxy mögött
 
 A fordított proxytól az oldal saját nevet és titkosítást kap. A szerver IP-címen, pont nélküli néven (`raspberrypi`), csak otthon létező néven (`.local`, `.lan`, `.internal`, `.home.arpa`) és a gép saját nevén válaszol. Minden más nevet elutasít, mert egy weboldal a saját nevét is ráirányíthatná a fádra. Ezért add meg neki a tiédet.
