@@ -71,6 +71,7 @@ function goingGroup({ trail, side, does }) {
         up();
       });
       side.heading(name, title);
+      side.focusTitle(); // what was pressed to get here is gone
     },
     toTop: () => {
       scroller().scrollTop = 0;

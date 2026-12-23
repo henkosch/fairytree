@@ -1,79 +1,45 @@
 /* The connection without a server (connection.js): everything is kept in this
  * browser, and the only tree is the one on the screen. It is the online demo.
+ *
+ * demo/keeping.js        what is kept
+ * demo/program.js        what plays, and the group that takes turns
+ * demo/flash-checks.js   what may be seen while nothing may flash
  */
-import { asShow, nextOf, openBook } from '../../shared/book.js';
-import { renamed } from '../../effects/former-names.js';
-import { FIRST as FIRST_ID, find, isMeasuring, setOwn, settingsOf, shows } from '../../shared/catalogue.js';
-import { flashes } from '../../shared/flashing.js';
-import { openHeldBack, seenOf } from '../../shared/held-back.js';
-import { openOwnChecks } from '../../shared/own-checks.js';
+import { asShow } from '../../shared/book.js';
+import { find, settingsOf, shows } from '../../shared/catalogue.js';
 import { same, tidy } from '../../shared/settings.js';
 import { guarded } from './announcer.js';
-import { remembered } from './storage.js';
+import { openFlashChecks } from './demo/flash-checks.js';
+import { openKeeping } from './demo/keeping.js';
+import { openProgram } from './demo/program.js';
 
-const TURN_S = [120, 180];
-const FIRST = { id: FIRST_ID, params: {} };
+const refuse = reason => {
+  throw Object.assign(new Error(reason), { reason });
+};
+const needsServer = async () => refuse('no server');
 
 export function inBrowser() {
-  const kept = remembered(
-    'magic-fairy-tree-demo',
-    {
-      show: FIRST,
-      last: FIRST,
-      groups: { groups: [], rotate: false },
-      profiles: [],
-      recipes: [],
-      brightness: 100,
-      flashing: true,
-    },
-    { groups: 4, profiles: 1, recipes: 1 },
-  );
-  const own = () => ({ profiles: kept.get('profiles'), recipes: kept.get('recipes') });
-  setOwn(own());
-  let stored = true;
-  const book = openBook(
-    { groups: kept.get('groups'), ...own() },
-    {
-      find,
-      shows,
-      save(what) {
-        stored = kept.set({ [what]: what === 'groups' ? book.kept() : book[what]() });
-        book.take({ [what]: kept.get(what) }); // with what another tab has added
-        setOwn(own());
-      },
-    },
-  );
-  // A visit always starts with something to see.
-  if (!find(kept.get('show').id)) kept.set({ show: find(kept.get('last').id) ? kept.get('last') : FIRST });
-  // Kept by an older version, perhaps with settings that have other names now.
-  const { id: wasOn, params: wasTuned } = kept.get('show');
-  kept.set({ show: { id: wasOn, params: renamed(wasTuned, find(wasOn).effect.defaults) } });
+  const keeping = openKeeping();
+  const { book } = keeping;
+  const checks = openFlashChecks({ keeping, changed, replace: takeOff });
+  const program = openProgram({ keeping, isAllowed: checks.isAllowed, changed });
   let stopped = null; // taken off because it flashes, until something else is chosen
   let tell = () => {};
-  let since = Date.now();
-  let timer = 0;
-  let next = 0;
-  const recent = [];
 
-  const mayPlay = (show, params) => kept.get('flashing') || checks.isCalm(show, params);
-  /** What is seen of the show that is on: if nothing may flash, only what is known to be harmless. */
-  const seen = () => seenOf(kept.get('show'), { find, mayPlay });
+  /** As the server says it (docs/contracts/http.md), as far as there is something to say. */
   const state = () => ({
-    show: { ...seen(), seconds: (Date.now() - since) / 1000 },
-    brightness: kept.get('brightness'),
-    flashing: kept.get('flashing'),
+    show: { ...checks.seen(), seconds: program.seconds() },
+    brightness: keeping.get('brightness'),
+    flashing: keeping.get('flashing'),
     favourites: book.group().shows,
     groups: book.groups(),
     profiles: book.profiles(),
     recipes: book.recipes(),
     rotate: book.rotation().on,
     group: book.rotation().group,
-    next_s:
-      book.rotation().on && inTurn().some(id => id !== kept.get('show').id)
-        ? Math.max(0, Math.round((next - Date.now()) / 1000))
-        : null,
+    next_s: program.secondsLeft(),
     by_timetable: false,
-    stopped: kept.get('flashing') ? null : stopped,
+    stopped: keeping.get('flashing') ? null : stopped,
     timetable: null,
     players: false,
     password: false,
@@ -83,98 +49,97 @@ export function inBrowser() {
   });
   function changed() {
     tell(state());
-    heldBack.check();
+    checks.checkHeldBack();
   }
-  /** Profiles and recipes are checked one after the other, without holding up the picture, and what somebody
-   * tunes before it is put on. */
-  const checks = openOwnChecks({
-    book: {
-      ...book,
-      measured(entry, answer) {
-        book.measured(entry, answer);
-        changed();
-      },
-    },
-    checkEverywhere: async (id, params, { seconds, rest_ms }) => flashes(find(id).effect, params, seconds, rest_ms),
-    isMeasuring,
-  });
-  const heldBack = openHeldBack({
-    show: {
-      get: () => kept.get('show'),
-      isHeldBack: () => seen().params !== kept.get('show').params,
-      renewed: changed,
-    },
-    find,
-    wouldFlash: checks.wouldFlash,
-    replace: takeOff,
-  });
-  function play(id, params = {}) {
-    if (id !== kept.get('show').id) since = Date.now();
-    if (id === null && kept.get('show').id !== null) kept.set({ last: kept.get('show') });
-    kept.set({ show: { id, params } });
-    if (id !== null && id !== recent.at(-1)) recent.push(id);
-  }
-
-  const allowed = id => !!find(id) && mayPlay(find(id), {});
   /** Something that flashes is on and must not be. */
   function takeOff() {
-    const { id } = kept.get('show');
-    play(shows().find(show => allowed(show.id)).id);
+    const { id } = keeping.get('show');
+    program.play(shows().find(show => checks.isAllowed(show.id)).id);
     stopped = id;
     changed();
   }
-  /** After a while another one of the group that takes turns. */
-  function turn(wait = 1000 * (TURN_S[0] + Math.random() * (TURN_S[1] - TURN_S[0]))) {
-    clearTimeout(timer);
-    if (!book.rotation().on) return;
-    next = Date.now() + wait;
-    timer = setTimeout(() => {
-      if (kept.get('show').id !== null) another();
-      turn();
-      changed();
-    }, wait);
-  }
-  const inTurn = () => book.group(book.rotation().group).shows.filter(allowed);
-  function another() {
-    const id = nextOf(inTurn(), recent);
-    if (id) play(id);
-  }
+
+  // ------------------------------------------------------- saving and removing
   /** Whether this browser really keeps what was just saved. If not, a new one is not there either. */
   function mustBeStored(saved, isNew) {
-    if (stored) return;
+    if (keeping.isStored) return;
     if (isNew) book.remove(saved);
     changed();
     refuse('not stored');
   }
-  const refuse = reason => {
-    throw Object.assign(new Error(reason), { reason });
-  };
+  /** What is on, with all its settings: { id, params, show, settings }; `show` is null if nothing is. */
+  function whatIsOn() {
+    const { id, params } = keeping.get('show');
+    const show = id === null ? null : find(id);
+    return { id, params, show, settings: show && { ...settingsOf(show), ...params } };
+  }
+  /** The picture goes on under another name, as on the server; `params` is what was tuned on top of it. */
+  const goOnAs = (id, params = {}) => keeping.set({ show: { id, params } });
+
+  async function saveProfile(profile) {
+    const before = whatIsOn();
+    const saved = book.saveProfile(profile) ?? refuse('name');
+    const now = find(saved);
+    mustBeStored(saved, profile.id === undefined);
+    const isTuned = Object.keys(before.params).length > 0;
+    if (saved === before.id) goOnAs(saved, isTuned ? asShow(before.settings, now) : {});
+    else if (before.show?.effect === now.effect && same(before.settings, settingsOf(now))) goOnAs(saved);
+    checks.checkAll();
+    changed();
+    return saved;
+  }
+  async function saveRecipe(recipe) {
+    const { params, show } = whatIsOn();
+    const before = show && { ...settingsOf(show), ...tidy(params, show.effect.defaults) }.recipe;
+    const saved = book.saveRecipe(recipe) ?? refuse('recipe');
+    mustBeStored(saved, saved !== recipe.id);
+    if (same(before?.layers, find(saved).params.recipe.layers)) goOnAs(saved);
+    checks.checkAll();
+    changed();
+    return saved;
+  }
+  async function saveGroup(group) {
+    const saved = book.saveGroup(group) ?? refuse('name');
+    mustBeStored(saved, group.id === undefined);
+    changed();
+    return saved;
+  }
+  /** A profile that is on goes on as its effect, with the same settings. */
+  async function remove(id) {
+    const on = whatIsOn();
+    if (!book.remove(id)) refuse('unknown');
+    if (on.show && on.id === id) {
+      const { id: effect } = on.show.effect;
+      goOnAs(effect, asShow(on.settings, find(effect)));
+    }
+    changed();
+  }
 
   return {
     can: { tree: false, setup: false, scan: false, timetable: false, clips: false },
     watch(callback) {
       tell = guarded(callback);
-      turn();
+      program.startTurn();
       changed();
       checks.checkAll();
     },
     async show(id, params = {}) {
       const show = id === null ? null : find(id);
-      if (show && !kept.get('flashing') && (await checks.wouldFlash(show, params))) refuse('flashing');
-      const again = id === kept.get('show').id;
+      if (show && !keeping.get('flashing') && (await checks.wouldFlash(show, params))) refuse('flashing');
+      const isSame = program.isOn(id);
       stopped = null;
-      play(id, params);
-      if (!again) turn();
+      program.play(id, params);
+      if (!isSame) program.startTurn();
       changed();
     },
     async lights({ on, brightness, flashing }) {
-      if (brightness !== undefined) kept.set({ brightness });
-      if (flashing !== undefined) kept.set({ flashing });
-      const { id } = kept.get('show');
-      if (on === false && id !== null) play(null);
-      if (on && id === null) {
-        const { id: lastId, params } = find(kept.get('last').id) ? kept.get('last') : FIRST;
-        play(lastId, params);
+      if (brightness !== undefined) keeping.set({ brightness });
+      if (flashing !== undefined) keeping.set({ flashing });
+      const isDark = program.isOn(null);
+      if (on === false && !isDark) program.play(null);
+      if (on && isDark) {
+        const { id, params } = keeping.lastOne();
+        program.play(id, params);
       }
       changed();
     },
@@ -185,71 +150,26 @@ export function inBrowser() {
     async rotate(on, group) {
       book.setRotation(on, group);
       // Starting on something that is not in the group: switch right away.
-      turn(on && !book.group(group).shows.includes(kept.get('show').id) ? 0 : undefined);
+      const isOutside = on && !book.group(group).shows.some(program.isOn);
+      program.startTurn(isOutside ? 0 : undefined);
       changed();
     },
     async next() {
       if (!book.rotation().on) return;
       stopped = null;
-      another();
-      turn();
+      program.playNext();
+      program.startTurn();
       changed();
     },
-    async saveProfile(profile) {
-      const before = kept.get('show');
-      const on = before.id === null ? null : find(before.id);
-      const settings = on && { ...settingsOf(on), ...before.params };
-      const saved = book.saveProfile(profile) ?? refuse('name');
-      const now = find(saved);
-      mustBeStored(saved, profile.id === undefined);
-      // The same as on the server: the picture goes on under the new name.
-      if (saved === before.id)
-        kept.set({ show: { id: saved, params: Object.keys(before.params).length ? asShow(settings, now) : {} } });
-      else if (on?.effect === now.effect && same(settings, settingsOf(now)))
-        kept.set({ show: { id: saved, params: {} } });
-      checks.checkAll();
-      changed();
-      return saved;
-    },
-    async saveRecipe(recipe) {
-      const { id, params } = kept.get('show');
-      const on = id === null ? null : find(id);
-      const before = on && { ...settingsOf(on), ...tidy(params, on.effect.defaults) }.recipe;
-      const saved = book.saveRecipe(recipe) ?? refuse('recipe');
-      mustBeStored(saved, saved !== recipe.id);
-      // The same as on the server: the picture goes on under its own id from now on.
-      if (same(before?.layers, find(saved).params.recipe.layers)) kept.set({ show: { id: saved, params: {} } });
-      checks.checkAll();
-      changed();
-      return saved;
-    },
-    async saveGroup(group) {
-      const saved = book.saveGroup(group) ?? refuse('name');
-      mustBeStored(saved, group.id === undefined);
-      changed();
-      return saved;
-    },
-    async remove(id) {
-      const show = kept.get('show');
-      const of = show.id === id ? find(id) : null;
-      if (!book.remove(id)) refuse('unknown');
-      if (of)
-        kept.set({
-          show: { id: of.effect.id, params: asShow({ ...settingsOf(of), ...show.params }, find(of.effect.id)) },
-        });
-      changed();
-    },
-    async timetable() {
-      refuse('no server');
-    },
+    saveProfile,
+    saveRecipe,
+    saveGroup,
+    remove,
+    timetable: needsServer,
     layout: async () => null,
     scan: null,
     live: null,
-    async saveClip() {
-      refuse('no server');
-    },
-    async signOut() {
-      refuse('no server');
-    },
+    saveClip: needsServer,
+    signOut: needsServer,
   };
 }

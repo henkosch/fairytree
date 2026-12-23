@@ -5,6 +5,7 @@ import { tidyTreeChoice } from '../../../shared/tree-choice.js';
 import { button, careful, el, icon, nameInput } from '../../ui/dom.js';
 import { t } from '../../ui/i18n.js';
 import { nextName, treeName } from '../../ui/names.js';
+import { keyed } from '../../ui/refill.js';
 import { samples } from '../../own/samples.js';
 import { sampleRow } from '../tree/cards.js';
 
@@ -109,7 +110,7 @@ export function openHome({ box, connection, page, sample, draw }) {
 
   // ---------------------------------------------------------- one of the trees
   function nameForm(id, name) {
-    const input = nameInput(name);
+    const input = keyed(`name-${id}`, nameInput(name));
     input.setAttribute('aria-label', t('setup.tree_name'));
     const save = el('button', { className: 'plain main', textContent: t('preferences.name_save') });
     const form = el('form', { className: 'name' }, input, save);
@@ -145,8 +146,13 @@ export function openHome({ box, connection, page, sample, draw }) {
     const isNow = isOneOfMany && id === page.state().tree;
     const isNaming = isOneOfMany && naming === id;
     const name = isOneOfMany ? treeName(all, id) : t('preferences.one_tree');
-    const rename = button(t('preferences.rename'), () => startNaming(id));
-    const remove = careful(t('setup.tree_remove'), t('setup.tree_sure'), () => keep(connection.setup.removeTree(id)));
+    // Its key is that of the field that takes its place, so the focus goes there and comes back.
+    const rename = keyed(
+      `name-${id}`,
+      button(t('preferences.rename'), () => startNaming(id)),
+    );
+    const removeIt = () => keep(connection.setup.removeTree(id));
+    const remove = keyed(`remove-${id}`, careful(t('setup.tree_remove'), t('setup.tree_sure'), removeIt));
     const head = el(
       'div',
       { className: 'head' },

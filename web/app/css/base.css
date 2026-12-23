@@ -114,7 +114,7 @@ button {
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
 }
-button:disabled {
+button:is(:disabled, [aria-disabled='true']) {
   opacity: 0.45;
   cursor: default;
 }

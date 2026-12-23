@@ -40,6 +40,7 @@ export function openSide({ realTree, cards, openPanel, leaving, arriving }) {
     byId('toolBox').replaceChildren(box);
     tool = { id, module, close: openPanel(module, box, how) };
   }
+  const focusTitle = () => byId('toolTitle').focus({ preventScroll: true });
   /** What had the focus is gone. */
   function focusPlaces() {
     const bar = byId('places');
@@ -53,6 +54,7 @@ export function openSide({ realTree, cards, openPanel, leaving, arriving }) {
       return tool;
     },
     heading,
+    focusTitle,
     close,
     /** Whether the connection can do what is asked for: { place } and { open } as far as it can. */
     allowed({ place, open }) {
@@ -75,7 +77,7 @@ export function openSide({ realTree, cards, openPanel, leaving, arriving }) {
       arriving(module);
       if (module) {
         openTool(id, module, root, { again: again || now.open === INSIDE, wish });
-        if (!now.sheet) byId('toolTitle').focus({ preventScroll: true });
+        if (!now.sheet) focusTitle();
       } else if (was !== id) focusPlaces();
       document.body.classList.toggle('writing', !!module?.wide);
       scroller().scrollTop = again || !module ? (scrolled[id] ?? 0) : 0;

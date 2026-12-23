@@ -49,6 +49,12 @@ class Element {
     if (!name) return selector === this.tag;
     return value === undefined ? name in this.dataset : this.dataset[name] === value;
   }
+  /** Not in something hidden, nor in closed details, of which only the summary is seen. */
+  checkVisibility() {
+    const { parentNode: around } = this;
+    if (this.hidden || (around?.tag === 'details' && !around.open && this.tag !== 'summary')) return false;
+    return around?.checkVisibility() ?? true;
+  }
   closest(tags) {
     return this.matches(tags) ? this : (this.parentNode?.closest(tags) ?? null);
   }

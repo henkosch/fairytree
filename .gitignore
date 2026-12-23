@@ -1,5 +1,7 @@
 # Everything personal: addresses, layouts, favourites, scan videos, logs.
 data/
+# but this one is a part of the page
+!web/app/data/
 logs/
 scans/
 lamps.json

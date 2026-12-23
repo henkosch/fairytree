@@ -23,6 +23,9 @@ lights
 
 Somebody taps a show. What happens until it shines:
 
+On the page `web/app/shell/card.js` hears the tap, `cards.js` hands it on, and `surroundings.js` (`pickCard`) knows what it means just now: usually to play that show.
+`current-show.js` (`choose`, then `attempt`) puts it into the picture, with the changes this browser last made to it (where nothing may flash, once it is checked), and tells the real tree (`tellTree`). From there:
+
 1. `web/app/data/connection.js` sends `POST api/show`. `server/requests.js` checks whether whoever asks may ask, and `server/api.js` whether there is such a show.
 2. `server/play-on.js` (`playOn`): each tree counts the choice (`chooseShow`). If nothing may flash, the show is checked now (`wouldFlash`), which takes a moment. Where somebody chose something else meanwhile, that wins. Several trees get one common start.
 3. `server/choosing.js` (`put`): what a browser is trying on the tree makes way.
