@@ -185,6 +185,7 @@ test('on few LEDs more effects flash, and the server finds out which', async () 
 
   const files = {};
   const store = {
+    has: name => name in files,
     read: name => structuredClone(files[name] ?? {}),
     write: (name, value) => {
       files[name] = structuredClone(value);
@@ -211,10 +212,11 @@ test('on few LEDs more effects flash, and the server finds out which', async () 
       },
     });
   await open().useLayout(null);
-  forgotten = 0;
   // On our own tree all marks are known.
   assert.deepEqual(asked, []);
   assert.deepEqual(marks, []);
+  assert.deepEqual(files, {}, 'nothing is written until there is something to keep');
+  assert.equal(forgotten, 0);
   const fifty = treeOf('1x50');
   await open().useLayout(fifty);
   assert.deepEqual(marks, ['frost']);

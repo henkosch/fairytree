@@ -62,6 +62,9 @@ export function openMarks({ store, version, shows, check, onMarks, onNewTree }) 
   /** One nobody has checked on this tree. On our own tree all marks are known. */
   const next = () => (marks.tree ? shows().find(isOpen) : undefined);
 
+  /** In a new home on our own tree there is nothing to forget, and nothing to be written. */
+  const hasBeenUsed = () => ['flashing', 'profiles', 'recipes'].some(store.has);
+
   const checkAll = background(async () => {
     for (let show = next(); show && !isClosed; show = next()) {
       const mine = round, { id } = show;
@@ -87,7 +90,7 @@ export function openMarks({ store, version, shows, check, onMarks, onNewTree }) 
       const { done = [], flashing = [] } = isKnown ? kept : {};
       round++;
       marks = { tree, version, done: [...done], flashing: [...flashing] };
-      if (!isKnown) {
+      if (!isKnown && (tree || hasBeenUsed())) {
         onNewTree();
         tryWrite(store, 'flashing', marks);
       }
