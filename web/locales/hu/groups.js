@@ -12,6 +12,8 @@ export default {
   empty: 'Üres',
   taking_turns: 'Most ezek váltják egymást',
   new: 'Új csoport',
+  edit: 'Szerkesztés',
+  for_timetable: 'Az időzítés egész csoportot is lejátszhat. Itt állíthatod össze őket; az Effektek között is ott vannak.',
   name: 'A csoport neve',
   save: 'Mentés',
   cancel: 'Mégse',

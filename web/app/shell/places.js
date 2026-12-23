@@ -5,13 +5,12 @@ import { byId, el, icon } from '../ui/dom.js';
 import { t } from '../ui/i18n.js';
 import { scroller } from '../ui/layout.js';
 import { places } from '../panels/index.js';
-import { INSIDE } from './trail.js';
+import { toolOf } from './trail.js';
 
 const NAMES = {
   effects: 'ui.effects',
   mine: 'ui.place_mine',
   plan: 'ui.place_plan',
-  groups: 'ui.place_groups',
   settings: 'ui.place_settings',
 };
 
@@ -26,6 +25,13 @@ export function openPlaces({ trail, realTree, sheet, fullScreen }) {
     // The colours stay behind: what plays may be another one there.
     trail.go(id, { sheet: !sheet.covers() && now.sheet === 'tree' ? 'tree' : null });
   }
+  /** To the cards, whatever else was left open there. */
+  function toCards() {
+    const { now } = trail;
+    if (now.place === 'effects' && !now.open) return goTo('effects');
+    fullScreen.end();
+    trail.go('effects', { open: null });
+  }
   function button({ id, icon: picture }) {
     const name = el('span', {}, t(NAMES[id]));
     const left = el('span', { className: 'unseen' });
@@ -34,14 +40,14 @@ export function openPlaces({ trail, realTree, sheet, fullScreen }) {
   function mark(one) {
     const { now } = trail;
     const isLit = one.value === now.place;
-    const isLeftOpen = !isLit && ![null, INSIDE].includes(trail.openIn(one.value));
+    const isLeftOpen = !isLit && !!toolOf(trail.openIn(one.value));
     if (isLit) one.setAttribute('aria-current', now.open ? 'true' : 'page');
     else one.removeAttribute('aria-current');
     one.classList.toggle('left', isLeftOpen);
     one.lastElementChild.textContent = isLeftOpen ? t('ui.left_open') : '';
   }
   return {
-    goTo,
+    toCards,
     draw() {
       const all = places(realTree.connection.can);
       const names = all.map(({ id }) => t(NAMES[id])).join();

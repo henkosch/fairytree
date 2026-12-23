@@ -3,13 +3,19 @@
  * (shell/picture-away.js). --stage and --bar are the heights of the picture with
  * everything on it, and of its bar. */
 body {
-  --just-bar: calc(var(--bar, 53px) + env(safe-area-inset-top));
+  --just-bar: calc(var(--bar, 53px) + var(--safe-top));
 }
 /* A phone held upright, or a narrow window: everything that wide.css does not count as wide. */
 @media (max-width: 859px) and (orientation: portrait), (max-width: 859px) and (min-height: 501px) {
-  body:has(#chooser:not([hidden])):not(.sheeted, .filming) .stage,
+  body:has(#chooser:not([hidden])):not(.sheeted, .filming, .full) .stage,
   .no-picture:not(.sheeted) .stage {
     top: calc(var(--just-bar) - var(--stage, 45svh));
+  }
+}
+/* Few cards may be found: the page stays long enough for the field to stay at the top. */
+@media (max-width: 859px) and (orientation: portrait), (max-width: 859px) and (min-height: 501px) {
+  .searching:has(#chooser:not([hidden])) .side {
+    min-height: calc(100svh + 160px);
   }
 }
 .no-picture {
@@ -34,21 +40,117 @@ body {
   -webkit-line-clamp: 2;
   overflow: hidden;
 }
+#nowInBar small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+#nowInBar small:empty {
+  display: none;
+}
+#nowInBar:has(small:not(:empty)) span {
+  -webkit-line-clamp: 1;
+}
 .passed #nowInBar {
   display: block;
 }
-.passed :is(.bar .space, #share) {
+.passed :is(.bar .space, #share, #whereInBar) {
   display: none;
 }
-.passed .bar .wide {
+
+/* The lights in the bar, on a phone while the row above the cards is out of sight (shell/bar.js). */
+.bar :is(.power, .dim) {
+  display: none;
+}
+#whereInBar {
+  flex: 1;
+  min-height: 44px;
+  padding: 0 4px;
+  font-size: 14px;
+  line-height: 1.2;
+  text-align: left;
+}
+body:not(.lights-in-bar) #whereInBar {
+  display: none;
+}
+#whereInBar::after {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin: 0 0 3px 9px;
+  border: solid var(--muted);
+  border-width: 0 2px 2px 0;
+  rotate: 45deg;
+}
+.lights-in-bar .bar {
+  gap: 4px;
+}
+.lights-in-bar .bar .power {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+}
+.lights-in-bar .bar .dim {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  min-height: 44px;
+  padding: 0 10px;
+  border-radius: 22px;
+  color: var(--gold);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.lights-in-bar .bar .dim[aria-expanded='true'] {
+  background: var(--chip);
+}
+.lights-in-bar #whereInBar:not([hidden]) ~ .space {
+  display: none;
+}
+.lights-in-bar:is(.passed, :has(#whereInBar:not([hidden]))) .bar .wide {
   padding: 0 11px;
 }
-.passed .bar .wide span {
+.lights-in-bar:is(.passed, :has(#whereInBar:not([hidden]))) .bar .wide span {
   position: absolute;
   width: 1px;
   height: 1px;
   overflow: hidden;
   clip-path: inset(50%);
+}
+.flap {
+  position: absolute;
+  z-index: 3;
+  top: 100%;
+  left: 0;
+  right: 0;
+  display: grid;
+  gap: 8px;
+  padding: 10px max(14px, var(--safe-right)) 14px max(14px, var(--safe-left));
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+  box-shadow: 0 10px 20px #000a;
+}
+.flap .switch {
+  margin: 0;
+}
+.flap .switch button {
+  flex: 1;
+  font-size: 14px;
+}
+/* A phone on its side has the bar at the bottom. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .flap {
+    top: auto;
+    bottom: 100%;
+    border-block: 1px solid var(--line);
+    box-shadow: 0 -10px 20px #000a;
+  }
 }
 /* What has to be said is said below the bar then. */
 .passed .notes {
@@ -65,13 +167,13 @@ body {
   grid-template: auto auto auto auto / minmax(0, 1fr) auto;
   background: var(--panel);
 }
-.no-picture :is(.tree, .around, .controls) {
+.no-picture :is(.tree, .around, .controls > :not(#hide)) {
   display: none;
 }
 .no-picture .title {
   position: static;
   grid-area: 1/1;
-  padding: calc(12px + env(safe-area-inset-top)) 0 10px max(14px, env(safe-area-inset-left));
+  padding: calc(12px + var(--safe-top)) 0 10px max(14px, var(--safe-left));
   text-shadow: none;
 }
 .no-picture :is(.playing-now, .turning) {
@@ -81,7 +183,17 @@ body {
   position: static;
   grid-area: 1/2;
   align-self: start;
-  padding: calc(4px + env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) 0 0;
+  padding: calc(4px + var(--safe-top)) max(8px, var(--safe-right)) 0 0;
+}
+/* Only the button that brings it back is left of those on it. */
+.no-picture .controls {
+  grid-area: 1/2;
+  margin: calc(46px + var(--safe-top)) max(10px, var(--safe-right)) 8px 0;
+}
+.no-picture .controls .worded {
+  background: var(--chip);
+  color: var(--gold);
+  min-height: 38px;
 }
 .no-picture:not(.passed) .notes {
   grid-area: 2/1/3/3;
@@ -112,7 +224,7 @@ body {
   }
   .no-picture .stage {
     grid-area: 1/1;
-    grid-template: auto auto auto / minmax(0, 1fr) auto auto;
+    grid-template: auto auto auto / minmax(0, 1fr) auto auto auto;
     align-items: center;
     border: 0;
     border-bottom: 1px solid var(--line);
@@ -121,20 +233,25 @@ body {
     grid-area: 1/2;
     border: 0;
   }
-  .no-picture .corner {
+  .no-picture .controls {
     grid-area: 1/3;
+    align-self: center;
+    margin: 0 4px 0 0;
+  }
+  .no-picture .corner {
+    grid-area: 1/4;
     align-self: center;
     padding-top: 0;
   }
   .no-picture:not(.passed) .notes {
-    grid-area: 2/1/3/4;
+    grid-area: 2/1/3/5;
   }
   .no-picture .sheet:not(.under) {
-    grid-area: 3/1/4/4;
+    grid-area: 3/1/4/5;
   }
   .no-picture .places {
     grid-area: 2/1;
-    padding-left: env(safe-area-inset-left);
+    padding-left: var(--safe-left);
   }
   .no-picture .side {
     grid-area: 3/1;

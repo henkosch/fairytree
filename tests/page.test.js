@@ -83,18 +83,14 @@ test('every place and tool loads, and has its texts', async () => {
     ['tree', 'setup', 'scan', 'timetable', 'clips', 'broker'].map(ability => [ability, true]),
   );
   const ids = can => [...panels.places(can), ...panels.tools(can)].map(p => p.id);
-  // The timetable has the groups in it; without one they are a place of their own.
-  assert.deepEqual(
-    [
-      ids(everything).includes('plan'),
-      ids(everything).includes('groups'),
-      ids({}).includes('plan'),
-      ids({}).includes('groups'),
-    ],
-    [true, false, false, true],
-  );
+  // The groups belong to the effects, also where there is no timetable that could play them.
+  assert.equal(panels.placeOf('groups'), 'effects');
+  assert.deepEqual([ids(everything), ids({})].map(list => [list.includes('plan'), list.includes('groups')]), [
+    [true, true],
+    [false, true],
+  ]);
   assert.equal(panels.places(everything).length, 4);
-  assert.equal(panels.places({}).length, 4);
+  assert.equal(panels.places({}).length, 3);
   // The colours are at home beside the page, and the timetable is part of the plan.
   assert.deepEqual(
     [...panels.all(everything), ...panels.all({}), 'timetable'].filter((id, k, list) => list.indexOf(id) === k).sort(),
@@ -128,6 +124,14 @@ test('the page asks no other machine for anything', () => {
     for (const [, address] of code.matchAll(/url\(([^)]+)\)/g))
       assert.ok(fs.existsSync(path.join(path.dirname(file), address)), address);
   }
+});
+
+test('what a phone covers at its edges is asked for in one place, so a frame can say that it is nothing', () => {
+  const styles = all(path.join(WEB, 'app'), /\.css$/).filter(file => fs.readFileSync(file, 'utf8').includes('env(safe-'));
+  assert.deepEqual(
+    styles.map(file => path.basename(file)),
+    ['base.css'],
+  );
 });
 
 test('a setting that was renamed is still found under its old name', async () => {

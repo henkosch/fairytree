@@ -70,6 +70,19 @@
   --dark-ink: #1b1206;
   --warn: #ffb4a8;
   --radius: 14px;
+  /* How far the notch and the bar of a phone reach into the page. Nothing else asks the browser for it. */
+  --safe-top: env(safe-area-inset-top);
+  --safe-right: env(safe-area-inset-right);
+  --safe-bottom: env(safe-area-inset-bottom);
+  --safe-left: env(safe-area-inset-left);
+}
+/* Whoever shows us in a frame keeps away from them already, but an iPhone tells the frame of them all the same
+ * (framed.js). */
+.framed {
+  --safe-top: 0px;
+  --safe-right: 0px;
+  --safe-bottom: 0px;
+  --safe-left: 0px;
 }
 * {
   box-sizing: border-box;
@@ -79,7 +92,7 @@
   display: none !important;
 }
 html {
-  scroll-padding-bottom: calc(64px + env(safe-area-inset-bottom));
+  scroll-padding-bottom: calc(64px + var(--safe-bottom));
   background: var(--bg);
   -webkit-text-size-adjust: 100%;
 }

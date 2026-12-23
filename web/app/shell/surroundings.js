@@ -9,6 +9,7 @@ import { byId } from '../ui/dom.js';
 import * as i18n from '../ui/i18n.js';
 import { createLights } from './lights.js';
 import { openBackAndForward } from './back-and-forward.js';
+import { openBar } from './bar.js';
 import { openButtons } from './buttons.js';
 import { openChooser } from './chooser.js';
 import { openEditing } from './editing.js';
@@ -56,13 +57,17 @@ export function openSurroundings(begun) {
     act: { play: pickCard, star: (id, on) => send(to => to.favourite(id, on)), edit: id => editing.show(id) },
     clipOf: id => clipOf(id, realTree.state),
   });
-  const lights = createLights(byId('lights'), { act: { lights: switchLights, follow: followTimetable }, t });
+  const lights = createLights(byId('lights'), {
+    act: { lights: switchLights, follow: followTimetable, settled: redraw },
+    t,
+  });
+  const bar = openBar({ lights, realTree });
   const side = openSide({ realTree, cards: () => cards, openPanel, leaving: () => sheet.letGo(), arriving });
   const sheet = openSheet({ trail, side, current, openPanel, letWaitersDraw: realTree.tell });
   const places = openPlaces({ trail, realTree, sheet, fullScreen });
   const editing = openEditing({ ...begun, trail, sheet });
   const sharing = openSharing(begun);
-  const chooser = openChooser({ ...begun, cards, keep, redraw });
+  const chooser = openChooser({ ...begun, trail, cards, keep, redraw });
   const panelsWatch = announcer();
   /** Whether code written on this page is on the real tree, as the effect editor says: 'this' that is open, or
    * that 'before'. The editor may be closed meanwhile. */
@@ -81,7 +86,7 @@ export function openSurroundings(begun) {
     does: { showTree, lookAt: (id, all) => treeChooser.lookAt(id, all), speak, redraw, hint },
   });
   const filming = openFilming({ ...begun, title: () => title.name(), redraw });
-  const pictureAway = openPictureAway({ filming, covers: cards.watch });
+  const pictureAway = openPictureAway({ filming, covers: coverTop });
   const title = openTitle({ ...begun, side, sheet, filming, codeOnTree: () => askAboutCode() });
   const treeChooser = openTreeChooser({ ...begun, trail, side, sheet, places, filming, redraw, follow: does.follow });
   const playing = openBackAndForward({ ...begun, cards, chooser, places, editing, filming, send, choose, redraw });
@@ -119,7 +124,7 @@ export function openSurroundings(begun) {
   /** To the cards, with a word on how one gets other colours. */
   function hint() {
     chooser.hint(true);
-    trail.go('effects');
+    places.toCards();
   }
   function switchLights(now) {
     if (now.brightness) view.dim(now.brightness / 100);
@@ -154,6 +159,12 @@ export function openSurroundings(begun) {
     picture.refresh();
   }
 
+  /** So many pixels at the top of the window are covered by the bar. */
+  function coverTop(height) {
+    cards.watch(height);
+    bar.covers(height);
+  }
+
   // ------------------------------------------------------- drawing all of it
   /** Everything on the page that says how things stand. Only what has changed is touched. */
   function redraw() {
@@ -161,6 +172,7 @@ export function openSurroundings(begun) {
     if (state) lights.show(all ? { ...state, timetable: null } : state);
     treeChooser.draw();
     title.draw();
+    bar.draw(title.where());
     chooser.draw();
     // After the cards: the button forward leads to the next one of those that are shown now.
     playing.draw();
@@ -177,6 +189,7 @@ export function openSurroundings(begun) {
     }
     cards.write();
     lights.write();
+    bar.write();
     places.draw();
     filming.write();
     redraw();
@@ -202,7 +215,7 @@ export function openSurroundings(begun) {
     isTreeBusy: () => ['setup', 'scan'].includes(side.tool?.id),
     /** Opens what was open when the page was loaded. */
     async goOn() {
-      if (trail.now.place !== 'effects') await trail.again();
+      if (trail.now.place !== 'effects' || trail.now.open) await trail.again();
     },
   };
 }

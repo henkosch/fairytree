@@ -1,7 +1,7 @@
 /* The tree: on a phone it is on top of everything else, and a panel scrolls below it. --pinned is how much
  * of the window that takes; with the cards it scrolls away (away.css). */
 body {
-  --pinned: calc(45svh + env(safe-area-inset-top));
+  --pinned: calc(45svh + var(--safe-top));
 }
 .stage {
   position: sticky;
@@ -10,8 +10,8 @@ body {
   background: #000;
   display: grid;
   grid-template: minmax(0, 1fr) auto auto/minmax(0, 1fr);
-  height: calc(45vh + env(safe-area-inset-top));
-  height: calc(45svh + env(safe-area-inset-top));
+  height: calc(45vh + var(--safe-top));
+  height: calc(45svh + var(--safe-top));
   box-shadow: 0 6px 18px #0008;
 }
 .tree {
@@ -40,8 +40,8 @@ body {
 }
 .title {
   position: absolute;
-  left: max(14px, env(safe-area-inset-left));
-  top: calc(10px + env(safe-area-inset-top));
+  left: max(14px, var(--safe-left));
+  top: calc(10px + var(--safe-top));
   right: 130px;
   pointer-events: none;
   text-shadow:
@@ -125,8 +125,8 @@ h1 {
 }
 .corner {
   position: absolute;
-  right: max(8px, env(safe-area-inset-right));
-  top: calc(6px + env(safe-area-inset-top));
+  right: max(8px, var(--safe-right));
+  top: calc(6px + var(--safe-top));
   z-index: 3;
   display: flex;
   gap: 4px;
@@ -162,7 +162,7 @@ h1 {
 .controls {
   grid-area: 1/1;
   place-self: end;
-  margin: 0 max(6px, env(safe-area-inset-right)) 8px 0;
+  margin: 0 max(6px, var(--safe-right)) 8px 0;
   z-index: 1;
   display: flex;
   gap: 6px;
@@ -171,12 +171,48 @@ h1 {
 .controls .round {
   background: #0006;
 }
+/* A button with its picture and its words: they are hidden only where there is no room for them. */
+.worded {
+  border: 0;
+  border-radius: 22px;
+  background: none;
+  min-height: 44px;
+  padding: 0 14px 0 11px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.controls .worded {
+  background: #0006;
+}
+/* What a phone has no room for on the picture. In a low window it covers the buttons that it belongs to. */
+.menu {
+  position: absolute;
+  right: max(6px, var(--safe-right));
+  bottom: max(var(--bar, 53px) + 8px, min(var(--bar, 53px) + 58px, 100% - 196px));
+  z-index: 3;
+  display: grid;
+  padding: 4px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: 0 6px 24px #000c;
+}
+.menu .worded {
+  border-radius: 10px;
+  padding: 0 18px 0 12px;
+  gap: 12px;
+  font-size: 15px;
+}
 .around {
   grid-area: 1/1;
   place-self: end start;
-  margin: 0 0 18px max(16px, env(safe-area-inset-left));
+  margin: 0 0 18px max(16px, var(--safe-left));
   z-index: 1;
-  max-width: calc(100% - 225px);
+  max-width: calc(100% - 180px);
   font-size: 13px;
   line-height: 1.3;
   color: #d7d2c6b0;
@@ -269,6 +305,7 @@ h1 {
   color: #fff;
 }
 .bar {
+  position: relative;
   grid-row: 3;
   display: flex;
   align-items: center;
@@ -311,6 +348,7 @@ h1 {
 }
 .switch {
   display: flex;
+  flex: none;
   background: var(--bg);
   border: 1px solid var(--line);
   border-radius: 22px;
@@ -341,6 +379,18 @@ h1 {
 }
 .switch:not([hidden]) ~ .wide {
   padding: 0 11px;
+}
+@media (max-width: 859px), (max-height: 500px) {
+  .bar .worded span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .bar .worded {
+    padding: 0 11px;
+  }
 }
 
 .controls [aria-expanded='true'] {

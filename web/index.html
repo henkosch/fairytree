@@ -17,6 +17,7 @@
 <link rel="icon" href="icon.png" sizes="96x96">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="touch-icon.png">
+<script src="app/framed.js"></script>
 <link rel="stylesheet" href="app/css/base.css">
 <link rel="stylesheet" href="app/css/stage.css">
 <link rel="stylesheet" href="app/css/sheet.css">
@@ -43,6 +44,7 @@
   <symbol id="i-grow" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
   <symbol id="i-shrink" viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></symbol>
   <symbol id="i-tune" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><path d="M5.5 12h.01M12 12h.01M18.5 12h.01" stroke-width="3"/></symbol>
   <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V4M8 7l4-4 4 4M5 12v7h14v-7"/></symbol>
   <symbol id="i-cards" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></symbol>
   <symbol id="i-brush" viewBox="0 0 24 24"><path d="M20 4c-5 1.5-9 5-11 9l2 2c4-2 7.5-6 9-11zM8.5 14.5c-2 0-3 1.5-3 3S5 20 3.5 20c4 1 7.5-.5 7.5-3"/></symbol>
@@ -58,6 +60,7 @@
   <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
   <symbol id="i-back" viewBox="0 0 24 24"><path d="M14 6l-6 6 6 6"/></symbol>
   <symbol id="i-power" viewBox="0 0 24 24"><path d="M12 4v8M7.5 6.8a7.5 7.5 0 1 0 9 0"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3.500v2M12 18.500v2M3.500 12h2M18.500 12h2M6 6l1.400 1.400M16.600 16.600L18 18M18 6l-1.400 1.400M7.400 16.600L6 18"/></symbol>
   <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9L3.5 9.7l5.9-.8z"/></symbol>
   <symbol id="i-grip" viewBox="0 0 24 24"><path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01" stroke-width="3"/></symbol>
   <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></symbol>
@@ -93,11 +96,14 @@
     <div class="languages" id="languages" role="group" data-t-label="ui.language"></div>
   </div>
   <div class="controls">
-    <button class="round" id="shape" type="button" aria-expanded="false" aria-controls="sheet" data-t-label="ui.shape"><svg aria-hidden="true"><use href="#i-fir"/></svg></button>
-    <button class="round" id="film" type="button" data-t-label="ui.film"><svg aria-hidden="true"><use href="#i-film"/></svg></button>
+    <button class="worded" id="shape" type="button" aria-expanded="false" aria-controls="sheet" data-t-label="ui.shape"><svg aria-hidden="true"><use href="#i-fir"/></svg><span data-t="ui.shape"></span></button>
+    <button class="worded" id="film" type="button" data-t-label="ui.film"><svg aria-hidden="true"><use href="#i-film"/></svg><span data-t="ui.film"></span></button>
+    <button class="worded" id="hide" type="button" data-t-label="ui.picture_hide"><svg aria-hidden="true"><use href="#i-eye-off"/></svg><span data-t="ui.picture_hide"></span></button>
     <button class="round" id="pause" type="button" data-t-label="ui.pause"><svg aria-hidden="true"><use href="#i-pause"/></svg></button>
     <button class="round" id="full" type="button" data-t-label="ui.full"><svg aria-hidden="true"><use href="#i-grow"/></svg></button>
+    <button class="round" id="more" type="button" aria-expanded="false" aria-controls="moreMenu" data-t-label="ui.more"><svg aria-hidden="true"><use href="#i-more"/></svg></button>
   </div>
+  <div class="menu" id="moreMenu" role="group" data-t-label="ui.more" hidden></div>
   <div class="notes">
     <p class="trouble" id="trouble" role="status"></p>
     <div class="shared" id="shared" hidden>
@@ -124,11 +130,14 @@
       <button id="together" type="button" data-t="ui.together"></button>
       <button id="only" type="button" data-t="ui.only_here"></button>
     </div>
+    <button class="power" id="barPower" type="button" role="switch" aria-checked="false" data-t-label="lights.switch"><svg aria-hidden="true"><use href="#i-power"/></svg></button>
+    <button class="dim bare" id="barDim" type="button" aria-expanded="false" aria-controls="barFlap"><svg aria-hidden="true"><use href="#i-sun"/></svg><span></span></button>
+    <button class="bare" id="whereInBar" type="button" aria-expanded="false" aria-controls="barFlap" hidden></button>
+    <button class="bare" id="nowInBar" type="button"><span></span><small></small></button>
     <button class="wide" id="tune" type="button" aria-expanded="false" aria-controls="sheet" data-t-label="ui.tune"><svg aria-hidden="true"><use href="#i-tune"/></svg><span data-t="ui.tune"></span></button>
-    <button class="bare" id="nowInBar" type="button"><span></span></button>
     <span class="space"></span>
-    <button class="round" id="hide" type="button" data-t-label="ui.picture_hide"><svg aria-hidden="true"><use href="#i-eye-off"/></svg></button>
-    <button class="round" id="share" type="button" data-t-label="ui.share"><svg aria-hidden="true"><use href="#i-share"/></svg></button>
+    <button class="worded" id="share" type="button" data-t-label="ui.share"><svg aria-hidden="true"><use href="#i-share"/></svg><span data-t="ui.share"></span></button>
+    <div class="flap" id="barFlap" role="group" data-t-label="lights.switch" hidden><div id="barSlider"></div></div>
   </div>
 </div>
 
@@ -145,23 +154,34 @@
     <div class="broken" id="broken" role="status" hidden><p id="brokenOne"></p><details id="brokenAll"><summary><span id="brokenFirst"></span><b id="brokenMore"></b></summary><p id="brokenList"></p></details></div>
     <div class="lights" id="lights" hidden></div>
     <h2 class="unseen" data-t="ui.effects"></h2>
-    <div class="filter" role="group" data-t-label="ui.mood">
+    <form class="search" id="search" role="search" hidden>
+      <svg aria-hidden="true"><use href="#i-find"/></svg>
+      <input id="searchText" type="search" enterkeyhint="search" autocomplete="off" data-t-label="ui.find_what">
+      <button class="round" id="searchClose" type="button" data-t-label="ui.find_close"><svg aria-hidden="true"><use href="#i-close"/></svg></button>
+      <p class="unseen" id="searchSays" role="status"></p>
+    </form>
+    <div class="filter" id="filter" role="group" data-t-label="ui.mood">
       <div class="moods" id="moods">
         <button type="button" data-mood="" data-t="ui.mood_all"></button>
         <button type="button" data-mood="calm" data-t="ui.mood_calm"></button>
         <button type="button" data-mood="party" data-t="ui.mood_party"></button>
         <button type="button" data-mood="night" data-t="ui.mood_night"></button>
       </div>
-      <button class="chip" id="favourites" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-star"/></svg><span data-t="ui.favourites"></span></button>
+      <button class="chip" id="find" type="button" data-t-label="ui.find"><svg aria-hidden="true"><use href="#i-find"/></svg><span data-t="ui.find"></span></button>
     </div>
-    <div class="groups" id="groups" role="group" data-t-label="groups.title" hidden></div>
-    <div class="turns" id="turns" hidden>
-      <button class="bare" id="rotate" type="button" role="switch" aria-checked="false"><i aria-hidden="true"></i><span data-t="ui.turns"></span></button>
-      <p class="note" id="turnsNote"></p>
+    <button class="favourites" id="favourites" type="button" aria-expanded="false" aria-controls="favouritesBox"><svg aria-hidden="true"><use href="#i-star"/></svg><span data-t="ui.favourites_groups"></span><small id="turnsSay"></small></button>
+    <div id="favouritesBox" hidden>
+      <div class="groups" id="groups" role="group" data-t-label="groups.title"></div>
+      <div class="turns">
+        <button class="bare" id="rotate" type="button" role="switch" aria-checked="false"><i aria-hidden="true"></i><span data-t="ui.turns"></span></button>
+        <button class="plain with-icon" id="editGroup" type="button"><svg aria-hidden="true"><use href="#i-pen"/></svg><span data-t="groups.edit"></span></button>
+        <p class="note" id="turnsNote"></p>
+      </div>
     </div>
     <div class="hint" id="hint" role="status" hidden><p data-t="ui.hint"></p><button class="round" id="hintClose" type="button" data-t-label="ui.close"><svg aria-hidden="true"><use href="#i-close"/></svg></button></div>
     <div class="cards" id="cards"></div>
     <p class="note" id="none" hidden></p>
+    <button class="plain" id="searchClear" type="button" data-t="ui.find_clear" hidden></button>
     <p class="project" id="project" hidden><a href="https://github.com/henkosch/magic-fairy-tree" data-t="ui.project"></a></p>
   </div>
 

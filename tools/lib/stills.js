@@ -129,7 +129,7 @@ export const STILLS = [
     name: 'guide-groups',
     address: './',
     size: PHONE,
-    act: [...playing('echoes_3d', ...addFavourites), openPlace('plan'), scrollTo('.part', -6)],
+    act: [...playing('echoes_3d', ...addFavourites), click('#favourites'), scrollTo('#moods button', 12)],
   },
   {
     name: 'guide-timetable',

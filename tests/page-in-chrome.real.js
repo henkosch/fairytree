@@ -85,6 +85,7 @@ const press = (selector, key) => `(async () => {
   button.focus();
   button.click();
 })()`;
+const LIT_PLACE = `document.querySelector('#places [aria-current]')?.value`;
 const HAS_FOCUS = selector => `!!document.activeElement?.matches('${selector}')`;
 
 test('who uses a keyboard does not lose the place: the focus goes on after something was pressed', HOW, async () => {
@@ -102,8 +103,23 @@ test('who uses a keyboard does not lose the place: the focus goes on after somet
       await page.wait(`!!document.querySelector('#toolBox form.entry') && ${HAS_FOCUS('#toolTitle')}`);
       await page.run(press('#toolBox button', 'timetable.cancel'));
       await page.wait(`!document.querySelector('#toolBox form.entry')`);
+
+      await page.run(press('#toolBox .to-groups', ''));
+      await page.wait(`!!document.querySelector('#toolBox .rows') && ${HAS_FOCUS('#toolTitle')}`);
+      assert.equal(await page.run(LIT_PLACE), 'effects', 'the groups are at home among the effects');
       await page.run(press('#toolBox button.item', ''));
       await page.wait(`!!document.querySelector('#toolBox .pickable') && ${HAS_FOCUS('#toolTitle')}`);
+      // Up through the list to the cards, and back to where one came from.
+      await page.run(click('#toolBack'));
+      await page.wait(`!!document.querySelector('#toolBox .rows .item')`);
+      await page.run('history.back()');
+      await page.wait(`${LIT_PLACE} === 'plan' && !!document.querySelector('#toolBox .to-groups')`);
+
+      await page.run(openPlace('effects'));
+      await page.wait(`document.querySelector('#favourites').checkVisibility()`);
+      await page.run(click('#favourites'));
+      await page.run(click('#groups .new'));
+      await page.wait(HAS_FOCUS('#toolBox form.name input'));
 
       await page.run(openPlace('settings'));
       await page.wait(`document.querySelectorAll('#toolBox .home li').length === 2`);
@@ -169,6 +185,10 @@ test('the picture scrolls away with the cards on a phone, and who puts it away d
       const phone = await open('?demo', PHONE);
       await phone.wait(PAGE_IS_READY);
       assert.ok((await phone.run(HEIGHT_OF_PICTURE)) > 200);
+      await phone.run(click('#full'));
+      await phone.run(`new Promise(done => setTimeout(done, 500))`);
+      assert.equal(await phone.run(`document.querySelector('#stage').offsetHeight === innerHeight`), true);
+      await phone.run(click('#full'));
       await phone.run(`document.scrollingElement.scrollTop = 900`);
       await phone.wait(`${HEIGHT_OF_PICTURE} === 0 && document.querySelector('#nowInBar').checkVisibility()`);
 
@@ -187,6 +207,96 @@ test('the picture scrolls away with the cards on a phone, and who puts it away d
       assert.ok((await wide.run(HEIGHT_OF_PICTURE)) > 400);
       await assertNoErrors(phone);
       await assertNoErrors(wide);
+    },
+    { home: url },
+  );
+});
+
+test('on a phone the lights can be switched and dimmed from the bar, wherever one is', HOW, async t => {
+  const { url } = await serveFiles(t);
+  const isSeen = selector => `document.querySelector('${selector}').checkVisibility()`;
+  const kept = `JSON.parse(localStorage.getItem('magic-fairy-tree-demo'))?.brightness`;
+  await withChrome(
+    async open => {
+      const phone = await open('?demo', PHONE);
+      await phone.wait(PAGE_IS_READY);
+      assert.equal(await phone.run(isSeen('#barPower')), false, 'the row above the cards is in sight');
+      await phone.run(`document.scrollingElement.scrollTop = 900`);
+      await phone.wait(isSeen('#barPower'));
+      assert.ok((await phone.run(`document.querySelector('#bar').offsetHeight`)) < 60, 'it takes no more room');
+      await phone.run(click('#barPower'));
+      await phone.wait(`document.querySelector('.lights .power').getAttribute('aria-checked') === 'false'`);
+
+      await phone.run(openPlace('settings'));
+      await phone.wait(`!!document.querySelector('#toolBox > *') && ${isSeen('#barDim')}`);
+      await phone.run(click('#barDim'));
+      await phone.run(`{
+        const slider = document.querySelector('#barFlap input');
+        slider.value = 40;
+        slider.dispatchEvent(new Event('input', { bubbles: true }));
+      }`);
+      await phone.wait(`${kept} === 40 && document.querySelector('#barDim').textContent.includes('40')`);
+      await phone.run(openPlace('effects'));
+      await phone.wait(`document.querySelector('.lights input')?.value === '40'`);
+      await assertNoErrors(phone);
+    },
+    { home: url },
+  );
+});
+
+/** Types into the search, and says how many cards are left. */
+const look = text => `{
+  const field = document.querySelector('#searchText');
+  field.value = '${text}';
+  field.dispatchEvent(new Event('input'));
+}
+document.querySelectorAll('.card:not([hidden])').length`;
+
+test('the search leaves the cards that have the words, and gives the others back', HOW, async t => {
+  const { url } = await serveFiles(t);
+  await withChrome(
+    async open => {
+      const phone = await open('?demo', PHONE);
+      await phone.wait(PAGE_IS_READY);
+      const all = await phone.run(`document.querySelectorAll('.card:not([hidden])').length`);
+      await phone.run(click('#moods [data-mood=night]'));
+      await phone.run(click('#find'));
+      await phone.wait(HAS_FOCUS('#searchText'));
+      const found = await phone.run(look('candle'));
+      assert.ok(found > 2 && found < all / 2, `${found} of ${all}`);
+      assert.match(await phone.run(`document.querySelector('.card:not([hidden]) b').textContent`), /Candle/);
+      assert.equal(await phone.run(look('zebra')), 0);
+      // The keyboard of a phone would cover the lower half: the field stays at the top.
+      assert.ok((await phone.run(`document.querySelector('#search').getBoundingClientRect().top`)) < 100);
+      await phone.run(click('#searchClear'));
+      assert.equal(await phone.run(`document.querySelectorAll('.card:not([hidden])').length`), all);
+      await phone.run(click('#searchClose'));
+      assert.equal(await phone.run(`document.querySelector('#moods [aria-pressed=true]').dataset.mood`), 'night');
+      await assertNoErrors(phone);
+    },
+    { home: url },
+  );
+});
+
+/** What the page keeps clear at the top, in a frame that is laid into this one. */
+const IN_A_FRAME = `new Promise(done => {
+  const frame = document.createElement('iframe');
+  frame.src = location.href;
+  frame.onload = () => {
+    const root = frame.contentDocument.documentElement;
+    done([root.className, frame.contentWindow.getComputedStyle(root).getPropertyValue('--safe-top')]);
+  };
+  document.body.append(frame);
+})`;
+
+test('in a frame, as in Home Assistant, the page keeps no room for the edges of a phone', HOW, async t => {
+  const { url } = await serveFiles(t);
+  await withChrome(
+    async open => {
+      const page = await open('?demo', PHONE);
+      await page.wait(PAGE_IS_READY);
+      assert.equal(await page.run(`document.documentElement.className`), '', 'by itself it is in no frame');
+      assert.deepEqual(await page.run(IN_A_FRAME), ['framed', '0px']);
     },
     { home: url },
   );

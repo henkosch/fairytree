@@ -9,14 +9,14 @@
   z-index: 5;
   border: 0;
 }
-.full .bar {
+.full :is(.bar, #hide) {
   display: none;
 }
 .full .controls {
-  margin-bottom: calc(10px + env(safe-area-inset-bottom));
+  margin-bottom: calc(10px + var(--safe-bottom));
 }
 .full .notes {
-  margin-bottom: calc(66px + env(safe-area-inset-bottom));
+  margin-bottom: calc(66px + var(--safe-bottom));
 }
 .full :is(.side, .places) {
   visibility: hidden;

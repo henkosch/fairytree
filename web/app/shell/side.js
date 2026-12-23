@@ -5,11 +5,11 @@ import { byId } from '../ui/dom.js';
 import { need, t } from '../ui/i18n.js';
 import { scroller } from '../ui/layout.js';
 import * as panels from '../panels/index.js';
-import { INSIDE } from './trail.js';
+import { isInside, toolOf } from './trail.js';
 
 const CARDS = 'effects'; // the place that is no panel, but in index.html
 /** What is open: a tool, or else the place itself. */
-const pageOf = ({ place, open }) => (open && open !== INSIDE ? open : place);
+const pageOf = ({ place, open }) => toolOf(open) ?? place;
 /** Loads a panel; there is nothing to load for the cards. */
 const load = id => (id === CARDS ? null : panels.load(id, need));
 
@@ -32,8 +32,9 @@ export function openSide({ realTree, cards, openPanel, leaving, arriving }) {
     was?.close?.();
     byId('toolBox').replaceChildren();
   }
+  /** `root` is the page of its place; null for the cards. */
   function openTool(id, module, root, how) {
-    headed = { title: t(module.title), above: root === module ? '' : t(root.title) };
+    headed = { title: t(module.title), above: root === module ? '' : t(root?.title ?? 'ui.effects') };
     heading();
     byId('toolTree').hidden = !module.oneTree || module.saysWhich || !realTree.state?.trees;
     const box = document.createElement('div');
@@ -76,7 +77,7 @@ export function openSide({ realTree, cards, openPanel, leaving, arriving }) {
       byId('tool').hidden = id === CARDS;
       arriving(module);
       if (module) {
-        const inside = now.open === INSIDE;
+        const inside = isInside(now.open);
         openTool(id, module, root, { again: again || inside, inside, wish });
         if (!now.sheet) focusTitle();
       } else if (was !== id) focusPlaces();

@@ -141,7 +141,7 @@
     right: 0;
     bottom: 0;
     z-index: 1;
-    max-height: calc(55svh - env(safe-area-inset-top) - 10px);
+    max-height: calc(55svh - var(--safe-top) - 10px);
     border: 1px solid var(--line);
     border-bottom: 0;
     border-radius: 20px 20px 0 0;
@@ -149,7 +149,7 @@
     animation: rise 0.22s ease-out;
   }
   .sheet > .tool {
-    padding-bottom: calc(16px + env(safe-area-inset-bottom));
+    padding-bottom: calc(16px + var(--safe-bottom));
   }
   .sheet header {
     position: relative;
@@ -171,7 +171,7 @@
   .sheetback {
     display: block;
     position: fixed;
-    inset: calc(45svh + env(safe-area-inset-top)) 0 0;
+    inset: calc(45svh + var(--safe-top)) 0 0;
     background: #000a;
     touch-action: none;
   }

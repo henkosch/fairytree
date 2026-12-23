@@ -14,6 +14,12 @@ What is new for those who use it. The newest version is on top.
 - Home Assistant: every tree appears there by itself as a light with its effects, with its groups and its timetable, by way of an MQTT broker. Other programs can use the same topics. It is off until you switch it on under **Settings → Home Assistant**. [How to set it up](docs/home-assistant.md).
 - Twinkly lights. If they were measured in 3D in the Twinkly app, the positions of their LEDs can be taken over. Tested against pretended lights only: if you have real ones, please tell us how it went.
 - Other light programs that send DDP can play on the tree, LedFx to music for example, or xLights. It is off until you switch it on in the settings. Not tried with the real programs yet: see [Other light programs](docs/programs.md).
+- On an iPhone, in the app of Home Assistant, the page leaves no empty strips at the top and at the bottom any more.
+- The buttons on the picture say in words what they do. On a phone only pause and full screen stay there, the others are in a menu behind “…”. A hidden picture comes back with a button that says so. In full screen a phone shows the tree again.
+- The switch below the picture says it plainly: *On the real tree* or *Only on the screen*.
+- On a phone the lights can be switched and dimmed wherever you are on the page, from the bar at the top or below the picture.
+- Favourites, groups and taking turns are together above the effects, in a line that says so. A group is changed, and a new one made, right there; the timetable has a way to them.
+- A search among the effects, by name and story, also without accents and with a slip.
 
 ## 1.0.0 (22 December 2026)
 

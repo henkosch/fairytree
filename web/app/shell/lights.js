@@ -5,10 +5,15 @@ import { el, button, slider } from '../ui/dom.js';
 import { refill } from '../ui/refill.js';
 import { titleOf, groupName } from '../ui/names.js';
 
-/** `act.lights(changes)` and `act.follow()` say what a tap does. */
+const HELD_MS = 1500; // so long after somebody has moved a slider, what the server says is older
+
+/** `act.lights(changes)` and `act.follow()` say what a tap does; `act.settled()` is called when nobody holds a
+ * slider any more, for what was not drawn meanwhile. */
 export function createLights(box, { act, t }) {
   let state = null;
   let dragged = -1e9;
+  let settling = 0;
+  let power = null; // the switch, as it was drawn last
   let drawn = '';
   const percent = v => t('lights.percent', { n: v });
 
@@ -49,10 +54,12 @@ export function createLights(box, { act, t }) {
     const back = timetable.by_hand ? button(t('lights.back'), act.follow) : null;
     return [el('div', { className: 'plan' }, el('p', {}, sentence(timetable, groups)), back)];
   }
+  const isLit = () => state.show.id !== null || !!state.live;
+  const press = () => act.lights({ on: !isLit() });
   const draw = () => refill(box, () => [powerButton(), brightness(), ...plan(state)]);
   function powerButton() {
-    const on = state.show.id !== null || !!state.live;
-    const power = el('button', { type: 'button', className: 'power', onclick: () => act.lights({ on: !on }) });
+    const on = isLit();
+    power = el('button', { type: 'button', className: 'power', onclick: press });
     power.innerHTML = '<svg aria-hidden="true"><use href="#i-power"/></svg>';
     power.append(el('span', {}, t(on ? 'lights.on' : 'lights.off')));
     power.setAttribute('role', 'switch');
@@ -63,12 +70,22 @@ export function createLights(box, { act, t }) {
   function brightness() {
     return slider(t('lights.brightness'), { min: 5, max: 100, step: 5 }, state.brightness, percent, wanted => {
       dragged = performance.now();
+      clearTimeout(settling);
+      settling = setTimeout(act.settled, HELD_MS + 10);
       act.lights({ brightness: wanted });
     });
   }
   return {
     /** Somebody has just moved the slider: what the server says is older. */
-    held: () => performance.now() - dragged < 1500,
+    held: () => performance.now() - dragged < HELD_MS,
+    // For the bar of a phone (bar.js): the switch that is above the cards now, what it says and does, and another
+    // slider like the one beside it.
+    get power() {
+      return power;
+    },
+    isLit,
+    press,
+    slider: brightness,
     /** The connection's news. */
     show(now) {
       state = now;

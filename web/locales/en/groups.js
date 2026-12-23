@@ -12,6 +12,8 @@ export default {
   empty: 'Empty',
   taking_turns: 'Taking turns now',
   new: 'New group',
+  edit: 'Edit',
+  for_timetable: 'The timetable can play a whole group. Put them together here; they are among the effects, too.',
   name: 'Name of the group',
   save: 'Save',
   cancel: 'Cancel',
