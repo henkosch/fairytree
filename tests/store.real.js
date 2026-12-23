@@ -27,3 +27,25 @@ test('killed while saving, every time: the settings are whole', async t => {
     assert.equal(openStore(folder).read('strings')[0].big.length, size);
   }
 });
+
+test('a layout that another program holds for three seconds: saved, read, and in its place later', {
+  skip: process.platform !== 'win32' && 'only Windows refuses to replace a file that is being read',
+}, async t => {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'tree-store-'));
+  t.after(() => fs.rmSync(folder, { recursive: true, force: true }));
+  const layout = strings => ({ strings: Array.from({ length: strings }, (_, i) => ({ points: [[i, 0, 0]] })) });
+  const store = openStore(folder);
+  store.writeAll([store.change('strings', [{ id: 'a' }]), store.change('layout', layout(1))]);
+  const file = path.join(folder, 'layout.json');
+  const reading = `$file = [IO.File]::Open('${file}', 'Open', 'Read', 'ReadWrite'); 'held'; Start-Sleep 3; $file.Close()`;
+  const reader = spawn('powershell.exe', ['-NoProfile', '-Command', reading]);
+  await new Promise(resolve => reader.stdout.once('data', resolve));
+  const ended = new Promise(resolve => reader.once('exit', resolve));
+  store.writeAll([store.change('strings', [{ id: 'a' }, { id: 'b' }]), store.change('layout', layout(2))]);
+  assert.ok(fs.existsSync(file + '.next'), 'it was really held');
+  assert.deepEqual(store.read('layout'), layout(2));
+  assert.deepEqual(openStore(folder).read('layout'), layout(2), 'after a restart, too');
+  await ended;
+  assert.deepEqual(store.read('layout'), layout(2));
+  assert.deepEqual(fs.readdirSync(folder).sort(), ['layout.json', 'layout.json.bak', 'strings.json', 'strings.json.bak']);
+});

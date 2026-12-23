@@ -2,10 +2,16 @@
  * then takes its place, so a power cut leaves the old or the new one, never half.
  *
  * Several files that belong together (openTogether): all of them are written
- * beside the old ones first. Then a small file, together.json, says which ones
- * they are: with it everything is decided, and only names have to be changed,
- * which needs no room on the disk. If the program ends before that is done, the
- * next one does the rest. So after a restart all of them hold, or none.
+ * beside the old ones first. Then a small file, together.json, says which of them
+ * takes the place of which. With it everything is decided: only names have to be
+ * changed now, which needs no room on the disk. So after a restart all of them
+ * hold, or none, for the next start does what is left.
+ *
+ * Another program may be reading a file for a while (a virus scanner, a backup),
+ * and then Windows does not let anything take its place. The new one waits beside
+ * it, and whoever reads the file here gets what is decided. The same may happen to
+ * together.json itself. An old one does no harm: what it names has taken its place
+ * long ago, and what is being written gets names that are not in it.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -17,14 +23,14 @@ const TRIES = 50, BETWEEN_MS = 10;
 export function pause(ms) {
   Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 }
-/** Windows refuses to replace a file that somebody (a virus scanner, a backup) is reading: wait for them a little. */
-function rename(from, to) {
+/** For what may fail because somebody else has the file: tries it once, or waits for them a little. */
+const once = act => act();
+function patiently(act) {
   for (let tries = 1; ; tries++) {
     try {
-      fs.renameSync(from, to);
-      return;
+      return act();
     } catch (e) {
-      if (tries > TRIES) throw e;
+      if (e.code === 'ENOENT' || tries > TRIES) throw e;
       pause(BETWEEN_MS);
     }
   }
@@ -46,68 +52,135 @@ function create(file, value) {
   }
   fs.closeSync(out);
 }
-/** Puts a value in the place of a file. */
+/** Deletes a file nobody needs. If that is not possible now, it does no harm. */
+function tidyAway(file) {
+  try {
+    fs.rmSync(file, { force: true });
+  } catch (e) { /* the next one that is written takes its place */ }
+}
+/** Puts a value in the place of a file, or is an error and changes nothing. */
 export function replace(file, value) {
-  create(file + '.tmp', value);
-  rename(file + '.tmp', file);
+  const beside = file + '.tmp';
+  create(beside, value);
+  try {
+    patiently(() => fs.renameSync(beside, file));
+  } catch (e) {
+    tidyAway(beside);
+    throw e;
+  }
 }
 
-/** For files in this folder and in those below it. */
+/** For files in this folder and in those below it. What takes a place is a move, { from, to }: two names,
+ * as together.json has them. */
 export function openTogether(folder) {
-  const list = path.join(folder, 'together.json'), beside = file => file + '.next';
-  /** Files that are decided, but have not taken their place yet. */
-  const waiting = new Set();
+  const list = path.join(folder, 'together.json');
   const nameOf = file => path.relative(folder, file).replaceAll('\\', '/');
+  const fileOf = name => path.join(folder, name);
+  let listed = [];                       // the moves in together.json as it is on the disk
+  let waiting = [];                      // those of them that are still to be made
+  let isUnread = fs.existsSync(list);
 
-  /** Has them all take their places. One that somebody is reading for longer stays for the next time. */
-  function finish() {
-    for (const file of waiting) {
-      try {
-        // Another program on the same folder may have been faster.
-        if (fs.existsSync(beside(file))) rename(beside(file), file);
-        waiting.delete(file);
-      } catch (e) {
-        log(`${nameOf(file)} cannot take its place yet:`, e.message);
-      }
+  /** What was decided before the program started. Throws if somebody else keeps us from reading it. */
+  function readList(how = patiently) {
+    if (!isUnread) return;
+    let text;
+    try {
+      text = how(() => fs.readFileSync(list, 'utf8'));
+    } catch (e) {
+      if (e.code !== 'ENOENT') throw e;
+      text = '[]';                       // another program on the same folder has done it all
     }
-    if (!waiting.size) fs.rmSync(list, { force: true });
+    isUnread = false;
+    try {
+      listed = JSON.parse(text).map(({ from, to }) => ({ from: String(from), to: String(to) }));
+    } catch (e) {
+      // It was written whole, so nobody can tell any more what it was.
+      log('together.json is damaged:', e.message);
+    }
+    waiting = listed;
+  }
+  /** Returns whether a file has taken its place. */
+  function make({ from, to }, how) {
+    try {
+      how(() => fs.renameSync(fileOf(from), fileOf(to)));
+      return true;
+    } catch (e) {
+      // Another program on the same folder may have been faster.
+      return !fs.existsSync(fileOf(from));
+    }
+  }
+  /** Makes the moves that still wait, as far as that is possible now. */
+  function finish(how = patiently) {
+    waiting = waiting.filter(move => !make(move, how));
+    if (waiting.length || !listed.length) return;
+    try {
+      fs.rmSync(list, { force: true });
+      listed = [];
+    } catch (e) {
+      log('together.json stays for now:', e.message);
+    }
+  }
+  /** A name for a new file beside this one, that the list on the disk does not have: whatever is not decided
+   * yet must not take its place if the program starts with that list. */
+  function besideOf(name) {
+    const isListed = listed.some(({ from }) => from === name + '.next');
+    return name + (isListed ? '.next2' : '.next');
+  }
+  /** The move that still waits for the place of this file, if there is one. */
+  const moveTo = file => waiting.find(({ to }) => to === nameOf(file));
+  /** Those that waited longer than anybody could wait for them. */
+  function sayWhatWaits() {
+    for (const { to } of waiting) log(`${to} is held by another program: the new one waits beside it`);
   }
 
-  if (fs.existsSync(list)) {
-    // It was written whole, so if it cannot be read nobody can tell anything any more.
-    try {
-      for (const name of JSON.parse(fs.readFileSync(list, 'utf8'))) waiting.add(path.join(folder, name));
-    } catch (e) {
-      log('together.json cannot be read:', e.message);
-    }
+  try {
+    readList();
     finish();
+    sayWhatWaits();
+  } catch (e) {
+    log('together.json cannot be read yet:', e.message);
   }
   return {
     /** Writes [{ file, value }]. If that is an error nothing has changed. */
     write(files) {
+      readList();
+      finish();
+      const moves = files.map(({ file }) => ({ from: besideOf(nameOf(file)), to: nameOf(file) }));
+      const isNew = ({ to }) => moves.some(move => move.to === to);
+      const older = waiting.filter(isNew);
+      const next = [...waiting.filter(move => !isNew(move)), ...moves];
       const created = [];
       try {
-        for (const { file, value } of files) {
-          create(beside(file), value);
-          created.push(file);
-        }
-        replace(list, files.map(({ file }) => nameOf(file)));
+        files.forEach(({ value }, i) => {
+          create(fileOf(moves[i].from), value);
+          created.push(moves[i].from);
+        });
+        replace(list, next);
       } catch (e) {
-        for (const file of created) fs.rmSync(beside(file), { force: true });
+        for (const from of created) tidyAway(fileOf(from));
         throw e;
       }
-      for (const file of created) waiting.add(file);
+      listed = next;
+      waiting = next;
+      for (const { from } of older) tidyAway(fileOf(from));
       finish();
+      sayWhatWaits();
     },
-    /** Before a file is read or written: what is decided about it counts. */
+    /** Where to read a file now: beside its place, as long as it waits there. */
+    whereIs(file) {
+      // Asked for all the time, so nobody waits here.
+      try {
+        readList(once);
+      } catch (e) { /* the next time */ }
+      if (moveTo(file)) finish(once);
+      const move = moveTo(file);
+      return move ? fileOf(move.from) : file;
+    },
+    /** Before a file is written by itself: what was decided about it must not take its place later. */
     settle(file) {
-      if (waiting.has(file)) finish();
-    },
-    /** Something newer was written: what still waits must not take its place later. */
-    forget(file) {
-      if (!waiting.delete(file)) return;
-      fs.rmSync(beside(file), { force: true });
-      if (!waiting.size) fs.rmSync(list, { force: true });
+      readList();
+      if (moveTo(file)) finish();
+      if (moveTo(file)) throw new Error('another program holds it');
     },
   };
 }

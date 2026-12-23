@@ -70,8 +70,7 @@ export function openStore(folder, together = openTogether(folder)) {
   const fileOf = name => path.join(folder, name + '.json');
 
   function read(name) {
-    const file = fileOf(name);
-    together.settle(file);
+    const file = together.whereIs(fileOf(name));
     let found = load(name, file);
     // Half a file is not a damaged one yet.
     if (found === null) {
@@ -79,7 +78,7 @@ export function openStore(folder, together = openTogether(folder)) {
       found = load(name, file);
     }
     if (found) return found.value;
-    return repair(name, file, found === null) ?? structuredClone(EMPTY[name]);
+    return repair(name, fileOf(name), found === null) ?? structuredClone(EMPTY[name]);
   }
   /** What the copy says, if the file is damaged; or if it is gone, for the settings. Undefined if there is nothing. */
   function repair(name, file, isDamaged) {
@@ -104,15 +103,14 @@ export function openStore(folder, together = openTogether(folder)) {
   function keepCopy(name) {
     const file = fileOf(name);
     fs.mkdirSync(folder, { recursive: true });
-    together.settle(file);
-    const present = load(name, file);
+    const present = load(name, together.whereIs(file));
     if (present) replace(file + '.bak', present.value);
   }
   function write(name, value) {
     if (name === 'settings') return writeSettings(value);
+    together.settle(fileOf(name));
     keepCopy(name);
-    replace(fileOf(name), value);
-    return together.forget(fileOf(name));
+    return replace(fileOf(name), value);
   }
   /** Here the copy is never older than the file. */
   function writeSettings(value) {
@@ -133,7 +131,7 @@ export function openStore(folder, together = openTogether(folder)) {
       for (const change of changes) change.keepCopy();
       together.write(changes);
     },
-    has: name => fs.existsSync(fileOf(name)),
+    has: name => fs.existsSync(together.whereIs(fileOf(name))),
     /** Where something inside is, whether it exists or not. */
     pathOf: name => path.join(folder, name),
     /** A folder inside, for videos and other large things; made when first asked for. */
