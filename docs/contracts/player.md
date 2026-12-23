@@ -41,7 +41,7 @@ The fence around a strange effect, one process for each string that plays it and
 5. Limits: 256 MB of memory; 5 s for an answer (20 s for the first, and in a trial), counted only while this computer works.
 6. Out of it come lines of JSON of a limited length. `web/shared/answers.js` takes only colours in exactly the number that was asked for, plain settings and short texts.
 
-`tests/fence.test.js` tries to get out. If you find another way, add it there first.
+The tests of the fence (`tests/fence.*`) try to get out. If you find another way, add it there first.
 
 - When the process hangs or ends, the last picture stays, the player starts it again after 2 s (then 4, 8 ...) and tells the supervisor (`stuck`). The second time within five minutes the effect is taken off, and something else plays. The player itself never stops for it.
 

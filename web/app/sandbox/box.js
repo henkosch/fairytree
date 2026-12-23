@@ -18,6 +18,7 @@ const LATE_COUNTS = 0.25;
 /** A worker with nothing to do answers within this time, unless the device is busy with other things.
  * Then the code gets the same time once more, not longer: it may be eating memory. */
 const BREATH_MS = 250;
+const LOADING_MS = 15000;
 let library = null;
 
 /** An error with what is wrong as its `problem` (web/shared/answers.js). */
@@ -112,13 +113,17 @@ export function openBox(code, layout, { leds, beside = [], patience = PATIENCE }
     return mine;
   }
 
-  const loaded = new Promise(resolve => {
+  const loaded = new Promise((resolve, reject) => {
+    // It has happened after code that ate all the memory: the browser never opened the next frame.
+    const late = setTimeout(() => reject(failure({ library: true, message: 'the frame does not open' })), LOADING_MS);
     frame.onload = () => {
+      clearTimeout(late);
       frame.onload = null;
       frame.contentWindow.postMessage('', '*', [theirs]);
       resolve();
     };
   });
+  loaded.catch(() => {});                // start() hears of it
   document.body.append(frame);
 
   async function start() {

@@ -4,8 +4,8 @@
  * Only texts go in, and only a text is taken from there. Nothing else of this
  * side may ever be within reach of the code, for any function of Node leads to
  * Node. And nothing that comes from there is looked at here, not even a
- * mistake: reading one of its fields may run the code. tests/fence.test.js
- * tries the ways out.
+ * mistake: reading one of its fields may run the code. The tests of the fence
+ * try the ways out.
  */
 import { Buffer } from 'node:buffer';
 import fs from 'node:fs';
