@@ -13,6 +13,7 @@ const FOR_PROGRAMMERS = [
   'CLAUDE.md',
   'docs/architecture.md',
   'docs/drivers.md',
+  'docs/releasing.md',
   'tools/README.md',
 ];
 const CONTRACTS = 'docs/contracts';
