@@ -62,6 +62,10 @@
 .setup-form details {
   margin-top: 4px;
 }
+/* One kind of lights among the steps for all of them. */
+.setup-kind {
+  margin-left: 22px;
+}
 .setup-list details .setup-field,
 .setup-form details .setup-field {
   margin: 4px 0 14px;
