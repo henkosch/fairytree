@@ -400,3 +400,28 @@ test('in a frame, as in Home Assistant, the page keeps no room for the edges of 
     { home: url },
   );
 });
+
+test('a new group, made with the + above the cards, is the one the cards show afterwards', HOW, async t => {
+  const { url } = await serveFiles(t);
+  await withChrome(
+    async open => {
+      const phone = await open('?demo', PHONE);
+      await phone.wait(PAGE_IS_READY);
+      await phone.run(click('#favourites'));
+      await phone.run(click('#groups .new'));
+      await phone.wait(HAS_FOCUS('#toolBox form.name input'));
+      await phone.run(`{
+        const field = document.querySelector('#toolBox form.name input');
+        field.value = 'Porch lights';
+        field.form.requestSubmit();
+      }`);
+      await phone.wait(`!!document.querySelector('#toolBox .pickable')`);
+      await phone.run(click('#toolBack'));
+      await phone.run(click('#toolBack'));
+      await phone.wait(`document.querySelector('#groups [aria-pressed=true]')?.textContent === 'Porch lights'`);
+      assert.equal(await phone.run(`document.querySelector('#none').textContent.length > 0`), true, 'empty, ready to be filled');
+      await assertNoErrors(phone);
+    },
+    { home: url },
+  );
+});
