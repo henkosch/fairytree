@@ -74,8 +74,10 @@ export function openTree(id, { store, strings, lightsFile, book, effects, label,
   });
 
   // From here to the lights: whoever changed the show or the brightness, the supervisor tells all players at once.
-  show.onChange(() => supervisor?.setShow(show.forPlayers()));
-  lights.onChange(() => supervisor?.setLight(lights.forPlayers()));
+  const tellShow = () => supervisor?.setShow(show.forPlayers());
+  const tellLight = () => supervisor?.setLight(lights.forPlayers());
+  show.onChange(tellShow);
+  lights.onChange(tellLight);
 
   /** Puts strings on this tree, with this layout, and takes them off the others: all of it, or an error and
    * nothing has changed. Resolves when they play here. */
@@ -193,6 +195,9 @@ export function openTree(id, { store, strings, lightsFile, book, effects, label,
         mistake: ownEffects.mistake,
         stuck: ownEffects.stuck,
       });
+      // What was chosen while the drivers were being found: until now nobody was there to hear it.
+      tellShow();
+      tellLight();
       if (isClosed) await supervisor.close();
     },
     async close() {
