@@ -116,7 +116,7 @@ export function openScan(store, { show, find, ledsNow, setLayout, jobs }) {
 
   // -------------------------------------------------------------- the layout
   function use(layout) {
-    store.writeAll([store.change('layout_before', inUse()), store.change('layout', layout)]);
+    store.writeAll([store.asChange('layout_before', inUse()), store.asChange('layout', layout)]);
     setLayout();
   }
   /** The pattern counts through the LEDs of the layout, so there must be one for the strings there are. */

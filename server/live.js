@@ -29,7 +29,7 @@ const SOON_S = 0.1;              // from the end until they begin to fade
 const CALM_S = 0.8;
 
 /**
- * show, lights     of this tree (show.js, lights.js)
+ * show, lights     of this tree (show.js, brightness.js)
  * layout()         as for the players
  * supervisor()     plays on the lights (keeper.js), null while nothing is played
  * isMeasuring(id)  whether a show is a pattern for measuring

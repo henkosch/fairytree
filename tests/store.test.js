@@ -126,10 +126,10 @@ function moving(folder) {
   const before = [[{ id: 'a' }, { id: 'b' }], layout(2), [{ id: 'c' }], layout(1)];
   const moved = [[{ id: 'a' }], layout(1), [{ id: 'c' }, { id: 'b' }], layout(2)];
   const changes = ([ours, our, theirs, their]) => [
-    store.change('strings', ours),
-    store.change('layout', our),
-    second.change('strings', theirs),
-    second.change('layout', their),
+    store.asChange('strings', ours),
+    store.asChange('layout', our),
+    second.asChange('strings', theirs),
+    second.asChange('layout', their),
   ];
   store.writeAll(changes(before));
   return { store, second, read, before, moved, move: () => store.writeAll(changes(moved)) };
@@ -240,7 +240,7 @@ function twice(folder) {
   const [ours, our, theirs, their] = home.moved;
   const later = [[{ id: 'a', name: 'x' }], { ...our, trunk: [1, 1] }, theirs, their];
   const { store } = home;
-  const again = () => store.writeAll([store.change('strings', later[0]), store.change('layout', later[1])]);
+  const again = () => store.writeAll([store.asChange('strings', later[0]), store.asChange('layout', later[1])]);
   assert.notDeepEqual(ours, later[0]);
   return { ...home, later, again };
 }
@@ -279,7 +279,7 @@ test('a second save of a file that still waits: the newest counts, or on a full 
         if (++writes > room) throw new Error('no space left');
         return writeFileSync(file, ...rest);
       });
-      const save = () => second.writeAll([second.change('strings', []), second.change('layout', other)]);
+      const save = () => second.writeAll([second.asChange('strings', []), second.asChange('layout', other)]);
       if (room < WRITES) assert.throws(save, /no space/);
       else save();
       disk.mock.restore();

@@ -11,6 +11,9 @@
  * One flash of lightning over the whole tree is no three in a second, but it is
  * what people sensitive to light worry about. So a sudden rise of the whole tree
  * counts as well.
+ *
+ * Here is the rule only: pictures go in, the answer comes out. The page asks it
+ * directly, the server through server/flashing.js, which keeps the answers.
  */
 import { drawer, strings } from '../effects/draw.js';
 

@@ -21,7 +21,7 @@ import { openOwnEffects } from './own-effects.js';
 export function openOwnShows({ store, version, trees, layouts, marks }) {
   const kept = { profiles: store.read('profiles'), recipes: store.read('recipes') };
   const allMarks = () => [...new Set([...marks.values()].flat())];
-  const written = openOwnEffects({
+  const ownEffects = openOwnEffects({
     store, version, layouts,
     changed(id) {
       tellCatalogue();
@@ -29,12 +29,12 @@ export function openOwnShows({ store, version, trees, layouts, marks }) {
     },
   });
   // The book asks the catalogue, so that has to know them first.
-  setOwn({ ...kept, effects: written.shows(), marks: allMarks() });
+  setOwn({ ...kept, effects: ownEffects.shows(), marks: allMarks() });
   const book = openBook({ groups: store.read('favourites'), ...kept }, { find, shows, save });
   const checks = openOwnChecks({ book, checkEverywhere, isMeasuring });
 
   function tellCatalogue() {
-    setOwn({ profiles: book.profiles(), recipes: book.recipes(), effects: written.shows(), marks: allMarks() });
+    setOwn({ profiles: book.profiles(), recipes: book.recipes(), effects: ownEffects.shows(), marks: allMarks() });
   }
   function save(what) {
     if (what === 'groups') return store.write('favourites', book.kept());
@@ -53,7 +53,7 @@ export function openOwnShows({ store, version, trees, layouts, marks }) {
   }
 
   const clips = () => store.folder('clips');
-  const ids = () => [...book.profiles(), ...book.recipes(), ...written.shows()].map(own => own.id);
+  const ids = () => [...book.profiles(), ...book.recipes(), ...ownEffects.shows()].map(own => own.id);
   /** What each tree plays just now, before something about it changes. */
   const playingNow = () => trees().map(tree => ({ tree, playing: tree.playing(), ...tree.shown() }));
   /** Whether a show is the picture that plays. */
@@ -63,7 +63,9 @@ export function openOwnShows({ store, version, trees, layouts, marks }) {
   }
 
   return {
-    book, written, tellCatalogue,
+    book, tellCatalogue,
+    /** The effects somebody wrote as files (own-effects.js). */
+    effects: ownEffects,
     /** Whether a show flashes on any tree, see openOwnChecks. */
     wouldFlash: checks.wouldFlash,
     checkAll: checks.checkAll,
@@ -76,7 +78,7 @@ export function openOwnShows({ store, version, trees, layouts, marks }) {
       groups: book.groups(),
       profiles: book.profiles(),
       recipes: book.recipes(),
-      ...written.state(playing),
+      ...ownEffects.state(playing),
       marks: allMarks(),
     }),
     /** Which of them have a video: { id: when it was made }. */
@@ -134,7 +136,7 @@ export function openOwnShows({ store, version, trees, layouts, marks }) {
       return true;
     },
     close() {
-      written.close();
+      ownEffects.close();
       checks.close();
     },
   };

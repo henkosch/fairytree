@@ -8,6 +8,10 @@
  * goes on the tree: that is openOwnChecks, one for the home. What flashes on any
  * of its trees counts as flashing.
  *
+ * Who asks whom: here it is decided what has to be checked, and the answers go to
+ * the catalogue, by which playable.js goes. One check on one tree is made by
+ * flash-check.js, and web/shared/flashing.js is the rule: it looks at pictures.
+ *
  * check(id, params, { seconds, rest_ms }) resolves to whether an effect flashes
  * with these settings. The longer it rests between two bits of work, the less
  * anything else notices.

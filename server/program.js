@@ -37,7 +37,7 @@ const THEIR_GROUP = 'turns';         // somebody chose a group: its shows take t
 
 /**
  * store               timetable.json is kept there
- * show, book, lights  what the tree shows (show.js), the groups (web/shared/book.js), its brightness (lights.js)
+ * show, book, lights  what the tree shows (show.js), the groups (web/shared/book.js), its brightness (brightness.js)
  * find, isMeasuring   the catalogue's
  * wall, clock         the two clocks, so tests can bring their own
  */

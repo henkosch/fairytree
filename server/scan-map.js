@@ -73,7 +73,7 @@ export function openMap(store) {
       for (const name of ['layout_before', 'layout']) {
         const layout = store.has(name) ? store.read(name) : null;
         const isSaid = name === 'layout' || typeof layout?.wound?.clockwise === 'boolean';
-        if (layout && isSaid) changes.push(store.change(name, { ...layout, wound: { ...layout.wound, clockwise } }));
+        if (layout && isSaid) changes.push(store.asChange(name, { ...layout, wound: { ...layout.wound, clockwise } }));
       }
       store.writeAll(changes);
       lastTold = clockwise;

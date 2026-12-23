@@ -8,7 +8,7 @@ The files of `scan/`, in the order in which they work:
 |---|---|---|
 | `job.js` | reads a video or works out the map, in a process of its own | |
 | `decode.js` | from a video to the numbers of the LEDs in it; `frames.js` has the pictures from ffmpeg | each LED blinks its number, with a parity bit |
-| `lights.js` | finds the bright dots in a picture | |
+| `dots.js` | finds the bright dots in a picture | |
 | `motion.js` | takes the shaking of the hand out | lights vote for a shift, then a similarity transform is fitted |
 | `solve.js` | from several videos to the layout | |
 | `start.js` | the first guess: how high, and which way round | isotonic regression for the heights, the Viterbi algorithm for the way round |

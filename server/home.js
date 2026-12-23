@@ -6,7 +6,7 @@
  * nowhere else.
  */
 import { hide, log } from '../common/log.js';
-import { openFlashingRule } from './lights.js';
+import { openFlashingRule } from './brightness.js';
 import { openOwnShows } from './own-shows.js';
 import { sameLights } from './points.js';
 import { openJobs } from './scan-jobs.js';
@@ -40,8 +40,8 @@ export function openHome(store, { version, plays }) {
     const all = [...stringsOf.values()].map(strings => strings.layout());
     return [...new Map(all.map(layout => [JSON.stringify(layout), layout])).values()];
   }
-  /** Addresses and ids stay out of the log. */
-  function keepPrivate() {
+  /** The addresses and ids of all lights stay out of the log. */
+  function hideAddresses() {
     const all = [...stringsOf.values()].flatMap(strings => strings.all());
     hide(all.flatMap(({ address, id }) => [address, id]));
   }
@@ -75,16 +75,16 @@ export function openHome(store, { version, plays }) {
       },
     },
     ownEffects: {
-      codeOf: own.written.code,
-      tryAgain: own.written.again,
-      mistake: ({ id: effect, version: made, problem }) => own.written.failed(effect, made, problem),
-      stuck: ({ id: effect, version: made }) => own.written.ban(effect, made),
+      codeOf: own.effects.code,
+      tryAgain: own.effects.again,
+      mistake: ({ id: effect, version: made, problem }) => own.effects.failed(effect, made, problem),
+      stuck: ({ id: effect, version: made }) => own.effects.ban(effect, made),
     },
     otherTrees: {
       whoHas: string => whoHas(string, id),
       planTakingOff: strings => planTakingOff(strings, id),
-      onStrings: keepPrivate,
     },
+    hideAddresses,
     jobs,
   });
 
@@ -112,7 +112,7 @@ export function openHome(store, { version, plays }) {
     try {
       const its = belongings(id);
       stringsOf.set(id, its.strings);
-      keepPrivate();
+      hideAddresses();
       const tree = openTree(id, { ...its, ...sharedWith(id) });
       // The files may have been changed by hand: two players on one string would only fight over it.
       const doubles = its.strings.own().filter(string => whoHas(string, id));
@@ -155,7 +155,7 @@ export function openHome(store, { version, plays }) {
       const tree = open(id);
       if (tree) log('a tree more:', id);
       if (tree && plays) play(tree);
-      own.written.again();
+      own.effects.again();
       return tree;
     },
     rename: list.rename,
@@ -169,7 +169,7 @@ export function openHome(store, { version, plays }) {
       await tree.close();
       // What flashed on that one only does not flash any more.
       own.checkAgain();
-      own.written.again();
+      own.effects.again();
       log(`tree ${tree.id} removed, its files stay in`, list.pathOf(tree.id));
     },
     mayFlash: flashingRule.allowed,

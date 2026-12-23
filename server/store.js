@@ -124,8 +124,8 @@ export function openStore(folder, together = openTogether(folder)) {
   return {
     read,
     write,
-    /** For writeAll: a file of this folder that is to have another value. */
-    change: (name, value) => ({ file: fileOf(name), value, keepCopy: () => keepCopy(name) }),
+    /** Says for writeAll that a file of this folder is to have another value. Nothing is written yet. */
+    asChange: (name, value) => ({ file: fileOf(name), value, keepCopy: () => keepCopy(name) }),
     /** Several changes that belong together, also of folders inside. After a restart all of them hold, or
      * none. If they cannot be written that is an error, and nothing has changed. */
     writeAll(changes) {
