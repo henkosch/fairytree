@@ -10,6 +10,9 @@ import { t } from '../ui/i18n.js';
 import { isSmall, scroller, sideScrolls, watchSmall } from '../ui/layout.js';
 
 const SEEN = 0.5; // so much of the switch above the cards has to be in sight to be of use
+/** So much of it has to be back before the bar gives up again. The bar is a little lower with the lights in it: if
+ * one number decided both, there would be a place where each way of it leads to the other, sixty times a second. */
+const BACK = 0.75;
 
 /** `lights` is the row above the cards (lights.js), `realTree` as in surroundings.js. */
 export function openBar({ lights, realTree }) {
@@ -32,15 +35,17 @@ export function openBar({ lights, realTree }) {
   }
   function watchRow() {
     sight?.disconnect();
-    const look = ([now]) => {
-      isRowAway = now.intersectionRatio < SEEN;
+    // A busy phone may tell of several moments at once: the last one counts.
+    const look = moments => {
+      isRowAway = moments.at(-1).intersectionRatio < (isRowAway ? BACK : SEEN);
       arrange();
     };
-    sight = new IntersectionObserver(look, { threshold: SEEN, rootMargin: `-${covered}px 0px 0px 0px` });
+    // By itself it would count in the window of Home Assistant, if that has the page in a frame.
+    sight = new IntersectionObserver(look, { root: document, threshold: [SEEN, BACK], rootMargin: `-${covered}px 0px 0px 0px` });
     sight.observe(row);
   }
-  new IntersectionObserver(([name]) => {
-    isNameAway = !name.isIntersecting;
+  new IntersectionObserver(moments => {
+    isNameAway = !moments.at(-1).isIntersecting;
     arrange();
   }).observe(byId('now'));
   watchSmall(arrange);
@@ -64,8 +69,9 @@ export function openBar({ lights, realTree }) {
       covered = height;
       if (row) watchRow();
     },
-    /** `where` says in words whether the real tree plays the same as the screen; '' if there is none. */
-    draw(where) {
+    /** `where` says in words whether the real tree plays the same as the screen; '' if there is none. `isOnlyHere`:
+     * it does not. */
+    draw(where, { isOnlyHere }) {
       const { state } = realTree;
       if (!state) return;
       if (row !== lights.power) {
@@ -75,7 +81,8 @@ export function openBar({ lights, realTree }) {
       byId('barPower').setAttribute('aria-checked', lights.isLit());
       byId('whereInBar').hidden = !where;
       byId('whereInBar').textContent = where;
-      byId('nowInBar').lastElementChild.textContent = lights.isLit() ? where : ''; // in the dark nothing plays anywhere
+      // While the lights are off nothing plays on the real tree, but the screen may go on by itself.
+      byId('nowInBar').lastElementChild.textContent = lights.isLit() || isOnlyHere ? where : '';
       if (lights.held()) return;
       say(state.brightness);
       const slider = byId('barSlider').querySelector('input');

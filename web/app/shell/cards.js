@@ -25,7 +25,7 @@ export function createCards(box, { act, clipOf }) {
   function watch(covered) {
     sight.disconnect();
     const rootMargin = `-${covered}px 0px 0px 0px`;
-    sight = new IntersectionObserver(playWhatIsSeen, { threshold: [0, PLAYS_FROM], rootMargin });
+    sight = new IntersectionObserver(playWhatIsSeen, { root: document, threshold: [0, PLAYS_FROM], rootMargin });
     for (const { shot } of cards.values()) sight.observe(shot);
   }
   function playWhatIsSeen(entries) {
