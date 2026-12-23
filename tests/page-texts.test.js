@@ -127,7 +127,7 @@ test('every helper, argument and word has its meaning, and none is left over', a
   for (const language of Object.keys(LANGUAGES)) {
     const { args, helpers, words, math } = await texts(language, 'helpers');
     assert.deepEqual(names(Object.keys(helpers)), names(Object.keys(ALL)));
-    assert.deepEqual(names(Object.keys(args)), names(Object.values(ALL).flatMap(one => one.args ?? [])));
+    assert.deepEqual(names(Object.keys(args)), names(Object.values(ALL).flatMap(one => [...(one.args ?? []), ...(one.fields ?? [])])));
     for (const [name, one] of Object.entries(helpers))
       for (const arg of Object.keys(one.args ?? {})) assert.ok(ALL[name].args.includes(arg), `${name}: ${arg}`);
     assert.deepEqual(names(Object.keys(words)), names(WORDS.map(w => (w === '...' ? 'spread' : w))));
@@ -169,6 +169,15 @@ const own = async file =>
         )
     )
   ).default;
+
+test('no setting is called like a helper, or the code of the effect says one word for two things', () => {
+  const alike = EFFECTS.flatMap(({ id, defaults }) =>
+    Object.keys(defaults)
+      .filter(name => NAMES.includes(name))
+      .map(name => `${id}: ${name}`),
+  );
+  assert.deepEqual(alike, []);
+});
 
 test('every setting of every effect has a name, and no name is left over', async () => {
   await i18n.need('tuning');

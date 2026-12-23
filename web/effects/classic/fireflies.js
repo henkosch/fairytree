@@ -3,14 +3,14 @@
  * through all of them, four times. Then each goes its own way again.
  */
 import {
-  Random, TAU, addTo, bell, cycle, distance, landmarks, likeFirst, mix, mod, placesOf, pointAt, rise, wide,
+  Random, TAU, addTo, bell, crests, cycle, distance, landmarks, mix, mod, placesOf, pointAt, rise, wide,
 } from '../helpers.js';
-import { crests } from '../lib/curves.js';
 import { finish } from '../lib/light.js';
+import { likeFirst } from '../lib/wire.js';
 
 const defaults = {
   night: [0, 3, 7], grass: [2, 7, 2],
-  glow: [150, 235, 25],               // a flash at its brightest
+  flash: [150, 235, 25],              // a flash at its brightest
   ember: [120, 38, 0],                // and what it cools to while it fades
   halo: [12, 38, 6],                  // the shine around it
   core_leds: 0.8, halo_leds: 2.4,     // how large both are
@@ -88,7 +88,7 @@ function flash(age, { rise_s, hold_s, fade_s }) {
 function paintFly(picture, places, point, light, settings) {
   if (light < 0.01) return;
   const core = wide(settings.core_leds), halo = wide(settings.halo_leds), reach = 3.2 * halo;
-  const colour = mix(settings.ember, settings.glow, light ** 0.6);
+  const colour = mix(settings.ember, settings.flash, light ** 0.6);
   places.forEach((place, index) => {
     if (Math.abs(place.z - point.z) > reach) return;         // most LEDs are dealt with here
     const away = distance(place, point);

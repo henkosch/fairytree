@@ -8,7 +8,7 @@ export default {
     round_s: 12,                      // the moon's way round the tree
     moon: [90, 135, 255],
     candle: [255, 95, 10],
-    shade: [2, 0, 7],                 // between the two
+    dark: [2, 0, 7],                  // between the two
     seed: 811,
   },
   colors(time, settings) {
@@ -18,7 +18,7 @@ export default {
       addTo(light, GLARE, 0.55 * facing ** 30);
       addTo(light, settings.candle, (1 - facing) ** 6);
 
-      const colour = [...settings.shade];
+      const colour = [...settings.dark];
       addTo(colour, light, alive(time, settings, number));
       return colour;
     });

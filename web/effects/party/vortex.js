@@ -2,9 +2,10 @@
  * bursts down over the tree as sparkling dust.
  */
 import {
-  TAU, ZTOP, addTo, bell, clamp, cycle, decay, distance, glints, mix, onTrunk, paintBy, placesOf, rise, settle,
+  TAU, ZTOP, addTo, bell, clamp, crests, cycle, decay, distance, glints, mix, onTrunk, ownSeed, paintBy, placesOf,
+  rise, settle,
 } from '../helpers.js';
-import { ownNumber } from '../lib/tree.js';
+import { ribbon } from '../lib/curves.js';
 
 export default {
   id: 'vortex',
@@ -22,40 +23,57 @@ export default {
   },
 };
 
+const NIGHT = [0, 0, 5];
+
 // ------------------------------------------------------------------------- it winds itself up
-const DRAINS_S = 1.3;                 // so long before the burst it begins to be sucked up
+const COMES_S = 1.5, DRAINS_S = 1.3;  // at the beginning it fades in, at the end it is sucked up
 function whirlwind(age, settings) {
-  const share = age / settings.spin_s;                       // of the time until it bursts
-  const spun = TAU * (0.12 * age + 0.24 * age * share ** 2), twist = TAU * (0.7 + 1.3 * share ** 2);
-  const come = rise(age, 0, 1.5), drained = rise(age, settings.spin_s - DRAINS_S, settings.spin_s);
+  const wound = age / settings.spin_s;                       // 0 at the beginning, 1 when it bursts
+  const comes = rise(age, 0, COMES_S), drained = rise(age, settings.spin_s - DRAINS_S, settings.spin_s);
   return paintBy(settings, (height, angle) => {
-    const across = settings.arms * (angle - spun + twist * height);                  // 0 in the middle of an arm
-    const strength = come * rise(height, 1.15 * drained - 0.15, 1.15 * drained);     // empty from below
-    const arm = crest(across, 2 + 2 * share), line = crest(across - 0.35, 16);
-    const goesUp = drained * bell(height - 1.1 * drained, 0.12 * Math.SQRT1_2);      // what is being sucked up
-    const armColour = mix(settings.arm_2, settings.arm_1, 0.5 + 0.5 * Math.cos(across + 0.9));
-    const colour = [0, 0, 5];
-    addTo(colour, armColour, strength * (0.55 + 0.5 * share) * arm);
-    addTo(colour, settings.flash, strength * (0.25 + 0.6 * share) * line);
-    addTo(colour, settings.flash, 1.2 * goesUp);
+    const beside = settings.arms * (angle - armAt(height, age, wound));    // 0 in the middle of an arm
+    const colour = [...NIGHT];
+    paintArm(colour, beside, comes * notDrained(height, drained), wound, settings);
+    addTo(colour, settings.flash, 1.2 * goingUp(height, drained));
     return colour;
   });
 }
-/** A wave round the tree that is 1 at angle 0 and falls to both sides, the sharper the sooner. */
-const crest = (angle, sharpness) => Math.exp(sharpness * (Math.cos(angle) - 1));
+/** Where the first arm is at a height, as an angle. It turns faster and faster, and is wound tighter. */
+function armAt(height, age, wound) {
+  const turned = age * (0.12 + 0.24 * wound ** 2);           // turns since the beginning
+  const twist = 0.7 + 1.3 * wound ** 2;                      // turns between the foot and the tip
+  return TAU * (turned - twist * height);
+}
+/** An arm changes its colour from one side to the other, and near its middle runs a bright line. The more
+ * it is wound, the narrower and brighter it is. */
+function paintArm(colour, beside, strength, wound, { arm_1, arm_2, flash }) {
+  const armColour = mix(arm_2, arm_1, crests(Math.cos(beside + 0.9), 1));
+  addTo(colour, armColour, strength * (0.55 + 0.5 * wound) * ribbon(beside, 2 + 2 * wound));
+  addTo(colour, flash, strength * (0.25 + 0.6 * wound) * ribbon(beside - 0.35, 16));
+}
+const EDGE = 0.15;                    // how soft the lower end is, as a share of the tree
+/** It is emptied from below: 0 where nothing is left. */
+function notDrained(height, drained) {
+  const end = (1 + EDGE) * drained;
+  return rise(height, end - EDGE, end);
+}
+/** All that was sucked up goes as a bright ring towards the tip. */
+const goingUp = (height, drained) => drained * bell(height - 1.1 * drained, 0.12 * Math.SQRT1_2);
 
 // ----------------------------------------------------------------------- it bursts into dust
 const DUST_PACE = 11;                 // LED spacings a second
+const SETTLES_S = 3.4, GONE_S = 5.4;  // from when to when the dust fades
+/** A flash runs down from the tip. Behind it dust hangs in the air, glitters and fades. */
 function dust(age, time, settings) {
-  const fade = 1 - rise(age, 3.4, 5.4);
+  const left = 1 - rise(age, SETTLES_S, GONE_S);
   return settle(placesOf(settings).map((place, index) => {
     const behind = DUST_PACE * age - distance(place, onTrunk(ZTOP)), since = behind / DUST_PACE;
-    const colour = [0, 0, 5];
+    const colour = [...NIGHT];
     addTo(colour, settings.flash, 1.3 * bell(behind, 1.5) * decay(age, 3));
     if (behind <= 0) return colour;                          // it is not here yet
-    const glitter = glints(time, ownNumber(settings, index), 0.8, 0.6, 0.05, 0.16);
-    addTo(colour, mix(settings.arm_1, settings.arm_2, clamp(since / 2, 0, 1)), 0.7 * fade * decay(since, 0.9));
-    addTo(colour, settings.flash, 0.9 * fade * glitter * decay(since, 2));
+    const glitter = glints(time, ownSeed(settings, index), 0.8, 0.6, 0.05, 0.16);
+    addTo(colour, mix(settings.arm_1, settings.arm_2, clamp(since / 2, 0, 1)), 0.7 * left * decay(since, 0.9));
+    addTo(colour, settings.flash, 0.9 * left * glitter * decay(since, 2));
     return colour;
   }));
 }

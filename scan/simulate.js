@@ -3,7 +3,7 @@
  * scan/synth.js makes those too.
  */
 import { Random } from '../web/effects/lib/random.js';
-import { look, phone } from './adjust.js';
+import { look, phone } from './camera.js';
 
 export const WIDTH = 540, HEIGHT = 960;
 
@@ -59,10 +59,18 @@ export function compare(layout, truth) {
     A.forEach((p, i) => {
       if (!keep[i]) return;
       const [x, y, h] = p.map((v, k) => v - ma[k]), [X, Y, H] = B[i].map((v, k) => v - mb[k]);
-      c += x * X + y * Y; s += x * Y - y * X; z += h * H; q += x * x + y * y + h * h;
+      c += x * X + y * Y;
+      s += x * Y - y * X;
+      z += h * H;
+      q += x * x + y * y + h * h;
     });
-    const l = Math.hypot(c, s) || 1; c /= l; s /= l; scale = (l + z) / q;
-    away = A.map((p, i) => { const [x, y, h] = p.map((v, k) => v - ma[k]); return Math.hypot(scale * (c * x - s * y) + mb[0] - B[i][0], scale * (s * x + c * y) + mb[1] - B[i][1], scale * h + mb[2] - B[i][2]); });
+    const l = Math.hypot(c, s) || 1, cos = c / l, sin = s / l;
+    scale = (l + z) / q;
+    away = A.map((p, i) => {
+      const [x, y, h] = p.map((v, k) => v - ma[k]);
+      const laid = [cos * x - sin * y, sin * x + cos * y, h].map((v, k) => scale * v + mb[k]);
+      return Math.hypot(...laid.map((v, k) => v - B[i][k]));
+    });
     const limit = 3 * [...away].sort((a, b) => a - b)[n >> 1];
     keep = away.map(d => d <= limit);
   }

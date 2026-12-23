@@ -35,7 +35,7 @@ export function openPattern({ store, show, find }) {
   return {
     /** Whether all LEDs blink their numbers, and it is not used for marking by hand. */
     isBlinking: () => isOn() && !show.get().params?.point,
-    /** Shows it, with its settings (web/effects/tools/scan.js). */
+    /** Shows it, with its settings (web/effects/measuring/scan.js). */
     begin(params) {
       if (!isOn()) {
         before = show.get();

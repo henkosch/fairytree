@@ -1,5 +1,6 @@
 /* A burgundy ribbon and a gold one wind slowly up the tree. */
 import { TAU, addTo, alive, paintBy, shade } from '../helpers.js';
+import { ribbon } from '../lib/curves.js';
 
 export default {
   id: 'velvet',
@@ -9,7 +10,7 @@ export default {
     turns: 1.8,                       // how many times each goes round the tree
     ribbon_1: [200, 0, 18],           // burgundy, the wide one
     ribbon_2: [255, 125, 14],         // gold, the narrow one
-    shade: [4, 0, 1],                 // between them
+    dark: [4, 0, 1],                  // between them
     seed: 822,
   },
   colors(time, settings) {
@@ -19,7 +20,7 @@ export default {
       addTo(light, settings.ribbon_2, ribbon(beside + Math.PI, 9));        // on the other side of the tree
       addTo(light, SHEEN, 0.5 * ribbon(beside + Math.PI, 40));
 
-      const colour = [...settings.shade];
+      const colour = [...settings.dark];
       addTo(colour, light, alive(time, settings, number));
       return colour;
     });
@@ -28,6 +29,3 @@ export default {
 
 /** A bright thread in the middle of the golden ribbon. */
 const SHEEN = [255, 205, 120];
-
-/** A soft upright ribbon: 1 in its middle, at the angle 0, and dark on the far side. The sharper, the narrower. */
-const ribbon = (angle, sharpness) => Math.exp(sharpness * (Math.cos(angle) - 1));

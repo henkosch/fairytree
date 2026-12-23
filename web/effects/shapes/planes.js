@@ -1,8 +1,7 @@
 /* Three planes of coloured light slice through the tree at every angle, each
  * with a short afterglow. Now and then they level out and race upwards together.
  */
-import { ZTOP, addTo, bell, blank, cycle, mod, placesOf, settle, tilted } from '../helpers.js';
-import { fromMiddle } from '../lib/tree.js';
+import { ZTOP, addTo, bell, blank, cycle, fromMiddle, mod, placesOf, settle, tilted } from '../helpers.js';
 
 export default {
   id: 'planes',
@@ -46,7 +45,7 @@ function planeAt(number, ago, time, race, { sweep_leds }) {
   const swinging = sweep_leds * Math.sin(0.7 * then * (1 + 0.2 * number) + number);
   const racing = raced(number, race.age - ago);
   return {
-    axis: tilted(tilt * (1 - race.share), toward).n,
+    axis: tilted(tilt * (1 - race.share), toward).axis,
     offset: swinging + (racing - swinging) * race.share,
   };
 }

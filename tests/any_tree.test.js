@@ -4,7 +4,8 @@ import { contrast, flips, light, movement, proper, treeOf } from '../tools/measu
 import { drawer, strings, useTree } from '../web/effects/draw.js';
 import { EFFECTS } from '../web/effects/index.js';
 import { distance } from '../web/effects/lib/math.js';
-import { likeFirst, onTrunk, pointAt } from '../web/effects/lib/tree.js';
+import { onTrunk, pointAt } from '../web/effects/lib/tree.js';
+import { likeFirst } from '../web/effects/lib/wire.js';
 import livingRoom from '../web/trees/living_room.js';
 import parker from '../web/trees/matt_parker_2021.js';
 import naturalTree from '../web/trees/natural.js';
@@ -35,9 +36,6 @@ function look(effect) {
   return { films, light: average(light), contrast: average(contrast), movement: average(f => movement(f, 1, 2)) };
 }
 
-// The patterns for measuring are not there to be looked at.
-const TOOLS = ['levels', 'space', 'scan', 'calibrate'];
-
 const usual = {};
 useTree(livingRoom);
 for (const effect of EFFECTS) usual[effect.id] = look(effect);
@@ -54,7 +52,7 @@ for (const [name, layout] of Object.entries(TREES))
           `${effect.id}: bad frame on string ${k + 1}`,
         ),
       );
-      if (TOOLS.includes(effect.id)) continue;
+      if (effect.measuring) continue; // not there to be looked at
       assert.ok(now.light > 0.5, `${effect.id} is black`);
       for (const what of ['light', 'contrast', 'movement'])
         assert.ok(
@@ -178,7 +176,7 @@ test('nothing is left over from the tree before', () => {
     const first = draw(effect);
     // As many LEDs in other places, then the first tree again.
     useTree(naturalTree({ leds: [200, 200], seed: 5 }));
-    if (!TOOLS.includes(effect.id)) assert.notDeepEqual(draw(effect), first, effect.id);
+    if (!effect.measuring) assert.notDeepEqual(draw(effect), first, effect.id);
     useTree(livingRoom);
     assert.deepEqual(draw(effect), first, effect.id);
   }

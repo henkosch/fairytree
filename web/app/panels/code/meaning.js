@@ -94,7 +94,7 @@ export function callAt(text, top, pos) {
   return null;
 }
 // ------------------------------------------- what does not fit in the calls of helpers
-const FITS = { settings: ['settings', 'object'], function: ['function'], colour: ['colour', 'three'], point: ['point', 'place', 'object'], place: ['point', 'place', 'object'], picture: ['picture', 'list'], places: ['places', 'list'], chance: ['object'], list: ['list', 'three', 'places', 'picture'], number: ['number'] };
+const FITS = { settings: ['settings', 'object'], function: ['function'], colour: ['colour', 'three'], point: ['point', 'place', 'object'], place: ['point', 'place', 'object'], picture: ['picture', 'list'], places: ['places', 'list'], chance: ['object'], events: ['object'], list: ['list', 'three', 'places', 'picture'], number: ['number'] };
 const parts = node => children(node).filter(n => !['(', ')', '[', ']', ',', 'LineComment', 'BlockComment'].includes(n.name));
 /** What an expression is for sure: 'number', 'colour', 'function' ..., or null if one would have to run it. */
 function kindOf(text, top, node, depth = 0) {

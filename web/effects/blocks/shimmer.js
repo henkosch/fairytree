@@ -2,8 +2,7 @@
  * fairy lights. With fewer bulbs, those that rest and those that are awake
  * change places over the minutes.
  */
-import { chanceOf, mix, noise, rise } from '../helpers.js';
-import { pick } from '../lib/colour.js';
+import { chanceOf, mix, noise, pick, rise } from '../helpers.js';
 import { amount, colors, number, speed } from './settings.js';
 
 export default {

@@ -7,7 +7,6 @@
  */
 import { hide, log } from '../common/log.js';
 import { openFlashingRule } from './lights.js';
-import { copyOnTree, effectsInUse } from './effects-on-tree.js';
 import { openOwnShows } from './own-shows.js';
 import { sameLights } from './points.js';
 import { openJobs } from './scan-jobs.js';
@@ -22,9 +21,9 @@ export { FIRST_TREE };
  * version   of the program
  * plays     whether the lights are played from here
  *
- * @typedef {Awaited<ReturnType<typeof openHome>>} Home
+ * @typedef {ReturnType<typeof openHome>} Home
  */
-export async function openHome(store, { version, plays }) {
+export function openHome(store, { version, plays }) {
   const list = openTreeList(store), flashingRule = openFlashingRule(store);
   /** Those in use, in the order of the list. One that cannot be opened is missing here. */
   const trees = [];
@@ -32,9 +31,7 @@ export async function openHome(store, { version, plays }) {
   const treeOf = id => trees.find(tree => tree.id === id);
   const jobs = openJobs();
 
-  // The catalogue has to be there before anything else asks for a show.
   stringsOf.set(FIRST_TREE, openStrings(store));
-  await effectsInUse.use(stringsOf.get(FIRST_TREE).layout());
   for (const { id } of list.all()) marksOf.set(id, list.storeOf(id).read('flashing').flashing || []);
   const own = openOwnShows({ store, version, trees: () => [...trees], layouts, marks: marksOf });
 
@@ -58,7 +55,6 @@ export async function openHome(store, { version, plays }) {
       strings,
       lightsFile: isFirst ? 'settings' : 'tree',
       book: isFirst ? own.book : withOwnTurns(own.book, itsStore),
-      effects: isFirst ? effectsInUse : copyOnTree(strings.layout()),
       label: isFirst ? '' : `tree ${id}, `,
     };
   }
@@ -173,10 +169,6 @@ export async function openHome(store, { version, plays }) {
       flashingRule.allow(allowed);
       log('flashing', allowed ? 'allowed' : 'never');
       if (!allowed) await Promise.all(trees.map(tree => tree.calm()));
-    },
-    /** The files of our effects have changed. */
-    renew() {
-      for (const tree of trees) tree.renew();
     },
     /** Starts the players of all trees. */
     play: () => Promise.all(trees.map(play)),

@@ -2,8 +2,8 @@
  * other. They sink, cool to embers and crackle out.
  */
 import {
-  Random, TAU, ZTOP, addTo, bell, blank, chanceOf, decay, distance, glow, mix, noise, onSurface, placesOf, radiusAt,
-  recent, rise, settle,
+  TAU, ZTOP, addTo, bell, blank, chanceOf, decay, distance, glow, mix, noise, onSurface, placesOf, radiusAt, recent,
+  rise, settle,
 } from '../helpers.js';
 
 export default {
@@ -21,10 +21,10 @@ export default {
   },
   colors(time, settings) {
     const places = placesOf(settings), picture = blank(settings, [0, 0, 0]);
-    for (const number of recent(time, settings.every_s, 1.2 * settings.rise_s + settings.life_s)) {
-      if (number < 0) continue;                              // the first one starts with the effect
-      const rocket = rocketOf(number, settings), age = time - rocket.starts, since = age - rocket.climbs;
-      if (age < 0 || since > settings.life_s) continue;
+    const { every_s: every, rise_s, life_s, seed } = settings, lasts = 1.2 * rise_s + life_s;
+    for (const { number, age, chance } of recent(time, { every, lasts, seed: seed * 7, late: 0.5 })) {
+      const rocket = rocketOf(number, chance, settings), since = age - rocket.climbs;
+      if (since > life_s || number < 0) continue;   // the first one starts with the effect
       if (since < 0) paintRocket(picture, places, rocket, age / rocket.climbs, time, settings);
       else paintBurst(picture, places, rocket, since, time, settings);
     }
@@ -35,15 +35,13 @@ export default {
 const COLOURS = [
   [255, 25, 0], [255, 150, 15], [30, 255, 60], [40, 90, 255], [255, 0, 150], [255, 215, 170], [150, 40, 255],
 ];
-/** What a rocket is like: when it `starts`, how long it `climbs`, where it bursts, how large, in which colours. */
-function rocketOf(number, settings) {
-  const chance = Random(settings.seed * 7 + number);
-  const starts = (number + chance.uniform(0, 0.5)) * settings.every_s;
+/** What a rocket is like: how long it `climbs`, where it bursts, how large, in which colours. */
+function rocketOf(number, chance, settings) {
   const climbs = settings.rise_s * chance.uniform(0.8, 1.2);
   const angle = chance.uniform(0, TAU), z = ZTOP * chance.uniform(0.4, 0.85);
   const size = settings.burst_leds * chance.uniform(0.7, 1.25);
   const outer = chance.choice(COLOURS), inner = chance.random() < 0.4 ? chance.choice(COLOURS) : outer;
-  return { number, starts, climbs, angle, z, size, outer, inner };
+  return { number, climbs, angle, z, size, outer, inner };
 }
 
 /** A hot head and a sputtering tail. The rocket gets slower towards the top. */
@@ -64,7 +62,8 @@ function paintBurst(picture, places, rocket, since, time, settings) {
   middle.z -= settings.gravity * since ** 2 / 2;
   if (since < FLASH_S) glow(picture, places, middle, 2.4, [255, 240, 225], 1.6 * (1 - since / FLASH_S));
 
-  const radius = rocket.size * (1 - decay(since, 1 / 3.2)), fade = (1 - share) ** 1.6, cool = rise(share, 0.35, 0.85);
+  const radius = rocket.size * (1 - decay(since, 1 / 3.2));                            // nearly open after a second
+  const fade = (1 - share) ** 1.6, cool = rise(share, 0.35, 0.85);
   const outer = mix(rocket.outer, settings.ember, cool), inner = mix(rocket.inner, settings.ember, cool);
   places.forEach((place, index) => {
     const away = distance(place, middle);

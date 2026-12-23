@@ -24,7 +24,7 @@
 import { findDrivers } from '../drivers/index.js';
 import { createDimmer } from '../web/shared/dimmer.js';
 import { now, sleep, until } from '../common/clock.js';
-import { isMeasuring, load, onEdit, pointsOf } from './effects.js';
+import { isMeasuring, onEdit, pointsOf, useLayout } from './effects.js';
 import { evenness } from './evenness.js';
 import { openLive } from './live.js';
 import { openMixer } from './mixer.js';
@@ -119,12 +119,12 @@ async function openLight(config, session, release) {
   mixer.setPace(light.fps);
   mixer.catchUp();
 }
-async function useLayout(layout) {
+function standOn(layout) {
   try {
-    await load(layout);
+    useLayout(layout);
   } catch (e) {
     console.log('this layout cannot be used:', e.message);
-    await load(null).catch(() => {});
+    useLayout(null);
   }
 }
 async function hold(on) {
@@ -139,7 +139,7 @@ async function hear() {
   const { config, layout, show, light: brightness, start, hold: holding, edited, session, release, blink } = news;
   news = {};
   if (brightness) dimmer.set(brightness.level, brightness.over_s, now());
-  if (layout !== undefined) await useLayout(layout);
+  if (layout !== undefined) standOn(layout);
   if (config) await openLight(config, session, release);
   else if (session !== undefined) light.adopt?.(session);
   const anew = edited || layout !== undefined;

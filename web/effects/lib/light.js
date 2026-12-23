@@ -1,7 +1,7 @@
 /* Painting a picture: a colour for every LED of a string. Everything is added
  * up first, and the last step (settle) makes colours of it that LEDs can show.
  */
-import { clamp, distance, mod } from './math.js';
+import { clamp, distance } from './math.js';
 import { smooth } from './curves.js';
 import { addTo, rgb, tintTo } from './colour.js';
 import { bulbId, placesOf, wide } from './tree.js';
@@ -48,18 +48,6 @@ export function cover(picture, places, point, size, colour, strength = 1) {
     if (hides > 0) tintTo(picture[i], colour, strength * Math.min(1, hides));
   }
 }
-/** Adds a soft light on the wire, its place and width in steps of wire (see
- * wire()). For patterns that go round and round it wraps from the end to the
- * start; a light with a place on the tree must not. */
-export function spot(picture, step, center, width, colour, strength = 1, wraps = true) {
-  if (strength <= 0) return;
-  const at = center / step, w = width / step, reach = Math.floor(3.5 * w + 1), nearest = Math.round(at);
-  for (let i = nearest - reach; i <= nearest + reach; i++) {
-    const led = picture[wraps ? mod(i, picture.length) : i];
-    if (led) addTo(led, colour, strength * Math.exp(-0.5 * ((i - at) / w) ** 2));
-  }
-}
-
 /** From this brightness on (of 255) an LED shows a mixed colour as it is meant. */
 const TRUE_FROM = 65;
 /** The last step. Overbright LEDs are scaled whole, so they keep their colour. In dim

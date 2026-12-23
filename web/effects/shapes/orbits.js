@@ -10,7 +10,7 @@ export default {
     year_s: 9,                        // of a planet at speed 1
     sun: [255, 150, 20],
     size_leds: 1.3,                   // of a planet
-    trail: 0.55,
+    afterglow: 0.55,                  // how bright its trail is
     seed: 3,
   },
   colors(time, settings) {
@@ -34,19 +34,19 @@ const PLANETS = [
 ].map(planet => ({ ...planet, orbit: tilted(planet.tilt / 360 * TAU, planet.toward) }));
 
 /** Where a planet is after an angle of its orbit. The tree is tall and narrow, and so are the orbits. */
-function onOrbit({ reach, orbit: { e1, e2 } }, angle) {
+function onOrbit({ reach, orbit: { level, uphill } }, angle) {
   const x = MIDDLE * reach * Math.cos(angle), y = MIDDLE * reach * Math.sin(angle), narrow = 0.85 * REACH / MIDDLE;
   return {
-    x: narrow * (x * e1.x + y * e2.x),
-    y: narrow * (x * e1.y + y * e2.y),
-    z: MIDDLE + x * e1.z + y * e2.z,
+    x: narrow * (x * level.x + y * uphill.x),
+    y: narrow * (x * level.y + y * uphill.y),
+    z: MIDDLE + x * level.z + y * uphill.z,
   };
 }
 function paintPlanet(picture, places, planet, time, settings) {
   const { colour, speed, toward, hasMoon } = planet, angle = TAU * speed * time / settings.year_s + toward;
   for (let k = 1; k <= 6; k++) {
     const behind = onOrbit(planet, angle - 0.11 * k * Math.sign(speed));
-    glow(picture, places, behind, 0.8 * settings.size_leds, colour, settings.trail * (1 - k / 7) ** 1.5);
+    glow(picture, places, behind, 0.8 * settings.size_leds, colour, settings.afterglow * (1 - k / 7) ** 1.5);
   }
   const here = onOrbit(planet, angle);
   glow(picture, places, here, settings.size_leds, colour, 1.3);

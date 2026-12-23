@@ -18,7 +18,8 @@ function drawn(state) {
   t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
   return ((t ^ (t >>> 14)) >>> 0) / MOST;
 }
-/** Random numbers that can be repeated. A fresh one for each event, from the event's number. */
+/** Random numbers that can be repeated. A fresh one for each event, from the event's number.
+ * Seeds are whole numbers: what stands behind the point does not count. */
 export function Random(seed) {
   let state = stirred(seed);
   const random = () => {
@@ -32,11 +33,14 @@ export function Random(seed) {
     choice: list => list[Math.floor(random() * list.length)],
   };
 }
-/** One number, 0 to 1, for a number: the first one of Random(number), without
- * making the generator. noise asks for it a hundred thousand times a second. */
+/** One number, 0 to 1, for a whole number: the first one of Random(number), without
+ * making the generator. noise asks for it a hundred thousand times a second.
+ * chanceOf(7.2) is chanceOf(7): for something between the numbers there is noise(line, x). */
 export const chanceOf = number => drawn((stirred(number) + STEP) | 0);
+/** The seed of an effect; one that has none in its defaults gets 1. */
+export const seedOf = ({ seed = 1 }) => seed;
 
-/** Smooth chance along a line, 0 to 1. Each `line` wanders in its own way. */
+/** Smooth chance along a line, 0 to 1. Each `line`, a whole number, wanders in its own way. */
 export function noise(line, x) {
   const i = Math.floor(x), before = chanceOf(line * 7919 + i), after = chanceOf(line * 7919 + i + 1);
   return before + (after - before) * smooth(x - i);

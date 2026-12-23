@@ -3,8 +3,8 @@
  */
 import {
   Random, TAU, ZTOP, addTo, bell, bulbId, chanceOf, cycle, dimmed, glow, mix, onSurface, placesOf, rise, shade,
+  sleepy,
 } from '../helpers.js';
-import { sleepy } from '../lib/dim.js';
 
 export default {
   id: 'dragon',

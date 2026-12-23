@@ -10,7 +10,7 @@
  * asking for the state changes nothing.
  */
 import { aboutVideo } from '../scan/advice.js';
-import { codeFor, SCAN } from '../web/effects/tools/scan.js';
+import { codeFor, SCAN } from '../web/effects/measuring/scan.js';
 import livingRoom from '../web/trees/living_room.js';
 import markedTree from '../web/trees/marked.js';
 import naturalTree from '../web/trees/natural.js';

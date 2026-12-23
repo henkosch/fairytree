@@ -3,9 +3,8 @@
  * sweeps across and flips the leaves to their pale undersides.
  */
 import {
-  REACH, Random, TAU, addTo, bell, chanceOf, cycle, noise, noise3, placesOf, ramp, rise, settle, shade,
+  REACH, Random, TAU, addTo, bell, chanceOf, cycle, noise, noise3, ownSeed, placesOf, ramp, rise, settle, shade,
 } from '../helpers.js';
-import { ownNumber } from '../lib/tree.js';
 
 export default {
   id: 'canopy',
@@ -21,7 +20,7 @@ export default {
   colors(time, settings) {
     const gust = gustNow(time, settings);
     return settle(placesOf(settings).map((place, index) => {
-      const own = ownNumber(settings, index), windy = gustAt(place, gust);
+      const own = ownSeed(settings, index), windy = gustAt(place, gust);
       const light = lightOn(own, windy, time), colour = leaf(light, settings);
       addTo(colour, settings.sun, sunlight(place, time, settings) * (0.6 + 0.4 * light));
       addTo(colour, settings.under, windy * flipped(own, time));

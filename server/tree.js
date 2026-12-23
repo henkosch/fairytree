@@ -19,7 +19,7 @@ import { openMarks } from './flashing.js';
 import { keep } from './keeper.js';
 import { openLights } from './lights.js';
 import { openLive } from './live.js';
-import { checkOn } from './effects-on-tree.js';
+import { checkOn } from './flash-check.js';
 import { openProgram } from './program.js';
 import { openScan } from './scan.js';
 import { endOldPattern } from './scan-pattern.js';
@@ -34,7 +34,6 @@ const USUAL_LEDS = 100;
  *   store, strings    its files (store.js), and its strings (strings.js)
  *   lightsFile        the file in which its brightness is kept
  *   book              the groups, with the one that takes turns on this tree
- *   effects           our effects, standing on this tree (effects-on-tree.js)
  *   label             stands before its strings in the log
  * and what it shares with the others:
  *   flashing      { mayFlash(), wouldFlash(show, params), onMarks(ids), onNewTree() }: whether anything may
@@ -47,13 +46,13 @@ const USUAL_LEDS = 100;
  *
  * @typedef {ReturnType<typeof openTree>} Tree
  */
-export function openTree(id, { store, strings, lightsFile, book, effects, label, ...shared }) {
+export function openTree(id, { store, strings, lightsFile, book, label, ...shared }) {
   const { flashing, ownEffects, otherTrees, jobs } = shared;
   let supervisor = null, isClosed = false;
   const decoration = openDecoration({ store, strings, onStrings, onLayout });
   const show = openShow(store, find, { codeOf: ownEffects.codeOf });
   const lights = openLights(store, { file: lightsFile, mayFlash: flashing.mayFlash });
-  const check = checkOn(effects, ownEffects.codeOf);
+  const check = checkOn(decoration.layout, ownEffects.codeOf);
   const marks = openMarks({ store, shows, check, onMarks: flashing.onMarks, onNewTree: flashing.onNewTree });
   marks.useLayout(strings.layout());
   endOldPattern(store, show, find);
@@ -94,14 +93,12 @@ export function openTree(id, { store, strings, lightsFile, book, effects, label,
     scan.reordered(before, now);
     otherTrees.onStrings();
   }
-  /** After a scan or the setup the players, our own effects and what is known about flashing go by the new layout. */
+  /** After a scan or the setup the players and what is known about flashing go by the new layout. */
   function onLayout(layout) {
     live.end('setup');
     supervisor?.setLayout(layout);
-    effects.use(layout).then(() => {
-      marks.useLayout(layout);
-      ownEffects.tryAgain();
-    });
+    marks.useLayout(layout);
+    ownEffects.tryAgain();
   }
   /** LEDs on each string: what the lights say, else what the layout has. */
   function ledsNow() {
@@ -142,8 +139,6 @@ export function openTree(id, { store, strings, lightsFile, book, effects, label,
       if (shown !== null && !find(shown)) program.another();
       else if (show.playing()?.effect === effect) show.renewed();
     },
-    /** The files of our effects have changed. */
-    renew: effects.renew,
     /** Resolves to whether an effect flashes on this tree, see flashing.js. */
     check,
     slots: () => program.state().timetable.slots,

@@ -2,9 +2,9 @@
  * twinkle, the Milky Way turning slowly across, and now and then a shooting star.
  */
 import {
-  Random, TAU, ZTOP, addTo, bell, chanceOf, cycle, fbm3, glow, noise, onSurface, placesOf, settle, tilted,
+  Random, TAU, ZTOP, addTo, bell, chanceOf, cycle, fbm3, fromMiddle, glow, noise, onSurface, ownSeed, placesOf,
+  settle, tilted,
 } from '../helpers.js';
-import { fromMiddle, ownNumber } from '../lib/tree.js';
 
 export default {
   id: 'night',
@@ -15,9 +15,9 @@ export default {
     seed: 109,
   },
   colors(time, settings) {
-    const places = placesOf(settings), across = tilted(1.05, 0.03 * time).n;
+    const places = placesOf(settings), across = tilted(1.05, 0.03 * time).axis;
     const picture = places.map((place, index) => {
-      const own = ownNumber(settings, index), colour = [...settings.sky];
+      const own = ownSeed(settings, index), colour = [...settings.sky];
       addTo(colour, settings.milky, 0.8 * milkyWay(place, across, settings));
       addTo(colour, starColour(own), brightness(own) * twinkle(own, time));
       return colour;

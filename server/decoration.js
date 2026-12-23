@@ -53,6 +53,8 @@ export function openDecoration({ store, strings, onStrings, onLayout }) {
   }
 
   return {
+    /** Where its LEDs are, as everybody was told last. */
+    layout: () => layout,
     look: () => look,
     /** Says to the pages when the layout is another one, so they ask for it. */
     drawn: () => drawn,

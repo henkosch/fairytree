@@ -11,10 +11,10 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
-import { SCAN, codeFor, litIn } from '../web/effects/tools/scan.js';
+import { SCAN, codeFor, litIn } from '../web/effects/measuring/scan.js';
 import { Random, noise } from '../web/effects/lib/random.js';
 import naturalTree from '../web/trees/natural.js';
-import { look } from './adjust.js';
+import { look } from './camera.js';
 import { decode, FPS } from './decode.js';
 import { ffmpeg } from './ffmpeg.js';
 import { HEIGHT, TREES, WIDTH, compare, phonesAround, visible } from './simulate.js';
@@ -39,7 +39,10 @@ export async function film(layout, cam, file, { seed = 1, seconds = 20 } = {}) {
   for (let y = 0, i = 0; y < HEIGHT; y++) for (let x = 0; x < WIDTH; x++, i++) room[i] = 8 + 14 * noise(seed, x / 90) * noise(seed + 1, y / 70);
   const ff = spawn(ffmpeg(), ['-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'gray', '-s', `${WIDTH}x${HEIGHT}`, '-r', `${FPS}`, '-i', 'pipe:0',
     '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-pix_fmt', 'yuv420p', file]);
-  const done = new Promise((resolve, reject) => { ff.on('error', reject); ff.on('close', c => (c === 0 ? resolve() : reject(new Error('ffmpeg ' + c)))); });
+  const done = new Promise((resolve, reject) => {
+    ff.on('error', reject);
+    ff.on('close', result => (result === 0 ? resolve() : reject(new Error('ffmpeg ' + result))));
+  });
   for (let f = 0; f < seconds * FPS; f++) {
     const t = f / FPS, slot = Math.floor((t + begins) / SCAN.slot_s) % code.slots, now = inHand(cam, seed, t);
     const gain = 1 + 0.2 * Math.sin(0.7 * t + seed);              // the phone adjusting to the light
