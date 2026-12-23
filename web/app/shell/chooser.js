@@ -3,10 +3,10 @@
  */
 import { find, shows } from '../../shared/catalogue.js';
 import { FAVOURITES } from '../../shared/book.js';
-import { byId, el } from '../dom.js';
-import { t } from '../i18n.js';
-import { groupName } from '../names.js';
-import { memory } from '../storage.js';
+import { byId, el } from '../ui/dom.js';
+import { t } from '../ui/i18n.js';
+import { groupName } from '../ui/names.js';
+import { memory } from '../data/storage.js';
 import { drawBroken } from './broken.js';
 import { shownOn } from './title.js';
 

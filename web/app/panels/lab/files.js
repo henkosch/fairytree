@@ -1,8 +1,8 @@
 /* Recipes as files: they are data, so one may take them from anybody. */
 import { LIMITS, checkRecipe, compactRecipe } from '../../../effects/recipes/recipe.js';
 import { NEW } from '../../../shared/recipes.js';
-import { chooseFile, saveFile } from '../../files.js';
-import { has, t } from '../../i18n.js';
+import { chooseFile, saveFile } from '../../ui/files.js';
+import { has, t } from '../../ui/i18n.js';
 
 /** Small letters, digits and -, for every system. */
 const fileName = name =>

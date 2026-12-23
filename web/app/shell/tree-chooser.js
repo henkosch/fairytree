@@ -1,9 +1,9 @@
 /* The names of the home's trees to choose from, in place of the program's name;
  * nothing with one tree. And going over to another one.
  */
-import { byId, el } from '../dom.js';
-import { t } from '../i18n.js';
-import { treeName } from '../names.js';
+import { byId, el } from '../ui/dom.js';
+import { t } from '../ui/i18n.js';
+import { treeName } from '../ui/names.js';
 
 const ALL = 'all';
 

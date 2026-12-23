@@ -1,11 +1,11 @@
 /* What the word at the cursor means: the line under the buttons, the card at the
  * mouse, and what can stand where somebody types. The words are in cards.js.
  */
-import { el } from '../../dom.js';
-import { has, t } from '../../i18n.js';
+import { el } from '../../ui/dom.js';
+import { has, t } from '../../ui/i18n.js';
 import { argumentText, cardFor, helperCard, lineFor, signature } from './cards.js';
 import { ALL, LED, MATH, NAMES } from './lists.js';
-import { progress, remember } from './works.js';
+import { progress, remember } from '../../own/works.js';
 
 /** What the code uses already, and the names in it, come before all others. */
 const USED = 50;

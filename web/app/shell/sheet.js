@@ -6,10 +6,10 @@
  * Which sheet is open is known by the trail; here it is put on the screen.
  */
 import { same, settings } from '../../shared/settings.js';
-import { byId } from '../dom.js';
-import { need, t } from '../i18n.js';
-import { isSmall, scroller } from '../layout.js';
-import { load } from '../panels.js';
+import { byId } from '../ui/dom.js';
+import { need, t } from '../ui/i18n.js';
+import { isSmall, scroller } from '../ui/layout.js';
+import { load } from '../panels/index.js';
 
 const NEAR = 12; // pixels between the sheet and the edge of the window
 const CARD_IN_SIGHT = 0.35; // so much of the window at most is left for the card that the sheet belongs to

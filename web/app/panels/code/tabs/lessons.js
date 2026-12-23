@@ -1,11 +1,11 @@
 /* The page of the tutorial: the row of steps, and what the open one is about. */
-import { button, el, icon } from '../../../dom.js';
-import { has, t } from '../../../i18n.js';
+import { button, el, icon } from '../../../ui/dom.js';
+import { has, t } from '../../../ui/i18n.js';
 import { sentenceFor, signature } from '../cards.js';
 import { ALL, LESSONS } from '../lists.js';
 import { SOLUTIONS } from '../tasks.js';
 import { isDone } from '../tutorial.js';
-import { progress } from '../works.js';
+import { progress } from '../../../own/works.js';
 
 /** 4, 5, 6, 9 as "4–6, 9". */
 function ranges(numbers) {

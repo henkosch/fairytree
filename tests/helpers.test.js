@@ -105,7 +105,14 @@ test('painting on a colour changes nobody else', () => {
   ];
   for (const colour of [between(one, 3), mix(one[0], one[0], 1), shade(one[0], 1)]) colour[0] = 99;
   for (const x of [0, 0.2, 0.8, 1]) ramp(scale, x)[0] = 99;
-  assert.deepEqual([one[0], scale[0][1], scale[1][1]], [[10, 20, 30], [1, 1, 1], [2, 2, 2]]);
+  assert.deepEqual(
+    [one[0], scale[0][1], scale[1][1]],
+    [
+      [10, 20, 30],
+      [1, 1, 1],
+      [2, 2, 2],
+    ],
+  );
   assert.deepEqual(ramp(scale, 0), [1, 1, 1], 'below the first step it stays the first');
 });
 

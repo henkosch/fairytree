@@ -1,7 +1,7 @@
 /* What stands beside the text: one of six pages, each drawn by a file in tabs/. */
-import { el } from '../../dom.js';
-import { t } from '../../i18n.js';
-import { refill } from '../../refill.js';
+import { el } from '../../ui/dom.js';
+import { t } from '../../ui/i18n.js';
+import { refill } from '../../ui/refill.js';
 
 export const TABS = ['lessons', 'examples', 'helpers', 'settings', 'check', 'files'];
 

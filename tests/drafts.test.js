@@ -6,12 +6,12 @@ import { storageIn } from './help/fake-page.js';
 const stored = new Map();
 globalThis.localStorage = storageIn(stored);
 const { changesTo, dropDraft, drafts, keepChanges, keepDraft, newDraft, oldChangesTo, ownWork, touch } =
-  await import('../web/app/drafts.js');
-const { memory, remembered } = await import('../web/app/storage.js');
+  await import('../web/app/own/drafts.js');
+const { memory, remembered } = await import('../web/app/data/storage.js');
 const { setOwn } = await import('../web/shared/catalogue.js');
-const { inBrowser } = await import('../web/app/in-browser.js');
+const { inBrowser } = await import('../web/app/data/in-browser.js');
 const { NEW } = await import('../web/shared/recipes.js');
-const { freeName } = await import('../web/app/names.js');
+const { freeName } = await import('../web/app/ui/names.js');
 const { fromLink } = await import('../web/shared/settings.js');
 const { checkRecipe } = await import('../web/effects/recipes/recipe.js');
 

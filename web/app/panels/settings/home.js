@@ -2,10 +2,10 @@
  * another one.
  */
 import { tidyTreeChoice } from '../../../shared/tree-choice.js';
-import { button, careful, el, icon, nameInput } from '../../dom.js';
-import { t } from '../../i18n.js';
-import { nextName, treeName } from '../../names.js';
-import { samples } from '../../samples.js';
+import { button, careful, el, icon, nameInput } from '../../ui/dom.js';
+import { t } from '../../ui/i18n.js';
+import { nextName, treeName } from '../../ui/names.js';
+import { samples } from '../../own/samples.js';
 import { sampleRow } from '../tree/cards.js';
 
 const row = (...children) => el('div', { className: 'row' }, ...children);

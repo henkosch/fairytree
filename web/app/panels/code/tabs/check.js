@@ -1,6 +1,6 @@
 /* The page of the check: what `npm run check` measures, for the program that plays. */
-import { button, el } from '../../../dom.js';
-import { current as language, t } from '../../../i18n.js';
+import { button, el } from '../../../ui/dom.js';
+import { current as language, t } from '../../../ui/i18n.js';
 import { check } from '../checks.js';
 
 /** `redraw()` draws this page anew; `seen()` is told that somebody has checked something. */

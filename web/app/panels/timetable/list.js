@@ -1,8 +1,8 @@
 /* The entries of the timetable below each other, and how one begins. */
 import { find } from '../../../shared/catalogue.js';
-import { button, el } from '../../dom.js';
-import { t } from '../../i18n.js';
-import { treeName } from '../../names.js';
+import { button, el } from '../../ui/dom.js';
+import { t } from '../../ui/i18n.js';
+import { treeName } from '../../ui/names.js';
 import { EVERY_DAY, daysText, everyText, percent, playText } from './words.js';
 
 /** To begin with: calm in the morning, the favourites in the evening, dim lights at night. */

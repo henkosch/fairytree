@@ -1,8 +1,8 @@
 /* The third part: the map that the videos give, how good it is, and whether it is
  * the tree or its mirror image.
  */
-import { el } from '../../dom.js';
-import { t } from '../../i18n.js';
+import { el } from '../../ui/dom.js';
+import { t } from '../../ui/i18n.js';
 import { button, part, percent, row, warning } from './pieces.js';
 
 function noteOf({ map, solving, unsolved }) {

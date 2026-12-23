@@ -3,11 +3,11 @@
  * again in another language. It goes off with the editor.
  */
 import livingRoom from '../../../trees/living_room.js';
-import { el, toggle } from '../../dom.js';
-import { refill } from '../../refill.js';
-import { treeName } from '../../names.js';
+import { el, toggle } from '../../ui/dom.js';
+import { refill } from '../../ui/refill.js';
+import { treeName } from '../../ui/names.js';
 import { openFeed } from './feed.js';
-import { signedOut } from './requests.js';
+import { signedOut } from '../../data/live-requests.js';
 
 const AGAIN_MS = 1500; // so soon the editor is back if it is only opened again
 const SAID = {

@@ -1,7 +1,7 @@
 /* The buttons back and forward know nothing of the page (playing.js): here they
  * get what they need of it, and hear what is on the screen.
  */
-import { openPlaying } from '../playing.js';
+import { openPlaying } from './playing.js';
 
 /** `send(act)` does something with the real tree's connection, `choose(id)` is what a tap on a card does,
  * `redraw()` draws the page anew. */

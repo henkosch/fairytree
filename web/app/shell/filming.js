@@ -2,9 +2,9 @@
  * are: for whoever wants to send it to somebody, and for the card of one's own show.
  */
 import { find } from '../../shared/catalogue.js';
-import { byId } from '../dom.js';
-import { canFilm, film } from '../film.js';
-import { t } from '../i18n.js';
+import { byId } from '../ui/dom.js';
+import { canFilm, film } from '../tree3d/film.js';
+import { t } from '../ui/i18n.js';
 
 const LENGTH_S = 7;
 const KEPT_NOTE_MS = 8000; // so long the note stays that all is well: it covers the tree on a phone

@@ -1,8 +1,8 @@
 /* The form for one entry of the timetable. It writes into the entry at once. */
 import { shows } from '../../../shared/catalogue.js';
-import { button, careful, el, slider } from '../../dom.js';
-import { t } from '../../i18n.js';
-import { groupName, titleOf } from '../../names.js';
+import { button, careful, el, slider } from '../../ui/dom.js';
+import { t } from '../../ui/i18n.js';
+import { groupName, titleOf } from '../../ui/names.js';
 import { EVERY_DAY, everyText, percent, weekday } from './words.js';
 
 const OFTEN_MIN = [0, 3, 10, 30, 60];

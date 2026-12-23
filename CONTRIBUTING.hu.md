@@ -14,7 +14,7 @@ A legnagyobb segítség, ha megírod, milyen típusú füzérrel próbáltad a p
 
 ## Fordítás
 
-A kezelőfelület szövegei a `web/locales` mappában vannak, nyelvenként külön mappában. Új nyelvhez másold le a `web/locales/en` mappát, fordítsd le a szövegeket, és vedd fel a nyelvet a `web/app/i18n.js` fájlba. Az effektek történeteinél a hangulat fontosabb, mint a szó szerinti fordítás. A hiányzó szövegeket a tesztek jelzik.
+A kezelőfelület szövegei a `web/locales` mappában vannak, nyelvenként külön mappában. Új nyelvhez másold le a `web/locales/en` mappát, fordítsd le a szövegeket, és vedd fel a nyelvet a `web/app/ui/i18n.js` fájlba. Az effektek történeteinél a hangulat fontosabb, mint a szó szerinti fordítás. A hiányzó szövegeket a tesztek jelzik.
 
 ## Fejlesztés
 

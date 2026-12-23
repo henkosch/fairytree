@@ -3,9 +3,9 @@
  */
 import { BLOCKS } from '../../../effects/blocks/index.js';
 import { LIMITS, newLayer, settingsOf } from '../../../effects/recipes/recipe.js';
-import { button, el, icon, iconButton } from '../../dom.js';
-import { t } from '../../i18n.js';
-import { keyed } from '../../refill.js';
+import { button, el, icon, iconButton } from '../../ui/dom.js';
+import { t } from '../../ui/i18n.js';
+import { keyed } from '../../ui/refill.js';
 import { openControls } from './controls.js';
 import { dragRow } from './dragging.js';
 import { openPictures, pictureOf } from './pictures.js';

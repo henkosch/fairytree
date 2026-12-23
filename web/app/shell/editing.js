@@ -3,9 +3,9 @@
  */
 import { find } from '../../shared/catalogue.js';
 import { codeIn } from '../../shared/settings.js';
-import { need } from '../i18n.js';
-import { entryOf } from '../mine.js';
-import { load } from '../panels.js';
+import { need } from '../ui/i18n.js';
+import { entryOf } from '../own/effects.js';
+import { load } from '../panels/index.js';
 
 export function openEditing({ trail, sheet, current, borrowing, links }) {
   const inLab = wish => trail.go('mine', { open: 'lab', wish });
@@ -13,7 +13,7 @@ export function openEditing({ trail, sheet, current, borrowing, links }) {
   const colours = id => (sheet.shown?.key === `tune:${id}` ? trail.sheet(null) : sheet.tuneAt(id));
   const isLayers = show => !!show.effect.defaults.recipe;
 
-  /** Opens one of one's own (mine.js) where it was made. */
+  /** Opens one of one's own (own/effects.js) where it was made. */
   function own({ kind, id, key }) {
     if (kind === 'layers') return inLab(key ? { draft: key } : { show: id });
     if (kind === 'code') return inEditor({ work: key });

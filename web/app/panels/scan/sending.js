@@ -23,7 +23,7 @@ function newSending() {
     /** The panel that shows it, while one is open: called when something has changed, with true when a
      * file is done. */
     tell: null,
-    /** Sends these files with `send(file, tell)` (requests.js), one after the other: a phone's Wi-Fi is slow
+    /** Sends these files with `send(file, tell)` (data/scan-requests.js), one after the other: a phone's Wi-Fi is slow
      * enough for one. */
     async add(chosen, send) {
       const isRunning = files.size > 0;

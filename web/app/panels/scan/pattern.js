@@ -1,6 +1,6 @@
 /* The first part: the pattern in which every LED blinks its number. */
-import { el } from '../../dom.js';
-import { t } from '../../i18n.js';
+import { el } from '../../ui/dom.js';
+import { t } from '../../ui/i18n.js';
 import { button, part, row, warning } from './pieces.js';
 
 /** `change(what, body)` asks the server for something, and `isOn()` says whether the pattern is on. */

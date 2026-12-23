@@ -14,7 +14,7 @@ What did you do, what did you expect, what happened instead? The same form asks 
 
 ## Improve the texts
 
-All texts of the page are in `web/locales`, a folder for each language. A new language is a copy of `web/locales/en`, translated, and a line in `web/app/i18n.js`. Translate the stories as stories, not word for word. The tests tell what is missing.
+All texts of the page are in `web/locales`, a folder for each language. A new language is a copy of `web/locales/en`, translated, and a line in `web/app/ui/i18n.js`. Translate the stories as stories, not word for word. The tests tell what is missing.
 
 ## Write code
 

@@ -2,8 +2,8 @@
  * (docs/contracts/http.md): { id, days, start, play, every_min, brightness }.
  */
 import { find } from '../../../shared/catalogue.js';
-import { t } from '../../i18n.js';
-import { groupName, titleOf } from '../../names.js';
+import { t } from '../../ui/i18n.js';
+import { groupName, titleOf } from '../../ui/names.js';
 
 export const EVERY_DAY = [1, 2, 3, 4, 5, 6, 7];
 const WORKDAYS = [1, 2, 3, 4, 5];

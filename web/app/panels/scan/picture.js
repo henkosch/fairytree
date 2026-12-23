@@ -1,7 +1,7 @@
 /* What the scan shows on the 3D tree, over whatever the page plays: the map with
  * how often each LED was seen, or the place that is marked by hand.
  */
-import { t } from '../../i18n.js';
+import { t } from '../../ui/i18n.js';
 
 /** How often each LED was seen, never, once or more, as colours: faint, for they all burn at once. */
 const TINTS = [

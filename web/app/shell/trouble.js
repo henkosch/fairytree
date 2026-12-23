@@ -1,8 +1,8 @@
 /* What is wrong just now, in one line on the picture: what somebody tried and
  * could not be done, or else what the connection tells. */
-import { byId } from '../dom.js';
-import { t } from '../i18n.js';
-import { titleOf, treeName } from '../names.js';
+import { byId } from '../ui/dom.js';
+import { t } from '../ui/i18n.js';
+import { titleOf, treeName } from '../ui/names.js';
 
 const SAID_MS = 10000; // so long it stays what went wrong: the next try may do better
 

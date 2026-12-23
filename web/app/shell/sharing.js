@@ -1,6 +1,6 @@
 /* Sharing what plays: with whatever the phone has for that, else as a link to copy. */
-import { byId } from '../dom.js';
-import { t } from '../i18n.js';
+import { byId } from '../ui/dom.js';
+import { t } from '../ui/i18n.js';
 import { nameOf } from './show.js';
 
 export function openSharing({ current, borrowing, links }) {

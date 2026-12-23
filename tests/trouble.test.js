@@ -1,7 +1,7 @@
 /* The line on the picture that says what is wrong (web/app/shell/trouble.js). */
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { need } from '../web/app/i18n.js';
+import { need } from '../web/app/ui/i18n.js';
 import { troubleText } from '../web/app/shell/trouble.js';
 
 await need('ui');

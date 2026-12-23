@@ -69,7 +69,7 @@ const width = (1 + Math.max(...pictures.map(p => p.column))) * (W + GAP);
 const height = (1 + Math.max(...pictures.map(p => p.row))) * (H + GAP);
 const image = new Float32Array(width * height * 3);
 
-// From the same side as the page's drawings (web/app/drawn.js).
+// From the same side as the page's drawings (web/app/tree3d/drawn.js).
 const across = ({ x, y }) => 0.676 * y - 0.737 * x;
 const near = ({ x, y }) => 0.676 * x + 0.737 * y;
 const leds = strings();

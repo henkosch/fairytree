@@ -109,7 +109,7 @@ export function toLink(id, params, name) {
   const words = Object.entries(params).map(([key, value]) => [key, toWord(key, value)]);
   return new URLSearchParams({ show: id, ...(name && { name }), ...Object.fromEntries(words) }).toString();
 }
-/** The program in an address (panels/code/links.js), still packed, or null. */
+/** The program in an address (web/app/own/code-links.js), still packed, or null. */
 export const codeIn = hash => /^#code=([\w-]+)(?:&|$)/.exec(hash)?.[1] ?? null;
 /** Reads it back: { id, name, for }, or null. What does not fit the effect is left out by tidy(). */
 export function fromLink(hash) {

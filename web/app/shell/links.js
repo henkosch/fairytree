@@ -4,7 +4,7 @@
 import { find } from '../../shared/catalogue.js';
 import { treeChoiceIn } from '../../shared/tree-choice.js';
 import { changed, codeIn, fromLink, settings, toLink } from '../../shared/settings.js';
-import { openToAll, thisPage } from '../addresses.js';
+import { openToAll, thisPage } from '../ui/addresses.js';
 
 /** `showTree(changes, keep)` puts another tree up, `openCode()` shows the program of the address in the
  * editor, `redraw()` draws the page anew. */

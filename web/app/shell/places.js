@@ -1,10 +1,10 @@
 /* The bar with the places, always in sight: the lit one owns what is beside the
  * tree. A dot says that something was left open in another one.
  */
-import { byId, el, icon } from '../dom.js';
-import { t } from '../i18n.js';
-import { scroller } from '../layout.js';
-import { places } from '../panels.js';
+import { byId, el, icon } from '../ui/dom.js';
+import { t } from '../ui/i18n.js';
+import { scroller } from '../ui/layout.js';
+import { places } from '../panels/index.js';
 import { INSIDE } from './trail.js';
 
 const NAMES = {

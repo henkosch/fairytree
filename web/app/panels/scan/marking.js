@@ -3,8 +3,8 @@
  */
 import markedTree from '../../../trees/marked.js';
 import measuring from '../../../effects/measuring/scan.js';
-import { el } from '../../dom.js';
-import { t } from '../../i18n.js';
+import { el } from '../../ui/dom.js';
+import { t } from '../../ui/i18n.js';
 import { button, row } from './pieces.js';
 
 const USUAL_WIDTH_M = 0.46;

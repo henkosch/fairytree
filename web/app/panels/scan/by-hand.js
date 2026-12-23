@@ -1,6 +1,6 @@
 /* The last part: telling the map by hand, for who has no phone. It opens and closes. */
-import { el } from '../../dom.js';
-import { t } from '../../i18n.js';
+import { el } from '../../ui/dom.js';
+import { t } from '../../ui/i18n.js';
 import { openMarking } from './marking.js';
 
 /** `state()` is the state of the scan. `change` and `show` as in marking.js; `lightsOut()` puts the one light out

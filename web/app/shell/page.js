@@ -3,10 +3,10 @@
  */
 import { NEW } from '../../shared/recipes.js';
 import { same } from '../../shared/settings.js';
-import { t } from '../i18n.js';
-import { scroller } from '../layout.js';
-import { openOwnEffects } from '../mine.js';
-import { isSheet, placeOf, retitled } from '../panels.js';
+import { t } from '../ui/i18n.js';
+import { scroller } from '../ui/layout.js';
+import { openOwnEffects } from '../own/effects.js';
+import { isSheet, placeOf, retitled } from '../panels/index.js';
 
 /** What plays. */
 function showGroup({ current, watchShow }) {
@@ -14,7 +14,7 @@ function showGroup({ current, watchShow }) {
   return { now: () => current.show, play, change, become, watch: watchShow };
 }
 
-/** One's own effects, however they were made (mine.js). */
+/** One's own effects, however they were made (own/effects.js). */
 function ownGroup({ realTree, current, editing, sheet }) {
   const changes = openOwnEffects({
     connection: () => realTree.connection,

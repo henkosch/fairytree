@@ -32,8 +32,15 @@ function importsOf(file) {
   const text = withoutComments(fs.readFileSync(path.join(ROOT, file), 'utf8'));
   return [...text.matchAll(/(?:\bfrom\s*|\bimport\s*\(?\s*)'([^']+)'/g)].map(([, name]) => name);
 }
-const folderOf = file =>
-  Object.keys(MAY_USE).find(folder => file.startsWith(folder + '/')) ?? file.split('/').slice(0, 2).join('/');
+/** The part a file belongs to: the innermost folder that has a line of its own. */
+function folderOf(file) {
+  const folders = Object.keys(MAY_USE).filter(folder => file.startsWith(folder + '/'));
+  return folders.sort((a, b) => b.length - a.length)[0] ?? file.split('/').slice(0, 2).join('/');
+}
+const importedBy = file =>
+  importsOf(file)
+    .filter(name => name.startsWith('.'))
+    .map(name => path.posix.join(path.posix.dirname(file), name));
 
 test('the document has a line for every part', () => {
   const parts = [
@@ -43,6 +50,13 @@ test('the document has a line for every part', () => {
     'scan',
     'server',
     'web/app',
+    'web/app/data',
+    'web/app/own',
+    'web/app/panels',
+    'web/app/sandbox',
+    'web/app/shell',
+    'web/app/tree3d',
+    'web/app/ui',
     'web/effects',
     'web/locales',
     'web/shared',
@@ -53,12 +67,19 @@ test('the document has a line for every part', () => {
 
 test('every part uses only what it may', () => {
   for (const [folder, others] of Object.entries(MAY_USE)) {
-    for (const file of filesOf(folder)) {
-      for (const name of importsOf(file).filter(one => one.startsWith('.'))) {
-        const from = folderOf(path.posix.join(path.posix.dirname(file), name));
-        assert.ok(from === folder || others.includes(from), `${file} imports ${name}: ${folder} may not use ${from}`);
+    for (const file of filesOf(folder).filter(one => folderOf(one) === folder)) {
+      for (const imported of importedBy(file)) {
+        const from = folderOf(imported);
+        assert.ok(from === folder || others.includes(from), `${file}: ${folder} may not use ${imported}`);
       }
     }
+  }
+});
+
+test('what is inside of a panel is known to panels only', () => {
+  const inside = file => file.startsWith('web/app/panels/') && file !== 'web/app/panels/index.js';
+  for (const file of filesOf('web/app').filter(one => !one.startsWith('web/app/panels/'))) {
+    assert.deepEqual(importedBy(file).filter(inside), [], file);
   }
 });
 

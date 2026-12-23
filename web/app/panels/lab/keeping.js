@@ -2,9 +2,9 @@
  * removing it.
  */
 import { find } from '../../../shared/catalogue.js';
-import { button, careful, el } from '../../dom.js';
-import { dropDraft, keepChanges, touch } from '../../drafts.js';
-import { t } from '../../i18n.js';
+import { button, careful, el } from '../../ui/dom.js';
+import { dropDraft, keepChanges, touch } from '../../own/drafts.js';
+import { t } from '../../ui/i18n.js';
 import { exportRecipe } from './files.js';
 import { openNaming } from './naming.js';
 import { freeRecipeName, recipeOf } from './work.js';

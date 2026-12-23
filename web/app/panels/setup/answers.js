@@ -10,7 +10,7 @@
  *   wound      how the strings are wound (docs/contracts/layout.md)
  *   sample     { key, treeChoice } of the sample that it is made of, if one was chosen here
  */
-import { nextName } from '../../names.js';
+import { nextName } from '../../ui/names.js';
 
 export const UNKNOWN_LEDS = 100; // as long as nobody has said how many there are
 

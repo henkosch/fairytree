@@ -1,9 +1,9 @@
 /* Lights that the search does not see: their owner says what they are. These
  * forms are made once, so nothing typed in them gets lost when the panel is drawn anew.
  */
-import { button, el } from '../../dom.js';
-import { t } from '../../i18n.js';
-import { keyed } from '../../refill.js';
+import { button, el } from '../../ui/dom.js';
+import { t } from '../../ui/i18n.js';
+import { keyed } from '../../ui/refill.js';
 import { UNKNOWN_LEDS } from './answers.js';
 
 const MOST_LEDS = 2000;

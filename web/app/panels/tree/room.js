@@ -1,7 +1,7 @@
 /* How light the room in the picture is, on this screen only; the lights stay as they are. */
-import { el, slider } from '../../dom.js';
-import { t } from '../../i18n.js';
-import { memory } from '../../storage.js';
+import { el, slider } from '../../ui/dom.js';
+import { t } from '../../ui/i18n.js';
+import { memory } from '../../data/storage.js';
 
 /** [setting of view.lightRoom, key of its name, least, most]; 1 is as designed. */
 const SLIDERS = [

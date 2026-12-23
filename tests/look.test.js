@@ -13,7 +13,7 @@ kept.set('magic-fairy-tree', JSON.stringify({ screen: OLD }));
 const { copyOf, pictureOf, treeChoiceIn, treeChoiceLink, tidyTreeChoice } =
   await import('../web/shared/tree-choice.js');
 const { MOST_SAMPLES, addSample, remembered, removeSample, samples, saveSample, takeOverFirst } =
-  await import('../web/app/samples.js');
+  await import('../web/app/own/samples.js');
 
 const say = n => `Sample ${n}`;
 const near = (a, b, by) =>

@@ -1,8 +1,8 @@
 /* The form that asks for the name and the mood of an effect before it is saved. */
 import { LIMITS, MOODS } from '../../../effects/recipes/recipe.js';
-import { button, el } from '../../dom.js';
-import { t } from '../../i18n.js';
-import { keyed } from '../../refill.js';
+import { button, el } from '../../ui/dom.js';
+import { t } from '../../ui/i18n.js';
+import { keyed } from '../../ui/refill.js';
 import { choices } from './controls.js';
 
 /** `save({ name, mood, id })` keeps it, `redraw(key)` draws the panel anew. `asked` is what was in the form when

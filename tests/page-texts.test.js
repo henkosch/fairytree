@@ -5,9 +5,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 import { EFFECTS } from '../web/effects/index.js';
-import { LANGUAGES, has } from '../web/app/i18n.js';
-import * as i18n from '../web/app/i18n.js';
-import { named } from '../web/app/setting-controls.js';
+import { LANGUAGES, has } from '../web/app/ui/i18n.js';
+import * as i18n from '../web/app/ui/i18n.js';
+import { named } from '../web/app/ui/setting-controls.js';
 import { ALL, EXAMPLES, HELPERS, LESSONS, MATH, NAMES, WORDS, needOf } from '../web/app/panels/code/lists.js';
 import { PHRASES, keyOf } from '../web/app/panels/code/phrases.js';
 import { KNOWN } from '../web/app/panels/code/problems.js';
@@ -120,7 +120,10 @@ test('every helper, argument and word has its meaning, and none is left over', a
   for (const language of Object.keys(LANGUAGES)) {
     const { args, helpers, words, math } = await texts(language, 'helpers');
     assert.deepEqual(names(Object.keys(helpers)), names(Object.keys(ALL)));
-    assert.deepEqual(names(Object.keys(args)), names(Object.values(ALL).flatMap(one => [...(one.args ?? []), ...(one.fields ?? [])])));
+    assert.deepEqual(
+      names(Object.keys(args)),
+      names(Object.values(ALL).flatMap(one => [...(one.args ?? []), ...(one.fields ?? [])])),
+    );
     for (const [name, one] of Object.entries(helpers))
       for (const arg of Object.keys(one.args ?? {})) assert.ok(ALL[name].args.includes(arg), `${name}: ${arg}`);
     assert.deepEqual(names(Object.keys(words)), names(WORDS.map(w => (w === '...' ? 'spread' : w))));

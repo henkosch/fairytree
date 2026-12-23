@@ -5,9 +5,9 @@ import { button, element, fakePage } from './help/fake-page.js';
 
 fakePage();
 const { find, setOwn } = await import('../web/shared/catalogue.js');
-const i18n = await import('../web/app/i18n.js');
-const { profileBar } = await import('../web/app/profile-bar.js');
-const { createLights } = await import('../web/app/lights.js');
+const i18n = await import('../web/app/ui/i18n.js');
+const { profileBar } = await import('../web/app/panels/tune/profile-bar.js');
+const { createLights } = await import('../web/app/shell/lights.js');
 for (const file of ['ui', 'effects', 'profiles', 'lights', 'groups']) await i18n.need(file);
 const { t } = i18n;
 

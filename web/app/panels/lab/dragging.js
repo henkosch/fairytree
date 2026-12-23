@@ -1,5 +1,5 @@
 /* Dragging a layer by its handle, with a finger or the mouse. */
-import { scroller } from '../../layout.js';
+import { scroller } from '../../ui/layout.js';
 
 /** The row follows the pointer of `event`; when it is let go, `dropped(at)` gets its new place in the list. */
 export function dragRow(event, row, dropped) {

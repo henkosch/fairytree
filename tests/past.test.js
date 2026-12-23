@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { element } from './help/fake-page.js';
 import { pause } from './help/wait.js';
-import { minutes, openPast } from '../web/app/past.js';
+import { minutes, openPast } from '../web/app/shell/past.js';
 
 const step = (key, more = {}) => ({ key, ...more });
 const any = () => true;
@@ -114,10 +114,10 @@ test('minutes', () =>
 globalThis.localStorage ??= { getItem: () => null, setItem() {} };
 globalThis.document ??= { hidden: false, addEventListener() {}, documentElement: {} };
 globalThis.matchMedia ??= () => ({ matches: false, addEventListener() {} });
-const { need, t: text } = await import('../web/app/i18n.js');
-const { openPlaying } = await import('../web/app/playing.js');
-const { isSaved, stepOf } = await import('../web/app/steps.js');
-const { keepChanges } = await import('../web/app/drafts.js');
+const { need, t: text } = await import('../web/app/ui/i18n.js');
+const { openPlaying } = await import('../web/app/shell/playing.js');
+const { isSaved, stepOf } = await import('../web/app/shell/steps.js');
+const { keepChanges } = await import('../web/app/own/drafts.js');
 const { find, setOwn } = await import('../web/shared/catalogue.js');
 const { NEW } = await import('../web/shared/recipes.js');
 

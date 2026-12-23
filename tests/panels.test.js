@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 globalThis.localStorage = { getItem: () => null, setItem() {} };
-const { need, t, has } = await import('../web/app/i18n.js');
+const { need, t, has } = await import('../web/app/ui/i18n.js');
 const meaning = await import('../web/app/panels/code/meaning.js');
 const { doubtAbout, troubleOf } = await import('../web/app/panels/code/problems.js');
 const source = await import('../web/app/panels/code/source.js');

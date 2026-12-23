@@ -10,10 +10,10 @@
  * It tells what happens to it: 'named' when it has another name, and 'kept' with
  * what keepWork() says: true, 'beside' or false.
  */
-import { announcer } from '../../announcer.js';
-import { touch } from '../../drafts.js';
-import { current as language } from '../../i18n.js';
-import { keepWork, newKey } from './works.js';
+import { announcer } from '../../data/announcer.js';
+import { touch } from '../../own/drafts.js';
+import { current as language } from '../../ui/i18n.js';
+import { keepWork, newKey } from '../../own/works.js';
 
 const KEEPING_MS = 400;
 

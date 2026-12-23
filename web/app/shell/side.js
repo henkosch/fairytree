@@ -1,10 +1,10 @@
 /* What stands beside the tree: the cards of the effects, or one panel. It belongs
  * to the lit one of the places, and shows its own page, or one tool of it.
  */
-import { byId } from '../dom.js';
-import { need, t } from '../i18n.js';
-import { scroller } from '../layout.js';
-import * as panels from '../panels.js';
+import { byId } from '../ui/dom.js';
+import { need, t } from '../ui/i18n.js';
+import { scroller } from '../ui/layout.js';
+import * as panels from '../panels/index.js';
 import { INSIDE } from './trail.js';
 
 const CARDS = 'effects'; // the place that is no panel, but in index.html

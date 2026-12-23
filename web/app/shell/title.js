@@ -3,9 +3,9 @@
  */
 import { find } from '../../shared/catalogue.js';
 import { NEW } from '../../shared/recipes.js';
-import { byId, label, turnInto } from '../dom.js';
-import { t } from '../i18n.js';
-import { titleOf, treeName } from '../names.js';
+import { byId, label, turnInto } from '../ui/dom.js';
+import { t } from '../ui/i18n.js';
+import { titleOf, treeName } from '../ui/names.js';
 import { nameOf } from './show.js';
 
 /** Whether there is a real tree, and it has said how it is: on the way to another one nobody has yet. */

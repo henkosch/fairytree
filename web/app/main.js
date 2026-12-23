@@ -4,12 +4,12 @@
  */
 import { codeIn } from '../shared/settings.js';
 import { tidyTreeChoice } from '../shared/tree-choice.js';
-import { announcer } from './announcer.js';
-import { connect } from './connection.js';
-import { byId } from './dom.js';
-import * as i18n from './i18n.js';
-import * as panels from './panels.js';
-import { remembered, takeOverFirst } from './samples.js';
+import { announcer } from './data/announcer.js';
+import { connect } from './data/connection.js';
+import { byId } from './ui/dom.js';
+import * as i18n from './ui/i18n.js';
+import * as panels from './panels/index.js';
+import { remembered, takeOverFirst } from './own/samples.js';
 import { openBorrowing } from './shell/borrowing.js';
 import { openCurrentShow } from './shell/current-show.js';
 import { openLinks } from './shell/links.js';
@@ -17,8 +17,8 @@ import { openPicture } from './shell/picture.js';
 import { openRealTree } from './shell/real-tree.js';
 import { openSurroundings } from './shell/surroundings.js';
 import { openTrouble } from './shell/trouble.js';
-import { memory } from './storage.js';
-import { createView } from './view3d.js';
+import { memory } from './data/storage.js';
+import { createView } from './tree3d/view3d.js';
 
 const IS_RECORDING = new URLSearchParams(location.search).has('record'); // only the bare tree (record.js)
 document.body.classList.toggle('record', IS_RECORDING);
@@ -133,5 +133,5 @@ const ending = new AbortController();
 const all = !IS_RECORDING && memory.get('all');
 const connection = await connect(IS_RECORDING ? {} : { tree: memory.get('tree'), all, signal: ending.signal });
 realTree.begin(connection, ending, all);
-if (IS_RECORDING) (await import('./record.js')).record(view, connection);
+if (IS_RECORDING) (await import('./tree3d/record.js')).record(view, connection);
 else await start(texts);

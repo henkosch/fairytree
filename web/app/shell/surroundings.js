@@ -3,12 +3,12 @@
  * other. It is put up once its texts are there, a moment after the picture.
  */
 import { find } from '../../shared/catalogue.js';
-import { announcer } from '../announcer.js';
-import { createCards } from '../cards.js';
-import { byId } from '../dom.js';
-import * as i18n from '../i18n.js';
-import { sideScrolls } from '../layout.js';
-import { createLights } from '../lights.js';
+import { announcer } from '../data/announcer.js';
+import { createCards } from './cards.js';
+import { byId } from '../ui/dom.js';
+import * as i18n from '../ui/i18n.js';
+import { sideScrolls } from '../ui/layout.js';
+import { createLights } from './lights.js';
 import { openBackAndForward } from './back-and-forward.js';
 import { openButtons } from './buttons.js';
 import { openChooser } from './chooser.js';

@@ -1,6 +1,6 @@
 /* What the parts of the panel are made of. */
-import { button as plain, el } from '../../dom.js';
-import { t } from '../../i18n.js';
+import { button as plain, el } from '../../ui/dom.js';
+import { t } from '../../ui/i18n.js';
 
 export const button = (key, onclick, className) => plain(t(key), onclick, className);
 export const row = (...children) => el('div', { className: 'row' }, ...children);

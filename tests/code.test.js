@@ -23,7 +23,7 @@ import {
   wordsOf,
 } from '../web/app/panels/code/meaning.js';
 import { SOLUTIONS, TASKS } from '../web/app/panels/code/tasks.js';
-import { LARGEST, packCode, unpackCode } from '../web/app/panels/code/links.js';
+import { LARGEST, packCode, unpackCode } from '../web/app/own/code-links.js';
 import { explain, isUnknown, misfit, missingHelper } from '../web/app/panels/code/problems.js';
 import {
   countingLoops,
@@ -48,7 +48,7 @@ import {
   starting,
   wentWell,
   works,
-} from '../web/app/panels/code/works.js';
+} from '../web/app/own/works.js';
 import { check } from '../web/app/panels/code/checks.js';
 import { checkFrame } from '../web/shared/frame-check.js';
 import { codeIn } from '../web/shared/settings.js';
@@ -200,7 +200,8 @@ test('a task is solved by what the tree shows, whichever way that came about', {
   const moving = (a, h, ...rest) => glowAt(`onSurface(${a}, 3 + 20 * noise(1, ${h}))`, ...rest);
   const setting = (name = 'tail') => ['size_leds: 1.6 }', `size_leds: 1.6, ${name}: [120, 20, 160] }`];
   const late = colour => moving('settings.speed * (time - 1)', '(time - 1) / 4', 1.6, colour);
-  /** Other ways to try, each a list of what becomes what: the right ones, and the wrong ones by what is said about them. */
+  /** Other ways to try, each a list of what becomes what: the right ones, and the wrong ones by what is said about
+   * them. */
   const ways = {
     1: {
       right: one('[255, 0, 255]', '[90, 10, 200]', '[238, 130, 238]', 'rgb(130, 0, 200)'),
@@ -538,7 +539,7 @@ test('chance and clocks that would tear the strings apart are found, and only th
 
 test('a program runs by itself only if it is known to be trusted', async () => {
   // A copy of its own: it remembers what a browser would not store.
-  const { keepWork: keep, works: all } = await import('../web/app/panels/code/works.js?trusted');
+  const { keepWork: keep, works: all } = await import('../web/app/own/works.js?trusted');
   const kept = [
     { key: 'a', text: '1', trusted: true },
     { key: 'b', text: '2' },
@@ -611,7 +612,7 @@ test('two tabs with the same effect: nothing is written over', async () => {
   stored = '{"works":[{"key":"a","text":"1"},{"key":"b","text":"2"},{"key":"c","text":"3"}],"running":"a"}';
   assert.equal(endedBadly('a'), true, 'noted by an older version');
   // The page that ran `b` is gone; this one is loaded anew.
-  (await import('../web/app/panels/code/works.js?gone')).starting('b', { by: 'picture' });
+  (await import('../web/app/own/works.js?gone')).starting('b', { by: 'picture' });
   starting('c', { by: 'picture' });
   assert.equal(endedBadly('c'), false, 'its picture is only being made');
   starting('c', { by: 'replay' });
@@ -776,7 +777,10 @@ test('mistakes are explained in plain words, whichever browser found them', () =
   };
   is('unknown', 'foo', 'foo is not defined', "Can't find variable: foo");
   is('not_imported', 'glow', 'glow is not defined', "Can't find variable: glow");
-  assert.equal(said("The requested module 'x' does not provide an export named 'dist3'"), 'dist3 is called distance now.');
+  assert.equal(
+    said("The requested module 'x' does not provide an export named 'dist3'"),
+    'dist3 is called distance now.',
+  );
   assert.deepEqual(
     [
       missingHelper({ message: 'glow is not defined' }),

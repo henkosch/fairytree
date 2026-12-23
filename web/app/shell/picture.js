@@ -6,8 +6,8 @@ import livingRoom from '../../trees/living_room.js';
 import { USUAL_WIDTH, widened } from '../../trees/look.js';
 import { asOwn, tidyOwn } from '../../trees/ready.js';
 import { pictureOf, treeChoiceLink, tidyTreeChoice } from '../../shared/tree-choice.js';
-import { announcer } from '../announcer.js';
-import { memory } from '../storage.js';
+import { announcer } from '../data/announcer.js';
+import { memory } from '../data/storage.js';
 
 const USUAL_LOOK = { height: 1.5, width: USUAL_WIDTH, table: false };
 

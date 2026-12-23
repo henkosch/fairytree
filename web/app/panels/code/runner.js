@@ -1,12 +1,12 @@
 /* Runs what is written. A version that works takes the place of the one on the
  * screen, which goes on until then; one that does not says what is wrong.
  */
-import { t, has } from '../../i18n.js';
+import { t, has } from '../../ui/i18n.js';
 import { FPS } from '../../sandbox/box.js';
 import { streamOf } from '../../sandbox/stream.js';
 import { findLoop, treeOf, tryOut } from './trial.js';
 import { doubtAbout, explain, troubleOf } from './problems.js';
-import { starting, wentWell } from './works.js';
+import { starting, wentWell } from '../../own/works.js';
 
 const TYPING_MS = 500; // it runs when nobody has typed for so long
 const TRYING_MS = 700; // after so long the page says that it is trying: an endless loop takes a while to be known

@@ -1,7 +1,7 @@
 /* The effects of data/effects in the page: their code is only read, and handed to the closed box. */
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { ownShows } from '../web/app/own-shows.js';
+import { ownShows } from '../web/app/data/own-shows.js';
 import { flashes } from '../web/shared/flashing.js';
 import { strings } from '../web/effects/draw.js';
 

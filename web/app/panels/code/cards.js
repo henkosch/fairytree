@@ -1,7 +1,7 @@
 /* The small cards that say what a word in the code means: at the mouse, in the
  * line under the editor, beside the suggestions, in the list of functions and
  * in the tutorial. All from one list (lists.js) and its words (locales, helpers.js). */
-import { el } from '../../dom.js';
+import { el } from '../../ui/dom.js';
 import { ALL, CALLBACKS } from './lists.js';
 
 /** An argument as it is written in a signature: for a function, what it gets and gives; for an object, what it

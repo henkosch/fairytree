@@ -1,8 +1,8 @@
 /* Files in data/effects that cannot be used, for whoever is writing them. More
  * than one is a line that opens.
  */
-import { byId } from '../dom.js';
-import { has, t } from '../i18n.js';
+import { byId } from '../ui/dom.js';
+import { has, t } from '../ui/i18n.js';
 
 /** For what we refuse ourselves there is a text; a mistake in the program has its own words. */
 function reasonOf({ reason, values, message }) {

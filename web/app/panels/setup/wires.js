@@ -5,7 +5,7 @@ import { strings as treeStrings } from '../../../effects/draw.js';
 import { copyOf, pictureOf } from '../../../shared/tree-choice.js';
 import { widened } from '../../../trees/look.js';
 import naturalTree from '../../../trees/natural.js';
-import { t } from '../../i18n.js';
+import { t } from '../../ui/i18n.js';
 import { ledsOf } from './answers.js';
 
 const SOON_MS = 120; // while a slider moves, a new tree not more often than this

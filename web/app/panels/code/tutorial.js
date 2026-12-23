@@ -2,14 +2,14 @@
  * can do with the code of a step. How it looks is in tabs/lessons.js.
  */
 import { stringsOf } from '../../../effects/draw.js';
-import { current as language, t } from '../../i18n.js';
-import { ownEffects } from '../../mine.js';
-import { freeName } from '../../names.js';
+import { current as language, t } from '../../ui/i18n.js';
+import { ownEffects } from '../../own/effects.js';
+import { freeName } from '../../ui/names.js';
 import { FPS } from '../../sandbox/box.js';
 import { fromServer } from '../../sandbox/library.js';
 import { LESSONS } from './lists.js';
 import { SOLUTIONS, TASKS } from './tasks.js';
-import { lessonKey, ownWorks, progress, remember, works } from './works.js';
+import { lessonKey, ownWorks, progress, remember, works } from '../../own/works.js';
 
 const fileOf = n => `effects/lessons/${n}.js`;
 export const isDone = n => progress().done.includes(n);

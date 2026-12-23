@@ -8,12 +8,12 @@ import { element, fakePage } from './help/fake-page.js';
 
 globalThis.localStorage = { getItem: () => null, setItem() {} };
 const { FIRST, find, setOwn, shows } = await import('../web/shared/catalogue.js');
-const { announcer } = await import('../web/app/announcer.js');
+const { announcer } = await import('../web/app/data/announcer.js');
 const { openBorrowing } = await import('../web/app/shell/borrowing.js');
 const { openCurrentShow } = await import('../web/app/shell/current-show.js');
-const { memory } = await import('../web/app/storage.js');
-const i18n = await import('../web/app/i18n.js');
-const tuning = await import('../web/app/tuning.js');
+const { memory } = await import('../web/app/data/storage.js');
+const i18n = await import('../web/app/ui/i18n.js');
+const tuning = await import('../web/app/panels/tune/tune.js');
 useTree(livingRoom);
 
 /** A page with a tree: `played` is what the 3D tree was told, `sent` what went to the real one. */

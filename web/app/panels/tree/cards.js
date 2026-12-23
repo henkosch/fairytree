@@ -1,6 +1,6 @@
 /* The cards of the trees to choose from, each with a small picture. */
-import { el } from '../../dom.js';
-import { samples } from '../../samples.js';
+import { el } from '../../ui/dom.js';
+import { samples } from '../../own/samples.js';
 import { pictureOf, tidyTreeChoice } from '../../../shared/tree-choice.js';
 import { READY } from '../../../trees/ready.js';
 import { sketch } from './sketch.js';

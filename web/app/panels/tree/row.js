@@ -2,9 +2,9 @@
  * own samples, and the ready ones.
  */
 import { pictureOf } from '../../../shared/tree-choice.js';
-import { el, icon } from '../../dom.js';
-import { t } from '../../i18n.js';
-import { treeName } from '../../names.js';
+import { el, icon } from '../../ui/dom.js';
+import { t } from '../../ui/i18n.js';
+import { treeName } from '../../ui/names.js';
 import { allSamples, card } from './cards.js';
 
 /** `now` is the choice of the tree in the picture (web/shared/tree-choice.js), and `realLayout` the layout of the

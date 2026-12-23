@@ -5,7 +5,7 @@ import { strings } from '../../effects/draw.js';
 import { find } from '../../shared/catalogue.js';
 import { NEW } from '../../shared/recipes.js';
 import { tidy } from '../../shared/settings.js';
-import { titleOf } from '../names.js';
+import { titleOf } from '../ui/names.js';
 
 const DARK = {
   id: null,

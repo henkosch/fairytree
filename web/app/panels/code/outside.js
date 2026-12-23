@@ -1,7 +1,7 @@
 /* What is written goes out of the page: as a file, or as an address. */
-import { saveFile } from '../../files.js';
-import { packCode } from './links.js';
-import { fileName } from './works.js';
+import { saveFile } from '../../ui/files.js';
+import { packCode } from '../../own/code-links.js';
+import { fileName } from '../../own/works.js';
 
 export function openOutside({ writing, said, page }) {
   /** Its address, or null if it is too long for one. */

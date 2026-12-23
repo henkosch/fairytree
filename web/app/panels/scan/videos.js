@@ -1,6 +1,6 @@
 /* The second part: how to film, and the videos, those on their way too. */
-import { careful, el } from '../../dom.js';
-import { t } from '../../i18n.js';
+import { careful, el } from '../../ui/dom.js';
+import { t } from '../../ui/i18n.js';
 import { button, part, percent } from './pieces.js';
 
 const PROBLEMS = {

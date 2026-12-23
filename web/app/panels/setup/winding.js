@@ -3,9 +3,9 @@
  */
 import { copyOf } from '../../../shared/tree-choice.js';
 import { usualTurns } from '../../../trees/natural.js';
-import { button, el, slider, toggle } from '../../dom.js';
-import { t } from '../../i18n.js';
-import { keyed } from '../../refill.js';
+import { button, el, slider, toggle } from '../../ui/dom.js';
+import { t } from '../../ui/i18n.js';
+import { keyed } from '../../ui/refill.js';
 import { sampleRow } from '../tree/cards.js';
 import { ledsOf } from './answers.js';
 

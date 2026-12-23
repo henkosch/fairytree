@@ -16,8 +16,8 @@
 import { asShow } from '../../shared/book.js';
 import { FIRST, find } from '../../shared/catalogue.js';
 import { same, settings } from '../../shared/settings.js';
-import { changesTo, keepChanges } from '../drafts.js';
-import { memory } from '../storage.js';
+import { changesTo, keepChanges } from '../own/drafts.js';
+import { memory } from '../data/storage.js';
 import { openFlashGuard } from './flash-guard.js';
 import { OFF, showOf } from './show.js';
 

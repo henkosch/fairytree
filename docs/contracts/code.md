@@ -4,7 +4,7 @@ The effect editor: the closed box its code runs in, its help, and the way of its
 
 ## Sandbox: code that runs in the page
 
-The effect editor (`web/app/panels/code.js`) runs code that somebody typed, or got from a stranger. It must not reach the page, its storage, the server or the internet, and no request may bring it to the server. Files: `web/app/sandbox/`.
+The effect editor (`web/app/panels/code/code.js`) runs code that somebody typed, or got from a stranger. It must not reach the page, its storage, the server or the internet, and no request may bring it to the server. Files: `web/app/sandbox/`.
 
 - `openBox(code, layout, { leds })` in `box.js` opens `frame.html` in a frame with `sandbox="allow-scripts"`: it belongs to no website. Its own policy (`default-src 'none'`, only scripts from `blob:`) is a line in the file, so it holds on GitHub Pages, too; the server sends the same one and `sandbox allow-scripts` with it. The hash of its script stands in the policy; `tests/sandbox.test.js` says what it has to be after a change.
 - Without that wall the file does nothing: any website could open it in a frame of its own, and code would run as ours. It asks for its own origin first (`null`).
@@ -12,18 +12,18 @@ The effect editor (`web/app/panels/code.js`) runs code that somebody typed, or g
 - The page asks, the box answers, one answer to each question: `ready` resolves to what the code exports, `frames(from, count, params)` to `{ frames, ms }`, all LEDs of `count` pictures as bytes. The frame lets nothing else through, and `web/shared/answers.js` checks everything again. An answer nobody asked for ends the box.
 - No answer for 2.5 seconds means an endless loop. Time in which the page is out of sight does not count, and little of that in which it is busy; and first the frame is asked how long an idle worker takes, for on a slow device the code may only wait its turn, and gets the same time once more. Then the frame is removed, and with it the worker. Then the code runs once more with every loop counted (`countingLoops` in `panels/code/source.js`), to find the line; if it comes to an end now, it was only slow and is tried again.
 - What leaves the box for the real tree are pictures, never the code: see [below](#trying-code-on-the-real-tree).
-- Effects from `data/effects/` run in the same box in every page that shows them: `web/app/own-shows.js` makes shows of the server's list, and `fenced.js` an effect that opens its box when somebody wants a picture. The files they share (`_name.js`) are handed in `beside` them.
+- Effects from `data/effects/` run in the same box in every page that shows them: `web/app/data/own-shows.js` makes shows of the server's list, and `fenced.js` an effect that opens its box when somebody wants a picture. The files they share (`_name.js`) are handed in `beside` them.
 - `stream.js` makes an effect for `view.play` of a box, `recording.js` some seconds for measuring. Whether something flashes is measured on the pictures, never asked.
-- Code from a link (`#code=`, packed by `panels/code/links.js`) or a file is shown and does not run before its reader presses "Run".
+- Code from a link (`#code=`, packed by `web/app/own/code-links.js`) or a file is shown and does not run before its reader presses "Run".
 - `node tests/sandbox-for-real.js` attacks the box in a real Chrome.
 
 ## Effect editor: what it is put together from
 
-`web/app/panels/code.js` shows what is there at once and says what to begin with. As soon as everything is loaded `code/desk.js` puts the parts together.
+`web/app/panels/code/code.js` shows what is there at once and says what to begin with. As soon as everything is loaded `desk.js` puts the parts together.
 
 | Part, in `web/app/panels/code/` | What it does |
 |---|---|
-| `writing.js`, `works.js` | what is being written, and keeping it in this browser. Only a `trusted` program may run by itself |
+| `writing.js` | what is being written; `web/app/own/works.js` keeps it in this browser. Only a `trusted` program may run by itself |
 | `runner.js`, `trial.js` | runs it: a new version has to show what it can do before it takes the place of the one on the screen |
 | `problems.js`, `source.js`, `meaning.js` | what is wrong with a text, and what stands where in it. They know no page |
 | `bar.js`, `said.js`, `word-help.js`, `editor.js` | the name and the buttons, what is said, the word at the cursor, the text field |

@@ -11,8 +11,8 @@
 import { find } from '../../../shared/catalogue.js';
 import { NEW } from '../../../shared/recipes.js';
 import { checkRecipe } from '../../../effects/recipes/recipe.js';
-import { changesTo, drafts, dropDraft, keepDraft, newDraft, ownWork } from '../../drafts.js';
-import { freeName, titleOf } from '../../names.js';
+import { changesTo, drafts, dropDraft, keepDraft, newDraft, ownWork } from '../../own/drafts.js';
+import { freeName, titleOf } from '../../ui/names.js';
 import { openHistory } from './history.js';
 
 /** The recipe of a show, whether it was tuned, saved, or is one of ours; null if it is no recipe. */

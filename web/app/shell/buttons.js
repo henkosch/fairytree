@@ -1,13 +1,15 @@
 /* The buttons on the picture and at the top of the page that only call something,
  * and what the keyboard does. Those that belong to a part are in its file.
  */
-import { byId, el } from '../dom.js';
-import { LANGUAGES } from '../i18n.js';
+import { byId, el } from '../ui/dom.js';
+import { LANGUAGES } from '../ui/i18n.js';
 
 function openLanguages(speak) {
   const box = byId('languages');
   for (const [id, name] of Object.entries(LANGUAGES)) {
-    box.append(el('button', { type: 'button', className: 'bare', lang: id, textContent: id.toUpperCase(), title: name }));
+    box.append(
+      el('button', { type: 'button', className: 'bare', lang: id, textContent: id.toUpperCase(), title: name }),
+    );
   }
   box.onclick = event => {
     const button = event.target.closest('button');

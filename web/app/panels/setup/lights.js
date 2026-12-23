@@ -1,8 +1,8 @@
 /* The strings on the tree, and those that the search finds. */
-import { button as plain, el, nameInput } from '../../dom.js';
-import { t } from '../../i18n.js';
-import { treeName } from '../../names.js';
-import { keyed } from '../../refill.js';
+import { button as plain, el, nameInput } from '../../ui/dom.js';
+import { t } from '../../ui/i18n.js';
+import { treeName } from '../../ui/names.js';
+import { keyed } from '../../ui/refill.js';
 import { UNKNOWN_LEDS, addLights, hasLights, isReal } from './answers.js';
 import { byGuess, byHand, ledsInput, wholeNumber } from './by-hand.js';
 import { tintOf } from './wires.js';

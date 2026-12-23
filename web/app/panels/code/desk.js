@@ -1,7 +1,7 @@
 /* The effect editor once everything is loaded: the text, what runs it, the
  * tutorial and the pages beside it get to know each other here.
  */
-import { current as language, t } from '../../i18n.js';
+import { current as language, t } from '../../ui/i18n.js';
 import { fromServer } from '../../sandbox/library.js';
 import { guestFor } from './guest.js';
 import { openOutside } from './outside.js';
@@ -17,7 +17,7 @@ import { openTuner } from './tuner.js';
 import { openTutorial } from './tutorial.js';
 import { openWays } from './ways.js';
 import { openWordHelp } from './word-help.js';
-import { endedBadly, isHomeless } from './works.js';
+import { endedBadly, isHomeless } from '../../own/works.js';
 import { openWriting } from './writing.js';
 
 /** `frame` has the parts that are there already: { bar, said, tabs, real, help, host, isNarrow(), covered(), show()

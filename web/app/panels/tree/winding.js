@@ -1,7 +1,7 @@
 /* How a sample of one's own is wound: its size, its strings, and which way they go. */
 import { MOST_LEDS, RANGES, mostLeds, tidyOwn } from '../../../trees/ready.js';
-import { button, el, slider, toggle } from '../../dom.js';
-import { t } from '../../i18n.js';
+import { button, el, slider, toggle } from '../../ui/dom.js';
+import { t } from '../../ui/i18n.js';
 import { choice, heightField, widthField } from './fields.js';
 
 const number = value => value.toLocaleString(document.documentElement.lang, { maximumFractionDigits: 1 });

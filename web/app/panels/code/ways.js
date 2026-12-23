@@ -1,12 +1,12 @@
 /* The ways to something to work on: a new effect, a copy of an example, of one of
  * our effects or of a file on the server, and a file of one's own.
  */
-import { chooseFile } from '../../files.js';
-import { current as language, t } from '../../i18n.js';
-import { ownEffects } from '../../mine.js';
-import { freeName, titleOf } from '../../names.js';
+import { chooseFile } from '../../ui/files.js';
+import { current as language, t } from '../../ui/i18n.js';
+import { ownEffects } from '../../own/effects.js';
+import { freeName, titleOf } from '../../ui/names.js';
 import { fromServer } from '../../sandbox/library.js';
-import { LARGEST } from './links.js';
+import { LARGEST } from '../../own/code-links.js';
 import { NAMES } from './lists.js';
 
 /** What a new effect begins with. */

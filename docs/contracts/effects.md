@@ -62,7 +62,7 @@ The first layer is the lowest. A layer names a building block; what it leaves ou
 
 How recipes become shows (`web/shared/recipes.js`):
 
-- A ready recipe is an effect like any other. An own one is played by the effect `r-new`, whose parameter `recipe` holds it; so a player needs to know nothing about own recipes. What the lab works on is `r-new`, or a saved recipe, tuned with another `recipe`. One of ours is never tuned: the first change makes it `r-new`. `ownWork()` in `web/app/drafts.js` is the list of all own ones, saved or not.
+- A ready recipe is an effect like any other. An own one is played by the effect `r-new`, whose parameter `recipe` holds it; so a player needs to know nothing about own recipes. What the lab works on is `r-new`, or a saved recipe, tuned with another `recipe`. One of ours is never tuned: the first change makes it `r-new`. `ownWork()` in `web/app/own/drafts.js` is the list of all own ones, saved or not.
 - `recipes.json` holds them in short form (`compactRecipe`): what is left out has its usual value. A new one gets its id from the server or the browser that keeps it, never from the file or link it came from, so ours cannot be replaced.
 - In a link the recipe is one word: `#show=r-new&recipe=...`. It is checked like everything from outside.
 
