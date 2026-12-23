@@ -26,6 +26,8 @@ import { BEST_SECONDS, PREVIEW, STILLS } from './lib/stills.js';
 
 const ROOT = path.join(import.meta.dirname, '..');
 const PICTURES = path.join(ROOT, 'docs', 'pictures');
+/** In the timetable something is on just now: always the same, whenever the pictures are taken. */
+const EVENING = 18;
 /** Of the file names, by language. */
 const ENDINGS = { en: '.jpg', hu: '.hu.jpg' };
 
@@ -106,15 +108,18 @@ const shotOf = ({ name, half = 'whole' }, language) => path.join(work, `${name}.
 
 if (isWanted({ name: 'trees' })) makeTrees(path.join(PICTURES, 'trees.webp'));
 if (stills.length || isWanted(PREVIEW)) {
-  await withChrome(async open => {
-    for (const language of Object.keys(ENDINGS)) {
-      for (const still of stills) {
-        console.log(`${still.name} ${still.half ?? ''} (${language})`);
-        await shoot(open, still, language, shotOf(still, language));
+  await withChrome(
+    async open => {
+      for (const language of Object.keys(ENDINGS)) {
+        for (const still of stills) {
+          console.log(`${still.name} ${still.half ?? ''} (${language})`);
+          await shoot(open, still, language, shotOf(still, language));
+        }
       }
-    }
-    if (isWanted(PREVIEW)) await shoot(open, PREVIEW, 'en', shotOf(PREVIEW, 'en'));
-  });
+      if (isWanted(PREVIEW)) await shoot(open, PREVIEW, 'en', shotOf(PREVIEW, 'en'));
+    },
+    { hour: EVENING },
+  );
 }
 for (const [language, ending] of Object.entries(ENDINGS)) {
   for (const name of new Set(stills.map(still => still.name))) {

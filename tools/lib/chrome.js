@@ -54,12 +54,12 @@ function stop(why) {
 }
 
 /** Opens Chrome and hands `work` what it needs: open(address, how) gives a page (openPage), its address
- * counted from `home`, that of a server. */
-export async function withChrome(work, { home = process.env.TREE_URL } = {}) {
+ * counted from `home`, that of a server. Our own has the time of a zone where it is `hour` o'clock just now. */
+export async function withChrome(work, { home = process.env.TREE_URL, hour } = {}) {
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'tree-pictures-'));
   const started = [];
   try {
-    const base = home || (await startServer(path.join(folder, 'data'), started));
+    const base = home || (await startServer(path.join(folder, 'data'), started, hour));
     const port = await startChrome(started);
     await work((address, how) => openPage(port, new URL(address, base).href, how));
   } finally {
@@ -73,8 +73,10 @@ export async function withChrome(work, { home = process.env.TREE_URL } = {}) {
   }
 }
 /** Returns its address. */
-async function startServer(data, started) {
-  const server = spawn(process.execPath, [SERVER, '--no-players', '--film', '--port', '0', '--data', data]);
+async function startServer(data, started, hour) {
+  const args = [SERVER, '--no-players', '--film', '--port', '0', '--data', data];
+  const env = hour === undefined ? process.env : { ...process.env, TZ: zoneWhereItIs(hour) };
+  const server = spawn(process.execPath, args, { env });
   started.push(server);
   let said = '';
   for (const output of [server.stdout, server.stderr]) {
@@ -84,6 +86,11 @@ async function startServer(data, started) {
   }
   const addressSaid = () => /http:\/\/localhost:\d+/.exec(said)?.[0];
   return waitFor('the server listens', addressSaid, { every_ms: 100, longest_s: 60 });
+}
+/** The name of a time zone. Those of Etc count the other way round: GMT-3 is three hours ahead. */
+function zoneWhereItIs(hour) {
+  const ahead = ((hour - new Date().getUTCHours() + 36) % 24) - 12;
+  return `Etc/GMT${ahead > 0 ? '-' : '+'}${Math.abs(ahead)}`;
 }
 /** Returns the port at which it takes orders. */
 async function startChrome(started) {

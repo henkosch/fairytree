@@ -154,13 +154,13 @@ export const STILLS = [
   {
     name: 'guide-setup',
     address: './',
-    size: PHONE,
+    size: { ...PHONE, height: 1040 },
     before: answerInstead({ setup: SETUP, 'setup/search': FOUND }),
     act: [
       ...playing('blades'),
       ...openTool('settings', 'setup.title'),
       click('[data-key=search]'),
-      scrollTo('.heading', 4),
+      scrollTo('[data-key=search]', 120),
     ],
   },
   {
