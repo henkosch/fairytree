@@ -10,6 +10,7 @@ import { openFlashingRule } from './lights.js';
 import { aCopyOn, theEffects } from './measuring.js';
 import { openOwnShows } from './own-shows.js';
 import { sameLights } from './points.js';
+import { openJobs } from './scan-jobs.js';
 import { openStrings } from './strings.js';
 import { openTree } from './tree.js';
 import { FIRST_TREE, MOST_TREES, openTreeList } from './tree-list.js';
@@ -29,6 +30,7 @@ export async function openHome(store, { version, players }) {
   const trees = [];
   const stringsOf = new Map(), marksOf = new Map();          // tree -> its strings; which of our effects flash on it
   const treeOf = id => trees.find(tree => tree.id === id);
+  const jobs = openJobs();
 
   // The catalogue has to be there before anything else asks for a show.
   stringsOf.set(FIRST_TREE, openStrings(store));
@@ -77,6 +79,7 @@ export async function openHome(store, { version, players }) {
     onStrings: keepPrivate,
     elsewhere: string => whoHas(string, id),
     planTakingOff: strings => planTakingOff(strings, id),
+    jobs,
   });
 
   /** The other tree that has these lights: { id, blink() }, or nothing. Simulated ones are nobody's. */
@@ -173,6 +176,7 @@ export async function openHome(store, { version, players }) {
     play: () => Promise.all(trees.map(play)),
     async close() {
       own.close();
+      jobs.close();
       await Promise.all(trees.map(tree => tree.close()));
     },
   };

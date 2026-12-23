@@ -4,7 +4,7 @@ import test, { after } from 'node:test';
 import { FIRST, find, isMeasuring, setOwn, shows } from '../web/shared/catalogue.js';
 import { nextOf, openBook } from '../web/shared/book.js';
 import { openProgram } from '../server/program.js';
-import { endOldPattern } from '../server/scan.js';
+import { endOldPattern } from '../server/scan-pattern.js';
 import { openShow } from '../server/show.js';
 import { cleanSlots, slotAt } from '../server/timetable.js';
 

@@ -31,7 +31,7 @@ All under `/api/scan/`. Everything but `map`, `video` and `upload` answers with 
 | `POST point` | `{ string, at, marks }` | marking by hand: string 0, 1, ... burns with one bright LED and the marks so far |
 | `POST by_hand` | `{ strings: [[marks]], clockwise, stacked, width }` | puts the layout of `markedTree` on the tree |
 
-A video is read, and the map worked out again, without being asked for. Both run in a process of their own (`scan/job.js`) at the lowest priority, one at a time; reading takes about 350 MB of memory for a minute.
+A video is read, and the map worked out again, without being asked for: `server/scan.js` knows what is next, and `server/scan-jobs.js` does one thing at a time for all trees. Asking for the state changes nothing. Both run in a process of their own (`scan/job.js`) at the lowest priority, one at a time; reading takes about 350 MB of memory for a minute.
 
 ```js
 {

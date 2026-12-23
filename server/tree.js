@@ -19,7 +19,8 @@ import { openLights } from './lights.js';
 import { openLive } from './live.js';
 import { measuringOn } from './measuring.js';
 import { openProgram } from './program.js';
-import { endOldPattern, openScan } from './scan.js';
+import { openScan } from './scan.js';
+import { endOldPattern } from './scan-pattern.js';
 import { openSetup } from './setup.js';
 import { openShow } from './show.js';
 
@@ -58,7 +59,7 @@ export function openTree(id, { store, strings, lightsFile, book, measuring, labe
     show, lights, isMeasuring, layout: strings.layout, players: () => players, gently: program.gently,
   });
   const choosing = openChoosing({ show, program, live, find, isMeasuring, flashes: home.flashes });
-  const scan = openScan(store, { show, find, ledsNow, setLayout: decoration.lookAgain });
+  const scan = openScan(store, { show, find, ledsNow, setLayout: decoration.lookAgain, jobs: home.jobs });
   const setup = openSetup({
     strings: strings.own,
     layout: () => store.read('layout'),

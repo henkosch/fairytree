@@ -59,7 +59,7 @@ lights
 | what is kept | `server/store.js` | [data.md](contracts/data.md) |
 | the page, a panel | `web/app/`, `web/app/panels/` | [page.md](contracts/page.md) |
 | the effect editor and its closed box | `web/app/panels/code/`, `web/app/sandbox/` | [code.md](contracts/code.md) |
-| the phone scan | `scan/`, `server/scan.js`, `web/app/panels/scan/` | [scan.md](contracts/scan.md), how it works: [scanning.md](scanning.md) |
+| the phone scan | `scan/`, `server/scan.js` and `server/scan-*.js`, `web/app/panels/scan/` | [scan.md](contracts/scan.md), how it works: [scanning.md](scanning.md) |
 | a text or a language | `web/locales/` | [page.md](contracts/page.md#texts) |
 
 ## Words
