@@ -91,6 +91,29 @@ test('a file or folder that cannot be read for a moment is not gone', { timeout:
   await a.until('really gone', s => !s.effects.length);
 });
 
+test('a layout that changes there and back while they are tried costs no good effect', { timeout: 90000 }, async () => {
+  const thirty = 'export default { colors: () => Array.from({ length: 30 }, () => [90, 20, 0]) };\n';
+  const files = ['a', 'b', 'c', 'd'].map(name => [name + '.js', thirty]);
+  const other = treeOf('1x40');
+  let now = layout;
+  let ready = 0;
+  const a = begin(Object.fromEntries(files), {
+    layouts: () => [now],
+    changed() {
+      // The first ones are ready, the others are still to come.
+      if (ready++) return;
+      now = other;
+      a.own.again();
+    },
+  });
+  await a.until('all are ready, or refused on the other layout', s => s.effects.length + s.broken.length === 4);
+  now = layout;
+  a.own.again();
+  await pause(2500);
+  await a.until('all of them', s => s.effects.length === 4);
+  assert.deepEqual(a.own.state().broken, []);
+});
+
 test(
   'too large, two of one name, too much memory, an endless loop: each says what it is, and holds up nobody',
   { timeout: 60000 },

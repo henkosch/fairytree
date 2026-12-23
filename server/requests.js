@@ -94,7 +94,7 @@ export function openRequests({ store, home, handlerOf, web }) {
     }
     const [, version, name] = /^\/own-effects\/(\w+)\/([\w-]+\.js)$/.exec(address) ?? [];
     if (!name) return sendFile(req, res, path.join(web, address === '/' ? 'index.html' : address));
-    const text = home.own.written.text(version, name);
+    const text = home.own.effects.text(version, name);
     // As a text and not as a program: the page may only run it in its closed box.
     return text === undefined ? notFound() : send(res, 200, text, 'text/plain; charset=utf-8');
   }

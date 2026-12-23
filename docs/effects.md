@@ -68,7 +68,7 @@ If the file has a mistake, the page shows the error and the line, and the tree g
 
 ### Files from other people
 
-**Put only files into `data/effects` that come from people you trust**, and read them first, or let an AI read them. A file there is a program. It is locked in: it can draw pictures, and is kept from your files, your network and other programs ([how](security.md#effects-written-by-others)). But no such lock is perfect, so the program cannot be sent there through the page: only you can put it there. This does not concern links and files from the effect lab.
+**Put only files into `data/effects` that come from people you trust**, and read them first, or let an AI read them. A file there is a program. It is locked in: it can draw pictures, and is kept from your files and other programs, and from your network, there best with Node 25 or newer ([how](security.md#effects-written-by-others)). But no such lock is perfect, so the program cannot be sent there through the page: only you can put it there. This does not concern links and files from the effect lab.
 
 ## Publishing an effect
 

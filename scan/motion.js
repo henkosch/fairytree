@@ -8,7 +8,7 @@
  * lay the pairs over each other best are worked out (least squares over a
  * similarity transform).
  */
-import { cells } from './lights.js';
+import { cells } from './dots.js';
 
 const STILL = { a: 1, b: 0, dx: 0, dy: 0 };
 const REACH = 15;                       // pixels: a phone moves no farther than this from one frame to the next

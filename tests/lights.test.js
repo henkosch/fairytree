@@ -1,5 +1,8 @@
 /* Brightness and flashing. */
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import test from 'node:test';
 import govee from '../drivers/govee.js';
 import { find, setOwn, shows } from '../web/shared/catalogue.js';
@@ -10,7 +13,10 @@ import { drawer, useTree } from '../web/effects/draw.js';
 import livingRoom from '../web/trees/living_room.js';
 import { FINGERPRINTS, FLASHING, readRecord } from '../tools/lib/fingerprints.js';
 import { treeOf } from '../tools/lib/measure.js';
-import { openMarks } from '../server/flashing.js';
+import { openHome } from '../server/home.js';
+import { openMarks, openOwnChecks } from '../server/flashing.js';
+import { openStore } from '../server/store.js';
+import { eventually } from './help/wait.js';
 
 useTree(livingRoom);
 const FPS = 30;
@@ -179,6 +185,7 @@ test('on few LEDs more effects flash, and the server finds out which', async () 
 
   const files = {};
   const store = {
+    has: name => name in files,
     read: name => structuredClone(files[name] ?? {}),
     write: (name, value) => {
       files[name] = structuredClone(value);
@@ -187,9 +194,11 @@ test('on few LEDs more effects flash, and the server finds out which', async () 
   const asked = [];
   let marks;
   let forgotten = 0;
+  let version = '1.0.0';
   const open = () =>
     openMarks({
       store,
+      version,
       shows,
       onNewTree() {
         forgotten++;
@@ -206,6 +215,7 @@ test('on few LEDs more effects flash, and the server finds out which', async () 
   // On our own tree all marks are known.
   assert.deepEqual(asked, []);
   assert.deepEqual(marks, []);
+  assert.deepEqual(files, {}, 'nothing is written until there is something to keep');
   assert.equal(forgotten, 0);
   const fifty = treeOf('1x50');
   await open().useLayout(fifty);
@@ -222,8 +232,58 @@ test('on few LEDs more effects flash, and the server finds out which', async () 
   await open().useLayout(null);
   assert.deepEqual(marks, []);
   assert.equal(forgotten, 2);
+  // After an update effects may draw something else, on every tree.
+  version = '1.1.0';
+  await open().useLayout(null);
+  assert.equal(forgotten, 3);
+  await open().useLayout(fifty);
+  version = '1.2.0';
+  asked.length = 0;
+  await open().useLayout(fifty);
+  assert.ok(asked.length > 50);
   setOwn({ marks: ['frost'] });
   assert.ok(find('frost').flashes);
   assert.ok(!find('snow').flashes);
   setOwn({});
+});
+
+test('whoever asked before the trees changed gets the answer for the new ones', async () => {
+  let flashes = false;
+  const answers = [];
+  const checks = openOwnChecks({
+    book: { unmeasured: () => null, forgetMeasured() {} },
+    isMeasuring: () => false,
+    checkEverywhere() {
+      const result = flashes;
+      return new Promise(resolve => answers.push(() => resolve(result)));
+    },
+  });
+  const asked = checks.wouldFlash({ id: 'x', effect: { id: 'x' }, params: {}, measured: false }, { speed: 1 });
+  flashes = true;
+  checks.forget();
+  answers.shift()();
+  await eventually('it is asked again', () => answers.length);
+  answers.shift()();
+  assert.equal(await asked, true);
+  checks.close();
+});
+
+test('nothing may flash, and the tree becomes another one: what plays is checked as it was tuned', async t => {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'tree-lights-'));
+  const store = openStore(folder);
+  const { id, effect } = find('fireflies');
+  // Twice as fast it flashes with 50 LEDs, but not on our tree, and at its own pace on neither.
+  const params = atTempo({}, effect.defaults, 2);
+  store.write('settings', { flashing: false });
+  store.write('show', { id, params, since: new Date().toISOString() });
+  const home = openHome(store, { version: '1.0.0', plays: false });
+  t.after(async () => {
+    await home.close();
+    fs.rmSync(folder, { recursive: true, force: true });
+  });
+  const tree = home.treeOf('1');
+  assert.equal(await home.own.wouldFlash(find(id), params), false);
+  assert.equal(tree.shown().id, id);
+  await tree.become({ look: { fir: 'spruce' }, layout: treeOf('1x50') });
+  await eventually('something else is on', () => tree.shown().id !== id);
 });

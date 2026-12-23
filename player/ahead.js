@@ -5,6 +5,20 @@
  * Pictures have numbers, `fps` of them for each second of the show, and the
  * clock alone says which one is due. When that is late the last one stays, and
  * no older one ever follows a newer.
+ *
+ *        shown   due             inTime()           next
+ *   ------|-------|=================|=================|- - - - - - - - ->  numbers
+ *                 |  in `pictures`, a second at most  |  asked for next, some together
+ *
+ * - All is well: `next` runs a second ahead of `due`, and rests there.
+ * - It is too slow: `due` comes near `next`. What cannot be here before it is due
+ *   is left out: it goes on at inTime(), which is `due` and as many pictures as
+ *   pass while the answer is made (`each_ms` for one).
+ * - Other settings (`tuned`): the first pictures with them are asked for from
+ *   inTime() on. They take the place of all that were there from that number on.
+ *   Until then, and if they are a mistake, the ones before are shown.
+ * - A mistake somewhere among several: they are asked for once more, one by one up
+ *   to the number `singly`. The one with the mistake says so when it is due.
  */
 import { sleep } from '../common/clock.js';
 
@@ -87,7 +101,10 @@ export function playAhead(run, { string, fps, params, seconds }) {
     await run.ready;
     keepGoing();
     const until = performance.now() + PREPARING_MS;
-    while (!pictures.size || (next - due() < PREPARED_S * fps && performance.now() < until)) {
+    // The first one was asked for ahead of time, so it may not be due yet. Before that there is nothing to show.
+    const isFirstDue = () => pictures.size > 0 && pictures.keys().next().value <= due();
+    const isPrepared = () => next - due() >= PREPARED_S * fps || performance.now() >= until;
+    while (!isFirstDue() || !isPrepared()) {
       if (closed || run.closed) throw run.closed ?? new Error('closed');
       await sleep(5);
     }

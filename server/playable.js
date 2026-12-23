@@ -1,6 +1,7 @@
 /* What may be on the tree: a show that flashes only if anything may flash. Those
  * of one's own are checked for that after they were saved; until then nobody
- * knows, so they are not chosen by themselves, but not taken off either.
+ * knows, so they are not chosen by themselves, but not taken off either. The answers
+ * are in the catalogue; flashing.js finds them out, program.js goes by what is here.
  */
 
 /** `mayFlash()` is the home's answer; `find` and `isMeasuring` are the catalogue's, `book` has the groups. */

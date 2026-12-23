@@ -39,9 +39,9 @@ export function openDecoration({ store, strings, onStrings, onLayout }) {
   /** Other strings, with their layout or with the one there is. */
   function plan(next, itsLayout) {
     const own = strings.own(), before = layoutBefore(itsLayout);
-    const changes = [store.change('strings', next)];
-    if (itsLayout) changes.push(store.change('layout', itsLayout));
-    if (before) changes.push(store.change('layout_before', carryOver(before, own, next)));
+    const changes = [store.asChange('strings', next)];
+    if (itsLayout) changes.push(store.asChange('layout', itsLayout));
+    if (before) changes.push(store.asChange('layout_before', carryOver(before, own, next)));
     return {
       changes,
       use() {
@@ -85,7 +85,7 @@ export function openDecoration({ store, strings, onStrings, onLayout }) {
     /** It begins as a copy of a sample ({ look, layout }, see copyOf in web/shared/screen.js),
      * whose LEDs it has until there are real ones. */
     become(sample) {
-      store.writeAll([store.change('look', sample.look), store.change('layout', sample.layout)]);
+      store.writeAll([store.asChange('look', sample.look), store.asChange('layout', sample.layout)]);
       look = tidyLook(sample.look);
       strings.use([]);
       lookAgain();

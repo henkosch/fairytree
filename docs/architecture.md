@@ -24,7 +24,7 @@ lights
 Somebody taps a show. What happens until it shines:
 
 1. `web/app/connection.js` sends `POST api/show`. `server/requests.js` checks whether whoever asks may ask, and `server/api.js` whether there is such a show.
-2. `server/in-step.js` (`playOn`): each tree counts the choice (`chooseShow`). If nothing may flash, the show is checked now (`wouldFlash`), which takes a moment. Where somebody chose something else meanwhile, that wins. Several trees get one common start.
+2. `server/play-on.js` (`playOn`): each tree counts the choice (`chooseShow`). If nothing may flash, the show is checked now (`wouldFlash`), which takes a moment. Where somebody chose something else meanwhile, that wins. Several trees get one common start.
 3. `server/choosing.js` (`put`): what a browser is trying on the tree makes way.
 4. `server/program.js` (`pick`): who decides from now on, the timetable, somebody, or a group that takes turns; and how long until the next one.
 5. `server/show.js` (`set`): this is what is on. It is kept, and everybody who has asked for it is told (`onChange`).
@@ -32,7 +32,7 @@ Somebody taps a show. What happens until it shines:
 7. `server/keeper.js` (`setShow`) sends it to the player of each string (`server/player-process.js`).
 8. `player/player.js` blends into it with `player/mixer.js`, draws 30 pictures a second, and hands them to the driver.
 
-The timetable and a group that takes turns begin at step 4, own effects that have changed at step 6. The answer to the page is the new state, right after step 7.
+The timetable and a group that takes turns begin at step 4, and so does an own effect that is gone: something else plays. One that has changed begins at step 6. The answer to the page is the new state, right after step 7.
 
 ## Who may use whom
 
@@ -69,13 +69,13 @@ The timetable and a group that takes turns begin at step 4, own effects that hav
 | lights that are gone, or have another address | `server/string-lights.js`; when they are asked: `server/light-watch.js` | [player.md](contracts/player.md) |
 | a player that crashes or hangs | `server/player-process.js` | [player.md](contracts/player.md) |
 | the strings of a tree, where their LEDs are, how it looks | `server/setup.js`, `server/entries.js`, `server/lights-around.js`, `server/strings.js`, `server/points.js`, `server/decoration.js` | [http.md](contracts/http.md), [layout.md](contracts/layout.md) |
-| what somebody chooses, and what comes after it by itself | `server/choosing.js`, `server/program.js`; its parts: `timetable.js`, `turns.js`, `playable.js`, `night.js`, `trusted-clock.js` | [player.md](contracts/player.md) |
-| several trees, and what they share | `server/home.js`, `server/own-shows.js`, `server/in-step.js`; one tree: `server/tree.js` | [player.md](contracts/player.md#several-trees) |
+| what somebody chooses, and what comes after it by itself | `server/play-on.js`, `server/choosing.js`, `server/program.js`; its parts: `timetable.js`, `turns.js`, `playable.js`, `night.js`, `trusted-clock.js` | [player.md](contracts/player.md) |
+| several trees, and what they share | `server/home.js`, `server/own-shows.js`; one tree: `server/tree.js` | [player.md](contracts/player.md#several-trees) |
 | a request, the state | `server/api.js`, `server/http.js`, `web/app/connection.js` | [http.md](contracts/http.md) |
 | who may ask, and what is public without a password | `server/guard.js`, `server/requests.js`, `server/password.js`, `server/sign-in.js` | [security.md](security.md) |
 | what is kept | `server/store.js`, `server/files.js` | [data.md](contracts/data.md) |
 | effects somebody wrote: noticing, trying, using them | `server/own-effects.js`, `server/own-versions.js`, `player/trial.js` | [effects.md](contracts/effects.md) |
-| whether something flashes | `web/shared/flashing.js`, `server/flashing.js` | [effects.md](contracts/effects.md) |
+| whether something flashes | the rule: `web/shared/flashing.js`; who asks when, and the answers: `server/flashing.js`, `server/flash-check.js`; what follows: `server/playable.js` | [effects.md](contracts/effects.md) |
 | the page, a panel | `web/app/`, `web/app/panels/` | [page.md](contracts/page.md) |
 | the effect editor and its closed box | `web/app/panels/code/`, `web/app/sandbox/` | [code.md](contracts/code.md) |
 | the phone scan | `scan/`, `server/scan.js` and `server/scan-*.js`, `web/app/panels/scan/` | [scan.md](contracts/scan.md), how it works: [scanning.md](scanning.md) |

@@ -1,6 +1,6 @@
 /* What the page can ask (docs/contracts/http.md): request -> handler, see
  * http.js. Here is only what a request may contain and what it is answered; who
- * does it is in home.js, own-shows.js, in-step.js and choosing.js.
+ * does it is in home.js, own-shows.js, play-on.js and choosing.js.
  */
 import os from 'node:os';
 import { find, isMeasuring } from '../player/effects.js';
@@ -9,8 +9,8 @@ import { copyOf, tidyScreen } from '../web/shared/screen.js';
 import { saveClip } from './clips.js';
 import { FIRST_TREE } from './home.js';
 import { Refused, takesBytes, wholeBody } from './http.js';
-import { playOn, switchAll } from './in-step.js';
-import { isBrightness } from './lights.js';
+import { playOn, switchAll } from './play-on.js';
+import { isBrightness } from './brightness.js';
 import { SHORTEST, cookieFor, setPassword } from './password.js';
 
 const MOST_NUMBERS = 2000;

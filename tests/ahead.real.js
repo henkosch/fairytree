@@ -16,7 +16,7 @@ function slowRun({ ms = 1, mistakes = () => false } = {}) {
     ms,
     async frames(from, count, { v = 0 }) {
       run.asked.push([from, count]);
-      await sleep(run.ms * count);
+      if (run.ms) await sleep(run.ms * count);
       if (run.closed) throw run.closed;
       const wrong = Array.from({ length: count }, (_, k) => from + k).find(number => mistakes(number, v));
       if (wrong !== undefined) throw Object.assign(new Error('number ' + wrong), { problem: { at: wrong / FPS } });
@@ -75,6 +75,18 @@ test('every picture is there when it is due, even if the next answer is late', a
   setTimeout(() => Object.assign(run, { ms: 5 }), 200);
   const busy = await watch(play, start, 0.7);
   inTime(busy.seen);
+});
+
+test('it is ready only when there is something to show at that moment', async () => {
+  for (const ms of [0, 0, 0, 0, 5, 60]) {
+    // Saved while it plays, it begins in the middle of the show.
+    const start = now() - 100;
+    const play = playAhead(slowRun({ ms }), { string: 1, fps: FPS, params: {}, seconds: () => now() - start });
+    playing.push(play);
+    await play.ready;
+    const { length } = play.at(now() - start);
+    assert.equal(length, 1, `${ms} ms for a picture`);
+  }
 });
 
 test('it is never more than a second ahead', async () => {

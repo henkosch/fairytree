@@ -16,8 +16,8 @@ import livingRoom from '../web/trees/living_room.js';
 import { openChoosing } from './choosing.js';
 import { openDecoration } from './decoration.js';
 import { openMarks } from './flashing.js';
+import { openBrightness } from './brightness.js';
 import { openSupervisor } from './keeper.js';
-import { openLights } from './lights.js';
 import { openLive } from './live.js';
 import { checkOn } from './flash-check.js';
 import { openProgram } from './program.js';
@@ -36,24 +36,25 @@ const USUAL_LEDS = 100;
  *   book              the groups, with the one that takes turns on this tree
  *   label             stands before its strings in the log
  * and what it shares with the others:
- *   flashing      { mayFlash(), wouldFlash(show, params), onMarks(ids), onNewTree() }: whether anything may
- *                 flash, whether a show does on any tree, and for openMarks (flashing.js)
+ *   flashing      { mayFlash(), wouldFlash(show, params), version, onMarks(ids), onNewTree() }: whether anything
+ *                 may flash, whether a show does on any tree, and the rest is for openMarks (flashing.js)
  *   ownEffects    { codeOf(id), tryAgain(), mistake(...), stuck(...) }: the text of what somebody wrote, that all
  *                 of it has to be tried on another layout, and what the players say about it (keeper.js)
- *   otherTrees    { whoHas(string), planTakingOff(strings), onStrings() }: the one that has a string, the plans
- *                 of those that have some of these (decoration.js), and that our strings are others now
+ *   otherTrees    { whoHas(string), planTakingOff(strings) }: the one that has a string, and the plans of those
+ *                 that have some of these (decoration.js)
+ *   hideAddresses()   keeps those of all strings out of the log; for when ours are others now
  *   jobs          the heavy work of the scan (scan-jobs.js)
  *
  * @typedef {ReturnType<typeof openTree>} Tree
  */
 export function openTree(id, { store, strings, lightsFile, book, label, ...shared }) {
-  const { flashing, ownEffects, otherTrees, jobs } = shared;
+  const { flashing, ownEffects, otherTrees, hideAddresses, jobs } = shared;
   let supervisor = null, isClosed = false;
   const decoration = openDecoration({ store, strings, onStrings, onLayout });
   const show = openShow(store, find, { codeOf: ownEffects.codeOf });
-  const lights = openLights(store, { file: lightsFile, mayFlash: flashing.mayFlash });
+  const lights = openBrightness(store, { file: lightsFile, mayFlash: flashing.mayFlash });
   const check = checkOn(decoration.layout, ownEffects.codeOf);
-  const marks = openMarks({ store, shows, check, onMarks: flashing.onMarks, onNewTree: flashing.onNewTree });
+  const marks = openMarks({ store, shows, check, ...flashing });
   marks.useLayout(strings.layout());
   endOldPattern(store, show, find);
   // Before the players start: they begin with what is due now.
@@ -91,7 +92,7 @@ export function openTree(id, { store, strings, lightsFile, book, label, ...share
   function onStrings(before, now) {
     live.end('setup');
     scan.reordered(before, now);
-    otherTrees.onStrings();
+    hideAddresses();
   }
   /** After a scan or the setup the players and what is known about flashing go by the new layout. */
   function onLayout(layout) {
@@ -184,7 +185,7 @@ export function openTree(id, { store, strings, lightsFile, book, label, ...share
         light: lights.forPlayers(),
         save(changed) {
           strings.changed(changed);
-          otherTrees.onStrings();
+          hideAddresses();
           store.write('strings', changed);
         },
         mistake: ownEffects.mistake,

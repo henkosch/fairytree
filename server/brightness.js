@@ -37,7 +37,7 @@ export function openFlashingRule(store) {
 }
 
 /** The brightness of one tree, kept in `file`; `mayFlash()` is the home's answer. */
-export function openLights(store, { file, mayFlash }) {
+export function openBrightness(store, { file, mayFlash }) {
   const kept = readKept(store, file).brightness;
   let brightness = isBrightness(kept) ? kept : 100, glide_s = 0;
   const listeners = [];

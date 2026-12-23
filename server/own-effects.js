@@ -41,9 +41,9 @@ export function openOwnEffects({ store, version: program, layouts, changed, pati
   let isClosed = false;
 
   // --------------------------------------------------------------- the trials
-  async function attempt(code) {
+  async function attempt(code, trees) {
     const record = recordOf(code.file), known = files.knownBad(code);
-    const { good: about, problem, passing } = known ?? await tryOut(code, layouts(), { patience_s });
+    const { good: about, problem, passing } = known ?? await tryOut(code, trees, { patience_s });
     if (isClosed) return;
     record.tryAgainAt = passing ? Date.now() + again : Infinity;
     if (about) {
@@ -58,11 +58,11 @@ export function openOwnEffects({ store, version: program, layouts, changed, pati
     const wasGood = record.good && JSON.stringify(record.good.code.files) === JSON.stringify(code.files);
     if (!passing && wasGood) drop(code.file);
   }
-  /** Tries them, a few at a time. */
-  async function attemptAll(codes) {
+  /** Tries them on these layouts, a few at a time. */
+  async function attemptAll(codes, trees) {
     const waiting = [...codes];
     await Promise.all(Array.from({ length: TRIALS_AT_ONCE }, async () => {
-      while (waiting.length && !isClosed) await attempt(waiting.shift());
+      while (waiting.length && !isClosed) await attempt(waiting.shift(), trees);
     }));
   }
 
@@ -104,9 +104,11 @@ export function openOwnEffects({ store, version: program, layouts, changed, pati
     // Without what they share nothing can be said about any of them.
     if (!unread.some(isShared)) {
       files.keepOnly(names);
-      const found = effectsOf(texts, [program, RUNS, layouts()].map(one => JSON.stringify(one)).join());
+      // Taken once: if the layouts change while they are tried, the answer still is about the version it is kept for.
+      const trees = layouts();
+      const found = effectsOf(texts, [program, RUNS, trees].map(one => JSON.stringify(one)).join());
       const owners = ownersOf(found);
-      await attemptAll(found.filter(one => isNew(one, owners)));
+      await attemptAll(found.filter(one => isNew(one, owners)), trees);
     }
     // Locked by another program for a moment, or for longer: then its owner should know.
     for (const file of unread) if (unreadBefore.includes(file)) complain(file, why('unreadable'));

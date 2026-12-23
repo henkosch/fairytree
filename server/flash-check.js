@@ -1,5 +1,5 @@
-/* Finds out whether an effect flashes on the tree of a layout, by looking at its
- * pictures. Our own effects are drawn in this process, on one tree after the other. */
+/* Finds out whether an effect flashes on the tree of a layout: has it drawn, and
+ * web/shared/flashing.js look at the pictures. flashing.js asks for it. Our own effects are drawn in this process, on one tree after the other. */
 import { openRun } from '../player/run.js';
 import { placesOf } from '../web/effects/draw.js';
 import { runFlashes } from '../web/shared/flashing.js';

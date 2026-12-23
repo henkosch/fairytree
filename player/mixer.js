@@ -46,15 +46,20 @@ export function openMixer({ string, clock, isCovered = () => false, open = openR
   let on = null;                         // the show that is on, as begin() makes it
   let coming = null;                     // the one that is being prepared
   let ready = null;                      // the one that is prepared, and comes on with the next picture
-  let leaving = null;                    // the one that fades out: { at(since), close(), tick, lasts }
+  let leaving = null;                    // the one that fades out: { at(since), close(), began, lasts }
   let shown = [];                        // the last picture
-  let startingAgain = null;              // the timer for one whose process has ended
+  let waiting = null;                    // one whose process has ended, until it is started again: { show, timer }
   let pause_s = AGAIN_S;
 
   const second = () => tick / fps;
   function catchUp() {
     tick = Math.max(0, Math.round((clock() - on.show.start) * fps));
   }
+
+  /** What is on, or will be in a moment. */
+  const latest = () => coming ?? ready ?? on;
+  /** The show that somebody wanted last, also while it waits for its next try. */
+  const newest = () => waiting?.show ?? latest()?.show ?? null;
 
   // ------------------------------------------------------------ getting a show ready
   function begin(show, anew) {
@@ -66,15 +71,17 @@ export function openMixer({ string, clock, isCovered = () => false, open = openR
     };
     return { show, run, play, anew, close };
   }
-  /** Prepares a show; the newest one counts. */
+  /** Prepares a show; the last one that is asked for counts. */
   async function prepare(show, anew = false) {
-    clearTimeout(startingAgain);
+    const interrupted = waiting?.show;
+    clearTimeout(waiting?.timer);
+    waiting = null;
     coming?.close();
     coming = null;
     let next;
     try {
       next = begin(show, anew);
-    } catch (e) { return events.refused(e, show); }
+    } catch (e) { return refuse(e, show, interrupted); }
     coming = next;
     const mistake = await next.play.ready.then(() => null, e => e);
     if (coming !== next) return;
@@ -85,51 +92,70 @@ export function openMixer({ string, clock, isCovered = () => false, open = openR
       return;
     }
     if (next.run.closed) startAgain(next);
-    else events.refused(mistake, show);
+    else refuse(mistake, show, interrupted);
     next.close();
+  }
+  /** What was there goes on, also one that was waiting to be started again. */
+  function refuse(mistake, show, interrupted) {
+    events.refused(mistake, show);
+    if (interrupted) prepareLater(interrupted);
   }
   /** It may have been the computer. If it is the show, the server takes it off after a while (server/keeper.js). */
   function startAgain(ended) {
     if (ended.startsAgain) return;
     ended.startsAgain = true;
     events.ended(ended.run.closed, ended.show);
-    startingAgain = setTimeout(prepare, 1000 * pause_s, ended.show);
+    prepareLater(ended.show);
+  }
+  function prepareLater(show) {
+    waiting = { show, timer: setTimeout(prepare, 1000 * pause_s, show) };
     pause_s = Math.min(LONGEST_AGAIN_S, 2 * pause_s);
   }
 
   // ------------------------------------------------------------ what is on
-  /** Puts on what is ready. The show before begins to fade out where it is. */
+  /** Puts on what is ready, and says what becomes of the show before. */
   function takeOver() {
     const old = on;
-    const from = second();
-    const fading = leaving;
+    const oldSecond = second();
     on = ready;
     ready = null;
-    leaving = null;
     pause_s = AGAIN_S;
     catchUp();
-    const cut = isCovered() || (old && takesItsPlace(old.show, on.show) && !old.run.closed);
-    const lasts = cut ? 0 : on.show.fade_s ?? FADE_S;
-    fading?.close();
-    if (old && lasts > 0 && !fading && !old.run.closed) {
-      leaving = { at: since => old.play.at(from + since), close: old.close, tick, lasts };
-    } else {
-      // A switch in the middle of a fade: the picture of this moment fades out.
-      const picture = shown;
-      if (old && lasts > 0) leaving = { at: () => picture, close() {}, tick, lasts };
-      old?.close();
-    }
+    if (old && isCovered()) replaceUnseen(old);
+    // What may still be fading out goes on doing so: this is no change that anybody should see.
+    else if (old && !old.run.closed && takesItsPlace(old.show, on.show)) old.close();
+    else if (old) fadeOut(old, oldSecond);
     events.began(on.show, on.anew);
+  }
+  function replaceUnseen(old) {
+    endFade();
+    old.close();
+  }
+  /** The show before goes on where it is, and gets darker. In the middle of another fade, or if its process has
+   * ended, it is the last picture that does. */
+  function fadeOut(old, oldSecond) {
+    const lasts = on.show.fade_s ?? FADE_S;
+    const picture = shown;
+    const isStill = leaving || old.run.closed;
+    endFade();
+    if (isStill || lasts <= 0) old.close();
+    if (lasts <= 0) return;
+    const began = second();
+    if (isStill) leaving = { at: () => picture, close() {}, began, lasts };
+    else leaving = { at: since => old.play.at(oldSecond + since), close: old.close, began, lasts };
+  }
+  function endFade() {
+    leaving?.close();
+    leaving = null;
   }
   /** These pixels, with what is left of the show before. */
   function withLeaving(pixels) {
     if (!leaving) return pixels;
-    const since = (tick - leaving.tick) / fps;
+    const since = second() - leaving.began;
     const w = Math.min(1, since / leaving.lasts);
     const keep = 1 - w * w * (3 - 2 * w);
     if (keep <= 0) {
-      leaving.close();
-      leaving = null;
+      endFade();
       return pixels;
     }
     let old = shown;
@@ -147,23 +173,23 @@ export function openMixer({ string, clock, isCovered = () => false, open = openR
     /** Puts another show on, or goes on with this one under other settings. `anew`: the tree or the effects
      * are other ones now, so what is on has to be drawn afresh, too. */
     async show(next, { anew = false } = {}) {
-      const now = coming ?? ready ?? on;
-      if (now && !anew && !now.run.closed && goesOn(now.show, next)) {
+      const present = latest();
+      if (present && !anew && !present.run.closed && goesOn(present.show, next)) {
         try {
-          await now.play.tune(next.params);
-          now.show = next;
+          await present.play.tune(next.params);
+          present.show = next;
         } catch (e) { events.refused(e, next); }
         return;
       }
       await prepare(next, anew && next === on?.show);
     },
-    /** The newest show: the one that is on, or will be in a moment. */
-    newest: () => (coming ?? ready ?? on)?.show ?? null,
-    /** The show that is on, after putting on what has got ready. Null if there is none yet. */
-    now() {
+    newest,
+    /** Puts on what has got ready, if something has. Between two pictures, so nothing changes in the middle of one. */
+    putOnWhatIsReady() {
       if (ready) takeOver();
-      return on?.show ?? null;
     },
+    /** The show that is on, or null. */
+    onNow: () => on?.show ?? null,
     /** Whether it is dark, and will be. */
     isDark: () => on.show.id === null && !leaving,
     /** The picture that is due next: an [r, g, b] for every LED. */
@@ -192,13 +218,12 @@ export function openMixer({ string, clock, isCovered = () => false, open = openR
     setPace(next) {
       if (next === fps) return;
       fps = next;
-      leaving?.close();
-      leaving = null;
-      const newest = coming ?? ready ?? on;
-      if (newest) prepare(newest.show, true);
+      if (on) catchUp();
+      const show = newest();
+      if (show) prepare(show, true);
     },
     close() {
-      clearTimeout(startingAgain);
+      clearTimeout(waiting?.timer);
       for (const one of [coming, ready, on, leaving]) one?.close();
     },
   };

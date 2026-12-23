@@ -4,7 +4,8 @@
  * called whenever there may be something to do.
  *
  * It also knows whether ffmpeg is there. While it is missing it is looked for
- * again and again: somebody may be installing it just now.
+ * again and again, for somebody may be installing it just now; but only as long
+ * as somebody wants to know: a page that shows the scan, or a video that waits.
  */
 import { fork } from 'node:child_process';
 import path from 'node:path';
@@ -54,12 +55,13 @@ function runJob(message, done) {
   return job;
 }
 
-/** For the whole home. */
-export function openJobs() {
+/** For the whole home. `isThere()` looks for ffmpeg. */
+export function openJobs({ isThere = haveFfmpeg } = {}) {
   const members = new Set();
   let running = null;
   let hasFfmpeg = null;                  // null: nobody has looked yet
   let looking = null;
+  let isWanted = false;                  // somebody has asked since the last look
 
   function callAll() {
     for (const work of members) {
@@ -69,26 +71,28 @@ export function openJobs() {
     }
   }
   async function look() {
-    hasFfmpeg = await haveFfmpeg();
+    isWanted = false;
+    hasFfmpeg = await isThere();
     looking = null;
     if (hasFfmpeg) callAll();
   }
-  function lookForFfmpeg() {
-    if (!hasFfmpeg) looking ??= look();
-  }
   const timer = setInterval(() => {
-    lookForFfmpeg();
+    if (isWanted && !hasFfmpeg) looking ??= look();
     if (!running) callAll();
   }, LOOK_MS);
   timer.unref();
 
   return {
-    hasFfmpeg: () => hasFfmpeg,
+    /** Null as long as nobody knows. */
+    hasFfmpeg() {
+      isWanted = true;
+      if (hasFfmpeg === null) looking ??= look();
+      return hasFfmpeg;
+    },
     /** `work()` is called whenever there may be something to do. Returns how to leave. */
     join(work) {
       members.add(work);
       callAll();
-      lookForFfmpeg();
       return () => members.delete(work);
     },
     isBusy: () => running !== null,
