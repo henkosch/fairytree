@@ -140,7 +140,9 @@ Amíg nincs beállítva füzér, a program egy mintafát mutat szimulált füzé
 
 Új fánál azt a mintafát is kiválaszthatod, amelyik a legjobban hasonlít a tiédre. A fa ekkor a minta megjelenését kapja, és a tekerésre vonatkozó kérdések is kitöltődnek.
 
-Ha a keresés nem talál meg egy füzért, IP-cím alapján is felvehető. Szimulált füzért is hozzáadhatsz: ez csak a képernyőn világít, és akkor hasznos, ha még nincs füzéred.
+A keresés a Govee füzéreket, a WLED-et és a válaszoló Art-Net-vezérlőket találja meg. Minden más kézzel vehető fel, a **Valódi füzér felvétele kézzel** alatt: válaszd ki a fajtáját, és az oldal leírja, mi a teendő, és csak azt kérdezi meg, ami kell hozzá. A többi a **További beállítások** alatt van, például a színek sorrendje, ha a piros zöldnek látszik. Némelyik fajta soha nem válaszol; ezeknél az oldal kiírja, hogy nem tudja, valóban világítanak-e. Hogy melyik füzért támogatja a program, és melyiket mennyire próbáltuk ki, a [listában](../README.hu.md#támogatott-füzérek) olvasható.
+
+Szimulált füzért is hozzáadhatsz: ez csak a képernyőn világít, és akkor hasznos, ha még nincs füzéred.
 
 ## A fa felmérése
 
@@ -213,7 +215,8 @@ Két vagy több fánál az oldal tetején választható ki, melyiket szeretnéd 
 |---|---|
 | Az oldal nem nyílik meg a telefonon | A telefon ugyanazon a hálózaton legyen, ne a vendéghálózaton. Windowson engedélyezd a Node.js-t a tűzfalban. |
 | „Nem válaszol: …” | A füzér nem kap áramot, vagy nem éri el a wifit. Amint újra elérhető, a program magától folytatja. |
-| A keresés nem találja a füzért | Ellenőrizd a LAN Control kapcsolót a Govee Home alkalmazásban, és hogy a füzér meg a gép egy hálózaton van-e. |
+| A keresés nem találja a füzért | Nézd meg, hogy a füzér és a gép egy hálózaton van-e, Goveenál pedig azt is, hogy be van-e kapcsolva a LAN Control a Govee Home alkalmazásban. A beállításnál a *Nem találja a füzért?* alatt minden fajtához ott vannak a lépések. |
+| A piros zöldnek vagy kéknek látszik a fán | A beállításnál, az adott füzér *További beállítások* részében válassz más színsorrendet. WLED-nél ezt magában a WLED-ben kell beállítani. |
 | Akadozik a kép a fán | Általában gyenge a wifi a fánál, vagy túlterhelt a gép. A gépet érdemes kábellel a routerre kötni. |
 | Az effekt helytelenül mozog a fán | Mérd fel a fát, vagy ellenőrizd a beállításnál a füzérek irányát. |
 | Nem indul el egy effekt | Lehet, hogy villog, és a villogó effektek le vannak tiltva. |
@@ -231,6 +234,10 @@ Nézd végig fentről lefelé. A legtöbb hiba magától megoldódik. A napló a
 | | `port taken` | Ugyanezen a gépen egy másik program is használja a füzéreket, talán ennek a programnak egy második példánya. Állítsd le. |
 | | a hiba leírása, például `the address must be an IP address` | A füzér adatai nem használhatók. Javítsd ki őket a beállításnál. |
 | Válaszol a füzér, mégis sötét marad? | újra meg újra: `player stopped (...), starting again in 10 s` | Nem indul el a programnak az a része, amely erre a füzérre rajzol. Az okát az előtte álló sorok írják le. Indítsd újra a programot, és ha ez sem segít, jelentsd a hibát. |
+| | `taken over` | WLED: a gazdája mást játszik le rajta (*Override*). Kapcsold ki a WLED-ben. |
+| | `switched off`, `turned down` | WLED: a saját alkalmazásában kikapcsolták műsor közben, vagy ott nagyon alacsony a fényereje. Ez a program egyiket sem állítja át. |
+| | `not shown` | A füzér válaszol, de a képek nem jutnak el hozzá, vagy nem fogadja el őket. Nézd meg a tűzfalat és a füzér saját beállításait. |
+| | `never answers, so nobody can tell how it is` | A DDP- és E1.31-vezérlőknél ez a szokásos. Hasonlítsd össze az itt megadott címet és számokat a vezérlőével. |
 | | `does not show our picture, starting it again` | A füzér elfelejtette a kapcsolatot, például áramszünet után. Néhány másodperc múlva helyreáll. |
 
 Ha más hibát találsz, [jelentsd a GitHubon](https://github.com/henkosch/magic-fairy-tree/issues/new/choose), magyarul is lehet. A `http://CÍM:8765/api/log` oldal naplója segít a hiba megkeresésében, és nem tartalmazza az eszközeid címét.

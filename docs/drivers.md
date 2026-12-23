@@ -7,9 +7,9 @@ A driver is one file. It says how to find the lights, how to send them a picture
        docker compose cp drivers tree:/data/
        docker compose restart
 2. Write `open`: it gets the string's entry from `data/strings.json` and returns the string. `paint` is the heart of it: a `Uint8Array` with red, green and blue for each LED, in the order of the wire.
-   Everything `open` takes from the entry has to be in `settings`, with a `key` and a `label` for the page. What is not listed there is dropped when the lights are saved on the page.
+   Everything `open` takes from the entry has to be in `settings`, with a `key` and a `label` for the page. What is not listed there is dropped when the lights are saved on the page. A setting can also have a range, choices, a preset, a note, and its texts in several languages: [the table](contracts/driver.md#a-setting).
    If the owner has to do something first so that the lights are found (allow local control in an app, for example), write it into `help`, step by step: `help: { en: ['Open the app.', 'Switch on local control.'], hu: [...] }`. The setup page shows it. English is enough.
-3. Start the server and add your lights on the page: *Set up your lights*, *Add real lights by address*. It asks for the `settings` of your driver. Or put them into `data/strings.json` yourself:
+3. Start the server and add your lights on the page: *Set up your lights*, *Add real lights by hand*. It asks for the `settings` of your driver. Or put them into `data/strings.json` yourself:
    ```json
    [{ "name": "Tree", "driver": "mylights", "address": "192.0.2.20", "leds": 150 }]
    ```
@@ -22,20 +22,41 @@ The exact contract is in [contracts/driver.md](contracts/driver.md).
 
 - **How many frames a second they really take.** Many lights accept more than they show, and drop the rest. Try 30, then watch a moving effect: if it stutters, set `fps` lower.
 - **Their dark end.** Play the `levels` pattern: blocks of LEDs at 1, 2, 3, ... of each colour. If red is dark up to 2 while green already lights at 1, dim colours turn green. `correct` in `drivers/govee.js` shows a cure. Add `"raw": true` to the string's entry while you measure.
-- **The colour order.** If red shows as green, swap the bytes in `paint`. Frames are always red, green, blue.
+- **The colour order.** If red shows as green, swap the bytes in `paint`. Frames are always red, green, blue. Where it differs from string to string, make it a setting: `drivers/ddp.js` shows how.
+- **What they do at the end.** Some go back to their own programs, others keep the last picture for ever. Those need a dark one in `stop`.
 - **What a power cut does.** If the lights answer again but play their own programs, let `health` say `ready: false`; then `start` is called.
+
+## The drivers there are
+
+Govee is the only one that was tried on real lights. The others were written from the specification or the source code of the other side, and tried against pretended lights on one computer (`tests/help/fake-*.js`): strict ones, which refuse every packet that is not exactly as it is written there. Whole shows were sent to them, longer than one packet, and the colours that arrived were those of the page. What a real controller makes of it nobody knows yet. If you have one, [please tell us](https://github.com/henkosch/magic-fairy-tree/issues/new/choose).
+
+| Driver | How it finds them | How it sends | How it knows that they are well |
+|---|---|---|---|
+| `govee` | a call to everybody (LAN Control) | a packet for each frame, 255 LEDs at most | it asks whether they show our frames |
+| `wled` | mDNS (`_wled._tcp`), then `/json/info`; the MAC address is the `id` | DDP, 480 LEDs in a packet | `/json/si`; `live` says whether it shows our frames |
+| `artnet` | ArtPoll, a call to everybody; the MAC address is the `id` | ArtDmx, 170 LEDs in a universe | ArtPoll to that address. One that never answered is `unsure` |
+| `ddp` | not at all | DDP | nobody can tell |
+| `e131` | not at all | E1.31 (sACN), 170 LEDs in a universe, to an address or to the multicast group of the universe | nobody can tell |
+| `raspberry` | offered only on a Raspberry Pi | through `drivers/lib/pi_leds.py` to the SPI pin | whether SPI and Python are there; the LEDs say nothing |
+
+What was decided, and why:
+
+- **WLED is left as it is.** Its brightness and whether it is on are never changed, because nobody could put them back after a power cut in the middle of a show. It lights up for our frames also when it was off, and is off again afterwards. If its owner switches it off or turns it down during the show, or uses *Override*, the page says so.
+- **WLED strings with a white LED** (RGBW) get red, green and blue. WLED makes the white out of them itself, if it is set so there (*Auto-calculate white channel*).
+- **DDP has a driver of its own** beside WLED, because for a Falcon or an ESPixelStick it needs the least: an address and a number of LEDs, and no universes to add up. Where a controller takes DDP, use that. The packets come from the same file, `drivers/lib/ddp.js`.
+- **RGBW over E1.31, Art-Net or DDP** is not supported: every LED gets three channels.
+- **Two strings cannot share a universe.** Each has a process of its own, and every packet holds the whole universe.
+- **ArtSync is not sent.** It would have to go to the whole network, where other lights would obey it too.
 
 ## Does it fit other lights?
 
-Before the contract was settled it was held against two other kinds, on paper. Nobody has tried them with this program yet; if you have such lights, you are very welcome.
+| | Twinkly |
+|---|---|
+| `discover` | a UDP broadcast, then `/xled/v1/gestalt` for the LED count and the `id` |
+| `start` | switch to real-time mode, with the login |
+| `paint` | UDP packets of 900 bytes, with the login that `adopt` got |
+| `health` | log in if there is no valid login, return it as `session`, then read the mode; anything but real-time is `ready: false` |
+| `stop` | switch back to the mode it was in |
+| `points` | the layout measured with their own app |
 
-| | WLED | Twinkly |
-|---|---|---|
-| `discover` | mDNS (`_wled._tcp`), then `/json/info` for the LED count; the MAC address is the `id` | a UDP broadcast, then `/xled/v1/gestalt` for the LED count and the `id` |
-| `start` | `POST /json/state` with `on` | switch to real-time mode, with the login |
-| `paint` | DDP over UDP, 480 LEDs in a packet | UDP packets of 900 bytes, with the login that `adopt` got |
-| `health` | `/json/info`; `live` says if it shows our frames, which is `ready` | log in if there is no valid login, return it as `session`, then read the mode; anything but real-time is `ready: false` |
-| `stop` | nothing: it goes back by itself | switch back to the mode it was in |
-| `points` | not known | the layout measured with their own app |
-
-With Twinkly a new login ends the one before, and the program opens every string in two processes. So only `health` logs in; the core hands the login on through `adopt`. `tests/help/one-login/one_login.js` is a small driver of that kind.
+Nobody has written this one here yet. With Twinkly a new login ends the one before, and the program opens every string in two processes. So only `health` logs in; the core hands the login on through `adopt`. `tests/help/one-login/one_login.js` is a small driver of that kind.

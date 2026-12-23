@@ -70,6 +70,20 @@ A Raspberry Pi 3 or newer with the 64-bit system. The commands are for Raspberry
 
    That makes a systemd service. It starts with the computer, after the network, and again after a crash; it runs as you, not as root, and ahead of other programs, so the picture does not stutter.
 
+### LEDs wired to the Raspberry Pi
+
+A strip or string of WS2812 (WS2811, SK6812, NeoPixel) or APA102 (SK9822, DotStar) LEDs can hang on the Raspberry Pi itself, without a controller. **Nobody has tried this on a real one yet**, only with a pretended pin. It is for people who have wired LEDs before. If you do not, take a controller with WLED: it costs little, and the search finds it.
+
+1. Wire it with everything switched off. The LEDs get a power supply of their own, strong enough for all of them, with its minus also connected to a GND pin of the Raspberry Pi. The data wire goes to pin 19 (GPIO 10); the clock wire, which only APA102 has, to pin 23 (GPIO 11). LEDs for 5 V usually need a level shifter in between, such as a 74AHCT125, because the Raspberry Pi gives 3.3 V.
+2. Switch SPI on: `sudo raspi-config`, *Interface Options*, *SPI*, *Yes*, and restart the Raspberry Pi.
+3. On the page: *Set up your lights*, *Add real lights by hand*, *LEDs wired to this Raspberry Pi*. If something is missing, that is where it says what.
+
+Root is not needed. For WS2812 the time of every pulse counts, and two settings may be necessary. Both are from the [guide of rpi_ws281x](https://github.com/jgarff/rpi_ws281x#spi), which lights them the same way:
+- **More than 435 LEDs:** add `spidev.bufsiz=32768` to the end of the one line in `/boot/firmware/cmdline.txt`, and restart. Without it the log says that they are too many. That is enough for 3600 LEDs.
+- **Wrong or flickering colours:** on a Raspberry Pi 3 add `core_freq=250` to `/boot/firmware/config.txt`, on a Raspberry Pi 4 `core_freq=500` and `core_freq_min=500`, each on a line of its own, and restart.
+
+It does not work in Docker: the container has neither the pins nor Python.
+
 ## Mac
 
 1. Install the LTS version of [Node.js](https://nodejs.org).
@@ -107,6 +121,8 @@ and open `http://ADDRESS:8765`. After changing `.env` give the same command agai
 
 It uses the computer's own network (`network_mode: host`), because the lights are searched by calling to everybody on the network and answer to a fixed port, and neither gets through Docker's.
 
+If you cannot use that network, publish no more than the page (`-p 8765:8765`) and set `TREE_EVERYBODY` to the addresses of your lights, separated by commas: then these are asked instead of everybody. WLED is found and works like this. Controllers for DDP and E1.31 get their pictures if you enter their address; without an address E1.31 needs the computer's own network, because it calls to a group. Art-Net also plays, but its answers come to a fixed port (6454, UDP), so the page cannot tell how it is. Govee needs the computer's own network.
+
 **On Windows and Mac run it without Docker.** There Docker lives in a virtual machine with a network of its own, so it would not find the lights, and they could not answer. To only look at the page on the simulated tree, this works everywhere:
 
     docker run --rm -p 8765:8765 ghcr.io/henkosch/magic-fairy-tree
@@ -132,6 +148,17 @@ If you installed as administrator or with `sudo`, do the others that way too.
     docker compose up -d
 
 **Several trees** need one installation only, on one computer. The list of trees and *Add a tree* are at the top of *Settings*. From then on you choose at the top of the page which tree it is about, or *All trees*: then what you choose plays on all of them in step. A string can be moved from one tree to another in the same panel. Every string takes a little of the computer's strength, also the simulated ones of a tree that has no lights yet.
+
+**The network ports** matter if you have a firewall with rules of its own. All are UDP but the last:
+
+| Lights | The program sends to | Answers come to |
+|---|---|---|
+| Govee | 4001, 4003 | 4002 |
+| WLED | 5353 (the search), 4048 | a port that changes |
+| Art-Net | 6454 | 6454 |
+| DDP | 4048 | |
+| E1.31 (sACN) | 5568 | |
+| WLED, how it is | 80 (TCP) | |
 
 **ffmpeg** is only needed for measuring the tree with a phone's video and for making clips of your own effects. On Windows: `winget install ffmpeg`. On a Mac: `brew install ffmpeg`. In Docker it is included.
 

@@ -62,9 +62,14 @@ Step by step for Windows, Linux, Raspberry Pi, Mac and Docker, with automatic st
 |---|---|
 | Govee H80C4 | Tried: two strings, 400 LEDs in all, driven from Windows |
 | Other Govee strings with LAN Control | Should work, nobody has tried yet |
-| WLED, Twinkly | No driver yet |
+| WLED | Not tried on a real one yet. Found by the search |
+| Controllers that take DDP, E1.31 (sACN) or Art-Net, such as Falcon or ESPixelStick | Not tried on a real one yet |
+| WS2812 and APA102 LEDs wired to the Raspberry Pi that runs the program | Not tried on a real one yet |
+| Twinkly | No driver yet |
 
-A new kind of lights takes a single file; there is a [template and a guide](docs/drivers.md). If you have tried yours, please [tell us whether it worked](https://github.com/henkosch/magic-fairy-tree/issues/new/choose).
+“Not tried yet” means: written from the specification, and tested against a pretended controller on one computer. If you have such lights, you would be the first; [tell us how it went](https://github.com/henkosch/magic-fairy-tree/issues/new/choose).
+
+A new kind of lights takes a single file; there is a [template and a guide](docs/drivers.md).
 
 So far the program has driven real lights only from Windows. On Linux, Mac and in Docker the installation was checked with simulated strings.
 
@@ -86,6 +91,6 @@ Bug reports, new effects, drivers and translations are welcome: [Contributing](C
 
 ## Licence
 
-[MIT](LICENSE). This project is not affiliated with Govee, Twinkly or WLED.
+[MIT](LICENSE). This project is not affiliated with Govee, Twinkly or WLED. Art-Net™ Designed by and Copyright Artistic Licence.
 
 It uses [three.js](https://threejs.org) (MIT), the typefaces [Inter](https://rsms.me/inter/) and [Fraunces](https://github.com/undercasetype/Fraunces) (SIL Open Font License), and the [coordinates](https://github.com/standupmaths/xmastree2021) of Matt Parker's Christmas tree of 2021 (MIT). The licence texts are next to the files.

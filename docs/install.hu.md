@@ -70,6 +70,20 @@ Raspberry Pi 3 vagy újabb kell hozzá, 64 bites rendszerrel. A parancsok Raspbe
 
    Ebből egy systemd szolgáltatás lesz. A géppel együtt indul, a hálózat után, és összeomlás után is újraindul. A te felhasználóddal fut, nem rootként, és magasabb prioritást kap, hogy a kép ne akadozzon.
 
+### Raspberry Pi-re kötött égők
+
+WS2812 (WS2811, SK6812, NeoPixel) vagy APA102 (SK9822, DotStar) égősor vezérlő nélkül, közvetlenül a Raspberry Pi-re is köthető. **Valódi eszközön ezt még senki nem próbálta**, csak utánzott kimenettel teszteltük. Annak való, aki kötött már be ilyen égőket. Ha te még nem, inkább WLED-es vezérlőt vegyél: olcsó, és a keresés megtalálja.
+
+1. A bekötésnél minden legyen kikapcsolva. Az égőknek saját tápegység kell, amely mindet elbírja; ennek a mínusz pólusát a Raspberry Pi egyik GND lábával is kösd össze. Az adatvezeték a 19-es lábra kerül (GPIO 10), az órajelvezeték pedig, amely csak az APA102-nek van, a 23-asra (GPIO 11). Az 5 V-os égők elé többnyire szintillesztő kell, például 74AHCT125, mert a Raspberry Pi csak 3,3 V-ot ad.
+2. Kapcsold be az SPI-t: `sudo raspi-config`, *Interface Options*, *SPI*, *Yes*, majd indítsd újra a Raspberry Pi-t.
+3. Az oldalon: *Fényfüzérek beállítása*, *Valódi füzér felvétele kézzel*, *Erre a Raspberry Pi-re kötött égősor*. Ha valami hiányzik, itt írja ki, hogy mi az.
+
+Root jog nem kell hozzá. A WS2812-nél minden impulzus hossza számít, ezért két beállításra lehet szükség. Mindkettő az [rpi_ws281x leírásából](https://github.com/jgarff/rpi_ws281x#spi) való, amely ugyanígy vezérli az égőket:
+- **435-nél több égő:** a `/boot/firmware/cmdline.txt` egyetlen sorának végére írd oda, hogy `spidev.bufsiz=32768`, és indítsd újra a gépet. Enélkül a napló azt írja, hogy túl sok az égő. Így 3600 égőig elég.
+- **Rossz vagy villódzó színek:** a `/boot/firmware/config.txt` fájlba Raspberry Pi 3-on írd be, hogy `core_freq=250`, Raspberry Pi 4-en azt, hogy `core_freq=500` és `core_freq_min=500`, mindegyiket külön sorba, és indítsd újra a gépet.
+
+Dockerben nem működik: a konténer nem éri el a lábakat, és Python sincs benne.
+
 ## Mac
 
 1. Telepítsd a [Node.js](https://nodejs.org) LTS változatát.
@@ -107,6 +121,8 @@ Enélkül az időzítés a világidő (UTC) szerint jár, így a fa órákkal el
 
 A gép saját hálózatát használja (`network_mode: host`), mert a füzérek kereséséhez a hálózat minden eszközét meg kell szólítania, a válaszok pedig egy rögzített portra érkeznek. Ez a Docker saját hálózatán keresztül nem működik.
 
+Ha a gép hálózatát nem használhatod, csak az oldal portját nyisd ki (`-p 8765:8765`), és a `TREE_EVERYBODY` változóban sorold fel a füzéreid címét, vesszővel elválasztva: a program ilyenkor ezeket kérdezi meg a teljes hálózat helyett. A WLED-et így is megtalálja, és az működik is. A DDP- és az E1.31-vezérlők megkapják a képet, ha megadod a címüket; cím nélkül az E1.31-hez a gép saját hálózata kell, mert a program egy egész csoportnak küld. Az Art-Net is világít, de a válaszai egy rögzített portra érkeznek (6454, UDP), ezért az oldal nem tudja, hogy rendben van-e. A Goveehoz a gép saját hálózata kell.
+
 **Windowson és Macen Docker nélkül futtasd.** Ott a Docker egy virtuális gépben él, saját hálózattal, ezért nem találná meg a füzéreket, és azok sem tudnának válaszolni. Ha csak meg akarod nézni az oldalt a szimulált fával, ez mindenhol működik:
 
     docker run --rm -p 8765:8765 ghcr.io/henkosch/magic-fairy-tree
@@ -132,6 +148,17 @@ Ha rendszergazdaként vagy `sudo`-val telepítetted, ezeket is úgy add ki.
     docker compose up -d
 
 **Több fához** is elég egyetlen telepítés, egy gépen. A fák listája és az *Új fa hozzáadása* gomb a *Beállítások* elején van. Onnantól az oldal tetején választod ki, melyik fáról van szó, vagy azt, hogy *Minden fa*: ilyenkor amit kiválasztasz, az mindegyiken egy ütemben megy. A *Fényfüzérek beállítása* panelben egy füzért át is tehetsz egyik fáról a másikra. Minden füzér elvesz egy keveset a gép erejéből, azok a szimuláltak is, amelyek egy még füzér nélküli fán vannak.
+
+**A hálózati portok** akkor számítanak, ha saját szabályokkal működő tűzfalad van. Az utolsó kivételével mind UDP:
+
+| Füzér | Ide küld a program | Ide érkezik a válasz |
+|---|---|---|
+| Govee | 4001, 4003 | 4002 |
+| WLED | 5353 (keresés), 4048 | változó port |
+| Art-Net | 6454 | 6454 |
+| DDP | 4048 | |
+| E1.31 (sACN) | 5568 | |
+| WLED, az állapota | 80 (TCP) | |
 
 **Az ffmpeg** csak ahhoz kell, hogy telefonos videóval mérd fel a fát, és hogy videó készüljön a saját effektjeidről. Windowson: `winget install ffmpeg`. Macen: `brew install ffmpeg`. A Docker-változatban benne van.
 
