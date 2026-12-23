@@ -10,7 +10,7 @@ import { hasChrome, withChrome } from '../tools/lib/chrome.js';
 import { PAGE_IS_READY, answerInstead, click, openPlace, openTool } from '../tools/lib/in-page.js';
 import { HAS_LIGHTS } from '../tools/lib/made-up-answers.js';
 import { LANGUAGES } from '../web/app/ui/i18n.js';
-import { start, stop } from './help/run-server.js';
+import { DATA, start, stop } from './help/run-server.js';
 import { eventually } from './help/wait.js';
 
 const WEB = path.join(import.meta.dirname, '..', 'web');
@@ -142,6 +142,34 @@ test('who uses a keyboard does not lose the place: the focus goes on after somet
 });
 
 const PHONE = { width: 390, height: 844, phone: true };
+test('the setup that cannot be saved says so, and not that nobody answers', HOW, async () => {
+  const tree = await start();
+  await tree.playing();
+  const strings = [{ driver: 'simulated', leds: 20 }];
+  const { revision } = await tree.get('setup');
+  assert.equal((await tree.post('setup', { revision, strings })).status, 200);
+  // Nothing can be written over a folder, just as on a full disk.
+  const inTheWay = path.join(DATA, 'strings.json.next');
+  fs.mkdirSync(inTheWay);
+  await withChrome(
+    async open => {
+      const page = await open('./');
+      await page.wait(PAGE_IS_READY);
+      await page.run(openPlace('settings'));
+      await page.wait(`!!document.querySelector('#toolBox .home button')`);
+      await page.run(`document.querySelector('#toolBox .home button').click()`);
+      await page.wait(`!!document.querySelector('.setup-end .main')`);
+      await page.run(click('.setup-end .main'));
+      await page.wait(`!!document.querySelector('.setup-warning')?.textContent`);
+      assert.match(await page.run(`document.querySelector('.setup-warning').textContent`), /could not be saved/);
+    },
+    { home: tree.url },
+  );
+  fs.rmdirSync(inTheWay);
+  await stop(tree.server);
+  fs.rmSync(DATA, { recursive: true });
+});
+
 /** What has the focus: { where, text, isSeen }. Seen is a mark around it that lies in the window, with nothing on it at
  * its top, its middle and its bottom. */
 const FOCUS = `(() => {

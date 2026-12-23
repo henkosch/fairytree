@@ -184,7 +184,7 @@ export function open(box, { connection, view, page, t }) {
     return setting ? t('setup.wrong_setting', { name: labelOf(setting) }) : t('setup.wrong');
   }
   /** What the server does not like about it (POST api/setup), or nothing if it did not answer. */
-  function refused({ string, key, now, tree: other } = {}) {
+  function refused({ string, key, now, tree: other, error } = {}) {
     const one = answers.strings[string];
     if (now) {
       answers = answersFrom(now, nameFor);
@@ -192,7 +192,7 @@ export function open(box, { connection, view, page, t }) {
     } else if (one) {
       noteRefused(one, { key, tree: other });
       complain(wrongText(one, key, other), string);
-    } else complain(t('setup.no_answer'));
+    } else complain(t(error === 'not saved' ? 'ui.not_saved' : 'setup.no_answer'));
     showTrouble();
   }
   /** The strings play now, but only roughly in their places. Their own app may know more, and a phone tells the rest. */
