@@ -59,6 +59,13 @@ export function openTreeChooser(parts) {
   };
   return {
     lookAt,
+    /** The name of the tree that is controlled, or "All trees"; '' if the home has only one. */
+    name() {
+      const { trees = [] } = realTree.state ?? {};
+      if (trees.filter(one => !one.failed).length < 2) return '';
+      const id = chosen(trees);
+      return id === ALL ? t('ui.all_trees') : treeName(trees, id);
+    },
     draw() {
       const { state } = realTree;
       const { trees = [] } = state ?? {};

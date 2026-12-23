@@ -442,3 +442,98 @@ test('in a frame, as in Home Assistant, the page keeps no room for the edges of 
     { home: url },
   );
 });
+
+test('a new group, made with the + above the cards, is the one the cards show afterwards', HOW, async t => {
+  const { url } = await serveFiles(t);
+  await withChrome(
+    async open => {
+      const phone = await open('?demo', PHONE);
+      await phone.wait(PAGE_IS_READY);
+      await phone.run(click('#favourites'));
+      await phone.run(click('#groups .new'));
+      await phone.wait(HAS_FOCUS('#toolBox form.name input'));
+      await phone.run(`{
+        const field = document.querySelector('#toolBox form.name input');
+        field.value = 'Porch lights';
+        field.form.requestSubmit();
+      }`);
+      await phone.wait(`!!document.querySelector('#toolBox .pickable')`);
+      await phone.run(click('#toolBack'));
+      await phone.run(click('#toolBack'));
+      await phone.wait(`document.querySelector('#groups [aria-pressed=true]')?.textContent === 'Porch lights'`);
+      assert.equal(await phone.run(`document.querySelector('#none').textContent.length > 0`), true, 'empty, ready to be filled');
+      await assertNoErrors(phone);
+    },
+    { home: url },
+  );
+});
+
+/** Whether the magnifier stands in the row of the mood buttons: all of them have the same top. */
+const FILTERS_IN_ONE_ROW = `new Set(
+  [...document.querySelectorAll('#moods button, #find')].map(button => Math.round(button.getBoundingClientRect().top)),
+).size === 1`;
+
+test('the magnifier stays in the row of the filters, also in Hungarian and where the side is narrow', HOW, async t => {
+  const { url } = await serveFiles(t);
+  await withChrome(
+    async open => {
+      for (const width of [860, 870, 900, 949]) {
+        const page = await open('?demo', { width, height: 900, language: 'hu' });
+        await page.wait(PAGE_IS_READY);
+        assert.equal(await page.run(FILTERS_IN_ONE_ROW), true, `at ${width} pixels`);
+      }
+    },
+    { home: url },
+  );
+});
+
+test('on a phone the button that stops a video is on the picture, not behind the three dots', HOW, async t => {
+  const { url } = await serveFiles(t);
+  const isOn = place => `document.querySelector('#film').parentElement.matches('${place}')`;
+  await withChrome(
+    async open => {
+      const phone = await open('?demo', PHONE);
+      await phone.wait(PAGE_IS_READY);
+      assert.equal(await phone.run(isOn('#moreMenu')), true, 'before, it waits in the menu');
+      await phone.run(click('#more'));
+      await phone.run(click('#film'));
+      await phone.wait(`document.body.classList.contains('filming')`);
+      await phone.wait(`${isOn('.controls')} && document.querySelector('#film').checkVisibility()`);
+      await phone.run(click('#film'));
+      await phone.wait(`!document.body.classList.contains('filming') && ${isOn('#moreMenu')}`);
+      await assertNoErrors(phone);
+    },
+    { home: url },
+  );
+});
+
+test('on a phone the bar says which tree is controlled, but only if there are several', HOW, async () => {
+  const tree = await start();
+  const inBar = `document.querySelector('#nowInBar small').textContent`;
+  const scrolled = async page => {
+    await page.wait(PAGE_IS_READY);
+    await page.run(`document.scrollingElement.scrollTop = 900`);
+    await page.wait(`document.querySelector('#nowInBar').checkVisibility()`);
+  };
+  await withChrome(
+    async open => {
+      const alone = await open('./', PHONE);
+      await scrolled(alone);
+      assert.equal(await alone.run(inBar), '', 'one tree: nothing to tell apart');
+
+      await tree.post('tree', { name: 'Porch' });
+      const several = await open('./', PHONE);
+      await scrolled(several);
+      assert.equal(await several.run(inBar), 'Tree 1');
+      await several.run(`{
+        const choice = document.querySelector('#trees');
+        choice.value = 'all';
+        choice.dispatchEvent(new Event('change'));
+      }`);
+      await several.wait(`${inBar} === 'All trees'`);
+      await assertNoErrors(several);
+    },
+    { home: tree.url },
+  );
+  await stop(tree.server);
+});

@@ -6,8 +6,9 @@ import { byId } from '../ui/dom.js';
 import { createFlap } from '../ui/flap.js';
 import { isSmall, watchSmall } from '../ui/layout.js';
 
-/** `isAway()` says whether the picture is hidden: then there is nothing to have a menu on. */
-export function openPictureMenu({ isAway }) {
+/** `isAway()` says whether the picture is hidden: then there is nothing to have a menu on. `isFilming()`: a video
+ * is being recorded. */
+export function openPictureMenu({ isAway, isFilming }) {
   const menu = byId('moreMenu');
   const flap = createFlap(menu, byId('more'));
   menu.addEventListener('click', () => {
@@ -26,8 +27,21 @@ export function openPictureMenu({ isAway }) {
       byId('pause').before(shape, film, hide);
       byId('bar').append(share);
     }
+    placeFilm();
+  }
+  /** While a video is recorded, its button stands on the picture: stopping it must not take a tap on "…" first. */
+  function placeFilm() {
+    const film = byId('film');
+    if (!isSmall() || isAway()) return;
+    if (isFilming()) {
+      byId('pause').before(film);
+    } else if (film.parentElement !== menu) {
+      // The focus goes with the button into the closed menu: it stays where one can see it.
+      if (document.activeElement === film) byId('more').focus({ preventScroll: true });
+      byId('shape').after(film);
+    }
   }
   watchSmall(arrange);
   arrange();
-  return { arrange };
+  return { arrange, placeFilm };
 }

@@ -5,6 +5,7 @@ import { find, shows } from '../../../shared/catalogue.js';
 import { FAVOURITES } from '../../../shared/book.js';
 import { groupName, nextName, titleOf } from '../../ui/names.js';
 import { thumb } from '../../tree3d/drawn.js';
+import { memory } from '../../data/storage.js';
 
 export const title = 'groups.title';
 
@@ -73,6 +74,8 @@ export function open(box, { connection, page, t, again, wish = {} }) {
         nextName(n => t('groups.group_n', { n }), state.groups.map(groupName)),
         async name => {
           chosen = (await keep(connection.saveGroup({ name }))) ?? null;
+          // Made with the + above the cards: they show it when somebody goes back, ready to be filled.
+          if (chosen && wish.new) memory.set({ mood: '', onlyFavourites: true, group: chosen });
           draw();
         },
       ),

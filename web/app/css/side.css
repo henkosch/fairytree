@@ -215,6 +215,12 @@
     padding: 0 11px;
   }
 }
+/* The side is only 380 to 450 pixels wide here, and the Hungarian words need the room: the magnifier stays in the row. */
+@media (min-width: 860px) and (max-width: 949px) {
+  .moods button {
+    padding: 0 8px;
+  }
+}
 @media (max-width: 480px), (min-width: 860px) and (max-width: 1099px), (orientation: landscape) and (max-height: 500px) {
   #find {
     padding: 0 12px;

@@ -70,8 +70,8 @@ export function openBar({ lights, realTree }) {
       if (row) watchRow();
     },
     /** `where` says in words whether the real tree plays the same as the screen; '' if there is none. `isOnlyHere`:
-     * it does not. */
-    draw(where, { isOnlyHere }) {
+     * it does not. `tree` is the name of the tree that is controlled, or '' with a single one. */
+    draw(where, { isOnlyHere, tree }) {
       const { state } = realTree;
       if (!state) return;
       if (row !== lights.power) {
@@ -82,7 +82,8 @@ export function openBar({ lights, realTree }) {
       byId('whereInBar').hidden = !where;
       byId('whereInBar').textContent = where;
       // While the lights are off nothing plays on the real tree, but the screen may go on by itself.
-      byId('nowInBar').lastElementChild.textContent = lights.isLit() || isOnlyHere ? where : '';
+      const whereNow = lights.isLit() || isOnlyHere ? where : '';
+      byId('nowInBar').lastElementChild.textContent = [tree, whereNow].filter(Boolean).join(' · ');
       if (lights.held()) return;
       say(state.brightness);
       const slider = byId('barSlider').querySelector('input');

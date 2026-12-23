@@ -13,7 +13,7 @@ export function openPictureAway({ filming, covers }) {
   const stage = byId('stage');
   const bar = byId('bar');
   const isAway = () => body.classList.contains('no-picture');
-  const menu = openPictureMenu({ isAway });
+  const menu = openPictureMenu({ isAway, isFilming: () => filming.isRunning });
 
   function set(isWanted) {
     if (isWanted !== isAway()) return;
@@ -52,5 +52,7 @@ export function openPictureAway({ filming, covers }) {
   return {
     /** For whatever is about the picture itself: until the page is loaded again it is there. */
     bringBack: () => set(true),
+    /** A video is begun or ended: its button goes onto the picture of a phone, or back into the menu. */
+    followFilm: menu.placeFilm,
   };
 }
