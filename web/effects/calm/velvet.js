@@ -1,6 +1,5 @@
 /* A burgundy ribbon and a gold one wind slowly up the tree. */
-import { TAU, addTo, alive, paintBy, shade } from '../helpers.js';
-import { ribbon } from '../lib/curves.js';
+import { TAU, addTo, alive, crests, paintBy, shade } from '../helpers.js';
 
 export default {
   id: 'velvet',
@@ -15,10 +14,11 @@ export default {
   },
   colors(time, settings) {
     return paintBy(settings, (height, angle, place, number) => {
-      const beside = angle - TAU * (settings.turns * height - time / settings.climb_s);     // the first ribbon is at 0
-      const light = shade(settings.ribbon_1, ribbon(beside, 4));
-      addTo(light, settings.ribbon_2, ribbon(beside + Math.PI, 9));        // on the other side of the tree
-      addTo(light, SHEEN, 0.5 * ribbon(beside + Math.PI, 40));
+      // 1 in the middle of the first ribbon, -1 in that of the second, on the other side of the tree.
+      const wave = Math.cos(angle - TAU * (settings.turns * height - time / settings.climb_s));
+      const light = shade(settings.ribbon_1, crests(wave, 7));
+      addTo(light, settings.ribbon_2, crests(-wave, 17));
+      addTo(light, SHEEN, 0.5 * crests(-wave, 80));
 
       const colour = [...settings.dark];
       addTo(colour, light, alive(time, settings, number));

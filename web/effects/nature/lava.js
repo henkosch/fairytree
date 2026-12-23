@@ -1,8 +1,9 @@
 /* A lava lamp: soft blobs of hot wax rise through the tree, cool and sink, and
  * melt into each other where they meet.
  */
-import { Random, TAU, ZTOP, addTo, mix, placesOf, pointAt, radiusAt, rise, settle, shade } from '../helpers.js';
-import { squareDistance } from '../lib/math.js';
+import {
+  Random, TAU, ZTOP, addTo, distance, mix, placesOf, pointAt, radiusAt, rise, settle, shade,
+} from '../helpers.js';
 
 export default {
   id: 'lava',
@@ -39,7 +40,7 @@ function wax(place, blobs, settings) {
   const colour = [0, 0, 0];
   let warmth = 0;
   for (const { point, size, colour: own } of blobs) {
-    const share = size * size / (squareDistance(place, point) + 0.3);
+    const share = size * size / (distance(place, point) ** 2 + 0.3);
     warmth += share;
     addTo(colour, own, share);
   }

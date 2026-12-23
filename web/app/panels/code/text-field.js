@@ -61,7 +61,8 @@ function put(view, name, from, to) {
  *   complete({ text, top, pos, object })   what to choose from: [{ label, type, detail, info, helper }];
  *                               `object` is what stands before a dot, `helper` is put in with its arguments
  *   filling(n)                  a helper comes into the code with n arguments to fill
- *   covered()                   how much of the window something else covers at the top */
+ *   covered()                   how much of the window something else covers at the top
+ *   stands({ top, bottom })     where in the window the line with the cursor is, after cursor() */
 export function createTextField(box, { text, was, label, colourLabel, phrases, ...calls }) {
   hooks = calls;
   const root = box.attachShadow({ mode: 'open' });
@@ -144,6 +145,11 @@ export function createTextField(box, { text, was, label, colourLabel, phrases, .
         cm.EditorView.updateListener.of(u => {
           if (u.docChanged || u.selectionSet || u.focusChanged)
             hooks.cursor(u.state.doc.toString(), cm.syntaxTree(u.state).topNode, u.state.selection.main.head);
+            u.view.requestMeasure({
+              key: 'stands',
+              read: view => view.coordsAtPos(view.state.selection.main.head),
+              write: at => at && hooks.stands(at),
+            });
           if (u.docChanged && !u.transactions.some(tr => tr.annotation(quiet))) hooks.changed(u.state.doc.toString());
         }),
       ],

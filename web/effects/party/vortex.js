@@ -5,7 +5,6 @@ import {
   TAU, ZTOP, addTo, bell, clamp, crests, cycle, decay, distance, glints, mix, onTrunk, ownSeed, paintBy, placesOf,
   rise, settle,
 } from '../helpers.js';
-import { ribbon } from '../lib/curves.js';
 
 export default {
   id: 'vortex',
@@ -48,8 +47,8 @@ function armAt(height, age, wound) {
  * it is wound, the narrower and brighter it is. */
 function paintArm(colour, beside, strength, wound, { arm_1, arm_2, flash }) {
   const armColour = mix(arm_2, arm_1, crests(Math.cos(beside + 0.9), 1));
-  addTo(colour, armColour, strength * (0.55 + 0.5 * wound) * ribbon(beside, 2 + 2 * wound));
-  addTo(colour, flash, strength * (0.25 + 0.6 * wound) * ribbon(beside - 0.35, 16));
+  addTo(colour, armColour, strength * (0.55 + 0.5 * wound) * crests(Math.cos(beside), 3 + 4 * wound));
+  addTo(colour, flash, strength * (0.25 + 0.6 * wound) * crests(Math.cos(beside - 0.35), 31));
 }
 const EDGE = 0.15;                    // how soft the lower end is, as a share of the tree
 /** It is emptied from below: 0 where nothing is left. */

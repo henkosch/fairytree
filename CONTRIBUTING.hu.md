@@ -43,7 +43,7 @@ Minden teszt legyen sikeres. Egyikhez sem kell füzér:
 
 Először saját fájlként próbáld ki, a `data/effects` mappában vagy a kezelőfelület effektírójában. Az [AGENTS.md](AGENTS.md) leírja, hogyan, és azt is, mi mutat jól egy valódi fán. Ha a programmal együtt jelenjen meg:
 
-1. Tedd a fájlt a megfelelő csoport mappájába, például `web/effects/calm/tide.js`, és adj neki `id`-t: ez a fájl neve. A segédfüggvényeket a `'../helpers.js'` fájlból importáld.
+1. Tedd a fájlt a megfelelő csoport mappájába, például `web/effects/calm/tide.js`, és adj neki `id`-t: ez a fájl neve. A segédfüggvényeket a `'../helpers.js'` fájlból importáld, mást ne: az effektszerkesztőben mások is megnyitják, hogy tanuljanak belőle.
 2. Vedd fel a `web/effects/index.js` fájlba: egy sor az importnak, és a neve a listában.
 3. Írd be a nevét, a leírását és a történetét a `web/locales/en/effects.js` fájlba, az azonosítója alá. A többi nyelven is, vagy ha azt nem beszéled: `tide: 'TO TRANSLATE'`.
 4. Adj neki helyet a kártyák között: `SHOWCASE` a `web/shared/catalogue.js` fájlban.

@@ -4,9 +4,12 @@
 
 #include "bands.h"
 
+// These come first: udp_component.h needs them and does not say so (ESPHome 2026.12).
+#include "esphome/core/component.h"
+#include "esphome/core/log.h"
+
 #include "esphome/components/microphone/microphone_source.h"
 #include "esphome/components/udp/udp_component.h"
-#include "esphome/core/component.h"
 #include "esphome/core/helpers.h"
 
 #include <atomic>

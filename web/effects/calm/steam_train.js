@@ -41,36 +41,24 @@ function paintRails(picture, places, time, settings) {
 }
 
 // ----------------------------------------------------------------------------- the trips
-/** This trip and the one before: `age` in seconds since the train set out, `arrival` how long it takes to the star. */
-function trips(time, settings) {
-  const { round, age } = cycle(time, settings.climb_s + settings.rest_s);
-  const trip = (number, since) => ({ number, age: since, arrival: arrivalOf(number, settings) });
-  const now = trip(round, age);
-  return round > 0 ? [trip(round - 1, age + settings.climb_s + settings.rest_s), now] : [now];
+/** This trip and the one before: `age` is in seconds since the train set out. */
+function trips(time, { climb_s, rest_s }) {
+  const { round, age } = cycle(time, climb_s + rest_s), now = { number: round, age };
+  return round > 0 ? [{ number: round - 1, age: age + climb_s + rest_s }, now] : [now];
 }
-/** How far the engine has come along the track: it puffs and pants, now quicker, now slower. */
+/** How far the engine has come along the track: it puffs and pants, now quicker, now slower, but is on time. */
 function travelled(age, number, { climb_s, seed }) {
-  const share = age / climb_s, panting = noise(seed + number, 5 * share) - noise(seed + number, 0);
-  return spiral(TURNS).length * (share + 0.07 * panting);
-}
-/** When the engine is at the end of the track: found by halving the time it may be in. */
-function arrivalOf(number, settings) {
-  let early = 0.8 * settings.climb_s, late = 1.2 * settings.climb_s;
-  for (let i = 0; i < 18; i++) {
-    const middle = (early + late) / 2;
-    if (travelled(middle, number, settings) < spiral(TURNS).length) early = middle;
-    else late = middle;
-  }
-  return late;
+  const share = age / climb_s, onTheWay = Math.max(0, 4 * share * (1 - share));       // 0 at both ends
+  return spiral(TURNS).length * (share + 0.1 * onTheWay * (noise(seed + number, 5 * share) - 0.5));
 }
 
 // ----------------------------------------------------------------- the smoke and the train
 const PUFF_EVERY_S = 0.42, PUFF_LASTS_S = 5.5;
 const FRESH = [190, 120, 255], OLD = [20, 10, 120];
 /** Each puff was let out at its own moment. It hangs there, swells, climbs a little and thins out. */
-function paintSmoke(picture, places, { number, age, arrival }, settings) {
+function paintSmoke(picture, places, { number, age }, settings) {
   const first = Math.max(1, Math.ceil((age - PUFF_LASTS_S) / PUFF_EVERY_S));
-  for (let puff = first; puff * PUFF_EVERY_S < Math.min(age, arrival); puff++) {
+  for (let puff = first; puff * PUFF_EVERY_S < Math.min(age, settings.climb_s); puff++) {
     const born = puff * PUFF_EVERY_S, since = age - born, share = since / PUFF_LASTS_S;
     const point = spiral(TURNS).at(travelled(born, number, settings), 0.5, 1.9 + 2.6 * (1 - decay(since, 2.2)));
     const colour = mix(mix(FRESH, settings.smoke, rise(since, 0, 1.2)), OLD, share);
@@ -102,8 +90,8 @@ function paintTrain(picture, places, { number, age }, time, settings) {
 // ------------------------------------------------------------------ the star and the gold
 const STAR_FADES_S = 13;
 /** The engine lights it, and it goes out while the next train climbs. */
-function paintStar(picture, places, { age, arrival }, time, settings) {
-  const since = age - arrival;
+function paintStar(picture, places, { age }, time, settings) {
+  const since = age - settings.climb_s;
   if (since <= 0) return;
   const level = 1 - rise(since, settings.rest_s, settings.rest_s + STAR_FADES_S);
   const breath = 0.75 + 0.25 * noise(settings.seed + 70, 1.6 * time);
@@ -112,8 +100,8 @@ function paintStar(picture, places, { age, arrival }, time, settings) {
 }
 const GOLD_PACE = 8;                  // LED spacings a second
 /** A wave of gold runs down from the star and leaves glittering dust. */
-function paintGold(picture, places, { age, arrival }, time, settings) {
-  const since = age - arrival;
+function paintGold(picture, places, { age }, time, settings) {
+  const since = age - settings.climb_s;
   if (since <= 0 || since >= settings.rest_s + STAR_FADES_S + 1) return;
   places.forEach((place, index) => {
     const behind = GOLD_PACE * since - distance(place, onTrunk(ZTOP));             // below 0: not here yet

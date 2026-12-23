@@ -305,9 +305,13 @@ test('the second wall: what the process may not do, even if somebody got out of 
       settings: () => require('fs').readFileSync(${JSON.stringify(path.join(import.meta.dirname, '..', 'server.js'))}),
       program: () => { const { error } = require('child_process').spawnSync(process.execPath, ['-v']); if (error) throw error; },
       addon: () => process.dlopen({ exports: {} }, ${at} + '/x.node'), text: () => Function('return 1')(),
-      ...(Number(process.versions.node.split('.')[0]) >= 25 && { network: () => require('net').connect(80, '127.0.0.1') }),
     };
-    for (const [name, way] of Object.entries(ways)) { let did = 'done'; try { way(); } catch (e) { did = e.code ?? e.name; } console.log(name + ': ' + did); }`;
+    for (const [name, way] of Object.entries(ways)) { let did = 'done'; try { way(); } catch (e) { did = e.code ?? e.name; } console.log(name + ': ' + did); }
+    if (Number(process.versions.node.split('.')[0]) >= 25) {
+      // Refused at once or a moment later, as the version has it.
+      const say = did => console.log('network: ' + did);
+      try { require('net').connect(80, '127.0.0.1').on('error', e => say(e.code)).on('connect', () => say('done')); } catch (e) { say(e.code); }
+    }`;
   const { stdout, stderr } = spawnSync(process.execPath, [...FLAGS, '-e', program], {
     encoding: 'utf8',
     cwd: outside,

@@ -11,7 +11,7 @@ import { effectChoice, sensitivitySlider } from './controls.js';
 const SOON_MS = 300; // the slider is dragged: only where it comes to rest is sent
 
 const TROUBLE = { 'port taken': 'music.device_port', flood: 'music.device_flood' };
-/** Why the tree does not show it, although music is heard. */
+/** Why the tree does not show it, although the device is there. */
 const WHY = {
   lights: 'music.device_lights',
   measuring: 'music.device_measuring',
@@ -26,9 +26,8 @@ function sayingOf({ on, trouble, from, hears, shown, why, ended }) {
   if (trouble) return TROUBLE[trouble] ?? 'music.device_failed';
   if (!from) return 'music.device_nothing';
   if (why) return WHY[why];
-  // Shown and silent: the song is over, or takes a breath.
-  if (shown) return hears ? 'music.device_shown' : 'music.device_ending';
-  return hears ? 'music.device_soon' : 'music.device_quiet';
+  if (!shown) return 'music.device_soon';
+  return hears ? 'music.device_shown' : 'music.device_quiet';
 }
 
 /** Draws itself into the box; returns what ends it. */

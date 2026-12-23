@@ -263,8 +263,10 @@ const PIECE_S = 512 / RATE;
  * parts are, `struck` lists the beats, each { at, strength, high }. As the ear does it, in pieces of a hundredth of a second. */
 function soundAt(second, { heard = () => ({}), struck = [] }) {
   const pieceAt = piece => {
-    const { level = 0.5, ...parts } = piece < 0 ? { level: 0 } : heard(piece * PIECE_S);
-    return { level, bass: level, middle: level, treble: level, swell: level, flow: 0.5 * Math.max(0, piece) * PIECE_S, ...parts };
+    const { level = 0.5, ...given } = piece < 0 ? { level: 0 } : heard(piece * PIECE_S);
+    const parts = { bass: level, middle: level, treble: level, ...given };
+    const bands = [parts.bass, parts.bass, ...Array(4).fill(parts.middle), parts.treble, parts.treble];
+    return { level, bands, swell: level, flow: 0.5 * Math.max(0, piece) * PIECE_S, ...parts };
   };
   const now = Math.floor(second / PIECE_S);
   const beats = struck

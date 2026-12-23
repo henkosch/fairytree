@@ -5,7 +5,6 @@
 import {
   TAU, ZTOP, allLeds, blank, blink, glow, mix, noise, onSurface, placesOf, pointAt, recent, settle,
 } from '../helpers.js';
-import { moved } from '../lib/math.js';
 
 export default {
   id: 'sparkler',
@@ -53,11 +52,14 @@ function paintSparks(picture, places, sparkler, time, settings) {
 /** A spark flies along the surface of the tree from where the sparkler was, slower and slower. */
 function paintSpark(picture, places, { angle, point: start }, share, chance, settings) {
   const direction = chance.uniform(0, TAU), reach = settings.reach_leds * chance.uniform(0.4, 1);
-  const outwards = pointAt(angle, 1, 0), sideways = pointAt(angle + Math.PI / 2, 1, 0), flown = reach * share ** 0.6;
-  const beside = moved(start, sideways, flown * Math.cos(direction));
-  const point = { ...beside, z: start.z + flown * Math.sin(direction) };
+  const flown = reach * share ** 0.6, aside = flown * Math.cos(direction), above = flown * Math.sin(direction);
+  const { x, y } = pointAt(angle + Math.PI / 2, aside, 0);
+  const point = { x: start.x + x, y: start.y + y, z: start.z + above };
   glow(picture, places, point, 0.5, mix(settings.hot, settings.cool, share), 1.4 * (1 - share));
   if (share <= 0.75 || chance.random() >= 0.4) return;
   const crackle = 1.2 * blink(share - 0.75, 0.03, 0.08);
-  for (const side of [-0.8, 0.8]) glow(picture, places, moved(point, outwards, side), 0.4, settings.core, crackle);
+  for (const out of [-0.8, 0.8]) {
+    const fork = pointAt(angle, out, 0);
+    glow(picture, places, { x: point.x + fork.x, y: point.y + fork.y, z: point.z }, 0.4, settings.core, crackle);
+  }
 }

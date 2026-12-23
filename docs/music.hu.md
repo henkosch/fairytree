@@ -2,7 +2,7 @@
 
 [English version](music.md)
 
-A fa telefon nélkül is tudja követni a zenét: egy kis mikrofonos eszköz áll a hangszórók közelében, és elmondja a fának, mit hall. Amíg zene szól, a fán egy zenére mozgó effekt megy, utána visszatér a megszokott. Az eszköznek a hangszórók közelében a helye, mindegy, hol áll a fa.
+A fa telefon nélkül is tudja követni a zenét: egy kis mikrofonos eszköz áll a hangszórók közelében, és elmondja a fának, mit hall. Amíg ez be van kapcsolva, a fán olyan effekt megy, amely minden hangra mozdul. Az eszköznek a hangszórók közelében a helye, mindegy, hol áll a fa.
 
 **Magához a fához ebből semmi sem kell.** Az összes többi effekt enélkül is működik, a zenére mozgó effektek kipróbálásához pedig elég egy telefon vagy számítógép mikrofonja: [Zenére mozgó fények](guide.hu.md#zenére-mozgó-fények).
 
@@ -22,10 +22,10 @@ Az eszköznek és a fát vezérlő gépnek ugyanazon az otthoni hálózaton kell
 Az oldalon válaszd a **Bulis** szűrőt, majd a **Zenére mozgó fények** sort, vagy nyisd meg a **Beállítások → Zene** pontot. Ott válaszd a **Külön mikrofonos eszköz** lehetőséget, és kapcsold be a **Kövesse a zenét** kapcsolót. Az oldal megmondja, elérhető-e eszköz, és hall-e zenét.
 
 - Ez a fához tartozik, nem a telefonodhoz: az oldal bezárása és áramszünet után is folytatódik. Ha több fád van, mindegyiknek külön kapcsolója van.
-- Pár másodperc után kapcsolódik be, amint megtalálta a ritmust; lassú vagy halk számnál ez negyed percig is eltarthat. Az utolsó szám után hat-nyolc másodperccel visszatér a megszokott effekt.
+- Amíg be van kapcsolva, a fa végig a zenéhez választott effektet mutatja. Mindenre mozdul, amit az eszköz hall, akár zene, akár nem, csendben pedig nyugodtan megy tovább. Ha három másodpercig semmi nem jön az eszköztől, visszatér a megszokott effekt.
 - Kikapcsol, ha valaki effektet, csoportot vagy az időzítést választja. A kikapcsolt fények kikapcsolva maradnak, bármi szól is.
 - Ha letiltottad a villogó effekteket, az ütések helyett lágyan erősödik fel a fény.
-- A beszélgetés nem indítja el, mert nincs ritmusa, a tévében szóló zene viszont igen. Ha ez zavar, vedd lejjebb az **érzékenységet**, vagy csak akkor kapcsold be, amikor szeretnéd, például a Home Assistantból.
+- A beszélgetésre is mozdul. Ha ez zavar, vedd lejjebb az **érzékenységet**, vagy csak akkor kapcsold be, amikor szeretnéd, például a Home Assistantból.
 
 **A Home Assistantból:** ha a fa [össze van kötve vele](home-assistant.hu.md), az eszközénél van egy **Zenekövetés** kapcsoló és egy **Effekt zenéhez** lista. Így egy automatizmus bekapcsolhatja, amikor elindul a zenelejátszód, és kikapcsolhatja, amikor leáll.
 
@@ -90,9 +90,8 @@ A WLED az egész hálózatnak küld. Ha a fát vezérlő gép másik hálózaton
 
 | Mit ír az oldal? | Mit tegyél? |
 |---|---|
-| Mikrofonos eszköztől még nem érkezett semmi | Be van kapcsolva az eszköz, és a küldés is? Jó a cím? Nem változott meg? Adj a fát vezérlő gépnek állandó címet a routeren. Dockerben a gép saját hálózata kell (`network_mode: host`), ahogy a `compose.yml` fájlunkban van |
-| Az eszköz elérhető, de nem szól zene | Tedd közelebb a hangszóróhoz, vagy vedd feljebb az érzékenységet |
-| Az eszköz hall valamit, de a fa nem kapcsolódik be | Nem talált ritmust. Tedd közelebb a hangszóróhoz, távolabb a beszélgetéstől |
+| Mikrofonos eszköztől nem érkezik semmi | Be van kapcsolva az eszköz, és a küldés is? A Voice PE-n erre a *Send music to the tree* kapcsoló való. Jó a cím? Nem változott meg? Adj a fát vezérlő gépnek állandó címet a routeren. Dockerben a gép saját hálózata kell (`network_mode: host`), ahogy a `compose.yml` fájlunkban van |
+| Az eszköz elérhető, és csend van, pedig szól a zene | Tedd közelebb a hangszóróhoz, vagy vedd feljebb az érzékenységet |
 | Egy másik program már figyeli az ilyen eszközöket | A fát vezérlő gépen egy másik program használja a 11988-as portot, például a LedFx. Zárd be |
 | A fa csendben is mozog | Vedd lejjebb az érzékenységet. WLED-nél emeld a *Squelch* értékét |
 

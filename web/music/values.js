@@ -35,7 +35,7 @@ const decibels = powers => 10 * Math.log10(powers.reduce((sum, power) => sum + p
 export function openValues({ isOurs }) {
   const { amplitudeOf, quiet_db, least_db } = isOurs ? OURS : WLED;
   const bands = Array.from({ length: BAND_COUNT }, (_, i) => ({ isDeep: i < DEEP }));
-  const moments = openMoments({ bands, apart: 1, quiet_db, least_db });
+  const moments = openMoments({ bands, apart: 1, quiet_db, least_db, rests: true });
   let heardAt = null; // on the clock of whoever calls
 
   function hearBytes(bytes, lasts_s) {
@@ -74,6 +74,9 @@ export function openValues({ isOurs }) {
     get still_s() {
       return moments.still_s;
     },
-    isRhythmic: moments.isRhythmic,
+    /** How loud it has been lately, 0 to 1. */
+    get loudness() {
+      return moments.loudness;
+    },
   };
 }

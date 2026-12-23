@@ -10,7 +10,8 @@ the server:  device -> sound-port.js -> values.js -> effect (music-mode.js) ----
 
 | Where | What |
 |---|---|
-| `web/music/moments.js`, `beats.js`, `rhythm.js`, `restlessness.js` | the ear: how strong each band of pitches is goes in, a *sound* comes out |
+| `web/music/moments.js`, `beats.js`, `restlessness.js` | the ear: how strong each band of pitches is goes in, a *sound* comes out |
+| `web/music/resting.js` | what an effect gets from a microphone device while it is quiet |
 | `web/music/hearing.js`, `spectrum.js` | the bands from the samples of a microphone. No microphone and no clock, so the tests hear made-up songs (`tools/lib/made-up-song.js`) |
 | `web/music/values.js` | the bands from what a microphone device says |
 | `web/music/playing.js` | one effect blending into another |
@@ -27,12 +28,13 @@ the server:  device -> sound-port.js -> values.js -> effect (music-mode.js) ----
 | | |
 |---|---|
 | `level`, `bass`, `middle`, `treble` | how loud it is, all of it and the three parts, 0 to 1 in the measure of this room: a scale that follows the loudest and the quietest of the last seconds. A sound that never changes, such as a fan, is taken for silence after some seconds; so is one that is only restless, as a cooker hood or rain are: from moment to moment noise differs much more than music, and only what stands out of that counts. They rise at once and sink softly |
+| `bands` | the same for eight bands, from the deepest notes to the highest |
 | `swell` | the same as `level`, but slow: it goes with the song and not with the beat. For backgrounds, which must not pump |
 | `flow` | seconds that count only as much as it is loud. What moves by it runs with loud music and stands still in silence |
 | `beats` | those of the last eight seconds, the oldest first: `{ number, age, strength, high }`. `number` counts on for ever, `strength` is 0 to 1 beside the others of the last seconds, `high` is 0 for a deep drum and 1 for a rattle. A beat is told at once; in the next hundredths of a second it may still turn out stronger |
-| `ago(seconds)` | `{ level, bass, middle, treble, swell, flow }` of so long ago, up to five seconds |
+| `ago(seconds)` | `{ level, bass, middle, treble, bands, swell, flow }` of so long ago, up to five seconds |
 
-`quiet_s` says for how long there has been no music: neither loud enough for a song nor five beats in ten seconds. `still_s` says it sooner, and of any sound: for how long nothing has stood out of the quiet. `isRhythmic()` tells music from speech: the beats of the last twelve seconds come again after a beat or a bar, or the few of a slow song all fall on one even count. That takes a millisecond or two, so nobody asks for every picture. `setSensitivity(-1 to 1)` moves what counts as silence by 20 dB to each side.
+`quiet_s` says for how long there has been no music: neither loud enough for a song nor five beats in ten seconds. `still_s` says it sooner, and of any sound: for how long nothing has stood out of the quiet. `loudness` is the `swell` of what is really heard. `setSensitivity(-1 to 1)` moves what counts as silence by 20 dB to each side.
 
 ## An effect
 
@@ -42,7 +44,7 @@ export default { id, defaults, colors(time, settings, sound) };
 
 As an ordinary effect, with the sound of the moment besides ([effects.md](effects.md#effect)); it uses the same helpers. `time` is the seconds since the listening began. What the music carries along moves by `carriedBy(sound)` (`effects/lib/carried.js`), the flow without its jerks. `equalizer`, `bass_drop`, `disco` and `swinging_planes` are music's versions of `equalizer`, `bass_drop`, `disco` and `planes` of the catalogue; the music's own `planes` is another one, *Sheets of Light*. It keeps nothing: what a beat did a moment ago is worked out from its `age`, and chance comes from its `number`. The texts are in `web/locales/<language>/music.js`, under `effects`. The tests ask of each:
 
-- dark in silence;
+- dark in silence (from a microphone device it never gets silence, see below);
 - few bright lights, and an average below that of a lamp;
 - below the rule of `web/shared/flashing.js` at 130 and at 174 beats a minute, although flashing may be allowed: hits are local, and they fade slowly.
 
@@ -76,7 +78,7 @@ A tree can follow a device by itself, with no page open. It is off until somebod
 - The port is open only while some tree wants to hear it. Only addresses that exist at home are heard, only packets of just this form, at most 400 a second, and nothing is answered. One device at a time for the whole home, the first until it is silent for 3 s. A packet that comes twice, by two networks, or was overtaken is left out (ours only, for the count).
 - `SOUND_AT=127.0.0.1:PORT` hears only this computer, at that port: for tests and trials. `node tests/help/pretended-device.js PORT` is a device.
 
-**When it is seen** (`server/music-mode.js`). As soon as there is a rhythm the tree shows it. When nothing has been heard for 5.5 s its show comes back, so it is there again 6 to 8 s after a song; a quiet passage of 3 or 4 s changes nothing. The show also comes back after 15 s without a rhythm: then people talk, and that would only darken the tree. So the show, the timetable and the brightness go on below.
+**When it is seen** (`server/music-mode.js`). As long as it is switched on and the device speaks, the tree shows the effect for music, whatever is to be heard. Music and speech are not told apart: that was tried, and it lost the music again and again. In silence the ear makes up something soft (`resting.js`), so the effect goes on calmly and the next sound takes its place within a moment. If the device has not spoken for 3 s, the show comes back. The show, the timetable and the brightness go on below.
 
 - **Who wins:** whoever chooses a show, a group or the timetable switches the mode off, and the state says so (`ended`). Lights that are off, a pattern that measures the tree, code on trial, a page that sends pictures and another light program only interrupt it. The last two go to the players the same way, so theirs simply take the place of ours. The music never cuts into a fade: it waits until nothing is left of what was there before, and 5 s more if a picture would have flashed.
 - **How:** the server draws the whole tree, as many pictures a second as the lights get, and one at once at a beat. They go on as the quick ones of a page do (`server/quick-way.js`): shown at once, soft where nothing may flash, and looked at.

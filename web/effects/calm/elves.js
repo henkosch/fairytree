@@ -2,10 +2,9 @@
  * spark scurries off, and they peep out somewhere else.
  */
 import {
-  Random, allLeds, bulbId, chanceOf, comeAndGo, cycle, decay, glow, mix, noise, onSurface, placesOf, radiusAt, rise,
-  settle, shade, tintTo, trail, turnBy,
+  Random, allLeds, bulbId, chanceOf, comeAndGo, cycle, decay, glow, keep, mix, noise, onSurface, placesOf, radiusAt,
+  rise, settle, shade, tintTo, trail, turnBy,
 } from '../helpers.js';
-import { keep } from '../lib/keep.js';
 
 export default {
   id: 'elves',

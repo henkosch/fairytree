@@ -40,6 +40,7 @@ The effect editor (`web/app/panels/code/code.js`) runs code that somebody typed,
 
 `web/app/panels/code/lists.js` is the only list of the helpers: their arguments, what is put in, an example. `cards.js` makes the cards at the mouse, the line under the editor, the suggestions, the list of functions and the tutorial from it, with the words of `web/locales/*/helpers.js`. The tests hold it against the real functions and the table in [AGENTS.md](../../AGENTS.md).
 
+- One of our effects is opened as a program by `standing-alone.js`: its story, the import, the effect with its settings written out, its functions. What only the other effects in its file need is left out. If it is built on another effect, what it uses of that comes last, under a line that says from which. A program that was saved before stays as it is.
 - `meaning.js` knows what stands where in a text: the first argument of `colors` is the time, whatever it is called there.
 - A step of the tutorial is a file in `web/effects/lessons/`. What is new in it, and which words it has to explain, is worked out from the files. `tasks.js` looks at the pictures, never at the text, to see whether a task is solved.
 - Comments in the lessons and examples are English. `web/locales/hu/comments.js` has them in Hungarian, by the English sentence.

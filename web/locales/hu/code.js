@@ -15,6 +15,8 @@ export default {
   stranger: 'Ezt a kódot más írta, ezért magától nem indul el, sem itt, sem a valódi fán. Olvasd el, mielőtt elindítod. Csak képeket tud rajzolni a fára: az oldalhoz, a beállításaidhoz és az internethez nem fér hozzá.',
   file_copy: 'Ez a(z) {file} másolata, a fán továbbra is az eredeti fájl megy. Ha kész vagy, mentsd el fájlba, és azzal cseréld le az eredetit.',
   from_link: 'Linkből',
+  // Azok fölött a függvények fölött, amelyeket egy effektünk egy másiktól vesz át.
+  from_effect: 'Ebből az effektből: „{name}”',
   unnamed: 'Névtelen',
   to_line: '{line}. sor',
   import_it: '{name} importálása',
@@ -155,7 +157,7 @@ export default {
     height: 'Ezt minden hely tudja magáról: place.height.',
     beat: 'Zenéhez ott van a pulse(beats, fall), egyetlen villanáshoz a decay(age, fade).',
     places: 'Kezdd a placesOf(settings) függvénnyel.',
-    wire: 'Ez a vezeték mentén festett. A térben így festhetsz: glow(picture, placesOf(settings), point, size, colour, strength).',
+    wire: 'Ez a vezeték mentén festett. A térben így festhetsz: glow(picture, placesOf(settings), point, size, colour, strength). Azt, hogy egy fény hol van a vezeték mentén, a wireOf(settings) mondja meg.',
   },
   wrong: {
     loop: 'Ez a ciklus sosem ér véget.',
@@ -195,6 +197,7 @@ export default {
     chance: 'véletlen számok kellenek, például Random({settings}.seed).',
     events: 'kapcsos zárójelben az kell, milyen gyakran és meddig: { every: 5, lasts: 3 }.',
     list: 'egy lista kell.',
+    text: "egy szöveg kell, amely megmondja, mi ez, például 'near the top'.",
     number: 'egy szám kell.',
     answer: 'olyan függvény kell, amely egy színt ad vissza, például () => [255, 90, 8].',
     return: 'álló függvény semmit sem ad vissza. Írj return-t a szín elé.',

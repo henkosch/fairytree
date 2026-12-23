@@ -7,7 +7,6 @@ import { ownEffects } from '../../own/effects.js';
 import { freeName, titleOf } from '../../ui/names.js';
 import { fromServer } from '../../sandbox/library.js';
 import { LARGEST } from '../../own/code-links.js';
-import { NAMES } from './lists.js';
 import { titled } from './source.js';
 import { fileOf, standingAlone } from './standing-alone.js';
 
@@ -47,7 +46,8 @@ export function openWays({ said, readFile, begin, ownFiles }) {
     async inside(id) {
       const [file, english] = await Promise.all([fileOf(id, fromServer), import('../../../locales/en/effects.js')]);
       const title = { en: english.default[id].title, [language()]: titleOf(id) };
-      beginCopy(titleOf(id), await standingAlone(id, file, { read: fromServer, helpers: NAMES, title }));
+      const builtOn = other => t('code.from_effect', { name: titleOf(other) });
+      beginCopy(titleOf(id), await standingAlone(id, file, { read: fromServer, title, builtOn }));
     },
     /** A copy of a file on the server: this page cannot write there. */
     async ownFile(id) {

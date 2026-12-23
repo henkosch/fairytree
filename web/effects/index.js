@@ -31,7 +31,8 @@ import deepSea from './night/deep_sea.js';
 import moonWood from './night/moon_wood.js';
 import lullaby from './night/lullaby.js';
 // The first effects, and their versions on the measured tree
-import candles from './classic/candles.js';
+import candles from './classic/candles_wire.js';
+import candles3d from './classic/candles.js';
 import candlesDrafty from './classic/candles_drafty.js';
 import fireflies from './classic/fireflies.js';
 import echoes from './classic/echoes.js';
@@ -80,7 +81,8 @@ export const EFFECTS = [
   // night
   embers, dragon, deepSea, moonWood, lullaby,
   // classic
-  candles, candlesDrafty, fireflies, echoes, candy, goldenComets, starforge, starforge3d, aurora, auroraSparkle,
+  candles, candles3d, candlesDrafty, fireflies, echoes, candy, goldenComets, starforge, starforge3d, aurora,
+  auroraSparkle,
   // nature
   sea, starryNight, canopy, storm, frost, snow, snow3d, flood, lava, blaze,
   // magic

@@ -45,7 +45,7 @@ Minden fa egy eszköz, ezekkel a részekkel:
 | Következő effekt | A csoport következő effektje. Ha egyik csoport sem váltakozik, nem történik semmi |
 | Időzítés | Be- és kikapcsolja az időzítést. Szürke, amíg a fának nincs időzítése |
 | Vissza az időzítéshez | Miután valaki kézzel választott valamit |
-| Zenekövetés | A fa egy [külön mikrofonos eszközt](music.hu.md) követ, amikor az zenét hall. Ha valaki effektet választ, kikapcsol |
+| Zenekövetés | A fa egy [külön mikrofonos eszközt](music.hu.md) követ, és minden hangra mozdul. Ha valaki effektet választ, kikapcsol |
 | Effekt zenéhez | Melyik effekt legyen az |
 | Elérhető füzérek | Válaszol-e az összes füzér. A fa nem tűnik el attól, hogy egy füzér nem kap áramot: amit közben választasz, az látszik majd rajta, amikor visszatér |
 

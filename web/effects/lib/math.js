@@ -12,9 +12,6 @@ export const clamp = (x, least, most) => Math.min(most, Math.max(least, x));
 export const squareDistance = (a, b) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2 + (a.z - b.z) ** 2;
 /** The distance between two points or LEDs, whichever comes first. */
 export const distance = (place, point) => Math.sqrt(squareDistance(place, point));
-/** The point so far from another one, in a direction. */
-export const moved = (point, direction, by) =>
-  ({ x: point.x + direction.x * by, y: point.y + direction.y * by, z: point.z + direction.z * by });
 /** A point turned round the trunk by an angle: what is painted on turned places turns the other way. */
 export function turned(point, angle) {
   const c = Math.cos(angle), s = Math.sin(angle);

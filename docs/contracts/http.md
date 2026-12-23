@@ -67,7 +67,7 @@ Bodies and answers are JSON (a body needs `Content-Type: application/json` and a
     trouble: null,               // 'port taken', 'flood' or 'failed', as above
     from: null,                  // the address of the device that can be heard just now
     hears: false,                // it hears something, music or not
-    shown: false,                // the music covers the show. Not yet if nothing it hears has a rhythm; still for some seconds after the last song
+    shown: false,                // the effect for music covers the show: as long as the device speaks and nothing else has the lights
     why: null,                   // why it may not, although a device is there: 'lights' (off), 'measuring', 'code', 'page' (one that sends pictures to music), 'program'
     ended: null,                 // 'chosen': somebody chose an effect, and that switched it off
   },

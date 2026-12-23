@@ -2,7 +2,7 @@
 
 [Magyar változat](music.hu.md)
 
-The tree can follow music without a phone: a small device with a microphone stands near the loudspeakers and tells the tree what it hears. While music plays, the tree shows an effect for music; when it is over, the usual one comes back. The device belongs near the loudspeakers; where the tree stands does not matter.
+The tree can follow music without a phone: a small device with a microphone stands near the loudspeakers and tells the tree what it hears. As long as that is switched on, the tree shows an effect that moves with every sound. The device belongs near the loudspeakers; where the tree stands does not matter.
 
 **You do not need any of this for the tree itself.** All other effects work without it, and to try the effects for music, the microphone of a phone or computer is enough: [Lights that follow music](guide.md#lights-that-follow-music).
 
@@ -22,10 +22,10 @@ The device and the computer that runs the tree have to be in the same home netwo
 On the page choose **Party** and then **Lights that follow music**, or **Settings → Music**. There choose **A separate microphone device** and switch on **Follow the music**. The page says whether a device can be heard, and whether it hears music.
 
 - It belongs to the tree and not to your phone: it goes on when the page is closed, and after a power cut. If you have several trees, each has its own switch.
-- It joins in after a few seconds, as soon as it has found a rhythm; with a slow or quiet song that may take a quarter of a minute. Six to eight seconds after the last song the usual effect comes back.
+- While it is switched on the tree shows the effect you chose for music, all the time. It moves with everything the device hears, music or not, and in silence it goes on softly. If nothing comes from the device for three seconds, the usual effect comes back.
 - Whoever chooses an effect, a group or the timetable switches it off. Lights that are off stay off, whatever plays.
 - If you chose never to play flashing effects, the beats become soft swells.
-- People who talk do not start it, for they have no rhythm. Music on the television does. If that is too much, lower the **sensitivity**, or switch it on only when you want it, for example from Home Assistant.
+- People who talk move it, too. If that is too much, lower the **sensitivity**, or switch it on only when you want it, for example from Home Assistant.
 
 **From Home Assistant:** if the tree is [connected with it](home-assistant.md), its device there has a switch **Follow music** and a list **Effect for music**. So an automation can switch it on when your music player starts, and off when it stops.
 
@@ -90,9 +90,8 @@ WLED calls to the whole network. If the computer of the tree is on another netwo
 
 | What the page says | What to do |
 |---|---|
-| Nothing has come from a microphone device yet | Is the device switched on, and its sending? Is the address right? Has it changed? Give the computer of the tree a fixed address in your router. With Docker the computer's own network is needed (`network_mode: host`), as in our `compose.yml` |
-| The device can be heard, but there is no music | Put it nearer to the loudspeaker, or raise the sensitivity |
-| The device hears something, and the tree does not join in | It has found no rhythm. Put it nearer to the loudspeaker, away from people who talk |
+| Nothing comes from a microphone device | Is the device switched on, and its sending? A Voice PE has a switch for it, *Send music to the tree*. Is the address right? Has it changed? Give the computer of the tree a fixed address in your router. With Docker the computer's own network is needed (`network_mode: host`), as in our `compose.yml` |
+| The device is there, and it is quiet, although music plays | Put it nearer to the loudspeaker, or raise the sensitivity |
 | Another program listens to such devices already | On the computer of the tree another program uses the port 11988, such as LedFx. End it |
 | The tree stirs although nothing plays | Lower the sensitivity. With WLED raise the *Squelch* |
 

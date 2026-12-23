@@ -265,12 +265,14 @@ test('with real keys: to a card, play it, its colours, the timetable and back, a
 });
 
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' };
-/** Files and nothing else, as on GitHub Pages: { url, asked }. */
+/** Files and nothing else, as on GitHub Pages: { url, asked, held }. What is in `held` never comes. */
 async function serveFiles(t) {
   const asked = [];
+  const held = new Set();
   const server = http.createServer((request, response) => {
     const { pathname } = new URL(request.url, 'http://localhost');
     asked.push(pathname);
+    if (held.has(pathname)) return;
     const file = path.join(WEB, pathname.endsWith('/') ? `${pathname}index.html` : pathname);
     if (!fs.existsSync(file)) return response.writeHead(404).end();
     response.writeHead(200, { 'Content-Type': TYPES[path.extname(file)] ?? 'application/octet-stream' });
@@ -281,7 +283,7 @@ async function serveFiles(t) {
     server.close();
     server.closeAllConnections();
   });
-  return { url: `http://127.0.0.1:${server.address().port}/`, asked };
+  return { url: `http://127.0.0.1:${server.address().port}/`, asked, held };
 }
 
 test('the online demo starts without a server, and asks for none', HOW, async t => {
@@ -335,6 +337,25 @@ test('a program with a mistake is read in the frame of the closed box, and nothi
       assert.deepEqual(heard, []);
       assert.equal(answers[0].line, 3, answers[0].message);
       assert.match(answers[1].message, /made up/);
+    },
+    { home: url },
+  );
+});
+
+test('loaded again, the page shows the place its menu names, whatever else is still on its way', HOW, async t => {
+  const { url, held } = await serveFiles(t);
+  await withChrome(
+    async open => {
+      const page = await open('?demo');
+      await assertStarted(page);
+      await page.run(openPlace('mine'));
+      await page.wait(`document.querySelector('#toolBox').childElementCount > 0`);
+      held.add('/app/panels/lab/lab.js');
+      await page.run(`location.reload()`);
+      const isMarked = `document.querySelector('#places [value=mine]')?.hasAttribute('aria-current')`;
+      const isShown = `document.querySelector('#chooser')?.hidden && document.querySelector('#toolBox').childElementCount > 0`;
+      const isLoading = `!!document.body && !document.body.classList.contains('ready')`;
+      await page.wait(`${isLoading} && ${isMarked} && ${isShown}`);
     },
     { home: url },
   );
@@ -396,8 +417,8 @@ test('who has a real tree looks at that: then the picture scrolls away in the ef
       await phone.wait(PAGE_IS_READY);
       for (const step of openTool('mine', 'mine.by_layers')) await phone.run(step);
       await phone.wait(`!!document.querySelector('#toolBox .labtop')`);
-      await phone.run(`document.scrollingElement.scrollTop = 900`);
-      await phone.wait(`${HEIGHT_OF_PICTURE} === 0`);
+      // The page is not that long at once.
+      await phone.wait(`(document.scrollingElement.scrollTop = 900, ${HEIGHT_OF_PICTURE} === 0)`);
     },
     { home: tree.url },
   );

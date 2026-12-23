@@ -34,7 +34,14 @@ export function openBeats({ bands: given, apart, least_db = USUAL_LEAST_DB }) {
   let usual = 0;
   let strongest = 0;
   let counted = 0;
-  const beats = []; // { number, time, strength, high }
+  let numbers = 0;
+  let latest = null; // of those that were heard
+  const beats = []; // { number, time, strength, high, isMadeUp }
+  function add(beat) {
+    beats.push({ number: ++numbers, ...beat });
+    if (beats.length > 64) beats.shift();
+    return beats.at(-1);
+  }
 
   /** How much louder the bands have become, on average: all of them, and the deep ones only. */
   function riseOf(now, lasts_s) {
@@ -49,7 +56,6 @@ export function openBeats({ bands: given, apart, least_db = USUAL_LEAST_DB }) {
     return { rise: all / total, high: all ? 1 - deep / all : 1 };
   }
   function note({ rise, high }, { time, lasts_s, isLoud }) {
-    const latest = beats.at(-1);
     const since = latest ? time - latest.time : Infinity;
     const strength = Math.min(1, rise / Math.max(strongest, 2 * least_db));
     if (since <= Math.max(GROWS_S, 1.5 * lasts_s) && strength > latest.strength) Object.assign(latest, { strength, high });
@@ -58,8 +64,7 @@ export function openBeats({ bands: given, apart, least_db = USUAL_LEAST_DB }) {
     const isApart = since >= (isNext ? LEAST_APART_S : APART_S);
     if (!isLoud || !sticksOut || !isApart) return;
     counted++;
-    beats.push({ number: counted, time, strength: Math.max(0.3, strength), high });
-    if (beats.length > 64) beats.shift();
+    latest = add({ time, strength: Math.max(0.3, strength), high });
   }
   return {
     get counted() {
@@ -77,6 +82,10 @@ export function openBeats({ bands: given, apart, least_db = USUAL_LEAST_DB }) {
       }
       before = [now, ...before].slice(0, looksBack);
     },
+    /** How many were heard after `from`. */
+    heardSince: from => beats.filter(beat => beat.time > from && !beat.isMadeUp).length,
+    /** One that nobody has heard, for the time in which it is quiet (resting.js). */
+    makeUp: beat => add({ ...beat, isMadeUp: true }),
     /** Those after `from`, as they look at the moment `time`, the oldest first. */
     since: (from, time) =>
       beats

@@ -12,6 +12,8 @@ export { rgb, mix, shade, addTo, tintTo, ramp, pick, between, lighter, BRIGHTS }
 export { Random, chanceOf, noise, noise3, fbm3 } from './lib/random.js';
 // The tree: its LEDs, and points on it
 export { ZTOP, REACH, strings, allLeds, landmarks, placesOf, bulbId, ownSeed, onNewTree } from './lib/tree.js';
+export { wireOf } from './lib/wire.js';
+export { keep } from './lib/keep.js';
 export { radiusAt, onSurface, onTrunk, pointAt, fromMiddle, somewhere, spiral, wide } from './lib/tree.js';
 // Painting
 export { blank, paintBy, glow, cover, settle } from './lib/light.js';

@@ -2,9 +2,8 @@
  * down in them.
  */
 import {
-  TAU, addTo, bell, crests, decay, happenings, noise, placesOf, rgb, settle, shade, turnBy,
+  TAU, addTo, bell, crests, decay, happenings, noise, placesOf, rgb, settle, shade, turnBy, wireOf,
 } from '../helpers.js';
-import { wire } from '../lib/wire.js';
 
 export const AURORA = {
   sky: [3, 3, 32],
@@ -32,8 +31,8 @@ export function roundTheTree(time, settings) {
 }
 /** The first version: the same folds along the wire. */
 export function alongTheWire(time, settings) {
-  const moved = movement(time, settings), { step } = wire(settings);
-  return placesOf(settings).map((_, index) => coloured(settings, folds(TAU * (index * step) / 200, 0, moved)));
+  const moved = movement(time, settings);
+  return wireOf(settings).map(way => coloured(settings, folds(TAU * way / 200, 0, moved)));
 }
 function coloured({ sky, low, high, rays }, light) {
   const colour = [...sky];
