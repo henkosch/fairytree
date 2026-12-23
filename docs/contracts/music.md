@@ -44,7 +44,7 @@ As an ordinary effect, with the sound of the moment besides ([effects.md](effect
 
 ## On the page
 
-- The microphone is asked for when somebody presses start, without the echo, noise and gain corrections of the browser, which take music for noise. It is let go when the music ends, the place is left, or another language opens the panel anew (there it goes on by itself). Nothing of the sound leaves the page, and nothing is kept.
+- The microphone is asked for when somebody presses start, without the echo, noise and gain corrections of the browser, which take music for noise. It is let go when the music ends, the place is left, the page is closed, or another language opens the panel anew (there it goes on by itself). Nothing of the sound leaves the page, and nothing is kept.
 - A browser gives the microphone only to a page from https or localhost. Otherwise the place says why, and what works instead.
 - The sound is the clock: each hundredth of a second of it may lead to a picture. The screen gets 30 a second, the real tree as many as its lights show (`fps` in the state), both one at once when there is a beat.
 - If nothing may flash, all pictures go through `calming.js`, for the screen and for the tree. Nobody can measure beforehand what will be played. The server looks at them once more.

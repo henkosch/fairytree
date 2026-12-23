@@ -164,6 +164,9 @@ export function openSession({ connection, page, view, name, changed }) {
     if (playing && !document.hidden) stayAwake();
   };
   document.addEventListener('visibilitychange', comeBack);
+  // The page is closed or loaded again: the real tree is free at once, and not only when nothing has come for a while.
+  const leave = () => finish('');
+  addEventListener('pagehide', leave);
 
   // Another tree in the picture: what plays there does not reach the real one, as everywhere on the page.
   const unwatch = page.picture.watch(follow);
@@ -201,6 +204,7 @@ export function openSession({ connection, page, view, name, changed }) {
     },
     close() {
       document.removeEventListener('visibilitychange', comeBack);
+      removeEventListener('pagehide', leave);
       unwatch();
       unlisten();
       finish('');

@@ -79,7 +79,10 @@ test('the lights follow a song, and whoever chooses something else ends it', HOW
       const [lamp] = lamps;
       assert.ok(lamp.frames.length > 90, `${lamp.frames.length} pictures in four seconds`);
       const lights = lamp.frames.map(lightOf);
-      assert.ok(Math.max(...lights) > 1.5 * Math.min(...lights), 'it follows something');
+      const valuesOf = (_, i) => lamp.frames.map(({ rgb }) => rgb[i]);
+      const ranges = Array.from({ length: 3 * LEDS }, valuesOf).map(values => Math.max(...values) - Math.min(...values));
+      const moving = ranges.filter(range => range > 50).length / ranges.length;
+      assert.ok(moving > 0.2, `it moves: ${moving.toFixed(2)}`);
       assert.ok(Math.max(...lights) < 110, 'the tree is no lamp');
 
       // Another one of the effects, while it plays.
@@ -117,6 +120,11 @@ test('the lights follow a song, and whoever chooses something else ends it', HOW
       await page.run(click('#followMusic'));
       await page.wait(`!!document.querySelector('${START}')`);
       assert.equal(await page.run(isPlaying), false);
+      // And whoever closes the page leaves the tree to others at once.
+      await page.run(click(START));
+      await eventually('it plays for the last time', async () => (await home.state()).music, 10000);
+      await page.run(`location.href = './icon.svg'`);
+      await eventually('the tree is free', async () => !(await home.state()).music, 1500);
       // With 410 the server says that it is over; the browser notes that by itself.
       assert.deepEqual(page.errors.filter(error => !error.includes('410')), []);
     },

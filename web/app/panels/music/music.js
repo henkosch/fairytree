@@ -67,11 +67,13 @@ export function open(box, { connection, page, view, t }) {
   // ------------------------------------------------------------------ the parts
   /** Why there is no microphone in this browser, and what works instead. */
   function instead(why) {
+    const isFramed = window !== window.top;
     const here = `http://localhost${location.port && `:${location.port}`}`;
     const way = (name, ...what) => el('li', {}, el('b', {}, name), el('span', {}, ...what));
     const ways = [
       way(t('music.way_https'), t('music.way_https_how')),
-      way(t('music.way_here'), t('music.way_here_how', { address: here })),
+      // In the frame of Home Assistant this address is that one's, and the computer often has no screen.
+      ...(isFramed ? [] : [way(t('music.way_here'), t('music.way_here_how', { address: here }))]),
       way(t('music.way_demo'), t('music.way_demo_how'), ' ', link(DEMO, t('music.way_demo_open'))),
       way(t('music.way_ledfx'), t('music.way_ledfx_how'), ' ', link(chapter('programs'), t('music.way_ledfx_open'))),
     ];
