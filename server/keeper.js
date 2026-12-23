@@ -4,6 +4,7 @@
  * them together: what all players have to know, and which strings there are.
  */
 import { findDrivers, placeOf } from '../drivers/index.js';
+import { withLimits } from '../common/driver-limits.js';
 import { log } from '../common/log.js';
 import { USUAL_RATE } from '../web/shared/frame-rate.js';
 import { openWatch } from './light-watch.js';
@@ -35,15 +36,22 @@ export async function openSupervisor(entries, {
   label = '', layout = null, show, light = { level: 1, over_s: 0 }, fps: most = USUAL_RATE, pace: otherPace = {},
   save = () => {}, mistake = () => {}, stuck = () => {},
 }) {
-  const drivers = await findDrivers(log), pace = { ...PACE, ...otherPace };
+  const drivers = withLimits(await findDrivers(log)), pace = { ...PACE, ...otherPace };
   /** What all players have been told last. `live`: a browser's pictures cover the show, { start }. */
   const now = { layout, show, light, fps: most, live: undefined };
   let strings = [];                      // in order: { player, lights, watch }
+  let changing = null;                   // a promise: other strings are being put in place
+  let waiting = 0;                       // changes that come after that
   let isClosing = false;
 
   // The lights come first: a full disk only means that it is tried again later.
   let isUnsaved = false;
   function saveEntries() {
+    // Those of now are not wanted any more, and the next ones are in the file already.
+    if (waiting) {
+      isUnsaved = true;
+      return;
+    }
     try {
       save(strings.map(({ watch }) => watch.entryToKeep()));
       isUnsaved = false;
@@ -94,6 +102,27 @@ export async function openSupervisor(entries, {
   }
   process.on('exit', killSilent);
 
+  /** Puts other strings in the place of those there are. Lights that change their place are let go there first: two
+   * players would write over each other, and two logins would end each other. */
+  async function changeTo(next) {
+    if (isClosing) return;
+    const places = next.map(placeOf), old = strings, placeNow = ({ lights }) => placeOf(lights.entry());
+    const isWanted = string => places.includes(placeNow(string));
+    strings = next.map((entry, i) => old[i] ?? newString(entry, i));
+    old.forEach((string, i) => {
+      if (isWanted(string) && placeNow(string) !== places[i]) string.player.tell({ hold: true });
+    });
+    const gone = old.slice(next.length).map(string => {
+      // Lights that move to another place in the order stay ours.
+      const isTaken = isWanted(string);
+      return { isTaken, ended: string.watch.leave(isTaken) };
+    });
+    const areFree = Promise.all(gone.filter(({ isTaken }) => isTaken).map(({ ended }) => ended));
+    const changed = old.slice(0, next.length).map((string, i) => string.watch.changeTo(next[i], !isWanted(string), areFree));
+    for (const { watch } of strings.slice(old.length)) watch.begin();
+    await Promise.all([...changed, ...gone.map(({ ended }) => ended)]);
+  }
+
   strings = entries.map(newString);
   for (const { watch } of strings) watch.begin();
 
@@ -135,29 +164,37 @@ export async function openSupervisor(entries, {
     },
     /** It stands still for `rest_s` seconds, and then fades. */
     endReceived: ({ rest_s, fade_s }) => tellAll({ received: { rest_s, fade_s } }),
-    /** Other strings, while everything goes on. Resolves when they are in place. */
-    async configure(next) {
-      const wanted = next.map(placeOf), isWanted = ({ lights }) => wanted.includes(placeOf(lights.entry()));
-      const old = strings;
-      strings = next.map((entry, i) => old[i] ?? newString(entry, i));
-      const changed = old.slice(0, next.length).map((string, i) => string.watch.changeTo(next[i], !isWanted(string)));
-      const gone = old.slice(next.length).map(string => {
-        // Lights that move to another place in the order stay ours.
-        const isTaken = isWanted(string);
-        if (isTaken) string.player.tell({ hold: true });
-        return string.watch.leave(isTaken);
+    /** Other strings, while everything goes on. Resolves when they are in place. If some are just being put in place
+     * these come after them: lights that are still being given back must not be begun with at the same time. */
+    configure(next) {
+      const before = changing;
+      const mine = (async () => {
+        if (before) {
+          waiting++;
+          await before;
+          waiting--;
+        }
+        await changeTo(next);
+      })();
+      // For who comes after it only the end counts.
+      const over = mine.catch(() => {}).then(() => {
+        if (changing === over) changing = null;
       });
-      for (const { watch } of strings.slice(old.length)) watch.begin();
-      await Promise.all([...changed, ...gone]);
+      changing = over;
+      return mine;
     },
     /** Lets a string blink for a few seconds, so its owner sees which one it is. False if it does not answer. */
     async blink(i) {
+      await changing;
       const { player, lights } = strings[i], isThere = await lights.isThere();
       if (isThere) player.tell({ blink: true });
       return isThere;
     },
     /** Where the LEDs of a string are, as far as its lights know that themselves; null if they do not. */
-    pointsOf: i => strings[i].lights.points(),
+    async pointsOf(i) {
+      await changing;
+      return strings[i].lights.points();
+    },
     /** The players' process ids; null for one that is just being started again. */
     players: () => strings.map(({ player }) => player.pid()),
     /** For the page, see docs/contracts/http.md. */

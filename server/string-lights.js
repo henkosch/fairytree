@@ -138,6 +138,11 @@ export function openStringLights({ entry: firstEntry, drivers, pace, player, say
   }
 
   // --------------------------------------------------------------- the answers
+  /** A driver never throws there; but one that somebody wrote may, or never come to an end. */
+  function noHealth(e) {
+    say(e.message);
+    return { ok: false, detail: '' };
+  }
   /** `hold`: somebody else is using these lights, so there is no need to look for them. */
   function noAnswer({ hold: isTaken, detail }) {
     known.lost++;
@@ -190,7 +195,7 @@ export function openStringLights({ entry: firstEntry, drivers, pace, player, say
     /** Asks how they are, and does what has to be done about it. Resolves to one of RESULT. */
     async ask() {
       if (!light && !await openLight()) return TROUBLE;
-      const health = await light.health({ timeout });
+      const health = await light.health({ timeout }).catch(noHealth);
       if (!health.ok) return noAnswer(health);
       known.misses = 0;
       const who = await whoAnswered();
@@ -199,7 +204,7 @@ export function openStringLights({ entry: firstEntry, drivers, pace, player, say
     },
     /** Only whether they answer just now. */
     async isThere() {
-      const health = await light?.health({ timeout });
+      const health = await light?.health({ timeout }).catch(noHealth);
       return !!health?.ok;
     },
     /** Where their LEDs are, by a map they have themselves (docs/contracts/driver.md). Null if they have none. */
@@ -229,7 +234,11 @@ export function openStringLights({ entry: firstEntry, drivers, pace, player, say
     become(wanted, release) {
       const { name, ...lights } = wanted, { name: before, ...old } = entry;
       entry = wanted;
-      if (JSON.stringify(lights) === JSON.stringify(old)) return;
+      if (JSON.stringify(lights) === JSON.stringify(old)) {
+        // The search has just found them there. Whoever changes the strings has told the player to wait (keeper.js).
+        player.tell({ hold: known.isHeld });
+        return;
+      }
       closeLight();
       known = nothingKnown();
       player.tell({ config: entry, release, hold: false });

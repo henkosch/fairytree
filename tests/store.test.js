@@ -5,10 +5,9 @@ import path from 'node:path';
 import test, { after } from 'node:test';
 import { pathToFileURL } from 'node:url';
 import { now } from '../common/clock.js';
-import { hide, log, recentLog } from '../common/log.js';
+import { hide, log, logTo, recentLog } from '../common/log.js';
 import { openShow } from '../server/show.js';
 import { find } from '../web/shared/catalogue.js';
-import { takeOver } from '../server/former-version.js';
 import { openStore } from '../server/store.js';
 
 const ROOT = fs.mkdtempSync(path.join(os.tmpdir(), 'tree-store-'));
@@ -400,6 +399,79 @@ test('the same with something waiting from the save before, or with its list lef
   );
 });
 
+/** A disk that keeps names in a folder only when it is told to, as some file systems do. `unsafe` are the changes
+ * that a power cut could undo: { name, how }. */
+function lazyDisk(t, folder) {
+  const platform = Object.getOwnPropertyDescriptor(process, 'platform');
+  Object.defineProperty(process, 'platform', { ...platform, value: 'linux' });
+  t.after(() => Object.defineProperty(process, 'platform', platform));
+  const real = { ...fs };
+  const nameOf = file => path.relative(folder, file).replaceAll('\\', '/');
+  const disk = { unsafe: [], before: () => {} };
+  const change = (name, how) => {
+    disk.before(name, how, disk.unsafe);
+    disk.unsafe.push({ name, how });
+  };
+  const folders = new Map(); // opened folders, which Windows does not have: a made-up number -> the folder
+  t.mock.method(fs, 'openSync', (file, how, ...rest) => {
+    if (fs.existsSync(file) && fs.statSync(file).isDirectory()) {
+      folders.set(-1 - folders.size, nameOf(file));
+      return -folders.size;
+    }
+    if (how === 'w' && !fs.existsSync(file)) change(nameOf(file), 'made');
+    return real.openSync(file, how, ...rest);
+  });
+  t.mock.method(fs, 'fsyncSync', opened => {
+    if (!folders.has(opened)) return real.fsyncSync(opened);
+    const safe = folders.get(opened) || '.';
+    disk.unsafe = disk.unsafe.filter(({ name }) => path.posix.dirname(name) !== safe);
+    return undefined;
+  });
+  t.mock.method(fs, 'closeSync', opened => folders.has(opened) || real.closeSync(opened));
+  t.mock.method(fs, 'renameSync', (from, to) => {
+    change(nameOf(to), 'in its place');
+    real.renameSync(from, to);
+  });
+  t.mock.method(fs, 'rmSync', (file, how) => {
+    if (fs.existsSync(file)) change(nameOf(file), 'gone');
+    real.rmSync(file, how);
+  });
+  return disk;
+}
+
+test('each step of a save is safe on the disk before the next one relies on it', t => {
+  const folder = fresh();
+  const { move, read, later, again } = twice(folder);
+  const disk = lazyDisk(t, folder);
+  const steps = [];
+  disk.before = (name, how, unsafe) => {
+    if (name !== 'together.json') return;
+    steps.push(how);
+    // Before it decides all new files are there; before it goes they are in their places.
+    const [relies, on] = how === 'gone' ? ['in its place', /./] : ['made', /\.next$/];
+    assert.deepEqual(unsafe.filter(one => one.how === relies && on.test(one.name)), [], how);
+  };
+  for (const save of [move, again]) {
+    save();
+    assert.deepEqual(disk.unsafe.filter(({ how }) => how !== 'made'), [], 'nothing of it can be undone');
+  }
+  assert.deepEqual(steps, ['in its place', 'gone', 'in its place', 'gone']);
+  assert.deepEqual(read(), later);
+});
+
+test('a disk that cannot keep folders safe does no harm', t => {
+  const folder = fresh();
+  const { move, read, moved } = moving(folder);
+  lazyDisk(t, folder);
+  const { openSync } = fs;
+  t.mock.method(fs, 'openSync', (file, ...rest) => {
+    if (fs.existsSync(file) && fs.statSync(file).isDirectory()) throw Object.assign(new Error('no'), { code: 'EINVAL' });
+    return openSync(file, ...rest);
+  });
+  move();
+  assert.deepEqual([read(), leftovers(folder)], [moved, []]);
+});
+
 test('a file that cannot even be read for a moment is waited for, and never taken for a damaged one', t => {
   const folder = fresh();
   const store = openStore(folder);
@@ -439,52 +511,6 @@ test('a forgotten layout stays forgotten', () => {
   store.write('layout', { strings: [{ points: [[0, 0, 0]] }] });
   store.write('layout', null);
   assert.equal(store.read('layout'), null);
-});
-
-test('takes over the files of the old program once, and leaves them', () => {
-  const from = fresh();
-  const folder = fresh();
-  const store = openStore(folder);
-  fs.mkdirSync(path.join(from, 'web'), { recursive: true });
-  const put = (file, text) => fs.writeFileSync(path.join(from, file), text);
-  put('lamps.json', '{"lamps": [{"ip": "192.0.2.7", "id": "0a:01"}, {"ip": "192.0.2.8", "id": "0a:02"}]}');
-  put('favourites.json', '{"favourites": ["candles", "aurora"], "rotate": true}');
-  put('presets.json', '{"candles": {"count": 9}}');
-  const points = Array.from({ length: 400 }, (_, i) => [i, 0, i]);
-  put(path.join('web', 'ledmap.js'), `/* measured */\nexport default ${JSON.stringify({ measured: 'x', points })};\n`);
-  takeOver(store, from);
-  assert.deepEqual(store.read('strings')[1], {
-    name: '',
-    driver: 'govee',
-    address: '192.0.2.8',
-    id: '0a:02',
-    leds: 200,
-  });
-  assert.deepEqual(store.read('favourites'), {
-    groups: [{ id: 'favourites', shows: ['candles', 'aurora'] }],
-    rotate: true,
-  });
-  assert.deepEqual(store.read('profiles'), [
-    { id: 'p-candles', name: 'candles', effect: 'candles', params: { count: 9 } },
-  ]);
-  assert.deepEqual(
-    store.read('layout').strings.map(s => s.points.length),
-    [200, 200],
-  );
-  assert.equal(store.read('layout').strings[1].points[0][0], 200);
-  assert.equal(fs.readdirSync(from).length, 4);
-  store.write('strings', []);
-  takeOver(store, from);
-  assert.deepEqual(store.read('strings'), [], 'only once');
-  // Nothing there, a damaged file, and a map before the first scan: no harm.
-  const other = openStore(fresh());
-  takeOver(other, fresh());
-  put('lamps.json', '{');
-  put(path.join('web', 'ledmap.js'), 'export default null;\n');
-  takeOver(other, from);
-  assert.ok(!other.has('strings'));
-  assert.ok(!other.has('layout'));
-  assert.ok(other.has('favourites'));
 });
 
 test('the show survives a restart, and goes on where it was', () => {
@@ -536,19 +562,29 @@ test('a wrong computer clock does not move the show', t => {
   assert.ok(openShow(store, known).forPlayers().start <= now());
 });
 
-test('the log for a bug report holds nothing private', () => {
+test('the log holds nothing private, wherever it is read', t => {
+  const folder = fresh();
+  logTo(path.join(folder, 'log.txt'));
+  const onConsole = t.mock.method(console, 'log', () => {});
+  // Nobody has said yet what is private.
+  log('looks at 192.0.2.9 for AA:BB:CC:DD:EE:01 or aabbccddee02');
   hide(['tree.home', '0A:02', undefined]);
+  hide(['192.0.2.7', 'pi', 'localhost']); // what was hidden before stays hidden
   const file = path.join(import.meta.dirname, 'x.js');
   log(
-    'at tree.home and 192.0.2.7, device AA:BB:CC:DD:EE:FF, string 0A:02 in',
+    'at tree.home and 192.0.2.7, device AA:BB:CC:DD:EE:FF, string 0A:02 or 0a:02 in',
     path.join(os.homedir(), 'tree'),
     pathToFileURL(path.join(os.homedir(), 'tree')).href,
   );
   log(`Error: at draw (${pathToFileURL(file).href}:3:5) at ${file}`);
-  const text = recentLog();
-  assert.match(text, /draw \(\.\/tests\/x\.js:3:5\)/, "the program's own files are still named");
-  assert.ok(!text.includes(pathToFileURL(os.homedir()).href));
-  for (const secret of ['tree.home', '192.0.2', 'AA:BB', '0A:02', os.homedir()])
-    assert.ok(!text.includes(secret), secret);
-  hide([]);
+  log('a pin is no secret, and neither is localhost, nor aurora_0A:021');
+  const said = onConsole.mock.calls.map(({ arguments: [line] }) => line).join('\n');
+  const texts = { said, written: fs.readFileSync(path.join(folder, 'log.txt'), 'utf8'), kept: recentLog() };
+  for (const [where, text] of Object.entries(texts)) {
+    assert.match(text, /draw \(\.\/tests\/x\.js:3:5\)/, "the program's own files are still named");
+    assert.match(text, /a pin is no secret, and neither is localhost, nor aurora_0A:021/);
+    assert.ok(!text.includes(pathToFileURL(os.homedir()).href), where);
+    for (const secret of ['tree.home', '192.0.2', 'AA:BB', 'aabbcc', ' 0A:02', '0a:02', os.homedir()])
+      assert.ok(!text.includes(secret), `${where}: ${secret}`);
+  }
 });

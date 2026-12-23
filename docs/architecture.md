@@ -68,7 +68,7 @@ The folders of the page: `data` is what the server or this browser knows, `ui` w
 
 - `web/shared`, `web/effects`, `web/music` and `web/trees` run in the browser and in Node: no `fs`, no `document`.
 - No dependencies: Node 22.15 or newer and what the browser has. The 3D library, the code editor and the fonts are shipped as files, in `web/vendor`.
-- No kind of lights is named outside `drivers/`, except in texts for people and where the settings from before 1.0 are taken over.
+- No kind of lights is named outside `drivers/`, except in texts for people.
 - Nothing assumes a number of strings or LEDs. The page makes no request to any other machine.
 
 ## To change X, go to Y

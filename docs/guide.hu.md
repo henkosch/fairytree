@@ -13,7 +13,7 @@ Ez az útmutató a kezelőfelület funkcióit mutatja be. A program telepítés�
 Hogy hol nyitható meg, az attól függ, hol fut a program:
 
 - **Home Assistantban:** koppints az oldalsávban a **Magic Fairy Tree** pontra, böngészőben vagy a telefonod Home Assistant alkalmazásában. Ha nincs ott, kapcsold be a **Megjelenítés az oldalsávban** kapcsolót az alkalmazás oldalán: **Beállítások → Alkalmazások → Magic Fairy Tree**.
-- **Saját gépen:** nyisd meg a `http://CÍM:8765` címet bármelyik, ugyanazon a hálózaton lévő telefon vagy számítógép böngészőjében. A `CÍM` annak a gépnek a címe, amelyen a program fut; indításkor a program ki is írja.
+- **Saját gépen:** nyisd meg a `http://CÍM:8765` címet bármelyik, ugyanazon a hálózaton lévő telefon vagy számítógép böngészőjében. A `CÍM` annak a gépnek a címe, amelyen a program fut; ha kézzel, egy ablakban indítod, a program ki is írja.
 
 A felület mindkét helyen ugyanaz. Ezek vannak rajta:
 
@@ -121,7 +121,7 @@ Az **Időzítés** gomb alatt megadható, hogy mikor melyik effekt fusson. Minde
 | Váltás | Csoportnál: hány percenként következzen másik effekt, vagy végig ugyanaz maradjon. |
 | Fényerő | Az adott időszak fényereje. |
 
-A **Kezdés egy mintanappal** gomb kitölt egy mintát, amelyet átírhatsz. Az időzítés a fölső kapcsolóval ki- és bekapcsolható.
+A **Kezdés egy mintanappal** gomb kitölt egy mintát, amelyet átírhatsz. Az időzítés a fölső kapcsolóval ki- és bekapcsolható. Ha valaki más módosít vagy töröl egy időpontot, amíg nálad nyitva van, mentéskor szól az oldal; amit beállítottál, új időpontként menthető.
 
 **Ha közben kézzel választasz effektet,** az a következő időpontig marad. A kártyák fölött megjelenik, meddig tart, és egy gombbal korábban is visszatérhetsz az időzítéshez.
 
@@ -197,7 +197,7 @@ Az **Effektíró** JavaScript-szerkesztő azoknak, akik szívesen programoznak. 
 
 A gyors villogás fényérzékeny epilepsziában rohamot válthat ki. A program ezért méri, melyik effekt villog, és ezeket a kártyájukon jelzi.
 
-A **Beállítások → Villogó effektek** pontban a **Soha ne menjen villogó effekt** kapcsolóval mindegyik letiltható. Ekkor ezek a kártyák eltűnnek, és semmilyen módon nem indíthatók el: sem kézzel, sem időzítéssel, sem másik telefonról. Lejátszás közben a program néhány másodperccel előre is néz, és ha egy effekt később mégis villogna, valami mást tesz fel helyette. Az új színek és beállítások ilyenkor lassan úsznak be az égősoron. A mérés segítség, nem orvosi garancia.
+A **Beállítások → Villogó effektek** pontban a **Soha ne menjen villogó effekt** kapcsolóval mindegyik letiltható. Ekkor ezek a kártyák eltűnnek, és semmilyen módon nem indíthatók el: sem kézzel, sem időzítéssel, sem másik telefonról. Lejátszás közben a program néhány másodperccel előre is néz, és ha egy effekt később mégis villogna, valami mást tesz fel helyette. Az új színek és beállítások ilyenkor lassan úsznak be az égősoron. Ha a program nem tudja többé elolvasni a beállításait, akkor sem játszik le semmit, ami villog, mert nem tudni, mit választottál. A mérés segítség, nem orvosi garancia.
 
 ## Zenére mozgó fények
 
@@ -254,6 +254,7 @@ Két vagy több fánál az oldal tetején választható ki, melyiket szeretnéd 
 | Akadozik a kép a fán | Általában gyenge a wifi a fánál, vagy túlterhelt a gép. A gépet érdemes kábellel a routerre kötni. A kevesebb képkocka is segít: **Beállítások → Képkocka másodpercenként**. |
 | Az effekt helytelenül mozog a fán | Mérd fel a fát, vagy ellenőrizd a beállításnál a füzérek irányát. |
 | Nem indul el egy effekt | Lehet, hogy villog, és a villogó effektek le vannak tiltva. |
+| „A mentés nem sikerült” | Többnyire betelt a programot futtató gép lemeze vagy memóriakártyája, vagy már nem írható. Minden úgy maradt, ahogy a próbálkozás előtt volt. A naplóban ott van, melyik fájlról van szó. A fa közben tovább játszik. |
 | Elfelejtett jelszó | A programot futtató gépen, a program mappájában: `node tools/password.js --remove`, Dockerben `docker compose exec tree node tools/password.js --remove`. Home Assistantban az oldal nem kér jelszót: nyisd meg ott, és a **Beállítások → Jelszó** pontban adj meg egy másikat. |
 
 ### Miért sötét egy füzér?
@@ -274,4 +275,4 @@ Nézd végig fentről lefelé. A legtöbb hiba magától megoldódik. A napló H
 | | `never answers, so nobody can tell how it is` | A DDP- és E1.31-vezérlőknél ez a szokásos. Hasonlítsd össze az itt megadott címet és számokat a vezérlőével. |
 | | `does not show our picture, starting it again` | A füzér elfelejtette a kapcsolatot, például áramszünet után. Néhány másodperc múlva helyreáll. |
 
-Ha más hibát találsz, [jelentsd a GitHubon](https://github.com/henkosch/magic-fairy-tree/issues/new/choose), magyarul is lehet. A napló segít a hiba megkeresésében, és nem tartalmazza az eszközeid címét.
+Ha más hibát találsz, [jelentsd a GitHubon](https://github.com/henkosch/magic-fairy-tree/issues/new/choose), magyarul is lehet. A napló segít a hiba megkeresésében, és bárhonnan másolod is ki, nem tartalmazza az eszközeid címét.

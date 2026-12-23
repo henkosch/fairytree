@@ -15,7 +15,7 @@
  *   saveProfile(profile), saveRecipe(recipe), saveGroup(group)     without an id a new one; resolves to its id
  *   remove(id)         a profile, a recipe or a group
  *   saveMusic({ on, effect, sensitivity })   whether the tree follows a microphone device; there if can.tree is
- *   timetable({ on, slots, slot, remove, follow })
+ *   timetable({ on, slots, slot, remove, was, follow })
  *   layout()           the tree's own layout, null if it has none
  *   saveClip(id, video)
  *   setup              what the setup panel asks, and saveTree, removeTree; there if can.setup is

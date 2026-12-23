@@ -9,6 +9,7 @@ import path from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import { goLast } from '../common/priority.js';
 import { ffmpeg as program, reading } from '../scan/ffmpeg.js';
+import { isHeld, patiently } from './files.js';
 import { Refused } from './http.js';
 import { log } from '../common/log.js';
 
@@ -61,6 +62,34 @@ export function dropClip(id, folder) {
   for (const ending of ['.mp4', '.jpg']) fs.rmSync(path.join(folder, id + ending), { force: true });
 }
 
+/** What somebody reads cannot be replaced on Windows. But it can get another name, and goes when it was read. */
+function takePlace(beside, place) {
+  const aside = place + '.old';
+  try {
+    fs.renameSync(beside, place);
+  } catch (e) {
+    if (!isHeld(e)) throw e;
+    patiently(() => fs.renameSync(place, aside));
+    fs.renameSync(beside, place);
+  }
+  fs.rmSync(aside, { force: true });
+}
+/** Puts a clip that was made into the folder. The one before may just be on its way to a browser, and the disk may be
+ * full: so both files are copied beside it first, and only when they are whole they take its place. */
+export function keepClip({ video, still }, id, folder) {
+  const files = [[video, '.mp4'], [still, '.jpg']].map(([made, ending]) => {
+    const place = path.join(folder, id + ending);
+    return { made, place, beside: place + '.new' };
+  });
+  fs.mkdirSync(folder, { recursive: true });
+  try {
+    for (const { made, beside } of files) fs.copyFileSync(made, beside);
+    for (const { place, beside } of files) takePlace(beside, place);
+  } finally {
+    for (const { beside } of files) fs.rmSync(beside, { force: true });
+  }
+}
+
 let lastWork = Promise.resolve();        // one video at a time: converting is heavy
 /** Handles a request that brings a recorded video: puts ID.mp4 and ID.jpg into the folder. */
 export async function saveClip({ req, res }, id, folder) {
@@ -80,10 +109,7 @@ export async function saveClip({ req, res }, id, folder) {
     });
     lastWork = mine.catch(() => {});
     const { video, still } = await mine;
-    // Only a whole clip takes the place of the one before.
-    fs.mkdirSync(folder, { recursive: true });
-    fs.copyFileSync(video, path.join(folder, id + '.mp4'));
-    fs.copyFileSync(still, path.join(folder, id + '.jpg'));
+    keepClip({ video, still }, id, folder);
     log('clip', id, Math.round(fs.statSync(video).size / 1024) + ' kB');
     return { ok: true };
   } catch (e) {

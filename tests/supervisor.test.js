@@ -199,6 +199,24 @@ test('a player that hangs is stopped after twenty seconds of silence', async () 
   await closed(supervisor);
 });
 
+test('a driver that never answers counts as lights that do not, and nothing waits for it', async () => {
+  const supervisor = await started();
+  one.never = true;
+  await pass(100);
+  assert.deepEqual(isWell(supervisor), [false, true]);
+  assert.ok(timesOf('"pretended": health() did not come to an end in 30 s').length >= 3);
+  one.never = false;
+  await pass(45);
+  assert.deepEqual(isWell(supervisor), [true, true]);
+  one.never = true;
+  await pass(6);
+  let isClosed = false;
+  const closing = supervisor.close().then(() => (isClosed = true));
+  await pass(31);
+  assert.ok(isClosed);
+  await closing;
+});
+
 test('an effect that hangs twice is told about; after five good minutes it may hang once more', async () => {
   const told = [];
   const supervisor = await started({ stuck: code => told.push(code.version) });
@@ -240,6 +258,60 @@ test('the supervisor gives lights back for a player that hangs or is gone, if no
   }
 });
 
+/** From now on: what the player of string `n` is told, each with whether the `other` one has ended by then. */
+function listen(n, other) {
+  const told = [];
+  const player = latest(n);
+  const { send } = player;
+  player.send = news => {
+    told.push({ ...news, isFree: !!other.isOver });
+    send(news);
+  };
+  return told;
+}
+
+test('lights that move to another place: whoever had them has let go before somebody else plays on them', async () => {
+  const supervisor = await started();
+  const [first, second] = [listen(1, latest(2)), listen(2, latest(1))];
+  const isPlaced = supervisor.configure([ENTRIES[1]]);
+  await pass(3);
+  await isPlaced;
+  assert.deepEqual(second.map(({ hold }) => hold), [true], 'it holds still at once');
+  const { config, hold, isFree } = first.find(news => news.config);
+  assert.deepEqual([config.id, hold, isFree], ['two', false, true]);
+  await closed(supervisor);
+
+  // In a swap, or when one more comes before them, nobody goes. They hold still until they have their new lights.
+  one.isOn = true;
+  const other = await started();
+  const swapped = [listen(1, latest(2)), listen(2, latest(1))];
+  const done = other.configure([ENTRIES[1], ENTRIES[0]]);
+  assert.deepEqual(swapped.map(([news]) => news?.hold), [true, true]);
+  await pass(3);
+  await done;
+  assert.deepEqual(swapped.map(told => told.findLast(news => news.config).hold), [false, false]);
+  await closed(other);
+});
+
+test('strings that are changed again right away: one change after the other, and the last one counts', async () => {
+  const supervisor = await started();
+  const [, two] = world.players;
+  two.hangs = true;
+  const steps = [[ENTRIES[0]], ENTRIES, [ENTRIES[1]], ENTRIES].map(entries => supervisor.configure(entries));
+  saved = [];
+  world.lamps[0].address = '192.0.2.9'; // and one gets another address just now
+  await pass(40);
+  await Promise.all(steps);
+  assert.deepEqual(supervisor.state().map(({ playing }) => playing), [true, true]);
+  // The lights that went were given back before their next player began, and not in the middle of its show.
+  const given = timesOf('lights given back');
+  const [begun] = world.heard.filter(({ what, n }) => what === 'player started' && n === 2);
+  assert.ok(given.length && begun && given[0] <= begun.at - began + 0.01, JSON.stringify([given, begun]));
+  for (const addresses of saved) assert.equal(addresses.length, 2, 'never the strings of a step in between');
+  assert.deepEqual(saved.at(-1), ['192.0.2.9', '192.0.2.2']);
+  await closed(supervisor);
+});
+
 test('lights that are not ours just now are not given back', async () => {
   const supervisor = await started();
   one.id = 'somebody else';
@@ -269,4 +341,25 @@ test('strings can be changed and everything closed in the middle of a search', a
   await pass(60);
   assert.equal(world.heard.length, length, 'nobody asks and nobody starts any more');
   assert.ok(world.players.every(player => player.isOver));
+});
+
+test('new addresses are saved while the search is just finding them: afterwards no string is told to wait', async () => {
+  const moved = [{ ...ENTRIES[0], address: '192.0.2.5' }, { ...ENTRIES[1], address: '192.0.2.1' }];
+  // Somewhere in here the search finds the first one, at the very moment at which it is saved.
+  for (let after = 9; after < 10.5; after += 0.02) {
+    Object.assign(world, { players: [], lamps: ENTRIES.map(({ id, address }) => ({ id, address, isOn: true, showsFrames: true, loses: 0 })) });
+    const supervisor = await started();
+    const move = i => Object.assign(world.lamps[i], { address: moved[i].address, showsFrames: false });
+    move(0);
+    await pass(after);
+    move(1);
+    supervisor.configure(moved);
+    await pass(60);
+    for (const n of [1, 2]) {
+      const holds = latest(n).news.filter(({ hold }) => hold !== undefined).map(({ hold }) => hold);
+      assert.notEqual(holds.at(-1), true, `string ${n}, saved after ${after.toFixed(2)} s`);
+    }
+    assert.deepEqual(isWell(supervisor), [true, true]);
+    await closed(supervisor);
+  }
 });

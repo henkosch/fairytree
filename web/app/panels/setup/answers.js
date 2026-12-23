@@ -17,8 +17,7 @@ export const UNKNOWN_LEDS = 100; // as long as nobody has said how many there ar
 
 /** Lights that are only on the screen are nobody's. */
 export const isReal = string => string.driver !== 'simulated';
-/** One id may be only the end of the other, as the program before 1.0 kept them. */
-const isSameId = (a, b) => !!a && !!b && (a.endsWith(b) || b.endsWith(a));
+const isSameId = (a, b) => !!a && !!b && a.toLowerCase() === b.toLowerCase();
 function isSame(a, b) {
   const isSameAddress = a.driver === b.driver && (a.address || '') === (b.address || '');
   return isSameAddress || isSameId(a.id, b.id);
@@ -49,6 +48,13 @@ export function hasString({ strings }, lights) {
   return hasLights({ strings: strings.filter(isSamePart) }, lights);
 }
 export const ledsOf = ({ strings }) => strings.map(string => string.leds || UNKNOWN_LEDS);
+
+/** The server cannot take a string, for `key` (POST api/setup), and now its owner knows. One that is on another
+ * `tree` moves here if they press once more; one that only gets in the way of another there stays as it is. */
+export function noteRefused(string, { key, tree }) {
+  if (key === 'elsewhere') Object.assign(string, { tree, move: true });
+  if (key === 'leds') string.asked = true;
+}
 
 /** Adds lights that were found, or whose owner has described them. Those of another tree move here. */
 export function addLights({ strings }, { driver, address, id, leds, name, tree, ...others }, nameFor) {

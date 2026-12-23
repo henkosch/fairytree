@@ -13,7 +13,7 @@ This guide explains what the page can do. How to install the program, best in Ho
 How you open the page depends on where the program runs:
 
 - **In Home Assistant:** tap **Magic Fairy Tree** in the side bar, in the browser or in the Home Assistant app of your phone. If it is not there, switch on **Show in sidebar** on the page of the app, under **Settings → Apps → Magic Fairy Tree**.
-- **On a computer of its own:** open `http://ADDRESS:8765` in the browser of any phone or computer on the same network. `ADDRESS` is the address of the computer that runs the program; the program prints it when it starts.
+- **On a computer of its own:** open `http://ADDRESS:8765` in the browser of any phone or computer on the same network. `ADDRESS` is the address of the computer that runs the program; the program prints it if you start it by hand in a window.
 
 The page is the same in both. This is what is on it:
 
@@ -121,7 +121,7 @@ Under **Timetable** you decide what the tree plays at which part of the day. Eac
 | Changing | For a group: after how many minutes another effect follows, or the same one all the time. |
 | Brightness | The brightness during this time. |
 
-**Start with a usual day** fills in an example that you can change. The switch at the top turns the timetable on and off.
+**Start with a usual day** fills in an example that you can change. The switch at the top turns the timetable on and off. If somebody else changes or deletes an entry while you have it open, the page tells you when you save; what you entered can then be saved as a new entry.
 
 **If you choose an effect by hand,** it stays until the next entry starts. The page shows until when, and a button takes you back to the timetable earlier.
 
@@ -197,7 +197,7 @@ The **Effect editor** is for those who want to program, in JavaScript. Open it w
 
 Fast flashing can trigger seizures in people with photosensitive epilepsy. The program therefore measures which effects flash, and marks them on their cards.
 
-Under **Settings → Flashing effects** you can choose **Never play flashing effects**. Their cards then disappear, and nothing can start them: not by hand, not by the timetable, not from another phone. While one plays, the program looks some seconds ahead, and if it is going to flash after all, something else comes on. New colours and settings then blend in slowly on the lights. The measurement is a help, not a medical guarantee.
+Under **Settings → Flashing effects** you can choose **Never play flashing effects**. Their cards then disappear, and nothing can start them: not by hand, not by the timetable, not from another phone. While one plays, the program looks some seconds ahead, and if it is going to flash after all, something else comes on. New colours and settings then blend in slowly on the lights. If the program cannot read its settings any more, it also plays nothing that flashes, because nobody knows what you chose. The measurement is a help, not a medical guarantee.
 
 ## Lights that follow music
 
@@ -254,6 +254,7 @@ With two or more trees, choose at the top of the page which one to control. **Al
 | The picture on the tree stutters | Usually the Wi-Fi is weak at the tree, or the computer is overloaded. Connect the computer to the router by cable if you can. Fewer pictures help, too: **Settings → Pictures per second**. |
 | The effect moves the wrong way | Measure the tree, or check the direction of the strings in the setup. |
 | An effect does not start | Perhaps it flashes, and flashing effects are switched off. |
+| “That could not be saved” | Usually the disk or memory card of the computer that runs the program is full, or cannot be written any more. Everything is as it was before you tried. The log says which file it was. The tree goes on playing. |
 | Forgotten password | On the computer that runs the program, in its folder: `node tools/password.js --remove`; in Docker `docker compose exec tree node tools/password.js --remove`. In Home Assistant the page asks for none: open it there, and under **Settings → Password** set another one. |
 
 ### Why is a string dark?
@@ -274,4 +275,4 @@ Go through this from the top. Most of it puts itself right. The log is in Home A
 | | `never answers, so nobody can tell how it is` | Usual for controllers with DDP or E1.31. Compare the address and the numbers here with those of the controller. |
 | | `does not show our picture, starting it again` | The lights had forgotten us, for example after a power cut. In a few seconds all is well. |
 
-If you find another problem, please [report it on GitHub](https://github.com/henkosch/magic-fairy-tree/issues/new/choose). The log helps to find the cause; it does not contain the addresses of your devices.
+If you find another problem, please [report it on GitHub](https://github.com/henkosch/magic-fairy-tree/issues/new/choose). The log helps to find the cause; it does not contain the addresses of your devices, wherever you copy it from.

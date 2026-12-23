@@ -15,6 +15,10 @@ body {
   body:not(.keeps-picture, .pulled) {
     --pinned: var(--just-bar);
   }
+  /* Who goes back with Shift+Tab does not end up behind it. */
+  .side :is(button, a, input, select, textarea, summary):focus-visible {
+    scroll-margin-top: calc(var(--pinned) + 8px);
+  }
   /* Also a short page is long enough for it. */
   body:not(.keeps-picture) .side {
     min-height: calc(100svh - var(--just-bar));

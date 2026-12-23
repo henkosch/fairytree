@@ -66,12 +66,16 @@ function isOurs(name) {
 const HOME_ASSISTANT = '172.30.32.2';
 export const isFromHomeAssistant = ({ socket }) =>
   !!process.env.TREE_HOME_ASSISTANT && socket.remoteAddress === HOME_ASSISTANT;
+const isOnlyThere = () => process.env.TREE_HOME_ASSISTANT === 'only';
 /** Whether a connection is taken at all. As an app of Home Assistant the page is only there, unless
- * its owner has opened it to the home network. */
-export function mayConnect({ remoteAddress }) {
-  const isHere = [HOME_ASSISTANT, '127.0.0.1'].includes(remoteAddress);
-  return process.env.TREE_HOME_ASSISTANT !== 'only' || isHere;
-}
+ * its owner has opened it to the home network. From the computer itself Docker asks whether all is well. */
+export const mayConnect = ({ remoteAddress }) => !isOnlyThere() || [HOME_ASSISTANT, '127.0.0.1'].includes(remoteAddress);
+/** Whether all is well, and not a word about the tree: for the HEALTHCHECK in the Dockerfile. */
+export const HEALTH = '/api/health';
+export const isAboutHealth = ({ method }, address) => method === 'GET' && address === HEALTH;
+/** Everything else is refused there: the app shares the network of the computer, so every other app that does the
+ * same comes from this computer, too, and nobody has looked at who that is. */
+export const mayAskMore = req => !isOnlyThere() || isFromHomeAssistant(req);
 
 const parse = address => (URL.canParse(address) ? new URL(address) : null);
 

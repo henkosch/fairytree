@@ -4,6 +4,7 @@ What is new for those who use it. The newest version is on top.
 
 ## Unreleased
 
+- When the program ends or is started again, Govee strings stay in the colour and brightness of what was on the tree. Before, their own light came back, often the brightest white, in the middle of the night, too. After that the Govee app shows a plain colour; choose your scene there again if you want it.
 - The page speaks German, too: all of it but the effect editor for programmers, which stays in English there, and so do the guides.
 - Lights that follow music, heard by the microphone of the phone or computer that has the page open: choose **Party** and then **Lights that follow music**. Ten effects, on the screen and on the real tree; four of them are party effects you know, moved by the music: Equalizer, Bass Drop, Disco Ball and Planes of Light. The sound stays in the browser. Browsers allow it only over https or on the computer itself; the page says what works. Tried with a phone and a real tree by way of Home Assistant Link; tell us how it is with yours. [How it works](docs/guide.md#lights-that-follow-music)
 - The tree can follow music without a phone, too: a separate microphone device near the loudspeakers tells it what it hears. As long as it is switched on, the tree moves with everything the device hears, and goes on softly in silence. A Home Assistant Voice PE with our addition to its firmware can do that, or an ESP32 with WLED. It is off until you switch it on under **Settings → Music**, and Home Assistant gets a switch and a list for it. Tried with pretended devices only, and the addition has not run on a real Voice PE yet: [A separate microphone device](docs/music.md).
@@ -32,6 +33,21 @@ What is new for those who use it. The newest version is on top.
 - A group made with the **+** above the effects is shown right away, empty and ready to be filled; the cards used to stay with the group chosen before.
 - In a window about 870 pixels wide, and on most phones held sideways, the magnifier of the search stays in the row of the filters, also in Hungarian, and no longer drops into a row of its own.
 - On a phone, a video that is being recorded is stopped with one tap: the stop button stands on the picture, not behind the three dots.
+- If the program's settings are damaged, nothing that flashes is played any more until you allow it again: what you had chosen cannot be read then.
+- A power cut just when the timetable begins a dim entry no longer leaves the tree at full brightness for the night.
+- If a setting cannot be saved, for example because the disk is full, the page says so and everything stays as it was. Until now some settings seemed to be saved and were gone after a restart.
+- A driver of your own that waits for ever for its lights no longer leaves the string dark for good: it is started again, and the log says what it was waiting for.
+- Two people can change the timetable at the same time: if somebody else has changed or deleted an entry that you have open, the page says so, keeps what you entered and offers to save it as a new entry. Until now one of the two changes was lost without a word.
+- After a power cut in the middle of saving, strings and their measured positions fit together also on file systems that store the names of files later than their contents.
+- The log holds no addresses and no ids of your lights any more, wherever you copy it from: also not in Home Assistant, in Docker or in a log file. Until now that was only so on the page `api/log`.
+- Who uses the page with the keyboard always sees where they are: also on the title of what was just opened, and on a phone no longer behind the bar when going back with Shift+Tab.
+- As an app of Home Assistant the program no longer answers other apps on the same computer: they learn that it is running, and nothing else.
+- `tools/password.js` no longer undoes a setting that is saved in the same moment on the page.
+- Changing the order of the strings, or saving the setup twice in a row, no longer lets two players send to the same lights for a moment.
+- An answer without an end from the address of Twinkly lights no longer fills the memory.
+- The effect editor: when a program with files beside it has a mistake, nothing of these files is run any more just to find the line.
+- A new video of an effect of your own takes the place of the old one only when it is whole, also if the disk is full.
+- With several trees, the setup refuses a string that would write to the same part of a controller as a string of another tree, and says on which tree that one is.
 - With several trees, the narrow bar of a phone says which tree you control (or *All trees*) while the cards are scrolled.
 - Our effects can be read when you open them in the effect editor: the effect comes first, only what it needs is there, and with nothing but the helpers you have, too. Candles is a third as long. Programs you saved before stay as they are.
 - Two new helpers for your own effects: `keep` works something out only once, and `wireOf` says how far along the wire each light is.

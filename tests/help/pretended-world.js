@@ -13,7 +13,7 @@ const ANSWER_MS = 20;
 export const world = {
   time: 0, // seconds since the start
   heard: [], // { at, what, ... } in order
-  // { id, address, isOn, showsFrames, loses: so many of the next answers, refuses: never shows our frames,
+  // { id, address, isOn, showsFrames, never: its driver does not come to an end, loses: so many of the next answers, refuses: never shows our frames,
   //   says: more of what its driver answers }
   lamps: [],
   players: [], // the processes, in the order in which they were started
@@ -90,6 +90,7 @@ const driver = {
       async health({ timeout }) {
         note('how are you?', { address });
         const lamp = lampAt(address);
+        if (lamp?.never) await new Promise(() => {});
         if (!(await answers(lamp, timeout))) return { ok: false, detail: 'no answer' };
         return { ok: true, detail: '', ready: lamp.showsFrames, ...lamp.says };
       },

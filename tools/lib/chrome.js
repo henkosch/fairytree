@@ -178,8 +178,19 @@ function errorIn(method, params) {
   return null;
 }
 
+/** The keys of a keyboard that a page is walked through with, as Chrome wants them: Enter and Space also write. */
+const KEYS = {
+  Tab: { code: 'Tab', windowsVirtualKeyCode: 9 },
+  Enter: { code: 'Enter', windowsVirtualKeyCode: 13, text: '\r' },
+  Escape: { code: 'Escape', windowsVirtualKeyCode: 27 },
+  ' ': { code: 'Space', windowsVirtualKeyCode: 32, text: ' ' },
+  ArrowDown: { code: 'ArrowDown', windowsVirtualKeyCode: 40 },
+  ArrowRight: { code: 'ArrowRight', windowsVirtualKeyCode: 39 },
+};
+const SHIFT = 8; // Input.dispatchKeyEvent, `modifiers`
+
 /**
- * A page of so many pixels: { errors, run, wait, shot, close }. `errors` are those of its console so far.
+ * A page of so many pixels: { errors, run, wait, press, shot, close }. `errors` are those of its console so far.
  * `sharp` is how many pixels of the picture make one of the page, `before` a script that runs before its own.
  */
 async function openPage(port, address, how = {}) {
@@ -216,6 +227,14 @@ async function openPage(port, address, how = {}) {
       } catch (e) {
         throw new Error([e.message, ...errors].join('\n'));
       }
+    },
+    /** Presses a key as somebody at a keyboard does, down and up: one of KEYS. The browser does the rest, such as
+     * moving the focus. */
+    async press(key, { shift = false } = {}) {
+      const { text, ...rest } = KEYS[key];
+      const stroke = { key, ...rest, modifiers: shift ? SHIFT : 0 };
+      await ask('Input.dispatchKeyEvent', { type: text ? 'keyDown' : 'rawKeyDown', ...stroke, ...(text && { text }) });
+      await ask('Input.dispatchKeyEvent', { type: 'keyUp', ...stroke });
     },
     /** `isSeeThrough`: where the page has no background, the picture has none either. */
     async shot(file, { isSeeThrough = false } = {}) {

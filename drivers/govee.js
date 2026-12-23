@@ -35,6 +35,9 @@ const DEAD_ZONE = [2, 0, 4];
 const liftedBy = zone => value => (value ? Math.round(zone + value * (255 - zone) / 255) : 0);
 const LIFTED = DEAD_ZONE.map(zone => Uint8Array.from({ length: 256 }, (_, value) => value).map(liftedBy(zone)));
 
+/** A colour that no LED shows. Without any at all the string would take its white. */
+const DARK = [1, 0, 0];
+
 /** For what must not get lost: Wi-Fi may lose one. */
 const REPEATED = 3;
 const sleep = ms => new Promise(done => setTimeout(done, ms));
@@ -161,6 +164,19 @@ function openString({ address, leds }, socket) {
       toAnnounce = 0;
       for (let i = 0; i < REPEATED; i++) {
         stream(false);
+        await sleep(100);
+      }
+    },
+    /** A colour for the whole string ends DreamView at once, without a glimpse of what it showed on its own before
+     * (tried on the H80C4 on 2026-12-23). It keeps this colour, also for after a power cut; its brightness is left alone,
+     * for that would dim our frames, too. */
+    async stopWith(colour) {
+      toAnnounce = 0;
+      // So dim that red and blue would not show, green would be left alone: then rather nothing.
+      const isSeen = colour[0] > DEAD_ZONE[0] || colour[2] > DEAD_ZONE[2];
+      const [r, g, b] = isSeen ? colour : DARK;
+      for (let i = 0; i < REPEATED; i++) {
+        say(socket, address, 'colorwc', { color: { r, g, b }, colorTemInKelvin: 0 });
         await sleep(100);
       }
     },

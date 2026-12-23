@@ -20,7 +20,7 @@
  *            that hears music; or the end of them, { rest_s, fade_s } (received.js)
  *
  * What it tells: `ready` once, when it can be told all this; every second how it is
- * getting on ({ fps, late, points }); and about an effect somebody wrote
+ * getting on ({ fps, late, points, starting: its lights are not ready yet }); and about an effect somebody wrote
  *   mistake  { id, version, problem }: it made a mistake
  *   stuck    { id, version }: its process hung or ended
  */
@@ -33,7 +33,9 @@ import { evenness } from './evenness.js';
 import { openLive } from './live.js';
 import { openMixer } from './mixer.js';
 import { openReceived } from './received.js';
+import { withLimits } from '../common/driver-limits.js';
 import { goFirst } from '../common/priority.js';
+import { openAverageColour } from './average-colour.js';
 
 const COMPLAIN_S = 60;                   // not more often about the same mistake
 const BLINK_S = 4;
@@ -70,8 +72,9 @@ function tell(message) {
   if (process.connected) process.send(message, () => {});
 }
 
-const drivers = await findDrivers();
+const drivers = withLimits(await findDrivers());
 let light = null;                        // the driver's string
+let isStarting = true;                   // its first lights are not ready yet
 let raw = false;                         // it gets its frames as they are, for measuring the LEDs themselves
 let held = false;
 let blinkUntil = 0;
@@ -80,6 +83,7 @@ let even = null;
 let lateBefore = 0;                      // frames left out at an earlier pace
 let painted = 0;                         // frames so far
 const dimmer = createDimmer();
+const average = openAverageColour();
 
 // ------------------------------------------------------------ the show
 const nameOf = show => (show.id === null ? 'lights off' : show.id);
@@ -127,6 +131,7 @@ async function openLight(config, session, release) {
   keepPace();
   countAnew();
   await light.start();
+  isStarting = false;
   mixer.catchUp();
 }
 const countAnew = () => even.begin(nameOf(mixer.onNow() ?? { id: null }));
@@ -210,8 +215,10 @@ function nextFrame(show) {
 let paintedAt = 0;
 /** Sends a frame; so many before it were left out because they would have been late. */
 function paint(frame, leftOut) {
+  const before = paintedAt;
   paintedAt = now();
   light.paint(frame);
+  average.add(frame, paintedAt - before);
   painted++;
   even.frame(paintedAt, leftOut);
 }
@@ -246,7 +253,7 @@ function report() {
   const t = now();
   const playing = light && mixer.newest() && !held;
   const fps = playing ? Math.round((painted - reported.painted) / (t - reported.at)) : 0;
-  tell({ fps, late: lateBefore + (even?.late() ?? 0), points: light ? pointsOf(string) : 0 });
+  tell({ fps, late: lateBefore + (even?.late() ?? 0), points: light ? pointsOf(string) : 0, starting: isStarting });
   reported = { painted, at: t };
 }
 function noteEdit() {
@@ -267,6 +274,11 @@ while (!stopping) {
   if (canPlay && show) await (received.covers(now()) && !blinkingFrame() ? playReceived : play)(show);
   else await sleep(IDLE_MS);
 }
-if (light && !(news.hold ?? held)) await light.stop();
+if (light && !(news.hold ?? held)) {
+  const colour = average.colour();
+  // The lights' own mode may be the brightest white, and this may be a restart in the middle of the night.
+  if (light.stopWith && colour) await light.stopWith(colour);
+  else await light.stop();
+}
 light?.close();
 process.exit(0);

@@ -60,7 +60,7 @@ export async function twoStrings(t, playing = from('rings')) {
   const tree = await keep(
     t,
     [
-      { name: 'low', driver: 'govee', address: one.address, id: one.id.slice(-5), leds: 200 },
+      { name: 'low', driver: 'govee', address: one.address, id: one.id.toLowerCase(), leds: 200 },
       { driver: 'govee', address: two.address, leds: 200 },
     ],
     { show: playing, save },

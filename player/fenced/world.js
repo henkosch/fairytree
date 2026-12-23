@@ -16,7 +16,9 @@ import { harden } from './harden.js';
 
 /** With import(...) the code would get a promise and an error of Node's. No text may have it, not even in a comment. */
 const COMMENT = String.raw`/\*(?:[^*]|\*(?!/))*\*/|//[^\n\r\u2028\u2029]*`;
-const IMPORT_CALL = new RegExp(String.raw`\bimport(?:\s|${COMMENT})*(?:\.\s*(?:defer|source)\s*)?\(`);
+/** What may stand between any two words of it. */
+const GAP = `(?:\\s|${COMMENT})*`;
+const IMPORT_CALL = new RegExp(`\\bimport${GAP}(?:\\.${GAP}(?:defer|source)${GAP})?\\(`);
 
 const context = vm.createContext(vm.constants.DONT_CONTEXTIFY, { codeGeneration: { strings: false, wasm: false } });
 const moduleOf = (text, name) => new vm.SourceTextModule(text, { context, identifier: name });

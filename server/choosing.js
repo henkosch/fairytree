@@ -46,9 +46,8 @@ export function openChoosing({ show, program, live, received, music, find, would
     },
     /** A group takes turns, or not any more. Then what is on stays, also what a browser is trying. */
     rotate(on, group) {
+      program.setRotation(on, group, on ? makeWay : undefined);
       choices++;
-      if (on) makeWay();
-      program.setRotation(on, group);
     },
     /** The next one of the group that takes turns. */
     next() {
@@ -64,8 +63,9 @@ export function openChoosing({ show, program, live, received, music, find, would
     },
     /** Changes the timetable (see openProgram). False if they make no sense. */
     setTimetable(changes) {
+      const makeSense = program.setTimetable(changes);
       choices++;
-      return program.setTimetable(changes);
+      return makeSense;
     },
     setBrightness: program.setBrightness,
     /** If what is on is held back, because nothing may flash, it is found out whether it does. */

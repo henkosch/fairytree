@@ -15,7 +15,7 @@ The page never calls `fetch` for its data. `web/app/data/connection.js` returns 
 | `next()` | the next one of the group that takes turns |
 | `saveProfile(profile)`, `saveRecipe(recipe)`, `saveGroup(group)`, `remove(id)` | without an `id` a new one; the state then tells its id as `saved` |
 | `saveMusic({ on, effect, sensitivity })` | whether the tree follows a microphone device, and how; see `POST /api/music` |
-| `timetable({ on, slots, slot, remove, follow })` | any of them |
+| `timetable({ on, slots, slot, remove, was, follow })` | any of them; `was`: how the entry was when it was opened. An error with the status 409 and `answer.now` if somebody else has changed it since |
 | `layout()` | the tree's own layout, or null: then the page draws the living-room tree |
 | `saveClip(id, video)` | hands over a recorded video, webm or mp4 |
 | `scan` | what the phone scan asks (`web/app/data/scan-requests.js`); null without `can.scan` |
@@ -108,6 +108,7 @@ A file in `web/app/panels/` that exports `title` (a text key) and `open(box, { c
 - `web/app/ui/dom.js` has the buttons, sliders and switches, `ui/flap.js` what opens beside a button and goes by itself. A button answers the mouse by itself; one that is only text or a picture is `bare`.
 - The styles are in `web/app/css/`, read in the order in which `web/index.html` names them: a later file may change what an earlier one says. A large panel has its own beside it, which is there only while the panel is open (`addStyles`).
 - What a phone covers at its edges is `--safe-top`, `--safe-right`, `--safe-bottom` and `--safe-left` in the styles, from `css/base.css`; nobody else asks the browser for it. In a frame they are nothing, for whoever has the frame keeps away from the edges already. Home Assistant is asked for the whole screen, and tells how much of it is covered (`framed.js`).
+- What has the focus is always marked and never lies behind something. What was opened has it on its title: there the mark is only seen by who came by keys (`by-keys` at the body). `tests/page-in-chrome.real.js` walks through the page with real keys (`press` in `tools/lib/chrome.js`).
 - A panel draws itself anew with `refill(box, () => children)` (`web/app/ui/refill.js`) whenever something has changed: what has the focus keeps it, selected text stays selected, and what somebody has opened stays open. Where the order or the name of a control may change, `keyed(key, control)` says which one it is. `removing(key, control)` is for a button that removes something at once: pressed twice it does not remove the next one.
 - A panel is `web/app/panels/<name>/<name>.js`; what it is put together from is beside it. In each large one there is one file that knows what is worked on and nothing of buttons: `lab/workbench.js`, `setup/answers.js`, `code/writing.js`.
 

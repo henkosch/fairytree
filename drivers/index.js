@@ -7,11 +7,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-/** Whether two ids mean the same lights. One of them may be only the end of the
- * other: that is how the program before 1.0 kept them. */
+/** Whether two ids mean the same lights. Whoever typed one may have used other capitals. */
 export function sameId(a, b) {
   const [x, y] = [a, b].map(id => String(id ?? '').toLowerCase());
-  return !!x && !!y && (x.endsWith(y) || y.endsWith(x));
+  return !!x && x === y;
 }
 
 /** Which lights an entry of strings.json means, by where they are. One controller may have several strings at the
@@ -27,14 +26,15 @@ function filesIn(folder, log) {
     return [];
   }
 }
-/** All drivers. One that does not load is left out, so it cannot stop the others. */
+/** All drivers. One that does not load, or is none, is left out, so it cannot stop the others. */
 export async function findDrivers(log = console.log, folders = [import.meta.dirname, process.env.TREE_DRIVERS]) {
   const drivers = [];
   for (const folder of folders.filter(Boolean)) {
     for (const file of filesIn(folder, log)) {
       try {
         const { default: driver } = await import(pathToFileURL(path.join(folder, file)).href);
-        drivers.push(driver);
+        if (typeof driver?.id === 'string' && typeof driver.open === 'function') drivers.push(driver);
+        else log(`${file} is no driver: it has no default export with an id and open()`);
       } catch (e) {
         log(`driver ${file} does not load: ${e.message}`);
       }

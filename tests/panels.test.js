@@ -11,7 +11,7 @@ const { loadParser } = await import('../web/app/panels/code/syntax.js');
 await loadParser();
 const { openHistory } = await import('../web/app/panels/lab/history.js');
 const { read } = await import('../web/app/panels/lab/files.js');
-const { addLights, answersFrom, hasLights, hasString, isSaved, ledsOf, placed, toSave } = await import(
+const { addLights, answersFrom, hasLights, hasString, isSaved, ledsOf, noteRefused, placed, toSave } = await import(
   '../web/app/panels/setup/answers.js'
 );
 const { openMaps } = await import('../web/app/panels/setup/maps.js');
@@ -120,13 +120,23 @@ test('the setup begins with what is on the tree', () => {
   assert.deepEqual(ledsOf(answers), [200, 100], 'until somebody says how many there are');
 });
 
-test('lights are known by their address or their id, also by the end of it', () => {
+test('lights are known by their address or by their id, with any capitals', () => {
   const answers = answersFrom(ON_TREE, nameFor);
   const known = lights => hasLights(answers, { driver: 'govee', ...lights });
   assert.equal(known({ address: '192.0.2.1' }), true);
-  assert.equal(known({ address: '192.0.2.9', id: 'CD:EF' }), true);
+  assert.equal(known({ address: '192.0.2.9', id: 'ab:cd:ef' }), true);
+  assert.equal(known({ address: '192.0.2.9', id: 'CD:EF' }), false, 'only the end of it');
   assert.equal(known({ address: '192.0.2.9', id: '11:22' }), false);
   assert.equal(known({ driver: 'other', address: '192.0.2.1' }), false);
+});
+
+test('a string that is refused moves here only if it is one of another tree itself', () => {
+  const answers = answersFrom(ON_TREE, nameFor);
+  const [string] = answers.strings;
+  noteRefused(string, { key: 'overlaps', tree: '2' });
+  assert.ok(!('move' in toSave(answers).strings[0]), 'it only writes to the same part as one there');
+  noteRefused(string, { key: 'elsewhere', tree: '2' });
+  assert.equal(toSave(answers).strings[0].move, true);
 });
 
 test('lights that are added get a free name, and what only the setup knows stays here', () => {

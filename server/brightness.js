@@ -4,6 +4,7 @@
  */
 import { log } from '../common/log.js';
 import { RATES, USUAL_RATE } from '../web/shared/frame-rate.js';
+import { saveInto, tryToKeep } from './store.js';
 
 const SAVE_AFTER_MS = 1000, GLIDE_S = 0.6;
 export const isBrightness = v => Number.isInteger(v) && v >= 5 && v <= 100;
@@ -16,23 +17,28 @@ export function readKept(store, file) {
     return {};
   }
 }
-/** Other things are in the same file, so it is read again. */
-export function saveInto(store, file, change) {
+
+/** What was said about flashing. If nobody can read it, it may have been "never": then nothing may, until
+ * somebody says so again or the program starts with settings it can read. */
+function isFlashingKept(store) {
   try {
-    store.write(file, { ...store.read(file), ...change });
+    return store.read('settings').flashing !== false;
   } catch (e) {
-    log(`${file}.json not saved:`, e.message);
+    log('nobody can tell whether anything may flash, so nothing may:', e.message);
+    return false;
   }
 }
-
 /** Whether anything may flash in this home. It is kept in settings.json. */
 export function openFlashingRule(store) {
-  let allowed = readKept(store, 'settings').flashing !== false;
+  let allowed = isFlashingKept(store);
   return {
     allowed: () => allowed,
+    /** An error if it cannot be kept, and then everything is as before. But "never" holds until the next start all
+     * the same: a full disk must not make anything flash. */
     allow(next) {
+      if (!next) allowed = false;
+      saveInto(store, 'settings', { flashing: next });
       allowed = next;
-      saveInto(store, 'settings', { flashing: allowed });
     },
   };
 }
@@ -44,8 +50,8 @@ export function openFrameRate(store) {
   return {
     fps: () => fps,
     set(next) {
+      saveInto(store, 'settings', { fps: next });
       fps = next;
-      saveInto(store, 'settings', { fps });
     },
   };
 }
@@ -56,30 +62,62 @@ export function openBrightness(store, { file, mayFlash }) {
   let brightness = isBrightness(kept) ? kept : 100, glide_s = 0;
   const listeners = [];
 
-  let unsaved = null;
-  function save() {
-    clearTimeout(unsaved);
-    unsaved = null;
-    saveInto(store, file, { brightness });
+  // A slider sends many of these a second: too many for a memory card. The first one is kept at once, so whoever
+  // sent it hears if that is not possible, and of those that follow only the last.
+  let saved = brightness, resting = null, isWaiting = false;
+  function save(percent) {
+    saveInto(store, file, { brightness: percent });
+    saved = percent;
+    clearTimeout(resting);
+    resting = setTimeout(saveLast, SAVE_AFTER_MS);
+  }
+  function saveLast() {
+    resting = null;
+    if (!isWaiting) return;
+    isWaiting = false;
+    tryToKeep(() => save(brightness));
+    // Nobody waits for an answer any more. But they see it: what is not kept does not stay, unless it is darker.
+    if (brightness > saved) change(saved, GLIDE_S);
+  }
+  function change(percent, over_s) {
+    brightness = percent;
+    glide_s = over_s;
+    for (const tell of listeners) tell();
   }
   return {
     brightness: () => brightness,
     flashing: mayFlash,
     /** For the players: 0..1, and how many seconds it takes to get there. */
     forPlayers: () => ({ level: brightness / 100, over_s: glide_s }),
-    setBrightness(percent, over_s = GLIDE_S) {
-      if (percent === brightness) return;
-      brightness = percent;
-      glide_s = over_s;
-      // A slider sends many of these a second: too many for a memory card.
-      unsaved ??= setTimeout(save, SAVE_AFTER_MS);
-      for (const tell of listeners) tell();
+    /** Somebody sets it. An error if it cannot be kept. Then it stays as it was, but for a darker one, which holds until
+     * the next start: with a full disk, too, one can dim the tree. */
+    setBrightness(percent) {
+      if (percent === brightness && (resting || percent === saved)) return;
+      if (resting) isWaiting = true;
+      else {
+        try {
+          save(percent);
+        } catch (e) {
+          if (percent < brightness) change(percent, GLIDE_S);
+          throw e;
+        }
+      }
+      if (percent !== brightness) change(percent, GLIDE_S);
+    },
+    /** The program sets it, and it holds in any case. It is kept before anything else happens: if the power goes
+     * a moment later, the tree must not shine as in the evening when it comes back at night. */
+    setAtOnce(percent, over_s) {
+      isWaiting = false;
+      if (percent !== saved) tryToKeep(() => save(percent));
+      if (percent !== brightness) change(percent, over_s);
     },
     onChange(tell) {
       listeners.push(tell);
     },
     close() {
-      if (unsaved) save();
+      if (isWaiting) tryToKeep(() => save(brightness));
+      isWaiting = false;
+      clearTimeout(resting);
     },
   };
 }

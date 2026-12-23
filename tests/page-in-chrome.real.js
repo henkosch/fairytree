@@ -10,7 +10,7 @@ import { hasChrome, withChrome } from '../tools/lib/chrome.js';
 import { PAGE_IS_READY, answerInstead, click, openPlace, openTool } from '../tools/lib/in-page.js';
 import { HAS_LIGHTS } from '../tools/lib/made-up-answers.js';
 import { LANGUAGES } from '../web/app/ui/i18n.js';
-import { start, stop } from './help/run-server.js';
+import { DATA, start, stop } from './help/run-server.js';
 import { eventually } from './help/wait.js';
 
 const WEB = path.join(import.meta.dirname, '..', 'web');
@@ -141,6 +141,129 @@ test('who uses a keyboard does not lose the place: the focus goes on after somet
   await stop(tree.server);
 });
 
+const PHONE = { width: 390, height: 844, phone: true };
+test('the setup that cannot be saved says so, and not that nobody answers', HOW, async () => {
+  const tree = await start();
+  await tree.playing();
+  const strings = [{ driver: 'simulated', leds: 20 }];
+  const { revision } = await tree.get('setup');
+  assert.equal((await tree.post('setup', { revision, strings })).status, 200);
+  // Nothing can be written over a folder, just as on a full disk.
+  const inTheWay = path.join(DATA, 'strings.json.next');
+  fs.mkdirSync(inTheWay);
+  await withChrome(
+    async open => {
+      const page = await open('./');
+      await page.wait(PAGE_IS_READY);
+      await page.run(openPlace('settings'));
+      await page.wait(`!!document.querySelector('#toolBox .home button')`);
+      await page.run(`document.querySelector('#toolBox .home button').click()`);
+      await page.wait(`!!document.querySelector('.setup-end .main')`);
+      await page.run(click('.setup-end .main'));
+      await page.wait(`!!document.querySelector('.setup-warning')?.textContent`);
+      assert.match(await page.run(`document.querySelector('.setup-warning').textContent`), /could not be saved/);
+    },
+    { home: tree.url },
+  );
+  fs.rmdirSync(inTheWay);
+  await stop(tree.server);
+  fs.rmSync(DATA, { recursive: true });
+});
+
+/** What has the focus: { where, text, isSeen }. Seen is a mark around it that lies in the window, with nothing on it at
+ * its top, its middle and its bottom. */
+const FOCUS = `(() => {
+  const at = document.activeElement;
+  const { left, width, top, bottom } = at.getBoundingClientRect();
+  const isFree = y => {
+    const found = document.elementFromPoint(left + width / 2, y);
+    // A card has its star on it.
+    return !!found && (at.contains(found) || found.contains(at) || (at.closest('.card')?.contains(found) ?? false));
+  };
+  const { outlineStyle, outlineWidth } = getComputedStyle(at);
+  const isMarked = outlineStyle !== 'none' && parseFloat(outlineWidth) >= 2;
+  return {
+    where: at.id ? '#' + at.id : (at.closest('.card')?.dataset.id ?? at.value ?? ''),
+    text: (at.getAttribute('aria-label') ?? at.textContent).trim(),
+    isSeen: isMarked && [top + 3, (top + bottom) / 2, bottom - 3].every(isFree),
+  };
+})()`;
+/** Walks through a page with real keys, and looks after each whether one still sees where one is. */
+function walkerOn(page) {
+  async function step(key, how) {
+    await page.press(key, how);
+    const now = await page.run(FOCUS);
+    assert.ok(now.isSeen, `after ${how?.shift ? 'Shift+' : ''}${key}: ${JSON.stringify(now)}`);
+    return now;
+  }
+  return {
+    step,
+    /** Until the focus is there; returns after how many times. */
+    async until(isThere, key = 'Tab', how = {}) {
+      for (let times = 1; times <= 60; times++) if (isThere(await step(key, how))) return times;
+      throw new Error('60 times in vain');
+    },
+    /** After something opens or closes the focus goes there a moment later. */
+    async opened(where) {
+      await page.wait(`(${FOCUS}).where === '${where}'`);
+      const now = await page.run(FOCUS);
+      assert.ok(now.isSeen, JSON.stringify(now));
+    },
+  };
+}
+
+test('with real keys: to a card, play it, its colours, the timetable and back, and one always sees where one is', HOW, async () => {
+  const tree = await start();
+  const { show } = await tree.playing();
+  await withChrome(
+    async open => {
+      for (const size of [{ width: 1280, height: 850 }, PHONE]) {
+        const page = await open('./', size);
+        await page.wait(PAGE_IS_READY);
+        const { step, until, opened } = walkerOn(page);
+        const back = { shift: true };
+        const isCard = ({ where }) => /^[a-z_0-9]+$/.test(where) && !['effects', 'mine', 'plan', 'settings'].includes(where);
+
+        const steps = await until(isCard);
+        assert.ok(steps <= 30, `${steps} steps from the top to the first card`);
+        const first = await page.run(FOCUS);
+        const other = await page.run(`[...document.querySelectorAll('.card')].find(one => one.dataset.id !== '${show.id}'
+          && one.dataset.id !== '${first.where}').dataset.id`);
+        await until(({ where }) => where === other);
+        await step('Enter');
+        await page.wait(`document.querySelector('.card.here')?.dataset.id === '${other}'`);
+        await eventually('the tree plays it, too', async () => (await tree.state()).show.id === other, 10000);
+        assert.equal((await page.run(FOCUS)).where, other, 'the focus stays');
+
+        // The pencil on the card opens its colours, and Escape goes back to it.
+        await until(({ text }) => text.startsWith('Change '));
+        const pencil = await page.run(FOCUS);
+        await page.press(' ');
+        await opened('#sheetTitle');
+        await step('Tab');
+        await step('Tab');
+        await step('Tab', back);
+        await page.press('Escape');
+        await page.wait(`document.querySelector('#sheet').hidden && (${FOCUS}).text === ${JSON.stringify(pencil.text)}`);
+        assert.ok((await page.run(FOCUS)).isSeen);
+
+        await until(({ where }) => where === 'plan', 'Tab', back);
+        await page.press('Enter');
+        await opened('#toolTitle');
+        await step('Tab');
+        await until(({ where }) => where === 'effects', 'Tab', back);
+        await page.press('Enter');
+        await page.wait(`document.querySelector('.card').checkVisibility()`);
+        assert.ok((await page.run(FOCUS)).isSeen);
+        await assertNoErrors(page);
+        await tree.post('show', { id: show.id });
+      }
+    },
+    { home: tree.url },
+  );
+  await stop(tree.server);
+});
+
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' };
 /** Files and nothing else, as on GitHub Pages: { url, asked, held }. What is in `held` never comes. */
 async function serveFiles(t) {
@@ -179,6 +302,46 @@ test('the online demo starts without a server, and asks for none', HOW, async t 
   assert.deepEqual(requests, []);
 });
 
+/** Programs with a mistake, and two files beside them, in the closed box: what is said of each, and what they could
+ * tell the page if they ran in the frame, where the browser is asked for the line. */
+const READ_WITH_A_MISTAKE = `(async () => {
+  const { openBox } = await import('./app/sandbox/box.js');
+  const { default: layout } = await import('./trees/living_room.js');
+  const heard = [];
+  addEventListener('message', ({ data }) => heard.push(data));
+  const tell = name => "if (typeof document === 'object') parent.postMessage('" + name + " runs', '*');";
+  async function read(last, mistake) {
+    const beside = [
+      { name: '_b.js', text: tell('b') + 'export const b = 1;' },
+      { name: '_a.js', text: "import { b } from './_b.js';" + tell('a') + mistake + 'export const a = b;' },
+    ];
+    const code = "import { a } from './_a.js';\\n" + tell('the program') + '\\n' + last;
+    const box = openBox(code, layout, { leds: [200, 200], beside });
+    const { line = null, message } = await box.ready.then(() => ({}), e => e.problem);
+    await new Promise(done => setTimeout(done, 500));
+    box.close();
+    return { line, message };
+  }
+  // One that cannot be read, and one that only says so when it already runs.
+  const answers = [await read('const = a;', ''), await read('export default {};', "throw new SyntaxError('made up');")];
+  return { answers, heard };
+})()`;
+
+test('a program with a mistake is read in the frame of the closed box, and nothing of it runs there', HOW, async t => {
+  const { url } = await serveFiles(t);
+  await withChrome(
+    async open => {
+      const page = await open('?demo');
+      await page.wait(PAGE_IS_READY);
+      const { answers, heard } = await page.run(READ_WITH_A_MISTAKE);
+      assert.deepEqual(heard, []);
+      assert.equal(answers[0].line, 3, answers[0].message);
+      assert.match(answers[1].message, /made up/);
+    },
+    { home: url },
+  );
+});
+
 test('loaded again, the page shows the place its menu names, whatever else is still on its way', HOW, async t => {
   const { url, held } = await serveFiles(t);
   await withChrome(
@@ -199,7 +362,6 @@ test('loaded again, the page shows the place its menu names, whatever else is st
 });
 
 const HEIGHT_OF_PICTURE = `Math.max(0, document.querySelector('#tree').getBoundingClientRect().bottom)`;
-const PHONE = { width: 390, height: 844, phone: true };
 
 test('the picture scrolls away everywhere on a phone, and who puts it away does not get it back', HOW, async t => {
   const { url } = await serveFiles(t);

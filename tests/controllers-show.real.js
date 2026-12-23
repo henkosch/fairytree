@@ -145,6 +145,31 @@ test('two strings that would write over each other are refused, and so is what c
   assert.equal((await tree.post('setup/blink', { ...third, universe: 9 })).status, 200, 'nobody can say that it did not');
 });
 
+test('what a string of one tree writes to is refused to those of another, unless that string moves', { timeout: 60000 }, async () => {
+  const other = (await tree.post('tree', { name: 'Porch' })).saved;
+  const save = async (...strings) => {
+    const { revision } = await tree.get('setup', other);
+    const { status, key, string, tree: whose } = await tree.post('setup', { revision, strings }, other);
+    return [status, key, string, whose];
+  };
+  const free = { driver: 'e131', address: AT, leds: 10, universe: 9 };
+  // The first tree has 400 LEDs there from universe 3 on, so up to 5.
+  assert.deepEqual(await save(free, { ...free, universe: 5 }), [400, 'overlaps', 1, '1']);
+  assert.deepEqual(await save({ ...free, driver: 'artnet', universe: 17 }), [400, 'overlaps', 0, '1']);
+  assert.equal((await tree.get('setup', other)).strings.length, 0);
+  assert.deepEqual(await save(free, { ...free, universe: 6 }), [200, undefined, undefined, undefined]);
+  // It comes over, shorter than it was: then the rest of its universes is free.
+  const moving = { ...free, universe: 3 }, next = { ...free, universe: 4 };
+  assert.deepEqual(await save(moving, next), [400, 'elsewhere', 0, '1']);
+  assert.equal((await save({ ...moving, move: true }, next))[0], 200);
+  assert.deepEqual((await tree.get('setup')).strings.map(({ driver }) => driver), ['wled', 'ddp', 'artnet']);
+  assert.equal((await tree.post('tree/remove', { id: other })).status, 200);
+  // Back to where it was.
+  const { revision, strings } = await tree.get('setup');
+  const all4 = [...strings.slice(0, 2), { driver: 'e131', address: AT, leds: 400, universe: 3 }, strings[2]];
+  assert.equal((await tree.post('setup', { revision, strings: all4 })).status, 200);
+});
+
 test('strings that are taken off get their own mode back', { timeout: 60000 }, async () => {
   const { revision } = await tree.get('setup');
   assert.equal((await tree.post('setup', { revision, strings: [] })).status, 200);

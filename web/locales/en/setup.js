@@ -91,6 +91,8 @@ export default {
   wrong_leds: 'This kind of string cannot have that many LEDs. Look at the number again.',
   wrong_setting: 'This cannot be right: {name}. Correct it under “More settings”.',
   overlaps: 'Another string on the list already uses the same part of the controller. Each needs universes of its own, and only one string can be wired to a Raspberry Pi.',
+  overlaps_there:
+    'A string on “{name}” already uses the same part of the controller, so the two would disturb each other. Give this one universes of its own, or change the other one there first.',
   not_measured: 'This one was not measured, so its place on the tree is only guessed. Measure the tree again to put it right.',
   changed: 'Somebody else has changed the strings in the meantime. This is how they are now; make your changes again if you still want them.',
 

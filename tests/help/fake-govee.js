@@ -67,6 +67,11 @@ export class FakeGovee {
       return;
     }
     if (cmd === 'devStatus') return reply({ onOff: this.on, brightness: 100 });
+    if (cmd === 'colorwc') {
+      this.colour = data.color; // that ends DreamView
+      this.streaming = 0;
+      return;
+    }
     if (cmd === 'turn') {
       this.on = data.value;
       return;

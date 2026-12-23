@@ -37,6 +37,17 @@ export function cleanSlots(slots) {
   return clean.sort((a, b) => Number(a.start > b.start) - Number(a.start < b.start));
 }
 
+export const isSameSlot = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+/** Whoever changes a slot, or removes it, says how it `was` when they opened it. Null if it is still so, or already
+ * as they want it: `wanted`, undefined for gone. Otherwise somebody else was faster, and it is { now }: how it is
+ * now, null if there is none any more. */
+export function meanwhile(slots, was, wanted) {
+  const now = slots.find(slot => slot.id === was?.id) ?? null;
+  const [before, after] = [was, wanted].map(slot => slot && cleanSlot(slot));
+  const isAsWanted = now ? isSameSlot(now, after) : wanted === undefined;
+  return isAsWanted || (now && isSameSlot(now, before)) ? null : { now };
+}
+
 const offsetAt = ms => new Date(ms).getTimezoneOffset();
 /** When a slot starts on a day (`day` days after the one of `today`), in ms, in the computer's local
  * time. A start in the hour that summer time leaves out comes when the clock jumps over it, and in the

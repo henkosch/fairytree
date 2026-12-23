@@ -25,7 +25,6 @@ import { openLink } from './server/home-assistant/link.js';
 import { openHome } from './server/home.js';
 import { pageVersion } from './server/page-version.js';
 import { openRequests } from './server/requests.js';
-import { takeOver } from './server/former-version.js';
 import { openStore } from './server/store.js';
 
 const HERE = import.meta.dirname, WEB = path.join(HERE, 'web');
@@ -42,8 +41,6 @@ const { values: options } = parseArgs({ options: {
 if (options.log) logTo(path.resolve(options.log));
 
 const store = openStore(path.resolve(options.data || path.join(HERE, 'data')));
-// Only into the usual folder: a trial with a folder of its own must not find real lights.
-if (!options.data) takeOver(store, HERE);
 // Drivers of the owner's own. The players hear of the folder, too (drivers/index.js).
 const ownDrivers = store.pathOf('drivers');
 if (!process.env.TREE_DRIVERS && fs.existsSync(ownDrivers)) process.env.TREE_DRIVERS = ownDrivers;
@@ -69,9 +66,13 @@ server.on('error', e => {
 // The page first: if its port is taken, another server already runs the tree.
 server.listen(Number(options.port), '0.0.0.0', async () => {
   const mine = Object.values(os.networkInterfaces()).flat().filter(one => one?.family === 'IPv4' && !one.internal);
-  const names = ['localhost', ...mine.map(one => one.address)], { port } = server.address();
+  const { port } = server.address();
   if (process.env.TREE_HOME_ASSISTANT === 'only') log('open in Home Assistant');
-  else log('open', names.map(name => `http://${name}:${port}`).join('  '));
+  else {
+    log(`open http://localhost:${port}, or on another device the address of this computer`);
+    // For whoever sits in front of it. It is no part of the log, which people copy and send.
+    if (process.stdout.isTTY) console.log(mine.map(one => `  http://${one.address}:${port}`).join('\n'));
+  }
   if (plays) await home.play();
   else log('pages only, the tree is not played from here');
   await link.start();

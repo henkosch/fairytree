@@ -68,7 +68,7 @@ A program a jelszónak csak a lenyomatát tárolja. Az oldal viszont önmagában
 
 ## A Home Assistant alkalmazásaként
 
-Ha a program a Home Assistant alkalmazásaként fut, az oldalt ott nyitják meg, belépett felhasználók, és más nem éri el. Ezen az úton a program saját jelszavát sem kéri. Ha az alkalmazás *Az oldal Home Assistant nélkül is* beállítása be van kapcsolva, a 8765-ös portot a hálózatodon bárki használhatja, és arra is érvényes, amit ez az oldal erről ír. Ezért a **Beállítások → Jelszó** pontban állíts be jelszót. A Home Assistantban az oldal ettől még jelszó nélkül megnyílik: ott bármikor módosíthatod vagy törölheted. Az ezen az oldalon lévő parancsok az alkalmazásban nem használhatók, és nincs is rájuk szükség.
+Ha a program a Home Assistant alkalmazásaként fut, az oldalt ott nyitják meg, belépett felhasználók, és más nem éri el. Az alkalmazás a gép saját hálózatát használja, mert meg kell találnia a füzéreket, így az ugyanígy futó többi alkalmazás is megszólíthatná. Ezek csak annyit tudhatnak meg, hogy fut a program, minden mást elutasít. Ezen az úton a program saját jelszavát sem kéri. Ha az alkalmazás *Az oldal Home Assistant nélkül is* beállítása be van kapcsolva, a 8765-ös portot a hálózatodon bárki használhatja, és arra is érvényes, amit ez az oldal erről ír. Ezért a **Beállítások → Jelszó** pontban állíts be jelszót. A Home Assistantban az oldal ettől még jelszó nélkül megnyílik: ott bármikor módosíthatod vagy törölheted. Az ezen az oldalon lévő parancsok az alkalmazásban nem használhatók, és nincs is rájuk szükség.
 
 ## Home Assistant és MQTT
 

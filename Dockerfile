@@ -24,9 +24,9 @@ EXPOSE 8765
 # How Home Assistant knows an image that is an app (homeassistant/).
 LABEL io.hass.type="app" io.hass.arch="aarch64|amd64"
 
-# With a password set the answer is 401: that is healthy too.
+# It says nothing about the tree, so it needs no password.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --start-interval=2s \
-  CMD node -e "fetch('http://localhost:' + process.env.TREE_PORT + '/api/state').then(r => process.exit(r.status < 500 ? 0 : 1), () => process.exit(1))"
+  CMD node -e "fetch('http://localhost:' + process.env.TREE_PORT + '/api/health').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
 
 # It gives up being root by itself. No shell in between: the server hears
 # Docker's "stop" itself and gives the lights back.

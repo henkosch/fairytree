@@ -12,11 +12,13 @@ import { openOwnShows } from './own-shows.js';
 import { sameLights } from './points.js';
 import { openJobs } from './scan-jobs.js';
 import { openSoundPort } from './sound-port.js';
+import { saveInto } from './store.js';
 import { openStrings } from './strings.js';
 import { openTree } from './tree.js';
 import { FIRST_TREE, MOST_TREES, openTreeList } from './tree-list.js';
 
 export { FIRST_TREE };
+const hideLights = strings => hide(strings.flatMap(({ address, id }) => [address, id]));
 
 /**
  * store     the data folder (store.js)
@@ -26,7 +28,10 @@ export { FIRST_TREE };
  * @typedef {ReturnType<typeof openHome>} Home
  */
 export function openHome(store, { version, plays }) {
-  const list = openTreeList(store), flashingRule = openFlashingRule(store), frameRate = openFrameRate(store);
+  const list = openTreeList(store);
+  // Before anything is said about them.
+  for (const { id } of list.all()) hideLights(list.storeOf(id).read('strings'));
+  const flashingRule = openFlashingRule(store), frameRate = openFrameRate(store);
   /** Those in use, in the order of the list. One that cannot be opened is missing here. */
   const trees = [];
   const stringsOf = new Map(), marksOf = new Map();          // tree -> its strings; what onMarks said (flashing.js)
@@ -46,8 +51,7 @@ export function openHome(store, { version, plays }) {
   }
   /** The addresses and ids of all lights stay out of the log. */
   function hideAddresses() {
-    const all = [...stringsOf.values()].flatMap(strings => strings.all());
-    hide(all.flatMap(({ address, id }) => [address, id]));
+    for (const strings of stringsOf.values()) hideLights(strings.all());
   }
 
   /** What is different from tree to tree, see openTree. */
@@ -85,6 +89,7 @@ export function openHome(store, { version, plays }) {
     },
     otherTrees: {
       whoHas: string => whoHas(string, id),
+      strings: () => trees.filter(other => other.id !== id).map(tree => ({ id: tree.id, strings: tree.strings() })),
       planTakingOff: strings => planTakingOff(strings, id),
     },
     hideAddresses,
@@ -191,9 +196,12 @@ export function openHome(store, { version, plays }) {
     mayFlash: flashingRule.allowed,
     /** One answer for the whole home. Resolves when nothing plays any more that may not. */
     async allowFlashing(allowed) {
-      flashingRule.allow(allowed);
-      log('flashing', allowed ? 'allowed' : 'never');
-      await Promise.all(trees.map(tree => tree.lookAgain()));
+      try {
+        flashingRule.allow(allowed);
+        log('flashing', allowed ? 'allowed' : 'never');
+      } finally {
+        await Promise.all(trees.map(tree => tree.lookAgain()));
+      }
     },
     fps: frameRate.fps,
     /** So many pictures a second at most, on all trees from now on. */
@@ -220,9 +228,10 @@ function withOwnTurns(book, store) {
     ...book,
     rotation: () => ({ on: !!rotate, group: (book.group(group) ?? book.group()).id }),
     setRotation(on, wanted) {
+      const next = book.group(wanted)?.id;
+      saveInto(store, 'tree', { rotate: on, group: next });
       rotate = on;
-      group = book.group(wanted)?.id;
-      store.write('tree', { ...store.read('tree'), rotate, group });
+      group = next;
     },
   };
 }

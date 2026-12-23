@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
+import { sameId } from '../drivers/index.js';
 import { openHome } from '../server/home.js';
 import { carryOver, layoutFor } from '../server/points.js';
 import { openStore } from '../server/store.js';
@@ -28,15 +29,15 @@ test('every string takes its points along', () => {
   assert.deepEqual(whose(carryOver(measured, [a, b], [{ ...a, leds: 150 }, b])), ['a', 'b'], 'a string cut shorter');
 });
 
-test('ids that are only the ends of the real ones, as taken over from the old program', () => {
-  const [short, other] = [
-    { ...a, id: '0a:01' },
-    { ...b, id: '0a:02' },
-  ];
-  const full = { ...a, id: 'XX:XX:XX:XX:XX:XX:0A:01', address: '192.0.2.99' };
-  assert.deepEqual(whose(carryOver(measured, [short, other], [other, full])), ['b', 'a']);
-  assert.deepEqual(whose(carryOver(measured, [short, other], [other, short])), ['b', 'a']);
-  assert.deepEqual(whose(carryOver(measured, [short, other], [{ ...full, id: 'XX:XX:XX:XX:XX:XX:0A:03' }])), ['guess']);
+test('an id means the same lights with other capitals, and other lights if it is only the end of theirs', () => {
+  const id = 'XX:XX:XX:XX:XX:XX:0A:01';
+  const [one, other] = [{ ...a, id }, { ...b, id: 'XX:XX:XX:XX:XX:XX:0A:02' }];
+  const moved = { ...one, address: '192.0.2.99' };
+  assert.deepEqual(whose(carryOver(measured, [one, other], [other, { ...moved, id: id.toLowerCase() }])), ['b', 'a']);
+  assert.deepEqual(whose(carryOver(measured, [one, other], [{ ...moved, id: '0a:01' }])), ['guess']);
+  assert.ok(sameId(id, id.toLowerCase()));
+  for (const wrong of ['0A:01', '', undefined]) assert.ok(!sameId(id, wrong) && !sameId(wrong, id));
+  assert.ok(!sameId(undefined, undefined), 'nobody knows them');
 });
 
 test('a new string gets a place on the measured tree, and a longer one too', () => {

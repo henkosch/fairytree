@@ -4,8 +4,10 @@
 import path from 'node:path';
 import { log } from '../common/log.js';
 import { FIRST_TREE } from './home.js';
-import { HEADERS, SANDBOX, SANDBOX_POLICY, isEncrypted, isFromHomeAssistant, isPublic, refusal } from './guard.js';
-import { failed, respond, send, sendFile } from './http.js';
+import {
+  HEADERS, SANDBOX, SANDBOX_POLICY, isAboutHealth, isEncrypted, isFromHomeAssistant, isPublic, mayAskMore, refusal,
+} from './guard.js';
+import { failed, isNamedSo, respond, send, sendFile } from './http.js';
 import { isSignedIn } from './password.js';
 import { damagedPage, openSignIn, signInPage } from './sign-in.js';
 
@@ -46,6 +48,11 @@ export function openRequests({ store, home, handlerOf, web }) {
     if (address === SANDBOX) res.setHeader('Content-Security-Policy', SANDBOX_POLICY);
 
     const { settings, trouble } = readSettings();
+    if (isAboutHealth(req, address)) return send(res, trouble ? 503 : 200, { ok: !trouble });
+    if (!mayAskMore(req)) {
+      res.setHeader('Connection', 'close');
+      return send(res, 403, { error: 'open the page in Home Assistant' });
+    }
     if (trouble) return sayDamaged(req, res, address, trouble);
     const refused = refusal(req, address, settings.names);
     if (refused) {
@@ -90,11 +97,12 @@ export function openRequests({ store, home, handlerOf, web }) {
     if (req.method !== 'GET') return send(res, 405, { error: 'method' });
     const notFound = () => send(res, 404, 'not found', 'text/plain');
     if (!isPlainPath(address)) return notFound();
-    if (address.startsWith(OWN_CLIPS)) {
-      return sendFile(req, res, path.join(store.folder('clips'), address.slice(OWN_CLIPS.length)));
-    }
+    const sendFrom = async (folder, file) => (
+      await isNamedSo(folder, file) ? sendFile(req, res, path.join(folder, file)) : notFound()
+    );
+    if (address.startsWith(OWN_CLIPS)) return sendFrom(store.folder('clips'), address.slice(OWN_CLIPS.length));
     const [, version, name] = /^\/own-effects\/(\w+)\/([\w-]+\.js)$/.exec(address) ?? [];
-    if (!name) return sendFile(req, res, path.join(web, address === '/' ? 'index.html' : address));
+    if (!name) return sendFrom(web, address === '/' ? 'index.html' : address);
     const text = home.own.effects.text(version, name);
     // As a text and not as a program: the page may only run it in its closed box.
     return text === undefined ? notFound() : send(res, 200, text, 'text/plain; charset=utf-8');

@@ -24,11 +24,17 @@ function slotButton(props, slot, groups, text) {
     el('span', {}, text),
   );
 }
+/** Its days, how bright, and how often it changes. */
+function detailsOf({ days, play, brightness, every_min: every }) {
+  const details = [daysText(days), play && percent(brightness), play?.group && everyText(every)];
+  return details.filter(Boolean).join(' · ');
+}
+/** All of an entry in a line, for telling somebody how it is now. */
+export const slotLine = (slot, groups) => [slot.start, playText(slot.play, groups), detailsOf(slot)].join(' · ');
 /** One entry. `isNow`: it is what the tree shows at this moment. */
 export function slotRow(slot, { groups, isNow, onclick }) {
-  const { days, play, brightness, every_min: every } = slot;
-  const details = [daysText(days), play && percent(brightness), play?.group && everyText(every)];
-  const row = slotButton({ className: 'item slot', onclick }, slot, groups, details.filter(Boolean).join(' · '));
+  const { play } = slot;
+  const row = slotButton({ className: 'item slot', onclick }, slot, groups, detailsOf(slot));
   if (isNow) row.append(el('em', {}, t('timetable.now')));
   const group = play?.group && groups.find(one => one.id === play.group);
   if (play?.group && !usableIn(group).length) row.append(el('span', { className: 'hint' }, t('timetable.empty')));

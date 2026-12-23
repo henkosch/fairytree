@@ -12,8 +12,8 @@ import { log } from '../common/log.js';
 import { DIM, isNight, nightBrightness } from './night.js';
 import { openPlayable } from './playable.js';
 import { FIRST } from './show.js';
-import { tryWrite } from './store.js';
-import { cleanSlots, slotAt } from './timetable.js';
+import { tryToKeep, tryWrite } from './store.js';
+import { cleanSlots, isSameSlot, slotAt } from './timetable.js';
 import { openTrustedClock } from './trusted-clock.js';
 import { openTurns } from './turns.js';
 
@@ -34,6 +34,8 @@ const aboutStart = ({ slot: { id, start }, at }, moment) => (
 const SLOT = null;                   // nobody: what the slot says is on
 const SOMEBODY = 'show';             // somebody chose a show, or lights off
 const THEIR_GROUP = 'turns';         // somebody chose a group: its shows take turns
+/** What is noted when the timetable decides nothing. */
+const NO_SLOT = { begun: null, hand: SLOT, missing: false };
 
 /**
  * store               timetable.json is kept there
@@ -55,10 +57,13 @@ export function openProgram({ store, show, book, lights, find, isMeasuring, wall
   const { isPlayable, playableOf, isUnchecked, mustGo } = playable;
   const turns = openTurns({ show, book, isPlayable, clock });
 
-  function save() {
-    const seen = time.note();
-    tryWrite(store, 'timetable', { on: isOn, slots, begun, hand, before, seen, missing: isMissing, bright: isBright });
-  }
+  const noted = () => (
+    { on: isOn, slots, begun, hand, before, seen: time.note(), missing: isMissing, bright: isBright }
+  );
+  /** What the program notes for itself. */
+  const save = () => tryWrite(store, 'timetable', noted());
+  /** What somebody sets: an error if it cannot be kept, and then it does not hold either. */
+  const keep = changes => store.write('timetable', { ...noted(), ...changes });
   /** Somebody else decides from now on, until the next slot. Without one there is nothing to be noted. */
   function decides(who) {
     if (!begun || hand === who) return;
@@ -102,7 +107,6 @@ export function openProgram({ store, show, book, lights, find, isMeasuring, wall
   // -------------------------------------------------------------- the timetable
   /** The slot of this moment, null if there is none or nobody knows the time. */
   const slotNow = () => (isOn && time.isTrusted() ? slotAt(slots, time.now()) : null);
-  const isSameSlot = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   /** Whether a slot is another one than the one that was put on last. */
   function isNew({ slot, at }) {
     if (!begun) return true;
@@ -113,6 +117,8 @@ export function openProgram({ store, show, book, lights, find, isMeasuring, wall
   /** Puts a slot on: from now on it decides. */
   function begin({ slot, at }, fade_s = SOFT_S) {
     const { play, brightness, start } = slot, choice = play ? playableOf(play) : [];
+    // Before the slot is noted: whoever finds the note after a power cut also finds its brightness.
+    if (play) lights.setAtOnce(brightness, fade_s);
     begun = { at, slot };
     hand = SLOT;
     isBright = false;
@@ -120,7 +126,6 @@ export function openProgram({ store, show, book, lights, find, isMeasuring, wall
     save();
     log('timetable', start, play ? `${play.group || play.show} ${brightness}%` : 'lights off');
     if (play) {
-      lights.setBrightness(brightness, fade_s);
       if (!choice.length) stay(fade_s);
       else if (!choice.includes(show.get().id)) putOn(play, fade_s);
     } else if (show.get().id !== null) {
@@ -143,9 +148,7 @@ export function openProgram({ store, show, book, lights, find, isMeasuring, wall
     }
   }
   function forgetSlot() {
-    begun = null;
-    hand = SLOT;
-    isMissing = false;
+    ({ begun, hand, missing: isMissing } = NO_SLOT);
   }
 
   // ------------------------------------------------------------- what goes away
@@ -182,6 +185,8 @@ export function openProgram({ store, show, book, lights, find, isMeasuring, wall
     return undefined;
   }
   if (!slots.length || !isOn) forgetSlot();
+  // In the middle of a slot its brightness holds, unless somebody set another one: whatever was kept, or could not be.
+  if (begun?.slot.play && !isBright) lights.setAtOnce(begun.slot.brightness, 0);
   beginTurn();                       // after a restart the tree keeps its turn
   tick(0);                           // what is due now is on from the first moment: no evening show at night
   const timer = setInterval(() => tick(), LOOK_MS);
@@ -192,12 +197,12 @@ export function openProgram({ store, show, book, lights, find, isMeasuring, wall
   function gently() {
     const isOffBySlot = !!begun && !begun.slot.play && !isBright;
     if (!isOffBySlot || lights.brightness() <= DIM) return;
-    if (time.isTrusted() && isNight(slots, begun.at, time.now())) lights.setBrightness(nightBrightness(slots), 0);
+    if (time.isTrusted() && isNight(slots, begun.at, time.now())) lights.setAtOnce(nightBrightness(slots), 0);
   }
   /** In step with other trees means that none goes on to its next show by itself. */
   function stopTurnsByHand() {
     const { on, group } = book.rotation();
-    if (on && (!begun || hand === THEIR_GROUP)) book.setRotation(false, group);
+    if (on && (!begun || hand === THEIR_GROUP)) tryToKeep(() => book.setRotation(false, group));
   }
   function switchOff() {
     if (show.get().id === null) return;
@@ -265,10 +270,24 @@ export function openProgram({ store, show, book, lights, find, isMeasuring, wall
     },
     /** What somebody sets on purpose stays, also over off and on. */
     setBrightness(percent) {
-      lights.setBrightness(percent);
-      if (!begun || isBright) return;
-      isBright = true;
-      save();
+      const isFirst = !!begun && !isBright;
+      // First that it is somebody's: after a restart the slot would put its own on again.
+      if (isFirst) {
+        try {
+          keep({ bright: true });
+        } catch (e) {
+          // Darker it gets all the same (brightness.js).
+          if (percent < lights.brightness()) lights.setBrightness(percent);
+          throw e;
+        }
+      }
+      try {
+        lights.setBrightness(percent);
+      } catch (e) {
+        if (isFirst) save();
+        throw e;
+      }
+      if (isFirst) isBright = true;
     },
     /** What was on comes back, and whoever decided about it decides again. */
     switchOn({ from } = {}) {
@@ -282,10 +301,12 @@ export function openProgram({ store, show, book, lights, find, isMeasuring, wall
       }
       beginTurn();
     },
-    /** A group takes turns from now on, or not any more. */
-    setRotation(on, group) {
-      stopped = null;
+    /** A group takes turns from now on, or not any more. `isKept()` is called when that is sure, before anything
+     * is seen of it. */
+    setRotation(on, group, isKept = () => {}) {
       book.setRotation(on, group);
+      isKept();
+      stopped = null;
       decides(on ? THEIR_GROUP : SOMEBODY);
       if (!on) return;
       const { id } = show.get();
@@ -310,10 +331,11 @@ export function openProgram({ store, show, book, lights, find, isMeasuring, wall
       const others = slots.filter(one => one.id !== remove && one.id !== slot?.id);
       const wanted = cleanSlots(isOne ? [...others, ...(slot === undefined ? [] : [slot])] : list);
       if (!wanted) return false;
+      const isNone = !on || !wanted.length;
+      keep({ on: !!on, slots: wanted, ...(isNone && NO_SLOT) });
       isOn = !!on;
       slots = wanted;
-      if (!isOn || !slots.length) forgetSlot();
-      save();
+      if (isNone) forgetSlot();
       const due = slotNow();
       if (due && isNew(due)) begin(due, FADE_S);
       return true;

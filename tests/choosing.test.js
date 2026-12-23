@@ -20,6 +20,11 @@ function made({ shown = { id: 'disco', params: {} }, wouldFlash = async () => tr
       name => [name, note(name)],
     ),
   );
+  const { setRotation } = program;
+  program.setRotation = (on, group, isKept) => {
+    isKept?.();
+    return setRotation(on, group);
+  };
   const tree = { shown };
   const live = { end: note('end'), calm: note('calm') };
   const received = {

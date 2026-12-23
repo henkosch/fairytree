@@ -65,8 +65,8 @@ function turnsChoice(slot) {
 }
 
 /** `slot` is the entry; `groups` are those of the state. `save()`, `cancel()` and `remove(id)` are what its
- * buttons do. */
-export function slotForm(slot, { groups, mayFlash, save, cancel, remove }) {
+ * buttons do. `clash`: why it cannot be saved as it is, null if nothing speaks against it. */
+export function slotForm(slot, { groups, mayFlash, clash, save, cancel, remove }) {
   const time = el('input', { type: 'time', value: slot.start, required: true });
   time.oninput = () => {
     slot.start = time.value;
@@ -84,9 +84,9 @@ export function slotForm(slot, { groups, mayFlash, save, cancel, remove }) {
   fit();
   const removeIt = careful(t('timetable.remove'), t('timetable.sure'), () => remove(slot.id));
   const buttons = [
-    el('button', { className: 'plain main', textContent: t('timetable.save') }),
-    button(t('timetable.cancel'), cancel),
-    slot.id ? removeIt : null,
+    el('button', { className: 'plain main', textContent: t(clash ? 'timetable.save_new' : 'timetable.save') }),
+    button(t(clash ? 'timetable.give_up' : 'timetable.cancel'), cancel),
+    slot.id && !clash ? removeIt : null,
   ];
   const form = el(
     'form',
@@ -96,6 +96,7 @@ export function slotForm(slot, { groups, mayFlash, save, cancel, remove }) {
     field('timetable.play', play),
     turns,
     bright,
+    clash ? el('p', { className: 'note', role: 'status' }, clash) : null,
     el('div', { className: 'row' }, ...buttons),
   );
   form.onsubmit = event => {
