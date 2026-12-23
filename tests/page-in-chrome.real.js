@@ -169,6 +169,10 @@ test('the picture scrolls away with the cards on a phone, and who puts it away d
       const phone = await open('?demo', PHONE);
       await phone.wait(PAGE_IS_READY);
       assert.ok((await phone.run(HEIGHT_OF_PICTURE)) > 200);
+      await phone.run(click('#full'));
+      await phone.run(`new Promise(done => setTimeout(done, 500))`);
+      assert.equal(await phone.run(`document.querySelector('#stage').offsetHeight === innerHeight`), true);
+      await phone.run(click('#full'));
       await phone.run(`document.scrollingElement.scrollTop = 900`);
       await phone.wait(`${HEIGHT_OF_PICTURE} === 0 && document.querySelector('#nowInBar').checkVisibility()`);
 

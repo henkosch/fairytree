@@ -7,7 +7,7 @@ body {
 }
 /* A phone held upright, or a narrow window: everything that wide.css does not count as wide. */
 @media (max-width: 859px) and (orientation: portrait), (max-width: 859px) and (min-height: 501px) {
-  body:has(#chooser:not([hidden])):not(.sheeted, .filming) .stage,
+  body:has(#chooser:not([hidden])):not(.sheeted, .filming, .full) .stage,
   .no-picture:not(.sheeted) .stage {
     top: calc(var(--just-bar) - var(--stage, 45svh));
   }
