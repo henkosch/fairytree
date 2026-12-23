@@ -7,7 +7,7 @@ import test from 'node:test';
 import { RATE, ballad, clicks, noise, rain, rumble, samplesOf, silence, song, speech } from '../tools/lib/made-up-song.js';
 import { openReceived } from '../player/received.js';
 import { openLive } from '../server/live.js';
-import { openSteady } from '../server/steady.js';
+import { openSteady } from '../web/shared/steady.js';
 import { onTree, placesOf, strings } from '../web/effects/draw.js';
 import { openCalming } from '../web/music/calming.js';
 import { openHearing } from '../web/music/hearing.js';
