@@ -15,6 +15,7 @@ const FORMER = {
   // What a thing is, not which colour it happens to have.
   mint: ['low'], violet: ['high'], ice: ['rays'], mint_s: ['low_s'], violet_s: ['high_s'], silk_s: ['rays_s'],
   calm: ['water_1'], teal: ['water_2'], white: ['flash'],
+  burgundy: ['ribbon_1'], gold: ['ribbon_2'],
 };
 export const FORMER_NAMES = Object.keys(FORMER);
 
