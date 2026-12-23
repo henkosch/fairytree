@@ -142,7 +142,15 @@ test('settings that cannot work are refused, and say which one it is', async () 
 });
 
 // ------------------------------------------------------------------------ WLED
-test('WLED: is found by its service, and at an address', async t => {
+test('WLED: answers the question who offers its service', async () => {
+  const { lookFor } = await import('../drivers/lib/mdns.js');
+  const found = [];
+  await lookFor('_wled._tcp.local', { timeout: 400, port: mdns, found: address => found.push(address) });
+  assert.deepEqual(found, [wled.address], 'once, though it was asked twice');
+  assert.deepEqual(wled.faults, []);
+});
+
+test('WLED: is found in a search, and at an address', async t => {
   await on(t, new FakeWled({ address: AT, ports: [mdns, web, ddp], mac: 'aabbccddee02', leds: 1200, name: 'Tree' }));
   const found = await driver('wled').discover({ timeout: 1500 });
   assert.deepEqual(

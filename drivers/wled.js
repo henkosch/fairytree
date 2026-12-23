@@ -14,7 +14,7 @@
 import http from 'node:http';
 import { DDP_PORT, openDdp } from './lib/ddp.js';
 import { MDNS_PORT, lookFor } from './lib/mdns.js';
-import { openSocket, sent } from './lib/network.js';
+import { onlyThese, openSocket, sent } from './lib/network.js';
 import { ADDRESS, LEDS, valuesOf } from './lib/settings.js';
 
 // They can be set from outside, for the tests. Looked up at every use, so a test that sets them late still
@@ -77,13 +77,14 @@ async function lookAt(address, timeout) {
 }
 async function discover({ timeout = 2000, address } = {}) {
   if (address) return lookAt(address, timeout);
-  const end = performance.now() + timeout, asked = [];
-  await lookFor(SERVICE, {
-    timeout: timeout * SEARCH_SHARE,
-    port: port('mdns'),
-    found: where => asked.push(lookAt(where, end - performance.now())),
-  });
-  return (await Promise.all(asked)).flat();
+  const end = performance.now() + timeout, asked = new Map();
+  function found(where) {
+    if (!asked.has(where)) asked.set(where, lookAt(where, end - performance.now()));
+  }
+  // Where the address is known the question for the service may not get through, but this does.
+  onlyThese().forEach(found);
+  await lookFor(SERVICE, { timeout: timeout * SEARCH_SHARE, port: port('mdns'), found });
+  return (await Promise.all(asked.values())).flat();
 }
 
 // -------------------------------------------------------------- one string
