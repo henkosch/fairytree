@@ -22,7 +22,7 @@ export function openOwnShows({ store, version, trees, layouts, marks }) {
   const kept = { profiles: store.read('profiles'), recipes: store.read('recipes') };
   const allMarks = () => [...new Set([...marks.values()].flat())];
   const written = openOwnEffects({
-    store, program: version, layouts,
+    store, version, layouts,
     changed(id) {
       tellCatalogue();
       for (const tree of trees()) tree.effectChanged(id);

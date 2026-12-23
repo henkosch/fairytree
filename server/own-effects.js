@@ -4,132 +4,69 @@
  *
  * A file is read once and tried (player/trial.js). From then on the players and
  * the pages get the text that was tried, not the file: a broken edit changes
- * nothing on the tree. The good text is also kept in own_effects.json, so after
- * a restart or an update of the program the tree goes on at once, and the file
- * is tried again meanwhile. This process never runs any of it: whoever does
- * puts a fence around it (player/run.js).
+ * nothing on the tree. What is known about each file is in own-versions.js. This
+ * process never runs any of it: whoever does puts a fence around it (player/run.js).
  */
 import fs from 'node:fs';
 import { effectsOf, idOf, isShared, readTexts } from '../player/own-files.js';
 import { tryOut } from '../player/trial.js';
 import { why } from '../web/shared/reasons.js';
 import { log } from '../common/log.js';
+import { openOwnVersions } from './own-versions.js';
 import { watchFolder } from './watched-folder.js';
 
 /** So long after a trial that may have failed because the computer was busy there is another one. */
 const AGAIN_MS = 10 * 60000;
-/** So long the page is told of a mistake on the tree. The player says it again if it goes on. */
-const MISTAKE_MS = 90000;
 /** So that a file with an endless loop does not hold up the others. */
 const TRIALS_AT_ONCE = 2;
 /** How they are run. Whenever that changes, all of them are tried again: what worked before may not any more. */
 const RUNS = `fence 1, Node ${process.version}`;
 
-/** What is known about a file: `good` is { code, about, effect }, the last version that worked, and
- * `problem` what is wrong with the file now. The others are versions of the code, and when. */
-const newRecord = () => ({
-  good: null,
-  problem: null, complainedAt: 0, mistakeAt: 0,
-  triedVersion: null, tryAgainAt: Infinity, bannedVersion: null,
-});
-
-/** For the catalogue of this process: the server knows its settings, but only the others draw it. */
-function effectOf({ id }, { mood, defaults }) {
-  const colors = () => {
-    throw new Error('own effects run behind the fence only');
-  };
-  return { id, mood, defaults, colors };
+/** What is in the folder at the start: [names], null if nobody can tell. */
+function namesIn(folder) {
+  try {
+    return fs.readdirSync(folder);
+  } catch (e) {
+    return e.code === 'ENOENT' ? [] : null;
+  }
 }
 
-/** `changed(id)` is called when an effect came, went or is another one now; `layouts()` gives the layouts it
- * is tried on, one for each tree. `patience_s` and `again` are for impatient tests. */
-export function openOwnEffects({ store, program, layouts, changed, patience_s, again = AGAIN_MS }) {
-  const folder = store.pathOf('effects');
-  /** file -> { good: the code, about: what the trial showed, bad: { version, problem } } */
-  const kept = store.read('own_effects');
-  const records = new Map();                     // file -> what is known, see above
-  let complaints = 0;                            // counts them, to know which is the newest
-  let closed = false;
-
-  function recordOf(file) {
-    if (!records.has(file)) records.set(file, newRecord());
-    return records.get(file);
-  }
-  const allGood = () => [...records.values()].map(record => record.good).filter(Boolean);
-  const goodOf = id => allGood().find(({ code }) => code.id === id);
-
-  function keep(file, what) {
-    if (what) kept[file] = what;
-    else delete kept[file];
-    try {
-      store.write('own_effects', kept);
-    } catch (e) { log('own_effects.json not saved:', e.message); }
-  }
-  function use(code, about) {
-    recordOf(code.file).good = { code, about, effect: effectOf(code, about) };
-  }
-  function drop(file) {
-    const record = recordOf(file);
-    if (!record.good) return;
-    record.good = null;
-    changed(idOf(file));
-  }
-  /** `playing`: it made a mistake on the tree. */
-  function complain(file, { message, reason, values, file: where = file, line }, playing = false) {
-    const record = recordOf(file);
-    if (playing) record.mistakeAt = Date.now();
-    const problem = {
-      file: where, ...(line && { line }),
-      message, ...(reason && { reason, values }),
-      ...(playing && { playing }),
-    };
-    if (JSON.stringify(record.problem) === JSON.stringify(problem)) return;
-    record.problem = problem;
-    record.complainedAt = ++complaints;
-    const place = where + (line ? `, line ${line}` : '') + ':';
-    log(playing ? 'own effect made a mistake:' : 'own effect not used:', place, message);
-  }
+/** `version` is that of the program. `changed(id)` is called when an effect came, went or is another one now;
+ * `layouts()` gives the layouts it is tried on, one for each tree. `patience_s` and `again` are for impatient
+ * tests. */
+export function openOwnEffects({ store, version: program, layouts, changed, patience_s, again = AGAIN_MS }) {
+  const folder = store.pathOf('effects'), files = openOwnVersions({ store, changed });
+  const { recordOf, complain, drop, goodOf, allGood } = files;
+  let unreadBefore = [];                         // what could not be read the last time
+  let isClosed = false;
 
   // --------------------------------------------------------------- the trials
   async function attempt(code) {
-    const { file, version } = code;
-    const record = recordOf(file);
-    const known = kept[file]?.bad?.version === version ? kept[file].bad : null;
+    const record = recordOf(code.file), known = files.knownBad(code);
     const { good: about, problem, passing } = known ?? await tryOut(code, layouts(), { patience_s });
-    if (closed) return;
+    if (isClosed) return;
     record.tryAgainAt = passing ? Date.now() + again : Infinity;
     if (about) {
-      keep(file, { good: code, about });
-      use(code, about);
-      record.problem = null;
+      files.take(code, about);
       log('own effect', code.id, 'is ready');
       changed(code.id);
       return;
     }
-    if (!passing && !known) keep(file, { ...kept[file], bad: { version, problem } });
-    complain(file, problem);
+    if (!passing && !known) files.keepBad(code, problem);
+    complain(code.file, problem);
     // The same text was good before, for another program or tree: now it is not.
-    const same = record.good && JSON.stringify(record.good.code.files) === JSON.stringify(code.files);
-    if (!passing && same) drop(file);
+    const wasGood = record.good && JSON.stringify(record.good.code.files) === JSON.stringify(code.files);
+    if (!passing && wasGood) drop(code.file);
   }
   /** Tries them, a few at a time. */
   async function attemptAll(codes) {
     const waiting = [...codes];
     await Promise.all(Array.from({ length: TRIALS_AT_ONCE }, async () => {
-      while (waiting.length && !closed) await attempt(waiting.shift());
+      while (waiting.length && !isClosed) await attempt(waiting.shift());
     }));
   }
 
-  // ------------------------------------------------------------ the folder
-  function forgetGone(names) {
-    for (const file of new Set([...records.keys(), ...Object.keys(kept)])) {
-      if (names.includes(file)) continue;
-      if (records.get(file)?.good) log('own effect', file, 'is gone');
-      drop(file);
-      records.delete(file);
-      if (kept[file]) keep(file, null);
-    }
-  }
+  // --------------------------------------------------------------- the folder
   /** Two files may stand for the same id: { id: the file that has it }. The one in use keeps it, even while
    * it cannot be read. */
   function ownersOf(found) {
@@ -161,13 +98,12 @@ export function openOwnEffects({ store, program, layouts, changed, patience_s, a
     record.triedVersion = version;
     return true;
   }
-  let unreadBefore = [];                 // what could not be read the last time
   /** Compares the folder with what is used, and tries what is new. */
   async function compare(names) {
     const { texts, unread } = readTexts(folder, names);
     // Without what they share nothing can be said about any of them.
     if (!unread.some(isShared)) {
-      forgetGone(names);
+      files.keepOnly(names);
       const found = effectsOf(texts, [program, RUNS, layouts()].map(one => JSON.stringify(one)).join());
       const owners = ownersOf(found);
       await attemptAll(found.filter(one => isNew(one, owners)));
@@ -178,35 +114,14 @@ export function openOwnEffects({ store, program, layouts, changed, patience_s, a
     unreadBefore = unread;
     return !unread.length;
   }
-  function useKept() {
-    let there = null;
-    try {
-      there = fs.readdirSync(folder);
-    } catch (e) { if (e.code === 'ENOENT') there = []; }
-    for (const [file, { good, about }] of Object.entries(kept)) {
-      if (about && good?.files && (!there || there.includes(file))) use(good, about);
-    }
-  }
   // At the start those that were good before are there at once, so a show goes on.
-  useKept();
-  const watched = watchFolder(folder, {
-    ending: '.js', changed: compare,
-    isDue: () => [...records.values()].some(({ tryAgainAt }) => tryAgainAt <= Date.now()),
-  });
+  files.useKept(namesIn(folder));
+  const watched = watchFolder(folder, { ending: '.js', changed: compare, isDue: files.isDue });
 
-  /** What is wrong with the files. First what concerns the effect that plays (`playing`, its id) or was just
-   * taken off, then the newest. */
-  function problems(playing) {
-    const isTold = ({ problem, mistakeAt }) => problem && (!problem.playing || Date.now() - mistakeAt < MISTAKE_MS);
-    const isFirst = ([file, { problem }]) => idOf(file) === playing || problem.reason === 'standstill';
-    return [...records].filter(([, record]) => isTold(record))
-      .sort((a, b) => isFirst(b) - isFirst(a) || b[1].complainedAt - a[1].complainedAt)
-      .map(([, { problem }]) => problem);
-  }
   const shown = ({ code: { id, file, version }, about }) => ({ id, file, version, ...about });
   return {
     /** For the page: what there is, and what is wrong with the rest. */
-    state: playing => ({ effects: allGood().map(shown), broken: problems(playing) }),
+    state: playing => ({ effects: allGood().map(shown), broken: files.problems(playing) }),
     /** For the catalogue of this process. */
     shows: () => allGood().map(({ code: { id }, effect, about: { titles, stories, flashes } }) => (
       { id, effect, titles, stories, flashes }
@@ -215,8 +130,8 @@ export function openOwnEffects({ store, program, layouts, changed, patience_s, a
     code: id => goodOf(id)?.code,
     /** For the pages: a file of a version, or nothing. */
     text(version, file) {
-      const files = allGood().find(({ code }) => code.version === version)?.code.files;
-      return files && Object.hasOwn(files, file) ? files[file] : undefined;
+      const texts = allGood().find(({ code }) => code.version === version)?.code.files;
+      return texts && Object.hasOwn(texts, file) ? texts[file] : undefined;
     },
     /** A player says that this version made a mistake: { message, file, line }. */
     failed(id, version, problem) {
@@ -233,9 +148,9 @@ export function openOwnEffects({ store, program, layouts, changed, patience_s, a
       drop(code.file);
     },
     /** Another layout is in use: they are tried on that one, too. */
-    again() { watched.again(); },
+    again: watched.again,
     close() {
-      closed = true;
+      isClosed = true;
       watched.close();
     },
   };
