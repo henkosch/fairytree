@@ -7,7 +7,11 @@ import { addTo, rgb, tintTo } from './colour.js';
 import { bulbId, placesOf, wide } from './tree.js';
 
 /** A picture of so many LEDs in one colour, to paint on. */
-export const canvas = (size, colour) => Array.from({ length: size }, () => colour.slice());
+export function canvas(size, [red, green, blue]) {
+  const picture = [];
+  for (let index = 0; index < size; index++) picture.push([red, green, blue]);
+  return picture;
+}
 /** The string that is being drawn, in one colour. */
 export const blank = (settings, colour) => canvas(placesOf(settings).length, colour);
 
