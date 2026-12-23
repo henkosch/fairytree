@@ -31,7 +31,7 @@ function begin(files, options = {}, folder = path.join(ROOT, String(++count))) {
   for (const [name, text] of Object.entries(files)) write(name, text);
   const own = openOwnEffects({
     store: openStore(folder),
-    program: '1',
+    version: '1',
     layouts: () => [layout],
     changed: id => changes.push(id),
     ...options,
@@ -137,7 +137,7 @@ test(
     await a.until('it is there', s => s.effects.length);
     a.own.close();
     a.write('snow.js', 'const x = ;\n');
-    const b = begin({}, { program: '2' }, a.folder);
+    const b = begin({}, { version: '2' }, a.folder);
     assert.deepEqual(b.ids(), ['own-snow']);
     assert.match(Object.values(b.own.code('own-snow').files)[0], /90, 20, 0/);
     await b.until('the complaint', s => s.broken.length);

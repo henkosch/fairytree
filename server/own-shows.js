@@ -7,7 +7,7 @@ import { asShow, openBook } from '../web/shared/book.js';
 import { same } from '../web/shared/settings.js';
 import { log } from '../common/log.js';
 import { clipsOf, dropClip, saveClip } from './clips.js';
-import { openOwnMeasuring } from './flashing.js';
+import { openOwnChecks } from './flashing.js';
 import { openLine } from './line.js';
 import { openOwnEffects } from './own-effects.js';
 
@@ -22,7 +22,7 @@ export function openOwnShows({ store, version, trees, layouts, marks }) {
   const kept = { profiles: store.read('profiles'), recipes: store.read('recipes') };
   const allMarks = () => [...new Set([...marks.values()].flat())];
   const written = openOwnEffects({
-    store, program: version, layouts,
+    store, version, layouts,
     changed(id) {
       tellCatalogue();
       for (const tree of trees()) tree.effectChanged(id);
@@ -31,7 +31,7 @@ export function openOwnShows({ store, version, trees, layouts, marks }) {
   // The book asks the catalogue, so that has to know them first.
   setOwn({ ...kept, effects: written.shows(), marks: allMarks() });
   const book = openBook({ groups: store.read('favourites'), ...kept }, { find, shows, save });
-  const measuring = openOwnMeasuring({ book, flashesAnywhere, isMeasuring });
+  const checks = openOwnChecks({ book, checkEverywhere, isMeasuring });
 
   function tellCatalogue() {
     setOwn({ profiles: book.profiles(), recipes: book.recipes(), effects: written.shows(), marks: allMarks() });
@@ -41,15 +41,15 @@ export function openOwnShows({ store, version, trees, layouts, marks }) {
     tellCatalogue();
     return store.write(what, book[what]());
   }
-  async function measureOnAll(id, params, seconds, rest) {
+  async function checkOnEach(id, params, how) {
     await null;                  // while the trees are being opened: until all are there
-    for (const tree of trees()) if (await tree.flashes(id, params, seconds, rest)) return true;
+    for (const tree of trees()) if (await tree.check(id, params, how)) return true;
     return false;
   }
   const inTurn = openLine();
-  /** Resolves to whether something flashes on any of the trees. */
-  function flashesAnywhere(id, params, seconds, rest, tuning) {
-    return inTurn(id, () => measureOnAll(id, params, seconds, rest), { tuning });
+  /** Resolves to whether an effect flashes on any of the trees, see flashing.js. */
+  function checkEverywhere(id, params, { tuning, ...how }) {
+    return inTurn(id, () => checkOnEach(id, params, how), { tuning });
   }
 
   const clips = () => store.folder('clips');
@@ -64,11 +64,11 @@ export function openOwnShows({ store, version, trees, layouts, marks }) {
 
   return {
     book, written, tellCatalogue,
-    /** Whether a show flashes on any tree, see openOwnMeasuring. */
-    flashes: measuring.flashes,
-    measure: measuring.measure,
-    /** Other trees: whatever was measured is measured again. */
-    forgetMeasured: measuring.forget,
+    /** Whether a show flashes on any tree, see openOwnChecks. */
+    wouldFlash: checks.wouldFlash,
+    checkAll: checks.checkAll,
+    /** The trees are others now: whatever was checked is checked again. */
+    checkAgain: checks.forget,
 
     /** For the state: what there is. `playing` is the effect that plays. */
     state: playing => ({
@@ -107,7 +107,7 @@ export function openOwnShows({ store, version, trees, layouts, marks }) {
           tree.goOnAs(id);
         }
       }
-      measuring.measure();
+      checks.checkAll();
       return id;
     },
     /** The same for a recipe. */
@@ -120,7 +120,7 @@ export function openOwnShows({ store, version, trees, layouts, marks }) {
         const { recipe: shown } = playing?.settings ?? {};
         if (shown && same(shown.layers, layers)) tree.goOnAs(id);
       }
-      measuring.measure();
+      checks.checkAll();
       return id;
     },
     /** Removes a profile, a recipe or a group. False if there is no such thing. */
@@ -135,7 +135,7 @@ export function openOwnShows({ store, version, trees, layouts, marks }) {
     },
     close() {
       written.close();
-      measuring.close();
+      checks.close();
     },
   };
 }

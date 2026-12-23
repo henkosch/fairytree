@@ -8,7 +8,8 @@ import { now } from '../common/clock.js';
 import { hide, log, recentLog } from '../common/log.js';
 import { openShow } from '../server/show.js';
 import { find } from '../web/shared/catalogue.js';
-import { openStore, takeOver } from '../server/store.js';
+import { takeOver } from '../server/former-version.js';
+import { openStore } from '../server/store.js';
 
 const ROOT = fs.mkdtempSync(path.join(os.tmpdir(), 'tree-store-'));
 after(() => fs.rmSync(ROOT, { recursive: true, force: true }));
@@ -114,6 +115,87 @@ test('damaged settings never bring back an older password, or none', () => {
     store.write('settings', {});
     for (const f of [file, file + '.bak']) assert.equal(fs.statSync(f).mode & 0o777, 0o600);
   }
+});
+
+/** A home whose first tree gives a string to the second: before, moved, and the changes that belong together. */
+function moving(folder) {
+  const store = openStore(folder);
+  const second = store.inside('trees/2');
+  const read = () => [store.read('strings'), store.read('layout'), second.read('strings'), second.read('layout')];
+  const layout = strings => ({ strings: Array.from({ length: strings }, (_, i) => ({ points: [[i, 0, 0]] })) });
+  const before = [[{ id: 'a' }, { id: 'b' }], layout(2), [{ id: 'c' }], layout(1)];
+  const moved = [[{ id: 'a' }], layout(1), [{ id: 'c' }, { id: 'b' }], layout(2)];
+  const changes = ([ours, our, theirs, their]) => [
+    store.change('strings', ours),
+    store.change('layout', our),
+    second.change('strings', theirs),
+    second.change('layout', their),
+  ];
+  store.writeAll(changes(before));
+  return { store, second, read, before, moved, move: () => store.writeAll(changes(moved)) };
+}
+const leftovers = folder =>
+  fs.readdirSync(folder, { recursive: true }).filter(name => /\.(next|tmp)$|together/.test(name));
+
+test('files that belong together are written all, or none of them', () => {
+  const folder = fresh();
+  const { read, before, moved, move } = moving(folder);
+  assert.deepEqual([read(), leftovers(folder)], [before, []]);
+  // Nothing can be written over a folder, just as on a full disk.
+  const blocked = ['strings', 'trees/2/layout'].map(name => name + '.json.next');
+  for (const name of [...blocked, 'trees/2/strings.json.bak.tmp', 'together.json.tmp']) {
+    fs.mkdirSync(path.join(folder, name));
+    assert.throws(move, undefined, name);
+    assert.deepEqual(read(), before, name);
+    assert.deepEqual(openStore(folder).inside('trees/2').read('strings'), before[2], 'after a restart, too');
+    fs.rmdirSync(path.join(folder, name));
+    assert.deepEqual(leftovers(folder), [], name);
+  }
+  move();
+  assert.deepEqual([read(), leftovers(folder)], [moved, []]);
+});
+
+test('ended while files that belong together take their places: the next start does the rest', () => {
+  for (const done of [0, 1, 3, 4]) {
+    const folder = fresh();
+    const { before, moved } = moving(folder);
+    const names = ['strings', 'layout', 'trees/2/strings', 'trees/2/layout'].map(name => name + '.json');
+    names.forEach((name, i) => {
+      const file = path.join(folder, name) + (i < done ? '' : '.next');
+      fs.writeFileSync(file, JSON.stringify(moved[i]));
+    });
+    const found = () => {
+      const store = openStore(folder);
+      const second = store.inside('trees/2');
+      return [store.read('strings'), store.read('layout'), second.read('strings'), second.read('layout')];
+    };
+    if (!done) assert.deepEqual(found(), before, 'not decided yet');
+    fs.writeFileSync(path.join(folder, 'together.json'), JSON.stringify(names));
+    assert.deepEqual([found(), leftovers(folder)], [moved, []], `${done} were in place`);
+    assert.deepEqual(found(), moved);
+  }
+});
+
+test('what is written later is not undone by files that still wait for their places', () => {
+  const folder = fresh();
+  const { store, read, moved, move } = moving(folder);
+  const file = path.join(folder, 'strings.json');
+  // Something is where the file should be, so it cannot be replaced now.
+  const { renameSync } = fs;
+  fs.renameSync = (from, to) => {
+    if (to === file) throw Object.assign(new Error('busy'), { code: 'EBUSY' });
+    renameSync(from, to);
+  };
+  try {
+    move();
+    assert.deepEqual(read().slice(1), moved.slice(1));
+    assert.deepEqual(leftovers(folder).sort(), ['strings.json.next', 'together.json']);
+  } finally {
+    fs.renameSync = renameSync;
+  }
+  assert.deepEqual([read(), leftovers(folder)], [moved, []], 'the next one to ask puts it in its place');
+  store.write('strings', []);
+  assert.deepEqual(openStore(folder).read('strings'), []);
 });
 
 test('a forgotten layout stays forgotten', () => {

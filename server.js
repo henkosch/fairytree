@@ -22,7 +22,8 @@ import { onEdit } from './player/effects.js';
 import { openApi } from './server/api.js';
 import { openHome } from './server/home.js';
 import { openRequests } from './server/requests.js';
-import { openStore, takeOver } from './server/store.js';
+import { takeOver } from './server/former-version.js';
+import { openStore } from './server/store.js';
 
 const HERE = import.meta.dirname, WEB = path.join(HERE, 'web');
 /** A long video over a weak Wi-Fi takes its time. */
@@ -41,16 +42,16 @@ const store = openStore(path.resolve(options.data || path.join(HERE, 'data')));
 // Only into the usual folder: a trial with a folder of its own must not find real lights.
 if (!options.data) takeOver(store, HERE);
 // Drivers of the owner's own. The players hear of the folder, too (drivers/index.js).
-const ownDrivers = store.place('drivers');
+const ownDrivers = store.pathOf('drivers');
 if (!process.env.TREE_DRIVERS && fs.existsSync(ownDrivers)) process.env.TREE_DRIVERS = ownDrivers;
 
 goFirst();
 const { version } = JSON.parse(fs.readFileSync(path.join(HERE, 'package.json'), 'utf8'));
-const players = !options['no-players'];
-const home = openHome(store, { version, players });
+const plays = !options['no-players'];
+const home = openHome(store, { version, plays });
 onEdit(() => log('effects reloaded'), log);
 
-const handlerOf = openApi({ home, store, version, players, filmFolder: options.film ? path.join(WEB, 'clips') : null });
+const handlerOf = openApi({ home, store, version, plays, filmFolder: options.film ? path.join(WEB, 'clips') : null });
 const server = http.createServer(openRequests({ store, home, handlerOf, web: WEB }));
 server.requestTimeout = LONGEST_REQUEST_MS;
 server.on('error', e => {
@@ -62,7 +63,7 @@ server.listen(Number(options.port), '0.0.0.0', async () => {
   const mine = Object.values(os.networkInterfaces()).flat().filter(one => one?.family === 'IPv4' && !one.internal);
   const names = ['localhost', ...mine.map(one => one.address)], { port } = server.address();
   log('open', names.map(name => `http://${name}:${port}`).join('  '));
-  if (players) await home.play();
+  if (plays) await home.play();
   else log('pages only, the tree is not played from here');
 });
 

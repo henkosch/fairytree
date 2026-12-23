@@ -201,6 +201,19 @@ test('a string hangs on one tree only, and moves when somebody says so', { timeo
   assert.equal((await get('setup', 1)).strings.length, 2);
   assert.equal((await home.post('setup/blink?tree=2', entry(two))).status, 200, 'the tree it is on lets it blink');
 
+  // On a full disk it stays where it is, with its points: a folder in the way of a file is as good as that.
+  const names = ['strings', 'layout', 'trees/2/strings', 'trees/2/layout'];
+  const untouched = names.map(kept);
+  for (const name of names) {
+    const inTheWay = path.join(DATA, name + '.json.next');
+    fs.mkdirSync(inTheWay);
+    assert.equal((await setUp(2, [entry(three), { ...entry(two), move: true }])).status, 500, name);
+    fs.rmdirSync(inTheWay);
+    assert.deepEqual(names.map(kept), untouched, name);
+    const on = [await get('setup', 1), await get('setup', 2)].map(setup => setup.strings.map(s => s.address));
+    assert.deepEqual(on, [[one.address, two.address], [three.address]], name);
+  }
+
   const moved = await setUp(2, [entry(three), { ...entry(two), move: true }]);
   assert.equal(moved.status, 200);
   assert.equal(moved.strings.length, 2);

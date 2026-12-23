@@ -5,6 +5,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { compare, phonesAround, viewOf } from '../tools/lib/made-up-scan.js';
 import { openScan } from '../server/scan.js';
+import { openJobs } from '../server/scan-jobs.js';
 import { openStore } from '../server/store.js';
 import naturalTree from '../web/trees/natural.js';
 import { DATA, kept, start as startServer, stop } from './help/run-server.js';
@@ -256,7 +257,9 @@ test('a video that stopped halfway goes after a day, also on a full disk', async
   fs.writeFileSync(path.join(scans, id + '.video'), 'half');
   fs.mkdirSync(path.join(scans, 'list.json.tmp')); // nothing can be written over a folder
   t.mock.timers.enable({ apis: ['setInterval', 'Date'], now: Date.now() });
+  const jobs = openJobs();
   const scan = openScan(openStore(folder), {
+    jobs,
     show: { get: () => ({ id: 'candles' }), set() {} },
     find: () => null,
     ledsNow: () => [30],
@@ -270,6 +273,7 @@ test('a video that stopped halfway goes after a day, also on a full disk', async
     await eventually('the video is deleted', () => !fs.existsSync(path.join(scans, id + '.video')));
   } finally {
     scan.close();
+    jobs.close();
   }
 });
 

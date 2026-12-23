@@ -1,5 +1,5 @@
-/* What somebody chooses for several trees at once. They play it in step: the same
- * show with the same start on the clock all processes share. */
+/* What somebody chooses for one tree or for several at once. Several play it in
+ * step: the same show with the same start on the clock all processes share. */
 import { isMeasuring } from '../player/effects.js';
 import { now } from '../common/clock.js';
 import { log } from '../common/log.js';
@@ -13,31 +13,36 @@ function commonStart(trees, id) {
   const ahead = id === null ? undefined : trees.find(tree => tree.shown().id === id);
   return ahead ? ahead.shownSince() : now();
 }
+/** Whether it may be played with these settings. Undefined: newer ones came meanwhile, and they decide. */
+async function mayPlay(home, show, params) {
+  if (home.mayFlash()) return true;
+  try {
+    return !await home.own.wouldFlash(show, params, { tuning: true });
+  } catch (e) {
+    if (e.replaced) return undefined;
+    throw e.problem ? new Refused(400, 'broken settings') : e;
+  }
+}
 
 /** Puts a show on (of the catalogue, null for lights off), with these changes to its settings.
- * When nothing may flash it is measured first; whoever chooses something meanwhile wins. */
-export async function choose(home, trees, show, changes, { goOn }) {
-  const id = show ? show.id : null;
-  const choices = trees.map(tree => ({ tree, isLatest: tree.nextChoice() }));
+ * Whoever chooses something on one of the trees meanwhile wins there. */
+export async function playOn(home, trees, show, changes, { goOn }) {
+  const id = show ? show.id : null, choices = trees.map(tree => ({ tree, choice: tree.chooseShow() }));
   let params = changes;
   if (show && !isMeasuring(id)) {
     params = tidy(changes, show.effect.defaults, { ...show.effect.defaults, ...show.params });
-    try {
-      const mustNot = !home.mayFlash() && await home.own.flashes(show, params, { tuning: true });
-      if (mustNot) throw new Refused(403, 'flashing');
-    } catch (e) {
-      if (e.replaced) return;                    // newer settings came: they decide
-      throw e.problem ? new Refused(400, 'broken settings') : e;
-    }
+    const may = await mayPlay(home, show, params);
+    if (may === undefined) return;
+    if (!may) throw new Refused(403, 'flashing');
   }
-  const left = choices.filter(({ isLatest }) => isLatest()).map(({ tree }) => tree);
-  if (left.some(tree => tree.shown().id !== id)) log(show ? `show ${id}` : 'lights off');
-  const from = commonStart(left, id);
-  for (const tree of left) tree.choose(id, params, { from, goOn });
+  const left = choices.filter(({ choice }) => choice.isLatest()), itsTrees = left.map(({ tree }) => tree);
+  if (itsTrees.some(tree => tree.shown().id !== id)) log(show ? `show ${id}` : 'lights off');
+  const from = commonStart(itsTrees, id);
+  for (const { choice } of left) choice.put(id, params, { from, goOn });
 }
 
 /** Lights on or off. On brings back what was on, on each tree its own. */
-export function switchLights(trees, on) {
+export function switchAll(trees, on) {
   log(on ? 'lights on' : 'lights off');
   const together = trees.length > 1 ? now() : undefined;
   for (const tree of trees) {

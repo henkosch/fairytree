@@ -19,6 +19,21 @@ lights
 - What may hang runs in a process of its own: a player, reading a video (`scan/job.js`).
 - An effect that did not come with the program runs behind a fence: on the server in a process that may do nothing but draw (`player/fence.js`), in the page in a closed box (`web/app/sandbox/`). `player/run.js` is the one place that decides, and nobody else asks where an effect came from.
 
+## From a tap to the lights
+
+Somebody taps a show. What happens until it shines:
+
+1. `web/app/connection.js` sends `POST api/show`. `server/requests.js` checks whether whoever asks may ask, and `server/api.js` whether there is such a show.
+2. `server/in-step.js` (`playOn`): each tree counts the choice (`chooseShow`). If nothing may flash, the show is checked now (`wouldFlash`), which takes a moment. Where somebody chose something else meanwhile, that wins. Several trees get one common start.
+3. `server/choosing.js` (`put`): what a browser is trying on the tree makes way.
+4. `server/program.js` (`pick`): who decides from now on, the timetable, somebody, or a group that takes turns; and how long until the next one.
+5. `server/show.js` (`set`): this is what is on. It is kept, and everybody who has asked for it is told (`onChange`).
+6. `server/tree.js` is one of them: two lines hand the show and the brightness to the supervisor.
+7. `server/keeper.js` (`setShow`) sends it to the player of each string.
+8. `player/player.js` blends into it with `player/mixer.js`, draws 30 pictures a second, and hands them to the driver.
+
+The timetable and a group that takes turns begin at step 4, own effects that have changed at step 6. The answer to the page is the new state, right after step 7.
+
 ## Who may use whom
 
 `tests/architecture.test.js` reads this table and refuses every other import.
@@ -51,15 +66,17 @@ lights
 | where the LEDs are, sample trees | `web/trees/` | [layout.md](contracts/layout.md) |
 | another kind of lights | `drivers/` | [driver.md](contracts/driver.md), guide: [drivers.md](drivers.md) |
 | pace, fades, lights that are gone | `player/player.js`, `player/mixer.js`, `server/keeper.js` | [player.md](contracts/player.md) |
-| the strings of a tree, where their LEDs are, how it looks | `server/setup.js`, `server/strings.js`, `server/places.js`, `server/decoration.js` | [http.md](contracts/http.md), [layout.md](contracts/layout.md) |
-| what somebody chooses, and what comes after it by itself | `server/choosing.js`, `server/program.js`, `server/timetable.js` | [player.md](contracts/player.md) |
+| the strings of a tree, where their LEDs are, how it looks | `server/setup.js`, `server/entries.js`, `server/lights-around.js`, `server/strings.js`, `server/points.js`, `server/decoration.js` | [http.md](contracts/http.md), [layout.md](contracts/layout.md) |
+| what somebody chooses, and what comes after it by itself | `server/choosing.js`, `server/program.js`; its parts: `timetable.js`, `turns.js`, `playable.js`, `night.js`, `trusted-clock.js` | [player.md](contracts/player.md) |
 | several trees, and what they share | `server/home.js`, `server/own-shows.js`, `server/in-step.js`; one tree: `server/tree.js` | [player.md](contracts/player.md#several-trees) |
 | a request, the state | `server/api.js`, `server/http.js`, `web/app/connection.js` | [http.md](contracts/http.md) |
-| who may ask, and what is public without a password | `server/guard.js`, `server/requests.js`, `server/sign-in.js` | [security.md](security.md) |
-| what is kept | `server/store.js` | [data.md](contracts/data.md) |
+| who may ask, and what is public without a password | `server/guard.js`, `server/requests.js`, `server/password.js`, `server/sign-in.js` | [security.md](security.md) |
+| what is kept | `server/store.js`, `server/files.js` | [data.md](contracts/data.md) |
+| effects somebody wrote: noticing, trying, using them | `server/own-effects.js`, `server/own-versions.js`, `player/trial.js` | [effects.md](contracts/effects.md) |
+| whether something flashes | `web/shared/flashing.js`, `server/flashing.js` | [effects.md](contracts/effects.md) |
 | the page, a panel | `web/app/`, `web/app/panels/` | [page.md](contracts/page.md) |
 | the effect editor and its closed box | `web/app/panels/code/`, `web/app/sandbox/` | [code.md](contracts/code.md) |
-| the phone scan | `scan/`, `server/scan.js`, `web/app/panels/scan/` | [scan.md](contracts/scan.md), how it works: [scanning.md](scanning.md) |
+| the phone scan | `scan/`, `server/scan.js` and `server/scan-*.js`, `web/app/panels/scan/` | [scan.md](contracts/scan.md), how it works: [scanning.md](scanning.md) |
 | a text or a language | `web/locales/` | [page.md](contracts/page.md#texts) |
 
 ## Words
@@ -79,4 +96,7 @@ lights
 | run | what makes the pictures of an effect, wherever it came from: "these pictures, from here on, with these settings" (`player/run.js`) |
 | fence | the walls around code nobody has to trust (`player/fence.js`; in the page: the sandbox) |
 | trial | running somebody's own effect before it may go on the tree (`player/trial.js`) |
+| check | finding out whether something flashes, by looking at its pictures (`server/flashing.js`) |
+| measuring pattern | a show for measuring the tree or its LEDs, such as the one that is filmed: nobody chooses it for its looks |
+| sender | the page that sends pictures of an effect somebody is writing (`server/live.js`) |
 | supervisor | the part of the server that starts the players and watches the lights (`server/keeper.js`) |

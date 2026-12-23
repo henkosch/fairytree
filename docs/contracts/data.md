@@ -1,6 +1,6 @@
 # The data folder
 
-`data/`, or wherever `TREE_DATA` points. Only `server/store.js` reads and writes it: whole files, written beside and renamed, with the previous copy kept as `.bak`. A file is made when there is something to keep; without `strings.json` the show plays on simulated strings. A damaged file is kept as `.damaged` and replaced by its `.bak`. The settings are written to their `.bak` first, so that copy is never older than the password; if both are damaged every request is refused, because they may have held one.
+`data/`, or wherever `TREE_DATA` points. Only `server/store.js` reads and writes it: whole files, written beside and renamed, with the previous copy kept as `.bak`. A file is made when there is something to keep; without `strings.json` the show plays on simulated strings. A damaged file is kept as `.damaged` and replaced by its `.bak`. Strings and layouts belong together, also those of two trees when a string moves: such files are all written beside the old ones first (`.next`), then `together.json` lists them and thereby decides, and only then do they take their places (`writeAll`, `server/files.js`). Whatever happens in between, after a restart all of them hold or none. The settings are written to their `.bak` first, so that copy is never older than the password; if both are damaged every request is refused, because they may have held one.
 
 | File | Holds |
 |---|---|

@@ -7,7 +7,7 @@ import { Refused, respond, takesBytes, wholeBody } from '../server/http.js';
 import { find, isMeasuring } from '../web/shared/catalogue.js';
 
 /** A tree that writes down what its parts are asked. */
-function made({ shown = { id: 'disco', params: {} }, flashes = async () => true } = {}) {
+function made({ shown = { id: 'disco', params: {} }, wouldFlash = async () => true } = {}) {
   const asked = [];
   const note =
     name =>
@@ -22,13 +22,13 @@ function made({ shown = { id: 'disco', params: {} }, flashes = async () => true 
   );
   const tree = { shown };
   const live = { end: note('end'), calm: note('calm') };
-  const choosing = openChoosing({ show: { get: () => tree.shown }, program, live, find, isMeasuring, flashes });
+  const choosing = openChoosing({ show: { get: () => tree.shown }, program, live, find, isMeasuring, wouldFlash });
   return Object.assign(tree, { asked, choosing, names: () => asked.map(([name]) => name) });
 }
 
 test('whatever somebody chooses ends an older choice, and what a browser is trying', () => {
   const ways = {
-    choose: tree => tree.choose('sea', {}),
+    'a show': tree => tree.chooseShow().put('sea', {}),
     'lights on': tree => tree.switchLights(true),
     'lights off': tree => tree.switchLights(false),
     turns: tree => tree.rotate(true, 'favourites'),
@@ -37,7 +37,7 @@ test('whatever somebody chooses ends an older choice, and what a browser is tryi
   };
   for (const [name, choose] of Object.entries(ways)) {
     const { choosing, asked } = made();
-    const isLatest = choosing.nextChoice();
+    const { isLatest } = choosing.chooseShow();
     assert.ok(isLatest(), name);
     choose(choosing);
     assert.ok(!isLatest(), name);
@@ -48,7 +48,7 @@ test('whatever somebody chooses ends an older choice, and what a browser is tryi
 
 test('what says nothing about the picture leaves a browser alone', () => {
   const { choosing, names } = made();
-  const isLatest = choosing.nextChoice();
+  const { isLatest } = choosing.chooseShow();
   choosing.setBrightness(50);
   assert.ok(isLatest(), 'the brightness is no choice of a show');
   choosing.rotate(false);
@@ -62,11 +62,11 @@ test('what flashes is taken off when nothing may, unless something else is on by
   await flashing.choosing.calm();
   assert.deepEqual(flashing.names(), ['calm', 'replace']);
 
-  const still = made({ flashes: async () => false });
+  const still = made({ wouldFlash: async () => false });
   await still.choosing.calm();
   assert.deepEqual(still.names(), ['calm']);
 
-  const broken = made({ flashes: () => Promise.reject(new Error('broken')) });
+  const broken = made({ wouldFlash: () => Promise.reject(new Error('broken')) });
   await broken.choosing.calm();
   assert.deepEqual(broken.names(), ['calm', 'replace'], 'what cannot be measured goes, too');
 
