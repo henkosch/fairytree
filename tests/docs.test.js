@@ -7,7 +7,14 @@ import test from 'node:test';
 
 const ROOT = path.join(import.meta.dirname, '..');
 /** For those who write code; English is enough. */
-const FOR_PROGRAMMERS = ['CHANGELOG.md', 'AGENTS.md', 'CLAUDE.md', 'docs/architecture.md', 'docs/drivers.md'];
+const FOR_PROGRAMMERS = [
+  'CHANGELOG.md',
+  'AGENTS.md',
+  'CLAUDE.md',
+  'docs/architecture.md',
+  'docs/drivers.md',
+  'tools/README.md',
+];
 const CONTRACTS = 'docs/contracts';
 
 const documentsIn = folder =>
@@ -15,7 +22,7 @@ const documentsIn = folder =>
     .readdirSync(path.join(ROOT, folder))
     .filter(name => name.endsWith('.md'))
     .map(name => path.posix.join(folder, name));
-const documents = ['', 'docs', CONTRACTS].flatMap(documentsIn);
+const documents = ['', 'docs', CONTRACTS, 'tools'].flatMap(documentsIn);
 const needsTwin = file => !FOR_PROGRAMMERS.includes(file) && !file.startsWith(CONTRACTS);
 const read = file =>
   fs
@@ -79,4 +86,15 @@ test('the changelog begins with the version the program says it has, after what 
     headings('CHANGELOG.md').find(h => h.level === 2 && h.text !== 'Unreleased').text,
     new RegExp(`^${version.replaceAll('.', '\\.')} `),
   );
+});
+
+test('the table of the tools has every one of them, and no other', () => {
+  const { scripts } = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
+  const text = fs.readFileSync(path.join(ROOT, 'tools/README.md'), 'utf8');
+  const named = [...text.matchAll(/^\| `([^`]+)`/gm)].map(([, call]) => {
+    const [, script] = /^npm run (\w+)/.exec(call) ?? [];
+    return path.basename((script ? scripts[script] : call).split(' ').at(-1));
+  });
+  const there = fs.readdirSync(path.join(ROOT, 'tools')).filter(name => /\.(?:js|wsf)$/.test(name));
+  assert.deepEqual(named.sort(), there.sort());
 });

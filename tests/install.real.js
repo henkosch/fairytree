@@ -6,7 +6,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { planFor, whyNot } from '../tools/install.js';
+import { whyNot } from '../tools/install.js';
+import { planFor } from '../tools/lib/services.js';
 import { eventually } from './help/wait.js';
 
 const posix = {

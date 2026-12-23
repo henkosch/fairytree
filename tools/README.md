@@ -1,0 +1,31 @@
+# Tools
+
+Programs that nobody needs for watching lights on a tree, but some at home and all who develop. Each says at its beginning how it is called.
+
+## For the owner of a tree
+
+| Tool | What for |
+|---|---|
+| `install.js` | makes the tree start with the computer; also `status` and `remove`. [install.md](../docs/install.md) |
+| `password.js` | sets the password of the page, or takes it away. [security.md](../docs/security.md) |
+| `show.js` | changes the tree from the command line, through the running server |
+| `windows-start.wsf` | what the scheduled task of `install.js` starts on Windows; not to be called by hand |
+
+## For whoever makes an effect
+
+| Tool | What for, and when |
+|---|---|
+| `npm run check -- NAME` | says in numbers whether it flickers, moves and is fast enough, on any tree. While you work on it |
+| `npm run sheet -- NAME` | draws it into a PNG file, to look at without a page or a tree. While you work on it |
+| `npm run record -- NAME` | records what it draws and whether it flashes, for the tests. When an effect of ours is new, or was changed on purpose |
+| `npm run clips -- NAME` | films the video of its card. When it looks different |
+
+## For whoever changes the program
+
+| Tool | What for, and when |
+|---|---|
+| `npm run pictures` | takes the pictures of the README and the user guide again. When the page looks different |
+| `npm run privacy` | looks for home addresses and device ids in all files and commits. Before you push |
+| `node tools/check-scan.js` | runs the whole phone scan on made-up trees and says how close it came. When something in `scan/` changed |
+
+`lib/` holds what they share. The tests use some of it, too.

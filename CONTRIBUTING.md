@@ -76,7 +76,7 @@ The documents stay in English and Hungarian for now.
 
 ## Pictures and videos
 
-If the page looks different afterwards, `npm run pictures` takes the pictures of the README and the user guide again, and `npm run clips` the videos on the cards. What every tool does is in [tools/README.md](tools/README.md).
+If the page looks different afterwards, `npm run pictures` takes the pictures of the README and the user guide again, and `npm run clips` the videos on the cards. What each tool is for is in [tools/README.md](tools/README.md).
 
 ## Be kind
 
