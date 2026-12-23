@@ -22,7 +22,7 @@ export default {
   'Its trail: dust that stays where the star has been.': 'A nyoma: por, amely ott marad, ahol a csillag járt.',
   'Home again, its light runs down the whole tree and sinks back.': 'Amikor visszaér, a fénye végigfut a fán, aztán elhalványul.',
   'A bell rings in the treetop, at moments nobody can foretell. Each stroke is a ring of gold that runs down the tree; the windows it passes light up, glow for a while and go dark again. Between the strokes the snow glimmers blue.': 'A fa csúcsán kiszámíthatatlan időközökben megkondul egy harang. Minden kondulás egy arany gyűrű, amely lefut a fán. Az ablakok, amelyeket elér, kivilágosodnak, égnek egy ideig, aztán kialszanak. Két kondulás között a hó kéken dereng.',
-  'LED spacings a second': 'fénynyi távolság másodpercenként',
+  'LED spacings a second': 'ennyit halad egy másodperc alatt; az egység két szomszédos fény távolsága',
   'a stroke is forgotten after that': 'ennyi idő után egy kondulásnak vége',
   'the faster, the softer: then nothing flickers': 'minél gyorsabb, annál lágyabb: így semmi sem remeg',
   'gone before it is forgotten': 'mire vége, már nem látszik',

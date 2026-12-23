@@ -128,6 +128,12 @@ export const WAYS = {
   8: {
     right: instead('onSurface(1, 5)', 'onSurface(4, 26)'),
     to_the_top: instead('onSurface(1, 5)', 'onSurface(1, 14)'),
-    nothing: instead('onSurface(1, 5)', 'onSurface(3, 5)'),
+    nothing: [
+      ...instead('onSurface(1, 5)', 'onSurface(3, 5)'),
+      // Another wave, but it begins where it did.
+      ...instead('speed_leds: 6', 'speed_leds: 12'),
+      ...instead('every_s: 5', 'every_s: 2'),
+      ...instead('1.5)', '4)'),
+    ],
   },
 };

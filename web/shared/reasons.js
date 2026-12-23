@@ -4,5 +4,8 @@
 import REASONS from '../locales/en/own.js';
 
 export const why = (reason, values = {}) => ({ reason, values, message: REASONS[reason].replace(/\{(\w+)\}/g, (all, name) => values[name] ?? all) });
+/** What `known` of an error says, with its sentence in English. The helpers of the effects (web/effects/lib) give
+ * only the reason and its values. Null for one we do not know. */
+export const knownReason = known => (Object.hasOwn(REASONS, Object(known).reason) ? why(known.reason, Object(known.values)) : null);
 /** The same as an error to throw; `known` is what why() says. */
 export const refusal = (reason, values) => { const known = why(reason, values); return Object.assign(new Error(known.message), { known }); };

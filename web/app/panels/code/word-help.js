@@ -21,9 +21,10 @@ export function openWordHelp({ line, modules, isLesson }) {
     return { t, has, inLesson: isLesson(), written: found && text.slice(found.from, found.to), value };
   }
   const nothing = () => line.replaceChildren(el('span', {}, t('code.help_here')));
-  /** Where one is in the arguments of a function, and what the word there means. */
-  function argumentAt(call, word, next) {
-    const name = ALL[call.name].args[call.k];
+  /** Where one is in the arguments of a function, and what the word there means. `field` is a name in the object
+   * that some of them take. */
+  function argumentAt(call, word, next, field) {
+    const name = field ?? ALL[call.name].args[call.k];
     const self = word
       ? [word.head, ' – ', word.text]
       : [el('code', {}, name === 'colourOf' ? '=>' : name), ' – ', argumentText(call.name, name, t, has)];
@@ -56,6 +57,17 @@ export function openWordHelp({ line, modules, isLesson }) {
     return [...helpers, ...own.map(name => ({ label: name, type: 'variable', boost: WRITTEN }))];
   }
 
+  /** The names an object can hold that do not stand there yet. */
+  const fieldsLeft = ({ helper, given }) =>
+    ALL[helper].fields
+      .filter(name => !given.includes(name))
+      .map(name => ({
+        label: name,
+        type: 'property',
+        apply: `${name}: `,
+        ...explained(() => el('div', { className: 'card-help' }, el('p', {}, argumentText(helper, name, t, has)))),
+      }));
+
   return {
     nothing,
     /** The cursor is somewhere else; this and the next two are for editor.js. */
@@ -63,9 +75,11 @@ export function openWordHelp({ line, modules, isLesson }) {
       const found = meaning.meaningAt(text, top, pos);
       const call = meaning.callAt(text, top, pos);
       const word = lineFor(found, describe(found, text, top));
+      const field = meaning.fieldAt(text, top, pos);
+      const known = field && ALL[field.helper].fields.includes(field.name) ? field.name : undefined;
       const next = saysNext && call ? [el('b', {}, t('code.tab_next'))] : [];
       if (!next.length) saysNext = false;
-      if (call && found?.name !== call.name) return argumentAt(call, word, next);
+      if (call && found?.name !== call.name) return argumentAt(call, word, next, known);
       if (word) line.replaceChildren(word.head, el('span', {}, word.text));
       else nothing();
     },
@@ -74,9 +88,11 @@ export function openWordHelp({ line, modules, isLesson }) {
       const dom = found && cardFor(found, describe(found, text, top));
       return dom && { from: found.from, to: found.to, dom };
     },
-    /** After `settings.` the settings, after `Math.` and `place.` what they have, else our functions and the names
+    /** In the braces of `recent` the names it knows, after `settings.` the settings, after `Math.` and `place.` what they have, else our functions and the names
      * in the text. `object` is what stands before the dot, or null. */
-    complete({ text, top, object }) {
+    complete({ text, top, pos, object }) {
+      const field = meaning.fieldAt(text, top, pos);
+      if (field?.isName) return fieldsLeft(field);
       if (object === null) return namesIn(text, top);
       if (object === 'Math') return members(MATH, 'function', name => `helpers.math.${name}`);
       if (object === 'place') return members(LED, 'property', name => `helpers.words.${name}`);

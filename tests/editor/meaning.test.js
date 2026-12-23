@@ -8,6 +8,7 @@ import {
   callAt,
   coloursIn,
   defaultsIn,
+  fieldAt,
   meaningAt,
   misfits,
   newLines,
@@ -142,4 +143,21 @@ test('it is told in the words of the list, with the names of the code', () => {
     said: 'glow, argument 2: this has to be the list of the lights: placesOf(p).',
   });
   assert.equal(misfit([], {}, englishText), null);
+});
+
+test('in the braces of recent and happenings the editor knows which name is meant', () => {
+  const at = marked => {
+    const position = marked.indexOf('|');
+    const text = marked.replace('|', '');
+    const { helper, name, isName, given } = fieldAt(text, parse(text), position) ?? {};
+    return helper ? [helper, name, isName, given.join()] : null;
+  };
+  assert.deepEqual(at('recent(time, { every: 5, la| });'), ['recent', 'la', true, 'every,la']);
+  assert.deepEqual(at('recent(time, { every: 5, |});'), ['recent', null, true, 'every']);
+  assert.deepEqual(at('recent(time, { ev|ery: 5 });'), ['recent', 'every', true, 'every']);
+  const inAValue = at('happenings(time, { every: settings.ev|, seed: 3 });');
+  assert.deepEqual(inAValue.slice(0, 3), ['happenings', 'every', false]);
+  assert.deepEqual(at('happenings(time, {\n  every: 5,\n  |'), ['happenings', null, true, 'every']);
+  for (const other of ['recent(ti|me, { every: 5 });', 'glow(a, { x|: 1 });', 'const a = { la| };'])
+    assert.equal(at(other), null, other);
 });

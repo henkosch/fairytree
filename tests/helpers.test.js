@@ -31,6 +31,7 @@ import {
   trail,
   turned,
 } from '../web/effects/helpers.js';
+import { knownReason } from '../web/shared/reasons.js';
 
 const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} is not ${b}`);
 
@@ -155,4 +156,40 @@ test('colours and places', () => {
   }
   near(distance(turned(onSurface(1, 10), 0.5), onSurface(1.5, 10)), 0);
   near(Math.hypot(point.x, point.y), radiusAt(z));
+});
+
+test('a misspelt name or a time that makes no sense is an error in our words', () => {
+  const known = action => {
+    try {
+      action();
+      return null;
+    } catch (e) {
+      const { reason, message } = knownReason(e.known);
+      return `${reason}: ${message}`;
+    }
+  };
+  assert.equal(
+    known(() => recent(1, { evry: 3 })),
+    'unknown_name: recent does not know this: evry. It takes { every, lasts, seed, late }',
+  );
+  assert.match(
+    known(() => happenings(1, { late: 1 })),
+    /happenings does not know this: late/,
+  );
+  assert.match(
+    known(() => recent(1, 5, 3)),
+    /recent does not know this: 5/,
+  );
+  for (const no of [-1, NaN, undefined, Infinity])
+    for (const wrong of [() => recent(1, { every: no }), () => happenings(1, { lasts: no }), () => trail(1, no, 2)])
+      assert.match(known(wrong), new RegExp(`is a time, so it cannot be ${no}`));
+  assert.match(
+    known(() => trail(1, 0, 2)),
+    /every in trail is a time, so it cannot be 0/,
+  );
+  assert.deepEqual([trail(9, 1, 0), recent(9, { lasts: 0 })], [[], []], 'nothing to see is no mistake');
+  assert.equal(recent(9, { seed: undefined }).length, recent(9, { every: 5, lasts: 5 }).length);
+  assert.ok(recent(50, { every: 1e-9, lasts: 5 }).length <= 2001, 'more than that would only take all the memory');
+  assert.ok(trail(50, 1e-9, 5).length <= 2001);
+  assert.deepEqual([knownReason(undefined), knownReason({ reason: 'constructor' })], [null, null]);
 });

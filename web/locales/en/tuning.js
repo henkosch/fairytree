@@ -22,11 +22,11 @@ export default {
   reset: 'Reset',
   nothing: 'There is nothing to tune on this one.',
   numbered: '{Name} {n}',
-  unit: { none: '{n}', s: '{n} s', leds: '{n} lights', deg: '{n}°', per_s: '{n} a second' },
+  unit: { none: '{n}', s: '{n} s', leds: '{n} lights', deg: '{n}°', per_s: '{n} a second', leds_per_s: '{n} lights a second' },
   colours: {
     rays: 'Rays', flash: 'Flash', dark: 'Shadows', fanned: 'Fanned by the air', ring: 'Ring',
-    amber: 'Amber', first: 'First light', second: 'Second light', snow: 'Snow', window: 'Lit window', rails: 'Track', windows: 'Windows', smoke: 'Smoke', after: 'Afterglow', arm: 'Arms', background: 'Background', ball: 'Ball', bark: 'Bark', base: 'Base glow', bass: 'Low notes', beam: 'Beam',
-    belly: 'Belly', berry: 'Berries', blush: 'Blush', bolt: 'Lightning', bright: 'Brightest flame', build: 'Build-up', bulb: 'Bulbs',
+    amber: 'Amber', first: 'First light', second: 'Second light', snow: 'Snow', window: 'Lit window', rails: 'Track', windows: 'Windows', smoke: 'Smoke', after: 'Afterglow', arm: 'Arms', arm_one: 'Arm', background: 'Background', ball: 'Ball', bark: 'Bark', base: 'Base glow', bass: 'Low notes', beam: 'Beam',
+    belly: 'Belly', berry: 'Berries', blush: 'Blush', bolt: 'Lightning', bright: 'Brightest flame', build: 'Build-up', bulb: 'Bulb',
     burst: 'Burst', candle: 'Candlelight', cap: 'Peaks', cinnamon: 'Cinnamon', clouds: 'Clouds', cold: 'Cold',
     colour: 'Colour', cool: 'Cooling', core: 'Centre', cream: 'Cream', cross: 'Upright blade', deep: 'Deepest flame', dust: 'Dust',
     ember: 'Embers', fir: 'Fir green', flake: 'Snowflakes', fly: 'Fireflies', foam: 'Foam', front: 'Frost edge', glint: 'Glints', gold: 'Gold',
@@ -37,7 +37,7 @@ export default {
     under: 'Underside of the leaves', violet: 'Violet', warm: 'Warm', water: 'Water', wax: 'Wax',
   },
   settings: {
-    afterglow: 'Afterglow', trail: 'Trail', low: 'Sway of the lower light', high: 'Sway of the upper light', rays: 'Sway of the rays',
+    apart: 'Between the rings', afterglow: 'Afterglow', trail: 'Trail', low: 'Sway of the lower light', high: 'Sway of the upper light', rays: 'Sway of the rays',
     pace: 'Time for a round', tail: 'Length of the tail', wagon_count: 'Wagons', ambient: 'Glow at rest', arms: 'Arms', beat: 'Beat', bend: 'Bending', berries: 'Number of berries', berry: 'Berry glow', blanket: 'Snow blanket',
     blobs: 'Number of blobs', bob: 'Bobbing', breath: 'One breath', bubbles: 'Bubbles', burn_max: 'Longest burning', burn_min: 'Shortest burning',
     burst: 'Size of a burst', climb: 'Climb', columns: 'Columns', core: 'Size of a light', count: 'How many', cross: 'Crossing', curl: 'Curl', cycle: 'One round',

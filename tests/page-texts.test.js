@@ -69,6 +69,7 @@ test('every reason why a file of data/effects is not used has its text', async (
       'web/shared/own-effects.js',
       'web/shared/frame-check.js',
       'web/shared/answers.js',
+      'web/effects/lib/time.js',
       'player/fence.js',
       'player/questions.js',
       'player/fenced/world.js',
@@ -184,6 +185,7 @@ test('every setting of every effect has a name, and no name is left over', async
     const unit = kind === 'settings' ? /_(per_s|s|leds|deg)$/ : /$^/;
     const base = key.replace(unit, '').replace(/_\d+$/, '');
     named_[kind].add(base);
+    if (/_\d+$/.test(key) && has(`tuning.${kind}.${base}_one`)) named_[kind].add(`${base}_one`);
     assert.ok(has(`tuning.${kind}.${base}`), `locales/en/tuning.js, ${kind}: ${base}`);
     assert.ok(has(`tuning.unit.${named(key, kind).unit}`));
   };
@@ -212,5 +214,7 @@ test('a setting is called by its name and unit, and an unknown one by its own', 
   await i18n.need('tuning');
   assert.deepEqual(named('burn_min_s', 'settings'), { name: 'Shortest burning', unit: 's' });
   assert.deepEqual(named('stripe_3', 'colours'), { name: 'Stripe 3', unit: 'none' });
+  assert.deepEqual([named('arm', 'colours').name, named('arm_1', 'colours').name], ['Arms', 'Arm 1']);
+  assert.deepEqual(named('speed_leds', 'settings'), { name: 'Speed', unit: 'leds_per_s' });
   assert.deepEqual(named('odd_thing_leds', 'settings'), { name: 'Odd thing', unit: 'leds' });
 });
