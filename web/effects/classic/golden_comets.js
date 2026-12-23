@@ -1,41 +1,52 @@
-import { TAU, ZTOP, blank, clamp, glow, mod, onSurface, placesOf, rgb, settle, smooth, wire } from '../helpers.js';
+/* Golden comets climb the tree one after the other. */
+import {
+  TAU, ZTOP, addTo, bell, blank, glow, mix, mod, onSurface, placesOf, rgb, rise, settle, wire,
+} from '../helpers.js';
 
-const COMETS = { background: [0, 0, 34], tail: [255, 110, 0], core: [0, 53, 32], lap_s: 10 };
-function comets(t, p) {
-  // One comet for every 40 steps of wire.
-  const phase = mod(4 + (200 / p.lap_s) * t, 40), { step } = wire(p);
-  return placesOf(p).map((_, i) => {
-    const d = mod(phase - mod(i * step, 40) + 10, 40) - 10;
-    const glow = Math.exp(-0.5 * (d / 1.35) ** 2);
-    const u = clamp(d / 16, 0, 1);
-    const tail = d >= 0 ? (1 - smooth(u)) ** 1.6 : glow;
-    const light = 0.55 * tail + 0.45 * glow;
-    return rgb(...[0, 1, 2].map(j => p.background[j] * (1 - light) + p.tail[j] * light + p.core[j] * glow));
+const defaults = {
+  background: [0, 0, 34],
+  tail: [255, 110, 0],
+  core: [0, 53, 32],                  // on top of the gold, in the middle of the head
+  lap_s: 10,                          // the way from the foot to the tip
+};
+export default [
+  { id: 'golden_comets', mood: 'party', defaults, colors: alongTheWire },
+  { id: 'golden_comets_3d', mood: 'calm', defaults, colors: roundTheTree },
+];
+
+// ------------------------------------------------------------------------- round the tree
+const COMETS = 5;                     // evenly spread over the way
+function roundTheTree(time, settings) {
+  const places = placesOf(settings), picture = blank(settings, settings.background);
+  for (let number = 0; number < COMETS; number++) {
+    paintComet(picture, places, mod(time / settings.lap_s + number / COMETS, 1), settings);
+  }
+  return settle(picture);
+}
+/** Its way round the tree, four times: where it is after a share of it. */
+const path = share => onSurface(TAU * 4 * share, ZTOP * share, 0.2);
+const GRAINS = 13, GRAIN = 1.2 / 110;                        // the tail, and from one grain of it to the next
+function paintComet(picture, places, share, { tail, core }) {
+  for (let grain = GRAINS; grain >= 1; grain--) {
+    const at = share - grain * GRAIN;
+    // The tail grows out of the foot. Its grains fade in there, or they would show one by one.
+    const strength = (1 - grain / (GRAINS + 1)) ** 1.6 * rise(at / GRAIN, 0, 3);
+    glow(picture, places, path(at), 0.9, tail, 0.55 * strength);
+  }
+  glow(picture, places, path(share), 1, tail, 0.9);
+  glow(picture, places, path(share), 0.7, core, 1);
+}
+
+// ------------------------------------------- the first version: the same along the wire
+const APART = 40;                     // steps of wire from one comet to the next
+const TAIL = 16;
+function alongTheWire(time, settings) {
+  const { step } = wire(settings), travelled = 4 + 200 / settings.lap_s * time;
+  return placesOf(settings).map((_, index) => {
+    const behind = mod(travelled - index * step + 10, APART) - 10;         // below 0: the comet is still to come
+    const head = bell(behind, 1.35), tail = behind < 0 ? head : (1 - rise(behind, 0, TAIL)) ** 1.6;
+    const colour = mix(settings.background, settings.tail, 0.55 * tail + 0.45 * head);
+    addTo(colour, settings.core, head);
+    return rgb(...colour);
   });
 }
-
-// Golden comets climbing the tree on a helix of their own.
-function comets3d(t, p) {
-  const G = placesOf(p), out = blank(p, p.background), turns = 4, du = 1.2 / 110;
-  const path = u => onSurface(TAU * turns * u, ZTOP * u, 0.2);
-  for (let c = 0; c < 5; c++) {
-    const u = mod(t / p.lap_s + c / 5, 1);
-    // The tail grows out of the foot; its pieces fade in there, or they would show one by one.
-    for (let j = 13; j >= 1; j--) if (u - j * du > 0) glow(out, G, path(u - j * du), 0.9, p.tail, 0.55 * (1 - j / 14) ** 1.6 * smooth(Math.min(1, (u / du - j) / 3)));
-    glow(out, G, path(u), 1.0, p.tail, 0.9);
-    glow(out, G, path(u), 0.7, p.core, 1);
-  }
-  return settle(out);
-}
-
-export default [{
-  id: 'golden_comets',
-  mood: 'party',
-  defaults: COMETS,
-  colors: comets,
-}, {
-  id: 'golden_comets_3d',
-  mood: 'calm',
-  defaults: COMETS,
-  colors: comets3d,
-}];
