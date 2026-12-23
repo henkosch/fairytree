@@ -24,35 +24,69 @@
  *   A Raspberry Pi 4 needs about six times as long, and has 33 ms.
  */
 import { parseArgs } from 'node:util';
-import { drawing, flashes, strings } from '../player/effects.js';
-import { contrast, flips, light, movement, proper, treeOf } from './measure.js';
-import { label, putUp } from './shows.js';
+import { strings } from '../player/effects.js';
+import { contrast, flips, light, movement, treeOf } from './measure.js';
+import { drawingOf, inWords, label, putUp } from './shows.js';
 
-const { values, positionals: asked } = parseArgs({ allowPositionals: true, options: { tree: { type: 'string', default: 'living' }, seconds: { type: 'string', default: '60' }, data: { type: 'string' } } });
-const FPS = 30, seconds = Number(values.seconds);
-if (!(seconds >= 2)) { console.error('at least 2 seconds'); process.exit(2); }
+const FPS = 30;
+const FROM_S = 5;                        // what an effect does at its very beginning says little
+const { values, positionals: asked } = parseArgs({ allowPositionals: true, options: {
+  tree: { type: 'string', default: 'living' }, seconds: { type: 'string', default: '60' }, data: { type: 'string' },
+} });
+function stop(why) {
+  console.error(why);
+  process.exit(2);
+}
+const seconds = Number(values.seconds);
+if (!(seconds >= 2)) stop('at least 2 seconds');
+
 const percent = v => `${Math.round(100 * v)}%`.padStart(4);
-process.on('uncaughtException', e => { const [, file, line] = /([\w-]+\.js)\?own=[\w.]+:(\d+)/.exec(e.stack) || []; console.error(file ? `${file}, line ${line}: ${e.message}` : e.stack); process.exit(1); });
-let bad = 0, trees;
-try { trees = values.tree.split(',').map(name => [name, treeOf(name)]); } catch (e) { console.error(e.message); process.exit(2); }
-for (const [name, layout] of trees) {
+
+/** Draws one string and says in a line how it looks. */
+async function check(drawing, string, leds) {
+  const frames = [];
+  let slowest = 0;
+  let total = 0;
+  await drawing.frames(0, 1, { string });         // what is worked out once does not count
+  for (let number = FROM_S * FPS; frames.length < seconds * FPS; number++) {
+    const { frames: bytes, ms } = await drawing.frames(number, 1, { string });
+    frames.push([...bytes]);
+    slowest = Math.max(slowest, ms);
+    total += ms;
+  }
+  return [
+    `flicker ${(flips(frames) / seconds * 200 / leds).toFixed(1).padStart(6)}`,
+    `moves ${percent(movement(frames, FPS, FPS / 2))}`,
+    `contrast ${percent(contrast(frames))}`,
+    `light ${light(frames).toFixed(0).padStart(3)}`,
+    `frame ${(total / frames.length).toFixed(2)} ms, longest ${slowest.toFixed(1)} ms`,
+  ].join('  ');
+}
+
+function treesNamed(names) {
+  try {
+    return names.map(name => [name, treeOf(name)]);
+  } catch (e) { return stop(e.message); }
+}
+let bad = false;
+for (const [name, layout] of treesNamed(values.tree.split(','))) {
   const chosen = await putUp(layout, asked, values.data);
   console.log(`tree ${name}`);
-  for (const id of chosen) for (const [k, leds] of strings().entries()) {
-    const draw = drawing(id, {}, k + 1), frames = [];
-    let slowest = 0, total = 0, wrong = 0;
-    draw(0);                                  // what is worked out once does not count
-    for (let f = 0; f < seconds * FPS; f++) {
-      const from = performance.now(), px = draw(5 + f / FPS), took = performance.now() - from;
-      slowest = Math.max(slowest, took); total += took;
-      const frame = px.flat();
-      if (!proper(frame, leds.length)) wrong++;
-      frames.push(frame);
-    }
-    if (wrong) bad++;
-    console.log(label(id).padEnd(20), 'string', k + 1, ' flicker', (flips(frames) / seconds * 200 / leds.length).toFixed(1).padStart(6), ' moves', percent(movement(frames, FPS, FPS / 2)),
-      ' contrast', percent(contrast(frames)), ' light', light(frames).toFixed(0).padStart(3),
-      asked.length && k === 0 && await flashes(id, {}, 30) ? ' FLASHES' : '', ` frame ${(total / frames.length).toFixed(2)} ms, longest ${slowest.toFixed(1)} ms`, wrong ? ` ${wrong} BAD FRAMES` : '');
+  for (const id of chosen) {
+    const drawing = await drawingOf(id);
+    try {
+      for (const [k, string] of strings().entries()) {
+        const looks = await check(drawing, k + 1, string.length);
+        const flashes = asked.length && k === 0 && await drawing.flashes();
+        console.log(label(id).padEnd(20), 'string', k + 1, looks, flashes ? ' FLASHES' : '');
+      }
+    } catch (e) {
+      bad = true;
+      console.log(label(id).padEnd(20), 'BAD FRAMES:', inWords(e));
+    } finally { drawing.close(); }
   }
 }
-if (bad) { console.error('some effects drew bad frames'); process.exitCode = 1; }
+if (bad) {
+  console.error('some effects drew bad frames');
+  process.exitCode = 1;
+}

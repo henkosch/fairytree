@@ -1,7 +1,5 @@
-/* Effects somebody wrote as a program: files in data/effects/ on the server.
- * They run in the players and in this browser, so everything about a file that
- * both have to agree on is here.
- */
+/* What an effect that somebody wrote as a program has to be: a file in
+ * data/effects/ on the server, or a text in the effect editor. */
 import { cleanName } from '../effects/lib/recipe.js';
 import { refusal } from './reasons.js';
 
@@ -28,22 +26,4 @@ export function ownEffect(id, module) {
   if (!Object.keys(titles).length) titles.en = id.slice(4).replace(/[_-]+/g, ' ');
   // The file may say what it likes about its id: its name decides.
   return { effect: { id, mood, defaults, colors, ...(forString && { forString }) }, titles, stories };
-}
-
-const known = new Map();       // id -> { version, effect }: the newest that this page has, and which one it asked for
-/** The shows of a list from the server, as far as this page has loaded them.
- * `then()` is called when another one is there. */
-export function ownShows(list = [], then) {
-  for (const { id, version, file } of list) {
-    const have = known.get(id) ?? {};
-    if (have.version === version) continue;
-    known.set(id, { ...have, version });
-    // Until the new one is there the one before goes on.
-    import(`../own-effects/${version}/${file}`).then(module => {
-      if (known.get(id).version !== version) return;
-      known.set(id, { version, effect: ownEffect(id, module).effect });
-      then();
-    }).catch(e => console.error(`${file} does not run in this browser:`, e));
-  }
-  return list.map(one => ({ ...one, effect: known.get(one.id).effect })).filter(one => one.effect);
 }

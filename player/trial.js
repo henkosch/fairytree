@@ -1,60 +1,66 @@
-/* Tries an effect somebody wrote before it may go anywhere near the tree. It is
- * a process of its own: whatever the effect does (an error, no end, too slow),
- * nothing else notices. The server starts it (server/own-effects.js), sends
- *   { code, layouts }           is it any good?
- *   { code, layouts, params, seconds }   does it flash with these settings?
- * on each of these layouts, one for each tree of the home,
- * and says { alive: true } every second as long as it is getting on. It answers
- * { good: { mood, defaults, titles, stories, flashes } }, { flashes } or { problem: { message, file, line } }.
+/* Tries an effect somebody wrote before it may go on the tree: does it work, is
+ * it fast enough, can one see it, and does it flash? It runs behind the fence
+ * like everywhere else (run.js), so nothing it does harms whoever tries it.
  */
-import { drawing, find, flashes, load, loadOwn, placeOf, pointsOf } from './effects.js';
-import { checkFrame } from '../web/shared/frame-check.js';
+import { placesOf } from '../web/effects/draw.js';
+import { runFlashes } from '../web/shared/flashing.js';
 import { refusal } from '../web/shared/reasons.js';
+import livingRoom from '../web/trees/living_room.js';
+import { openFence } from './fence.js';
 
-const FPS = 30, SLOWEST_MS = 25;             // of the 33 ms a frame has. In time of the processor: a busy computer is not the effect's fault
-const SECONDS = 30;
+const FPS = 30;
+/** Of the 33 ms a frame has. In time of the processor: a busy computer is not the effect's fault. */
+const SLOWEST_MS = 25;
+/** Colours above this can be seen. */
+const VISIBLE = 20;
+/** Two seconds of every frame, then a quarter of an hour in steps. The steps are uneven, so that they never
+ * fall in with a beat. */
+const PARTS = [{ from: 0, count: 2 * FPS, fps: FPS }, { from: 1, count: 116, fps: 1 / 7.7 }];
+const TOGETHER = 4;
+const FLASHING_S = 30;
+/** Enough for the slowest computer. */
+const LONGEST_MS = 10 * 60000;
+/** These may come from a busy computer: another time it may be good. */
+const PASSING = ['slow', 'endless', 'long', 'memory', 'ended', 'untried'];
 
-async function check(code, layout) {
-  await load(layout);
-  const { effect, titles, stories } = await loadOwn(code);
-  let lit = false, frames = 0, rested = performance.now();
-  const began = process.cpuUsage();
-  for (let n = 1; pointsOf(n); n++) {
-    const draw = drawing(code.id, {}, n);
-    // Two seconds of every frame, then a quarter of an hour in steps.
-    for (let t = 0; t < 900; t += t < 2 ? 1 / FPS : 7.7) {
-      const frame = draw(t);
-      frames++;
-      checkFrame(frame, pointsOf(n), t);
-      lit ||= frame.some(px => Math.max(...px) > 20);
-      if (performance.now() - rested > 200) { await new Promise(r => setImmediate(r)); rested = performance.now(); }      // so it can say that it is alive
+/** Resolves to what the page is told of it, on the tree of this layout. */
+async function tryOn(code, layout, patience_s) {
+  const run = openFence(code, layout, { background: true, patience_s });
+  const longest = setTimeout(run.close, LONGEST_MS, 'long');
+  try {
+    const { mood, defaults, titles, stories } = await run.ready;
+    let brightest = 0;
+    let spent_ms = 0;
+    let made = 0;
+    for (const { from, count, fps } of PARTS) {
+      for (let k = 0; k < count; k += TOGETHER) {
+        const { frames, ms } = await run.frames(from + k, TOGETHER, {}, { fps });
+        for (const value of frames) brightest = Math.max(brightest, value);
+        spent_ms += ms * TOGETHER;
+        made += TOGETHER;
+      }
     }
+    if (brightest <= VISIBLE) throw refusal('dark');
+    // For one string, as every player draws only its own.
+    const each_ms = spent_ms / made / run.leds.length;
+    if (each_ms > SLOWEST_MS) throw refusal('slow', { needed: Math.round(each_ms), most: SLOWEST_MS });
+    const flashes = await runFlashes(run, placesOf(layout), {}, { seconds: FLASHING_S });
+    return { mood, defaults, titles, stories, flashes };
+  } finally {
+    clearTimeout(longest);
+    run.close();
   }
-  if (!lit) throw refusal('dark');
-  const { user, system } = process.cpuUsage(began), each = (user + system) / 1000 / frames;
-  if (each > SLOWEST_MS) throw Object.assign(refusal('slow', { needed: Math.round(each), most: SLOWEST_MS }), { passing: true });
-  return { good: { mood: effect.mood, defaults: effect.defaults, titles, stories, flashes: await flashes(code.id, {}, SECONDS) } };
 }
-async function measure(code, layout, { params, seconds }) {
-  await load(layout);
-  await loadOwn(code);
-  return { flashes: await flashes(code.id, { ...find(code.id).params, ...params }, seconds) };
-}
-/** One mistake on any of the trees is an error, and what flashes on any of them flashes. */
-async function everywhere({ code, layouts, ...task }) {
-  let answer, flashing = false;
-  for (const layout of layouts) {
-    answer = await (task.params ? measure(code, layout, task) : check(code, layout));
-    flashing ||= (answer.good ?? answer).flashes;
+/** Tries it on each of these layouts, one for each tree of the home. Always resolves: to { good } or to
+ * { problem, passing }. One mistake on any of the trees is an error, and what flashes on any of them flashes.
+ * `passing` marks an answer that may be another one tomorrow. */
+export async function tryOut(code, layouts, { patience_s } = {}) {
+  try {
+    const answers = [];
+    for (const layout of layouts) answers.push(await tryOn(code, layout ?? livingRoom, patience_s));
+    return { good: { ...answers[0], flashes: answers.some(answer => answer.flashes) } };
+  } catch (e) {
+    const { message, reason, values, file = code.file, line } = { message: e.message, ...e.known, ...e.problem };
+    return { passing: PASSING.includes(reason), problem: { message, reason, values, file, line } };
   }
-  (answer.good ?? answer).flashes = flashing;
-  return answer;
 }
-
-process.on('disconnect', () => process.exit());
-process.once('message', async task => {
-  let answer;
-  setInterval(() => process.send({ alive: true }), 1000);
-  try { answer = await everywhere(task); } catch (e) { answer = { passing: !!e?.passing, problem: { message: String(e?.message ?? e).split('\n')[0], ...e?.known, file: task.code.file, ...placeOf(e, task.code) } }; }
-  process.send(answer, () => process.exit());
-});

@@ -17,9 +17,10 @@ import os from 'node:os';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { crc32, deflateSync } from 'node:zlib';
-import { drawing, strings } from '../player/effects.js';
+import { strings } from '../player/effects.js';
 import { treeOf } from './measure.js';
-import { label, putUp } from './shows.js';
+import { pictureOf } from '../web/shared/flashing.js';
+import { drawingOf, inWords, label, putUp } from './shows.js';
 
 const { values, positionals } = parseArgs({ allowPositionals: true, options: { from: { type: 'string', default: '20' }, at: { type: 'string' }, out: { type: 'string' }, tree: { type: 'string', default: 'living' }, data: { type: 'string' } } });
 const stop = why => { console.error(why); process.exit(2); };
@@ -50,12 +51,23 @@ function dot(left, above, x, y, tint, strength) {
     for (let c = 0; c < 3; c++) image[at + c] += tint[c] * w;
   }
 }
-for (const { id, t, back, column, row } of pictures) leds.forEach((string, k) => drawing(id, {}, k + 1)(t).forEach((px, i) => {
-  const most = Math.max(...px), L = string[i], side = back ? -1 : 1;
+const drawings = new Map();
+/** The picture of an effect at a second: an [r, g, b] for every LED of every string. */
+async function pictureAt(id, second) {
+  if (!drawings.has(id)) drawings.set(id, await drawingOf(id));
+  try {
+    // Pictures are numbered: number 1 of so many a second is just this moment.
+    const { frames } = await drawings.get(id).frames(second && 1, 1, { fps: second ? 1 / second : 1 });
+    return pictureOf(frames, leds.map(string => string.length)).map(string => string.map(px => [...px]));
+  } catch (e) { return stop(inWords(e)); }
+}
+for (const { id, t, back, column, row } of pictures) (await pictureAt(id, t)).forEach((colours, k) => colours.forEach((px, i) => {
+  const most = Math.max(...px), L = leds[k][i], side = back ? -1 : 1;
   if (!most) return;
   // The eye sees a dim LED much brighter than its number says. Those at the back shine through the tree.
   dot(column * (W + GAP), row * (H + GAP), W / 2 + side * across(L) * scale, H - 11 * ZOOM - L[4] * scale, px.map(v => v * (most / 255) ** -0.4), side * near(L) < 0 ? 0.35 : 1);
 }));
+for (const drawing of drawings.values()) drawing.close();
 
 // A PNG is rows of bytes, each after a 0, squeezed, in named and checked pieces.
 const rows = Buffer.alloc((3 * width + 1) * height);

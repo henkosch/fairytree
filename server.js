@@ -24,6 +24,7 @@ import { HEADERS, SANDBOX, SANDBOX_POLICY, isEncrypted, refusal } from './server
 import { failed, send, sendFile, jsonBody, wholeBody } from './server/http.js';
 import { isBrightness } from './server/lights.js';
 import { hide, log, logTo, recentLog } from './common/log.js';
+import { openLine } from './server/line.js';
 import { openOwnEffects } from './server/own-effects.js';
 import { sameLights } from './server/places.js';
 import { SHORTEST, cookieFor, damagedPage, isSignedIn, setPassword, signIn, signInPage } from './server/sign-in.js';
@@ -82,14 +83,14 @@ const book = openBook({ groups: store.read('favourites'), ...own }, { find, show
 } });
 const tellCatalogue = () => setOwn({ profiles: book.profiles(), recipes: book.recipes(), effects: written.shows(), marks: allMarks() });
 
-/** Whether something flashes on any of the trees. What somebody wrote never runs
- * in this process, not even to be measured. */
-async function flashes(id, params, seconds, rest, tuning) {
+async function flashesAnywhere(id, params, seconds, rest) {
   await null;                    // while the trees are being opened: until all are there
-  if (written.has(id)) return written.measure(id, params, seconds, tuning);
   for (const tree of [...trees]) if (await tree.flashes(id, params, seconds, rest)) return true;
   return false;
 }
+const measureInTurn = openLine();
+/** Resolves to whether something flashes on any of the trees. */
+const flashes = (id, params, seconds, rest, tuning) => measureInTurn(id, () => flashesAnywhere(id, params, seconds, rest), { tuning });
 /** The other tree that has these lights: { id, blink() }, or nothing. Simulated ones are nobody's. */
 function whoHas(mine, string) {
   if (!string.address && !string.id) return undefined;
@@ -215,7 +216,7 @@ const API = {
       try { if (!tree.lights.flashing() && await flashing.of(wanted, params, { tuning: true })) return send(res, 403, { error: 'flashing' }); }
       catch (e) {
         if (e.replaced) return send(res, 200, state(tree));
-        if (e.broken) return send(res, 400, { error: 'broken settings' });
+        if (e.problem) return send(res, 400, { error: 'broken settings' });
         throw e;
       }
       targets = targets.filter((t, i) => t.choices === mine[i]);
@@ -416,8 +417,9 @@ async function answer(req, res) {
   if (req.method !== 'GET') return send(res, 405, { error: 'method' });
   if (!FILE.test(file)) return send(res, 404, 'not found', 'text/plain');
   if (file.startsWith('/own-clips/')) return sendFile(req, res, path.join(store.folder('clips'), file.slice(11)));
+  // As a text and not as a program: the page may only run it in its closed box.
   const [, version, name] = /^\/own-effects\/(\w+)\/([\w-]+\.js)$/.exec(file) || [];
-  if (name) { const text = written.text(version, name); return text === undefined ? send(res, 404, 'not found', 'text/plain') : send(res, 200, text, 'text/javascript; charset=utf-8'); }
+  if (name) { const text = written.text(version, name); return text === undefined ? send(res, 404, 'not found', 'text/plain') : send(res, 200, text, 'text/plain; charset=utf-8'); }
   return sendFile(req, res, path.join(WEB, file === '/' ? 'index.html' : file));
 }
 

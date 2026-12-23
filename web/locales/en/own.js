@@ -11,6 +11,7 @@ export default {
   untried: 'it could not be tried',
   slow: 'it needs {needed} ms for a frame on this computer; more than {most} is too slow for the tree',
   dark: 'it stays dark',
+  import: "it uses {name}: an effect can only import 'magic-fairy-tree' and files beside it that begin with an underscore",
   no_export: 'it has no "export default { ... }"',
   no_colors: 'colors(t, p) is missing',
   no_function: 'forString must be a function',

@@ -10,6 +10,7 @@ export default {
   untried: 'nem sikerült kipróbálni',
   slow: 'ezen a gépen {needed} ms kell neki egy képhez, a fának pedig {most} fölött már túl lassú',
   dark: 'végig sötét marad',
+  import: "ezt használja: {name}. Egy effekt csak a 'magic-fairy-tree' modult és a mellette lévő, aláhúzással kezdődő fájlokat importálhatja",
   no_export: 'hiányzik belőle az "export default { ... }"',
   no_colors: 'hiányzik belőle a colors(t, p)',
   no_function: 'a forString csak függvény lehet',

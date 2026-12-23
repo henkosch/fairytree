@@ -1,16 +1,13 @@
-/* Plays the show on one string. The supervisor (keeper.js) starts one of these
- * per string and tells it everything over their channel; when that closes, the
- * player gives the lights back and ends, so none is left running on its own.
+/* Plays the show on one string. The supervisor (server/keeper.js) starts one of
+ * these per string and tells it everything over their channel; when that closes,
+ * the player gives the lights back and ends, so none is left running on its own.
  *
  * What it is told, each of these when it changes:
  *   config   the string's entry in strings.json; with `release` the lights before it
  *            are not wanted any more, and get their own mode back
  *   layout   where the LEDs are, or null for the ready-made tree
- *   show     { id, effect, params, start, fade_s }: what to play (without
- *            `effect` the id is one), since when on our clock, and how long the
- *            old show takes to fade into it; `code` is the text of an effect
- *            somebody wrote (loadOwn in effects.js). The same start with other
- *            parameters, or another id, goes on where it is.
+ *   show     what to play (Show in mixer.js). The same start with other parameters,
+ *            or another id, goes on where it is.
  *   light    { level, over_s }: the overall brightness 0..1, and how soon
  *   session  what the lights gave the supervisor and only one can hold, such as a login
  *   start    the lights lost the picture (a power cut, Wi-Fi): get them ready again
@@ -18,182 +15,206 @@
  *   blink    blink for a few seconds, to show which string this is
  *   live     { start, end, fade_s }: pictures from a browser cover the show from then to then (live.js)
  *   pictures { from, leds, rgb }: some of them
+ *
+ * What it tells: `ready` once, when it can be told all this; every second how it is
+ * getting on ({ fps, late, points }); and about an effect somebody wrote
+ *   mistake  { id, version, problem }: it made a mistake
+ *   stuck    { id, version }: its process hung or ended
  */
 import { findDrivers } from '../drivers/index.js';
 import { createDimmer } from '../web/shared/dimmer.js';
 import { now, sleep, until } from '../common/clock.js';
-import { drawing, isMeasuring, load, loadOwn, onEdit, placeOf, pointsOf } from './effects.js';
+import { isMeasuring, load, onEdit, pointsOf } from './effects.js';
 import { evenness } from './evenness.js';
 import { openLive } from './live.js';
+import { openMixer } from './mixer.js';
 import { goFirst } from '../common/priority.js';
 
-const FADE_S = 1;                 // a switch blends the old show into the new one over this long, if nothing else is said
-const COMPLAIN_S = 60;            // not more often about the same mistake
-const BLACK = [0, 0, 0];
-const BLINK_S = 4;                // on and off, twice a second
+const COMPLAIN_S = 60;                   // not more often about the same mistake
+const BLINK_S = 4;
+const BLINKS_PER_S = 2;
+const BLINK_BRIGHTNESS = 160;
+const REMIND_S = 0.5;                    // how often lights that are off hear that they are ours
+const IDLE_MS = 50;
 
-const n = parseInt(process.argv[2], 10);
-if (!process.send || !n) {
+const string = parseInt(process.argv[2], 10);
+if (!process.send || !string) {
   console.error('The players run under the server: node server.js');
   process.exit(2);
 }
 
 goFirst();
-let news = {}, stopping = false;
+let news = {};
+let stopping = false;
 const live = openLive();
 process.on('message', ({ live: next, pictures, ...message }) => {
   if (next) live.set(next, now());
   if (pictures) live.add(pictures, now());
   Object.assign(news, message);
 });
-process.on('disconnect', () => { stopping = true; });
-process.on('SIGINT', () => { stopping = true; });
-process.on('SIGTERM', () => { stopping = true; });
+function stop() {
+  stopping = true;
+}
+for (const event of ['disconnect', 'SIGINT', 'SIGTERM']) process.on(event, stop);
+/** To the supervisor. If it is gone by now, that is heard soon enough. */
+function tell(message) {
+  if (process.connected) process.send(message, () => {});
+}
 
 const drivers = await findDrivers();
-let light = null, raw = false, held = false;
-let show = null, draw = null;     // what plays, and its frames by the seconds since its start
-let start = 0, tick = 0;          // the show's start on our clock, and the frame being made
-let leaving = null;               // the show fading out: { draw, from, at, lasts }
-const dimmer = createDimmer();
-let shown = [];                   // the last picture
+let light = null;                        // the driver's string
+let raw = false;                         // it gets its frames as they are, for measuring the LEDs themselves
+let held = false;
 let blinkUntil = 0;
-let even = null, complained = -Infinity;
-let painted = 0, paintedAt = 0, reported = 0, reportedAt = now();
+let even = null;
+let painted = 0;                         // frames so far
+const dimmer = createDimmer();
 
-const make = ({ id, effect = id, params }) => (id === null ? () => [] : drawing(effect, params, n));
-const nameOf = show => show?.id ?? 'lights off';
-const second = () => tick / light.fps;
-/** The frame that is due now. */
-const catchUp = () => { tick = Math.max(0, Math.round((now() - start) * light.fps)); };
+// ------------------------------------------------------------ the show
+const nameOf = show => (show.id === null ? 'lights off' : show.id);
+/** Somebody who writes an effect wants to know: the page shows it. */
+function tellMistake(error, { code }) {
+  if (!code) return;
+  const { message, file, line } = { message: error.message, ...error.problem };
+  tell({ mistake: { id: code.id, version: code.version, problem: { message: message.split('\n')[0], file, line } } });
+}
+let complained = -Infinity;
+const mixer = openMixer({
+  string, clock: now, isCovered: () => live.covers(now()),
+  events: {
+    began(show, anew) {
+      even?.begin(nameOf(show));
+      if (anew) console.log('reloaded', nameOf(show));
+      else console.log(show.id === null ? 'lights off' : 'playing ' + show.id);
+    },
+    refused(error, show) {
+      console.log('cannot play', nameOf(show) + ':', error.message);
+      tellMistake(error, show);
+    },
+    mistake(error, show) {
+      if (now() - complained <= COMPLAIN_S) return;
+      complained = now();
+      console.log('error in', nameOf(show) + ':', error.message);
+      tellMistake(error, show);
+    },
+    ended(error, show) {
+      console.log(nameOf(show), 'has stopped:', error.message);
+      // If the process did not even start, the effect cannot help it.
+      if (error.problem.reason !== 'untried') tell({ stuck: { id: show.code.id, version: show.code.version } });
+    },
+  },
+});
 
+// ------------------------------------------------------------ what it is told
 async function openLight(config, session, release) {
   const next = await drivers.find(d => d.id === config.driver).open(config);
   if (release && !held) await light?.stop();
   light?.close();
   light = next;
-  // For measuring the LEDs themselves, with the levels pattern.
   raw = !!config.raw;
   if (even?.fps !== light.fps) even = evenness(light.fps, line => console.log(line));
-  even.begin(nameOf(show));
+  even.begin(nameOf(mixer.now() ?? { id: null }));
   if (session !== undefined) light.adopt?.(session);
   await light.start();
-  if (show) catchUp();
+  mixer.setPace(light.fps);
+  mixer.catchUp();
 }
 async function useLayout(layout) {
-  try { await load(layout); }
-  catch (e) { console.log('this layout cannot be used:', e.message); await load(null).catch(() => {}); }
+  try {
+    await load(layout);
+  } catch (e) {
+    console.log('this layout cannot be used:', e.message);
+    await load(null).catch(() => {});
+  }
 }
-/** Tries it before it goes on the tree, so a mistake never stops what plays. */
-function tried(next, at) {
-  const drawNext = make(next);
-  drawNext(at);
-  return drawNext;
-}
-function switchTo(next) {
-  if (show && next.start === show.start && (next.id === null) === (show.id === null)) { draw = tried(next, second()); show = next; return; }
-  const drawNext = tried(next, 0);
-  // A switch in the middle of a fade: the picture of this moment fades out.
-  const picture = shown;
-  const old = draw && { draw: leaving ? () => picture : draw, from: second() };
-  show = next; draw = drawNext; start = next.start;
-  catchUp();
-  const lasts = live.covers(now()) ? 0 : next.fade_s ?? FADE_S;    // under a browser's pictures nobody sees the change
-  leaving = old && lasts > 0 ? { ...old, at: tick, lasts } : null;
-  even.begin(nameOf(show));
-  console.log(show.id === null ? 'lights off' : 'playing ' + show.id);
+async function hold(on) {
+  if (held && !on) {
+    await light.start();
+    mixer.catchUp();
+  }
+  held = on;
+  even.pause();
 }
 async function hear() {
-  const { config, layout, show: next, light: brightness, start: again, hold, edited, session, release, blink } = news;
+  const { config, layout, show, light: brightness, start, hold: holding, edited, session, release, blink } = news;
   news = {};
   if (brightness) dimmer.set(brightness.level, brightness.over_s, now());
   if (layout !== undefined) await useLayout(layout);
   if (config) await openLight(config, session, release);
   else if (session !== undefined) light.adopt?.(session);
-  try {
-    const code = (next || show)?.code;
-    if (code) await loadOwn(code);
-    if (next) switchTo(next);
-    else if (show && (edited || layout !== undefined)) { draw = tried(show, second()); console.log('reloaded', show.id); }
-  } catch (e) { console.log('cannot play', (next || show).id + ':', e.message); mistake(e, next || show); }
-  if (hold !== undefined) { if (held && !hold) { await light.start(); catchUp(); } held = hold; even.pause(); }
-  if (again) await light.start();
+  const anew = edited || layout !== undefined;
+  const next = show ?? (anew && mixer.newest());
+  // It may take a moment to get ready. What is on goes on meanwhile.
+  if (next) mixer.show(next, { anew });
+  if (holding !== undefined) await hold(holding);
+  if (start) await light.start();
   if (blink) blinkUntil = now() + BLINK_S;
 }
 
-/** The picture of this tick: the show, with the one before it fading out. */
-function picture() {
-  let pixels = draw(second());
-  if (leaving) {
-    const since = (tick - leaving.at) / light.fps, w = Math.min(1, since / leaving.lasts), keep = 1 - w * w * (3 - 2 * w);
-    if (keep <= 0) leaving = null;
-    else {
-      let old;
-      try { old = leaving.draw(leaving.from + since); } catch (e) { old = shown; }
-      pixels = Array.from({ length: Math.max(pixels.length, old.length) }, (_, i) => {
-        const px = pixels[i] || BLACK, was = old[i] || BLACK;
-        return px.map((v, c) => Math.round(v + (was[c] - v) * keep));
-      });
-    }
-  }
-  return pixels;
-}
+// ------------------------------------------------------------ the frames
 /** As many LEDs as the string has: the rest of the picture is left out, missing LEDs stay dark. */
-function frameOf(pixels) {
+function frameOf(pixels, show) {
   const frame = new Uint8Array(light.leds * 3);
-  for (let i = 0; i < Math.min(light.leds, pixels.length); i++)
+  for (let i = 0; i < Math.min(light.leds, pixels.length); i++) {
     for (let c = 0; c < 3; c++) frame[3 * i + c] = Math.min(255, Math.max(0, Math.round(pixels[i][c])));
+  }
   // Whoever measures the LEDs or the tree needs them as bright as they are told.
   if (raw) return frame;
   const dimmed = isMeasuring(show.id) ? frame : dimmer.dim(frame, now());
   return light.correct ? light.correct(dimmed, dimmed !== frame) : dimmed;
 }
-
-/** Somebody who writes an effect wants to know: the page shows it. */
-function mistake(e, { code }) {
-  if (code) process.send?.({ mistake: { id: code.id, version: code.version, problem: { message: String(e?.message ?? e).split('\n')[0], ...placeOf(e, code) } } }, () => {});
+/** All LEDs on and off again. Null if it is over. */
+function blinkingFrame() {
+  const left_s = blinkUntil - now();
+  if (left_s <= 0) return null;
+  const on = Math.floor(left_s * 2 * BLINKS_PER_S) % 2 === 0;
+  return new Uint8Array(light.leds * 3).fill(on ? BLINK_BRIGHTNESS : 0);
+}
+function nextFrame(show) {
+  const due = mixer.dueAt();
+  const pixels = live.covers(due) ? [] : mixer.picture();
+  return frameOf(live.over(pixels, due, light.fps), show);
 }
 
-/** The frame of this tick. A mistake in an effect may be about this moment only:
- * then the last picture stays, and the next frame is tried again. */
-function nextFrame() {
-  const blinking = blinkUntil - now();
-  if (blinking > 0) return new Uint8Array(light.leds * 3).fill(Math.floor(blinking * 4) % 2 ? 0 : 160);
-  const t = start + second();
-  if (live.covers(t)) return frameOf(live.over([], t, light.fps));
-  try {
-    const pixels = picture(), frame = frameOf(live.over(pixels, t, light.fps));
-    shown = pixels;
-    return frame;
-  } catch (e) {
-    if (now() - complained > COMPLAIN_S) { console.log('error in', nameOf(show) + ':', e.message); mistake(e, show); complained = now(); }
-    return frameOf(live.over(shown, t, light.fps));
-  }
+let paintedAt = 0;
+/** Makes the next frame and sends it when it is due. */
+async function play(show) {
+  const dark = mixer.isDark() && !live.on && now() > blinkUntil;
+  const frame = blinkingFrame() ?? nextFrame(show);
+  // In the dark there is no hurry, only a reminder that the lights are ours.
+  if (dark) await sleep(1000 / light.fps);
+  else await until(mixer.dueAt());
+  const t = now();
+  const leftOut = mixer.advance();
+  if (dark && t - paintedAt <= REMIND_S) return;
+  light.paint(frame);
+  painted++;
+  paintedAt = t;
+  even.frame(t, dark ? 0 : leftOut);
 }
 
+// ------------------------------------------------------------ and on it goes
+let reported = { painted: 0, at: now() };
 /** Once a second to the supervisor; it also shows that this player is alive. */
 function report() {
-  const t = now(), playing = light && show && !held;
-  process.send?.({ fps: playing ? Math.round((painted - reported) / (t - reportedAt)) : 0, late: even?.late() ?? 0, points: light ? pointsOf(n) : 0 }, () => {});
-  reported = painted; reportedAt = t;
+  const t = now();
+  const playing = light && mixer.newest() && !held;
+  const fps = playing ? Math.round((painted - reported.painted) / (t - reported.at)) : 0;
+  tell({ fps, late: even?.late() ?? 0, points: light ? pointsOf(string) : 0 });
+  reported = { painted, at: t };
 }
-
-onEdit(() => { news.edited = true; }, (...what) => console.log(...what));
-setInterval(() => { if (process.connected) report(); }, 1000);
-process.send({ ready: true });     // now it can be told what to play
+function noteEdit() {
+  news.edited = true;
+}
+onEdit(noteEdit, (...what) => console.log(...what));
+setInterval(report, 1000);
+tell({ ready: true });
 
 while (!stopping) {
   if (Object.keys(news).length) await hear();
-  if (!light || !show || held) { await sleep(50); continue; }
-  const dark = show.id === null && !leaving && !live.on && now() > blinkUntil;
-  const frame = nextFrame();
-  // In the dark there is no hurry, only a reminder that the lights are ours.
-  if (dark) await sleep(1000 / light.fps); else await until(start + second());
-  const t = now();
-  // Skip stale frames after a delay instead of sending a burst.
-  const next = Math.max(tick + 1, Math.round((t - start) * light.fps) + 1);
-  if (!dark || t - paintedAt > 0.5) { light.paint(frame); painted++; paintedAt = t; even.frame(t, dark ? 0 : next - tick - 1); }
-  tick = next;
+  const show = light && !held ? mixer.now() : null;
+  if (show) await play(show);
+  else await sleep(IDLE_MS);
 }
 if (light && !(news.hold ?? held)) await light.stop();
 light?.close();

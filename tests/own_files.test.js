@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test, { after } from 'node:test';
+import { openLine } from '../server/line.js';
 import { openOwnEffects } from '../server/own-effects.js';
 import { openStore } from '../server/store.js';
 
@@ -18,7 +19,7 @@ function begin(files, options = {}, folder = path.join(ROOT, String(++count))) {
   const dir = path.join(folder, 'effects'), changes = [], write = (name, text) => fs.writeFileSync(path.join(dir, name), text);
   fs.mkdirSync(dir, { recursive: true });
   for (const [name, text] of Object.entries(files)) write(name, text);
-  const own = openOwnEffects({ store: openStore(folder), program: '1', layout: () => layout, changed: id => changes.push(id), ...options });
+  const own = openOwnEffects({ store: openStore(folder), program: '1', layouts: () => [layout], changed: id => changes.push(id), ...options });
   opened.push(own);
   const until = async (what, is) => { for (let i = 0; i < 400; i++) { if (is(own.state())) return own.state(); await new Promise(r => setTimeout(r, 100)); } throw new Error(`waited in vain: ${what}: ${JSON.stringify(own.state())}`); };
   return { own, dir, folder, changes, write, until, ids: () => own.state().effects.map(e => e.id), broken: file => own.state().broken.find(b => b.file === file)?.message ?? '' };
@@ -53,7 +54,7 @@ test('too large, two of one name, too much memory, an endless loop: each says wh
     'endless.js': `${head}export default { colors(t, p) { while (t > 1) t += 0; return geo(p).map(() => [90, 0, 0]); } };\n`,
     'hungry.js': `${head}const all = [];\nexport default { colors(t, p) { for (;;) all.push(new Array(1e5).fill(t)); } };\n`,
     'zebra.js': plain(),
-  }, { silent: 6000 });
+  }, { patience_s: 6 });
   await a.until('the good ones, though an endless one is before them', () => a.ids().includes('own-zebra') && a.ids().includes('own-good'));
   await a.until('the others', s => s.broken.length === 4);
   assert.match(a.broken('large.js'), /larger than 200 kB/);
@@ -65,7 +66,7 @@ test('too large, two of one name, too much memory, an endless loop: each says wh
 
 test('slow is not endless, and a computer that was busy gets another chance', { timeout: 60000 }, async () => {
   const slow = ms => `${head}export default { colors(t, p) { const from = performance.now(); while (performance.now() - from < ${ms}); return geo(p).map(() => [90, 20, 0]); } };\n`;
-  const a = begin({ 'slowish.js': slow(3), 'slow.js': slow(40) }, { silent: 3000, again: 1500 });
+  const a = begin({ 'slowish.js': slow(3), 'slow.js': slow(40) }, { patience_s: 3, again: 1500 });
   await a.until('the slower one is refused for its time', () => /ms for a frame/.test(a.broken('slow.js')));
   await a.until('the other one takes its time', () => a.ids().includes('own-slowish'));
   const kept = JSON.parse(fs.readFileSync(path.join(a.folder, 'own_effects.json'), 'utf8'));
@@ -87,24 +88,30 @@ test('after an update or a restart the good text plays at once, even if the file
   assert.match(Object.values(b.own.code('own-snow').files)[0], /1, 90, 0/);
 });
 
-test('settings are measured one at a time, for the newest; broken ones are not called flashing', { timeout: 60000 }, async () => {
-  const a = begin({ 'lean.js': `${head}export default { defaults: { lean: 1 }, colors: (t, p) => geo(p).map(L => [p.lean > 2 ? L[9].x : 90, 0, 0]) };\n` });
-  await a.until('it is there', s => s.effects.length);
-  const asked = [1.1, 1.2, 1.3, 1.4, 1.5].map(lean => a.own.measure('own-lean', { lean }, 15, true).catch(e => (e.replaced ? 'replaced' : e)));
-  assert.deepEqual(await Promise.all(asked), [false, 'replaced', 'replaced', 'replaced', false]);
-  await assert.rejects(a.own.measure('own-lean', { lean: 2.5 }, 15), { broken: true });
+/** Answers in its own time, and remembers what it was asked. */
+function slowly() {
+  const asked = [];
+  return { asked, ask: answer => async () => { asked.push(answer); await later(20); return answer; } };
+}
+const orReplaced = answer => answer.catch(e => (e.replaced ? 'replaced' : e));
+
+test('settings are measured one at a time, for the newest', async () => {
+  const inTurn = openLine(), { asked, ask } = slowly();
+  const answers = [1, 2, 3, 4, 5].map(n => orReplaced(inTurn('own-lean', ask(n), { tuning: true })));
+  assert.deepEqual(await Promise.all(answers), [1, 'replaced', 'replaced', 'replaced', 5]);
+  assert.deepEqual(asked, [1, 5]);
 });
 
-test('every question about flashing gets its own answer, whatever is tuned meanwhile', { timeout: 60000 }, async () => {
-  const blink = `${head}export default { defaults: { fast: 0 }, colors: (t, p) => geo(p).map(() => (p.fast && Math.floor(t * 12) % 2 ? [0, 0, 0] : [200, 200, 200])) };\n`;
-  const a = begin({ 'blink.js': blink, 'snow.js': plain() });
-  await a.until('both are there', s => s.effects.length === 2);
-  const ask = (id, params, tuning) => a.own.measure(id, params, 15, tuning).catch(e => (e.replaced ? 'replaced' : e));
+test('every question about flashing gets its own answer, whatever is tuned meanwhile', async () => {
+  const inTurn = openLine(), { ask } = slowly();
+  const question = (subject, answer, tuning) => orReplaced(inTurn(subject, ask(answer), { tuning }));
   const answers = await Promise.all([
-    ask('own-snow', { lean: 1.1 }, true), ask('own-blink', { fast: 1 }, false), ask('own-blink', { fast: 0 }, false),
-    ask('own-blink', { fast: 1 }, true), ask('own-snow', { lean: 1.2 }, true), ask('own-blink', { fast: 0 }, true),
+    question('snow', 1, true), question('blink', 2, false), question('blink', 3, false),
+    question('blink', 4, true), question('snow', 5, true), question('blink', 6, true),
   ]);
-  assert.deepEqual(answers, [false, true, false, 'replaced', false, false]);
+  assert.deepEqual(answers, [1, 2, 3, 'replaced', 5, 6]);
+  await assert.rejects(inTurn('snow', async () => { throw new Error('broken'); }), /broken/);
+  assert.equal(await question('snow', 7, false), 7, 'and it goes on after a mistake');
 });
 
 test('of two files with one id the one in use keeps it', { timeout: 60000 }, async () => {

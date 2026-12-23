@@ -4,8 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
-import { drawing, flashes, load, loadOwn, pointsOf, strings } from '../player/effects.js';
-import { effectsOf } from '../player/own-files.js';
+import { drawingOf, effectOf } from './own-text.js';
 import { flips, light, movement, proper, treeOf } from '../tools/measure.js';
 import { ALL, CALLBACKS, EXAMPLES, LESSONS, NAMES, OPTIONAL } from '../web/app/panels/code/lists.js';
 import { afterReturn, argumentNames, callAt, coloursIn, commentsOf, defaultsIn, meaningAt, misfits, newLines, ownNames, parse, translated, wordsOf } from '../web/app/panels/code/meaning.js';
@@ -18,7 +17,10 @@ import { check } from '../web/app/panels/code/checks.js';
 import { checkFrame } from '../web/shared/frame-check.js';
 import { codeIn } from '../web/shared/settings.js';
 import * as helpers from '../web/effects/helpers.js';
+import { strings, useTree } from '../web/effects/draw.js';
 import { EFFECTS } from '../web/effects/index.js';
+import { flashes } from '../web/shared/flashing.js';
+import livingRoom from '../web/trees/living_room.js';
 import en from '../web/locales/en/code.js';
 import own from '../web/locales/en/own.js';
 import enWords from '../web/locales/en/helpers.js';
@@ -26,7 +28,6 @@ import huWords from '../web/locales/hu/helpers.js';
 import huComments from '../web/locales/hu/comments.js';
 
 const WEB = path.join(import.meta.dirname, '..', 'web'), read = async name => fs.readFileSync(path.join(WEB, name), 'utf8').replaceAll('\r', '');
-const use = async (text, name = 'x') => { const [code] = effectsOf({ [name + '.js']: text }, '/nowhere/effects'); await loadOwn(code); return code.id; };
 const change = (text, one) => (one ? patched(text, [one].flat()) : text);
 
 test('the examples are as good as the guide asks for, on other trees too, and those of the guide are the same', { timeout: 60000 }, async () => {
@@ -35,25 +36,25 @@ test('the examples are as good as the guide asks for, on other trees too, and th
   assert.equal(named.length, 3);
   for (const [, name, text] of named) assert.equal(await read(`effects/examples/${name}.js`), text, name);
   for (const tree of ['living', '1x60']) {
-    await load(treeOf(tree));
+    useTree(treeOf(tree));
     for (const name of EXAMPLES) {
-      const id = await use(await read(`effects/examples/${name}.js`), name), draw = drawing(id, {}, 1), frames = Array.from({ length: 20 * 30 }, (_, f) => draw(5 + f / 30).flat());
-      assert.ok(frames.every(f => proper(f, pointsOf(1))), name);
-      assert.ok(flips(frames) / 20 * 200 / pointsOf(1) < 5, `${name} flickers`);
+      const effect = await effectOf(await read(`effects/examples/${name}.js`)), draw = drawingOf(effect, 1), leds = strings()[0].length, frames = Array.from({ length: 20 * 30 }, (_, f) => draw(5 + f / 30).flat());
+      assert.ok(frames.every(f => proper(f, leds)), name);
+      assert.ok(flips(frames) / 20 * 200 / leds < 5, `${name} flickers`);
       assert.ok(movement(frames, 30, 15) > 0.18, `${name} moves ${movement(frames, 30, 15)}`);
       assert.ok(light(frames) > 5 && light(frames) < 50, `${name} light ${light(frames)}`);
-      if (tree === 'living') assert.equal(await flashes(id, {}, 10), false, name);
+      if (tree === 'living') assert.equal(await flashes(effect, {}, 10), false, name);
     }
   }
 });
 
 test('every lesson works and does not flash', async () => {
-  await load(null);
+  useTree(livingRoom);
   assert.equal(fs.readdirSync(path.join(WEB, 'effects', 'lessons')).length, LESSONS);
   for (let n = 1; n <= LESSONS; n++) {
-    const id = await use(await read(`effects/lessons/${n}.js`), 'lesson_' + n);
-    assert.ok(proper(drawing(id, {}, 1)(3).flat(), pointsOf(1)));
-    assert.equal(await flashes(id, {}, 10), false, `lesson ${n}`);
+    const effect = await effectOf(await read(`effects/lessons/${n}.js`));
+    assert.ok(proper(drawingOf(effect, 1)(3).flat(), strings()[0].length));
+    assert.equal(await flashes(effect, {}, 10), false, `lesson ${n}`);
   }
 });
 
@@ -110,13 +111,12 @@ test('a task is solved by what the tree shows, whichever way that came about', {
     8: { right: [[['onSurface(1, 5)', 'onSurface(4, 26)']]], to_the_top: [[['onSurface(1, 5)', 'onSurface(1, 14)']]], nothing: [[['onSurface(1, 5)', 'onSurface(3, 5)']]] },
   };
   const all = Object.keys(helpers).join(', ');
-  let count = 0;
   for (const tree of ['living', '1x100', '2x150']) {
-    await load(treeOf(tree));
+    useTree(treeOf(tree));
     const places = strings().flat(), numbers = strings().map((_, k) => k + 1);
     const pictures = async (text, times) => {
-      const [code] = effectsOf({ [`task_${++count}.js`]: text.replace(/^import .*/, `import { ${all} } from 'magic-fairy-tree';`) }, '/nowhere/effects'), { effect } = await loadOwn(code);
-      return { defaults: effect.defaults, pictures: times.map(t => Uint8Array.from(numbers.flatMap(k => drawing(code.id, {}, k)(t).flat()))) };
+      const effect = await effectOf(text.replace(/^import .*/, `import { ${all} } from 'magic-fairy-tree';`));
+      return { defaults: effect.defaults, pictures: times.map(t => Uint8Array.from(numbers.flatMap(k => drawingOf(effect, k)(t).flat()))) };
     };
     for (const [n, { times, look }] of Object.entries(TASKS)) {
       const text = await read(`effects/lessons/${n}.js`), { pictures: original, defaults: was } = await pictures(text, times);
@@ -175,16 +175,17 @@ test('an argument that cannot be right is named in the words of the list', () =>
 });
 
 test('each of our effects opens as a file that stands alone and draws the same', { timeout: 60000 }, async () => {
-  await load(null);
+  useTree(livingRoom);
   let opened = 0;
-  for (const { id } of EFFECTS) {
+  for (const effect of EFFECTS) {
+    const { id } = effect;
     const file = await fileOf(id, read);
     if (file.includes('/tools/')) continue;
     const text = await standingAlone(id, file, { read, helpers: Object.keys(helpers), title: { en: 'It\'s "mine"', hu: 'Ez az' } });
     assert.doesNotMatch(text, /from '\.|^export (?!default \{)/m, id);
     assert.deepEqual([misfits(text), afterReturn(text)], [[], false], id);
-    const mine = await use(text, 'copy_' + id);
-    for (const string of [1, 2]) for (const t of [0, 7.3]) assert.deepEqual(drawing(mine, {}, string)(t), drawing(id, {}, string)(t), id);
+    const mine = await effectOf(text);
+    for (const string of [1, 2]) for (const t of [0, 7.3]) assert.deepEqual(drawingOf(mine, string)(t), drawingOf(effect, string)(t), id);
     opened++;
   }
   assert.ok(opened > 60);

@@ -5,7 +5,10 @@
  */
 import { createHash } from 'node:crypto';
 import { keep } from './keeper.js';
-import { flashes, flashesOn, load } from '../player/effects.js';
+import { inUse, load, openEffects } from '../player/effects.js';
+import { openRun } from '../player/run.js';
+import { placesOf } from '../web/effects/draw.js';
+import { runFlashes } from '../web/shared/flashing.js';
 import livingRoom from '../web/trees/living_room.js';
 import { tidyLook, widened } from '../web/trees/look.js';
 import { openFlashing } from './flashing.js';
@@ -37,15 +40,27 @@ export function openStrings(store) {
   };
 }
 
-/** Measures flashing on this tree. The effects of this process stand on the
- * first tree; every other one gets a copy of them, once there is something to measure. */
-const onFirst = { flashes, use: layout => load(layout).catch(e => { log('this layout cannot be used:', e.message); return load(null); }) };
+/** Loads the effects on a layout, or on the living-room tree if it cannot be used. */
+function loadOn(layout, how) {
+  return how(layout).catch(e => {
+    log('this layout cannot be used:', e.message);
+    return how(null);
+  });
+}
+/** The effects of this process stand on the first tree. */
+export const loadFirst = layout => loadOn(layout, load);
+const onFirst = { use: loadFirst, effects: inUse };
+/** Every other tree gets a copy of them, once there is something to measure. */
 function onAnother(layout) {
   let copy = null;
-  const made = () => flashesOn(layout).catch(e => { log('this layout cannot be used:', e.message); return flashesOn(null); });
-  return { flashes: async (...what) => (await (copy ??= made()))(...what), use: async next => { layout = next; copy = null; } };
+  return {
+    async use(next) {
+      layout = next;
+      copy = null;
+    },
+    effects: () => copy ??= loadOn(layout, openEffects),
+  };
 }
-export const loadFirst = onFirst.use;
 
 /** The groups are the home's, but which one takes turns is every tree's own
  * business. For the first tree that is kept with the groups, for others in their tree.json. */
@@ -74,13 +89,21 @@ const hashOf = layout => createHash('sha256').update(JSON.stringify(layout)).dig
  */
 export function openTree(id, { store, strings, home }) {
   const { first, find, shows, isMeasuring, written } = home, book = first ? withOwnTurns(home.book, store) : home.book;
-  const measuring = first ? onAnother(strings.layout()) : onFirst;
+  const drawing = first ? onAnother(strings.layout()) : onFirst;
   let drawnOn = strings.layout(), players = null, closed = false, look = tidyLook(store.read('look')), drawn = hashOf(drawnOn);
 
   const show = openShow(store, find, { codeOf: written.code });
   const lights = openLights(store, first?.lights);
+  /** Resolves to whether an effect flashes on this tree with these settings. */
+  async function flashes(effect, params, seconds, rest) {
+    const effects = await drawing.effects();
+    const run = openRun({ effect, code: written.code(effect) }, { effects, background: true });
+    try {
+      return await runFlashes(run, placesOf(effects.layout), params, { seconds, rest });
+    } finally { run.close(); }
+  }
   const flashing = openFlashing({
-    store, shows, isMeasuring, flashes: measuring.flashes, anywhere: home.flashes, onMarks: home.marks,
+    store, shows, isMeasuring, flashes, anywhere: home.flashes, onMarks: home.marks,
     // Own shows are measured by the first tree, for all of them.
     book: first ? { unmeasured() {}, forgetMeasured() { book.forgetMeasured(); first.flashing.forget(); first.flashing.measure(); } } : book,
   });
@@ -97,7 +120,7 @@ export function openTree(id, { store, strings, home }) {
     drawnOn = layout; drawn = hashOf(layout);
     live.end('setup');
     players?.setLayout(layout);
-    measuring.use(layout).then(() => { flashing.useTree(layout); written.again(); });
+    drawing.use(layout).then(() => { flashing.useTree(layout); written.again(); });
   }
   /** LEDs on each string: what the lights say, else what the layout has. */
   function ledsNow() {
@@ -129,7 +152,7 @@ export function openTree(id, { store, strings, home }) {
 
   return {
     id, store, show, lights, program, flashing, live, measured,
-    flashes: measuring.flashes,
+    flashes,
     /** Counts what somebody chose: measuring a show takes a moment, and what was
      * chosen in the meantime, on whichever phone, must not be undone by it. */
     choices: 0,
@@ -173,7 +196,7 @@ export function openTree(id, { store, strings, home }) {
       else if (show.playing()?.effect === effect) show.renewed();
     },
     /** The files of our effects have changed. */
-    renew() { if (first) measuring.use(drawnOn); },
+    renew() { if (first) drawing.use(drawnOn); },
     /** Starts the players; until then it only knows what to play. */
     async play() {
       players = await keep(strings.all(), {

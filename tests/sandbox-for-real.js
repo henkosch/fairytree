@@ -77,8 +77,8 @@ function embed(home, sandbox) {
     const { port1, port2 } = new MessageChannel();
     port1.onmessage = () => {};
     frame.contentWindow.postMessage('', '*', [port2]);
-    port1.postMessage({ files: [{ name: 'h.js', text: steal }, { name: 'd.js', text: 'export const useTree = () => { throw new SyntaxError("x"); }; export const strings = () => [];' }, { name: 'c.js', text: '' }],
-      helpers: 'h.js', draw: 'd.js', check: 'c.js', code: "import 'magic-fairy-tree';", question: { layout: null, bytes: 0 } });
+    port1.postMessage({ files: [{ name: 'h.js', text: steal }, { name: 'i.js', text: 'export const openInside = () => { throw new SyntaxError("x"); };' }],
+      helpers: 'h.js', inside: 'i.js', code: "import 'magic-fairy-tree';", question: { layout: null, bytes: 0 } });
   };
   document.body.append(frame);
 }
@@ -156,7 +156,7 @@ try {
   await embedded(ROOT, 'as it is', []);
   // The same program without the loop that takes everything away from the worker.
   const copy = path.join(work, 'copy');
-  for (const part of ['package.json', 'server.js', 'drivers', 'player', 'scan', 'server', 'web']) fs.cpSync(path.join(ROOT, part), path.join(copy, part), { recursive: true, filter: from => !/[\\/]clips$/.test(from) });
+  for (const part of ['package.json', 'server.js', 'common', 'drivers', 'player', 'scan', 'server', 'web']) fs.cpSync(path.join(ROOT, part), path.join(copy, part), { recursive: true, filter: from => !/[\\/]clips$/.test(from) });
   const file = path.join(copy, 'web', 'app', 'sandbox', 'frame.html'), html = fs.readFileSync(file, 'utf8'), open = html.replace('if (LANGUAGE.includes(key)) continue;', 'continue;');
   assert.notEqual(open, html);
   const [, script] = /<script>([^]*)<\/script>/.exec(open);

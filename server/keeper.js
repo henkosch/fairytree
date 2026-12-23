@@ -19,7 +19,7 @@ const PACE = {
   retry: 1,            // the first pause after something went wrong; it doubles
   longest: 10,         // up to this
   answer: 1,           // how long an answer may take
-  forgive: 300,        // a player that hung because of an effect, and then played well for so long, may hang once more
+  forgive: 300,        // an effect that hung, and then played well for so long, may hang once more
   hung: 20,            // a player silent for this long is stopped; one that is starting gets three times as long
 };
 const LOST_AFTER = 3;  // questions in a row without an answer before a string counts as gone
@@ -30,7 +30,7 @@ const GOODBYE_S = 2;   // for the players to give the lights back at the end
  * `label` stands before the strings' numbers in the log, for a home with several trees.
  * `show` is { id, effect, params, start, fade_s } and `light` { level, over_s }, see player.js; `save` is called with the entries when one changed.
  * About effects somebody wrote (`show.code`): `mistake` is called with what a player says about one,
- * `stuck` with the code of one that brought the same string to a standstill twice. */
+ * `stuck` with { id, version } of one whose process hung or ended twice on the same string. */
 export async function keep(configs, { layout = null, show, light = { level: 1, over_s: 0 }, label = '', save = () => {}, mistake = () => {}, stuck = () => {}, pace: ownPace = {} }) {
   const pace = { ...PACE, ...ownPace }, drivers = await findDrivers(log);
   let closing = false;
@@ -65,9 +65,10 @@ export async function keep(configs, { layout = null, show, light = { level: 1, o
     for (const out of [child.stdout, child.stderr]) out.on('data', d => String(d).split(/\r?\n/).forEach(line => line.trim() && say(s, line)));
     // One that could not even start says so here, and never exits.
     child.on('error', e => { say(s, 'player:', e.message); if (!child.pid) gone('not started'); });
-    child.on('message', ({ ready, mistake: made, ...stats }) => {
+    child.on('message', ({ ready, mistake: made, stuck: hung, ...stats }) => {
       s.silent = 0;
       if (made) return mistake(made);
+      if (hung) return blame(s, hung);
       if (ready) { s.ready = true; tell(s, { layout, config: s.config, session: s.session, show, light: { ...light, over_s: 0 }, hold: s.hold, live }); }
       else { s.stats = stats; if (++s.well > pace.forgive) s.blamed = null; }
     });
@@ -92,17 +93,20 @@ export async function keep(configs, { layout = null, show, light = { level: 1, o
     await s.ended;
     clearTimeout(late);
   }
+  /** The process of an effect somebody wrote hung or ended. Once may be the computer. The second time it is
+   * the effect: it would run into the same endless loop for ever. */
+  function blame(s, code) {
+    s.well = 0;
+    if (s.blamed === code.version) stuck(code);
+    s.blamed = code.version;
+  }
   // Counted in reports missed, not in time passed: after the computer slept no
   // player has reported for hours, and nothing is wrong.
   const watchdog = setInterval(() => {
     for (const s of strings) if (s.player && ++s.silent > pace.hung * (s.ready ? 1 : 3)) {
-      const { code } = show;               // stuck() puts another show in its place
-      say(s, 'player hangs'); s.silent = 0; s.well = 0; s.player.kill('SIGKILL');
-      if (!s.ready || !code) continue;
-      // Once may be the computer, and then it is all strings at the same time. The
-      // second time it is the effect: it would run into the same endless loop for ever.
-      if (s.blamed === code.version) stuck(code);
-      s.blamed = code.version;
+      say(s, 'player hangs');
+      s.silent = 0;
+      s.player.kill('SIGKILL');
     }
   }, 1000);
   // A player ends with this process by itself, unless it hangs.
