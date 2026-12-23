@@ -13,7 +13,7 @@ Ez az útmutató a kezelőfelület funkcióit mutatja be. A program telepítés�
 Hogy hol nyitható meg, az attól függ, hol fut a program:
 
 - **Home Assistantban:** koppints az oldalsávban a **Magic Fairy Tree** pontra, böngészőben vagy a telefonod Home Assistant alkalmazásában. Ha nincs ott, kapcsold be a **Megjelenítés az oldalsávban** kapcsolót az alkalmazás oldalán: **Beállítások → Alkalmazások → Magic Fairy Tree**.
-- **Saját gépen:** nyisd meg a `http://CÍM:8765` címet bármelyik, ugyanazon a hálózaton lévő telefon vagy számítógép böngészőjében. A `CÍM` annak a gépnek a címe, amelyen a program fut; indításkor a program ki is írja.
+- **Saját gépen:** nyisd meg a `http://CÍM:8765` címet bármelyik, ugyanazon a hálózaton lévő telefon vagy számítógép böngészőjében. A `CÍM` annak a gépnek a címe, amelyen a program fut; ha kézzel, egy ablakban indítod, a program ki is írja.
 
 A felület mindkét helyen ugyanaz. Ezek vannak rajta:
 
@@ -275,4 +275,4 @@ Nézd végig fentről lefelé. A legtöbb hiba magától megoldódik. A napló H
 | | `never answers, so nobody can tell how it is` | A DDP- és E1.31-vezérlőknél ez a szokásos. Hasonlítsd össze az itt megadott címet és számokat a vezérlőével. |
 | | `does not show our picture, starting it again` | A füzér elfelejtette a kapcsolatot, például áramszünet után. Néhány másodperc múlva helyreáll. |
 
-Ha más hibát találsz, [jelentsd a GitHubon](https://github.com/henkosch/magic-fairy-tree/issues/new/choose), magyarul is lehet. A napló segít a hiba megkeresésében, és nem tartalmazza az eszközeid címét.
+Ha más hibát találsz, [jelentsd a GitHubon](https://github.com/henkosch/magic-fairy-tree/issues/new/choose), magyarul is lehet. A napló segít a hiba megkeresésében, és bárhonnan másolod is ki, nem tartalmazza az eszközeid címét.

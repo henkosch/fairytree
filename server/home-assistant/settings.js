@@ -3,6 +3,7 @@
  * has to give it again.
  */
 import { randomBytes } from 'node:crypto';
+import { hide } from '../../common/log.js';
 import { isAddress } from '../entries.js';
 import { Refused } from '../http.js';
 import { LANGUAGES } from './names.js';
@@ -41,7 +42,10 @@ export function openBrokerSettings(store, { isApp = false } = {}) {
     told: Array.isArray(kept.told) ? kept.told.map(String) : [],
   };
 
+  const hideIts = ({ address, password }) => hide([address, password]);
+  hideIts(now);
   function save(next) {
+    hideIts(next);
     store.write('mqtt', next);
     now = next;
   }

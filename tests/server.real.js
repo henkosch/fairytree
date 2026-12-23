@@ -64,7 +64,8 @@ test('starts with nothing, plays, does what it is asked, and goes on after a cra
   const log = await (await fetch(first.url + 'api/log')).text();
   assert.match(log, /^version /);
   assert.match(log, /show aurora/);
-  assert.doesNotMatch(log, /\d+\.\d+\.\d+\.\d+:/);
+  // People copy it from the console, too.
+  for (const text of [log, first.said()]) assert.doesNotMatch(text, /\d+\.\d+\.\d+\.\d+/);
 
   await eventually('tuning is saved, a second later', () =>
     fs.readFileSync(path.join(DATA, 'show.json'), 'utf8').includes('"low_s": 6'),

@@ -38,7 +38,7 @@ Bodies and answers are JSON (a body needs `Content-Type: application/json` and a
 | `POST /api/mqtt` | `{ on, automatic, address, port, tls, name, password, language }`, any of them | the same, before the connection is there. `password: null` takes it away. 400 with the name of the setting that cannot be that, or `password again`: with another `address`, `port` or `tls` the password has to be given again. 409 if the lights are not played from here |
 | `POST /api/received` | `{ on, port, resume }`, any of them | the state. Whether other light programs may play on this tree, and at which port (1024 to 65535) it hears them. `resume`: the one that sends plays again, although somebody chose a show |
 | `POST /api/music` | `{ on, effect, sensitivity }`, any of them | the state. Whether the tree follows a microphone device in the home ([music.md](music.md#a-separate-microphone-device)). `effect` is one of those that follow music, `sensitivity` -1 to 1 |
-| `GET /api/log` | | the recent log as plain text, for a bug report: no addresses, no device ids |
+| `GET /api/log` | | the recent log as plain text, for a bug report: no addresses, no device ids. They are taken out when a line is written (`common/log.js`), so the console, a log file and the log in Home Assistant hold none either |
 
 ```js
 {

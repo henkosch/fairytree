@@ -37,7 +37,8 @@ What is new for those who use it. The newest version is on top.
 - If a setting cannot be saved, for example because the disk is full, the page says so and everything stays as it was. Until now some settings seemed to be saved and were gone after a restart.
 - A driver of your own that waits for ever for its lights no longer leaves the string dark for good: it is started again, and the log says what it was waiting for.
 - Two people can change the timetable at the same time: if somebody else has changed or deleted an entry that you have open, the page says so, keeps what you entered and offers to save it as a new entry. Until now one of the two changes was lost without a word.
-- After a power cut in the middle of saving, strings and their measured positions fit together also on file systems that write the names of files later than their contents.
+- After a power cut in the middle of saving, strings and their measured positions fit together also on file systems that store the names of files later than their contents.
+- The log holds no addresses and no ids of your lights any more, wherever you copy it from: also not in Home Assistant, in Docker or in a log file. Until now that was only so on the page `api/log`.
 - With several trees, the setup refuses a string that would write to the same part of a controller as a string of another tree, and says on which tree that one is.
 - With several trees, the narrow bar of a phone says which tree you control (or *All trees*) while the cards are scrolled.
 

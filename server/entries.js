@@ -1,5 +1,6 @@
 /* What the page says about a string, made into an entry of strings.json: only
  * what its driver knows, and only what can be. */
+import { hide } from '../common/log.js';
 
 export const MOST_STRINGS = 50;
 const MOST_LEDS = 2000, LONGEST_NAME = 60, LONGEST_TEXT = 200;
@@ -31,6 +32,8 @@ export async function entryOf(given, drivers) {
     entry[key] = value;
   }
   if (given.raw === true) entry.raw = true;
+  // Whatever the driver says about it now, or later.
+  hide([entry.address, entry.id]);
   // The driver may know better.
   const light = await driver.open(entry);
   light.close();

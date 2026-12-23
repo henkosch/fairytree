@@ -69,9 +69,13 @@ server.on('error', e => {
 // The page first: if its port is taken, another server already runs the tree.
 server.listen(Number(options.port), '0.0.0.0', async () => {
   const mine = Object.values(os.networkInterfaces()).flat().filter(one => one?.family === 'IPv4' && !one.internal);
-  const names = ['localhost', ...mine.map(one => one.address)], { port } = server.address();
+  const { port } = server.address();
   if (process.env.TREE_HOME_ASSISTANT === 'only') log('open in Home Assistant');
-  else log('open', names.map(name => `http://${name}:${port}`).join('  '));
+  else {
+    log(`open http://localhost:${port}, or on another device the address of this computer`);
+    // For whoever sits in front of it. It is no part of the log, which people copy and send.
+    if (process.stdout.isTTY) console.log(mine.map(one => `  http://${one.address}:${port}`).join('\n'));
+  }
   if (plays) await home.play();
   else log('pages only, the tree is not played from here');
   await link.start();

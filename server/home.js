@@ -18,6 +18,7 @@ import { openTree } from './tree.js';
 import { FIRST_TREE, MOST_TREES, openTreeList } from './tree-list.js';
 
 export { FIRST_TREE };
+const hideLights = strings => hide(strings.flatMap(({ address, id }) => [address, id]));
 
 /**
  * store     the data folder (store.js)
@@ -27,7 +28,10 @@ export { FIRST_TREE };
  * @typedef {ReturnType<typeof openHome>} Home
  */
 export function openHome(store, { version, plays }) {
-  const list = openTreeList(store), flashingRule = openFlashingRule(store), frameRate = openFrameRate(store);
+  const list = openTreeList(store);
+  // Before anything is said about them.
+  for (const { id } of list.all()) hideLights(list.storeOf(id).read('strings'));
+  const flashingRule = openFlashingRule(store), frameRate = openFrameRate(store);
   /** Those in use, in the order of the list. One that cannot be opened is missing here. */
   const trees = [];
   const stringsOf = new Map(), marksOf = new Map();          // tree -> its strings; what onMarks said (flashing.js)
@@ -47,8 +51,7 @@ export function openHome(store, { version, plays }) {
   }
   /** The addresses and ids of all lights stay out of the log. */
   function hideAddresses() {
-    const all = [...stringsOf.values()].flatMap(strings => strings.all());
-    hide(all.flatMap(({ address, id }) => [address, id]));
+    for (const strings of stringsOf.values()) hideLights(strings.all());
   }
 
   /** What is different from tree to tree, see openTree. */

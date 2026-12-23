@@ -28,7 +28,7 @@
 
 - **Every file is whole**: the old one or the new one, never half of one. Its content is on the disk (`fsync`) before it takes its place. That holds everywhere.
 - **What belongs together holds as a whole or not at all.** For that the names have to get to the disk in the right order, too: the new files before `together.json` names them, `together.json` before its moves are made, and the moves before it is deleted. So the folder is made safe after each of these steps, and after every other file that takes its place.
-- **What was answered with 200 is there afterwards**, except the last second of a dragged slider, and as far as the disk tells the truth about what it has written. Cheap memory cards do not always.
+- **What somebody set and was told that it is saved is there afterwards**, as far as the disk tells the truth about what it has written. Cheap memory cards do not always. What is dragged, a brightness or the settings of the show that is on, is there up to a second before.
 - **Not promised:** on Windows a folder cannot be made safe like that, nor on some network drives. There a file may be the one before after a power cut, whole all the same. NTFS keeps a journal of its names in the order in which they were changed, so `together.json` is not overtaken there; on a file system without one it could be. Nothing is promised either for what somebody copies into the folder while the program runs, and for videos and clips, which are only written once and can be made again.
 
 ## What cannot be saved

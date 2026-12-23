@@ -13,7 +13,7 @@ This guide explains what the page can do. How to install the program, best in Ho
 How you open the page depends on where the program runs:
 
 - **In Home Assistant:** tap **Magic Fairy Tree** in the side bar, in the browser or in the Home Assistant app of your phone. If it is not there, switch on **Show in sidebar** on the page of the app, under **Settings → Apps → Magic Fairy Tree**.
-- **On a computer of its own:** open `http://ADDRESS:8765` in the browser of any phone or computer on the same network. `ADDRESS` is the address of the computer that runs the program; the program prints it when it starts.
+- **On a computer of its own:** open `http://ADDRESS:8765` in the browser of any phone or computer on the same network. `ADDRESS` is the address of the computer that runs the program; the program prints it if you start it by hand in a window.
 
 The page is the same in both. This is what is on it:
 
@@ -275,4 +275,4 @@ Go through this from the top. Most of it puts itself right. The log is in Home A
 | | `never answers, so nobody can tell how it is` | Usual for controllers with DDP or E1.31. Compare the address and the numbers here with those of the controller. |
 | | `does not show our picture, starting it again` | The lights had forgotten us, for example after a power cut. In a few seconds all is well. |
 
-If you find another problem, please [report it on GitHub](https://github.com/henkosch/magic-fairy-tree/issues/new/choose). The log helps to find the cause; it does not contain the addresses of your devices.
+If you find another problem, please [report it on GitHub](https://github.com/henkosch/magic-fairy-tree/issues/new/choose). The log helps to find the cause; it does not contain the addresses of your devices, wherever you copy it from.

@@ -5,7 +5,7 @@ import path from 'node:path';
 import test, { after } from 'node:test';
 import { pathToFileURL } from 'node:url';
 import { now } from '../common/clock.js';
-import { hide, log, recentLog } from '../common/log.js';
+import { hide, log, logTo, recentLog } from '../common/log.js';
 import { openShow } from '../server/show.js';
 import { find } from '../web/shared/catalogue.js';
 import { takeOver } from '../server/former-version.js';
@@ -609,19 +609,29 @@ test('a wrong computer clock does not move the show', t => {
   assert.ok(openShow(store, known).forPlayers().start <= now());
 });
 
-test('the log for a bug report holds nothing private', () => {
+test('the log holds nothing private, wherever it is read', t => {
+  const folder = fresh();
+  logTo(path.join(folder, 'log.txt'));
+  const onConsole = t.mock.method(console, 'log', () => {});
+  // Nobody has said yet what is private.
+  log('looks at 192.0.2.9 for AA:BB:CC:DD:EE:01 or aabbccddee02');
   hide(['tree.home', '0A:02', undefined]);
+  hide(['192.0.2.7', 'pi', 'localhost']); // what was hidden before stays hidden
   const file = path.join(import.meta.dirname, 'x.js');
   log(
-    'at tree.home and 192.0.2.7, device AA:BB:CC:DD:EE:FF, string 0A:02 in',
+    'at tree.home and 192.0.2.7, device AA:BB:CC:DD:EE:FF, string 0A:02 or 0a:02 in',
     path.join(os.homedir(), 'tree'),
     pathToFileURL(path.join(os.homedir(), 'tree')).href,
   );
   log(`Error: at draw (${pathToFileURL(file).href}:3:5) at ${file}`);
-  const text = recentLog();
-  assert.match(text, /draw \(\.\/tests\/x\.js:3:5\)/, "the program's own files are still named");
-  assert.ok(!text.includes(pathToFileURL(os.homedir()).href));
-  for (const secret of ['tree.home', '192.0.2', 'AA:BB', '0A:02', os.homedir()])
-    assert.ok(!text.includes(secret), secret);
-  hide([]);
+  log('a pin is no secret, and neither is localhost, nor aurora_0A:021');
+  const said = onConsole.mock.calls.map(({ arguments: [line] }) => line).join('\n');
+  const texts = { said, written: fs.readFileSync(path.join(folder, 'log.txt'), 'utf8'), kept: recentLog() };
+  for (const [where, text] of Object.entries(texts)) {
+    assert.match(text, /draw \(\.\/tests\/x\.js:3:5\)/, "the program's own files are still named");
+    assert.match(text, /a pin is no secret, and neither is localhost, nor aurora_0A:021/);
+    assert.ok(!text.includes(pathToFileURL(os.homedir()).href), where);
+    for (const secret of ['tree.home', '192.0.2', 'AA:BB', 'aabbcc', ' 0A:02', '0a:02', os.homedir()])
+      assert.ok(!text.includes(secret), `${where}: ${secret}`);
+  }
 });
