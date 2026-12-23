@@ -11,6 +11,7 @@ the server:  device -> sound-port.js -> values.js -> effect (music-mode.js) ----
 | Where | What |
 |---|---|
 | `web/music/moments.js`, `beats.js`, `restlessness.js` | the ear: how strong each band of pitches is goes in, a *sound* comes out |
+| `web/music/pitches.js` | which pitches are really there, for effects that give each a place of its own |
 | `web/music/resting.js` | what an effect gets from a microphone device while it is quiet |
 | `web/music/hearing.js`, `spectrum.js` | the bands from the samples of a microphone. No microphone and no clock, so the tests hear made-up songs (`tools/lib/made-up-song.js`) |
 | `web/music/values.js` | the bands from what a microphone device says |
@@ -29,10 +30,11 @@ the server:  device -> sound-port.js -> values.js -> effect (music-mode.js) ----
 |---|---|
 | `level`, `bass`, `middle`, `treble` | how loud it is, all of it and the three parts, 0 to 1 in the measure of this room: a scale that follows the loudest and the quietest of the last seconds. A sound that never changes, such as a fan, is taken for silence after some seconds; so is one that is only restless, as a cooker hood or rain are: from moment to moment noise differs much more than music, and only what stands out of that counts. They rise at once and sink softly |
 | `bands` | the same for eight bands, from the deepest notes to the highest |
+| `pitches` | the same for six places that only the pitches share which are really there, the deepest first. Music from a phone's loudspeaker has no bass, and then the first place is that of the deepest pitch it has. What is there is learnt within some seconds, and the shares glide (`web/music/pitches.js`) |
 | `swell` | the same as `level`, but slow: it goes with the song and not with the beat. For backgrounds, which must not pump |
 | `flow` | seconds that count only as much as it is loud. What moves by it runs with loud music and stands still in silence |
 | `beats` | those of the last eight seconds, the oldest first: `{ number, age, strength, high }`. `number` counts on for ever, `strength` is 0 to 1 beside the others of the last seconds, `high` is 0 for a deep drum and 1 for a rattle. A beat is told at once; in the next hundredths of a second it may still turn out stronger |
-| `ago(seconds)` | `{ level, bass, middle, treble, bands, swell, flow }` of so long ago, up to five seconds |
+| `ago(seconds)` | `{ level, bass, middle, treble, bands, pitches, swell, flow }` of so long ago, up to five seconds |
 
 `quiet_s` says for how long there has been no music: neither loud enough for a song nor five beats in ten seconds. `still_s` says it sooner, and of any sound: for how long nothing has stood out of the quiet. `loudness` is the `swell` of what is really heard. `setSensitivity(-1 to 1)` moves what counts as silence by 20 dB to each side.
 
@@ -48,7 +50,7 @@ As an ordinary effect, with the sound of the moment besides ([effects.md](effect
 - few bright lights, and an average below that of a lamp;
 - below the rule of `web/shared/flashing.js` at 130 and at 174 beats a minute, although flashing may be allowed: hits are local, and they fade slowly.
 
-`npm run check -- music-NAME` and `npm run sheet -- music-NAME` show one with a made-up song.
+`npm run check -- music-NAME` and `npm run sheet -- music-NAME` show one with a made-up song, `music-NAME@phone` with the same song as the small loudspeaker of a phone plays it, without bass.
 
 ## On the page
 

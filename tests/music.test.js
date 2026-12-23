@@ -4,7 +4,9 @@
  */
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { RATE, ballad, clicks, noise, rain, rumble, samplesOf, silence, song, speech } from '../tools/lib/made-up-song.js';
+import {
+  RATE, ballad, clicks, noise, rain, rumble, samplesOf, silence, song, speech, throughPhone,
+} from '../tools/lib/made-up-song.js';
 import { openReceived } from '../player/received.js';
 import { openLive } from '../server/live.js';
 import { openSteady } from '../web/shared/steady.js';
@@ -12,6 +14,7 @@ import { onTree, placesOf, strings } from '../web/effects/draw.js';
 import { openCalming } from '../web/music/calming.js';
 import { openHearing } from '../web/music/hearing.js';
 import { MUSIC_EFFECTS, drawMusic, findMusicEffect } from '../web/music/index.js';
+import { openPitches } from '../web/music/pitches.js';
 import { openSpectrum } from '../web/music/spectrum.js';
 import { flashWatcher } from '../web/shared/flashing.js';
 import { EFFECTS } from '../web/effects/index.js';
@@ -251,7 +254,8 @@ function scoresOf(sound, seconds, openChange = () => picture => picture) {
   return scores.map(({ effect, worst }) => [effect.id, worst]);
 }
 test('at 130 and at 174 beats a minute none of them counts as flashing', () => {
-  const sounds = { song: song({ bpm: 130 }), clicks: clicks({ bpm: 130 }), 'fast song': song({ bpm: 174 }) };
+  const small = throughPhone(song({ bpm: 130 }));
+  const sounds = { song: song({ bpm: 130 }), clicks: clicks({ bpm: 130 }), 'fast song': song({ bpm: 174 }), 'from a phone': small };
   for (const [name, sound] of Object.entries(sounds)) {
     for (const [id, score] of scoresOf(sound, 25)) assert.ok(score < 1, `${id}, ${name}: ${score.toFixed(2)}`);
   }
@@ -266,7 +270,8 @@ function soundAt(second, { heard = () => ({}), struck = [] }) {
     const { level = 0.5, ...given } = piece < 0 ? { level: 0 } : heard(piece * PIECE_S);
     const parts = { bass: level, middle: level, treble: level, ...given };
     const bands = [parts.bass, parts.bass, ...Array(4).fill(parts.middle), parts.treble, parts.treble];
-    return { level, bands, swell: level, flow: 0.5 * Math.max(0, piece) * PIECE_S, ...parts };
+    const pitches = [parts.bass, ...Array(4).fill(parts.middle), parts.treble];
+    return { level, bands, pitches, swell: level, flow: 0.5 * Math.max(0, piece) * PIECE_S, ...parts };
   };
   const now = Math.floor(second / PIECE_S);
   const beats = struck
@@ -280,15 +285,55 @@ const LEDS = strings().flat();
 
 test('the columns of the equalizer are as high as it is loud, and sink more slowly than the music', () => {
   const highest = (second, music) =>
-    Math.max(...drawnAt('equalizer', second, music).map((colour, i) => (brightness(colour) > 60 ? LEDS[i].height : 0)));
+    Math.max(...drawnAt('equalizer', second, music).map((colour, i) => (brightness(colour) > 40 ? LEDS[i].height : 0)));
   const stops = { heard: second => (second < 5 ? { level: 1 } : { level: 0, swell: 1 }) };
   assert.ok(highest(4.9, stops) > 0.8);
   assert.ok(highest(5.3, stops) > 0.6, 'the caps still hang there');
   assert.ok(highest(6.5, stops) < 0.55);
-  // The bass alone lifts the columns of the bass alone.
-  const lit = drawnAt('equalizer', 5, { heard: () => ({ bass: 1, middle: 0, treble: 0 }) });
-  const high = LEDS.filter(({ height }, i) => height > 0.35 && brightness(lit[i]) > 60);
-  assert.ok(high.length > 5 && high.length < 0.3 * LEDS.length, `${high.length}`);
+  // The bass alone lifts the columns of the bass alone, and they are red; those of the treble are violet.
+  const warm = ([red, , blue]) => red > 3 * blue;
+  const isInHead = ({ height }) => height > 0.6 && height < 0.86; // below the cap
+  const highOf = heard => drawnAt('equalizer', 5, { heard }).filter((colour, i) => isInHead(LEDS[i]) && brightness(colour) > 30);
+  const deep = highOf(() => ({ bass: 1, middle: 0, treble: 0 }));
+  const treble = highOf(() => ({ bass: 0, middle: 0, treble: 1 }));
+  for (const lit of [deep, treble]) assert.ok(lit.length > 2 && lit.length < 0.4 * LEDS.filter(isInHead).length, `${lit.length}`);
+  assert.ok(deep.every(warm) && !treble.some(warm));
+});
+
+test('music without bass has all the places of the pitches, in the same order, and they come and go softly', () => {
+  /** How loud each of the places is on average, and the most that one changes while nothing but the shares do. */
+  const placesOfSong = sound => {
+    const sums = Array(6).fill(0);
+    listen(sound, 24, ({ pitches }, time) => time > 14 && pitches.forEach((loud, i) => (sums[i] += loud / 300)));
+    return sums;
+  };
+  const small = placesOfSong(throughPhone(ballad({ bpm: 80 })));
+  assert.ok(Math.min(...small) > 0.08, `${small}`);
+  // One tone after the other, the deepest first: so are the places in which they are loudest.
+  const tones = [400, 1000, 2500, 6000];
+  const loudest = [];
+  const softly = time => Math.sin(2 * Math.PI * time) ** 2;
+  const melody = time => 0.3 * softly(time) * Math.sin(2 * Math.PI * tones[Math.floor(2 * time) % 4] * time);
+  listen(melody, 30, ({ pitches }, time) => {
+    if (time > 27 && time % 0.5 > 0.25 && time % 0.5 < 0.3) loudest.push([Math.floor(2 * time) % 4, pitches.indexOf(Math.max(...pitches))]);
+  });
+  const places = tones.map((_, i) => loudest.find(([tone]) => tone === i)[1]);
+  assert.deepEqual(places, places.toSorted());
+  assert.ok(new Set(places).size === 4 && places[0] === 0, `${places}`);
+});
+
+test('the places of the pitches glide when other ones are heard', () => {
+  const pitches = openPitches(16, 6);
+  const levels = Array.from({ length: 16 }, (_, i) => (i % 5) / 5);
+  let before = pitches.spread(levels);
+  const first = before;
+  for (let i = 0; i < 3000; i++) {
+    pitches.learn(levels.map((_, band) => (band < 6 ? 0 : 0.9)), 0.01);
+    const now = pitches.spread(levels);
+    now.forEach((loud, place) => assert.ok(Math.abs(loud - before[place]) < 0.03));
+    before = now;
+  }
+  assert.notDeepEqual(first, before);
 });
 
 test('the bass drop bursts after a time without bass, and only then', () => {

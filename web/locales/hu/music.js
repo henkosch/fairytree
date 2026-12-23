@@ -81,7 +81,7 @@ export default {
     marbles: { title: 'Golyópálya', story: 'A dob a fa aljáról lövi fel a golyókat, a magas hangokra a csúcsról gurulnak le.' },
     lanterns: { title: 'Lámpások kórusa', story: 'Minden ütésre egy másik lámpás kerül sorra, és lassan alszik ki.' },
     planes: { title: 'Fénylapok', story: 'Az erős ütések fénylapokkal szelik át a fát, mindig más szögben.' },
-    equalizer: { title: 'Hangszínoszlopok', story: 'Fényoszlopok állnak a fa körül: olyan magasak, amilyen hangos a basszus, az ének és a cintányér. A tetejükről fehér sapka hullik alá.' },
+    equalizer: { title: 'Hangszínoszlopok', story: 'Minden hangmagasságnak saját színű oszlopa van: balra a legmélyebb a piros, jobbra a legmagasabb a lila. Az oszlop olyan magas, amilyen hangos az a hang, a csúcsáról pedig fehér sapka hullik alá.' },
     bass_drop: { title: 'Basszusrobbanás', story: 'Amíg nincs basszus, gyűrűk futnak felfelé, egyre gyorsabban. Amikor visszatér, aranyfehér fény zúdul végig a fán, és minden mély dobütés hullámot indít.' },
     disco: { title: 'Diszkógömb', story: 'A tükörgömböt a zene forgatja. Erős ütésre a fényfoltok máshová ugranak, és időnként új szín fut fel rajtuk.' },
     swinging_planes: { title: 'Fénysíkok', story: 'Három fénysík söpör át a fán. Az ütések új irányba fordítják őket, és ha hangos lesz a zene, együtt száguldanak felfelé.' },
