@@ -207,7 +207,7 @@ test('a string hangs on one tree only, and moves when somebody says so', { timeo
   for (const name of names) {
     const inTheWay = path.join(DATA, name + '.json.next');
     fs.mkdirSync(inTheWay);
-    assert.equal((await setUp(2, [entry(three), { ...entry(two), move: true }])).status, 500, name);
+    assert.equal((await setUp(2, [entry(three), { ...entry(two), move: true }])).status, 507, name);
     fs.rmdirSync(inTheWay);
     assert.deepEqual(names.map(kept), untouched, name);
     const on = [await get('setup', 1), await get('setup', 2)].map(setup => setup.strings.map(s => s.address));

@@ -31,7 +31,7 @@ function openPauses(pace) {
  */
 export function openWatch({ lights, player, pace, say, beforeEach, isClosing }) {
   const pauses = openPauses(pace);
-  let next = null;                       // other lights are to take the place of these: { entry, release, done }
+  let next = null;                       // other lights are to take the place of these: { entry, release, areFree, done }
   let isLeaving = false;                 // nobody wants this string any more
   let staysOurs = false;                 // but its lights: another string of ours has them now
   let endPause = () => {};
@@ -74,6 +74,7 @@ export function openWatch({ lights, player, pace, say, beforeEach, isClosing }) 
   async function watch() {
     while (!isOver()) {
       if (next) {
+        await next.areFree;
         if (next.release && !player.isHearing()) await giveBackForPlayer();
         changeOver();
         pauses.startOver();
@@ -95,11 +96,12 @@ export function openWatch({ lights, player, pace, say, beforeEach, isClosing }) 
     ended: () => ended,
     /** The entry to be saved: what was just set up, not the lights it is taking the place of. */
     entryToKeep: () => next?.entry ?? lights.entry(),
-    /** Other lights, or another name. `release`: the ones before get their own mode back. Resolves when it is done. */
-    changeTo(entry, release) {
+    /** Other lights, or another name. `release`: the ones before get their own mode back. `areFree`: a promise,
+     * nobody else plays on the new ones any more. Resolves when it is done. */
+    changeTo(entry, release, areFree) {
       return new Promise(done => {
         next?.done();
-        next = { entry, release, done };
+        next = { entry, release, areFree, done };
         endPause();
       });
     },

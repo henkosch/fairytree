@@ -258,6 +258,60 @@ test('the supervisor gives lights back for a player that hangs or is gone, if no
   }
 });
 
+/** From now on: what the player of string `n` is told, each with whether the `other` one has ended by then. */
+function listen(n, other) {
+  const told = [];
+  const player = latest(n);
+  const { send } = player;
+  player.send = news => {
+    told.push({ ...news, isFree: !!other.isOver });
+    send(news);
+  };
+  return told;
+}
+
+test('lights that move to another place: whoever had them has let go before somebody else plays on them', async () => {
+  const supervisor = await started();
+  const [first, second] = [listen(1, latest(2)), listen(2, latest(1))];
+  const isPlaced = supervisor.configure([ENTRIES[1]]);
+  await pass(3);
+  await isPlaced;
+  assert.deepEqual(second.map(({ hold }) => hold), [true], 'it holds still at once');
+  const { config, hold, isFree } = first.find(news => news.config);
+  assert.deepEqual([config.id, hold, isFree], ['two', false, true]);
+  await closed(supervisor);
+
+  // In a swap, or when one more comes before them, nobody goes. They hold still until they have their new lights.
+  one.isOn = true;
+  const other = await started();
+  const swapped = [listen(1, latest(2)), listen(2, latest(1))];
+  const done = other.configure([ENTRIES[1], ENTRIES[0]]);
+  assert.deepEqual(swapped.map(([news]) => news?.hold), [true, true]);
+  await pass(3);
+  await done;
+  assert.deepEqual(swapped.map(told => told.findLast(news => news.config).hold), [false, false]);
+  await closed(other);
+});
+
+test('strings that are changed again right away: one change after the other, and the last one counts', async () => {
+  const supervisor = await started();
+  const [, two] = world.players;
+  two.hangs = true;
+  const steps = [[ENTRIES[0]], ENTRIES, [ENTRIES[1]], ENTRIES].map(entries => supervisor.configure(entries));
+  saved = [];
+  world.lamps[0].address = '192.0.2.9'; // and one gets another address just now
+  await pass(40);
+  await Promise.all(steps);
+  assert.deepEqual(supervisor.state().map(({ playing }) => playing), [true, true]);
+  // The lights that went were given back before their next player began, and not in the middle of its show.
+  const given = timesOf('lights given back');
+  const [begun] = world.heard.filter(({ what, n }) => what === 'player started' && n === 2);
+  assert.ok(given.length && begun && given[0] <= begun.at - began + 0.01, JSON.stringify([given, begun]));
+  for (const addresses of saved) assert.equal(addresses.length, 2, 'never the strings of a step in between');
+  assert.deepEqual(saved.at(-1), ['192.0.2.9', '192.0.2.2']);
+  await closed(supervisor);
+});
+
 test('lights that are not ours just now are not given back', async () => {
   const supervisor = await started();
   one.id = 'somebody else';

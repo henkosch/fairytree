@@ -42,6 +42,7 @@ What is new for those who use it. The newest version is on top.
 - Who uses the page with the keyboard always sees where they are: also on the title of what was just opened, and on a phone no longer behind the bar when going back with Shift+Tab.
 - As an app of Home Assistant the program no longer answers other apps on the same computer: they learn that it is running, and nothing else.
 - `tools/password.js` no longer undoes a setting that is saved in the same moment on the page.
+- Changing the order of the strings, or saving the setup twice in a row, no longer lets two players send to the same lights for a moment.
 - With several trees, the setup refuses a string that would write to the same part of a controller as a string of another tree, and says on which tree that one is.
 - With several trees, the narrow bar of a phone says which tree you control (or *All trees*) while the cards are scrolled.
 
