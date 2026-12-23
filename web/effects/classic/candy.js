@@ -1,65 +1,83 @@
-import { TAU, distance, happenings, mod, placesOf, rgb, settle, smooth, wire } from '../helpers.js';
+/* Peppermint ribbons wound round the tree like a candy cane, with a satin
+ * gleam that wanders over them.
+ */
+import {
+  TAU, addTo, bell, decay, distance, happenings, mix, placesOf, rgb, settle, shade, smooth, wire,
+} from '../helpers.js';
+import { pick } from '../lib/colour.js';
+import { crests } from '../lib/curves.js';
 
-const PALETTE = [[170, 1, 4], [214, 6, 8], [250, 139, 38], [159, 107, 60], [0, 72, 26], [0, 118, 45], [167, 107, 57], [227, 70, 5]];
-const CANDY = { ribbon_s: TAU / 1.42, sway_s: TAU / 0.89, shine_s: TAU / 1.95 };
-PALETTE.forEach((c, i) => { CANDY['stripe_' + (i + 1)] = c; });
-function candy(t, p) {
-  const pal = PALETTE.map((_, i) => p['stripe_' + (i + 1)]);
-  const [ribbon, sway, shine] = ['ribbon_s', 'sway_s', 'shine_s'].map(k => TAU * t / p[k]);
-  const { step } = wire(p);
-  return placesOf(p).map((_, i) => {
-    const x = i * step * TAU / 200;
-    const pp = 8 * (5 * x - ribbon + 0.62 * Math.sin(sway + 2 * x)) / TAU;
-    const j = Math.floor(pp), w = smooth(pp - j);
-    const satin = 0.53 + 0.47 * (0.5 + 0.5 * Math.cos(8 * x + shine)) ** 2;
-    const a = pal[mod(j, 8)], b = pal[mod(j + 1, 8)];
-    return rgb(...[0, 1, 2].map(k => satin * ((1 - w) * a[k] + w * b[k])));
+const WALTZ = {
+  stripe_1: [170, 1, 4], stripe_2: [214, 6, 8], stripe_3: [250, 139, 38], stripe_4: [159, 107, 60],
+  stripe_5: [0, 72, 26], stripe_6: [0, 118, 45], stripe_7: [167, 107, 57], stripe_8: [227, 70, 5],
+  ribbon_s: TAU / 1.42,               // until the ribbons have turned once
+  sway_s: TAU / 0.89,                 // until they have swayed to and fro
+  shine_s: TAU / 1.95,                // until the gleam has passed
+};
+const WAVE = {
+  ...WALTZ,
+  every_s: 5, speed_leds: 6,          // the waves: how often, how fast
+  glow_s: 1.2,                        // so long the ribbons glow after one has passed
+  ambient: 0.05,                      // how much of them can be seen in the dark
+  seed: 173,
+};
+export default [
+  { id: 'candy_waltz', mood: 'calm', defaults: WALTZ, colors: alongTheWire },
+  { id: 'candy_waltz_3d', mood: 'calm', defaults: WALTZ, colors: roundTheTree },
+  { id: 'candy_wave', mood: 'party', defaults: WAVE, colors: inWaves },
+];
+
+// --------------------------------------------------------------------------- the ribbons
+/** Each ribbon goes twice round the tree. */
+function roundTheTree(time, settings) {
+  const candy = candyAt(time, settings);
+  return placesOf(settings).map(({ height, angle }) => {
+    const climb = TAU * height;
+    return rgb(...candy(angle + 2 * climb, 2 * climb, angle + 5 * climb));
   });
 }
-
-// Peppermint ribbons wound round the tree like a candy cane.
-function candy3d(t, p) {
-  const pal = PALETTE.map((_, i) => p['stripe_' + (i + 1)]);
-  const [ribbon, sway, shine] = ['ribbon_s', 'sway_s', 'shine_s'].map(k => TAU * t / p[k]);
-  return placesOf(p).map(L => {
-    const a = L.angle, h = L.height;
-    const pp = 8 * (a + 2 * TAU * h - ribbon + 0.62 * Math.sin(sway + 2 * TAU * h)) / TAU;
-    const j = Math.floor(pp), w = smooth(pp - j);
-    const satin = 0.53 + 0.47 * (0.5 + 0.5 * Math.cos(a + 5 * TAU * h + shine)) ** 2;
-    const c1 = pal[mod(j, 8)], c2 = pal[mod(j + 1, 8)];
-    return rgb(...[0, 1, 2].map(k => satin * ((1 - w) * c1[k] + w * c2[k])));
+/** The first version: the same stripes along the wire. */
+function alongTheWire(time, settings) {
+  const candy = candyAt(time, settings), { step } = wire(settings);
+  return placesOf(settings).map((_, index) => {
+    const way = TAU * (index * step) / 200;
+    return rgb(...candy(5 * way, 2 * way, 8 * way));
   });
 }
+/** The sweet at a moment, as a function of three angles that say where one looks: how far `across`
+ * the stripes, a whole turn for all eight; how far `along` them, for their swaying; and where in the `gleam`. */
+function candyAt(time, settings) {
+  const stripes = [1, 2, 3, 4, 5, 6, 7, 8].map(number => settings[`stripe_${number}`]);
+  const turned = lasts => TAU * time / lasts;
+  const ribbon = turned(settings.ribbon_s), sway = turned(settings.sway_s), shine = turned(settings.shine_s);
+  return (across, along, gleam) => {
+    const swayed = across - ribbon + 0.62 * Math.sin(sway + along);
+    const stripe = stripes.length * swayed / TAU, before = Math.floor(stripe);
+    const colour = mix(pick(stripes, before), pick(stripes, before + 1), smooth(stripe - before));
+    return shade(colour, 0.53 + 0.47 * crests(Math.cos(gleam + shine), 2));
+  };
+}
 
-// A dark tree; waves spread from a point now and then and light up the
-// peppermint ribbons behind a bright edge, which then slowly go dark.
-const CANDY_WAVE = { ...CANDY, every_s: 5, speed_leds: 6, glow_s: 1.2, ambient: 0.05, seed: 173 };
-function candyWave(t, p) {
-  const G = placesOf(p), waves = happenings(t, p.every_s, p.seed, 9);
-  return settle(candy3d(t, p).map((px, i) => {
-    let lit = p.ambient, edge = 0;
-    for (const w of waves) {
-      const e = distance(G[i], w.point) - p.speed_leds * (t - w.at);
-      if (e < 0) lit += w.size * Math.exp(e / (p.glow_s * p.speed_leds));
-      edge += w.size * Math.exp(-0.5 * (e / 1.0) ** 2) * Math.exp(-(t - w.at) / 4);
-    }
-    return px.map((c, k) => c * Math.min(lit, 1.2) + [255, 225, 170][k] * 0.8 * edge);
+// ------------------------------------------------------------------- the waves in the dark
+const EDGE = [255, 225, 170];
+/** A dark tree. Now and then a wave spreads from a point and lights up the ribbons
+ * behind its bright edge, which then slowly go dark. */
+function inWaves(time, settings) {
+  const places = placesOf(settings), waves = happenings(time, settings.every_s, settings.seed, 9);
+  return settle(roundTheTree(time, settings).map((candy, index) => {
+    const { edge, lit } = waveAt(places[index], waves, time, settings);
+    const colour = shade(candy, Math.min(lit, 1.2));
+    addTo(colour, EDGE, 0.8 * edge);
+    return colour;
   }));
 }
-
-export default [{
-  id: 'candy_waltz',
-  mood: 'calm',
-  defaults: CANDY,
-  colors: candy,
-}, {
-  id: 'candy_waltz_3d',
-  mood: 'calm',
-  defaults: CANDY,
-  colors: candy3d,
-}, {
-  id: 'candy_wave',
-  mood: 'party',
-  defaults: CANDY_WAVE,
-  colors: candyWave,
-}];
+/** What the waves do to an LED: the bright `edge` of one that passes, and how much of the candy is `lit`. */
+function waveAt(place, waves, time, { ambient, speed_leds: speed, glow_s }) {
+  let edge = 0, lit = ambient;
+  for (const { at, point, size } of waves) {
+    const age = time - at, behind = speed * age - distance(place, point);              // below 0: it is not here yet
+    edge += size * bell(behind, 1) * decay(age, 4);
+    lit += size * decay(behind, glow_s * speed);
+  }
+  return { edge, lit };
+}
