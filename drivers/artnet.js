@@ -177,7 +177,7 @@ function openString(values, socket) {
 
 const settings = [
   ADDRESS,
-  { key: 'id', label: { en: 'Device id', de: 'Gerätekennung', hu: 'Eszközazonosító' } },
+  { key: 'id', label: { en: 'Device id', de: 'Geräte-ID', hu: 'Eszközazonosító' } },
   LEDS,
   {
     key: 'universe',

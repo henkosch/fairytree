@@ -58,7 +58,7 @@ export default {
     ],
     de: [
       'Öffne die Webseite des Controllers, such einen Eingang oder Modus namens „DDP“ und schalte ihn ein.',
-      'Stell dort ein, wie viele LEDs am Ausgang hängen und welche Sorte es ist.',
+      'Stell dort ein, wie viele LEDs am Ausgang hängen und welche Art es ist.',
       'Trag hier die IP-Adresse des Controllers und die Anzahl der LEDs ein.',
     ],
     hu: [

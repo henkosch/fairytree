@@ -13,7 +13,7 @@ export default {
   every_day: 'Jeden Tag',
   workdays: 'Montag bis Freitag',
   weekend: 'Am Wochenende',
-  every: 'alle {n} min ein anderer',
+  every: 'alle {n}\u00a0min ein anderer',
   one: 'immer derselbe',
   from: 'Ab',
   days: 'Tage',

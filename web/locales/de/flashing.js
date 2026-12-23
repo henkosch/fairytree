@@ -2,7 +2,7 @@
 export default {
   title: 'Blitzende Effekte',
   what: 'Schnelles Blitzen kann bei Menschen mit fotosensibler Epilepsie Anfälle auslösen und ist auch für viele andere unangenehm. Das Programm misst, welche Effekte blitzen.',
-  never: 'Nie blitzende Effekte zeigen',
+  never: 'Blitzende Effekte nie zeigen',
   off: 'Blitzende Effekte sind auf ihrer Karte gekennzeichnet.',
-  on: 'Sie sind ausgeblendet, und niemand kann sie auf den Baum bringen.',
+  on: 'Sie sind ausgeblendet, und niemand kann sie am Baum starten.',
 };

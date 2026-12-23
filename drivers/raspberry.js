@@ -61,7 +61,7 @@ const MISSING = {
   },
   'no rights': {
     en: 'The program may not use SPI. Type sudo usermod -aG spi YOUR-NAME, then restart the Raspberry Pi.',
-    de: 'Das Programm darf SPI nicht verwenden. Gib sudo usermod -aG spi DEIN-NAME ein und starte den Raspberry Pi dann neu.',
+    de: 'Das Programm darf SPI nicht verwenden. Gib sudo usermod -aG spi DEIN-BENUTZERNAME ein und starte den Raspberry Pi dann neu.',
     hu: 'A program nem használhatja az SPI-t. Írd be: sudo usermod -aG spi FELHASZNÁLÓNÉV, majd indítsd újra a Raspberry Pi-t.',
   },
 };

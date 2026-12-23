@@ -3,7 +3,7 @@
  */
 export default {
   title: 'Effektlabor',
-  intro: 'Bau dir aus Ebenen von Licht einen eigenen Effekt. Jede Änderung ist sofort auf dem Baum zu sehen.',
+  intro: 'Bau dir aus Ebenen einen eigenen Effekt. Jede Änderung ist sofort am Baum zu sehen.',
   surprise: 'Überrasch mich',
   surprise_name: 'Überraschung {n}',
   empty: 'Leer',
@@ -34,14 +34,14 @@ export default {
   not_saved: 'Das konnte nicht gespeichert werden. Versuch es noch einmal.',
 
   add: 'Ebene hinzufügen',
-  full: 'Mehr als {max} Ebenen passen nicht',
+  full: 'Mehr als {max} Ebenen sind nicht möglich',
   one_beat: 'Einer genügt für einen Baum.',
   at_the_bottom: 'Ganz unten',
   lowest: 'Unter der untersten Ebene ist nichts mehr.',
   move: '{name}: mit den Pfeiltasten oder durch Ziehen verschieben',
   moved: '{name}: jetzt Ebene {n} von {of}, von oben gezählt.',
-  hide: '{name}: ausblenden',
-  unhide: '{name}: einblenden',
+  hide: '„{name}“ ausblenden',
+  unhide: '„{name}“ einblenden',
   shuffle: 'Anders anordnen',
   copy_layer: 'Kopieren',
   layer_removed: 'Ebene gelöscht: {name}.',
@@ -59,7 +59,7 @@ export default {
   export: 'Als Datei speichern',
   import: 'Datei öffnen',
   import_failed: 'Diese Datei ist nicht verwendbar.',
-  start_over: 'Wie am Anfang',
+  start_over: 'Gespeicherte Fassung zurückholen',
   remove: 'Diesen Effekt löschen',
   sure: 'Wirklich löschen?',
 
@@ -91,7 +91,7 @@ export default {
     amount: { name: 'Menge', text: 'Von wenigen bis zu vielen.' },
     contrast: { name: 'Kontrast', text: 'Wie dunkel die dunklen Stellen sind.' },
     count: { name: 'Anzahl', text: 'So viele gleichzeitig.' },
-    width: { name: 'Breite', text: 'Vom dünnen Strich bis fast ohne Lücke.' },
+    width: { name: 'Breite', text: 'Von einer dünnen Linie bis fast lückenlos.' },
     waviness: { name: 'Welligkeit', text: 'Von geraden bis zu wogenden Rändern.' },
     turns: { name: 'Windungen', text: 'Wie oft sie sich um den Baum windet.' },
     rays: { name: 'Strahlen', text: 'Wie hell die Strahlen in den Vorhängen sind.' },
@@ -112,7 +112,7 @@ export default {
   },
   options: {
     sway: 'hin und her', up: 'nach oben', down: 'nach unten', swing: 'herum und zurück', clockwise: 'im Uhrzeigersinn', anticlockwise: 'gegen den Uhrzeigersinn', point: 'von einem Punkt aus', around: 'um den Baum',
-    any: 'kreuz und quer', wander: 'wandernd', whole: 'der ganze Baum', out: 'von der Mitte aus', sides: 'abwechselnd die Seiten',
+    any: 'kreuz und quer', wander: 'wandernd', whole: 'der ganze Baum', out: 'von der Mitte aus', sides: 'die Seiten abwechselnd',
   },
   blends: {
     add: { name: 'Addieren', text: 'Ihr Licht kommt zu dem hinzu, was darunter liegt.' },

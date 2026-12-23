@@ -1,11 +1,11 @@
 /* Measuring the tree with a phone, in German. */
 export default {
   title: 'Baum vermessen',
-  intro: 'Jedes Lämpchen blinkt seine eigene Nummer. Aus ein paar Telefonvideos berechnet der Computer, wo jedes ist. So bewegen sich die Effekte wirklich um deinen Baum.',
+  intro: 'Jedes Lämpchen blinkt seine eigene Nummer. Aus ein paar Videos von deinem Telefon berechnet der Computer, wo jedes ist. So bewegen sich die Effekte wirklich um deinen Baum.',
   no_answer: 'Der Computer, der den Baum steuert, antwortet nicht. Sobald er wieder da ist, geht es weiter.',
 
   no_ffmpeg: 'Um die Videos zu lesen, braucht der Computer, der den Baum steuert, ein kostenloses Programm: ffmpeg. Dieser Befehl installiert es:',
-  no_ffmpeg_after: 'Das wird nach wenigen Sekunden bemerkt; wenn nicht, starte das Baumprogramm neu. Bis dahin kannst du unten die Windungen von Hand markieren.',
+  no_ffmpeg_after: 'Das Programm bemerkt das nach wenigen Sekunden; wenn nicht, starte es neu. Bis dahin kannst du unten die Windungen von Hand markieren.',
 
   pattern_title: '1. Das Blinkmuster',
   pattern_start: 'Blinken starten',

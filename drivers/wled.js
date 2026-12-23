@@ -123,7 +123,7 @@ function openString({ address, leds }, socket) {
   };
 }
 
-const settings = [ADDRESS, { key: 'id', label: { en: 'Device id', de: 'Gerätekennung', hu: 'Eszközazonosító' } }, LEDS];
+const settings = [ADDRESS, { key: 'id', label: { en: 'Device id', de: 'Geräte-ID', hu: 'Eszközazonosító' } }, LEDS];
 export default {
   id: 'wled',
   name: 'WLED',

@@ -1,7 +1,7 @@
 /* What Home Assistant calls the parts of a tree, in German. */
 export default {
   tree: 'Weihnachtsbaum',
-  group: 'Abwechselnde Gruppe',
+  group: 'Gruppe im Wechsel',
   no_group: 'Keine Gruppe',
   next: 'Nächster Effekt',
   timetable: 'Zeitplan',

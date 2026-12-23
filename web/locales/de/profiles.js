@@ -1,6 +1,6 @@
 /* Profiles, an effect with settings of one's own, in German. */
 export default {
-  from: 'Dein eigener Effekt, gemacht aus: {title}.',
+  from: 'Dein eigener Effekt, entstanden aus „{title}“.',
   name: 'Name',
   save: 'Speichern',
   save_as: 'Speichern unter …',

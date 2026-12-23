@@ -215,7 +215,7 @@ export default {
     de: [
       'Öffne die App Govee Home und tippe auf deine Lichterkette.',
       'Tippe oben rechts auf das Zahnrad.',
-      'Schalte „LAN Control“ („LAN-Steuerung“) ein. Wenn es das nicht gibt, aktualisiere zuerst die Lichterkette in der App; manche Sorten haben es gar nicht.',
+      'Schalte „LAN Control“ („LAN-Steuerung“) ein. Fehlt der Schalter, aktualisiere zuerst die Lichterkette in der App; manche Modelle haben ihn gar nicht.',
       'Warte eine halbe Minute und such dann noch einmal.',
     ],
     hu: [

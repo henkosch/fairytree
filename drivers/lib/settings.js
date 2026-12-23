@@ -37,7 +37,7 @@ export const ORDER = {
   label: { en: 'Order of the colours', de: 'Reihenfolge der Farben', hu: 'A színek sorrendje' },
   note: {
     en: 'Change it if red shows as green or blue on the tree.',
-    de: 'Ändere sie, wenn Rot auf dem Baum grün oder blau aussieht.',
+    de: 'Ändere sie, wenn Rot am Baum grün oder blau aussieht.',
     hu: 'Akkor módosítsd, ha a piros zöldnek vagy kéknek látszik a fán.',
   },
   choices: ['RGB', 'RBG', 'GRB', 'GBR', 'BRG', 'BGR'],

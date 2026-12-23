@@ -291,7 +291,7 @@ export default {
       'Wait half a minute, then search again.',
     ],
     de: [
-      'Richte die Lichterkette in der Twinkly-App ein, in deinem WLAN zu Hause. Eine Lichterkette, die ihr eigenes WLAN aufspannt, wird nicht gefunden.',
+      'Richte die Lichterkette in der Twinkly-App ein, in deinem WLAN zu Hause. Eine Lichterkette, die ihr eigenes WLAN aufbaut, wird nicht gefunden.',
       'Stell dort ihre Helligkeit auf 100 %: Dieses Programm kann sie nur dunkler machen, nicht heller.',
       'Schließ die Twinkly-App auf allen Telefonen. Diese Lichterketten hören immer nur auf ein Programm.',
       'Warte eine halbe Minute und such dann noch einmal.',

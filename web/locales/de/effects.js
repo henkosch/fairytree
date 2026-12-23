@@ -28,7 +28,7 @@ export default {
   old_lights: {
     title: 'Opas Lichterkette',
     text: 'Warmweiße und bernsteinfarbene Lämpchen atmen, jedes in seinem eigenen Rhythmus, und tief im Baum wandern ein paar bunte Lichter umher.',
-    story: 'Die alte Lichterkette ist vom Dachboden geholt, und jedes Lämpchen geht noch. Wer lange genug hinsieht, merkt, dass da drinnen zwischen den Zweigen etwas Buntes herumstromert.',
+    story: 'Jemand hat die alte Lichterkette vom Dachboden geholt, und jedes Lämpchen geht noch. Wer lange genug hinsieht, merkt, dass da drinnen zwischen den Zweigen etwas Buntes herumstromert.',
   },
   silent_night: {
     title: 'Stille Nacht',
@@ -47,7 +47,7 @@ export default {
   },
   pearl: {
     title: 'Perlmutt',
-    text: 'Rosé, Champagner, Minze und Flieder gleiten ineinander wie im Inneren einer Muschel, mit langsamem Schimmern.',
+    text: 'Rosé, Champagner, Minze und Flieder gleiten ineinander wie im Inneren einer Muschel, und langsam wandert ein Schimmer darüber.',
     story: 'Das Innere einer Muschel, die du dir einmal ans Ohr gehalten hast. Rosé, Minze und Champagner gleiten ineinander, je nachdem, woher das Licht kommt.',
   },
   steam_train: {
@@ -77,12 +77,12 @@ export default {
   },
   vortex: {
     title: 'Wirbelwind',
-    text: 'Ein türkisfarbener Wirbel dreht sich immer schneller, wird von der Baumspitze verschluckt und zerspringt zu funkelndem Staub.',
+    text: 'Ein türkisfarbener Wirbel dreht sich immer schneller, wird von der Baumspitze verschluckt und zerstiebt zu funkelndem Staub.',
     story: 'Mitten auf der Tanzfläche erhebt sich ein Wirbelwind. Immer enger, immer wilder trinkt er alles Licht in sich hinein, dann lässt er es in einem Funkenregen wieder los.',
   },
   embers: {
     title: 'Verglimmende Glut',
-    text: 'Für die Nacht: tiefrote Glut, über die ab und zu ein Lufthauch streicht, sodass ein paar Stückchen aufglühen.',
+    text: 'Für die Nacht: tiefrote Glut, über die ab und zu ein Lufthauch streicht, und hier und da glimmt etwas heller auf.',
     story: 'Das Feuer ist heruntergebrannt, und alle sind schlafen gegangen. Unter der Asche atmet noch rot die Glut, und wenn sich die Luft regt, leuchtet sie für einen Moment auf.',
   },
   dragon: {
@@ -93,12 +93,12 @@ export default {
   deep_sea: {
     title: 'Tiefseetraum',
     text: 'Für die Nacht: dunkelblaue Tiefe, durch die kaum sichtbar Quallen aufsteigen.',
-    story: 'Tief unten im Meer gibt es weder Tag noch Laut. Nur ab und zu schwebt eine Qualle neben dir herauf, so blass, als würdest du sie schon träumen.',
+    story: 'Tief unten im Meer gibt es keinen Tag und keinen Laut. Nur ab und zu schwebt eine Qualle neben dir herauf, so blass, als würdest du sie schon träumen.',
   },
   moon_wood: {
     title: 'Mondscheinwald',
     text: 'Für die Nacht: ein moosgrünes Glimmen, darüber ein Hauch Silber und ein paar sehr müde Glühwürmchen.',
-    story: 'Der Mond hat die Baumwipfel versilbert, und darunter schläft das Moos. Ein müdes Glühwürmchen zündet noch einmal seine Laterne an, dann geht auch das ins Bett.',
+    story: 'Der Mond hat die Baumwipfel versilbert, und darunter schläft das Moos. Ein müdes Glühwürmchen zündet noch einmal seine Laterne an, dann geht auch es schlafen.',
   },
   lullaby: {
     title: 'Wiegenlied',
@@ -162,7 +162,7 @@ export default {
   },
   golden_comets_3d: {
     title: 'Goldene Kometen 3D',
-    text: 'Fünf goldene Kometen klettern auf ihrer eigenen, gleichmäßigen Spirale den Baum hinauf, in wirklicher Höhe.',
+    text: 'Fünf goldene Kometen ziehen auf ihrer eigenen, gleichmäßigen Spirale den Baum hinauf, nach der wirklichen Höhe der Lämpchen.',
     story: 'Fünf goldene Kometen schlängeln sich um den Baum zur Spitze hinauf, wie Laternen auf einem Bergpfad.',
   },
   starforge: {
@@ -193,7 +193,7 @@ export default {
   aurora_sparkle: {
     title: 'Funkelndes Nordlicht',
     text: 'Einzelne Lämpchen leuchten in den Farben des Nordlichts auf.',
-    story: 'Ein gefrorenes Schneefeld unter dem Nordlicht, auf dem jeder Eiskristall aufblinkt, sobald ihn das türkise Licht berührt.',
+    story: 'Ein gefrorenes Schneefeld unter dem Nordlicht. Jeder Eiskristall funkelt, sobald ihn das türkise Licht berührt.',
   },
   aurora_sparkle_3d: {
     title: 'Funkelndes Nordlicht 3D',
@@ -213,7 +213,7 @@ export default {
   sea: {
     title: 'Meeresleuchten',
     text: 'Leuchtendes Meer bei Nacht: Jedes Lämpchen atmet in seinem eigenen Takt blau und türkis und glitzert; eine Berührung schickt eine Welle von Funken aus, manchmal mit doppeltem Blitz; ab und zu schwebt eine violette Qualle herauf.',
-    story: 'Du stehst in einer mondlosen Nacht am Ufer, und bei jedem Schlag leuchten die Wellen blau auf. Irgendwo in der Tiefe schimmert violett eine Qualle und sinkt langsam davon.',
+    story: 'Du stehst in einer mondlosen Nacht am Ufer, und mit jedem Wellenschlag leuchtet das Wasser blau auf. Irgendwo in der Tiefe schimmert violett eine Qualle und sinkt langsam davon.',
   },
   night: {
     title: 'Winternacht',
@@ -222,7 +222,7 @@ export default {
   },
   canopy: {
     title: 'Blätterdach',
-    text: 'Baumkronen in der Sonne: Blätter in vielerlei Grün drehen sich im leichten Wind, Sonnenlicht flirrt durch die Lücken, und Böen wenden die Blätter um.',
+    text: 'Baumkronen in der Sonne: Blätter in vielerlei Grün drehen sich im leichten Wind, Sonnenlicht flirrt durch die Lücken, und Böen kehren die Unterseiten der Blätter nach oben.',
     story: 'Ein Sommernachmittag, du liegst unter einer alten Eiche. Der Wind bewegt die Blätter, und durch die Lücken flirrt dir die Sonne übers Gesicht.',
   },
   storm: {
@@ -242,8 +242,8 @@ export default {
   },
   snow_3d: {
     title: 'Schneefall 3D',
-    text: 'Ruhiger Schneefall, mal dichter, mal dünner: Helle Flocken in der Nähe und bläuliche in der Ferne gleiten am Baum herab, setzen sich auf einen Zweig, blinken auf und schmelzen.',
-    story: 'Es geht auf Mitternacht zu, und lautlos fällt der Schnee. Nahe Flocken gleiten hell an dir vorbei, ferne schimmern blau im Dunkeln. Dann setzen sie sich auf einen Zweig, blinken noch einmal auf und schmelzen.',
+    text: 'Ruhiger Schneefall, mal dichter, mal dünner: Helle Flocken in der Nähe und bläuliche in der Ferne gleiten am Baum herab, setzen sich auf einen Zweig, funkeln kurz und schmelzen.',
+    story: 'Es geht auf Mitternacht zu, und lautlos fällt der Schnee. Nahe Flocken gleiten hell an dir vorbei, ferne schimmern blau im Dunkeln. Dann setzen sie sich auf einen Zweig, funkeln noch einmal und schmelzen.',
   },
   flood: {
     title: 'Flut',
@@ -258,7 +258,7 @@ export default {
   blaze: {
     title: 'Flammenzungen',
     text: 'Ein wirbelndes Feuer füllt den ganzen Baum und züngelt nach oben, mit Windstößen und aufsteigenden Funken.',
-    story: 'Du stehst vor dem offenen Ofen einer Schmiede. Das Feuer züngelt und braust, und mit jedem Stoß des Blasebalgs fliegen Funken den Kamin hinauf.',
+    story: 'Du stehst vor der offenen Esse einer Schmiede. Das Feuer züngelt und braust, und mit jedem Stoß des Blasebalgs fliegen Funken den Schornstein hinauf.',
   },
   blaze_gusty: {
     title: 'Flammen im Wind',
@@ -273,12 +273,12 @@ export default {
   glitter: {
     title: 'Goldstaub',
     text: 'Ein warmer Goldschimmer, langsam sinkende Wolken aus Goldstaub, überall scharfes Glitzern, und ab und zu streift ein Lichtschleier vorbei, der einen ganzen Streifen funkeln lässt.',
-    story: 'Du sitzt im sonnigen Staub einer alten Goldschmiedewerkstatt. Goldkörnchen hängen in der Luft, und bei jeder Bewegung blitzen tausend winzige Funken auf.',
+    story: 'Du sitzt in einer alten Goldschmiedewerkstatt, und der Staub tanzt in der Sonne. Goldkörnchen hängen in der Luft, und bei jeder Bewegung blitzen tausend winzige Funken auf.',
   },
   glitter_wave: {
     title: 'Goldstaubwelle',
     text: 'Goldstaub, der im Dunkeln schlummert; ab und zu breitet sich von einem Punkt eine Lichtwelle aus, und hinter ihr erwacht funkelnd das Gold.',
-    story: 'Eine dunkle Schatzkammer, in der der Goldstaub schläft. Jemand zündet eine Kerze an, ihr Licht rollt über die Haufen und weckt jedes Körnchen.',
+    story: 'Eine dunkle Schatzkammer, und darin schläft der Goldstaub. Jemand zündet eine Kerze an, ihr Licht rollt über die Haufen und weckt jedes Körnchen.',
   },
   flask: {
     title: 'Zaubertrank',
@@ -303,12 +303,12 @@ export default {
   fireworks: {
     title: 'Feuerwerk',
     text: 'Raketen steigen am Baum empor und zerplatzen zu bunten, knisternden Kugeln, die langsam sinken und verlöschen.',
-    story: 'Mitternacht an Silvester, am Ufer eines Flusses. Raketen pfeifen in die Höhe, zerplatzen zu bunten Kugeln und sinken langsam knisternd dem Wasser entgegen.',
+    story: 'Mitternacht an Silvester, am Ufer eines Flusses. Raketen pfeifen in die Höhe, zerplatzen zu bunten Kugeln und sinken langsam und knisternd dem Wasser entgegen.',
   },
   rings: {
     title: 'Lichtscheiben',
     text: 'Bunte Scheiben mit hellem Rand öffnen sich am Baum, werden größer und verblassen, und neue kommen nach; wo sie sich überdecken, mischen sich die Farben.',
-    story: 'Du blickst in einer Regennacht auf einen Teich in der Stadt. Jeder Tropfen malt einen bunten Lichtkreis aufs Wasser, und die Kreise wachsen, verschlingen sich und verblassen.',
+    story: 'Du blickst in einer Regennacht auf einen Teich in der Stadt. Jeder Tropfen malt einen bunten Lichtkreis aufs Wasser, und die Kreise wachsen, greifen ineinander und verblassen.',
   },
   blades: {
     title: 'Lichtklingen',
@@ -322,13 +322,13 @@ export default {
   },
   galaxy: {
     title: 'Galaxie',
-    text: 'Eine schräge Spiralgalaxie dreht sich im Baum: ein heller Kern, blaue Arme mit rosa Staub und eine taumelnde Achse.',
+    text: 'Eine geneigte Spiralgalaxie dreht sich im Baum: ein heller Kern, blaue Arme mit rosa Staub und eine taumelnde Achse.',
     story: 'Eine ferne Spiralgalaxie dreht sich langsam vor dir. Um ihren hellen Kern winden sich blaue Arme, mit rosa Sternenstaub bestreut.',
   },
   orbits: {
     title: 'Sonnensystem',
-    text: 'Eine pulsierende Sonne mitten im Baum, darum Planeten auf schrägen Bahnen mit Lichtschweif, einer davon mit einem Mond.',
-    story: 'Das Räderwerk eines Astronomen läuft durch die Nacht. Auf schrägen Bahnen umkreisen Planeten die pulsierende Sonne, und einer hat sogar seinen eigenen kleinen Mond.',
+    text: 'Eine pulsierende Sonne mitten im Baum, darum Planeten auf geneigten Bahnen mit Lichtschweif, einer davon mit einem Mond.',
+    story: 'Das Uhrwerk eines Astronomen läuft durch die Nacht. Auf geneigten Bahnen umkreisen Planeten die pulsierende Sonne, und einer hat sogar seinen eigenen kleinen Mond.',
   },
   comets_impact: {
     title: 'Kometen\u00adeinschlag',
@@ -341,12 +341,12 @@ export default {
   },
   space: {
     title: 'Raumtest',
-    text: 'Dünne Lichtflächen und eine Lichtkugel wandern durch den Baum: Mit einem guten Lageplan sind es saubere Ringe und Streifen.',
+    text: 'Dünne Lichtflächen und eine Lichtkugel wandern durch den Baum: Mit einem guten Lageplan werden daraus saubere Ringe und Streifen.',
     story: 'Der Messstrahl eines Labors tastet den Raum ab: Dünne Lichtflächen und eine Lichtkugel wandern durch den Baum und erfassen ihn Scheibe für Scheibe.',
   },
   scan: {
     title: 'Vermessungsmuster',
-    text: 'Jede LED blinkt ihre eigene Nummer, damit ein Telefonvideo verrät, wo sie ist.',
+    text: 'Jede LED blinkt ihre eigene Nummer, damit ein Video vom Telefon zeigt, wo sie ist.',
   },
   calibrate: {
     title: 'Windungstest',
