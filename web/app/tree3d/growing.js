@@ -28,8 +28,7 @@ export function openGrowing({ place, remove, needles, solid }) {
   let standing = [];
   let growing = [];
   let worker = null;
-  let isGrown = Promise.resolve();
-  let done = null; // what is left to do when the last piece is up
+  let growth = null; // while one grows: { over, finish(), end() }, `over` resolves when it ends, however it does
   const waiting = []; // pieces that have grown but are not up yet: one in a frame
   let share = 1; // how much of the needles is drawn
 
@@ -60,41 +59,50 @@ export function openGrowing({ place, remove, needles, solid }) {
     get isWaiting() {
       return waiting.length > 0;
     },
-    /** Resolves when the newest one has grown. */
-    ready: () => isGrown,
+    /** Resolves when the newest one has grown, also if another tree was chosen meanwhile. */
+    async ready() {
+      while (growth) await growth.over;
+    },
     /** Nothing grows any more, and what had grown is gone. */
     stop() {
       stop();
       waiting.length = 0;
       remove(growing);
       growing = [];
-      isGrown = Promise.resolve();
+      growth?.end();
     },
     /** Takes the fir away. */
     fell,
     /** Grows one for these LEDs, `base` metres above the floor; `shape` as from fit() (fit.js), `leds` and `dress`
      * as in fir.js. `grown(swap)` is called when it is ready: swap() puts it in the place of the one before. */
     grow({ shape, leds, dress, base }, grown) {
-      isGrown = new Promise(resolve => {
-        done = () => {
-          stop();
-          grown(() => {
-            remove(standing);
-            standing = growing;
-            growing = [];
-            thin();
-          });
-          resolve();
-        };
-        worker = new Worker(new URL('./fir-worker.js', import.meta.url), { type: 'module' });
-        worker.onmessage = ({ data }) => waiting.push(data === 'grown' ? 'grown' : { ...data, base });
-        worker.postMessage({ shape, leds, dress });
+      let resolve;
+      const over = new Promise(done => {
+        resolve = done;
       });
+      function end() {
+        growth = null;
+        resolve();
+      }
+      function finish() {
+        stop();
+        grown(() => {
+          remove(standing);
+          standing = growing;
+          growing = [];
+          thin();
+        });
+        end();
+      }
+      growth = { over, end, finish };
+      worker = new Worker(new URL('./fir-worker.js', import.meta.url), { type: 'module' });
+      worker.onmessage = ({ data }) => waiting.push(data === 'grown' ? 'grown' : { ...data, base });
+      worker.postMessage({ shape, leds, dress });
     },
     /** Puts the next piece up. */
     addNext() {
       const piece = waiting.shift();
-      if (piece === 'grown') return done();
+      if (piece === 'grown') return growth.finish();
       const at = [0, piece.base, 0];
       if (piece.needles) growing.push(...place(needlesOf(piece.needles), needles, at));
       if (piece.solid) growing.push(...place(solidOf(piece.solid), solid, at));
