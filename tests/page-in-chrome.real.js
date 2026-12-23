@@ -9,6 +9,7 @@ import test from 'node:test';
 import { hasChrome, withChrome } from '../tools/lib/chrome.js';
 import { PAGE_IS_READY, answerInstead, click, openPlace, openTool } from '../tools/lib/in-page.js';
 import { HAS_LIGHTS } from '../tools/lib/made-up-answers.js';
+import * as panels from '../web/app/panels/index.js';
 import { LANGUAGES } from '../web/app/ui/i18n.js';
 import { DATA, start, stop } from './help/run-server.js';
 import { eventually } from './help/wait.js';
@@ -359,6 +360,59 @@ test('loaded again, the page shows the place its menu names, whatever else is st
     },
     { home: url },
   );
+});
+
+/** Before the page begins: it is loaded again at this place, and writes down every key of a text that is seen, for
+ * however short a time. `files` are those of web/locales. */
+const reloadedAt = (where, files) => `{
+  history.replaceState(${JSON.stringify({ sheet: null, ...where })}, '');
+  window.rawKeys = [];
+  const RAW = /(?:^|[\\s:(])((?:${files.join('|')})\\.[a-z][\\w.]*)/g;
+  const read = text => {
+    for (const [, key] of (text ?? '').matchAll(RAW)) if (!/[.](js|local)$/.test(key)) rawKeys.push(key);
+  };
+  const readAll = node => {
+    if (node.nodeType === 3) return node.parentNode?.closest('script, style') || read(node.data);
+    if (node.nodeType !== 1) return;
+    for (const { name, value } of node.attributes) if (/^(aria-label|title|placeholder|alt)$/.test(name)) read(value);
+    node.childNodes.forEach(readAll);
+  };
+  new MutationObserver(changes => {
+    for (const { target, addedNodes } of changes) for (const node of [target, ...addedNodes]) readAll(node);
+  }).observe(document, { subtree: true, childList: true, characterData: true, attributes: true });
+}`;
+
+test('loaded again at any place or tool, no text is missing there, in no language', { ...HOW, timeout: 600000 }, async () => {
+  const files = fs.readdirSync(path.join(WEB, 'locales', 'en')).map(name => name.slice(0, -3));
+  const everything = new Proxy({}, { get: () => true });
+  const spots = [
+    ...panels.places(everything).map(({ id }) => ({ place: id, open: null })),
+    ...panels.tools(everything).map(({ id, of }) => ({ place: of, open: id })),
+  ];
+  const tree = await start();
+  await withChrome(
+    async open => {
+      for (const language of Object.keys(LANGUAGES)) {
+        const { default: texts } = await import(`../web/locales/${language}/ui.js`);
+        for (const spot of spots) {
+          const before = `${answerInstead({}, { ...HAS_LIGHTS, password: true })};${reloadedAt(spot, files)}`;
+          const page = await open('./', { language, before });
+          await page.wait(PAGE_IS_READY);
+          const name = `${language}: ${spot.open ?? spot.place}`;
+          const seen = `({ title: document.querySelector('#toolTitle').textContent, keys: [...new Set(rawKeys)],
+            isCards: !document.querySelector('#chooser').hidden, bar: document.querySelector('#places').textContent })`;
+          const { title, keys, isCards, bar } = await page.run(seen);
+          assert.deepEqual(keys, [], name);
+          assert.equal(isCards, spot.place === 'effects' && !spot.open, name);
+          assert.ok(isCards || title, name);
+          assert.ok(bar.includes(texts.place_settings), name);
+          await page.close();
+        }
+      }
+    },
+    { home: tree.url },
+  );
+  await stop(tree.server);
 });
 
 const HEIGHT_OF_PICTURE = `Math.max(0, document.querySelector('#tree').getBoundingClientRect().bottom)`;

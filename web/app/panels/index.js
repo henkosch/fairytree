@@ -6,7 +6,7 @@ export const PLACES = [
   { id: 'effects', icon: 'cards' }, // the cards: the page itself
   { id: 'mine', icon: 'brush', texts: ['mine', 'lab', 'code'] },
   { id: 'plan', icon: 'clock', needs: 'timetable', texts: ['timetable'] },
-  { id: 'settings', icon: 'gear', texts: ['preferences', 'music', 'setup', 'scan', 'look', 'tree', 'flashing', 'programs'] },
+  { id: 'settings', icon: 'gear', texts: ['preferences', 'music', 'setup', 'scan', 'look', 'tree', 'flashing', 'programs', 'password'] },
 ];
 /** `of` is the place a tool belongs to: only there it opens. */
 const TOOLS = [
@@ -19,7 +19,7 @@ const TOOLS = [
   { id: 'homeassistant', of: 'settings', needs: 'broker', texts: ['homeassistant', 'setup'] },
   { id: 'programs', of: 'settings', needs: 'setup' },
   { id: 'password', of: 'settings', needs: 'password' },
-  { id: 'lab', of: 'mine' },
+  { id: 'lab', of: 'mine', texts: ['lab', 'mine'] },
   { id: 'code', of: 'mine', texts: ['code', 'lab'] },
 ];
 /** What lies on the picture, for it changes the picture; beside the tree everything stays as it is. */
@@ -38,10 +38,12 @@ export const isSheet = id => SHEETS.some(p => p.id === id);
 /** The ids of everything that can be opened. */
 export const all = can => [...places(can).slice(1), ...tools(can), ...SHEETS].map(p => p.id);
 
+/** The files of texts a panel needs besides those of the page itself (ui/i18n.js): after a reload it may be the first
+ * one that opens. */
+export const textsOf = id => [...PLACES, ...TOOLS, ...SHEETS].find(p => p.id === id).texts ?? [id];
 /** Loads a panel's code and its texts: { title, open }. */
 export async function load(id, need) {
-  const { texts = [id] } = [...PLACES, ...TOOLS, ...SHEETS].find(p => p.id === id);
-  const [panel] = await Promise.all([import(`./${id}/${id}.js`), ...texts.map(need)]);
+  const [panel] = await Promise.all([import(`./${id}/${id}.js`), ...textsOf(id).map(need)]);
   return panel;
 }
 /** The text of a program (panels/code) under another title. What reads programs is large: it is loaded only now. */

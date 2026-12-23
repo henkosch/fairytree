@@ -5,7 +5,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 import { EFFECTS } from '../web/effects/index.js';
-import { LANGUAGES, has } from '../web/app/ui/i18n.js';
+import { all as allPanels, textsOf } from '../web/app/panels/index.js';
+import { FILES, LANGUAGES, has } from '../web/app/ui/i18n.js';
 import * as i18n from '../web/app/ui/i18n.js';
 import { named } from '../web/app/ui/setting-controls.js';
 import { ALL, EXAMPLES, HELPERS, LESSONS, MATH, NAMES, WORDS, needOf } from '../web/app/panels/code/lists.js';
@@ -59,6 +60,34 @@ test('no text is missing and none is left over', async () => {
     [],
     'in locales/en, but not used',
   );
+});
+
+/** The files of a panel: its own, and all that these import, but not the list of the panels. */
+function filesOf(start) {
+  const found = new Set();
+  const look = file => {
+    if (found.has(file) || !file.endsWith('.js') || file === path.join(WEB, 'app', 'panels', 'index.js')) return;
+    found.add(file);
+    const code = fs.readFileSync(file, 'utf8');
+    for (const [, from] of code.matchAll(/(?:from|import)\s*\(?\s*'(\.[^']+)'/g)) look(path.resolve(path.dirname(file), from));
+  };
+  look(start);
+  return [...found].filter(file => !file.includes(`${path.sep}vendor${path.sep}`));
+}
+
+test('a panel names all files of texts it needs, for after a reload it may be the first that opens', () => {
+  const everything = new Proxy({}, { get: () => true });
+  const missing = [];
+  for (const id of allPanels(everything)) {
+    const codes = filesOf(path.join(WEB, 'app', 'panels', id, `${id}.js`)).map(file => fs.readFileSync(file, 'utf8'));
+    // One that is large may be asked for by the panel itself.
+    const asked = codes.flatMap(code => [...code.matchAll(/\bneed\('(\w+)'\)/g)].map(m => m[1]));
+    const there = new Set([...FILES, ...textsOf(id), ...asked]);
+    const keysIn = code => [...code.matchAll(literal)].map(m => m[2]);
+    const lost = codes.flatMap(keysIn).filter(key => !there.has(key.split('.')[0]));
+    missing.push(...new Set(lost.map(key => `${id}: ${key}`)));
+  }
+  assert.deepEqual(missing, [], 'their files belong into `texts`, web/app/panels/index.js');
 });
 
 test('every reason why a file of data/effects is not used has its text', async () => {
