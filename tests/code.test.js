@@ -96,6 +96,18 @@ test(
   },
 );
 
+test('the effects the guide names as models need nothing but the helpers', async () => {
+  const guide = fs.readFileSync(path.join(WEB, '..', 'AGENTS.md'), 'utf8');
+  const models = [...guide.matchAll(/`web\/(effects\/\w+\/\w+\.js)` \(/g)].map(([, name]) => name);
+  assert.ok(models.length >= 7);
+  for (const name of models)
+    assert.deepEqual(
+      [...(await read(name)).matchAll(/ from '(.*)';/g)].map(([, from]) => from),
+      ['../helpers.js'],
+      name,
+    );
+});
+
 test('every lesson works and does not flash', async () => {
   useTree(livingRoom);
   assert.equal(fs.readdirSync(path.join(WEB, 'effects', 'lessons')).length, LESSONS);
@@ -111,14 +123,19 @@ test('the list of the helpers is true: their arguments, what is put in, the exam
   const guide = fs.readFileSync(path.join(WEB, '..', 'AGENTS.md'), 'utf8');
   const table = guide.slice(guide.indexOf('### The helpers'), guide.indexOf('### What the real tree'));
   assert.deepEqual([...NAMES].sort(), Object.keys(helpers).sort());
-  for (const [name, { args, fill, example }] of Object.entries(ALL)) {
+  for (const [name, { args, fill, example, fields }] of Object.entries(ALL)) {
     assert.equal(typeof helpers[name] === 'function', !!args, name);
     if (args) {
       const text = `(${helpers[name]})`;
       const list = parse(text).firstChild.firstChild.firstChild.nextSibling; // the function in its brackets
-      const count = list.getChild('ParamList').getChildren('VariableDefinition').length;
+      const params = list.getChild('ParamList');
+      const count = params.getChildren('VariableDefinition').length + params.getChildren('ObjectPattern').length;
       assert.deepEqual([args.length, fill.length], [count, count], name);
-      const written = `${name}(${args.map(arg => (arg === 'colourOf' ? `(${CALLBACKS[name].join(', ')}) => colour` : arg)).join(', ')})`;
+      const inWords = arg => {
+        if (arg === 'events') return `{ ${fields.join(', ')} }`;
+        return arg === 'colourOf' ? `(${CALLBACKS[name].join(', ')}) => colour` : arg;
+      };
+      const written = `${name}(${args.map(inWords).join(', ')})`;
       assert.ok(table.includes('`' + written + '`'), 'AGENTS.md needs ' + written);
     }
     assert.ok(example.split('\n').length <= 3 && new RegExp(`\\b${name}\\b`).test(example), name);

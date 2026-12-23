@@ -2,10 +2,9 @@
  * as high up as its pitch, and dies away slowly.
  */
 import {
-  TAU, ZTOP, addTo, bulbId, chanceOf, cycle, decay, glow, noise, onSurface, placesOf, radiusAt, ramp, rise, settle,
-  shade,
+  TAU, ZTOP, addTo, bulbId, chanceOf, crests, cycle, decay, glow, noise, onSurface, placesOf, radiusAt, ramp, rise,
+  settle, shade,
 } from '../helpers.js';
-import { crests } from '../lib/curves.js';
 
 export default {
   id: 'silent_night',

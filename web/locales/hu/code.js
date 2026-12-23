@@ -182,6 +182,7 @@ export default {
     picture: 'a kép kell, amelyre festesz, például egy blank({settings}, [0, 2, 20]).',
     places: 'a fények listája kell: placesOf({settings}).',
     chance: 'véletlen számok kellenek, például Random({settings}.seed).',
+    events: 'kapcsos zárójelben az kell, milyen gyakran és meddig: { every: 5, lasts: 3 }.',
     list: 'egy lista kell.',
     number: 'egy szám kell.',
     answer: 'olyan függvény kell, amely egy színt ad vissza, például () => [255, 90, 8].',

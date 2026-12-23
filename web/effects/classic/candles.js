@@ -3,11 +3,12 @@
  * lit elsewhere in the same part of the tree.
  */
 import {
-  Random, TAU, addTo, allLeds, bell, chanceOf, clamp, decay, distance, happenings, likeFirst, mix, noise, onNewTree,
-  placesOf, recent, rgb, rise, spot, strings, turnBy, wire,
+  Random, TAU, addTo, allLeds, bell, chanceOf, clamp, decay, distance, happenings, mix, noise, onNewTree, placesOf,
+  recent, rgb, rise, strings, turnBy,
 } from '../helpers.js';
 import { canvas } from '../lib/light.js';
 import { squareDistance } from '../lib/math.js';
+import { likeFirst, spot, wire } from '../lib/wire.js';
 
 const CANDLES = {
   count: 14,                          // for a string that holds half of the tree's LEDs; others get their share
@@ -144,7 +145,7 @@ function flameOf(candle, places, drafts, time, settings) {
   const life = currentLife(candle, time, settings), seed = settings.seed * 100 + candle.number * 31 + life.number;
   const age = time - life.lit, out = Math.max(0, (time - life.out) / settings.out_s);
   if (age < 0 || out >= 1) return { led: life.led, seed, strength: 0 };
-  const draft = draftAt(places[life.led].angle, drafts, time, settings);
+  const draft = draftAt(places[life.led].angle, drafts, settings);
   const height = kindled(age) * (0.86 + settings.flicker * wavering(seed, out, draft, time));
   return { led: life.led, seed, strength: Math.max(0.05, height) * (1 - out) ** 1.6 };
 }
@@ -190,35 +191,35 @@ function shineAround(places, led, glow_leds) {
 }
 
 // --------------------------------------------------------------------- draughts and gusts
-/** The draughts that may be felt now: when each came in, and from which side. */
-function draftsAt(time, { seed, draft_min_s, draft_max_s, draft_s }) {
-  return recent(time, draft_max_s, draft_s).map(number => {
-    const chance = Random(seed * 131 + number), late = chance.uniform(0, draft_max_s - draft_min_s);
-    return { at: number * draft_max_s + late, angle: chance.uniform(0, TAU) };
-  });
+/** The draughts that may be felt now: how long ago each came in, and from which side. */
+function draftsAt(time, { seed, draft_min_s, draft_max_s, draft_s, draft_speed }) {
+  const late = 1 - draft_min_s / draft_max_s, travels = Math.PI / draft_speed;
+  return recent(time, { every: draft_max_s, lasts: draft_s + travels, seed: seed * 131, late })
+    .map(({ age, chance }) => ({ age, angle: chance.uniform(0, TAU) }));
 }
 /** How strong the draughts are at a side of the tree, 0 to 1. They travel round it both ways. */
-function draftAt(angle, drafts, time, { draft_s, draft_speed }) {
+function draftAt(angle, drafts, { draft_s, draft_speed }) {
   const strengths = drafts.map(draft => {
-    const age = time - draft.at - Math.abs(turnBy(angle, draft.angle)) / draft_speed;
-    return clamp(age / 0.3, 0, 1) * clamp(1 - age / draft_s, 0, 1) ** 1.5;
+    const since = draft.age - Math.abs(turnBy(angle, draft.angle)) / draft_speed;
+    return clamp(since / 0.3, 0, 1) * clamp(1 - since / draft_s, 0, 1) ** 1.5;
   });
-  return Math.max(...strengths);
+  return Math.max(0, ...strengths);
 }
 /** Now and then a gust comes in somewhere and passes through the tree: the flames flare as it
  * arrives, bow and gutter as it goes by, then slowly stand up again. */
 function inTheDraught(time, settings) {
-  const places = placesOf(settings), gusts = happenings(time, settings.draft_s, settings.gust_seed, 9);
+  const gusts = happenings(time, { every: settings.draft_s, lasts: 9, seed: settings.gust_seed });
+  const places = placesOf(settings);
   return candles(places, time, settings).map((colour, index) => {
     const strength = gusts.reduce((all, gust) => all * inGust(places[index], index, gust, time, settings), 1);
     return candlelight(colour, Math.min(Math.max(strength, 0.05), 255 / Math.max(colour[0], 1)));
   });
 }
 /** What a gust makes of the light at a place: 1 is as it was. It gets weaker on its way. */
-function inGust(place, index, { at, point, size }, time, { speed_leds: speed }) {
+function inGust(place, index, { number, age, point, size }, time, { speed_leds: speed }) {
   const away = distance(place, point), strength = size * decay(away, 22);
-  const behind = speed * (time - at) - away;                 // below 0: it is not here yet
+  const behind = speed * age - away;                         // below 0: it is not here yet
   if (behind < 0) return 1 + 0.3 * strength * bell(behind + 1, 0.8);
-  const guttering = 0.6 + 0.5 * (noise(at * 100 + index, 14 * time) - 0.5);
+  const guttering = 0.6 + 0.5 * (noise(1000 * number + index, 14 * time) - 0.5);
   return 1 - strength * decay(behind / speed, 0.7) * guttering;
 }

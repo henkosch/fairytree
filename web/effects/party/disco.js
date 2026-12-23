@@ -1,8 +1,9 @@
 /* A mirror ball: spots of light glide round the tree in rows and swell on the
  * beat. Every eight beats a new colour climbs up through them.
  */
-import { TAU, addTo, beatAt, bell, cycle, mix, mod, paintBy, pulse, radiusAt, rise, shade, wide } from '../helpers.js';
-import { pick } from '../lib/colour.js';
+import {
+  TAU, addTo, beatAt, bell, cycle, mix, mod, paintBy, pick, pulse, radiusAt, rise, shade, wide,
+} from '../helpers.js';
 
 export default {
   id: 'disco',

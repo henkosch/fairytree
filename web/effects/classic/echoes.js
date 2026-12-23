@@ -2,10 +2,10 @@
  * spreads through the whole tree.
  */
 import {
-  addTo, bell, blank, clamp, cycle, decay, distance, glow, landmarks, placesOf, repeat, settle, spot, wire,
+  addTo, bell, blank, clamp, cycle, decay, distance, glow, landmarks, pick, placesOf, settle,
 } from '../helpers.js';
-import { pick } from '../lib/colour.js';
 import { canvas, finish } from '../lib/light.js';
+import { repeat, spot, wire } from '../lib/wire.js';
 
 const defaults = {
   sky: [1, 2, 12],

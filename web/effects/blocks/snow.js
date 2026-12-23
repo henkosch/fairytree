@@ -1,7 +1,7 @@
 /* Flakes sink, sway, settle on the branches and melt. Upwards they are
  * lanterns, bubbles or embers: more alike, and lit until they go out.
  */
-import { Random, TAU, ZTOP, allLeds, noise, radiusAt, recent, rise, soft, turnBy, wide } from '../helpers.js';
+import { TAU, ZTOP, allLeds, noise, radiusAt, recent, rise, soft, turnBy, wide } from '../helpers.js';
 import { onAllStrings } from './canvas.js';
 import { amount, colors, direction, often, size, speed } from './settings.js';
 
@@ -19,12 +19,11 @@ export default {
     const lasts = TOP / SLOWEST + flight.melts_s, every = pause(lasts, settings);
     const width = wide(soft(0.85 * settings.size ** 0.8, 3 * settings.speed));
     const breeze = 1.8 * (noise(settings.seed + 1, 0.11 * own) - 0.5);
-    for (const number of recent(own, every, lasts)) {
-      const chance = Random(settings.seed * 1013 + number), born = (number + 0.9 * chance.random()) * every;
+    for (const { number, age, chance } of recent(own, { every, lasts, seed: settings.seed * 1013, late: 0.9 })) {
       // It comes in thicker and thinner spells.
-      const spell = flight.many + 0.9 * noise(settings.seed + 2, 0.07 * born);
-      if (own < born || chance.random() > spell) continue;
-      const flake = flakeAt(own - born, chance, breeze, flight, settings);
+      const spell = flight.many + 0.9 * noise(settings.seed + 2, 0.07 * (own - age));
+      if (chance.random() > spell) continue;
+      const flake = flakeAt(age, chance, breeze, flight, settings);
       if (!flake) continue;
       const twinkle = 0.75 + 0.25 * noise(settings.seed * 100 + number, 2 * time);
       paintFlake(canvas, flake, width, 3 * settings.size ** 1.5 * flake.light * twinkle);

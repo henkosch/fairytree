@@ -3,10 +3,10 @@
  * through all of them, four times. Then each goes its own way again.
  */
 import {
-  Random, TAU, addTo, bell, cycle, distance, landmarks, likeFirst, mix, mod, placesOf, pointAt, rise, wide,
+  Random, TAU, addTo, bell, crests, cycle, distance, landmarks, mix, mod, placesOf, pointAt, rise, wide,
 } from '../helpers.js';
-import { crests } from '../lib/curves.js';
 import { finish } from '../lib/light.js';
+import { likeFirst } from '../lib/wire.js';
 
 const defaults = {
   night: [0, 3, 7], grass: [2, 7, 2],

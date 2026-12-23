@@ -4,10 +4,9 @@
  * jellyfish drifts up, its bell pulsing, its tentacles sparkling behind it.
  */
 import {
-  Random, TAU, ZTOP, addTo, bell, blink, bulbId, chanceOf, clamp, comeAndGo, cycle, decay, distance, mix, noise,
-  onSurface, placesOf, radiusAt, recent, settle, shade, somewhere, turnBy,
+  Random, TAU, ZTOP, addTo, bell, blink, bulbId, chanceOf, comeAndGo, cycle, decay, distance, glints, happenings, mix,
+  noise, onSurface, ownSeed, placesOf, radiusAt, settle, shade, turnBy,
 } from '../helpers.js';
-import { ownNumber } from '../lib/tree.js';
 
 export default {
   id: 'sea',
@@ -23,11 +22,15 @@ export default {
   colors(time, settings) {
     const places = placesOf(settings);
     const picture = places.map((place, index) => {
-      const own = ownNumber(settings, index), colour = water(place, own, time, settings);
-      addTo(colour, settings.spark, glint(own, time, settings.glint_s));
+      const own = ownSeed(settings, index), colour = water(place, own, time, settings);
+      addTo(colour, settings.spark, 0.9 * glints(time, own + 3, settings.glint_s, 0.6, 0.08, 0.35));
       return colour;
     });
-    for (const touch of touches(time, settings)) paintWave(picture, places, touch, time, settings);
+    // A wave can be seen until it has come to its end, and glowed out there.
+    const lasts = settings.reach_leds / settings.speed_leds + 3;
+    for (const wave of happenings(time, { every: settings.wave_s, lasts, seed: settings.seed })) {
+      paintWave(picture, places, wave, settings);
+    }
     paintJellyfish(picture, places, time, settings);
     return settle(picture);
   },
@@ -39,51 +42,21 @@ function water({ angle, z }, own, time, settings) {
   const swell = 0.7 + 0.3 * Math.sin(0.35 * z - 0.6 * time + angle);
   return shade(mix(settings.water_1, settings.water_2, noise(own + 2, 0.07 * time)), breath * swell);
 }
-/** Now and then a bulb sparkles softly, sometimes twice. */
-function glint(own, time, every) {
-  const ownTime = time + chanceOf(own + 3) * every, latest = Math.floor(ownTime / every);
-  let level = 0;
-  for (const k of [latest - 1, latest]) {
-    if (chanceOf(own * 31 + k) > 0.6) continue;
-    const age = ownTime - (k + chanceOf(own * 37 + k)) * every, isDouble = chanceOf(own * 41 + k) < 0.35;
-    const light = blink(age, 0.08, 0.35) + (isDouble ? 0.7 * blink(age - 0.13, 0.05, 0.25) : 0);
-    level += light * (0.5 + 0.4 * chanceOf(own * 43 + k));
-  }
-  return level;
-}
 
-// ---------------------------------------------------------------------------- the waves
-/** How long a wave can be seen: until it has come to its end, and glowed out there. */
-const waveLasts = ({ reach_leds: reach, speed_leds: speed }) => reach / speed + 3;
-/** What touches the water, at irregular moments, sometimes a second time close by: { at, point, size, number }. */
-function touches(time, settings) {
-  const lasts = waveLasts(settings), list = [];
-  for (const k of recent(time, settings.wave_s, lasts)) {
-    const chance = Random(settings.seed * 47 + k), { angle, z, point } = somewhere(chance, 0.02, 0.9);
-    const at = (k + chance.uniform(0, 0.7)) * settings.wave_s;
-    list.push({ at, point, size: chance.uniform(0.7, 1.1), number: k * 7 });
-    if (chance.random() < 0.4) {
-      const later = at + chance.uniform(0.3, 0.9), beside = angle + chance.uniform(-0.8, 0.8);
-      const above = clamp(z + chance.uniform(-5, 5), 1, ZTOP - 2);
-      list.push({ at: later, point: onSurface(beside, above), size: 0.6, number: k * 7 + 1 });
-    }
-  }
-  return list.filter(({ at }) => time >= at && time <= at + lasts);
-}
 /** The wave runs from bulb to bulb: each flashes as it arrives, some twice, and glows for a while. */
-function paintWave(picture, places, touch, time, settings) {
-  const reach = settings.reach_leds * touch.size;
+function paintWave(picture, places, { number, age, point, size }, settings) {
+  const reach = settings.reach_leds * size;
   const front = mix(settings.spark, settings.flash, 0.6), afterglow = mix(settings.water_2, settings.spark, 0.5);
   places.forEach((place, index) => {
-    const away = distance(place, touch.point);
+    const away = distance(place, point);
     if (away > reach) return;
-    const own = ownNumber(settings, index) + touch.number;
-    const age = time - (touch.at + away / settings.speed_leds + 0.2 * chanceOf(own));
-    if (age < 0) return;
+    const own = ownSeed(settings, index) + 7 * number;       // another wave, another flash
+    const since = age - away / settings.speed_leds - 0.2 * chanceOf(own);              // below 0: it is not here yet
+    if (since < 0) return;
     const strength = (1 - away / reach) ** 0.7 * (0.45 + 0.55 * chanceOf(own + 1)), isDouble = chanceOf(own + 2) < 0.4;
-    const light = blink(age, 0.04, 0.12) + (isDouble ? 0.8 * blink(age - 0.11, 0.03, 0.1) : 0);
+    const light = blink(since, 0.04, 0.12) + (isDouble ? 0.8 * blink(since - 0.11, 0.03, 0.1) : 0);
     addTo(picture[index], front, strength * light);
-    addTo(picture[index], afterglow, strength * 0.5 * decay(age, 1.4));
+    addTo(picture[index], afterglow, strength * 0.5 * decay(since, 1.4));
   });
 }
 

@@ -2,9 +2,8 @@
  * fireflies that light, float a little and go out.
  */
 import {
-  Random, TAU, ZTOP, addTo, bulbId, chanceOf, cycle, dimmed, glow, onSurface, placesOf, rise, shade,
+  Random, TAU, ZTOP, addTo, bulbId, chanceOf, cycle, dimmed, glow, onSurface, placesOf, rise, shade, sleepy,
 } from '../helpers.js';
-import { sleepy } from '../lib/dim.js';
 
 export default {
   id: 'moon_wood',

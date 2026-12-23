@@ -184,6 +184,7 @@ export default {
     picture: 'the picture you paint on, such as one from blank({settings}, [0, 2, 20]).',
     places: 'the list of the lights: placesOf({settings}).',
     chance: 'random numbers, such as Random({settings}.seed).',
+    events: 'in braces how often and how long: { every: 5, lasts: 3 }.',
     list: 'a list.',
     number: 'a number.',
     answer: 'a function that gives a colour, such as () => [255, 90, 8].',

@@ -34,12 +34,12 @@ const PLANETS = [
 ].map(planet => ({ ...planet, orbit: tilted(planet.tilt / 360 * TAU, planet.toward) }));
 
 /** Where a planet is after an angle of its orbit. The tree is tall and narrow, and so are the orbits. */
-function onOrbit({ reach, orbit: { e1, e2 } }, angle) {
+function onOrbit({ reach, orbit: { level, uphill } }, angle) {
   const x = MIDDLE * reach * Math.cos(angle), y = MIDDLE * reach * Math.sin(angle), narrow = 0.85 * REACH / MIDDLE;
   return {
-    x: narrow * (x * e1.x + y * e2.x),
-    y: narrow * (x * e1.y + y * e2.y),
-    z: MIDDLE + x * e1.z + y * e2.z,
+    x: narrow * (x * level.x + y * uphill.x),
+    y: narrow * (x * level.y + y * uphill.y),
+    z: MIDDLE + x * level.z + y * uphill.z,
   };
 }
 function paintPlanet(picture, places, planet, time, settings) {

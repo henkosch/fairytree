@@ -11,9 +11,9 @@ export const rise = (x, from, to) => smooth(clamp((x - from) / (to - from), 0, 1
 /** A soft edge on both sides: 1 in the middle, 0.6 at `width` from it, nothing at three times that.
  * bell(distance(place, point), 2) is a ball of light, bell(place.z - 10, 1) a level ring. */
 export const bell = (away, width) => Math.exp(-0.5 * (away / width) ** 2);
-/** Dying away: 1 when it begins, a third after `time`, a twentieth after three
- * times that; before it begins 0. decay(age, 1.5) is the glow after a flash. */
-export const decay = (age, time) => (age < 0 ? 0 : Math.exp(-age / time));
+/** Dying away: 1 when it begins, a third after `fade`, a twentieth after three times that; before
+ * it begins 0. decay(age, 1.5) is the glow after a flash, decay(behind, 4) that behind a wave, in LED spacings. */
+export const decay = (age, fade) => (age < 0 ? 0 : Math.exp(-age / fade));
 /** The light of something that lives for a while: up in `up` seconds, down in the last `down` seconds. */
 export const comeAndGo = (age, lasts, up, down) => rise(age, 0, up) * rise(lasts - age, 0, down);
 /** A wave between -1 and 1 as light, 0 to 1: the sharper, the narrower its crests and
