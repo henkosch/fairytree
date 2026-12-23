@@ -245,8 +245,8 @@ export function openStringLights({ entry: firstEntry, drivers, pace, player, say
     doubt() {
       Object.assign(known, { isOurs: false, doubts: 0 });
     },
-    /** Gives them back to their own mode in place of the player. Only if they say now that they are ours, and
-     * `isUnwanted()` at that very moment: nobody else may be playing on them. What is off stays off. */
+    /** Gives them back in place of the player: they show what they have of their own. Only if they say now that they
+     * are ours, and `isUnwanted()` at that very moment: nobody else may be playing on them. What is off stays off. */
     async giveBack(isUnwanted) {
       if (!light || !known.ok || known.isHeld || player.stats().off) return;
       try {
@@ -256,8 +256,8 @@ export function openStringLights({ entry: firstEntry, drivers, pace, player, say
         say('not given back:', e.message);
       }
     },
-    /** Other lights take the place of these, or they only get another name. `release`: the ones before get
-     * their own mode back. Only while nobody is asking. */
+    /** Other lights take the place of these, or they only get another name. `release`: the ones before are
+     * given back. Only while nobody is asking. */
     become(wanted, release) {
       const { name, ...lights } = wanted, { name: before, ...old } = entry;
       entry = wanted;

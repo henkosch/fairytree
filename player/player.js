@@ -4,7 +4,7 @@
  *
  * What it is told, each of these when it changes:
  *   config   the string's entry in strings.json; with `release` the lights before it
- *            are not wanted any more, and get their own mode back
+ *            are not wanted any more, and are given back
  *   layout   where the LEDs are, or null for the ready-made tree
  *   show     what to play (Show in mixer.js). The same start with other parameters,
  *            or another id, goes on where it is.

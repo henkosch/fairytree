@@ -21,7 +21,7 @@ host_network: true
 # Lets the lights go before other programs (nice down to -7).
 ulimits:
   nice: 27
-# Time to give the lights back to their own mode.
+# Time to give the lights a colour like the last pictures, and to let them go.
 timeout: 20
 
 # The broker of Home Assistant, so that the tree can appear there as a light.

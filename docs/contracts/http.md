@@ -22,7 +22,7 @@ Bodies and answers are JSON (a body needs `Content-Type: application/json` and a
 | `POST /api/clip?id=...` | the recorded video, webm or mp4, at most 50 MB; what comes after 20 s is left out | `{ ok: true }`; 415 if it is neither, 501 without ffmpeg. The clip of a profile goes when the profile gets other settings. The clip of a profile or recipe is at `own-clips/ID.mp4` and `own-clips/ID.jpg`, relative to the page. Clips of the built-in effects go to `web/clips`, and only if the server was started with `--film` (`npm run clips`) |
 | `POST /api/tree` | `{ id, name, sample }` | the state, and `saved`: its id. Without `id` a new tree, otherwise another name. `sample` (the shape of `web/shared/tree-choice.js`): it begins as a copy of that sample tree; 409 if there are strings on it, or if it was measured. 409 also if there are ten trees |
 | `POST /api/look` | `{ fir, baubles, table, height, width }`, any of them | the state. How the tree looks in everybody's picture (`web/trees/look.js`). Numbers are kept within their range, the rest is left out; 400 if nothing is left |
-| `POST /api/tree/remove` | `{ id }` | the state of the first tree. The lights get their own mode back; the folder stays. The first tree cannot be removed |
+| `POST /api/tree/remove` | `{ id }` | the state of the first tree. Its lights are given back ([player.md](player.md#on-the-real-tree)); the folder stays. The first tree cannot be removed |
 | `POST /api/password` | `{ password }`, or `null` for none | the state. Signs out everybody but who asked |
 | `POST /api/sign-out` | | `{ ok: true }` |
 | `GET /api/setup` | | `{ revision, strings, drivers, wound, measured, unmeasured }`: the entries of `strings.json` (empty before the first setup), the drivers that can be used here, with their `settings`, `help`, `silent`, `expert`, and `missing` if something is ([driver.md](driver.md)), the answers about the winding or `null`, whether the layout was measured, and which strings (from 0) were not |
@@ -107,7 +107,7 @@ Bodies and answers are JSON (a body needs `Content-Type: application/json` and a
     driver: 'simulated',
     leds: 200, points: 200,      // LEDs on the string, and in the layout: if they differ, what fits is played
     ok: true, detail: '',        // ok null: not asked yet. detail: why not, one of the words below
-    playing: true, fps: 30,      // it answers and gets frames; frames a second just now, about 2 while the lights are off
+    playing: true, fps: 30,      // it answers and gets frames, or is switched off as it should be; frames a second just now, 0 or 2 while the lights are off
     late: 0,                     // frames left out because they would have been late, also by a freeze of the computer
     unsure: true,                // only with lights that never answer: nobody can tell whether they shine
     lost: 0, seen_s: 2,          // questions without an answer, and seconds since the last answer (null: never)

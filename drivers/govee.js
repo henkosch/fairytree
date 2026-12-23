@@ -214,9 +214,10 @@ function openString({ address, leds }, socket) {
      * its own colour. So it is asked whether DreamView is on, whether it is switched on, and which colour that is. */
     async health({ timeout = 1000 } = {}) {
       try {
-        const asked = ['status', 'devStatus'].map(cmd => ask(address, cmd, {}, timeout));
-        const [status, device] = await Promise.all(asked), ready = streamsBy(status?.pt);
+        const status = await ask(address, 'status', {}, timeout), ready = streamsBy(status?.pt);
         if (ready === null) return { ok: false, detail: 'no answer' };
+        // Not at once with the first: nobody knows whether it would answer both.
+        const device = await ask(address, 'devStatus', {}, timeout);
         if (!device) return { ok: true, detail: '', ready };
         isOff = device.onOff === 0;
         return { ok: true, detail: '', ready, on: !isOff, own: ownColourIn(device) };

@@ -96,7 +96,7 @@ export function openWatch({ lights, player, pace, say, beforeEach, isClosing }) 
     ended: () => ended,
     /** The entry to be saved: what was just set up, not the lights it is taking the place of. */
     entryToKeep: () => next?.entry ?? lights.entry(),
-    /** Other lights, or another name. `release`: the ones before get their own mode back. `areFree`: a promise,
+    /** Other lights, or another name. `release`: the ones before are given back. `areFree`: a promise,
      * nobody else plays on the new ones any more. Resolves when it is done. */
     changeTo(entry, release, areFree) {
       return new Promise(done => {

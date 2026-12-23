@@ -99,7 +99,7 @@ export default {
   tree_add: 'Add a tree',
   tree_most: 'It cannot have more trees than this.',
   tree_name: 'Name of this tree',
-  tree_keeps: 'If you remove a tree, its lights go back to their own mode. Its settings stay in the data folder of the program.',
+  tree_keeps: 'If you remove a tree, the program lets go of its lights: from then on you choose in their own app what they show. Its settings stay in the data folder of the program.',
   tree_remove: 'Remove this tree',
   tree_sure: 'Really remove it?',
   on_tree: 'It is on another tree now: {name}',
