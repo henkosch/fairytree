@@ -21,7 +21,8 @@ export const TONE = `vec3 tone(vec3 c){ return pow(1.0 - exp(-c), vec3(1.0 / 2.2
 export const FOLIAGE = `
   uniform float uR0, uTop, uBase, uSize, uCx, uCz, uOcc;
   float gaps(vec3 q){
-    return 0.55 + 0.45 * sin(q.x * 31.0 + sin(q.y * 23.0)) * sin(q.z * 29.0 + sin(q.x * 17.0)) * sin(q.y * 37.0 + q.z * 11.0);
+    float across = sin(q.x * 31.0 + sin(q.y * 23.0)) * sin(q.z * 29.0 + sin(q.x * 17.0));
+    return 0.55 + 0.45 * across * sin(q.y * 37.0 + q.z * 11.0);
   }
   float leafy(vec3 q){
     float y = (q.y - uBase) / uSize, R = uSize * max(0.03, uR0 * (1.0 - (y - 0.22) / (uTop - 0.18)));
