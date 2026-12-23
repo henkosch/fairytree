@@ -23,6 +23,7 @@ What is new for those who use it. The newest version is on top.
 - A search among the effects, by name and story, also without accents and with a slip.
 - A group made with the **+** above the effects is shown right away, empty and ready to be filled; the cards used to stay with the group chosen before.
 - In a window about 870 pixels wide the magnifier of the search stays in the row of the filters, also in Hungarian, and no longer drops into a row of its own.
+- On a phone, a video that is being recorded is stopped with one tap: the stop button stands on the picture, not behind the three dots.
 
 ## 1.0.0 (22 December 2026)
 

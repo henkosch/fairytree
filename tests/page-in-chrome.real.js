@@ -444,3 +444,23 @@ test('the magnifier stays in the row of the filters, also in Hungarian and where
     { home: url },
   );
 });
+
+test('on a phone the button that stops a video is on the picture, not behind the three dots', HOW, async t => {
+  const { url } = await serveFiles(t);
+  const isOn = place => `document.querySelector('#film').parentElement.matches('${place}')`;
+  await withChrome(
+    async open => {
+      const phone = await open('?demo', PHONE);
+      await phone.wait(PAGE_IS_READY);
+      assert.equal(await phone.run(isOn('#moreMenu')), true, 'before, it waits in the menu');
+      await phone.run(click('#more'));
+      await phone.run(click('#film'));
+      await phone.wait(`document.body.classList.contains('filming')`);
+      await phone.wait(`${isOn('.controls')} && document.querySelector('#film').checkVisibility()`);
+      await phone.run(click('#film'));
+      await phone.wait(`!document.body.classList.contains('filming') && ${isOn('#moreMenu')}`);
+      await assertNoErrors(phone);
+    },
+    { home: url },
+  );
+});

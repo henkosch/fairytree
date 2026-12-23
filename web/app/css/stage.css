@@ -304,6 +304,19 @@ h1 {
   background: var(--accent-deep);
   color: #fff;
 }
+/* On a phone the stop button stands among the round ones, without its words: they would not all fit. */
+@media (max-width: 859px), (max-height: 500px) {
+  .filming .controls #film {
+    padding: 0 11px;
+  }
+  .filming .controls #film span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
 .bar {
   position: relative;
   grid-row: 3;
