@@ -81,6 +81,19 @@ test('a page gets the newest picture at once, the string one after the other, an
   assert.ok(first.pictures().every((value, i, all) => !i || value > all[i - 1]));
 });
 
+test('a page that comes when nothing covers the show hears so: it may still show the last picture of before', async t => {
+  const { stream, show, page } = server(t);
+  const kinds = async one => {
+    await null;
+    await null;
+    return one.heard.map(({ kind }) => kind);
+  };
+  assert.deepEqual(await kinds(page()), [KINDS.alive, KINDS.end]);
+  show(1);
+  stream.hear({ end: { rest_s: 0, fade_s: 1 } });
+  assert.deepEqual(await kinds(page()), [KINDS.alive, KINDS.end]);
+});
+
 test('of those that a slow page cannot take only the newest is kept, and one that takes nothing any more is gone', async t => {
   const { stream, show, pass, page } = server(t);
   const one = page({ isQuick: false });

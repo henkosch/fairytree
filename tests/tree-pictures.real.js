@@ -64,7 +64,8 @@ test('whoever asks gets the pictures as long as they cover the show, and then th
   const heard = listen(ending.signal);
   await eventually('the way is open', () => heard.length);
   await pause(1000);
-  assert.ok(heard.every(({ kind }) => kind === KINDS.alive), 'nothing covers the show, nothing is sent');
+  const kinds = heard.filter(({ kind }) => kind !== KINDS.alive).map(({ kind }) => kind);
+  assert.deepEqual(kinds, [KINDS.end], 'nothing covers the show: that is said once');
   await follow();
   await eventually('it is shown', isShown);
   await pause(3000);

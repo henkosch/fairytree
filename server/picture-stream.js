@@ -14,6 +14,7 @@ import { AnswerInPieces, Refused } from './http.js';
 const MOST_VIEWERS = 16;                 // pages at one tree
 const EARLY_S = 0.005;                   // pictures do not come evenly: so much too early is on time
 const ALIVE_MS = 4000;                   // so often something comes in any case, and the page knows that all is well
+const LOST_END_S = 1.5;                  // so slowly pictures fade whose end nobody saw
 const STUCK_S = 15;                      // the page took nothing for so long: it is gone
 
 /** One page. `send(message, done)` hands a message to the network and calls done() when that has taken it. */
@@ -84,7 +85,9 @@ export function openPictureStream({ clock = now } = {}) {
     const viewer = openViewer({ fps, clock, send: (message, done) => res.write(message, done), gone: () => res.destroy() });
     viewers.set(res, viewer);
     res.on('close', end);
-    if (last) viewer.offer(pictureOf(last));
+    // Without one the page is told so: it may still show the last one of before, from another connection or another
+    // server, and the end of that got lost.
+    viewer.offer(last ? pictureOf(last) : messageOf({ kind: KINDS.end, made_s: clock(), rest_s: 0, fade_s: LOST_END_S }));
   }
   return {
     /** What the players of this tree get: `parts`, for each string { rgb }, or `end`, { rest_s, fade_s }. */

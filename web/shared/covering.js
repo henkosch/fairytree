@@ -43,6 +43,12 @@ export function openCovering() {
     end({ rest_s, fade_s }, t) {
       if (picture) glide = { from: shareAt(t), to: 0, began: t + rest_s, lasts: fade_s };
     },
+    /** It stood still for so many seconds, and goes on from there. */
+    delay(seconds) {
+      came += seconds;
+      glide = { ...glide, began: glide.began + seconds };
+      if (ease) ease = { ...ease, began: ease.began + seconds };
+    },
     get on() {
       return picture !== null;
     },
