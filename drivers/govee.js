@@ -17,7 +17,7 @@ function port(which) {
   const [scan, reply, command] = (process.env.GOVEE_PORTS || '4001,4002,4003').split(',').map(Number);
   return { scan, reply, command }[which];
 }
-const everybody = () => (process.env.GOVEE_EVERYBODY || '239.255.255.250').split(',');
+const everybody = () => (process.env.GOVEE_EVERYBODY || process.env.TREE_EVERYBODY || '239.255.255.250').split(',');
 
 /** How many LEDs a model has. The strings do not say, so for others the owner is asked. */
 const LEDS = { H80C4: 200 };

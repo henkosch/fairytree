@@ -2,6 +2,7 @@
  * computer (127.0.0.2, 127.0.0.3, ...), and can lose its power, answer slowly,
  * lose messages and move. Never the real ports: they belong to real lights.
  */
+import './pretended-home.js';
 import dgram from 'node:dgram';
 
 const bind = (address, port) =>
