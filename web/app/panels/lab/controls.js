@@ -4,7 +4,7 @@
 import { PALETTES, coloursFor } from '../../../effects/recipes/palettes.js';
 import { button, el, iconButton, slider } from '../../ui/dom.js';
 import { t } from '../../ui/i18n.js';
-import { keyed } from '../../ui/refill.js';
+import { keyed, removing } from '../../ui/refill.js';
 
 const TIMES = ['speed', 'size']; // these are so many times the usual
 /** A number as people read it: 60%, 1.5×, 112. */
@@ -72,7 +72,10 @@ export function openControls({ work, moved, redraw }) {
       const remove = () => set(layer.colors.filter((_, i) => i !== at));
       const less =
         layer.colors.length > 1
-          ? iconButton('close', t('lab.colour_remove', { n: at + 1 }), remove, { className: 'less' })
+          ? removing(
+              `less-${at}`,
+              iconButton('close', t('lab.colour_remove', { n: at + 1 }), remove, { className: 'less' }),
+            )
           : null;
       return el('span', { className: 'swatch' }, input, less);
     }

@@ -1,7 +1,7 @@
 /* A row of the list of one's own effects. */
 import { button, el, iconButton } from '../../ui/dom.js';
 import { t } from '../../ui/i18n.js';
-import { keyed } from '../../ui/refill.js';
+import { keyed, removing } from '../../ui/refill.js';
 
 /** What stands under the name, with dots between. */
 function facts({ playing, note, unsaved }) {
@@ -9,10 +9,10 @@ function facts({ playing, note, unsaved }) {
   return el('small', {}, ...parts.flatMap((part, k) => (k ? [' · ', part] : [part])));
 }
 /** Whether it is really to be deleted. `close()` gives the focus back. */
-function question(remove, close) {
+function question(id, remove, close) {
   const no = button(t('lab.cancel'), close);
   const box = el('div', { className: 'question', hidden: true }, el('span', {}, t('lab.sure')));
-  box.append(button(t('lab.delete'), remove, 'plain main'), no);
+  box.append(removing(`delete-${id}`, button(t('lab.delete'), remove, 'plain main')), no);
   return { box, no };
 }
 
@@ -31,7 +31,7 @@ export function ownRow({ id, show, name, picture, note, unsaved, playing, open, 
   if (!remove) return row;
 
   const bin = keyed(`bin-${id}`, iconButton('bin', t('lab.delete_it', { name }), toggle));
-  const { box, no } = question(remove, () => {
+  const { box, no } = question(id, remove, () => {
     box.hidden = true;
     bin.focus({ preventScroll: true });
   });

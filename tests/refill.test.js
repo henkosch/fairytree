@@ -7,7 +7,7 @@ import { element, fakePage } from './help/fake-page.js';
 fakePage();
 const i18n = await import('../web/app/ui/i18n.js');
 const { button, el } = await import('../web/app/ui/dom.js');
-const { keyed, refill } = await import('../web/app/ui/refill.js');
+const { keyed, refill, removing } = await import('../web/app/ui/refill.js');
 const { openLights } = await import('../web/app/panels/setup/lights.js');
 await i18n.need('setup');
 
@@ -52,6 +52,50 @@ test('an address can be typed while a search for lights comes to its end', async
   const field = inputOf(box, 'hand-address');
   assert.equal(document.activeElement, field);
   assert.equal(field.value, '192.0');
+});
+
+/** Rows with a button to blink and one to remove each, and what one presses in them. */
+function rowsOf(...names) {
+  const box = element('div');
+  let all = names;
+  const rowOf = (name, i) => {
+    const remove = button('Remove', () => {
+      all = all.filter(one => one !== name);
+      draw();
+    });
+    return el('li', {}, button(`Blink ${name}`), removing(`remove${i}`, remove));
+  };
+  const draw = () => refill(box, () => [...all.map(rowOf), button('Search')]);
+  draw();
+  return {
+    all: () => all,
+    draw,
+    /** The button to remove the one with that number. */
+    remove: i => inputOf(box, `remove${i}`),
+    /** Enter, on whatever has the focus. */
+    enter: () => document.activeElement.onclick?.({}),
+  };
+}
+
+test('Enter pressed twice on "Remove" removes one, wherever it stands', () => {
+  for (const [at, left, next] of [
+    [3, ['A', 'B', 'C'], 'Search'],
+    [1, ['A', 'C', 'D'], 'Blink D'],
+  ]) {
+    const rows = rowsOf('A', 'B', 'C', 'D');
+    rows.remove(at).focus();
+    rows.enter();
+    assert.equal(document.activeElement.textContent, next);
+    rows.enter();
+    assert.deepEqual(rows.all(), left);
+  }
+});
+
+test('a button that removes something keeps the focus while the panel is drawn anew', () => {
+  const rows = rowsOf('A', 'B');
+  rows.remove(1).focus();
+  rows.draw();
+  assert.equal(document.activeElement, rows.remove(1));
 });
 
 test('what stands at the place of a control that is gone gets the focus, but no text field', () => {

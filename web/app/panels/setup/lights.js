@@ -2,7 +2,7 @@
 import { button as plain, el, nameInput } from '../../ui/dom.js';
 import { t } from '../../ui/i18n.js';
 import { treeName } from '../../ui/names.js';
-import { keyed } from '../../ui/refill.js';
+import { keyed, removing } from '../../ui/refill.js';
 import { UNKNOWN_LEDS, addLights, hasLights, isReal } from './answers.js';
 import { byGuess, byHand, ledsInput, wholeNumber } from './by-hand.js';
 import { tintOf } from './wires.js';
@@ -124,7 +124,7 @@ export function openLights({ requests, drivers, panel }) {
         )
       : null;
     const up = i ? keyed(`up${i}`, button('setup.up', moveUp)) : null;
-    return el('div', { className: 'row' }, light, up, button('setup.remove', remove));
+    return el('div', { className: 'row' }, light, up, removing(`remove${i}`, button('setup.remove', remove)));
   }
   function stringRow(string, i) {
     const { tree } = string;

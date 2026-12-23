@@ -99,6 +99,7 @@ export function careful(text, question, act) {
       control.textContent = text;
     }, SURE_MS);
   });
+  control.dataset.removes = ''; // the focus never comes to it by itself (refill.js)
   return control;
 }
 

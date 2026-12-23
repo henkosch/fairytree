@@ -18,19 +18,39 @@ function nameOf(control) {
   const label = control.matches('input, select') ? control.closest('label')?.querySelector('span') : control;
   return control.getAttribute('aria-label') ?? label?.textContent;
 }
+/** For a button that removes something at once. Pressed once more it must not remove the next one, so when it has
+ * done its work the focus goes on to something harmless, and none of these ever gets it from elsewhere. `key` as
+ * for keyed(). */
+export function removing(key, control) {
+  const act = control.onclick;
+  control.onclick = event => {
+    control.dataset.isDone = 'true';
+    return act(event);
+  };
+  control.dataset.removes = '';
+  return keyed(key, control);
+}
+const isHarmless = control =>
+  control.matches('button') && !('removes' in control.dataset) && !control.disabled && !control.closest('[hidden]');
+
 /** Returns a function that finds the same control again when everything in the box was made anew: by its key, or
  * else by its place and its name. If it is gone, what stands there now takes its place, for whoever uses a
- * keyboard has to go on somewhere; but never a text field, for a phone would open its keyboard. */
+ * keyboard has to go on somewhere; but never a text field, for a phone would open its keyboard, and nothing that
+ * removes something. */
 function findAgain(control, box) {
-  const { key } = control.dataset;
-  if (key !== undefined) return () => byKey(box, key);
+  const { key, isDone } = control.dataset;
   const at = controlsIn(box).indexOf(control);
   const name = nameOf(control);
   const isSame = one => one.tagName === control.tagName && nameOf(one) === name;
+  function itself(controls) {
+    if (isDone) return null;
+    if (key !== undefined) return byKey(box, key);
+    if (controls[at] && isSame(controls[at])) return controls[at];
+    return 'removes' in control.dataset ? null : controls.find(isSame);
+  }
   return () => {
     const controls = controlsIn(box);
-    if (controls[at] && isSame(controls[at])) return controls[at];
-    return controls.find(isSame) ?? controls.slice(at).find(one => one.matches('button')) ?? null;
+    return itself(controls) ?? controls.slice(at).find(isHarmless) ?? controls.slice(0, at).findLast(isHarmless);
   };
 }
 

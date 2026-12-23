@@ -5,7 +5,7 @@ import { BLOCKS } from '../../../effects/blocks/index.js';
 import { LIMITS, newLayer, settingsOf } from '../../../effects/recipes/recipe.js';
 import { button, el, icon, iconButton } from '../../ui/dom.js';
 import { t } from '../../ui/i18n.js';
-import { keyed } from '../../ui/refill.js';
+import { keyed, removing } from '../../ui/refill.js';
 import { openControls } from './controls.js';
 import { dragRow } from './dragging.js';
 import { openPictures, pictureOf } from './pictures.js';
@@ -134,7 +134,7 @@ export function openLayers({ work, list, say, whisper, redraw, moved, undo }, { 
       grip(k, layer),
       title(k, layer),
       eye(k, layer),
-      keyed(`bin-${k}`, bin),
+      removing(`bin-${k}`, bin),
     );
     const className = ['layer', isOpen && 'open', layer.hidden && 'off'].filter(Boolean).join(' ');
     return el('li', { className }, head, isOpen ? controlsOf(k, layer) : null);
