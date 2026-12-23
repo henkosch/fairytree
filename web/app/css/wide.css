@@ -106,7 +106,7 @@
     padding: 0 11px;
   }
 }
-@media (min-width: 860px) and (max-width: 999px) {
+@media (min-width: 860px) and (max-width: 1099px) {
   #share span {
     position: absolute;
     width: 1px;
@@ -150,15 +150,6 @@
   .bar {
     padding: 6px 12px;
   }
-  .switch:not([hidden]) ~ .wide span {
-    position: static;
-    width: auto;
-    height: auto;
-    clip-path: none;
-  }
-  .switch:not([hidden]) ~ .wide {
-    padding: 0 14px 0 10px;
-  }
   .side {
     padding: 20px 20px 40px;
   }
@@ -174,6 +165,37 @@
   .cards {
     grid-template-columns: repeat(auto-fill, minmax(min(190px, 45%), 1fr));
     gap: 16px;
+  }
+}
+@media (min-width: 1000px) and (min-height: 501px) {
+  .switch:not([hidden]) ~ .wide span {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+  }
+  .switch:not([hidden]) ~ .wide {
+    padding: 0 14px 0 10px;
+  }
+}
+@media (min-width: 860px) and (max-width: 999px) {
+  .controls .worded {
+    font-size: 13px;
+    padding: 0 11px 0 9px;
+    gap: 6px;
+  }
+}
+/* Beside the effect editor the picture is narrow: only the pictures of the buttons. */
+@media (min-width: 860px) and (min-height: 501px) {
+  .writing:not(.no-picture) .stage :is(.worded, .wide) span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .writing:not(.no-picture) .stage :is(.worded, .wide) {
+    padding: 0 11px;
   }
 }
 /* Enough room for the names of the places beside their pictures. */
