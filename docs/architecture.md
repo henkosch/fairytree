@@ -66,7 +66,7 @@ Of `web/app/panels` the shell knows only `index.js`: that loads the panels one b
 
 The folders of the page: `data` is what the server or this browser knows, `ui` what every page is made of (elements, texts, names), `own` what somebody has made themselves, `sandbox` the closed box for foreign code, `tree3d` the pictures of the tree, `panels` what opens beside it, and `shell` everything around it. `main.js` puts them together.
 
-- `web/shared`, `web/effects` and `web/trees` run in the browser and in Node: no `fs`, no `document`.
+- `web/shared`, `web/effects`, `web/music` and `web/trees` run in the browser and in Node: no `fs`, no `document`.
 - No dependencies: Node 22.15 or newer and what the browser has. The 3D library, the code editor and the fonts are shipped as files, in `web/vendor`.
 - No kind of lights is named outside `drivers/`, except in texts for people and where the settings from before 1.0 are taken over.
 - Nothing assumes a number of strings or LEDs. The page makes no request to any other machine.
@@ -94,6 +94,7 @@ The folders of the page: `data` is what the server or this browser knows, `ui` w
 | effects somebody wrote: noticing, trying, using them | `server/own-effects.js`, `server/own-versions.js`, `player/trial.js` | [effects.md](contracts/effects.md) |
 | whether something flashes | the rule: `web/shared/flashing.js`; who asks when, and the answers: `server/flashing.js`, `web/shared/own-checks.js`, `server/flash-check.js`; while it plays: `server/lookout.js`; what follows: `web/shared/held-back.js`, `server/playable.js` | [effects.md](contracts/effects.md) |
 | pictures of other light programs (DDP) | `server/ddp.js`, `server/received.js`, `player/received.js`, `web/app/panels/programs/` | [player.md](contracts/player.md#pictures-of-other-light-programs), for people: [programs.md](programs.md) |
+| lights that follow music | the ear and the effects: `web/music/`; the page: `web/app/panels/music/`; the way to the lights: `server/live.js`, `server/steady.js`, `player/received.js` | [music.md](contracts/music.md), [code.md](contracts/code.md#pictures-that-follow-music) |
 | the page, a panel | `web/app/`, `web/app/panels/` | [page.md](contracts/page.md) |
 | the effect editor and its closed box | `web/app/panels/code/`, `web/app/sandbox/` | [code.md](contracts/code.md) |
 | Home Assistant, and other programs by MQTT | `server/home-assistant/`, the client: `server/mqtt/`, the panel: `web/app/panels/homeassistant/` | [mqtt.md](contracts/mqtt.md) |

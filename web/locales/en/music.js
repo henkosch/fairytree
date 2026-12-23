@@ -23,7 +23,7 @@ export default {
   old_browser: 'This browser cannot listen to music. A newer one can.',
   what_works: 'What works instead',
   way_https: 'Home Assistant over https',
-  way_https_how: 'If your Home Assistant has an address that begins with https, open it there, and then this page in its side bar.',
+  way_https_how: 'Open Home Assistant in the browser of this device, by its Home Assistant Cloud address or another one that begins with https, and then this page in its side bar. The app of Home Assistant usually has no https at home.',
   way_here: 'On the computer that runs the program',
   way_here_how: 'Open {address} in a browser there. It needs a microphone.',
   way_demo: 'The online demo',

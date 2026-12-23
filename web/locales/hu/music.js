@@ -23,7 +23,7 @@ export default {
   old_browser: 'Ez a böngésző nem tud zenét figyelni. Egy újabb igen.',
   what_works: 'Így működik',
   way_https: 'Home Assistant https címen',
-  way_https_how: 'Ha a Home Assistantodnak van https-sel kezdődő címe, azon nyisd meg, és ott válaszd ezt az oldalt az oldalsávból.',
+  way_https_how: 'A Home Assistantot ennek az eszköznek a böngészőjében nyisd meg, a Home Assistant Cloud címén vagy más, https-sel kezdődő címen, és ott válaszd ezt az oldalt az oldalsávból. A Home Assistant alkalmazása otthon többnyire nem https címet használ.',
   way_here: 'Azon a gépen, amelyen a program fut',
   way_here_how: 'Ott nyisd meg egy böngészőben ezt a címet: {address}. Mikrofon is kell hozzá.',
   way_demo: 'Az online demó',

@@ -4,7 +4,7 @@
 
 This guide explains what the page can do. How to install the program, best in Home Assistant, is in [Installation](install.md).
 
-**Contents:** [The page](#the-page) · [Choosing an effect](#choosing-an-effect) · [Colours and tempo](#colours-and-tempo) · [Sample trees](#sample-trees) · [My effects](#my-effects) · [Saving your version](#saving-your-version) · [Favourites and groups](#favourites-and-groups) · [Timetable](#timetable) · [Setting up the lights](#setting-up-the-lights) · [Measuring the tree](#measuring-the-tree) · [Effect lab](#effect-lab) · [Effect editor](#effect-editor) · [Flashing effects](#flashing-effects) · [Other light programs](#other-light-programs) · [Sharing and video](#sharing-and-video) · [Several trees](#several-trees) · [When something is wrong](#when-something-is-wrong)
+**Contents:** [The page](#the-page) · [Choosing an effect](#choosing-an-effect) · [Colours and tempo](#colours-and-tempo) · [Sample trees](#sample-trees) · [My effects](#my-effects) · [Saving your version](#saving-your-version) · [Favourites and groups](#favourites-and-groups) · [Timetable](#timetable) · [Setting up the lights](#setting-up-the-lights) · [Measuring the tree](#measuring-the-tree) · [Effect lab](#effect-lab) · [Effect editor](#effect-editor) · [Flashing effects](#flashing-effects) · [Lights that follow music](#lights-that-follow-music) · [Other light programs](#other-light-programs) · [Sharing and video](#sharing-and-video) · [Several trees](#several-trees) · [When something is wrong](#when-something-is-wrong)
 
 ## The page
 
@@ -198,6 +198,26 @@ The **Effect editor** is for those who want to program, in JavaScript. Open it w
 Fast flashing can trigger seizures in people with photosensitive epilepsy. The program therefore measures which effects flash, and marks them on their cards.
 
 Under **Settings → Flashing effects** you can choose **Never play flashing effects**. Their cards then disappear, and nothing can start them: not by hand, not by the timetable, not from another phone. While one plays, the program looks some seconds ahead, and if it is going to flash after all, something else comes on. New colours and settings then blend in slowly on the lights. The measurement is a help, not a medical guarantee.
+
+## Lights that follow music
+
+Choose **Party** above the cards and press **Lights that follow music**, or go to **Settings → Music**. Put the phone or computer where it hears the music, press **Start listening**, and allow the microphone when the browser asks. The light on the button shows how loud the page hears it.
+
+- **Effect:** there are six of them. You can change them while the music plays. They are not among the cards, and not for groups or the timetable.
+- **On the real tree** or **Only on the screen** is the same switch as below the picture.
+- **Sensitivity:** the page adapts to loud and quiet music by itself. Change this only if the lights stay dark, or stir when nothing plays.
+- **The end:** press **Stop** or go to another part of the page; then the microphone is off, too. It also ends when somebody chooses an effect, on any phone, when the lights are switched off, or when the timetable switches them off. A phone stops listening when its screen goes dark; as far as the browser allows it, the page keeps the screen on.
+
+The sound is worked out in the browser. It is not recorded and not sent anywhere: only the finished colours go to the tree. If you chose never to play flashing effects, the beats become soft swells.
+
+**When there is no microphone.** Browsers give a page the microphone only over a secure connection, that is over https, or on the very computer that the page comes from. At home the page is usually opened over http, and then it cannot listen. What works:
+
+- **Home Assistant by its https address:** open Home Assistant in the browser of the phone, not in its app, at the address of Home Assistant Cloud or at an https address of your own, and there **Magic Fairy Tree** in the side bar. At home the app of Home Assistant uses the internal address, which is usually http. Over Home Assistant Cloud the pictures go by way of the internet, so the lights follow a little late, about a fifth of a second.
+- **On the computer that runs the program:** open `http://localhost:8765` in a browser there. It needs a microphone.
+- **The [online demo](https://henkosch.github.io/magic-fairy-tree/)** listens on any phone, but only the tree on the screen follows.
+- **LedFx**, a program for a computer, does without the page: [Other light programs](programs.md).
+
+This was tried with made-up music and pretended lights only. If something does not go as it should with yours, please [tell us](https://github.com/henkosch/magic-fairy-tree/issues/new/choose).
 
 ## Other light programs
 
