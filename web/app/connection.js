@@ -82,10 +82,14 @@ async function ask(address, body, patience = PATIENCE_MS) {
 }
 
 function onServer(first, { tree, all = false, signal }) {
-  const of = about(tree), toAll = path => of(path) + (!all ? '' : tree ? '&all' : '?all');
+  const of = about(tree), more = tree ? '&all' : '?all', toAll = path => of(path) + (all ? more : '');
   // Without lights of its own the server plays on made-up strings, and the
   // page is all there is to see. While it starts it does not know them yet.
-  const isReal = ({ players, strings, trees }) => players !== false && (!strings.length || strings.some(s => s.driver !== 'simulated') || (all && !!trees?.some(t => t.real)));
+  function isReal({ players, strings, trees }) {
+    if (players === false) return false;
+    const hasLights = !strings.length || strings.some(string => string.driver !== 'simulated');
+    return hasLights || (all && !!trees?.some(one => one.real));
+  }
   const can = { tree: isReal(first), setup: first.players !== false, scan: true, timetable: true, clips: true };
   let tell = () => {}, last = first, answers = true;
 
@@ -263,13 +267,14 @@ function onServer(first, { tree, all = false, signal }) {
       get: async () => (await ask(of('setup'))).body,
       search: async address => (await ask(of('setup/search'), address ? { address } : {}, 15000)).body,
       blink: async string => (await ask(of('setup/blink'), string, 15000)).body,
-      async save(change) {
-        const { body } = await ask(of('setup'), change, 20000);
+      async save(setup) {
+        const { body } = await ask(of('setup'), setup, 20000);
         poll();
         return body;
       },
-      /** { id, name, sample }: without an id a new one; resolves to its id. `sample` (screen.js) is what a tree without strings begins as. */
-      saveTree: async tree => (await change('tree', tree)).saved,
+      /** { id, name, sample }: without an id a new one; resolves to its id. `sample` (screen.js) is what a
+       * tree without strings begins as. */
+      saveTree: async changes => (await change('tree', changes)).saved,
       /** How the tree looks in everybody's picture (web/trees/look.js): what is given is changed. */
       saveLook: look => change('look', look),
       removeTree: async id => {

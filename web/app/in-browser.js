@@ -84,9 +84,9 @@ export function inBrowser() {
   /** Profiles and recipes are measured one after the other, without holding up the picture. */
   let measuring = null;
   const measure = () => (measuring ??= (async () => {
-    for (let next; (next = book.unmeasured());) {
-      const of = find(next.entry.id);
-      book.measured(next.entry, of ? await flashes(of.effect, of.params) : false);
+    for (let one; (one = book.unmeasured());) {
+      const of = find(one.entry.id);
+      book.measured(one.entry, of ? await flashes(of.effect, of.params) : false);
       stop();
       changed();
     }

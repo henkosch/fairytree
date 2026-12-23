@@ -54,7 +54,12 @@ export function open(box, { connection, page, t, again }) {
 
   const weekday = (d, how) => new Date(2024, 0, d).toLocaleDateString(document.documentElement.lang, { weekday: how });
   const same = (a, b) => a.join() === b.join();
-  const daysOf = days => (same(days, EVERY_DAY) ? t('timetable.every_day') : same(days, WORKDAYS) ? t('timetable.workdays') : same(days, WEEKEND) ? t('timetable.weekend') : days.map(d => weekday(d, 'short')).join(', '));
+  function daysOf(days) {
+    if (same(days, EVERY_DAY)) return t('timetable.every_day');
+    if (same(days, WORKDAYS)) return t('timetable.workdays');
+    if (same(days, WEEKEND)) return t('timetable.weekend');
+    return days.map(day => weekday(day, 'short')).join(', ');
+  }
   const percent = v => t('lights.percent', { n: v });
   const often = min => (min ? t('timetable.every', { n: min }) : t('timetable.one'));
   function what(play) {
@@ -117,7 +122,8 @@ export function open(box, { connection, page, t, again }) {
     const choice = el('select', {}, option('off', t('timetable.dark')),
       section(t('groups.title'), ...groups().map(g => option('group ' + g.id, groupName(g)))),
       section(t('ui.effects'), ...shows().filter(s => page.state().flashing !== false || !s.flashes).map(s => option('show ' + s.id, titleOf(s.id)))));
-    choice.value = !slot.play ? 'off' : slot.play.show ? 'show ' + slot.play.show : 'group ' + slot.play.group;
+    const [[kind, id] = []] = Object.entries(slot.play ?? {});
+    choice.value = kind ? `${kind} ${id}` : 'off';
     // A group or profile that is gone: something has to be chosen anew.
     if (choice.selectedIndex < 0) {
       choice.value = 'group favourites';
@@ -137,8 +143,8 @@ export function open(box, { connection, page, t, again }) {
       bright.hidden = !slot.play;
     };
     choice.onchange = () => {
-      const [kind, id] = choice.value.split(' ');
-      slot.play = kind === 'off' ? null : { [kind]: id };
+      const [chosen, one] = choice.value.split(' ');
+      slot.play = chosen === 'off' ? null : { [chosen]: one };
       fit();
     };
     fit();

@@ -3,8 +3,14 @@
  */
 const isObject = v => typeof v === 'object' && v !== null && !Array.isArray(v);
 const json = JSON.stringify;
-/** What was stored, if it is of the kind it should be: it may be damaged. */
-const fits = (v, usual) => (Array.isArray(usual) ? (Array.isArray(v) ? v.filter(isObject) : usual) : isObject(usual) ? (isObject(v) ? v : usual) : v === undefined || (usual !== null && typeof v !== typeof usual) ? usual : v);
+/** What was stored, if it is of the kind it should be, else the usual value: it may be damaged. */
+function fits(value, usual) {
+  if (Array.isArray(usual)) return Array.isArray(value) ? value.filter(isObject) : usual;
+  if (isObject(usual)) return isObject(value) ? value : usual;
+  if (value === undefined) return usual;
+  // What is null as long as nobody has chosen may be anything afterwards.
+  return usual === null || typeof value === typeof usual ? value : usual;
+}
 
 /** What becomes of a value that was changed here and in another tab, since both
  * knew it as `base`: goes by the entries of a list or an object, `levels` deep.
@@ -14,7 +20,9 @@ function merged(base, mine, theirs, levels) {
   if (json(theirs) === json(base) || !levels) return mine;
   const list = Array.isArray(mine) && Array.isArray(theirs);
   if (!list && !(isObject(mine) && isObject(theirs))) return mine;
-  const byKey = v => new Map(!v ? [] : list ? v.map(x => [isObject(x) ? x.id ?? x.key : x, x]) : Object.entries(v));
+  const keyOf = entry => (isObject(entry) ? entry.id ?? entry.key : entry);
+  const entriesOf = value => (list ? value.map(entry => [keyOf(entry), entry]) : Object.entries(value));
+  const byKey = value => new Map(value ? entriesOf(value) : []);
   const [was, here, there] = [base, mine, theirs].map(byKey), out = new Map();
   for (const [key, v] of here) {
     if (there.has(key)) out.set(key, merged(was.get(key), v, there.get(key), levels - 1));

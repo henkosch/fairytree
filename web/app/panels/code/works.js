@@ -96,7 +96,9 @@ export function dropWork(key) {
  * somebody started it and it went well. */
 const noted = () => {
   const { running } = load();
-  return Array.isArray(running) ? running : running ? [running] : [];
+  if (Array.isArray(running)) return running;
+  // An older page noted one only.
+  return running ? [running] : [];
 };
 let latest = null;                       // the one that the editor on this page started last
 const running = new Map();               // key -> who on this page runs it just now: that has not ended badly

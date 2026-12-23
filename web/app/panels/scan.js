@@ -161,9 +161,9 @@ export function open(box, { connection, view, page, t }) {
   const mapNote = el('p', { className: 'note' }), poor = el('p', { className: 'scan-warning' }, t('scan.poor')), unsolved = el('p', { className: 'scan-warning' }), legend = el('ul', { className: 'scan-legend' }), mirror = el('div', { className: 'scan-warning', hidden: true });
   /** It worked: that is worth a word, for the tree goes on as before. */
   const placed = el('p', { className: 'scan-done', role: 'status', hidden: true });
-  function onTree(on, byHand = false) {
+  function onTree(on, isByHand = false) {
     placed.hidden = !on;
-    placed.textContent = on ? t(byHand ? 'scan.done_by_hand' : 'scan.done') : '';
+    placed.textContent = on ? t(isByHand ? 'scan.done_by_hand' : 'scan.done') : '';
     if (on) placed.scrollIntoView({ block: 'nearest' });
   }
   const useIt = button('scan.use', async () => {
@@ -219,6 +219,12 @@ export function open(box, { connection, view, page, t }) {
     const bar = done === null ? null : Object.assign(el('progress', { max: 1, value: done }), { ariaLabel: name });
     return el('li', {}, el('div', {}, el('b', {}, name), el('span', { className: bad ? 'bad' : 'note' }, text), ...(bar ? [bar] : [])), ...(act ? [act] : []));
   }
+  function aboutMap({ map: made, solving, unsolved: failed }) {
+    if (solving !== null) return t(made ? 'scan.solving_again' : 'scan.solving', { part: percent(solving) });
+    if (!made) return t('scan.no_map');
+    if (failed) return t('scan.earlier');
+    return t(made.used ? 'scan.in_use' : 'scan.ready');
+  }
   function draw() {
     if (closed) return;
     trouble.textContent = [said, ...sending.wrong.map(([name, key]) => `${name}: ${t(key)}`)].filter(Boolean).join(' ');
@@ -251,7 +257,7 @@ export function open(box, { connection, view, page, t }) {
     map.hidden = !m && state.solving === null && !state.before && !state.unsolved;
     unsolved.hidden = !state.unsolved || state.solving !== null;
     unsolved.textContent = t(state.unsolved === 'few' ? 'scan.unsolved_few' : 'scan.unsolved_failed');
-    mapNote.textContent = state.solving !== null ? t(m ? 'scan.solving_again' : 'scan.solving', { part: percent(state.solving) }) : m ? t(state.unsolved ? 'scan.earlier' : m.used ? 'scan.in_use' : 'scan.ready') : t('scan.no_map');
+    mapNote.textContent = aboutMap(state);
     legend.hidden = !m;
     if (m) legend.replaceChildren(...[['well', 'scan.well'], ['once', 'scan.once'], ['guessed', 'scan.guessed']].map(([k, key]) => el('li', { className: 'scan-' + k }, t(key, { n: m[k] }))));
     poor.hidden = !m?.poor;

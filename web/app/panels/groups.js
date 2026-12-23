@@ -44,18 +44,22 @@ export function open(box, { connection, page, t, again }) {
     input.focus();
     input.select();
   }
+  function about(group, { rotate, group: inTurn }) {
+    if (rotate && inTurn === group.id) return t('groups.taking_turns');
+    const count = group.shows.filter(id => find(id)).length;
+    return count ? t('groups.count', { n: count }) : t('groups.empty');
+  }
   function list() {
     const state = page.state(), add = button(t('groups.new'), () => ask(add, nextName(n => t('groups.group_n', { n }), state.groups.map(groupName)), async name => {
       chosen = await keep(connection.saveGroup({ name })) ?? null;
       draw();
     }));
     box.replaceChildren(el('p', { className: 'lead' }, t('groups.what')), el('div', { className: 'rows' }, ...groups().map(g => {
-      const count = g.shows.filter(id => find(id)).length;
       return el('button', { type: 'button', className: 'item', onclick: () => {
         chosen = g.id;
         draw();
       } },
-        el('b', {}, groupName(g)), el('span', {}, state.rotate && state.group === g.id ? t('groups.taking_turns') : count ? t('groups.count', { n: count }) : t('groups.empty')));
+        el('b', {}, groupName(g)), el('span', {}, about(g, state)));
     })), add, trouble);
   }
   function edit(group) {

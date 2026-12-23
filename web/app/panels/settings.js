@@ -32,9 +32,14 @@ export function open(box, { connection, page, t, wish }) {
     if (id !== null && id !== page.state().tree) await page.going.toTree(id);
     page.going.open(tool);
   };
+  function factsOf({ strings, leds, failed }) {
+    if (failed) return t('preferences.tree_failed');
+    if (!strings) return t('preferences.tree_empty');
+    return t(strings > 1 ? 'preferences.tree_has' : 'preferences.tree_has_one', { strings, leds });
+  }
   function treeRow({ id, strings, leds, failed }, i, all) {
     const several = all.length > 1, called = several ? treeName(all, id) : t('preferences.one_tree'), now = several && id === page.state().tree;
-    const facts = failed ? t('preferences.tree_failed') : strings ? t(strings > 1 ? 'preferences.tree_has' : 'preferences.tree_has_one', { strings, leds }) : t('preferences.tree_empty');
+    const facts = factsOf({ strings, leds, failed });
     const input = naming === id && several ? nameInput(called) : null;
     input?.setAttribute('aria-label', t('setup.tree_name'));
     const rename = e => {
@@ -76,7 +81,7 @@ export function open(box, { connection, page, t, wish }) {
   }
   /** A new tree begins as a copy of a sample. One is chosen already, so whoever does not care presses once more. */
   function maker() {
-    const row = sampleRow({ place: 'new ', chosen: making.key, choose: (key, screen) => {
+    const samplesToChoose = sampleRow({ place: 'new ', chosen: making.key, choose: (key, screen) => {
       making = { key, screen };
     } }, t);
     const add = button(t('preferences.make'), () => {
@@ -84,7 +89,7 @@ export function open(box, { connection, page, t, wish }) {
       said = '';
       addTree(making.screen);
     }, 'plain main');
-    return el('div', { className: 'maker' }, el('h4', {}, t('preferences.make_title')), el('p', { className: 'note' }, t('preferences.make_note')), row,
+    return el('div', { className: 'maker' }, el('h4', {}, t('preferences.make_title')), el('p', { className: 'note' }, t('preferences.make_note')), samplesToChoose,
       el('div', { className: 'row' }, add, button(t('preferences.make_not'), () => {
         making = null;
         draw();

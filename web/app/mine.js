@@ -14,18 +14,25 @@ import { freeName, titleOf } from './names.js';
 import { dropWork, isHomeless, keepWork, newKey, ownWorks } from './panels/code/works.js';
 import { NEW } from '../shared/recipes.js';
 
-const kindOf = show => (show.titles ? 'file' : show.effect.defaults.recipe ? 'layers' : 'colours');
+function kindOf(show) {
+  if (show.titles) return 'file';
+  return show.effect.defaults.recipe ? 'layers' : 'colours';
+}
 /** The entry of a show, or null if it is one of ours. */
 export function entryOf(id) {
   const show = find(id);
   if (!show?.name || id === NEW) return null;
   const kind = kindOf(show);
-  return kind === 'layers' ? ownEffects().find(one => one.id === id) : { kind, id, key: null, name: titleOf(id), unsaved: changesTo(id) && kind === 'colours' ? 'changed' : '' };
+  if (kind === 'layers') return ownEffects().find(one => one.id === id);
+  return { kind, id, key: null, name: titleOf(id), unsaved: changesTo(id) && kind === 'colours' ? 'changed' : '' };
 }
 /** All of them, the one worked on last before the others. */
 export const ownEffects = () => lastFirst([
   ...ownWork().map(one => ({ kind: 'layers', ...one })),
-  ...ownWorks().map(work => ({ kind: 'code', id: null, key: work.key, name: work.name, unsaved: isHomeless(work.key) ? 'changed' : '', work })),
+  ...ownWorks().map(work => {
+    const { key, name } = work;
+    return { kind: 'code', id: null, key, name, unsaved: isHomeless(key) ? 'changed' : '', work };
+  }),
   ...shows().filter(show => show.name && kindOf(show) !== 'layers').map(show => entryOf(show.id)),
 ]);
 

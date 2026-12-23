@@ -147,16 +147,26 @@ export function createCards(box, { act, clipOf, t }) {
       c.card.classList.toggle('on-tree', tree);
       c.pick.toggleAttribute('aria-current', here);
       if (here) c.pick.setAttribute('aria-current', 'true');
-      c.badge.textContent = tree ? t('ui.on_tree') : here ? t('ui.playing') : '';
+      c.badge.textContent = badgeOf({ tree, here });
       c.star.setAttribute('aria-pressed', favourite);
     }
     putUnder();
     return shown;
   }
+  function badgeOf({ tree, here }) {
+    if (tree) return t('ui.on_tree');
+    return here ? t('ui.playing') : '';
+  }
+  /** What stands under the name: a story, or how one's own was made. */
+  function storyOf({ titles, stories, name, effect }) {
+    if (titles) return spoken(stories) ?? t('ui.own_code');
+    if (!name) return t(`effects.${effect.id}.story`);
+    return effect.defaults.recipe ? t('ui.own_effect') : t('profiles.from', { title: titleOf(effect.id) });
+  }
   function label(id) {
-    const { show, name, story, kind, flash, star, pencil } = cards.get(id), { effect } = show, title = titleOf(id), of = effect.id;
+    const { show, name, story, kind, flash, star, pencil } = cards.get(id), { effect } = show, title = titleOf(id);
     name.textContent = title;
-    story.textContent = show.titles ? spoken(show.stories) ?? t('ui.own_code') : show.name && effect.defaults.recipe ? t('ui.own_effect') : show.name ? t('profiles.from', { title: titleOf(of) }) : t(`effects.${of}.story`);
+    story.textContent = storyOf(show);
     // The same words as on the buttons above the cards.
     kind.textContent = effect.mood ? t(`ui.mood_${effect.mood}`) : '';
     kind.dataset.mood = effect.mood ?? '';

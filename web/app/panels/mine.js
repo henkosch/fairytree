@@ -74,7 +74,10 @@ export function open(box, { page, t }) {
       });
     },
     edit: () => page.own.edit(one), copy: one.kind === 'file' ? null : () => copy(one), remove: one.kind === 'file' ? null : () => remove(one) }, t);
-  const way = (picture, name, what, act) => el('button', { type: 'button', className: 'item choice', onclick: act }, icon(picture), el('b', {}, t(name)), el('span', {}, t(what)));
+  function way(symbol, name, what, act) {
+    const words = [el('b', {}, t(name)), el('span', {}, t(what))];
+    return el('button', { type: 'button', className: 'item choice', onclick: act }, icon(symbol), ...words);
+  }
 
   function draw(focus = document.activeElement?.dataset.focus) {
     const all = ownEffects(), kept = all.filter(one => one.unsaved !== 'new'), waiting = all.filter(one => one.unsaved === 'new');

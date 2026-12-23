@@ -42,7 +42,7 @@ export function isSaved(step, show) {
   return a.recipe ? same(a.recipe.layers, b.recipe?.layers) : same(a, b);
 }
 
-/** `on` is what the page does and knows (main.js); `run` plays a program (replay.js). */
+/** `on` is what the page does and knows (shell/back-and-forward.js); `run` plays a program (replay.js). */
 export function openPlaying(on, t, run = replay) {
   const $ = id => document.getElementById(id);
   // Written a moment later: while somebody drags a slider this changes all the time.
@@ -76,7 +76,10 @@ export function openPlaying(on, t, run = replay) {
     const show = find(step.id);
     return !!show && !(on.state()?.flashing === false && show.flashes && show.measured !== false);
   }
-  const nameOf = step => (step.text !== undefined ? step.name || t('playing.program') : step.id === NEW ? step.params.recipe?.name : titleOf(step.id));
+  function nameOf(step) {
+    if (step.text !== undefined) return step.name || t('playing.program');
+    return step.id === NEW ? step.params.recipe?.name : titleOf(step.id);
+  }
   /** What is on the screen now is a step, or part of the one it belongs to. */
   function note() {
     const guest = on.guest(), here = on.here(), now = past.now;
@@ -148,8 +151,12 @@ export function openPlaying(on, t, run = replay) {
   /** Where a button leads: { step } with its place in the list, { turn } or { card }; null if nowhere. */
   function target(by) {
     if (by < 0 && isCovered() && past.now && usable(past.now)) return { step: past.now, at: past.at };
-    const at = past.look(by, by < 0 ? usable : step => takesPart(step) && usable(step)), card = by > 0 && at < 0 && !turning() ? nextCard() : undefined;
-    return at >= 0 ? { step: past.step(at), at } : by < 0 ? null : turning() ? { turn: true } : card ? { card } : null;
+    const at = past.look(by, by < 0 ? usable : step => takesPart(step) && usable(step));
+    if (at >= 0) return { step: past.step(at), at };
+    if (by < 0) return null;
+    if (turning()) return { turn: true };
+    const card = nextCard();
+    return card ? { card } : null;
   }
   let moving = false;
   /** One gets what the button says or stays where one is: nobody asked for anything else. */
@@ -185,16 +192,28 @@ export function openPlaying(on, t, run = replay) {
 
   // ------------------------------------------------------------ taking turns
   let until = 0;                     // when the next one comes, by performance.now()
+  const timeLeft = seconds => (seconds < 1 ? t('playing.soon') : t('playing.left', { time: minutes(seconds) }));
   function count() {
-    const left = (until - performance.now()) / 1000, text = !turning() ? '' : left < 1 ? t('playing.soon') : t('playing.left', { time: minutes(left) });
+    const text = turning() ? timeLeft((until - performance.now()) / 1000) : '';
     if ($('turnsLeft').textContent !== text) $('turnsLeft').textContent = text;
   }
   setInterval(() => {
     if (!$('turning').hidden && !document.hidden) count();
   }, 1000);
 
+  /** Where the button forward leads. */
+  function nextText(next) {
+    if (!next) return t('playing.next');
+    if (next.turn) return t('playing.next_turn');
+    return t('playing.next_is', { name: next.step ? nameOf(next.step) : titleOf(next.card) });
+  }
+  /** The group that takes turns on the screen just now. */
+  function groupInTurn() {
+    const state = on.state(), isSeen = on.inStep() && !on.guest() && state?.show.id !== null;
+    return state?.rotate && isSeen ? state.groups.find(one => one.id === state.group) : null;
+  }
   function draw() {
-    const state = on.state(), group = state?.rotate && on.inStep() && !on.guest() && state.show.id !== null ? state.groups.find(g => g.id === state.group) : null;
+    const state = on.state(), group = groupInTurn();
     const inside = $('turning').contains(document.activeElement);
     $('turning').hidden = !group;
     if (group) {
@@ -211,7 +230,7 @@ export function openPlaying(on, t, run = replay) {
     $('back').disabled = !back;
     label($('back'), back ? t('playing.back_to', { name: nameOf(back.step) }) : t('playing.back'));
     $('next').disabled = !next;
-    label($('next'), !next ? t('playing.next') : next.turn ? t('playing.next_turn') : t('playing.next_is', { name: next.step ? nameOf(next.step) : titleOf(next.card) }));
+    label($('next'), nextText(next));
     // The line went away under somebody's keyboard: what is nearest gets its place.
     if (inside && !group) [$('next'), $('back')].find(b => !b.disabled)?.focus({ preventScroll: true });
   }

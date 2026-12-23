@@ -107,7 +107,7 @@ export function open(box, { connection, page, t }) {
     // One of ours can be looked into, and changed further, as a program.
     if (!show.name && !find(show.id)?.name && !own.recipe) parts.push(el('div', { className: 'further' }, el('span', {}, t('tuning.further')), el('button', { type: 'button', className: 'link', textContent: t('tuning.by_code'), onclick: () => page.going.open('code', { inside: show.id }) })));
     if (own.recipe) return box.replaceChildren(el('p', { className: 'playing' }, show.name || titleOf(show.id)), ...parts);
-    box.replaceChildren(el('p', { className: 'playing' }, show.name || titleOf(show.id)), el('div', { className: 'row' }, keep, reset, ...shuffle({ own, t, set: seeds => setAll({ ...settings(show), ...seeds }) })), ...parts);
+    box.replaceChildren(el('p', { className: 'playing' }, show.name || titleOf(show.id)), el('div', { className: 'row' }, keep, reset, ...shuffle({ own, t, set: chosen => setAll({ ...settings(show), ...chosen }) })), ...parts);
   }
   draw();
   // Another effect may start (the tree's favourites take turns), or somebody
