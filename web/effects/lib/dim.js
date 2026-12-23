@@ -29,6 +29,10 @@ export function slow(time, settings, number, pace = 5) {
   const own = pace * (0.7 + 0.8 * chanceOf(number * 17));
   return noise(settings.seed * 90 + number, time / own + 40 * chanceOf(number * 19));
 }
+/** How a bulb lives through the night, 0 to 1: half of them are asleep, the others breathe slowly
+ * and never sink below `least`. */
+export const sleepy = (time, settings, number, least = 0.35) =>
+  awake(time, settings, number) * (least + (1 - least) * slow(time, settings, number));
 /** Now and then one bulb in many glows up for a few seconds, 0 to 1. */
 export function glimmer(time, settings, number, pace = 4, rare = 0.72) {
   const lot = noise(settings.seed * 110 + number, time / pace + 60 * chanceOf(number * 23));

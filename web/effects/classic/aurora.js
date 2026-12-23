@@ -2,6 +2,7 @@
  * down in them.
  */
 import { TAU, addTo, bell, decay, happenings, noise, placesOf, rgb, settle, shade, turnBy, wire } from '../helpers.js';
+import { crests } from '../lib/curves.js';
 
 export const AURORA = {
   sky: [3, 3, 32],
@@ -57,8 +58,6 @@ function folds(angle, height, moved, shiver = 0) {
     rays: crests(Math.cos(13 * angle + moved.rays + 2 * bend + shiver), 6),
   };
 }
-/** A wave between -1 and 1 as light: the sharper, the narrower its crests and the wider the dark between them. */
-const crests = (wave, sharpness) => (0.5 + 0.5 * wave) ** sharpness;
 /** The folds at an LED, each curtain at its height. */
 function hung({ angle, height }, moved, shiver) {
   const { low, high, rays } = folds(angle, height, moved, shiver);

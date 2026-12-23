@@ -2,9 +2,9 @@
  * down the tree. What it touches keeps glimmering rose for a while.
  */
 import {
-  ZTOP, addTo, awake, bulbId, chanceOf, dimmed, glimmer, glow, mix, mod, noise, onSurface, placesOf, rise, shade, slow,
-  trail,
+  ZTOP, addTo, bulbId, chanceOf, dimmed, glimmer, glow, mix, mod, noise, onSurface, placesOf, rise, shade, trail,
 } from '../helpers.js';
+import { sleepy } from '../lib/dim.js';
 
 export default {
   id: 'lullaby',
@@ -27,8 +27,8 @@ export default {
 const GLIMMER = [40, 14, 44];
 /** Half of the bulbs sleep; the others breathe, and now and then one glimmers. */
 function dusk(number, time, settings) {
-  const breath = awake(time, settings, number) * (0.35 + 0.65 * slow(time, settings, number));
-  const colour = shade(mix(settings.lavender, settings.rose, chanceOf(number * 37)), breath);
+  const own = mix(settings.lavender, settings.rose, chanceOf(number * 37));
+  const colour = shade(own, sleepy(time, settings, number));
   addTo(colour, GLIMMER, glimmer(time, settings, number, 5.5, 0.82));
   return colour;
 }

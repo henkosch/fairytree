@@ -13,8 +13,10 @@ const FORMER = {
   one: ['colour_1'], two: ['colour_2'],
   cyan: ['colour_1'], rose: ['colour_2'],
   // What a thing is, not which colour it happens to have.
-  mint: ['low'], violet: ['high'], ice: ['rays'], mint_s: ['low_s'], violet_s: ['high_s'], silk_s: ['rays_s'],
-  calm: ['water_1'], teal: ['water_2'], white: ['flash'],
+  mint: ['low'], violet: ['high', 'water_2'], ice: ['rays'],
+  mint_s: ['low_s'], violet_s: ['high_s'], silk_s: ['rays_s'],
+  water: ['water_1'], calm: ['water_1'], teal: ['water_2'], white: ['flash', 'bulb_2'], warm: ['bulb_1'],
+  burgundy: ['ribbon_1'], gold: ['ribbon_2'],
 };
 export const FORMER_NAMES = Object.keys(FORMER);
 
