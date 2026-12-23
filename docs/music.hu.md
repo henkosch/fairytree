@@ -19,7 +19,7 @@ Az eszköznek és a fát vezérlő gépnek ugyanazon az otthoni hálózaton kell
 
 ## Bekapcsolás
 
-Az oldalon válaszd a **Bulis** szűrőt, majd a **Zenére mozgó fények** sort, vagy nyisd meg a **Beállítások → Zene** pontot. Ott válaszd a **Külön mikrofonos eszköz** lehetőséget, és kapcsold be a **Kövesse a zenét** kapcsolót. Az oldal megmondja, elérhető-e eszköz, és hall-e zenét.
+Az oldalon nyomd meg a kártyák között a **Zenére mozgó fények** gombot, vagy nyisd meg a **Beállítások → Zene** pontot. Ott válaszd a **Külön mikrofonos eszköz** lehetőséget, és kapcsold be a **Kövesse a zenét** kapcsolót. Az oldal megmondja, elérhető-e eszköz, és hall-e zenét.
 
 - Ez a fához tartozik, nem a telefonodhoz: az oldal bezárása és áramszünet után is folytatódik. Ha több fád van, mindegyiknek külön kapcsolója van.
 - Amíg be van kapcsolva, a fa végig a zenéhez választott effektet mutatja. Mindenre mozdul, amit az eszköz hall, akár zene, akár nem, csendben pedig nyugodtan megy tovább. Ha három másodpercig semmi nem jön az eszköztől, visszatér a megszokott effekt.

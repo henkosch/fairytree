@@ -201,7 +201,7 @@ Under **Settings → Flashing effects** you can choose **Never play flashing eff
 
 ## Lights that follow music
 
-Choose **Party** above the cards and press **Lights that follow music**, or go to **Settings → Music**. There you choose who listens: **This device**, or **[A separate microphone device](music.md)**. This is about the first. Put the phone or computer where it hears the music, press **Start listening**, and allow the microphone when the browser asks. The light on the button shows how loud the page hears it.
+Press **Lights that follow music**: it is the fifth of the cards, and under **Party** the line above them. Or go to **Settings → Music**. There you choose who listens: **This device**, or **[A separate microphone device](music.md)**. This is about the first. Put the phone or computer where it hears the music, press **Start listening**, and allow the microphone when the browser asks. The light on the button shows how loud the page hears it.
 
 - **Effect:** there are ten of them. The last four are the music's own versions of party effects you find among the cards, too: *Equalizer*, *Bass Drop*, *Disco Ball* and *Planes of Light*. You can change them while the music plays. They are not among the cards, and not for groups or the timetable.
 - **On the real tree** or **Only on the screen** is the same switch as below the picture.

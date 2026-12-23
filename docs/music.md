@@ -19,7 +19,7 @@ The device and the computer that runs the tree have to be in the same home netwo
 
 ## Switch it on
 
-On the page choose **Party** and then **Lights that follow music**, or **Settings → Music**. There choose **A separate microphone device** and switch on **Follow the music**. The page says whether a device can be heard, and whether it hears music.
+On the page press **Lights that follow music** among the cards, or go to **Settings → Music**. There choose **A separate microphone device** and switch on **Follow the music**. The page says whether a device can be heard, and whether it hears music.
 
 - It belongs to the tree and not to your phone: it goes on when the page is closed, and after a power cut. If you have several trees, each has its own switch.
 - While it is switched on the tree shows the effect you chose for music, all the time. It moves with everything the device hears, music or not, and in silence it goes on softly. If nothing comes from the device for three seconds, the usual effect comes back.

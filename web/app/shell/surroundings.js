@@ -57,6 +57,7 @@ export function openSurroundings(begun) {
   const cards = createCards(byId('cards'), {
     act: { play: pickCard, star: (id, on) => send(to => to.favourite(id, on)), edit: id => editing.show(id) },
     clipOf: id => clipOf(id, realTree.state),
+    tile: byId('musicTile'),
   });
   const lights = createLights(byId('lights'), {
     act: { lights: switchLights, follow: followTimetable, settled: redraw },
