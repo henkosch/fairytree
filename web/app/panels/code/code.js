@@ -93,6 +93,13 @@ function openFrame({ connection, page, t, does, seconds, tab }) {
       const { position, top } = getComputedStyle(head);
       return position === 'sticky' ? Math.max(0, parseFloat(top) || 0) + head.offsetHeight : 0;
     },
+    /** On a phone the meaning of a word lies over the text (code.css): below the line it is about, if it would
+     * cover that. */
+    stands({ top, bottom }) {
+      const box = head.getBoundingClientRect();
+      const isCovered = bottom > box.bottom && top < box.bottom + help.offsetHeight;
+      help.style.top = isCovered ? `${bottom + 6 - box.top}px` : '';
+    },
   };
 }
 

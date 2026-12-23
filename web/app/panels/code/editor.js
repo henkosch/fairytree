@@ -48,7 +48,7 @@ export function openEditor({ view, page }, frame, { createTextField, sentences, 
   const wordHelp = openWordHelp({ line: frame.help, isLesson: () => !!writing.now?.lesson });
   const checking = checkPage({ runner, redraw: () => tabs.redraw('check'), seen: () => tutorial.saw('check') });
   const { cursor, card, complete, filling } = wordHelp;
-  const { covered } = frame;
+  const { covered, stands } = frame;
   const field = createTextField(frame.host, {
     text: '',
     was: before,
@@ -61,6 +61,7 @@ export function openEditor({ view, page }, frame, { createTextField, sentences, 
     complete,
     filling,
     covered,
+    stands,
   });
   runner.moveTo(layout);
   tabs.fill({

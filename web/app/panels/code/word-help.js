@@ -22,7 +22,15 @@ export function openWordHelp({ line, isLesson }) {
     const value = found?.kind === 'setting' ? defaultsIn(text, top)[found.name] : undefined;
     return { t, has, inLesson: isLesson(), written: found && text.slice(found.from, found.to), value };
   }
-  const nothing = () => line.replaceChildren(el('span', {}, t('code.help_here')));
+  function say(...what) {
+    line.classList.remove('idle');
+    line.replaceChildren(...what);
+  }
+  /** Only a hint at what may stand there: on a phone it is left out (code.css). */
+  function nothing() {
+    line.classList.add('idle');
+    line.replaceChildren(el('span', {}, t('code.help_here')));
+  }
   /** Where one is in the arguments of a function, and what the word there means. `field` is a name in the object
    * that some of them take. */
   function argumentAt(call, word, next, field) {
@@ -30,7 +38,7 @@ export function openWordHelp({ line, isLesson }) {
     const self = word
       ? [word.head, ' – ', word.text]
       : [el('code', {}, name === 'colourOf' ? '=>' : name), ' – ', argumentText(call.name, name, t, has)];
-    line.replaceChildren(signature(call.name, t, call.k), el('span', {}, ...self), ...next);
+    say(signature(call.name, t, call.k), el('span', {}, ...self), ...next);
   }
 
   // What there is to choose from while somebody types.
@@ -82,7 +90,7 @@ export function openWordHelp({ line, isLesson }) {
       const next = saysNext && call ? [el('b', {}, t('code.tab_next'))] : [];
       if (!next.length) saysNext = false;
       if (call && found?.name !== call.name) return argumentAt(call, word, next, known);
-      if (word) line.replaceChildren(word.head, el('span', {}, word.text));
+      if (word) say(word.head, el('span', {}, word.text));
       else nothing();
     },
     card(text, top, pos) {
