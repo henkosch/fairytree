@@ -73,6 +73,7 @@ export function openMixer({ string, clock, isCovered = () => false, open = openR
   }
   /** Prepares a show; the last one that is asked for counts. */
   async function prepare(show, anew = false) {
+    const interrupted = waiting?.show;
     clearTimeout(waiting?.timer);
     waiting = null;
     coming?.close();
@@ -80,7 +81,7 @@ export function openMixer({ string, clock, isCovered = () => false, open = openR
     let next;
     try {
       next = begin(show, anew);
-    } catch (e) { return events.refused(e, show); }
+    } catch (e) { return refuse(e, show, interrupted); }
     coming = next;
     const mistake = await next.play.ready.then(() => null, e => e);
     if (coming !== next) return;
@@ -91,15 +92,23 @@ export function openMixer({ string, clock, isCovered = () => false, open = openR
       return;
     }
     if (next.run.closed) startAgain(next);
-    else events.refused(mistake, show);
+    else refuse(mistake, show, interrupted);
     next.close();
+  }
+  /** What was there goes on, also one that was waiting to be started again. */
+  function refuse(mistake, show, interrupted) {
+    events.refused(mistake, show);
+    if (interrupted) prepareLater(interrupted);
   }
   /** It may have been the computer. If it is the show, the server takes it off after a while (server/keeper.js). */
   function startAgain(ended) {
     if (ended.startsAgain) return;
     ended.startsAgain = true;
     events.ended(ended.run.closed, ended.show);
-    waiting = { show: ended.show, timer: setTimeout(prepare, 1000 * pause_s, ended.show) };
+    prepareLater(ended.show);
+  }
+  function prepareLater(show) {
+    waiting = { show, timer: setTimeout(prepare, 1000 * pause_s, show) };
     pause_s = Math.min(LONGEST_AGAIN_S, 2 * pause_s);
   }
 

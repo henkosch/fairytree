@@ -278,6 +278,21 @@ test('a show whose process ends while it starts is still the one that is wanted'
   mixer.close();
 });
 
+test('a show that waits to be started again is, even if another one is refused meanwhile', { timeout: 20000 }, async () => {
+  const { show, play, runs, said, mixer } = setUp();
+  await show('own', { v: 50 }, { code: { version: 'a' } });
+  play(1);
+  runs[0].closed = new Error('endless');
+  play(0.1);
+  await show('other', { v: null });
+  await show('nonsense');
+  await eventually('it is started again', () => runs.length === 3);
+  await settled();
+  assert.equal(play(1.5).at(-1), 50);
+  assert.equal(said.filter(line => line.startsWith('ended')).length, 1);
+  mixer.close();
+});
+
 test('under the pictures of a browser nobody sees a change, so it does not fade', async () => {
   const { show, play } = setUp({ covered: () => true });
   await show('lamp', { v: 50 });
