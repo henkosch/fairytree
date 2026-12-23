@@ -58,6 +58,31 @@ test('tuning shows at once, and a show that does not work changes nothing', asyn
   await eventually('still playing', () => flowing(lamp));
 });
 
+test('no more frames a second than wanted, but a pattern that measures the tree gets all of them', async t => {
+  const { tree, lamp } = await darkString(t);
+  /** Frames a second, over two of them. */
+  async function rate() {
+    forget([lamp]);
+    await pause(2000);
+    const times = lamp.frames.map(frame => frame.at);
+    return Math.round(((times.length - 1) * 1000) / (times.at(-1) - times[0]));
+  }
+  const near = (measured, wanted) => assert.ok(Math.abs(measured - wanted) <= 2, `${measured} instead of ${wanted}`);
+  show(tree, 'aurora');
+  await eventually('it plays', () => flowing(lamp));
+  near(await rate(), 30);
+  tree.setFps(10);
+  await pause(500);
+  near(await rate(), 10);
+  show(tree, 'levels', { values: [100], step_s: 1000 });
+  await pause(1000);
+  near(await rate(), 30);
+  show(tree, 'aurora');
+  await pause(1000);
+  near(await rate(), 10);
+  assert.ok(tree.state()[0].playing);
+});
+
 test('another show below changes nothing in the pictures of a browser, and no older one ever comes back', async t => {
   const { tree, lamp } = await darkString(t);
   const start = now() + 0.3;

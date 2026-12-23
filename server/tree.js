@@ -50,11 +50,12 @@ const USUAL_LEDS = 100;
  *                 that have some of these (decoration.js)
  *   hideAddresses()   keeps those of all strings out of the log; for when ours are others now
  *   jobs          the heavy work of the scan (scan-jobs.js)
+ *   fps()         how many frames a second its strings get at most (brightness.js)
  *
  * @typedef {ReturnType<typeof openTree>} Tree
  */
 export function openTree(id, { store, strings, lightsFile, book, label, ...shared }) {
-  const { flashing, ownEffects, otherTrees, hideAddresses, jobs } = shared;
+  const { flashing, ownEffects, otherTrees, hideAddresses, jobs, fps } = shared;
   let supervisor = null, isClosed = false;
   const decoration = openDecoration({ store, strings, onStrings, onLayout });
   const mayPlay = (one, params) => flashing.mayFlash() || flashing.isCalm(one, params);
@@ -97,6 +98,7 @@ export function openTree(id, { store, strings, lightsFile, book, label, ...share
   // From here to the lights: whoever changed the show or the brightness, the supervisor tells all players at once.
   const tellShow = () => supervisor?.setShow(show.forPlayers());
   const tellLight = () => supervisor?.setLight(lights.forPlayers());
+  const tellFps = () => supervisor?.setFps(fps());
   show.onChange(tellShow);
   lights.onChange(tellLight);
   // Whoever put it on: what is held back has to be checked.
@@ -172,6 +174,8 @@ export function openTree(id, { store, strings, lightsFile, book, label, ...share
       show.renewed();
       await choosing.checkHeldBack();
     },
+    /** The home wants another number of frames a second. */
+    followFps: tellFps,
     /** The same picture goes on under another id. */
     goOnAs: show.rename,
     /** An own effect came, went or is another one now. What plays is drawn by the
@@ -229,6 +233,7 @@ export function openTree(id, { store, strings, lightsFile, book, label, ...share
         layout: strings.layout(),
         show: show.forPlayers(),
         light: lights.forPlayers(),
+        fps: fps(),
         save(changed) {
           strings.changed(changed);
           hideAddresses();
@@ -240,6 +245,7 @@ export function openTree(id, { store, strings, lightsFile, book, label, ...share
       // What was chosen while the drivers were being found: until now nobody was there to hear it.
       tellShow();
       tellLight();
+      tellFps();
       received.follow();
       if (isClosed) await supervisor.close();
     },

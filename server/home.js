@@ -7,7 +7,7 @@
  */
 import { hide, log } from '../common/log.js';
 import { find } from '../player/effects.js';
-import { openFlashingRule } from './brightness.js';
+import { openFlashingRule, openFrameRate } from './brightness.js';
 import { openOwnShows } from './own-shows.js';
 import { sameLights } from './points.js';
 import { openJobs } from './scan-jobs.js';
@@ -25,7 +25,7 @@ export { FIRST_TREE };
  * @typedef {ReturnType<typeof openHome>} Home
  */
 export function openHome(store, { version, plays }) {
-  const list = openTreeList(store), flashingRule = openFlashingRule(store);
+  const list = openTreeList(store), flashingRule = openFlashingRule(store), frameRate = openFrameRate(store);
   /** Those in use, in the order of the list. One that cannot be opened is missing here. */
   const trees = [];
   const stringsOf = new Map(), marksOf = new Map();          // tree -> its strings; what onMarks said (flashing.js)
@@ -88,6 +88,7 @@ export function openHome(store, { version, plays }) {
     },
     hideAddresses,
     jobs,
+    fps: frameRate.fps,
   });
 
   /** The trees are others now: what flashes on any of them has to be found out anew. */
@@ -191,6 +192,13 @@ export function openHome(store, { version, plays }) {
       flashingRule.allow(allowed);
       log('flashing', allowed ? 'allowed' : 'never');
       await Promise.all(trees.map(tree => tree.lookAgain()));
+    },
+    fps: frameRate.fps,
+    /** So many pictures a second at most, on all trees from now on. */
+    setFps(fps) {
+      frameRate.set(fps);
+      log('at most', fps, 'frames/s');
+      for (const tree of trees) tree.followFps();
     },
     /** Starts the players of all trees. */
     play: () => Promise.all(trees.map(play)),

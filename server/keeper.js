@@ -5,6 +5,7 @@
  */
 import { findDrivers, placeOf } from '../drivers/index.js';
 import { log } from '../common/log.js';
+import { USUAL_RATE } from '../web/shared/frame-rate.js';
 import { openWatch } from './light-watch.js';
 import { openPlayer } from './player-process.js';
 import { openStringLights } from './string-lights.js';
@@ -23,20 +24,20 @@ const REPORT_MS = 1000;                  // so often a player says how it is get
 /** Starts playing on the strings of these entries (strings.json).
  *
  * label          stands before their numbers in the log, for a home with several trees
- * layout, show, light     what all players have to know, see player.js: where the LEDs are, null for the
- *                ready-made tree; what to play; the brightness, { level, over_s }
+ * layout, show, light, fps     what all players have to know, see player.js: where the LEDs are, null for the
+ *                ready-made tree; what to play; the brightness, { level, over_s }; the most frames a second
  * save(entries)  is called when one has changed; if that is an error it is tried again later
  * mistake(what)  what a player says about an effect somebody wrote
  * stuck(code)    { id, version } of one whose process hung or ended twice on the same string
  * pace           instead of PACE
  */
 export async function openSupervisor(entries, {
-  label = '', layout = null, show, light = { level: 1, over_s: 0 }, pace: otherPace = {},
+  label = '', layout = null, show, light = { level: 1, over_s: 0 }, fps: most = USUAL_RATE, pace: otherPace = {},
   save = () => {}, mistake = () => {}, stuck = () => {},
 }) {
   const drivers = await findDrivers(log), pace = { ...PACE, ...otherPace };
   /** What all players have been told last. `live`: a browser's pictures cover the show, { start }. */
-  const now = { layout, show, light, live: undefined };
+  const now = { layout, show, light, fps: most, live: undefined };
   let strings = [];                      // in order: { player, lights, watch }
   let isClosing = false;
 
@@ -58,8 +59,8 @@ export async function openSupervisor(entries, {
   function newString(entry, i) {
     const n = i + 1, say = (...what) => log(`[${label}string ${n}]`, ...what);
     const greeting = () => {
-      const { layout: itsLayout, show: itsShow, live } = now, { config, session, hold } = lights.forPlayer();
-      return { layout: itsLayout, config, session, show: itsShow, light: { ...now.light, over_s: 0 }, hold, live };
+      const { layout: itsLayout, show: itsShow, fps, live } = now, { config, session, hold } = lights.forPlayer();
+      return { layout: itsLayout, config, session, show: itsShow, light: { ...now.light, over_s: 0 }, fps, hold, live };
     };
     const player = openPlayer({ n, pace, say, greeting, onMistake: mistake, onStuck: stuck });
     const closing = () => isClosing;
@@ -105,6 +106,11 @@ export async function openSupervisor(entries, {
     setLight(next) {
       now.light = next;
       tellAll({ light: next });
+    },
+    /** No more frames a second than that. */
+    setFps(next) {
+      now.fps = next;
+      tellAll({ fps: next });
     },
     setLayout(next) {
       now.layout = next;

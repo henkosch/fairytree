@@ -33,6 +33,6 @@ To move a tree here from another computer: stop the program there and this app h
 ## If something does not work
 
 - **No lights are found.** See Govee above. Otherwise add them with their address, under **Add real lights by hand**.
-- **The lights stutter.** Look at *CPU usage* on the app's page. Every string needs a little of the processor thirty times a second.
+- **The lights stutter.** Look at *CPU usage* on the app's page. Every string needs a little of the processor for every picture. Choose fewer of them on the page of the tree: **Settings**, **Pictures per second**.
 - **The page is still the old one after an update:** it loads itself anew as soon as nobody has touched it for a while. If it does not, close the Home Assistant app on the phone completely and open it again.
 - The *Log* here and the state of every string in the settings of the page say what is wrong. [Report a problem](https://github.com/henkosch/magic-fairy-tree/issues)

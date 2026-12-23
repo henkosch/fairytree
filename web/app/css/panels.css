@@ -14,6 +14,9 @@
 .choice.still {
   cursor: default;
 }
+.choice.still svg {
+  grid-row: 1/4;
+}
 .choice .choices {
   margin-top: 4px;
 }

@@ -23,6 +23,8 @@ export default {
   homeassistant_for: 'Switch the tree from there, and use it in automations.',
   programs_for: 'xLights, LedFx and others can play on the tree, to music, too.',
   password_for: 'So that not everybody in your home network can change the lights.',
+  frame_rate: 'Pictures per second',
+  frame_rate_for: 'At most so many reach the real tree. Fewer are less work for the computer and the Wi-Fi, but below 20 quick effects move in steps.',
   language: 'Language',
   guide: 'User guide',
   guide_for: 'Every function explained, with pictures.',

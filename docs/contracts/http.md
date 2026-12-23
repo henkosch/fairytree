@@ -9,7 +9,7 @@ Bodies and answers are JSON (a body needs `Content-Type: application/json` and a
 | `GET /api/state` | | the state, below |
 | `GET /api/layout` | | the layout the tree is played on: the stored one with a place for every string, or one made for the strings there are. `null`: the living-room tree |
 | `POST /api/show` | `{ id, params, go_on }` | the state. With `go_on` a group that takes turns goes on after a full turn, also one of the timetable, which otherwise waits for its next slot when somebody chooses. `params` holds only what differs from the effect's own, and may be left out. What the effect does not have is left out, and numbers are kept within their range. The same `id` again changes the parameters where the effect is now, without starting it over: that is tuning. `{ id: null }` turns the lights off. An unknown `id` is refused with 400, and with 403 and `flashing` what flashes when that is not wanted |
-| `POST /api/lights` | `{ on, brightness, flashing }`, any of them | the state. `on` brings back what was on. `brightness` is a whole number from 5 to 100. `flashing: false`: nothing that flashes is played, whoever asks |
+| `POST /api/lights` | `{ on, brightness, flashing, fps }`, any of them | the state. `on` brings back what was on. `brightness` is a whole number from 5 to 100. `flashing: false`: nothing that flashes is played, whoever asks. `fps`: 10, 15, 20, 25 or 30, the most pictures a second that any string of the home gets |
 | `POST /api/favourite` | `{ id, on, group }` | the state. Puts a show into a group or takes it out; without `group`: the favourites |
 | `POST /api/rotate` | `{ on, group }` | the state. On: every 2-3 minutes another show of the group, never one of the last few |
 | `POST /api/next` | | the state. The next one of the group that takes turns, at once and with a full turn; if none does, nothing happens |
@@ -60,6 +60,7 @@ Bodies and answers are JSON (a body needs `Content-Type: application/json` and a
     why: null,                   // why not, although it sends: 'chosen', 'flashing', 'lights' (off), 'code', 'measuring'
   },
   brightness: 100, flashing: true,
+  fps: 30,                       // the most pictures a second for the lights; what a string gets just now is in `strings`
   marks: [],                     // effects that flash on this tree only
   favourites: ['candles', 'aurora'],     // the shows of the first group
   groups: [{ id: 'favourites', name: '', shows: ['candles', 'aurora'] }],   // no name: one of ours, the page has a text for it

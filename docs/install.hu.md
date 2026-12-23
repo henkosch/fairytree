@@ -63,7 +63,7 @@ Ha azt szeretnéd, hogy a telefonokon és táblagépeken a Home Assistantba val�
 ### Ha valami nem működik
 
 - **Nem találja a füzéreket:** nézd meg fent a [Goveera vonatkozó részt](#govee-füzérek-amelyeket-a-home-assistant-már-vezérel). Más füzért a címével is felvehetsz, a **Valódi füzér felvétele kézzel** alatt.
-- **Akadoznak a fények:** nézd meg a *CPU-használatot* az alkalmazás oldalán. Minden füzér másodpercenként harmincszor kér egy keveset a processzorból. Ha ebből van elég, a fánál lévő wifit ellenőrizd.
+- **Akadoznak a fények:** nézd meg a *CPU-használatot* az alkalmazás oldalán. Minden füzér minden képkockához kér egy keveset a processzorból; kevesebb képkockával (a fa oldalán: **Beállítások → Képkocka másodpercenként**) ez is kevesebb. Ha processzorból van elég, a fánál lévő wifit ellenőrizd.
 - **Frissítés után is a régi oldal látszik:** ha egy ideig senki nem nyúl hozzá, magától újratöltődik. Ha mégsem, zárd be teljesen a telefonon a Home Assistant alkalmazást, és nyisd meg újra.
 - Az alkalmazás oldalán a **Napló** megmutatja, mi történik az egyes füzérekkel. A sorok jelentése a [használati útmutatóban](guide.hu.md#miért-sötét-egy-füzér) van.
 
