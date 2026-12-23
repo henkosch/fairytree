@@ -143,13 +143,17 @@ body:not(.lights-in-bar) #whereInBar {
   flex: 1;
   font-size: 14px;
 }
-/* A phone on its side has the bar at the bottom. */
+/* A phone on its side has the bar at the bottom, below the picture. */
 @media (orientation: landscape) and (max-height: 500px) {
-  .flap {
+  body:not(.no-picture) .flap {
     top: auto;
     bottom: 100%;
     border-block: 1px solid var(--line);
     box-shadow: 0 -10px 20px #000a;
+  }
+  /* Without the picture the bar is at the top, and what opens below it lies over the places. */
+  .no-picture .stage:has(.flap:not([hidden])) {
+    z-index: 5;
   }
 }
 /* What has to be said is said below the bar then. */
@@ -263,5 +267,23 @@ body:not(.lights-in-bar) #whereInBar {
   .no-picture.writing .side > .tool {
     max-width: none;
     margin-inline: 0;
+  }
+}
+/* A small phone on its side: the name of what plays needs the room more than these. */
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 760px) {
+  .no-picture .controls .worded {
+    padding: 0 11px;
+  }
+  .no-picture .controls .worded span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 600px) {
+  .no-picture #share {
+    display: none;
   }
 }
