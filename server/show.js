@@ -40,6 +40,7 @@ export function openShow(store, find, others = {}) {
   const first = isKnown(kept) ? kept : { id: FIRST, since: new Date(wall()).toISOString() };
   let { id, params } = inPresentNames({ id: first.id, params: first.params ?? {} });
   let { since } = first;
+  const keptAt = kept?.saved ?? (Date.parse(kept?.since) || 0);
   let last = inPresentNames(first.last ?? null);     // what was on before the lights went off: { id, params }
   let fade_s = FADE_S;
   // The computer's clock is used only here, once. From then on all players count
@@ -51,7 +52,7 @@ export function openShow(store, find, others = {}) {
   function save() {
     clearTimeout(unsaved);
     unsaved = null;
-    tryWrite(store, 'show', { id, params, since, last });
+    tryWrite(store, 'show', { id, params, since, last, saved: wall() });
   }
   function tell() {
     for (const hear of listeners) hear();
@@ -88,6 +89,8 @@ export function openShow(store, find, others = {}) {
     get: () => ({ id, params, since, fade_s }),
     /** The same as it is seen, for the page. */
     asSeen: () => ({ ...seen(), since, fade_s: softly() }),
+    /** When show.json was written that the program began with, in ms; 0 if there was none. */
+    keptAt: () => keptAt,
     isHeldBack: () => seen().params !== params,
     /** For how long it has been on, by the clock that never jumps. */
     seconds: () => Math.max(0, now() - start),
