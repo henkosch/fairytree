@@ -9,7 +9,7 @@ browser   web/app        the page: cards, 3D tree, editors
    |  GET api/state, POST api/...
 server    server.js      serves the page, keeps data/, decides what is on
    |  a channel per string: the layout, the show, "start again"
-player    player/        one process per string: 30 pictures a second
+player    player/        one process per string: up to 30 pictures a second
    |  drivers/           the language of one kind of lights
 lights
 ```
@@ -33,7 +33,7 @@ On the page `web/app/shell/card.js` hears the tap, `cards.js` hands it on, and `
 5. `server/show.js` (`set`): this is what is on. It is kept, and everybody who has asked for it is told (`onChange`).
 6. `server/tree.js` is one of them: two lines hand the show and the brightness to the supervisor.
 7. `server/keeper.js` (`setShow`) sends it to the player of each string (`server/player-process.js`).
-8. `player/player.js` blends into it with `player/mixer.js`, draws 30 pictures a second, and hands them to the driver.
+8. `player/player.js` blends into it with `player/mixer.js`, draws up to 30 pictures a second, and hands them to the driver.
 
 The timetable and a group that takes turns begin at step 4, and so does an own effect that is gone: something else plays. One that has changed begins at step 6. The answer to the page is the new state, right after step 7.
 

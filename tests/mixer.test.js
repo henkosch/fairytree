@@ -42,6 +42,7 @@ function setUp({ covered = () => false } = {}) {
           },
           async tune(changed) {
             check(changed);
+            await changed.slow;
             params = changed;
           },
           close() {},
@@ -270,6 +271,22 @@ test('another tree or other files: it is drawn afresh, without a fade', async ()
   play(0.1);
   assert.deepEqual(said, ['on lamp', 'again lamp']);
   assert.equal(runs.length, 2);
+});
+
+test('settings that are just being taken over are not lost when the pace changes', async () => {
+  const { show, play, mixer, runs } = setUp();
+  await show('lamp', { v: 10 }, { start: 100 });
+  play(1);
+  let takeOver;
+  const [{ plays }] = runs;
+  assert.equal(plays, 1);
+  // Behind the fence that takes a moment.
+  mixer.show({ id: 'lamp', params: { v: 90, slow: new Promise(done => (takeOver = done)) }, start: 100 });
+  mixer.setPace(FPS / 3);
+  takeOver();
+  await settled();
+  assert.equal(play(2).at(-1), 90);
+  assert.equal(mixer.newest().params.v, 90);
 });
 
 test('another tree or other files in the middle of a fade: the fade goes on', async () => {

@@ -51,6 +51,7 @@ export function openMixer({ string, clock, isCovered = () => false, open = openR
   let ready = null;                      // the one that is prepared, and comes on with the next picture
   let leaving = null;                    // the one that fades out: { at(since), close(), began, lasts }
   let tuned = null;                      // the newest settings, until those before have blended in: a Show
+  let tuning = null;                     // the show with the settings that its run is just taking over
   let blended = -Infinity;               // when they have, on our clock
   let shown = [];                        // the last picture
   let waiting = null;                    // one whose process has ended, until it is started again: { show, timer }
@@ -64,7 +65,7 @@ export function openMixer({ string, clock, isCovered = () => false, open = openR
   /** What is on, or will be in a moment. */
   const latest = () => coming ?? ready ?? on;
   /** The show that somebody wanted last, also while it waits for its next try. */
-  const newest = () => tuned ?? waiting?.show ?? latest()?.show ?? null;
+  const newest = () => tuned ?? tuning ?? waiting?.show ?? latest()?.show ?? null;
 
   // ------------------------------------------------------------ getting a show ready
   const runOf = show => (show.id === null ? DARK : open({ effect: effectOf(show), code: show.code }));
@@ -82,6 +83,7 @@ export function openMixer({ string, clock, isCovered = () => false, open = openR
   /** Prepares a show; the last one that is asked for counts. */
   async function prepare(show, { anew = false, shared } = {}) {
     tuned = null;
+    tuning = null;
     const interrupted = waiting?.show;
     clearTimeout(waiting?.timer);
     waiting = null;
@@ -121,6 +123,18 @@ export function openMixer({ string, clock, isCovered = () => false, open = openR
     pause_s = Math.min(LONGEST_AGAIN_S, 2 * pause_s);
   }
 
+  /** Gives a show other settings where it is. Meanwhile it may be drawn afresh, and then this one is out of use. */
+  async function tune(present, next) {
+    tuned = null;
+    tuning = next;
+    let mistake = null;
+    try {
+      await present.play.tune(next.params);
+      present.show = next;
+    } catch (e) { mistake = e; }
+    if (tuning === next) tuning = null;
+    if (mistake && present === latest()) events.refused(mistake, next);
+  }
   /** Other settings that blend in: one change after the other, however fast they come. */
   function blendInTuned() {
     if (!tuned || !on || coming || ready || clock() < blended) return;
@@ -207,11 +221,7 @@ export function openMixer({ string, clock, isCovered = () => false, open = openR
           if (!tuned) present.show = next;
           return;
         }
-        tuned = null;
-        try {
-          await present.play.tune(next.params);
-          present.show = next;
-        } catch (e) { events.refused(e, next); }
+        await tune(present, next);
         return;
       }
       await prepare(next, { anew: anew && next === on?.show });

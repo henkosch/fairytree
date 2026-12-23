@@ -46,11 +46,22 @@ export function open(box, { connection, page, t, wish }) {
   /** How many pictures a second the real trees get at most. */
   function frameRate() {
     const { fps } = page.state();
-    const failed = () => box.append(el('p', { className: 'line' }, t('ui.not_saved')));
-    const choose = rate => connection.lights({ fps: rate }).catch(failed);
+    const trouble = el('span', { className: 'line', role: 'status' });
+    async function choose(rate) {
+      trouble.textContent = '';
+      try {
+        await connection.lights({ fps: rate });
+      } catch (e) {
+        trouble.textContent = t('ui.not_saved');
+      }
+    }
     const answers = RATES.map(rate => ({ text: String(rate), isOn: rate === fps, choose: () => choose(rate) }));
-    return choiceOf('film', 'preferences.frame_rate', 'preferences.frame_rate_for', answers);
+    const row = choiceOf('film', 'preferences.frame_rate', 'preferences.frame_rate_for', answers);
+    row.append(trouble);
+    return row;
   }
+  /** In Home Assistant nobody is asked for the password of the page. */
+  const isInHomeAssistant = () => !!page.state()?.home_assistant && document.documentElement.classList.contains('framed');
   function signOut() {
     const onclick = () => connection.signOut();
     return line('button', 'close', 'preferences.sign_out', 'preferences.sign_out_for', { type: 'button', onclick });
@@ -71,7 +82,7 @@ export function open(box, { connection, page, t, wish }) {
       languages(),
       link(guide, 'book', 'preferences.guide', 'preferences.guide_for'),
       link(PROJECT, 'code', 'preferences.project', 'preferences.project_for'),
-      page.state()?.password ? signOut() : null,
+      page.state()?.password && !isInHomeAssistant() ? signOut() : null,
     ];
     const trees = connection.can.setup ? [home.section(), el('h3', {}, t('preferences.rest'))] : [];
     return [...trees, el('div', { className: 'rows' }, ...rows)];

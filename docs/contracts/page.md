@@ -10,7 +10,7 @@ The page never calls `fetch` for its data. `web/app/data/connection.js` returns 
 |---|---|
 | `watch(tell)` | calls `tell(state)` now and after every change, whoever made it. The state is the server's, with `show.seconds` for how long the show has been on, `gone` if its tree was removed, and `answers`: false while the server does not answer; the rest is then what it last said. What was chosen on this page counts at once: no late answer brings back what was on before |
 | `show(id, params, { goOn })` | plays a show; the one that is on takes over the new parameters where it is. `goOn`: only a step back in what was on, so a group that takes turns goes on after it. Only the newest choice is sent, and it waits while the server does not answer |
-| `lights({ on, brightness, flashing })` | any of them |
+| `lights({ on, brightness, flashing, fps })` | any of them |
 | `favourite(id, on, group)`, `rotate(on, group)` | without a group: the favourites |
 | `next()` | the next one of the group that takes turns |
 | `saveProfile(profile)`, `saveRecipe(recipe)`, `saveGroup(group)`, `remove(id)` | without an `id` a new one; the state then tells its id as `saved` |
@@ -18,6 +18,7 @@ The page never calls `fetch` for its data. `web/app/data/connection.js` returns 
 | `layout()` | the tree's own layout, or null: then the page draws the living-room tree |
 | `saveClip(id, video)` | hands over a recorded video, webm or mp4 |
 | `scan` | what the phone scan asks (`web/app/data/scan-requests.js`); null without `can.scan` |
+| `setPassword(password)` | the password of the page, or null for none; there if `can.password` is |
 | `signOut()` | |
 | `live` | what trying code on the real tree asks (`web/app/data/live-requests.js`): `begin()`, `pictures(token, from, colours)`, `stop(token)`; null in the browser form |
 | `broker` | the connection to Home Assistant, there if `can.broker` is: `get()`, `change(settings)`; see `/api/mqtt` |

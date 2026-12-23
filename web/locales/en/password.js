@@ -16,6 +16,6 @@ export default {
   different: 'The two are not the same.',
   saved: 'Saved. All other devices have to give the new password now.',
   removed: 'The password is removed.',
-  forgotten: 'If you forget it: on the computer that runs the tree, in the program’s folder, this command removes it: node tools/password.js --remove',
+  forgotten: 'If you forget it: on the computer that runs the tree, in the program’s folder, this command removes it: node tools/password.js --remove (in Docker with docker compose exec tree before it).',
   forgotten_home_assistant: 'If you forget it, open the tree in Home Assistant, and set another one here.',
 };

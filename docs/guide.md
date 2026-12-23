@@ -233,7 +233,7 @@ With two or more trees, choose at the top of the page which one to control. **Al
 | The picture on the tree stutters | Usually the Wi-Fi is weak at the tree, or the computer is overloaded. Connect the computer to the router by cable if you can. Fewer pictures help, too: **Settings → Pictures per second**. |
 | The effect moves the wrong way | Measure the tree, or check the direction of the strings in the setup. |
 | An effect does not start | Perhaps it flashes, and flashing effects are switched off. |
-| Forgotten password | On the computer that runs the program, in its folder: `node tools/password.js --remove`. In Home Assistant the page asks for none: open it there, and under **Settings → Password** set another one. |
+| Forgotten password | On the computer that runs the program, in its folder: `node tools/password.js --remove`; in Docker `docker compose exec tree node tools/password.js --remove`. In Home Assistant the page asks for none: open it there, and under **Settings → Password** set another one. |
 
 ### Why is a string dark?
 

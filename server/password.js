@@ -18,13 +18,19 @@ const hashOf = (password, salt) => promisify(scrypt)(password.normalize('NFC'), 
 const isEqual = (a, b) => a.length === b.length && timingSafeEqual(a, b);
 const randomText = bytes => randomBytes(bytes).toString('base64');
 
-/** Sets the password, or removes it with null. */
-export async function setPassword(store, password, { password: old, ...settings } = store.read('settings')) {
-  if (password !== null) {
-    const salt = randomText(SALT_BYTES), hash = await hashOf(password, salt);
-    settings.password = { salt, hash: hash.toString('base64'), key: randomText(KEY_BYTES) };
-  }
-  store.write('settings', settings);
+async function keepable(password) {
+  const salt = randomText(SALT_BYTES), hash = await hashOf(password, salt);
+  return { salt, hash: hash.toString('base64'), key: randomText(KEY_BYTES) };
+}
+let asked = 0;
+/** Sets the password, or removes it with null. If it is asked for once more while it is hashed, the later one
+ * counts. `instead` are the settings to begin with if those in the store are damaged. */
+export async function setPassword(store, password, instead) {
+  const mine = ++asked, kept = password === null ? null : await keepable(password);
+  if (mine !== asked) return;
+  // Read only now: hashing takes a moment, and others save their settings in the same file.
+  const { password: old, ...settings } = instead ?? store.read('settings');
+  store.write('settings', kept ? { ...settings, password: kept } : settings);
 }
 
 const sign = (until, key) => createHmac('sha256', key).update(String(until)).digest('base64url');

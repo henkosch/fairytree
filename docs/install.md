@@ -214,7 +214,7 @@ If you installed as administrator or with `sudo`, do the others that way too.
 - Give the lights a *fixed address* (DHCP reservation, address reservation). The program finds lights that moved, but this way they never do.
 - Give one to the computer too, so the page keeps its address.
 - Most light strings only know *2.4 GHz* Wi-Fi. Computer and lights must be in the same network: not one of them in the guest network, and without "client isolation".
-- A strong signal at the tree. The picture arrives 30 times a second; if it stutters, first look at the Wi-Fi, then connect the computer by cable.
+- A strong signal at the tree. The picture arrives up to 30 times a second; if it stutters, first look at the Wi-Fi, then connect the computer by cable.
 
 **A password**, a name of your own, a reverse proxy: [security.md](security.md). Never open the page to the internet directly.
 

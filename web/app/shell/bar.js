@@ -83,7 +83,9 @@ export function openBar({ lights, realTree }) {
       byId('whereInBar').textContent = where;
       // While the lights are off nothing plays on the real tree, but the screen may go on by itself.
       const whereNow = lights.isLit() || isOnlyHere ? where : '';
-      byId('nowInBar').lastElementChild.textContent = [tree, whereNow].filter(Boolean).join(' · ');
+      // The end is cut off on a narrow phone, and that the tree does not follow is what one has to know.
+      const words = isOnlyHere ? [whereNow, tree] : [tree, whereNow];
+      byId('nowInBar').lastElementChild.textContent = words.filter(Boolean).join(' · ');
       if (lights.held()) return;
       say(state.brightness);
       const slider = byId('barSlider').querySelector('input');

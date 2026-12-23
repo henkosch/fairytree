@@ -76,6 +76,7 @@ let held = false;
 let blinkUntil = 0;
 let most = USUAL_RATE;                   // frames a second somebody wants
 let even = null;
+let lateBefore = 0;                      // frames left out at an earlier pace
 let painted = 0;                         // frames so far
 const dimmer = createDimmer();
 
@@ -138,6 +139,7 @@ function fpsNow() {
 function keepPace() {
   const fps = fpsNow();
   if (even?.fps === fps) return;
+  lateBefore += even?.late() ?? 0;
   even = evenness(fps, line => console.log(line));
   countAnew();
   mixer.setPace(fps);
@@ -243,7 +245,7 @@ function report() {
   const t = now();
   const playing = light && mixer.newest() && !held;
   const fps = playing ? Math.round((painted - reported.painted) / (t - reported.at)) : 0;
-  tell({ fps, late: even?.late() ?? 0, points: light ? pointsOf(string) : 0 });
+  tell({ fps, late: lateBefore + (even?.late() ?? 0), points: light ? pointsOf(string) : 0 });
   reported = { painted, at: t };
 }
 function noteEdit() {

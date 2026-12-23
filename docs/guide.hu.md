@@ -233,7 +233,7 @@ Két vagy több fánál az oldal tetején választható ki, melyiket szeretnéd 
 | Akadozik a kép a fán | Általában gyenge a wifi a fánál, vagy túlterhelt a gép. A gépet érdemes kábellel a routerre kötni. A kevesebb képkocka is segít: **Beállítások → Képkocka másodpercenként**. |
 | Az effekt helytelenül mozog a fán | Mérd fel a fát, vagy ellenőrizd a beállításnál a füzérek irányát. |
 | Nem indul el egy effekt | Lehet, hogy villog, és a villogó effektek le vannak tiltva. |
-| Elfelejtett jelszó | A programot futtató gépen, a program mappájában: `node tools/password.js --remove`. Home Assistantban az oldal nem kér jelszót: nyisd meg ott, és a **Beállítások → Jelszó** pontban adj meg egy másikat. |
+| Elfelejtett jelszó | A programot futtató gépen, a program mappájában: `node tools/password.js --remove`, Dockerben `docker compose exec tree node tools/password.js --remove`. Home Assistantban az oldal nem kér jelszót: nyisd meg ott, és a **Beállítások → Jelszó** pontban adj meg egy másikat. |
 
 ### Miért sötét egy füzér?
 

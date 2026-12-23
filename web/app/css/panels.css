@@ -17,6 +17,10 @@
 .choice.still svg {
   grid-row: 1/4;
 }
+.choice.still .line {
+  grid-column: 2;
+  color: var(--warn);
+}
 .choice .choices {
   margin-top: 4px;
 }

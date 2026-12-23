@@ -9,7 +9,7 @@
  *   watch(tell)        calls tell(state) now and whenever something may have changed
  *   show(id, params, { goOn })   plays a show; the one that is on takes over new parameters.
  *                      `goOn`: a group that takes turns goes on after it
- *   lights({ on, brightness, flashing })
+ *   lights({ on, brightness, flashing, fps })
  *   favourite(id, on, group), rotate(on, group)
  *   next()             the next one of the group that takes turns
  *   saveProfile(profile), saveRecipe(recipe), saveGroup(group)     without an id a new one; resolves to its id

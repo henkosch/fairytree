@@ -128,6 +128,25 @@ test('a new password from the command line signs everybody out; without one all 
   assert.equal((await tree.state()).password, false);
 });
 
+test('while a password is hashed others may save their settings, and the last word about it counts', async () => {
+  let settings = { fps: 30 };
+  const store = {
+    read: () => ({ ...settings }),
+    write(name, next) {
+      settings = next;
+    },
+  };
+  const first = setPassword(store, PASSWORD);
+  settings = { fps: 10 };
+  await first;
+  assert.equal(settings.fps, 10);
+  assert.ok(settings.password);
+  const second = setPassword(store, 'another password');
+  await setPassword(store, null);
+  await second;
+  assert.deepEqual(settings, { fps: 10 });
+});
+
 test('many who guess at once make the owner wait a little, but do not keep them out', async () => {
   const store = {
     password: null,

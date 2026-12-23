@@ -214,7 +214,7 @@ Ha rendszergazdaként vagy `sudo`-val telepítetted, ezeket is úgy add ki.
 - Adj a füzéreknek *állandó címet* (DHCP-foglalás, címfoglalás). A program megtalálja a füzért, ha új címet kapott, de így sosem kap újat.
 - A gépnek is adj egyet, hogy az oldal címe ne változzon.
 - A legtöbb füzér csak a *2,4 GHz-es* wifit ismeri. A gép és a füzérek legyenek egy hálózatban: egyik se a vendéghálózaton, és ne legyen bekapcsolva a „kliensek elkülönítése”.
-- Legyen erős a jel a fánál. A kép másodpercenként harmincszor érkezik. Ha akadozik, először a wifit nézd meg, aztán kösd kábelre a gépet.
+- Legyen erős a jel a fánál. A kép másodpercenként akár harmincszor is megérkezik. Ha akadozik, először a wifit nézd meg, aztán kösd kábelre a gépet.
 
 **Jelszó**, saját név, fordított proxy: [security.hu.md](security.hu.md). Az oldalt soha ne nyisd meg közvetlenül az internet felé.
 
