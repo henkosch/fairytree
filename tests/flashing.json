@@ -1,377 +1,377 @@
 {
- "moon_candle": {
-  "score": 0.33,
-  "at": 1.2,
-  "frames": "88a113a01737e35f ccdeea02368892d2"
- },
- "velvet": {
-  "score": 0.33,
-  "at": 6.4,
-  "frames": "3c9e90274f1a25cb deb862ba91193354"
- },
- "dusk": {
-  "score": 0.33,
-  "at": 3.2,
-  "frames": "a73e98822d42a29a aa86fb72cfd3fcd7"
- },
- "pine_mist": {
-  "score": 0.33,
-  "at": 2.8,
-  "frames": "6349dc70f35a0ce3 0dd30a99bf8630eb"
- },
- "honey": {
-  "score": 0.33,
-  "at": 1.9,
-  "frames": "07aab7d2bc2c0fd4 2a819dec4587627e"
- },
- "old_lights": {
-  "score": 0.33,
-  "at": 2.9,
-  "frames": "fcc6d0f1c28d4e45 d66313e1d68d6338"
- },
- "silent_night": {
-  "score": 0.33,
-  "at": 3.8,
-  "frames": "06a5873f6df675dc b60922ed4cebcc39"
- },
- "village": {
-  "score": 0.33,
-  "at": 1.4,
-  "frames": "94143e6e9085568a 8543f4032d897231"
- },
- "elves": {
-  "score": 0.33,
-  "at": 23.1,
-  "frames": "2d576c52a3fc3442 31251f583d85d3e0"
- },
- "pearl": {
-  "score": 0.33,
-  "at": 1.7,
-  "frames": "c95b38ce920d26ed ae077e9e623c3f9e"
- },
- "steam_train": {
-  "score": 0.33,
-  "at": 7.6,
-  "frames": "a3ada32cbdbec33a b4318d7a9fa02821"
- },
- "equalizer": {
-  "score": 1.94,
-  "at": 42.4,
-  "frames": "e5ccf67a9fc96de5 03796251c320c9fd"
- },
- "bass_drop": {
-  "score": 2.36,
-  "at": 55.3,
-  "frames": "ac9c7ea3599b0f42 d63dc72632638875"
- },
- "lasers": {
-  "score": 1,
-  "at": 2.5,
-  "frames": "70d9fad5af89ef34 32446e56cb4a07a3"
- },
- "disco": {
-  "score": 1.32,
-  "at": 25,
-  "frames": "22e109f0da987f91 36941f4097c32ab8"
- },
- "vortex": {
+ "blades": {
   "score": 0.67,
-  "at": 10.6,
-  "frames": "34cb84af5ac6f2d8 e6d14ced34eeb42c"
+  "at": 21.2,
+  "frames": "220bb8b3b34908a4 56d9bdc384f8f60b"
  },
- "embers": {
-  "score": 0,
-  "at": 77.5,
-  "frames": "5b938094aeb42b7b dbc1448c9d685848"
- },
- "dragon": {
-  "score": 0.33,
-  "at": 7.6,
-  "frames": "3556fbc7ff4d459d 9387d27278b7347d"
- },
- "deep_sea": {
-  "score": 0.01,
-  "at": 83,
-  "frames": "f238ac4066310bb2 8a2e7bdd371da16f"
- },
- "moon_wood": {
-  "score": 0,
-  "at": 21.8,
-  "frames": "5b8f69a8ad4cd71f b1a18da66390a267"
- },
- "lullaby": {
-  "score": 0,
-  "at": 66.6,
-  "frames": "de9b022783e55f5b 3a48d196bb43a4f2"
- },
- "candles": {
-  "score": 0.33,
-  "at": 53.8,
-  "frames": "0b837baad1fdb278 70cbe219566fbf23"
- },
- "candles_3d": {
-  "score": 0.33,
-  "at": 20.2,
-  "frames": "0b837baad1fdb278 9f29cdcafb86885b"
- },
- "candles_drafty": {
-  "score": 0.33,
-  "at": 20,
-  "frames": "b07f8fb981d2e29c 651aecf8ae9abf70"
- },
- "fireflies": {
-  "score": 0.33,
-  "at": 17.4,
-  "frames": "074f12e6e4d85819 669b6b64dbeb889e"
- },
- "fireflies_3d": {
-  "score": 0.6,
-  "at": 68.2,
-  "frames": "4696dbc7ecd89e14 e53487e34b985d4e"
- },
- "echoes": {
-  "score": 0.33,
-  "at": 0.6,
-  "frames": "d0753d2cfd5a7fcc d0753d2cfd5a7fcc"
+ "blaze_gusty": {
+  "score": 0.67,
+  "at": 25.2,
+  "frames": "dd3470503e311c33 5c13ea649873e812"
  },
  "echoes_3d": {
   "score": 0.38,
   "at": 2.3,
   "frames": "395e9e75dc3bb592 44ead16fa3da5b48"
  },
- "candy_waltz": {
+ "comets_impact": {
+  "score": 1.33,
+  "at": 65.1,
+  "frames": "3bc888e6ef176f8d 83bf5686e9ea3916"
+ },
+ "rings": {
   "score": 0.33,
-  "at": 1,
-  "frames": "09a797501c24cd31 09a797501c24cd31"
+  "at": 0.5,
+  "frames": "fcd9bacc2f00e174 f0103dfda63b6dec"
  },
- "candy_waltz_3d": {
+ "candles_drafty": {
   "score": 0.33,
-  "at": 0.8,
-  "frames": "c52917871e315534 fb9b88fa946b8415"
- },
- "candy_wave": {
-  "score": 0.39,
-  "at": 73.9,
-  "frames": "6b74c505d9380c83 d53f9d83e448f1ba"
- },
- "golden_comets": {
-  "score": 0.33,
-  "at": 1.6,
-  "frames": "cf932bbb771a4c7e cf932bbb771a4c7e"
- },
- "golden_comets_3d": {
-  "score": 0.33,
-  "at": 2,
-  "frames": "7bf710448b758187 346f8e985c4374a6"
- },
- "starforge": {
-  "score": 0.67,
-  "at": 34.2,
-  "frames": "7389ddf3a0bf6674 7389ddf3a0bf6674"
- },
- "starforge_3d": {
-  "score": 0.67,
-  "at": 49.1,
-  "frames": "76917d7be24d061f c44f65d8cf8157d2"
- },
- "aurora": {
-  "score": 0.33,
-  "at": 1.8,
-  "frames": "46b2e1b1d822036e 46b2e1b1d822036e"
- },
- "aurora_3d": {
-  "score": 0.33,
-  "at": 3.1,
-  "frames": "7272deeccbcbcd0a 034011be66744dfc"
- },
- "aurora_surging": {
-  "score": 0.33,
-  "at": 1.9,
-  "frames": "2cb905660754932e da391067786b7af6"
- },
- "aurora_sparkle": {
-  "score": 0.33,
-  "at": 1.8,
-  "frames": "1d0d6e2805ac1ebc 1d0d6e2805ac1ebc"
- },
- "aurora_sparkle_3d": {
-  "score": 0.33,
-  "at": 3,
-  "frames": "910dd9654db08618 837a8d312adda161"
- },
- "aurora_stardust": {
-  "score": 0.33,
-  "at": 1.8,
-  "frames": "fb22e3f85f118f83 fb22e3f85f118f83"
- },
- "aurora_stardust_3d": {
-  "score": 0.33,
-  "at": 1.6,
-  "frames": "5f4693e751afbc38 7fb9e808ea266769"
- },
- "sea": {
-  "score": 0.33,
-  "at": 4.4,
-  "frames": "396803dd6d20bf46 52ce17da7388bd6b"
- },
- "night": {
-  "score": 0.06,
-  "at": 12.3,
-  "frames": "e3096df19832d58c e8ad468acafc0113"
- },
- "canopy": {
-  "score": 0.33,
-  "at": 2.1,
-  "frames": "4864badacade0af9 e8dccdc96d7d8735"
- },
- "storm": {
-  "score": 1.48,
-  "at": 7.9,
-  "frames": "ec94892d20b1c558 77b71e6ca10510c0"
- },
- "frost": {
-  "score": 0.71,
-  "at": 64.3,
-  "frames": "5f16266c2d8c3401 280b1d5afd3f9be6"
- },
- "snow": {
-  "score": 0.33,
-  "at": 26.8,
-  "frames": "ec56c0acb8a16274 26277ab1f56090d3"
- },
- "snow_3d": {
-  "score": 0.33,
-  "at": 31.5,
-  "frames": "d1f4fc7595bd55e5 6b519fe82e98af75"
+  "at": 20,
+  "frames": "f8bc30c0c355ebae 12c94e53a91d11f0"
  },
  "flood": {
   "score": 0.33,
   "at": 5,
   "frames": "adb09741f3ef9973 d19bbc7bcf7d0605"
  },
- "lava": {
+ "aurora_surging": {
   "score": 0.33,
-  "at": 4.9,
-  "frames": "c97fa8a6935c0eef a19cd783595f6555"
- },
- "blaze": {
-  "score": 0.33,
-  "at": 1,
-  "frames": "a629bf2a681cf14a 01d0ed6fb3437711"
- },
- "blaze_gusty": {
-  "score": 0.67,
-  "at": 25.2,
-  "frames": "e94e849a18094ed1 42119887eef2662a"
+  "at": 1.9,
+  "frames": "81a6533d0c54b61e 54d70355a22858d3"
  },
  "fairy": {
   "score": 0.33,
   "at": 8.7,
-  "frames": "6a7327ba22e84eae d66877c88d3b2b2c"
- },
- "glitter": {
-  "score": 0.33,
-  "at": 1.5,
-  "frames": "9c077ead8a841a51 fb714c3227a0e328"
- },
- "glitter_wave": {
-  "score": 0.53,
-  "at": 39,
-  "frames": "d367992c041f3e0b fd3b985b61bcfe06"
- },
- "flask": {
-  "score": 0.33,
-  "at": 0.4,
-  "frames": "71fca1c9ecf72dba b1948dbd1210cce5"
- },
- "sparkler": {
-  "score": 0.33,
-  "at": 4.4,
-  "frames": "720f69bdbd2faf53 d88e49f8064ba769"
- },
- "smoke": {
-  "score": 0.33,
-  "at": 2.3,
-  "frames": "9d8e45e785e9c13d ba2cb0bcd87abe77"
- },
- "smoke_puff": {
-  "score": 0.33,
-  "at": 2.2,
-  "frames": "efb73213503ff0ca 398d08f50f27b8d3"
- },
- "fireworks": {
-  "score": 1.08,
-  "at": 36.9,
-  "frames": "45a3548c1e132cec 69e19ee8928e5c97"
- },
- "rings": {
-  "score": 0.33,
-  "at": 0.5,
-  "frames": "a379f1eb9c44ba8a 08b8e2a31a19f9e7"
- },
- "blades": {
-  "score": 0.67,
-  "at": 21.2,
-  "frames": "220bb8b3b34908a4 56d9bdc384f8f60b"
+  "frames": "35782614867cf106 53674b21a8c7e13f"
  },
  "planes": {
   "score": 1.19,
   "at": 29.5,
   "frames": "699180073f1393dc be804e7769de2074"
  },
+ "steam_train": {
+  "score": 0.33,
+  "at": 7.6,
+  "frames": "a3ada32cbdbec33a b4318d7a9fa02821"
+ },
+ "storm": {
+  "score": 1.48,
+  "at": 7.9,
+  "frames": "ec94892d20b1c558 77b71e6ca10510c0"
+ },
+ "village": {
+  "score": 0.33,
+  "at": 1.4,
+  "frames": "94143e6e9085568a 8543f4032d897231"
+ },
+ "lava": {
+  "score": 0.33,
+  "at": 4.9,
+  "frames": "c97fa8a6935c0eef a19cd783595f6555"
+ },
  "galaxy": {
   "score": 0.33,
   "at": 1.7,
   "frames": "a73188e98629beab 2b15b875e3aade1c"
+ },
+ "r-hearth": {
+  "score": 0.67,
+  "at": 16.7,
+  "frames": "1cbfdfa62f0e1a47 1d6dc71767d52f11"
+ },
+ "vortex": {
+  "score": 0.67,
+  "at": 10.6,
+  "frames": "34cb84af5ac6f2d8 e6d14ced34eeb42c"
+ },
+ "aurora_3d": {
+  "score": 0.33,
+  "at": 3.1,
+  "frames": "7272deeccbcbcd0a 034011be66744dfc"
+ },
+ "candles_3d": {
+  "score": 0.33,
+  "at": 20.2,
+  "frames": "0b837baad1fdb278 9f29cdcafb86885b"
+ },
+ "disco": {
+  "score": 1.32,
+  "at": 25,
+  "frames": "22e109f0da987f91 36941f4097c32ab8"
+ },
+ "silent_night": {
+  "score": 0.33,
+  "at": 3.8,
+  "frames": "06a5873f6df675dc b60922ed4cebcc39"
+ },
+ "sea": {
+  "score": 0.33,
+  "at": 4.3,
+  "frames": "331416f3ffd41655 6d2ea7d54d0baf44"
+ },
+ "lasers": {
+  "score": 1,
+  "at": 2.5,
+  "frames": "70d9fad5af89ef34 32446e56cb4a07a3"
+ },
+ "smoke": {
+  "score": 0.33,
+  "at": 2.3,
+  "frames": "9d8e45e785e9c13d ba2cb0bcd87abe77"
+ },
+ "r-ice_disco": {
+  "score": 0.67,
+  "at": 5.1,
+  "frames": "942180a5a7c5fd35 82c9a977ebaaf81b"
+ },
+ "moon_candle": {
+  "score": 0.33,
+  "at": 1.2,
+  "frames": "88a113a01737e35f ccdeea02368892d2"
+ },
+ "fireworks": {
+  "score": 1.08,
+  "at": 36.9,
+  "frames": "45a3548c1e132cec 69e19ee8928e5c97"
+ },
+ "starforge_3d": {
+  "score": 0.67,
+  "at": 49.2,
+  "frames": "288856dbd684bd36 c0b7be5517d9c2e1"
+ },
+ "old_lights": {
+  "score": 0.33,
+  "at": 2.9,
+  "frames": "fcc6d0f1c28d4e45 d66313e1d68d6338"
+ },
+ "glitter_wave": {
+  "score": 0.5,
+  "at": 73.7,
+  "frames": "6a5c1ba27b0656df 3f0d6b522cddbb26"
+ },
+ "bass_drop": {
+  "score": 2.36,
+  "at": 55.3,
+  "frames": "ac9c7ea3599b0f42 d63dc72632638875"
+ },
+ "r-polar_night": {
+  "score": 0.33,
+  "at": 2.5,
+  "frames": "9858212293b28736 095ecce980c21f94"
+ },
+ "candy_waltz_3d": {
+  "score": 0.33,
+  "at": 0.8,
+  "frames": "c52917871e315534 fb9b88fa946b8415"
+ },
+ "snow_3d": {
+  "score": 0.33,
+  "at": 31.5,
+  "frames": "50e9e7dab77e2cc3 9549115c4e70ce91"
+ },
+ "equalizer": {
+  "score": 2.36,
+  "at": 0.2,
+  "frames": "1c3c306242560998 017f7a0af33e3e6d"
+ },
+ "flask": {
+  "score": 0.33,
+  "at": 0.4,
+  "frames": "71fca1c9ecf72dba b1948dbd1210cce5"
+ },
+ "velvet": {
+  "score": 0.33,
+  "at": 6.4,
+  "frames": "3c9e90274f1a25cb deb862ba91193354"
+ },
+ "aurora_stardust_3d": {
+  "score": 0.33,
+  "at": 1.6,
+  "frames": "37f93cbcb71cd09b 73000c2c0557bf6a"
+ },
+ "r-lanterns": {
+  "score": 0.33,
+  "at": 2.9,
+  "frames": "e04c90b995cd796b de264be8f135f422"
+ },
+ "sparkler": {
+  "score": 0.33,
+  "at": 4.4,
+  "frames": "720f69bdbd2faf53 d88e49f8064ba769"
+ },
+ "r-masquerade": {
+  "score": 1.08,
+  "at": 25.2,
+  "frames": "3b5c45e327187e2b 6e074371d9308547"
+ },
+ "elves": {
+  "score": 0.33,
+  "at": 23.1,
+  "frames": "2d576c52a3fc3442 31251f583d85d3e0"
  },
  "orbits": {
   "score": 0.33,
   "at": 1,
   "frames": "fc8bd89bfad83f79 7e128b94a6ec9832"
  },
- "comets_impact": {
-  "score": 1.33,
-  "at": 65.1,
-  "frames": "a9a749ecb5fc9264 538627879f795f06"
- },
- "r-polar_night": {
+ "honey": {
   "score": 0.33,
-  "at": 2.5,
-  "frames": "6f9650cefca3a63f 059583549a3cc739"
+  "at": 1.9,
+  "frames": "07aab7d2bc2c0fd4 2a819dec4587627e"
  },
- "r-hearth": {
-  "score": 0.67,
-  "at": 16.7,
-  "frames": "34c4a9a1a8a58d7e 8ea1f03f0cf31d1a"
+ "night": {
+  "score": 0.06,
+  "at": 12.3,
+  "frames": "e3096df19832d58c e8ad468acafc0113"
  },
- "r-lanterns": {
+ "blaze": {
   "score": 0.33,
-  "at": 2.9,
-  "frames": "845b99bd8d5f9805 1342808177603bf7"
+  "at": 1,
+  "frames": "a629bf2a681cf14a 01d0ed6fb3437711"
  },
  "r-sleigh": {
   "score": 0.33,
-  "at": 2.9,
-  "frames": "a5dc414ae3bc9cac 50f11eb9b00bbb37"
+  "at": 3.6,
+  "frames": "8e1bd20dfad1cfe2 c9bfc00b7ea3e578"
+ },
+ "canopy": {
+  "score": 0.33,
+  "at": 2.1,
+  "frames": "4864badacade0af9 e8dccdc96d7d8735"
+ },
+ "golden_comets_3d": {
+  "score": 0.33,
+  "at": 2,
+  "frames": "7bf710448b758187 346f8e985c4374a6"
+ },
+ "dusk": {
+  "score": 0.33,
+  "at": 3.2,
+  "frames": "a73e98822d42a29a aa86fb72cfd3fcd7"
  },
  "r-rain_lake": {
   "score": 0.33,
   "at": 0.6,
-  "frames": "48ba1788a49dc6fc f6497ef7d0c93075"
+  "frames": "de47933fabcf4f5a b61d0c78c5e345fe"
  },
- "r-masquerade": {
-  "score": 1.08,
-  "at": 25.2,
-  "frames": "3d257d630a2f17ff 1bf9b7fef5ab2a13"
+ "frost": {
+  "score": 0.71,
+  "at": 64.3,
+  "frames": "5f16266c2d8c3401 280b1d5afd3f9be6"
  },
- "r-ice_disco": {
-  "score": 0.67,
-  "at": 5.1,
-  "frames": "a603c522fef95583 a39a439e9361c1b7"
+ "fireflies_3d": {
+  "score": 0.6,
+  "at": 68.2,
+  "frames": "4696dbc7ecd89e14 e53487e34b985d4e"
+ },
+ "pearl": {
+  "score": 0.33,
+  "at": 1.7,
+  "frames": "c95b38ce920d26ed ae077e9e623c3f9e"
+ },
+ "candy_wave": {
+  "score": 0.39,
+  "at": 73.9,
+  "frames": "63439357d53f5ad2 8537b2a98e28c44e"
+ },
+ "smoke_puff": {
+  "score": 0.33,
+  "at": 1.8,
+  "frames": "54e460cd5f0970e2 6b1439781aed609f"
+ },
+ "pine_mist": {
+  "score": 0.33,
+  "at": 2.8,
+  "frames": "6349dc70f35a0ce3 0dd30a99bf8630eb"
+ },
+ "aurora_sparkle_3d": {
+  "score": 0.33,
+  "at": 1.6,
+  "frames": "acedde397ff5aa0f c42999efef45be34"
+ },
+ "glitter": {
+  "score": 0.33,
+  "at": 1.5,
+  "frames": "9c077ead8a841a51 fb714c3227a0e328"
+ },
+ "dragon": {
+  "score": 0.33,
+  "at": 7.6,
+  "frames": "3556fbc7ff4d459d 9387d27278b7347d"
+ },
+ "embers": {
+  "score": 0,
+  "at": 77.5,
+  "frames": "5b938094aeb42b7b dbc1448c9d685848"
+ },
+ "lullaby": {
+  "score": 0,
+  "at": 66.6,
+  "frames": "548c8c878b3e03e1 3e56f824a8262dc3"
+ },
+ "deep_sea": {
+  "score": 0.01,
+  "at": 83,
+  "frames": "f238ac4066310bb2 8a2e7bdd371da16f"
  },
  "r-owl_light": {
   "score": 0.33,
   "at": 31.4,
-  "frames": "df88f12e2a424adf d05b1ea309ea8918"
+  "frames": "2e9337411dad8d62 3e9362c918a2c3c3"
+ },
+ "moon_wood": {
+  "score": 0,
+  "at": 21.8,
+  "frames": "5b8f69a8ad4cd71f b1a18da66390a267"
+ },
+ "candles": {
+  "score": 0.33,
+  "at": 53.8,
+  "frames": "0b837baad1fdb278 70cbe219566fbf23"
+ },
+ "aurora": {
+  "score": 0.33,
+  "at": 1.8,
+  "frames": "46b2e1b1d822036e 46b2e1b1d822036e"
+ },
+ "echoes": {
+  "score": 0.33,
+  "at": 0.6,
+  "frames": "d0753d2cfd5a7fcc d0753d2cfd5a7fcc"
+ },
+ "snow": {
+  "score": 0.33,
+  "at": 26.8,
+  "frames": "ec56c0acb8a16274 26277ab1f56090d3"
+ },
+ "fireflies": {
+  "score": 0.33,
+  "at": 17.4,
+  "frames": "074f12e6e4d85819 669b6b64dbeb889e"
+ },
+ "candy_waltz": {
+  "score": 0.33,
+  "at": 1,
+  "frames": "09a797501c24cd31 09a797501c24cd31"
+ },
+ "starforge": {
+  "score": 0.33,
+  "at": 0.5,
+  "frames": "dacf461bc64aa219 dacf461bc64aa219"
+ },
+ "golden_comets": {
+  "score": 0.33,
+  "at": 1.6,
+  "frames": "cf932bbb771a4c7e cf932bbb771a4c7e"
+ },
+ "aurora_sparkle": {
+  "score": 0.33,
+  "at": 1.8,
+  "frames": "98cc37ef383b9e47 a2f78e115dd8dcf6"
+ },
+ "aurora_stardust": {
+  "score": 0.33,
+  "at": 1.8,
+  "frames": "fd4712e3d2a1e7de 0cec561db5c74c10"
  }
 }
