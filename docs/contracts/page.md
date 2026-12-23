@@ -24,6 +24,8 @@ The page never calls `fetch` for its data. `web/app/data/connection.js` returns 
 
 `can.tree` follows the state: with simulated strings only, there is no real tree, and what plays on the screen is all there is. When the server answers 401, a password was set, and the page loads again, so its sign-in page appears.
 
+If nothing may flash, the browser form holds back what is not known to be harmless by the same rule as the server (`web/shared/held-back.js`, `web/shared/own-checks.js`). It has no lookout: what flashes only after the time that is measured is seen there, as on the page's screen when it plays "only here".
+
 The browser form is used on GitHub Pages, with `?demo`, and when nobody answers `GET api/state`. All addresses are relative, so the page works under any sub-address.
 
 A link can carry a show: `#show=aurora_3d&low=00ff88&fold_s=4.2`. A profile goes as its effect with all its settings and its `name`, because nobody else has it. It plays on the screen only; opening a link never changes a real tree.

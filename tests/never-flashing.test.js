@@ -7,18 +7,34 @@ import path from 'node:path';
 import test from 'node:test';
 import { find } from '../player/effects.js';
 import { openHome } from '../server/home.js';
-import { openOwnChecks } from '../server/flashing.js';
+
 import { playOn, switchAll } from '../server/play-on.js';
 import { openShow } from '../server/show.js';
 import { openStore } from '../server/store.js';
 import { treeOf } from '../tools/lib/measure.js';
-import { atTempo } from '../web/shared/settings.js';
-import { eventually } from './help/wait.js';
+import { seenOf } from '../web/shared/held-back.js';
+import { openOwnChecks } from '../web/shared/own-checks.js';
+import { atTempo, same } from '../web/shared/settings.js';
+import { eventually, pause } from './help/wait.js';
 
 /** On our own tree it flashes with these settings, and not with its own. */
 const WILD = { id: 'blades', params: { cross_s: 1.125 } };
 /** Tuned as well, but harmless. */
 const TAME = { id: 'blades', params: { cross_s: 6 } };
+/** It flashes after 20 seconds, when its lights fall into step, and a check looks at 15. */
+const LATE = {
+  id: 'fireflies_3d',
+  params: {
+    count: 87.4,
+    seed: 305,
+    rise_s: 0.171,
+    fade_s: 0.444,
+    bob_leds: 2.32,
+    sync_every_s: 34.06,
+    sync_beats: 3.416,
+    sync_speed: 31.76,
+  },
+};
 /** Harmless on our tree, but not with 50 LEDs. */
 const FAST = { id: 'fireflies', params: atTempo({}, find('fireflies').effect.defaults, 2) };
 
@@ -50,6 +66,7 @@ async function isHeldBackAndGoes({ tree, seen }, { id, params }) {
 }
 const NEVER = { settings: { flashing: false } };
 const since = new Date().toISOString();
+const secondsAgo = seconds => new Date(Date.now() - 1000 * seconds).toISOString();
 
 test('lights off, nothing may flash, lights on', async t => {
   const one = homeWith(t);
@@ -172,4 +189,116 @@ test('an own effect with another text is another one: what was known of it does 
   version = 'b';
   assert.equal(checks.isCalm(show, { speed: 2 }), false);
   assert.equal(await checks.wouldFlash(show, { speed: 2 }), true);
+});
+
+test('what flashes later than a check looks is off before anybody has seen it', async t => {
+  const { tree, seen } = homeWith(t, { ...NEVER, show: { ...LATE, since: secondsAgo(14) } });
+  await eventually('it was found harmless, and plays', () => same(seen().params, LATE.params));
+  await eventually('something else is on', () => tree.shown().id !== LATE.id);
+  assert.ok(tree.state().shown_s < 1, 'just now');
+  assert.equal(tree.state().stopped, LATE.id, 'the page says why');
+});
+
+test('a profile that turns out to flash later is marked, and another tree lets go of it, too', async t => {
+  const profile = { id: 'p-late', name: 'Late', effect: LATE.id, params: LATE.params, flashes: false };
+  const show = { id: profile.id, params: {}, since: secondsAgo(14) };
+  const { home } = homeWith(t, {
+    ...NEVER,
+    profiles: [profile],
+    show,
+    flashing: { tree: null, version: '1.0.0' },
+  });
+  assert.equal(find(profile.id).flashes, false);
+  const second = home.add('Second');
+  second.chooseShow().put(profile.id, {});
+  await eventually('both show something else', () => home.trees().every(one => one.shown().id !== profile.id));
+  assert.equal(find(profile.id).flashes, true);
+});
+
+test('it is found under the name it has by then', async t => {
+  const profile = { id: 'p-late', name: 'Late', effect: LATE.id, params: LATE.params, flashes: false };
+  const show = { id: profile.id, params: {}, since: secondsAgo(11) };
+  const { home, tree } = homeWith(t, {
+    ...NEVER,
+    profiles: [profile],
+    show,
+    flashing: { tree: null, version: '1.0.0' },
+  });
+  await pause(300);
+  home.own.remove(profile.id);
+  assert.equal(tree.shown().id, LATE.id, 'the picture goes on');
+  await eventually('something else is on', () => tree.shown().id !== LATE.id);
+  assert.ok(tree.state().shown_s < 1);
+});
+
+test('nothing is looked at while flashing is allowed', async t => {
+  const { home, tree, seen } = homeWith(t, { show: { ...LATE, since: secondsAgo(18) } });
+  await pause(500);
+  assert.deepEqual(seen().params, LATE.params);
+  await home.allowFlashing(false);
+  await eventually('something else is on', () => tree.shown().id !== LATE.id);
+});
+
+test('without a harmless show in its place it is dark, and only as long as nobody knows', () => {
+  const isKnown = new Set();
+  const rule = { find, mayPlay: ({ id }, params) => isKnown.has(id) && !Object.keys(params).length };
+  const wanted = { id: 'sea', params: { wave_s: 1 } };
+  assert.deepEqual(seenOf(wanted, rule), { id: null, params: {} }, 'the first show may flash, too');
+  isKnown.add('blades');
+  assert.equal(seenOf(wanted, rule).id, 'blades');
+  isKnown.add('sea');
+  assert.deepEqual(seenOf(wanted, rule), { id: 'sea', params: {} });
+  assert.deepEqual(seenOf({ id: null, params: {} }, rule), { id: null, params: {} });
+});
+
+/** Checks with one own profile, and a book that notes what was measured. */
+function checksOf({ checkEverywhere, versionOf, again_ms }) {
+  const entry = { id: 'p-1', effect: 'own-x' };
+  const measured = [];
+  const checks = openOwnChecks({
+    book: {
+      unmeasured: isLeftOut => (measured.length || isLeftOut(entry) ? null : { entry, effect: 'own-x', params: {} }),
+      measured: (_, flashes) => measured.push(flashes),
+    },
+    isMeasuring: () => false,
+    checkEverywhere,
+    versionOf,
+    again_ms,
+  });
+  return { checks, measured };
+}
+
+test('an own effect gets another text while a profile of it is checked: the answer is not for the new one', async () => {
+  let version = 'calm';
+  const { checks, measured } = checksOf({
+    versionOf: () => version,
+    async checkEverywhere() {
+      const checked = version;
+      await pause(1);
+      version = 'wild';
+      return checked === 'wild';
+    },
+  });
+  await checks.checkAll();
+  assert.deepEqual(measured, [true]);
+});
+
+test('a check that fails says nothing: it is tried again after a while, and whoever asks has it tried at once', async t => {
+  let isBroken = true;
+  const { checks, measured } = checksOf({
+    again_ms: 50,
+    async checkEverywhere() {
+      if (isBroken) throw new Error('busy');
+      return false;
+    },
+  });
+  t.after(checks.close);
+  const show = { id: 'own-x', effect: { id: 'own-x' }, params: {}, flashes: false, measured: true };
+  await checks.checkAll();
+  assert.deepEqual(measured, []);
+  await assert.rejects(checks.wouldFlash(show, { speed: 2 }), /busy/);
+  isBroken = false;
+  assert.equal(await checks.wouldFlash(show, { speed: 2 }), false, 'the same settings');
+  await eventually('it is measured', () => measured.length);
+  assert.deepEqual(measured, [false]);
 });

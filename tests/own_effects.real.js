@@ -1,9 +1,13 @@
 /* Effects somebody wrote: files in data/effects/, picked up while it runs. */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { useLayout } from '../player/effects.js';
+import { now as clockNow } from '../common/clock.js';
+import { find, useLayout } from '../player/effects.js';
+import { openHome } from '../server/home.js';
+import { openStore } from '../server/store.js';
 import { flashesOf, picturesOf, withCode } from './help/own-code.js';
 import { flips, light, movement, proper, treeOf } from '../tools/lib/measure.js';
 import { BLOCKS } from '../web/effects/blocks/index.js';
@@ -107,6 +111,33 @@ test(
     await stop(second.server);
   },
 );
+
+test('one that flashes only after its trial is taken off before it does, and marked', { timeout: 60000 }, async t => {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'tree-late-'));
+  const store = openStore(folder);
+  store.write('settings', { flashing: false });
+  fs.mkdirSync(path.join(folder, 'effects'));
+  const late = `import { placesOf } from 'magic-fairy-tree';
+export default { title: 'Late', defaults: { pace: 1 }, colors(t, p) {
+  const v = t > 35 && Math.floor(8 * t) % 2 ? 230 : 40;
+  return placesOf(p).map(() => [v, v, v]);
+} };`;
+  fs.writeFileSync(path.join(folder, 'effects', 'late.js'), late);
+  const home = openHome(store, { version: '1.0.0', plays: false });
+  t.after(async () => {
+    await home.close();
+    fs.rmSync(folder, { recursive: true, force: true });
+  });
+  await eventually('it passes its trial', () => find('own-late'));
+  assert.equal(find('own-late').flashes, false);
+  const tree = home.treeOf('1');
+  const began = clockNow() - 28;
+  tree.chooseShow().put('own-late', {}, { from: began });
+  await eventually('something else is on', () => tree.shown().id !== 'own-late');
+  assert.ok(clockNow() - began < 35, 'nobody has seen it');
+  assert.equal(find('own-late').flashes, true);
+  assert.equal(openStore(folder).read('own_effects')['late.js'].about.flashes, true, 'also after a restart');
+});
 
 test('no request can bring a program, and the page runs nothing that is written into it', async () => {
   const { url, server, post } = await start('--no-players');

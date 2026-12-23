@@ -6,6 +6,7 @@
  * nowhere else.
  */
 import { hide, log } from '../common/log.js';
+import { find } from '../player/effects.js';
 import { openFlashingRule } from './brightness.js';
 import { openOwnShows } from './own-shows.js';
 import { sameLights } from './points.js';
@@ -66,6 +67,7 @@ export function openHome(store, { version, plays }) {
       mayFlash: flashingRule.allowed,
       wouldFlash: own.wouldFlash,
       isCalm: own.isCalm,
+      flashesAfterAll: seen => flashesAfterAll(id, seen),
       version,
       onNewTree: checkAgain,
       onMarks(marks) {
@@ -92,6 +94,15 @@ export function openHome(store, { version, plays }) {
   function checkAgain() {
     own.checkAgain();
     for (const tree of trees) tree.lookAgain();
+  }
+  /** A show that seemed harmless was seen to flash, on this tree. It counts for all, and is taken off all of them. */
+  function flashesAfterAll(treeId, { id, params }) {
+    try {
+      own.flashesAfterAll(find(id), params, treeOf(treeId));
+    } finally {
+      // Also if the disk is full, and the answer cannot be kept.
+      for (const tree of trees) tree.lookAgain();
+    }
   }
   /** The other tree that has these lights: { id, blink() }, or nothing. Simulated ones are nobody's. */
   function whoHas(string, exceptOn) {

@@ -8,22 +8,27 @@
  * If nothing may flash, everything that is to be on has to be known not to. A show
  * that is not is held back here, on its way to the players and to the page, whoever
  * put it on: lights that are switched on again, the timetable, the end of a scan, a
- * restart. Its effect plays with its own settings meanwhile. tree.js has it checked,
- * and then it gets its settings back, or something else takes its place.
+ * restart. What is seen meanwhile, and what comes of it, is web/shared/held-back.js.
  */
 import { now } from '../common/clock.js';
 import { FIRST } from '../web/shared/catalogue.js';
+import { seenOf } from '../web/shared/held-back.js';
 import { renamed } from '../web/effects/former-names.js';
 import { tryWrite } from './store.js';
 
 export { FIRST };
 const SAVE_AFTER_MS = 1000, FADE_S = 1;
+/** If nothing may flash, no change is faster than this, of the show or of its settings: a harmless dark picture
+ * and a harmless bright one can make a flash together. */
+const BLEND_S = 1.5;
 const TOGETHER_S = 0.02;         // two starts this close are the same: after a restart they are a little apart
 
 /** `find` tells what an id stands for, or null (web/shared/catalogue.js); `codeOf`
  * gives the text of an effect somebody wrote, which the players need; `mayPlay(show, params)`
- * says whether a show of the catalogue may be seen with these changes to its settings. */
-export function openShow(store, find, { codeOf = () => undefined, mayPlay = () => true, wall = Date.now } = {}) {
+ * says whether a show of the catalogue may be seen with these changes to its settings, and `mayFlash()` whether
+ * anything may flash. */
+export function openShow(store, find, others = {}) {
+  const { codeOf = () => undefined, mayPlay = () => true, mayFlash = () => true, wall = Date.now } = others;
   const isKnown = shown => !!shown && (shown.id === null || !!find(shown.id));
   /** Kept by an older version, perhaps with settings that have other names now. */
   function inPresentNames(shown) {
@@ -54,12 +59,12 @@ export function openShow(store, find, { codeOf = () => undefined, mayPlay = () =
   /** What the id stands for now, null for lights off. */
   const found = () => (id === null ? null : find(id));
   /** What is really seen, { id, params }: the show, or as long as it is held back something in its place. */
-  function seen() {
-    const show = found();
-    if (!show || mayPlay(show, params)) return { id, params };
-    const itsEffect = find(show.effect.id);
-    return { id: itsEffect && mayPlay(itsEffect, {}) ? itsEffect.id : FIRST, params: {} };
-  }
+  const seen = () => seenOf({ id, params }, { find, mayPlay });
+
+  /** Whether every change has to be soft. A pattern that measures the tree has to do at once what it is told. */
+  const isGentle = () => !mayFlash() && !found()?.measuring;
+  /** How long it takes to come on. No fade at all is only asked for at the start of the program. */
+  const softly = () => (isGentle() && fade_s ? Math.max(fade_s, BLEND_S) : fade_s);
 
   function tune(changes) {
     params = changes;
@@ -82,7 +87,7 @@ export function openShow(store, find, { codeOf = () => undefined, mayPlay = () =
     /** What somebody or something put on. */
     get: () => ({ id, params, since, fade_s }),
     /** The same as it is seen, for the page. */
-    asSeen: () => ({ ...seen(), since, fade_s }),
+    asSeen: () => ({ ...seen(), since, fade_s: softly() }),
     isHeldBack: () => seen().params !== params,
     /** For how long it has been on, by the clock that never jumps. */
     seconds: () => Math.max(0, now() - start),
@@ -90,7 +95,8 @@ export function openShow(store, find, { codeOf = () => undefined, mayPlay = () =
     forPlayers() {
       const { id: itsId, params: tuned } = seen(), show = itsId === null ? null : find(itsId);
       const effect = show && show.effect.id, code = show ? codeOf(effect) : undefined;
-      return { id: itsId, effect, params: { ...show?.params, ...tuned }, start, fade_s, code };
+      const blend_s = isGentle() ? BLEND_S : 0;
+      return { id: itsId, effect, params: { ...show?.params, ...tuned }, start, fade_s: softly(), blend_s, code };
     },
     /** When it started, on the clock that never jumps. */
     start: () => start,

@@ -69,7 +69,7 @@ test('what is held back is checked: it goes if it flashes, unless something else
 
   const broken = made({ wouldFlash: () => Promise.reject(new Error('broken')) });
   await broken.choosing.checkHeldBack();
-  assert.deepEqual(broken.names(), ['replace'], 'what cannot be checked goes, too');
+  assert.deepEqual(broken.names(), [], 'what cannot be checked just now stays held back');
 
   const changed = made();
   const checking = changed.choosing.checkHeldBack();

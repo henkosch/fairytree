@@ -5,9 +5,9 @@
 import { find, isMeasuring, setOwn, shows } from '../player/effects.js';
 import { asShow, openBook } from '../web/shared/book.js';
 import { same } from '../web/shared/settings.js';
+import { openOwnChecks } from '../web/shared/own-checks.js';
 import { log } from '../common/log.js';
 import { clipsOf, dropClip, saveClip } from './clips.js';
-import { openOwnChecks } from './flashing.js';
 import { openLine } from './line.js';
 import { openOwnEffects } from './own-effects.js';
 
@@ -36,7 +36,7 @@ export function openOwnShows({ store, version, trees, layouts, marks }) {
   setOwn({ ...kept, effects: ownEffects.shows(), marks: allMarks(), isUnchecked });
   const versionOf = id => ownEffects.code(id)?.version ?? '';
   const book = openBook({ groups: store.read('favourites'), ...kept }, { find, shows, save });
-  const checks = openOwnChecks({ book, checkEverywhere, isMeasuring, versionOf });
+  const checks = openOwnChecks({ book, checkEverywhere, isMeasuring, versionOf, log });
 
   function tellCatalogue() {
     const lists = { profiles: book.profiles(), recipes: book.recipes(), effects: ownEffects.shows() };
@@ -76,6 +76,18 @@ export function openOwnShows({ store, version, trees, layouts, marks }) {
     wouldFlash: checks.wouldFlash,
     isCalm: checks.isCalm,
     checkAll: checks.checkAll,
+    /** A show that seemed harmless flashes all the same on this tree, tuned with `params`. */
+    flashesAfterAll(show, params, tree) {
+      const { id } = show;
+      log('flashes after all:', id);
+      checks.flashesAfterAll(show, params);
+      // With these settings only: there is no card that could carry a mark.
+      if (Object.keys(params).length) return;
+      if (ownEffects.code(id)) ownEffects.flashesAfterAll(id);
+      else if (ids().includes(id)) book.flashesAfterAll(id);
+      else tree.markFlashing(id);
+      tellCatalogue();
+    },
     /** The trees are others now: whatever was checked is checked again. */
     checkAgain: checks.forget,
 

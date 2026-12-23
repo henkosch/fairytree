@@ -48,6 +48,14 @@ export function openBook({ groups: kept, profiles, recipes: own = [] }, { find, 
   const groupOf = id =>
     kept.groups.find(g => g.id === (id ?? FAVOURITES)) ?? (id === undefined ? kept.groups[0] : undefined);
 
+  /** What measuring a profile or recipe showed, unless it was changed in the meantime. */
+  function measured(entry, flashes) {
+    recipes.measured(entry, flashes);
+    if (!profiles.includes(entry)) return;
+    profiles = profiles.map(p => (p === entry ? { ...p, flashes } : p));
+    save('profiles');
+  }
+
   return {
     /** The groups with everything about them, to be kept. */
     kept: () => kept,
@@ -109,10 +117,11 @@ export function openBook({ groups: kept, profiles, recipes: own = [] }, { find, 
       save('profiles');
       return entry.id;
     },
-    /** A profile or recipe nobody has measured yet: { entry, effect, params }, or nothing. */
-    unmeasured() {
-      const p = profiles.find(x => x.flashes === undefined);
-      const r = p ? null : recipes.list().find(x => x.flashes === undefined && find(x.id));
+    /** A profile or recipe nobody has measured yet: { entry, effect, params }, or nothing. Some may be left out. */
+    unmeasured(isLeftOut = () => false) {
+      const isOpen = entry => entry.flashes === undefined && !isLeftOut(entry) && find(entry.id);
+      const p = profiles.find(isOpen);
+      const r = p ? null : recipes.list().find(isOpen);
       return p
         ? { entry: p, effect: p.effect, params: p.params }
         : r && { entry: r, effect: NEW, params: find(r.id).params };
@@ -127,12 +136,11 @@ export function openBook({ groups: kept, profiles, recipes: own = [] }, { find, 
       }
       if (effect === undefined) recipes.forgetMeasured();
     },
-    /** What measuring one showed, unless it was changed in the meantime. */
-    measured(profile, flashes) {
-      recipes.measured(profile, flashes);
-      if (!profiles.includes(profile)) return;
-      profiles = profiles.map(p => (p === profile ? { ...p, flashes } : p));
-      save('profiles');
+    measured,
+    /** One that seemed harmless flashes all the same. */
+    flashesAfterAll(id) {
+      const entry = [...profiles, ...recipes.list()].find(one => one.id === id);
+      if (entry) measured(entry, true);
     },
     /** Removes a profile or recipe, also from all groups, or a group. The favourites stay. */
     remove(id) {

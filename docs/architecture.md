@@ -87,7 +87,7 @@ The folders of the page: `data` is what the server or this browser knows, `ui` w
 | who may ask, and what is public without a password | `server/guard.js`, `server/requests.js`, `server/password.js`, `server/sign-in.js` | [security.md](security.md) |
 | what is kept | `server/store.js`, `server/files.js` | [data.md](contracts/data.md) |
 | effects somebody wrote: noticing, trying, using them | `server/own-effects.js`, `server/own-versions.js`, `player/trial.js` | [effects.md](contracts/effects.md) |
-| whether something flashes | the rule: `web/shared/flashing.js`; who asks when, and the answers: `server/flashing.js`, `server/flash-check.js`; what follows: `server/playable.js` | [effects.md](contracts/effects.md) |
+| whether something flashes | the rule: `web/shared/flashing.js`; who asks when, and the answers: `server/flashing.js`, `web/shared/own-checks.js`, `server/flash-check.js`; while it plays: `server/lookout.js`; what follows: `web/shared/held-back.js`, `server/playable.js` | [effects.md](contracts/effects.md) |
 | the page, a panel | `web/app/`, `web/app/panels/` | [page.md](contracts/page.md) |
 | the effect editor and its closed box | `web/app/panels/code/`, `web/app/sandbox/` | [code.md](contracts/code.md) |
 | the phone scan | `scan/`, `server/scan.js` and `server/scan-*.js`, `web/app/panels/scan/` | [scan.md](contracts/scan.md), how it works: [scanning.md](scanning.md) |
@@ -111,6 +111,7 @@ The folders of the page: `data` is what the server or this browser knows, `ui` w
 | fence | the walls around code nobody has to trust (`player/fence.js`; in the page: the sandbox) |
 | trial | running somebody's own effect before it may go on the tree (`player/trial.js`) |
 | check | finding out whether something flashes, by looking at its pictures (`server/flashing.js`) |
+| held back | what somebody or something put on, but is not seen, because nothing may flash and nobody knows yet whether it does (`web/shared/held-back.js`) |
 | measuring pattern | a show for measuring the tree or its LEDs, such as the one that is filmed: nobody chooses it for its looks |
 | sender | the page that sends pictures of an effect somebody is writing (`server/live.js`) |
 | supervisor | the part of the server that starts the players and watches the lights (`server/keeper.js`) |

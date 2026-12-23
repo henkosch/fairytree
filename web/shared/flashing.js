@@ -152,13 +152,17 @@ export function pictureOf(bytes, leds) {
   });
 }
 /** The same for a run (player/run.js), on a tree whose LEDs are at these `places`. */
-export async function runFlashes(run, places, params, { seconds = 30, rest = 4 } = {}) {
-  const watch = flashWatcher(places);
+export function runFlashes(run, places, params, { seconds = 30, rest = 4 } = {}) {
+  return picturesFlash(run, flashWatcher(places), params, { from: 0, to: seconds * FPS, rest });
+}
+/** Whether something flashes in the pictures of a run from number `from` up to `to`. `watch` has seen those before,
+ * and goes on. */
+export async function picturesFlash(run, watch, params, { from, to, rest }) {
   const size = 3 * run.leds.reduce((sum, count) => sum + count, 0);
   let since = performance.now();
-  let number = 0;
+  let number = from;
   let together = 1;
-  while (number < seconds * FPS) {
+  while (number < to) {
     const { frames, ms } = await run.frames(number, together, params);
     for (let at = 0; at < frames.length; at += size) {
       if (watch(pictureOf(frames.subarray(at, at + size), run.leds), number).score >= 1) return true;

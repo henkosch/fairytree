@@ -3,8 +3,10 @@
  */
 import { asShow, nextOf, openBook } from '../../shared/book.js';
 import { renamed } from '../../effects/former-names.js';
-import { FIRST as FIRST_ID, find, setOwn, settingsOf, shows } from '../../shared/catalogue.js';
+import { FIRST as FIRST_ID, find, isMeasuring, setOwn, settingsOf, shows } from '../../shared/catalogue.js';
 import { flashes } from '../../shared/flashing.js';
+import { openHeldBack, seenOf } from '../../shared/held-back.js';
+import { openOwnChecks } from '../../shared/own-checks.js';
 import { same, tidy } from '../../shared/settings.js';
 import { guarded } from './announcer.js';
 import { remembered } from './storage.js';
@@ -53,8 +55,11 @@ export function inBrowser() {
   let next = 0;
   const recent = [];
 
+  const mayPlay = (show, params) => kept.get('flashing') || checks.isCalm(show, params);
+  /** What is seen of the show that is on: if nothing may flash, only what is known to be harmless. */
+  const seen = () => seenOf(kept.get('show'), { find, mayPlay });
   const state = () => ({
-    show: { ...kept.get('show'), seconds: (Date.now() - since) / 1000 },
+    show: { ...seen(), seconds: (Date.now() - since) / 1000 },
     brightness: kept.get('brightness'),
     flashing: kept.get('flashing'),
     favourites: book.group().shows,
@@ -76,7 +81,33 @@ export function inBrowser() {
     clips: {},
     answers: true,
   });
-  const changed = () => tell(state());
+  function changed() {
+    tell(state());
+    heldBack.check();
+  }
+  /** Profiles and recipes are checked one after the other, without holding up the picture, and what somebody
+   * tunes before it is put on. */
+  const checks = openOwnChecks({
+    book: {
+      ...book,
+      measured(entry, answer) {
+        book.measured(entry, answer);
+        changed();
+      },
+    },
+    checkEverywhere: async (id, params, { seconds, rest_ms }) => flashes(find(id).effect, params, seconds, rest_ms),
+    isMeasuring,
+  });
+  const heldBack = openHeldBack({
+    show: {
+      get: () => kept.get('show'),
+      isHeldBack: () => seen().params !== kept.get('show').params,
+      renewed: changed,
+    },
+    find,
+    wouldFlash: checks.wouldFlash,
+    replace: takeOff,
+  });
   function play(id, params = {}) {
     if (id !== kept.get('show').id) since = Date.now();
     if (id === null && kept.get('show').id !== null) kept.set({ last: kept.get('show') });
@@ -84,18 +115,13 @@ export function inBrowser() {
     if (id !== null && id !== recent.at(-1)) recent.push(id);
   }
 
-  const allowed = id => {
-    const s = find(id);
-    return !!s && (kept.get('flashing') || (!s.flashes && s.measured));
-  };
-  /** Something that flashes is on and must not be. What is not measured yet waits for that. */
-  function stop() {
+  const allowed = id => !!find(id) && mayPlay(find(id), {});
+  /** Something that flashes is on and must not be. */
+  function takeOff() {
     const { id } = kept.get('show');
-    const s = id === null ? null : find(id);
-    if (s?.flashes && s.measured && !kept.get('flashing')) {
-      play(shows().find(x => !x.flashes).id);
-      stopped = id;
-    }
+    play(shows().find(show => allowed(show.id)).id);
+    stopped = id;
+    changed();
   }
   /** After a while another one of the group that takes turns. */
   function turn(wait = 1000 * (TURN_S[0] + Math.random() * (TURN_S[1] - TURN_S[0]))) {
@@ -123,19 +149,6 @@ export function inBrowser() {
   const refuse = reason => {
     throw Object.assign(new Error(reason), { reason });
   };
-  /** Profiles and recipes are measured one after the other, without holding up the picture. */
-  let measuring = null;
-  const measure = () =>
-    (measuring ??= (async () => {
-      for (let one; (one = book.unmeasured());) {
-        const of = find(one.entry.id);
-        book.measured(one.entry, of ? await flashes(of.effect, of.params) : false);
-        stop();
-        changed();
-      }
-    })().finally(() => {
-      measuring = null;
-    }));
 
   return {
     can: { tree: false, setup: false, scan: false, timetable: false, clips: false },
@@ -143,18 +156,11 @@ export function inBrowser() {
       tell = guarded(callback);
       turn();
       changed();
-      measure();
+      checks.checkAll();
     },
     async show(id, params = {}) {
       const show = id === null ? null : find(id);
-      if (
-        show &&
-        !kept.get('flashing') &&
-        ((show.flashes && show.measured) ||
-          ((!show.measured || Object.keys(params).length) &&
-            (await flashes(show.effect, { ...show.params, ...params }, 10))))
-      )
-        refuse('flashing');
+      if (show && !kept.get('flashing') && (await checks.wouldFlash(show, params))) refuse('flashing');
       const again = id === kept.get('show').id;
       stopped = null;
       play(id, params);
@@ -167,11 +173,9 @@ export function inBrowser() {
       const { id } = kept.get('show');
       if (on === false && id !== null) play(null);
       if (on && id === null) {
-        const last = kept.get('last');
-        const isAllowed = allowed(last.id);
-        play(isAllowed ? last.id : shows()[0].id, isAllowed ? last.params : {});
+        const { id: lastId, params } = find(kept.get('last').id) ? kept.get('last') : FIRST;
+        play(lastId, params);
       }
-      stop();
       changed();
     },
     async favourite(id, on, group) {
@@ -203,7 +207,7 @@ export function inBrowser() {
         kept.set({ show: { id: saved, params: Object.keys(before.params).length ? asShow(settings, now) : {} } });
       else if (on?.effect === now.effect && same(settings, settingsOf(now)))
         kept.set({ show: { id: saved, params: {} } });
-      measure();
+      checks.checkAll();
       changed();
       return saved;
     },
@@ -215,7 +219,7 @@ export function inBrowser() {
       mustBeStored(saved, saved !== recipe.id);
       // The same as on the server: the picture goes on under its own id from now on.
       if (same(before?.layers, find(saved).params.recipe.layers)) kept.set({ show: { id: saved, params: {} } });
-      measure();
+      checks.checkAll();
       changed();
       return saved;
     },
