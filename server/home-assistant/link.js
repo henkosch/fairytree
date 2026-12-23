@@ -45,7 +45,7 @@ const OWN_AUTHORITY = 'mqtt-ca.pem';
  * pace                   see client.js; so tests need not wait
  */
 export function openLink({ home, store, version, plays, pace = USUAL_PACE }) {
-  const settings = openBrokerSettings(store, { isApp: isApp() });
+  let settings = openBrokerSettings(store, { isApp: isApp() });
   let client = null, topics = null;
   let names = null, namesNow = null;     // names.js, and what it made of the shows and groups when we last looked
   const told = new Map();                // topic -> what the broker keeps there, as far as we said it
@@ -248,7 +248,15 @@ export function openLink({ home, store, version, plays, pace = USUAL_PACE }) {
     }
   }
 
+  /** The settings may have another language now, for they were restored from a file. The connection is the same. */
+  function readAgain() {
+    settings = openBrokerSettings(store, { isApp: isApp() });
+    changing = changing.then(useNames).then(lookSoon).catch(e => log('mqtt: the names cannot be read:', e.message));
+    return changing;
+  }
+
   return {
+    readAgain,
     /** For the page (api.js). */
     requests: {
       'GET mqtt': forPage,

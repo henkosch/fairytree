@@ -1,0 +1,161 @@
+/* Everything somebody has set up, as one object that can be saved as a file
+ * (docs/contracts/settings-file.md): read out of the data folder here, and turned into
+ * the files of a data folder again. Whether a file from outside may be used is decided
+ * in settings-check.js, and what happens around it in settings-restore.js.
+ *
+ * What is left out is left out on purpose: the password of the page and its names, the
+ * connection to Home Assistant, videos, clips and drivers. What is on the tree is no
+ * setting either.
+ */
+import fs from 'node:fs';
+import { isUsableFile, isUsableText, readTexts } from '../player/own-files.js';
+import { Refused } from './http.js';
+import { sameLights } from './points.js';
+import { untouchedSlot } from './program.js';
+import { FORMAT, PROGRAM } from './settings-check.js';
+import { FIRST_TREE, openTreeList } from './tree-list.js';
+
+const EFFECTS = 'effects';
+/** What is kept with the brightness of a tree. */
+const LIGHTS = ['brightness', 'receive', 'music'];
+/** What holds for the whole home, in settings.json. */
+const RULES = ['flashing', 'fps'];
+
+const pick = (from, keys) => Object.fromEntries(keys.filter(key => from[key] !== undefined).map(key => [key, from[key]]));
+const without = (from, keys) => Object.fromEntries(Object.entries(from).filter(([key]) => !keys.includes(key)));
+/** Undefined for one with nothing in it, so it is no part of the file, and no file is made of it. */
+const orNothing = value => (value && Object.keys(value).length ? value : undefined);
+/** Whether something flashes is found out on every tree anew. */
+const unmeasured = list => list.map(entry => without(entry, ['flashes']));
+
+/** Where the first tree keeps what the others have in their tree.json. */
+const lightsFile = id => (id === FIRST_TREE ? 'settings' : 'tree');
+const turnsFile = id => (id === FIRST_TREE ? 'favourites' : 'tree');
+
+// ------------------------------------------------------------------- reading
+function treeNow({ id, name }, store) {
+  const { rotate, group } = store.read(turnsFile(id)), { on, slots } = store.read('timetable');
+  return JSON.parse(JSON.stringify({     // what is undefined is gone then
+    id,
+    name: name || undefined,
+    ...pick(store.read(lightsFile(id)), LIGHTS),
+    turns: rotate || group ? { on: !!rotate, group } : undefined,
+    timetable: store.has('timetable') ? { on: on !== false, slots } : undefined,
+    look: store.read('look') ?? undefined,
+    strings: orNothing(store.read('strings')),
+    layout: store.read('layout') ?? undefined,
+    // Null means something there: the ready-made tree.
+    layout_before: store.has('layout_before') ? store.read('layout_before') : undefined,
+  }));
+}
+/** { texts: { file: text }, unread: [file] } of the effects somebody wrote. Files that could not be effects are
+ * nobody's business here: they are neither saved nor touched. */
+function effectsNow(store) {
+  let names;
+  try {
+    names = fs.readdirSync(store.pathOf(EFFECTS)).filter(isUsableFile);
+  } catch (e) {
+    if (e.code !== 'ENOENT') throw e;
+    names = [];
+  }
+  const { texts, unread } = readTexts(store.pathOf(EFFECTS), names);
+  return { texts: Object.fromEntries(Object.entries(texts).filter(([, text]) => isUsableText(text))), unread };
+}
+
+/** What is set now. `version`: of the program. An error if an effect cannot be read just now: a file without it would
+ * be found out too late. */
+export function settingsNow(store, version) {
+  const list = openTreeList(store), { flashing, fps } = store.read('settings');
+  const { texts, unread } = effectsNow(store);
+  if (unread.length) throw new Refused(409, 'cannot be saved', { part: 'effects', reason: `${unread.join(', ')} cannot be read` });
+  return {
+    program: PROGRAM, format: FORMAT, version, saved: new Date().toISOString(),
+    home: pick({ flashing, fps, home_assistant_language: store.read('mqtt').language }, [...RULES, 'home_assistant_language']),
+    trees: list.all().map(tree => treeNow(tree, list.storeOf(tree.id))),
+    ...(store.has('favourites') && { groups: store.read('favourites').groups.map(group => pick(group, ['id', 'name', 'shows'])) }),
+    profiles: unmeasured(store.read('profiles')),
+    recipes: unmeasured(store.read('recipes')),
+    effects: texts,
+  };
+}
+
+// ------------------------------------------------------------------- writing
+/** The change that gives a file this value; undefined: it is not to be there. */
+function put(store, name, value) {
+  if (value !== undefined) return [store.asChange(name, value)];
+  return store.has(name) ? [store.asGone(name + '.json')] : [];
+}
+/** The videos of the scan count the LEDs of the strings that hung there then. */
+function forgetScan(store, strings) {
+  const before = store.read('strings');
+  const isSame = strings.length === before.length && strings.every((string, i) => sameLights(string, before[i]));
+  return isSame ? [] : ['scans/list', 'scans/map'].flatMap(name => put(store, name, undefined));
+}
+/** What a tree shows is no part of the file: one that is here goes on, and one that comes begins like any new one.
+ * But lights that are off stay off. */
+function putShow(store, isHere, isDark) {
+  const shown = isHere ? store.read('show') : null;
+  if (!isDark) return isHere ? [] : put(store, 'show', undefined);
+  if (shown?.id === null) return [];
+  const last = shown && { id: shown.id, params: shown.params ?? {} };
+  return put(store, 'show', { id: null, params: {}, since: new Date().toISOString(), last });
+}
+function putTree(tree, store, { groups, isHere, isDark }) {
+  const { id, timetable, turns, strings = [], look, layout, layout_before: before } = tree;
+  const { seen } = store.read('timetable'), rotation = turns && { rotate: turns.on, group: turns.group };
+  const lights = pick(tree, LIGHTS), isFirst = id === FIRST_TREE;
+  const favourites = (groups || turns) && { groups: groups ?? [], ...(groups && { suggested: true }), rotate: false, ...rotation };
+  return [
+    // Those of the first tree are written with what holds for the home (putHome).
+    ...(isFirst ? put(store, 'favourites', favourites) : put(store, 'tree', orNothing({ ...lights, ...rotation }))),
+    // In the dark its slot of now must not switch the lights on; the next one does what it says.
+    ...put(store, 'timetable', timetable && { ...timetable, seen, ...(isDark && untouchedSlot(timetable, Date.now())) }),
+    ...putShow(store, isHere, isDark),
+    ...put(store, 'look', look),
+    ...forgetScan(store, strings),
+    ...put(store, 'strings', orNothing(strings)),
+    ...put(store, 'layout', layout),
+    ...put(store, 'layout_before', before),
+  ];
+}
+function putHome({ home, trees }, store) {
+  const first = trees.find(({ id }) => id === FIRST_TREE), present = store.read('settings');
+  const { home_assistant_language: language, ...rules } = home;
+  return [
+    // The password and the names stay as they are here.
+    ...put(store, 'settings', { ...without(present, [...LIGHTS, ...RULES]), ...rules, ...pick(first, LIGHTS) }),
+    ...(language ? put(store, 'mqtt', { ...store.read('mqtt'), language }) : []),
+  ];
+}
+function putEffects(wanted, store) {
+  const { texts } = effectsNow(store), kept = store.read('own_effects');
+  // On Windows a name with other capitals is the same file.
+  const stays = new Set(Object.keys(wanted).map(file => file.toLowerCase()));
+  const files = [
+    ...Object.keys(texts).filter(file => !stays.has(file.toLowerCase())).map(file => store.asGone(`${EFFECTS}/${file}`)),
+    ...Object.entries(wanted).filter(([file, text]) => texts[file] !== text)
+      .map(([file, text]) => store.asText(`${EFFECTS}/${file}`, text)),
+  ];
+  if (!files.length) return [];
+  // What an earlier trial showed holds for the very same text only, and for what it shares with others.
+  const isSame = ([, { good }]) => !!good && Object.entries(good.files).every(([file, text]) => wanted[file] === text);
+  return [...files, ...put(store, 'own_effects', orNothing(Object.fromEntries(Object.entries(kept).filter(isSame))))];
+}
+
+/** The changes, for writeAll of the store, that make the data folder what `settings` say; they have been checked.
+ * `isDark(tree)`: whether the lights of one of these trees have to stay off. */
+export function changesFor(settings, store, isDark) {
+  const { trees, groups, profiles, recipes, effects } = settings;
+  const list = openTreeList(store), names = trees.map(tree => pick(tree, ['id', 'name']));
+  const isSeveral = names.length > 1 || !!names[0].name || store.has('trees');
+  return [
+    ...putHome(settings, store),
+    ...put(store, 'trees', isSeveral ? names : undefined),
+    ...trees.flatMap(tree => (
+      putTree(tree, list.storeOf(tree.id), { groups, isHere: list.has(tree.id), isDark: isDark(tree) })
+    )),
+    ...put(store, 'profiles', orNothing(profiles)),
+    ...put(store, 'recipes', orNothing(recipes)),
+    ...putEffects(effects, store),
+  ];
+}
