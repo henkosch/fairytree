@@ -46,7 +46,6 @@ import {
   isHomeless,
   keepWork,
   starting,
-  upToDate,
   wentWell,
   works,
 } from '../web/app/panels/code/works.js';
@@ -555,15 +554,6 @@ test('a program runs by itself only if it is known to be trusted', async () => {
   assert.equal(all().find(w => w.key === 'd').trusted, true, 'it is still known after another one was stored');
 });
 
-test('a program from before the helpers got their names still runs', () => {
-  const before =
-    "import { dist3, geo, h01 } from 'magic-fairy-tree';\ngeo(settings).map(place => dist3(place, point) * h01(3) + place[4] + settings.geo);";
-  assert.equal(
-    upToDate(before),
-    "import { distance, placesOf, chanceOf } from 'magic-fairy-tree';\nplacesOf(settings).map(place => distance(place, point) * chanceOf(3) + place.z + settings.geo);",
-  );
-});
-
 test('two tabs with the same effect: nothing is written over', async () => {
   let stored = null;
   globalThis.localStorage = {
@@ -769,6 +759,7 @@ test('mistakes are explained in plain words, whichever browser found them', () =
   };
   is('unknown', 'foo', 'foo is not defined', "Can't find variable: foo");
   is('not_imported', 'glow', 'glow is not defined', "Can't find variable: glow");
+  assert.equal(said("The requested module 'x' does not provide an export named 'dist3'"), 'dist3 is called distance now.');
   assert.deepEqual(
     [
       missingHelper({ message: 'glow is not defined' }),

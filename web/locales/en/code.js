@@ -154,6 +154,7 @@ export default {
     loop: 'This loop never ends.',
     no_sandbox: 'This browser cannot run the code. Try another one, or a newer version.',
     no_export_named: 'There is no helper called {name}.',
+    renamed: '{name} is called {now} now.',
     no_such_file: "Only 'magic-fairy-tree' can be imported here.",
     not_imported: '{name} is a helper, but it is missing in the import line.',
     unknown: '{name} is not known. Is it misspelt, or declared somewhere else?',

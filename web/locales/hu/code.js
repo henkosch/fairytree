@@ -152,6 +152,7 @@ export default {
     loop: 'Ez a ciklus sosem ér véget.',
     no_sandbox: 'Ez a böngésző nem tudja futtatni a kódot. Próbáld meg egy másikkal vagy egy újabb változattal.',
     no_export_named: 'Nincs {name} nevű függvény.',
+    renamed: 'A(z) {name} új neve {now}.',
     no_such_file: "Itt csak a 'magic-fairy-tree' importálható.",
     not_imported: 'A(z) {name} létezik, de hiányzik az import sorból.',
     unknown: 'A(z) {name} ismeretlen. Elírás, vagy máshol van megadva?',
