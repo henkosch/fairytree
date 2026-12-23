@@ -22,7 +22,10 @@ export function blink(age, up, down) {
   return age < up ? age / up : Math.exp(-(age - up) / down);
 }
 /** One stroke of music, `age` in beats: up in a few frames, held for a moment, then falling away. */
-export const hit = (age, fall = 3) => (age < 0 ? 0 : smooth(Math.min(1, age / 0.2)) * Math.exp(-fall * Math.max(0, age - 0.4)));
+export function hit(age, fall = 3) {
+  if (age < 0) return 0;
+  return smooth(Math.min(1, age / 0.2)) * Math.exp(-fall * Math.max(0, age - 0.4));
+}
 /** The width of something that moves `speed` LED spacings a second: the faster, the
  * softer, or it would jump from bulb to bulb and flicker. */
 export const soft = (width, speed) => Math.hypot(width, 0.1 * speed);

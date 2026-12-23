@@ -44,6 +44,7 @@ export function cover(picture, places, point, size, colour, strength = 1) {
  * wire()). For patterns that go round and round it wraps from the end to the
  * start; a light with a place on the tree must not. */
 export function spot(picture, step, center, width, colour, strength = 1, wraps = true) {
+  if (strength <= 0) return;
   const at = center / step, w = width / step, reach = Math.floor(3.5 * w + 1), nearest = Math.round(at);
   for (let i = nearest - reach; i <= nearest + reach; i++) {
     const led = picture[wraps ? mod(i, picture.length) : i];
@@ -57,7 +58,8 @@ const TRUE_FROM = 65;
  * ones only the leading colour stays: the LEDs show their lowest green and blue
  * steps too strongly, so a dim mixed colour would turn green or lilac. */
 export const settle = picture => picture.map(([red, green, blue]) => {
-  const strongest = Math.max(red, green, blue), scale = Math.min(1, 255 / Math.max(strongest, 1)), top = strongest * scale;
+  const strongest = Math.max(red, green, blue);
+  const scale = Math.min(1, 255 / Math.max(strongest, 1)), top = strongest * scale;
   if (top >= TRUE_FROM) return rgb(red * scale, green * scale, blue * scale);
   // Blended, not a threshold: an LED wavering around one would flicker.
   const kept = smooth(clamp((top - 15) / 50, 0, 1)), most = Math.max(top, 1e-6);

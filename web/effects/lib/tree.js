@@ -96,7 +96,9 @@ export function useTree(layout) {
   followers.forEach(follow => follow());
 }
 /** Runs when another tree comes into use: to forget what was worked out from the old one. */
-export const onNewTree = forget => { followers.push(forget); };
+export function onNewTree(forget) {
+  followers.push(forget);
+}
 
 const fromTrunk = ({ x, y }) => Math.hypot(x, y);
 function spacingOf(leds) {

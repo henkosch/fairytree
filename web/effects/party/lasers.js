@@ -1,37 +1,61 @@
-import { TAU, addTo, beatAt, clamp, mod, paintBy, pulse, radiusAt, smooth, turnBy, wide } from '../helpers.js';
-
-// Laser blades snap round the tree in opposite directions, a step on every
-// beat, and flare white where they cross.
-const LASERS = { bpm: 112, colour_1: [0, 215, 255], colour_2: [255, 0, 130], width_leds: 0.7, seed: 933 };
-function lasers(t, p) {
-  const b = beatAt(t, p), n = Math.floor(b), x = b - n;
-  const eased = smooth(clamp(x / 0.75, 0, 1)), pace = x < 0.75 ? 4 * (x / 0.75) * (1 - x / 0.75) : 0;
-  // Now and then a double step; both strings and every frame agree on where they are.
-  const phrase = Math.floor(n / 8), inPhrase = n - 8 * phrase, step = TAU / 8;
-  const walked = k => 10 * Math.floor(k / 8) + Math.min(mod(k, 8), 6) + 2 * Math.max(0, mod(k, 8) - 6);
-  const go = step * (walked(n) + (walked(n + 1) - walked(n)) * eased), fast = pace * (inPhrase >= 6 ? 1.6 : 1);
-  const lean = 1.5 * Math.sin(0.33 * t), punch = 0.75 + 0.45 * pulse(b, 2.5), width = wide(p.width_leds);
-  return paintBy(p, (h, a, L) => {
-    const round = Math.max(radiusAt(L.z), 2.2), px = [0, 0, 5];
-    const blade = (where, dir) => {
-      let w = 0;
-      for (let k = 0; k < 2; k++) {
-        const d = turnBy(a, where + k * Math.PI) * round, behind = -d * dir;
-        w += Math.exp(-0.5 * (d / width) ** 2) + (behind > 0 ? 0.4 * fast * Math.exp(-behind / 2) * (1 - Math.exp(-behind)) : 0);
-      }
-      return Math.min(1.2, w);
-    };
-    const one = blade(go + lean * (h - 0.5), 1), two = blade(-go + 0.6 - lean * (h - 0.5), -1);
-    addTo(px, p.colour_1, one * punch); addTo(px, p.colour_2, two * punch);
-    addTo(px, [255, 255, 255], 0.9 * smooth(clamp(one * two * 1.6, 0, 1)));
-    return px;
-  });
-}
+/* Laser blades snap round the tree in opposite directions, a step on every
+ * beat, and flare white where they cross.
+ */
+import {
+  TAU, addTo, beatAt, bell, clamp, decay, mod, paintBy, pulse, radiusAt, rise, smooth, turnBy, wide,
+} from '../helpers.js';
 
 export default {
   id: 'lasers',
   mood: 'party',
   flashes: true,
-  defaults: LASERS,
-  colors: lasers,
+  defaults: {
+    bpm: 112,
+    colour_1: [0, 215, 255],          // the two pairs of blades
+    colour_2: [255, 0, 130],
+    width_leds: 0.7,
+    seed: 933,
+  },
+  colors(time, settings) {
+    const beats = beatAt(time, settings), { turned, speed } = dance(beats);
+    const lean = 1.5 * Math.sin(0.33 * time), width = wide(settings.width_leds);
+    const strength = 0.75 + 0.45 * pulse(beats, 2.5);
+    return paintBy(settings, (height, angle, { z }) => {
+      const leaning = lean * (height - 0.5), radius = Math.max(radiusAt(z), 2.2);
+      const first = pairOfBlades(turnBy(angle, turned + leaning), radius, width, speed);
+      const second = pairOfBlades(-turnBy(angle, 0.6 - turned - leaning), radius, width, speed);
+      const colour = [0, 0, 5];
+      addTo(colour, settings.colour_1, first * strength);
+      addTo(colour, settings.colour_2, second * strength);
+      addTo(colour, [255, 255, 255], 0.9 * smooth(clamp(1.6 * first * second, 0, 1)));
+      return colour;
+    });
+  },
 };
+
+/** Two blades, opposite each other, each drawing a glow behind it while it moves.
+ * `ahead` is how far a place is in front of the first one, as an angle. */
+function pairOfBlades(ahead, radius, width, speed) {
+  let strength = 0;
+  for (const blade of [0, Math.PI]) {
+    const behind = -turnBy(ahead, blade) * radius;                         // in LED spacings
+    const glow = 0.4 * speed * decay(behind, 2) * (1 - Math.exp(-Math.max(0, behind)));
+    strength += bell(behind, width) + glow;
+  }
+  return Math.min(1.2, strength);
+}
+
+const STEP = TAU / 8, PHRASE = 8;                                          // eight steps round, eight beats a phrase
+/** Where the blades have got to, and how fast they go: they snap a step on every beat and
+ * rest for a quarter of it. The last two beats of a phrase are double steps. */
+function dance(beats) {
+  const beat = Math.floor(beats), since = beats - beat, moving = since / 0.75;
+  const steps = stepsBefore(beat) + (stepsBefore(beat + 1) - stepsBefore(beat)) * rise(moving, 0, 1);
+  const isDouble = mod(beat, PHRASE) >= 6, speed = moving < 1 ? 4 * moving * (1 - moving) : 0;
+  return { turned: STEP * steps, speed: speed * (isDouble ? 1.6 : 1) };
+}
+/** How many steps the blades have made when a beat begins: ten in a phrase of eight. */
+function stepsBefore(beat) {
+  const phrase = Math.floor(beat / PHRASE), inPhrase = mod(beat, PHRASE);
+  return 10 * phrase + inPhrase + Math.max(0, inPhrase - 6);
+}

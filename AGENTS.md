@@ -182,7 +182,9 @@ A tree is a few hundred points of light in a dark room, seen from three metres, 
 - **What goes round is behind the tree half of the time.** Let it come back within 20 seconds, or have something else to see meanwhile.
 - **No fast flashing.** Three flashes a second over a large part of the tree can harm people with epilepsy. A single bulb may sparkle as it likes.
 
-Worth reading before a larger one: `web/effects/shapes/comets_impact.js` (an event with a before and an after), `web/effects/nature/sea.js` (a surface that lives), `web/effects/calm/village.js` (many small stories), `web/effects/magic/fairy.js` (a trail), `web/effects/calm/steam_train.js` (a whole story, written by an AI that had read only this guide), `web/effects/night/embers.js` (a night effect in ten lines). They import from `../lib/`; yours gets the same from `'magic-fairy-tree'`.
+Worth reading before a larger one, the easy ones first: `web/effects/night/lullaby.js` (a walk with a trail, by night), `web/effects/shapes/blades.js` (one event after the other), `web/effects/party/lasers.js` (a beat), `web/effects/nature/blaze.js` (fire, and gusts that fan it), `web/effects/nature/sea.js` (a surface that lives), `web/effects/classic/starforge.js` (an event with a before and an after), `web/effects/calm/steam_train.js` (a whole story). They import from `../helpers.js`; yours gets the same from `'magic-fairy-tree'`.
+
+They all read from the top down, and so should yours: a sentence or two what one sees; the settings; `colors` as an outline in words, what there is and in which order it is painted; then each part as a small function, `paintSmoke`, `paintStar`. A number has a name, or a word beside it that says what it is, and its unit if that is not plain.
 
 ### Three examples
 

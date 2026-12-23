@@ -47,7 +47,8 @@ export function noise3(line, x, y, z) {
   const u = smooth(x - xi), v = smooth(y - yi), w = smooth(z - zi);
   // The four upright edges of the cell, by their x and y.
   const left = stirred(line * 7919 + xi), right = stirred(line * 7919 + (xi + 1));
-  const e00 = stirred(left + yi * 7), e10 = stirred(right + yi * 7), e01 = stirred(left + (yi + 1) * 7), e11 = stirred(right + (yi + 1) * 7);
+  const e00 = stirred(left + yi * 7), e10 = stirred(right + yi * 7);
+  const e01 = stirred(left + (yi + 1) * 7), e11 = stirred(right + (yi + 1) * 7);
   return stirred(e00 + low) / MOST * (1 - u) * (1 - v) * (1 - w)
     + stirred(e10 + low) / MOST * u * (1 - v) * (1 - w)
     + stirred(e01 + low) / MOST * (1 - u) * v * (1 - w)
