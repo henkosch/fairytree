@@ -102,7 +102,7 @@ A Raspberry Pi 3 or newer with the 64-bit system. The commands are for Raspberry
 1. Install Node.js and the rest:
 
        sudo apt install -y curl
-       curl -fsSL https://deb.nodesource.com/setup_24.x | sudo -E bash -
+       curl -fsSL https://deb.nodesource.com/setup_26.x | sudo -E bash -
        sudo apt install -y nodejs git ffmpeg
 
 2. Get the program and start it once by hand:
