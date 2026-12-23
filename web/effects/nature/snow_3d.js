@@ -1,58 +1,87 @@
+/* Calm snowfall. Near flakes are bright and fast, far ones dim, blue and slow.
+ * All of them sway, lean together in the breeze, come down on a branch, glitter
+ * once more and melt. Now it snows thicker, now thinner.
+ */
 import {
-  Random, TAU, ZTOP, allLeds, blank, clamp, mix, noise, placesOf, radiusAt, settle, smooth, strings, turnBy, wide,
+  Random, TAU, ZTOP, addTo, allLeds, bell, blank, mix, noise, placesOf, radiusAt, recent, rise, settle, somewhere,
+  strings, turnBy, wide,
 } from '../helpers.js';
-
-// Calm snowfall seen on the tree's surface. A flake lights the LEDs nearest
-// to it whether they sit outside or deep between the branches, and shares
-// the same amount of light among them, so it glides from LED to LED instead
-// of blinking. Near flakes are bright and fast, far ones dim, blue and slow.
-const SNOW_3D = {
-  every_s: 0.42, speed_leds: 2.4, sway_leds: 0.8, melt_s: 7, size_leds: 0.85,
-  night: [0, 0, 6], flake: [225, 232, 255], ice: [60, 110, 255], seed: 2412,
-};
-function snow3d(t, p) {
-  const own = placesOf(p), others = strings.filter(s => s !== own), size = wide(p.size_leds), out = blank(p, p.night);
-  const top = ZTOP + 2, slowest = 0.65 * p.speed_leds, lasts = top / slowest + p.melt_s;
-  const reach = 3 * size, k2 = -0.5 / (size * size);
-  // On a few LEDs fewer flakes, or they drown in them; among many LEDs a flake has more to share.
-  const room = Math.min(1, allLeds.length / 250), plenty = Math.max(1, allLeds.length / 400);
-  const breeze = 1.6 * (noise(p.seed + 1, t * 0.11) - 0.5);   // all of them lean together, slowly
-  for (let k = Math.floor((t - lasts) / p.every_s); k <= Math.floor(t / p.every_s); k++) {
-    const r = Random(p.seed * 53 + k), born = (k + r.random()) * p.every_s;
-    // Snow comes in thicker and thinner spells.
-    if (t < born || r.random() > (0.3 + 0.9 * noise(p.seed + 2, born * 0.07)) * room) continue;
-    const near = r.random() ** 1.5, speed = p.speed_leds * (0.65 + 0.7 * near), power = 0.4 + 0.8 * near;
-    const a0 = r.uniform(0, TAU), land = ZTOP * (1 - Math.sqrt(r.uniform(0.02, 0.98)));
-    const wave = r.uniform(0.7, 1.2), phase = r.uniform(0, TAU), fall = (top - land) / speed;
-    const age = Math.min(t - born, fall), rest = t - born - age;
-    if (rest > p.melt_s) continue;
-    const z = top - speed * age, round = Math.max(radiusAt(z), 1.5);
-    const settling = smooth(clamp((fall - age) / 1.5, 0, 1));      // the last bit straight down onto the branch
-    const a = a0 + settling * (p.sway_leds * Math.sin(wave * age + phase) + breeze) / round;
-    const share = (G, use) => {
-      for (let i = 0; i < G.length; i++) {
-        const dz = G[i].z - z;
-        if (dz > reach || dz < -reach) continue;
-        const da = turnBy(G[i].angle, a) * round, d2 = dz * dz + da * da;
-        if (d2 < reach * reach) use(i, Math.exp(k2 * d2));
-      }
-    };
-    let sum = 0;
-    const mine = [];
-    share(own, (i, w) => { sum += w; mine.push([i, w]); });
-    for (const G of others) share(G, (i, w) => { sum += w; });
-    const u = rest / p.melt_s, melt = (1 - u) ** 1.6, cold = Math.min(1, 0.35 * (1 - near) + 1.2 * u);
-    const glimmer = rest > 0 ? 0.5 * Math.exp(-0.5 * ((rest - r.uniform(1, 4)) / 0.18) ** 2) : 0;
-    const light = (power * melt + glimmer) * smooth(clamp(age / 0.8, 0, 1)) * 1.7 * plenty / (sum + 0.35);
-    const tint = mix(p.flake, p.ice, cold);
-    for (const [i, w] of mine) for (let c = 0; c < 3; c++) out[i][c] += tint[c] * light * w;
-  }
-  return settle(out);
-}
 
 export default {
   id: 'snow_3d',
   mood: 'calm',
-  defaults: SNOW_3D,
-  colors: snow3d,
+  defaults: {
+    every_s: 0.42,                    // from one flake to the next, when it snows hard
+    speed_leds: 2.4, sway_leds: 0.8, melt_s: 7, size_leds: 0.85,
+    night: [0, 0, 6], flake: [225, 232, 255],
+    ice: [60, 110, 255],              // the colour of far flakes, and of those that melt
+    seed: 2412,
+  },
+  colors(time, settings) {
+    const places = placesOf(settings), picture = blank(settings, settings.night);
+    for (const number of recent(time, settings.every_s, longestLife(settings))) {
+      const flake = flakeAt(number, time, settings);
+      if (flake) paintFlake(picture, places, flake, settings);
+    }
+    return settle(picture);
+  },
 };
+
+// ------------------------------------------------------------------------- the way of a flake
+const SKY = ZTOP + 2;                 // where the flakes come from
+const SLOWEST = 0.65;                 // the pace of the farthest flake
+const longestLife = ({ speed_leds: speed, melt_s }) => SKY / (SLOWEST * speed) + melt_s;
+
+/** A flake as it is now, or nothing if it is not there: `angle` and `z`, how far it is from the
+ * trunk (`radius`), its colour, and its `light`, which all LEDs near it share. */
+function flakeAt(number, time, settings) {
+  const chance = Random(settings.seed * 53 + number), born = (number + chance.random()) * settings.every_s;
+  if (time < born || chance.random() > thickness(born, settings)) return undefined;
+  const near = chance.random() ** 1.5, speed = settings.speed_leds * (SLOWEST + 0.7 * near);
+  const { angle: branch, z: lands } = somewhere(chance, 0.02, 0.98);
+  const pace = chance.uniform(0.7, 1.2), phase = chance.uniform(0, TAU);
+
+  const falls = (SKY - lands) / speed, age = Math.min(time - born, falls), lies = time - born - age;
+  if (lies > settings.melt_s) return undefined;
+  const z = SKY - speed * age, radius = Math.max(radiusAt(z), 1.5);
+  const free = rise(falls - age, 0, 1.5);                    // the last bit goes straight down onto the branch
+  const swayed = settings.sway_leds * Math.sin(pace * age + phase) + breeze(time, settings);
+
+  const melted = lies / settings.melt_s, cold = Math.min(1, 0.35 * (1 - near) + 1.2 * melted);
+  const lastGlitter = lies > 0 ? 0.5 * bell(lies - chance.uniform(1, 4), 0.18) : 0;
+  const light = (0.4 + 0.8 * near) * (1 - melted) ** 1.6 + lastGlitter;
+  return {
+    angle: branch + free * swayed / radius, z, radius,
+    colour: mix(settings.flake, settings.ice, cold), light: light * rise(age, 0, 0.8),
+  };
+}
+/** How many of the flakes there are, in spells. On a few LEDs fewer, or the tree drowns in them. */
+const thickness = (born, { seed }) => (0.3 + 0.9 * noise(seed + 2, 0.07 * born)) * Math.min(1, allLeds.length / 250);
+/** All of them lean together, slowly, this way and that. */
+const breeze = (time, { seed }) => 1.6 * (noise(seed + 1, 0.11 * time) - 0.5);
+
+// ------------------------------------------------------------------------- its light on the LEDs
+/** A flake shares the same amount of light among the LEDs near it, on all strings: so it glides
+ * from one to the next and does not blink. On a tree with many LEDs it has more to share. */
+function paintFlake(picture, places, flake, settings) {
+  const size = wide(settings.size_leds), touched = lit(places, flake, size);
+  let total = 0;
+  for (const leds of strings) {
+    for (const { share } of leds === places ? touched : lit(leds, flake, size)) total += share;
+  }
+  const strength = 1.7 * Math.max(1, allLeds.length / 400) * flake.light / (total + 0.35);
+  for (const { index, share } of touched) addTo(picture[index], flake.colour, strength * share);
+}
+/** The LEDs of a string near a flake, each with the `share` it takes. What counts is where they are when one
+ * looks at the tree, not how deep between the branches. */
+function lit(leds, flake, size) {
+  const found = [], reach = 3 * size;
+  for (let index = 0; index < leds.length; index++) {
+    const above = leds[index].z - flake.z;
+    if (above > reach || above < -reach) continue;           // most LEDs are dealt with here
+    const beside = turnBy(leds[index].angle, flake.angle) * flake.radius;
+    const away = Math.sqrt(above * above + beside * beside);
+    if (away < reach) found.push({ index, share: bell(away, size) });
+  }
+  return found;
+}

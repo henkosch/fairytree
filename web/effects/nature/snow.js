@@ -1,48 +1,68 @@
-import { Random, TAU, ZTOP, blank, clamp, glow, noise, onSurface, placesOf, settle, smooth } from '../helpers.js';
-
-// Snowflakes drift down around the tree, settle on the branches and melt;
-// now and then a flurry whirls everything round and blows the snow away.
-const SNOW = {
-  count: 36, fall_min_s: 7, fall_max_s: 13, melt_s: 7, spin: 0.25, night: [0, 0, 5], flake: [210, 225, 255],
-  blanket: 0.3, gust_every_s: 45, gust_s: 5, seed: 1212,
-};
-function snow(t, p) {
-  const G = placesOf(p), out = blank(p, p.night);
-  // The flurry: two whole turns and a lift, so the snow lands where it was.
-  const cycle = Math.floor(t / p.gust_every_s), gustAt = cycle * p.gust_every_s + 0.75 * p.gust_every_s;
-  const g = clamp((t - gustAt) / p.gust_s, 0, 1), swirl = 2 * TAU * smooth(g), lift = 2.5 * Math.sin(Math.PI * g);
-  const top = ZTOP + 3, period = p.fall_max_s + p.melt_s + 2;
-  for (let k = 0; k < p.count; k++) {
-    const shifted = t + k * period / p.count, gen = Math.floor(shifted / period), local = shifted - gen * period;
-    const r = Random(p.seed * 100 + k * 1000 + gen);
-    const a0 = r.uniform(0, TAU), land = ZTOP * r.uniform(0, 0.9) ** 1.3, fall = r.uniform(p.fall_min_s, p.fall_max_s) * (top - land) / top;
-    const glint = 0.6 + 0.4 * noise(p.seed + k, t * 3);
-    if (local < fall) {
-      const u = local / fall, z = top - (top - land) * u + lift;
-      const a = a0 + p.spin * local + 0.3 * Math.sin(1.3 * local + k) + swirl;
-      glow(out, G, onSurface(a, z, 0.6), 0.85, p.flake, glint);
-    } else if (local < fall + p.melt_s) {
-      // Settled: it glitters a little and fades as it melts.
-      const a = a0 + p.spin * fall + 0.3 * Math.sin(1.3 * fall + k) + swirl;
-      const melt = (1 - (local - fall) / p.melt_s) ** 1.3 * (1 - Math.sin(Math.PI * g));
-      glow(out, G, onSurface(a, land + lift, 0.2), 0.7, p.flake, 0.55 * melt * glint);
-    }
-  }
-  // Snow piles up on the lowest branches until the flurry takes it.
-  let pile;
-  if (t < gustAt) { const since = gustAt - p.gust_every_s + p.gust_s; pile = smooth(clamp((t - since) / (gustAt - since), 0, 1)); }
-  else if (g < 1) pile = 1 - smooth(g);
-  else pile = smooth(clamp((t - gustAt - p.gust_s) / (p.gust_every_s - p.gust_s), 0, 1));
-  for (let i = 0; i < G.length; i++) {
-    const w = p.blanket * pile * Math.exp(-G[i].z / 1.6);
-    for (let c = 0; c < 3; c++) out[i][c] += p.flake[c] * w;
-  }
-  return settle(out);
-}
+/* Snowflakes drift down round the tree, settle on the branches and melt, and
+ * snow piles up at the foot. Now and then a flurry whirls everything round and
+ * blows the pile away.
+ */
+import {
+  Random, TAU, ZTOP, addTo, blank, clamp, cycle, glow, noise, onSurface, placesOf, rise, settle,
+} from '../helpers.js';
 
 export default {
   id: 'snow',
   mood: 'calm',
-  defaults: SNOW,
-  colors: snow,
+  defaults: {
+    count: 36,                                               // so many flakes at a time
+    fall_min_s: 7, fall_max_s: 13, melt_s: 7,
+    spin: 0.25,                                              // how fast they go round the tree as they fall
+    night: [0, 0, 5], flake: [210, 225, 255],
+    blanket: 0.3,                                            // how bright the pile gets
+    gust_every_s: 45, gust_s: 5,                             // the flurries: how often, how long
+    seed: 1212,
+  },
+  colors(time, settings) {
+    const places = placesOf(settings), picture = blank(settings, settings.night);
+    const flurry = flurryAt(time, settings);
+    for (let number = 0; number < settings.count; number++) {
+      paintFlake(picture, places, number, flurry, time, settings);
+    }
+    paintPile(picture, places, flurry, settings);
+    return settle(picture);
+  },
 };
+
+/** The nearest flurry: `since` it began, below 0 before, in seconds. It turns the flakes by an
+ * angle, `whirl`, and tears them up by `lift`. It makes two whole turns, so all are back where they were. */
+function flurryAt(time, { gust_every_s, gust_s }) {
+  const { age } = cycle(time, gust_every_s), since = age - 0.75 * gust_every_s;
+  const share = clamp(since / gust_s, 0, 1), strength = Math.sin(Math.PI * share);
+  return { since, strength, whirl: 2 * TAU * rise(share, 0, 1), lift: 2.5 * strength };
+}
+
+const SKY = ZTOP + 3;                                        // where the flakes come from
+/** One flake falls, lies on its branch and melts; then the next one comes in its place. */
+function paintFlake(picture, places, number, flurry, time, settings) {
+  const lasts = settings.fall_max_s + settings.melt_s + 2;
+  const { round, age } = cycle(time, lasts, number * lasts / settings.count);
+  const chance = Random(settings.seed * 100 + number * 1000 + round);
+  const start = chance.uniform(0, TAU), branch = ZTOP * chance.uniform(0, 0.9) ** 1.3, way = SKY - branch;
+  const falls = chance.uniform(settings.fall_min_s, settings.fall_max_s) * way / SKY;
+  const lies = age - falls;                                  // below 0 while it is in the air
+  if (lies >= settings.melt_s) return;
+
+  const drifted = Math.min(age, falls), wavering = 0.3 * Math.sin(1.3 * drifted + number);
+  const angle = start + settings.spin * drifted + wavering + flurry.whirl;
+  const glitter = 0.6 + 0.4 * noise(settings.seed + number, 3 * time);
+  if (lies < 0) {
+    const z = SKY - way * age / falls + flurry.lift;
+    glow(picture, places, onSurface(angle, z, 0.6), 0.85, settings.flake, glitter);
+  } else {
+    const left = (1 - lies / settings.melt_s) ** 1.3 * (1 - flurry.strength);
+    glow(picture, places, onSurface(angle, branch + flurry.lift, 0.2), 0.7, settings.flake, 0.55 * left * glitter);
+  }
+}
+
+/** The snow on the lowest branches grows from flurry to flurry, and the next one takes it. */
+function paintPile(picture, places, { since }, { blanket, flake, gust_every_s, gust_s }) {
+  const isBlowing = since >= 0 && since < gust_s, sinceLast = since < 0 ? since + gust_every_s : since;
+  const grown = isBlowing ? 1 - rise(since, 0, gust_s) : rise(sinceLast, gust_s, gust_every_s);
+  places.forEach(({ z }, index) => addTo(picture[index], flake, blanket * grown * Math.exp(-z / 1.6)));
+}
