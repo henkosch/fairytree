@@ -1,10 +1,8 @@
 /* The tree fills with water: a foaming surface rises in waves, light ripples
  * under it and bubbles climb. Then it all drains away.
  */
-import {
-  Random, TAU, ZTOP, addTo, bell, chanceOf, clamp, cycle, fbm3, glow, mix, placesOf, pointAt, radiusAt, rise, settle,
-  shade,
-} from '../helpers.js';
+import { ZTOP, addTo, bell, clamp, cycle, fbm3, glow, mix, placesOf, rise, settle, shade } from '../helpers.js';
+import { bubblesAt } from '../lib/bubbles.js';
 
 export default {
   id: 'flood',
@@ -54,14 +52,10 @@ function ripples({ x, y, z }, time, { seed }) {
   return 0.4 + 0.9 * rise(ripple, 0.45, 0.65);
 }
 
-/** Each bubble climbs from the foot to the surface, on another way every time, and bursts there. */
-function paintBubbles(picture, places, level, time, settings) {
+/** They burst at the surface. */
+function paintBubbles(picture, places, level, time, { bubbles: count, foam, seed }) {
   if (level <= 2) return;                                    // too shallow for them
-  for (let bubble = 0; bubble < settings.bubbles; bubble++) {
-    const lasts = 2 + 0.37 * bubble;
-    const { round, share } = cycle(time, lasts, lasts * chanceOf(settings.seed + bubble));
-    const chance = Random(settings.seed * 53 + bubble * 1000 + round), z = (level - 1) * share;
-    const angle = chance.uniform(0, TAU) + 2 * share, radius = radiusAt(z) * chance.uniform(0.3, 0.9);
-    glow(picture, places, pointAt(angle, radius, z), 0.8, settings.foam);
+  for (const point of bubblesAt(time, { count, top: level - 1, climb_s: 2, later_s: 0.37, seed, ways: seed * 53 })) {
+    glow(picture, places, point, 0.8, foam);
   }
 }
