@@ -27,7 +27,7 @@ Egy átlagos fényfüzér a vezeték mentén villog. A Magic Fairy Tree minden e
 
 - **Több mint hetven beépített effekt**, köztük tűz, vihar, sarki fény, tűzijáték, fénypengék és becsapódó üstökösök. Hangulat szerint szűrhetők: nyugis, bulis és éjszakai.
 - **Saját színek és tempó.** Minden effekt átállítható, a módosított változat új néven elmenthető.
-- **Zenére mozgó fények.** A telefon vagy a számítógép mikrofonja figyeli a zenét, és hat effekt mozog rá. Ehhez https cím kell, például a Home Assistant Cloudé, vagy egy böngésző azon a gépen, amelyen a program fut. A hang nem hagyja el a böngészőt.
+- **Zenére mozgó fények.** A telefon vagy a számítógép mikrofonja figyeli a zenét, és tíz effekt mozog rá. Ehhez https cím kell, például a Home Assistant Cloudé, vagy egy böngésző azon a gépen, amelyen a program fut. A hang nem hagyja el a böngészőt.
 - **Effektműhely.** Új effekt programozás nélkül: tizenöt építőelem, például sávok, gyűrűk, hóesés és csillogás, rétegenként egymásra rakva.
 - **Effektíró.** JavaScript-szerkesztő a böngészőben, saját effektek írásához. Az eredmény gépelés közben látszik a 3D-s fán, példák és bevezető segítik a kezdést.
 - **Effekt mesterséges intelligenciával.** A projektben külön [útmutató](AGENTS.md) van az MI-k számára, így egy kérésből is készülhet új effekt.

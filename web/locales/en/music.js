@@ -56,5 +56,9 @@ export default {
     marbles: { title: 'Marble Run', story: 'Drums shoot marbles up from the foot, bright notes let them roll down from the tip.' },
     lanterns: { title: 'Lantern Choir', story: 'Each beat gives another lantern its turn. It takes its time to go out.' },
     planes: { title: 'Sheets of Light', story: 'Strong beats cut through the tree, never at the same angle twice.' },
+    equalizer: { title: 'Equalizer', story: 'Columns of light stand round the tree, as high as the bass, the voices and the cymbals are loud. White caps hang over them and fall.' },
+    bass_drop: { title: 'Bass Drop', story: 'Without bass, rings climb faster and faster. When it comes back, white gold comes crashing down the tree, and every deep drum sends a wave.' },
+    disco: { title: 'Disco Ball', story: 'The music turns the mirror ball. At strong beats its spots jump to other places, and now and then a new colour climbs up.' },
+    swinging_planes: { title: 'Planes of Light', story: 'Three planes of light sweep through the tree. Beats turn them; when it gets loud, they race upwards together.' },
   },
 };

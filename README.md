@@ -27,7 +27,7 @@ An ordinary light string blinks along its wire. Magic Fairy Tree knows where eve
 
 - **More than seventy built-in effects**: fire, thunderstorm, northern lights, fireworks, blades of light, comet impacts and many more. Filter them by mood: calm, party, night.
 - **Your own colours and tempo.** Every effect can be tuned, and your version saved under a new name.
-- **Lights that follow music.** The microphone of your phone or computer listens, and six effects dance to it. This needs an https address, for example Home Assistant Cloud, or a browser on the computer itself. The sound stays in the browser.
+- **Lights that follow music.** The microphone of your phone or computer listens, and ten effects dance to it. This needs an https address, for example Home Assistant Cloud, or a browser on the computer itself. The sound stays in the browser.
 - **Effect lab.** New effects without programming: fifteen building blocks such as bands, rings, snowfall and sparkles, stacked in layers.
 - **Effect editor.** For those who would rather write JavaScript, in the browser. The result shows on the 3D tree while you type; examples and a tutorial help you start.
 - **Effects by AI.** The project has a [guide written for AI assistants](AGENTS.md), so that a new effect can come from a single request.

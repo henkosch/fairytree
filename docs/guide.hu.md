@@ -203,7 +203,7 @@ A **Beállítások → Villogó effektek** pontban a **Soha ne menjen villogó e
 
 Válaszd a kártyák fölött a **Bulis** szűrőt, majd a **Zenére mozgó fények** sort, vagy nyisd meg a **Beállítások → Zene** pontot. Tedd a telefont vagy a számítógépet olyan helyre, ahol jól hallja a zenét, nyomd meg a **Zene figyelése** gombot, és engedélyezd a mikrofont, amikor a böngésző kéri. A gombon lévő fény mutatja, milyen hangosan hallja az oldal a zenét.
 
-- **Effekt:** hat közül választhatsz, zene közben is. Ezek nincsenek a kártyák között, és csoportba vagy időzítésbe sem tehetők.
+- **Effekt:** tíz közül választhatsz, zene közben is. Az utolsó négy olyan bulis effekt, amely a kártyák között is ott van, itt azonban a zene mozgatja: *Hangszínoszlopok*, *Basszusrobbanás*, *Diszkógömb* és *Fénysíkok*. Ezek nincsenek a kártyák között, és csoportba vagy időzítésbe sem tehetők.
 - A **Valódi fán** és a **Csak a képernyőn** ugyanaz a kapcsoló, mint a kép alatt.
 - **Érzékenység:** az oldal a halk és a hangos zenéhez magától igazodik. Csak akkor állíts rajta, ha zene közben sötét marad a fa, vagy csendben is mozognak a fények.
 - **Leállítás:** nyomd meg a **Leállítás** gombot, vagy lépj az oldal egy másik részére. Ekkor a mikrofon is kikapcsol. Akkor is leáll, ha valaki bármelyik telefonon effektet választ, vagy ha a fényeket kézzel vagy időzítéssel kikapcsolják. Ha három percig nem szól zene, magától leáll, és a fán újra a korábbi effekt megy. A telefon nem figyeli tovább a zenét, ha elsötétül a képernyője; ha a böngésző engedi, az oldal ébren tartja.

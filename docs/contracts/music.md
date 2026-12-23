@@ -34,11 +34,11 @@ microphone -> ear.js -> hearing.js -> effect -> screen
 export default { id, defaults, colors(time, settings, sound) };
 ```
 
-As an ordinary effect, with the sound of the moment besides ([effects.md](effects.md#effect)); it uses the same helpers. `time` is the seconds since the listening began. It keeps nothing: what a beat did a moment ago is worked out from its `age`, and chance comes from its `number`. The texts are in `web/locales/<language>/music.js`, under `effects`. The tests ask of each:
+As an ordinary effect, with the sound of the moment besides ([effects.md](effects.md#effect)); it uses the same helpers. `time` is the seconds since the listening began. What the music carries along moves by `carriedBy(sound)` (`effects/lib/carried.js`), the flow without its jerks. `equalizer`, `bass_drop`, `disco` and `swinging_planes` are music's versions of `equalizer`, `bass_drop`, `disco` and `planes` of the catalogue; the music's own `planes` is another one, *Sheets of Light*. It keeps nothing: what a beat did a moment ago is worked out from its `age`, and chance comes from its `number`. The texts are in `web/locales/<language>/music.js`, under `effects`. The tests ask of each:
 
 - dark in silence;
 - few bright lights, and an average below that of a lamp;
-- below the rule of `web/shared/flashing.js` at 130 beats a minute, although flashing may be allowed: hits are local, and they fade slowly.
+- below the rule of `web/shared/flashing.js` at 130 and at 174 beats a minute, although flashing may be allowed: hits are local, and they fade slowly.
 
 `npm run check -- music-NAME` and `npm run sheet -- music-NAME` show one with a made-up song.
 
