@@ -4,7 +4,8 @@
  * as many bits as the number of LEDs needs, and one for parity, each followed by
  * its opposite, so the camera's changing exposure does not matter.
  */
-import { allLeds, bulbId, mod, onNewTree, placesOf } from '../helpers.js';
+import { allLeds, bulbId, mod, placesOf } from '../helpers.js';
+import { keep } from '../lib/keep.js';
 
 export const SCAN = { slot_s: 0.25, level: [80, 80, 80] };
 export default {
@@ -13,7 +14,7 @@ export default {
   defaults: SCAN,                     // and `point` and `marks` for marking by hand
   colors(time, settings) {
     if (settings.point) return marking(settings);
-    const slot = mod(Math.floor(time / settings.slot_s), code.slots);
+    const code = codeNow(), slot = mod(Math.floor(time / settings.slot_s), code.slots);
     return placesOf(settings).map((_, index) => {
       const isLit = litIn(code, bulbId(settings, index), slot);
       return isLit ? [...settings.level] : [0, 0, 0];
@@ -41,10 +42,7 @@ export function litIn({ codes }, number, slot) {
   return isOne === isFirstOfTwo;
 }
 /** That of the tree in use. */
-let code = codeFor(allLeds.length);
-onNewTree(() => {
-  code = codeFor(allLeds.length);
-});
+const codeNow = () => keep(allLeds, 'scan code', () => codeFor(allLeds.length));
 
 /** Marking the turns by hand: one bright LED (`point`: [string, LED]), the marks set before
  * it (`marks`: a list of LEDs for each string), and faint the rest of its string, from the
