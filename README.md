@@ -62,7 +62,8 @@ Step by step for Windows, Linux, Raspberry Pi, Mac and Docker, with automatic st
 |---|---|
 | Govee H80C4 | Tried: two strings, 400 LEDs in all, driven from Windows |
 | Other Govee strings with LAN Control | Should work, nobody has tried yet |
-| WLED, Twinkly | No driver yet |
+| Twinkly | There is a driver, tested only against pretended lights. Nobody has tried it on real ones yet: tell us |
+| WLED | No driver yet |
 
 A new kind of lights takes a single file; there is a [template and a guide](docs/drivers.md). If you have tried yours, please [tell us whether it worked](https://github.com/henkosch/magic-fairy-tree/issues/new/choose).
 

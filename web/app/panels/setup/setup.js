@@ -7,8 +7,9 @@ import { copyOf } from '../../../shared/tree-choice.js';
 import { addStyles, button as plain, el, nameInput } from '../../ui/dom.js';
 import { treeName } from '../../ui/names.js';
 import { keyed, refill } from '../../ui/refill.js';
-import { answersFrom, isReal, toSave } from './answers.js';
+import { answersFrom, isReal, isSaved, placed, toSave } from './answers.js';
 import { nameFor, openLights } from './lights.js';
+import { openMaps } from './maps.js';
 import { openWinding } from './winding.js';
 import { openWires } from './wires.js';
 
@@ -42,6 +43,10 @@ export function open(box, { connection, view, page, t }) {
   let winding = null;
   let isOpen = true;
   let isSaving = false;
+  let isDone = false; // saved, and the strings play
+  let saved = null; // what is on the tree then
+  let isPlaced = false; // and some of it is where the lights' own app says
+  const maps = openMaps({ requests: connection.setup, draw: () => isOpen && draw(), taken: mapsTaken });
 
   // ------------------------------------------------------------------ what went wrong
   /** Where it is said: at the string with that number, or at the 'top' or the 'end' of the panel. */
@@ -107,7 +112,11 @@ export function open(box, { connection, view, page, t }) {
       button('tree.title', () => page.going.open('tree')),
     );
     const questions = answers.keep ? measured() : winding.draw();
-    return section('setup.wound', ...questions, note('setup.only_picture'), el('div', { className: 'row' }, picture));
+    const known = isSaved(answers) ? maps.draw(answers) : [];
+    const more = [note('setup.only_picture'), el('div', { className: 'row' }, picture)];
+    // Whoever has measured the tree reads that first.
+    const parts = answers.keep ? [...questions, ...known] : [...known, ...questions];
+    return section('setup.wound', ...parts, ...more);
   }
   function end() {
     const done = button(isSaving ? 'setup.saving' : 'setup.done', save, 'plain main');
@@ -115,6 +124,7 @@ export function open(box, { connection, view, page, t }) {
     return el('div', { className: 'setup-end' }, note('setup.done_note'), done);
   }
   function draw() {
+    if (isDone) return drawDone();
     const { strings, had } = answers;
     const hasStrings = strings.length > 0;
     const isNew = !had && !page.state()?.look;
@@ -151,12 +161,17 @@ export function open(box, { connection, view, page, t }) {
     const hasLights = answers.strings.some(isReal);
     const isExact = now.measured && !now.unmeasured.length;
     answers = null;
+    saved = answersFrom(now, nameFor);
     wires.stop();
     if (!wires.isShown()) page.picture.putOwnUp(); // else it goes up when the picture is given back
     if (!isOpen) return;
     if (!hasLights || isExact || !connection.can.scan) return page.going.up();
     wires.giveBack();
-    offerScan();
+    isDone = true;
+    draw();
+    box.scrollIntoView({ block: 'end' });
+    box.querySelector('.main').focus({ preventScroll: true });
+    if ((await maps.look()) && isOpen) draw();
   }
   /** What the server does not like about it (POST api/setup), or nothing if it did not answer. */
   function refused({ string, key, now, tree: other } = {}) {
@@ -172,14 +187,29 @@ export function open(box, { connection, view, page, t }) {
     } else complain(t('setup.no_answer'));
     showTrouble();
   }
-  /** The strings play now, but only roughly in their places. A phone tells the rest. */
-  function offerScan() {
-    const now = button('setup.scan_now', () => page.going.open('scan'), 'plain main');
+  /** The strings play now, but only roughly in their places. Their own app may know more, and a phone tells the rest. */
+  function drawDone() {
+    const known = isPlaced ? [note('setup.maps_done')] : maps.draw(saved);
+    const now = button('setup.scan_now', () => page.going.open('scan'), known.length ? 'plain' : 'plain main');
     const later = button('setup.scan_later', () => page.going.up());
-    const plays = el('p', { className: 'lead' }, t('setup.plays'));
-    box.replaceChildren(plays, note('setup.scan_offer'), el('div', { className: 'row' }, now, later));
-    box.scrollIntoView({ block: 'end' });
-    now.focus({ preventScroll: true });
+    refill(box, () => [
+      el('p', { className: 'lead' }, t('setup.plays')),
+      ...known,
+      note(isPlaced ? 'setup.maps_rest' : 'setup.scan_offer'),
+      el('div', { className: 'row' }, now, later),
+    ]);
+  }
+  /** Strings are where their own app says, which `now` tells. */
+  function mapsTaken(now) {
+    if (!isOpen) return;
+    if (isDone && !now.unmeasured.length) return page.going.up();
+    isPlaced = isDone;
+    if (!isDone) {
+      placed(answers, now);
+      complain(t('setup.maps_done'), 'top');
+      preview();
+    }
+    draw();
   }
 
   // -------------------------------------------------------------------- the start
@@ -199,6 +229,7 @@ export function open(box, { connection, view, page, t }) {
     winding = openWinding({ panel });
     changed();
     if (!answers.strings.length) lights.search();
+    else if ((await maps.look()) && isOpen) draw();
   }
   start();
   return () => {

@@ -132,13 +132,15 @@ One tree can have several strings: everything you put on the list here is on the
 
 Until lights are set up, the program shows a sample tree with simulated strings. As soon as you save your own, they take their place. To set yours up:
 
-1. Plug the strings in and connect them to the same Wi-Fi as the computer that runs the program. For Govee strings switch on **LAN Control** in the Govee Home app: choose the string, then tap the gear.
+1. Plug the strings in and connect them to the same Wi-Fi as the computer that runs the program. For Govee strings switch on **LAN Control** in the Govee Home app: choose the string, then tap the gear. Twinkly strings have to be set up in the Twinkly app first; close that app then, for they listen to one program at a time.
 2. Open **Settings → Set up your lights**. The search starts by itself.
 3. **Blink** shows which string is which. **Add** puts it on the list.
 4. Say how they are wound: where the first light is, which way the string goes, and roughly how many times it goes round. The 3D tree shows the result meanwhile. A rough answer is enough.
 5. Tap **Done, play!**
 
 For a new tree you can also choose the sample tree that is most like it. It then gets the look of the sample, and the questions about the winding are filled in.
+
+Some lights, such as Twinkly, can be measured with their own app. If yours were, in 3D, the page offers to take these positions over, and you need not measure the tree here. A map that was measured from one side only does not help: it does not say what is behind the trunk.
 
 A string that the search does not find can be added by its IP address. You can add simulated strings too: they shine on the screen only, and help while you have no lights yet.
 
@@ -213,7 +215,7 @@ With two or more trees, choose at the top of the page which one to control. **Al
 |---|---|
 | The page does not open on the phone | The phone must be on the same network, not on the guest network. On Windows allow Node.js in the firewall. |
 | The page says a string does not answer | It has no power or no Wi-Fi. As soon as it is back, the program goes on by itself. |
-| The search does not find a string | Check LAN Control in the Govee Home app, and that the string and the computer are on the same network. |
+| The search does not find a string | Check LAN Control in the Govee Home app, or close the Twinkly app, and check that the string and the computer are on the same network. |
 | The picture on the tree stutters | Usually the Wi-Fi is weak at the tree, or the computer is overloaded. Connect the computer to the router by cable if you can. |
 | The effect moves the wrong way | Measure the tree, or check the direction of the strings in the setup. |
 | An effect does not start | Perhaps it flashes, and flashing effects are switched off. |

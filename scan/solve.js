@@ -208,8 +208,8 @@ function upright(X, sizes, cams, [trunkX, trunkY]) {
   const sides = from.map(angle => FRONT + Math.atan2(Math.sin(angle + turn - FRONT), Math.cos(angle + turn - FRONT)));
   return { layout: { strings }, sides };
 }
-/** How many times the strings go round, on average; below 0 clockwise, seen from above. */
-function turnsOf(X, sizes) {
+/** How many times the strings go round, on average; below 0 clockwise, seen from above. X: x, y, z of every LED. */
+export function turnsOf(X, sizes) {
   const middleX = meanOf(X, 0), middleY = meanOf(X, 1);
   let angle = 0, first = 0;
   for (const count of sizes) {

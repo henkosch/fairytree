@@ -2,6 +2,10 @@
 
 What is new for those who use it. The newest version is on top.
 
+## Unreleased
+
+- Twinkly lights. If they were measured in 3D in the Twinkly app, the positions of their LEDs can be taken over. Tested against pretended lights only: if you have real ones, please tell us how it went.
+
 ## 1.0.0 (22 December 2026)
 
 The first version for everybody.

@@ -6,6 +6,7 @@ import path from 'node:path';
 import test, { after } from 'node:test';
 import { contract } from './help/driver-contract.js';
 import { FakeGovee, freePorts } from './help/fake-govee.js';
+import { FakeTwinkly } from './help/fake-twinkly.js';
 import { eventually } from './help/wait.js';
 import { findDrivers } from '../drivers/index.js';
 
@@ -13,6 +14,9 @@ import { findDrivers } from '../drivers/index.js';
 const ports = await freePorts();
 process.env.GOVEE_PORTS = ports.join();
 process.env.GOVEE_EVERYBODY = '127.0.0.2,127.0.0.3';
+const twinklyPorts = await freePorts();
+process.env.TWINKLY_PORTS = twinklyPorts.join();
+process.env.TWINKLY_EVERYBODY = '127.0.0.6,127.0.0.7';
 const drivers = await findDrivers();
 const driver = id => drivers.find(d => d.id === id);
 const template = (await import('../drivers/_template.js')).default;
@@ -20,6 +24,8 @@ const template = (await import('../drivers/_template.js')).default;
 // ------------------------------------------------ every driver, the same test
 const lamp = await new FakeGovee({ id: 'XX:XX:XX:XX:XX:XX:00:01', address: '127.0.0.2', ports }).power();
 const govee = { address: lamp.address, leds: 200 };
+const star = await new FakeTwinkly({ mac: 'XX:XX:XX:00:00:06', address: '127.0.0.6', ports: twinklyPorts }).power();
+const twinkly = { address: star.address, leds: star.leds };
 const echo = dgram.createSocket('udp4');
 echo.on('message', (raw, from) => {
   if (String(raw) === 'hello') echo.send('yes', from.port, from.address);
@@ -27,12 +33,15 @@ echo.on('message', (raw, from) => {
 await new Promise(r => echo.bind(0, '127.0.0.1', r));
 after(() => {
   lamp.power(false);
+  star.power(false);
   echo.close();
 });
 
 contract(driver('simulated'), { leds: 50 });
 contract(driver('govee'), govee);
 contract(driver('govee'), { ...govee, address: '127.0.0.3' }, { there: false });
+contract(driver('twinkly'), twinkly);
+contract(driver('twinkly'), { ...twinkly, address: '127.0.0.7' }, { there: false });
 contract(template, { address: '127.0.0.1', port: echo.address().port, leds: 1000 });
 contract(template, { address: '127.0.0.1', port: ports[0], leds: 10 }, { there: false });
 

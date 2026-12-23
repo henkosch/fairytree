@@ -1,10 +1,11 @@
 /* What was answered in the setup so far. It is told to the server all at once.
  *
- *   { revision, strings, had, keep, anew, wound, sample }
+ *   { revision, strings, saved, had, keep, anew, wound, sample }
  *   revision   of what is on the tree, as the server says it: somebody else may change that meanwhile
  *   strings    the entries of strings.json in their order, and with each what only the setup knows:
  *              kind (what the lights call themselves), asked (the number of LEDs had to be asked for),
  *              guessed (nobody has measured it), tree (another tree that has it now)
+ *   saved      the strings as the server has them, for isSaved()
  *   had        whether there were strings on it
  *   keep       whether its measured layout stays; `anew` if its owner gave it up
  *   wound      how the strings are wound (docs/contracts/layout.md)
@@ -23,13 +24,18 @@ function isSame(a, b) {
   return isSameAddress || isSameId(a.id, b.id);
 }
 
+/** What the server is told of a string. */
+const entryOf = ({ kind, asked, guessed, tree, ...string }) => string;
+
 /** Begins with what is on the tree now, or was copied from its sample. `now` is what the server says (GET
  * api/setup), `nameFor(n)` the name of a string that has none. */
 export function answersFrom({ revision, strings, unmeasured, measured, wound }, nameFor) {
   const named = (string, i) => ({ ...string, name: string.name || nameFor(i + 1), guessed: unmeasured.includes(i) });
+  const all = strings.map(named);
   return {
     revision,
-    strings: strings.map(named),
+    strings: all,
+    saved: JSON.stringify(all.map(entryOf)),
     had: strings.length > 0,
     keep: measured,
     wound: { from: 'bottom', stacked: false, ...wound },
@@ -53,8 +59,17 @@ export function addLights({ strings }, { driver, address, id, leds, name, tree }
     ...(id && { id }),
   });
 }
+/** Whether the strings are still as the server has them. */
+export const isSaved = ({ strings, saved }) => JSON.stringify(strings.map(entryOf)) === saved;
+/** The LEDs are somewhere else now, as `now` says (POST api/setup/maps). Whatever else was answered stays. */
+export function placed(answers, { revision, measured, unmeasured }) {
+  Object.assign(answers, { revision, keep: measured, anew: false });
+  answers.strings.forEach((string, i) => {
+    string.guessed = unmeasured.includes(i);
+  });
+}
 /** What the server is told (POST api/setup). */
 export function toSave({ revision, strings, keep, wound, anew }) {
-  const entries = strings.map(({ kind, asked, guessed, tree, ...string }) => string);
+  const entries = strings.map(entryOf);
   return { revision, strings: entries, ...(entries.length && !keep ? { wound, anew } : {}) };
 }

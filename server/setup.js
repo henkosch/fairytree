@@ -8,6 +8,7 @@ import { log } from '../common/log.js';
 import { MOST_STRINGS, aboutDriver, entryOf, isAddress } from './entries.js';
 import { Refused } from './http.js';
 import { openLightsAround } from './lights-around.js';
+import { fitted, isFlat, isMapFor } from './lights-map.js';
 import { carryOver, ledsOf } from './points.js';
 
 const MOST_LEDS_TOGETHER = 5000;
@@ -38,12 +39,14 @@ const hashOf = value => createHash('sha256').update(JSON.stringify(value)).diges
  * id                     of the tree
  * strings()              the strings set up so far, as in strings.json
  * layout()               the stored layout, or null
+ * places()               where the LEDs are on it, as it is played: never null
+ * place(layout)          has them somewhere else from now on; the layout before can be gone back to
  * supervisor()           plays on them (keeper.js), null while the lights are not played from here
  * elsewhere(string)      the other tree of this home that has it: { id, blink() }, or nothing
  * hang(strings, layout)  puts them on this tree and takes them off the others: all of it, or an error and nothing
  *                        has changed. Resolves when they play here
  */
-export async function openSetup({ id, strings, layout, supervisor, elsewhere, hang }) {
+export async function openSetup({ id, strings, layout, places, place, supervisor, elsewhere, hang }) {
   const drivers = await findDrivers(log);
   const around = openLightsAround({ drivers, treeOf: string => elsewhere(string)?.id });
 
@@ -112,6 +115,37 @@ export async function openSetup({ id, strings, layout, supervisor, elsewhere, ha
     return around.blink(entry, isHung);
   }
 
+  // ------------------------------------------------- lights that know where their LEDs are
+  /** For each string its map, null for one that has none. */
+  function askForMaps() {
+    return Promise.all(strings().map(async (entry, i) => {
+      const map = await supervisor().pointsOf(i).catch(() => null), leds = ledsOf(entry);
+      return isMapFor(map, leds) ? map.slice(0, leds) : null;
+    }));
+  }
+  const numbersOf = (maps, isMeant) => maps.flatMap((map, i) => (map && isMeant(map) ? [i] : []));
+  /** Which strings know it, and which only as seen from one side: that does not help. */
+  async function whoKnows() {
+    const maps = await askForMaps();
+    return { known: numbersOf(maps, map => !isFlat(map)), flat: numbersOf(maps, isFlat) };
+  }
+  /** Their maps count from now on. The other strings stay where they are. */
+  async function takeMaps({ revision: known, anew }) {
+    const maps = (await askForMaps()).map(map => (map && !isFlat(map) ? map : null));
+    if (known !== revision()) throw new Refused(409, 'changed meanwhile', { now: present() });
+    if (!maps.some(Boolean)) throw new Refused(409, 'no map');
+    const old = layout(), isGuessed = i => !isMeasured() || !!old.strings[i].guessed;
+    const wouldBeLost = maps.some((map, i) => map && !isGuessed(i));
+    if (wouldBeLost && anew !== true) throw new Refused(409, 'measured', { now: present() });
+    const next = places().strings.map(({ points }, i) => {
+      if (maps[i]) return { points: fitted(maps[i], points, old?.wound?.clockwise) };
+      return { points, ...(isGuessed(i) && { guessed: true }) };
+    });
+    place({ strings: next, ...(old?.wound && { wound: old.wound }) });
+    log(`${maps.filter(Boolean).length} strings are where their own map says`);
+    return present();
+  }
+
   /** A handler for what needs the lights. */
   const withLights = handler => request => {
     if (!supervisor()) throw new Refused(409, 'the lights are not played from here');
@@ -120,6 +154,8 @@ export async function openSetup({ id, strings, layout, supervisor, elsewhere, ha
   return {
     'GET setup': present,
     'POST setup': withLights(({ body }) => save(body)),
+    'GET setup/maps': withLights(whoKnows),
+    'POST setup/maps': withLights(({ body }) => takeMaps(body)),
     'POST setup/search': withLights(({ body: { address } }) => {
       if (address === undefined) return around.search();
       if (!isAddress(address)) throw new Refused(400, 'address');

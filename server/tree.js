@@ -76,6 +76,8 @@ export function openTree(id, { store, strings, lightsFile, book, label, ...share
     id,
     strings: strings.own,
     layout: () => store.read('layout'),
+    places: () => decoration.layout() ?? livingRoom,
+    place: decoration.place,
     supervisor: () => supervisor,
     elsewhere: otherTrees.whoHas,
     hang,

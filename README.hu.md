@@ -62,7 +62,8 @@ Részletes leírás Windowsra, Linuxra, Raspberry Pi-re, Macre és Dockerre, aut
 |---|---|
 | Govee H80C4 | Kipróbálva: két füzér, összesen 400 égő, Windowsról vezérelve |
 | Más Govee füzérek, amelyek támogatják a LAN Control funkciót | Elvileg működnek, még senki nem próbálta |
-| WLED, Twinkly | Még nincs hozzájuk illesztőprogram |
+| Twinkly | Van hozzá illesztőprogram, de csak utánzott füzérrel teszteltük. Valódin még senki nem próbálta: írd meg, ha igen |
+| WLED | Még nincs hozzá illesztőprogram |
 
 Új füzértípushoz egyetlen fájlt kell írni, ehhez [sablon és leírás](docs/drivers.md) is van (angolul). Ha kipróbáltad a sajátodat, [írd meg, hogy működött-e](https://github.com/henkosch/magic-fairy-tree/issues/new/choose); magyarul is lehet.
 

@@ -2,6 +2,7 @@
  * of the setup, and what the effect editor says about a mistake. */
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { fakePage } from './help/fake-page.js';
 
 globalThis.localStorage = { getItem: () => null, setItem() {} };
 const { need, t, has } = await import('../web/app/ui/i18n.js');
@@ -10,7 +11,10 @@ const { loadParser } = await import('../web/app/panels/code/syntax.js');
 await loadParser();
 const { openHistory } = await import('../web/app/panels/lab/history.js');
 const { read } = await import('../web/app/panels/lab/files.js');
-const { addLights, answersFrom, hasLights, ledsOf, toSave } = await import('../web/app/panels/setup/answers.js');
+const { addLights, answersFrom, hasLights, isSaved, ledsOf, placed, toSave } = await import(
+  '../web/app/panels/setup/answers.js'
+);
+const { openMaps } = await import('../web/app/panels/setup/maps.js');
 await need('code');
 
 // ------------------------------------------------------------------- the lab
@@ -140,6 +144,59 @@ test('lights that are added get a free name, and what only the setup knows stays
     id: 'X',
   });
   assert.equal('wound' in toSave({ ...answers, keep: true }), false, 'a measured layout is not made anew');
+});
+
+/** What the part about the lights' own maps draws, as [texts, keys of its buttons]. */
+async function maps({ known = [], flat = [], answers, taken = () => {}, takeMaps }) {
+  let drawn = [];
+  const requests = { maps: async () => ({ known, flat }), takeMaps };
+  const part = openMaps({ requests, draw: () => draw(), taken });
+  function draw() {
+    drawn = part.draw(answers);
+  }
+  await part.look();
+  draw();
+  const buttons = () => drawn.flatMap(one => one.children).filter(one => one.dataset?.key);
+  return {
+    says: () => drawn.map(one => one.textContent).join(' '),
+    keys: () => buttons().map(one => one.dataset.key),
+    press: key => buttons().find(one => one.dataset.key === key).onclick(),
+  };
+}
+
+test('positions measured in the app of the lights are offered, and never replace measured ones unasked', async () => {
+  await need('setup');
+  fakePage();
+  const isGuessed = answersFrom({ ...ON_TREE, measured: false, unmeasured: [] }, nameFor);
+  assert.equal(isSaved(isGuessed), true);
+  const taken = [];
+  const takeMaps = async which => {
+    taken.push(which);
+    return ON_TREE;
+  };
+  const fresh = await maps({ known: [1], answers: isGuessed, takeMaps });
+  assert.match(fresh.says(), /String 2/, 'which one it is');
+  await fresh.press('setup.maps_take');
+  assert.deepEqual(taken, [{ revision: 'r1', anew: false }]);
+
+  const isMeasured = answersFrom({ ...ON_TREE, unmeasured: [] }, nameFor);
+  const again = await maps({ known: [0, 1], answers: isMeasured, takeMaps });
+  again.press('setup.maps_take');
+  assert.equal(taken.length, 1, 'first it is asked');
+  assert.deepEqual(again.keys(), ['setup.maps_replace', 'setup.maps_leave']);
+  again.press('setup.maps_leave');
+  assert.deepEqual(again.keys(), ['setup.maps_take']);
+  again.press('setup.maps_take');
+  await again.press('setup.maps_replace');
+  assert.deepEqual(taken[1], { revision: 'r1', anew: true });
+
+  assert.deepEqual((await maps({ flat: [0], answers: isGuessed })).says(), t('setup.maps_flat'));
+  assert.equal((await maps({ answers: isGuessed })).says(), '');
+
+  isGuessed.strings[0].name = 'Door';
+  assert.equal(isSaved(isGuessed), false);
+  placed(isGuessed, { revision: 'r2', measured: true, unmeasured: [0] });
+  assert.deepEqual([isGuessed.keep, isGuessed.strings[0].name, isGuessed.strings[0].guessed], [true, 'Door', true]);
 });
 
 // --------------------------------------------------------------- the effect editor

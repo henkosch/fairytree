@@ -132,13 +132,15 @@ Egy fán több füzér is lehet: amit itt a listára veszel, mind ugyanarra a f�
 
 Amíg nincs beállítva füzér, a program egy mintafát mutat szimulált füzérekkel. Amint elmented a sajátodat, az kerül a helyükre. A beállítás menete:
 
-1. Dugd be a füzéreket, és csatlakoztasd őket ugyanahhoz a wifihez, amelyen a programot futtató gép is van. Govee füzérnél a Govee Home alkalmazásban kapcsold be a **LAN Control** funkciót: válaszd ki a füzért, majd koppints a fogaskerékre.
+1. Dugd be a füzéreket, és csatlakoztasd őket ugyanahhoz a wifihez, amelyen a programot futtató gép is van. Govee füzérnél a Govee Home alkalmazásban kapcsold be a **LAN Control** funkciót: válaszd ki a füzért, majd koppints a fogaskerékre. A Twinkly füzért előbb a Twinkly alkalmazásban állítsd be, utána pedig zárd be az alkalmazást, mert a füzér egyszerre csak egy programra figyel.
 2. Nyisd meg a **Beállítások → Fényfüzérek beállítása** pontot. A program azonnal keresni kezdi a füzéreket.
 3. A **Villogjon** gomb megmutatja, melyik füzér melyik. A **Hozzáadás** felveszi a listára.
 4. Add meg, hogyan vannak feltekerve: hol van az első égő, merre halad a füzér, és körülbelül hányszor megy körbe. A 3D-s fa közben mutatja az eredményt. Elég a közelítő érték.
 5. Koppints a **Mentés és indítás** gombra.
 
 Új fánál azt a mintafát is kiválaszthatod, amelyik a legjobban hasonlít a tiédre. A fa ekkor a minta megjelenését kapja, és a tekerésre vonatkozó kérdések is kitöltődnek.
+
+Néhány füzér, például a Twinkly, a saját alkalmazásában is felmérhető. Ha ezt 3D-ben már megtetted, az oldal felajánlja, hogy átveszi az ott mért helyeket, így itt nem kell újra felmérned a fát. Az egy oldalról készült felmérés nem elég, mert nem derül ki belőle, mi van a törzs mögött.
 
 Ha a keresés nem talál meg egy füzért, IP-cím alapján is felvehető. Szimulált füzért is hozzáadhatsz: ez csak a képernyőn világít, és akkor hasznos, ha még nincs füzéred.
 
@@ -213,7 +215,7 @@ Két vagy több fánál az oldal tetején választható ki, melyiket szeretnéd 
 |---|---|
 | Az oldal nem nyílik meg a telefonon | A telefon ugyanazon a hálózaton legyen, ne a vendéghálózaton. Windowson engedélyezd a Node.js-t a tűzfalban. |
 | „Nem válaszol: …” | A füzér nem kap áramot, vagy nem éri el a wifit. Amint újra elérhető, a program magától folytatja. |
-| A keresés nem találja a füzért | Ellenőrizd a LAN Control kapcsolót a Govee Home alkalmazásban, és hogy a füzér meg a gép egy hálózaton van-e. |
+| A keresés nem találja a füzért | Ellenőrizd a LAN Control kapcsolót a Govee Home alkalmazásban, a Twinkly alkalmazást pedig zárd be. Nézd meg azt is, hogy a füzér meg a gép egy hálózaton van-e. |
 | Akadozik a kép a fán | Általában gyenge a wifi a fánál, vagy túlterhelt a gép. A gépet érdemes kábellel a routerre kötni. |
 | Az effekt helytelenül mozog a fán | Mérd fel a fát, vagy ellenőrizd a beállításnál a füzérek irányát. |
 | Nem indul el egy effekt | Lehet, hogy villog, és a villogó effektek le vannak tiltva. |

@@ -14,11 +14,12 @@
  * docs/guide.md, "Why is a string dark?".
  */
 import { sameId } from '../drivers/index.js';
-import { now } from '../common/clock.js';
+import { now, sleep } from '../common/clock.js';
 
 const LOST_AFTER = 3;                    // questions in a row without an answer before a string counts as gone
 const IDENTIFY_EVERY = 12;               // of the questions, also ask who it is: about once a minute
 const SEARCH = 2;                        // times as long as an answer may take
+const FIRST_WORD_S = 5;                   // so long somebody waits for lights that were just set up to say something
 const BLANK_AFTER = 2;                   // answers in a row that our frames are not shown: one may be odd
 
 /** What a question leads to. */
@@ -187,6 +188,12 @@ export function openStringLights({ entry: firstEntry, drivers, pace, player, say
     async isThere() {
       const health = await light?.health({ timeout });
       return !!health?.ok;
+    },
+    /** Where their LEDs are, by a map they have themselves (docs/contracts/driver.md). Null if they have none. */
+    async points() {
+      const isUnasked = () => !light || (light.points && known.ok === null);
+      for (const end = now() + FIRST_WORD_S; isUnasked() && now() < end;) await sleep(100);
+      return await light?.points?.() ?? null;
     },
     isAway: () => known.misses > 0,
     /** Another string was found where these are said to be: the next time they have to say who they are. */

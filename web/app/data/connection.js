@@ -268,6 +268,13 @@ function onServer(first, { tree, all = false, signal }) {
         poll();
         return body;
       },
+      /** Which strings know themselves where their LEDs are, { known, flat }, and to take that over. */
+      maps: async () => (await ask(of('setup/maps'), undefined, 15000)).body,
+      async takeMaps(which) {
+        const { body } = await ask(of('setup/maps'), which, 20000);
+        poll();
+        return body;
+      },
       /** { id, name, sample }: without an id a new one; resolves to its id. `sample` (tree-choice.js) is what a
        * tree without strings begins as. */
       saveTree: async changes => (await change('tree', changes)).saved,

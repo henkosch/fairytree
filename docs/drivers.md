@@ -27,7 +27,7 @@ The exact contract is in [contracts/driver.md](contracts/driver.md).
 
 ## Does it fit other lights?
 
-Before the contract was settled it was held against two other kinds, on paper. Nobody has tried them with this program yet; if you have such lights, you are very welcome.
+Before the contract was settled it was held against two other kinds, on paper. For Twinkly there is a driver now, `drivers/twinkly.js`. It was tested against pretended lights only (`tests/help/fake-twinkly.js`), never on real ones; if you have some, please tell us how it went.
 
 | | WLED | Twinkly |
 |---|---|---|
@@ -36,6 +36,12 @@ Before the contract was settled it was held against two other kinds, on paper. N
 | `paint` | DDP over UDP, 480 LEDs in a packet | UDP packets of 900 bytes, with the login that `adopt` got |
 | `health` | `/json/info`; `live` says if it shows our frames, which is `ready` | log in if there is no valid login, return it as `session`, then read the mode; anything but real-time is `ready: false` |
 | `stop` | nothing: it goes back by itself | switch back to the mode it was in |
-| `points` | not known | the layout measured with their own app |
+| `points` | not known | the 3D layout measured with their own app |
 
 With Twinkly a new login ends the one before, and the program opens every string in two processes. So only `health` logs in; the core hands the login on through `adopt`. `tests/help/one-login/one_login.js` is a small driver of that kind.
+
+What nobody could tell us about Twinkly, and what the driver does about it:
+
+- Which byte of the lights with amber and two whites (`AWW`) is which. All three shine alike, as bright as the picture is there.
+- Whether `z` of their map points towards whoever measured it or away. It is taken to be towards. If the owner said which way the wire goes round and the map disagrees, it is mirrored.
+- Which packets the first generation wants with its newest firmware: the documentation says version 1, other programs offer version 2 as well.

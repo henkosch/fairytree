@@ -145,6 +145,8 @@ export async function openSupervisor(entries, {
       if (isThere) player.tell({ blink: true });
       return isThere;
     },
+    /** Where the LEDs of a string are, as far as its lights know that themselves; null if they do not. */
+    pointsOf: i => strings[i].lights.points(),
     /** The players' process ids; null for one that is just being started again. */
     players: () => strings.map(({ player }) => player.pid()),
     /** For the page, see docs/contracts/http.md. */

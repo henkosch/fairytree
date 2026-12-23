@@ -52,7 +52,14 @@ export function openDecoration({ store, strings, onStrings, onLayout }) {
     };
   }
 
+  /** The same strings, but their LEDs are somewhere else. The scan panel can go back to where they were. */
+  function place(next) {
+    store.writeAll([store.asChange('layout_before', store.read('layout')), store.asChange('layout', next)]);
+    lookAgain();
+  }
+
   return {
+    place,
     /** Where its LEDs are, as everybody was told last. */
     layout: () => layout,
     look: () => look,

@@ -112,12 +112,23 @@ async function openLight(config, session, release) {
   light?.close();
   light = next;
   raw = !!config.raw;
-  if (even?.fps !== light.fps) even = evenness(light.fps, line => console.log(line));
-  even.begin(nameOf(mixer.onNow() ?? { id: null }));
   if (session !== undefined) light.adopt?.(session);
+  keepPace();
+  countAnew();
   await light.start();
-  mixer.setPace(light.fps);
   mixer.catchUp();
+}
+const countAnew = () => even.begin(nameOf(mixer.onNow() ?? { id: null }));
+/** As many frames a second as the lights take. Some only say that with their login. */
+function keepPace() {
+  if (even?.fps === light.fps) return;
+  even = evenness(light.fps, line => console.log(line));
+  countAnew();
+  mixer.setPace(light.fps);
+}
+function adopt(session) {
+  light.adopt?.(session);
+  keepPace();
 }
 function standOn(layout) {
   try {
@@ -141,7 +152,7 @@ async function hear() {
   if (brightness) dimmer.set(brightness.level, brightness.over_s, now());
   if (layout !== undefined) standOn(layout);
   if (config) await openLight(config, session, release);
-  else if (session !== undefined) light.adopt?.(session);
+  else if (session !== undefined) adopt(session);
   const anew = edited || layout !== undefined;
   const next = show ?? (anew && mixer.newest());
   // It may take a moment to get ready. What is on goes on meanwhile.
