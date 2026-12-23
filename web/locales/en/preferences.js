@@ -22,6 +22,7 @@ export default {
   homeassistant: 'Home Assistant',
   homeassistant_for: 'Switch the tree from there, and use it in automations.',
   programs_for: 'xLights, LedFx and others can play on the tree, to music, too.',
+  music_for: 'The lights follow the music that this phone or computer hears.',
   language: 'Language',
   guide: 'User guide',
   guide_for: 'Every function explained, with pictures.',

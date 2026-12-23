@@ -39,7 +39,7 @@ export function openChooser({ trail, cards, realTree, current, keep, redraw }) {
     const isOpen = sought !== null;
     byId('search').hidden = !isOpen;
     byId('filter').hidden = byId('favourites').hidden = isOpen;
-    if (isOpen) byId('favouritesBox').hidden = true;
+    if (isOpen) byId('favouritesBox').hidden = byId('followMusic').hidden = true;
     byId('searchText').placeholder = t('ui.find_what');
     document.body.classList.toggle('searching', isOpen);
   }
@@ -61,6 +61,7 @@ export function openChooser({ trail, cards, realTree, current, keep, redraw }) {
     for (const button of byId('moods').children) press(button, !onlyFavourites() && button.dataset.mood === mood());
     byId('favourites').setAttribute('aria-expanded', onlyFavourites());
     byId('favouritesBox').hidden = !onlyFavourites() || !group();
+    byId('followMusic').hidden = mood() !== 'party';
     if (!group()) return;
     drawGroups(realTree.state.groups);
     label(byId('editGroup'), t('ui.edit_it', { name: groupName(group()) }));
@@ -148,6 +149,7 @@ export function openChooser({ trail, cards, realTree, current, keep, redraw }) {
     const isOpening = !onlyFavourites();
     choose({ mood: '', onlyFavourites: isOpening, ...(isOpening && rotate && { group: inTurn }) });
   };
+  byId('followMusic').onclick = () => trail.go('effects', { open: 'music' });
   byId('groups').onclick = onButton(button => {
     if (button.value) choose({ group: button.value });
     else trail.go('effects', { open: 'groups', wish: { new: true } });

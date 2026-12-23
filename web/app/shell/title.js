@@ -28,6 +28,7 @@ export function openTitle({ view, realTree, picture, current, borrowing, side, s
     const { state } = realTree;
     const code = codeOnTree();
     if (code) return t(code === 'this' && guest && !guest.passing ? 'ui.tree_shows_this' : 'ui.tree_your_code');
+    if (isKnown(realTree) && state.music) return t('ui.tree_follows_music');
     if (isKnown(realTree) && state.live) return t('ui.tree_tries_code');
     if (isKnown(realTree) && state.received?.shown) return t('ui.tree_plays_other', { from: state.received.from });
     const shown = shownOn(realTree);
@@ -48,7 +49,7 @@ export function openTitle({ view, realTree, picture, current, borrowing, side, s
     const { guest } = borrowing;
     const { show: now } = current;
     const isLit = now.id !== null;
-    byId('where').hidden = !isKnown(realTree) || !!guest;
+    byId('where').hidden = !isKnown(realTree) || (!!guest && !guest.switched);
     byId('together').setAttribute('aria-pressed', current.isInStep());
     byId('only').setAttribute('aria-pressed', !current.isInStep());
     byId('edit').hidden = !canEdit();

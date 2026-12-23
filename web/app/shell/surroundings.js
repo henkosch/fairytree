@@ -70,8 +70,8 @@ export function openSurroundings(begun) {
   const sharing = openSharing(begun);
   const chooser = openChooser({ ...begun, trail, cards, keep, redraw });
   const panelsWatch = announcer();
-  /** Whether code written on this page is on the real tree, as the effect editor says: 'this' that is open, or
-   * that 'before'. The editor may be closed meanwhile. */
+  /** Whether something made on this page is on the real tree, as the effect editor or the music says: 'this' that is
+   * open, or that 'before'. The editor may be closed meanwhile. */
   let askAboutCode = () => null;
   const page = openPage({
     ...begun,
@@ -84,7 +84,7 @@ export function openSurroundings(begun) {
     codeOnTree(ask) {
       askAboutCode = ask;
     },
-    does: { showTree, lookAt: (id, all) => treeChooser.lookAt(id, all), speak, redraw, hint },
+    does: { showTree, together: does.together, lookAt: (id, all) => treeChooser.lookAt(id, all), speak, redraw, hint },
   });
   const filming = openFilming({ ...begun, title: () => title.name(), redraw });
   const pictureAway = openPictureAway({ filming, covers: coverTop });

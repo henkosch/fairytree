@@ -95,7 +95,8 @@ A file in `web/app/panels/` that exports `title` (a text key) and `open(box, { c
 | **`screen`** | **for a panel that plays something of its own** with `view.play` (`web/app/shell/borrowing.js`) |
 | `screen.borrow(guest)`, `screen.giveBack()` | the page shows the guest's name and leaves the screen alone in between |
 | `screen.isLentTo(guest)` | something that was chosen may have the screen by now |
-| `screen.codeOnTree(ask)` | for the effect editor: `ask()` says whether code written on this page is on the real tree, `this` one that is open or the one `before`, or null |
+| `screen.isOnTree()`, `screen.together(on)` | the switch between the real tree and the screen, as below the picture. It is there for a guest that has `switched()`, which is called when it was used and does what follows |
+| `screen.codeOnTree(ask)` | for the effect editor, and for the music: `ask()` says whether code written on this page is on the real tree, `this` one that is open or the one `before`, or null |
 | **the rest** | |
 | `state()`, `listen(tell)` | what the connection last said, and `tell(state)` whenever it says something. Returns a function that ends it |
 | `share(address, title)`, `linkWith(word)` | shares an address; the one of the page with `word` after the `#` |

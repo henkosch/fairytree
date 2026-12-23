@@ -1,13 +1,15 @@
 /* Who has the screen. Usually that is the current show (current-show.js). A tool
  * that draws something of its own borrows the screen: the effect editor its
  * program, the scan its map, the setup the wires. The real tree hears nothing of
- * it, and the current show comes back when the tool is closed.
+ * it from the page, and the current show comes back when the tool is closed.
  *
  * Whoever has borrowed it is a guest:
  *
  *   name()     what the page says is playing
  *   link()     resolves to an address for "Share", or to null; left out: there is nothing to share
  *   tune()     answers "Colours and tempo"; left out: there is nothing to tune
+ *   switched() the switch "On the real tree" was used, and the guest follows it itself; left
+ *              out: there is no such switch while it is here
  *   left()     something else has the screen now
  *   step()     what one can go back to: { work, name, text }, or null (playing.js)
  *   again()    goes on on the screen

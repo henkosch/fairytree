@@ -1,0 +1,76 @@
+/* Lights that follow music: read only while that panel is open. */
+.music-start {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 76px;
+  padding: 10px 20px;
+  border: 1px solid var(--accent);
+  border-radius: 20px;
+  background: var(--accent-deep);
+  color: #fff;
+  font-size: 18px;
+  font-weight: 600;
+}
+.music-start svg {
+  width: 28px;
+  height: 28px;
+}
+.music-start.on {
+  background: var(--card);
+  border-color: var(--gold);
+  color: var(--ink);
+}
+/* A light that breathes with the music: --loud is 0 to 1. */
+.music-sign {
+  --loud: 0;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--gold);
+  opacity: calc(0.25 + 0.75 * var(--loud));
+  box-shadow: 0 0 calc(4px + 26px * var(--loud)) calc(1px + 5px * var(--loud)) var(--gold);
+}
+.music-says {
+  min-height: 21px;
+  margin: 8px 0 14px;
+  color: var(--muted);
+  font-size: 14px;
+  text-align: center;
+}
+.music-note {
+  margin: 0 0 14px;
+}
+.tool .switch {
+  width: fit-content;
+  margin: 0 0 18px;
+}
+.tool .slider {
+  margin-top: 18px;
+}
+.music-why {
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--gold);
+  border-radius: 12px;
+  background: var(--card);
+}
+.music-ways {
+  display: grid;
+  gap: 12px;
+  margin: 8px 0 18px;
+  padding: 0;
+  list-style: none;
+}
+.music-ways b {
+  display: block;
+  font-weight: 600;
+}
+.music-ways span {
+  color: var(--muted);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}

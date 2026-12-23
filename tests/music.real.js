@@ -1,0 +1,252 @@
+/* Lights that follow music, all the way: a hidden Chrome with a pretended microphone,
+ * the whole program, and two made-up strings that note when they are told what.
+ */
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import test, { after, before } from 'node:test';
+import { hasChrome, withChrome } from '../tools/lib/chrome.js';
+import { PAGE_IS_READY, click, openPlace, openTool } from '../tools/lib/in-page.js';
+import { clicks, samplesOf, song, wavOf } from '../tools/lib/made-up-song.js';
+import { forget, made, picture, ports } from './help/made-up-tree.js';
+import { DATA, start } from './help/run-server.js';
+import { eventually, pause } from './help/wait.js';
+
+process.env.GOVEE_PORTS = ports.join();
+const HOW = { skip: !hasChrome && 'there is no Chrome here (CHROME names its place)', timeout: 180000 };
+const LEDS = 200;
+const lamps = [made(1), made(2)];
+const sounds = fs.mkdtempSync(path.join(os.tmpdir(), 'tree-music-'));
+const soundFile = (name, sound, seconds) => {
+  const file = path.join(sounds, name);
+  fs.writeFileSync(file, wavOf(samplesOf(sound, seconds)));
+  return file;
+};
+let home;
+before(async () => {
+  await Promise.all(lamps.map(lamp => lamp.power()));
+  fs.mkdirSync(DATA, { recursive: true });
+  const strings = lamps.map(({ address, id }) => ({ driver: 'govee', address, id, leds: LEDS }));
+  fs.writeFileSync(path.join(DATA, 'strings.json'), JSON.stringify(strings));
+  // In the dark, so whatever lights up is the music.
+  fs.writeFileSync(path.join(DATA, 'show.json'), JSON.stringify({ id: null, params: {}, since: new Date().toISOString() }));
+  home = await start();
+  await eventually('the tree is ours', () => lamps.every(lamp => lamp.frames.length));
+});
+after(async () => {
+  await Promise.all(lamps.map(lamp => lamp.power(false)));
+  fs.rmSync(sounds, { recursive: true, force: true });
+});
+
+const isDark = () => lamps.every(lamp => picture(lamp).every(value => value === 0));
+const lightOf = ({ rgb }) => rgb.reduce((sum, value) => sum + value, 0) / rgb.length;
+const START = '.music-start';
+const isPlaying = `document.querySelector('${START}')?.classList.contains('on')`;
+/** Whether this text stands there. */
+const isSaid = (selector, key) => `(async () => {
+  const { t } = await import('./app/ui/i18n.js');
+  return document.querySelector('${selector}')?.textContent === t('${key}');
+})()`;
+const says = key => isSaid('.music-note', key);
+const hears = key => isSaid('.music-says', key);
+async function openMusic(page) {
+  await page.wait(PAGE_IS_READY);
+  await page.run(click('[data-mood=party]'));
+  await page.run(click('#followMusic'));
+  await page.wait(`!!document.querySelector('${START}')`);
+}
+
+test('the lights follow a song, and whoever chooses something else ends it', HOW, async () => {
+  const microphone = soundFile('song.wav', song({ bpm: 120 }), 32);
+  await withChrome(
+    async open => {
+      const page = await open('./');
+      await openMusic(page);
+      assert.equal(await page.run(isPlaying), false, 'nothing listens until somebody wants it');
+      await page.run(click(START));
+      await page.wait(isPlaying);
+      await eventually('the real tree shows it', () => !isDark());
+      await page.wait(hears('music.hears'));
+      const state = await home.state();
+      assert.deepEqual([state.live, state.music, state.show.id], [true, true, null]);
+
+      // It moves, and most of it is dark.
+      await pause(3000);
+      forget(lamps);
+      await pause(4000);
+      const [lamp] = lamps;
+      assert.ok(lamp.frames.length > 90, `${lamp.frames.length} pictures in four seconds`);
+      const lights = lamp.frames.map(lightOf);
+      assert.ok(Math.max(...lights) > 1.5 * Math.min(...lights), 'it follows something');
+      assert.ok(Math.max(...lights) < 110, 'the tree is no lamp');
+
+      // Another one of the effects, while it plays.
+      await page.run(click('.choices .chip:nth-child(3)'));
+      await pause(1500);
+      assert.equal(await page.run(isPlaying), true);
+
+      // Only on the screen: the real tree goes back to what it had, and the page listens on.
+      await page.run(click('#only'));
+      await eventually('the real tree is left alone', isDark, 6000);
+      assert.equal(await page.run(isPlaying), true);
+      assert.equal((await home.state()).music, false);
+      await page.run(click('#together'));
+      await eventually('and takes part again', () => !isDark(), 8000);
+
+      // From another phone.
+      await home.post('show', { id: 'candles' });
+      await page.wait(`!${isPlaying}`);
+      assert.equal(await page.run(says('music.ended_chosen')), true);
+      assert.equal((await home.state()).show.id, 'candles');
+
+      await page.run(click(START));
+      await eventually('it plays', async () => (await home.state()).music, 10000);
+      await home.post('lights', { on: false });
+      await page.wait(`!${isPlaying}`);
+      assert.equal(await page.run(says('music.ended_lights')), true);
+      await eventually('dark', isDark);
+
+      // Whoever leaves the place takes the microphone along.
+      await page.run(click(START));
+      await eventually('it plays once more', async () => (await home.state()).music, 10000);
+      await page.run(openPlace('plan'));
+      await eventually('it is over', async () => !(await home.state()).music, 5000);
+      await page.run(openPlace('effects'));
+      await page.run(click('#followMusic'));
+      await page.wait(`!!document.querySelector('${START}')`);
+      assert.equal(await page.run(isPlaying), false);
+      // With 410 the server says that it is over; the browser notes that by itself.
+      assert.deepEqual(page.errors.filter(error => !error.includes('410')), []);
+    },
+    { home: home.url, microphone },
+  );
+});
+
+/** In the page, before its own scripts: notes on the clock of this computer when each tick of the pretended microphone
+ * reached the page's ear, as `ticks`. The first loud sample after silence is one. */
+const NOTE_TICKS = `
+  window.ticks = [];
+  const Real = AudioWorkletNode;
+  window.AudioWorkletNode = class extends Real {
+    constructor(...given) {
+      super(...given);
+      const { port } = this;
+      const rate = given[0].sampleRate;
+      let quiet = 0;
+      Object.defineProperty(this, 'port', { value: { set onmessage(hear) {
+        port.onmessage = message => {
+          const now = performance.timeOrigin + performance.now();
+          message.data.forEach((sample, i) => {
+            if (Math.abs(sample) > 0.05) {
+              if (quiet > rate / 10) ticks.push(now - ((message.data.length - i) * 1000) / rate);
+              quiet = 0;
+            } else quiet++;
+          });
+          hear(message);
+        };
+      } } });
+    }
+  };`;
+
+test('from the sound to the lights it takes less than 100 ms', HOW, async () => {
+  const microphone = soundFile('clicks.wav', clicks({ bpm: 100 }), 30);
+  await withChrome(
+    async open => {
+      const page = await open('./', { before: NOTE_TICKS });
+      await openMusic(page);
+      await page.run(click('.choices .chip:nth-child(5)'));
+      await page.run(click(START));
+      await eventually('the real tree shows it', () => !isDark());
+      await pause(3000);
+      forget(lamps);
+      await pause(15000);
+      const asked = performance.timeOrigin + performance.now();
+      const there = await page.run('performance.timeOrigin + performance.now()');
+      const ahead = there - (asked + performance.timeOrigin + performance.now()) / 2; // of the page's clock before ours
+      const ticks = await page.run('ticks');
+      for (const [n, { frames }] of lamps.entries()) {
+        const lit = frames.map(({ at, rgb }) => ({ at: performance.timeOrigin + at, rgb }));
+        const took = ticks.map(tick => tick - ahead).flatMap(tick => whenLitUp(lit, tick) ?? []);
+        took.sort((a, b) => a - b);
+        const part = share => Math.round(took[Math.floor(share * (took.length - 1))]);
+        console.log(`string ${n + 1}: ${took.length} beats, half within ${part(0.5)} ms, 90% within ${part(0.9)} ms`);
+        assert.ok(took.length > 8, `${took.length} beats were seen`);
+        assert.ok(part(0.5) < 100, `half of the beats within ${part(0.5)} ms`);
+      }
+      assert.deepEqual(page.errors, []);
+    },
+    { home: home.url, microphone },
+  );
+});
+/** How long after a tick something lit up, in ms: some LED at once became much brighter. Null if nothing did. */
+function whenLitUp(frames, tick) {
+  const first = frames.findIndex(({ at }) => at >= tick);
+  if (first < 1) return null;
+  const { rgb: before_ } = frames[first - 1];
+  const found = frames.slice(first).find(({ rgb }) => rgb.some((value, i) => value > before_[i] + 40));
+  return found && found.at < tick + 400 ? found.at - tick : null;
+}
+
+test('when nothing may flash it is softer, and when the browser says no the page says how to allow it', HOW, async () => {
+  await home.post('lights', { flashing: false });
+  await withChrome(
+    async open => {
+      const page = await open('./');
+      await openMusic(page);
+      await page.run(click('.choices .chip:nth-child(1)'));
+      await page.run(click(START));
+      await eventually('the real tree shows it', () => !isDark());
+      await pause(8000);
+      assert.equal(await page.run(isPlaying), true, 'the server found nothing that flashes');
+      await page.run(click(START));
+    },
+    { home: home.url, microphone: soundFile('fast.wav', song({ bpm: 130 }), 30) },
+  );
+  await home.post('lights', { flashing: true });
+  await withChrome(
+    async open => {
+      const page = await open('./');
+      await openMusic(page);
+      await page.run(click(START));
+      await page.wait(says('music.refused'));
+      assert.equal(await page.run(isPlaying), false);
+    },
+    { home: home.url, microphone: 'refused' },
+  );
+});
+
+test('the demo listens, too; over plain http the page says what works instead', HOW, async () => {
+  await withChrome(
+    async open => {
+      const demo = await open('./?demo');
+      await demo.wait(PAGE_IS_READY);
+      for (const script of openTool('settings', 'music.title')) await demo.run(script);
+      await demo.wait(`!!document.querySelector('${START}')`);
+      await demo.run(click(START));
+      await demo.wait(isPlaying);
+      await demo.wait(hears('music.hears'));
+      // The lights of the demo are only on the screen, and switching them off ends it all the same.
+      await demo.run(`document.querySelector('#barPower').click()`);
+      await demo.wait(`!${isPlaying}`);
+      assert.equal(await demo.run(says('music.ended_lights')), true);
+      assert.deepEqual(demo.errors, []);
+      await demo.close();
+
+      const plain = await open('./', {
+        before: `Object.defineProperty(window, 'isSecureContext', { value: false });
+          Object.defineProperty(navigator, 'mediaDevices', { value: undefined });`,
+      });
+      await openMusicWithout(plain);
+    },
+    { home: home.url, microphone: soundFile('demo.wav', song(), 10) },
+  );
+});
+async function openMusicWithout(page) {
+  await page.wait(PAGE_IS_READY);
+  await page.run(click('[data-mood=party]'));
+  await page.run(click('#followMusic'));
+  await page.wait(`document.querySelectorAll('.music-ways li').length === 4`);
+  assert.equal(await page.run(`!!document.querySelector('${START}')`), false);
+  assert.deepEqual(page.errors, []);
+}

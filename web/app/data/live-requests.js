@@ -24,8 +24,8 @@ export function liveRequests(of, changed) {
   }
   const json = body => ({ headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   return {
-    /** Resolves to { token, leds, lead_s }. */
-    begin: () => ask('begin', json({}), 10000),
+    /** Resolves to { token, leds, lead_s }. With `quick` pictures are shown at once, one at a time. */
+    begin: ({ quick = false } = {}) => ask('begin', json(quick ? { quick } : {}), 10000),
     /** Pictures from number `from` on, r, g, b of every LED. Resolves to { due }. */
     pictures: (token, from, colours) =>
       ask(
