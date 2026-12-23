@@ -37,6 +37,7 @@ test('why a string is dark is said as it is', () => {
   assert.match(said(false, "a driver's own words"), /^No answer from: Lower/);
   assert.match(said(false, 'port taken'), /^Another program .*Lower/);
   assert.match(said(false, 'another string'), /^Other lights .*Lower/);
+  assert.match(said(false, 'overlaps'), /^Not played, .*Lower/);
   assert.match(said(false, 'settings'), /^The settings .*Lower/);
   assert.match(said(true, 'no player'), /^The program cannot play on: Lower/, 'the lights answer all the same');
   assert.match(said(true, 'switched off'), /^Switched off .*Lower/);

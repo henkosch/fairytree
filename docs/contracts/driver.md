@@ -42,7 +42,7 @@ and the opened string:
 - `silent: true` at the driver: these lights never answer. The setup does not wait for them, and says so beside each. `discover` returns `[]`.
 - `expert: true`: one has to know something of the protocol to set them up. The page lists them last.
 - `available()` is optional, for lights that not every computer can have. It resolves to `true`, to `false` (the setup does not mention them), or to what is missing, as a text for each language, `{ en, de, hu }`: the setup says it instead of its questions.
-- `occupies(entry)` is optional, for controllers that carry several strings: a list of texts, one for each part that a string uses up. The setup refuses two strings that have one in common, also on different trees.
+- `occupies(entry)` is optional, for controllers that carry several strings: a list of texts, one for each part that a string uses up. The setup refuses two strings that have one in common, also on different trees. If the files say so all the same, the later one is not played (`server/overlaps.js`).
 - An entry with `raw: true` in `strings.json` gets its frames without `correct`, for measuring the LEDs with the levels pattern.
 
 The core keeps the pace, fades, brightness, retries and logging. The brightness (`web/shared/dimmer.js`) is applied before `correct`, so an LED keeps its colour; measuring patterns and strings with `raw` get their frames undimmed. A driver only speaks the language of its lights.

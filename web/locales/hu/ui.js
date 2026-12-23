@@ -101,6 +101,7 @@ export default {
   strings_taken: 'Egy másik program is használja ezen a gépen: {names}. Állítsd le azt a programot.',
   strings_other: 'Másik füzér válaszol ezen a címen: {names}. A program keresi az igazit. Ha ez így marad, keresd meg újra a beállításnál.',
   strings_wrong: 'Hibásak a füzér adatai: {names}. Javítsd ki őket a beállításnál.',
+  strings_overlap: 'Nem megy rajta semmi, mert egy másik füzér a vezérlőnek ugyanazt a részét használja: {names}. A beállításnál adj meg az egyiküknek más adatokat, vagy vedd le.',
   strings_not_here: 'Ez a gép nem tudja vezérelni ezt a füzért: {names}. Hogy mi hiányzik, a beállításnál a „Valódi füzér felvétele kézzel” alatt olvasható.',
   strings_override: 'Valaki mást játszik le a füzéren, a saját alkalmazásából: {names}. A WLED-ben ez az „Override”: kapcsold ki ott, és visszatér az effekt.',
   strings_off: 'A füzért a saját alkalmazásában kikapcsolták: {names}. Ott kapcsold be.',

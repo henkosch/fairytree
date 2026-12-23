@@ -269,6 +269,7 @@ Nézd végig fentről lefelé. A legtöbb hiba magától megoldódik. A napló H
 | | `another string` | A címén egy másik füzér válaszol, ezért oda nem küld semmit a program, és keresi az igazit. Ha ez így marad, keresd meg újra a füzért a beállításnál. |
 | | `port taken` | Ugyanezen a gépen egy másik program is használja a füzéreket, talán ennek a programnak egy második példánya. Állítsd le. Home Assistantban ez többnyire a [Govee lights local](install.hu.md#govee-füzérek-amelyeket-a-home-assistant-már-vezérel) integráció. |
 | | a hiba leírása, például `the address must be an IP address` | A füzér adatai nem használhatók. Javítsd ki őket a beállításnál. |
+| | `not played: another string has a part of its controller` | Két füzér a vezérlő ugyanazon univerzumaira van beállítva, vagy ugyanaz a füzér kétszer szerepel. Csak az első megy. Javítsd ki az egyiket a beállításnál, vagy vedd le. |
 | Válaszol a füzér, mégis sötét marad? | újra meg újra: `player stopped (...), starting again in 10 s` | Nem indul el a programnak az a része, amely erre a füzérre rajzol. Az okát az előtte álló sorok írják le. Indítsd újra a programot, és ha ez sem segít, jelentsd a hibát. |
 | | `taken over` | WLED: a gazdája mást játszik le rajta (*Override*). Kapcsold ki a WLED-ben. |
 | | `switched off`, `turned down` | WLED: a saját alkalmazásában kikapcsolták műsor közben, vagy ott nagyon alacsony a fényereje. Ez a program egyiket sem állítja át. |

@@ -6,8 +6,10 @@
  * nowhere else.
  */
 import { hide, log } from '../common/log.js';
+import { findDrivers } from '../drivers/index.js';
 import { find } from '../player/effects.js';
 import { openFlashingRule, openFrameRate } from './brightness.js';
+import { setAside } from './overlaps.js';
 import { openOwnShows } from './own-shows.js';
 import { sameLights } from './points.js';
 import { openJobs } from './scan-jobs.js';
@@ -91,6 +93,8 @@ export function openHome(store, { version, plays }) {
       whoHas: string => whoHas(string, id),
       strings: () => trees.filter(other => other.id !== id).map(tree => ({ id: tree.id, strings: tree.strings() })),
       planTakingOff: strings => planTakingOff(strings, id),
+      toPlay: () => toPlay(id),
+      playFreed,
     },
     hideAddresses,
     jobs,
@@ -129,6 +133,15 @@ export function openHome(store, { version, plays }) {
     return trees.filter(other => other.id !== exceptOn).map(tree => tree.planWithout(real)).filter(Boolean);
   }
 
+  let drivers = [];                      // known as soon as anything is played
+  /** The strings of a tree for its supervisor, see overlaps.js. */
+  function toPlay(id) {
+    const all = setAside(trees.map(tree => stringsOf.get(tree.id).all()), drivers);
+    return all[trees.findIndex(tree => tree.id === id)];
+  }
+  /** Something has been taken off a tree: whatever it was in the way of is played now. */
+  const playFreed = () => Promise.all(trees.map(tree => tree.playFreed()));
+
   /** Opens a tree, all in one go. One that fails is left out, and the others never notice. */
   function open(id) {
     try {
@@ -156,7 +169,14 @@ export function openHome(store, { version, plays }) {
       return null;
     }
   }
-  const play = tree => tree.play().catch(e => log(`tree ${tree.id} is not played:`, e.stack));
+  async function play(tree) {
+    try {
+      drivers = await findDrivers(() => {});         // what is wrong with one of them the supervisor says
+      await tree.play();
+    } catch (e) {
+      log(`tree ${tree.id} is not played:`, e.stack);
+    }
+  }
 
   for (const { id } of list.all()) open(id);
   own.checkAll();
@@ -188,6 +208,7 @@ export function openHome(store, { version, plays }) {
       marksOf.delete(tree.id);
       own.tellCatalogue();
       await tree.close();
+      await playFreed();
       // What flashed on that one only does not flash any more.
       checkAgain();
       own.effects.again();

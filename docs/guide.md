@@ -269,6 +269,7 @@ Go through this from the top. Most of it puts itself right. The log is in Home A
 | | `another string` | Other lights answer at its address, so nothing is sent there. Ours are looked for. If it stays like this, search for the string again in the setup. |
 | | `port taken` | Another program on the same computer is using the lights, perhaps a second copy of this one. End it. In Home Assistant it is usually the integration [Govee lights local](install.md#govee-lights-that-home-assistant-has-already). |
 | | what is wrong, such as `the address must be an IP address` | The entry of the string cannot be used. Correct it in the setup. |
+| | `not played: another string has a part of its controller` | Two strings are set to the same universes of a controller, or to the same lights. Only the first one plays. Correct one of them in the setup, or take it off. |
 | Does the string answer, and stays dark all the same? | `player stopped (...), starting again in 10 s`, again and again | The part of the program that draws for this string does not start. The lines before it say why. Restart the program, and if that does not help, report it. |
 | | `taken over` | WLED: its owner shows something else on it (*Override*). End it in WLED. |
 | | `switched off`, `turned down` | WLED: it was switched off in its own app during the show, or its brightness is very low there. This program does not change either. |

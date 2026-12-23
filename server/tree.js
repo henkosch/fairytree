@@ -14,6 +14,7 @@
  *
  * The way of a choice through these parts is in docs/architecture.md.
  */
+import { log } from '../common/log.js';
 import { find, isMeasuring, shows } from '../player/effects.js';
 import livingRoom from '../web/trees/living_room.js';
 import { openChoosing } from './choosing.js';
@@ -24,6 +25,7 @@ import { openBrightness, readKept } from './brightness.js';
 import { openSupervisor } from './keeper.js';
 import { openLive } from './live.js';
 import { openLookout } from './lookout.js';
+import { asKept, asTold, isAside } from './overlaps.js';
 import { checkOn } from './flash-check.js';
 import { openProgram } from './program.js';
 import { openReceived, portFor } from './received.js';
@@ -49,8 +51,9 @@ const USUAL_LEDS = 100;
  *                 the rest is for openMarks (flashing.js)
  *   ownEffects    { codeOf(id), tryAgain(), mistake(...), stuck(...) }: the text of what somebody wrote, that all
  *                 of it has to be tried on another layout, and what the players say about it (keeper.js)
- *   otherTrees    { whoHas(string), strings(), planTakingOff(strings) }: the one that has a string, what hangs on
- *                 each, and the plans of those that have some of these (decoration.js)
+ *   otherTrees    { whoHas(string), strings(), planTakingOff(strings), toPlay(), playFreed() }: the one that has a
+ *                 string, what hangs on each, the plans of those that have some of these (decoration.js), our strings
+ *                 without those that another one is in the way of (overlaps.js), and that strings of ours are gone
  *   hideAddresses()   keeps those of all strings out of the log; for when ours are others now
  *   jobs          the heavy work of the scan (scan-jobs.js)
  *   soundPort     where microphone devices are heard (sound-port.js)
@@ -123,6 +126,16 @@ export function openTree(id, { store, strings, lightsFile, book, label, ...share
   show.onChange(lookout.follow);
   lookout.follow();
 
+  let given = [];                        // what the supervisor has been given to play on
+  function toPlay() {
+    const before = given;
+    given = otherTrees.toPlay();
+    given.forEach((entry, i) => {
+      const isNew = isAside(entry) && !(before[i] && isAside(before[i]));
+      if (isNew) log(`[${label}string ${i + 1}] not played: another string has a part of its controller`);
+    });
+    return given;
+  }
   /** Puts strings on this tree, with this layout, and takes them off the others: all of it, or an error and
    * nothing has changed. Resolves when they play here. */
   function hang(next, layout) {
@@ -130,7 +143,7 @@ export function openTree(id, { store, strings, lightsFile, book, label, ...share
     store.writeAll(plans.flatMap(plan => plan.changes));
     // The players there let go of them before ours begins.
     const free = Promise.all(plans.map(plan => plan.use()));
-    return free.then(() => supervisor.configure(strings.all()));
+    return free.then(() => supervisor.configure(toPlay())).then(otherTrees.playFreed);
   }
 
   function onStrings(before, now) {
@@ -172,7 +185,7 @@ export function openTree(id, { store, strings, lightsFile, book, label, ...share
       brightness: lights.brightness(),
       unsaved: [lights.isUnsaved() && 'brightness', show.isUnsaved() && 'show'].filter(Boolean),
       ...program.state(),
-      strings: supervisor?.state() ?? [],
+      strings: supervisor?.state().map(asTold) ?? [],
     }),
     ...choosing,
 
@@ -229,7 +242,7 @@ export function openTree(id, { store, strings, lightsFile, book, label, ...share
     setLook: decoration.setLook,
     async become(sample) {
       decoration.become(sample);
-      await supervisor?.configure(strings.all());
+      await supervisor?.configure(toPlay());
     },
     /** The plan to take these off, null if none of them hangs here (decoration.js). Its use() resolves when
      * nobody here plays on them any more. */
@@ -239,9 +252,14 @@ export function openTree(id, { store, strings, lightsFile, book, label, ...share
         changes: plan.changes,
         use() {
           plan.use();
-          return supervisor?.configure(strings.all());
+          return supervisor?.configure(toPlay());
         },
       };
+    },
+    /** Begins to play on those that nothing is in the way of any more. */
+    async playFreed() {
+      const isFreed = otherTrees.toPlay().some((entry, i) => !isAside(entry) && given[i] && isAside(given[i]));
+      if (isFreed) await supervisor?.configure(toPlay());
     },
     /** Lets a string blink. */
     blink: i => supervisor?.blink(i),
@@ -253,13 +271,14 @@ export function openTree(id, { store, strings, lightsFile, book, label, ...share
     // --------------------------------------------------------------- playing
     /** Starts the players; until then it only knows what to play. */
     async play() {
-      supervisor = await openSupervisor(strings.all(), {
+      supervisor = await openSupervisor(toPlay(), {
         label,
         layout: strings.layout(),
         show: show.forPlayers(),
         light: lights.forPlayers(),
         fps: fps(),
-        save(changed) {
+        save(entries) {
+          const changed = entries.map(asKept);
           strings.changed(changed);
           hideAddresses();
           store.write('strings', changed);

@@ -7,7 +7,7 @@ import { findDrivers, placeOf } from '../drivers/index.js';
 import naturalTree from '../web/trees/natural.js';
 import { withLimits } from '../common/driver-limits.js';
 import { log } from '../common/log.js';
-import { MOST_STRINGS, aboutDrivers, entryOf, isAddress } from './entries.js';
+import { MOST_STRINGS, aboutDrivers, entryOf, isAddress, isInTheWay } from './entries.js';
 import { Refused } from './http.js';
 import { openLightsAround } from './lights-around.js';
 import { fitted, isFlat, isMapFor } from './lights-map.js';
@@ -88,7 +88,8 @@ export async function openSetup({ id, strings, layout, places, place, supervisor
       });
       const isTwice = !!entry.address && entries.some(other => isAt(entry, other));
       if (isTwice) throw refused(i, 'twice', 'it is in the list twice');
-      if (entries.some(other => isInTheWay(entry, other))) throw refused(i, 'overlaps', 'another string has a part of it');
+      const isOverlapping = entries.some(other => isInTheWay(entry, other, drivers));
+      if (isOverlapping) throw refused(i, 'overlaps', 'another string has a part of it');
       entries.push(entry);
     }
     // Lights hang on one tree only. Somebody has to say that they hang here now.
@@ -104,14 +105,9 @@ export async function openSetup({ id, strings, layout, places, place, supervisor
   }
   /** A string of another tree that is one of these `entries` comes over here, and so makes way there. */
   const staysInTheWay = (other, entry, entries) => (
-    isInTheWay(entry, other) && !entries.some(one => sameLights(one, other))
+    isInTheWay(entry, other, drivers) && !entries.some(one => sameLights(one, other))
   );
   const isAt = (a, b) => placeOf(a) === placeOf(b);
-  /** Whether two strings would write over each other, as far as their driver knows. */
-  function isInTheWay(a, b) {
-    const { occupies } = drivers.find(driver => driver.id === a.driver);
-    return !!occupies && a.driver === b.driver && occupies(a).some(part => occupies(b).includes(part));
-  }
 
   async function save({ revision: known, strings: given, wound, anew }) {
     const entries = await entriesOf(given), leds = entries.map(ledsOf), isWoundAnew = !!wound && entries.length > 0;

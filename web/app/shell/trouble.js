@@ -11,6 +11,7 @@ const DARK = {
   'port taken': 'ui.strings_taken',
   'another string': 'ui.strings_other',
   settings: 'ui.strings_wrong',
+  overlaps: 'ui.strings_overlap',
   'not possible here': 'ui.strings_not_here',
   // With these the lights answer.
   'no player': 'ui.no_player',

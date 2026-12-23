@@ -83,6 +83,7 @@ The folders of the page: `data` is what the server or this browser knows, `ui` w
 | another kind of lights | `drivers/`; what several of them need: `drivers/lib/` | [driver.md](contracts/driver.md), guide: [drivers.md](drivers.md) |
 | pace, fades | `player/player.js`, `player/mixer.js` | [player.md](contracts/player.md) |
 | lights that are gone, or have another address | `server/string-lights.js`; when they are asked: `server/light-watch.js` | [player.md](contracts/player.md) |
+| two strings on the same part of a controller | in the setup: `server/setup.js`; if the files say so: `server/overlaps.js` | [driver.md](contracts/driver.md) |
 | a player that crashes or hangs | `server/player-process.js` | [player.md](contracts/player.md) |
 | why a string is dark | the state's `detail`, the log | [guide](guide.md#why-is-a-string-dark) |
 | the strings of a tree, where their LEDs are, how it looks | `server/setup.js`, `server/entries.js`, `server/lights-around.js`, `server/strings.js`, `server/points.js`, `server/lights-map.js`, `server/decoration.js` | [http.md](contracts/http.md), [layout.md](contracts/layout.md) |

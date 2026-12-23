@@ -101,6 +101,7 @@ export default {
   strings_taken: 'Ein anderes Programm auf demselben Computer benutzt gerade: {names}. Beende dieses Programm.',
   strings_other: 'Unter der Adresse von {names} antwortet eine andere Lichterkette. Die richtige wird gesucht. Wenn das so bleibt, such sie beim Einrichten noch einmal.',
   strings_wrong: 'Die Einstellungen sind nicht verwendbar: {names}. Korrigiere sie beim Einrichten.',
+  strings_overlap: 'Wird nicht abgespielt, weil eine andere Lichterkette denselben Teil des Controllers benutzt: {names}. Gib einer von beiden beim Einrichten andere Einstellungen, oder entferne sie.',
   strings_not_here: 'Dieser Computer kann diese LEDs nicht ansteuern: {names}. Was fehlt, steht beim Einrichten unter „Echte Lichterkette von Hand hinzufügen“.',
   strings_override: 'Jemand zeigt über die App der Lichterkette gerade etwas anderes: {names}. In WLED heißt das „Override“; beende es dort, dann ist das Bild wieder da.',
   strings_off: 'In ihrer eigenen App ausgeschaltet: {names}. Dort lässt sich das Licht wieder einschalten.',

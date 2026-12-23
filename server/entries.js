@@ -40,6 +40,12 @@ export async function entryOf(given, drivers) {
   return entry;
 }
 
+/** Whether two strings would write over each other, as far as their driver knows. */
+export function isInTheWay(a, b, drivers) {
+  const { occupies } = drivers.find(driver => driver.id === a.driver);
+  return !!occupies && a.driver === b.driver && occupies(a).some(part => occupies(b).includes(part));
+}
+
 const isText = value => typeof value === 'string';
 /** A driver's steps for its lights: { language: [texts] }. Without a language they are taken for English. */
 function stepsOf({ help = {} }) {

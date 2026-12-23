@@ -101,6 +101,7 @@ export default {
   strings_taken: 'Another program on the same computer is using these lights: {names}. End that program.',
   strings_other: 'Other lights answer at the address of: {names}. The right ones are looked for. If it stays like this, search for them again in the setup.',
   strings_wrong: 'The settings of these lights cannot be used: {names}. Correct them in the setup.',
+  strings_overlap: 'Not played, because another string uses the same part of the controller: {names}. Give one of them other settings in the setup, or take it off.',
   strings_not_here: 'This computer cannot light these LEDs: {names}. In the setup, “Add real lights by hand” says what is missing.',
   strings_override: 'Somebody is showing something else on these lights, in their own app: {names}. In WLED it is called “Override”; end it there, and the picture is back.',
   strings_off: 'Switched off in their own app: {names}. Switch them on there.',
