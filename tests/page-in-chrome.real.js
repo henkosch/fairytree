@@ -425,3 +425,22 @@ test('a new group, made with the + above the cards, is the one the cards show af
     { home: url },
   );
 });
+
+/** Whether the magnifier stands in the row of the mood buttons: all of them have the same top. */
+const FILTERS_IN_ONE_ROW = `new Set(
+  [...document.querySelectorAll('#moods button, #find')].map(button => Math.round(button.getBoundingClientRect().top)),
+).size === 1`;
+
+test('the magnifier stays in the row of the filters, also in Hungarian and where the side is narrow', HOW, async t => {
+  const { url } = await serveFiles(t);
+  await withChrome(
+    async open => {
+      for (const width of [860, 870, 900, 949]) {
+        const page = await open('?demo', { width, height: 900, language: 'hu' });
+        await page.wait(PAGE_IS_READY);
+        assert.equal(await page.run(FILTERS_IN_ONE_ROW), true, `at ${width} pixels`);
+      }
+    },
+    { home: url },
+  );
+});
