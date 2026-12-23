@@ -10,7 +10,7 @@ import { cleanName } from '../web/shared/book.js';
 /** The first tree is always there. Its files lie in the data folder itself, so it cannot be removed. */
 export const FIRST_TREE = '1';
 export const MOST_TREES = 10;
-const isId = id => /^[1-9]\d{0,3}$/.test(id);
+export const isTreeId = id => /^[1-9]\d{0,3}$/.test(id);
 
 export function openTreeList(store) {
   let list = tidy(store.read('trees'));
@@ -44,7 +44,7 @@ function tidy(kept) {
   // Backwards, so that of two with the same id the first one stays.
   for (const tree of [...kept].reverse()) {
     const id = String(tree.id);
-    if (isId(id)) trees.set(id, { ...tree, id });
+    if (isTreeId(id)) trees.set(id, { ...tree, id });
   }
   return [...trees.values()].sort((a, b) => a.id - b.id);
 }

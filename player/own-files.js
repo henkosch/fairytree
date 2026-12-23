@@ -6,12 +6,21 @@ import path from 'node:path';
 import { why } from '../web/shared/reasons.js';
 
 const LARGEST = 200000;
+/** So many of them can be saved and restored together (server/settings-check.js). */
+export const MOST_FILES = 500;
 const SHARED = /^_[\w-]*\.js$/;
 const NAME = /^[a-z0-9][a-z0-9_-]{0,40}\.js$/;
 
+/** To Windows these are not files but devices, whatever stands after the dot. */
+const DEVICE = /^(con|prn|aux|nul|com\d|lpt\d)\./i;
 /** Whether it is a file beside the effects that they share. */
 export const isShared = file => SHARED.test(file);
 export const idOf = file => 'own-' + file.slice(0, -'.js'.length).replace(/^own-/, '');
+
+/** Whether a file with this name can be an effect, or be shared by some. */
+export const isUsableFile = file => (NAME.test(file) || isShared(file)) && file.length <= 60 && !DEVICE.test(file);
+/** Whether this can be the text of one. */
+export const isUsableText = text => typeof text === 'string' && Buffer.byteLength(text) <= LARGEST;
 
 function readText(place) {
   if (fs.statSync(place).size > LARGEST) return null;

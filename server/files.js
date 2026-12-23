@@ -5,7 +5,8 @@
  * beside the old ones first. Then a small file, together.json, says which of them
  * takes the place of which. With it everything is decided: only names have to be
  * changed now, which needs no room on the disk. So after a restart all of them
- * hold, or none, for the next start does what is left.
+ * hold, or none, for the next start does what is left. A file that is to be gone
+ * is a change of names as well: it becomes the copy, .bak (putAway).
  *
  * Another program may be reading a file for a while (a virus scanner, a backup),
  * and then Windows does not let anything take its place. The new one waits beside
@@ -42,15 +43,16 @@ export function patiently(act) {
     }
   }
 }
-/** Writes a new file, safe on the disk, or none at all. */
-function create(file, value) {
+const asJson = value => JSON.stringify(value, null, 2) + '\n';
+/** Writes a new file with this text, safe on the disk, or none at all. */
+function create(file, text) {
   // Passwords are in these, and nobody else's business. (Windows has its own rules for that.)
   const isSecret = /^(settings|mqtt)\./.test(path.basename(file));
   if (isSecret) fs.rmSync(file, { force: true });
   const out = fs.openSync(file, 'w', isSecret ? 0o600 : 0o666);
   try {
     // Until all of it is written, or an error: on a full disk one write may store only a part.
-    fs.writeFileSync(out, Buffer.from(JSON.stringify(value, null, 2) + '\n'));
+    fs.writeFileSync(out, Buffer.from(text));
     fs.fsyncSync(out);
   } catch (e) {
     fs.closeSync(out);
@@ -94,7 +96,7 @@ export function writeAs(name) {
 /** Puts a value in the place of a file, or is an error and changes nothing. */
 export function replace(file, value) {
   const beside = file + ending;
-  create(beside, value);
+  create(beside, asJson(value));
   try {
     patiently(() => fs.renameSync(beside, file));
   } catch (e) {
@@ -103,6 +105,13 @@ export function replace(file, value) {
   }
   syncFoldersOf([file]);
 }
+
+/** The copy of a file. */
+export const copyOf = file => file + '.bak';
+/** Whether a move only takes a file out of the way. */
+const isPutAway = ({ from, to }) => to === copyOf(from);
+/** Whether a move is about the file with this name, and not about the copy of it. */
+const concerns = (move, name) => (isPutAway(move) ? move.from : move.to) === name;
 
 /** For files in this folder and in those below it. What takes a place is a move, { from, to }: two names,
  * as together.json has them. */
@@ -173,11 +182,14 @@ export function openTogether(folder) {
     const isListed = listed.some(({ from }) => from === name + '.next');
     return name + (isListed ? '.next2' : '.next');
   }
-  /** The move that still waits for the place of this file, if there is one. */
-  const moveTo = file => waiting.find(({ to }) => to === nameOf(file));
+  /** The move of this file that still waits, if there is one. */
+  const moveOf = file => waiting.find(move => concerns(move, nameOf(file)));
   /** Those that waited longer than anybody could wait for them. */
   function sayWhatWaits() {
-    for (const { to } of waiting) log(`${to} is held by another program: the new one waits beside it`);
+    for (const move of waiting) {
+      if (isPutAway(move)) log(`${move.from} is held by another program: it goes as soon as it can`);
+      else log(`${move.to} is held by another program: the new one waits beside it`);
+    }
   }
 
   try {
@@ -188,18 +200,23 @@ export function openTogether(folder) {
     log('together.json cannot be read yet:', e.message);
   }
   return {
-    /** Writes [{ file, value }]. If that is an error nothing has changed. */
+    /** Writes [{ file, value }], or a text as it is: [{ file, text }], and puts away [{ file, isGone: true }]. If that
+     * is an error nothing has changed. */
     write(files) {
       readList();
       finish();
-      const moves = files.map(({ file }) => ({ from: besideOf(nameOf(file)), to: nameOf(file) }));
-      const isNew = ({ to }) => moves.some(move => move.to === to);
+      const moves = files.map(({ file, isGone }) => {
+        const name = nameOf(file);
+        return isGone ? { from: name, to: copyOf(name) } : { from: besideOf(name), to: name };
+      });
+      const names = files.map(({ file }) => nameOf(file)), isNew = move => names.some(name => concerns(move, name));
       const older = waiting.filter(isNew);
       const next = [...waiting.filter(move => !isNew(move)), ...moves];
       const created = [];
       try {
-        files.forEach(({ value }, i) => {
-          create(fileOf(moves[i].from), value);
+        files.forEach(({ value, text = asJson(value), isGone }, i) => {
+          if (isGone) return;
+          create(fileOf(moves[i].from), text);
           created.push(moves[i].from);
         });
         // The list must not name a file that is not there.
@@ -211,7 +228,7 @@ export function openTogether(folder) {
       }
       listed = next;
       waiting = next;
-      for (const { from } of older) tidyAway(fileOf(from));
+      for (const move of older) if (!isPutAway(move)) tidyAway(fileOf(move.from));
       finish();
       sayWhatWaits();
     },
@@ -221,15 +238,17 @@ export function openTogether(folder) {
       try {
         readList(once);
       } catch (e) { /* the next time */ }
-      if (moveTo(file)) finish(once);
-      const move = moveTo(file);
-      return move ? fileOf(move.from) : file;
+      if (moveOf(file)) finish(once);
+      const move = moveOf(file);
+      if (!move) return file;
+      // One that is to go, but is still held, is not there for anybody here.
+      return isPutAway(move) ? file + '.gone' : fileOf(move.from);
     },
     /** Before a file is written by itself: what was decided about it must not take its place later. */
     settle(file) {
       readList();
-      if (moveTo(file)) finish();
-      if (moveTo(file)) throw new Error('another program holds it');
+      if (moveOf(file)) finish();
+      if (moveOf(file)) throw new Error('another program holds it');
     },
   };
 }

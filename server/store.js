@@ -30,6 +30,7 @@ const EMPTY = {
   trees: [],
   tree: {},
   mqtt: {},
+  before_restore: null,
 };
 /** Somebody may be saving a file in an editor: so long they get to finish it. */
 const HALF_SAVED_MS = 100;
@@ -143,9 +144,15 @@ export function openStore(folder, together = openTogether(folder)) {
     return copy?.value;
   }
 
-  /** Before a file is replaced: as it is now it becomes the copy. Only a whole one may take the place of the copy. */
-  function keepCopy(name) {
+  /** Before a file is replaced: as it is now it becomes the copy. Only a whole one may take the place of the copy.
+   * Of the settings the copy is never older than the file, so there it is what comes: `value`. */
+  function keepCopy(name, value) {
     const file = fileOf(name);
+    if (name === 'settings') {
+      makeFolder(folder);
+      replace(file + '.bak', value);
+      return;
+    }
     // Some are in a folder of their own, as 'scans/map'.
     makeFolder(path.dirname(file));
     const present = load(name, together.whereIs(file));
@@ -153,19 +160,11 @@ export function openStore(folder, together = openTogether(folder)) {
   }
   function write(name, value) {
     keeping(`${name}.json`, () => {
-      if (name === 'settings') return writeSettings(value);
       together.settle(fileOf(name));
-      keepCopy(name);
-      return replace(fileOf(name), value);
+      keepCopy(name, value);
+      replace(fileOf(name), value);
     });
     remember(name, value);
-  }
-  /** Here the copy is never older than the file. */
-  function writeSettings(value) {
-    const file = fileOf('settings');
-    makeFolder(folder);
-    replace(file + '.bak', value);
-    replace(file, value);
   }
 
   return {
@@ -175,8 +174,20 @@ export function openStore(folder, together = openTogether(folder)) {
     /** Says for writeAll that a file of this folder is to have another value. Nothing is written yet. */
     asChange: (name, value) => ({
       file: fileOf(name), value,
-      keepCopy: () => keepCopy(name),
+      keepCopy: () => keepCopy(name, value),
       isWritten: () => remember(name, value),
+    }),
+    /** The same for a file that is a text: an effect somebody wrote. The one before is not kept. */
+    asText: (name, text) => ({
+      file: path.join(folder, name), text,
+      keepCopy: () => makeFolder(path.dirname(path.join(folder, name))),
+      isWritten() {},
+    }),
+    /** And for a file that is to be gone, by its whole name inside. It stays as the copy. */
+    asGone: name => ({
+      file: path.join(folder, name), isGone: true,
+      keepCopy() {},
+      isWritten: () => lastKnown.delete(name.replace(/\.json$/, '')),
     }),
     /** Several changes that belong together, also of folders inside. After a restart all of them hold, or
      * none. If they cannot be written that is an error, and nothing has changed. */

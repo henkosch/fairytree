@@ -3,17 +3,16 @@
  */
 import { createHash } from 'node:crypto';
 import dns from 'node:dns/promises';
-import { findDrivers, placeOf } from '../drivers/index.js';
+import { findDrivers } from '../drivers/index.js';
 import naturalTree from '../web/trees/natural.js';
 import { withLimits } from '../common/driver-limits.js';
 import { log } from '../common/log.js';
-import { MOST_STRINGS, aboutDrivers, entryOf, isAddress } from './entries.js';
+import { aboutDrivers, areTooMany, entriesOf, entryOf, isAddress, isAt, isInTheWay } from './entries.js';
 import { Refused } from './http.js';
 import { openLightsAround } from './lights-around.js';
 import { fitted, isFlat, isMapFor } from './lights-map.js';
 import { carryOver, ledsOf, sameLights } from './points.js';
 
-const MOST_LEDS_TOGETHER = 5000;
 const MOST_TURNS = 60, MOST_SEEDS = 9999;
 
 /** Whether this address, or the computer with this name, exists on the network at all. */
@@ -77,20 +76,10 @@ export async function openSetup({ id, strings, layout, places, place, supervisor
     unmeasured: (layout()?.strings ?? []).flatMap((string, i) => (string.guessed ? [i] : [])),
   });
 
-  /** The entries for what the page says, or Refused: number `string` cannot be used, because of `key`. */
-  async function entriesOf(given) {
-    if (!Array.isArray(given) || given.length > MOST_STRINGS) throw new Refused(400, 'strings');
-    const entries = [];
+  /** The entries for what the page says, or Refused, as entriesOf does it. */
+  async function entriesHere(given) {
+    const entries = await entriesOf(given, drivers);
     const refused = (i, key, reason, more) => new Refused(400, 'string', { string: i, key, ...more, reason });
-    for (const [i, one] of given.entries()) {
-      const entry = await entryOf(one, drivers).catch(e => {
-        throw refused(i, e.key ?? null, e.message);
-      });
-      const isTwice = !!entry.address && entries.some(other => isAt(entry, other));
-      if (isTwice) throw refused(i, 'twice', 'it is in the list twice');
-      if (entries.some(other => isInTheWay(entry, other))) throw refused(i, 'overlaps', 'another string has a part of it');
-      entries.push(entry);
-    }
     // Lights hang on one tree only. Somebody has to say that they hang here now.
     for (const [i, entry] of entries.entries()) {
       const theirs = given[i].move === true ? null : elsewhere(entry);
@@ -104,20 +93,17 @@ export async function openSetup({ id, strings, layout, places, place, supervisor
   }
   /** A string of another tree that is one of these `entries` comes over here, and so makes way there. */
   const staysInTheWay = (other, entry, entries) => (
-    isInTheWay(entry, other) && !entries.some(one => sameLights(one, other))
+    isInTheWay(entry, other, drivers) && !entries.some(one => sameLights(one, other))
   );
-  const isAt = (a, b) => placeOf(a) === placeOf(b);
-  /** Whether two strings would write over each other, as far as their driver knows. */
-  function isInTheWay(a, b) {
-    const { occupies } = drivers.find(driver => driver.id === a.driver);
-    return !!occupies && a.driver === b.driver && occupies(a).some(part => occupies(b).includes(part));
-  }
+  /** Whether the strings or the layout are others by now. Without a supervisor the whole tree is another one: it was
+   * restored from a file meanwhile. */
+  const isChanged = known => known !== revision() || !supervisor();
 
   async function save({ revision: known, strings: given, wound, anew }) {
-    const entries = await entriesOf(given), leds = entries.map(ledsOf), isWoundAnew = !!wound && entries.length > 0;
-    if (leds.reduce((sum, count) => sum + count, 0) > MOST_LEDS_TOGETHER) throw new Refused(400, 'too many LEDs');
+    const entries = await entriesHere(given), leds = entries.map(ledsOf), isWoundAnew = !!wound && entries.length > 0;
+    if (areTooMany(leds)) throw new Refused(400, 'too many LEDs');
     // From here on nothing waits, so nobody can come in between.
-    if (known !== revision()) throw new Refused(409, 'changed meanwhile', { now: present() });
+    if (isChanged(known)) throw new Refused(409, 'changed meanwhile', { now: present() });
     // Measuring takes ten minutes: it is only thrown away for somebody who says so.
     if (isWoundAnew && isMeasured() && anew !== true) throw new Refused(409, 'measured', { now: present() });
     // The layout is only made anew if somebody says how it is wound. Otherwise
@@ -157,7 +143,7 @@ export async function openSetup({ id, strings, layout, places, place, supervisor
   /** Their maps count from now on. The other strings stay where they are. */
   async function takeMaps({ revision: known, anew }) {
     const maps = (await askForMaps()).map(map => (map && !isFlat(map) ? map : null));
-    if (known !== revision()) throw new Refused(409, 'changed meanwhile', { now: present() });
+    if (isChanged(known)) throw new Refused(409, 'changed meanwhile', { now: present() });
     if (!maps.some(Boolean)) throw new Refused(409, 'no map');
     const old = layout(), isGuessed = i => !isMeasured() || !!old.strings[i].guessed;
     const wouldBeLost = maps.some((map, i) => map && !isGuessed(i));
