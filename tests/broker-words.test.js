@@ -111,13 +111,16 @@ test('orders are done one after the other, and of far too many the newest', asyn
   });
   for (const order of ['effect', 'group']) assert.equal(waiting.add(order), true);
   assert.deepEqual(done, [], 'the second does not overtake the first');
-  await eventually('both orders', () => done.length === 2);
+  /** That one is done, and it waits for nothing any more: only then the next one begins at once. */
+  async function restAfter(last) {
+    await eventually('it is done', () => done.at(-1) === last);
+    await settled();
+  }
+  await restAfter('group');
   assert.deepEqual(done, ['effect', 'group']);
   for (let i = 0; i < 500; i++) waiting.add(i);
-  await eventually('the newest order', () => done.at(-1) === 499);
+  await restAfter(499);
   assert.deepEqual([done.at(-1), done.length], [499, 2 + 1 + 100]);
-  // It has to have come to its end, or this one would only be waiting, too.
-  await settled();
   waiting.add('begun already');
   waiting.add('too late');
   waiting.forget();
