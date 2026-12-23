@@ -31,18 +31,15 @@
  */
 import { setOwn } from '../shared/catalogue.js';
 import { guarded } from './announcer.js';
+import { about, ask } from './ask.js';
 import { inBrowser } from './in-browser.js';
+import { openLastSaid } from './last-said.js';
 import { ownShows } from './own-shows.js';
-import { liveRequests, signInAgain } from './panels/code/requests.js';
+import { liveRequests } from './panels/code/requests.js';
 import { scanRequests } from './panels/scan/requests.js';
 
 const POLL_MS = 3000; // pause between two questions
-const PATIENCE_MS = 5000; // for an answer
 const AGAIN_MS = 1000; // until the next try without one
-
-/** The address of a request about a tree; without one it is the first. */
-const about = tree => path =>
-  'api/' + path + (tree ? (path.includes('?') ? '&' : '?') + 'tree=' + encodeURIComponent(tree) : '');
 
 /** Finds out which form applies. Files on GitHub Pages have no server behind
  * them, so there is nothing to ask. `at` is as for lookAt. */
@@ -53,9 +50,10 @@ export async function connect(at = {}) {
       return onServer((await ask(about(at.tree)('state'))).body, at);
     } catch (e) {
       if (e.reason === 'unknown tree') {
+        // It was removed meanwhile.
         at = { ...at, tree: null };
         continue;
-      } // it was removed meanwhile
+      }
       if (e.refused || e instanceof SyntaxError) break; // somebody else serves these files
       await new Promise(r => setTimeout(r, AGAIN_MS)); // ours is slow, or the Wi-Fi is
     }
@@ -69,28 +67,27 @@ export async function connect(at = {}) {
  * nobody answers. */
 export const lookAt = async at => onServer((await ask(about(at.tree)('state'))).body, at);
 
-/** One question to the server: { body, late_s }, where late_s is how old the answer is on arrival. */
-async function ask(address, body, patience = PATIENCE_MS) {
-  const post = body !== undefined && {
-    method: 'POST',
-    ...(body instanceof Blob
-      ? { body }
-      : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }),
-  };
-  const from = performance.now();
-  const r = await fetch(address, { ...post, signal: AbortSignal.timeout(patience) });
-  // A password was set, or changed: the server has a sign-in page in our place.
-  if (r.status === 401) return signInAgain();
-  if (!r.ok) {
-    const answer = await r.json().catch(() => ({}));
-    throw Object.assign(new Error(`${address}: ${r.status}`), {
-      refused: true,
-      status: r.status,
-      reason: answer.error ?? '',
-      answer,
-    });
+/** Sends a value, and while that is on its way only the newest of those that come meanwhile. Resolves when none
+ * is left. */
+function newestOnly(send) {
+  let next = null;
+  let running = null;
+  async function run() {
+    try {
+      while (next) {
+        const value = next;
+        next = null;
+        await send(value);
+      }
+    } finally {
+      running = null;
+    }
   }
-  return { body: await r.json(), late_s: (performance.now() - from) / 2000 };
+  return value => {
+    next = value;
+    running ??= run();
+    return running;
+  };
 }
 
 function onServer(first, { tree, all = false, signal }) {
@@ -106,47 +103,21 @@ function onServer(first, { tree, all = false, signal }) {
   }
   const can = { tree: isReal(first), setup: first.players !== false, scan: true, timetable: true, clips: true };
   let tell = () => {};
-  let last = first;
+  const said = openLastSaid(first);
   let answers = true;
+  let waiting = null; // the choice that is on its way, or waits for the server
 
-  // What is on the tree: { id, params, start }. What was chosen here counts at
-  // once, and an answer to a question from before the choice is old news,
-  // however late it arrives. `turn` tells before from after.
-  let show;
-  let turn = 0;
-  const heard = ({ show: { id, params = {} }, shown_s }, late_s) => ({
-    id,
-    params,
-    start: performance.now() / 1000 - shown_s - late_s,
-  });
-  show = heard(first, 0);
-
-  let asked = 0;
-  let newest = 0; // questions are numbered; an answer older than another one is not used
-  let heardAt = performance.now();
-  function take({ body, late_s }, number, at) {
-    if (at === turn && !waiting) show = heard(body, late_s);
-    if (number > newest) {
-      newest = number;
-      last = body;
-      heardAt = performance.now();
-    }
+  function report() {
+    can.tree = isReal(said.last);
+    if (signal?.aborted) return;
+    setOwn({ ...said.last, effects: ownShows(said.last.effects) });
+    tell({ ...said.state(), answers });
+  }
+  /** An answer to the question with that number, asked in that turn (last-said.js). */
+  function hear(answer, number, turn) {
+    said.hear(answer, { number, turn, isChoosing: !!waiting });
     answers = true;
     report();
-  }
-  /** Seconds until the group's next one: what the server said, less what has passed since. */
-  const left = () =>
-    typeof last.next_s === 'number' ? Math.max(0, last.next_s - (performance.now() - heardAt) / 1000) : null;
-  function report() {
-    can.tree = isReal(last);
-    if (signal?.aborted) return;
-    setOwn({ ...last, effects: ownShows(last.effects) });
-    tell({
-      ...last,
-      show: { id: show.id, params: show.params, seconds: performance.now() / 1000 - show.start },
-      next_s: left(),
-      answers,
-    });
   }
   function silent() {
     if (answers) {
@@ -158,47 +129,42 @@ function onServer(first, { tree, all = false, signal }) {
   // ------------------------------------------------------------- choices
   // One at a time, and always the newest: while a slider is dragged the ones
   // between are skipped. Without an answer it waits here until the server is back.
-  let waiting = null;
-  let sending = false;
-  let chosen = null;
+  let isSending = false;
+  let chosen = null; // resolves when the newest one has arrived
+  /** Nothing waits any more, unless another one was chosen meanwhile. */
+  function settle(choice) {
+    if (waiting !== choice) return false;
+    waiting = null;
+    said.settle();
+    return true;
+  }
   async function send() {
-    if (sending || !waiting) return;
-    sending = true;
+    if (isSending || !waiting) return;
+    isSending = true;
     const choice = waiting;
-    const number = ++asked;
+    const { id, params, goOn } = choice;
+    const number = said.nextNumber();
     try {
-      const answer = await ask(toAll('show'), {
-        id: choice.id,
-        params: choice.params,
-        ...(choice.goOn && { go_on: true }),
-      });
-      if (waiting === choice) {
-        waiting = null;
-        turn++;
-        take(answer, number, turn);
-      }
+      const answer = await ask(toAll('show'), { id, params, ...(goOn && { go_on: true }) });
+      if (settle(choice)) hear(answer, number, said.turn);
       choice.done();
     } catch (e) {
-      if (!e.refused) silent();
-      else {
-        if (waiting === choice) {
-          waiting = null;
-          turn++;
-        }
+      if (e.refused) {
+        settle(choice);
         choice.failed(e);
-      }
+      } else silent();
       poll(); // is it there again, and what does it show?
     }
-    sending = false;
+    isSending = false;
     if (waiting && answers) setTimeout(send, 100);
   }
   /** Any other change. Resolves to the server's answer. That counts as the
    * newest: a question asked after it may have overtaken it on the way. */
   async function change(path, body) {
-    const at = turn;
+    const { turn } = said;
     try {
       const answer = await ask((path === 'lights' ? toAll : of)(path), body);
-      take(answer, ++asked, at);
+      hear(answer, said.nextNumber(), turn);
       return answer.body;
     } catch (e) {
       if (!e.refused) silent();
@@ -210,44 +176,31 @@ function onServer(first, { tree, all = false, signal }) {
     await chosen?.catch(() => {});
     return (await change(path, body)).saved;
   }
-  // The brightness is dragged, too: only the newest is sent.
-  let level = null;
-  let dimming = null;
-  async function dim() {
-    try {
-      while (level) {
-        const next = level;
-        level = null;
-        await change('lights', next);
-      }
-    } finally {
-      dimming = null;
-    }
-  }
+  const dim = newestOnly(level => change('lights', level)); // the brightness is dragged, too
 
   // ----------------------------------------------------------- questions
   let timer = 0;
-  let polling = false;
+  let isPolling = false;
   let misses = 0;
   async function poll() {
     clearTimeout(timer);
-    if (polling || (signal?.aborted && !waiting)) return;
-    polling = true;
-    const number = ++asked;
-    const at = turn;
+    if (isPolling || (signal?.aborted && !waiting)) return;
+    isPolling = true;
+    const number = said.nextNumber();
+    const { turn } = said;
     try {
-      take(await ask(of('state')), number, at);
+      hear(await ask(of('state')), number, turn);
       misses = 0;
       send();
     } catch (e) {
       if (e.reason === 'unknown tree') {
         waiting?.done();
         waiting = null;
-        if (!signal?.aborted) tell({ ...last, answers, gone: true });
+        if (!signal?.aborted) tell({ ...said.last, answers, gone: true });
       }
       if (++misses > 1) silent();
     }
-    polling = false;
+    isPolling = false;
     clearTimeout(timer);
     if (!document.hidden) timer = setTimeout(poll, misses ? AGAIN_MS : POLL_MS);
   }
@@ -267,21 +220,19 @@ function onServer(first, { tree, all = false, signal }) {
       );
     },
     show(id, params = {}, { goOn = false } = {}) {
-      turn++;
-      show = { id, params, start: id === show.id ? show.start : performance.now() / 1000 };
+      said.choose(id, params);
       const was = waiting;
-      const same = was?.id === id;
-      waiting?.done();
+      was?.done();
       report();
-      return (chosen = new Promise((done, failed) => {
-        waiting = { id, params, goOn: goOn || (same && was.goOn), done, failed };
+      chosen = new Promise((done, failed) => {
+        waiting = { id, params, goOn: goOn || (was?.id === id && was.goOn), done, failed };
         send();
-      }));
+      });
+      return chosen;
     },
     lights(now) {
       if (Object.keys(now).join() !== 'brightness') return change('lights', now);
-      level = now;
-      return (dimming ??= dim());
+      return dim(now);
     },
     favourite: (id, on, group) => change('favourite', { id, on, group }),
     rotate: (on, group) => change('rotate', { on, group }),
