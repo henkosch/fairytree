@@ -121,7 +121,7 @@ Under **Timetable** you decide what the tree plays at which part of the day. Eac
 | Changing | For a group: after how many minutes another effect follows, or the same one all the time. |
 | Brightness | The brightness during this time. |
 
-**Start with a usual day** fills in an example that you can change. The switch at the top turns the timetable on and off.
+**Start with a usual day** fills in an example that you can change. The switch at the top turns the timetable on and off. If somebody else changes or deletes an entry while you have it open, the page tells you when you save; what you entered can then be saved as a new entry.
 
 **If you choose an effect by hand,** it stays until the next entry starts. The page shows until when, and a button takes you back to the timetable earlier.
 

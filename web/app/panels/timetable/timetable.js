@@ -4,42 +4,47 @@
 import { button, el, toggle } from '../../ui/dom.js';
 import { refill } from '../../ui/refill.js';
 import { slotForm } from './form.js';
-import { beginning, slotRow, unfinishedRow } from './list.js';
+import { beginning, slotLine, slotRow, unfinishedRow } from './list.js';
 import { EVERY_DAY } from './words.js';
 
 export const title = 'timetable.title';
 export const oneTree = true;
 
 const NEW = { days: EVERY_DAY, start: '18:00', play: { group: 'favourites' }, every_min: 3, brightness: 100 };
-/** An entry that somebody left without saving it, for going on: tree -> entry. */
+/** An entry that somebody left without saving it, for going on: tree -> { entry, was }. */
 const unfinished = {};
-/** What was there when this was last closed, for opening it again as it was: tree -> { edited, before, aside }. */
+/** What was there when this was last closed, for opening it again as it was: tree -> { edited, was, aside }. */
 const asLeft = {};
+const isSame = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 export function open(box, { connection, page, t, inside }) {
   const tree = page.state()?.tree ?? '1';
   let edited = null; // the entry in the form: a copy
-  let before = ''; // how it was
+  let was = null; // how it was when it was opened. The server compares: somebody else may be faster
+  let clash = null; // why it cannot be saved as it is: somebody else was
   let known = ''; // what the list was drawn of
+  let isOpen = true;
   const trouble = el('p', { className: 'note', role: 'status' });
   const table = () => page.state()?.timetable;
   const groups = () => page.state()?.groups || [];
 
   // ------------------------------------------------------- the entry in the form
   function edit(slot) {
-    edited = slot;
-    before = JSON.stringify(slot);
+    edited = structuredClone(slot);
+    was = slot;
+    clash = null;
+    trouble.textContent = '';
     draw();
   }
-  /** Goes on with the one that was left. It counts as changed, whatever is done to it now. */
+  /** Goes on with the one that was left. */
   function goOn() {
-    edited = unfinished[tree];
+    ({ entry: edited, was } = unfinished[tree]);
     unfinished[tree] = null;
-    before = '';
+    clash = null;
   }
   /** Out of the form: what was changed is not lost. */
   function putAside() {
-    if (edited && JSON.stringify(edited) !== before) unfinished[tree] = edited;
+    if (edited && !isSame(edited, was)) unfinished[tree] = { entry: edited, was };
     edited = null;
   }
   /** It was saved, removed or given up. */
@@ -49,17 +54,37 @@ export function open(box, { connection, page, t, inside }) {
     page.going.up();
   }
   async function send(changes) {
+    trouble.textContent = '';
     try {
       await connection.timetable(changes);
     } catch (e) {
-      trouble.textContent = t('ui.not_saved');
+      if (e.status === 409) somebodyWasFaster(e.answer.now, changes);
+      else trouble.textContent = t('ui.not_saved');
       return;
     }
-    trouble.textContent = '';
     done();
   }
   /** Only this entry: somebody else may be changing another one. The first one switches the timetable on. */
-  const save = slot => send(table().slots.length ? { slot } : { slot, on: true });
+  function save(entry) {
+    const slot = clash ? { ...entry, id: undefined } : entry;
+    const isFirst = !table().slots.length && !slot.id;
+    return send({ slot, ...(slot.id && { was }), ...(isFirst && { on: true }) });
+  }
+  /** Meanwhile somebody else has changed the entry, so it is another one `now`, or removed it: null. */
+  function somebodyWasFaster(now, { remove }) {
+    if (!isOpen) return; // what was typed is waiting in the list
+    const line = now && slotLine(now, groups());
+    if (remove) {
+      // They have to see what it is now that they want to delete.
+      edit(now);
+      trouble.textContent = t('timetable.look_again', { now: line });
+      return;
+    }
+    // What they typed stays, and they say what becomes of it.
+    clash = now ? t('timetable.changed', { now: line }) : t('timetable.gone');
+    draw();
+    box.querySelector('form button.main')?.focus();
+  }
 
   // ------------------------------------------------------------------ drawing it
   function drawForm() {
@@ -72,9 +97,10 @@ export function open(box, { connection, page, t, inside }) {
     const form = slotForm(slot, {
       groups: groups(),
       mayFlash: page.state().flashing !== false,
+      clash,
       save: () => save(slot),
       cancel: done,
-      remove: id => send({ remove: id }),
+      remove: id => send({ remove: id, was }),
     });
     box.replaceChildren(form, trouble);
   }
@@ -82,11 +108,9 @@ export function open(box, { connection, page, t, inside }) {
     const add = button(t('timetable.add'), () => edit({ ...NEW }));
     const goOnAndDraw = () => {
       goOn();
-      // It may have been removed meanwhile: then it is a new one.
-      if (!slots.some(slot => slot.id === edited.id)) edited = { ...edited, id: undefined };
       draw();
     };
-    const left = unfinished[tree];
+    const left = unfinished[tree]?.entry;
     const aside = left ? unfinishedRow(left, { groups: groups(), onclick: goOnAndDraw }) : null;
     if (!slots.length) {
       const begin = changes => send({ on: true, ...changes });
@@ -97,7 +121,7 @@ export function open(box, { connection, page, t, inside }) {
       slotRow(slot, {
         groups: groups(),
         isNow: on && slot.id === now,
-        onclick: () => edit(structuredClone(slot)),
+        onclick: () => edit(slot),
       });
     refill(box, () => [
       toggle(t('timetable.on'), on, wanted => send({ on: wanted })),
@@ -119,7 +143,7 @@ export function open(box, { connection, page, t, inside }) {
     const { aside, ...form } = asLeft[tree] ?? {};
     delete asLeft[tree];
     if (form.edited) {
-      ({ edited, before } = form);
+      ({ edited, was } = form);
       unfinished[tree] = aside;
     } else if (unfinished[tree]) goOn();
   }
@@ -133,7 +157,8 @@ export function open(box, { connection, page, t, inside }) {
     known = latest;
   });
   return () => {
-    asLeft[tree] = { edited, before, aside: unfinished[tree] };
+    isOpen = false;
+    asLeft[tree] = { edited, was, aside: unfinished[tree] };
     putAside();
     unlisten();
   };

@@ -16,6 +16,7 @@ import { isBrightness } from './brightness.js';
 import { isMusicEffect, isSensitivity } from './music-mode.js';
 import { isPort } from './received.js';
 import { cookieFor, setPassword } from './password.js';
+import { meanwhile } from './timetable.js';
 
 const MOST_NUMBERS = 2000;
 const isObject = value => !!value && typeof value === 'object' && !Array.isArray(value);
@@ -116,7 +117,9 @@ export function openApi({ home, store, version, page, plays, link, filmFolder })
       tree.next();
       return state(tree);
     },
-    'POST timetable'({ body: { on, slots, slot, remove, follow, copy }, tree }) {
+    'POST timetable'({ body: { on, slots, slot, remove, was, follow, copy }, tree }) {
+      const other = was ? meanwhile(tree.slots(), was, slot) : null;
+      if (other) throw new Refused(409, 'changed meanwhile', other);
       const wanted = { on, slots: copy === undefined ? slots : home.treeOf(copy)?.slots() ?? null, slot, remove };
       const isChange = Object.values(wanted).some(change => change !== undefined);
       if (isChange) need(tree.setTimetable(wanted), 400, 'these times make no sense');

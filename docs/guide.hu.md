@@ -121,7 +121,7 @@ Az **Időzítés** gomb alatt megadható, hogy mikor melyik effekt fusson. Minde
 | Váltás | Csoportnál: hány percenként következzen másik effekt, vagy végig ugyanaz maradjon. |
 | Fényerő | Az adott időszak fényereje. |
 
-A **Kezdés egy mintanappal** gomb kitölt egy mintát, amelyet átírhatsz. Az időzítés a fölső kapcsolóval ki- és bekapcsolható.
+A **Kezdés egy mintanappal** gomb kitölt egy mintát, amelyet átírhatsz. Az időzítés a fölső kapcsolóval ki- és bekapcsolható. Ha valaki más módosít vagy töröl egy időpontot, amíg nálad nyitva van, mentéskor szól az oldal; amit beállítottál, új időpontként menthető.
 
 **Ha közben kézzel választasz effektet,** az a következő időpontig marad. A kártyák fölött megjelenik, meddig tart, és egy gombbal korábban is visszatérhetsz az időzítéshez.
 

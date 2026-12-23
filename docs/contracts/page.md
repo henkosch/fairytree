@@ -15,7 +15,7 @@ The page never calls `fetch` for its data. `web/app/data/connection.js` returns 
 | `next()` | the next one of the group that takes turns |
 | `saveProfile(profile)`, `saveRecipe(recipe)`, `saveGroup(group)`, `remove(id)` | without an `id` a new one; the state then tells its id as `saved` |
 | `saveMusic({ on, effect, sensitivity })` | whether the tree follows a microphone device, and how; see `POST /api/music` |
-| `timetable({ on, slots, slot, remove, follow })` | any of them |
+| `timetable({ on, slots, slot, remove, was, follow })` | any of them; `was`: how the entry was when it was opened. An error with the status 409 and `answer.now` if somebody else has changed it since |
 | `layout()` | the tree's own layout, or null: then the page draws the living-room tree |
 | `saveClip(id, video)` | hands over a recorded video, webm or mp4 |
 | `scan` | what the phone scan asks (`web/app/data/scan-requests.js`); null without `can.scan` |

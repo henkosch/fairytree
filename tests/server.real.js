@@ -85,6 +85,7 @@ test('what somebody sets and cannot be saved is an error, and is as before', { t
   const { server, post, state } = await start('--no-players');
   const tree = (await post('tree', { name: 'The other one' })).saved;
   const { saved: profile } = await post('profile', { name: 'Slow', effect: 'candles', params: { count: 9 } });
+  await eventually('the profile is measured', async () => 'flashes' in (await state()).profiles[0]);
   await post('favourite', { id: profile, on: true });
   const slot = { id: 'all', days: [1, 2, 3, 4, 5, 6, 7], start: '00:00', play: { show: 'snow' }, brightness: 70 };
   for (const id of [undefined, tree]) await post('timetable', { on: true, slot }, id);
@@ -121,6 +122,24 @@ test('what somebody sets and cannot be saved is an error, and is as before', { t
     for (const folder of folders) fs.rmdirSync(folder);
     for (const [what, change] of changes) assert.equal((await post(what, change, id)).status, 200, what);
   }
+  await stop(server);
+  fs.rmSync(DATA, { recursive: true });
+});
+
+test('two people at the same entry of the timetable: the second one hears of the first', { timeout: 120000 }, async () => {
+  const { server, post } = await start('--no-players');
+  const entry = { id: 'all', days: [1, 2, 3, 4, 5, 6, 7], start: '00:00', play: { show: 'snow' }, every_min: 0, brightness: 70 };
+  const told = ({ status, error, now }) => [status, error, now];
+  await post('timetable', { on: true, slot: entry });
+  const first = { ...entry, brightness: 40 };
+  assert.equal((await post('timetable', { slot: first, was: entry })).status, 200);
+  const second = { ...entry, start: '01:00' };
+  assert.deepEqual(told(await post('timetable', { slot: second, was: entry })), [409, 'changed meanwhile', first]);
+  assert.deepEqual(told(await post('timetable', { remove: 'all', was: entry })), [409, 'changed meanwhile', first]);
+  assert.equal((await post('timetable', { slot: first, was: entry })).status, 200, 'its answer was lost, and it is sent again');
+  assert.deepEqual((await post('timetable', { remove: 'all', was: first })).timetable.slots, []);
+  assert.deepEqual(told(await post('timetable', { slot: second, was: first })), [409, 'changed meanwhile', null]);
+  assert.equal((await post('timetable', { remove: 'all', was: first })).status, 200);
   await stop(server);
   fs.rmSync(DATA, { recursive: true });
 });

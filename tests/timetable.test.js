@@ -6,7 +6,7 @@ import { nextOf, openBook } from '../web/shared/book.js';
 import { openProgram } from '../server/program.js';
 import { endOldPattern } from '../server/scan-pattern.js';
 import { openShow } from '../server/show.js';
-import { cleanSlots, slotAt } from '../server/timetable.js';
+import { cleanSlots, meanwhile, slotAt } from '../server/timetable.js';
 
 // Budapest: summer time begins on 28 March 2027 at 2:00 and ends on 31 October 2027 at 3:00.
 const zone = process.env.TZ;
@@ -617,6 +617,19 @@ test('two people change the timetable at the same time', () => {
   );
   assert.equal(tree.program.setTimetable({ slot: null }), false);
   assert.equal(tree.by().slots.length, 4);
+});
+
+test('whether somebody else was faster: by how the slot was when it was opened', () => {
+  const [morning, evening] = day;
+  const changed = { ...morning, start: '06:00' };
+  assert.equal(meanwhile(day, morning, changed), null, 'nobody was');
+  assert.equal(meanwhile(day, { ...morning, junk: 1 }, changed), null, 'what is not of a slot does not count');
+  assert.deepEqual(meanwhile([changed, evening], morning, { ...morning, brightness: 5 }), { now: changed });
+  assert.deepEqual(meanwhile([evening], morning, changed), { now: null });
+  assert.deepEqual(meanwhile([changed, evening], morning, undefined), { now: changed }, 'to remove it');
+  // Already as they want it: two pressed the same, or the first answer was lost on its way.
+  assert.equal(meanwhile([changed, evening], morning, changed), null);
+  assert.equal(meanwhile([evening], morning, undefined), null);
 });
 
 test('a restart in the middle of a slot goes on, also with what was chosen by hand', () => {

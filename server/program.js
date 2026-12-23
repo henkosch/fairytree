@@ -13,7 +13,7 @@ import { DIM, isNight, nightBrightness } from './night.js';
 import { openPlayable } from './playable.js';
 import { FIRST } from './show.js';
 import { tryToKeep, tryWrite } from './store.js';
-import { cleanSlots, slotAt } from './timetable.js';
+import { cleanSlots, isSameSlot, slotAt } from './timetable.js';
 import { openTrustedClock } from './trusted-clock.js';
 import { openTurns } from './turns.js';
 
@@ -107,7 +107,6 @@ export function openProgram({ store, show, book, lights, find, isMeasuring, wall
   // -------------------------------------------------------------- the timetable
   /** The slot of this moment, null if there is none or nobody knows the time. */
   const slotNow = () => (isOn && time.isTrusted() ? slotAt(slots, time.now()) : null);
-  const isSameSlot = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   /** Whether a slot is another one than the one that was put on last. */
   function isNew({ slot, at }) {
     if (!begun) return true;
