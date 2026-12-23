@@ -342,3 +342,24 @@ test('strings can be changed and everything closed in the middle of a search', a
   assert.equal(world.heard.length, length, 'nobody asks and nobody starts any more');
   assert.ok(world.players.every(player => player.isOver));
 });
+
+test('new addresses are saved while the search is just finding them: afterwards no string is told to wait', async () => {
+  const moved = [{ ...ENTRIES[0], address: '192.0.2.5' }, { ...ENTRIES[1], address: '192.0.2.1' }];
+  // Somewhere in here the search finds the first one, at the very moment at which it is saved.
+  for (let after = 9; after < 10.5; after += 0.02) {
+    Object.assign(world, { players: [], lamps: ENTRIES.map(({ id, address }) => ({ id, address, isOn: true, showsFrames: true, loses: 0 })) });
+    const supervisor = await started();
+    const move = i => Object.assign(world.lamps[i], { address: moved[i].address, showsFrames: false });
+    move(0);
+    await pass(after);
+    move(1);
+    supervisor.configure(moved);
+    await pass(60);
+    for (const n of [1, 2]) {
+      const holds = latest(n).news.filter(({ hold }) => hold !== undefined).map(({ hold }) => hold);
+      assert.notEqual(holds.at(-1), true, `string ${n}, saved after ${after.toFixed(2)} s`);
+    }
+    assert.deepEqual(isWell(supervisor), [true, true]);
+    await closed(supervisor);
+  }
+});

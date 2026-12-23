@@ -33,8 +33,10 @@ export function openFlashingRule(store) {
   let allowed = isFlashingKept(store);
   return {
     allowed: () => allowed,
-    /** An error if it cannot be kept, and then everything is as before; so are the others here. */
+    /** An error if it cannot be kept, and then everything is as before. But "never" holds until the next start all
+     * the same: a full disk must not make anything flash. */
     allow(next) {
+      if (!next) allowed = false;
       saveInto(store, 'settings', { flashing: next });
       allowed = next;
     },
@@ -74,8 +76,8 @@ export function openBrightness(store, { file, mayFlash }) {
     if (!isWaiting) return;
     isWaiting = false;
     tryToKeep(() => save(brightness));
-    // Nobody waits for an answer any more. But they see it: what is not kept does not stay.
-    if (brightness !== saved) change(saved, GLIDE_S);
+    // Nobody waits for an answer any more. But they see it: what is not kept does not stay, unless it is darker.
+    if (brightness > saved) change(saved, GLIDE_S);
   }
   function change(percent, over_s) {
     brightness = percent;
@@ -87,12 +89,20 @@ export function openBrightness(store, { file, mayFlash }) {
     flashing: mayFlash,
     /** For the players: 0..1, and how many seconds it takes to get there. */
     forPlayers: () => ({ level: brightness / 100, over_s: glide_s }),
-    /** Somebody sets it. An error if it cannot be kept. */
+    /** Somebody sets it. An error if it cannot be kept. Then it stays as it was, but for a darker one, which holds until
+     * the next start: with a full disk, too, one can dim the tree. */
     setBrightness(percent) {
-      if (percent === brightness) return;
+      if (percent === brightness && (resting || percent === saved)) return;
       if (resting) isWaiting = true;
-      else save(percent);
-      change(percent, GLIDE_S);
+      else {
+        try {
+          save(percent);
+        } catch (e) {
+          if (percent < brightness) change(percent, GLIDE_S);
+          throw e;
+        }
+      }
+      if (percent !== brightness) change(percent, GLIDE_S);
     },
     /** The program sets it, and it holds in any case. It is kept before anything else happens: if the power goes
      * a moment later, the tree must not shine as in the evening when it comes back at night. */

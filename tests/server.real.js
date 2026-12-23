@@ -116,6 +116,15 @@ test('what somebody sets and cannot be saved is an error, and is as before', { t
     for (const [what, change] of changes) {
       const { status, error } = await post(what, change, id);
       assert.deepEqual([status, error], [507, 'not saved'], `${what} ${JSON.stringify(change)}`);
+      // Only what is darker or calmer holds all the same.
+      if (change.brightness) {
+        before.brightness = change.brightness;
+        before.timetable.by_hand = true;                   // it is not what the timetable wants
+      }
+      if (change.flashing === false) {
+        before.flashing = false;
+        before.show.fade_s = 1.5;                          // so slow that it is no flash
+      }
       assert.deepEqual(await told(id), before, `${what} ${JSON.stringify(change)}`);
     }
     // What is on just now is another thing: the lights do what they are told.

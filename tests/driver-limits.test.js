@@ -1,7 +1,11 @@
 /* A driver that never comes to an end keeps nobody waiting. */
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import test from 'node:test';
 import { withLimits } from '../common/driver-limits.js';
+import { findDrivers } from '../drivers/index.js';
 
 const never = () => new Promise(() => {});
 const settled = () => new Promise(done => setImmediate(done));
@@ -79,4 +83,18 @@ test('a string that opens too late is closed again; what it says of itself stays
   const opened = await good.open({});
   leds = 7;
   assert.deepEqual([opened.leds, await opened.start()], [7, 7]);
+});
+
+test('a file that is no driver is left out, and a driver that is frozen works', async t => {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'mft-drivers-'));
+  t.after(() => fs.rmSync(folder, { recursive: true }));
+  fs.writeFileSync(path.join(folder, 'package.json'), '{ "type": "module" }');
+  fs.writeFileSync(path.join(folder, 'helper.js'), 'export const add = (a, b) => a + b;\n');
+  fs.writeFileSync(path.join(folder, 'frozen.js'),
+    'export default Object.freeze({ id: "frozen", open: async () => ({ leds: 3, health: async () => ({ ok: true }) }) });\n');
+  const said = [];
+  const [driver, ...others] = withLimits(await findDrivers(text => said.push(text), [folder]));
+  assert.deepEqual([driver.id, others], ['frozen', []]);
+  assert.deepEqual(await (await driver.open({})).health(), { ok: true });
+  assert.match(said.join(), /helper\.js is no driver/);
 });

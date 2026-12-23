@@ -103,7 +103,8 @@ const blocked = (folder, name) => path.join(folder, `${name}.json${name === 'set
 const block = (folder, name) => fs.mkdirSync(blocked(folder, name), { recursive: true });
 const unblock = (folder, name) => fs.rmdirSync(blocked(folder, name));
 
-test('what cannot be kept is an error, and nothing has changed', () => {
+test('what cannot be kept is an error, and nothing has changed but what is darker or calmer', t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
   const folder = fresh();
   const tree = treeOn(folder, '18:00');
   const flashing = openFlashingRule(tree.store);
@@ -111,7 +112,9 @@ test('what cannot be kept is an error, and nothing has changed', () => {
   tree.program.setTimetable({ slots: [EVENING] });
   for (const name of ['settings', 'timetable']) block(folder, name);
   assert.throws(() => flashing.allow(false), NotSaved);
-  assert.equal(flashing.allowed(), true);
+  assert.equal(flashing.allowed(), false, 'never is never, also on a full disk');
+  assert.throws(() => flashing.allow(true), NotSaved);
+  assert.equal(flashing.allowed(), false);
   assert.throws(() => rate.set(10), NotSaved);
   assert.equal(rate.fps(), 30);
   const before = JSON.stringify(tree.program.state());
@@ -121,14 +124,18 @@ test('what cannot be kept is an error, and nothing has changed', () => {
   // The brightness is in one file, and that it is somebody's in another one: both or none.
   for (const [name, other] of [['settings', 'timetable'], ['timetable', 'settings']]) {
     unblock(folder, other);
-    assert.throws(() => tree.program.setBrightness(40), NotSaved, name);
-    assert.equal(tree.lights.brightness(), 100);
+    const [dark, darker] = name === 'settings' ? [60, 50] : [40, 30];
+    assert.throws(() => tree.program.setBrightness(darker), NotSaved, name);
+    assert.equal(tree.lights.brightness(), darker, 'one can dim the tree');
+    assert.throws(() => tree.program.setBrightness(dark), NotSaved, name);
+    assert.equal(tree.lights.brightness(), darker, 'but not make it brighter');
     assert.equal(treeOn(cut(folder), '18:05').program.state().timetable.by_hand, false);
     block(folder, other);
   }
   for (const name of ['settings', 'timetable']) unblock(folder, name);
-  tree.program.setBrightness(40);
-  assert.equal(treeOn(cut(folder), '18:10').lights.brightness(), 40);
+  t.mock.timers.tick(1000);
+  tree.program.setBrightness(45);
+  assert.equal(treeOn(cut(folder), '18:10').lights.brightness(), 45);
 });
 
 test('a slot begins also on a full disk', () => {
@@ -142,7 +149,7 @@ test('a slot begins also on a full disk', () => {
   assert.equal(tree.program.state().timetable.now, 'night');
 });
 
-test('of a dragged slider the first and the last are kept, and what cannot be kept does not stay', t => {
+test('of a dragged slider the first and the last are kept, and of what cannot be kept only a darker one stays', t => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const folder = fresh();
   const store = openStore(folder);
@@ -156,9 +163,12 @@ test('of a dragged slider the first and the last are kept, and what cannot be ke
   lights.setBrightness(45);
   block(folder, 'settings');
   t.mock.timers.tick(1000);
-  assert.equal(lights.brightness(), 50, 'the disk was full meanwhile');
+  assert.equal(lights.brightness(), 45, 'the disk was full meanwhile, but darker holds');
   assert.throws(() => lights.setBrightness(30), NotSaved);
-  assert.equal(lights.brightness(), 50);
+  assert.equal(lights.brightness(), 30);
+  assert.throws(() => lights.setBrightness(30), NotSaved, 'it is still not kept');
+  assert.throws(() => lights.setBrightness(80), NotSaved);
+  assert.equal(lights.brightness(), 30);
   // What the program sets holds all the same.
   lights.setAtOnce(20, 0);
   t.mock.timers.tick(1000);

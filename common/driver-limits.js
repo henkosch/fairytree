@@ -54,5 +54,6 @@ export const withLimits = drivers => drivers.map(driver => {
     const string = await open(config);
     return Object.assign(string, limited(string, OF_A_STRING, id));
   };
-  return Object.assign(Object.create(driver), ours);
+  // Not by assigning: a frozen driver would not even let the new object have an open() of its own.
+  return Object.create(driver, Object.getOwnPropertyDescriptors(ours));
 });
