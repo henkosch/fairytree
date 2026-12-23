@@ -10,10 +10,11 @@ globalThis.document = { hidden: false, addEventListener() {} };
 globalThis.location = new URL('http://localhost:1234/');
 const { connect, lookAt } = await import('../web/app/connection.js');
 const { openWay } = await import('../web/app/way.js');
-const { inUse, load, openEffects, strings } = await import('../player/effects.js');
+const { layoutInUse, strings, useLayout } = await import('../player/effects.js');
 const { openRun } = await import('../player/run.js');
 const { runFlashes } = await import('../web/shared/flashing.js');
 const { treeOf } = await import('../tools/lib/measure.js');
+const { placesOf } = await import('../web/effects/draw.js');
 
 const simulated = { driver: 'simulated', ok: true };
 const real = { driver: 'govee', ok: true };
@@ -177,16 +178,33 @@ test('what is tapped on the way to another tree is for that one', async () => {
   document.hidden = true;
 });
 
-test('flashing is measured on another tree beside the one in use', async () => {
-  await load(null);
-  const before = strings().map(s => s.length);
-  const few = await openEffects(treeOf('1x50'));
-  const flashes = effects =>
-    runFlashes(openRun({ effect: 'glitter_wave' }, { effects }), effects.strings(), {}, { seconds: 10 });
-  assert.deepEqual(
-    strings().map(s => s.length),
-    before,
-  );
-  assert.equal(await flashes(few), true);
-  assert.equal(await flashes(inUse()), false);
+test('several trees are drawn in turn, and the one in use stays', async () => {
+  const few = treeOf('1x50');
+  const before = strings();
+  const flashes = layout =>
+    runFlashes(openRun({ effect: 'glitter_wave' }, { layout }), placesOf(layout), {}, { seconds: 10 });
+  assert.deepEqual(await Promise.all([flashes(few), flashes(layoutInUse())]), [true, false]);
+  assert.equal(strings(), before);
+
+  // Two that play at the same time, picture by picture.
+  const how = { string: 1, fps: 30, params: {}, seconds: () => 5 };
+  const plays = [few, layoutInUse()].map(layout => openRun({ effect: 'steam_train' }, { layout }).play(how));
+  await Promise.all(plays.map(play => play.ready));
+  const together = [5, 6, 7].map(second => plays.map(play => play.at(second)));
+  for (const [k, layout] of [few, layoutInUse()].entries()) {
+    const alone = openRun({ effect: 'steam_train' }, { layout }).play(how);
+    await alone.ready;
+    assert.deepEqual(
+      [5, 6, 7].map(alone.at),
+      together.map(pictures => pictures[k]),
+    );
+    assert.equal(alone.at(5).length, layout.strings[0].points.length);
+  }
+});
+
+test('a layout that cannot be used changes nothing', async () => {
+  const before = strings();
+  assert.throws(() => useLayout({ strings: [] }), /layout/);
+  assert.throws(() => openRun({ effect: 'candles' }, { layout: { strings: [] } }), /layout/);
+  assert.equal(strings(), before);
 });

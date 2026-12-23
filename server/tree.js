@@ -28,7 +28,6 @@ import { openShow } from './show.js';
  *   store, strings    its files (store.js), and its strings (strings.js)
  *   lightsFile        the file in which its brightness is kept
  *   book              the groups, with the one that takes turns on this tree
- *   measuring         our effects on this tree (measuring.js)
  *   label             stands before its strings in the log
  * and `home`, what it shares with the others:
  *   mayFlash()                 whether anything may flash
@@ -41,15 +40,16 @@ import { openShow } from './show.js';
  *
  * @typedef {ReturnType<typeof openTree>} Tree
  */
-export function openTree(id, { store, strings, lightsFile, book, measuring, label, home }) {
+export function openTree(id, { store, strings, lightsFile, book, label, home }) {
   let players = null, closed = false;
   const decoration = openDecoration({ store, strings, onStrings, onLayout });
   const show = openShow(store, find, { codeOf: home.codeOf });
   const lights = openLights(store, { file: lightsFile, mayFlash: home.mayFlash });
   const { onMarks, onNewTree } = home;
-  const flashes = measuringOn(measuring, home.codeOf);
+  let layoutNow = strings.layout();
+  const flashes = measuringOn(() => layoutNow, home.codeOf);
   const marks = openMarks({ store, shows, flashes, onMarks, onNewTree });
-  marks.useTree(strings.layout());
+  marks.useTree(layoutNow);
   endOldPattern(store, show, find);
   // Before the players start: they begin with what is due now.
   const program = openProgram({ store, show, book, lights, find, isMeasuring });
@@ -76,14 +76,13 @@ export function openTree(id, { store, strings, lightsFile, book, measuring, labe
     scan.reordered(before, now);
     home.onStrings();
   }
-  /** After a scan or the setup the players, our own effects and what is known about flashing go by the new layout. */
+  /** After a scan or the setup the players and what is known about flashing go by the new layout. */
   function onLayout(layout) {
     live.end('setup');
+    layoutNow = layout;
     players?.setLayout(layout);
-    measuring.use(layout).then(() => {
-      marks.useTree(layout);
-      home.tryAgain();
-    });
+    marks.useTree(layout);
+    home.tryAgain();
   }
   /** LEDs on each string: what the lights say, else what the layout has. */
   function ledsNow() {
@@ -124,8 +123,6 @@ export function openTree(id, { store, strings, lightsFile, book, measuring, labe
       if (shown !== null && !find(shown)) program.another();
       else if (show.playing()?.effect === effect) show.renewed();
     },
-    /** The files of our effects have changed. */
-    renew: measuring.renew,
     /** Whether an effect flashes on this tree. */
     flashes,
     slots: () => program.state().timetable.slots,

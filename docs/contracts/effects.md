@@ -8,12 +8,12 @@ What draws a picture, and what can be put on the tree.
 export default { id, mood, flashes, measuring, defaults, colors, forString };
 ```
 
-- `colors(t, p)` returns one `[r, g, b]` (whole numbers, 0 to 255) for every LED of string `p.string` (1, 2, ...), `t` seconds after the effect started. It depends on nothing but `t`, `p` and the tree, so every process and every browser draws the same picture.
+- `colors(time, settings)` returns one `[red, green, blue]` (whole numbers, 0 to 255) for every LED of string `settings.string` (1, 2, ...), `time` seconds after the effect started. It depends on nothing but `time`, `settings` and the tree, so every process and every browser draws the same picture.
 - `mood` is `calm`, `party` or `night`: the filters go by it, and the card says it. Every effect of ours has one, only the measuring patterns do not; for somebody's own it may be missing.
 - `flashes: true` marks an effect that flashes fast. That is three flashes a second over a large part of the tree, strong red counted by itself, or a sudden flash of the whole tree such as lightning (`web/shared/flashing.js`). It is measured, not judged: `npm run record -- NAME` says whether an effect needs it, and records that for the tests. An effect that draws other frames than before has to be measured again. On few LEDs more effects flash: the server measures them once on its own layout, if it has one, and the state says which as `marks`. With several trees: on each.
 - `measuring: true` marks one of our patterns that measure the tree or the LEDs (`web/effects/measuring/`): it can be put on the tree, but it is not among the effects to choose from. While it is on, nothing comes between, and the brightness does not touch it. An own effect cannot say this of itself.
-- `forString(p, n)` is optional: the parameters for string `n`, for effects that vary from string to string.
-- `defaults` are the settings: colours as `[r, g, b]`, and numbers, whose ending says what they are (`_s`, `_leds`, `_deg`). A setting is named for what it is in the picture (`leaf`, `wax`, `night`), not for the colour it happens to have; colours that are only counted are `colour_1`, `colour_2`. The names are in people's saved versions, links and on their trees: whoever renames one adds a line to `web/effects/former-names.js`, and the old name works for ever.
+- `forString(settings, string)` is optional: the settings for one string, for effects that vary from string to string.
+- `defaults` are the settings: colours as `[r, g, b]`, and numbers, whose ending says what they are (`_s`, `_leds`, `_deg`). A setting is named for what it is in the picture (`leaf`, `wax`, `night`), not for the colour it happens to have, and not like a helper (`shade`, `glow`); colours that are only counted are `colour_1`, `colour_2`. The names are in people's saved versions, links and on their trees: whoever renames one adds a line to `web/effects/former-names.js`, and the old name works for ever.
 - An LED is `{ height, angle, x, y, z }`, a point `{ x, y, z }` ([layout.md](layout.md)).
 - The texts are in `web/locales/<language>/effects.js`, under the effect's id.
 

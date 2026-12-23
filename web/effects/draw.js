@@ -7,6 +7,8 @@ import { renamed } from './former-names.js';
 /** Puts a layout into use; every effect draws on it from then on. A bad layout
  * throws, and the tree stays as it was. */
 export const useTree = layout => tree.useTree(layout);
+/** Draws on another tree in between: onTree(layout, () => draw(3)). */
+export const onTree = (layout, work) => tree.onTree(layout, work);
 /** Those LEDs of a layout that is not, or not yet, in use. */
 export const stringsOf = layout => tree.standard(layout);
 /** The LEDs in the standard tree's size: for each string its { height 0..1, angle, x, y, z }. */

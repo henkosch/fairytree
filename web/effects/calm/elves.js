@@ -2,9 +2,10 @@
  * spark scurries off, and they peep out somewhere else.
  */
 import {
-  Random, allLeds, bulbId, chanceOf, comeAndGo, cycle, decay, glow, mix, noise, onNewTree, onSurface, placesOf,
-  radiusAt, rise, settle, shade, tintTo, trail, turnBy,
+  Random, allLeds, bulbId, chanceOf, comeAndGo, cycle, decay, glow, mix, noise, onSurface, placesOf, radiusAt, rise,
+  settle, shade, tintTo, trail, turnBy,
 } from '../helpers.js';
+import { keep } from '../lib/keep.js';
 
 export default {
   id: 'elves',
@@ -88,16 +89,9 @@ function paintRun(picture, places, { from, to, since }, { run_s, spark }) {
 }
 
 // -------------------------------------------------------------------- where they can hide
-let found = null;
-onNewTree(() => {
-  found = null;
-});
 /** Two LEDs side by side, seen from outside, make a pair of eyes: all such pairs, as numbers in
  * allLeds. Where there are too few of them, looser ones will do; on a tiny tree there may be none. */
-function hidingPlaces() {
-  found ??= findPairs();
-  return found;
-}
+const hidingPlaces = () => keep(allLeds, 'hiding places', findPairs);
 const ENOUGH = 12;
 function findPairs() {
   for (let loose = 1; loose < 20; loose *= 1.4) {

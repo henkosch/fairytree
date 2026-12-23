@@ -3,7 +3,7 @@
  * in .json is a file with a recipe of the effect lab. */
 import fs from 'node:fs';
 import path from 'node:path';
-import { find, inUse, isMeasuring, load, setOwn, shows } from '../../player/effects.js';
+import { find, isMeasuring, layoutInUse, setOwn, shows, useLayout } from '../../player/effects.js';
 import { effectsOf, idOf, readTexts } from '../../player/own-files.js';
 import { openRun } from '../../player/run.js';
 import { placesOf } from '../../web/effects/draw.js';
@@ -49,7 +49,7 @@ function readCodes(ids, folder) {
 /** Puts a tree up and gets these ids ready (without any: all of ours). Returns
  * them, or ends the tool with a plain word about what is wrong. */
 export async function putUp(layout, asked, data = process.env.TREE_DATA || USUAL_DATA) {
-  await load(layout);
+  useLayout(layout);
   const recipes = [];
   const ids = asked.map(name => {
     if (!name.endsWith('.json')) return name;
@@ -79,7 +79,7 @@ export async function drawingOf(id) {
   await run.ready.catch(e => stop(inWords(e)));
   return {
     frames: (from, count, how) => run.frames(from, count, params, how),
-    flashes: () => runFlashes(run, placesOf(inUse().layout), params),
+    flashes: () => runFlashes(run, placesOf(layoutInUse()), params),
     close: run.close,
   };
 }

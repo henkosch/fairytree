@@ -12,7 +12,7 @@ export default {
     every_s: 1.6,                     // from one blade to the next
     cross_s: 4.5,                     // how long one takes through the tree
     width_leds: 1.3,
-    trail: 0.35, trail_leds: 5,       // the glow behind it: how bright, how long
+    afterglow: 0.35, afterglow_leds: 5,                      // the glow behind it: how bright, how long
     seed: 8,
   },
   colors(time, settings) {
@@ -33,7 +33,7 @@ function paintBlade(picture, places, age, chance, settings) {
   const colour = chance.choice(BRIGHTS), strength = 1 - rise(age, settings.cross_s, settings.cross_s + FADES_S);
   places.forEach((place, index) => {
     const behind = front - fromMiddle(place, ahead);                     // below 0: it is not here yet
-    const glow = settings.trail * decay(behind, settings.trail_leds);
+    const glow = settings.afterglow * decay(behind, settings.afterglow_leds);
     addTo(picture[index], colour, strength * (bell(behind, settings.width_leds) + glow));
   });
 }

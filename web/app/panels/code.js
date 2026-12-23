@@ -37,13 +37,13 @@ export const wide = true;
 
 const TABS = ['lessons', 'examples', 'helpers', 'settings', 'check', 'files'];
 /** What a new effect begins with. */
-const NEW_TEXT = `import { paintBy } from 'magic-fairy-tree';
+const NEW_TEXT = `import { paintBy, shade } from 'magic-fairy-tree';
 
 export default {
   title: '@',
   defaults: { warm: [255, 90, 8] },
   colors(time, settings) {
-    return paintBy(settings, (height) => settings.warm.map((value) => value * (0.1 + 0.5 * height)));
+    return paintBy(settings, (height) => shade(settings.warm, 0.1 + 0.5 * height));
   },
 };
 `;

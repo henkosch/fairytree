@@ -11,6 +11,7 @@ export const AURORA = {
   low: [0, 136, 74],                  // the curtain that burns low
   high: [94, 0, 100],                 // the one high up
   rays: [65, 84, 62],
+  // Until each has swayed to and fro: about 10, 8, 7, 9 and 4 seconds, so they never meet in the same way again.
   bend_s: TAU / 0.63, fold_s: TAU / 0.8, low_s: TAU / 0.93, high_s: TAU / 0.68, rays_s: TAU / 1.6,
 };
 const SURGING = {
@@ -60,10 +61,11 @@ function folds(angle, height, moved, shiver = 0) {
     rays: crests(Math.cos(13 * angle + moved.rays + 2 * bend + shiver), 6),
   };
 }
+const LOW_WIDTH = 0.3 * Math.SQRT1_2;                        // a fifth of the tree
 /** The folds at an LED, each curtain at its height. */
 function hung({ angle, height }, moved, shiver) {
   const { low, high, rays } = folds(angle, height, moved, shiver);
-  return { low: low * (0.35 + 0.65 * bell(height - 0.4, 0.3 * Math.SQRT1_2)), high: high * (0.3 + 0.7 * height), rays };
+  return { low: low * (0.35 + 0.65 * bell(height - 0.4, LOW_WIDTH)), high: high * (0.3 + 0.7 * height), rays };
 }
 
 // ------------------------------------------------------------------------ the surging ones
