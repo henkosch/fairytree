@@ -24,6 +24,8 @@ All of it is retained, so whoever comes later knows it at once.
   show: 'candles',        // its id, the same in every language and after another name
   group: 'Good night',    // the group whose effects take turns, or the word for none ('No group')
   timetable: 'ON',        // or 'OFF'; null if the tree has none
+  music: 'ON',            // or 'OFF': whether it follows a microphone device when that hears music
+  music_effect: 'Marble Run',      // the name of the effect for it
   lights: 'ON',           // every string answers; 'OFF' if one does not; null as long as nobody knows
 }
 ```
@@ -41,6 +43,8 @@ If a tree is removed, or the connection is switched off, an empty message takes 
 | `magic-fairy-tree/HOME/TREE/next/set` | anything: the next one of the group that takes turns |
 | `magic-fairy-tree/HOME/TREE/timetable/set` | `ON` or `OFF` |
 | `magic-fairy-tree/HOME/TREE/follow/set` | anything: back to the timetable |
+| `magic-fairy-tree/HOME/TREE/music/set` | `ON` or `OFF` |
+| `magic-fairy-tree/HOME/TREE/music_effect/set` | the name or the id of an effect that follows music |
 | `homeassistant/status` | `online`: Home Assistant has started, and two seconds later everything is said again |
 
 - **Do not retain an order.** One that the broker had kept is ignored, or it would be carried out again after every power cut.
@@ -56,7 +60,7 @@ For example, with the tools of Mosquitto:
 
 ## The description for Home Assistant
 
-[Device discovery](https://www.home-assistant.io/integrations/mqtt/#device-discovery-payload): one message for each tree (`server/home-assistant/device.js`). It works with Home Assistant 2024.11 and newer. The parts: `light` (JSON schema, with `brightness_scale` 100), `group` (select), `next` and `follow` (buttons), `timetable` (switch), `lights` (binary sensor, diagnostic). All read the same state, each its own piece of it.
+[Device discovery](https://www.home-assistant.io/integrations/mqtt/#device-discovery-payload): one message for each tree (`server/home-assistant/device.js`). It works with Home Assistant 2024.11 and newer. The parts: `light` (JSON schema, with `brightness_scale` 100), `group` (select), `next` and `follow` (buttons), `timetable` and `music` (switches), `music_effect` (select), `lights` (binary sensor, diagnostic). All read the same state, each its own piece of it.
 
 - What identifies a part (`unique_id`) never changes, so a tree or a part can be renamed there and here.
 - They are available while `status` says `online`; the two about the timetable only if `timetable` is not null. Lights that do not answer make nothing unavailable: what is chosen meanwhile is played when they are back.

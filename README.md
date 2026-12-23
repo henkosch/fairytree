@@ -16,7 +16,7 @@ Open-source light effects for the addressable LED strings on your Christmas tree
 
 - **More than seventy built-in effects**: fire, thunderstorm, northern lights, fireworks, blades of light, comet impacts and many more. Filter them by mood: calm, party, night.
 - **Your own colours and tempo.** Every effect can be tuned, and your version saved under a new name.
-- **Lights that follow music.** The microphone of your phone or computer listens, and six effects dance to it. This needs an https address, for example Home Assistant Cloud, or a browser on the computer itself. The sound stays in the browser.
+- **Lights that follow music.** The microphone of your phone or computer listens, and six effects dance to it. This needs an https address, for example Home Assistant Cloud, or a browser on the computer itself. The sound stays in the browser. With a [small microphone device at the tree](docs/music.md) it goes without a phone.
 - **Effect lab.** New effects without programming: fifteen building blocks such as bands, rings, snowfall and sparkles, stacked in layers.
 - **Effect editor.** For those who would rather write JavaScript, in the browser. The result shows on the 3D tree while you type; examples and a tutorial help you start.
 - **Effects by AI.** The project has a [guide written for AI assistants](AGENTS.md), so that a new effect can come from a single request.
@@ -94,6 +94,7 @@ Real lights were driven so far from Home Assistant OS and from Windows. On Linux
 | [User guide](docs/guide.md) | Everything the page can do |
 | [Installation](docs/install.md) | Home Assistant, Windows, Linux, Raspberry Pi, Mac, Docker |
 | [Measuring the tree](docs/scanning.md) | How to film, and what the messages mean |
+| [A microphone device at the tree](docs/music.md) | Following music without a phone: Home Assistant Voice PE, ESP32 with WLED |
 | [Other light programs](docs/programs.md) | LedFx (music) and xLights on your tree |
 | [Your own effects](docs/effects.md) | Recolouring, effect lab, effect editor, AI |
 | [The tree as a light in Home Assistant](docs/home-assistant.md) | Connecting it, example automations, MQTT |

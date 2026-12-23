@@ -201,7 +201,7 @@ Under **Settings → Flashing effects** you can choose **Never play flashing eff
 
 ## Lights that follow music
 
-Choose **Party** above the cards and press **Lights that follow music**, or go to **Settings → Music**. Put the phone or computer where it hears the music, press **Start listening**, and allow the microphone when the browser asks. The light on the button shows how loud the page hears it.
+Choose **Party** above the cards and press **Lights that follow music**, or go to **Settings → Music**. There you choose who listens: **This device**, or **[A microphone device at the tree](music.md)**. This is about the first. Put the phone or computer where it hears the music, press **Start listening**, and allow the microphone when the browser asks. The light on the button shows how loud the page hears it.
 
 - **Effect:** there are six of them. You can change them while the music plays. They are not among the cards, and not for groups or the timetable.
 - **On the real tree** or **Only on the screen** is the same switch as below the picture.
@@ -214,6 +214,7 @@ The sound is worked out in the browser. It is not recorded and not sent anywhere
 
 - **Home Assistant by its https address:** open Home Assistant in the browser of the phone, not in its app, at the address of Home Assistant Cloud or at an https address of your own, and there **Magic Fairy Tree** in the side bar. At home the app of Home Assistant uses the internal address, which is usually http. Over Home Assistant Cloud the pictures go by way of the internet, so the lights follow a little late, about a fifth of a second.
 - **On the computer that runs the program**, if that is not Home Assistant: open `http://localhost:8765` in a browser there. It needs a microphone.
+- **[A microphone device at the tree](music.md)**, such as a Home Assistant Voice PE or an ESP32 with WLED: then the tree follows the music by itself, with no phone and no page open.
 - **The [online demo](https://henkosch.github.io/magic-fairy-tree/)** listens on any phone, but only the tree on the screen follows.
 - **LedFx**, a program for a computer, does without the page: [Other light programs](programs.md).
 

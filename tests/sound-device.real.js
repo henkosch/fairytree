@@ -150,6 +150,8 @@ const chosen = `document.querySelector('.music-who [aria-pressed=true]')?.datase
 const listed = `[...document.querySelectorAll('.music-who button')].map(one => one.dataset.who)`;
 
 test('the page says who listens, and switches it on', { ...HOW, skip: !hasChrome && 'there is no Chrome here' }, async t => {
+  await home.post('music', { on: true });
+  await home.post('show', { id: 'velvet' });
   const device = await play(t, openOurs(silence()));
   await withChrome(
     async open => {

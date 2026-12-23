@@ -10,12 +10,11 @@
   display: none;
 }
 .music-who .item {
-  display: block;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: flex-start;
   color: var(--ink);
-}
-.music-who b,
-.music-who span {
-  display: block;
 }
 .music-who [aria-pressed='true'] {
   border-color: var(--gold);

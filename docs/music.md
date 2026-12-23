@@ -1,0 +1,92 @@
+# A microphone device at the tree
+
+[Magyar változat](music.hu.md)
+
+The tree can follow music without a phone: a small device with a microphone stands near the loudspeakers and tells the tree what it hears. While music plays, the tree shows an effect for music; when it is over, the usual one comes back.
+
+**You do not need any of this for the tree itself.** All other effects work without it, and to try the effects for music, the microphone of a phone or computer is enough: [Lights that follow music](guide.md#lights-that-follow-music).
+
+**How far this was tried:** with made-up music, pretended devices and pretended lights. The addition to the Voice PE has not run on a real one yet; only its arithmetic was compiled and tested on a computer. If you try it, please [tell us how it went](https://github.com/henkosch/magic-fairy-tree/issues/new/choose).
+
+## Which devices
+
+| Device | What it needs |
+|---|---|
+| [Home Assistant Voice Preview Edition](#home-assistant-voice-pe) (Voice PE) | our addition to its firmware, by ESPHome |
+| [ESP32 with a microphone](#esp32-with-wled) | WLED, version 0.15 or newer; no addition of ours |
+
+The device and the computer that runs the tree have to be in the same home network. The best place is near a loudspeaker, but not touching it.
+
+## Switch it on
+
+On the page choose **Party** and then **Lights that follow music**, or **Settings → Music**. There choose **A microphone device at the tree** and switch on **Follow the music**. The page says whether a device can be heard, and whether it hears music.
+
+- It belongs to the tree and not to your phone: it goes on when the page is closed, and after a power cut. If you have several trees, each has its own switch.
+- About twenty seconds after the last song the usual effect comes back, and with the next song it is the turn of the music again.
+- Whoever chooses an effect, a group or the timetable switches it off. Lights that are off stay off, whatever plays.
+- If you chose never to play flashing effects, the beats become soft swells.
+- Speech is music to it, too: a television or a loud conversation can start it. Then lower the **sensitivity**, or switch it on only when you want it, for example from Home Assistant.
+
+**From Home Assistant:** if the tree is [connected with it](home-assistant.md), its device there has a switch **Follow music** and a list **Effect for music**. So an automation can switch it on when your music player starts, and off when it stops.
+
+## Home Assistant Voice PE
+
+You need the ESPHome Device Builder, an app of Home Assistant, and a Voice PE with ESPHome 2026.12 or newer.
+
+What to know before: once you have taken control of the Voice PE, its updates no longer come by themselves; you install them in the ESPHome Device Builder, with **Update**. The wake word and everything else work as before. The way back is [below](#back-to-the-original-firmware).
+
+1. In Home Assistant open **ESPHome Device Builder**. The Voice PE is shown there as discovered: press **Take control** and follow the questions.
+2. Press **Edit** on its card and add the two marked parts. `192.0.2.10` stands for the address of the computer that runs the tree; if the tree runs as an app of Home Assistant, that is the address of Home Assistant.
+
+   ```yaml
+   substitutions:
+     tree_address: 192.0.2.10        # add this
+
+   packages:
+     # The line that is there already stays as it is, and this one comes below it:
+     tree_music: github://henkosch/magic-fairy-tree/extras/voice-pe-music.yaml@main
+   ```
+
+   If there is a part `substitutions:` or `packages:` already, add only the line in it.
+3. Press **Install**, then **Wirelessly**. The first time that takes some minutes.
+4. In Home Assistant open the device of the Voice PE under **Settings → Devices & services → ESPHome** and switch on **Send music to the tree**. It is off until then, and off means that nothing is worked out and nothing is sent.
+5. On the page of the tree choose the device, as [above](#switch-it-on).
+
+Good to know:
+
+- **It sends no sound**, only how strong 16 bands of pitches are, fifty times a second.
+- The microphone of the Voice PE takes away what the Voice PE itself plays, and part of any steady noise. So music from other loudspeakers is heard best. Music that comes from the Voice PE itself will hardly be heard.
+- With the switch on its side, or muted, it hears nothing, and so the tree does not either.
+- If loud music is never louder on the tree than soft music, add `tree_music_gain: "4"` to the substitutions; if quiet music is not heard, `"16"`.
+
+### Back to the original firmware
+
+1. Connect the Voice PE to a computer with a USB-C cable that carries data.
+2. Open [the installer of the Voice PE](https://esphome.github.io/home-assistant-voice-pe/) in Chrome or Edge and follow it. This is the firmware it came with, in its newest version.
+3. In the ESPHome Device Builder delete the device, and if it is discovered again, choose **Ignore**. Then its updates come by themselves again.
+
+If you want to keep control of it and only take our addition out, delete the two lines and install again.
+
+## ESP32 with WLED
+
+An ESP32 with a digital microphone, for example an INMP441, and [WLED](https://kno.wled.ge) listen just as well. It needs no lights of its own. WLED describes [the parts and the wiring](https://kno.wled.ge/advanced/audio-reactive/).
+
+1. Install WLED and connect it to your Wi-Fi.
+2. In WLED open **Config → Usermods → AudioReactive**: switch it on, choose your microphone and its pins, and set the automatic gain (**AGC**) to *Normal*. Restart the ESP32.
+3. In the same place, under **Sync**, leave the port at 11988 and choose the mode **Send**.
+4. On the page of the tree choose the device, as [above](#switch-it-on).
+
+There are also programs for a computer that send the same without a microphone, such as [SR WLED audio server](https://github.com/Victoare/SR-WLED-audio-server-win) for Windows. None of them was tried here.
+
+WLED calls to the whole network. If the computer of the tree is on another network than the ESP32, for example behind a guest Wi-Fi, that does not get through.
+
+## If nothing comes
+
+| What the page says | What to do |
+|---|---|
+| Nothing has come from a microphone device yet | Is the device switched on, and its sending? Is the address right? Has it changed? Give the computer of the tree a fixed address in your router. With Docker the computer's own network is needed (`network_mode: host`), as in our `compose.yml` |
+| The device can be heard, but there is no music | Put it nearer to the loudspeaker, or raise the sensitivity |
+| Another program listens to such devices already | On the computer of the tree another program uses the port 11988, such as LedFx. End it |
+| The tree stirs although nothing plays | Lower the sensitivity. With WLED raise the *Squelch* |
+
+Only devices in your own network are heard. More about that: [Security](security.md#a-microphone-device).

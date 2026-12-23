@@ -1,22 +1,28 @@
 # Lights that follow music
 
-The page listens to the microphone of the device it is open on, draws the pictures itself, and sends them to the real tree. The effects that follow music are no shows: a show is a function of time and looks the same everywhere, and what one microphone hears is known only there. So they are not in the catalogue, and no group, favourite or timetable knows of them.
+Either the page listens to the microphone of the device it is open on, draws the pictures itself, and sends them to the real tree; or a small device in the home listens and says what it hears, and the server draws. The effects that follow music are no shows: a show is a function of time and looks the same everywhere, and what one microphone hears is known only there. So they are not in the catalogue, and no group, favourite or timetable knows of them.
 
 ```
-microphone -> ear.js -> hearing.js -> effect -> screen
-                                             -> quick-feed.js -> server/live.js -> player/received.js -> lights
+the page:    microphone -> ear.js -> hearing.js -> effect -> screen
+                                                     |-> quick-feed.js -> server/live.js -> quick-way.js -> player/received.js
+the server:  device -> sound-port.js -> values.js -> effect (music-mode.js) -------------> quick-way.js -> player/received.js
 ```
 
 | Where | What |
 |---|---|
-| `web/music/hearing.js`, `beats.js`, `spectrum.js`, `restlessness.js` | the ear: samples go in, a *sound* comes out. No microphone and no clock, so the tests hear made-up songs (`tools/lib/made-up-song.js`) |
+| `web/music/moments.js`, `beats.js`, `restlessness.js` | the ear: how strong each band of pitches is goes in, a *sound* comes out |
+| `web/music/hearing.js`, `spectrum.js` | the bands from the samples of a microphone. No microphone and no clock, so the tests hear made-up songs (`tools/lib/made-up-song.js`) |
+| `web/music/values.js` | the bands from what a microphone device says |
+| `web/music/playing.js` | one effect blending into another |
 | `web/music/index.js`, `effects/` | the effects, and `drawMusic(effect, time, sound)`: a picture of the tree in use |
 | `web/music/calming.js` | makes any pictures so soft that they do not flash |
-| `web/app/panels/music/` | the place on the page: `session.js` from start to stop, `tree-side.js` its real tree, `band.js` what plays, `microphone.js` and `ear.js` the sound, `quick-feed.js` the way to the real tree |
+| `web/app/panels/music/` | the place on the page: `session.js` from start to stop, `tree-side.js` its real tree, `band.js` what plays, `microphone.js` and `ear.js` the sound, `quick-feed.js` the way to the real tree. `music.js` asks who listens: `here.js` or `device.js` |
+| `server/sound-port.js`, `server/music-mode.js` | a [microphone device](#a-microphone-device) |
+| `extras/` | what makes such a device of a Home Assistant Voice PE |
 
 ## The sound of a moment
 
-`openHearing({ rate })` takes samples with `hear(samples)`, any number at a time; time is counted in samples. `now()` is what an effect gets:
+`openHearing({ rate })` takes samples with `hear(samples)`, any number at a time; time is counted in samples. `openValues({ isOurs })` takes the 16 bytes of a device with `hear(bytes, now)`, on the clock of whoever calls. Of both `now()` is what an effect gets:
 
 | | |
 |---|---|
@@ -49,3 +55,32 @@ As an ordinary effect, with the sound of the moment besides ([effects.md](effect
 - The sound is the clock: each hundredth of a second of it may lead to a picture. The screen gets 30 a second, the real tree as many as its lights show (`fps` in the state), both one at once when there is a beat.
 - If nothing may flash, all pictures go through `calming.js`: those of the screen in the page, those of the tree in the server. Nobody can measure beforehand what will be played.
 - It borrows the screen (`borrow`, [page.md](page.md)) and follows the switch between the real tree and the screen. If another page has the real tree, it goes on on the screen and says so. When the real tree ends it, by a choice, the lights or anything else in [code.md](code.md#pictures-that-follow-music), all of it ends, and the page says why.
+
+## A microphone device
+
+A tree can follow a device by itself, with no page open. It is off until somebody switches it on (`POST /api/music`), is kept for each tree, and survives a restart.
+
+**What comes.** UDP at port 11988, sent straight to us or to the group 239.0.0.1: WLED's "UDP Sound Sync", version 2, 44 bytes, little-endian. `struct audioSyncPacket` in [WLED](https://github.com/wled/WLED/blob/main/usermods/audioreactive_v1/audio_reactive.cpp):
+
+| Byte | | |
+|---|---|---|
+| 0 | `char[6]` | `00002` and a zero |
+| 8, 12 | `float` | volume now and smoothed. Read over |
+| 16 | `uint8` | a peak. Read over: WLED means by it that much is going on in one band, not that a beat is there |
+| 17 | `uint8` | counts the packets, if it is one of ours; WLED leaves it at 0 |
+| 18 | `uint8[16]` | how strong 16 bands from 43 to 9259 Hz are |
+| 34 | 2 bytes | `MT`: it is one of ours. WLED has nothing there |
+| 36, 40 | `float` | the strongest pitch. Read over |
+
+- The bytes of WLED are a square root with 6 taken off before, and are turned back (`values.js`); whoever sets another *frequency scale* there is still understood, but less well. Ours are 254 times the root of the amplitude, so what is quiet is finer.
+- The port is open only while some tree wants to hear it. Only addresses that exist at home are heard, only packets of just this form, at most 400 a second, and nothing is answered. One device at a time for the whole home, the first until it is silent for 3 s. A packet that comes twice, by two networks, or was overtaken is left out (ours only, for the count).
+- `SOUND_AT=127.0.0.1:PORT` hears only this computer, at that port: for tests and trials. `node tests/help/pretended-device.js PORT` is a device.
+
+**When it is seen** (`server/music-mode.js`). As soon as there is music the tree shows it, about 20 s after the last beat its show is back, and with the next music it is the turn of that again. So the show, the timetable and the brightness go on below.
+
+- **Who wins:** whoever chooses a show, a group or the timetable switches the mode off, and the state says so (`ended`). Lights that are off, a pattern that measures the tree, code on trial, a page that sends pictures and another light program only interrupt it. The last two go to the players the same way, so theirs simply take the place of ours.
+- **How:** the server draws the whole tree, as many pictures a second as the lights get, and one at once at a beat. They go on as the quick ones of a page do (`server/quick-way.js`): shown at once, soft where nothing may flash, and looked at.
+- **What it costs**, in milliseconds of one processor in every second, listening and drawing, on average of all effects, on a PC of 2014 with 3.3 GHz: 400 LEDs 8 at 20 pictures a second and 12 at 30, 1000 LEDs 16 and 24. About twice as much where nothing may flash. A small computer such as a Raspberry Pi may need several times that.
+- **How soon:** measured by `tests/sound-device.real.js` from the packet to that for the lights, on one PC with pretended lights: half of the beats within about 25 ms and 90% within 35 to 50; if one packet in twenty is lost and one in ten 30 to 80 ms late, half within about 45. A device adds 20 to 30 ms until it has heard enough of a beat, and the Wi-Fi what it needs.
+
+**The addition to the Voice PE** (`extras/`) is a remote ESPHome package that fetches a component from this repository, so nobody needs files beside it. `extras/voice-pe-music.yaml` puts it together, `extras/esphome/tree_music/` is the component: `tree_music.cpp` copies the samples in the microphone's own task and works them out in `loop()`, and `bands.h` is the arithmetic, plain C++ that `tests/device-arithmetic.real.js` compiles with whatever compiler is there and holds against the pretended device. It listens only while the microphone runs anyway, and does nothing at all while its switch is off.
