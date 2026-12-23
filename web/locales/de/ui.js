@@ -102,7 +102,7 @@ export default {
   strings_wrong: 'Die Einstellungen sind nicht verwendbar: {names}. Korrigiere sie beim Einrichten.',
   strings_not_here: 'Dieser Computer kann diese LEDs nicht ansteuern: {names}. Was fehlt, steht beim Einrichten unter „Echte Lichterkette von Hand hinzufügen“.',
   strings_override: 'Jemand zeigt über die App der Lichterkette gerade etwas anderes: {names}. In WLED heißt das „Override“; beende es dort, dann ist das Bild wieder da.',
-  strings_off: 'In der eigenen App ausgeschaltet: {names}. Schalte dort wieder ein.',
+  strings_off: 'In der eigenen App ausgeschaltet: {names}. Schalte die Lichterkette dort wieder ein.',
   strings_faint: 'In der eigenen App sehr dunkel gestellt: {names}. Deshalb sind die Effekte so schwach. Stell dort die Helligkeit höher.',
   strings_not_shown: 'Antwort kommt, aber das Bild wird nicht gezeigt: {names}. Das Programm versucht es weiter. Vielleicht ist eine Firewall im Weg, oder die Einstellungen der Lichterkette lassen es nicht zu.',
   no_player: 'Das Programm kann hier nichts abspielen: {names}. Es versucht es weiter. Den Grund nennt das Protokoll.',

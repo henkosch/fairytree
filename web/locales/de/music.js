@@ -40,7 +40,7 @@ export default {
   ended_chosen: 'Die Musik ist beendet: Es wurde ein anderer Effekt gewählt.',
   ended_lights: 'Die Musik ist beendet: Die Lichter wurden ausgeschaltet.',
   ended_silent: 'Die Musik ist beendet: Von dieser Seite kam nichts mehr. Ein Telefon hört nicht weiter zu, wenn sein Bildschirm dunkel wird.',
-  ended_setup: 'Die Musik ist beendet: Die Lichterketten des echten Baums wurden neu eingerichtet. Starte sie noch einmal.',
+  ended_setup: 'Die Musik ist beendet: Die Lichterketten des echten Baums wurden neu eingerichtet. Starte die Musik noch einmal.',
   ended_measuring: 'Die Musik ist beendet: Der echte Baum wird vermessen.',
   ended_flashing: 'Die Musik ist beendet: Es hätte geblitzt, und das ist in den Einstellungen abgeschaltet.',
   ended_long: 'Die Musik wurde nach zwölf Stunden beendet. Wenn du möchtest, starte sie noch einmal.',

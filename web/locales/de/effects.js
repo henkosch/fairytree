@@ -23,7 +23,7 @@ export default {
   honey: {
     title: 'Lebkuchen',
     text: 'Honigfarbenes Licht steigt in langen, trägen Wellen über einem zimtbraunen Schimmer auf.',
-    story: 'Der Lebkuchen ist im Ofen. In Wellen zieht es aus der Küche, Zimt und warmer Honig, und kaum verfliegt die eine, ist die nächste schon unterwegs.',
+    story: 'Der Lebkuchen ist im Ofen. In Wellen duftet es aus der Küche nach Zimt und warmem Honig, und kaum verfliegt die eine, ist die nächste schon unterwegs.',
   },
   old_lights: {
     title: 'Opas Lichterkette',
