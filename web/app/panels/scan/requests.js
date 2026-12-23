@@ -1,4 +1,4 @@
-/* What the scan asks of the server: see docs/architecture.md, Requests. The
+/* What the scan asks of the server: see docs/contracts/scan.md, Requests. The
  * connection hands this out as `connection.scan`, for the tree it is about.
  */
 const PIECE = 2e6;                     // bytes sent at once: what is lost when the phone locks its screen
@@ -7,7 +7,12 @@ const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 /** While the screen is locked nothing can be sent: wait until somebody looks again. */
 const looking = () => new Promise(resolve => {
   if (!document.hidden) return resolve();
-  document.addEventListener('visibilitychange', function back() { if (!document.hidden) { document.removeEventListener('visibilitychange', back); resolve(); } });
+  document.addEventListener('visibilitychange', function back() {
+    if (!document.hidden) {
+      document.removeEventListener('visibilitychange', back);
+      resolve();
+    }
+  });
 });
 
 /** `of(path)` is the whole address of a request, with the tree in it. */
@@ -19,7 +24,10 @@ export function scanRequests(of) {
       ...options, method: 'POST', body: json ? JSON.stringify(body) : body, headers: { 'Content-Type': json ? 'application/json' : 'application/octet-stream' },
     });
     // A password was set: the server has a sign-in page in our place.
-    if (r.status === 401) { location.reload(); return new Promise(() => {}); }
+    if (r.status === 401) {
+      location.reload();
+      return new Promise(() => {});
+    }
     const answer = await r.json().catch(() => ({}));
     if (!r.ok) throw Object.assign(new Error(answer.error || r.status), { word: answer.error, status: r.status, answer });
     return answer;
@@ -44,7 +52,11 @@ export function scanRequests(of) {
           misses = 0;
           tell(have / file.size, false);
         } catch (e) {
-          if (e.status === 409 && ['at', 'busy'].includes(e.word)) { have = e.answer.have; await pause(300); continue; }
+          if (e.status === 409 && ['at', 'busy'].includes(e.word)) {
+            have = e.answer.have;
+            await pause(300);
+            continue;
+          }
           if (e.status) throw e;                    // the server said no
           if (++misses > 40) throw e;
           tell(have / file.size, true);

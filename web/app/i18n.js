@@ -32,9 +32,15 @@ export function start() {
   const wanted = [memory.get('language'), ...(navigator.languages || [navigator.language])].map(l => String(l || '').slice(0, 2).toLowerCase());
   return use(wanted.find(l => LANGUAGES[l]) || 'en');
 }
-export function choose(one) { memory.set({ language: one }); tellServer(one); return use(one); }
+export function choose(one) {
+  memory.set({ language: one });
+  tellServer(one);
+  return use(one);
+}
 /** The sign-in page is the server's, and comes before any of ours. */
-function tellServer(one) { document.cookie = `language=${one}; Max-Age=31536000; SameSite=Lax`; }
+function tellServer(one) {
+  document.cookie = `language=${one}; Max-Age=31536000; SameSite=Lax`;
+}
 
 const look = (one, key) => key.split('.').reduce((o, k) => (o && Object.hasOwn(o, k) ? o[k] : undefined), texts[one]);
 /** A text by its key; {name} in it is replaced from `values`. */
@@ -50,5 +56,9 @@ export const has = key => typeof look('en', key) === 'string';
  * itself has a name, too, but none that pops up wherever the mouse rests). */
 export function fill(root) {
   for (const el of root.querySelectorAll('[data-t]')) el.textContent = t(el.dataset.t);
-  for (const el of root.querySelectorAll('[data-t-label]')) { const text = t(el.dataset.tLabel); el.setAttribute('aria-label', text); if (el.getAttribute('role') !== 'img') el.title = text; }
+  for (const el of root.querySelectorAll('[data-t-label]')) {
+    const text = t(el.dataset.tLabel);
+    el.setAttribute('aria-label', text);
+    if (el.getAttribute('role') !== 'img') el.title = text;
+  }
 }

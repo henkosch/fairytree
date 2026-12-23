@@ -1,5 +1,5 @@
 /* Makes the pictures for the real tree while somebody writes an effect, and
- * sends them to the server (docs/architecture.md, "Trying code on the real tree").
+ * sends them to the server (docs/contracts/code.md, "Trying code on the real tree").
  *
  * The code runs in a closed box of its own here, on the layout of the real tree,
  * which may be another one than that on the screen. Pictures are numbered from

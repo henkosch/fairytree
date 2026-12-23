@@ -11,14 +11,22 @@ const made = new Map();                  // text -> its canvas, or null if it do
 let line = Promise.resolve();
 
 async function take({ key, text }, page) {
-  const layout = await page.layout(), leds = layout.strings.map(s => s.points.length), box = openBox(text, layout, { leds });
+  const layout = await page.picture.layout(), leds = layout.strings.map(s => s.points.length), box = openBox(text, layout, { leds });
   starting(key, { by: 'picture' });
-  try { await box.ready; return drawFrame((await box.frames(AT_S * FPS, 1, {})).frames, leds); } catch (e) { return null; } finally { box.close(); wentWell(key, { by: 'picture' }); }
+  try {
+    await box.ready;
+    return drawFrame((await box.frames(AT_S * FPS, 1, {})).frames, leds);
+  } catch (e) {
+    return null;
+  } finally {
+    box.close();
+    wentWell(key, { by: 'picture' });
+  }
 }
 /** Resolves to a canvas, or to null. `wanted()` says whether there is still a place for it. */
 export function codePicture(work, page, wanted) {
   return line = line.catch(() => {}).then(async () => {
-    if (!wanted() || !work.mine || endedBadly(work.key)) return null;
+    if (!wanted() || !work.trusted || endedBadly(work.key)) return null;
     if (!made.has(work.text)) made.set(work.text, await take(work, page));
     const one = made.get(work.text);
     if (!one) return null;

@@ -9,9 +9,22 @@ export const title = 'timetable.title', oneTree = true;
 export function open(box, given) {
   const { page, t } = given, parts = [timetable, groups].map(() => el('div'));
   const heading = el('h2', { className: 'part' }, t(groups.title));
-  const alone = part => { for (const one of [...parts, heading]) one.hidden = part !== null && one !== part; };
+  /** Shows only this one of them; null: all. */
+  function alone(part) {
+    for (const one of [...parts, heading]) one.hidden = part !== null && one !== part;
+  }
   box.replaceChildren(parts[0], heading, parts[1]);
-  const closing = [timetable, groups].map((panel, k) => panel.open(parts[k], { ...given, page: { ...page,
-    inside(up, name, called) { alone(parts[k]); page.inside(() => { alone(null); up(); }, t(title), called); } } }));
+  /** What one of the two gets for the page: when it goes one step in, the other one makes room. */
+  function pageFor(part) {
+    function inside(up, name, called) {
+      alone(part);
+      page.going.inside(() => {
+        alone(null);
+        up();
+      }, t(title), called);
+    }
+    return { ...page, going: { ...page.going, inside } };
+  }
+  const closing = [timetable, groups].map((panel, k) => panel.open(parts[k], { ...given, page: pageFor(parts[k]) }));
   return () => closing.forEach(close => close());
 }

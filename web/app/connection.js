@@ -22,7 +22,7 @@
  *   live               what trying code on the real tree asks (panels/code/requests.js), or null
  *   signOut()
  *
- * The state is the one in docs/architecture.md, and besides:
+ * The state is the one in docs/contracts/http.md, and besides:
  *   show.seconds   for how long the show has been on
  *   answers        false while the server does not answer; the rest is then what it last said
  *   gone           true when this tree was removed
@@ -30,6 +30,7 @@
  * server refuses is an error, with its word for it as `reason`.
  */
 import { setOwn } from '../shared/catalogue.js';
+import { guarded } from './announcer.js';
 import { inBrowser } from './in-browser.js';
 import { ownShows } from '../shared/own-effects.js';
 import { liveRequests, signInAgain } from './panels/code/requests.js';
@@ -47,8 +48,13 @@ const about = tree => path => 'api/' + path + (tree ? (path.includes('?') ? '&' 
 export async function connect(at = {}) {
   if (location.hostname.endsWith('.github.io') || new URLSearchParams(location.search).has('demo')) return inBrowser();
   for (let tries = 0; tries < 3; tries++) {
-    try { return onServer((await ask(about(at.tree)('state'))).body, at); } catch (e) {
-      if (e.reason === 'unknown tree') { at = { ...at, tree: null }; continue; }      // it was removed meanwhile
+    try {
+      return onServer((await ask(about(at.tree)('state'))).body, at);
+    } catch (e) {
+      if (e.reason === 'unknown tree') {
+        at = { ...at, tree: null };
+        continue;
+      }      // it was removed meanwhile
       if (e.refused || e instanceof SyntaxError) break;               // somebody else serves these files
       await new Promise(r => setTimeout(r, AGAIN_MS));                // ours is slow, or the Wi-Fi is
     }
@@ -68,15 +74,22 @@ async function ask(address, body, patience = PATIENCE_MS) {
   const from = performance.now(), r = await fetch(address, { ...post, signal: AbortSignal.timeout(patience) });
   // A password was set, or changed: the server has a sign-in page in our place.
   if (r.status === 401) return signInAgain();
-  if (!r.ok) { const answer = await r.json().catch(() => ({})); throw Object.assign(new Error(`${address}: ${r.status}`), { refused: true, status: r.status, reason: answer.error ?? '', answer }); }
+  if (!r.ok) {
+    const answer = await r.json().catch(() => ({}));
+    throw Object.assign(new Error(`${address}: ${r.status}`), { refused: true, status: r.status, reason: answer.error ?? '', answer });
+  }
   return { body: await r.json(), late_s: (performance.now() - from) / 2000 };
 }
 
 function onServer(first, { tree, all = false, signal }) {
-  const of = about(tree), toAll = path => of(path) + (!all ? '' : tree ? '&all' : '?all');
+  const of = about(tree), more = tree ? '&all' : '?all', toAll = path => of(path) + (all ? more : '');
   // Without lights of its own the server plays on made-up strings, and the
   // page is all there is to see. While it starts it does not know them yet.
-  const isReal = ({ players, strings, trees }) => players !== false && (!strings.length || strings.some(s => s.driver !== 'simulated') || (all && !!trees?.some(t => t.real)));
+  function isReal({ players, strings, trees }) {
+    if (players === false) return false;
+    const hasLights = !strings.length || strings.some(string => string.driver !== 'simulated');
+    return hasLights || (all && !!trees?.some(one => one.real));
+  }
   const can = { tree: isReal(first), setup: first.players !== false, scan: true, timetable: true, clips: true };
   let tell = () => {}, last = first, answers = true;
 
@@ -90,7 +103,11 @@ function onServer(first, { tree, all = false, signal }) {
   let asked = 0, newest = 0, heardAt = performance.now();             // questions are numbered; an answer older than another one is not used
   function take({ body, late_s }, number, at) {
     if (at === turn && !waiting) show = heard(body, late_s);
-    if (number > newest) { newest = number; last = body; heardAt = performance.now(); }
+    if (number > newest) {
+      newest = number;
+      last = body;
+      heardAt = performance.now();
+    }
     answers = true;
     report();
   }
@@ -102,7 +119,12 @@ function onServer(first, { tree, all = false, signal }) {
     setOwn({ ...last, effects: ownShows(last.effects, report) });
     tell({ ...last, show: { id: show.id, params: show.params, seconds: performance.now() / 1000 - show.start }, next_s: left(), answers });
   }
-  function silent() { if (answers) { answers = false; report(); } }
+  function silent() {
+    if (answers) {
+      answers = false;
+      report();
+    }
+  }
 
   // ------------------------------------------------------------- choices
   // One at a time, and always the newest: while a slider is dragged the ones
@@ -114,11 +136,21 @@ function onServer(first, { tree, all = false, signal }) {
     const choice = waiting, number = ++asked;
     try {
       const answer = await ask(toAll('show'), { id: choice.id, params: choice.params, ...(choice.goOn && { go_on: true }) });
-      if (waiting === choice) { waiting = null; turn++; take(answer, number, turn); }
+      if (waiting === choice) {
+        waiting = null;
+        turn++;
+        take(answer, number, turn);
+      }
       choice.done();
     } catch (e) {
       if (!e.refused) silent();
-      else { if (waiting === choice) { waiting = null; turn++; } choice.failed(e); }
+      else {
+        if (waiting === choice) {
+          waiting = null;
+          turn++;
+        }
+        choice.failed(e);
+      }
       poll();                            // is it there again, and what does it show?
     }
     sending = false;
@@ -128,14 +160,32 @@ function onServer(first, { tree, all = false, signal }) {
    * newest: a question asked after it may have overtaken it on the way. */
   async function change(path, body) {
     const at = turn;
-    try { const answer = await ask((path === 'lights' ? toAll : of)(path), body); take(answer, ++asked, at); return answer.body; } catch (e) { if (!e.refused) silent(); throw e; }
+    try {
+      const answer = await ask((path === 'lights' ? toAll : of)(path), body);
+      take(answer, ++asked, at);
+      return answer.body;
+    } catch (e) {
+      if (!e.refused) silent();
+      throw e;
+    }
   }
   /** Saving goes by what the tree shows: a choice still on its way comes first. */
-  async function save(path, body) { await chosen?.catch(() => {}); return (await change(path, body)).saved; }
+  async function save(path, body) {
+    await chosen?.catch(() => {});
+    return (await change(path, body)).saved;
+  }
   // The brightness is dragged, too: only the newest is sent.
   let level = null, dimming = null;
   async function dim() {
-    try { while (level) { const next = level; level = null; await change('lights', next); } } finally { dimming = null; }
+    try {
+      while (level) {
+        const next = level;
+        level = null;
+        await change('lights', next);
+      }
+    } finally {
+      dimming = null;
+    }
   }
 
   // ----------------------------------------------------------- questions
@@ -145,8 +195,16 @@ function onServer(first, { tree, all = false, signal }) {
     if (polling || (signal?.aborted && !waiting)) return;
     polling = true;
     const number = ++asked, at = turn;
-    try { take(await ask(of('state')), number, at); misses = 0; send(); } catch (e) {
-      if (e.reason === 'unknown tree') { waiting?.done(); waiting = null; if (!signal?.aborted) tell({ ...last, answers, gone: true }); }
+    try {
+      take(await ask(of('state')), number, at);
+      misses = 0;
+      send();
+    } catch (e) {
+      if (e.reason === 'unknown tree') {
+        waiting?.done();
+        waiting = null;
+        if (!signal?.aborted) tell({ ...last, answers, gone: true });
+      }
       if (++misses > 1) silent();
     }
     polling = false;
@@ -157,8 +215,12 @@ function onServer(first, { tree, all = false, signal }) {
   return {
     can,
     watch(callback) {
-      tell = callback; report(); poll();
-      document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); }, { signal });
+      tell = guarded(callback);
+      report();
+      poll();
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) poll();
+      }, { signal });
     },
     show(id, params = {}, { goOn = false } = {}) {
       turn++;
@@ -166,7 +228,10 @@ function onServer(first, { tree, all = false, signal }) {
       const was = waiting, same = was?.id === id;
       waiting?.done();
       report();
-      return chosen = new Promise((done, failed) => { waiting = { id, params, goOn: goOn || (same && was.goOn), done, failed }; send(); });
+      return chosen = new Promise((done, failed) => {
+        waiting = { id, params, goOn: goOn || (same && was.goOn), done, failed };
+        send();
+      });
     },
     lights(now) {
       if (Object.keys(now).join() !== 'brightness') return change('lights', now);
@@ -176,7 +241,10 @@ function onServer(first, { tree, all = false, signal }) {
     favourite: (id, on, group) => change('favourite', { id, on, group }),
     rotate: (on, group) => change('rotate', { on, group }),
     // A choice still on its way comes first, or it would undo this one.
-    async next() { await chosen?.catch(() => {}); await change('next', {}); },
+    async next() {
+      await chosen?.catch(() => {});
+      await change('next', {});
+    },
     saveProfile: profile => save('profile', profile),
     saveRecipe: recipe => save('recipe', recipe),
     saveGroup: group => save('group', group),
@@ -186,19 +254,33 @@ function onServer(first, { tree, all = false, signal }) {
     scan: scanRequests(of),
     live: liveRequests(of, () => poll()),
     // Sending a video and making it small takes a while.
-    async saveClip(id, video) { await ask(of('clip?id=' + encodeURIComponent(id)), video, 300000); poll(); },
-    async signOut() { await ask(of('sign-out'), {}); location.reload(); },
+    async saveClip(id, video) {
+      await ask(of('clip?id=' + encodeURIComponent(id)), video, 300000);
+      poll();
+    },
+    async signOut() {
+      await ask(of('sign-out'), {});
+      location.reload();
+    },
     setup: {
       // The lights themselves are asked, and some take their time.
       get: async () => (await ask(of('setup'))).body,
       search: async address => (await ask(of('setup/search'), address ? { address } : {}, 15000)).body,
       blink: async string => (await ask(of('setup/blink'), string, 15000)).body,
-      async save(change) { const { body } = await ask(of('setup'), change, 20000); poll(); return body; },
-      /** { id, name, sample }: without an id a new one; resolves to its id. `sample` (screen.js) is what a tree without strings begins as. */
-      saveTree: async tree => (await change('tree', tree)).saved,
+      async save(setup) {
+        const { body } = await ask(of('setup'), setup, 20000);
+        poll();
+        return body;
+      },
+      /** { id, name, sample }: without an id a new one; resolves to its id. `sample` (screen.js) is what a
+       * tree without strings begins as. */
+      saveTree: async changes => (await change('tree', changes)).saved,
       /** How the tree looks in everybody's picture (web/trees/look.js): what is given is changed. */
       saveLook: look => change('look', look),
-      removeTree: async id => { await ask(of('tree/remove'), { id }, 15000); poll(); },
+      removeTree: async id => {
+        await ask(of('tree/remove'), { id }, 15000);
+        poll();
+      },
     },
   };
 }

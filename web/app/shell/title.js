@@ -1,0 +1,66 @@
+/* What is said on the picture: what plays, and what the real tree does if that is
+ * something else. And the buttons there, as far as they depend on what plays.
+ */
+import { find } from '../../shared/catalogue.js';
+import { NEW } from '../../shared/recipes.js';
+import { byId, label, turnInto } from '../dom.js';
+import { t } from '../i18n.js';
+import { titleOf, treeName } from '../names.js';
+import { nameOf } from './current-show.js';
+
+/** Whether there is a real tree, and it has said how it is: on the way to another one nobody has yet. */
+export const isKnown = realTree => !!realTree.state && realTree.plays();
+/** What the real tree shows, as far as that is a show. */
+export const shownOn = realTree => (isKnown(realTree) && !realTree.state.live ? realTree.state.show.id : null);
+
+/** `codeOnTree()` says whether code written on this page is on the real tree: 'this' that is open, or that
+ * 'before'. */
+export function openTitle({ view, realTree, picture, current, borrowing, side, sheet, filming, codeOnTree }) {
+  /** What plays, by its name. */
+  const name = () => (borrowing.guest ? borrowing.guest.name() : nameOf(current.now));
+
+  function elsewhere() {
+    const { guest } = borrowing, { state } = realTree, code = codeOnTree();
+    if (code) return t(code === 'this' && guest && !guest.passing ? 'ui.tree_shows_this' : 'ui.tree_your_code');
+    if (isKnown(realTree) && state.live) return t('ui.tree_tries_code');
+    const shown = shownOn(realTree);
+    if (isKnown(realTree) && (guest || shown !== current.now.id)) {
+      return shown === null ? t('ui.tree_dark') : t('ui.on_tree_now', { title: titleOf(shown) });
+    }
+    return realTree.all && state?.trees ? t('ui.pictured', { name: treeName(state.trees, state.tree) }) : '';
+  }
+  /** Whether what plays can be changed with the pencil beside its name: it is one's own, and not being
+   * changed already. */
+  function canEdit() {
+    const { id } = current.now;
+    if (borrowing.guest || id === null) return false;
+    const isOwn = id === NEW || !!find(id)?.name;
+    return isOwn && !['lab', 'code'].includes(side.tool?.id) && sheet.open?.id !== 'tune';
+  }
+  function drawButtons() {
+    const { guest } = borrowing, { now } = current, isLit = now.id !== null;
+    byId('where').hidden = !isKnown(realTree) || !!guest;
+    byId('together').setAttribute('aria-pressed', current.isInStep());
+    byId('only').setAttribute('aria-pressed', !current.isInStep());
+    byId('edit').hidden = !canEdit();
+    if (canEdit()) label(byId('edit'), t('ui.edit_it', { name: nameOf(now) }));
+    // In the lab every layer has its colours and its speed: there is nothing more to tune.
+    byId('tune').hidden = side.showsLayers() && !!now.effect.defaults.recipe;
+    byId('tune').classList.toggle('changed', !guest && Object.keys(now.params).length > 0);
+    byId('tune').disabled = guest ? !guest.tune : !isLit;
+    byId('share').disabled = guest ? !guest.link : !isLit;
+    byId('film').disabled = !guest && !isLit;
+    byId('shape').disabled = !!side.tool?.module.ownTree;
+    turnInto(byId('film'), filming.isRunning ? 'stop' : 'film', filming.isRunning ? 'ui.film_stop' : 'ui.film');
+    turnInto(byId('pause'), view.paused ? 'play' : 'pause', view.paused ? 'ui.go_on' : 'ui.pause');
+  }
+  return {
+    name,
+    draw() {
+      byId('now').textContent = name();
+      byId('elsewhere').textContent = elsewhere();
+      byId('another').hidden = !isKnown(realTree) || picture.isOwn();
+      drawButtons();
+    },
+  };
+}

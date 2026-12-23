@@ -1,32 +1,67 @@
-/* Small pieces the panels are built from. */
-export const el = (tag, props = {}, ...children) => { const e = Object.assign(document.createElement(tag), props); e.append(...children); return e; };
-export const button = (text, onclick, className = 'plain') => el('button', { type: 'button', className, textContent: text, onclick });
+/* Small pieces that the page and its panels are built from. */
+import { t } from './i18n.js';
 
-/** One of the pictures in index.html, and a round button with nothing else on it. */
-export function icon(name) {
-  const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), use = document.createElementNS(s.namespaceURI, 'use');
-  use.setAttribute('href', '#i-' + name); s.setAttribute('aria-hidden', 'true'); s.append(use);
-  return s;
+/** One of the elements that index.html has. */
+export const byId = id => document.getElementById(id);
+
+/** An element with these properties and children; a child that is null is left out. */
+export function el(tag, props = {}, ...children) {
+  const element = Object.assign(document.createElement(tag), props);
+  element.append(...children.filter(child => child !== null));
+  return element;
 }
-export function iconButton(name, label, onclick, props = {}) {
-  const b = el('button', { type: 'button', className: 'round', title: label, onclick, ...props }, icon(name));
-  b.setAttribute('aria-label', label);
-  return b;
+export function button(text, onclick, className = 'plain') {
+  return el('button', { type: 'button', className, textContent: text, onclick });
+}
+
+/** One of the pictures in index.html. */
+export function icon(name) {
+  const picture = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  const use = document.createElementNS(picture.namespaceURI, 'use');
+  use.setAttribute('href', '#i-' + name);
+  picture.setAttribute('aria-hidden', 'true');
+  picture.append(use);
+  return picture;
+}
+/** What a button with only a picture on it does. */
+export function label(control, text) {
+  control.title = text;
+  control.setAttribute('aria-label', text);
+}
+/** A round button with nothing but a picture on it. */
+export function iconButton(name, text, onclick, props = {}) {
+  const round = el('button', { type: 'button', className: 'round', onclick, ...props }, icon(name));
+  label(round, text);
+  return round;
+}
+
+/** Gives a button that is in index.html another picture and another meaning, by the key of its text. */
+export function turnInto(control, picture, key) {
+  control.querySelector('use').setAttribute('href', '#i-' + picture);
+  control.dataset.tLabel = key;
+  label(control, t(key));
 }
 
 /** A slider with its name and its value in words. `set` is called while it is dragged. */
 export function slider(name, { min, max, step }, value, say, set) {
   const input = el('input', { type: 'range', min, max, step, value }), shown = el('output', {}, say(value));
   input.setAttribute('aria-valuetext', say(value));
-  input.oninput = () => { const v = Number(input.value); shown.textContent = say(v); input.setAttribute('aria-valuetext', say(v)); set(v); };
+  input.oninput = () => {
+    const now = Number(input.value);
+    shown.textContent = say(now);
+    input.setAttribute('aria-valuetext', say(now));
+    set(now);
+  };
   return el('label', { className: 'slider' }, el('span', {}, name), shown, input);
 }
 
 /** An on/off switch: `set(on)` when it is tapped. */
 export function toggle(name, on, set) {
-  const b = el('button', { type: 'button', className: 'toggle', onclick: () => set(!on) }, el('i'), el('span', {}, name));
-  b.setAttribute('role', 'switch'); b.setAttribute('aria-checked', on);
-  return b;
+  const change = () => set(!on);
+  const control = el('button', { type: 'button', className: 'toggle', onclick: change }, el('i'), el('span', {}, name));
+  control.setAttribute('role', 'switch');
+  control.setAttribute('aria-checked', on);
+  return control;
 }
 
 /** The field of a thing's name. It holds a real name from the start, never a grey
@@ -35,26 +70,36 @@ export function nameInput(name, props = {}) {
   const input = el('input', { type: 'text', maxLength: 60, value: name, ...props });
   // The one it had when somebody came to it: deleting it letter by letter leaves the first one at last.
   let before = name;
-  input.addEventListener('focusin', () => { if (input.value.trim()) before = input.value; });
-  input.addEventListener('focusout', () => { if (!input.value.trim()) { input.value = before; input.dispatchEvent(new Event('input')); } });
+  input.addEventListener('focusin', () => {
+    if (input.value.trim()) before = input.value;
+  });
+  input.addEventListener('focusout', () => {
+    if (input.value.trim()) return;
+    input.value = before;
+    input.dispatchEvent(new Event('input'));
+  });
   return input;
 }
-/** "2. string", or the next one that is not taken: `say(n)` makes the name. */
-export function freeName(say, taken, n = taken.length + 1) { while (taken.includes(say(n))) n++; return say(n); }
 
+const SURE_MS = 4000;            // how long it waits for the second tap
 /** A button that asks once more before it does something for good. */
 export function careful(text, question, act) {
-  const b = button(text, () => {
-    if (b.classList.contains('sure')) return act();
-    b.classList.add('sure'); b.textContent = question;
-    setTimeout(() => { b.classList.remove('sure'); b.textContent = text; }, 4000);
+  const control = button(text, () => {
+    if (control.classList.contains('sure')) return act();
+    control.classList.add('sure');
+    control.textContent = question;
+    setTimeout(() => {
+      control.classList.remove('sure');
+      control.textContent = text;
+    }, SURE_MS);
   });
-  return b;
+  return control;
 }
 
 /** Draws a box anew without taking the keyboard's place away: what stands where the focus was gets it back. */
 export function refill(box, ...children) {
-  const places = () => [...box.querySelectorAll('button, input, select')], at = places().indexOf(document.activeElement);
+  const places = () => [...box.querySelectorAll('button, input, select')];
+  const at = places().indexOf(document.activeElement);
   box.replaceChildren(...children);
   if (at >= 0) places()[at]?.focus({ preventScroll: true });
 }

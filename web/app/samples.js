@@ -1,7 +1,7 @@
 /* The sample trees somebody made: kept in this browser, each with a name.
  *   { id, name, own, fir, baubles, table }     as in screen.js
  */
-import { freeName } from './dom.js';
+import { nextName } from './names.js';
 import { memory } from './storage.js';
 import { pictureOf, tidyScreen } from '../shared/screen.js';
 
@@ -15,7 +15,9 @@ const newId = () => 's-' + Math.random().toString(36).slice(2, 10);
 export const samples = () => memory.get('samples').map(shownAs).filter((one, i, all) => one.id && one.own && all.findIndex(other => other.id === one.id) === i).slice(0, MOST_SAMPLES);
 /** Whether this browser had no room for the last change. */
 export let unkept = false;
-const store = list => { unkept = !memory.set({ samples: list.map(kept) }); };
+const store = list => {
+  unkept = !memory.set({ samples: list.map(kept) });
+};
 
 /** Keeps one that was changed. */
 export const saveSample = one => store(samples().map(other => (other.id === one.id ? one : other)));
@@ -24,7 +26,7 @@ export const saveSample = one => store(samples().map(other => (other.id === one.
 export function addSample({ name, ...settings }, say, id = newId()) {
   const list = samples(), names = list.map(one => one.name);
   if (list.length >= MOST_SAMPLES) return null;
-  const one = shownAs({ ...settings, id, name: name && !names.includes(name) ? name : freeName(say, names) });
+  const one = shownAs({ ...settings, id, name: name && !names.includes(name) ? name : nextName(say, names) });
   store([...list, one]);
   return one;
 }

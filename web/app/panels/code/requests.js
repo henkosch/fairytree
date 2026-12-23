@@ -1,10 +1,14 @@
-/* What trying code on the real tree asks of the server: see docs/architecture.md,
+/* What trying code on the real tree asks of the server: see docs/contracts/http.md,
  * Requests. The connection hands this out as `connection.live`, for the tree it
  * is about. Nothing here ever holds code: pictures are all the server gets.
  */
 /** Whether a password was set or changed, so the page loads again and asks for it. */
 export let signedOut = false;
-export function signInAgain() { signedOut = true; location.reload(); return new Promise(() => {}); }
+export function signInAgain() {
+  signedOut = true;
+  location.reload();
+  return new Promise(() => {});
+}
 
 /** `of(path)` is the whole address of a request, with the tree in it. `changed` is called when it began or ended. */
 export function liveRequests(of, changed) {

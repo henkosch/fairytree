@@ -22,16 +22,31 @@ const ENDED = {
 let running = null;
 /** Why it went off by itself, as the key of a text, until somebody switches it on again or leaves the editor. */
 let off = '';
-function stop() { clearTimeout(running?.leaving); running?.feed?.stop(); running = null; off = ''; }
+function stop() {
+  clearTimeout(running?.leaving);
+  running?.feed?.stop();
+  running = null;
+  off = '';
+}
 
 /** The page is closed or loaded again: the next one in this tab says why the tree does not show the code any more. */
 const NOTE = 'magic-fairy-tree-live';
 function leave() {
   if (!running) return;
   stop();
-  try { sessionStorage.setItem(NOTE, signedOut ? 'signed_out' : 'reloaded'); } catch (e) { /* then nothing is said */ }
+  try {
+    sessionStorage.setItem(NOTE, signedOut ? 'signed_out' : 'reloaded');
+  } catch (e) { /* then nothing is said */ }
 }
-function whyLeft() { try { const why = sessionStorage.getItem(NOTE); sessionStorage.removeItem(NOTE); return ENDED[why] ?? ''; } catch (e) { return ''; } }
+function whyLeft() {
+  try {
+    const why = sessionStorage.getItem(NOTE);
+    sessionStorage.removeItem(NOTE);
+    return ENDED[why] ?? '';
+  } catch (e) {
+    return '';
+  }
+}
 
 /** `seconds()` is how far the effect is on the screen, or null. Returns the switch as `box`, a `note` on how it
  * goes, and what the editor tells it: play(text, settings) for every version that works, tune(settings), touch()
@@ -54,40 +69,81 @@ export function onTree({ connection, page, t, seconds }) {
     const name = trees ? t('code.on_tree_named', { name: treeName(trees, tree) }) : t('code.on_tree');
     if (drawn === name + !!running) return;
     drawn = name + !!running;
-    refill(box, toggle(name, !!running, on => { stop(); if (on) start(); heard(); }));
+    refill(box, toggle(name, !!running, on => {
+      stop();
+      if (on) start();
+      heard();
+    }));
   }
   async function start() {
     addEventListener('pagehide', leave);
     const mine = running = { connection, said: ['code.tree_waiting'], seconds, changed: heard };
-    const ended = why => { if (mine !== running) return; clearTimeout(mine.leaving); running = null; off = ENDED[why] ?? 'code.tree_gone'; mine.changed(); };
+    const ended = why => {
+      if (mine !== running) return;
+      clearTimeout(mine.leaving);
+      running = null;
+      off = ENDED[why] ?? 'code.tree_gone';
+      mine.changed();
+    };
     let layout;
-    try { layout = await connection.layout() ?? livingRoom; } catch (e) { return ended('gone'); }
+    try {
+      layout = await connection.layout() ?? livingRoom;
+    } catch (e) {
+      return ended('gone');
+    }
     if (mine !== running) return;
     mine.feed = openFeed({
       requests: connection.live, layout, ended,
       seconds: () => mine.seconds(), mayFlash: () => page.state()?.flashing !== false,
-      tell(what, message) { mine.said = [SAID[what], message]; if (mine === running) mine.changed(); },
+      tell(what, message) {
+        mine.said = [SAID[what], message];
+        if (mine === running) mine.changed();
+      },
     });
     if (latest) mine.feed.play(...latest);
   }
-  const heard = () => { draw(); page.refresh(); };
+  const heard = () => {
+    draw();
+    page.redraw();
+  };
 
-  page.codeOnTree = () => plays() && (isBefore() ? 'before' : 'this');
+  page.screen.codeOnTree(() => {
+    if (!plays()) return null;
+    return isBefore() ? 'before' : 'this';
+  });
   // Opened again: it goes on. For another real tree somebody has to say so anew.
   if (running && running.connection !== connection) stop();
-  if (running) { clearTimeout(running.leaving); Object.assign(running, { seconds, changed: heard }); }
+  if (running) {
+    clearTimeout(running.leaving);
+    Object.assign(running, { seconds, changed: heard });
+  }
   else off ||= whyLeft();
   const unlisten = page.listen(draw);
   draw();
   return {
     box, note,
-    play(text, settings) { latest = [text, settings]; if (idle) { idle = false; heard(); } running?.feed?.play(text, settings); },
-    tune(settings) { if (latest) latest[1] = settings; running?.feed?.tune(settings); },
+    play(text, settings) {
+      latest = [text, settings];
+      if (idle) {
+        idle = false;
+        heard();
+      }
+      running?.feed?.play(text, settings);
+    },
+    tune(settings) {
+      if (latest) latest[1] = settings;
+      running?.feed?.tune(settings);
+    },
     touch() { running?.feed?.touch(); },
-    waits() { latest = null; idle = true; heard(); },
+    waits() {
+      latest = null;
+      idle = true;
+      heard();
+    },
     close() {
       unlisten();
-      if (running) Object.assign(running, { seconds: () => null, changed() {}, leaving: setTimeout(stop, AGAIN_MS) }); else off = '';
+      if (running) Object.assign(running, { seconds: () => null, changed() {}, leaving: setTimeout(stop, AGAIN_MS) });
+      else off = '';
     },
   };
 }

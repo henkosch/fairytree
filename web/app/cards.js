@@ -34,14 +34,18 @@ export function createCards(box, { act, clipOf, t }) {
         video.play().catch(() => {});
       } else if (video.src) {
         video.pause();
-        video.removeAttribute('src'); video.load();       // frees the phone's memory; the still picture stays
+        video.removeAttribute('src');
+        video.load();       // frees the phone's memory; the still picture stays
         video.classList.remove('runs');
       }
     }
   }
   // What is opened under a card stands after the last one of its row, whatever changes around it.
   let under = null;                    // { id, element }
-  const after = e => { const next = e ? e.nextSibling : box.firstChild; return next && next === under?.element ? next.nextSibling : next; };
+  const after = e => {
+    const next = e ? e.nextSibling : box.firstChild;
+    return next && next === under?.element ? next.nextSibling : next;
+  };
   function putUnder() {
     if (!under) return;
     const { id, element } = under, own = cards.get(id)?.card;
@@ -53,12 +57,18 @@ export function createCards(box, { act, clipOf, t }) {
     element.style.setProperty('--at', `${Math.round(a.left + a.width / 2 - b.left)}px`);
   }
   new ResizeObserver(putUnder).observe(box);
-  const again = shot => { seen.unobserve(shot); seen.observe(shot); };
-  calm.addEventListener('change', () => { for (const { shot } of cards.values()) again(shot); });
+  const again = shot => {
+    seen.unobserve(shot);
+    seen.observe(shot);
+  };
+  calm.addEventListener('change', () => {
+    for (const { shot } of cards.values()) again(shot);
+  });
 
   function make(show) {
     const { id, effect } = show, card = document.createElement('article');
-    card.className = 'card'; card.dataset.id = id;
+    card.className = 'card';
+    card.dataset.id = id;
     card.innerHTML = `
       <button class="pick" type="button">
         <span class="shot"><img loading="lazy" decoding="async" alt="" width="360" height="480"><video muted loop playsinline preload="none" tabindex="-1" aria-hidden="true"></video><span class="badge"></span></span>
@@ -68,7 +78,11 @@ export function createCards(box, { act, clipOf, t }) {
       <button class="star pencil" type="button"><svg aria-hidden="true"><use href="#i-pen"/></svg></button>
       <p></p>`;
     const pencil = card.querySelector('.pencil'), [pick, star, shot, img, video, badge, name, kind, flash, story] = ['.pick', '.star', '.shot', 'img', 'video', '.badge', 'b', '.kind', '.flash', 'p'].map(s => card.querySelector(s));
-    img.onerror = () => { const c = cards.get(id); missing.add(c.clip); picture(c, null); };
+    img.onerror = () => {
+      const c = cards.get(id);
+      missing.add(c.clip);
+      picture(c, null);
+    };
     video.muted = true;
     video.addEventListener('playing', () => video.classList.add('runs'));
     pick.onclick = () => act.play(id);
@@ -82,17 +96,28 @@ export function createCards(box, { act, clipOf, t }) {
     const video = clip && !missing.has(clip.video) ? clip.video : null;
     if (c.clip === video) return;
     c.clip = video;
-    c.drawn?.seen(false); c.drawn?.canvas.remove(); c.drawn = null;
-    c.video.removeAttribute('src'); c.video.classList.remove('runs');
+    c.drawn?.seen(false);
+    c.drawn?.canvas.remove();
+    c.drawn = null;
+    c.video.removeAttribute('src');
+    c.video.classList.remove('runs');
     c.img.hidden = c.video.hidden = !video;
-    if (video) { c.img.src = clip.still; c.video.dataset.src = video; }
-    else { c.drawn = drawing(c.show); c.shot.prepend(c.drawn.canvas); }
+    if (video) {
+      c.img.src = clip.still;
+      c.video.dataset.src = video;
+    }
+    else {
+      c.drawn = drawing(c.show);
+      c.shot.prepend(c.drawn.canvas);
+    }
     again(c.shot);
   }
   function drop(id) {
     const { card, shot, drawn } = cards.get(id);
-    seen.unobserve(shot); drawn?.seen(false);
-    card.remove(); cards.delete(id);
+    seen.unobserve(shot);
+    drawn?.seen(false);
+    card.remove();
+    cards.delete(id);
   }
   const alike = (a, b) => a.name === b.name && a.flashes === b.flashes && JSON.stringify([a.params, a.titles, a.stories]) === JSON.stringify([b.params, b.titles, b.stories]) && a.effect === b.effect;
   /** Own shows come, go and change; the other cards stay as they are. */
@@ -116,24 +141,39 @@ export function createCards(box, { act, clipOf, t }) {
       picture(c, clipOf(id));
       const favourite = state.favourites.includes(id), here = id === state.here, tree = id === state.tree;
       const fits = (!state.mood || c.mood === state.mood) && (!state.only || state.only.includes(id)) && (state.flashing || !c.show.flashes);
-      c.card.hidden = !fits; shown += fits;
-      c.card.classList.toggle('here', here); c.card.classList.toggle('on-tree', tree);
-      c.pick.toggleAttribute('aria-current', here); if (here) c.pick.setAttribute('aria-current', 'true');
-      c.badge.textContent = tree ? t('ui.on_tree') : here ? t('ui.playing') : '';
+      c.card.hidden = !fits;
+      shown += fits;
+      c.card.classList.toggle('here', here);
+      c.card.classList.toggle('on-tree', tree);
+      c.pick.toggleAttribute('aria-current', here);
+      if (here) c.pick.setAttribute('aria-current', 'true');
+      c.badge.textContent = badgeOf({ tree, here });
       c.star.setAttribute('aria-pressed', favourite);
     }
     putUnder();
     return shown;
   }
+  function badgeOf({ tree, here }) {
+    if (tree) return t('ui.on_tree');
+    return here ? t('ui.playing') : '';
+  }
+  /** What stands under the name: a story, or how one's own was made. */
+  function storyOf({ titles, stories, name, effect }) {
+    if (titles) return spoken(stories) ?? t('ui.own_code');
+    if (!name) return t(`effects.${effect.id}.story`);
+    return effect.defaults.recipe ? t('ui.own_effect') : t('profiles.from', { title: titleOf(effect.id) });
+  }
   function label(id) {
-    const { show, name, story, kind, flash, star, pencil } = cards.get(id), { effect } = show, title = titleOf(id), of = effect.id;
+    const { show, name, story, kind, flash, star, pencil } = cards.get(id), { effect } = show, title = titleOf(id);
     name.textContent = title;
-    story.textContent = show.titles ? spoken(show.stories) ?? t('ui.own_code') : show.name && effect.defaults.recipe ? t('ui.own_effect') : show.name ? t('profiles.from', { title: titleOf(of) }) : t(`effects.${of}.story`);
+    story.textContent = storyOf(show);
     // The same words as on the buttons above the cards.
-    kind.textContent = effect.mood ? t(`ui.mood_${effect.mood}`) : ''; kind.dataset.mood = effect.mood ?? '';
+    kind.textContent = effect.mood ? t(`ui.mood_${effect.mood}`) : '';
+    kind.dataset.mood = effect.mood ?? '';
     flash.textContent = show.flashes ? t('ui.flashes') : '';
     star.setAttribute('aria-label', t('ui.favourite', { title }));
-    pencil.title = t('ui.edit_it', { name: title }); pencil.setAttribute('aria-label', pencil.title);
+    pencil.title = t('ui.edit_it', { name: title });
+    pencil.setAttribute('aria-label', pencil.title);
   }
   /** Writes the texts, again after another language was chosen. */
   function write() {
@@ -141,8 +181,16 @@ export function createCards(box, { act, clipOf, t }) {
     draw();
   }
   return { draw, write, watch,
+    /** The ids of the shows whose cards can be seen, in their order. */
+    shown: () => [...box.children].filter(card => !card.hidden && card.dataset.id).map(card => card.dataset.id),
     /** The card of a show, if it is in sight among the others now. */
-    find: id => { const card = cards.get(id)?.card; return card && !card.hidden ? card : null; },
+    find: id => {
+      const card = cards.get(id)?.card;
+      return card && !card.hidden ? card : null;
+    },
     /** Puts an element under the row of a card; null takes nothing away, it only lets go of it. */
-    open(id, element) { under = id === null ? null : { id, element }; putUnder(); } };
+    open(id, element) {
+      under = id === null ? null : { id, element };
+      putUnder();
+    } };
 }

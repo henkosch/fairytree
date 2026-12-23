@@ -18,9 +18,14 @@ export function openWay(first, ending) {
       const end = new AbortController(), mine = going = { tree, all, connection: lookAt({ tree, all, signal: end.signal }) };
       try {
         const next = await mine.connection, layout = await next.layout();
-        if (mine !== going) { end.abort(); return null; }       // what was tapped for that one still arrives
-        ending.abort(); ending = end;
-        connection = next; going = null;
+        if (mine !== going) {
+          end.abort();
+          return null;
+        }       // what was tapped for that one still arrives
+        ending.abort();
+        ending = end;
+        connection = next;
+        going = null;
         return { connection, layout };
       } catch (e) {
         end.abort();

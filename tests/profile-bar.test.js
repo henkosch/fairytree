@@ -19,7 +19,7 @@ test('what is saved is the last step of tuning, not the first', async () => {
     let show = { id, effect, base, params: { gold: [255, 106, 18] } };
     const bar = profileBar({
       t,
-      page: { current: () => show, become() {} },
+      page: { show: { now: () => show, become() {} } },
       connection: {
         saveProfile: async p => {
           saved.push(p);

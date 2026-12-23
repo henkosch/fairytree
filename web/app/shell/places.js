@@ -1,0 +1,49 @@
+/* The bar with the places, always in sight: the lit one owns what is beside the
+ * tree. A dot says that something was left open in another one.
+ */
+import { byId, el, icon } from '../dom.js';
+import { t } from '../i18n.js';
+import { scroller } from '../layout.js';
+import { places } from '../panels.js';
+import { INSIDE } from './trail.js';
+
+const NAMES = {
+  effects: 'ui.effects', mine: 'ui.place_mine', plan: 'ui.place_plan', groups: 'ui.place_groups',
+  settings: 'ui.place_settings',
+};
+
+export function openPlaces({ trail, realTree, sheet, fullScreen }) {
+  const bar = byId('places');
+  /** To a place as it was left; the lit one goes to its root, and then to the top. */
+  function goTo(id) {
+    fullScreen.end();
+    const { now } = trail;
+    if (id === now.place && now.open) return trail.up();
+    if (id === now.place) return scroller().scrollTo({ top: 0, behavior: 'smooth' });
+    // The colours stay behind: what plays may be another one there.
+    trail.go(id, { sheet: !sheet.covers() && now.sheet === 'tree' ? 'tree' : null });
+  }
+  function button({ id, icon: picture }) {
+    const name = el('span', {}, t(NAMES[id])), left = el('span', { className: 'unseen' });
+    return el('button', { type: 'button', value: id, onclick: () => goTo(id) }, icon(picture), name, left);
+  }
+  function mark(one) {
+    const { now } = trail, isLit = one.value === now.place;
+    const isLeftOpen = !isLit && ![null, INSIDE].includes(trail.openIn(one.value));
+    if (isLit) one.setAttribute('aria-current', now.open ? 'true' : 'page');
+    else one.removeAttribute('aria-current');
+    one.classList.toggle('left', isLeftOpen);
+    one.lastElementChild.textContent = isLeftOpen ? t('ui.left_open') : '';
+  }
+  return {
+    goTo,
+    draw() {
+      const all = places(realTree.connection.can), names = all.map(({ id }) => t(NAMES[id])).join();
+      if (bar.dataset.names !== names) {
+        bar.dataset.names = names;
+        bar.replaceChildren(...all.map(button));
+      }
+      for (const one of bar.children) mark(one);
+    },
+  };
+}

@@ -5,7 +5,7 @@
 import { checkRecipe, compactRecipe } from '../effects/recipes/recipe.js';
 import { find, shows } from '../shared/catalogue.js';
 import { NEW } from '../shared/recipes.js';
-import { freeName } from './own-list.js';
+import { freeName } from './names.js';
 import { memory } from './storage.js';
 
 const MOST = 40;
@@ -14,10 +14,18 @@ export const newDraft = () => Math.random().toString(36).slice(2, 10);
 export const touch = id => memory.set(now(id));
 const now = id => ({ worked: { ...memory.get('worked'), [id]: Date.now() } });
 /** For one that is no longer there. */
-export const forget = id => { const { [id]: gone, ...worked } = memory.get('worked'); if (gone) memory.set({ worked }); };
+export const forget = id => {
+  const { [id]: gone, ...worked } = memory.get('worked');
+  if (gone) memory.set({ worked });
+};
 /** Keeps a recipe under a key of newDraft(), the latest first. Says whether this browser had room for it. */
-export function keepDraft(key, recipe) { return memory.set({ ...now(key), drafts: [{ key, recipe: compactRecipe(recipe) }, ...memory.get('drafts').filter(d => d.key !== key)].slice(0, MOST) }); }
-export function dropDraft(key) { forget(key); memory.set({ drafts: memory.get('drafts').filter(d => d.key !== key) }); }
+export function keepDraft(key, recipe) {
+  return memory.set({ ...now(key), drafts: [{ key, recipe: compactRecipe(recipe) }, ...memory.get('drafts').filter(d => d.key !== key)].slice(0, MOST) });
+}
+export function dropDraft(key) {
+  forget(key);
+  memory.set({ drafts: memory.get('drafts').filter(d => d.key !== key) });
+}
 /** Those that can be gone on with: [{ key, recipe }]. */
 export function drafts() {
   rescue();
@@ -43,7 +51,12 @@ export function lastFirst(list) {
 
 // Changes belong to the show as it was saved then: { of, params }. When somebody
 // saves it anew or removes it, they must not come back by themselves.
-const savedAs = id => { const show = find(id); let sum = 0; if (show?.name) for (const c of JSON.stringify(show.params)) sum = (31 * sum + c.codePointAt(0)) | 0; return sum; };
+const savedAs = id => {
+  const show = find(id);
+  let sum = 0;
+  if (show?.name) for (const c of JSON.stringify(show.params)) sum = (31 * sum + c.codePointAt(0)) | 0;
+  return sum;
+};
 const fitting = (id, kept) => !!find(id) && (kept?.of ?? 0) === savedAs(id);
 
 /** Keeps the changes to a show; none at all are forgotten. A new recipe is a draft, not a change. */
@@ -53,9 +66,15 @@ export function keepChanges(id, params) {
   memory.set({ tuned: Object.keys(params).length && id !== NEW ? { ...tuned, [id]: { of: savedAs(id), params } } : tuned });
 }
 /** The changes this browser last made to a show, or nothing. */
-export function changesTo(id) { const kept = memory.get('tuned')[id]; return kept && fitting(id, kept) ? kept.params : undefined; }
+export function changesTo(id) {
+  const kept = memory.get('tuned')[id];
+  return kept && fitting(id, kept) ? kept.params : undefined;
+}
 /** Those to a version that is no longer the saved one: to be offered, not played. */
-export function oldChangesTo(id) { const kept = memory.get('tuned')[id]; return kept?.params && find(id) && !fitting(id, kept) ? kept.params : undefined; }
+export function oldChangesTo(id) {
+  const kept = memory.get('tuned')[id];
+  return kept?.params && find(id) && !fitting(id, kept) ? kept.params : undefined;
+}
 
 /** A changed recipe becomes a draft of its own when its show was saved anew or removed, or is one of ours. */
 function rescue() {

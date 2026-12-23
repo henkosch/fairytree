@@ -526,6 +526,41 @@ test('chance and clocks that would tear the strings apart are found, and only th
     assert.equal(unsteady(fine), null);
 });
 
+test('a program runs by itself only if it is known to be trusted', async () => {
+  // A copy of its own: it remembers what a browser would not store.
+  const { keepWork: keep, works: all } = await import('../web/app/panels/code/works.js?trusted');
+  const kept = [
+    { key: 'a', text: '1', trusted: true },
+    { key: 'b', text: '2' },
+    { key: 'c', text: '3', trusted: 'yes' },
+    // As the flag was called before.
+    { key: 'd', text: '4', mine: true },
+    { key: 'e', text: '5', mine: false },
+    { key: 'f', text: '6', mine: true, trusted: false },
+  ];
+  let stored = JSON.stringify({ works: kept });
+  globalThis.localStorage = {
+    getItem: () => stored,
+    setItem: (name, v) => {
+      stored = v;
+    },
+  };
+  assert.deepEqual(
+    all().map(w => [w.key, w.trusted]),
+    [
+      ['a', true],
+      ['b', false],
+      ['c', false],
+      ['d', true],
+      ['e', false],
+      ['f', false],
+    ],
+  );
+  assert.equal(keep({ key: 'g', name: 'From elsewhere', text: '7' }), true);
+  assert.equal(all().find(w => w.key === 'g').trusted, false);
+  assert.equal(all().find(w => w.key === 'd').trusted, true, 'it is still known after another one was stored');
+});
+
 test('a program from before the helpers got their names still runs', () => {
   const before =
     "import { dist3, geo, h01 } from 'magic-fairy-tree';\ngeo(settings).map(place => dist3(place, point) * h01(3) + place[4] + settings.geo);";
@@ -543,7 +578,7 @@ test('two tabs with the same effect: nothing is written over', async () => {
       stored = v;
     },
   };
-  const first = { key: 'a', name: 'One', text: '1', mine: true };
+  const first = { key: 'a', name: 'One', text: '1', trusted: true };
   assert.equal(keepWork(first), true);
   const [second] = works(); // the other tab opens it
   first.text = '11';
@@ -561,7 +596,7 @@ test('two tabs with the same effect: nothing is written over', async () => {
     ],
   );
   // A step of the tutorial that was set back to its first code keeps what stood there.
-  assert.equal(keepWork({ key: 'lesson-1', name: 'One', text: 'first', mine: true, own: 'mine' }), true);
+  assert.equal(keepWork({ key: 'lesson-1', name: 'One', text: 'first', trusted: true, own: 'mine' }), true);
   assert.equal(works()[0].own, 'mine');
   dropWork('lesson-1');
   second.text = '2';
@@ -593,14 +628,14 @@ test('two tabs with the same effect: nothing is written over', async () => {
   starting('a');
   wentWell();
   assert.deepEqual(['a', 'b'].map(endedBadly), [false, true], 'started by hand, and it went well');
-  keepWork({ key: 'b', name: 'B', text: '2', mine: true });
+  keepWork({ key: 'b', name: 'B', text: '2', trusted: true });
   assert.equal(endedBadly('b'), true, 'another name is no other program');
-  keepWork({ key: 'b', name: 'B', text: '22', mine: true });
+  keepWork({ key: 'b', name: 'B', text: '22', trusted: true });
   assert.equal(endedBadly('b'), false);
   globalThis.localStorage.setItem = () => {
     throw new Error('full');
   };
-  assert.equal(keepWork({ key: 'b', name: '', text: '', mine: true }), false);
+  assert.equal(keepWork({ key: 'b', name: '', text: '', trusted: true }), false);
   dropWork('b');
   delete globalThis.localStorage;
 });
@@ -622,8 +657,8 @@ test('what the browser has no room for stays in the list until the page is close
   globalThis.removeEventListener = () => {
     asks = 0;
   };
-  const one = { key: 'a', name: 'One', text: 'x'.repeat(200), mine: true };
-  const two = { key: 'b', name: 'Two', text: 'y'.repeat(20), mine: true };
+  const one = { key: 'a', name: 'One', text: 'x'.repeat(200), trusted: true };
+  const two = { key: 'b', name: 'Two', text: 'y'.repeat(20), trusted: true };
   const texts = () => works().map(w => [w.key, w.text.length]);
   const onDisk = () => JSON.parse(stored).works.map(w => w.key);
   assert.equal(keepWork(one), true);

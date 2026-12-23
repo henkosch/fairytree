@@ -1,0 +1,171 @@
+/* What plays on the screen, and with it on the real tree (web/app/shell/current-show.js,
+ * borrowing.js), with a made-up 3D tree and server. */
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import livingRoom from '../web/trees/living_room.js';
+import { useTree } from '../web/effects/draw.js';
+
+globalThis.localStorage = { getItem: () => null, setItem() {} };
+const { FIRST, find, setOwn, shows } = await import('../web/shared/catalogue.js');
+const { announcer } = await import('../web/app/announcer.js');
+const { openBorrowing } = await import('../web/app/shell/borrowing.js');
+const { openCurrentShow } = await import('../web/app/shell/current-show.js');
+const { memory } = await import('../web/app/storage.js');
+useTree(livingRoom);
+
+/** A page with a tree: `played` is what the 3D tree was told, `sent` what went to the real one. */
+function openPage({ flashing = true, isReal = true } = {}) {
+  memory.set({ onlyHere: false, tuned: {} });
+  const page = { played: [], sent: [], said: [], heard: [], isOwn: true, isStill: false, refuses: null };
+  const view = { play: (effect, params, options) => page.played.push([effect.id, params, options]), seconds: () => 5 };
+  const connection = {
+    can: { tree: isReal },
+    async show(id, params) {
+      if (page.refuses) throw Object.assign(new Error('refused'), { reason: page.refuses });
+      page.sent.push([id, params]);
+    },
+  };
+  page.state = { show: { id: null, params: {}, seconds: 0, fade_s: 1 }, flashing };
+  const realTree = {
+    connection,
+    going: null,
+    plays: () => connection.can.tree,
+    mustNotFlash: () => page.state.flashing === false,
+    get state() {
+      return page.state;
+    },
+  };
+  const news = announcer();
+  const picture = { isOwn: () => page.isOwn };
+  news.listen((what, { show, why } = {}) => page.heard.push([what, show?.id, why]));
+  page.borrowing = openBorrowing({ news, current: () => page.current });
+  page.current = openCurrentShow({
+    view,
+    realTree,
+    picture,
+    news,
+    say: key => page.said.push(key),
+    borrowing: () => page.borrowing,
+    isStill: () => page.isStill,
+  });
+  /** The connection's news. */
+  page.follow = changes => {
+    const before = page.state;
+    page.state = { ...before, ...changes, show: { ...before.show, params: {}, ...changes.show } };
+    page.current.follow(page.state, before);
+  };
+  return page;
+}
+const settled = () => new Promise(done => setTimeout(done, 5));
+
+test('what is chosen plays on the screen and on the real tree', async () => {
+  const page = openPage();
+  assert.equal(await page.current.choose('candles'), true);
+  assert.deepEqual([page.current.now.id, page.played.at(-1)[0], page.sent], ['candles', 'candles', [['candles', {}]]]);
+  page.current.change({ count: 9 });
+  assert.deepEqual(page.sent.at(-1), ['candles', { count: 9 }]);
+  await page.current.choose('aurora_3d');
+  await page.current.choose('candles');
+  assert.deepEqual(page.current.now.params, { count: 9 }, 'the changes last made to it come along');
+  assert.equal(await page.current.play('nothing_like_it', {}), false);
+  assert.equal(page.current.now.id, 'candles');
+});
+
+test('only here: the real tree is left alone, and not followed', async () => {
+  const page = openPage();
+  await page.current.choose('candles');
+  page.current.together(false);
+  assert.equal(page.current.isInStep(), false);
+  await page.current.choose('aurora_3d');
+  page.follow({ show: { id: 'velvet' } });
+  assert.deepEqual([page.sent.length, page.current.now.id], [1, 'aurora_3d']);
+  page.current.together(true);
+  page.follow({ show: { id: 'velvet' } });
+  assert.deepEqual([page.current.now.id, page.heard.at(-1)], ['velvet', ['plays', 'velvet', 'followed']]);
+});
+
+test('a link plays on the screen only, and keeps the name it came with', async () => {
+  const page = openPage();
+  await page.current.playLinked('aurora_3d', { fold_s: 4.2 }, { name: 'Ice', blend: 0 });
+  assert.deepEqual([page.current.now.name, page.current.isInStep(), page.sent.length], ['Ice', false, 0]);
+  assert.equal(memory.get('onlyHere'), false, 'the next visit is not about that link');
+});
+
+test('the screen does not follow while it stands still, and a visit begins with something to see', () => {
+  const page = openPage();
+  page.current.follow(page.state, null);
+  assert.equal(page.current.now.id, FIRST);
+  page.isStill = true;
+  page.follow({ show: { id: 'velvet' } });
+  assert.equal(page.current.now.id, FIRST);
+  page.isStill = false;
+  page.follow({ show: { id: 'velvet' } });
+  assert.equal(page.current.now.id, 'velvet');
+  page.follow({ show: { id: null } });
+  assert.equal(page.current.now.id, null);
+});
+
+test('when nothing may flash, a flashing one is refused, by the page and by the real tree', async () => {
+  const flashing = shows().find(show => show.flashes).id;
+  const page = openPage({ flashing: false });
+  await page.current.choose('candles');
+  assert.equal(await page.current.choose(flashing), false);
+  assert.deepEqual([page.current.now.id, page.said.at(-1)], ['candles', 'ui.no_flashing']);
+  // The real tree says no as well, and that is told like that.
+  page.refuses = 'flashing';
+  await page.current.tellTree();
+  assert.equal(page.said.at(-1), 'ui.no_flashing');
+  page.refuses = 'elsewhere';
+  await page.current.tellTree();
+  assert.equal(page.said.at(-1), 'ui.tree_refused');
+});
+
+test('of two that are chosen one after the other the later one counts', async () => {
+  const page = openPage({ flashing: false });
+  setOwn({ profiles: [{ id: 'p-1', name: 'Not measured', effect: 'velvet', params: { turns: 3 } }] });
+  const first = page.current.play('p-1', {});
+  const second = page.current.choose('candles');
+  assert.deepEqual([await first, await second, page.current.now.id], [false, true, 'candles']);
+  setOwn({});
+});
+
+test('a profile that is removed goes on as its effect, with the same settings', async () => {
+  const page = openPage();
+  setOwn({ profiles: [{ id: 'p-1', name: 'Mine', effect: 'velvet', params: { turns: 3 }, flashes: false }] });
+  await page.current.play('p-1', {});
+  setOwn({});
+  assert.equal(find('p-1'), null);
+  page.follow({ show: { id: 'velvet', params: { turns: 3 } } });
+  assert.deepEqual([page.current.now.id, page.current.now.params], ['velvet', { turns: 3 }]);
+});
+
+test('a tool that borrows the screen covers what is chosen elsewhere, and gives it back', async () => {
+  const page = openPage();
+  const told = [];
+  const guest = { name: () => 'Map', left: () => told.push('left') };
+  await page.current.choose('candles');
+  page.borrowing.borrow(guest);
+  const before = page.played.length;
+  page.follow({ show: { id: 'velvet' } });
+  assert.deepEqual([page.current.now.id, page.played.length], ['velvet', before], 'the map stays on the screen');
+  page.borrowing.borrow(null);
+  assert.deepEqual([page.played.at(-1)[0], told, page.heard.at(-1)[0]], ['velvet', ['left'], 'returned']);
+});
+
+test('a tool makes room for what is chosen, but stands aside until it is closed', async () => {
+  const page = openPage();
+  const tool = { name: () => 'Editor' };
+  const closed = [];
+  const program = { name: () => 'Program', passing: true, close: () => closed.push('program') };
+  page.borrowing.borrow(tool);
+  await page.current.choose('candles');
+  assert.deepEqual([page.borrowing.guest, page.borrowing.aside, page.played.at(-1)[0]], [null, tool, 'candles']);
+  page.borrowing.borrow(program);
+  assert.deepEqual([page.borrowing.guest, page.borrowing.aside], [program, tool]);
+  await page.current.choose('velvet');
+  assert.deepEqual([page.borrowing.guest, page.borrowing.aside], [null, tool]);
+  assert.deepEqual(closed, ['program'], 'nobody else would end it');
+  page.borrowing.borrow(null);
+  assert.equal(page.borrowing.aside, null);
+  await settled();
+});

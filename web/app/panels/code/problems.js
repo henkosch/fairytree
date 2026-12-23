@@ -32,7 +32,10 @@ export function misfit(all, names, t, line) {
 export function explain({ reason, values, message, loop }, t, has, text = message) {
   if (loop) return t('code.wrong.loop');
   // Those begin small, for they also stand after the name of a file.
-  if (reason) { const said = has(`own.${reason}`) ? t(`own.${reason}`, values) : message; return said[0].toUpperCase() + said.slice(1); }
+  if (reason) {
+    const said = has(`own.${reason}`) ? t(`own.${reason}`, values) : message;
+    return said[0].toUpperCase() + said.slice(1);
+  }
   for (const [kind, pattern] of KNOWN) {
     const found = pattern.exec(message);
     if (!found) continue;
@@ -48,4 +51,7 @@ export function explain({ reason, values, message, loop }, t, has, text = messag
 /** Whether the mistake is a name that nobody knows, here or in the import line. */
 export const isUnknown = ({ message = '' }) => KNOWN.slice(0, 2).some(([, pattern]) => pattern.test(message)) && /defined|variable|export|Importing/.test(message);
 /** The helper that is missing in the import line, or null. */
-export const missingHelper = ({ message = '' }) => { const [, name] = /^(?:Can't find variable: )?(\w+)(?: is not defined)?$/.exec(message) ?? []; return NAMES.includes(name) ? name : null; };
+export const missingHelper = ({ message = '' }) => {
+  const [, name] = /^(?:Can't find variable: )?(\w+)(?: is not defined)?$/.exec(message) ?? [];
+  return NAMES.includes(name) ? name : null;
+};
