@@ -4,7 +4,7 @@
 
 Your tree can appear in Home Assistant by itself, as a light with all its effects. You can switch it there, and use it in automations. The two talk through MQTT, which nearly every Home Assistant has or can get in a few minutes.
 
-**How far this was tried:** against a pretended broker and a pretended Home Assistant, written after the MQTT specification and after the documentation and source code of Home Assistant (versions 2024.12 to 2026.12). Nobody has tried it with a real one yet. If you do, please [tell us how it went](https://github.com/henkosch/magic-fairy-tree/issues/new/choose).
+**How far this was tried:** with one real Home Assistant (2026.12) and its Mosquitto broker: the light, its effects, the groups and the buttons. The example automations below, a broker with encryption and older versions only in tests, against a pretended one. If something is different with yours, please [tell us](https://github.com/henkosch/magic-fairy-tree/issues/new/choose).
 
 You need Home Assistant 2024.11 or newer.
 

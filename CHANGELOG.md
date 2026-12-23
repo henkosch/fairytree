@@ -4,14 +4,16 @@ What is new for those who use it. The newest version is on top.
 
 ## Unreleased
 
-- An app for Home Assistant OS: installed from its app store, with the page in the side bar and the sign-in of Home Assistant. Not tried by anybody else yet.
+- An app for Home Assistant OS: installed from its app store, with the page in the side bar and the sign-in of Home Assistant.
 - What a first-time visitor stumbled over: turns marked by hand can only be used when there are enough of them, an address that does not exist is refused, a program with a mistake can neither be checked nor shared, and the last surprise of the effect lab is kept.
 - On a small laptop or a tablet the page fits its window, with two cards beside each other.
 - More lights, none of them tried on a real one yet: WLED, which the search finds; controllers that take DDP, E1.31 (sACN) or Art-Net, such as Falcon or ESPixelStick; and WS2812 or APA102 LEDs wired to the Raspberry Pi that runs the program. If you have some, please tell us how it went.
 - The setup says what to do with each kind of lights, asks for what they need in your language, and lets you change it later under *More settings*, for example the order of the colours.
 - The page says it when lights that answer are dark all the same, for example because somebody switched them off in their own app, and when lights never answer, so that nobody can tell.
 - Lights that cannot be found by a call to the whole network can be asked at their addresses (`TREE_EVERYBODY`).
-- Home Assistant: every tree appears there by itself as a light with its effects, with its groups and its timetable, by way of an MQTT broker. Other programs can use the same topics. It is off until you switch it on under **Settings → Home Assistant**. Tried with a pretended broker and by the documentation, not with a real Home Assistant yet: [how to set it up](docs/home-assistant.md).
+- Home Assistant: every tree appears there by itself as a light with its effects, with its groups and its timetable, by way of an MQTT broker. Other programs can use the same topics. It is off until you switch it on under **Settings → Home Assistant**. [How to set it up](docs/home-assistant.md).
+- Twinkly lights. If they were measured in 3D in the Twinkly app, the positions of their LEDs can be taken over. Tested against pretended lights only: if you have real ones, please tell us how it went.
+- Other light programs that send DDP can play on the tree, LedFx to music for example, or xLights. It is off until you switch it on in the settings. Not tried with the real programs yet: see [Other light programs](docs/programs.md).
 
 ## 1.0.0 (22 December 2026)
 

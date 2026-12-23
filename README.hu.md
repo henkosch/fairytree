@@ -66,7 +66,7 @@ Részletes leírás Windowsra, Linuxra, Raspberry Pi-re, Macre és Dockerre, aut
 | WLED | Valódi eszközön még senki nem próbálta. A keresés megtalálja |
 | DDP-, E1.31- (sACN-) vagy Art-Net-vezérlők, például Falcon vagy ESPixelStick | Valódi eszközön még senki nem próbálta |
 | WS2812 és APA102 égők a programot futtató Raspberry Pi-re kötve | Valódi eszközön még senki nem próbálta |
-| Twinkly | Még nincs hozzá illesztőprogram |
+| Twinkly | Valódi eszközön még senki nem próbálta. A keresés megtalálja |
 
 A „még senki nem próbálta” azt jelenti, hogy az illesztőprogram a szabvány leírása alapján készült, és egy gépen futó, utánzott vezérlővel teszteltük. Ha van ilyen füzéred, te lennél az első: [írd meg, hogyan ment](https://github.com/henkosch/magic-fairy-tree/issues/new/choose); magyarul is lehet.
 
@@ -81,6 +81,7 @@ Valódi füzérrel eddig csak Windowson futott a program. Linuxon, Macen és Doc
 | [Használati útmutató](docs/guide.hu.md) | A kezelőfelület minden funkciója |
 | [Telepítés](docs/install.hu.md) | Windows, Linux, Raspberry Pi, Mac, Docker |
 | [A fa felmérése](docs/scanning.hu.md) | Hogyan készüljenek a videók, és mit jelentenek az üzenetek |
+| [Más fényprogramok](docs/programs.hu.md) | LedFx (zene) és xLights a fádon |
 | [Saját effektek](docs/effects.hu.md) | Átszínezés, effektműhely, effektíró, MI |
 | [Home Assistant](docs/home-assistant.hu.md) | Beállítás, példa automatizmusok, MQTT |
 | [Biztonság](docs/security.hu.md) | Jelszó, távoli elérés |

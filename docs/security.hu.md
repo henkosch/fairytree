@@ -21,6 +21,14 @@ Ha ettől tartasz, állíts be előre egy jelszót.
 
 Aki átállíthatja a fényeket, az Effektíróból kódot is kipróbálhat a fán. A kód az ő böngészőjében fut, elzárt környezetben, ahonnan semmihez nem fér hozzá. A fát vezérlő gépre csak színek érkeznek, program soha, és a gép ezeket sem őrzi meg.
 
+## Más fényprogramok
+
+A **Beállítások → Más fényprogramok** kapcsolóval az xLights, a LedFx és más programok is vezérelhetik a fát. Ez fánként külön kapcsolható, és alapból ki van kapcsolva. Tudni kell róla, hogy ezek a programok a DDP protokollt használják, amelyben nincs jelszó, és az sem derül ki belőle, ki küldi az adatot. Amíg be van kapcsolva, **a hálózatod bármelyik eszköze vezérelheti a fa fényeit, akkor is, ha az oldalnak van jelszava.** Másra nem használható: a program csak színeket fogad, semmit nem őriz meg, és semmire nem válaszol.
+
+- A program csak otthoni címekről fogad képeket (`10.…`, `172.16.…` és `172.31.…` között, `192.168.…`, `169.254.…`, valamint maga a gép). Ha a routeren megnyitod a portot, ez nem véd meg, mert némelyik router eltakarja, honnan jött az adat. Ezért ne nyisd meg.
+- Ha sokkal több adat érkezik, mint amennyit egy fényprogram küldeni szokott, a program néhány másodpercig semmit sem fogad.
+- Ha letiltottad a villogást, az ezekre a képekre is érvényes.
+
 ## Mások által írt effektek
 
 Az Effektműhelyben készült effekt csak beállításokból áll. A kóddal írt effekt viszont program, és két helyen futhat:

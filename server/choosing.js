@@ -2,25 +2,30 @@
  * agree about it, so nobody asks them directly:
  *
  *   program   goes on with it, and knows what comes after it (program.js)
- *   live      what a browser is trying on the tree makes way (live.js)
+ *   live      what a browser is trying on the tree makes way (live.js), and so do the
+ *             pictures of another program (received.js)
  *   choices   it may take a moment until it is known whether a show flashes. What was
  *             chosen in the meantime, on whichever phone, must not be undone by it
  */
 import { openHeldBack } from '../web/shared/held-back.js';
 
 /**
- * show, program, live        the parts of the tree
+ * show, program, live, received      the parts of the tree
  * find                       the catalogue's
  * wouldFlash(show, params)   whether a show flashes on any tree of the home
  */
-export function openChoosing({ show, program, live, find, wouldFlash }) {
+export function openChoosing({ show, program, live, received, find, wouldFlash }) {
   let choices = 0;                       // counts them: the latest one wins
   const heldBack = openHeldBack({ show, find, wouldFlash, replace: program.replace });
 
+  function makeWay() {
+    live.end('chosen');
+    received.makeWay();
+  }
   /** Puts a show on, null for lights off. `from`: in step with other trees, which began with it then.
    * `goOn`: only a step back in what was on, so a group that takes turns goes on after it. */
   function put(id, params, { from, goOn } = {}) {
-    live.end('chosen');
+    makeWay();
     program.pick(id, params, { from, goOn });
   }
 
@@ -41,19 +46,19 @@ export function openChoosing({ show, program, live, find, wouldFlash }) {
     /** A group takes turns, or not any more. Then what is on stays, also what a browser is trying. */
     rotate(on, group) {
       choices++;
-      if (on) live.end('chosen');
+      if (on) makeWay();
       program.setRotation(on, group);
     },
     /** The next one of the group that takes turns. */
     next() {
       choices++;
-      live.end('chosen');
+      makeWay();
       program.next();
     },
     /** Back to the timetable. */
     followTimetable() {
       choices++;
-      live.end('chosen');
+      makeWay();
       program.follow();
     },
     /** Changes the timetable (see openProgram). False if they make no sense. */

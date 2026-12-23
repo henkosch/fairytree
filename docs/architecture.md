@@ -84,7 +84,7 @@ The folders of the page: `data` is what the server or this browser knows, `ui` w
 | lights that are gone, or have another address | `server/string-lights.js`; when they are asked: `server/light-watch.js` | [player.md](contracts/player.md) |
 | a player that crashes or hangs | `server/player-process.js` | [player.md](contracts/player.md) |
 | why a string is dark | the state's `detail`, the log | [guide](guide.md#why-is-a-string-dark) |
-| the strings of a tree, where their LEDs are, how it looks | `server/setup.js`, `server/entries.js`, `server/lights-around.js`, `server/strings.js`, `server/points.js`, `server/decoration.js` | [http.md](contracts/http.md), [layout.md](contracts/layout.md) |
+| the strings of a tree, where their LEDs are, how it looks | `server/setup.js`, `server/entries.js`, `server/lights-around.js`, `server/strings.js`, `server/points.js`, `server/lights-map.js`, `server/decoration.js` | [http.md](contracts/http.md), [layout.md](contracts/layout.md) |
 | what somebody chooses, and what comes after it by itself | `server/play-on.js`, `server/choosing.js`, `server/program.js`; its parts: `timetable.js`, `turns.js`, `playable.js`, `night.js`, `trusted-clock.js` | [player.md](contracts/player.md) |
 | several trees, and what they share | `server/home.js`, `server/own-shows.js`; one tree: `server/tree.js` | [player.md](contracts/player.md#several-trees) |
 | a request, the state | `server/api.js`, `server/http.js`, `web/app/data/connection.js` | [http.md](contracts/http.md) |
@@ -92,6 +92,7 @@ The folders of the page: `data` is what the server or this browser knows, `ui` w
 | what is kept | `server/store.js`, `server/files.js` | [data.md](contracts/data.md) |
 | effects somebody wrote: noticing, trying, using them | `server/own-effects.js`, `server/own-versions.js`, `player/trial.js` | [effects.md](contracts/effects.md) |
 | whether something flashes | the rule: `web/shared/flashing.js`; who asks when, and the answers: `server/flashing.js`, `web/shared/own-checks.js`, `server/flash-check.js`; while it plays: `server/lookout.js`; what follows: `web/shared/held-back.js`, `server/playable.js` | [effects.md](contracts/effects.md) |
+| pictures of other light programs (DDP) | `server/ddp.js`, `server/received.js`, `player/received.js`, `web/app/panels/programs/` | [player.md](contracts/player.md#pictures-of-other-light-programs), for people: [programs.md](programs.md) |
 | the page, a panel | `web/app/`, `web/app/panels/` | [page.md](contracts/page.md) |
 | the effect editor and its closed box | `web/app/panels/code/`, `web/app/sandbox/` | [code.md](contracts/code.md) |
 | Home Assistant, and other programs by MQTT | `server/home-assistant/`, the client: `server/mqtt/`, the panel: `web/app/panels/homeassistant/` | [mqtt.md](contracts/mqtt.md) |

@@ -29,6 +29,18 @@ The supervisor (`server/keeper.js`) runs inside the server. It holds the strings
 
 - Strings and layout can change while everything plays: `configure(strings)` and `setLayout(layout)` of the supervisor. A player changes over to other lights in place; lights that are not wanted any more get their own mode back.
 
+## Pictures of other light programs
+
+xLights, LedFx and others can play on a tree: `server/ddp.js` hears their packets, `server/received.js` decides whether they are seen, `player/received.js` shows them.
+
+- **Off** until somebody switches it on, for each tree at a port of its own: 4048 for the first, then on by the number of the tree. The protocol has no password, so only addresses that exist at home are heard, only colours are taken, and nothing is ever answered. More than 3000 packets in a second close the port for five seconds.
+- **DDP** as in its [specification](http://www.3waylabs.com/ddp/): version 1, colours of three bytes (types `0x0b`, `0x01` and `0`, which xLights sends), for any output (IDs 1 to 245, and 255). What is written stays until something else is written there, and a push makes it a picture, also one without colours from another port of the same address: so xLights keeps several controllers in step. A time in the packet is read over; the push counts at once. Questions, answers, stored pictures and everything else are garbage, and garbage is nothing.
+- LEDs are counted string after string, in the order of the layout. What is beyond our last one is left out, what never came is dark.
+- **One sender**, known by address and port: the first, until no picture has come from it for 3 s.
+- **At once:** unlike the pictures of a page these have no clock, because they may go with music. The server passes on 60 in a second at most, and each player takes the newest as soon as its lights can take one. From the packet to the lights that was 10 to 20 ms for half of the pictures and less than 40 for 95% of them, at 30 and at 60 a second, on a busy PC with pretended lights. `tests/received.real.js` measures it. The way there and back is a fade of 1.5 s.
+- **Who wins:** whoever chooses a show, a group or the timetable (`makeWay`); the sender has to stop for 3 s then, or somebody lets it `resume`. While the lights are off, a pattern measures the tree or a page tries code, it is not seen either, but comes back by itself. A brightness, or a show whose time has come, changes nothing.
+- **If nothing may flash** every picture is looked at with the rule of `web/shared/flashing.js` before it is passed on. The one that would make it flash is not shown any more: the sender has to stop, as after a choice.
+
 ## How an effect is run
 
 Whoever needs pictures asks a *run* for them: the player, the trial of a new file, the measuring of flashes and the tools. `openRun({ effect, code }, { layout })` in `player/run.js` makes one, on the tree of that layout, and is the only place that asks where the effect came from. What comes with the program is drawn at once (`player/direct.js`); if there is a `code`, somebody wrote it, and it runs behind the fence (`player/fence.js`). The types `Run` and `Play` are described there.

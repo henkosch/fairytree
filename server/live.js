@@ -182,7 +182,7 @@ export function openLive({ show, lights, layout, supervisor, isMeasuring, gently
 
 const isCount = (value, least) => Number.isInteger(value) && value >= least;
 /** One picture, cut into its strings. */
-function stringsIn(colours, start, leds) {
+export function stringsIn(colours, start, leds) {
   let at = start;
   return leds.map(count => {
     const string = colours.subarray(at, at + 3 * count);

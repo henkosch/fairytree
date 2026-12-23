@@ -16,7 +16,7 @@ export function sameLights(a, b) {
 }
 
 /** How a tree of these points stands in the room: the middle of it, how far it reaches from there, and its height. */
-function extentOf(points) {
+export function extentOf(points) {
   const mean = axis => points.reduce((sum, point) => sum + point[axis], 0) / points.length;
   const x = mean(0), y = mean(1), heights = points.map(point => point[2]);
   const reach = Math.max(...points.map(point => Math.hypot(point[0] - x, point[1] - y))) || 1;

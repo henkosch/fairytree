@@ -14,10 +14,11 @@ import path from 'node:path';
 const ROOT = path.join(import.meta.dirname, '..');
 const git = (...args) => execFileSync('git', args, { cwd: ROOT, maxBuffer: 1 << 30 }).toString('latin1');
 
-// Addresses for documents: 192.0.2.x, 198.51.100.x and 203.0.113.x belong to nobody.
+// Addresses for documents: 192.0.2.x, 198.51.100.x and 203.0.113.x belong to nobody. The names of the ranges
+// kept for home networks (RFC 1918) say nothing about anybody's home either.
 // 172.30.32.x and 172.30.33.x are the same inside every Home Assistant.
 const PATTERNS = {
-  'home network address': /\b(?!172\.30\.3[23]\.)(?:192\.168|10\.\d{1,3}|172\.(?:1[6-9]|2\d|3[01]))\.\d{1,3}\.\d{1,3}\b/,
+  'home network address': /\b(?!172\.30\.3[23]\.|(?:10\.0|172\.16|192\.168)\.0\.0\b)(?:192\.168|10\.\d{1,3}|172\.(?:1[6-9]|2\d|3[01]))\.\d{1,3}\.\d{1,3}\b/,
   'device address (MAC)': /\b(?!(?:00:){5}00|(?:aa:bb:cc|11:22:33))(?:[0-9a-f]{2}:){5,7}[0-9a-f]{2}\b/i,
   'e-mail address':
     /\b[\w.+-]+@(?!users\.noreply\.github\.com|anthropic\.com|example\.(?:com|org))[\w-]+\.(?:[a-z]{2,6})\b/i,

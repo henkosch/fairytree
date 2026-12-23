@@ -66,7 +66,7 @@ Step by step for Windows, Linux, Raspberry Pi, Mac and Docker, with automatic st
 | WLED | Not tried on a real one yet. Found by the search |
 | Controllers that take DDP, E1.31 (sACN) or Art-Net, such as Falcon or ESPixelStick | Not tried on a real one yet |
 | WS2812 and APA102 LEDs wired to the Raspberry Pi that runs the program | Not tried on a real one yet |
-| Twinkly | No driver yet |
+| Twinkly | Not tried on a real one yet. Found by the search |
 
 “Not tried yet” means: written from the specification, and tested against a pretended controller on one computer. If you have such lights, you would be the first; [tell us how it went](https://github.com/henkosch/magic-fairy-tree/issues/new/choose).
 
@@ -81,6 +81,7 @@ So far the program has driven real lights only from Windows. On Linux, Mac and i
 | [User guide](docs/guide.md) | Everything the page can do |
 | [Installation](docs/install.md) | Windows, Linux, Raspberry Pi, Mac, Docker |
 | [Measuring the tree](docs/scanning.md) | How to film, and what the messages mean |
+| [Other light programs](docs/programs.md) | LedFx (music) and xLights on your tree |
 | [Your own effects](docs/effects.md) | Recolouring, effect lab, effect editor, AI |
 | [Home Assistant](docs/home-assistant.md) | Setting it up, example automations, MQTT |
 | [Security](docs/security.md) | Password, access from outside |

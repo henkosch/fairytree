@@ -21,6 +21,7 @@ export default {
   flashing_for: 'A gyorsan villogó effektek letiltása.',
   homeassistant: 'Home Assistant',
   homeassistant_for: 'A fa vezérlése onnan is, automatizmusokkal.',
+  programs_for: 'Az xLights, a LedFx és mások is vezérelhetik a fát, akár zenére is.',
   language: 'Nyelv',
   guide: 'Használati útmutató',
   guide_for: 'Minden funkció leírása képekkel.',

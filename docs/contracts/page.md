@@ -21,7 +21,7 @@ The page never calls `fetch` for its data. `web/app/data/connection.js` returns 
 | `signOut()` | |
 | `live` | what trying code on the real tree asks (`web/app/data/live-requests.js`): `begin()`, `pictures(token, from, colours)`, `stop(token)`; null in the browser form |
 | `broker` | the connection to Home Assistant, there if `can.broker` is: `get()`, `change(settings)`; see `/api/mqtt` |
-| `setup` | there if `can.setup` is: `get()`, `search(address)`, `blink(string)`, `save({ revision, strings, wound })`; see `/api/setup`. `saveTree({ id, name, sample })`, without an `id` a new one, `saveLook(look)`, and `removeTree(id)` |
+| `setup` | there if `can.setup` is: `get()`, `search(address)`, `blink(string)`, `save({ revision, strings, wound })`; see `/api/setup`. `saveTree({ id, name, sample })`, without an `id` a new one, `saveLook(look)`, `saveReceived({ on, port, resume })`, and `removeTree(id)`. `maps()` and `takeMaps({ revision, anew })`: `/api/setup/maps` |
 
 `can.tree` follows the state: with simulated strings only, there is no real tree, and what plays on the screen is all there is. When the server answers 401, a password was set, and the page loads again, so its sign-in page appears.
 

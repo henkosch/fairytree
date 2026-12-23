@@ -4,7 +4,7 @@
 
 Ez az útmutató a kezelőfelület funkcióit mutatja be. A program telepítéséről a [Telepítés](install.hu.md) szól.
 
-**Tartalom:** [A kezelőfelület](#a-kezelőfelület) · [Effekt választása](#effekt-választása) · [Színek és tempó](#színek-és-tempó) · [Mintafák](#mintafák) · [Saját effektjeim](#saját-effektjeim) · [Saját változat mentése](#saját-változat-mentése) · [Kedvencek és csoportok](#kedvencek-és-csoportok) · [Időzítés](#időzítés) · [Fényfüzérek beállítása](#fényfüzérek-beállítása) · [A fa felmérése](#a-fa-felmérése) · [Effektműhely](#effektműhely) · [Effektíró](#effektíró) · [Villogó effektek](#villogó-effektek) · [Megosztás és videó](#megosztás-és-videó) · [Több karácsonyfa](#több-karácsonyfa) · [Hibaelhárítás](#hibaelhárítás)
+**Tartalom:** [A kezelőfelület](#a-kezelőfelület) · [Effekt választása](#effekt-választása) · [Színek és tempó](#színek-és-tempó) · [Mintafák](#mintafák) · [Saját effektjeim](#saját-effektjeim) · [Saját változat mentése](#saját-változat-mentése) · [Kedvencek és csoportok](#kedvencek-és-csoportok) · [Időzítés](#időzítés) · [Fényfüzérek beállítása](#fényfüzérek-beállítása) · [A fa felmérése](#a-fa-felmérése) · [Effektműhely](#effektműhely) · [Effektíró](#effektíró) · [Villogó effektek](#villogó-effektek) · [Más fényprogramok](#más-fényprogramok) · [Megosztás és videó](#megosztás-és-videó) · [Több karácsonyfa](#több-karácsonyfa) · [Hibaelhárítás](#hibaelhárítás)
 
 ## A kezelőfelület
 
@@ -132,7 +132,7 @@ Egy fán több füzér is lehet: amit itt a listára veszel, mind ugyanarra a f�
 
 Amíg nincs beállítva füzér, a program egy mintafát mutat szimulált füzérekkel. Amint elmented a sajátodat, az kerül a helyükre. A beállítás menete:
 
-1. Dugd be a füzéreket, és csatlakoztasd őket ugyanahhoz a wifihez, amelyen a programot futtató gép is van. Govee füzérnél a Govee Home alkalmazásban kapcsold be a **LAN Control** funkciót: válaszd ki a füzért, majd koppints a fogaskerékre.
+1. Dugd be a füzéreket, és csatlakoztasd őket ugyanahhoz a wifihez, amelyen a programot futtató gép is van. Govee füzérnél a Govee Home alkalmazásban kapcsold be a **LAN Control** funkciót: válaszd ki a füzért, majd koppints a fogaskerékre. A Twinkly füzért előbb a Twinkly alkalmazásban állítsd be, utána pedig zárd be az alkalmazást, mert a füzér egyszerre csak egy programra figyel.
 2. Nyisd meg a **Beállítások → Fényfüzérek beállítása** pontot. A program azonnal keresni kezdi a füzéreket.
 3. A **Villogjon** gomb megmutatja, melyik füzér melyik. A **Hozzáadás** felveszi a listára.
 4. Add meg, hogyan vannak feltekerve: hol van az első égő, merre halad a füzér, és körülbelül hányszor megy körbe. A 3D-s fa közben mutatja az eredményt. Elég a közelítő érték.
@@ -140,7 +140,9 @@ Amíg nincs beállítva füzér, a program egy mintafát mutat szimulált füzé
 
 Új fánál azt a mintafát is kiválaszthatod, amelyik a legjobban hasonlít a tiédre. A fa ekkor a minta megjelenését kapja, és a tekerésre vonatkozó kérdések is kitöltődnek.
 
-A keresés a Govee füzéreket, a WLED-et és a válaszoló Art-Net-vezérlőket találja meg. Minden más kézzel vehető fel, a **Valódi füzér felvétele kézzel** alatt: válaszd ki a fajtáját, és az oldal leírja, mi a teendő, és csak azt kérdezi meg, ami kell hozzá. A többi a **További beállítások** alatt van, például a színek sorrendje, ha a piros zöldnek látszik. Némelyik fajta soha nem válaszol; ezeknél az oldal kiírja, hogy nem tudja, valóban világítanak-e. Hogy melyik füzért támogatja a program, és melyiket mennyire próbáltuk ki, a [listában](../README.hu.md#támogatott-füzérek) olvasható.
+A keresés a Govee és a Twinkly füzéreket, a WLED-et és a válaszoló Art-Net-vezérlőket találja meg. Minden más kézzel vehető fel, a **Valódi füzér felvétele kézzel** alatt: válaszd ki a fajtáját, és az oldal leírja, mi a teendő, és csak azt kérdezi meg, ami kell hozzá. A többi a **További beállítások** alatt van, például a színek sorrendje, ha a piros zöldnek látszik. Némelyik fajta soha nem válaszol; ezeknél az oldal kiírja, hogy nem tudja, valóban világítanak-e. Hogy melyik füzért támogatja a program, és melyiket mennyire próbáltuk ki, a [listában](../README.hu.md#támogatott-füzérek) olvasható.
+
+Néhány füzér, például a Twinkly, a saját alkalmazásában is felmérhető. Ha ezt 3D-ben már megtetted, az oldal felajánlja, hogy átveszi az ott mért helyeket, így itt nem kell újra felmérned a fát. Az egy oldalról készült felmérés nem elég, mert nem derül ki belőle, mi van a törzs mögött.
 
 Szimulált füzért is hozzáadhatsz: ez csak a képernyőn világít, és akkor hasznos, ha még nincs füzéred.
 
@@ -192,6 +194,10 @@ A gyors villogás fényérzékeny epilepsziában rohamot válthat ki. A program 
 
 A **Beállítások → Villogó effektek** pontban a **Soha ne menjen villogó effekt** kapcsolóval mindegyik letiltható. Ekkor ezek a kártyák eltűnnek, és semmilyen módon nem indíthatók el: sem kézzel, sem időzítéssel, sem másik telefonról. Lejátszás közben a program néhány másodperccel előre is néz, és ha egy effekt később mégis villogna, valami mást tesz fel helyette. Az új színek és beállítások ilyenkor lassan úsznak be az égősoron. A mérés segítség, nem orvosi garancia.
 
+## Más fényprogramok
+
+A LedFx, az xLights és más programok is vezérelhetik a fát. A LedFx-szel a zenére mozognak a fények. A **Beállítások → Más fényprogramok** oldalon kapcsolható be, és ott látod azt is, mit kell beírni a másik programba. Amíg onnan képek érkeznek, azok látszanak az effekted helyett, és ha leállnak, az effekt magától visszatér. Ha közben valaki az oldalon effektet választ, az kerül a fára. Lépésről lépésre: [Más fényprogramok](programs.hu.md).
+
 ## Megosztás és videó
 
 ![A megosztás linkje az oldalon](pictures/guide-share.hu.jpg)
@@ -217,7 +223,7 @@ Két vagy több fánál az oldal tetején választható ki, melyiket szeretnéd 
 |---|---|
 | Az oldal nem nyílik meg a telefonon | A telefon ugyanazon a hálózaton legyen, ne a vendéghálózaton. Windowson engedélyezd a Node.js-t a tűzfalban. |
 | „Nem válaszol: …” | A füzér nem kap áramot, vagy nem éri el a wifit. Amint újra elérhető, a program magától folytatja. |
-| A keresés nem találja a füzért | Nézd meg, hogy a füzér és a gép egy hálózaton van-e, Goveenál pedig azt is, hogy be van-e kapcsolva a LAN Control a Govee Home alkalmazásban. A beállításnál a *Nem találja a füzért?* alatt minden fajtához ott vannak a lépések. |
+| A keresés nem találja a füzért | Nézd meg, hogy a füzér és a gép egy hálózaton van-e, Goveenál pedig azt is, hogy be van-e kapcsolva a LAN Control a Govee Home alkalmazásban, a Twinkly alkalmazást pedig zárd be. A beállításnál a *Nem találja a füzért?* alatt minden fajtához ott vannak a lépések. |
 | A piros zöldnek vagy kéknek látszik a fán | A beállításnál, az adott füzér *További beállítások* részében válassz más színsorrendet. WLED-nél ezt magában a WLED-ben kell beállítani. |
 | Akadozik a kép a fán | Általában gyenge a wifi a fánál, vagy túlterhelt a gép. A gépet érdemes kábellel a routerre kötni. |
 | Az effekt helytelenül mozog a fán | Mérd fel a fát, vagy ellenőrizd a beállításnál a füzérek irányát. |

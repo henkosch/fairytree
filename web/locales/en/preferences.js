@@ -21,6 +21,7 @@ export default {
   flashing_for: 'Switch off effects that flash fast.',
   homeassistant: 'Home Assistant',
   homeassistant_for: 'Switch the tree from there, and use it in automations.',
+  programs_for: 'xLights, LedFx and others can play on the tree, to music, too.',
   language: 'Language',
   guide: 'User guide',
   guide_for: 'Every function explained, with pictures.',

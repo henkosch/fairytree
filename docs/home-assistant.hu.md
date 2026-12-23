@@ -4,7 +4,7 @@
 
 A fa magától megjelenhet a Home Assistantban, lámpaként, az összes effektjével. Onnan is kapcsolhatod, és automatizmusokban is használhatod. A kettő MQTT-n keresztül beszél egymással, ami szinte minden Home Assistantban megvan, vagy pár perc alatt telepíthető.
 
-**Meddig próbáltuk ki:** egy színlelt brókerrel és egy színlelt Home Assistanttal, amelyek az MQTT szabványa, valamint a Home Assistant dokumentációja és forráskódja alapján készültek (2024.12 és 2026.12 közötti változatok). Valódival még senki sem próbálta. Ha te igen, kérjük, [írd meg, hogyan sikerült](https://github.com/henkosch/magic-fairy-tree/issues/new/choose).
+**Mennyire próbáltuk ki:** egy valódi Home Assistanttal (2026.12) és a Mosquitto brókerével: a lámpát, az effektjeit, a csoportokat és a gombokat. A lenti példa automatizmusokat, a titkosított kapcsolatot és a régebbi változatokat csak tesztekben, utánzott brókerrel. Ha nálad valami máshogy működik, [írd meg](https://github.com/henkosch/magic-fairy-tree/issues/new/choose).
 
 Home Assistant 2024.11 vagy újabb kell hozzá.
 

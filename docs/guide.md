@@ -4,7 +4,7 @@
 
 This guide explains what the page can do. How to install the program is in [Installation](install.md).
 
-**Contents:** [The page](#the-page) · [Choosing an effect](#choosing-an-effect) · [Colours and tempo](#colours-and-tempo) · [Sample trees](#sample-trees) · [My effects](#my-effects) · [Saving your version](#saving-your-version) · [Favourites and groups](#favourites-and-groups) · [Timetable](#timetable) · [Setting up the lights](#setting-up-the-lights) · [Measuring the tree](#measuring-the-tree) · [Effect lab](#effect-lab) · [Effect editor](#effect-editor) · [Flashing effects](#flashing-effects) · [Sharing and video](#sharing-and-video) · [Several trees](#several-trees) · [When something is wrong](#when-something-is-wrong)
+**Contents:** [The page](#the-page) · [Choosing an effect](#choosing-an-effect) · [Colours and tempo](#colours-and-tempo) · [Sample trees](#sample-trees) · [My effects](#my-effects) · [Saving your version](#saving-your-version) · [Favourites and groups](#favourites-and-groups) · [Timetable](#timetable) · [Setting up the lights](#setting-up-the-lights) · [Measuring the tree](#measuring-the-tree) · [Effect lab](#effect-lab) · [Effect editor](#effect-editor) · [Flashing effects](#flashing-effects) · [Other light programs](#other-light-programs) · [Sharing and video](#sharing-and-video) · [Several trees](#several-trees) · [When something is wrong](#when-something-is-wrong)
 
 ## The page
 
@@ -132,7 +132,7 @@ One tree can have several strings: everything you put on the list here is on the
 
 Until lights are set up, the program shows a sample tree with simulated strings. As soon as you save your own, they take their place. To set yours up:
 
-1. Plug the strings in and connect them to the same Wi-Fi as the computer that runs the program. For Govee strings switch on **LAN Control** in the Govee Home app: choose the string, then tap the gear.
+1. Plug the strings in and connect them to the same Wi-Fi as the computer that runs the program. For Govee strings switch on **LAN Control** in the Govee Home app: choose the string, then tap the gear. Twinkly strings have to be set up in the Twinkly app first; close that app then, for they listen to one program at a time.
 2. Open **Settings → Set up your lights**. The search starts by itself.
 3. **Blink** shows which string is which. **Add** puts it on the list.
 4. Say how they are wound: where the first light is, which way the string goes, and roughly how many times it goes round. The 3D tree shows the result meanwhile. A rough answer is enough.
@@ -140,7 +140,9 @@ Until lights are set up, the program shows a sample tree with simulated strings.
 
 For a new tree you can also choose the sample tree that is most like it. It then gets the look of the sample, and the questions about the winding are filled in.
 
-The search finds Govee strings, WLED, and Art-Net controllers that answer. Everything else is added by hand, under **Add real lights by hand**: choose the kind, and the page says what to do with it and asks only for what it needs. **More settings** has the rest, for example the order of the colours, if red shows as green. Some kinds never answer; beside those the page says that it cannot tell whether they shine. Which lights are supported, and how well tried they are, is in the [list](../README.md#supported-lights).
+The search finds Govee and Twinkly strings, WLED, and Art-Net controllers that answer. Everything else is added by hand, under **Add real lights by hand**: choose the kind, and the page says what to do with it and asks only for what it needs. **More settings** has the rest, for example the order of the colours, if red shows as green. Some kinds never answer; beside those the page says that it cannot tell whether they shine. Which lights are supported, and how well tried they are, is in the [list](../README.md#supported-lights).
+
+Some lights, such as Twinkly, can be measured with their own app. If yours were, in 3D, the page offers to take these positions over, and you need not measure the tree here. A map that was measured from one side only does not help: it does not say what is behind the trunk.
 
 You can add simulated strings too: they shine on the screen only, and help while you have no lights yet.
 
@@ -192,6 +194,10 @@ Fast flashing can trigger seizures in people with photosensitive epilepsy. The p
 
 Under **Settings → Flashing effects** you can choose **Never play flashing effects**. Their cards then disappear, and nothing can start them: not by hand, not by the timetable, not from another phone. While one plays, the program looks some seconds ahead, and if it is going to flash after all, something else comes on. New colours and settings then blend in slowly on the lights. The measurement is a help, not a medical guarantee.
 
+## Other light programs
+
+LedFx, xLights and others can play on the tree, too. With LedFx the lights follow your music. Switch it on under **Settings → Other light programs**; the page there says what to enter in the other program. While pictures come from there they cover your effect, and when they stop, it comes back by itself. If somebody chooses an effect on the page meanwhile, that is what the tree shows. Step by step: [Other light programs](programs.md).
+
 ## Sharing and video
 
 ![The link for sharing, on the page](pictures/guide-share.jpg)
@@ -217,7 +223,7 @@ With two or more trees, choose at the top of the page which one to control. **Al
 |---|---|
 | The page does not open on the phone | The phone must be on the same network, not on the guest network. On Windows allow Node.js in the firewall. |
 | The page says a string does not answer | It has no power or no Wi-Fi. As soon as it is back, the program goes on by itself. |
-| The search does not find a string | That the string and the computer are on the same network, and with Govee LAN Control in the Govee Home app. *Lights not found?* in the setup has the steps for every kind. |
+| The search does not find a string | That the string and the computer are on the same network, and with Govee LAN Control in the Govee Home app. Close the Twinkly app: only one program can talk to those lights. *Lights not found?* in the setup has the steps for every kind. |
 | Red shows as green or blue on the tree | In the setup, under *More settings* of that string, choose another order of the colours. With WLED it is set in WLED itself. |
 | The picture on the tree stutters | Usually the Wi-Fi is weak at the tree, or the computer is overloaded. Connect the computer to the router by cable if you can. |
 | The effect moves the wrong way | Measure the tree, or check the direction of the strings in the setup. |

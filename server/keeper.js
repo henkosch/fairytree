@@ -121,6 +121,14 @@ export async function openSupervisor(entries, {
         if (parts[i]) player.tell({ pictures: { from, ...parts[i] } });
       });
     },
+    /** A picture of another light program for the lights, now: for each string { rgb } (server/received.js). */
+    receive(parts) {
+      strings.forEach(({ player }, i) => {
+        if (parts[i]) player.tell({ received: parts[i] });
+      });
+    },
+    /** It stands still for `rest_s` seconds, and then fades. */
+    endReceived: ({ rest_s, fade_s }) => tellAll({ received: { rest_s, fade_s } }),
     /** Other strings, while everything goes on. Resolves when they are in place. */
     async configure(next) {
       const wanted = next.map(placeOf), isWanted = ({ lights }) => wanted.includes(placeOf(lights.entry()));
@@ -142,6 +150,8 @@ export async function openSupervisor(entries, {
       if (isThere) player.tell({ blink: true });
       return isThere;
     },
+    /** Where the LEDs of a string are, as far as its lights know that themselves; null if they do not. */
+    pointsOf: i => strings[i].lights.points(),
     /** The players' process ids; null for one that is just being started again. */
     players: () => strings.map(({ player }) => player.pid()),
     /** For the page, see docs/contracts/http.md. */

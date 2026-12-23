@@ -8,6 +8,7 @@ export default {
   on_tree: 'On the tree',
   on_tree_now: 'On the tree now: {title}',
   tree_tries_code: 'Somebody is trying code on the tree',
+  tree_plays_other: 'Another program is playing on the tree now ({from}). This picture cannot show it.',
   tree_your_code: 'Your code is on the real tree',
   tree_shows_this: 'The real tree shows this, too',
   tree_dark: 'The lights on the tree are off',

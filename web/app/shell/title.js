@@ -11,7 +11,11 @@ import { nameOf } from './show.js';
 /** Whether there is a real tree, and it has said how it is: on the way to another one nobody has yet. */
 export const isKnown = realTree => !!realTree.state && realTree.plays();
 /** What the real tree shows, as far as that is a show. */
-export const shownOn = realTree => (isKnown(realTree) && !realTree.state.live ? realTree.state.show.id : null);
+export function shownOn(realTree) {
+  if (!isKnown(realTree)) return null;
+  const { live, received, show } = realTree.state;
+  return live || received?.shown ? null : show.id;
+}
 
 /** `codeOnTree()` says whether code written on this page is on the real tree: 'this' that is open, or that
  * 'before'. */
@@ -25,6 +29,7 @@ export function openTitle({ view, realTree, picture, current, borrowing, side, s
     const code = codeOnTree();
     if (code) return t(code === 'this' && guest && !guest.passing ? 'ui.tree_shows_this' : 'ui.tree_your_code');
     if (isKnown(realTree) && state.live) return t('ui.tree_tries_code');
+    if (isKnown(realTree) && state.received?.shown) return t('ui.tree_plays_other', { from: state.received.from });
     const shown = shownOn(realTree);
     if (isKnown(realTree) && (guest || shown !== current.show.id)) {
       return shown === null ? t('ui.tree_dark') : t('ui.on_tree_now', { title: titleOf(shown) });

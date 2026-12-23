@@ -57,6 +57,12 @@ What was decided, and why:
 | `paint` | UDP packets of 900 bytes, with the login that `adopt` got |
 | `health` | log in if there is no valid login, return it as `session`, then read the mode; anything but real-time is `ready: false` |
 | `stop` | switch back to the mode it was in |
-| `points` | the layout measured with their own app |
+| `points` | the 3D layout measured with their own app |
 
-Nobody has written this one here yet. With Twinkly a new login ends the one before, and the program opens every string in two processes. So only `health` logs in; the core hands the login on through `adopt`. `tests/help/one-login/one_login.js` is a small driver of that kind.
+The driver is `drivers/twinkly.js`. It was tested against pretended lights only (`tests/help/fake-twinkly.js`), never on real ones; if you have some, please tell us how it went. With Twinkly a new login ends the one before, and the program opens every string in two processes. So only `health` logs in; the core hands the login on through `adopt`. `tests/help/one-login/one_login.js` is a small driver of that kind.
+
+What nobody could tell us about Twinkly, and what the driver does about it:
+
+- Which byte of the lights with amber and two whites (`AWW`) is which. All three shine alike, as bright as the picture is there.
+- Whether `z` of their map points towards whoever measured it or away. It is taken to be towards. If the owner said which way the wire goes round and the map disagrees, it is mirrored.
+- Which packets the first generation wants with its newest firmware: the documentation says version 1, other programs offer version 2 as well.

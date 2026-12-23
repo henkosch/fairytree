@@ -143,7 +143,8 @@ const INSTEAD = {
     export const placeOf = ({ address }) => address;
     export const findDrivers = async () => [pretended.driver];`,
   '../common/log.js': 'export const { log } = pretended;',
-  '../common/clock.js': 'export const { now } = pretended;',
+  '../common/clock.js': `export const { now } = pretended;
+    export const sleep = ms => new Promise(done => setTimeout(done, ms));`,
 };
 registerHooks({
   resolve(name, context, next) {
