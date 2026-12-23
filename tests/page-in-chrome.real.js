@@ -7,7 +7,8 @@ import http from 'node:http';
 import path from 'node:path';
 import test from 'node:test';
 import { hasChrome, withChrome } from '../tools/lib/chrome.js';
-import { PAGE_IS_READY, click, openPlace, openTool } from '../tools/lib/in-page.js';
+import { PAGE_IS_READY, answerInstead, click, openPlace, openTool } from '../tools/lib/in-page.js';
+import { HAS_LIGHTS } from '../tools/lib/made-up-answers.js';
 import { start, stop } from './help/run-server.js';
 import { eventually } from './help/wait.js';
 
@@ -244,6 +245,67 @@ test('on a phone the lights can be switched and dimmed from the bar, wherever on
   );
 });
 
+/** Scrolls pixel by pixel over where the switch goes behind the bar; how often the bar changes its mind while
+ * nobody scrolls. */
+const TURNS_OF_THE_BAR = `(async () => {
+  const rest = ms => new Promise(done => setTimeout(done, ms));
+  let turns = 0;
+  const count = new MutationObserver(changes => (turns += changes.length));
+  const { top, height } = document.querySelector('.lights .power').getBoundingClientRect();
+  const half = Math.round(top + height / 2 + scrollY - document.querySelector('#bar').offsetHeight);
+  let most = 0;
+  for (let y = half - 4; y <= half + 4; y++) {
+    document.scrollingElement.scrollTop = y;
+    await rest(150);
+    turns = 0;
+    count.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    await rest(300);
+    count.disconnect();
+    most = Math.max(most, turns);
+  }
+  return most;
+})()`;
+
+test('the bar takes the lights over once, and does not go to and fro where the switch is half in sight', HOW, async () => {
+  const tree = await start();
+  await withChrome(
+    async open => {
+      // Only with real lights the bar has the choice where to play, and another height without it.
+      const phone = await open('./', { ...PHONE, before: answerInstead({}, HAS_LIGHTS) });
+      await phone.wait(`${PAGE_IS_READY} && document.querySelector('#where').checkVisibility()`);
+      assert.equal(await phone.run(TURNS_OF_THE_BAR), 0);
+      assert.equal(await phone.run(`document.body.classList.contains('lights-in-bar')`), true);
+    },
+    { home: tree.url },
+  );
+  await stop(tree.server);
+});
+
+test('a phone on its side has the brightness in sight, also without the picture', HOW, async t => {
+  const { url } = await serveFiles(t);
+  const inSight = `(({ top, bottom, left, width }) => top >= 0 && bottom <= innerHeight &&
+    document.elementFromPoint(left + width / 2, (top + bottom) / 2)?.type === 'range')(
+      document.querySelector('#barFlap input').getBoundingClientRect())`;
+  await withChrome(
+    async open => {
+      const phone = await open('?demo', { ...PHONE, width: PHONE.height, height: PHONE.width });
+      await phone.wait(PAGE_IS_READY);
+      await phone.run(openPlace('settings'));
+      await phone.wait(`document.querySelector('#barDim').checkVisibility()`);
+      await phone.run(click('#barDim'));
+      assert.equal(await phone.run(inSight), true, 'above the bar, which is at the bottom');
+      await phone.run(click('#hide'));
+      await phone.wait(`document.querySelector('#barFlap').hidden`);
+      await phone.run(click('#barDim'));
+      assert.equal(await phone.run(inSight), true, 'below the bar, which is at the top');
+      // Whoever uses a keyboard comes from the button to the slider, and not past it: that would close it.
+      assert.equal(await phone.run(`document.querySelector('#whereInBar').nextElementSibling.id`), 'barFlap');
+      await assertNoErrors(phone);
+    },
+    { home: url },
+  );
+});
+
 /** Types into the search, and says how many cards are left. */
 const look = text => `{
   const field = document.querySelector('#searchText');
@@ -278,6 +340,22 @@ test('the search leaves the cards that have the words, and gives the others back
   );
 });
 
+/** In a frame that does not begin at the top, as below the title of Home Assistant: whether the bar takes over when
+ * the switch is behind it. */
+const TAKES_OVER_IN_A_FRAME = `(async () => {
+  const rest = ms => new Promise(done => setTimeout(done, ms));
+  const frame = document.createElement('iframe');
+  frame.src = location.href;
+  frame.style.cssText = 'position:fixed;inset:60px 0 0;width:100%;height:700px;z-index:9';
+  document.body.append(frame);
+  while (!frame.contentDocument?.body?.classList.contains('ready')) await rest(100);
+  const inside = frame.contentDocument;
+  const { top } = inside.querySelector('.lights .power').getBoundingClientRect();
+  inside.scrollingElement.scrollTop = top;
+  await rest(500);
+  return inside.body.classList.contains('lights-in-bar');
+})()`;
+
 /** What the page keeps clear at the top, in a frame that is laid into this one. */
 const IN_A_FRAME = `new Promise(done => {
   const frame = document.createElement('iframe');
@@ -297,6 +375,7 @@ test('in a frame, as in Home Assistant, the page keeps no room for the edges of 
       await page.wait(PAGE_IS_READY);
       assert.equal(await page.run(`document.documentElement.className`), '', 'by itself it is in no frame');
       assert.deepEqual(await page.run(IN_A_FRAME), ['framed', '0px']);
+      assert.equal(await page.run(TAKES_OVER_IN_A_FRAME), true);
     },
     { home: url },
   );
