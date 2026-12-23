@@ -25,8 +25,9 @@ import { stateOf } from './state.js';
 import { GONE, HERE, STARTED, topicsOf } from './topics.js';
 
 const LOOK_MS = 1000, SOON_MS = 50;
-/** Home Assistant takes a moment to rebuild a device, and an answer that comes meanwhile would be lost. */
-const REBUILT_MS = 2000;
+/** Home Assistant takes a moment to build a device. A state that comes meanwhile would be read with the old names,
+ * and be lost. */
+const BUILT_MS = 1000;
 /** When it starts, many talk at once. A little later is early enough. */
 const AFTER_START_MS = 2000;
 /** If the owner's broker has a certificate from nobody we know: who vouches for it, as a file in the data folder. */
@@ -42,7 +43,7 @@ export function openLink({ home, store, version, plays, pace = USUAL_PACE }) {
   let client = null, topics = null;
   let names = null, namesNow = null;     // names.js, and what it made of the shows and groups when we last looked
   const told = new Map();                // topic -> what the broker keeps there, as far as we said it
-  const repeats = new Map();             // topic -> when it has to be said again, in ms
+  const builtAt = new Map();             // id of a tree -> when its device is there, in ms
   const watched = new WeakSet();         // the trees that tell us of their changes
   let looking = null, soon = null;       // timers
   let refused = null;                    // the last order that could not be done, for the log
@@ -74,13 +75,12 @@ export function openLink({ home, store, version, plays, pace = USUAL_PACE }) {
       name: names.ofTree(home.listed(), tree.id),
       effects, groups: [none, ...groups.map(group => group.name)],
     }));
-    if (told.get(its.config) !== device) repeats.set(its.state, Date.now() + REBUILT_MS);
-    tell(its.config, device);
-    if (repeats.get(its.state) < Date.now()) {
-      repeats.delete(its.state);
+    if (told.get(its.config) !== device) {
+      tell(its.config, device);
       told.delete(its.state);
+      builtAt.set(tree.id, Date.now() + BUILT_MS);
     }
-    tell(its.state, JSON.stringify(stateOf(tree.state(), namesNow)));
+    if (Date.now() >= builtAt.get(tree.id)) tell(its.state, JSON.stringify(stateOf(tree.state(), namesNow)));
   }
   /** Takes a tree back: its device disappears from Home Assistant. */
   function takeBack(id) {
@@ -125,7 +125,6 @@ export function openLink({ home, store, version, plays, pace = USUAL_PACE }) {
   /** Somebody new is there, who knows nothing of us. */
   function tellAll() {
     told.clear();
-    repeats.clear();
     tell(topics.status, HERE);
     lookSafely();
   }

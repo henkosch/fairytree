@@ -1,0 +1,337 @@
+/* The whole server with a pretended MQTT broker (help/strict-broker.js), and behind it a pretended Home Assistant
+ * (help/strict-home-assistant.js). One home, from the first switching on to the last switching off. */
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import test, { after, before } from 'node:test';
+import { DATA, kept, start, stop } from './help/run-server.js';
+import { StrictBroker } from './help/strict-broker.js';
+import { StrictHomeAssistant } from './help/strict-home-assistant.js';
+import { eventually, pause } from './help/wait.js';
+
+const SECRET = 'három manó & 7 tündér';
+const SOON = 20000;
+const CANDLES = 'Candles';
+let broker;
+let ha;
+let tree;
+
+before(async () => {
+  broker = await new StrictBroker({ users: { fairy: SECRET } }).start();
+  ha = new StrictHomeAssistant(broker);
+  tree = await start();
+  await tree.playing();
+});
+after(() => broker.stop());
+
+const soon = (what, ask) => eventually(what, ask, SOON, () => JSON.stringify(ha.device()?.parts.light.state));
+const partOf = (id, name) => ha.device(name)?.parts[id];
+const light = name => partOf('light', name)?.state;
+const nobodyComplains = () => {
+  assert.deepEqual(ha.problems, []);
+  assert.deepEqual(broker.faults, []);
+};
+/** The settings that lead to the pretended broker. */
+const there = () => ({ address: broker.address, port: broker.port, name: 'fairy', password: SECRET });
+const connected = () => soon('it is connected', async () => (await tree.get('mqtt')).connected);
+
+test('it is off until somebody switches it on, and nobody is asked before', async () => {
+  const now = await tree.get('mqtt');
+  assert.deepEqual([now.on, now.address, now.port, now.has_password, now.connected], [false, '', 1883, false, false]);
+  await pause(300);
+  assert.equal(broker.connects.length, 0);
+  assert.ok(!fs.existsSync(path.join(DATA, 'mqtt.json')));
+});
+
+test('what cannot be is refused with the name of the setting', async () => {
+  const wrong = {
+    address: { on: true },
+    port: { port: 70000 },
+    tls: { tls: 'yes' },
+    name: { address: 'broker.lan', password: SECRET },
+    language: { language: '../en' },
+    on: { on: 1 },
+    password: { password: 5 },
+  };
+  for (const [error, body] of Object.entries(wrong)) {
+    const answer = await tree.post('mqtt', body);
+    assert.deepEqual([answer.status, answer.error], [400, error]);
+  }
+  assert.equal((await tree.post('mqtt', { address: 'http://broker.lan/' })).error, 'address');
+});
+
+test('switched on, the tree appears by itself', async () => {
+  const answer = await tree.post('mqtt', { on: true, ...there(), language: 'en' });
+  assert.equal(answer.status, 200);
+  assert.equal(answer.has_password, true);
+  await connected();
+  await soon('the tree is there', () => light());
+  nobodyComplains();
+  const device = ha.device();
+  assert.equal(device.name, 'Christmas tree');
+  assert.deepEqual(Object.keys(device.parts), ['light', 'group', 'next', 'timetable', 'follow', 'lights']);
+  assert.ok(partOf('light').config.effect_list.length > 60);
+  assert.ok(partOf('light').config.effect_list.includes(CANDLES));
+  assert.deepEqual(partOf('group').config.options, [
+    'No group',
+    'Favourites',
+    'Quiet hours',
+    'Party time',
+    'Good night',
+  ]);
+  assert.deepEqual([light().on, light().brightness, partOf('group').state], [true, 100, 'No group']);
+  await soon('the lights answer', () => partOf('lights').state === 'ON');
+  assert.ok(ha.isAvailable(device, 'light'));
+  assert.ok(!ha.isAvailable(device, 'timetable'), 'without a timetable there is nothing to switch');
+});
+
+test('the password is kept in the data folder and told to nobody', async () => {
+  assert.equal(kept('mqtt').password, SECRET);
+  const places = ['mqtt', 'state', 'setup'].map(what => tree.get(what).then(JSON.stringify));
+  const said = [...(await Promise.all(places)), tree.said(), await (await fetch(`${tree.url}api/log`)).text()];
+  for (const text of said) {
+    assert.ok(!text.includes(SECRET) && !text.includes('manó'), text);
+  }
+  assert.ok(!tree.said().includes(`${broker.address}:${broker.port}`));
+});
+
+test('what is asked there happens, and is answered once', async () => {
+  ha.ask(ha.device(), 'light', { state: 'ON', effect: CANDLES, brightness: 40 });
+  await soon('it plays', () => light().effect === CANDLES && light().brightness === 40);
+  const { show, brightness } = await tree.state();
+  assert.deepEqual([show.id, brightness], ['candles', 40]);
+  await pause(1500);
+  const already = broker.heard.length;
+  await pause(2500);
+  assert.equal(broker.heard.length, already, 'nothing goes round in circles');
+
+  ha.ask(ha.device(), 'light', { state: 'OFF' });
+  await soon('it is dark', () => !light().on);
+  ha.ask(ha.device(), 'light', { state: 'ON' });
+  await soon('what was on comes back', () => light().on && light().effect === CANDLES);
+  ha.ask(ha.device(), 'light', { state: 'ON', brightness: 1 });
+  await soon('it is never quite dark', () => light().brightness === 5);
+  ha.ask(ha.device(), 'light', 'off');
+  await soon('a word is enough', () => !light().on);
+  ha.ask(ha.device(), 'light', { effect: 'aurora' });
+  await soon('an id is as good as a name', async () => (await tree.state()).show.id === 'aurora');
+  nobodyComplains();
+});
+
+test('a brightness from there does not end what somebody just chose', async () => {
+  await tree.post('show', { id: 'candles', params: { pace: 1.5 } });
+  const { show } = await tree.state();
+  ha.ask(ha.device(), 'light', { state: 'ON', brightness: 70 });
+  await soon('it is brighter', () => light().brightness === 70);
+  const now = (await tree.state()).show;
+  assert.deepEqual([now.id, now.since, now.params], ['candles', show.since, show.params]);
+});
+
+test('what cannot be done is answered with how things are, and told once in the log', async () => {
+  const { states } = ha;
+  for (let i = 0; i < 3; i++) ha.ask(ha.device(), 'light', { state: 'ON', effect: 'No such thing' });
+  await soon('an answer', () => ha.states > states);
+  ha.ask(ha.device(), 'light', 'something else');
+  ha.ask(ha.device(), 'group', 'No such group');
+  await soon('that is told', () => tree.said().includes('unknown group'));
+  assert.equal(tree.said().split('unknown effect').length, 2);
+  assert.equal(light().effect, CANDLES);
+  // Kept by somebody by mistake: that was meant for another time.
+  broker.publish(partOf('light').config.command_topic, 'OFF', { retain: true });
+  await soon('it hears it now', () => !light().on);
+  nobodyComplains();
+});
+
+test('groups take turns, and "next" is the next one', async () => {
+  await tree.post('lights', { on: true });
+  ha.ask(ha.device(), 'group', 'Good night');
+  await soon('it takes turns', () => partOf('group').state === 'Good night');
+  const { rotate, group, groups, show } = await tree.state();
+  assert.deepEqual([rotate, group], [true, 'g-night']);
+  assert.ok(groups.find(one => one.id === 'g-night').shows.includes(show.id));
+  ha.ask(ha.device(), 'next');
+  await soon('another one', async () => (await tree.state()).show.id !== show.id);
+  ha.ask(ha.device(), 'group', 'No group');
+  await soon('it ends', () => partOf('group').state === 'No group');
+  assert.equal((await tree.state()).rotate, false);
+  nobodyComplains();
+});
+
+test('what is changed on the page shows there', async () => {
+  await tree.post('show', { id: 'aurora' });
+  await soon('the effect', () => light().effect === 'Northern Lights');
+  await tree.post('lights', { brightness: 55 });
+  await soon('the brightness', () => light().brightness === 55);
+  await tree.post('rotate', { on: true, group: 'g-calm' });
+  await soon('the group', () => partOf('group').state === 'Quiet hours');
+  await tree.post('group', { id: 'g-calm', name: 'Morning' });
+  await soon('its new name', () => partOf('group').state === 'Morning');
+  assert.ok(!partOf('group').config.options.includes('Quiet hours'));
+  await tree.post('rotate', { on: false, group: 'g-calm' });
+  await tree.post('group', { id: 'g-calm', name: 'none' });
+  await soon('a name that would mean nothing there', () => partOf('group').config.options.includes('none 2'));
+  await tree.post('remove', { id: 'g-calm' });
+  await soon('a group that is gone', () => partOf('group').config.options.length === 4);
+  nobodyComplains();
+});
+
+test('own effects are there under their names, and two of the same name can be told apart', async () => {
+  const { saved } = await tree.post('profile', { name: CANDLES, effect: 'candles', params: { pace: 2 } });
+  await soon('it is in the list', () => partOf('light').config.effect_list.includes(`${CANDLES} 2`));
+  assert.ok(partOf('light').config.effect_list.includes(CANDLES), 'ours keeps its name');
+  ha.ask(ha.device(), 'light', { state: 'ON', effect: `${CANDLES} 2` });
+  await soon('it plays', async () => (await tree.state()).show.id === saved);
+  await tree.post('remove', { id: saved });
+  await soon('it is gone', () => !partOf('light').config.effect_list.includes(`${CANDLES} 2`));
+  nobodyComplains();
+});
+
+test('while nothing may flash, nothing that flashes is offered or played', async () => {
+  const flashing = 'Disco Ball';
+  assert.ok(partOf('light').config.effect_list.includes(flashing));
+  await tree.post('show', { id: 'candles' });
+  await tree.post('lights', { flashing: false });
+  await soon('it is not in the list', () => !partOf('light').config.effect_list.includes(flashing));
+  ha.ask(ha.device(), 'light', { state: 'ON', effect: flashing });
+  await soon('that is told', () => tree.said().includes('mqtt: tree 1, set: flashing'));
+  assert.equal((await tree.state()).show.id, 'candles');
+  await tree.post('lights', { flashing: true });
+  await soon('it is back', () => partOf('light').config.effect_list.includes(flashing));
+  nobodyComplains();
+});
+
+test('for the timetable it is "chosen by hand", and there is a way back', async () => {
+  const slot = { days: [1, 2, 3, 4, 5, 6, 7], start: '00:00', play: { show: 'candles' }, every_min: 0, brightness: 60 };
+  await tree.post('timetable', { on: true, slots: [slot] });
+  await soon('it can be switched', () => ha.isAvailable(ha.device(), 'timetable') && partOf('timetable').state === 'ON');
+  await soon('it plays', () => light().effect === CANDLES);
+  ha.ask(ha.device(), 'group', 'No group');
+  await pause(300);
+  assert.equal((await tree.state()).timetable.by_hand, false, 'nothing took turns, so nothing ends');
+  ha.ask(ha.device(), 'light', { state: 'ON', effect: 'aurora' });
+  await soon('by hand', async () => (await tree.state()).timetable.by_hand);
+  ha.ask(ha.device(), 'follow');
+  await soon('back', async () => !(await tree.state()).timetable.by_hand);
+  await soon('that shows', () => light().effect === CANDLES);
+  ha.ask(ha.device(), 'timetable', 'OFF');
+  await soon('switched off', () => partOf('timetable').state === 'OFF');
+  assert.equal((await tree.state()).timetable.on, false);
+  await tree.post('timetable', { slots: [] });
+  await soon('grey again', () => !ha.isAvailable(ha.device(), 'timetable'));
+  nobodyComplains();
+});
+
+test('two trees are two devices, and one that is renamed or removed is so there, too', async () => {
+  const { saved } = await tree.post('tree', { name: 'Hall' });
+  await soon('it is there', () => light('Hall'));
+  assert.equal(ha.devices.size, 2);
+  assert.ok(ha.device('Tree 1'), 'with two of them the first has a number');
+  ha.ask(ha.device('Hall'), 'light', { state: 'ON', effect: 'aurora' });
+  await soon('it plays', () => light('Hall').effect === 'Northern Lights');
+  assert.equal(light('Tree 1').effect, CANDLES, 'and the other one goes on');
+  await tree.post('tree', { id: saved, name: 'Attic' });
+  await soon('renamed', () => ha.device('Attic') && ha.devices.size === 2);
+  await tree.post('tree/remove', { id: saved });
+  await soon('removed', () => ha.devices.size === 1 && ha.device('Christmas tree'));
+  assert.ok(![...broker.retained.keys()].some(topic => topic.includes(`/${saved}/`)), 'nothing is left of it');
+  nobodyComplains();
+});
+
+test('a broker that starts anew and has forgotten everything hears it all again, and the tree plays on', async () => {
+  const said = tree.said().length;
+  await broker.stop({ keeps: false });
+  ha.devices.clear();
+  await soon('the page knows', async () => !(await tree.get('mqtt')).connected);
+  await soon('and why', async () => (await tree.get('mqtt')).why === 'no_broker');
+  await tree.post('show', { id: 'aurora' });
+  const { strings, show } = await tree.state();
+  assert.equal(show.id, 'aurora');
+  assert.ok(strings.every(string => string.playing));
+  await broker.start();
+  await soon('it is there again', () => light()?.effect === 'Northern Lights');
+  assert.equal(broker.retained.get([...broker.retained.keys()].find(topic => topic.endsWith('/status'))), 'online');
+  const lines = tree.said().slice(said).split('\n');
+  assert.ok(lines.filter(line => line.includes('mqtt:')).length <= 3, lines.join('\n'));
+  nobodyComplains();
+});
+
+test('when Home Assistant starts it is told everything again', async () => {
+  await pause(1500);
+  const { length } = broker.heard;
+  ha.sayStarted();
+  await soon('the device', () => broker.heard.slice(length).some(({ topic }) => topic.endsWith('/config')));
+  await soon('and its state', () => broker.heard.slice(length).some(({ topic }) => topic.endsWith('/state')));
+  nobodyComplains();
+});
+
+test('when the computer fails the tree is greyed out, and afterwards it is the same device', async () => {
+  const { topic } = ha.device();
+  await stop(tree.server);
+  await soon('it is not available', () => !ha.isAvailable(ha.device(), 'light'));
+  // Meanwhile somebody asks for something, and has the broker keep it.
+  broker.publish(partOf('light').config.command_topic, 'OFF', { retain: true });
+  tree = await start();
+  await connected();
+  await soon('it is back', () => ha.isAvailable(ha.device(), 'light'));
+  await pause(500);
+  assert.equal((await tree.state()).show.id, 'aurora', 'what was kept there does not count');
+  assert.equal(ha.device().topic, topic);
+  assert.equal(ha.devices.size, 1);
+  nobodyComplains();
+});
+
+test('the password goes to no other address than the one it was given for', async () => {
+  const other = await new StrictBroker().start();
+  try {
+    for (const elsewhere of [{ port: other.port }, { address: 'localhost' }, { tls: true }]) {
+      const answer = await tree.post('mqtt', elsewhere);
+      assert.deepEqual([answer.status, answer.error], [400, 'password again']);
+    }
+    assert.equal((await tree.get('mqtt')).port, broker.port);
+    assert.equal(other.connects.length, 0);
+    const moved = await tree.post('mqtt', { port: other.port, name: '', password: null });
+    assert.equal(moved.has_password, false);
+    await soon('it is there', () => other.connects.length);
+    assert.deepEqual([other.connects[0].name, other.connects[0].password], [null, null]);
+    await tree.post('mqtt', there());
+    await connected();
+  } finally {
+    await other.stop();
+  }
+  nobodyComplains();
+});
+
+test('a wrong password is told in words, and the right one helps at once', async () => {
+  await tree.post('mqtt', { password: 'wrong' });
+  await soon('it is known why', async () => (await tree.get('mqtt')).why === 'password');
+  await tree.post('mqtt', { password: SECRET });
+  await connected();
+});
+
+test('another language is another set of names', async () => {
+  await tree.post('mqtt', { language: 'hu' });
+  await soon('it speaks Hungarian', () => ha.device()?.name === 'Karácsonyfa');
+  await soon('and the effect', () => light()?.effect === 'Sarki fény');
+  assert.ok(partOf('light').config.effect_list.every(name => !name.includes('\u00ad')));
+  nobodyComplains();
+});
+
+test('behind the password of the page nobody sees or changes this', async () => {
+  const JSON_TYPE = { 'content-type': 'application/json' };
+  await tree.post('password', { password: 'a page password' });
+  assert.equal((await tree.raw('GET', '/api/mqtt')).status, 401);
+  assert.equal((await tree.raw('POST', '/api/mqtt', JSON_TYPE, '{"on":false}')).status, 401);
+  const settings = kept('settings');
+  delete settings.password;
+  fs.writeFileSync(path.join(DATA, 'settings.json'), JSON.stringify(settings));
+});
+
+test('switched off, nothing of it stays at the broker', async () => {
+  const answer = await tree.post('mqtt', { on: false });
+  assert.deepEqual([answer.on, answer.connected, answer.has_password], [false, false, true]);
+  await soon('the device is gone', () => !ha.devices.size);
+  const ours = [...broker.retained.keys()].filter(topic => !topic.endsWith('/set'));
+  assert.deepEqual(ours, []);
+  await soon('nobody is connected', () => !broker.clients.size);
+  assert.deepEqual(broker.faults, []);
+});

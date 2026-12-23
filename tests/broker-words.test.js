@@ -1,0 +1,112 @@
+/* What a broker and Home Assistant are told, piece by piece (server/home-assistant/). With a broker, all together:
+ * home-assistant.real.js. */
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import test from 'node:test';
+import { distinct, openNames } from '../server/home-assistant/names.js';
+import { lightOrder } from '../server/home-assistant/orders.js';
+import { openBrokerSettings } from '../server/home-assistant/settings.js';
+import { stateOf } from '../server/home-assistant/state.js';
+import { topicsOf } from '../server/home-assistant/topics.js';
+import { shows } from '../web/shared/catalogue.js';
+
+const named = (...names) => names.map((name, i) => ({ id: `${i}`, name }));
+const namesIn = list => list.map(({ name }) => name);
+
+test('every name is there once: the first keeps it, and a number takes the name of nobody else', () => {
+  assert.deepEqual(namesIn(distinct(named('Snow', 'Snow', 'Snow 2', 'Snow'))), ['Snow', 'Snow 3', 'Snow 2', 'Snow 4']);
+  assert.deepEqual(namesIn(distinct(named('None', 'NONE', 'snow'))), ['None 2', 'NONE 3', 'snow']);
+  assert.deepEqual(namesIn(distinct(named('No group', 'Party'), ['No group'])), ['No group 2', 'Party']);
+});
+
+test('all shows that come with the program have a name of their own, in every language', async () => {
+  for (const language of ['en', 'hu']) {
+    const names = await openNames(language);
+    const list = names.ofShows(shows());
+    assert.equal(list.length, shows().length);
+    assert.deepEqual(
+      namesIn(list).filter(name => /\u00ad|^effects\.|^r-/.test(name)),
+      [],
+    );
+    const numbered = namesIn(list).filter(name => / \d+$/.test(name));
+    assert.deepEqual(numbered, [], 'two of ours are called the same');
+  }
+});
+
+test('trees are called as on the page, and a single one is the tree', async () => {
+  const names = await openNames('hu');
+  assert.equal(names.ofTree([{ id: '1' }], '1'), 'Karácsonyfa');
+  const two = [{ id: '1' }, { id: '3', name: 'Előszoba' }, { id: '4' }];
+  assert.deepEqual(
+    two.map(({ id }) => names.ofTree(two, id)),
+    ['1. fa', 'Előszoba', '3. fa'],
+  );
+});
+
+test('the texts for Home Assistant are all used', async () => {
+  const folder = path.join(import.meta.dirname, '..', 'server', 'home-assistant');
+  const code = fs.readdirSync(folder).map(file => fs.readFileSync(path.join(folder, file), 'utf8')).join('\n');
+  const { default: texts } = await import('../web/locales/en/entities.js');
+  assert.deepEqual([...new Set([...code.matchAll(/'entities\.(\w+)'/g)].map(([, key]) => key))].sort(), Object.keys(texts).sort());
+});
+
+test('what is asked of the light, in the words of Home Assistant and in plain ones', () => {
+  assert.deepEqual(lightOrder('{"state":"ON","brightness":40,"effect":"Candles","transition":2}'), {
+    on: true,
+    brightness: 40,
+    effect: 'Candles',
+  });
+  assert.deepEqual(lightOrder(' off '), { on: false });
+  assert.deepEqual(lightOrder('{"brightness":300}'), { brightness: 100 });
+  assert.deepEqual(lightOrder('{"brightness":"much","effect":null}'), {});
+  for (const text of ['', 'maybe', '5', 'null', '{']) assert.throws(() => lightOrder(text), { status: 400 }, text);
+});
+
+test('the state in the words of Home Assistant', () => {
+  const names = { shows: named('Snow'), groups: named('Party'), none: 'No group' };
+  const strings = (...oks) => oks.map(ok => ({ ok }));
+  const tree = {
+    show: { id: '0' },
+    brightness: 40,
+    rotate: true,
+    group: '0',
+    timetable: { on: true, slots: [{}] },
+    strings: strings(true, true),
+  };
+  const all = { state: 'ON', brightness: 40, effect: 'Snow', show: '0', group: 'Party', timetable: 'ON', lights: 'ON' };
+  assert.deepEqual(stateOf(tree, names), all);
+  const dark = { ...tree, show: { id: null }, rotate: false, timetable: { on: true, slots: [] }, strings: strings(true, false) };
+  const nothing = { state: 'OFF', effect: null, show: null, group: 'No group', timetable: null, lights: 'OFF' };
+  assert.deepEqual(stateOf(dark, names), { ...all, ...nothing });
+  assert.equal(stateOf({ ...tree, strings: strings(true, null) }, names).lights, null, 'one was not asked yet');
+  assert.equal(stateOf({ ...tree, show: { id: 'a pattern' } }, names).effect, null);
+});
+
+test('orders are known by their topic', () => {
+  const { orderIn } = topicsOf('0a1b2c3d');
+  assert.deepEqual(orderIn('magic-fairy-tree/0a1b2c3d/2/group/set'), { tree: '2', what: 'group/set' });
+  assert.deepEqual(orderIn('magic-fairy-tree/0a1b2c3d/2/set'), { tree: '2', what: 'set' });
+  assert.equal(orderIn('magic-fairy-tree/another/2/set'), null);
+});
+
+test('settings written by hand: what cannot be is as good as not there, and the home keeps its name', () => {
+  const files = { mqtt: { on: true, address: 'broker.lan', port: 'x', language: '../en', home: '0a1b2c3d', told: ['1'] } };
+  const store = {
+    read: name => files[name],
+    write(name, value) {
+      files[name] = value;
+    },
+  };
+  const settings = openBrokerSettings(store);
+  const { on, address, port, language, home } = settings.now();
+  assert.deepEqual([on, address, port, language, home], [true, 'broker.lan', 1883, 'en', '0a1b2c3d']);
+  settings.change({ name: 'fairy', password: 'secret', home: 'ffffffff', told: [], more: 1 });
+  assert.deepEqual([files.mqtt.home, files.mqtt.told, files.mqtt.more], ['0a1b2c3d', ['1'], undefined]);
+  settings.change({ on: false });
+  assert.equal(files.mqtt.password, 'secret');
+  assert.throws(() => settings.change({ address: 'other.lan' }), { message: 'password again' });
+  assert.throws(() => settings.change({ name: '' }), { message: 'name' });
+  settings.change({ password: null, address: 'other.lan' });
+  assert.ok(!('password' in files.mqtt));
+});
