@@ -10,6 +10,7 @@ export default {
   tree_tries_code: 'Gerade probiert jemand am Baum Code aus',
   tree_plays_other: 'Gerade steuert ein anderes Programm den Baum ({from}).',
   tree_follows_music: 'Der Baum folgt der Musik, die ein anderes Telefon oder ein anderer Computer hört',
+  microphone: 'Was das Mikrofon hört: zu seinen Einstellungen',
   tree_follows_device: 'Der Baum folgt jetzt der Musik.',
   tree_your_code: 'Dein Code läuft am echten Baum',
   tree_shows_this: 'Der echte Baum zeigt dasselbe',

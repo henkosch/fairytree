@@ -16,6 +16,7 @@ Magic Fairy Tree plays light effects on the strings of a real Christmas tree, an
 
 - 10 effects follow the music that the microphone of your phone or computer hears. This needs a page over https, or a browser on the computer that runs the program.
 - A separate microphone device can listen instead, and light programs such as LedFx and xLights can play on the tree. The tree in 3D shows that, too.
+- Small bars show live what the microphone hears, so you see whether it works.
 
 **Effects of your own**
 
