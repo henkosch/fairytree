@@ -13,7 +13,7 @@
 | `settings.json` | `brightness`, `flashing` (false: never), `password` (its hash), and `names`: the tree's own names behind a reverse proxy (`TREE_NAMES` adds more) |
 | `look.json` | how the tree looks in the picture: `{ fir, baubles, table, height, width }`, only what somebody said |
 | `show.json` | what the tree shows: `{ id, params, since }`, and `last`: what was on before the lights went off |
-| `flashing.json` | which effects flash on this tree: `{ tree, done, flashing }`, `tree` being a hash of the layout |
+| `flashing.json` | which effects flash on this tree: `{ tree, version, done, flashing }`, `tree` being a hash of the layout and `version` that of the program |
 | `drivers/` | drivers of the owner's own |
 | `effects/` | own code effects |
 | `own_effects.json` | what trying them showed |

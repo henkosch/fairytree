@@ -43,13 +43,15 @@ const hashOf = value => createHash('sha256').update(JSON.stringify(value)).diges
 
 /** Which of our effects flash on one tree. They are kept in flashing.json.
  *
+ * version        of the program: with another one effects may draw something else
  * shows()        the catalogue's
  * check          on this tree
  * onMarks(ids)   which of ours flash on it, whenever there is something new
- * onNewTree()    the tree is another one than last time: whatever else was checked on it is no longer true
+ * onNewTree()    the tree or the program is another one than last time: whatever else was checked is no
+ *                longer true
  */
-export function openMarks({ store, shows, check, onMarks, onNewTree }) {
-  let marks = { tree: null, done: [], flashing: [] };        // `tree` is a hash of the layout, null for our own tree
+export function openMarks({ store, version, shows, check, onMarks, onNewTree }) {
+  let marks = { tree: null, version, done: [], flashing: [] };       // `tree` is a hash of the layout, null for our own
   let round = 0;                 // another one with every layout: what was begun before does not count
   let isClosed = false;
   const isOpen = show => !show.name && !show.effect.flashes && !marks.done.includes(show.id);
@@ -77,9 +79,10 @@ export function openMarks({ store, shows, check, onMarks, onNewTree }) {
      * Resolves when everything is checked on it. */
     useLayout(layout) {
       const tree = layout && hashOf(layout.strings), kept = store.read('flashing');
-      const isKnown = (kept.tree ?? null) === tree, { done = [], flashing = [] } = isKnown ? kept : {};
+      const isKnown = kept.tree === tree && kept.version === version;
+      const { done = [], flashing = [] } = isKnown ? kept : {};
       round++;
-      marks = { tree, done: [...done], flashing: [...flashing] };
+      marks = { tree, version, done: [...done], flashing: [...flashing] };
       if (!isKnown) {
         onNewTree();
         tryWrite(store, 'flashing', marks);
@@ -112,6 +115,15 @@ export function openOwnChecks({ book, checkEverywhere, isMeasuring }) {
     }
   });
 
+  /** A slider asks for the same again and again. */
+  function askOnce(id, settings, tuning) {
+    const key = id + JSON.stringify(settings);
+    if (latest.key !== key) {
+      latest = { key, answer: checkEverywhere(id, settings, { seconds: SECONDS_TUNING, rest_ms: 0, tuning }) };
+    }
+    return latest.answer;
+  }
+
   return {
     /** Checks in the background what nobody has checked yet. */
     checkAll,
@@ -127,13 +139,13 @@ export function openOwnChecks({ book, checkEverywhere, isMeasuring }) {
     async wouldFlash(show, params, { tuning = false } = {}) {
       if (isMeasuring(show.id)) return false;
       if (show.measured && (show.flashes || !Object.keys(params).length)) return show.flashes;
-      const settings = { ...show.params, ...params }, key = show.effect.id + JSON.stringify(settings);
-      // A slider asks for the same again and again.
-      if (latest.key !== key) {
-        const how = { seconds: SECONDS_TUNING, rest_ms: 0, tuning };
-        latest = { key, answer: checkEverywhere(show.effect.id, settings, how) };
-      }
-      return latest.answer;
+      const settings = { ...show.params, ...params };
+      let answer, asked;
+      do {
+        asked = round;
+        answer = await askOnce(show.effect.id, settings, tuning);
+      } while (asked !== round);                 // the trees are others by now
+      return answer;
     },
     close() {
       isClosed = true;

@@ -63,7 +63,11 @@ export function openHome(store, { version, plays }) {
     flashing: {
       mayFlash: flashingRule.allowed,
       wouldFlash: own.wouldFlash,
-      onNewTree: own.checkAgain,
+      version,
+      onNewTree() {
+        own.checkAgain();
+        checkWhatPlays();
+      },
       onMarks(ids) {
         if (!stringsOf.has(id)) return;          // it was removed in the meantime
         marksOf.set(id, ids);
@@ -84,6 +88,10 @@ export function openHome(store, { version, plays }) {
     jobs,
   });
 
+  /** If nothing may flash: what plays may do so on another layout, also with the settings it was tuned to. */
+  async function checkWhatPlays() {
+    if (!flashingRule.allowed()) await Promise.all(trees.map(tree => tree.calm()));
+  }
   /** The other tree that has these lights: { id, blink() }, or nothing. Simulated ones are nobody's. */
   function whoHas(string, exceptOn) {
     if (!string.address && !string.id) return undefined;
@@ -130,6 +138,7 @@ export function openHome(store, { version, plays }) {
 
   for (const { id } of list.all()) open(id);
   own.checkAll();
+  checkWhatPlays();
 
   return {
     own, treeOf,
@@ -168,7 +177,7 @@ export function openHome(store, { version, plays }) {
     async allowFlashing(allowed) {
       flashingRule.allow(allowed);
       log('flashing', allowed ? 'allowed' : 'never');
-      if (!allowed) await Promise.all(trees.map(tree => tree.calm()));
+      await checkWhatPlays();
     },
     /** Starts the players of all trees. */
     play: () => Promise.all(trees.map(play)),
