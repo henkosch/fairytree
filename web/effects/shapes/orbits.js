@@ -1,41 +1,56 @@
+/* A small solar system: a pulsing sun in the middle of the tree and planets on
+ * tilted orbits round it, each with a fading trail, one with a moon.
+ */
 import { REACH, TAU, ZTOP, blank, glow, noise, onTrunk, placesOf, settle, tilted } from '../helpers.js';
-
-// A small solar system: a pulsing sun in the middle of the tree, planets on
-// tilted orbits through it with fading trails, one with a moon.
-const ORBITS = { year_s: 9, sun: [255, 150, 20], size_leds: 1.3, trail: 0.55, seed: 3 };
-const PLANETS = [
-  // reach (1 = the whole tree), tilt (deg), lean (rad), colour, speed
-  { reach: 0.35, tilt: 20, lean: 0, tint: [255, 40, 0], speed: 1.6 },
-  { reach: 0.6, tilt: 55, lean: 1.3, tint: [0, 120, 255], speed: 1, moon: true },
-  { reach: 0.85, tilt: 75, lean: 2.6, tint: [255, 170, 20], speed: 0.7 },
-  { reach: 1.0, tilt: 35, lean: 4.4, tint: [170, 40, 255], speed: 0.5 },
-  { reach: 0.75, tilt: 85, lean: 5.5, tint: [20, 255, 120], speed: -0.8 },
-];
-function orbits(t, p) {
-  const G = placesOf(p), out = blank(p, [0, 0, 0]), C = onTrunk(ZTOP * 0.47), R = ZTOP * 0.47;
-  const squeeze = 0.85 * REACH / R;   // the tree is tall and narrow: so are the orbits
-  const at = (P, phi) => {
-    const q = axis => R * P.reach * (Math.cos(phi) * P.orbit.e1[axis] + Math.sin(phi) * P.orbit.e2[axis]);
-    return { x: squeeze * q('x'), y: squeeze * q('y'), z: C.z + q('z') };
-  };
-  glow(out, G, C, 2.2 * (1 + 0.08 * Math.sin(3 * t)), p.sun, 1.1 + 0.4 * noise(p.seed, 4 * t));
-  PLANETS.forEach((P, k) => {
-    P.orbit = P.orbit || tilted(P.tilt * Math.PI / 180, P.lean);
-    const phi = TAU * P.speed * t / p.year_s + P.lean, back = Math.sign(P.speed) * 0.11;
-    for (let j = 6; j >= 1; j--) glow(out, G, at(P, phi - j * back), 0.8 * p.size_leds, P.tint, p.trail * (1 - j / 7) ** 1.5);
-    const here = at(P, phi);
-    glow(out, G, here, p.size_leds, P.tint, 1.3);
-    if (P.moon) {
-      const m = 4 * phi + k;
-      glow(out, G, { x: here.x + 2.2 * Math.cos(m), y: here.y + 2.2 * Math.sin(m), z: here.z + 1.2 * Math.sin(m) }, 0.7, [190, 190, 210], 0.9);
-    }
-  });
-  return settle(out);
-}
 
 export default {
   id: 'orbits',
   mood: 'calm',
-  defaults: ORBITS,
-  colors: orbits,
+  defaults: {
+    year_s: 9,                        // of a planet at speed 1
+    sun: [255, 150, 20],
+    size_leds: 1.3,                   // of a planet
+    trail: 0.55,
+    seed: 3,
+  },
+  colors(time, settings) {
+    const places = placesOf(settings), picture = blank(settings, [0, 0, 0]);
+    const pulse = 1.1 + 0.4 * noise(settings.seed, 4 * time);
+    glow(picture, places, SUN, 2.2 * (1 + 0.08 * Math.sin(3 * time)), settings.sun, pulse);
+    for (const planet of PLANETS) paintPlanet(picture, places, planet, time, settings);
+    return settle(picture);
+  },
 };
+
+const MIDDLE = 0.47 * ZTOP, SUN = onTrunk(MIDDLE);
+/** `reach`: how large the orbit is, 1 the whole tree. `tilt` from level in degrees, towards the angle `toward`.
+ * `speed`: below 0 it goes the other way round. */
+const PLANETS = [
+  { reach: 0.35, tilt: 20, toward: 0, colour: [255, 40, 0], speed: 1.6 },
+  { reach: 0.6, tilt: 55, toward: 1.3, colour: [0, 120, 255], speed: 1, hasMoon: true },
+  { reach: 0.85, tilt: 75, toward: 2.6, colour: [255, 170, 20], speed: 0.7 },
+  { reach: 1.0, tilt: 35, toward: 4.4, colour: [170, 40, 255], speed: 0.5 },
+  { reach: 0.75, tilt: 85, toward: 5.5, colour: [20, 255, 120], speed: -0.8 },
+].map(planet => ({ ...planet, orbit: tilted(planet.tilt / 360 * TAU, planet.toward) }));
+
+/** Where a planet is after an angle of its orbit. The tree is tall and narrow, and so are the orbits. */
+function onOrbit({ reach, orbit: { e1, e2 } }, angle) {
+  const x = MIDDLE * reach * Math.cos(angle), y = MIDDLE * reach * Math.sin(angle), narrow = 0.85 * REACH / MIDDLE;
+  return {
+    x: narrow * (x * e1.x + y * e2.x),
+    y: narrow * (x * e1.y + y * e2.y),
+    z: MIDDLE + x * e1.z + y * e2.z,
+  };
+}
+function paintPlanet(picture, places, planet, time, settings) {
+  const { colour, speed, toward, hasMoon } = planet, angle = TAU * speed * time / settings.year_s + toward;
+  for (let k = 1; k <= 6; k++) {
+    const behind = onOrbit(planet, angle - 0.11 * k * Math.sign(speed));
+    glow(picture, places, behind, 0.8 * settings.size_leds, colour, settings.trail * (1 - k / 7) ** 1.5);
+  }
+  const here = onOrbit(planet, angle);
+  glow(picture, places, here, settings.size_leds, colour, 1.3);
+  if (hasMoon) glow(picture, places, moonOf(here, 4 * angle + 1), 0.7, [190, 190, 210], 0.9);
+}
+const moonOf = ({ x, y, z }, angle) =>
+  ({ x: x + 2.2 * Math.cos(angle), y: y + 2.2 * Math.sin(angle), z: z + 1.2 * Math.sin(angle) });
