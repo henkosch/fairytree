@@ -1,7 +1,8 @@
 /* Frost creeps over the tree from a few seeds, with a bright edge, and glitters.
  * Then it cracks: the shards flash and sparkle, and the night is dark again.
  */
-import { Random, addTo, chanceOf, cycle, decay, distance, onNewTree, placesOf, rise, settle } from '../helpers.js';
+import { Random, addTo, chanceOf, cycle, decay, distance, placesOf, rise, settle } from '../helpers.js';
+import { keep } from '../lib/keep.js';
 
 export default {
   id: 'frost',
@@ -46,16 +47,10 @@ function paintShard(colour, since, lot, settings) {
 // ------------------------------------------------------------------- when that happens to each LED
 const CRACK_PACE = 18;                                       // LED spacings a second
 /** The seconds after which each LED `freezes`, and `cracks`, in one round. Looking for the nearest seed
- * of every LED takes long, so a plan is kept while its round lasts. */
-const plans = new Map();
-onNewTree(() => plans.clear());
+ * of every LED takes long, so a plan is kept. */
 function planOf(round, settings) {
-  const key = [settings.seed, settings.seeds, settings.grow_s, settings.hold_s, settings.string, round].join();
-  if (!plans.has(key)) {
-    if (plans.size > 100) plans.clear();
-    plans.set(key, plan(round, settings));
-  }
-  return plans.get(key);
+  const { seed, seeds, grow_s, hold_s } = settings;
+  return keep(placesOf(settings), `frost ${[round, seed, seeds, grow_s, hold_s]}`, () => plan(round, settings));
 }
 function plan(round, { seed, seeds: count, grow_s, hold_s, ...settings }) {
   const places = placesOf(settings), chance = Random(seed * 1000 + round);

@@ -1,7 +1,8 @@
 /* What a block paints one layer on: the light of every LED of a string, and
  * how much the layer covers there, so layers can hide or reveal each other.
  */
-import { allLeds, bulbId, chanceOf, noise, onNewTree, strings, wide } from '../helpers.js';
+import { allLeds, bulbId, chanceOf, noise, strings, wide } from '../helpers.js';
+import { keep } from '../lib/keep.js';
 import { GLOW_REACH, ballLight } from '../lib/light.js';
 
 /**
@@ -59,22 +60,14 @@ function byHeight(places) {
   };
 }
 
-// One for each string, used again and again; and the LEDs of all strings by their height.
-const canvases = new Map();
-let everywhere = null;
-onNewTree(() => {
-  canvases.clear();
-  everywhere = null;
-});
-/** The canvas of a string (1, 2, ...), blank. */
+/** The canvas of a string (1, 2, ...), blank. There is one for each, used again and again. */
 export function canvasOf(string) {
-  if (!canvases.has(string)) canvases.set(string, newCanvas(string));
-  const canvas = canvases.get(string);
+  const canvas = keep(strings[string - 1], 'canvas', () => newCanvas(string));
   canvas.light.fill(0);
   return canvas;
 }
 /** Like canvas.between, but among the LEDs of all strings: use(place). */
 export function onAllStrings(low, high, use) {
-  everywhere ??= byHeight(allLeds);
-  everywhere(low, high, use);
+  const between = keep(allLeds, 'by height', () => byHeight(allLeds));
+  between(low, high, use);
 }
