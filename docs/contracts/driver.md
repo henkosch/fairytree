@@ -61,6 +61,6 @@ The core keeps the pace, fades, brightness, retries and logging. The brightness 
 
 `label`, `note` and the driver's `name` are a text, or one for each language: `{ en: 'First channel', de: 'Erster Kanal', hu: 'Első csatorna' }`. English has to be there. For `address` and `leds` the page has words of its own.
 
-What several drivers need is in `drivers/lib/`: checking an entry against this table (`settings.js`), the order of colours, DDP, DMX universes, mDNS, and sockets. Files there are no drivers.
+What several drivers need is in `drivers/lib/`: checking an entry against this table (`settings.js`), the order of colours, a question by HTTP (`http.js`), DDP, DMX universes, mDNS, and sockets. Files there are no drivers.
 
 `TREE_EVERYBODY` is a list of addresses. If it is set, drivers that call to the whole network ask only these: for networks where such a call does not get through, and for the tests. A driver that calls to everybody has to respect it, and lets its ports be set from outside, too.

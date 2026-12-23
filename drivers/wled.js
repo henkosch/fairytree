@@ -11,8 +11,8 @@
  * told instead (`detail`). The names in this file are those of WLED's source:
  * udp.cpp (realtimeLock, exitRealtime), e131.cpp (handleDDPPacket), json.cpp.
  */
-import http from 'node:http';
 import { DDP_PORT, openDdp } from './lib/ddp.js';
+import { askByHttp } from './lib/http.js';
 import { MDNS_PORT, lookFor } from './lib/mdns.js';
 import { onlyThese, openSocket, sent } from './lib/network.js';
 import { ADDRESS, LEDS, valuesOf } from './lib/settings.js';
@@ -29,38 +29,18 @@ const SEARCH_SHARE = 0.7;                // of the time for a search; the rest i
 // WLED draws 42 pictures a second at most, and less on long strings; it leaves out what is too much.
 const FPS = 30;
 const LOWEST_BRIGHTNESS = 51;            // of 255, WLED's own. Below a fifth most effects are hardly seen
-const LONGEST_ANSWER = 256 * 1024;       // bytes; a usual one has 2 to 5 thousand
 
 // ---------------------------------------------------------------- talking
-/** What WLED answers under /json/`what`, or null if it does not in time. With `state` it is told something. */
-function askJson(address, what, timeout, state) {
-  return new Promise(resolve => {
-    const options = {
-      host: address, port: port('web'), path: `/json/${what}`, method: state ? 'POST' : 'GET',
-      headers: { 'Content-Type': 'application/json' },
-      agent: false,                      // a small controller has few connections: none is kept
-      signal: AbortSignal.timeout(Math.max(1, Math.round(timeout))),
-    };
-    const request = http.request(options, answer => {
-      let text = '';
-      answer.setEncoding('utf8');
-      answer.on('data', piece => {
-        text += piece;
-        if (text.length > LONGEST_ANSWER) request.destroy();
-      });
-      answer.on('error', () => resolve(null));
-      answer.on('close', () => resolve(null));     // after `end` this changes nothing any more
-      answer.on('end', () => resolve(parsed(text)));
-    });
-    request.on('error', () => resolve(null));
-    request.end(state && JSON.stringify(state));
-  });
-}
-function parsed(text) {
+/** What WLED answers under /json/`what`, or null if it does not in time, or something else than WLED does. With `state`
+ * it is told something. */
+async function askJson(address, what, timeout, state) {
+  const how = state ? { method: 'POST', body: JSON.stringify(state) } : {};
+  const headers = { 'Content-Type': 'application/json' };
   try {
+    const { text } = await askByHttp({ address, port: port('web'), path: `/json/${what}`, headers, timeout, ...how });
     return JSON.parse(text);
   } catch (e) {
-    return null;                         // something else than WLED
+    return null;
   }
 }
 

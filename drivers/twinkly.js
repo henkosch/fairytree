@@ -11,10 +11,10 @@
  */
 import { randomBytes } from 'node:crypto';
 import dgram from 'node:dgram';
-import http from 'node:http';
 import net from 'node:net';
 import os from 'node:os';
 import { setTimeout as sleep } from 'node:timers/promises';
+import { askByHttp } from './lib/http.js';
 
 // Both can be set from outside, for the tests and for networks where a broadcast
 // does not get through (then a list of addresses to ask). Looked up at every use,
@@ -48,28 +48,6 @@ const OK = 1000;                         // the `code` in an answer that means y
 /** An error in words that its reader can do something with. */
 const problem = (message, more) => Object.assign(new Error(message), { isClear: true, ...more });
 
-/** The answer to an HTTP request, { status, text }. Not with fetch(): on Windows a program that ends soon after it
- * may crash, and giving the lights back is the last thing a player does. */
-function request(address, what, { method, headers, body, timeout }) {
-  return new Promise((resolve, reject) => {
-    const options = {
-      host: address, port: port('web'), path: `/xled/v1/${what}`, method, headers,
-      agent: false,                      // no connection is kept: so small a computer has few of them to give away
-      signal: AbortSignal.timeout(Math.ceil(timeout)),
-    };
-    const asked = http.request(options, answer => {
-      let text = '';
-      answer.setEncoding('utf8');
-      answer.on('data', piece => {
-        text += piece;
-      });
-      answer.on('end', () => resolve({ status: answer.statusCode, text }));
-      answer.on('error', reject);
-    });
-    asked.on('error', reject);
-    asked.end(body);
-  });
-}
 /** What the lights say to that, or an error: with a `status` if they said no. `send` makes a command of the question. */
 async function ask(address, what, { token, send, timeout = COMMAND_MS } = {}) {
   const body = send && JSON.stringify(send);
@@ -77,7 +55,8 @@ async function ask(address, what, { token, send, timeout = COMMAND_MS } = {}) {
     ...(send && { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body) }),
     ...(token && { 'X-Auth-Token': token }),
   };
-  const { status, text } = await request(address, what, { method: send ? 'POST' : 'GET', headers, body, timeout });
+  const method = send ? 'POST' : 'GET', path = `/xled/v1/${what}`;
+  const { status, text } = await askByHttp({ address, port: port('web'), path, method, headers, body, timeout });
   if (status !== 200) throw problem(`${what} refused: ${status}`, { status });
   const said = JSON.parse(text), { code = OK } = said;
   if (code !== OK) throw problem(`${what} refused: ${code}`, { status });
