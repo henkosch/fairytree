@@ -141,6 +141,10 @@ function importLine(names) {
   }
   return `import {\n${lines.map(one => ' ' + one).join('\n')}\n} from '${MODULE}';`;
 }
+/** In our files the comments stand in a column, and the headings go to the edge. On a phone that would break every
+ * such line in two. */
+const narrow = text => text.replace(/(\S) {2,}(?=\/\/ )/g, '$1  ').replace(/^\/\/ -{4,}/gm, '// ----');
+
 /** One of our effects as a program that stands alone. `read(name)` gives a file of web/, `title` is
  * { en: 'Candles', hu: 'Gyertyák' }, and `builtOn(id)` says that what comes now is from that effect. */
 export async function standingAlone(id, file, { read, title, builtOn }) {
@@ -156,9 +160,9 @@ export async function standingAlone(id, file, { read, title, builtOn }) {
   const parts = [textFrom(home, `export default ${effect};`)];
   for (const other of home.others) {
     const said = builtOn(/\bid: '(\w+)'/.exec(other.text)[1]);
-    parts.push(`// ${'-'.repeat(Math.max(4, 90 - said.length))} ${said}\n${textFrom(other, '')}`);
+    parts.push(`// ---- ${said}\n${textFrom(other, '')}`);
   }
-  const program = parts.join('\n\n') + '\n';
+  const program = narrow(parts.join('\n\n')) + '\n';
   const used = new Set(namesUsedIn(program));
   const helpers = [...new Set(files.flatMap(one => one.helpers))].filter(name => used.has(name)).sort();
   const [story] = /^\/\*[^]*?\*\/\n/.exec(home.text);

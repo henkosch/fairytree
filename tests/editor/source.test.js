@@ -109,15 +109,15 @@ export default {
   title: { en: 'T' },
   mood: 'calm',
   defaults: {
-    speed: 2,                           // how fast
+    speed: 2,  // how fast
     sky: [1, 2, 3],
     count: 3,
   },
   colors: second,
 };
 
-// ------- for both
-const SHARED = 1;                     // is needed
+// ---- for both
+const SHARED = 1;  // is needed
 /** The second. */
 function second() {
   return rgb(SHARED, 0, 0);
@@ -126,7 +126,7 @@ function second() {
   );
   const three = await standingAlone('three', 'effects/a/three.js', how);
   assert.match(three, /^\/\* Three. \*\/\nimport \{ mix, noise \} from 'magic-fairy-tree';\n\nexport default \{/);
-  assert.match(three, /\};\n\n\/\/ -+ From one\n\/\/ ------- only for one\n\/\*\* The first. \*\/\nfunction first\(\) \{/);
+  assert.match(three, /\};\n\n\/\/ ---- From one\n\/\/ ---- only for one\n\/\*\* The first. \*\/\nfunction first\(\) \{/);
 });
 
 // ------------------------------------------------------------ imports
