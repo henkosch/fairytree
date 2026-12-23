@@ -3,7 +3,7 @@
  * violet glow.
  */
 import {
-  Random, TAU, ZTOP, addTo, clamp, decay, glow, noise3, onSurface, placesOf, recent, settle, shade,
+  TAU, ZTOP, addTo, clamp, decay, glow, noise3, onSurface, placesOf, recent, settle, shade,
 } from '../helpers.js';
 
 export default {
@@ -19,11 +19,8 @@ export default {
   },
   colors(time, settings) {
     const places = placesOf(settings), picture = places.map(place => cloud(place, time, settings));
-    for (const number of recent(time, settings.every_s, BOLT_S)) {
-      const chance = Random(settings.seed * 37 + number);
-      const age = time - (number * settings.every_s + chance.uniform(0, 0.6 * settings.every_s));
-      if (age >= 0 && age <= BOLT_S) paintBolt(picture, places, bolt(chance), age, settings);
-    }
+    const events = { every: settings.every_s, lasts: BOLT_S, seed: settings.seed * 37, late: 0.6 };
+    for (const { age, chance } of recent(time, events)) paintBolt(picture, places, bolt(chance), age, settings);
     return settle(picture);
   },
 };

@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { treeOf } from '../tools/lib/measure.js';
 import { drawer, useTree } from '../web/effects/draw.js';
-import calibrate from '../web/effects/tools/calibrate.js';
-import levels from '../web/effects/tools/levels.js';
-import scan, { SCAN, codeFor, litIn } from '../web/effects/tools/scan.js';
+import calibrate from '../web/effects/measuring/calibrate.js';
+import levels from '../web/effects/measuring/levels.js';
+import scan, { SCAN, codeFor, litIn } from '../web/effects/measuring/scan.js';
 import livingRoom from '../web/trees/living_room.js';
 import naturalTree from '../web/trees/natural.js';
 

@@ -1,7 +1,6 @@
 /* Golden comets climb the tree one after the other. */
-import {
-  TAU, ZTOP, addTo, bell, blank, glow, mix, mod, onSurface, placesOf, rgb, rise, settle, wire,
-} from '../helpers.js';
+import { TAU, ZTOP, addTo, bell, blank, glow, mix, mod, onSurface, placesOf, rgb, rise, settle } from '../helpers.js';
+import { wire } from '../lib/wire.js';
 
 const defaults = {
   background: [0, 0, 34],

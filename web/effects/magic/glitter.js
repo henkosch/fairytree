@@ -4,10 +4,9 @@
  * light spreads from a point and leaves the glitter behind it sparkling and warm.
  */
 import {
-  REACH, Random, TAU, ZTOP, addTo, bell, chanceOf, cycle, decay, distance, fbm3, glints, happenings, noise, placesOf,
-  rise, settle, shade, tilted,
+  REACH, Random, TAU, ZTOP, addTo, bell, chanceOf, cycle, decay, distance, fbm3, fromMiddle, glints, happenings,
+  noise, ownSeed, placesOf, rise, settle, shade, tilted,
 } from '../helpers.js';
-import { fromMiddle, ownNumber } from '../lib/tree.js';
 
 const GLITTER = {
   base: [22, 8, 0], gold: [255, 150, 15], glint: [255, 235, 180],
@@ -37,7 +36,7 @@ function sparkling(shimmering, dust, glint, settings) {
 function glitter(time, settings) {
   const sheen = sheenNow(time, settings);
   return settle(placesOf(settings).map((place, index) => {
-    const own = ownNumber(settings, index), dust = cloud(place, time, settings);
+    const own = ownSeed(settings, index), dust = cloud(place, time, settings);
     const inSheen = bell(fromMiddle(place, sheen.ahead) - sheen.front, 1.5);
     const glint = glints(time, own, 1.6, 0.25 + 0.5 * dust) + inSheen * glints(time, own + 3, 0.25, 0.6);
     return sparkling(shimmer(own, time), 0.75 * dust, glint, settings);
@@ -50,23 +49,23 @@ function cloud({ x, y, z }, time, { seed }) {
  * seconds; then it is outside until the next one. */
 function sheenNow(time, settings) {
   const { round, age } = cycle(time, settings.sheen_s), chance = Random(settings.seed * 5 + round);
-  const ahead = tilted(chance.uniform(0.5, 1.2), chance.uniform(0, TAU)).n, reach = REACH + ZTOP / 2;
+  const ahead = tilted(chance.uniform(0.5, 1.2), chance.uniform(0, TAU)).axis, reach = REACH + ZTOP / 2;
   return { ahead, front: -reach + 2 * reach * age / 2.5 };
 }
 
 // --------------------------------------------------------------------------- waves in the dark
 function glitterWave(time, settings) {
-  const waves = happenings(time, settings.every_s, settings.wave_seed, 7);
+  const waves = happenings(time, { every: settings.every_s, lasts: 7, seed: settings.wave_seed });
   return settle(placesOf(settings).map((place, index) => {
-    const own = ownNumber(settings, index);
+    const own = ownSeed(settings, index);
     let warm = 0, glint = glints(time, own, 2.5, 0.12);
-    for (const { at, point, size } of waves) {
-      const age = time - at, behind = settings.speed_leds * age - distance(place, point);     // below 0: not here yet
+    for (const { number, age, point, size } of waves) {
+      const behind = settings.speed_leds * age - distance(place, point);     // below 0: not here yet
       glint += 0.8 * size * bell(behind, 1.1) * decay(age, 3);
       if (behind <= 0) continue;
       const since = behind / settings.speed_leds;
       warm += size * decay(since, 1);
-      glint += glints(time, own + 11 * Math.round(10 * at), 0.15, 0.8 * decay(since, 0.9));
+      glint += glints(time, own + 11 * number, 0.15, 0.8 * decay(since, 0.9));
     }
     return sparkling(shimmer(own, time), 0.6 * warm, glint, settings);
   }));

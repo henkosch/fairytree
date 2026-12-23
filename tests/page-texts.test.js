@@ -128,7 +128,10 @@ test('every helper, argument and word has its meaning, and none is left over', a
   // The other languages have the same: locales.test.js.
   const { args, helpers, words, math } = await texts('en', 'helpers');
   assert.deepEqual(names(Object.keys(helpers)), names(Object.keys(ALL)));
-  assert.deepEqual(names(Object.keys(args)), names(Object.values(ALL).flatMap(one => one.args ?? [])));
+  assert.deepEqual(
+    names(Object.keys(args)),
+    names(Object.values(ALL).flatMap(one => [...(one.args ?? []), ...(one.fields ?? [])])),
+  );
   for (const [name, one] of Object.entries(helpers)) {
     for (const arg of Object.keys(one.args ?? {})) assert.ok(ALL[name].args.includes(arg), `${name}: ${arg}`);
   }

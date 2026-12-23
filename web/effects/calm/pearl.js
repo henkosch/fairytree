@@ -2,9 +2,8 @@
  * a shell from ever new directions, with slow glimmers on top.
  */
 import {
-  addTo, bulbId, chanceOf, fbm3, glints, mix, mod, noise, placesOf, rise, settle, shade, smooth,
+  addTo, bulbId, chanceOf, fbm3, glints, mix, mod, noise, pick, placesOf, rise, settle, shade, smooth,
 } from '../helpers.js';
-import { pick } from '../lib/colour.js';
 
 export default {
   id: 'pearl',

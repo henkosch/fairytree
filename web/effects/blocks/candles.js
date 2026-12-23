@@ -2,8 +2,7 @@
  * needles around it, burns down, and another is lit elsewhere. A draught bows
  * the flames it passes and nearly blows them out.
  */
-import { allLeds, chanceOf, clamp, cycle, decay, distance, happenings, noise, rise } from '../helpers.js';
-import { pick } from '../lib/colour.js';
+import { allLeds, chanceOf, clamp, cycle, decay, distance, happenings, noise, pick, rise } from '../helpers.js';
 import { amount, colors, number, size } from './settings.js';
 import { spread } from './spread.js';
 
@@ -19,7 +18,7 @@ export default {
     // On a few LEDs fewer candles, or it would be all flames.
     const count = Math.max(1, Math.round(Math.min(10 + 40 * settings.amount, allLeds.length / 7)));
     const spots = spread(settings.seed, 2 * count);
-    const draughts = settings.draught ? happenings(time, 8, settings.seed * 7, 9) : [];
+    const draughts = settings.draught ? happenings(time, { every: 8, lasts: 9, seed: settings.seed * 7 }) : [];
     for (let candle = 0; candle < count; candle++) {
       const lasts = 40 + 60 * chanceOf(settings.seed + 3 * candle);
       const { round, age } = cycle(time / lasts + chanceOf(settings.seed + 5 * candle + 1), 1);
@@ -40,8 +39,8 @@ function flame(own, age, lasts, time) {
 /** What the draughts leave of it: they come from a point, weaker the farther, and the flame bows as one arrives. */
 function inDraughts(spot, own, draughts, time, { draught }) {
   let left = 1;
-  for (const { at, point, size: force } of draughts) {
-    const away = distance(spot, point), since = time - at - away / 5;
+  for (const { age, point, size: force } of draughts) {
+    const away = distance(spot, point), since = age - away / 5;
     const bows = rise(since, 0, 0.4) * decay(Math.max(0, since), 0.8) * (0.65 + 0.35 * noise(own + 130, 7 * time));
     left *= 1 - draught * force * decay(away, 22) * bows;
   }

@@ -1,8 +1,7 @@
 /* A spiral galaxy turns inside the tree, tilted, its axis slowly wobbling: a
  * bright core, blue arms edged with pink dust, and stars here and there.
  */
-import { TAU, ZTOP, addTo, bell, chanceOf, decay, placesOf, settle, tilted } from '../helpers.js';
-import { fromMiddle } from '../lib/tree.js';
+import { TAU, ZTOP, addTo, bell, chanceOf, decay, fromMiddle, placesOf, settle, tilted } from '../helpers.js';
 
 export default {
   id: 'galaxy',
@@ -28,8 +27,8 @@ export default {
 
 const SIZE = 0.4 * ZTOP;              // the galaxy gets dim towards its edge: a third so far from its middle
 /** What an LED shows of it. The disk has an axis and two directions in it. */
-function galaxy(place, { n: axis, e1, e2 }, time, settings) {
-  const x = fromMiddle(place, e1), y = fromMiddle(place, e2), above = fromMiddle(place, axis);
+function galaxy(place, { axis, level, uphill }, time, settings) {
+  const x = fromMiddle(place, level), y = fromMiddle(place, uphill), above = fromMiddle(place, axis);
   const away = Math.hypot(x, y), thick = settings.thick_leds * (1 + 2 * decay(away, 3));    // thicker in the middle
   const disk = decay(away, SIZE) * bell(above, thick);
   const spun = Math.atan2(y, x) - TAU * time / settings.spin_s;

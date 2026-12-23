@@ -2,9 +2,9 @@
  * bursts down over the tree as sparkling dust.
  */
 import {
-  TAU, ZTOP, addTo, bell, clamp, cycle, decay, distance, glints, mix, onTrunk, paintBy, placesOf, rise, settle,
+  TAU, ZTOP, addTo, bell, clamp, cycle, decay, distance, glints, mix, onTrunk, ownSeed, paintBy, placesOf, rise,
+  settle,
 } from '../helpers.js';
-import { ownNumber } from '../lib/tree.js';
 
 export default {
   id: 'vortex',
@@ -53,7 +53,7 @@ function dust(age, time, settings) {
     const colour = [0, 0, 5];
     addTo(colour, settings.flash, 1.3 * bell(behind, 1.5) * decay(age, 3));
     if (behind <= 0) return colour;                          // it is not here yet
-    const glitter = glints(time, ownNumber(settings, index), 0.8, 0.6, 0.05, 0.16);
+    const glitter = glints(time, ownSeed(settings, index), 0.8, 0.6, 0.05, 0.16);
     addTo(colour, mix(settings.arm_1, settings.arm_2, clamp(since / 2, 0, 1)), 0.7 * fade * decay(since, 0.9));
     addTo(colour, settings.flash, 0.9 * fade * glitter * decay(since, 2));
     return colour;

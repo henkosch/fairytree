@@ -1,7 +1,7 @@
 /* Flames lick up through the tree and throw sparks above themselves. */
 import {
-  Random, REACH, TAU, ZTOP, bell, chanceOf, cycle, decay, distance, fbm3, glow, happenings, noise, onSurface, placesOf,
-  ramp, settle, turned,
+  REACH, Random, TAU, ZTOP, bell, chanceOf, cycle, decay, distance, fbm3, glow, happenings, noise, onSurface,
+  placesOf, ramp, settle, turned,
 } from '../helpers.js';
 
 const BLAZE = {
@@ -40,10 +40,10 @@ const GUST_LASTS_S = 6;
  * point, and as it passes the fire flares up the tree behind it. */
 function gusty(time, settings) {
   const reach = settings.height * ZTOP * (0.85 + 0.3 * noise(settings.seed, 0.25 * time));
-  const gusts = happenings(time, settings.every_s, settings.gust_seed, GUST_LASTS_S);
+  const gusts = happenings(time, { every: settings.every_s, lasts: GUST_LASTS_S, seed: settings.gust_seed });
   const picture = placesOf(settings).map(place => {
     const swirls = turbulence(place, time, settings);
-    return ramp(FIRE, heat(place, swirls, reach) + fanned(place, gusts, time, settings) * (0.6 + 0.8 * swirls));
+    return ramp(FIRE, heat(place, swirls, reach) + fanned(place, gusts, settings) * (0.6 + 0.8 * swirls));
   });
   paintSparks(picture, reach, time, settings);
   return settle(picture);
@@ -60,10 +60,10 @@ function heat({ x, y, z }, swirls, reach) {
   return (1 - z / reach) * 0.9 + (swirls - 0.5) * 1.3 + inner;
 }
 /** How much hotter the gusts make the fire at a place: most right behind their front. */
-function fanned(place, gusts, time, { speed_leds: speed }) {
+function fanned(place, gusts, { speed_leds: speed }) {
   let hotter = 0;
-  for (const { at, point, size } of gusts) {
-    const behind = speed * (time - at) - distance(place, point);       // below 0: it is not here yet
+  for (const { age, point, size } of gusts) {
+    const behind = speed * age - distance(place, point);       // below 0: it is not here yet
     hotter += size * 0.9 * decay(behind, 1.3 * speed) + size * 0.35 * bell(behind, 1.2);
   }
   return hotter;

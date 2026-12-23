@@ -107,8 +107,8 @@ export default {
 |---|---|
 | **The tree** | |
 | `placesOf(settings)` | the LEDs of the string being drawn. The way to begin |
-| `likeFirst(settings)` | instead of `placesOf(settings)`: when all strings hang side by side, every one shows what the first shows |
-| `bulbId(settings, index)` | the number of its i-th LED in the whole tree: the seed for whatever a bulb does by itself |
+| `bulbId(settings, index)` | the number of its i-th LED in the whole tree, 0, 1, 2 ... |
+| `ownSeed(settings, index)` | the seed for what that LED does by itself. It has five to itself: `noise(own, ...)` for its breath, `chanceOf(own + 1)` for its pace, `own + 2` for its colour. One and the same number for all of them would tie them together: the slow bulbs would all be red |
 | `ZTOP`, `REACH` | the height of the tree, and how far the farthest LED is from the trunk |
 | `strings`, `allLeds`, `landmarks` | the LEDs of every string; of all together; some all over the tree, to put things on |
 | `onNewTree(forget)` | if you keep something worked out from the tree, forget it here |
@@ -116,12 +116,13 @@ export default {
 | `onSurface(angle, z, out)` | a point on the surface of the tree, `out` spacings outside. For everything that moves over it |
 | `onTrunk(z)`, `pointAt(angle, radius, z)` | a point in the middle, `onTrunk(ZTOP)` is the tip; a point so far from the trunk |
 | `radiusAt(z)` | the tree's radius at a height |
-| `somewhere(chance, top, foot)` | a place on the surface by chance, `{ angle, z, point }`, as likely here as there. `chance` is a `Random(...)` |
+| `somewhere(chance, lowest, highest)` | a place on the surface by chance, `{ angle, z, point }`, as likely here as there. `chance` is a `Random(...)`; `lowest` and `highest` are heights like every z, from 0 to `ZTOP` |
 | `spiral(turns)` | a track round the tree from the foot to the tip. `.at(way, out, above)` is the point after so many spacings, `.length` the whole way. An even angle is not an even pace on a cone; this is |
 | `distance(place, point)` | the distance between an LED and a point, or any two |
 | `turnBy(angle, other)` | how far `angle` is from `other`, the short way round, with its sign. Times `radiusAt(z)` it is in LED spacings |
 | `turned(point, angle)` | a point turned round the trunk: look up `fbm3` there, and the clouds turn |
-| `tilted(tilt, toward)`, `dot(first, second)` | a tilted disk, `{ n, e1, e2 }`; `dot(place, n)` is how far an LED lies above it |
+| `fromMiddle(place, direction)` | how far an LED is from the middle of the tree in a direction `{ x, y, z }` of length 1, below 0 on the other side. `bell(fromMiddle(place, axis), 1.5)` is a disk of light through the whole tree |
+| `tilted(tilt, toward)` | such a disk, tilted from level: `{ axis, level, uphill }`, the direction upright on it and two in it |
 | **Painting** | |
 | `paintBy(settings, (height, angle, place, number) => colour)` | the shortest way to an effect: a colour for each LED, already settled |
 | `blank(settings, colour)` | a picture in one colour to paint on |
@@ -129,37 +130,39 @@ export default {
 | `cover(picture, places, point, size, colour, strength)` | puts a solid light there: it hides what was painted before, so its colour stays its own. For whatever stands in front: a lantern, a bird, a train. `glow` adds and turns pale over other light |
 | `settle(picture)` | **the last step, always** (except by night): whole numbers, too bright ones scaled so their colour stays, and dim colours cleaned, because LEDs show dim green too strongly |
 | `wide(size)` | the size a small light needs on a tree with few LEDs. `glow` and `cover` do it by themselves |
-| `wire(settings)`, `repeat(settings, pattern)`, `spot(picture, step, center, width, colour, strength, wraps)` | for a pattern along the wire. Rarely what you want: people see the tree, not the wire |
 | **Colours** | |
 | `mix(first, second, amount)`, `shade(colour, level)` | a colour between two others; the same one brighter or darker |
 | `addTo(colour, light, strength)`, `tintTo(colour, light, strength)` | change a colour in its place: add light to it; move it towards another, so a light passing by stays pure |
 | `ramp(stops, x)`, `between(colours, x)` | along `[[0, colour], [0.4, colour], [1, colour]]`; round and round a list of colours |
+| `pick(colours, number)`, `BRIGHTS` | one of a list, which goes on from its beginning for ever: the third wave, the fourth candle; eight strong colours for a party |
 | `lighter(colour, amount)` | towards warm white, for the brightest point |
 | `rgb(red, green, blue)` | three numbers as a colour an LED can show. `settle` does it by itself |
 | **How light comes, goes and ends** | |
 | `rise(x, from, to)` | 0 to 1 while `x` goes from `from` to `to`, gently. **Use it wherever you would write `if (x > from)`** |
 | `bell(away, width)` | 1 in the middle, soft on both sides: `bell(distance(place, point), 2)` is a ball, `bell(place.z - 10, 1)` a ring |
-| `decay(age, time)` | dies away: 0 before it begins, 1 when it begins, a third after `time`, a twentieth after three times that |
+| `decay(age, fade)` | dies away: 0 before it begins, 1 when it begins, a third after `fade`, a twentieth after three times that. In seconds for a glow after a flash; in LED spacings for one behind a wave: `decay(behind, 4)` |
+| `crests(wave, sharpness)` | a wave between -1 and 1 as light: `crests(Math.cos(3 * angle), 4)` are three soft upright beams. The sharper, the narrower they are and the wider the dark between |
 | `comeAndGo(age, lasts, up, down)` | the light of something that lives for `lasts` seconds: up in the first `up`, down in the last `down` |
 | `blink(age, up, down)` | one flash: up in `up` seconds, then dying away |
 | `soft(width, speed)` | the width of something that moves `speed` spacings a second: the faster, the softer |
 | **When things happen** | |
 | `cycle(time, lasts, shift)` | something that begins again and again: `{ round, age, share }`, which time it is, the seconds since it began, and the share of it that is over |
-| `recent(time, every, lasts)` | the numbers of the events that can be seen now, if one begins about every `every` seconds. When exactly, its number says: `(number + chance.random()) * every` |
-| `trail(time, every, lasts)` | the grains that something moving has dropped, `{ number, born, age }`, the oldest first. Paint each where the thing was at `born` |
-| `happenings(time, every, seed, lasts)` | gusts, waves, touches: irregular moments, sometimes two close together. Each has `at`, `point` (on the tree), its `angle`, and `size` |
+| `recent(time, { every, lasts, seed, late })` | events: about every `every` seconds something begins and lasts `lasts`. You get those that are there now, each `{ number, age, chance }`: the seconds since it began, and a `Random` of its own for all else about it. `late` (0 to 1, usually 0.8) is how irregular they are. Another kind of events in the same effect needs another seed, such as `100 * settings.seed` |
+| `happenings(time, { every, lasts, seed })` | gusts, waves, touches: the same with a place on the tree, sometimes two close together: `{ number, age, point, angle, size }` |
+| `trail(time, every, lasts)` | the grains that something moving has dropped since time 0, `{ number, born, age }`, the oldest first. Paint each where the thing was at `born` |
 | `uneven(time, seed)` | time that hurries and lingers, and never goes back |
-| `beatAt(time, settings)`, `pulse(beats, fall)` | for music: `beatAt` counts beats from `settings.bpm`, `pulse` is 0 to 1 within one |
+| `beatAt(time, settings)`, `pulse(beats, fall)` | for music: `beatAt` counts beats at `settings.bpm` a minute, `pulse` is 0 to 1 within one |
 | **Chance and the life of a bulb** | |
 | `Random(seed)` | a generator: `.random()`, `.uniform(from, to)`, `.randrange(n)`, `.choice(list)`. A fresh one for each event, from the event's number |
-| `chanceOf(number)` | one number 0 to 1 for a number: a bulb's own pace, colour, moment |
+| `chanceOf(number)` | one number 0 to 1 for a whole number: a bulb's own pace, colour, moment. What stands behind the point does not count, here and in every seed: `chanceOf(7.2)` is `chanceOf(7)` |
 | `noise(line, x)` | smooth chance along a line, 0 to 1: for everything that breathes, wavers, wanders. `noise(number, time / 3)` changes about every 3 seconds |
 | `noise3(line, x, y, z)`, `fbm3(line, x, y, z)` | the same in space: clouds, mist, flames. 0.2 × the LED's place makes clouds a few branches wide; add `time` to one of them to let it drift. `fbm3` has finer detail; both stay mostly between 0.3 and 0.7 |
 | `alive(time, settings, number, depth)` | a bulb's own slow breath, to multiply a surface with |
 | `glints(time, number, every, share, up, down)` | short sparkles of one bulb now and then, 0 to about 1. `up` of 0.1 and `down` of 0.3 are soft, 0.02 and 0.08 sharp |
 | **By night** | |
 | `dimmed(picture)`, `byNight(settings, (place, number) => colour)` | instead of `settle` and `paintBy`: nothing is ever brighter than 83 |
-| `awake(time, settings, number)`, `slow(time, settings, number, pace)`, `glimmer(time, settings, number, pace, rare)` | whether a bulb is one of the lit half; its slow breath; a faint glow now and then |
+| `sleepy(time, settings, number, least)` | how a bulb lives through the night, 0 to 1: half of them are asleep, the others breathe slowly. To multiply a surface with |
+| `awake(time, settings, number)`, `slow(time, settings, number, pace)`, `glimmer(time, settings, number, pace, rare)` | its parts, and more: whether a bulb is one of the lit half; its slow breath; a faint glow now and then |
 | **Arithmetic** | |
 | `TAU`, `mod(x, length)`, `clamp(x, least, most)`, `smooth(x)` | a whole turn; a remainder that is never below 0; between two numbers; soft at both ends |
 
@@ -182,7 +185,7 @@ A tree is a few hundred points of light in a dark room, seen from three metres, 
 - **What goes round is behind the tree half of the time.** Let it come back within 20 seconds, or have something else to see meanwhile.
 - **No fast flashing.** Three flashes a second over a large part of the tree can harm people with epilepsy. A single bulb may sparkle as it likes.
 
-Worth reading before a larger one, the easy ones first: `web/effects/night/lullaby.js` (a walk with a trail, by night), `web/effects/shapes/blades.js` (one event after the other), `web/effects/party/lasers.js` (a beat), `web/effects/nature/blaze.js` (fire, and gusts that fan it), `web/effects/nature/sea.js` (a surface that lives), `web/effects/classic/starforge.js` (an event with a before and an after), `web/effects/calm/steam_train.js` (a whole story). They import from `../helpers.js`; yours gets the same from `'magic-fairy-tree'`.
+Worth reading before a larger one, the easy ones first: `web/effects/night/lullaby.js` (a walk with a trail, by night), `web/effects/shapes/blades.js` (one event after the other), `web/effects/party/lasers.js` (a beat), `web/effects/nature/blaze.js` (fire, and gusts that fan it), `web/effects/nature/sea.js` (a surface that lives), `web/effects/classic/starforge.js` (an event with a before and an after), `web/effects/calm/steam_train.js` (a whole story). They stand alone as yours does: copy one, and all it needs is `'magic-fairy-tree'` in place of `'../helpers.js'` in its import.
 
 They all read from the top down, and so should yours: a sentence or two what one sees; the settings; `colors` as an outline in words, what there is and in which order it is painted; then each part as a small function, `paintSmoke`, `paintStar`. A number has a name, or a word beside it that says what it is, and its unit if that is not plain.
 

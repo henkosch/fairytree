@@ -4,19 +4,30 @@ import test from 'node:test';
 import {
   ZTOP,
   Random,
+  alive,
+  awake,
   bell,
+  between,
   comeAndGo,
   cycle,
   decay,
   distance,
+  fromMiddle,
+  glimmer,
+  happenings,
   mix,
   onSurface,
+  onTrunk,
+  ownSeed,
   radiusAt,
   ramp,
   recent,
   rise,
   shade,
+  sleepy,
+  slow,
   somewhere,
+  tilted,
   trail,
   turned,
 } from '../web/effects/helpers.js';
@@ -38,8 +49,25 @@ test('light comes, goes and ends as it says', () => {
 test('what happens again and again, now and then, and what is left behind', () => {
   assert.deepEqual(cycle(12, 5), { round: 2, age: 2, share: 0.3999999999999999 });
   assert.equal(cycle(12, 5, 3).round, 3);
-  // Every event that lasts 3 seconds and is up to 5 late can be seen among these.
-  assert.deepEqual(recent(12, 5, 3), [0, 1, 2]);
+  const steady = recent(12, { every: 5, lasts: 8, seed: 4, late: 0 });
+  assert.deepEqual(
+    steady.map(({ number, age }) => [number, age]),
+    [
+      [1, 7],
+      [2, 2],
+    ],
+    'what has begun and is not over',
+  );
+  assert.equal(steady[0].chance.random(), Random(5).random(), 'the event has a chance of its own');
+  // However irregular, each comes once, keeps its age as time goes on, and is there as long as it lasts.
+  const began = new Map();
+  for (let time = 0; time < 60; time += 0.25)
+    for (const { number, age } of recent(time, { every: 5, lasts: 3 })) {
+      assert.ok(age >= 0 && age < 3);
+      near(began.get(number) ?? time - age, time - age);
+      began.set(number, time - age);
+    }
+  assert.ok(began.size >= 11);
   assert.deepEqual(
     trail(1, 0.25, 0.6).map(grain => grain.born),
     [0.5, 0.75],
@@ -48,6 +76,58 @@ test('what happens again and again, now and then, and what is left behind', () =
     trail(1, 0.25, 0.6).map(grain => grain.age),
     [0.5, 0.25],
   );
+  assert.deepEqual(
+    trail(0.3, 0.25, 10).map(grain => grain.born),
+    [0, 0.25],
+    'nothing was dropped before the start',
+  );
+  const touches = [...Array(200).keys()].flatMap(time => happenings(time, { every: 5, lasts: 1 }));
+  assert.equal(new Set(touches.map(touch => touch.number)).size, touches.length, 'each has a number of its own');
+  for (const { age, angle, point } of touches) {
+    assert.ok(age >= 0 && age < 1);
+    near(distance(point, onSurface(angle, point.z)), 0);
+  }
+});
+
+test('a bulb lives a life of its own, also if the effect names no seed', () => {
+  for (const life of [alive, awake, slow, sleepy, glimmer]) {
+    const lives = [...Array(60).keys()].map(number => life(7, {}, number));
+    assert.ok(new Set(lives).size > 5 && lives.every(Number.isFinite), life.name);
+  }
+  assert.equal(new Set([0, 1, 2, 3].flatMap(i => [0, 1, 2, 3, 4].map(k => ownSeed({}, i) + k))).size, 20);
+});
+
+test('painting on a colour changes nobody else', () => {
+  const one = [[10, 20, 30]];
+  const scale = [
+    [0.2, [1, 1, 1]],
+    [0.8, [2, 2, 2]],
+  ];
+  for (const colour of [between(one, 3), mix(one[0], one[0], 1), shade(one[0], 1)]) colour[0] = 99;
+  for (const x of [0, 0.2, 0.8, 1]) ramp(scale, x)[0] = 99;
+  assert.deepEqual(
+    [one[0], scale[0][1], scale[1][1]],
+    [
+      [10, 20, 30],
+      [1, 1, 1],
+      [2, 2, 2],
+    ],
+  );
+  assert.deepEqual(ramp(scale, 0), [1, 1, 1], 'below the first step it stays the first');
+});
+
+test('what goes through the middle of the tree', () => {
+  const { axis, level, uphill } = tilted(0.7, 2);
+  for (const [a, b] of [
+    [axis, level],
+    [axis, uphill],
+    [level, uphill],
+  ])
+    near(a.x * b.x + a.y * b.y + a.z * b.z, 0);
+  for (const { x, y, z } of [axis, level, uphill]) near(Math.hypot(x, y, z), 1);
+  assert.ok(uphill.z > 0 && level.z === 0);
+  near(fromMiddle(onTrunk(ZTOP / 2), axis), 0);
+  near(fromMiddle(onTrunk(ZTOP), { x: 0, y: 0, z: 1 }), ZTOP / 2);
 });
 
 test('colours and places', () => {
@@ -70,6 +150,10 @@ test('colours and places', () => {
   const { angle, z, point } = somewhere(Random(3));
   assert.deepEqual(point, onSurface(angle, z));
   assert.ok(z > 0 && z < ZTOP);
+  for (let seed = 0; seed < 300; seed++) {
+    const { z: height } = somewhere(Random(seed), 5, 20);
+    assert.ok(height >= 5 && height <= 20);
+  }
   near(distance(turned(onSurface(1, 10), 0.5), onSurface(1.5, 10)), 0);
   near(Math.hypot(point.x, point.y), radiusAt(z));
 });

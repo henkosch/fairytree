@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 import { drawer } from '../web/effects/draw.js';
-import { FIRST, find, setOwn, shows } from '../web/shared/catalogue.js';
+import { FIRST, find, isMeasuring, setOwn, shows } from '../web/shared/catalogue.js';
 import * as i18n from '../web/app/i18n.js';
 import * as panels from '../web/app/panels.js';
 import { atTempo, fromLink, limits, tempo, tidy, toLink } from '../web/shared/settings.js';
@@ -22,7 +22,9 @@ test('the catalogue finds every show, and offers no measuring pattern', () => {
   assert.equal(find('candles').effect.id, 'candles');
   assert.equal(find('nothing_like_it'), null);
   for (const { id } of shows()) assert.ok(find(id));
-  assert.ok(find('scan') && !shows().some(s => ['levels', 'space', 'scan', 'calibrate'].includes(s.id)));
+  assert.ok(find('scan').measuring && isMeasuring('scan'));
+  assert.ok(!isMeasuring('candles') && !isMeasuring('nothing_like_it'));
+  assert.ok(!shows().some(show => show.effect.measuring || show.id === 'scan'));
 });
 
 test('a profile is its effect with other settings, also after the effect has changed', () => {

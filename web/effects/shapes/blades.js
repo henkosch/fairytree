@@ -2,10 +2,8 @@
  * and each leaves a fading glow behind it. Never a dark moment.
  */
 import {
-  REACH, Random, TAU, ZTOP, addTo, bell, blank, decay, placesOf, recent, rise, settle, tilted,
+  BRIGHTS, REACH, TAU, ZTOP, addTo, bell, blank, decay, fromMiddle, placesOf, recent, rise, settle, tilted,
 } from '../helpers.js';
-import { BRIGHTS } from '../lib/colour.js';
-import { fromMiddle } from '../lib/tree.js';
 
 export default {
   id: 'blades',
@@ -19,9 +17,9 @@ export default {
   },
   colors(time, settings) {
     const places = placesOf(settings), picture = blank(settings, [0, 0, 0]);
-    for (const number of recent(time, settings.every_s, settings.cross_s + FADES_S)) {
-      const age = time - number * settings.every_s;
-      if (age >= 0 && age <= settings.cross_s + FADES_S) paintBlade(picture, places, number, age, settings);
+    const { every_s: every, cross_s, seed } = settings;
+    for (const { age, chance } of recent(time, { every, lasts: cross_s + FADES_S, seed: seed * 17, late: 0 })) {
+      paintBlade(picture, places, age, chance, settings);
     }
     return settle(picture);
   },
@@ -29,8 +27,8 @@ export default {
 
 /** The glow is still there for so long after the blade has left the tree. */
 const FADES_S = 1.5;
-function paintBlade(picture, places, number, age, settings) {
-  const chance = Random(settings.seed * 17 + number), ahead = direction(chance);
+function paintBlade(picture, places, age, chance, settings) {
+  const ahead = direction(chance);
   const reach = halfWidth(ahead), front = -reach + 2 * reach * age / settings.cross_s;
   const colour = chance.choice(BRIGHTS), strength = 1 - rise(age, settings.cross_s, settings.cross_s + FADES_S);
   places.forEach((place, index) => {
@@ -42,8 +40,8 @@ function paintBlade(picture, places, number, age, settings) {
 /** Where a blade flies: a third of them level, up or down, the rest upright or leaning. */
 function direction(chance) {
   const tilt = chance.random() < 0.33 ? 0 : chance.uniform(0.35, 1) * Math.PI / 2;
-  const { n } = tilted(tilt, chance.uniform(0, TAU));
-  return chance.random() < 0.5 ? { x: -n.x, y: -n.y, z: -n.z } : n;
+  const { axis } = tilted(tilt, chance.uniform(0, TAU));
+  return chance.random() < 0.5 ? { x: -axis.x, y: -axis.y, z: -axis.z } : axis;
 }
 /** How far the tree reaches from its middle in a direction, and a little more. */
 const halfWidth = ({ x, y, z }) => Math.hypot(x, y) * REACH + Math.abs(z) * ZTOP / 2 + 2;

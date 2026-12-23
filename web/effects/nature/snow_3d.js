@@ -3,8 +3,8 @@
  * once more and melt. Now it snows thicker, now thinner.
  */
 import {
-  Random, TAU, ZTOP, addTo, allLeds, bell, blank, mix, noise, placesOf, radiusAt, recent, rise, settle, somewhere,
-  strings, turnBy, wide,
+  TAU, ZTOP, addTo, allLeds, bell, blank, mix, noise, placesOf, radiusAt, recent, rise, settle, somewhere, strings,
+  turnBy, wide,
 } from '../helpers.js';
 
 export default {
@@ -19,11 +19,11 @@ export default {
   },
   colors(time, settings) {
     const places = placesOf(settings), picture = blank(settings, settings.night);
-    for (const number of recent(time, settings.every_s, longestLife(settings))) {
-      const flake = flakeOf(number, settings);
-      if (!flake) continue;
-      const age = time - flake.born, lies = age - flake.falls;               // below 0 while it is in the air
-      if (age < 0 || lies > settings.melt_s) continue;
+    const events = { every: settings.every_s, lasts: longestLife(settings), seed: settings.seed * 53, late: 1 };
+    for (const { age, chance } of recent(time, events)) {
+      if (chance.random() > thickness(time - age, settings)) continue;
+      const flake = flakeOf(chance, settings), lies = age - flake.falls;     // below 0 while it is in the air
+      if (lies > settings.melt_s) continue;
       paintFlake(picture, places, where(flake, age, time, settings), look(flake, age, lies, settings), settings);
     }
     return settle(picture);
@@ -35,18 +35,15 @@ const SKY = ZTOP + 2;                 // where the flakes come from
 const SLOWEST = 0.65;                 // the pace of the farthest flake
 const longestLife = ({ speed_leds: speed, melt_s }) => SKY / (SLOWEST * speed) + melt_s;
 
-/** What chance has decided about a flake: when it is `born`, how `near` it is (0 to 1), its `speed`, at which
- * `angle` it comes down, how long it `falls`, how it sways, and when it `glitters` as it lies there. Or
- * nothing, for when it snows thinner not every flake is there. */
-function flakeOf(number, settings) {
-  const chance = Random(settings.seed * 53 + number), born = (number + chance.random()) * settings.every_s;
-  if (chance.random() > thickness(born, settings)) return undefined;
+/** What chance has decided about a flake: how `near` it is (0 to 1), its `speed`, at which `angle` it
+ * comes down, how long it `falls`, how it sways, and when it `glitters` as it lies there. */
+function flakeOf(chance, settings) {
   const near = chance.random() ** 1.5, speed = settings.speed_leds * (SLOWEST + 0.7 * near);
-  const { angle, z: branch } = somewhere(chance, 0.02, 0.98), falls = (SKY - branch) / speed;
+  const { angle, z: branch } = somewhere(chance, 0.3, 23.2), falls = (SKY - branch) / speed;
   const sway = { pace: chance.uniform(0.7, 1.2), phase: chance.uniform(0, TAU) };
-  return { born, near, speed, angle, falls, sway, glitters: chance.uniform(1, 4) };
+  return { near, speed, angle, falls, sway, glitters: chance.uniform(1, 4) };
 }
-/** How many of the flakes there are, in spells. On a few LEDs fewer, or the tree drowns in them. */
+/** How many of the flakes there are, 0 to 1, in spells. On a few LEDs fewer, or the tree drowns in them. */
 const thickness = (born, { seed }) => (0.3 + 0.9 * noise(seed + 2, 0.07 * born)) * Math.min(1, allLeds.length / 250);
 
 /** Where it is now, and how far from the trunk. The last bit it goes straight down onto its branch. */

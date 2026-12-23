@@ -4,9 +4,8 @@
  */
 import {
   addTo, bell, blank, chanceOf, comeAndGo, decay, distance, fbm3, glints, happenings, mix, mod, noise, noise3,
-  placesOf, rise, settle, shade, turned,
+  ownSeed, placesOf, rise, settle, shade, turned,
 } from '../helpers.js';
-import { ownNumber } from '../lib/tree.js';
 
 const SMOKE = {
   rise: 0.5,                          // how fast it climbs
@@ -23,7 +22,7 @@ export default [
 // ------------------------------------------------------------------------------ slow wisps
 function wisps(time, settings) {
   return settle(placesOf(settings).map((place, index) => {
-    const own = ownNumber(settings, index), thick = wisp(place, time, settings);
+    const own = ownSeed(settings, index), thick = wisp(place, time, settings);
     const breath = 0.6 + 0.4 * noise(own, 0.6 * time);
     const colour = shade(tint(place, time, settings), thick ** 2 * breath);
     addTo(colour, [200, 200, 200], thick * glints(time, own, 2.2, 0.3, 0.03, 0.2));
@@ -45,17 +44,18 @@ function tint({ x, y, z }, time, { seed, colour_1, colour_2, colour_3 }) {
 const PUFF_COLOURS = [[120, 0, 255], [0, 170, 200], [255, 0, 120], [60, 0, 255], [0, 200, 140]];
 function puffs(time, settings) {
   const places = placesOf(settings), picture = blank(settings, [0, 0, 0]);
-  for (const puff of happenings(time, settings.every_s, settings.puff_seed, settings.life_s)) {
-    paintPuff(picture, places, puffNow(puff, time, settings), time, settings);
+  const { every_s: every, life_s: lasts, puff_seed: seed } = settings;
+  for (const puff of happenings(time, { every, lasts, seed })) {
+    paintPuff(picture, places, puffNow(puff, settings), time, settings);
   }
   return settle(picture);
 }
 /** A puff bursts out quickly, grows slower and slower, climbs, and thins out. How bright its `smoke` is now, and the
  * `rim` around it, which shines only at the beginning. */
-function puffNow({ at, point, size }, time, { grow_leds, life_s }) {
-  const age = time - at, seen = comeAndGo(age, life_s, 0.3, 0.4 * life_s);
+function puffNow({ number, age, point, size }, { grow_leds, life_s }) {
+  const seen = comeAndGo(age, life_s, 0.3, 0.4 * life_s);
   return {
-    number: Math.round(100 * at), age,
+    number, age,
     middle: { ...point, z: point.z + 1.2 * age }, radius: grow_leds * size * (1 - decay(age, 1.1)),
     smoke: seen * decay(age, 0.45 * life_s), rim: 0.6 * seen * decay(age, 1.2),
   };
@@ -69,7 +69,7 @@ function paintPuff(picture, places, { number, age, middle, radius, smoke, rim },
     if (away > radius + 2.5) return;
     const thick = smoke * (1 - rise(away, 0, Math.max(radius, 0.5)) ** 2);
     addTo(picture[index], colour, 2.4 * thick * billows(place) + rim * bell(away - radius, 0.9));
-    const glitter = glints(time, ownNumber(settings, index) + number, 1.2, 0.35, 0.03, 0.15);
+    const glitter = glints(time, ownSeed(settings, index) + 11 * number, 1.2, 0.35, 0.03, 0.15);
     addTo(picture[index], [230, 230, 230], 0.6 * thick * glitter);
   });
 }

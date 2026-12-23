@@ -1,7 +1,7 @@
 /* Rings of light open from points of the tree, like drops falling on water,
  * slow down as they grow, and fade.
  */
-import { Random, bell, distance, recent, rise, soft, somewhere } from '../helpers.js';
+import { bell, distance, recent, rise, soft, somewhere } from '../helpers.js';
 import { amount, colors, number, often, size, speed } from './settings.js';
 
 export default {
@@ -16,9 +16,8 @@ export default {
   ],
   paint(time, settings, canvas) {
     const own = time * settings.speed, every = pause(settings);
-    for (const drop of recent(own, every, LASTS)) {
-      const chance = Random(settings.seed * 1013 + drop), age = own - (drop + 0.9 * chance.random()) * every;
-      if (age >= 0 && age <= LASTS) paintRing(canvas, chance, age, own, settings);
+    for (const { age, chance } of recent(own, { every, lasts: LASTS, seed: settings.seed * 1013, late: 0.9 })) {
+      paintRing(canvas, chance, age, own, settings);
     }
   },
 };
@@ -29,7 +28,7 @@ const pause = ({ size: large, amount: many, speed: fast }) =>
   Math.max(0.9 * large ** 1.3 / often(many), 0.2 * (1 + large) * fast);
 
 function paintRing(canvas, chance, age, own, { colors: list, size: large, speed: fast, rims, fill, seed }) {
-  const { z, point } = somewhere(chance, 0.01, 0.95), colour = chance.choice(list);
+  const { z, point } = somewhere(chance, 0.7, 24.4), colour = chance.choice(list);
   const left = 1 - age / LASTS, widest = 8 * large * chance.uniform(0.6, 1.3), radius = widest * (1 - left ** 2.5);
   const pace = 2.5 * widest * left ** 1.5 / LASTS * fast, width = soft(0.9 * large ** 0.4, pace);
   const strength = left ** 1.5 * rise(age, 0, 0.2 * fast);

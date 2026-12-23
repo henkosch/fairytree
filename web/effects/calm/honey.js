@@ -1,6 +1,5 @@
 /* Honey light rises through the tree in long, slow swells over cinnamon. */
-import { TAU, addTo, alive, paintBy, shade } from '../helpers.js';
-import { crests } from '../lib/curves.js';
+import { TAU, addTo, alive, crests, paintBy, shade } from '../helpers.js';
 
 export default {
   id: 'honey',

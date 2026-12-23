@@ -2,12 +2,9 @@
  * faint that you see them best when not looking.
  */
 import {
-  Random, TAU, ZTOP, addTo, bulbId, chanceOf, cycle, dimmed, glimmer, glow, mix, noise3, onSurface, placesOf, rise,
-  shade,
+  Random, TAU, ZTOP, addTo, bulbId, chanceOf, crests, cycle, dimmed, glimmer, glow, mix, noise3, onSurface, pick,
+  placesOf, rise, shade, sleepy,
 } from '../helpers.js';
-import { pick } from '../lib/colour.js';
-import { crests } from '../lib/curves.js';
-import { sleepy } from '../lib/dim.js';
 
 export default {
   id: 'deep_sea',

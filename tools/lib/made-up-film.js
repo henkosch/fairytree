@@ -5,7 +5,7 @@ import { look } from '../../scan/camera.js';
 import { FPS } from '../../scan/decode.js';
 import { ffmpeg } from '../../scan/ffmpeg.js';
 import { Random, noise } from '../../web/effects/lib/random.js';
-import { SCAN, codeFor, litIn } from '../../web/effects/tools/scan.js';
+import { SCAN, codeFor, litIn } from '../../web/effects/measuring/scan.js';
 import { HEIGHT, WIDTH, pointsOf, visible } from './made-up-scan.js';
 
 const GRAIN_LENGTH = 1 << 16;

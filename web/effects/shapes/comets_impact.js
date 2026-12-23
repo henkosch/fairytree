@@ -2,9 +2,9 @@
  * flash. A ring of fire spreads from there and leaves glittering embers.
  */
 import {
-  Random, addTo, bell, blank, blink, decay, distance, glints, glow, happenings, onSurface, placesOf, rise, settle,
+  Random, addTo, bell, blank, blink, decay, distance, glints, glow, happenings, onSurface, ownSeed, placesOf, rise,
+  settle,
 } from '../helpers.js';
-import { ownNumber } from '../lib/tree.js';
 
 export default {
   id: 'comets_impact',
@@ -18,8 +18,8 @@ export default {
   },
   colors(time, settings) {
     const places = placesOf(settings), picture = blank(settings, settings.sky);
-    for (const comet of happenings(time, settings.every_s, settings.seed, FALL_S + FIRE_S)) {
-      const since = time - comet.at - FALL_S;                // the impact; below 0: it is still falling
+    for (const comet of happenings(time, { every: settings.every_s, lasts: FALL_S + FIRE_S, seed: settings.seed })) {
+      const since = comet.age - FALL_S;                      // the impact; below 0: it is still falling
       if (since < 0) paintComet(picture, places, comet, 1 + since / FALL_S, settings);
       else paintImpact(picture, places, comet, since, time, settings);
     }
@@ -29,8 +29,8 @@ export default {
 
 const FALL_S = 0.7, FIRE_S = 6;       // how long it falls, and how long the ring and the embers can be seen
 /** It comes from the left or the right, high above the place where it strikes. `share` of its way is over. */
-function paintComet(picture, places, { at, angle, point }, share, settings) {
-  const chance = Random(Math.round(at * 1000)), side = chance.random() < 0.5 ? -1 : 1;
+function paintComet(picture, places, { number, angle, point }, share, settings) {
+  const chance = Random(settings.seed * 100 + number), side = chance.random() < 0.5 ? -1 : 1;
   const beside = side * chance.uniform(0.8, 1.4), above = chance.uniform(6, 10);
   const way = come => onSurface(angle + beside * (1 - come), point.z + above * (1 - come), 0.2);
   for (let k = 1; k <= 8; k++) {
@@ -54,7 +54,7 @@ function paintImpact(picture, places, { point, size }, since, time, settings) {
     addTo(picture[index], settings.tail, ring + afterglow);
     addTo(picture[index], settings.hot, 0.6 * ring + flashed);
     if (afterglow < 0.02) return;
-    const glitter = glints(time, ownNumber(settings, index), 0.4, 0.5);
+    const glitter = glints(time, ownSeed(settings, index), 0.4, 0.5);
     addTo(picture[index], settings.hot, 2 * afterglow * glitter);
   });
 }

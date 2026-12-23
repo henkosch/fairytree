@@ -1,6 +1,5 @@
 /* The last embers of the fire: a breath of air wanders over them. */
-import { addTo, awake, byNight, glimmer, noise3, rise, shade, slow } from '../helpers.js';
-import { sleepy } from '../lib/dim.js';
+import { addTo, awake, byNight, glimmer, noise3, rise, shade, sleepy, slow } from '../helpers.js';
 
 export default {
   id: 'embers',

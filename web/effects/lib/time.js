@@ -4,7 +4,7 @@
  */
 import { clamp } from './math.js';
 import { blink, hit } from './curves.js';
-import { Random, chanceOf, noise } from './random.js';
+import { Random, chanceOf, noise, seedOf } from './random.js';
 import { ZTOP, onSurface, somewhere } from './tree.js';
 
 /** Something that begins again and again, every `lasts` seconds: which `round`
@@ -13,48 +13,58 @@ export function cycle(time, lasts, shift = 0) {
   const turns = (time + shift) / lasts, round = Math.floor(turns);
   return { round, age: time + shift - round * lasts, share: turns - round };
 }
-/** Things that begin about every `every` seconds, each up to one `every` late, and
- * last `lasts`: the numbers of all that may be seen now. From its number comes what is its own:
- *   for (const number of recent(time, 5, 3)) {
- *     const chance = Random(number), age = time - (number + chance.random()) * 5; */
-export function recent(time, every, lasts) {
-  const numbers = [];
-  for (let k = Math.floor((time - lasts) / every) - 1; k <= Math.floor(time / every); k++) numbers.push(k);
-  return numbers;
+/** Events: about every `every` seconds something begins and lasts `lasts`. Those that are there now, the
+ * oldest first: { number, age, chance }. `age` is in seconds since it began, and `chance` its own Random,
+ * for all else that is its own:
+ *   for (const { age, chance } of recent(time, { every: 5, lasts: 3, seed: settings.seed }))
+ * They do not tick: each is up to `late` times `every` late; with 0 they come evenly. Another kind of events in
+ * the same effect needs another seed, far from the first (seed * 100), or the two would do the same.
+ * Those from before the start are there, too, so an effect does not begin empty. */
+export function recent(time, { every = 5, lasts = every, seed = 1, late = 0.8 }) {
+  const events = [];
+  for (let number = Math.floor((time - lasts) / every) - 1; number * every <= time; number++) {
+    const chance = Random(seed + number), begins = number + (late > 0 ? chance.uniform(0, late) : 0);
+    const age = time - begins * every;
+    if (age >= 0 && age < lasts) events.push({ number, age, chance });
+  }
+  return events;
 }
-/** The grains that something moving has dropped, one every `every` seconds, the oldest
+/** The grains that something moving has dropped, one every `every` seconds since time 0, the oldest
  * first: { number, born, age }. Each stays where it fell, so paint it at where(born), not behind the thing;
  * a tail that moves along would strobe from bulb to bulb. */
 export function trail(time, every, lasts) {
   const grains = [];
-  for (let number = Math.ceil((time - lasts) / every); number * every < time; number++) {
+  for (let number = Math.max(0, Math.ceil((time - lasts) / every)); number * every < time; number++) {
     grains.push({ number, born: number * every, age: time - number * every });
   }
   return grains;
 }
-/** Gusts, waves, touches: at irregular moments, sometimes twice in quick
- * succession, something begins at a point of the tree. Those that are there now, each
- * { at, angle, point, size }: when it began, where, and 1 or a little less. */
-export function happenings(time, every, seed, lasts) {
-  const list = [];
-  for (const number of recent(time, every, lasts)) {
-    const chance = Random(seed * 41 + number);
-    if (chance.random() > 0.85) continue;
-    const { angle, z, point } = somewhere(chance), at = (number + chance.uniform(0, 0.7)) * every;
-    list.push({ at, angle, point, size: 1 });
-    if (chance.random() < 0.35) {
-      const beside = angle + chance.uniform(-0.9, 0.9), above = clamp(z + chance.uniform(-6, 6), 1, ZTOP - 2);
-      list.push({ at: at + chance.uniform(0.8, 1.5), angle: beside, point: onSurface(beside, above), size: 0.7 });
-    }
+/** Gusts, waves, touches: at irregular moments, sometimes twice in quick succession, something begins at a point
+ * of the tree. Those that are there now, each { number, age, angle, point, size }: a whole number of its
+ * own, the seconds since it began, where, and 1 or a little less. */
+export function happenings(time, { every = 5, lasts = every, seed = 1 }) {
+  const events = [];
+  const add = (number, begins, angle, z, size) => {
+    const age = time - begins;
+    if (age >= 0 && age < lasts) events.push({ number, age, angle, point: onSurface(angle, z), size });
+  };
+  for (let round = Math.floor((time - lasts) / every) - 1; round * every <= time; round++) {
+    const chance = Random(seed * 41 + round);
+    if (chance.random() > 0.85) continue;                    // now and then it stays calm
+    const { angle, z } = somewhere(chance), begins = (round + chance.uniform(0, 0.7)) * every;
+    add(2 * round, begins, angle, z, 1);
+    if (chance.random() >= 0.35) continue;
+    const beside = angle + chance.uniform(-0.9, 0.9), above = clamp(z + chance.uniform(-6, 6), 1, ZTOP - 2);
+    add(2 * round + 1, begins + chance.uniform(0.8, 1.5), beside, above, 0.7);
   }
-  return list.filter(({ at }) => time >= at && time - at < lasts);
+  return events;
 }
 
 /** Nothing moves at an even pace: time that hurries and lingers by turns, but never goes back. */
 export const uneven = (time, seed) => time + 3 * noise(seed, time / 7) - 1.5;
 /** Each bulb breathes a little at its own pace, so nothing looks painted on: 1, or down to 1 - depth. */
 export const alive = (time, settings, number, depth = 0.5) =>
-  1 - depth * noise(settings.seed * 100 + number, time * 1.3 + 10 * chanceOf(number));
+  1 - depth * noise(seedOf(settings) * 100 + number, time * 1.3 + 10 * chanceOf(number));
 /** Now-and-then sparkles of one bulb: about `share` of the times, `every` seconds
  * apart, hold a short glint, some of them double. 0 to about 1. */
 export function glints(time, number, every, share, up = 0.02, down = 0.08) {
@@ -69,8 +79,8 @@ export function glints(time, number, every, share, up = 0.02, down = 0.08) {
   return level;
 }
 
-/** The beats counted so far, at settings.bpm beats a minute. */
-export const beatAt = (time, settings) => time * settings.bpm / 60;
+/** The beats counted so far, at settings.bpm beats a minute, or 110. */
+export const beatAt = (time, settings) => time * (settings.bpm ?? 110) / 60;
 /** The strokes of a steady beat; the last one still fading as the next comes up. */
 export function pulse(beats, fall) {
   const since = beats - Math.floor(beats);
