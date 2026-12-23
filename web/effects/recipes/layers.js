@@ -4,64 +4,64 @@
  */
 import { BLOCKS } from '../blocks/index.js';
 import { canvasOf } from '../blocks/canvas.js';
-import { clamp, dimmed, settle, smooth } from '../helpers.js';
+import { blank, dimmed, rise, settle } from '../helpers.js';
 import { checkRecipe } from './recipe.js';
 
-/** 0 and 1 as they are, and what is brighter counts as 1. */
-const full = v => (v < 1 ? v : 1);
-// Each lays the light of a layer (r, g, b, cover for each LED) over `out`
-// (r, g, b for each LED). At strength 0 nothing changes, and all of it is
-// smooth: a light that fades in uncovers or hides gradually.
-const LAY = {
-  add(out, light, strength) {
-    for (let i = 0, j = 0; i < out.length; i += 3, j += 4) for (let c = 0; c < 3; c++) out[i + c] += strength * light[j + c];
-  },
-  cover(out, light, strength) {
-    for (let i = 0, j = 0; i < out.length; i += 3, j += 4) {
-      const kept = 1 - strength * full(light[j + 3]);
-      for (let c = 0; c < 3; c++) out[i + c] = out[i + c] * kept + strength * light[j + c];
-    }
-  },
-  multiply(out, light, strength) {
-    for (let i = 0, j = 0; i < out.length; i += 3, j += 4) for (let c = 0; c < 3; c++) out[i + c] *= 1 - strength + strength * full(light[j + c] / 255);
-  },
-  mask(out, light, strength) {
-    for (let i = 0, j = 0; i < out.length; i += 3, j += 4) {
-      const kept = 1 - strength + strength * full(light[j + 3]);
-      for (let c = 0; c < 3; c++) out[i + c] *= kept;
-    }
-  },
+/** What is brighter than 1 counts as 1. */
+const full = share => (share < 1 ? share : 1);
+/** How a layer changes what lies `below` it, for each part (red, green, blue) of each LED. `light` is the layer's own,
+ * and `covers`, 0 to 1, how much of the LED it hides. At strength 0 nothing changes, and all
+ * of it is smooth: a light that fades in uncovers or hides gradually. */
+const BLEND = {
+  add: (below, light, covers, strength) => below + strength * light,
+  cover: (below, light, covers, strength) => below * (1 - strength * covers) + strength * light,
+  multiply: (below, light, covers, strength) => below * (1 - strength + strength * full(light / 255)),
+  mask: (below, light, covers, strength) => below * (1 - strength + strength * covers),
 };
+/** Lays what is on a canvas over the picture. */
+function lay(picture, { light }, blend, strength) {
+  picture.forEach((colour, index) => {
+    const at = 4 * index, covers = full(light[at + 3]);
+    for (let part = 0; part < 3; part++) colour[part] = blend(colour[part], light[at + part], covers, strength);
+  });
+}
 /** Warm light dims like a candle, not like a lamp: its blue and green fade first. The
  * LEDs show dim green too strongly, and a weak gold would look greenish. */
-function candled(px) {
-  const [r, g, b] = px;
-  if (r <= g || g <= b || r >= 255) return px;
-  const warm = smooth(clamp((r - g) / (0.12 * r), 0, 1)) * smooth(clamp((g - b) / (0.25 * r), 0, 1));
-  px[1] = g * (1 - warm * (1 - (r / 255) ** 0.3));
-  px[2] = b * (1 - warm * (1 - (r / 255) ** 1.2));
-  return px;
+function candled(colour) {
+  const [red, green, blue] = colour;
+  if (red <= green || green <= blue || red >= 255) return colour;
+  const warm = rise(red - green, 0, 0.12 * red) * rise(green - blue, 0, 0.25 * red);
+  return [
+    red,
+    green * (1 - warm * (1 - (red / 255) ** 0.3)),
+    blue * (1 - warm * (1 - (red / 255) ** 1.2)),
+  ];
 }
 const toRgb = hex => [1, 3, 5].map(k => parseInt(hex.slice(k, k + 2), 16));
 
 /** Everything about a recipe that does not change while it is drawn. */
 function prepare(recipe) {
-  const layers = recipe.layers.filter(l => !l.hidden).map((layer, k, all) => ({
-    block: BLOCKS.find(b => b.id === layer.block),
-    settings: { ...layer, colors: layer.colors.map(toRgb), alike: all.filter(l => l.block === layer.block).length },
+  const shown = recipe.layers.filter(layer => !layer.hidden);
+  const layers = shown.map((layer, k) => ({
+    block: BLOCKS.find(block => block.id === layer.block),
+    settings: {
+      ...layer,
+      colors: layer.colors.map(toRgb),
+      alike: shown.filter(other => other.block === layer.block).length,
+    },
     // The lowest one has nothing to hide or reveal, and would only be black.
-    lay: LAY[k ? layer.blend : 'add'],
+    blend: BLEND[k > 0 ? layer.blend : 'add'],
   }));
   // By night everything stays dim, whatever the layers add up to.
-  const finish = recipe.mood === 'night' ? dimmed : settle;
-  return (t, n) => {
-    const out = new Float64Array(3 * canvasOf(n).leds.length);
-    for (const { block, settings, lay } of layers) {
-      const on = canvasOf(n);
-      block.paint(t, settings, on);
-      lay(out, on.light, settings.strength);
+  const finished = recipe.mood === 'night' ? dimmed : settle;
+  return (time, string) => {
+    const picture = blank({ string }, [0, 0, 0]);
+    for (const { block, settings, blend } of layers) {
+      const canvas = canvasOf(string);
+      block.paint(time, settings, canvas);
+      lay(picture, canvas, blend, settings.strength);
     }
-    return finish(Array.from({ length: out.length / 3 }, (_, i) => candled([out[3 * i], out[3 * i + 1], out[3 * i + 2]])));
+    return finished(picture.map(candled));
   };
 }
 
@@ -84,6 +84,9 @@ export function fromRecipe(input) {
     id: own.id,
     mood: own.mood,
     defaults: { recipe: own },
-    colors: (t, p) => painterOf(typeof p.recipe === 'object' && p.recipe || own)(t, p.string || 1),
+    colors(time, { recipe, string = 1 }) {
+      const isRecipe = typeof recipe === 'object' && recipe !== null;
+      return painterOf(isRecipe ? recipe : own)(time, string);
+    },
   };
 }

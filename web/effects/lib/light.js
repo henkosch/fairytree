@@ -19,17 +19,21 @@ export const blank = (settings, colour) => canvas(placesOf(settings).length, col
 const FAINTEST = 0.002;
 /** A ball of light reaches so many times its size. What it still has there is
  * taken off, so it ends at nothing instead of a step. */
-const GLOW_REACH = 3.2, GLOW_EDGE = Math.exp(-0.5 * GLOW_REACH ** 2);
+export const GLOW_REACH = 3.2;
+const GLOW_EDGE = Math.exp(-0.5 * GLOW_REACH ** 2);
+/** How bright such a ball is at a place inside its reach, by the square of the distance from its middle. */
+export const ballLight = (strength, away2, width) =>
+  strength * (Math.exp(-0.5 / (width * width) * away2) - GLOW_EDGE) / (1 - GLOW_EDGE);
 /** Adds a soft ball of light at a point of the room. */
 export function glow(picture, places, point, size, colour, strength = 1) {
   if (strength <= FAINTEST) return;
-  const { x, y, z } = point, width = wide(size), reach = GLOW_REACH * width, narrow = -0.5 / (width * width);
+  const { x, y, z } = point, width = wide(size), reach = GLOW_REACH * width;
   for (let i = 0; i < places.length; i++) {
     const place = places[i], dz = place.z - z;
     if (dz > reach || dz < -reach) continue;                 // most LEDs are dealt with here
     const dx = place.x - x, dy = place.y - y, away2 = dx * dx + dy * dy + dz * dz;
     if (away2 > reach * reach) continue;
-    addTo(picture[i], colour, strength * (Math.exp(narrow * away2) - GLOW_EDGE) / (1 - GLOW_EDGE));
+    addTo(picture[i], colour, ballLight(strength, away2, width));
   }
 }
 /** Puts a solid light on a point of the room: it hides what was painted there

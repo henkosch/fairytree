@@ -1,27 +1,44 @@
-import { TAU, ZTOP, mod, noise, soft, uneven } from '../helpers.js';
-import { breath, turnOf } from './tools.js';
-import { colors, direction, number, speed } from './settings.js';
+/* Ribbons wound round the tree. They turn slowly, wind a little tighter and
+ * looser, and a sheen runs along the silk.
+ */
+import { TAU, ZTOP, bell, mod, noise, soft, uneven } from '../helpers.js';
+import { colors, direction, number, speed, turnOf } from './settings.js';
 
-// Ribbons wound round the tree. They turn slowly, wind a little tighter and
-// looser, and a sheen runs along the silk.
 export default {
   id: 'ribbon', blend: 'add', strength: 0.9,
-  settings: [colors('#aa0a28', '#ffa01e'), speed(), number('count', 1, 4, 1, 2), number('turns', 0.5, 5, 0.5, 2), number('width', 0.15, 0.8, 0.05, 0.4),
-    direction('up', 'down', 'sway')],
-  paint(t, s, on) {
-    const S = s.seed, T = uneven(t * s.speed, S), n = s.count, turns = s.turns * (1 + 0.16 * Math.sin(0.21 * T + S));
-    const moved = { up: 0.09 * T, down: -0.09 * T, sway: 0.6 * noise(S + 1, 0.12 * T) + 0.08 * Math.sin(0.6 * T) }[s.direction];
-    // The unit is the way from one ribbon to the next, and they turn at most about 0.27 n of
-    // them a second. Not narrower than about a bulb, or they would come and go between them.
-    const w = Math.max(soft(0.36 * s.width, 0.27 * n * s.speed), 0.55 * n * s.turns / ZTOP), end = Math.exp(-0.5 * (1.5 / w) ** 2);
-    on.leds.forEach((L, i) => {
-      const h = L.z / ZTOP, at = n * (turns * h - L.angle / TAU - moved), near = Math.round(at);
-      for (let k = near - 1; k <= near + 1; k++) {
-        const own = mod(k, n), body = Math.exp(-0.5 * ((at - k) / w) ** 2) - end;
+  settings: [
+    colors('#aa0a28', '#ffa01e'),
+    speed(),
+    number('count', 1, 4, 1, 2),
+    number('turns', 0.5, 5, 0.5, 2),
+    number('width', 0.15, 0.8, 0.05, 0.4),                   // as a share of the way from one ribbon to the next
+    direction('up', 'down', 'sway'),
+  ],
+  paint(time, settings, canvas) {
+    const { count, seed } = settings, layerTime = time * settings.speed, own = uneven(layerTime, seed);
+    const turns = settings.turns * (1 + 0.16 * Math.sin(0.21 * own + seed)), turned = turnsMade(own, settings);
+    const width = widthOf(settings);
+    canvas.places.forEach(({ angle, z }, index) => {
+      // 0 in the middle of the first ribbon, 1 in that of the second, and so on.
+      const height = z / ZTOP, at = count * (turns * height - angle / TAU - turned), nearest = Math.round(at);
+      for (let k = nearest - 1; k <= nearest + 1; k++) {
+        // What it still has at 1.5 is taken off, so a ribbon is gone where the next one takes its place.
+        const ribbon = mod(k, count), body = bell(at - k, width) - bell(1.5, width);
         if (body <= 0) continue;
-        const sheen = noise(S * 47 + own, 5 * h - 0.8 * T) ** 2, life = breath(t * s.speed, S, on.first + i, 0.35);
-        on.add(i, turnOf(s.colors, own, n, T), body * (0.35 + 1.1 * sheen) * life, body);
+        const sheen = noise(seed * 47 + ribbon, 5 * height - 0.8 * own) ** 2;
+        const light = body * (0.35 + 1.1 * sheen) * canvas.breath(index, layerTime, seed, 0.35);
+        canvas.add(index, turnOf(settings.colors, ribbon, count, own), light, body);
       }
     });
   },
 };
+
+function turnsMade(own, { direction: where, seed }) {
+  if (where === 'sway') return 0.6 * noise(seed + 1, 0.12 * own) + 0.08 * Math.sin(0.6 * own);
+  return where === 'up' ? 0.09 * own : -0.09 * own;
+}
+/** At most about 0.27 of the ribbons pass in a second, and none is narrower than
+ * about a bulb, or it would come and go between them. */
+function widthOf({ width, count, speed: pace, turns }) {
+  return Math.max(soft(0.36 * width, 0.27 * count * pace), 0.55 * count * turns / ZTOP);
+}

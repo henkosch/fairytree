@@ -1,33 +1,55 @@
-import { Random, TAU, ZTOP, chanceOf, noise, onSurface, recent, rise, soft } from '../helpers.js';
-import { often } from './tools.js';
+/* A clear night: some bulbs are stars, most of them faint and a few bright, all
+ * twinkling, and now and then one falls and leaves a trail.
+ */
+import { Random, TAU, ZTOP, chanceOf, decay, noise, onSurface, recent, rise, soft } from '../helpers.js';
 import { pick } from '../lib/colour.js';
-import { amount, colors, number, speed } from './settings.js';
+import { amount, colors, number, often, speed } from './settings.js';
 
-// A clear night: some bulbs are stars, most of them faint and a few bright,
-// all twinkling, and now and then one falls and leaves a trail.
-const FLIGHT = 1, FADE = 0.9, GRAINS = 34;
 export default {
   id: 'stars', blend: 'add', strength: 0.9,
-  settings: [colors('#d7e1ff', '#ffbe78', '#8caaff'), speed(), amount(0.45), number('falling', 0, 1, 0.05, 0.4)],
-  paint(t, s, on) {
-    const S = s.seed * 1000, T = t * s.speed, much = Math.max(s.amount, 0.05);
-    on.leds.forEach((_, i) => {
-      const id = S + (on.first + i) * 5, lot = (chanceOf(id) - 1 + much) / much;
-      if (lot <= 0) return;
-      const twinkle = 0.25 + 0.75 * rise(noise(id + 2, 1.7 * t * s.speed ** 0.6), 0.1, 0.8), slow = 0.6 + 0.4 * noise(id + 3, 0.3 * T);
-      on.add(i, pick(s.colors, Math.floor(chanceOf(id + 1) ** 1.5 * s.colors.length)), (0.12 + 0.88 * lot ** 2.5) * twinkle * slow);
-    });
-    if (!s.falling) return;
-    const every = 5 / often(s.falling);
-    for (const k of recent(T, every, (FLIGHT + FADE) * s.speed)) {
-      const r = Random(S + 19 * k), since = (T - (k + 0.8 * r.random()) * every) / s.speed;         // it falls in its own time
-      if (since < 0 || since > FLIGHT + FADE) continue;
-      const a = r.uniform(0, TAU), z = ZTOP * r.uniform(0.65, 0.97), way = r.random() < 0.5 ? -1.5 : 1.5, deep = r.uniform(8, 13), tint = pick(s.colors, k);
-      // The grains of its trail stay where it flew.
-      for (let g = 0; g <= GRAINS; g++) {
-        const u = g / GRAINS, age = since - u * FLIGHT;
-        if (age > 0) on.ball(onSurface(a + way * u, z - deep * u), soft(0.65, 8), tint, 0.55 * rise(age, 0, 0.09) * Math.exp(-age / 0.28) * Math.min(1, (FLIGHT + FADE - since) / 0.3));
-      }
-    }
+  settings: [
+    colors('#d7e1ff', '#ffbe78', '#8caaff'),
+    speed(),
+    amount(0.45),
+    number('falling', 0, 1, 0.05, 0.4),                      // how often one falls
+  ],
+  paint(time, settings, canvas) {
+    paintSky(canvas, time, settings);
+    if (settings.falling) paintFallingStars(canvas, time, settings);
   },
 };
+
+function paintSky(canvas, time, { colors: list, speed: fast, amount: many, seed }) {
+  const share = Math.max(many, 0.05);                        // of the bulbs that are stars
+  canvas.places.forEach((_, index) => {
+    const star = seed * 1000 + canvas.numberOf(index) * 5, size = (chanceOf(star) - 1 + share) / share;
+    if (size <= 0) return;
+    const twinkle = 0.25 + 0.75 * rise(noise(star + 2, 1.7 * time * fast ** 0.6), 0.1, 0.8);
+    const breath = 0.6 + 0.4 * noise(star + 3, 0.3 * time * fast);
+    const colour = list[Math.floor(chanceOf(star + 1) ** 1.5 * list.length)];                  // most have the first
+    canvas.add(index, colour, (0.12 + 0.88 * size ** 2.5) * twinkle * breath);
+  });
+}
+
+const FLIES_S = 1, FADES_S = 0.9;
+function paintFallingStars(canvas, time, { colors: list, speed: fast, falling, seed }) {
+  const lasts = FLIES_S + FADES_S, own = time * fast, every = 5 / often(falling);
+  for (const star of recent(own, every, lasts * fast)) {
+    // The speed says how often one falls; it flies at a pace of its own.
+    const chance = Random(seed * 1000 + 19 * star), since = (own - (star + 0.8 * chance.random()) * every) / fast;
+    if (since >= 0 && since <= lasts) paintFall(canvas, chance, since, pick(list, star));
+  }
+}
+const GRAINS = 34;
+/** The grains of its trail stay where it flew. */
+function paintFall(canvas, chance, since, colour) {
+  const angle = chance.uniform(0, TAU), z = ZTOP * chance.uniform(0.65, 0.97);
+  const aside = chance.random() < 0.5 ? -1.5 : 1.5, deep = chance.uniform(8, 13);
+  const ends = Math.min(1, (FLIES_S + FADES_S - since) / 0.3);
+  for (let grain = 0; grain <= GRAINS; grain++) {
+    const share = grain / GRAINS, age = since - share * FLIES_S;
+    if (age <= 0) return;                                    // it has not come that far yet
+    const light = 0.55 * rise(age, 0, 0.09) * decay(age, 0.28) * ends;
+    canvas.glow(onSurface(angle + aside * share, z - deep * share), soft(0.65, 8), colour, light);
+  }
+}
