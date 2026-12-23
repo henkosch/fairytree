@@ -4,7 +4,7 @@
 import { chanceOf } from '../effects/helpers.js';
 
 const STROKE_EVERY_S = 1.8;
-const COMES_S = 1.2; // so slowly it comes in
+const COMES_S = 0.8; // so slowly it comes in
 const GOES_S = 0.15; // and so quickly it makes way
 
 const wave = (time, seconds, shift) => 0.5 + 0.5 * Math.sin((2 * Math.PI * time) / seconds + shift);
@@ -16,16 +16,15 @@ const loudnessOf = (time, high) => 0.12 + 0.2 * wave(time, 5.3, 4 * high) * wave
  * now, or null. */
 export function openResting() {
   let share = 0;
-  let strokes = 0;
+  let nextAt = 0;
   return (time, lasts_s, isQuiet) => {
     const step = lasts_s / (isQuiet ? COMES_S : -GOES_S);
     share = Math.min(1, Math.max(0, share + step));
-    const number = Math.floor(time / STROKE_EVERY_S);
-    const isStroke = number > strokes && share === 1;
-    strokes = number;
+    const isStroke = share === 1 && time >= nextAt;
+    if (isStroke) nextAt = time + STROKE_EVERY_S;
     return {
       loudnessOf: high => share * loudnessOf(time, high),
-      stroke: isStroke ? { strength: 0.45 + 0.2 * chanceOf(number), high: chanceOf(number + 0.5) } : null,
+      stroke: isStroke ? { strength: 0.62 + 0.13 * chanceOf(time), high: chanceOf(time + 0.5) } : null,
     };
   };
 }

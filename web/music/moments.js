@@ -29,7 +29,7 @@ const SWELLS_S = 0.25;
 const CALMS_S = 1.4;
 const REMEMBERS_S = 5;
 const BEATS_KEPT_S = 8;
-const RESTS_AFTER_S = 1.5; // so long it has to be quiet
+const RESTS_AFTER_S = 0.3; // so long it has to be quiet: the light of the last sound still fades then
 const HEARD = 0.05; // what is softer strikes nothing
 
 /** There is music as long as the song is so loud, or there are so many beats in so many seconds. */

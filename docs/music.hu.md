@@ -2,7 +2,7 @@
 
 [English version](music.md)
 
-A fa telefon nélkül is tudja követni a zenét: egy kis mikrofonos eszköz áll a hangszórók közelében, és elmondja a fának, mit hall. Amíg zene szól, a fán egy zenére mozgó effekt megy, utána visszatér a megszokott. Az eszköznek a hangszórók közelében a helye, mindegy, hol áll a fa.
+A fa telefon nélkül is tudja követni a zenét: egy kis mikrofonos eszköz áll a hangszórók közelében, és elmondja a fának, mit hall. Amíg ez be van kapcsolva, a fán olyan effekt megy, amely minden hangra mozdul. Az eszköznek a hangszórók közelében a helye, mindegy, hol áll a fa.
 
 **Magához a fához ebből semmi sem kell.** Az összes többi effekt enélkül is működik, a zenére mozgó effektek kipróbálásához pedig elég egy telefon vagy számítógép mikrofonja: [Zenére mozgó fények](guide.hu.md#zenére-mozgó-fények).
 

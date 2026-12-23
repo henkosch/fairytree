@@ -320,6 +320,36 @@ test('after a flash that must not be, the show stays for a while', t => {
   assert.ok(pause > 0.8 + 1.5 + 4.9 && pause < 8, `${pause}`);
 });
 
+test('a device that comes back finds the effect that was chosen last', t => {
+  const now = tree(t, { kept: { on: true, effect: 'ripples' } });
+  now.hears(silence(), 60);
+  now.mode.set({ effect: 'embers' });
+  now.hears(null, 5);
+  now.told.length = 0;
+  now.hears(silence(), 6);
+  // Embers are red and gold; the rings in the water are mostly blue.
+  const isBlue = ([red, , blue]) => blue > 25 && blue > red;
+  const colours = bytes => Array.from({ length: bytes.length / 3 }, (_, i) => bytes.slice(3 * i, 3 * i + 3));
+  assert.ok(now.pictures().length > 60);
+  for (const { picture } of now.pictures()) assert.ok(!picture.some(string => colours(string).some(isBlue)));
+});
+
+for (const effect of ['ripples', 'planes', 'lanterns']) {
+  test(`when a song is over, ${effect} does not leave the tree dark`, t => {
+    const now = tree(t, { kept: { on: true, effect } });
+    now.hears(song(), 8);
+    now.told.length = 0;
+    now.hears(silence(), 20);
+    let darkSince = null;
+    let longest = 0;
+    for (const { at, picture } of now.pictures()) {
+      darkSince = Math.max(...picture.flat()) > 25 ? null : darkSince ?? at;
+      if (darkSince !== null) longest = Math.max(longest, at - darkSince);
+    }
+    assert.ok(longest < 1.2, `dark for ${longest} s`);
+  });
+}
+
 test('another effect blends in, and one that is not known is not taken', t => {
   const now = tree(t);
   now.hears(song(), 8);

@@ -73,6 +73,7 @@ export function openMusicMode({
     if (device?.address !== address || device.isOurs !== isOurs) {
       device = { address, isOurs, ear: openValues({ isOurs }), since: time };
       device.ear.setSensitivity(settings.sensitivity);
+      playing = openPlaying(findMusicEffect(settings.effect)); // its clock begins anew
     }
     device.heard = time;
     // A beat is seen at once, and not when the next picture is due.

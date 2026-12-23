@@ -2,7 +2,7 @@
 
 [Magyar változat](music.hu.md)
 
-The tree can follow music without a phone: a small device with a microphone stands near the loudspeakers and tells the tree what it hears. While music plays, the tree shows an effect for music; when it is over, the usual one comes back. The device belongs near the loudspeakers; where the tree stands does not matter.
+The tree can follow music without a phone: a small device with a microphone stands near the loudspeakers and tells the tree what it hears. As long as that is switched on, the tree shows an effect that moves with every sound. The device belongs near the loudspeakers; where the tree stands does not matter.
 
 **You do not need any of this for the tree itself.** All other effects work without it, and to try the effects for music, the microphone of a phone or computer is enough: [Lights that follow music](guide.md#lights-that-follow-music).
 
