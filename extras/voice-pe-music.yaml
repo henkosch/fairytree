@@ -1,0 +1,67 @@
+# The Home Assistant Voice PE listens to the music for a Magic Fairy Tree.
+#
+# Nobody needs this for the tree itself: it is for those who have a Voice PE near their
+# loudspeakers and want the lights to follow the music. How to install it, and how to go
+# back to the firmware it came with: docs/music.md.
+#
+# It is an ESPHome package. In the configuration that the ESPHome Builder made when you took
+# control of the Voice PE, add the two marked parts:
+#
+#   substitutions:
+#     tree_address: 192.0.2.10        # <- the computer that runs the tree
+#
+#   packages:
+#     Nabu Casa.Home Assistant Voice PE: github://esphome/home-assistant-voice-pe/home-assistant-voice.yaml
+#     tree_music: github://henkosch/magic-fairy-tree/extras/voice-pe-music.yaml@main        # <-
+#
+# What it sends is how strong 16 bands of pitches are, fifty times a second, and never the
+# sound itself. Nothing of the Voice PE is changed: the wake word goes on as before.
+
+substitutions:
+  # The address of the computer that runs the tree. As it stands here everybody in the home
+  # network is told; one address is better, for Wi-Fi delays what is for everybody.
+  tree_address: 239.0.0.1
+  # How much the microphone is raised, 1 to 64. The part of the sound that is used here is a
+  # quiet one, without automatic gain. If loud music never gets louder on the tree, take less.
+  tree_music_gain: "8"
+
+esphome:
+  min_version: 2026.12.0
+
+external_components:
+  - source:
+      type: git
+      url: https://github.com/henkosch/magic-fairy-tree
+      ref: main
+      path: extras/esphome
+    components: [tree_music]
+
+udp:
+  - id: tree_music_udp
+    port: 11988
+    addresses:
+      - ${tree_address}
+
+tree_music:
+  id: tree_music_ear
+  udp_id: tree_music_udp
+  microphone:
+    microphone: i2s_mics
+    # The wake word listens to the same one. Channel 0 is made for speech, with a gain that
+    # evens out what is loud and soft.
+    channels: 1
+    gain_factor: ${tree_music_gain}
+
+switch:
+  - platform: template
+    id: tree_music_switch
+    name: Send music to the tree
+    icon: mdi:music-note
+    entity_category: config
+    optimistic: true
+    # As it was before a power cut, and off until somebody switches it on.
+    restore_mode: RESTORE_DEFAULT_OFF
+    turn_on_action:
+      - lambda: id(tree_music_ear).set_sending(true);
+    turn_off_action:
+      - lambda: id(tree_music_ear).set_sending(false);

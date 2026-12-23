@@ -13,8 +13,8 @@ export const isKnown = realTree => !!realTree.state && realTree.plays();
 /** What the real tree shows, as far as that is a show. */
 export function shownOn(realTree) {
   if (!isKnown(realTree)) return null;
-  const { live, received, show } = realTree.state;
-  return live || received?.shown ? null : show.id;
+  const { live, received, music_device: device, show } = realTree.state;
+  return live || received?.shown || device?.shown ? null : show.id;
 }
 
 /** `codeOnTree()` says whether code written on this page is on the real tree: 'this' that is open, or that
@@ -31,6 +31,7 @@ export function openTitle({ view, realTree, picture, current, borrowing, side, s
     if (isKnown(realTree) && state.music) return t('ui.tree_follows_music');
     if (isKnown(realTree) && state.live) return t('ui.tree_tries_code');
     if (isKnown(realTree) && state.received?.shown) return t('ui.tree_plays_other', { from: state.received.from });
+    if (isKnown(realTree) && state.music_device?.shown) return t('ui.tree_follows_device');
     const shown = shownOn(realTree);
     if (isKnown(realTree) && (guest || shown !== current.show.id)) {
       return shown === null ? t('ui.tree_dark') : t('ui.on_tree_now', { title: titleOf(shown) });

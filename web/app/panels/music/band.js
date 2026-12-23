@@ -8,41 +8,28 @@
 import { onTree, placesOf, strings } from '../../../effects/draw.js';
 import { openCalming } from '../../../music/calming.js';
 import { openHearing } from '../../../music/hearing.js';
-import { drawMusic } from '../../../music/index.js';
+import { bytesOf, openPlaying } from '../../../music/playing.js';
 
 const SCREEN_FPS = 30;
 const EARLY_S = 0.0055; // sound comes in pieces of a hundredth of a second: half of one too early is on time
-const BLEND_S = 1; // one effect into another
 const QUIET_S = 180; // so long without music, and it is over: the tree would stay dark for as long as the page is open
 
-const mixed = (from, to, share) =>
-  to.map((string, s) => string.map((colour, i) => colour.map((value, c) => Math.round(from[s][i][c] + (value - from[s][i][c]) * share))));
-
-/** The pictures of the tree in use, one effect blending into another. */
-function picturesOf({ effect, before, share }, time, sound) {
-  const now = drawMusic(effect, time, sound);
-  return share < 1 ? mixed(drawMusic(before, time, sound), now, share) : now;
-}
-/** The same for the screen: soft where nothing may flash. For the real tree the server does that (server/live.js). */
+/** For the screen: soft where nothing may flash. For the real tree the server does that (server/live.js). */
 function openScreen() {
   let places = null;
   let calm = null;
   let seen;
-  return (what, time, sound, mayFlash) => {
+  return (pictures, time, mayFlash) => {
     if (places !== strings()) {
       places = strings();
       calm = null;
       seen = undefined;
     }
-    const pictures = picturesOf(what, time, sound);
     calm = mayFlash ? null : (calm ?? openCalming(places, seen));
     seen = calm ? calm(pictures, time) : pictures;
     return seen;
   };
 }
-
-/** r, g, b of every LED, string after string. */
-const bytesOf = pictures => Uint8Array.from(pictures.flat(2));
 
 /** Says when it is time for another picture: '' while it is not, otherwise 'beat' or 'next'. */
 function openPace() {
@@ -63,7 +50,7 @@ function openPace() {
 export function openBand({ rate, effect, sensitivity, mayFlash, treeFps, quiet }) {
   const hearing = openHearing({ rate });
   hearing.setSensitivity(sensitivity);
-  let playing = { effect, before: effect, since: -BLEND_S };
+  const playing = openPlaying(effect);
   let tree = null; // the real one: { layout, send(bytes, time, isBeat) }
   let latest = null; // the pictures for the screen
   const drawForScreen = openScreen();
@@ -77,12 +64,11 @@ export function openBand({ rate, effect, sensitivity, mayFlash, treeFps, quiet }
     const forScreen = isDueOnScreen(SCREEN_FPS, hearing);
     if (!forTree && !forScreen) return;
     const sound = hearing.now();
-    const what = { ...playing, share: Math.min(1, (time - playing.since) / BLEND_S) };
     if (forTree) {
-      const pictures = onTree(tree.layout, () => picturesOf(what, time, sound));
-      tree.send(bytesOf(pictures), time, forTree === 'beat');
+      const pictures = onTree(tree.layout, () => playing.pictures(time, sound));
+      tree.send(bytesOf(pictures.flat()), time, forTree === 'beat');
     }
-    if (forScreen) latest = drawForScreen(what, time, sound, mayFlash());
+    if (forScreen) latest = drawForScreen(playing.pictures(time, sound), time, mayFlash());
   }
   return {
     /** What the microphone hears. */
@@ -92,9 +78,7 @@ export function openBand({ rate, effect, sensitivity, mayFlash, treeFps, quiet }
       if (hearing.quiet_s > QUIET_S) quiet();
     },
     setSensitivity: hearing.setSensitivity,
-    choose(next) {
-      if (next !== playing.effect) playing = { effect: next, before: playing.effect, since: hearing.time };
-    },
+    choose: next => playing.choose(next, hearing.time),
     /** Pictures for a real tree with this layout, as bytes; null: not any more. */
     playOn(next) {
       tree = next;

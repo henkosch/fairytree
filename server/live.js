@@ -13,12 +13,12 @@
  */
 import { randomUUID } from 'node:crypto';
 import { now, sleep } from '../common/clock.js';
-import { openCalming } from '../web/music/calming.js';
 import { flashWatcher } from '../web/shared/flashing.js';
 import { placesOf } from '../web/effects/draw.js';
 import livingRoom from '../web/trees/living_room.js';
 import { log } from '../common/log.js';
 import { Refused } from './http.js';
+import { coloursOf, openQuickWay } from './quick-way.js';
 import { openSteady } from './steady.js';
 
 const FPS = 30;
@@ -51,37 +51,41 @@ export function openLive({ show, lights, layout, supervisor, isMeasuring, gently
    *   leds, size       of each string, and the bytes of one picture
    *   watch            looks for flashes
    *   below            the start of the show that was on then
-   *   steady           for quick ones, each of which is shown at once: makes them even. Otherwise null
-   *   seen, calm       for quick ones: the last that was shown, and what makes them soft while nothing may flash
+   *   quick            for quick ones, otherwise null: { steady, way }, what makes them even (steady.js) and
+   *                    shows them at once (quick-way.js)
    *   start            when picture 0 is due; undefined until the first one came
    *   next, heard      the number of the next picture, and when the last one came
    *   dimmed, flashed  numbers of pictures: the latest that comes less than a second after the tree
    *                    got dark, and the latest that counts as flashing */
   let sender = null;
   let over = {};                 // the one before: { token, why }
-  let fading = { faded: 0 };     // the one before on the tree: { steady, start, end, faded: when nothing is left of it }
+  let fading = { faded: 0 };     // the one before on the tree: { quick, start, end, faded: when nothing is left of it }
   let timer = null;
 
   const dueAt = (start, time) => Math.floor((time - start) * FPS);
-  /** Whether a picture with that number is on its way to the tree, or if it came at once, was there just now. */
-  const matters = (number, { start, steady }) => number >= dueAt(start, clock()) - (steady ? FPS : 0);
+  /** Whether something is on the tree, or on its way there, that flashes. */
+  const isFlashing = ({ quick, flashed, start }) => (quick ? quick.way.isFlashing() : flashed >= dueAt(start, clock()));
+  /** So long the last picture has to stand still before it fades. */
+  function restOf({ quick, dimmed, start }) {
+    const isDim = !lights.flashing() && dimmed >= dueAt(start, clock());
+    return Math.max(SOON_S, quick ? quick.way.rest_s() : isDim && CALM_S);
+  }
 
   function end(why, fade_s = FADE_S) {
     if (!sender) return hurry(fade_s);
-    const was = sender, { token, start, dimmed } = was;
+    const was = sender, { token, start } = was;
     sender = null;
     over = { token, why };
     clearInterval(timer);
-    was.steady?.close();
+    was.quick?.steady.close();
     if (start === undefined) return;
-    const rest_s = !lights.flashing() && matters(dimmed, was) ? CALM_S : SOON_S;
-    fade(was, clock() + rest_s, fade_s);
+    fade(was, clock() + restOf(was), fade_s);
     log('no more pictures from a browser:', why);
   }
-  function fade({ steady, start }, from, fade_s) {
-    if (steady) supervisor()?.endReceived({ rest_s: from - clock(), fade_s });
+  function fade({ quick, start }, from, fade_s) {
+    if (quick) supervisor()?.endReceived({ rest_s: from - clock(), fade_s });
     else supervisor()?.setLive({ start, end: from, fade_s });
-    fading = { steady, start, end: from, faded: from + fade_s };
+    fading = { quick, start, end: from, faded: from + fade_s };
   }
   /** What still fades away softly is in somebody's way now. */
   function hurry(fade_s) {
@@ -113,10 +117,10 @@ export function openLive({ show, lights, layout, supervisor, isMeasuring, gently
   function cover(time) {
     // In step with the frames of the show, so that every picture is shown as it is.
     const base = show.start(), inStep = base + Math.ceil((time + LEAD_S - base) * FPS) / FPS;
-    sender.start = sender.steady ? time : inStep;
+    sender.start = sender.quick ? time : inStep;
     if (show.get().id === null) gently();
-    if (!sender.steady) supervisor().setLive({ start: sender.start });
-    log(sender.steady ? 'pictures from a browser, to music' : 'pictures from a browser');
+    if (!sender.quick) supervisor().setLive({ start: sender.start });
+    log(sender.quick ? 'pictures from a browser, to music' : 'pictures from a browser');
   }
   /** Notes which of these pictures flash. Each is a list of bytes for every string. */
   function lookAt(pictures, from) {
@@ -127,30 +131,9 @@ export function openLive({ show, lights, layout, supervisor, isMeasuring, gently
     });
   }
 
-  /** Hands these pictures to the players, by `send(parts)`: for each string its LEDs and the bytes for them. */
-  function handOn(pictures, send) {
-    const bytesOf = s => Buffer.concat(pictures.map(picture => picture[s])).toString('base64');
-    send(sender.leds.map((leds, s) => ({ leds, rgb: bytesOf(s) })));
-  }
-  /** So soft that it does not flash. That is done here and not in the page: some may be lost on the way, and what
-   * comes after them would be a flash although none was made. */
-  function calmed(picture, time) {
-    sender.calm ??= openCalming(sender.places, sender.seen);
-    return sender.calm(picture.map(coloursOf), time).map(string => Buffer.from(string.flat()));
-  }
-  /** A quick picture, now. */
+  /** A quick picture, now. If it must not be seen that is the end: the page hears of it with its next one. */
   function showNow(colours) {
-    const time = clock(), number = (time - sender.start) * FPS, asItCame = stringsIn(colours, 0, sender.leds);
-    if (lights.flashing()) sender.calm = null;
-    const picture = lights.flashing() ? asItCame : calmed(asItCame, time);
-    lookAt([picture], number);
-    // It is made so that this never happens. If it does, the page hears of it with its next one.
-    if (sender.flashed >= number && !lights.flashing()) {
-      end('flashing');
-      return;
-    }
-    sender.seen = picture.map(coloursOf);
-    handOn([picture], parts => supervisor().receive(parts.map(({ rgb }) => ({ rgb, eased: true }))));
+    if (!sender.quick.way.show(stringsIn(colours, 0, sender.leds))) end('flashing');
   }
   /** One picture that is to be seen as soon as it is here. */
   function takeQuick(from, colours, made_s) {
@@ -158,7 +141,7 @@ export function openLive({ show, lights, layout, supervisor, isMeasuring, gently
     if (sender.start === undefined) cover(clock());
     const mine = sender;
     // Whoever only repeats old ones has nothing more to show.
-    if (mine.steady.take(from, made_s, colours)) mine.heard = clock();
+    if (mine.quick.steady.take(from, made_s, colours)) mine.heard = clock();
     mine.next = Math.max(mine.next, from + 1);
     return { due: from };
   }
@@ -181,19 +164,20 @@ export function openLive({ show, lights, layout, supervisor, isMeasuring, gently
     }
     sender.next = from + count;
     sender.heard = time;
-    handOn(fresh, parts => supervisor().addPictures(from + old, parts));
+    const bytesOf = i => Buffer.concat(fresh.map(picture => picture[i])).toString('base64');
+    supervisor().addPictures(from + old, leds.map((length, i) => ({ leds: length, rgb: bytesOf(i) })));
     return { due };
   }
 
   return {
     on: () => sender?.start !== undefined,
     /** Whether they follow music. */
-    isQuick: () => sender?.start !== undefined && !!sender.steady,
+    isQuick: () => sender?.start !== undefined && !!sender.quick,
     /** Somebody else decides from now on. The page hears `why` with its next pictures. */
     end,
     /** Nothing may flash from now on: that ends it, if what is on the tree or on its way there does. */
     calm() {
-      if (sender && matters(sender.flashed, sender)) end('flashing');
+      if (sender && isFlashing(sender)) end('flashing');
     },
     /** A page wants to send pictures: resolves to its token. `quick`: each is to be shown at once. */
     async begin({ quick } = {}) {
@@ -203,12 +187,14 @@ export function openLive({ show, lights, layout, supervisor, isMeasuring, gently
       hurry(FADE_S);
       const tree = layout() ?? livingRoom, leds = tree.strings.map(string => string.points.length);
       const begun = clock(), wait_s = Math.max(0, fading.faded - begun);
-      const places = placesOf(tree);
       const mine = {
         token: randomUUID(), begun,
-        steady: quick === true ? openSteady({ show: showNow, clock }) : null,
+        quick: quick === true ? {
+          steady: openSteady({ show: showNow, clock }),
+          way: openQuickWay({ layout: tree, supervisor, mayFlash: lights.flashing, clock }),
+        } : null,
         leds, size: 3 * leds.reduce((sum, count) => sum + count, 0),
-        places, watch: flashWatcher(places), seen: undefined, calm: null,
+        watch: flashWatcher(placesOf(tree)),
         below: show.start(), start: undefined,
         next: 0, heard: begun + wait_s,
         dimmed: -Infinity, flashed: -Infinity,
@@ -218,17 +204,17 @@ export function openLive({ show, lights, layout, supervisor, isMeasuring, gently
       // The one before may still be fading out.
       if (wait_s) await sleep(1000 * wait_s);
       if (sender !== mine) throw new Refused(410, 'over', { why: over.why });
-      return { token: mine.token, leds, lead_s: mine.steady ? 0 : LEAD_S };
+      return { token: mine.token, leds, lead_s: mine.quick ? 0 : LEAD_S };
     },
     /** Pictures from number `from` on (the first is 0): r, g, b of every LED, string after string.
      * The answer says which one is `due` now. A quick one comes alone, with the moment it was `made_s` on the page's
      * clock, and is due when it is there. */
     pictures(token, from, colours, { made_s } = {}) {
       refuseOthers(token);
-      const { size, steady, start } = sender, count = colours.length / size, most = steady ? 1 : MOST_AT_ONCE;
+      const { size, quick, start } = sender, count = colours.length / size, most = quick ? 1 : MOST_AT_ONCE;
       const fits = isCount(from, 0) && isCount(count, 1) && count <= most, isMissingFirst = start === undefined && from > 0;
-      if (!fits || (isMissingFirst && !steady)) throw new Refused(400, 'pictures');
-      return steady ? takeQuick(from, colours, made_s) : takeAhead(from, colours, count);
+      if (!fits || (isMissingFirst && !quick)) throw new Refused(400, 'pictures');
+      return quick ? takeQuick(from, colours, made_s) : takeAhead(from, colours, count);
     },
     stop(token) {
       if (sender && token === sender.token) leave('stopped');
@@ -236,7 +222,7 @@ export function openLive({ show, lights, layout, supervisor, isMeasuring, gently
     },
     close() {
       clearInterval(timer);
-      sender?.steady?.close();
+      sender?.quick?.steady.close();
     },
   };
 }
@@ -251,5 +237,3 @@ export function stringsIn(colours, start, leds) {
     return string;
   });
 }
-/** Bytes as a list of [r, g, b]. */
-const coloursOf = rgb => Array.from({ length: rgb.length / 3 }, (_, i) => rgb.subarray(3 * i, 3 * i + 3));

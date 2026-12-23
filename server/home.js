@@ -11,6 +11,7 @@ import { openFlashingRule, openFrameRate } from './brightness.js';
 import { openOwnShows } from './own-shows.js';
 import { sameLights } from './points.js';
 import { openJobs } from './scan-jobs.js';
+import { openSoundPort } from './sound-port.js';
 import { openStrings } from './strings.js';
 import { openTree } from './tree.js';
 import { FIRST_TREE, MOST_TREES, openTreeList } from './tree-list.js';
@@ -30,7 +31,7 @@ export function openHome(store, { version, plays }) {
   const trees = [];
   const stringsOf = new Map(), marksOf = new Map();          // tree -> its strings; what onMarks said (flashing.js)
   const treeOf = id => trees.find(tree => tree.id === id);
-  const jobs = openJobs();
+  const jobs = openJobs(), soundPort = openSoundPort();
 
   stringsOf.set(FIRST_TREE, openStrings(store));
   for (const { id } of list.all()) {
@@ -89,6 +90,7 @@ export function openHome(store, { version, plays }) {
     hideAddresses,
     jobs,
     fps: frameRate.fps,
+    soundPort,
   });
 
   /** The trees are others now: what flashes on any of them has to be found out anew. */

@@ -15,9 +15,10 @@
 import { openBeats } from './beats.js';
 import { openRestlessness } from './restlessness.js';
 
-/** From which strength on they count, in dB below as loud as can be. High notes are always weaker than deep ones. */
-const QUIET_DB = { level: -54, bass: -56, middle: -58, treble: -68 };
-const PARTS = Object.keys(QUIET_DB);
+/** From which strength on they count, in dB below as loud as can be, unless somebody knows better. High notes are always
+ * weaker than deep ones. */
+const USUAL_QUIET_DB = { level: -54, bass: -56, middle: -58, treble: -68 };
+const PARTS = Object.keys(USUAL_QUIET_DB);
 /** Halfway to its ends the slider for the sensitivity moves that by so much. */
 const SENSITIVITY_DB = 20;
 
@@ -75,10 +76,11 @@ function entryAt(entries, moment) {
 }
 
 /** `bands` are those in which the beats are looked for: { isDeep, counts } for each (beats.js). `apart` says how many
- * pieces of sound one has to go back until they have nothing in common any more. */
-export function openMoments({ bands, apart }) {
-  const scales = PARTS.map(part => ({ scale: openScale(QUIET_DB[part], apart), shown: 0 }));
-  const beats = openBeats({ bands, apart });
+ * pieces of sound one has to go back until they have nothing in common any more. `quiet_db` is from which strength on
+ * { level, bass, middle, treble } count, and `least_db` what makes a beat (beats.js). */
+export function openMoments({ bands, apart, quiet_db = USUAL_QUIET_DB, least_db }) {
+  const scales = PARTS.map(part => ({ scale: openScale(quiet_db[part], apart), shown: 0 }));
+  const beats = openBeats({ bands, apart, least_db });
   let past = []; // { time, sound } after each piece, the latest last
   let time = 0;
   let shift_db = 0;
@@ -104,7 +106,7 @@ export function openMoments({ bands, apart }) {
       sound = { level, bass, middle, treble, swell, flow: sound.flow + lasts_s * level };
       past.push({ time, sound });
       if (past[0].time < time - 2 * REMEMBERS_S) past = past.filter(one => one.time >= time - REMEMBERS_S);
-      beats.hear(bands_db, { time, lasts_s, isLoud: level > HEARD, quiet_db: QUIET_DB.level - shift_db });
+      beats.hear(bands_db, { time, lasts_s, isLoud: level > HEARD, quiet_db: quiet_db.level - shift_db });
       if (isMusic()) musicAt = time;
     },
     /** From -1 (only loud music counts) to 1 (whispers count, too). */

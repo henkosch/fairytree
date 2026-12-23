@@ -11,18 +11,18 @@ import { openRestlessness } from './restlessness.js';
 const DEEP_COUNTS = 2.5; // a kick drum or a bass carries the beat, so it counts more
 
 const APART_S = 0.2; // no two beats are closer together
-const LEAST_APART_S = 0.08; // but for one that is much stronger or deeper: a drum just after a rattle
+const LEAST_APART_S = 0.055; // but for one that is much stronger or deeper: a drum just after a rattle
 const DEEPER = 0.1;
 const GROWS_S = 0.035; // so long a stroke may turn out stronger than it began
-const LEAST_DB = 1.5; // the average rise of all bands
+const USUAL_LEAST_DB = 1.5; // the average rise of all bands
 const NOISE = 1; // times its restlessness a band may get louder for no reason
 const USUAL_S = 1.5; // what is usual is learnt in this time
 const PEAK_S = 5; // and what is strong is forgotten in this
 const BAND_QUIET_DB = 14; // a single band is weaker than all of the sound
 
 /** `bands` are bands of pitches from the lowest to the highest; `isDeep`: it is one of a kick drum or a bass. Pieces of
- * sound that are `apart` have nothing in common any more. */
-export function openBeats({ bands: given, apart }) {
+ * sound that are `apart` have nothing in common any more. `least_db`: so much all bands have to get louder on average. */
+export function openBeats({ bands: given, apart, least_db = USUAL_LEAST_DB }) {
   const looksBack = apart + 1; // pieces of sound, for noise is never the same
   const bands = given.map(({ isDeep }) => ({
     isDeep,
@@ -51,9 +51,9 @@ export function openBeats({ bands: given, apart }) {
   function note({ rise, high }, { time, lasts_s, isLoud }) {
     const latest = beats.at(-1);
     const since = latest ? time - latest.time : Infinity;
-    const strength = Math.min(1, rise / Math.max(strongest, 2 * LEAST_DB));
+    const strength = Math.min(1, rise / Math.max(strongest, 2 * least_db));
     if (since <= Math.max(GROWS_S, 1.5 * lasts_s) && strength > latest.strength) Object.assign(latest, { strength, high });
-    const sticksOut = rise > LEAST_DB && rise > 0.6 + 2 * usual && rise > 0.35 * strongest;
+    const sticksOut = rise > least_db && rise > 0.4 * least_db + 2 * usual && rise > 0.35 * strongest;
     const isNext = !latest || strength > 1.4 * latest.strength || high < latest.high - DEEPER;
     const isApart = since >= (isNext ? LEAST_APART_S : APART_S);
     if (!isLoud || !sticksOut || !isApart) return;

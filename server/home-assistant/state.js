@@ -7,10 +7,10 @@ function doLightsAnswer(strings) {
   return strings.length && strings.every(string => string.ok) ? true : null;
 }
 
-/** `state` is that of the tree (tree.js), `shows` and `groups` are the names, [{ id, name }], and `none` is the word
+/** `state` is that of the tree (tree.js), `shows`, `groups` and `music` are the names, [{ id, name }], and `none` is the word
  * for no group. */
-export function stateOf(state, { shows, groups, none }) {
-  const { show, brightness, rotate, group, timetable, strings } = state;
+export function stateOf(state, { shows, groups, music, none }) {
+  const { show, brightness, rotate, group, timetable, strings, music_device: device } = state;
   const nameIn = (list, id) => list.find(one => one.id === id)?.name;
   const answer = doLightsAnswer(strings);
   return {
@@ -21,6 +21,8 @@ export function stateOf(state, { shows, groups, none }) {
     show: show.id,
     group: (rotate && nameIn(groups, group)) || none,
     timetable: timetable.slots.length ? asSwitch(timetable.on) : null,
+    music: asSwitch(device.on),
+    music_effect: nameIn(music, device.effect),
     lights: answer === null ? null : asSwitch(answer),
   };
 }

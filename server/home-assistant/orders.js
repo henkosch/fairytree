@@ -9,6 +9,7 @@ import { playOn, switchAll } from '../play-on.js';
 /** What can be asked: the end of the topic (topics.js). */
 export const ORDER = {
   LIGHT: 'set', GROUP: 'group/set', NEXT: 'next/set', TIMETABLE: 'timetable/set', FOLLOW: 'follow/set',
+  MUSIC: 'music/set', MUSIC_EFFECT: 'music_effect/set',
 };
 const DIMMEST = 5, BRIGHTEST = 100;
 const isOn = text => text.trim().toUpperCase() === 'ON', isOff = text => text.trim().toUpperCase() === 'OFF';
@@ -34,7 +35,7 @@ export function lightOrder(text) {
 /** The one that is meant, by its name or by its id. */
 const idOf = (list, asked) => (list.find(one => one.name === asked) ?? list.find(one => one.id === asked))?.id;
 
-/** `home`: home.js. `names()`: { shows, groups, none }, as they are now (state.js). */
+/** `home`: home.js. `names()`: { shows, groups, music, none }, as they are now (state.js). */
 export function openOrders({ home, names }) {
   /** Trees for which it is just being found out whether a show flashes. */
   const choosing = new Map();
@@ -74,12 +75,24 @@ export function openOrders({ home, names }) {
     if (!isOn(text) && !isOff(text)) throw wrong('it is neither ON nor OFF');
     tree.setTimetable({ on: isOn(text) });
   }
+  /** Whether it follows a microphone device in the home. */
+  function music(tree, text) {
+    if (!isOn(text) && !isOff(text)) throw wrong('it is neither ON nor OFF');
+    tree.setMusic({ on: isOn(text) });
+  }
+  function musicEffect(tree, asked) {
+    const id = idOf(names().music, asked);
+    if (!id) throw wrong('unknown effect for music');
+    tree.setMusic({ effect: id });
+  }
   const can = {
     [ORDER.LIGHT]: light,
     [ORDER.GROUP]: group,
     [ORDER.NEXT]: tree => tree.next(),
     [ORDER.TIMETABLE]: timetable,
     [ORDER.FOLLOW]: tree => tree.followTimetable(),
+    [ORDER.MUSIC]: music,
+    [ORDER.MUSIC_EFFECT]: musicEffect,
   };
   /** Does what is asked of a tree. An error, Refused if it cannot be done. */
   return async (tree, what, text) => {

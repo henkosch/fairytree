@@ -14,9 +14,10 @@ const piece = name => `{{ value_json.${name} }}`;
  * topics    of the tree, and `status` of the home (topics.js)
  * name      of the tree
  * effects   the names of all shows that can be chosen, and `groups` those of the groups, with the one for none
+ * music     the names of the effects that follow music
  * text      finds a text by its key (names.js)
  */
-export function deviceOf({ topics, status, name, effects, groups, text, version }) {
+export function deviceOf({ topics, status, name, effects, groups, music, text, version }) {
   const { device, state, set } = topics;
   const hears = { state_topic: state };
   const part = (platform, id, more) => ({ platform, unique_id: `${device}-${id}`, ...more });
@@ -53,6 +54,14 @@ export function deviceOf({ topics, status, name, effects, groups, text, version 
       }),
       follow: part('button', 'follow', {
         name: text('entities.follow'), icon: 'mdi:clock-start', command_topic: set(ORDER.FOLLOW), ...withTimetable,
+      }),
+      music: part('switch', 'music', {
+        ...hears, name: text('entities.music'), icon: 'mdi:music-note', command_topic: set(ORDER.MUSIC),
+        value_template: piece('music'),
+      }),
+      music_effect: part('select', 'music_effect', {
+        ...hears, name: text('entities.music_effect'), icon: 'mdi:music-box-multiple', command_topic: set(ORDER.MUSIC_EFFECT),
+        value_template: piece('music_effect'), options: music,
       }),
       lights: part('binary_sensor', 'lights', {
         ...hears, name: text('entities.lights'), device_class: 'connectivity', entity_category: 'diagnostic',
