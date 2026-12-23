@@ -16,21 +16,21 @@ Open the page in the browser of any phone or computer on the same network, at `h
 - **‹ and ›** beside the name of what plays: back to what was on before, and forward again. An effect you were working on counts as one step, however much you changed. After the last one, **›** goes on to the next card. Going back also shows on the real tree, unless **Only on the screen** is chosen.
 - **Buttons on the picture:** pause, full screen, **Sample trees**, **Record a video** and **Hide the 3D picture**; **Share** is below the picture. On a phone pause and full screen are on the picture, and **…** opens the others. Pause only stops the tree on the screen, not the real one.
 - **On and Brightness** apply to the whole tree. Changes fade softly. On a phone they stay at hand while you scroll and in the other parts of the page, in the bar at the top or below the picture: one tap switches, and the sun opens the brightness, and the choice where an effect plays.
-- **Filters:** All, Calm, Party, Night and Favourites (the star). Each card says which one it belongs to.
+- **Filters:** All, Calm, Party and Night, and below them **Favourites, groups**. Each card says which one it belongs to.
 - **Cards:** every effect has a short video and a description. The pencil opens an effect for changing, the star makes it a favourite.
 
-Four buttons lead to the parts of the page. On a phone they are at the bottom, on a wide screen at the top right.
+These buttons lead to the parts of the page. On a phone they are at the bottom, on a wide screen at the top right.
 
 | Button | What is there |
 |---|---|
-| **Effects** | The cards, brightness and filters |
+| **Effects** | The cards, brightness, filters, favourites and groups |
 | **My effects** | Everything you have made, and the ways to a new effect: the effect lab and the effect editor |
-| **Timetable** | What plays when, and the favourite groups. In the online demo there is no timetable, so this button is called **Groups** |
+| **Timetable** | What plays when. The online demo has no timetable |
 | **Settings** | The list of your real trees, setting up the lights, measuring the tree, the sample trees, flashing effects, [Home Assistant](home-assistant.md), language, signing out |
 
 ![The page on a phone: the tree at the top, the cards below; beside it the panel Colours and tempo](pictures/phone.jpg)
 
-Every place keeps what you were doing in it. Go from the effect editor to the timetable and back to **My effects**, and the editor is there again, with the same text, and it plays again. A dot on the button says that something is still open there. Tapping the lit button leads to the beginning of its place, and so does the link at the top. The back button of the browser goes to what you saw before.
+**My effects**, **Timetable** and **Settings** keep what you were doing in them. Go from the effect editor to the timetable and back to **My effects**, and the editor is there again, with the same text, and it plays again. A dot on the button says that something is still open there. Tapping the lit button leads to the beginning of its place, and so does the link at the top. The back button of the browser goes to what you saw before.
 
 **Sample trees** open on the picture. The **colours and tempo** of an effect open where you ask for them: with the pencil under its card, with the button at the picture on the picture. On a phone both come up from below. Close them with the X, by tapping beside them or by pulling them down; everything else is as you left it, and goes on playing.
 
@@ -92,13 +92,13 @@ Your version gets its own card and works like the built-in effects: it can be a 
 
 ## Favourites and groups
 
-![The list of favourite groups](pictures/guide-groups.jpg)
+![The groups above the effects, with the switch that lets them take turns](pictures/guide-groups.jpg)
 
-The star on a card adds the effect to your **Favourites**. Beside these you can make any number of groups under **Timetable**, in the part **Favourite groups**. Three are ready, and you can change them: **Quiet hours**, **Party time** and **Good night**.
+The star on a card adds the effect to your **Favourites**. The line **Favourites, groups** above the effects opens them: there you choose the group whose effects you want to see.
 
-An effect can be in several groups.
+Beside the favourites there can be any number of groups. Three are ready, and you can change them: **Quiet hours**, **Party time** and **Good night**. **Edit** lets you tick what belongs to the chosen group, and rename or delete it; the **+** begins a new one. An effect can be in several groups. There is a way to the groups under **Timetable**, too, for an entry can play a whole group.
 
-**Taking turns:** when a group is chosen above the cards, the switch **Take turns** lets its effects follow each other in random order, every two to three minutes. An effect you choose yourself meanwhile stays on for as long. It takes at least two effects.
+**Taking turns:** the switch **Take turns** lets the effects of the chosen group follow each other in random order, every two to three minutes. An effect you choose yourself meanwhile stays on for as long. It takes at least two effects.
 
 While a group takes turns, its name stands under the name of the effect, with the time left until the next one. **›** brings the next one at once, a tap on the name of the group shows its effects, and **×** ends it: the effect that is on stays. If the timetable lets the group take turns, the line says so, and **×** lasts until the timetable's next time.
 

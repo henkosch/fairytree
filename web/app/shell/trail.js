@@ -1,21 +1,34 @@
 /* Where one is on the page, and the browser's history of it.
  *
  *   place   the lit one of the four; what stands beside the tree is always its own
- *   open    what is open in it, one level at most: a tool, INSIDE for a step the
- *           panel makes by itself (a group, an entry), or null
+ *   open    what is open in it: a tool, or null. INSIDE after it, or alone, is one step
+ *           further, which the panel makes by itself (a group, an entry)
  *   sheet   what is in the sheet: the choice of the tree, the colours, or null. After a
  *           colon the show whose colours they are, if they were asked for at its card
  *
- * Every place remembers what was open in it. "Back" goes to what one saw before,
+ * Every place remembers what was open in it; only the effects always begin with the
+ * cards, for nobody has anything unfinished there. "Back" goes to what one saw before,
  * the link at the top goes up; where both are the same it is one step.
  *
  * `show(now, before, how)` puts it on the screen; `how` is { wish, again }: what to
  * begin with, and whether it goes on as it was left.
  */
-export const INSIDE = '>';
+const INSIDE = '>';
+/** One step into a tool, or into the page of the place without one. */
+export const insideOf = tool => (tool ?? '') + INSIDE;
+export const isInside = open => !!open?.endsWith(INSIDE);
+/** The tool that is open, however far one is in it; null for the page of the place. */
+export const toolOf = open => (isInside(open) ? open.slice(0, -INSIDE.length) : open) || null;
+/** One step up from there: out of the panel's own step, or else to the page of the place. */
+const above = open => (isInside(open) ? toolOf(open) : null);
+
 const START = { place: 'effects', open: null, sheet: null };
 const same = (a, b) => !!a && !!b && a.place === b.place && a.open === b.open && a.sheet === b.sheet;
-const pick = ({ place, open = null, sheet = null }) => ({ place, open, sheet });
+/** Where an entry of the history leads. The groups were a place of their own before they came to the effects. */
+function pick({ place, open = null, sheet = null }) {
+  if (place === 'groups') return { place: 'effects', open: isInside(open) ? insideOf('groups') : 'groups', sheet };
+  return { place, open, sheet };
+}
 const PATIENCE_MS = 700; // a browser that has nothing to go back to says nothing
 
 export function openTrail(show) {
@@ -34,7 +47,7 @@ export function openTrail(show) {
 
   function put(next) {
     now = next;
-    kept = { ...kept, [now.place]: now.open };
+    kept = { ...kept, [now.place]: now.place === START.place ? null : now.open };
   }
   function push(next) {
     const before = now;
@@ -56,8 +69,8 @@ export function openTrail(show) {
         drawn = next;
         await show(next, before, how);
         // The panel did not go in again by itself.
-        if (now === next && now.open === INSIDE && !inner) {
-          replace({ ...now, open: null });
+        if (now === next && isInside(now.open) && !inner) {
+          replace({ ...now, open: above(now.open) });
           drawn = now;
         }
       })
@@ -77,7 +90,7 @@ export function openTrail(show) {
   }
   /** `now` is there already; what has to change on the screen? */
   function arrive(next, how = { again: true }) {
-    if (inner && drawn.open === INSIDE && same({ ...drawn, open: null }, next)) {
+    if (inner && isInside(drawn.open) && same({ ...drawn, open: above(drawn.open) }, next)) {
       const up = inner;
       inner = null;
       drawn = next;
@@ -110,15 +123,15 @@ export function openTrail(show) {
       inner = null;
       return draw({ wish, again });
     },
-    /** To the root of the place. */
+    /** One step up, at last to the root of the place. */
     up() {
-      if (now.open !== null) leave({ ...now, open: null }, push);
+      if (now.open !== null) leave({ ...now, open: above(now.open) }, push);
     },
     /** A panel goes one step in: `up` is called when somebody leaves it again. */
     inside(up) {
       inner = up;
-      if (now.open !== INSIDE) {
-        push({ ...now, open: INSIDE });
+      if (!isInside(now.open)) {
+        push({ ...now, open: insideOf(now.open) });
         drawn = now;
       }
     },

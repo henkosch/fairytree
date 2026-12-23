@@ -1,5 +1,6 @@
 /* Favourite groups: what is in them, and what they are called. */
 import { el, button, careful } from '../../ui/dom.js';
+import { keyed } from '../../ui/refill.js';
 import { find, shows } from '../../../shared/catalogue.js';
 import { FAVOURITES } from '../../../shared/book.js';
 import { groupName, nextName, titleOf } from '../../ui/names.js';
@@ -9,8 +10,9 @@ export const title = 'groups.title';
 
 let last = null; // the group that was open when another language was chosen
 
-export function open(box, { connection, page, t, again }) {
-  let chosen = again ? last : null; // the id of the group being looked at
+/** `wish` is what it is opened for: `{ group: id }`, or `{ new: true }` for another one. */
+export function open(box, { connection, page, t, again, wish = {} }) {
+  let chosen = wish.group ?? (again ? last : null); // the id of the group being looked at
   const up = () => {
     chosen = null;
     draw();
@@ -96,7 +98,7 @@ export function open(box, { connection, page, t, again }) {
           );
         }),
       ),
-      add,
+      keyed('new', add),
       trouble,
     );
   }
@@ -150,6 +152,8 @@ export function open(box, { connection, page, t, again }) {
     else list();
   }
   draw();
+  // When the page has put the panel up and gone to its beginning: the field for the name is at the end of it.
+  if (wish.new) requestAnimationFrame(() => box.querySelector('[data-key=new]')?.click());
   // The list follows the news; a group that somebody edits here is left alone.
   let known = '';
   const unlisten = page.listen(state => {

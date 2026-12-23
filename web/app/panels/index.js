@@ -1,16 +1,16 @@
 /* What opens beside the tree. The places are always in sight, in the bar with
  * the four buttons; the tools open in them, the sheets on the picture. Each is a file in panels/
  * (docs/contracts/page.md, Panel) and a line here. `needs` is the ability the
- * connection must have, `lacks` one it must not have. */
+ * connection must have. */
 export const PLACES = [
   { id: 'effects', icon: 'cards' }, // the cards: the page itself
   { id: 'mine', icon: 'brush', texts: ['mine', 'lab', 'code'] },
   { id: 'plan', icon: 'clock', needs: 'timetable', texts: ['timetable'] },
-  { id: 'groups', icon: 'star', lacks: 'timetable' },
   { id: 'settings', icon: 'gear', texts: ['preferences', 'setup', 'scan', 'look', 'tree', 'flashing'] },
 ];
 /** `of` is the place a tool belongs to: only there it opens. */
 const TOOLS = [
+  { id: 'groups', of: 'effects' },
   { id: 'setup', of: 'settings', needs: 'setup', texts: ['setup', 'tree'] },
   { id: 'scan', of: 'settings', needs: 'scan' },
   { id: 'look', of: 'settings', needs: 'setup', texts: ['look', 'tree'] },
@@ -26,8 +26,8 @@ const SHEETS = [
 ];
 const fits =
   can =>
-  ({ needs, lacks }) =>
-    (!needs || can[needs]) && !(lacks && can[lacks]);
+  ({ needs }) =>
+    !needs || can[needs];
 export const places = can => PLACES.filter(fits(can));
 export const tools = can => TOOLS.filter(fits(can));
 export const placeOf = id => TOOLS.find(p => p.id === id).of;

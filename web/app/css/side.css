@@ -263,12 +263,94 @@
   color: var(--gold);
   background: var(--chip);
 }
+.groups .new {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  padding: 0;
+  border-style: dashed;
+  color: var(--gold);
+}
 .turns {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 4px 14px;
   margin: 0 2px 12px;
+}
+.turns .note {
+  width: 100%;
+}
+.with-icon {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.with-icon svg {
+  width: 18px;
+  height: 18px;
+}
+#editGroup {
+  margin-left: auto;
+}
+/* The way to the favourites and the groups, over the whole width: what is in there is said in words. */
+.favourites {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 44px;
+  margin-bottom: 12px;
+  padding: 0 16px 0 13px;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: var(--panel);
+  font-size: 15px;
+  text-align: left;
+}
+.favourites svg {
+  width: 18px;
+  height: 18px;
+}
+.favourites span {
+  flex: none;
+}
+.favourites small {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 13.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.favourites small.on {
+  color: var(--gold);
+}
+.favourites::after {
+  content: '';
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin: 0 2px 4px 4px;
+  border: solid var(--muted);
+  border-width: 0 2px 2px 0;
+  rotate: 45deg;
+}
+.favourites:has(small[hidden])::after {
+  margin-left: auto;
+}
+.favourites[aria-expanded='true'] {
+  border-color: var(--gold);
+  background: var(--chip);
+  color: var(--gold);
+}
+.favourites[aria-expanded='true'] svg {
+  fill: currentColor;
+}
+.favourites[aria-expanded='true']::after {
+  margin: 4px 2px 0 auto;
+  border-color: currentColor;
+  rotate: 225deg;
 }
 #rotate,
 .toggle {

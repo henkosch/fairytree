@@ -161,12 +161,15 @@
         <button type="button" data-mood="party" data-t="ui.mood_party"></button>
         <button type="button" data-mood="night" data-t="ui.mood_night"></button>
       </div>
-      <button class="chip" id="favourites" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-star"/></svg><span data-t="ui.favourites"></span></button>
     </div>
-    <div class="groups" id="groups" role="group" data-t-label="groups.title" hidden></div>
-    <div class="turns" id="turns" hidden>
-      <button class="bare" id="rotate" type="button" role="switch" aria-checked="false"><i aria-hidden="true"></i><span data-t="ui.turns"></span></button>
-      <p class="note" id="turnsNote"></p>
+    <button class="favourites" id="favourites" type="button" aria-expanded="false" aria-controls="favouritesBox"><svg aria-hidden="true"><use href="#i-star"/></svg><span data-t="ui.favourites_groups"></span><small id="turnsSay"></small></button>
+    <div id="favouritesBox" hidden>
+      <div class="groups" id="groups" role="group" data-t-label="groups.title"></div>
+      <div class="turns">
+        <button class="bare" id="rotate" type="button" role="switch" aria-checked="false"><i aria-hidden="true"></i><span data-t="ui.turns"></span></button>
+        <button class="plain with-icon" id="editGroup" type="button"><svg aria-hidden="true"><use href="#i-pen"/></svg><span data-t="groups.edit"></span></button>
+        <p class="note" id="turnsNote"></p>
+      </div>
     </div>
     <div class="hint" id="hint" role="status" hidden><p data-t="ui.hint"></p><button class="round" id="hintClose" type="button" data-t-label="ui.close"><svg aria-hidden="true"><use href="#i-close"/></svg></button></div>
     <div class="cards" id="cards"></div>

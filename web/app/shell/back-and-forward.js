@@ -33,7 +33,7 @@ export function openBackAndForward(parts) {
     stopTurns: () => send(to => to.rotate(false, realTree.state.group)),
     openGroup(id) {
       chooser.openGroup(id);
-      places.goTo('effects');
+      places.toCards();
       redraw();
     },
     linkTo: links.carrying,

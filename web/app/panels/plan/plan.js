@@ -1,7 +1,6 @@
-/* The timetable, and below it the groups it plays: one is chosen by the other.
- * While somebody is in an entry or in a group, only that part is there. */
-import { el } from '../../ui/dom.js';
-import * as groups from '../groups/groups.js';
+/* The timetable, and below it the way to the groups that it can play: they are
+ * put together at the effects. */
+import { el, icon } from '../../ui/dom.js';
 import * as timetable from '../timetable/timetable.js';
 
 export const title = 'timetable.title';
@@ -9,28 +8,23 @@ export const oneTree = true;
 
 export function open(box, given) {
   const { page, t } = given;
-  const parts = [timetable, groups].map(() => el('div'));
-  const heading = el('h2', { className: 'part' }, t(groups.title));
-  /** Shows only this one of them; null: all. */
-  function alone(part) {
-    for (const one of [...parts, heading]) one.hidden = part !== null && one !== part;
+  const entries = el('div');
+  const toGroups = el(
+    'button',
+    { type: 'button', className: 'item choice to-groups', onclick: () => page.going.open('groups') },
+    icon('star'),
+    el('b', {}, t('groups.title')),
+    el('span', {}, t('groups.for_timetable')),
+  );
+  box.replaceChildren(entries, toGroups);
+  /** While somebody is in an entry only that is there. */
+  function inside(up, name, called) {
+    toGroups.hidden = true;
+    const upAgain = () => {
+      toGroups.hidden = false;
+      up();
+    };
+    page.going.inside(upAgain, name, called);
   }
-  box.replaceChildren(parts[0], heading, parts[1]);
-  /** What one of the two gets for the page: when it goes one step in, the other one makes room. */
-  function pageFor(part) {
-    function inside(up, name, called) {
-      alone(part);
-      page.going.inside(
-        () => {
-          alone(null);
-          up();
-        },
-        t(title),
-        called,
-      );
-    }
-    return { ...page, going: { ...page.going, inside } };
-  }
-  const closing = [timetable, groups].map((panel, k) => panel.open(parts[k], { ...given, page: pageFor(parts[k]) }));
-  return () => closing.forEach(close => close());
+  return timetable.open(entries, { ...given, page: { ...page, going: { ...page.going, inside } } });
 }

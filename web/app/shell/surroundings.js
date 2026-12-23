@@ -67,7 +67,7 @@ export function openSurroundings(begun) {
   const places = openPlaces({ trail, realTree, sheet, fullScreen });
   const editing = openEditing({ ...begun, trail, sheet });
   const sharing = openSharing(begun);
-  const chooser = openChooser({ ...begun, cards, keep, redraw });
+  const chooser = openChooser({ ...begun, trail, cards, keep, redraw });
   const panelsWatch = announcer();
   /** Whether code written on this page is on the real tree, as the effect editor says: 'this' that is open, or
    * that 'before'. The editor may be closed meanwhile. */
@@ -124,7 +124,7 @@ export function openSurroundings(begun) {
   /** To the cards, with a word on how one gets other colours. */
   function hint() {
     chooser.hint(true);
-    trail.go('effects');
+    places.toCards();
   }
   function switchLights(now) {
     if (now.brightness) view.dim(now.brightness / 100);
@@ -215,7 +215,7 @@ export function openSurroundings(begun) {
     isTreeBusy: () => ['setup', 'scan'].includes(side.tool?.id),
     /** Opens what was open when the page was loaded. */
     async goOn() {
-      if (trail.now.place !== 'effects') await trail.again();
+      if (trail.now.place !== 'effects' || trail.now.open) await trail.again();
     },
   };
 }

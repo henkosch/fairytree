@@ -3,17 +3,18 @@
  */
 import { find, shows } from '../../shared/catalogue.js';
 import { FAVOURITES } from '../../shared/book.js';
-import { byId, el } from '../ui/dom.js';
+import { byId, el, icon, label } from '../ui/dom.js';
 import { t } from '../ui/i18n.js';
 import { groupName } from '../ui/names.js';
 import { memory } from '../data/storage.js';
 import { drawBroken } from './broken.js';
 import { shownOn } from './title.js';
+import { insideOf } from './trail.js';
 
 const MOODS = ['calm', 'party', 'night'];
 
 /** `keep(promise)` says so if something could not be kept; `redraw()` draws the page anew. */
-export function openChooser({ cards, realTree, current, keep, redraw }) {
+export function openChooser({ trail, cards, realTree, current, keep, redraw }) {
   // Somebody came to give an effect other colours: a line above the cards says how, and a tap on one opens them.
   let isHinting = false;
 
@@ -33,26 +34,40 @@ export function openChooser({ cards, realTree, current, keep, redraw }) {
 
   function drawFilter() {
     for (const button of byId('moods').children) press(button, !onlyFavourites() && button.dataset.mood === mood());
-    press(byId('favourites'), onlyFavourites());
-    byId('groups').hidden = !onlyFavourites() || !group();
-    if (group()) drawGroups(realTree.state.groups);
+    byId('favourites').setAttribute('aria-expanded', onlyFavourites());
+    byId('favouritesBox').hidden = !onlyFavourites() || !group();
+    if (!group()) return;
+    drawGroups(realTree.state.groups);
+    label(byId('editGroup'), t('ui.edit_it', { name: groupName(group()) }));
+  }
+  /** One that is not there yet. */
+  function newGroupButton() {
+    const button = el('button', { type: 'button', className: 'new' }, icon('plus'));
+    label(button, t('groups.new'));
+    return button;
   }
   function drawGroups(groups) {
     const names = groups.map(one => [one.id, groupName(one)]);
     const box = byId('groups');
-    if (box.dataset.names !== JSON.stringify(names)) {
-      box.dataset.names = JSON.stringify(names);
-      box.replaceChildren(...names.map(([value, textContent]) => el('button', { type: 'button', textContent, value })));
+    const drawnOf = JSON.stringify([names, t('groups.new')]);
+    if (box.dataset.names !== drawnOf) {
+      box.dataset.names = drawnOf;
+      const buttons = names.map(([value, textContent]) => el('button', { type: 'button', textContent, value }));
+      box.replaceChildren(...buttons, newGroupButton());
     }
-    for (const button of box.children) press(button, button.value === group().id);
+    for (const button of box.children) if (button.value) press(button, button.value === group().id);
   }
-  /** The switch that lets the effects of the group take turns. */
+  /** The switch that lets the effects of the group take turns, and a word on it while it is not in sight. */
   function drawTurns() {
     const chosen = group();
     const { state } = realTree;
     // Trees that take turns would not stay in step.
-    byId('turns').hidden = !onlyFavourites() || !chosen?.shows.length || realTree.all;
+    byId('rotate').hidden = byId('turnsNote').hidden = !chosen?.shows.length || realTree.all;
+    byId('turnsSay').hidden = !chosen || onlyFavourites() || realTree.all;
     if (!chosen) return;
+    const inTurn = state.rotate && state.groups.find(one => one.id === state.group);
+    byId('turnsSay').textContent = inTurn ? t('ui.turning', { name: groupName(inTurn) }) : t('ui.not_turning');
+    byId('turnsSay').classList.toggle('on', !!inTurn);
     const isOn = !!state.rotate && chosen.id === state.group;
     const isTooSmall = chosen.shows.filter(id => find(id)).length < 2;
     byId('rotate').setAttribute('aria-checked', isOn);
@@ -87,8 +102,12 @@ export function openChooser({ cards, realTree, current, keep, redraw }) {
     if (button) act(button);
   };
   byId('moods').onclick = onButton(button => choose({ mood: button.dataset.mood, onlyFavourites: false }));
-  byId('favourites').onclick = () => choose({ mood: '', onlyFavourites: true });
-  byId('groups').onclick = onButton(button => choose({ group: button.value }));
+  byId('favourites').onclick = () => choose({ mood: '', onlyFavourites: !onlyFavourites() });
+  byId('groups').onclick = onButton(button => {
+    if (button.value) choose({ group: button.value });
+    else trail.go('effects', { open: 'groups', wish: { new: true } });
+  });
+  byId('editGroup').onclick = () => trail.go('effects', { open: insideOf('groups'), wish: { group: group().id } });
   byId('rotate').onclick = () => {
     const on = byId('rotate').getAttribute('aria-checked') !== 'true';
     const { id } = group();

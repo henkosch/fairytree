@@ -16,21 +16,21 @@ A felület bármelyik, ugyanazon a hálózaton lévő telefonról vagy számít�
 - **‹ és ›** a futó effekt neve mellett: vissza az előző effekthez, illetve előre. Amin éppen dolgozol, az egy lépésnek számít, akármennyit változtatsz rajta. Az utolsó után a **›** a következő kártyára lép. A visszalépés a valódi fán is látszik, kivéve, ha a **Csak a képernyőn** van kiválasztva.
 - **Gombok a képen:** szünet, teljes képernyő, **Mintafák**, **Videó készítése** és **3D kép elrejtése**; a **Megosztás** a kép alatt van. Telefonon a képen a szünet és a teljes képernyő látszik, a többit a **…** gomb nyitja meg. A szünet csak a képernyőn látható fát állítja meg, a valódit nem.
 - **Be és Fényerő:** az egész fára vonatkozik. A változás lágy átmenettel történik. Telefonon görgetés közben és a többi részben is kéznél van, a képernyő tetején vagy a kép alatti sávban: a kapcsoló egy koppintás, a nap ikon pedig a fényerőt nyitja meg, és azt, hogy hol induljon el az effekt.
-- **Szűrők:** Mind, Nyugis, Bulis, Éjszakai és Kedvencek (a csillag). A kártyán is látszik, melyik effekt melyik csoportba tartozik.
+- **Szűrők:** Mind, Nyugis, Bulis és Éjszakai, alattuk a **Kedvencek, csoportok**. A kártyán is látszik, melyik effekt melyik csoportba tartozik.
 - **Kártyák:** minden effektnek van egy rövid videója és leírása. A ceruza az effekt szerkesztését nyitja meg, a csillag a kedvencek közé teszi.
 
-Négy gomb vezet az oldal részeihez. Telefonon alul, széles képernyőn jobb oldalt felül találhatók.
+Az oldal részeihez ezek a gombok vezetnek. Telefonon alul, széles képernyőn jobb oldalt felül találhatók.
 
 | Gomb | Mi van ott? |
 |---|---|
-| **Effektek** | A kártyák, a fényerő és a szűrők |
+| **Effektek** | A kártyák, a fényerő, a szűrők, a kedvencek és a csoportok |
 | **Saját** | Minden, amit készítettél, és az új effektek készítése: az Effektműhely és az Effektíró |
-| **Időzítés** | Mikor mi menjen, és a kedvenccsoportok. Az online demóban nincs időzítés, ott a gomb neve **Csoportok** |
+| **Időzítés** | Mikor mi menjen. Az online demóban nincs időzítés |
 | **Beállítások** | A valódi fák listája, a fényfüzérek beállítása, a fa felmérése, a mintafák, a villogó effektek, a [Home Assistant](home-assistant.hu.md), a nyelv és a kijelentkezés |
 
 ![A felület telefonon: felül a fa, alatta a kártyák, mellette a Színek és tempó panel](pictures/phone.hu.jpg)
 
-Minden rész megőrzi, hol tartottál benne. Ha az Effektíróból átmész az Időzítésre, majd vissza a **Saját** részre, a szerkesztő ugyanazzal a szöveggel fogad, és az effekt újra elindul. A gombon egy pont jelzi, ha ott valami nyitva maradt. A kiemelt gombra koppintva az adott rész kezdőoldalára jutsz, ahogy a felső hivatkozással is. A böngésző vissza gombja ahhoz visz, amit előzőleg láttál.
+A **Saját**, az **Időzítés** és a **Beállítások** megőrzi, hol tartottál benne. Ha az Effektíróból átmész az Időzítésre, majd vissza a **Saját** részre, a szerkesztő ugyanazzal a szöveggel fogad, és az effekt újra elindul. A gombon egy pont jelzi, ha ott valami nyitva maradt. A kiemelt gombra koppintva az adott rész kezdőoldalára jutsz, ahogy a felső hivatkozással is. A böngésző vissza gombja ahhoz visz, amit előzőleg láttál.
 
 A **Mintafák** a képen nyílnak meg. Egy effekt **színei és tempója** ott, ahol megnyitod: a ceruzával a kártya alatt, a kép alatti gombbal a képen. Telefonon mindkettő alulról jön fel. Az X gombbal, melléjük koppintva vagy lehúzva zárhatók be; közben minden más úgy marad, ahogy volt, és az effekt is megy tovább.
 
@@ -92,13 +92,13 @@ A változat saját kártyát kap, és ugyanúgy használható, mint a beépítet
 
 ## Kedvencek és csoportok
 
-![A kedvenccsoportok listája](pictures/guide-groups.hu.jpg)
+![A csoportok az effektek fölött, a váltakozás kapcsolójával](pictures/guide-groups.hu.jpg)
 
-A kártya csillagával az effekt a **Kedvencek** közé kerül. A Kedvencek mellett tetszőleges számú csoport létrehozható az **Időzítés** gomb alatt, a **Kedvenccsoportok** részben. Három csoport előre elkészült, ezek is átírhatók: **Csendes órák**, **Buli** és **Jó éjszakát**.
+A kártya csillagával az effekt a **Kedvencek** közé kerül. Az effektek fölött a **Kedvencek, csoportok** sor nyitja meg őket: itt választhatod ki, melyik csoport effektjei látszódjanak.
 
-Egy effekt több csoportban is szerepelhet.
+A Kedvencek mellett tetszőleges számú csoport lehet. Három előre elkészült, ezek is átírhatók: **Csendes órák**, **Buli** és **Jó éjszakát**. A **Szerkesztés** gombbal bejelölheted, mi tartozzon a kiválasztott csoportba, és átnevezheted vagy törölheted; a **+** új csoportot kezd. Egy effekt több csoportban is szerepelhet. Az **Időzítés** alól is vezet út a csoportokhoz, mert egy időpontban egy egész csoport is mehet.
 
-**Váltakozás:** ha a kártyák fölött egy csoport van kiválasztva, a **Váltakozás** kapcsolóval a csoport effektjei két-három percenként véletlenszerű sorrendben váltják egymást. Ha közben te választasz egy effektet, az is ennyi ideig marad a fán. Legalább két effekt kell hozzá.
+**Váltakozás:** a kapcsolóval a kiválasztott csoport effektjei két-három percenként véletlenszerű sorrendben váltják egymást. Ha közben te választasz egy effektet, az is ennyi ideig marad a fán. Legalább két effekt kell hozzá.
 
 Amíg egy csoport effektjei váltják egymást, a futó effekt neve alatt ott a csoport neve és az, hogy mennyi idő van hátra a váltásig. A **›** azonnal a következőre ugrik, a csoport nevére koppintva megjelennek az effektjei, az **×** pedig kikapcsolja a váltakozást: az marad, ami éppen megy. Ha az időzítés szerint váltakoznak, a sor ezt is jelzi, és az **×** az időzítés következő időpontjáig érvényes.
 

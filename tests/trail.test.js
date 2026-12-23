@@ -28,7 +28,7 @@ globalThis.history = {
   back: () => jump(at - 1),
   forward: () => jump(at + 1),
 };
-const { INSIDE, openTrail } = await import('../web/app/shell/trail.js');
+const { insideOf, isInside, openTrail, toolOf } = await import('../web/app/shell/trail.js');
 const rest = () => pause(40);
 const name = ({ place, open, sheet }) => place + (open ? '/' + open : '') + (sheet ? '+' + sheet : '');
 /** A page of its own for every test; with `loaded` the same one, loaded again. */
@@ -133,7 +133,7 @@ test('a panel goes in by itself, and leaving that is its own business', async ()
   let goesIn = true;
   const { trail, shown, is } = page({
     panel: (its, now) => {
-      if (now.open === INSIDE && goesIn) its.inside(() => ups.push('again'));
+      if (isInside(now.open) && goesIn) its.inside(() => ups.push('again'));
     },
   });
   await trail.go('plan');
@@ -164,6 +164,38 @@ test('a panel goes in by itself, and leaving that is its own business', async ()
   await trail.go('plan');
   await rest();
   assert.equal(is(), 'plan');
+});
+
+test('a tool can go in one step, too: up leads through it to the place', async () => {
+  const ups = [];
+  const { trail, is } = page({
+    panel: (its, now) => {
+      if (isInside(now.open)) its.inside(() => ups.push('to the list'));
+    },
+  });
+  await trail.go('plan');
+  // Straight to one of the groups: the list is above it, and "back" is still where one came from.
+  await trail.go('effects', { open: insideOf('groups'), wish: 'g-1' });
+  assert.equal(is(), 'effects/groups>');
+  assert.equal(toolOf(trail.now.open), 'groups');
+  trail.up();
+  assert.deepEqual(ups, ['to the list']);
+  assert.equal(is(), 'effects/groups');
+  trail.up();
+  assert.equal(is(), 'effects');
+  await trail.go('mine');
+  await trail.go('effects', { open: 'groups' });
+  await trail.go('mine');
+  await trail.go('effects');
+  assert.equal(is(), 'effects', 'the cards, whatever was open in front of them');
+});
+
+test('the groups were a place of their own once: a page that was left there finds them', async () => {
+  for (const [open, now] of [[null, 'effects/groups'], ['>', 'effects/groups>']]) {
+    page();
+    entries = [{ place: 'groups', open, sheet: null, kept: {} }];
+    assert.equal(page({ loaded: true }).is(), now);
+  }
 });
 
 test('loaded again one is where one was, and the other places have not forgotten either', async () => {

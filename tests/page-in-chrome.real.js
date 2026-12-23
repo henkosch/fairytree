@@ -85,6 +85,7 @@ const press = (selector, key) => `(async () => {
   button.focus();
   button.click();
 })()`;
+const LIT_PLACE = `document.querySelector('#places [aria-current]')?.value`;
 const HAS_FOCUS = selector => `!!document.activeElement?.matches('${selector}')`;
 
 test('who uses a keyboard does not lose the place: the focus goes on after something was pressed', HOW, async () => {
@@ -102,8 +103,23 @@ test('who uses a keyboard does not lose the place: the focus goes on after somet
       await page.wait(`!!document.querySelector('#toolBox form.entry') && ${HAS_FOCUS('#toolTitle')}`);
       await page.run(press('#toolBox button', 'timetable.cancel'));
       await page.wait(`!document.querySelector('#toolBox form.entry')`);
+
+      await page.run(press('#toolBox .to-groups', ''));
+      await page.wait(`!!document.querySelector('#toolBox .rows') && ${HAS_FOCUS('#toolTitle')}`);
+      assert.equal(await page.run(LIT_PLACE), 'effects', 'the groups are at home among the effects');
       await page.run(press('#toolBox button.item', ''));
       await page.wait(`!!document.querySelector('#toolBox .pickable') && ${HAS_FOCUS('#toolTitle')}`);
+      // Up through the list to the cards, and back to where one came from.
+      await page.run(click('#toolBack'));
+      await page.wait(`!!document.querySelector('#toolBox .rows .item')`);
+      await page.run('history.back()');
+      await page.wait(`${LIT_PLACE} === 'plan' && !!document.querySelector('#toolBox .to-groups')`);
+
+      await page.run(openPlace('effects'));
+      await page.wait(`document.querySelector('#favourites').checkVisibility()`);
+      await page.run(click('#favourites'));
+      await page.run(click('#groups .new'));
+      await page.wait(HAS_FOCUS('#toolBox form.name input'));
 
       await page.run(openPlace('settings'));
       await page.wait(`document.querySelectorAll('#toolBox .home li').length === 2`);

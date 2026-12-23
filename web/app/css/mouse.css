@@ -8,6 +8,7 @@
   :is(
       .plain:not(.main, .sure),
       .chip,
+      .favourites:not([aria-expanded='true']),
       .moods button,
       .groups button,
       .day,
