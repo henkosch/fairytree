@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { contrast, flips, light, movement, proper, treeOf } from '../tools/measure.js';
+import { contrast, flips, light, movement, proper, treeOf } from '../tools/lib/measure.js';
 import { drawer, strings, useTree } from '../web/effects/draw.js';
 import { EFFECTS } from '../web/effects/index.js';
 import { distance } from '../web/effects/lib/math.js';

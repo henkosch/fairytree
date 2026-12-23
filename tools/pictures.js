@@ -13,7 +13,7 @@
  * All but the first and the last also in Hungarian (.hu.jpg). Lights that are
  * found and a tree that is measured are made up: nothing here looks for real ones.
  *
- * Needs Chrome and ffmpeg (tools/chrome.js).
+ * Needs Chrome and ffmpeg (tools/lib/chrome.js).
  */
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -21,7 +21,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { RECIPES } from '../web/effects/recipes/index.js';
 import livingRoom from '../web/trees/living_room.js';
-import { FFMPEG, needHelpers, sleep, withChrome } from './chrome.js';
+import { FFMPEG, needHelpers, sleep, withChrome } from './lib/chrome.js';
 
 const ROOT = path.join(import.meta.dirname, '..');
 const PICTURES = path.join(ROOT, 'docs', 'pictures');

@@ -8,7 +8,7 @@ import test, { after } from 'node:test';
 import { openLine } from '../server/line.js';
 import { openOwnEffects } from '../server/own-effects.js';
 import { openStore } from '../server/store.js';
-import { treeOf } from '../tools/measure.js';
+import { treeOf } from '../tools/lib/measure.js';
 import { eventually, pause } from './help/wait.js';
 
 const ROOT = fs.mkdtempSync(path.join(os.tmpdir(), 'tree-own-'));

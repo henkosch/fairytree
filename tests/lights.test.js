@@ -10,7 +10,7 @@ import { watchFlashes } from '../web/shared/flashing.js';
 import { atTempo } from '../web/shared/settings.js';
 import { drawer, useTree } from '../web/effects/draw.js';
 import livingRoom from '../web/trees/living_room.js';
-import { treeOf } from '../tools/measure.js';
+import { treeOf } from '../tools/lib/measure.js';
 import { openMarks } from '../server/flashing.js';
 
 useTree(livingRoom);

@@ -18,9 +18,9 @@ import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { crc32, deflateSync } from 'node:zlib';
 import { strings } from '../player/effects.js';
-import { treeOf } from './measure.js';
+import { treeOf } from './lib/measure.js';
 import { pictureOf } from '../web/shared/flashing.js';
-import { drawingOf, inWords, label, putUp } from './shows.js';
+import { drawingOf, inWords, label, putUp } from './lib/drawings.js';
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,

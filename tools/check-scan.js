@@ -2,7 +2,7 @@
  * hand holds a phone, reads the videos, works out the layout, and prints how
  * close it is to the truth. Takes some minutes, and needs ffmpeg.
  *
- *   node scan/synth.js [--keep FOLDER] [NAME ...]      the trees are in simulate.js
+ *   node tools/check-scan.js [--keep FOLDER] [NAME ...]      the trees are in lib/made-up-scan.js
  *
  * --keep  keeps the videos in this folder, and uses those already there
  */
@@ -14,11 +14,11 @@ import { parseArgs } from 'node:util';
 import { SCAN, codeFor, litIn } from '../web/effects/tools/scan.js';
 import { Random, noise } from '../web/effects/lib/random.js';
 import naturalTree from '../web/trees/natural.js';
-import { look } from './adjust.js';
-import { decode, FPS } from './decode.js';
-import { ffmpeg } from './ffmpeg.js';
-import { HEIGHT, TREES, WIDTH, compare, phonesAround, visible } from './simulate.js';
-import { solve } from './solve.js';
+import { look } from '../scan/adjust.js';
+import { decode, FPS } from '../scan/decode.js';
+import { ffmpeg } from '../scan/ffmpeg.js';
+import { HEIGHT, TREES, WIDTH, compare, phonesAround, visible } from './lib/made-up-scan.js';
+import { solve } from '../scan/solve.js';
 
 /** The phone as a hand holds it at a time: it sways a little, and turns a little. */
 function inHand(cam, seed, t) {

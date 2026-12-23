@@ -25,8 +25,8 @@
  */
 import { parseArgs } from 'node:util';
 import { strings } from '../player/effects.js';
-import { contrast, flips, light, movement, treeOf } from './measure.js';
-import { drawingOf, inWords, label, putUp } from './shows.js';
+import { contrast, flips, light, movement, treeOf } from './lib/measure.js';
+import { drawingOf, inWords, label, putUp } from './lib/drawings.js';
 
 const FPS = 30;
 const FROM_S = 5; // what an effect does at its very beginning says little

@@ -1,9 +1,9 @@
 /* Made-up scans of a known tree, to see how close the solver gets: phones
  * around the tree, and what a video from there would tell. Without any video:
- * scan/synth.js makes those too.
+ * tools/check-scan.js makes those too.
  */
-import { Random } from '../web/effects/lib/random.js';
-import { look, phone } from './adjust.js';
+import { Random } from '../../web/effects/lib/random.js';
+import { look, phone } from '../../scan/adjust.js';
 
 export const WIDTH = 540, HEIGHT = 960;
 

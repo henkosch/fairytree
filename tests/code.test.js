@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 import { drawingOf, effectOf } from './help/own-text.js';
-import { flips, light, movement, proper, treeOf } from '../tools/measure.js';
+import { flips, light, movement, proper, treeOf } from '../tools/lib/measure.js';
 import { ALL, CALLBACKS, EXAMPLES, LESSONS, NAMES, OPTIONAL } from '../web/app/panels/code/lists.js';
 import {
   afterReturn,

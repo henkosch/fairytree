@@ -13,7 +13,7 @@ const { openWay } = await import('../web/app/way.js');
 const { inUse, load, openEffects, strings } = await import('../player/effects.js');
 const { openRun } = await import('../player/run.js');
 const { runFlashes } = await import('../web/shared/flashing.js');
-const { treeOf } = await import('../tools/measure.js');
+const { treeOf } = await import('../tools/lib/measure.js');
 
 const simulated = { driver: 'simulated', ok: true };
 const real = { driver: 'govee', ok: true };

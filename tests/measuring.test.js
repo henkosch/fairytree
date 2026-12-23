@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { treeOf } from '../tools/measure.js';
+import { treeOf } from '../tools/lib/measure.js';
 import { drawer, useTree } from '../web/effects/draw.js';
 import calibrate from '../web/effects/tools/calibrate.js';
 import levels from '../web/effects/tools/levels.js';

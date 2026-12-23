@@ -9,9 +9,9 @@ import test from 'node:test';
 import { aboutVideo, whereNext } from '../scan/advice.js';
 import { decode } from '../scan/decode.js';
 import { haveFfmpeg } from '../scan/ffmpeg.js';
-import { TREES, compare, phonesAround, viewOf } from '../scan/simulate.js';
+import { TREES, compare, phonesAround, viewOf } from '../tools/lib/made-up-scan.js';
 import { solve } from '../scan/solve.js';
-import { film } from '../scan/synth.js';
+import { film } from '../tools/check-scan.js';
 import markedTree from '../web/trees/marked.js';
 import naturalTree from '../web/trees/natural.js';
 

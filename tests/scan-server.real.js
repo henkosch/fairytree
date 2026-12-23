@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
-import { compare, phonesAround, viewOf } from '../scan/simulate.js';
+import { compare, phonesAround, viewOf } from '../tools/lib/made-up-scan.js';
 import { openScan } from '../server/scan.js';
 import { openStore } from '../server/store.js';
 import naturalTree from '../web/trees/natural.js';

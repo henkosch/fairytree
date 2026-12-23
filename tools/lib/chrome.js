@@ -53,7 +53,7 @@ export async function withChrome(work) {
     let home = process.env.TREE_URL;
     if (!home) {
       const server = spawn(process.execPath, [
-        path.join(import.meta.dirname, '..', 'server.js'),
+        path.join(import.meta.dirname, '..', '..', 'server.js'),
         '--no-players',
         '--film',
         '--port',

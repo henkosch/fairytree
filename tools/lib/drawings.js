@@ -3,14 +3,14 @@
  * in .json is a file with a recipe of the effect lab. */
 import fs from 'node:fs';
 import path from 'node:path';
-import { find, inUse, isMeasuring, load, setOwn, shows } from '../player/effects.js';
-import { effectsOf, idOf, readTexts } from '../player/own-files.js';
-import { openRun } from '../player/run.js';
-import { placesOf } from '../web/effects/draw.js';
-import { checkRecipe } from '../web/effects/recipes/recipe.js';
-import { runFlashes } from '../web/shared/flashing.js';
+import { find, inUse, isMeasuring, load, setOwn, shows } from '../../player/effects.js';
+import { effectsOf, idOf, readTexts } from '../../player/own-files.js';
+import { openRun } from '../../player/run.js';
+import { placesOf } from '../../web/effects/draw.js';
+import { checkRecipe } from '../../web/effects/recipes/recipe.js';
+import { runFlashes } from '../../web/shared/flashing.js';
 
-const USUAL_DATA = path.join(import.meta.dirname, '..', 'data');
+const USUAL_DATA = path.join(import.meta.dirname, '..', '..', 'data');
 const files = new Map(); // id -> the file of a recipe
 const codes = new Map(); // id -> the text of an effect somebody wrote
 

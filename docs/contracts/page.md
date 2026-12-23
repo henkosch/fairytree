@@ -134,7 +134,7 @@ A sample tree is something to look at, and something a real tree can be made of.
 
 The page records its own 3D picture (`web/app/film.js`), so it needs no program and works in Docker too. The server's ffmpeg makes the video small. A show without a video has a card drawn from the effect itself (`web/app/drawn.js`).
 
-`npm run clips` films all built-in effects with a hidden Chrome, `npm run clips -- candles sea@12` only some, from that second on. It starts a server of its own that touches no lights. `npm run pictures` takes the pictures of the README and the user guide the same way (`tools/chrome.js`), `npm run pictures -- trees guide-lab` only some. The lights and the scan in them are made up.
+`npm run clips` films all built-in effects with a hidden Chrome, `npm run clips -- candles sea@12` only some, from that second on. It starts a server of its own that touches no lights. `npm run pictures` takes the pictures of the README and the user guide the same way (`tools/lib/chrome.js`), `npm run pictures -- trees guide-lab` only some. The lights and the scan in them are made up.
 
 ## Texts
 

@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 import { pathToFileURL } from 'node:url';
-import { contrast, cut, flashes, flips, light, movement, proper, treeOf } from '../tools/measure.js';
+import { contrast, cut, flashes, flips, light, movement, proper, treeOf } from '../tools/lib/measure.js';
 import { BLOCKS } from '../web/effects/blocks/index.js';
 import { fromLink, tidy, toLink } from '../web/shared/settings.js';
 import { packRecipe, unpackRecipe } from '../web/shared/recipes.js';

@@ -5,7 +5,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { load } from '../player/effects.js';
 import { flashesOf, picturesOf, withCode } from './help/own-code.js';
-import { flips, light, movement, proper, treeOf } from '../tools/measure.js';
+import { flips, light, movement, proper, treeOf } from '../tools/lib/measure.js';
 import { BLOCKS } from '../web/effects/blocks/index.js';
 import { checkRecipe } from '../web/effects/recipes/recipe.js';
 import * as helpers from '../web/effects/helpers.js';
