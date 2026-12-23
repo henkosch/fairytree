@@ -63,11 +63,9 @@ export function openHome(store, { version, plays }) {
     flashing: {
       mayFlash: flashingRule.allowed,
       wouldFlash: own.wouldFlash,
+      isCalm: own.isCalm,
       version,
-      onNewTree() {
-        own.checkAgain();
-        checkWhatPlays();
-      },
+      onNewTree: checkAgain,
       onMarks(ids) {
         if (!stringsOf.has(id)) return;          // it was removed in the meantime
         marksOf.set(id, ids);
@@ -88,9 +86,10 @@ export function openHome(store, { version, plays }) {
     jobs,
   });
 
-  /** If nothing may flash: what plays may do so on another layout, also with the settings it was tuned to. */
-  async function checkWhatPlays() {
-    if (!flashingRule.allowed()) await Promise.all(trees.map(tree => tree.calm()));
+  /** The trees are others now: what flashes on any of them has to be found out anew. */
+  function checkAgain() {
+    own.checkAgain();
+    for (const tree of trees) tree.lookAgain();
   }
   /** The other tree that has these lights: { id, blink() }, or nothing. Simulated ones are nobody's. */
   function whoHas(string, exceptOn) {
@@ -138,7 +137,6 @@ export function openHome(store, { version, plays }) {
 
   for (const { id } of list.all()) open(id);
   own.checkAll();
-  checkWhatPlays();
 
   return {
     own, treeOf,
@@ -168,7 +166,7 @@ export function openHome(store, { version, plays }) {
       own.tellCatalogue();
       await tree.close();
       // What flashed on that one only does not flash any more.
-      own.checkAgain();
+      checkAgain();
       own.effects.again();
       log(`tree ${tree.id} removed, its files stay in`, list.pathOf(tree.id));
     },
@@ -177,7 +175,7 @@ export function openHome(store, { version, plays }) {
     async allowFlashing(allowed) {
       flashingRule.allow(allowed);
       log('flashing', allowed ? 'allowed' : 'never');
-      await checkWhatPlays();
+      await Promise.all(trees.map(tree => tree.lookAgain()));
     },
     /** Starts the players of all trees. */
     play: () => Promise.all(trees.map(play)),

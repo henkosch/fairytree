@@ -10,10 +10,10 @@ import { same } from '../web/shared/settings.js';
 
 /**
  * show, program, live        the parts of the tree
- * find, isMeasuring          the catalogue's
+ * find                       the catalogue's
  * wouldFlash(show, params)   whether a show flashes on any tree of the home
  */
-export function openChoosing({ show, program, live, find, isMeasuring, wouldFlash }) {
+export function openChoosing({ show, program, live, find, wouldFlash }) {
   let choices = 0;                       // counts them: the latest one wins
 
   /** Puts a show on, null for lights off. `from`: in step with other trees, which began with it then.
@@ -61,15 +61,17 @@ export function openChoosing({ show, program, live, find, isMeasuring, wouldFlas
       return program.setTimetable(changes);
     },
     setBrightness: program.setBrightness,
-    /** From now on nothing may flash: what does is taken off, as soon as that is known. */
-    async calm() {
-      live.calm();
-      const { id, params } = show.get(), playing = id === null || isMeasuring(id) ? null : find(id);
-      if (!playing) return;
-      const mustGo = await wouldFlash(playing, params).catch(() => true);
+    /** If what is on is held back, because nothing may flash (show.js), it is found out whether it does: then
+     * something else takes its place, or it is seen as it is meant. */
+    async checkHeldBack() {
+      if (!show.isHeldBack()) return;
+      const { id, params } = show.get();
+      const mustGo = await wouldFlash(find(id), params).catch(() => true);
       // By what plays then, not by what was chosen: a choice that was refused meanwhile leaves this one on.
       const now = show.get();
-      if (mustGo && now.id === id && same(now.params, params)) program.replace();
+      if (now.id !== id || !same(now.params, params)) return;
+      if (mustGo) program.replace();
+      else show.renewed();
     },
   };
 }

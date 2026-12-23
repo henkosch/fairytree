@@ -23,6 +23,8 @@ import { tryWrite } from './store.js';
 const SECONDS = 30, SECONDS_TUNING = 15;
 /** When nobody is waiting for the answer. */
 const REST_MS = 24;
+/** So many answers about tuned shows are remembered. */
+const MOST_KNOWN = 300;
 
 /** Runs a job in the background, one at a time: called again while it runs, it only goes on. */
 function background(job) {
@@ -108,10 +110,12 @@ export function openMarks({ store, version, shows, check, onMarks, onNewTree }) 
  * book              the profiles and recipes (web/shared/book.js); it keeps the answers
  * checkEverywhere   on all trees; with `tuning` newer settings may take the place of these
  * isMeasuring(id)   whether a show is a measuring pattern: those are never asked about
+ * versionOf(id)     of an effect somebody wrote: with another text it may flash
  */
-export function openOwnChecks({ book, checkEverywhere, isMeasuring }) {
+export function openOwnChecks({ book, checkEverywhere, isMeasuring, versionOf = () => '' }) {
   let round = 0;                 // another one whenever the trees are others: what was begun before does not count
   let latest = { key: null, answer: null };                  // the settings that were asked about last
+  const known = new Map();       // an effect with all its settings -> whether it flashes, the oldest first
   let isClosed = false;
 
   const checkAll = background(async () => {
@@ -122,13 +126,29 @@ export function openOwnChecks({ book, checkEverywhere, isMeasuring }) {
     }
   });
 
+  /** An effect with all its settings, as a text. */
+  function keyOf({ effect, params }, changes) {
+    const settings = { ...effect.defaults, ...params, ...changes };
+    return [effect.id, versionOf(effect.id), JSON.stringify(settings)].join(' ');
+  }
+  /** What the catalogue knows, undefined if that is not enough. */
+  function toldByCatalogue(show, changes) {
+    if (isMeasuring(show.id)) return false;
+    return show.measured && (show.flashes || !Object.keys(changes).length) ? show.flashes : undefined;
+  }
   /** A slider asks for the same again and again. */
-  function askOnce(id, settings, tuning) {
-    const key = id + JSON.stringify(settings);
+  function askOnce(show, changes, tuning) {
+    const key = keyOf(show, changes);
     if (latest.key !== key) {
-      latest = { key, answer: checkEverywhere(id, settings, { seconds: SECONDS_TUNING, rest_ms: 0, tuning }) };
+      const how = { seconds: SECONDS_TUNING, rest_ms: 0, tuning };
+      latest = { key, answer: checkEverywhere(show.effect.id, { ...show.params, ...changes }, how) };
     }
     return latest.answer;
+  }
+  function remember(key, flashes) {
+    known.delete(key);
+    known.set(key, flashes);
+    if (known.size > MOST_KNOWN) known.delete(known.keys().next().value);
   }
 
   return {
@@ -138,22 +158,26 @@ export function openOwnChecks({ book, checkEverywhere, isMeasuring }) {
     forget() {
       round++;
       latest = { key: null, answer: null };
+      known.clear();
       book.forgetMeasured();
       checkAll();
     },
     /** Resolves to whether a show (from the catalogue) would flash, tuned with `params`.
      * `tuning`: newer settings may take the place of these; then it is an error with `replaced`. */
     async wouldFlash(show, params, { tuning = false } = {}) {
-      if (isMeasuring(show.id)) return false;
-      if (show.measured && (show.flashes || !Object.keys(params).length)) return show.flashes;
-      const settings = { ...show.params, ...params };
-      let answer, asked;
+      const told = toldByCatalogue(show, params) ?? known.get(keyOf(show, params));
+      if (told !== undefined) return told;
+      let answer, asked, key;
       do {
         asked = round;
-        answer = await askOnce(show.effect.id, settings, tuning);
-      } while (asked !== round);                 // the trees are others by now
+        key = keyOf(show, params);
+        answer = await askOnce(show, params, tuning);
+      } while (asked !== round || key !== keyOf(show, params));      // the trees or the effect are others by now
+      remember(key, answer);
       return answer;
     },
+    /** Whether it is known by now that a show does not flash, tuned with `params`. */
+    isCalm: (show, params) => (toldByCatalogue(show, params) ?? known.get(keyOf(show, params))) === false,
     close() {
       isClosed = true;
     },

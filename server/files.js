@@ -23,14 +23,16 @@ const TRIES = 50, BETWEEN_MS = 10;
 export function pause(ms) {
   Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 }
-/** For what may fail because somebody else has the file: tries it once, or waits for them a little. */
+/** Whether something failed because another program has the file: Windows says it in one of these ways. */
+export const isHeld = error => ['EBUSY', 'EPERM', 'EACCES'].includes(error.code);
+/** For what may fail for that: tries it once, or waits for them a little. */
 const once = act => act();
-function patiently(act) {
+export function patiently(act) {
   for (let tries = 1; ; tries++) {
     try {
       return act();
     } catch (e) {
-      if (e.code === 'ENOENT' || tries > TRIES) throw e;
+      if (!isHeld(e) || tries > TRIES) throw e;
       pause(BETWEEN_MS);
     }
   }
@@ -92,12 +94,21 @@ export function openTogether(folder) {
     }
     isUnread = false;
     try {
-      listed = JSON.parse(text).map(({ from, to }) => ({ from: String(from), to: String(to) }));
+      const moves = JSON.parse(text);
+      const isMove = ({ from, to }) => typeof from === 'string' && typeof to === 'string';
+      if (!moves.every(isMove)) throw new Error('something else is in it');
+      listed = moves;
     } catch (e) {
-      // It was written whole, so nobody can tell any more what it was.
-      log('together.json is damaged:', e.message);
+      putAside(e.message);
     }
     waiting = listed;
+  }
+  /** It was written whole, so nobody can tell any more what it was. Said once, and not at every start. */
+  function putAside(why) {
+    log('together.json is damaged, and kept as together.json.damaged:', why);
+    try {
+      fs.renameSync(list, list + '.damaged');
+    } catch (e) { /* the next one that is written takes its place */ }
   }
   /** Returns whether a file has taken its place. */
   function make({ from, to }, how) {

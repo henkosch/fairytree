@@ -24,14 +24,18 @@ export function openOwnShows({ store, version, trees, layouts, marks }) {
   const ownEffects = openOwnEffects({
     store, version, layouts,
     changed(id) {
+      // Profiles of it draw something else now.
+      book.forgetMeasured(id);
+      checks.checkAll();
       tellCatalogue();
       for (const tree of trees()) tree.effectChanged(id);
     },
   });
   // The book asks the catalogue, so that has to know them first.
   setOwn({ ...kept, effects: ownEffects.shows(), marks: allMarks() });
+  const versionOf = id => ownEffects.code(id)?.version ?? '';
   const book = openBook({ groups: store.read('favourites'), ...kept }, { find, shows, save });
-  const checks = openOwnChecks({ book, checkEverywhere, isMeasuring });
+  const checks = openOwnChecks({ book, checkEverywhere, isMeasuring, versionOf });
 
   function tellCatalogue() {
     setOwn({ profiles: book.profiles(), recipes: book.recipes(), effects: ownEffects.shows(), marks: allMarks() });
@@ -68,6 +72,7 @@ export function openOwnShows({ store, version, trees, layouts, marks }) {
     effects: ownEffects,
     /** Whether a show flashes on any tree, see openOwnChecks. */
     wouldFlash: checks.wouldFlash,
+    isCalm: checks.isCalm,
     checkAll: checks.checkAll,
     /** The trees are others now: whatever was checked is checked again. */
     checkAgain: checks.forget,

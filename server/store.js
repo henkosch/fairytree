@@ -11,7 +11,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { log } from '../common/log.js';
-import { openTogether, pause, replace } from './files.js';
+import { isHeld, openTogether, patiently, pause, replace } from './files.js';
 
 /** What each file holds as long as it does not exist. */
 const EMPTY = {
@@ -49,13 +49,22 @@ function isGood(name, value) {
   if (name === 'favourites') return areGroups(value.groups);
   return true;
 }
-/** { value }, or null if the file is damaged, or undefined if there is none. */
+/** Files that were held for longer than anybody can wait for them, so it is not tried again and again. */
+const longHeld = new Set();
+/** { value }, or null if the file is damaged, or undefined if there is none. If another program does not even
+ * let us read it: { isHeld: true }. */
 function load(name, file) {
+  const read = () => fs.readFileSync(file, 'utf8');
   let text;
   try {
-    text = fs.readFileSync(file, 'utf8');
+    text = longHeld.has(file) ? read() : patiently(read);
+    longHeld.delete(file);
   } catch (e) {
-    return e.code === 'ENOENT' ? undefined : null;
+    if (e.code === 'ENOENT') return undefined;
+    if (!isHeld(e)) return null;
+    if (!longHeld.has(file)) log(`${path.basename(file)} cannot be read, another program holds it:`, e.message);
+    longHeld.add(file);
+    return { isHeld: true };
   }
   try {
     const value = JSON.parse(text.replace(/^\uFEFF/, ''));
@@ -68,6 +77,9 @@ function load(name, file) {
 /** `together` is for the files of several folders that belong together: the one of the data folder. */
 export function openStore(folder, together = openTogether(folder)) {
   const fileOf = name => path.join(folder, name + '.json');
+  /** name -> what was read or written last, as text: for while another program does not let us read a file. */
+  const lastKnown = new Map();
+  const remember = (name, value) => lastKnown.set(name, JSON.stringify(value));
 
   function read(name) {
     const file = together.whereIs(fileOf(name));
@@ -77,17 +89,32 @@ export function openStore(folder, together = openTogether(folder)) {
       pause(HALF_SAVED_MS);
       found = load(name, file);
     }
-    if (found) return found.value;
+    if (found?.isHeld) return whileHeld(name);
+    if (found) {
+      remember(name, found.value);
+      return found.value;
+    }
     return repair(name, fileOf(name), found === null) ?? structuredClone(EMPTY[name]);
   }
-  /** What the copy says, if the file is damaged; or if it is gone, for the settings. Undefined if there is nothing. */
-  function repair(name, file, isDamaged) {
-    const isSettings = name === 'settings', copy = load(name, file + '.bak');
-    if (!isDamaged && !(isSettings && copy !== undefined)) return undefined;
-    if (isSettings && !copy) {
+  /** The file may be as good as ever, so nothing is repaired. */
+  function whileHeld(name) {
+    if (lastKnown.has(name)) return JSON.parse(lastKnown.get(name));
+    return copyOf(name)?.value ?? structuredClone(EMPTY[name]);
+  }
+  /** { value } of the copy, if there is a whole one. Without one nobody may guess what the settings are. */
+  function copyOf(name) {
+    const copy = load(name, fileOf(name) + '.bak'), isGoodCopy = !!copy && !copy.isHeld;
+    if (name === 'settings' && !isGoodCopy) {
       throw new Error('settings.json is damaged, and so is its copy. To start afresh: '
         + 'node tools/password.js, or with --remove for no password');
     }
+    return isGoodCopy ? copy : undefined;
+  }
+  /** What the copy says, if the file is damaged; or if it is gone, for the settings. Undefined if there is nothing. */
+  function repair(name, file, isDamaged) {
+    const hasLostSettings = name === 'settings' && fs.existsSync(file + '.bak');
+    if (!isDamaged && !hasLostSettings) return undefined;
+    const copy = copyOf(name);
     log(`${name}.json is damaged,`, copy ? 'using the copy before it' : 'going on without it');
     try {
       // Kept for its owner: it may be an edit by hand with a comma missing.
@@ -105,13 +132,14 @@ export function openStore(folder, together = openTogether(folder)) {
     // Some are in a folder of their own, as 'scans/map'.
     fs.mkdirSync(path.dirname(file), { recursive: true });
     const present = load(name, together.whereIs(file));
-    if (present) replace(file + '.bak', present.value);
+    if (present && !present.isHeld) replace(file + '.bak', present.value);
   }
   function write(name, value) {
     if (name === 'settings') return writeSettings(value);
     together.settle(fileOf(name));
     keepCopy(name);
-    return replace(fileOf(name), value);
+    replace(fileOf(name), value);
+    return remember(name, value);
   }
   /** Here the copy is never older than the file. */
   function writeSettings(value) {
@@ -119,18 +147,24 @@ export function openStore(folder, together = openTogether(folder)) {
     fs.mkdirSync(folder, { recursive: true });
     replace(file + '.bak', value);
     replace(file, value);
+    remember('settings', value);
   }
 
   return {
     read,
     write,
     /** Says for writeAll that a file of this folder is to have another value. Nothing is written yet. */
-    asChange: (name, value) => ({ file: fileOf(name), value, keepCopy: () => keepCopy(name) }),
+    asChange: (name, value) => ({
+      file: fileOf(name), value,
+      keepCopy: () => keepCopy(name),
+      isWritten: () => remember(name, value),
+    }),
     /** Several changes that belong together, also of folders inside. After a restart all of them hold, or
      * none. If they cannot be written that is an error, and nothing has changed. */
     writeAll(changes) {
       for (const change of changes) change.keepCopy();
       together.write(changes);
+      for (const change of changes) change.isWritten();
     },
     has: name => fs.existsSync(together.whereIs(fileOf(name))),
     /** Where something inside is, whether it exists or not. */
