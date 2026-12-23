@@ -62,7 +62,8 @@ function paintBurst(picture, places, rocket, since, time, settings) {
   middle.z -= settings.gravity * since ** 2 / 2;
   if (since < FLASH_S) glow(picture, places, middle, 2.4, [255, 240, 225], 1.6 * (1 - since / FLASH_S));
 
-  const radius = rocket.size * (1 - decay(since, 1 / 3.2)), fade = (1 - share) ** 1.6, cool = rise(share, 0.35, 0.85);
+  const radius = rocket.size * (1 - decay(since, 1 / 3.2));                            // nearly open after a second
+  const fade = (1 - share) ** 1.6, cool = rise(share, 0.35, 0.85);
   const outer = mix(rocket.outer, settings.ember, cool), inner = mix(rocket.inner, settings.ember, cool);
   places.forEach((place, index) => {
     const away = distance(place, middle);

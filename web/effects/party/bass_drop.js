@@ -31,6 +31,7 @@ export default {
 /** The beats of a round: at which it gets dark, and at which the bass drops. */
 const DARK = 15, DROP = 16, ROUND = 32;
 
+const RING = 0.11 * Math.SQRT1_2;     // how thick a ring is: less than a tenth of the way to the next
 function climbingRings(beat, settings) {
   const tense = beat / DARK, colour = mix(settings.build, settings.hot, tense);
   const strength = (0.5 + 0.5 * tense) * (1 - rise(beat, DARK - 0.4, DARK));
@@ -39,7 +40,7 @@ function climbingRings(beat, settings) {
     // One and a half rings fit on the tree. Under each a glow, which begins a little below it.
     const ahead = mod(1.5 * height - climbed, 1), behind = 1 - ahead;
     const glow = 0.5 * behind * decay(behind, 0.25) * (1 - decay(behind, 0.05));
-    return shade(colour, strength * (bell(Math.min(ahead, behind), 0.11 * Math.SQRT1_2) + glow));
+    return shade(colour, strength * (bell(Math.min(ahead, behind), RING) + glow));
   });
 }
 
@@ -53,11 +54,11 @@ function wave(number, round, settings) {
 const WHITE = [255, 240, 225];
 /** It bursts out, slows down and fills with a glow behind its edge. `age` in beats. */
 function paintWave(picture, places, { point, reach, power, colour }, age) {
-  const front = reach * (1 - decay(age, 1 / 1.1)) + 1.2 * age;
+  const front = reach * (1 - decay(age, 1 / 1.1)) + 1.2 * age;                         // most of the way in two beats
   const strength = power * rise(age, 0, 0.12) * (1 - rise(age, 1, 3.6));
   places.forEach((place, index) => {
     const behind = front - distance(place, point), edge = bell(behind, 1.2);           // below 0: not here yet
     addTo(picture[index], colour, strength * (0.75 * edge + 0.5 * decay(behind, 3.2)));
-    addTo(picture[index], WHITE, strength * 0.4 * edge * decay(age, 1 / 1.4));
+    addTo(picture[index], WHITE, strength * 0.4 * edge * decay(age, 1 / 1.4));             // white only at first
   });
 }
