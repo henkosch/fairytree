@@ -290,6 +290,12 @@ export default {
       'Close the Twinkly app on every phone. These lights listen to one program at a time.',
       'Wait half a minute, then search again.',
     ],
+    de: [
+      'Richte die Lichterkette in der Twinkly-App ein, in deinem WLAN zu Hause. Eine Lichterkette, die ihr eigenes WLAN aufspannt, wird nicht gefunden.',
+      'Stell dort ihre Helligkeit auf 100 %: Dieses Programm kann sie nur dunkler machen, nicht heller.',
+      'Schließ die Twinkly-App auf allen Telefonen. Diese Lichterketten hören immer nur auf ein Programm.',
+      'Warte eine halbe Minute und such dann noch einmal.',
+    ],
     hu: [
       'Állítsd be a füzért a Twinkly alkalmazásban, az otthoni wifidre csatlakoztatva. Ha a füzér a saját wifijét használja, a program nem találja meg.',
       'Ugyanott állítsd a fényerejét 100%-ra, mert ez a program ennél csak sötétebbre tudja venni.',

@@ -177,13 +177,14 @@ function openString(values, socket) {
 
 const settings = [
   ADDRESS,
-  { key: 'id', label: { en: 'Device id', hu: 'Eszközazonosító' } },
+  { key: 'id', label: { en: 'Device id', de: 'Gerätekennung', hu: 'Eszközazonosító' } },
   LEDS,
   {
     key: 'universe',
-    label: { en: 'First universe', hu: 'Első univerzum' },
+    label: { en: 'First universe', de: 'Erstes Universum', hu: 'Első univerzum' },
     note: {
       en: 'As on the controller’s own page; many begin with 0. If it shows net, sub-net and universe: 256 × net + 16 × sub-net + universe. After every 170 LEDs the next number follows by itself.',
+      de: 'Wie auf der Webseite des Controllers; viele beginnen mit 0. Wenn dort Net, Sub-Net und Universum stehen: 256 × Net + 16 × Sub-Net + Universum. Nach jeweils 170 LEDs folgt von selbst die nächste Nummer.',
       hu: 'Ugyanaz a szám, amely a vezérlő weboldalán áll; sok vezérlő 0-val kezdi. Ha netet, sub-netet és univerzumot mutat: 256 × net + 16 × sub-net + univerzum. 170 égőnként magától a következő szám jön.',
     },
     from: 0, to: LAST_UNIVERSE, preset: 0,
@@ -195,7 +196,7 @@ const settings = [
 
 export default {
   id: 'artnet',
-  name: { en: 'Art-Net controller', hu: 'Art-Net-vezérlő' },
+  name: { en: 'Art-Net controller', de: 'Art-Net-Controller', hu: 'Art-Net-vezérlő' },
   settings,
   expert: true,
   help: {
@@ -203,6 +204,11 @@ export default {
       'Open the controller’s own page and choose “Art-Net” as its input.',
       'Note the number of the first universe there, and set how many LEDs hang on the output, 170 to a universe.',
       'Search again. If it does not show up, add it by its IP address: some never answer, and shine all the same.',
+    ],
+    de: [
+      'Öffne die Webseite des Controllers und wähle als Eingang „Art-Net“.',
+      'Merk dir die Nummer des ersten Universums und stell dort ein, wie viele LEDs am Ausgang hängen, 170 je Universum.',
+      'Such dann noch einmal. Erscheint er nicht, füge ihn mit seiner IP-Adresse hinzu: Manche antworten nie und leuchten trotzdem.',
     ],
     hu: [
       'Nyisd meg a vezérlő saját weboldalát, és bemenetnek válaszd az „Art-Net” lehetőséget.',

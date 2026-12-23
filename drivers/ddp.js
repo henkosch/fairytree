@@ -14,9 +14,10 @@ const port = () => Number(process.env.DDP_PORT || DDP_PORT);       // another on
 
 const FIRST = {
   key: 'first',
-  label: { en: 'First LED', hu: 'Első égő' },
+  label: { en: 'First LED', de: 'Erste LED', hu: 'Első égő' },
   note: {
     en: 'Only if the controller has several strings one after the other: the number of the LED this one begins with.',
+    de: 'Nur wenn am Controller mehrere Lichterketten hintereinander hängen: die Nummer der LED, mit der diese beginnt.',
     hu: 'Csak akkor kell, ha a vezérlőn több füzér van egymás után: hányadik égőnél kezdődik ez a füzér.',
   },
   from: 1, to: 100000, preset: 1, rare: true,
@@ -45,7 +46,7 @@ function openString({ address, leds, first, order }, socket) {
 
 export default {
   id: 'ddp',
-  name: { en: 'DDP controller (Falcon, ESPixelStick, ...)', hu: 'DDP-vezérlő (Falcon, ESPixelStick stb.)' },
+  name: { en: 'DDP controller (Falcon, ESPixelStick, ...)', de: 'DDP-Controller (Falcon, ESPixelStick usw.)', hu: 'DDP-vezérlő (Falcon, ESPixelStick stb.)' },
   settings,
   silent: true,
   expert: true,
@@ -54,6 +55,11 @@ export default {
       'Open the controller’s own page and look for an input or mode called “DDP”. Switch it on.',
       'Set there how many LEDs hang on the output, and which kind they are.',
       'Enter the controller’s IP address and the number of LEDs here.',
+    ],
+    de: [
+      'Öffne die Webseite des Controllers, such einen Eingang oder Modus namens „DDP“ und schalte ihn ein.',
+      'Stell dort ein, wie viele LEDs am Ausgang hängen und welche Sorte es ist.',
+      'Trag hier die IP-Adresse des Controllers und die Anzahl der LEDs ein.',
     ],
     hu: [
       'Nyisd meg a vezérlő saját weboldalát, keresd meg a „DDP” nevű bemenetet vagy üzemmódot, és kapcsold be.',

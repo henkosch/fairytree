@@ -212,6 +212,12 @@ export default {
       'Switch on “LAN Control”. If it is not there, first update the lights in the app; some kinds do not have it at all.',
       'Wait half a minute, then search again.',
     ],
+    de: [
+      'Öffne die App Govee Home und tippe auf deine Lichterkette.',
+      'Tippe oben rechts auf das Zahnrad.',
+      'Schalte „LAN Control“ („LAN-Steuerung“) ein. Wenn es das nicht gibt, aktualisiere zuerst die Lichterkette in der App; manche Sorten haben es gar nicht.',
+      'Warte eine halbe Minute und such dann noch einmal.',
+    ],
     hu: [
       'Nyisd meg a Govee Home alkalmazást, és koppints a füzéredre.',
       'Koppints a fogaskerékre a jobb felső sarokban.',
