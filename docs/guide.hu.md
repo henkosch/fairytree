@@ -4,7 +4,7 @@
 
 Ez az útmutató a kezelőfelület funkcióit mutatja be. A program telepítéséről a [Telepítés](install.hu.md) szól.
 
-**Tartalom:** [A kezelőfelület](#a-kezelőfelület) · [Effekt választása](#effekt-választása) · [Színek és tempó](#színek-és-tempó) · [Mintafák](#mintafák) · [Saját effektjeim](#saját-effektjeim) · [Saját változat mentése](#saját-változat-mentése) · [Kedvencek és csoportok](#kedvencek-és-csoportok) · [Időzítés](#időzítés) · [Fényfüzérek beállítása](#fényfüzérek-beállítása) · [A fa felmérése](#a-fa-felmérése) · [Effektműhely](#effektműhely) · [Effektíró](#effektíró) · [Villogó effektek](#villogó-effektek) · [Megosztás és videó](#megosztás-és-videó) · [Több karácsonyfa](#több-karácsonyfa) · [Hibaelhárítás](#hibaelhárítás)
+**Tartalom:** [A kezelőfelület](#a-kezelőfelület) · [Effekt választása](#effekt-választása) · [Színek és tempó](#színek-és-tempó) · [Mintafák](#mintafák) · [Saját effektjeim](#saját-effektjeim) · [Saját változat mentése](#saját-változat-mentése) · [Kedvencek és csoportok](#kedvencek-és-csoportok) · [Időzítés](#időzítés) · [Fényfüzérek beállítása](#fényfüzérek-beállítása) · [A fa felmérése](#a-fa-felmérése) · [Effektműhely](#effektműhely) · [Effektíró](#effektíró) · [Villogó effektek](#villogó-effektek) · [Más fényprogramok](#más-fényprogramok) · [Megosztás és videó](#megosztás-és-videó) · [Több karácsonyfa](#több-karácsonyfa) · [Hibaelhárítás](#hibaelhárítás)
 
 ## A kezelőfelület
 
@@ -191,6 +191,10 @@ Az **Effektíró** JavaScript-szerkesztő azoknak, akik szívesen programoznak. 
 A gyors villogás fényérzékeny epilepsziában rohamot válthat ki. A program ezért méri, melyik effekt villog, és ezeket a kártyájukon jelzi.
 
 A **Beállítások → Villogó effektek** pontban a **Soha ne menjen villogó effekt** kapcsolóval mindegyik letiltható. Ekkor ezek a kártyák eltűnnek, és semmilyen módon nem indíthatók el: sem kézzel, sem időzítéssel, sem másik telefonról. Lejátszás közben a program néhány másodperccel előre is néz, és ha egy effekt később mégis villogna, valami mást tesz fel helyette. Az új színek és beállítások ilyenkor lassan úsznak be az égősoron. A mérés segítség, nem orvosi garancia.
+
+## Más fényprogramok
+
+A LedFx, az xLights és más programok is vezérelhetik a fát. A LedFx-szel a zenére mozognak a fények. A **Beállítások → Más fényprogramok** oldalon kapcsolható be, és ott látod azt is, mit kell beírni a másik programba. Amíg onnan képek érkeznek, azok látszanak az effekted helyett, és ha leállnak, az effekt magától visszatér. Ha közben valaki az oldalon effektet választ, az kerül a fára. Lépésről lépésre: [Más fényprogramok](programs.hu.md).
 
 ## Megosztás és videó
 

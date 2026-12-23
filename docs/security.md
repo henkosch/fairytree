@@ -21,6 +21,14 @@ If your guests are of that kind, set one yourself first.
 
 Whoever can change the lights can also try code on the tree, from the effect editor. That code runs in their browser, in a box that can reach nothing. Only colours come to the computer that runs the tree, never a program, and they are not kept.
 
+## Other light programs
+
+**Settings → Other light programs** lets xLights, LedFx and others play on a tree. It is off until somebody switches it on, for each tree separately, and there is something to know about it: the protocol they use, DDP, has no password and no way to say who sends. While it is on, **every device in your network can light that tree, also if this page has a password.** It can do nothing else that way: only colours are taken, nothing is kept, and nothing is answered.
+
+- Only addresses that exist at home are heard (`10.…`, `172.16.…` to `172.31.…`, `192.168.…`, `169.254.…`, and the computer itself). That is no protection if you open the port on the router, so do not: some routers hide where a packet comes from.
+- If far more arrives than a light program sends, nobody listens for some seconds.
+- If nothing may flash, that holds for these pictures too.
+
 ## Effects written by others
 
 An effect from the effect lab is only settings. One written as code is a program, and there are two places where it can run:

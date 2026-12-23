@@ -548,3 +548,33 @@ summary::-webkit-details-marker {
 .choices .chip[aria-pressed='true'] {
   background: var(--chip);
 }
+/* Other light programs: what has to be entered there. */
+.programs-facts {
+  list-style: none;
+  margin: 0 0 14px;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.programs-facts span,
+.programs-port span {
+  display: block;
+  font-size: 14px;
+  color: var(--muted);
+}
+.programs-facts b {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.programs-port input {
+  font: inherit;
+  font-size: 16px;
+  color: var(--ink);
+  background: var(--bg);
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  min-height: 44px;
+  padding: 0 12px;
+  width: 9em;
+  margin: 4px 0 8px;
+}

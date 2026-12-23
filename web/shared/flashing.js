@@ -57,7 +57,8 @@ function counter() {
 
 /** Watches pictures as they come, on a tree whose LEDs are at these `places` (see
  * draw.js). Call it with each picture, for every string its [r, g, b], and the
- * picture's number. It tells about the last second: how many `flashes`, the
+ * picture's number: 30 for a second, and for pictures that come at another pace a
+ * number with a fraction. It tells about the last second: how many `flashes`, the
  * `rise` of the whole tree, and a `score` of both: from 1 on it flashes. */
 export function flashWatcher(places) {
   const parts = places.map(string =>
@@ -88,9 +89,10 @@ export function flashWatcher(places) {
     });
     const most = Math.max(...counters.map((count, k) => count(sum[k] / (size[k % PARTS] || 1), f)));
     const whole = (sum[0] + sum[1] + sum[2]) / total;
-    const rise = before.length ? Math.max(0, whole - Math.min(...before)) : 0;
-    before.push(whole);
-    if (before.length > SUDDEN_FRAMES) before.shift();
+    // A picture stands until the next one comes, however long that takes.
+    while (before.length > 1 && f - before[1].f >= SUDDEN_FRAMES) before.shift();
+    const rise = before.length ? Math.max(0, whole - Math.min(...before.map(one => one.whole))) : 0;
+    before.push({ f, whole });
     return { flashes: most, rise, score: Math.max(most / FLASHES, rise / SUDDEN) };
   };
 }

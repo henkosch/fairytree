@@ -22,8 +22,13 @@ function made({ shown = { id: 'disco', params: {} }, wouldFlash = async () => tr
   );
   const tree = { shown };
   const live = { end: note('end'), calm: note('calm') };
+  const received = {
+    makeWay: () => {
+      tree.madeWay = true;
+    },
+  };
   const show = { get: () => tree.shown, isHeldBack: () => isHeldBack, renewed: note('renewed') };
-  const choosing = openChoosing({ show, program, live, find, wouldFlash });
+  const choosing = openChoosing({ show, program, live, received, find, wouldFlash });
   return Object.assign(tree, { asked, choosing, names: () => asked.map(([name]) => name) });
 }
 
@@ -37,11 +42,14 @@ test('whatever somebody chooses ends an older choice, and what a browser is tryi
     'the timetable again': tree => tree.followTimetable(),
   };
   for (const [name, choose] of Object.entries(ways)) {
-    const { choosing, asked } = made();
+    const tree = made();
+    const { choosing, asked } = tree;
     const { isLatest } = choosing.chooseShow();
     assert.ok(isLatest(), name);
     choose(choosing);
     assert.ok(!isLatest(), name);
+    // Another light program plays on when the lights are switched on again: that is no show somebody chose.
+    assert.equal(!!tree.madeWay, !name.startsWith('lights'), name);
     assert.deepEqual(asked[0], ['end', name === 'lights off' ? 'lights' : 'chosen'], name);
     assert.equal(asked.length, 2, name);
   }

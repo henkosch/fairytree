@@ -280,6 +280,8 @@ function onServer(first, { tree, all = false, signal }) {
       saveTree: async changes => (await change('tree', changes)).saved,
       /** How the tree looks in everybody's picture (web/trees/look.js): what is given is changed. */
       saveLook: look => change('look', look),
+      /** Whether other light programs may play on it: { on, port, resume } (POST api/received). */
+      saveReceived: changes => change('received', changes),
       removeTree: async id => {
         await ask(of('tree/remove'), { id }, 15000);
         poll();

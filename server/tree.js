@@ -6,6 +6,7 @@
  *   program      what comes next: by hand, by the timetable, or a group taking turns
  *   choosing     what somebody can choose by hand
  *   live         pictures from a browser, over the show
+ *   received     pictures from another light program, over the show
  *   scan, setup  the phone scan, and setting up the lights
  *   lookout      if nothing may flash: looks at what plays, some seconds before the lights show it
  *   supervisor   has it played on the lights (keeper.js), once play() was called
@@ -17,12 +18,13 @@ import livingRoom from '../web/trees/living_room.js';
 import { openChoosing } from './choosing.js';
 import { openDecoration } from './decoration.js';
 import { openMarks } from './flashing.js';
-import { openBrightness } from './brightness.js';
+import { openBrightness, readKept, saveInto } from './brightness.js';
 import { openSupervisor } from './keeper.js';
 import { openLive } from './live.js';
 import { openLookout } from './lookout.js';
 import { checkOn } from './flash-check.js';
 import { openProgram } from './program.js';
+import { openReceived, portFor } from './received.js';
 import { openScan } from './scan.js';
 import { endOldPattern } from './scan-pattern.js';
 import { openSetup } from './setup.js';
@@ -34,7 +36,7 @@ const USUAL_LEDS = 100;
 /**
  * What is this tree's own:
  *   store, strings    its files (store.js), and its strings (strings.js)
- *   lightsFile        the file in which its brightness is kept
+ *   lightsFile        the file in which its brightness is kept, and whether other programs may send pictures
  *   book              the groups, with the one that takes turns on this tree
  *   label             stands before its strings in the log
  * and what it shares with the others:
@@ -67,7 +69,16 @@ export function openTree(id, { store, strings, lightsFile, book, label, ...share
   const live = openLive({
     show, lights, isMeasuring, layout: strings.layout, supervisor: () => supervisor, gently: program.gently,
   });
-  const choosing = openChoosing({ show, program, live, find, wouldFlash: flashing.wouldFlash });
+  const received = openReceived({
+    show, isMeasuring, layout: decoration.layout, supervisor: () => supervisor, mayFlash: flashing.mayFlash,
+    kept: {
+      read: () => readKept(store, lightsFile).receive ?? {},
+      write: receive => saveInto(store, lightsFile, { receive }),
+    },
+    usualPort: portFor(id),
+    isTrying: live.on,
+  });
+  const choosing = openChoosing({ show, program, live, received, find, wouldFlash: flashing.wouldFlash });
   const lookout = openLookout({
     show, layout: decoration.layout, mayFlash: flashing.mayFlash, isMeasuring, onFlash: flashing.flashesAfterAll,
   });
@@ -106,12 +117,14 @@ export function openTree(id, { store, strings, lightsFile, book, label, ...share
 
   function onStrings(before, now) {
     live.end('setup');
+    received.startOver();
     scan.reordered(before, now);
     hideAddresses();
   }
   /** After a scan or the setup the players and what is known about flashing go by the new layout. */
   function onLayout(layout) {
     live.end('setup');
+    received.startOver();
     supervisor?.setLayout(layout);
     marks.useLayout(layout);
     lookout.follow();
@@ -133,6 +146,7 @@ export function openTree(id, { store, strings, lightsFile, book, label, ...share
       show: show.asSeen(),
       shown_s: show.seconds(),
       live: live.on(),
+      received: received.state(),
       brightness: lights.brightness(),
       ...program.state(),
       strings: supervisor?.state() ?? [],
@@ -149,7 +163,7 @@ export function openTree(id, { store, strings, lightsFile, book, label, ...share
     shownSince: show.start,
     /** Whether anything may flash, or the trees, are other ones now. Resolves when what is on is known. */
     async lookAgain() {
-      if (!flashing.mayFlash()) live.calm();
+      if (!flashing.mayFlash()) for (const pictures of [live, received]) pictures.calm();
       show.renewed();
       await choosing.checkHeldBack();
     },
@@ -170,6 +184,9 @@ export function openTree(id, { store, strings, lightsFile, book, label, ...share
     hasTimetable: program.hasTimetable,
     /** Pictures of what somebody is writing: begin, pictures, stop (live.js). */
     live: { begin: live.begin, pictures: live.pictures, stop: live.stop },
+
+    /** Whether other light programs may send pictures: { on, port, resume } (received.js). */
+    setReceived: received.set,
 
     // ------------------------------------------------ its strings and places
     strings: strings.own,
@@ -218,11 +235,12 @@ export function openTree(id, { store, strings, lightsFile, book, label, ...share
       // What was chosen while the drivers were being found: until now nobody was there to hear it.
       tellShow();
       tellLight();
+      received.follow();
       if (isClosed) await supervisor.close();
     },
     async close() {
       isClosed = true;
-      for (const part of [marks, live, scan, lookout, choosing, program, show, lights]) part.close();
+      for (const part of [marks, live, received, scan, lookout, choosing, program, show, lights]) part.close();
       await supervisor?.close();
     },
   };

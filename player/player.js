@@ -15,6 +15,7 @@
  *   blink    blink for a few seconds, to show which string this is
  *   live     { start, end, fade_s }: pictures from a browser cover the show from then to then (live.js)
  *   pictures { from, leds, rgb }: some of them
+ *   received { rgb }: a picture from another light program, or its end, { rest_s, fade_s } (received.js)
  *
  * What it tells: `ready` once, when it can be told all this; every second how it is
  * getting on ({ fps, late, points }); and about an effect somebody wrote
@@ -28,6 +29,7 @@ import { isMeasuring, onEdit, pointsOf, useLayout } from './effects.js';
 import { evenness } from './evenness.js';
 import { openLive } from './live.js';
 import { openMixer } from './mixer.js';
+import { openReceived } from './received.js';
 import { goFirst } from '../common/priority.js';
 
 const COMPLAIN_S = 60;                   // not more often about the same mistake
@@ -36,6 +38,8 @@ const BLINKS_PER_S = 2;
 const BLINK_BRIGHTNESS = 160;
 const REMIND_S = 0.5;                    // how often lights that are off hear that they are ours
 const IDLE_MS = 50;
+const AGAIN_MS = 100;                    // so often a received picture is sent again until the next one comes
+const UNEVEN_S = 0.005;                  // they come a little early and late: so much the lights bear
 
 const string = parseInt(process.argv[2], 10);
 if (!process.send || !string) {
@@ -46,10 +50,12 @@ if (!process.send || !string) {
 goFirst();
 let news = {};
 let stopping = false;
-const live = openLive();
-process.on('message', ({ live: next, pictures, ...message }) => {
+const live = openLive(), received = openReceived();
+process.on('message', ({ live: next, pictures, received: one, ...message }) => {
   if (next) live.set(next, now());
   if (pictures) live.add(pictures, now());
+  if (one?.rgb) received.add(one, now());
+  else if (one) received.end(one, now());
   Object.assign(news, message);
 });
 function stop() {
@@ -80,7 +86,7 @@ function tellMistake(error, { code }) {
 }
 let complained = -Infinity;
 const mixer = openMixer({
-  string, clock: now, isCovered: () => live.covers(now()),
+  string, clock: now, isCovered: () => live.covers(now()) || received.covers(now()),
   events: {
     began(show, anew) {
       even?.begin(nameOf(show));
@@ -183,25 +189,40 @@ function blinkingFrame() {
 }
 function nextFrame(show) {
   const due = mixer.dueAt();
-  const pixels = live.covers(due) ? [] : mixer.picture();
-  return frameOf(live.over(pixels, due, light.fps), show);
+  const pixels = live.covers(due) || received.covers(due) ? [] : mixer.picture();
+  return frameOf(received.over(live.over(pixels, due, light.fps), due), show);
 }
 
 let paintedAt = 0;
+/** Sends a frame; so many before it were left out because they would have been late. */
+function paint(frame, leftOut) {
+  paintedAt = now();
+  light.paint(frame);
+  painted++;
+  even.frame(paintedAt, leftOut);
+}
 /** Makes the next frame and sends it when it is due. */
 async function play(show) {
-  const dark = mixer.isDark() && !live.on && now() > blinkUntil;
+  const dark = mixer.isDark() && !live.on && !received.on && now() > blinkUntil;
   const frame = blinkingFrame() ?? nextFrame(show);
   // In the dark there is no hurry, only a reminder that the lights are ours.
   if (dark) await sleep(1000 / light.fps);
   else await until(mixer.dueAt());
-  const t = now();
   const leftOut = mixer.advance();
-  if (dark && t - paintedAt <= REMIND_S) return;
-  light.paint(frame);
-  painted++;
-  paintedAt = t;
-  even.frame(t, dark ? 0 : leftOut);
+  if (dark && now() - paintedAt <= REMIND_S) return;
+  paint(frame, dark ? 0 : leftOut);
+}
+let freeAt = 0;
+/** Pictures of another program cover the show: each is sent as soon as it comes and the lights can take it. */
+async function playReceived(show) {
+  const lasts = 1 / light.fps;
+  await received.next(AGAIN_MS);
+  await until(Math.max(freeAt, paintedAt + lasts - UNEVEN_S));
+  const t = now();
+  // On average no more than they can take. But one that was late does not make all that follow late.
+  freeAt = Math.max(freeAt, t - UNEVEN_S) + lasts;
+  if (received.covers(t)) paint(frameOf(received.over([], t), show), 0);
+  mixer.catchUp();
 }
 
 // ------------------------------------------------------------ and on it goes
@@ -226,7 +247,7 @@ while (!stopping) {
   const canPlay = light && !held;
   if (canPlay) mixer.putOnWhatIsReady();
   const show = mixer.onNow();
-  if (canPlay && show) await play(show);
+  if (canPlay && show) await (received.covers(now()) && !blinkingFrame() ? playReceived : play)(show);
   else await sleep(IDLE_MS);
 }
 if (light && !(news.hold ?? held)) await light.stop();

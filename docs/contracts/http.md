@@ -34,6 +34,7 @@ Bodies and answers are JSON (a body needs `Content-Type: application/json` and a
 | `POST /api/live/begin` | `{}` | `{ token, leds, lead_s }`: this page may send pictures now. `leds`: how many each string has in the layout; `lead_s`: how long before its time a picture should come. If the one before is still fading out, the answer waits for that. 409: `busy` (another page), `measuring`, `no players` |
 | `POST /api/live/pictures?from=N` | `application/octet-stream`, with the token in the header `Live-Token`: at most 30 pictures, 450 kB; r, g, b of every LED, string after string | `{ due }`: the number of the picture that is due now, with a fraction, below 0 before the first. `from` is the number of the first picture sent, 0 at the beginning; what came before is left out. 429: more than 3 s too early. 403 `flashing`. 410 `over`, with `why`: `chosen`, `lights`, `measuring`, `setup`, `flashing`, `silent`, `stopped`, `long`, or `unknown` |
 | `POST /api/live/stop` | `{ token }` | `{ ok: true }` |
+| `POST /api/received` | `{ on, port, resume }`, any of them | the state. Whether other light programs may play on this tree, and at which port (1024 to 65535) it hears them. `resume`: the one that sends plays again, although somebody chose a show |
 | `GET /api/log` | | the recent log as plain text, for a bug report: no addresses, no device ids |
 
 ```js
@@ -46,6 +47,15 @@ Bodies and answers are JSON (a body needs `Content-Type: application/json` and a
   show: { id: 'candles', params: {}, since: '2026-12-22T17:00:00.000Z', fade_s: 1 },   // as it is seen: if nothing may flash, what is not checked yet has its effect's own settings, or something else is in its place (player.md). id null: lights off. fade_s: how long it blended in
   shown_s: 754.2,                // for how long it has been on: the clocks of two devices rarely agree
   live: false,                   // true: somebody tries code on the tree, and that covers the show
+  received: {                    // pictures of other light programs, see player.md
+    on: false, port: 4048,       // whether they may play on this tree, and where it hears them
+    leds: 400,                   // so many LEDs the other program has to have
+    trouble: null,               // 'port taken', 'flood' (far too much came: a pause of some seconds) or 'failed'
+    from: null,                  // the address of the one that sends just now
+    sent: null,                  // { first: 0, leds: 400 }: its first LED, and how many there are up to its last
+    shown: false,                // its pictures cover the show
+    why: null,                   // why not, although it sends: 'chosen', 'flashing', 'lights' (off), 'code', 'measuring'
+  },
   brightness: 100, flashing: true,
   marks: [],                     // effects that flash on this tree only
   favourites: ['candles', 'aurora'],     // the shows of the first group

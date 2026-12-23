@@ -19,6 +19,7 @@ export default {
   rest: 'Egyéb beállítások',
   tree_for: 'Más fák és füzérelrendezések kipróbálása a 3D-s képen. A valódi fákat nem érinti.',
   flashing_for: 'A gyorsan villogó effektek letiltása.',
+  programs_for: 'Az xLights, a LedFx és mások is vezérelhetik a fát, akár zenére is.',
   language: 'Nyelv',
   guide: 'Használati útmutató',
   guide_for: 'Minden funkció leírása képekkel.',

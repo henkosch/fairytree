@@ -124,6 +124,14 @@ export async function openSupervisor(entries, {
         if (parts[i]) player.tell({ pictures: { from, ...parts[i] } });
       });
     },
+    /** A picture of another light program for the lights, now: for each string { rgb } (server/received.js). */
+    receive(parts) {
+      strings.forEach(({ player }, i) => {
+        if (parts[i]) player.tell({ received: parts[i] });
+      });
+    },
+    /** It stands still for `rest_s` seconds, and then fades. */
+    endReceived: ({ rest_s, fade_s }) => tellAll({ received: { rest_s, fade_s } }),
     /** Other strings, while everything goes on. Resolves when they are in place. */
     async configure(next) {
       const wanted = next.map(lightsOf), isWanted = ({ lights }) => wanted.includes(lightsOf(lights.entry()));

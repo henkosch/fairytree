@@ -38,10 +38,11 @@ export function open(box, { connection, page, t, wish }) {
   }
   function parts() {
     const guide = `${PROJECT}/blob/main/docs/guide${current() === 'hu' ? '.hu' : ''}.md`;
-    const canFlash = tools(connection.can).some(({ id }) => id === 'flashing');
+    const canOpen = tool_ => tools(connection.can).some(({ id }) => id === tool_);
     const rows = [
       tool('tree', 'fir', 'tree.title', 'preferences.tree_for'),
-      canFlash ? tool('flashing', 'flash', 'flashing.title', 'preferences.flashing_for') : null,
+      canOpen('flashing') ? tool('flashing', 'flash', 'flashing.title', 'preferences.flashing_for') : null,
+      canOpen('programs') ? tool('programs', 'layers', 'programs.title', 'preferences.programs_for') : null,
       languages(),
       link(guide, 'book', 'preferences.guide', 'preferences.guide_for'),
       link(PROJECT, 'code', 'preferences.project', 'preferences.project_for'),

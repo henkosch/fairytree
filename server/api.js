@@ -11,6 +11,7 @@ import { FIRST_TREE } from './home.js';
 import { Refused, takesBytes, wholeBody } from './http.js';
 import { playOn, switchAll } from './play-on.js';
 import { isBrightness } from './brightness.js';
+import { isPort } from './received.js';
 import { SHORTEST, cookieFor, setPassword } from './password.js';
 
 const MOST_NUMBERS = 2000;
@@ -111,6 +112,13 @@ export function openApi({ home, store, version, plays, filmFolder }) {
       const isChange = Object.values(wanted).some(change => change !== undefined);
       if (isChange) need(tree.setTimetable(wanted), 400, 'these times make no sense');
       if (follow) tree.followTimetable();
+      return state(tree);
+    },
+    /** Whether other light programs may send pictures; `resume`: although somebody chose a show. */
+    'POST received'({ body: { on, port, resume }, tree }) {
+      need(on === undefined || typeof on === 'boolean', 400, 'on');
+      need(port === undefined || isPort(port), 400, 'port');
+      tree.setReceived({ on, port, resume: resume === true });
       return state(tree);
     },
     // Pictures of what somebody is writing, never the code.

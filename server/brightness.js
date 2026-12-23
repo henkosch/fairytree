@@ -8,7 +8,7 @@ const SAVE_AFTER_MS = 1000, GLIDE_S = 0.6;
 export const isBrightness = v => Number.isInteger(v) && v >= 5 && v <= 100;
 
 /** Damaged settings stop every request, but not the tree. */
-function readKept(store, file) {
+export function readKept(store, file) {
   try {
     return store.read(file);
   } catch (e) {
@@ -16,7 +16,7 @@ function readKept(store, file) {
   }
 }
 /** Other things are in the same file, so it is read again. */
-function saveInto(store, file, change) {
+export function saveInto(store, file, change) {
   try {
     store.write(file, { ...store.read(file), ...change });
   } catch (e) {

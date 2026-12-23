@@ -215,3 +215,26 @@ test('a program that runs may still be told of something that no tree could show
   assert.equal(doubtAbout(program('[]'), t), null);
   assert.match(doubtAbout(program('[Math.random()]'), t).said, /Math\.random/);
 });
+
+// --------------------------------------------------------------- other light programs
+test('what another light program sends is said with what can be done about it', async () => {
+  const { arriving } = await import('../web/app/panels/programs/arriving.js');
+  await need('programs');
+  const all = { from: '192.0.2.5', leds: 450, sent: { first: 0, leds: 450 }, trouble: null, why: null };
+  const said = changes => {
+    const { texts, canResume } = arriving({ ...all, ...changes });
+    for (const [key] of texts) assert.ok(has(key), key);
+    return [texts.map(([key]) => key.split('.')[1]).join(' '), canResume];
+  };
+  assert.deepEqual(said({}), ['plays', false]);
+  assert.deepEqual(said({ from: null, sent: null }), ['nothing', false]);
+  assert.deepEqual(said({ sent: null }), ['plays', false]);
+  assert.deepEqual(said({ why: 'chosen' }), ['chosen', true]);
+  assert.deepEqual(said({ why: 'flashing' }), ['flashing', true]);
+  assert.deepEqual(said({ why: 'lights' }), ['lights_off', false]);
+  assert.deepEqual(said({ sent: { first: 0, leds: 300 } }), ['plays too_few', false]);
+  assert.deepEqual(said({ sent: { first: 0, leds: 500 } }), ['plays too_many', false]);
+  assert.deepEqual(said({ sent: { first: 900, leds: 1350 } }), ['plays starts_late', false]);
+  assert.deepEqual(said({ trouble: 'port taken' }), ['port_taken', false]);
+  assert.match(t('programs.too_few', { sent: 300, leds: 450 }), /300.*450.*450/);
+});

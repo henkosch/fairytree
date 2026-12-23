@@ -7,7 +7,7 @@ export const PLACES = [
   { id: 'mine', icon: 'brush', texts: ['mine', 'lab', 'code'] },
   { id: 'plan', icon: 'clock', needs: 'timetable', texts: ['timetable'] },
   { id: 'groups', icon: 'star', lacks: 'timetable' },
-  { id: 'settings', icon: 'gear', texts: ['preferences', 'setup', 'scan', 'look', 'tree', 'flashing'] },
+  { id: 'settings', icon: 'gear', texts: ['preferences', 'setup', 'scan', 'look', 'tree', 'flashing', 'programs'] },
 ];
 /** `of` is the place a tool belongs to: only there it opens. */
 const TOOLS = [
@@ -15,6 +15,7 @@ const TOOLS = [
   { id: 'scan', of: 'settings', needs: 'scan' },
   { id: 'look', of: 'settings', needs: 'setup', texts: ['look', 'tree'] },
   { id: 'flashing', of: 'settings' },
+  { id: 'programs', of: 'settings', needs: 'setup' },
   { id: 'lab', of: 'mine' },
   { id: 'code', of: 'mine', texts: ['code', 'lab'] },
 ];

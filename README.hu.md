@@ -76,6 +76,7 @@ Valódi füzérrel eddig csak Windowson futott a program. Linuxon, Macen és Doc
 | [Használati útmutató](docs/guide.hu.md) | A kezelőfelület minden funkciója |
 | [Telepítés](docs/install.hu.md) | Windows, Linux, Raspberry Pi, Mac, Docker |
 | [A fa felmérése](docs/scanning.hu.md) | Hogyan készüljenek a videók, és mit jelentenek az üzenetek |
+| [Más fényprogramok](docs/programs.hu.md) | LedFx (zene) és xLights a fádon |
 | [Saját effektek](docs/effects.hu.md) | Átszínezés, effektműhely, effektíró, MI |
 | [Biztonság](docs/security.hu.md) | Jelszó, távoli elérés |
 | [Illesztőprogram írása](docs/drivers.md) | Új füzértípus támogatása (angolul) |
