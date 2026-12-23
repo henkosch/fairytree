@@ -7,7 +7,7 @@ import { runFlashes } from '../web/shared/flashing.js';
 import livingRoom from '../web/trees/living_room.js';
 
 /** A layout that breaks the effects is as good as none: then it is the living-room tree, as in player.js. */
-function usable(layout) {
+export function usable(layout) {
   try {
     placesOf(layout);
     return layout;

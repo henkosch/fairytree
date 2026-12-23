@@ -188,7 +188,7 @@ Az **Effektíró** JavaScript-szerkesztő azoknak, akik szívesen programoznak. 
 
 A gyors villogás fényérzékeny epilepsziában rohamot válthat ki. A program ezért méri, melyik effekt villog, és ezeket a kártyájukon jelzi.
 
-A **Beállítások → Villogó effektek** pontban a **Soha ne menjen villogó effekt** kapcsolóval mindegyik letiltható. Ekkor ezek a kártyák eltűnnek, és semmilyen módon nem indíthatók el: sem kézzel, sem időzítéssel, sem másik telefonról. A mérés segítség, nem orvosi garancia.
+A **Beállítások → Villogó effektek** pontban a **Soha ne menjen villogó effekt** kapcsolóval mindegyik letiltható. Ekkor ezek a kártyák eltűnnek, és semmilyen módon nem indíthatók el: sem kézzel, sem időzítéssel, sem másik telefonról. Lejátszás közben a program néhány másodperccel előre is néz, és ha egy effekt később mégis villogna, valami mást tesz fel helyette. Az új színek és beállítások ilyenkor lassan úsznak be az égősoron. A mérés segítség, nem orvosi garancia.
 
 ## Megosztás és videó
 

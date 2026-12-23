@@ -132,6 +132,30 @@ test('in the browser: profiles, groups and brightness, without a server', async 
   assert.notEqual(state.show.id, null, 'a visit starts with something to see');
 });
 
+test('in the browser: if nothing may flash, what was tuned until it flashes does not come back', async () => {
+  const wild = { cross_s: 1.125 };
+  const states = [];
+  const connection = await connect();
+  connection.watch(s => states.push(s));
+  await connection.lights({ flashing: true });
+  await connection.show('blades', wild);
+  await connection.lights({ on: false });
+  await connection.lights({ flashing: false });
+  states.length = 0;
+  await connection.lights({ on: true });
+  await eventually('it is taken off', () => states.at(-1).stopped === 'blades');
+  // The same after a reload.
+  await connection.lights({ flashing: true });
+  await connection.show('blades', wild);
+  const again = await connect();
+  await connection.lights({ flashing: false });
+  (await connect()).watch(s => states.push(s));
+  again.watch(s => states.push(s));
+  await eventually('it is looked at', () => states.at(-1).stopped === 'blades');
+  assert.ok(states.filter(s => !s.flashing).every(s => s.show.id !== 'blades' || !s.show.params.cross_s));
+  await connection.lights({ flashing: true });
+});
+
 test('in the browser: an effect of the lab is played, saved, changed and removed', async () => {
   const connection = await connect();
   const recipe = { name: 'My lake', mood: 'calm', layers: [{ block: 'rings', size: 1.5 }] };

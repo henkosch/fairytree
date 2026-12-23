@@ -6,7 +6,7 @@
  *   choices   it may take a moment until it is known whether a show flashes. What was
  *             chosen in the meantime, on whichever phone, must not be undone by it
  */
-import { same } from '../web/shared/settings.js';
+import { openHeldBack } from '../web/shared/held-back.js';
 
 /**
  * show, program, live        the parts of the tree
@@ -15,6 +15,7 @@ import { same } from '../web/shared/settings.js';
  */
 export function openChoosing({ show, program, live, find, wouldFlash }) {
   let choices = 0;                       // counts them: the latest one wins
+  const heldBack = openHeldBack({ show, find, wouldFlash, replace: program.replace });
 
   /** Puts a show on, null for lights off. `from`: in step with other trees, which began with it then.
    * `goOn`: only a step back in what was on, so a group that takes turns goes on after it. */
@@ -61,17 +62,8 @@ export function openChoosing({ show, program, live, find, wouldFlash }) {
       return program.setTimetable(changes);
     },
     setBrightness: program.setBrightness,
-    /** If what is on is held back, because nothing may flash (show.js), it is found out whether it does: then
-     * something else takes its place, or it is seen as it is meant. */
-    async checkHeldBack() {
-      if (!show.isHeldBack()) return;
-      const { id, params } = show.get();
-      const mustGo = await wouldFlash(find(id), params).catch(() => true);
-      // By what plays then, not by what was chosen: a choice that was refused meanwhile leaves this one on.
-      const now = show.get();
-      if (now.id !== id || !same(now.params, params)) return;
-      if (mustGo) program.replace();
-      else show.renewed();
-    },
+    /** If what is on is held back, because nothing may flash, it is found out whether it does. */
+    checkHeldBack: heldBack.check,
+    close: heldBack.close,
   };
 }

@@ -7,6 +7,7 @@
  *   choosing     what somebody can choose by hand
  *   live         pictures from a browser, over the show
  *   scan, setup  the phone scan, and setting up the lights
+ *   lookout      if nothing may flash: looks at what plays, some seconds before the lights show it
  *   supervisor   has it played on the lights (keeper.js), once play() was called
  *
  * The way of a choice through these parts is in docs/architecture.md.
@@ -19,6 +20,7 @@ import { openMarks } from './flashing.js';
 import { openBrightness } from './brightness.js';
 import { openSupervisor } from './keeper.js';
 import { openLive } from './live.js';
+import { openLookout } from './lookout.js';
 import { checkOn } from './flash-check.js';
 import { openProgram } from './program.js';
 import { openScan } from './scan.js';
@@ -36,9 +38,10 @@ const USUAL_LEDS = 100;
  *   book              the groups, with the one that takes turns on this tree
  *   label             stands before its strings in the log
  * and what it shares with the others:
- *   flashing      { mayFlash(), wouldFlash(show, params), isCalm(show, params), version, onMarks(marks), onNewTree() }:
- *                 whether anything may flash, whether a show does on any tree, whether it is known by now that it
- *                 does not, and the rest is for openMarks (flashing.js)
+ *   flashing      { mayFlash(), wouldFlash(show, params), isCalm(show, params), flashesAfterAll({ id, params }),
+ *                 version, onMarks(marks), onNewTree() }: whether anything may flash, whether a show does on any
+ *                 tree, whether it is known by now that it does not, that one was seen to flash (lookout.js), and
+ *                 the rest is for openMarks (flashing.js)
  *   ownEffects    { codeOf(id), tryAgain(), mistake(...), stuck(...) }: the text of what somebody wrote, that all
  *                 of it has to be tried on another layout, and what the players say about it (keeper.js)
  *   otherTrees    { whoHas(string), planTakingOff(strings) }: the one that has a string, and the plans of those
@@ -53,7 +56,7 @@ export function openTree(id, { store, strings, lightsFile, book, label, ...share
   let supervisor = null, isClosed = false;
   const decoration = openDecoration({ store, strings, onStrings, onLayout });
   const mayPlay = (one, params) => flashing.mayFlash() || flashing.isCalm(one, params);
-  const show = openShow(store, find, { codeOf: ownEffects.codeOf, mayPlay });
+  const show = openShow(store, find, { codeOf: ownEffects.codeOf, mayPlay, mayFlash: flashing.mayFlash });
   const lights = openBrightness(store, { file: lightsFile, mayFlash: flashing.mayFlash });
   const check = checkOn(decoration.layout, ownEffects.codeOf);
   const marks = openMarks({ store, shows, check, ...flashing });
@@ -65,6 +68,9 @@ export function openTree(id, { store, strings, lightsFile, book, label, ...share
     show, lights, isMeasuring, layout: strings.layout, supervisor: () => supervisor, gently: program.gently,
   });
   const choosing = openChoosing({ show, program, live, find, wouldFlash: flashing.wouldFlash });
+  const lookout = openLookout({
+    show, layout: strings.layout, mayFlash: flashing.mayFlash, isMeasuring, onFlash: flashing.flashesAfterAll,
+  });
   const scan = openScan(store, { show, find, ledsNow, setLayout: decoration.lookAgain, jobs });
   const setup = openSetup({
     id,
@@ -83,6 +89,8 @@ export function openTree(id, { store, strings, lightsFile, book, label, ...share
   // Whoever put it on: what is held back has to be checked.
   show.onChange(choosing.checkHeldBack);
   choosing.checkHeldBack();
+  show.onChange(lookout.follow);
+  lookout.follow();
 
   /** Puts strings on this tree, with this layout, and takes them off the others: all of it, or an error and
    * nothing has changed. Resolves when they play here. */
@@ -104,6 +112,7 @@ export function openTree(id, { store, strings, lightsFile, book, label, ...share
     live.end('setup');
     supervisor?.setLayout(layout);
     marks.useLayout(layout);
+    lookout.follow();
     ownEffects.tryAgain();
   }
   /** LEDs on each string: what the lights say, else what the layout has. */
@@ -153,6 +162,8 @@ export function openTree(id, { store, strings, lightsFile, book, label, ...share
     },
     /** Resolves to whether an effect flashes on this tree, see flashing.js. */
     check,
+    /** One of ours flashes on this tree after all (lookout.js). */
+    markFlashing: marks.flashesAfterAll,
     slots: () => program.state().timetable.slots,
     hasTimetable: program.hasTimetable,
     /** Pictures of what somebody is writing: begin, pictures, stop (live.js). */
@@ -209,7 +220,7 @@ export function openTree(id, { store, strings, lightsFile, book, label, ...share
     },
     async close() {
       isClosed = true;
-      for (const part of [marks, live, scan, program, show, lights]) part.close();
+      for (const part of [marks, live, scan, lookout, choosing, program, show, lights]) part.close();
       await supervisor?.close();
     },
   };

@@ -14,7 +14,8 @@ import livingRoom from '../web/trees/living_room.js';
 import { FINGERPRINTS, FLASHING, readRecord } from '../tools/lib/fingerprints.js';
 import { treeOf } from '../tools/lib/measure.js';
 import { openHome } from '../server/home.js';
-import { openMarks, openOwnChecks } from '../server/flashing.js';
+import { openMarks } from '../server/flashing.js';
+import { openOwnChecks } from '../web/shared/own-checks.js';
 import { openStore } from '../server/store.js';
 import { eventually } from './help/wait.js';
 

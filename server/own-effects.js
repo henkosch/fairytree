@@ -140,6 +140,11 @@ export function openOwnEffects({ store, version: program, layouts, changed, pati
       const code = goodOf(id)?.code;
       if (code?.version === version) complain(code.file, problem, true);
     },
+    /** It seemed harmless when it was tried, and flashes all the same: from now on this version is known for it. */
+    flashesAfterAll(id) {
+      const { code, about } = goodOf(id);
+      files.take(code, { ...about, flashes: true });
+    },
     /** The players came to a standstill with this version. It is not used any more until the file is another
      * one, or the program starts again. */
     ban(id, version) {
