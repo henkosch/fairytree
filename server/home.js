@@ -7,7 +7,7 @@
  */
 import { hide, log } from '../common/log.js';
 import { openFlashingRule } from './lights.js';
-import { aCopyOn, theEffects } from './measuring.js';
+import { copyOnTree, effectsInUse } from './effects-on-tree.js';
 import { openOwnShows } from './own-shows.js';
 import { sameLights } from './points.js';
 import { openJobs } from './scan-jobs.js';
@@ -20,11 +20,11 @@ export { FIRST_TREE };
 /**
  * store     the data folder (store.js)
  * version   of the program
- * players   whether the lights are played from here
+ * plays     whether the lights are played from here
  *
  * @typedef {Awaited<ReturnType<typeof openHome>>} Home
  */
-export async function openHome(store, { version, players }) {
+export async function openHome(store, { version, plays }) {
   const list = openTreeList(store), flashingRule = openFlashingRule(store);
   /** Those in use, in the order of the list. One that cannot be opened is missing here. */
   const trees = [];
@@ -34,7 +34,7 @@ export async function openHome(store, { version, players }) {
 
   // The catalogue has to be there before anything else asks for a show.
   stringsOf.set(FIRST_TREE, openStrings(store));
-  await theEffects.use(stringsOf.get(FIRST_TREE).layout());
+  await effectsInUse.use(stringsOf.get(FIRST_TREE).layout());
   for (const { id } of list.all()) marksOf.set(id, list.storeOf(id).read('flashing').flashing || []);
   const own = openOwnShows({ store, version, trees: () => [...trees], layouts, marks: marksOf });
 
@@ -58,27 +58,33 @@ export async function openHome(store, { version, players }) {
       strings,
       lightsFile: isFirst ? 'settings' : 'tree',
       book: isFirst ? own.book : withOwnTurns(own.book, itsStore),
-      measuring: isFirst ? theEffects : aCopyOn(strings.layout()),
+      effects: isFirst ? effectsInUse : copyOnTree(strings.layout()),
       label: isFirst ? '' : `tree ${id}, `,
     };
   }
-  /** What all of them share. */
-  const homeOf = id => ({
-    mayFlash: flashingRule.allowed,
-    flashes: own.flashes,
-    codeOf: own.written.code,
-    tryAgain: own.written.again,
-    mistake: ({ id: effect, version: made, problem }) => own.written.failed(effect, made, problem),
-    stuck: ({ id: effect, version: made }) => own.written.ban(effect, made),
-    onMarks(ids) {
-      if (!stringsOf.has(id)) return;            // it was removed in the meantime
-      marksOf.set(id, ids);
-      own.tellCatalogue();
+  /** What all of them share, see openTree. */
+  const sharedWith = id => ({
+    flashing: {
+      mayFlash: flashingRule.allowed,
+      wouldFlash: own.wouldFlash,
+      onNewTree: own.checkAgain,
+      onMarks(ids) {
+        if (!stringsOf.has(id)) return;          // it was removed in the meantime
+        marksOf.set(id, ids);
+        own.tellCatalogue();
+      },
     },
-    onNewTree: own.forgetMeasured,
-    onStrings: keepPrivate,
-    elsewhere: string => whoHas(string, id),
-    planTakingOff: strings => planTakingOff(strings, id),
+    ownEffects: {
+      codeOf: own.written.code,
+      tryAgain: own.written.again,
+      mistake: ({ id: effect, version: made, problem }) => own.written.failed(effect, made, problem),
+      stuck: ({ id: effect, version: made }) => own.written.ban(effect, made),
+    },
+    otherTrees: {
+      whoHas: string => whoHas(string, id),
+      planTakingOff: strings => planTakingOff(strings, id),
+      onStrings: keepPrivate,
+    },
     jobs,
   });
 
@@ -103,7 +109,7 @@ export async function openHome(store, { version, players }) {
       const its = belongings(id);
       stringsOf.set(id, its.strings);
       keepPrivate();
-      const tree = openTree(id, { ...its, home: homeOf(id) });
+      const tree = openTree(id, { ...its, ...sharedWith(id) });
       // The files may have been changed by hand: two players on one string would only fight over it.
       const doubles = its.strings.own().filter(string => whoHas(string, id));
       if (doubles.length) {
@@ -127,7 +133,7 @@ export async function openHome(store, { version, players }) {
   const play = tree => tree.play().catch(e => log(`tree ${tree.id} is not played:`, e.stack));
 
   for (const { id } of list.all()) open(id);
-  own.measure();
+  own.checkAll();
 
   return {
     own, treeOf,
@@ -143,7 +149,7 @@ export async function openHome(store, { version, players }) {
       list.add(id, name);
       const tree = open(id);
       if (tree) log('a tree more:', id);
-      if (tree && players) play(tree);
+      if (tree && plays) play(tree);
       own.written.again();
       return tree;
     },
@@ -157,7 +163,7 @@ export async function openHome(store, { version, players }) {
       own.tellCatalogue();
       await tree.close();
       // What flashed on that one only does not flash any more.
-      own.forgetMeasured();
+      own.checkAgain();
       own.written.again();
       log(`tree ${tree.id} removed, its files stay in`, list.pathOf(tree.id));
     },

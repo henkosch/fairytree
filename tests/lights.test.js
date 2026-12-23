@@ -199,20 +199,20 @@ test('on few LEDs more effects flash, and the server finds out which', async () 
       onMarks: ids => {
         marks = [...ids];
       },
-      flashes: async id => {
+      check: async id => {
         asked.push(id);
         return id === 'frost';
       },
     });
-  await open().useTree(null);
+  await open().useLayout(null);
   assert.deepEqual([asked, marks, forgotten], [[], [], 0], 'on our own tree all marks are known');
   const fifty = treeOf('1x50');
-  await open().useTree(fifty);
+  await open().useLayout(fifty);
   assert.deepEqual([marks, forgotten, asked.includes('disco'), asked.length > 50], [['frost'], 1, false, true]);
   asked.length = 0;
-  await open().useTree(fifty);
+  await open().useLayout(fifty);
   assert.deepEqual([asked, marks, forgotten], [[], ['frost'], 1], 'only once');
-  await open().useTree(null);
+  await open().useLayout(null);
   assert.deepEqual([marks, forgotten], [[], 2]);
   setOwn({ marks: ['frost'] });
   assert.ok(find('frost').flashes && !find('snow').flashes);

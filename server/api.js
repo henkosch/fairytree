@@ -9,7 +9,7 @@ import { copyOf, tidyScreen } from '../web/shared/screen.js';
 import { saveClip } from './clips.js';
 import { FIRST_TREE } from './home.js';
 import { Refused, takesBytes, wholeBody } from './http.js';
-import { choose, switchLights } from './in-step.js';
+import { playOn, switchAll } from './in-step.js';
 import { isBrightness } from './lights.js';
 import { SHORTEST, cookieFor, setPassword } from './sign-in.js';
 
@@ -31,12 +31,12 @@ function need(isFine, status, error) {
  *
  * home, store   home.js, store.js
  * version       of the program
- * players       whether the lights are played from here
+ * plays         whether the lights are played from here
  * filmFolder    where the clips of the built-in effects go; null: nobody films them now
  *
  * Returns the function that finds the handler of a request such as 'POST show'.
  */
-export function openApi({ home, store, version, players, filmFolder }) {
+export function openApi({ home, store, version, plays, filmFolder }) {
   const { own } = home;
 
   /** For the page: all trees, also those that could not be opened. */
@@ -60,7 +60,7 @@ export function openApi({ home, store, version, players, filmFolder }) {
       ...tree.state(),
       flashing: home.mayFlash(),
       ...own.state(tree.playing()?.effect),
-      players,
+      players: plays,
       password: !!store.read('settings').password,
       clips: own.clips(),
       ...(listed.length > 1 && { tree: tree.id, trees: listed.map(aboutTree) }),
@@ -84,7 +84,7 @@ export function openApi({ home, store, version, players, filmFolder }) {
       const show = id === null ? null : find(id);
       need(show || id === null, 400, 'unknown effect');
       need(isObject(params) && (!isMeasuring(id) || isPlain(params)), 400, 'params');
-      await choose(home, targets, show, params, { goOn: goOn === true });
+      await playOn(home, targets, show, params, { goOn: goOn === true });
       return state(tree);
     },
     async 'POST lights'({ body: { on, brightness, flashing }, tree, targets }) {
@@ -93,7 +93,7 @@ export function openApi({ home, store, version, players, filmFolder }) {
         for (const target of targets) target.setBrightness(brightness);
       }
       if (flashing !== undefined) await home.allowFlashing(!!flashing);
-      if (on !== undefined) switchLights(targets, !!on);
+      if (on !== undefined) switchAll(targets, !!on);
       return state(tree);
     },
     'POST rotate'({ body: { on, group }, tree }) {

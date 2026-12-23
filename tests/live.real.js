@@ -179,7 +179,7 @@ test('a trial is over after twelve hours, and what changed below comes as softly
         },
       ],
     }),
-    players: () => ({ setLive: x => told.push(x), addPictures() {} }),
+    supervisor: () => ({ setLive: x => told.push(x), addPictures() {} }),
     isMeasuring: () => false,
     gently() {},
     clock: () => time,

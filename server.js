@@ -47,14 +47,14 @@ if (!process.env.TREE_DRIVERS && fs.existsSync(ownDrivers)) process.env.TREE_DRI
 
 goFirst();
 const { version } = JSON.parse(fs.readFileSync(path.join(HERE, 'package.json'), 'utf8'));
-const players = !options['no-players'];
-const home = await openHome(store, { version, players });
+const plays = !options['no-players'];
+const home = await openHome(store, { version, plays });
 onEdit(() => {
   home.renew();
   log('effects reloaded');
 }, log);
 
-const handlerOf = openApi({ home, store, version, players, filmFolder: options.film ? path.join(WEB, 'clips') : null });
+const handlerOf = openApi({ home, store, version, plays, filmFolder: options.film ? path.join(WEB, 'clips') : null });
 const server = http.createServer(openRequests({ store, home, handlerOf, web: WEB }));
 server.requestTimeout = LONGEST_REQUEST_MS;
 server.on('error', e => {
@@ -66,7 +66,7 @@ server.listen(Number(options.port), '0.0.0.0', async () => {
   const mine = Object.values(os.networkInterfaces()).flat().filter(one => one?.family === 'IPv4' && !one.internal);
   const names = ['localhost', ...mine.map(one => one.address)], { port } = server.address();
   log('open', names.map(name => `http://${name}:${port}`).join('  '));
-  if (players) await home.play();
+  if (plays) await home.play();
   else log('pages only, the tree is not played from here');
 });
 
