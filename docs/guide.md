@@ -2,7 +2,7 @@
 
 [Magyarul](guide.hu.md)
 
-This guide explains what the page can do. How to install the program, best in Home Assistant, is in [Installation](install.md).
+This guide explains how to use the page. What the program can do and what it cannot, as a short list, is in [What the program can do](features.md). How to install the program, best in Home Assistant, is in [Installation](install.md).
 
 **Contents:** [The page](#the-page) · [Choosing an effect](#choosing-an-effect) · [Colours and tempo](#colours-and-tempo) · [Sample trees](#sample-trees) · [My effects](#my-effects) · [Saving your version](#saving-your-version) · [Favourites and groups](#favourites-and-groups) · [Timetable](#timetable) · [Setting up the lights](#setting-up-the-lights) · [Measuring the tree](#measuring-the-tree) · [Effect lab](#effect-lab) · [Effect editor](#effect-editor) · [Flashing effects](#flashing-effects) · [Lights that follow music](#lights-that-follow-music) · [Other light programs](#other-light-programs) · [Sharing and video](#sharing-and-video) · [Several trees](#several-trees) · [When something is wrong](#when-something-is-wrong)
 
@@ -31,7 +31,7 @@ These buttons lead to the parts of the page. On a phone they are at the bottom, 
 | **Effects** | The cards, brightness, filters, favourites and groups |
 | **My effects** | Everything you have made, and the ways to a new effect: the effect lab and the effect editor |
 | **Timetable** | What plays when. The online demo has no timetable |
-| **Settings** | The list of your real trees, setting up the lights, measuring the tree, the sample trees, flashing effects, [Home Assistant](home-assistant.md), a password for the page, pictures per second, language, signing out |
+| **Settings** | The list of your real trees, setting up the lights, measuring the tree, the sample trees, flashing effects, [Home Assistant](home-assistant.md), other light programs, music, a password for the page, pictures per second, language, signing out |
 
 ![The page on a phone: the tree at the top, the cards below; beside it the panel Colours and tempo](pictures/phone.jpg)
 
