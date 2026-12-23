@@ -18,6 +18,8 @@ import { openTree } from './tree.js';
 import { FIRST_TREE, MOST_TREES, openTreeList } from './tree-list.js';
 
 export { FIRST_TREE };
+/** Simulated strings are nobody's. */
+export const isReal = ({ driver }) => driver !== 'simulated';
 const hideLights = strings => hide(strings.flatMap(({ address, id }) => [address, id]));
 
 /**
@@ -112,8 +114,6 @@ export function openHome(store, { version, plays }) {
       for (const tree of trees) tree.lookAgain();
     }
   }
-  /** Simulated strings are nobody's. */
-  const isReal = ({ driver }) => driver !== 'simulated';
   /** The other tree that has these lights: { id, blink() }, or nothing. */
   function whoHas(string, exceptOn) {
     if (!isReal(string)) return undefined;
@@ -156,7 +156,19 @@ export function openHome(store, { version, plays }) {
       return null;
     }
   }
-  const play = tree => tree.play().catch(e => log(`tree ${tree.id} is not played:`, e.stack));
+  const play = (tree, ...running) => tree.play(...running).catch(e => log(`tree ${tree.id} is not played:`, e.stack));
+  /** The supervisors of this home as it was before go on: a Map of tree -> supervisor (letGo). Lights may hang on
+   * another tree now, or on none: first they are let go where they were. */
+  function goOnWith(running) {
+    const letGoOf = ([id, supervisor]) => {
+      const tree = treeOf(id);
+      if (!tree) return supervisor.close();
+      const before = supervisor.entries();
+      return supervisor.configure(stringsOf.get(id).all().filter(string => before.some(old => sameLights(old, string))));
+    };
+    const areFree = Promise.allSettled([...running].map(letGoOf));
+    return Promise.all(trees.map(tree => play(tree, running.get(tree.id), areFree)));
+  }
 
   for (const { id } of list.all()) open(id);
   own.checkAll();
@@ -208,7 +220,14 @@ export function openHome(store, { version, plays }) {
       for (const tree of trees) tree.followFps();
     },
     /** Starts the players of all trees. */
-    play: () => Promise.all(trees.map(play)),
+    play: () => Promise.all(trees.map(tree => play(tree))),
+    goOnWith,
+    /** Ends everything but the players: a Map of tree -> its supervisor, for the home that goes on with them. */
+    letGo() {
+      own.close();
+      jobs.close();
+      return new Map(trees.map(tree => [tree.id, tree.letGo()]).filter(([, supervisor]) => supervisor));
+    },
     async close() {
       own.close();
       jobs.close();

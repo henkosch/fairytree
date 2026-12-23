@@ -1,0 +1,40 @@
+/* The home (home.js), for everybody who has it for as long as the program runs: it can
+ * be opened anew with other files, and they go on with the same object. That happens
+ * when settings are restored from a file.
+ *
+ * From one moment to the next, with nothing in between, everything the home knew is
+ * read again. Only the players go on, so no lights are given back that hang on the
+ * tree before and after; those would shine as they like for a moment, also where
+ * somebody has switched them off.
+ */
+import { log } from '../common/log.js';
+import { openHome } from './home.js';
+
+/** `about` is what openHome needs; `open` so tests can bring their own.
+ *
+ * reopen(change, takeBack)   `change()` writes the other files. If that is an error nothing has changed, and everything
+ *                            goes on with the old ones. `takeBack()` writes those before again, if no home can be
+ *                            opened with the new ones. Resolves when all strings play, or to that error */
+export function openLastingHome(store, about, open = openHome) {
+  const home = open(store, about);
+  async function reopen(change, takeBack) {
+    const running = home.letGo();
+    let failure = null;
+    try {
+      change();
+    } catch (e) {
+      failure = e;
+    }
+    try {
+      Object.assign(home, open(store, about));
+    } catch (e) {
+      log('no tree can be played with these files, back to those before:', e.stack);
+      takeBack();
+      Object.assign(home, open(store, about));
+      failure ??= e;
+    }
+    if (about.plays) await home.goOnWith(running);
+    if (failure) throw failure;
+  }
+  return Object.assign(home, { reopen });
+}

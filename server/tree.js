@@ -150,6 +150,32 @@ export function openTree(id, { store, strings, lightsFile, book, label, ...share
     lookout.follow();
     ownEffects.tryAgain();
   }
+  /** What the supervisor says, see openSupervisor. */
+  const hears = {
+    save(changed) {
+      strings.changed(changed);
+      hideAddresses();
+      store.write('strings', changed);
+    },
+    mistake: ownEffects.mistake,
+    stuck: ownEffects.stuck,
+  };
+  /** The supervisor of the same tree as it was before goes on, and its players never stop. `areFree`: see configure
+   * in keeper.js. Resolves when it plays on the strings there are now. */
+  function goOnWith(running, areFree) {
+    running.goOnFor(hears);
+    running.setLayout(strings.layout());
+    return running.configure(strings.all(), areFree);
+  }
+  /** Ends everything here but the players: whoever plays on them from now on has them. Null if there are none. */
+  function letGo() {
+    isClosed = true;
+    for (const part of [marks, live, received, music, scan, lookout, choosing, program, show, lights]) part.close();
+    const running = supervisor;
+    supervisor = null;
+    return running;
+  }
+
   /** LEDs on each string: what the lights say, else what the layout has. */
   function ledsNow() {
     const placed = (strings.layout() || livingRoom).strings.map(string => string.points.length);
@@ -250,34 +276,31 @@ export function openTree(id, { store, strings, lightsFile, book, label, ...share
     setupRequests: setup,
 
     // --------------------------------------------------------------- playing
-    /** Starts the players; until then it only knows what to play. */
-    async play() {
-      supervisor = await openSupervisor(strings.all(), {
+    /** Starts the players; until then it only knows what to play. With `running`, the supervisor of this tree from
+     * before (letGo), they go on. */
+    async play(running = null, areFree = null) {
+      supervisor = running ?? await openSupervisor(strings.all(), {
         label,
         layout: strings.layout(),
         show: show.forPlayers(),
         light: lights.forPlayers(),
         fps: fps(),
-        save(changed) {
-          strings.changed(changed);
-          hideAddresses();
-          store.write('strings', changed);
-        },
-        mistake: ownEffects.mistake,
-        stuck: ownEffects.stuck,
+        ...hears,
       });
+      if (isClosed) {                    // while the drivers were being found
+        await supervisor.close();
+        return;
+      }
+      const inPlace = running && goOnWith(running, areFree);
       // What was chosen while the drivers were being found: until now nobody was there to hear it.
       tellShow();
       tellLight();
       tellFps();
       received.follow();
       music.follow();
-      if (isClosed) await supervisor.close();
+      await inPlace;
     },
-    async close() {
-      isClosed = true;
-      for (const part of [marks, live, received, music, scan, lookout, choosing, program, show, lights]) part.close();
-      await supervisor?.close();
-    },
+    letGo,
+    close: async () => letGo()?.close(),
   };
 }

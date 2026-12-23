@@ -30,6 +30,7 @@ const REPORT_MS = 1000;                  // so often a player says how it is get
  * save(entries)  is called when one has changed; if that is an error it is tried again later
  * mistake(what)  what a player says about an effect somebody wrote
  * stuck(code)    { id, version } of one whose process hung or ended twice on the same string
+ *                These three may become others later (goOnFor)
  * pace           instead of PACE
  */
 export async function openSupervisor(entries, {
@@ -43,6 +44,7 @@ export async function openSupervisor(entries, {
   let changing = null;                   // a promise: other strings are being put in place
   let waiting = 0;                       // changes that come after that
   let isClosing = false;
+  let owner = { save, mistake, stuck };
 
   // The lights come first: a full disk only means that it is tried again later.
   let isUnsaved = false;
@@ -53,7 +55,7 @@ export async function openSupervisor(entries, {
       return;
     }
     try {
-      save(strings.map(({ watch }) => watch.entryToKeep()));
+      owner.save(strings.map(({ watch }) => watch.entryToKeep()));
       isUnsaved = false;
     } catch (e) {
       if (!isUnsaved) log('strings.json not saved:', e.message);
@@ -70,7 +72,11 @@ export async function openSupervisor(entries, {
       const { layout: itsLayout, show: itsShow, fps, live } = now, { config, session, hold } = lights.forPlayer();
       return { layout: itsLayout, config, session, show: itsShow, light: { ...now.light, over_s: 0 }, fps, hold, live };
     };
-    const player = openPlayer({ n, pace, say, greeting, onMistake: mistake, onStuck: stuck });
+    const player = openPlayer({
+      n, pace, say, greeting,
+      onMistake: what => owner.mistake(what),
+      onStuck: code => owner.stuck(code),
+    });
     const closing = () => isClosing;
     const lights = openStringLights({
       entry, drivers, pace, player, say, isClosing: closing,
@@ -165,13 +171,15 @@ export async function openSupervisor(entries, {
     /** It stands still for `rest_s` seconds, and then fades. */
     endReceived: ({ rest_s, fade_s }) => tellAll({ received: { rest_s, fade_s } }),
     /** Other strings, while everything goes on. Resolves when they are in place. If some are just being put in place
-     * these come after them: lights that are still being given back must not be begun with at the same time. */
-    configure(next) {
+     * these come after them: lights that are still being given back must not be begun with at the same time.
+     * `areFree`: a promise that never fails. The new ones may only be begun with when it is over. */
+    configure(next, areFree = null) {
       const before = changing;
       const mine = (async () => {
-        if (before) {
+        if (before || areFree) {
           waiting++;
           await before;
+          await areFree;
           waiting--;
         }
         await changeTo(next);
@@ -182,6 +190,12 @@ export async function openSupervisor(entries, {
       });
       changing = over;
       return mine;
+    },
+    /** The strings it plays on now, as in strings.json. */
+    entries: () => strings.map(({ lights }) => lights.entry()),
+    /** From now on it plays for somebody else, who is told what these three say: { save, mistake, stuck }. */
+    goOnFor(next) {
+      owner = next;
     },
     /** Lets a string blink for a few seconds, so its owner sees which one it is. False if it does not answer. */
     async blink(i) {
