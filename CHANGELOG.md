@@ -12,6 +12,7 @@ What is new for those who use it. The newest version is on top.
 - The page says it when lights that answer are dark all the same, for example because somebody switched them off in their own app, and when lights never answer, so that nobody can tell.
 - Lights that cannot be found by a call to the whole network can be asked at their addresses (`TREE_EVERYBODY`).
 - Home Assistant: every tree appears there by itself as a light with its effects, with its groups and its timetable, by way of an MQTT broker. Other programs can use the same topics. It is off until you switch it on under **Settings → Home Assistant**. Tried with a pretended broker and by the documentation, not with a real Home Assistant yet: [how to set it up](docs/home-assistant.md).
+- On an iPhone, in the app of Home Assistant, the page leaves no empty strips at the top and at the bottom any more.
 
 ## 1.0.0 (22 December 2026)
 

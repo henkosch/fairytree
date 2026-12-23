@@ -368,14 +368,14 @@ progress {
 }
 @media (max-width: 859px) and (orientation: portrait) {
   .typing .stage {
-    height: calc(22svh + env(safe-area-inset-top));
+    height: calc(22svh + var(--safe-top));
   }
   .typing .stage .bar,
   .typing .stage .controls {
     display: none;
   }
   .typing {
-    --pinned: calc(22svh + env(safe-area-inset-top));
+    --pinned: calc(22svh + var(--safe-top));
   }
   .typing.no-picture {
     --pinned: 0px;

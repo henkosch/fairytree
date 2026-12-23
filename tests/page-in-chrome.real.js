@@ -191,3 +191,27 @@ test('the picture scrolls away with the cards on a phone, and who puts it away d
     { home: url },
   );
 });
+
+/** What the page keeps clear at the top, in a frame that is laid into this one. */
+const IN_A_FRAME = `new Promise(done => {
+  const frame = document.createElement('iframe');
+  frame.src = location.href;
+  frame.onload = () => {
+    const root = frame.contentDocument.documentElement;
+    done([root.className, frame.contentWindow.getComputedStyle(root).getPropertyValue('--safe-top')]);
+  };
+  document.body.append(frame);
+})`;
+
+test('in a frame, as in Home Assistant, the page keeps no room for the edges of a phone', HOW, async t => {
+  const { url } = await serveFiles(t);
+  await withChrome(
+    async open => {
+      const page = await open('?demo', PHONE);
+      await page.wait(PAGE_IS_READY);
+      assert.equal(await page.run(`document.documentElement.className`), '', 'by itself it is in no frame');
+      assert.deepEqual(await page.run(IN_A_FRAME), ['framed', '0px']);
+    },
+    { home: url },
+  );
+});

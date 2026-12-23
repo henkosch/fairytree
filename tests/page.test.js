@@ -130,6 +130,14 @@ test('the page asks no other machine for anything', () => {
   }
 });
 
+test('what a phone covers at its edges is asked for in one place, so a frame can say that it is nothing', () => {
+  const styles = all(path.join(WEB, 'app'), /\.css$/).filter(file => fs.readFileSync(file, 'utf8').includes('env(safe-'));
+  assert.deepEqual(
+    styles.map(file => path.basename(file)),
+    ['base.css'],
+  );
+});
+
 test('a setting that was renamed is still found under its old name', async () => {
   const { FORMER_NAMES, renamed } = await import('../web/effects/former-names.js');
   const { effect } = find('aurora_3d');
