@@ -24,6 +24,8 @@ export default {
   programs_for: 'Az xLights, a LedFx és mások is vezérelhetik a fát, akár zenére is.',
   music_for: 'A fények követik a zenét, amelyet ez a telefon vagy számítógép hall.',
   password_for: 'Hogy ne állíthassa át bárki a fényeket, aki az otthoni hálózaton van.',
+  backup: 'Mentés és visszatöltés',
+  backup_for: 'Minden beállítás egy fájlban, másik gépre költözéshez is.',
   frame_rate: 'Képkocka másodpercenként',
   frame_rate_for: 'Legfeljebb ennyi jut a valódi fára. A kevesebb kisebb terhelés a gépnek és a wifinek, de 20 alatt a gyors effektek már darabosan mozognak.',
   language: 'Nyelv',

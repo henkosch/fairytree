@@ -22,6 +22,8 @@
  *   scan               what the phone scan asks, or null
  *   live               what trying code on the real tree asks (live-requests.js), or null
  *   broker             the connection to Home Assistant: get(), change(settings), see api/mqtt; or null
+ *   backup             all settings as one file: get(), check(file), restore(file), before(), undo(), see
+ *                      api/settings-backup; there if can.backup is
  *   setPassword(password)     for the page, null for none; there if can.password is
  *   signOut()
  *
@@ -43,6 +45,7 @@ import { scanRequests } from './scan-requests.js';
 
 const POLL_MS = 3000; // pause between two questions
 const AGAIN_MS = 1000; // until the next try without one
+const ALL_ANEW_MS = 60000; // for other settings everywhere: all lights are asked, and some take their time
 
 /** Finds out which form applies. Files on GitHub Pages have no server behind
  * them, so there is nothing to ask. `at` is as for lookAt. */
@@ -110,6 +113,7 @@ function onServer(first, { tree, all = false, signal }) {
     tree: isReal(first),
     setup: isPlayedHere,
     broker: isPlayedHere,
+    backup: isPlayedHere,
     scan: true,
     timetable: true,
     clips: true,
@@ -267,6 +271,19 @@ function onServer(first, { tree, all = false, signal }) {
     broker: {
       get: async () => (await ask(of('mqtt'))).body,
       change: async settings => (await ask(of('mqtt'), settings)).body,
+    },
+    backup: {
+      get: async () => (await ask(of('settings-backup'), undefined, 15000)).body,
+      check: async file => (await ask(of('settings-backup/check'), file, ALL_ANEW_MS)).body,
+      async restore(file) {
+        await ask(of('settings-backup/restore'), file, ALL_ANEW_MS);
+        poll();
+      },
+      before: async () => (await ask(of('settings-backup/before'))).body,
+      async undo() {
+        await ask(of('settings-backup/undo'), {}, ALL_ANEW_MS);
+        poll();
+      },
     },
     // Sending a video and making it small takes a while.
     async saveClip(id, video) {

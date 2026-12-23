@@ -116,7 +116,7 @@ export function inBrowser() {
   }
 
   return {
-    can: { tree: false, setup: false, scan: false, timetable: false, clips: false, broker: false, password: false },
+    can: { tree: false, setup: false, scan: false, timetable: false, clips: false, broker: false, backup: false, password: false },
     watch(callback) {
       tell = guarded(callback);
       program.startTurn();

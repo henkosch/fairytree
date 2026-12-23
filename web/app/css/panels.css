@@ -594,6 +594,15 @@ summary::-webkit-details-marker {
   display: none;
 }
 
+/* What is in a file with settings. */
+.backup-contents {
+  margin: 0 0 14px;
+  padding-left: 20px;
+}
+.tool h3[tabindex]:focus {
+  outline: none;
+}
+
 /* Other light programs: what has to be entered there. */
 .programs-facts {
   list-style: none;
