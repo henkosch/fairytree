@@ -45,7 +45,7 @@ Every tree is a device with these parts:
 | Next effect | The next one of that group. If none takes turns, nothing happens |
 | Timetable | Switches the timetable on and off. Grey as long as the tree has none |
 | Back to the timetable | After something was chosen by hand |
-| Follow music | The tree follows a [microphone device](music.md), whenever it hears music. Choosing an effect switches it off |
+| Follow music | The tree follows a [separate microphone device](music.md), whenever it hears music. Choosing an effect switches it off |
 | Effect for music | Which effect that is |
 | Lights reachable | Whether all strings answer. A string without power does not make the tree disappear: what you choose meanwhile shows when it is back |
 
@@ -92,7 +92,7 @@ actions:
       entity_id: light.christmas_tree
 ```
 
-**While the music player plays, the tree follows the music** (with a [microphone device](music.md)):
+**While the music player plays, the tree follows the music** (with a [separate microphone device](music.md)):
 
 ```yaml
 alias: The tree and the music

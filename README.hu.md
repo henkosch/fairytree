@@ -27,7 +27,7 @@ Egy átlagos fényfüzér a vezeték mentén villog. A Magic Fairy Tree minden e
 
 - **Több mint hetven beépített effekt**, köztük tűz, vihar, sarki fény, tűzijáték, fénypengék és becsapódó üstökösök. Hangulat szerint szűrhetők: nyugis, bulis és éjszakai.
 - **Saját színek és tempó.** Minden effekt átállítható, a módosított változat új néven elmenthető.
-- **Zenére mozgó fények.** A telefon vagy a számítógép mikrofonja figyeli a zenét, és hat effekt mozog rá. Ehhez https cím kell, például a Home Assistant Cloudé, vagy egy böngésző azon a gépen, amelyen a program fut. A hang nem hagyja el a böngészőt. Egy [kis mikrofonos eszközzel a fánál](docs/music.hu.md) telefon sem kell.
+- **Zenére mozgó fények.** A telefon vagy a számítógép mikrofonja figyeli a zenét, és hat effekt mozog rá. Ehhez https cím kell, például a Home Assistant Linké (korábbi nevén Home Assistant Cloud), vagy egy böngésző azon a gépen, amelyen a program fut. A hang nem hagyja el a böngészőt. A hangszórók közelébe tett [külön mikrofonos eszközzel](docs/music.hu.md) telefon sem kell.
 - **Effektműhely.** Új effekt programozás nélkül: tizenöt építőelem, például sávok, gyűrűk, hóesés és csillogás, rétegenként egymásra rakva.
 - **Effektíró.** JavaScript-szerkesztő a böngészőben, saját effektek írásához. Az eredmény gépelés közben látszik a 3D-s fán, példák és bevezető segítik a kezdést.
 - **Effekt mesterséges intelligenciával.** A projektben külön [útmutató](AGENTS.md) van az MI-k számára, így egy kérésből is készülhet új effekt.
@@ -105,7 +105,7 @@ Valódi füzérrel eddig Home Assistant OS-en és Windowson futott a program. Li
 | [Használati útmutató](docs/guide.hu.md) | A kezelőfelület minden funkciója |
 | [Telepítés](docs/install.hu.md) | Home Assistant, Windows, Linux, Raspberry Pi, Mac, Docker |
 | [A fa felmérése](docs/scanning.hu.md) | Hogyan készüljenek a videók, és mit jelentenek az üzenetek |
-| [Mikrofonos eszköz a fánál](docs/music.hu.md) | Zenekövetés telefon nélkül: Home Assistant Voice PE, ESP32 WLED-del |
+| [Külön mikrofonos eszköz](docs/music.hu.md) | Zenekövetés telefon nélkül: Home Assistant Voice PE, ESP32 WLED-del |
 | [Más fényprogramok](docs/programs.hu.md) | LedFx (zene) és xLights a fádon |
 | [Saját effektek](docs/effects.hu.md) | Átszínezés, effektműhely, effektíró, MI |
 | [A fa lámpaként a Home Assistantban](docs/home-assistant.hu.md) | Csatlakoztatás, példa automatizmusok, MQTT |

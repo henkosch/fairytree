@@ -14,6 +14,7 @@
  */
 import { openBeats } from './beats.js';
 import { openRestlessness } from './restlessness.js';
+import { isRhythm } from './rhythm.js';
 
 /** From which strength on they count, in dB below as loud as can be, unless somebody knows better. High notes are always
  * weaker than deep ones. */
@@ -27,6 +28,7 @@ const SWELLS_S = 0.25;
 const CALMS_S = 1.4;
 const REMEMBERS_S = 5;
 const BEATS_KEPT_S = 8;
+const RHYTHM_S = 12; // so many of the last seconds are looked at for a rhythm
 const HEARD = 0.05; // what is softer strikes nothing
 
 /** There is music as long as the song is so loud, or there are so many beats in so many seconds. */
@@ -86,6 +88,7 @@ export function openMoments({ bands, apart, quiet_db = USUAL_QUIET_DB, least_db 
   let shift_db = 0;
   let sound = SILENCE;
   let musicAt = 0; // the second at which there was music for the last time
+  let stirredAt = -Infinity; // and at which anything stood out of the quiet
 
   const isMusic = () =>
     sound.swell > MUSIC.swell || beats.since(time - MUSIC.seconds, time).length >= MUSIC.beats;
@@ -106,8 +109,10 @@ export function openMoments({ bands, apart, quiet_db = USUAL_QUIET_DB, least_db 
       sound = { level, bass, middle, treble, swell, flow: sound.flow + lasts_s * level };
       past.push({ time, sound });
       if (past[0].time < time - 2 * REMEMBERS_S) past = past.filter(one => one.time >= time - REMEMBERS_S);
+      const before = beats.counted;
       beats.hear(bands_db, { time, lasts_s, isLoud: level > HEARD, quiet_db: quiet_db.level - shift_db });
       if (isMusic()) musicAt = time;
+      if (swell > MUSIC.swell || beats.counted > before) stirredAt = time;
     },
     /** From -1 (only loud music counts) to 1 (whispers count, too). */
     setSensitivity(value) {
@@ -121,10 +126,18 @@ export function openMoments({ bands, apart, quiet_db = USUAL_QUIET_DB, least_db 
     get quiet_s() {
       return time - musicAt;
     },
+    /** For how many seconds nothing has stood out of the quiet, music or not. This tells at once that a song is over;
+     * `quiet_s` waits some seconds more, for beats that are far apart. */
+    get still_s() {
+      return time - stirredAt;
+    },
     /** How many beats there were. */
     get counted() {
       return beats.counted;
     },
+    /** Whether the beats of the last seconds make a rhythm, as in music, or are only strokes, as in speech. It takes a
+     * moment to find out: not for every picture. */
+    isRhythmic: () => isRhythm(beats.since(time - RHYTHM_S, time)),
     /** What an effect gets of this moment, or of one so many seconds after the last piece. */
     now(after_s = 0) {
       const moment = time + after_s;

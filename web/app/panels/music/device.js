@@ -1,4 +1,4 @@
-/* A microphone device at the tree listens, and the server draws (server/music-mode.js):
+/* A separate microphone device listens, and the server draws (server/music-mode.js):
  * the tree follows the music with no page open. Here it is switched on, and one sees
  * whether anything comes.
  */
@@ -26,7 +26,8 @@ function sayingOf({ on, trouble, from, hears, shown, why, ended }) {
   if (trouble) return TROUBLE[trouble] ?? 'music.device_failed';
   if (!from) return 'music.device_nothing';
   if (why) return WHY[why];
-  if (shown) return 'music.device_shown';
+  // Shown and silent: the song is over, or takes a breath.
+  if (shown) return hears ? 'music.device_shown' : 'music.device_ending';
   return hears ? 'music.device_soon' : 'music.device_quiet';
 }
 

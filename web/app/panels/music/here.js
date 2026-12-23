@@ -10,7 +10,7 @@ import { effectChoice, sensitivitySlider } from './controls.js';
 import { openSession } from './session.js';
 
 const DEMO = 'https://henkosch.github.io/magic-fairy-tree/';
-/** Home Assistant Cloud: every picture goes by way of the internet, also from the next room. */
+/** Home Assistant Link: every picture goes by way of the internet, also from the next room. */
 const isRelayed = () => location.hostname.endsWith('.ui.nabu.casa');
 const LOOK_MS = 60; // so often the sign that it hears something is drawn
 const QUIET_S = 6; // so long without music until that is said

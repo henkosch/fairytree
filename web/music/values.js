@@ -70,12 +70,10 @@ export function openValues({ isOurs }) {
       silentUntil(now);
       return moments.now(heardAt === null ? 0 : Math.max(0, now - heardAt));
     },
-    /** For how many seconds there has been no music, and whether there ever was. */
-    get quiet_s() {
-      return moments.quiet_s;
+    /** For how many seconds nothing has stood out of the quiet: Infinity if nothing ever did. */
+    get still_s() {
+      return moments.still_s;
     },
-    get hasHeard() {
-      return moments.quiet_s < moments.time;
-    },
+    isRhythmic: moments.isRhythmic,
   };
 }

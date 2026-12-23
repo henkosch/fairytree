@@ -327,7 +327,7 @@ async function openMusicWithout(page, ways) {
   await page.wait(PAGE_IS_READY);
   await page.run(click('[data-mood=party]'));
   await page.run(click('#followMusic'));
-  // A microphone device at the tree is offered first there: it needs no https.
+  // A separate microphone device is offered first there: it needs no https.
   await page.wait(`!!document.querySelector('.music-who [data-who=here]')`);
   await page.run(click('[data-who=here]'));
   await page.wait(`document.querySelectorAll('.music-ways li').length === ${ways}`);

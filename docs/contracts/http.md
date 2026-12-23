@@ -37,7 +37,7 @@ Bodies and answers are JSON (a body needs `Content-Type: application/json` and a
 | `GET /api/mqtt` | | the connection to Home Assistant: `{ on, automatic, can_be_automatic, address, port, tls, name, language, has_password, connected, why, topics }`. `automatic`: Home Assistant itself says where its broker is and lets us in, and nothing of the address up to the password is used; it can be so only if the program runs as an app of it. The password itself is never told. `why` there is no connection, null if there is one or nobody knows yet: `no_such_name`, `nobody`, `no_broker`, `strange`, `password`, `busy`, `refused`, `certificate`, `no_encryption`, `nowhere` (Home Assistant knows of no broker), `lost`, `short` (it ends at once, again and again); `deaf` with `connected`: the broker does not let us read. `topics`: what all topics of this home begin with, see [mqtt.md](mqtt.md) |
 | `POST /api/mqtt` | `{ on, automatic, address, port, tls, name, password, language }`, any of them | the same, before the connection is there. `password: null` takes it away. 400 with the name of the setting that cannot be that, or `password again`: with another `address`, `port` or `tls` the password has to be given again. 409 if the lights are not played from here |
 | `POST /api/received` | `{ on, port, resume }`, any of them | the state. Whether other light programs may play on this tree, and at which port (1024 to 65535) it hears them. `resume`: the one that sends plays again, although somebody chose a show |
-| `POST /api/music` | `{ on, effect, sensitivity }`, any of them | the state. Whether the tree follows a microphone device in the home ([music.md](music.md#a-microphone-device)). `effect` is one of those that follow music, `sensitivity` -1 to 1 |
+| `POST /api/music` | `{ on, effect, sensitivity }`, any of them | the state. Whether the tree follows a microphone device in the home ([music.md](music.md#a-separate-microphone-device)). `effect` is one of those that follow music, `sensitivity` -1 to 1 |
 | `GET /api/log` | | the recent log as plain text, for a bug report: no addresses, no device ids |
 
 ```js
@@ -65,8 +65,8 @@ Bodies and answers are JSON (a body needs `Content-Type: application/json` and a
     on: false, effect: 'ripples', sensitivity: 0,
     trouble: null,               // 'port taken', 'flood' or 'failed', as above
     from: null,                  // the address of the device that can be heard just now
-    hears: false,                // it hears music
-    shown: false,                // the music covers the show
+    hears: false,                // it hears something, music or not
+    shown: false,                // the music covers the show. Not yet if nothing it hears has a rhythm; still for some seconds after the last song
     why: null,                   // why it may not, although a device is there: 'lights' (off), 'measuring', 'code', 'page' (one that sends pictures to music), 'program'
     ended: null,                 // 'chosen': somebody chose an effect, and that switched it off
   },

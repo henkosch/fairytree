@@ -4,15 +4,30 @@
 # loudspeakers and want the lights to follow the music. How to install it, and how to go
 # back to the firmware it came with: docs/music.md.
 #
-# It is an ESPHome package. In the configuration that the ESPHome Builder made when you took
-# control of the Voice PE, add the two marked parts:
+# It is an ESPHome package. Take control of the Voice PE in the ESPHome Builder: that writes a
+# configuration for exactly this device. Add the two marked parts to it and leave everything
+# else as it is, the line of the official firmware above all. There are two of them, for 16 MB
+# and for 8 MB of flash, and with the wrong one the Voice PE would most likely not start any more.
+# If its name begins with ha-voice-8mb, that line ends in home-assistant-voice.8mb.yaml.
 #
 #   substitutions:
+#     name: ...                       # what is there already
 #     tree_address: 192.0.2.10        # <- the computer that runs the tree
 #
 #   packages:
-#     Nabu Casa.Home Assistant Voice PE: github://esphome/home-assistant-voice-pe/home-assistant-voice.yaml
+#     ...                             # what is there already: the official firmware
 #     tree_music: github://henkosch/magic-fairy-tree/extras/voice-pe-music.yaml@main        # <-
+#
+# From files of your own, without GitHub: copy the folder `extras` into the folder of your
+# ESPHome configurations, by the name of tree-music, and write
+#
+#   substitutions:
+#     tree_address: 192.0.2.10
+#     tree_music_source: tree-music/esphome
+#     tree_music_restore: ALWAYS_OFF    # for a first trial
+#
+#   packages:
+#     tree_music: !include tree-music/voice-pe-music.yaml
 #
 # What it sends is how strong 16 bands of pitches are, fifty times a second, and never the
 # sound itself. Nothing of the Voice PE is changed: the wake word goes on as before.
@@ -24,16 +39,21 @@ substitutions:
   # How much the microphone is raised, 1 to 64. The part of the sound that is used here is a
   # quiet one, without automatic gain. If loud music never gets louder on the tree, take less.
   tree_music_gain: "8"
+  # What the switch is after a restart: as it was before, and off until somebody switches it on.
+  # For a first trial take ALWAYS_OFF.
+  tree_music_restore: RESTORE_DEFAULT_OFF
+  # Where the component is. In your own configuration this may also be a folder: see above.
+  tree_music_source:
+    type: git
+    url: https://github.com/henkosch/magic-fairy-tree
+    ref: main
+    path: extras/esphome
 
 esphome:
   min_version: 2026.12.0
 
 external_components:
-  - source:
-      type: git
-      url: https://github.com/henkosch/magic-fairy-tree
-      ref: main
-      path: extras/esphome
+  - source: ${tree_music_source}
     components: [tree_music]
 
 udp:
@@ -58,9 +78,9 @@ switch:
     name: Send music to the tree
     icon: mdi:music-note
     entity_category: config
-    optimistic: true
-    # As it was before a power cut, and off until somebody switches it on.
-    restore_mode: RESTORE_DEFAULT_OFF
+    restore_mode: ${tree_music_restore}
+    # It goes back to off by itself if there is not enough memory.
+    lambda: return id(tree_music_ear).is_wanted();
     turn_on_action:
       - lambda: id(tree_music_ear).set_sending(true);
     turn_off_action:

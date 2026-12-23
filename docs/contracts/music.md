@@ -10,14 +10,14 @@ the server:  device -> sound-port.js -> values.js -> effect (music-mode.js) ----
 
 | Where | What |
 |---|---|
-| `web/music/moments.js`, `beats.js`, `restlessness.js` | the ear: how strong each band of pitches is goes in, a *sound* comes out |
+| `web/music/moments.js`, `beats.js`, `rhythm.js`, `restlessness.js` | the ear: how strong each band of pitches is goes in, a *sound* comes out |
 | `web/music/hearing.js`, `spectrum.js` | the bands from the samples of a microphone. No microphone and no clock, so the tests hear made-up songs (`tools/lib/made-up-song.js`) |
 | `web/music/values.js` | the bands from what a microphone device says |
 | `web/music/playing.js` | one effect blending into another |
 | `web/music/index.js`, `effects/` | the effects, and `drawMusic(effect, time, sound)`: a picture of the tree in use |
 | `web/music/calming.js` | makes any pictures so soft that they do not flash |
 | `web/app/panels/music/` | the place on the page: `session.js` from start to stop, `tree-side.js` its real tree, `band.js` what plays, `microphone.js` and `ear.js` the sound, `quick-feed.js` the way to the real tree. `music.js` asks who listens: `here.js` or `device.js` |
-| `server/sound-port.js`, `server/music-mode.js` | a [microphone device](#a-microphone-device) |
+| `server/sound-port.js`, `server/music-mode.js` | a [microphone device](#a-separate-microphone-device) |
 | `extras/` | what makes such a device of a Home Assistant Voice PE |
 
 ## The sound of a moment
@@ -32,7 +32,7 @@ the server:  device -> sound-port.js -> values.js -> effect (music-mode.js) ----
 | `beats` | those of the last eight seconds, the oldest first: `{ number, age, strength, high }`. `number` counts on for ever, `strength` is 0 to 1 beside the others of the last seconds, `high` is 0 for a deep drum and 1 for a rattle. A beat is told at once; in the next hundredths of a second it may still turn out stronger |
 | `ago(seconds)` | `{ level, bass, middle, treble, swell, flow }` of so long ago, up to five seconds |
 
-`quiet_s` says for how long there has been no music: neither loud enough for a song nor five beats in ten seconds. `setSensitivity(-1 to 1)` moves what counts as silence by 20 dB to each side.
+`quiet_s` says for how long there has been no music: neither loud enough for a song nor five beats in ten seconds. `still_s` says it sooner, and of any sound: for how long nothing has stood out of the quiet. `isRhythmic()` tells music from speech: the beats of the last twelve seconds come again after a beat or a bar, or the few of a slow song all fall on one even count. That takes a millisecond or two, so nobody asks for every picture. `setSensitivity(-1 to 1)` moves what counts as silence by 20 dB to each side.
 
 ## An effect
 
@@ -56,7 +56,7 @@ As an ordinary effect, with the sound of the moment besides ([effects.md](effect
 - If nothing may flash, all pictures go through `calming.js`: those of the screen in the page, those of the tree in the server. Nobody can measure beforehand what will be played.
 - It borrows the screen (`borrow`, [page.md](page.md)) and follows the switch between the real tree and the screen. If another page has the real tree, it goes on on the screen and says so. When the real tree ends it, by a choice, the lights or anything else in [code.md](code.md#pictures-that-follow-music), all of it ends, and the page says why.
 
-## A microphone device
+## A separate microphone device
 
 A tree can follow a device by itself, with no page open. It is off until somebody switches it on (`POST /api/music`), is kept for each tree, and survives a restart.
 
@@ -76,11 +76,15 @@ A tree can follow a device by itself, with no page open. It is off until somebod
 - The port is open only while some tree wants to hear it. Only addresses that exist at home are heard, only packets of just this form, at most 400 a second, and nothing is answered. One device at a time for the whole home, the first until it is silent for 3 s. A packet that comes twice, by two networks, or was overtaken is left out (ours only, for the count).
 - `SOUND_AT=127.0.0.1:PORT` hears only this computer, at that port: for tests and trials. `node tests/help/pretended-device.js PORT` is a device.
 
-**When it is seen** (`server/music-mode.js`). As soon as there is music the tree shows it, about 20 s after the last beat its show is back, and with the next music it is the turn of that again. So the show, the timetable and the brightness go on below.
+**When it is seen** (`server/music-mode.js`). As soon as there is a rhythm the tree shows it. When nothing has been heard for 5.5 s its show comes back, so it is there again 6 to 8 s after a song; a quiet passage of 3 or 4 s changes nothing. The show also comes back after 15 s without a rhythm: then people talk, and that would only darken the tree. So the show, the timetable and the brightness go on below.
 
-- **Who wins:** whoever chooses a show, a group or the timetable switches the mode off, and the state says so (`ended`). Lights that are off, a pattern that measures the tree, code on trial, a page that sends pictures and another light program only interrupt it. The last two go to the players the same way, so theirs simply take the place of ours.
+- **Who wins:** whoever chooses a show, a group or the timetable switches the mode off, and the state says so (`ended`). Lights that are off, a pattern that measures the tree, code on trial, a page that sends pictures and another light program only interrupt it. The last two go to the players the same way, so theirs simply take the place of ours. The music never cuts into a fade: it waits until nothing is left of what was there before, and 5 s more if a picture would have flashed.
 - **How:** the server draws the whole tree, as many pictures a second as the lights get, and one at once at a beat. They go on as the quick ones of a page do (`server/quick-way.js`): shown at once, soft where nothing may flash, and looked at.
 - **What it costs**, in milliseconds of one processor in every second, listening and drawing, on average of all effects, on a PC of 2014 with 3.3 GHz: 400 LEDs 8 at 20 pictures a second and 12 at 30, 1000 LEDs 16 and 24. About twice as much where nothing may flash. A small computer such as a Raspberry Pi may need several times that.
 - **How soon:** measured by `tests/sound-device.real.js` from the packet to that for the lights, on one PC with pretended lights: half of the beats within about 25 ms and 90% within 35 to 50; if one packet in twenty is lost and one in ten 30 to 80 ms late, half within about 45. A device adds 20 to 30 ms until it has heard enough of a beat, and the Wi-Fi what it needs.
 
-**The addition to the Voice PE** (`extras/`) is a remote ESPHome package that fetches a component from this repository, so nobody needs files beside it. `extras/voice-pe-music.yaml` puts it together, `extras/esphome/tree_music/` is the component: `tree_music.cpp` copies the samples in the microphone's own task and works them out in `loop()`, and `bands.h` is the arithmetic, plain C++ that `tests/device-arithmetic.real.js` compiles with whatever compiler is there and holds against the pretended device. It listens only while the microphone runs anyway, and does nothing at all while its switch is off.
+**The addition to the Voice PE** (`extras/`) is a remote ESPHome package that fetches a component from this repository, so nobody needs files beside it. `extras/voice-pe-music.yaml` puts it together, `extras/esphome/tree_music/` is the component: `tree_music.cpp` copies the samples in the microphone's own task and works them out in `loop()`, and `bands.h` is the arithmetic, plain C++ that `tests/device-arithmetic.real.js` compiles with whatever compiler is there and holds against the pretended device. It listens only while the microphone runs anyway, and while its switch is off nothing is worked out and nothing is sent. The samples are still converted for it, though, and once it has been on, 8 KB stay taken.
+
+- Its 18 KB of memory are taken only when it is switched on and the network is there, from PSRAM if there is any. A restored switch would otherwise do that in the middle of the start, and a lack of memory would come back with every start. If there is not enough, the log says so and the switch goes back to off.
+- The official firmware comes in two variants, for 16 and for 8 MB of flash, and the wrong one would most likely not start. So its line is written by the ESPHome Builder and never given by us. The one for 8 MB brings the factory parts along: Bluetooth for the first setup, which is switched off five seconds after the Wi-Fi is there and may come back when that is lost, and the updates of the maker. Nothing of ours has a name or a port of either.
+- `tree_music_source` may be a folder instead of the repository, for trials; `extras/voice-pe-music.yaml` says how. ESPHome has not compiled the package yet: only the arithmetic was compiled.

@@ -6,5 +6,7 @@ export default {
   next: 'Nächster Effekt',
   timetable: 'Zeitplan',
   follow: 'Zurück zum Zeitplan',
+  music: 'Musik folgen',
+  music_effect: 'Effekt für Musik',
   lights: 'Lichterketten erreichbar',
 };

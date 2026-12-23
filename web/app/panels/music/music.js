@@ -1,5 +1,5 @@
-/* Lights that follow music. First who listens: this device (here.js), or a microphone
- * device at the tree (device.js). Without a real tree there is nothing to choose.
+/* Lights that follow music. First who listens: this device (here.js), or a separate
+ * microphone device (device.js). Without a real tree there is nothing to choose.
  */
 import { addStyles, el } from '../../ui/dom.js';
 import { openDevice } from './device.js';
