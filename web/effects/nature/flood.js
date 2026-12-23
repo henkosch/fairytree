@@ -43,7 +43,8 @@ function water(place, level, time, settings) {
   const foam = shade(settings.foam, bell(depth, FOAM_LEDS));
   if (depth <= 0) return foam;
   const blue = mix(settings.shallow, settings.deep, clamp(depth / DEEP_LEDS, 0, 1));
-  const colour = shade(blue, ripples(place, time, settings));
+  // Out of the foam: at once it would be a jump, and in the waves the surface goes up and down.
+  const colour = shade(blue, ripples(place, time, settings) * rise(depth, 0, 2 * FOAM_LEDS));
   addTo(colour, foam, 1);
   return colour;
 }

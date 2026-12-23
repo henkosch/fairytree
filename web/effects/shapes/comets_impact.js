@@ -49,8 +49,9 @@ function paintImpact(picture, places, { point, size }, since, time, settings) {
   places.forEach((place, index) => {
     const behind = front - distance(place, point);           // below 0: it is not here yet
     const flashed = flash * rise(behind, -1, 1);
-    const ring = size * bell(behind, 1.1) * decay(since, 2.2);
-    const afterglow = 0.35 * size * decay(behind, 0.8 * pace) * decay(since, 2.5);
+    const passing = bell(behind, 1.1), ring = size * passing * decay(since, 2.2);
+    // It takes over from the ring: beginning at once it would be a jump.
+    const afterglow = 0.35 * size * decay(behind, 0.8 * pace) * (1 - passing) * decay(since, 2.5);
     addTo(picture[index], settings.tail, ring + afterglow);
     addTo(picture[index], settings.hot, 0.6 * ring + flashed);
     if (afterglow < 0.02) return;

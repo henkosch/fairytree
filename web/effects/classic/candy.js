@@ -76,8 +76,10 @@ function waveAt(place, waves, { ambient, speed_leds: speed, glow_s }) {
   let edge = 0, lit = ambient;
   for (const { age, point, size } of waves) {
     const behind = speed * age - distance(place, point);              // below 0: it is not here yet
-    edge += size * bell(behind, 1) * decay(age, 4);
-    lit += size * decay(behind, glow_s * speed);
+    const passing = bell(behind, 1);
+    edge += size * passing * decay(age, 4);
+    // The candy lights up as the edge goes by. At once it would be a jump.
+    lit += size * decay(behind, glow_s * speed) * (1 - passing);
   }
   return { edge, lit };
 }

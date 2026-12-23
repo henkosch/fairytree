@@ -1,7 +1,7 @@
 /* Flames lick up through the tree and throw sparks above themselves. */
 import {
   REACH, Random, TAU, ZTOP, bell, chanceOf, cycle, decay, distance, fbm3, glow, happenings, noise, onSurface,
-  placesOf, ramp, settle, turned,
+  placesOf, ramp, rise, settle, turned,
 } from '../helpers.js';
 
 const BLAZE = {
@@ -64,7 +64,8 @@ function fanned(place, gusts, { speed_leds: speed }) {
   let hotter = 0;
   for (const { age, point, size } of gusts) {
     const behind = speed * age - distance(place, point);       // below 0: it is not here yet
-    hotter += size * 0.9 * decay(behind, 1.3 * speed) + size * 0.35 * bell(behind, 1.2);
+    const left = 1 - rise(age, GUST_LASTS_S - 2, GUST_LASTS_S);          // or the whole fire would duck at its end
+    hotter += size * left * (0.9 * decay(behind, 1.3 * speed) + 0.35 * bell(behind, 1.2));
   }
   return hotter;
 }

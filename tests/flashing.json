@@ -2,12 +2,12 @@
  "blades": {
   "score": 0.67,
   "at": 21.2,
-  "frames": "220bb8b3b34908a4 56d9bdc384f8f60b"
+  "frames": "c83e6a95dd0ad577 788bfcabba6d2748"
  },
  "blaze_gusty": {
   "score": 0.67,
   "at": 25.2,
-  "frames": "dd3470503e311c33 5c13ea649873e812"
+  "frames": "f7e5b9b639b1e61c 6e5dc59c1a8bfb2d"
  },
  "echoes_3d": {
   "score": 0.38,
@@ -17,12 +17,12 @@
  "comets_impact": {
   "score": 1.33,
   "at": 65.1,
-  "frames": "3bc888e6ef176f8d 83bf5686e9ea3916"
+  "frames": "cfc5c39490cd25b9 dd4b0bd9e263510f"
  },
  "rings": {
   "score": 0.33,
-  "at": 0.5,
-  "frames": "fcd9bacc2f00e174 f0103dfda63b6dec"
+  "at": 0.6,
+  "frames": "f987e3c412b7d5de 9bcf78c91e1ee6a1"
  },
  "candles_drafty": {
   "score": 0.33,
@@ -32,7 +32,7 @@
  "flood": {
   "score": 0.33,
   "at": 5,
-  "frames": "adb09741f3ef9973 d19bbc7bcf7d0605"
+  "frames": "0d766b18f78336ce 29043d83f23c2bc5"
  },
  "aurora_surging": {
   "score": 0.33,
@@ -270,9 +270,9 @@
   "frames": "c95b38ce920d26ed ae077e9e623c3f9e"
  },
  "candy_wave": {
-  "score": 0.39,
-  "at": 73.9,
-  "frames": "63439357d53f5ad2 8537b2a98e28c44e"
+  "score": 0.33,
+  "at": 2,
+  "frames": "be9be88de5b672d8 0be75d63266fafff"
  },
  "smoke_puff": {
   "score": 0.33,

@@ -141,7 +141,7 @@ export default {
 | **How light comes, goes and ends** | |
 | `rise(x, from, to)` | 0 to 1 while `x` goes from `from` to `to`, gently. **Use it wherever you would write `if (x > from)`** |
 | `bell(away, width)` | 1 in the middle, soft on both sides: `bell(distance(place, point), 2)` is a ball, `bell(place.z - 10, 1)` a ring |
-| `decay(age, fade)` | dies away: 0 before it begins, 1 when it begins, a third after `fade`, a twentieth after three times that. In seconds for a glow after a flash; in LED spacings for one behind a wave: `decay(behind, 4)` |
+| `decay(age, fade)` | dies away: 0 before it begins, 1 when it begins, a third after `fade`, a twentieth after three times that. In seconds for a glow after a flash; in LED spacings for one behind a wave: `decay(behind, 4) * (1 - bell(behind, 1.2))`, so that it takes over from the crest. Without the second part it begins with a jump, and bulbs at the front tremble |
 | `crests(wave, sharpness)` | a wave between -1 and 1 as light: `crests(Math.cos(3 * angle), 4)` are three soft upright beams. The sharper, the narrower they are and the wider the dark between |
 | `comeAndGo(age, lasts, up, down)` | the light of something that lives for `lasts` seconds: up in the first `up`, down in the last `down` |
 | `blink(age, up, down)` | one flash: up in `up` seconds, then dying away |

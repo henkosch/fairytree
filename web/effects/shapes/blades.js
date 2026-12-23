@@ -27,14 +27,19 @@ export default {
 
 /** The glow is still there for so long after the blade has left the tree. */
 const FADES_S = 1.5;
+const COMES_S = 0.4;
 function paintBlade(picture, places, age, chance, settings) {
   const ahead = direction(chance);
   const reach = halfWidth(ahead), front = -reach + 2 * reach * age / settings.cross_s;
-  const colour = chance.choice(BRIGHTS), strength = 1 - rise(age, settings.cross_s, settings.cross_s + FADES_S);
+  const colour = chance.choice(BRIGHTS), { cross_s } = settings;
+  // Softly at its beginning, too: a branch may stand out so far that the blade is past it at once.
+  const strength = rise(age, 0, COMES_S) * (1 - rise(age, cross_s, cross_s + FADES_S));
   places.forEach((place, index) => {
     const behind = front - fromMiddle(place, ahead);                     // below 0: it is not here yet
-    const glow = settings.afterglow * decay(behind, settings.afterglow_leds);
-    addTo(picture[index], colour, strength * (bell(behind, settings.width_leds) + glow));
+    const blade = bell(behind, settings.width_leds);
+    // It takes over from the blade: beginning at once it would be a jump, and where two blades meet the colours tremble.
+    const glow = settings.afterglow * decay(behind, settings.afterglow_leds) * (1 - blade);
+    addTo(picture[index], colour, strength * (blade + glow));
   });
 }
 /** Where a blade flies: a third of them level, up or down, the rest upright or leaning. */

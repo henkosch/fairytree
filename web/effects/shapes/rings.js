@@ -31,7 +31,9 @@ function paintDisc(picture, places, share, chance, settings) {
   places.forEach((place, index) => {
     const away = distance(place, point);
     if (away > radius + 3) return;
-    const inside = away < radius ? settings.fill * (0.4 + 0.6 * away / radius) : 0;          // brighter towards the rim
-    addTo(picture[index], colour, strength * (bell(away - radius, settings.rim_leds) + inside));
+    const rim = bell(away - radius, settings.rim_leds);
+    // Brighter towards the rim, from which it takes over: beginning at once it would be a jump.
+    const inside = away < radius ? settings.fill * (0.4 + 0.6 * away / radius) * (1 - rim) : 0;
+    addTo(picture[index], colour, strength * (rim + inside));
   });
 }
