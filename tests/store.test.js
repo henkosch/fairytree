@@ -343,11 +343,11 @@ function endAt(number, act) {
   }
   return done >= number;
 }
+/** Hundreds of files: waiting for the disk each time would take half a minute. */
+const neverWaitForDisk = t => t.mock.method(fs, 'fsyncSync', () => {});
 /** Ends `save(home)` at each of its file operations in turn. `prepare(home)` comes before it, and returns what
  * is to be done before the restart. Then either nothing has changed, or everything is as in `home[wanted]`. */
-function alwaysAllOrNone(t, wanted, save, prepare = () => {}) {
-  // Hundreds of files: waiting for the disk each time would take half a minute.
-  t.mock.method(fs, 'fsyncSync', () => {});
+function alwaysAllOrNone(wanted, save, prepare = () => {}) {
   const seen = [];
   for (let number = 1; ; number++) {
     const folder = fresh();
@@ -369,12 +369,13 @@ function alwaysAllOrNone(t, wanted, save, prepare = () => {}) {
 }
 
 test('ended at any of its file operations, a save of two trees holds as a whole or not at all', t => {
-  alwaysAllOrNone(t, 'moved', home => home.move());
+  neverWaitForDisk(t);
+  alwaysAllOrNone('moved', home => home.move());
 });
 
 test('the same with something waiting from the save before, or with its list left over', t => {
+  neverWaitForDisk(t);
   alwaysAllOrNone(
-    t,
     'later',
     home => home.again(),
     home => {
@@ -384,7 +385,6 @@ test('the same with something waiting from the save before, or with its list lef
     },
   );
   alwaysAllOrNone(
-    t,
     'later',
     home => home.again(),
     home => {
@@ -400,8 +400,8 @@ test('the same with something waiting from the save before, or with its list lef
 });
 
 /** A disk that keeps names in a folder only when it is told to, as some file systems do. `unsafe` are the changes
- * that a power cut could undo: { name, how }. */
-function lazyDisk(t, folder) {
+ * that a power cut could undo: { name, how }. `canSync`: false on one that cannot even be told. */
+function lazyDisk(t, folder, { canSync = true } = {}) {
   const platform = Object.getOwnPropertyDescriptor(process, 'platform');
   Object.defineProperty(process, 'platform', { ...platform, value: 'linux' });
   t.after(() => Object.defineProperty(process, 'platform', platform));
@@ -415,6 +415,7 @@ function lazyDisk(t, folder) {
   const folders = new Map(); // opened folders, which Windows does not have: a made-up number -> the folder
   t.mock.method(fs, 'openSync', (file, how, ...rest) => {
     if (fs.existsSync(file) && fs.statSync(file).isDirectory()) {
+      if (!canSync) throw Object.assign(new Error('no'), { code: 'EINVAL' });
       folders.set(-1 - folders.size, nameOf(file));
       return -folders.size;
     }
@@ -462,12 +463,7 @@ test('each step of a save is safe on the disk before the next one relies on it',
 test('a disk that cannot keep folders safe does no harm', t => {
   const folder = fresh();
   const { move, read, moved } = moving(folder);
-  lazyDisk(t, folder);
-  const { openSync } = fs;
-  t.mock.method(fs, 'openSync', (file, ...rest) => {
-    if (fs.existsSync(file) && fs.statSync(file).isDirectory()) throw Object.assign(new Error('no'), { code: 'EINVAL' });
-    return openSync(file, ...rest);
-  });
+  lazyDisk(t, folder, { canSync: false });
   move();
   assert.deepEqual([read(), leftovers(folder)], [moved, []]);
 });
