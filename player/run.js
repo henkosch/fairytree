@@ -25,13 +25,12 @@
  * Mistakes are errors with a `problem`: { message, reason, values, file, line, at }, as far as something is known.
  * The page has the same for the code of the effect editor: web/app/sandbox/box.js.
  */
-import { inUse } from './effects.js';
+import { layoutInUse, runOf } from './effects.js';
 import { openFence } from './fence.js';
 
 /** `code` is the text of an effect somebody wrote (own-files.js); without it `effect` is the id of one of ours.
- * Ours are drawn on the tree that `effects` stand on (effects.js), the others on that `layout`.
- * `background` and `patience_s` are for the fence.
+ * It is drawn on the tree of that `layout`, or on the one in use. `background` and `patience_s` are for the fence.
  * @returns {Run} */
-export function openRun({ effect, code }, { effects = inUse(), layout = effects.layout, ...fence } = {}) {
-  return code ? openFence(code, layout, fence) : effects.run(effect);
+export function openRun({ effect, code }, { layout = layoutInUse(), ...fence } = {}) {
+  return code ? openFence(code, layout, fence) : runOf(effect, layout);
 }

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
-import { load } from '../player/effects.js';
+import { useLayout } from '../player/effects.js';
 import { flashesOf, picturesOf, withCode } from './help/own-code.js';
 import { flips, light, movement, proper, treeOf } from '../tools/measure.js';
 import { BLOCKS } from '../web/effects/blocks/index.js';
@@ -140,7 +140,7 @@ test('the examples in the guide are as good as it asks for', { timeout: 60000 },
   const examples = [...guide.matchAll(/```js\n(\/\/ data\/effects\/(\w+\.js)\n[^]*?)```/g)];
   assert.equal(examples.length, 3);
   for (const tree of ['living', '1x100']) {
-    await load(treeOf(tree));
+    useLayout(treeOf(tree));
     for (const [, text, file] of examples)
       await withCode(text, async run => {
         const frames = await picturesOf(run, 1, 5, 20 * 30);
