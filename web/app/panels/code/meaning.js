@@ -93,6 +93,20 @@ export function callAt(text, top, pos) {
   }
   return null;
 }
+/** Where the cursor is in the object that recent() and happenings() take: { helper, name, isName, given }; or null.
+ * `name` is the entry it is in, `isName` whether it is before its colon, `given` the names that stand there. */
+export function fieldAt(text, top, pos) {
+  const call = callAt(text, top, pos);
+  if (!call || ALL[call.name].args[call.k] !== 'events') return null;
+  let entry = null, node = top.resolveInner(pos, -1);
+  while (node && !(node.name === 'ObjectExpression' && node.parent.name === 'ArgList')) {
+    if (node.name === 'Property') entry = node;
+    node = node.parent;
+  }
+  if (!node || pos <= node.from) return null;
+  const isName = /[{,]\s*[\w$]*$/.test(text.slice(node.from, pos)), nameOf = one => textOf(text, one.firstChild);
+  return { helper: call.name, name: entry && nameOf(entry), isName, given: node.getChildren('Property').map(nameOf) };
+}
 // ------------------------------------------- what does not fit in the calls of helpers
 const FITS = { settings: ['settings', 'object'], function: ['function'], colour: ['colour', 'three'], point: ['point', 'place', 'object'], place: ['point', 'place', 'object'], picture: ['picture', 'list'], places: ['places', 'list'], chance: ['object'], events: ['object'], list: ['list', 'three', 'places', 'picture'], number: ['number'] };
 const parts = node => children(node).filter(n => !['(', ')', '[', ']', ',', 'LineComment', 'BlockComment'].includes(n.name));

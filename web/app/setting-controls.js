@@ -44,9 +44,12 @@ const LARGEST_SEED = 9999;
 /** A setting's name and unit for people: `burn_min_s` is "Shortest burning" in seconds. `kind` is 'settings' or
  * 'colours'. */
 export function named(key, kind) {
-  const unit = kind === 'settings' && /_(per_s|s|leds|deg)$/.exec(key)?.[1];
-  const [, base, n] = /^(.*?)(?:_(\d+))?$/.exec(unit ? key.slice(0, -unit.length - 1) : key);
-  const text = `tuning.${kind}.${base}`;
+  const ending = kind === 'settings' && /_(per_s|s|leds|deg)$/.exec(key)?.[1];
+  const [, base, n] = /^(.*?)(?:_(\d+))?$/.exec(ending ? key.slice(0, -ending.length - 1) : key);
+  const unit = ending === 'leds' && /(^|_)speed$/.test(base) ? 'leds_per_s' : ending;
+  // "Arms", but "Arm 1".
+  const one = `tuning.${kind}.${base}_one`;
+  const text = n && has(one) ? one : `tuning.${kind}.${base}`;
   const known = has(text) ? t(text) : base.replace(/_/g, ' ');
   const Name = known[0].toUpperCase() + known.slice(1);
   const name = Name[0].toLowerCase() + Name.slice(1);

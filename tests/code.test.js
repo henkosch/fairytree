@@ -14,6 +14,7 @@ import {
   coloursIn,
   commentsOf,
   defaultsIn,
+  fieldAt,
   meaningAt,
   misfits,
   newLines,
@@ -261,7 +262,12 @@ test('a task is solved by what the tree shows, whichever way that came about', {
     8: {
       right: [[['onSurface(1, 5)', 'onSurface(4, 26)']]],
       to_the_top: [[['onSurface(1, 5)', 'onSurface(1, 14)']]],
-      nothing: [[['onSurface(1, 5)', 'onSurface(3, 5)']]],
+      nothing: [
+        [['onSurface(1, 5)', 'onSurface(3, 5)']],
+        [['speed_leds: 6', 'speed_leds: 12']],
+        [['every_s: 5', 'every_s: 2']],
+        [['1.5)', '4)']],
+      ],
     },
   };
   const all = Object.keys(helpers).join(', ');
@@ -375,6 +381,22 @@ test('the editor knows what stands where, whatever it is called', () => {
     newLines("import { a } from 'x';\nf(1);\ng();\n", "import { a, b } from 'x';\nf(1);  // said\nh();\ng();\nh();\n"),
     [3, 5],
   );
+});
+
+test('in the braces of recent and happenings the editor knows which name is meant', () => {
+  const at = marked => {
+    const pos = marked.indexOf('|');
+    const text = marked.replace('|', '');
+    const { helper, name, isName, given } = fieldAt(text, parse(text), pos) ?? {};
+    return helper ? [helper, name, isName, given.join()] : null;
+  };
+  assert.deepEqual(at('recent(time, { every: 5, la| });'), ['recent', 'la', true, 'every,la']);
+  assert.deepEqual(at('recent(time, { every: 5, |});'), ['recent', null, true, 'every']);
+  assert.deepEqual(at('recent(time, { ev|ery: 5 });'), ['recent', 'every', true, 'every']);
+  assert.deepEqual(at('happenings(time, { every: settings.ev|, seed: 3 });').slice(0, 3), ['happenings', 'every', false]);
+  assert.deepEqual(at('happenings(time, {\n  every: 5,\n  |'), ['happenings', null, true, 'every']);
+  for (const other of ['recent(ti|me, { every: 5 });', 'glow(a, { x|: 1 });', 'const a = { la| };'])
+    assert.equal(at(other), null, other);
 });
 
 test('an argument that cannot be right is named in the words of the list', () => {
