@@ -1,44 +1,67 @@
+/* Now and then a wave with a bright front runs over the tree, and the light
+ * behind it stays a while. As a mask it uncovers the layers below: they flare
+ * up as it passes and sink back.
+ */
 import {
-  REACH, Random, TAU, ZTOP, distance, dot, lighter, noise3, onSurface, recent, rise, soft, tilted, turnBy,
+  REACH, Random, ZTOP, bell, decay, distance, lighter, noise3, recent, rise, soft, somewhere, tilted, turnBy,
 } from '../helpers.js';
-import { breath, often } from './tools.js';
 import { pick } from '../lib/colour.js';
-import { amount, colors, direction, number, speed } from './settings.js';
+import { fromMiddle } from '../lib/tree.js';
+import { amount, colors, direction, number, often, speed } from './settings.js';
 
-// Now and then a wave with a bright front runs over the tree, and the light
-// behind it stays a while. As a mask it uncovers the layers below: they flare
-// up as it passes and sink back.
-const PACE = 6.5;
-/** Tells how far an LED is from where a wave starts, in LED spacings. */
-function course(way, r) {
-  const a = r.uniform(0, TAU), z = ZTOP * (1 - Math.sqrt(r.uniform(0.05, 0.9)));
-  if (way === 'up') return L => L.z + 2;
-  if (way === 'down') return L => ZTOP + 2 - L.z;
-  if (way === 'point') { const P = onSurface(a, z); return L => distance(L, P); }
-  if (way === 'around') return L => Math.abs(turnBy(L.angle, a)) * Math.max(Math.hypot(L.x, L.y), 2) + 0.4 * Math.abs(L.z - z);
-  const { n } = tilted(Math.acos(r.uniform(-1, 1)), a), extent = Math.hypot(n.x, n.y) * REACH + Math.abs(n.z) * ZTOP / 2 + 2;
-  return ({ x, y, z: h }) => dot({ x, y, z: h - ZTOP / 2 }, n) + extent;
-}
 export default {
   id: 'waves', blend: 'add', strength: 0.9,
-  settings: [colors('#00c8b4', '#5a50ff'), speed(), amount(), number('linger', 0.3, 4, 0.1, 1.5), number('front', 0, 1, 0.05, 0.6),
-    direction('point', 'around', 'any', 'up', 'down')],
-  paint(t, s, on) {
-    const T = t * s.speed, every = Math.max(4 * (0.6 + 0.27 * s.linger) / often(s.amount), 0.9 * s.speed), w = soft(1.1, PACE * s.speed), lasts = 5 + 3 * s.linger, length = PACE * Math.max(s.linger, 0.4 * s.speed);
-    // The front is a little uneven.
-    const uneven = on.leds.map(({ x, y, z }) => 2.4 * noise3(s.seed + 3, 0.25 * x, 0.25 * y, 0.25 * z) - 1.2);
-    for (const k of recent(T, every, lasts)) {
-      const r = Random(s.seed * 1013 + k), age = T - (k + 0.8 * r.random()) * every;
+  settings: [
+    colors('#00c8b4', '#5a50ff'),
+    speed(),
+    amount(),
+    number('linger', 0.3, 4, 0.1, 1.5),                      // how long the light stays, in seconds
+    number('front', 0, 1, 0.05, 0.6),                        // how bright the front is
+    direction('point', 'around', 'any', 'up', 'down'),
+  ],
+  paint(time, settings, canvas) {
+    const { linger, seed } = settings, own = time * settings.speed, lasts = 5 + 3 * linger;
+    const every = Math.max(4 * (0.6 + 0.27 * linger) / often(settings.amount), 0.9 * settings.speed);
+    const ragged = canvas.places.map(({ x, y, z }) => 2.4 * noise3(seed + 3, 0.25 * x, 0.25 * y, 0.25 * z) - 1.2);
+    for (const wave of recent(own, every, lasts)) {
+      const chance = Random(seed * 1013 + wave), age = own - (wave + 0.8 * chance.random()) * every;
       if (age < 0 || age > lasts) continue;
-      const away = course(s.direction, r), tint = pick(s.colors, k), bright = lighter(tint, 0.35);
-      const power = r.uniform(0.7, 1) * rise(age, 0, 0.35 * s.speed) * Math.exp(-age / (2.5 + s.linger)) * Math.min(1, (lasts - age) / 1.5);
-      on.leds.forEach((L, i) => {
-        const e = away(L) + uneven[i] - PACE * age;                     // > 0: not reached yet
-        if (e > 3.2 * w) return;
-        const behind = Math.exp(Math.min(0, e) / length) / (1 + Math.exp(2 * e / w));
-        on.add(i, bright, power * s.front * Math.exp(-0.5 * (e / w) ** 2));
-        on.add(i, tint, 0.8 * power * behind * breath(T, s.seed, on.first + i));
-      });
+      const wayTo = COURSES[settings.direction](somewhere(chance, 0.05, 0.9), chance);
+      const strength = chance.uniform(0.7, 1) * rise(age, 0, 0.35 * settings.speed) * decay(age, 2.5 + linger);
+      const ends = Math.min(1, (lasts - age) / 1.5), colour = pick(settings.colors, wave);
+      // The front is a little uneven.
+      const behindAt = (place, index) => PACE * age - wayTo(place) - ragged[index];
+      paintWave(canvas, behindAt, colour, strength * ends, own, settings);
     }
+  },
+};
+
+const PACE = 6.5;                     // LED spacings a second, at speed 1
+/** `behindAt` says how far the front has already passed a place; below 0 it is not here yet. */
+function paintWave(canvas, behindAt, colour, strength, own, { linger, speed: fast, front, seed }) {
+  const width = soft(1.1, PACE * fast), glows = PACE * Math.max(linger, 0.4 * fast), bright = lighter(colour, 0.35);
+  canvas.places.forEach((place, index) => {
+    const behind = behindAt(place, index);
+    if (behind < -3.2 * width) return;
+    // The glow begins softly right behind the front.
+    const glow = decay(Math.max(0, behind), glows) / (1 + Math.exp(-2 * behind / width));
+    canvas.add(index, bright, strength * front * bell(behind, width));
+    canvas.add(index, colour, 0.8 * strength * glow * canvas.breath(index, own, seed));
+  });
+}
+
+/** For each direction how far a place is from where the wave begins, in LED spacings. */
+const COURSES = {
+  up: () => place => place.z + 2,
+  down: () => place => ZTOP + 2 - place.z,
+  point: ({ point }) => place => distance(place, point),
+  /** Both ways round the tree. */
+  around: ({ angle, z }) => place =>
+    Math.abs(turnBy(place.angle, angle)) * Math.max(Math.hypot(place.x, place.y), 2) + 0.4 * Math.abs(place.z - z),
+  /** A plane from anywhere, right through the tree. */
+  any({ angle }, chance) {
+    const { n } = tilted(Math.acos(chance.uniform(-1, 1)), angle);
+    const fromEdge = Math.hypot(n.x, n.y) * REACH + Math.abs(n.z) * ZTOP / 2 + 2;
+    return place => fromMiddle(place, n) + fromEdge;
   },
 };

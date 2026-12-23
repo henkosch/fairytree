@@ -65,7 +65,7 @@ How recipes become shows (`web/shared/recipes.js`):
 - `recipes.json` holds them in short form (`compactRecipe`): what is left out has its usual value. A new one gets its id from the server or the browser that keeps it, never from the file or link it came from, so ours cannot be replaced.
 - In a link the recipe is one word: `#show=r-new&recipe=...`. It is checked like everything from outside.
 
-A building block is a file in `web/effects/blocks/`: `{ id, blend, strength, settings, paint(t, s, on) }`. It paints the light of one layer on the canvas `on` (`web/effects/blocks/canvas.js`), and must stay smooth over the whole range of its settings. Its texts are in `web/locales/<language>/lab.js`.
+A building block is a file in `web/effects/blocks/`: `{ id, blend, strength, settings, paint(time, settings, canvas) }`. It paints the light of one layer on the canvas (`web/effects/blocks/canvas.js`), and must stay smooth over the whole range of its settings. Its texts are in `web/locales/<language>/lab.js`.
 
 ## Own code effect: a file in `data/effects/`
 
