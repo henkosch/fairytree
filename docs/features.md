@@ -159,7 +159,7 @@ The complete list, for the question "can it do this?". How each thing is done is
 - Settings survive a power cut, also one in the middle of saving.
 - If a string does not answer or is dark for another reason, the page says which one and why.
 - The number of pictures a second can be set between 10 and 30, for slow computers and weak Wi-Fi.
-- When the program ends, Govee strings stay in the colour and brightness of the last picture; WLED and Twinkly go back to what they do by themselves, and the others go dark.
+- When the program ends, Govee strings stay in one colour, as bright as the last picture on average, or dark if the tree was off; WLED and Twinkly go back to what they do by themselves, and the others go dark.
 - Everything personal is in one folder, so moving to another computer means copying it.
 - `node tools/show.js` changes the effect from the command line, as long as the page has no password.
 - Scripts can use the same [HTTP requests](contracts/http.md) as the page.
