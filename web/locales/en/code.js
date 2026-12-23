@@ -7,6 +7,7 @@ export default {
   name: 'Title of the effect',
   trying: 'It is starting. This takes longer than usual.',
   run_first: 'The code is not running now. Beside the editor it says why.',
+  fix_first: 'First correct the mistake that is told beside the editor: this code does not work now.',
   beside: 'This effect was changed in another tab, too. Yours is kept as a new one beside it.',
   field: 'The code of the effect',
   run: 'Run',

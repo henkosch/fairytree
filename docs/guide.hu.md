@@ -162,7 +162,7 @@ A felméréshez az [ffmpeg](https://ffmpeg.org) nevű ingyenes program is kell. 
 
 Az **Effektműhelyben** programozás nélkül készíthető effekt. A **Saját → Rétegekből** ponttal nyitható meg. Az effekt rétegekből áll, amelyek egymásra kerülnek.
 
-Kezdheted üresen, véletlenszerűen (**Lepj meg!**) vagy egy sablonból. A sablonok kész effektek; az eredeti nem változik, egy másolatot szerkesztesz. Az a meglepetés, amelyiken nem módosítottál, nem marad meg: ha tetszik, mentsd el.
+Kezdheted üresen, véletlenszerűen (**Lepj meg!**) vagy egy sablonból. A sablonok kész effektek; az eredeti nem változik, egy másolatot szerkesztesz. Több meglepetés közül csak az utolsó marad meg, hacsak egy korábbit nem módosítottál vagy mentettél el.
 
 Egy effekt szerkesztése:
 

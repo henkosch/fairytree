@@ -56,7 +56,11 @@ export function byHand({ drivers, add, isKnown, ask }) {
   async function submitted(event) {
     event.preventDefault();
     const lights = described();
-    if ('address' in lights && !lights.address) return inputs.address.focus();
+    const refuse = () => {
+      note.textContent = t('setup.wrong_address');
+      inputs.address.focus();
+    };
+    if ('address' in lights && !lights.address) return refuse();
     if (isKnown(lights)) {
       note.textContent = t('setup.twice');
       return;
@@ -64,6 +68,7 @@ export function byHand({ drivers, add, isKnown, ask }) {
     if (!lights.address) return finish(lights);
     note.textContent = t('setup.asking');
     const answer = await ask(lights);
+    if (answer?.isNowhere) return refuse();
     if (!answer) return finish(lights, { isSilent: true });
     // What their owner says counts more.
     finish({ ...lights, ...answer, ...(lights.leds && { leds: lights.leds }) });

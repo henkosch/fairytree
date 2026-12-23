@@ -4,7 +4,8 @@ import { t } from '../../ui/i18n.js';
 import { packCode } from '../../own/code-links.js';
 import { fileName } from '../../own/works.js';
 
-export function openOutside({ writing, said, page }) {
+/** `isBroken()`: what is written does not work. */
+export function openOutside({ writing, said, page, isBroken }) {
   /** Its address, or null if it is too long for one. */
   async function link() {
     const word = await packCode(writing.now.text).catch(() => null);
@@ -16,6 +17,7 @@ export function openOutside({ writing, said, page }) {
     link,
     save: () => saveFile(fileName(writing.now.name), writing.now.text, 'text/javascript'),
     async share() {
+      if (isBroken()) return said.say(t('code.fix_first'));
       const url = await link();
       if (url) page.share(url, writing.now.name);
     },

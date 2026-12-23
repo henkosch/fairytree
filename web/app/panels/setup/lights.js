@@ -45,13 +45,14 @@ export function openLights({ requests, drivers, panel }) {
     if (found && !found.length && !isPortTaken) helpBox.open = true;
     panel.draw();
   }
-  /** What lights at an address say about themselves; nothing if they are silent. */
+  /** What lights at an address say about themselves; nothing if they are silent, `isNowhere` if there can be no such
+   * address. */
   async function ask({ driver, address }) {
     try {
       const answer = await requests.search(address);
       return answer.found.find(one => one.driver === driver);
     } catch (e) {
-      return undefined;
+      return e.reason === 'address' ? { isNowhere: true } : undefined;
     }
   }
   /** `isSilent`: they did not answer, but their owner knows that they are there. */

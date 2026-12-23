@@ -41,6 +41,9 @@
   display: block;
   color: var(--warn);
 }
+.line.good {
+  color: var(--gold);
+}
 .away {
   background: var(--card);
   border: 1px solid var(--gold);

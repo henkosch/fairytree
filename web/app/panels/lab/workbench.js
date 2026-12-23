@@ -5,7 +5,8 @@
  *   id       the show, or NEW for one that nobody has saved
  *   recipe   as it is now; null before anything was begun
  *   draft    the key of an unsaved one that was changed (drafts.js), or null
- *   fresh    for one that nobody has changed yet, so it is not kept: 'chance' made it, or it is 'empty'
+ *   fresh    for one that nobody has changed yet, so it is not kept as long as the lab is open: 'chance' made it,
+ *            or it is 'empty'
  *   absence  '' while it plays; 'away' if something else does, and 'refused' if it must not, for it would flash
  */
 import { find } from '../../../shared/catalogue.js';
@@ -175,8 +176,11 @@ export function openWorkbench({ page, tell }, left) {
     drop() {
       recipe = id = draft = null;
     },
-    /** What another lab can go on with. */
-    leave: () => ({ ...now(), history: history.states() }),
+    /** What another lab can go on with. A surprise that somebody kept to the end is kept, too; those before it are not. */
+    leave() {
+      if (fresh === 'chance' && !draft && keepDraft((draft = newDraft()), recipe)) fresh = '';
+      return { ...now(), history: history.states() };
+    },
     /** Plays one that is there already, with the changes last made to it, and works on it. Resolves to whether it
      * does. */
     async take(wanted) {

@@ -2,6 +2,11 @@
 
 What is new for those who use it. The newest version is on top.
 
+## Unreleased
+
+- What a first-time visitor stumbled over: turns marked by hand can only be used when there are enough of them, an address that does not exist is refused, a program with a mistake can neither be checked nor shared, and the last surprise of the effect lab is kept.
+- On a small laptop or a tablet the page fits its window, with two cards beside each other.
+
 ## 1.0.0 (22 December 2026)
 
 The first version for everybody.

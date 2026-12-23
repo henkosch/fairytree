@@ -162,7 +162,7 @@ Measuring needs a free program, [ffmpeg](https://ffmpeg.org). In detail: [Measur
 
 The **Effect lab** makes effects without programming. Open it with **My effects → From layers**. An effect consists of layers that lie on top of each other.
 
-Begin empty, at random (**Surprise me**), or with a template. Templates are ready effects; they stay as they are, you change a copy. A surprise you did not change is not kept: save it if you like it.
+Begin empty, at random (**Surprise me**), or with a template. Templates are ready effects; they stay as they are, you change a copy. Of several surprises only the last one is kept, unless you changed or saved an earlier one.
 
 Inside an effect:
 
