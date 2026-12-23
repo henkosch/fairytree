@@ -57,7 +57,7 @@ Ha azt szeretnéd, hogy a telefonokon és táblagépeken a Home Assistantba val�
 - **A frissítések** a Home Assistant **Beállítások** oldalán jelennek meg, ugyanúgy, mint a többi alkalmazáséi. Frissítés közben a fények néhány másodpercre megállnak. Az alkalmazás oldalán az **Automatikus frissítés** kapcsolóval maguktól települnek.
 - **Biztonsági mentés:** a Home Assistant mentéseiben az alkalmazás is benne van, minden beállításoddal.
 - **A fájljaid** az alkalmazás saját mappájában vannak: az `app_configs` (régebbi változatokban `addon_configs`) mappán belül abban, amelyiknek a neve `magic_fairy_tree` végű. A *Samba share* alkalmazással a hálózatról is eléred. Ahol ezek az útmutatók a `data` mappát említik, ott erről van szó: az effektek az `effects`, az illesztőprogramok a `drivers` mappába kerülnek.
-- **Költözés másik gépről:** állítsd le a programot a régi gépen, itt pedig az alkalmazást. Másold át a régi `data` mappa teljes tartalmát az alkalmazás mappájába, és indítsd el az alkalmazást. A füzérek, a térkép, a kedvencek és az időzítés ugyanúgy megvannak.
+- **Költözés másik gépről:** a régi gépen a fa oldalán nyomd meg a **Beállítások → Mentés és visszatöltés → Mentés fájlba** gombot. Állítsd le ott a programot, és itt ugyanezen az oldalon töltsd vissza a fájlt. Az oldal jelszava, a Home Assistant-kapcsolat, a kártyák videói és a saját illesztőprogramok [nem jönnek át](guide.hu.md#minden-beállítás-mentése-és-visszatöltése). Ha mindent át szeretnél hozni, állítsd le a programot a régi gépen, itt pedig az alkalmazást, másold át a régi `data` mappa teljes tartalmát az alkalmazás mappájába, és indítsd el az alkalmazást.
 - **Az időzítés órája** a Home Assistantban beállított időzóna szerint jár.
 
 ### Ha valami nem működik
@@ -188,7 +188,9 @@ Ha rendszergazdaként vagy `sudo`-val telepítetted, ezeket is úgy add ki.
 
 **Frissítés.** Ha `git clone`-nal töltötted le: `git pull` a mappában, aztán újra a telepítő parancs. Ha zipből: csomagold ki az újat a régi mellé, másold bele a régi `data` mappádat, és ott add ki a telepítő parancsot; ez lecseréli a régit, amelynek a mappáját utána törölheted. Ha `--port` vagy `--data` beállítással telepítettél, add meg őket újra, mert a parancs nem jegyzi meg. Dockerrel: `docker compose pull`, majd `docker compose up -d`. Új Node.js telepítése után is add ki újra a telepítő parancsot, mert máshová kerülhetett.
 
-**Költözés másik gépre.** Minden személyes dolog a `data` mappában van: a füzéreid, az elrendezés, a kedvencek, a profilok. Állítsd le a programot, másold a mappát a másik gépen ugyanoda, és indítsd el ott. Dockerbe így kerül, abban a mappában kiadva, ahol a `data` van:
+**Biztonsági mentés.** Az oldalon a **Beállítások → Mentés és visszatöltés** minden beállításodat egyetlen fájlba menti, és onnan vissza is tölti. [Mi van benne?](guide.hu.md#minden-beállítás-mentése-és-visszatöltése) A `data` mappa másolatában minden megvan, a jelszó, a videók és a saját illesztőprogramok is.
+
+**Költözés másik gépre.** A legegyszerűbb ezzel a fájllal: mentsd el a régi gépen, állítsd le ott a programot, és töltsd vissza az új gépen megnyitott oldalon. Vagy vigyél át mindent, ami a `data` mappában van: állítsd le a programot, másold a mappát a másik gépen ugyanoda, és indítsd el ott. Dockerbe így kerül, abban a mappában kiadva, ahol a `data` van:
 
     docker compose down
     docker run --rm --user root -v magic-fairy-tree:/data -v "$PWD/data":/from ghcr.io/henkosch/magic-fairy-tree \

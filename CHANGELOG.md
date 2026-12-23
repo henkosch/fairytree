@@ -23,6 +23,8 @@ What is new for those who use it. The newest version is on top.
 - On a phone the lights can be switched and dimmed wherever you are on the page, from the bar at the top or below the picture.
 - Favourites, groups and taking turns are together above the effects, in a line that says so. A group is changed, and a new one made, right there; the timetable has a way to them.
 - How many pictures a second the lights get at most can be chosen in the settings, from 10 to 30. Fewer are less work for a small computer and for the Wi-Fi.
+- All settings in one file: **Settings → Save and restore** saves your trees with their strings and measured positions, favourites, timetable and own effects, and restores them, also on another computer. Before anything is replaced you see what is in the file, and it can be undone. The password of the page and the connection to Home Assistant are not in it. [How it works](docs/guide.md#saving-and-restoring-all-settings)
+- Home Assistant shows what is new when it offers an update.
 - A new icon: the tree drawn by a single string of lights.
 - On a phone the picture of the tree scrolls away everywhere, not only from the list of effects, and a button in the bar pulls it out and puts it back. Only without real lights it stays in the effect lab, the editor and the look of the tree, but takes less room.
 - Smoother fronts: in Blades of Light, Discs of Light, Comet Impact, Peppermint Wave and High Tide single lights trembled where a wave had just reached them; and in Flames in the Wind the whole fire ducked a little when a gust ended.

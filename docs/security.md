@@ -41,7 +41,7 @@ Whoever can change the lights can also try code on the tree, from the effect edi
 An effect from the effect lab is only settings. One written as code is a program, and there are two places where it can run:
 
 - **In the browser**, in the effect editor. It is locked into a box that can reach neither the page nor the network, and code from a link does not start before you press **Run**.
-- **On the computer that runs the tree**, as a file in `data/effects`. Only somebody with access to that folder can put it there; no request through the page can.
+- **On the computer that runs the tree**, as a file in `data/effects`. It gets there in two ways: somebody with access to that folder puts it there, or somebody restores [a file with all settings](#a-file-with-all-settings) on the page.
 
 A file in `data/effects` runs in a process of its own that can draw pictures and nothing else. It gets a limited amount of memory and time, and all that is taken from it are colours. If it hangs, the tree goes on with something else.
 
@@ -49,6 +49,15 @@ A file in `data/effects` runs in a process of its own that can draw pictures and
 - **The network:** the same two walls with Node 25 or newer. Node 22 and 24 cannot forbid it, so there is only the first one: an effect that got through it could reach your network. `node --version` says which one you have.
 
 **This is a strong lock, not a guarantee.** It is built from what Node offers, and the makers of Node say themselves that it is not meant to stop somebody who knows a flaw in Node and wants to get out. So the rule stays: install only what you trust, and read it first. Keep Node up to date. In Docker there is one more wall around the files, but not around the network: the lights have to be found there.
+
+## A file with all settings
+
+**Settings → Save and restore** makes a file of everything that is set, and takes one back.
+
+- **What is in it:** the addresses and ids of your lights, the names of your trees, your timetable. That is nobody else's business, so keep the file for yourself. The password of the page is not in it, nor anything about the connection to Home Assistant.
+- **Restore only files you made yourself.** The file is checked before anything is changed, and it cannot reach any other folder. Drivers never come in that way, for they run without a lock. But effects written as code do, and what the section above says about them counts here, too.
+- **Without a password for the page** anybody on your network can save such a file, restore one, and in that way bring an effect written as code onto the computer that runs the tree. If that is too much, set a password. A website that is open in your browser cannot do it.
+- What was set before the last restore is in `before_restore.json` in the data folder.
 
 ## With a password
 

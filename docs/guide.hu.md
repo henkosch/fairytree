@@ -4,7 +4,7 @@
 
 Ez az útmutató a kezelőfelület funkcióit mutatja be. A program telepítéséről a [Telepítés](install.hu.md) szól; ehhez a Home Assistantot ajánljuk.
 
-**Tartalom:** [A kezelőfelület](#a-kezelőfelület) · [Effekt választása](#effekt-választása) · [Színek és tempó](#színek-és-tempó) · [Mintafák](#mintafák) · [Saját effektjeim](#saját-effektjeim) · [Saját változat mentése](#saját-változat-mentése) · [Kedvencek és csoportok](#kedvencek-és-csoportok) · [Időzítés](#időzítés) · [Fényfüzérek beállítása](#fényfüzérek-beállítása) · [A fa felmérése](#a-fa-felmérése) · [Effektműhely](#effektműhely) · [Effektíró](#effektíró) · [Villogó effektek](#villogó-effektek) · [Zenére mozgó fények](#zenére-mozgó-fények) · [Más fényprogramok](#más-fényprogramok) · [Megosztás és videó](#megosztás-és-videó) · [Több karácsonyfa](#több-karácsonyfa) · [Hibaelhárítás](#hibaelhárítás)
+**Tartalom:** [A kezelőfelület](#a-kezelőfelület) · [Effekt választása](#effekt-választása) · [Színek és tempó](#színek-és-tempó) · [Mintafák](#mintafák) · [Saját effektjeim](#saját-effektjeim) · [Saját változat mentése](#saját-változat-mentése) · [Kedvencek és csoportok](#kedvencek-és-csoportok) · [Időzítés](#időzítés) · [Fényfüzérek beállítása](#fényfüzérek-beállítása) · [A fa felmérése](#a-fa-felmérése) · [Effektműhely](#effektműhely) · [Effektíró](#effektíró) · [Villogó effektek](#villogó-effektek) · [Zenére mozgó fények](#zenére-mozgó-fények) · [Más fényprogramok](#más-fényprogramok) · [Megosztás és videó](#megosztás-és-videó) · [Több karácsonyfa](#több-karácsonyfa) · [Minden beállítás mentése és visszatöltése](#minden-beállítás-mentése-és-visszatöltése) · [Hibaelhárítás](#hibaelhárítás)
 
 ## A kezelőfelület
 
@@ -31,7 +31,7 @@ Az oldal részeihez ezek a gombok vezetnek. Telefonon alul, széles képernyőn 
 | **Effektek** | A kártyák, a fényerő, a szűrők, a kedvencek és a csoportok |
 | **Saját** | Minden, amit készítettél, és az új effektek készítése: az Effektműhely és az Effektíró |
 | **Időzítés** | Mikor mi menjen. Az online demóban nincs időzítés |
-| **Beállítások** | A valódi fák listája, a fényfüzérek beállítása, a fa felmérése, a mintafák, a villogó effektek, a [Home Assistant](home-assistant.hu.md), az oldal jelszava, a képkockák száma másodpercenként, a nyelv és a kijelentkezés |
+| **Beállítások** | A valódi fák listája, a fényfüzérek beállítása, a fa felmérése, a mintafák, a villogó effektek, a [Home Assistant](home-assistant.hu.md), az oldal jelszava, a beállítások mentése és visszatöltése, a képkockák száma másodpercenként, a nyelv és a kijelentkezés |
 
 ![A felület telefonon: felül a fa, alatta a kártyák, mellette a Színek és tempó panel](pictures/phone.hu.jpg)
 
@@ -242,6 +242,20 @@ Az **Új fa hozzáadása** mintafa választásával kezdődik: válaszd azt, ame
 Két vagy több fánál az oldal tetején választható ki, melyiket szeretnéd kezelni. A **Minden fa** választásnál ugyanaz az effekt egyszerre megy az összesen. Ha csak egy fád van, ez a választó nem jelenik meg.
 
 **A Home Assistantban** minden fa külön eszköz, ha a **Beállítások → Home Assistant** alatt csatlakoztattad: lámpa az összes effekttel, irányítópultokhoz és automatizmusokhoz. Ez mindegy, hol fut a program. Részletesen: [Home Assistant](home-assistant.hu.md).
+
+## Minden beállítás mentése és visszatöltése
+
+A **Beállítások → Mentés és visszatöltés** pontban minden beállításod egyetlen fájlba menthető. Akkor hasznos, ha másik gépre költözöl, vagy ha valami elromlana. Ha a program a Home Assistant alkalmazásaként fut, a Home Assistant biztonsági mentéseiben mindez már benne van.
+
+A **Mentés fájlba** gombbal a böngésző kapja meg a fájlt, és általában a letöltések közé teszi. Benne vannak a fáid a füzérekkel, a felmért helyzetekkel és a megjelenésükkel, a kedvencek és a csoportok, az időzítés, a saját effektjeid, a fényerő és a többi beállítás. Nincs benne az oldal jelszava, a Home Assistant-kapcsolat, a felmérés és a kártyák videói és a saját illesztőprogramok. Az sincs benne, amit az Effektműhelyben vagy az Effektíróban még nem mentettél el, mert azt csak a böngésző őrzi.
+
+A fájlban benne vannak a fények címei az otthoni hálózatodon. Magadnak készül, ne add oda másnak. Ha egy effektet szeretnél megosztani, küldj róla [linket](#megosztás-és-videó).
+
+A **Visszatöltés fájlból** először megmutatja, mi van a fájlban. Ha igent mondasz, minden mostani beállítás helyére az kerül, ami a fájlban van. Az oldal jelszava a mostani marad. Ami le van kapcsolva, az lekapcsolva marad, a többi fény közben megy tovább. A kóddal írt effekteket a program előbb kipróbálja, ezért ezek néhány másodperccel később jelennek meg.
+
+A **Visszatöltés visszavonása** visszahozza az előtte érvényes beállításokat. A program mindig csak a legutóbbi visszatöltés előtti állapotot őrzi meg.
+
+Ha a fájl a program újabb verziójával készült, előbb frissítsd a programot. Ha a fájlban valami nem használható, semmi sem változik, és az oldal kiírja, melyik részével van baj.
 
 ## Hibaelhárítás
 

@@ -73,7 +73,7 @@ A building block is a file in `web/effects/blocks/`: `{ id, blend, strength, set
 
 An effect module as above, without an `id`: `snow.js` is `own-snow`. It may also export `title` and `story`, a text or one for each language (`{ en, hu }`). How to write one: [AGENTS.md](../../AGENTS.md).
 
-- **It is somebody's program.** It comes from that folder only; no request can bring one. It runs behind a fence, on the server ([player.md](player.md#how-an-effect-is-run)) and in the page ([code.md](code.md)). That is strong, but no guarantee: the documents tell people to install only what they trust.
+- **It is somebody's program.** It comes from that folder only. One request can put files there: restoring all settings from a file ([settings-file.md](settings-file.md)). They are treated like every other file there. It runs behind a fence, on the server ([player.md](player.md#how-an-effect-is-run)) and in the page ([code.md](code.md)). That is strong, but no guarantee: the documents tell people to install only what they trust.
 - It has the language itself, `console` (which says nothing) and `performance.now()`. No `process`, no timers, no `fetch`, no `eval`, no `import(...)`: the same as in the effect editor.
 - It imports `'magic-fairy-tree'` (`web/effects/helpers.js`) and files beside it that begin with an underscore, nothing else. Whoever builds the fence hands these texts in (`web/shared/library.js`).
 - `server/own-effects.js` looks into the folder every second. What is new is tried behind the fence (`player/trial.js`): frames for a quarter of an hour, their time, whether it flashes. Only then does it get into the catalogue. The results are kept in `own_effects.json`, so nothing is tried twice.
