@@ -33,6 +33,9 @@ export function openButtons({ view, trail, sheet, fullScreen, editing, filming, 
   byId('mine').onclick = () => does.showTree({ tree: null });
   byId('offerYes').onclick = () => trail.go('settings', { open: 'setup' });
   byId('toolBack').onclick = trail.up;
+  const useKeys = areUsed => document.body.classList.toggle('by-keys', areUsed);
+  document.addEventListener('keydown', () => useKeys(true), { capture: true });
+  document.addEventListener('pointerdown', () => useKeys(false), { capture: true });
   document.addEventListener('keydown', event => {
     if (event.key !== 'Escape') return;
     if (sheet.shown) trail.sheet(null);

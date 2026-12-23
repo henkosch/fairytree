@@ -39,6 +39,7 @@ What is new for those who use it. The newest version is on top.
 - Two people can change the timetable at the same time: if somebody else has changed or deleted an entry that you have open, the page says so, keeps what you entered and offers to save it as a new entry. Until now one of the two changes was lost without a word.
 - After a power cut in the middle of saving, strings and their measured positions fit together also on file systems that store the names of files later than their contents.
 - The log holds no addresses and no ids of your lights any more, wherever you copy it from: also not in Home Assistant, in Docker or in a log file. Until now that was only so on the page `api/log`.
+- Who uses the page with the keyboard always sees where they are: also on the title of what was just opened, and on a phone no longer behind the bar when going back with Shift+Tab.
 - With several trees, the setup refuses a string that would write to the same part of a controller as a string of another tree, and says on which tree that one is.
 - With several trees, the narrow bar of a phone says which tree you control (or *All trees*) while the cards are scrolled.
 

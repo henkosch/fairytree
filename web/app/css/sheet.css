@@ -21,9 +21,6 @@
   flex: 1;
   font-size: 19px;
 }
-.sheet header h2:focus-visible {
-  outline: none;
-}
 .sheet > .tool {
   overflow-y: auto;
   overscroll-behavior: contain;
