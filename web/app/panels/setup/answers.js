@@ -50,6 +50,13 @@ export function hasString({ strings }, lights) {
 }
 export const ledsOf = ({ strings }) => strings.map(string => string.leds || UNKNOWN_LEDS);
 
+/** The server cannot take a string, for `key` (POST api/setup), and now its owner knows. One that is on another
+ * `tree` moves here if they press once more; one that only gets in the way of another there stays as it is. */
+export function noteRefused(string, { key, tree }) {
+  if (key === 'elsewhere') Object.assign(string, { tree, move: true });
+  if (key === 'leds') string.asked = true;
+}
+
 /** Adds lights that were found, or whose owner has described them. Those of another tree move here. */
 export function addLights({ strings }, { driver, address, id, leds, name, tree, ...others }, nameFor) {
   const names = strings.map(string => string.name);

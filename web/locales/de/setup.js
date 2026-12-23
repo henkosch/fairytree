@@ -91,6 +91,8 @@ export default {
   wrong_leds: 'So viele LEDs kann eine Lichterkette dieses Typs nicht haben. Sieh dir die Zahl noch einmal an.',
   wrong_setting: 'Das kann nicht stimmen: {name}. Berichtige es unter „Weitere Einstellungen“.',
   overlaps: 'Eine andere Lichterkette in der Liste benutzt schon denselben Teil des Controllers. Jede braucht eigene Universen, und an einen Raspberry Pi lässt sich nur eine einzige anschließen.',
+  overlaps_there:
+    'Eine Lichterkette an „{name}“ benutzt schon denselben Teil des Controllers, die beiden würden sich gegenseitig stören. Gib dieser hier eigene Universen, oder ändere zuerst die andere dort.',
   not_measured: 'Diese wurde nicht vermessen, ihre Position am Baum ist deshalb nur geschätzt. Eine neue Vermessung stellt das richtig.',
   changed: 'Inzwischen hat jemand anderes die Lichterketten geändert. So sind sie jetzt; wenn du deine Änderungen noch möchtest, mach sie noch einmal.',
 

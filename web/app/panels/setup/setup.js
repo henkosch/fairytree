@@ -7,7 +7,7 @@ import { copyOf } from '../../../shared/tree-choice.js';
 import { addStyles, button as plain, el, nameInput } from '../../ui/dom.js';
 import { treeName } from '../../ui/names.js';
 import { keyed, refill } from '../../ui/refill.js';
-import { answersFrom, isReal, isSaved, placed, toSave } from './answers.js';
+import { answersFrom, isReal, isSaved, noteRefused, placed, toSave } from './answers.js';
 import { labelOf } from './fields.js';
 import { nameFor, openLights } from './lights.js';
 import { openMaps } from './maps.js';
@@ -177,7 +177,8 @@ export function open(box, { connection, view, page, t }) {
     if ((await maps.look()) && isOpen) draw();
   }
   /** Its text for a string: for what only its driver knows, the name of that setting. */
-  function wrongText({ driver }, key) {
+  function wrongText({ driver }, key, other) {
+    if (key === 'overlaps' && other) return t('setup.overlaps_there', { name: treeName(trees(), other) });
     if (WRONG[key]) return t(WRONG[key]);
     const setting = drivers.find(one => one.id === driver)?.settings.find(one => one.key === key);
     return setting ? t('setup.wrong_setting', { name: labelOf(setting) }) : t('setup.wrong');
@@ -185,14 +186,12 @@ export function open(box, { connection, view, page, t }) {
   /** What the server does not like about it (POST api/setup), or nothing if it did not answer. */
   function refused({ string, key, now, tree: other } = {}) {
     const one = answers.strings[string];
-    // Pressed once more it moves: now its owner knows.
-    if (other) Object.assign(one, { tree: other, move: true });
     if (now) {
       answers = answersFrom(now, nameFor);
       complain(t('setup.changed'), 'top');
     } else if (one) {
-      one.asked ||= key === 'leds';
-      complain(wrongText(one, key), string);
+      noteRefused(one, { key, tree: other });
+      complain(wrongText(one, key, other), string);
     } else complain(t('setup.no_answer'));
     showTrouble();
   }

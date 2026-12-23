@@ -86,6 +86,7 @@ export function openHome(store, { version, plays }) {
     },
     otherTrees: {
       whoHas: string => whoHas(string, id),
+      strings: () => trees.filter(other => other.id !== id).map(tree => ({ id: tree.id, strings: tree.strings() })),
       planTakingOff: strings => planTakingOff(strings, id),
     },
     hideAddresses,

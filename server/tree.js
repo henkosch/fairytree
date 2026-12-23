@@ -49,8 +49,8 @@ const USUAL_LEDS = 100;
  *                 the rest is for openMarks (flashing.js)
  *   ownEffects    { codeOf(id), tryAgain(), mistake(...), stuck(...) }: the text of what somebody wrote, that all
  *                 of it has to be tried on another layout, and what the players say about it (keeper.js)
- *   otherTrees    { whoHas(string), planTakingOff(strings) }: the one that has a string, and the plans of those
- *                 that have some of these (decoration.js)
+ *   otherTrees    { whoHas(string), strings(), planTakingOff(strings) }: the one that has a string, what hangs on
+ *                 each, and the plans of those that have some of these (decoration.js)
  *   hideAddresses()   keeps those of all strings out of the log; for when ours are others now
  *   jobs          the heavy work of the scan (scan-jobs.js)
  *   soundPort     where microphone devices are heard (sound-port.js)
@@ -107,6 +107,7 @@ export function openTree(id, { store, strings, lightsFile, book, label, ...share
     place: decoration.place,
     supervisor: () => supervisor,
     elsewhere: otherTrees.whoHas,
+    onOtherTrees: otherTrees.strings,
     hang,
   });
 

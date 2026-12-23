@@ -91,6 +91,8 @@ export default {
   wrong_leds: 'Ennél a típusnál ez az égőszám nem lehetséges. Ellenőrizd a számot.',
   wrong_setting: 'Ez az érték nem lehet jó: {name}. Javítsd ki a „További beállítások” alatt.',
   overlaps: 'A vezérlőnek ezt a részét már használja a lista egyik füzére. Mindegyiknek saját univerzumok kellenek, egy Raspberry Pi-re pedig csak egy füzér köthető.',
+  overlaps_there:
+    'A vezérlőnek ezt a részét már használja egy füzér ezen a fán: {name}. A kettő zavarná egymást. Adj ennek a füzérnek saját univerzumokat, vagy előbb a másikon módosíts.',
   not_measured: 'Ez a füzér még nincs felmérve, ezért a helye csak becslés. Egy új felmérés pontosítja.',
   changed: 'Közben valaki más módosította a füzéreket. Ez a jelenlegi állapot; ha szükséges, módosítsd újra.',
 

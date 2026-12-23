@@ -10,7 +10,7 @@ import { MOST_STRINGS, aboutDrivers, entryOf, isAddress } from './entries.js';
 import { Refused } from './http.js';
 import { openLightsAround } from './lights-around.js';
 import { fitted, isFlat, isMapFor } from './lights-map.js';
-import { carryOver, ledsOf } from './points.js';
+import { carryOver, ledsOf, sameLights } from './points.js';
 
 const MOST_LEDS_TOGETHER = 5000;
 const MOST_TURNS = 60, MOST_SEEDS = 9999;
@@ -51,10 +51,11 @@ const hashOf = value => createHash('sha256').update(JSON.stringify(value)).diges
  * place(layout)          has them somewhere else from now on; the layout before can be gone back to
  * supervisor()           plays on them (keeper.js), null while the lights are not played from here
  * elsewhere(string)      the other tree of this home that has it: { id, blink() }, or nothing
+ * onOtherTrees()         what hangs on the others: [{ id, strings }]
  * hang(strings, layout)  puts them on this tree and takes them off the others: all of it, or an error and nothing
  *                        has changed. Resolves when they play here
  */
-export async function openSetup({ id, strings, layout, places, place, supervisor, elsewhere, hang }) {
+export async function openSetup({ id, strings, layout, places, place, supervisor, elsewhere, onOtherTrees, hang }) {
   const drivers = await findDrivers(log);
   const around = openLightsAround({ drivers, treeOf: string => elsewhere(string)?.id });
   let about = await aboutDrivers(drivers);
@@ -94,8 +95,16 @@ export async function openSetup({ id, strings, layout, places, place, supervisor
       const theirs = given[i].move === true ? null : elsewhere(entry);
       if (theirs) throw refused(i, 'elsewhere', 'it is on another tree', { tree: theirs.id });
     }
+    for (const [i, entry] of entries.entries()) {
+      const theirs = onOtherTrees().find(({ strings: hung }) => hung.some(other => staysInTheWay(other, entry, entries)));
+      if (theirs) throw refused(i, 'overlaps', 'a string of another tree has a part of it', { tree: theirs.id });
+    }
     return entries;
   }
+  /** A string of another tree that is one of these `entries` comes over here, and so makes way there. */
+  const staysInTheWay = (other, entry, entries) => (
+    isInTheWay(entry, other) && !entries.some(one => sameLights(one, other))
+  );
   const isAt = (a, b) => placeOf(a) === placeOf(b);
   /** Whether two strings would write over each other, as far as their driver knows. */
   function isInTheWay(a, b) {
