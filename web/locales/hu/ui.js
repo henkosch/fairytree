@@ -81,7 +81,7 @@ export default {
   favourite: '{title}: kedvenc',
   none_yet: 'Még nincs kedvenced. A kártyák csillagával jelölheted meg őket.',
   turns: 'Váltakozás',
-  turning: 'Váltakozik: {name}',
+  turning: 'Váltakozás: be',
   not_turning: 'Váltakozás: ki',
   turns_few: 'A váltakozáshoz legalább két effekt kell a csoportba.',
   turns_every: '2–3 percenként másik effekt következik.',

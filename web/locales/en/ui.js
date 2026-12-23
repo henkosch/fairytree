@@ -81,7 +81,7 @@ export default {
   favourite: '{title}: favourite',
   none_yet: 'No favourites here yet. Tap the star on an effect you like.',
   turns: 'Take turns',
-  turning: 'Taking turns: {name}',
+  turning: 'Taking turns: on',
   not_turning: 'Taking turns: off',
   turns_few: 'Needs at least two effects in the group.',
   turns_every: 'Another one every 2 to 3 minutes.',

@@ -90,9 +90,8 @@ export function openChooser({ trail, cards, realTree, current, keep, redraw }) {
     byId('rotate').hidden = byId('turnsNote').hidden = !chosen?.shows.length || realTree.all;
     byId('turnsSay').hidden = !chosen || onlyFavourites() || realTree.all;
     if (!chosen) return;
-    const inTurn = state.rotate && state.groups.find(one => one.id === state.group);
-    byId('turnsSay').textContent = inTurn ? t('ui.turning', { name: groupName(inTurn) }) : t('ui.not_turning');
-    byId('turnsSay').classList.toggle('on', !!inTurn);
+    byId('turnsSay').textContent = t(state.rotate ? 'ui.turning' : 'ui.not_turning');
+    byId('turnsSay').classList.toggle('on', !!state.rotate);
     const isOn = !!state.rotate && chosen.id === state.group;
     const isTooSmall = chosen.shows.filter(id => find(id)).length < 2;
     byId('rotate').setAttribute('aria-checked', isOn);
