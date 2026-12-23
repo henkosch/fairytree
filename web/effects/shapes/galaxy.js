@@ -1,31 +1,44 @@
-import { TAU, ZTOP, chanceOf, dot, onTrunk, placesOf, settle, tilted } from '../helpers.js';
-
-// A spiral galaxy turns inside the tree, tilted, its axis slowly wobbling:
-// a bright core, blue arms edged with pink dust, and scattered stars.
-const GALAXY = { spin_s: 16, tilt_deg: 40, wobble_s: 45, arms: 2, twist: 0.5, thick_leds: 1.8, core: [255, 190, 110], arm: [40, 90, 255], dust: [255, 20, 150], stars: [200, 210, 255], seed: 5 };
-function galaxy(t, p) {
-  const G = placesOf(p), C = onTrunk(ZTOP * 0.5);
-  const { n, e1, e2 } = tilted(p.tilt_deg * Math.PI / 180, TAU * t / p.wobble_s);
-  const spin = TAU * t / p.spin_s, size = ZTOP * 0.4;
-  return settle(G.map(({ x, y, z }, i) => {
-    const v = { x, y, z: z - C.z };
-    const h = dot(v, n), a1 = dot(v, e1), a2 = dot(v, e2), r = Math.hypot(a1, a2);
-    const phase = p.arms * (Math.atan2(a2, a1) - spin) - p.twist * r;
-    const thick = p.thick_leds * (1 + 2 * Math.exp(-r / 3)), disk = Math.exp(-r / size) * Math.exp(-0.5 * (h / thick) ** 2);
-    const arm = disk * (0.5 + 0.5 * Math.cos(phase)) ** 3, dust = disk * (0.5 + 0.5 * Math.cos(phase - 0.9)) ** 6;
-    const core = 1.6 * Math.exp(-((r * r + 2 * h * h) / 9));
-    const out = [0, 1, 2].map(k => p.arm[k] * arm + p.dust[k] * dust + p.core[k] * core);
-    if (chanceOf(p.seed * 1000 + i + 400 * (p.string || 1)) > 0.93) {
-      const tw = 0.3 * (0.5 + 0.5 * Math.sin(1.7 * t + i));
-      for (let k = 0; k < 3; k++) out[k] += p.stars[k] * tw;
-    }
-    return out;
-  }));
-}
+/* A spiral galaxy turns inside the tree, tilted, its axis slowly wobbling: a
+ * bright core, blue arms edged with pink dust, and stars here and there.
+ */
+import { TAU, ZTOP, addTo, bell, chanceOf, decay, placesOf, settle, tilted } from '../helpers.js';
+import { fromMiddle } from '../lib/tree.js';
 
 export default {
   id: 'galaxy',
   mood: 'calm',
-  defaults: GALAXY,
-  colors: galaxy,
+  defaults: {
+    spin_s: 16, wobble_s: 45,         // one turn of the arms, and one of the axis
+    tilt_deg: 40,
+    arms: 2,
+    twist: 0.5,                       // how much the arms are wound up
+    thick_leds: 1.8,
+    core: [255, 190, 110], arm: [40, 90, 255], dust: [255, 20, 150], stars: [200, 210, 255],
+    seed: 5,
+  },
+  colors(time, settings) {
+    const disk = tilted(settings.tilt_deg / 360 * TAU, TAU * time / settings.wobble_s);
+    return settle(placesOf(settings).map((place, index) => {
+      const colour = galaxy(place, disk, time, settings);
+      if (isStar(index, settings)) addTo(colour, settings.stars, 0.15 + 0.15 * Math.sin(1.7 * time + index));
+      return colour;
+    }));
+  },
 };
+
+const SIZE = 0.4 * ZTOP;              // the galaxy gets dim towards its edge: a third so far from its middle
+/** What an LED shows of it. The disk has an axis and two directions in it. */
+function galaxy(place, { n: axis, e1, e2 }, time, settings) {
+  const x = fromMiddle(place, e1), y = fromMiddle(place, e2), above = fromMiddle(place, axis);
+  const away = Math.hypot(x, y), thick = settings.thick_leds * (1 + 2 * decay(away, 3));    // thicker in the middle
+  const disk = decay(away, SIZE) * bell(above, thick);
+  const spun = Math.atan2(y, x) - TAU * time / settings.spin_s;
+  const fromArm = settings.arms * spun - settings.twist * away;                             // as an angle, 0 on an arm
+  const colour = [0, 0, 0];
+  addTo(colour, settings.arm, disk * (0.5 + 0.5 * Math.cos(fromArm)) ** 3);
+  addTo(colour, settings.dust, disk * (0.5 + 0.5 * Math.cos(fromArm - 0.9)) ** 6);          // on one side of the arm
+  addTo(colour, settings.core, 1.6 * Math.exp(-(away ** 2 + 2 * above ** 2) / 9));
+  return colour;
+}
+/** Seven LEDs in a hundred are stars. */
+const isStar = (index, { seed, string }) => chanceOf(seed * 1000 + index + 400 * string) > 0.93;
