@@ -43,3 +43,8 @@ export async function load(id, need) {
   ]);
   return panel;
 }
+/** The text of a program (panels/code) under another title. What reads programs is large: it is loaded only now. */
+export async function retitled(text, title) {
+  const { titled } = await import('./panels/code/source.js');
+  return titled(text, title, document.documentElement.lang);
+}

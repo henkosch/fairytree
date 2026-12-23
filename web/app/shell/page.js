@@ -5,8 +5,8 @@ import { NEW } from '../../shared/recipes.js';
 import { same } from '../../shared/settings.js';
 import { t } from '../i18n.js';
 import { scroller } from '../layout.js';
-import { openMine } from '../mine.js';
-import { isSheet, placeOf } from '../panels.js';
+import { openOwnEffects } from '../mine.js';
+import { isSheet, placeOf, retitled } from '../panels.js';
 
 /** What plays. */
 function showGroup({ current, watchShow }) {
@@ -16,11 +16,12 @@ function showGroup({ current, watchShow }) {
 
 /** One's own effects, however they were made (mine.js). */
 function ownGroup({ realTree, current, editing, sheet }) {
-  const changes = openMine({
+  const changes = openOwnEffects({
     connection: () => realTree.connection,
     state: () => realTree.state,
     current: () => current.show,
     play: current.play,
+    retitled,
     t,
   });
   return {

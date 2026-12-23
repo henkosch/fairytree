@@ -39,16 +39,70 @@ export const ownEffects = () =>
       .map(show => entryOf(show.id)),
   ]);
 
-/** What changes them. `connection` is a function: another tree may be looked at. The panels get it as
- * `page.own`. */
-export function openMine({ connection, state, current, play, t }) {
+const noRoom = () => new Error('no room');
+
+/** A program under another name, which stands in it, too. `retitled` as in openOwnEffects. */
+async function copyProgram({ work }, name, retitled) {
+  const key = newKey();
+  const text = await retitled(work.text, name);
+  if (!keepWork({ key, name, text, trusted: work.trusted })) {
+    dropWork(key);
+    throw noRoom();
+  }
+  touch(key);
+}
+async function copyColours({ id }, name, connection) {
+  const { effect, params } = find(id);
+  touch(await connection.saveProfile({ name, effect: effect.id, params: { ...params, ...changesTo(id) } }));
+}
+/** A draft becomes another draft, and what is saved is saved once more. */
+async function copyLayers({ key, recipe }, name, connection) {
+  const { id: old, ...rest } = recipe;
+  if (!key) {
+    touch(await connection.saveRecipe({ ...rest, name }));
+    return;
+  }
+  const made = newDraft();
+  if (keepDraft(made, { ...rest, id: NEW, name })) return;
+  dropDraft(made);
+  throw noRoom();
+}
+
+/** What changes them. `connection` is a function: another tree may be looked at. `retitled(text, title)` resolves
+ * to the text of a program under that title. The panels get it as `page.own`. */
+export function openOwnEffects({ connection, state, current, play, retitled, t }) {
   let news = null; // said in the list when it is opened next: { text, undo }
-  const nameless = () => t('code.unnamed');
-  const free = name =>
-    freeName(
-      name,
-      ownEffects().map(one => one.name),
-    );
+
+  /** Removes what the server keeps. Resolves to a function that brings it back. */
+  async function removeSaved({ kind, id }) {
+    const { effect, params, name } = find(id);
+    const changes = changesTo(id);
+    const { groups = [], timetable } = state() ?? {};
+    const itsGroups = groups.filter(group => group.shows.includes(id));
+    const itsSlots = timetable?.slots.filter(slot => slot.play?.show === id) ?? [];
+    keepChanges(id, {}); // or they would be kept as an effect of their own
+    try {
+      await connection().remove(id);
+      forget(id);
+    } catch (e) {
+      keepChanges(id, changes ?? {});
+      throw e;
+    }
+    function saveAgain() {
+      const { id: old, ...recipe } = params.recipe ?? {};
+      return kind === 'layers'
+        ? connection().saveRecipe(recipe)
+        : connection().saveProfile({ name, effect: effect.id, params });
+    }
+    return async () => {
+      const back = await saveAgain();
+      touch(back);
+      if (changes) keepChanges(back, changes.recipe ? { recipe: { ...changes.recipe, id: back } } : changes);
+      // It has another id now, and goes where it was.
+      for (const { id: group } of itsGroups) await connection().favourite(back, true, group);
+      for (const slot of itsSlots) await connection().timetable({ slot: { ...slot, play: { show: back } } });
+    };
+  }
   return {
     /** What there is to say, once. */
     takeNews() {
@@ -60,40 +114,21 @@ export function openMine({ connection, state, current, play, t }) {
       news = what;
     },
     /** Another one like it, of the same kind. Resolves to its name; an error if it could not be kept. */
-    async copy({ kind, id, key, name, recipe, work }) {
-      const next = free(name || nameless());
+    async copy(entry) {
+      const { kind, id } = entry;
+      const taken = ownEffects().map(one => one.name);
+      const name = freeName(entry.name || t('code.unnamed'), taken);
       const played = current();
-      if (kind === 'code') {
-        // The title stands in the program, too.
-        const { titled } = await import('./panels/code/source.js');
-        const made = newKey();
-        const text = titled(work.text, next, document.documentElement.lang);
-        if (!keepWork({ key: made, name: next, text, trusted: work.trusted })) {
-          dropWork(made);
-          throw new Error('no room');
-        }
-        touch(made);
-      } else if (kind === 'colours') {
-        const { effect, params } = find(id);
-        touch(
-          await connection().saveProfile({ name: next, effect: effect.id, params: { ...params, ...changesTo(id) } }),
-        );
-      } else {
-        const { id: old, ...rest } = recipe;
-        const made = newDraft();
-        if (key) {
-          if (!keepDraft(made, { ...rest, id: NEW, name: next })) {
-            dropDraft(made);
-            throw new Error('no room');
-          }
-        } else touch(await connection().saveRecipe({ ...rest, name: next }));
-      }
+      if (kind === 'code') await copyProgram(entry, name, retitled);
+      else if (kind === 'colours') await copyColours(entry, name, connection());
+      else await copyLayers(entry, name, connection());
       // Whoever keeps what is playing as a new one makes that the one that plays. This is only a copy.
       if (id && played.id === id && current().id !== id) await play(id, played.params);
-      return next;
+      return name;
     },
     /** Resolves to a function that brings it back; an error if it is still there. */
-    async remove({ kind, id, key, recipe, work }) {
+    async remove(entry) {
+      const { kind, key, recipe, work } = entry;
       if (kind === 'code') {
         dropWork(key);
         forget(key);
@@ -106,31 +141,7 @@ export function openMine({ connection, state, current, play, t }) {
         dropDraft(key);
         return async () => keepDraft(key, { ...recipe, id: NEW });
       }
-      const { effect, params, name } = find(id);
-      const changes = changesTo(id);
-      const { groups = [], timetable } = state() ?? {};
-      const places = groups.filter(g => g.shows.includes(id));
-      const slots = timetable?.slots.filter(slot => slot.play?.show === id) ?? [];
-      keepChanges(id, {}); // or they would be kept as an effect of their own
-      try {
-        await connection().remove(id);
-        forget(id);
-      } catch (e) {
-        keepChanges(id, changes ?? {});
-        throw e;
-      }
-      return async () => {
-        const { id: old, ...rest } = params.recipe ?? {};
-        const back =
-          kind === 'layers'
-            ? await connection().saveRecipe(rest)
-            : await connection().saveProfile({ name, effect: effect.id, params });
-        touch(back);
-        if (changes) keepChanges(back, changes.recipe ? { recipe: { ...changes.recipe, id: back } } : changes);
-        // It has another id now, and goes where it was.
-        for (const g of places) await connection().favourite(back, true, g.id);
-        for (const slot of slots) await connection().timetable({ slot: { ...slot, play: { show: back } } });
-      };
+      return removeSaved(entry);
     },
   };
 }
