@@ -5,6 +5,7 @@
  * clock of performance.now(), in seconds.
  */
 import { drawer } from '../../effects/draw.js';
+import { openCovering } from '../../shared/covering.js';
 
 const FPS = 30; // the strings get this many frames a second, so the picture steps the same way
 const SWITCH_S = 1; // blending into another effect, as on the real tree
@@ -27,8 +28,10 @@ export function openPlayback() {
   let playing = null;
   let leaving = null; // what it is blending out of: a show, or a still { picture }, with { from, lasts }
   let pausedAt = null; // in milliseconds
-  let shown = null; // the pictures that were drawn last
+  let shown = null; // the show's pictures that were drawn last
   let shownFrame = null; // their number
+  let coverings = []; // for each string what lies over the show (shared/covering.js)
+  let isFresh = false; // there is a new one that was not seen yet
 
   const clock = () => (pausedAt ?? performance.now()) / 1000;
   const drawers = (effect, params) => sizes.map((_, s) => drawer(effect, params, s + 1));
@@ -44,6 +47,15 @@ export function openPlayback() {
     pausedAt = null;
     for (const show of [playing, leaving]) if (show?.start !== undefined) show.start += stood;
     if (leaving) leaving.from += stood;
+  }
+  /** The next pictures of the show; null if it has none yet. */
+  function ofShow() {
+    const pictures = picturesOf(playing);
+    if (!pictures.includes(null)) return leaving ? blendOut(pictures) : pictures;
+    // A program in a box that has no picture yet: what was before goes on.
+    if (!leaving) return null;
+    leaving.from = clock();
+    return picturesOf(leaving);
   }
   function blendOut(pictures) {
     const share = leaving.lasts > 0 ? Math.min(1, (clock() - leaving.from) / leaving.lasts) : 1;
@@ -86,29 +98,45 @@ export function openPlayback() {
     setSizes(next) {
       sizes = next;
       shown = shownFrame = leaving = null;
+      coverings = sizes.map(openCovering);
       if (playing) playing.draw = drawers(playing.effect, playing.params);
+    },
+    /** Lays a picture over what plays, r, g, b of every LED, string after string, until uncover(). The first comes in
+     * softly. Returns whether it fits: another tree may just have been put up. */
+    cover(bytes) {
+      if (bytes.length !== 3 * sizes.reduce((sum, count) => sum + count, 0)) return false;
+      let at = 0;
+      sizes.forEach((count, s) => {
+        coverings[s].add({ rgb: bytes.subarray(at, at + 3 * count), eased: true }, clock());
+        at += 3 * count;
+      });
+      isFresh = true;
+      return true;
+    },
+    /** The last one stands still for `rest_s` seconds, and then fades. */
+    uncover(how) {
+      for (const covering of coverings) covering.end(how, clock());
     },
     /** The next picture is only of what plays now. */
     cut() {
       leaving = null;
+      coverings = sizes.map(openCovering);
       shownFrame = null;
     },
     /** The pictures of this moment, a list of colours for each string; null if they are the same as before.
      * With `again` they are wanted in any case. */
     next({ again }) {
       if (!playing) return null;
-      const frame = Math.floor((clock() - playing.start) * FPS);
-      if (!again && frame === shownFrame) return null;
+      const now = clock();
+      const frame = Math.floor((now - playing.start) * FPS);
+      const isMoving = isFresh || coverings.some(covering => covering.isMoving(now));
+      if (!again && !isMoving && frame === shownFrame) return null;
       shownFrame = frame;
-      let pictures = picturesOf(playing);
-      if (pictures.includes(null)) {
-        // A program in a box that has no picture yet: what was before goes on.
-        if (!leaving) return null;
-        leaving.from = clock();
-        pictures = picturesOf(leaving);
-      } else if (leaving) pictures = blendOut(pictures);
-      shown = pictures;
-      return pictures;
+      isFresh = false;
+      const isCovered = coverings.length > 0 && coverings.every(covering => covering.covers(now));
+      if (!isCovered) shown = ofShow() ?? shown;
+      if (!shown) return null;
+      return shown.map((leds, s) => coverings[s].over(leds, now));
     },
   };
 }

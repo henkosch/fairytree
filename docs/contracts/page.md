@@ -22,6 +22,7 @@ The page never calls `fetch` for its data. `web/app/data/connection.js` returns 
 | `setPassword(password)` | the password of the page, or null for none; there if `can.password` is |
 | `signOut()` | |
 | `live` | what trying code on the real tree asks (`web/app/data/live-requests.js`): `begin()`, `pictures(token, from, colours)`, `stop(token)`; null in the browser form |
+| `watchPictures(see)` | what covers the show on the lights and no page can draw ([http.md](http.md#the-pictures-on-the-tree)): `see({ bytes })` for each picture and `see({ rest_s, fade_s })` at the end. Returns a function that ends it. Only with a server |
 | `broker` | the connection to Home Assistant, there if `can.broker` is: `get()`, `change(settings)`; see `/api/mqtt` |
 | `setup` | there if `can.setup` is: `get()`, `search(address)`, `blink(string)`, `save({ revision, strings, wound })`; see `/api/setup`. `saveTree({ id, name, sample })`, without an `id` a new one, `saveLook(look)`, `saveReceived({ on, port, resume })`, and `removeTree(id)`. `maps()` and `takeMaps({ revision, anew })`: `/api/setup/maps` |
 
@@ -42,6 +43,7 @@ A link can carry a show: `#show=aurora_3d&low=00ff88&fold_s=4.2`. A profile goes
 | `shell/real-tree.js` | the real tree that the page is about: the connection to it, what it last said, the way to another tree of the home |
 | `shell/picture.js` | which tree the picture shows, and how it looks |
 | `shell/current-show.js` | what plays here: choosing, tuning and saving it, following the real tree. `shell/show.js` says what a show is, `shell/flash-guard.js` whether one may play where nothing may flash |
+| `shell/tree-pictures.js` | whether pictures from the real tree cover the current show in the picture (`view.cover`), because it follows music or another light program plays on it |
 | `shell/borrowing.js` | who has the screen instead of the current show |
 | `shell/trail.js`, `shell/side.js`, `shell/sheet.js`, `shell/places.js` | where one is; what is open beside the tree, and in the sheet; the bar with the places |
 | `shell/title.js`, `shell/chooser.js`, `shell/tree-chooser.js`, `shell/trouble.js` | what is written on the picture and above the cards. They draw what the others know; of their own they have only what was said last, whether a hint stands there, and what is searched for (how: `shell/search.js`) |

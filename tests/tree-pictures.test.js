@@ -1,0 +1,204 @@
+/* What covers the show on the real tree, on its way to the 3D tree of the page: the
+ * messages, the server's side, and when the page asks for them. With a made-up clock; through
+ * a real server and a browser: tree-pictures.real.js.
+ */
+import assert from 'node:assert/strict';
+import { EventEmitter } from 'node:events';
+import test from 'node:test';
+import { openPictureStream } from '../server/picture-stream.js';
+import { announcer } from '../web/app/data/announcer.js';
+import { KINDS, messageOf, openMessages } from '../web/shared/picture-messages.js';
+
+test('messages are read as they were written, however they are cut up', () => {
+  const sent = [
+    { kind: KINDS.alive, made_s: 1.5 },
+    { kind: KINDS.picture, made_s: 2.25, bytes: Uint8Array.of(1, 2, 3, 4, 5, 6) },
+    { kind: KINDS.end, made_s: 3, rest_s: 0.5, fade_s: 1.5 },
+  ];
+  const bytes = Buffer.concat(sent.map(messageOf));
+  for (const size of [1, 7, 16, 23, bytes.length]) {
+    const messagesIn = openMessages();
+    const read = [];
+    for (let at = 0; at < bytes.length; at += size) read.push(...messagesIn(bytes.subarray(at, at + size)));
+    assert.deepEqual(read, [{ ...sent[0], bytes: new Uint8Array(0) }, sent[1], sent[2]]);
+  }
+  assert.throws(() => openMessages()(Buffer.from('<!DOCTYPE html><html>')), /no pictures/);
+});
+
+/** The server's side on a clock of its own, and pages that take a message only when they are told to. */
+function server(t) {
+  t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
+  const now = { time: 100 };
+  const stream = openPictureStream({ clock: () => now.time });
+  return {
+    stream,
+    show: value => stream.hear({ parts: [{ rgb: Buffer.of(value, 0, 0).toString('base64') }, { rgb: Buffer.of(0, value, 0).toString('base64') }] }),
+    pass(ms) {
+      for (let i = 0; i < ms; i++) {
+        now.time += 0.001;
+        t.mock.timers.tick(1);
+      }
+    },
+    /** `isQuick`: the network takes everything at once. */
+    page({ isQuick = true, ...how } = {}) {
+      const heard = [];
+      const messagesIn = openMessages();
+      const taken = [];
+      const res = Object.assign(new EventEmitter(), {
+        write(message, done) {
+          heard.push(...messagesIn(message));
+          if (isQuick) queueMicrotask(done);
+          else taken.push(done);
+        },
+        end: () => res.emit('close'),
+        destroy: () => res.emit('close'),
+      });
+      stream.watch(how).begin(res);
+      return { heard, res, take: () => taken.shift()?.(), pictures: () => heard.filter(({ kind }) => kind === KINDS.picture).map(({ bytes }) => bytes[0]) };
+    },
+  };
+}
+
+test('a page gets the newest picture at once, the string one after the other, and never too many', async t => {
+  const { stream, show, pass, page } = server(t);
+  show(1);
+  assert.equal(stream.count(), 0);
+  const first = page();
+  await null;
+  await null;
+  assert.deepEqual(first.heard.map(({ kind }) => kind), [KINDS.alive, KINDS.picture]);
+  assert.deepEqual([...first.heard[1].bytes], [1, 0, 0, 0, 1, 0]);
+  const slow = page({ fps: 5 });
+  for (let i = 2; i < 102; i++) {
+    pass(10);
+    show(i);
+    await null;
+    await null;
+  }
+  // A second has gone by.
+  assert.ok(first.pictures().length >= 29 && first.pictures().length <= 33, `${first.pictures().length}`);
+  assert.ok(slow.pictures().length >= 5 && slow.pictures().length <= 7, `${slow.pictures().length}`);
+  assert.ok(first.pictures().every((value, i, all) => !i || value > all[i - 1]));
+});
+
+test('of those that a slow page cannot take only the newest is kept, and one that takes nothing any more is gone', async t => {
+  const { stream, show, pass, page } = server(t);
+  const one = page({ isQuick: false });
+  for (let i = 1; i <= 50; i++) {
+    pass(20);
+    show(i);
+  }
+  assert.deepEqual(one.pictures(), []);
+  one.take();
+  assert.deepEqual(one.pictures(), [50]);
+  one.take();
+  stream.hear({ end: { rest_s: 0.5, fade_s: 2 } });
+  pass(40);
+  assert.deepEqual([one.heard.at(-1).kind, one.heard.at(-1).fade_s], [KINDS.end, 2]);
+  assert.equal(stream.count(), 1);
+  pass(20000);
+  assert.equal(stream.count(), 0);
+});
+
+test('one by one is possible, and there is a limit to the pages', t => {
+  const { stream, show, page } = server(t);
+  const kindNow = () => openMessages()(stream.watch({ isOne: true }))[0].kind;
+  assert.equal(kindNow(), KINDS.nothing);
+  show(5);
+  assert.equal(kindNow(), KINDS.picture);
+  stream.hear({ end: { rest_s: 0, fade_s: 1 } });
+  assert.equal(kindNow(), KINDS.nothing);
+  for (let i = 0; i < 16; i++) page();
+  assert.throws(() => page(), { status: 429 });
+  stream.closeAll();
+  assert.equal(stream.count(), 0);
+});
+
+/** The page around it, as far as it matters. */
+async function pageAround() {
+  const listeners = [];
+  globalThis.document = { hidden: false, addEventListener: (_, tell) => listeners.push(tell) };
+  const { openTreePictures } = await import('../web/app/shell/tree-pictures.js');
+  const now = { seen: [], see: null, asked: 0, isStill: false, isInStep: true };
+  const news = announcer();
+  const states = announcer();
+  const connection = {
+    watchPictures(see) {
+      now.asked++;
+      now.see = see;
+      return () => (now.see = null);
+    },
+  };
+  const realTree = { connection, state: { music_device: { on: false } }, going: null, plays: () => true, listen: states.listen };
+  const view = {
+    isInSight: true,
+    watchSight: tell => (now.sight = tell),
+    cover: bytes => now.seen.push(bytes) > 0,
+    uncover: how => now.seen.push(how),
+  };
+  const borrowing = { guest: null };
+  const pictures = openTreePictures({
+    view, realTree, news, borrowing, current: { isInStep: () => now.isInStep }, isStill: () => now.isStill,
+  });
+  return Object.assign(now, {
+    news, view, borrowing, pictures,
+    say(state) {
+      realTree.state = { ...realTree.state, ...state };
+      states.tell();
+    },
+    hide(isHidden) {
+      globalThis.document.hidden = isHidden;
+      for (const tell of listeners) tell();
+    },
+  });
+}
+
+test('the page asks only while there may be something to see, and somebody looks', async () => {
+  const page = await pageAround();
+  const isAsking = () => page.see !== null;
+  assert.equal(isAsking(), false);
+  for (const [on, off] of [
+    [{ music_device: { on: true } }, { music_device: { on: false } }],
+    [{ received: { shown: true } }, { received: { shown: false } }],
+    [{ music: true }, { music: false }],
+  ]) {
+    page.say(on);
+    assert.equal(isAsking(), true);
+    page.say(off);
+    assert.equal(isAsking(), false);
+  }
+  page.say({ music_device: { on: true } });
+  const { asked } = page;
+  page.say({});
+  assert.equal(page.asked, asked, 'one question is enough');
+  const changes = [
+    [() => page.hide(true), () => page.hide(false)],
+    [() => (page.view.isInSight = false), () => (page.view.isInSight = true)],
+    [() => (page.isStill = true), () => (page.isStill = false)],
+    [() => (page.isInStep = false), () => (page.isInStep = true)],
+    [() => (page.borrowing.guest = {}), () => (page.borrowing.guest = null)],
+  ];
+  for (const [away, back] of changes) {
+    away();
+    page.pictures.follow();
+    assert.equal(isAsking(), false);
+    back();
+    page.pictures.follow();
+    assert.equal(isAsking(), true);
+  }
+});
+
+test('they end as softly as on the lights, and what is chosen here is seen at once', async () => {
+  const page = await pageAround();
+  page.say({ music_device: { on: true } });
+  const picture = { bytes: Uint8Array.of(1) };
+  page.see(picture);
+  page.see({ rest_s: 0.8, fade_s: 2 });
+  page.see({ rest_s: 0, fade_s: 1.5 });
+  assert.deepEqual(page.seen, [picture.bytes, { rest_s: 0.8, fade_s: 2 }]);
+  page.see(picture);
+  page.seen.length = 0;
+  page.news.tell('chosen');
+  page.see(picture); // it was on its way
+  assert.deepEqual(page.seen, [{ rest_s: 0, fade_s: 1 }]);
+});

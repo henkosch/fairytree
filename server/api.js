@@ -5,7 +5,7 @@
 import os from 'node:os';
 import { find, isMeasuring } from '../player/effects.js';
 import { log, recentLog } from '../common/log.js';
-import { RATES } from '../web/shared/frame-rate.js';
+import { RATES, USUAL_RATE } from '../web/shared/frame-rate.js';
 import { SHORTEST } from '../web/shared/password.js';
 import { copyOf, tidyTreeChoice } from '../web/shared/tree-choice.js';
 import { saveClip } from './clips.js';
@@ -153,6 +153,12 @@ export function openApi({ home, store, version, page, plays, link, filmFolder })
       const made_s = Number.isFinite(made) ? made / 1000 : undefined;
       return tree.live.pictures(req.headers['live-token'], from, await wholeBody(req), { made_s });
     }),
+    /** What covers the show on the lights: as it comes, or with `one` only the newest. */
+    'GET pictures'({ tree, url }) {
+      const fps = Number(url.searchParams.get('fps') ?? USUAL_RATE);
+      need(fps >= 1 && fps <= USUAL_RATE, 400, `fps is 1 to ${USUAL_RATE}`);
+      return tree.watchPictures({ fps, isOne: url.searchParams.has('one') });
+    },
     'POST live/stop': ({ body: { token }, tree }) => tree.live.stop(token),
 
     // ----------------------------------------------------- what somebody made
@@ -222,6 +228,7 @@ export function openApi({ home, store, version, page, plays, link, filmFolder })
       const isLong = typeof password === 'string' && password.length >= SHORTEST;
       need(password === null || isLong, 400, `at least ${SHORTEST} characters, or null for none`);
       await setPassword(store, password);
+      for (const one of home.trees()) one.endWatching();
       log(password === null ? 'password removed' : 'password set');
       // Whoever set it stays signed in; everybody else has to sign in again.
       res.setHeader('Set-Cookie', cookieFor(store.read('settings').password, encrypted));

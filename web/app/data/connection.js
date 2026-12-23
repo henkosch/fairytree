@@ -21,6 +21,8 @@
  *   setup              what the setup panel asks, and saveTree, removeTree; there if can.setup is
  *   scan               what the phone scan asks, or null
  *   live               what trying code on the real tree asks (live-requests.js), or null
+ *   watchPictures(see)   what covers the show on the lights and no page can draw: see({ bytes }) for each picture, r, g, b
+ *                      of every LED, and see({ rest_s, fade_s }) at the end. Returns what ends it; there with a server
  *   broker             the connection to Home Assistant: get(), change(settings), see api/mqtt; or null
  *   setPassword(password)     for the page, null for none; there if can.password is
  *   signOut()
@@ -39,6 +41,7 @@ import { inBrowser } from './in-browser.js';
 import { openLastSaid } from './last-said.js';
 import { ownShows } from './own-shows.js';
 import { liveRequests } from './live-requests.js';
+import { openPictureStream } from './picture-stream.js';
 import { scanRequests } from './scan-requests.js';
 
 const POLL_MS = 3000; // pause between two questions
@@ -264,6 +267,7 @@ function onServer(first, { tree, all = false, signal }) {
     layout: async () => (await ask(of('layout'))).body,
     scan: scanRequests(of),
     live: liveRequests(of, () => poll()),
+    watchPictures: see => openPictureStream({ of, see }),
     broker: {
       get: async () => (await ask(of('mqtt'))).body,
       change: async settings => (await ask(of('mqtt'), settings)).body,
