@@ -1,7 +1,8 @@
 /* The timetable: what the tree shows, and from when. Each entry lasts until the
  * next one, so there are no ends to set and no gaps.
  */
-import { el, button, careful, refill, slider, toggle } from '../dom.js';
+import { el, button, careful, slider, toggle } from '../dom.js';
+import { refill } from '../refill.js';
 import { find, shows } from '../../shared/catalogue.js';
 import { groupName, titleOf, treeName } from '../names.js';
 

@@ -11,6 +11,9 @@ class Element {
   append(...more) {
     this.children.push(...more);
   }
+  contains(other) {
+    return this.all().includes(other);
+  }
   replaceChildren(...more) {
     this.children = more;
   }

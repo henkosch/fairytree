@@ -1,7 +1,8 @@
 /* The row above the cards: lights on and off, how bright, and what the
  * timetable is doing.
  */
-import { el, button, refill, slider } from './dom.js';
+import { el, button, slider } from './dom.js';
+import { refill } from './refill.js';
 import { titleOf, groupName } from './names.js';
 
 /** `act.lights(changes)` and `act.follow()` say what a tap does. */

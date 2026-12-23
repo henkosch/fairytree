@@ -44,7 +44,8 @@ export function turnInto(control, picture, key) {
 
 /** A slider with its name and its value in words. `set` is called while it is dragged. */
 export function slider(name, { min, max, step }, value, say, set) {
-  const input = el('input', { type: 'range', min, max, step, value }), shown = el('output', {}, say(value));
+  const input = el('input', { type: 'range', min, max, step, value });
+  const shown = el('output', {}, say(value));
   input.setAttribute('aria-valuetext', say(value));
   input.oninput = () => {
     const now = Number(input.value);
@@ -81,7 +82,7 @@ export function nameInput(name, props = {}) {
   return input;
 }
 
-const SURE_MS = 4000;            // how long it waits for the second tap
+const SURE_MS = 4000; // how long it waits for the second tap
 /** A button that asks once more before it does something for good. */
 export function careful(text, question, act) {
   const control = button(text, () => {
@@ -94,12 +95,4 @@ export function careful(text, question, act) {
     }, SURE_MS);
   });
   return control;
-}
-
-/** Draws a box anew without taking the keyboard's place away: what stands where the focus was gets it back. */
-export function refill(box, ...children) {
-  const places = () => [...box.querySelectorAll('button, input, select')];
-  const at = places().indexOf(document.activeElement);
-  box.replaceChildren(...children);
-  if (at >= 0) places()[at]?.focus({ preventScroll: true });
 }

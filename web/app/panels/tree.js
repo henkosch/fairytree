@@ -5,7 +5,8 @@
  * strings and its map are the business of the setup and the scan, and how it
  * looks that of the look panel.
  */
-import { button, careful, el, icon, nameInput, refill, slider, toggle } from '../dom.js';
+import { button, careful, el, icon, nameInput, slider, toggle } from '../dom.js';
+import { refill } from '../refill.js';
 import { treeName } from '../names.js';
 import { addSample, removeSample, saveSample, unkept } from '../samples.js';
 import { pictureOf } from '../../shared/screen.js';

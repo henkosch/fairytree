@@ -1,5 +1,6 @@
 /* One question: may anything flash? */
-import { el, refill, toggle } from '../dom.js';
+import { el, toggle } from '../dom.js';
+import { refill } from '../refill.js';
 
 export const title = 'flashing.title';
 
