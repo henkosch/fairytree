@@ -6,15 +6,15 @@ export default {
   mood: 'night',
   defaults: {
     ember: [26, 1, 0],
-    glow: [62, 9, 0],                 // where the air touches them
+    fanned: [62, 9, 0],               // where the air touches them
     spark: [70, 24, 2],
     seed: 1111,
   },
   colors(time, settings) {
     return byNight(settings, (place, number) => {
       const colour = shade(settings.ember, sleepy(time, settings, number));
-      const fanned = airAt(place, time, settings) * awake(time, settings, number);
-      addTo(colour, settings.glow, fanned * (0.4 + 0.6 * slow(time, settings, number, 2.5)));
+      const air = airAt(place, time, settings) * awake(time, settings, number);
+      addTo(colour, settings.fanned, air * (0.4 + 0.6 * slow(time, settings, number, 2.5)));
       addTo(colour, settings.spark, glimmer(time, settings, number, 5, 0.8));
       return colour;
     });

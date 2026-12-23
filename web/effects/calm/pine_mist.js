@@ -8,7 +8,7 @@ export default {
   id: 'pine_mist',
   mood: 'calm',
   defaults: {
-    shade: [0, 4, 2],                 // the wood where no mist is
+    dark: [0, 4, 2],                  // the wood where no mist is
     pine: [0, 150, 40], mist: [0, 130, 165],                 // the mist is now more of the one, now of the other
     drift_s: 15,                      // until it has drifted once round the tree
     berry: [255, 34, 4],
@@ -18,7 +18,7 @@ export default {
   colors(time, settings) {
     const places = placesOf(settings);
     const picture = places.map((place, index) => {
-      const colour = [...settings.shade];
+      const colour = [...settings.dark];
       addTo(colour, mistAt(place, time, settings), alive(time, settings, bulbId(settings, index)));
       return colour;
     });

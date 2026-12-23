@@ -8,7 +8,7 @@ import {
 } from '../helpers.js';
 
 const SMOKE = {
-  rise: 0.5,                          // how fast it climbs
+  rise_speed: 0.5,                    // how fast it climbs
   curl: 0.15,                         // how much it winds round the trunk
   colour_1: [120, 0, 255], colour_2: [0, 170, 200], colour_3: [255, 0, 120],
   seed: 103,
@@ -32,7 +32,7 @@ function wisps(time, settings) {
 /** How thick the smoke is at a place, 0 to 1. It climbs and winds itself round the trunk. */
 function wisp(place, time, settings) {
   const { x, y, z } = turned(place, settings.curl * place.z + 0.2 * time);
-  return rise(fbm3(settings.seed, 0.22 * x, 0.22 * y, 0.14 * z - 0.3 * settings.rise * time), 0.5, 0.62);
+  return rise(fbm3(settings.seed, 0.22 * x, 0.22 * y, 0.14 * z - 0.3 * settings.rise_speed * time), 0.5, 0.62);
 }
 /** Each colour has large clouds of its own, which climb slowly; their borders are soft. */
 function tint({ x, y, z }, time, { seed, colour_1, colour_2, colour_3 }) {

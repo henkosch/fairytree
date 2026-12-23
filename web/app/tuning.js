@@ -15,7 +15,7 @@ export const title = 'tuning.title';
 
 // The settings that change the picture most; the others wait under "More".
 const FIRST = ['count', 'elves', 'flies', 'berries', 'spots', 'columns', 'blobs', 'bubbles', 'sparklers', 'arms', 'seeds', 'jelly', 'dust', 'sparks',
-  'turns', 'height', 'level', 'flicker', 'wind', 'size_leds', 'burst_leds', 'width_leds', 'thick_leds', 'reach_leds', 'glow_leds', 'halo_leds', 'waves_leds', 'trail'];
+  'turns', 'height', 'level', 'flicker', 'wind', 'size_leds', 'burst_leds', 'width_leds', 'thick_leds', 'reach_leds', 'glow_leds', 'halo_leds', 'waves_leds', 'afterglow'];
 const SHOWN = 4;
 
 /** A setting's name and unit for people: `burn_min_s` is "Shortest burning" in seconds. */

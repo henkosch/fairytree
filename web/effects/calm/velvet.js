@@ -9,7 +9,7 @@ export default {
     turns: 1.8,                       // how many times each goes round the tree
     ribbon_1: [200, 0, 18],           // burgundy, the wide one
     ribbon_2: [255, 125, 14],         // gold, the narrow one
-    shade: [4, 0, 1],                 // between them
+    dark: [4, 0, 1],                  // between them
     seed: 822,
   },
   colors(time, settings) {
@@ -19,7 +19,7 @@ export default {
       addTo(light, settings.ribbon_2, ribbon(beside + Math.PI, 9));        // on the other side of the tree
       addTo(light, SHEEN, 0.5 * ribbon(beside + Math.PI, 40));
 
-      const colour = [...settings.shade];
+      const colour = [...settings.dark];
       addTo(colour, light, alive(time, settings, number));
       return colour;
     });
