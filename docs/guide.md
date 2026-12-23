@@ -203,7 +203,7 @@ Under **Settings → Flashing effects** you can choose **Never play flashing eff
 
 Choose **Party** above the cards and press **Lights that follow music**, or go to **Settings → Music**. There you choose who listens: **This device**, or **[A separate microphone device](music.md)**. This is about the first. Put the phone or computer where it hears the music, press **Start listening**, and allow the microphone when the browser asks. The light on the button shows how loud the page hears it.
 
-- **Effect:** there are six of them. You can change them while the music plays. They are not among the cards, and not for groups or the timetable.
+- **Effect:** there are ten of them. The last four are the music's own versions of party effects you find among the cards, too: *Equalizer*, *Bass Drop*, *Disco Ball* and *Planes of Light*. You can change them while the music plays. They are not among the cards, and not for groups or the timetable.
 - **On the real tree** or **Only on the screen** is the same switch as below the picture.
 - **Sensitivity:** the page adapts to loud and quiet music by itself. Change this only if the lights stay dark, or stir when nothing plays.
 - **The end:** press **Stop** or go to another part of the page; then the microphone is off, too. It also ends when somebody chooses an effect, on any phone, when the lights are switched off, or when the timetable switches them off. After three minutes without music it ends by itself, and the tree has its own effect again. A phone stops listening when its screen goes dark; as far as the browser allows it, the page keeps the screen on.
@@ -218,7 +218,7 @@ The sound is worked out in the browser. It is not recorded and not sent anywhere
 - **The [online demo](https://henkosch.github.io/magic-fairy-tree/)** listens on any phone, but only the tree on the screen follows.
 - **LedFx**, a program for a computer, does without the page: [Other light programs](programs.md).
 
-This was tried with made-up music and pretended lights only. If something does not go as it should with yours, please [tell us](https://github.com/henkosch/magic-fairy-tree/issues/new/choose).
+With a phone this was tried by way of Home Assistant Link on a real tree. If something does not go as it should with yours, please [tell us](https://github.com/henkosch/magic-fairy-tree/issues/new/choose).
 
 ## Other light programs
 

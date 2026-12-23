@@ -250,9 +250,89 @@ function scoresOf(sound, seconds, openChange = () => picture => picture) {
   });
   return scores.map(({ effect, worst }) => [effect.id, worst]);
 }
-test('at 130 beats a minute none of them counts as flashing', () => {
-  for (const [name, sound] of Object.entries({ song: song({ bpm: 130 }), clicks: clicks({ bpm: 130 }) })) {
+test('at 130 and at 174 beats a minute none of them counts as flashing', () => {
+  const sounds = { song: song({ bpm: 130 }), clicks: clicks({ bpm: 130 }), 'fast song': song({ bpm: 174 }) };
+  for (const [name, sound] of Object.entries(sounds)) {
     for (const [id, score] of scoresOf(sound, 25)) assert.ok(score < 1, `${id}, ${name}: ${score.toFixed(2)}`);
+  }
+});
+
+// The four parties: each is moved by something else in the music.
+const PIECE_S = 512 / RATE;
+/** What an effect gets at a second of music that is described by what is heard when: `heard(second)` says how loud its
+ * parts are, `struck` lists the beats, each { at, strength, high }. As the ear does it, in pieces of a hundredth of a second. */
+function soundAt(second, { heard = () => ({}), struck = [] }) {
+  const pieceAt = piece => {
+    const { level = 0.5, ...parts } = piece < 0 ? { level: 0 } : heard(piece * PIECE_S);
+    return { level, bass: level, middle: level, treble: level, swell: level, flow: 0.5 * Math.max(0, piece) * PIECE_S, ...parts };
+  };
+  const now = Math.floor(second / PIECE_S);
+  const beats = struck
+    .map(({ at, strength = 1, high = 0.5 }, i) => ({ number: i + 1, age: now * PIECE_S - at, strength, high }))
+    .filter(({ age }) => age >= 0 && age < 8);
+  return { ...pieceAt(now), beats, ago: seconds => pieceAt(now - Math.round(seconds / PIECE_S)) };
+}
+const drawnAt = (id, second, music) => drawMusic(findMusicEffect(id), second, soundAt(second, music)).flat();
+const brightness = colour => Math.max(...colour);
+const LEDS = strings().flat();
+
+test('the columns of the equalizer are as high as it is loud, and sink more slowly than the music', () => {
+  const highest = (second, music) =>
+    Math.max(...drawnAt('equalizer', second, music).map((colour, i) => (brightness(colour) > 60 ? LEDS[i].height : 0)));
+  const stops = { heard: second => (second < 5 ? { level: 1 } : { level: 0, swell: 1 }) };
+  assert.ok(highest(4.9, stops) > 0.8);
+  assert.ok(highest(5.3, stops) > 0.6, 'the caps still hang there');
+  assert.ok(highest(6.5, stops) < 0.55);
+  // The bass alone lifts the columns of the bass alone.
+  const lit = drawnAt('equalizer', 5, { heard: () => ({ bass: 1, middle: 0, treble: 0 }) });
+  const high = LEDS.filter(({ height }, i) => height > 0.35 && brightness(lit[i]) > 60);
+  assert.ok(high.length > 5 && high.length < 0.3 * LEDS.length, `${high.length}`);
+});
+
+test('the bass drop bursts after a time without bass, and only then', () => {
+  const drums = [1, 1.5, 2, 2.5, 3, 3.5, 4, 8, 8.5, 9, 9.5, 10].map(at => ({ at }));
+  const music = {
+    struck: drums,
+    heard: second => ({ level: 0.6, bass: drums.some(({ at }) => second >= at && second < at + 0.2) ? 1 : 0.1 + 0.3 * (second < 4 || second > 8) }),
+  };
+  const isGold = ([red, green, blue]) => red > 150 && green > 0.6 * red && blue < 0.85 * red;
+  const golden = second => drawnAt('bass_drop', second, music).filter(isGold).length;
+  assert.ok(golden(8.4) > 20, `the drop: ${golden(8.4)}`);
+  for (const second of [2.4, 3.4, 6, 7.5]) assert.equal(golden(second), 0, `at ${second}`);
+  assert.ok(lightOf([drawnAt('bass_drop', 7, music)]) > 5, 'before it the rings climb');
+});
+
+test('at a beat the spots of the mirror ball are somewhere else', () => {
+  const music = { struck: [{ at: 2 }, { at: 4 }] };
+  const brightOf = second => {
+    const lights = drawnAt('disco', second, music).map(brightness);
+    return new Set(lights.keys().filter(i => lights[i] > 0.6 * Math.max(...lights)));
+  };
+  const shared = (one, other) => [...one].filter(i => other.has(i)).length / one.size;
+  const glides = shared(brightOf(3.8), brightOf(3.9));
+  const jumps = shared(brightOf(3.9), brightOf(4.15));
+  assert.ok(glides > 0.6 && jumps < 0.35, `between the beats ${glides}, at a beat ${jumps}`);
+});
+
+test('when it gets loud the planes of light are level, otherwise they are not', () => {
+  const music = { heard: second => ({ level: second < 6 ? 0.25 : 0.9 }) };
+  /** How much neighbours in height differ: nothing if all planes are level. */
+  const uneven = second => {
+    const lights = drawnAt('swinging_planes', second, music).map(brightness);
+    const inOrder = [...lights.keys()].sort((a, b) => LEDS[a].z - LEDS[b].z).map(i => lights[i]);
+    return inOrder.slice(1).reduce((sum, light, i) => sum + Math.abs(light - inOrder[i]), 0) / lightOf([inOrder.map(light => [light])]);
+  };
+  assert.ok(uneven(7.5) < 0.4 * uneven(5), `${uneven(7.5)} ${uneven(5)}`);
+});
+
+test('while the music only flows, no light of the parties trembles', () => {
+  const music = { heard: () => ({ level: 0.5 }) };
+  for (const id of ['equalizer', 'bass_drop', 'disco', 'swinging_planes']) {
+    const pictures = Array.from({ length: 6 * FPS }, (_, i) => drawnAt(id, 20 + i / FPS, music));
+    const steps = pictures.slice(1).map((picture, f) => picture.map((colour, i) => brightness(colour) - brightness(pictures[f][i])));
+    const turns = (one, next) => Math.abs(one) >= 8 && Math.abs(next) >= 8 && one * next < 0;
+    const trembling = LEDS.filter((_, i) => steps.some((step, f) => f > 1 && turns(steps[f - 2][i], steps[f - 1][i]) && turns(steps[f - 1][i], step[i])));
+    assert.equal(trembling.length, 0, id);
   }
 });
 

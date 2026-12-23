@@ -82,5 +82,9 @@ export default {
     marbles: { title: 'Murmelbahn', story: 'Trommeln schießen Murmeln von unten hinauf, helle Töne lassen sie von der Spitze herunterrollen.' },
     lanterns: { title: 'Laternenchor', story: 'Mit jedem Schlag ist eine andere Laterne an der Reihe. Mit dem Verlöschen lässt sie sich Zeit.' },
     planes: { title: 'Lichtschnitte', story: 'Kräftige Schläge schneiden durch den Baum, nie zweimal im selben Winkel.' },
+    equalizer: { title: 'Equalizer', story: 'Lichtsäulen stehen rund um den Baum, so hoch, wie Bass, Stimmen und Becken laut sind. Über ihnen schweben weiße Kappen und fallen herab.' },
+    bass_drop: { title: 'Bassgewitter', story: 'Solange der Bass fehlt, steigen Ringe immer schneller auf. Kommt er zurück, stürzt weißgoldenes Licht den Baum hinab, und jede tiefe Trommel schickt eine Welle.' },
+    disco: { title: 'Discokugel', story: 'Die Musik dreht die Spiegelkugel. Bei kräftigen Schlägen springen ihre Lichtflecken an andere Stellen, und ab und zu steigt eine neue Farbe auf.' },
+    swinging_planes: { title: 'Lichtflächen', story: 'Drei Lichtflächen fegen durch den Baum. Die Schläge geben ihnen eine neue Richtung, und wird es laut, rasen sie zusammen nach oben.' },
   },
 };
