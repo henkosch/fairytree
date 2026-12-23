@@ -196,6 +196,9 @@ export default {
 
   /** Names that only the tutorial uses, and what it says about others in its own words. */
   lesson: {
+    cycle: 'Something that begins again and again. The first number is the time, the second says after how many seconds it begins again.',
+    bell: 'Makes light of a distance: 1 in the middle, less and less on both sides. The second number is how wide the light is.',
+    happenings: 'Events at irregular moments and places, here the waves. It gives a list of those that are there now.',
     paintBy: 'Asks for the colour of each light and makes the picture of them. The short function can get four things about a light; they come in steps 2 and 4.',
     settings: 'The settings of the effect; step 7 is about them. The functions need them, too: pass them on as they are.',
     noise: 'Smooth chance between 0 and 1. The first number can be any: another one wanders in another way. The second says how far it has come: here the time.',
@@ -214,12 +217,10 @@ export default {
     speed_leds: 'How fast a wave spreads: so many light spacings a second.',
     seed: 'The beginning of chance: another number gives other places.',
     waves: 'The list of the waves that can be seen now.',
-    wave: 'One wave of the list. wave.start is where it began, wave.age is how many seconds ago.',
-    newest: 'The number of the wave whose turn it is now.',
-    count: 'The number of a wave. The last three are collected.',
-    chance: 'The random numbers of this one wave.',
+    wave: 'One wave of the list. wave.point is where it began, wave.age is how many seconds ago.',
+    every: 'About every how many seconds a wave begins.',
+    lasts: 'For how many seconds a wave can be seen.',
     age: 'How many seconds ago the wave began.',
-    random: 'The next random number between 0 and 1.',
     start: 'The point where the wave began.',
     colour: 'The colour of this one light.',
     away: 'How far the light is from the wave. On the wave it is 0.',

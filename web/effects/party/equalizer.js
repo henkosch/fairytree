@@ -33,7 +33,7 @@ export default {
 };
 const TURNS_BY = 0.22;                // all of it goes slowly round the tree: so much of an angle a second
 
-const CAP = 0.035 * Math.SQRT1_2;      // how thick a cap is, as a share of the tree
+const CAP = 0.025;                    // how thick a cap is, as a share of the tree
 const HANGS = 3;                      // beats it can be seen
 /** How high a column is now, 0 to 1, and the caps that hang over it, each { at, light }. */
 function columnAt(number, beats, { seed }) {

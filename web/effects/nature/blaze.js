@@ -5,7 +5,7 @@ import {
 } from '../helpers.js';
 
 const BLAZE = {
-  rise: 1.4,                          // how fast the flames climb
+  rise_speed: 1.4,                    // how fast the flames climb
   height: 0.6,                        // how high they reach, as a share of the tree
   swirl: 0.25,                        // how fast they turn round the trunk
   sparks: 6,
@@ -50,9 +50,9 @@ function gusty(time, settings) {
 }
 
 /** The restless part of a fire, 0 to 1: noise that climbs, and turns round the trunk while it does. */
-function turbulence(place, time, { seed, rise, swirl }) {
+function turbulence(place, time, { seed, rise_speed, swirl }) {
   const { x, y, z } = turned(place, swirl * time + 0.04 * place.z);
-  return fbm3(seed, 0.3 * x, 0.3 * y, 0.16 * z - 0.5 * rise * time);
+  return fbm3(seed, 0.3 * x, 0.3 * y, 0.16 * z - 0.5 * rise_speed * time);
 }
 /** Hot below and dark at `reach`, a little hotter inside the tree. */
 function heat({ x, y, z }, swirls, reach) {

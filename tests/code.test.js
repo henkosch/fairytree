@@ -445,7 +445,7 @@ test('each of our effects opens as a file that stands alone and draws the same',
   for (const effect of EFFECTS) {
     const { id } = effect;
     const file = await fileOf(id, read);
-    if (file.includes('/tools/')) continue;
+    if (file.includes('/measuring/')) continue;
     const text = await standingAlone(id, file, {
       read,
       helpers: Object.keys(helpers),

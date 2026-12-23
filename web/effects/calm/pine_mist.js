@@ -8,7 +8,7 @@ export default {
   id: 'pine_mist',
   mood: 'calm',
   defaults: {
-    shade: [0, 4, 2],                 // the wood where no mist is
+    dark: [0, 4, 2],                  // the wood where no mist is
     pine: [0, 150, 40], mist: [0, 130, 165],                 // the mist is now more of the one, now of the other
     drift_s: 15,                      // until it has drifted once round the tree
     berry: [255, 34, 4],
@@ -18,7 +18,7 @@ export default {
   colors(time, settings) {
     const places = placesOf(settings);
     const picture = places.map((place, index) => {
-      const colour = [...settings.shade];
+      const colour = [...settings.dark];
       addTo(colour, mistAt(place, time, settings), alive(time, settings, bulbId(settings, index)));
       return colour;
     });
@@ -35,7 +35,7 @@ function mistAt(place, time, { pine, mist, drift_s, seed }) {
   return shade(colour, thick);
 }
 
-const BERRY_SIZE = Math.sqrt(0.6), BERRY_REACH = 3;          // small: one bulb, and a little of its neighbours
+const BERRY_SIZE = 0.77, BERRY_REACH = 3;                    // small: one bulb, and a little of its neighbours
 /** A berry glows up at one LED and goes out; the next time it hangs somewhere else. */
 function paintBerry(picture, places, number, time, { berries, berry_s, berry, seed }) {
   const { round, share } = cycle(time / berry_s + number / berries, 1);          // evenly one after the other

@@ -49,7 +49,7 @@ const STAR_S = 4;
 /** What happens when she has reached the top: a flash there, a ring that runs down, and dust that falls. */
 function paintStar(picture, places, round, since, time, settings) {
   const top = ZTOP + 1, fade = (1 - since / STAR_S) ** 2;
-  glow(picture, places, onTrunk(top), 2.2, [255, 230, 160], 2 * decay(since, 1 / 1.5));
+  glow(picture, places, onTrunk(top), 2.2, [255, 230, 160], 2 * decay(since, 0.67));
 
   const ring = top - 9 * since;
   places.forEach(({ z }, index) => addTo(picture[index], settings.gold, 0.8 * fade * bell(z - ring, 1.2)));

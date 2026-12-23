@@ -10,7 +10,7 @@ export default {
     year_s: 9,                        // of a planet at speed 1
     sun: [255, 150, 20],
     size_leds: 1.3,                   // of a planet
-    trail: 0.55,
+    afterglow: 0.55,                  // how bright its trail is
     seed: 3,
   },
   colors(time, settings) {
@@ -46,7 +46,7 @@ function paintPlanet(picture, places, planet, time, settings) {
   const { colour, speed, toward, hasMoon } = planet, angle = TAU * speed * time / settings.year_s + toward;
   for (let k = 1; k <= 6; k++) {
     const behind = onOrbit(planet, angle - 0.11 * k * Math.sign(speed));
-    glow(picture, places, behind, 0.8 * settings.size_leds, colour, settings.trail * (1 - k / 7) ** 1.5);
+    glow(picture, places, behind, 0.8 * settings.size_leds, colour, settings.afterglow * (1 - k / 7) ** 1.5);
   }
   const here = onOrbit(planet, angle);
   glow(picture, places, here, settings.size_leds, colour, 1.3);

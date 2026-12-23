@@ -9,9 +9,9 @@ import { wire } from '../lib/wire.js';
 const WALTZ = {
   stripe_1: [170, 1, 4], stripe_2: [214, 6, 8], stripe_3: [250, 139, 38], stripe_4: [159, 107, 60],
   stripe_5: [0, 72, 26], stripe_6: [0, 118, 45], stripe_7: [167, 107, 57], stripe_8: [227, 70, 5],
-  ribbon_s: TAU / 1.42,               // until the ribbons have turned once
-  sway_s: TAU / 0.89,                 // until they have swayed to and fro
-  shine_s: TAU / 1.95,                // until the gleam has passed
+  ribbon_s: TAU / 1.42,               // 4.4: until the ribbons have turned once
+  sway_s: TAU / 0.89,                 // 7.1: until they have swayed to and fro
+  shine_s: TAU / 1.95,                // 3.2: until the gleam has passed
 };
 const WAVE = {
   ...WALTZ,

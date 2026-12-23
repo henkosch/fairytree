@@ -170,6 +170,15 @@ const own = async file =>
     )
   ).default;
 
+test('no setting is called like a helper, or the code of the effect says one word for two things', () => {
+  const alike = EFFECTS.flatMap(({ id, defaults }) =>
+    Object.keys(defaults)
+      .filter(name => NAMES.includes(name))
+      .map(name => `${id}: ${name}`),
+  );
+  assert.deepEqual(alike, []);
+});
+
 test('every setting of every effect has a name, and no name is left over', async () => {
   await i18n.need('tuning');
   const known = await texts('en', 'tuning');
