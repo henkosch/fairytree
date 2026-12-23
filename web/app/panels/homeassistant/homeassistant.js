@@ -165,7 +165,7 @@ export function open(box, { connection, page, t }) {
     drawEncryption();
   }
   /** How the effects are called there, whichever broker it is. */
-  const itsLanguage = el('div', {}, languages(), note('homeassistant.language_note'));
+  const itsLanguage = el('div', { className: 'entry' }, languages(), note('homeassistant.language_note'));
   const more = el(
     'details',
     {},
