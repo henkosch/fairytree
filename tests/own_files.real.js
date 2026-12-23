@@ -153,7 +153,7 @@ function slowly() {
     asked,
     ask: answer => async () => {
       asked.push(answer);
-      await later(20);
+      await pause(20);
       return answer;
     },
   };

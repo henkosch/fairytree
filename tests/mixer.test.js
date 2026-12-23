@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { openMixer } from '../player/mixer.js';
+import { eventually, pause } from './help/wait.js';
 
 const FPS = 30;
 const settled = () => new Promise(resolve => setImmediate(resolve));
@@ -195,7 +196,7 @@ test(
     runs[0].closed = new Error('endless');
     assert.ok(play(1).every(v => v === 50));
     assert.deepEqual(said, ['on own', 'ended own: endless']);
-    while (runs.length < 2) await new Promise(resolve => setTimeout(resolve, 50));
+    await eventually('it is started again', () => runs.length === 2);
     await settled();
     assert.ok(play(1.5).every(v => v === 50));
     assert.equal(said.at(-1), 'on own');
@@ -210,7 +211,7 @@ test('nobody waits for a show that was replaced meanwhile', { timeout: 10000 }, 
   runs[0].closed = new Error('endless');
   play(0.1);
   await show('lamp', { v: 90 });
-  await new Promise(resolve => setTimeout(resolve, 2300));
+  await pause(2300);
   assert.deepEqual([runs.length, play(1.5).at(-1)], [2, 90]);
   mixer.close();
 });

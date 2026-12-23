@@ -2,33 +2,28 @@
  * not fit the layout. The levels pattern is handy, LED 1 shows its first value.
  */
 import assert from 'node:assert/strict';
-import test, { after, before } from 'node:test';
-import { flowing, forget, keep, made, picture, QUICK, RETURN_MS, show } from './help/made-up-tree.js';
+import test from 'node:test';
+import { flowing, forget, from, keep, made, picture, RETURN_MS, show } from './help/made-up-tree.js';
 import { eventually, pause } from './help/wait.js';
 import { now } from '../common/clock.js';
 
 const FADE_MS = 3000;
-const lamp = made(1);
 const RED = 3;
 const levels = (...values) => ['levels', { values, step_s: 1000 }];
 /** Whether a value never jumps: by `step`, and by `speed` a second more where frames are missing. */
 const smooth = (frames, values, step, speed) =>
   values.every((v, i) => !i || Math.abs(v - values[i - 1]) < step + (speed * (frames[i].at - frames[i - 1].at)) / 1000);
-let tree;
-before(async () => {
-  await lamp.power();
-  tree = await keep([{ driver: 'govee', address: lamp.address, leds: 200 }], {
-    show: { id: null, params: {}, start: now() },
-    pace: QUICK,
-  });
+/** A string for one test alone, dark at first: { tree, lamp }. */
+async function darkString(t) {
+  const lamp = await made(1).power();
+  t.after(() => lamp.power(false));
+  const tree = await keep(t, [{ driver: 'govee', address: lamp.address, leds: 200 }], { show: from(null) });
   await eventually('dark, but ours', () => lamp.streaming && lamp.frames.length > 0);
-});
-after(async () => {
-  await tree.close();
-  await lamp.power(false);
-});
+  return { tree, lamp };
+}
 
-test('a change of show blends without a flash, even in the middle of another', async () => {
+test('a change of show blends without a flash, even in the middle of another', async t => {
+  const { tree, lamp } = await darkString(t);
   assert.ok(picture(lamp).every(v => v === 0));
   forget([lamp]);
   show(tree, ...levels(200));
@@ -43,7 +38,8 @@ test('a change of show blends without a flash, even in the middle of another', a
   assert.ok(new Set(reds.filter(v => v > 3 && v < 98)).size >= 8, reds.join(' '));
 });
 
-test('tuning shows at once, and a show that does not work changes nothing', async () => {
+test('tuning shows at once, and a show that does not work changes nothing', async t => {
+  const { tree, lamp } = await darkString(t);
   const start = now();
   show(tree, ...levels(100), start);
   await pause(100);
@@ -58,12 +54,13 @@ test('tuning shows at once, and a show that does not work changes nothing', asyn
   await eventually('still playing', () => flowing(lamp));
 });
 
-test('another show below changes nothing in the pictures of a browser, and no older one ever comes back', async () => {
+test('another show below changes nothing in the pictures of a browser, and no older one ever comes back', async t => {
+  const { tree, lamp } = await darkString(t);
   const start = now() + 0.3;
-  let from = 0;
+  let next = 0;
   const send = () => {
-    for (; from < (now() - start) * 30 + 30; from++)
-      tree.addPictures(from, [{ leds: 200, rgb: Buffer.alloc(600, from % 200).toString('base64') }]);
+    for (; next < (now() - start) * 30 + 30; next++)
+      tree.addPictures(next, [{ leds: 200, rgb: Buffer.alloc(600, next % 200).toString('base64') }]);
   };
   tree.setLive({ start });
   send();
@@ -91,17 +88,18 @@ test('another show below changes nothing in the pictures of a browser, and no ol
   );
 });
 
-test('the brightness glides, but a measuring pattern is as bright as it says', async () => {
+test('the brightness glides, but a measuring pattern is as bright as it says', async t => {
+  const { tree, lamp } = await darkString(t);
   const start = now();
   const light = f => f.rgb.reduce((a, v) => a + v, 0);
   show(tree, 'velvet', {}, start);
   await pause(FADE_MS + 300);
   const bright = light(lamp.frames.at(-1));
-  const from = lamp.frames.length;
+  const already = lamp.frames.length;
   tree.setLight({ level: 0.3, over_s: 0.6 });
   await pause(700);
   await eventually('darker', () => light(lamp.frames.at(-1)) < 0.5 * bright);
-  const frames = lamp.frames.slice(from);
+  const frames = lamp.frames.slice(already);
   const seen = frames.map(light);
   assert.ok(seen.at(-1) > 0.2 * bright && smooth(frames, seen, 0.15 * bright, 2 * bright), seen.join(' '));
   show(tree, ...levels(200));
@@ -109,21 +107,23 @@ test('the brightness glides, but a measuring pattern is as bright as it says', a
   tree.setLight({ level: 1, over_s: 0 });
 });
 
-test('saved as a profile, the picture goes on under another name', async () => {
+test('saved as a profile, the picture goes on under another name', async t => {
+  const { tree, lamp } = await darkString(t);
   const start = now();
   show(tree, 'velvet', {}, start);
   await pause(FADE_MS + 300);
-  const from = lamp.frames.length;
+  const already = lamp.frames.length;
   tree.setShow({ id: 'p-mine', effect: 'velvet', params: { burgundy: [0, 0, 255] }, start });
   // Without a fade: the new colour is there at once.
   await eventually(
     'blue',
-    () => lamp.frames.slice(from).some(f => f.rgb.some((v, j) => j % 3 === 2 && v > 60)),
+    () => lamp.frames.slice(already).some(f => f.rgb.some((v, j) => j % 3 === 2 && v > 60)),
     FADE_MS / 2,
   );
 });
 
-test('lights off is dark, and stays dark after a power cut', async () => {
+test('lights off is dark, and stays dark after a power cut', async t => {
+  const { tree, lamp } = await darkString(t);
   show(tree, null);
   await eventually('dark', () => picture(lamp).every(v => v === 0), FADE_MS + 1000);
   await lamp.power(false);
@@ -136,42 +136,33 @@ test('lights off is dark, and stays dark after a power cut', async () => {
   await eventually('on again', () => flowing(lamp) && picture(lamp).some(v => v > 0), 2000);
 });
 
-test('strings that do not fit the layout play what fits', async () => {
+test('strings that do not fit the layout play what fits', async t => {
   const short = await made(3).power();
-  const odd = await keep(
+  t.after(() => short.power(false));
+  const tree = await keep(
+    t,
     [
       { driver: 'simulated', leds: 250 },
       { driver: 'govee', address: short.address, leds: 50 },
       { driver: 'simulated', leds: 10 },
       { driver: 'nonsense' },
     ],
-    { show: { id: 'candles', params: {}, start: now() }, pace: QUICK },
+    { show: from('candles') },
   );
-  try {
-    await eventually(
-      'they play',
-      () =>
-        odd
-          .state()
-          .slice(0, 3)
-          .every(s => s.fps > 0) && flowing(short),
-    );
-    assert.deepEqual(
-      odd.state().map(s => [s.leds, s.points]),
-      [
-        [250, 200],
-        [50, 200],
-        [10, 0],
-        [0, 0],
-      ],
-    );
-    assert.equal(picture(short).length, 150);
-    assert.deepEqual(
-      odd.state().map(s => s.detail),
-      ['', '', '', 'settings'],
-    );
-  } finally {
-    await odd.close();
-    await short.power(false);
-  }
+  const threePlay = () => tree.state().filter(string => string.fps > 0).length === 3;
+  await eventually('those that have a driver play', () => threePlay() && flowing(short));
+  assert.deepEqual(
+    tree.state().map(string => [string.leds, string.points]),
+    [
+      [250, 200],
+      [50, 200],
+      [10, 0],
+      [0, 0],
+    ],
+  );
+  assert.equal(picture(short).length, 150);
+  assert.deepEqual(
+    tree.state().map(string => string.detail),
+    ['', '', '', 'settings'],
+  );
 });

@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import livingRoom from '../web/trees/living_room.js';
 import { useTree } from '../web/effects/draw.js';
+import { settled } from './help/wait.js';
 
 globalThis.localStorage = { getItem: () => null, setItem() {} };
 const { FIRST, find, setOwn, shows } = await import('../web/shared/catalogue.js');
@@ -56,7 +57,6 @@ function openPage({ flashing = true, isReal = true } = {}) {
   };
   return page;
 }
-const settled = () => new Promise(done => setTimeout(done, 5));
 
 test('what is chosen plays on the screen and on the real tree', async () => {
   const page = openPage();

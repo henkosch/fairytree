@@ -4,13 +4,14 @@
  */
 import path from 'node:path';
 import { FakeGovee, freePorts } from './fake-govee.js';
+import { eventually } from './wait.js';
 import { now } from '../../common/clock.js';
 
 export const ports = await freePorts();
 process.env.GOVEE_PORTS = ports.join();
 process.env.GOVEE_EVERYBODY = '127.0.0.2,127.0.0.3,127.0.0.4,127.0.0.5';
 process.env.TREE_DRIVERS = path.join(import.meta.dirname, 'one-login');
-export const { keep } = await import('../../server/keeper.js');
+const { keep: keepOn } = await import('../../server/keeper.js');
 
 /** Less patient than on a real tree. With the usual pace a string is back within 15 s, with this one within 5;
  * a busy computer may need more. */
@@ -30,3 +31,39 @@ export const forget = lamps => {
 };
 /** Blends for three seconds, longer than usual, so that a busy computer still catches the middle of it. */
 export const show = (tree, id, params = {}, start = now()) => tree.setShow({ id, params, start, fade_s: 3 });
+
+/** A show from its beginning, or `ago_s` seconds into it. */
+export const from = (id, params = {}, ago_s = 0) => ({ id, params, start: now() - ago_s });
+/** The supervisor of these strings, for one test: when it ends, so does the supervisor. */
+export async function keep(t, strings, options) {
+  const tree = await keepOn(strings, { pace: QUICK, ...options });
+  t.after(() => tree.close());
+  return tree;
+}
+/**
+ * Two strings for one test alone, both playing: { tree, lamps, saved, disk }.
+ * `saved()` is what the supervisor last saved about them, `disk.full` keeps it from saving.
+ */
+export async function twoStrings(t, playing = from('rings')) {
+  const lamps = [made(1), made(2)];
+  const [one, two] = lamps;
+  const disk = { full: false };
+  let saved = null;
+  const save = strings => {
+    if (disk.full) throw new Error('no space left');
+    saved = strings;
+  };
+  await Promise.all(lamps.map(lamp => lamp.power()));
+  t.after(() => Promise.all(lamps.map(lamp => lamp.power(false))));
+  const tree = await keep(
+    t,
+    [
+      { name: 'low', driver: 'govee', address: one.address, id: one.id.slice(-5), leds: 200 },
+      { driver: 'govee', address: two.address, leds: 200 },
+    ],
+    { show: playing, save },
+  );
+  await eventually('both play', () => lamps.every(flowing));
+  await eventually('both are known by their ids', () => saved?.every(string => string.id));
+  return { tree, lamps, disk, saved: () => saved };
+}

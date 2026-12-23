@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { ownShows } from '../web/app/own-shows.js';
+import { eventually } from './help/wait.js';
 import { flashes } from '../web/shared/flashing.js';
 import { strings } from '../web/effects/draw.js';
 
@@ -68,7 +69,7 @@ test('the files it shares are read too, each after those it needs, and its code 
 
   const [{ effect }] = ownShows([snow('c')]);
   assert.equal(effect.colors(0, { string: 1, pace: 2 }), null, 'nothing yet');
-  while (!opened.length) await new Promise(resolve => setTimeout(resolve, 10));
+  await eventually('the box is opened', () => opened.length);
   const [{ code, beside, question }] = opened;
   assert.equal(code, files['snow.js']);
   assert.deepEqual(
