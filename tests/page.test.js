@@ -23,8 +23,10 @@ test('the catalogue finds every show, and offers no measuring pattern', () => {
   assert.equal(find('candles').effect.id, 'candles');
   assert.equal(find('nothing_like_it'), null);
   for (const { id } of shows()) assert.ok(find(id));
-  assert.ok(find('scan').measuring && isMeasuring('scan'));
-  assert.ok(!isMeasuring('candles') && !isMeasuring('nothing_like_it'));
+  assert.ok(find('scan').measuring);
+  assert.ok(isMeasuring('scan'));
+  assert.ok(!isMeasuring('candles'));
+  assert.ok(!isMeasuring('nothing_like_it'));
   assert.ok(!shows().some(show => show.effect.measuring || show.id === 'scan'));
 });
 
@@ -43,10 +45,10 @@ test('a profile is its effect with other settings, also after the effect has cha
     ],
   });
   const { effect, params, name, flashes } = find('p-1');
-  assert.deepEqual(
-    [effect.id, params, name, flashes],
-    ['velvet', { turns: 3, climb_s: limits('climb_s', effect.defaults.climb_s).max }, 'Mine', false],
-  );
+  assert.equal(effect.id, 'velvet');
+  assert.deepEqual(params, { turns: 3, climb_s: limits('climb_s', effect.defaults.climb_s).max });
+  assert.equal(name, 'Mine');
+  assert.equal(flashes, false);
   assert.equal(find('p-2'), null);
   assert.deepEqual(find('p-3').params, {});
   const ids = shows().map(s => s.id);
@@ -61,7 +63,8 @@ test('a profile is its effect with other settings, also after the effect has cha
 test('the cards begin with the showcase, and the flat versions come last', () => {
   const ids = shows().map(s => s.id);
   const at = id => ids.indexOf(id);
-  assert.deepEqual([ids[0], find(FIRST).flashes], [FIRST, false]);
+  assert.equal(ids[0], FIRST);
+  assert.equal(find(FIRST).flashes, false);
   assert.equal(new Set(ids).size, ids.length);
   for (const id of ids.filter(one => one.endsWith('_3d')))
     if (at(id.slice(0, -3)) >= 0) assert.ok(at(id.slice(0, -3)) >= ids.length - 10, id);
@@ -69,6 +72,8 @@ test('the cards begin with the showcase, and the flat versions come last', () =>
   const named = [
     ...source.slice(source.indexOf('const SHOWCASE'), source.indexOf('const placeOf')).matchAll(/'([\w-]+)'/g),
   ].map(m => m[1]);
+  const without = ids.filter(id => !named.includes(id));
+  assert.deepEqual(without, [], 'give it a place among the cards: SHOWCASE in web/shared/catalogue.js');
   assert.deepEqual(named.toSorted(), ids.toSorted(), 'every built-in effect has its place, once');
 });
 
@@ -88,7 +93,8 @@ test('every place and tool loads, and has its texts', async () => {
     ],
     [true, false, false, true],
   );
-  assert.deepEqual([panels.places(everything).length, panels.places({}).length], [4, 4]);
+  assert.equal(panels.places(everything).length, 4);
+  assert.equal(panels.places({}).length, 4);
   // The colours are at home beside the page, and the timetable is part of the plan.
   assert.deepEqual(
     [...panels.all(everything), ...panels.all({}), 'timetable'].filter((id, k, list) => list.indexOf(id) === k).sort(),
@@ -100,7 +106,8 @@ test('every place and tool loads, and has its texts', async () => {
   );
   for (const id of new Set([...panels.all(everything), ...panels.all({})])) {
     const { title, open } = await panels.load(id, i18n.need);
-    assert.ok(i18n.has(title) && typeof open === 'function', id);
+    assert.ok(i18n.has(title), id);
+    assert.equal(typeof open, 'function', id);
   }
   // Every tool opens in one of the places, and only there.
   for (const { id } of panels.tools(everything))
@@ -164,7 +171,9 @@ test('every number an effect has can go to the ends of its range', () => {
     for (const [key, own] of Object.entries(effect.defaults)) {
       if (!Number.isFinite(own)) continue;
       const { min, max, step } = limits(key, own);
-      assert.ok(min <= own && own <= max && step > 0, `${id}.${key}: ${min} .. ${own} .. ${max}`);
+      assert.ok(min <= own, `${id}.${key}: ${min} .. ${own} .. ${max}`);
+      assert.ok(own <= max, `${id}.${key}: ${min} .. ${own} .. ${max}`);
+      assert.ok(step > 0, `${id}.${key}: ${min} .. ${own} .. ${max}`);
       assert.ok(own < 0 || min >= 0, `${id}.${key}`);
     }
 });
@@ -178,7 +187,9 @@ test('a number below zero can be tuned to both sides', () => {
   for (const [key, v] of Object.entries(own))
     if (key !== 'seed') {
       const { min, max, step } = limits(key, v);
-      assert.ok(min <= v && v <= max && step > 0, key);
+      assert.ok(min <= v, key);
+      assert.ok(v <= max, key);
+      assert.ok(step > 0, key);
     }
 });
 
@@ -216,8 +227,13 @@ for (const [count, leds, reach] of [
   test(`a fir fits ${count} x ${leds} LEDs`, () => {
     const { shape, leds: placed } = fit(cone(count, leds, reach));
     assert.equal(placed.flat().length, count * leds);
-    for (const p of placed.flat())
-      assert.ok(p.x > 0 && p.z > 0 && p.y >= 0.3 && p.y <= shape.top, 'inside the room, below the top');
+    for (const p of placed.flat()) {
+      // Inside the room, below the top.
+      assert.ok(p.x > 0);
+      assert.ok(p.z > 0);
+      assert.ok(p.y >= 0.3);
+      assert.ok(p.y <= shape.top);
+    }
     const light = createLight();
     light.setTree(shape, placed);
     light.shine(new Float32Array(count * leds * 3).fill(1));
@@ -231,11 +247,9 @@ for (const [count, leds, reach] of [
     for (const { needles: n } of growFir(shape, flat)) {
       if (n) {
         needles += n.position.length / 9;
-        assert.ok(
-          n.position.every(Number.isFinite) &&
-            n.near.every(i => i < count * leds) &&
-            n.nearW.every(w => Number.isFinite(w) && w >= 0),
-        );
+        assert.ok(n.position.every(Number.isFinite));
+        assert.ok(n.near.every(i => i < count * leds));
+        assert.ok(n.nearW.every(w => Number.isFinite(w) && w >= 0));
       }
       if (++pieces > 3) break;
     }

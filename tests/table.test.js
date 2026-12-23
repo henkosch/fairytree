@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { proper, treeOf } from '../tools/measure.js';
+import { proper, treeOf } from '../tools/lib/measure.js';
 import { drawer, strings, useTree } from '../web/effects/draw.js';
 import { fromTable } from '../web/effects/table.js';
 import parker, { numbered } from '../web/trees/matt_parker_2021.js';

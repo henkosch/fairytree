@@ -1,39 +1,60 @@
+# The free minutes of a private repository are few, and those of Windows count
+# twice. So a change is tested once, on the oldest Node that package.json
+# promises: whoever wrote it has a newer one. By hand it is the same, or everywhere
+# (gh workflow run test -f everywhere=true); for a version always everywhere.
 name: test
 on:
   workflow_dispatch:
-  # Not for every push of a branch at work: the free time of a private repository is short.
+    inputs:
+      everywhere:
+        description: Also on Windows and on the newest Node
+        type: boolean
+        default: false
   push:
     branches: [main]
+    tags: ['v*']
+    paths-ignore: ['docs/pictures/**', 'web/clips/**']
   pull_request:
+    paths-ignore: ['docs/pictures/**', 'web/clips/**']
 permissions:
   contents: read
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   test:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, windows-latest]
-        node: ['22.15', 24]  # the oldest that package.json promises, and the one of the Dockerfile
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           fetch-depth: 0
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
         with:
-          node-version: ${{ matrix.node }}
+          node-version: '22.15'
       - run: npm test
+      - run: npm run privacy
+      # A step and not a job of its own, which would cost a whole minute more. It may
+      # fail until the older parts have been cleaned; then the next line goes.
+      - run: npm run lint
+        continue-on-error: true
       # Servers, players and the real clock, one file after the other.
       - run: npm run test:real
-      - run: npm run privacy
 
-  # May fail until the older parts have been cleaned; then this line goes.
-  lint:
-    runs-on: ubuntu-latest
-    continue-on-error: true
+  everywhere:
+    if: inputs.everywhere || startsWith(github.ref, 'refs/tags/')
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, node: 24 }  # as in the Dockerfile
+          - { os: windows-latest, node: '22.15' }
+          - { os: windows-latest, node: 24 }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
         with:
-          node-version: 24
-      - run: npm run lint
+          node-version: ${{ matrix.node }}
+      - run: npm run test:all

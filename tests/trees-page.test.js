@@ -13,7 +13,7 @@ const { openGoingOver } = await import('../web/app/data/going-over.js');
 const { layoutInUse, strings, useLayout } = await import('../player/effects.js');
 const { openRun } = await import('../player/run.js');
 const { runFlashes } = await import('../web/shared/flashing.js');
-const { treeOf } = await import('../tools/measure.js');
+const { treeOf } = await import('../tools/lib/measure.js');
 const { placesOf } = await import('../web/effects/draw.js');
 
 const simulated = { driver: 'simulated', ok: true };
@@ -67,7 +67,8 @@ test('every request says which tree it is about; without one it is the first', a
     'scan/state?tree=2',
     'setup?tree=2',
   ]);
-  assert.deepEqual([first.heard.at(-1).show.id, second.heard.at(-1).show.id], ['candles', 'aurora']);
+  assert.equal(first.heard.at(-1).show.id, 'candles');
+  assert.equal(second.heard.at(-1).show.id, 'aurora');
   first.end.abort();
   second.end.abort();
 });
@@ -129,7 +130,9 @@ test('what is tapped on the way to another tree is for that one', async () => {
   server.asked.length = 0;
   server.slow = true;
   const arriving = goingOver.go({ tree: '2', all: false });
-  assert.deepEqual([goingOver.going.tree, goingOver.going.all], ['2', false], 'the chooser names it at once');
+  // The chooser names it at once.
+  assert.equal(goingOver.going.tree, '2');
+  assert.equal(goingOver.going.all, false);
   const tapped = goingOver.there().then(to => {
     to.show('sea');
     return to.lights({ brightness: 40 });
@@ -142,7 +145,9 @@ test('what is tapped on the way to another tree is for that one', async () => {
   assert.equal(heard.at(-1).show.id, 'sea', 'the picture goes on with it');
   await tapped;
   await eventually('the choice arrives', () => server.shows[2] === 'sea');
-  assert.deepEqual([server.shows[1], goingOver.going, await goingOver.there()], ['candles', null, connection]);
+  assert.equal(server.shows[1], 'candles');
+  assert.equal(goingOver.going, null);
+  assert.equal(await goingOver.there(), connection);
   assert.ok(server.asked.includes('lights?tree=2 {"brightness":40}'));
 
   // Two trees one after the other: each gets what was tapped while it was named.
@@ -154,10 +159,8 @@ test('what is tapped on the way to another tree is for that one', async () => {
   assert.equal(await one, null);
   await all;
   await Promise.all([forOne, forAll]);
-  assert.ok(
-    server.asked.includes('show {"id":"snow","params":{}}') && server.asked.includes('lights?tree=2&all {"on":true}'),
-    server.asked.join(),
-  );
+  assert.ok(server.asked.includes('show {"id":"snow","params":{}}'), server.asked.join());
+  assert.ok(server.asked.includes('lights?tree=2&all {"on":true}'), server.asked.join());
 
   // It cannot be reached: the page stays, and nothing went to the wrong tree.
   server.gone.push('2');

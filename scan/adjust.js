@@ -9,10 +9,9 @@
  *
  * Lengths are in LED spacings along the wire, places in the picture in pixels.
  */
-import { CAMERA, fromPhone, look, moved, phone } from './camera.js';
+import { CAMERA, fromPhone, moved } from './camera.js';
 import { openLeastSquares } from './least-squares.js';
 
-export { look, phone };
 
 // How far something may be off. In the picture:
 const PIXEL = 2;                        // a reading

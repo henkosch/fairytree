@@ -29,14 +29,14 @@ const SOON_S = 0.1;              // from the end until they begin to fade
 const CALM_S = 0.8;
 
 /**
- * show, lights     of this tree (show.js, lights.js)
+ * show, lights     of this tree (show.js, brightness.js)
  * layout()         as for the players
- * players()        the supervisor, null while nothing is played
+ * supervisor()     plays on the lights (keeper.js), null while nothing is played
  * isMeasuring(id)  whether a show is a pattern for measuring
  * gently()         sees to it that nobody is dazzled at night, before the tree gets bright
  * clock            so tests can bring their own
  */
-export function openLive({ show, lights, layout, players, isMeasuring, gently, clock = now }) {
+export function openLive({ show, lights, layout, supervisor, isMeasuring, gently, clock = now }) {
   /** The one who sends pictures now, or null:
    *   token, begun     who it is, and since when
    *   leds, size       of each string, and the bytes of one picture
@@ -46,7 +46,7 @@ export function openLive({ show, lights, layout, players, isMeasuring, gently, c
    *   next, heard      the number of the next picture, and when the last one came
    *   dimmed, flashed  numbers of pictures: the latest that comes less than a second after the tree
    *                    got dark, and the latest that counts as flashing */
-  let trial = null;
+  let sender = null;
   let over = {};                 // the one before: { token, why }
   let fading = { faded: 0 };     // the one before on the tree: { start, end, faded: when nothing is left of it }
   let timer = null;
@@ -54,9 +54,9 @@ export function openLive({ show, lights, layout, players, isMeasuring, gently, c
   const dueAt = (start, time) => Math.floor((time - start) * FPS);
 
   function end(why, fade_s = FADE_S) {
-    if (!trial) return hurry(fade_s);
-    const { token, start, dimmed } = trial, time = clock();
-    trial = null;
+    if (!sender) return hurry(fade_s);
+    const { token, start, dimmed } = sender, time = clock();
+    sender = null;
     over = { token, why };
     clearInterval(timer);
     if (start === undefined) return;
@@ -65,7 +65,7 @@ export function openLive({ show, lights, layout, players, isMeasuring, gently, c
     log('no more pictures from a browser:', why);
   }
   function fade(start, from, fade_s) {
-    players()?.setLive({ start, end: from, fade_s });
+    supervisor()?.setLive({ start, end: from, fade_s });
     fading = { start, end: from, faded: from + fade_s };
   }
   /** What still fades away softly is in somebody's way now. */
@@ -75,10 +75,10 @@ export function openLive({ show, lights, layout, players, isMeasuring, gently, c
   }
   /** The page is gone, or has had enough. If the show below has changed meanwhile, that is only
    * seen now, and as softly as it was meant. */
-  const leave = why => end(why, show.start() === trial.below ? FADE_S : show.get().fade_s);
+  const leave = why => end(why, show.start() === sender.below ? FADE_S : show.get().fade_s);
   function listen() {
-    if (clock() - trial.begun > LONGEST_S) leave('long');
-    else if (clock() - trial.heard > SILENT_S) leave('silent');
+    if (clock() - sender.begun > LONGEST_S) leave('long');
+    else if (clock() - sender.heard > SILENT_S) leave('silent');
   }
 
   // The timetable may switch the lights off, and the scan may put up its pattern. Everything else goes on below.
@@ -91,39 +91,39 @@ export function openLive({ show, lights, layout, players, isMeasuring, gently, c
   });
 
   function refuseOthers(token) {
-    if (token === trial?.token) return;
+    if (token === sender?.token) return;
     throw new Refused(410, 'over', { why: token === over.token ? over.why : 'unknown' });
   }
   /** The first pictures are here: from now on they cover the show. */
   function cover(time) {
     // In step with the frames of the show, so that every picture is shown as it is.
     const base = show.start();
-    trial.start = base + Math.ceil((time + LEAD_S - base) * FPS) / FPS;
+    sender.start = base + Math.ceil((time + LEAD_S - base) * FPS) / FPS;
     if (show.get().id === null) gently();
-    players().setLive({ start: trial.start });
+    supervisor().setLive({ start: sender.start });
     log('pictures from a browser');
   }
   /** Notes which of these pictures flash. Each is a list of bytes for every string. */
   function lookAt(pictures, from) {
     pictures.forEach((picture, k) => {
-      const number = from + k, { flashes, score } = trial.watch(picture.map(coloursOf), number);
-      if (flashes) trial.dimmed = number;
-      if (score >= 1) trial.flashed = number;
+      const number = from + k, { flashes, score } = sender.watch(picture.map(coloursOf), number);
+      if (flashes) sender.dimmed = number;
+      if (score >= 1) sender.flashed = number;
     });
   }
 
   return {
-    on: () => trial?.start !== undefined,
+    on: () => sender?.start !== undefined,
     /** Somebody else decides from now on. The page hears `why` with its next pictures. */
     end,
     /** Nothing may flash from now on: that ends it, if what is on the tree or on its way there does. */
     calm() {
-      if (trial && trial.flashed >= dueAt(trial.start, clock())) end('flashing');
+      if (sender && sender.flashed >= dueAt(sender.start, clock())) end('flashing');
     },
     /** A page wants to send pictures: resolves to its token. */
     async begin() {
-      if (!players()) throw new Refused(409, 'no players');
-      if (trial) throw new Refused(409, 'busy');
+      if (!supervisor()) throw new Refused(409, 'no players');
+      if (sender) throw new Refused(409, 'busy');
       if (isMeasuring(show.get().id)) throw new Refused(409, 'measuring');
       hurry(FADE_S);
       const tree = layout() ?? livingRoom, leds = tree.strings.map(string => string.points.length);
@@ -136,42 +136,42 @@ export function openLive({ show, lights, layout, players, isMeasuring, gently, c
         next: 0, heard: begun + wait_s,
         dimmed: -1, flashed: -1,
       };
-      trial = mine;
+      sender = mine;
       timer = setInterval(listen, LISTEN_MS);
       // The one before may still be fading out.
       if (wait_s) await sleep(1000 * wait_s);
-      if (trial !== mine) throw new Refused(410, 'over', { why: over.why });
+      if (sender !== mine) throw new Refused(410, 'over', { why: over.why });
       return { token: mine.token, leds, lead_s: LEAD_S };
     },
     /** Pictures from number `from` on (the first is 0): r, g, b of every LED, string after string.
      * The answer says which one is `due` now. */
     pictures(token, from, colours) {
       refuseOthers(token);
-      const time = clock(), { size, leds } = trial, count = colours.length / size;
-      const isFirst = trial.start === undefined, fits = isCount(from, 0) && isCount(count, 1) && count <= MOST_AT_ONCE;
+      const time = clock(), { size, leds } = sender, count = colours.length / size;
+      const isFirst = sender.start === undefined, fits = isCount(from, 0) && isCount(count, 1) && count <= MOST_AT_ONCE;
       if (!fits || (isFirst && from > 0)) throw new Refused(400, 'pictures');
       if (isFirst) cover(time);
-      const due = (time - trial.start) * FPS;
+      const due = (time - sender.start) * FPS;
       if (from + count > due + MOST_AHEAD_S * FPS) throw new Refused(429, 'too early', { due });
 
       // Left out is what came twice, because an answer got lost on the way, and what is late already: nobody
       // will see it, and a slow rise of which only the end is seen is a flash.
-      const old = Math.max(0, trial.next - from, Math.floor(due) - from);
+      const old = Math.max(0, sender.next - from, Math.floor(due) - from);
       if (old >= count) return { due };
       const fresh = Array.from({ length: count - old }, (_, k) => stringsIn(colours, (old + k) * size, leds));
       lookAt(fresh, from + old);
-      if (trial.flashed >= from + old && !lights.flashing()) {
+      if (sender.flashed >= from + old && !lights.flashing()) {
         end('flashing');
         throw new Refused(403, 'flashing');
       }
-      trial.next = from + count;
-      trial.heard = time;
+      sender.next = from + count;
+      sender.heard = time;
       const bytesOf = s => Buffer.concat(fresh.map(picture => picture[s])).toString('base64');
-      players().addPictures(from + old, leds.map((length, s) => ({ leds: length, rgb: bytesOf(s) })));
+      supervisor().addPictures(from + old, leds.map((length, s) => ({ leds: length, rgb: bytesOf(s) })));
       return { due };
     },
     stop(token) {
-      if (trial && token === trial.token) leave('stopped');
+      if (sender && token === sender.token) leave('stopped');
       return { ok: true };
     },
     close() {

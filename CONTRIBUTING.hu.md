@@ -12,9 +12,9 @@ A legnagyobb segítség, ha megírod, milyen típusú füzérrel próbáltad a p
 
 Írd le, mit csináltál, mi lett volna a várt eredmény, és mi történt helyette. A többi szükséges adatot az űrlap kéri be.
 
-## Fordítás
+## Szövegek javítása
 
-A kezelőfelület szövegei a `web/locales` mappában vannak, nyelvenként külön mappában. Új nyelvhez másold le a `web/locales/en` mappát, fordítsd le a szövegeket, és vedd fel a nyelvet a `web/app/ui/i18n.js` fájlba. Az effektek történeteinél a hangulat fontosabb, mint a szó szerinti fordítás. A hiányzó szövegeket a tesztek jelzik.
+A kezelőfelület szövegei a `web/locales` mappában vannak, nyelvenként külön mappában, a felület részei szerint külön fájlokban. Javítsd ki, ami hibás, futtasd le az `npm test` parancsot, és küldd el. Az effektek történeteinél a hangulat fontosabb, mint a szó szerinti fordítás.
 
 ## Fejlesztés
 
@@ -23,23 +23,60 @@ A kezelőfelület szövegei a `web/locales` mappában vannak, nyelvenként kül�
     npm test
     node server.js --no-players
 
-A programnak nincsenek külső függőségei, ezért mást nem kell telepíteni. A `--no-players` kapcsolóval csak a kezelőfelület indul el, a program nem kommunikál a füzérekkel.
+A Node 22.15-ös vagy újabb változata kell hozzá. Mást nem kell telepíteni, mert a programnak nincsenek külső függőségei. A `--no-players` kapcsolóval csak a kezelőfelület indul el, a program nem kommunikál a füzérekkel.
 
 - A kód szerkezetét az [architecture.md](docs/architecture.md) mutatja be egy oldalon: mi fut, mi hol van, melyik szó mit jelent. Innen érhetők el a részek közötti megállapodások is.
-- Új füzértípushoz a [drivers.md](docs/drivers.md), új effekthez és MI-vel végzett fejlesztéshez az [AGENTS.md](AGENTS.md) ad útmutatást. A fejlesztői leírások angol nyelvűek.
 - Nagyobb változtatás előtt nyiss egy issue-t, hogy ne dolgozzon ugyanazon több ember.
-- A kód legyen egyszerű és olvasható. A megjegyzések az okokat írják le, angolul. Külső csomagot ne használj.
-- Minden teszt legyen sikeres. Egyikhez sem kell füzér vagy internetkapcsolat. Az `npm test` egy percig tart. Az `npm run test:real` valódi időzítéssel, egymás után futtatja a szervert és a lejátszókat indító teszteket, ezért tovább tart. Az `npm run test:all` mindkettőt lefuttatja.
-- A felhasználóknak szóló leírások angolul és magyarul is megvannak, azonos felépítéssel. Mindkét változatot módosítsd. Ha az egyik nyelven nem tudod megírni, jelezd a pull requestben.
+- A kód legyen egyszerű és olvasható. A megjegyzések az okokat írják le, angolul. Külső csomagot ne használj. Az `npm run lint` megtalálja a szokásos hibákat; ehhez egy eszközt tölt le az internetről.
+- A felhasználóknak szóló leírások angolul és magyarul is megvannak, azonos felépítéssel. Mindkét változatot módosítsd. Ha az egyik nyelven nem tudod megírni, jelezd a pull requestben. A fejlesztői leírások angol nyelvűek.
 - Személyes adat ne kerüljön a tárolóba. Az `npm run privacy` megkeresi a hálózati címeket és az eszközazonosítókat.
 
-Ha a kezelőfelület megjelenése változik, az `npm run pictures` készíti el újra a leírások képeit, az `npm run clips` pedig a kártyák videóit.
+Minden teszt legyen sikeres. Egyikhez sem kell füzér:
 
-## Effektek vizsgálata fa nélkül
+| Parancs | Mit csinál |
+|---|---|
+| `npm test` | a gyors tesztek, körülbelül egy perc: munka közben ezt futtasd |
+| `npm run test:real` | valódi időzítéssel, egymás után futtatja a szervert és a lejátszókat indító teszteket: nagyjából tíz perc, beküldés előtt |
+| `npm run test:all` | mindkettő |
 
-- Az `npm run check` a villogást, a mozgást és a sebességet méri, tetszőleges fán: `npm run check -- --tree 1x50,3x100`.
-- Az `npm run sheet -- NÉV` képeket rajzol az effektről egy PNG fájlba.
-- A `tests/frames.json` minden effekt ujjlenyomatát tartalmazza a saját fánkon, így a nem szándékos változás kiderül.
+## Új effekt
+
+Először saját fájlként próbáld ki, a `data/effects` mappában vagy a kezelőfelület effektírójában. Az [AGENTS.md](AGENTS.md) leírja, hogyan, és azt is, mi mutat jól egy valódi fán. Ha a programmal együtt jelenjen meg:
+
+1. Tedd a fájlt a megfelelő csoport mappájába, például `web/effects/calm/tide.js`, és adj neki `id`-t: ez a fájl neve. A segédfüggvényeket a `'../helpers.js'` fájlból importáld.
+2. Vedd fel a `web/effects/index.js` fájlba: egy sor az importnak, és a neve a listában.
+3. Írd be a nevét, a leírását és a történetét a `web/locales/en/effects.js` fájlba, az azonosítója alá. A többi nyelven is, vagy ha azt nem beszéled: `tide: 'TO TRANSLATE'`.
+4. Adj neki helyet a kártyák között: `SHOWCASE` a `web/shared/catalogue.js` fájlban.
+5. Az `npm run record -- tide` rögzíti, mit rajzol, és megméri, villog-e. Ha a parancs kéri, írd bele: `flashes: true`.
+6. Az `npm run check -- tide` és az `npm run sheet -- tide` fa nélkül is megmutatja, milyen, az `npm run check -- tide --tree 1x50,3x100` pedig más fákon.
+7. Az `npm test` megmondja, mi hiányzik még.
+8. Az `npm run clips -- tide` elkészíti a kártya videóját. Chrome és ffmpeg kell hozzá; ha nincs, ezt hagyd ránk.
+
+Az effektműhelyben készült recept az első két lépés helyett a `web/effects/recipes/index.js` fájlba kerül. Ha egy effektet szándékosan módosítasz, az 5. lépést ismételd meg: a `tests/frames.json` minden effekt ujjlenyomatát tartalmazza, így a nem szándékos változás kiderül.
+
+## Új illesztőprogram
+
+Olyan füzérhez, amelyet a program még nem ismer:
+
+1. Másold le a `drivers/_template.js` fájlt `drivers/mylights.js` néven, és adj neki `id`-t (a fájl neve) és `name`-et. A program a következő indításkor megtalálja.
+2. Írd meg az `open` és a `paint` függvényt, utána a `health`, végül a `discover` következik. A [drivers.md](docs/drivers.md) végigvezet rajtuk.
+3. Vegyél fel neki egy sort a `tests/drivers.real.js` fájlba, a sablon sorai mellé, és futtasd: `node --test tests/drivers.real.js`. A saját gépeden futó, utánzott füzérrel teszteld, ahogyan a `tests/help/fake-govee.js` teszi.
+4. Játszd le egy estén át a valódi füzéren, és mérd meg, amit a [drivers.md](docs/drivers.md#what-to-measure) felsorol.
+5. A pull requestben írd le, melyik típussal próbáltad, és mi történik áramszünet után.
+
+## Új nyelv
+
+1. Másold le a `web/locales/en` mappát például `web/locales/de` néven: ez a nyelv kétbetűs kódja.
+2. Vedd fel a `LANGUAGES` listába a `web/app/ui/i18n.js` fájlban, a saját nyelvén írt nevével.
+3. Fordítsd le a szövegeket. Amit későbbre hagysz, az legyen `'TO TRANSLATE'`: egyetlen szöveg vagy egy egész fájl (`export default 'TO TRANSLATE';`). Ott a felület az angolt mutatja. Csak a `sign_in.js` fájlnak kell teljesnek lennie.
+4. Az `npm test` felsorolja, mi vár még fordításra, és megtalálja, ami hiányzik.
+5. Nézd meg a felületet a saját nyelveden, telefon szélességében is: a hosszú szavaknak hely kell.
+
+A leírások egyelőre angolul és magyarul készülnek.
+
+## Képek és videók
+
+Ha a kezelőfelület megjelenése változik, az `npm run pictures` készíti el újra a leírások képeit, az `npm run clips` pedig a kártyák videóit. Az összes eszköz leírása a [tools/README.md](tools/README.md) fájlban van.
 
 ## Viselkedési szabályok
 

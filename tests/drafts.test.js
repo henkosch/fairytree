@@ -40,7 +40,8 @@ test('unsaved effects are kept, the latest first, each under its own key', () =>
     [fire],
   );
   for (let k = 0; k < 50; k++) keepDraft(newDraft(), recipe('Many ' + k, 'snow'));
-  assert.deepEqual([drafts().length, drafts()[0].recipe.name], [40, 'Many 49']);
+  assert.equal(drafts().length, 40);
+  assert.equal(drafts()[0].recipe.name, 'Many 49');
   memory.set({ drafts: [{ key: 'x', recipe: { name: 'Damaged' } }, ...memory.get('drafts')] });
   assert.ok(drafts().every(d => d.key !== 'x'));
 });
@@ -76,7 +77,8 @@ test("the list of one's own has the saved and the unsaved, the one worked on las
   assert.equal(list()[0][0], 'Newer');
   // What an older version kept as changes to one of ours is an effect of one's own.
   keepChanges('r-hearth', { recipe: { ...recipe('By the Hearth', 'fire'), id: 'r-hearth' } });
-  assert.deepEqual([list()[0], changesTo('r-hearth')], [['By the Hearth', 'new'], undefined]);
+  assert.deepEqual(list()[0], ['By the Hearth', 'new']);
+  assert.equal(changesTo('r-hearth'), undefined);
   setOwn({});
   memory.set({ drafts: [], tuned: {}, worked: {} });
 });
@@ -138,12 +140,15 @@ test('changes to a show come back, but not to one that was saved anew or removed
   setOwn(lake([{ block: 'rings' }]));
   keepChanges('r-lake', { recipe: { ...mine, id: 'r-lake' } });
   setOwn(lake([{ block: 'rings' }, { block: 'candles' }]));
-  assert.deepEqual([drafts(), changesTo('r-lake')], [[], undefined]);
+  assert.deepEqual(drafts(), []);
+  assert.equal(changesTo('r-lake'), undefined);
   setOwn(lake([{ block: 'rings' }]));
   memory.set({ drafts: [] });
   keepChanges('r-lake', { recipe: { ...mine, id: 'r-lake' } });
   setOwn({});
-  assert.deepEqual([drafts().length, changesTo('r-lake')], [1, undefined], 'removed meanwhile');
+  // Removed meanwhile.
+  assert.equal(drafts().length, 1);
+  assert.equal(changesTo('r-lake'), undefined);
   keepChanges('candles', {});
   assert.equal(changesTo('candles'), undefined);
 });
@@ -188,13 +193,15 @@ test("two tabs do not take each other's work away", () => {
     ],
     'B removed the first',
   );
-  assert.deepEqual(
-    [B.get('one'), open().get('one')],
-    [{ id: 'a' }, { id: 'A', params: {} }],
-    'what is only for one tab stays',
-  );
+  // What is only for one tab stays.
+  assert.deepEqual(B.get('one'), { id: 'a' });
+  assert.deepEqual(open().get('one'), { id: 'A', params: {} });
   A.set({ list: [...A.get('list')], map: { a: 1 } });
-  assert.deepEqual([A.get('list').map(x => x.id), open().get('map')], [[2, 4, 3], { a: 1, b: 1 }]);
+  assert.deepEqual(
+    A.get('list').map(x => x.id),
+    [2, 4, 3],
+  );
+  assert.deepEqual(open().get('map'), { a: 1, b: 1 });
   A.set({ deep: { groups: [{ id: 'f', shows: ['x', 'a'] }], rotate: false } });
   B.set({
     deep: {

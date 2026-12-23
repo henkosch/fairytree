@@ -40,21 +40,27 @@ test(
     assert.ok(!fs.existsSync(file('look.json')), 'nothing is kept before somebody says something');
     // The first tree is there from the start: it may begin as a sample.
     const begun = await home.post('tree', { id: '1', sample: { tree: 'stacked' } });
-    assert.deepEqual([begun.status, begun.look.fir, begun.set_up, begun.trees], [200, 'nordmann', false, undefined]);
+    assert.equal(begun.status, 200);
+    assert.equal(begun.look.fir, 'nordmann');
+    assert.equal(begun.set_up, false);
+    assert.equal(begun.trees, undefined);
     assert.deepEqual(
       (await home.playing()).strings.map(s => [s.driver, s.leds]),
       Array(4).fill(['simulated', 100]),
     );
     near(await get(home, 'layout'), readyTree('stacked').layout, 0.01);
     const answers = (await get(home, 'setup')).wound;
-    assert.deepEqual([answers.turns, answers.stacked], [16, true]);
+    assert.equal(answers.turns, 16);
+    assert.equal(answers.stacked, true);
 
     assert.equal((await setUp(home, 1, [light(1), light(2)], { wound: { ...answers, junk: 1 } })).status, 200);
     const plain = await get(home, 'layout');
     const before = await home.playing();
+    assert.equal(before.look.width, 0.5);
+    assert.equal(plain.guessed, true);
     assert.deepEqual(
-      [before.look.width, plain.guessed, plain.strings.map(s => s.points.length)],
-      [0.5, true, [200, 200]],
+      plain.strings.map(s => s.points.length),
+      [200, 200],
     );
     near(plain, widened({ ...naturalTree({ leds: [200, 200], ...answers }), guessed: true }, 0.5), 0.01);
     assert.equal(
@@ -66,11 +72,10 @@ test(
     for (const bad of [{}, { fir: 'oak' }, { height: 'x' }]) assert.equal((await home.post('look', bad)).status, 400);
     const wide = await home.post('look', { width: 1 });
     const other = await home.post('look', { fir: 'spruce' });
-    assert.deepEqual(
-      [other.look.fir, other.look.width, other.look.height],
-      ['spruce', 1, 1.5],
-      'only what was said changes',
-    );
+    // Only what was said changes.
+    assert.equal(other.look.fir, 'spruce');
+    assert.equal(other.look.width, 1);
+    assert.equal(other.look.height, 1.5);
     assert.notEqual(wide.drawn, before.drawn);
     assert.equal(other.drawn, wide.drawn);
     const wider = await get(home, 'layout');
@@ -92,23 +97,27 @@ test(
     );
     const map = await get(home, 'layout');
     const { drawn } = await home.state();
-    assert.deepEqual(
-      [(await home.post('look', { width: 0.3, height: 1.2 })).drawn, await get(home, 'layout')],
-      [drawn, map],
-    );
+    assert.equal((await home.post('look', { width: 0.3, height: 1.2 })).drawn, drawn);
+    assert.deepEqual(await get(home, 'layout'), map);
     await stop(home.server);
     home = await start();
-    assert.deepEqual(
-      [(await home.state()).look, await get(home, 'layout')],
-      [{ fir: 'spruce', baubles: true, table: false, width: 0.3, height: 1.2 }, map],
-    );
+    assert.deepEqual((await home.state()).look, {
+      fir: 'spruce',
+      baubles: true,
+      table: false,
+      width: 0.3,
+      height: 1.2,
+    });
+    assert.deepEqual(await get(home, 'layout'), map);
     await stop(home.server);
     for (const ending of ['', '.bak']) fs.writeFileSync(file('look.json' + ending), '{"width":"wide","fir":5}');
     home = await start();
-    assert.deepEqual([(await home.state()).look, await get(home, 'layout')], [null, map]);
+    assert.equal((await home.state()).look, null);
+    assert.deepEqual(await get(home, 'layout'), map);
     // Measuring takes ten minutes: with its strings taken away it is still not given up for a sample.
     assert.equal((await setUp(home, 1, [])).status, 200);
-    assert.deepEqual([(await home.state()).set_up, (await home.state()).measured], [false, true]);
+    assert.equal((await home.state()).set_up, false);
+    assert.equal((await home.state()).measured, true);
     assert.equal((await home.post('tree', { id: '1', sample: { tree: 'slim' } })).status, 409);
     assert.deepEqual(
       kept('layout').strings.map(one => one.points),
@@ -129,26 +138,36 @@ test(
       name: 'Hall',
       sample: { tree: 'own', own, fir: 'slim', table: true },
     });
-    assert.deepEqual([status, saved], [200, '2']);
+    assert.equal(status, 200);
+    assert.equal(saved, '2');
     const look = { fir: 'slim', baubles: true, table: true, width: 0.7, height: 0.8 };
     const state = await get(home, 'state', 2);
-    assert.deepEqual([state.look, state.set_up, kept('trees/2/look')], [look, false, look]);
+    assert.deepEqual(state.look, look);
+    assert.equal(state.set_up, false);
+    assert.deepEqual(kept('trees/2/look'), look);
     near(await get(home, 'layout', 2), readyTree('own', own).layout, 0.01);
     const { wound } = await get(home, 'setup', 2);
     assert.deepEqual(wound, { turns: 11, from: 'top', clockwise: false, stacked: false, seed: 77 });
     assert.equal((await setUp(home, 2, [light(3, 60)], { wound })).status, 200);
     const now = await get(home, 'state', 2);
     const layout = await get(home, 'layout', 2);
+    assert.deepEqual(now.look, look);
+    assert.equal(now.set_up, true);
     assert.deepEqual(
-      [now.look, now.set_up, layout.strings.map(s => s.points.length), layout.wound],
-      [look, true, [60], wound],
+      layout.strings.map(s => s.points.length),
+      [60],
     );
+    assert.deepEqual(layout.wound, wound);
+    const refused = await home.post('tree', { id: '2', name: 'Attic', sample: { tree: 'slim' } });
+    assert.equal(refused.status, 409);
+    assert.equal(kept('trees').at(-1).name, 'Hall', 'nothing of what is refused stays');
     assert.equal(
       JSON.stringify([await get(home, 'layout'), (await home.state()).look]),
       first,
       'the other tree does not notice',
     );
     assert.equal((await home.post('tree', { name: 'Bare' })).status, 200, 'an old page asks for one without a sample');
-    assert.deepEqual([(await get(home, 'state', 3)).look, await get(home, 'layout', 3)], [null, null]);
+    assert.equal((await get(home, 'state', 3)).look, null);
+    assert.deepEqual(await get(home, 'layout', 3), null);
   },
 );

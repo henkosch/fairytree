@@ -9,7 +9,7 @@ import path from 'node:path';
 import { createInterface } from 'node:readline';
 import { Writable } from 'node:stream';
 import { parseArgs } from 'node:util';
-import { SHORTEST, setPassword } from '../server/sign-in.js';
+import { SHORTEST, setPassword } from '../server/password.js';
 import { openStore } from '../server/store.js';
 
 const {

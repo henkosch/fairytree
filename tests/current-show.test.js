@@ -5,6 +5,7 @@ import test from 'node:test';
 import livingRoom from '../web/trees/living_room.js';
 import { useTree } from '../web/effects/draw.js';
 import { element, fakePage } from './help/fake-page.js';
+import { settled } from './help/wait.js';
 
 globalThis.localStorage = { getItem: () => null, setItem() {} };
 const { FIRST, find, setOwn, shows } = await import('../web/shared/catalogue.js');
@@ -59,12 +60,13 @@ function openPage({ flashing = true, isReal = true } = {}) {
   };
   return page;
 }
-const settled = () => new Promise(done => setTimeout(done, 5));
 
 test('what is chosen plays on the screen and on the real tree', async () => {
   const page = openPage();
   assert.equal(await page.current.choose('candles'), true);
-  assert.deepEqual([page.current.show.id, page.played.at(-1)[0], page.sent], ['candles', 'candles', [['candles', {}]]]);
+  assert.equal(page.current.show.id, 'candles');
+  assert.equal(page.played.at(-1)[0], 'candles');
+  assert.deepEqual(page.sent, [['candles', {}]]);
   page.current.change({ count: 9 });
   assert.deepEqual(page.sent.at(-1), ['candles', { count: 9 }]);
   await page.current.choose('aurora_3d');
@@ -81,16 +83,20 @@ test('only here: the real tree is left alone, and not followed', async () => {
   assert.equal(page.current.isInStep(), false);
   await page.current.choose('aurora_3d');
   page.follow({ show: { id: 'velvet' } });
-  assert.deepEqual([page.sent.length, page.current.show.id], [1, 'aurora_3d']);
+  assert.equal(page.sent.length, 1);
+  assert.equal(page.current.show.id, 'aurora_3d');
   page.current.together(true);
   page.follow({ show: { id: 'velvet' } });
-  assert.deepEqual([page.current.show.id, page.heard.at(-1)], ['velvet', ['plays', 'velvet', 'followed']]);
+  assert.equal(page.current.show.id, 'velvet');
+  assert.deepEqual(page.heard.at(-1), ['plays', 'velvet', 'followed']);
 });
 
 test('a link plays on the screen only, and keeps the name it came with', async () => {
   const page = openPage();
   await page.current.playLinked('aurora_3d', { fold_s: 4.2 }, { name: 'Ice', blend: 0 });
-  assert.deepEqual([page.current.show.name, page.current.isInStep(), page.sent.length], ['Ice', false, 0]);
+  assert.equal(page.current.show.name, 'Ice');
+  assert.equal(page.current.isInStep(), false);
+  assert.equal(page.sent.length, 0);
   assert.equal(memory.get('onlyHere'), false, 'the next visit is not about that link');
 });
 
@@ -113,7 +119,8 @@ test('when nothing may flash, a flashing one is refused, by the page and by the 
   const page = openPage({ flashing: false });
   await page.current.choose('candles');
   assert.equal(await page.current.choose(flashing), false);
-  assert.deepEqual([page.current.show.id, page.said.at(-1)], ['candles', 'ui.no_flashing']);
+  assert.equal(page.current.show.id, 'candles');
+  assert.equal(page.said.at(-1), 'ui.no_flashing');
   // The real tree says no as well, and that is told like that.
   page.refuses = 'flashing';
   await page.current.tellTree();
@@ -157,7 +164,9 @@ test('of two that are chosen one after the other the later one counts', async ()
   setOwn({ profiles: [{ id: 'p-1', name: 'Not measured', effect: 'velvet', params: { turns: 3 } }] });
   const first = page.current.play('p-1', {});
   const second = page.current.choose('candles');
-  assert.deepEqual([await first, await second, page.current.show.id], [false, true, 'candles']);
+  assert.equal(await first, false);
+  assert.equal(await second, true);
+  assert.equal(page.current.show.id, 'candles');
   setOwn({});
 });
 
@@ -168,7 +177,8 @@ test('a profile that is removed goes on as its effect, with the same settings', 
   setOwn({});
   assert.equal(find('p-1'), null);
   page.follow({ show: { id: 'velvet', params: { turns: 3 } } });
-  assert.deepEqual([page.current.show.id, page.current.show.params], ['velvet', { turns: 3 }]);
+  assert.equal(page.current.show.id, 'velvet');
+  assert.deepEqual(page.current.show.params, { turns: 3 });
 });
 
 test('a tool that borrows the screen covers what is chosen elsewhere, and gives it back', async () => {
@@ -179,9 +189,13 @@ test('a tool that borrows the screen covers what is chosen elsewhere, and gives 
   page.borrowing.borrow(guest);
   const before = page.played.length;
   page.follow({ show: { id: 'velvet' } });
-  assert.deepEqual([page.current.show.id, page.played.length], ['velvet', before], 'the map stays on the screen');
+  // The map stays on the screen.
+  assert.equal(page.current.show.id, 'velvet');
+  assert.equal(page.played.length, before);
   page.borrowing.borrow(null);
-  assert.deepEqual([page.played.at(-1)[0], told, page.heard.at(-1)[0]], ['velvet', ['left'], 'returned']);
+  assert.equal(page.played.at(-1)[0], 'velvet');
+  assert.deepEqual(told, ['left']);
+  assert.equal(page.heard.at(-1)[0], 'returned');
 });
 
 test('a tool makes room for what is chosen, but stands aside until it is closed', async () => {
@@ -191,11 +205,15 @@ test('a tool makes room for what is chosen, but stands aside until it is closed'
   const program = { name: () => 'Program', passing: true, close: () => closed.push('program') };
   page.borrowing.borrow(tool);
   await page.current.choose('candles');
-  assert.deepEqual([page.borrowing.guest, page.borrowing.aside, page.played.at(-1)[0]], [null, tool, 'candles']);
+  assert.equal(page.borrowing.guest, null);
+  assert.equal(page.borrowing.aside, tool);
+  assert.equal(page.played.at(-1)[0], 'candles');
   page.borrowing.borrow(program);
-  assert.deepEqual([page.borrowing.guest, page.borrowing.aside], [program, tool]);
+  assert.equal(page.borrowing.guest, program);
+  assert.equal(page.borrowing.aside, tool);
   await page.current.choose('velvet');
-  assert.deepEqual([page.borrowing.guest, page.borrowing.aside], [null, tool]);
+  assert.equal(page.borrowing.guest, null);
+  assert.equal(page.borrowing.aside, tool);
   assert.deepEqual(closed, ['program'], 'nobody else would end it');
   page.borrowing.borrow(null);
   assert.equal(page.borrowing.aside, null);

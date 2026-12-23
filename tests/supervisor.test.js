@@ -1,0 +1,168 @@
+/* When the supervisor asks, looks, waits and gives up, to the second, in a
+ * pretended world. With real processes and sockets: supervisor.real.js and
+ * resilience.real.js.
+ */
+import assert from 'node:assert/strict';
+import test, { beforeEach } from 'node:test';
+import { pass, world } from './help/pretended-world.js';
+
+const { openSupervisor } = await import('../server/keeper.js');
+
+const ENTRIES = [
+  { name: '', driver: 'pretended', id: 'one', address: '192.0.2.1', leds: 100 },
+  { name: '', driver: 'pretended', id: 'two', address: '192.0.2.2', leds: 100 },
+];
+let saved;
+let one;
+let began; // when everything was well
+beforeEach(() => {
+  one = { id: 'one', address: '192.0.2.1', isOn: true, showsFrames: true, loses: 0 };
+  Object.assign(world, { heard: [], players: [], lamps: [one, { ...one, id: 'two', address: '192.0.2.2' }] });
+  Object.assign(world, { isDiskFull: false });
+  saved = [];
+});
+/** A supervisor that has everything well, and nothing written down yet. */
+async function started(options = {}) {
+  const supervisor = await openSupervisor(ENTRIES, {
+    show: { id: 'candles', start: 1 },
+    save(entries) {
+      if (world.isDiskFull) throw new Error('no space');
+      saved.push(entries.map(({ address }) => address));
+    },
+    ...options,
+  });
+  await pass(12);
+  assert.ok(supervisor.state().every(string => string.playing));
+  began = world.time;
+  world.heard = [];
+  return supervisor;
+}
+/** When something happened, in seconds since everything was well. */
+const timesOf = what =>
+  world.heard.filter(event => event.what.includes(what)).map(({ at }) => Number((at - began).toFixed(1)));
+const isWell = supervisor => supervisor.state().map(({ ok }) => ok);
+async function closed(supervisor) {
+  const done = supervisor.close();
+  await pass(5);
+  await done;
+}
+const latest = n => world.players.filter(player => player.n === n).at(-1);
+
+test('a power cut: given up on after three questions, looked for after growing pauses, and back at once', async () => {
+  const supervisor = await started();
+  Object.assign(one, { isOn: false, showsFrames: false });
+  await pass(60);
+  assert.deepEqual(timesOf('no answer'), [10.1]);
+  assert.deepEqual(timesOf('looks everywhere'), [10.1, 17.1, 28.1, 41.1, 54.1]);
+  assert.deepEqual(isWell(supervisor), [false, true], 'the other one goes on');
+
+  one.isOn = true;
+  await pass(15);
+  const [back] = timesOf('back');
+  assert.ok(back > 60 && back < 70, `${back}`);
+  assert.deepEqual(timesOf('lights started'), [back], 'it is told at once to show our frames');
+  assert.deepEqual(latest(1).news.at(-1), { start: true }, 'and its player hears of it');
+  assert.deepEqual([isWell(supervisor), timesOf('player started')], [[true, true], []]);
+  await closed(supervisor);
+});
+
+test('two answers that get lost are nothing', async () => {
+  const supervisor = await started();
+  one.loses = 2;
+  await pass(30);
+  const said = world.heard.filter(({ what }) => what.startsWith('[string'));
+  assert.deepEqual([said, isWell(supervisor), supervisor.state()[0].lost], [[], [true, true], 2]);
+  await closed(supervisor);
+});
+
+test('a new address is kept as soon as there is room on the disk', async () => {
+  const supervisor = await started();
+  one.address = '192.0.2.9';
+  world.isDiskFull = true;
+  await pass(30);
+  assert.equal(timesOf('found at a new address').length, 1);
+  assert.equal(latest(1).news.at(-1).config.address, '192.0.2.9', 'its player goes there, too');
+  assert.deepEqual([isWell(supervisor), saved], [[true, true], []]);
+  world.isDiskFull = false;
+  await pass(6);
+  assert.deepEqual(saved, [['192.0.2.9', '192.0.2.2']], 'once');
+  await closed(supervisor);
+});
+
+test('two strings that swapped their addresses: nothing is sent to the wrong one', async () => {
+  const supervisor = await started();
+  const [, two] = world.lamps;
+  [one.address, two.address] = [two.address, one.address];
+  await pass(100);
+  const [noticed] = timesOf('another string');
+  assert.ok(noticed <= 60, `noticed after ${noticed} s: once a minute it is asked who is there`);
+  const { news } = latest(1);
+  const heldAt = news.findIndex(({ hold }) => hold === true);
+  assert.ok(heldAt >= 0 && heldAt < news.findIndex(({ config }, i) => i > 0 && config));
+  assert.deepEqual(saved.at(-1), ['192.0.2.2', '192.0.2.1']);
+  assert.deepEqual(isWell(supervisor), [true, true]);
+  await closed(supervisor);
+});
+
+test('a player that crashes again and again waits longer every time, until it has played for a while', async () => {
+  const supervisor = await started();
+  const crash = async () => {
+    latest(1).end(1);
+    await pass(9);
+  };
+  for (let i = 0; i < 4; i++) await crash();
+  await pass(30);
+  await crash();
+  const pauses = world.heard.map(({ what }) => /starting again in (\d+) s/.exec(what)?.[1]).filter(Boolean);
+  assert.deepEqual(pauses, ['1', '2', '4', '8', '1']);
+  assert.equal(world.players.filter(({ n }) => n === 2).length, 1, 'the other one is left alone');
+  await closed(supervisor);
+});
+
+test('a player that hangs is stopped after twenty seconds of silence', async () => {
+  const supervisor = await started();
+  latest(2).hangs = true;
+  await pass(25);
+  assert.deepEqual([timesOf('player hangs').map(Math.floor), timesOf('player started').map(Math.floor)], [[21], [22]]);
+  const [greeting] = latest(2).news;
+  assert.deepEqual([greeting.show.id, greeting.config.id, greeting.hold], ['candles', 'two', false]);
+  await closed(supervisor);
+});
+
+test('an effect that hangs twice is told about; after five good minutes it may hang once more', async () => {
+  const told = [];
+  const supervisor = await started({ stuck: code => told.push(code.version) });
+  const hang = version => latest(1).emit('message', { stuck: { id: 'own-x', version } });
+  hang('v1');
+  await pass(301);
+  hang('v1');
+  assert.deepEqual(told, []);
+  await pass(100);
+  hang('v1');
+  assert.deepEqual(told, ['v1']);
+  hang('v2');
+  assert.deepEqual(told, ['v1'], 'another version is another effect');
+  await closed(supervisor);
+});
+
+test('strings can be changed and everything closed in the middle of a search', async () => {
+  const supervisor = await started();
+  one.isOn = false;
+  await pass(11); // it is being looked for just now
+  let isInPlace = false;
+  const placed = supervisor.configure([ENTRIES[1]]).then(() => {
+    isInPlace = true;
+  });
+  await pass(3);
+  assert.ok(isInPlace);
+  await placed;
+  assert.deepEqual([supervisor.state().length, isWell(supervisor)], [1, [true]]);
+  one.isOn = true;
+  world.lamps.forEach(lamp => Object.assign(lamp, { isOn: false }));
+  await pass(12);
+  await closed(supervisor);
+  const { length } = world.heard;
+  await pass(60);
+  assert.equal(world.heard.length, length, 'nobody asks and nobody starts any more');
+  assert.ok(world.players.every(player => player.isOver));
+});

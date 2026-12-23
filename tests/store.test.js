@@ -8,7 +8,8 @@ import { now } from '../common/clock.js';
 import { hide, log, recentLog } from '../common/log.js';
 import { openShow } from '../server/show.js';
 import { find } from '../web/shared/catalogue.js';
-import { openStore, takeOver } from '../server/store.js';
+import { takeOver } from '../server/former-version.js';
+import { openStore } from '../server/store.js';
 
 const ROOT = fs.mkdtempSync(path.join(os.tmpdir(), 'tree-store-'));
 after(() => fs.rmSync(ROOT, { recursive: true, force: true }));
@@ -83,10 +84,8 @@ test('a disk that is full, or takes only a few bytes at a time, never costs a se
   room = 1e6;
   store.write('strings', [{ name: 'three' }]);
   assert.ok(disk.mock.callCount() > 10);
-  assert.deepEqual(
-    [store.read('strings'), JSON.parse(text('strings.json.bak'))],
-    [[{ name: 'three' }], [{ name: 'two' }]],
-  );
+  assert.deepEqual(store.read('strings'), [{ name: 'three' }]);
+  assert.deepEqual(JSON.parse(text('strings.json.bak')), [{ name: 'two' }]);
   disk.mock.restore();
   // A damaged file does not take the place of a good copy either.
   fs.writeFileSync(path.join(folder, 'strings.json'), '[{"na');
@@ -116,6 +115,289 @@ test('damaged settings never bring back an older password, or none', () => {
     store.write('settings', {});
     for (const f of [file, file + '.bak']) assert.equal(fs.statSync(f).mode & 0o777, 0o600);
   }
+});
+
+/** A home whose first tree gives a string to the second: before, moved, and the changes that belong together. */
+function moving(folder) {
+  const store = openStore(folder);
+  const second = store.inside('trees/2');
+  const read = () => [store.read('strings'), store.read('layout'), second.read('strings'), second.read('layout')];
+  const layout = strings => ({ strings: Array.from({ length: strings }, (_, i) => ({ points: [[i, 0, 0]] })) });
+  const before = [[{ id: 'a' }, { id: 'b' }], layout(2), [{ id: 'c' }], layout(1)];
+  const moved = [[{ id: 'a' }], layout(1), [{ id: 'c' }, { id: 'b' }], layout(2)];
+  const changes = ([ours, our, theirs, their]) => [
+    store.asChange('strings', ours),
+    store.asChange('layout', our),
+    second.asChange('strings', theirs),
+    second.asChange('layout', their),
+  ];
+  store.writeAll(changes(before));
+  return { store, second, read, before, moved, move: () => store.writeAll(changes(moved)) };
+}
+const leftovers = folder =>
+  fs.readdirSync(folder, { recursive: true }).filter(name => /\.(next2?|tmp)$|together/.test(name));
+
+test('files that belong together are written all, or none of them', () => {
+  const folder = fresh();
+  const { read, before, moved, move } = moving(folder);
+  assert.deepEqual([read(), leftovers(folder)], [before, []]);
+  // Nothing can be written over a folder, just as on a full disk.
+  const blocked = ['strings', 'trees/2/layout'].map(name => name + '.json.next');
+  for (const name of [...blocked, 'trees/2/strings.json.bak.tmp', 'together.json.tmp']) {
+    fs.mkdirSync(path.join(folder, name));
+    assert.throws(move, undefined, name);
+    assert.deepEqual(read(), before, name);
+    assert.deepEqual(openStore(folder).inside('trees/2').read('strings'), before[2], 'after a restart, too');
+    fs.rmdirSync(path.join(folder, name));
+    assert.deepEqual(leftovers(folder), [], name);
+  }
+  move();
+  assert.deepEqual([read(), leftovers(folder)], [moved, []]);
+});
+
+test('ended while files that belong together take their places: the next start does the rest', () => {
+  for (const done of [0, 1, 3, 4]) {
+    const folder = fresh();
+    const { before, moved } = moving(folder);
+    const names = ['strings', 'layout', 'trees/2/strings', 'trees/2/layout'].map(name => name + '.json');
+    names.forEach((name, i) => {
+      const file = path.join(folder, name) + (i < done ? '' : '.next');
+      fs.writeFileSync(file, JSON.stringify(moved[i]));
+    });
+    const found = () => {
+      const store = openStore(folder);
+      const second = store.inside('trees/2');
+      return [store.read('strings'), store.read('layout'), second.read('strings'), second.read('layout')];
+    };
+    if (!done) assert.deepEqual(found(), before, 'not decided yet');
+    const moves = names.map(name => ({ from: name + '.next', to: name }));
+    fs.writeFileSync(path.join(folder, 'together.json'), JSON.stringify(moves));
+    assert.deepEqual([found(), leftovers(folder)], [moved, []], `${done} were in place`);
+    assert.deepEqual(found(), moved);
+  }
+});
+
+/** Until the function that is returned is called, some files are held by another program: Windows then lets
+ * nothing take their place, nor delete them. `isHeld(name)` gets the last two parts of a path. */
+function hold(isHeld) {
+  const { renameSync, rmSync } = fs;
+  const { wait } = Atomics;
+  // Nobody lets go of it meanwhile, so there is nothing to wait for.
+  Atomics.wait = () => 'timed-out';
+  const check = file => {
+    if (isHeld(file.split(path.sep).slice(-2).join('/'))) throw Object.assign(new Error('busy'), { code: 'EBUSY' });
+  };
+  fs.renameSync = (from, to) => {
+    check(to);
+    renameSync(from, to);
+  };
+  fs.rmSync = (file, how) => {
+    check(file);
+    rmSync(file, how);
+  };
+  return () => {
+    Atomics.wait = wait;
+    Object.assign(fs, { renameSync, rmSync });
+  };
+}
+const THEIR_LAYOUT = name => name === '2/layout.json';
+
+test('while somebody holds a file, everybody reads what is decided, also after a restart', () => {
+  const folder = fresh();
+  const { read, moved, move } = moving(folder);
+  const letGo = hold(THEIR_LAYOUT);
+  try {
+    move();
+    assert.deepEqual(read(), moved);
+    assert.deepEqual(leftovers(folder).sort(), ['together.json', path.join('trees', '2', 'layout.json.next')]);
+    const second = openStore(folder).inside('trees/2');
+    assert.deepEqual([second.read('strings'), second.read('layout')], moved.slice(2), 'after a restart');
+  } finally {
+    letGo();
+  }
+  assert.deepEqual([read(), leftovers(folder)], [moved, []], 'the next one to ask puts it in its place');
+});
+
+test('what is written by itself is not undone by what was decided before', () => {
+  const folder = fresh();
+  const { store, second, read, moved, move } = moving(folder);
+  const letGo = hold(THEIR_LAYOUT);
+  try {
+    move();
+    assert.throws(() => second.write('layout', null), /another program holds it/);
+    assert.deepEqual(read(), moved, 'an error changes nothing');
+    store.write('look', { fir: 'spruce' });
+  } finally {
+    letGo();
+  }
+  second.write('layout', null);
+  assert.equal(openStore(folder).inside('trees/2').read('layout'), null);
+});
+
+/** The same home, and `again()`: a second save, of our two files only. `later` is what holds after it. */
+function twice(folder) {
+  const home = moving(folder);
+  const [ours, our, theirs, their] = home.moved;
+  const later = [[{ id: 'a', name: 'x' }], { ...our, trunk: [1, 1] }, theirs, their];
+  const { store } = home;
+  const again = () => store.writeAll([store.asChange('strings', later[0]), store.asChange('layout', later[1])]);
+  assert.notDeepEqual(ours, later[0]);
+  return { ...home, later, again };
+}
+const afterRestart = folder => {
+  const store = openStore(folder);
+  const second = store.inside('trees/2');
+  return [store.read('strings'), store.read('layout'), second.read('strings'), second.read('layout')];
+};
+
+test('a second save while something still waits from the first: both hold after a restart', () => {
+  const folder = fresh();
+  const { move, again, read, later } = twice(folder);
+  const letGo = hold(THEIR_LAYOUT);
+  try {
+    move();
+    again();
+    assert.deepEqual([read(), afterRestart(folder)], [later, later]);
+  } finally {
+    letGo();
+  }
+  assert.deepEqual([afterRestart(folder), leftovers(folder)], [later, []]);
+});
+
+test('a second save of a file that still waits: the newest counts, or on a full disk the one before', t => {
+  const WRITES = 5; // two copies, two new files, the list
+  for (let room = 0; room <= WRITES; room++) {
+    const folder = fresh();
+    const { second, move, read, moved } = moving(folder);
+    const other = { ...moved[3], trunk: [7, 7] };
+    const letGo = hold(THEIR_LAYOUT);
+    const { writeFileSync } = fs;
+    let writes = 0;
+    try {
+      move();
+      const disk = t.mock.method(fs, 'writeFileSync', (file, ...rest) => {
+        if (++writes > room) throw new Error('no space left');
+        return writeFileSync(file, ...rest);
+      });
+      const save = () => second.writeAll([second.asChange('strings', []), second.asChange('layout', other)]);
+      if (room < WRITES) assert.throws(save, /no space/);
+      else save();
+      disk.mock.restore();
+      const expected = room < WRITES ? moved : [...moved.slice(0, 2), [], other];
+      assert.deepEqual([read(), afterRestart(folder)], [expected, expected], `room for ${room}`);
+    } finally {
+      letGo();
+    }
+    assert.deepEqual([read().length, leftovers(folder)], [4, []]);
+  }
+});
+
+test('a list that somebody holds does no harm, now or at the next start', () => {
+  const folder = fresh();
+  const { move, again, read, before, moved, later } = twice(folder);
+  const isList = name => name.endsWith('/together.json');
+  const letGo = hold(isList);
+  try {
+    assert.throws(move, /busy/, 'it cannot be written either');
+    assert.deepEqual([read(), leftovers(folder)], [before, []]);
+  } finally {
+    letGo();
+  }
+  const { rmSync } = fs;
+  fs.rmSync = (file, how) => {
+    if (isList(file.replaceAll(path.sep, '/'))) throw Object.assign(new Error('busy'), { code: 'EBUSY' });
+    rmSync(file, how);
+  };
+  try {
+    move();
+    assert.deepEqual([read(), afterRestart(folder), leftovers(folder)], [moved, moved, ['together.json']]);
+    again();
+    assert.deepEqual([read(), afterRestart(folder)], [later, later]);
+  } finally {
+    fs.rmSync = rmSync;
+  }
+  assert.deepEqual([afterRestart(folder), leftovers(folder)], [later, []]);
+});
+
+/** Runs `act`, but the program ends at the file operation with this number. Returns whether it came that far. */
+function endAt(number, act) {
+  const names = ['renameSync', 'rmSync', 'openSync', 'writeFileSync', 'fsyncSync', 'closeSync', 'mkdirSync'];
+  const real = Object.fromEntries(names.map(name => [name, fs[name]]));
+  let done = 0;
+  let last = '';
+  for (const name of names) {
+    fs[name] = (...args) => {
+      // What is only tried again and again is one operation.
+      const call = [name, ...args.slice(0, 2)].join();
+      if (call !== last) done++;
+      last = call;
+      if (done >= number) throw Object.assign(new Error('ended'), { code: 'ENOENT' });
+      return real[name](...args);
+    };
+  }
+  try {
+    act();
+  } catch (e) {
+    /* it ended */
+  } finally {
+    Object.assign(fs, real);
+  }
+  return done >= number;
+}
+/** Ends `save(home)` at each of its file operations in turn. `prepare(home)` comes before it, and returns what
+ * is to be done before the restart. Then either nothing has changed, or everything is as in `home[wanted]`. */
+function alwaysAllOrNone(t, wanted, save, prepare = () => {}) {
+  // Hundreds of files: waiting for the disk each time would take half a minute.
+  t.mock.method(fs, 'fsyncSync', () => {});
+  const seen = [];
+  for (let number = 1; ; number++) {
+    const folder = fresh();
+    const home = twice(folder);
+    const tidy = prepare(home);
+    const before = home.read();
+    const isEnded = endAt(number, () => save(home));
+    tidy?.();
+    const found = afterRestart(folder);
+    const isNone = JSON.stringify(found) === JSON.stringify(before);
+    if (!isNone) assert.deepEqual(found, home[wanted], `ended at ${number}`);
+    assert.deepEqual(afterRestart(folder), found, 'and after another one');
+    assert.ok(!leftovers(folder).includes('together.json'));
+    seen.push(isNone ? 'none' : 'all');
+    if (!isEnded) break;
+  }
+  assert.ok(seen.length > 20 && seen[0] === 'none' && seen.at(-1) === 'all', seen.join());
+  assert.equal(seen.lastIndexOf('none') + 1, seen.indexOf('all'), 'one moment decides');
+}
+
+test('ended at any of its file operations, a save of two trees holds as a whole or not at all', t => {
+  alwaysAllOrNone(t, 'moved', home => home.move());
+});
+
+test('the same with something waiting from the save before, or with its list left over', t => {
+  alwaysAllOrNone(
+    t,
+    'later',
+    home => home.again(),
+    home => {
+      const letGo = hold(THEIR_LAYOUT);
+      home.move();
+      return letGo;
+    },
+  );
+  alwaysAllOrNone(
+    t,
+    'later',
+    home => home.again(),
+    home => {
+      const { rmSync } = fs;
+      fs.rmSync = (file, how) => {
+        if (!file.endsWith('together.json')) rmSync(file, how);
+        else throw Object.assign(new Error('busy'), { code: 'EBUSY' });
+      };
+      home.move();
+      fs.rmSync = rmSync;
+    },
+  );
 });
 
 test('a forgotten layout stays forgotten', () => {
@@ -166,7 +448,9 @@ test('takes over the files of the old program once, and leaves them', () => {
   put('lamps.json', '{');
   put(path.join('web', 'ledmap.js'), 'export default null;\n');
   takeOver(other, from);
-  assert.ok(!other.has('strings') && !other.has('layout') && other.has('favourites'));
+  assert.ok(!other.has('strings'));
+  assert.ok(!other.has('layout'));
+  assert.ok(other.has('favourites'));
 });
 
 test('the show survives a restart, and goes on where it was', () => {
@@ -175,7 +459,8 @@ test('the show survives a restart, and goes on where it was', () => {
   store.write('show', { id: 'aurora', params: { speed: 2 }, since: new Date(Date.now() - 60000).toISOString() });
   const show = openShow(store, known);
   const { id, params, start } = show.forPlayers();
-  assert.deepEqual([id, params], ['aurora', { speed: 2 }]);
+  assert.equal(id, 'aurora');
+  assert.deepEqual(params, { speed: 2 });
   assert.ok(Math.abs(now() - start - 60) < 1);
   assert.equal(openShow(store, one => one !== 'aurora' && known(one)).get().id, 'blades', 'an effect that is gone');
   store.write('show', {
@@ -185,11 +470,9 @@ test('the show survives a restart, and goes on where it was', () => {
     last: { id: 'planes', params: { colors_1: [1, 2, 3] } },
   });
   const later = openShow(store, find);
-  assert.deepEqual(
-    [later.get().params, later.last().params],
-    [{ low_s: 6 }, { colour_1: [1, 2, 3] }],
-    'settings that were renamed since',
-  );
+  // Settings that were renamed since.
+  assert.deepEqual(later.get().params, { low_s: 6 });
+  assert.deepEqual(later.last().params, { colour_1: [1, 2, 3] });
 });
 
 test('tuning keeps the start, and is saved a moment later', () => {

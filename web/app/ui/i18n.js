@@ -1,6 +1,7 @@
 /* Every text a person reads. t('ui.pause') looks up `pause` in
  * web/locales/<language>/ui.js; t('effects.candles.title') goes deeper.
- * English is complete, so it stands in for whatever a language lacks.
+ * English is complete, so it stands in for whatever a language lacks: what
+ * nobody has translated yet is marked with TO_TRANSLATE.
  *
  * A new language is a folder in web/locales and a line here.
  */
@@ -9,6 +10,8 @@ import { memory } from '../data/storage.js';
 export const LANGUAGES = { en: 'English', hu: 'Magyar' };
 /** What the page itself needs; panels ask for theirs. */
 const FILES = ['ui', 'effects', 'tuning', 'lights', 'profiles', 'groups', 'own', 'playing'];
+/** Stands instead of a text, of all texts of an effect, or of a whole file, until somebody translates it. */
+export const TO_TRANSLATE = 'TO TRANSLATE';
 const texts = {}; // language -> file -> texts
 let language = 'en';
 
@@ -49,7 +52,11 @@ function tellServer(one) {
   document.cookie = `language=${one}; Max-Age=31536000; SameSite=Lax`;
 }
 
-const find = (one, key) => key.split('.').reduce((o, k) => (o && Object.hasOwn(o, k) ? o[k] : undefined), texts[one]);
+/** The text, or undefined where a language has none. */
+function find(one, key) {
+  const text = key.split('.').reduce((o, k) => (o && Object.hasOwn(o, k) ? o[k] : undefined), texts[one]);
+  return text === TO_TRANSLATE ? undefined : text;
+}
 /** A text by its key; {name} in it is replaced from `values`. */
 export function t(key, values = {}) {
   const text = find(language, key) ?? find('en', key);

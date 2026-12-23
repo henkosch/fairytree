@@ -1,7 +1,7 @@
 /* What the effect editor offers beside the code: the tutorial, the examples, and
  * the one list of all helpers. The cards at the cursor, the suggestions, the tab
  * with the functions and the tutorial are all made from it. The words for it
- * are in locales/LANGUAGE/helpers.js; tests/code.test.js holds it against the
+ * are in locales/LANGUAGE/helpers.js; tests/editor/helper-list.test.js holds it against the
  * real functions and against AGENTS.md. */
 
 /** So many steps: effects/lessons/1.js and so on. */

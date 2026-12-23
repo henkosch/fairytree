@@ -1,6 +1,6 @@
 # The data folder
 
-`data/`, or wherever `TREE_DATA` points. Only `server/store.js` reads and writes it: whole files, written beside and renamed, with the previous copy kept as `.bak`. A file is made when there is something to keep; without `strings.json` the show plays on simulated strings. A damaged file is kept as `.damaged` and replaced by its `.bak`. The settings are written to their `.bak` first, so that copy is never older than the password; if both are damaged every request is refused, because they may have held one.
+`data/`, or wherever `TREE_DATA` points. Only `server/store.js` reads and writes it: whole files, written beside and renamed, with the previous copy kept as `.bak`. A file is made when there is something to keep; without `strings.json` the show plays on simulated strings. A damaged file is kept as `.damaged` and replaced by its `.bak`. Strings and layouts belong together, also those of two trees when a string moves: such files are all written beside the old ones first (`.next`), then `together.json` says which of them takes which place and thereby decides, and only then do they take their places (`writeAll`, `server/files.js`). Whatever happens in between, after a restart all of them hold or none. While another program holds a file, the new one waits beside it (there may be `.next` files and `together.json` for a while), and whoever reads the file through the store gets the new one. A save that is an error has changed nothing: on a full disk, or if `together.json` itself is held for longer than half a second. A `together.json` that could not be deleted does no harm. The settings are written to their `.bak` first, so that copy is never older than the password; if both are damaged every request is refused, because they may have held one.
 
 | File | Holds |
 |---|---|
@@ -13,7 +13,7 @@
 | `settings.json` | `brightness`, `flashing` (false: never), `password` (its hash), and `names`: the tree's own names behind a reverse proxy (`TREE_NAMES` adds more) |
 | `look.json` | how the tree looks in the picture: `{ fir, baubles, table, height, width }`, only what somebody said |
 | `show.json` | what the tree shows: `{ id, params, since }`, and `last`: what was on before the lights went off |
-| `flashing.json` | which effects flash on this tree: `{ tree, done, flashing }`, `tree` being a hash of the layout |
+| `flashing.json` | which effects flash on this tree: `{ tree, version, done, flashing }`, `tree` being a hash of the layout and `version` that of the program |
 | `drivers/` | drivers of the owner's own |
 | `effects/` | own code effects |
 | `own_effects.json` | what trying them showed |

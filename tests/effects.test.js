@@ -1,24 +1,29 @@
+/* What every effect of ours needs. The messages say what to do: whoever adds one
+ * meets them here first (CONTRIBUTING.md). */
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import { shows } from '../web/shared/catalogue.js';
 import test from 'node:test';
+import { fingerprints, FINGERPRINTS, readRecord, recordable } from '../tools/lib/fingerprints.js';
 import { EFFECTS } from '../web/effects/index.js';
-import { FILE, fingerprints, measured } from './frames.js';
+import { shows } from '../web/shared/catalogue.js';
 
-const recorded = JSON.parse(fs.readFileSync(FILE, 'utf8'));
+const recorded = readRecord(FINGERPRINTS);
 
 test('effect ids are unique and usable in addresses', () => {
-  const ids = EFFECTS.map(e => e.id);
+  const ids = EFFECTS.map(effect => effect.id);
   assert.equal(new Set(ids).size, ids.length);
   for (const id of ids) assert.match(id, /^[a-z0-9_]+$/);
 });
 
-for (const e of measured)
-  test(`${e.id} draws the recorded frames`, () => {
-    assert.deepEqual(fingerprints(e), recorded[e.id], `${e.id} changed; if on purpose: node tests/frames.js ${e.id}`);
+for (const effect of recordable) {
+  const { id } = effect;
+  test(`${id} draws the recorded pictures`, () => {
+    assert.ok(recorded[id], `${id} is new: npm run record -- ${id}`);
+    assert.deepEqual(fingerprints(effect), recorded[id], `${id} changed; if on purpose: npm run record -- ${id}`);
   });
+}
 
 test('every effect of ours has its place under a filter', () => {
-  for (const { id, effect } of shows())
-    assert.ok(['calm', 'party', 'night'].includes(effect.mood), `${id} has no mood`);
+  for (const { id, effect } of shows()) {
+    assert.ok(['calm', 'party', 'night'].includes(effect.mood), `${id} needs a mood: calm, party or night`);
+  }
 });

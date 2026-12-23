@@ -6,7 +6,8 @@ import { Readable } from 'node:stream';
 import test, { before } from 'node:test';
 import { DATA, start } from './help/run-server.js';
 import { pause } from './help/wait.js';
-import { setPassword, signIn as signInTo } from '../server/sign-in.js';
+import { setPassword } from '../server/password.js';
+import { openSignIn } from '../server/sign-in.js';
 
 const PASSWORD = 'három manó & 7 tündér';
 const FORM = { 'content-type': 'application/x-www-form-urlencoded' };
@@ -63,7 +64,8 @@ test("instead of the page comes the sign-in page, in the browser's language", as
 
 test('signing in, and cookies that are not ours', async () => {
   const right = await signIn(PASSWORD);
-  assert.deepEqual([right.status, right.headers.location], [303, './']);
+  assert.equal(right.status, 303);
+  assert.equal(right.headers.location, './');
   assert.equal((await tree.raw('GET', '/', { cookie: cookieOf(right) })).status, 200);
   assert.doesNotMatch(right.headers['set-cookie'][0], /Secure/, 'at home there is only http');
   const [until, signature] = cookieOf(right).slice(5).split('.');
@@ -135,6 +137,7 @@ test('many who guess at once make the owner wait a little, but do not keep them 
     },
   };
   await setPassword(store, PASSWORD);
+  const signInTo = openSignIn();
   const ask = async (address, password) => {
     const req = Object.assign(Readable.from([Buffer.from(form(password))]), {
       headers: {},

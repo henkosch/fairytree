@@ -1,378 +1,233 @@
-/* The 3D scan with a phone: takes the videos, has them read, works out the
- * layout from them, and puts it into use.
+/* The 3D scan with a phone, for one tree: shows the pattern, takes the videos, has
+ * them read, has the layout worked out from them, and puts it into use.
  *
- * A film can be 200 MB, and a phone that locks its screen stops sending. So a
- * video comes in pieces, and goes on where it stopped. The heavy work is done
- * by a process of its own (scan/job.js), one job at a time. A video is deleted
- * as soon as it is read: it shows somebody's home. What was read from it stays,
- * under scans/ in the data folder.
+ *   scan-pattern.js  the pattern that is filmed
+ *   scan-videos.js   the videos, and what was read from them
+ *   scan-map.js      what was worked out
+ *   scan-jobs.js     the heavy work, one job at a time for the whole home
+ *
+ * Here is what is to be done next. Whatever may have changed that calls work();
+ * asking for the state changes nothing.
  */
-import { fork } from 'node:child_process';
-import fs from 'node:fs';
-import path from 'node:path';
-import { pipeline } from 'node:stream/promises';
-import { aboutVideo, whereNext } from '../scan/advice.js';
-import { haveFfmpeg } from '../scan/ffmpeg.js';
+import { aboutVideo } from '../scan/advice.js';
 import { codeFor, SCAN } from '../web/effects/measuring/scan.js';
 import livingRoom from '../web/trees/living_room.js';
 import markedTree from '../web/trees/marked.js';
 import naturalTree from '../web/trees/natural.js';
-import { PIECE } from './guard.js';
-import { Refused, takesBytes } from './http.js';
 import { log } from '../common/log.js';
-import { carryOver, sameLights } from './places.js';
-import { FIRST } from './show.js';
+import { Refused, takesBytes } from './http.js';
+import { sameLights } from './points.js';
+import { idsOf, isSame, openMap } from './scan-map.js';
+import { openPattern } from './scan-pattern.js';
+import { openVideos } from './scan-videos.js';
 
-const MOST_VIDEOS = 12;
-const LARGEST = 1e9;                    // bytes of a video
-const SPARE = 300e6;                    // bytes to leave free on the disk
-const FORGET_MS = 24 * 3600e3;          // a video that stopped halfway is kept this long
-const PATTERN_MS = 45 * 60e3;           // nobody films longer: the pattern was forgotten
-const JOB_MS = { decode: 20 * 60e3, solve: 15 * 60e3 };
+const TIDY_MS = 60e3;
+/** Of the pattern, for a camera that is dazzled by it. */
 const DIM = 0.3;
-const JOB = path.join(import.meta.dirname, '..', 'scan', 'job.js');
+/** Of a tree whose turns were marked by hand, for a height of 1. */
+const WIDTH = { least: 0.2, usual: 0.46, most: 1.5 };
 
-/** What phones and cameras write: MP4, MOV and 3GP, WebM and MKV, AVI. */
-function isVideo(head, size) {
-  const word = (from, to) => head.toString('latin1', from, to), first = head.readUInt32BE(0);
-  // The first box of an MP4 begins with its own length; 1 and 0 have a meaning too.
-  const box = first <= 1 || (first >= 8 && first <= size);
-  return (box && ['ftyp', 'moov', 'mdat', 'wide', 'free', 'skip', 'pnot'].includes(word(4, 8)))
-    || first === 0x1a45dfa3 || (word(0, 4) === 'RIFF' && word(8, 11) === 'AVI');
-}
-const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-/** Each tree has a scan of its own, but the heavy work is one job at a time for
- * all of them: `inHand` is the job, and all are told when it is over. */
-let inHand = null;
-const waiting = new Set();
+const total = list => list.reduce((sum, value) => sum + value, 0);
 
-const PATTERN = 'scan';
-/** Ends the pattern: what was on before it comes back. */
-function patternOff(store, show, find, before = store.read('scans/pattern')?.before, fade_s) {
-  const { id, params } = before && (before.id === null || (before.id !== PATTERN && find(before.id))) ? before : { id: FIRST };
-  show.set(id, params, fade_s);
-}
-/** For the start, before the program looks at the time. After a short restart
- * somebody is still filming; after a power cut nobody is, and the pattern would
- * be on at full brightness. A clock that is behind tells nothing. */
-export function endOldPattern(store, show, find, wall = Date.now) {
-  const { id, since } = show.get(), age = wall() - Date.parse(since);
-  if (id === PATTERN && !(age >= 0 && age < PATTERN_MS)) patternOff(store, show, find, undefined, 0);
+/** Marks set by hand: a list for each string of the LEDs in front. Null if that cannot be this tree. */
+function layoutFromMarks({ strings, clockwise, stacked, width }, leds) {
+  if (!Array.isArray(strings) || strings.length !== leds.length) return null;
+  const marks = strings.map((list, s) => {
+    const real = Array.isArray(list) ? list.filter(i => Number.isInteger(i) && i >= 0 && i < leds[s]) : [];
+    return [...new Set(real)].sort((a, b) => a - b);
+  });
+  const itsWidth = Math.min(WIDTH.most, Math.max(WIDTH.least, Number(width) || WIDTH.usual));
+  return markedTree({ leds, marks, clockwise: !!clockwise, stacked: !!stacked, width: itsWidth });
 }
 
 /**
- * show        what the tree shows (server/show.js)
+ * store       the files of the tree
+ * show        what it shows (show.js)
  * find        what an id stands for, or null (web/shared/catalogue.js)
  * ledsNow     tells how many LEDs each string has
- * setLayout   puts a layout on the tree
+ * setLayout   has the tree look at its layout again
+ * jobs        those of the home (scan-jobs.js)
  * `requests` is what the page can ask: request -> handler (http.js).
  */
-export function openScan(store, { show, find, ledsNow, setLayout }) {
-  // Every video: { id, name, size, leds, state, view, problem }. Kept in a file each, without what only matters now.
-  //   state: 'sending', 'waiting', 'reading', 'ready' or 'failed'
-  const videos = [];
-  let map = null;                       // what the solver found, and { of: the ids of the videos it is from, told: the direction the person told }
-  let job = null;                       // { what, id, progress, child }
-  let closed = false;
-  let ffmpeg = null, asked = 0;         // whether it is there, and when we looked
+export function openScan(store, { show, find, ledsNow, setLayout, jobs }) {
+  const videos = openVideos({ store, ledsNow, onComplete: () => work() });
+  const map = openMap(store);
+  const pattern = openPattern({ store, show, find });
+  let job = null;                       // the one that works for this tree: { what, video, progress, stop }
   let unsolved = null;                  // the videos no map came out of: { of, why }, 'few' lights read or 'failed'
-
-  const folder = () => store.folder('scans');
-  const film = v => path.join(folder(), v.id + '.video');
-  /** What cannot be saved now, on a full disk, still counts until the next start: the lights go on. */
-  function save(name, value) { try { store.write('scans/' + name, value); } catch (e) { log(`scan, ${name} not saved:`, e.message); } }
-  const keep = v => save(v.id, { ...v, receiving: undefined });
-  const saveList = () => save('list', { ids: videos.map(v => v.id) });
   const inUse = () => store.read('layout');
 
-  // ------------------------------------------------ what was there before a restart
-  if (store.has('scans/list')) {
-    for (const id of store.read('scans/list')?.ids || []) {
-      const v = store.read('scans/' + id);
-      if (!v?.id || (v.state === 'ready' && !v.view?.points)) continue;
-      if (v.state === 'reading') v.state = 'waiting';
-      if (v.state !== 'ready' && !fs.existsSync(film(v))) continue;
-      videos.push(v);
+  // ------------------------------------------------------------- the next job
+  /** Those that were read, of the strings there are now. */
+  function readyVideos() {
+    const leds = ledsNow();
+    return videos.all().filter(video => video.state === 'ready' && isSame(video.leds, leds));
+  }
+  const cannotBeSolved = ready => unsolved?.of === idsOf(ready);
+  /** Whether the map says what these videos can say. */
+  const isUpToDate = ready => map.isOf(ready) || cannotBeSolved(ready);
+  /** The next thing to do: read a video, or work out the map again from all of them. */
+  function work() {
+    map.turnAsTold();
+    if (jobs.isBusy()) return;
+    const waiting = videos.all().find(video => video.state === 'waiting'), ready = readyVideos();
+    if (waiting && jobs.hasFfmpeg() !== false) read(waiting);
+    else if (ready.length && !isUpToDate(ready)) solve(ready);
+  }
+  function start(message, video, done) {
+    const started = jobs.start(message, answer => {
+      job = null;
+      if (answer.failed) log(`scan, ${message.what}:`, answer.failed, answer.detail || '');
+      done(answer);
+    });
+    job = Object.assign(started, { what: message.what, video });
+  }
+  function read(video) {
+    video.state = 'reading';
+    start({ what: 'decode', file: videos.fileOf(video), leds: total(video.leds) }, video, ({ done: view, failed }) => {
+      if (failed === 'no_ffmpeg') {
+        video.state = 'waiting';
+        return;
+      }
+      if (view) videos.change(video, { state: 'ready', view, problem: aboutVideo(view) });
+      else videos.change(video, { state: 'failed', problem: failed });
+      videos.deleteFilm(video);
+      log(`scan: ${view ? view.points.length : 0} LEDs read from a video`);
+    });
+  }
+  function solve(ready) {
+    const told = map.direction(), views = ready.map(video => video.view), sizes = ready[0].leds;
+    start({ what: 'solve', views, sizes, hints: { clockwise: told } }, null, ({ done: found, failed }) => {
+      unsolved = found ? null : { of: idsOf(ready), why: failed ? 'failed' : 'few' };
+      if (!found) return;
+      map.take(found, ready, told);
+      const well = found.seen.filter(directions => directions > 1).length;
+      log(`scan: a map from ${ready.length} videos, ${well} of ${found.seen.length} LEDs seen well`);
+    });
+  }
+  function drop(gone) {
+    if (job && gone.includes(job.video)) {
+      // Its film can be deleted only when nobody reads it any more.
+      job.stop().then(videos.sweep);
+      job = null;
     }
-    map = store.read('scans/map') || null;
-    if (!map?.layout) map = null;
-    sweep();
-  }
-
-  function drop(...gone) {
-    if (!gone.length) return;
-    for (const v of gone) { videos.splice(videos.indexOf(v), 1); if (job?.id === v.id) stopJob(); }
-    sweep();
-    saveList();
-  }
-  /** Deletes what belongs to no video any more. Windows refuses while a process still reads it: then the next time. */
-  function sweep() {
-    const known = new Set(['list', 'map', 'pattern', ...videos.map(v => v.id)]);
-    let files = [];
-    try { files = fs.readdirSync(folder()); } catch (e) { /* the next time */ }
-    for (const file of files) if (!known.has(file.split('.')[0])) fs.rm(path.join(folder(), file), { force: true }, () => {});
-  }
-  const have = v => { try { return fs.statSync(film(v)).size; } catch (e) { return 0; } };
-  const tidy = setInterval(() => {
-    if (store.has('scans/list')) sweep();
-    drop(...videos.filter(v => v.state === 'sending' && !v.receiving && Date.now() - v.since > FORGET_MS));
-    if (patternOn() && Date.now() - patternSince > PATTERN_MS) pattern(false);
-  }, 60e3);
-  tidy.unref();
-
-  // ------------------------------------------------------------- the pattern
-  // What was on before is kept, so it comes back also after a restart in between.
-  const patternOn = () => show.get().id === PATTERN;
-  let before, patternSince = patternOn() ? Date.parse(show.get().since) : 0;
-  /** The pattern counts through the LEDs of the layout, so there must be one for the strings there are. */
-  function fitLayout() {
-    const leds = ledsNow(), now = (inUse() || livingRoom).strings.map(s => s.points.length);
-    // Wound the way the owner said when setting up the lights.
-    const { wound } = inUse() || {};
-    if (!same(leds, now)) use({ ...naturalTree({ leds, ...wound }), ...(wound && { wound }), guessed: true });
-  }
-  function pattern(on, params = {}) {
-    if (on) {
-      if (!patternOn()) { before = show.get(); save('pattern', { before }); }
-      fitLayout();
-      patternSince = Date.now();
-      show.set(PATTERN, params);
-    } else if (patternOn()) {
-      patternOff(store, show, find, before);
-      before = undefined;
-    }
+    videos.drop(gone);
   }
 
   // -------------------------------------------------------------- the layout
-  /** Which way the wire goes round, if somebody said it. It is kept with the layout,
-   * whether it was said here or when setting up the lights: the last word counts. */
-  const direction = () => inUse()?.wound?.clockwise ?? lastTold;
   function use(layout) {
-    store.write('layout_before', inUse());
-    store.write('layout', layout);
-    setLayout(layout);
+    store.writeAll([store.asChange('layout_before', inUse()), store.asChange('layout', layout)]);
+    setLayout();
   }
-  /** A measured layout. What the owner said about the winding stays with it, but
-   * where that is the other way round than it turned out, it was a mistake. */
-  function measured({ strings }, clockwise) {
-    const wound = { ...inUse()?.wound };
-    if (direction() !== undefined) wound.clockwise = clockwise;
-    return Object.keys(wound).length ? { strings, wound } : { strings };
-  }
-  const isUsed = ({ strings }) => same(strings, inUse()?.strings);
-
-  // ---------------------------------------------------------------- the jobs
-  function start(what, id, message, done) {
-    // Node clears up only when it has to; on a Raspberry Pi with 1 GB it has to early.
-    const child = fork(JOB, { execArgv: ['--max-old-space-size=256', '--max-semi-space-size=2'], stdio: ['ignore', 'ignore', 'pipe', 'ipc'], serialization: 'advanced' });
-    const mine = inHand = job = { what, id, progress: 0, child }, late = setTimeout(() => child.kill('SIGKILL'), JOB_MS[what]);
-    let answer = null, said = '';
-    child.stderr.on('data', d => { said = (said + d).slice(-500); });
-    child.on('error', e => { said = e.message; });
-    child.on('message', m => { if (m.progress) mine.progress = m.progress; else answer = m; });
-    child.on('close', () => {
-      clearTimeout(late);
-      if (inHand === mine) { inHand = null; for (const next of waiting) if (next !== work) setImmediate(next); }
-      if (job !== mine) return;                 // stopped: nobody waits for it
-      job = null;
-      if (!answer) answer = { failed: 'failed', detail: said.trim().split('\n').at(-1) };
-      if (answer.failed) log(`scan, ${what}:`, answer.failed, answer.detail || '');
-      done(answer);
-      work();
-    });
-    child.send(message, () => {});
-  }
-  function stopJob() { const { child } = job; job = null; child.once('close', () => { sweep(); work(); }); child.kill('SIGKILL'); }
-
-  const ready = () => { const leds = ledsNow(); return videos.filter(v => v.state === 'ready' && same(v.leds, leds)); };
-  const madeOf = list => list.map(v => v.id).join(' ');
-  /** The next thing to do: read a video, or work out the map again from all of them. */
-  function work() {
-    matchDirection();
-    if (job || inHand || closed) return;
-    const next = ffmpeg !== false && videos.find(v => v.state === 'waiting');
-    if (next) {
-      next.state = 'reading';
-      return start('decode', next.id, { what: 'decode', file: film(next), leds: next.leds.reduce((a, n) => a + n, 0) }, ({ done, failed }) => {
-        if (failed === 'no_ffmpeg') { ffmpeg = false; next.state = 'waiting'; return; }
-        Object.assign(next, done ? { state: 'ready', view: done, problem: aboutVideo(done) } : { state: 'failed', problem: failed });
-        fs.rm(film(next), { force: true, maxRetries: 5, recursive: true }, () => {});
-        if (videos.includes(next)) keep(next);
-        log(`scan: ${done ? done.points.length : 0} LEDs read from a video`);
-      });
-    }
-    const list = ready();
-    if (!list.length || madeOf(list) === map?.of || madeOf(list) === unsolved?.of) return;
-    const told = direction(), message = { what: 'solve', views: list.map(v => v.view), sizes: list[0].leds, hints: { clockwise: told } };
-    start('solve', null, message, ({ done, failed }) => {
-      unsolved = done ? null : { of: madeOf(list), why: failed ? 'failed' : 'few' };
-      if (!done) return;
-      map = { of: madeOf(list), told, ...done };
-      save('map', map);
-      matchDirection();                         // it may have been said again meanwhile
-      log(`scan: a map from ${list.length} videos, ${done.seen.filter(n => n > 1).length} of ${done.seen.length} LEDs seen well`);
-    });
-  }
-  let lastTold = map?.told;                     // for as long as there is no layout to keep it with
-  /** If the videos fit two trees, one the other's mirror image, the map is the one
-   * that goes as somebody said. Both are kept: it may be corrected, here or in the setup. */
-  function matchDirection() {
-    const clockwise = direction();
-    if (!map?.other || clockwise === undefined || clockwise === map.told) return;
-    const { other, of, told, ...one } = map;
-    map = one.clockwise === clockwise ? { ...one, other, of, told: clockwise } : { ...other, other: one, of, told: clockwise };
-    save('map', map);
-  }
-  /** Somebody looked, and says which way it goes. */
-  function settle(clockwise) {
-    // The layout to go back to is of the same strings: the mistake would come back with it.
-    for (const name of ['layout_before', 'layout']) {
-      const layout = store.has(name) && store.read(name);
-      if (layout && (name === 'layout' || typeof layout.wound?.clockwise === 'boolean')) store.write(name, { ...layout, wound: { ...layout.wound, clockwise } });
-    }
-    lastTold = clockwise;
-    matchDirection();
+  /** The pattern counts through the LEDs of the layout, so there must be one for the strings there are. */
+  function fitLayout() {
+    const leds = ledsNow(), layout = inUse(), { strings } = layout || livingRoom;
+    if (isSame(leds, strings.map(string => string.points.length))) return;
+    // Wound the way the owner said when setting up the lights.
+    const wound = layout?.wound;
+    use({ ...naturalTree({ leds, ...wound }), ...(wound && { wound }), guessed: true });
   }
 
   // ------------------------------------------------------------- the answers
   function state() {
-    if (Date.now() - asked > 10e3 && !ffmpeg) { asked = Date.now(); haveFfmpeg().then(there => { ffmpeg = there; work(); }); }
-    work();                                     // the strings may have told their length only now
-    const leds = ledsNow(), list = ready(), fresh = map && list.length && same(map.layout.strings.map(s => s.points.length), leds);
+    const leds = ledsNow(), ready = readyVideos(), hasMap = ready.length > 0 && map.fits(leds);
+    const firstPlace = ready.length ? 'left' : 'front';
     return {
-      ffmpeg, system: process.platform, leds, wound: inUse()?.wound ?? null, cycle_s: codeFor(leds.reduce((a, n) => a + n, 0)).slots * SCAN.slot_s,
-      pattern: patternOn() && !show.get().params?.point, before: store.has('layout_before'),
-      videos: videos.map(v => ({
-        id: v.id, name: v.name, size: v.size, state: v.state, have: v.state === 'sending' ? have(v) : v.size,
-        progress: job?.id === v.id ? job.progress : 0, read: v.view?.points.length ?? 0,
-        problem: v.state === 'ready' && !same(v.leds, leds) ? 'other_lights' : v.problem ?? null,
-      })),
+      ffmpeg: jobs.hasFfmpeg(),
+      system: process.platform,
+      leds,
+      wound: inUse()?.wound ?? null,
+      cycle_s: codeFor(total(leds)).slots * SCAN.slot_s,
+      pattern: pattern.isBlinking(),
+      before: store.has('layout_before'),
+      videos: videos.state({ progress: job?.progress ?? 0, fits: video => ready.includes(video) }),
       solving: job?.what === 'solve' ? job.progress : null,
-      unsolved: unsolved && unsolved.of === madeOf(list) ? unsolved.why : null,
-      map: fresh ? {
-        id: [map.of, map.clockwise].join(' '), old: ![map.of, unsolved?.of].includes(madeOf(list)), used: isUsed(map.layout), poor: !!map.poor,
-        mirror: map.other ? (map.told === undefined ? 'ask' : 'told') : null,
-        well: map.seen.filter(n => n > 1).length, once: map.seen.filter(n => n === 1).length, guessed: map.seen.filter(n => n === 0).length,
-        turns: map.turns, clockwise: map.clockwise,
-      } : null,
-      next: fresh ? whereNext(map.sides, map.layout, map.seen) : list.length ? 'left' : 'front',
+      unsolved: cannotBeSolved(ready) ? unsolved.why : null,
+      map: hasMap ? map.state(!isUpToDate(ready)) : null,
+      next: hasMap ? map.next() : firstPlace,
     };
   }
 
-  function announce({ name, size }) {
-    if (!Number.isInteger(size) || size <= 0) throw new Refused(400, 'no_video');
-    if (size > LARGEST) throw new Refused(413, 'too_large');
-    name = String(name).slice(0, 100);
-    const half = videos.find(v => v.state === 'sending' && v.name === name && v.size === size);
-    if (half) return half;
-    if (videos.length >= MOST_VIDEOS) throw new Refused(409, 'too_many');
-    const { bavail, bsize } = fs.statfsSync(folder());
-    if (bavail * bsize < size + SPARE) throw new Refused(507, 'no_space');
-    const v = { id: `${Date.now().toString(36)}${videos.length}`, name, size, since: Date.now(), leds: ledsNow(), state: 'sending' };
-    fs.writeFileSync(film(v), '');
-    videos.push(v);
-    keep(v); saveList();
-    return v;
-  }
-  /** The next piece of a video: a raw body, from the byte `at` on. */
-  async function receive({ req, url }) {
-    const v = videos.find(one => one.id === url.searchParams.get('id')), at = Number(url.searchParams.get('at')), length = Number(req.headers['content-length'] || 0);
-    /** The rest of the piece is read all the same: whoever is still sending does not hear an answer. */
-    const refused = (status, error) => {
-      req.resume();
-      return new Refused(status, error, { have: v ? have(v) : 0 });
-    };
-    if (!v || v.state !== 'sending') throw refused(404, 'unknown');
-    // The answer to the last piece may have been lost, or its connection hangs: the page asks and goes on from there.
-    if (v.receiving) {
-      v.receiving.destroy();
-      throw refused(409, 'busy');
-    }
-    if (at !== have(v)) throw refused(409, 'at');
-    if (!length || length > PIECE || at + length > v.size) throw refused(413, 'too_large');
-    v.receiving = req;
-    // What arrived is kept, also when the phone goes away halfway.
-    try {
-      await pipeline(req, fs.createWriteStream(film(v), { flags: 'a' }));
-    } catch (e) {
-      throw e.code === 'ENOSPC' ? refused(507, 'no_space') : refused(500, 'not_saved');
-    } finally {
-      v.receiving = null;
-    }
-    if (!videos.includes(v)) {
-      sweep();
-      throw refused(404, 'unknown');
-    }
-    if (!isVideo(firstBytes(film(v)), v.size)) {
-      drop(v);
-      throw refused(415, 'no_video');
-    }
-    if (have(v) === v.size) {
-      v.state = 'waiting';
-      keep(v);
-      work();
-    }
-    return { have: have(v) };
-  }
-  function firstBytes(file) {
-    const head = Buffer.alloc(12), from = fs.openSync(file, 'r');
-    try { fs.readSync(from, head, 0, 12, 0); } finally { fs.closeSync(from); }
-    return head;
-  }
-
-  /** Marks set by hand: only what can be a tree. */
-  function fromMarks({ strings, clockwise, stacked, width }) {
-    const leds = ledsNow();
-    if (!Array.isArray(strings) || strings.length !== leds.length) return null;
-    const marks = strings.map((list, s) => (Array.isArray(list) ? [...new Set(list.filter(i => Number.isInteger(i) && i >= 0 && i < leds[s]))].sort((a, b) => a - b) : []));
-    return markedTree({ leds, marks, clockwise: !!clockwise, stacked: !!stacked, width: Math.min(1.5, Math.max(0.2, Number(width) || 0.46)) });
-  }
-
-  /** These all answer with the state. */
+  /** What the page can do. All of these answer with the state. */
   const actions = {
-    pattern({ on, dim }) { pattern(!!on, dim ? { level: SCAN.level.map(v => Math.round(DIM * v)) } : {}); },
-    /** One bright LED, and the marks set so far: for telling the map by hand. */
-    point({ string, at, marks }) { if (Number.isInteger(string) && Number.isInteger(at)) pattern(true, { point: [string, at], marks: Array.isArray(marks) ? marks : [] }); },
-    remove({ id, all }) {
-      drop(...videos.filter(v => all || v.id === id));
-      if (!videos.some(v => v.state === 'ready')) { map = null; lastTold = undefined; save('map', {}); }
-      work();
+    pattern({ on, dim }) {
+      if (!on) {
+        pattern.end();
+        return;
+      }
+      fitLayout();
+      pattern.begin(dim ? { level: SCAN.level.map(value => Math.round(DIM * value)) } : {});
     },
-    settle({ clockwise }) { if (typeof clockwise === 'boolean') settle(clockwise); },
-    use() { if (map) { use(measured(map.layout, map.clockwise)); pattern(false); } },
-    by_hand(body) { const layout = fromMarks(body); if (layout) { use(measured(layout, !!body.clockwise)); pattern(false); } },
+    /** One bright LED, and the marks set so far: for telling the map by hand. */
+    point({ string, at, marks }) {
+      if (!Number.isInteger(string) || !Number.isInteger(at)) return;
+      fitLayout();
+      pattern.begin({ point: [string, at], marks: Array.isArray(marks) ? marks : [] });
+    },
+    remove({ id, all }) {
+      drop(videos.all().filter(video => all || video.id === id));
+      if (videos.all().some(video => video.state === 'ready')) return;
+      map.forget();
+      map.save();
+    },
+    settle({ clockwise }) {
+      if (typeof clockwise === 'boolean') map.settle(clockwise);
+    },
+    use() {
+      const found = map.get();
+      if (!found) return;
+      use(map.withWound(found.layout, found.clockwise));
+      pattern.end();
+    },
+    by_hand(body) {
+      const layout = layoutFromMarks(body, ledsNow());
+      if (!layout) return;
+      use(map.withWound(layout, !!body.clockwise));
+      pattern.end();
+    },
     /** Back to the layout before, and with another go forth again. */
-    back() { if (store.has('layout_before')) use(store.read('layout_before')); },
+    back() {
+      if (store.has('layout_before')) use(store.read('layout_before'));
+    },
+  };
+  const answerWithState = act => ({ body }) => {
+    act(body);
+    work();
+    return state();
   };
 
-  waiting.add(work); setImmediate(work);
+  const leave = jobs.join(work);
+  const tidy = setInterval(() => {
+    videos.tidy();
+    pattern.endIfForgotten();
+  }, TIDY_MS);
+  tidy.unref();
   return {
-    /** The strings are others now, or in another order. The layout to go back to
-     * takes its points along; the videos count the strings as they were. */
-    reordered(before, after) {
-      if (store.has('layout_before')) { const old = store.read('layout_before'); if (old) store.write('layout_before', carryOver(old, before, after)); }
-      if (after.length === before.length && after.every((s, i) => sameLights(s, before[i]))) return;
-      map = null; lastTold = undefined;
-      if (!videos.length) return;
-      save('map', {});
-      for (const v of [...videos]) if (v.state === 'ready') { v.leds = []; keep(v); } else drop(v);
-    },
     requests: {
       'GET scan/state': state,
       'GET scan/map'() {
-        if (!map) throw new Refused(404, 'unknown');
-        return { layout: map.layout, seen: map.seen, sides: map.sides };
+        const found = map.get();
+        if (!found) throw new Refused(404, 'unknown');
+        return { layout: found.layout, seen: found.seen, sides: found.sides };
       },
-      'POST scan/video'({ body }) {
-        const v = announce(body);
-        return { id: v.id, have: have(v), piece: PIECE };
-      },
-      'POST scan/upload': takesBytes(receive),
-      ...Object.fromEntries(Object.entries(actions).map(([name, act]) => [`POST scan/${name}`, ({ body }) => {
-        act(body);
-        return state();
-      }])),
+      'POST scan/video': ({ body }) => videos.announce(body),
+      'POST scan/upload': takesBytes(videos.receive),
+      ...Object.fromEntries(Object.entries(actions).map(([name, act]) => [`POST scan/${name}`, answerWithState(act)])),
     },
-    close() { closed = true; waiting.delete(work); clearInterval(tidy); if (job) { const { child } = job; job = null; child.kill('SIGKILL'); } },
+    /** Other strings hang on the tree, or the same ones in another order. The videos count them as they were. */
+    reordered(before, after) {
+      if (after.length === before.length && after.every((string, i) => sameLights(string, before[i]))) return;
+      map.forget();
+      if (!videos.all().length) return;
+      map.save();
+      const isRead = video => video.state === 'ready';
+      for (const video of videos.all().filter(isRead)) videos.change(video, { leds: [] });
+      drop(videos.all().filter(video => !isRead(video)));
+    },
+    close() {
+      leave();
+      clearInterval(tidy);
+      job?.stop();
+    },
   };
 }

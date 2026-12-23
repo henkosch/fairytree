@@ -8,46 +8,67 @@
  *   every_min   how often a group changes; 0: one of it, all the time
  *   brightness  5..100, in percent
  */
-const DAY = 7, MINUTE_MS = 60e3;
-const offset = ms => new Date(+ms).getTimezoneOffset();
-const isTime = v => typeof v === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v);
-const isId = v => typeof v === 'string' && v.length > 0 && v.length <= 100;
-const whole = (v, low, high) => Number.isInteger(v) && v >= low && v <= high;
+const WEEK = 7, MINUTE_MS = 60e3;
+const MOST_SLOTS = 100, LONGEST_ID = 100;
+const isTime = value => typeof value === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
+const isId = value => typeof value === 'string' && value.length > 0 && value.length <= LONGEST_ID;
+const isWhole = (value, low, high) => Number.isInteger(value) && value >= low && value <= high;
+const areDays = days => Array.isArray(days) && days.length > 0 && days.every(day => isWhole(day, 1, WEEK));
 
-/** The slots in order, with nothing else in them; null if something makes no sense. */
+/** What a slot plays, with nothing else in it. Undefined if it makes no sense. */
+function cleanPlay(play) {
+  if (play === null) return null;
+  if (isId(play?.group)) return { group: play.group };
+  return isId(play?.show) ? { show: play.show } : undefined;
+}
+/** A slot with nothing else in it, null if it makes no sense. */
+function cleanSlot(slot, i) {
+  const { id, days, start, play: given = null, every_min = 3, brightness = 100 } = slot || {}, play = cleanPlay(given);
+  const isFine = areDays(days) && isTime(start) && play !== undefined;
+  if (!isFine || !isWhole(every_min, 0, 1440) || !isWhole(brightness, 5, 100)) return null;
+  const itsId = isId(id) ? id : `s-${i}-${Math.random().toString(36).slice(2, 8)}`;
+  return { id: itsId, days: [...new Set(days)].sort(), start, play, every_min, brightness };
+}
+/** The slots in order; null if something makes no sense. */
 export function cleanSlots(slots) {
-  if (!Array.isArray(slots) || slots.length > 100) return null;
-  const out = slots.map((s, i) => {
-    const { id, days, start, play = null, every_min = 3, brightness = 100 } = s || {};
-    const plays = play === null ? null : isId(play?.group) ? { group: play.group } : isId(play?.show) ? { show: play.show } : undefined;
-    const fine = Array.isArray(days) && days.length && days.every(d => whole(d, 1, DAY)) && isTime(start) && plays !== undefined && whole(every_min, 0, 1440) && whole(brightness, 5, 100);
-    return fine ? { id: isId(id) ? id : `s-${i}-${Math.random().toString(36).slice(2, 8)}`, days: [...new Set(days)].sort(), start, play: plays, every_min, brightness } : null;
-  });
-  return out.includes(null) || new Set(out.map(s => s.id)).size < out.length ? null : out.sort((a, b) => (a.start < b.start ? -1 : a.start > b.start ? 1 : 0));
+  if (!Array.isArray(slots) || slots.length > MOST_SLOTS) return null;
+  const clean = slots.map(cleanSlot);
+  if (clean.includes(null) || new Set(clean.map(slot => slot.id)).size < clean.length) return null;
+  return clean.sort((a, b) => Number(a.start > b.start) - Number(a.start < b.start));
 }
 
-/** Every start from `from` to `to` days around the day of `at` (ms), in the
- * computer's local time. A start in the hour that summer time leaves out comes
- * when the clock jumps over it, and in the hour that comes twice it is the first one. */
-function starts(slots, at, from, to) {
-  const today = new Date(at), out = [];
-  for (let d = from; d <= to; d++) for (const slot of slots) {
-    const [h, m] = slot.start.split(':').map(Number), when = new Date(today.getFullYear(), today.getMonth(), today.getDate() + d, h, m);
-    if (when.getHours() !== h || when.getMinutes() !== m) while (offset(when - MINUTE_MS) === offset(when)) when.setTime(when - MINUTE_MS);
-    // The weekday of the date asked for: at midnight the clock may be moved, too.
-    const weekday = new Date(today.getFullYear(), today.getMonth(), today.getDate() + d, 12).getDay() || DAY;
-    if (slot.days.includes(weekday)) out.push({ slot, at: when.getTime() });
+const offsetAt = ms => new Date(ms).getTimezoneOffset();
+/** When a slot starts on a day (`day` days after the one of `today`), in ms, in the computer's local
+ * time. A start in the hour that summer time leaves out comes when the clock jumps over it, and in the
+ * hour that comes twice it is the first one. */
+function startOn(slot, today, day) {
+  const [hour, minute] = slot.start.split(':').map(Number);
+  const when = new Date(today.getFullYear(), today.getMonth(), today.getDate() + day, hour, minute);
+  let at = when.getTime();
+  const isLeftOut = when.getHours() !== hour || when.getMinutes() !== minute;
+  if (isLeftOut) while (offsetAt(at - MINUTE_MS) === offsetAt(at)) at -= MINUTE_MS;
+  return at;
+}
+/** Every start of the week before and after a moment: [{ slot, at }]. */
+function startsAround(slots, moment) {
+  const today = new Date(moment), starts = [];
+  for (let day = -WEEK; day <= WEEK; day++) {
+    // At noon, for at midnight the clock may be moved, too.
+    const weekday = new Date(today.getFullYear(), today.getMonth(), today.getDate() + day, 12).getDay() || WEEK;
+    for (const slot of slots) if (slot.days.includes(weekday)) starts.push({ slot, at: startOn(slot, today, day) });
   }
-  return out;
+  return starts;
 }
 
 /** What is on at a moment: { slot, at, next: { slot, at } }, `at` being when
  * each starts, in ms. Null without any slot. Of two that start together the
  * later one in the list counts. */
 export function slotAt(slots, moment) {
-  let now = null, next = null;
-  for (const s of starts(slots, moment, -DAY, DAY)) {
-    if (s.at <= moment) { if (!now || s.at >= now.at) now = s; } else if (!next || s.at <= next.at) next = s;
+  let current = null, next = null;
+  for (const start of startsAround(slots, moment)) {
+    if (start.at <= moment) {
+      if (!current || start.at >= current.at) current = start;
+    } else if (!next || start.at <= next.at) next = start;
   }
-  return now && { ...now, next };
+  return current && { ...current, next };
 }

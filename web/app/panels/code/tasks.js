@@ -94,6 +94,15 @@ function secondLight(all) {
   return one.up < 1.4 && one.around > 3 && say('direction_too');
 }
 
+/** How high the light is, 0 to 1: the brightest count most, and what all of them have does not count. */
+function heightOfLight(picture, places) {
+  const dimmest = Math.min(...each(places).map(i => most(picture, i)));
+  const weights = each(places).map(i => (most(picture, i) - dimmest) ** 2);
+  return (
+    weights.reduce((sum, weight, i) => sum + weight * places[i].height, 0) /
+    (weights.reduce((sum, weight) => sum + weight, 0) || 1)
+  );
+}
 /** For each step: at which seconds to look, and `look({ pictures, original, places, defaults, was })`:
  * `original` are the pictures of the step's own code at the same moments, `places` the LEDs,
  * `defaults` the settings and `was` those of the step's own code.
@@ -185,14 +194,11 @@ export const TASKS = {
     },
   },
   8: {
-    times: [0.7],
+    // At the very beginning the wave is where it begins, however fast it is.
+    times: [0],
     look({ pictures: [picture], original: [first], places }) {
-      const lit = p => {
-        const some = bright(p, places);
-        return some.length ? mean(some.map(i => places[i].height)) : 0;
-      };
-      const now = lit(picture);
-      return now > 0.75 || (now > lit(first) + 0.1 && say('to_the_top'));
+      const now = heightOfLight(picture, places);
+      return now > 0.75 || (now > heightOfLight(first, places) + 0.1 && say('to_the_top'));
     },
   },
 };

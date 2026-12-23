@@ -1,0 +1,175 @@
+/* Drives a hidden Chrome for the tools that take pictures: it needs a server of
+ * its own that touches no lights, a page, and something that cleans up after.
+ *
+ * CHROME names the place of Chrome, FFMPEG that of ffmpeg, TREE_URL a running
+ * server to use instead (for clips started with --film).
+ */
+import { spawn, spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+
+const PLACES = [
+  'C:/Program Files/Google/Chrome/Application/chrome.exe',
+  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+  '/usr/bin/google-chrome',
+  '/usr/bin/chromium',
+];
+const CHROME = process.env.CHROME || PLACES.find(place => fs.existsSync(place)) || '(nowhere)';
+export const FFMPEG = process.env.FFMPEG || 'ffmpeg';
+const SERVER = path.join(import.meta.dirname, '..', '..', 'server.js');
+/** Always the same profile: making a new one costs a hundred thousand small files,
+ * and on a slow disk everything else on the computer waits for them. */
+const PROFILE = path.join(os.tmpdir(), 'magic-fairy-tree-chrome');
+/** Nothing a picture needs. */
+const QUIET = [
+  '--disable-background-networking',
+  '--disable-component-update',
+  '--disable-extensions',
+  '--disable-sync',
+  '--disable-default-apps',
+];
+
+export const sleep = ms => new Promise(done => setTimeout(done, ms));
+/** Asks until the answer is truthy, and returns it. */
+async function waitFor(what, ask, { every_ms, longest_s }) {
+  for (const end = Date.now() + 1000 * longest_s; Date.now() < end; await sleep(every_ms)) {
+    const answer = await ask();
+    if (answer) return answer;
+  }
+  throw new Error(`waited ${longest_s} s in vain: ${what}`);
+}
+
+/** Ends the tool with a plain word if one of its helpers is missing. */
+export function needHelpers() {
+  if (spawnSync(FFMPEG, ['-version']).error) {
+    stop('ffmpeg is needed for the pictures: install it, or name its place in FFMPEG');
+  }
+  if (!fs.existsSync(CHROME)) stop('Chrome is needed for the pictures: install it, or name its place in CHROME');
+}
+function stop(why) {
+  console.error(why);
+  process.exit(1);
+}
+
+/** Opens Chrome and hands `work` what it needs: open(address, how) gives a page (openPage), its address
+ * counted from that of the server. */
+export async function withChrome(work) {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'tree-pictures-'));
+  const started = [];
+  try {
+    const home = process.env.TREE_URL || (await startServer(path.join(folder, 'data'), started));
+    const port = await startChrome(started);
+    await work((address, how) => openPage(port, new URL(address, home).href, how));
+  } finally {
+    for (const child of started) child.kill();
+    await sleep(1000);
+    try {
+      fs.rmSync(folder, { recursive: true, force: true });
+    } catch (e) {
+      /* the server still holds a file: the system cleans it up */
+    }
+  }
+}
+/** Returns its address. */
+async function startServer(data, started) {
+  const server = spawn(process.execPath, [SERVER, '--no-players', '--film', '--port', '0', '--data', data]);
+  started.push(server);
+  let said = '';
+  for (const output of [server.stdout, server.stderr]) {
+    output.on('data', text => {
+      said += text;
+    });
+  }
+  const addressSaid = () => /http:\/\/localhost:\d+/.exec(said)?.[0];
+  return waitFor('the server listens', addressSaid, { every_ms: 100, longest_s: 60 });
+}
+/** Returns the port at which it takes orders. */
+async function startChrome(started) {
+  // With port 0 Chrome picks a free one and writes it into its profile folder.
+  const portFile = path.join(PROFILE, 'DevToolsActivePort');
+  fs.rmSync(portFile, { force: true });
+  const graphics = process.platform === 'win32' ? ['--use-angle=d3d11'] : [];
+  const options = [
+    '--headless=new',
+    '--remote-debugging-port=0',
+    `--user-data-dir=${PROFILE}`,
+    '--hide-scrollbars',
+    '--no-first-run',
+    ...QUIET,
+    ...graphics,
+  ];
+  started.push(spawn(CHROME, [...options, 'about:blank'], { stdio: 'ignore' }));
+  const portWritten = () => {
+    try {
+      return fs.readFileSync(portFile, 'utf8').split('\n')[0];
+    } catch (e) {
+      return null; // not yet
+    }
+  };
+  return waitFor('Chrome starts', portWritten, { every_ms: 200, longest_s: 60 });
+}
+
+/** A conversation with one tab, in Chrome's own protocol: ask(method, params) resolves to what it answers. */
+async function talkTo(port) {
+  const tab = await (await fetch(`http://127.0.0.1:${port}/json/new?about:blank`, { method: 'PUT' })).json();
+  const socket = new WebSocket(tab.webSocketDebuggerUrl);
+  await new Promise((resolve, reject) => {
+    socket.onopen = resolve;
+    socket.onerror = reject;
+  });
+  const waiting = new Map(); // number of the question -> who hears the answer
+  let asked = 0;
+  socket.onmessage = ({ data }) => {
+    const answer = JSON.parse(data);
+    waiting.get(answer.id)?.(answer);
+    waiting.delete(answer.id);
+  };
+  const ask = (method, params) =>
+    new Promise((resolve, reject) => {
+      const id = ++asked;
+      waiting.set(id, ({ error, result }) => (error ? reject(new Error(error.message)) : resolve(result)));
+      socket.send(JSON.stringify({ id, method, params }));
+    });
+  const closed = new Promise(resolve => {
+    socket.onclose = resolve;
+  });
+  return { ask, closed };
+}
+
+/**
+ * A page of so many pixels: { run, wait, shot, close }.
+ * `sharp` is how many pixels of the picture make one of the page, `before` a script that runs before its own.
+ */
+async function openPage(port, address, how = {}) {
+  const { width = 700, height = 900, sharp = 1, phone = false, language = 'en', before = '' } = how;
+  const { ask, closed } = await talkTo(port);
+  await ask('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: sharp, mobile: phone });
+  await ask('Page.enable');
+  // What an earlier page kept is not in this picture.
+  const fresh = `try {
+    localStorage.setItem('magic-fairy-tree', '{"language":"${language}"}');
+    localStorage.removeItem('magic-fairy-tree-demo');
+  } catch (e) {}`;
+  await ask('Page.addScriptToEvaluateOnNewDocument', { source: `${fresh}\n${before}` });
+  await ask('Page.navigate', { url: address });
+  await ask('Page.bringToFront'); // a tab behind another one draws nothing
+
+  /** What a script in the page comes to. */
+  async function run(expression) {
+    const question = { expression, awaitPromise: true, returnByValue: true };
+    const { result, exceptionDetails: mistake } = await ask('Runtime.evaluate', question);
+    if (mistake) throw new Error(mistake.exception?.description || 'page error');
+    return result.value;
+  }
+  return {
+    run,
+    wait: expression => waitFor(expression, () => run(expression), { every_ms: 250, longest_s: 60 }),
+    async shot(file) {
+      const { data } = await ask('Page.captureScreenshot', { format: 'png' });
+      fs.writeFileSync(file, Buffer.from(data, 'base64'));
+    },
+    // A tab that closes may be gone before it answers.
+    close: () => Promise.race([ask('Page.close'), closed]),
+  };
+}

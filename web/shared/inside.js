@@ -5,6 +5,7 @@
  * its answers either: they go through answers.js. */
 import { drawer, strings, useTree } from '../effects/draw.js';
 import { checkFrame } from './frame-check.js';
+import { knownReason } from './reasons.js';
 
 const LONGEST_MESSAGE = 500;
 // Taken before the code comes, which may put something else in their place.
@@ -63,7 +64,7 @@ export function openInside(layout) {
     /** A mistake as a text (readProblem in answers.js), with the `place` where it happened. */
     mistake(e, place) {
       const message = String(e?.message ?? e).slice(0, LONGEST_MESSAGE);
-      return stringify({ message, ...e?.known, loop: e?.loop, at: second, ...place });
+      return stringify({ message, ...knownReason(e?.known), loop: e?.loop, at: second, ...place });
     },
   };
 }

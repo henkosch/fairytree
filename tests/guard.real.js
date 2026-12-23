@@ -315,10 +315,9 @@ test('a download left halfway leaves no file open', async () => {
     });
   await eventually('all closed', () => lowest() === free, 3000);
   const part = await fetch(`http://127.0.0.1:${port}/`, { headers: { range: 'bytes=-10' } });
-  assert.deepEqual(
-    [part.status, part.headers.get('content-range'), (await part.arrayBuffer()).byteLength],
-    [206, 'bytes 19999990-19999999/20000000', 10],
-  );
+  assert.equal(part.status, 206);
+  assert.equal(part.headers.get('content-range'), 'bytes 19999990-19999999/20000000');
+  assert.equal((await part.arrayBuffer()).byteLength, 10);
   assert.equal((await fetch(`http://127.0.0.1:${port}/`, { headers: { range: 'bytes=20000000-' } })).status, 416);
   server.close();
 });
@@ -338,6 +337,7 @@ test('clips of own shows go into the data folder', { skip: !ffmpeg && 'no ffmpeg
   assert.equal((await send(saved)).status, 200);
   assert.deepEqual(fs.readdirSync(path.join(DATA, 'clips')).sort(), [saved + '.jpg', saved + '.mp4']);
   const clip = await fetch(tree.url + 'own-clips/' + saved + '.mp4', { headers: { range: 'bytes=0-99' } });
-  assert.deepEqual([clip.status, clip.headers.get('content-type')], [206, 'video/mp4']);
+  assert.equal(clip.status, 206);
+  assert.equal(clip.headers.get('content-type'), 'video/mp4');
   await clip.arrayBuffer();
 });

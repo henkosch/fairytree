@@ -61,10 +61,13 @@ test('the template lists every setting it uses, or the setup would drop it', () 
 });
 
 // -------------------------------------------------------------- Govee's own
-test('Govee: the packets, byte by byte', async () => {
+test('Govee: the packets, byte by byte', async t => {
   const sent = [];
   const string = await driver('govee').open({ address: '127.0.0.2', leds: 2 });
-  string.sock.send = (text, port, address) => sent.push({ ...JSON.parse(text).msg, port, address });
+  t.after(() => string.close());
+  t.mock.method(dgram.Socket.prototype, 'send', (text, port, address) => {
+    sent.push({ ...JSON.parse(text).msg, port, address });
+  });
   await string.start();
   for (let i = 0; i < 4; i++) string.paint(Uint8Array.of(1, 2, 3, 4, 5, 6));
   const on = 'bb0001b1010a';
@@ -82,7 +85,6 @@ test('Govee: the packets, byte by byte', async () => {
     sent.map(m => Buffer.from(m.data.pt, 'base64').toString('hex')),
     Array(3).fill('bb0001b1000b'),
   );
-  string.close();
 });
 
 test('Govee: the colour correction measured on the real tree', async () => {

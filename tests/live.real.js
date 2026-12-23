@@ -106,7 +106,9 @@ test('a player shows the picture that is due, the last one when the next is late
   live.add({ from: 1200, ...grey(250) }, 49);
   live.set({ start: 10, end: 50 });
   assert.equal(red(50), 50, 'what was still waiting is not shown any more');
-  assert.ok(red(50.5) === 30 && red(51.1) === 10 && !live.on);
+  assert.equal(red(50.5), 30);
+  assert.equal(red(51.1), 10);
+  assert.ok(!live.on);
   assert.equal(live.over([], 60).length, 0);
   live.set({ start: 62, end: 63 });
   // A player that starts again in the middle of it: nothing comes before its time, nor all at once.
@@ -179,7 +181,7 @@ test('a trial is over after twelve hours, and what changed below comes as softly
         },
       ],
     }),
-    players: () => ({ setLive: x => told.push(x), addPictures() {} }),
+    supervisor: () => ({ setLive: x => told.push(x), addPictures() {} }),
     isMeasuring: () => false,
     gently() {},
     clock: () => time,
@@ -197,7 +199,9 @@ test('a trial is over after twelve hours, and what changed below comes as softly
   time += 5;
   trial.end('lights');
   trial.end('lights');
-  assert.deepEqual([told.length, told.at(-1).fade_s, Math.round(10 * (told.at(-1).end - time))], [3, 1, 1]);
+  assert.equal(told.length, 3);
+  assert.equal(told.at(-1).fade_s, 1);
+  assert.equal(Math.round(10 * (told.at(-1).end - time)), 1);
   time += 20;
   trial.end('chosen');
   assert.equal(told.length, 3, 'nothing is left of it');
@@ -206,7 +210,9 @@ test('a trial is over after twelve hours, and what changed below comes as softly
 test('the pictures are on all strings at the same moment, and go softly', async () => {
   // A ramp says which picture a frame is.
   const page = await browser(n => [0, 0, 20 + (n % 200)]);
-  assert.deepEqual([page.status, page.leds, page.lead_s], [200, LEDS, 0.8]);
+  assert.equal(page.status, 200);
+  assert.deepEqual(page.leds, LEDS);
+  assert.equal(page.lead_s, 0.8);
   assert.equal((await home.state()).live, true);
   await eventually('they are there', () => lamps.every(l => picture(l)[BLUE] > 30));
   await pause(1500);
@@ -251,7 +257,8 @@ test('one at a time, and only whoever has the token', async () => {
   // Somebody else at once: their turn comes when nothing is left of the first.
   const began = performance.now();
   const next = await browser(() => [0, 0, 100]);
-  assert.ok(next.status === 200 && performance.now() - began > 500);
+  assert.equal(next.status, 200);
+  assert.ok(performance.now() - began > 500);
   await next.stop();
 });
 
@@ -425,7 +432,8 @@ test('after a restart of the server the page hears that it is over', async () =>
     headers: { 'Content-Type': 'application/octet-stream', 'Live-Token': page.token },
     body: new Uint8Array(SIZE),
   });
-  assert.deepEqual([r.status, await r.json()], [410, { error: 'over', why: 'unknown' }]);
+  assert.equal(r.status, 410);
+  assert.deepEqual(await r.json(), { error: 'over', why: 'unknown' });
   const pages = await start('--no-players');
   assert.deepEqual(await pages.post('live/begin', {}), { status: 409, error: 'no players' });
 });

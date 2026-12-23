@@ -41,7 +41,8 @@ const literal = new RegExp(`(['"\`])((?:${panels.join('|')})\\.[a-z0-9_.]+)\\1`,
 const used = new Set(sources.flatMap(s => [...s.matchAll(literal)].map(m => m[2])));
 
 test('the languages offered are the ones there are', () => {
-  assert.deepEqual(Object.keys(LANGUAGES).sort(), fs.readdirSync(path.join(WEB, 'locales')).sort());
+  const folders = fs.readdirSync(path.join(WEB, 'locales')).sort();
+  assert.deepEqual(Object.keys(LANGUAGES).sort(), folders, 'each needs its line in LANGUAGES, web/app/ui/i18n.js');
 });
 
 test('no text is missing and none is left over', async () => {
@@ -68,6 +69,7 @@ test('every reason why a file of data/effects is not used has its text', async (
       'web/shared/own-effects.js',
       'web/shared/frame-check.js',
       'web/shared/answers.js',
+      'web/effects/lib/time.js',
       'player/fence.js',
       'player/questions.js',
       'player/fenced/world.js',
@@ -117,18 +119,18 @@ test('the effect editor has its texts, and none is left over', async () => {
 
 test('every helper, argument and word has its meaning, and none is left over', async () => {
   const names = list => [...new Set(list)].sort();
-  for (const language of Object.keys(LANGUAGES)) {
-    const { args, helpers, words, math } = await texts(language, 'helpers');
-    assert.deepEqual(names(Object.keys(helpers)), names(Object.keys(ALL)));
-    assert.deepEqual(
-      names(Object.keys(args)),
-      names(Object.values(ALL).flatMap(one => [...(one.args ?? []), ...(one.fields ?? [])])),
-    );
-    for (const [name, one] of Object.entries(helpers))
-      for (const arg of Object.keys(one.args ?? {})) assert.ok(ALL[name].args.includes(arg), `${name}: ${arg}`);
-    assert.deepEqual(names(Object.keys(words)), names(WORDS.map(w => (w === '...' ? 'spread' : w))));
-    assert.deepEqual(names(Object.keys(math)), names(MATH));
+  // The other languages have the same: locales.test.js.
+  const { args, helpers, words, math } = await texts('en', 'helpers');
+  assert.deepEqual(names(Object.keys(helpers)), names(Object.keys(ALL)));
+  assert.deepEqual(
+    names(Object.keys(args)),
+    names(Object.values(ALL).flatMap(one => [...(one.args ?? []), ...(one.fields ?? [])])),
+  );
+  for (const [name, one] of Object.entries(helpers)) {
+    for (const arg of Object.keys(one.args ?? {})) assert.ok(ALL[name].args.includes(arg), `${name}: ${arg}`);
   }
+  assert.deepEqual(names(Object.keys(words)), names(WORDS.map(word => (word === '...' ? 'spread' : word))));
+  assert.deepEqual(names(Object.keys(math)), names(MATH));
 });
 
 test('no text is written into the page itself', () => {
@@ -183,6 +185,7 @@ test('every setting of every effect has a name, and no name is left over', async
     const unit = kind === 'settings' ? /_(per_s|s|leds|deg)$/ : /$^/;
     const base = key.replace(unit, '').replace(/_\d+$/, '');
     named_[kind].add(base);
+    if (/_\d+$/.test(key) && has(`tuning.${kind}.${base}_one`)) named_[kind].add(`${base}_one`);
     assert.ok(has(`tuning.${kind}.${base}`), `locales/en/tuning.js, ${kind}: ${base}`);
     assert.ok(has(`tuning.unit.${named(key, kind).unit}`));
   };
@@ -211,5 +214,7 @@ test('a setting is called by its name and unit, and an unknown one by its own', 
   await i18n.need('tuning');
   assert.deepEqual(named('burn_min_s', 'settings'), { name: 'Shortest burning', unit: 's' });
   assert.deepEqual(named('stripe_3', 'colours'), { name: 'Stripe 3', unit: 'none' });
+  assert.deepEqual([named('arm', 'colours').name, named('arm_1', 'colours').name], ['Arms', 'Arm 1']);
+  assert.deepEqual(named('speed_leds', 'settings'), { name: 'Speed', unit: 'leds_per_s' });
   assert.deepEqual(named('odd_thing_leds', 'settings'), { name: 'Odd thing', unit: 'leds' });
 });

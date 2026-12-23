@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { openMixer } from '../player/mixer.js';
+import { eventually, pause } from './help/wait.js';
 
 const FPS = 30;
 const settled = () => new Promise(resolve => setImmediate(resolve));
@@ -71,7 +72,7 @@ function setUp({ covered = () => false } = {}) {
   function play(seconds) {
     const seen = [];
     for (const end = time + seconds; time < end - 1e-6;) {
-      mixer.now();
+      mixer.putOnWhatIsReady();
       seen.push(mixer.picture()[0]?.[0] ?? 0);
       time = mixer.dueAt();
       mixer.advance();
@@ -124,7 +125,9 @@ test('the same start with other settings or another name goes on where it is', a
   const [first] = play(0.1);
   assert.ok(Math.abs(first - 120) < 1, `at once, and in its second second: ${first}`);
   await show('p-mine', { v: 100, step: 10 }, { start, effect: 'lamp' });
-  assert.deepEqual([runs.length, runs[0].plays, mixer.now().id], [1, 1, 'p-mine']);
+  assert.equal(runs.length, 1);
+  assert.equal(runs[0].plays, 1);
+  assert.equal(mixer.onNow().id, 'p-mine');
 });
 
 test('what does not work changes nothing', async () => {
@@ -157,7 +160,8 @@ test('a show that needs a while to get ready lets the one before go on, and only
   finish();
   await settled();
   assert.equal(play(1.5).at(-1), 200);
-  assert.deepEqual([said, !!runs[1].closed], [['on lamp', 'on later'], true]);
+  assert.deepEqual(said, ['on lamp', 'on later']);
+  assert.equal(!!runs[1].closed, true);
 });
 
 test('what is tuned while it gets ready is not lost, and does not begin it anew', async () => {
@@ -174,7 +178,8 @@ test('what is tuned while it gets ready is not lost, and does not begin it anew'
   await show('own', { v: 20 }, { start, code });
   finish();
   await settled();
-  assert.deepEqual([play(1.5).at(-1), runs.length], [20, 1]);
+  assert.equal(play(1.5).at(-1), 20);
+  assert.equal(runs.length, 1);
 });
 
 test('a mistake while it plays: the last picture stays', async () => {
@@ -195,7 +200,7 @@ test(
     runs[0].closed = new Error('endless');
     assert.ok(play(1).every(v => v === 50));
     assert.deepEqual(said, ['on own', 'ended own: endless']);
-    while (runs.length < 2) await new Promise(resolve => setTimeout(resolve, 50));
+    await eventually('it is started again', () => runs.length === 2);
     await settled();
     assert.ok(play(1.5).every(v => v === 50));
     assert.equal(said.at(-1), 'on own');
@@ -210,8 +215,9 @@ test('nobody waits for a show that was replaced meanwhile', { timeout: 10000 }, 
   runs[0].closed = new Error('endless');
   play(0.1);
   await show('lamp', { v: 90 });
-  await new Promise(resolve => setTimeout(resolve, 2300));
-  assert.deepEqual([runs.length, play(1.5).at(-1)], [2, 90]);
+  await pause(2300);
+  assert.equal(runs.length, 2);
+  assert.equal(play(1.5).at(-1), 90);
   mixer.close();
 });
 
@@ -222,7 +228,69 @@ test('another tree or other files: it is drawn afresh, without a fade', async ()
   mixer.show(mixer.newest(), { anew: true });
   await settled();
   play(0.1);
-  assert.deepEqual([said, runs.length], [['on lamp', 'again lamp'], 2]);
+  assert.deepEqual(said, ['on lamp', 'again lamp']);
+  assert.equal(runs.length, 2);
+});
+
+test('another tree or other files in the middle of a fade: the fade goes on', async () => {
+  const { show, play, mixer, runs } = setUp();
+  await show('lamp', { v: 0 });
+  play(1);
+  // As softly as at night.
+  await show('other', { v: 200 }, { fade_s: 15 });
+  const seen = play(5);
+  mixer.show(mixer.newest(), { anew: true });
+  await settled();
+  seen.push(...play(4));
+  mixer.setPace(FPS / 2);
+  await settled();
+  seen.push(...play(7));
+  assert.ok(
+    steps(seen).every(d => d >= 0 && d <= 3),
+    seen.join(' '),
+  );
+  assert.equal(seen.at(-1), 200);
+  assert.equal(runs.filter(run => !run.closed).length, 1, 'nothing of all that is left open');
+});
+
+test('a show whose process ends while it starts is still the one that is wanted', { timeout: 10000 }, async () => {
+  const { show, play, runs, mixer } = setUp();
+  await show('lamp', { v: 50 });
+  play(1);
+  let fail;
+  const code = {
+    version: 'a',
+    wait: new Promise(resolve => {
+      fail = resolve;
+    }),
+  };
+  await show('own', { v: 90 }, { code });
+  runs[1].closed = new Error('ended');
+  fail();
+  await settled();
+  assert.equal(mixer.newest().id, 'own', 'what is on is another one');
+  // The layout changes before the next try.
+  mixer.show(mixer.newest(), { anew: true });
+  await settled();
+  assert.equal(play(1.5).at(-1), 90);
+  await pause(2300);
+  assert.equal(runs.length, 3, 'and it is not started twice');
+  mixer.close();
+});
+
+test('a show that waits to be started again is, even if another one is refused meanwhile', { timeout: 20000 }, async () => {
+  const { show, play, runs, said, mixer } = setUp();
+  await show('own', { v: 50 }, { code: { version: 'a' } });
+  play(1);
+  runs[0].closed = new Error('endless');
+  play(0.1);
+  await show('other', { v: null });
+  await show('nonsense');
+  await eventually('it is started again', () => runs.length === 3);
+  await settled();
+  assert.equal(play(1.5).at(-1), 50);
+  assert.equal(said.filter(line => line.startsWith('ended')).length, 1);
+  mixer.close();
 });
 
 test('under the pictures of a browser nobody sees a change, so it does not fade', async () => {

@@ -1,0 +1,54 @@
+/* What the page says about a string, made into an entry of strings.json: only
+ * what its driver knows, and only what can be. */
+
+export const MOST_STRINGS = 50;
+const MOST_LEDS = 2000, LONGEST_NAME = 60, LONGEST_TEXT = 200;
+
+export const isAddress = value => typeof value === 'string' && /^[\w.:-]{1,100}$/.test(value);
+/** Whether a setting may be that. Two of them mean something to us, the others only to the driver. */
+function isPossible(key, value) {
+  if (key === 'leds') return Number.isInteger(value) && value >= 1 && value <= MOST_LEDS;
+  if (key === 'address') return isAddress(value);
+  return Number.isFinite(value) || (typeof value === 'string' && value.length <= LONGEST_TEXT);
+}
+const isEmpty = value => value === undefined || value === null || value === '';
+
+/** What is wrong with an entry: `key` is the setting; an error without one comes from the driver itself. */
+const wrong = (key, message) => Object.assign(new Error(message), { key });
+
+/** Resolves to the entry, or to an error that may have a `key`. `drivers`: all there are. */
+export async function entryOf(given, drivers) {
+  const driver = drivers.find(one => one.id === given?.driver);
+  if (!driver) throw wrong('driver', 'unknown kind of lights');
+  const entry = { name: String(given.name ?? '').trim().slice(0, LONGEST_NAME), driver: driver.id };
+  for (const { key, required } of driver.settings) {
+    const value = given[key];
+    if (isEmpty(value)) {
+      if (required) throw wrong(key, `${key} is missing`);
+      continue;
+    }
+    if (!isPossible(key, value)) throw wrong(key, `${key} cannot be that`);
+    entry[key] = value;
+  }
+  if (given.raw === true) entry.raw = true;
+  // The driver may know better.
+  const light = await driver.open(entry);
+  light.close();
+  return entry;
+}
+
+const isText = value => typeof value === 'string';
+/** A driver's steps for its lights: { language: [texts] }. Without a language they are taken for English. */
+function stepsOf({ help = {} }) {
+  const byLanguage = isText(help) || Array.isArray(help) ? { en: help } : help ?? {};
+  const texts = Object.entries(byLanguage).map(([language, steps]) => [language, [steps].flat().filter(isText)]);
+  return Object.fromEntries(texts.filter(([, steps]) => steps.length));
+}
+/** What the page has to know of a driver. */
+export function aboutDriver(driver) {
+  let help = {};
+  try {
+    help = stepsOf(driver);
+  } catch (e) { /* whatever somebody's own driver has there must not keep the others from being set up */ }
+  return { id: driver.id, name: driver.name, settings: driver.settings, help };
+}

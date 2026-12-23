@@ -6,7 +6,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { planFor, whyNot } from '../tools/install.js';
+import { whyNot } from '../tools/install.js';
+import { planFor } from '../tools/lib/services.js';
 import { eventually } from './help/wait.js';
 
 const posix = {
@@ -90,10 +91,14 @@ test('Windows: a task without a time limit, at normal priority, also on battery'
   );
 
   const boot = planFor('win32', { ...settings, me: { user: 'PC\\me', home: 'C:\\Users\\me', admin: true } });
-  assert.ok(boot.files[0].text.includes('<BootTrigger>') && boot.files[0].text.includes('S4U'));
+  assert.ok(boot.files[0].text.includes('<BootTrigger>'));
+  assert.ok(boot.files[0].text.includes('S4U'));
   const rules = boot.start.filter(c => c[0] === 'netsh');
   assert.equal(rules.length, 2);
-  for (const rule of rules) assert.ok(rule.includes('remoteip=localsubnet') && rule.includes('profile=private,domain'));
+  for (const rule of rules) {
+    assert.ok(rule.includes('remoteip=localsubnet'));
+    assert.ok(rule.includes('profile=private,domain'));
+  }
 });
 
 test('never as root: a folder that was made with sudo is refused, with what to do', () => {

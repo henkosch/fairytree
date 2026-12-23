@@ -100,7 +100,7 @@ export default {
 - **An LED** is `{ height, angle, x, y, z }`: `height` is 0 at the foot and 1 at the top, `angle` goes round the trunk, and `x`, `y`, `z` say where it hangs in the room. A point is `{ x, y, z }`, so an LED can stand wherever a point can. The trunk is at x = y = 0, `z` goes up from 0 to `ZTOP` (27), and the unit is about the distance between neighbours on the wire: a light of size 1 is a few LEDs, the tree's radius is about 6 at the bottom and 3 halfway up. The page looks at it from the side where x and y are positive, so what hangs at the angle 0.8 faces you. Trees have 50 to 1000 LEDs on one or more strings; never count on a number.
 - **`defaults`** are what a person can tune: colours as `[r, g, b]`, and numbers. The endings `_s` (seconds) and `_leds` (LED spacings) and the words `speed`, `count`, `seed` get the right control and make the tempo slider work. Name them for what they are in the picture (`lamp`, `night`), not like a helper (`glow`, `shade`). Use every one of them through `settings`.
 - **Imports**: only `'magic-fairy-tree'`, and files beside yours whose name begins with an underscore (`'./_shared.js'`). The file also runs in the browser, which has nothing else.
-- It should need less than 3 ms for a string of 200 LEDs; above 20 ms it is refused.
+- It should need less than 3 ms for a string of 200 LEDs; above 25 ms on average it is refused.
 
 ### The helpers
 
@@ -147,8 +147,8 @@ export default {
 | `blink(age, up, down)` | one flash: up in `up` seconds, then dying away |
 | `soft(width, speed)` | the width of something that moves `speed` spacings a second: the faster, the softer |
 | **When things happen** | |
-| `cycle(time, lasts, shift)` | something that begins again and again: `{ round, age, share }`, which time it is, the seconds since it began, and the share of it that is over |
-| `recent(time, { every, lasts, seed, late })` | events: about every `every` seconds something begins, and for `lasts` seconds something of it can be seen, its afterglow included. You get those that are there now, each `{ number, age, chance }`: the seconds since it began, and a `Random` of its own for all else about it. Ask that once for each event, before you go through the LEDs: every `chance.random()` gives another number. `late` (0 to 1, usually 0.8) is how irregular they are. Another kind of events in the same effect needs another seed, such as `100 * settings.seed` |
+| `cycle(time, lasts, shift)` | something that begins again and again: `{ round, age, share }`, which time it is, the seconds since it began, and the share of it that is over. `shift` puts it so many seconds ahead: with `cycle(time, 10, 3)` the first round is already 3 seconds old when the effect starts |
+| `recent(time, { every, lasts, seed, late })` | events: about every `every` seconds something begins, and for `lasts` seconds something of it can be seen, its afterglow included. You get those that are there now, each `{ number, age, chance }`: the seconds since it began, and a `Random` of its own for all else about it. Ask that once for each event, before you go through the LEDs: every `chance.random()` gives another number. `late` (0 to 1, usually 0.8) is how irregular they are. What you leave out has its usual value: `every` 5 seconds, `lasts` as long as `every`, `seed` 1. A name it does not know is an error, and so is an `every` of 0 or less. Another kind of events in the same effect needs another seed, such as `100 * settings.seed` |
 | `happenings(time, { every, lasts, seed })` | gusts, waves, touches: the same with a place on the tree, sometimes two close together: `{ number, age, point, angle, size }` |
 | `trail(time, every, lasts)` | the grains that something moving has dropped since time 0, `{ number, born, age }`, the oldest first. Paint each where the thing was at `born` |
 | `uneven(time, seed)` | time that hurries and lingers, and never goes back |
@@ -334,7 +334,7 @@ draws a minute of it on the measured tree. A recipe is checked by its file name:
 | `moves` | 20 to 60%; by night 10% are enough | it stands still, or it is restless |
 | `contrast` | above 80% | too much is lit: a darker background, fewer or smaller lights |
 | `light` | 10 to 50; by night 4 to 12 | below: hardly visible; above: a lamp, not a tree |
-| `frame` | below 3 ms | something is worked out for every LED that could be once for each frame |
+| `frame` | below 3 ms on average | something is worked out for every LED that could be once for each frame. Only the average counts: above 25 ms the program refuses the effect. The slowest single one, in brackets, is mostly the computer that was busy with something else |
 | `FLASHES` | is not there | it flashes fast. If that is meant, tell the person |
 
 Try it on other trees too: `npm run check -- own-NAME --tree 1x100,3x200`. A comma stands between trees: this is one with a string of 100 LEDs, then another with three strings of 200. `--tree 50+300` is one tree with two unequal strings. Then look at it:
@@ -355,7 +355,7 @@ The person can also paste a program into the effect editor of their page and swi
 - Where the file is, and that its card appears at the top of the page by itself within a few seconds. A recipe is opened in the effect lab.
 - What they can tune: name the two or three settings that change most.
 - Anything you noticed that they should know: it flashes, it is bright for a bedroom, you could not look at it.
-- If they got the file from somebody else: an effect file is a program that can do anything on their computer. Read it for them before they use it.
+- If they got the file from somebody else: it is a program. It is locked in: it can draw pictures, and is kept from their files and other programs, and from their network, there best with Node 25 or newer. But no such lock is perfect, so they should install only what comes from people they trust. Read it for them first.
 
 ## Make a driver
 
@@ -374,10 +374,10 @@ Read [docs/architecture.md](docs/architecture.md) first: it is one page, and lea
 - No packages. Node, ES modules, and what the browser has.
 - Simple and readable before clever. Comments say why, in plain English, for somebody who does not know the code.
 - Code in `web/effects`, `web/trees` and parts of `web/app` runs in the browser and in Node: no `fs`, no `document` there.
-- Whatever people read is in `web/locales`, English and Hungarian, never in the code. If you do not write good Hungarian, say so in the pull request.
+- Whatever people read is in `web/locales`, English and Hungarian, never in the code. If you do not write good Hungarian, write `'TO TRANSLATE'` instead of the Hungarian text: the page shows the English one, and the tests list it.
 - Documents for people have a Hungarian twin (`.hu.md`) with the same headings.
 - A new helper needs a line in the table above, with the same arguments an entry in `web/app/panels/code/lists.js`, and its words in `web/locales/*/helpers.js`. The tests say what is missing.
-- An effect that comes with the program is a file in a folder of `web/effects`, a line in `web/effects/index.js`, its texts, `node tests/frames.js NAME` and `node tools/flashing.js NAME` to record what it draws, and `npm run clips -- NAME` for its video.
+- An effect that comes with the program is a file in a folder of `web/effects`, a line in `web/effects/index.js`, its texts, its place in `web/shared/catalogue.js`, `npm run record -- NAME` to record what it draws and whether it flashes, and `npm run clips -- NAME` for its video. CONTRIBUTING.md has the steps.
 - Add tests for what you build. `npm test` is quick, for while you work: made-up clocks, nothing started. `npm run test:real` starts servers and players and watches the real clock, one file after the other (`tests/*.real.js`, some minutes). Both have to pass; neither needs lights or the internet. `npm run privacy` looks for addresses and device ids: nothing private belongs into the repository.
 - Try it for real before you call it done: `node server.js --no-players`, and look at the page at the width of a phone too.
 - Never send anything to real lights in a test, and never stop a server you did not start: it may be playing somebody's tree.

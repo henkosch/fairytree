@@ -36,7 +36,7 @@ A **Saját → Kóddal** ponttal megnyíló Effektíró JavaScript-szerkesztő, 
 - **Próba a valódi fán:** a cím alatti kapcsolóval a saját fádon is látszik minden, amit itt megnyitsz vagy átírsz, a bevezető lépései is. Egy változtatás egy-két másodperc múlva ér oda. A próba véget ér, ha kilépsz a szerkesztőből, kikapcsolod, vagy ha valaki másik effektet választ vagy lekapcsolja a fényeket; a fa ilyenkor visszatér ahhoz, ami egyébként menne rajta. Másik böngészőlap mellett is megy tovább, de ha a böngésző vagy a telefon elalszik, vagy két óráig nem változtatsz semmin, véget ér.
 - **Ellenőrzés:** megméri, hogy az effekt villog-e, elég kontrasztos és elég gyors-e, és javaslatot ad.
 
-Képlettel leírt effektekhez válaszd **Mintafák** között a **Tökéletes spirál** elrendezést: itt minden kör azonos magasságú, és az égők egyenlő távolságra vannak egymástól.
+Képlettel leírt effektekhez válaszd a **Mintafák** között a **Tökéletes spirál** elrendezést: itt minden kör azonos magasságú, és az égők egyenlő távolságra vannak egymástól.
 
 A kész effekt a böngészőben elmenthető, linkben elküldhető és fájlként letölthető. A valódi fára saját kártyával a fájl [bemásolása](#hová-kerül-a-fájl) után kerül.
 
@@ -68,7 +68,7 @@ Ha a fájl hibás, az oldal kiírja a hibát és a sor számát, a fán pedig a 
 
 ### Idegen effektfájl futtatása
 
-**A `data/effects` mappába csak megbízható forrásból származó fájlt tegyél**, és előtte olvasd el, vagy nézesd át egy MI-vel. Az ilyen fájl program. Elzárva fut: képeket rajzolhat, de nem fér hozzá a fájljaidhoz, a hálózatodhoz és más programokhoz ([hogyan](security.hu.md#mások-által-írt-effektek)). Tökéletes zár viszont nincs, ezért az oldalon keresztül nem lehet ilyet feltölteni: csak te teheted oda. Az Effektműhelyből származó linkekre és fájlokra ez nem vonatkozik.
+**A `data/effects` mappába csak megbízható forrásból származó fájlt tegyél**, és előtte olvasd el, vagy nézesd át egy MI-vel. Az ilyen fájl program. Elzárva fut: képeket rajzolhat, de nem fér hozzá a fájljaidhoz, más programokhoz és a hálózatodhoz; ez utóbbit a Node 25-ös vagy újabb változata zárja el igazán ([hogyan](security.hu.md#mások-által-írt-effektek)). Tökéletes zár viszont nincs, ezért az oldalon keresztül nem lehet ilyet feltölteni: csak te teheted oda. Az Effektműhelyből származó linkekre és fájlokra ez nem vonatkozik.
 
 ## Effekt közzététele
 

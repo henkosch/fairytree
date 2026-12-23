@@ -6,7 +6,7 @@ Where the LEDs are, and how a tree is made up or read from elsewhere.
 { strings: [ { points: [[x, y, z], ...] }, ... ] }
 ```
 
-The stored layout may also have `wound: { turns, from, clockwise, stacked }` (and `regular` and `seed`, if the tree was made of a sample that has them), what the owner said about how the strings are wound (`turns` and `clockwise` are missing if they did not say), and `guessed: true` if the points come from those answers and nothing was measured. In a measured layout a string that was added later has `guessed: true` itself. The strings of the layout are in the order of `strings.json`; whoever changes that order takes the points along (`carryOver` in `server/places.js`).
+The stored layout may also have `wound: { turns, from, clockwise, stacked }` (and `regular` and `seed`, if the tree was made of a sample that has them), what the owner said about how the strings are wound (`turns` and `clockwise` are missing if they did not say), and `guessed: true` if the points come from those answers and nothing was measured. In a measured layout a string that was added later has `guessed: true` itself. The strings of the layout are in the order of `strings.json`; whoever changes that order takes the points along (`carryOver` in `server/points.js`).
 
 One entry per string, one point per LED, in wire order from the controller. `x` and `y` lie on the floor, `z` points up, in any unit. `useTree` centres the layout on the trunk and scales it to the standard tree, so an effect always sees a tree of the same height. The trunk is taken to be in the middle of the LEDs, unless the layout says `trunk: [x, y]`, as a perfect spiral does.
 

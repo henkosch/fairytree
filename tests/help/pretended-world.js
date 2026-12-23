@@ -1,0 +1,145 @@
+/* A pretended world for the supervisor (server/keeper.js): time that passes when
+ * it is told to, lights and players that are only objects, and everything that
+ * happens written down. So an hour with a power cut takes milliseconds, and is the
+ * same every time. Import it before the supervisor.
+ */
+import { EventEmitter } from 'node:events';
+import { registerHooks } from 'node:module';
+
+const { setImmediate: soon } = globalThis;
+const PLAYER_STARTS_MS = 300;
+const ANSWER_MS = 20;
+
+export const world = {
+  time: 0, // seconds since the start
+  heard: [], // { at, what, ... } in order
+  lamps: [], // { id, address, isOn, showsFrames, loses: so many of the next answers }
+  players: [], // the processes, in the order in which they were started
+  isDiskFull: false,
+};
+let timers = [];
+let count = 0;
+const note = (what, more = {}) => world.heard.push({ at: Math.round(100 * world.time) / 100, what, ...more });
+
+// ---------------------------------------------------------------- time
+function addTimer(call, ms, every) {
+  const timer = { at: world.time + ms / 1000, order: count++, call, every, unref: () => timer };
+  timers.push(timer);
+  return timer;
+}
+function removeTimer(timer) {
+  timers = timers.filter(other => other !== timer);
+}
+const wait = ms => new Promise(done => addTimer(done, ms));
+/** Until nothing happens any more in this moment. */
+async function settled() {
+  for (let i = 0; i < 4; i++) await new Promise(done => soon(done));
+}
+/** Lets so many seconds pass. */
+export async function pass(seconds) {
+  const end = world.time + seconds;
+  for (;;) {
+    await settled();
+    const due = timers.filter(timer => timer.at <= end + 1e-9);
+    if (!due.length) break;
+    const [next] = due.sort((a, b) => a.at - b.at || a.order - b.order);
+    world.time = Math.max(world.time, next.at);
+    if (next.every) Object.assign(next, { at: next.at + next.every / 1000, order: count++ });
+    else removeTimer(next);
+    next.call();
+  }
+  world.time = end;
+}
+
+// -------------------------------------------------------------- lights
+/** Whether they answer in time. */
+async function answers(lamp, timeout) {
+  const isLost = !lamp?.isOn || lamp.loses > 0;
+  if (lamp?.isOn && isLost) lamp.loses--;
+  await wait(isLost ? timeout : ANSWER_MS);
+  return !isLost;
+}
+const lampAt = address => world.lamps.find(lamp => lamp.address === address);
+const driver = {
+  id: 'pretended',
+  async discover({ timeout, address }) {
+    note(address ? 'who is there?' : 'looks everywhere');
+    const asked = world.lamps.filter(lamp => !address || lamp.address === address);
+    const found = await Promise.all(asked.map(async lamp => ((await answers(lamp, timeout)) ? lamp : null)));
+    if (!asked.length) await wait(timeout);
+    return found.filter(Boolean).map(({ id, address: its }) => ({ id, address: its }));
+  },
+  async open({ address, leds }) {
+    return {
+      leds,
+      async start() {
+        note('lights started', { address });
+        lampAt(address).showsFrames = true;
+      },
+      async health({ timeout }) {
+        note('how are you?', { address });
+        const lamp = lampAt(address);
+        if (!(await answers(lamp, timeout))) return { ok: false, detail: 'no answer' };
+        return { ok: true, detail: '', ready: lamp.showsFrames };
+      },
+      close() {},
+    };
+  },
+};
+
+// ------------------------------------------------------------- players
+function fork(program, [n]) {
+  const player = Object.assign(new EventEmitter(), {
+    n: Number(n),
+    pid: 100 + world.players.length,
+    connected: true,
+    stdout: new EventEmitter(),
+    stderr: new EventEmitter(),
+    hangs: false,
+    news: [], // what it was told
+  });
+  const reports = addTimer(() => player.hangs || player.emit('message', { fps: 30, late: 0, points: 100 }), 1000, 1000);
+  /** Ends it, as a mistake or a signal would. */
+  player.end = (code, signal = null) => {
+    if (!player.connected && player.isOver) return;
+    Object.assign(player, { connected: false, isOver: true });
+    removeTimer(reports);
+    player.emit('exit', code, signal);
+  };
+  player.send = news => player.news.push(news);
+  player.kill = signal => player.end(null, signal);
+  player.disconnect = () => {
+    player.connected = false;
+    if (!player.hangs) addTimer(() => player.end(0), 50);
+  };
+  addTimer(() => player.emit('message', { ready: true }), PLAYER_STARTS_MS);
+  world.players.push(player);
+  note('player started', { n: player.n });
+  return player;
+}
+
+// ------------------------------------------------ in place of the real ones
+Object.assign(globalThis, {
+  setTimeout: (call, ms = 0) => addTimer(call, ms),
+  setInterval: (call, ms) => addTimer(call, ms, ms),
+  clearTimeout: removeTimer,
+  clearInterval: removeTimer,
+  pretended: { fork, driver, log: (...what) => note(what.join(' ')), now: () => 1000 + world.time },
+});
+const INSTEAD = {
+  'node:child_process': 'export const { fork } = pretended;',
+  '../drivers/index.js': `export const sameId = (a, b) => a === b;
+    export const findDrivers = async () => [pretended.driver];`,
+  '../common/log.js': 'export const { log } = pretended;',
+  '../common/clock.js': 'export const { now } = pretended;',
+};
+registerHooks({
+  resolve(name, context, next) {
+    const isInstead = name in INSTEAD && context.parentURL?.includes('/server/');
+    return isInstead ? { url: `pretended:${name}`, format: 'module', shortCircuit: true } : next(name, context);
+  },
+  load(url, context, next) {
+    if (!url.startsWith('pretended:')) return next(url, context);
+    return { format: 'module', source: INSTEAD[url.slice('pretended:'.length)], shortCircuit: true };
+  },
+});

@@ -51,9 +51,13 @@ test('every place remembers what was open in it', async () => {
   await trail.go('mine');
   await trail.go('mine', { open: 'code', wish: 'mine.js' });
   await trail.go('plan');
-  assert.deepEqual([is(), trail.openIn('mine'), trail.openIn('settings')], ['plan', 'code', null]);
+  assert.equal(is(), 'plan');
+  assert.equal(trail.openIn('mine'), 'code');
+  assert.equal(trail.openIn('settings'), null);
   await trail.go('mine');
-  assert.deepEqual([is(), shown.at(-1)], ['mine/code', 'mine/code again'], 'as it was left');
+  // As it was left.
+  assert.equal(is(), 'mine/code');
+  assert.equal(shown.at(-1), 'mine/code again');
   // To the root: from now on that is where it was left.
   trail.up();
   await rest();
@@ -70,16 +74,21 @@ test('back goes to what one saw before, the link goes up', async () => {
   trail.up();
   trail.up();
   await rest();
-  assert.deepEqual([is(), at, entries.length], ['mine', 1, 3], 'asked twice at once it is one step');
+  // Asked twice at once it is one step.
+  assert.equal(is(), 'mine');
+  assert.equal(at, 1);
+  assert.equal(entries.length, 3);
   history.back();
   await rest();
-  assert.deepEqual([is(), at], ['effects', 0]);
+  assert.equal(is(), 'effects');
+  assert.equal(at, 0);
 
   // From a card straight into the lab: up is the list, back the cards.
   await trail.go('mine', { open: 'lab', wish: 'r-1' });
   trail.up();
   await rest();
-  assert.deepEqual([is(), shown.at(-1)], ['mine', 'mine again']);
+  assert.equal(is(), 'mine');
+  assert.equal(shown.at(-1), 'mine again');
   history.back();
   await rest();
   assert.equal(is(), 'mine/lab');
@@ -101,10 +110,13 @@ test('what lies on the picture leaves the rest alone', async () => {
   assert.equal(is(), 'mine/code', 'back closes it');
   await trail.sheet('tree');
   await trail.sheet('tune');
-  assert.deepEqual([is(), at], ['mine/code+tune', 2], 'one takes the place of the other');
+  // One takes the place of the other.
+  assert.equal(is(), 'mine/code+tune');
+  assert.equal(at, 2);
   trail.sheet(null);
   await rest();
-  assert.deepEqual([is(), at], ['mine/code', 1]);
+  assert.equal(is(), 'mine/code');
+  assert.equal(at, 1);
   // On a wide screen it may stay while one goes on beside it.
   await trail.sheet('tree');
   await trail.go('plan', { sheet: 'tree' });
@@ -134,11 +146,10 @@ test('a panel goes in by itself, and leaving that is its own business', async ()
   assert.equal(is(), 'plan/>', 'a sheet does not disturb it');
   trail.up();
   await rest();
-  assert.deepEqual(
-    [ups, is(), shown.slice(drawn)],
-    [['drawn anew'], 'plan', ['plan/>+tree again', 'plan/> again']],
-    'the panel itself goes up',
-  );
+  // The panel itself goes up.
+  assert.deepEqual(ups, ['drawn anew']);
+  assert.equal(is(), 'plan');
+  assert.deepEqual(shown.slice(drawn), ['plan/>+tree again', 'plan/> again']);
   trail.inside(() => ups.push('second'));
   await trail.go('mine');
   await trail.go('plan');
@@ -162,7 +173,9 @@ test('loaded again one is where one was, and the other places have not forgotten
   await before.trail.sheet('tree');
   const { trail, shown, is } = page({ loaded: true });
   await trail.again();
-  assert.deepEqual([is(), shown], ['mine/code', ['mine/code again']], 'without the sheet');
+  // Without the sheet.
+  assert.equal(is(), 'mine/code');
+  assert.deepEqual(shown, ['mine/code again']);
   assert.equal(trail.openIn('settings'), 'scan');
   history.back();
   await rest();
@@ -176,7 +189,9 @@ test('whoever taps faster than a panel loads ends where they tapped last', async
   trail.go('mine');
   trail.go('settings', { open: 'scan' });
   await trail.go('plan');
-  assert.deepEqual([is(), shown], ['plan', ['plan']], 'and nothing else is opened on the way');
+  // And nothing else is opened on the way.
+  assert.equal(is(), 'plan');
+  assert.deepEqual(shown, ['plan']);
   // An address with another hash has no state: that is the cards.
   entries.push(null);
   jump(entries.length - 1);

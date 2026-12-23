@@ -1,6 +1,6 @@
 /* What the page can ask (docs/contracts/http.md): request -> handler, see
  * http.js. Here is only what a request may contain and what it is answered; who
- * does it is in home.js, own-shows.js, in-step.js and choosing.js.
+ * does it is in home.js, own-shows.js, play-on.js and choosing.js.
  */
 import os from 'node:os';
 import { find, isMeasuring } from '../player/effects.js';
@@ -9,9 +9,9 @@ import { copyOf, tidyTreeChoice } from '../web/shared/tree-choice.js';
 import { saveClip } from './clips.js';
 import { FIRST_TREE } from './home.js';
 import { Refused, takesBytes, wholeBody } from './http.js';
-import { choose, switchLights } from './in-step.js';
-import { isBrightness } from './lights.js';
-import { SHORTEST, cookieFor, setPassword } from './sign-in.js';
+import { playOn, switchAll } from './play-on.js';
+import { isBrightness } from './brightness.js';
+import { SHORTEST, cookieFor, setPassword } from './password.js';
 
 const MOST_NUMBERS = 2000;
 const isObject = value => !!value && typeof value === 'object' && !Array.isArray(value);
@@ -31,12 +31,12 @@ function need(isFine, status, error) {
  *
  * home, store   home.js, store.js
  * version       of the program
- * players       whether the lights are played from here
+ * plays         whether the lights are played from here
  * filmFolder    where the clips of the built-in effects go; null: nobody films them now
  *
  * Returns the function that finds the handler of a request such as 'POST show'.
  */
-export function openApi({ home, store, version, players, filmFolder }) {
+export function openApi({ home, store, version, plays, filmFolder }) {
   const { own } = home;
 
   /** For the page: all trees, also those that could not be opened. */
@@ -60,7 +60,7 @@ export function openApi({ home, store, version, players, filmFolder }) {
       ...tree.state(),
       flashing: home.mayFlash(),
       ...own.state(tree.playing()?.effect),
-      players,
+      players: plays,
       password: !!store.read('settings').password,
       clips: own.clips(),
       ...(listed.length > 1 && { tree: tree.id, trees: listed.map(aboutTree) }),
@@ -84,7 +84,7 @@ export function openApi({ home, store, version, players, filmFolder }) {
       const show = id === null ? null : find(id);
       need(show || id === null, 400, 'unknown effect');
       need(isObject(params) && (!isMeasuring(id) || isPlain(params)), 400, 'params');
-      await choose(home, targets, show, params, { goOn: goOn === true });
+      await playOn(home, targets, show, params, { goOn: goOn === true });
       return state(tree);
     },
     async 'POST lights'({ body: { on, brightness, flashing }, tree, targets }) {
@@ -93,7 +93,7 @@ export function openApi({ home, store, version, players, filmFolder }) {
         for (const target of targets) target.setBrightness(brightness);
       }
       if (flashing !== undefined) await home.allowFlashing(!!flashing);
-      if (on !== undefined) switchLights(targets, !!on);
+      if (on !== undefined) switchAll(targets, !!on);
       return state(tree);
     },
     'POST rotate'({ body: { on, group }, tree }) {
@@ -172,12 +172,13 @@ export function openApi({ home, store, version, players, filmFolder }) {
         return saved(tree, added.id);
       }
       need(home.listed().some(one => one.id === id), 400, 'unknown tree');
-      if (name !== undefined) home.rename(id, name);
+      // The sample first: if it is refused, the name stays as it was, too.
       if (sample !== undefined) {
         const empty = home.treeOf(id);
         need(empty && !empty.strings().length && !empty.isMeasured(), 409, 'it has strings, or was measured');
         await empty.become(copyOf(tidyTreeChoice(sample)));
       }
+      if (name !== undefined) home.rename(id, name);
       return saved(tree, id);
     },
     async 'POST tree/remove'({ body: { id } }) {
@@ -203,8 +204,9 @@ export function openApi({ home, store, version, players, filmFolder }) {
     },
   };
 
-  return async (request, tree) => {
-    const ofTree = { ...tree.scanRequests, ...await tree.setupRequests };
-    return requests[request] ?? ofTree[request];
+  return (request, tree) => {
+    const handler = requests[request] ?? tree.scanRequests[request];
+    // Only the setup has to wait until the drivers are found.
+    return handler ?? tree.setupRequests.then(setup => setup[request]);
   };
 }

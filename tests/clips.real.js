@@ -18,11 +18,14 @@ test('a browser loads a file once, and asks only whether it is still the same', 
   } = await ask({ range: 'bytes=0-1' });
   assert.match(etag, /^"[^"]+"$/);
   const same = await ask({ 'if-none-match': etag });
-  assert.deepEqual([same.status, same.body, same.headers.etag], [304, '', etag]);
+  assert.equal(same.status, 304);
+  assert.equal(same.body, '');
+  assert.equal(same.headers.etag, etag);
   assert.equal((await ask({ 'if-none-match': `"other", W/${etag}`, range: 'bytes=0-9' })).status, 304);
   assert.equal((await ask({ 'if-none-match': '"other"' })).status, 200);
   const part = await ask({ 'if-range': etag, range: 'bytes=10-19' });
-  assert.deepEqual([part.status, part.headers['content-length']], [206, '10']);
+  assert.equal(part.status, 206);
+  assert.equal(part.headers['content-length'], '10');
   assert.equal(
     (await ask({ 'if-range': '"other"', range: 'bytes=10-19' })).status,
     200,
@@ -83,7 +86,8 @@ test(
       ['jpg', 'image/jpeg'],
     ]) {
       const r = await fetch(`${tree.url}own-clips/p-mine.${ending}?${made}`);
-      assert.deepEqual([r.status, r.headers.get('content-type')], [200, type]);
+      assert.equal(r.status, 200);
+      assert.equal(r.headers.get('content-type'), type);
       assert.ok((await r.arrayBuffer()).byteLength > 500);
     }
     await tree.post('profile', { id: 'p-mine', name: 'Another name' });

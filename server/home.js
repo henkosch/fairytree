@@ -6,9 +6,10 @@
  * nowhere else.
  */
 import { hide, log } from '../common/log.js';
-import { openFlashingRule } from './lights.js';
+import { openFlashingRule } from './brightness.js';
 import { openOwnShows } from './own-shows.js';
-import { sameLights } from './places.js';
+import { sameLights } from './points.js';
+import { openJobs } from './scan-jobs.js';
 import { openStrings } from './strings.js';
 import { openTree } from './tree.js';
 import { FIRST_TREE, MOST_TREES, openTreeList } from './tree-list.js';
@@ -18,16 +19,17 @@ export { FIRST_TREE };
 /**
  * store     the data folder (store.js)
  * version   of the program
- * players   whether the lights are played from here
+ * plays     whether the lights are played from here
  *
  * @typedef {ReturnType<typeof openHome>} Home
  */
-export function openHome(store, { version, players }) {
+export function openHome(store, { version, plays }) {
   const list = openTreeList(store), flashingRule = openFlashingRule(store);
   /** Those in use, in the order of the list. One that cannot be opened is missing here. */
   const trees = [];
   const stringsOf = new Map(), marksOf = new Map();          // tree -> its strings; which of our effects flash on it
   const treeOf = id => trees.find(tree => tree.id === id);
+  const jobs = openJobs();
 
   stringsOf.set(FIRST_TREE, openStrings(store));
   for (const { id } of list.all()) marksOf.set(id, list.storeOf(id).read('flashing').flashing || []);
@@ -38,8 +40,8 @@ export function openHome(store, { version, players }) {
     const all = [...stringsOf.values()].map(strings => strings.layout());
     return [...new Map(all.map(layout => [JSON.stringify(layout), layout])).values()];
   }
-  /** Addresses and ids stay out of the log. */
-  function keepPrivate() {
+  /** The addresses and ids of all lights stay out of the log. */
+  function hideAddresses() {
     const all = [...stringsOf.values()].flatMap(strings => strings.all());
     hide(all.flatMap(({ address, id }) => [address, id]));
   }
@@ -56,25 +58,40 @@ export function openHome(store, { version, players }) {
       label: isFirst ? '' : `tree ${id}, `,
     };
   }
-  /** What all of them share. */
-  const homeOf = id => ({
-    mayFlash: flashingRule.allowed,
-    flashes: own.flashes,
-    codeOf: own.written.code,
-    tryAgain: own.written.again,
-    mistake: ({ id: effect, version: made, problem }) => own.written.failed(effect, made, problem),
-    stuck: ({ id: effect, version: made }) => own.written.ban(effect, made),
-    onMarks(ids) {
-      if (!stringsOf.has(id)) return;            // it was removed in the meantime
-      marksOf.set(id, ids);
-      own.tellCatalogue();
+  /** What all of them share, see openTree. */
+  const sharedWith = id => ({
+    flashing: {
+      mayFlash: flashingRule.allowed,
+      wouldFlash: own.wouldFlash,
+      version,
+      onNewTree() {
+        own.checkAgain();
+        checkWhatPlays();
+      },
+      onMarks(ids) {
+        if (!stringsOf.has(id)) return;          // it was removed in the meantime
+        marksOf.set(id, ids);
+        own.tellCatalogue();
+      },
     },
-    onNewTree: own.forgetMeasured,
-    onStrings: keepPrivate,
-    elsewhere: string => whoHas(string, id),
-    take: strings => takeAway(strings, id),
+    ownEffects: {
+      codeOf: own.effects.code,
+      tryAgain: own.effects.again,
+      mistake: ({ id: effect, version: made, problem }) => own.effects.failed(effect, made, problem),
+      stuck: ({ id: effect, version: made }) => own.effects.ban(effect, made),
+    },
+    otherTrees: {
+      whoHas: string => whoHas(string, id),
+      planTakingOff: strings => planTakingOff(strings, id),
+    },
+    hideAddresses,
+    jobs,
   });
 
+  /** If nothing may flash: what plays may do so on another layout, also with the settings it was tuned to. */
+  async function checkWhatPlays() {
+    if (!flashingRule.allowed()) await Promise.all(trees.map(tree => tree.calm()));
+  }
   /** The other tree that has these lights: { id, blink() }, or nothing. Simulated ones are nobody's. */
   function whoHas(string, exceptOn) {
     if (!string.address && !string.id) return undefined;
@@ -84,10 +101,10 @@ export function openHome(store, { version, players }) {
     }
     return undefined;
   }
-  /** Takes strings off all other trees. Resolves when their players have let go. */
-  function takeAway(strings, exceptOn) {
+  /** The plans to take strings off the other trees, of those that have any. */
+  function planTakingOff(strings, exceptOn) {
     const real = strings.filter(string => string.address || string.id);
-    return Promise.all(trees.filter(other => other.id !== exceptOn).map(tree => tree.release(real)));
+    return trees.filter(other => other.id !== exceptOn).map(tree => tree.planWithout(real)).filter(Boolean);
   }
 
   /** Opens a tree, all in one go. One that fails is left out, and the others never notice. */
@@ -95,14 +112,16 @@ export function openHome(store, { version, players }) {
     try {
       const its = belongings(id);
       stringsOf.set(id, its.strings);
-      keepPrivate();
-      const tree = openTree(id, { ...its, home: homeOf(id) });
+      hideAddresses();
+      const tree = openTree(id, { ...its, ...sharedWith(id) });
       // The files may have been changed by hand: two players on one string would only fight over it.
       const doubles = its.strings.own().filter(string => whoHas(string, id));
       if (doubles.length) {
         const which = doubles.length === 1 ? 'one of its strings is' : `${doubles.length} of its strings are`;
         log(`tree ${id}: ${which} on another tree too, and taken off this one`);
-        tree.release(doubles);
+        const plan = tree.planWithout(doubles);
+        its.store.writeAll(plan.changes);
+        plan.use();
       }
       trees.push(tree);
       return tree;
@@ -118,7 +137,8 @@ export function openHome(store, { version, players }) {
   const play = tree => tree.play().catch(e => log(`tree ${tree.id} is not played:`, e.stack));
 
   for (const { id } of list.all()) open(id);
-  own.measure();
+  own.checkAll();
+  checkWhatPlays();
 
   return {
     own, treeOf,
@@ -134,8 +154,8 @@ export function openHome(store, { version, players }) {
       list.add(id, name);
       const tree = open(id);
       if (tree) log('a tree more:', id);
-      if (tree && players) play(tree);
-      own.written.again();
+      if (tree && plays) play(tree);
+      own.effects.again();
       return tree;
     },
     rename: list.rename,
@@ -148,21 +168,22 @@ export function openHome(store, { version, players }) {
       own.tellCatalogue();
       await tree.close();
       // What flashed on that one only does not flash any more.
-      own.forgetMeasured();
-      own.written.again();
-      log(`tree ${tree.id} removed, its files stay in`, list.placeOf(tree.id));
+      own.checkAgain();
+      own.effects.again();
+      log(`tree ${tree.id} removed, its files stay in`, list.pathOf(tree.id));
     },
     mayFlash: flashingRule.allowed,
     /** One answer for the whole home. Resolves when nothing plays any more that may not. */
     async allowFlashing(allowed) {
       flashingRule.allow(allowed);
       log('flashing', allowed ? 'allowed' : 'never');
-      if (!allowed) await Promise.all(trees.map(tree => tree.calm()));
+      await checkWhatPlays();
     },
     /** Starts the players of all trees. */
     play: () => Promise.all(trees.map(play)),
     async close() {
       own.close();
+      jobs.close();
       await Promise.all(trees.map(tree => tree.close()));
     },
   };

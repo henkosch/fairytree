@@ -1,6 +1,7 @@
 /* Brightness and flashing. */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import govee from '../drivers/govee.js';
@@ -10,11 +11,14 @@ import { watchFlashes } from '../web/shared/flashing.js';
 import { atTempo } from '../web/shared/settings.js';
 import { drawer, useTree } from '../web/effects/draw.js';
 import livingRoom from '../web/trees/living_room.js';
-import { treeOf } from '../tools/measure.js';
-import { openMarks } from '../server/flashing.js';
+import { FINGERPRINTS, FLASHING, readRecord } from '../tools/lib/fingerprints.js';
+import { treeOf } from '../tools/lib/measure.js';
+import { openHome } from '../server/home.js';
+import { openMarks, openOwnChecks } from '../server/flashing.js';
+import { openStore } from '../server/store.js';
+import { eventually } from './help/wait.js';
 
 useTree(livingRoom);
-const read = name => JSON.parse(fs.readFileSync(path.join(import.meta.dirname, name), 'utf8'));
 const FPS = 30;
 /** What string 1 gets of an effect at a brightness, through `correct` if given. */
 function dimmed(id, level, seconds, correct = x => x) {
@@ -64,7 +68,8 @@ test('colours keep their hue at 10%, bright or dim', () => {
         off += Math.max(...share(a).map((v, c) => Math.abs(v - share(b)[c])));
         count++;
       }
-    assert.ok(count > 20 && off / count < 0.06, `${id}: off by ${(off / count).toFixed(3)} (${count})`);
+    assert.ok(count > 20, `${id}: off by ${(off / count).toFixed(3)} (${count})`);
+    assert.ok(off / count < 0.06, `${id}: off by ${(off / count).toFixed(3)} (${count})`);
   }
 });
 
@@ -104,7 +109,8 @@ test('at 5% no light that should be on is missing, and none has lost a colour', 
             if (!low[k][j]) missing++;
           }
       });
-      assert.ok(count > 1000 && missing / count < 0.02, `${id}: ${missing} of ${count}`);
+      assert.ok(count > 1000, `${id}: ${missing} of ${count}`);
+      assert.ok(missing / count < 0.02, `${id}: ${missing} of ${count}`);
     }
   } finally {
     string.close();
@@ -130,20 +136,17 @@ test('the brightness glides', () => {
 });
 
 test('the marks of the flashing effects are true', () => {
-  const recorded = read('flashing.json');
-  const frames = read('frames.json');
+  const recorded = readRecord(FLASHING);
+  const prints = readRecord(FINGERPRINTS);
   for (const { id, effect } of shows()) {
-    assert.equal(
-      recorded[id]?.frames,
-      frames[id].join(' '),
-      `${id} draws other frames now; measure again: node tools/flashing.js ${id}`,
-    );
-    const { score, at } = recorded[id];
-    assert.equal(!!effect.flashes, score >= 1, `${id}: ${score}`);
+    assert.ok(recorded[id], `${id} is new: npm run record -- ${id}`);
+    const { score, at, frames } = recorded[id];
+    assert.equal(frames, prints[id].join(' '), `${id} draws other pictures now: npm run record -- ${id}`);
+    assert.equal(Boolean(effect.flashes), score >= 1, `the mark "flashes" of ${id} is wrong: its score is ${score}`);
     if (score < 0.6) continue; // the rest is measured again where it flashed most
     let last;
     for (last of watchFlashes(effect, {}, { from: Math.max(0, at - 2), seconds: 2.2 }));
-    assert.equal(last.score >= 1, score >= 1, id);
+    assert.equal(last.score >= 1, score >= 1, `${id} at second ${at}`);
   }
 });
 
@@ -166,7 +169,8 @@ test('somebody who makes an effect faster makes it flash, or not', () => {
     for (last of watchFlashes(effect, {}, { seconds: 4 }));
     return last.score;
   };
-  assert.ok(worst(wheel(4)) >= 1 && worst(wheel(1)) < 1);
+  assert.ok(worst(wheel(4)) >= 1);
+  assert.ok(worst(wheel(1)) < 1);
 });
 
 test('on few LEDs more effects flash, and the server finds out which', async () => {
@@ -181,6 +185,7 @@ test('on few LEDs more effects flash, and the server finds out which', async () 
 
   const files = {};
   const store = {
+    has: name => name in files,
     read: name => structuredClone(files[name] ?? {}),
     write: (name, value) => {
       files[name] = structuredClone(value);
@@ -189,9 +194,11 @@ test('on few LEDs more effects flash, and the server finds out which', async () 
   const asked = [];
   let marks;
   let forgotten = 0;
+  let version = '1.0.0';
   const open = () =>
     openMarks({
       store,
+      version,
       shows,
       onNewTree() {
         forgotten++;
@@ -199,22 +206,84 @@ test('on few LEDs more effects flash, and the server finds out which', async () 
       onMarks: ids => {
         marks = [...ids];
       },
-      flashes: async id => {
+      check: async id => {
         asked.push(id);
         return id === 'frost';
       },
     });
-  await open().useTree(null);
-  assert.deepEqual([asked, marks, forgotten], [[], [], 0], 'on our own tree all marks are known');
+  await open().useLayout(null);
+  // On our own tree all marks are known.
+  assert.deepEqual(asked, []);
+  assert.deepEqual(marks, []);
+  assert.deepEqual(files, {}, 'nothing is written until there is something to keep');
+  assert.equal(forgotten, 0);
   const fifty = treeOf('1x50');
-  await open().useTree(fifty);
-  assert.deepEqual([marks, forgotten, asked.includes('disco'), asked.length > 50], [['frost'], 1, false, true]);
+  await open().useLayout(fifty);
+  assert.deepEqual(marks, ['frost']);
+  assert.equal(forgotten, 1);
+  assert.equal(asked.includes('disco'), false);
+  assert.equal(asked.length > 50, true);
   asked.length = 0;
-  await open().useTree(fifty);
-  assert.deepEqual([asked, marks, forgotten], [[], ['frost'], 1], 'only once');
-  await open().useTree(null);
-  assert.deepEqual([marks, forgotten], [[], 2]);
+  await open().useLayout(fifty);
+  // Only once.
+  assert.deepEqual(asked, []);
+  assert.deepEqual(marks, ['frost']);
+  assert.equal(forgotten, 1);
+  await open().useLayout(null);
+  assert.deepEqual(marks, []);
+  assert.equal(forgotten, 2);
+  // After an update effects may draw something else, on every tree.
+  version = '1.1.0';
+  await open().useLayout(null);
+  assert.equal(forgotten, 3);
+  await open().useLayout(fifty);
+  version = '1.2.0';
+  asked.length = 0;
+  await open().useLayout(fifty);
+  assert.ok(asked.length > 50);
   setOwn({ marks: ['frost'] });
-  assert.ok(find('frost').flashes && !find('snow').flashes);
+  assert.ok(find('frost').flashes);
+  assert.ok(!find('snow').flashes);
   setOwn({});
+});
+
+test('whoever asked before the trees changed gets the answer for the new ones', async () => {
+  let flashes = false;
+  const answers = [];
+  const checks = openOwnChecks({
+    book: { unmeasured: () => null, forgetMeasured() {} },
+    isMeasuring: () => false,
+    checkEverywhere() {
+      const result = flashes;
+      return new Promise(resolve => answers.push(() => resolve(result)));
+    },
+  });
+  const asked = checks.wouldFlash({ id: 'x', effect: { id: 'x' }, params: {}, measured: false }, { speed: 1 });
+  flashes = true;
+  checks.forget();
+  answers.shift()();
+  await eventually('it is asked again', () => answers.length);
+  answers.shift()();
+  assert.equal(await asked, true);
+  checks.close();
+});
+
+test('nothing may flash, and the tree becomes another one: what plays is checked as it was tuned', async t => {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'tree-lights-'));
+  const store = openStore(folder);
+  const { id, effect } = find('fireflies');
+  // Twice as fast it flashes with 50 LEDs, but not on our tree, and at its own pace on neither.
+  const params = atTempo({}, effect.defaults, 2);
+  store.write('settings', { flashing: false });
+  store.write('show', { id, params, since: new Date().toISOString() });
+  const home = openHome(store, { version: '1.0.0', plays: false });
+  t.after(async () => {
+    await home.close();
+    fs.rmSync(folder, { recursive: true, force: true });
+  });
+  const tree = home.treeOf('1');
+  assert.equal(await home.own.wouldFlash(find(id), params), false);
+  assert.equal(tree.shown().id, id);
+  await tree.become({ look: { fir: 'spruce' }, layout: treeOf('1x50') });
+  await eventually('something else is on', () => tree.shown().id !== id);
 });

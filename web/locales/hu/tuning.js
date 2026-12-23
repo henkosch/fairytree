@@ -19,11 +19,11 @@ export default {
   reset: 'Eredeti beállítások',
   nothing: 'Ennek az effektnek nincsenek beállításai.',
   numbered: '{n}. {name}',
-  unit: { none: '{n}', s: '{n} mp', leds: '{n} égő', deg: '{n}°', per_s: '{n} / mp' },
+  unit: { none: '{n}', s: '{n} mp', leds: '{n} égő', deg: '{n}°', per_s: '{n} / mp', leds_per_s: '{n} égő/mp' },
   colours: {
     rays: 'Sugarak', flash: 'Villanás', dark: 'Árnyékok', fanned: 'Felszított parázs', ring: 'Gyűrű',
-    amber: 'Borostyán', first: 'Első fény', second: 'Második fény', snow: 'Hó', window: 'Kivilágított ablak', rails: 'Sínek', windows: 'Ablakok', smoke: 'Füst', after: 'Utófény', arm: 'Karok', background: 'Háttér', ball: 'Gömb', bark: 'Fakéreg', base: 'Alapfény', bass: 'Mély hangok', beam: 'Forgó sík',
-    belly: 'Pocak', berry: 'Bogyók', blush: 'Pír', bolt: 'Villám', bright: 'Legvilágosabb láng', build: 'Felpörgés', bulb: 'Égők',
+    amber: 'Borostyán', first: 'Első fény', second: 'Második fény', snow: 'Hó', window: 'Kivilágított ablak', rails: 'Sínek', windows: 'Ablakok', smoke: 'Füst', after: 'Utófény', arm: 'Karok', arm_one: 'Kar', background: 'Háttér', ball: 'Gömb', bark: 'Fakéreg', base: 'Alapfény', bass: 'Mély hangok', beam: 'Forgó sík',
+    belly: 'Pocak', berry: 'Bogyók', blush: 'Pír', bolt: 'Villám', bright: 'Legvilágosabb láng', build: 'Felpörgés', bulb: 'Égő',
     burst: 'Robbanás', candle: 'Gyertyafény', cap: 'Csúcsok', cinnamon: 'Fahéj', clouds: 'Felhők', cold: 'Hideg',
     colour: 'Szín', cool: 'Kihűlő', core: 'Közép', cream: 'Krém', cross: 'Függőleges sík', deep: 'Legmélyebb láng', dust: 'Por',
     ember: 'Parázs', fir: 'Fenyőzöld', flake: 'Hópelyhek', fly: 'Szentjánosbogarak', foam: 'Hab', front: 'Fagy széle', glint: 'Csillanások', gold: 'Arany',
@@ -34,7 +34,7 @@ export default {
     under: 'Levelek fonákja', violet: 'Ibolya', warm: 'Meleg', water: 'Víz', wax: 'Viasz',
   },
   settings: {
-    afterglow: 'Utófény', trail: 'Csóva hossza', low: 'Az alsó fény ringása', high: 'A felső fény ringása', rays: 'A sugarak ringása',
+    apart: 'Gyűrűk távolsága', afterglow: 'Utófény', trail: 'Csóva hossza', low: 'Az alsó fény ringása', high: 'A felső fény ringása', rays: 'A sugarak ringása',
     pace: 'Egy kör ideje', tail: 'A csóva hossza', wagon_count: 'Vagonok', ambient: 'Nyugalmi fény', arms: 'Karok', beat: 'Ütem', bend: 'Hajlás', berries: 'Bogyók száma', berry: 'Bogyók izzása', blanket: 'Hótakaró',
     blobs: 'Gömbök száma', bob: 'Ringás', breath: 'Egy lélegzet', bubbles: 'Buborékok', burn_max: 'Leghosszabb égés', burn_min: 'Legrövidebb égés',
     burst: 'Robbanás mérete', climb: 'Kúszás', columns: 'Oszlopok', core: 'Fénypont mérete', count: 'Hány legyen', cross: 'Áthaladás', curl: 'Kunkorodás', cycle: 'Egy kör',
