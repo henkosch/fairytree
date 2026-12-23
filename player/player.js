@@ -113,7 +113,7 @@ async function openLight(config, session, release) {
   light = next;
   raw = !!config.raw;
   if (even?.fps !== light.fps) even = evenness(light.fps, line => console.log(line));
-  even.begin(nameOf(mixer.now() ?? { id: null }));
+  even.begin(nameOf(mixer.onNow() ?? { id: null }));
   if (session !== undefined) light.adopt?.(session);
   await light.start();
   mixer.setPace(light.fps);
@@ -212,8 +212,10 @@ tell({ ready: true });
 
 while (!stopping) {
   if (Object.keys(news).length) await hear();
-  const show = light && !held ? mixer.now() : null;
-  if (show) await play(show);
+  const canPlay = light && !held;
+  if (canPlay) mixer.putOnWhatIsReady();
+  const show = mixer.onNow();
+  if (canPlay && show) await play(show);
   else await sleep(IDLE_MS);
 }
 if (light && !(news.hold ?? held)) await light.stop();

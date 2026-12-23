@@ -30,11 +30,11 @@ Whoever needs pictures asks a *run* for them: the player, the trial of a new fil
 - `frames(from, count, params, { fps, string })` resolves to `count` pictures as bytes and how long one took. The box of the page has the same (`web/app/sandbox/box.js`), and the same code answers in all three places: `web/shared/inside.js`.
 - `play({ string, fps, params, seconds })` is for a player: `at(second)` gives the picture for a moment without waiting. Behind the fence they are made about a second ahead (`player/ahead.js`), ten at a time at most. What is late leaves the last one on, and an older one never follows a newer.
 - `tune(params)`: other settings. Pictures with them come from as soon as they can be there; until then the old ones go on. If they do not work, that is an error, and the old ones stay.
-- A show is put on when it is ready. Behind the fence that takes a moment (0.2 s on a PC, a second or two on a small computer): the show before goes on meanwhile, and only then begins to fade.
+- A show is put on when it is ready. Behind the fence that takes a moment (0.2 s on a PC, a second or two on a small computer): the show before goes on meanwhile, and only then begins to fade. If only the tree or the files are other ones, the same show is drawn afresh in its place without a fade, and one that is still fading out goes on doing so.
 
 The fence around a strange effect, one process for each string that plays it and for each trial:
 
-1. A process of its own, `player/fenced/main.js`, of about 80 MB. It can be ended whatever the code does, and gets nothing of our surroundings.
+1. A process of its own, `player/fenced/main.js`. With the player itself that makes 140 to 180 MB for each string that plays such an effect. It can be ended whatever the code does, and gets nothing of our surroundings.
 2. In it the code has a world of its own (`node:vm`, `player/fenced/world.js`) with nothing but the language: no files, no network, no timers, no way to make programs from text, no `import(...)`. Texts go in and a text comes out; no object or function of Node is ever within its reach, and nothing of the code is ever looked at outside. `player/fenced/bare.js` nails down the two things Node itself uses in there, `Promise` and the places of an error.
 3. Node's own permissions for that process: it may read its own folder, and nothing else. It cannot write, start programs or load addons. From Node 25 on that includes the network, from Node 26 on it even gives the reading back before the code comes.
 4. Behind both, what is left of Node in that thread is frozen and has its dangerous parts removed (`harden.js`).

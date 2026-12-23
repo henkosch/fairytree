@@ -72,7 +72,7 @@ function setUp({ covered = () => false } = {}) {
   function play(seconds) {
     const seen = [];
     for (const end = time + seconds; time < end - 1e-6;) {
-      mixer.now();
+      mixer.putOnWhatIsReady();
       seen.push(mixer.picture()[0]?.[0] ?? 0);
       time = mixer.dueAt();
       mixer.advance();
@@ -127,7 +127,7 @@ test('the same start with other settings or another name goes on where it is', a
   await show('p-mine', { v: 100, step: 10 }, { start, effect: 'lamp' });
   assert.equal(runs.length, 1);
   assert.equal(runs[0].plays, 1);
-  assert.equal(mixer.now().id, 'p-mine');
+  assert.equal(mixer.onNow().id, 'p-mine');
 });
 
 test('what does not work changes nothing', async () => {
@@ -230,6 +230,52 @@ test('another tree or other files: it is drawn afresh, without a fade', async ()
   play(0.1);
   assert.deepEqual(said, ['on lamp', 'again lamp']);
   assert.equal(runs.length, 2);
+});
+
+test('another tree or other files in the middle of a fade: the fade goes on', async () => {
+  const { show, play, mixer, runs } = setUp();
+  await show('lamp', { v: 0 });
+  play(1);
+  // As softly as at night.
+  await show('other', { v: 200 }, { fade_s: 15 });
+  const seen = play(5);
+  mixer.show(mixer.newest(), { anew: true });
+  await settled();
+  seen.push(...play(4));
+  mixer.setPace(FPS / 2);
+  await settled();
+  seen.push(...play(7));
+  assert.ok(
+    steps(seen).every(d => d >= 0 && d <= 3),
+    seen.join(' '),
+  );
+  assert.equal(seen.at(-1), 200);
+  assert.equal(runs.filter(run => !run.closed).length, 1, 'nothing of all that is left open');
+});
+
+test('a show whose process ends while it starts is still the one that is wanted', { timeout: 10000 }, async () => {
+  const { show, play, runs, mixer } = setUp();
+  await show('lamp', { v: 50 });
+  play(1);
+  let fail;
+  const code = {
+    version: 'a',
+    wait: new Promise(resolve => {
+      fail = resolve;
+    }),
+  };
+  await show('own', { v: 90 }, { code });
+  runs[1].closed = new Error('ended');
+  fail();
+  await settled();
+  assert.equal(mixer.newest().id, 'own', 'what is on is another one');
+  // The layout changes before the next try.
+  mixer.show(mixer.newest(), { anew: true });
+  await settled();
+  assert.equal(play(1.5).at(-1), 90);
+  await pause(2300);
+  assert.equal(runs.length, 3, 'and it is not started twice');
+  mixer.close();
 });
 
 test('under the pictures of a browser nobody sees a change, so it does not fade', async () => {
