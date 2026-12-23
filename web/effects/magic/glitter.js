@@ -1,56 +1,73 @@
+/* Gold glitter on a warm amber shimmer. In the first version clouds of gold dust
+ * drift through it, and now and then a sheen of light sweeps across and sets a
+ * whole band of it sparkling. In the second it is nearly dark, until a wave of
+ * light spreads from a point and leaves the glitter behind it sparkling and warm.
+ */
 import {
-  REACH, Random, TAU, ZTOP, bulbId, chanceOf, clamp, distance, dot, fbm3, glints, happenings, noise, placesOf, settle,
-  smooth, tilted,
+  REACH, Random, TAU, ZTOP, addTo, bell, chanceOf, cycle, decay, distance, fbm3, glints, happenings, noise, placesOf,
+  rise, settle, shade, tilted,
 } from '../helpers.js';
+import { fromMiddle, ownNumber } from '../lib/tree.js';
 
-// Gold glitter: a warm amber shimmer, clouds of gold dust drifting down
-// through it, sharp glints everywhere, and now and then a sheen of light
-// sweeping across that sets a whole band of them sparkling.
-const GLITTER = { base: [22, 8, 0], gold: [255, 150, 15], glint: [255, 235, 180], sheen_s: 7, seed: 83 };
-function glitter(t, p) {
-  const G = placesOf(p), k = Math.floor(t / p.sheen_s), r = Random(p.seed * 5 + k);
-  const n = tilted(r.uniform(0.5, 1.2), r.uniform(0, TAU)).n, age = t - k * p.sheen_s;
-  const extent = REACH + ZTOP / 2, front = -extent + 2 * extent * age / 2.5;
-  return settle(G.map(({ x, y, z }, i) => {
-    const s = p.seed * 1000 + bulbId(p, i) * 5;
-    const shimmer = 0.2 + 1.1 * noise(s, (0.4 + 0.6 * chanceOf(s + 1)) * t) ** 2;
-    const cloud = smooth(clamp((fbm3(p.seed, 0.25 * x + 0.2 * Math.sin(0.3 * t), 0.25 * y, 0.18 * z + 0.25 * t) - 0.55) / 0.15, 0, 1));
-    const sheen = Math.exp(-0.5 * ((dot({ x, y, z: z - ZTOP / 2 }, n) - front) / 1.5) ** 2);
-    const glint = glints(t, s, 1.6, 0.25 + 0.5 * cloud) + sheen * glints(t, s + 3, 0.25, 0.6);
-    return [0, 1, 2].map(c => p.base[c] * shimmer + p.gold[c] * 0.75 * cloud * shimmer + p.glint[c] * glint);
-  }));
+const GLITTER = {
+  base: [22, 8, 0], gold: [255, 150, 15], glint: [255, 235, 180],
+  sheen_s: 7,                         // from one sheen to the next
+  seed: 83,
+};
+const WAVES = { ...GLITTER, every_s: 4.5, speed_leds: 7, wave_seed: 179 };
+export default [
+  { id: 'glitter', mood: 'party', defaults: GLITTER, colors: glitter },
+  { id: 'glitter_wave', mood: 'party', defaults: WAVES, colors: glitterWave },
+];
+
+/** Every LED shimmers at its own pace, dark for longer than bright. */
+function shimmer(own, time) {
+  const pace = 0.4 + 0.6 * chanceOf(own + 1);
+  return 0.2 + 1.1 * noise(own, pace * time) ** 2;
+}
+/** The amber ground with some gold dust on it, 0 to 1, and glints. */
+function sparkling(shimmering, dust, glint, settings) {
+  const colour = shade(settings.base, shimmering);
+  addTo(colour, settings.gold, dust * shimmering);
+  addTo(colour, settings.glint, glint);
+  return colour;
 }
 
-// Gold glitter in the dark: now and then a wave of light spreads from a
-// point, and the glitter behind it bursts into glints and glows warm.
-const GLITTER_WAVE = { ...GLITTER, every_s: 4.5, speed_leds: 7, wave_seed: 179 };
-function glitterWave(t, p) {
-  const G = placesOf(p), waves = happenings(t, p.every_s, p.wave_seed, 7);
-  return settle(G.map((L, i) => {
-    const s = p.seed * 1000 + bulbId(p, i) * 5;
-    const shimmer = 0.2 + 1.1 * noise(s, (0.4 + 0.6 * chanceOf(s + 1)) * t) ** 2;
-    let warm = 0, burst = glints(t, s, 2.5, 0.12), edge = 0;
-    for (const w of waves) {
-      const e = distance(L, w.point) - p.speed_leds * (t - w.at);
-      if (e < 0) {
-        const since = -e / p.speed_leds;
-        warm += w.size * Math.exp(-since / 1.0);
-        burst += glints(t, s + 11 * Math.round(w.at * 10), 0.15, 0.8 * Math.exp(-since / 0.9));
-      }
-      edge += w.size * Math.exp(-0.5 * (e / 1.1) ** 2) * Math.exp(-(t - w.at) / 3);
+// --------------------------------------------------------------------- dust and a sheen of light
+function glitter(time, settings) {
+  const sheen = sheenNow(time, settings);
+  return settle(placesOf(settings).map((place, index) => {
+    const own = ownNumber(settings, index), dust = cloud(place, time, settings);
+    const inSheen = bell(fromMiddle(place, sheen.ahead) - sheen.front, 1.5);
+    const glint = glints(time, own, 1.6, 0.25 + 0.5 * dust) + inSheen * glints(time, own + 3, 0.25, 0.6);
+    return sparkling(shimmer(own, time), 0.75 * dust, glint, settings);
+  }));
+}
+function cloud({ x, y, z }, time, { seed }) {
+  return rise(fbm3(seed, 0.25 * x + 0.2 * Math.sin(0.3 * time), 0.25 * y, 0.18 * z + 0.25 * time), 0.55, 0.7);
+}
+/** Which way the sheen goes, and how far it is from the middle of the tree. It crosses in two and a half
+ * seconds; then it is outside until the next one. */
+function sheenNow(time, settings) {
+  const { round, age } = cycle(time, settings.sheen_s), chance = Random(settings.seed * 5 + round);
+  const ahead = tilted(chance.uniform(0.5, 1.2), chance.uniform(0, TAU)).n, reach = REACH + ZTOP / 2;
+  return { ahead, front: -reach + 2 * reach * age / 2.5 };
+}
+
+// --------------------------------------------------------------------------- waves in the dark
+function glitterWave(time, settings) {
+  const waves = happenings(time, settings.every_s, settings.wave_seed, 7);
+  return settle(placesOf(settings).map((place, index) => {
+    const own = ownNumber(settings, index);
+    let warm = 0, glint = glints(time, own, 2.5, 0.12);
+    for (const { at, point, size } of waves) {
+      const age = time - at, behind = settings.speed_leds * age - distance(place, point);     // below 0: not here yet
+      glint += 0.8 * size * bell(behind, 1.1) * decay(age, 3);
+      if (behind <= 0) continue;
+      const since = behind / settings.speed_leds;
+      warm += size * decay(since, 1);
+      glint += glints(time, own + 11 * Math.round(10 * at), 0.15, 0.8 * decay(since, 0.9));
     }
-    return [0, 1, 2].map(c => p.base[c] * shimmer + p.gold[c] * 0.6 * warm * shimmer + p.glint[c] * (burst + 0.8 * edge));
+    return sparkling(shimmer(own, time), 0.6 * warm, glint, settings);
   }));
 }
-
-export default [{
-  id: 'glitter',
-  mood: 'party',
-  defaults: GLITTER,
-  colors: glitter,
-}, {
-  id: 'glitter_wave',
-  mood: 'party',
-  defaults: GLITTER_WAVE,
-  colors: glitterWave,
-}];

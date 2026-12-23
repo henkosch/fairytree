@@ -1,57 +1,69 @@
+/* Magic smoke with faint sparkles caught inside. In the first version slow wisps
+ * curl up and round the tree, violet, teal and rose. In the second a puff bursts
+ * out now and then from a point of the dark tree, billows, climbs and thins out.
+ */
 import {
-  bulbId, chanceOf, clamp, distance, fbm3, glints, happenings, mix, mod, noise, noise3, placesOf, settle, smooth,
+  addTo, bell, blank, chanceOf, comeAndGo, decay, distance, fbm3, glints, happenings, mix, mod, noise, noise3,
+  placesOf, rise, settle, shade, turned,
 } from '../helpers.js';
+import { ownNumber } from '../lib/tree.js';
 
-// Magic smoke: slow coloured wisps curl up and around the tree, shading
-// from violet to teal to rose, with faint sparkles caught inside.
-const SMOKE = { rise: 0.5, curl: 0.15, colour_1: [120, 0, 255], colour_2: [0, 170, 200], colour_3: [255, 0, 120], seed: 103 };
-function smoke(t, p) {
-  const G = placesOf(p);
-  return settle(G.map(({ x, y, z }, i) => {
-    const s = p.seed * 1000 + bulbId(p, i) * 5, turn = p.curl * z + 0.2 * t, c = Math.cos(turn), sn = Math.sin(turn);
-    const field = fbm3(p.seed, 0.22 * (c * x - sn * y), 0.22 * (sn * x + c * y), 0.14 * z - 0.3 * p.rise * t);
-    const wisp = smooth(clamp((field - 0.5) / 0.12, 0, 1));
-    const hue = noise3(p.seed + 5, 0.08 * x, 0.08 * y, 0.06 * z - 0.05 * t);
-    const tint = hue < 0.5 ? mix(p.colour_1, p.colour_2, smooth(clamp((hue - 0.3) / 0.2, 0, 1))) : mix(p.colour_2, p.colour_3, smooth(clamp((hue - 0.5) / 0.2, 0, 1)));
-    const breath = 0.6 + 0.4 * noise(s, 0.6 * t);
-    const spark = wisp * glints(t, s, 2.2, 0.3, 0.03, 0.2);
-    return tint.map(v => v * wisp * wisp * breath + 200 * spark);
+const SMOKE = {
+  rise: 0.5,                          // how fast it climbs
+  curl: 0.15,                         // how much it winds round the trunk
+  colour_1: [120, 0, 255], colour_2: [0, 170, 200], colour_3: [255, 0, 120],
+  seed: 103,
+};
+const PUFFS = { ...SMOKE, every_s: 3, grow_leds: 8, life_s: 5, puff_seed: 181 };
+export default [
+  { id: 'smoke', mood: 'calm', defaults: SMOKE, colors: wisps },
+  { id: 'smoke_puff', mood: 'calm', defaults: PUFFS, colors: puffs },
+];
+
+// ------------------------------------------------------------------------------ slow wisps
+function wisps(time, settings) {
+  return settle(placesOf(settings).map((place, index) => {
+    const own = ownNumber(settings, index), thick = wisp(place, time, settings);
+    const breath = 0.6 + 0.4 * noise(own, 0.6 * time);
+    const colour = shade(tint(place, time, settings), thick ** 2 * breath);
+    addTo(colour, [200, 200, 200], thick * glints(time, own, 2.2, 0.3, 0.03, 0.2));
+    return colour;
   }));
 }
-
-// Puffs of magic smoke: now and then one bursts out from a point of the
-// dark tree, billows out and up, curls and fades, glittering inside.
-const SMOKE_PUFF = { ...SMOKE, every_s: 3, grow_leds: 8, life_s: 5, puff_seed: 181 };
-const PUFF_TINTS = [[120, 0, 255], [0, 170, 200], [255, 0, 120], [60, 0, 255], [0, 200, 140]];
-function smokePuff(t, p) {
-  const G = placesOf(p), puffs = happenings(t, p.every_s, p.puff_seed, p.life_s);
-  return settle(G.map((L, i) => {
-    const { x, y, z } = L, s = p.seed * 1000 + bulbId(p, i) * 5, out = [0, 0, 0];
-    for (const w of puffs) {
-      const age = t - w.at, R = p.grow_leds * w.size * (1 - Math.exp(-age / 1.1));
-      const d = distance(L, { ...w.point, z: w.point.z + 1.2 * age });
-      if (d > R + 2.5) continue;
-      const key = Math.round(w.at * 100), tint = PUFF_TINTS[Math.floor(chanceOf(key) * PUFF_TINTS.length)];
-      const wisp = smooth(clamp((fbm3(p.seed + mod(key, 97), 0.3 * x, 0.3 * y, 0.25 * z - 0.4 * age) - 0.35) / 0.2, 0, 1));
-      // Fades in fast and out slowly: gone to nothing by the end of its life.
-      const fade = smooth(clamp(age / 0.3, 0, 1)) * smooth(clamp((p.life_s - age) / (0.4 * p.life_s), 0, 1));
-      const density = (1 - smooth(clamp(d / Math.max(R, 0.5), 0, 1)) ** 2) * Math.exp(-age / (0.45 * p.life_s)) * fade;
-      const rim = 0.6 * Math.exp(-0.5 * ((d - R) / 0.9) ** 2) * Math.exp(-age / 1.2) * fade;
-      const sparkle = 0.6 * density * glints(t, s + key, 1.2, 0.35, 0.03, 0.15);
-      for (let c = 0; c < 3; c++) out[c] += tint[c] * (2.4 * wisp * density + rim) + 230 * sparkle;
-    }
-    return out;
-  }));
+/** How thick the smoke is at a place, 0 to 1. It climbs and winds itself round the trunk. */
+function wisp(place, time, settings) {
+  const { x, y, z } = turned(place, settings.curl * place.z + 0.2 * time);
+  return rise(fbm3(settings.seed, 0.22 * x, 0.22 * y, 0.14 * z - 0.3 * settings.rise * time), 0.5, 0.62);
+}
+/** Each colour has large clouds of its own, which climb slowly; their borders are soft. */
+function tint({ x, y, z }, time, { seed, colour_1, colour_2, colour_3 }) {
+  const cloud = noise3(seed + 5, 0.08 * x, 0.08 * y, 0.06 * z - 0.05 * time);
+  return mix(mix(colour_1, colour_2, rise(cloud, 0.3, 0.5)), colour_3, rise(cloud, 0.5, 0.7));
 }
 
-export default [{
-  id: 'smoke',
-  mood: 'calm',
-  defaults: SMOKE,
-  colors: smoke,
-}, {
-  id: 'smoke_puff',
-  mood: 'calm',
-  defaults: SMOKE_PUFF,
-  colors: smokePuff,
-}];
+// ----------------------------------------------------------------------------------- puffs
+const PUFF_COLOURS = [[120, 0, 255], [0, 170, 200], [255, 0, 120], [60, 0, 255], [0, 200, 140]];
+function puffs(time, settings) {
+  const places = placesOf(settings), picture = blank(settings, [0, 0, 0]);
+  for (const puff of happenings(time, settings.every_s, settings.puff_seed, settings.life_s)) {
+    paintPuff(picture, places, puff, time, settings);
+  }
+  return settle(picture);
+}
+/** It bursts out quickly, then grows slower and slower, and climbs. A bright rim runs ahead of the smoke. */
+function paintPuff(picture, places, { at, point, size }, time, settings) {
+  const age = time - at, number = Math.round(100 * at), life = settings.life_s;
+  const colour = PUFF_COLOURS[Math.floor(chanceOf(number) * PUFF_COLOURS.length)];
+  const middle = { ...point, z: point.z + 1.2 * age }, radius = settings.grow_leds * size * (1 - decay(age, 1.1));
+  const strength = comeAndGo(age, life, 0.3, 0.4 * life);
+  const thick = strength * decay(age, 0.45 * life), bright = strength * 0.6 * decay(age, 1.2);
+  places.forEach((place, index) => {
+    const away = distance(place, middle);
+    if (away > radius + 2.5) return;
+    const smoke = thick * (1 - rise(away, 0, Math.max(radius, 0.5)) ** 2), rim = bright * bell(away - radius, 0.9);
+    const { x, y, z } = place, cloud = fbm3(settings.seed + mod(number, 97), 0.3 * x, 0.3 * y, 0.25 * z - 0.4 * age);
+    addTo(picture[index], colour, 2.4 * smoke * rise(cloud, 0.35, 0.55) + rim);
+    const glitter = glints(time, ownNumber(settings, index) + number, 1.2, 0.35, 0.03, 0.15);
+    addTo(picture[index], [230, 230, 230], 0.6 * smoke * glitter);
+  });
+}
