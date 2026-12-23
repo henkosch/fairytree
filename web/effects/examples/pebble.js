@@ -1,4 +1,4 @@
-import { Random, addTo, dist3, geo, landmarks, lerp3, rise, settle, soft } from 'magic-fairy-tree';
+import { Random, addTo, distance, landmarks, mix, placesOf, rise, settle, soft } from 'magic-fairy-tree';
 
 // A pebble falls into still water: a wave spreads from a point of the tree.
 export default {
@@ -12,12 +12,12 @@ export default {
       const chance = Random(settings.seed * 100 + count), age = time - (count + chance.random()) * settings.every_s;
       if (age >= 0 && age < lasts) waves.push({ from: chance.choice(landmarks), age });
     }
-    return settle(geo(settings).map(place => {
+    return settle(placesOf(settings).map(place => {
       const colour = [...settings.water];
       for (const { from, age } of waves) {
-        const away = dist3(place, from.slice(2)) - settings.speed_leds * age;  // 0 where the wave is just now
+        const away = distance(place, from) - settings.speed_leds * age;  // 0 where the wave is just now
         const fade = rise(age, 0, 0.3) * (1 - rise(age, 1, lasts));  // it begins softly and tires
-        addTo(colour, lerp3([255, 255, 255], settings.foam, rise(age, 0, 0.8)), 0.9 * fade * Math.exp(-0.5 * (away / width) ** 2));
+        addTo(colour, mix([255, 255, 255], settings.foam, rise(age, 0, 0.8)), 0.9 * fade * Math.exp(-0.5 * (away / width) ** 2));
       }
       return colour;
     }));

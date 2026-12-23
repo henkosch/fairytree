@@ -1,7 +1,4 @@
-import { TAU, clamp, smooth, ramp } from '../lib/math.js';
-import { noise } from '../lib/random.js';
-import { paintBy, addTo } from '../lib/light.js';
-import { alive } from '../lib/time.js';
+import { TAU, addTo, alive, clamp, noise, paintBy, ramp, smooth } from '../helpers.js';
 
 // Winter dusk: the glowing horizon sinks and climbs again, stars above it.
 const DUSK = { tide_s: 17, seed: 833 };

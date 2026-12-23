@@ -26,7 +26,7 @@ The page never calls `fetch` for its data. `web/app/connection.js` returns an ob
 
 The browser form is used on GitHub Pages, with `?demo`, and when nobody answers `GET api/state`. All addresses are relative, so the page works under any sub-address.
 
-A link can carry a show: `#show=aurora_3d&mint=00ff88&fold_s=4.2`. A profile goes as its effect with all its settings and its `name`, because nobody else has it. It plays on the screen only; opening a link never changes a real tree.
+A link can carry a show: `#show=aurora_3d&low=00ff88&fold_s=4.2`. A profile goes as its effect with all its settings and its `name`, because nobody else has it. It plays on the screen only; opening a link never changes a real tree.
 
 ## Who owns which part of the screen
 

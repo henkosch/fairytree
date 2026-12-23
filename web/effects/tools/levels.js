@@ -1,5 +1,5 @@
-import { mod, clamp } from '../lib/math.js';
-import { blank, finish } from '../lib/light.js';
+import { blank, clamp, mod } from '../helpers.js';
+import { finish } from '../lib/light.js';
 
 // Finds the dimmest value each colour of the LEDs can still show: from the
 // controller up, blocks of 15 LEDs (fewer on a short string) at rising values

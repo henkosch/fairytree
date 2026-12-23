@@ -16,11 +16,11 @@ test('GIFT coordinates lie between -1 and 1, and go up from 0', () => {
 
 test('a map written and read again is the same tree', () => {
   useTree(livingRoom);
-  const before = strings().flat(2);
+  const before = strings().flat().flatMap(led => Object.values(led));
   for (const again of [fromGift(toGift(livingRoom), [200, 200]), fromPixelblaze(toPixelblaze(livingRoom), [200, 200]), readMap(toGift(livingRoom), [200, 200]), readMap(toPixelblaze(livingRoom), [200, 200])]) {
     useTree(again);
     assert.deepEqual(strings().map(s => s.length), [200, 200]);
-    strings().flat(2).forEach((v, i) => assert.ok(Math.abs(v - before[i]) < 1e-3));
+    strings().flat().flatMap(led => Object.values(led)).forEach((v, i) => assert.ok(Math.abs(v - before[i]) < 1e-3));
   }
 });
 

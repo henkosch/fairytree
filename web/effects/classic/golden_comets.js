@@ -1,12 +1,10 @@
-import { TAU, mod, clamp, rgb, smooth } from '../lib/math.js';
-import { ZTOP, geo, onSurface, wire } from '../lib/tree.js';
-import { blank, glow, settle } from '../lib/light.js';
+import { TAU, ZTOP, blank, clamp, glow, mod, onSurface, placesOf, rgb, settle, smooth, wire } from '../helpers.js';
 
 const COMETS = { background: [0, 0, 34], tail: [255, 110, 0], core: [0, 53, 32], lap_s: 10 };
 function comets(t, p) {
   // One comet for every 40 steps of wire.
   const phase = mod(4 + (200 / p.lap_s) * t, 40), { step } = wire(p);
-  return geo(p).map((_, i) => {
+  return placesOf(p).map((_, i) => {
     const d = mod(phase - mod(i * step, 40) + 10, 40) - 10;
     const glow = Math.exp(-0.5 * (d / 1.35) ** 2);
     const u = clamp(d / 16, 0, 1);
@@ -18,7 +16,7 @@ function comets(t, p) {
 
 // Golden comets climbing the tree on a helix of their own.
 function comets3d(t, p) {
-  const G = geo(p), out = blank(p, p.background), turns = 4, du = 1.2 / 110;
+  const G = placesOf(p), out = blank(p, p.background), turns = 4, du = 1.2 / 110;
   const path = u => onSurface(TAU * turns * u, ZTOP * u, 0.2);
   for (let c = 0; c < 5; c++) {
     const u = mod(t / p.lap_s + c / 5, 1);

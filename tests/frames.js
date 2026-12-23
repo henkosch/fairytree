@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { drawer, useTree } from '../web/effects/draw.js';
 import { EFFECTS } from '../web/effects/index.js';
-import { fromRecipe } from '../web/effects/lib/layers.js';
+import { fromRecipe } from '../web/effects/recipes/layers.js';
 import { RECIPES } from '../web/effects/recipes/index.js';
 import livingRoom from '../web/trees/living_room.js';
 

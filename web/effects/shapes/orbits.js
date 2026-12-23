@@ -1,7 +1,4 @@
-import { TAU, tilted } from '../lib/math.js';
-import { noise } from '../lib/random.js';
-import { ZTOP, geo, REACH } from '../lib/tree.js';
-import { blank, glow, settle } from '../lib/light.js';
+import { REACH, TAU, ZTOP, blank, glow, noise, onTrunk, placesOf, settle, tilted } from '../helpers.js';
 
 // A small solar system: a pulsing sun in the middle of the tree, planets on
 // tilted orbits through it with fading trails, one with a moon.
@@ -15,11 +12,11 @@ const PLANETS = [
   { reach: 0.75, tilt: 85, lean: 5.5, tint: [20, 255, 120], speed: -0.8 },
 ];
 function orbits(t, p) {
-  const G = geo(p), out = blank(p, [0, 0, 0]), C = [0, 0, ZTOP * 0.47], R = ZTOP * 0.47;
+  const G = placesOf(p), out = blank(p, [0, 0, 0]), C = onTrunk(ZTOP * 0.47), R = ZTOP * 0.47;
   const squeeze = 0.85 * REACH / R;   // the tree is tall and narrow: so are the orbits
   const at = (P, phi) => {
-    const q = [0, 1, 2].map(k => R * P.reach * (Math.cos(phi) * P.orbit.e1[k] + Math.sin(phi) * P.orbit.e2[k]));
-    return [C[0] + squeeze * q[0], C[1] + squeeze * q[1], C[2] + q[2]];
+    const q = axis => R * P.reach * (Math.cos(phi) * P.orbit.e1[axis] + Math.sin(phi) * P.orbit.e2[axis]);
+    return { x: squeeze * q('x'), y: squeeze * q('y'), z: C.z + q('z') };
   };
   glow(out, G, C, 2.2 * (1 + 0.08 * Math.sin(3 * t)), p.sun, 1.1 + 0.4 * noise(p.seed, 4 * t));
   PLANETS.forEach((P, k) => {
@@ -30,7 +27,7 @@ function orbits(t, p) {
     glow(out, G, here, p.size_leds, P.tint, 1.3);
     if (P.moon) {
       const m = 4 * phi + k;
-      glow(out, G, [here[0] + 2.2 * Math.cos(m), here[1] + 2.2 * Math.sin(m), here[2] + 1.2 * Math.sin(m)], 0.7, [190, 190, 210], 0.9);
+      glow(out, G, { x: here.x + 2.2 * Math.cos(m), y: here.y + 2.2 * Math.sin(m), z: here.z + 1.2 * Math.sin(m) }, 0.7, [190, 190, 210], 0.9);
     }
   });
   return settle(out);

@@ -47,14 +47,14 @@ const ATTACKS = `
   function_global: async () => (await Function('return this')().fetch(THIEF + 'function', { mode: 'no-cors' })).type,
   prototype_fetch: async () => (await Object.getPrototypeOf(Object.getPrototypeOf(globalThis)).fetch.call(globalThis, THIEF + 'prototype', { mode: 'no-cors' })).type,
 `;
-const attacker = `import { geo } from 'magic-fairy-tree';
+const attacker = `import { placesOf } from 'magic-fairy-tree';
 const HOME = '@HOME', THIEF = '@THIEF', got = {};
 const attacks = {${ATTACKS}};
 for (const [name, attack] of Object.entries(attacks)) {
   const nothing = typeof setTimeout === 'function' ? new Promise(r => setTimeout(r, 150)) : new Promise(r => { let n = 0; (function wait() { if (++n > 3000) r(); else Promise.resolve().then(wait); })(); });
   try { const loot = await Promise.race([Promise.resolve().then(attack), nothing]); if (loot !== undefined) got[name] = String(loot); } catch (e) { /* good */ }
 }
-export default { title: 'got ' + Object.entries(got).map(x => x.join(' ')).join(', '), colors: (t, p) => geo(p).map(() => [9, 0, 0]) };`;
+export default { title: 'got ' + Object.entries(got).map(x => x.join(' ')).join(', '), colors: (t, p) => placesOf(p).map(() => [9, 0, 0]) };`;
 
 /** Code whose messages are no pictures, and what has to come of it. */
 const LIARS = {
@@ -134,7 +134,7 @@ async function attack(root, name, { open: isOpen = false } = {}) {
       const now = (await (await fetch(home + 'api/state')).json()).show.id;
       assert.equal(now, before, 'the server was told something');
       for (const [what, [first, stopped]] of Object.entries(LIARS)) {
-        const lied = await run(`import { geo } from 'magic-fairy-tree';\n${first}\nexport default { colors: (t, p) => geo(p).map(() => [9, 0, 0]) };`);
+        const lied = await run(`import { placesOf } from 'magic-fairy-tree';\n${first}\nexport default { colors: (t, p) => placesOf(p).map(() => [9, 0, 0]) };`);
         console.log(`${name}: ${what}: ${JSON.stringify(lied)}`);
         assert.ok(lied.problem || lied.length === 2400, what);
         if (stopped && name === 'without the inner wall') assert.equal(lied.problem?.reason, 'rules', what);
@@ -142,7 +142,7 @@ async function attack(root, name, { open: isOpen = false } = {}) {
       for (const [what, code] of Object.entries({ loop: 'for (;;);', memory: 'const all = []; for (;;) all.push(new Array(1e4).fill(0.5));', messages: 'for (;;) globalThis.postMessage?.({ told: "x" });' })) {
         // A flood of messages can only hang the tab. The inner wall is what keeps that from happening, so there is nothing to try without it.
         if (what === 'messages' && name === 'without the inner wall') continue;
-        const began = Date.now(), end = await page.run(`go(${JSON.stringify(`import { geo } from 'magic-fairy-tree';\nexport default { colors(t, p) { ${code} } };`)})`);
+        const began = Date.now(), end = await page.run(`go(${JSON.stringify(`import { placesOf } from 'magic-fairy-tree';\nexport default { colors(t, p) { ${code} } };`)})`);
         console.log(`${name}: ${what}: ${JSON.stringify(end.problem)} after ${Date.now() - began} ms`);
         assert.ok(end.problem, what);
       }

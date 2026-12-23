@@ -1,4 +1,7 @@
-import { Random, ZTOP, addTo, alive, bulbId, dist3, geo, glints, h01, noise, rise, settle, soft, tintTo } from 'magic-fairy-tree';
+import {
+  Random, ZTOP, addTo, alive, bulbId, chanceOf, distance, glints, noise, onTrunk, placesOf, rise, settle, soft,
+  tintTo,
+} from 'magic-fairy-tree';
 
 // A bell rings in the treetop, at moments nobody can foretell. Each stroke is
 // a ring of gold that runs down the tree; the windows it passes light up, glow
@@ -22,19 +25,19 @@ export default {
   mood: 'calm',
   defaults: { snow: [10, 30, 90], gold: [255, 150, 30], window: [255, 80, 8], every_s: 6, seed: 12 },
   colors(time, settings) {
-    const now = strokes(time, settings), top = [0, 0, ZTOP], width = soft(1.2, PACE);  // the faster, the softer: then nothing flickers
-    return settle(geo(settings).map((place, index) => {
-      const number = bulbId(settings, index), away = dist3(place, top);
+    const now = strokes(time, settings), top = onTrunk(ZTOP), width = soft(1.2, PACE);  // the faster, the softer: then nothing flickers
+    return settle(placesOf(settings).map((place, index) => {
+      const number = bulbId(settings, index), away = distance(place, top);
       // Below everything: snow that drifts between dark and dim, no two bulbs alike.
-      const drift = rise(noise(settings.seed, 0.12 * place[4] + place[1] + 0.35 * time), 0.35, 0.9);
+      const drift = rise(noise(settings.seed, 0.12 * place.z + place.angle + 0.35 * time), 0.35, 0.9);
       const colour = settings.snow.map(value => value * (0.15 + 0.85 * drift) * alive(time, settings, number, 0.6));
-      const isWindow = h01(number * 13 + settings.seed) < 0.4;
+      const isWindow = chanceOf(number * 13 + settings.seed) < 0.4;
       for (const stroke of now) {
         const age = time - stroke.at, ahead = away - PACE * age;  // > 0: the ring is not here yet
         const fade = stroke.loud * (1 - rise(age, LASTS_S - 3, LASTS_S));  // gone before it is forgotten
         addTo(colour, settings.gold, fade * Math.exp(-0.5 * (ahead / width) ** 2) * Math.exp(-age / 3));
         if (isWindow && ahead < 0) {
-          const since = -ahead / PACE, stays = 2 + 5 * h01(number * 7 + stroke.at);  // each window goes dark in its own time
+          const since = -ahead / PACE, stays = 2 + 5 * chanceOf(number * 7 + stroke.at);  // each window goes dark in its own time
           tintTo(colour, settings.window, fade * rise(since, 0, 0.5) * (1 - rise(since, stays, stays + 1.5)) * (0.6 + 0.4 * noise(number, 2 * time)));
         }
       }

@@ -77,26 +77,26 @@ Save it anywhere, for example as `data/my-lake.json`: nothing looks for it there
 A file in `data/effects/`, for example `data/effects/two_sparrows.js`. Its name (small letters, digits, `_`, `-`) becomes the id: `own-two_sparrows`. The server notices it within seconds, tries it in a process of its own, and shows it as a card. If it does not work, the card list says why and on which line, and the tree goes on with what it played. Saving a better version changes the running effect where it is.
 
 ```js
-import { geo, settle } from 'magic-fairy-tree';
+import { placesOf, settle } from 'magic-fairy-tree';
 
 export default {
   title: { en: 'Two Sparrows', hu: 'Két veréb' },   // or just one text
   story: { en: 'They have found the tree.' },        // a sentence or two for the card: the picture, not the technique
   mood: 'calm',                                      // calm, party, night, or leave it out
   defaults: { gold: [255, 150, 30], every_s: 6, seed: 12 },
-  colors(time, settings) { return settle(geo(settings).map(place => settings.gold)); },
+  colors(time, settings) { return settle(placesOf(settings).map(place => settings.gold)); },
 };
 ```
 
-- **`colors(time, settings)`** returns one `[r, g, b]` for every LED of the string being drawn, `geo(settings)`, in that order. Whole numbers, 0 to 255: `settle()` at the end makes them. `time` is the seconds since the effect began; the tree may play it for hours. Only the order of the arguments counts, their names are up to you: the effects that come with the program write `t` and `p` for short, and mostly `G` for `places`, `L` for `place`, `id` for `number`, `out` for `picture`.
+- **`colors(time, settings)`** returns one `[r, g, b]` for every LED of the string being drawn, `placesOf(settings)`, in that order. Whole numbers, 0 to 255: `settle()` at the end makes them. `time` is the seconds since the effect began; the tree may play it for hours. Only the order of the arguments counts, their names are up to you.
 - **What is worked out from the tree** (the LEDs near a point, say) may be kept, but has to be forgotten when another tree is put up:
   ```js
   let near = null;
   onNewTree(() => { near = null; });
-  // in colors(): near ??= allLeds.filter(place => dist3(place, [0, 0, ZTOP]) < 4);
+  // in colors(): near ??= allLeds.filter(place => distance(place, onTrunk(ZTOP)) < 4);
   ```
-- **It depends on nothing but `time`, `settings` and the tree.** No `Math.random()`, no clock, nothing remembered from one frame to the next, because frames are skipped and drawn in several places. Chance comes from `Random(seed)` and `h01(number)`, which always say the same. "What happened a moment ago" is worked out again from `time`: see the second and third example.
-- **An LED** is `[height 0..1, angle, x, y, z]`. The trunk is at x = y = 0, `z` goes up from 0 to `ZTOP` (27), and the unit is about the distance between neighbours on the wire: a light of size 1 is a few LEDs, the tree's radius is about 6 at the bottom and 3 halfway up. The page looks at it from the side where x and y are positive. Trees have 50 to 1000 LEDs on one or more strings; never count on a number.
+- **It depends on nothing but `time`, `settings` and the tree.** No `Math.random()`, no clock, nothing remembered from one frame to the next, because frames are skipped and drawn in several places. Chance comes from `Random(seed)` and `chanceOf(number)`, which always say the same. "What happened a moment ago" is worked out again from `time`: see the second and third example.
+- **An LED** is `{ height, angle, x, y, z }`: `height` is 0 at the foot and 1 at the top, `angle` goes round the trunk, and `x`, `y`, `z` say where it hangs in the room. A point is `{ x, y, z }`, so an LED can stand wherever a point can. The trunk is at x = y = 0, `z` goes up from 0 to `ZTOP` (27), and the unit is about the distance between neighbours on the wire: a light of size 1 is a few LEDs, the tree's radius is about 6 at the bottom and 3 halfway up. The page looks at it from the side where x and y are positive. Trees have 50 to 1000 LEDs on one or more strings; never count on a number.
 - **`defaults`** are what a person can tune: colours as `[r, g, b]`, and numbers. The endings `_s` (seconds) and `_leds` (LED spacings) and the words `speed`, `count`, `seed` get the right control and make the tempo slider work. Use every one of them through `settings`.
 - **Imports**: only `'magic-fairy-tree'`, and files beside yours whose name begins with an underscore (`'./_shared.js'`). The file also runs in the browser, which has nothing else.
 - It should need less than 3 ms for a string of 200 LEDs; above 20 ms it is refused.
@@ -105,41 +105,63 @@ export default {
 
 | | |
 |---|---|
-| `geo(settings)` | the LEDs of the string being drawn. The way to begin |
-| `likeFirst(settings)` | instead of `geo(settings)`: when all strings hang side by side, every one shows what the first shows. The first candles were made for that |
+| **The tree** | |
+| `placesOf(settings)` | the LEDs of the string being drawn. The way to begin |
+| `likeFirst(settings)` | instead of `placesOf(settings)`: when all strings hang side by side, every one shows what the first shows |
 | `bulbId(settings, index)` | the number of its i-th LED in the whole tree: the seed for whatever a bulb does by itself |
-| `heightOf(place)` | an LED's height, 0 to 1 |
 | `ZTOP`, `REACH` | the height of the tree, and how far the farthest LED is from the trunk |
-| `radiusAt(z)`, `onSurface(angle, z, out)` | the tree's radius at a height; a point on its surface, `out` spacings outside. For everything that moves over the tree |
 | `strings`, `allLeds`, `landmarks` | the LEDs of every string; of all together; some all over the tree, to put things on |
-| `wide(size)` | the size a small light needs on a tree with few LEDs. `glow` does it by itself |
-| `wire(settings)`, `repeat(settings, pattern)` | for a pattern along the wire. Rarely what you want: people see the tree, not the wire |
 | `onNewTree(forget)` | if you keep something worked out from the tree, forget it here |
+| **Points in the room** | |
+| `onSurface(angle, z, out)` | a point on the surface of the tree, `out` spacings outside. For everything that moves over it |
+| `onTrunk(z)`, `pointAt(angle, radius, z)` | a point in the middle, `onTrunk(ZTOP)` is the tip; a point so far from the trunk |
+| `radiusAt(z)` | the tree's radius at a height |
+| `somewhere(chance, top, foot)` | a place on the surface by chance, `{ angle, z, point }`, as likely here as there. `chance` is a `Random(...)` |
+| `spiral(turns)` | a track round the tree from the foot to the tip. `.at(way, out, above)` is the point after so many spacings, `.length` the whole way. An even angle is not an even pace on a cone; this is |
+| `distance(place, point)` | the distance between an LED and a point, or any two |
+| `turnBy(angle, other)` | how far `angle` is from `other`, the short way round, with its sign. Times `radiusAt(z)` it is in LED spacings |
+| `turned(point, angle)` | a point turned round the trunk: look up `fbm3` there, and the clouds turn |
+| `tilted(tilt, toward)`, `dot(first, second)` | a tilted disk, `{ n, e1, e2 }`; `dot(place, n)` is how far an LED lies above it |
+| **Painting** | |
 | `paintBy(settings, (height, angle, place, number) => colour)` | the shortest way to an effect: a colour for each LED, already settled |
 | `blank(settings, colour)` | a picture in one colour to paint on |
 | `glow(picture, places, point, size, colour, strength)` | adds a soft ball of light at a point of the room. The brush for everything that moves |
 | `cover(picture, places, point, size, colour, strength)` | puts a solid light there: it hides what was painted before, so its colour stays its own. For whatever stands in front: a lantern, a bird, a train. `glow` adds and turns pale over other light |
-| `spiral(turns)` | a track round the tree from the foot to the tip. `.at(distance, out, above)` is the point after so many spacings, `.length` the whole way. An even angle is not an even pace on a cone; this is |
-| `spot(picture, step, center, width, colour, strength, wraps)` | the same along the wire |
-| `addTo(colour, light, strength)`, `tintTo(colour, light, strength)` | adds light to one LED; moves its colour towards another, so a light passing by stays pure |
 | `settle(picture)` | **the last step, always** (except by night): whole numbers, too bright ones scaled so their colour stays, and dim colours cleaned, because LEDs show dim green too strongly |
-| `glints(time, number, every, share, up, down)` | short sparkles of one bulb now and then, 0 to about 1. `up` of 0.1 and `down` of 0.3 are soft, 0.02 and 0.08 sharp |
+| `wide(size)` | the size a small light needs on a tree with few LEDs. `glow` and `cover` do it by themselves |
+| `wire(settings)`, `repeat(settings, pattern)`, `spot(picture, step, center, width, colour, strength, wraps)` | for a pattern along the wire. Rarely what you want: people see the tree, not the wire |
+| **Colours** | |
+| `mix(first, second, amount)`, `shade(colour, level)` | a colour between two others; the same one brighter or darker |
+| `addTo(colour, light, strength)`, `tintTo(colour, light, strength)` | change a colour in its place: add light to it; move it towards another, so a light passing by stays pure |
+| `ramp(stops, x)`, `between(colours, x)` | along `[[0, colour], [0.4, colour], [1, colour]]`; round and round a list of colours |
+| `lighter(colour, amount)` | towards warm white, for the brightest point |
+| `rgb(red, green, blue)` | three numbers as a colour an LED can show. `settle` does it by itself |
+| **How light comes, goes and ends** | |
+| `rise(x, from, to)` | 0 to 1 while `x` goes from `from` to `to`, gently. **Use it wherever you would write `if (x > from)`** |
+| `bell(away, width)` | 1 in the middle, soft on both sides: `bell(distance(place, point), 2)` is a ball, `bell(place.z - 10, 1)` a ring |
+| `decay(age, time)` | dies away: 0 before it begins, 1 when it begins, a third after `time`, a twentieth after three times that |
+| `comeAndGo(age, lasts, up, down)` | the light of something that lives for `lasts` seconds: up in the first `up`, down in the last `down` |
 | `blink(age, up, down)` | one flash: up in `up` seconds, then dying away |
+| `soft(width, speed)` | the width of something that moves `speed` spacings a second: the faster, the softer |
+| **When things happen** | |
+| `cycle(time, lasts, shift)` | something that begins again and again: `{ round, age, share }`, which time it is, the seconds since it began, and the share of it that is over |
+| `recent(time, every, lasts)` | the numbers of the events that can be seen now, if one begins about every `every` seconds. When exactly, its number says: `(number + chance.random()) * every` |
+| `trail(time, every, lasts)` | the grains that something moving has dropped, `{ number, born, age }`, the oldest first. Paint each where the thing was at `born` |
+| `happenings(time, every, seed, lasts)` | gusts, waves, touches: irregular moments, sometimes two close together. Each has `at`, `point` (on the tree), its `angle`, and `size` |
+| `uneven(time, seed)` | time that hurries and lingers, and never goes back |
+| `beatAt(time, settings)`, `pulse(beats, fall)` | for music: `beatAt` counts beats from `settings.bpm`, `pulse` is 0 to 1 within one |
+| **Chance and the life of a bulb** | |
+| `Random(seed)` | a generator: `.random()`, `.uniform(from, to)`, `.randrange(n)`, `.choice(list)`. A fresh one for each event, from the event's number |
+| `chanceOf(number)` | one number 0 to 1 for a number: a bulb's own pace, colour, moment |
 | `noise(line, x)` | smooth chance along a line, 0 to 1: for everything that breathes, wavers, wanders. `noise(number, time / 3)` changes about every 3 seconds |
 | `noise3(line, x, y, z)`, `fbm3(line, x, y, z)` | the same in space: clouds, mist, flames. 0.2 × the LED's place makes clouds a few branches wide; add `time` to one of them to let it drift. `fbm3` has finer detail; both stay mostly between 0.3 and 0.7 |
-| `Random(seed)` | a generator: `.random()`, `.uniform(a, b)`, `.randrange(n)`, `.choice(list)`. A fresh one for each event, from the event's number |
-| `h01(number)` | one number 0 to 1 for a number: a bulb's own pace, colour, moment |
-| `rise(x, from, to)` | 0 to 1 while `x` goes from `from` to `to`, gently. **Use it wherever you would write `if (x > from)`** |
-| `soft(width, speed)` | the width of something that moves `speed` spacings a second: the faster, the softer |
-| `uneven(time, seed)` | time that hurries and lingers, and never goes back |
 | `alive(time, settings, number, depth)` | a bulb's own slow breath, to multiply a surface with |
-| `happenings(time, every, seed, lasts)` | gusts, waves, touches: irregular moments, sometimes two close together. Each has `at`, `P` (a point on the tree), `size` |
-| `hit(age, fall)`, `pulse(beats, fall)`, `beatAt(time, settings)` | for music: `beatAt` counts beats from `settings.bpm`, `pulse` is 0 to 1 within one |
-| `lerp3(first, second, mix)`, `ramp(stops, x)` | between two colours; along `[[0, colour], [0.4, colour], [1, colour]]` |
-| `between(colours, x)`, `lighter(colour, mix)` | round and round a list of colours; towards warm white, for the brightest point |
-| `dimmed(picture)`, `byNight(settings, (place, number) => colour)`, `awake(time, settings, number)`, `slow(time, settings, number, pace)`, `glimmer(time, settings, number, pace, rare)` | for night effects, instead of `settle` and `paintBy`: never above 83, half of the bulbs dark |
-| `dist3(place, point)`, `dot3(first, second)`, `turnBy(angle, other)`, `tilted(tilt, toward)` | the distance of an LED from a point; the angle from `other` to `angle`, the short way; a tilted disk |
-| `TAU`, `mod(x, length)`, `clamp(x, least, most)`, `smooth(x)`, `rgb(red, green, blue)` | arithmetic |
+| `glints(time, number, every, share, up, down)` | short sparkles of one bulb now and then, 0 to about 1. `up` of 0.1 and `down` of 0.3 are soft, 0.02 and 0.08 sharp |
+| **By night** | |
+| `dimmed(picture)`, `byNight(settings, (place, number) => colour)` | instead of `settle` and `paintBy`: nothing is ever brighter than 83 |
+| `awake(time, settings, number)`, `slow(time, settings, number, pace)`, `glimmer(time, settings, number, pace, rare)` | whether a bulb is one of the lit half; its slow breath; a faint glow now and then |
+| **Arithmetic** | |
+| `TAU`, `mod(x, length)`, `clamp(x, least, most)`, `smooth(x)` | a whole turn; a remainder that is never below 0; between two numbers; soft at both ends |
 
 ### What the real tree taught us
 
@@ -160,7 +182,9 @@ A tree is a few hundred points of light in a dark room, seen from three metres, 
 - **What goes round is behind the tree half of the time.** Let it come back within 20 seconds, or have something else to see meanwhile.
 - **No fast flashing.** Three flashes a second over a large part of the tree can harm people with epilepsy. A single bulb may sparkle as it likes.
 
-Worth reading before a larger one: `web/effects/shapes/comets_impact.js` (an event with a before and an after), `web/effects/nature/sea.js` (a surface that lives), `web/effects/calm/village.js` (many small stories), `web/effects/magic/fairy.js` (a trail), `web/effects/calm/steam_train.js` (a whole story, written by an AI that had read only this guide), `web/effects/night/embers.js` (a night effect in ten lines). They import from `../lib/`; yours gets the same from `'magic-fairy-tree'`.
+Worth reading before a larger one, the easy ones first: `web/effects/night/lullaby.js` (a walk with a trail, by night), `web/effects/shapes/blades.js` (one event after the other), `web/effects/party/lasers.js` (a beat), `web/effects/nature/blaze.js` (fire, and gusts that fan it), `web/effects/nature/sea.js` (a surface that lives), `web/effects/classic/starforge.js` (an event with a before and an after), `web/effects/calm/steam_train.js` (a whole story). They import from `../helpers.js`; yours gets the same from `'magic-fairy-tree'`.
+
+They all read from the top down, and so should yours: a sentence or two what one sees; the settings; `colors` as an outline in words, what there is and in which order it is painted; then each part as a small function, `paintSmoke`, `paintStar`. A number has a name, or a word beside it that says what it is, and its unit if that is not plain.
 
 ### Three examples
 
@@ -168,7 +192,7 @@ Worth reading before a larger one: `web/effects/shapes/comets_impact.js` (an eve
 
 ```js
 // data/effects/warm_breath.js
-import { bulbId, h01, lerp3, noise, paintBy, rise } from 'magic-fairy-tree';
+import { chanceOf, mix, noise, paintBy, rise } from 'magic-fairy-tree';
 
 export default {
   title: { en: 'Warm Breath', hu: 'Meleg lélegzet' },
@@ -179,9 +203,9 @@ export default {
   colors(time, settings) {
     // paintBy calls this for every LED: height 0 to 1, angle, the LED itself, its number.
     return paintBy(settings, (height, angle, place, number) => {
-      const own = settings.breath_s * (0.7 + 0.8 * h01(number + settings.seed));  // each bulb has a pace of its own
+      const own = settings.breath_s * (0.7 + 0.8 * chanceOf(number + settings.seed));  // each bulb has a pace of its own
       const level = rise(noise(settings.seed * 1000 + number, time / own), 0.3, 0.95);  // and spends much of its time in the dark
-      return lerp3(settings.rose, settings.amber, height).map(value => value * level);  // rose below, amber above
+      return mix(settings.rose, settings.amber, height).map(value => value * level);  // rose below, amber above
     });
   },
 };
@@ -191,7 +215,7 @@ export default {
 
 ```js
 // data/effects/two_sparrows.js
-import { TAU, ZTOP, blank, geo, glow, lerp3, noise, onSurface, rise, settle } from 'magic-fairy-tree';
+import { TAU, ZTOP, blank, glow, mix, noise, onSurface, placesOf, rise, settle } from 'magic-fairy-tree';
 
 // Two small lights chase each other round the tree and drop glitter as they go.
 const GRAIN_S = 0.06;  // a grain of glitter every so often
@@ -208,13 +232,13 @@ export default {
   story: { en: 'They have found the tree, and now nobody can stop them.', hu: 'Rátaláltak a fára, és most már nincs megállás.' },
   defaults: { night: [0, 2, 14], first: [255, 170, 60], second: [90, 190, 255], pace_s: 9, tail_s: 2.4, seed: 3 },
   colors(time, settings) {
-    const places = geo(settings), picture = blank(settings, settings.night);
+    const places = placesOf(settings), picture = blank(settings, settings.night);
     [settings.first, settings.second].forEach((tint, bird) => {
       // The grains were dropped at fixed moments and stay where they fell. They come up softly, twinkle and fade.
       for (let grain = Math.ceil((time - settings.tail_s) / GRAIN_S); grain * GRAIN_S < time; grain++) {
         const age = time - grain * GRAIN_S, left = 1 - age / settings.tail_s;
         const twinkle = 0.3 + 0.7 * noise(settings.seed + 100 * bird + grain, 4 * time);
-        glow(picture, places, where(bird, grain * GRAIN_S, settings), 0.75, lerp3([20, 0, 60], tint, left), 0.5 * rise(age, 0, 0.1) * left ** 2 * twinkle);
+        glow(picture, places, where(bird, grain * GRAIN_S, settings), 0.75, mix([20, 0, 60], tint, left), 0.5 * rise(age, 0, 0.1) * left ** 2 * twinkle);
       }
       glow(picture, places, where(bird, time, settings), 1.1, tint, 1.2);  // the bird itself
     });
@@ -227,7 +251,10 @@ export default {
 
 ```js
 // data/effects/midnight_bells.js
-import { Random, ZTOP, addTo, alive, bulbId, dist3, geo, glints, h01, noise, rise, settle, soft, tintTo } from 'magic-fairy-tree';
+import {
+  Random, ZTOP, addTo, alive, bulbId, chanceOf, distance, glints, noise, onTrunk, placesOf, rise, settle, soft,
+  tintTo,
+} from 'magic-fairy-tree';
 
 // A bell rings in the treetop, at moments nobody can foretell. Each stroke is
 // a ring of gold that runs down the tree; the windows it passes light up, glow
@@ -251,19 +278,19 @@ export default {
   mood: 'calm',
   defaults: { snow: [10, 30, 90], gold: [255, 150, 30], window: [255, 80, 8], every_s: 6, seed: 12 },
   colors(time, settings) {
-    const now = strokes(time, settings), top = [0, 0, ZTOP], width = soft(1.2, PACE);  // the faster, the softer: then nothing flickers
-    return settle(geo(settings).map((place, index) => {
-      const number = bulbId(settings, index), away = dist3(place, top);
+    const now = strokes(time, settings), top = onTrunk(ZTOP), width = soft(1.2, PACE);  // the faster, the softer: then nothing flickers
+    return settle(placesOf(settings).map((place, index) => {
+      const number = bulbId(settings, index), away = distance(place, top);
       // Below everything: snow that drifts between dark and dim, no two bulbs alike.
-      const drift = rise(noise(settings.seed, 0.12 * place[4] + place[1] + 0.35 * time), 0.35, 0.9);
+      const drift = rise(noise(settings.seed, 0.12 * place.z + place.angle + 0.35 * time), 0.35, 0.9);
       const colour = settings.snow.map(value => value * (0.15 + 0.85 * drift) * alive(time, settings, number, 0.6));
-      const isWindow = h01(number * 13 + settings.seed) < 0.4;
+      const isWindow = chanceOf(number * 13 + settings.seed) < 0.4;
       for (const stroke of now) {
         const age = time - stroke.at, ahead = away - PACE * age;  // > 0: the ring is not here yet
         const fade = stroke.loud * (1 - rise(age, LASTS_S - 3, LASTS_S));  // gone before it is forgotten
         addTo(colour, settings.gold, fade * Math.exp(-0.5 * (ahead / width) ** 2) * Math.exp(-age / 3));
         if (isWindow && ahead < 0) {
-          const since = -ahead / PACE, stays = 2 + 5 * h01(number * 7 + stroke.at);  // each window goes dark in its own time
+          const since = -ahead / PACE, stays = 2 + 5 * chanceOf(number * 7 + stroke.at);  // each window goes dark in its own time
           tintTo(colour, settings.window, fade * rise(since, 0, 0.5) * (1 - rise(since, stays, stays + 1.5)) * (0.6 + 0.4 * noise(number, 2 * time)));
         }
       }

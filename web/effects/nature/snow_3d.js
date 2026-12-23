@@ -1,7 +1,6 @@
-import { TAU, clamp, smooth, lerp3, turnBy } from '../lib/math.js';
-import { Random, noise } from '../lib/random.js';
-import { ZTOP, strings, allLeds, geo, radiusAt, wide } from '../lib/tree.js';
-import { blank, settle } from '../lib/light.js';
+import {
+  Random, TAU, ZTOP, allLeds, blank, clamp, mix, noise, placesOf, radiusAt, settle, smooth, strings, turnBy, wide,
+} from '../helpers.js';
 
 // Calm snowfall seen on the tree's surface. A flake lights the LEDs nearest
 // to it whether they sit outside or deep between the branches, and shares
@@ -12,7 +11,7 @@ const SNOW_3D = {
   night: [0, 0, 6], flake: [225, 232, 255], ice: [60, 110, 255], seed: 2412,
 };
 function snow3d(t, p) {
-  const own = geo(p), others = strings.filter(s => s !== own), size = wide(p.size_leds), out = blank(p, p.night);
+  const own = placesOf(p), others = strings.filter(s => s !== own), size = wide(p.size_leds), out = blank(p, p.night);
   const top = ZTOP + 2, slowest = 0.65 * p.speed_leds, lasts = top / slowest + p.melt_s;
   const reach = 3 * size, k2 = -0.5 / (size * size);
   // On a few LEDs fewer flakes, or they drown in them; among many LEDs a flake has more to share.
@@ -32,9 +31,9 @@ function snow3d(t, p) {
     const a = a0 + settling * (p.sway_leds * Math.sin(wave * age + phase) + breeze) / round;
     const share = (G, use) => {
       for (let i = 0; i < G.length; i++) {
-        const dz = G[i][4] - z;
+        const dz = G[i].z - z;
         if (dz > reach || dz < -reach) continue;
-        const da = turnBy(G[i][1], a) * round, d2 = dz * dz + da * da;
+        const da = turnBy(G[i].angle, a) * round, d2 = dz * dz + da * da;
         if (d2 < reach * reach) use(i, Math.exp(k2 * d2));
       }
     };
@@ -45,7 +44,7 @@ function snow3d(t, p) {
     const u = rest / p.melt_s, melt = (1 - u) ** 1.6, cold = Math.min(1, 0.35 * (1 - near) + 1.2 * u);
     const glimmer = rest > 0 ? 0.5 * Math.exp(-0.5 * ((rest - r.uniform(1, 4)) / 0.18) ** 2) : 0;
     const light = (power * melt + glimmer) * smooth(clamp(age / 0.8, 0, 1)) * 1.7 * plenty / (sum + 0.35);
-    const tint = lerp3(p.flake, p.ice, cold);
+    const tint = mix(p.flake, p.ice, cold);
     for (const [i, w] of mine) for (let c = 0; c < 3; c++) out[i][c] += tint[c] * light * w;
   }
   return settle(out);

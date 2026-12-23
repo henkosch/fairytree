@@ -1,4 +1,4 @@
-import { dist3, lerp3, onSurface, paintBy } from 'magic-fairy-tree';
+import { distance, mix, onSurface, paintBy } from 'magic-fairy-tree';
 
 export default {
   title: { en: 'My Wave', hu: 'A hullámom' },
@@ -7,9 +7,9 @@ export default {
     const start = onSurface(1, 5);
     const age = time % settings.every_s;  // seconds since the wave began
     return paintBy(settings, (height, angle, place) => {
-      const away = Math.abs(dist3(place, start) - settings.speed_leds * age);  // 0 where the wave is just now
+      const away = Math.abs(distance(place, start) - settings.speed_leds * age);  // 0 where the wave is just now
       if (away > 3) return settings.night;
-      return lerp3(settings.foam, settings.night, away / 3);
+      return mix(settings.foam, settings.night, away / 3);
     });
   },
 };

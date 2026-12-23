@@ -3,7 +3,18 @@
  * height, whatever the number of strings and LEDs.
  */
 import livingRoom from '../../trees/living_room.js';
-import { TAU, mod, clamp, dist3 } from './math.js';
+import { TAU, clamp, distance, mod } from './math.js';
+
+/**
+ * A place in the room. The trunk is at x = 0 and y = 0, z goes up from 0 at the
+ * lowest LED to ZTOP, and the unit is about the distance of two neighbours on the wire.
+ * @typedef {{ x: number, y: number, z: number }} Point
+ */
+/**
+ * An LED: a point that also knows its height as a share of the tree (0..1)
+ * and its angle round the trunk (0..TAU).
+ * @typedef {{ height: number, angle: number, x: number, y: number, z: number }} Led
+ */
 
 /** The standard tree's height. The living-room tree, measured in LED spacings
  * along its wire; all sizes in the effects are in the same unit. */
@@ -12,67 +23,49 @@ export const ZTOP = 27.071;
 const STANDARD_LEDS = 200;
 /** How far a place on the standard tree is from the nearest LED, on average. */
 const STANDARD_GAP = 1.06;
+/** More LEDs than anybody hangs on a tree; a file with more is a mistake or a trap. */
+const MOST_LEDS = 10000;
 
-/** For each string its LEDs: [height 0..1, angle, x, y, z]. */
+/** For each string its LEDs. @type {Led[][]} */
 export let strings = [];
-/** The LEDs of all strings in one row; bulbId() is the place in it. */
+/** The LEDs of all strings in one row; bulbId() is the place in it. @type {Led[]} */
 export let allLeds = [];
 /** LEDs all over the tree, whichever string is being drawn: the first string
- * if it climbs all the way, else all of them. */
+ * if it climbs all the way, else all of them. @type {Led[]} */
 export let landmarks = [];
 /** How far the farthest LED is from the trunk. */
 export let REACH = 0;
 /** On a sparse tree a small light would vanish between the LEDs, so there it
  * grows: this is added to the square of its size. 0 on the standard tree. */
-export let WIDENING = 0;
+let widening = 0;
+let firstNumbers = [];      // the number of each string's first LED
+let spacings = [];          // the average distance between neighbours on each string
+let isBesideFirst = [];     // for each string: does it go up the tree together with the first?
+let radii = [];             // the tree's radius at 101 heights
+const spirals = new Map();  // the tracks that were asked for, by their turns
+const followers = [];       // whoever wants to know about another tree
 
-/** More LEDs than anybody hangs on a tree; a file with more is a mistake or a trap. */
-const MOST_LEDS = 10000;
-
-let first = [];        // the number of each string's first LED
-let spacing = [];      // the average distance between neighbours on each string
-let radii = [];        // the tree's radius at 101 heights
-let parallel = [];     // for each string: does it go up the tree together with the first?
-const followers = [];
-
-/** A layout moved onto the trunk (`trunk: [x, y]` if it says where that is, else the middle of its LEDs) and scaled to the standard height: for each string its [height 0..1, angle, x, y, z]. */
+// ------------------------------------------------------------------ putting a tree up
+/** A layout moved onto the trunk (`trunk: [x, y]` if it says where that is, else the middle
+ * of its LEDs) and scaled to the standard height: for each string its LEDs. @returns {Led[][]} */
 export function standard(layout) {
   refuseBad(layout);
   // Each place counts once: LEDs that could not be found are often written down where another one is.
   const points = [...new Map(layout.strings.flatMap(s => s.points).map(p => [p.join(), p])).values()];
-  const middle = c => points.reduce((a, p) => a + p[c], 0) / points.length, { trunk } = layout;
-  const [cx, cy] = Array.isArray(trunk) && trunk.length === 2 && trunk.every(Number.isFinite) ? trunk : [middle(0), middle(1)];
-  const z0 = Math.min(...points.map(p => p[2])), scale = ZTOP / ((Math.max(...points.map(p => p[2])) - z0) || 1);
+  const [trunkX, trunkY] = trunkOf(layout, points);
+  const heights = points.map(([, , z]) => z), foot = Math.min(...heights);
+  const scale = ZTOP / ((Math.max(...heights) - foot) || 1);
   if (!Number.isFinite(scale)) throw new Error('this layout is too small to be a tree');
-  return layout.strings.map(s => s.points.map(p => {
-    const x = (p[0] - cx) * scale, y = (p[1] - cy) * scale, z = (p[2] - z0) * scale;
-    return [z / ZTOP, mod(Math.atan2(y, x), TAU), x, y, z];
+  return layout.strings.map(s => s.points.map(([px, py, pz]) => {
+    const x = (px - trunkX) * scale, y = (py - trunkY) * scale, z = (pz - foot) * scale;
+    return { height: clamp(z / ZTOP, 0, 1), angle: mod(Math.atan2(y, x), TAU), x, y, z };
   }));
 }
-
-/** Puts a layout into use. A bad one is refused, and the tree stays as it was. */
-export function useTree(layout) {
-  strings = standard(layout);
-  allLeds = strings.flat();
-  first = strings.map((_, k) => strings.slice(0, k).reduce((a, s) => a + s.length, 0));
-  spacing = strings.map(s => s.slice(1).reduce((sum, L, i) => sum + dist3(L, s[i].slice(2)), 0) / Math.max(1, s.length - 1) || 1);
-  parallel = strings.map(s => s.length === strings[0].length && s.reduce((sum, L, i) => sum + Math.abs(L[4] - strings[0][i][4]), 0) / s.length < 0.2 * ZTOP);
-  const heights = strings[0].map(L => L[4]);
-  landmarks = Math.max(...heights) - Math.min(...heights) > 0.75 * ZTOP ? strings[0] : allLeds;
-  REACH = Math.max(...allLeds.map(L => Math.hypot(L[2], L[3])));
-  radii = Array.from({ length: 101 }, (_, k) => {
-    let sum = 0, weight = 0;
-    for (const L of allLeds) {
-      const w = Math.exp(-0.5 * ((L[4] - k / 100 * ZTOP) / (0.07 * ZTOP)) ** 2);
-      sum += w * Math.hypot(L[2], L[3]); weight += w;
-    }
-    return sum / weight;
-  });
-  WIDENING = 0.4 * Math.max(0, averageGap() ** 2 - (1.15 * STANDARD_GAP) ** 2);
-  spirals.clear();
-  followers.forEach(follow => follow());
+function trunkOf({ trunk }, points) {
+  const isGiven = Array.isArray(trunk) && trunk.length === 2 && trunk.every(Number.isFinite);
+  const middle = axis => points.reduce((sum, p) => sum + p[axis], 0) / points.length;
+  return isGiven ? trunk : [middle(0), middle(1)];
 }
-
 function refuseBad(layout) {
   if (!Array.isArray(layout?.strings) || !layout.strings.length) throw new Error('a layout needs at least one string');
   layout.strings.forEach((s, k) => {
@@ -81,82 +74,146 @@ function refuseBad(layout) {
   const leds = layout.strings.reduce((sum, s) => sum + s.points.length, 0);
   if (leds > MOST_LEDS) throw new Error(`this layout has ${leds} LEDs; ${MOST_LEDS} is the most`);
   layout.strings.forEach((s, k) => {
-    s.points.forEach((P, i) => {
-      if (!Array.isArray(P) || P.length < 3 || !P.slice(0, 3).every(Number.isFinite)) throw new Error(`LED ${i + 1} of string ${k + 1} has no proper place: three numbers are needed`);
-    });
+    const bad = s.points.findIndex(p => !Array.isArray(p) || p.length < 3 || !p.slice(0, 3).every(Number.isFinite));
+    if (bad >= 0) throw new Error(`LED ${bad + 1} of string ${k + 1} has no proper place: three numbers are needed`);
   });
-  if (!layout.strings.some(s => s.points.length)) throw new Error('a layout needs at least one LED');
+  if (!leds) throw new Error('a layout needs at least one LED');
 }
 
+/** Puts a layout into use. A bad one is refused, and the tree stays as it was. */
+export function useTree(layout) {
+  strings = standard(layout);
+  allLeds = strings.flat();
+  firstNumbers = strings.map((_, k) => strings.slice(0, k).reduce((sum, s) => sum + s.length, 0));
+  spacings = strings.map(spacingOf);
+  isBesideFirst = strings.map(s => climbsLike(s, strings[0]));
+  const heights = strings[0].map(led => led.z), climbs = Math.max(...heights) - Math.min(...heights);
+  landmarks = climbs > 0.75 * ZTOP ? strings[0] : allLeds;
+  REACH = Math.max(...allLeds.map(fromTrunk));
+  radii = Array.from({ length: 101 }, (_, percent) => averageRadius(percent / 100 * ZTOP));
+  widening = 0.4 * Math.max(0, averageGap() ** 2 - (1.15 * STANDARD_GAP) ** 2);
+  spirals.clear();
+  followers.forEach(follow => follow());
+}
 /** Runs when another tree comes into use: to forget what was worked out from the old one. */
-export const onNewTree = follow => { followers.push(follow); };
+export function onNewTree(forget) {
+  followers.push(forget);
+}
 
+const fromTrunk = ({ x, y }) => Math.hypot(x, y);
+function spacingOf(leds) {
+  const all = leds.slice(1).reduce((sum, led, i) => sum + distance(led, leds[i]), 0);
+  return all / Math.max(1, leds.length - 1) || 1;
+}
+function climbsLike(leds, others) {
+  if (leds.length !== others.length) return false;
+  return leds.reduce((sum, led, i) => sum + Math.abs(led.z - others[i].z), 0) / leds.length < 0.2 * ZTOP;
+}
+/** How far the LEDs around a height are from the trunk: the nearer in height, the more they count. */
+function averageRadius(z) {
+  let sum = 0, weight = 0;
+  for (const led of allLeds) {
+    const counts = Math.exp(-0.5 * ((led.z - z) / (0.07 * ZTOP)) ** 2);
+    sum += counts * fromTrunk(led);
+    weight += counts;
+  }
+  return sum / weight;
+}
 /** How far places all over the surface are from the nearest LED, on average. */
 function averageGap() {
-  const PLACES = 200;
+  const PLACES = 200, GOLDEN_ANGLE = 2.39996;      // turned by this each time, they lie evenly
   let sum = 0;
   for (let k = 0; k < PLACES; k++) {
-    const P = onSurface(2.39996 * k, (k + 0.5) / PLACES * ZTOP);
-    sum += Math.min(...allLeds.map(L => dist3(L, P)));
+    const point = onSurface(GOLDEN_ANGLE * k, (k + 0.5) / PLACES * ZTOP);
+    sum += Math.min(...allLeds.map(led => distance(led, point)));
   }
   return sum / PLACES;
 }
-/** The size to paint a light with: small ones grow most, large ones hardly. */
-export const wide = size => (WIDENING ? Math.sqrt(size * size + WIDENING) : size);
 
-/** The LEDs of the string being drawn. */
-export const geo = p => strings[(p.string || 1) - 1];
+// ------------------------------------------------------------- the string being drawn
+const stringOf = settings => (settings.string || 1) - 1;
+/** The LEDs of the string being drawn. @returns {Led[]} */
+export const placesOf = settings => strings[stringOf(settings)];
 /** An LED's number over all strings, from 0. */
-export const bulbId = (p, i) => first[(p.string || 1) - 1] + i;
-/** An LED's height, 0..1. */
-export const heightOf = L => clamp(L[4] / ZTOP, 0, 1);
-
+export const bulbId = (settings, index) => firstNumbers[stringOf(settings)] + index;
 /** For effects that take every string for a copy of the first, wound beside
  * it: the first string's LEDs if that is so, else the string's own. */
-export const likeFirst = p => (parallel[(p.string || 1) - 1] ? strings[0] : geo(p));
+export const likeFirst = settings => (isBesideFirst[stringOf(settings)] ? strings[0] : placesOf(settings));
 
 /** The wire, for effects that run along it. LEDs count as one `step` of wire
  * each, less where they are packed closer than on the standard tree. Patterns
  * are painted on a stretch of `size` LEDs, `length` steps of wire: 200 or some
  * more. repeat() puts it on the string, over and over on a long one; a short
  * one shows its beginning. */
-export function wire(p) {
-  const k = (p.string || 1) - 1, n = strings[k].length, step = Math.min(1, spacing[k]);
-  const laps = Math.max(1, Math.round(n * step / STANDARD_LEDS)), size = Math.ceil(Math.max(n / laps, STANDARD_LEDS / step));
+export function wire(settings) {
+  const leds = placesOf(settings).length, step = Math.min(1, spacings[stringOf(settings)]);
+  const laps = Math.max(1, Math.round(leds * step / STANDARD_LEDS));
+  const size = Math.ceil(Math.max(leds / laps, STANDARD_LEDS / step));
   return { step, size, length: size * step };
 }
-export const repeat = (p, stretch) => geo(p).map((_, i) => stretch[i % stretch.length]);
+export const repeat = (settings, pattern) => placesOf(settings).map((_, i) => pattern[i % pattern.length]);
 
+// -------------------------------------------------------------------- points in the tree
+/** The size to paint a light with: small ones grow most, large ones hardly. */
+export const wide = size => (widening ? Math.sqrt(size * size + widening) : size);
 /** The tree's radius at a height: a smooth average of the LEDs around that
  * height, on all strings. Neighbouring LEDs sit now outside, now deep between
  * the branches, so following single LEDs would throw everything that moves
  * along the surface in and out from frame to frame. */
 export function radiusAt(z) {
-  const k = clamp(z / ZTOP * 100, 0, 100), i = Math.min(99, Math.floor(k));
-  return radii[i] + (radii[i + 1] - radii[i]) * (k - i);
+  const percent = clamp(z / ZTOP * 100, 0, 100), below = Math.min(99, Math.floor(percent));
+  return radii[below] + (radii[below + 1] - radii[below]) * (percent - below);
 }
-export const onSurface = (a, z, out = 0) => { const r = radiusAt(z) + out; return [r * Math.cos(a), r * Math.sin(a), z]; };
+/** A point at a distance from the trunk, inside the tree or outside. @returns {Point} */
+export const pointAt = (angle, radius, z) => ({ x: radius * Math.cos(angle), y: radius * Math.sin(angle), z });
+/** A point on the surface of the tree, `out` spacings outside it. @returns {Point} */
+export const onSurface = (angle, z, out = 0) => pointAt(angle, radiusAt(z) + out, z);
+/** A point in the middle of the tree: onTrunk(ZTOP) is its tip. @returns {Point} */
+export const onTrunk = z => ({ x: 0, y: 0, z });
+/** A place on the surface by chance, { angle, z, point }: as likely here as there, so
+ * more often low down, where the tree is wide. `top` and `foot` say which part of
+ * the surface, counted from the tip (0) to the foot (1). */
+export function somewhere(chance, top = 0.05, foot = 0.9) {
+  const angle = chance.uniform(0, TAU), z = ZTOP * (1 - Math.sqrt(chance.uniform(top, foot)));
+  return { angle, z, point: onSurface(angle, z) };
+}
 
-const spirals = new Map(), STEPS = 240;
+const SPIRAL_STEPS = 240;
 /** A track winding round the tree from the foot to the tip, so many times. On a
  * cone an even angle is not an even pace: here `at(distance)` is the point after
  * so many LED spacings of track, `length` the whole way. `out` and `above` put
  * something beside the track. Before the start it goes on below the tree. */
 export function spiral(turns) {
-  if (spirals.has(turns)) return spirals.get(turns);
-  const far = [0];                       // how far along the track each step is
-  for (let k = 1; k <= STEPS; k++) far.push(far[k - 1] + Math.hypot(ZTOP / STEPS, TAU * turns / STEPS * radiusAt((k - 0.5) / STEPS * ZTOP)));
-  const length = far[STEPS];
-  function share(distance) {
-    if (distance <= 0) return distance / length;
-    if (distance >= length) return 1;
-    let low = 0, high = STEPS;
-    while (high - low > 1) { const half = (low + high) >> 1; if (far[half] <= distance) low = half; else high = half; }
-    return (low + (distance - far[low]) / (far[high] - far[low])) / STEPS;
+  if (!spirals.has(turns)) spirals.set(turns, track(turns));
+  return spirals.get(turns);
+}
+function track(turns) {
+  const rise = ZTOP / SPIRAL_STEPS, turn = TAU * turns / SPIRAL_STEPS;
+  const walked = [0];                                 // how far along the track each step is
+  for (let k = 1; k <= SPIRAL_STEPS; k++) {
+    const radius = radiusAt((k - 0.5) / SPIRAL_STEPS * ZTOP);
+    walked.push(walked[k - 1] + Math.hypot(rise, turn * radius));
   }
-  const track = { length, at(distance, out = 0, above = 0) { const u = share(distance); return onSurface(TAU * turns * u, ZTOP * u + above, out); } };
-  spirals.set(turns, track);
-  return track;
+  const length = walked[SPIRAL_STEPS];
+  /** The share of the turns, and of the height, after a stretch of track. */
+  function shareAfter(way) {
+    if (way <= 0) return way / length;
+    if (way >= length) return 1;
+    let low = 0, high = SPIRAL_STEPS;
+    while (high - low > 1) {
+      const half = (low + high) >> 1;
+      if (walked[half] <= way) low = half;
+      else high = half;
+    }
+    return (low + (way - walked[low]) / (walked[high] - walked[low])) / SPIRAL_STEPS;
+  }
+  return {
+    length,
+    at(way, out = 0, above = 0) {
+      const share = shareAfter(way);
+      return onSurface(TAU * turns * share, ZTOP * share + above, out);
+    },
+  };
 }
 
 useTree(livingRoom);

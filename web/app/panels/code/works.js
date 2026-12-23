@@ -3,6 +3,13 @@
  * `mine` is false for one that came from elsewhere, until its reader pressed
  * Run: it must never run by itself. */
 const NAME = 'magic-fairy-tree-code', MOST = 100;
+/** What the helpers were called while the program was being made. Whoever tried
+ * the editor then keeps a program that runs. */
+const FORMER = { geo: 'placesOf', lerp3: 'mix', dist3: 'distance', dot3: 'dot', h01: 'chanceOf' };
+const FORMER_PLACES = ['height', 'angle', 'x', 'y', 'z'];          // place[4] was z
+export const upToDate = text => text
+  .replace(/(?<![\w.])(geo|lerp3|dist3|dot3|h01)\b(?= *[(,}])/g, name => FORMER[name])
+  .replace(/\bplace\[([0-4])\]/g, (_, k) => `place.${FORMER_PLACES[k]}`);
 const isObject = v => typeof v === 'object' && v !== null && !Array.isArray(v);
 let kept = {};                           // for a browser that stores nothing: then it lasts until the page is closed
 /** Always as it is stored now: another tab may be writing, too. */
@@ -20,7 +27,7 @@ export const isHomeless = key => homeless.some(w => w.key === key);
 const signature = ({ name, text }) => JSON.stringify([name, text]);
 /** Each with `seen`: what it was when it was read or kept here the last time. */
 const stored = () => (Array.isArray(load().works) ? load().works : []).filter(w => isObject(w) && typeof w.key === 'string' && typeof w.text === 'string')
-  .map(({ key, name, text, mine, own }) => { const one = { key, name: String(name || ''), text, mine: mine === true, ...(typeof own === 'string' && { own }) }; return { ...one, seen: signature(one) }; });
+  .map(({ key, name, text, mine, own }) => { const one = { key, name: String(name || ''), text: upToDate(text), mine: mine === true, ...(typeof own === 'string' && { own: upToDate(own) }) }; return { ...one, seen: signature(one) }; });
 export const works = () => [...homeless.map(w => ({ ...w, seen: signature(w) })), ...stored().filter(w => !isHomeless(w.key))];
 /** Stores a list, those without a home first: perhaps there is room for them now. False if not all of them fit. */
 function storeAll(list) {
