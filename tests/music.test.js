@@ -15,6 +15,7 @@ import { MUSIC_EFFECTS, drawMusic, findMusicEffect } from '../web/music/index.js
 import { openSpectrum } from '../web/music/spectrum.js';
 import { flashWatcher } from '../web/shared/flashing.js';
 import { EFFECTS } from '../web/effects/index.js';
+import { LANGUAGES } from '../web/app/ui/i18n.js';
 
 const FPS = 30;
 /** Hears `seconds` of a sound and calls look(sound of this moment, seconds) thirty times a second. */
@@ -187,7 +188,7 @@ test('they have a list of their own, and the usual effects know nothing of them'
   assert.equal(new Set(ids).size, ids.length);
   assert.equal(findMusicEffect('gone'), MUSIC_EFFECTS[0]);
   assert.ok(!EFFECTS.some(effect => MUSIC_EFFECTS.includes(effect)));
-  for (const language of ['en', 'hu']) {
+  for (const language of Object.keys(LANGUAGES)) {
     const { effects } = (await import(`../web/locales/${language}/music.js`)).default;
     assert.deepEqual(Object.keys(effects).sort(), ids.toSorted());
     for (const { title, story } of Object.values(effects)) assert.ok(title && story);

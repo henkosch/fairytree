@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
-import { distinct, openNames } from '../server/home-assistant/names.js';
+import { LANGUAGES, distinct, openNames } from '../server/home-assistant/names.js';
 import { lightOrder } from '../server/home-assistant/orders.js';
 import { openBrokerSettings } from '../server/home-assistant/settings.js';
 import { stateOf } from '../server/home-assistant/state.js';
@@ -23,7 +23,7 @@ test('every name is there once: the first keeps it, and a number takes the name 
 });
 
 test('all shows that come with the program have a name of their own, in every language', async () => {
-  for (const language of ['en', 'hu']) {
+  for (const language of LANGUAGES) {
     const names = await openNames(language);
     const list = names.ofShows(shows());
     assert.equal(list.length, shows().length);
