@@ -17,7 +17,7 @@ export default { id, mood, flashes, measuring, defaults, colors, forString };
 - An LED is `{ height, angle, x, y, z }`, a point `{ x, y, z }` ([layout.md](layout.md)).
 - The texts are in `web/locales/<language>/effects.js`, under the effect's id.
 
-`fromTable(csv, layout)` in `web/effects/table.js` turns an animation table (`FRAME_ID,R_0,G_0,B_0,R_1,...`, a line for each frame) into an ordinary effect for any tree. `layout` is the tree the table was made for, usually `numbered`. Its parameters are `fps` and `turn_deg`, to turn a picture towards the room. Tables belong to their authors: none in the repository.
+`fromTable(csv, layout)` in `web/effects/table.js` (the file is read by `read-table.js`) turns an animation table (`FRAME_ID,R_0,G_0,B_0,R_1,...`, a line for each frame) into an ordinary effect for any tree. `layout` is the tree the table was made for, usually `numbered`. Its parameters are `fps` and `turn_deg`, to turn a picture towards the room. Tables belong to their authors: none in the repository.
 
 ## Show: anything that can be put on the tree
 
