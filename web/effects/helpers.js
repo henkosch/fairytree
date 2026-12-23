@@ -1,6 +1,6 @@
 /* What an effect in data/effects/ can use: import { glow, settle } from 'magic-fairy-tree'.
- * The same name works in Node (player/effects.js) and in the browser (the import
- * map in index.html). What each is for: AGENTS.md. Only add here: somebody's
+ * Whoever runs the effect hands this file in under that name (web/shared/library.js).
+ * What each is for: AGENTS.md. Only add here: somebody's
  * effect may use any of them.
  */
 // Numbers, colours, directions

@@ -31,7 +31,7 @@
  */
 import { setOwn } from '../shared/catalogue.js';
 import { inBrowser } from './in-browser.js';
-import { ownShows } from '../shared/own-effects.js';
+import { ownShows } from './own-shows.js';
 import { liveRequests, signInAgain } from './panels/code/requests.js';
 import { scanRequests } from './panels/scan/requests.js';
 
@@ -99,7 +99,7 @@ function onServer(first, { tree, all = false, signal }) {
   function report() {
     can.tree = isReal(last);
     if (signal?.aborted) return;
-    setOwn({ ...last, effects: ownShows(last.effects, report) });
+    setOwn({ ...last, effects: ownShows(last.effects) });
     tell({ ...last, show: { id: show.id, params: show.params, seconds: performance.now() / 1000 - show.start }, next_s: left(), answers });
   }
   function silent() { if (answers) { answers = false; report(); } }
