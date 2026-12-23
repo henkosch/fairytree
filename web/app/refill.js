@@ -54,7 +54,7 @@ export function refill(box, ...children) {
   const control = again?.();
   if (!control) return;
   control.focus({ preventScroll: true });
-  if (selection) control.setSelectionRange(...selection);
+  if (selection && control.type === 'text') control.setSelectionRange(...selection);
 }
 
 /** Gives the control with that key the focus, if there is one. */
