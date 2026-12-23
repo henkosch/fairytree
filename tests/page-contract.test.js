@@ -43,7 +43,7 @@ test('panels use only what there is', () => {
   const files = fs.readdirSync(folder, { recursive: true }).map(String).filter(file => file.endsWith('.js'));
   for (const file of files) {
     const code = fs.readFileSync(path.join(folder, file), 'utf8').replace(/\/\*[^]*?\*\/|\/\/.*$/gm, '');
-    for (const [, name] of code.matchAll(/(?<![\w./])page\.(\w+(?:\.\w+)?)/g)) {
+    for (const [, name] of code.matchAll(/(?<![\w/]|\w\.)page\.(\w+(?:\.\w+)?)/g)) {
       assert.ok(isKnown(name), `${file}: page.${name}`);
     }
   }

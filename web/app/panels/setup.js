@@ -72,7 +72,7 @@ export function open(box, { connection, view, page, t }) {
     timer = setTimeout(() => {
       if (!draft) return;
       const look = lookNow();
-      view.setLayout(widened({ ...naturalTree({ leds: draft.strings.map(s => s.leds || UNKNOWN_LEDS), ...draft.wound, smooth: draft.wound.regular }), guessed: true }, look?.width), pictureOf({ ...page.shown3d(), tree: null }, look).looks);
+      view.setLayout(widened({ ...naturalTree({ leds: draft.strings.map(s => s.leds || UNKNOWN_LEDS), ...draft.wound, smooth: draft.wound.regular }), guessed: true }, look?.width), pictureOf({ ...page.picture.shown(), tree: null }, look).looks);
       page.screen.borrow(lent);
       view.play(WIRE, {}, { at: view.seconds(), blend: 0.3 });
     }, 120);
