@@ -272,6 +272,46 @@ test('the online demo starts without a server, and asks for none', HOW, async t 
   assert.deepEqual(requests, []);
 });
 
+/** Programs with a mistake, and two files beside them, in the closed box: what is said of each, and what they could
+ * tell the page if they ran in the frame, where the browser is asked for the line. */
+const READ_WITH_A_MISTAKE = `(async () => {
+  const { openBox } = await import('./app/sandbox/box.js');
+  const { default: layout } = await import('./trees/living_room.js');
+  const heard = [];
+  addEventListener('message', ({ data }) => heard.push(data));
+  const tell = name => "if (typeof document === 'object') parent.postMessage('" + name + " runs', '*');";
+  async function read(last, mistake) {
+    const beside = [
+      { name: '_b.js', text: tell('b') + 'export const b = 1;' },
+      { name: '_a.js', text: "import { b } from './_b.js';" + tell('a') + mistake + 'export const a = b;' },
+    ];
+    const code = "import { a } from './_a.js';\\n" + tell('the program') + '\\n' + last;
+    const box = openBox(code, layout, { leds: [200, 200], beside });
+    const { line = null, message } = await box.ready.then(() => ({}), e => e.problem);
+    await new Promise(done => setTimeout(done, 500));
+    box.close();
+    return { line, message };
+  }
+  // One that cannot be read, and one that only says so when it already runs.
+  const answers = [await read('const = a;', ''), await read('export default {};', "throw new SyntaxError('made up');")];
+  return { answers, heard };
+})()`;
+
+test('a program with a mistake is read in the frame of the closed box, and nothing of it runs there', HOW, async t => {
+  const { url } = await serveFiles(t);
+  await withChrome(
+    async open => {
+      const page = await open('?demo');
+      await page.wait(PAGE_IS_READY);
+      const { answers, heard } = await page.run(READ_WITH_A_MISTAKE);
+      assert.deepEqual(heard, []);
+      assert.equal(answers[0].line, 3, answers[0].message);
+      assert.match(answers[1].message, /made up/);
+    },
+    { home: url },
+  );
+});
+
 const HEIGHT_OF_PICTURE = `Math.max(0, document.querySelector('#tree').getBoundingClientRect().bottom)`;
 
 test('the picture scrolls away everywhere on a phone, and who puts it away does not get it back', HOW, async t => {

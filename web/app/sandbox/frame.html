@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-xGpXFICOBvjEQkYa0vGwBYmvSRx/Ly6NK3gr9W8G80Y=' blob:; worker-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-W8GRB2Q8akrjpXzK3/vmQtgNq1/hhBGmMjF3awgjSi0=' blob:; worker-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Where the code of the effect editor runs</title>
 <script>
 /* Code that somebody typed, or got from a stranger, runs in here and nowhere
@@ -24,7 +24,9 @@
  */
 'use strict';
 const LONGEST = 20000;
-let port = null, worker = null, asked = null, code = '';
+/** What stands before code that is only to be read. */
+const STOP = 'throw 0;';
+let port = null, worker = null, asked = null, code = '', unread = '';
 
 addEventListener('message', e => {
   if (self.origin !== 'null' || port || e.source !== parent || !e.ports[0]) return;
@@ -35,13 +37,17 @@ const file = text => URL.createObjectURL(new Blob([text], { type: 'text/javascri
 
 /** Makes a module of every file: first those that the others need. */
 function begin(data) {
-  const urls = {}, own = {};
+  const urls = {}, own = {}, still = {};
   for (const { name, text } of data.files) urls[name] = file(text.replace(/\b(from\s*)'(\.[^']+)'/g, (all, from, other) => `${from}'${urls[new URL(other, 'http://x/' + name).pathname.slice(1)]}'`));
-  own['magic-fairy-tree'] = urls[data.helpers];
+  own['magic-fairy-tree'] = still['magic-fairy-tree'] = urls[data.helpers];
   // One that asks for anything else finds nothing: there is nothing to be loaded from in here.
-  const linked = text => text.replace(/\b(from\s*|import\s*)(['"])(magic-fairy-tree|\.\/_[\w-]*\.js)\2/g, (all, from, quote, what) => `${from}"${own[what] ?? what}"`);
-  for (const { name, text } of data.beside ?? []) own['./' + name] = file(linked(text));
-  code = linked(data.code);
+  const linked = (text, by) => text.replace(/\b(from\s*|import\s*)(['"])(magic-fairy-tree|\.\/_[\w-]*\.js)\2/g, (all, from, quote, what) => `${from}"${by[what] ?? what}"`);
+  for (const { name, text } of data.beside ?? []) {
+    own['./' + name] = file(linked(text, own));
+    still['./' + name] = file(STOP + linked(text, still));
+  }
+  code = linked(data.code, own);
+  unread = STOP + linked(data.code, still);
   // Not a module: Chrome starts none in a frame like this. The code itself is one all the same.
   worker = new Worker(file(`(${inWorker})()`));
   worker.onmessage = ({ data }) => answered(data);
@@ -65,13 +71,14 @@ function answered(data) {
 }
 
 /** A browser says where it stopped reading only for a script of this frame. So
- * the code is read here, too, but does not run: the first thing it does is to stop. */
+ * the code is read here, too, but does not run: the first thing it does is to stop. What
+ * a program imports runs before it, so the files beside it are others here, that stop as well. */
 function findMistake(problem) {
   let said = false;
   const tell = answer => { if (!said) port.postMessage({ problem: answer }); said = true; };
   onerror = (message, url, line, column) => { tell(/SyntaxError/.test(message) ? JSON.stringify({ message: String(message).replace(/^(Uncaught )?SyntaxError: /, '').slice(0, 500), line, column }) : problem); return true; };
   const script = document.createElement('script');
-  script.type = 'module'; script.src = file('throw 0;' + code);
+  script.type = 'module'; script.src = file(unread);
   script.onerror = script.onload = () => tell(problem);
   document.head.append(script);
 }

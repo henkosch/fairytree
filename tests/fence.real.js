@@ -226,6 +226,13 @@ test(
     };
     // A few at a time.
     while (ways.length) await Promise.all(ways.splice(0, 5).map(check));
+    // A comment may stand wherever a space may. We say it, whatever this Node makes of such an import.
+    for (const call of ['import/**/./**/defer/**/(', 'import . // here\n source /* and here */ (']) {
+      const run = fence({ 'x.js': `const f = () => ${call}'./_a.js');\n${GOOD}`, '_a.js': 'export default 1;' });
+      const said = await run.ready.then(() => 'nothing', e => e.problem.reason);
+      run.close();
+      assert.equal(said, 'import', call);
+    }
     const run = fence({
       'x.js': `import { a } from './_a.js';\nimport { TAU } from 'magic-fairy-tree';\nexport default { title: String(a + TAU), colors() {} };`,
       '_a.js': "export { important as a } from './_b.js';",
