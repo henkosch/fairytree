@@ -15,6 +15,7 @@ import {
   fromMiddle,
   glimmer,
   happenings,
+  keep,
   mix,
   onSurface,
   onTrunk,
@@ -27,9 +28,11 @@ import {
   sleepy,
   slow,
   somewhere,
+  strings,
   tilted,
   trail,
   turned,
+  wireOf,
 } from '../web/effects/helpers.js';
 import { knownReason } from '../web/shared/reasons.js';
 
@@ -99,6 +102,22 @@ test('a bulb lives a life of its own, also if the effect names no seed', () => {
     assert.ok(lives.every(Number.isFinite), life.name);
   }
   assert.equal(new Set([0, 1, 2, 3].flatMap(i => [0, 1, 2, 3, 4].map(k => ownSeed({}, i) + k))).size, 20);
+});
+
+test('what is kept is worked out once, and again for something else', () => {
+  let times = 0;
+  const count = (places, key) => keep(places, key, () => ++times);
+  const [one, other] = [strings[0], strings[1]];
+  assert.deepEqual([count(one, 'test a'), count(one, 'test a'), count(one, 'test b'), count(other, 'test a')], [1, 1, 2, 3]);
+  assert.deepEqual([count(one, 'test a'), count(other, 'test a')], [1, 3]);
+});
+
+test('the wire goes on evenly from LED to LED', () => {
+  const wire = wireOf({ string: 2 });
+  assert.equal(wire.length, strings[1].length);
+  assert.equal(wire[0], 0);
+  assert.ok(wire[1] > 0.5 && wire[1] <= 1);
+  near(wire[100], 100 * wire[1]);
 });
 
 test('painting on a colour changes nobody else', () => {

@@ -1,8 +1,7 @@
 /* Frost creeps over the tree from a few seeds, with a bright edge, and glitters.
  * Then it cracks: the shards flash and sparkle, and the night is dark again.
  */
-import { Random, addTo, chanceOf, cycle, decay, distance, placesOf, rise, settle } from '../helpers.js';
-import { keep } from '../lib/keep.js';
+import { Random, addTo, chanceOf, cycle, decay, distance, keep, placesOf, rise, settle } from '../helpers.js';
 
 export default {
   id: 'frost',

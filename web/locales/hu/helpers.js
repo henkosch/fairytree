@@ -68,6 +68,8 @@ export default {
     other: 'az irány, amelyhez képest mér',
     tilt: 'a dőlés mértéke; 0 a vízszintes',
     toward: 'merre dőljön',
+    key: 'szöveg, amely megmondja, mi ez, és mi mindentől függ még: `flakes ${settings.seed}`',
+    workOut: 'függvény, amely kiszámolja',
   },
 
   helpers: {
@@ -95,6 +97,8 @@ export default {
     strings: { text: 'A fények füzérenként: strings[0] az első füzér.' },
     spiral: { text: 'Pálya a fa körül, az aljától a csúcsáig.', gives: 'egy objektum: .at(távolság) a pálya egy pontja, .length a hossza' },
     wide: { text: 'Akkora méret, amelynél egy kis fény kevés LED-del is jól látszik. A glow ezt magától tudja.', gives: 'egy méret' },
+    wireOf: { text: 'Hol vannak a fények a vezeték mentén; olyan mintákhoz, amelyek végigfutnak rajta. Aki a fát nézi, a fát látja, nem a vezetéket: a placesOf többnyire szebb képet ad.', gives: 'egy lista: minden fényhez az, hogy milyen messze van a vezeték elejétől: 0, 1, 2 ...' },
+    keep: { text: 'Valamit csak egyszer számol ki, és megjegyzi. Ahhoz, ami sokáig tart, és nem függ az időtől. Másik fán újra kiszámolja.', gives: 'amit a függvényed visszaadott', args: { places: 'a fények, amelyekből számolod: placesOf(settings) vagy allLeds' } },
     onNewTree: { text: 'Meghívja a függvényedet, amikor másik fa kerül használatba. Itt töröld, amit az előzőből számoltál ki.' },
     noise: { text: 'Folyamatos véletlen: egy szám, amely fel-le vándorol, és nem ismétlődik.', gives: '0 és 1 közötti szám' },
     chanceOf: { text: 'Egy egész számból 0 és 1 közötti számot készít, ugyanabból mindig ugyanazt. Így minden fénynek lehet valami sajátja.', gives: '0 és 1 közötti szám' },

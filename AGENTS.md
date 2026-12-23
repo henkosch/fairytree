@@ -89,11 +89,9 @@ export default {
 ```
 
 - **`colors(time, settings)`** returns one `[r, g, b]` for every LED of the string being drawn, `placesOf(settings)`, in that order. Whole numbers, 0 to 255: `settle()` at the end makes them. `time` is the seconds since the effect began; the tree may play it for hours. Only the order of the arguments counts, their names are up to you.
-- **What is worked out from the tree** (the LEDs near a point, say) may be kept, but has to be forgotten when another tree is put up:
+- **What is worked out from the tree** and takes long (the LEDs near a point, say) is worked out once and kept, until another tree is put up:
   ```js
-  let near = null;
-  onNewTree(() => { near = null; });
-  // in colors(): near ??= allLeds.filter(place => distance(place, onTrunk(ZTOP)) < 4);
+  const near = keep(allLeds, 'near the top', () => allLeds.filter(place => distance(place, onTrunk(ZTOP)) < 4));
   ```
   A point on the surface is worked out from the tree, too: `const LAMP = onSurface(0.8, 11)` at the top of the file stays where the first tree had its branches. Call `onSurface` in `colors()` or in a function; it costs nothing.
 - **It depends on nothing but `time`, `settings` and the tree.** No `Math.random()`, no clock, nothing remembered from one frame to the next, because frames are skipped and drawn in several places. Chance comes from `Random(seed)` and `chanceOf(number)`, which always say the same. "What happened a moment ago" is worked out again from `time`: see the second and third example.
@@ -112,7 +110,9 @@ export default {
 | `ownSeed(settings, index)` | the seed for what that LED does by itself. It has five to itself: `noise(own, ...)` for its breath, `chanceOf(own + 1)` for its pace, `own + 2` for its colour. One and the same number for all of them would tie them together: the slow bulbs would all be red |
 | `ZTOP`, `REACH` | the height of the tree, and how far the farthest LED is from the trunk |
 | `strings`, `allLeds`, `landmarks` | the LEDs of every string; of all together; some all over the tree, to put things on |
-| `onNewTree(forget)` | if you keep something worked out from the tree, forget it here |
+| `keep(places, key, workOut)` | what `workOut()` gives, but worked out only once: for what takes long and does not depend on the time. `places` are the LEDs it is worked out from, `placesOf(settings)` or `allLeds`, and `key` is a text that says what it is and all else it depends on. Another tree has other LEDs, so nothing old is left |
+| `onNewTree(forget)` | the same by hand: if you remember something of the tree in a variable, forget it here |
+| `wireOf(settings)` | for each LED of the string how far along the wire it is, in LED spacings: 0, 1, 2 ... For patterns that run along the wire; people see the tree and not the wire, so `placesOf` mostly gives the better picture. `bell(mod(way - at + 100, 200) - 100, 2)` is a light at `at` that comes again on every 200 |
 | **Points in the room** | |
 | `onSurface(angle, z, out)` | a point on the surface of the tree, `out` spacings outside. For everything that moves over it |
 | `onTrunk(z)`, `pointAt(angle, radius, z)` | a point in the middle, `onTrunk(ZTOP)` is the tip; a point so far from the trunk |
@@ -188,7 +188,7 @@ A tree is a few hundred points of light in a dark room, seen from three metres, 
 
 First look whether there is one already: the titles and stories of all effects are in `web/locales/en/effects.js`. If so, tell the person, and make yours different on purpose.
 
-Worth reading before a larger one, the easy ones first: `web/effects/night/lullaby.js` (a walk with a trail, by night), `web/effects/shapes/blades.js` (one event after the other), `web/effects/party/lasers.js` (a beat), `web/effects/nature/blaze.js` (fire, and gusts that fan it), `web/effects/nature/sea.js` (a surface that lives), `web/effects/classic/starforge.js` (an event with a before and an after), `web/effects/calm/steam_train.js` (a whole story). They stand alone as yours does: copy one, and all it needs is `'magic-fairy-tree'` in place of `'../helpers.js'` in its import.
+Worth reading before a larger one, the easy ones first: `web/effects/night/lullaby.js` (a walk with a trail, by night), `web/effects/shapes/blades.js` (one event after the other), `web/effects/party/lasers.js` (a beat), `web/effects/nature/blaze.js` (fire, and gusts that fan it), `web/effects/nature/sea.js` (a surface that lives), `web/effects/classic/starforge.js` (an event with a before and an after), `web/effects/calm/steam_train.js` (a whole story). They use the same helpers as yours: copy one, and all it needs is `'magic-fairy-tree'` in place of `'../helpers.js'` in its import. (The few that are built on another effect import that, too: open those in the effect editor, where it is all in one text.)
 
 They all read from the top down, and so should yours: a sentence or two what one sees; the settings; `colors` as an outline in words, what there is and in which order it is painted; then each part as a small function, `paintSmoke`, `paintStar`. A number has a name, or a word beside it that says what it is, and its unit if that is not plain.
 

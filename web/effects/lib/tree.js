@@ -191,7 +191,7 @@ const SPIRAL_STEPS = 240;
  * cone an even angle is not an even pace: here `at(distance)` is the point after
  * so many LED spacings of track, `length` the whole way. `out` and `above` put
  * something beside the track. Before the start it goes on below the tree. */
-export const spiral = turns => keep(allLeds, `spiral ${turns}`, () => track(turns));
+export const spiral = turns => keep(allLeds, `the helper spiral ${turns}`, () => track(turns));
 function track(turns) {
   const rise = ZTOP / SPIRAL_STEPS, turn = TAU * turns / SPIRAL_STEPS;
   const walked = [0];                                 // how far along the track each step is

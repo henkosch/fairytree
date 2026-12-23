@@ -17,6 +17,8 @@ export default {
   stranger: 'Somebody else wrote this code, so it does not start by itself, neither here nor on the real tree. Read it before you start it. All it can do is paint pictures: it cannot reach the page, your settings or the internet.',
   file_copy: 'This is a copy of {file}; the tree goes on with the file itself. When you are done, save this one as a file and put it in the place of the other.',
   from_link: 'From a link',
+  // Above the functions that one of our effects takes from another one.
+  from_effect: 'From the effect “{name}”',
   unnamed: 'No name',
   to_line: 'Line {line}',
   import_it: 'Import {name}',
@@ -157,7 +159,7 @@ export default {
     height: 'Every place knows it: place.height.',
     beat: 'For music there is pulse(beats, fall), for a single flash decay(age, fade).',
     places: 'Begin with placesOf(settings).',
-    wire: 'It painted along the wire. In the room you paint with glow(picture, placesOf(settings), point, size, colour, strength).',
+    wire: 'It painted along the wire. In the room you paint with glow(picture, placesOf(settings), point, size, colour, strength); how far along the wire each light is, says wireOf(settings).',
   },
   wrong: {
     loop: 'This loop never ends.',
@@ -197,6 +199,7 @@ export default {
     chance: 'random numbers, such as Random({settings}.seed).',
     events: 'in braces how often and how long: { every: 5, lasts: 3 }.',
     list: 'a list.',
+    text: "a text that says what it is, such as 'near the top'.",
     number: 'a number.',
     answer: 'a function that gives a colour, such as () => [255, 90, 8].',
     return: 'a function that gives a colour. Write return before the colour.',

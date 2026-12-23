@@ -41,7 +41,7 @@ export default {
     pace: 'Time for a round', tail: 'Length of the tail', wagon_count: 'Wagons', ambient: 'Glow at rest', arms: 'Arms', beat: 'Beat', bend: 'Bending', berries: 'Number of berries', berry: 'Berry glow', blanket: 'Snow blanket',
     blobs: 'Number of blobs', bob: 'Bobbing', breath: 'One breath', bubbles: 'Bubbles', burn_max: 'Longest burning', burn_min: 'Shortest burning',
     burst: 'Size of a burst', climb: 'Climb', columns: 'Columns', core: 'Size of a light', count: 'How many', cross: 'Crossing', curl: 'Curl', cycle: 'One round',
-    draft: 'Length of a draught', draft_max: 'Longest calm', draft_min: 'Shortest calm', draft_speed: 'Speed of a draught', drain: 'Ebb', drift: 'Drift',
+    draft: 'Length of a draught', draft_every: 'Draughts how often', draft_max: 'Longest calm', draft_min: 'Shortest calm', draft_speed: 'Speed of a draught', drain: 'Ebb', drift: 'Drift',
     dust: 'Grains of dust', eighth: 'Length of a note', elves: 'Number of elves', every: 'How often', fade: 'Fading', fade_start: 'Start of fading',
     fall_max: 'Slowest fall', fall_min: 'Fastest fall', fill: 'Filling', flicker: 'Flicker', flies: 'Number of fireflies', flow: 'Flow', fold: 'Folding',
     gap_max: 'Longest pause', gap_min: 'Shortest pause', glint: 'Glinting', glow: 'Glow', gravity: 'Gravity', grow: 'Growing', gust: 'Length of a gust',

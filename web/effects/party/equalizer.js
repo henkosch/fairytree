@@ -1,8 +1,9 @@
 /* Columns of light jump to the beat like an equalizer. Where each of them
  * peaked a white cap hangs for a moment, then sinks and fades.
  */
-import { TAU, addTo, beatAt, bell, chanceOf, clamp, comeAndGo, mod, paintBy, ramp, rise, trail } from '../helpers.js';
-import { hit } from '../lib/curves.js';
+import {
+  TAU, addTo, beatAt, bell, chanceOf, clamp, comeAndGo, decay, mod, paintBy, ramp, rise, trail,
+} from '../helpers.js';
 
 export default {
   id: 'equalizer',
@@ -41,7 +42,8 @@ function columnAt(number, beats, { seed }) {
   const caps = [];
   for (const { number: beat, age } of trail(beats, 1, 8)) {
     const loud = (0.3 + 0.7 * chanceOf(seed + 97 * number + 1009 * beat)) * accent(beat);
-    level = Math.max(level, loud * hit(age, 1.5));
+    const jump = rise(age, 0, 0.2) * decay(Math.max(0, age - 0.4), 1 / 1.5);          // up at once, held, then falling
+    level = Math.max(level, loud * jump);
     const light = loud ** 1.5 * comeAndGo(age - 0.08, HANGS - 0.08, 0.35, 1.8);
     const sunk = 0.07 * Math.max(0, age - 0.5) ** 2;         // it sinks faster and faster
     if (light > 0) caps.push({ at: loud + 0.03 - sunk, light });

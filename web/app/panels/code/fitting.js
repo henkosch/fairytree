@@ -17,6 +17,7 @@ const FITS = {
   chance: ['object'],
   events: ['object'],
   list: ['list', 'three', 'places', 'picture'],
+  text: ['text', 'number'],
   number: ['number'],
 };
 const parts = node =>
@@ -63,7 +64,8 @@ function kindOfList(items) {
 function kindOfAnswer(text, top, called) {
   if (called.startsWith('Math.')) return 'number';
   const isHelper = ALL[called]?.args && !ownNames(text, top).includes(called);
-  return isHelper ? (GIVES[called] ?? 'number') : null;
+  if (!isHelper || GIVES[called] === 'anything') return null;
+  return GIVES[called] ?? 'number';
 }
 /** Of what stands behind a dot only the settings are known, by their usual values. */
 function kindOfMember(text, top, node) {

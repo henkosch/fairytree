@@ -10,8 +10,6 @@ const SPARKLING = {
 };
 const STARDUST = { ...SPARKLING, spark_interval_s: 0.0775 };
 
-const onTheWire = (time, settings) => withSparks(alongTheWire(time, settings), time, settings);
-const onTheTree = (time, settings) => withSparks(roundTheTree(time, settings), time, settings);
 export default [
   { id: 'aurora_sparkle', mood: 'calm', defaults: SPARKLING, colors: onTheWire },
   { id: 'aurora_sparkle_3d', mood: 'calm', defaults: SPARKLING, colors: onTheTree },
@@ -19,6 +17,12 @@ export default [
   { id: 'aurora_stardust_3d', mood: 'calm', defaults: STARDUST, colors: onTheTree },
 ];
 
+function onTheTree(time, settings) {
+  return withSparks(roundTheTree(time, settings), time, settings);
+}
+function onTheWire(time, settings) {
+  return withSparks(alongTheWire(time, settings), time, settings);
+}
 /** Lets one bulb after the other flare up. */
 function withSparks(picture, time, settings) {
   // They come as often to every bulb, however many there are, and each string has sparks of its own.
