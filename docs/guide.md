@@ -2,7 +2,7 @@
 
 [Magyarul](guide.hu.md)
 
-This guide explains what the page can do. How to install the program, best in Home Assistant, is in [Installation](install.md).
+This guide explains how to use the page. What the program can do and what it cannot, as a short list, is in [What the program can do](features.md). How to install the program, best in Home Assistant, is in [Installation](install.md).
 
 **Contents:** [The page](#the-page) · [Choosing an effect](#choosing-an-effect) · [Colours and tempo](#colours-and-tempo) · [Sample trees](#sample-trees) · [My effects](#my-effects) · [Saving your version](#saving-your-version) · [Favourites and groups](#favourites-and-groups) · [Timetable](#timetable) · [Setting up the lights](#setting-up-the-lights) · [Measuring the tree](#measuring-the-tree) · [Effect lab](#effect-lab) · [Effect editor](#effect-editor) · [Flashing effects](#flashing-effects) · [Lights that follow music](#lights-that-follow-music) · [Other light programs](#other-light-programs) · [Sharing and video](#sharing-and-video) · [Several trees](#several-trees) · [When something is wrong](#when-something-is-wrong)
 
@@ -31,7 +31,7 @@ These buttons lead to the parts of the page. On a phone they are at the bottom, 
 | **Effects** | The cards, brightness, filters, favourites and groups |
 | **My effects** | Everything you have made, and the ways to a new effect: the effect lab and the effect editor |
 | **Timetable** | What plays when. The online demo has no timetable |
-| **Settings** | The list of your real trees, setting up the lights, measuring the tree, the sample trees, flashing effects, [Home Assistant](home-assistant.md), a password for the page, pictures per second, language, signing out |
+| **Settings** | The list of your real trees, setting up the lights, measuring the tree, the sample trees, flashing effects, [Home Assistant](home-assistant.md), other light programs, music, a password for the page, pictures per second, language, signing out |
 
 ![The page on a phone: the tree at the top, the cards below; beside it the panel Colours and tempo](pictures/phone.jpg)
 
@@ -256,6 +256,7 @@ With two or more trees, choose at the top of the page which one to control. **Al
 | The effect moves the wrong way | Measure the tree, or check the direction of the strings in the setup. |
 | An effect does not start | Perhaps it flashes, and flashing effects are switched off. |
 | “That could not be saved” | Usually the disk or memory card of the computer that runs the program is full, or cannot be written any more. Everything is as it was before you tried. The log says which file it was. The tree goes on playing. |
+| The Govee app shows a plain colour in place of your scene | When the program ends, it leaves the string in the colour and brightness of the last picture, so that it does not light up the room at night. Choose your scene in the Govee app again. |
 | Forgotten password | On the computer that runs the program, in its folder: `node tools/password.js --remove`; in Docker `docker compose exec tree node tools/password.js --remove`. In Home Assistant the page asks for none: open it there, and under **Settings → Password** set another one. |
 
 ### Why is a string dark?

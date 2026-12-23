@@ -35,6 +35,7 @@ import { openMixer } from './mixer.js';
 import { openReceived } from './received.js';
 import { withLimits } from '../common/driver-limits.js';
 import { goFirst } from '../common/priority.js';
+import { openAverageColour } from './average-colour.js';
 
 const COMPLAIN_S = 60;                   // not more often about the same mistake
 const BLINK_S = 4;
@@ -82,6 +83,7 @@ let even = null;
 let lateBefore = 0;                      // frames left out at an earlier pace
 let painted = 0;                         // frames so far
 const dimmer = createDimmer();
+const average = openAverageColour();
 
 // ------------------------------------------------------------ the show
 const nameOf = show => (show.id === null ? 'lights off' : show.id);
@@ -213,8 +215,10 @@ function nextFrame(show) {
 let paintedAt = 0;
 /** Sends a frame; so many before it were left out because they would have been late. */
 function paint(frame, leftOut) {
+  const before = paintedAt;
   paintedAt = now();
   light.paint(frame);
+  average.add(frame, paintedAt - before);
   painted++;
   even.frame(paintedAt, leftOut);
 }
@@ -270,6 +274,11 @@ while (!stopping) {
   if (canPlay && show) await (received.covers(now()) && !blinkingFrame() ? playReceived : play)(show);
   else await sleep(IDLE_MS);
 }
-if (light && !(news.hold ?? held)) await light.stop();
+if (light && !(news.hold ?? held)) {
+  const colour = average.colour();
+  // The lights' own mode may be the brightest white, and this may be a restart in the middle of the night.
+  if (light.stopWith && colour) await light.stopWith(colour);
+  else await light.stop();
+}
 light?.close();
 process.exit(0);

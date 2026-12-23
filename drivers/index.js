@@ -26,14 +26,15 @@ function filesIn(folder, log) {
     return [];
   }
 }
-/** All drivers. One that does not load is left out, so it cannot stop the others. */
+/** All drivers. One that does not load, or is none, is left out, so it cannot stop the others. */
 export async function findDrivers(log = console.log, folders = [import.meta.dirname, process.env.TREE_DRIVERS]) {
   const drivers = [];
   for (const folder of folders.filter(Boolean)) {
     for (const file of filesIn(folder, log)) {
       try {
         const { default: driver } = await import(pathToFileURL(path.join(folder, file)).href);
-        drivers.push(driver);
+        if (typeof driver?.id === 'string' && typeof driver.open === 'function') drivers.push(driver);
+        else log(`${file} is no driver: it has no default export with an id and open()`);
       } catch (e) {
         log(`driver ${file} does not load: ${e.message}`);
       }

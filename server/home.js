@@ -196,9 +196,12 @@ export function openHome(store, { version, plays }) {
     mayFlash: flashingRule.allowed,
     /** One answer for the whole home. Resolves when nothing plays any more that may not. */
     async allowFlashing(allowed) {
-      flashingRule.allow(allowed);
-      log('flashing', allowed ? 'allowed' : 'never');
-      await Promise.all(trees.map(tree => tree.lookAgain()));
+      try {
+        flashingRule.allow(allowed);
+        log('flashing', allowed ? 'allowed' : 'never');
+      } finally {
+        await Promise.all(trees.map(tree => tree.lookAgain()));
+      }
     },
     fps: frameRate.fps,
     /** So many pictures a second at most, on all trees from now on. */

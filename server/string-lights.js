@@ -234,7 +234,11 @@ export function openStringLights({ entry: firstEntry, drivers, pace, player, say
     become(wanted, release) {
       const { name, ...lights } = wanted, { name: before, ...old } = entry;
       entry = wanted;
-      if (JSON.stringify(lights) === JSON.stringify(old)) return;
+      if (JSON.stringify(lights) === JSON.stringify(old)) {
+        // The search has just found them there. Whoever changes the strings has told the player to wait (keeper.js).
+        player.tell({ hold: known.isHeld });
+        return;
+      }
       closeLight();
       known = nothingKnown();
       player.tell({ config: entry, release, hold: false });

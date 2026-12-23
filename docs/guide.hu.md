@@ -2,7 +2,7 @@
 
 [In English](guide.md)
 
-Ez az útmutató a kezelőfelület funkcióit mutatja be. A program telepítéséről a [Telepítés](install.hu.md) szól; ehhez a Home Assistantot ajánljuk.
+Ez az útmutató a kezelőfelület használatát mutatja be. Hogy mit tud a program, és mit nem, az röviden a [Mit tud a program?](features.hu.md) oldalon olvasható. A program telepítéséről a [Telepítés](install.hu.md) szól; ehhez a Home Assistantot ajánljuk.
 
 **Tartalom:** [A kezelőfelület](#a-kezelőfelület) · [Effekt választása](#effekt-választása) · [Színek és tempó](#színek-és-tempó) · [Mintafák](#mintafák) · [Saját effektjeim](#saját-effektjeim) · [Saját változat mentése](#saját-változat-mentése) · [Kedvencek és csoportok](#kedvencek-és-csoportok) · [Időzítés](#időzítés) · [Fényfüzérek beállítása](#fényfüzérek-beállítása) · [A fa felmérése](#a-fa-felmérése) · [Effektműhely](#effektműhely) · [Effektíró](#effektíró) · [Villogó effektek](#villogó-effektek) · [Zenére mozgó fények](#zenére-mozgó-fények) · [Más fényprogramok](#más-fényprogramok) · [Megosztás és videó](#megosztás-és-videó) · [Több karácsonyfa](#több-karácsonyfa) · [Hibaelhárítás](#hibaelhárítás)
 
@@ -31,7 +31,7 @@ Az oldal részeihez ezek a gombok vezetnek. Telefonon alul, széles képernyőn 
 | **Effektek** | A kártyák, a fényerő, a szűrők, a kedvencek és a csoportok |
 | **Saját** | Minden, amit készítettél, és az új effektek készítése: az Effektműhely és az Effektíró |
 | **Időzítés** | Mikor mi menjen. Az online demóban nincs időzítés |
-| **Beállítások** | A valódi fák listája, a fényfüzérek beállítása, a fa felmérése, a mintafák, a villogó effektek, a [Home Assistant](home-assistant.hu.md), az oldal jelszava, a képkockák száma másodpercenként, a nyelv és a kijelentkezés |
+| **Beállítások** | A valódi fák listája, a fényfüzérek beállítása, a fa felmérése, a mintafák, a villogó effektek, a [Home Assistant](home-assistant.hu.md), más fényprogramok, a zene, az oldal jelszava, a képkockák száma másodpercenként, a nyelv és a kijelentkezés |
 
 ![A felület telefonon: felül a fa, alatta a kártyák, mellette a Színek és tempó panel](pictures/phone.hu.jpg)
 
@@ -256,6 +256,7 @@ Két vagy több fánál az oldal tetején választható ki, melyiket szeretnéd 
 | Az effekt helytelenül mozog a fán | Mérd fel a fát, vagy ellenőrizd a beállításnál a füzérek irányát. |
 | Nem indul el egy effekt | Lehet, hogy villog, és a villogó effektek le vannak tiltva. |
 | „A mentés nem sikerült” | Többnyire betelt a programot futtató gép lemeze vagy memóriakártyája, vagy már nem írható. Minden úgy maradt, ahogy a próbálkozás előtt volt. A naplóban ott van, melyik fájlról van szó. A fa közben tovább játszik. |
+| A Govee alkalmazás egyszínű fényt mutat a beállított jeleneted helyett | Amikor a program leáll, a füzért az utolsó kép színében és fényerejével hagyja, hogy éjszaka ne világítsa be a szobát. Válaszd ki újra a jelenetet a Govee alkalmazásban. |
 | Elfelejtett jelszó | A programot futtató gépen, a program mappájában: `node tools/password.js --remove`, Dockerben `docker compose exec tree node tools/password.js --remove`. Home Assistantban az oldal nem kér jelszót: nyisd meg ott, és a **Beállítások → Jelszó** pontban adj meg egy másikat. |
 
 ### Miért sötét egy füzér?

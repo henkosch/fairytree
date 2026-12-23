@@ -6,7 +6,7 @@ A fa telefon nélkül is tudja követni a zenét: egy kis mikrofonos eszköz ál
 
 **Magához a fához ebből semmi sem kell.** Az összes többi effekt enélkül is működik, a zenére mozgó effektek kipróbálásához pedig elég egy telefon vagy számítógép mikrofonja: [Zenére mozgó fények](guide.hu.md#zenére-mozgó-fények).
 
-**Mennyire van kipróbálva?** Mesterséges zenével, szimulált eszközökkel és szimulált fényfüzérekkel. A Voice PE kiegészítése valódi készüléken még nem futott, csak a számításait ellenőriztük, számítógépen. Ha kipróbálod, kérjük, [írd meg, hogy ment](https://github.com/henkosch/magic-fairy-tree/issues/new/choose).
+**Mennyire van kipróbálva?** Egy estén át, egyetlen Voice PE-vel (a 8 MB-os változattal, ESPHome 2026.12-vel), telefonról szóló zenével és valódi fával. Hogy közben mennyire jól működik az ébresztőszó, azt még nem vizsgáltuk. Az ESP32-t WLED-del csak szimuláltuk. Ha kipróbálod, kérjük, [írd meg, hogy ment](https://github.com/henkosch/magic-fairy-tree/issues/new/choose).
 
 ## Alkalmas eszközök
 

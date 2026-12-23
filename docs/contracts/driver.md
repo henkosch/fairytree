@@ -22,6 +22,7 @@ and the opened string:
 | `start()` | get ready to show frames; safe to call again, at any time |
 | `paint(frame)` | show a frame: a `Uint8Array` of `r, g, b` for each LED. Does not wait for the lights |
 | `stop()` | give the lights back to their own mode |
+| `stopWith(colour)` | optional: the same, but all lights are left with this `[r, g, b]`. Called in place of `stop` when a player ends, with the average of its last pictures: after that comes a restart, or the program is not running, and the lights' own mode may be far brighter |
 | `health({ timeout })` | resolves to `{ ok, detail }`; never throws. `session`: see below. `ready: false` with it: the lights answer but do not show the frames, so `start()` is needed. `hold: true`: somebody else is using them, send nothing. `unsure: true` with `ok: true`: nobody can ask these lights; they are played on, and nobody claims that they are well |
 | `close()` | free sockets and timers |
 | `adopt(session)` | optional, with `session`: takes over what the supervisor's string got from the lights |
