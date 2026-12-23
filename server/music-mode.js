@@ -17,6 +17,7 @@ import { MUSIC_EFFECTS, findMusicEffect } from '../web/music/index.js';
 import { bytesOf, openPlaying } from '../web/music/playing.js';
 import { openValues } from '../web/music/values.js';
 import { openQuickWay } from './quick-way.js';
+import { tryToKeep } from './store.js';
 
 const HEARS_S = 1.5;             // something is heard if it was there so lately. A page asks every three seconds
 const LOOKS_S = 0.5;             // so often the ear is asked for a rhythm, while there is none yet
@@ -53,7 +54,7 @@ const tidy = ({ on, effect, sensitivity }) => ({
 export function openMusicMode({
   kept, soundPort, show, layout, supervisor, mayFlash, fps, isMeasuring, whoElse, clock = now, openWay = openQuickWay,
 }) {
-  const settings = tidy(kept.read());
+  let settings = tidy(kept.read());
   let stopListening = null;
   /** The device that speaks, or null: { address, isOurs, ear, and when it was heard, since when it is there, when it was
    * looked for a rhythm, whether there was one, and when it was sure (rhythmAt) }. */
@@ -166,12 +167,14 @@ export function openMusicMode({
       forget('switched off');
     }
   }
-  function set(changes) {
-    const before = { ...settings };
-    for (const key of Object.keys(settings)) if (changes[key] !== undefined) settings[key] = changes[key];
+  function set(changes, keep = kept.write) {
+    const before = settings, given = Object.keys(before).filter(key => changes[key] !== undefined);
+    const isOther = given.some(key => changes[key] !== before[key]);
+    const next = { ...before, ...Object.fromEntries(given.map(key => [key, changes[key]])) };
+    if (isOther) keep(next);
     if (changes.on !== undefined) ended = null;
-    if (Object.keys(settings).every(key => settings[key] === before[key])) return;
-    kept.write({ ...settings });
+    if (!isOther) return;
+    settings = next;
     if (device) {
       playing.choose(findMusicEffect(settings.effect), clock() - device.since);
       device.ear.setSensitivity(settings.sensitivity);
@@ -183,14 +186,15 @@ export function openMusicMode({
 
   return {
     follow,
-    /** { on, effect, sensitivity }, any of them. */
-    set,
+    /** { on, effect, sensitivity }, any of them. An error if it cannot be kept. */
+    set: changes => set(changes),
     /** `tell()` is called after every change of the settings. */
     onChange: tell => listeners.push(tell),
     /** Somebody chose something else for the tree. */
     makeWay() {
       if (!settings.on) return;
-      set({ on: false });
+      // They chose an effect, and get it, also if this cannot be kept.
+      set({ on: false }, next => tryToKeep(() => kept.write(next)));
       ended = 'chosen';
     },
     /** Nothing may flash from now on. */

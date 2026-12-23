@@ -20,7 +20,7 @@ import { openChoosing } from './choosing.js';
 import { openDecoration } from './decoration.js';
 import { openMarks } from './flashing.js';
 import { openMusicMode } from './music-mode.js';
-import { openBrightness, readKept, saveInto } from './brightness.js';
+import { openBrightness, readKept } from './brightness.js';
 import { openSupervisor } from './keeper.js';
 import { openLive } from './live.js';
 import { openLookout } from './lookout.js';
@@ -31,6 +31,7 @@ import { openScan } from './scan.js';
 import { endOldPattern } from './scan-pattern.js';
 import { openSetup } from './setup.js';
 import { openShow } from './show.js';
+import { saveInto } from './store.js';
 
 /** Of a string that nobody knows anything about. */
 const USUAL_LEDS = 100;

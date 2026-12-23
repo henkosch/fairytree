@@ -48,6 +48,22 @@ export function openBook({ groups: kept, profiles, recipes: own = [] }, { find, 
   const groupOf = id =>
     kept.groups.find(g => g.id === (id ?? FAVOURITES)) ?? (id === undefined ? kept.groups[0] : undefined);
 
+  /** For what somebody changes: if it cannot be kept that is an error, and everything is as before. */
+  const keptOrNot =
+    change =>
+    (...given) => {
+      const before = { groups: structuredClone(kept), profiles, recipes: recipes.list() };
+      try {
+        return change(...given);
+      } catch (e) {
+        for (const key of Object.keys(kept)) delete kept[key];
+        Object.assign(kept, before.groups);
+        profiles = before.profiles;
+        recipes.take(before.recipes);
+        throw e;
+      }
+    };
+
   /** What measuring a profile or recipe showed, unless it was changed in the meantime. */
   function measured(entry, flashes) {
     recipes.measured(entry, flashes);
@@ -67,26 +83,26 @@ export function openBook({ groups: kept, profiles, recipes: own = [] }, { find, 
     },
     profiles: () => profiles,
     recipes: recipes.list,
-    saveRecipe: recipes.save,
+    saveRecipe: keptOrNot(recipes.save),
     groups: () => kept.groups,
     group: groupOf,
     rotation: () => ({ on: !!kept.rotate, group: (groupOf(kept.group) ?? kept.groups[0]).id }),
-    setRotation(on, group) {
+    setRotation: keptOrNot((on, group) => {
       Object.assign(kept, { rotate: on, group: groupOf(group)?.id ?? kept.groups[0].id });
       save('groups');
-    },
+    }),
 
     /** Puts a show into a group or takes it out. False if there is no such group or show. */
-    star(id, on, group) {
+    star: keptOrNot((id, on, group) => {
       const g = groupOf(group);
       if (!g || !isText(id) || (on && !find(id))) return false;
       g.shows = g.shows.filter(other => other !== id);
       if (on) g.shows.push(id);
       save('groups');
       return true;
-    },
+    }),
     /** A new group, or changes to one. Returns its id, null if it makes no sense. */
-    saveGroup({ id, name, shows: list }) {
+    saveGroup: keptOrNot(({ id, name, shows: list }) => {
       const g = id === undefined ? { id: newId('g'), name: '', shows: [] } : kept.groups.find(x => x.id === id);
       if (!g || (list !== undefined && !(Array.isArray(list) && list.every(x => isText(x) && find(x))))) return null;
       if (id === undefined && (!cleanName(name) || kept.groups.length >= MOST)) return null;
@@ -95,9 +111,9 @@ export function openBook({ groups: kept, profiles, recipes: own = [] }, { find, 
       if (id === undefined) kept.groups.push(g);
       save('groups');
       return g.id;
-    },
+    }),
     /** A new profile, or changes to one. Returns its id, null if it makes no sense. */
-    saveProfile({ id, name, effect, params }) {
+    saveProfile: keptOrNot(({ id, name, effect, params }) => {
       const old = id === undefined ? null : profiles.find(p => p.id === id);
       const of = find(old ? old.effect : effect);
       if (id !== undefined && !old) return null;
@@ -116,7 +132,7 @@ export function openBook({ groups: kept, profiles, recipes: own = [] }, { find, 
       profiles = old ? profiles.map(p => (p === old ? entry : p)) : [...profiles, entry];
       save('profiles');
       return entry.id;
-    },
+    }),
     /** A profile or recipe nobody has measured yet: { entry, effect, params }, or nothing. Some may be left out. */
     unmeasured(isLeftOut = () => false) {
       const isOpen = entry => entry.flashes === undefined && !isLeftOut(entry) && find(entry.id);
@@ -143,24 +159,23 @@ export function openBook({ groups: kept, profiles, recipes: own = [] }, { find, 
       if (entry) measured(entry, true);
     },
     /** Removes a profile or recipe, also from all groups, or a group. The favourites stay. */
-    remove(id) {
-      const profile = profiles.some(p => p.id === id);
-      if (profile) {
+    remove: keptOrNot(id => {
+      const isProfile = profiles.some(p => p.id === id);
+      const isRecipe = !isProfile && recipes.list().some(r => r.id === id);
+      if (!isProfile && !isRecipe && !kept.groups.slice(1).some(g => g.id === id)) return false;
+      // First out of the groups: if the second one cannot be kept, a favourite is lost, but nothing that somebody made.
+      if (kept.groups.some(g => g.id === id || g.shows.includes(id))) {
+        kept.groups = kept.groups.filter(g => g.id !== id);
+        for (const g of kept.groups) g.shows = g.shows.filter(x => x !== id);
+        save('groups');
+      }
+      if (isProfile) {
         profiles = profiles.filter(p => p.id !== id);
         save('profiles');
       }
-      if (profile || recipes.remove(id)) {
-        if (kept.groups.some(g => g.shows.includes(id))) {
-          for (const g of kept.groups) g.shows = g.shows.filter(x => x !== id);
-          save('groups');
-        }
-        return true;
-      }
-      if (!kept.groups.slice(1).some(g => g.id === id)) return false;
-      kept.groups = kept.groups.filter(g => g.id !== id);
-      save('groups');
+      if (isRecipe) recipes.remove(id);
       return true;
-    },
+    }),
   };
 }
 

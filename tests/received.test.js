@@ -74,6 +74,19 @@ test('only computers at home are heard, and nobody listens to a flood', t => {
   assert.equal(sockets.length, 2);
 });
 
+test('a setting that cannot be kept is an error, and nobody listens at another port', t => {
+  const now = tree(t);
+  now.play(1);
+  now.received.makeWay();
+  now.keep = () => {
+    throw new Error('full');
+  };
+  assert.throws(() => now.received.set({ port: 5000, resume: true }), /full/);
+  assert.throws(() => now.received.set({ on: false }), /full/);
+  const { on, port, why } = now.received.state();
+  assert.deepEqual([on, port, now.port, why], [true, 4048, 4048, 'chosen']);
+});
+
 /** A tree with two strings of two LEDs, and what its players are told. The clock is that of the pretended timers. */
 function tree(t, { mayFlash = true, isOn = true } = {}) {
   t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
@@ -81,12 +94,13 @@ function tree(t, { mayFlash = true, isOn = true } = {}) {
   let changed = () => {};
   const points = [[0, 0, 0], [0, 1, 1]];
   const now = { id: 'rings', isTrying: false, mayFlash, told: [], kept: { on: isOn }, port: null };
+  now.keep = kept => Object.assign(now, { kept });
   const supervisor = {
     receive: parts => now.told.push(parts.map(({ rgb }) => [...Buffer.from(rgb, 'base64')])),
     endReceived: end => now.told.push(end),
   };
   const received = openReceived({
-    kept: { read: () => now.kept, write: kept => Object.assign(now, { kept }) },
+    kept: { read: () => now.kept, write: kept => now.keep(kept) },
     usualPort: 4048,
     show: { get: () => ({ id: now.id }), onChange: tell => (changed = tell) },
     layout: () => ({ strings: [{ points }, { points }] }),

@@ -4,6 +4,7 @@
  */
 import { log } from '../common/log.js';
 import { RATES, USUAL_RATE } from '../web/shared/frame-rate.js';
+import { saveInto, tryToKeep } from './store.js';
 
 const SAVE_AFTER_MS = 1000, GLIDE_S = 0.6;
 export const isBrightness = v => Number.isInteger(v) && v >= 5 && v <= 100;
@@ -14,14 +15,6 @@ export function readKept(store, file) {
     return store.read(file);
   } catch (e) {
     return {};
-  }
-}
-/** Other things are in the same file, so it is read again. */
-export function saveInto(store, file, change) {
-  try {
-    store.write(file, { ...store.read(file), ...change });
-  } catch (e) {
-    log(`${file}.json not saved:`, e.message);
   }
 }
 
@@ -40,9 +33,10 @@ export function openFlashingRule(store) {
   let allowed = isFlashingKept(store);
   return {
     allowed: () => allowed,
+    /** An error if it cannot be kept, and then everything is as before; so are the others here. */
     allow(next) {
+      saveInto(store, 'settings', { flashing: next });
       allowed = next;
-      saveInto(store, 'settings', { flashing: allowed });
     },
   };
 }
@@ -54,8 +48,8 @@ export function openFrameRate(store) {
   return {
     fps: () => fps,
     set(next) {
+      saveInto(store, 'settings', { fps: next });
       fps = next;
-      saveInto(store, 'settings', { fps });
     },
   };
 }
@@ -66,11 +60,22 @@ export function openBrightness(store, { file, mayFlash }) {
   let brightness = isBrightness(kept) ? kept : 100, glide_s = 0;
   const listeners = [];
 
-  let unsaved = null;
-  function save() {
-    clearTimeout(unsaved);
-    unsaved = null;
-    saveInto(store, file, { brightness });
+  // A slider sends many of these a second: too many for a memory card. The first one is kept at once, so whoever
+  // sent it hears if that is not possible, and of those that follow only the last.
+  let saved = brightness, resting = null, isWaiting = false;
+  function save(percent) {
+    saveInto(store, file, { brightness: percent });
+    saved = percent;
+    clearTimeout(resting);
+    resting = setTimeout(saveLast, SAVE_AFTER_MS);
+  }
+  function saveLast() {
+    resting = null;
+    if (!isWaiting) return;
+    isWaiting = false;
+    tryToKeep(() => save(brightness));
+    // Nobody waits for an answer any more. But they see it: what is not kept does not stay.
+    if (brightness !== saved) change(saved, GLIDE_S);
   }
   function change(percent, over_s) {
     brightness = percent;
@@ -82,24 +87,27 @@ export function openBrightness(store, { file, mayFlash }) {
     flashing: mayFlash,
     /** For the players: 0..1, and how many seconds it takes to get there. */
     forPlayers: () => ({ level: brightness / 100, over_s: glide_s }),
+    /** Somebody sets it. An error if it cannot be kept. */
     setBrightness(percent) {
       if (percent === brightness) return;
-      // A slider sends many of these a second: too many for a memory card.
-      unsaved ??= setTimeout(save, SAVE_AFTER_MS);
+      if (resting) isWaiting = true;
+      else save(percent);
       change(percent, GLIDE_S);
     },
-    /** What nobody drags is kept before anything else happens. If the power goes a moment later, the tree must
-     * not shine as in the evening when it comes back at night. */
+    /** The program sets it, and it holds in any case. It is kept before anything else happens: if the power goes
+     * a moment later, the tree must not shine as in the evening when it comes back at night. */
     setAtOnce(percent, over_s) {
-      if (percent === brightness && !unsaved) return;
-      change(percent, over_s);
-      save();
+      isWaiting = false;
+      if (percent !== saved) tryToKeep(() => save(percent));
+      if (percent !== brightness) change(percent, over_s);
     },
     onChange(tell) {
       listeners.push(tell);
     },
     close() {
-      if (unsaved) save();
+      if (isWaiting) tryToKeep(() => save(brightness));
+      isWaiting = false;
+      clearTimeout(resting);
     },
   };
 }

@@ -23,3 +23,10 @@
 | `trees.json` | with several trees: `[{ id, name }]`, the first one's id is `1` |
 | `trees/ID/` | the files of every tree but the first: `strings`, `layout`, `layout_before`, `timetable`, `show`, `look`, `flashing`, `scans/`, and `tree.json` with `brightness`, `receive`, `music`, `rotate` and `group` |
 | `scans/` | the phone scan: `list.json` with the videos in order, for each video a file with what was read from it, `map.json` with the last result, and `pattern.json` with what was on before the pattern. A video itself is deleted once it is read. |
+
+## What cannot be saved
+
+A disk can be full, and another program can hold a file. `store.write` and `writeAll` are an error then, `NotSaved`, and what comes of it depends on whose it is:
+
+- **What somebody sets for good** is kept first, and holds only when that worked: the timetable, whether anything may flash, pictures a second, other light programs, the microphone device, the brightness, which group takes turns, groups, profiles, recipes, the password, the lights and their places. Otherwise the request is answered with 507 and nothing has changed. While a slider is dragged only the first and the last brightness are kept, a second apart; if the last one cannot be, nobody waits for the answer any more, and the brightness goes back to the one that was kept.
+- **What the program notes for itself** goes on without the file, and only the log says so (`tryToKeep`, `tryWrite`): the show that is on and whether it was chosen by hand, the slot that has begun and its brightness, the time that was seen last, what was found out about flashing and about own effects, the videos of a scan and what was read from them, and that a microphone device has to make way for a chosen show.

@@ -12,6 +12,7 @@ import { openOwnShows } from './own-shows.js';
 import { sameLights } from './points.js';
 import { openJobs } from './scan-jobs.js';
 import { openSoundPort } from './sound-port.js';
+import { saveInto } from './store.js';
 import { openStrings } from './strings.js';
 import { openTree } from './tree.js';
 import { FIRST_TREE, MOST_TREES, openTreeList } from './tree-list.js';
@@ -220,9 +221,10 @@ function withOwnTurns(book, store) {
     ...book,
     rotation: () => ({ on: !!rotate, group: (book.group(group) ?? book.group()).id }),
     setRotation(on, wanted) {
+      const next = book.group(wanted)?.id;
+      saveInto(store, 'tree', { rotate: on, group: next });
       rotate = on;
-      group = book.group(wanted)?.id;
-      store.write('tree', { ...store.read('tree'), rotate, group });
+      group = next;
     },
   };
 }

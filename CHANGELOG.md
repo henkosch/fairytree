@@ -34,6 +34,7 @@ What is new for those who use it. The newest version is on top.
 - On a phone, a video that is being recorded is stopped with one tap: the stop button stands on the picture, not behind the three dots.
 - If the program's settings are damaged, nothing that flashes is played any more until you allow it again: what you had chosen cannot be read then.
 - A power cut just when the timetable begins a dim entry no longer leaves the tree at full brightness for the night.
+- If a setting cannot be saved, for example because the disk is full, the page says so and everything stays as it was. Until now some settings seemed to be saved and were gone after a restart.
 - With several trees, the narrow bar of a phone says which tree you control (or *All trees*) while the cards are scrolled.
 
 ## 1.0.0 (22 December 2026)

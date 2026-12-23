@@ -12,7 +12,7 @@ import { log } from '../common/log.js';
 import { DIM, isNight, nightBrightness } from './night.js';
 import { openPlayable } from './playable.js';
 import { FIRST } from './show.js';
-import { tryWrite } from './store.js';
+import { tryToKeep, tryWrite } from './store.js';
 import { cleanSlots, slotAt } from './timetable.js';
 import { openTrustedClock } from './trusted-clock.js';
 import { openTurns } from './turns.js';
@@ -34,6 +34,8 @@ const aboutStart = ({ slot: { id, start }, at }, moment) => (
 const SLOT = null;                   // nobody: what the slot says is on
 const SOMEBODY = 'show';             // somebody chose a show, or lights off
 const THEIR_GROUP = 'turns';         // somebody chose a group: its shows take turns
+/** What is noted when the timetable decides nothing. */
+const NO_SLOT = { begun: null, hand: SLOT, missing: false };
 
 /**
  * store               timetable.json is kept there
@@ -55,10 +57,13 @@ export function openProgram({ store, show, book, lights, find, isMeasuring, wall
   const { isPlayable, playableOf, isUnchecked, mustGo } = playable;
   const turns = openTurns({ show, book, isPlayable, clock });
 
-  function save() {
-    const seen = time.note();
-    tryWrite(store, 'timetable', { on: isOn, slots, begun, hand, before, seen, missing: isMissing, bright: isBright });
-  }
+  const noted = () => (
+    { on: isOn, slots, begun, hand, before, seen: time.note(), missing: isMissing, bright: isBright }
+  );
+  /** What the program notes for itself. */
+  const save = () => tryWrite(store, 'timetable', noted());
+  /** What somebody sets: an error if it cannot be kept, and then it does not hold either. */
+  const keep = changes => store.write('timetable', { ...noted(), ...changes });
   /** Somebody else decides from now on, until the next slot. Without one there is nothing to be noted. */
   function decides(who) {
     if (!begun || hand === who) return;
@@ -144,9 +149,7 @@ export function openProgram({ store, show, book, lights, find, isMeasuring, wall
     }
   }
   function forgetSlot() {
-    begun = null;
-    hand = SLOT;
-    isMissing = false;
+    ({ begun, hand, missing: isMissing } = NO_SLOT);
   }
 
   // ------------------------------------------------------------- what goes away
@@ -200,7 +203,7 @@ export function openProgram({ store, show, book, lights, find, isMeasuring, wall
   /** In step with other trees means that none goes on to its next show by itself. */
   function stopTurnsByHand() {
     const { on, group } = book.rotation();
-    if (on && (!begun || hand === THEIR_GROUP)) book.setRotation(false, group);
+    if (on && (!begun || hand === THEIR_GROUP)) tryToKeep(() => book.setRotation(false, group));
   }
   function switchOff() {
     if (show.get().id === null) return;
@@ -268,10 +271,16 @@ export function openProgram({ store, show, book, lights, find, isMeasuring, wall
     },
     /** What somebody sets on purpose stays, also over off and on. */
     setBrightness(percent) {
-      lights.setBrightness(percent);
-      if (!begun || isBright) return;
-      isBright = true;
-      save();
+      const isFirst = !!begun && !isBright;
+      // First that it is somebody's: after a restart the slot would put its own on again.
+      if (isFirst) keep({ bright: true });
+      try {
+        lights.setBrightness(percent);
+      } catch (e) {
+        if (isFirst) save();
+        throw e;
+      }
+      if (isFirst) isBright = true;
     },
     /** What was on comes back, and whoever decided about it decides again. */
     switchOn({ from } = {}) {
@@ -285,10 +294,12 @@ export function openProgram({ store, show, book, lights, find, isMeasuring, wall
       }
       beginTurn();
     },
-    /** A group takes turns from now on, or not any more. */
-    setRotation(on, group) {
-      stopped = null;
+    /** A group takes turns from now on, or not any more. `isKept()` is called when that is sure, before anything
+     * is seen of it. */
+    setRotation(on, group, isKept = () => {}) {
       book.setRotation(on, group);
+      isKept();
+      stopped = null;
       decides(on ? THEIR_GROUP : SOMEBODY);
       if (!on) return;
       const { id } = show.get();
@@ -313,10 +324,11 @@ export function openProgram({ store, show, book, lights, find, isMeasuring, wall
       const others = slots.filter(one => one.id !== remove && one.id !== slot?.id);
       const wanted = cleanSlots(isOne ? [...others, ...(slot === undefined ? [] : [slot])] : list);
       if (!wanted) return false;
+      const isNone = !on || !wanted.length;
+      keep({ on: !!on, slots: wanted, ...(isNone && NO_SLOT) });
       isOn = !!on;
       slots = wanted;
-      if (!isOn || !slots.length) forgetSlot();
-      save();
+      if (isNone) forgetSlot();
       const due = slotNow();
       if (due && isNew(due)) begin(due, FADE_S);
       return true;

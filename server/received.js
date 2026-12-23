@@ -34,7 +34,7 @@ export const isPort = value => Number.isInteger(value) && value >= 1024 && value
 export const portFor = treeId => USUAL_PORT + Number(treeId) - 1;
 
 /**
- * kept             { read(), write(settings) }: { on, port }, as somebody set them
+ * kept             { read(), write(settings) }: { on, port }, as somebody set them. An error if that is not possible
  * usualPort        until somebody says otherwise
  * show, layout()   of this tree, as for live.js
  * supervisor()     plays on the lights (keeper.js), null while nothing is played
@@ -181,13 +181,14 @@ export function openReceived({ kept, usualPort, show, layout, supervisor, mayFla
     /** The LEDs are other ones now, or somewhere else. The next picture begins anew. */
     startOver: forget,
     isShown: () => isCovering,
-    /** `resume`: whoever has to wait because of a chosen show may play again. */
+    /** `resume`: whoever has to wait because of a chosen show may play again. An error if it cannot be kept. */
     set({ on = isOn, port: wanted = port, resume = false }) {
+      const isOther = on !== isOn || wanted !== port;
+      if (isOther) kept.write({ on, port: wanted });
       if (resume && sender) sender.refused = null;
-      if (on === isOn && wanted === port) return;
+      if (!isOther) return;
       isOn = on;
       port = wanted;
-      kept.write({ on, port });
       log('pictures from other programs', isOn ? 'on' : 'off');
       follow();
     },

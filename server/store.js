@@ -34,6 +34,22 @@ const EMPTY = {
 /** Somebody may be saving a file in an editor: so long they get to finish it. */
 const HALF_SAVED_MS = 100;
 
+/** Something could not be kept: the disk is full, or another program holds the file. Nothing has changed. Whoever
+ * set it has to hear of that (http.js), and nobody goes on as if it were kept. */
+export class NotSaved extends Error {
+  constructor(what, cause) {
+    super(`${what} not saved: ${cause.message}`, { cause });
+  }
+}
+/** Does what keeps something, `what` being its name for the log. */
+function keeping(what, act) {
+  try {
+    return act();
+  } catch (e) {
+    throw new NotSaved(what, e);
+  }
+}
+
 const isObject = value => !!value && typeof value === 'object' && !Array.isArray(value);
 const isPoint = point => Array.isArray(point) && point.length === 3 && point.every(Number.isFinite);
 const isFull = list => Array.isArray(list) && list.length > 0;
@@ -136,11 +152,13 @@ export function openStore(folder, together = openTogether(folder)) {
     if (present && !present.isHeld) replace(file + '.bak', present.value);
   }
   function write(name, value) {
-    if (name === 'settings') return writeSettings(value);
-    together.settle(fileOf(name));
-    keepCopy(name);
-    replace(fileOf(name), value);
-    return remember(name, value);
+    keeping(`${name}.json`, () => {
+      if (name === 'settings') return writeSettings(value);
+      together.settle(fileOf(name));
+      keepCopy(name);
+      return replace(fileOf(name), value);
+    });
+    remember(name, value);
   }
   /** Here the copy is never older than the file. */
   function writeSettings(value) {
@@ -148,11 +166,11 @@ export function openStore(folder, together = openTogether(folder)) {
     fs.mkdirSync(folder, { recursive: true });
     replace(file + '.bak', value);
     replace(file, value);
-    remember('settings', value);
   }
 
   return {
     read,
+    /** An error, NotSaved, if that is not possible. */
     write,
     /** Says for writeAll that a file of this folder is to have another value. Nothing is written yet. */
     asChange: (name, value) => ({
@@ -163,8 +181,10 @@ export function openStore(folder, together = openTogether(folder)) {
     /** Several changes that belong together, also of folders inside. After a restart all of them hold, or
      * none. If they cannot be written that is an error, and nothing has changed. */
     writeAll(changes) {
-      for (const change of changes) change.keepCopy();
-      together.write(changes);
+      keeping(changes.map(({ file }) => path.basename(file)).join(', '), () => {
+        for (const change of changes) change.keepCopy();
+        together.write(changes);
+      });
       for (const change of changes) change.isWritten();
     },
     has: name => fs.existsSync(together.whereIs(fileOf(name))),
@@ -180,11 +200,21 @@ export function openStore(folder, together = openTogether(folder)) {
     inside: name => openStore(path.join(folder, name), together),
   };
 }
-/** For what may not stop the tree, whatever is wrong with the disk: that it was not saved is only told. */
-export function tryWrite(store, name, value) {
+/** Changes some of what is in a file, for files that several parts share. */
+export function saveInto(store, name, changes) {
+  // Settings that nobody can read are not guessed at.
+  const kept = keeping(`${name}.json`, () => store.read(name));
+  store.write(name, { ...kept, ...changes });
+}
+
+// What somebody sets for good is kept first, and only then it holds. What the program notes for itself, and what
+// is on just now, may not stop the tree, whatever is wrong with the disk: that it was not saved is only told.
+/** For the second kind: does what keeps something. */
+export function tryToKeep(act) {
   try {
-    store.write(name, value);
+    act();
   } catch (e) {
-    log(`${name}.json not saved:`, e.message);
+    log(e.message);
   }
 }
+export const tryWrite = (store, name, value) => tryToKeep(() => store.write(name, value));

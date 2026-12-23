@@ -81,6 +81,50 @@ test('starts with nothing, plays, does what it is asked, and goes on after a cra
   await stop(second.server);
 });
 
+test('what somebody sets and cannot be saved is an error, and is as before', { timeout: 120000 }, async () => {
+  const { server, post, state } = await start('--no-players');
+  const tree = (await post('tree', { name: 'The other one' })).saved;
+  const { saved: profile } = await post('profile', { name: 'Slow', effect: 'candles', params: { count: 9 } });
+  await post('favourite', { id: profile, on: true });
+  const slot = { id: 'all', days: [1, 2, 3, 4, 5, 6, 7], start: '00:00', play: { show: 'snow' }, brightness: 70 };
+  for (const id of [undefined, tree]) await post('timetable', { on: true, slot }, id);
+  // Nothing can be written over a folder, just as on a full disk.
+  const inTheWay = ['settings.json.bak', 'timetable.json', 'favourites.json', 'profiles.json', 'recipes.json'];
+  const inTheOther = ['tree.json', 'timetable.json'].map(name => path.join('trees', tree, name));
+  const folders = [...inTheWay, ...inTheOther].map(name => path.join(DATA, name + '.tmp'));
+  const ofTheTree = [
+    ['lights', { brightness: 35 }],
+    ['timetable', { on: false }], ['timetable', { slot: { ...slot, id: 'b' } }], ['timetable', { remove: 'all' }],
+    ['received', { on: true }], ['received', { port: 5000 }], ['music', { on: true }], ['music', { effect: 'embers' }],
+    ['rotate', { on: true }],
+  ];
+  const ofTheHome = [
+    ['lights', { flashing: false }], ['lights', { fps: 10 }],
+    ['favourite', { id: 'sea', on: true }], ['group', { name: 'Mine', shows: ['sea'] }],
+    ['profile', { id: profile, name: 'Fast' }], ['recipe', { name: 'Lab', layers: [{ block: 'rings' }] }],
+    ['remove', { id: profile }], ['password', { password: null }],
+  ];
+  const told = async id => {
+    const { shown_s, timetable, ...rest } = await state(id);
+    return { ...rest, timetable: { ...timetable, next: null } };
+  };
+  for (const [id, changes] of [[tree, ofTheTree], [undefined, [...ofTheTree, ...ofTheHome]]]) {
+    const before = await told(id);
+    for (const folder of folders) fs.mkdirSync(folder);
+    for (const [what, change] of changes) {
+      const { status, error } = await post(what, change, id);
+      assert.deepEqual([status, error], [507, 'not saved'], `${what} ${JSON.stringify(change)}`);
+      assert.deepEqual(await told(id), before, `${what} ${JSON.stringify(change)}`);
+    }
+    // What is on just now is another thing: the lights do what they are told.
+    assert.equal((await post('show', { id: 'aurora' }, id)).show.id, 'aurora');
+    for (const folder of folders) fs.rmdirSync(folder);
+    for (const [what, change] of changes) assert.equal((await post(what, change, id)).status, 200, what);
+  }
+  await stop(server);
+  fs.rmSync(DATA, { recursive: true });
+});
+
 test('an effect of the lab plays before it is saved, and after a restart', { timeout: 120000 }, async () => {
   const first = await start();
   const { post } = first;

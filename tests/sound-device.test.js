@@ -149,10 +149,11 @@ const LAYOUT = { strings: [{ points: POINTS }, { points: POINTS.slice(0, 7) }] }
 function tree(t, { kept = { on: true }, mayFlash = true, openWay } = {}) {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const now = { time: 1000, id: 'rings', else: null, mayFlash, told: [], kept, device: openOurs(silence()), listening: false };
+  now.keep = settings => (now.kept = settings);
   let changed = () => {};
   let hear = null;
   now.mode = openMusicMode({
-    kept: { read: () => now.kept, write: settings => (now.kept = settings) },
+    kept: { read: () => now.kept, write: settings => now.keep(settings) },
     soundPort: {
       trouble: () => null,
       listen(tell) {
@@ -293,6 +294,20 @@ test('whoever chooses an effect switches it off; dark lights, a scan and others 
   assert.deepEqual([on, ended, shown, now.listening, now.kept.on], [false, 'chosen', false, false, false]);
   now.mode.set({ on: true });
   assert.equal(now.mode.state().ended, null);
+});
+
+test('a setting that cannot be kept is an error, but whoever chooses an effect gets it', t => {
+  const now = tree(t);
+  const before = now.mode.state();
+  now.keep = () => {
+    throw new Error('full');
+  };
+  for (const change of [{ on: false }, { effect: 'embers' }, { sensitivity: 1 }]) {
+    assert.throws(() => now.mode.set(change), /full/);
+    assert.deepEqual(now.mode.state(), before);
+  }
+  now.mode.makeWay();
+  assert.deepEqual([now.mode.state().on, now.mode.state().ended], [false, 'chosen']);
 });
 
 test('where nothing may flash, nothing does', t => {

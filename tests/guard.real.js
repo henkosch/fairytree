@@ -304,7 +304,8 @@ test('the closed box of the effect editor gets rules of its own', async () => {
 test('files that cannot be saved end the request, not the server', async () => {
   fs.rmSync(path.join(DATA, 'favourites.json'), { force: true });
   fs.mkdirSync(path.join(DATA, 'favourites.json.tmp'));
-  assert.equal((await tree.post('favourite', { id: 'sea', on: true })).status, 500);
+  const { status, error } = await tree.post('favourite', { id: 'sea', on: true });
+  assert.deepEqual([status, error], [507, 'not saved']);
   fs.rmdirSync(path.join(DATA, 'favourites.json.tmp'));
   assert.equal((await tree.post('favourite', { id: 'sea', on: true })).status, 200);
 });

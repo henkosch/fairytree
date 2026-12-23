@@ -1,6 +1,6 @@
 /* The settings, when the program is killed in the middle of saving them. */
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -48,4 +48,13 @@ test('a layout that another program holds for three seconds: saved, read, and in
   await ended;
   assert.deepEqual(store.read('layout'), layout(2));
   assert.deepEqual(fs.readdirSync(folder).sort(), ['layout.json', 'layout.json.bak', 'strings.json', 'strings.json.bak']);
+});
+
+test('damaged settings start afresh with the tool, and what was forbidden is not allowed by that', t => {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'tree-store-'));
+  t.after(() => fs.rmSync(folder, { recursive: true, force: true }));
+  for (const name of ['settings.json', 'settings.json.bak']) fs.writeFileSync(path.join(folder, name), '{"flashing": fal');
+  const tool = path.join(import.meta.dirname, '..', 'tools', 'password.js');
+  assert.equal(spawnSync(process.execPath, [tool, '--remove', '--data', folder]).status, 0);
+  assert.deepEqual(openStore(folder).read('settings'), { flashing: false });
 });

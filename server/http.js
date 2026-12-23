@@ -9,6 +9,7 @@ import { open } from 'node:fs/promises';
 import path from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import { log } from '../common/log.js';
+import { NotSaved } from './store.js';
 
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -43,11 +44,18 @@ export async function respond(req, res, handler, about = {}) {
     send(res, 200, answer, typeof answer === 'string' ? PLAIN_TEXT : TYPES['.json']);
   } catch (e) {
     if (e instanceof Refused) refuse(res, e);
+    else if (e instanceof NotSaved) notSaved(res, e);
     else failed(res, e);
   }
 }
 function refuse(res, { status, message, more }) {
   if (!res.destroyed) send(res, status, { error: message, ...more });
+}
+
+/** Whoever set something hears that it did not work: it would be gone after a restart. */
+function notSaved(res, e) {
+  log(e.message);
+  if (!res.destroyed) send(res, 507, { error: 'not saved' });
 }
 
 export function send(res, status, body, type = TYPES['.json']) {

@@ -2,7 +2,7 @@
 
 The requests and the state. The phone scan has [a page of its own](scan.md).
 
-Bodies and answers are JSON (a body needs `Content-Type: application/json` and at most 100 kB); a refused request answers with a 4xx status and `{ error }`. In the code a handler returns the answer or throws `Refused(status, error, more)` (`server/http.js`). Who may ask at all: [security.md](../security.md). With a password set, whoever has not signed in gets 401, and the sign-in page instead of the page.
+Bodies and answers are JSON (a body needs `Content-Type: application/json` and at most 100 kB); a refused request answers with a 4xx status and `{ error }`. 507 `not saved`: what somebody set could not be kept, because the disk is full or another program holds the file; then everything is as before ([data.md](data.md#what-cannot-be-saved)). In the code a handler returns the answer or throws `Refused(status, error, more)` (`server/http.js`). Who may ask at all: [security.md](../security.md). With a password set, whoever has not signed in gets 401, and the sign-in page instead of the page.
 
 | Request | Body | Answer |
 |---|---|---|

@@ -20,6 +20,7 @@ import { log } from '../../common/log.js';
 import { MUSIC_EFFECTS } from '../../web/music/index.js';
 import { Refused } from '../http.js';
 import { USUAL_PACE, openClient } from '../mqtt/client.js';
+import { NotSaved } from '../store.js';
 import { deviceOf } from './device.js';
 import { openNames } from './names.js';
 import { openOrders } from './orders.js';
@@ -168,7 +169,7 @@ export function openLink({ home, store, version, plays, pace = USUAL_PACE }) {
     try {
       await obey(tree, what, text);
     } catch (e) {
-      if (e instanceof Refused) sayRefused(`tree ${id}, ${what}: ${e.message}`);
+      if (e instanceof Refused || e instanceof NotSaved) sayRefused(`tree ${id}, ${what}: ${e.message}`);
       else log('mqtt: that went wrong:', e.stack);
     }
     // Whoever asked gets an answer, also if everything is as it was: then they know that it did not work.

@@ -47,6 +47,15 @@ export function openOwnShows({ store, version, trees, layouts, marks }) {
     tellCatalogue();
     return store.write(what, book[what]());
   }
+  /** Changes the book. If that cannot be kept the book is as before, and the catalogue has to be, too. */
+  function changeBook(change) {
+    try {
+      return change();
+    } catch (e) {
+      tellCatalogue();
+      throw e;
+    }
+  }
   async function checkOnEach(id, params, how) {
     await null;                  // while the trees are being opened: until all are there
     for (const tree of trees()) if (await tree.check(id, params, how)) return true;
@@ -114,7 +123,7 @@ export function openOwnShows({ store, version, trees, layouts, marks }) {
     /** A new profile or changes to one. Returns its id, null if it makes no sense. */
     saveProfile(profile) {
       const before = playingNow(), paramsOf = id => book.profiles().find(one => one.id === id)?.params;
-      const old = paramsOf(profile.id), id = book.saveProfile(profile);
+      const old = paramsOf(profile.id), id = changeBook(() => book.saveProfile(profile));
       if (!id) return null;
       log('profile', id, 'saved');
       // With other settings its film is not true any more.
@@ -133,7 +142,7 @@ export function openOwnShows({ store, version, trees, layouts, marks }) {
     },
     /** The same for a recipe. */
     saveRecipe(recipe) {
-      const before = playingNow(), id = book.saveRecipe(recipe);
+      const before = playingNow(), id = changeBook(() => book.saveRecipe(recipe));
       if (!id) return null;
       log('recipe', id, 'saved');
       const { layers } = find(id).params.recipe;
@@ -147,7 +156,7 @@ export function openOwnShows({ store, version, trees, layouts, marks }) {
     /** Removes a profile, a recipe or a group. False if there is no such thing. */
     remove(id) {
       const before = playingNow().filter(one => one.id === id);
-      if (!book.remove(id)) return false;
+      if (!changeBook(() => book.remove(id))) return false;
       log('removed', id);
       dropClip(id, clips());
       // The picture stays: from now on it is the effect with these settings.
