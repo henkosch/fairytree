@@ -25,7 +25,7 @@ export default {
   device_guide: 'Which devices can do it, and how to set them up',
   device_off: 'When it is switched on, the tree changes to an effect for music whenever music plays, and back to its usual one when it is over.',
   device_chosen: 'It was switched off, because somebody chose another effect.',
-  device_nothing: 'Nothing has come from a microphone device yet. Is it switched on, and does it send to this tree?',
+  device_nothing: 'Nothing comes from a microphone device, so the tree goes on with its usual effect, whichever you choose below. A Voice PE sends only while its switch “Send music to the tree” is on in Home Assistant.',
   device_quiet: 'The device can be heard, but there is no music. Its address: {from}.',
   device_soon: 'The device hears something. The tree joins in as soon as there is a beat. The address of the device: {from}.',
   device_shown: 'The tree follows the music. The address of the device: {from}.',

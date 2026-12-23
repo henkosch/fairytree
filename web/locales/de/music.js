@@ -25,7 +25,7 @@ export default {
   device_guide: 'Welche Geräte das können und wie du sie einrichtest (auf Englisch)',
   device_off: 'Wenn das eingeschaltet ist, wechselt der Baum zu einem Effekt für Musik, sobald Musik läuft, und danach zurück zum gewohnten.',
   device_chosen: 'Das wurde ausgeschaltet, weil jemand einen anderen Effekt gewählt hat.',
-  device_nothing: 'Von einem Mikrofongerät ist noch nichts angekommen. Ist es eingeschaltet, und sendet es an diesen Baum?',
+  device_nothing: 'Von einem Mikrofongerät kommt nichts an. Deshalb zeigt der Baum weiter seinen gewohnten Effekt, egal welchen du unten wählst. Ein Voice PE sendet nur, solange in Home Assistant sein Schalter „Send music to the tree“ an ist.',
   device_quiet: 'Das Gerät ist zu hören, aber es läuft keine Musik. Seine Adresse: {from}.',
   device_soon: 'Das Gerät hört etwas. Der Baum macht mit, sobald ein Takt zu hören ist. Die Adresse des Geräts: {from}.',
   device_shown: 'Der Baum folgt der Musik. Die Adresse des Geräts: {from}.',

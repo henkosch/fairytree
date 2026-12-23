@@ -25,7 +25,7 @@ export default {
   device_guide: 'Alkalmas eszközök és a beállításuk',
   device_off: 'Bekapcsolva a fa zenére mozgó effektre vált, amikor zene szól, és visszatér a megszokottra, amikor vége.',
   device_chosen: 'Kikapcsolt, mert valaki másik effektet választott.',
-  device_nothing: 'Mikrofonos eszköztől még nem érkezett semmi. Be van kapcsolva, és ennek a fának küldi, amit hall?',
+  device_nothing: 'Mikrofonos eszköztől nem érkezik semmi, ezért a fa a szokásos effektjét mutatja, bármelyiket választod lent. A Voice PE csak akkor küld, ha a Home Assistantban be van kapcsolva nála a „Send music to the tree” kapcsoló.',
   device_quiet: 'Az eszköz elérhető, de nem szól zene. A címe: {from}.',
   device_soon: 'Az eszköz hall valamit. A fa bekapcsolódik, amint ütem is lesz. Az eszköz címe: {from}.',
   device_shown: 'A fa a zenét követi. Az eszköz címe: {from}.',
