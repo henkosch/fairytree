@@ -7,15 +7,14 @@
 import { createHash } from 'node:crypto';
 import os from 'node:os';
 import { inOrder } from './lib/colour-order.js';
-import { onlyThese, openSocket, sent } from './lib/network.js';
+import { REPEATED, onlyThese, openSocket, sent } from './lib/network.js';
 import { ADDRESS, LEDS, ORDER, valuesOf, wrong } from './lib/settings.js';
 import { CHANNEL, SIZE, occupied, partsOf } from './lib/universes.js';
 
 const port = () => Number(process.env.SACN_PORT || 5568);          // another one for the tests
 
 const SOURCE = 'Magic Fairy Tree';       // what a controller may show as the sender
-const TERMINATED = 0x40;                 // 6.2.6: this source ends here
-const REPEATED = 3;                      // and so often it has to be said
+const TERMINATED = 0x40;                 // 6.2.6: this source ends here. It has to be said three times
 const LAST_UNIVERSE = 63999;             // 6.2.7
 /** Where the fields are that change from packet to packet (table 1). */
 const AT = { sequence: 111, options: 112, data: 126 };
@@ -111,7 +110,7 @@ function openString(values, socket) {
     /** Many controllers keep the last picture for ever, so it has to be a dark one. */
     async stop() {
       const dark = new Uint8Array(leds * 3);
-      send(dark);
+      for (let i = 0; i < REPEATED; i++) send(dark);
       for (let i = 0; i < REPEATED; i++) send(dark, TERMINATED);
       await sent();
     },

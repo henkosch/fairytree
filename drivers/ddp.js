@@ -7,7 +7,7 @@
  */
 import { DDP_PORT, openDdp } from './lib/ddp.js';
 import { inOrder } from './lib/colour-order.js';
-import { openSocket, sent } from './lib/network.js';
+import { REPEATED, openSocket, sent } from './lib/network.js';
 import { ADDRESS, LEDS, ORDER, valuesOf } from './lib/settings.js';
 
 const port = () => Number(process.env.DDP_PORT || DDP_PORT);       // another one for the tests
@@ -24,7 +24,7 @@ const FIRST = {
 const settings = [ADDRESS, LEDS, FIRST, ORDER];
 
 function openString({ address, leds, first, order }, socket) {
-  const packetsOf = openDdp(first - 1), ordered = inOrder(order);
+  const packetsOf = openDdp({ firstLed: first - 1 }), ordered = inOrder(order);
   function paint(frame) {
     for (const packet of packetsOf(ordered(frame))) socket.send(packet, port(), address, () => {});
   }
@@ -35,7 +35,7 @@ function openString({ address, leds, first, order }, socket) {
     paint,
     /** Many of them would keep the last picture for ever. */
     async stop() {
-      paint(new Uint8Array(leds * 3));
+      for (let i = 0; i < REPEATED; i++) paint(new Uint8Array(leds * 3));
       await sent();
     },
     async health() { return { ok: true, detail: '', unsure: true }; },

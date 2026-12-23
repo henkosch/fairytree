@@ -13,7 +13,7 @@
  * it too, and what it could mend is a thousandth of a second.
  */
 import { inOrder } from './lib/colour-order.js';
-import { broadcastOf, onlyThese, openSocket, ownPlaces, sent } from './lib/network.js';
+import { REPEATED, broadcastOf, onlyThese, openSocket, ownPlaces, sent } from './lib/network.js';
 import { ADDRESS, LEDS, ORDER, valuesOf, wrong } from './lib/settings.js';
 import { CHANNEL, SIZE, occupied, partsOf } from './lib/universes.js';
 
@@ -154,7 +154,7 @@ function openString(values, socket) {
     paint,
     /** Many nodes keep the last picture for ever, so it has to be a dark one. */
     async stop() {
-      paint(new Uint8Array(leds * 3));
+      for (let i = 0; i < REPEATED; i++) paint(new Uint8Array(leds * 3));
       await sent();
     },
     /** A node may wait for a second before it answers: a reply that came too late for one question counts for the next. */

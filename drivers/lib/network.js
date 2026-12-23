@@ -32,6 +32,8 @@ export function openSocket({ port = 0, address } = {}) {
     });
   });
 }
+/** For the last picture: nothing comes after it that would make up for a lost one. */
+export const REPEATED = 3;
 /** Before a socket is closed, or something else must not overtake what it sends: the last packets are still on their
  * way out. */
 export const sent = () => new Promise(done => setTimeout(done, 100));

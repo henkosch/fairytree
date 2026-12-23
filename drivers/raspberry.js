@@ -20,7 +20,9 @@ const model = () => process.env.PI_MODEL || '/proc/device-tree/model';
 const CHECK_MS = 20000;                  // a small Raspberry Pi needs seconds to start Python
 const AGAIN_MS = 5000;                   // before a helper that has ended is started again
 const GOODBYE_MS = 1000;
-const MS_FOR_AN_LED = 0.03;              // WS2812: 24 bits of 1.25 microseconds
+// For one picture. A WS2812 takes 24 bits of 1.25 microseconds, and the helper needs time to make them. It must never
+// fall behind: what waits for it in the pipe would be seen seconds late.
+const MS_FOR_AN_LED = 0.04, MS_BESIDES = 3;
 
 /** The kinds of LEDs, and the order in which nearly all of them want their colours. */
 const USUAL_ORDER = { WS2812: 'GRB', APA102: 'BGR' };
@@ -112,7 +114,7 @@ function openString({ leds, chip, order }) {
   return {
     leds,
     // A long string needs more time for one picture than there is.
-    fps: Math.min(30, Math.floor(1000 / (leds * MS_FOR_AN_LED + 1))),
+    fps: Math.min(30, Math.floor(1000 / (leds * MS_FOR_AN_LED + MS_BESIDES))),
     async start() {
       isWanted = true;
       startHelper();
