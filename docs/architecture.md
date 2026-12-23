@@ -48,6 +48,7 @@ The timetable and a group that takes turns begin at step 4, and so does an own e
 | `web/locales` | nothing |
 | `web/trees` | `web/effects` |
 | `web/effects` | `web/trees` |
+| `web/music` | `web/effects`, `web/shared` |
 | `web/shared` | `web/effects`, `web/trees`, `web/locales` |
 | `scan` | `common`, `web/shared`, `web/effects`, `web/trees` |
 | `player` | `common`, `drivers`, `web/shared`, `web/effects`, `web/trees` |
@@ -58,7 +59,7 @@ The timetable and a group that takes turns begin at step 4, and so does an own e
 | `web/app/own` | `web/app/data`, `web/app/ui`, `web/shared`, `web/effects` |
 | `web/app/sandbox` | `web/shared`, `web/effects` |
 | `web/app/tree3d` | `web/shared`, `web/effects`, `web/vendor` |
-| `web/app/panels` | `web/app/data`, `web/app/ui`, `web/app/own`, `web/app/sandbox`, `web/app/tree3d`, `web/shared`, `web/effects`, `web/trees`, `web/locales`, `web/vendor` |
+| `web/app/panels` | `web/app/data`, `web/app/ui`, `web/app/own`, `web/app/sandbox`, `web/app/tree3d`, `web/shared`, `web/effects`, `web/music`, `web/trees`, `web/locales`, `web/vendor` |
 | `web/app/shell` | `web/app/data`, `web/app/ui`, `web/app/own`, `web/app/sandbox`, `web/app/tree3d`, `web/app/panels`, `web/shared`, `web/effects`, `web/trees` |
 
 Of `web/app/panels` the shell knows only `index.js`: that loads the panels one by one, and hands out what else is needed of them.
