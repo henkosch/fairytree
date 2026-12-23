@@ -66,10 +66,8 @@ export function openSheet({ trail, side, current, news, openPanel, letWaitersDra
     const { from, to } = was?.scroll ?? {};
     if (to !== undefined && Math.abs(scroller().scrollTop - to) < 2) scroller().scrollTop = from;
   }
-  /** What it covered takes the focus again, unless that is somewhere else already. */
-  function giveFocusBack(was, focused) {
-    coverRest(false);
-    if (focused !== document.body && focused !== byId('sheetBack') && !element.contains(focused)) return;
+  /** To where it was before the sheet opened, or to the button for it. */
+  function giveFocusBack(was) {
     const { from } = was ?? {}, isThere = from?.isConnected && !from.disabled && from.offsetParent;
     (isThere ? from : buttonOf(was?.id)).focus({ preventScroll: true });
   }
@@ -78,6 +76,8 @@ export function openSheet({ trail, side, current, news, openPanel, letWaitersDra
   async function show(key) {
     const [id] = partsOf(key), at = cardFor(key), focused = document.activeElement, was = open;
     const from = was?.from ?? (focused === document.body ? buttonOf(id) : deepest(focused));
+    // Whoever is somewhere else already stays there.
+    const isInSheet = [document.body, byId('sheetBack')].includes(focused) || element.contains(focused);
     open = null;
     was?.close?.();
     byId('sheetBox').replaceChildren();
@@ -88,10 +88,11 @@ export function openSheet({ trail, side, current, news, openPanel, letWaitersDra
     if (id) await fill({ key, id, at, from });
     else {
       scrollBack(was);
-      giveFocusBack(was, focused);
+      coverRest(false);
+      if (isInSheet) giveFocusBack(was);
       letWaitersDraw();
     }
-    fit();
+    await fit();
     byId('shape').setAttribute('aria-expanded', key === 'tree');
     byId('tune').setAttribute('aria-expanded', key === 'tune');
   }
