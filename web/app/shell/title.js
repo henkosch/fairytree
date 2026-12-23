@@ -61,6 +61,11 @@ export function openTitle({ view, realTree, picture, current, borrowing, side, s
   }
   return {
     name,
+    /** Where it plays, as the switch says it; '' if there is no choice. */
+    where() {
+      if (byId('where').hidden) return '';
+      return t(current.isInStep() ? 'ui.together' : 'ui.only_here');
+    },
     draw() {
       byId('now').textContent = name();
       byId('nowInBar').firstElementChild.textContent = name();

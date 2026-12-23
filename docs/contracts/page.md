@@ -43,6 +43,7 @@ A link can carry a show: `#show=aurora_3d&low=00ff88&fold_s=4.2`. A profile goes
 | `shell/borrowing.js` | who has the screen instead of the current show |
 | `shell/trail.js`, `shell/side.js`, `shell/sheet.js`, `shell/places.js` | where one is; what is open beside the tree, and in the sheet; the bar with the places |
 | `shell/title.js`, `shell/chooser.js`, `shell/tree-chooser.js`, `shell/trouble.js` | what is written on the picture and above the cards. They draw what the others know; of their own they have only what was said last, and whether a hint stands there |
+| `shell/bar.js` | what the bar below the picture has on a phone: while the row with the lights is out of sight (`lights-in-bar` on the body) it has the switch and the brightness, and `passed` says that the name of what plays is out of sight, too |
 | `shell/cards.js`, `shell/lights.js`, `shell/playing.js`, `shell/turns.js` | the cards, the row with the switch and the brightness, the buttons back and forward, the line of the group that takes turns: they know nothing of the page. `shell/back-and-forward.js` has what the two buttons need of it |
 | `shell/editing.js`, `shell/filming.js`, `shell/links.js`, `shell/sharing.js`, `shell/full-screen.js`, `shell/picture-away.js`, `shell/picture-menu.js` | one button or two each, the last one the menu behind "…" on a phone; `shell/buttons.js` has those that only call something |
 

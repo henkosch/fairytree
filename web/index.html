@@ -60,6 +60,7 @@
   <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
   <symbol id="i-back" viewBox="0 0 24 24"><path d="M14 6l-6 6 6 6"/></symbol>
   <symbol id="i-power" viewBox="0 0 24 24"><path d="M12 4v8M7.5 6.8a7.5 7.5 0 1 0 9 0"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3.500v2M12 18.500v2M3.500 12h2M18.500 12h2M6 6l1.400 1.400M16.600 16.600L18 18M18 6l-1.400 1.400M7.400 16.600L6 18"/></symbol>
   <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9L3.5 9.7l5.9-.8z"/></symbol>
   <symbol id="i-grip" viewBox="0 0 24 24"><path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01" stroke-width="3"/></symbol>
   <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></symbol>
@@ -129,10 +130,14 @@
       <button id="together" type="button" data-t="ui.together"></button>
       <button id="only" type="button" data-t="ui.only_here"></button>
     </div>
+    <button class="power" id="barPower" type="button" role="switch" aria-checked="false" data-t-label="lights.switch"><svg aria-hidden="true"><use href="#i-power"/></svg></button>
+    <button class="dim bare" id="barDim" type="button" aria-expanded="false" aria-controls="barFlap"><svg aria-hidden="true"><use href="#i-sun"/></svg><span></span></button>
+    <button class="bare" id="whereInBar" type="button" aria-expanded="false" aria-controls="barFlap" hidden></button>
+    <button class="bare" id="nowInBar" type="button"><span></span><small></small></button>
     <button class="wide" id="tune" type="button" aria-expanded="false" aria-controls="sheet" data-t-label="ui.tune"><svg aria-hidden="true"><use href="#i-tune"/></svg><span data-t="ui.tune"></span></button>
-    <button class="bare" id="nowInBar" type="button"><span></span></button>
     <span class="space"></span>
     <button class="worded" id="share" type="button" data-t-label="ui.share"><svg aria-hidden="true"><use href="#i-share"/></svg><span data-t="ui.share"></span></button>
+    <div class="flap" id="barFlap" role="group" data-t-label="lights.switch" hidden><div id="barSlider"></div></div>
   </div>
 </div>
 

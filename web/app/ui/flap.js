@@ -2,27 +2,33 @@
  * menu, the brightness. It goes when somebody presses or goes elsewhere, or with Escape.
  */
 
-/** `button` opens and closes `box`, both from index.html. */
-export function createFlap(button, box) {
+/** Each of `buttons` opens and closes `box`; all of them are in index.html. */
+export function createFlap(box, ...buttons) {
+  let usedLast = null;
   function set(isOpen) {
     if (isOpen === !box.hidden) return;
     box.hidden = !isOpen;
-    button.setAttribute('aria-expanded', isOpen);
+    for (const button of buttons) button.setAttribute('aria-expanded', isOpen);
     const change = isOpen ? addEventListener : removeEventListener;
     for (const event of ['pointerdown', 'focusin']) change(event, leave, true);
     change('keydown', escape, true);
   }
   const close = () => set(false);
   function leave({ target }) {
-    if (!box.contains(target) && !button.contains(target)) close();
+    if (![box, ...buttons].some(one => one.contains(target))) close();
   }
   /** Only this goes: the page has an Escape of its own. */
   function escape(event) {
     if (event.key !== 'Escape') return;
     event.stopPropagation();
     close();
-    button.focus();
+    usedLast.focus();
   }
-  button.onclick = () => set(box.hidden);
+  for (const button of buttons) {
+    button.onclick = () => {
+      usedLast = button;
+      set(box.hidden);
+    };
+  }
   return { close };
 }

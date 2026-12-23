@@ -34,21 +34,117 @@ body {
   -webkit-line-clamp: 2;
   overflow: hidden;
 }
+#nowInBar small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+#nowInBar small:empty {
+  display: none;
+}
+#nowInBar:has(small:not(:empty)) span {
+  -webkit-line-clamp: 1;
+}
 .passed #nowInBar {
   display: block;
 }
-.passed :is(.bar .space, #share) {
+.passed :is(.bar .space, #share, #whereInBar) {
   display: none;
 }
-.passed .bar .wide {
+
+/* The lights in the bar, on a phone while the row above the cards is out of sight (shell/bar.js). */
+.bar :is(.power, .dim) {
+  display: none;
+}
+#whereInBar {
+  flex: 1;
+  min-height: 44px;
+  padding: 0 4px;
+  font-size: 14px;
+  line-height: 1.2;
+  text-align: left;
+}
+body:not(.lights-in-bar) #whereInBar {
+  display: none;
+}
+#whereInBar::after {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin: 0 0 3px 9px;
+  border: solid var(--muted);
+  border-width: 0 2px 2px 0;
+  rotate: 45deg;
+}
+.lights-in-bar .bar {
+  gap: 4px;
+}
+.lights-in-bar .bar .power {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+}
+.lights-in-bar .bar .dim {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  min-height: 44px;
+  padding: 0 10px;
+  border-radius: 22px;
+  color: var(--gold);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.lights-in-bar .bar .dim[aria-expanded='true'] {
+  background: var(--chip);
+}
+.lights-in-bar #whereInBar:not([hidden]) ~ .space {
+  display: none;
+}
+.lights-in-bar:is(.passed, :has(#whereInBar:not([hidden]))) .bar .wide {
   padding: 0 11px;
 }
-.passed .bar .wide span {
+.lights-in-bar:is(.passed, :has(#whereInBar:not([hidden]))) .bar .wide span {
   position: absolute;
   width: 1px;
   height: 1px;
   overflow: hidden;
   clip-path: inset(50%);
+}
+.flap {
+  position: absolute;
+  z-index: 3;
+  top: 100%;
+  left: 0;
+  right: 0;
+  display: grid;
+  gap: 8px;
+  padding: 10px max(14px, var(--safe-right)) 14px max(14px, var(--safe-left));
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+  box-shadow: 0 10px 20px #000a;
+}
+.flap .switch {
+  margin: 0;
+}
+.flap .switch button {
+  flex: 1;
+  font-size: 14px;
+}
+/* A phone on its side has the bar at the bottom. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .flap {
+    top: auto;
+    bottom: 100%;
+    border-block: 1px solid var(--line);
+    box-shadow: 0 -10px 20px #000a;
+  }
 }
 /* What has to be said is said below the bar then. */
 .passed .notes {

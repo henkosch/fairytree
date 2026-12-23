@@ -9,7 +9,7 @@ import { isSmall, watchSmall } from '../ui/layout.js';
 /** `isAway()` says whether the picture is hidden: then there is nothing to have a menu on. */
 export function openPictureMenu({ isAway }) {
   const menu = byId('moreMenu');
-  const flap = createFlap(byId('more'), menu);
+  const flap = createFlap(menu, byId('more'));
   menu.addEventListener('click', flap.close);
 
   /** Puts the buttons where they belong now. */

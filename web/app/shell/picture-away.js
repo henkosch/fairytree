@@ -7,7 +7,7 @@ import { byId, turnInto } from '../ui/dom.js';
 import { scroller, sideScrolls } from '../ui/layout.js';
 import { openPictureMenu } from './picture-menu.js';
 
-/** `covers(height)` is called when another part of the page is covered by what stays at the top. */
+/** `covers(height)` is called when another part of the page is covered by what stays at the top: the bar. */
 export function openPictureAway({ filming, covers }) {
   const { body } = document;
   const stage = byId('stage');
@@ -43,15 +43,9 @@ export function openPictureAway({ filming, covers }) {
     if (isWanted && !byId('chooser').hidden) box.scrollTop = 0;
     else box.scrollTop += byId('side').getBoundingClientRect().top - from;
   };
-  byId('nowInBar').onclick = () => {
-    scroller().scrollTop = 0;
-  };
   const sizes = new ResizeObserver(measure);
   sizes.observe(stage);
   sizes.observe(bar);
-  new IntersectionObserver(([name]) => {
-    body.classList.toggle('passed', !name.isIntersecting && !sideScrolls());
-  }).observe(byId('now'));
 
   return {
     /** For whatever is about the picture itself: until the page is loaded again it is there. */

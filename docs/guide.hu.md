@@ -12,10 +12,10 @@ Ez az útmutató a kezelőfelület funkcióit mutatja be. A program telepítés�
 
 A felület bármelyik, ugyanazon a hálózaton lévő telefonról vagy számítógépről megnyitható a böngészőben, a `http://CÍM:8765` címen. A `CÍM` annak a gépnek a címe, amelyen a program fut; indításkor a program ki is írja.
 
-- **3D-s fa.** Azt mutatja, ami a valódi fán megy. Húzással forgatható, görgővel vagy két ujjal nagyítható. Széles képernyőn bal oldalt áll. Telefonon az oldal tetején van, és az effektek listájával együtt kigördül; ilyenkor csak egy keskeny sáv marad a futó effekt nevével. A **3D kép elrejtése** eltünteti, a helyén maradó **3D kép** gomb pedig visszahozza. Az oldal ezt megjegyzi. A valódi fára nincs hatással.
+- **3D-s fa.** Azt mutatja, ami a valódi fán megy. Húzással forgatható, görgővel vagy két ujjal nagyítható. Széles képernyőn bal oldalt áll. Telefonon az oldal tetején van, és az effektek listájával együtt kigördül; ilyenkor csak egy keskeny sáv marad. A **3D kép elrejtése** eltünteti, a helyén maradó **3D kép** gomb pedig visszahozza. Az oldal ezt megjegyzi. A valódi fára nincs hatással.
 - **‹ és ›** a futó effekt neve mellett: vissza az előző effekthez, illetve előre. Amin éppen dolgozol, az egy lépésnek számít, akármennyit változtatsz rajta. Az utolsó után a **›** a következő kártyára lép. A visszalépés a valódi fán is látszik, kivéve, ha a **Csak a képernyőn** van kiválasztva.
 - **Gombok a képen:** szünet, teljes képernyő, **Mintafák**, **Videó készítése** és **3D kép elrejtése**; a **Megosztás** a kép alatt van. Telefonon a képen a szünet és a teljes képernyő látszik, a többit a **…** gomb nyitja meg. A szünet csak a képernyőn látható fát állítja meg, a valódit nem.
-- **Be és Fényerő:** az egész fára vonatkozik. A változás lágy átmenettel történik.
+- **Be és Fényerő:** az egész fára vonatkozik. A változás lágy átmenettel történik. Telefonon görgetés közben és a többi részben is kéznél van, a képernyő tetején vagy a kép alatti sávban: a kapcsoló egy koppintás, a nap ikon pedig a fényerőt nyitja meg, és azt, hogy hol induljon el az effekt.
 - **Szűrők:** Mind, Nyugis, Bulis, Éjszakai és Kedvencek (a csillag). A kártyán is látszik, melyik effekt melyik csoportba tartozik.
 - **Kártyák:** minden effektnek van egy rövid videója és leírása. A ceruza az effekt szerkesztését nyitja meg, a csillag a kedvencek közé teszi.
 

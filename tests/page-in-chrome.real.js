@@ -196,6 +196,38 @@ test('the picture scrolls away with the cards on a phone, and who puts it away d
   );
 });
 
+test('on a phone the lights can be switched and dimmed from the bar, wherever one is', HOW, async t => {
+  const { url } = await serveFiles(t);
+  const isSeen = selector => `document.querySelector('${selector}').checkVisibility()`;
+  const kept = `JSON.parse(localStorage.getItem('magic-fairy-tree-demo'))?.brightness`;
+  await withChrome(
+    async open => {
+      const phone = await open('?demo', PHONE);
+      await phone.wait(PAGE_IS_READY);
+      assert.equal(await phone.run(isSeen('#barPower')), false, 'the row above the cards is in sight');
+      await phone.run(`document.scrollingElement.scrollTop = 900`);
+      await phone.wait(isSeen('#barPower'));
+      assert.ok((await phone.run(`document.querySelector('#bar').offsetHeight`)) < 60, 'it takes no more room');
+      await phone.run(click('#barPower'));
+      await phone.wait(`document.querySelector('.lights .power').getAttribute('aria-checked') === 'false'`);
+
+      await phone.run(openPlace('settings'));
+      await phone.wait(`!!document.querySelector('#toolBox > *') && ${isSeen('#barDim')}`);
+      await phone.run(click('#barDim'));
+      await phone.run(`{
+        const slider = document.querySelector('#barFlap input');
+        slider.value = 40;
+        slider.dispatchEvent(new Event('input', { bubbles: true }));
+      }`);
+      await phone.wait(`${kept} === 40 && document.querySelector('#barDim').textContent.includes('40')`);
+      await phone.run(openPlace('effects'));
+      await phone.wait(`document.querySelector('.lights input')?.value === '40'`);
+      await assertNoErrors(phone);
+    },
+    { home: url },
+  );
+});
+
 /** What the page keeps clear at the top, in a frame that is laid into this one. */
 const IN_A_FRAME = `new Promise(done => {
   const frame = document.createElement('iframe');

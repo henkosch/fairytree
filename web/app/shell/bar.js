@@ -1,0 +1,87 @@
+/* The bar below the picture, on a phone. The row with the lights stands above the
+ * cards; when it is out of sight, because somebody has scrolled or is in another
+ * place, the bar takes over: lights on and off, how bright, and what plays where.
+ * What it has no room for opens beside it: the slider, and the switch between the
+ * real tree and the screen.
+ */
+import { byId, label } from '../ui/dom.js';
+import { createFlap } from '../ui/flap.js';
+import { t } from '../ui/i18n.js';
+import { isSmall, scroller, sideScrolls, watchSmall } from '../ui/layout.js';
+
+const SEEN = 0.5; // so much of the switch above the cards has to be in sight to be of use
+
+/** `lights` is the row above the cards (lights.js), `realTree` as in surroundings.js. */
+export function openBar({ lights, realTree }) {
+  const { body } = document;
+  const flap = createFlap(byId('barFlap'), byId('barDim'), byId('whereInBar'));
+  let row = null; // the switch above the cards, which is made anew now and then
+  let isRowAway = false;
+  let isNameAway = false; // that of what plays, on the picture
+  let covered = 0; // pixels at the top of the window that the bar lies on
+  let sight = null;
+
+  function arrange() {
+    const hasLights = isSmall() && isRowAway;
+    body.classList.toggle('passed', hasLights && isNameAway && !sideScrolls());
+    if (hasLights === body.classList.contains('lights-in-bar')) return;
+    body.classList.toggle('lights-in-bar', hasLights);
+    flap.close();
+    if (hasLights) byId('barFlap').append(byId('where'));
+    else byId('bar').prepend(byId('where'));
+  }
+  function watchRow() {
+    sight?.disconnect();
+    const look = ([now]) => {
+      isRowAway = now.intersectionRatio < SEEN;
+      arrange();
+    };
+    sight = new IntersectionObserver(look, { threshold: SEEN, rootMargin: `-${covered}px 0px 0px 0px` });
+    sight.observe(row);
+  }
+  new IntersectionObserver(([name]) => {
+    isNameAway = !name.isIntersecting;
+    arrange();
+  }).observe(byId('now'));
+  watchSmall(arrange);
+
+  function say(brightness) {
+    const text = t('lights.percent', { n: brightness });
+    byId('barDim').lastElementChild.textContent = text;
+    label(byId('barDim'), `${t('lights.brightness')}: ${text}`);
+  }
+  // The slider is made of one piece with that above the cards; what it is dragged to stands on its button at once.
+  byId('barSlider').addEventListener('input', event => say(event.target.value));
+  byId('barPower').onclick = () => lights.press();
+  byId('nowInBar').onclick = () => {
+    scroller().scrollTop = 0;
+  };
+
+  return {
+    /** So much of the window lies under the bar, or under the picture with it. */
+    covers(height) {
+      if (height === covered) return;
+      covered = height;
+      if (row) watchRow();
+    },
+    /** `where` says in words whether the real tree plays the same as the screen; '' if there is none. */
+    draw(where) {
+      const { state } = realTree;
+      if (!state) return;
+      if (row !== lights.power) {
+        row = lights.power;
+        watchRow();
+      }
+      byId('barPower').setAttribute('aria-checked', lights.isLit());
+      byId('whereInBar').hidden = !where;
+      byId('whereInBar').textContent = where;
+      byId('nowInBar').lastElementChild.textContent = lights.isLit() ? where : ''; // in the dark nothing plays anywhere
+      if (lights.held()) return;
+      say(state.brightness);
+      const slider = byId('barSlider').querySelector('input');
+      if (Number(slider?.value) !== state.brightness) byId('barSlider').replaceChildren(lights.slider());
+    },
+    /** Another language is chosen: the next draw() makes the slider anew. */
+    write: () => byId('barSlider').replaceChildren(),
+  };
+}
