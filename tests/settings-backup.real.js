@@ -3,6 +3,7 @@
  * and that lights that are off stay off. */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import http from 'node:http';
 import path from 'node:path';
 import test, { after, before } from 'node:test';
 import { flowing, made } from './help/made-up-tree.js';
@@ -228,6 +229,7 @@ test('a file that cannot be used changes nothing, and says why', { timeout: 1200
     await refused(() => '[1', 400, {}, sendTo);
     await refused(o => ({ ...o, format: 2, version: '3.1.0' }), 400, { error: 'newer', version: '3.1.0' }, sendTo);
     await refused(o => void (o.trees[1].strings = [{ driver: 'nobody' }]), 400, { part: 'strings', tree: '2' }, sendTo);
+    await refused(o => void (o.trees[0].strings[1].address = '8.8.8.8'), 400, { part: 'strings', tree: '1' }, sendTo);
     await refused(o => void (o.effects['../../server.js'] = ''), 400, { error: 'part', part: 'effects' }, sendTo);
   }
   // Nothing can be written over a folder, just as on a full disk.
@@ -246,6 +248,95 @@ test('a file that cannot be used changes nothing, and says why', { timeout: 1200
   assert.equal(status, 413);
   assert.deepEqual(filesNow(), files);
   assert.deepEqual(lasting(await get('settings-backup')), lasting(file));
+});
+
+/** A request whose body is on its way for as long as somebody likes: { answer, finish() }. */
+function halfSent(what, body, headers = { 'content-type': 'application/json' }) {
+  const bytes = Buffer.from(body);
+  const options = { port: home.port, method: 'POST', path: `/api/${what}`, headers: { ...headers, 'content-length': bytes.length } };
+  const request = http.request(options);
+  const answer = new Promise((done, failed) => {
+    request.on('error', failed);
+    request.on('response', response => {
+      let text = '';
+      response.on('data', data => {
+        text += data;
+      });
+      response.on('end', () => done({ status: response.statusCode, ...JSON.parse(text) }));
+    });
+  });
+  request.write(bytes.subarray(0, -1));
+  return { answer, finish: () => request.end(bytes.subarray(-1)) };
+}
+
+test('what was asked while settings were restored is done with the new ones, and undoes nothing of them', { timeout: 60000 }, async () => {
+  await post('lights', { brightness: 80 });
+  const file = await get('settings-backup');
+  file.trees[0].look = { fir: 'slim', height: 1.2 };
+  const { revision, strings } = await get('setup');
+  const look = halfSent('look', '{"baubles":true}');
+  const setup = halfSent('setup', JSON.stringify({ revision, strings: strings.slice(1) }));
+  await pause(300);
+  await post('settings-backup/restore', file);
+  look.finish();
+  setup.finish();
+  assert.equal((await look.answer).status, 200);
+  assert.deepEqual((await get('state')).look, { fir: 'slim', height: 1.2, baubles: true }, 'it is on the tree there is now');
+  assert.deepEqual(kept('look'), { fir: 'slim', height: 1.2, baubles: true });
+  const { status, error } = await setup.answer;
+  assert.deepEqual([status, error], [409, 'changed meanwhile']);
+  assert.equal(kept('strings').length, strings.length);
+});
+
+test('films of a scan go with other strings, also half of one, and one that nobody has in a list', { timeout: 120000 }, async () => {
+  const FILM = Buffer.concat([Buffer.from([0, 0, 0, 24]), Buffer.from('ftypisom'), Buffer.alloc(5000)]);
+  const films = () =>
+    fs.readdirSync(DATA, { recursive: true }).filter(file => /scans/.test(file) && /\.video|v1|old/.test(file));
+  const leave = file => {
+    fs.mkdirSync(path.dirname(path.join(DATA, file)), { recursive: true });
+    fs.writeFileSync(path.join(DATA, file), FILM);
+  };
+  const file = await get('settings-backup');
+  const { id } = await post('scan/video', { name: 'tree.mp4', size: 2 * FILM.length });
+  const bytes = { 'content-type': 'application/octet-stream' };
+  assert.equal((await home.raw('POST', `/api/scan/upload?id=${id}&at=0`, bytes, FILM)).status, 200);
+  await post('settings-backup/restore', file);
+  assert.deepEqual(films(), [path.join('scans', `${id}.video`)], 'with the same strings it goes on where it was');
+  // Another piece is on its way, and in other folders there is something left of earlier times.
+  const piece = halfSent(`scan/upload?id=${id}&at=${FILM.length}`, FILM, bytes);
+  const isOver = piece.answer.then(({ status }) => assert.notEqual(status, 200), () => {});
+  for (const left of ['trees/9/scans/old.video', 'trees/4/scans/v1.video']) leave(left);
+  const [first] = file.trees;
+  await post('settings-backup/restore', { ...file, trees: [{ ...first, strings: first.strings.slice(1) }] });
+  piece.finish();
+  await isOver;
+  await eventually('nothing is left', () => !films().length, 20000, () => films().join());
+  await pause(500);
+  assert.deepEqual(films(), []);
+
+  leave('scans/old.video');
+  leave('trees/9/scans/old.video');
+  await stop(home.server);
+  home = await start();
+  await eventually('nor after a start', () => !films().length, 20000, () => films().join());
+  await post('settings-backup/restore', file);
+});
+
+test('whoever could not go back afterwards is told before, and is offered nothing then', { timeout: 60000 }, async () => {
+  const file = await get('settings-backup');
+  assert.equal((await post('settings-backup/check', file)).no_way_back, null);
+  assert.ok(await get('settings-backup/before'));
+  // As somebody may have written it by hand.
+  const profiles = path.join(DATA, 'profiles.json');
+  fs.writeFileSync(profiles, JSON.stringify([{ id: 'mine', name: 'Mine', effect: 'candles', params: {} }]));
+  const { no_way_back: obstacle } = await post('settings-backup/check', file);
+  assert.equal(obstacle.part, 'profiles');
+  assert.ok(obstacle.reason);
+  assert.equal((await home.post('settings-backup/undo', {})).status, 200, 'that one is still the one before');
+  fs.writeFileSync(profiles, JSON.stringify([{ id: 'mine', name: 'Mine', effect: 'candles', params: {} }]));
+  await post('settings-backup/restore', file);
+  assert.equal(await get('settings-backup/before'), null);
+  await post('settings-backup/restore', file);
 });
 
 test('with a password it takes the sign-in, and the password that is set stays', { timeout: 120000 }, async () => {

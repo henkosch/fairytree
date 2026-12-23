@@ -2,17 +2,18 @@
  * what its driver knows, and only what can be. */
 import { placeOf } from '../drivers/index.js';
 import { hide } from '../common/log.js';
+import { isHomeAddress } from './home-addresses.js';
 import { Refused } from './http.js';
 
 const MOST_STRINGS = 50, MOST_LEDS_TOGETHER = 5000;
 export const MOST_LEDS = 2000;
 const LONGEST_NAME = 60, LONGEST_TEXT = 200;
 
+/** Whether it can be an address at all, wherever that is: a broker may be anywhere. */
 export const isAddress = value => typeof value === 'string' && /^[\w.:-]{1,100}$/.test(value);
-/** Whether a setting may be that. Two of them mean something to us, the others only to the driver. */
+/** Whether a setting may be that. The number of LEDs means something to us, the others only to the driver. */
 function isPossible(key, value) {
   if (key === 'leds') return Number.isInteger(value) && value >= 1 && value <= MOST_LEDS;
-  if (key === 'address') return isAddress(value);
   return Number.isFinite(value) || (typeof value === 'string' && value.length <= LONGEST_TEXT);
 }
 const isEmpty = value => value === undefined || value === null || value === '';
@@ -31,6 +32,7 @@ export async function entryOf(given, drivers) {
       if (required) throw wrong(key, `${key} is missing`);
       continue;
     }
+    if (key === 'address' && !isHomeAddress(value)) throw wrong(key, 'the address is not one of a home network');
     if (!isPossible(key, value)) throw wrong(key, `${key} cannot be that`);
     entry[key] = value;
   }

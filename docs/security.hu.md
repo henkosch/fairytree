@@ -55,6 +55,7 @@ A `data/effects` mappában lévő fájl külön folyamatban fut, amely képeket 
 A **Beállítások → Mentés és visszatöltés** pontban minden beállítás egy fájlba menthető, és onnan visszatölthető.
 
 - **Mi van benne:** a fények címe és azonosítója, a fáid neve, az időzítésed. Ez másra nem tartozik, ezért a fájlt tartsd meg magadnak. Az oldal jelszava nincs benne, és a Home Assistant-kapcsolatról sem tartalmaz semmit.
+- A füzérek címe csak az otthoni hálózaté lehet, ahogy a beállításnál is. Így sem egy fájl, sem egy oldal nem érheti el, hogy a program az internetre küldjön valamit.
 - **Csak olyan fájlt tölts vissza, amelyet te készítettél.** A program ellenőrzi a fájlt, mielőtt bármit módosítana, és a fájl más mappához nem fér hozzá. Illesztőprogram soha nem jöhet be így, mert az zár nélkül fut. A kóddal írt effektek viszont igen, és rájuk itt is érvényes, amit az előző rész ír.
 - **Ha az oldalnak nincs jelszava**, a hálózatodon bárki menthet és visszatölthet ilyen fájlt, és így kóddal írt effektet is feltehet a fát vezérlő gépre. Ha ez sok, állíts be jelszót. A böngésződben megnyitott más weboldalak ezt nem tehetik meg.
 - A legutóbbi visszatöltés előtti beállítások az adatmappa `before_restore.json` fájljában vannak.

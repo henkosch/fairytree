@@ -16,7 +16,7 @@ import { isMeasuring } from '../player/effects.js';
 import { LARGEST_FILE, fileTextOf } from '../web/shared/settings-file.js';
 import { dropClip } from './clips.js';
 import { isReal } from './home.js';
-import { Refused } from './http.js';
+import { Refused, outsideHome } from './http.js';
 import { ledsOf, sameLights } from './points.js';
 import { changesFor, settingsNow } from './settings-backup.js';
 import { checkSettings } from './settings-check.js';
@@ -47,6 +47,11 @@ function aboutFile({ saved, version, trees, groups = [], profiles, recipes, effe
 export function settingsRequests({ home, store, version, plays, link }) {
   let isBusy = false;
   const check = async file => checkSettings(file, withLimits(await findDrivers(log)));
+  /** Why settings could not be restored, { part, reason, ... }, or null if they could. */
+  const obstacleTo = settings => check(settings).then(() => null, e => {
+    if (e instanceof Refused) return e.more;
+    throw e;
+  });
   const isOff = tree => tree.shown().id === null;
 
   /** Whether the lights of a tree of the file have to stay off. One that is not here yet goes by the first tree. And
@@ -91,25 +96,26 @@ export function settingsRequests({ home, store, version, plays, link }) {
   return {
     /** The file. It has been checked, so nobody finds out that it cannot be used when they need it. */
     async 'GET settings-backup'() {
-      const settings = settingsNow(store, version);
-      await check(settings).catch(e => {
-        throw e instanceof Refused ? new Refused(409, 'cannot be saved', e.more) : e;
-      });
+      const settings = settingsNow(store, version), obstacle = await obstacleTo(settings);
+      if (obstacle) throw new Refused(409, 'cannot be saved', obstacle);
       if (Buffer.byteLength(fileTextOf(settings)) > LARGEST_FILE) throw new Refused(409, 'too large');
       return settings;
     },
-    'POST settings-backup/check': async ({ body }) => aboutFile(await check(body)),
-    'POST settings-backup/restore': alone(async ({ body }) => restore(await check(body))),
-    /** What was set before the last time, or null. */
-    'GET settings-backup/before'() {
+    /** Also whether one could go back afterwards: whoever is asked has to know that before. */
+    'POST settings-backup/check': outsideHome(async ({ body }) => (
+      { ...aboutFile(await check(body)), no_way_back: await obstacleTo(settingsNow(store, version)) }
+    )),
+    'POST settings-backup/restore': outsideHome(alone(async ({ body }) => restore(await check(body)))),
+    /** What was set before the last time, or null. Nor is anything offered that would fail. */
+    async 'GET settings-backup/before'() {
       const before = store.read(BEFORE);
-      return before && aboutFile(before);
+      return before && !await obstacleTo(before) ? aboutFile(before) : null;
     },
     /** Back to that. What is set now takes its place, so this can be undone, too. */
-    'POST settings-backup/undo': alone(async () => {
+    'POST settings-backup/undo': outsideHome(alone(async () => {
       const before = store.read(BEFORE);
       if (!before) throw new Refused(409, 'nothing to undo');
       return restore(await check(before));
-    }),
+    })),
   };
 }

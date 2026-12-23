@@ -11,6 +11,7 @@ import { openFlashingRule, openFrameRate } from './brightness.js';
 import { openOwnShows } from './own-shows.js';
 import { sameLights } from './points.js';
 import { openJobs } from './scan-jobs.js';
+import { sweepScans } from './scan-videos.js';
 import { openSoundPort } from './sound-port.js';
 import { saveInto } from './store.js';
 import { openStrings } from './strings.js';
@@ -23,14 +24,19 @@ export const isReal = ({ driver }) => driver !== 'simulated';
 const hideLights = strings => hide(strings.flatMap(({ address, id }) => [address, id]));
 
 /**
- * store     the data folder (store.js)
+ * dataFolder  its files (store.js)
  * version   of the program
  * plays     whether the lights are played from here
  *
  * @typedef {ReturnType<typeof openHome>} Home
  */
-export function openHome(store, { version, plays }) {
+export function openHome(dataFolder, { version, plays }) {
+  let isOpen = true;
+  // Whatever still goes on here after another home was opened with other files must not write into them.
+  const store = dataFolder.forNow(() => isOpen);
   const list = openTreeList(store);
+  // Only those in use look after their scans themselves (scan-videos.js).
+  for (const id of list.removed()) sweepScans(list.storeOf(id));
   // Before anything is said about them.
   for (const { id } of list.all()) hideLights(list.storeOf(id).read('strings'));
   const flashingRule = openFlashingRule(store), frameRate = openFrameRate(store);
@@ -208,9 +214,12 @@ export function openHome(store, { version, plays }) {
     mayFlash: flashingRule.allowed,
     /** One answer for the whole home. Resolves when nothing plays any more that may not. */
     async allowFlashing(allowed) {
-      flashingRule.allow(allowed);
-      log('flashing', allowed ? 'allowed' : 'never');
-      await Promise.all(trees.map(tree => tree.lookAgain()));
+      try {
+        flashingRule.allow(allowed);
+        log('flashing', allowed ? 'allowed' : 'never');
+      } finally {
+        await Promise.all(trees.map(tree => tree.lookAgain()));
+      }
     },
     fps: frameRate.fps,
     /** So many pictures a second at most, on all trees from now on. */
@@ -222,8 +231,14 @@ export function openHome(store, { version, plays }) {
     /** Starts the players of all trees. */
     play: () => Promise.all(trees.map(tree => play(tree))),
     goOnWith,
-    /** Ends everything but the players: a Map of tree -> its supervisor, for the home that goes on with them. */
+    /** Keeps at once what waits to be kept. */
+    saveNow() {
+      for (const tree of trees) tree.saveNow();
+    },
+    /** Ends everything but the players: a Map of tree -> its supervisor, for the home that goes on with them. Nothing is
+     * written any more. */
     letGo() {
+      isOpen = false;
       own.close();
       jobs.close();
       return new Map(trees.map(tree => [tree.id, tree.letGo()]).filter(([, supervisor]) => supervisor));

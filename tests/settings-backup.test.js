@@ -9,7 +9,8 @@ import { findDrivers } from '../drivers/index.js';
 import { openLastingHome } from '../server/lasting-home.js';
 import { changesFor, settingsNow } from '../server/settings-backup.js';
 import { FORMAT, checkSettings } from '../server/settings-check.js';
-import { openStore } from '../server/store.js';
+import { NotSaved, openStore } from '../server/store.js';
+import { isHomeAddress } from '../server/home-addresses.js';
 import { LARGEST_FILE, fileNameOf, fileTextOf } from '../web/shared/settings-file.js';
 import { endAt } from './help/end-at.js';
 
@@ -20,7 +21,7 @@ const fresh = () => path.join(ROOT, String(++count));
 const drivers = await findDrivers();
 
 const points = (length, wide = 1) => Array.from({ length }, (_, i) => [wide * Math.cos(i), wide * Math.sin(i), i / 3]);
-const govee = n => ({ name: `String ${n}`, driver: 'govee', address: `192.0.2.${n}`, id: `XX:0${n}`, leds: 30 });
+const govee = n => ({ name: `String ${n}`, driver: 'govee', address: `169.254.2.${n}`, id: `XX:0${n}`, leds: 30 });
 const SLOT = { id: 's-1', days: [1, 7], start: '17:00', play: { group: 'g-1' }, every_min: 5, brightness: 60 };
 /** A file with something in every part of it. */
 const example = () => ({
@@ -126,7 +127,7 @@ test('a part that no request could bring refuses the whole file, and is named', 
     look: [tree(t => (t.look = { fir: 'palm' }))],
     strings: [
       tree(t => (t.strings[0].driver = '../../evil')),
-      tree(t => (t.strings[0].address = 'http://192.0.2.1/')),
+      tree(t => (t.strings[0].address = 'http://169.254.2.1/')),
       tree(t => (t.strings[0].leds = 1e9)),
       tree(t => (t.strings[1] = govee(1))),
       tree(t => (t.strings = Array.from({ length: 51 }, (_, i) => govee(i + 1)))),
@@ -210,6 +211,77 @@ test('an older file, with less in it and settings by their former names, is unde
   assert.deepEqual([settings.home, settings.effects, settings.groups], [{}, {}, undefined]);
 });
 
+/** Every place in a file: calls `change(holder, key)` for each in turn, on a new copy. */
+function everywhere(file, change) {
+  const ways = [];
+  const walk = (value, way) => {
+    if (way.length) ways.push(way);
+    // All points are alike.
+    if (value && typeof value === 'object') for (const key of Object.keys(value).slice(0, 12)) walk(value[key], [...way, key]);
+  };
+  walk(file, []);
+  return ways.map(way => {
+    const copy = structuredClone(file);
+    change(way.slice(0, -1).reduce((inside, key) => inside[key], copy), way.at(-1));
+    return { copy, where: way.join('.') };
+  });
+}
+
+test('whatever stands anywhere in a file, it is taken or refused, and never an error of the program', async () => {
+  const odd = [{ toString: 1 }, { valueOf: 1, toString: null }, null, [], [null], {}, '', -1, 1e308, true, [[[]]]];
+  for (const value of odd) {
+    for (const { copy, where } of everywhere(example(), (holder, key) => (holder[key] = value))) {
+      await check(copy).catch(e => assert.ok(e.status === 400, `${where} = ${JSON.stringify(value)}: ${e.stack}`));
+    }
+  }
+});
+
+test('lights are at addresses of a home network only, and the refusal names the string', async () => {
+  const fine = ['10.0.0.0', '172.16.0.0', '172.30.32.2', '192.168.0.0', '169.254.1.2', 'fe80::1', 'fd12::1'];
+  fine.push('tree', 'wled-tree.local', 'tree.lan', 'tree.home.arpa', 'tree.internal', '::ffff:172.16.0.0');
+  for (const address of fine) assert.ok(isHomeAddress(address), address);
+  const wrong = ['8.8.8.8', '192.0.2.1', '172.32.0.1', '100.64.0.1', '0.0.0.0', '255.255.255.255', '239.255.0.1'];
+  wrong.push('2001:db8::1', '::ffff:8.8.8.8', '::', '127.0.0.1', '127.1.2.3', '::1', '::ffff:127.0.0.1', 'localhost', 'a.localhost');
+  // Other ways to write 8.8.8.8, and 127.0.0.1.
+  wrong.push('134744072', '0x08080808', '010.8.8.8', '8.526344', '0x7f.1', '2130706433', 'example.com', 'tree.local.example.com');
+  wrong.push('tree.local.', '', ' ', 'a b', null, 5, { toString: 1 });
+  for (const address of wrong) assert.ok(!isHomeAddress(address), String(JSON.stringify(address)));
+  const file = example();
+  file.trees[0].strings[1].address = '8.8.8.8';
+  await assert.rejects(check(file), ({ more }) => {
+    assert.deepEqual([more.part, more.tree], ['strings', '1']);
+    return /^string 2 \(String 2\): the address/.test(more.reason);
+  });
+});
+
+test('a home that was opened anew cannot be written over by the one before, and its checks end', async t => {
+  const folder = fresh();
+  const store = openStore(folder);
+  const home = openLastingHome(store, { version: '1', plays: false });
+  t.after(() => home.close());
+  const tree = home.treeOf('1');
+  tree.setBrightness(50);
+  tree.setBrightness(45);
+  const checking = tree.check('candles', { count: 9 }, { seconds: 100000, rest_ms: 5 });
+  const isEnded = assert.rejects(checking, { status: 409, message: 'changed meanwhile' });
+  await home.reopen(
+    () => {
+      assert.equal(store.read('settings').brightness, 45, 'what was dragged is kept before');
+      store.writeAll([store.asChange('settings', { brightness: 70 }), store.asChange('look', { fir: 'slim' })]);
+    },
+    () => assert.fail('it can be opened'),
+  );
+  assert.throws(() => tree.setBrightness(20), NotSaved);
+  assert.throws(() => tree.setLook({ fir: 'none' }), NotSaved);
+  assert.throws(() => tree.setTimetable({ on: false }), NotSaved);
+  await isEnded;
+  await assert.rejects(tree.check('sea', {}, { seconds: 1, rest_ms: 0 }), { status: 409 });
+  assert.deepEqual([store.read('settings'), store.read('look')], [{ brightness: 70 }, { fir: 'slim' }]);
+  assert.notEqual(home.treeOf('1'), tree);
+  home.treeOf('1').setBrightness(80);
+  assert.equal(store.read('settings').brightness, 80);
+});
+
 test('names that mean something to JavaScript change nothing about it', async () => {
   const evil = '{"on":true,"polluted":true}';
   const text = JSON.stringify(example());
@@ -245,7 +317,7 @@ test('the password, the names of the page and the connection to Home Assistant a
   const folder = await folderWith(example());
   const store = openStore(folder);
   const own = { password: { hash: 'secret' }, names: ['tree.example'] };
-  const broker = { on: true, address: '192.0.2.9', name: 'tree', password: 'secret', home: '0123abcd', told: ['1'] };
+  const broker = { on: true, address: '169.254.2.9', name: 'tree', password: 'secret', home: '0123abcd', told: ['1'] };
   store.write('settings', { ...store.read('settings'), ...own });
   store.write('mqtt', { ...broker, language: 'de' });
   fs.mkdirSync(path.join(folder, 'drivers'));
@@ -328,6 +400,7 @@ test('if no home can be opened with the new files, everything goes on with those
     done.push('open');
     return {
       number,
+      saveNow: () => done.push('saved'),
       letGo: () => done.push('let go') && 'players',
       goOnWith: async players => done.push(players),
     };
@@ -341,11 +414,12 @@ test('if no home can be opened with the new files, everything goes on with those
     done.push('taken back');
   };
   await assert.rejects(home.reopen(breakIt, mend), /no home/);
-  assert.deepEqual(done, ['open', 'let go', 'taken back', 'open', 'players']);
+  assert.deepEqual(done, ['open', 'saved', 'let go', 'taken back', 'open', 'players']);
   assert.equal(home.number, 1);
   const full = () => {
     throw new Error('disk full');
   };
+  done.length = 0;
   await assert.rejects(home.reopen(full, () => assert.fail('nothing was written')), /disk full/);
-  assert.equal(home.number, 2);
+  assert.deepEqual([done, home.number], [['saved'], 1], 'it goes on as if nothing had been');
 });

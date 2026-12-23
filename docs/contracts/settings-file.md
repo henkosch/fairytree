@@ -36,12 +36,12 @@ A file is checked when it is saved, too, so nobody finds out that it is of no us
 ## Restoring
 
 1. The file is checked. Until here nothing has happened.
-2. The parts of the home end (`letGo`), all but the players.
-3. The settings as they are go into `before_restore.json`, and with it all other files are written: all of them or none (`writeAll`).
-4. The home is opened anew (`server/lasting-home.js`) and the players go on with it. Steps 2 to 4 are one step for everybody else: no request comes in between. If the files cannot be written, or no home can be opened with them, everything goes on with the old ones, and the answer is an error.
+2. The settings as they are go into `before_restore.json`, and with it all other files are written: all of them or none (`writeAll`). If that is not possible nothing has happened.
+3. The parts of the home end (`letGo`), all but the players. From now on nothing of it can write any more (`forNow` in `server/store.js`), whatever is still under way there; a request that was gets 409 `changed meanwhile`.
+4. The home is opened anew (`server/lasting-home.js`) and the players go on with it. Steps 2 to 4 are one step for everybody else: no request comes in between. If no home can be opened with the new files, everything goes on with the old ones, and the answer is an error.
 5. Strings that are on another tree now are let go there first, and strings that are nowhere any more get their own mode back.
 
 - **Lights that are off stay off.** A tree that is dark is dark afterwards, and the slot of this moment does not switch it on; the next one does what it says. A tree that comes with the file goes by the first one. If lights of a dark tree hang on another one in the file, that one is dark, too.
 - A tree that is on goes on with its show, unless the timetable in the file says something else, or the show does not exist any more.
-- The scan of a tree with other strings now is forgotten.
-- **Undoing** is restoring `before_restore.json`. What was set until then takes its place, so that can be undone, too.
+- The scan of a tree with other strings now is forgotten, and that of a tree that is not in the file. Films that were not read yet, or only half sent, are deleted: they show somebody's home.
+- **Undoing** is restoring `before_restore.json`. What was set until then takes its place, so that can be undone, too. The present settings may be ones that could not be restored, with a driver that is gone for example: then the page says so before anybody says yes, and offers no undo afterwards.

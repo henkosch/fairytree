@@ -92,7 +92,7 @@ export function keepClip({ video, still }, id, folder) {
 
 let lastWork = Promise.resolve();        // one video at a time: converting is heavy
 /** Handles a request that brings a recorded video: puts ID.mp4 and ID.jpg into the folder. */
-export async function saveClip({ req, res }, id, folder) {
+export async function saveClip({ req, res }, id, folder, mayKeep = () => true) {
   const work = fs.mkdtempSync(path.join(os.tmpdir(), 'tree-clip-')), raw = path.join(work, 'raw');
   // Nobody waits for it any more: the next one gets its turn.
   const gone = new AbortController();
@@ -109,6 +109,8 @@ export async function saveClip({ req, res }, id, folder) {
     });
     lastWork = mine.catch(() => {});
     const { video, still } = await mine;
+    // It may be the film of something else that has the same id now.
+    if (!mayKeep()) throw new Refused(409, 'changed meanwhile');
     keepClip({ video, still }, id, folder);
     log('clip', id, Math.round(fs.statSync(video).size / 1024) + ' kB');
     return { ok: true };

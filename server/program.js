@@ -279,7 +279,15 @@ export function openProgram({ store, show, book, lights, find, isMeasuring, wall
     setBrightness(percent) {
       const isFirst = !!begun && !isBright;
       // First that it is somebody's: after a restart the slot would put its own on again.
-      if (isFirst) keep({ bright: true });
+      if (isFirst) {
+        try {
+          keep({ bright: true });
+        } catch (e) {
+          // Darker it gets all the same (brightness.js).
+          if (percent < lights.brightness()) lights.setBrightness(percent);
+          throw e;
+        }
+      }
       try {
         lights.setBrightness(percent);
       } catch (e) {

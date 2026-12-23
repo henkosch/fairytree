@@ -3,9 +3,10 @@
  * when settings are restored from a file.
  *
  * From one moment to the next, with nothing in between, everything the home knew is
- * read again. Only the players go on, so no lights are given back that hang on the
- * tree before and after; those would shine as they like for a moment, also where
- * somebody has switched them off.
+ * read again. What was still under way in the one before cannot write into the new
+ * files. Only the players go on, so no lights are given back that hang on the tree
+ * before and after; those would shine as they like for a moment, also where somebody
+ * has switched them off.
  */
 import { log } from '../common/log.js';
 import { openHome } from './home.js';
@@ -18,20 +19,18 @@ import { openHome } from './home.js';
 export function openLastingHome(store, about, open = openHome) {
   const home = open(store, about);
   async function reopen(change, takeBack) {
+    // First what is only in the memory yet: it must not come after the change.
+    home.saveNow();
+    change();
     const running = home.letGo();
     let failure = null;
-    try {
-      change();
-    } catch (e) {
-      failure = e;
-    }
     try {
       Object.assign(home, open(store, about));
     } catch (e) {
       log('no tree can be played with these files, back to those before:', e.stack);
       takeBack();
       Object.assign(home, open(store, about));
-      failure ??= e;
+      failure = e;
     }
     if (about.plays) await home.goOnWith(running);
     if (failure) throw failure;

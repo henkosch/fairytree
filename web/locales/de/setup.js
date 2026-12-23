@@ -87,7 +87,7 @@ export default {
   scan_later: 'Vielleicht später',
   leds_missing: 'Wie viele LEDs hat diese Lichterkette? Sie hat es nicht gemeldet.',
   wrong: 'So kann das Programm diese Lichterkette nicht verwenden. Entferne sie und füge sie neu hinzu.',
-  wrong_address: 'Das ist keine IP-Adresse. Sie sieht zum Beispiel so aus: 192.0.2.7.',
+  wrong_address: 'Das ist keine IP-Adresse in einem Heimnetz. Die meisten beginnen mit 192.168.',
   wrong_leds: 'So viele LEDs kann eine Lichterkette dieses Typs nicht haben. Sieh dir die Zahl noch einmal an.',
   wrong_setting: 'Das kann nicht stimmen: {name}. Berichtige es unter „Weitere Einstellungen“.',
   overlaps: 'Eine andere Lichterkette in der Liste benutzt schon denselben Teil des Controllers. Jede braucht eigene Universen, und an einen Raspberry Pi lässt sich nur eine einzige anschließen.',

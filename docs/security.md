@@ -55,6 +55,7 @@ A file in `data/effects` runs in a process of its own that can draw pictures and
 **Settings → Save and restore** makes a file of everything that is set, and takes one back.
 
 - **What is in it:** the addresses and ids of your lights, the names of your trees, your timetable. That is nobody else's business, so keep the file for yourself. The password of the page is not in it, nor anything about the connection to Home Assistant.
+- The lights in it can only be at addresses of a home network, as in the setup. So neither a file nor a page can have the program send to somebody on the internet.
 - **Restore only files you made yourself.** The file is checked before anything is changed, and it cannot reach any other folder. Drivers never come in that way, for they run without a lock. But effects written as code do, and what the section above says about them counts here, too.
 - **Without a password for the page** anybody on your network can save such a file, restore one, and in that way bring an effect written as code onto the computer that runs the tree. If that is too much, set a password. A website that is open in your browser cannot do it.
 - What was set before the last restore is in `before_restore.json` in the data folder.

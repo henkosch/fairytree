@@ -29,6 +29,7 @@ export function seenOf({ id, params }, { find, mayPlay }) {
  */
 export function openHeldBack({ show, find, wouldFlash, replace, again_ms = AGAIN_MS }) {
   let timer = null;
+  let isClosed = false;
 
   /** Resolves when it is known, or when that did not work. */
   async function check() {
@@ -37,6 +38,7 @@ export function openHeldBack({ show, find, wouldFlash, replace, again_ms = AGAIN
     const { id, params } = show.get();
     // Nothing is said against a show that could not be checked: it stays held back.
     const flashes = await wouldFlash(find(id), params).catch(() => null);
+    if (isClosed) return;
     // By what plays then, not by what was chosen: a choice that was refused meanwhile leaves this one on.
     const now = show.get();
     if (now.id !== id || !same(now.params, params)) return;
@@ -52,6 +54,9 @@ export function openHeldBack({ show, find, wouldFlash, replace, again_ms = AGAIN
   }
   return {
     check,
-    close: () => clearTimeout(timer),
+    close() {
+      isClosed = true;
+      clearTimeout(timer);
+    },
   };
 }

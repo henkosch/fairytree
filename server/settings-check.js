@@ -75,7 +75,7 @@ const RECEIVE = { on: isYesOrNo, port: isPort };
 const MUSIC = { on: isYesOrNo, effect: isMusicEffect, sensitivity: isSensitivity };
 const TURNS = { on: isYesOrNo, group: value => isText(value) };
 const WOUND = {
-  turns: value => value >= 1 && value <= MOST_TURNS && Number.isFinite(value),
+  turns: value => Number.isFinite(value) && value >= 1 && value <= MOST_TURNS,
   from: value => ['top', 'bottom'].includes(value),
   clockwise: isYesOrNo, stacked: isYesOrNo, regular: isYesOrNo,
   seed: value => isWhole(value, MOST_SEEDS),
@@ -136,7 +136,9 @@ async function checkStrings(given, drivers) {
   const entries = await entriesOf(given, drivers).catch(e => {
     if (!(e instanceof Refused)) throw e;
     const { string, reason } = e.more;
-    throw wrong('strings', string === undefined ? 'too many' : `string ${string + 1}: ${reason}`);
+    if (string === undefined) throw wrong('strings', 'too many');
+    const { name } = given[string] ?? {};
+    throw wrong('strings', `string ${string + 1}${isText(name) && name ? ` (${cleanName(name)})` : ''}: ${reason}`);
   });
   if (areTooMany(entries.map(ledsOf))) throw wrong('strings', 'too many LEDs');
   return entries;

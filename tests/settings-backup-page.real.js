@@ -26,6 +26,15 @@ const FILES = `
 const TEXT = `document.querySelector('#toolBox').textContent`;
 const FOCUS = `document.activeElement.textContent`;
 const KEY = `document.activeElement.dataset.key`;
+/** Whatever the page posts gets the answer `answerWith`, [status, body], if there is one. */
+const ANSWERS = `{
+  const { fetch } = window;
+  window.fetch = async (address, options) => {
+    if (!window.answerWith || options?.method !== 'POST') return fetch(address, options);
+    const [status, body] = window.answerWith;
+    return new Response(JSON.stringify(body), { status });
+  };
+}`;
 /** Presses the button with this key, or with these words. */
 const press = what => `{
   const all = [...document.querySelectorAll('#toolBox button')];
@@ -91,6 +100,28 @@ test('somebody saves, looks into the file, says no, says yes, and goes back agai
       assert.deepEqual([restored.brightness, restored.trees.length], [100, 2]);
       await page.wait(`${TEXT}.includes('Undo the restore')`);
 
+      // What goes wrong is said as it is, and not that the file is to blame.
+      await page.run(ANSWERS);
+      for (const [status, error, words] of [
+        [500, 'failed', 'Something went wrong in the program'],
+        [409, 'nothing to undo', 'nothing to go back to'],
+        [409, 'the lights are not played from here', 'not run by this computer'],
+        [507, 'not saved', 'could not be saved'],
+      ]) {
+        await page.run(`window.answerWith = [${status}, { error: '${error}' }]`);
+        for (let taps = 0; taps < 2; taps++) await page.run(press('undo'));
+        await page.wait(`${TEXT}.includes('${words}')`);
+        assert.ok(await page.run(`!${TEXT}.includes('not a file with')`), words);
+      }
+      const about = { saved: '2026-12-23T17:00:00Z', version: '1', trees: 1, strings: 0, leds: 0 };
+      const obstacle = { part: 'strings', name: 'Porch', reason: 'string 1: unknown kind of lights' };
+      await page.run(`window.answerWith = [200, ${JSON.stringify({ ...about, no_way_back: obstacle })}]`);
+      await page.run(choose(file));
+      await page.wait(`${TEXT}.includes('This cannot be undone') && ${TEXT}.includes('strings (Porch)')`);
+      assert.ok(await page.run(`!${TEXT}.includes('you can go back to it')`));
+      await page.run('window.answerWith = null');
+      await page.run(press('Cancel'));
+
       await page.run(press('undo'));
       assert.equal((await tree.state()).brightness, 100, 'it asks once more');
       await page.run(press('undo'));
@@ -98,7 +129,7 @@ test('somebody saves, looks into the file, says no, says yes, and goes back agai
       assert.equal((await tree.state()).brightness, 40);
       // What the browser says about the two requests that were refused on purpose is no mistake of the page.
       assert.deepEqual(
-        page.errors.filter(error => !/3D|WebGL|settings-backup\/check/.test(error)),
+        page.errors.filter(error => !/3D|WebGL|settings-backup\/(?:check|undo)/.test(error)),
         [],
       );
     },

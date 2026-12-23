@@ -29,9 +29,12 @@ const PARTS = {
 /** What else the server refuses. */
 const REFUSED = {
   newer: 'backup.newer',
+  'not ours': 'backup.not_ours',
   measuring: 'backup.measuring',
   busy: 'backup.busy',
   'too large': 'backup.too_large',
+  'nothing to undo': 'backup.nothing_to_undo',
+  'the lights are not played from here': 'backup.not_here',
   'not saved': 'ui.not_saved',
 };
 
@@ -54,10 +57,16 @@ export function open(box, { connection, page, t }) {
   function troubleOf({ refused, status, reason, answer = {} }) {
     if (!refused) return t('setup.no_answer');
     if (status === 413) return t('backup.too_large');
-    if (!answer.part) return t(REFUSED[reason] ?? 'backup.not_ours', { version: answer.version });
-    const part = t(PARTS[answer.part] ?? PARTS.file) + (answer.name ? ` (${answer.name})` : '');
-    return t(reason === 'cannot be saved' ? 'backup.cannot_save' : 'backup.wrong', { part, reason: answer.reason });
+    // The body of a request was no JSON.
+    if (status === 400 && !answer.part && !REFUSED[reason]) return t('backup.not_ours');
+    if (!answer.part) return t(REFUSED[reason] ?? 'backup.failed', { version: answer.version });
+    return t(reason === 'cannot be saved' ? 'backup.cannot_save' : 'backup.wrong', whatIsWrong(answer));
   }
+  /** The part and the reason, as an answer of the server has them. */
+  const whatIsWrong = ({ part, name, reason }) => ({
+    part: t(PARTS[part] ?? PARTS.file) + (name ? ` (${name})` : ''),
+    reason,
+  });
   /** Has the server do something, and draws what came of it. The focus goes to `next()`, the key of a control; what
    * went wrong is said there, too. */
   async function work(act, next) {
@@ -123,6 +132,11 @@ export function open(box, { connection, page, t }) {
   }
   const dateOf = saved =>
     new Date(saved).toLocaleString(document.documentElement.lang, { dateStyle: 'long', timeStyle: 'short' });
+  /** Whether one can go back afterwards; if not, why. */
+  const wayBackAfter = obstacle =>
+    obstacle
+      ? el('p', { className: 'line' }, t('backup.no_way_back', whatIsWrong(obstacle)))
+      : el('p', {}, t('backup.kept'));
   function contentsOf({ trees, strings, leds, slots, groups, effects, profiles, recipes }) {
     const lines = [
       t('backup.has_trees', { n: trees }),
@@ -143,6 +157,7 @@ export function open(box, { connection, page, t }) {
       el('p', {}, t('backup.saved_at', { date: dateOf(about.saved), version: about.version })),
       contentsOf(about),
       el('p', {}, t('backup.replaces')),
+      wayBackAfter(about.no_way_back),
       row(yes, no),
       wordAt('question'),
     ];

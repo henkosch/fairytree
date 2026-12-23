@@ -87,13 +87,15 @@ export function settingsNow(store, version) {
 /** The change that gives a file this value; undefined: it is not to be there. */
 function put(store, name, value) {
   if (value !== undefined) return [store.asChange(name, value)];
-  return store.has(name) ? [store.asGone(name + '.json')] : [];
+  return store.has(name) ? [store.asGone(name)] : [];
 }
-/** The videos of the scan count the LEDs of the strings that hung there then. */
+/** Without its list whatever is left of a scan is deleted when the home is opened (sweepScans in scan-videos.js). */
+const noScan = store => ['scans/list', 'scans/map'].flatMap(name => put(store, name, undefined));
+/** The videos of the scan count the LEDs of the strings that hung there then, and show the home of then. */
 function forgetScan(store, strings) {
   const before = store.read('strings');
   const isSame = strings.length === before.length && strings.every((string, i) => sameLights(string, before[i]));
-  return isSame ? [] : ['scans/list', 'scans/map'].flatMap(name => put(store, name, undefined));
+  return isSame ? [] : noScan(store);
 }
 /** What a tree shows is no part of the file: one that is here goes on, and one that comes begins like any new one.
  * But lights that are off stay off. */
@@ -139,7 +141,7 @@ function putEffects(wanted, store) {
   // On Windows a name with other capitals is the same file.
   const stays = new Set(Object.keys(wanted).map(file => file.toLowerCase()));
   const files = [
-    ...Object.keys(texts).filter(file => !stays.has(file.toLowerCase())).map(file => store.asGone(`${EFFECTS}/${file}`)),
+    ...Object.keys(texts).filter(file => !stays.has(file.toLowerCase())).map(file => store.asText(`${EFFECTS}/${file}`, null)),
     ...Object.entries(wanted).filter(([file, text]) => texts[file] !== text)
       .map(([file, text]) => store.asText(`${EFFECTS}/${file}`, text)),
   ];
@@ -154,6 +156,7 @@ function putEffects(wanted, store) {
 export function changesFor(settings, store, isDark) {
   const { trees, groups, profiles, recipes, effects } = settings;
   const list = openTreeList(store), names = trees.map(tree => pick(tree, ['id', 'name']));
+  const gone = [...list.all().map(({ id }) => id), ...list.removed()].filter(id => !trees.some(tree => tree.id === id));
   const isSeveral = names.length > 1 || !!names[0].name || store.has('trees');
   return [
     ...putHome(settings, store),
@@ -161,6 +164,7 @@ export function changesFor(settings, store, isDark) {
     ...trees.flatMap(tree => (
       putTree(tree, list.storeOf(tree.id), { groups, isHere: list.has(tree.id), isDark: isDark(tree) })
     )),
+    ...gone.flatMap(id => noScan(list.storeOf(id))),
     ...put(store, 'profiles', orNothing(profiles)),
     ...put(store, 'recipes', orNothing(recipes)),
     ...putEffects(effects, store),

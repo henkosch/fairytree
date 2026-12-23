@@ -7,7 +7,8 @@ import { findDrivers } from '../drivers/index.js';
 import naturalTree from '../web/trees/natural.js';
 import { withLimits } from '../common/driver-limits.js';
 import { log } from '../common/log.js';
-import { aboutDrivers, areTooMany, entriesOf, entryOf, isAddress, isAt, isInTheWay } from './entries.js';
+import { aboutDrivers, areTooMany, entriesOf, entryOf, isAt, isInTheWay } from './entries.js';
+import { isHomeAddress } from './home-addresses.js';
 import { Refused } from './http.js';
 import { openLightsAround } from './lights-around.js';
 import { fitted, isFlat, isMapFor } from './lights-map.js';
@@ -15,12 +16,11 @@ import { carryOver, ledsOf, sameLights } from './points.js';
 
 const MOST_TURNS = 60, MOST_SEEDS = 9999;
 
-/** Whether this address, or the computer with this name, exists on the network at all. */
-const isSomewhere = address =>
-  dns.lookup(address).then(
-    () => true,
-    () => false,
-  );
+/** Whether lights can be at this address, or at that of the computer with this name. */
+const isAtHome = async name => isHomeAddress(name) && dns.lookup(name).then(
+  ({ address }) => isHomeAddress(address),
+  () => false,
+);
 
 /** What a person can say about how the strings are wound: the settings of
  * naturalTree, and those of the sample a tree was made from. What they did not
@@ -28,7 +28,7 @@ const isSomewhere = address =>
 function tidyWound({ turns, from, clockwise, stacked, regular, seed }) {
   const isSeed = Number.isInteger(seed) && seed >= 1 && seed <= MOST_SEEDS;
   return {
-    ...(turns >= 1 && turns <= MOST_TURNS && { turns }),
+    ...(Number.isFinite(turns) && turns >= 1 && turns <= MOST_TURNS && { turns }),
     from: from === 'top' ? 'top' : 'bottom',
     stacked: stacked === true,
     ...(typeof clockwise === 'boolean' && { clockwise }),
@@ -173,7 +173,7 @@ export async function openSetup({ id, strings, layout, places, place, supervisor
     'POST setup/maps': withLights(({ body }) => takeMaps(body)),
     'POST setup/search': withLights(async ({ body: { address } }) => {
       if (address === undefined) return around.search();
-      if (!isAddress(address) || !(await isSomewhere(address))) throw new Refused(400, 'address');
+      if (!await isAtHome(address)) throw new Refused(400, 'address');
       return around.askAt(address);
     }),
     'POST setup/blink': withLights(async ({ body }) => {

@@ -35,11 +35,19 @@ export class Refused extends Error {
 }
 /** Marks a handler that reads the body itself: a video, or the bytes of pictures. */
 export const takesBytes = handler => Object.assign(handler, { takesBytes: true });
+/** Marks a handler that has nothing to do with the trees, or opens the home anew itself (lasting-home.js). */
+export const outsideHome = handler => Object.assign(handler, { outsideHome: true });
 
-/** Has a handler answer a request. `about` is what it gets to know besides the request itself. */
-export async function respond(req, res, handler, about = {}) {
+/** Has a request answered. `find()` resolves to { handler, about }: who answers it, and what they get to know besides the
+ * request itself; or it throws Refused. */
+export async function respond(req, res, find) {
   try {
-    const body = req.method === 'GET' || handler.takesBytes ? undefined : await jsonBody(req);
+    let { handler, about } = await find(), body;
+    if (req.method !== 'GET' && !handler.takesBytes) {
+      body = await jsonBody(req);
+      // That may have taken a minute, and what was found before may be gone.
+      ({ handler, about } = await find());
+    }
     const answer = await handler({ ...about, req, res, body });
     send(res, 200, answer, typeof answer === 'string' ? PLAIN_TEXT : TYPES['.json']);
   } catch (e) {

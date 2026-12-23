@@ -112,7 +112,7 @@ export function openOwnShows({ store, version, trees, layouts, marks }) {
     /** Which of them have a video: { id: when it was made }. */
     clips: () => (ids().length ? clipsOf(ids(), clips()) : {}),
     has: id => ids().includes(id),
-    saveClip: (request, id) => saveClip(request, id, clips()),
+    saveClip: (request, id) => saveClip(request, id, clips(), store.mayWrite),
 
     /** Puts a show into a group or takes it out. False if there is no such group or show. */
     star(id, on, group) {

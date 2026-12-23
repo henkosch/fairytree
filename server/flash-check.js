@@ -4,6 +4,7 @@
 import { openRun } from '../player/run.js';
 import { placesOf } from '../web/effects/draw.js';
 import { runFlashes } from '../web/shared/flashing.js';
+import { Refused } from './http.js';
 import livingRoom from '../web/trees/living_room.js';
 
 /** A layout that breaks the effects is as good as none: then it is the living-room tree, as in player.js. */
@@ -17,12 +18,17 @@ export function usable(layout) {
 }
 
 /** Returns the check() of one tree, see flashing.js. `layoutNow()` says where its LEDs are, and `codeOf(id)`
- * gives the text of an effect somebody wrote. */
-export function checkOn(layoutNow, codeOf) {
+ * gives the text of an effect somebody wrote. `isOver()`: the tree is closed, and a check that is under way ends with
+ * an error. */
+export function checkOn(layoutNow, codeOf, isOver = () => false) {
+  function goOn() {
+    if (isOver()) throw new Refused(409, 'changed meanwhile');
+  }
   return async (id, params, { seconds, rest_ms }) => {
+    goOn();
     const layout = usable(layoutNow()), run = openRun({ effect: id, code: codeOf(id) }, { layout, background: true });
     try {
-      return await runFlashes(run, placesOf(layout), params, { seconds, rest: rest_ms });
+      return await runFlashes(run, placesOf(layout), params, { seconds, rest: rest_ms, goOn });
     } finally {
       run.close();
     }

@@ -128,6 +128,10 @@ export function openShow(store, find, others = {}) {
     onChange(hear) {
       listeners.push(hear);
     },
+    /** Keeps at once what waits to be kept. */
+    saveNow() {
+      if (unsaved) save();
+    },
     close() {
       if (unsaved) save();
     },

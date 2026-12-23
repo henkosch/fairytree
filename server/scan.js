@@ -230,6 +230,7 @@ export function openScan(store, { show, find, ledsNow, setLayout, jobs }) {
     close() {
       leave();
       clearInterval(tidy);
+      videos.close();
       job?.stop();
     },
   };

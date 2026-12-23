@@ -95,7 +95,7 @@ test('Home Assistant shows the changes of every released version, as our changel
   const ours = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
   assert.ok(shown === forHomeAssistant(ours), 'CHANGELOG.md is another one: npm run changelog');
   const example = forHomeAssistant(
-    '# Changelog\n\n## Unreleased\n\n- Soon.\n\n## 1.1.0 (1 May 2027)\n\n- [New](docs/a.md#b), [out](https://x.org).\n\n## 1.0.0 (x)\n\n- Old.\n',
+    '# Changelog\n\n## 1.2.0 (not released yet)\n\n- Soon.\n\n## 1.1.0 (1 May 2027)\n\n- [New](docs/a.md#b), [out](https://x.org).\n\n## 1.0.0 (x)\n\n- Old.\n',
   );
   assert.ok(!example.includes('Soon'));
   assert.match(example, /\[New\]\(https:\/\/github\.com\/[\w/-]+\/docs\/a\.md#b\), \[out\]\(https:\/\/x\.org\)/);

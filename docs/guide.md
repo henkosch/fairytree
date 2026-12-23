@@ -2,7 +2,7 @@
 
 [Magyarul](guide.hu.md)
 
-This guide explains what the page can do. How to install the program, best in Home Assistant, is in [Installation](install.md).
+This guide explains how to use the page. What the program can do and what it cannot, as a short list, is in [What the program can do](features.md). How to install the program, best in Home Assistant, is in [Installation](install.md).
 
 **Contents:** [The page](#the-page) · [Choosing an effect](#choosing-an-effect) · [Colours and tempo](#colours-and-tempo) · [Sample trees](#sample-trees) · [My effects](#my-effects) · [Saving your version](#saving-your-version) · [Favourites and groups](#favourites-and-groups) · [Timetable](#timetable) · [Setting up the lights](#setting-up-the-lights) · [Measuring the tree](#measuring-the-tree) · [Effect lab](#effect-lab) · [Effect editor](#effect-editor) · [Flashing effects](#flashing-effects) · [Lights that follow music](#lights-that-follow-music) · [Other light programs](#other-light-programs) · [Sharing and video](#sharing-and-video) · [Several trees](#several-trees) · [Saving and restoring all settings](#saving-and-restoring-all-settings) · [When something is wrong](#when-something-is-wrong)
 
@@ -31,7 +31,7 @@ These buttons lead to the parts of the page. On a phone they are at the bottom, 
 | **Effects** | The cards, brightness, filters, favourites and groups |
 | **My effects** | Everything you have made, and the ways to a new effect: the effect lab and the effect editor |
 | **Timetable** | What plays when. The online demo has no timetable |
-| **Settings** | The list of your real trees, setting up the lights, measuring the tree, the sample trees, flashing effects, [Home Assistant](home-assistant.md), a password for the page, saving and restoring all settings, pictures per second, language, signing out |
+| **Settings** | The list of your real trees, setting up the lights, measuring the tree, the sample trees, flashing effects, [Home Assistant](home-assistant.md), other light programs, music, a password for the page, saving and restoring all settings, pictures per second, language, signing out |
 
 ![The page on a phone: the tree at the top, the cards below; beside it the panel Colours and tempo](pictures/phone.jpg)
 
@@ -253,7 +253,7 @@ The file contains the addresses of the lights in your home network. It is meant 
 
 **Restore from a file** first shows what is in the file. If you say yes, it replaces everything that is set now. The password of the page stays the one you have. Lights that are off stay off; the others play on while the settings change. If the file contains effects written as code, they are tried first and appear some seconds later.
 
-**Undo the restore** brings back what was set before. Only the settings from before the last restore are kept.
+**Undo the restore** brings back what was set before. Only the settings from before the last restore are kept. If they could not be restored, for example because a driver of your own is missing, the page tells you before you say yes.
 
 If the file comes from a newer version of the program, update the program first. If something in a file cannot be used, nothing is changed, and the page says which part it is.
 
@@ -269,6 +269,7 @@ If the file comes from a newer version of the program, update the program first.
 | The effect moves the wrong way | Measure the tree, or check the direction of the strings in the setup. |
 | An effect does not start | Perhaps it flashes, and flashing effects are switched off. |
 | “That could not be saved” | Usually the disk or memory card of the computer that runs the program is full, or cannot be written any more. Everything is as it was before you tried. The log says which file it was. The tree goes on playing. |
+| The Govee app shows a plain colour in place of your scene | When the program ends, it leaves the string in the colour and brightness of the last picture, so that it does not light up the room at night. Choose your scene in the Govee app again. |
 | Forgotten password | On the computer that runs the program, in its folder: `node tools/password.js --remove`; in Docker `docker compose exec tree node tools/password.js --remove`. In Home Assistant the page asks for none: open it there, and under **Settings → Password** set another one. |
 
 ### Why is a string dark?

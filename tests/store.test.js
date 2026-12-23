@@ -8,7 +8,7 @@ import { now } from '../common/clock.js';
 import { hide, log, logTo, recentLog } from '../common/log.js';
 import { openShow } from '../server/show.js';
 import { find } from '../web/shared/catalogue.js';
-import { openStore } from '../server/store.js';
+import { NotSaved, openStore } from '../server/store.js';
 import { endAt } from './help/end-at.js';
 
 const ROOT = fs.mkdtempSync(path.join(os.tmpdir(), 'tree-store-'));
@@ -224,9 +224,9 @@ test('a file that is to be gone is gone for everybody, also while somebody holds
   store.write('look', { fir: 'spruce' });
   store.write('settings', { fps: 20 });
   const isThere = one => [one.has('look'), one.read('look'), one.read('settings').fps];
-  const letGo = hold(name => name.endsWith('/look.json.bak'));
+  const letGo = hold(name => name.endsWith('/look.json'));
   try {
-    store.writeAll([store.asGone('look.json'), store.asChange('settings', { fps: 10 })]);
+    store.writeAll([store.asGone('look'), store.asChange('settings', { fps: 10 })]);
     assert.deepEqual(isThere(store), [false, null, 10]);
     assert.deepEqual(isThere(openStore(folder)), [false, null, 10], 'after a restart, too');
     assert.throws(() => store.write('look', { fir: 'slim' }), /another program holds it/);
@@ -236,6 +236,56 @@ test('a file that is to be gone is gone for everybody, also while somebody holds
   assert.deepEqual([isThere(store), leftovers(folder)], [[false, null, 10], []]);
   store.write('look', { fir: 'slim' });
   assert.deepEqual(openStore(folder).read('look'), { fir: 'slim' });
+});
+
+test('what was decided once is never done again, also if its list could not be deleted for a while', () => {
+  const folder = fresh();
+  const effect = path.join(folder, 'effects', 'snow.js');
+  const store = openStore(folder);
+  store.write('look', { fir: 'spruce' });
+  store.writeAll([store.asText('effects/snow.js', 'old')]);
+  const { rmSync } = fs;
+  fs.rmSync = (file, how) => {
+    if (file.endsWith('together.json')) throw Object.assign(new Error('busy'), { code: 'EBUSY' });
+    rmSync(file, how);
+  };
+  try {
+    store.writeAll([store.asGone('look'), store.asText('effects/snow.js', null), store.asChange('settings', { fps: 10 })]);
+    assert.deepEqual([store.has('look'), fs.existsSync(effect)], [false, false]);
+    assert.equal(fs.readFileSync(effect + '.bak', 'utf8'), 'old');
+    // The same as before, letter by letter, so nobody can tell it from what was to go.
+    store.write('look', { fir: 'spruce' });
+    store.write('settings', { fps: 25 });
+    fs.writeFileSync(effect, 'old');
+    assert.ok(leftovers(folder).includes('together.json'), 'the list is still there');
+    const isAsWritten = one => {
+      const files = [one.read('look'), one.read('settings'), fs.readFileSync(effect, 'utf8')];
+      assert.deepEqual(files, [{ fir: 'spruce' }, { fps: 25 }, 'old']);
+    };
+    isAsWritten(store);
+    isAsWritten(openStore(folder));
+    openStore(folder).write('mqtt', {});
+    isAsWritten(openStore(folder));
+  } finally {
+    fs.rmSync = rmSync;
+  }
+  assert.deepEqual(openStore(folder).read('look'), { fir: 'spruce' });
+  assert.deepEqual([fs.readFileSync(effect, 'utf8'), leftovers(folder)], ['old', []]);
+});
+
+test('a store that is only for now does not write any more after that, nor what is inside of it', () => {
+  const store = openStore(fresh());
+  let isNow = true;
+  const mine = store.forNow(() => isNow);
+  mine.write('look', { fir: 'spruce' });
+  mine.inside('trees/2').write('look', { fir: 'slim' });
+  isNow = false;
+  assert.throws(() => mine.write('look', {}), NotSaved);
+  assert.throws(() => mine.writeAll([mine.asChange('look', {})]), NotSaved);
+  assert.throws(() => mine.inside('trees/2').write('look', {}), NotSaved);
+  assert.deepEqual([mine.read('look'), store.inside('trees/2').read('look')], [{ fir: 'spruce' }, { fir: 'slim' }]);
+  store.write('look', { fir: 'none' });
+  assert.deepEqual(mine.read('look'), { fir: 'none' });
 });
 
 test('what is written by itself is not undone by what was decided before', () => {

@@ -19,8 +19,18 @@ export function openTreeList(store) {
     list = next;
   }
   const folderOf = id => 'trees/' + id;
+  /** The ids of the trees that have a folder. */
+  function withFolder() {
+    try {
+      return fs.readdirSync(store.pathOf('trees')).filter(isTreeId);
+    } catch (e) {
+      return [];                         // there is only one
+    }
+  }
   return {
     all: () => list,
+    /** Those that are not in use any more: their folders stay. */
+    removed: () => withFolder().filter(id => !list.some(tree => tree.id === id)),
     has: id => list.some(tree => tree.id === id),
     /** The files of a tree. */
     storeOf: id => (id === FIRST_TREE ? store : store.inside(folderOf(id))),

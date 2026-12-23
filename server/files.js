@@ -5,8 +5,14 @@
  * beside the old ones first. Then a small file, together.json, says which of them
  * takes the place of which. With it everything is decided: only names have to be
  * changed now, which needs no room on the disk. So after a restart all of them
- * hold, or none, for the next start does what is left. A file that is to be gone
- * is a change of names as well: it becomes the copy, .bak (putAway).
+ * hold, or none, for the next start does what is left.
+ *
+ * The list may be read again after all that was done, for it could not be deleted, or
+ * the program ended just before. So a move has to be harmless when it is made again,
+ * whatever was written in the meantime. The new files have names that nobody else
+ * uses, so they are there once only. A file that is to be gone gets a gravestone in
+ * the same way, a file that says so. Only that is deleted then, never what somebody
+ * has written there since.
  *
  * Another program may be reading a file for a while (a virus scanner, a backup),
  * and then Windows does not let anything take its place. The new one waits beside
@@ -43,6 +49,8 @@ export function patiently(act) {
     }
   }
 }
+/** What stands in the place of a file that is to be gone, until it is deleted. */
+export const GRAVESTONE = '// This file was deleted.\n';
 const asJson = value => JSON.stringify(value, null, 2) + '\n';
 /** Writes a new file with this text, safe on the disk, or none at all. */
 function create(file, text) {
@@ -94,9 +102,11 @@ export function writeAs(name) {
   ending = `.${name}.tmp`;
 }
 /** Puts a value in the place of a file, or is an error and changes nothing. */
-export function replace(file, value) {
+export const replace = (file, value) => replaceText(file, asJson(value));
+/** The same with a text as it is. */
+export function replaceText(file, text) {
   const beside = file + ending;
-  create(beside, asJson(value));
+  create(beside, text);
   try {
     patiently(() => fs.renameSync(beside, file));
   } catch (e) {
@@ -106,15 +116,25 @@ export function replace(file, value) {
   syncFoldersOf([file]);
 }
 
-/** The copy of a file. */
-const copyOf = file => file + '.bak';
-/** Whether a move only takes a file out of the way. */
-const isPutAway = ({ from, to }) => to === copyOf(from);
-/** Whether a move is about the file with this name, and not about the copy of it. */
-const concerns = (move, name) => (isPutAway(move) ? move.from : move.to) === name;
+/** Whether there is a file, and not only its gravestone. */
+export function isThere(file) {
+  const about = fs.statSync(file, { throwIfNoEntry: false });
+  return !!about && (about.size !== GRAVESTONE.length || fs.readFileSync(file, 'utf8') !== GRAVESTONE);
+}
+/** Deletes a file if there is nothing in it but the gravestone. */
+function clearAway(file, how) {
+  let text;
+  try {
+    text = how(() => fs.readFileSync(file, 'utf8'));
+  } catch (e) {
+    if (e.code === 'ENOENT') return;
+    throw e;
+  }
+  if (text === GRAVESTONE) how(() => fs.rmSync(file, { force: true }));
+}
 
 /** For files in this folder and in those below it. What takes a place is a move, { from, to }: two names,
- * as together.json has them. */
+ * as together.json has them. `isGone`: what takes it is a gravestone. */
 export function openTogether(folder) {
   const list = path.join(folder, 'together.json');
   const nameOf = file => path.relative(folder, file).replaceAll('\\', '/');
@@ -151,14 +171,15 @@ export function openTogether(folder) {
       fs.renameSync(list, list + '.damaged');
     } catch (e) { /* the next one that is written takes its place */ }
   }
-  /** Returns whether a file has taken its place. */
-  function make({ from, to }, how) {
+  /** Returns whether a file has taken its place. It may have done so before, and that place may have another one now. */
+  function make({ from, to, isGone }, how) {
     try {
-      how(() => fs.renameSync(fileOf(from), fileOf(to)));
+      if (fs.existsSync(fileOf(from))) how(() => fs.renameSync(fileOf(from), fileOf(to)));
+      if (isGone) clearAway(fileOf(to), how);
       return true;
     } catch (e) {
       // Another program on the same folder may have been faster.
-      return !fs.existsSync(fileOf(from));
+      return !isGone && !fs.existsSync(fileOf(from));
     }
   }
   /** Makes the moves that still wait, as far as that is possible now. */
@@ -182,13 +203,12 @@ export function openTogether(folder) {
     const isListed = listed.some(({ from }) => from === name + '.next');
     return name + (isListed ? '.next2' : '.next');
   }
-  /** The move of this file that still waits, if there is one. */
-  const moveOf = file => waiting.find(move => concerns(move, nameOf(file)));
+  /** The move that still waits for the place of this file, if there is one. */
+  const moveTo = file => waiting.find(({ to }) => to === nameOf(file));
   /** Those that waited longer than anybody could wait for them. */
   function sayWhatWaits() {
-    for (const move of waiting) {
-      if (isPutAway(move)) log(`${move.from} is held by another program: it goes as soon as it can`);
-      else log(`${move.to} is held by another program: the new one waits beside it`);
+    for (const { to, isGone } of waiting) {
+      log(`${to} is held by another program:`, isGone ? 'it goes as soon as it can' : 'the new one waits beside it');
     }
   }
 
@@ -200,22 +220,20 @@ export function openTogether(folder) {
     log('together.json cannot be read yet:', e.message);
   }
   return {
-    /** Writes [{ file, value }], or a text as it is: [{ file, text }], and puts away [{ file, isGone: true }]. If that
-     * is an error nothing has changed. */
+    /** Writes [{ file, value }], or a text as it is: [{ file, text }], and deletes [{ file, isGone: true }]. If that is an
+     * error nothing has changed. */
     write(files) {
       readList();
       finish();
-      const moves = files.map(({ file, isGone }) => {
-        const name = nameOf(file);
-        return isGone ? { from: name, to: copyOf(name) } : { from: besideOf(name), to: name };
-      });
-      const names = files.map(({ file }) => nameOf(file)), isNew = move => names.some(name => concerns(move, name));
+      const moves = files.map(({ file, isGone }) => (
+        { from: besideOf(nameOf(file)), to: nameOf(file), ...(isGone && { isGone }) }
+      ));
+      const isNew = ({ to }) => moves.some(move => move.to === to);
       const older = waiting.filter(isNew);
       const next = [...waiting.filter(move => !isNew(move)), ...moves];
       const created = [];
       try {
-        files.forEach(({ value, text = asJson(value), isGone }, i) => {
-          if (isGone) return;
+        files.forEach(({ value, isGone, text = isGone ? GRAVESTONE : asJson(value) }, i) => {
           create(fileOf(moves[i].from), text);
           created.push(moves[i].from);
         });
@@ -228,7 +246,7 @@ export function openTogether(folder) {
       }
       listed = next;
       waiting = next;
-      for (const move of older) if (!isPutAway(move)) tidyAway(fileOf(move.from));
+      for (const { from } of older) tidyAway(fileOf(from));
       finish();
       sayWhatWaits();
     },
@@ -238,17 +256,16 @@ export function openTogether(folder) {
       try {
         readList(once);
       } catch (e) { /* the next time */ }
-      if (moveOf(file)) finish(once);
-      const move = moveOf(file);
-      if (!move) return file;
-      // One that is to go, but is still held, is not there for anybody here.
-      return isPutAway(move) ? file + '.gone' : fileOf(move.from);
+      if (moveTo(file)) finish(once);
+      const move = moveTo(file);
+      // Of one that is to be gone there is the gravestone, beside its place or in it (store.js).
+      return move && fs.existsSync(fileOf(move.from)) ? fileOf(move.from) : file;
     },
     /** Before a file is written by itself: what was decided about it must not take its place later. */
     settle(file) {
       readList();
-      if (moveOf(file)) finish();
-      if (moveOf(file)) throw new Error('another program holds it');
+      if (moveTo(file)) finish();
+      if (moveTo(file)) throw new Error('another program holds it');
     },
   };
 }

@@ -10,7 +10,7 @@ import { SHORTEST } from '../web/shared/password.js';
 import { copyOf, tidyTreeChoice } from '../web/shared/tree-choice.js';
 import { saveClip } from './clips.js';
 import { FIRST_TREE } from './home.js';
-import { Refused, takesBytes, wholeBody } from './http.js';
+import { Refused, outsideHome, takesBytes, wholeBody } from './http.js';
 import { playOn, switchAll } from './play-on.js';
 import { isBrightness } from './brightness.js';
 import { isMusicEffect, isSensitivity } from './music-mode.js';
@@ -29,6 +29,19 @@ const isPlain = params => Object.values(params).every(value => {
 const isFileName = id => /^[\w-]+$/.test(id);
 function need(isFine, status, error) {
   if (!isFine) throw new Refused(status, error);
+}
+
+/** Does it for all of them, also if one is an error; that is told afterwards. */
+function eachOf(targets, act) {
+  const errors = [];
+  for (const target of targets) {
+    try {
+      act(target);
+    } catch (e) {
+      errors.push(e);
+    }
+  }
+  if (errors.length) throw errors[0];
 }
 
 /**
@@ -100,7 +113,7 @@ export function openApi({ home, store, version, page, plays, link, filmFolder })
       need(fps === undefined || RATES.includes(fps), 400, `fps is one of ${RATES.join(', ')}`);
       if (brightness !== undefined) {
         need(isBrightness(brightness), 400, 'brightness is 5 to 100');
-        for (const target of targets) target.setBrightness(brightness);
+        eachOf(targets, target => target.setBrightness(brightness));
       }
       if (flashing !== undefined) await home.allowFlashing(!!flashing);
       if (fps !== undefined) home.setFps(fps);
@@ -218,7 +231,7 @@ export function openApi({ home, store, version, page, plays, link, filmFolder })
     },
 
     // ------------------------------------------------------------ the password
-    async 'POST password'({ body: { password }, res, tree, encrypted }) {
+    'POST password': outsideHome(async ({ body: { password }, res, tree, encrypted }) => {
       const isLong = typeof password === 'string' && password.length >= SHORTEST;
       need(password === null || isLong, 400, `at least ${SHORTEST} characters, or null for none`);
       await setPassword(store, password);
@@ -226,7 +239,7 @@ export function openApi({ home, store, version, page, plays, link, filmFolder })
       // Whoever set it stays signed in; everybody else has to sign in again.
       res.setHeader('Set-Cookie', cookieFor(store.read('settings').password, encrypted));
       return state(tree);
-    },
+    }),
     'POST sign-out'({ res, encrypted }) {
       res.setHeader('Set-Cookie', cookieFor(null, encrypted));
       return { ok: true };

@@ -65,7 +65,7 @@ export function openTree(id, { store, strings, lightsFile, book, label, ...share
   const mayPlay = (one, params) => flashing.mayFlash() || flashing.isCalm(one, params);
   const show = openShow(store, find, { codeOf: ownEffects.codeOf, mayPlay, mayFlash: flashing.mayFlash });
   const lights = openBrightness(store, { file: lightsFile, mayFlash: flashing.mayFlash });
-  const check = checkOn(decoration.layout, ownEffects.codeOf);
+  const check = checkOn(decoration.layout, ownEffects.codeOf, () => isClosed);
   const marks = openMarks({ store, shows, check, ...flashing });
   marks.useLayout(strings.layout());
   endOldPattern(store, show, find);
@@ -300,6 +300,11 @@ export function openTree(id, { store, strings, lightsFile, book, label, ...share
       received.follow();
       music.follow();
       await inPlace;
+    },
+    /** What is dragged is kept only now and then: this keeps it at once. */
+    saveNow() {
+      show.saveNow();
+      lights.saveNow();
     },
     letGo,
     close: async () => letGo()?.close(),
