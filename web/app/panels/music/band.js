@@ -45,7 +45,7 @@ export function openBand({ rate, effect, sensitivity, mayFlash }) {
   const hearing = openHearing({ rate });
   hearing.setSensitivity(sensitivity);
   let playing = { effect, before: effect, since: -BLEND_S };
-  let tree = null; // the real one: { layout, send(bytes), draw }
+  let tree = null; // the real one: { layout, send(bytes, time), draw }
   let drawnAt = -1;
   let beats = 0; // those that have been drawn
   let latest = null; // the pictures for the screen
@@ -58,7 +58,7 @@ export function openBand({ rate, effect, sensitivity, mayFlash }) {
     const sound = hearing.now();
     const what = { ...playing, share: Math.min(1, (time - playing.since) / BLEND_S) };
     // The real tree first: the screen shows it in its own time.
-    if (tree) tree.send(bytesOf(onTree(tree.layout, () => tree.draw(what, time, sound, mayFlash()))));
+    if (tree) tree.send(bytesOf(onTree(tree.layout, () => tree.draw(what, time, sound, mayFlash()))), time);
     latest = drawForScreen(what, time, sound, mayFlash());
   }
   return {

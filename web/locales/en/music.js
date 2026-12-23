@@ -12,6 +12,7 @@ export default {
   sensitivity: 'Sensitivity',
   sensitivity_note: 'It adapts to loud and quiet music by itself. Change this only if the lights stay dark, or stir when nothing plays.',
   private: 'The sound is worked out here in the browser: it is not recorded and not sent anywhere. When you stop or leave this page, the microphone is off.',
+  relayed: 'You opened this page over Home Assistant Cloud. The pictures go to the tree by way of the internet, so its lights follow a little late.',
 
   refused: 'The browser may not use the microphone. Allow it for this page: usually with the symbol beside the address, in an app in the settings of the phone. Then start again.',
   no_microphone: 'There is no microphone on this device.',

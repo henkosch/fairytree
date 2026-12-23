@@ -12,6 +12,7 @@ export default {
   sensitivity: 'Érzékenység',
   sensitivity_note: 'A halk és a hangos zenéhez magától igazodik. Csak akkor állíts rajta, ha zene közben sötét marad a fa, vagy csendben is mozognak a fények.',
   private: 'A hangot ez az oldal a böngészőben dolgozza fel: nem készül felvétel, és a hang nem kerül ki innen. Leállításkor és az oldal elhagyásakor a mikrofon kikapcsol.',
+  relayed: 'Ezt az oldalt a Home Assistant Cloudon át nyitottad meg. A képek az interneten keresztül jutnak el a fához, ezért a fények kicsit késve követik a zenét.',
 
   refused: 'A böngésző nem használhatja a mikrofont. Engedélyezd ennek az oldalnak: általában a cím melletti ikonnál, alkalmazásban a telefon beállításainál. Utána indítsd el újra.',
   no_microphone: 'Ezen az eszközön nincs mikrofon.',

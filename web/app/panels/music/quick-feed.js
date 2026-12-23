@@ -5,18 +5,21 @@
  * A picture that is late is worth nothing. So only few are on their way at a time, and
  * of those that have to wait meanwhile only the newest is kept.
  */
-const ON_THE_WAY = 3; // one alone would have to come back first, and on some Wi-Fi that takes longer than a picture lasts
+/** One alone would have to come back first, and by way of the internet that takes as long as several pictures last. A
+ * browser has six ways to a server, and the page needs one for itself. */
+const ON_THE_WAY = 5;
 const GONE_MS = 3000; // without an answer
 
 /** `requests` is connection.live. `ended(why)` hears that it is over, unless stop() was called: the server's word
  * (server/live.js), or `gone`. Resolves to { leds, send, stop } when the tree is ours: how many LEDs each string has, and
- * send(bytes) for r, g, b of every LED. An error has that word as `word`. */
+ * send(bytes, made_s) for r, g, b of every LED
+ * and the moment they were made, on a clock of one's own. An error has that word as `word`. */
 export async function openQuickFeed({ requests, ended }) {
   const { token, leds } = await requests.begin({ quick: true });
   requests.changed();
   let next = 0; // the number of the next picture
   let onTheWay = 0;
-  let waiting = null;
+  let waiting = null; // the newest that found no way: { bytes, made_s }
   let heard = performance.now(); // when the server last answered
   let isOver = false;
 
@@ -26,10 +29,10 @@ export async function openQuickFeed({ requests, ended }) {
     requests.changed();
     ended(why);
   }
-  async function sendOne(bytes) {
+  async function sendOne({ bytes, made_s }) {
     onTheWay++;
     try {
-      await requests.pictures(token, next++, bytes);
+      await requests.pictures(token, next++, bytes, made_s);
       heard = performance.now();
     } catch (e) {
       if (e.status) finish(e.word);
@@ -43,10 +46,10 @@ export async function openQuickFeed({ requests, ended }) {
   }
   return {
     leds,
-    send(bytes) {
+    send(bytes, made_s) {
       if (isOver) return;
-      if (onTheWay < ON_THE_WAY) sendOne(bytes);
-      else waiting = bytes;
+      if (onTheWay < ON_THE_WAY) sendOne({ bytes, made_s });
+      else waiting = { bytes, made_s };
     },
     stop() {
       if (isOver) return;

@@ -7,6 +7,7 @@ import test from 'node:test';
 import { RATE, clicks, noise, samplesOf, silence, song, speech } from '../tools/lib/made-up-song.js';
 import { openReceived } from '../player/received.js';
 import { openLive } from '../server/live.js';
+import { openSteady } from '../server/steady.js';
 import { onTree, strings } from '../web/effects/draw.js';
 import { openCalming } from '../web/music/calming.js';
 import { openHearing } from '../web/music/hearing.js';
@@ -291,7 +292,7 @@ test('the third flash of quick pictures is not shown, and forbidden in the middl
   const calm = openWay({ flashing: false });
   t.after(() => calm.live.close());
   const first = await calm.live.begin({ quick: true });
-  assert.throws(() => strobe(calm, first.token, 60), { status: 403, message: 'flashing' });
+  assert.throws(() => strobe(calm, first.token, 60), { status: 410, more: { why: 'flashing' } });
   assert.ok(calm.told.length < 20);
   const { rest_s } = calm.told.at(-1).end;
   assert.equal(Math.round(10 * rest_s), 8, 'it rests before it fades: that would be one flash more');
@@ -303,6 +304,53 @@ test('the third flash of quick pictures is not shown, and forbidden in the middl
   way.flashing = false;
   way.live.calm();
   assert.equal(way.live.on(), false);
+});
+
+/** Sends thirty pictures a second that take `delay(number)` ms, null for one that is lost, and returns what was shown:
+ * { number, late }, how long after it was made. */
+function sentBy(t, delay, count = 600) {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const STEP_MS = 1000 / FPS;
+  const PAGE_AHEAD_S = 1234; // the clock of the page is another one
+  let ms = 0;
+  const seen = [];
+  const steady = openSteady({
+    clock: () => ms / 1000,
+    show: number => seen.push({ number, late: ms - number * STEP_MS }),
+  });
+  for (let number = 0; number < count; number++) {
+    const takes = delay(number);
+    if (takes === null) continue;
+    setTimeout(() => steady.take(number, PAGE_AHEAD_S + (number * STEP_MS) / 1000, number), number * STEP_MS + takes);
+  }
+  for (; ms < count * STEP_MS + 1000; ms++) t.mock.timers.tick(1);
+  t.mock.timers.reset();
+  return seen;
+}
+/** Between -1 and 1, the same every time. */
+const uneven = number => Math.sin(number * number * 12.9);
+const spreadOf = (seen, share) => {
+  const late = seen.map(one => one.late).sort((a, b) => a - b);
+  return late[Math.floor(share * (late.length - 1))] - late[Math.floor((1 - share) * (late.length - 1))];
+};
+
+test('at home a picture waits for nothing', t => {
+  const seen = sentBy(t, number => 6 + 3 * uneven(number));
+  assert.equal(seen.length, 600);
+  assert.ok(seen.every(({ late }) => late <= 11), `${Math.max(...seen.map(one => one.late))} ms`);
+});
+
+test('by way of the internet they come unevenly and are shown evenly, the newest first of all', t => {
+  // 60 to 180 ms; every thirtieth is lost, every fortieth half a second late.
+  const delay = number => {
+    if (number % 30 === 7) return null;
+    return number % 40 === 11 ? 500 : 120 + 60 * uneven(number);
+  };
+  const seen = sentBy(t, delay).filter(({ number }) => number > 100);
+  assert.ok(seen.every(({ number }, i) => !i || number > seen[i - 1].number), 'never an older one');
+  assert.ok(seen.length > 430, `${seen.length} of 500`);
+  assert.ok(seen.every(({ late }) => late < 260), 'none of those that were very late');
+  assert.ok(spreadOf(seen, 0.9) < 25, `they are ${spreadOf(seen, 0.9).toFixed(0)} ms apart, and came 120 apart`);
 });
 
 test('a player shows it at once, and after a gap it blends in instead of jumping', () => {

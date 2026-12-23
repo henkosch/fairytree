@@ -13,6 +13,8 @@ export const title = 'music.title';
 export const oneTree = true;
 
 const DEMO = 'https://henkosch.github.io/magic-fairy-tree/';
+/** Home Assistant Cloud: every picture goes by way of the internet, also from the next room. */
+const IS_RELAYED = location.hostname.endsWith('.ui.nabu.casa');
 const LOOK_MS = 60; // so often the sign that it hears something is drawn
 const QUIET = 0.04; // a level below that is nothing
 const QUIET_MS = 5000; // so long it has to last until it is said
@@ -121,12 +123,12 @@ export function open(box, { connection, page, view, t }) {
     if (now.phase !== 'on') say('');
     refill(box, () => [
       el('p', { className: 'lead' }, t('music.what')),
-      ...(why ? instead(why) : [startButton(now), says]),
-      now.note ? el('p', { className: 'line music-note', role: 'status' }, t(now.note)) : null,
+      ...(why ? instead(why) : [startButton(now), says, IS_RELAYED && now.canReach ? note('music.relayed') : null]),
+      now.note ? el('p', { className: 'music-note', role: 'status' }, t(now.note)) : null,
       ...(why ? [] : [where(now), ...choice(now)]),
       why ? null : slider(t('music.sensitivity'), range, now.sensitivity, percent, session.setSensitivity),
       why ? null : note('music.sensitivity_note'),
-      note('music.private'),
+      el('p', { className: 'note music-private' }, t('music.private')),
     ]);
   }
   draw();

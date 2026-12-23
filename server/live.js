@@ -5,8 +5,8 @@
  * afterwards the tree shows what it would have shown anyway.
  *
  * Pictures that follow music come the same way, but `quick`: one at a time, and each
- * is shown as soon as it is here. The others come ahead of their time, which makes
- * them steady, but a beat would be late.
+ * is shown as soon as it is here, or as soon as it is even (steady.js). The others come
+ * ahead of their time, which makes them steady, but a beat would be late.
  *
  * One page at a time for each tree: it gets a token, and nobody else can send
  * pictures in between. Whoever chooses a show or switches the lights ends it.
@@ -18,6 +18,7 @@ import { placesOf } from '../web/effects/draw.js';
 import livingRoom from '../web/trees/living_room.js';
 import { log } from '../common/log.js';
 import { Refused } from './http.js';
+import { openSteady } from './steady.js';
 
 const FPS = 30;
 const LEAD_S = 0.8;              // so long before its time a picture should be here
@@ -46,19 +47,19 @@ export function openLive({ show, lights, layout, supervisor, isMeasuring, gently
    *   leds, size       of each string, and the bytes of one picture
    *   watch            looks for flashes
    *   below            the start of the show that was on then
-   *   quick            each picture is shown at once
+   *   steady           for quick ones, each of which is shown at once: makes them even. Otherwise null
    *   start            when picture 0 is due; undefined until the first one came
    *   next, heard      the number of the next picture, and when the last one came
    *   dimmed, flashed  numbers of pictures: the latest that comes less than a second after the tree
    *                    got dark, and the latest that counts as flashing */
   let sender = null;
   let over = {};                 // the one before: { token, why }
-  let fading = { faded: 0 };     // the one before on the tree: { quick, start, end, faded: when nothing is left of it }
+  let fading = { faded: 0 };     // the one before on the tree: { steady, start, end, faded: when nothing is left of it }
   let timer = null;
 
   const dueAt = (start, time) => Math.floor((time - start) * FPS);
   /** Whether a picture with that number is on its way to the tree, or if it came at once, was there just now. */
-  const matters = (number, { start, quick }) => number >= dueAt(start, clock()) - (quick ? FPS : 0);
+  const matters = (number, { start, steady }) => number >= dueAt(start, clock()) - (steady ? FPS : 0);
 
   function end(why, fade_s = FADE_S) {
     if (!sender) return hurry(fade_s);
@@ -66,15 +67,16 @@ export function openLive({ show, lights, layout, supervisor, isMeasuring, gently
     sender = null;
     over = { token, why };
     clearInterval(timer);
+    was.steady?.close();
     if (start === undefined) return;
     const rest_s = !lights.flashing() && matters(dimmed, was) ? CALM_S : SOON_S;
     fade(was, clock() + rest_s, fade_s);
     log('no more pictures from a browser:', why);
   }
-  function fade({ quick, start }, from, fade_s) {
-    if (quick) supervisor()?.endReceived({ rest_s: from - clock(), fade_s });
+  function fade({ steady, start }, from, fade_s) {
+    if (steady) supervisor()?.endReceived({ rest_s: from - clock(), fade_s });
     else supervisor()?.setLive({ start, end: from, fade_s });
-    fading = { quick, start, end: from, faded: from + fade_s };
+    fading = { steady, start, end: from, faded: from + fade_s };
   }
   /** What still fades away softly is in somebody's way now. */
   function hurry(fade_s) {
@@ -106,10 +108,10 @@ export function openLive({ show, lights, layout, supervisor, isMeasuring, gently
   function cover(time) {
     // In step with the frames of the show, so that every picture is shown as it is.
     const base = show.start(), inStep = base + Math.ceil((time + LEAD_S - base) * FPS) / FPS;
-    sender.start = sender.quick ? time : inStep;
+    sender.start = sender.steady ? time : inStep;
     if (show.get().id === null) gently();
-    if (!sender.quick) supervisor().setLive({ start: sender.start });
-    log(sender.quick ? 'pictures from a browser, to music' : 'pictures from a browser');
+    if (!sender.steady) supervisor().setLive({ start: sender.start });
+    log(sender.steady ? 'pictures from a browser, to music' : 'pictures from a browser');
   }
   /** Notes which of these pictures flash. Each is a list of bytes for every string. */
   function lookAt(pictures, from) {
@@ -120,32 +122,26 @@ export function openLive({ show, lights, layout, supervisor, isMeasuring, gently
     });
   }
 
-  /** These flash, and that is forbidden: over before anybody sees them. */
-  function refuseFlashing(from) {
-    if (sender.flashed < from || lights.flashing()) return;
-    end('flashing');
-    throw new Refused(403, 'flashing');
-  }
   /** Hands these pictures to the players, by `send(parts)`: for each string its LEDs and the bytes for them. */
   function handOn(pictures, send) {
     const bytesOf = s => Buffer.concat(pictures.map(picture => picture[s])).toString('base64');
     send(sender.leds.map((leds, s) => ({ leds, rgb: bytesOf(s) })));
   }
-  /** One picture, for now. Several may be on their way at a time, and one that was overtaken is left out. */
-  function showNow(from, colours, time) {
-    if (from < sender.next) return;
-    const picture = stringsIn(colours, 0, sender.leds), number = (time - sender.start) * FPS;
+  /** A quick picture, now. If it must not be seen that is the end: the page hears of it with its next one. */
+  function showNow(colours) {
+    const picture = stringsIn(colours, 0, sender.leds), number = (clock() - sender.start) * FPS;
     lookAt([picture], number);
-    refuseFlashing(number);
-    sender.next = from + 1;
-    sender.heard = time;
+    if (sender.flashed >= number && !lights.flashing()) {
+      end('flashing');
+      return;
+    }
     handOn([picture], parts => supervisor().receive(parts.map(({ rgb }) => ({ rgb, eased: true }))));
   }
 
   return {
     on: () => sender?.start !== undefined,
     /** Whether they follow music. */
-    isQuick: () => sender?.start !== undefined && sender.quick,
+    isQuick: () => sender?.start !== undefined && !!sender.steady,
     /** Somebody else decides from now on. The page hears `why` with its next pictures. */
     end,
     /** Nothing may flash from now on: that ends it, if what is on the tree or on its way there does. */
@@ -162,7 +158,7 @@ export function openLive({ show, lights, layout, supervisor, isMeasuring, gently
       const begun = clock(), wait_s = Math.max(0, fading.faded - begun);
       const mine = {
         token: randomUUID(), begun,
-        quick: quick === true,
+        steady: quick === true ? openSteady({ show: showNow, clock }) : null,
         leds, size: 3 * leds.reduce((sum, count) => sum + count, 0),
         watch: flashWatcher(placesOf(tree)),
         below: show.start(), start: undefined,
@@ -174,18 +170,21 @@ export function openLive({ show, lights, layout, supervisor, isMeasuring, gently
       // The one before may still be fading out.
       if (wait_s) await sleep(1000 * wait_s);
       if (sender !== mine) throw new Refused(410, 'over', { why: over.why });
-      return { token: mine.token, leds, lead_s: mine.quick ? 0 : LEAD_S };
+      return { token: mine.token, leds, lead_s: mine.steady ? 0 : LEAD_S };
     },
     /** Pictures from number `from` on (the first is 0): r, g, b of every LED, string after string.
-     * The answer says which one is `due` now. A quick one comes alone, and is due when it is there. */
-    pictures(token, from, colours) {
+     * The answer says which one is `due` now. A quick one comes alone, with the moment it was `made_s` on the page's
+     * clock, and is due when it is there. */
+    pictures(token, from, colours, { made_s } = {}) {
       refuseOthers(token);
-      const time = clock(), { size, leds } = sender, count = colours.length / size, { quick } = sender;
-      const isFirst = sender.start === undefined, fits = isCount(from, 0) && isCount(count, 1) && count <= (quick ? 1 : MOST_AT_ONCE);
-      if (!fits || (isFirst && from > 0 && !quick)) throw new Refused(400, 'pictures');
+      const time = clock(), { size, leds } = sender, count = colours.length / size, { steady } = sender;
+      const isFirst = sender.start === undefined, most = steady ? 1 : MOST_AT_ONCE;
+      const fits = isCount(from, 0) && isCount(count, 1) && count <= most;
+      if (!fits || (isFirst && from > 0 && !steady)) throw new Refused(400, 'pictures');
       if (isFirst) cover(time);
-      if (quick) {
-        showNow(from, colours, time);
+      if (steady) {
+        sender.heard = time;
+        steady.take(from, made_s, colours);
         return { due: from };
       }
       const due = (time - sender.start) * FPS;
@@ -197,7 +196,10 @@ export function openLive({ show, lights, layout, supervisor, isMeasuring, gently
       if (old >= count) return { due };
       const fresh = Array.from({ length: count - old }, (_, k) => stringsIn(colours, (old + k) * size, leds));
       lookAt(fresh, from + old);
-      refuseFlashing(from + old);
+      if (sender.flashed >= from + old && !lights.flashing()) {
+        end('flashing');
+        throw new Refused(403, 'flashing');
+      }
       sender.next = from + count;
       sender.heard = time;
       handOn(fresh, parts => supervisor().addPictures(from + old, parts));
@@ -209,6 +211,7 @@ export function openLive({ show, lights, layout, supervisor, isMeasuring, gently
     },
     close() {
       clearInterval(timer);
+      sender?.steady?.close();
     },
   };
 }

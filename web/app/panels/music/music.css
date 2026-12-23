@@ -41,8 +41,20 @@
   font-size: 14px;
   text-align: center;
 }
-.music-note {
+.music-says:empty {
+  min-height: 0;
   margin: 0 0 14px;
+}
+.music-says + .note {
+  margin-top: -6px;
+}
+.tool .choices + .note {
+  margin-top: 10px;
+}
+.music-private {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
 }
 .tool .switch {
   width: fit-content;
@@ -51,7 +63,8 @@
 .tool .slider {
   margin-top: 18px;
 }
-.music-why {
+.music-why,
+.music-note {
   margin: 0 0 14px;
   padding: 12px 14px;
   border: 1px solid var(--gold);

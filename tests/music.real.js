@@ -9,6 +9,7 @@ import test, { after, before } from 'node:test';
 import { hasChrome, withChrome } from '../tools/lib/chrome.js';
 import { PAGE_IS_READY, click, openPlace, openTool } from '../tools/lib/in-page.js';
 import { clicks, samplesOf, song, wavOf } from '../tools/lib/made-up-song.js';
+import { openFarAway } from './help/far-away.js';
 import { forget, made, picture, ports } from './help/made-up-tree.js';
 import { DATA, start } from './help/run-server.js';
 import { eventually, pause } from './help/wait.js';
@@ -149,8 +150,11 @@ const NOTE_TICKS = `
     }
   };`;
 
-test('from the sound to the lights it takes less than 100 ms', HOW, async () => {
+/** Lets the page at this address follow ticks for a while, and returns for each string how long after each of them it
+ * lit up, in ms, in order. */
+async function delaysAt(url) {
   const microphone = soundFile('clicks.wav', clicks({ bpm: 100 }), 30);
+  const delays = [];
   await withChrome(
     async open => {
       const page = await open('./', { before: NOTE_TICKS });
@@ -165,19 +169,46 @@ test('from the sound to the lights it takes less than 100 ms', HOW, async () => 
       const there = await page.run('performance.timeOrigin + performance.now()');
       const ahead = there - (asked + performance.timeOrigin + performance.now()) / 2; // of the page's clock before ours
       const ticks = await page.run('ticks');
-      for (const [n, { frames }] of lamps.entries()) {
+      for (const { frames } of lamps) {
         const lit = frames.map(({ at, rgb }) => ({ at: performance.timeOrigin + at, rgb }));
         const took = ticks.map(tick => tick - ahead).flatMap(tick => whenLitUp(lit, tick) ?? []);
-        took.sort((a, b) => a - b);
-        const part = share => Math.round(took[Math.floor(share * (took.length - 1))]);
-        console.log(`string ${n + 1}: ${took.length} beats, half within ${part(0.5)} ms, 90% within ${part(0.9)} ms`);
-        assert.ok(took.length > 8, `${took.length} beats were seen`);
-        assert.ok(part(0.5) < 100, `half of the beats within ${part(0.5)} ms`);
+        delays.push(took.sort((a, b) => a - b));
       }
       assert.deepEqual(page.errors, []);
     },
-    { home: home.url, microphone },
+    { home: url, microphone },
   );
+  return delays;
+}
+const part = (delays, share) => Math.round(delays[Math.floor(share * (delays.length - 1))]);
+const inWords = took =>
+  `${took.length} beats, half within ${part(took, 0.5)} ms, 10% within ${part(took, 0.1)}, 90% within ${part(took, 0.9)}`;
+
+test('from the sound to the lights it takes less than 100 ms', HOW, async () => {
+  for (const took of await delaysAt(home.url)) {
+    console.log(inWords(took));
+    assert.ok(took.length > 8 && part(took, 0.5) < 100, inWords(took));
+  }
+});
+
+/** 60 to 180 ms to the server; one picture in thirty is lost, one in forty comes half a second late. */
+function overInternet({ url }) {
+  if (!url.includes('live/pictures')) return 100;
+  const chance = Math.random();
+  if (chance < 1 / 30) return null;
+  return chance < 1 / 30 + 1 / 40 ? 500 : 60 + 120 * Math.random();
+}
+test('by way of the internet the beats are later, but all of them alike', HOW, async () => {
+  const relay = await openFarAway(home.port, overInternet);
+  try {
+    for (const took of await delaysAt(relay.url)) {
+      console.log(inWords(took));
+      assert.ok(took.length > 8 && part(took, 0.5) < 350, inWords(took));
+      assert.ok(part(took, 0.9) - part(took, 0.1) < 100, inWords(took));
+    }
+  } finally {
+    relay.close();
+  }
 });
 /** How long after a tick something lit up, in ms: some LED at once became much brighter. Null if nothing did. */
 function whenLitUp(frames, tick) {

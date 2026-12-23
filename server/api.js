@@ -131,8 +131,9 @@ export function openApi({ home, store, version, page, plays, link, filmFolder })
         req.resume();
         throw new Refused(415, 'send the bytes of the pictures');
       }
-      const from = Number(url.searchParams.get('from') ?? NaN);
-      return tree.live.pictures(req.headers['live-token'], from, await wholeBody(req));
+      const from = Number(url.searchParams.get('from') ?? NaN), made = Number(url.searchParams.get('made') ?? NaN);
+      const made_s = Number.isFinite(made) ? made / 1000 : undefined;
+      return tree.live.pictures(req.headers['live-token'], from, await wholeBody(req), { made_s });
     }),
     'POST live/stop': ({ body: { token }, tree }) => tree.live.stop(token),
 
