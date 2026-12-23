@@ -18,7 +18,9 @@ const FORMER = {
   water: ['water_1'], calm: ['water_1'], teal: ['water_2', 'arm_1'], blue: ['arm_2'], white: ['flash', 'bulb_2'], warm: ['bulb_1'],
   burgundy: ['ribbon_1'], gold: ['ribbon_2'],
   // Not like a helper: `shade` in the code of an effect is the function.
-  shade: ['dark'], glow: ['fanned', 'flash'], rise: ['rise_speed'], trail: ['afterglow'], trail_leds: ['afterglow_leds'],
+  // The order counts: the fireflies had a halo beside their glow, which is flash now.
+  shade: ['dark'], glow: ['fanned', 'flash', 'halo'], glow_leds: ['halo_leds'], rise: ['rise_speed'],
+  trail: ['afterglow'], trail_leds: ['afterglow_leds'],
 };
 export const FORMER_NAMES = Object.keys(FORMER);
 
