@@ -13,17 +13,24 @@ export function keyed(key, control) {
 const byKey = (box, key) => box.querySelector(`[data-key="${CSS.escape(key)}"]`);
 
 const controlsIn = box => [...box.querySelectorAll('button, input, select, summary')];
-const nameOf = control => control.getAttribute('aria-label') ?? control.textContent;
-/** Returns a function that finds the same control again when everything in the box was made anew: by
- * its key, or else at the same place, if it still has the same name. */
+/** What a person calls it. */
+function nameOf(control) {
+  const label = control.matches('input, select') ? control.closest('label')?.querySelector('span') : control;
+  return control.getAttribute('aria-label') ?? label?.textContent;
+}
+/** Returns a function that finds the same control again when everything in the box was made anew: by its key, or
+ * else by its place and its name. If it is gone, what stands there now takes its place, for whoever uses a
+ * keyboard has to go on somewhere; but never a text field, for a phone would open its keyboard. */
 function findAgain(control, box) {
   const { key } = control.dataset;
   if (key !== undefined) return () => byKey(box, key);
   const at = controlsIn(box).indexOf(control);
   const name = nameOf(control);
+  const isSame = one => one.tagName === control.tagName && nameOf(one) === name;
   return () => {
-    const there = controlsIn(box)[at];
-    return there && nameOf(there) === name ? there : null;
+    const controls = controlsIn(box);
+    if (controls[at] && isSame(controls[at])) return controls[at];
+    return controls.find(isSame) ?? controls.slice(at).find(one => one.matches('button')) ?? null;
   };
 }
 
