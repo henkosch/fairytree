@@ -43,8 +43,11 @@ body {
 #nowInBar small {
   display: block;
   color: var(--muted);
+  overflow: hidden;
   font-size: 12px;
   font-weight: 400;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 #nowInBar small:empty {
   display: none;

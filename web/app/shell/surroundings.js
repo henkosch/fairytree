@@ -174,7 +174,7 @@ export function openSurroundings(begun) {
     treeChooser.draw();
     title.draw();
     pictureAway.followFilm();
-    bar.draw(title.where(), { isOnlyHere: !current.isInStep() });
+    bar.draw(title.where(), { isOnlyHere: !current.isInStep(), tree: treeChooser.name() });
     chooser.draw();
     // After the cards: the button forward leads to the next one of those that are shown now.
     playing.draw();

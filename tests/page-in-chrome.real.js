@@ -464,3 +464,34 @@ test('on a phone the button that stops a video is on the picture, not behind the
     { home: url },
   );
 });
+
+test('on a phone the bar says which tree is controlled, but only if there are several', HOW, async () => {
+  const tree = await start();
+  const inBar = `document.querySelector('#nowInBar small').textContent`;
+  const scrolled = async page => {
+    await page.wait(PAGE_IS_READY);
+    await page.run(`document.scrollingElement.scrollTop = 900`);
+    await page.wait(`document.querySelector('#nowInBar').checkVisibility()`);
+  };
+  await withChrome(
+    async open => {
+      const alone = await open('./', PHONE);
+      await scrolled(alone);
+      assert.equal(await alone.run(inBar), '', 'one tree: nothing to tell apart');
+
+      await tree.post('tree', { name: 'Porch' });
+      const several = await open('./', PHONE);
+      await scrolled(several);
+      assert.equal(await several.run(inBar), 'Tree 1');
+      await several.run(`{
+        const choice = document.querySelector('#trees');
+        choice.value = 'all';
+        choice.dispatchEvent(new Event('change'));
+      }`);
+      await several.wait(`${inBar} === 'All trees'`);
+      await assertNoErrors(several);
+    },
+    { home: tree.url },
+  );
+  await stop(tree.server);
+});
