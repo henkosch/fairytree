@@ -142,7 +142,12 @@ export function openChooser({ trail, cards, realTree, current, keep, redraw }) {
     if (button) act(button);
   };
   byId('moods').onclick = onButton(button => choose({ mood: button.dataset.mood, onlyFavourites: false }));
-  byId('favourites').onclick = () => choose({ mood: '', onlyFavourites: !onlyFavourites() });
+  byId('favourites').onclick = () => {
+    // Its line says that a group takes turns: that one is there then, with its switch on.
+    const { rotate, group: inTurn } = realTree.state ?? {};
+    const isOpening = !onlyFavourites();
+    choose({ mood: '', onlyFavourites: isOpening, ...(isOpening && rotate && { group: inTurn }) });
+  };
   byId('groups').onclick = onButton(button => {
     if (button.value) choose({ group: button.value });
     else trail.go('effects', { open: 'groups', wish: { new: true } });
