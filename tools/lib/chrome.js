@@ -1,5 +1,5 @@
-/* Drives a hidden Chrome for the tools that take pictures: it needs a server of
- * its own that touches no lights, a page, and something that cleans up after.
+/* Drives a hidden Chrome, for the tools that take pictures and for the tests of
+ * the page: with a server of its own that touches no lights, if none is given.
  *
  * CHROME names the place of Chrome, FFMPEG that of ffmpeg, TREE_URL a running
  * server to use instead (for clips started with --film).
@@ -16,6 +16,7 @@ const PLACES = [
   '/usr/bin/chromium',
 ];
 const CHROME = process.env.CHROME || PLACES.find(place => fs.existsSync(place)) || '(nowhere)';
+export const hasChrome = fs.existsSync(CHROME);
 export const FFMPEG = process.env.FFMPEG || 'ffmpeg';
 const SERVER = path.join(import.meta.dirname, '..', '..', 'server.js');
 /** Always the same profile: making a new one costs a hundred thousand small files,
@@ -45,7 +46,7 @@ export function needHelpers() {
   if (spawnSync(FFMPEG, ['-version']).error) {
     stop('ffmpeg is needed for the pictures: install it, or name its place in FFMPEG');
   }
-  if (!fs.existsSync(CHROME)) stop('Chrome is needed for the pictures: install it, or name its place in CHROME');
+  if (!hasChrome) stop('Chrome is needed for the pictures: install it, or name its place in CHROME');
 }
 function stop(why) {
   console.error(why);
@@ -53,14 +54,14 @@ function stop(why) {
 }
 
 /** Opens Chrome and hands `work` what it needs: open(address, how) gives a page (openPage), its address
- * counted from that of the server. */
-export async function withChrome(work) {
+ * counted from `home`, that of a server. */
+export async function withChrome(work, { home = process.env.TREE_URL } = {}) {
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'tree-pictures-'));
   const started = [];
   try {
-    const home = process.env.TREE_URL || (await startServer(path.join(folder, 'data'), started));
+    const base = home || (await startServer(path.join(folder, 'data'), started));
     const port = await startChrome(started);
-    await work((address, how) => openPage(port, new URL(address, home).href, how));
+    await work((address, how) => openPage(port, new URL(address, base).href, how));
   } finally {
     for (const child of started) child.kill();
     await sleep(1000);
@@ -99,8 +100,15 @@ async function startChrome(started) {
     ...QUIET,
     ...graphics,
   ];
-  started.push(spawn(CHROME, [...options, 'about:blank'], { stdio: 'ignore' }));
+  const chrome = spawn(CHROME, [...options, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
+  started.push(chrome);
+  let said = '';
+  chrome.stderr.on('data', text => {
+    said = (said + text).slice(-2000);
+  });
   const portWritten = () => {
+    // Nobody has to wait a minute for one that has given up.
+    if (chrome.exitCode) throw new Error(`Chrome ended with ${chrome.exitCode}: ${said}`);
     try {
       return fs.readFileSync(portFile, 'utf8').split('\n')[0];
     } catch (e) {
@@ -110,8 +118,9 @@ async function startChrome(started) {
   return waitFor('Chrome starts', portWritten, { every_ms: 200, longest_s: 60 });
 }
 
-/** A conversation with one tab, in Chrome's own protocol: ask(method, params) resolves to what it answers. */
-async function talkTo(port) {
+/** A conversation with one tab, in Chrome's own protocol: ask(method, params) resolves to what it answers,
+ * and tell(method, params) hears what it says by itself. */
+async function talkTo(port, tell) {
   const tab = await (await fetch(`http://127.0.0.1:${port}/json/new?about:blank`, { method: 'PUT' })).json();
   const socket = new WebSocket(tab.webSocketDebuggerUrl);
   await new Promise((resolve, reject) => {
@@ -122,6 +131,7 @@ async function talkTo(port) {
   let asked = 0;
   socket.onmessage = ({ data }) => {
     const answer = JSON.parse(data);
+    if (!answer.id) return tell(answer.method, answer.params);
     waiting.get(answer.id)?.(answer);
     waiting.delete(answer.id);
   };
@@ -137,15 +147,33 @@ async function talkTo(port) {
   return { ask, closed };
 }
 
+/** The text of a message, if it says that something went wrong. */
+function errorIn(method, params) {
+  if (method === 'Runtime.exceptionThrown') {
+    const { exception, text } = params.exceptionDetails;
+    return exception?.description ?? text;
+  }
+  if (method === 'Runtime.consoleAPICalled' && params.type === 'error') {
+    return params.args.map(({ description, value }) => description ?? value).join(' ');
+  }
+  // What the browser itself says: a file that is not there, or was not allowed.
+  if (method === 'Log.entryAdded' && params.entry.level === 'error') return `${params.entry.text} ${params.entry.url}`;
+  return null;
+}
+
 /**
- * A page of so many pixels: { run, wait, shot, close }.
+ * A page of so many pixels: { errors, run, wait, shot, close }. `errors` are those of its console so far.
  * `sharp` is how many pixels of the picture make one of the page, `before` a script that runs before its own.
  */
 async function openPage(port, address, how = {}) {
   const { width = 700, height = 900, sharp = 1, phone = false, language = 'en', before = '' } = how;
-  const { ask, closed } = await talkTo(port);
+  const errors = [];
+  const { ask, closed } = await talkTo(port, (method, params) => {
+    const error = errorIn(method, params);
+    if (error) errors.push(error);
+  });
   await ask('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: sharp, mobile: phone });
-  await ask('Page.enable');
+  for (const part of ['Page', 'Runtime', 'Log']) await ask(`${part}.enable`);
   // What an earlier page kept is not in this picture.
   const fresh = `try {
     localStorage.setItem('magic-fairy-tree', '{"language":"${language}"}');
@@ -163,8 +191,15 @@ async function openPage(port, address, how = {}) {
     return result.value;
   }
   return {
+    errors,
     run,
-    wait: expression => waitFor(expression, () => run(expression), { every_ms: 250, longest_s: 60 }),
+    async wait(expression) {
+      try {
+        await waitFor(expression, () => run(expression), { every_ms: 250, longest_s: 60 });
+      } catch (e) {
+        throw new Error([e.message, ...errors].join('\n'));
+      }
+    },
     async shot(file) {
       const { data } = await ask('Page.captureScreenshot', { format: 'png' });
       fs.writeFileSync(file, Buffer.from(data, 'base64'));
