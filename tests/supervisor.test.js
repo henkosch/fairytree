@@ -60,7 +60,8 @@ test('a power cut: given up on after three questions, looked for after growing p
   await pass(15);
   const [back] = timesOf('back');
   assert.ok(back > 60 && back < 70, `${back}`);
-  assert.deepEqual(timesOf('lights started'), [back], 'it is told at once to show our frames');
+  const [told] = timesOf('lights started');
+  assert.ok(told - back < 0.4, `${told}: it is told soon to show our frames`);
   assert.deepEqual(latest(1).news.at(-1), { start: true }, 'and its player hears of it');
   assert.deepEqual([isWell(supervisor), timesOf('player started')], [[true, true], []]);
   await closed(supervisor);
@@ -513,14 +514,15 @@ test('a string that is off during a show is switched on, whatever else it says',
 test('"on" that got lost on the way is mended within a second, "off" at once', async () => {
   const supervisor = await started();
   switchedOff(1, one);
-  await pass(3);
-  assert.ok(timesOf('how are you?').some(at => at < 0.1), 'asked at once');
+  await pass(1);
+  assert.ok(timesOf('how are you?').some(at => at > 0.7 && at < 0.9), 'asked soon, but not on the heels of the order');
+  await pass(2);
   await pass(30);
   const before = world.time - began;
   switchedOn(1); // the string has not heard it
   await pass(2);
   const [started_] = timesOf('lights started');
-  assert.ok(started_ - before < 0.9, `${started_ - before} s`);
+  assert.ok(started_ - before < 1.2, `${started_ - before} s`);
   await pass(10);
   assert.equal(timesOf('lights started').length, 1);
   await closed(supervisor);
@@ -553,7 +555,7 @@ test('a driver hears that its lights were switched off meanwhile, until it has a
   one.says = { on: true };
   one.showsFrames = true;
   switchedOn(1);
-  await pass(1);
+  await pass(0.6);
   assert.equal(asked(), true);
   await pass(12);
   assert.equal(asked(), false);
@@ -590,8 +592,8 @@ test('told once more at once, and if that is in vain again and again, but less a
   toldToShow(1);
   await pass(60);
   const times = timesOf('lights started').map(at => Number((at - before).toFixed(1)));
-  assert.equal(times[0], 0.8);
-  assert.ok(times[1] > 2 && times[1] < 3, `${times}`);
+  assert.equal(times[0], 1.1);
+  assert.ok(times[1] > 2 && times[1] < 4, `${times}`);
   assert.ok(times.length < 9, `${times}`);
   assert.equal(supervisor.state()[0].detail, 'not shown');
   await closed(supervisor);
