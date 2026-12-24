@@ -40,10 +40,11 @@ const THEIR_GROUP = 'turns';         // somebody chose a group: its shows take t
 const NO_SLOT = { begun: null, hand: SLOT, missing: false };
 
 /** For a timetable.json that somebody else writes: in the slot of this `moment` what is on stays, as if somebody had
- * chosen it by hand. From the next one on the timetable decides. */
+ * chosen it by hand, also after the lights were off. From the next one on the timetable decides. That nobody has set the
+ * brightness (`bright`) stays so: that of the file may be from a bright afternoon, and at night the slot knows better. */
 export function untouchedSlot({ on, slots }, moment) {
   const current = on ? slotAt(slots, moment) : null;
-  return current && { begun: { at: current.at, slot: current.slot, since: moment }, hand: SOMEBODY, before: SLOT };
+  return current && { begun: { at: current.at, slot: current.slot, since: moment }, hand: SOMEBODY, before: SOMEBODY };
 }
 
 /**
