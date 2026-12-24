@@ -200,7 +200,7 @@
                     "description": "The id of an effect, a profile or a recipe. `null`: lights off."
                   },
                   "params": {
-                    "$ref": "#/components/schemas/Params",
+                    "$ref": "#/components/schemas/WantedParams",
                     "description": "Only what differs from the show's own settings. What the effect does not have is left out, and numbers are kept within their range."
                   },
                   "go_on": {
@@ -303,7 +303,7 @@
                 "properties": {
                   "id": { "type": "string", "description": "The id of an effect, a profile or a recipe." },
                   "params": {
-                    "$ref": "#/components/schemas/Params",
+                    "$ref": "#/components/schemas/WantedParams",
                     "description": "Only what differs from the show's own settings."
                   },
                   "brightness": { "type": "integer", "description": "In percent.", "minimum": 5, "maximum": 100 },
@@ -818,7 +818,7 @@
                     "description": "The id of the effect. Of a profile that is there it cannot be changed: then this is left out."
                   },
                   "params": {
-                    "$ref": "#/components/schemas/Params",
+                    "$ref": "#/components/schemas/WantedParams",
                     "description": "What differs from the effect's own settings: all of it, in place of what was there before."
                   }
                 }
@@ -4378,6 +4378,12 @@
         "additionalProperties": {
           "anyOf": [{ "type": "number" }, { "type": "boolean" }, { "type": "array" }, { "type": "object" }]
         },
+        "examples": [{ "count": 9 }]
+      },
+      "WantedParams": {
+        "type": "object",
+        "description": "Settings for an effect, by name, as `Params` has them. What the effect does not have, or what cannot be, is left out, and numbers are kept within their range.",
+        "additionalProperties": true,
         "examples": [{ "count": 9 }]
       },
       "String": {

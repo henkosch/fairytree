@@ -217,7 +217,7 @@ export function openLive({
       const begun = clock(), wait_s = Math.max(0, fading.faded - begun);
       const mine = {
         token: randomUUID(), begun,
-        quick: quick ? {
+        quick: quick === true ? {
           steady: openSteady({ show: showNow, clock }),
           way: openQuickWay({ layout: tree, showPictures, mayFlash: lights.flashing, clock }),
         } : null,

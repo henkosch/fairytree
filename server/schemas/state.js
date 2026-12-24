@@ -308,6 +308,14 @@ export const shared = [
     examples: [{ count: 9 }],
   },
   {
+    $id: 'WantedParams',
+    type: 'object',
+    description: 'Settings for an effect, by name, as `Params` has them. What the effect does not have, or what cannot be, ' +
+      'is left out, and numbers are kept within their range.',
+    additionalProperties: true,
+    examples: [{ count: 9 }],
+  },
+  {
     $id: 'String',
     type: 'object',
     description: 'One string of lights, as it is just now.',

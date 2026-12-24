@@ -26,13 +26,6 @@ export class Refused extends Error {
     Object.assign(this, { status, more });
   }
 }
-/** Returned for an answer without an end: `begin(res)` writes to it whenever there is something, until the page goes
- * away (routes/live.js). */
-export class AnswerInPieces {
-  constructor(begin) {
-    this.begin = begin;
-  }
-}
 export function need(isFine, status, error) {
   if (!isFine) throw new Refused(status, error);
 }

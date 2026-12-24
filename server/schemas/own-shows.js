@@ -247,7 +247,7 @@ export const requests = {
         },
         params: {
           description: "What differs from the effect's own settings: all of it, in place of what was there before.",
-          $ref: 'Params#',
+          $ref: 'WantedParams#',
         },
       },
       examples: [{ name: 'Few candles', effect: 'candles', params: { count: 9 } }],

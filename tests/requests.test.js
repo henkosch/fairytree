@@ -63,7 +63,7 @@ test('every route: another method, another kind of body, none, and what is no ob
 /** What does not fit, and the word for it: the page has texts for many of these. */
 const REFUSED = [
   ['show', {}, 'unknown effect'], ['show', { id: 5 }, 'unknown effect'], ['show', { id: 'nothing' }, 'unknown effect'],
-  ['show', { id: 'candles', params: [1] }, 'params'], ['show', { id: 'candles', params: { count: '9' } }, 'params'],
+  ['show', { id: 'candles', params: [1] }, 'params'], ['profile', { name: 'x', effect: 'candles', params: 5 }, 'a profile needs a name and a known effect'],
   ['show', { id: 'scan', params: { point: { x: 1 } } }, 'params'], ['show', { id: 'candles', go_on: 1 }, 'go_on'],
   ['moment', {}, 'seconds is 1 to 3600, or 0'], ['moment', { seconds: 1.5 }, 'seconds is 1 to 3600, or 0'],
   ['moment', { seconds: 5, id: null }, 'unknown effect'], ['moment', { seconds: 5, brightness: 3 }, 'brightness is 5 to 100'],
@@ -95,7 +95,7 @@ test('what does not fit its schema is refused with the word the page knows', asy
 
 test('what is not known is left out, and numbers are kept in their range', async t => {
   const { web } = await openWeb(t), ask = asking(web);
-  const [, { show }] = await ask('POST', '/api/show', { id: 'candles', params: { count: 1e9, strange: 1 }, more: { x: 1 } });
+  const [, { show }] = await ask('POST', '/api/show', { id: 'candles', params: { count: 1e9, seed: 'x', strange: 'x' }, more: { x: 1 } });
   assert.deepEqual([show.id, Object.keys(show.params), show.params.count < 1000], ['candles', ['count'], true]);
   const [, { look }] = await ask('POST', '/api/look', { height: 99, width: 0, strange: 1 });
   assert.deepEqual(look, { height: 1.7, width: 0.2 });

@@ -1,6 +1,6 @@
 /* Pictures from a page to the lights, and from the lights to a page. */
 import { USUAL_RATE } from '../../shared/frame-rate.js';
-import { AnswerInPieces, Refused, need } from '../http.js';
+import { Refused, need } from '../http.js';
 
 /** Pictures for the tree are a second of 5000 LEDs at most. */
 const LARGEST = 0.45e6;
@@ -20,11 +20,11 @@ export async function live(app, { home, plays }) {
   /** What covers the show on the lights, and what the microphone devices say: as it comes, or with `one` only the
    * newest. */
   app.get('/stream', async ({ tree, query }, reply) => {
-    const { fps = USUAL_RATE } = query, what = query.what.split(',');
+    const { fps = USUAL_RATE } = query, what = query.what.split(','), isOne = 'one' in query;
     // Only the computer that plays the lights listens to the devices.
     need(plays || !what.includes('sound'), 409, 'no players');
-    const answer = home.watch({ tree, what, fps, isOne: 'one' in query });
-    return answer instanceof AnswerInPieces ? sendInPieces(reply, answer) : answer;
+    const answer = home.watch({ tree, what, fps, isOne });
+    return isOne ? answer : sendInPieces(reply, answer);
   });
 
   // Pictures of what somebody is writing, never the code.

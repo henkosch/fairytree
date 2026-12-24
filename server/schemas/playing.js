@@ -29,7 +29,7 @@ export const requests = {
         params: {
           description: "Only what differs from the show's own settings. What the effect does not have is left " +
             'out, and numbers are kept within their range.',
-          $ref: 'Params#',
+          $ref: 'WantedParams#',
         },
         go_on: {
           type: 'boolean',
@@ -65,7 +65,7 @@ export const requests = {
       required: ['seconds'],
       properties: {
         id: { type: 'string', description: 'The id of an effect, a profile or a recipe.', refusal: 'unknown effect' },
-        params: { description: "Only what differs from the show's own settings.", $ref: 'Params#' },
+        params: { description: "Only what differs from the show's own settings.", $ref: 'WantedParams#' },
         brightness: BRIGHTNESS,
         seconds: {
           type: 'integer',

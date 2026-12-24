@@ -10,7 +10,7 @@
 import { now } from '../shared/node/clock.js';
 import { USUAL_RATE } from '../shared/frame-rate.js';
 import { KINDS, messageOf } from '../shared/messages.js';
-import { AnswerInPieces, Refused } from './http.js';
+import { Refused } from './http.js';
 
 const MOST_VIEWERS = 32;                 // answers at a time, in the whole home
 const EARLY_S = 0.005;                   // they do not come evenly: so much too early is on time
@@ -115,14 +115,15 @@ export function openMessageStreams({ clock = now } = {}) {
     res.on('close', () => close(res));
   }
   return {
-    /** The answer to a page: `fps` messages of each topic a second at most, or only the newest ones. */
+    /** The answer to a page: only the newest message of each topic, or { begin(res) }, which writes them into an answer
+     * without an end, `fps` of each a second at most, until the page goes away. */
     watch({ topics, fps = USUAL_RATE, isOne = false }) {
       if (isOne) {
         for (const topic of topics) topic.asked();
         return Buffer.concat([messageOf({ kind: KINDS.alive, made_s: clock() }), ...topics.map(topic => topic.newest()).filter(Boolean)]);
       }
       if (viewers.size >= MOST_VIEWERS) throw new Refused(429, 'too many');
-      return new AnswerInPieces(res => begin(res, topics, fps));
+      return { begin: res => begin(res, topics, fps) };
     },
     /** Ends all of them; a page that still may asks again. */
     closeAll() {
