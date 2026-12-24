@@ -9,11 +9,11 @@
  * home. What flashes on any of its trees counts as flashing.
  *
  * A check sees half a minute. What flashes later is found while it plays, some
- * seconds before the lights show it: lookout.js.
+ * seconds before the lights show it: that is the player's (player/lookout.js).
  *
  * Who asks whom: here it is decided what has to be checked, and the answers go to
- * the catalogue, by which playable.js goes. One check on one tree is made by
- * flash-check.js, and effects/engine/flashing.js is the rule: it looks at pictures.
+ * the catalogue, by which playable.js goes. One check on one tree is made by the
+ * player, and effects/engine/flashing.js is the rule: it looks at pictures.
  *
  * check(id, params, { seconds, rest_ms }) resolves to whether an effect flashes
  * with these settings. The longer it rests between two bits of work, the less

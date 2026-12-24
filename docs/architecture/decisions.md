@@ -2,6 +2,23 @@
 
 The [picture](overview.md) shows how things are meant to be now. It may change: when something new does not fit, it is better to change the picture than to work around it. But a change has a reason, and it stands here: what was decided, why, and what else was thought of. Picture, documents, the test of the imports and the code change together. The newest stands on top.
 
+## 24 December 2026: what building the door of the player changed in its API
+
+**Why:** the names and tables were agreed before anybody had built it. Where the code said otherwise, the [document](player-api.md) followed.
+
+- **Pictures** come through one command, but in two ways, for they are two things: those to be seen at once, and those that come ahead of their time, counted from a `start`.
+- **`openTree` is a command** and says only where the LEDs are. A check for flashing needs the tree before anything is played on it, and a server without players (`--no-players`) never plays. What hangs on it comes with `setStrings`.
+- **`setStrings` tells all trees at once.** Lights go from one tree to another, and two strings may be in each other's way: only whoever sees all of them knows who has to let go first. Before, the server worked that out and waited in between.
+- **`checkString` says which parts of a controller a string uses up**, not whether another one is in the way: the setup and a file with settings ask about strings that nobody plays.
+- **`blink` gets the string** and not its number: the setup lets lights blink that hang nowhere yet.
+- **`availableDrivers` stands by itself**, for on a small Raspberry Pi that answer takes seconds, and only the setup needs it.
+- **`checkFlashing` gets the tree** and not its layout, so it ends when the tree is closed.
+- **`stringFound`** instead of `addressChanged`: an id that a string says for the first time is kept, too. It says what the string was like before, for meanwhile somebody may have changed the order.
+- **`flashes` is new,** with `mayFlash` in the show: whoever draws looks ahead, too. Otherwise the server would draw effects of strangers.
+- **Only copies go through.** Both sides are in one process today, so without that a shared object would work, and nobody would notice until the network comes.
+
+**Also thought of:** the names and settings of the effects as an answer of the player. The server takes them from `effects/` itself (`server/catalogue.js`), and of own effects it keeps what the trial has said. To watch the strings in a process of its own: later, if the player moves to another computer.
+
 ## 24 December 2026: the folders are the parts
 
 **Why:** the root was full of topics, documents and pieces of the program side by side, and nobody could see where the page, the server or the effects are. Now the folders at the top are the parts of the picture.
@@ -27,4 +44,4 @@ The [picture](overview.md) shows how things are meant to be now. It may change: 
 
 ## 24 December 2026: strangers' effects run in the player only
 
-**Why:** code that nobody has to trust is locked up in one place. Until then the server ran it, too, to see whether it flashes.
+**Why:** code that nobody has to trust is locked up in one place. Before, the server ran it, too, to see whether it flashes. Own drivers are run by the player only as well; the part of it that asks the lights is still in the server's process.
