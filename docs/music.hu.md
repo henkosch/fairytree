@@ -71,9 +71,11 @@ Amit előtte tudni érdemes:
 Jó tudni:
 
 - **Hangot nem küld**, csak azt, hogy 16 hangmagasság-sáv milyen erős, másodpercenként ötvenszer.
-- A Voice PE mikrofonja kiszűri azt, amit maga a Voice PE játszik le, és az egyenletes zajok egy részét is. Ezért a más hangszóróból szóló zenét hallja a legjobban; azt, ami magából a Voice PE-ből szól, alig.
+- **A Voice PE beszédhez tisztítja meg a hangot, és ehhez a zene is csak zaj.** Ezért amíg be van kapcsolva a küldés, és senki sem beszél az eszközhöz, a fa úgy kapja a hangot, ahogy a mikrofon hallja, a hangasszisztens csatornáján. Az ébresztőszóra vagy a gombra az asszisztens azonnal visszakapja a csatornáját, és amíg nem végzett, a fa nem hall semmit. Az ébresztőszónak saját csatornája van, az nem változik. Ez a megoldás új, valódi Voice PE-n még nem próbáltuk ki.
+- A fa mindent hall, amit a mikrofon: azt is, amit maga a Voice PE játszik le, és azt is, ha beszélgettek.
+- Ha a Home Assistantban be van állítva, hogy még egyszer ellenőrizze a Voice PE ébresztőszavát, akkor az asszisztensnek mindig kell a csatornája. Ilyenkor a fa a megtisztított hangot kapja, amelyben sokkal kevesebb marad a zenéből.
 - Ha az oldalán lévő kapcsolóval vagy máshogy el van némítva, nem hall semmit, így a fa sem.
-- Ha a hangos zene a fán sosem erősebb a halknál, írd a `substitutions` részbe ezt: `tree_music_gain: "4"`. Ha a halk zenét nem hallja, akkor `"16"` legyen.
+- Ha a hangos zene a fán sosem erősebb a halknál, írd a `substitutions` részbe ezt: `tree_music_gain: "8"`. Ha a halk zenét nem hallja, akkor `"32"` legyen. Amíg a fa hall valamit, a Voice PE naplójában félpercenként ott van, milyen hangos volt a leghangosabb rész. Ha onnan mintákat le kellett vágni (*cut off*), túl nagy az érték.
 
 ### Vissza az eredeti firmware-hez
 
