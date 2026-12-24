@@ -2,6 +2,8 @@
  * just setting up. The server knows no driver, and one that somebody wrote may say anything
  * or fail: only plain data gets out, and one bad driver never keeps the others from being used.
  */
+import { log } from '../shared/node/log.js';
+
 const isText = value => typeof value === 'string';
 const messageOf = e => String(e?.message ?? e);
 
@@ -19,13 +21,17 @@ function helpOf(driver) {
     return {};
   }
 }
-/** What has to be known of each to set up its lights. */
+/** What has to be known of each to set up its lights. One that cannot be written down is left out. */
 export function aboutDrivers(drivers) {
-  const about = driver => {
+  return drivers.flatMap(driver => {
     const { id, name, settings = [], silent = false, expert = false } = driver;
-    return JSON.parse(JSON.stringify({ id, name, settings, silent, expert, help: helpOf(driver) }));
-  };
-  return drivers.map(about);
+    try {
+      return [JSON.parse(JSON.stringify({ id, name, settings, silent, expert, help: helpOf(driver) }))];
+    } catch (e) {
+      log(`the settings of driver ${id} make no sense:`, messageOf(e));
+      return [];
+    }
+  });
 }
 /** Whether this computer can have such lights: { driver: true, false, or what is missing, a text for each language }. */
 export async function whichAreAvailable(drivers) {

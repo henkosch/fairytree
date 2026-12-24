@@ -29,8 +29,11 @@ const bad = {
   occupies: fails(new Error('no parts')),
 };
 
-test('what they say about themselves is plain, and one that fails is there all the same', async () => {
-  const about = aboutDrivers([good, bad]);
+test('what they say about themselves is plain, and one that fails is there all the same', async t => {
+  t.mock.method(console, 'log', () => {});
+  const endless = [];
+  endless.push(endless);
+  const about = aboutDrivers([good, { ...good, id: 'endless', settings: endless }, bad]);
   assert.deepEqual(about, structuredClone(about));
   assert.deepEqual(about.map(({ id, help, settings }) => [id, help, settings]), [
     ['good', { en: ['Switch them on.'] }, [{ key: 'leds' }]],
