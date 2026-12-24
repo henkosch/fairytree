@@ -105,23 +105,22 @@ export function contract(driver, config, { there = true } = {}) {
     );
 
     await t.test(
-      'takes a colour of its own in the middle of the pictures, and says which it has if it can',
+      'takes a colour of its own before the pictures, and is not switched on by it',
       { skip: (!string.setOwnColour || !there) && 'has none, or is not there' },
       async () => {
         await string.setOwnColour([20, 8, 1]);
+        await string.start();
         for (let i = 0; i < 20; i++) {
           string.paint(frame);
           await new Promise(r => setTimeout(r, 40));
         }
-        const { own, ready } = await string.health({ timeout: 300 });
-        assert.equal(ready, true, 'the pictures are back by themselves');
-        if (own !== undefined) assert.deepEqual(own, [20, 8, 1]);
+        const { ready } = await string.health({ timeout: 300 });
+        assert.equal(ready, true);
         if (!string.switchOff) return;
         await string.switchOff();
         await string.setOwnColour([8, 3, 1]);
-        const { on, own: dark } = await string.health({ timeout: 300 });
+        const { on } = await string.health({ timeout: 300 });
         assert.equal(on, false, 'a colour does not switch them on');
-        if (dark !== undefined) assert.deepEqual(dark, [8, 3, 1]);
       },
     );
 

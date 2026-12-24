@@ -422,17 +422,6 @@ test('a player that dies while the lights are off: they are left off, also at th
   assert.deepEqual([timesOf('lights given back'), timesOf('lights started')], [[], []]);
 });
 
-test('the colour that lights have of their own is passed on, and a new player knows it from the start', async () => {
-  one.says = { own: [255, 255, 255] };
-  const supervisor = await started();
-  assert.ok(latest(1).news.some(({ own }) => own?.[0] === 255));
-  latest(1).end(1);
-  await pass(3);
-  assert.deepEqual(latest(1).news[0].own, [255, 255, 255]);
-  assert.equal(latest(2).news[0].own, null, 'nobody knows that of the other one');
-  await closed(supervisor);
-});
-
 test('lights that change their place are never in two hands, however busy who had them is, and nobody waits long', async () => {
   const THREE = [...ENTRIES, { ...ENTRIES[0], id: 'three', address: '192.0.2.3' }];
   const NEW = { ...ENTRIES[0], id: 'four', address: '192.0.2.4' };

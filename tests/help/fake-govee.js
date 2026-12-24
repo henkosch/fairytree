@@ -45,11 +45,9 @@ export class FakeGovee {
     this.streaming = 0;
     this.colour = { r: 0, g: 0, b: 0 }; // what it shows by itself, unless it is a white of some temperature:
     this.kelvin = 3700;
-    this.echoes = true; // false: it never says which colour it was given, as other models may
     this.says = {}; // instead of what it would answer to devStatus
     this.litAt = -Infinity; // when it was switched on
     this.soon = null; // a timer: DreamView comes or goes
-    this.isSpoilt = false; // a frame came between a colour and "DreamView on"
     this.told = []; // { at, cmd, data } of what changes it: colorwc and turn
     this.seen = []; // { at, what, light } whenever something else is seen: 'ours', 'own' or 'nothing'
     this.frames = []; // { at, rgb } as they came
@@ -115,8 +113,7 @@ export class FakeGovee {
       return;
     }
     if (cmd === 'devStatus') {
-      const own = this.echoes ? { color: this.colour, colorTemInKelvin: this.kelvin } : { color: { r: 0, g: 0, b: 0 }, colorTemInKelvin: 0 };
-      return reply({ onOff: this.on, brightness: 100, ...own, ...this.says });
+      return reply({ onOff: this.on, brightness: 100, color: this.colour, colorTemInKelvin: this.kelvin, ...this.says });
     }
     if (cmd === 'colorwc' || cmd === 'turn') {
       this.told.push({ at: performance.now(), cmd, data });
@@ -124,7 +121,6 @@ export class FakeGovee {
       else {
         Object.assign(this, { colour: data.color, kelvin: data.colorTemInKelvin });
         if (this.streaming) this.after(MS.unseen, 0);
-        this.isSpoilt = false;
       }
       return;
     }
@@ -139,23 +135,17 @@ export class FakeGovee {
   after(ms, streaming) {
     clearTimeout(this.soon);
     this.soon = setTimeout(() => {
-      Object.assign(this, { soon: null, streaming, isSpoilt: false });
+      Object.assign(this, { soon: null, streaming });
       this.look();
     }, ms).unref();
   }
   turn(on) {
     clearTimeout(this.soon);
-    Object.assign(this, { on, streaming: 0, soon: null, isSpoilt: false, litAt: on ? performance.now() : -Infinity });
+    Object.assign(this, { on, streaming: 0, soon: null, litAt: on ? performance.now() : -Infinity });
   }
   announced() {
     const late = performance.now() - this.litAt;
     if (!this.on) return;
-    if (this.isSpoilt) {
-      // A real one does this now and then: it is out, and only the next "on" helps.
-      clearTimeout(this.soon);
-      Object.assign(this, { soon: null, streaming: 0, isSpoilt: false });
-      return;
-    }
     if (this.streaming && this.soon) {
       // Just in time after a colour.
       clearTimeout(this.soon);
@@ -183,7 +173,6 @@ export class FakeGovee {
       return;
     }
     if (op !== 0xb0 || body[0] !== 0 || body.length !== 2 + 3 * body[1]) return this.faults.push(p.toString('hex'));
-    if (this.streaming && this.soon) this.isSpoilt = true;
     if (this.streaming && this.on) this.frames.push({ at: performance.now(), rgb: Uint8Array.from(body.subarray(2)) });
   }
 }

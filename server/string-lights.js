@@ -56,7 +56,6 @@ const nothingKnown = () => ({
   isUnproven: false,                     // and since then nobody has heard that they do
   shining: 0,                            // answers in a row that they are on although ours are off
   wasOff: false,                         // switched off by the player, and no answer since they are on again
-  own: null,                             // the colour they have of their own, null if they cannot say it
   isUnsure: false,                       // they never answer, so nobody can tell
   isHeld: false,                         // the player sends nothing for now: these are not our lights
   isOurs: false, doubts: 0, asked: 0,    // it said who it is; questions about that in vain; questions since then
@@ -194,8 +193,7 @@ export function openStringLights({ entry: firstEntry, drivers, pace, player, say
     Object.assign(known, { begunAt: now(), isUnproven: isFirst });
     return BEGUN;
   }
-  async function oursAnswered({ detail, ready, on, own, unsure = false, session: itsSession }, askedAt) {
-    if (own !== undefined) shareOwnColour(own);
+  async function oursAnswered({ detail, ready, on, unsure = false, session: itsSession }, askedAt) {
     if (player.stats().off) return offAnswered({ on, unsure, session: itsSession });
     known.shining = 0;
     // One that is off shows nothing, whatever it says of our pictures.
@@ -232,11 +230,6 @@ export function openStringLights({ entry: firstEntry, drivers, pace, player, say
       player.tell({ start: true });
     }
     return TROUBLE;
-  }
-  /** Every time, for the player may just have given them another one that got lost on the way. */
-  function shareOwnColour(own) {
-    known.own = own;
-    player.tell({ own });
   }
   function share(itsSession) {
     if (JSON.stringify(itsSession) === JSON.stringify(session)) return;
@@ -318,7 +311,7 @@ export function openStringLights({ entry: firstEntry, drivers, pace, player, say
     close: closeLight,
     entry: () => entry,
     /** What a new player has to know of them. */
-    forPlayer: () => ({ config: entry, session, own: known.own, hold: known.isHeld }),
+    forPlayer: () => ({ config: entry, session, hold: known.isHeld }),
     /** For the page. */
     state: () => ({
       leds: light?.leds ?? entry.leds ?? 0,
