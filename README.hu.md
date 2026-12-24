@@ -136,7 +136,7 @@ Telefonon koppints a képre, hogy nagyban lásd. Részletesen: **[Architektúra]
 
 ## Közreműködés
 
-Hibajelentést, új effektet, illesztőprogramot és fordítást is szívesen fogadunk: [Közreműködés](CONTRIBUTING.hu.md). A változatok újdonságai a [változásnaplóban](CHANGELOG.md) olvashatók (angolul).
+A projekt egy mesterséges intelligenciával, Claude-dal közösen készül: az ötletek és a fa emberé, a gépelés java már nem. Hibajelentést, új effektet, illesztőprogramot és fordítást is szívesen fogadunk: [Közreműködés](CONTRIBUTING.hu.md). A változatok újdonságai a [változásnaplóban](CHANGELOG.md) olvashatók (angolul).
 
 ## Licenc
 

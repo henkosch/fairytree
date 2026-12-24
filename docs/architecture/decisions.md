@@ -2,6 +2,15 @@
 
 The [picture](overview.md) shows how things are meant to be now. It may change: when something new does not fit, it is better to change the picture than to work around it. But a change has a reason, and it stands here: what was decided, why, and what else was thought of. Picture, documents, the test of the imports and the code change together. The newest stands on top.
 
+## 24 December 2026: folders for the topics, and usual names
+
+**Why:** `server/` had some sixty files side by side and `player/` twenty-five, many of them with a name that only meant something to whoever had given it. Nobody new could find the way.
+
+- **The folders of the picture are there now:** `api`, `playback`, `inputs`, `home-assistant`, `storage` and `scan` in the server, `supervisor`, `string` and `drivers` in the player. What the picture leaves out has a folder, too: `trees` (the home, its trees and their strings), `shows` (the catalogue, and what somebody made), `backup` and `lib` in the server, `drawing` in the player.
+- **Between these folders nothing goes in a circle, either:** they are in [the table](../architecture.md#inside-a-part). That is why `backup` stands beside `storage`: it needs nearly everything, and nearly everything needs `storage`.
+- **A name says what a file does,** with the word that is usual for it: `jitter-buffer`, `serial-queue`, `scheduler`. What runs strangers' code is called a sandbox everywhere.
+- **Names in data files, in the web API, at the broker and in settings stayed as they were.**
+
 ## 24 December 2026: what came of Fastify
 
 **What it is used for:** the routes, the checks of what comes in, the limits of size, and one place for everything that goes wrong. The [contract](../contracts/http.md#how-a-request-is-answered) says how.
