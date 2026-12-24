@@ -214,7 +214,7 @@ test('the pictures are on all strings at the same moment, and go softly', async 
   assert.deepEqual(page.leds, LEDS);
   assert.equal(page.lead_s, 0.8);
   assert.equal((await home.state()).live, true);
-  await eventually('they are there', () => lamps.every(l => picture(l)[BLUE] > 30));
+  await eventually('they are there', () => lamps.every(l => picture(l)?.[BLUE] > 30));
   await pause(1500);
   forget(lamps);
   await pause(1000);
