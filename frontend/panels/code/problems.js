@@ -98,7 +98,7 @@ export const missingHelper = ({ message = '' }) => {
 
 /** A place that is still read by numbers, or an argument that does not fit, as a sentence with its place, or null.
  * The one in `line` comes first. */
-function slipIn(text, line, t) {
+function slipIn(text, t, line) {
   const numbered = numberedPlaces(text);
   const { was, now, ...where } = numbered.find(one => one.line === line) ?? numbered[0] ?? {};
   if (was) return { ...where, said: t('code.wrong.numbered', { was, now }) };
@@ -118,7 +118,7 @@ export function troubleOf(problem, text, t, has) {
   if (foreign) return { line: foreign, said: sentenceOf({ foreign: true }, text, t, has), fix: null };
   // An argument that does not fit explains more than what the helper stumbled over because of it.
   const isClear = problem.flashing || problem.library || problem.loop || isUnknown(problem);
-  const slip = isClear ? null : slipIn(text, problem.line, t);
+  const slip = isClear ? null : slipIn(text, t, problem.line);
   const { line, column } = slip ?? problem;
   return { line, column, said: slip?.said ?? sentenceOf(problem, text, t, has), fix: missingHelper(problem) };
 }
@@ -128,5 +128,5 @@ export function doubtAbout(text, t) {
   const chance = unsteady(text);
   if (chance)
     return { line: chance.line, column: 1, said: t(chance.clock ? 'code.wrong.clock' : 'code.wrong.random', chance) };
-  return slipIn(text, undefined, t);
+  return slipIn(text, t);
 }

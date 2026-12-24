@@ -43,12 +43,12 @@ export function openSteady({ show, clock }) {
     show(picture);
   }
   return {
-    /** Picture `number` has come. `made_s` is when it was made on the page's clock; if that is not known it is due at
-     * once. Returns whether it is of any use: one that was overtaken is not. */
+    /** Picture `number` has come. `made_s` is when it was made on the page's clock. Returns whether it is of any use:
+     * one that was overtaken is not. */
     take(number, made_s, picture) {
       if (number <= shown) return false;
       const now = clock();
-      const wait_s = made_s === undefined ? 0 : Math.min(LONGEST_S, made_s + lateness(made_s, now) - now);
+      const wait_s = Math.min(LONGEST_S, made_s + lateness(made_s, now) - now);
       if (wait_s < LITTLE_S) pass(number, picture);
       else after(wait_s, () => pass(number, picture));
       return true;

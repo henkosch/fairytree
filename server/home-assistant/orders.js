@@ -5,6 +5,7 @@ import { now } from '../../shared/node/clock.js';
 import { find } from '../catalogue.js';
 import { log } from '../../shared/node/log.js';
 import { Refused } from '../http.js';
+import { applyGivenNow } from '../../shared/given.js';
 import { LONGEST_S, isMomentLength } from '../moment.js';
 import { playForAMoment, playOn, switchAll } from '../play-on.js';
 
@@ -28,17 +29,23 @@ export function lightOrder(text) {
     asked = JSON.parse(text);
   } catch (e) { /* refused below */ }
   if (!asked || typeof asked !== 'object') throw wrong('it is neither ON nor OFF nor an object');
-  const { state, brightness, effect, flash } = asked, order = {};
-  if (state !== undefined) order.on = !isOff(String(state));
-  if (Number.isFinite(brightness)) {
-    order.brightness = Math.min(BRIGHTEST, Math.max(DIMMEST, Math.round(brightness)));
-  }
-  if (typeof effect === 'string') order.effect = effect;
-  if (flash !== undefined) {
-    // Without the time it would be for good, and that is what nobody wants of a party.
-    if (flash !== 0 && !isMomentLength(flash)) throw wrong(`flash is a number of seconds, 1 to ${LONGEST_S}, or 0`);
-    order.seconds = flash;
-  }
+  const order = {};
+  applyGivenNow(asked, {
+    state(said) {
+      order.on = !isOff(String(said));
+    },
+    brightness(percent) {
+      if (Number.isFinite(percent)) order.brightness = Math.min(BRIGHTEST, Math.max(DIMMEST, Math.round(percent)));
+    },
+    effect(name) {
+      if (typeof name === 'string') order.effect = name;
+    },
+    flash(seconds) {
+      // Without the time it would be for good, and that is what nobody wants of a party.
+      if (seconds !== 0 && !isMomentLength(seconds)) throw wrong(`flash is a number of seconds, 1 to ${LONGEST_S}, or 0`);
+      order.seconds = seconds;
+    },
+  });
   return order;
 }
 /** The one that is meant, by its name or by its id. */
@@ -67,29 +74,32 @@ export function openOrders({ home, names, clock = now }) {
     }
   }
   async function light(tree, text) {
-    const { on, brightness, effect, seconds } = lightOrder(text);
-    if (seconds === 0 && on !== false) {
-      tree.endMoments();
-      return;
-    }
-    if (seconds !== undefined && on !== false) {
-      const show = effect === undefined ? undefined : showCalled(effect);
-      await playForAMoment(home, [tree], { show, brightness, seconds });
-      return;
-    }
+    const order = lightOrder(text);
+    if (order.on === false) switchOff(tree);
+    else if (order.seconds === 0) tree.endMoments();
+    else if (order.seconds) await lightForAMoment(tree, order);
+    else await lightForGood(tree, order);
+  }
+  function switchOff(tree) {
+    switchAll([tree], false);
+    lastOff.set(tree, { at: clock(), since: tree.shownSince() });
+  }
+  /** Without an effect it is about what is on. */
+  async function lightForAMoment(tree, { effect = null, brightness, seconds }) {
+    const show = effect === null ? null : showCalled(effect);
+    await playForAMoment(home, [tree], { show, brightness, seconds });
+  }
+  async function lightForGood(tree, { on, brightness, effect = null }) {
     // First the brightness: so nobody is dazzled by what comes on.
-    if (brightness !== undefined && on !== false) tree.setBrightness(brightness);
-    if (on === false) {
-      switchAll([tree], false);
-      lastOff.set(tree, { at: clock(), since: tree.shownSince() });
-    } else if (effect !== undefined) await play(tree, effect);
+    if (brightness) tree.setBrightness(brightness);
+    if (effect !== null) await play(tree, effect);
     else if (on && isMeantToStayOn(tree, brightness)) switchAll([tree], true);
   }
   /** Home Assistant says ON whenever it sets the brightness. Only lights that are off, and stay it, are meant. */
   function isMeantToStayOn(tree, brightness) {
     if (tree.shown().id !== null || choosing.get(tree)) return false;
     // It sees them on while a moment covers the dark, and somebody moves the slider.
-    return brightness === undefined || !tree.state().moment?.covers;
+    return !brightness || !tree.state().moment?.covers;
   }
   /** Whether the lights were asked to be off a moment ago, and nobody has switched them on since. */
   function isJustOff(tree) {

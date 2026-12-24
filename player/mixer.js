@@ -74,7 +74,7 @@ export function openMixer({ string, clock, isCovered = () => false, heard = open
   // ------------------------------------------------------------ getting a show ready
   const runOf = show => (show.id === null ? DARK : open({ effect: effectOf(show), code: show.code }));
   /** `shared` is the run of the show that is on, if it only gets other settings: it still belongs to that one. */
-  function begin(show, anew, shared = null) {
+  function begin(show, anew, shared) {
     const run = shared ?? runOf(show);
     const { params, start } = show;
     const made = { show, run, play: null, anew, isGuest: shared !== null, close };
@@ -87,7 +87,7 @@ export function openMixer({ string, clock, isCovered = () => false, heard = open
     return made;
   }
   /** Prepares a show; the last one that is asked for counts. */
-  async function prepare(show, { anew = false, shared } = {}) {
+  async function prepare(show, { anew = false, shared = null } = {}) {
     tuned = null;
     tuning = null;
     const interrupted = waiting?.show;
@@ -145,7 +145,7 @@ export function openMixer({ string, clock, isCovered = () => false, heard = open
   function blendInTuned() {
     if (!tuned || !on || coming || ready || clock() < blended) return;
     const isOn = goesOn(on.show, tuned) && !on.run.closed;
-    prepare(tuned, { shared: isOn ? on.run : undefined });
+    prepare(tuned, { shared: isOn ? on.run : null });
   }
 
   // ------------------------------------------------------------ what is on

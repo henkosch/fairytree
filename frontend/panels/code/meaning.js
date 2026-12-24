@@ -194,9 +194,9 @@ export function wordsOf(text, top = parse(text)) {
   const out = new Set();
   const leave = ['en', 'hu', 'length'];
   top.cursor().iterate(node => {
-    if (node.name === 'export') return void out.add('export default');
     const found = meaningOf(text, node.node);
-    if (found && found.name !== 'default' && !leave.includes(found.name))
+    if (node.name === 'export') out.add('export default');
+    else if (found && found.name !== 'default' && !leave.includes(found.name))
       out.add(({ math: 'Math.', sound: 'sound.' }[found.kind] ?? '') + found.name);
   });
   return [...out];

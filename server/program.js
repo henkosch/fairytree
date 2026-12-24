@@ -8,6 +8,7 @@
  */
 import { now } from '../shared/node/clock.js';
 import { same } from '../effects/engine/catalogue/settings.js';
+import { given } from '../shared/given.js';
 import { log } from '../shared/node/log.js';
 import { DIM, isNight, nightBrightness } from './night.js';
 import { openPlayable } from './playable.js';
@@ -205,18 +206,25 @@ export function openProgram({ store, show, book, lights, find, isMeasuring, wall
   }
   // --------------------------------------------------------------- as time goes
   function tick(fade_s = SOFT_S) {
-    const { id, since } = show.get();
-    if (mustGo(id)) return replace();
-    if (isMeasuring(id) && Math.abs(time.now() - Date.parse(since)) < PATTERN_MS) return undefined;
+    const shown = show.get();
+    if (mustGo(shown.id)) replace();
+    else if (!isLeftAlone(shown)) followTime(fade_s);
+  }
+  const isLeftAlone = ({ id, since }) => isMeasuring(id) && Math.abs(time.now() - Date.parse(since)) < PATTERN_MS;
+  function followTime(fade_s) {
     const slot = slotNow();
-    if (slot && isNew(slot)) return begin(slot, fade_s);
-    if (isMissing && begun && hand === SLOT) return lookForMissing();
-    // If that were not noted, nobody would believe the clock after a restart.
-    if (time.wasAhead()) save();
-    // Lights off means off: the group waits for somebody to switch them on.
+    if (slot && isNew(slot)) begin(slot, fade_s);
+    else if (isMissing && begun && hand === SLOT) lookForMissing();
+    else {
+      // If that were not noted, nobody would believe the clock after a restart.
+      if (time.wasAhead()) save();
+      followTurns();
+    }
+  }
+  function followTurns() {
     const taking = takingTurns();
-    if (taking && id !== null && turns.isOver()) turn(taking.group);
-    return undefined;
+    // Lights off means off: the group waits for somebody to switch them on.
+    if (taking && show.get().id !== null && turns.isOver()) turn(taking.group);
   }
   if (!slots.length || !isOn) forgetSlot();
   holdAgain();
@@ -226,15 +234,15 @@ export function openProgram({ store, show, book, lights, find, isMeasuring, wall
 
   // ------------------------------------------------------------------- by hand
   /** At night, when the timetable has the lights off, the brightness may still be
-   * that of the evening. Whoever switches them on gets this one; undefined: there is no need. */
+   * that of the evening. Whoever switches them on gets this one; null: there is no need. */
   function dimNow() {
     const isOffBySlot = !!begun && !begun.slot.play && !isBright;
-    if (!isOffBySlot || lights.brightness() <= DIM) return undefined;
-    return time.isTrusted() && isNight(slots, begun.at, time.now()) ? nightBrightness(slots) : undefined;
+    if (!isOffBySlot || lights.brightness() <= DIM) return null;
+    return time.isTrusted() && isNight(slots, begun.at, time.now()) ? nightBrightness(slots) : null;
   }
   function gently() {
     const dim = dimNow();
-    if (dim !== undefined) lights.setAtOnce(dim, 0);
+    if (dim) lights.setAtOnce(dim, 0);
   }
   /** In step with other trees means that none goes on to its next show by itself. */
   function stopTurnsByHand() {
@@ -295,7 +303,7 @@ export function openProgram({ store, show, book, lights, find, isMeasuring, wall
     /** Somebody chose a show, or tuned the one that is on. It gets its full turn. Null is lights off.
      * `from`: in step with other trees, which began with it then. `goOn`: only one step back in what
      * was on, so a group that takes turns goes on after it. */
-    pick(id, params, { from, goOn = false } = {}) {
+    pick(id, params, { from = null, goOn = false } = {}) {
       if (id === null) {
         switchOff();
         return;
@@ -305,7 +313,7 @@ export function openProgram({ store, show, book, lights, find, isMeasuring, wall
       stopped = null;
       if (shown.id === null) gently();
       show.set(id, params, FADE_S, from);
-      if (from !== undefined) {
+      if (from !== null) {
         stopTurnsByHand();
         decides(SOMEBODY);
       } else if (!isTuning && !groupGoesOn && hand !== THEIR_GROUP) {
@@ -376,10 +384,10 @@ export function openProgram({ store, show, book, lights, find, isMeasuring, wall
     /** All slots, or one to be added or changed (`slot`) or removed (its id), so
      * two people do not undo each other's changes. False if they make no sense.
      * The slot of this moment starts at once if it is another one now. */
-    setTimetable({ on = isOn, slots: list = slots, slot, remove }) {
-      const isOne = slot !== undefined || remove !== undefined;
-      const others = slots.filter(one => one.id !== remove && one.id !== slot?.id);
-      const wanted = cleanSlots(isOne ? [...others, ...(slot === undefined ? [] : [slot])] : list);
+    setTimetable({ on = isOn, slots: list = slots, slot, remove = null }) {
+      const added = Object.values(given({ slot })), isOne = added.length > 0 || remove !== null;
+      const others = slots.filter(({ id }) => id !== remove && id !== slot?.id);
+      const wanted = cleanSlots(isOne ? [...others, ...added] : list);
       if (!wanted) return false;
       const isNone = !on || !wanted.length;
       keep({ on: !!on, slots: wanted, ...(isNone && NO_SLOT) });

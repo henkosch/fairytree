@@ -136,7 +136,7 @@ export const answerInstead = inPage((answers, changes = {}) => {
 });
 /** The page copies a link by itself, for a hidden Chrome has nobody to share it with. */
 export const copyInsteadOfSharing = inPage(() => {
-  navigator.share = undefined;
+  navigator.share = null;
   Object.defineProperty(navigator, 'clipboard', { value: { writeText: async () => {} } });
 });
 /** Somebody who has made a few effects, in every way there is: with these recipes, and these names in each language. */

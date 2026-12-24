@@ -14,24 +14,28 @@ export const NEW = 'r-new';
 /** Our recipes, as effects. */
 export const READY = RECIPES.map(r => ({ ...fromRecipe(r), ...(FLASHING.includes(r.id) && { flashes: true }) }));
 const FIRST = { id: NEW, name: 'New', layers: [{ block: 'background', strength: 0.6 }] };
-const PLAYERS = new Map([undefined, ...MOODS].map(mood => [mood, fromRecipe({ ...FIRST, ...(mood && { mood }) })]));
-/** What plays a recipe without an id of its own. */
-export const STARTER = PLAYERS.get(undefined);
+/** What plays a recipe without an id of its own, and every one without a mood. */
+export const STARTER = fromRecipe(FIRST);
+const PLAYERS = new Map(MOODS.map(mood => [mood, fromRecipe({ ...FIRST, mood })]));
+
+/** Whether somebody's own profile or recipe was measured: from then on it says whether it `flashes`, yes or no. */
+export const isMeasured = ({ flashes }) => typeof flashes === 'boolean';
+/** The same without what was measured. */
+export const unmeasured = ({ flashes, ...entry }) => entry;
 
 const checked = new WeakMap(); // the kept form of an own recipe -> what checkRecipe made of it
 /** An own recipe as a show (catalogue.js), or null if it is no good. */
 export function ownRecipe(kept) {
-  const { flashes, ...recipe } = kept; // what was measured is no part of the recipe
-  if (!checked.has(kept)) checked.set(kept, checkRecipe(recipe).recipe);
+  if (!checked.has(kept)) checked.set(kept, checkRecipe(unmeasured(kept)).recipe);
   const good = checked.get(kept);
   return (
     good && {
       id: good.id,
-      effect: PLAYERS.get(good.mood),
+      effect: PLAYERS.get(good.mood) ?? STARTER,
       params: { recipe: good },
       name: good.name,
-      flashes: !!flashes,
-      measured: flashes !== undefined,
+      flashes: !!kept.flashes,
+      measured: isMeasured(kept),
     }
   );
 }
@@ -65,8 +69,8 @@ export function openRecipes(list, { save, note }) {
       note();
     },
     forgetMeasured() {
-      if (!list.some(r => r.flashes !== undefined)) return;
-      list = list.map(({ flashes, ...r }) => r);
+      if (!list.some(isMeasured)) return;
+      list = list.map(unmeasured);
       note();
     },
     remove(id) {

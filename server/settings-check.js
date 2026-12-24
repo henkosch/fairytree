@@ -48,8 +48,8 @@ const wrong = (part, reason, more = {}) => new Refused(400, 'part', { part, ...m
 /** Whether it is an object with nothing in it but these. */
 function onlyWith(value, keys, part) {
   if (!isObject(value)) throw wrong(part, 'it is not an object');
-  const strange = Object.keys(value).find(key => !keys.includes(key));
-  if (strange !== undefined) throw wrong(part, `"${strange.slice(0, 40)}" is not known here`);
+  const strange = Object.keys(value).filter(key => !keys.includes(key));
+  if (strange.length) throw wrong(part, `"${strange[0].slice(0, 40)}" is not known here`);
 }
 function listOf(value, most, part) {
   if (!Array.isArray(value)) throw wrong(part, 'it is not a list');
@@ -62,6 +62,12 @@ function checkEach(given, rules, part) {
   for (const [key, value] of Object.entries(given)) if (!rules[key](value)) throw wrong(part, `${key} cannot be that`);
   return { ...given };
 }
+/** The checks for what is there, [part, check], in their order. */
+const checksFor = (whole, checks) => Object.entries(checks).filter(([part]) => Object.hasOwn(whole, part));
+/** What is there, each part as its check gives it back; what is left out stays out. */
+const checkParts = (whole, checks) => (
+  Object.fromEntries(checksFor(whole, checks).map(([part, check]) => [part, check(whole[part])]))
+);
 /** Two with the same id would be one and the same to the program. */
 function haveOwnIds(list, part) {
   if (new Set(list.map(({ id }) => id)).size < list.length) throw wrong(part, 'two have the same id');
@@ -110,11 +116,11 @@ const isPoint = point => (
 );
 function checkPoints(string) {
   onlyWith(string, ['points', 'guessed', 'of'], 'layout');
-  const { points, guessed, of } = string;
+  const { points, guessed } = string;
   if (!Array.isArray(points) || !points.length || points.length > MOST_LEDS || !points.every(isPoint)) {
     throw wrong('layout', `a string has 1 to ${MOST_LEDS} points of three numbers`);
   }
-  return { points, ...(guessed === true && { guessed }), ...(of !== undefined && { of: checkOwner(of) }) };
+  return { points, ...(guessed === true && { guessed }), ...checkParts(string, { of: checkOwner }) };
 }
 function checkTrunk(given) {
   const isFine = Array.isArray(given) && given.length === 2 && given.every(Number.isFinite);
@@ -123,11 +129,10 @@ function checkTrunk(given) {
 }
 function checkLayout(given) {
   onlyWith(given, ['strings', 'trunk', 'wound', 'guessed'], 'layout');
-  const { strings, trunk, wound, guessed } = given;
+  const { strings, guessed } = given;
   const layout = {
     strings: listOf(strings, MOST_LAYOUT_STRINGS, 'layout').map(checkPoints),
-    ...(trunk !== undefined && { trunk: checkTrunk(trunk) }),
-    ...(wound !== undefined && { wound: checkEach(wound, WOUND, 'layout') }),
+    ...checkParts(given, { trunk: checkTrunk, wound: value => checkEach(value, WOUND, 'layout') }),
     ...(guessed === true && { guessed }),
   };
   try {
@@ -140,8 +145,8 @@ function checkLayout(given) {
 async function checkStrings(given, { entriesOf }) {
   const entries = await entriesOf(given).catch(e => {
     if (!(e instanceof Refused)) throw e;
+    if (e.message === 'strings') throw wrong('strings', 'too many');
     const { string, reason } = e.more;
-    if (string === undefined) throw wrong('strings', 'too many');
     const { name } = given[string] ?? {};
     throw wrong('strings', `string ${string + 1}${isText(name) && name ? ` (${cleanName(name)})` : ''}: ${reason}`);
   });
@@ -171,9 +176,7 @@ async function checkTree(given, entryCheck) {
   if (!isText(name)) throw wrong('trees', 'a name is a short text');
   const tree = { id, ...(name && { name: cleanName(name) }) };
   try {
-    for (const [key, check] of Object.entries(OF_A_TREE)) {
-      if (given[key] !== undefined) tree[key] = await check(given[key], entryCheck);
-    }
+    for (const [part, check] of checksFor(given, OF_A_TREE)) tree[part] = await check(given[part], entryCheck);
   } catch (e) {
     if (e instanceof Refused) Object.assign(e.more, { tree: id, ...(tree.name && { name: tree.name }) });
     throw e;
@@ -230,6 +233,7 @@ function checkOwnRecipe(given) {
   if (!recipe) throw wrong('recipes', first.problem.replaceAll('_', ' ') + (first.layer ? `, layer ${first.layer}` : ''));
   return compactRecipe(recipe);
 }
+const checkGroups = given => haveOwnIds(listOf(given, MOST, 'groups').map(checkGroup), 'groups');
 /** { file: text }. Windows takes names with other capitals for the same file. */
 function checkEffects(given) {
   if (!isObject(given)) throw wrong('effects', 'they are not a list of files');
@@ -255,12 +259,12 @@ export async function checkSettings(file, player) {
   const parts = ['home', 'trees', 'groups', 'profiles', 'recipes', 'effects'];
   onlyWith(file, ['program', 'format', 'version', 'saved', ...parts], 'file');
   if (!isText(file.saved) || Number.isNaN(Date.parse(file.saved))) throw wrong('file', 'the date is missing');
-  const { home = {}, trees, groups, profiles = [], recipes = [], effects = {} } = file;
+  const { home = {}, trees, profiles = [], recipes = [], effects = {} } = file;
   return {
     program: PROGRAM, format: FORMAT, version, saved: new Date(file.saved).toISOString(),
     home: checkEach(home, HOME, 'home'),
     trees: await checkTrees(trees, player),
-    ...(groups !== undefined && { groups: haveOwnIds(listOf(groups, MOST, 'groups').map(checkGroup), 'groups') }),
+    ...checkParts(file, { groups: checkGroups }),
     profiles: haveOwnIds(listOf(profiles, MOST, 'profiles').map(checkProfile), 'profiles'),
     recipes: haveOwnIds(listOf(recipes, MOST, 'recipes').map(checkOwnRecipe), 'recipes'),
     effects: checkEffects(effects),

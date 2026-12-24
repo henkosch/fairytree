@@ -66,7 +66,8 @@ export function open(box, { connection, page, t, inside }) {
   }
   /** Only this entry: somebody else may be changing another one. The first one switches the timetable on. */
   function save(entry) {
-    const slot = clash ? { ...entry, id: undefined } : entry;
+    const { id, ...asNewOne } = entry;
+    const slot = clash ? asNewOne : entry;
     const isFirst = !table().slots.length && !slot.id;
     return send({ slot, ...(slot.id && { was }), ...(isFirst && { on: true }) });
   }

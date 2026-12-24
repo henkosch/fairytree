@@ -22,7 +22,7 @@ export function directRun(effect, layout, { draw, openInside, openToSound }) {
       /** What draws the string to what a microphone hears. */
       function toSound(settings) {
         const drawers = draw.strings().map((_, s) => draw.drawer(effect, settings, s + 1));
-        const drawn = (second, sound, which) => which.map(s => drawers[s](second, sound));
+        const drawn = (second, which, sound) => which.map(s => drawers[s](second, sound));
         const pictures = openToSound({ heard, mayFlash, which: [string - 1], draw: drawn });
         return second => pictures(second, start + second)[0];
       }

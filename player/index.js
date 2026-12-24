@@ -17,10 +17,10 @@ import { plain } from './plain.js';
 import { openTrees } from './trees.js';
 import { tryOut } from './trial.js';
 
-/** Only copies go in and come out. */
+/** Only copies go in and come out. A command has no answer. */
 const byCopy = act => (...given) => {
   const answer = act(...given.map(one => plain(one)));
-  return answer instanceof Promise ? answer.then(one => plain(one)) : undefined;
+  if (answer instanceof Promise) return answer.then(one => plain(one));
 };
 
 /** `onEvent(event)` hears what the player has to say. Whatever goes wrong there is no reason to stop playing.
@@ -59,7 +59,7 @@ export function openPlayer({ onEvent, drivers: folder }) {
       return checkString(await drivers, string);
     },
     findOverlaps: async strings => overlapsAmong(strings, await drivers),
-    searchLights: async ({ address } = {}) => (address === undefined ? around.search() : around.askAt(address)),
+    searchLights: async ({ address } = {}) => (address ? around.askAt(address) : around.search()),
     async blink(tree, string) {
       const has = trees.whoHas(string, tree);
       return has ? has.supervisor.blink(has.i) : around.blink(string, () => !!trees.whoHas(string, tree));

@@ -31,11 +31,11 @@ export default {
 
 // ------------------------------------------------------------------------------ the gust
 const GUST_PACE = 6;                  // LED spacings a second
-/** The latest gust: which way it blows, and how far it has come from the trunk; undefined before it begins. */
+/** The latest gust: which way it blows, and how far it has come from the trunk; null before it begins. */
 function gustNow(time, settings) {
   const { round, age } = cycle(time, settings.gust_s), chance = Random(settings.seed * 3 + round);
   const angle = chance.uniform(0, TAU), since = age - chance.uniform(0, 3);
-  if (since <= 0) return undefined;
+  if (since <= 0) return null;
   return { x: Math.cos(angle), y: Math.sin(angle), front: GUST_PACE * since - REACH };
 }
 /** How hard it blows at a place, 0 to 1. */

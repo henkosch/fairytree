@@ -9,6 +9,7 @@ import { logTo } from './shared/node/log.js';
 if (await arePackagesFine()) await import('./server/main.js');
 else {
   const { log } = parseArgs({ options: { log: { type: 'string' } }, strict: false }).values;
-  if (typeof log === 'string') logTo(path.resolve(log));
-  await helpWithout(typeof log === 'string' ? log : undefined);
+  const logFile = typeof log === 'string' ? path.resolve(log) : null;
+  if (logFile) logTo(logFile);
+  await helpWithout(logFile);
 }

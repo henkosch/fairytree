@@ -81,7 +81,7 @@ export function openSetup({ id, strings, layout, places, place, player, isPlayed
   /** Lights hang on one tree only. Somebody has to say that they hang here now. */
   function refuseThoseElsewhere(given, entries) {
     entries.forEach((entry, i) => {
-      const tree = given[i].move === true ? undefined : elsewhere(entry);
+      const tree = given[i].move === true ? null : elsewhere(entry);
       if (tree) throw refused(i, 'elsewhere', 'it is on another tree', tree);
     });
   }
@@ -132,9 +132,9 @@ export function openSetup({ id, strings, layout, places, place, player, isPlayed
     if (!hasAnswered) throw new Refused(409, 'no answer');
     return { ok: true };
   }
-  /** `address` undefined: everywhere. Each with the other tree that it hangs on. */
+  /** Without an `address` everywhere. Each with the other tree that it hangs on. */
   async function search(address) {
-    if (address !== undefined && !await isAtHome(address)) throw new Refused(400, 'address');
+    if (address && !await isAtHome(address)) throw new Refused(400, 'address');
     const { found, port_taken: isPortTaken } = await player.searchLights({ address });
     return { found: found.map(one => ({ ...one, tree: elsewhere(one) })), port_taken: isPortTaken };
   }

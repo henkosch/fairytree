@@ -12,7 +12,7 @@ import { t } from '../ui/i18n.js';
 import { titleOf } from '../ui/names.js';
 import { openPast } from './past.js';
 import { replay, wordOf } from './replay.js';
-import { isSaved, isStored, isThere, nameOf, stepOf } from './steps.js';
+import { isProgram, isSaved, isStored, isThere, nameOf, stepOf } from './steps.js';
 import { label, openTurns } from './turns.js';
 
 const NAME = 'magic-fairy-tree-past';
@@ -84,7 +84,7 @@ export function openPlaying(on, run = replay) {
   // ------------------------------------------------------------- playing a step
   /** Resolves to whether it plays now; null if something else was chosen meanwhile. */
   async function play(step) {
-    if (step.text !== undefined) return playProgram(step);
+    if (isProgram(step)) return playProgram(step);
     if (step.id === NEW) {
       const draft = drafts().find(one => one.recipe.name === step.params.recipe?.name);
       return on.attempt(NEW, draft ? { recipe: { ...draft.recipe, id: NEW } } : step.params);
@@ -150,7 +150,7 @@ export function openPlaying(on, run = replay) {
   function nextCard() {
     const ids = on.cards();
     const at = ids.indexOf(on.here().id);
-    return ids.length > 1 || at < 0 ? ids[(at + 1) % ids.length] : undefined;
+    return ids.length > 1 || at < 0 ? ids[(at + 1) % ids.length] : null;
   }
   /** Each is { step } with its place in the list, { turn } or { card }; null if it leads nowhere. */
   function backTarget() {
@@ -225,7 +225,7 @@ export function openPlaying(on, run = replay) {
   /** The program that plays by itself begins once more. If it may not go on, what was on before it comes back. */
   async function playAnew() {
     const guest = on.guest();
-    if (!guest?.passing || past.now?.text === undefined) return;
+    if (!guest?.passing || !past.now || !isProgram(past.now)) return;
     const isPlaying = await playProgram(past.now);
     if (isPlaying === false && on.guest() === guest) on.ended();
   }

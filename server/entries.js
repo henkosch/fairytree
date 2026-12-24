@@ -16,7 +16,7 @@ function isPossible(key, value) {
   if (key === 'leds') return Number.isInteger(value) && value >= 1 && value <= MOST_LEDS;
   return Number.isFinite(value) || (typeof value === 'string' && value.length <= LONGEST_TEXT);
 }
-const isEmpty = value => value === undefined || value === null || value === '';
+const isEmpty = value => (value ?? '') === '';
 
 /** What is wrong with an entry: `key` is the setting; an error without one comes from the driver itself. */
 const wrong = (key, message) => Object.assign(new Error(message), { key });

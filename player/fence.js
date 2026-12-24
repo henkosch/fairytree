@@ -92,8 +92,9 @@ export function openFence({ id, file, files }, layout, { background = false, pat
     } catch (e) {
       throw over;
     }
-    if (answer.problem === undefined) return answer;
-    throw failure({ file, ...checked(() => readProblem(answer.problem, names)) });
+    const { problem = null } = answer;
+    if (problem === null) return answer;
+    throw failure({ file, ...checked(() => readProblem(problem, names)) });
   }
   /** Nothing is wrong with the code if it breaks our own rules: it wanted to. */
   function checked(read) {

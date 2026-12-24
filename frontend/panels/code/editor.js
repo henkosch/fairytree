@@ -24,7 +24,7 @@ import { importing, importsEnd, titleInto } from './source.js';
 
 /** `frame` has the parts that are there already (code.js, openFrame). `loaded` is what had to be fetched: the
  * function createTextField, `sentences` for the comments, and the `layout` of the tree in the picture. `before` is a
- * state of the text field to go on with, or undefined. */
+ * state of the text field to go on with, or null. */
 export function openEditor({ view, page }, frame, { createTextField, sentences, layout }, before) {
   const { bar, said, tabs, treeSwitch } = frame;
   let trouble = null; // what is marked in the text (problems.js)

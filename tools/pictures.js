@@ -18,7 +18,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { needHelpers, sleep, withChrome } from './lib/chrome.js';
+import { needHelpers, sleep, whereItIs, withChrome } from './lib/chrome.js';
 import { FILMED, FINE_TREE, filmTree, goRound, picturesIn } from './lib/film.js';
 import { PAGE_IS_READY, RELOAD, TREE_IS_READY, filmThis, forget, showBestMoment } from './lib/in-page.js';
 import { BEST_SECONDS, STILLS } from './lib/stills.js';
@@ -121,7 +121,7 @@ if (stills.length || wantsTrees) {
         }
       }
     },
-    { hour: EVENING },
+    { env: whereItIs(EVENING) },
   );
 }
 for (const [language, ending] of Object.entries(ENDINGS)) {

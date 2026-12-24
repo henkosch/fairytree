@@ -105,7 +105,7 @@ export function refusal(req, largest, names = []) {
 /** Why the name that was asked for, or the page that asks, is not ours; null if both are. */
 function strangeness(req, names) {
   const known = knownNames(names);
-  const { host = '', origin } = req.headers;
+  const { host = '', origin = null } = req.headers;
   const here = /^[\w.:[\]-]+$/.test(host) && parse('http://' + host);
   if (!here) return [400, 'no proper host name'];
   const name = here.hostname.replace(/\.$/, '');
@@ -113,11 +113,10 @@ function strangeness(req, names) {
     const advice = 'if it is yours, add it to "names" in data/settings.json, or to TREE_NAMES';
     return [403, `the name ${name} is not known here; ${advice}`];
   }
-  if (origin !== undefined) {
-    // A proxy may ask us under another name than the browser asked it.
-    const from = parse(origin);
-    const isOurPage = from && (from.host === here.host || known.includes(from.hostname));
-    if (!isOurPage) return [403, 'asked from another website'];
-  }
-  return null;
+  // Only a page says where it is from.
+  if (origin === null) return null;
+  // A proxy may ask us under another name than the browser asked it.
+  const from = parse(origin);
+  const isOurPage = from && (from.host === here.host || known.includes(from.hostname));
+  return isOurPage ? null : [403, 'asked from another website'];
 }

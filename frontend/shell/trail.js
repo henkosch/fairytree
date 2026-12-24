@@ -99,6 +99,12 @@ export function openTrail(show) {
     if (drawn.place !== next.place || drawn.open !== next.open) inner = null;
     return draw(how);
   }
+  function goTo(next, { wish, again }) {
+    if (!same(next, now)) push(next);
+    else if (!wish) return Promise.resolve();
+    inner = null;
+    return draw({ wish, again });
+  }
   addEventListener('popstate', () => {
     clearTimeout(leaving);
     leaving = 0;
@@ -114,14 +120,12 @@ export function openTrail(show) {
     },
     /** What was left open in a place. */
     openIn: place => (place === now.place ? now.open : (kept[place] ?? null)),
-    /** To a place: to what was left open there, or to `open`. A sheet stays only if `sheet` says so. */
-    go(place, { open, wish, sheet = null } = {}) {
-      const next = { place, open: open === undefined ? (kept[place] ?? null) : open, sheet };
-      const again = open === undefined && next.open !== null;
-      if (!same(next, now)) push(next);
-      else if (!wish) return Promise.resolve();
-      inner = null;
-      return draw({ wish, again });
+    /** To a place, and there to `open`: a tool, or null. A sheet stays only if `sheet` says so. */
+    go: (place, { open, wish, sheet = null }) => goTo({ place, open, sheet }, { wish, again: false }),
+    /** To a place as it was left. */
+    goBackTo(place, { sheet = null } = {}) {
+      const open = kept[place] ?? null;
+      return goTo({ place, open, sheet }, { again: open !== null });
     },
     /** One step up, at last to the root of the place. */
     up() {

@@ -12,6 +12,8 @@ import { memory } from '../data/storage.js';
 
 const LOOKED_MS = 1000; // so long the list of the programs counts, before it is looked through again
 
+/** Whether it is a program and not a show. */
+export const isProgram = step => typeof step.text === 'string';
 const isDrafted = name => memory.get('drafts').some(draft => draft.recipe?.name === name);
 /** A step from what plays. A recipe that is being written has no id of its own yet: it goes by its name. */
 export function stepOf({ id, params }) {
@@ -31,7 +33,7 @@ export function isSaved(step, show) {
   return before.recipe ? same(before.recipe.layers, now.recipe?.layers) : same(before, now);
 }
 export function nameOf(step) {
-  if (step.text !== undefined) return step.name || t('playing.program');
+  if (isProgram(step)) return step.name || t('playing.program');
   return step.id === NEW ? step.params.recipe?.name : titleOf(step.id);
 }
 
@@ -47,7 +49,7 @@ export function isStored(key) {
 }
 /** Whether it is still there and may be played, as far as one can know without trying. */
 export function isThere(step, { mayFlash }) {
-  if (step.text !== undefined) return !step.stored || isStored(step.work);
+  if (isProgram(step)) return !step.stored || isStored(step.work);
   if (step.id === NEW) return !step.drafted || isDrafted(step.params.recipe?.name);
   const show = find(step.id);
   if (!show) return false;

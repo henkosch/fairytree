@@ -88,8 +88,9 @@ export function openBeats({ bands: given, apart, least_db = USUAL_LEAST_DB }) {
     makeUp: beat => add({ ...beat, isMadeUp: true }),
     /** The last one, { number, at, strength, high }, or null. */
     latest() {
-      const { number, time: at, strength, high } = beats.at(-1) ?? {};
-      return number === undefined ? null : { number, at, strength, high };
+      if (!beats.length) return null;
+      const { number, time: at, strength, high } = beats.at(-1);
+      return { number, at, strength, high };
     },
   };
 }

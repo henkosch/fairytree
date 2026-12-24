@@ -54,7 +54,7 @@ export function openLive({
    *   leds, size       of each string, and the bytes of one picture
    *   watch            looks for flashes
    *   below            the start of the show that was on then
-   *   start            when picture 0 is due; undefined until the first one came
+   *   isOn, start      the first picture came, and when it is due: from then on they cover the show
    *   next, heard      the number of the next picture, and when the last one came
    *   dimmed, flashed  numbers of pictures: the latest that comes less than a second after the tree
    *                    got dark, and the latest that counts as flashing */
@@ -76,11 +76,11 @@ export function openLive({
 
   function end(why, fade_s = FADE_S) {
     if (!sender) return hurry(fade_s);
-    const was = sender, { token, start } = was;
+    const was = sender, { token } = was;
     sender = null;
     over = { token, why };
     clearInterval(timer);
-    if (start === undefined) return;
+    if (!was.isOn) return;
     fade(was, clock() + restOf(was), fade_s);
     log('no more pictures from a browser:', why);
   }
@@ -115,7 +115,7 @@ export function openLive({
     clearTimeout(returning);
     if (isHidden) return;
     isHidden = true;
-    if (sender?.start !== undefined) fade(sender, clock() + restOf(sender), FADE_S);
+    if (sender?.isOn) fade(sender, clock() + restOf(sender), FADE_S);
   }
   function comeBack() {
     clearTimeout(returning);
@@ -136,6 +136,7 @@ export function openLive({
   function cover(time) {
     // In step with the frames of the show, so that every picture is shown as it is.
     const base = show.start();
+    sender.isOn = true;
     sender.start = base + Math.ceil((time + LEAD_S - base) * FPS) / FPS;
     if (show.get().id === null) gently();
     log('pictures from a browser');
@@ -151,7 +152,7 @@ export function openLive({
 
   function takeAhead(from, colours, count) {
     const time = clock(), { size, leds } = sender;
-    if (sender.start === undefined) cover(time);
+    if (!sender.isOn) cover(time);
     const due = (time - sender.start) * FPS;
     if (from + count > due + MOST_AHEAD_S * FPS) throw new Refused(429, 'too early', { due });
 
@@ -174,7 +175,7 @@ export function openLive({
   }
 
   return {
-    on: () => sender?.start !== undefined,
+    on: () => !!sender?.isOn,
     /** Somebody else decides from now on. The page hears `why` with its next pictures. */
     end,
     /** Nothing may flash from now on: that ends it, if what is on the tree or on its way there does. */
@@ -193,7 +194,7 @@ export function openLive({
         token: randomUUID(), begun,
         leds, size: 3 * leds.reduce((sum, count) => sum + count, 0),
         watch: flashWatcher(placesOf(tree)),
-        below: show.start(), start: undefined,
+        below: show.start(), isOn: false,
         next: 0, heard: begun + wait_s,
         dimmed: -Infinity, flashed: -Infinity,
       };
@@ -208,7 +209,7 @@ export function openLive({
      * The answer says which one is `due` now. */
     pictures(token, from, colours) {
       refuseOthers(token);
-      const count = colours.length / sender.size, isMissingFirst = sender.start === undefined && from > 0;
+      const count = colours.length / sender.size, isMissingFirst = !sender.isOn && from > 0;
       const fits = isCount(from, 0) && isCount(count, 1) && count <= MOST_AT_ONCE;
       if (!fits || isMissingFirst) throw new Refused(400, 'pictures');
       return takeAhead(from, colours, count);

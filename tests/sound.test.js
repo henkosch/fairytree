@@ -164,7 +164,7 @@ const everyString = () => draw.strings().map((_, s) => s);
 const drawTo = (effect, heard, how = {}) => {
   const drawers = draw.strings().map((_, s) => draw.drawer(effect, {}, s + 1));
   return openToSound({
-    heard, mayFlash: () => true, which: everyString(), draw: (second, sound, which) => which.map(s => drawers[s](second, sound)), ...how,
+    heard, mayFlash: () => true, which: everyString(), draw: (second, which, sound) => which.map(s => drawers[s](second, sound)), ...how,
   });
 };
 const differs = (one, other) => one.flat(2).reduce((sum, value, i) => sum + Math.abs(value - other.flat(2)[i]), 0) / one.flat(2).length;

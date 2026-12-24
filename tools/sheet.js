@@ -47,7 +47,7 @@ if (![values.from, values.at ?? 0].every(second => Number(second) >= 0)) stop('-
 const ids = await putUp(treeNamed(values.tree), positionals, values.data);
 
 // ------------------------------------------------------------- the sheet
-const isLarge = values.at !== undefined;
+const isLarge = !!values.at;
 const PICTURES_IN_ROW = 12;
 const STEPS_S = [0.1, 3]; // between two pictures: in the first row of an effect, and in the second
 const ZOOM = isLarge ? 5 : 1;

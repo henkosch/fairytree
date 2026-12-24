@@ -77,7 +77,7 @@ export function copyOf(treeChoice) {
   return {
     look,
     layout: {
-      ...widened({ ...layout, guessed: true }, own ? USUAL_WIDTH ** 2 / own.width : undefined),
+      ...widened({ ...layout, guessed: true }, own ? USUAL_WIDTH ** 2 / own.width : USUAL_WIDTH),
       ...(own && { wound: { turns, from, clockwise, stacked, ...(regular && { regular }), seed } }),
     },
   };

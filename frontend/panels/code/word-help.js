@@ -19,7 +19,7 @@ export function openWordHelp({ line, isLesson }) {
   let saysNext = false; // whether the line says how to get to the next argument
 
   function describe(found, text, top) {
-    const value = found?.kind === 'setting' ? defaultsIn(text, top)[found.name] : undefined;
+    const value = found?.kind === 'setting' ? defaultsIn(text, top)[found.name] : null;
     return { t, has, inLesson: isLesson(), written: found && text.slice(found.from, found.to), value };
   }
   function say(...what) {
@@ -86,7 +86,7 @@ export function openWordHelp({ line, isLesson }) {
       const call = callAt(text, top, pos);
       const word = lineFor(found, describe(found, text, top));
       const field = fieldAt(text, top, pos);
-      const known = field && ALL[field.helper].fields.includes(field.name) ? field.name : undefined;
+      const known = field && ALL[field.helper].fields.includes(field.name) ? field.name : null;
       const next = saysNext && call ? [el('b', {}, t('code.tab_next'))] : [];
       if (!next.length) saysNext = false;
       if (call && found?.name !== call.name) return argumentAt(call, word, next, known);

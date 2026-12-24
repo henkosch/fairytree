@@ -82,7 +82,7 @@ export function openDevice(box, { connection, page, t }) {
     connection,
     t,
     nameOf,
-    isFollowed: device => followedOf([device], microphone()) !== undefined,
+    isFollowed: device => !!followedOf([device], microphone()),
     sensitivity: () => dragged ?? microphone()?.sensitivity ?? 0,
   });
   function draw() {

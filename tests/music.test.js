@@ -413,7 +413,7 @@ test('of far too many pictures sixty a second are shown, and the last one always
   const seen = [];
   const steady = openSteady({ clock: () => ms / 1000, show: number => seen.push(number) });
   for (; ms < 2000; ms++) {
-    steady.take(ms, undefined, ms);
+    steady.take(ms, ms / 1000, ms);
     t.mock.timers.tick(1);
   }
   for (; ms < 2100; ms++) t.mock.timers.tick(1);

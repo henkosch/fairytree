@@ -71,7 +71,7 @@ export function openChoosing({ show, program, live, received, moments, find, wou
      * switches on lights that are off. */
     rotate(on, group, { lightsOn = false } = {}) {
       // Whoever chooses it while something is seen for a moment wants to see it, too.
-      program.setRotation(on, group, on ? makeWay : undefined, { lightsOn: lightsOn || moments.isCovering() });
+      program.setRotation(on, group, () => on && makeWay(), { lightsOn: lightsOn || moments.isCovering() });
       choices++;
       if (on) moments.makeWay();
     },

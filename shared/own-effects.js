@@ -1,6 +1,7 @@
 /* What an effect that somebody wrote as a program has to be: a file in
  * data/effects/ on the server, or a text in the effect editor. */
 import { cleanName } from './clean-name.js';
+import { isFineIfGiven } from './given.js';
 import { refusal } from './reasons.js';
 
 const MOODS = ['calm', 'party', 'night'];
@@ -20,8 +21,8 @@ export function ownEffect(id, module) {
   if (!isObject(made)) throw refusal('no_export');
   const { mood, sound = false, defaults = {}, colors, forString, title, story } = made;
   if (typeof colors !== 'function') throw refusal('no_colors');
-  if (forString !== undefined && typeof forString !== 'function') throw refusal('no_function');
-  if (mood !== undefined && !MOODS.includes(mood)) throw refusal('mood');
+  if (!isFineIfGiven(forString, its => typeof its === 'function')) throw refusal('no_function');
+  if (!isFineIfGiven(mood, its => MOODS.includes(its))) throw refusal('mood');
   if (typeof sound !== 'boolean') throw refusal('sound');
   if (!isObject(defaults)) throw refusal('defaults');
   const titles = texts(title, 'title', cleanName);

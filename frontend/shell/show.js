@@ -22,7 +22,7 @@ export function showOf(id, params) {
   if (!show) return null;
   const { effect } = show;
   const usual = { ...effect.defaults, ...show.params };
-  const name = show.titles ? undefined : show.name;
+  const name = show.titles ? null : show.name;
   return { id, effect, base: show.params, name, params: tidy(params, effect.defaults, usual) };
 }
 

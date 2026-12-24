@@ -10,6 +10,7 @@
 import { BLOCKS } from '../blocks/index.js';
 import { choice, number } from '../blocks/settings.js';
 import { LONGEST_NAME, cleanName } from '../../../shared/clean-name.js';
+import { given, isFineIfGiven } from '../../../shared/given.js';
 
 /** How a layer meets the layers below it:
  * add       its light is added
@@ -70,7 +71,7 @@ function readRecipe(input, bad) {
   const { id, name, mood, layers } = input;
   if (typeof id !== 'string' || !/^r-[a-z0-9][a-z0-9_-]{0,40}$/.test(id)) bad('id');
   if (!cleanName(name) || cleanName(name).length > LIMITS.name) bad('name', { max: LIMITS.name });
-  if (mood !== undefined && !MOODS.includes(mood)) bad('mood', { options: MOODS.join(', ') });
+  if (!isFineIfGiven(mood, its => MOODS.includes(its))) bad('mood', { options: MOODS.join(', ') });
   onlyKnown(input, ['id', 'name', 'mood', 'layers'], (_, more) => bad('unknown_part', more));
   if (!Array.isArray(layers) || !layers.length) return bad('no_layers');
   if (layers.length > LIMITS.layers) return bad('too_many_layers', { max: LIMITS.layers });
@@ -86,13 +87,13 @@ function readLayer(layer, k, bad) {
   if (!isObject(layer)) return bad('not_layer');
   const block = blockOf(layer.block);
   if (!block) return bad('unknown_block', { block: short(layer.block) });
-  const settings = settingsOf(block.id), read = newLayer(block.id, k + 1);
+  const settings = settingsOf(block.id), read = newLayer(block.id, k + 1), wanted = given(layer);
   onlyKnown(layer, ['block', ...settings.map(d => d.key)], bad);
-  for (const d of settings) {
-    if (layer[d.key] === undefined) continue;
-    const wrong = wrongWith(layer[d.key], d);
+  // The others stay as in a new layer.
+  for (const d of settings.filter(({ key }) => Object.hasOwn(wanted, key))) {
+    const wrong = wrongWith(wanted[d.key], d);
     if (wrong) bad(wrong.problem, { setting: d.key, ...wrong });
-    else read[d.key] = structuredClone(layer[d.key]);
+    else read[d.key] = structuredClone(wanted[d.key]);
   }
   return read;
 }

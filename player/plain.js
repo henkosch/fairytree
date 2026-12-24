@@ -5,11 +5,14 @@
  * from being heard.
  */
 export function plain(value, around = []) {
-  if (value === null || typeof value === 'string' || typeof value === 'boolean') return value;
+  if (!isCarried(value, around)) return;
   if (typeof value === 'number') return Number.isFinite(value) ? value : null;
-  if (typeof value !== 'object' || around.includes(value)) return undefined;
-  const inside = one => plain(one, [...around, value]);
+  if (typeof value !== 'object' || value === null) return value;
+  const here = [...around, value], inside = one => plain(one, here);
   if (Array.isArray(value)) return value.map(one => inside(one) ?? null);
-  const kept = Object.entries(value).map(([key, one]) => [key, inside(one)]).filter(([, one]) => one !== undefined);
-  return Object.fromEntries(kept);
+  const kept = Object.entries(value).filter(([, one]) => isCarried(one, here));
+  return Object.fromEntries(kept.map(([key, one]) => [key, inside(one)]));
 }
+const CARRIED = ['string', 'number', 'boolean', 'object'];
+/** Whether it goes through at all. `around` is what it is inside of. */
+const isCarried = (value, around) => CARRIED.includes(typeof value) && !around.includes(value);

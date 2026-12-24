@@ -2,6 +2,7 @@
 import { find, isMeasuring } from '../catalogue.js';
 import { need } from '../http.js';
 import { playForAMoment, playOn, switchAll } from '../play-on.js';
+import { applyGiven } from '../../shared/given.js';
 import { log } from '../../shared/node/log.js';
 
 const MOST_NUMBERS = 2000;
@@ -33,21 +34,24 @@ export async function playing(app, { home, state }) {
     return state(tree);
   });
   /** An effect, a brightness or both for so many seconds, and then back; 0: back now. */
-  app.post('/moment', async ({ body: { id, params = {}, brightness, seconds }, tree, targets }) => {
+  app.post('/moment', async ({ body, tree, targets }) => {
+    const { id, params = {}, brightness, seconds } = body, isOnlyBrightness = !('id' in body);
     if (seconds === 0) {
       for (const target of targets) target.endMoments();
       return state(tree);
     }
-    const show = id === undefined ? undefined : find(id);
-    need(id === undefined || (show && !isMeasuring(id)), 400, 'unknown effect');
+    const show = find(id), isAnyEffect = !!show && !isMeasuring(id);
+    need(isAnyEffect || isOnlyBrightness, 400, 'unknown effect');
     await playForAMoment(home, targets, { show, changes: params, brightness, seconds });
     return state(tree);
   });
-  app.post('/lights', async ({ body: { on, brightness, flashing, fps }, tree, targets }) => {
-    if (brightness !== undefined) eachOf(targets, target => target.setBrightness(brightness));
-    if (flashing !== undefined) await home.allowFlashing(flashing);
-    if (fps !== undefined) home.setFps(fps);
-    if (on !== undefined) switchAll(targets, on);
+  app.post('/lights', async ({ body, tree, targets }) => {
+    await applyGiven(body, {
+      brightness: percent => eachOf(targets, target => target.setBrightness(percent)),
+      flashing: mayFlash => home.allowFlashing(mayFlash),
+      fps: rate => home.setFps(rate),
+      on: isOn => switchAll(targets, isOn),
+    });
     return state(tree);
   });
   app.post('/rotate', async ({ body: { on, group }, tree }) => {

@@ -4,8 +4,8 @@
 import { Random } from '../../helpers.js';
 import { PALETTES } from './palettes.js';
 
-/** More often calm than anything else; `undefined` is a recipe without a mood. */
-const MOODS = ['calm', 'calm', 'calm', undefined, undefined, undefined, 'party', 'party', 'night'];
+/** More often calm than anything else; null is a recipe without a mood. */
+const MOODS = ['calm', 'calm', 'calm', null, null, null, 'party', 'party', 'night'];
 /** What a mood asks for: between which speeds, how strong the main layers are, and what the finish gets besides. */
 const USUAL = { speeds: [0.8, 1.2], shimmer: 0.8, body: 0.9, finish: { speed: 1 } };
 const STYLES = {

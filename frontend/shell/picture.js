@@ -10,12 +10,15 @@ import { announcer } from '../data/announcer.js';
 import { memory } from '../data/storage.js';
 
 const USUAL_LOOK = { height: 1.5, width: USUAL_WIDTH, table: false };
+/** Which layout a state is about; null if it does not say, as in the online demo. */
+const drawnIn = state => state?.drawn ?? null;
 
 /** `treeChoice` is what it begins with. `isBusy()` says whether a tool shows something of its own on the page's
  * own tree. */
 export function openPicture(treeChoice, { view, realTree, isBusy }) {
-  // The layout of the page's own tree, as this connection last said, and its `drawn` in the state then.
-  let own = { of: null, layout: null, drawn: undefined };
+  // The layout of the page's own tree, as this connection last said, and its `drawn` in the state then: null if it has
+  // to be asked for as soon as a state says one. `isNew`: it came together with a state that is still to be heard.
+  let own = { of: null, layout: null, drawn: null, isNew: false };
   let trial = null; // a look that is being tried on it
   let ownShown = ''; // what of the own tree is in the picture
   const watchers = announcer();
@@ -41,16 +44,16 @@ export function openPicture(treeChoice, { view, realTree, isBusy }) {
   async function askLayout() {
     const { connection: of, state } = realTree;
     let layout;
-    let drawn = state?.drawn;
+    let drawn = drawnIn(state);
     try {
       layout = await of.layout();
     } catch (e) {
       // The one that is there stays, and the next news asks again.
       layout = own.of === of ? own.layout : null;
-      drawn = undefined;
+      drawn = null;
     }
     if (of !== realTree.connection) return false;
-    own = { of, layout, drawn };
+    own = { of, layout, drawn, isNew: false };
     return true;
   }
   async function putOwnUp() {
@@ -65,9 +68,8 @@ export function openPicture(treeChoice, { view, realTree, isBusy }) {
    * on another phone. */
   async function refresh() {
     const { state } = realTree;
-    // It came together with this state.
-    if (state && own.drawn === null) own.drawn = state.drawn;
-    if (state && state.drawn !== own.drawn && !(await askLayout())) return;
+    if (state && own.isNew) own = { ...own, drawn: drawnIn(state), isNew: false };
+    if (state && drawnIn(state) !== own.drawn && !(await askLayout())) return;
     // A tool shows something of its own; the tree comes when that is done.
     if (!isOwn() || trial || own.of !== realTree.connection || isBusy()) return;
     const { layout, looks } = ownNow();
@@ -100,7 +102,7 @@ export function openPicture(treeChoice, { view, realTree, isBusy }) {
     },
     /** The page is about another real tree now. */
     goOver({ connection, layout }) {
-      own = { of: connection, layout, drawn: null };
+      own = { of: connection, layout, drawn: null, isNew: true };
       trial = null;
     },
     /** Whoever chooses a real tree wants to see that one. It is put up with its first news. */
