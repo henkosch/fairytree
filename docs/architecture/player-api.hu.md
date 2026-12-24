@@ -2,11 +2,13 @@
 
 **Állapot: 2026. december 24-én elkészült.** · [Architektúra](overview.hu.md) · [In English](player-api.md)
 
-A szerver ezen az egy felületen át éri el a lejátszót: `player/index.js`. Csak egyszerű adat megy át rajta, és abból is csak másolat: függvény és közös objektum soha. Ezért később hálózaton is mehet. Egy teszt összeveti az itteni táblázatok neveit a felülettel.
+A szerver ezen az egy felületen át éri el a lejátszót: `player/index.js`. Csak egyszerű adat másolata megy át rajta, vagyis amit a JSON tárolni tud (`player/plain.js`): függvény és közös objektum soha. Ezért később hálózaton is mehet. Egy teszt összeveti az itteni táblázatok neveit a felülettel.
 
 ```js
-const player = openPlayer({ onEvent });
+const player = openPlayer({ onEvent, drivers });
 ```
+
+Az `onEvent` kapja [az eseményeket](#események). A `drivers` a tulajdonos saját meghajtóinak mappája, ha van ilyen: a szerver tudja, hol van, a lejátszó pedig továbbadja a füzérek folyamatainak.
 
 A `tree` mindig egy fa azonosítója. Egy *füzér* a `strings.json` egy bejegyzése ([data.md](../contracts/data.md), angolul): `{ name, driver, address, id, leds, ... }`.
 
@@ -31,7 +33,7 @@ Ezekre a szerver megvárja a választ. Ha egy effekttel vagy egy füzérrel van 
 
 | Kérés | Válasz |
 |---|---|
-| `setStrings({ tree: [string] })` | Ezeknek a fáknak a fényei azt játsszák, amit itt megadtak, minden mást elengedtek. Először minden fa elengedi azokat a fényeket, amelyek most másikon vannak |
+| `setStrings({ tree: [string] })` | Azok a fák, amelyeken ez változtat, már a füzéreiken játszanak, minden mást elengedtek. Egy füzér csak arra vár, akinél a fényei voltak, akkor is, ha az egy másik fa |
 | `closeTree(tree)` | A fényeit elengedte |
 | `listDrivers()` | Milyen fajtákat ismer, és mit kell megadni hozzájuk: `[{ id, name, settings, silent, expert, help }]` ([driver.md](../contracts/driver.md), angolul) |
 | `availableDrivers()` | Melyik használható ezen a gépen: `{ id: true, false, vagy ami hiányzik }`. Eltarthat néhány másodpercig |
@@ -49,7 +51,7 @@ A lejátszó küldi, választ nem vár: `onEvent({ type, ... })`. Ha a hallgató
 
 | Esemény | Mikor? |
 |---|---|
-| `strings` | `{ tree, strings }`: változott valamelyik füzér állapota: válaszol-e, hány kép megy ki, mi a baj. Legfeljebb másodpercenként egyszer, és a `setStrings` végén. A `seen`, vagyis hogy mikor válaszolt utoljára, a közös óra szerint értendő |
+| `strings` | `{ tree, strings }`: változott valamelyik füzér állapota: válaszol-e, hány kép megy ki, mi a baj. Legfeljebb másodpercenként egyszer; ezen kívül egy fa újranyitásakor, valamint a `setStrings` elején és végén. A `seen`, vagyis hogy mikor válaszolt utoljára, a közös óra szerint értendő |
 | `stringFound` | `{ tree, was, id, address }`: annak a füzérnek, amelyik `was` volt, most más a címe, vagy először mondta meg az azonosítóját. A szerver elmenti |
 | `effectFailed` | `{ id, version, problem }`: egy saját effekt hibára futott: melyik, hányadik sorban, mi a hiba |
 | `effectBlocked` | `{ id, version }`: egy saját effekt kétszer is megakasztotta vagy leállította a folyamatát. A szerver leveszi |
@@ -69,6 +71,7 @@ A lejátszó küldi, választ nem vár: `onEvent({ type, ... })`. Ha a hallgató
 ## Szabályok
 
 - Minden fának saját azonosítója van, egy lejátszó több fát is kiszolgál. Ha két füzér ütközik, a korábban megnyitott fáé megy, a másikról `overlaps` a jelentés.
+- **A napló:** ma mindketten ugyanabba írnak. Mindegyik maga gondoskodik róla, hogy a neki megadott fények címei és azonosítói ne kerüljenek bele.
 - **Újracsatlakozás:** a szerver bármikor elölről elmondhat mindent. Az állapot nem a lejátszóé, ő csak azt tudja, amit mondtak neki. Az előtte és utána is meglévő fények mennek tovább.
 - **Idő:** az effekt kezdete közös órához képest értendő, így minden füzér és a 3D fa ugyanazt a képet mutatja.
 - **Saját kód:** a saját effektek elzárva, külön folyamatban futnak. A saját meghajtók a lejátszóban: abban a folyamatban, amelyik a fényeket kérdezi, és a füzérekéiben.

@@ -118,7 +118,7 @@ The folders of the page: `data` is what the server or this browser knows, `ui` w
 | pace, fades, brightness | `player/string-program.js`, `player/mixer.js`, `shared/dimmer.js` | [player.md](contracts/player.md) |
 | what the server and the player say to each other | `player/index.js`; the server's side: `server/tree.js`, `server/home.js` (`hear`) | [player-api.md](architecture/player-api.md) |
 | lights that are gone, or have another address | `player/string-lights.js`; when they are asked: `player/light-watch.js` | [player.md](contracts/player.md) |
-| two strings on the same part of a controller | in the setup: `server/setup.js`; if the files say so: `player/overlaps.js` | [driver.md](contracts/driver.md) |
+| two strings on the same part of a controller | `player/overlaps.js`; who asks: `server/setup.js`, `server/settings-check.js`, and `player/trees.js` if the files say so | [driver.md](contracts/driver.md) |
 | a player that crashes or hangs | `player/string-process.js` | [player.md](contracts/player.md) |
 | what lights show when nothing comes from us, and that off is off | `player/string-program.js`; when they are asked: `player/string-lights.js` | [player.md](contracts/player.md), [driver.md](contracts/driver.md) |
 | why a string is dark | the state's `detail`, the log | [guide](guide.md#why-is-a-string-dark) |

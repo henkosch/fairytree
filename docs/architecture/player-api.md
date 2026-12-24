@@ -2,11 +2,13 @@
 
 **State: built on 24 December 2026.** · [Architecture](overview.md) · [Magyarul](player-api.hu.md)
 
-The server reaches the player through this one door: `player/index.js`. Only plain data goes through it, and only copies of it: never a function or an object that both hold. So it can go over a network one day. A test compares the names in these tables with the door.
+The server reaches the player through this one door: `player/index.js`. Only copies of plain data go through it, what JSON can hold (`player/plain.js`): never a function or an object that both hold. So it can go over a network one day. A test compares the names in these tables with the door.
 
 ```js
-const player = openPlayer({ onEvent });
+const player = openPlayer({ onEvent, drivers });
 ```
+
+`onEvent` hears [the events](#events). `drivers` is the folder with drivers of the owner's own, if there is one: the server knows where that is, and the player tells the processes of the strings.
 
 `tree` is always the id of a tree. A *string* is its entry in `strings.json` ([data.md](../contracts/data.md)): `{ name, driver, address, id, leds, ... }`.
 
@@ -31,7 +33,7 @@ The server waits for the answer. What can be wrong with an effect or with a stri
 
 | Request | Answer |
 |---|---|
-| `setStrings({ tree: [string] })` | The lights of all these trees play on what is said here, and have let go of everything else. First each tree lets go of the lights that hang on another one now |
+| `setStrings({ tree: [string] })` | The trees that this changes play on their strings, and have let go of everything else. Each string waits only for whoever had its lights, also on another tree |
 | `closeTree(tree)` | Its lights are free |
 | `listDrivers()` | Which kinds there are, and what each has to be told: `[{ id, name, settings, silent, expert, help }]` ([driver.md](../contracts/driver.md)) |
 | `availableDrivers()` | Which of them this computer can have: `{ id: true, false, or what is missing }`. It may take some seconds |
@@ -49,7 +51,7 @@ The player sends them and waits for nothing: `onEvent({ type, ... })`. If whoeve
 
 | Event | When |
 |---|---|
-| `strings` | `{ tree, strings }`: the state of a string has changed: whether it answers, how many pictures go out, what is wrong. Once a second at most, and at the end of `setStrings`. `seen`, when it answered last, is a moment of the common clock |
+| `strings` | `{ tree, strings }`: the state of a string has changed: whether it answers, how many pictures go out, what is wrong. Once a second at most; besides, when a tree is opened again, and at the beginning and the end of `setStrings`. `seen`, when it answered last, is a moment of the common clock |
 | `stringFound` | `{ tree, was, id, address }`: the string that `was` like this has another address now, or has said its id for the first time. The server keeps it |
 | `effectFailed` | `{ id, version, problem }`: an own effect has made a mistake: which, in what line, and what it is |
 | `effectBlocked` | `{ id, version }`: an own effect has made its process hang or end twice. The server takes it off |
@@ -69,6 +71,7 @@ The player sends them and waits for nothing: `onEvent({ type, ... })`. If whoeve
 ## Rules
 
 - Every tree has an id; one player serves several trees. If two strings are in each other's way, the one on the tree that was opened earlier plays, and the other one is told as `overlaps`.
+- **The log:** both write into the same one today. Each keeps the addresses and ids of the lights that it is told of out of it by itself.
 - **Coming back:** the server may tell everything from the beginning at any time. The state is not the player's; it knows only what it was told. Lights that are the same before and after just go on.
 - **Time:** the start of an effect is meant by one common clock, so all strings and the 3D tree show the same picture.
 - **Own code:** effects run behind the fence, in processes of their own. Own drivers run in the player: in the process that asks the lights, and in that of each string.
