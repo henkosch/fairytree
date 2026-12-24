@@ -1117,6 +1117,18 @@
               }
             }
           },
+          "409": {
+            "description": "`busy`: Three videos are being received or made already: send it again later. `changed meanwhile`: The show has other settings now, or is gone.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "examples": {
+                  "busy": { "value": { "error": "busy" } },
+                  "changed meanwhile": { "value": { "error": "changed meanwhile" } }
+                }
+              }
+            }
+          },
           "415": {
             "description": "It is neither. (`send a webm or mp4 video`)",
             "content": {
@@ -1141,6 +1153,15 @@
               "application/json": {
                 "schema": { "$ref": "#/components/schemas/Error" },
                 "example": { "error": "no ffmpeg" }
+              }
+            }
+          },
+          "507": {
+            "description": "The disk of the computer is nearly full. (`no space`)",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "example": { "error": "no space" }
               }
             }
           },
