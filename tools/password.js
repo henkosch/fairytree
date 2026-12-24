@@ -42,7 +42,7 @@ function ask(question) {
 function insteadOfDamaged() {
   try {
     store.read('settings');
-    return undefined;
+    return null;
   } catch (e) {
     // Whether flashing was forbidden is lost with the rest: it is, until somebody allows it on the page.
     console.error('They were damaged, and start afresh. Nothing may flash now: that can be changed on the page.');

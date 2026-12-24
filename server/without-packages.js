@@ -1,5 +1,4 @@
 /* What server.js does as long as the packages of the server are not there: after `git pull` they may be old, too. */
-import path from 'node:path';
 import { log } from '../shared/node/log.js';
 import { GET_PACKAGES, getPackages } from './packages.js';
 
@@ -15,7 +14,7 @@ function isService(logFile) {
 const pause = minutes => new Promise(done => setTimeout(done, 60e3 * minutes));
 
 /** A service (`isOne`) fetches them by itself, and then ends, to be started with them. Whoever sits in front of it is told how. */
-export async function helpWithout(logFile, isOne = isService(logFile && path.resolve(logFile))) {
+export async function helpWithout(logFile, isOne = isService(logFile)) {
   if (!isOne) {
     log(`${WRONG}: run "${GET_PACKAGES}" in the folder of server.js, for which it needs the internet, then start again`);
     process.exitCode = 1;

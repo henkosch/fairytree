@@ -54,14 +54,14 @@ function stop(why) {
 }
 
 /** Opens Chrome and hands `work` what it needs: open(address, how) gives a page (openPage), its address
- * counted from `home`, that of a server. Our own has the time of a zone where it is `hour` o'clock just now.
+ * counted from `home`, that of a server. Our own is started with `env` (see whereItIs).
  * `microphone` is a sound file that Chrome pretends to hear, over and over again;
  * 'refused' means that the person says no to it. */
-export async function withChrome(work, { home = process.env.TREE_URL, hour, microphone } = {}) {
+export async function withChrome(work, { home = process.env.TREE_URL, env = process.env, microphone } = {}) {
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'tree-pictures-'));
   const started = [];
   try {
-    const base = home || (await startServer(path.join(folder, 'data'), started, hour));
+    const base = home || (await startServer(path.join(folder, 'data'), started, env));
     const port = await startChrome(started, hearing(microphone));
     await work((address, how) => openPage(port, new URL(address, base).href, how));
   } finally {
@@ -75,9 +75,8 @@ export async function withChrome(work, { home = process.env.TREE_URL, hour, micr
   }
 }
 /** Returns its address. */
-async function startServer(data, started, hour) {
+async function startServer(data, started, env) {
   const args = [SERVER, '--no-players', '--film', '--port', '0', '--data', data];
-  const env = hour === undefined ? process.env : { ...process.env, TZ: zoneWhereItIs(hour) };
   const server = spawn(process.execPath, args, { env });
   started.push(server);
   let said = '';
@@ -89,10 +88,11 @@ async function startServer(data, started, hour) {
   const addressSaid = () => /http:\/\/localhost:\d+/.exec(said)?.[0];
   return waitFor('the server listens', addressSaid, { every_ms: 100, longest_s: 60 });
 }
-/** The name of a time zone. Those of Etc count the other way round: GMT-3 is three hours ahead. */
-function zoneWhereItIs(hour) {
+/** The `env` of a server in a time zone where it is this hour just now. The zones of Etc count the other way round: GMT-3
+ * is three hours ahead. */
+export function whereItIs(hour) {
   const ahead = ((hour - new Date().getUTCHours() + 36) % 24) - 12;
-  return `Etc/GMT${ahead > 0 ? '-' : '+'}${Math.abs(ahead)}`;
+  return { ...process.env, TZ: `Etc/GMT${ahead > 0 ? '-' : '+'}${Math.abs(ahead)}` };
 }
 /** What makes Chrome hear a file, or have no permission to hear anything. Without either it asks, and nobody answers. */
 function hearing(microphone) {
