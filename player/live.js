@@ -65,18 +65,18 @@ export function openLive() {
   return {
     /** It begins, also once more after an end, or it ends: { start, end, fade_s }. A second end only changes how fast it goes on
      * from where it is. */
-    set(next, t) {
-      const isBack = held !== null && next.end === undefined;
-      if (next.start !== start || isBack) {
-        start = next.start;
+    set({ start: begins, end: ends = null, fade_s = OUT_S }, t) {
+      const isBack = held !== null && ends === null;
+      if (begins !== start || isBack) {
+        start = begins;
         forget();
         stood = null;
         shown = null;
         held = null;
       }
-      if (next.end === undefined) return;
+      if (ends === null) return;
       held = held ? { ...held, seen: shareAt(t) } : shown;
-      end = { at: next.end, lasts: next.fade_s ?? OUT_S };
+      end = { at: ends, lasts: fade_s };
       forget();
       if (!held) start = null;             // nothing of it was seen yet
     },

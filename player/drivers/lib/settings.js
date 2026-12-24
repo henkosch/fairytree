@@ -7,11 +7,12 @@ import net from 'node:net';
 /** What is wrong with an entry: `key` is the setting. */
 export const wrong = (key, message) => Object.assign(new Error(message), { key });
 
-const isEmpty = value => value === undefined || value === null || value === '';
+/** Somebody left it open, or the field in the form is empty. */
+const isEmpty = value => (value ?? '') === '';
 function check({ key, from, to, choices }, value) {
   if (key === 'address' && !net.isIPv4(value)) throw wrong(key, 'the address must be an IP address');
   if (choices && !choices.includes(value)) throw wrong(key, `${key} must be one of ${choices.join(', ')}`);
-  const isNumber = from !== undefined;
+  const isNumber = Number.isFinite(from);
   const isInside = Number.isInteger(value) && value >= from && value <= to;
   if (isNumber && !isInside) throw wrong(key, `${key} must be a whole number, ${from} to ${to}`);
 }

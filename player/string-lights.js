@@ -45,10 +45,9 @@ export const RESULT = {
 };
 const { WELL, MOVED, THERE, BEGUN, TROUBLE } = RESULT;
 
-/** Whether two entries are the same, whatever one of the settings says. */
-const isSameBut = (key, ...entries) => (
-  new Set(entries.map(entry => JSON.stringify({ ...entry, [key]: undefined }))).size === 1
-);
+const withoutName = ({ name, ...entry }) => JSON.stringify(entry);
+/** Whether two entries mean the same lights, perhaps under another name. */
+const areSame = (one, other) => withoutName(one) === withoutName(other);
 
 /** What is known about lights that nobody has asked yet. */
 const nothingKnown = () => ({
@@ -78,14 +77,14 @@ export function openStringLights({ entry: firstEntry, drivers, pace, stringProce
   let entry = firstEntry;
   let driver;                            // its kind of lights, once they were opened
   let light = null;                      // the driver's string
-  let session;                           // what the lights gave us and only one process can hold, such as a login
+  let session = null;                    // what the lights gave us and only one process can hold, such as a login
   let known = nothingKnown();
   const timeout = 1000 * pace.answer;
 
   function closeLight() {
     light?.close();
     light = null;
-    session = undefined;
+    session = null;
   }
   function hold(isOn) {
     if (known.isHeld === isOn) return;
@@ -205,7 +204,7 @@ export function openStringLights({ entry: firstEntry, drivers, pace, stringProce
     Object.assign(known, { begunAt: now(), isUnproven: isFirst });
     return BEGUN;
   }
-  async function oursAnswered({ detail, ready, on, unsure = false, session: itsSession }, askedAt) {
+  async function oursAnswered({ detail, ready, on, unsure = false, session: itsSession = null }, askedAt) {
     if (stringProcess.stats().off) return offAnswered({ on, unsure, session: itsSession });
     known.shining = 0;
     // One that is off shows nothing, whatever it says of our pictures.
@@ -214,7 +213,7 @@ export function openStringLights({ entry: firstEntry, drivers, pace, stringProce
     const isInVain = known.restarts >= IN_VAIN;
     const { isBack, isNew } = noteWell(detail || (isInVain ? 'not shown' : ''), unsure);
     hold(false);
-    if (itsSession !== undefined) share(itsSession);
+    share(itsSession);
     // They need a moment. Telling them again meanwhile would only throw them back.
     const isEarly = askedAt - known.begunAt < LIT_UP_S - EARLY_S;
     if (isEarly && !isBack) return isNew ? THERE : WELL;
@@ -232,7 +231,7 @@ export function openStringLights({ entry: firstEntry, drivers, pace, stringProce
   async function offAnswered({ on, unsure, session: itsSession }) {
     const { isBack, isNew } = noteWell('', unsure);
     hold(false);
-    if (itsSession !== undefined) share(itsSession);
+    share(itsSession);
     known.shining = on ? known.shining + 1 : 0;
     known.blank = known.restarts = 0;
     if (!on) return isNew ? THERE : WELL;
@@ -244,8 +243,9 @@ export function openStringLights({ entry: firstEntry, drivers, pace, stringProce
     }
     return TROUBLE;
   }
+  /** What they gave us with their answer; null if that was nothing. */
   function share(itsSession) {
-    if (JSON.stringify(itsSession) === JSON.stringify(session)) return;
+    if (itsSession === null || JSON.stringify(itsSession) === JSON.stringify(session)) return;
     session = itsSession;
     stringProcess.tell({ session });
   }
@@ -299,7 +299,7 @@ export function openStringLights({ entry: firstEntry, drivers, pace, stringProce
       }
     },
     /** Whether an entry means these lights, perhaps under another name. */
-    areThese: wanted => isSameBut('name', wanted, entry),
+    areThese: wanted => areSame(wanted, entry),
     /** Another string takes them now: from then on nobody asks them, nobody is logged in to them, and nothing is sent
      * there, not even by a player that is just being started. */
     async letGo() {
@@ -310,7 +310,7 @@ export function openStringLights({ entry: firstEntry, drivers, pace, stringProce
     /** Other lights take the place of these, or they only get another name. `release`: the ones before are
      * given back. Only while nobody is asking. */
     become(wanted, release) {
-      const areThese = isSameBut('name', wanted, entry);
+      const areThese = areSame(wanted, entry);
       entry = wanted;
       if (areThese) {
         // The search has just found them there. Whoever changes the strings has told the player to wait (supervisor.js).
@@ -324,7 +324,7 @@ export function openStringLights({ entry: firstEntry, drivers, pace, stringProce
     close: closeLight,
     entry: () => entry,
     /** What a new player has to know of them. */
-    forPlayer: () => ({ config: entry, session, hold: known.isHeld }),
+    forPlayer: () => ({ config: entry, ...(session !== null && { session }), hold: known.isHeld }),
     /** `seen`: when they last answered, on our clock; null if they never did. */
     state: () => ({
       leds: light?.leds ?? entry.leds ?? 0,

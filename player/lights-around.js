@@ -30,12 +30,10 @@ export function openLightsAround(drivers) {
   }
   /** Whether they answer, and whether they are on: what is not known could not be put back afterwards. */
   async function howIs(light) {
-    const { ok, on } = await light.health({ timeout: ASK_MS });
-    let isOn = on;
-    for (let i = 1; ok && light.switchOff && isOn === undefined && i < ASKED; i++) {
-      ({ on: isOn } = await light.health({ timeout: ASK_MS }));
-    }
-    return { ok, wasOff: isOn === false };
+    const askThem = () => light.health({ timeout: ASK_MS });
+    let { ok, on = null } = await askThem();
+    for (let i = 1; ok && light.switchOff && on === null && i < ASKED; i++) ({ on = null } = await askThem());
+    return { ok, wasOff: on === false };
   }
   /** Blinks for a few seconds and gives the lights back, switched off again if they were (`wasOff`); at once and as
    * they are when `isHung()` says that a tree has them now, for then its player has them, and nobody may switch them

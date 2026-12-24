@@ -49,7 +49,7 @@ async function prepare({ library, imports, layout, files }) {
 /** Reads the code. None of it runs yet, so whatever is wrong with it is an error of ours. */
 async function read({ file, files }) {
   const modules = new Map([['magic-fairy-tree', helpers]]);
-  let reading;
+  let reading = null;                    // the name of the file, until all of them are read
   let refused = null;
   try {
     for (const [name, text] of Object.entries(files)) {
@@ -58,14 +58,14 @@ async function read({ file, files }) {
       if (call) return cannotImport('import(...)', name, text.slice(0, call.index).split('\n').length);
       modules.set('./' + name, moduleOf(text, name));
     }
-    reading = undefined;
+    reading = null;
     code = modules.get('./' + file);
     await code.link((what, from) => {
       if (!modules.has(what)) refused = cannotImport(what, from.identifier);
       return modules.get(what);
     });
   } catch (e) {
-    return refused ?? problem({ message: e.message, file: reading });
+    return refused ?? problem({ message: e.message, ...(reading && { file: reading }) });
   }
   return { told: '' };
 }
