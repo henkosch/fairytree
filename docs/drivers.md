@@ -54,14 +54,16 @@ What was decided, and why:
 
 ## What a Govee string does with its messages
 
-Measured on two H80C4 on 2026-12-23 and 24, with the state asked every 0.1 s, one to four times each and the colour 16 times. "DreamView" is their mode in which they show only the frames that are sent. `player/drivers/govee.js` goes by this, and `tests/help/fake-govee.js` behaves like it.
+Measured on two H80C4 on 2026-12-23 and 24, with the state asked every 0.1 s, one to four times each and the colour 60 to 180 times. "DreamView" is their mode in which they show only the frames that are sent. `player/drivers/govee.js` goes by this, and `tests/help/fake-govee.js` behaves like it.
 
 | What it is told | What it does |
 |---|---|
 | "DreamView on" while it is on already | It falls out of it for up to 0.2 s. Said every 60 ms for a second, it stayed out for that second. So it is said once and never repeated |
 | "switch on", and at once "DreamView on" | It shows our picture after 0.15 to 0.5 s, always |
 | the same, but 0.1 s apart, or 0.3 s | 0.3 to 0.9 s; 0.7 to 1 s, and once not at all |
-| a colour of its own, and "DreamView on" within 0.1 s | It keeps the colour, and was not seen out of DreamView in 15 of 16 tries. 0.2 s apart it was out for 0.2 to 0.3 s |
+| a colour of its own, and 0.04 to 0.1 s later "DreamView on" with the next frame, and no frame between | It keeps the colour. Out of DreamView in 3 of 180 tries, for about 0.1 s |
+| the same, but the frames go on between the two | Out in 1 of 3 tries or more, mostly for 0.15 s. If the two are less than 0.04 s apart it often stays out until "DreamView on" is said once more. Wi-Fi pushes messages together, so that happens with a longer pause, too |
+| "DreamView on" when it is out of it, with frames before | It shows our picture after 0.5 s, with 0.1 s without frames before it mostly after 0.2 s |
 | a colour while it is switched off | It keeps it and stays off |
 | "DreamView on" while it is switched off | Nothing |
 | "switch off" | It is off within 0.3 s, and out of DreamView |
