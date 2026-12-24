@@ -15,6 +15,7 @@ import { openAsked } from '../effects/engine/hearing/asked.js';
 import { openHeard } from '../effects/engine/hearing/heard.js';
 import { openHearing } from '../effects/engine/hearing/hearing.js';
 import { openLine } from '../effects/engine/hearing/line.js';
+import { SILENCE } from '../effects/engine/hearing/sound.js';
 import { madeUpSound } from '../effects/engine/hearing/rhythm.js';
 import { openToSound } from '../effects/engine/hearing/to-sound.js';
 import { flashWatcher } from '../effects/engine/flashing.js';
@@ -318,4 +319,16 @@ test('a tree in the former mode of following music gets that effect as its show,
   assert.deepEqual(carried('dark', { settings: { music }, show: { id: null, params: {} } }), [{ microphone }, null, false]);
   assert.deepEqual(carried('new', { settings: { brightness: 40 } }), [{ brightness: 40 }, undefined, false]);
   for (const id of ['ripples', 'sparks', 'whirl', 'marbles', 'lanterns', 'sheets', 'swinging_planes']) assert.ok(named(id));
+});
+
+test('a page that comes later has the beats and the flow of the tree, or both would show something else', () => {
+  const pieceOf = (at, number, flow) => ({ ...SILENCE, at, flow, beat: { number, at, strength: 1, high: 0 } });
+  const onTree = openLine();
+  onTree('device', pieceOf(1, 0, 0), 0);
+  const told = onTree('device', pieceOf(20, 40, 12), 0);
+  const { beat, flow } = openLine()('tree', told, 100, { isOneLine: true });
+  assert.deepEqual([beat.number, flow], [40, 12]);
+  // Somebody else listens: soon after, it goes on; after a long silence the numbers are its own.
+  assert.equal(onTree('page', pieceOf(21, 3, 1), 0).beat.number, 40);
+  assert.equal(onTree('another page', pieceOf(60, 3, 1), 0).beat.number, 3);
 });

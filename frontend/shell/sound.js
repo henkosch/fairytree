@@ -20,8 +20,8 @@ export function openSound({ view, realTree, current, borrowing, news, redraw }) 
   const line = openLine();
 
   /** Shows what somebody hears, its times `late_s` later on the clock of this page. Returns that. */
-  function hear(from, pieces, late_s) {
-    const here = pieces.map(piece => line(from, piece, late_s));
+  function hear(from, pieces, late_s, how) {
+    const here = pieces.map(piece => line(from, piece, late_s, how));
     view.hear(here);
     return here;
   }
@@ -31,7 +31,7 @@ export function openSound({ view, realTree, current, borrowing, news, redraw }) 
     return connection.watchHeard(({ pieces, made_s }) => {
       if (!pieces.length) return view.hear(null);
       const late_s = lateness(made_s, seconds());
-      hear(connection, pieces.filter(({ at }) => at > told), late_s);
+      hear(connection, pieces.filter(({ at }) => at > told), late_s, { isOneLine: true });
       told = pieces.at(-1).at;
     });
   }
