@@ -299,4 +299,7 @@ export default { sound: true, colors: (time, settings, sound) => paintBy(setting
   const { problem } = await tryOut(effectsOf({ 'x.js': text })[0], [layout]);
   assert.match(problem.message, /strength/);
   assert.equal(problem.line, 2);
+  const careful = text.replace('sound.beats.at(-1).strength', 'sound.beats.at(-1)?.strength ?? 0.3');
+  const { good } = await tryOut(effectsOf({ 'x.js': careful })[0], [layout]);
+  assert.equal(good.sound, true);
 });

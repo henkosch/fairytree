@@ -87,7 +87,8 @@ test('Swinging Planes does not flash to it, on a tree with one long string neith
     for (const { score } of watchFlashes(named('swinging_planes'), {}, { from: 100, seconds: 40 })) most = score;
     assert.ok(most < 1, `${most}`);
   });
-  assert.equal(secondsOf(30, true), SONG_S, 'and a check sees the whole song');
+  // Whole ones: nobody can be asked for half a picture.
+  assert.equal(secondsOf(30, true), Math.ceil(SONG_S), 'and a check sees the whole song');
   assert.equal(secondsOf(30, false), 30);
 });
 
