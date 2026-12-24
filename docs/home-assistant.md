@@ -10,6 +10,66 @@ Your tree can appear in Home Assistant by itself, as a light with all its effect
 
 You need Home Assistant 2024.11 or newer.
 
+## A card for the dashboard
+
+Once the tree is in Home Assistant ([Setting it up](#setting-it-up)), it can have a place of its own on a dashboard: a picture of what plays, the brightness, your favourite effects, the groups, and the way back to the timetable.
+
+**The short way:** open **Settings → Devices & services → MQTT**, then your tree. **Add to… → Add to a dashboard** puts all its parts there at once (Home Assistant 2026.11 or newer).
+
+**The nicer way,** on a dashboard with sections:
+
+1. Press the pencil at the top right, then **Create section → Manual section**.
+2. Press the pencil of the new section, choose **Edit in YAML** in the menu of the dialog, and put this in place of what is there:
+
+```yaml
+type: grid
+cards:
+  - type: picture-entity
+    entity: image.christmas_tree_picture
+    show_name: false
+    show_state: false
+    fit_mode: cover
+    tap_action: {action: more-info}
+    grid_options: {columns: 4, rows: 4}
+  - type: tile
+    entity: light.christmas_tree
+    state_content: [state, effect]
+    features:
+      - type: light-brightness
+      - type: light-effect
+        effects: [Candles, Snowfall, Ice Disco]
+    grid_options: {columns: 8, rows: 3}
+  - type: tile
+    entity: sensor.christmas_tree_now_playing
+    state_content: [state, chosen_by]
+    grid_options: {columns: 8, rows: 1}
+  - type: tile
+    entity: select.christmas_tree_favourite_group
+    features: [{type: select-options}]
+    grid_options: {columns: 12}
+  - type: tile
+    entity: button.christmas_tree_next_effect
+    tap_action:
+      action: perform-action
+      perform_action: button.press
+      target: {entity_id: button.christmas_tree_next_effect}
+    grid_options: {columns: 6}
+  - type: tile
+    entity: button.christmas_tree_back_to_the_timetable
+    tap_action:
+      action: perform-action
+      perform_action: button.press
+      target: {entity_id: button.christmas_tree_back_to_the_timetable}
+    visibility:
+      - {condition: state, entity: button.christmas_tree_back_to_the_timetable, state_not: unavailable}
+    grid_options: {columns: 6}
+```
+
+3. Put your own names in. You find them on the page of the device: tap a part, then the gear, and there is the **Entity ID**. It depends on the name of the tree and on the language, and never changes afterwards, so it may still come from an older name of the part.
+4. In `effects`, list those you want at hand, written as in the list of the light. Without this line all of them are offered.
+
+The choice of an effect on the tile (`light-effect`) needs Home Assistant 2026.9. With an older one leave out its two lines; a tap on the tile shows all effects. The last button is only there if the tree has a timetable.
+
 ## Setting it up
 
 **If the program runs as an [app of Home Assistant](install.md#home-assistant)**, do step 1 only; you need neither a user nor an address. Then press **Connect** on the page, under **Settings → Home Assistant**: the program is told by Home Assistant where the broker is. If you already use the app Mosquitto broker with the MQTT integration, even step 1 is done. If your broker runs somewhere else, open **Another broker** there and fill in the fields as in steps 2 and 3.

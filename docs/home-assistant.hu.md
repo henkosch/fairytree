@@ -10,6 +10,66 @@ A fa magától megjelenhet a Home Assistantban, lámpaként, az összes effektj�
 
 Home Assistant 2024.11 vagy újabb kell hozzá.
 
+## Kártya az irányítópultra
+
+Ha a fa már ott van a Home Assistantban ([Beállítás](#beállítás)), saját helyet kaphat egy irányítópulton: egy kép arról, ami éppen megy, a fényerő, a kedvenc effektjeid, a csoportok, és visszaút az időzítéshez.
+
+**A rövid út:** nyisd meg a **Beállítások → Eszközök és szolgáltatások → MQTT** oldalt, majd a fádat. Az **Add to… → Add to a dashboard** (hozzáadás egy irányítópulthoz) egyszerre kiteszi az összes részét (Home Assistant 2026.11 vagy újabb).
+
+**A szebb út,** egy szakaszokból álló irányítópulton:
+
+1. Nyomd meg a ceruzát a jobb felső sarokban, majd hozz létre egy új, kézzel összerakott szakaszt (**Create section → Manual section**).
+2. Nyomd meg az új szakasz ceruzáját, az ablak menüjében válaszd a **Szerkesztés YAML-ként** pontot, és ezt tedd az ott lévő szöveg helyére:
+
+```yaml
+type: grid
+cards:
+  - type: picture-entity
+    entity: image.karacsonyfa_kep
+    show_name: false
+    show_state: false
+    fit_mode: cover
+    tap_action: {action: more-info}
+    grid_options: {columns: 4, rows: 4}
+  - type: tile
+    entity: light.karacsonyfa
+    state_content: [state, effect]
+    features:
+      - type: light-brightness
+      - type: light-effect
+        effects: [Gyertyák, Hóesés, Jégdiszkó]
+    grid_options: {columns: 8, rows: 3}
+  - type: tile
+    entity: sensor.karacsonyfa_most_lathato
+    state_content: [state, chosen_by]
+    grid_options: {columns: 8, rows: 1}
+  - type: tile
+    entity: select.karacsonyfa_kedvenccsoport
+    features: [{type: select-options}]
+    grid_options: {columns: 12}
+  - type: tile
+    entity: button.karacsonyfa_kovetkezo_effekt
+    tap_action:
+      action: perform-action
+      perform_action: button.press
+      target: {entity_id: button.karacsonyfa_kovetkezo_effekt}
+    grid_options: {columns: 6}
+  - type: tile
+    entity: button.karacsonyfa_vissza_az_idoziteshez
+    tap_action:
+      action: perform-action
+      perform_action: button.press
+      target: {entity_id: button.karacsonyfa_vissza_az_idoziteshez}
+    visibility:
+      - {condition: state, entity: button.karacsonyfa_vissza_az_idoziteshez, state_not: unavailable}
+    grid_options: {columns: 6}
+```
+
+3. Írd bele a saját neveidet. Az eszköz oldalán találod őket: koppints egy részre, majd a fogaskerékre, ott az **Entitásazonosító**. A fa nevétől és a nyelvtől függ, és később nem változik, így származhat a rész egy régebbi nevéből is.
+4. Az `effects` sorba azokat írd, amelyeket kéznél szeretnél tartani, pontosan úgy, ahogy a lámpa listájában állnak. E nélkül a sor nélkül az összes választható.
+
+Az effektválasztóhoz a csempén (`light-effect`) Home Assistant 2026.9 kell. Régebbinél hagyd ki a két sorát; ha a csempére koppintasz, ott az összes effekt. Az utolsó gomb csak akkor látszik, ha a fának van időzítése.
+
 ## Beállítás
 
 **Ha a program a [Home Assistant alkalmazásaként](install.hu.md#home-assistant) fut**, csak az 1. lépés kell, felhasználót és címet nem kell megadnod. Utána az oldalon, a **Beállítások → Home Assistant** pontban nyomd meg a **Csatlakozás** gombot: a program a Home Assistanttól tudja meg, hol a bróker. Ha már a Mosquitto broker alkalmazást használod az MQTT-integrációval, az 1. lépés is kész. Ha a brókered máshol fut, nyisd meg ott a **Másik bróker** részt, és töltsd ki a mezőket a 2. és a 3. lépés szerint.
