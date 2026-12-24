@@ -75,7 +75,7 @@ Jó tudni:
 - A fa mindent hall, amit a mikrofon: azt is, amit maga a Voice PE játszik le, és azt is, ha beszélgettek.
 - Ha a Home Assistantban be van állítva, hogy még egyszer ellenőrizze a Voice PE ébresztőszavát, akkor az asszisztensnek mindig kell a csatornája. Ilyenkor a fa a megtisztított hangot kapja, amelyben sokkal kevesebb marad a zenéből.
 - Ha az oldalán lévő kapcsolóval vagy máshogy el van némítva, nem hall semmit, így a fa sem.
-- Ha a hangos zene a fán sosem erősebb a halknál, írd a `substitutions` részbe ezt: `tree_music_gain: "2"`. Ha a halk zenét nem hallja, akkor `"8"` legyen. Amíg a fa hall valamit, a Voice PE naplójában félpercenként ott van, milyen hangos volt a leghangosabb rész. Ha onnan mintákat le kellett vágni (*cut off*), túl nagy az érték.
+- Ha a hangos zene a fán sosem erősebb a halknál, írd a `substitutions` részbe ezt: `tree_music_gain: "8"`. Ha a halk zenét nem hallja, akkor `"32"` legyen. Amíg a fa hall valamit, a Voice PE naplójában félpercenként ott van, milyen hangos volt a leghangosabb rész. Ha onnan mintákat le kellett vágni (*cut off*), túl nagy az érték.
 
 ### Vissza az eredeti firmware-hez
 

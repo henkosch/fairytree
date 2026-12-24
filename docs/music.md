@@ -75,7 +75,7 @@ Good to know:
 - The tree hears everything the microphone hears: also what the Voice PE itself plays, and people who talk.
 - If Home Assistant is set to check the wake word of the Voice PE once more, the assistant always needs its channel. Then the tree gets the cleaned sound, in which there is much less of the music.
 - With the switch on its side, or muted, it hears nothing, and so the tree does not either.
-- If loud music is never louder on the tree than soft music, add `tree_music_gain: "2"` to the substitutions; if quiet music is not heard, `"8"`. While the tree hears something, the log of the Voice PE says every half minute how loud the loudest was. If samples were cut off, it is too much.
+- If loud music is never louder on the tree than soft music, add `tree_music_gain: "8"` to the substitutions; if quiet music is not heard, `"32"`. While the tree hears something, the log of the Voice PE says every half minute how loud the loudest was. If samples were cut off, it is too much.
 
 ### Back to the original firmware
 
