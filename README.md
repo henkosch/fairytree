@@ -105,6 +105,14 @@ A new kind of lights takes a single file; there is a [template and a guide](docs
 
 Real lights were driven so far from Home Assistant OS and from Windows. On Linux, Mac and in Docker the installation was checked with simulated strings.
 
+## How it fits together
+
+<a href="docs/architecture/architecture.svg?raw=true"><img src="docs/architecture/architecture.svg" alt="The parts, from top to bottom: the page in the browser of a phone or computer talks to the server, the server to the player, and the player to the light strings. Home Assistant, a microphone device and other light programs join at the server." width="100%"></a>
+
+**The page** on your phone or computer shows the tree and lets you choose. **The server**, on the computer at your home, decides what plays and when, and keeps all settings. **The player** draws the pictures and sends them to the light strings. Home Assistant, a microphone device for music and other light programs such as LedFx join from outside: they all talk to the server, and none of them to the lights directly.
+
+On a phone, tap the picture to see it large. In detail: **[Architecture](docs/architecture/overview.md)**.
+
 ## Documentation
 
 | | |

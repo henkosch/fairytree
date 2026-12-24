@@ -105,6 +105,14 @@ A „még senki nem próbálta” azt jelenti, hogy az illesztőprogram a szabv�
 
 Valódi füzérrel eddig Home Assistant OS-en és Windowson futott a program. Linuxon, Macen és Dockerben a telepítést szimulált füzérekkel ellenőriztük.
 
+## Így áll össze
+
+<a href="docs/architecture/architecture.hu.svg?raw=true"><img src="docs/architecture/architecture.hu.svg" alt="A részek fentről lefelé: az oldal a telefon vagy a számítógép böngészőjében a szerverrel beszél, a szerver a lejátszóval, a lejátszó pedig a fényfüzérekkel. A Home Assistant, a mikrofonos eszköz és más fényprogramok a szerverhez csatlakoznak." width="100%"></a>
+
+**Az oldal** a telefonodon vagy a számítógépeden mutatja a fát, és ott választasz effektet. **A szerver** az otthoni gépen fut: eldönti, mi menjen és mikor, és őrzi az összes beállítást. **A lejátszó** megrajzolja a képeket, és kiküldi őket a füzérekre. Kívülről csatlakozhat a Home Assistant, egy mikrofonos eszköz a zenéhez, és más fényprogram, például a LedFx: mind a szerverrel beszél, közvetlenül a fényekkel egyik sem.
+
+Telefonon koppints a képre, hogy nagyban lásd. Részletesen: **[Architektúra](docs/architecture/overview.hu.md)**.
+
 ## Dokumentáció
 
 | | |
