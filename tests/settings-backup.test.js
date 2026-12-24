@@ -9,6 +9,7 @@ import { openPlayer } from '../player/index.js';
 import { openReloadableHome } from '../server/trees/reloadable-home.js';
 import { changesFor, settingsNow } from '../server/backup/settings-backup.js';
 import { FORMAT, checkSettings } from '../server/backup/settings-check.js';
+import { openSettingsFile } from '../server/backup/settings-restore.js';
 import { NotSaved, openStore } from '../server/storage/store.js';
 import { isHomeAddress } from '../server/lib/home-addresses.js';
 import { LARGEST_FILE, fileNameOf, fileTextOf } from '../shared/settings-file.js';
@@ -19,6 +20,13 @@ after(() => fs.rmSync(ROOT, { recursive: true, force: true }));
 let count = 0;
 const fresh = () => path.join(ROOT, String(++count));
 const player = openPlayer({ onEvent() {} });
+/** A home that nobody plays, and what the page can ask about its settings. */
+function openHomeIn(folder, t) {
+  const store = openStore(folder), home = openReloadableHome(store, { version: '1.0.0', plays: false, player });
+  t.after(() => home.close());
+  const link = { readAgain: async () => {} };
+  return { store, home, file: openSettingsFile({ home, player, store, version: '1.0.0', plays: true, link }) };
+}
 
 const points = (length, wide = 1) => Array.from({ length }, (_, i) => [wide * Math.cos(i), wide * Math.sin(i), i / 3]);
 const govee = n => ({ name: `String ${n}`, driver: 'govee', address: `169.254.2.${n}`, id: `XX:0${n}`, leds: 30 });
@@ -352,7 +360,7 @@ test('the password, the names of the page and the connection to Home Assistant a
   store.write('mqtt', { ...broker, language: 'de' });
   fs.mkdirSync(path.join(folder, 'drivers'));
   fs.writeFileSync(path.join(folder, 'drivers', 'mine.js'), 'secret');
-  assert.ok(!/secret|tree\.example|192\.0\.2\.9/.test(JSON.stringify(settingsNow(store, '1'))));
+  assert.ok(!/secret|tree\.example|169\.254\.2\.9/.test(JSON.stringify(settingsNow(store, '1'))));
   store.writeAll(changesFor(await check({ ...example(), home: {} }), store, LIT));
   const { receive, microphone, brightness } = example().trees[0];
   assert.deepEqual(store.read('settings'), { ...own, receive, microphone, brightness });
@@ -419,6 +427,18 @@ test('ended at any of its file operations, a restore is done as a whole or not a
   }
   assert.ok(seen.length > 50 && !seen[0] && seen.at(-1));
   assert.equal(seen.lastIndexOf(false) + 1, seen.indexOf(true), 'one moment decides');
+});
+
+test('a restore into an empty folder that fails leaves nothing that a restart would find', async t => {
+  const folder = fresh();
+  fs.mkdirSync(folder);
+  const { home, file } = openHomeIn(folder, t);
+  const before = [home.treeOf('1').state().brightness, home.mayFlash()];
+  // Everything can be written but the list that decides.
+  fs.mkdirSync(path.join(folder, 'together.json.tmp'));
+  await assert.rejects(file.restore({ ...example(), home: { flashing: false } }), NotSaved);
+  const { home: restarted } = openHomeIn(folder, t);
+  assert.deepEqual([restarted.treeOf('1').state().brightness, restarted.mayFlash()], before);
 });
 
 test('if no home can be opened with the new files, everything goes on with those before', async () => {

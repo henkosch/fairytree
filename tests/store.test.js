@@ -117,6 +117,68 @@ test('damaged settings never bring back an older password, or none', () => {
   }
 });
 
+/** All files in a folder, with what is in them. */
+const contents = folder => Object.fromEntries(
+  fs.readdirSync(folder).filter(name => fs.statSync(path.join(folder, name)).isFile())
+    .map(name => [name, fs.readFileSync(path.join(folder, name), 'utf8')]),
+);
+const BRIGHT = { brightness: 100, flashing: true }, DIM = { brightness: 20, flashing: false };
+
+test('settings that could not be saved do not hold after a restart either, whichever file is in the way', () => {
+  const alone = store => store.write('settings', BRIGHT);
+  const together = store => store.writeAll([store.asChange('look', { fir: 'slim' }), store.asChange('settings', BRIGHT)]);
+  const ways = {
+    'settings.json.bak.tmp': alone,
+    'settings.json.tmp': alone,
+    'settings.json.bak.next': together,
+    'settings.json.next': together,
+    'together.json.tmp': together,
+  };
+  for (const [inTheWay, save] of Object.entries(ways)) {
+    for (const before of [null, DIM]) {
+      const folder = fresh(), what = `${inTheWay}, ${before ? 'with settings' : 'an empty folder'}`;
+      if (before) openStore(folder).write('settings', before);
+      // Nothing can be written over a folder, just as on a full disk.
+      fs.mkdirSync(path.join(folder, inTheWay), { recursive: true });
+      const found = contents(folder);
+      assert.throws(() => save(openStore(folder)), NotSaved, what);
+      assert.deepEqual(contents(folder), found, what);
+      assert.deepEqual(openStore(folder).read('settings'), before ?? {}, what);
+    }
+  }
+});
+
+test('if only settings.json is held, its copy is as it was, too', () => {
+  for (const before of [null, DIM]) {
+    const folder = fresh(), store = openStore(folder);
+    store.write('look', { fir: 'spruce' });
+    if (before) store.write('settings', before);
+    const found = contents(folder), letGo = hold(name => name.endsWith('/settings.json'));
+    try {
+      assert.throws(() => store.write('settings', BRIGHT), NotSaved);
+    } finally {
+      letGo();
+    }
+    assert.deepEqual(contents(folder), found);
+  }
+});
+
+test('the copy of the settings waits for its place, and is no older all the same', () => {
+  const folder = fresh(), store = openStore(folder);
+  store.write('settings', { password: 'old' });
+  const letGo = hold(name => name.endsWith('/settings.json.bak'));
+  try {
+    store.writeAll([store.asChange('settings', { password: 'new' })]);
+    fs.writeFileSync(path.join(folder, 'settings.json'), '{');
+    assert.deepEqual(openStore(folder).read('settings'), { password: 'new' });
+  } finally {
+    letGo();
+  }
+  store.write('settings', { password: 'newest' });
+  fs.writeFileSync(path.join(folder, 'settings.json'), '{');
+  assert.deepEqual(openStore(folder).read('settings'), { password: 'newest' }, 'what waited does not come after it');
+});
+
 /** A home whose first tree gives a string to the second: before, moved, and the changes that belong together. */
 function moving(folder) {
   const store = openStore(folder);

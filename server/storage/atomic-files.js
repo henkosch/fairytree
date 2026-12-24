@@ -115,6 +115,42 @@ export function replaceText(file, text) {
   }
   syncFoldersOf([file]);
 }
+/** Puts a value in the place of a file and of its copy. The copy goes first, so it is never the older one. Both are written
+ * beside before that, so a full disk changes neither; and if only the file cannot be replaced, the copy is as it was. */
+export function replaceWithCopy(file, value) {
+  const copy = file + '.bak', before = textOf(copy);
+  const beside = [copy, file].map(one => one + ending);
+  let isCopied = false;
+  try {
+    for (const one of beside) create(one, asJson(value));
+    patiently(() => fs.renameSync(copy + ending, copy));
+    isCopied = true;
+    syncFoldersOf([copy]);
+    patiently(() => fs.renameSync(file + ending, file));
+  } catch (e) {
+    beside.forEach(tidyAway);
+    if (isCopied) putBack(copy, before);
+    throw e;
+  }
+  syncFoldersOf([file]);
+}
+/** What is in a file, null if there is none. */
+function textOf(file) {
+  try {
+    return patiently(() => fs.readFileSync(file, 'utf8'));
+  } catch (e) {
+    if (e.code === 'ENOENT') return null;
+    throw e;
+  }
+}
+function putBack(file, text) {
+  try {
+    if (text === null) patiently(() => fs.rmSync(file, { force: true }));
+    else replaceText(file, text);
+  } catch (e) {
+    log(`${path.basename(file)} cannot be put back:`, e.message);
+  }
+}
 
 /** Whether there is a file, and not only its gravestone. */
 export function isThere(file) {
