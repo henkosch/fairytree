@@ -57,13 +57,15 @@ export function openSupervisor(entries, {
       n, pace, say, greeting, onMistake: mistake, onStuck: stuck,
       onSwitchedOff() {
         lights.noteOff();
-        watch.wake();
+        askSoon();
       },
       onBegun() {
         lights.noteBegun();
-        setTimeout(watch.wake, 1000 * LIT_UP_S).unref();
+        askSoon();
       },
     });
+    /** What the lights were told may have got lost. But a question on the heels of an order can swallow it. */
+    const askSoon = () => setTimeout(watch.wake, 1000 * LIT_UP_S).unref();
     const closing = () => isClosing;
     const lights = openStringLights({
       entry, drivers, pace, player, say, isClosing: closing, onFound: found, onMoved: () => doubtOthersAt(lights),
