@@ -95,16 +95,14 @@ function tree(t, { mayFlash = true, isOn = true } = {}) {
   const points = [[0, 0, 0], [0, 1, 1]];
   const now = { id: 'rings', isTrying: false, isCovered: false, mayFlash, told: [], kept: { on: isOn }, port: null };
   now.keep = kept => Object.assign(now, { kept });
-  const supervisor = {
-    receive: parts => now.told.push(parts.map(({ rgb }) => [...Buffer.from(rgb, 'base64')])),
-    endReceived: end => now.told.push(end),
-  };
   const received = openReceived({
     kept: { read: () => now.kept, write: kept => now.keep(kept) },
     usualPort: 4048,
     show: { get: () => ({ id: now.id }), onChange: tell => (changed = tell) },
     layout: () => ({ strings: [{ points }, { points }] }),
-    supervisor: () => supervisor,
+    isPlayed: () => true,
+    showPictures: ({ parts }) => now.told.push(parts.map(({ rgb }) => [...Buffer.from(rgb, 'base64')])),
+    endPictures: end => now.told.push(end),
     mayFlash: () => now.mayFlash,
     isMeasuring: id => id === 'scan',
     isTrying: () => now.isTrying,

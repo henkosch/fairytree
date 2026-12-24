@@ -4,30 +4,33 @@
  */
 import assert from 'node:assert/strict';
 import test, { beforeEach } from 'node:test';
-import { pass, world } from './help/pretended-world.js';
+import { driver, pass, world } from './help/pretended-world.js';
+import { withFound } from '../shared/same-lights.js';
 
-const { openSupervisor } = await import('../server/keeper.js');
+const { withLimits } = await import('../player/driver-limits.js');
+const { openSupervisor } = await import('../player/keeper.js');
+const drivers = withLimits([driver]);
 
 const ENTRIES = [
   { name: '', driver: 'pretended', id: 'one', address: '192.0.2.1', leds: 100 },
   { name: '', driver: 'pretended', id: 'two', address: '192.0.2.2', leds: 100 },
 ];
-let saved;
+let entries; // as whoever keeps them has them: with what was found out
 let one;
 let began; // when everything was well
 beforeEach(() => {
   one = { id: 'one', address: '192.0.2.1', isOn: true, showsFrames: true, loses: 0 };
   Object.assign(world, { heard: [], players: [], lamps: [one, { ...one, id: 'two', address: '192.0.2.2' }] });
-  Object.assign(world, { isDiskFull: false, namesLost: 0, users: {} });
-  saved = [];
+  Object.assign(world, { namesLost: 0, users: {} });
 });
 /** A supervisor that has everything well, and nothing written down yet. */
 async function started(options = {}, strings = ENTRIES) {
-  const supervisor = await openSupervisor(strings, {
+  entries = strings;
+  const supervisor = openSupervisor(strings, {
+    drivers,
     show: { id: 'candles', start: 1 },
-    save(entries) {
-      if (world.isDiskFull) throw new Error('no space');
-      saved.push(entries.map(({ address }) => address));
+    found(what) {
+      entries = withFound(entries, what);
     },
     ...options,
   });
@@ -37,6 +40,7 @@ async function started(options = {}, strings = ENTRIES) {
   world.heard = [];
   return supervisor;
 }
+const addresses = () => entries.map(({ address }) => address);
 /** When something happened, in seconds since everything was well. */
 const timesOf = what =>
   world.heard.filter(event => event.what.includes(what)).map(({ at }) => Number((at - began).toFixed(1)));
@@ -97,7 +101,7 @@ test('lights that never answer play, and nobody pretends to know that they are w
   one.says = { ready: undefined, unsure: true };
   const supervisor = await started();
   const [silent, other] = supervisor.state();
-  assert.deepEqual([silent.ok, silent.unsure, silent.seen_s], [true, true, null]);
+  assert.deepEqual([silent.ok, silent.unsure, silent.seen], [true, true, null]);
   assert.equal(silent.playing, true);
   assert.equal('unsure' in other, false);
   await closed(supervisor);
@@ -112,17 +116,13 @@ test('two answers that get lost are nothing', async () => {
   await closed(supervisor);
 });
 
-test('a new address is kept as soon as there is room on the disk', async () => {
+test('a new address is told, once', async () => {
   const supervisor = await started();
   one.address = '192.0.2.9';
-  world.isDiskFull = true;
   await pass(30);
   assert.equal(timesOf('found at a new address').length, 1);
   assert.equal(latest(1).news.at(-1).config.address, '192.0.2.9', 'its player goes there, too');
-  assert.deepEqual([isWell(supervisor), saved], [[true, true], []]);
-  world.isDiskFull = false;
-  await pass(6);
-  assert.deepEqual(saved, [['192.0.2.9', '192.0.2.2']], 'once');
+  assert.deepEqual([isWell(supervisor), addresses()], [[true, true], ['192.0.2.9', '192.0.2.2']]);
   await closed(supervisor);
 });
 
@@ -136,7 +136,7 @@ test('two strings that swapped their addresses: nothing is sent to the wrong one
   const { news } = latest(1);
   const heldAt = news.findIndex(({ hold }) => hold === true);
   assert.ok(heldAt >= 0 && heldAt < news.findIndex(({ config }, i) => i > 0 && config));
-  assert.deepEqual(saved.at(-1), ['192.0.2.2', '192.0.2.1']);
+  assert.deepEqual(addresses(), ['192.0.2.2', '192.0.2.1']);
   assert.deepEqual(isWell(supervisor), [true, true]);
   await closed(supervisor);
 });
@@ -144,7 +144,7 @@ test('two strings that swapped their addresses: nothing is sent to the wrong one
 test('swapped just after the set-up, and nobody could say who is who: soon no two play on one string', async () => {
   const [, two] = world.lamps;
   [one.address, two.address] = [two.address, one.address];
-  const supervisor = await openSupervisor(ENTRIES, { show: { id: 'candles', start: 1 } });
+  const supervisor = openSupervisor(ENTRIES, { drivers, show: { id: 'candles', start: 1 } });
   // Those of the first string all get lost, so what is there is taken for it; the second one then hears the truth.
   world.namesLost = 5;
   const places = () => world.players.map(({ news }) => news.findLast(({ config }) => config)?.config.address);
@@ -297,8 +297,7 @@ test('strings that are changed again right away: one change after the other, and
   const supervisor = await started();
   const [, two] = world.players;
   two.hangs = true;
-  const steps = [[ENTRIES[0]], ENTRIES, [ENTRIES[1]], ENTRIES].map(entries => supervisor.configure(entries));
-  saved = [];
+  const steps = [[ENTRIES[0]], ENTRIES, [ENTRIES[1]], ENTRIES].map(next => supervisor.configure(next));
   world.lamps[0].address = '192.0.2.9'; // and one gets another address just now
   await pass(40);
   await Promise.all(steps);
@@ -307,8 +306,7 @@ test('strings that are changed again right away: one change after the other, and
   const given = timesOf('lights given back');
   const [begun] = world.heard.filter(({ what, n }) => what === 'player started' && n === 2);
   assert.ok(given.length && begun && given[0] <= begun.at - began + 0.01, JSON.stringify([given, begun]));
-  for (const addresses of saved) assert.equal(addresses.length, 2, 'never the strings of a step in between');
-  assert.deepEqual(saved.at(-1), ['192.0.2.9', '192.0.2.2']);
+  assert.deepEqual(addresses(), ['192.0.2.9', '192.0.2.2']);
   await closed(supervisor);
 });
 
@@ -343,9 +341,9 @@ test('strings can be changed and everything closed in the middle of a search', a
   assert.ok(world.players.every(player => player.isOver));
 });
 
-test('new addresses are saved while the search is just finding them: afterwards no string is told to wait', async () => {
+test('new addresses are set while the search is just finding them: afterwards no string is told to wait', async () => {
   const moved = [{ ...ENTRIES[0], address: '192.0.2.5' }, { ...ENTRIES[1], address: '192.0.2.1' }];
-  // Somewhere in here the search finds the first one, at the very moment at which it is saved.
+  // Somewhere in here the search finds the first one, at the very moment at which it is set.
   for (let after = 9; after < 10.5; after += 0.02) {
     Object.assign(world, { players: [], lamps: ENTRIES.map(({ id, address }) => ({ id, address, isOn: true, showsFrames: true, loses: 0 })) });
     const supervisor = await started();
@@ -357,7 +355,7 @@ test('new addresses are saved while the search is just finding them: afterwards 
     await pass(60);
     for (const n of [1, 2]) {
       const holds = latest(n).news.filter(({ hold }) => hold !== undefined).map(({ hold }) => hold);
-      assert.notEqual(holds.at(-1), true, `string ${n}, saved after ${after.toFixed(2)} s`);
+      assert.notEqual(holds.at(-1), true, `string ${n}, set after ${after.toFixed(2)} s`);
     }
     assert.deepEqual(isWell(supervisor), [true, true]);
     await closed(supervisor);

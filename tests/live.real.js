@@ -186,7 +186,9 @@ test('a trial is over after twelve hours, and what changed below comes as softly
         },
       ],
     }),
-    supervisor: () => ({ setLive: x => told.push(x), addPictures() {} }),
+    isPlayed: () => true,
+    showPictures: pictures => told.push(pictures),
+    endPictures: how => told.push(how),
     isMeasuring: () => false,
     gently() {},
     clock: () => time,
@@ -206,7 +208,7 @@ test('a trial is over after twelve hours, and what changed below comes as softly
   trial.end('lights');
   assert.equal(told.length, 3);
   assert.equal(told.at(-1).fade_s, 1);
-  assert.equal(Math.round(10 * (told.at(-1).end - time)), 1);
+  assert.equal(Math.round(10 * told.at(-1).rest_s), 1);
   time += 20;
   trial.end('chosen');
   assert.equal(told.length, 3, 'nothing is left of it');
@@ -218,16 +220,18 @@ test('settings are restored while a browser sends pictures: the players hear tha
     show: { get: () => ({ id: 'rings', fade_s: 1 }), start: () => 900, onChange() {} },
     lights: { flashing: () => true },
     layout: () => ({ strings: [{ points: [[0, 0, 0]] }] }),
-    supervisor: () => ({ setLive: x => told.push(x), addPictures() {} }),
+    isPlayed: () => true,
+    showPictures: pictures => told.push(pictures),
+    endPictures: how => told.push(how),
     isMeasuring: () => false,
     gently() {},
     clock: () => 1000,
   });
   const { token } = await trial.begin();
   trial.pictures(token, 0, new Uint8Array(3));
-  assert.equal(told.at(-1).end, undefined);
+  assert.deepEqual([told.length, told[0].from, told[0].parts.length], [1, 0, 1]);
   trial.close();
-  assert.ok(told.at(-1).end >= 1000 && told.at(-1).fade_s > 0, JSON.stringify(told));
+  assert.ok(told.at(-1).rest_s >= 0 && told.at(-1).fade_s > 0, JSON.stringify(told));
 });
 
 test('the pictures are on all strings at the same moment, and go softly', async () => {

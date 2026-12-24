@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { sameId } from '../shared/same-lights.js';
-import { openHome } from '../server/home.js';
+import { homeOf } from './help/home.js';
 import { carryOver, layoutFor } from '../server/points.js';
 import { openStore } from '../server/store.js';
 
@@ -85,7 +85,7 @@ test('LEDs wired to this computer have no address, and hang on one tree all the 
   store.write('strings', [wired, simulated]);
   fs.mkdirSync(path.join(folder, 'trees', '2'), { recursive: true });
   fs.writeFileSync(path.join(folder, 'trees', '2', 'strings.json'), JSON.stringify([wired, simulated]));
-  const home = openHome(store, { version: '1.0.0', plays: false });
+  const home = homeOf(store);
   t.after(async () => {
     await home.close();
     fs.rmSync(folder, { recursive: true, force: true });

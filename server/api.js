@@ -54,6 +54,7 @@ const TOPICS = ['pictures', 'sound'];
  * is about, `targets` that one or all of them, `encrypted` whether the browser came over https.
  *
  * home, store   lasting-home.js, store.js
+ * player        what plays on the lights (docs/architecture/player-api.md)
  * version, page of the program, and of its page (page-version.js)
  * plays         whether the lights are played from here
  * link          the connection to Home Assistant (home-assistant/link.js)
@@ -62,7 +63,7 @@ const TOPICS = ['pictures', 'sound'];
  * Returns the function that finds the handler of a request such as 'POST show'. Whoever adds one describes it
  * in docs/api/openapi.json; a test says so, too.
  */
-export function openApi({ home, store, version, page, plays, link, filmFolder }) {
+export function openApi({ home, player, store, version, page, plays, link, filmFolder }) {
   /** For the page: all trees, also those that could not be opened. */
   function aboutTree({ id, name = '' }) {
     const tree = home.treeOf(id);
@@ -102,7 +103,7 @@ export function openApi({ home, store, version, page, plays, link, filmFolder })
 
   const requests = {
     ...link.requests,
-    ...settingsRequests({ home, store, version, plays, link }),
+    ...settingsRequests({ home, player, store, version, plays, link }),
     'GET state': ({ tree }) => state(tree),
     'GET layout': ({ tree }) => tree.layout(),
     'GET log': logText,
@@ -278,12 +279,8 @@ export function openApi({ home, store, version, page, plays, link, filmFolder })
     },
   };
 
-  function handlerOf(request, tree) {
-    const handler = requests[request] ?? tree.scanRequests[request];
-    // Only the setup has to wait until the drivers are found.
-    return handler ?? tree.setupRequests.then(setup => setup[request]);
-  }
-  /** Resolves to all there are, such as 'POST show': for the test that compares docs/api/openapi.json with them. */
-  handlerOf.known = async tree => [requests, tree.scanRequests, await tree.setupRequests].flatMap(Object.keys);
+  const handlerOf = (request, tree) => requests[request] ?? tree.requests[request];
+  /** All there are, such as 'POST show': for the test that compares docs/api/openapi.json with them. */
+  handlerOf.known = tree => [requests, tree.requests].flatMap(Object.keys);
   return handlerOf;
 }

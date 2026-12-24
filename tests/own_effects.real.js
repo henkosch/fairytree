@@ -7,7 +7,7 @@ import test from 'node:test';
 import { now as clockNow } from '../shared/node/clock.js';
 import { useLayout } from '../player/effects.js';
 import { find } from '../server/catalogue.js';
-import { openHome } from '../server/home.js';
+import { homeOf } from './help/home.js';
 import { openStore } from '../server/store.js';
 import { flashesOf, picturesOf, withCode } from './help/own-code.js';
 import { flips, light, movement, proper, treeOf } from '../tools/lib/measure.js';
@@ -124,7 +124,7 @@ export default { title: 'Late', defaults: { pace: 1 }, colors(t, p) {
   return placesOf(p).map(() => [v, v, v]);
 } };`;
   fs.writeFileSync(path.join(folder, 'effects', 'late.js'), late);
-  const home = openHome(store, { version: '1.0.0', plays: false });
+  const home = homeOf(store);
   t.after(async () => {
     await home.close();
     fs.rmSync(folder, { recursive: true, force: true });

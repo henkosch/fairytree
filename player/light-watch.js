@@ -25,12 +25,11 @@ function openPauses(pace) {
 
 /**
  * lights       of the string (string-lights.js)
- * player       plays on them (player-process.js); it ends when the string is not wanted any more
+ * player       plays on them (string-process.js); it ends when the string is not wanted any more
  * say          writes into the log
- * beforeEach() is called before every question
  * isClosing()  whether everything ends
  */
-export function openWatch({ lights, player, pace, say, beforeEach, isClosing }) {
+export function openWatch({ lights, player, pace, say, isClosing }) {
   const pauses = openPauses(pace);
   let next = null;                       // other lights are to take the place of these, see changeTo()
   let isLeaving = false;                 // nobody wants this string any more
@@ -74,7 +73,6 @@ export function openWatch({ lights, player, pace, say, beforeEach, isClosing }) 
     isWoken = false;
     let result = RESULT.TROUBLE;
     try {
-      beforeEach();
       result = await lights.ask();
     } catch (e) {
       say('check failed:', e.message);
@@ -109,8 +107,6 @@ export function openWatch({ lights, player, pace, say, beforeEach, isClosing }) 
       ended = areFree ? areFree.then(watch) : watch();
     },
     ended: () => ended,
-    /** The entry to be saved: what was just set up, not the lights it is taking the place of. */
-    entryToKeep: () => next?.entry ?? lights.entry(),
     /** Other lights, or another name. `release`: the ones before are given back. `areFree`: a promise,
      * nobody else has the new ones any more. `letGo()` is called when nobody here has the ones before any more.
      * Resolves when it is done. */

@@ -63,20 +63,20 @@ const nothingKnown = () => ({
 
 /**
  * entry         of strings.json
- * drivers       all there are
- * player        plays on these lights (player-process.js)
+ * drivers       all there are, or a promise of them
+ * player        plays on these lights (string-process.js)
  * say(...what)  writes into the log
- * onEntry()     the entry has changed: another address, or the id is known now
+ * onFound(found)  { was, id, address }: the entry `was` like this, and now it is known who or where it is
  * onMoved()     it was found at a new address
  * isClosing()   whether everything ends
  */
-export function openStringLights({ entry: firstEntry, drivers, pace, player, say, onEntry, onMoved, isClosing }) {
+export function openStringLights({ entry: firstEntry, drivers, pace, player, say, onFound, onMoved, isClosing }) {
   let entry = firstEntry;
+  let driver;                            // its kind of lights, once they were opened
   let light = null;                      // the driver's string
   let session;                           // what the lights gave us and only one process can hold, such as a login
   let known = nothingKnown();
   const timeout = 1000 * pace.answer;
-  const driver = () => drivers.find(one => one.id === entry.driver);
 
   function closeLight() {
     light?.close();
@@ -96,8 +96,9 @@ export function openStringLights({ entry: firstEntry, drivers, pace, player, say
   /** False if the driver cannot do anything with the entry. */
   async function openLight() {
     try {
-      if (!driver()) throw new Error(`no driver "${entry.driver}"`);
-      light = await driver().open(entry);
+      driver = (await drivers).find(one => one.id === entry.driver);
+      if (!driver) throw new Error(`no driver "${entry.driver}"`);
+      light = await driver.open(entry);
     } catch (e) {
       if (known.detail !== 'settings') say(e.message);
       known.ok = false;
@@ -109,30 +110,32 @@ export function openStringLights({ entry: firstEntry, drivers, pace, player, say
   }
 
   // --------------------------------------------------------------- where it is
+  /** From now on more is known of it: its address, or its id. */
+  function found(more) {
+    const was = entry;
+    entry = { ...entry, ...more };
+    onFound({ was, id: entry.id, address: entry.address });
+  }
   /** Looks for it everywhere. THERE: only an answer got lost. */
   async function search() {
     if (!entry.id) return TROUBLE;
-    const found = await driver().discover({ timeout: SEARCH * timeout });
-    const ours = found.find(one => sameId(one.id, entry.id));
+    const all = await driver.discover({ timeout: SEARCH * timeout });
+    const ours = all.find(one => sameId(one.id, entry.id));
     if (!ours || isClosing()) return TROUBLE;
     if (ours.address === entry.address) return THERE;
     say('found at a new address');
     closeLight();
-    entry = { ...entry, address: ours.address };
+    found({ address: ours.address });
     player.tell({ config: entry });
-    onEntry();
     onMoved();
     return MOVED;
   }
   /** Asks at its address who is there: 'ours', 'another', or 'unknown' if that question got no answer. */
   async function identify() {
-    const { address } = entry, found = await driver().discover({ timeout, address });
-    const there = found.find(one => one.address === address);
+    const { address } = entry, all = await driver.discover({ timeout, address });
+    const there = all.find(one => one.address === address);
     if (!there?.id) return 'unknown';
-    if (!entry.id) {
-      entry = { ...entry, id: there.id };
-      onEntry();
-    }
+    if (!entry.id) found({ id: there.id });
     return sameId(there.id, entry.id) ? 'ours' : 'another';
   }
   /** Is it really this string that has answered? It is not asked every time. 'unknown': it has never said. */
@@ -265,7 +268,8 @@ export function openStringLights({ entry: firstEntry, drivers, pace, player, say
     async points() {
       const isUnasked = () => !light || (light.points && known.ok === null);
       for (const end = now() + FIRST_WORD_S; isUnasked() && now() < end;) await sleep(100);
-      return await light?.points?.() ?? null;
+      // A driver that somebody wrote may answer anything: what JSON cannot hold does not get out.
+      return JSON.parse(JSON.stringify(await light?.points?.() ?? null));
     },
     isAway: () => known.misses > 0,
     /** The player has told them to show our pictures from now on. */
@@ -318,11 +322,11 @@ export function openStringLights({ entry: firstEntry, drivers, pace, player, say
     entry: () => entry,
     /** What a new player has to know of them. */
     forPlayer: () => ({ config: entry, session, own: known.own, hold: known.isHeld }),
-    /** For the page. */
+    /** `seen`: when they last answered, on our clock; null if they never did. */
     state: () => ({
       leds: light?.leds ?? entry.leds ?? 0,
       ok: known.ok, detail: known.detail, unsure: known.isUnsure, lost: known.lost,
-      seen_s: known.seen === null ? null : Math.round(now() - known.seen),
+      seen: known.seen,
     }),
   };
 }

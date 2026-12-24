@@ -15,6 +15,7 @@ import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
+import { openPlayer } from '../player/index.js';
 import { log, logTo } from '../shared/node/log.js';
 import { onEdit } from '../shared/node/fresh.js';
 import { goFirst } from '../shared/node/priority.js';
@@ -40,19 +41,20 @@ const { values: options } = parseArgs({ options: {
 if (options.log) logTo(path.resolve(options.log));
 
 const store = openStore(path.resolve(options.data || path.join(ROOT, 'data')));
-// Drivers of the owner's own. The players hear of the folder, too (player/drivers/index.js).
+// Drivers of the owner's own: the player looks there (player/drivers/index.js).
 const ownDrivers = store.pathOf('drivers');
 if (!process.env.TREE_DRIVERS && fs.existsSync(ownDrivers)) process.env.TREE_DRIVERS = ownDrivers;
 
 goFirst();
 const { version } = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
 const plays = !options['no-players'];
-const home = openLastingHome(store, { version, plays });
+const player = openPlayer({ onEvent: event => home.hear(event) });
+const home = openLastingHome(store, { version, plays, player });
 onEdit(() => log('effects reloaded'), log);
 
 const link = openLink({ home, store, version, plays });
 const handlerOf = openApi({
-  home, store, version, page: pageVersion(ROOT), plays, link,
+  home, player, store, version, page: pageVersion(ROOT), plays, link,
   filmFolder: options.film ? path.join(ROOT, 'frontend', 'clips') : null,
 });
 const server = http.createServer(openRequests({ store, home, handlerOf, root: ROOT }));

@@ -19,3 +19,10 @@ export function sameLights(a, b) {
 
 /** Simulated strings are nobody's: they may be on every tree. */
 export const isReal = ({ driver }) => driver !== 'simulated';
+
+/** The strings of a tree, now that more is known of the lights of one of them: { was, id, address }. The entry `was` like
+ * this, and where or who they are is something else now. If it is not among them any more, nothing changes. */
+export function withFound(strings, { was, id, address }) {
+  const isMeant = one => placeOf(one) === placeOf(was) && (one.id ?? null) === (was.id ?? null);
+  return strings.map(one => (isMeant(one) ? { ...one, id, address } : one));
+}

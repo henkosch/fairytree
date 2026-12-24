@@ -1,8 +1,8 @@
-/* Which strings may not be played together (server/overlaps.js). */
+/* Which strings may not be played together (player/overlaps.js). */
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { findDrivers } from '../player/drivers/index.js';
-import { asKept, asTold, isAside, setAside } from '../server/overlaps.js';
+import { asTold, isAside, setAside } from '../player/overlaps.js';
 
 const drivers = await findDrivers();
 const AT = '192.0.2.7', ELSEWHERE = '192.0.2.8';
@@ -40,10 +40,8 @@ test('strings that are made up, or that no driver understands, are in nobody’s
   assert.deepEqual(aside([{ driver: 'gone' }, { driver: 'gone' }, dmx('x'), dmx('x')])[0].slice(0, 2), [false, false]);
 });
 
-test('one that is set aside is still the same in the file and on the page', () => {
+test('one that is set aside is still the same on the page', () => {
   const [[, second]] = setAside([[dmx(1), dmx(1, { name: 'Second' })]], drivers);
-  assert.deepEqual(asKept(second), dmx(1, { name: 'Second' }));
   assert.deepEqual(asTold({ ...second, ok: false, detail: 'settings' }), { ...dmx(1, { name: 'Second' }), ok: false, detail: 'overlaps' });
-  assert.deepEqual(asKept(dmx(1)), dmx(1));
   assert.deepEqual(asTold({ driver: 'e131', detail: 'no answer' }), { driver: 'e131', detail: 'no answer' });
 });

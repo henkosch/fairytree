@@ -38,14 +38,16 @@ export const portFor = treeId => USUAL_PORT + Number(treeId) - 1;
  * kept             { read(), write(settings) }: { on, port }, as somebody set them. An error if that is not possible
  * usualPort        until somebody says otherwise
  * show, layout()   of this tree, as for live.js
- * supervisor()     plays on the lights (keeper.js), null while nothing is played
+ * isPlayed()       whether the lights are played from here
+ * showPictures(), endPictures()   put pictures on the lights, and take them away (docs/architecture/player-api.md)
  * mayFlash()       whether anything may flash
  * isMeasuring(id)  whether a show is a pattern for measuring
  * isTrying()       whether a page tries code on the tree
  * isCovered()      whether something lies over the show for a moment
  * listen, clock    so tests can bring their own
  */
-export function openReceived({ kept, usualPort, show, layout, supervisor, mayFlash, isMeasuring, isTrying, ...own }) {
+export function openReceived({ kept, usualPort, show, layout, mayFlash, isMeasuring, isTrying, ...own }) {
+  const { isPlayed, showPictures, endPictures } = own;
   const { listen = listenAt, clock = now, isCovered = () => false } = own;
   let { on: isOn = false, port = usualPort } = kept.read();
   let socket = null, trouble = null;
@@ -119,7 +121,7 @@ export function openReceived({ kept, usualPort, show, layout, supervisor, mayFla
     if (time < faded) return;
     if (!isCovering) log('pictures from another program');
     isCovering = true;
-    supervisor()?.receive(stringsIn(picture, 0, leds).map(rgb => ({ rgb: rgb.toString('base64') })));
+    showPictures({ parts: stringsIn(picture, 0, leds).map(rgb => ({ rgb: rgb.toString('base64') })) });
   }
   /** Notes whether it flashes. */
   function lookAt(picture, time) {
@@ -137,7 +139,7 @@ export function openReceived({ kept, usualPort, show, layout, supervisor, mayFla
     const isDim = !mayFlash() && sender.dimmed > sender.number - FPS, rest_s = isDim ? CALM_S : SOON_S;
     faded = clock() + rest_s + fade_s;
     log('no more pictures from another program:', reason() ?? 'over');
-    supervisor()?.endReceived({ rest_s, fade_s });
+    endPictures({ rest_s, fade_s });
   }
   function forget() {
     if (!sender) return;
@@ -166,7 +168,7 @@ export function openReceived({ kept, usualPort, show, layout, supervisor, mayFla
     socket?.close();
     forget();
     trouble = null;
-    socket = isOn && supervisor() ? listen(port, { hear, trouble: what => {
+    socket = isOn && isPlayed() ? listen(port, { hear, trouble: what => {
       trouble = what;
     } }) : null;
   }

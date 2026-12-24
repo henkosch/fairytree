@@ -5,14 +5,16 @@ import test from 'node:test';
 import { button, element, fakePage } from './help/fake-page.js';
 import { settled } from './help/wait.js';
 import { findDrivers } from '../player/drivers/index.js';
-import { aboutDrivers } from '../server/entries.js';
+import { aboutDrivers, whichAreAvailable } from '../player/about-drivers.js';
+import { driversForPage } from '../server/entries.js';
 import { LANGUAGES } from '../frontend/ui/i18n.js';
 
 fakePage();
 const i18n = await import('../frontend/ui/i18n.js');
 const { byHand } = await import('../frontend/panels/setup/by-hand.js');
 await i18n.need('setup');
-const drivers = await aboutDrivers(await findDrivers());
+const all = await findDrivers();
+const drivers = driversForPage(aboutDrivers(all), await whichAreAvailable(all));
 
 /** The form for one kind of lights: what is typed is by the key of the setting. */
 function openForm(id, { missing, answer } = {}) {

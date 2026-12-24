@@ -4,7 +4,7 @@
  *
  * From one moment to the next, with nothing in between, everything the home knew is
  * read again. What was still under way in the one before cannot write into the new
- * files. Only the players go on, so no lights are given back that hang on the tree
+ * files. Only the player goes on, so no lights are given back that hang on the tree
  * before and after; those would shine as they like for a moment, also where somebody
  * has switched them off.
  */
@@ -22,7 +22,8 @@ export function openLastingHome(store, about, open = openHome) {
     // First what is only in the memory yet: it must not come after the change.
     home.saveNow();
     change();
-    const running = home.letGo();
+    const before = home.trees().map(({ id }) => id);
+    home.letGo();
     let failure = null;
     try {
       Object.assign(home, open(store, about));
@@ -32,7 +33,8 @@ export function openLastingHome(store, about, open = openHome) {
       Object.assign(home, open(store, about));
       failure = e;
     }
-    if (about.plays) await home.goOnWith(running);
+    for (const id of before.filter(one => !home.treeOf(one))) about.player.closeTree(id);
+    if (about.plays) await home.play();
     if (failure) throw failure;
   }
   return Object.assign(home, { reopen });

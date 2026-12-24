@@ -5,7 +5,7 @@
  * the supervisor asks again later. The log says which driver it was, and in what.
  */
 const STEP_MS = 1000;
-/** In seconds. A player that waits so long has not played well, see player-process.js. */
+/** In seconds. A player that waits so long has not played well, see string-process.js. */
 const FOR_PLAYING = 15;
 /** Logging in to Twinkly takes six answers of a second at most, and a small Raspberry Pi needs up to 20 s to say what
  * it has. */

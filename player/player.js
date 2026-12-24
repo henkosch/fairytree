@@ -1,4 +1,4 @@
-/* Plays the show on one string. The supervisor (server/keeper.js) starts one of
+/* Plays the show on one string. The supervisor (keeper.js) starts one of
  * these per string and tells it everything over their channel; when that closes,
  * the player gives the lights back and ends, so none is left running on its own.
  *
@@ -28,19 +28,19 @@
  *   mistake  { id, version, problem }: it made a mistake
  *   stuck    { id, version }: its process hung or ended
  */
-import { findDrivers } from './drivers/index.js';
 import { createDimmer } from '../shared/dimmer.js';
 import { USUAL_RATE } from '../shared/frame-rate.js';
 import { now, sleep, until } from '../shared/node/clock.js';
 import { onEdit } from '../shared/node/fresh.js';
+import { goFirst } from '../shared/node/priority.js';
+import { withLimits } from './driver-limits.js';
+import { findDrivers } from './drivers/index.js';
 import { isMeasuring, pointsOf, useLayout } from './effects.js';
 import { evenness } from './evenness.js';
 import { openLive } from './live.js';
 import { openMixer } from './mixer.js';
-import { openReceived } from './received.js';
-import { withLimits } from '../shared/node/driver-limits.js';
-import { goFirst } from '../shared/node/priority.js';
 import { openOwnColour } from './own-colour.js';
+import { openReceived } from './received.js';
 
 const COMPLAIN_S = 60;                   // not more often about the same mistake
 const BLINK_S = 4;
@@ -135,7 +135,7 @@ async function openLight(config, session, release) {
   if (release && !held) await giveBack();
   light?.close();
   isOn = null;
-  // The supervisor says why: it is not known here, or the string is not to be played for now (server/overlaps.js).
+  // The supervisor says why: it is not known here, or the string is not to be played for now (overlaps.js).
   light = next ?? null;
   if (!light) return;
   raw = !!config.raw;

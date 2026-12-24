@@ -261,10 +261,9 @@ function tree(t, { kept = { on: true }, mayFlash = true, openWay } = {}) {
     },
     show: { get: () => ({ id: now.id, fade_s: 2 }), onChange: tell => (changed = tell) },
     layout: () => LAYOUT,
-    supervisor: () => ({
-      receive: parts => now.told.push({ at: now.time, picture: parts.map(({ rgb }) => [...Buffer.from(rgb, 'base64')]) }),
-      endReceived: end => now.told.push({ at: now.time, end }),
-    }),
+    isPlayed: () => true,
+    showPictures: ({ parts }) => now.told.push({ at: now.time, picture: parts.map(({ rgb }) => [...Buffer.from(rgb, 'base64')]) }),
+    endPictures: end => now.told.push({ at: now.time, end }),
     mayFlash: () => now.mayFlash,
     fps: () => 25,
     isMeasuring: id => id === 'scan',

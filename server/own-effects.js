@@ -2,14 +2,13 @@
  * runs. A program only comes from that folder, where its owner put it by hand, or
  * restored it with all settings (settings-restore.js).
  *
- * A file is read once and tried (player/trial.js). From then on the players and
- * the pages get the text that was tried, not the file: a broken edit changes
- * nothing on the tree. What is known about each file is in own-versions.js. This
- * process never runs any of it: whoever does puts a fence around it (player/run.js).
+ * A file is read once, and the player tries it (tryEffect in
+ * docs/architecture/player-api.md). From then on the strings and the pages get the text
+ * that was tried, not the file: a broken edit changes nothing on the tree. What is known
+ * about each file is in own-versions.js. The server never runs any of it.
  */
 import fs from 'node:fs';
 import { effectsOf, idOf, isShared, readTexts } from './own-files.js';
-import { tryOut } from '../player/trial.js';
 import { why } from '../shared/reasons.js';
 import { log } from '../shared/node/log.js';
 import { openOwnVersions } from './own-versions.js';
@@ -32,9 +31,8 @@ function namesIn(folder) {
 }
 
 /** `version` is that of the program. `changed(id)` is called when an effect came, went or is another one now;
- * `layouts()` gives the layouts it is tried on, one for each tree. `patience_s` and `again` are for impatient
- * tests. */
-export function openOwnEffects({ store, version: program, layouts, changed, patience_s, again = AGAIN_MS }) {
+ * `player` tries them on `layouts()`, one for each tree. `again` is for impatient tests. */
+export function openOwnEffects({ store, version: program, player, layouts, changed, again = AGAIN_MS }) {
   const folder = store.pathOf('effects'), files = openOwnVersions({ store, changed });
   const { recordOf, complain, drop, goodOf, allGood } = files;
   let unreadBefore = [];                         // what could not be read the last time
@@ -43,7 +41,7 @@ export function openOwnEffects({ store, version: program, layouts, changed, pati
   // --------------------------------------------------------------- the trials
   async function attempt(code, trees) {
     const record = recordOf(code.file), known = files.knownBad(code);
-    const { good: about, problem, passing } = known ?? await tryOut(code, trees, { patience_s });
+    const { good: about, problem, passing } = known ?? await player.tryEffect(code, trees);
     if (isClosed) return;
     record.tryAgainAt = passing ? Date.now() + again : Infinity;
     if (about) {
@@ -128,7 +126,7 @@ export function openOwnEffects({ store, version: program, layouts, changed, pati
     shows: () => allGood().map(({ code: { id }, effect, about: { titles, stories, flashes } }) => (
       { id, effect, titles, stories, flashes }
     )),
-    /** For whoever draws it (player/run.js): the text that was tried, or undefined if it is none of these. */
+    /** For the player, which draws it: the text that was tried, or undefined if it is none of these. */
     code: id => goodOf(id)?.code,
     /** For the pages: a file of a version, or nothing. */
     text(version, file) {

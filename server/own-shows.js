@@ -15,16 +15,17 @@ import { openUntilKept } from './until-kept.js';
 /**
  * store      the home's data folder
  * version    of the program: own effects are tried anew with every one
+ * player     tries them (docs/architecture/player-api.md)
  * trees()    those in use (tree.js)
  * layouts()  one for each kind of tree: own effects are tried on all of them
  * marks      a Map of tree -> which of our effects flash on it, { flashing, isUnchecked } (openMarks in flashing.js)
  */
-export function openOwnShows({ store, version, trees, layouts, marks }) {
+export function openOwnShows({ store, version, player, trees, layouts, marks }) {
   const kept = { profiles: store.read('profiles'), recipes: store.read('recipes') };
   const allMarks = () => [...new Set([...marks.values()].flatMap(({ flashing }) => flashing))];
   const isUnchecked = id => [...marks.values()].some(one => one.isUnchecked(id));
   const ownEffects = openOwnEffects({
-    store, version, layouts,
+    store, version, player, layouts,
     changed(id) {
       // Profiles of it draw something else now.
       book.forgetMeasured(id);

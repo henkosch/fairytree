@@ -1,5 +1,5 @@
 /* Two strings that write to the same part of a controller would fight over it: two
- * players, one set of LEDs. The setup refuses that (setup.js). But the files may say
+ * players, one set of LEDs. The setup refuses that (server/setup.js). But the files may say
  * so all the same, from an older version or changed by hand. Then the later one is
  * set aside: it stays in the files as it is, but nobody plays on it, and the page
  * says why (`overlaps`).
@@ -8,17 +8,21 @@
  * a player for it. So it keeps its number, and the others their places on the tree.
  */
 import { sameId, sameLights } from '../shared/same-lights.js';
-import { isInTheWay } from './entries.js';
 
 /** What stands before the driver of a string that is set aside. */
 const ASIDE = 'overlaps ';
 export const isAside = ({ driver }) => driver.startsWith(ASIDE);
 const aside = entry => ({ ...entry, driver: ASIDE + entry.driver });
 /** An entry as it is in the file, from one that the supervisor has. */
-export const asKept = entry => (isAside(entry) ? { ...entry, driver: entry.driver.slice(ASIDE.length) } : entry);
-/** What the page is told about a string, from what the supervisor says about it (http.md). */
+const asKept = entry => (isAside(entry) ? { ...entry, driver: entry.driver.slice(ASIDE.length) } : entry);
+/** What the server is told about a string, from what the supervisor says about it. */
 export const asTold = string => (isAside(string) ? { ...asKept(string), detail: 'overlaps' } : string);
 
+/** Whether two strings would write over each other, as far as their driver knows. */
+function isInTheWay(a, b, drivers) {
+  const { occupies } = drivers.find(driver => driver.id === a.driver);
+  return !!occupies && a.driver === b.driver && occupies(a).some(part => occupies(b).includes(part));
+}
 function wouldFight(a, b, drivers) {
   if (a.address && sameLights(a, b)) return true;
   // Two that are known to be different: one of the addresses is an old one, and it will be looked for.

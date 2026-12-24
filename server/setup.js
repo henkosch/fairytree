@@ -3,15 +3,12 @@
  */
 import { createHash } from 'node:crypto';
 import dns from 'node:dns/promises';
-import { findDrivers } from '../player/drivers/index.js';
 import naturalTree from '../shared/trees/natural.js';
-import { withLimits } from '../shared/node/driver-limits.js';
 import { log } from '../shared/node/log.js';
 import { sameLights } from '../shared/same-lights.js';
-import { aboutDrivers, areTooMany, entriesOf, entryOf, isAt, isInTheWay } from './entries.js';
+import { areTooMany, driversForPage, openEntryCheck } from './entries.js';
 import { isHomeAddress } from './home-addresses.js';
 import { Refused } from './http.js';
-import { openLightsAround } from './lights-around.js';
 import { fitted, isFlat, isMapFor } from './lights-map.js';
 import { carryOver, ledsOf } from './points.js';
 
@@ -43,23 +40,26 @@ function layoutWound(wound, leds) {
 }
 const hashOf = value => createHash('sha256').update(JSON.stringify(value)).digest('hex').slice(0, 12);
 
-/** Resolves to what the page can ask for the setup: request -> handler (http.js).
+/** What the page can ask for the setup: request -> handler (http.js).
  *
  * id                     of the tree
  * strings()              the strings set up so far, as in strings.json
  * layout()               the stored layout, or null
  * places()               where the LEDs are on it, as it is played: never null
  * place(layout)          has them somewhere else from now on; the layout before can be gone back to
- * supervisor()           plays on them (keeper.js), null while the lights are not played from here
- * elsewhere(string)      the other tree of this home that has it: { id, blink() }, or nothing
+ * player                 knows the kinds of lights, and finds them (docs/architecture/player-api.md)
+ * isPlayed()             whether this tree is played from here
+ * elsewhere(string)      the id of the other tree of this home that has it, or nothing
  * onOtherTrees()         what hangs on the others: [{ id, strings }]
  * hang(strings, layout)  puts them on this tree and takes them off the others: all of it, or an error and nothing
  *                        has changed. Resolves when they play here
  */
-export async function openSetup({ id, strings, layout, places, place, supervisor, elsewhere, onOtherTrees, hang }) {
-  const drivers = withLimits(await findDrivers(log));
-  const around = openLightsAround({ drivers, treeOf: string => elsewhere(string)?.id });
-  let about = await aboutDrivers(drivers);
+export function openSetup({ id, strings, layout, places, place, player, isPlayed, elsewhere, onOtherTrees, hang }) {
+  let drivers = null;                    // for the page, as it was told last
+  /** Whoever has just mended what was missing opens the setup again. On a small computer this may take a while. */
+  async function askForDrivers() {
+    drivers = driversForPage(await player.listDrivers(), await player.availableDrivers());
+  }
 
   // Two people may be at it at the same time. Whoever saves says which state
   // their changes were made to, so nobody undoes the other's without knowing. A
@@ -71,7 +71,7 @@ export async function openSetup({ id, strings, layout, places, place, supervisor
   const present = () => ({
     revision: revision(),
     strings: strings(),
-    drivers: about,
+    drivers,
     wound: layout()?.wound ?? null,
     measured: isMeasured(),
     unmeasured: (layout()?.strings ?? []).flatMap((string, i) => (string.guessed ? [i] : [])),
@@ -79,28 +79,29 @@ export async function openSetup({ id, strings, layout, places, place, supervisor
 
   /** The entries for what the page says, or Refused, as entriesOf does it. */
   async function entriesHere(given) {
-    const entries = await entriesOf(given, drivers);
+    const { entriesOf, know, isInTheWay } = await openEntryCheck(player), entries = await entriesOf(given);
     const refused = (i, key, reason, more) => new Refused(400, 'string', { string: i, key, ...more, reason });
     // Lights hang on one tree only. Somebody has to say that they hang here now.
     for (const [i, entry] of entries.entries()) {
       const theirs = given[i].move === true ? null : elsewhere(entry);
-      if (theirs) throw refused(i, 'elsewhere', 'it is on another tree', { tree: theirs.id });
+      if (theirs) throw refused(i, 'elsewhere', 'it is on another tree', { tree: theirs });
     }
+    const others = onOtherTrees();
+    // A string of another tree that is one of these comes over here, and so makes way there.
+    const staysInTheWay = (other, entry) => isInTheWay(entry, other) && !entries.some(one => sameLights(one, other));
+    await know(others.flatMap(({ strings: hung }) => hung));
     for (const [i, entry] of entries.entries()) {
-      const theirs = onOtherTrees().find(({ strings: hung }) => hung.some(other => staysInTheWay(other, entry, entries)));
+      const theirs = others.find(({ strings: hung }) => hung.some(other => staysInTheWay(other, entry)));
       if (theirs) throw refused(i, 'overlaps', 'a string of another tree has a part of it', { tree: theirs.id });
     }
     return entries;
   }
-  /** A string of another tree that is one of these `entries` comes over here, and so makes way there. */
-  const staysInTheWay = (other, entry, entries) => (
-    isInTheWay(entry, other, drivers) && !entries.some(one => sameLights(one, other))
-  );
-  /** Whether the strings or the layout are others by now. Without a supervisor the whole tree is another one: it was
-   * restored from a file meanwhile. */
-  const isChanged = known => known !== revision() || !supervisor();
+  /** Whether the strings or the layout are others by now. If this one is not played any more the whole tree is another
+   * one: it was restored from a file meanwhile. */
+  const isChanged = known => known !== revision() || !isPlayed();
 
   async function save({ revision: known, strings: given, wound, anew }) {
+    if (!drivers) await askForDrivers();
     const entries = await entriesHere(given), leds = entries.map(ledsOf), isWoundAnew = !!wound && entries.length > 0;
     if (areTooMany(leds)) throw new Refused(400, 'too many LEDs');
     // From here on nothing waits, so nobody can come in between.
@@ -119,21 +120,20 @@ export async function openSetup({ id, strings, layout, places, place, supervisor
 
   /** False if the string does not answer. */
   async function blink(given) {
-    const entry = await entryOf(given, drivers), i = strings().findIndex(string => isAt(string, entry));
-    if (i >= 0) return supervisor().blink(i);
-    const theirs = elsewhere(entry);
-    if (theirs) return theirs.blink();
-    const isHung = () => !!elsewhere(entry) || strings().some(string => isAt(string, entry));
-    return around.blink(entry, isHung);
+    const { entryOf } = await openEntryCheck(player), entry = await entryOf(given);
+    return player.blink(id, entry);
+  }
+  /** `address` undefined: everywhere. Each with the other tree that it hangs on. */
+  async function search(address) {
+    const { found, port_taken: isPortTaken } = await player.searchLights({ address });
+    return { found: found.map(one => ({ ...one, tree: elsewhere(one) })), port_taken: isPortTaken };
   }
 
   // ------------------------------------------------- lights that know where their LEDs are
   /** For each string its map, null for one that has none. */
-  function askForMaps() {
-    return Promise.all(strings().map(async (entry, i) => {
-      const map = await supervisor().pointsOf(i).catch(() => null), leds = ledsOf(entry);
-      return isMapFor(map, leds) ? map.slice(0, leds) : null;
-    }));
+  async function askForMaps() {
+    const maps = await player.measuredPoints(id);
+    return strings().map((entry, i) => (isMapFor(maps[i], ledsOf(entry)) ? maps[i].slice(0, ledsOf(entry)) : null));
   }
   const numbersOf = (maps, isMeant) => maps.flatMap((map, i) => (map && isMeant(map) ? [i] : []));
   /** Which strings know it, and which only as seen from one side: that does not help. */
@@ -143,6 +143,7 @@ export async function openSetup({ id, strings, layout, places, place, supervisor
   }
   /** Their maps count from now on. The other strings stay where they are. */
   async function takeMaps({ revision: known, anew }) {
+    if (!drivers) await askForDrivers();
     const maps = (await askForMaps()).map(map => (map && !isFlat(map) ? map : null));
     if (isChanged(known)) throw new Refused(409, 'changed meanwhile', { now: present() });
     if (!maps.some(Boolean)) throw new Refused(409, 'no map');
@@ -160,22 +161,20 @@ export async function openSetup({ id, strings, layout, places, place, supervisor
 
   /** A handler for what needs the lights. */
   const withLights = handler => request => {
-    if (!supervisor()) throw new Refused(409, 'the lights are not played from here');
+    if (!isPlayed()) throw new Refused(409, 'the lights are not played from here');
     return handler(request);
   };
   return {
     async 'GET setup'() {
-      // Whoever has just mended what was missing opens the setup again.
-      about = await aboutDrivers(drivers);
+      await askForDrivers();
       return present();
     },
     'POST setup': withLights(({ body }) => save(body)),
     'GET setup/maps': withLights(whoKnows),
     'POST setup/maps': withLights(({ body }) => takeMaps(body)),
     'POST setup/search': withLights(async ({ body: { address } }) => {
-      if (address === undefined) return around.search();
-      if (!await isAtHome(address)) throw new Refused(400, 'address');
-      return around.askAt(address);
+      if (address !== undefined && !await isAtHome(address)) throw new Refused(400, 'address');
+      return search(address);
     }),
     'POST setup/blink': withLights(async ({ body }) => {
       const hasAnswered = await blink(body).catch(e => {

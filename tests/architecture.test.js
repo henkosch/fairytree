@@ -82,6 +82,13 @@ test('every part uses only what it may', () => {
   }
 });
 
+test('every file that is imported is there', () => {
+  const isThere = file => fs.existsSync(path.join(ROOT, file));
+  for (const file of PROGRAM) {
+    assert.deepEqual(importedBy(file).filter(imported => !isThere(imported)), [], file);
+  }
+});
+
 /** The first circle among these, as a text; '' if there is none. `usedBy(one)` are those it needs. */
 function circleIn(all, usedBy) {
   const isDone = new Set();
@@ -104,14 +111,9 @@ test('nothing goes in a circle: neither the parts nor the files', () => {
   assert.equal(circleIn(['a', 'b', 'c'], one => ({ a: ['b'], b: ['c'], c: ['b'] })[one]), 'b > c > b', 'it finds one');
 });
 
-test('of the player the server uses what the document says, and nothing more', () => {
-  const known = tableOf('docs/architecture/overview.md', '### What still crosses the border of the player');
-  const used = {};
-  for (const file of filesOf('server')) {
-    const taken = importedBy(file).filter(one => one.startsWith('player/'));
-    for (const imported of taken) used[imported] = [...(used[imported] ?? []), file].sort();
-  }
-  assert.deepEqual(used, known);
+test('of the player the server knows the door only', () => {
+  const inside = file => file.startsWith('player/') && file !== 'player/index.js';
+  for (const file of filesOf('server')) assert.deepEqual(importedBy(file).filter(inside), [], file);
 });
 
 test('what is inside of a panel is known to panels only', () => {

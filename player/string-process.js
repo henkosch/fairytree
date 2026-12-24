@@ -1,4 +1,4 @@
-/* The process that plays on one string (player/player.js): starts it, starts it
+/* The process that plays on one string (player.js): starts it, starts it
  * again when it stops, ends one that hangs, and passes the news on.
  *
  * Times are in seconds. How patient it is comes with `pace`, see keeper.js.
@@ -7,7 +7,7 @@ import { fork } from 'node:child_process';
 import path from 'node:path';
 import { now, sleep } from '../shared/node/clock.js';
 
-const PROGRAM = path.join(import.meta.dirname, '..', 'player', 'player.js');
+const PROGRAM = path.join(import.meta.dirname, 'player.js');
 const GOODBYE_S = 2;                     // to give the lights back at the end
 const PLAYED_WELL_S = 30;                // after so long a stop is a new one, and not the same trouble again
 const IN_VAIN = 2;                       // stops in a row: one may be an accident
@@ -24,7 +24,7 @@ const LOOK_MS = 20;                      // how often is looked whether it holds
  * onSwitchedOff()                    it has just switched its lights off, because ours are off
  * onBegun()                          it has just told its lights to show our pictures from now on
  */
-export function openPlayer({ n, pace, say, greeting, onMistake, onStuck, onSwitchedOff, onBegun }) {
+export function openStringProcess({ n, pace, say, greeting, onMistake, onStuck, onSwitchedOff, onBegun }) {
   let child = null;
   let isReady = false;                   // it has asked for everything
   let ended = null;                      // a promise: this child has ended

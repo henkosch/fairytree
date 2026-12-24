@@ -1,4 +1,4 @@
-/* A pretended world for the supervisor (server/keeper.js): time that passes when
+/* A pretended world for the supervisor (player/keeper.js): time that passes when
  * it is told to, lights and players that are only objects, and everything that
  * happens written down. So an hour with a power cut takes milliseconds, and is the
  * same every time. Import it before the supervisor.
@@ -18,7 +18,6 @@ export const world = {
   lamps: [],
   users: {}, // who has opened the lights at an address
   players: [], // the processes, in the order in which they were started
-  isDiskFull: false,
   namesLost: 0, // so many of the next answers to "who is there?"
 };
 let timers = [];
@@ -64,7 +63,7 @@ async function answers(lamp, timeout) {
   return !isLost;
 }
 const lampAt = address => world.lamps.find(lamp => lamp.address === address);
-const driver = {
+export const driver = {
   id: 'pretended',
   async discover({ timeout, address }) {
     note(address ? 'who is there?' : 'looks everywhere');
@@ -152,18 +151,18 @@ Object.assign(globalThis, {
   setInterval: (call, ms) => addTimer(call, ms, ms),
   clearTimeout: removeTimer,
   clearInterval: removeTimer,
-  pretended: { fork, driver, log: (...what) => note(what.join(' ')), now: () => 1000 + world.time },
+  pretended: { fork, log: (...what) => note(what.join(' ')), now: () => 1000 + world.time },
 });
 const INSTEAD = {
-  'node:child_process': 'export const { fork } = pretended;',
-  '../player/drivers/index.js': `export const findDrivers = async () => [pretended.driver];`,
+  'node:child_process': `export const { fork } = pretended;
+    export { execFile, spawn } from 'node:child_process';`,
   '../shared/node/log.js': 'export const { log } = pretended;',
   '../shared/node/clock.js': `export const { now } = pretended;
     export const sleep = ms => new Promise(done => setTimeout(done, ms));`,
 };
 registerHooks({
   resolve(name, context, next) {
-    const isInstead = name in INSTEAD && context.parentURL?.includes('/server/');
+    const isInstead = name in INSTEAD && context.parentURL?.includes('/player/');
     return isInstead ? { url: `pretended:${name}`, format: 'module', shortCircuit: true } : next(name, context);
   },
   load(url, context, next) {

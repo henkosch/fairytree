@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test, { after } from 'node:test';
-import { findDrivers } from '../player/drivers/index.js';
+import { openPlayer } from '../player/index.js';
 import { openLastingHome } from '../server/lasting-home.js';
 import { changesFor, settingsNow } from '../server/settings-backup.js';
 import { FORMAT, checkSettings } from '../server/settings-check.js';
@@ -18,7 +18,7 @@ const ROOT = fs.mkdtempSync(path.join(os.tmpdir(), 'tree-backup-'));
 after(() => fs.rmSync(ROOT, { recursive: true, force: true }));
 let count = 0;
 const fresh = () => path.join(ROOT, String(++count));
-const drivers = await findDrivers();
+const player = openPlayer({ onEvent() {} });
 
 const points = (length, wide = 1) => Array.from({ length }, (_, i) => [wide * Math.cos(i), wide * Math.sin(i), i / 3]);
 const govee = n => ({ name: `String ${n}`, driver: 'govee', address: `169.254.2.${n}`, id: `XX:0${n}`, leds: 30 });
@@ -56,7 +56,7 @@ const example = () => ({
   recipes: [{ id: 'r-1', name: 'Lake', mood: 'calm', layers: [{ block: 'rings', size: 1.5 }] }],
   effects: { 'snow.js': 'export default 1;\r\n', '_shared.js': '// é\n' },
 });
-const check = file => checkSettings(file, drivers);
+const check = file => checkSettings(file, player);
 const OFF = () => true;
 const LIT = () => false;
 /** A data folder with these settings. */
@@ -257,7 +257,7 @@ test('lights are at addresses of a home network only, and the refusal names the 
 test('a home that was opened anew cannot be written over by the one before, and its checks end', async t => {
   const folder = fresh();
   const store = openStore(folder);
-  const home = openLastingHome(store, { version: '1', plays: false });
+  const home = openLastingHome(store, { version: '1', plays: false, player });
   t.after(() => home.close());
   const tree = home.treeOf('1');
   tree.setBrightness(50);
@@ -288,7 +288,7 @@ test('what could not be saved before is no danger to the files that were restore
   const folder = fresh();
   fs.mkdirSync(folder);
   const store = openStore(folder);
-  const home = openLastingHome(store, { version: '1', plays: false });
+  const home = openLastingHome(store, { version: '1', plays: false, player });
   t.after(() => home.close());
   const inTheWay = ['settings.json.bak.tmp', 'show.json.tmp'].map(name => path.join(folder, name));
   for (const one of inTheWay) fs.mkdirSync(one);
@@ -431,11 +431,14 @@ test('if no home can be opened with the new files, everything goes on with those
     return {
       number,
       saveNow: () => done.push('saved'),
-      letGo: () => done.push('let go') && 'players',
-      goOnWith: async players => done.push(players),
+      letGo: () => done.push('let go'),
+      play: async () => done.push('play'),
+      // The first tree is there in any case, the other one with the first files only.
+      trees: () => [{ id: '1' }, { id: '2' }],
+      treeOf: id => (id === '1' || number === 0 ? { id } : undefined),
     };
   };
-  const home = openLastingHome(null, { plays: true }, open);
+  const home = openLastingHome(null, { plays: true, player: { closeTree: id => done.push(`tree ${id} closed`) } }, open);
   const breakIt = () => {
     isBroken = true;
   };
@@ -444,7 +447,7 @@ test('if no home can be opened with the new files, everything goes on with those
     done.push('taken back');
   };
   await assert.rejects(home.reopen(breakIt, mend), /no home/);
-  assert.deepEqual(done, ['open', 'saved', 'let go', 'taken back', 'open', 'players']);
+  assert.deepEqual(done, ['open', 'saved', 'let go', 'taken back', 'open', 'tree 2 closed', 'play']);
   assert.equal(home.number, 1);
   const full = () => {
     throw new Error('disk full');

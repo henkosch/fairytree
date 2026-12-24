@@ -11,25 +11,24 @@
  *   music        follows what a microphone device in the home hears, over the show
  *   pictureTopic tells the pages that are open what covers the show
  *   scan, setup  the phone scan, and setting up the lights
- *   lookout      if nothing may flash: looks at what plays, some seconds before the lights show it
- *   supervisor   has it played on the lights (keeper.js), once play() was called
+ *
+ * What is on, how bright it is, where the LEDs are and what covers the show is told to the player
+ * (player/index.js), which knows this tree by its id.
  *
  * The way of a choice through these parts is in docs/architecture.md.
  */
-import { log } from '../shared/node/log.js';
-import { find, isMeasuring, shows } from './catalogue.js';
+import { now } from '../shared/node/clock.js';
 import livingRoom from '../shared/trees/living_room.js';
+import { same } from '../effects/engine/catalogue/settings.js';
+import { openBrightness, readKept } from './brightness.js';
+import { find, isMeasuring, shows } from './catalogue.js';
 import { openChoosing } from './choosing.js';
 import { openDecoration } from './decoration.js';
 import { openMarks } from './flashing.js';
-import { openMusicMode } from './music-mode.js';
-import { openBrightness, readKept } from './brightness.js';
-import { openSupervisor } from './keeper.js';
+import { Refused } from './http.js';
 import { openLive } from './live.js';
-import { openLookout } from './lookout.js';
 import { openMoments } from './moment.js';
-import { asKept, asTold, isAside } from './overlaps.js';
-import { checkOn } from './flash-check.js';
+import { openMusicMode } from './music-mode.js';
 import { openPictureTopic } from './picture-stream.js';
 import { openProgram } from './program.js';
 import { openReceived, portFor } from './received.js';
@@ -49,15 +48,16 @@ const USUAL_LEDS = 100;
  *   book              the groups, with the one that takes turns on this tree
  *   label             stands before its strings in the log
  * and what it shares with the others:
+ *   player        what brings it to the lights (docs/architecture/player-api.md)
  *   flashing      { mayFlash(), wouldFlash(show, params), isCalm(show, params), flashesAfterAll({ id, params }),
  *                 version, onMarks(marks), onNewTree() }: whether anything may flash, whether a show does on any
- *                 tree, whether it is known by now that it does not, that one was seen to flash (lookout.js), and
+ *                 tree, whether it is known by now that it does not, that one was seen to flash (`flashes`), and
  *                 the rest is for openMarks (flashing.js)
- *   ownEffects    { codeOf(id), tryAgain(), mistake(...), stuck(...) }: the text of what somebody wrote, that all
- *                 of it has to be tried on another layout, and what the players say about it (keeper.js)
- *   otherTrees    { whoHas(string), strings(), planTakingOff(strings), toPlay(), playFreed() }: the one that has a
- *                 string, what hangs on each, the plans of those that have some of these (decoration.js), our strings
- *                 without those that another one is in the way of (overlaps.js), and that strings of ours are gone
+ *   ownEffects    { codeOf(id), tryAgain() }: the text of what somebody wrote, and that all of it has to be tried on
+ *                 another layout
+ *   otherTrees    { whoHas(string), strings(), planTakingOff(strings) }: the one that has a string, what hangs on
+ *                 each, and the plans of those that have some of these (decoration.js)
+ *   tellStrings() tells the player what hangs on all trees now. Resolves when it plays on them
  *   hideAddresses()   keeps those of all strings out of the log; for when ours are others now
  *   jobs          the heavy work of the scan (scan-jobs.js)
  *   soundPort     where microphone devices are heard (sound-port.js)
@@ -66,13 +66,14 @@ const USUAL_LEDS = 100;
  * @typedef {ReturnType<typeof openTree>} Tree
  */
 export function openTree(id, { store, strings, lightsFile, book, label, ...shared }) {
-  const { flashing, ownEffects, otherTrees, hideAddresses, jobs, fps, soundPort } = shared;
-  let supervisor = null, isClosed = false;
+  const { player, flashing, ownEffects, otherTrees, tellStrings, hideAddresses, jobs, fps, soundPort } = shared;
+  let isPlayed = false, isClosed = false;
+  let toldStrings = [];                  // how its strings are, as the player has said it last
   const decoration = openDecoration({ store, strings, onStrings, onLayout });
   const mayPlay = (one, params) => flashing.mayFlash() || flashing.isCalm(one, params);
   const show = openShow(store, find, { codeOf: ownEffects.codeOf, mayPlay, mayFlash: flashing.mayFlash });
   const lights = openBrightness(store, { file: lightsFile, mayFlash: flashing.mayFlash });
-  const check = checkOn(decoration.layout, ownEffects.codeOf, () => isClosed);
+  player.openTree(id, { label, layout: decoration.layout() });
   const marks = openMarks({ store, shows, check, ...flashing });
   marks.useLayout(strings.layout());
   endOldPattern(store, show, find);
@@ -82,11 +83,10 @@ export function openTree(id, { store, strings, lightsFile, book, label, ...share
     show, lights, program, isMeasuring, mayStay: (one, params) => !!find(one) && mayPlay(find(one), params),
   });
   const { isCovering: isCovered } = moments;
-  const live = openLive({
-    show, lights, isMeasuring, layout: strings.layout, supervisor: () => supervisor, gently: program.gently, isCovered,
-  });
+  const pictures = { isPlayed: () => isPlayed, showPictures, endPictures };
+  const live = openLive({ show, lights, isMeasuring, layout: strings.layout, ...pictures, gently: program.gently, isCovered });
   const received = openReceived({
-    show, isMeasuring, layout: decoration.layout, supervisor: () => supervisor, mayFlash: flashing.mayFlash,
+    show, isMeasuring, layout: decoration.layout, ...pictures, mayFlash: flashing.mayFlash,
     kept: {
       read: () => readKept(store, lightsFile).receive ?? {},
       write: receive => saveInto(store, lightsFile, { receive }),
@@ -95,7 +95,7 @@ export function openTree(id, { store, strings, lightsFile, book, label, ...share
     isTrying: live.on, isCovered,
   });
   const music = openMusicMode({
-    soundPort, show, isMeasuring, fps, layout: decoration.layout, supervisor: () => supervisor, mayFlash: flashing.mayFlash,
+    soundPort, show, isMeasuring, fps, layout: decoration.layout, ...pictures, mayFlash: flashing.mayFlash,
     kept: {
       read: () => readKept(store, lightsFile).music ?? {},
       write: settings => saveInto(store, lightsFile, { music: settings }),
@@ -108,9 +108,6 @@ export function openTree(id, { store, strings, lightsFile, book, label, ...share
   });
   const pictureTopic = openPictureTopic();
   const choosing = openChoosing({ show, program, live, received, music, moments, find, wouldFlash: flashing.wouldFlash });
-  const lookout = openLookout({
-    show, layout: decoration.layout, mayFlash: flashing.mayFlash, isMeasuring, onFlash: flashing.flashesAfterAll,
-  });
   const scan = openScan(store, { show, find, ledsNow, setLayout: decoration.lookAgain, jobs });
   const setup = openSetup({
     id,
@@ -118,49 +115,56 @@ export function openTree(id, { store, strings, lightsFile, book, label, ...share
     layout: () => store.read('layout'),
     places: () => decoration.layout() ?? livingRoom,
     place: decoration.place,
-    supervisor: () => supervisor,
+    player,
+    isPlayed: () => isPlayed,
     elsewhere: otherTrees.whoHas,
     onOtherTrees: otherTrees.strings,
     hang,
   });
 
-  // From here to the lights: whoever changed the show or the brightness, the supervisor tells all players at once.
-  const tellShow = () => supervisor?.setShow(show.forPlayers());
-  const tellLight = () => supervisor?.setLight(lights.forPlayers());
-  const tellFps = () => supervisor?.setFps(fps());
+  // From here to the lights: whoever changed the show or the brightness, the player hears of it at once.
+  const tellShow = () => player.setShow(id, show.forPlayers());
+  const tellLight = () => player.setBrightness(id, lights.forPlayers());
+  const tellFps = () => player.setFrameRate(id, fps());
   show.onChange(tellShow);
   lights.onChange(tellLight);
+  for (const tell of [tellShow, tellLight, tellFps]) tell();
   // Whoever put it on: what is held back has to be checked.
   show.onChange(choosing.checkHeldBack);
   choosing.checkHeldBack();
-  show.onChange(lookout.follow);
-  lookout.follow();
 
-  let given = [];                        // what the supervisor has been given to play on
-  function toPlay() {
-    const before = given;
-    given = otherTrees.toPlay();
-    given.forEach((entry, i) => {
-      const isNew = isAside(entry) && !(before[i] && isAside(before[i]));
-      if (isNew) log(`[${label}string ${i + 1}] not played: another string has a part of its controller`);
-    });
-    return given;
+  /** Finished pictures over the show: for the lights and, if they are to be seen at once, for the pages that are open. */
+  function showPictures(what) {
+    player.showPictures(id, what);
+    if (what.start === undefined) pictureTopic.hear({ parts: what.parts });
+  }
+  function endPictures({ start, rest_s, fade_s }) {
+    player.endPictures(id, { start, rest_s, fade_s });
+    if (start === undefined) pictureTopic.hear({ end: { rest_s, fade_s } });
+  }
+  /** Resolves to whether an effect flashes on this tree, see flashing.js. An error if it makes a mistake, or if the tree
+   * is closed meanwhile. */
+  async function check(effect, params, how) {
+    const answer = isClosed ? null : await player.checkFlashing(id, { effect, code: ownEffects.codeOf(effect), params, ...how });
+    if (isClosed || !answer) throw new Refused(409, 'changed meanwhile');
+    const { problem, flashes } = answer;
+    if (problem) throw Object.assign(new Error(problem.message), { problem });
+    return flashes;
   }
   /** Puts strings on this tree, with this layout, and takes them off the others: all of it, or an error and
    * nothing has changed. Resolves when they play here. */
   function hang(next, layout) {
     const plans = [...otherTrees.planTakingOff(next), decoration.plan(next, layout)];
     store.writeAll(plans.flatMap(plan => plan.changes));
-    // The players there let go of them before ours begins.
-    const free = Promise.all(plans.map(plan => plan.use()));
-    return free.then(() => supervisor.configure(toPlay())).then(otherTrees.playFreed);
+    for (const plan of plans) plan.use();
+    return tellStrings();
   }
 
-  function onStrings(before, now) {
+  function onStrings(before, next) {
     live.end('setup');
     received.startOver();
     music.startOver();
-    scan.reordered(before, now);
+    scan.reordered(before, next);
     hideAddresses();
   }
   /** After a scan or the setup the players and what is known about flashing go by the new layout. */
@@ -168,43 +172,36 @@ export function openTree(id, { store, strings, lightsFile, book, label, ...share
     live.end('setup');
     received.startOver();
     music.startOver();
-    supervisor?.setLayout(layout);
+    player.setLayout(id, layout);
     marks.useLayout(layout);
-    lookout.follow();
     ownEffects.tryAgain();
   }
-  /** What the supervisor says, see openSupervisor. */
-  const hears = {
-    save(entries) {
-      const changed = entries.map(asKept);
-      strings.changed(changed);
+  /** What the player says about this tree (docs/architecture/player-api.md). */
+  function hearPlayer({ type, ...what }) {
+    if (type === 'strings') toldStrings = what.strings;
+    if (type === 'stringFound') {
+      strings.found(what);
       hideAddresses();
-      store.write('strings', changed);
-    },
-    mistake: ownEffects.mistake,
-    stuck: ownEffects.stuck,
-    received: pictureTopic.hear,
-  };
-  /** The supervisor of the same tree as it was before goes on, and its players never stop. `areFree`: see configure
-   * in keeper.js. Resolves when it plays on the strings there are now. */
-  function goOnWith(running, areFree) {
-    running.goOnFor(hears);
-    running.setLayout(strings.layout());
-    return running.configure(toPlay(), areFree);
+    }
+    if (type === 'flashes') flashesAfterAll(what);
   }
-  /** Ends everything here but the players: whoever plays on them from now on has them. Null if there are none. */
+  /** With other settings than those of now it is not seen any more. */
+  function flashesAfterAll({ id: flashed, params }) {
+    const seen = show.asSeen();
+    if (seen.id === flashed && same(show.forPlayers().params, params)) flashing.flashesAfterAll(seen);
+  }
+  /** Ends everything here, but not in the player: this tree may be opened anew with other files, and then its lights
+   * just go on. */
   function letGo() {
     isClosed = true;
-    for (const part of [marks, moments, live, received, music, scan, lookout, choosing, program, show, lights]) part.close();
-    const running = supervisor;
-    supervisor = null;
-    return running;
+    for (const part of [marks, moments, live, received, music, scan, choosing, program, show, lights, strings]) part.close();
+    isPlayed = false;
   }
 
   /** LEDs on each string: what the lights say, else what the layout has. */
   function ledsNow() {
     const placed = (strings.layout() || livingRoom).strings.map(string => string.points.length);
-    return supervisor ? supervisor.state().map((string, i) => string.leds || placed[i] || USUAL_LEDS) : placed;
+    return isPlayed ? strings.all().map((_, i) => toldStrings[i]?.leds || placed[i] || USUAL_LEDS) : placed;
   }
 
   return {
@@ -224,7 +221,7 @@ export function openTree(id, { store, strings, lightsFile, book, label, ...share
       moment: moments.state(),
       unsaved: [lights.isUnsaved() && 'brightness', show.isUnsaved() && 'show'].filter(Boolean),
       ...program.state(),
-      strings: supervisor?.state().map(asTold) ?? [],
+      strings: toldStrings.map(({ seen, ...string }) => ({ ...string, seen_s: seen === null ? null : Math.round(now() - seen) })),
     }),
     ...choosing,
 
@@ -245,7 +242,7 @@ export function openTree(id, { store, strings, lightsFile, book, label, ...share
     /** Whether anything may flash, or the trees, are other ones now. Resolves when what is on is known. */
     async lookAgain() {
       moments.check();
-      if (!flashing.mayFlash()) for (const pictures of [live, received, music]) pictures.calm();
+      if (!flashing.mayFlash()) for (const part of [live, received, music]) part.calm();
       show.renewed();
       await choosing.checkHeldBack();
     },
@@ -267,7 +264,7 @@ export function openTree(id, { store, strings, lightsFile, book, label, ...share
     meantForAMoment: moments.meant,
     /** Resolves to whether an effect flashes on this tree, see flashing.js. */
     check,
-    /** One of ours flashes on this tree after all (lookout.js). */
+    /** One of ours flashes on this tree after all. */
     markFlashing: marks.flashesAfterAll,
     slots: () => program.state().timetable.slots,
     hasTimetable: program.hasTimetable,
@@ -303,58 +300,23 @@ export function openTree(id, { store, strings, lightsFile, book, label, ...share
     setLook: decoration.setLook,
     async become(sample) {
       decoration.become(sample);
-      await supervisor?.configure(toPlay());
+      await tellStrings();
     },
-    /** The plan to take these off, null if none of them hangs here (decoration.js). Its use() resolves when
-     * nobody here plays on them any more. */
-    planWithout(taken) {
-      const plan = decoration.planWithout(taken);
-      return plan && {
-        changes: plan.changes,
-        use() {
-          plan.use();
-          return supervisor?.configure(toPlay());
-        },
-      };
-    },
-    /** Begins to play on those that nothing is in the way of any more. */
-    async playFreed() {
-      const isFreed = otherTrees.toPlay().some((entry, i) => !isAside(entry) && given[i] && isAside(given[i]));
-      if (isFreed) await supervisor?.configure(toPlay());
-    },
-    /** Lets a string blink. */
-    blink: i => supervisor?.blink(i),
-    /** What the page asks of the scan and of the setup: request -> handler (http.js).
-     * The setup has to find the drivers first, so that is a promise. */
-    scanRequests: scan.requests,
-    setupRequests: setup,
+    /** The plan to take these off, null if none of them hangs here (decoration.js). */
+    planWithout: decoration.planWithout,
+    /** All that hangs on it for the player: simulated strings, too, as long as there are no others. */
+    allStrings: strings.all,
+    /** What the page asks of the scan and of the setup: request -> handler (http.js). */
+    requests: { ...scan.requests, ...setup },
 
     // --------------------------------------------------------------- playing
-    /** Starts the players; until then it only knows what to play. With `running`, the supervisor of this tree from
-     * before (letGo), they go on. `areFree`: whoever has some of its lights has let them go. */
-    async play(running = null, areFree = null) {
-      if (!running) await areFree;
-      supervisor = running ?? await openSupervisor(toPlay(), {
-        label,
-        layout: strings.layout(),
-        show: show.forPlayers(),
-        light: lights.forPlayers(),
-        fps: fps(),
-        ...hears,
-      });
-      if (isClosed) {                    // while the drivers were being found
-        await supervisor.close();
-        return;
-      }
-      const inPlace = running && goOnWith(running, areFree);
-      // What was chosen while the drivers were being found: until now nobody was there to hear it.
-      tellShow();
-      tellLight();
-      tellFps();
+    /** It is played on the lights from now on: before, nobody can send pictures for them. */
+    play() {
+      isPlayed = true;
       received.follow();
       music.follow();
-      await inPlace;
     },
+    hear: hearPlayer,
     /** What is dragged is kept only now and then: this keeps it at once. */
     saveNow() {
       show.saveNow();
@@ -366,6 +328,10 @@ export function openTree(id, { store, strings, lightsFile, book, label, ...share
       ...(show.isUnsaved() && { show: show.toKeep() }),
     }),
     letGo,
-    close: async () => letGo()?.close(),
+    /** Its lights are given back. */
+    close() {
+      letGo();
+      return player.closeTree(id);
+    },
   };
 }

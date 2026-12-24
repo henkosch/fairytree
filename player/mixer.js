@@ -112,7 +112,7 @@ export function openMixer({ string, clock, isCovered = () => false, open = openR
     events.refused(mistake, show);
     if (interrupted) prepareLater(interrupted);
   }
-  /** It may have been the computer. If it is the show, the server takes it off after a while (server/keeper.js). */
+  /** It may have been the computer. If it is the show, the server takes it off after a while (string-process.js). */
   function startAgain(ended) {
     if (ended.startsAgain) return;
     ended.startsAgain = true;

@@ -115,7 +115,8 @@ export function openShow(store, find, others = {}) {
     /** For how long what is seen has been on, by the clock that never jumps. */
     seconds: () => Math.max(0, now() - (cover?.start ?? start)),
     /** For the players: an effect with all changes to its settings, and the show's start on their clock. What lies over
-     * the show for a moment says what it `covers`: that counts if the players have to let the lights go. */
+     * the show for a moment says what it `covers`: that counts if the players have to let the lights go. Unless it
+     * `mayFlash`, the player looks out for that while it plays. */
     forPlayers() {
       const { id: itsId, params: tuned } = seen(), show = itsId === null ? null : find(itsId);
       const effect = show && show.effect.id, code = show ? codeOf(effect) : undefined;
@@ -123,6 +124,7 @@ export function openShow(store, find, others = {}) {
       const itsStart = cover?.start ?? start;
       return {
         id: itsId, effect, params: { ...show?.params, ...tuned }, start: itsStart, fade_s: softly(), blend_s, code,
+        mayFlash: !isGentle(),
         ...(cover && { covers: { id } }),
       };
     },
