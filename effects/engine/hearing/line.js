@@ -32,7 +32,7 @@ export function openLine() {
       pitches: piece.pitches.map(round),
       flow: round(piece.flow + ahead.flow),
       // One who has just begun to listen has heard none yet.
-      beat: beat ? beatOf(beat, at, late_s) : isOneLine ? null : (last?.beat ?? null),
+      beat: beat ? beatOf(beat, at, late_s) : (last?.beat ?? null),
     };
     return last;
   };
