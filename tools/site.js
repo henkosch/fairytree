@@ -5,7 +5,8 @@
  *   npm run site -- --port 9000    at another port
  *   node tools/site.js FOLDER      puts it into a new folder (.github/workflows/pages.yml)
  *
- * The films of the landing page are on YouTube, and Cloudflare counts the visits: lib/online.js has what both need.
+ * A film of the landing page can be started if it lies in landing/films/ (tools/landing.js); without it there is only
+ * its picture. What the site has on YouTube, and what counts the visits, is in lib/online.js.
  *
  * The demo looks for a server first, as everywhere but on its own address: here it is one with ?demo behind it.
  */

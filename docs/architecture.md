@@ -11,7 +11,7 @@ The first page for everybody who changes the code. The picture of the whole, and
 | [`player/`](../player/README.md) | brings it to the lights; `player/drivers/` has a file for each kind of them |
 | [`effects/`](../effects/README.md) | everything that can be seen on the tree, by mood, and in `effects/engine/` what it is made with |
 | [`shared/`](../shared/README.md) | what several of them need: texts, sample trees, mathematics |
-| `landing/` | the first page of [fairytree.app](https://fairytree.app/), in three languages; its films are on YouTube, and what it asks of others is in `tools/lib/online.js`; no part of the program uses it |
+| `landing/` | the first page of [fairytree.app](https://fairytree.app/), in three languages; what moves on it is fetched after the page itself, and a film only when somebody starts it; no part of the program uses it |
 | `packaging/` | the app for Home Assistant, the start in Docker, the addition to the Voice PE |
 | `tools/`, `tests/`, `docs/` | [programs for whoever develops](../tools/README.md), and for the owner of a tree; the tests; the documents and their pictures |
 | `data/` | what belongs to one tree: settings, own effects. The program makes it when it starts, and it is in no commit |
@@ -141,7 +141,7 @@ The folders of the page: `data` is what the server or this browser knows, `ui` w
 | what covers the show on the lights, on the page's 3D tree | `server/picture-stream.js`, `server/message-stream.js`, `shared/messages.js`, `frontend/data/page-stream.js`, `frontend/shell/tree-pictures.js`; the fades, there as on the lights: `shared/covering.js` | [http.md](contracts/http.md#what-comes-by-itself) |
 | the meter of what a microphone hears | the scale: `effects/engine/hearing/strengths.js`; from the devices: `server/sound-meter.js`; the bars: `frontend/panels/music/bars.js`, `meter.js`, `device-rows.js`, `device-meters.js`; on the picture: `frontend/shell/microphone-sign.js`, `frontend/panels/music/sound-sign.js` | [music.md](contracts/music.md#the-meter) |
 | what of the program browsers get | `server/guard.js` (`PAGE_FOLDERS`), on fairytree.app `tools/lib/site.js` | |
-| the landing page | `landing/`; its pictures: `tools/landing.js`; the ids of its films and the counter of visits: `tools/lib/online.js` | |
+| the landing page | `landing/`; its films and pictures: `tools/landing.js`; links to YouTube and the counter of visits: `tools/lib/online.js` | |
 | the page, a panel | `frontend/`, `frontend/panels/` | [page.md](contracts/page.md) |
 | the effect editor and its closed box | `frontend/panels/code/`, `frontend/sandbox/` | [code.md](contracts/code.md) |
 | Home Assistant, and other programs by MQTT | `server/home-assistant/`, the client: `server/mqtt/`, the panel: `frontend/panels/homeassistant/` | [mqtt.md](contracts/mqtt.md) |

@@ -100,7 +100,8 @@
 <main>
   <section class="hero">
     <div class="film">
-      <img src="../pictures/cloud-small.webp" srcset="../pictures/cloud-small.webp 640w, ../pictures/cloud.webp 1080w" sizes="(min-width: 56rem) 50vw, 100vw" width="1080" height="1920" fetchpriority="high" alt="Vörös cica ül egy piros szőnyegen a karácsonyfa előtt, és felfelé néz: a fa fölött sarki fény ragyog, az ágak között zöld és lila fények futnak.">
+      <picture><source type="image/avif" srcset="../pictures/cloud-small.avif 640w, ../pictures/cloud.avif 1080w" sizes="(min-width: 56rem) 50vw, 100vw"><img src="../pictures/cloud-small.webp" srcset="../pictures/cloud-small.webp 640w, ../pictures/cloud.webp 1080w" sizes="(min-width: 56rem) 50vw, 100vw" width="1080" height="1920" fetchpriority="high" alt="Vörös cica ül egy piros szőnyegen a karácsonyfa előtt, és felfelé néz: a fa fölött sarki fény ragyog, az ágak között zöld és lila fények futnak."></picture>
+      <video src="../pictures/cloud.mp4" width="640" height="1138" muted loop playsinline preload="none" aria-hidden="true"></video>
     </div>
     <div class="words">
       <h1>Magic<br>Fairy Tree</h1>
@@ -112,10 +113,11 @@
         <a class="way quiet" href="https://github.com/henkosch/fairytree/blob/main/docs/install.hu.md">Tedd fel a fádra</a>
       </div>
       <p class="hint">A böngésződben nyílik meg, füzér és telepítés nélkül.</p>
+      <p class="hint" data-youtube="cloud"><a href="https://www.youtube.com/watch?v=">A film a YouTube-on</a></p>
     </div>
     <div class="switches">
       <button type="button" hidden data-switch="motion" aria-pressed="true" aria-label="Mozgókép"><svg class="on" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg><svg class="off" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z" fill="currentColor"/></svg></button>
-      <a class="start" data-video="cloud" href="https://www.youtube.com/watch?v=" aria-label="Lejátszom a filmet: A cica és a felhő (a YouTube-on)"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 8.7l5.5 3.3-5.5 3.3z" fill="currentColor"/></svg><span>Lejátszom a filmet</span></a>
+      <a class="start" data-film="cloud" href="../films/cloud.mp4" aria-label="Lejátszom a filmet: A cica és a felhő"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 8.7l5.5 3.3-5.5 3.3z" fill="currentColor"/></svg><span>Lejátszom a filmet</span></a>
     </div>
   </section>
 
@@ -127,23 +129,23 @@
     </div>
     <ul class="wood">
       <li><a href="../play/#show=elves">
-        <i><video src="../play/frontend/clips/elves.mp4" poster="../play/frontend/clips/elves.jpg" width="360" height="480" muted loop playsinline preload="none" aria-hidden="true"></video></i>
+        <i><img src="../play/frontend/clips/elves.jpg" width="360" height="480" loading="lazy" alt=""><video src="../play/frontend/clips/elves.mp4" width="360" height="480" muted loop playsinline preload="none" aria-hidden="true"></video></i>
         <b>Manók a lombban</b> <span>Kettőt pislognak, összesúgnak, és hopp, már ott sincsenek.</span>
       </a></li>
       <li><a href="../play/#show=smoke_puff">
-        <i><video src="../play/frontend/clips/smoke_puff.mp4" poster="../play/frontend/clips/smoke_puff.jpg" width="360" height="480" muted loop playsinline preload="none" aria-hidden="true"></video></i>
+        <i><img src="../play/frontend/clips/smoke_puff.jpg" width="360" height="480" loading="lazy" alt=""><video src="../play/frontend/clips/smoke_puff.mp4" width="360" height="480" muted loop playsinline preload="none" aria-hidden="true"></video></i>
         <b>Füstpamacsok</b> <span>Sorra elsülnek a varázsigék.</span>
       </a></li>
       <li><a href="../play/#show=curious_tree">
-        <i><video src="../play/frontend/clips/curious_tree.mp4" poster="../play/frontend/clips/curious_tree.jpg" width="360" height="480" muted loop playsinline preload="none" aria-hidden="true"></video></i>
+        <i><img src="../play/frontend/clips/curious_tree.jpg" width="360" height="480" loading="lazy" alt=""><video src="../play/frontend/clips/curious_tree.mp4" width="360" height="480" muted loop playsinline preload="none" aria-hidden="true"></video></i>
         <b>Kíváncsi fa</b> <span>Eddig csak tettette, hogy alszik.</span>
       </a></li>
       <li><a href="../play/#show=candles_drafty">
-        <i><video src="../play/frontend/clips/candles_drafty.mp4" poster="../play/frontend/clips/candles_drafty.jpg" width="360" height="480" muted loop playsinline preload="none" aria-hidden="true"></video></i>
+        <i><img src="../play/frontend/clips/candles_drafty.jpg" width="360" height="480" loading="lazy" alt=""><video src="../play/frontend/clips/candles_drafty.mp4" width="360" height="480" muted loop playsinline preload="none" aria-hidden="true"></video></i>
         <b>Gyertyák huzatban</b> <span>Valaki ajtót nyitott.</span>
       </a></li>
       <li><a href="../play/#show=dragon">
-        <i><video src="../play/frontend/clips/dragon.mp4" poster="../play/frontend/clips/dragon.jpg" width="360" height="480" muted loop playsinline preload="none" aria-hidden="true"></video></i>
+        <i><img src="../play/frontend/clips/dragon.jpg" width="360" height="480" loading="lazy" alt=""><video src="../play/frontend/clips/dragon.mp4" width="360" height="480" muted loop playsinline preload="none" aria-hidden="true"></video></i>
         <b>Alvó sárkány</b> <span>Álmában néha szikrát tüsszent.</span>
       </a></li>
     </ul>
@@ -151,27 +153,29 @@
 
   <section class="story">
     <figure>
-      <img src="../pictures/train-small.webp" srcset="../pictures/train-small.webp 640w, ../pictures/train.webp 1080w" sizes="(min-width: 56rem) 28rem, 90vw" width="1080" height="1920" loading="lazy" alt="Kivilágított ablakú kis gőzös kapaszkodik fel egy karácsonyfa havas ágai között. A csúcson kigyúl a csillag.">
-      <a class="start" data-video="train" href="https://www.youtube.com/watch?v=" aria-label="Lejátszom a filmet: Az utolsó vonat a csillagig (a YouTube-on)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg><span>Lejátszom a filmet</span></a>
+      <picture><source type="image/avif" srcset="../pictures/train-small.avif 640w, ../pictures/train.avif 1080w" sizes="(min-width: 56rem) 28rem, 90vw"><img src="../pictures/train-small.webp" srcset="../pictures/train-small.webp 640w, ../pictures/train.webp 1080w" sizes="(min-width: 56rem) 28rem, 90vw" width="1080" height="1920" loading="lazy" alt="Kivilágított ablakú kis gőzös kapaszkodik fel egy karácsonyfa havas ágai között. A csúcson kigyúl a csillag."></picture>
+      <a class="start" data-film="train" href="../films/train.mp4" aria-label="Lejátszom a filmet: Az utolsó vonat a csillagig"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg><span>Lejátszom a filmet</span></a>
     </figure>
     <div class="words">
       <h2>Az utolsó vonat a csillagig</h2>
       <p>Körbe-körbe pöfög felfelé a havas ágak között, és az ablakokban mindenki egyvalamire vár: a csillagra. Késik. Mint mindig.</p>
       <p>Amikor elment, jön valami más: gyertyafény vagy vihar, sarki fény vagy tűzijáték. A telefonodon választasz, a színeket kedvedre átállítod, és minden napszaknak lehet saját meséje.</p>
       <p class="more"><a href="../play/#show=steam_train">Így megy fel a kis gőzös a 3D-s fán</a></p>
+      <p class="more" data-youtube="train"><a href="https://www.youtube.com/watch?v=">A film a YouTube-on</a></p>
     </div>
   </section>
 
   <section class="story turned">
     <figure>
-      <img src="../pictures/fairy-small.webp" srcset="../pictures/fairy-small.webp 640w, ../pictures/fairy.webp 1080w" sizes="(min-width: 56rem) 28rem, 90vw" width="1080" height="1920" loading="lazy" alt="Egy tobozpikkelyekből varrt ruhás tündér próbálja meggyújtani a csillagot a karácsonyfa csúcsán. Egy rúgás segít, és aranypor hull az ágakra.">
-      <a class="start" data-video="fairy" href="https://www.youtube.com/watch?v=" aria-label="Lejátszom a filmet: A tündér és a csillag (a YouTube-on)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg><span>Lejátszom a filmet</span></a>
+      <picture><source type="image/avif" srcset="../pictures/fairy-small.avif 640w, ../pictures/fairy.avif 1080w" sizes="(min-width: 56rem) 28rem, 90vw"><img src="../pictures/fairy-small.webp" srcset="../pictures/fairy-small.webp 640w, ../pictures/fairy.webp 1080w" sizes="(min-width: 56rem) 28rem, 90vw" width="1080" height="1920" loading="lazy" alt="Egy tobozpikkelyekből varrt ruhás tündér próbálja meggyújtani a csillagot a karácsonyfa csúcsán. Egy rúgás segít, és aranypor hull az ágakra."></picture>
+      <a class="start" data-film="fairy" href="../films/fairy.mp4" aria-label="Lejátszom a filmet: A tündér és a csillag"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg><span>Lejátszom a filmet</span></a>
     </figure>
     <div class="words">
       <h2>Találd ki a sajátodat!</h2>
       <p class="recipe">Végy egy lapátnyi parazsat, három csepp holdfényt és egy tündért, aki még ébren van. Keverd meg óvatosan. Egy fához elég.</p>
       <p>Az Effektműhelyben fényrétegeket rakhatsz egymásra: tüzet és havat, gyűrűket és gyertyákat, összesen tizenöt építőelemből. Programozni nem kell hozzá. Az Effektíróban bármit megírhatsz JavaScriptben, amit csak elképzelsz. Ha pedig inkább elmondanád, mit szeretnél látni, egy külön útmutató segít az MI-nek, hogy effekt legyen belőle.</p>
       <p class="more"><a href="https://github.com/henkosch/fairytree/blob/main/docs/effects.hu.md">Így készül egy effekt</a></p>
+      <p class="more" data-youtube="fairy"><a href="https://www.youtube.com/watch?v=">A film a YouTube-on</a></p>
     </div>
   </section>
 
@@ -208,7 +212,6 @@
 <footer>
   <p>A filmeket és a belőlük vett képeket mesterséges intelligencia készítette. A fáikon a program igazi effektjei világítanak, égőről égőre rájuk téve.</p>
   <p>A projekt független a Goveetól, a Twinklytől és a WLED-től. <a href="https://github.com/henkosch/fairytree/blob/main/LICENSE">MIT licenc</a></p>
-  <p data-if="films">A filmek a YouTube-on vannak. Amíg el nem indítasz egyet, az oldal semmit sem kér onnan.</p>
   <p data-if="counted">Ennek az oldalnak és az online demónak a látogatásait a Cloudflare számolja, sütik nélkül.</p>
 </footer>
 <dialog><form method="dialog"><button aria-label="Bezárás"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg></button></form></dialog>

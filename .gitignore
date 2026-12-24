@@ -17,5 +17,5 @@ secrets.yaml
 .npmrc
 node_modules/
 .packages-*/
-# The films, and pieces of them, are not kept here.
-landing/pictures/*.mp4
+# The films of the landing page, until they are the final ones (npm run landing makes them).
+landing/films/
