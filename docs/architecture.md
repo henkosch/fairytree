@@ -1,14 +1,13 @@
 # How it is built
 
 The picture of the whole, and where the code is going: [architecture/overview.md](architecture/overview.md). This page is about the code as it is today.
-
-The first page for everybody who changes the code. What the parts have agreed on in detail is in [contracts/](contracts/). If the code and these pages disagree, one of them is a bug: fix it in the same change.
+The first page for everybody who changes the code. What the parts have agreed on in detail is in [contracts/](contracts/), and every request of the web API in [openapi.json](api/openapi.json): `npm run api-docs` shows it with Swagger UI. If the code and these pages disagree, one of them is a bug: fix it in the same change.
 
 ## What runs
 
 ```
 browser   web/app        the page: cards, 3D tree, editors
-   |  GET api/state, POST api/...
+   |  GET api/state, POST api/...      docs/api/openapi.json
 server    server.js      serves the page, keeps data/, decides what is on
    |  a channel per string: the layout, the show, "start again"
 player    player/        one process per string: up to 30 pictures a second
@@ -90,7 +89,7 @@ The folders of the page: `data` is what the server or this browser knows, `ui` w
 | the strings of a tree, where their LEDs are, how it looks | `server/setup.js`, `server/entries.js`, `server/lights-around.js`, `server/strings.js`, `server/points.js`, `server/lights-map.js`, `server/decoration.js` | [http.md](contracts/http.md), [layout.md](contracts/layout.md) |
 | what somebody chooses, and what comes after it by itself | `server/play-on.js`, `server/choosing.js`, `server/program.js`; its parts: `timetable.js`, `turns.js`, `playable.js`, `night.js`, `trusted-clock.js` | [player.md](contracts/player.md) |
 | several trees, and what they share | `server/home.js`, `server/own-shows.js`; one tree: `server/tree.js` | [player.md](contracts/player.md#several-trees) |
-| a request, the state | `server/api.js`, `server/http.js`, `web/app/data/connection.js` | [http.md](contracts/http.md) |
+| a request, the state | `server/api.js`, `server/http.js`, `web/app/data/connection.js`; its schema: `server/schemas/` | [openapi.json](api/openapi.json), why it is so: [http.md](contracts/http.md) |
 | who may ask, and what is public without a password | `server/guard.js`, `server/requests.js`, `server/password.js`, `server/sign-in.js` | [security.md](security.md) |
 | what is kept | `server/store.js`, `server/files.js` | [data.md](contracts/data.md) |
 | effects somebody wrote: noticing, trying, using them | `server/own-effects.js`, `server/own-versions.js`, `player/trial.js` | [effects.md](contracts/effects.md) |

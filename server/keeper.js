@@ -202,7 +202,7 @@ export async function openSupervisor(entries, {
     },
     /** The players' process ids; null for one that is just being started again. */
     players: () => strings.map(({ player }) => player.pid()),
-    /** For the page, see docs/contracts/http.md. */
+    /** For the page, see docs/api/openapi.json. */
     state: () => strings.map(({ player, lights }) => {
       const { name, driver } = lights.entry(), { fps, late, points } = player.stats();
       const { leds, ok, detail, unsure, lost, seen_s } = lights.state();

@@ -113,6 +113,7 @@ Valódi füzérrel eddig Home Assistant OS-en és Windowson futott a program. Li
 | [Biztonság](docs/security.hu.md) | Jelszó, távoli elérés |
 | [Illesztőprogram írása](docs/drivers.md) | Új füzértípus támogatása (angolul) |
 | [Felépítés](docs/architecture.md) | A kód szerkezete (angolul) |
+| [Webes API](docs/api/openapi.json) | Az oldal összes kérése, saját szkriptekhez (angolul); az `npm run api-docs` Swagger UI-ban mutatja meg |
 
 ## Közreműködés
 

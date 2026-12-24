@@ -28,6 +28,7 @@ How a version is published: [releasing.md](../docs/releasing.md).
 |---|---|
 | `npm run pictures` | takes the pictures of the README and the user guide again. When the page looks different |
 | `npm run banner` | makes the banner of the README, the picture of a link, and all icons from `web/icon.svg`. When the mark, the words or the trees in it change |
+| `npm run api-docs` | makes [openapi.json](../docs/api/openapi.json), the description of the web API, from `server/schemas`, and shows it with Swagger UI. What is tried out there it hands on to a running server. When a request is new or another one, or when you want to use them |
 | `npm run privacy` | looks for home addresses and device ids in all files and commits. Before you push |
 | `node tools/check-scan.js` | runs the whole phone scan on made-up trees and says how close it came. When something in `scan/` changed |
 

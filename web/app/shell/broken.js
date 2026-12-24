@@ -16,7 +16,7 @@ function sentenceFor(one) {
   return t(line ? 'ui.broken_line' : 'ui.broken', { file, line, message });
 }
 
-/** `broken` as in the state (docs/contracts/http.md). */
+/** `broken` as in the state (docs/api/openapi.json). */
 export function drawBroken(broken) {
   const box = byId('broken');
   const sentences = broken.map(sentenceFor);
