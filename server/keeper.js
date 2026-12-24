@@ -32,12 +32,13 @@ const LIT_UP_MS = 500;
  *                ready-made tree; what to play; the brightness, { level, over_s }; the most frames a second
  * save(entries)  is called when one has changed; if that is an error it is tried again later
  * mistake(what)  what a player says about an effect somebody wrote
+ * received(what) what covers the show, as the players get it: { parts }, or { end } (picture-stream.js)
  * stuck(code)    { id, version } of one whose process hung or ended twice on the same string
  * pace           instead of PACE
  */
 export async function openSupervisor(entries, {
   label = '', layout = null, show, light = { level: 1, over_s: 0 }, fps: most = USUAL_RATE, pace: otherPace = {},
-  save = () => {}, mistake = () => {}, stuck = () => {},
+  save = () => {}, mistake = () => {}, stuck = () => {}, received = () => {},
 }) {
   const drivers = withLimits(await findDrivers(log)), pace = { ...PACE, ...otherPace };
   /** What all players have been told last. `live`: a browser's pictures cover the show, { start }. */
@@ -172,9 +173,13 @@ export async function openSupervisor(entries, {
       strings.forEach(({ player }, i) => {
         if (parts[i]) player.tell({ received: parts[i] });
       });
+      received({ parts });
     },
     /** It stands still for `rest_s` seconds, and then fades. */
-    endReceived: ({ rest_s, fade_s }) => tellAll({ received: { rest_s, fade_s } }),
+    endReceived({ rest_s, fade_s }) {
+      tellAll({ received: { rest_s, fade_s } });
+      received({ end: { rest_s, fade_s } });
+    },
     /** Other strings, while everything goes on. Resolves when they are in place. If some are just being put in place
      * these come after them: lights that are still being given back must not be begun with at the same time. */
     configure(next) {

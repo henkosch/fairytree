@@ -53,7 +53,7 @@ A program telefonos videókból kiszámolja, hol van a fán minden egyes égő. 
 - Minden az otthonodban fut. Nincs regisztráció, nincs felhő, és a program semmit nem küld az internetre.
 - A Home Assistantban csak az nyithatja meg a kezelőfelületet, aki oda belépett. Saját gépen futtatva jelszóval védhető.
 
-Az összes funkció részletesen, képekkel: **[Használati útmutató](docs/guide.hu.md)**.
+Tudja-e ezt is? **[Minden, amit tud](docs/features.hu.md)**, és amit nem. Hogyan kell használni, képekkel: **[Használati útmutató](docs/guide.hu.md)**.
 
 ## Telepítés
 
@@ -102,7 +102,8 @@ Valódi füzérrel eddig Home Assistant OS-en és Windowson futott a program. Li
 
 | | |
 |---|---|
-| [Használati útmutató](docs/guide.hu.md) | A kezelőfelület minden funkciója |
+| [Mit tud a program?](docs/features.hu.md) | A teljes lista, és az is, amit nem tud |
+| [Használati útmutató](docs/guide.hu.md) | A kezelőfelület használata, képekkel |
 | [Telepítés](docs/install.hu.md) | Home Assistant, Windows, Linux, Raspberry Pi, Mac, Docker |
 | [A fa felmérése](docs/scanning.hu.md) | Hogyan készüljenek a videók, és mit jelentenek az üzenetek |
 | [Külön mikrofonos eszköz](docs/music.hu.md) | Zenekövetés telefon nélkül: Home Assistant Voice PE, ESP32 WLED-del |

@@ -53,7 +53,7 @@ The program works out from phone videos where every light is on the tree. It tak
 - Everything runs at your home. No account, no cloud, and nothing is sent to the internet.
 - In Home Assistant the page opens only for people who have signed in there. On a computer of your own it can have a password.
 
-Every function in detail, with pictures: **[User guide](docs/guide.md)**.
+Can it do this, too? **[Everything it can do](docs/features.md)**, and what it cannot. How it is done, with pictures: **[User guide](docs/guide.md)**.
 
 ## Installation
 
@@ -102,7 +102,8 @@ Real lights were driven so far from Home Assistant OS and from Windows. On Linux
 
 | | |
 |---|---|
-| [User guide](docs/guide.md) | Everything the page can do |
+| [What the program can do](docs/features.md) | The complete list, and what it cannot do |
+| [User guide](docs/guide.md) | How to use the page, with pictures |
 | [Installation](docs/install.md) | Home Assistant, Windows, Linux, Raspberry Pi, Mac, Docker |
 | [Measuring the tree](docs/scanning.md) | How to film, and what the messages mean |
 | [A separate microphone device](docs/music.md) | Following music without a phone: Home Assistant Voice PE, ESP32 with WLED |

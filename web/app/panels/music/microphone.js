@@ -16,6 +16,7 @@ const TROUBLE = {
   NotAllowedError: 'refused',
   SecurityError: 'refused',
   NotFoundError: 'none',
+  OverconstrainedError: 'none',
   NotReadableError: 'busy',
   AbortError: 'busy',
   TimeoutError: 'slow',
@@ -31,6 +32,43 @@ const unless = (signal, promise) =>
     promise.then(resolve, reject);
   });
 
+/** Names of Chrome for one that is in the list under its own name, too. */
+const TWICE = ['default', 'communications'];
+/** Those of this device, [{ id, label }]. Their names are only told to a page that may listen; before that there are
+ * none. */
+export async function listMicrophones() {
+  const all = (await navigator.mediaDevices?.enumerateDevices?.().catch(() => [])) ?? [];
+  return all
+    .filter(({ kind, label, deviceId }) => kind === 'audioinput' && label && !TWICE.includes(deviceId))
+    .map(({ deviceId: id, label }) => ({ id, label }));
+}
+/** Calls tell() when one is plugged in or out. Returns what ends that. */
+export function watchMicrophones(tell) {
+  navigator.mediaDevices?.addEventListener?.('devicechange', tell);
+  return () => navigator.mediaDevices?.removeEventListener?.('devicechange', tell);
+}
+
+const soundOf = id =>
+  navigator.mediaDevices.getUserMedia({ audio: { ...AS_IT_IS, ...(id && { deviceId: { exact: id } }) } });
+const isGone = e => ['OverconstrainedError', 'NotFoundError'].includes(e.name);
+function letGoOf(stream) {
+  for (const track of stream.getTracks()) track.stop();
+}
+/** The sound of the microphone { id, label }, or of the usual one if that is gone or none is wanted: { stream,
+ * isMissing }. Safari gives them other ids from time to time, so then it is looked for by its name. */
+async function soundFrom(wanted) {
+  try {
+    return { stream: await soundOf(wanted?.id), isMissing: false };
+  } catch (e) {
+    if (!wanted || !isGone(e)) throw e;
+  }
+  const usual = await soundOf(null);
+  const same = (await listMicrophones()).find(({ label }) => label === wanted.label);
+  if (!same) return { stream: usual, isMissing: true };
+  letGoOf(usual);
+  return { stream: await soundOf(same.id), isMissing: false };
+}
+
 /** Leads the sound of a stream to what `start(rate)` returns. */
 async function listen({ stream, context, start, signal }) {
   await unless(signal, context.audioWorklet.addModule(new URL('./ear.js', import.meta.url)));
@@ -45,18 +83,17 @@ async function listen({ stream, context, start, signal }) {
   ear.connect(context.destination);
 }
 
-/** Asks for the microphone; the browser asks the person. `start(rate)` is called with the samples of a second when it is
+/** Asks for the microphone; the browser asks the person. `wanted` is one of listMicrophones(), null for the usual one.
+ * `start(rate)` is called with the samples of a second when it is
  * there, and returns what hears them; `lost()` when it is taken away. It is let go as soon as `signal` says so, however
- * far it has come. Resolves when it listens, or it is an error with `why`: refused, none, busy, slow or failed. */
-export async function openMicrophone({ start, lost, signal }) {
+ * far it has come. Resolves when it listens, to { isMissing }: the wanted one is gone, and the usual one listens; or it is an error with `why`: refused, none, busy, slow or failed. */
+export async function openMicrophone({ wanted, start, lost, signal }) {
   const ending = new AbortController();
   signal.addEventListener('abort', () => ending.abort(signal.reason), { once: true });
   let patience = 0;
   try {
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: AS_IT_IS });
-    const letGo = () => {
-      for (const track of stream.getTracks()) track.stop();
-    };
+    const { stream, isMissing } = await soundFrom(wanted);
+    const letGo = () => letGoOf(stream);
     // It may have been over before the person said yes.
     if (signal.aborted) letGo();
     signal.throwIfAborted();
@@ -66,6 +103,7 @@ export async function openMicrophone({ start, lost, signal }) {
     const context = new AudioContext({ latencyHint: 'interactive' });
     ending.signal.addEventListener('abort', () => context.close().catch(() => {}), { once: true });
     await listen({ stream, context, start, signal: ending.signal });
+    return { isMissing };
   } catch (e) {
     ending.abort(e);
     throw Object.assign(new Error(e.message), { why: TROUBLE[e.name] ?? 'failed' });

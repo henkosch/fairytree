@@ -2,8 +2,9 @@
  *
  * Whoever handles a request of the page is a function of one object,
  * { body, req, res, url, ... }. What it returns is sent: an object as JSON, a
- * text as it is. If it cannot do what was asked it throws Refused. respond()
- * does all the rest, so no handler ever sends anything itself.
+ * text or bytes as they are. If it cannot do what was asked it throws Refused. respond()
+ * does all the rest, so no handler ever sends anything itself, but for what an
+ * AnswerInPieces says.
  */
 import { open, realpath } from 'node:fs/promises';
 import path from 'node:path';
@@ -22,7 +23,7 @@ const TYPES = {
   '.svg': 'image/svg+xml',
   '.woff2': 'font/woff2',
 };
-const PLAIN_TEXT = 'text/plain; charset=utf-8';
+const PLAIN_TEXT = 'text/plain; charset=utf-8', BYTES = 'application/octet-stream';
 const LARGE = 1e6;
 
 /** Thrown by whoever finds out that a request asks for something that cannot be.
@@ -33,6 +34,14 @@ export class Refused extends Error {
     Object.assign(this, { status, more });
   }
 }
+/** Returned by a handler whose answer has no end: `begin(res)` writes to it whenever there is something, until the page
+ * goes away. Always bytes: a proxy such as that of Home Assistant hands each piece on at once, but would keep texts back to
+ * make them smaller (should_compress in homeassistant/components/hassio/http.py). */
+export class AnswerInPieces {
+  constructor(begin) {
+    this.begin = begin;
+  }
+}
 /** Marks a handler that reads the body itself: a video, or the bytes of pictures. */
 export const takesBytes = handler => Object.assign(handler, { takesBytes: true });
 
@@ -41,12 +50,23 @@ export async function respond(req, res, handler, about = {}) {
   try {
     const body = req.method === 'GET' || handler.takesBytes ? undefined : await jsonBody(req);
     const answer = await handler({ ...about, req, res, body });
-    send(res, 200, answer, typeof answer === 'string' ? PLAIN_TEXT : TYPES['.json']);
+    if (answer instanceof AnswerInPieces) return sendInPieces(res, answer);
+    send(res, 200, answer, typeOf(answer));
   } catch (e) {
     if (e instanceof Refused) refuse(res, e);
     else if (e instanceof NotSaved) notSaved(res, e);
     else failed(res, e);
   }
+}
+function typeOf(answer) {
+  if (answer instanceof Uint8Array) return BYTES;
+  return typeof answer === 'string' ? PLAIN_TEXT : TYPES['.json'];
+}
+function sendInPieces(res, { begin }) {
+  if (res.destroyed) return;
+  // The second is for nginx, which many have in front of it: by itself it waits until it has some thousand bytes.
+  res.writeHead(200, { 'Content-Type': BYTES, 'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no' });
+  begin(res);
 }
 function refuse(res, { status, message, more }) {
   if (!res.destroyed) send(res, status, { error: message, ...more });
@@ -64,7 +84,7 @@ export function send(res, status, body, type = TYPES['.json']) {
   const { headers, readableFlowing } = res.req;
   if (readableFlowing === null && Number(headers['content-length']) > LARGE) res.setHeader('Connection', 'close');
   res.writeHead(status, { 'Content-Type': type, 'Cache-Control': 'no-store' });
-  res.end(typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body));
+  res.end(typeof body === 'string' || body instanceof Uint8Array ? body : JSON.stringify(body));
 }
 /** Whatever goes wrong with a request ends there: the tree goes on. */
 export function failed(res, e) {

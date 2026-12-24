@@ -6,7 +6,7 @@ The tree can follow music without a phone: a small device with a microphone stan
 
 **You do not need any of this for the tree itself.** All other effects work without it, and to try the effects for music, the microphone of a phone or computer is enough: [Lights that follow music](guide.md#lights-that-follow-music).
 
-**How far this was tried:** with made-up music, pretended devices and pretended lights. The addition to the Voice PE has not run on a real one yet; only its arithmetic was tested, on a computer. If you try it, please [tell us how it went](https://github.com/henkosch/magic-fairy-tree/issues/new/choose).
+**How far this was tried:** on one evening with one Voice PE (the variant with 8 MB, ESPHome 2026.12), music from a phone's loudspeaker and a real tree. How well the wake word works beside it was not looked at yet. An ESP32 with WLED was only pretended. If you try it, please [tell us how it went](https://github.com/henkosch/magic-fairy-tree/issues/new/choose).
 
 ## Which devices
 
@@ -24,8 +24,13 @@ On the page choose **Party** and then **Lights that follow music**, or **Setting
 - It belongs to the tree and not to your phone: it goes on when the page is closed, and after a power cut. If you have several trees, each has its own switch.
 - While it is switched on the tree shows the effect you chose for music, all the time. It moves with everything the device hears, music or not, and in silence it goes on softly. If nothing comes from the device for three seconds, the usual effect comes back.
 - Whoever chooses an effect, a group or the timetable switches it off. Lights that are off stay off, whatever plays.
+- The 3D tree on the page shows the same as the real one meanwhile, about at the same moment.
 - If you chose never to play flashing effects, the beats become soft swells.
 - People who talk move it, too. If that is too much, lower the **sensitivity**, or switch it on only when you want it, for example from Home Assistant.
+
+**If you have several devices:** under **Which device?** choose the one that this tree is to follow. Every device that was heard in the last ten minutes is in the list. A Voice PE is called there as it came into Home Assistant, for example *Home Assistant Voice 0a1b2c*; an ESP32 with WLED is shown with its address. With **Whichever can be heard** the tree follows the first that sends, until nothing has come from it for three seconds. If you chose one and it is off, the tree does not go over to another one: it shows its usual effect, and the page says so. If you have several trees, each can follow another device.
+
+**The microphone of a computer** can do it, too: open the page in a browser on that computer, choose **This device** there and leave the page open. Browsers allow that only over https, or on the very computer that runs the program: [what works](guide.md#lights-that-follow-music). The program itself does not listen to the microphone of the computer it runs on.
 
 **From Home Assistant:** if the tree is [connected with it](home-assistant.md), its device there has a switch **Follow music** and a list **Effect for music**. So an automation can switch it on when your music player starts, and off when it stops.
 
@@ -91,6 +96,8 @@ WLED calls to the whole network. If the computer of the tree is on another netwo
 | What the page says | What to do |
 |---|---|
 | Nothing comes from a microphone device | Is the device switched on, and its sending? A Voice PE has a switch for it, *Send music to the tree*. Is the address right? Has it changed? Give the computer of the tree a fixed address in your router. With Docker the computer's own network is needed (`network_mode: host`), as in our `compose.yml` |
+| The chosen device cannot be heard just now | Is it switched on, and its sending? If you want another one, choose it from the list. A device with WLED that has got another address is a new one for the tree: give it a fixed address in your router |
+| A Voice PE has only an address in the list, and no name | It has an older version of our addition: install it again in the ESPHome Device Builder |
 | The device is there, and it is quiet, although music plays | Put it nearer to the loudspeaker, or raise the sensitivity |
 | Another program listens to such devices already | On the computer of the tree another program uses the port 11988, such as LedFx. End it |
 | The tree stirs although nothing plays | Lower the sensitivity. With WLED raise the *Squelch* |

@@ -14,8 +14,9 @@
 //   17  uint8      counts the packets (as MoonModules does it; WLED leaves it at 0)
 //   18  uint8[16]  the bands, 0 to 254
 //   34  2 bytes    "MT": it is one of ours, and the bands are scaled as below. WLED does not use them
-//   36  float      strength of the strongest pitch, 0 to 4096
-//   40  float      that pitch in Hz
+//   36  char[3], 0, char[3], 0   the last six digits of the device's MAC address, "0a1" and "b2c": its name in Home
+//                  Assistant ends with them, too. WLED has two floats here, the strongest pitch. With a zero at the end
+//                  of each they are next to nothing for other lights that listen
 //
 // A band is 254 times the square root of its amplitude, 1 being as loud as can be: so a
 // byte is enough for whispers and for drums. The tree takes it back from there
@@ -34,8 +35,6 @@ constexpr size_t PIECE = 512;        // samples looked at together: 32 ms
 constexpr size_t STEP = 320;         // so many new ones are in each piece: 20 ms, so a beat is told soon
 constexpr size_t PACKET_SIZE = 44;
 constexpr size_t BAND_COUNT = 16;
-constexpr float RATE = 16000.0f;
-constexpr float HZ_PER_PITCH = RATE / PIECE;
 /// The pitches at which the bands begin, and the last one ends; as many Hz as WLED has them, as far as 16 kHz reach.
 constexpr uint16_t EDGES[BAND_COUNT + 1] = {1, 3, 4, 7, 10, 14, 18, 26, 36, 45, 61, 77, 96, 119, 143, 227, 256};
 constexpr size_t DEEP_BANDS = 3;     // those of a kick drum
@@ -52,6 +51,12 @@ class Bands {
       this->cosines_[i] = static_cast<float>(std::cos(turn * i));
       this->sines_[i] = static_cast<float>(-std::sin(turn * i));
     }
+  }
+
+  /// The six characters that tell this device from others.
+  void set_name(const char *name) {
+    std::memcpy(this->name_, name, 3);
+    std::memcpy(this->name_ + 4, name + 3, 3);
   }
 
   /// STEP new samples; writes PACKET_SIZE bytes.
@@ -107,17 +112,13 @@ class Bands {
     std::memset(packet, 0, PACKET_SIZE);
     std::memcpy(packet, "00002", 5);
     std::memcpy(packet + 34, "MT", 2);
-    float strongest = 0, pitch = 0, deep = 0;
+    std::memcpy(packet + 36, this->name_, sizeof(this->name_));
+    float deep = 0;
     for (size_t band = 0; band < BAND_COUNT; band++) {
       float power = 0;
       for (size_t i = EDGES[band]; i < EDGES[band + 1]; i++) {
         const float re = this->real_[i] * WHOLE, im = this->imaginary_[i] * WHOLE;
-        const float one = re * re + im * im;
-        power += one;
-        if (one > strongest) {
-          strongest = one;
-          pitch = i * HZ_PER_PITCH;
-        }
+        power += re * re + im * im;
       }
       if (band < DEEP_BANDS) {
         deep += power;
@@ -130,8 +131,6 @@ class Bands {
     put_(packet, 12, this->smooth_);
     packet[16] = this->is_peak_(deep) ? 1 : 0;
     packet[17] = this->count_++;
-    put_(packet, 36, 4096.0f * std::sqrt(strongest));
-    put_(packet, 40, pitch);
   }
 
   /// A simple one, for other lights that listen: the bass is much stronger than it was on average. The tree finds the
@@ -151,6 +150,7 @@ class Bands {
   float smooth_{0}, usual_{0};
   uint32_t rests_{0};
   uint8_t count_{0};
+  char name_[8] = {};
 };
 
 }  // namespace esphome::tree_music
