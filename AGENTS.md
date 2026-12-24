@@ -11,10 +11,11 @@ An effect is a pure function: the time goes in, one colour for each LED comes ou
 | Where | What |
 |---|---|
 | `data/effects/` | effects somebody wrote for their own tree: **your file goes here**; make the folder if it is missing, it does not come with the program. If the program runs as an app of Home Assistant, it is `effects` in [the app's own folder](docs/install.md#updates-backups-and-your-files) |
-| `effects/` | the effects that come with the program, a file for each family: good ones to learn from are named below |
+| `effects/` | the effects that come with the program, a folder for each mood or family: good ones to learn from are named below. `effects/engine/` is what they are made with |
 | `effects/recipes/index.js` | effects made of layers, as data |
 | `effects/helpers.js` | what `import ... from 'magic-fairy-tree'` gives you |
 | `player/drivers/` | one file for each kind of lights |
+| `frontend/`, `server/`, `player/`, `shared/` | the page, what decides, what brings it to the lights, and what they have in common. Each has a `README.md` |
 | `docs/architecture.md` | the map of the code, on one page |
 | `docs/contracts/` | what the parts have agreed on |
 | `docs/api/openapi.json` | every request of the web API, made from `server/schemas/` by `npm run api-docs` |
@@ -376,7 +377,8 @@ Read [docs/architecture.md](docs/architecture.md) first: it is one page, and lea
 
 - No packages. Node, ES modules, and what the browser has.
 - Simple and readable before clever. Comments say why, in plain English, for somebody who does not know the code.
-- Code in `effects`, `shared/trees` and parts of `frontend` runs in the browser and in Node: no `fs`, no `document` there.
+- Code in `effects`, `shared` (but for `shared/node`) and parts of `frontend` runs in the browser and in Node: no `fs`, no `document` there.
+- `shared` imports nobody, `effects` only `shared`, and nothing goes in a circle: a test holds the tables in the document. What only one part needs stays in that part.
 - Whatever people read is in `shared/locales`, English, German and Hungarian, never in the code. If you do not write good German or Hungarian, write `'TO TRANSLATE'` instead of that text: the page shows the English one, and the tests list it.
 - Documents for people have a Hungarian twin (`.hu.md`) with the same headings.
 - A new helper needs a line in the table above, with the same arguments an entry in `frontend/panels/code/lists.js`, and its words in `shared/locales/*/helpers.js`. The tests say what is missing.

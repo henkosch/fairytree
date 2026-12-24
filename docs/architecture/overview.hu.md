@@ -1,6 +1,6 @@
 # Architektúra
 
-**Állapot: 2026. december 24-én elfogadva.** A mappák már az itt leírt rendben vannak, és kör sincs többé. A lejátszó egyetlen bejárata, az eseményei és a Fastify még hátravan: [ami még hátravan](#ami-még-hátravan). · [In English](overview.md)
+**Állapot: 2026. december 24-én elfogadva.** A mappák már az itt leírt rendben vannak, és kör sincs többé. A lejátszó egyetlen bejárata, az eseményei, a Fastify, és az ábrán a részeken belül látható kisebb mappák még hátravannak: [ami még hátravan](#ami-még-hátravan). · [In English](overview.md)
 
 ## Mi fut, és ki kivel beszél
 
@@ -35,7 +35,7 @@
 ### Így mozdul a fa a zenére
 
 1. A Voice PE másodpercenként 50-szer elküldi, melyik hangsáv milyen erős. *(6)*
-2. A szerver megkeresi benne a hangerőt és az ütéseket, és kiszámolja a képet. *(`server/inputs`)*
+2. A szerver megkeresi benne a hangerőt és az ütéseket, és kiszámolja a képet. *(`server/music-mode.js`)*
 3. A kép a lejátszóhoz megy *(8)*, onnan a füzérekre *(11)*, és ha valaki nézi, a 3D fára is *(2)*.
 
 A zenés effektek átalakítása után a szerver már csak a hang értékeit küldi, és a lejátszó maga rajzol, mint minden más effektnél.

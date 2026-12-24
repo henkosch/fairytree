@@ -25,7 +25,7 @@ A kezelőfelület szövegei a `shared/locales` mappában vannak, nyelvenként k�
 
 A Node 22.15-ös vagy újabb változata kell hozzá. Mást nem kell telepíteni, mert a programnak nincsenek külső függőségei. A `--no-players` kapcsolóval csak a kezelőfelület indul el, a program nem kommunikál a füzérekkel.
 
-- A kód szerkezetét az [architecture.md](docs/architecture.md) mutatja be egy oldalon: mi fut, mi hol van, melyik szó mit jelent. Innen érhetők el a részek közötti megállapodások is.
+- A mappák a program részei: `frontend`, `server`, `player`, `effects` és `shared`. Mindegyikben van egy rövid, angol `README.md`. A kód szerkezetét az [architecture.md](docs/architecture.md) mutatja be egy oldalon: mi fut, mi hol van, melyik szó mit jelent. Innen érhetők el a részek közötti megállapodások is.
 - Nagyobb változtatás előtt nyiss egy issue-t, hogy ne dolgozzon ugyanazon több ember.
 - A kód legyen egyszerű és olvasható. A megjegyzések az okokat írják le, angolul. Külső csomagot ne használj. Az `npm run lint` megtalálja a szokásos hibákat; ehhez egy eszközt tölt le az internetről.
 - A felhasználóknak szóló leírások angolul és magyarul is megvannak, azonos felépítéssel. Mindkét változatot módosítsd. Ha az egyik nyelven nem tudod megírni, jelezd a pull requestben. A fejlesztői leírások angol nyelvűek.
@@ -44,15 +44,15 @@ Minden teszt legyen sikeres. Egyikhez sem kell füzér:
 Először saját fájlként próbáld ki, a `data/effects` mappában vagy a kezelőfelület effektírójában. Az [AGENTS.md](AGENTS.md) leírja, hogyan, és azt is, mi mutat jól egy valódi fán. Ha a programmal együtt jelenjen meg:
 
 1. Tedd a fájlt a megfelelő csoport mappájába, például `effects/calm/tide.js`, és adj neki `id`-t: ez a fájl neve. A segédfüggvényeket a `'../helpers.js'` fájlból importáld, mást ne: az effektszerkesztőben mások is megnyitják, hogy tanuljanak belőle.
-2. Vedd fel a `effects/index.js` fájlba: egy sor az importnak, és a neve a listában.
+2. Vedd fel az `effects/index.js` fájlba: egy sor az importnak, és a neve a listában.
 3. Írd be a nevét, a leírását és a történetét a `shared/locales/en/effects.js` fájlba, az azonosítója alá. A többi nyelven is, vagy ha azt nem beszéled: `tide: 'TO TRANSLATE'`.
-4. Adj neki helyet a kártyák között: `SHOWCASE` a `effects/engine/catalogue/catalogue.js` fájlban.
+4. Adj neki helyet a kártyák között: `SHOWCASE` az `effects/engine/catalogue/catalogue.js` fájlban.
 5. Az `npm run record -- tide` rögzíti, mit rajzol, és megméri, villog-e. Ha a parancs kéri, írd bele: `flashes: true`.
 6. Az `npm run check -- tide` és az `npm run sheet -- tide` fa nélkül is megmutatja, milyen, az `npm run check -- tide --tree 1x50,3x100` pedig más fákon.
 7. Az `npm test` megmondja, mi hiányzik még.
 8. Az `npm run clips -- tide` elkészíti a kártya videóját. Chrome és ffmpeg kell hozzá; ha nincs, ezt hagyd ránk.
 
-Az effektműhelyben készült recept az első két lépés helyett a `effects/recipes/index.js` fájlba kerül. Ha egy effektet szándékosan módosítasz, az 5. lépést ismételd meg: a `tests/frames.json` minden effekt ujjlenyomatát tartalmazza, így a nem szándékos változás kiderül.
+Az effektműhelyben készült recept az első két lépés helyett az `effects/recipes/index.js` fájlba kerül. Ha egy effektet szándékosan módosítasz, az 5. lépést ismételd meg: a `tests/frames.json` minden effekt ujjlenyomatát tartalmazza, így a nem szándékos változás kiderül.
 
 ## Új illesztőprogram
 

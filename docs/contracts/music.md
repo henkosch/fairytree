@@ -17,7 +17,7 @@ the server:  device -> sound-port.js -> values.js -> effect (music-mode.js) ----
 | `effects/engine/hearing/hearing.js`, `spectrum.js` | the bands from the samples of a microphone. No microphone and no clock, so the tests hear made-up songs (`tools/lib/made-up-song.js`) |
 | `effects/engine/hearing/values.js` | the bands from what a microphone device says |
 | `effects/music/playing.js` | one effect blending into another |
-| `effects/music/index.js`, `effects/` | the effects, and `drawMusic(effect, time, sound)`: a picture of the tree in use |
+| `effects/music/`, its `index.js` | the effects, and `drawMusic(effect, time, sound)`: a picture of the tree in use |
 | `effects/engine/hearing/calming.js` | makes any pictures so soft that they do not flash |
 | `frontend/panels/music/` | the place on the page: `session.js` from start to stop, `tree-side.js` its real tree, `band.js` what plays, `microphone.js` and `ear.js` the sound, `quick-feed.js` the way to the real tree. `music.js` asks who listens: `here.js` or `device.js` |
 | `server/sound-port.js`, `server/music-mode.js` | a [microphone device](#a-separate-microphone-device) |
@@ -45,7 +45,7 @@ the server:  device -> sound-port.js -> values.js -> effect (music-mode.js) ----
 export default { id, defaults, colors(time, settings, sound) };
 ```
 
-As an ordinary effect, with the sound of the moment besides ([effects.md](effects.md#effect)); it uses the same helpers. `time` is the seconds since the listening began. What the music carries along moves by `carriedBy(sound)` (`effects/lib/carried.js`), the flow without its jerks. `equalizer`, `bass_drop`, `disco` and `swinging_planes` are music's versions of `equalizer`, `bass_drop`, `disco` and `planes` of the catalogue; the music's own `planes` is another one, *Sheets of Light*. It keeps nothing: what a beat did a moment ago is worked out from its `age`, and chance comes from its `number`. The texts are in `shared/locales/<language>/music.js`, under `effects`. The tests ask of each:
+As an ordinary effect, with the sound of the moment besides ([effects.md](effects.md#effect)); it uses the same helpers. `time` is the seconds since the listening began. What the music carries along moves by `carriedBy(sound)` (`effects/engine/hearing/carried.js`), the flow without its jerks. `equalizer`, `bass_drop`, `disco` and `swinging_planes` are music's versions of `equalizer`, `bass_drop`, `disco` and `planes` of the catalogue; the music's own `planes` is another one, *Sheets of Light*. It keeps nothing: what a beat did a moment ago is worked out from its `age`, and chance comes from its `number`. The texts are in `shared/locales/<language>/music.js`, under `effects`. The tests ask of each:
 
 - dark in silence (from a microphone device it never gets silence, see below);
 - few bright lights, and an average below that of a lamp;

@@ -25,7 +25,7 @@ All texts of the page are in `shared/locales`, a folder for each language, a fil
 
 You need Node 22.15 or newer. There is nothing else to install: the program uses no packages. With `--no-players` it only shows the page and leaves all lights alone.
 
-- [The map of the code](docs/architecture.md) is one page: what runs, what is where, and the words we use. It leads to the agreements between the parts.
+- The folders are the parts of the program: `frontend`, `server`, `player`, `effects` and `shared`. Each has a short `README.md`, and [the map of the code](docs/architecture.md) is one page: what runs, what is where, and the words we use. It leads to the agreements between the parts.
 - Before larger work open an issue, so that two people do not do the same.
 - Keep it simple and readable. Comments say why, in plain English. No packages, please. `npm run lint` finds the usual slips; it is fetched from the internet for that.
 - Documents for people who use the program are in English and Hungarian (`.hu.md`), built alike. If you do not speak Hungarian, say so in the pull request, and somebody will help. What only programmers read is in English.

@@ -1,6 +1,6 @@
 # Lejátszó API
 
-**Állapot: elfogadva, még nem készült el.** · [Architektúra](overview.hu.md)
+**Állapot: elfogadva, még nem készült el.** · [Architektúra](overview.hu.md) · [In English](player-api.md)
 
 A szerver ezen az egy felületen át éri el a lejátszót: `player/index.js`. Csak egyszerű adat megy át rajta, függvény és közös objektum soha, ezért később hálózaton is mehet.
 

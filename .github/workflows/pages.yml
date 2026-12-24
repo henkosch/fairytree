@@ -42,7 +42,6 @@ jobs:
           mkdir site
           cp -r effects frontend shared LICENSE site/
           mv site/frontend/index.html site/
-          rm -r site/shared/node
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf  # v5.0.1
         with:
           path: site

@@ -1,21 +1,36 @@
 # How it is built
 
-The picture of the whole, and where the code is going: [architecture/overview.md](architecture/overview.md). This page is about the code as it is today.
-The first page for everybody who changes the code. What the parts have agreed on in detail is in [contracts/](contracts/), and every request of the web API in [openapi.json](api/openapi.json): `npm run api-docs` shows it with Swagger UI. If the code and these pages disagree, one of them is a bug: fix it in the same change.
+The first page for everybody who changes the code. The picture of the whole, and what will still change: [architecture/overview.md](architecture/overview.md). What the parts have agreed on in detail is in [contracts/](contracts/), and every request of the web API in [openapi.json](api/openapi.json): `npm run api-docs` shows it with Swagger UI. If the code and these pages disagree, one of them is a bug: fix it in the same change.
+
+## Where things are
+
+| Folder | What is in it |
+|---|---|
+| [`frontend/`](../frontend/README.md) | the page in the browser |
+| [`server/`](../server/README.md) | decides what plays and when, keeps the settings, answers the page |
+| [`player/`](../player/README.md) | brings it to the lights; `player/drivers/` has a file for each kind of them |
+| [`effects/`](../effects/README.md) | everything that can be seen on the tree, by mood, and in `effects/engine/` what it is made with |
+| [`shared/`](../shared/README.md) | what several of them need: texts, sample trees, mathematics |
+| `packaging/` | the app for Home Assistant, the start in Docker, the addition to the Voice PE |
+| `tools/`, `tests/`, `docs/` | [programs for whoever develops](../tools/README.md), and for the owner of a tree; the tests; the documents and their pictures |
+| `data/` | what belongs to one tree: settings, own effects. The program makes it when it starts, and it is in no commit |
+
+`server.js` starts everything. It only calls `server/main.js`, and stays where it is because services and guides name it.
 
 ## What runs
 
 ```
-browser   frontend        the page: cards, 3D tree, editors
+browser   frontend/          the page: cards, 3D tree, editors
    |  GET api/state, POST api/...      docs/api/openapi.json
-server    server.js      serves the page, keeps data/, decides what is on
+server    server/            serves the page, keeps data/, decides what is on
    |  a channel per string: the layout, the show, "start again"
-player    player/        one process per string: up to 30 pictures a second
-   |  player/drivers/           the language of one kind of lights
+player    player/            one process per string: up to 30 pictures a second
+   |  player/drivers/        the language of one kind of lights
 lights
 ```
 
-- Page and player draw with the same files, `effects`: the time goes in, a colour for each LED comes out. So everybody draws the same picture, and no pictures have to be sent. Only what follows music is different: nobody knows beforehand what will be heard, so whoever hears it draws, the page or the server, and sends the players finished pictures ([music.md](contracts/music.md)). The pages that are open get them, too.
+- Page and player draw with the same files, `effects/`: the time goes in, a colour for each LED comes out. So everybody draws the same picture, and no pictures have to be sent. Only what follows music is different: nobody knows beforehand what will be heard, so whoever hears it draws, the page or the server, and sends the players finished pictures ([music.md](contracts/music.md)). The pages that are open get them, too.
+- The page has no build step. `frontend/`, `effects/` and `shared/` lie side by side in the browser as they do on the disk, so an import means the same file in both. The server gives out these three and nothing else (`server/guard.js`), with `frontend/index.html` at the address `/`; all addresses in the page are relative, so it also works below the address that Home Assistant gives it. GitHub Pages gets the same (`.github/workflows/pages.yml`).
 - Without a server the page runs alone, in the browser (the online demo). `frontend/data/connection.js` hides which of the two it is.
 - What may hang runs in a process of its own: a player, reading a video (`server/scan/job.js`).
 - An effect that did not come with the program runs behind a fence: on the server in a process that may do nothing but draw (`player/fence.js`), in the page in a closed box (`frontend/sandbox/`). `player/run.js` is the one place that decides, and nobody else asks where an effect came from.
@@ -92,13 +107,15 @@ The folders of the page: `data` is what the server or this browser knows, `ui` w
 
 | What | Where | What was agreed |
 |---|---|---|
-| an effect, a recipe, a building block | `effects/` | [effects.md](contracts/effects.md) |
+| an effect | a folder of `effects/`, `effects/index.js` | [effects.md](contracts/effects.md) |
+| a recipe, a building block | `effects/recipes/index.js`, `effects/engine/blocks/` | [effects.md](contracts/effects.md) |
+| what effects are written with | `effects/helpers.js`, `effects/engine/lib/`, `shared/math/` | [AGENTS.md](../AGENTS.md#the-helpers) |
 | the name of a setting (the old one goes on working) | `effects/engine/former-names.js` | [effects.md](contracts/effects.md) |
-| what can be put on the tree: profiles, groups, brightness, flashing | `shared/` | [effects.md](contracts/effects.md) |
+| what can be put on the tree, its settings, profiles, recipes and groups | `effects/engine/catalogue/` | [effects.md](contracts/effects.md) |
 | where the LEDs are, sample trees | `shared/trees/` | [layout.md](contracts/layout.md) |
 | the app for Home Assistant | `packaging/homeassistant/`, `packaging/docker/start-in-container.js`, `server/guard.js` | |
 | another kind of lights | `player/drivers/`; what several of them need: `player/drivers/lib/` | [driver.md](contracts/driver.md), guide: [drivers.md](drivers.md) |
-| pace, fades | `player/player.js`, `player/mixer.js` | [player.md](contracts/player.md) |
+| pace, fades, brightness | `player/player.js`, `player/mixer.js`, `shared/dimmer.js` | [player.md](contracts/player.md) |
 | lights that are gone, or have another address | `server/string-lights.js`; when they are asked: `server/light-watch.js` | [player.md](contracts/player.md) |
 | two strings on the same part of a controller | in the setup: `server/setup.js`; if the files say so: `server/overlaps.js` | [driver.md](contracts/driver.md) |
 | a player that crashes or hangs | `server/player-process.js` | [player.md](contracts/player.md) |
@@ -115,10 +132,11 @@ The folders of the page: `data` is what the server or this browser knows, `ui` w
 | effects somebody wrote: noticing, trying, using them | `server/own-effects.js`, `server/own-versions.js`, `player/trial.js` | [effects.md](contracts/effects.md) |
 | whether something flashes | the rule: `effects/engine/flashing.js`; who asks when, and the answers: `server/flashing.js`, `shared/own-checks.js`, `server/flash-check.js`; while it plays: `server/lookout.js`; what follows: `effects/engine/catalogue/held-back.js`, `server/playable.js` | [effects.md](contracts/effects.md) |
 | pictures of other light programs (DDP) | `server/ddp.js`, `server/listening.js`, `server/received.js`, `player/received.js`, `frontend/panels/programs/` | [player.md](contracts/player.md#pictures-of-other-light-programs), for people: [programs.md](programs.md) |
-| lights that follow music | the ear and the effects: `effects/music/`; the page: `frontend/panels/music/`; the way to the lights: `server/live.js`, `shared/steady.js`, `server/quick-way.js`, `player/received.js` | [music.md](contracts/music.md), [code.md](contracts/code.md#pictures-that-follow-music) |
+| lights that follow music | the effects: `effects/music/`; the ear: `effects/engine/hearing/`; the page: `frontend/panels/music/`; the way to the lights: `server/live.js`, `shared/steady.js`, `server/quick-way.js`, `player/received.js` | [music.md](contracts/music.md), [code.md](contracts/code.md#pictures-that-follow-music) |
 | a tree that follows a separate microphone device | what comes: `server/sound-port.js`; what is made of it: `effects/engine/hearing/values.js`, `resting.js`; when it is seen: `server/music-mode.js`; the firmware: `packaging/voice-pe/` | [music.md](contracts/music.md#a-separate-microphone-device), for people: [music.md](music.md) |
 | what covers the show on the lights, on the page's 3D tree | `server/picture-stream.js`, `server/message-stream.js`, `shared/messages.js`, `frontend/data/page-stream.js`, `frontend/shell/tree-pictures.js`; the fades, there as on the lights: `shared/covering.js` | [http.md](contracts/http.md#what-comes-by-itself) |
 | the meter of what a microphone hears | the scale: `effects/engine/hearing/strengths.js`; from the devices: `server/sound-meter.js`; the bars: `frontend/panels/music/bars.js`, `meter.js`, `device-rows.js`, `device-meters.js`; on the picture: `frontend/shell/microphone-sign.js`, `frontend/panels/music/sound-sign.js` | [music.md](contracts/music.md#the-meter) |
+| what of the program browsers get | `server/guard.js` (`PAGE_FOLDERS`), `.github/workflows/pages.yml` | |
 | the page, a panel | `frontend/`, `frontend/panels/` | [page.md](contracts/page.md) |
 | the effect editor and its closed box | `frontend/panels/code/`, `frontend/sandbox/` | [code.md](contracts/code.md) |
 | Home Assistant, and other programs by MQTT | `server/home-assistant/`, the client: `server/mqtt/`, the panel: `frontend/panels/homeassistant/` | [mqtt.md](contracts/mqtt.md) |

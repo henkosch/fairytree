@@ -1,6 +1,6 @@
 # Architecture
 
-**State: decided on 24 December 2026.** The folders are as they are described here, and nothing goes in a circle any more. The one door of the player, its events and Fastify are still to come: [what still comes](#what-still-comes). · [Magyarul](overview.hu.md)
+**State: decided on 24 December 2026.** The folders are as they are described here, and nothing goes in a circle any more. The one door of the player, its events, Fastify, and the smaller folders that the picture names inside the parts are still to come: [what still comes](#what-still-comes). · [Magyarul](overview.hu.md)
 
 ## What runs, and who talks to whom
 
@@ -35,7 +35,7 @@ A **call** waits for the answer. A **message** is sent, and nobody waits.
 ### How the tree moves to music
 
 1. The Voice PE says 50 times a second how strong each band is. *(6)*
-2. The server finds loudness and beats in it and draws the picture. *(`server/inputs`)*
+2. The server finds loudness and beats in it and draws the picture. *(`server/music-mode.js`)*
 3. The picture goes to the player *(8)*, from there to the strings *(11)*, and to the 3D tree if somebody looks *(2)*.
 
 Once the effects for music are ordinary effects, the server sends only the values of the sound, and the player draws, as with every other effect.
