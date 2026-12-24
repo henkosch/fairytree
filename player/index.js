@@ -45,7 +45,7 @@ export function openPlayer({ onEvent, drivers: folder }) {
     setShow: trees.setShow,
     setBrightness: (tree, brightness) => on(tree)?.setLight(brightness),
     setFrameRate: (tree, fps) => on(tree)?.setFps(fps),
-    setSound: (tree, pieces) => on(tree)?.setSound(pieces),
+    setSound: trees.setSound,
     showPictures: (tree, pictures) => on(tree)?.showPictures(pictures),
     endPictures: (tree, how) => on(tree)?.endPictures(how),
 

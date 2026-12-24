@@ -8,6 +8,10 @@
  * flash, and takes it off before anybody has seen it. The players could not do that:
  * they draw a picture when it is due, and none of them sees the whole tree.
  *
+ * An effect that follows a microphone is not looked at: nobody knows what will be heard, and
+ * whoever draws it makes it soft (effects/engine/hearing/calming.js). What it would show to the
+ * made-up rhythm is seen by nobody just then.
+ *
  * It looks at the shows themselves, not at how one fades into another, nor at lights
  * that are switched on: those are slow by themselves (mixer.js).
  *
@@ -32,9 +36,9 @@ const REST_MS = 4;
 /** After a mistake in the effect, until it is looked at again. */
 const AGAIN_S = 2;
 
-/** `onFlash({ id, params })`: this show will flash in some seconds, with these settings. `open` is there instead of openRun
- * for the tests. */
-export function openLookout({ onFlash, open = openRun }) {
+/** `onFlash({ id, params })`: this show will flash in some seconds, with these settings. `isHeard()`: a microphone is
+ * followed, and nothing of the made-up rhythm is seen. `open` is there instead of openRun for the tests. */
+export function openLookout({ onFlash, isHeard = () => false, open = openRun }) {
   /** What is looked at: { id, effect, code, params, start, layout }, null if there is no need. */
   let subject = null;
   let drawn = null;              // what draws it: { effect, code, layout, run }
@@ -66,6 +70,10 @@ export function openLookout({ onFlash, open = openRun }) {
     let number = Math.max(0, dueNow());
     const watch = flashWatcher(placesOf(usable(mine.layout)));
     while (mine === subject) {
+      if (isHeard()) {
+        await sleep(LOOK_MS);
+        continue;
+      }
       const due = dueNow();
       // Too slow for this effect, or the computer slept: it goes on with what is due.
       if (number < due) return;
@@ -74,7 +82,7 @@ export function openLookout({ onFlash, open = openRun }) {
         const flashes = await picturesFlash(runFor(mine), watch, mine.params, {
           from: number, to: number + STEP, rest: REST_MS,
         });
-        if (flashes && mine === subject) {
+        if (flashes && mine === subject && !isHeard()) {
           subject = null;
           onFlash({ id: mine.id, params: mine.params });
         }

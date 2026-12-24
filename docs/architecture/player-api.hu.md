@@ -67,7 +67,7 @@ A lejátszó küldi, választ nem vár: `onEvent({ type, ... })`. Ha a hallgató
 - `fade_s`: mennyi idő alatt úszik át rá az előző műsor; `blend_s`: ugyanannak a műsornak a más beállításaira.
 - `code`: egy saját effekt szövege: `{ id, file, version, files }`.
 - `covers: { id }`: csak egy pillanatra takarja azt a műsort; ha közben el kell engedni a fényeket, az számít.
-- `mayFlash: false`: a lejátszó néhány másodperccel előre megrajzolja, megnézi, villog-e, és szól (`flashes`).
+- `mayFlash: false`: a lejátszó néhány másodperccel előre megrajzolja, megnézi, villog-e, és szól (`flashes`). Amíg mikrofont követ, inkább lágyítva rajzolja.
 
 ## Szabályok
 

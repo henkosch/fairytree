@@ -1,7 +1,6 @@
 /* An installation from the time when following music was a mode of the tree: the whole way, a server that starts on its
  * files. The function by itself: sound.test.js. */
 import assert from 'node:assert/strict';
-import path from 'node:path';
 import test from 'node:test';
 import { DATA, start, stop } from './help/run-server.js';
 import { openStore } from '../server/store.js';

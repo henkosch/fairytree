@@ -67,7 +67,7 @@ The player sends them and waits for nothing: `onEvent({ type, ... })`. If whoeve
 - `fade_s`: how long the show before takes to fade into it; `blend_s`: how long other settings of the same show take.
 - `code` is the text of an own effect: `{ id, file, version, files }`.
 - `covers: { id }`: it is there for a moment only, over that show, which counts if the lights are given back meanwhile.
-- `mayFlash: false`: the player draws it some seconds ahead, looks whether it flashes, and says so (`flashes`).
+- `mayFlash: false`: the player draws it some seconds ahead, looks whether it flashes, and says so (`flashes`). While it follows a microphone it is made soft instead.
 
 ## Rules
 
