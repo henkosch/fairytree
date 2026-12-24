@@ -13,6 +13,13 @@
 
 An ordinary light string blinks along its wire. Magic Fairy Tree knows where every single bulb hangs, so the whole tree becomes the stage: flames leap up through the branches, northern lights drift across them, blades of light cut through, and a little steam train climbs to the star.
 
+<p>
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/pictures/trees.jpg">
+  <img src="docs/pictures/trees.webp" alt="Four trees side by side, each with an effect that moves through it: blades of light, flames in the wind, a rising tide and ice chimes" width="100%">
+</picture>
+</p>
+
 - **Over seventy effects**, from quiet candles to a thunderstorm. Recolour them, or invent your own.
 - **Your phone is the remote control**, with a tree in 3D that shows what the real one is playing.
 - **It lives in your home**, in Home Assistant or on any small computer. Free, open source, no account, no cloud.

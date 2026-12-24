@@ -13,6 +13,13 @@
 
 Egy átlagos fényfüzér a vezeték mentén villog. A Magic Fairy Tree minden egyes égőről tudja, hol van a fán, így nála az egész fa a színpad: lángok csapnak fel az ágak között, sarki fény hullámzik rajta végig, fénypengék szelik át, és egy kis gőzmozdony kapaszkodik fel a csúcsdíszig.
 
+<p>
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/pictures/trees.jpg">
+  <img src="docs/pictures/trees.webp" alt="Négy fa egymás mellett, mindegyiken más effekt mozog: fénypengék, széllökéses lángok, áradás és jégcsengők" width="100%">
+</picture>
+</p>
+
 - **Több mint hetven effekt**, a csendes gyertyafénytől a viharig. Átszínezheted őket, vagy kitalálhatsz sajátot.
 - **A telefonod a távirányító**, egy 3D-s fával, amely mindig azt mutatja, ami a valódin megy.
 - **Az otthonodban fut**, a Home Assistantban vagy bármilyen kis számítógépen. Ingyenes, nyílt forráskódú, regisztráció és felhő nélkül.
