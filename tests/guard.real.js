@@ -125,6 +125,28 @@ test('names that can only mean this computer are fine, others are not', () => {
   delete process.env.TREE_NAMES;
 });
 
+test('a page that asks under a name of the owner', () => {
+  const ask = (origin, names, host = 'localhost:8765') => refusal({ method: 'POST', headers: { host, origin } }, 0, names)?.[0] ?? null;
+  // Just the name: opened as usual, or at the very port that is asked.
+  const name = ['tree.example.com'];
+  assert.equal(ask('https://tree.example.com', name), null);
+  assert.equal(ask('http://tree.example.com', name), null);
+  assert.equal(ask('http://tree.example.com:8765', name, 'tree.example.com:8765'), null);
+  assert.equal(ask('https://tree.example.com:3000', name), 403, 'another program of the same computer');
+  assert.equal(ask('https://tree.example.com:3000', name, 'tree.example.com'), 403);
+  // The whole of it: that and nothing else.
+  const whole = ['https://Tree.example.com:8443/'];
+  assert.equal(ask('https://tree.example.com:8443', whole), null);
+  assert.equal(ask('https://tree.example.com:8443', whole, 'tree.example.com'), null);
+  for (const origin of ['http://tree.example.com:8443', 'https://tree.example.com', 'https://x.tree.example.com:8443'])
+    assert.equal(ask(origin, whole, new URL(origin).host), 403, origin);
+  assert.equal(ask('https://tree.example.com', [...whole, ...name]), null, 'both ways');
+  // At home no name has to be said, but the port counts.
+  assert.equal(ask('http://pi.lan:8765', [], 'pi.lan:8765'), null);
+  assert.equal(ask('http://pi.lan:3000', [], 'pi.lan:8765'), 403);
+  assert.equal(ask('https://', ['https://']), 403);
+});
+
 test('before signing in one gets the program, and nothing else', () => {
   // These three, and of all else in the program's folder nothing.
   const folders = fs.readdirSync('.', { withFileTypes: true }).filter(entry => entry.isDirectory());
@@ -335,6 +357,7 @@ test("encrypted is what came through the owner's proxy over https", () => {
     assert.equal(isEncrypted({ headers: { ...headers, 'x-forwarded-proto': 'http' } }, names), false);
   }
   assert.equal(isEncrypted({ headers: { host: 'raspberrypi:8765', ...https } }, names), false);
+  assert.equal(isEncrypted({ headers: { host: 'tree.example.com', ...https } }, ['https://tree.example.com']), true);
 });
 
 test('every answer carries the rules for the browser', async () => {

@@ -103,6 +103,8 @@ A fordított proxytól az oldal saját nevet és titkosítást kap. A szerver IP
 
       TREE_NAMES=fa.example.com
 
+Az ilyen név a http és a https szokásos portján érvényes. Ha az oldal más porton nyílik meg, vagy ezen a néven csak https-en, írd be helyette a teljes címet: `https://fa.example.com:8443`. Többet vesszővel válassz el, a `names` sorban pedig sorold fel őket. Így egy másik program ugyanezen a néven futó oldala semmit sem tud megváltoztatni.
+
 **A proxy ugyanezen a gépen fut, Docker nélkül.** Caddyhez ez kell a Caddyfile-ba:
 
     fa.example.com {

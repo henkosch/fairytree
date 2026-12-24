@@ -103,6 +103,8 @@ A reverse proxy gives the page a name of its own and encryption. The server answ
 
       TREE_NAMES=tree.example.com
 
+Such a name counts at the usual ports of http and https. If the page is opened at another port, or under this name only over https, write all of it instead: `https://tree.example.com:8443`. Several are separated by commas; `names` is a list anyway. So a page of another program under the same name can change nothing.
+
 **The proxy on the same computer, without Docker.** For Caddy, in its Caddyfile:
 
     tree.example.com {
