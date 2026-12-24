@@ -1,5 +1,5 @@
 /* For the tests: runs the text of an effect behind the fence, as the players do with what somebody wrote. */
-import { effectsOf } from '../../player/own-files.js';
+import { effectsOf } from '../../server/own-files.js';
 import { openRun } from '../../player/run.js';
 import { layoutInUse } from '../../player/effects.js';
 import { placesOf } from '../../effects/engine/draw.js';

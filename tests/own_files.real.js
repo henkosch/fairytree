@@ -6,6 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test, { after } from 'node:test';
 import { openLine } from '../server/line.js';
+import { tryOut } from '../player/trial.js';
 import { openOwnEffects } from '../server/own-effects.js';
 import { openStore } from '../server/store.js';
 import { treeOf } from '../tools/lib/measure.js';
@@ -23,7 +24,7 @@ const plain = (colour = '[90, 20, 0]') =>
 const layout = { strings: [{ points: Array.from({ length: 30 }, (_, i) => [Math.cos(i), Math.sin(i), i / 3]) }] };
 let count = 0;
 /** A data folder with these files, and what watches it. */
-function begin(files, options = {}, folder = path.join(ROOT, String(++count))) {
+function begin(files, { patience_s, ...options } = {}, folder = path.join(ROOT, String(++count))) {
   const dir = path.join(folder, 'effects');
   const changes = [];
   const write = (name, text) => fs.writeFileSync(path.join(dir, name), text);
@@ -32,6 +33,7 @@ function begin(files, options = {}, folder = path.join(ROOT, String(++count))) {
   const own = openOwnEffects({
     store: openStore(folder),
     version: '1',
+    player: { tryEffect: (code, layouts) => tryOut(code, layouts, { patience_s }) },
     layouts: () => [layout],
     changed: id => changes.push(id),
     ...options,

@@ -5,8 +5,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { find } from '../player/effects.js';
-import { openHome } from '../server/home.js';
+import { find } from '../server/catalogue.js';
+import { homeOf } from './help/home.js';
 
 import { playOn, switchAll } from '../server/play-on.js';
 import { openShow } from '../server/show.js';
@@ -43,7 +43,7 @@ function homeWith(t, files = {}) {
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'tree-calm-'));
   const store = openStore(folder);
   for (const [name, value] of Object.entries(files)) store.write(name, value);
-  const home = openHome(store, { version: '1.0.0', plays: false });
+  const home = homeOf(store);
   t.after(async () => {
     await home.close();
     fs.rmSync(folder, { recursive: true, force: true });
@@ -54,7 +54,7 @@ function homeWith(t, files = {}) {
     tree,
     seen: () => tree.state().show,
     play: ({ id, params }) => playOn(home, [tree], find(id), params, { goOn: false }),
-    pattern: on => tree.scanRequests['POST scan/pattern']({ body: { on } }),
+    pattern: on => tree.requests['POST scan/pattern']({ body: { on } }),
   };
 }
 /** It is wanted again, but nobody sees it, and in the end something else is on. */

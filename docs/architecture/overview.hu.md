@@ -1,6 +1,6 @@
 # Architektúra
 
-**Állapot: 2026. december 24-én elfogadva.** A mappák már az itt leírt rendben vannak, és kör sincs többé. A lejátszó egyetlen bejárata, az eseményei, a Fastify, és az ábrán a részeken belül látható kisebb mappák még hátravannak: [ami még hátravan](#ami-még-hátravan). · [In English](overview.md)
+**Állapot: 2026. december 24-én elfogadva.** A mappák már az itt leírt rendben vannak, kör sincs többé, és a lejátszónak egyetlen bejárata van, ahonnan eseményeket küld. A Fastify, és az ábrán a részeken belül látható kisebb mappák még hátravannak: [ami még hátravan](#ami-még-hátravan). · [In English](overview.md)
 
 ## Mi fut, és ki kivel beszél
 
@@ -10,7 +10,7 @@
 |---|---|---|
 | **Frontend** | Az oldal a böngészőben: képernyők, 3D fa, szerkesztők | `frontend/` |
 | **Szerver** | Eldönti, **mi** menjen és **mikor**. Minden beállítás nála van | `server/` |
-| **Lejátszó** | Kiteszi a fényekre. Csak ő beszél a füzérekkel, és csak nála fut mások effektkódja | `player/` |
+| **Lejátszó** | Kiteszi a fényekre. Csak ő beszél a füzérekkel. Mások effektkódja nála elzárva fut, az oldalon pedig a saját zárt dobozában; a szerver egyet sem futtat | `player/` |
 | **Effektek** | Az összes effekt: idő be, színek ki. Nem fut magától, a másik három használja | `effects/` |
 | **Közös** | Típusok, szabályok, mintafák, matematika | `shared/` |
 
@@ -28,7 +28,7 @@
 | 6 | Mikrofonos eszköz ⇢ Szerver | üzenet | UDP 11988: 16 hangsáv ereje, másodpercenként 50-szer. Hang soha | [Mikrofon](../contracts/music.md#a-separate-microphone-device) |
 | 7 | LedFx, xLights ⇢ Szerver | üzenet | DDP, UDP 4048: kész képek | [Más fényprogramok](../contracts/player.md#pictures-of-other-light-programs) |
 | 8 | Szerver → Lejátszó | hívás | Melyik effekt, mikortól, milyen fényerővel; füzérek, keresés | **[Lejátszó API](player-api.hu.md)** |
-| 9 | Lejátszó ⇢ Szerver | üzenet | Események: a füzér eltűnt, új címe van, elromlott egy effekt | **[Lejátszó API](player-api.hu.md#események)** |
+| 9 | Lejátszó ⇢ Szerver | üzenet | Események: a füzér eltűnt, új címe van, elromlott egy effekt, vagy villogna | **[Lejátszó API](player-api.hu.md#események)** |
 | 10 | Felügyelő ⇄ füzérek folyamatai | üzenet | Folyamatok közötti üzenetek. Füzérenként egy folyamat, hogy egy hiba ne állítsa meg a többit | [Lejátszó belül](../contracts/player.md) |
 | 11 | Lejátszó ⇢ Fényfüzérek | üzenet | A képek, a gyártó nyelvén. Az „élsz még?” kérdés az egyetlen hívás | [Meghajtók](../contracts/driver.md) |
 
@@ -49,7 +49,7 @@ Kártya megérintése → `POST /api/show` *(1)* → a szerver eldönti, hogy me
 ![Frontend és szerver felül, alattuk a lejátszó, az effektek és a közös kód; minden nyíl lefelé mutat](architecture-dependencies.hu.svg)
 
 1. **A frontend csak a szervert hívja**, és csak HTTP-n. A lejátszóról nem is tud.
-2. **A szerver csak a lejátszót hívja**, és csak a `player/index.js` fájlon át. A belsejébe és a meghajtókba nem nyúlhat bele. *(Még nem egészen: [ami még átnyúlik](#ami-még-átnyúlik-a-lejátszó-határán).)*
+2. **A szerver csak a lejátszót hívja**, és csak a `player/index.js` fájlon át. A belsejébe és a meghajtókba nem nyúlhat bele.
 3. **A lejátszó senkit nem hív.** Amit mondani akar, azt eseményként küldi *(9)*.
 4. **Az effektek nem tudják, ki futtatja őket.** Nincs bennük fájl, hálózat vagy böngésző.
 5. **A közös kód senkit nem használ.**
@@ -59,23 +59,7 @@ Kártya megérintése → `POST /api/show` *(1)* → a szerver eldönti, hogy me
 
 | Ma | Utána |
 |---|---|
-| A szerver azt használja a lejátszó belsejéből, ami [lentebb](#ami-még-átnyúlik-a-lejátszó-határán) áll | Egyetlen bejárat: `player/index.js` |
-| A füzérek felügyelete és keresése a szerverben van: `server/keeper.js`, `player-process.js`, `string-lights.js`, `light-watch.js`, `lights-around.js` | A lejátszóban |
-| Mások effektkódját a szerver és a lejátszó is futtatja | Csak a lejátszó futtatja; a szerver megkéri, hogy próbálja ki |
-| A szerver kérdezgeti, hogy vannak a füzérek | A lejátszó jelzi, ha változik valami |
 | Az API kéréseit saját kód kezeli, a sémák csak leírják őket | [Fastify](https://fastify.dev): a kérés sémája a bemenetet is ellenőrzi |
-
-### Ami még átnyúlik a lejátszó határán
-
-A `tests/architecture.test.js` ehhez a listához tartja a szervert. Rövidülhet, de nem nőhet. Ezen kívül a `server/player-process.js` indítja a `player/player.js` programot, füzérenként egy folyamatban.
-
-| A lejátszóból | Ki használja | Mire | Utána |
-|---|---|---|---|
-| `player/effects.js` | `server/api.js`, `server/home-assistant/link.js`, `server/home-assistant/orders.js`, `server/home.js`, `server/main.js`, `server/own-shows.js`, `server/play-on.js`, `server/settings-check.js`, `server/settings-restore.js`, `server/tree.js` | Milyen műsorok vannak, és az effektek újratöltése, ha egy fájl változik | saját katalógus, az `effects`-ből |
-| `player/run.js` | `server/flash-check.js`, `server/lookout.js` | Egy effekt képei, hogy kiderüljön, villog-e | `checkFlashing` |
-| `player/own-files.js` | `server/own-effects.js`, `server/own-versions.js`, `server/settings-backup.js`, `server/settings-check.js` | Mi lehet egy saját effekt fájljának neve, és a beolvasása | `shared` |
-| `player/trial.js` | `server/own-effects.js` | Egy saját effekt kipróbálása | `tryEffect` |
-| `player/drivers/index.js` | `server/entries.js`, `server/home.js`, `server/keeper.js`, `server/overlaps.js`, `server/points.js`, `server/settings-restore.js`, `server/setup.js`, `server/string-lights.js` | Milyen fajta fények vannak, a keresésük, és hogy két bejegyzés ugyanaz a füzér-e | `listDrivers`, `searchLights`, `checkString`; a füzérek felügyelete átkerül a lejátszóba |
 
 A viselkedés, az oldal, a beállítások és az API címei nem változnak.
 
@@ -83,4 +67,4 @@ A viselkedés, az oldal, a beállítások és az API címei nem változnak.
 
 **Ez változhat.** Ha valami új nem fér bele, az ábrát igazítjuk, indoklással: [Döntések](decisions.md) (angolul).
 
-**Amit szándékosan nem építünk most:** a lejátszó külön gépen való futtatását. A határ készen áll rá: az API-n csak egyszerű adat megy át. Hiányzik hozzá a hálózati kapcsolat és a hitelesítés, az órák összehangolása, és hogy a lejátszó egyedül is továbbmenjen, ha a szerver eltűnik.
+**Amit szándékosan nem építünk most:** a lejátszó külön gépen való futtatását. A határ készen áll rá: [a bejáraton](player-api.hu.md) csak egyszerű adat másolata megy át. A `player/index.js` ma a szerver folyamatában fut, és vele a füzérek felügyelete, a kérdezett meghajtók és a saját effektjeink ellenőrzése; minden füzérnek és minden idegen effektnek külön folyamata van. Hiányzik hozzá a hálózati kapcsolat és a hitelesítés, az órák összehangolása, és hogy a lejátszó egyedül is továbbmenjen, ha a szerver eltűnik.

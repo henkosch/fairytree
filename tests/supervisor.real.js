@@ -71,10 +71,9 @@ test('a player that starts again finds its way back into the pictures of a brows
   const second = { leds: 200, rgb: Buffer.alloc(3 * 200 * FPS, 180).toString('base64') };
   let sent = 0;
   const sendAhead = () => {
-    for (; sent < (now() - start) * FPS + FPS; sent += FPS) tree.addPictures(sent, [second, second]);
+    for (; sent < (now() - start) * FPS + FPS; sent += FPS) tree.showPictures({ start, from: sent, parts: [second, second] });
   };
   const isCovered = lamp => picture(lamp)?.every(value => value >= 180);
-  tree.setLive({ start });
   const sending = setInterval(sendAhead, 200).unref();
   await eventually('on both', () => lamps.every(isCovered));
 
@@ -86,7 +85,7 @@ test('a player that starts again finds its way back into the pictures of a brows
   assert.ok(wasLeftAlone, 'the other one was left alone');
 
   clearInterval(sending);
-  tree.setLive({ start, end: now() });
+  tree.endPictures({ start, rest_s: 0, fade_s: 1 });
   await eventually('the show is back', () => lamps.every(lamp => !isCovered(lamp) && flowing(lamp)));
 });
 
@@ -237,8 +236,8 @@ test('a string that is not to be played for now does not make its player fall', 
   const { tree, lamps } = await twoStrings(t);
   const entries = lamps.map(({ id, address }) => ({ driver: 'govee', id, address, leds: 200 }));
   const [player] = tree.players();
-  // So it is told of one that another string is in the way of (server/overlaps.js).
-  await tree.configure([{ ...entries[0], driver: 'overlaps govee' }, entries[1]]);
+  // So it is told of one that another string is in the way of (player/overlaps.js).
+  await tree.configure([{ ...entries[0], isAside: true }, entries[1]]);
   await pause(2500);
   assert.equal(tree.players()[0], player, 'it is still the same one');
   forget(lamps);

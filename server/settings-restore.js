@@ -9,15 +9,13 @@
  * the others: after a power cut there is both the way back and the new settings, or
  * neither.
  */
-import { withLimits } from '../shared/node/driver-limits.js';
 import { log } from '../shared/node/log.js';
-import { findDrivers } from '../player/drivers/index.js';
-import { isMeasuring } from '../player/effects.js';
+import { isMeasuring } from './catalogue.js';
+import { isReal, sameLights } from '../shared/same-lights.js';
 import { LARGEST_FILE, fileTextOf } from '../shared/settings-file.js';
 import { dropClip } from './clips.js';
-import { isReal } from './home.js';
 import { Refused, outsideHome } from './http.js';
-import { ledsOf, sameLights } from './points.js';
+import { ledsOf } from './points.js';
 import { changesFor, settingsNow } from './settings-backup.js';
 import { checkSettings } from './settings-check.js';
 import { FIRST_TREE } from './tree-list.js';
@@ -42,11 +40,12 @@ function aboutFile({ saved, version, trees, groups = [], profiles, recipes, effe
 }
 
 /** home      the one that lasts (lasting-home.js)
+ * player    knows which strings there can be (docs/architecture/player-api.md)
  * store, version, plays, link    as in api.js
  * Returns what the page can ask: request -> handler (http.js). */
-export function settingsRequests({ home, store, version, plays, link }) {
+export function settingsRequests({ home, player, store, version, plays, link }) {
   let isBusy = false;
-  const check = async file => checkSettings(file, withLimits(await findDrivers(log)));
+  const check = file => checkSettings(file, player);
   /** Why settings could not be restored, { part, reason, ... }, or null if they could. */
   const obstacleTo = settings => check(settings).then(() => null, e => {
     if (e instanceof Refused) return e.more;

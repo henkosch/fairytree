@@ -44,13 +44,16 @@ const GONE_S = 0.6;
 /**
  * show, lights     of this tree (show.js, brightness.js)
  * layout()         as for the players
- * supervisor()     plays on the lights (keeper.js), null while nothing is played
+ * isPlayed()       whether the lights are played from here
+ * showPictures(), endPictures()   put them on the lights, and take them away (docs/architecture/player-api.md)
  * isMeasuring(id)  whether a show is a pattern for measuring
  * gently()         sees to it that nobody is dazzled at night, before the tree gets bright
  * isCovered()      whether something lies over them for a moment
  * clock            so tests can bring their own
  */
-export function openLive({ show, lights, layout, supervisor, isMeasuring, gently, isCovered = () => false, clock = now }) {
+export function openLive({
+  show, lights, layout, isPlayed, showPictures, endPictures, isMeasuring, gently, isCovered = () => false, clock = now,
+}) {
   /** The one who sends pictures now, or null:
    *   token, begun     who it is, and since when
    *   leds, size       of each string, and the bytes of one picture
@@ -90,8 +93,7 @@ export function openLive({ show, lights, layout, supervisor, isMeasuring, gently
     log('no more pictures from a browser:', why);
   }
   function fade({ quick, start }, from, fade_s) {
-    if (quick) supervisor()?.endReceived({ rest_s: from - clock(), fade_s });
-    else supervisor()?.setLive({ start, end: from, fade_s });
+    endPictures({ start: quick ? undefined : start, rest_s: from - clock(), fade_s });
     fading = { quick, start, end: from, faded: from + fade_s };
   }
   /** What still fades away softly is in somebody's way now. */
@@ -132,7 +134,6 @@ export function openLive({ show, lights, layout, supervisor, isMeasuring, gently
       return;
     }
     isHidden = false;
-    if (sender?.start !== undefined && !sender.quick) supervisor()?.setLive({ start: sender.start });
   }
 
   function refuseOthers(token) {
@@ -145,7 +146,6 @@ export function openLive({ show, lights, layout, supervisor, isMeasuring, gently
     const base = show.start(), inStep = base + Math.ceil((time + LEAD_S - base) * FPS) / FPS;
     sender.start = sender.quick ? time : inStep;
     if (show.get().id === null) gently();
-    if (!sender.quick && !isHidden) supervisor().setLive({ start: sender.start });
     log(sender.quick ? 'pictures from a browser, to music' : 'pictures from a browser');
   }
   /** Notes which of these pictures flash. Each is a list of bytes for every string. */
@@ -192,7 +192,8 @@ export function openLive({ show, lights, layout, supervisor, isMeasuring, gently
     sender.next = from + count;
     sender.heard = time;
     const bytesOf = i => Buffer.concat(fresh.map(picture => picture[i])).toString('base64');
-    if (!isHidden) supervisor().addPictures(from + old, leds.map((length, i) => ({ leds: length, rgb: bytesOf(i) })));
+    const parts = leds.map((length, i) => ({ leds: length, rgb: bytesOf(i) }));
+    if (!isHidden) showPictures({ start: sender.start, from: from + old, parts });
     return { due };
   }
 
@@ -208,7 +209,7 @@ export function openLive({ show, lights, layout, supervisor, isMeasuring, gently
     },
     /** A page wants to send pictures: resolves to its token. `quick`: each is to be shown at once. */
     async begin({ quick } = {}) {
-      if (!supervisor()) throw new Refused(409, 'no players');
+      if (!isPlayed()) throw new Refused(409, 'no players');
       if (sender) throw new Refused(409, 'busy');
       if (isMeasuring(show.get().id)) throw new Refused(409, 'measuring');
       hurry(FADE_S);
@@ -218,7 +219,7 @@ export function openLive({ show, lights, layout, supervisor, isMeasuring, gently
         token: randomUUID(), begun,
         quick: quick === true ? {
           steady: openSteady({ show: showNow, clock }),
-          way: openQuickWay({ layout: tree, supervisor, mayFlash: lights.flashing, clock }),
+          way: openQuickWay({ layout: tree, showPictures, mayFlash: lights.flashing, clock }),
         } : null,
         leds, size: 3 * leds.reduce((sum, count) => sum + count, 0),
         watch: flashWatcher(placesOf(tree)),

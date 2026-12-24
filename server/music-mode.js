@@ -46,14 +46,16 @@ const tidy = ({ on, effect, sensitivity, device }) => ({
  *                  the one that is heard (sound-port.js), null for whichever there is
  * soundPort        sound-port.js, the home's
  * show, layout()   of this tree, as for live.js
- * supervisor()     plays on the lights (keeper.js), null while nothing is played
+ * isPlayed()       whether the lights are played from here
+ * showPictures(), endPictures()   put pictures on the lights, and take them away (docs/architecture/player-api.md)
  * mayFlash(), fps()       the home's answers
  * isMeasuring(id)  whether a show is a pattern for measuring
  * whoElse()        what covers the show now: 'page' for quick pictures of one, 'code', 'program', 'moment', or null
  * clock, openWay   so tests can bring their own
  */
 export function openMusicMode({
-  kept, soundPort, show, layout, supervisor, mayFlash, fps, isMeasuring, whoElse, clock = now, openWay = openQuickWay,
+  kept, soundPort, show, layout, isPlayed, showPictures, endPictures, mayFlash, fps, isMeasuring, whoElse,
+  clock = now, openWay = openQuickWay,
 }) {
   let settings = tidy(kept.read());
   let stopListening = null;
@@ -117,7 +119,7 @@ export function openMusicMode({
     if (!way && time < notBefore) return;
     const tree = layout() ?? livingRoom, second = time - since;
     if (!way) log('the tree follows the microphone device');
-    way ??= openWay({ layout: tree, supervisor, mayFlash, clock });
+    way ??= openWay({ layout: tree, showPictures, mayFlash, clock });
     seen = onTree(tree, () => playing.pictures(second, ear.now(time)));
     if (before && time - before.since > OTHER_S) before = null;
     const pictures = before ? between(before.picture, seen, (time - before.since) / OTHER_S) : seen;
@@ -130,7 +132,7 @@ export function openMusicMode({
     const rest_s = way.rest_s();
     // Those of a page or of another program go the same way: theirs take the place of ours, and nothing is to end.
     const isTakenOver = ['page', 'program'].includes(whoElse());
-    if (!isTakenOver) supervisor()?.endReceived({ rest_s, fade_s });
+    if (!isTakenOver) endPictures({ rest_s, fade_s });
     notBefore = clock() + rest_s + fade_s + apart_s;
     way = seen = before = null;
     log('the tree does not follow the microphone device any more:', why);
@@ -150,7 +152,7 @@ export function openMusicMode({
   // ---------------------------------------------------------------- the settings
   /** Listens, or not any more, as it is set. */
   function follow() {
-    const isWanted = settings.on && !!supervisor();
+    const isWanted = settings.on && isPlayed();
     if (isWanted === !!stopListening) return;
     if (isWanted) stopListening = soundPort.listen(hear, () => settings.device);
     else {

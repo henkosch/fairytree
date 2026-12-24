@@ -2,7 +2,7 @@
  * choosing.js), so the same holds for it: it is "chosen by hand" for the timetable, and nothing flashes that may not.
  */
 import { now } from '../../shared/node/clock.js';
-import { find } from '../../player/effects.js';
+import { find } from '../catalogue.js';
 import { log } from '../../shared/node/log.js';
 import { Refused } from '../http.js';
 import { LONGEST_S, isMomentLength } from '../moment.js';

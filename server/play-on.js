@@ -1,7 +1,7 @@
 /* The way of every choice somebody makes on a page: from a request (api.js) to one
  * tree or to several (choosing.js). Several play it in step: the same show with
  * the same start on the clock all processes share. */
-import { find, isMeasuring } from '../player/effects.js';
+import { find, isMeasuring } from './catalogue.js';
 import { now } from '../shared/node/clock.js';
 import { log } from '../shared/node/log.js';
 import { tidy } from '../effects/engine/catalogue/settings.js';

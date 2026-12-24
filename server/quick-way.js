@@ -18,7 +18,7 @@ export const coloursOf = rgb => (
 );
 
 /** For pictures on the tree of this layout. `mayFlash()` is the home's answer. */
-export function openQuickWay({ layout, supervisor, mayFlash, clock }) {
+export function openQuickWay({ layout, showPictures, mayFlash, clock }) {
   const places = placesOf(layout), watch = flashWatcher(places), begun = clock();
   let seen;                              // the last picture that was shown
   let calm = null;                       // makes them soft, while nothing may flash
@@ -43,7 +43,7 @@ export function openQuickWay({ layout, supervisor, mayFlash, clock }) {
       if (score >= 1) flashed = number;
       if (score >= 1 && !mayFlash()) return false;
       seen = colours;
-      supervisor()?.receive(picture.map(rgb => ({ rgb: Buffer.from(rgb).toString('base64'), eased: true })));
+      showPictures({ parts: picture.map(rgb => ({ rgb: Buffer.from(rgb).toString('base64'), eased: true })) });
       return true;
     },
     /** Whether what was seen in the last second counts as flashing. */

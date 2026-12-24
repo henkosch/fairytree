@@ -422,12 +422,10 @@ function openWay({ flashing = true } = {}) {
     show,
     lights: { flashing: () => way.flashing },
     layout: () => TREE,
-    supervisor: () => ({
-      setLive: message => way.told.push({ live: message }),
-      addPictures: (...given) => way.told.push({ ahead: given }),
-      receive: parts => way.told.push({ now: parts.map(({ rgb, eased }) => [[...Buffer.from(rgb, 'base64')], eased]) }),
-      endReceived: end => way.told.push({ end }),
-    }),
+    isPlayed: () => true,
+    showPictures: ({ start, parts }) =>
+      way.told.push(start === undefined ? { now: parts.map(({ rgb, eased }) => [[...Buffer.from(rgb, 'base64')], eased]) } : { ahead: parts }),
+    endPictures: ({ rest_s, fade_s }) => way.told.push({ end: { rest_s, fade_s } }),
     isMeasuring: () => false,
     gently() {},
     clock: () => way.time,
@@ -461,7 +459,7 @@ test('without the word quick everything is as before', async t => {
   const { token, lead_s } = await way.live.begin({ quick: 'yes' });
   assert.equal(lead_s, 0.8);
   way.live.pictures(token, 0, new Uint8Array(3 * SIZE));
-  assert.deepEqual(way.told.map(message => Object.keys(message)[0]), ['live', 'ahead']);
+  assert.deepEqual(way.told.map(message => Object.keys(message)[0]), ['ahead']);
   assert.equal(way.live.isQuick(), false);
 });
 

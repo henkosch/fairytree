@@ -2,6 +2,7 @@
  * the pictures and faults they write down.
  */
 import dgram from 'node:dgram';
+import net from 'node:net';
 import './pretended-home.js';
 
 export const bind = (address, port) =>
@@ -15,10 +16,22 @@ export const bind = (address, port) =>
     });
   });
 
-/** So many ports that nobody uses. */
-export async function freePorts(count) {
-  const sockets = await Promise.all(Array.from({ length: count }, () => bind('127.0.0.1', 0)));
-  const ports = sockets.map(socket => socket.address().port);
+/** Windows keeps whole ranges of ports for itself, other ones for TCP than for UDP. */
+const isFreeForTcp = port =>
+  new Promise(resolve => {
+    const server = net.createServer();
+    server.once('error', () => resolve(false));
+    server.listen(port, '127.0.0.1', () => server.close(() => resolve(true)));
+  });
+/** So many ports that nobody uses, neither for UDP nor for TCP. */
+export async function freePorts(count = 3) {
+  const sockets = [];
+  const ports = [];
+  while (ports.length < count) {
+    const socket = await bind('127.0.0.1', 0);
+    sockets.push(socket);
+    if (await isFreeForTcp(socket.address().port)) ports.push(socket.address().port);
+  }
   await Promise.all(sockets.map(socket => new Promise(done => socket.close(done))));
   return ports;
 }

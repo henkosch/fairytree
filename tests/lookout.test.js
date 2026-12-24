@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { now } from '../shared/node/clock.js';
-import { openLookout } from '../server/lookout.js';
+import { openLookout } from '../player/lookout.js';
 import { flashWatcher, picturesFlash } from '../effects/engine/flashing.js';
 import { placesOf } from '../effects/engine/draw.js';
 import livingRoom from '../shared/trees/living_room.js';
@@ -46,13 +46,6 @@ function lookoutOn(t, runs) {
   const flashed = [];
   let shown;
   const lookout = openLookout({
-    show: {
-      asSeen: () => ({ id: shown.effect, params: shown.params }),
-      forPlayers: () => shown,
-    },
-    layout: () => livingRoom,
-    mayFlash: () => false,
-    isMeasuring: () => false,
     onFlash: ({ id }) => flashed.push(id),
     open({ effect }) {
       opened.push(effect);
@@ -64,13 +57,13 @@ function lookoutOn(t, runs) {
     opened,
     flashed,
     put(effect, params = {}, start = now()) {
-      shown = { effect, params, start };
-      lookout.follow();
+      shown = { id: effect, effect, params, start, mayFlash: false };
+      lookout.follow(shown, livingRoom);
     },
     /** Something else has changed, as when the brightness of another tree does. */
     noticed() {
       shown = { ...shown };
-      lookout.follow();
+      lookout.follow(shown, livingRoom);
     },
   };
 }

@@ -378,7 +378,7 @@ Read [docs/architecture.md](docs/architecture.md) first: it is one page, and lea
 - No packages. Node, ES modules, and what the browser has.
 - Simple and readable before clever. Comments say why, in plain English, for somebody who does not know the code.
 - Code in `effects`, `shared` (but for `shared/node`) and parts of `frontend` runs in the browser and in Node: no `fs`, no `document` there.
-- `shared` imports nobody, `effects` only `shared`, and nothing goes in a circle: a test holds the tables in the document. What only one part needs stays in that part.
+- `shared` imports nobody, `effects` only `shared`, the server of the player only `player/index.js`, through which only plain data goes, and nothing goes in a circle: a test holds the tables in the document. What only one part needs stays in that part.
 - Whatever people read is in `shared/locales`, English, German and Hungarian, never in the code. If you do not write good German or Hungarian, write `'TO TRANSLATE'` instead of that text: the page shows the English one, and the tests list it.
 - Documents for people have a Hungarian twin (`.hu.md`) with the same headings.
 - A new helper needs a line in the table above, with the same arguments an entry in `frontend/panels/code/lists.js`, and its words in `shared/locales/*/helpers.js`. The tests say what is missing.

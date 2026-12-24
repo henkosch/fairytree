@@ -13,7 +13,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { FLAGS, openFence } from '../player/fence.js';
-import { effectsOf } from '../player/own-files.js';
+import { effectsOf } from '../server/own-files.js';
 import { eventually, pause } from './help/wait.js';
 
 const LEDS = 5;

@@ -6,20 +6,21 @@
  * Effects somebody wrote are only texts here. They are tried behind the fence when
  * they are in the folder, like any other file there (own-effects.js).
  */
-import { MOST_FILES, isUsableFile, isUsableText } from '../player/own-files.js';
-import { find } from '../player/effects.js';
+import { MOST_FILES, isUsableFile, isUsableText } from './own-files.js';
+import { find } from './catalogue.js';
 import { standard } from '../effects/engine/lib/tree.js';
 import { checkRecipe, compactRecipe } from '../effects/engine/recipes/recipe.js';
 import { MOST, cleanName } from '../effects/engine/catalogue/book.js';
 import { RATES } from '../shared/frame-rate.js';
+import { sameLights } from '../shared/same-lights.js';
 import { isColour, tidy } from '../effects/engine/catalogue/settings.js';
 import { tidyLook } from '../shared/trees/look.js';
 import { isBrightness } from './brightness.js';
-import { MOST_LEDS, areTooMany, entriesOf, isInTheWay } from './entries.js';
+import { MOST_LEDS, areTooMany, openEntryCheck } from './entries.js';
 import { LANGUAGES } from './home-assistant/names.js';
 import { Refused } from './http.js';
 import { isMusicEffect, isSensitivity } from './music-mode.js';
-import { ledsOf, sameLights } from './points.js';
+import { ledsOf } from './points.js';
 import { isPort } from './received.js';
 import { isDevice } from './sound-port.js';
 import { cleanSlots } from './timetable.js';
@@ -136,8 +137,8 @@ function checkLayout(given) {
   }
   return layout;
 }
-async function checkStrings(given, drivers) {
-  const entries = await entriesOf(given, drivers).catch(e => {
+async function checkStrings(given, { entriesOf }) {
+  const entries = await entriesOf(given).catch(e => {
     if (!(e instanceof Refused)) throw e;
     const { string, reason } = e.more;
     if (string === undefined) throw wrong('strings', 'too many');
@@ -162,7 +163,7 @@ const OF_A_TREE = {
   layout: checkLayout,
   layout_before: value => (value === null ? null : checkLayout(value)),
 };
-async function checkTree(given, drivers) {
+async function checkTree(given, entryCheck) {
   onlyWith(given, ['id', 'name', ...Object.keys(OF_A_TREE)], 'trees');
   const { id, name = '' } = given;
   if (!isText(id) || !isTreeId(id)) throw wrong('trees', 'the number of a tree is 1 to 9999');
@@ -170,7 +171,7 @@ async function checkTree(given, drivers) {
   const tree = { id, ...(name && { name: cleanName(name) }) };
   try {
     for (const [key, check] of Object.entries(OF_A_TREE)) {
-      if (given[key] !== undefined) tree[key] = await check(given[key], drivers);
+      if (given[key] !== undefined) tree[key] = await check(given[key], entryCheck);
     }
   } catch (e) {
     if (e instanceof Refused) Object.assign(e.more, { tree: id, ...(tree.name && { name: tree.name }) });
@@ -179,20 +180,21 @@ async function checkTree(given, drivers) {
   return tree;
 }
 /** Lights hang on one tree only, and no two strings write to the same part of a controller. */
-function doNotShare(trees, drivers) {
+async function doNotShare(trees, player) {
   const all = trees.flatMap(({ strings = [] }, i) => strings.map(string => ({ string, i })));
+  const overlaps = await player.findOverlaps(all.map(({ string }) => string));
   for (const [k, { string, i }] of all.entries()) {
-    const isSame = ({ string: other, i: its }) => (
-      its !== i && ((!!string.address && sameLights(string, other)) || isInTheWay(string, other, drivers))
+    const isSame = ({ string: other, i: its }, n) => (
+      its !== i && ((!!string.address && sameLights(string, other)) || overlaps[k].includes(n))
     );
-    if (all.slice(0, k).some(isSame)) throw wrong('strings', 'the same lights are on two trees');
+    if (all.some(isSame)) throw wrong('strings', 'the same lights are on two trees');
   }
 }
-async function checkTrees(given, drivers) {
-  const trees = [];
-  for (const one of listOf(given, MOST_TREES, 'trees')) trees.push(await checkTree(one, drivers));
+async function checkTrees(given, player) {
+  const trees = [], entryCheck = await openEntryCheck(player);
+  for (const one of listOf(given, MOST_TREES, 'trees')) trees.push(await checkTree(one, entryCheck));
   if (!haveOwnIds(trees, 'trees').some(({ id }) => id === FIRST_TREE)) throw wrong('trees', `tree ${FIRST_TREE} is missing`);
-  doNotShare(trees, drivers);
+  await doNotShare(trees, player);
   return trees;
 }
 
@@ -243,8 +245,8 @@ function checkEffects(given) {
  *   not ours   it is something else
  *   newer      a newer version of the program wrote it: `version`
  *   part       `part` of it cannot be that: `reason`, and `tree` with its `name` if it is one tree's
- * `drivers`: all there are. */
-export async function checkSettings(file, drivers) {
+ * `player` knows which strings there can be (docs/architecture/player-api.md). */
+export async function checkSettings(file, player) {
   if (file.program !== PROGRAM || !isWhole(file.format, Infinity)) throw new Refused(400, 'not ours');
   const version = isText(file.version, 20) ? file.version : '';
   if (file.format > FORMAT) throw new Refused(400, 'newer', { version });
@@ -255,7 +257,7 @@ export async function checkSettings(file, drivers) {
   return {
     program: PROGRAM, format: FORMAT, version, saved: new Date(file.saved).toISOString(),
     home: checkEach(home, HOME, 'home'),
-    trees: await checkTrees(trees, drivers),
+    trees: await checkTrees(trees, player),
     ...(groups !== undefined && { groups: haveOwnIds(listOf(groups, MOST, 'groups').map(checkGroup), 'groups') }),
     profiles: haveOwnIds(listOf(profiles, MOST, 'profiles').map(checkProfile), 'profiles'),
     recipes: haveOwnIds(listOf(recipes, MOST, 'recipes').map(checkOwnRecipe), 'recipes'),

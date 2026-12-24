@@ -1,4 +1,4 @@
-/* Plays the show on one string. The supervisor (server/keeper.js) starts one of
+/* Plays the show on one string. The supervisor (supervisor.js) starts one of
  * these per string and tells it everything over their channel; when that closes,
  * the player gives the lights back and ends, so none is left running on its own.
  *
@@ -27,17 +27,18 @@
  *   mistake  { id, version, problem }: it made a mistake
  *   stuck    { id, version }: its process hung or ended
  */
-import { findDrivers } from './drivers/index.js';
 import { createDimmer } from '../shared/dimmer.js';
 import { USUAL_RATE } from '../shared/frame-rate.js';
 import { now, sleep, until } from '../shared/node/clock.js';
-import { isMeasuring, onEdit, pointsOf, useLayout } from './effects.js';
+import { onEdit } from '../shared/node/fresh.js';
+import { goFirst } from '../shared/node/priority.js';
+import { withLimits } from './driver-limits.js';
+import { OURS, findDrivers } from './drivers/index.js';
+import { isMeasuring, pointsOf, useLayout } from './effects.js';
 import { evenness } from './evenness.js';
 import { openLive } from './live.js';
 import { openMixer } from './mixer.js';
 import { openReceived } from './received.js';
-import { withLimits } from '../shared/node/driver-limits.js';
-import { goFirst } from '../shared/node/priority.js';
 
 const COMPLAIN_S = 60;                   // not more often about the same mistake
 const BLINK_S = 4;
@@ -79,7 +80,7 @@ function tell(message) {
   if (process.connected) process.send(message, () => {});
 }
 
-const drivers = withLimits(await findDrivers());
+const drivers = withLimits(await findDrivers(console.log, [OURS, process.argv[3]]));
 let light = null;                        // the driver's string
 let isStarting = true;                   // its first lights are not ready yet
 let begun = 0;                           // how often the lights were told to show our pictures from then on
@@ -132,12 +133,12 @@ const mixer = openMixer({
 // ------------------------------------------------------------ what it is told
 async function openLight(config, session, release) {
   const driver = drivers.find(d => d.id === config.driver);
-  const next = await driver?.open(config);
+  const next = config.isAside ? null : await driver?.open(config);
   if (release && !held) await giveBack();
   light?.close();
   isOn = null;
   isFaint = false;
-  // The supervisor says why: it is not known here, or the string is not to be played for now (server/overlaps.js).
+  // The supervisor says why: it is not known here, or the string is not to be played for now (overlaps.js).
   light = next ?? null;
   if (!light) return;
   raw = !!config.raw;

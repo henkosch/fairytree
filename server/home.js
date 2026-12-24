@@ -5,14 +5,12 @@
  * with one tree always had them is known here (belongings) and in the list, and
  * nowhere else.
  */
-import { hide, log } from '../shared/node/log.js';
-import { findDrivers } from '../player/drivers/index.js';
-import { find } from '../player/effects.js';
+import { hideLights, log } from '../shared/node/log.js';
+import { isReal, sameLights } from '../shared/same-lights.js';
 import { openFlashingRule, openFrameRate } from './brightness.js';
+import { find } from './catalogue.js';
 import { openMessageStreams } from './message-stream.js';
-import { isAside, setAside } from './overlaps.js';
 import { openOwnShows } from './own-shows.js';
-import { sameLights } from './points.js';
 import { openJobs } from './scan-jobs.js';
 import { sweepScans } from './scan-videos.js';
 import { openSoundTopic } from './sound-meter.js';
@@ -23,20 +21,17 @@ import { openTree } from './tree.js';
 import { FIRST_TREE, MOST_TREES, openTreeList } from './tree-list.js';
 
 export { FIRST_TREE };
-/** All kinds of lights, known as soon as anything is played. They stay the same if the home is opened anew. */
-let drivers = [];
-/** Simulated strings are nobody's. */
-export const isReal = ({ driver }) => driver !== 'simulated';
-const hideLights = strings => hide(strings.flatMap(({ address, id }) => [address, id]));
 
 /**
  * dataFolder  its files (store.js)
  * version   of the program
  * plays     whether the lights are played from here
+ * player    what brings all that to the lights (docs/architecture/player-api.md). It goes on when the home is opened
+ *           anew, and does not know of that: it is told everything once more
  *
  * @typedef {ReturnType<typeof openHome>} Home
  */
-export function openHome(dataFolder, { version, plays }) {
+export function openHome(dataFolder, { version, plays, player }) {
   let isOpen = true;
   // Whatever still goes on here after another home was opened with other files must not write into them.
   const store = dataFolder.forNow(() => isOpen);
@@ -57,7 +52,7 @@ export function openHome(dataFolder, { version, plays }) {
   for (const { id } of list.all()) {
     marksOf.set(id, { flashing: list.storeOf(id).read('flashing').flashing || [], isUnchecked: () => false });
   }
-  const own = openOwnShows({ store, version, trees: () => [...trees], layouts, marks: marksOf });
+  const own = openOwnShows({ store, version, player, trees: () => [...trees], layouts, marks: marksOf });
 
   /** Each layout once: two trees that are not set up yet are the same. */
   function layouts() {
@@ -83,6 +78,7 @@ export function openHome(dataFolder, { version, plays }) {
   }
   /** What all of them share, see openTree. */
   const sharedWith = id => ({
+    player,
     flashing: {
       mayFlash: flashingRule.allowed,
       wouldFlash: own.wouldFlash,
@@ -99,16 +95,13 @@ export function openHome(dataFolder, { version, plays }) {
     ownEffects: {
       codeOf: own.effects.code,
       tryAgain: own.effects.again,
-      mistake: ({ id: effect, version: made, problem }) => own.effects.failed(effect, made, problem),
-      stuck: ({ id: effect, version: made }) => own.effects.ban(effect, made),
     },
     otherTrees: {
       whoHas: string => whoHas(string, id),
       strings: () => trees.filter(other => other.id !== id).map(tree => ({ id: tree.id, strings: tree.strings() })),
       planTakingOff: strings => planTakingOff(strings, id),
-      toPlay: () => toPlay(id),
-      playFreed,
     },
+    tellStrings,
     hideAddresses,
     jobs,
     fps: frameRate.fps,
@@ -129,14 +122,10 @@ export function openHome(dataFolder, { version, plays }) {
       for (const tree of trees) tree.lookAgain();
     }
   }
-  /** The other tree that has these lights: { id, blink() }, or nothing. */
+  /** The id of the other tree that has these lights, or nothing. */
   function whoHas(string, exceptOn) {
-    if (!isReal(string)) return undefined;
-    for (const tree of trees.filter(other => other.id !== exceptOn)) {
-      const i = tree.strings().findIndex(other => sameLights(other, string));
-      if (i >= 0) return { id: tree.id, blink: () => tree.blink(i) };
-    }
-    return undefined;
+    const hasThem = tree => tree.id !== exceptOn && tree.strings().some(other => sameLights(other, string));
+    return isReal(string) ? trees.find(hasThem)?.id : undefined;
   }
   /** The plans to take strings off the other trees, of those that have any. */
   function planTakingOff(strings, exceptOn) {
@@ -144,13 +133,10 @@ export function openHome(dataFolder, { version, plays }) {
     return trees.filter(other => other.id !== exceptOn).map(tree => tree.planWithout(real)).filter(Boolean);
   }
 
-  /** The strings of a tree for its supervisor, see overlaps.js. */
-  function toPlay(id) {
-    const all = setAside(trees.map(tree => stringsOf.get(tree.id).all()), drivers);
-    return all[trees.findIndex(tree => tree.id === id)];
+  /** Tells the player what hangs on the trees now. Resolves when it plays on them. */
+  async function tellStrings() {
+    if (plays) await player.setStrings(Object.fromEntries(trees.map(tree => [tree.id, tree.allStrings()])));
   }
-  /** Something has been taken off a tree: whatever it was in the way of is played now. */
-  const playFreed = () => Promise.all(trees.map(tree => tree.playFreed()));
 
   /** Opens a tree, all in one go. One that fails is left out, and the others never notice. */
   function open(id) {
@@ -164,7 +150,7 @@ export function openHome(dataFolder, { version, plays }) {
       if (doubles.length) {
         const which = doubles.length === 1 ? 'one of its strings is' : `${doubles.length} of its strings are`;
         const plan = tree.planWithout(doubles);
-        // If that cannot be saved they stay here for now, and nobody plays on them (overlaps.js).
+        // If that cannot be saved they stay here for now, and the player leaves them out: it sees that they are doubles.
         tryToKeep(() => {
           its.store.writeAll(plan.changes);
           plan.use();
@@ -179,30 +165,22 @@ export function openHome(dataFolder, { version, plays }) {
       log(`tree ${id} cannot be used:`, e.stack);
       stringsOf.delete(id);
       marksOf.delete(id);
+      player.closeTree(id);
       return null;
     }
   }
-  async function play(tree, ...running) {
-    try {
-      // What is wrong with one of them the supervisor says. Players that go on are not to wait for anything.
-      if (!drivers.length) drivers = await findDrivers(() => {});
-      await tree.play(...running);
-    } catch (e) {
-      log(`tree ${tree.id} is not played:`, e.stack);
-    }
+  /** Has all trees played on their lights. */
+  function play() {
+    for (const tree of trees) tree.allowPictures();
+    return tellStrings();
   }
-  /** The supervisors of this home as it was before go on: a Map of tree -> supervisor (letGo). Lights may hang on
-   * another tree now, or on none: first they are let go where they were. */
-  function goOnWith(running) {
-    const letGoOf = ([id, supervisor]) => {
-      const tree = treeOf(id);
-      if (!tree) return supervisor.close();
-      // In the order they have now, and one that nobody plays on keeps its place: whatever moves up begins anew.
-      const stays = old => isAside(old) || toPlay(id).some(string => sameLights(old, string));
-      return supervisor.configure(supervisor.entries().filter(stays));
-    };
-    const areFree = Promise.allSettled([...running].map(letGoOf));
-    return Promise.all(trees.map(tree => play(tree, running.get(tree.id), areFree)));
+
+  /** Ends what belongs to no tree. */
+  function endShared() {
+    own.close();
+    jobs.close();
+    streams.closeAll();
+    sound.close();
   }
 
   for (const { id } of list.all()) open(id);
@@ -222,7 +200,10 @@ export function openHome(dataFolder, { version, plays }) {
       list.add(id, name);
       const tree = open(id);
       if (tree) log('a tree more:', id);
-      if (tree && plays) play(tree);
+      if (tree && plays) {
+        tree.allowPictures();
+        tellStrings();
+      }
       own.effects.again();
       return tree;
     },
@@ -235,7 +216,8 @@ export function openHome(dataFolder, { version, plays }) {
       marksOf.delete(tree.id);
       own.tellCatalogue();
       await tree.close();
-      await playFreed();
+      // Another string may have been waiting for a part of its controllers.
+      await tellStrings();
       // What flashed on that one only does not flash any more.
       checkAgain();
       own.effects.again();
@@ -265,28 +247,27 @@ export function openHome(dataFolder, { version, plays }) {
       log('at most', fps, 'frames/s');
       for (const tree of trees) tree.followFps();
     },
-    /** Starts the players of all trees. */
-    play: () => Promise.all(trees.map(tree => play(tree))),
-    goOnWith,
+    play,
+    /** What the player has to say (docs/architecture/player-api.md). */
+    hear(event) {
+      const { type, id, version: made, problem } = event;
+      if (type === 'effectFailed') own.effects.failed(id, made, problem);
+      else if (type === 'effectBlocked') own.effects.ban(id, made);
+      else treeOf(event.tree)?.hear(event);
+    },
     /** Keeps at once what waits to be kept. */
     saveNow() {
       for (const tree of trees) tree.saveNow();
     },
-    /** Ends everything but the players: a Map of tree -> its supervisor, for the home that goes on with them. Nothing is
-     * written any more. Whoever watches has to ask again: the pictures are told to the next home. */
+    /** Ends everything here, but not in the player: whoever opens the home anew goes on with it. Nothing is written any
+     * more. Whoever watches has to ask again: the pictures are told to the next home. */
     letGo() {
       isOpen = false;
-      own.close();
-      jobs.close();
-      streams.closeAll();
-      sound.close();
-      return new Map(trees.map(tree => [tree.id, tree.letGo()]).filter(([, supervisor]) => supervisor));
+      endShared();
+      for (const tree of trees) tree.letGo();
     },
     async close() {
-      own.close();
-      jobs.close();
-      streams.closeAll();
-      sound.close();
+      endShared();
       await Promise.all(trees.map(tree => tree.close()));
     },
   };

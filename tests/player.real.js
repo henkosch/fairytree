@@ -88,9 +88,8 @@ test('another show below changes nothing in the pictures of a browser, and no ol
   let next = 0;
   const send = () => {
     for (; next < (now() - start) * 30 + 30; next++)
-      tree.addPictures(next, [{ leds: 200, rgb: Buffer.alloc(600, next % 200).toString('base64') }]);
+      tree.showPictures({ start, from: next, parts: [{ leds: 200, rgb: Buffer.alloc(600, next % 200).toString('base64') }] });
   };
-  tree.setLive({ start });
   send();
   const sending = setInterval(send, 100).unref();
   const GREEN = 4;
@@ -101,7 +100,7 @@ test('another show below changes nothing in the pictures of a browser, and no ol
     await pause(60 + 7 * (k % 9));
   }
   clearInterval(sending);
-  tree.setLive({ start, end: now(), fade_s: 15 });
+  tree.endPictures({ start, rest_s: 0, fade_s: 15 });
   const seen = lamp.frames.map(f => f.rgb[GREEN]);
   const steps = seen.slice(1).map((v, i) => (v - seen[i] + 200) % 200);
   assert.ok(seen.length > 60, seen.join(' '));
@@ -111,7 +110,7 @@ test('another show below changes nothing in the pictures of a browser, and no ol
   );
   // While it fades that softly somebody switches the lights off.
   await pause(1000);
-  tree.setLive({ start, end: now(), fade_s: 1 });
+  tree.endPictures({ start, rest_s: 0, fade_s: 1 });
   tree.setShow({ id: null, params: {}, start: now(), fade_s: 1 });
   await pause(2000);
   assert.ok(isDark(lamp), 'dark at once');

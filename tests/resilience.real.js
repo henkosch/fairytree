@@ -7,9 +7,10 @@ import test from 'node:test';
 import './help/wild-clock.js';
 import { flowing, forget, from, keep, made, QUICK, RETURN_MS, twoStrings } from './help/made-up-tree.js';
 import { eventually, pause, timed } from './help/wait.js';
+import { now } from '../shared/node/clock.js';
 
 test('the page is told how they are', async t => {
-  const { tree, lamps, saved } = await twoStrings(t);
+  const { tree, lamps, known } = await twoStrings(t);
   await eventually('reports', () => tree.state().every(string => string.fps > 5));
   const [low, other] = tree.state();
   const { name, driver, leds, points, ok, detail, playing } = low;
@@ -17,9 +18,9 @@ test('the page is told how they are', async t => {
     { name, driver, leds, points, ok, detail, playing },
     { name: 'low', driver: 'govee', leds: 200, points: 200, ok: true, detail: '', playing: true },
   );
-  assert.ok(low.seen_s <= 1, `it answered ${low.seen_s} s ago`);
+  assert.ok(now() - low.seen <= 1, `it answered ${now() - low.seen} s ago`);
   assert.equal(other.name, '');
-  assert.equal(saved()[1].id, lamps[1].id, 'a string given by its address only is remembered by its id');
+  assert.equal(known()[1].id, lamps[1].id, 'a string given by its address only is remembered by its id');
 });
 
 test('a power cut: the other string goes on, and the picture comes back', async t => {
@@ -62,23 +63,18 @@ test('every third message gets lost: it goes on', async t => {
   assert.deepEqual(two.faults, []);
 });
 
-test('a string that moved is found by its id, also when nothing can be saved', async t => {
-  const { tree, lamps, disk, saved } = await twoStrings(t);
+test('a string that moved is found by its id', async t => {
+  const { tree, lamps, known } = await twoStrings(t);
   const [one, two] = lamps;
-  const old = two.address;
-  disk.full = true;
   await two.moveTo('127.0.0.4');
   forget([two]);
   await eventually('string 2 plays at its new address', () => flowing(two), RETURN_MS);
   await eventually('and that is known', () => tree.state()[1].playing, RETURN_MS);
-  assert.equal(saved()[1].address, old);
-  disk.full = false;
-  await eventually('saved when there is space', () => saved()[1].address === '127.0.0.4', RETURN_MS);
-  assert.equal(saved()[0].address, one.address);
+  assert.deepEqual(known().map(({ address }) => address), [one.address, '127.0.0.4']);
 });
 
 test('two strings that swapped their addresses both find their half again', async t => {
-  const { tree, lamps, saved } = await twoStrings(t);
+  const { tree, lamps, known } = await twoStrings(t);
   const [one, two] = lamps;
   await Promise.all(lamps.map(lamp => lamp.power(false)));
   await eventually('both gone', () => tree.state().every(string => string.ok === false));
@@ -88,20 +84,20 @@ test('two strings that swapped their addresses both find their half again', asyn
   const well = () => tree.state().every(string => string.ok) && lamps.every(flowing);
   await eventually('both well', well, 2 * RETURN_MS);
   assert.deepEqual(
-    saved().map(string => string.address),
+    known().map(string => string.address),
     [one.address, two.address],
   );
 });
 
 test('a swap between two questions is noticed too, though an answer gets lost', async t => {
-  const { tree, lamps, saved } = await twoStrings(t);
+  const { tree, lamps, known } = await twoStrings(t);
   const [one, two] = lamps;
   [one.id, two.id] = [two.id, one.id];
   let asked = 0;
   const losesTheFirstTwo = command => command === 'scan' && asked++ < 2;
   one.deaf = losesTheFirstTwo;
   two.deaf = losesTheFirstTwo;
-  const swapped = () => saved()[0].address === two.address && saved()[1].address === one.address;
+  const swapped = () => known()[0].address === two.address && known()[1].address === one.address;
   await eventually('noticed', swapped, 2 * RETURN_MS);
   await eventually('both well', () => tree.state().every(string => string.playing), RETURN_MS);
   assert.ok(asked > 2, 'they were asked again');

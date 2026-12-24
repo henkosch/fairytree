@@ -1,13 +1,13 @@
-/* The process that plays on one string (player/player.js): starts it, starts it
+/* The process that plays on one string (string-program.js): starts it, starts it
  * again when it stops, ends one that hangs, and passes the news on.
  *
- * Times are in seconds. How patient it is comes with `pace`, see keeper.js.
+ * Times are in seconds. How patient it is comes with `pace`, see supervisor.js.
  */
 import { fork } from 'node:child_process';
 import path from 'node:path';
 import { now, sleep } from '../shared/node/clock.js';
 
-const PROGRAM = path.join(import.meta.dirname, '..', 'player', 'player.js');
+const PROGRAM = path.join(import.meta.dirname, 'string-program.js');
 const GOODBYE_S = 2;                     // to give the lights back at the end
 const PLAYED_WELL_S = 30;                // after so long a stop is a new one, and not the same trouble again
 const IN_VAIN = 2;                       // stops in a row: one may be an accident
@@ -18,13 +18,14 @@ const LOOK_MS = 20;                      // how often is looked whether it holds
 
 /**
  * n              the number of the string: 1, 2, ...
+ * folder         with drivers of the owner's own, if there is one
  * say(...what)   writes into the log
  * greeting()     all a new player has to know: its first news
  * onMistake(what), onStuck(code)     about effects somebody wrote, see openSupervisor()
  * onSwitchedOff()                    it has just switched its lights off, because ours are off
  * onBegun()                          it has just told its lights to show our pictures from now on
  */
-export function openPlayer({ n, pace, say, greeting, onMistake, onStuck, onSwitchedOff, onBegun }) {
+export function openStringProcess({ n, folder, pace, say, greeting, onMistake, onStuck, onSwitchedOff, onBegun }) {
   let child = null;
   let isReady = false;                   // it has asked for everything
   let ended = null;                      // a promise: this child has ended
@@ -48,7 +49,7 @@ export function openPlayer({ n, pace, say, greeting, onMistake, onStuck, onSwitc
     const began = now();
     let started;
     try {
-      started = fork(PROGRAM, [String(n)], { stdio: ['ignore', 'pipe', 'pipe', 'ipc'] });
+      started = fork(PROGRAM, [String(n), ...(folder ? [folder] : [])], { stdio: ['ignore', 'pipe', 'pipe', 'ipc'] });
     } catch (e) {
       startAgain(e.message, began);
       return;
@@ -86,7 +87,7 @@ export function openPlayer({ n, pace, say, greeting, onMistake, onStuck, onSwitc
     for (const line of String(text).split(/\r?\n/)) if (line.trim()) say(line);
   }
 
-  /** What it tells: see player.js. */
+  /** What it tells: see string-program.js. */
   function hear({ ready, mistake, stuck, ...report }) {
     silent = 0;
     if (mistake) onMistake(mistake);
@@ -118,7 +119,7 @@ export function openPlayer({ n, pace, say, greeting, onMistake, onStuck, onSwitc
     /** It stops again and again, and does not play just now. The log says why. */
     isInVain: () => stops >= IN_VAIN && !(child && hasPlayed),
     pid: () => child?.pid ?? null,
-    /** { fps, late, points, on, off, begun, held }, see player.js. */
+    /** { fps, late, points, on, off, begun, held }, see string-program.js. */
     stats: () => stats,
     /** Once a second: it should have reported by now. Reports are counted, not the time that passed: after
      * the computer slept no player has reported for hours, and nothing is wrong. */

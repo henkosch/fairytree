@@ -9,7 +9,7 @@ import { eventually, pause, timed } from './help/wait.js';
 import { now } from '../shared/node/clock.js';
 import { recentLog } from '../shared/node/log.js';
 import govee from '../player/drivers/govee.js';
-import { openLightsAround } from '../server/lights-around.js';
+import { openLightsAround } from '../player/lights-around.js';
 
 /** About what a night effect gives at 10%: 4 to 10. White is 765. */
 const FAINT = 14;
@@ -295,7 +295,7 @@ test('a string that hangs on no tree and is off: it blinks and is off again, als
   lamp.on = 0;
   let asked = 0;
   lamp.deaf = cmd => cmd === 'devStatus' && ++asked === 1;
-  const around = openLightsAround({ drivers: [govee], treeOf: () => undefined });
+  const around = openLightsAround([govee]);
   assert.equal(await around.blink({ driver: 'govee', address: lamp.address, leds: 200 }, () => false), true);
   await eventually('it blinks', () => lamp.frames.some(({ rgb }) => rgb.every(value => value > 100)), 3000);
   await eventually('off again', () => isOff(lamp), 8000);

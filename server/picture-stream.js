@@ -1,6 +1,6 @@
 /* What covers the show on a real tree, for the pages that are open: pictures that go with
  * music, whoever has drawn them, and those of another light program. No page could draw them
- * itself, so it gets each as it was handed to the players (keeper.js), by way of
+ * itself, so it gets each as it was handed to the player (tree.js), by way of
  * message-stream.js. Without a page nothing is made and nothing is kept but the newest
  * picture.
  */

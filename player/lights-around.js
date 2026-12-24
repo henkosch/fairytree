@@ -8,15 +8,15 @@ const ASKED = 3;                         // so often whether they are on, if onl
 const BLINK_S = 4, BLINKS_PER_S = 2, STEP_MS = 100;
 const BLINK_BRIGHTNESS = 160;
 
-/** `drivers`: all there are. `treeOf(string)` gives the id of the tree on which these lights hang. */
-export function openLightsAround({ drivers, treeOf }) {
+/** `drivers`: all there are, or a promise of them. */
+export function openLightsAround(drivers) {
   let searching = null;
   let blinking = Promise.resolve();
 
   /** Asks all drivers, everywhere or at one address: { found, port_taken }. */
   async function ask(where) {
     let isPortTaken = false;
-    const lists = await Promise.all(drivers.map(async driver => {
+    const lists = await Promise.all((await drivers).map(async driver => {
       try {
         const found = await driver.discover(where);
         return found.map(one => ({ driver: driver.id, ...one }));
@@ -26,7 +26,7 @@ export function openLightsAround({ drivers, treeOf }) {
         return [];
       }
     }));
-    return { found: lists.flat().map(one => ({ ...one, tree: treeOf(one) })), port_taken: isPortTaken };
+    return { found: lists.flat(), port_taken: isPortTaken };
   }
   /** Whether they answer, and whether they are on: what is not known could not be put back afterwards. */
   async function howIs(light) {
@@ -68,7 +68,7 @@ export function openLightsAround({ drivers, treeOf }) {
     askAt: address => ask({ timeout: ASK_MS, address }),
     /** Resolves to false if they do not answer. They blink after that, one after the other. */
     async blink(entry, isHung) {
-      const light = await drivers.find(driver => driver.id === entry.driver).open(entry);
+      const its = (await drivers).find(driver => driver.id === entry.driver), light = await its.open(entry);
       const { ok, wasOff } = await howIs(light);
       if (!ok) {
         light.close();

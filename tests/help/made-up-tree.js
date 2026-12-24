@@ -6,14 +6,19 @@ import path from 'node:path';
 import { FakeGovee, freePorts } from './fake-govee.js';
 import { eventually } from './wait.js';
 import { now } from '../../shared/node/clock.js';
+import { withFound } from '../../shared/same-lights.js';
 
 export const ports = await freePorts();
 process.env.GOVEE_PORTS = ports.join();
 process.env.GOVEE_EVERYBODY = '127.0.0.2,127.0.0.3,127.0.0.4,127.0.0.5';
 process.env.TWINKLY_PORTS = (await freePorts()).join();
 process.env.TWINKLY_EVERYBODY = '127.0.0.6,127.0.0.7';
-process.env.TREE_DRIVERS = path.join(import.meta.dirname, 'one-login');
-const { openSupervisor: keepOn } = await import('../../server/keeper.js');
+/** Drivers for the tests. A server that is started hears of them by this name, the supervisor here by `folder`. */
+const folder = (process.env.TREE_DRIVERS = path.join(import.meta.dirname, 'one-login'));
+const { withLimits } = await import('../../player/driver-limits.js');
+const { OURS, findDrivers } = await import('../../player/drivers/index.js');
+const { openSupervisor: keepOn } = await import('../../player/supervisor.js');
+const drivers = withLimits(await findDrivers(console.log, [OURS, folder]));
 
 /** Less patient than on a real tree. With the usual pace a string is back within 15 s, with this one within 5;
  * a busy computer may need more. */
@@ -45,34 +50,28 @@ export const show = (tree, id, params = {}, start = now()) => tree.setShow({ id,
 export const from = (id, params = {}, ago_s = 0) => ({ id, params, start: now() - ago_s });
 /** The supervisor of these strings, for one test: when it ends, so does the supervisor. */
 export async function keep(t, strings, options) {
-  const tree = await keepOn(strings, { pace: QUICK, ...options });
+  const tree = keepOn(strings, { drivers, folder, pace: QUICK, ...options });
   t.after(() => tree.close());
   return tree;
 }
 /**
- * Two strings for one test alone, both playing: { tree, lamps, saved, disk }.
- * `saved()` is what the supervisor last saved about them, `disk.full` keeps it from saving.
+ * Two strings for one test alone, both playing: { tree, lamps, known }.
+ * `known()` are their entries, with what the supervisor has found out about them.
  */
 export async function twoStrings(t, playing = from('rings')) {
   const lamps = [made(1), made(2)];
   const [one, two] = lamps;
-  const disk = { full: false };
-  let saved = null;
-  const save = strings => {
-    if (disk.full) throw new Error('no space left');
-    saved = strings;
+  let entries = [
+    { name: 'low', driver: 'govee', address: one.address, id: one.id.toLowerCase(), leds: 200 },
+    { driver: 'govee', address: two.address, leds: 200 },
+  ];
+  const found = what => {
+    entries = withFound(entries, what);
   };
   await Promise.all(lamps.map(lamp => lamp.power()));
   t.after(() => Promise.all(lamps.map(lamp => lamp.power(false))));
-  const tree = await keep(
-    t,
-    [
-      { name: 'low', driver: 'govee', address: one.address, id: one.id.toLowerCase(), leds: 200 },
-      { driver: 'govee', address: two.address, leds: 200 },
-    ],
-    { show: playing, save },
-  );
+  const tree = await keep(t, entries, { show: playing, found });
   await eventually('both play', () => lamps.every(flowing));
-  await eventually('both are known by their ids', () => saved?.every(string => string.id));
-  return { tree, lamps, disk, saved: () => saved };
+  await eventually('both are known by their ids', () => entries.every(string => string.id));
+  return { tree, lamps, known: () => entries };
 }

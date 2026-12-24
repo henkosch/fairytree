@@ -5,9 +5,10 @@
  * music-NAME@phone with the same song out of the loudspeaker of a phone. */
 import fs from 'node:fs';
 import path from 'node:path';
-import { find, isMeasuring, layoutInUse, setOwn, shows, useLayout } from '../../player/effects.js';
-import { effectsOf, idOf, readTexts } from '../../player/own-files.js';
+import { layoutInUse, useLayout } from '../../player/effects.js';
 import { openRun } from '../../player/run.js';
+import { find, isMeasuring, setOwn, shows } from '../../server/catalogue.js';
+import { effectsOf, idOf, readTexts } from '../../server/own-files.js';
 import { placesOf, strings } from '../../effects/engine/draw.js';
 import { checkRecipe } from '../../effects/engine/recipes/recipe.js';
 import { flashWatcher, pictureOf, runFlashes } from '../../effects/engine/flashing.js';

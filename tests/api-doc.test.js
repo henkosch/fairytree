@@ -8,6 +8,7 @@ import path from 'node:path';
 import test from 'node:test';
 import './help/pretended-home.js';
 import { document, examplesOf, meant, mistakesIn, requests } from './help/api-doc.js';
+import { openPlayer } from '../player/index.js';
 import { openApi } from '../server/api.js';
 import { HEALTH } from '../server/guard.js';
 import { openLink } from '../server/home-assistant/link.js';
@@ -33,14 +34,15 @@ test('openapi.json is made of the schemas as they are now', () => {
 test('every request the server knows has a schema, and no other', async t => {
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'tree-api-'));
   const store = openStore(folder);
-  const home = openHome(store, { version, plays: false });
+  const player = openPlayer({ onEvent() {} });
+  const home = openHome(store, { version, plays: false, player });
   t.after(async () => {
     await home.close();
     fs.rmSync(folder, { recursive: true, force: true, maxRetries: 10 });
   });
   const link = openLink({ home, store, version, plays: false });
-  const handlerOf = openApi({ home, store, version, page: '', plays: false, link, filmFolder: null });
-  const known = (await handlerOf.known(home.treeOf('1'))).map(request => request.replace(' ', ' /api/'));
+  const handlerOf = openApi({ home, player, store, version, page: '', plays: false, link, filmFolder: null });
+  const known = handlerOf.known(home.treeOf('1')).map(request => request.replace(' ', ' /api/'));
   // These are answered before anybody asks for a handler (server/requests.js).
   const before = [`GET ${HEALTH}`, 'GET /sign-in', 'POST /sign-in'];
   assert.deepEqual(Object.keys(schemas.requests).sort(), [...known, ...before].sort());

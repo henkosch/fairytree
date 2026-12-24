@@ -13,7 +13,7 @@ import { drawer, useTree } from '../effects/engine/draw.js';
 import livingRoom from '../shared/trees/living_room.js';
 import { FINGERPRINTS, FLASHING, readRecord } from '../tools/lib/fingerprints.js';
 import { treeOf } from '../tools/lib/measure.js';
-import { openHome } from '../server/home.js';
+import { homeOf } from './help/home.js';
 import { openMarks } from '../server/flashing.js';
 import { openOwnChecks } from '../shared/own-checks.js';
 import { openStore } from '../server/store.js';
@@ -277,7 +277,7 @@ test('nothing may flash, and the tree becomes another one: what plays is checked
   const params = atTempo({}, effect.defaults, 2);
   store.write('settings', { flashing: false });
   store.write('show', { id, params, since: new Date().toISOString() });
-  const home = openHome(store, { version: '1.0.0', plays: false });
+  const home = homeOf(store);
   t.after(async () => {
     await home.close();
     fs.rmSync(folder, { recursive: true, force: true });

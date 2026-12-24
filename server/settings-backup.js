@@ -8,9 +8,9 @@
  * setting either.
  */
 import fs from 'node:fs';
-import { isUsableFile, isUsableText, readTexts } from '../player/own-files.js';
+import { isUsableFile, isUsableText, readTexts } from './own-files.js';
+import { sameLights } from '../shared/same-lights.js';
 import { Refused } from './http.js';
-import { sameLights } from './points.js';
 import { untouchedSlot } from './program.js';
 import { FORMAT, PROGRAM } from './settings-check.js';
 import { FIRST_TREE, openTreeList } from './tree-list.js';
