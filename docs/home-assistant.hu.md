@@ -6,7 +6,7 @@ Ez az oldal arról szól, hogyan lesz a fából lámpa a Home Assistantban. Hogy
 
 A fa magától megjelenhet a Home Assistantban, lámpaként, az összes effektjével. Onnan is kapcsolhatod, és automatizmusokban is használhatod. A kettő MQTT-n keresztül beszél egymással, ami szinte minden Home Assistantban megvan, vagy pár perc alatt telepíthető.
 
-**Mennyire próbáltuk ki:** egy valódi Home Assistanttal (2026.12) és a Mosquitto brókerével: a lámpát, az effektjeit, a csoportokat és a gombokat. A lenti példa automatizmusokat, a titkosított kapcsolatot és a régebbi változatokat csak tesztekben, utánzott brókerrel. Ha nálad valami máshogy működik, [írd meg](https://github.com/henkosch/magic-fairy-tree/issues/new/choose).
+**Mennyire próbáltuk ki:** egy valódi Home Assistanttal (2026.12) és a Mosquitto brókerével: a lámpát, az effektjeit, a csoportokat és a gombokat. A képet, a *Most látható* részt, a rövid időre kért effekteket, a kártyát, a tervrajzot, a lenti példa automatizmusokat, a titkosított kapcsolatot és a régebbi változatokat csak tesztekben, utánzott brókerrel. Ha nálad valami máshogy működik, [írd meg](https://github.com/henkosch/magic-fairy-tree/issues/new/choose).
 
 Home Assistant 2024.11 vagy újabb kell hozzá.
 
@@ -197,6 +197,8 @@ actions:
 
 A `flash: long` 20 másodpercig tart, a `flash: short` 5-ig. Utána minden olyan, mint előtte volt: az effekt a színeivel együtt, akkor is, ha nem mentetted el őket, a fényerő, a váltakozó csoport, az időzítés, vagy a lekapcsolt fa. Ha valaki újra csenget, tovább tart; ha közben valaki másik effektet választ, az marad. Ha az időzítés szerint közben más következett, azzal folytatja. Az oldal kiírja, meddig tart, és egy gombbal előbb is véget vethetsz neki.
 
+**Gépelés nélkül:** ugyanez tervrajzként (blueprint) is megvan. A **Beállítások → Automatizmusok és jelenetek → Tervrajzok** oldalon válaszd a tervrajz importálását, és add meg ezt a címet: `https://github.com/henkosch/magic-fairy-tree/blob/main/homeassistant/blueprints/automation/moment.yaml`. Ezután csak ki kell választanod, mi indítsa el, melyik fán, melyik effekt, milyen fényesen és mennyi időre.
+
 Ha más hosszúságot szeretnél, legfeljebb egy órát, küldd el magad az üzenetet, a `flash` után a másodpercekkel. A téma elejét a fa oldala mutatja meg, a **Beállítások → Home Assistant → Más programok** résznél:
 
 ```yaml
@@ -206,6 +208,61 @@ actions:
       topic: magic-fairy-tree/0a1b2c3d/1/set
       payload: '{"effect": "Jégdiszkó", "brightness": 100, "flash": 60}'
 ```
+
+**Film közben kevés fény, utána mint előtte:**
+
+```yaml
+alias: A fa film közben
+triggers:
+  - trigger: state
+    entity_id: media_player.nappali
+    to: playing
+conditions:
+  - condition: state
+    entity_id: light.karacsonyfa
+    state: "on"
+actions:
+  - variables:
+      before: "{{ state_attr('light.karacsonyfa', 'brightness') }}"
+  - action: light.turn_on
+    target:
+      entity_id: light.karacsonyfa
+    data:
+      brightness_pct: 10
+  - wait_for_trigger:
+      - trigger: state
+        entity_id: media_player.nappali
+        from: playing
+        for: "00:02:00"
+  - condition: state
+    entity_id: light.karacsonyfa
+    state: "on"
+  - action: light.turn_on
+    target:
+      entity_id: light.karacsonyfa
+    data:
+      brightness: "{{ before }}"
+```
+
+Csak a fényerő változik; az effektek, a csoport és az időzítés megy tovább. A két percnél rövidebb szünet nem számít. Ha a Home Assistant film közben újraindul, a fa halvány marad.
+
+**Értesítés, ha egy füzér tíz perce nem válaszol:**
+
+```yaml
+alias: Nem válaszol a fa egyik füzére
+triggers:
+  - trigger: state
+    entity_id: binary_sensor.karacsonyfa_fuzerek_kapcsolata
+    to: "off"
+    for: "00:10:00"
+actions:
+  - action: persistent_notification.create
+    data:
+      title: Karácsonyfa
+      message: Az egyik füzér nem válaszol. Kap áramot?
+```
+
+Ez a Home Assistant értesítései között jelenik meg. Ha a telefonodra kéred, a saját műveletét írd a helyére: `notify.mobile_app_`, utána a telefon neve.
 
 A legjobb, ha csak az egyik dönti el, mikor világít a fa: vagy a program időzítése, vagy az automatizmusok.
 

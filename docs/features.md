@@ -121,8 +121,9 @@ The complete list, for the question "can it do this?". How each thing is done is
 
 - The whole program can run as an app of Home Assistant OS, with the page in its side bar and its sign-in. Needs a 64-bit processor.
 - Every tree can appear there as a light with on and off, brightness and all its effects. Needs an MQTT broker and Home Assistant 2024.11 or newer; it is off until you switch it on, and works wherever the program runs.
-- Home Assistant also gets the group that takes turns, the next effect, the timetable, following music, and whether all strings answer.
-- Automations can use all of that; the [guide](home-assistant.md#example-automations) has examples for dusk, midnight, a door bell and a music player (*tried in tests only*).
+- Home Assistant also shows what plays, who decided that, and a picture of the effect; and it has the favourite groups, the next effect, the timetable, following music, and whether all strings answer. There is a [card for the dashboard](home-assistant.md#a-card-for-the-dashboard) to paste.
+- An automation can ask for an effect or a brightness for a moment, from a second to an hour. Then everything is as it was, also colours that were not saved, a group, the timetable, or lights that are off. A blueprint does it without typing.
+- Automations can use all of that; the [guide](home-assistant.md#example-automations) has examples for dusk, midnight, a door bell, a film, a music player and a string that is gone (*tried in tests only*).
 - As an app, the backups of Home Assistant include your settings.
 - The connection to the broker can be encrypted (*simulated only*).
 - Other programs that speak MQTT, such as Node-RED, can control the tree the same way. [The topics](contracts/mqtt.md)

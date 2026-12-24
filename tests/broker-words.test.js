@@ -225,3 +225,14 @@ test('the word for no group stays, for automations choose it by that', async () 
   const words = await Promise.all(['en', 'hu', 'de'].map(async language => (await openNames(language)).text('entities.no_group')));
   assert.deepEqual(words, ['No group', 'Nincs váltakozás', 'Keine Gruppe']);
 });
+
+test('the blueprint asks for exactly what it uses, and says it as the light understands it', async () => {
+  const file = path.join(import.meta.dirname, '..', 'homeassistant', 'blueprints', 'automation', 'moment.yaml');
+  const text = fs.readFileSync(file, 'utf8');
+  const [, inputs] = /\n {2}input:\n([^]*?)\n\n/.exec(text);
+  const asked = [...inputs.matchAll(/^ {4}(\w+):$/gm)].map(([, name]) => name);
+  const used = [...text.matchAll(/!input (\w+)/g)].map(([, name]) => name);
+  assert.deepEqual(asked, used);
+  const { text: called } = await openNames('en');
+  assert.ok(text.includes(`default: ${called('effects.r-ice_disco.title')}\n`));
+});

@@ -6,7 +6,7 @@ This page is about the tree as a light in Home Assistant. How the whole program 
 
 Your tree can appear in Home Assistant by itself, as a light with all its effects. You can switch it there, and use it in automations. The two talk through MQTT, which nearly every Home Assistant has or can get in a few minutes.
 
-**How far this was tried:** with one real Home Assistant (2026.12) and its Mosquitto broker: the light, its effects, the groups and the buttons. The example automations below, a broker with encryption and older versions only in tests, against a pretended one. If something is different with yours, please [tell us](https://github.com/henkosch/magic-fairy-tree/issues/new/choose).
+**How far this was tried:** with one real Home Assistant (2026.12) and its Mosquitto broker: the light, its effects, the groups and the buttons. The picture, *Now playing*, an effect for a moment, the card, the blueprint, the example automations below, a broker with encryption and older versions only in tests, against a pretended one. If something is different with yours, please [tell us](https://github.com/henkosch/magic-fairy-tree/issues/new/choose).
 
 You need Home Assistant 2024.11 or newer.
 
@@ -197,6 +197,8 @@ actions:
 
 `flash: long` is for 20 seconds, `flash: short` for 5. Then everything is as it was: the effect with its colours, also if they were not saved, the brightness, the group that takes turns, the timetable, or lights that are off. If somebody rings again, it lasts longer; if somebody chooses another effect meanwhile, that one stays. If the timetable has something new by then, it goes on with that. The page shows until when it lasts, with a button that ends it.
 
+**Without writing anything:** the same is there as a blueprint. Under **Settings → Automations & scenes → Blueprints** press **Import blueprint**, and give this address: `https://github.com/henkosch/magic-fairy-tree/blob/main/homeassistant/blueprints/automation/moment.yaml`. Then only choose what is to start it, the tree, the effect, how bright, and for how long.
+
 For another length of time, up to an hour, send the message yourself, with the seconds as `flash`. The page of the tree shows what the topic begins with, under **Settings → Home Assistant → Other programs**:
 
 ```yaml
@@ -206,6 +208,61 @@ actions:
       topic: magic-fairy-tree/0a1b2c3d/1/set
       payload: '{"effect": "Ice Disco", "brightness": 100, "flash": 60}'
 ```
+
+**During a film little light, and then as before:**
+
+```yaml
+alias: The tree during a film
+triggers:
+  - trigger: state
+    entity_id: media_player.living_room
+    to: playing
+conditions:
+  - condition: state
+    entity_id: light.christmas_tree
+    state: "on"
+actions:
+  - variables:
+      before: "{{ state_attr('light.christmas_tree', 'brightness') }}"
+  - action: light.turn_on
+    target:
+      entity_id: light.christmas_tree
+    data:
+      brightness_pct: 10
+  - wait_for_trigger:
+      - trigger: state
+        entity_id: media_player.living_room
+        from: playing
+        for: "00:02:00"
+  - condition: state
+    entity_id: light.christmas_tree
+    state: "on"
+  - action: light.turn_on
+    target:
+      entity_id: light.christmas_tree
+    data:
+      brightness: "{{ before }}"
+```
+
+Only the brightness changes; the effects, the group and the timetable go on. A pause of less than two minutes changes nothing. If Home Assistant is restarted during the film, the tree stays dim.
+
+**A message when a string has been gone for ten minutes:**
+
+```yaml
+alias: A string of the tree is gone
+triggers:
+  - trigger: state
+    entity_id: binary_sensor.christmas_tree_connection_to_the_lights
+    to: "off"
+    for: "00:10:00"
+actions:
+  - action: persistent_notification.create
+    data:
+      title: Christmas tree
+      message: A string does not answer. Does it have power?
+```
+
+This one shows under **Notifications** in Home Assistant. For your phone take its own action instead, `notify.mobile_app_` with the name of the phone.
 
 It is best to let one of the two decide when the tree is on: either the timetable of the program, or automations.
 

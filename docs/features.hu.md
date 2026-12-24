@@ -121,8 +121,9 @@ A teljes lista arra a kérdésre, hogy „tudja-e ezt is?”. Hogy mit hogyan ke
 
 - Az egész program futhat a Home Assistant OS alkalmazásaként: az oldal ott van az oldalsávban, és a Home Assistant belépése védi. 64 bites processzor kell hozzá.
 - Minden fa megjelenhet ott lámpaként, be- és kikapcsolással, fényerővel és az összes effektjével. MQTT-bróker és Home Assistant 2024.11 vagy újabb kell hozzá; alapból ki van kapcsolva, és mindegy, hol fut a program.
-- A Home Assistantból a váltakozó csoport, a következő effekt, az időzítés és a zenekövetés is kezelhető, és az is látszik, válaszol-e minden füzér.
-- Mindez automatizmusokban is használható; az [útmutatóban](home-assistant.hu.md#példa-automatizmusok) van példa alkonyra, éjfélre, ajtócsengőre és zenelejátszóra (*csak tesztekben próbáltuk*).
+- A Home Assistantban az is látszik, mi megy éppen, ki döntött így, és egy kép az effektről; kezelhetők a kedvenccsoportok, a következő effekt, az időzítés és a zenekövetés, és kiderül, válaszol-e minden füzér. Az irányítópultra van egy [bemásolható kártya](home-assistant.hu.md#kártya-az-irányítópultra).
+- Egy automatizmus rövid időre is kérhet egy effektet vagy egy fényerőt, egy másodperctől egy óráig. Utána minden olyan, mint előtte: a nem mentett színek, a csoport, az időzítés vagy a lekapcsolt fa is. Egy tervrajzzal ehhez gépelni sem kell.
+- Mindez automatizmusokban is használható; az [útmutatóban](home-assistant.hu.md#példa-automatizmusok) van példa alkonyra, éjfélre, ajtócsengőre, filmhez, zenelejátszóra és egy eltűnt füzérre (*csak tesztekben próbáltuk*).
 - Ha alkalmazásként fut, a Home Assistant biztonsági mentéseiben a beállításaid is benne vannak.
 - A brókerhez vezető kapcsolat titkosítható (*csak szimulálva*).
 - Más, MQTT-t ismerő programok, például a Node-RED, ugyanígy vezérelhetik a fát. [A témák listája](contracts/mqtt.md) (angolul)
