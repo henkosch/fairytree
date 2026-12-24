@@ -8,4 +8,11 @@ lamps.json
 favourites.json
 presets.json
 .private-words
+# Settings and passwords beside the program.
+.env
+.env.*
+*.pem
+*.key
+secrets.yaml
+.npmrc
 node_modules/
