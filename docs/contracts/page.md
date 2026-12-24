@@ -112,6 +112,7 @@ A file in `frontend/panels/` that exports `title` (a text key) and `open(box, { 
 | **`sound`** | **for the microphone of this page** (`frontend/shell/sound.js`) |
 | `sound.listenWith(microphone)` | it listens from now on, `{ watchSound }`, or with null not any more |
 | `sound.hear(pieces, late_s)` | the next pieces it hears, and how much later it is on the clock of the page. Returns them by that clock |
+| `sound.isListening()` | whether it does |
 | `sound.isForTree()`, `sound.send(body)` | whether the real tree is to move to it, too; tells it |
 | **the rest** | |
 | `state()`, `listen(tell)` | what the connection last said, and `tell(state)` whenever it says something. Returns a function that ends it |

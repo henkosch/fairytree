@@ -73,7 +73,7 @@ export function openRunner({ view, page, writing, treeSwitch, guest, changed, sh
     hasBadEnd = isBroken = false;
     page.screen.borrow(guest);
     view.play(stream.effect, {}, { at: at / FPS, blend: BLEND_S });
-    treeSwitch.play(text, {});
+    treeSwitch.play(text, {}, made);
     before?.box.close();
     const doubt = doubtAbout(text, t);
     showTrouble(doubt, doubt?.said ?? '');

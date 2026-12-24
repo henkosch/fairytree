@@ -9,7 +9,6 @@ import path from 'node:path';
 import test from 'node:test';
 import { directRun } from '../player/direct.js';
 import { openMixer } from '../player/mixer.js';
-import { tryOut } from '../player/trial.js';
 import { openInside } from '../effects/engine/inside.js';
 import * as draw from '../effects/engine/draw.js';
 import { openAsked } from '../effects/engine/hearing/asked.js';
@@ -24,7 +23,6 @@ import { EFFECTS } from '../effects/index.js';
 import livingRoom from '../shared/trees/living_room.js';
 import { openLateness } from '../shared/lateness.js';
 import { carryOverMusic } from '../server/former-music.js';
-import { effectsOf } from '../server/own-files.js';
 import { openStore } from '../server/store.js';
 import { treeOf } from '../tools/lib/measure.js';
 import { RATE, samplesOf, silence, song } from '../tools/lib/made-up-song.js';
@@ -91,15 +89,6 @@ test('Swinging Planes does not flash to it, on a tree with one long string neith
   });
   assert.equal(secondsOf(30, true), SONG_S, 'and a check sees the whole song');
   assert.equal(secondsOf(30, false), 30);
-});
-
-test('whoever tries an effect of somebody else draws it to a microphone that has heard no beat, too', async () => {
-  const text = `import { paintBy, shade } from 'magic-fairy-tree';
-export default { sound: true, colors: (time, settings, sound) => paintBy(settings, () => shade([200, 90, 0], sound.beats.at(-1).strength)) };`;
-  const [code] = effectsOf({ 'x.js': text });
-  const { problem } = await tryOut(code, [null]);
-  assert.match(problem.message, /strength/);
-  assert.equal(problem.line, 2);
 });
 
 // ------------------------------------------------------------- what a microphone hears

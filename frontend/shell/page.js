@@ -100,7 +100,7 @@ function screenGroup({ borrowing, codeOnTree }) {
 /** What effects that move to sound follow (sound.js), for the microphone of this page. */
 function soundGroup({ sound }) {
   const { listenWith, hear, isForTree, send } = sound;
-  return { listenWith, hear, isForTree, send };
+  return { listenWith, hear, isForTree, send, isListening: () => !!sound.microphone };
 }
 
 /** `parts` are those of surroundings.js, and `does` what they do together: showTree(changes),

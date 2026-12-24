@@ -133,6 +133,7 @@ export default {
   on_tree_named: 'Try it on the real tree: {name}',
   tree_waiting: 'Starting as soon as the code runs without a mistake.',
   tree_on: 'The real tree shows it too. A change takes one or two seconds; if there is a mistake in the code, the last version that worked goes on there.',
+  tree_rhythm: 'While you try it there, it moves to a made-up rhythm and not to what this page hears.',
   tree_before: 'The code before this one goes on on the real tree until this one runs.',
   tree_broken: 'This version does not work on the real tree, so it was not sent there: {message}',
   tree_flashes: 'This version flashes, and flashing is switched off. It was not sent to the real tree.',

@@ -8,7 +8,7 @@
  * phrase begins a little faster and the next one a little slower than 110 beats a minute.
  */
 import { TAU } from '../../../shared/math/math.js';
-import { bell, rise } from '../../../shared/math/curves.js';
+import { bell } from '../../../shared/math/curves.js';
 import { chanceOf } from '../../../shared/math/random.js';
 import { BEATS_KEPT_S, PITCHES, soundAt } from './sound.js';
 

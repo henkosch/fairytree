@@ -13,6 +13,7 @@ import { openFarAway } from './help/far-away.js';
 import { forget, isDark as isUnlit, made, ports } from './help/made-up-tree.js';
 import { DATA, start } from './help/run-server.js';
 import { eventually, pause } from './help/wait.js';
+import { EFFECTS } from '../effects/index.js';
 import { Random } from '../shared/math/random.js';
 
 process.env.GOVEE_PORTS = ports.join();
@@ -134,6 +135,64 @@ test('an effect for music is one like all others, and follows whoever listens', 
       assert.deepEqual(page.errors, []);
     },
     { home: home.url, microphone },
+  );
+});
+
+test('the search finds them all by music and microphone, whatever language the page speaks', HOW, async () => {
+  const ids = EFFECTS.filter(({ sound }) => sound).map(({ id }) => id).sort();
+  const FOUND = `[...document.querySelectorAll('.card:not([hidden])')].map(card => card.dataset.id)`;
+  await withChrome(
+    async open => {
+      for (const language of ['en', 'hu', 'de']) {
+        const page = await open('./', { language });
+        await page.wait(PAGE_IS_READY);
+        await page.run(click('#find'));
+        for (const word of ['music', 'zene', 'Musik', 'microphone', 'mikrofon']) {
+          await page.run(`(() => {
+            const field = document.querySelector('#searchText');
+            field.value = '${word}';
+            field.dispatchEvent(new Event('input', { bubbles: true }));
+          })()`);
+          await pause(300);
+          const found = await page.run(FOUND);
+          assert.deepEqual(ids.filter(id => !found.includes(id)), [], `${word}, ${language}`);
+          assert.ok(found.length < 2 * ids.length, `${word}, ${language}: ${found.length}`);
+        }
+        await page.close();
+      }
+    },
+    { home: home.url },
+  );
+});
+
+test('the effect editor says that the real tree has another rhythm while the page listens', HOW, async () => {
+  await withChrome(
+    async open => {
+      const page = await open('./');
+      await openMusic(page, 'ripples');
+      await page.run(click(START));
+      await eventually('the tree follows the page', isFollowed);
+      for (const step of openTool('mine', 'mine.by_code')) await page.run(step);
+      const press = text => page.run(`(() => {
+        const button = [...document.querySelectorAll('#toolBox button')].find(one => one.textContent.includes('${text}'));
+        button?.click();
+        return !!button;
+      })()`);
+      const openExample = async name => (await press(name)) || ((await press('Examples')) && false);
+      const note = `document.querySelector('.code-tree-note').textContent`;
+      const isSaidThere = `(async () => {
+        const { t } = await import('./frontend/ui/i18n.js');
+        const said = ${note};
+        return [said.includes(t('code.tree_on')), said.includes(t('code.tree_rhythm'))].join();
+      })()`;
+      await eventually('one that moves to music', () => openExample('A Lamp a Beat'));
+      await page.run(click('.code-tree input, .code-tree button, .code-tree [role=switch]'));
+      await page.wait(`(${isSaidThere}).then(said => said === 'true,true')`);
+      await eventually('one that does not', () => openExample('Climbing Ring'));
+      await page.wait(`(${isSaidThere}).then(said => said === 'true,false')`);
+      assert.deepEqual(page.errors, []);
+    },
+    { home: home.url, microphone: soundFile('editor.wav', song(), 20) },
   );
 });
 

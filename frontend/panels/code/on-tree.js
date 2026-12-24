@@ -66,7 +66,8 @@ function whyLeft() {
 }
 
 /** `seconds()` is how far the effect is on the screen, or null. Returns the switch as `box`, a `note` on how it
- * goes, and what the editor tells it: play(text, settings) for every version that works, tune(settings), touch()
+ * goes, and what the editor tells it: play(text, settings, { sound }) for every version that works, `sound` being whether it
+ * moves to sound, tune(settings), touch()
  * for every change, also one that does not work yet, waits()
  * while nothing of what is open runs, close(). */
 export function onTree({ connection, page, t, seconds }) {
@@ -74,17 +75,20 @@ export function onTree({ connection, page, t, seconds }) {
   const note = el('p', { className: 'code-tree-note' });
   note.setAttribute('role', 'status');
   let latest = null; // what works: [text, settings]
+  let isToSound = false;
   let idle = false; // whether nothing of what is open runs
   let drawn = ''; // the switch as it stands there
 
   /** On the tree is still what was open before. */
   const plays = () => !!running && running.said[0] !== SAID.waiting;
   const isBefore = () => plays() && idle;
+  /** Its pictures are sent ahead, and nobody knows ahead what a microphone will hear (docs/contracts/code.md). */
+  const hasOtherSound = () => plays() && !idle && isToSound && page.sound.isListening();
   function draw() {
     const { trees, tree } = page.state() ?? {};
     box.hidden = !connection.can.tree && !running;
     const [key, message] = isBefore() ? ['code.tree_before'] : (running?.said ?? [off]);
-    const said = key ? t(key, { message }) : '';
+    const said = [key && t(key, { message }), hasOtherSound() && t('code.tree_rhythm')].filter(Boolean).join(' ');
     if (note.textContent !== said) note.textContent = said;
     note.classList.toggle('wrong', !!key && !['code.tree_on', 'code.tree_waiting', 'code.tree_before'].includes(key));
     const name = trees ? t('code.on_tree_named', { name: treeName(trees, tree) }) : t('code.on_tree');
@@ -147,12 +151,13 @@ export function onTree({ connection, page, t, seconds }) {
   return {
     box,
     note,
-    play(text, settings) {
+    play(text, settings, { sound = false } = {}) {
       latest = [text, settings];
+      isToSound = sound;
       if (idle) {
         idle = false;
         heard();
-      }
+      } else draw();
       running?.feed?.play(text, settings);
     },
     tune(settings) {

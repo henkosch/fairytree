@@ -10,7 +10,7 @@ import { groupName, titleOf } from '../ui/names.js';
 import { memory } from '../data/storage.js';
 import { drawBroken } from './broken.js';
 import { storyOf } from './card.js';
-import { search } from './search.js';
+import { SOUND_WORDS, search } from './search.js';
 import { shownOn } from './title.js';
 import { insideOf } from './trail.js';
 
@@ -105,7 +105,12 @@ export function openChooser({ trail, cards, realTree, current, keep, redraw }) {
     if (sought === null) return { shows: all, mood: mood(), only: onlyFavourites() ? (group()?.shows ?? null) : null };
     const found = search(
       sought,
-      all.map(show => ({ id: show.id, title: titleOf(show.id), story: storyOf(show) })),
+      all.map(show => ({
+        id: show.id,
+        title: titleOf(show.id),
+        story: storyOf(show),
+        more: show.effect.sound ? `${SOUND_WORDS} ${t('ui.to_sound')}` : '',
+      })),
     );
     const inFront = found.map(id => find(id));
     return { shows: [...inFront, ...all.filter(({ id }) => !found.includes(id))], mood: '', only: found };
