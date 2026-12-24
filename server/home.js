@@ -9,6 +9,7 @@ import { hideLights, log } from '../shared/node/log.js';
 import { isReal, sameLights } from '../shared/same-lights.js';
 import { openFlashingRule, openFrameRate } from './brightness.js';
 import { find } from './catalogue.js';
+import { carryOverMusic } from './former-music.js';
 import { openMessageStreams } from './message-stream.js';
 import { openOwnShows } from './own-shows.js';
 import { openJobs } from './scan-jobs.js';
@@ -21,6 +22,11 @@ import { openTree } from './tree.js';
 import { FIRST_TREE, MOST_TREES, openTreeList } from './tree-list.js';
 
 export { FIRST_TREE };
+
+/** Where a tree keeps its brightness and what goes with it, and whether a group takes turns. */
+const filesOf = id => (
+  id === FIRST_TREE ? { lightsFile: 'settings', turnsFile: 'favourites' } : { lightsFile: 'tree', turnsFile: 'tree' }
+);
 
 /**
  * dataFolder  its files (store.js)
@@ -40,6 +46,8 @@ export function openHome(dataFolder, { version, plays, player }) {
   for (const id of list.removed()) sweepScans(list.storeOf(id));
   // Before anything is said about them.
   for (const { id } of list.all()) hideLights(list.storeOf(id).read('strings'));
+  // Before anybody reads whether a group takes turns.
+  for (const { id } of list.all()) carryOverMusic(list.storeOf(id), filesOf(id));
   const flashingRule = openFlashingRule(store), frameRate = openFrameRate(store);
   /** Those in use, in the order of the list. One that cannot be opened is missing here. */
   const trees = [];
@@ -71,8 +79,7 @@ export function openHome(dataFolder, { version, plays, player }) {
     return {
       store: itsStore,
       strings,
-      lightsFile: isFirst ? 'settings' : 'tree',
-      turnsFile: isFirst ? 'favourites' : 'tree',
+      lightsFile: filesOf(id).lightsFile,
       book: isFirst ? own.book : withOwnTurns(own.book, itsStore),
       label: isFirst ? '' : `tree ${id}, `,
     };

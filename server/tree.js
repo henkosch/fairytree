@@ -29,7 +29,6 @@ import { openMarks } from './flashing.js';
 import { Refused } from './http.js';
 import { openLive } from './live.js';
 import { openMoments } from './moment.js';
-import { carryOverMusic } from './former-music.js';
 import { openHeardTopic, openPictureTopic } from './picture-stream.js';
 import { openProgram } from './program.js';
 import { openReceived, portFor } from './received.js';
@@ -48,7 +47,6 @@ const USUAL_LEDS = 100;
  *   store, strings    its files (store.js), and its strings (strings.js)
  *   lightsFile        the file in which its brightness is kept, whether other programs may send pictures, and which
  *                     microphone it follows
- *   turnsFile         the file that says whether a group takes turns
  *   book              the groups, with the one that takes turns on this tree
  *   label             stands before its strings in the log
  * and what it shares with the others:
@@ -69,11 +67,10 @@ const USUAL_LEDS = 100;
  *
  * @typedef {ReturnType<typeof openTree>} Tree
  */
-export function openTree(id, { store, strings, lightsFile, turnsFile, book, label, ...shared }) {
+export function openTree(id, { store, strings, lightsFile, book, label, ...shared }) {
   const { player, flashing, ownEffects, otherTrees, tellStrings, hideAddresses, jobs, fps, soundPort } = shared;
   let isPlayed = false, isClosed = false;
   let toldStrings = [];                  // how its strings are, as the player has said it last
-  carryOverMusic(store, { lightsFile, turnsFile });
   const decoration = openDecoration({ store, strings, onStrings, onLayout });
   const mayPlay = (one, params) => flashing.mayFlash() || flashing.isCalm(one, params);
   const show = openShow(store, find, { codeOf: ownEffects.codeOf, mayPlay, mayFlash: flashing.mayFlash });
