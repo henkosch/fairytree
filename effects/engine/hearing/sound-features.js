@@ -23,6 +23,8 @@ const RESTS_AFTER_S = 0.3; // so long it has to be quiet: the light of the last 
 
 /** There is music as long as the song is so loud, or there are so many beats in so many seconds. */
 const MUSIC = { swell: 0.35, beats: 5, seconds: 10 };
+/** A sound that goes up and down by less than that is no music, but a fan or a cooker hood. */
+const STEADY_DB = 2.2;
 
 const NOTHING = { parts_db: Object.fromEntries(PARTS.map(part => [part, -Infinity])) };
 /** Where the parts are between the deepest notes and the highest. */
@@ -45,13 +47,14 @@ export function openSoundFeatures({ bands, apart, least_db }) {
   let present = 0; // how far all of the sound stands out of the room, whatever is usual in this music
   let loudness = 0; // the swell of that
   let isPlayed = false; // there are beats enough for music
+  let isSteady = false; // it goes on without going up and down
   let musicAt = 0; // the second at which there was music for the last time
   let stirredAt = -Infinity; // and at which anything stood out of the quiet
 
   const sunk = (before, now, lasts_s) => Math.max(now, before * Math.exp(-lasts_s / SOFTER_S));
   /** How loud a part or a band is now for this music, 0 to 1. */
   function levelOf(one, db, lasts_s) {
-    one.scale.hear(db, lasts_s, { isPlayed, caution });
+    one.scale.hear(db, lasts_s, { isPlayed, isSteady, caution });
     one.shown = sunk(one.shown, one.scale.inSong, lasts_s);
     return one.shown;
   }
@@ -67,6 +70,7 @@ export function openSoundFeatures({ bands, apart, least_db }) {
   function hear({ parts_db, bands_db, lasts_s }) {
     time += lasts_s;
     isPlayed = beats.heardSince(time - MUSIC.seconds) >= MUSIC.beats;
+    isSteady = parts[0].scale.moves < STEADY_DB;
     const heard = parts.map((one, i) => levelOf(one, parts_db[PARTS[i]], lasts_s));
     present = sunk(present, parts[0].scale.inRoom, lasts_s);
     loudness = swollen(loudness, present, lasts_s);
@@ -76,7 +80,7 @@ export function openSoundFeatures({ bands, apart, least_db }) {
     const flow = piece.flow + lasts_s * level;
     const pitchesNow = pitchesOf(bands_db, lasts_s, loudnessOf);
     const before = beats.counted;
-    beats.hear(bands_db, { time, lasts_s, countFrom_db: singleBands.map(({ scale }) => scale.countsFrom) });
+    beats.hear(bands_db, { time, lasts_s, countFrom_db: singleBands.map(({ scale }) => scale.strikesFrom) });
     if (loudness > MUSIC.swell || isPlayed) musicAt = time;
     if (loudness > MUSIC.swell || beats.counted > before) stirredAt = time;
     if (stroke) beats.makeUp({ time, ...stroke });
