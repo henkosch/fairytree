@@ -7,16 +7,6 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-/** Whether two ids mean the same lights. Whoever typed one may have used other capitals. */
-export function sameId(a, b) {
-  const [x, y] = [a, b].map(id => String(id ?? '').toLowerCase());
-  return !!x && x === y;
-}
-
-/** Which lights an entry of strings.json means, by where they are. One controller may have several strings at the
- * same address: then `universe` or `first` tells them apart. */
-export const placeOf = ({ driver, address, universe, first }) => [driver, address, universe, first].join(' ');
-
 const isDriver = file => file.endsWith('.js') && file !== 'index.js' && !file.startsWith('_');
 function filesIn(folder, log) {
   try {

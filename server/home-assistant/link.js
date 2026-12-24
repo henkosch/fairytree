@@ -16,7 +16,7 @@
  */
 import fs from 'node:fs';
 import tls from 'node:tls';
-import { find, shows } from '../../player/effects.js';
+import { find, shows } from '../catalogue.js';
 import { log } from '../../shared/node/log.js';
 import { MUSIC_EFFECTS } from '../../effects/music/index.js';
 import { Refused, outsideHome } from '../http.js';

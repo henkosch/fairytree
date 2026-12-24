@@ -1,8 +1,8 @@
 /* What somebody made, for all trees of the home: profiles, recipes, groups and
- * own effects, with their videos. The catalogue (player/effects.js) hears of
+ * own effects, with their videos. The catalogue (catalogue.js) hears of
  * every change here. What a tree shows just then goes on under its new name.
  */
-import { find, isMeasuring, setOwn, shows } from '../player/effects.js';
+import { find, isMeasuring, setOwn, shows } from './catalogue.js';
 import { asShow, openBook } from '../effects/engine/catalogue/book.js';
 import { same } from '../effects/engine/catalogue/settings.js';
 import { openOwnChecks } from '../shared/own-checks.js';

@@ -8,7 +8,7 @@
  * process never runs any of it: whoever does puts a fence around it (player/run.js).
  */
 import fs from 'node:fs';
-import { effectsOf, idOf, isShared, readTexts } from '../player/own-files.js';
+import { effectsOf, idOf, isShared, readTexts } from './own-files.js';
 import { tryOut } from '../player/trial.js';
 import { why } from '../shared/reasons.js';
 import { log } from '../shared/node/log.js';

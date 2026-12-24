@@ -3,7 +3,7 @@
  * does it is in home.js, own-shows.js, play-on.js and choosing.js.
  */
 import os from 'node:os';
-import { find, isMeasuring } from '../player/effects.js';
+import { find, isMeasuring } from './catalogue.js';
 import { log, recentLog } from '../shared/node/log.js';
 import { RATES, USUAL_RATE } from '../shared/frame-rate.js';
 import { SHORTEST } from '../shared/password.js';

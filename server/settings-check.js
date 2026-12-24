@@ -6,12 +6,13 @@
  * Effects somebody wrote are only texts here. They are tried behind the fence when
  * they are in the folder, like any other file there (own-effects.js).
  */
-import { MOST_FILES, isUsableFile, isUsableText } from '../player/own-files.js';
-import { find } from '../player/effects.js';
+import { MOST_FILES, isUsableFile, isUsableText } from './own-files.js';
+import { find } from './catalogue.js';
 import { standard } from '../effects/engine/lib/tree.js';
 import { checkRecipe, compactRecipe } from '../effects/engine/recipes/recipe.js';
 import { MOST, cleanName } from '../effects/engine/catalogue/book.js';
 import { RATES } from '../shared/frame-rate.js';
+import { sameLights } from '../shared/same-lights.js';
 import { isColour, tidy } from '../effects/engine/catalogue/settings.js';
 import { tidyLook } from '../shared/trees/look.js';
 import { isBrightness } from './brightness.js';
@@ -19,7 +20,7 @@ import { MOST_LEDS, areTooMany, entriesOf, isInTheWay } from './entries.js';
 import { LANGUAGES } from './home-assistant/names.js';
 import { Refused } from './http.js';
 import { isMusicEffect, isSensitivity } from './music-mode.js';
-import { ledsOf, sameLights } from './points.js';
+import { ledsOf } from './points.js';
 import { isPort } from './received.js';
 import { isDevice } from './sound-port.js';
 import { cleanSlots } from './timetable.js';

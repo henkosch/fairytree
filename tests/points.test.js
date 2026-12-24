@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { sameId } from '../player/drivers/index.js';
+import { sameId } from '../shared/same-lights.js';
 import { openHome } from '../server/home.js';
 import { carryOver, layoutFor } from '../server/points.js';
 import { openStore } from '../server/store.js';

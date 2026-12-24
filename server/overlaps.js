@@ -7,9 +7,8 @@
  * The supervisor gets it as a string whose driver does not exist, and never starts
  * a player for it. So it keeps its number, and the others their places on the tree.
  */
-import { sameId } from '../player/drivers/index.js';
+import { sameId, sameLights } from '../shared/same-lights.js';
 import { isInTheWay } from './entries.js';
-import { sameLights } from './points.js';
 
 /** What stands before the driver of a string that is set aside. */
 const ASIDE = 'overlaps ';

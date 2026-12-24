@@ -8,7 +8,7 @@
  * @typedef {object} Show  what the supervisor sends
  * @property {string|null} id  null: lights off
  * @property {string} [effect]  the effect that draws it, if that is not its id
- * @property {object} [code]  the text of that effect, if somebody wrote it (own-files.js)
+ * @property {object} [code]  the text of that effect, if somebody wrote it (server/own-files.js)
  * @property {object} params  its settings
  * @property {number} start  since when it plays, on our clock
  * @property {{ id: string|null }} [covers]  it is there for a moment only, over this one (server/moment.js)

@@ -1,7 +1,7 @@
 /* What the page says about a string, made into an entry of strings.json: only
  * what its driver knows, and only what can be. */
-import { placeOf } from '../player/drivers/index.js';
 import { hide } from '../shared/node/log.js';
+import { placeOf } from '../shared/same-lights.js';
 import { isHomeAddress } from './home-addresses.js';
 import { Refused } from './http.js';
 

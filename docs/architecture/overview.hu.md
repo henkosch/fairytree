@@ -71,11 +71,9 @@ A `tests/architecture.test.js` ehhez a listához tartja a szervert. Rövidülhet
 
 | A lejátszóból | Ki használja | Mire | Utána |
 |---|---|---|---|
-| `player/effects.js` | `server/api.js`, `server/home-assistant/link.js`, `server/home-assistant/orders.js`, `server/home.js`, `server/main.js`, `server/own-shows.js`, `server/play-on.js`, `server/settings-check.js`, `server/settings-restore.js`, `server/tree.js` | Milyen műsorok vannak, és az effektek újratöltése, ha egy fájl változik | saját katalógus, az `effects`-ből |
 | `player/run.js` | `server/flash-check.js`, `server/lookout.js` | Egy effekt képei, hogy kiderüljön, villog-e | `checkFlashing` |
-| `player/own-files.js` | `server/own-effects.js`, `server/own-versions.js`, `server/settings-backup.js`, `server/settings-check.js` | Mi lehet egy saját effekt fájljának neve, és a beolvasása | `shared` |
 | `player/trial.js` | `server/own-effects.js` | Egy saját effekt kipróbálása | `tryEffect` |
-| `player/drivers/index.js` | `server/entries.js`, `server/home.js`, `server/keeper.js`, `server/overlaps.js`, `server/points.js`, `server/settings-restore.js`, `server/setup.js`, `server/string-lights.js` | Milyen fajta fények vannak, a keresésük, és hogy két bejegyzés ugyanaz a füzér-e | `listDrivers`, `searchLights`, `checkString`; a füzérek felügyelete átkerül a lejátszóba |
+| `player/drivers/index.js` | `server/home.js`, `server/keeper.js`, `server/settings-restore.js`, `server/setup.js` | Milyen fajta fények vannak, a keresésük, és hogy két bejegyzés ugyanaz a füzér-e | `listDrivers`, `searchLights`, `checkString`; a füzérek felügyelete átkerül a lejátszóba |
 
 A viselkedés, az oldal, a beállítások és az API címei nem változnak.
 

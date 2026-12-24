@@ -6,13 +6,13 @@
  * nowhere else.
  */
 import { hide, log } from '../shared/node/log.js';
+import { isReal, sameLights } from '../shared/same-lights.js';
 import { findDrivers } from '../player/drivers/index.js';
-import { find } from '../player/effects.js';
+import { find } from './catalogue.js';
 import { openFlashingRule, openFrameRate } from './brightness.js';
 import { openMessageStreams } from './message-stream.js';
 import { isAside, setAside } from './overlaps.js';
 import { openOwnShows } from './own-shows.js';
-import { sameLights } from './points.js';
 import { openJobs } from './scan-jobs.js';
 import { sweepScans } from './scan-videos.js';
 import { openSoundTopic } from './sound-meter.js';
@@ -25,8 +25,6 @@ import { FIRST_TREE, MOST_TREES, openTreeList } from './tree-list.js';
 export { FIRST_TREE };
 /** All kinds of lights, known as soon as anything is played. They stay the same if the home is opened anew. */
 let drivers = [];
-/** Simulated strings are nobody's. */
-export const isReal = ({ driver }) => driver !== 'simulated';
 const hideLights = strings => hide(strings.flatMap(({ address, id }) => [address, id]));
 
 /**

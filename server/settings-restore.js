@@ -12,12 +12,12 @@
 import { withLimits } from '../shared/node/driver-limits.js';
 import { log } from '../shared/node/log.js';
 import { findDrivers } from '../player/drivers/index.js';
-import { isMeasuring } from '../player/effects.js';
+import { isMeasuring } from './catalogue.js';
+import { isReal, sameLights } from '../shared/same-lights.js';
 import { LARGEST_FILE, fileTextOf } from '../shared/settings-file.js';
 import { dropClip } from './clips.js';
-import { isReal } from './home.js';
 import { Refused, outsideHome } from './http.js';
-import { ledsOf, sameLights } from './points.js';
+import { ledsOf } from './points.js';
 import { changesFor, settingsNow } from './settings-backup.js';
 import { checkSettings } from './settings-check.js';
 import { FIRST_TREE } from './tree-list.js';

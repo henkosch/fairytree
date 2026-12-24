@@ -2,13 +2,13 @@
  * and what is wrong with the others. The good text is kept in own_effects.json, so
  * after a restart or an update of the program the tree goes on at once.
  *
- * @typedef {object} Code      one version of an effect, see player/own-files.js
+ * @typedef {object} Code      one version of an effect, see own-files.js
  * @property {string} id       'own-snow'
  * @property {string} file     'snow.js'
  * @property {string} version
  * @property {Record<string, string>} files   the text of the file and of those it shares
  */
-import { idOf } from '../player/own-files.js';
+import { idOf } from './own-files.js';
 import { log } from '../shared/node/log.js';
 import { openUntilKept } from './until-kept.js';
 

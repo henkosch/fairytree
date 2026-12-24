@@ -2,18 +2,13 @@
  * strings.json, so whoever changes that order, or takes a string away, must
  * take the points along: otherwise each string plays another one's part.
  */
-import { placeOf, sameId } from '../player/drivers/index.js';
+import { sameLights } from '../shared/same-lights.js';
 import livingRoom from '../shared/trees/living_room.js';
 import { widened } from '../shared/trees/look.js';
 import naturalTree from '../shared/trees/natural.js';
 
 const USUAL_LEDS = 200;
 export const ledsOf = entry => entry.leds ?? USUAL_LEDS;
-/** Whether two entries mean the same lights. An id says it best: addresses change. Simulated ones have neither. */
-export function sameLights(a, b) {
-  if (!a.id || !b.id) return placeOf(a) === placeOf(b);
-  return sameId(a.id, b.id) && placeOf({ ...a, address: b.address }) === placeOf(b);
-}
 
 /** How a tree of these points stands in the room: the middle of it, how far it reaches from there, and its height. */
 export function extentOf(points) {

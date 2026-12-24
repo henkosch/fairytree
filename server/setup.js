@@ -7,12 +7,13 @@ import { findDrivers } from '../player/drivers/index.js';
 import naturalTree from '../shared/trees/natural.js';
 import { withLimits } from '../shared/node/driver-limits.js';
 import { log } from '../shared/node/log.js';
+import { sameLights } from '../shared/same-lights.js';
 import { aboutDrivers, areTooMany, entriesOf, entryOf, isAt, isInTheWay } from './entries.js';
 import { isHomeAddress } from './home-addresses.js';
 import { Refused } from './http.js';
 import { openLightsAround } from './lights-around.js';
 import { fitted, isFlat, isMapFor } from './lights-map.js';
-import { carryOver, ledsOf, sameLights } from './points.js';
+import { carryOver, ledsOf } from './points.js';
 
 const MOST_TURNS = 60, MOST_SEEDS = 9999;
 

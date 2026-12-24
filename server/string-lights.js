@@ -16,7 +16,7 @@
  * The words are the `detail` in the state. All that can make a string dark is in
  * docs/guide.md, "Why is a string dark?".
  */
-import { sameId } from '../player/drivers/index.js';
+import { sameId } from '../shared/same-lights.js';
 import { now, sleep } from '../shared/node/clock.js';
 
 const LOST_AFTER = 3;                    // questions in a row without an answer before a string counts as gone

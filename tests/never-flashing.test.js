@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { find } from '../player/effects.js';
+import { find } from '../server/catalogue.js';
 import { openHome } from '../server/home.js';
 
 import { playOn, switchAll } from '../server/play-on.js';

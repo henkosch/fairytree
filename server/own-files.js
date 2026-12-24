@@ -1,12 +1,12 @@
 /* The files of effects somebody wrote: what they may be called, and how they
- * are read for openFence() in fence.js. */
+ * are read for whoever runs them (player/fence.js). */
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { why } from '../shared/reasons.js';
 
 const LARGEST = 200000;
-/** So many of them can be saved and restored together (server/settings-check.js). */
+/** So many of them can be saved and restored together (settings-check.js). */
 export const MOST_FILES = 500;
 const SHARED = /^_[\w-]*\.js$/;
 const NAME = /^[a-z0-9][a-z0-9_-]{0,40}\.js$/;

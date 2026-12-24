@@ -94,7 +94,7 @@ test('every reason why a file of data/effects is not used has its text', async (
   const own =
     fs.readFileSync(path.join(ROOT, 'server', 'own-effects.js'), 'utf8') +
     [
-      'player/own-files.js',
+      'server/own-files.js',
       'player/trial.js',
       'shared/own-effects.js',
       'shared/frame-check.js',

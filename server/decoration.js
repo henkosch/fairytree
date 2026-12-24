@@ -7,8 +7,9 @@
  * store.js), and calls use() of each when that worked.
  */
 import { createHash } from 'node:crypto';
+import { sameLights } from '../shared/same-lights.js';
 import { tidyLook } from '../shared/trees/look.js';
-import { carryOver, sameLights } from './points.js';
+import { carryOver } from './points.js';
 
 const hashOf = layout => createHash('sha256').update(JSON.stringify(layout)).digest('hex').slice(0, 8);
 

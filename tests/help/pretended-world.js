@@ -156,9 +156,7 @@ Object.assign(globalThis, {
 });
 const INSTEAD = {
   'node:child_process': 'export const { fork } = pretended;',
-  '../player/drivers/index.js': `export const sameId = (a, b) => a === b;
-    export const placeOf = ({ address }) => address;
-    export const findDrivers = async () => [pretended.driver];`,
+  '../player/drivers/index.js': `export const findDrivers = async () => [pretended.driver];`,
   '../shared/node/log.js': 'export const { log } = pretended;',
   '../shared/node/clock.js': `export const { now } = pretended;
     export const sleep = ms => new Promise(done => setTimeout(done, ms));`,

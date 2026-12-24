@@ -71,11 +71,9 @@ A tap on a card → `POST /api/show` *(1)* → the server decides whether it may
 
 | Of the player | Who uses it | What for | Then |
 |---|---|---|---|
-| `player/effects.js` | `server/api.js`, `server/home-assistant/link.js`, `server/home-assistant/orders.js`, `server/home.js`, `server/main.js`, `server/own-shows.js`, `server/play-on.js`, `server/settings-check.js`, `server/settings-restore.js`, `server/tree.js` | Which shows there are, and the effects loaded again when a file changes | a catalogue of its own, from `effects` |
 | `player/run.js` | `server/flash-check.js`, `server/lookout.js` | The pictures of an effect, to see whether it flashes | `checkFlashing` |
-| `player/own-files.js` | `server/own-effects.js`, `server/own-versions.js`, `server/settings-backup.js`, `server/settings-check.js` | What the file of an own effect may be called, and reading it | `shared` |
 | `player/trial.js` | `server/own-effects.js` | Trying an own effect | `tryEffect` |
-| `player/drivers/index.js` | `server/entries.js`, `server/home.js`, `server/keeper.js`, `server/overlaps.js`, `server/points.js`, `server/settings-restore.js`, `server/setup.js`, `server/string-lights.js` | Which kinds of lights there are, searching them, and whether two entries mean the same string | `listDrivers`, `searchLights`, `checkString`; what watches over the strings moves into the player |
+| `player/drivers/index.js` | `server/home.js`, `server/keeper.js`, `server/settings-restore.js`, `server/setup.js` | Which kinds of lights there are, searching them, and whether two entries mean the same string | `listDrivers`, `searchLights`, `checkString`; what watches over the strings moves into the player |
 
 What the program does, the page, the settings and the addresses of the API stay as they are.
 
