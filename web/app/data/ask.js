@@ -1,5 +1,5 @@
 /* One question to the server. */
-import { signInAgain } from './live-requests.js';
+import { signInAgain } from './entry.js';
 
 const PATIENCE_MS = 5000; // for an answer
 
@@ -19,7 +19,6 @@ function postOf(body) {
 export async function ask(address, body, patience = PATIENCE_MS) {
   const from = performance.now();
   const response = await fetch(address, { ...postOf(body), signal: AbortSignal.timeout(patience) });
-  // A password was set, or changed: the server has a sign-in page in our place.
   if (response.status === 401) return signInAgain();
   if (!response.ok) {
     const answer = await response.json().catch(() => ({}));

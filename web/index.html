@@ -110,7 +110,10 @@
   </div>
   <div class="menu" id="moreMenu" role="group" data-t-label="ui.more" hidden></div>
   <div class="notes">
-    <p class="trouble" id="trouble" role="status"></p>
+    <div class="trouble">
+      <p id="trouble" role="status"></p>
+      <button class="plain" id="reloadOuter" type="button" data-t="ui.shut_out_reload" hidden></button>
+    </div>
     <div class="shared" id="shared" hidden>
       <p id="sharedText" role="status"></p>
       <button class="round" id="sharedClose" type="button" data-t-label="ui.close"><svg aria-hidden="true"><use href="#i-close"/></svg></button>

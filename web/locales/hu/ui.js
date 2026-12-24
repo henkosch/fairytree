@@ -109,6 +109,8 @@ export default {
   strings_not_shown: 'A füzér válaszol, de nem mutatja az effektet: {names}. A program tovább próbálkozik. Lehet, hogy tűzfal állja útját, vagy a füzér saját beállításai tiltják.',
   no_player: 'Nem indul el a lejátszás: {names}. A program újra meg újra megpróbálja, az okát a napló írja le.',
   server_gone: 'A fát vezérlő gép nem válaszol.',
+  shut_out: 'A Home Assistantnak újra be kell engednie ezt az oldalt. Ez általában egy percen belül magától megtörténik.',
+  shut_out_reload: 'Home Assistant újratöltése',
   tree_refused: 'A váltás nem sikerült. Próbáld újra.',
   no_flashing: 'Ez az effekt villog, a villogó effektek pedig le vannak tiltva.',
   stopped: 'Villogás miatt leállítva: {title}.',

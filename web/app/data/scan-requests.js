@@ -1,6 +1,8 @@
 /* What the scan asks of the server: see docs/contracts/scan.md, Requests. The
  * connection hands this out as `connection.scan`, for the tree it is about.
  */
+import { signInAgain } from './entry.js';
+
 const PIECE = 2e6; // bytes sent at once: what is lost when the phone locks its screen
 const PATIENCE_MS = 60e3; // for one piece
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -32,11 +34,7 @@ export function scanRequests(of) {
             headers: { 'Content-Type': json ? 'application/json' : 'application/octet-stream' },
           },
     );
-    // A password was set: the server has a sign-in page in our place.
-    if (r.status === 401) {
-      location.reload();
-      return new Promise(() => {});
-    }
+    if (r.status === 401) return signInAgain();
     const answer = await r.json().catch(() => ({}));
     if (!r.ok)
       throw Object.assign(new Error(answer.error || r.status), { word: answer.error, status: r.status, answer });

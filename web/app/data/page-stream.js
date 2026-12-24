@@ -11,7 +11,7 @@
  */
 import { KINDS, openMessages } from '../../shared/messages.js';
 import { openSteady } from '../../shared/steady.js';
-import { signInAgain } from './live-requests.js';
+import { signInAgain } from './entry.js';
 
 const RATES = [30, 15, 8, 4]; // messages a second, on ever slower ways
 const LATE_S = 0.7; // so much later than the quickest one is too late,

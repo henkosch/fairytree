@@ -57,6 +57,11 @@ test('of two troubles the first is told, with the names of those that have it', 
   assert.doesNotMatch(text, /Middle/);
 });
 
+test('that Home Assistant shut the page out is another trouble than a server that is gone', () => {
+  assert.match(troubleText({ ...well, answers: false, isShutOut: true }), /^Home Assistant /);
+  assert.doesNotMatch(troubleText({ ...well, answers: false, isShutOut: false }), /Home Assistant/);
+});
+
 test('the worst comes first: no server, then what was stopped, then strings, then trees', () => {
   const state = {
     answers: false,

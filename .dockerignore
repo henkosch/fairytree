@@ -1,6 +1,7 @@
 # Only what the Dockerfile copies is needed; nothing personal may slip in.
 *
 !package.json
+!LICENSE
 !server.js
 !start-in-container.js
 !common

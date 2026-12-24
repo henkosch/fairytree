@@ -99,7 +99,7 @@ export default {
   tree_add: 'Baum hinzufügen',
   tree_most: 'Mehr Bäume sind nicht möglich.',
   tree_name: 'Name dieses Baums',
-  tree_keeps: 'Wenn du einen Baum entfernst, kehren seine Lichterketten zu ihrem eigenen Programm zurück. Seine Einstellungen bleiben im Datenordner des Programms.',
+  tree_keeps: 'Wenn du einen Baum entfernst, gibt das Programm seine Lichterketten frei: Was sie danach zeigen, bestimmst du in ihrer eigenen App. Seine Einstellungen bleiben im Datenordner des Programms.',
   tree_remove: 'Diesen Baum entfernen',
   tree_sure: 'Wirklich entfernen?',
   on_tree: 'Sie gehört gerade zu einem anderen Baum: {name}',

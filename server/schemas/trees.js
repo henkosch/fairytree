@@ -122,7 +122,7 @@ export const requests = {
     operationId: 'removeTree',
     tags: ['Trees'],
     summary: 'Removes a tree',
-    description: 'Its lights get their own mode back. Its folder stays. The first tree cannot be removed.',
+    description: 'Its lights are given back (docs/contracts/player.md). Its folder stays. The first tree cannot be removed.',
     body: {
       type: 'object',
       required: ['id'],

@@ -100,7 +100,7 @@ export default {
   tree_add: 'Új fa hozzáadása',
   tree_most: 'A program ennél több fát nem tud kezelni.',
   tree_name: 'A fa neve',
-  tree_keeps: 'Ha törölsz egy fát, a füzérei visszatérnek a saját üzemmódjukra. A beállításai megmaradnak a program adatmappájában.',
+  tree_keeps: 'Ha törölsz egy fát, a program elengedi a füzéreit: onnantól a saját alkalmazásukban állíthatod be, mit mutassanak. A beállításai megmaradnak a program adatmappájában.',
   tree_remove: 'A fa törlése',
   tree_sure: 'Biztosan törlöd?',
   on_tree: 'Most egy másik fán van: {name}',
