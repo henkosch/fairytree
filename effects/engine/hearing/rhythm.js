@@ -75,7 +75,7 @@ function compose() {
     .map(({ beat, loud, high }, number) => ({ number, at: beat * BEAT_S, strength: loud, high }));
   const parts = loudnesses(played).map(pitches => {
     const [bass, middle, treble] = [pitches[0], Math.max(pitches[2], pitches[3]), pitches[5]];
-    return { level: Math.min(1, bass + 0.5 * middle + 0.3 * treble), bass, middle, treble, pitches };
+    return { level: Math.min(1, bass + 0.85 * middle + 0.3 * treble), bass, middle, treble, pitches };
   });
 
   let swell = 0;

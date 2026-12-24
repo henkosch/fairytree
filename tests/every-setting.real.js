@@ -25,8 +25,7 @@ const SET_ON_EACH_TREE = {
   timetable: [{ on: false, slots: [slot] }],
   rotate: [{ on: true, group: 'g-party' }],
   lights: [{ brightness: 45, fps: 15, flashing: false }],
-  // The last one: whoever chooses something else switches the music off.
-  music: [{ on: true, effect: 'whirl', sensitivity: 0.4, device: '0a1b2c' }],
+  microphone: [{ sensitivity: 0.4, device: '0a1b2c' }],
 };
 const SET = {
   tree: [{ name: 'Balcony' }, { id: '1', name: 'Living room' }],
@@ -49,6 +48,7 @@ const NO_SETTING = {
   clip: 'a film: left out',
   password: 'left out: it stays as it is on each computer',
   'sign-out': 'about the browser',
+  sound: 'what a page hears in a moment',
   'live/begin': 'pictures of a moment',
   'live/pictures': 'pictures of a moment',
   'live/stop': 'pictures of a moment',
@@ -137,7 +137,7 @@ function settingsInFiles() {
 
 test('every request that sets something is known here, with every part of it', () => {
   const requests = requestsInSource();
-  assert.ok(Object.keys(requests).length > 25 && requests.music.includes('device'), 'the source was read');
+  assert.ok(Object.keys(requests).length > 25 && requests.microphone.includes('device'), 'the source was read');
   const known = name => name in SET || name in NO_SETTING;
   const forgotten = Object.keys(requests).filter(name => !known(name));
   assert.deepEqual(forgotten, [], 'say in SET how it is set, or in NO_SETTING why it is no setting');
@@ -172,7 +172,7 @@ export default { title: 'Snow', defaults: { pace: 2 }, colors: (t, s) => paintBy
     for (const tree of [1, 2]) for (const body of bodies) await post(name, body, tree);
   }
   const wanted = settingsInFiles();
-  assert.ok(wanted['trees/2/tree'].music.device && wanted.settings.music.device, 'there is something to be saved');
+  assert.ok(wanted['trees/2/tree'].microphone.device && wanted.settings.microphone.device, 'there is something to be saved');
   const file = await home.get('settings-backup');
   assert.ok(file.trees, JSON.stringify(file));
   await stop(home.server);
@@ -184,8 +184,8 @@ export default { title: 'Snow', defaults: { pace: 2 }, colors: (t, s) => paintBy
   assert.equal(fs.readFileSync(path.join(DATA, 'effects', 'snow.js'), 'utf8'), effect);
   // And it holds, not only in the files.
   for (const tree of [1, 2]) {
-    const { on, effect: shown, sensitivity, device } = (await home.state(tree)).music_device;
-    assert.deepEqual([{ on, effect: shown, sensitivity, device }], SET.music);
+    const { sensitivity, device } = (await home.state(tree)).microphone;
+    assert.deepEqual([{ sensitivity, device }], SET.microphone);
     assert.equal((await home.state(tree)).brightness, 45);
   }
   await eventually('and the strings play', async () => (await home.playing(2)).strings.length === 1);

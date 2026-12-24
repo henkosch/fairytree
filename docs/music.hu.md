@@ -2,9 +2,9 @@
 
 [English version](music.md)
 
-A fa telefon nélkül is tudja követni a zenét: egy kis mikrofonos eszköz áll a hangszórók közelében, és elmondja a fának, mit hall. Amíg ez be van kapcsolva, a fán olyan effekt megy, amely minden hangra mozdul. Az eszköznek a hangszórók közelében a helye, mindegy, hol áll a fa.
+A fa telefon nélkül is tudja követni a zenét: egy kis mikrofonos eszköz áll a hangszórók közelében, és elmondja a fának, mit hall. Amíg küld, a [zenére mozgó effektek](guide.hu.md#zenére-mozgó-effektek) ezt követik. Az eszköznek a hangszórók közelében a helye, mindegy, hol áll a fa.
 
-**Magához a fához ebből semmi sem kell.** Az összes többi effekt enélkül is működik, a zenére mozgó effektek kipróbálásához pedig elég egy telefon vagy számítógép mikrofonja: [Zenére mozgó fények](guide.hu.md#zenére-mozgó-fények).
+**Magához a fához ebből semmi sem kell.** Mikrofon nélkül ezek az effektek kitalált ritmusra mennek, zenével pedig egy telefon vagy számítógép mikrofonjával is kipróbálhatók: [Zenére mozgó effektek](guide.hu.md#zenére-mozgó-effektek).
 
 **Mennyire van kipróbálva?** Egy estén át, egyetlen Voice PE-vel (a 8 MB-os változattal, ESPHome 2026.12-vel), telefonról szóló zenével és valódi fával. Hogy közben mennyire jól működik az ébresztőszó, azt még nem vizsgáltuk. Az ESP32-t WLED-del csak szimuláltuk. Ha kipróbálod, kérjük, [írd meg, hogy ment](https://github.com/henkosch/magic-fairy-tree/issues/new/choose).
 
@@ -17,11 +17,11 @@ A fa telefon nélkül is tudja követni a zenét: egy kis mikrofonos eszköz ál
 
 Az eszköznek és a fát vezérlő gépnek ugyanazon az otthoni hálózaton kell lennie. A legjobb hely egy hangszóró közelében van, de ne érjen hozzá.
 
-## Bekapcsolás
+## Kiválasztás
 
-Az oldalon nyomd meg a kártyák között a **Zenére mozgó fények** gombot, vagy nyisd meg a **Beállítások → Zene** pontot. Ott válaszd a **Külön mikrofonos eszköz** lehetőséget, és kapcsold be a **Kövesse a zenét** kapcsolót. Az oldal megmondja, elérhető-e eszköz, és hall-e zenét.
+Az oldalon nyomd meg a kártyák fölötti hangjegyes gombot, majd a **Zene és mikrofon** sort, vagy nyisd meg a **Beállítások → Zene** pontot. Válassz ott egy effektet, utána pedig a **Külön mikrofonos eszköz** lehetőséget. Az oldal megmondja, elérhető-e eszköz, és hall-e valamit. Bekapcsolni semmit sem kell: amíg egy eszköz küld, a zenére mozgó effektek követik.
 
-**Működik?** Nyolc sáv élőben mutatja, mit hall az eszköz, a mély hangoktól a magasakig. Már a **Kövesse a zenét** bekapcsolása előtt is mozognak, így előbb kipróbálhatod az eszközt:
+**Működik?** Nyolc sáv élőben mutatja, mit hall az eszköz, a mély hangoktól a magasakig. Bármelyik effekt megy is, a sávok mozognak, így előbb kipróbálhatod az eszközt:
 
 - **Nem érkezik semmi:** a sávok laposak és szürkék. [Mit tegyél?](#ha-nem-jön-semmi)
 - **Csend van:** a sávok alacsonyak, de látszanak: az eszköz működik.
@@ -29,18 +29,18 @@ Az oldalon nyomd meg a kártyák között a **Zenére mozgó fények** gombot, v
 
 Ha több eszköz küld, mindegyiknek saját sávjai vannak: tapsolj az egyik mellett, és látod, melyik az. Amíg a fények mikrofont követnek, a fa képén is van egy gomb apró sávokkal; ez a mikrofon kiválasztásához visz.
 
-- Ez a fához tartozik, nem a telefonodhoz: az oldal bezárása és áramszünet után is folytatódik. Ha több fád van, mindegyiknek külön kapcsolója van.
-- Amíg be van kapcsolva, a fa végig a zenéhez választott effektet mutatja. Mindenre mozdul, amit az eszköz hall, akár zene, akár nem, csendben pedig nyugodtan megy tovább. Ha három másodpercig semmi nem jön az eszköztől, visszatér a megszokott effekt.
-- Kikapcsol, ha valaki effektet, csoportot vagy az időzítést választja. A kikapcsolt fények kikapcsolva maradnak, bármi szól is.
+- Ez a fához tartozik, nem a telefonodhoz: az oldal bezárása és áramszünet után is folytatódik.
+- Az effekt mindenre mozdul, amit az eszköz hall, akár zene, akár nem, csendben pedig nyugodtan megy tovább. Ha másfél másodpercig semmi nem jön az eszköztől, az effekt fokozatosan áttér egy kitalált ritmusra.
+- A többi effektet az eszköz nem befolyásolja. Amíg olyan effekt megy, a fa nem is figyel rá.
 - Az oldalon a 3D fa közben ugyanazt mutatja, mint a valódi, nagyjából ugyanabban a pillanatban.
 - Ha letiltottad a villogó effekteket, az ütések helyett lágyan erősödik fel a fény.
-- A beszélgetésre is mozdul. Ha ez zavar, vedd lejjebb az **érzékenységet**, vagy csak akkor kapcsold be, amikor szeretnéd, például a Home Assistantból.
+- A beszélgetésre is mozdul. Ha ez zavar, vedd lejjebb az **érzékenységet**.
 
-**Ha több eszközöd van:** a **Melyik eszközt kövesse?** listában válaszd ki, melyiket kövesse ez a fa. A listában minden eszköz szerepel, amelytől az elmúlt tíz percben érkezett valami. A Voice PE azzal a névvel látszik, amelyet eredetileg a Home Assistantban kapott, például *Home Assistant Voice 0a1b2c*; egy ESP32 WLED-del a címével szerepel. Az **Amelyik éppen elérhető** beállítással a fa az elsőt követi, amelyik küld, amíg három másodpercig el nem hallgat. Ha kiválasztottál egyet, és az ki van kapcsolva, a fa nem vált át egy másikra: a szokásos effektjét mutatja, és ezt az oldal is kiírja. Ha több fád van, mindegyik másik eszközt követhet.
+**Ha több eszközöd van:** a **Melyik eszközt kövesse?** listában válaszd ki, melyiket kövesse ez a fa. A listában minden eszköz szerepel, amelytől az elmúlt tíz percben érkezett valami. A Voice PE azzal a névvel látszik, amelyet eredetileg a Home Assistantban kapott, például *Home Assistant Voice 0a1b2c*; egy ESP32 WLED-del a címével szerepel. Az **Amelyik éppen elérhető** beállítással a fa az elsőt követi, amelyik küld, amíg három másodpercig el nem hallgat; ha közben egy telefon vagy számítógép is figyel, az az első. Ha kiválasztottál egy eszközt, az megy elöl, és ha ki van kapcsolva, a fa nem vált át egy másikra: az effekt kitalált ritmusra megy, és ezt az oldal is kiírja. Ha több fád van, mindegyik másik eszközt követhet.
 
-**Egy számítógép mikrofonja** is használható: nyisd meg az oldalt egy böngészőben azon a számítógépen, ott válaszd az **Ez az eszköz** lehetőséget, és hagyd nyitva az oldalt. Ezt a böngészők csak https címen engedik, vagy azon a gépen, amelyen a program fut: [így működik](guide.hu.md#zenére-mozgó-fények). Maga a program nem figyeli annak a gépnek a mikrofonját, amelyen fut.
+**Egy számítógép mikrofonja** is használható: nyisd meg az oldalt egy böngészőben azon a számítógépen, ott válaszd az **Ez az eszköz** lehetőséget, és hagyd nyitva az oldalt. Ezt a böngészők csak https címen engedik, vagy azon a gépen, amelyen a program fut: [így működik](guide.hu.md#zenére-mozgó-effektek). Maga a program nem figyeli annak a gépnek a mikrofonját, amelyen fut.
 
-**A Home Assistantból:** ha a fa [össze van kötve vele](home-assistant.hu.md), az eszközénél van egy **Zenekövetés** kapcsoló és egy **Effekt zenéhez** lista. Így egy automatizmus bekapcsolhatja, amikor elindul a zenelejátszód, és kikapcsolhatja, amikor leáll.
+**A Home Assistantból:** ha a fa [össze van kötve vele](home-assistant.hu.md), a zenére mozgó effektek ugyanúgy ott vannak a lámpája listájában, mint a többi. Így egy automatizmus kiválaszthat egyet, amikor elindul a zenelejátszód, és visszatérhet az időzítéshez, amikor leáll.
 
 ## Home Assistant Voice PE
 
@@ -66,7 +66,7 @@ Amit előtte tudni érdemes:
    Ha már van `substitutions:` vagy `packages:` rész, csak a sort írd bele.
 3. Nyomd meg az **Install**, majd a **Wirelessly** gombot. Első alkalommal ez néhány percig tart.
 4. A Home Assistantban a **Beállítások → Eszközök és szolgáltatások → ESPHome** alatt nyisd meg a Voice PE eszközt, és kapcsold be a **Send music to the tree** kapcsolót. Addig ki van kapcsolva, és olyankor semmit nem számol és nem küld. Ha magától visszakapcsol, kevés a szabad memória a Voice PE-ben; ezt a naplója is megírja.
-5. A fa oldalán válaszd ki az eszközt, ahogy [feljebb](#bekapcsolás) áll.
+5. A fa oldalán válaszd ki az eszközt, ahogy [feljebb](#kiválasztás) áll.
 
 Jó tudni:
 
@@ -93,7 +93,7 @@ Egy ESP32 digitális mikrofonnal, például INMP441-gyel, és a [WLED](https://k
 1. Telepítsd a WLED-et, és csatlakoztasd a wifihez.
 2. A WLED-ben nyisd meg a **Config → Usermods → AudioReactive** részt: kapcsold be, válaszd ki a mikrofont és a lábait, és állítsd az automatikus erősítést (**AGC**) *Normal* értékre. Indítsd újra az ESP32-t.
 3. Ugyanott, a **Sync** alatt a port maradjon 11988, a mód pedig legyen **Send**.
-4. A fa oldalán válaszd ki az eszközt, ahogy [feljebb](#bekapcsolás) áll.
+4. A fa oldalán válaszd ki az eszközt, ahogy [feljebb](#kiválasztás) áll.
 
 Vannak számítógépes programok is, amelyek mikrofon nélkül küldik ugyanezt, például Windowsra az [SR WLED audio server](https://github.com/Victoare/SR-WLED-audio-server-win). Ezeket itt nem próbáltuk ki.
 

@@ -88,14 +88,12 @@ function goingGroup({ trail, side, does }) {
 
 /** The screen, for tools that draw something of their own on it (borrowing.js). `codeOnTree` keeps
  * what a tool says about its pictures on the real tree. */
-function screenGroup({ borrowing, current, codeOnTree, does }) {
+function screenGroup({ borrowing, codeOnTree }) {
   return {
     borrow: borrowing.borrow,
     giveBack: () => borrowing.borrow(null),
     isLentTo: guest => borrowing.guest === guest,
     codeOnTree,
-    isOnTree: current.isInStep,
-    together: on => does.together(on),
   };
 }
 
@@ -105,7 +103,7 @@ function soundGroup({ sound }) {
   return { listenWith, hear, isForTree, send };
 }
 
-/** `parts` are those of surroundings.js, and `does` what they do together: showTree(changes), together(on),
+/** `parts` are those of surroundings.js, and `does` what they do together: showTree(changes),
  * lookAt(id, all), speak(language), redraw() and hint(). `watchShow(tell)` is page.show.watch, and for `codeOnTree(ask)` see
  * screenGroup. */
 export function openPage(parts) {

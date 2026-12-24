@@ -49,7 +49,7 @@ export function openTitle({ view, realTree, picture, current, borrowing, sound, 
     const { guest } = borrowing;
     const { show: now } = current;
     const isLit = now.id !== null;
-    byId('where').hidden = !isKnown(realTree) || (!!guest && !guest.switched);
+    byId('where').hidden = !isKnown(realTree) || !!guest;
     byId('together').setAttribute('aria-pressed', current.isInStep());
     byId('only').setAttribute('aria-pressed', !current.isInStep());
     byId('edit').hidden = !canEdit();

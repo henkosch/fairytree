@@ -8,13 +8,14 @@ Magic Fairy Tree plays light effects on the strings of a real Christmas tree, an
 
 **Watching and choosing**
 
-- 75 effects with a video and a story each: calm ones, some for parties, dim ones for the night. You can change their colours and tempo, and save your version.
+- 85 effects with a video and a story each: calm ones, some for parties, dim ones for the night. You can change their colours and tempo, and save your version.
 - A tree in 3D on the page shows what the real one is playing. You can look at an effect there first, also on other trees, and share it as a link or a video.
 - Favourites and groups whose effects take turns, and a timetable for the day and the week, with a brightness for each part of it.
 
 **Music**
 
-- 10 effects follow the music that the microphone of your phone or computer hears. This needs a page over https, or a browser on the computer that runs the program.
+- 10 effects move to music. They follow what the microphone of your phone or computer hears, and a made-up rhythm while none listens. They are effects like all others: with favourites, groups and the timetable, in your own colours, in Home Assistant, and as code to look into and change.
+- For the microphone the page has to be open over https, or in a browser on the computer that runs the program.
 - A separate microphone device can listen instead, and light programs such as LedFx and xLights can play on the tree. The tree in 3D shows that, too.
 - Small bars show live what the microphone hears, so you see whether it works.
 

@@ -40,7 +40,7 @@ export function argumentAt(text, node) {
     if (k >= 0)
       return (
         CALLBACKS[callerOf(text, up)]?.[k] ??
-        { t: 'time', p: 'settings', time: 'time', settings: 'settings' }[name] ??
+        { t: 'time', p: 'settings', time: 'time', settings: 'settings', sound: 'sound' }[name] ??
         null
       );
   }

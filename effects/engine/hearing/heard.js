@@ -12,8 +12,8 @@ import { BEATS_KEPT_S, LASTS_S, REMEMBERS_S, SILENCE, soundAt } from './sound.js
 export const SILENT_S = 1.5; // so long without a piece, and there is no microphone any more
 const GLIDES_S = 1; // from the made-up rhythm to what is heard, and back
 const SINKS_S = 0.4; // so slowly it gets quiet when no piece comes
-/** So far back a piece may still be asked for. */
-export const KEPT_S = BEATS_KEPT_S;
+/** So long everything is kept: also for somebody who shows it a little later than it comes. */
+export const KEPT_S = BEATS_KEPT_S + 2;
 
 const LOUDNESSES = ['level', 'bass', 'middle', 'treble', 'swell'];
 /** The last piece, when it is over and none has followed. */

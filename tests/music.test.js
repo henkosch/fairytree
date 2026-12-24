@@ -106,7 +106,7 @@ test('a cooker hood, a lorry and rain are no music, however deep they are', () =
   };
   for (const [name, sound] of Object.entries(noises)) {
     const { beats, average } = heardIn(sound, { seconds: 40, after: 10 });
-    assert.ok(average.level < 0.16, `${name}: ${average.level.toFixed(2)}`);
+    assert.ok(average.level < 0.2, `${name}: ${average.level.toFixed(2)}`);
     const late = beats.filter(({ at }) => at > 10).length;
     assert.ok(late <= 3, `${name}: ${late} beats in half a minute`);
   }

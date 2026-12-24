@@ -57,6 +57,7 @@ export const shared = [
       },
       flow: { type: 'number', description: 'Seconds since it began that count only as much as it was loud.' },
       beat: {
+        description: 'The last beat by then, or `null`.',
         anyOf: [
           {
             type: 'object',

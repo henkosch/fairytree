@@ -21,7 +21,8 @@ They return at once, without an answer. If something is wrong, an event says so.
 | `setShow(tree, show)` | This plays on the tree: [see below](#a-show) |
 | `setBrightness(tree, { level, over_s })` | The brightness, 0 to 1, reached in so many seconds |
 | `setFrameRate(tree, fps)` | So many pictures a second at most |
-| `showPictures(tree, { parts })` | Finished pictures over the effect, to be seen at once: music, another program. `parts` has one for each string: `{ rgb, eased }`, the colours in base64; `eased`: they are made even. `null` for a string without one |
+| `setSound(tree, pieces)` | What a microphone hears, for effects that move to sound: the next pieces of it, each `{ at, level, bass, middle, treble, swell, pitches, flow, beat }` ([music.md](../contracts/music.md#a-piece-of-sound)), `at` on the common clock. `null`: nobody listens any more. Until some come, and a second and a half after the last, such an effect has a made-up rhythm |
+| `showPictures(tree, { parts })` | Finished pictures over the effect, to be seen at once: another program. `parts` has one for each string: `{ rgb, eased }`, the colours in base64; `eased`: they are made even. `null` for a string without one |
 | `showPictures(tree, { start, from, parts })` | The same ahead of their time, of code on trial: 30 for each second since `start`, the first of these is number `from`; `parts` with `{ rgb, leds }` |
 | `endPictures(tree, { rest_s, fade_s })` | Back to the effect: the last one stands still for `rest_s`, and then fades. With `start` those are meant that came ahead of their time |
 

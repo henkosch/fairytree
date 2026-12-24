@@ -8,8 +8,6 @@
  *   name()     what the page says is playing
  *   link()     resolves to an address for "Share", or to null; left out: there is nothing to share
  *   tune()     answers "Colours and tempo"; left out: there is nothing to tune
- *   switched() the switch "On the real tree" was used, and the guest follows it itself; left
- *              out: there is no such switch while it is here
  *   left()     something else has the screen now
  *   step()     what one can go back to: { work, name, text }, or null (playing.js)
  *   again()    goes on on the screen

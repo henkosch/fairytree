@@ -156,7 +156,7 @@ export default {
   instead: {
     direction: 'A fromMiddle(place, direction) adja meg, hogy egy fény milyen messze van a fa közepétől egy adott irányban.',
     height: 'Ezt minden hely tudja magáról: place.height.',
-    beat: 'Zenéhez ott van a pulse(beats, fall), egyetlen villanáshoz a decay(age, fade).',
+    beat: 'Egyenletes ütemhez ott van a pulse(beats, fall), egyetlen villanáshoz a decay(age, fade).',
     places: 'Kezdd a placesOf(settings) függvénnyel.',
     wire: 'Ez a vezeték mentén festett. A térben így festhetsz: glow(picture, placesOf(settings), point, size, colour, strength). Azt, hogy egy fény hol van a vezeték mentén, a wireOf(settings) mondja meg.',
   },
@@ -189,6 +189,7 @@ export default {
   },
   needs: {
     settings: 'a beállítások kellenek: {settings}.',
+    sound: 'a hang kell, a colors harmadik értéke.',
     function: 'egy függvény kell, például () => [255, 90, 8].',
     colour: 'egy szín kell, például [255, 150, 30].',
     point: 'egy pont kell, például onSurface(1, 14).',

@@ -10,7 +10,7 @@
 | `favourites.json` | favourite groups: `{ groups: [{ id, name, shows: [ids] }], rotate, group }`; the first group is "the favourites", and `group` the one that takes turns if `rotate` is on. Three more are suggested once, made from the moods |
 | `profiles.json`, `recipes.json` | own profiles and recipes |
 | `timetable.json` | `{ on, slots }`, and what survives a restart in the middle of a slot: which one was put on last (`begun`, and in it `since`, when that was), and whether somebody chose by hand since then (`hand`, `before`) or set the brightness (`bright`), whether the slot waits for a measurement (`missing`), and `seen`: the latest time that was right |
-| `settings.json` | `brightness`, `receive` (`{ on, port }`: whether other light programs may play on the first tree), `music` (`{ on, effect, sensitivity, device }`: whether the first tree follows a microphone device, how, and which one), `flashing` (false: never), `fps` (the most pictures a second for the lights of all trees), `password` (its hash), and `names`: the tree's own names behind a reverse proxy (`TREE_NAMES` adds more) |
+| `settings.json` | `brightness`, `receive` (`{ on, port }`: whether other light programs may play on the first tree), `microphone` (`{ device, sensitivity }`: which separate one the first tree follows, `null` for whichever there is). Until 24 December 2026 there was `music` instead, a mode of the tree: `server/former-music.js` carries it over, `flashing` (false: never), `fps` (the most pictures a second for the lights of all trees), `password` (its hash), and `names`: the tree's own names behind a reverse proxy (`TREE_NAMES` adds more) |
 | `mqtt.json` | the connection to Home Assistant: `{ on, address, port, tls, name, password, language }`, the password as it is; `home`, its own name at the broker; and `told`, the trees the broker knows of. Only the program's own user can read it (not on Windows, which has rules of its own) |
 | `mqtt-ca.pem` | put there by the owner: who vouches for the broker's certificate |
 | `look.json` | how the tree looks in the picture: `{ fir, baubles, table, height, width }`, only what somebody said |
@@ -22,7 +22,7 @@
 | `own_effects.json` | what trying them showed |
 | `clips/` | videos of own effects. On Windows one that a browser is just reading can only get another name when a new one takes its place: such a `.old` is deleted with the next clip or at the next start |
 | `trees.json` | with several trees: `[{ id, name }]`, the first one's id is `1` |
-| `trees/ID/` | the files of every tree but the first: `strings`, `layout`, `layout_before`, `timetable`, `show`, `look`, `flashing`, `scans/`, and `tree.json` with `brightness`, `receive`, `music`, `rotate` and `group` |
+| `trees/ID/` | the files of every tree but the first: `strings`, `layout`, `layout_before`, `timetable`, `show`, `look`, `flashing`, `scans/`, and `tree.json` with `brightness`, `receive`, `microphone`, `rotate` and `group` |
 | `scans/` | the phone scan: `list.json` with the videos in order, for each video a file with what was read from it, `map.json` with the last result, and `pattern.json` with what was on before the pattern. A video itself is deleted once it is read; what belongs to none in the list goes at the start, also in the folder of a tree that was removed. |
 
 ## After a power cut
@@ -37,7 +37,7 @@
 A disk can be full, and another program can hold a file. `store.write` and `writeAll` are an error then, `NotSaved`, and what comes of it depends on whose it is:
 
 - **What somebody sets for good** is kept first, and holds only when that worked: the timetable, whether anything may flash, pictures a second, other light programs, the microphone device, the brightness, which group takes turns, groups, profiles, recipes, the password, the lights and their places. Otherwise the request is answered with 507 and nothing has changed. While a slider is dragged only the first and the last brightness are kept, a second apart; if the last one cannot be, nobody waits for the answer any more: a darker one stays, a brighter one goes back to the one that was kept, and the state says so (`unsaved`).
-- **What the program notes for itself** goes on without the file, and only the log says so (`tryToKeep`, `tryWrite`): the show that is on and whether it was chosen by hand, the slot that has begun and its brightness, the time that was seen last, what was found out about flashing and about own effects, the videos of a scan and what was read from them, and that a microphone device has to make way for a chosen show. If it is what the tree shows, the state says so, too.
+- **What the program notes for itself** goes on without the file, and only the log says so (`tryToKeep`, `tryWrite`): the show that is on and whether it was chosen by hand, the slot that has begun and its brightness, the time that was seen last, what was found out about flashing and about own effects, the videos of a scan and what was read from them. If it is what the tree shows, the state says so, too.
 
 The brightness, what the tree shows, what the timetable notes, what was found out about flashing and own effects, and which trees the broker knows of are tried again every minute until they are saved (`server/until-kept.js`). The log has one line when that begins and one when it is over.
 

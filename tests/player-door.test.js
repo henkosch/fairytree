@@ -66,6 +66,7 @@ test('whatever the document names is there, and nothing else; and only plain dat
     setShow: ['1', show('storm', { mayFlash: false })],
     setBrightness: ['1', { level: 0.5, over_s: 1 }],
     setFrameRate: ['1', 20],
+    setSound: ['1', null],
     showPictures: ['1', { parts: [{ rgb, eased: true }, null] }],
     endPictures: ['1', { rest_s: 0, fade_s: 1 }],
   };

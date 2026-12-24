@@ -16,7 +16,7 @@ const FITS = {
   places: ['places', 'list'],
   chance: ['object'],
   events: ['object'],
-  sound: ['object'],
+  sound: ['sound', 'object'],
   list: ['list', 'three', 'places', 'picture'],
   text: ['text', 'number'],
   number: ['number'],

@@ -91,16 +91,49 @@ export default {
 ```
 
 - **`colors(time, settings)`** returns one `[r, g, b]` for every LED of the string being drawn, `placesOf(settings)`, in that order. Whole numbers, 0 to 255: `settle()` at the end makes them. `time` is the seconds since the effect began; the tree may play it for hours. Only the order of the arguments counts, their names are up to you.
+- **`sound: true`** lets it move to music. `colors` then gets a third argument: what the microphone hears, or a made-up rhythm while none listens. [What is in it](#an-effect-that-moves-to-music).
 - **What is worked out from the tree** and takes long (the LEDs near a point, say) is worked out once and kept, until another tree is put up:
   ```js
   const near = keep(allLeds, 'near the top', () => allLeds.filter(place => distance(place, onTrunk(ZTOP)) < 4));
   ```
   A point on the surface is worked out from the tree, too: `const LAMP = onSurface(0.8, 11)` at the top of the file stays where the first tree had its branches. Call `onSurface` in `colors()` or in a function; it costs nothing.
-- **It depends on nothing but `time`, `settings` and the tree.** No `Math.random()`, no clock, nothing remembered from one frame to the next, because frames are skipped and drawn in several places. Chance comes from `Random(seed)` and `chanceOf(number)`, which always say the same. "What happened a moment ago" is worked out again from `time`: see the second and third example.
+- **It depends on nothing but `time`, `settings`, the `sound` it gets, and the tree.** No `Math.random()`, no clock, nothing remembered from one frame to the next, because frames are skipped and drawn in several places. Chance comes from `Random(seed)` and `chanceOf(number)`, which always say the same. "What happened a moment ago" is worked out again from `time`: see the second and third example.
 - **An LED** is `{ height, angle, x, y, z }`: `height` is 0 at the foot and 1 at the top, `angle` goes round the trunk, and `x`, `y`, `z` say where it hangs in the room. A point is `{ x, y, z }`, so an LED can stand wherever a point can. The trunk is at x = y = 0, `z` goes up from 0 to `ZTOP` (27), and the unit is about the distance between neighbours on the wire: a light of size 1 is a few LEDs, the tree's radius is about 6 at the bottom and 3 halfway up. The page looks at it from the side where x and y are positive, so what hangs at the angle 0.8 faces you. Trees have 50 to 1000 LEDs on one or more strings; never count on a number.
 - **`defaults`** are what a person can tune: colours as `[r, g, b]`, and numbers. The endings `_s` (seconds) and `_leds` (LED spacings) and the words `speed`, `count`, `seed` get the right control and make the tempo slider work. Name them for what they are in the picture (`lamp`, `night`), not like a helper (`glow`, `shade`). Use every one of them through `settings`.
 - **Imports**: only `'magic-fairy-tree'`, and files beside yours whose name begins with an underscore (`'./_shared.js'`). The file also runs in the browser, which has nothing else.
 - It should need less than 3 ms for a string of 200 LEDs; above 25 ms on average it is refused.
+
+### An effect that moves to music
+
+```js
+export default {
+  title: { en: 'A Lamp a Beat' },
+  sound: true,
+  defaults: { night: [10, 0, 40], lamp: [255, 100, 8], seed: 3 },
+  colors(time, settings, sound) {
+    const picture = blank(settings, shade(settings.night, sound.swell));  // the louder the song, the lighter the night
+    for (const { number, age, strength } of sound.beats) {
+      const { point } = somewhere(Random(settings.seed * 1000 + number));  // each beat has a place of its own
+      glow(picture, placesOf(settings), point, 2, settings.lamp, 1.2 * strength * blink(age, 0.12, 0.9));
+    }
+    return settle(picture);
+  },
+};
+```
+
+All numbers go from 0 for silence to 1 for as loud as it gets in this room:
+
+| | |
+|---|---|
+| `sound.bass`, `sound.middle`, `sound.treble`, `sound.level` | how loud the deep, the middle and the high notes are, and all of it. They leap up and sink softly |
+| `sound.beat` | 1 at a strong beat, less at a weak one, and dying away until the next |
+| `sound.swell` | how loud the song is. It changes slowly, so a background with it does not pump |
+| `sound.beats` | the beats of the last eight seconds, the oldest first: `{ number, age, strength, high }`. For everything that a beat sets off and that lives on: the seconds since then are its `age`, and its chance comes from its `number`. `high` is 0 for a deep drum and 1 for a rattle |
+| `sound.pitches` | six loudnesses from the deepest pitch to the highest, for columns |
+| `sound.flow` | seconds that count only as much as it is loud: what moves by it runs with loud music. `carriedBy(sound).flow` is the same without its jerks |
+| `sound.ago(seconds)` | all but the beats as they were a moment ago, up to five seconds. For trails |
+
+The best ones begin something at a beat and let it live: the one above is nearly `effects/examples/a_lamp_a_beat.js`, and `effects/music/ripples.js` is a grown one. A whole tree that goes bright and dark with `sound.bass` flashes, and is tiring. The checks and pictures below use the made-up rhythm: about 110 beats a minute, a calm part without bass from second 9 to 13, then a build-up, and at 17.5 the drums are back. Look at both parts: `--from 6`.
 
 ### The helpers
 
@@ -154,7 +187,8 @@ export default {
 | `happenings(time, { every, lasts, seed })` | gusts, waves, touches: the same with a place on the tree, sometimes two close together: `{ number, age, point, angle, size }` |
 | `trail(time, every, lasts)` | the grains that something moving has dropped since time 0, `{ number, born, age }`, the oldest first. Paint each where the thing was at `born` |
 | `uneven(time, seed)` | time that hurries and lingers, and never goes back |
-| `beatAt(time, settings)`, `pulse(beats, fall)` | for music: `beatAt` counts beats at `settings.bpm` a minute, `pulse` is 0 to 1 within one |
+| `beatAt(time, settings)`, `pulse(beats, fall)` | a beat of its own, without any sound: `beatAt` counts beats at `settings.bpm` a minute, `pulse` is 0 to 1 within one |
+| `carriedBy(sound, ago)` | for what the music carries along: `{ flow, swell }` of a moment ago, or of now, without a jerk at each drum |
 | **Chance and the life of a bulb** | |
 | `Random(seed)` | a generator: `.random()`, `.uniform(from, to)`, `.randrange(n)`, `.choice(list)`. A fresh one for each event, from the event's number |
 | `chanceOf(number)` | one number 0 to 1 for a whole number: a bulb's own pace, colour, moment. What stands behind the point does not count, here and in every seed: `chanceOf(7.2)` is `chanceOf(7)` |

@@ -121,7 +121,7 @@ export default {
     happenings: { text: 'Események rendszertelen időközökben: széllökés, hullám, érintés.', gives: 'egy lista; mindegyikben .age (a kezdete óta eltelt másodpercek), .point (hol), .angle, .size és .number' },
     uneven: { text: 'Idő, amely hol gyorsabb, hol lassabb, de sosem megy visszafelé.', gives: 'másodperc' },
     blink: { text: 'Egy felvillanás.', gives: '0 és 1 között' },
-    beatAt: { text: 'Számolja a zene ütemeit. A defaults részben kell hozzá egy bpm.', gives: 'egy szám; az egész része az ütem' },
+    beatAt: { text: 'Saját, egyenletes ütemet számol, hang nélkül. A defaults részben kell hozzá egy bpm.', gives: 'egy szám; az egész része az ütem' },
     pulse: { text: 'Minden ütemre egy ütés.', gives: '0 és 1 között' },
     carriedBy: { text: 'Ahhoz, amit a zene visz magával: meddig jutott eddig, úgy, hogy nem rándul meg minden dobütésre.', gives: 'egy objektum: a .flow olyan másodpercek száma, amelyek csak annyit számítanak, amilyen hangos a zene, és a .swell' },
     mix: { text: 'Két szín közötti szín.', gives: 'egy szín', args: { first: 'az első szín', second: 'a második szín' } },

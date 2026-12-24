@@ -2,9 +2,9 @@
 
 [Magyar változat](music.hu.md)
 
-The tree can follow music without a phone: a small device with a microphone stands near the loudspeakers and tells the tree what it hears. As long as that is switched on, the tree shows an effect that moves with every sound. The device belongs near the loudspeakers; where the tree stands does not matter.
+The tree can follow music without a phone: a small device with a microphone stands near the loudspeakers and tells the tree what it hears. While it sends, the [effects that move to music](guide.md#effects-that-move-to-music) follow it. The device belongs near the loudspeakers; where the tree stands does not matter.
 
-**You do not need any of this for the tree itself.** All other effects work without it, and to try the effects for music, the microphone of a phone or computer is enough: [Lights that follow music](guide.md#lights-that-follow-music).
+**You do not need any of this for the tree itself.** Without any microphone these effects move to a made-up rhythm, and to try them with music, the microphone of a phone or computer is enough: [Effects that move to music](guide.md#effects-that-move-to-music).
 
 **How far this was tried:** on one evening with one Voice PE (the variant with 8 MB, ESPHome 2026.12), music from a phone's loudspeaker and a real tree. How well the wake word works beside it was not looked at yet. An ESP32 with WLED was only pretended. If you try it, please [tell us how it went](https://github.com/henkosch/magic-fairy-tree/issues/new/choose).
 
@@ -17,11 +17,11 @@ The tree can follow music without a phone: a small device with a microphone stan
 
 The device and the computer that runs the tree have to be in the same home network. The best place is near a loudspeaker, but not touching it.
 
-## Switch it on
+## Choose it
 
-On the page press **Lights that follow music** among the cards, or go to **Settings → Music**. There choose **A separate microphone device** and switch on **Follow the music**. The page says whether a device can be heard, and whether it hears music.
+On the page press the button with the note above the cards and then **Music and microphone**, or go to **Settings → Music**. Choose one of the effects there, and then **A separate microphone device**. The page says whether a device can be heard, and whether it hears something. There is nothing to switch on: as long as a device sends, the effects that move to music follow it.
 
-**Does it work?** Eight bars show live what the device hears, from the deep notes to the high ones. They move also before you switch on **Follow the music**, so you can try the device first:
+**Does it work?** Eight bars show live what the device hears, from the deep notes to the high ones. They move whichever effect is on, so you can try the device first:
 
 - **Nothing arrives:** the bars are flat and grey. [What to do](#if-nothing-comes)
 - **Quiet:** they stay low, but they are there: the device works.
@@ -29,18 +29,18 @@ On the page press **Lights that follow music** among the cards, or go to **Setti
 
 If several devices send, each has bars of its own: clap beside one, and you see which it is. While the lights follow a microphone, the picture of the tree has a button with tiny bars, too; it leads to the choice of the microphone.
 
-- It belongs to the tree and not to your phone: it goes on when the page is closed, and after a power cut. If you have several trees, each has its own switch.
-- While it is switched on the tree shows the effect you chose for music, all the time. It moves with everything the device hears, music or not, and in silence it goes on softly. If nothing comes from the device for three seconds, the usual effect comes back.
-- Whoever chooses an effect, a group or the timetable switches it off. Lights that are off stay off, whatever plays.
+- It belongs to the tree and not to your phone: it goes on when the page is closed, and after a power cut.
+- The effect moves with everything the device hears, music or not, and in silence it goes on softly. If nothing comes from the device for a second and a half, the effect glides over to a made-up rhythm.
+- All other effects do not care about the device. While one of them is on, the tree does not even listen.
 - The 3D tree on the page shows the same as the real one meanwhile, about at the same moment.
 - If you chose never to play flashing effects, the beats become soft swells.
-- People who talk move it, too. If that is too much, lower the **sensitivity**, or switch it on only when you want it, for example from Home Assistant.
+- People who talk move it, too. If that is too much, lower the **sensitivity**.
 
-**If you have several devices:** under **Which device?** choose the one that this tree is to follow. Every device that was heard in the last ten minutes is in the list. A Voice PE is called there as it came into Home Assistant, for example *Home Assistant Voice 0a1b2c*; an ESP32 with WLED is shown with its address. With **Whichever can be heard** the tree follows the first that sends, until nothing has come from it for three seconds. If you chose one and it is off, the tree does not go over to another one: it shows its usual effect, and the page says so. If you have several trees, each can follow another device.
+**If you have several devices:** under **Which device?** choose the one that this tree is to follow. Every device that was heard in the last ten minutes is in the list. A Voice PE is called there as it came into Home Assistant, for example *Home Assistant Voice 0a1b2c*; an ESP32 with WLED is shown with its address. With **Whichever can be heard** the tree follows the first that sends, until nothing has come from it for three seconds; a phone or computer that listens goes first. If you chose one, that goes first, and if it is off, the tree does not go over to another one: the effect has its made-up rhythm, and the page says so. If you have several trees, each can follow another device.
 
-**The microphone of a computer** can do it, too: open the page in a browser on that computer, choose **This device** there and leave the page open. Browsers allow that only over https, or on the very computer that runs the program: [what works](guide.md#lights-that-follow-music). The program itself does not listen to the microphone of the computer it runs on.
+**The microphone of a computer** can do it, too: open the page in a browser on that computer, choose **This device** there and leave the page open. Browsers allow that only over https, or on the very computer that runs the program: [what works](guide.md#effects-that-move-to-music). The program itself does not listen to the microphone of the computer it runs on.
 
-**From Home Assistant:** if the tree is [connected with it](home-assistant.md), its device there has a switch **Follow music** and a list **Effect for music**. So an automation can switch it on when your music player starts, and off when it stops.
+**From Home Assistant:** if the tree is [connected with it](home-assistant.md), the effects that move to music are in the list of its light like all others. So an automation can choose one when your music player starts, and bring back the timetable when it stops.
 
 ## Home Assistant Voice PE
 
@@ -66,7 +66,7 @@ What to know before:
    If there is a part `substitutions:` or `packages:` already, add only the line in it.
 3. Press **Install**, then **Wirelessly**. The first time that takes some minutes.
 4. In Home Assistant open the device of the Voice PE under **Settings → Devices & services → ESPHome** and switch on **Send music to the tree**. It is off until then, and off means that nothing is worked out and nothing is sent. If it goes back to off by itself, the Voice PE has too little free memory; its log says so.
-5. On the page of the tree choose the device, as [above](#switch-it-on).
+5. On the page of the tree choose the device, as [above](#choose-it).
 
 Good to know:
 
@@ -93,7 +93,7 @@ An ESP32 with a digital microphone, for example an INMP441, and [WLED](https://k
 1. Install WLED and connect it to your Wi-Fi.
 2. In WLED open **Config → Usermods → AudioReactive**: switch it on, choose your microphone and its pins, and set the automatic gain (**AGC**) to *Normal*. Restart the ESP32.
 3. In the same place, under **Sync**, leave the port at 11988 and choose the mode **Send**.
-4. On the page of the tree choose the device, as [above](#switch-it-on).
+4. On the page of the tree choose the device, as [above](#choose-it).
 
 There are also programs for a computer that send the same without a microphone, such as [SR WLED audio server](https://github.com/Victoare/SR-WLED-audio-server-win) for Windows. None of them was tried here.
 

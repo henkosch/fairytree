@@ -85,7 +85,7 @@ export function openSurroundings(begun) {
     codeOnTree(ask) {
       askAboutCode = ask;
     },
-    does: { showTree, together: does.together, lookAt: (id, all) => treeChooser.lookAt(id, all), speak, redraw, hint },
+    does: { showTree, lookAt: (id, all) => treeChooser.lookAt(id, all), speak, redraw, hint },
   });
   const filming = openFilming({ ...begun, title: () => title.name(), redraw });
   const pictureAway = openPictureAway({ filming, covers: coverTop });

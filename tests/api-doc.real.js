@@ -177,9 +177,8 @@ test('groups, own shows and the timetable', HOW, async () => {
 });
 
 test('music, other programs and Home Assistant', HOW, async () => {
-  assert.ok((await ask('followMusic')).music_device.on);
-  await ask('followMusic', { fields: { sensitivity: 5 }, status: 400 });
-  await ask('followMusic', { fields: { on: false } });
+  assert.equal((await ask('chooseMicrophone')).microphone.sensitivity, 0.2);
+  await ask('chooseMicrophone', { fields: { sensitivity: 5 }, status: 400 });
   assert.equal((await ask('receivePictures', { fields: { on: false, port: 5050 } })).received.port, 5050);
   await ask('receivePictures', { fields: { port: 1 }, status: 400 });
 
@@ -204,17 +203,16 @@ test('pictures to the lights, and from them', HOW, async () => {
   await ask('stopPictures', { fields: { token } });
   assert.equal((await ask('sendPictures', { ...pictures, status: 410 })).why, 'stopped');
 
-  // Only quick ones are told to the pages: whoever sends the others has them.
-  const quick = await ask('beginPictures', { fields: { quick: true } });
-  const one = { body: new Uint8Array(size).fill(40), headers: { 'Live-Token': quick.token } };
-  for (let from = 0; from < 3; from++) await ask('sendPictures', { ...one, query: { from, made: 1000 + 33 * from } });
+  // What a page hears goes to the other pages, too, if an effect moves to it.
+  await ask('playShow', { fields: { id: 'ripples' } });
+  assert.equal((await ask('sendSound')).by, 'page');
+  await ask('sendSound', { fields: { pieces: [] }, status: 400 });
   const messages = async body => openMessages()(new Uint8Array(await new Response(body).arrayBuffer()));
-  const [newest] = await eventually('a picture is there', async () => {
-    const all = await messages(await ask('watch', { query: { what: 'pictures,sound', one: '' } }));
-    assert.deepEqual(all.map(({ kind }) => kind).filter(kind => ![KINDS.picture, KINDS.end].includes(kind)), [KINDS.alive, KINDS.sound]);
-    return all[1].kind === KINDS.picture && [all[1]];
-  });
-  assert.equal(newest.bytes.length, size);
+  const all = await messages(await ask('watch', { query: { what: 'pictures,sound,heard', one: '' } }));
+  assert.deepEqual(all.map(({ kind }) => kind).sort(), [KINDS.alive, KINDS.end, KINDS.sound, KINDS.heard]);
+  const [{ level }] = JSON.parse(new TextDecoder().decode(all.find(({ kind }) => kind === KINDS.heard).bytes));
+  assert.equal(level, 0.6);
+  assert.equal((await ask('sendSound', { body: '{"listener":"another","over":true}' })).by, null);
   await ask('watch', { query: { what: 'pictures', fps: 99 }, status: 400 });
   await ask('watch', { query: { what: 'noise' }, status: 400 });
   // The one without an end begins at once.
@@ -222,7 +220,6 @@ test('pictures to the lights, and from them', HOW, async () => {
   const [first] = openMessages()((await reader.read()).value);
   assert.equal(first.kind, KINDS.alive);
   await reader.cancel();
-  await ask('stopPictures', { fields: { token: quick.token } });
 });
 
 test('several trees', HOW, async () => {

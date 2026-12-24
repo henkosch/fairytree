@@ -15,8 +15,8 @@ import { now } from '../shared/node/clock.js';
 import { log } from '../shared/node/log.js';
 import { openLateness } from '../shared/lateness.js';
 import { SILENT_S } from '../effects/engine/hearing/heard.js';
-import { PITCHES } from '../effects/engine/hearing/sound.js';
 import { openLine } from '../effects/engine/hearing/line.js';
+import { PITCHES, SILENCE } from '../effects/engine/hearing/sound.js';
 import { openValues } from '../effects/engine/hearing/values.js';
 import { isDevice } from './sound-port.js';
 
@@ -56,7 +56,8 @@ export function openTreeSound({ kept, soundPort, movesToSound, isPlayed, tell, c
   let settings = tidy(kept.read());
   let stopListening = null;
   let device = null;             // the one that spoke last: { id, address, isOurs, ear, at }, `at` when that was
-  let page = null;               // the same of the page that listens: { listener, lateness, at }
+  let page = null;               // the same of the page that listens: { listener, lateness, at, told }, `told` up to which
+                                 // moment of its own it has said what it hears
   let followed = null;           // 'device' or 'page', whoever was followed last
   const line = openLine();
 
@@ -72,7 +73,7 @@ export function openTreeSound({ kept, soundPort, movesToSound, isPlayed, tell, c
     if (isFollowed && followed !== who) log('the tree moves to what a', who === 'page' ? 'phone or computer hears' : 'microphone device hears');
     if (!isFollowed) return false;
     followed = who;
-    tell(pieces.map(piece => line(listener, piece, late_s)));
+    if (pieces.length) tell(pieces.map(piece => line(listener, piece, late_s)));
     return true;
   }
 
@@ -85,7 +86,8 @@ export function openTreeSound({ kept, soundPort, movesToSound, isPlayed, tell, c
     Object.assign(device, { address, at });
     device.ear.hear(bands, at);
     const { piece } = device.ear;
-    pass('device', device.ear, [piece], at - piece.at);
+    // The first packet only says when it came: how long its sound lasts one knows with the second.
+    if (piece !== SILENCE) pass('device', device.ear, [piece], at - piece.at);
   }
   function forget() {
     if (followed) tell(null);
@@ -118,9 +120,13 @@ export function openTreeSound({ kept, soundPort, movesToSound, isPlayed, tell, c
     hearPage({ listener, made_s, pieces }) {
       const at = clock();
       if (speaks(page) && page.listener !== listener) return 'other page';
-      if (page?.listener !== listener) page = { listener, lateness: openLateness() };
+      if (page?.listener !== listener) page = { listener, lateness: openLateness(), told: -Infinity };
       page.at = at;
-      if (pass('page', listener, pieces, page.lateness(made_s, at))) return 'page';
+      const late_s = page.lateness(made_s, at);
+      // One request may overtake another on its way.
+      const next = pieces.filter(piece => piece.at > page.told);
+      page.told = next.at(-1)?.at ?? page.told;
+      if (pass('page', listener, next, late_s)) return 'page';
       return stopListening && whom();
     },
     /** That page does not listen any more. */

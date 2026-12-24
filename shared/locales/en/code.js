@@ -158,7 +158,7 @@ export default {
   instead: {
     direction: 'fromMiddle(place, direction) says how far a light is from the middle of the tree in a direction.',
     height: 'Every place knows it: place.height.',
-    beat: 'For music there is pulse(beats, fall), for a single flash decay(age, fade).',
+    beat: 'For an even beat there is pulse(beats, fall), for a single flash decay(age, fade).',
     places: 'Begin with placesOf(settings).',
     wire: 'It painted along the wire. In the room you paint with glow(picture, placesOf(settings), point, size, colour, strength); how far along the wire each light is, says wireOf(settings).',
   },
@@ -191,6 +191,7 @@ export default {
   },
   needs: {
     settings: 'the settings: {settings}.',
+    sound: 'the sound, the third argument of colors.',
     function: 'a function, such as () => [255, 90, 8].',
     colour: 'a colour, such as [255, 150, 30].',
     point: 'a point, such as onSurface(1, 14).',

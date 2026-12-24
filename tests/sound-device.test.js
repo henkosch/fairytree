@@ -297,7 +297,8 @@ test('whoever is heard, on whatever clock, it is one line that never goes back',
   now.sound.endPage('phone');
   now.pass(4, { byDevice: true });
   const pieces = now.pieces();
-  assert.ok(pieces.length > 580 && arePieces(pieces.slice(0, 64)));
+  assert.ok(pieces.length > 540, `${pieces.length}`);
+  assert.deepEqual(pieces.filter(piece => !arePieces([piece])), []);
   assert.ok(Math.abs(pieces.at(-1).at - now.time) < 0.03, 'on the clock of all');
   for (const [i, piece] of pieces.entries()) {
     const before = pieces[i - 1] ?? piece;
@@ -306,6 +307,20 @@ test('whoever is heard, on whatever clock, it is one line that never goes back',
     assert.ok((piece.beat?.number ?? 0) - (before.beat?.number ?? 0) >= 0);
     assert.ok((piece.beat?.number ?? 0) - (before.beat?.number ?? 0) <= 1);
   }
+});
+
+test('what was overtaken on its way is left out', t => {
+  const now = tree(t);
+  const ear = openHearing({ rate: RATE });
+  const pieces = Array.from({ length: 30 }, () => {
+    ear.hear(samplesOf(song(), 0.02, ear.time));
+    return ear.piece;
+  });
+  const say = some => now.sound.hearPage({ listener: 'phone', made_s: some.at(-1).at, pieces: some });
+  say(pieces.slice(0, 10));
+  say(pieces.slice(20, 30));
+  assert.equal(say(pieces.slice(10, 20)), 'page');
+  assert.equal(now.pieces().length, 20);
 });
 
 test('when a page stops the tree hears of it, and another one may begin at once', t => {

@@ -25,7 +25,7 @@ let chosen = null;
 function openEffects({ page, t }) {
   const list = el('div', { className: 'choices', role: 'group' });
   list.setAttribute('aria-label', t('music.which'));
-  const note = el('p', { className: 'music-note', role: 'status' }, t('music.other_effect'));
+  const note = el('p', { className: 'music-note music-other', role: 'status' }, t('music.other_effect'));
   const element = el('div', {}, el('p', { className: 'lead' }, t('music.what')), el('h3', {}, t('music.which')), note, list);
   let drawn = '';
   function draw() {

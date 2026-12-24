@@ -125,7 +125,7 @@ export default {
     happenings: { text: 'Events at irregular moments: gusts, waves, touches.', gives: 'a list; each has .age (seconds since it began), .point (where), .angle, .size and .number' },
     uneven: { text: 'Time that runs faster and slower, but never back.', gives: 'seconds' },
     blink: { text: 'One flash.', gives: '0 to 1' },
-    beatAt: { text: 'Counts the beats of the music. It needs bpm in defaults.', gives: 'a number; its whole part is the beat' },
+    beatAt: { text: 'Counts an even beat of its own, without any sound. It needs bpm in defaults.', gives: 'a number; its whole part is the beat' },
     pulse: { text: 'A stroke with every beat.', gives: '0 to 1' },
     carriedBy: { text: 'For what the music carries along: how far it has come by now, without a jerk at each drum.', gives: 'an object: .flow, seconds that count only as much as it is loud, and .swell' },
     mix: { text: 'A colour between two others.', gives: 'a colour', args: { first: 'the first colour', second: 'the second colour' } },

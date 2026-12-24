@@ -45,3 +45,14 @@ The [picture](overview.md) shows how things are meant to be now. It may change: 
 ## 24 December 2026: strangers' effects run in the player only
 
 **Why:** code that nobody has to trust is locked up in one place. Before, the server ran it, too, to see whether it flashes. Own drivers are run by the player only as well; the part of it that asks the lights is still in the server's process.
+
+## 24 December 2026: effects that move to music are effects like all others
+
+**Why:** they were a mode of the tree with a list, requests, a switch and pictures of their own. They had no clip, no group, nobody could tune them or look into them, and all of that would have had to be built a second time. Now an effect only says `sound: true` and gets the sound of the moment.
+**In particular:**
+
+- Values go to the players and pages, not pictures. What is said is small and the same for a string and a screen, and there is one way to draw. A page hears more than its share of it now, though: whoever draws needs the last seconds of the sound.
+- While no microphone listens there is a made-up rhythm, a function of the time. So such an effect can be filmed, measured, tried and played like every other, and strings are in step without a word between them.
+- Where nothing may flash, each string draws the whole tree when a microphone listens, for only the whole tree says whether something flashes. That costs twice the work with two strings, and only there.
+
+**Also thought of:** the server goes on drawing and sends finished pictures. Then own effects could never have moved to sound, for the server runs none.

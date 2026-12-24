@@ -14,7 +14,7 @@ All of it is retained, so whoever comes later knows it at once.
 |---|---|
 | `magic-fairy-tree/HOME/status` | `online`, or `offline`: it is also the last will |
 | `magic-fairy-tree/HOME/TREE/state` | the state of the tree, below. Said again whenever something in it is another one, and after every order |
-| `magic-fairy-tree/HOME/TREE/picture` | a picture of the effect that is on, `image/jpeg`, 360 x 480: the still of its clip; one of a tree with plain lights if there is no clip, if a tree is measured, or if music or another program covers the effect; a dark tree if the lights are off. Said again only when it is another picture, and after a new description. It is about 5 to 40 kB |
+| `magic-fairy-tree/HOME/TREE/picture` | a picture of the effect that is on, `image/jpeg`, 360 x 480: the still of its clip; one of a tree with plain lights if there is no clip, if a tree is measured, or if another program covers the effect; a dark tree if the lights are off. Said again only when it is another picture, and after a new description. It is about 5 to 40 kB |
 | `homeassistant/device/magic-fairy-tree-HOME-TREE/config` | the description for Home Assistant, below. Other programs find the names of all effects and groups in it |
 
 ```js
@@ -23,15 +23,12 @@ All of it is retained, so whoever comes later knows it at once.
   brightness: 40,         // in percent, 5 to 100
   effect: 'Candles',      // the name of what is on, in the language chosen on the page; null if the lights are off
   show: 'candles',        // its id, the same in every language and after another name
-  playing: 'Candles',     // what is really seen, in words: an effect, the one for music, or that the lights are off; null while the tree is measured
-  by: 'timetable',        // who decided that: 'timetable', 'group' (one of a group that somebody has take turns), 'hand', 'music' (it covers the
-                          // effect), 'program' (another light program does, or a page on which somebody tries an effect), 'moment' (it was only
-                          // asked for some seconds; not if that is only another brightness); null with `playing`
+  playing: 'Candles',     // what is really seen, in words: an effect, or that the lights are off; null while the tree is measured
+  by: 'timetable',        // who decided that: 'timetable', 'group' (one of a group that somebody has take turns), 'hand', 'program' (another
+                          // light program covers the effect, or a page on which somebody tries one), 'moment' (it was only asked for some seconds; not if that is only another brightness); null with `playing`
   by_text: 'By the timetable',     // the same in words
   group: 'Good night',    // the group whose effects take turns, or the word for none ('No group')
   timetable: 'ON',        // or 'OFF'; null if the tree has none
-  music: 'ON',            // or 'OFF': whether it follows a microphone device when that hears music
-  music_effect: 'Marble Run',      // the name of the effect for it
   lights: 'ON',           // every string answers; 'OFF' if one does not; null as long as nobody knows
 }
 ```
@@ -49,8 +46,6 @@ If a tree is removed, or the connection is switched off, an empty message takes 
 | `magic-fairy-tree/HOME/TREE/next/set` | anything: the next one of the group that takes turns |
 | `magic-fairy-tree/HOME/TREE/timetable/set` | `ON` or `OFF` |
 | `magic-fairy-tree/HOME/TREE/follow/set` | anything: back to the timetable |
-| `magic-fairy-tree/HOME/TREE/music/set` | `ON` or `OFF` |
-| `magic-fairy-tree/HOME/TREE/music_effect/set` | the name or the id of an effect that follows music |
 | `homeassistant/status` | `online`: Home Assistant has started, and two seconds later everything is said again |
 
 - **Do not retain an order.** One that the broker had kept is ignored, or it would be carried out again after every power cut.
@@ -67,9 +62,10 @@ For example, with the tools of Mosquitto:
 
 ## The description for Home Assistant
 
-[Device discovery](https://www.home-assistant.io/integrations/mqtt/#device-discovery-payload): one message for each tree (`server/home-assistant/device.js`). It works with Home Assistant 2024.11 and newer. The parts: `light` (JSON schema, with `brightness_scale` 100), `playing` (sensor, with the attributes `chosen_by`, which is `by_text`, `by` and `show`), `picture` (image), `group` (select), `next` and `follow` (buttons), `timetable` and `music` (switches), `music_effect` (select), `lights` (binary sensor, diagnostic). All but the picture read the same state, each its own piece of it.
+[Device discovery](https://www.home-assistant.io/integrations/mqtt/#device-discovery-payload): one message for each tree (`server/home-assistant/device.js`). It works with Home Assistant 2024.11 and newer. The parts: `light` (JSON schema, with `brightness_scale` 100), `playing` (sensor, with the attributes `chosen_by`, which is `by_text`, `by` and `show`), `picture` (image), `group` (select), `next` and `follow` (buttons), `timetable` (switch), `lights` (binary sensor, diagnostic). All but the picture read the same state, each its own piece of it.
 
 - `flash: short` and `flash: long` of the action `light.turn_on` are 5 and 20 seconds (`flash_time_short`, `flash_time_long`). Effect, brightness and `flash` come in one message.
+- A part that is gone, as `music` and `music_effect` of the time when following music was a mode, is still named there with nothing but its `platform`: so Home Assistant takes it away.
 - What identifies a part (`unique_id`) never changes, so a tree or a part can be renamed there and here.
 - As an app of Home Assistant 2026.2 or newer the device has a `configuration_url`, `homeassistant://app/ID`: the page of the tree there (`server/home-assistant/supervisor.js`).
 - They are available while `status` says `online`; the two about the timetable only if `timetable` is not null. Lights that do not answer make nothing unavailable: what is chosen meanwhile is played when they are back.

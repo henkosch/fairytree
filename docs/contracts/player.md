@@ -39,7 +39,7 @@ Each tree has a supervisor (`player/keeper.js`; all of them: `player/trees.js`).
 
 ## Pictures of other light programs
 
-xLights, LedFx and others can play on a tree: `server/ddp.js` hears their packets (at a port of `server/listening.js`), `server/received.js` decides whether they are seen, `player/received.js` shows them, and the pages that are open show the same ([http.md](http.md#what-comes-by-itself)). A page that follows music uses that last part, too ([code.md](code.md#pictures-that-follow-music)).
+xLights, LedFx and others can play on a tree: `server/ddp.js` hears their packets (at a port of `server/listening.js`), `server/received.js` decides whether they are seen, `player/received.js` shows them, and the pages that are open show the same ([http.md](http.md#what-comes-by-itself)).
 
 - **Off** until somebody switches it on, for each tree at a port of its own: 4048 for the first, then on by the number of the tree. The protocol has no password, so only addresses that exist at home are heard, only colours are taken, and nothing is ever answered. More than 3000 packets in a second close the port for five seconds.
 - **DDP** as in its [specification](http://www.3waylabs.com/ddp/): version 1, colours of three bytes (types `0x0b`, `0x01` and `0`, which xLights sends), for any output (IDs 1 to 245, and 255). What is written stays until something else is written there, and a push makes it a picture, also one without colours from another port of the same address: so xLights keeps several controllers in step. A time in the packet is read over; the push counts at once. Questions, answers, stored pictures and everything else are garbage, and garbage is nothing.
@@ -62,11 +62,11 @@ An effect, a brightness or both for 1 to 3600 seconds, and then everything is as
 | An effect was tuned and not saved | The same with its settings |
 | A group takes turns | The same effect of it, and the rest of its turn: under another effect turns stand still, under another brightness they go on |
 | The timetable decides | What it says then, and it still decides. If a slot has begun meanwhile, that one with its brightness, also lights off |
-| A page sends pictures: code on trial, or music | They are not seen meanwhile; the page goes on sending and hears nothing of it. If it still does, they are back a moment later |
-| The tree follows a microphone device, or another light program plays | The same: covered, and back by itself after some seconds. The switch for music stays on |
+| A page sends pictures of code on trial | They are not seen meanwhile; the page goes on sending and hears nothing of it. If it still does, they are back a moment later |
+| Another light program plays | The same: covered, and back by itself after some seconds |
 | A pattern measures the tree, as in the phone scan | There is no moment: 409 `measuring`. If the pattern begins meanwhile, the moment is over |
 | A second moment | It lies over the first one. When it is over, the first one goes on if it has time left, and otherwise what was there before both. So a second ring makes the party longer, and a bell during a film leaves the film dark |
-| Somebody chooses an effect, a group, the next one, "back to the timetable", pictures or music, or switches the lights off | That is on, at once and for good. Moments with an effect are over, also those of which only time was left. One with a brightness alone goes on: a film stays dark, whatever is chosen. Only "off" and "back to the timetable" end that, too |
+| Somebody chooses an effect, a group, the next one, "back to the timetable" or pictures, or switches the lights off | That is on, at once and for good. Moments with an effect are over, also those of which only time was left. One with a brightness alone goes on: a film stays dark, whatever is chosen. Only "off" and "back to the timetable" end that, too |
 | Somebody sets the brightness | It holds now and afterwards. The effect of the moment goes on |
 | Somebody switches lights on that were off before the moment | They stay on afterwards, with what was on last. A brightness from Home Assistant is not that, though it always says `ON` with it: it holds, and the lights go off again |
 | A choice from before the moment that is still being checked for flashing | It is what comes after the moment |
