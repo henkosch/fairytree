@@ -4,17 +4,14 @@
  * same. */
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
-import test, { after } from 'node:test';
+import test from 'node:test';
 import { ballad, noise, song } from '../tools/lib/made-up-song.js';
 import { readSound } from '../server/sound-port.js';
+import { compile } from './help/compile.js';
 import { openOurs } from './help/pretended-device.js';
 
 const HEADER = path.join(import.meta.dirname, '..', 'packaging', 'voice-pe', 'esphome', 'tree_music');
-const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'tree-bands-'));
-after(() => fs.rmSync(folder, { recursive: true, force: true }));
 
 /** Reads samples of 16 bits, and writes a packet for every 320 of them. */
 const PROGRAM = `
@@ -39,37 +36,7 @@ int main() {
   }
 }
 `;
-/** Microsoft's compiler wants to be led to its own headers first. */
-function findVisualStudio() {
-  if (process.platform !== 'win32') return null;
-  const finder = 'C:/Program Files (x86)/Microsoft Visual Studio/Installer/vswhere.exe';
-  if (!fs.existsSync(finder)) return null;
-  const { stdout } = spawnSync(finder, ['-latest', '-products', '*', '-property', 'installationPath'], { encoding: 'utf8' });
-  const setUp = path.join(stdout.trim(), 'VC', 'Auxiliary', 'Build', 'vcvars64.bat');
-  return fs.existsSync(setUp) ? setUp : null;
-}
-/** Returns the program, or null if there is no compiler. */
-function compile() {
-  const source = path.join(folder, 'bands.cpp');
-  const program = path.join(folder, 'bands.exe');
-  fs.writeFileSync(source, PROGRAM);
-  const fits = ({ status, stdout, stderr }) => assert.equal(status, 0, `${stdout}${stderr}`);
-  for (const compiler of ['g++', 'clang++']) {
-    if (spawnSync(compiler, ['--version']).error) continue;
-    const options = ['-std=c++17', '-O2', '-Wall', '-Wextra', '-Werror', `-I${HEADER}`, source, '-o', program];
-    fits(spawnSync(compiler, options, { encoding: 'utf8' }));
-    return program;
-  }
-  const setUp = findVisualStudio();
-  if (!setUp) return null;
-  const script = path.join(folder, 'compile.bat');
-  const command = `cl /nologo /std:c++17 /O2 /W4 /WX /EHsc /I"${HEADER}" "${source}" /Fe"${program}"`;
-  fs.writeFileSync(script, `@call "${setUp}" >nul\r\n@cd /d "${folder}"\r\n@${command}\r\n`);
-  fits(spawnSync('cmd.exe', ['/d', '/c', script], { encoding: 'utf8' }));
-  return program;
-}
-
-const program = compile();
+const program = compile({ name: 'bands', source: PROGRAM, include: HEADER });
 const RATE = 16000;
 const SECONDS = 8;
 

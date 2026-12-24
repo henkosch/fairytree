@@ -30,15 +30,27 @@
 #     tree_music: !include tree-music/voice-pe-music.yaml
 #
 # What it sends is how strong 16 bands of pitches are, fifty times a second, and never the
-# sound itself. Nothing of the Voice PE is changed: the wake word goes on as before.
+# sound itself.
+#
+# The Voice PE has a chip that cleans the sound for speech, and to that music is noise. So while
+# the switch is on and nobody speaks with the device, the chip gives the channel of the voice
+# assistant the sound as the microphone hears it, and the tree listens there. With the wake word
+# or the button the assistant gets it back at once, and the tree hears nothing until it has
+# finished. The wake word has a channel of its own, which stays as it is. With the switch off
+# everything is as its maker made it, also after a restart.
 
 substitutions:
   # The address of the computer that runs the tree. As it stands here everybody in the home
   # network is told; one address is better, for Wi-Fi delays what is for everybody.
   tree_address: 239.0.0.1
-  # How much the microphone is raised, 1 to 64. The part of the sound that is used here is a
-  # quiet one, without automatic gain. If loud music never gets louder on the tree, take less.
-  tree_music_gain: "8"
+  # How much the untouched sound is raised, 1 to 64. The microphone is made for more than music
+  # at home: with 4 there is room for some 95 dB beside the loudspeaker, and whispers still have
+  # enough bits. What is too loud is cut off, and then all of it looks the same. The log says every
+  # half minute how loud the loudest was, and whether something was cut off: then take 2.
+  tree_music_gain: "4"
+  # The same for the cleaned sound, which the tree gets if it cannot have the other one: without
+  # that chip, or while Home Assistant checks the wake word itself and needs both channels.
+  tree_music_cleaned_gain: "8"
   # What the switch is after a restart: as it was before, and off until somebody switches it on.
   # For a first trial take ALWAYS_OFF.
   tree_music_restore: RESTORE_DEFAULT_OFF
@@ -66,10 +78,14 @@ tree_music:
   id: tree_music_ear
   udp_id: tree_music_udp
   microphone:
+    # What the wake word listens to: without echo and noise, and so with little of the music.
     microphone: i2s_mics
-    # The wake word listens to the same one. Channel 0 is made for speech, with a gain that
-    # evens out what is loud and soft.
     channels: 1
+    gain_factor: ${tree_music_cleaned_gain}
+  untouched_microphone:
+    # The one of the voice assistant, while that does not need it.
+    microphone: i2s_mics
+    channels: 0
     gain_factor: ${tree_music_gain}
 
 switch:

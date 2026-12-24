@@ -71,9 +71,11 @@ What to know before:
 Good to know:
 
 - **It sends no sound**, only how strong 16 bands of pitches are, fifty times a second.
-- The microphone of the Voice PE takes away what the Voice PE itself plays, and part of any steady noise. So music from other loudspeakers is heard best. Music that comes from the Voice PE itself will hardly be heard.
+- **The Voice PE cleans the sound for speech, and to that music is noise.** So while the switch is on and nobody speaks with it, the tree gets the sound as the microphone hears it, by the channel of the voice assistant. With the wake word or the button the assistant has its channel back at once, and until it has finished, the tree hears nothing. The wake word has a channel of its own, which stays as it was. This way is new, and was not yet tried on a real Voice PE.
+- The tree hears everything the microphone hears: also what the Voice PE itself plays, and people who talk.
+- If Home Assistant is set to check the wake word of the Voice PE once more, the assistant always needs its channel. Then the tree gets the cleaned sound, in which there is much less of the music.
 - With the switch on its side, or muted, it hears nothing, and so the tree does not either.
-- If loud music is never louder on the tree than soft music, add `tree_music_gain: "4"` to the substitutions; if quiet music is not heard, `"16"`.
+- If loud music is never louder on the tree than soft music, add `tree_music_gain: "2"` to the substitutions; if quiet music is not heard, `"8"`. While the tree hears something, the log of the Voice PE says every half minute how loud the loudest was. If samples were cut off, it is too much.
 
 ### Back to the original firmware
 
