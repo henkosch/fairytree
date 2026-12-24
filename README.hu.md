@@ -19,7 +19,7 @@ Mindehhez egy olyan fényfüzér kell, amilyen talán már ott is van a fádon: 
 - **Több mint nyolcvan kész effekt** a kezdéshez, a csendes gyertyafénytől a viharig. Mindegyik átszínezhető.
 - **A telefonod a távirányító**, egy 3D-s fával, amely mindig azt mutatja, ami a valódin megy.
 - **Az otthonodban fut**, a Home Assistantban vagy bármilyen kis számítógépen. Ingyenes, nyílt forráskódú, regisztráció és felhő nélkül.
-- **Govee, WLED, Twinkly és más füzérekhez**, amelyeknek az égői egyenként vezérelhetők. [Az összes](#támogatott-füzérek)
+- **Govee, WLED, Twinkly és más füzérekhez**, amelyeknek az égői egyenként vezérelhetők. [A teljes lista](#támogatott-füzérek)
 
 **Még nincs hozzá füzéred? [Nézd meg az összes effektet egy 3D-s fán](https://fairytree.app/play/)**, telepítés nélkül.
 

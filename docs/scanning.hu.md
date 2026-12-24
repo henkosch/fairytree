@@ -19,7 +19,7 @@ A Home Assistantba telepített változatban és a Docker-változatban az ffmpeg 
 
    ![A telefon a fával szemben, aztán tőle balra, aztán jobbra](../frontend/panels/scan/where.svg)
 
-5. **Videók hozzáadása.** Feltöltheted őket egyenként vagy egyszerre. Ha közben a telefon képernyője lezár, a feltöltés a feloldás után folytatódik.
+5. **Videók hozzáadása.** Feltöltheted őket egyenként vagy egyszerre. Ha közben a telefon lezárja a képernyőjét, a feltöltés a feloldás után folytatódik.
 6. Már az első videó után megjelenik egy térkép, és minden újabbtól pontosabb lesz. Az oldal megmondja, honnan filmezz legközelebb, és azt is, amikor már elég.
 7. Nézd körbe a térképet a 3D-s fán. A zöld égők két vagy több irányból látszottak, ezek pontosan ott vannak, ahol mutatja. A narancssárgák csak egy irányból látszottak, a pirosak sehonnan: ezek helyét a program a szomszédos égőkből becsülte.
 8. **Alkalmazás a fán.** A korábbi térkép a **Vissza a korábbi térképhez** gombbal állítható vissza.

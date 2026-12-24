@@ -6,7 +6,7 @@ The tree can follow music without a phone: a small device with a microphone stan
 
 **You do not need any of this for the tree itself.** Without any microphone these effects move to a made-up rhythm, and to try them with music, the microphone of a phone or computer is enough: [Effects that move to music](guide.md#effects-that-move-to-music).
 
-**How far this was tried:** on one evening with one Voice PE (the variant with 8 MB, ESPHome 2026.12), music from a phone's loudspeaker and a real tree. How well the wake word works beside it was not looked at yet. An ESP32 with WLED was only pretended. If you try it, please [tell us how it went](https://github.com/henkosch/fairytree/issues/new/choose).
+**How far this was tried:** on one evening with one Voice PE (the variant with 8 MB, ESPHome 2026.12), music from a phone's loudspeaker and a real tree. Since then the tree gets used to a room by itself, and the Voice PE listens to the untouched sound; both are hardly tried yet. How well the wake word works beside it was not looked at. An ESP32 with WLED was only pretended. If you try it, please [tell us how it went](https://github.com/henkosch/fairytree/issues/new/choose).
 
 ## Which devices
 
@@ -14,6 +14,7 @@ The tree can follow music without a phone: a small device with a microphone stan
 |---|---|
 | [Home Assistant Voice Preview Edition](#home-assistant-voice-pe) (Voice PE) | our addition to its firmware, by ESPHome |
 | [ESP32 with a microphone](#esp32-with-wled) | WLED, version 0.15 or newer; no addition of ours |
+| [Other senders](#other-senders), such as Music Assistant | only their own settings; none tried yet |
 
 The device and the computer that runs the tree have to be in the same home network. The best place is near a loudspeaker, but not touching it.
 
@@ -73,7 +74,7 @@ What to know before:
 Good to know:
 
 - **It sends no sound**, only how strong 16 bands of pitches are, fifty times a second.
-- **The Voice PE cleans the sound for speech, and to that music is noise.** So while the switch is on and nobody speaks with it, the tree gets the sound as the microphone hears it, by the channel of the voice assistant. With the wake word or the button the assistant has its channel back at once, and until it has finished, the tree hears nothing. The wake word has a channel of its own, which stays as it was. This way is new, and was not yet tried on a real Voice PE.
+- **The Voice PE cleans the sound for speech, and to that music is noise.** So while the switch is on and nobody speaks with it, the tree gets the sound as the microphone hears it, by the channel of the voice assistant. With the wake word or the button the assistant has its channel back at once, and until it has finished, the tree hears nothing. The wake word has a channel of its own, which stays as it was. This way is new and hardly tried yet.
 - The tree hears everything the microphone hears: also what the Voice PE itself plays, and people who talk.
 - If Home Assistant is set to check the wake word of the Voice PE once more, the assistant always needs its channel. Then the tree gets the cleaned sound, in which there is much less of the music.
 - With the switch on its side, or muted, it hears nothing, and so the tree does not either.
@@ -99,9 +100,17 @@ An ESP32 with a digital microphone, for example an INMP441, and [WLED](https://k
 3. In the same place, under **Sync**, leave the port at 11988 and choose the mode **Send**.
 4. On the page of the tree choose the device, as [above](#choose-it).
 
-There are also programs for a computer that send the same without a microphone, such as [SR WLED audio server](https://github.com/Victoare/SR-WLED-audio-server-win) for Windows. None of them was tried here.
-
 WLED calls to the whole network. If the computer of the tree is on another network than the ESP32, for example behind a guest Wi-Fi, that does not get through.
+
+## Other senders
+
+The tree follows whatever sends WLED's *UDP Sound Sync* at port 11988, and that need not be a device with a microphone. **We have tried none of these yet;** if you do, please [tell us how it went](https://github.com/henkosch/fairytree/issues/new/choose).
+
+- **[Music Assistant](https://www.music-assistant.io/plugins/wled-audio-sync/)** has a plug-in called *WLED Audio Sync*, still experimental there. It sends what it plays, straight from the music, so nobody who talks disturbs the lights. Leave the port at 11988.
+- **The [WLED app](https://github.com/Moustachauve/WLED-App) on Android** can send what the phone hears. In its settings switch on *Sound Sync (Beta)*, and choose *Multicast*.
+- **[SR WLED audio server](https://github.com/Victoare/SR-WLED-audio-server-win)** sends what a Windows computer plays.
+
+On the page of the tree they are in the list like an ESP32 with WLED, with their address.
 
 ## If nothing comes
 

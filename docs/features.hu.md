@@ -13,7 +13,7 @@ A teljes lista arra a kérdésre, hogy „tudja-e ezt is?”. Hogy mit hogyan ke
 - 86 effekt van benne: 45 nyugis, 35 bulis és 6 halvány, éjszakára való.
 - Az effektek a fa alakjához készültek: azt is tudják, hol van az égő a térben, nem csak azt, hányadik a vezetéken.
 - Minden effektnek van kártyája, rajta rövid videóval és egy-két mondatos történettel.
-- A kártyák hangulat szerint szűrhetők: nyugis, bulis, éjszakai.
+- A kártyák hangulat szerint szűrhetők: nyugis, bulis, éjszakai. Egy gomb a zenére mozgókat mutatja.
 - A kereső a nevekben és a történetekben keres, ékezetek nélkül is, és szavanként egy elütést megbocsát.
 - Egy 3D-s fa mutatja, mi megy a valódi fán; forgatható, nagyítható, és teljes képernyőre is tehető.
 - A 3D-s kép megállítható vagy elrejthető, a valódi fa közben megy tovább.
@@ -63,7 +63,7 @@ A teljes lista arra a kérdésre, hogy „tudja-e ezt is?”. Hogy mit hogyan ke
 - 10 zenére mozgó effekt van: *Kövek a vízben*, *Megpiszkált tűz*, *Hárman a szélben*, *Golyópálya*, *Lámpások kórusa*, *Fénylapok*, *Hangoszlopok*, *Visszatér a basszus*, *Tükörgömb* és *Forduló fénysíkok*.
 - Ugyanolyan effektek, mint a többi: lehetnek kedvencek, tehetők csoportba és időzítésbe, átszínezhetők, ott vannak a Home Assistantban, és a kódjuk is megnézhető és módosítható.
 - Azt követik, amit egy telefon vagy számítógép mikrofonja hall, és ha egy sem figyel, egy kitalált ritmust. A mikrofonhoz https címen megnyitott oldal kell, például a Home Assistant Linken át, vagy egy böngésző azon a gépen, amelyen a program fut; az oldal megmondja, nálad mi működik.
-- A hangos és a halk zenéhez maguktól igazodnak, és az érzékenység is állítható.
+- A szobádhoz és a hangos vagy halk zenéhez maguktól igazodnak; az érzékenység ezt egy kicsit eltolja.
 - Mehetnek csak a képernyőn vagy a valódi fán is; ezt telefonnal és valódi fával is kipróbáltuk.
 - A telefon helyett külön mikrofonos eszköz is figyelheti a zenét: egy Home Assistant Voice PE a mi kiegészítésünkkel, vagy egy ESP32 WLED-del (ez utóbbi *csak szimulálva*). Egy Voice PE-vel valódi fán is kipróbáltuk. [Beállítása](music.hu.md)
 - Ilyen eszközzel megnyitott oldal nélkül is minden hangra mozdulnak, és csendben is lágyan mennek tovább.
@@ -145,7 +145,7 @@ A teljes lista arra a kérdésre, hogy „tudja-e ezt is?”. Hogy mit hogyan ke
 
 ## Biztonság és adatvédelem
 
-- A gyorsan villogó effekteket jelölés mutatja a kártyájukon; a 86-ből ilyen 9.
+- A gyorsan villogó effekteket jelölés mutatja a kártyájukon; a 86 effektből ilyen 9.
 - Egy kapcsoló minden villogást távol tart a fától, bárhonnan indulna: kézzel, időzítéssel, a Home Assistantból, más fényprogramból, zenére vagy saját effektben. Ez segítség, nem orvosi garancia.
 - Az oldalnak legalább 8 karakteres jelszó adható, az oldalon vagy egy paranccsal; ha elfelejted, ugyanaz a parancs törli.
 - A Home Assistantban csak az nyithatja meg az oldalt, aki oda belépett, hacsak meg nem nyitod az otthoni hálózat felé is.

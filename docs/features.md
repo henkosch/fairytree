@@ -13,7 +13,7 @@ The complete list, for the question "can it do this?". How each thing is done is
 - There are 86 effects: 45 calm ones, 35 for parties and 6 dim ones for the night.
 - The effects are made for the shape of the tree: they know where each light hangs, not only its place along the wire.
 - Every effect has a card with a short video and a story of a sentence or two.
-- The cards can be filtered by mood: calm, party, night.
+- The cards can be filtered by mood: calm, party, night. One button shows those that move to music.
 - The search looks through names and stories, also without accents and with one slip in a word.
 - A tree in 3D shows what the real tree is playing; it can be turned and zoomed, and fills the screen if you like.
 - The 3D picture can be paused or hidden while the real tree plays on.
@@ -63,7 +63,7 @@ The complete list, for the question "can it do this?". How each thing is done is
 - There are 10 effects that move to music: *Stones in the Water*, *Poking the Fire*, *Three in the Wind*, *Marble Run*, *Lantern Choir*, *Sheets of Light*, *Columns of Sound*, *The Bass Returns*, *Mirror Ball* and *Swinging Planes*.
 - They are effects like all others: with favourites, groups and the timetable, in your own colours, in Home Assistant, and as code to look into and change.
 - They follow what the microphone of a phone or computer hears, and while none listens, a made-up rhythm. The microphone needs a page over https, for example by Home Assistant Link, or a browser on the computer that runs the program; the page says what works for you.
-- They adapt to loud and soft music by themselves, and the sensitivity can be changed.
+- They get used to your room and to loud or soft music by themselves; the sensitivity shifts that a little.
 - They can stay on the screen, or play on the real tree as well; that was tried with a phone and a real tree.
 - A separate microphone device can take the place of the phone: a Home Assistant Voice PE with our addition to its firmware, or an ESP32 with WLED (the latter *simulated only*). It was tried with one Voice PE and a real tree. [How it is set up](music.md)
 - With such a device they move with every sound while no page is open, and go on softly in silence.

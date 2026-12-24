@@ -41,7 +41,7 @@ const NUMBERS = [
   [`There are ${shows().length} effects: `, `${shows().length} effekt van benne: `],
   [`${inMood('calm')} calm ones, ${inMood('party')} for parties`, `${inMood('calm')} nyugis, ${inMood('party')} bulis`],
   [`${inMood('night')} dim ones for the night`, `${inMood('night')} halvány, éjszakára való`],
-  [`of the ${shows().length} these are ${flashing}.`, `a ${shows().length}-ből ilyen ${flashing}.`],
+  [`of the ${shows().length} these are ${flashing}.`, `a ${shows().length} effektből ilyen ${flashing}.`],
   [`${Object.keys(SAMPLES).length} sample trees`, `${Object.keys(SAMPLES).length} kész, `],
   [`up to ${numberIn('frontend/own', 'MOST_SAMPLES')} of your own`, `legfeljebb ${numberIn('frontend/own', 'MOST_SAMPLES')} sajátot`],
   [`each with up to ${MOST_LEDS} lights`, `egyenként legfeljebb ${MOST_LEDS} égővel`],

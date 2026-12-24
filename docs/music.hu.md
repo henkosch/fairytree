@@ -6,7 +6,7 @@ A fa telefon nélkül is tudja követni a zenét: egy kis mikrofonos eszköz ál
 
 **Magához a fához ebből semmi sem kell.** Mikrofon nélkül ezek az effektek kitalált ritmusra mennek, zenével pedig egy telefon vagy számítógép mikrofonjával is kipróbálhatók: [Zenére mozgó effektek](guide.hu.md#zenére-mozgó-effektek).
 
-**Mennyire van kipróbálva?** Egy estén át, egyetlen Voice PE-vel (a 8 MB-os változattal, ESPHome 2026.12-vel), telefonról szóló zenével és valódi fával. Hogy közben mennyire jól működik az ébresztőszó, azt még nem vizsgáltuk. Az ESP32-t WLED-del csak szimuláltuk. Ha kipróbálod, kérjük, [írd meg, hogy ment](https://github.com/henkosch/fairytree/issues/new/choose).
+**Mennyire van kipróbálva?** Egy estén át, egyetlen Voice PE-vel (a 8 MB-os változattal, ESPHome 2026.12-vel), telefonról szóló zenével és valódi fával. Azóta a fa magától megszokja a szobát, a Voice PE pedig az érintetlen hangot figyeli; ezeket még alig próbáltuk ki. Hogy közben mennyire jól működik az ébresztőszó, azt nem vizsgáltuk. Az ESP32-t WLED-del csak szimuláltuk. Ha kipróbálod, kérjük, [írd meg, hogy ment](https://github.com/henkosch/fairytree/issues/new/choose).
 
 ## Alkalmas eszközök
 
@@ -14,6 +14,7 @@ A fa telefon nélkül is tudja követni a zenét: egy kis mikrofonos eszköz ál
 |---|---|
 | [Home Assistant Voice Preview Edition](#home-assistant-voice-pe) (Voice PE) | a firmware kiegészítése ESPHome-mal |
 | [ESP32 mikrofonnal](#esp32-wled-del) | WLED, 0.15-ös vagy újabb; saját kiegészítés nem kell |
+| [Más küldők](#más-küldők), például a Music Assistant | csak a saját beállításaik; még egyiket sem próbáltuk |
 
 Az eszköznek és a fát vezérlő gépnek ugyanazon az otthoni hálózaton kell lennie. A legjobb hely egy hangszóró közelében van, de ne érjen hozzá.
 
@@ -34,13 +35,13 @@ Ha több eszköz küld, mindegyiknek saját sávjai vannak: tapsolj az egyik mel
 - Ez a fához tartozik, nem a telefonodhoz: az oldal bezárása és áramszünet után is folytatódik.
 - Az effekt mindenre mozdul, amit az eszköz hall, akár zene, akár nem, csendben pedig nyugodtan megy tovább. Ha másfél másodpercig semmi nem jön az eszköztől, az effekt fokozatosan áttér egy kitalált ritmusra.
 - A többi effektet az eszköz nem befolyásolja. Amíg olyan effekt megy, a fa nem is figyel rá.
-- Az oldalon a 3D fa közben ugyanazt mutatja, mint a valódi, nagyjából ugyanabban a pillanatban.
+- Az oldalon a 3D-s fa közben ugyanazt mutatja, mint a valódi, nagyjából ugyanabban a pillanatban.
 - Ha letiltottad a villogó effekteket, az ütések helyett lágyan erősödik fel a fény.
 - A beszélgetésre is mozdul. Ha ez zavar, vedd lejjebb az **érzékenységet**.
 
 **Ha több eszközöd van:** a **Melyik eszközt kövesse?** listában válaszd ki, melyiket kövesse ez a fa. A listában minden eszköz szerepel, amelytől az elmúlt tíz percben érkezett valami. A Voice PE azzal a névvel látszik, amelyet eredetileg a Home Assistantban kapott, például *Home Assistant Voice 0a1b2c*; egy ESP32 WLED-del a címével szerepel. Az **Amelyik éppen elérhető** beállítással a fa az elsőt követi, amelyik küld, amíg három másodpercig el nem hallgat; ha közben egy telefon vagy számítógép is figyel, az az első. Ha kiválasztottál egy eszközt, az megy elöl, és ha ki van kapcsolva, a fa nem vált át egy másikra: az effekt kitalált ritmusra megy, és ezt az oldal is kiírja. Ha több fád van, mindegyik másik eszközt követhet.
 
-**Egy számítógép mikrofonja** is használható: nyisd meg az oldalt egy böngészőben azon a számítógépen, ott válaszd az **Ez az eszköz** lehetőséget, és hagyd nyitva az oldalt. Ezt a böngészők csak https címen engedik, vagy azon a gépen, amelyen a program fut: [így működik](guide.hu.md#zenére-mozgó-effektek). Maga a program nem figyeli annak a gépnek a mikrofonját, amelyen fut.
+**Egy számítógép mikrofonja** is használható: nyisd meg az oldalt egy böngészőben azon a számítógépen, ott válaszd az **Ez az eszköz** lehetőséget, és hagyd nyitva az oldalt. Ezt a böngészők csak https címen engedik, vagy azon a gépen, amelyen a program fut: [ezek a megoldások működnek](guide.hu.md#zenére-mozgó-effektek). Maga a program nem figyeli annak a gépnek a mikrofonját, amelyen fut.
 
 **A Home Assistantból:** ha a fa [össze van kötve vele](home-assistant.hu.md), a zenére mozgó effektek ugyanúgy ott vannak a lámpája listájában, mint a többi. Így egy automatizmus kiválaszthat egyet, amikor elindul a zenelejátszód, és visszatérhet az időzítéshez, amikor leáll.
 
@@ -73,7 +74,7 @@ Amit előtte tudni érdemes:
 Jó tudni:
 
 - **Hangot nem küld**, csak azt, hogy 16 hangmagasság-sáv milyen erős, másodpercenként ötvenszer.
-- **A Voice PE beszédhez tisztítja meg a hangot, és ehhez a zene is csak zaj.** Ezért amíg be van kapcsolva a küldés, és senki sem beszél az eszközhöz, a fa úgy kapja a hangot, ahogy a mikrofon hallja, a hangasszisztens csatornáján. Az ébresztőszóra vagy a gombra az asszisztens azonnal visszakapja a csatornáját, és amíg nem végzett, a fa nem hall semmit. Az ébresztőszónak saját csatornája van, az nem változik. Ez a megoldás új, valódi Voice PE-n még nem próbáltuk ki.
+- **A Voice PE beszédhez tisztítja meg a hangot, és ehhez a zene is csak zaj.** Ezért amíg be van kapcsolva a küldés, és senki sem beszél az eszközhöz, a fa úgy kapja a hangot, ahogy a mikrofon hallja, a hangasszisztens csatornáján. Az ébresztőszóra vagy a gombra az asszisztens azonnal visszakapja a csatornáját, és amíg nem végzett, a fa nem hall semmit. Az ébresztőszónak saját csatornája van, az nem változik. Ez a megoldás új, még alig próbáltuk ki.
 - A fa mindent hall, amit a mikrofon: azt is, amit maga a Voice PE játszik le, és azt is, ha beszélgettek.
 - Ha a Home Assistantban be van állítva, hogy még egyszer ellenőrizze a Voice PE ébresztőszavát, akkor az asszisztensnek mindig kell a csatornája. Ilyenkor a fa a megtisztított hangot kapja, amelyben sokkal kevesebb marad a zenéből.
 - Ha az oldalán lévő kapcsolóval vagy máshogy el van némítva, nem hall semmit, így a fa sem.
@@ -99,9 +100,17 @@ Egy ESP32 digitális mikrofonnal, például INMP441-gyel, és a [WLED](https://k
 3. Ugyanott, a **Sync** alatt a port maradjon 11988, a mód pedig legyen **Send**.
 4. A fa oldalán válaszd ki az eszközt, ahogy [feljebb](#kiválasztás) áll.
 
-Vannak számítógépes programok is, amelyek mikrofon nélkül küldik ugyanezt, például Windowsra az [SR WLED audio server](https://github.com/Victoare/SR-WLED-audio-server-win). Ezeket itt nem próbáltuk ki.
-
 A WLED az egész hálózatnak küld. Ha a fát vezérlő gép másik hálózaton van, mint az ESP32, például az egyik a vendégwifin, akkor nem jut el hozzá.
+
+## Más küldők
+
+A fa mindent követ, ami a WLED *UDP Sound Sync* üzeneteit küldi a 11988-as portra, és ehhez mikrofonos eszköz sem feltétlenül kell. **Ezek közül még egyiket sem próbáltuk ki;** ha te igen, kérjük, [írd meg, hogy ment](https://github.com/henkosch/fairytree/issues/new/choose).
+
+- **A [Music Assistant](https://www.music-assistant.io/plugins/wled-audio-sync/)** bővítménye a *WLED Audio Sync*, amely ott még kísérleti. Azt küldi, amit éppen lejátszik, közvetlenül a zenéből, így a beszélgetés sem zavarja a fényeket. A port maradjon 11988.
+- **A [WLED alkalmazás](https://github.com/Moustachauve/WLED-App) Androidon** azt tudja küldeni, amit a telefon hall. A beállításaiban kapcsold be a *Sound Sync (Beta)* lehetőséget, és válaszd a *Multicast* módot.
+- **Az [SR WLED audio server](https://github.com/Victoare/SR-WLED-audio-server-win)** azt küldi, amit egy windowsos számítógép játszik le.
+
+A fa oldalán ugyanúgy a címükkel szerepelnek a listában, mint egy ESP32 WLED-del.
 
 ## Ha nem jön semmi
 
