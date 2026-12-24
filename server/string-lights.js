@@ -25,8 +25,9 @@ const SEARCH = 2;                        // times as long as an answer may take
 const FIRST_WORD_S = 5;                   // so long somebody waits for lights that were just set up to say something
 const BLANK_AFTER = 2;                   // answers in a row that our frames are not shown: one may be odd
 const SHINING_AFTER = 2;                 // the same while ours are off: it may just be on its way
-/** So long lights take until they show our pictures after they were told to: 0.5 s at most were measured. */
-export const LIT_UP_S = 0.6;
+/** So long lights take until they show our pictures after they were told to. 0.6 s at most were measured, and it takes a
+ * moment until they are told: who asks too early tells them again, and that throws a Govee string back. */
+export const LIT_UP_S = 0.8;
 const EARLY_S = 0.05;                    // timers are not exact
 const IN_VAIN = 3;                       // so often started again without a picture, it is said (`not shown`)
 

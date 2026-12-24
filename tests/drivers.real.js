@@ -88,7 +88,7 @@ test('Govee: the packets, byte by byte', async t => {
   assert.deepEqual(packets(), [['turn', { value: 1 }], on, frame, frame, frame, frame]);
   assert.ok(sent.every(m => m.port === ports[2] && m.address === '127.0.0.2'));
   sent.length = 0;
-  // After a colour once more, soon enough that nobody sees it.
+  // After a colour once more, soon enough that nobody sees it, and with no frame before it: that would show the colour.
   const began = performance.now();
   let took_ms = null;
   await string.setOwnColour([60, 18, 2]);
@@ -97,9 +97,10 @@ test('Govee: the packets, byte by byte', async t => {
     if (took_ms === null && packets().includes(on)) took_ms = performance.now() - began;
     await pause(20);
   }
-  assert.ok(took_ms > 20 && took_ms < 90, `${took_ms} ms`);
+  assert.ok(took_ms > 40 && took_ms < 130, `${took_ms} ms`);
   assert.equal(packets().filter(packet => packet === on).length, 1);
-  assert.deepEqual(packets()[0], ['colorwc', { color: { r: 60, g: 18, b: 2 }, colorTemInKelvin: 0 }]);
+  const itsColour = ['colorwc', { color: { r: 60, g: 18, b: 2 }, colorTemInKelvin: 0 }];
+  assert.deepEqual(packets().slice(0, 4), [itsColour, on, frame, frame]);
   const other = await driver('govee').open({ address: '127.0.0.2', leds: 2 });
   t.after(() => other.close());
   sent.length = 0;

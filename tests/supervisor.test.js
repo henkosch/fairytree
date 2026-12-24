@@ -52,8 +52,8 @@ test('a power cut: given up on after three questions, looked for after growing p
   const supervisor = await started();
   Object.assign(one, { isOn: false, showsFrames: false });
   await pass(60);
-  assert.deepEqual(timesOf('no answer'), [10.7]);
-  assert.deepEqual(timesOf('looks everywhere'), [10.7, 17.7, 28.7, 41.7, 54.7]);
+  assert.deepEqual(timesOf('no answer'), [10.9]);
+  assert.deepEqual(timesOf('looks everywhere'), [10.9, 17.9, 28.9, 41.9, 54.9]);
   assert.deepEqual(isWell(supervisor), [false, true], 'the other one goes on');
 
   one.isOn = true;
@@ -531,7 +531,7 @@ test('"on" that got lost on the way is mended within a second, "off" at once', a
   switchedOn(1); // the string has not heard it
   await pass(2);
   const [started_] = timesOf('lights started');
-  assert.ok(started_ - before < 0.7, `${started_ - before} s`);
+  assert.ok(started_ - before < 0.9, `${started_ - before} s`);
   await pass(10);
   assert.equal(timesOf('lights started').length, 1);
   await closed(supervisor);
@@ -586,7 +586,7 @@ test('they need a moment: what they say before that is not held against them', a
   await pass(4.7); // the next question comes a moment after this
   toldToShow(1);
   one.showsFrames = false;
-  await pass(0.55);
+  await pass(0.75);
   assert.ok(timesOf('how are you?').length >= length + 2);
   one.showsFrames = true;
   await pass(30);
@@ -601,7 +601,7 @@ test('told once more at once, and if that is in vain again and again, but less a
   toldToShow(1);
   await pass(60);
   const times = timesOf('lights started').map(at => Number((at - before).toFixed(1)));
-  assert.equal(times[0], 0.6);
+  assert.equal(times[0], 0.8);
   assert.ok(times[1] > 2 && times[1] < 3, `${times}`);
   assert.ok(times.length < 9, `${times}`);
   assert.equal(supervisor.state()[0].detail, 'not shown');
@@ -621,6 +621,6 @@ test('in the middle of a show one odd answer is nothing; back after a power cut 
   Object.assign(one, { isOn: true, refuses: true });
   await pass(12);
   const [first, second] = timesOf('lights started');
-  assert.ok(second - first < 0.8, `${first} ${second}`);
+  assert.ok(second - first < 1, `${first} ${second}`);
   await closed(supervisor);
 });

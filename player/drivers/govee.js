@@ -42,10 +42,12 @@ const HARDLY_SEEN = [2, 4, 4];
 
 /** For what must not get lost: Wi-Fi may lose one. */
 const REPEATED = 3;
-/** "DreamView on" is said once and never repeated: a string that has it on already falls out of it for up to 0.2 s by
- * that. After a colour it has to come within 0.1 s, then nobody sees the colour; so long after it, it does. If it gets
- * lost the supervisor notices soon. Measured on two H80C4 on 2026-12-24, see docs/drivers.md. */
-const BACK_AFTER_MS = 40;
+/** "DreamView on" is said once and never repeated: a string that has it on already falls out of it by that. After a
+ * colour it is said within 0.1 s, then nobody sees the colour. No frame may come between the two: with one the colour
+ * is seen, and sometimes the string stays out until it is told once more. The pause is longer than what Wi-Fi may
+ * push together. If a message gets lost the supervisor notices soon. Measured on two H80C4 on 2026-12-24, see
+ * docs/drivers.md. */
+const BACK_AFTER_MS = 60;
 const sleep = ms => new Promise(done => setTimeout(done, ms));
 
 // ---------------------------------------------------------------- talking
@@ -152,7 +154,7 @@ function ownColourIn({ color, colorTemInKelvin }) {
 
 function openString({ address, leds }, socket) {
   let isAnnounced = true;            // "DreamView on" was said; if not, it goes before the next frame
-  let back = null;                   // a timer: after a colour it is said again
+  let back = null;                   // a timer: after a colour it is said again, and until then no frame is sent
   let isOff = true;                  // switched off: it may be, until somebody knows
   let own = null;                    // the colour it was given, for when it shows nothing of ours
   const lit = new Uint8Array(leds * 3);              // which colours of which LEDs are on
@@ -168,6 +170,7 @@ function openString({ address, leds }, socket) {
   /** From now on nothing of ours is to be shown. */
   function giveUp() {
     clearTimeout(back);
+    back = null;
     isAnnounced = true;
   }
   async function repeat(what) {
@@ -186,6 +189,7 @@ function openString({ address, leds }, socket) {
       isAnnounced = false;
     },
     paint(frame) {
+      if (back) return;
       if (!isAnnounced) stream(true);
       isAnnounced = true;
       send(packetOf(COMMAND.frame, Buffer.concat([Buffer.from([0, leds]), frame])));
@@ -204,7 +208,10 @@ function openString({ address, leds }, socket) {
       }
       sayOwn();
       clearTimeout(back);
-      back = setTimeout(stream, BACK_AFTER_MS, true);
+      back = setTimeout(() => {
+        back = null;
+        isAnnounced = false;
+      }, BACK_AFTER_MS);
     },
     /** That ends DreamView, too. */
     async switchOff() {
