@@ -65,15 +65,15 @@ const nothingKnown = () => ({
 });
 
 /**
- * entry         of strings.json
- * drivers       all there are, or a promise of them
- * player        plays on these lights (string-process.js)
- * say(...what)  writes into the log
+ * entry          of strings.json
+ * drivers        all there are, or a promise of them
+ * stringProcess  plays on these lights (string-process.js)
+ * say(...what)   writes into the log
  * onFound(found)  { was, id, address }: the entry `was` like this, and now it is known who or where it is
- * onMoved()     it was found at a new address
- * isClosing()   whether everything ends
+ * onMoved()      it was found at a new address
+ * isClosing()    whether everything ends
  */
-export function openStringLights({ entry: firstEntry, drivers, pace, player, say, onFound, onMoved, isClosing }) {
+export function openStringLights({ entry: firstEntry, drivers, pace, stringProcess, say, onFound, onMoved, isClosing }) {
   let entry = firstEntry;
   let driver;                            // its kind of lights, once they were opened
   let light = null;                      // the driver's string
@@ -89,7 +89,7 @@ export function openStringLights({ entry: firstEntry, drivers, pace, player, say
   function hold(isOn) {
     if (known.isHeld === isOn) return;
     known.isHeld = isOn;
-    player.tell({ hold: isOn });
+    stringProcess.tell({ hold: isOn });
   }
   function noteProblem(detail) {
     if (known.ok !== false || known.detail !== detail) say(detail);
@@ -108,7 +108,7 @@ export function openStringLights({ entry: firstEntry, drivers, pace, player, say
       known.detail = 'settings';
       return false;
     }
-    if (!player.isRunning()) player.start();
+    if (!stringProcess.isRunning()) stringProcess.start();
     return true;
   }
 
@@ -129,7 +129,7 @@ export function openStringLights({ entry: firstEntry, drivers, pace, player, say
     say('found at a new address');
     closeLight();
     found({ address: ours.address });
-    player.tell({ config: entry });
+    stringProcess.tell({ config: entry });
     onMoved();
     return MOVED;
   }
@@ -196,12 +196,12 @@ export function openStringLights({ entry: firstEntry, drivers, pace, player, say
     known.restarts++;
     await sleep(QUIET_S * 1000);
     await light.start();
-    player.tell({ start: true });
+    stringProcess.tell({ start: true });
     Object.assign(known, { begunAt: now(), isUnproven: isFirst });
     return BEGUN;
   }
   async function oursAnswered({ detail, ready, on, unsure = false, session: itsSession }, askedAt) {
-    if (player.stats().off) return offAnswered({ on, unsure, session: itsSession });
+    if (stringProcess.stats().off) return offAnswered({ on, unsure, session: itsSession });
     known.shining = 0;
     // One that is off shows nothing, whatever it says of our pictures.
     const isShown = ready !== false && on !== false;
@@ -216,7 +216,7 @@ export function openStringLights({ entry: firstEntry, drivers, pace, player, say
     const { isUnproven } = known;
     known.isUnproven = false;
     // A player gets its lights ready itself when it begins, so this is only for one that plays.
-    known.blank = !isShown && player.stats().on ? known.blank + 1 : 0;
+    known.blank = !isShown && stringProcess.stats().on ? known.blank + 1 : 0;
     // Did our first picture arrive? Better asked soon than at the usual pace.
     if (!known.blank) return isNew ? THERE : WELL;
     if (isBack) return begin(true);
@@ -235,14 +235,14 @@ export function openStringLights({ entry: firstEntry, drivers, pace, player, say
       // Some may not obey at all: that is no reason to fill the log.
       if (known.shining <= SHINING_AFTER) say('shines although the lights are off, switching it off again');
       await sleep(QUIET_S * 1000);
-      if (player.stats().off) player.tell({ start: true });
+      if (stringProcess.stats().off) stringProcess.tell({ start: true });
     }
     return TROUBLE;
   }
   function share(itsSession) {
     if (JSON.stringify(itsSession) === JSON.stringify(session)) return;
     session = itsSession;
-    player.tell({ session });
+    stringProcess.tell({ session });
   }
 
   return {
@@ -252,7 +252,7 @@ export function openStringLights({ entry: firstEntry, drivers, pace, player, say
       const { wasOff } = known, askedAt = now();
       const health = await light.health({ timeout, wasOff }).catch(noHealth);
       if (!health.ok) return noAnswer(health);
-      if (wasOff && !player.stats().off) known.wasOff = false;
+      if (wasOff && !stringProcess.stats().off) known.wasOff = false;
       known.misses = 0;
       const who = await whoAnswered();
       if (who === 'another') return anotherAnswered();
@@ -286,7 +286,7 @@ export function openStringLights({ entry: firstEntry, drivers, pace, player, say
     /** Gives them back in place of the player: they show what they have of their own. Only if they say now that they
      * are ours, and `isUnwanted()` at that very moment: nobody else may be playing on them. What is off stays off. */
     async giveBack(isUnwanted) {
-      if (!light || !known.ok || known.isHeld || player.stats().off) return;
+      if (!light || !known.ok || known.isHeld || stringProcess.stats().off) return;
       try {
         const who = entry.address ? await identify() : 'ours';
         if (who === 'ours' && isUnwanted()) await light.stop();
@@ -301,7 +301,7 @@ export function openStringLights({ entry: firstEntry, drivers, pace, player, say
     async letGo() {
       hold(true);
       closeLight();
-      await player.holdsStill();
+      await stringProcess.holdsStill();
     },
     /** Other lights take the place of these, or they only get another name. `release`: the ones before are
      * given back. Only while nobody is asking. */
@@ -309,13 +309,13 @@ export function openStringLights({ entry: firstEntry, drivers, pace, player, say
       const areThese = isSameBut('name', wanted, entry);
       entry = wanted;
       if (areThese) {
-        // The search has just found them there. Whoever changes the strings has told the player to wait (keeper.js).
-        player.tell({ hold: known.isHeld });
+        // The search has just found them there. Whoever changes the strings has told the player to wait (supervisor.js).
+        stringProcess.tell({ hold: known.isHeld });
         return;
       }
       closeLight();
       known = nothingKnown();
-      player.tell({ config: entry, release, hold: false });
+      stringProcess.tell({ config: entry, release, hold: false });
     },
     close: closeLight,
     entry: () => entry,

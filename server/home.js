@@ -172,7 +172,7 @@ export function openHome(dataFolder, { version, plays, player }) {
   }
   /** Has all trees played on their lights. */
   function play() {
-    for (const tree of trees) tree.play();
+    for (const tree of trees) tree.allowPictures();
     return tellStrings();
   }
 
@@ -202,7 +202,7 @@ export function openHome(dataFolder, { version, plays, player }) {
       const tree = open(id);
       if (tree) log('a tree more:', id);
       if (tree && plays) {
-        tree.play();
+        tree.allowPictures();
         tellStrings();
       }
       own.effects.again();

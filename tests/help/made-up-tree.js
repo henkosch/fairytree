@@ -16,7 +16,7 @@ process.env.TWINKLY_EVERYBODY = '127.0.0.6,127.0.0.7';
 process.env.TREE_DRIVERS = path.join(import.meta.dirname, 'one-login');
 const { withLimits } = await import('../../player/driver-limits.js');
 const { findDrivers } = await import('../../player/drivers/index.js');
-const { openSupervisor: keepOn } = await import('../../player/keeper.js');
+const { openSupervisor: keepOn } = await import('../../player/supervisor.js');
 const drivers = withLimits(await findDrivers());
 
 /** Less patient than on a real tree. With the usual pace a string is back within 15 s, with this one within 5;

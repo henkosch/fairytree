@@ -1,13 +1,13 @@
-/* The process that plays on one string (player.js): starts it, starts it
+/* The process that plays on one string (string-program.js): starts it, starts it
  * again when it stops, ends one that hangs, and passes the news on.
  *
- * Times are in seconds. How patient it is comes with `pace`, see keeper.js.
+ * Times are in seconds. How patient it is comes with `pace`, see supervisor.js.
  */
 import { fork } from 'node:child_process';
 import path from 'node:path';
 import { now, sleep } from '../shared/node/clock.js';
 
-const PROGRAM = path.join(import.meta.dirname, 'player.js');
+const PROGRAM = path.join(import.meta.dirname, 'string-program.js');
 const GOODBYE_S = 2;                     // to give the lights back at the end
 const PLAYED_WELL_S = 30;                // after so long a stop is a new one, and not the same trouble again
 const IN_VAIN = 2;                       // stops in a row: one may be an accident
@@ -86,7 +86,7 @@ export function openStringProcess({ n, pace, say, greeting, onMistake, onStuck, 
     for (const line of String(text).split(/\r?\n/)) if (line.trim()) say(line);
   }
 
-  /** What it tells: see player.js. */
+  /** What it tells: see string-program.js. */
   function hear({ ready, mistake, stuck, ...report }) {
     silent = 0;
     if (mistake) onMistake(mistake);
@@ -118,7 +118,7 @@ export function openStringProcess({ n, pace, say, greeting, onMistake, onStuck, 
     /** It stops again and again, and does not play just now. The log says why. */
     isInVain: () => stops >= IN_VAIN && !(child && hasPlayed),
     pid: () => child?.pid ?? null,
-    /** { fps, late, points, on, off, begun, held }, see player.js. */
+    /** { fps, late, points, on, off, begun, held }, see string-program.js. */
     stats: () => stats,
     /** Once a second: it should have reported by now. Reports are counted, not the time that passed: after
      * the computer slept no player has reported for hours, and nothing is wrong. */

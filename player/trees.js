@@ -1,14 +1,14 @@
 /* The trees of the home, and what hangs on them. Each has a supervisor, which plays on its
- * strings (keeper.js), and a lookout for what may not be seen (lookout.js). Here is what
+ * strings (supervisor.js), and a lookout for what may not be seen (lookout.js). Here is what
  * concerns several of them: lights go from one tree to another, or two strings are in each
  * other's way (overlaps.js).
  */
 import { log } from '../shared/node/log.js';
 import { isReal, placeOf, sameLights, withFound } from '../shared/same-lights.js';
 import { checkFlashing } from './flash-check.js';
-import { openSupervisor } from './keeper.js';
 import { openLookout } from './lookout.js';
 import { asTold, isAside, setAside } from './overlaps.js';
+import { openSupervisor } from './supervisor.js';
 
 const isSame = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
@@ -16,7 +16,7 @@ const isSame = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 export function openTrees({ drivers, tell }) {
   /** Those that are open, id -> {
    *   supervisor, lookout, label, layout, show
-   *   strings   what is to hang on it; null as long as nobody has said it, for then nothing is played
+   *   wanted    the strings that are to hang on it; null as long as nobody has said it, for then nothing is played
    *   given     the same as the supervisor has it, with those marked that are not played (overlaps.js)
    *   inPlace   a promise: it plays on them
    *   opened    another object whenever it was opened }
@@ -25,11 +25,11 @@ export function openTrees({ drivers, tell }) {
   const closing = new Set();             // promises: trees that are just giving their lights back
 
   function newTree(id, label) {
-    const tree = { label, layout: null, show: null, strings: null, given: [], inPlace: null, opened: null };
+    const tree = { label, layout: null, show: null, wanted: null, given: [], inPlace: null, opened: null };
     tree.supervisor = openSupervisor([], {
       drivers, label,
       found(what) {
-        tree.strings = withFound(tree.strings, what);
+        tree.wanted = withFound(tree.wanted, what);
         tree.given = withFound(tree.given, what);
         tell({ type: 'stringFound', tree: id, ...what });
       },
@@ -69,7 +69,7 @@ export function openTrees({ drivers, tell }) {
     const own = trees.get(id), others = [...trees.values()].filter(tree => tree !== own);
     const isHere = one => placeOf(one) === placeOf(string), isThere = one => isReal(one) && sameLights(one, string);
     for (const tree of own ? [own, ...others] : others) {
-      const i = tree.strings?.findIndex(tree === own ? isHere : isThere) ?? -1;
+      const i = tree.wanted?.findIndex(tree === own ? isHere : isThere) ?? -1;
       if (i >= 0) return { supervisor: tree.supervisor, i };
     }
     return undefined;
@@ -95,20 +95,20 @@ export function openTrees({ drivers, tell }) {
       look(tree);
     },
     /** Lights that go to another tree are let go of first where they were, and so are those of a tree that is closed. */
-    async setStrings(wanted) {
+    async setStrings(strings) {
       const all = await drivers;
-      for (const [id, tree] of trees) tree.strings = wanted[id] ?? tree.strings;
-      const hung = [...trees.values()].filter(({ strings }) => strings);
-      const toPlay = setAside(hung.map(({ strings }) => strings), all);
+      for (const [id, tree] of trees) tree.wanted = strings[id] ?? tree.wanted;
+      const hung = [...trees.values()].filter(({ wanted }) => wanted);
+      const playable = setAside(hung.map(({ wanted }) => wanted), all);
       const isElsewhere = (one, mine) => (
-        isReal(one) && hung.some((tree, k) => tree !== mine && toPlay[k].some(other => sameLights(one, other)))
+        isReal(one) && hung.some((tree, k) => tree !== mine && playable[k].some(other => sameLights(one, other)))
       );
-      hung.forEach((tree, k) => noteAside(tree, toPlay[k]));
+      hung.forEach((tree, k) => noteAside(tree, playable[k]));
       const losing = hung.filter(tree => tree.given.some(one => isElsewhere(one, tree)));
       for (const tree of losing) give(tree, tree.given.filter(one => !isElsewhere(one, tree)));
       const waits = [...closing, ...losing.map(({ inPlace }) => inPlace)];
       const areFree = waits.length ? Promise.allSettled(waits) : null;
-      hung.forEach((tree, k) => give(tree, toPlay[k], areFree));
+      hung.forEach((tree, k) => give(tree, playable[k], areFree));
       await Promise.all(hung.map(({ inPlace }) => inPlace));
       // Whoever waits for this knows how they are as soon as it is done.
       for (const { supervisor } of hung) supervisor.tellState(true);

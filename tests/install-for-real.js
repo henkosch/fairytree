@@ -62,7 +62,7 @@ const priority = pid =>
 assert.equal(tool('install'), 0);
 await eventually('it plays', playing);
 const [server] = running('server.js');
-console.log('priority of the server and the players:', [server, ...running('player.js')].map(priority).join(', '));
+console.log('priority of the server and the players:', [server, ...running('string-program.js')].map(priority).join(', '));
 if (WINDOWS) assert.equal(priority(server), 'AboveNormal');
 if (process.platform === 'linux') assert.equal(priority(server), '-5');
 
@@ -71,7 +71,7 @@ await eventually(
   'it came back by itself',
   async () => running('server.js').some(pid => pid !== server) && (await playing()),
 );
-await eventually('and no old player stayed', () => running('player.js').length === 2);
+await eventually('and no old player stayed', () => running('string-program.js').length === 2);
 assert.equal(tool('status'), 0);
 
 assert.equal(tool('install'), 0, 'once more, as after an update');
@@ -94,7 +94,7 @@ async function update(how) {
       now.length === 1 &&
       !before.includes(now[0]) &&
       running('új mappa').length > 0 === (folder === folders[1]) &&
-      running('player.js').length === 2
+      running('string-program.js').length === 2
     );
   });
 }
@@ -114,7 +114,7 @@ if (WINDOWS) {
 assert.equal(tool('remove'), 0);
 await eventually(
   'all is gone',
-  async () => !running('server.js').length && !running('player.js').length && !(await state()),
+  async () => !running('server.js').length && !running('string-program.js').length && !(await state()),
 );
 await pause(5000);
 assert.equal(await state(), null, 'and stays gone');

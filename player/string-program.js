@@ -1,4 +1,4 @@
-/* Plays the show on one string. The supervisor (keeper.js) starts one of
+/* Plays the show on one string. The supervisor (supervisor.js) starts one of
  * these per string and tells it everything over their channel; when that closes,
  * the player gives the lights back and ends, so none is left running on its own.
  *

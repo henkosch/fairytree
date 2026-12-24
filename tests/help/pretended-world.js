@@ -1,4 +1,4 @@
-/* A pretended world for the supervisor (player/keeper.js): time that passes when
+/* A pretended world for the supervisor (player/supervisor.js): time that passes when
  * it is told to, lights and players that are only objects, and everything that
  * happens written down. So an hour with a power cut takes milliseconds, and is the
  * same every time. Import it before the supervisor.

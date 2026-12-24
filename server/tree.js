@@ -310,8 +310,8 @@ export function openTree(id, { store, strings, lightsFile, book, label, ...share
     requests: { ...scan.requests, ...setup },
 
     // --------------------------------------------------------------- playing
-    /** It is played on the lights from now on: before, nobody can send pictures for them. */
-    play() {
+    /** Its lights are played from here: from now on others may send pictures for them. */
+    allowPictures() {
       isPlayed = true;
       received.follow();
       music.follow();
