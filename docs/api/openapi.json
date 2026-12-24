@@ -39,7 +39,7 @@
     },
     {
       "name": "Live pictures",
-      "description": "Pictures from a page to the lights, and from the lights to a page. In which order, and why: [code.md](https://github.com/henkosch/magic-fairy-tree/blob/main/docs/contracts/code.md)."
+      "description": "Pictures from a page to the lights, and what comes from the lights and the microphones to a page. In which order, and why: [code.md](https://github.com/henkosch/magic-fairy-tree/blob/main/docs/contracts/code.md)."
     },
     {
       "name": "Home Assistant",
@@ -3162,12 +3162,12 @@
         }
       }
     },
-    "/api/pictures": {
+    "/api/stream": {
       "get": {
-        "operationId": "watchPictures",
+        "operationId": "watch",
         "tags": ["Live pictures"],
-        "summary": "Gets the pictures that cover the show on the lights",
-        "description": "Those that go with music, and those of other light programs, as the lights get them.\n\n**The answer has no end**, and its length is not said: messages come whenever there is something, and at least every four seconds, until the client goes away or a new password is set. So \"Try it out\" waits for ever, but with `one`.\n\nA message, little-endian:\n\n| Byte | Type | What |\n|---|---|---|\n| 0 | uint32 | what it is: 0 nothing new, but the way is open; 1 a picture; 2 the end, the show comes back; 3 nothing covers the show (only with `one`) |\n| 4 | uint32 | how many bytes come after the first 16 |\n| 8 | float64 | when it was made, in seconds on the clock of the server |\n| 16 | bytes | of a picture: red, green and blue of every LED, string after string. Of the end: two float32, for how many seconds the last picture stands still, and in how many it fades |\n\nWhen a page asks, and what it does on a slow way: [http.md](https://github.com/henkosch/magic-fairy-tree/blob/main/docs/contracts/http.md#the-pictures-on-the-tree).",
+        "summary": "Gets what happens on the lights and at the microphones, as it happens",
+        "description": "`pictures` are those that cover the show, to music or from other light programs, as the lights get them. `sound` is what the microphone devices in the home say, whichever tree is meant. Ask for both at once: a browser has only six connections to a server.\n\n**The answer goes on for a minute**, and its length is not said: messages come whenever there is something, and at least every four seconds. Whoever wants more begins the next one before that. So \"Try it out\" waits for a minute, but with `one`.\n\nA message, little-endian:\n\n| Byte | Type | What |\n|---|---|---|\n| 0 | uint32 | what it is: 0 nothing new, but the way is open; 1 a picture; 2 the end, the show comes back, or nothing covers it; 3 the sound |\n| 4 | uint32 | how many bytes come after the first 16 |\n| 8 | float64 | when it was made, in seconds on the clock of the server |\n| 16 | bytes | of a picture: red, green and blue of every LED, string after string. Of the end: two float32, for how many seconds the last picture stands still, and in how many it fades. Of the sound: JSON, a list of `{ id, name, ours, address, bands }`, one for each device that has spoken since the last message, `bands` being 16 numbers from 0 to 255 |\n\nWhen a page asks, and what it does on a slow way: [http.md](https://github.com/henkosch/magic-fairy-tree/blob/main/docs/contracts/http.md#what-comes-by-itself).",
         "parameters": [
           {
             "name": "tree",
@@ -3176,15 +3176,22 @@
             "schema": { "type": "string", "pattern": "^[1-9][0-9]{0,3}$", "default": "1" }
           },
           {
+            "name": "what",
+            "in": "query",
+            "required": true,
+            "description": "What is wanted, one or both.",
+            "schema": { "type": "string", "enum": ["pictures", "sound", "pictures,sound", "sound,pictures"] }
+          },
+          {
             "name": "fps",
             "in": "query",
-            "description": "So many pictures a second at most.",
+            "description": "So many messages of each kind a second at most. Of the sound there are never more than 20.",
             "schema": { "type": "number", "minimum": 1, "maximum": 30, "default": 30 }
           },
           {
             "name": "one",
             "in": "query",
-            "description": "Only the newest message, as a whole answer. It counts if it is there at all, whatever its value.",
+            "description": "Only the newest messages, as a whole answer. It counts if it is there at all, whatever its value.",
             "schema": { "type": "string" }
           }
         ],
@@ -3194,11 +3201,14 @@
             "content": { "application/octet-stream": { "schema": { "type": "string", "format": "binary" } } }
           },
           "400": {
-            "description": "It is not. (`fps is 1 to 30`)",
+            "description": "`fps is 1 to 30`: It is not. `what is pictures or sound, or both`: It is something else, or missing.",
             "content": {
               "application/json": {
                 "schema": { "$ref": "#/components/schemas/Error" },
-                "example": { "error": "fps is 1 to 30" }
+                "examples": {
+                  "fps is 1 to 30": { "value": { "error": "fps is 1 to 30" } },
+                  "what is pictures or sound, or both": { "value": { "error": "what is pictures or sound, or both" } }
+                }
               }
             }
           },
@@ -3220,8 +3230,17 @@
               }
             }
           },
+          "409": {
+            "description": "The lights are not played from here, so nobody listens to the devices. (`no players`)",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "example": { "error": "no players" }
+              }
+            }
+          },
           "429": {
-            "description": "Sixteen pages are watching this tree. (`too many`)",
+            "description": "There are 32 such answers already. (`too many`)",
             "content": {
               "application/json": {
                 "schema": { "$ref": "#/components/schemas/Error" },
@@ -3369,7 +3388,7 @@
         "operationId": "setPassword",
         "tags": ["Security"],
         "summary": "Sets the password of the page, or takes it away",
-        "description": "Signs out everybody but who asked. All answers of `/api/pictures` end.",
+        "description": "Signs out everybody but who asked. All answers of `/api/stream` end.",
         "parameters": [
           {
             "name": "tree",

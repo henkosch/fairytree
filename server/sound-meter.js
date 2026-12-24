@@ -6,20 +6,31 @@
  * Devices are heard for it only while a page shows the meter. Nothing is kept.
  */
 import { now } from '../common/clock.js';
-import { KINDS, messageOf } from '../web/shared/picture-messages.js';
-import { openMessageStream } from './message-stream.js';
+import { KINDS, messageOf } from '../web/shared/messages.js';
+import { openTopic } from './message-stream.js';
 
 /** Messages a second: a bar that jumps needs no more. */
-export const METER_RATE = 20;
+const RATE = 20;
 const SILENT_S = 0.5;                    // a device says something every 20 to 25 ms; the Wi-Fi may hold its breath
 const ASKED_S = 5;                       // a page that asks for one after the other asks again within that
 
-export function openSoundMeter({ soundPort, clock = now }) {
+export function openSoundTopic({ soundPort, clock = now }) {
   const heard = new Map();               // since the last message, by its id: { device, bands }, the strongest of each
+  const soundOf = devices => (
+    messageOf({ kind: KINDS.sound, made_s: clock(), bytes: new TextEncoder().encode(JSON.stringify(devices)) })
+  );
   let latest = null, latestAt = -Infinity;           // the last message, and when that was
   let stopListening = null, timer = null;
   let askedAt = -Infinity;
-  const stream = openMessageStream({ clock, current: () => latest, changed: follow });
+  const topic = openTopic({
+    // Also if nobody speaks: then the page knows that it is not the connection.
+    newest: () => latest ?? soundOf([]),
+    changed: follow,
+    asked() {
+      askedAt = clock();
+      follow();
+    },
+  });
 
   function hear({ bands }, device) {
     const before = heard.get(device.id)?.bands;
@@ -31,40 +42,27 @@ export function openSoundMeter({ soundPort, clock = now }) {
       follow();
       return;
     }
-    const devices = [...heard.values()].map(({ device: { id, name, isOurs, address }, bands }) => (
+    latest = soundOf([...heard.values()].map(({ device: { id, name, isOurs, address }, bands }) => (
       { id, name, ours: isOurs, address, bands: [...bands] }
-    ));
-    heard.clear();
-    latest = messageOf({ kind: KINDS.sound, made_s: clock(), bytes: new TextEncoder().encode(JSON.stringify(devices)) });
+    )));
     latestAt = clock();
-    stream.offer(latest);
+    heard.clear();
+    topic.offer(latest);
   }
   /** Hears them as long as somebody looks. */
   function follow() {
-    const isWanted = stream.count() > 0 || clock() - askedAt < ASKED_S;
+    const isWanted = topic.count() > 0 || clock() - askedAt < ASKED_S;
     if (isWanted === !!stopListening) return;
     if (isWanted) {
       stopListening = soundPort.listenToAll(hear);
-      timer = setInterval(tell, 1000 / METER_RATE);
-    } else stop();
+      timer = setInterval(tell, 1000 / RATE);
+    } else close();
   }
-  function stop() {
+  function close() {
     clearInterval(timer);
     stopListening?.();
     stopListening = latest = null;
     heard.clear();
   }
-  return {
-    /** The answer to a page (message-stream.js). */
-    watch({ fps = METER_RATE, isOne = false }) {
-      if (isOne) askedAt = clock();
-      follow();
-      return stream.watch({ fps, isOne });
-    },
-    closeAll: stream.closeAll,
-    close() {
-      stream.closeAll();
-      stop();
-    },
-  };
+  return { ...topic, close };
 }

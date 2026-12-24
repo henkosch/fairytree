@@ -115,7 +115,6 @@ export function openDevice(box, { connection, page, t }) {
       isUnsaved ? el('p', { className: 'line' }, t('ui.not_saved')) : null,
       says,
       meters.element,
-      el('p', { className: 'note' }, t('music.meter_note')),
       ...whichOne(state),
       el('p', {}, link),
       ...effectChoice(t, effect, id => set({ effect: id })),

@@ -1,99 +1,130 @@
-/* Messages for the pages that are open, some many times a second: what is on the lights
- * (picture-stream.js), and what the microphones hear (sound-meter.js). It is one answer
- * that never ends, in pieces (docs/contracts/http.md, "The pictures on
- * the tree").
+/* What a page wants to have as soon as it happens, many times a second: what is on the
+ * lights (picture-stream.js), and what the microphones hear (sound-meter.js). It is one
+ * answer that goes on and on, in pieces, whatever a page wants, for a browser has only six
+ * connections to a server (docs/contracts/http.md, "What comes by itself").
  *
- * Only the newest message counts. A page that is slow gets fewer of them and never an old
- * one, and a page that cannot get them piece by piece asks for the newest again and again.
+ * Of each topic only the newest message counts. A page that is slow gets fewer of them and
+ * never an old one. A page that cannot get them piece by piece asks for the newest again and
+ * again.
  */
+import { now } from '../common/clock.js';
 import { USUAL_RATE } from '../web/shared/frame-rate.js';
-import { KINDS, messageOf } from '../web/shared/picture-messages.js';
+import { KINDS, messageOf } from '../web/shared/messages.js';
 import { AnswerInPieces, Refused } from './http.js';
 
-const MOST_VIEWERS = 16;                 // pages at one stream
+const MOST_VIEWERS = 32;                 // answers at a time, in the whole home
 const EARLY_S = 0.005;                   // they do not come evenly: so much too early is on time
 const ALIVE_MS = 4000;                   // so often something comes in any case, and the page knows that all is well
-const STUCK_S = 15;                      // the page took nothing for so long: it is gone
+/** Nobody learns that a phone has gone out of the Wi-Fi, least of all through a proxy. So an answer ends after a while,
+ * and a page that is still there has begun the next one before (web/app/data/page-stream.js). */
+const LONGEST_S = 60;
+const LEAVES_MS = 2000;                  // so long the last pieces may take
 
-/** One page. `send(message, done)` hands a message to the network and calls done() when that has taken it. */
-function openViewer({ fps, clock, send, gone }) {
-  let next = null;                       // the newest message that has not been sent
-  let nextAt = -Infinity;                // none before that
-  let sentAt = clock();
-  let isBusy = false;                    // the one before is still on its way out
+/** `newest()` is the message for a page that comes new or asks for one after the other, null if there is none.
+ * `changed()` is called when a page has come or gone, and `asked()` when one has asked for a single message. */
+export function openTopic({ newest, changed = () => {}, asked = () => {} }) {
+  const watchers = new Set();
+  return {
+    newest,
+    asked,
+    offer(message) {
+      for (const tell of watchers) tell(message);
+    },
+    /** `tell(message)` gets all of them from now on, first the newest. Returns what ends that. */
+    watch(tell) {
+      watchers.add(tell);
+      changed();
+      const message = newest();
+      if (message) tell(message);
+      return () => {
+        watchers.delete(tell);
+        changed();
+      };
+    },
+    count: () => watchers.size,
+  };
+}
+
+/** One page. `send(bytes, done)` hands messages to the network and calls done() when that has taken them; `over()`
+ * is called when it has lasted long enough. */
+function openViewer({ topics, fps, clock, send, over }) {
+  /** For each topic the newest message that has not been sent, and when the next one may be. */
+  const waiting = topics.map(() => ({ message: null, nextAt: -Infinity }));
+  const began = clock();
+  let isBusy = false;                    // what came before is still on its way out
   let timer = null;
 
-  function write(message) {
+  function write(messages) {
     isBusy = true;
-    sentAt = clock();
-    send(message, () => {
+    send(Buffer.concat(messages), () => {
       isBusy = false;
       pass();
     });
   }
+  function take(one, time) {
+    const { message } = one;
+    one.message = null;
+    one.nextAt = Math.max(one.nextAt, time - 1 / fps) + 1 / fps;
+    return message;
+  }
   function pass() {
     clearTimeout(timer);
-    if (!next || isBusy) return;
-    const time = clock(), wait_s = nextAt - EARLY_S - time;
-    if (wait_s > 0) {
-      timer = setTimeout(pass, 1000 * wait_s);
-      return;
-    }
-    nextAt = Math.max(nextAt, time - 1 / fps) + 1 / fps;
-    const message = next;
-    next = null;
-    write(message);
+    const all = waiting.filter(({ message }) => message);
+    if (!all.length || isBusy) return;
+    const time = clock(), due = all.filter(({ nextAt }) => nextAt - EARLY_S <= time);
+    if (due.length) write(due.map(one => take(one, time)));
+    else timer = setTimeout(pass, 1000 * (Math.min(...all.map(({ nextAt }) => nextAt)) - EARLY_S - time));
   }
+  const aliveNow = () => messageOf({ kind: KINDS.alive, made_s: clock() });
   const looking = setInterval(() => {
-    if (!isBusy) write(messageOf({ kind: KINDS.alive, made_s: clock() }));
-    else if (clock() - sentAt > STUCK_S) gone();
+    if (clock() - began > LONGEST_S - ALIVE_MS / 1000) over();
+    else if (!isBusy) write([aliveNow()]);
   }, ALIVE_MS);
   // So the page knows at once that they come through piece by piece.
-  write(messageOf({ kind: KINDS.alive, made_s: clock() }));
+  write([aliveNow()]);
+  const ends = topics.map((topic, i) => topic.watch(message => {
+    waiting[i].message = message;
+    pass();
+  }));
   return {
-    /** The newest one takes the place of any that still waits. */
-    offer(message) {
-      next = message;
-      pass();
-    },
     close() {
       clearTimeout(timer);
       clearInterval(looking);
+      for (const end of ends) end();
     },
   };
 }
 
-/** `current()` is the newest message, null if there is none, and `greeting()` the one for a page that comes new, if that
- * is another one. `changed()` is called when a page has come or
- * gone. */
-export function openMessageStream({ clock, current, greeting = current, changed = () => {} }) {
-  const viewers = new Map();             // the answer of each page -> its viewer
-  function begin(res, fps) {
-    const end = () => {
-      viewers.get(res)?.close();
-      viewers.delete(res);
-      changed();
-    };
-    const viewer = openViewer({ fps, clock, send: (message, done) => res.write(message, done), gone: () => res.destroy() });
-    viewers.set(res, viewer);
-    res.on('close', end);
-    changed();
-    const message = greeting();
-    if (message) viewer.offer(message);
+export function openMessageStreams({ clock = now } = {}) {
+  const viewers = new Map();             // the answer to each page -> its viewer
+  const close = res => {
+    viewers.get(res)?.close();
+    viewers.delete(res);
+  };
+  /** Its topics are let go at once, also if the page is gone and never takes the end. */
+  function end(res) {
+    close(res);
+    res.end();
+    setTimeout(() => res.destroy(), LEAVES_MS).unref?.();
+  }
+  function begin(res, topics, fps) {
+    const send = (bytes, done) => res.write(bytes, done);
+    viewers.set(res, openViewer({ topics, fps, clock, send, over: () => end(res) }));
+    res.on('close', () => close(res));
   }
   return {
-    offer(message) {
-      for (const viewer of viewers.values()) viewer.offer(message);
-    },
-    /** The answer to a page: `fps` messages a second at most, or only the newest one. */
-    watch({ fps = USUAL_RATE, isOne = false }) {
-      if (isOne) return current() ?? messageOf({ kind: KINDS.nothing, made_s: clock() });
+    /** The answer to a page: `fps` messages of each topic a second at most, or only the newest ones. */
+    watch({ topics, fps = USUAL_RATE, isOne = false }) {
+      if (isOne) {
+        for (const topic of topics) topic.asked();
+        return Buffer.concat([messageOf({ kind: KINDS.alive, made_s: clock() }), ...topics.map(topic => topic.newest()).filter(Boolean)]);
+      }
       if (viewers.size >= MOST_VIEWERS) throw new Refused(429, 'too many');
-      return new AnswerInPieces(res => begin(res, fps));
+      return new AnswerInPieces(res => begin(res, topics, fps));
     },
     /** Ends all of them; a page that still may asks again. */
     closeAll() {
-      for (const res of viewers.keys()) res.end();
+      for (const res of [...viewers.keys()]) end(res);
     },
     count: () => viewers.size,
   };

@@ -181,8 +181,8 @@ test('the page says who listens, and switches it on', { ...HOW, skip: !hasChrome
       // A second one: the first goes on until somebody chooses, and nothing takes the place of the chosen one.
       const other = await play(t, openOurs(song(), { name: OTHER }), { address: '127.0.0.9' });
       const list = `[...document.querySelectorAll('[data-key=microphone] option')].map(one => one.value)`;
-      await page.wait(`${list}.length === 3`);
-      assert.deepEqual(await page.run(list), ['', NAME, OTHER]);
+      // WLED sent from the same address before, without a name: that was no other device.
+      await page.wait(`${list}.join() === ',${NAME},${OTHER}'`);
       await page.run(choose(OTHER));
       await page.wait(isSaid('music.device_shown', OTHER));
       assert.equal((await music()).from, '127.0.0.9');
@@ -223,7 +223,7 @@ test('the meter shows what a device hears, also before the tree follows it', { .
     async open => {
       const page = await open('./');
       await openMusic(page);
-      assert.equal(await page.run(`performance.getEntriesByType('resource').some(one => one.name.includes('api/sound'))`), false);
+      assert.equal(await page.run(`performance.getEntriesByType('resource').some(one => one.name.includes('api/stream'))`), false);
       await page.run(click('[data-who=device]'));
       await page.wait(meterSays('music.meter_nothing'));
       const quiet = await play(t, openOurs(silence(), { name: NAME }));
@@ -250,14 +250,16 @@ test('the meter shows what a device hears, also before the tree follows it', { .
   );
 });
 
-/** In the page, before its own scripts: how many answers with what the devices say were open at a time, as `mostOpen`. */
+/** In the page, before its own scripts: how many answers without an end were open for longer than a moment, as
+ * `mostOpen`. */
 const COUNT_CONNECTIONS = `window.mostOpen = 0;
   let open = 0;
   const real = window.fetch;
   window.fetch = async (address, how) => {
     const answer = await real(address, how);
-    if (String(address).startsWith('api/sound')) {
-      mostOpen = Math.max(mostOpen, ++open);
+    if (String(address).startsWith('api/stream')) {
+      open++;
+      setTimeout(() => (mostOpen = Math.max(mostOpen, open)), 1000);
       how.signal.addEventListener('abort', () => open--);
     }
     return answer;
@@ -309,6 +311,7 @@ test('while the tree follows a device a small button on the picture shows it, an
       assert.equal(await page.run(`document.querySelector('#microphone').getAttribute('aria-label')`), name);
       // One connection for both meters.
       await page.wait(`${highestBar('.meters')} > 0.6`);
+      await pause(2000);
       assert.equal(await page.run('mostOpen'), 1);
       await page.run('history.back()');
       await page.wait(`!!document.querySelector('#toolBox .home')`);

@@ -14,7 +14,10 @@ export function openSoundSign(button, t) {
   function listen(meter) {
     const { watchSound, connection, state } = source;
     if (watchSound) return watchSound(meter.hear);
+    meter.connect(false);
     return connection.watchSound(devices => {
+      meter.connect(devices !== null);
+      if (!devices) return;
       const { music_device: device } = state();
       const followed = device && followedOf(devices, device);
       if (followed) meter.hear(soundOf(followed, device.sensitivity));

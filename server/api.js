@@ -44,12 +44,8 @@ function eachOf(targets, act) {
   if (errors.length) throw errors[0];
 }
 
-/** How a page wants what comes in pieces (message-stream.js): so many a second at most, or only the newest. */
-function howOften(url) {
-  const fps = Number(url.searchParams.get('fps') ?? USUAL_RATE);
-  need(fps >= 1 && fps <= USUAL_RATE, 400, `fps is 1 to ${USUAL_RATE}`);
-  return { fps, isOne: url.searchParams.has('one') };
-}
+/** What can come to a page by itself (message-stream.js). */
+const TOPICS = ['pictures', 'sound'];
 
 /**
  * Every handler gets { body, req, res, url, tree, targets, encrypted }: `tree` is the one the request
@@ -176,12 +172,15 @@ export function openApi({ home, store, version, page, plays, link, filmFolder })
       const made_s = Number.isFinite(made) ? made / 1000 : undefined;
       return tree.live.pictures(req.headers['live-token'], from, await wholeBody(req), { made_s });
     }),
-    /** What covers the show on the lights: as it comes, or with `one` only the newest. */
-    'GET pictures': ({ tree, url }) => tree.watchPictures(howOften(url)),
-    /** The same for what the microphone devices say. Only the computer that plays the lights listens to them. */
-    'GET sound'({ url }) {
-      need(plays, 409, 'no players');
-      return home.watchSound(howOften(url));
+    /** What covers the show on the lights, and what the microphone devices say: as it comes, or with `one` only the
+     * newest. */
+    'GET stream'({ tree, url }) {
+      const asked = url.searchParams.get('what')?.split(',') ?? [], fps = Number(url.searchParams.get('fps') ?? USUAL_RATE);
+      need(asked.length && asked.every(name => TOPICS.includes(name)), 400, `what is ${TOPICS.join(' or ')}, or both`);
+      need(fps >= 1 && fps <= USUAL_RATE, 400, `fps is 1 to ${USUAL_RATE}`);
+      // Only the computer that plays the lights listens to the devices.
+      need(plays || !asked.includes('sound'), 409, 'no players');
+      return home.watch({ tree, what: [...new Set(asked)], fps, isOne: url.searchParams.has('one') });
     },
     'POST live/stop': ({ body: { token }, tree }) => tree.live.stop(token),
 

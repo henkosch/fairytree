@@ -22,8 +22,8 @@ The page never calls `fetch` for its data. `web/app/data/connection.js` returns 
 | `setPassword(password)` | the password of the page, or null for none; there if `can.password` is |
 | `signOut()` | |
 | `live` | what trying code on the real tree asks (`web/app/data/live-requests.js`): `begin()`, `pictures(token, from, colours)`, `stop(token)`; null in the browser form |
-| `watchPictures(see)` | what covers the show on the lights and no page can draw ([http.md](http.md#the-pictures-on-the-tree)): `see({ bytes })` for each picture and `see({ rest_s, fade_s })` at the end. Returns a function that ends it. Only with a server |
-| `watchSound(see)` | what the microphone devices in the home say, some 20 times a second ([http.md](http.md#what-the-microphones-hear)): `see([{ id, name, ours, address, bands }])`. Returns a function that ends it. Only with a server |
+| `watchPictures(see)` | what covers the show on the lights and no page can draw ([http.md](http.md#what-comes-by-itself)): `see({ bytes })` for each picture and `see({ rest_s, fade_s })` at the end. Returns a function that ends it. Only with a server |
+| `watchSound(see)` | what the microphone devices in the home say, some 20 times a second ([http.md](http.md#what-comes-by-itself)): `see([{ id, name, ours, address, bands }])`, or `see(null)` while there is no connection for it. Returns a function that ends it. Only with a server |
 | `broker` | the connection to Home Assistant, there if `can.broker` is: `get()`, `change(settings)`; see `/api/mqtt` |
 | `setup` | there if `can.setup` is: `get()`, `search(address)`, `blink(string)`, `save({ revision, strings, wound })`; see `/api/setup`. `saveTree({ id, name, sample })`, without an `id` a new one, `saveLook(look)`, `saveReceived({ on, port, resume })`, and `removeTree(id)`. `maps()` and `takeMaps({ revision, anew })`: `/api/setup/maps` |
 

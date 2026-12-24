@@ -3,61 +3,56 @@
  */
 import { el } from '../../ui/dom.js';
 import { whileSeen } from '../../ui/while-seen.js';
+import { openDeviceRows } from './device-rows.js';
 import { soundOf } from './device-sound.js';
 import { openMeter } from './meter.js';
-
-const GONE_MS = 10000; // so long without a word, and its meter goes, unless the tree follows it
 
 /** `nameOf(device)` is what it is called, `isFollowed(device)` whether the tree follows it, or would, and `sensitivity()`
  * how sensitive the ear is just now. Returns { element, close }. */
 export function openDeviceMeters({ connection, t, nameOf, isFollowed, sensitivity }) {
-  const rows = new Map(); // id -> { element, meter, stop, at }
-  const element = el('div', { className: 'meters' });
+  const list = openDeviceRows({ add: addRow, isFollowed });
   const none = openMeter(t); // while nobody speaks
+  const box = el('div', { className: 'meters' });
+  const marks = el('span', { hidden: true }, ` ${t('music.meter_marks')}`);
+  const element = el('div', {}, box, el('p', { className: 'note' }, t('music.meter_note'), marks));
 
   function addRow(device) {
     const meter = openMeter(t);
-    const name = el('b', {}, nameOf(device));
-    const row = { element: el('div', { className: 'meter-row' }, name, meter.element), device, meter, stop: meter.play(), at: 0 };
-    rows.set(device.id, row);
-    return row;
-  }
-  function removeRow(id) {
-    rows.get(id).stop();
-    rows.delete(id);
+    const row = el('div', { className: 'meter-row' }, el('b', {}, nameOf(device)), meter.element);
+    return { element: row, meter, stop: meter.play() };
   }
   function arrange() {
-    for (const row of rows.values()) row.element.classList.toggle('followed', isFollowed(row.device));
-    const wanted = rows.size ? [...rows.values()].map(row => row.element) : [none.element];
-    if (wanted.length === element.children.length && wanted.every((one, i) => one === element.children[i])) return;
-    element.replaceChildren(...wanted);
+    const rows = list.rows();
+    for (const row of rows) row.element.classList.toggle('followed', isFollowed(row.device));
+    marks.hidden = !list.haveMarks();
+    const wanted = rows.length ? rows.map(row => row.element) : [none.element];
+    if (wanted.length === box.children.length && wanted.every((one, i) => one === box.children[i])) return;
+    box.replaceChildren(...wanted);
   }
+  /** What the devices say; null: there is no connection for it. */
   function see(devices) {
     const now = performance.now();
-    for (const device of devices) {
-      const row = rows.get(device.id) ?? addRow(device);
-      row.at = now;
-      row.meter.hear(soundOf(device, sensitivity()));
-    }
+    const isThere = devices !== null;
+    if (!isThere) list.wait(now);
+    for (const device of devices ?? []) list.see(device, now).meter.hear(soundOf(device, sensitivity()));
+    for (const meter of [none, ...list.rows().map(row => row.meter)]) meter.connect(isThere);
     arrange();
   }
   function lookForGone() {
-    const now = performance.now();
-    for (const [id, { at, device }] of [...rows]) if (now - at > GONE_MS && !isFollowed(device)) removeRow(id);
+    for (const row of list.takeGone(performance.now())) row.stop();
     arrange();
   }
-  const unwatch = whileSeen(element, () => {
-    for (const row of rows.values()) row.stop = row.meter.play();
-    const stopNone = none.play();
-    const end = connection.watchSound(see);
+  const close = whileSeen(box, () => {
+    for (const row of list.rows()) row.stop = row.meter.play();
+    see(null);
+    const ends = [none.play(), connection.watchSound(see)];
     const looking = setInterval(lookForGone, 1000);
     return () => {
-      end();
       clearInterval(looking);
-      stopNone();
-      for (const row of rows.values()) row.stop();
+      for (const end of ends) end();
+      for (const row of list.rows()) row.stop();
     };
   });
   arrange();
-  return { element, close: unwatch };
+  return { element, close };
 }

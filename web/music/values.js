@@ -34,19 +34,25 @@ const decibels = powers => 10 * Math.log10(powers.reduce((sum, power) => sum + p
 /** How strong a band is that a device of this kind says so of. */
 export const decibelsOf = ({ amplitudeOf }, byte, band) => decibels([amplitudeOf(byte, band) ** 2]);
 
+/** The same for the whole sound and its three parts: { level, bass, middle, treble }. */
+export function partsOf({ amplitudeOf }, bytes) {
+  const powers = Array.from(bytes, (byte, band) => amplitudeOf(byte, band) ** 2);
+  const parts = Object.entries(PARTS).map(([name, [from, to]]) => [name, decibels(powers.slice(from, to))]);
+  return Object.fromEntries(parts);
+}
+
 /** `isOurs`: it says that it is one of ours; otherwise it speaks as WLED does. */
 export function openValues({ isOurs }) {
-  const { amplitudeOf, quiet_db, least_db } = isOurs ? OURS : WLED;
+  const kind = isOurs ? OURS : WLED;
+  const { quiet_db, least_db } = kind;
   const bands = Array.from({ length: BAND_COUNT }, (_, i) => ({ isDeep: i < DEEP }));
   const moments = openMoments({ bands, apart: 1, quiet_db, least_db, rests: true });
   let heardAt = null; // on the clock of whoever calls
 
   function hearBytes(bytes, lasts_s) {
-    const powers = Array.from(bytes, (byte, band) => amplitudeOf(byte, band) ** 2);
-    const parts = Object.entries(PARTS).map(([name, [from, to]]) => [name, decibels(powers.slice(from, to))]);
     moments.hear({
-      parts_db: Object.fromEntries(parts),
-      bands_db: powers.map(power => decibels([power])),
+      parts_db: partsOf(kind, bytes),
+      bands_db: Array.from(bytes, (byte, band) => decibelsOf(kind, byte, band)),
       lasts_s,
     });
   }

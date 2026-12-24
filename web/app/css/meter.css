@@ -46,7 +46,7 @@
   background: #ffffff8c;
 }
 /* Flat and grey. */
-[data-state='nothing'] .meter-bars i {
+:is([data-state='nothing'], [data-state='waiting']) .meter-bars i {
   background: linear-gradient(to top, #ffffff59 2px, #0000 0);
 }
 

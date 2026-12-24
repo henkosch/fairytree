@@ -76,16 +76,16 @@ export function openSoundPort({ listen = listenAtPort, clock = now } = {}) {
     const [oldest] = [...devices.values()].sort((a, b) => a.heard - b.heard);
     if (!speaks(oldest)) devices.delete(oldest.id);
   }
-  /** Another device has this address now, or the same one says its name now: what was there before is gone. */
+  /** Another device has this address now, or the same one says its name now: what was there before is gone. It is
+   * looked at with every packet, for only after a while without a word is it certain. */
   function forgetOthersAt(address, id) {
-    for (const other of [...devices.values()]) {
+    for (const other of devices.values()) {
       if (other.address === address && other.id !== id && !speaks(other)) devices.delete(other.id);
     }
   }
   /** The device with this name or address, null if there are too many. */
   function deviceOf({ isOurs, name }, address) {
     const id = name ?? address;
-    if (devices.get(id)?.address !== address) forgetOthersAt(address, id);
     if (!devices.has(id)) {
       makeRoom();
       if (devices.size >= MOST_DEVICES) return null;
@@ -98,6 +98,7 @@ export function openSoundPort({ listen = listenAtPort, clock = now } = {}) {
     const device = deviceOf(sound, address);
     if (!device || isTooMuch(device) || isOld(sound, device)) return;
     Object.assign(device, { address, isOurs: sound.isOurs, count: sound.count, heard: clock() });
+    forgetOthersAt(address, device.id);
     if (!first || !speaks(first)) first = device;
     for (const { tell, isFor } of listeners) if (isFor(device)) tell(sound, device);
   }

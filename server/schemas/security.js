@@ -32,7 +32,7 @@ export const requests = {
     operationId: 'setPassword',
     tags: ['Security'],
     summary: 'Sets the password of the page, or takes it away',
-    description: 'Signs out everybody but who asked. All answers of `/api/pictures` end.',
+    description: 'Signs out everybody but who asked. All answers of `/api/stream` end.',
     querystring: OF_TREE,
     body: {
       type: 'object',

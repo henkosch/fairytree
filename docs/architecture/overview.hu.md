@@ -21,7 +21,7 @@
 | # | Honnan → hova | Fajta | Mi megy rajta? | Leírás |
 |---|---|---|---|---|
 | 1 | Frontend → Szerver | hívás | HTTP és JSON: `POST` a műveletek, `GET /api/state` a teljes állapot 3 másodpercenként | [Szerver API](../contracts/http.md), [minden kérés (OpenAPI)](../api/openapi.json); az `npm run api-docs` Swagger UI-ban mutatja |
-| 2 | Szerver ⇢ Frontend | üzenet | A fán lévő kép a 3D fának, ha zene vagy más program vezérli, és a mikrofonjelző értékei. Végtelen HTTP-válasz, darabokban | [Képek a fáról](../contracts/http.md#the-pictures-on-the-tree) |
+| 2 | Szerver ⇢ Frontend | üzenet | A fán lévő kép a 3D fának, ha zene vagy más program vezérli, és a mikrofonjelző értékei. Végtelen HTTP-válasz, darabokban | [Ami magától érkezik](../contracts/http.md#what-comes-by-itself) |
 | 3 | Frontend ⇢ Szerver | üzenet | A szerkesztőben próbált effekt képei, és amit a telefon mikrofonja hall | [Élő képek](../contracts/code.md) |
 | 4 | Home Assistant ⇄ Szerver | üzenet | MQTT: parancsok be, állapot ki | [MQTT-témák](../contracts/mqtt.md) |
 | 5 | Szerver ⇄ Adatmappa | hívás | JSON-fájlok és a saját effektek | [Fájlok](../contracts/data.md) |

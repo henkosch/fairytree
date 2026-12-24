@@ -23,7 +23,7 @@ Aki átállíthatja a fényeket, az Effektíróból kódot is kipróbálhat a f�
 
 ## Más fényprogramok
 
-A **Beállítások → Más fényprogramok** kapcsolóval az xLights, a LedFx és más programok is vezérelhetik a fát. Ez fánként külön kapcsolható, és alapból ki van kapcsolva. A program akkor is figyeli ezeket az eszközöket, amíg valakinél nyitva van ez az oldal, hogy a sávok mutassák, mit hallanak; a fa ettől nem mozdul. Tudni kell róla, hogy ezek a programok a DDP protokollt használják, amelyben nincs jelszó, és az sem derül ki belőle, ki küldi az adatot. Amíg be van kapcsolva, **a hálózatod bármelyik eszköze vezérelheti a fa fényeit, akkor is, ha az oldalnak van jelszava.** Másra nem használható: a program csak színeket fogad, semmit nem őriz meg, és semmire nem válaszol.
+A **Beállítások → Más fényprogramok** kapcsolóval az xLights, a LedFx és más programok is vezérelhetik a fát. Ez fánként külön kapcsolható, és alapból ki van kapcsolva. Tudni kell róla, hogy ezek a programok a DDP protokollt használják, amelyben nincs jelszó, és az sem derül ki belőle, ki küldi az adatot. Amíg be van kapcsolva, **a hálózatod bármelyik eszköze vezérelheti a fa fényeit, akkor is, ha az oldalnak van jelszava.** Másra nem használható: a program csak színeket fogad, semmit nem őriz meg, és semmire nem válaszol.
 
 - A program csak otthoni címekről fogad képeket (`10.…`, `172.16.…` és `172.31.…` között, `192.168.…`, `169.254.…`, valamint maga a gép). Ha a routeren megnyitod a portot, ez nem véd meg, mert némelyik router eltakarja, honnan jött az adat. Ezért ne nyisd meg.
 - Ha sokkal több adat érkezik, mint amennyit egy fényprogram küldeni szokott, a program néhány másodpercig semmit sem fogad.
@@ -31,7 +31,7 @@ A **Beállítások → Más fényprogramok** kapcsolóval az xLights, a LedFx é
 
 ## Külön mikrofonos eszköz
 
-A **Beállítások → Zene → Külön mikrofonos eszköz** beállítással a fa azt követi, amit egy [mikrofonos eszköz](music.hu.md) hall. Ez fánként külön kapcsolható, és alapból ki van kapcsolva. Ahogy fent, itt sincs jelszó a protokollban: amíg be van kapcsolva, a hálózatod bármelyik eszköze mozgathatja a fát, mintha zene szólna. Másra nem használható.
+A **Beállítások → Zene → Külön mikrofonos eszköz** beállítással a fa azt követi, amit egy [mikrofonos eszköz](music.hu.md) hall. Ez fánként külön kapcsolható, és alapból ki van kapcsolva. A program akkor is figyeli ezeket az eszközöket, amíg valakinél nyitva van ez az oldal, hogy a sávok mutassák, mit hallanak; a fa ettől nem mozdul. Ahogy fent, itt sincs jelszó a protokollban: amíg be van kapcsolva, a hálózatod bármelyik eszköze mozgathatja a fát, mintha zene szólna. Másra nem használható.
 
 - Hang nem érkezik, és semmi sem marad meg: csak az, hogy 16 hangmagasság-sáv milyen erős.
 - A program csak otthoni címeket hall meg, a túl sok adatot nem fogadja, semmire nem válaszol, és ami nem villoghat, az nem villog.

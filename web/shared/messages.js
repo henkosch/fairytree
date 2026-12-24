@@ -1,6 +1,6 @@
 /* The pictures on the real tree, and what the microphones hear, on their way to a page: how
  * they are written on the server (server/message-stream.js) and read in the page
- * (web/app/data/picture-stream.js).
+ * (web/app/data/page-stream.js).
  *
  * A message, little-endian:
  *    0  uint32   what it is, one of KINDS
@@ -14,8 +14,7 @@ export const KINDS = {
   alive: 0, // nothing new, but the way is open
   picture: 1,
   end: 2, // the show comes back
-  nothing: 3, // there is nothing. Only for whoever asks for one by one
-  sound: 4,
+  sound: 3,
 };
 const HEAD = 16;
 /** No tree has so many LEDs. */

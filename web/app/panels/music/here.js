@@ -140,7 +140,7 @@ export function openHere(box, { connection, page, view, t }) {
       el('p', { className: 'lead' }, t('music.what')),
       ...(why ? instead(why) : [startButton(now), says, isRelayed() && now.canReach ? note('music.relayed') : null]),
       now.note ? el('p', { className: 'music-note', role: 'status' }, t(now.note)) : null,
-      ...(now.phase === 'on' ? [meter.element, note('music.meter_note')] : []),
+      ...(now.phase === 'on' ? [meter.element, el('p', { className: 'note' }, `${t('music.meter_note')} ${t('music.meter_marks')}`)] : []),
       ...(why ? [] : whichOne(now)),
       ...(why ? [] : [where(now), ...effectChoice(t, now.effect.id, session.choose)]),
       ...(why ? [] : sensitivitySlider(t, now.sensitivity, session.setSensitivity)),

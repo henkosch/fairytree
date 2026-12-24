@@ -5,10 +5,15 @@ import { el } from '../../ui/dom.js';
 import { BARS, openBars } from './bars.js';
 
 const seconds = () => performance.now() / 1000;
-const SAYS = { nothing: 'music.meter_nothing', quiet: 'music.meter_quiet', hears: 'music.meter_hears' };
+const SAYS = {
+  waiting: 'music.meter_waiting',
+  nothing: 'music.meter_nothing',
+  quiet: 'music.meter_quiet',
+  hears: 'music.meter_hears',
+};
 
-/** `isTiny`: for the button on the picture, without words. Returns { element, hear, play }: hear(sound) takes
- * { strengths, countsFrom } (bars.js), and play() lets it move until what that returns is called. */
+/** `isTiny`: for the button on the picture, without words. Returns { element, hear, connect, play }: hear(sound)
+ * takes the sound of a moment (web/music/strengths.js), connect(isThere) says whether anything can come, and play() lets it move until what that returns is called. */
 export function openMeter(t, { isTiny = false } = {}) {
   const isCalm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const bars = openBars({ isCalm });
@@ -45,6 +50,7 @@ export function openMeter(t, { isTiny = false } = {}) {
   return {
     element,
     hear: sound => bars.hear(sound, seconds()),
+    connect: bars.connect,
     play() {
       let before = seconds();
       let asked = 0;

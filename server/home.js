@@ -8,10 +8,11 @@
 import { hide, log } from '../common/log.js';
 import { find } from '../player/effects.js';
 import { openFlashingRule, openFrameRate } from './brightness.js';
+import { openMessageStreams } from './message-stream.js';
 import { openOwnShows } from './own-shows.js';
 import { sameLights } from './points.js';
 import { openJobs } from './scan-jobs.js';
-import { openSoundMeter } from './sound-meter.js';
+import { openSoundTopic } from './sound-meter.js';
 import { openSoundPort } from './sound-port.js';
 import { saveInto } from './store.js';
 import { openStrings } from './strings.js';
@@ -37,7 +38,8 @@ export function openHome(store, { version, plays }) {
   const trees = [];
   const stringsOf = new Map(), marksOf = new Map();          // tree -> its strings; what onMarks said (flashing.js)
   const treeOf = id => trees.find(tree => tree.id === id);
-  const jobs = openJobs(), soundPort = openSoundPort(), soundMeter = openSoundMeter({ soundPort });
+  const jobs = openJobs(), soundPort = openSoundPort(), sound = openSoundTopic({ soundPort });
+  const streams = openMessageStreams();
 
   stringsOf.set(FIRST_TREE, openStrings(store));
   for (const { id } of list.all()) {
@@ -204,13 +206,13 @@ export function openHome(store, { version, plays }) {
         await Promise.all(trees.map(tree => tree.lookAgain()));
       }
     },
-    /** What the microphone devices say, for a page: { fps, isOne } (sound-meter.js). */
-    watchSound: soundMeter.watch,
-    /** Whoever watches a tree or the devices has to ask again, and is asked for the password. */
-    endWatching() {
-      soundMeter.closeAll();
-      for (const tree of trees) tree.endWatching();
-    },
+    /** What a page gets by itself: `what` lists 'pictures', what covers the show on this tree, and 'sound', what the
+     * microphone devices say; { fps, isOne } as in message-stream.js. */
+    watch: ({ tree, what, ...how }) => (
+      streams.watch({ topics: what.map(name => ({ pictures: tree.pictures, sound })[name]), ...how })
+    ),
+    /** Whoever watches has to ask again, and is asked for the password. */
+    endWatching: streams.closeAll,
     fps: frameRate.fps,
     /** So many pictures a second at most, on all trees from now on. */
     setFps(fps) {
@@ -223,7 +225,8 @@ export function openHome(store, { version, plays }) {
     async close() {
       own.close();
       jobs.close();
-      soundMeter.close();
+      streams.closeAll();
+      sound.close();
       await Promise.all(trees.map(tree => tree.close()));
     },
   };

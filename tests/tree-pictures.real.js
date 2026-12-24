@@ -11,8 +11,8 @@ import { hasChrome, withChrome } from '../tools/lib/chrome.js';
 import { PAGE_IS_READY, click } from '../tools/lib/in-page.js';
 import { song } from '../tools/lib/made-up-song.js';
 import { now } from '../common/clock.js';
-import { openPictureStream } from '../web/app/data/picture-stream.js';
-import { KINDS, openMessages } from '../web/shared/picture-messages.js';
+import { openPageStream } from '../web/app/data/page-stream.js';
+import { KINDS, openMessages } from '../web/shared/messages.js';
 import { freePorts } from './help/fake-govee.js';
 import { made, ports } from './help/made-up-tree.js';
 import { openOurs, openPretendedDevice } from './help/pretended-device.js';
@@ -50,7 +50,7 @@ const isShown = async () => (await home.state()).music_device.shown;
 function listen(signal, query = '') {
   const heard = [];
   const messages = openMessages();
-  fetch(`${home.url}api/pictures${query}`, { signal })
+  fetch(`${home.url}api/stream?what=pictures${query}`, { signal })
     .then(async ({ body }) => {
       for await (const piece of body) for (const one of messages(piece)) heard.push({ ...one, at: performance.now() });
     })
@@ -69,19 +69,21 @@ test('whoever asks gets the pictures as long as they cover the show, and then th
   await follow();
   await eventually('it is shown', isShown);
   await pause(3000);
-  const few = listen(ending.signal, '?fps=5');
+  const few = listen(ending.signal, '&fps=5');
   await pause(4000);
   const pictures = heard.filter(({ kind }) => kind === KINDS.picture);
   assert.ok(pictures.length > 150 && pictures.length < 235, `${pictures.length} in seven seconds`);
   assert.ok(pictures.every(({ bytes }) => bytes.length === 2 * 3 * LEDS));
   assert.ok(few.length > 15 && few.length < 25, `${few.length} at five a second`);
-  assert.equal((await fetch(`${home.url}api/pictures?fps=0`)).status, 400);
+  for (const wrong of ['what=pictures&fps=0', 'what=noise', '']) {
+    assert.equal((await fetch(`${home.url}api/stream?${wrong}`)).status, 400);
+  }
   await home.post('show', { id: 'velvet' });
   await eventually('the end', () => heard.at(-1).kind === KINDS.end, 3000);
   const { rest_s, fade_s } = heard.at(-1);
   assert.deepEqual([rest_s, fade_s], [0, 1.5]);
-  const one = new Uint8Array(await (await fetch(`${home.url}api/pictures?one`)).arrayBuffer());
-  assert.equal(openMessages()(one)[0].kind, KINDS.nothing);
+  const one = new Uint8Array(await (await fetch(`${home.url}api/stream?what=pictures&one`)).arrayBuffer());
+  assert.deepEqual(openMessages()(one).map(({ kind }) => kind), [KINDS.alive, KINDS.end]);
 });
 
 /** Notes in the page for so long what its 3D tree shows, 24 values of each picture, and when. */
@@ -121,7 +123,7 @@ test('the 3D tree shows what is on the lights, from its soft beginning to its so
       const page = await open('./');
       await page.wait(PAGE_IS_READY);
       await page.run('view3d.ready()');
-      const asked = `performance.getEntriesByType('resource').filter(one => one.name.includes('api/pictures')).length`;
+      const asked = `performance.getEntriesByType('resource').filter(one => one.name.includes('api/stream')).length`;
       assert.equal(await page.run(asked), 0, 'nobody asks while nothing covers the show');
       await follow();
       await eventually('it is shown', isShown);
@@ -160,6 +162,15 @@ test('the 3D tree shows what is on the lights, from its soft beginning to its so
   );
 });
 
+/** In the page, before its own scripts: how many answers without a length are read just now, as `open`. */
+const COUNT_ANSWERS = `window.open = 0;
+  const real = window.fetch;
+  window.fetch = async (address, how) => {
+    if (!String(address).startsWith('api/stream')) return real(address, how);
+    window.open++;
+    how.signal.addEventListener('abort', () => window.open--);
+    return real(address, how);
+  };`;
 /** A proxy that hands an answer on only when it is whole. */
 async function openHoldingProxy() {
   const relay = http.createServer((req, res) => {
@@ -222,7 +233,8 @@ test('on a slow way there are fewer pictures, and none of them is old', HOW, asy
   const way = await openNarrowWay(14000);
   t.after(way.close);
   const seen = [];
-  const stop = openPictureStream({ of: what => `${way.url}api/${what}`, see: ({ made_s }) => seen.push({ made_s, late: now() - made_s }) });
+  const watch = openPageStream({ of: what => `${way.url}api/${what}` });
+  const stop = watch('pictures', ({ made_s }) => made_s && seen.push({ made_s, late: now() - made_s }));
   t.after(stop);
   await pause(25000);
   const late = seen.filter(({ made_s }) => made_s > now() - 8).map(one => one.late).sort((a, b) => a - b);
@@ -231,15 +243,47 @@ test('on a slow way there are fewer pictures, and none of them is old', HOW, asy
   assert.ok(late.at(-1) < 1.2, `${late.at(-1)}`);
 });
 
+test('three pages of one browser have what they want, and each has one answer for all of it', IN_CHROME, async () => {
+  await follow();
+  await eventually('it is shown', isShown);
+  await withChrome(
+    async open => {
+      const pages = [];
+      for (let i = 0; i < 3; i++) {
+        const page = await open('./', { before: COUNT_ANSWERS, staysSeen: true });
+        pages.push(page);
+        await page.wait(PAGE_IS_READY);
+        await page.run(click('#microphone'));
+        await page.wait(`!!document.querySelector('.meter-row')`);
+      }
+      await pause(2000);
+      for (const page of pages) {
+        assert.equal(await page.run('document.hidden'), false);
+        assert.equal(await page.run('open'), 1);
+        const ms = await page.run(`(async () => {
+          const from = performance.now();
+          await (await fetch('api/state')).json();
+          return performance.now() - from;
+        })()`);
+        assert.ok(ms < 2000, `the state after ${ms} ms`);
+        assert.equal(await page.run(`document.querySelector('.meter-row .meter').dataset.state`), 'hears');
+        assert.deepEqual(page.errors, []);
+      }
+      for (const page of pages) await page.close();
+    },
+    { home: home.url },
+  );
+});
+
 test('they are behind the sign-in, and a new password ends what is under way', HOW, async () => {
   await follow();
   await eventually('it is shown', isShown);
-  const answer = await fetch(`${home.url}api/pictures`);
+  const answer = await fetch(`${home.url}api/stream?what=pictures,sound`);
   const isOver = (async () => {
     for await (const piece of answer.body) assert.ok(piece.length);
     return true;
   })();
   assert.equal((await home.post('password', { password: 'a long secret' })).status, 200);
   assert.equal(await isOver, true);
-  for (const query of ['', '?one']) assert.equal((await fetch(`${home.url}api/pictures${query}`)).status, 401);
+  for (const query of ['', '&one']) assert.equal((await fetch(`${home.url}api/stream?what=sound${query}`)).status, 401);
 });

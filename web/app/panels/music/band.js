@@ -86,7 +86,7 @@ export function openBand({ rate, effect, sensitivity, mayFlash, treeFps, quiet }
     /** What the microphone has given since this was asked last, for a meter (bars.js); null if that is nothing. */
     takeSound() {
       const bands_db = hearing.takeStrongest();
-      return bands_db && { strengths: measure.strengths(bands_db), countsFrom: measure.countsFrom(sensitivity) };
+      return bands_db && measure.soundOf(bands_db, sensitivity);
     },
     choose: next => playing.choose(next, hearing.time),
     /** Pictures for a real tree with this layout, as bytes; null: not any more. */
