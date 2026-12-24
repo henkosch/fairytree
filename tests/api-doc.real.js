@@ -11,7 +11,7 @@ import { made } from './help/made-up-tree.js';
 import { DATA, start, stop } from './help/run-server.js';
 import { eventually } from './help/wait.js';
 import { phonesAround, viewOf } from '../tools/lib/made-up-scan.js';
-import { shows } from '../shared/catalogue.js';
+import { shows } from '../effects/engine/catalogue/catalogue.js';
 import { KINDS, openMessages } from '../shared/messages.js';
 import naturalTree from '../shared/trees/natural.js';
 

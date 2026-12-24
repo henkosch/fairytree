@@ -1,7 +1,7 @@
 /* The wires on the 3D tree while somebody sets up their lights: how they would run
  * with the answers so far.
  */
-import { strings as treeStrings } from '../../../effects/draw.js';
+import { strings as treeStrings } from '../../../effects/engine/draw.js';
 import { copyOf, pictureOf } from '../../../shared/tree-choice.js';
 import { widened } from '../../../shared/trees/look.js';
 import naturalTree from '../../../shared/trees/natural.js';

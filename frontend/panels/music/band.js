@@ -5,11 +5,11 @@
  * the next picture, thirty in a second and for the real tree as many as its lights show,
  * and at a beat at once.
  */
-import { onTree, placesOf, strings } from '../../../effects/draw.js';
-import { openCalming } from '../../../effects/music/calming.js';
-import { openHearing } from '../../../effects/music/hearing.js';
+import { onTree, placesOf, strings } from '../../../effects/engine/draw.js';
+import { openCalming } from '../../../effects/engine/hearing/calming.js';
+import { openHearing } from '../../../effects/engine/hearing/hearing.js';
 import { bytesOf, openPlaying } from '../../../effects/music/playing.js';
-import { measureOfPage } from '../../../effects/music/strengths.js';
+import { measureOfPage } from '../../../effects/engine/hearing/strengths.js';
 
 const SCREEN_FPS = 30;
 const EARLY_S = 0.0055; // sound comes in pieces of a hundredth of a second: half of one too early is on time

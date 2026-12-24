@@ -6,7 +6,7 @@ import { lessonFile, readOurs } from '../help/editor.js';
 import { drawingOf, effectOf } from '../help/own-text.js';
 import { treeOf } from '../../tools/lib/measure.js';
 import { SOLUTIONS, TASKS } from '../../frontend/panels/code/tasks.js';
-import { strings, useTree } from '../../effects/draw.js';
+import { strings, useTree } from '../../effects/engine/draw.js';
 import * as helpers from '../../effects/helpers.js';
 import { WAYS } from './ways-to-solve.js';
 

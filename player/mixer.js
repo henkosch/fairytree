@@ -16,7 +16,7 @@
  * @property {number} [blend_s]  how long other settings of the same show take to blend in; without it they are
  *   there at once
  */
-import { same } from '../shared/settings.js';
+import { same } from '../effects/engine/catalogue/settings.js';
 import { openRun } from './run.js';
 
 const FADE_S = 1;

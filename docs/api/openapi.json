@@ -934,7 +934,7 @@
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/State" } } }
           },
           "400": {
-            "description": "Something in it is unknown or out of its range, or there are too many. What it is, only the page says: it checks first, with `checkRecipe` in `effects/recipes/recipe.js`. (`not a good recipe`)",
+            "description": "Something in it is unknown or out of its range, or there are too many. What it is, only the page says: it checks first, with `checkRecipe` in `effects/engine/recipes/recipe.js`. (`not a good recipe`)",
             "content": {
               "application/json": {
                 "schema": { "$ref": "#/components/schemas/Error" },

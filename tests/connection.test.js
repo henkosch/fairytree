@@ -13,7 +13,7 @@ globalThis.document = {
   },
 };
 const { connect } = await import('../frontend/data/connection.js');
-const { find, shows } = await import('../shared/catalogue.js');
+const { find, shows } = await import('../effects/engine/catalogue/catalogue.js');
 
 const METHODS = [
   'backup',

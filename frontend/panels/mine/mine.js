@@ -1,7 +1,7 @@
 /* Everything of one's own in one list, and the three ways to a new one. */
-import { fromRecipe } from '../../../effects/recipes/layers.js';
-import { find } from '../../../shared/catalogue.js';
-import { NEW } from '../../../shared/recipes.js';
+import { fromRecipe } from '../../../effects/engine/recipes/layers.js';
+import { find } from '../../../effects/engine/catalogue/catalogue.js';
+import { NEW } from '../../../effects/engine/catalogue/recipes.js';
 import { codePicture } from './code-picture.js';
 import { button, careful, el, icon } from '../../ui/dom.js';
 import { dropDraft } from '../../own/drafts.js';

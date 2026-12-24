@@ -46,7 +46,7 @@ Try it first as a file of your own, in `data/effects` or in the effect editor of
 1. Put the file into the folder of its family, `effects/calm/tide.js` for example, with an `id`: the name of the file. Import the helpers from `'../helpers.js'`, and nothing else: people open it in the effect editor to learn from it.
 2. Add it to `effects/index.js`: a line with the import, and its name in the list.
 3. Write its name, text and story into `shared/locales/en/effects.js`, under its id. In every other language too, or `tide: 'TO TRANSLATE'` if you do not speak it.
-4. Give it a place among the cards: `SHOWCASE` in `shared/catalogue.js`.
+4. Give it a place among the cards: `SHOWCASE` in `effects/engine/catalogue/catalogue.js`.
 5. `npm run record -- tide` records what it draws and measures whether it flashes. If it says so, add `flashes: true`.
 6. `npm run check -- tide` and `npm run sheet -- tide` show how it looks without a tree, `npm run check -- tide --tree 1x50,3x100` on others.
 7. `npm test` says what is still missing.

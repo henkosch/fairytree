@@ -14,9 +14,9 @@ import { openBars } from '../frontend/panels/music/bars.js';
 import { openDeviceRows } from '../frontend/panels/music/device-rows.js';
 import { followedOf, soundOf } from '../frontend/panels/music/device-sound.js';
 import { openMeterFeed } from '../frontend/panels/music/meter-feed.js';
-import { openHearing } from '../effects/music/hearing.js';
-import { openValues } from '../effects/music/values.js';
-import { measureOfDevice, measureOfPage } from '../effects/music/strengths.js';
+import { openHearing } from '../effects/engine/hearing/hearing.js';
+import { openValues } from '../effects/engine/hearing/values.js';
+import { measureOfDevice, measureOfPage } from '../effects/engine/hearing/strengths.js';
 import { KINDS, openMessages } from '../shared/messages.js';
 import { openOurs, openWled, packetOf } from './help/pretended-device.js';
 

@@ -3,8 +3,8 @@
  *
  * It follows the same contract as the panels (docs/contracts/page.md, Panel).
  */
-import { find } from '../../../shared/catalogue.js';
-import { changed, settings } from '../../../shared/settings.js';
+import { find } from '../../../effects/engine/catalogue/catalogue.js';
+import { changed, settings } from '../../../effects/engine/catalogue/settings.js';
 import { button, el } from '../../ui/dom.js';
 import { keepChanges, oldChangesTo } from '../../own/drafts.js';
 import { titleOf } from '../../ui/names.js';

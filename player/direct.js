@@ -3,8 +3,8 @@
 
 const FPS = 30;
 
-/** On the tree of that layout, whichever is in use otherwise. `draw` and `openInside` are effects/draw.js
- * and shared/inside.js, as loaded with the effect. */
+/** On the tree of that layout, whichever is in use otherwise. `draw` and `openInside` are effects/engine/draw.js
+ * and effects/engine/inside.js, as loaded with the effect. */
 export function directRun(effect, layout, { draw, openInside }) {
   const inside = openInside();
   inside.take({ default: effect });

@@ -6,10 +6,10 @@
  * When something else is played, by another phone or the favourites taking turns,
  * the lab keeps its work and says so; only its person decides what comes next.
  */
-import { recolour } from '../../../effects/recipes/palettes.js';
-import { checkRecipe } from '../../../effects/recipes/recipe.js';
-import { find } from '../../../shared/catalogue.js';
-import { NEW } from '../../../shared/recipes.js';
+import { recolour } from '../../../effects/engine/recipes/palettes.js';
+import { checkRecipe } from '../../../effects/engine/recipes/recipe.js';
+import { find } from '../../../effects/engine/catalogue/catalogue.js';
+import { NEW } from '../../../effects/engine/catalogue/recipes.js';
 import { button, el, icon, iconButton } from '../../ui/dom.js';
 import { drafts } from '../../own/drafts.js';
 import { titleOf } from '../../ui/names.js';

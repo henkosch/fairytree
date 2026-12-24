@@ -2,7 +2,7 @@
  * microphone hears, a hundredth of a second at a time: so it comes evenly, also while
  * the page is busy or behind another tab. */
 /* global AudioWorkletProcessor, registerProcessor */
-const PIECE = 512; // samples; as many as effects/music/hearing.js looks at together, at the usual rates
+const PIECE = 512; // samples; as many as effects/engine/hearing/hearing.js looks at together, at the usual rates
 
 class Ear extends AudioWorkletProcessor {
   piece = new Float32Array(PIECE);

@@ -8,7 +8,7 @@
  * ready (tree3d/growing.js), so the page never waits for it. Another tree takes the
  * place of the one before when it has grown; until then that one plays on.
  */
-import { useTree } from '../../effects/draw.js';
+import { useTree } from '../../effects/engine/draw.js';
 import { openBrightness } from './brightness.js';
 import { createFirMaterial } from './fir-material.js';
 import { HEIGHT } from './fit.js';

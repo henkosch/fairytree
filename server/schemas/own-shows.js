@@ -1,6 +1,6 @@
 /* What somebody made: groups, profiles, recipes, effects of their own. See index.js. */
-import { BLOCKS } from '../../effects/blocks/index.js';
-import { BLENDS, LIMITS, MOODS } from '../../effects/recipes/recipe.js';
+import { BLOCKS } from '../../effects/engine/blocks/index.js';
+import { BLENDS, LIMITS, MOODS } from '../../effects/engine/recipes/recipe.js';
 import {
   NEW_STATE, NOT_SAVED, NOT_SIGNED_IN, OF_TREE, REFUSED,
   STATE_AND_ID, UNKNOWN_TREE, refused,
@@ -292,7 +292,7 @@ export const requests = {
       200: STATE_AND_ID,
       400: refused({
         'not a good recipe': 'Something in it is unknown or out of its range, or there are too many. What it is, ' +
-          'only the page says: it checks first, with `checkRecipe` in `effects/recipes/recipe.js`.',
+          'only the page says: it checks first, with `checkRecipe` in `effects/engine/recipes/recipe.js`.',
       }),
       401: NOT_SIGNED_IN,
       404: UNKNOWN_TREE,

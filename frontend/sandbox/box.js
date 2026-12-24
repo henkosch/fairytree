@@ -5,7 +5,7 @@
  */
 import { refusal } from '../../shared/reasons.js';
 import { readEffect, readFrames, readProblem } from '../../shared/answers.js';
-import { HELPERS, INSIDE, readLibrary } from '../../shared/library.js';
+import { HELPERS, INSIDE, readLibrary } from '../../effects/engine/library.js';
 import { fromServer } from './library.js';
 
 export const FPS = 30;

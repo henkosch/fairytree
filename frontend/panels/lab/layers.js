@@ -1,8 +1,8 @@
 /* The list of the layers, the topmost first, with the controls of the one that is
  * open; and the building blocks to choose from for another one.
  */
-import { BLOCKS } from '../../../effects/blocks/index.js';
-import { LIMITS, newLayer, settingsOf } from '../../../effects/recipes/recipe.js';
+import { BLOCKS } from '../../../effects/engine/blocks/index.js';
+import { LIMITS, newLayer, settingsOf } from '../../../effects/engine/recipes/recipe.js';
 import { button, el, icon, iconButton } from '../../ui/dom.js';
 import { t } from '../../ui/i18n.js';
 import { keyed, removing } from '../../ui/refill.js';

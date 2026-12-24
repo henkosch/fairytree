@@ -1,7 +1,7 @@
 /* A small still picture of a tree with its strings, each in a colour of its own,
  * to tell the trees apart: how large they are, and how the strings run.
  */
-import { standard } from '../../../effects/lib/tree.js';
+import { standard } from '../../../effects/engine/lib/tree.js';
 
 const W = 132;
 const H = 150;

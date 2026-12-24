@@ -1,8 +1,8 @@
 /* Favourite groups: what is in them, and what they are called. */
 import { el, button, careful } from '../../ui/dom.js';
 import { keyed } from '../../ui/refill.js';
-import { find, shows } from '../../../shared/catalogue.js';
-import { FAVOURITES } from '../../../shared/book.js';
+import { find, shows } from '../../../effects/engine/catalogue/catalogue.js';
+import { FAVOURITES } from '../../../effects/engine/catalogue/book.js';
 import { groupName, nextName, titleOf } from '../../ui/names.js';
 import { thumb } from '../../tree3d/drawn.js';
 import { memory } from '../../data/storage.js';

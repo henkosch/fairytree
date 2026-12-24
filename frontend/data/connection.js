@@ -25,7 +25,7 @@
  *   watchPictures(see)   what covers the show on the lights and no page can draw: see({ bytes }) for each picture, r, g, b
  *                      of every LED, and see({ rest_s, fade_s }) at the end. Returns what ends it; there with a server
  *   watchSound(see)    what the microphone devices in the home say, some 20 times a second: see([{ id, name, ours,
- *                      address, bands }]), whoever speaks (effects/music/values.js), or see(null) while there is no
+ *                      address, bands }]), whoever speaks (effects/engine/hearing/values.js), or see(null) while there is no
  *                      connection for it. Returns what ends it; there with a server
  *   broker             the connection to Home Assistant: get(), change(settings), see api/mqtt; or null
  *   backup             all settings as one file: get(), check(file), restore(file), before(), undo(), see
@@ -41,7 +41,7 @@
  * The catalogue knows the own shows in it by the time it is told. What the
  * server refuses is an error, with its word for it as `reason`.
  */
-import { setOwn } from '../../shared/catalogue.js';
+import { setOwn } from '../../effects/engine/catalogue/catalogue.js';
 import { guarded } from './announcer.js';
 import { about, ask } from './ask.js';
 import { inBrowser } from './in-browser.js';

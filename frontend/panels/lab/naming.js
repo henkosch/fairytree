@@ -1,5 +1,5 @@
 /* The form that asks for the name and the mood of an effect before it is saved. */
-import { LIMITS, MOODS } from '../../../effects/recipes/recipe.js';
+import { LIMITS, MOODS } from '../../../effects/engine/recipes/recipe.js';
 import { button, el } from '../../ui/dom.js';
 import { t } from '../../ui/i18n.js';
 import { keyed } from '../../ui/refill.js';

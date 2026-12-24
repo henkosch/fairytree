@@ -5,7 +5,7 @@ import test from 'node:test';
 import { fakePage } from './help/fake-page.js';
 
 fakePage();
-const { find, setOwn } = await import('../shared/catalogue.js');
+const { find, setOwn } = await import('../effects/engine/catalogue/catalogue.js');
 const { openKeeping } = await import('../frontend/panels/lab/keeping.js');
 const { openWorkbench, recipeOf } = await import('../frontend/panels/lab/workbench.js');
 

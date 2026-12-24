@@ -13,7 +13,7 @@ const LOUD_S = 1.5; // so long after a sound it is said that there is one
 /** `isCalm`: with less motion. Times are seconds on any clock. */
 export function openBars({ isCalm = false } = {}) {
   let shown = Array(BARS).fill(0);
-  let latest = null; // the sound of a moment (effects/music/strengths.js)
+  let latest = null; // the sound of a moment (effects/engine/hearing/strengths.js)
   let isConnected = true;
   let heardAt = -Infinity;
   let loudAt = -Infinity;

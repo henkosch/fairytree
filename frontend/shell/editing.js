@@ -1,8 +1,8 @@
 /* The way to where something is changed: an effect made of layers in the lab, a
  * program in the effect editor, and the colours of everything else at its card.
  */
-import { find } from '../../shared/catalogue.js';
-import { codeIn } from '../../shared/settings.js';
+import { find } from '../../effects/engine/catalogue/catalogue.js';
+import { codeIn } from '../../effects/engine/catalogue/settings.js';
 import { need } from '../ui/i18n.js';
 import { entryOf } from '../own/effects.js';
 import { load } from '../panels/index.js';

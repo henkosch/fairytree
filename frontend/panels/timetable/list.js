@@ -1,5 +1,5 @@
 /* The entries of the timetable below each other, and how one begins. */
-import { find } from '../../../shared/catalogue.js';
+import { find } from '../../../effects/engine/catalogue/catalogue.js';
 import { button, el } from '../../ui/dom.js';
 import { t } from '../../ui/i18n.js';
 import { treeName } from '../../ui/names.js';

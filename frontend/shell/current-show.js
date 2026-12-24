@@ -13,9 +13,9 @@
  *   'saved'       it goes on under another name
  *   'restricted'  nothing may flash from now on
  */
-import { asShow } from '../../shared/book.js';
-import { FIRST, find } from '../../shared/catalogue.js';
-import { same, settings } from '../../shared/settings.js';
+import { asShow } from '../../effects/engine/catalogue/book.js';
+import { FIRST, find } from '../../effects/engine/catalogue/catalogue.js';
+import { same, settings } from '../../effects/engine/catalogue/settings.js';
 import { changesTo, keepChanges } from '../own/drafts.js';
 import { memory } from '../data/storage.js';
 import { openFlashGuard } from './flash-guard.js';

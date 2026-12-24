@@ -2,8 +2,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { openBrokerSettings } from '../server/home-assistant/settings.js';
-import { openBook } from '../shared/book.js';
-import { find, shows } from '../shared/catalogue.js';
+import { openBook } from '../effects/engine/catalogue/book.js';
+import { find, shows } from '../effects/engine/catalogue/catalogue.js';
 
 test('the trees the broker knows of are noted in any case, and it is not tried every second', t => {
   t.mock.timers.enable({ apis: ['setTimeout'] });

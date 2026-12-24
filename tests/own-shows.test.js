@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { ownShows } from '../frontend/data/own-shows.js';
 import { eventually } from './help/wait.js';
-import { flashes } from '../shared/flashing.js';
-import { strings } from '../effects/draw.js';
+import { flashes } from '../effects/engine/flashing.js';
+import { strings } from '../effects/engine/draw.js';
 
 const snow = version => ({
   id: 'own-snow',

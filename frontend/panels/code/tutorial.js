@@ -1,7 +1,7 @@
 /* The tutorial: which step one is at, whether its task is solved, and what one
  * can do with the code of a step. How it looks is in tabs/lessons.js.
  */
-import { stringsOf } from '../../../effects/draw.js';
+import { stringsOf } from '../../../effects/engine/draw.js';
 import { current as language, t } from '../../ui/i18n.js';
 import { ownEffects } from '../../own/effects.js';
 import { freeName } from '../../ui/names.js';

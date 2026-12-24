@@ -1,5 +1,5 @@
 /* The form for one entry of the timetable. It writes into the entry at once. */
-import { shows } from '../../../shared/catalogue.js';
+import { shows } from '../../../effects/engine/catalogue/catalogue.js';
 import { button, careful, el, slider } from '../../ui/dom.js';
 import { t } from '../../ui/i18n.js';
 import { groupName, titleOf } from '../../ui/names.js';

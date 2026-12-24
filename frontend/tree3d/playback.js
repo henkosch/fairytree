@@ -4,7 +4,7 @@
  * A show here is { effect, params, draw: [one drawer per string], start }, on the
  * clock of performance.now(), in seconds.
  */
-import { drawer } from '../../effects/draw.js';
+import { drawer } from '../../effects/engine/draw.js';
 import { openCovering } from '../../shared/covering.js';
 
 const FPS = 30; // the strings get this many frames a second, so the picture steps the same way

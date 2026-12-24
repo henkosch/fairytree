@@ -36,7 +36,7 @@ let loading = Promise.resolve();         // one at a time: they share the versio
 function load() {
   const loaded = loading.then(async () => {
     version++;
-    const files = ['effects/draw.js', 'shared/catalogue.js', 'shared/inside.js'];
+    const files = ['effects/engine/draw.js', 'effects/engine/catalogue/catalogue.js', 'effects/engine/inside.js'];
     const [draw, catalogue, { openInside }] = await Promise.all(files.map(file => import(ROOT_URL + file)));
     draw.useTree(layout);
     catalogue.setOwn(own);
@@ -65,7 +65,7 @@ export function runOf(id, on) {
   return directRun(show.effect, on, now);
 }
 
-// The catalogue (shared/catalogue.js), with the effects as they are now.
+// The catalogue (effects/engine/catalogue/catalogue.js), with the effects as they are now.
 export function setOwn(lists) {
   own = lists;
   now.catalogue.setOwn(own);

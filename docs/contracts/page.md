@@ -33,7 +33,7 @@ The page never calls `fetch` for its data. `frontend/data/connection.js` returns
 
 In Home Assistant a 401 is not ours: the page stands in a frame there, and Home Assistant lets it in with a cookie that is over 15 minutes after the last request, for example while the phone slept. Only the page around ours can renew it, and it does. So `frontend/data/entry.js` never loads the page again there on a 401. For whoever asked, it is as if nobody had answered; the state has `isShutOut`, the page says so with a button that loads Home Assistant again, and as soon as it is let in it goes on. Loading a newer page asks `GET api/health` first, everywhere.
 
-If nothing may flash, the browser form holds back what is not known to be harmless by the same rule as the server (`shared/held-back.js`, `shared/own-checks.js`). It has no lookout: what flashes only after the time that is measured is seen there, as on the page's screen when it plays "Only on the screen".
+If nothing may flash, the browser form holds back what is not known to be harmless by the same rule as the server (`effects/engine/catalogue/held-back.js`, `shared/own-checks.js`). It has no lookout: what flashes only after the time that is measured is seen there, as on the page's screen when it plays "Only on the screen".
 
 The browser form is used on GitHub Pages, with `?demo`, and when nobody answers `GET api/state`. All addresses are relative, so the page works under any sub-address.
 

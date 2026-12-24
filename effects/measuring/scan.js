@@ -5,7 +5,7 @@
  * its opposite, so the camera's changing exposure does not matter.
  */
 import { allLeds, bulbId, mod, placesOf } from '../helpers.js';
-import { keep } from '../lib/keep.js';
+import { keep } from '../engine/lib/keep.js';
 
 export const SCAN = { slot_s: 0.25, level: [80, 80, 80] };
 export default {

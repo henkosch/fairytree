@@ -8,10 +8,10 @@ import path from 'node:path';
 import { find, isMeasuring, layoutInUse, setOwn, shows, useLayout } from '../../player/effects.js';
 import { effectsOf, idOf, readTexts } from '../../player/own-files.js';
 import { openRun } from '../../player/run.js';
-import { placesOf, strings } from '../../effects/draw.js';
-import { checkRecipe } from '../../effects/recipes/recipe.js';
-import { flashWatcher, pictureOf, runFlashes } from '../../shared/flashing.js';
-import { openHearing } from '../../effects/music/hearing.js';
+import { placesOf, strings } from '../../effects/engine/draw.js';
+import { checkRecipe } from '../../effects/engine/recipes/recipe.js';
+import { flashWatcher, pictureOf, runFlashes } from '../../effects/engine/flashing.js';
+import { openHearing } from '../../effects/engine/hearing/hearing.js';
 import { MUSIC_EFFECTS, drawMusic } from '../../effects/music/index.js';
 import { RATE, samplesOf, song, throughPhone } from './made-up-song.js';
 

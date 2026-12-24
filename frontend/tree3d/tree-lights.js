@@ -1,6 +1,6 @@
 /* The lights of one tree: where its LEDs are on the 3D tree, and their colours. */
 import * as THREE from '../vendor/three/three.module.min.js';
-import { stringsOf } from '../../effects/draw.js';
+import { stringsOf } from '../../effects/engine/draw.js';
 import { createBulbs } from './bulbs.js';
 import { fit } from './fit.js';
 

@@ -2,7 +2,7 @@
  * stands beside it. Each part is a file of its own; here they get to know each
  * other. It is put up once its texts are there, a moment after the picture.
  */
-import { find } from '../../shared/catalogue.js';
+import { find } from '../../effects/engine/catalogue/catalogue.js';
 import { announcer } from '../data/announcer.js';
 import { createCards } from './cards.js';
 import { byId } from '../ui/dom.js';

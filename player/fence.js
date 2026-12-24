@@ -19,7 +19,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { goAlong, goLast } from '../shared/node/priority.js';
 import { readEffect, readFrames, readProblem } from '../shared/answers.js';
-import { HELPERS, INSIDE, readLibrary } from '../shared/library.js';
+import { HELPERS, INSIDE, readLibrary } from '../effects/engine/library.js';
 import { why } from '../shared/reasons.js';
 import { playAhead } from './ahead.js';
 import { openQuestions } from './questions.js';

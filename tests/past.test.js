@@ -135,8 +135,8 @@ const { titleOf } = await import('../frontend/ui/names.js');
 const { openPlaying } = await import('../frontend/shell/playing.js');
 const { isSaved, stepOf } = await import('../frontend/shell/steps.js');
 const { keepChanges } = await import('../frontend/own/drafts.js');
-const { find, setOwn } = await import('../shared/catalogue.js');
-const { NEW } = await import('../shared/recipes.js');
+const { find, setOwn } = await import('../effects/engine/catalogue/catalogue.js');
+const { NEW } = await import('../effects/engine/catalogue/recipes.js');
 
 test('a recipe that is being written is one step by its name, a show by its id', () => {
   const recipe = (name, strength) => ({

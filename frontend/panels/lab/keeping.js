@@ -1,7 +1,7 @@
 /* Keeping what the lab works on: saving it, under this name or another, and
  * removing it.
  */
-import { find } from '../../../shared/catalogue.js';
+import { find } from '../../../effects/engine/catalogue/catalogue.js';
 import { button, careful, el } from '../../ui/dom.js';
 import { dropDraft, keepChanges, touch } from '../../own/drafts.js';
 import { t } from '../../ui/i18n.js';

@@ -9,7 +9,7 @@ import vm from 'node:vm';
 import { settled } from './help/wait.js';
 import { SANDBOX_POLICY } from '../server/guard.js';
 import { readEffect, readFrames, readProblem } from '../shared/answers.js';
-import { readLibrary } from '../shared/library.js';
+import { readLibrary } from '../effects/engine/library.js';
 import { streamOf } from '../frontend/sandbox/stream.js';
 import { flashes, record } from '../frontend/sandbox/recording.js';
 import { tryOut } from '../frontend/panels/code/trial.js';

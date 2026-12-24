@@ -1,6 +1,6 @@
 /* What an effect that somebody wrote as a program has to be: a file in
  * data/effects/ on the server, or a text in the effect editor. */
-import { cleanName } from '../effects/recipes/recipe.js';
+import { cleanName } from './clean-name.js';
 import { refusal } from './reasons.js';
 
 const MOODS = ['calm', 'party', 'night'];

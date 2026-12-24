@@ -2,8 +2,8 @@
  * it fast enough, can one see it, and does it flash? It runs behind the fence
  * like everywhere else (run.js), so nothing it does harms whoever tries it.
  */
-import { placesOf } from '../effects/draw.js';
-import { runFlashes } from '../shared/flashing.js';
+import { placesOf } from '../effects/engine/draw.js';
+import { runFlashes } from '../effects/engine/flashing.js';
 import { refusal } from '../shared/reasons.js';
 import livingRoom from '../shared/trees/living_room.js';
 import { openRun } from './run.js';

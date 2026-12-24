@@ -2,7 +2,7 @@
  * the real tree in step. The parts are in shell/; they are put together here and
  * in shell/surroundings.js.
  */
-import { codeIn } from '../shared/settings.js';
+import { codeIn } from '../effects/engine/catalogue/settings.js';
 import { tidyTreeChoice } from '../shared/tree-choice.js';
 import { announcer } from './data/announcer.js';
 import { connect } from './data/connection.js';

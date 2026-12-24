@@ -1,7 +1,7 @@
 /* What plays in the online demo: what somebody has chosen, or one of a group after the
  * other. On the server that is server/program.js, for a timetable, too.
  */
-import { nextOf } from '../../../shared/book.js';
+import { nextOf } from '../../../effects/engine/catalogue/book.js';
 
 /** So long each of a group plays: chance decides between the two, in seconds. */
 const TURN_S = [120, 180];

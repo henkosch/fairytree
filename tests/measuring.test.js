@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { treeOf } from '../tools/lib/measure.js';
-import { drawer, useTree } from '../effects/draw.js';
+import { drawer, useTree } from '../effects/engine/draw.js';
 import calibrate from '../effects/measuring/calibrate.js';
 import levels from '../effects/measuring/levels.js';
 import scan, { SCAN, codeFor, litIn } from '../effects/measuring/scan.js';

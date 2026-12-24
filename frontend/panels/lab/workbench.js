@@ -9,9 +9,9 @@
  *            or it is 'empty'
  *   absence  '' while it plays; 'away' if something else does, and 'refused' if it must not, for it would flash
  */
-import { find } from '../../../shared/catalogue.js';
-import { NEW } from '../../../shared/recipes.js';
-import { checkRecipe } from '../../../effects/recipes/recipe.js';
+import { find } from '../../../effects/engine/catalogue/catalogue.js';
+import { NEW } from '../../../effects/engine/catalogue/recipes.js';
+import { checkRecipe } from '../../../effects/engine/recipes/recipe.js';
 import { changesTo, drafts, dropDraft, keepDraft, newDraft, ownWork } from '../../own/drafts.js';
 import { freeName, titleOf } from '../../ui/names.js';
 import { openHistory } from './history.js';

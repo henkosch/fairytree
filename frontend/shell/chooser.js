@@ -1,8 +1,8 @@
 /* The page of the cards: the notes on top of it, the buttons that choose which
  * cards are shown, and the cards.
  */
-import { find, shows } from '../../shared/catalogue.js';
-import { FAVOURITES } from '../../shared/book.js';
+import { find, shows } from '../../effects/engine/catalogue/catalogue.js';
+import { FAVOURITES } from '../../effects/engine/catalogue/book.js';
 import { byId, el, icon, label } from '../ui/dom.js';
 import { t } from '../ui/i18n.js';
 import { isSmall, sideScrolls } from '../ui/layout.js';

@@ -2,7 +2,7 @@
  * (frontend/tree3d/playback.js), without anything of 3D. */
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { useTree } from '../effects/draw.js';
+import { useTree } from '../effects/engine/draw.js';
 import livingRoom from '../shared/trees/living_room.js';
 import { openPlayback } from '../frontend/tree3d/playback.js';
 

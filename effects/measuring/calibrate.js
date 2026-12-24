@@ -3,8 +3,8 @@
  * one up the back. The first LED is green, the last one red.
  */
 import { TAU, addTo, bell, mix, mod, placesOf, shade, turnBy } from '../helpers.js';
-import { pick } from '../lib/colour.js';
-import { finish } from '../lib/light.js';
+import { pick } from '../engine/lib/colour.js';
+import { finish } from '../engine/lib/light.js';
 
 export default {
   id: 'calibrate',

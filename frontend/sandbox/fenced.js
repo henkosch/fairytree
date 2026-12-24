@@ -2,8 +2,8 @@
  * other: the view plays it, a card draws it, and its flashing is measured. The
  * box is opened when somebody wants a picture, and closed when nobody has for a
  * while. */
-import { strings } from '../../effects/draw.js';
-import { onNewTree } from '../../effects/lib/tree.js';
+import { strings } from '../../effects/engine/draw.js';
+import { onNewTree } from '../../effects/engine/lib/tree.js';
 import { openBox } from './box.js';
 import { streamOf } from './stream.js';
 

@@ -16,7 +16,7 @@ import {
 } from '../../frontend/panels/code/source.js';
 import { fileOf, standingAlone } from '../../frontend/panels/code/standing-alone.js';
 import { loadParser } from '../../frontend/panels/code/syntax.js';
-import { useTree } from '../../effects/draw.js';
+import { useTree } from '../../effects/engine/draw.js';
 import { EFFECTS } from '../../effects/index.js';
 import livingRoom from '../../shared/trees/living_room.js';
 

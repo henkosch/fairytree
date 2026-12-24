@@ -1,6 +1,6 @@
 /* What shows, trees and groups are called: their owner's name for them, or ours;
  * and names for new ones that are not taken yet. */
-import { find } from '../../shared/catalogue.js';
+import { find } from '../../effects/engine/catalogue/catalogue.js';
 import { current, t } from './i18n.js';
 
 /** What somebody wrote for some languages: ours, else English, else whatever there is. */

@@ -4,8 +4,8 @@
  * What one goes back to plays as it is now, and never opens a panel. What is gone
  * meanwhile, or flashes when nothing may, is left out.
  */
-import { find } from '../../shared/catalogue.js';
-import { NEW } from '../../shared/recipes.js';
+import { find } from '../../effects/engine/catalogue/catalogue.js';
+import { NEW } from '../../effects/engine/catalogue/recipes.js';
 import { byId } from '../ui/dom.js';
 import { changesTo, drafts } from '../own/drafts.js';
 import { t } from '../ui/i18n.js';

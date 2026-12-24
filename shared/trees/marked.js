@@ -2,7 +2,7 @@
  * somebody marked the LED that is right in front. Between two marks the wire
  * goes round once, and the more LEDs that takes, the wider the tree is there.
  */
-import { TAU, clamp } from '../../effects/lib/math.js';
+import { TAU, clamp } from '../math/math.js';
 
 const FRONT = TAU / 8;                 // where the page looks at the tree from
 

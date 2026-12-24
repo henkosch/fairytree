@@ -4,17 +4,18 @@ import path from 'node:path';
 import test from 'node:test';
 import { pathToFileURL } from 'node:url';
 import { contrast, cut, flashes, flips, light, movement, proper, treeOf } from '../tools/lib/measure.js';
-import { BLOCKS } from '../effects/blocks/index.js';
-import { fromLink, tidy, toLink } from '../shared/settings.js';
-import { packRecipe, unpackRecipe } from '../shared/recipes.js';
-import { drawer, strings, useTree } from '../effects/draw.js';
+import { BLOCKS } from '../effects/engine/blocks/index.js';
+import { fromLink, tidy, toLink } from '../effects/engine/catalogue/settings.js';
+import { packRecipe, unpackRecipe } from '../effects/engine/catalogue/recipes.js';
+import { drawer, strings, useTree } from '../effects/engine/draw.js';
 import { EFFECTS } from '../effects/index.js';
-import { fromRecipe } from '../effects/recipes/layers.js';
-import { BLENDS, LIMITS, checkRecipe, cleanName, newLayer, settingsOf } from '../effects/recipes/recipe.js';
-import { Random } from '../effects/lib/random.js';
+import { fromRecipe } from '../effects/engine/recipes/layers.js';
+import { BLENDS, LIMITS, checkRecipe, newLayer, settingsOf } from '../effects/engine/recipes/recipe.js';
+import { cleanName } from '../shared/clean-name.js';
+import { Random } from '../shared/math/random.js';
 import { RECIPES } from '../effects/recipes/index.js';
-import { PALETTES, recolour } from '../effects/recipes/palettes.js';
-import { surprise } from '../effects/recipes/surprise.js';
+import { PALETTES, recolour } from '../effects/engine/recipes/palettes.js';
+import { surprise } from '../effects/engine/recipes/surprise.js';
 import livingRoom from '../shared/trees/living_room.js';
 import naturalTree from '../shared/trees/natural.js';
 
@@ -365,7 +366,7 @@ test('everything in the lab has its texts, and none is left over', async () => {
     lab.options,
     settings.flatMap(d => (d.key !== 'blend' && d.options) || []),
   );
-  const source = fs.readFileSync(path.join(import.meta.dirname, '../effects/recipes/recipe.js'), 'utf8');
+  const source = fs.readFileSync(path.join(import.meta.dirname, '../effects/engine/recipes/recipe.js'), 'utf8');
   same(
     lab.problems,
     [...source.matchAll(/(?:bad\(|problem: )'(\w+)'/g)].map(m => m[1]),

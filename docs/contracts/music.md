@@ -10,15 +10,15 @@ the server:  device -> sound-port.js -> values.js -> effect (music-mode.js) ----
 
 | Where | What |
 |---|---|
-| `effects/music/moments.js`, `beats.js`, `restlessness.js` | the ear: how strong each band of pitches is goes in, a *sound* comes out |
-| `effects/music/strengths.js` | how strong the sound is on a fixed scale, for [the meter](#the-meter) |
-| `effects/music/pitches.js` | which pitches are really there, for effects that give each a place of its own |
-| `effects/music/resting.js` | what an effect gets from a microphone device while it is quiet |
-| `effects/music/hearing.js`, `spectrum.js` | the bands from the samples of a microphone. No microphone and no clock, so the tests hear made-up songs (`tools/lib/made-up-song.js`) |
-| `effects/music/values.js` | the bands from what a microphone device says |
+| `effects/engine/hearing/moments.js`, `beats.js`, `restlessness.js` | the ear: how strong each band of pitches is goes in, a *sound* comes out |
+| `effects/engine/hearing/strengths.js` | how strong the sound is on a fixed scale, for [the meter](#the-meter) |
+| `effects/engine/hearing/pitches.js` | which pitches are really there, for effects that give each a place of its own |
+| `effects/engine/hearing/resting.js` | what an effect gets from a microphone device while it is quiet |
+| `effects/engine/hearing/hearing.js`, `spectrum.js` | the bands from the samples of a microphone. No microphone and no clock, so the tests hear made-up songs (`tools/lib/made-up-song.js`) |
+| `effects/engine/hearing/values.js` | the bands from what a microphone device says |
 | `effects/music/playing.js` | one effect blending into another |
 | `effects/music/index.js`, `effects/` | the effects, and `drawMusic(effect, time, sound)`: a picture of the tree in use |
-| `effects/music/calming.js` | makes any pictures so soft that they do not flash |
+| `effects/engine/hearing/calming.js` | makes any pictures so soft that they do not flash |
 | `frontend/panels/music/` | the place on the page: `session.js` from start to stop, `tree-side.js` its real tree, `band.js` what plays, `microphone.js` and `ear.js` the sound, `quick-feed.js` the way to the real tree. `music.js` asks who listens: `here.js` or `device.js` |
 | `server/sound-port.js`, `server/music-mode.js` | a [microphone device](#a-separate-microphone-device) |
 | `packaging/voice-pe/` | what makes such a device of a Home Assistant Voice PE |
@@ -31,7 +31,7 @@ the server:  device -> sound-port.js -> values.js -> effect (music-mode.js) ----
 |---|---|
 | `level`, `bass`, `middle`, `treble` | how loud it is, all of it and the three parts, 0 to 1 in the measure of this room: a scale that follows the loudest and the quietest of the last seconds. A sound that never changes, such as a fan, is taken for silence after some seconds; so is one that is only restless, as a cooker hood or rain are: from moment to moment noise differs much more than music, and only what stands out of that counts. They rise at once and sink softly |
 | `bands` | the same for eight bands, from the deepest notes to the highest |
-| `pitches` | the same for six places that only the pitches share which are really there, the deepest first. Music from a phone's loudspeaker has no bass, and then the first place is that of the deepest pitch it has. What is there is learnt within some seconds, and the shares glide (`effects/music/pitches.js`) |
+| `pitches` | the same for six places that only the pitches share which are really there, the deepest first. Music from a phone's loudspeaker has no bass, and then the first place is that of the deepest pitch it has. What is there is learnt within some seconds, and the shares glide (`effects/engine/hearing/pitches.js`) |
 | `swell` | the same as `level`, but slow: it goes with the song and not with the beat. For backgrounds, which must not pump |
 | `flow` | seconds that count only as much as it is loud. What moves by it runs with loud music and stands still in silence |
 | `beats` | those of the last eight seconds, the oldest first: `{ number, age, strength, high }`. `number` counts on for ever, `strength` is 0 to 1 beside the others of the last seconds, `high` is 0 for a deep drum and 1 for a rattle. A beat is told at once; in the next hundredths of a second it may still turn out stronger |
@@ -49,7 +49,7 @@ As an ordinary effect, with the sound of the moment besides ([effects.md](effect
 
 - dark in silence (from a microphone device it never gets silence, see below);
 - few bright lights, and an average below that of a lamp;
-- below the rule of `shared/flashing.js` at 130 and at 174 beats a minute, although flashing may be allowed: hits are local, and they fade slowly.
+- below the rule of `effects/engine/flashing.js` at 130 and at 174 beats a minute, although flashing may be allowed: hits are local, and they fade slowly.
 
 `npm run check -- music-NAME` and `npm run sheet -- music-NAME` show one with a made-up song, `music-NAME@phone` with the same song as the small loudspeaker of a phone plays it, without bass.
 
@@ -93,7 +93,7 @@ A tree can follow a device by itself, with no page open. It is off until somebod
 
 ### The meter
 
-Eight bars, from deep to high, show what a microphone gives, so that one can tell a microphone that does not work from an effect that does. It is the raw strength on a fixed scale in dB (`effects/music/strengths.js`): not measured by what is usual in the room, not changed by the sensitivity, and nothing of what the ear makes up in silence. The page works it out: for its own microphone from the samples, for a device from its bytes.
+Eight bars, from deep to high, show what a microphone gives, so that one can tell a microphone that does not work from an effect that does. It is the raw strength on a fixed scale in dB (`effects/engine/hearing/strengths.js`): not measured by what is usual in the room, not changed by the sensitivity, and nothing of what the ear makes up in silence. The page works it out: for its own microphone from the samples, for a device from its bytes.
 
 - Three states (`panels/music/bars.js`): nothing has arrived for a second, flat and grey; it arrives and is quiet, low and still to be seen; it hears something, which is what the ear counts with this sensitivity. While the page has no connection for it, it says that it waits. They also stand there as words, without a role, so a screen reader does not say every change.
 - A mark on each bar is where the ear begins to count (`quiet_db` in `moments.js`), and the sensitivity moves it. WLED sends only the upper third of the scale and has a measure for each band; that part is taken for the whole. It has no marks, because the ear goes rather by its bands together; whether it hears something is worked out from those.

@@ -4,7 +4,7 @@ import { spawn } from 'node:child_process';
 import { look } from '../../server/scan/camera.js';
 import { FPS } from '../../server/scan/decode.js';
 import { ffmpeg } from '../../server/scan/ffmpeg.js';
-import { Random, noise } from '../../effects/lib/random.js';
+import { Random, noise } from '../../shared/math/random.js';
 import { SCAN, codeFor, litIn } from '../../effects/measuring/scan.js';
 import { HEIGHT, WIDTH, pointsOf, visible } from './made-up-scan.js';
 

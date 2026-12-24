@@ -5,9 +5,9 @@ import { KINDS, pictureOf, treeChoiceIn, treeChoiceLink, tidyTreeChoice } from '
 import { growFir } from '../frontend/tree3d/fir.js';
 import { fit } from '../frontend/tree3d/fit.js';
 import { FIRS } from '../frontend/tree3d/kinds.js';
-import { fromLink, toLink } from '../shared/settings.js';
-import { shows } from '../shared/catalogue.js';
-import { standard } from '../effects/lib/tree.js';
+import { fromLink, toLink } from '../effects/engine/catalogue/settings.js';
+import { shows } from '../effects/engine/catalogue/catalogue.js';
+import { standard } from '../effects/engine/lib/tree.js';
 import {
   MOST_LEDS,
   RANGES,

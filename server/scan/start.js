@@ -12,7 +12,7 @@
  * (climb), and the Viterbi algorithm for the way round (likeliestWay).
  */
 import { phone } from './camera.js';
-import { TAU, clamp, mod } from '../../effects/lib/math.js';
+import { TAU, clamp, mod } from '../../shared/math/math.js';
 
 /** Numbers of turns to try, if nobody said it. If somebody did, it may be a little wrong. */
 const TURNS = [2.5, 3.2, 4, 5, 6.2, 7.6, 9.4, 11.5, 14, 17, 21, 26];

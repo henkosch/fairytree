@@ -1,9 +1,9 @@
 /* Where nothing may flash: whether a show may play. What nobody has measured yet is
  * measured, which takes a moment. (The server measures what it is told, too.)
  */
-import { find, isMeasuring } from '../../shared/catalogue.js';
-import { flashes } from '../../shared/flashing.js';
-import { settings } from '../../shared/settings.js';
+import { find, isMeasuring } from '../../effects/engine/catalogue/catalogue.js';
+import { flashes } from '../../effects/engine/flashing.js';
+import { settings } from '../../effects/engine/catalogue/settings.js';
 
 const MEASURED_S = 15; // how much of a show is looked at to say whether it flashes
 

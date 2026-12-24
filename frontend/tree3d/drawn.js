@@ -2,9 +2,9 @@
  * drawn as dots on a sketch of the tree. Only what is on the screen is drawn,
  * one after the other, so the page stays light.
  */
-import { drawer, strings } from '../../effects/draw.js';
-import { onNewTree } from '../../effects/lib/tree.js';
-import { pictureOf } from '../../shared/flashing.js';
+import { drawer, strings } from '../../effects/engine/draw.js';
+import { onNewTree } from '../../effects/engine/lib/tree.js';
+import { pictureOf } from '../../effects/engine/flashing.js';
 
 const W = 180;
 const H = 240;

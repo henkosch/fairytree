@@ -1,8 +1,8 @@
 /* Some seconds of an effect from a box, all at once: for measuring it. The
  * numbers are worked out from the pictures, by the page; what the code says
  * about itself does not count. */
-import { placesOf } from '../../effects/draw.js';
-import { flashWatcher, pictureOf } from '../../shared/flashing.js';
+import { placesOf } from '../../effects/engine/draw.js';
+import { flashWatcher, pictureOf } from '../../effects/engine/flashing.js';
 import { FPS } from './box.js';
 
 const BATCH = 15;

@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { contrast, flips, light, movement, proper, treeOf } from '../tools/lib/measure.js';
-import { drawer, strings, useTree } from '../effects/draw.js';
+import { drawer, strings, useTree } from '../effects/engine/draw.js';
 import { EFFECTS } from '../effects/index.js';
-import { distance } from '../effects/lib/math.js';
-import { onTrunk, pointAt } from '../effects/lib/tree.js';
+import { distance } from '../shared/math/math.js';
+import { onTrunk, pointAt } from '../effects/engine/lib/tree.js';
 import livingRoom from '../shared/trees/living_room.js';
 import parker from '../shared/trees/matt_parker_2021.js';
 import naturalTree from '../shared/trees/natural.js';

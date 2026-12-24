@@ -3,9 +3,9 @@
  * hung from branch to branch and sagging between them, here out at the tips,
  * there deep inside. The same settings always give the same tree.
  */
-import { Random, noise } from '../../effects/lib/random.js';
-import { TAU, clamp } from '../../effects/lib/math.js';
-import { smooth } from '../../effects/lib/curves.js';
+import { Random, noise } from '../math/random.js';
+import { TAU, clamp } from '../math/math.js';
+import { smooth } from '../math/curves.js';
 
 /** Turns people make with a string: more LEDs, more wire. */
 export const usualTurns = leds => 5 + leds / 125;

@@ -1,10 +1,10 @@
 /* A show, as it plays: { id, effect, base, params, name }. `base` is what a profile
  * makes of the effect's settings, `params` only what was tuned on top of that.
  */
-import { strings } from '../../effects/draw.js';
-import { find } from '../../shared/catalogue.js';
-import { NEW } from '../../shared/recipes.js';
-import { tidy } from '../../shared/settings.js';
+import { strings } from '../../effects/engine/draw.js';
+import { find } from '../../effects/engine/catalogue/catalogue.js';
+import { NEW } from '../../effects/engine/catalogue/recipes.js';
+import { tidy } from '../../effects/engine/catalogue/settings.js';
 import { titleOf } from '../ui/names.js';
 
 const DARK = {

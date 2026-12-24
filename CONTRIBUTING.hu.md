@@ -46,7 +46,7 @@ Először saját fájlként próbáld ki, a `data/effects` mappában vagy a keze
 1. Tedd a fájlt a megfelelő csoport mappájába, például `effects/calm/tide.js`, és adj neki `id`-t: ez a fájl neve. A segédfüggvényeket a `'../helpers.js'` fájlból importáld, mást ne: az effektszerkesztőben mások is megnyitják, hogy tanuljanak belőle.
 2. Vedd fel a `effects/index.js` fájlba: egy sor az importnak, és a neve a listában.
 3. Írd be a nevét, a leírását és a történetét a `shared/locales/en/effects.js` fájlba, az azonosítója alá. A többi nyelven is, vagy ha azt nem beszéled: `tide: 'TO TRANSLATE'`.
-4. Adj neki helyet a kártyák között: `SHOWCASE` a `shared/catalogue.js` fájlban.
+4. Adj neki helyet a kártyák között: `SHOWCASE` a `effects/engine/catalogue/catalogue.js` fájlban.
 5. Az `npm run record -- tide` rögzíti, mit rajzol, és megméri, villog-e. Ha a parancs kéri, írd bele: `flashes: true`.
 6. Az `npm run check -- tide` és az `npm run sheet -- tide` fa nélkül is megmutatja, milyen, az `npm run check -- tide --tree 1x50,3x100` pedig más fákon.
 7. Az `npm test` megmondja, mi hiányzik még.

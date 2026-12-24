@@ -79,7 +79,7 @@ export const tuneColours = inPage(colours => {
 
 /** What plays, at its best moment: on the tree, and on the cards as well. */
 export const showBestMoment = inPage(async bestSeconds => {
-  const { find } = await import('./shared/catalogue.js');
+  const { find } = await import('./effects/engine/catalogue/catalogue.js');
   const { titleOf } = await import('./frontend/ui/names.js');
   const playing = document.querySelector('#now').textContent;
   const id = Object.keys(bestSeconds).find(one => titleOf(one) === playing);
@@ -98,7 +98,7 @@ export const filmOnBlack = inPage(async () => {
 });
 /** An effect as it is at that second, standing still, once it is drawn. */
 export const playAt = inPage(async (id, second) => {
-  const { find } = await import('./shared/catalogue.js');
+  const { find } = await import('./effects/engine/catalogue/catalogue.js');
   window.view3d.play(find(id).effect, {}, { at: second, blend: 0 });
   window.view3d.pause(true);
   await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));

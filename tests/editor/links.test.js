@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { exampleFile, readOurs } from '../help/editor.js';
 import { LARGEST, packCode, unpackCode } from '../../frontend/own/code-links.js';
-import { codeIn } from '../../shared/settings.js';
+import { codeIn } from '../../effects/engine/catalogue/settings.js';
 
 const TEXT = `${await readOurs(exampleFile('lost_star'))}// árvíztűrő 🎄\n`;
 const PACKED = await packCode(TEXT);

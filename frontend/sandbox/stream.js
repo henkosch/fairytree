@@ -1,7 +1,7 @@
 /* What view3d.js plays while code runs in a box: an effect whose pictures come
  * from there, asked for a little ahead. When they are late, the last one stays.
  */
-import { pictureOf } from '../../shared/flashing.js';
+import { pictureOf } from '../../effects/engine/flashing.js';
 import { FPS } from './box.js';
 
 const AHEAD = 8; // pictures

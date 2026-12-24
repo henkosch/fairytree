@@ -1,5 +1,5 @@
 /* The page with the program's own settings, as sliders and colours. */
-import { changed } from '../../../../shared/settings.js';
+import { changed } from '../../../../effects/engine/catalogue/settings.js';
 import { el } from '../../../ui/dom.js';
 import { t } from '../../../ui/i18n.js';
 import { controls, shuffle } from '../../../ui/setting-controls.js';

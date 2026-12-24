@@ -1,9 +1,9 @@
 /* Finds out whether an effect flashes on the tree of a layout: has it drawn, and
- * shared/flashing.js look at the pictures. flashing.js asks for it. Our own
+ * effects/engine/flashing.js look at the pictures. flashing.js asks for it. Our own
  * effects are drawn in this process, on one tree after the other. */
 import { openRun } from '../player/run.js';
-import { placesOf } from '../effects/draw.js';
-import { runFlashes } from '../shared/flashing.js';
+import { placesOf } from '../effects/engine/draw.js';
+import { runFlashes } from '../effects/engine/flashing.js';
 import { Refused } from './http.js';
 import livingRoom from '../shared/trees/living_room.js';
 

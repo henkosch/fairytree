@@ -10,13 +10,13 @@ import {
 import { openReceived } from '../player/received.js';
 import { openLive } from '../server/live.js';
 import { openSteady } from '../shared/steady.js';
-import { onTree, placesOf, strings } from '../effects/draw.js';
-import { openCalming } from '../effects/music/calming.js';
-import { openHearing } from '../effects/music/hearing.js';
+import { onTree, placesOf, strings } from '../effects/engine/draw.js';
+import { openCalming } from '../effects/engine/hearing/calming.js';
+import { openHearing } from '../effects/engine/hearing/hearing.js';
 import { MUSIC_EFFECTS, drawMusic, findMusicEffect } from '../effects/music/index.js';
-import { openPitches } from '../effects/music/pitches.js';
-import { openSpectrum } from '../effects/music/spectrum.js';
-import { flashWatcher } from '../shared/flashing.js';
+import { openPitches } from '../effects/engine/hearing/pitches.js';
+import { openSpectrum } from '../effects/engine/hearing/spectrum.js';
+import { flashWatcher } from '../effects/engine/flashing.js';
 import { EFFECTS } from '../effects/index.js';
 import { LANGUAGES } from '../frontend/ui/i18n.js';
 

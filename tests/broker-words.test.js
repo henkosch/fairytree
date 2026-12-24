@@ -14,7 +14,7 @@ import { openBrokerSettings } from '../server/home-assistant/settings.js';
 import { stateOf } from '../server/home-assistant/state.js';
 import { topicsOf } from '../server/home-assistant/topics.js';
 import { openWaiting } from '../server/home-assistant/waiting.js';
-import { find, shows } from '../shared/catalogue.js';
+import { find, shows } from '../effects/engine/catalogue/catalogue.js';
 import { eventually, settled } from './help/wait.js';
 
 const named = (...names) => names.map((name, i) => ({ id: `${i}`, name }));

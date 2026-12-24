@@ -1,8 +1,8 @@
 /* What the panels get of the page, in groups. The table is in
  * docs/contracts/page.md, Panel: a member more here is a line more there.
  */
-import { NEW } from '../../shared/recipes.js';
-import { same } from '../../shared/settings.js';
+import { NEW } from '../../effects/engine/catalogue/recipes.js';
+import { same } from '../../effects/engine/catalogue/settings.js';
 import { t } from '../ui/i18n.js';
 import { scroller } from '../ui/layout.js';
 import { openOwnEffects } from '../own/effects.js';

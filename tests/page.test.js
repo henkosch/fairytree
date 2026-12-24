@@ -3,11 +3,11 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
-import { drawer } from '../effects/draw.js';
-import { FIRST, find, isMeasuring, setOwn, shows } from '../shared/catalogue.js';
+import { drawer } from '../effects/engine/draw.js';
+import { FIRST, find, isMeasuring, setOwn, shows } from '../effects/engine/catalogue/catalogue.js';
 import * as i18n from '../frontend/ui/i18n.js';
 import * as panels from '../frontend/panels/index.js';
-import { atTempo, fromLink, limits, tempo, tidy, toLink } from '../shared/settings.js';
+import { atTempo, fromLink, limits, tempo, tidy, toLink } from '../effects/engine/catalogue/settings.js';
 import { growFir } from '../frontend/tree3d/fir.js';
 import { fit } from '../frontend/tree3d/fit.js';
 import { LIGHTS, createLight } from '../frontend/tree3d/light.js';
@@ -70,12 +70,12 @@ test('the cards begin with the showcase, and the flat versions come last', () =>
   assert.equal(new Set(ids).size, ids.length);
   for (const id of ids.filter(one => one.endsWith('_3d')))
     if (at(id.slice(0, -3)) >= 0) assert.ok(at(id.slice(0, -3)) >= ids.length - 10, id);
-  const source = fs.readFileSync(path.join(ROOT, 'shared', 'catalogue.js'), 'utf8');
+  const source = fs.readFileSync(path.join(ROOT, 'effects', 'engine', 'catalogue', 'catalogue.js'), 'utf8');
   const named = [
     ...source.slice(source.indexOf('const SHOWCASE'), source.indexOf('const placeOf')).matchAll(/'([\w-]+)'/g),
   ].map(m => m[1]);
   const without = ids.filter(id => !named.includes(id));
-  assert.deepEqual(without, [], 'give it a place among the cards: SHOWCASE in shared/catalogue.js');
+  assert.deepEqual(without, [], 'give it a place among the cards: SHOWCASE in effects/engine/catalogue/catalogue.js');
   assert.deepEqual(named.toSorted(), ids.toSorted(), 'every built-in effect has its place, once');
 });
 
@@ -120,7 +120,7 @@ test('the page asks no other machine for anything', () => {
   const page = fs.readFileSync(path.join(ROOT, 'frontend', 'index.html'), 'utf8');
   for (const [, address] of page.matchAll(/<(?:script|link|img|iframe|video|source)\b[^>]*\s(?:src|href)="([^"]+)"/g))
     assert.ok(fs.existsSync(path.join(ROOT, address)), address);
-  for (const file of [...all(path.join(ROOT, 'frontend'), /\.(js|css)$/), ...all(path.join(ROOT, 'shared'), /\.js$/)]) {
+  for (const file of PAGE_FOLDERS.flatMap(folder => all(path.join(ROOT, folder), /\.(js|css)$/))) {
     const code = fs.readFileSync(file, 'utf8').replace(/^ \*.*$/gm, '');
     assert.doesNotMatch(code, /(?:url\(|import\s*\(?|from\s+|fetch\(\s*)['"`]?(?:https?:)?\/\//, file);
     for (const [, address] of code.matchAll(/url\(([^)]+)\)/g))
@@ -143,7 +143,7 @@ test('what a phone covers at its edges is asked for in one place, so a frame can
 });
 
 test('a setting that was renamed is still found under its old name', async () => {
-  const { FORMER_NAMES, renamed } = await import('../effects/former-names.js');
+  const { FORMER_NAMES, renamed } = await import('../effects/engine/former-names.js');
   const { effect } = find('aurora_3d');
   const old = { mint: [255, 0, 136], mint_s: 6, fold_s: 4.2 };
   const now = { low: [255, 0, 136], low_s: 6, fold_s: 4.2 };

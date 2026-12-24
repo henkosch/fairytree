@@ -46,7 +46,7 @@ function layoutFromMarks({ strings, clockwise, stacked, width }, leds) {
 /**
  * store       the files of the tree
  * show        what it shows (show.js)
- * find        what an id stands for, or null (shared/catalogue.js)
+ * find        what an id stands for, or null (effects/engine/catalogue/catalogue.js)
  * ledsNow     tells how many LEDs each string has
  * setLayout   has the tree look at its layout again
  * jobs        those of the home (scan-jobs.js)

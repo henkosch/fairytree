@@ -3,7 +3,7 @@
  * of one colour, each beginning with a grey LED.
  */
 import { blank, clamp, mod } from '../helpers.js';
-import { finish } from '../lib/light.js';
+import { finish } from '../engine/lib/light.js';
 
 export default {
   id: 'levels',

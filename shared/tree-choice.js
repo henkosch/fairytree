@@ -12,7 +12,7 @@
  * How the owner's real tree looks is said by the server (shared/trees/look.js).
  * This file runs in the browser and in Node.
  */
-import { cleanName } from '../effects/recipes/recipe.js';
+import { cleanName } from './clean-name.js';
 import { KINDS, TABLE, USUAL_WIDTH, tidyLook, widened } from './trees/look.js';
 import { READY, asOwn, fromWord, readyTree, tidyOwn, toWord } from './trees/ready.js';
 

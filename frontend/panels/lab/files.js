@@ -1,6 +1,6 @@
 /* Recipes as files: they are data, so one may take them from anybody. */
-import { LIMITS, checkRecipe, compactRecipe } from '../../../effects/recipes/recipe.js';
-import { NEW } from '../../../shared/recipes.js';
+import { LIMITS, checkRecipe, compactRecipe } from '../../../effects/engine/recipes/recipe.js';
+import { NEW } from '../../../effects/engine/catalogue/recipes.js';
 import { chooseFile, saveFile } from '../../ui/files.js';
 import { has, t } from '../../ui/i18n.js';
 

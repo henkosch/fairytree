@@ -2,9 +2,9 @@
  * and the book of groups, profiles and recipes. On the server that is
  * server/store.js.
  */
-import { renamed } from '../../../effects/former-names.js';
-import { openBook } from '../../../shared/book.js';
-import { FIRST as FIRST_ID, find, setOwn, shows } from '../../../shared/catalogue.js';
+import { renamed } from '../../../effects/engine/former-names.js';
+import { openBook } from '../../../effects/engine/catalogue/book.js';
+import { FIRST as FIRST_ID, find, setOwn, shows } from '../../../effects/engine/catalogue/catalogue.js';
 import { remembered } from '../storage.js';
 
 /** A show here is { id, params }, `params` being only what was tuned; id null: the lights are off. */

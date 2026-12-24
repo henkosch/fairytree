@@ -1,8 +1,8 @@
 /* What is said on the picture: what plays, and what the real tree does if that is
  * something else. And the buttons there, as far as they depend on what plays.
  */
-import { find } from '../../shared/catalogue.js';
-import { NEW } from '../../shared/recipes.js';
+import { find } from '../../effects/engine/catalogue/catalogue.js';
+import { NEW } from '../../effects/engine/catalogue/recipes.js';
 import { byId, label, turnInto } from '../ui/dom.js';
 import { t } from '../ui/i18n.js';
 import { titleOf, treeName } from '../ui/names.js';

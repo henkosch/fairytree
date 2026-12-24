@@ -12,9 +12,9 @@ import { playOn, switchAll } from '../server/play-on.js';
 import { openShow } from '../server/show.js';
 import { openStore } from '../server/store.js';
 import { treeOf } from '../tools/lib/measure.js';
-import { seenOf } from '../shared/held-back.js';
+import { seenOf } from '../effects/engine/catalogue/held-back.js';
 import { openOwnChecks } from '../shared/own-checks.js';
-import { atTempo, same } from '../shared/settings.js';
+import { atTempo, same } from '../effects/engine/catalogue/settings.js';
 import { eventually, pause } from './help/wait.js';
 
 /** On our own tree it flashes with these settings, and not with its own. */

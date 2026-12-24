@@ -2,8 +2,8 @@
 import { effectsOf } from '../../player/own-files.js';
 import { openRun } from '../../player/run.js';
 import { layoutInUse } from '../../player/effects.js';
-import { placesOf } from '../../effects/draw.js';
-import { runFlashes } from '../../shared/flashing.js';
+import { placesOf } from '../../effects/engine/draw.js';
+import { runFlashes } from '../../effects/engine/flashing.js';
 
 /** `use(run)` with the run of this text behind the fence, as in the players, on the tree in use. */
 export async function withCode(text, use, name = 'x') {

@@ -15,9 +15,9 @@
  */
 import { now } from '../shared/node/clock.js';
 import { log } from '../shared/node/log.js';
-import { placesOf } from '../effects/draw.js';
+import { placesOf } from '../effects/engine/draw.js';
 import livingRoom from '../shared/trees/living_room.js';
-import { flashWatcher, pictureOf } from '../shared/flashing.js';
+import { flashWatcher, pictureOf } from '../effects/engine/flashing.js';
 import { USUAL_PORT, listenAt } from './ddp.js';
 import { stringsIn } from './live.js';
 

@@ -2,7 +2,7 @@
  * the text: every way that leads there is right. The functions here only look
  * at pictures. A picture is one row of numbers: r, g, b of the first LED, of the second ...
  */
-import { distance, turnBy } from '../../../effects/lib/math.js';
+import { distance, turnBy } from '../../../shared/math/math.js';
 
 const at = (picture, i) => [picture[3 * i], picture[3 * i + 1], picture[3 * i + 2]];
 const most = (picture, i) => Math.max(picture[3 * i], picture[3 * i + 1], picture[3 * i + 2]);

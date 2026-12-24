@@ -5,7 +5,7 @@
  *
  * Which sheet is open is known by the trail; here it is put on the screen.
  */
-import { same, settings } from '../../shared/settings.js';
+import { same, settings } from '../../effects/engine/catalogue/settings.js';
 import { byId } from '../ui/dom.js';
 import { need, t } from '../ui/i18n.js';
 import { isSmall, scroller } from '../ui/layout.js';

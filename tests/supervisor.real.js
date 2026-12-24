@@ -12,7 +12,7 @@ import { eventually, pause } from './help/wait.js';
 import govee from '../player/drivers/govee.js';
 import { now } from '../shared/node/clock.js';
 import { recentLog } from '../shared/node/log.js';
-import { drawer, useTree } from '../effects/draw.js';
+import { drawer, useTree } from '../effects/engine/draw.js';
 import { EFFECTS } from '../effects/index.js';
 import livingRoom from '../shared/trees/living_room.js';
 

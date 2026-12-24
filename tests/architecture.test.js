@@ -6,14 +6,13 @@ import path from 'node:path';
 import test from 'node:test';
 
 const ROOT = path.join(import.meta.dirname, '..');
-/** A folder, and the folders its files may import from besides itself: the table
- * "Who may use whom" in the document, so that there is only one. */
-const MAY_USE = tableOf('docs/architecture.md', '## Who may use whom');
-/** These run in the browser and in Node, so they may only use the language itself. */
-const EVERYWHERE = ['shared', 'effects'];
+/** A part of the program, and the parts it may import from: the tables of the document, so that there is only one. */
+const PARTS = tableOf('docs/architecture.md', '## Who may use whom');
+/** The same for the folders inside a part. */
+const INSIDE = tableOf('docs/architecture.md', '### Inside a part');
 
 function tableOf(file, heading) {
-  const chapter = fs.readFileSync(path.join(ROOT, file), 'utf8').split(heading)[1].split(/^## /m)[0];
+  const chapter = fs.readFileSync(path.join(ROOT, file), 'utf8').split(heading)[1].split(/^##/m)[0];
   const rows = chapter
     .split(/\r?\n/)
     .filter(line => line.startsWith('| `'))
@@ -32,20 +31,25 @@ function importsOf(file) {
   const text = withoutComments(fs.readFileSync(path.join(ROOT, file), 'utf8'));
   return [...text.matchAll(/(?:\bfrom\s*|\bimport\s*\(?\s*)'([^']+)'/g)].map(([, name]) => name);
 }
-/** The part a file belongs to: the innermost folder that has a line of its own. */
-function folderOf(file) {
-  const folders = Object.keys(MAY_USE).filter(folder => file.startsWith(folder + '/'));
-  return folders.sort((a, b) => b.length - a.length)[0] ?? file.split('/').slice(0, 2).join('/');
+/** The line of a table that a file belongs to: the innermost folder that has one of its own. */
+function lineOf(table, file) {
+  const lines = Object.keys(table).filter(line => file === line || file.startsWith(line + '/'));
+  return lines.sort((a, b) => b.length - a.length)[0];
 }
 const importedBy = file =>
   importsOf(file)
     .filter(name => name.startsWith('.'))
     .map(name => path.posix.join(path.posix.dirname(file), name));
+const PROGRAM = ['shared', 'effects', 'player', 'server', 'frontend'].flatMap(filesOf);
 
 test('the document has a line for every part', () => {
-  const parts = [
+  assert.deepEqual(Object.keys(PARTS), ['shared', 'shared/node', 'effects', 'player', 'server', 'frontend']);
+  const folders = [
     'effects',
-    'effects/music',
+    'effects/engine',
+    'effects/engine/catalogue',
+    'effects/engine/lib',
+    'effects/helpers.js',
     'frontend',
     'frontend/data',
     'frontend/own',
@@ -61,21 +65,53 @@ test('the document has a line for every part', () => {
     'server/scan',
     'shared',
     'shared/locales',
-    'shared/node',
+    'shared/math',
     'shared/trees',
   ];
-  assert.deepEqual(Object.keys(MAY_USE).sort(), parts);
+  assert.deepEqual(Object.keys(INSIDE).sort(), folders);
 });
 
 test('every part uses only what it may', () => {
-  for (const [folder, others] of Object.entries(MAY_USE)) {
-    for (const file of filesOf(folder).filter(one => folderOf(one) === folder)) {
-      for (const imported of importedBy(file)) {
-        const from = folderOf(imported);
-        assert.ok(from === folder || others.includes(from), `${file}: ${folder} may not use ${imported}`);
-      }
+  for (const file of PROGRAM) {
+    for (const imported of importedBy(file)) {
+      const isInside = lineOf(PARTS, file) === lineOf(PARTS, imported);
+      const table = isInside ? INSIDE : PARTS;
+      const [folder, from] = [file, imported].map(one => lineOf(table, one));
+      assert.ok(from === folder || table[folder].includes(from), `${file}: ${folder} may not use ${imported}`);
     }
   }
+});
+
+/** The first circle among these, as a text; '' if there is none. `usedBy(one)` are those it needs. */
+function circleIn(all, usedBy) {
+  const isDone = new Set();
+  function follow(one, way) {
+    if (way.includes(one)) return [...way.slice(way.indexOf(one)), one].join(' > ');
+    if (isDone.has(one)) return '';
+    isDone.add(one);
+    for (const next of usedBy(one)) {
+      const circle = follow(next, [...way, one]);
+      if (circle) return circle;
+    }
+    return '';
+  }
+  return all.map(one => follow(one, [])).find(Boolean) ?? '';
+}
+test('nothing goes in a circle: neither the parts nor the files', () => {
+  for (const table of [PARTS, INSIDE]) assert.equal(circleIn(Object.keys(table), line => table[line]), '');
+  const ours = new Set(PROGRAM);
+  assert.equal(circleIn(PROGRAM, file => importedBy(file).filter(one => ours.has(one))), '');
+  assert.equal(circleIn(['a', 'b', 'c'], one => ({ a: ['b'], b: ['c'], c: ['b'] })[one]), 'b > c > b', 'it finds one');
+});
+
+test('of the player the server uses what the document says, and nothing more', () => {
+  const known = tableOf('docs/architecture/overview.md', '### What still crosses the border of the player');
+  const used = {};
+  for (const file of filesOf('server')) {
+    const taken = importedBy(file).filter(one => one.startsWith('player/'));
+    for (const imported of taken) used[imported] = [...(used[imported] ?? []), file].sort();
+  }
+  assert.deepEqual(used, known);
 });
 
 test('what is inside of a panel is known to panels only', () => {
@@ -85,15 +121,13 @@ test('what is inside of a panel is known to panels only', () => {
   }
 });
 
-test('effects are built from below: helpers, then blocks, then recipes', () => {
-  const MAY_USE_INSIDE = { lib: [], blocks: ['lib', 'helpers'], recipes: ['lib', 'helpers', 'blocks'] };
-  for (const [folder, others] of Object.entries(MAY_USE_INSIDE)) {
-    for (const file of filesOf(`effects/${folder}`)) {
-      const inside = importsOf(file)
-        .map(name => /^\.\.\/(?!\.)([\w-]+)/.exec(name)?.[1])
-        .filter(Boolean);
+test('the engine of the effects is built from below: helpers, then blocks, then recipes', () => {
+  const MAY_USE = { lib: [], blocks: ['lib'], recipes: ['lib', 'blocks'], hearing: [] };
+  for (const [folder, others] of Object.entries(MAY_USE)) {
+    for (const file of filesOf(`effects/engine/${folder}`)) {
+      const used = importedBy(file).map(name => /^effects\/engine\/(\w+)\//.exec(name)?.[1]);
       assert.deepEqual(
-        inside.filter(name => !others.includes(name)),
+        used.filter(name => name && name !== folder && !others.includes(name)),
         [],
         file,
       );
@@ -102,7 +136,7 @@ test('effects are built from below: helpers, then blocks, then recipes', () => {
 });
 
 test('what the browser and Node share needs neither of them', () => {
-  for (const file of EVERYWHERE.flatMap(filesOf).filter(one => folderOf(one) !== 'shared/node')) {
+  for (const file of PROGRAM.filter(one => ['shared', 'effects'].includes(lineOf(PARTS, one)))) {
     assert.deepEqual(
       importsOf(file).filter(name => name.startsWith('node:')),
       [],

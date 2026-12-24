@@ -4,7 +4,7 @@
  *
  * While it is on and the device speaks, the tree shows the effect for music, whatever is to
  * be heard: with every sound, music or not, it moves, and in silence it goes on softly
- * (effects/music/resting.js). It has to give way to
+ * (effects/engine/hearing/resting.js). It has to give way to
  *   lights that are off, and patterns that measure the tree, for as long as they last
  *   a page that sends pictures, and another light program, for as long as they come
  *   what lies over the show for a moment (moment.js)
@@ -13,10 +13,10 @@
 import { now } from '../shared/node/clock.js';
 import { log } from '../shared/node/log.js';
 import livingRoom from '../shared/trees/living_room.js';
-import { onTree } from '../effects/draw.js';
+import { onTree } from '../effects/engine/draw.js';
 import { MUSIC_EFFECTS, findMusicEffect } from '../effects/music/index.js';
 import { between, bytesOf, openPlaying } from '../effects/music/playing.js';
-import { openValues } from '../effects/music/values.js';
+import { openValues } from '../effects/engine/hearing/values.js';
 import { openQuickWay } from './quick-way.js';
 import { isDevice } from './sound-port.js';
 import { tryToKeep } from './store.js';

@@ -1,7 +1,7 @@
 /* Some seconds of what plays, filmed right here, from where the cards' videos
  * are: for whoever wants to send it to somebody, and for the card of one's own show.
  */
-import { find } from '../../shared/catalogue.js';
+import { find } from '../../effects/engine/catalogue/catalogue.js';
 import { byId } from '../ui/dom.js';
 import { canFilm, film } from '../tree3d/film.js';
 import { t } from '../ui/i18n.js';

@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { now } from '../shared/node/clock.js';
 import { openLookout } from '../server/lookout.js';
-import { flashWatcher, picturesFlash } from '../shared/flashing.js';
-import { placesOf } from '../effects/draw.js';
+import { flashWatcher, picturesFlash } from '../effects/engine/flashing.js';
+import { placesOf } from '../effects/engine/draw.js';
 import livingRoom from '../shared/trees/living_room.js';
 import { eventually, pause } from './help/wait.js';
 

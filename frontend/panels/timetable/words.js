@@ -1,7 +1,7 @@
 /* The entries of the timetable in words. An entry is a slot of the state
  * (docs/api/openapi.json): { id, days, start, play, every_min, brightness }.
  */
-import { find } from '../../../shared/catalogue.js';
+import { find } from '../../../effects/engine/catalogue/catalogue.js';
 import { t } from '../../ui/i18n.js';
 import { groupName, titleOf } from '../../ui/names.js';
 

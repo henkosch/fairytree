@@ -13,7 +13,7 @@ import { ALL, EXAMPLES, HELPERS, LESSONS, MATH, NAMES, WORDS, needOf } from '../
 import { PHRASES, keyOf } from '../frontend/panels/code/phrases.js';
 import { GONE, KNOWN } from '../frontend/panels/code/problems.js';
 import { TABS } from '../frontend/panels/code/tabs.js';
-import { colours, numbers } from '../shared/settings.js';
+import { colours, numbers } from '../effects/engine/catalogue/settings.js';
 
 const ROOT = path.join(import.meta.dirname, '..');
 /** Our own code in a folder, without the texts themselves. */
@@ -23,11 +23,9 @@ const files = dir =>
     .filter(f => f.isFile() && f.name.endsWith('.js'))
     .map(f => path.join(f.parentPath, f.name))
     .filter(file => !/[\\/](?:vendor|locales)[\\/]/.test(file));
+const CODE = ['frontend', 'shared', 'effects/engine'].flatMap(folder => files(path.join(ROOT, folder)));
 const page = fs.readFileSync(path.join(ROOT, 'frontend', 'index.html'), 'utf8');
-const sources = [
-  page,
-  ...[...files(path.join(ROOT, 'frontend')), ...files(path.join(ROOT, 'shared'))].map(f => fs.readFileSync(f, 'utf8')),
-];
+const sources = [page, ...CODE.map(f => fs.readFileSync(f, 'utf8'))];
 const texts = async (language, file) => (await import(`../shared/locales/${language}/${file}.js`)).default;
 const keys = (o, at) =>
   Object.entries(o).flatMap(([k, v]) => (typeof v === 'object' ? keys(v, `${at}.${k}`) : [`${at}.${k}`]));
@@ -101,7 +99,7 @@ test('every reason why a file of data/effects is not used has its text', async (
       'shared/own-effects.js',
       'shared/frame-check.js',
       'shared/answers.js',
-      'effects/lib/time.js',
+      'effects/engine/lib/time.js',
       'player/fence.js',
       'player/questions.js',
       'player/fenced/world.js',
@@ -174,17 +172,17 @@ test('no text is written into the page itself', () => {
     .filter(s => !SAME_EVERYWHERE.includes(s));
   assert.deepEqual(said, []);
   assert.doesNotMatch(body, /(?:aria-label|title|placeholder|alt)="[^"]*\p{L}/u);
-  for (const file of [...files(path.join(ROOT, 'frontend')), ...files(path.join(ROOT, 'shared'))]) {
-    const code = fs
+  for (const file of CODE) {
+    const text = fs
       .readFileSync(file, 'utf8')
       .replace(/\/\*.*?\*\//gs, '')
       .replace(/^\s*\/\/.*$|\s\/\/ .*$/gm, '');
     assert.deepEqual(
-      [...code.matchAll(/<(?:p|b|a|h\d|span|button|label|li)\b[^>]*>\s*(\p{L}[^<$]*)</gu)].map(m => m[1]),
+      [...text.matchAll(/<(?:p|b|a|h\d|span|button|label|li)\b[^>]*>\s*(\p{L}[^<$]*)</gu)].map(m => m[1]),
       [],
       file,
     );
-    if (!file.endsWith('i18n.js')) assert.doesNotMatch(code, /[áéíóöőúüű]/i, file);
+    if (!file.endsWith('i18n.js')) assert.doesNotMatch(text, /[áéíóöőúüű]/i, file);
   }
 });
 

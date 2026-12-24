@@ -3,12 +3,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import livingRoom from '../shared/trees/living_room.js';
-import { useTree } from '../effects/draw.js';
+import { useTree } from '../effects/engine/draw.js';
 import { element, fakePage } from './help/fake-page.js';
 import { settled } from './help/wait.js';
 
 globalThis.localStorage = { getItem: () => null, setItem() {} };
-const { FIRST, find, setOwn, shows } = await import('../shared/catalogue.js');
+const { FIRST, find, setOwn, shows } = await import('../effects/engine/catalogue/catalogue.js');
 const { announcer } = await import('../frontend/data/announcer.js');
 const { openBorrowing } = await import('../frontend/shell/borrowing.js');
 const { openCurrentShow } = await import('../frontend/shell/current-show.js');

@@ -1,10 +1,10 @@
 /* The ways to a new effect of layers: empty, by chance, from a file, or from one of ours. */
-import { fromRecipe } from '../../../effects/recipes/layers.js';
-import { checkRecipe, newLayer } from '../../../effects/recipes/recipe.js';
-import { surprise } from '../../../effects/recipes/surprise.js';
-import { shows } from '../../../shared/catalogue.js';
-import { flashes } from '../../../shared/flashing.js';
-import { NEW } from '../../../shared/recipes.js';
+import { fromRecipe } from '../../../effects/engine/recipes/layers.js';
+import { checkRecipe, newLayer } from '../../../effects/engine/recipes/recipe.js';
+import { surprise } from '../../../effects/engine/recipes/surprise.js';
+import { shows } from '../../../effects/engine/catalogue/catalogue.js';
+import { flashes } from '../../../effects/engine/flashing.js';
+import { NEW } from '../../../effects/engine/catalogue/recipes.js';
 import { button, el } from '../../ui/dom.js';
 import { thumb } from '../../tree3d/drawn.js';
 import { t } from '../../ui/i18n.js';

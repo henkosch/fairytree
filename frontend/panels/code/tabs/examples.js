@@ -1,5 +1,5 @@
 /* The page of the examples, and of our own effects to look into. */
-import { shows } from '../../../../shared/catalogue.js';
+import { shows } from '../../../../effects/engine/catalogue/catalogue.js';
 import { el } from '../../../ui/dom.js';
 import { thumb } from '../../../tree3d/drawn.js';
 import { t } from '../../../ui/i18n.js';

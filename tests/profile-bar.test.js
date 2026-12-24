@@ -4,7 +4,7 @@ import test from 'node:test';
 import { button, element, fakePage } from './help/fake-page.js';
 
 fakePage();
-const { find, setOwn } = await import('../shared/catalogue.js');
+const { find, setOwn } = await import('../effects/engine/catalogue/catalogue.js');
 const i18n = await import('../frontend/ui/i18n.js');
 const { profileBar } = await import('../frontend/panels/tune/profile-bar.js');
 const { createLights } = await import('../frontend/shell/lights.js');

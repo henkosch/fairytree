@@ -10,7 +10,7 @@ The stored layout may also have `wound: { turns, from, clockwise, stacked }` (an
 
 One entry per string, one point per LED, in wire order from the controller. `x` and `y` lie on the floor, `z` points up, in any unit. `useTree` centres the layout on the trunk and scales it to the standard tree, so an effect always sees a tree of the same height. The trunk is taken to be in the middle of the LEDs, unless the layout says `trunk: [x, y]`, as a perfect spiral does.
 
-- `useTree(layout)`, `onTree(layout, work)`, `strings()`, `placesOf(layout)` and `drawer(effect, params, n)` in `effects/draw.js` are all the player and the page use of the effects.
+- `useTree(layout)`, `onTree(layout, work)`, `strings()`, `placesOf(layout)` and `drawer(effect, params, n)` in `effects/engine/draw.js` are all the player and the page use of the effects.
 - An effect sees one tree, the one in use, and need not know that there are others. What is known about a tree is worked out once for a layout, so `useTree` costs nothing for one that was in use before, as long as it is the same object: a layout is never changed in its place, another one takes its place. `onTree` draws on another tree in between.
 - `placesOf(p)` gives the LEDs of the string being drawn: `{ height, angle, x, y, z }` each, `height` from 0 to 1, `angle` from 0 to a whole turn. A point is `{ x, y, z }`, and an LED is one, too.
 - `bulbId(p, i)` numbers the LEDs over all strings.

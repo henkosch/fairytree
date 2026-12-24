@@ -1,4 +1,4 @@
-/* All effects, by family. The order of the cards is in shared/catalogue.js. A new effect is a file in one
+/* All effects, by family. The order of the cards is in effects/engine/catalogue/catalogue.js. A new effect is a file in one
  * of the folders and a line here.
  *
  * Every effect: { id, mood, defaults, colors, forString }. colors(time, settings)

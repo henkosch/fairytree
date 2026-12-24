@@ -2,10 +2,10 @@
  * profiles there are.
  */
 import { el, button, careful } from '../../ui/dom.js';
-import { find, shows } from '../../../shared/catalogue.js';
+import { find, shows } from '../../../effects/engine/catalogue/catalogue.js';
 import { touch } from '../../own/drafts.js';
 import { freeName, titleOf } from '../../ui/names.js';
-import { settings } from '../../../shared/settings.js';
+import { settings } from '../../../effects/engine/catalogue/settings.js';
 
 /** Elements for what plays now. `page` is the panels' way to it. */
 export function profileBar({ connection, page, t }) {

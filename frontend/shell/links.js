@@ -1,9 +1,9 @@
 /* Addresses that carry something: a show with its colours, the tree of the
  * picture, or a program for the effect editor.
  */
-import { find } from '../../shared/catalogue.js';
+import { find } from '../../effects/engine/catalogue/catalogue.js';
 import { treeChoiceIn } from '../../shared/tree-choice.js';
-import { changed, codeIn, fromLink, settings, toLink } from '../../shared/settings.js';
+import { changed, codeIn, fromLink, settings, toLink } from '../../effects/engine/catalogue/settings.js';
 import { openToAll, thisPage } from '../ui/addresses.js';
 
 /** `showTree(changes, keep)` puts another tree up, `openCode()` shows the program of the address in the

@@ -1,5 +1,5 @@
 /* What a microphone device says, for a meter. */
-import { measureOfDevice } from '../../../effects/music/strengths.js';
+import { measureOfDevice } from '../../../effects/engine/hearing/strengths.js';
 
 const measures = { ours: measureOfDevice({ isOurs: true }), wled: measureOfDevice({ isOurs: false }) };
 

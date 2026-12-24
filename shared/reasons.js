@@ -8,7 +8,7 @@ export const why = (reason, values = {}) => ({
   values,
   message: REASONS[reason].replace(/\{(\w+)\}/g, (all, name) => values[name] ?? all),
 });
-/** What `known` of an error says, with its sentence in English. The helpers of the effects (effects/lib) give
+/** What `known` of an error says, with its sentence in English. The helpers of the effects (effects/engine/lib) give
  * only the reason and its values. Null for one we do not know. */
 export const knownReason = known =>
   Object.hasOwn(REASONS, Object(known).reason) ? why(known.reason, Object(known.values)) : null;

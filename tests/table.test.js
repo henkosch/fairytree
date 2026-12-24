@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { proper, treeOf } from '../tools/lib/measure.js';
-import { drawer, strings, useTree } from '../effects/draw.js';
-import { fromTable } from '../effects/table.js';
+import { drawer, strings, useTree } from '../effects/engine/draw.js';
+import { fromTable } from '../effects/engine/table.js';
 import parker, { numbered } from '../shared/trees/matt_parker_2021.js';
 
 const header = leds => ['FRAME_ID', ...Array.from({ length: leds }, (_, i) => `R_${i},G_${i},B_${i}`)].join();

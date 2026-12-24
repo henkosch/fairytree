@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { fingerprints, FINGERPRINTS, readRecord, recordable } from '../tools/lib/fingerprints.js';
 import { EFFECTS } from '../effects/index.js';
-import { shows } from '../shared/catalogue.js';
+import { shows } from '../effects/engine/catalogue/catalogue.js';
 
 const recorded = readRecord(FINGERPRINTS);
 

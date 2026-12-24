@@ -161,8 +161,8 @@ test('the 3D tree shows what is on the lights, from its soft beginning to its so
       await page.run(click('#only'));
       await pause(2500);
       const isOwn = `(async () => {
-        const { find } = await import('./shared/catalogue.js');
-        const { drawer } = await import('./effects/draw.js');
+        const { find } = await import('./effects/engine/catalogue/catalogue.js');
+        const { drawer } = await import('./effects/engine/draw.js');
         const drawn = drawer(find('velvet').effect, {}, 1)(Math.floor(view3d.seconds() * 30) / 30);
         const seen = view3d.colours()[0];
         return drawn.reduce((sum, colour, i) => sum + Math.abs(colour[0] - seen[i][0]), 0) / drawn.length < 4;

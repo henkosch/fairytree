@@ -1,10 +1,10 @@
 /* In the online demo, too, nothing may flash if somebody does not want that: what is
  * not known yet is held back until it is checked. The rules are the server's
- * (shared/held-back.js, own-checks.js).
+ * (effects/engine/catalogue/held-back.js, own-checks.js).
  */
-import { find, isMeasuring } from '../../../shared/catalogue.js';
-import { flashes } from '../../../shared/flashing.js';
-import { openHeldBack, seenOf } from '../../../shared/held-back.js';
+import { find, isMeasuring } from '../../../effects/engine/catalogue/catalogue.js';
+import { flashes } from '../../../effects/engine/flashing.js';
+import { openHeldBack, seenOf } from '../../../effects/engine/catalogue/held-back.js';
 import { openOwnChecks } from '../../../shared/own-checks.js';
 
 /** `keeping` as in keeping.js. `changed()` is called when more is known, and `replace()` when what is on

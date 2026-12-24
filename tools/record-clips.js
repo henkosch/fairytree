@@ -9,7 +9,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { shows } from '../shared/catalogue.js';
+import { shows } from '../effects/engine/catalogue/catalogue.js';
 import { needHelpers, withChrome } from './lib/chrome.js';
 
 const CLIPS = path.join(import.meta.dirname, '..', 'frontend', 'clips');

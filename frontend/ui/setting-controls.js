@@ -2,7 +2,7 @@
  * colours, the tempo, and a slider for each number. For the colours of what plays
  * and for the effect editor.
  */
-import { TEMPO, atTempo, colours, fromHex, limits, numbers, seeds, tempo, toHex } from '../../shared/settings.js';
+import { TEMPO, atTempo, colours, fromHex, limits, numbers, seeds, tempo, toHex } from '../../effects/engine/catalogue/settings.js';
 import { button, el, slider } from './dom.js';
 import { has, t } from './i18n.js';
 

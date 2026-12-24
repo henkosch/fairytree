@@ -1,9 +1,9 @@
 /* What one can go back to with the buttons beside the name of what plays: a step of
  * the past (past.js). It is a show, { key, id, params }, or a program, { key, work, name, text }.
  */
-import { find } from '../../shared/catalogue.js';
-import { NEW } from '../../shared/recipes.js';
-import { same, settings } from '../../shared/settings.js';
+import { find } from '../../effects/engine/catalogue/catalogue.js';
+import { NEW } from '../../effects/engine/catalogue/recipes.js';
+import { same, settings } from '../../effects/engine/catalogue/settings.js';
 import { changesTo } from '../own/drafts.js';
 import { t } from '../ui/i18n.js';
 import { titleOf } from '../ui/names.js';

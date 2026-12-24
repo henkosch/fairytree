@@ -8,8 +8,8 @@ import { openMoments } from '../server/moment.js';
 import { openProgram } from '../server/program.js';
 import { openShow } from '../server/show.js';
 import { cleanSlots } from '../server/timetable.js';
-import { openBook } from '../shared/book.js';
-import { find, isMeasuring, shows } from '../shared/catalogue.js';
+import { openBook } from '../effects/engine/catalogue/book.js';
+import { find, isMeasuring, shows } from '../effects/engine/catalogue/catalogue.js';
 
 const PARTY = { id: 'disco', brightness: 100, seconds: 20 };
 const EVERY_DAY = [1, 2, 3, 4, 5, 6, 7];

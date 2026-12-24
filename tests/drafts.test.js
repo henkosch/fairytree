@@ -8,12 +8,12 @@ globalThis.localStorage = storageIn(stored);
 const { changesTo, dropDraft, drafts, keepChanges, keepDraft, newDraft, oldChangesTo, ownWork, touch } =
   await import('../frontend/own/drafts.js');
 const { memory, remembered } = await import('../frontend/data/storage.js');
-const { setOwn } = await import('../shared/catalogue.js');
+const { setOwn } = await import('../effects/engine/catalogue/catalogue.js');
 const { inBrowser } = await import('../frontend/data/in-browser.js');
-const { NEW } = await import('../shared/recipes.js');
+const { NEW } = await import('../effects/engine/catalogue/recipes.js');
 const { freeName } = await import('../frontend/ui/names.js');
-const { fromLink } = await import('../shared/settings.js');
-const { checkRecipe } = await import('../effects/recipes/recipe.js');
+const { fromLink } = await import('../effects/engine/catalogue/settings.js');
+const { checkRecipe } = await import('../effects/engine/recipes/recipe.js');
 
 const recipe = (name, ...blocks) => checkRecipe({ id: NEW, name, layers: blocks.map(block => ({ block })) }).recipe;
 

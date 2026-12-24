@@ -3,7 +3,7 @@
  * made-up-film.js makes those, too.
  */
 import { look, phone } from '../../server/scan/camera.js';
-import { Random } from '../../effects/lib/random.js';
+import { Random } from '../../shared/math/random.js';
 
 export const WIDTH = 540;
 export const HEIGHT = 960;

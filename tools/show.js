@@ -6,7 +6,7 @@
  *   node tools/show.js off
  */
 import { parseArgs } from 'node:util';
-import { shows } from '../shared/catalogue.js';
+import { shows } from '../effects/engine/catalogue/catalogue.js';
 
 const {
   values: { port },

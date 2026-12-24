@@ -15,8 +15,8 @@
  */
 import { randomUUID } from 'node:crypto';
 import { now, sleep } from '../shared/node/clock.js';
-import { flashWatcher } from '../shared/flashing.js';
-import { placesOf } from '../effects/draw.js';
+import { flashWatcher } from '../effects/engine/flashing.js';
+import { placesOf } from '../effects/engine/draw.js';
 import livingRoom from '../shared/trees/living_room.js';
 import { log } from '../shared/node/log.js';
 import { Refused } from './http.js';

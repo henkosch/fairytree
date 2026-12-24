@@ -8,10 +8,10 @@
  * An effect with a tempo is also tried at twice its own, only to be shown here:
  * who tunes it should know.
  */
-import { shows } from '../shared/catalogue.js';
-import { watchFlashes } from '../shared/flashing.js';
-import { atTempo, tempo } from '../shared/settings.js';
-import { useTree } from '../effects/draw.js';
+import { shows } from '../effects/engine/catalogue/catalogue.js';
+import { watchFlashes } from '../effects/engine/flashing.js';
+import { atTempo, tempo } from '../effects/engine/catalogue/settings.js';
+import { useTree } from '../effects/engine/draw.js';
 import livingRoom from '../shared/trees/living_room.js';
 import { FINGERPRINTS, FLASHING, fingerprints, readRecord, recordable, writeRecord } from './lib/fingerprints.js';
 

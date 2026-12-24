@@ -1,7 +1,7 @@
 /* The controls for the settings of a layer, made from their description
- * (effects/blocks/settings.js): sliders, choices and colours.
+ * (effects/engine/blocks/settings.js): sliders, choices and colours.
  */
-import { PALETTES, coloursFor } from '../../../effects/recipes/palettes.js';
+import { PALETTES, coloursFor } from '../../../effects/engine/recipes/palettes.js';
 import { button, el, iconButton, slider } from '../../ui/dom.js';
 import { t } from '../../ui/i18n.js';
 import { keyed, removing } from '../../ui/refill.js';

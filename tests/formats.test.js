@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { strings, useTree } from '../effects/draw.js';
+import { strings, useTree } from '../effects/engine/draw.js';
 import { fromGift, fromPixelblaze, readMap, toGift, toPixelblaze } from '../shared/trees/formats.js';
 import livingRoom from '../shared/trees/living_room.js';
 

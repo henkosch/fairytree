@@ -13,7 +13,7 @@ const SAYS = {
 };
 
 /** `isTiny`: for the button on the picture, without words. Returns { element, hear, connect, play }: hear(sound)
- * takes the sound of a moment (effects/music/strengths.js), connect(isThere) says whether anything can come, and play() lets it move until what that returns is called. */
+ * takes the sound of a moment (effects/engine/hearing/strengths.js), connect(isThere) says whether anything can come, and play() lets it move until what that returns is called. */
 export function openMeter(t, { isTiny = false } = {}) {
   const isCalm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const bars = openBars({ isCalm });

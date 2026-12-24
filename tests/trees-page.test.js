@@ -12,9 +12,9 @@ const { connect, lookAt } = await import('../frontend/data/connection.js');
 const { openGoingOver } = await import('../frontend/data/going-over.js');
 const { layoutInUse, strings, useLayout } = await import('../player/effects.js');
 const { openRun } = await import('../player/run.js');
-const { runFlashes } = await import('../shared/flashing.js');
+const { runFlashes } = await import('../effects/engine/flashing.js');
 const { treeOf } = await import('../tools/lib/measure.js');
-const { placesOf } = await import('../effects/draw.js');
+const { placesOf } = await import('../effects/engine/draw.js');
 
 const simulated = { driver: 'simulated', ok: true };
 const real = { driver: 'govee', ok: true };

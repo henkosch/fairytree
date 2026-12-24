@@ -8,11 +8,11 @@
  */
 import { MOST_FILES, isUsableFile, isUsableText } from '../player/own-files.js';
 import { find } from '../player/effects.js';
-import { standard } from '../effects/lib/tree.js';
-import { checkRecipe, compactRecipe } from '../effects/recipes/recipe.js';
-import { MOST, cleanName } from '../shared/book.js';
+import { standard } from '../effects/engine/lib/tree.js';
+import { checkRecipe, compactRecipe } from '../effects/engine/recipes/recipe.js';
+import { MOST, cleanName } from '../effects/engine/catalogue/book.js';
 import { RATES } from '../shared/frame-rate.js';
-import { isColour, tidy } from '../shared/settings.js';
+import { isColour, tidy } from '../effects/engine/catalogue/settings.js';
 import { tidyLook } from '../shared/trees/look.js';
 import { isBrightness } from './brightness.js';
 import { MOST_LEDS, areTooMany, entriesOf, isInTheWay } from './entries.js';
