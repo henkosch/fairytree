@@ -128,7 +128,7 @@ The folders of the page: `data` is what the server or this browser knows, `ui` w
 | an effect or a brightness for a moment, and then back | `server/moment.js`; it is seen by way of `server/show.js` and `server/brightness.js` | [player.md](contracts/player.md#for-a-moment) |
 | several trees, and what they share | `server/home.js`, `server/own-shows.js`; one tree: `server/tree.js` | [player.md](contracts/player.md#several-trees) |
 | a request, the state | `server/routes/`, its schema in the file of the same name in `server/schemas/`; what holds for all: `server/requests.js`, `server/api.js`, `server/by-schema.js`; the page: `frontend/data/connection.js` | [openapi.json](api/openapi.json), why it is so: [http.md](contracts/http.md) |
-| the packages of others | `package.json`, `package-lock.json`, `server/packages.js`, `tools/install.js`, `Dockerfile` | [install.md](install.md#good-to-know) |
+| the packages of others | `package.json`, `package-lock.json`, `server/packages.js`; what happens without them: `server/without-packages.js`, `tools/install.js`; `Dockerfile` | [install.md](install.md#good-to-know) |
 | who may ask, and what is public without a password | `server/guard.js`, `server/requests.js`, `server/password.js`, `server/sign-in.js` | [security.md](security.md) |
 | what is kept | `server/store.js`, `server/files.js`; what could not be kept is tried again: `server/until-kept.js` | [data.md](contracts/data.md) |
 | all settings as one file, saved and restored | `server/settings-backup.js`, `server/settings-check.js`, `server/settings-restore.js`, `server/lasting-home.js`, `shared/settings-file.js`, `frontend/panels/backup/` | [settings-file.md](contracts/settings-file.md) |

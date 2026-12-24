@@ -32,6 +32,10 @@ export function need(isFine, status, error) {
 
 /** Routes that read what is sent themselves, from request.raw, for it may be large: videos. */
 export const withBytes = routes => async app => {
+  // Whatever type it says it is: phones write some that Fastify does not take for one, as in codecs=avc1,mp4a.
+  app.addHook('onRequest', async ({ raw }) => {
+    delete raw.headers['content-type'];
+  });
   app.removeAllContentTypeParsers();
   app.addContentTypeParser('*', (request, bytes, done) => done(null));
   routes(app);

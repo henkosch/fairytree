@@ -16,3 +16,4 @@ presets.json
 secrets.yaml
 .npmrc
 node_modules/
+.packages-*/

@@ -3153,11 +3153,14 @@
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/DuePicture" } } }
           },
           "400": {
-            "description": "These are no whole pictures, too many of them, or `from` does not fit. (`pictures`)",
+            "description": "`pictures`: these are no whole pictures, too many of them, or `from` does not fit. `Live-Token`: it is missing.",
             "content": {
               "application/json": {
                 "schema": { "$ref": "#/components/schemas/Error" },
-                "example": { "error": "pictures" }
+                "examples": {
+                  "pictures": { "value": { "error": "pictures" } },
+                  "Live-Token": { "value": { "error": "Live-Token" } }
+                }
               }
             }
           },

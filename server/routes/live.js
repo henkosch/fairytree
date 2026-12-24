@@ -37,8 +37,10 @@ export async function live(app, { home, plays }) {
     bytes.addContentTypeParser('*', async () => {
       throw new Refused(415, 'send the bytes of the pictures');
     });
-    bytes.post('/live/pictures', { bodyLimit: LARGEST }, async ({ tree, headers, query: { from, made }, body }) => (
-      tree.live.pictures(headers['live-token'], from, body, { made_s: made === undefined ? undefined : made / 1000 })
-    ));
+    bytes.post('/live/pictures', { bodyLimit: LARGEST }, async ({ tree, headers, query: { from, made }, body }) => {
+      const token = headers['live-token'];
+      need(token, 400, 'Live-Token');
+      return tree.live.pictures(token, from, body, { made_s: made === undefined ? undefined : made / 1000 });
+    });
   });
 }

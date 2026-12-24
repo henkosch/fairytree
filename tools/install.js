@@ -8,8 +8,8 @@
  * On Linux and Raspberry Pi: a systemd service (needs sudo). On Windows and Mac
  * it starts when you sign in; as administrator (sudo on a Mac) already when the
  * computer starts. Nothing is copied: the service runs the program where it is.
- * Before that it gets the packages the program needs (package.json), for which npm
- * asks the internet.
+ * Before that it gets the packages the program needs (package.json) from the
+ * internet, and exchanges those there are only when it has all of them.
  *
  * --dry-run FOLDER writes the files there instead of into the system, and only
  * says which commands would follow.
@@ -20,7 +20,7 @@ import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
-import { GET_PACKAGES, ROOT, arePackagesThere } from '../server/packages.js';
+import { ROOT, arePackagesFine, getPackages } from '../server/packages.js';
 import { NAME, planFor } from './lib/services.js';
 
 /** Whose tree it is: the owner of the program's folder, also when called with sudo. */
@@ -134,22 +134,16 @@ async function remove(plan, port) {
   console.log('It does not start by itself any more. Your settings are still there.');
   return 0;
 }
-/** Only if they are missing, or others: npm takes away the old ones first, also if it cannot get the new ones. With sudo
- * they still belong to whoever the folder belongs to. */
-export function getPackages({ uid, gid, home }) {
-  if (arePackagesThere()) return true;
-  console.log(`Getting the packages the program needs: ${GET_PACKAGES}`);
-  const isOther = process.getuid?.() === 0 && uid;
-  const PATH = [path.dirname(process.execPath), process.env.PATH].join(path.delimiter);         // npm is beside Node
-  const env = { ...process.env, PATH, ...(isOther && { HOME: home }) };
-  const done = spawnSync(GET_PACKAGES, { shell: true, cwd: ROOT, env, encoding: 'utf8', ...(isOther && { uid, gid }) });
-  if (done.status === 0) return true;
-  const [why] = (done.error?.message ?? done.stderr).split(/(?<=\n.*\n)/);
-  console.error(`They could not be fetched from the internet:\n${why.trim()}`);
-  return false;
+/** With sudo they still belong to whoever the folder belongs to. */
+async function preparePackages({ uid, gid, home }) {
+  if (await arePackagesFine()) return true;
+  console.log('Getting the packages the program needs from the internet.');
+  const why = await getPackages(process.getuid?.() === 0 && uid ? { uid, gid, home } : {});
+  if (why) console.error(`They could not be fetched: ${why}. Nothing has changed.`);
+  return !why;
 }
 async function install(plan, port, me) {
-  if (!getPackages(me)) return 1;
+  if (!await preparePackages(me)) return 1;
   // An old one, perhaps from another folder, makes room.
   for (const command of plan.stop) call(command);
   if (!(await become(async () => !(await isTaken(port)), 20))) {

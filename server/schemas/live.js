@@ -146,7 +146,10 @@ export const requests = {
     },
     response: {
       200: { description: 'They were taken.', $ref: 'DuePicture#' },
-      400: refused({ pictures: 'These are no whole pictures, too many of them, or `from` does not fit.' }),
+      400: refused({
+        pictures: 'these are no whole pictures, too many of them, or `from` does not fit.',
+        'Live-Token': 'it is missing.',
+      }),
       401: NOT_SIGNED_IN,
       403: refused({ flashing: 'They flash, and nothing may. That is the end.' }),
       404: UNKNOWN_TREE,

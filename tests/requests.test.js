@@ -106,6 +106,17 @@ test('what is not known is left out, and numbers are kept in their range', async
   assert.equal((await ask('POST', '/api/tree', { name: 'Balcony', sample: page }))[0], 200, 'as the page sends it');
 });
 
+test('a video may call itself whatever it likes; pictures need the token of whoever sends them', async t => {
+  const { web } = await openWeb(t), ask = asking(web);
+  for (const type of ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/webm;codecs="vp9, opus"', 'video', '']) {
+    assert.deepEqual(await ask('POST', '/api/clip?id=nothing', 'x', { 'content-type': type }), [400, 'unknown effect'], type);
+    assert.deepEqual(await ask('POST', '/api/scan/upload?id=x&at=0', 'x', { 'content-type': type }), [404, 'unknown'], type);
+  }
+  const bytes = { 'content-type': 'application/octet-stream' };
+  assert.deepEqual(await ask('POST', '/api/live/pictures?from=0', 'x', bytes), [400, 'Live-Token']);
+  assert.deepEqual(await ask('POST', '/api/live/pictures?from=0', 'x', { ...bytes, 'live-token': 'x' }), [410, 'over']);
+});
+
 test('how large a body may be is said by its route', async t => {
   const { web } = await openWeb(t), ask = asking(web);
   const sizes = { show: 0.1e6, unknown: 0.1e6, 'live/pictures': 0.45e6, 'scan/upload': 16e6, clip: 50e6, 'settings-backup/check': 10e6 };
