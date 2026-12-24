@@ -66,11 +66,11 @@ export function openTrees({ drivers, tell }) {
   /** The supervisor that has a string, and its number there, from 0; nothing if it hangs nowhere. By its address on this
    * tree, where somebody may just be setting it up; on another one it may have another address by now. */
   function whoHas(string, id) {
-    const isIt = (one, itsTree) => (itsTree === id ? placeOf(one) === placeOf(string) : isReal(string) && sameLights(one, string));
-    const own = trees.get(id), others = [...trees.entries()].filter(([other]) => other !== id);
-    for (const [itsTree, { strings, supervisor }] of [...(own ? [[id, own]] : []), ...others]) {
-      const i = strings?.findIndex(one => isIt(one, itsTree)) ?? -1;
-      if (i >= 0) return { supervisor, i };
+    const own = trees.get(id), others = [...trees.values()].filter(tree => tree !== own);
+    const isHere = one => placeOf(one) === placeOf(string), isThere = one => isReal(one) && sameLights(one, string);
+    for (const tree of own ? [own, ...others] : others) {
+      const i = tree.strings?.findIndex(tree === own ? isHere : isThere) ?? -1;
+      if (i >= 0) return { supervisor: tree.supervisor, i };
     }
     return undefined;
   }
@@ -121,8 +121,7 @@ export function openTrees({ drivers, tell }) {
       tree.lookout.close();
       const closed = tree.supervisor.close();
       closing.add(closed);
-      await closed;
-      closing.delete(closed);
+      await closed.finally(() => closing.delete(closed));
     },
     /** Whether an effect flashes on a tree (flash-check.js); null if the tree was closed or opened anew meanwhile. */
     checkFlashing(id, what) {
