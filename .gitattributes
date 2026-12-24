@@ -5,3 +5,5 @@
 *.jpg binary
 *.png binary
 *.woff2 binary
+# Not in "Source code (zip)", which people download to install the program: 28 MB for fairytree.app alone.
+landing/films export-ignore

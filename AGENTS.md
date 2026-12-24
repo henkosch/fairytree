@@ -412,7 +412,7 @@ Read [docs/architecture.md](docs/architecture.md) first: it is one page, and lea
 
 - No packages but Fastify and Ajv, which only the server uses: Node, ES modules, and what the browser has. `npm ci --ignore-scripts` gets them. Another version of them goes into `package.json` exactly, with a new `package-lock.json`; look at `npm audit`, and at what else came along.
 - A new request is a route in `server/api/routes/` and a schema in `server/api/schemas/`, in the files of the same topic: what is in the schema need not be checked in the route. `npm run api-docs -- --write` then writes `docs/api/openapi.json` anew; a test compares the two.
-- Simple and readable before clever. Comments say why, in plain English, for somebody who does not know the code.
+- Simple and readable before clever. Comments say why, in plain English, for somebody who does not know the code. Many comments and test names here tell a little story. You need not imitate that: short, ordinary English is just as welcome.
 - No checks for `undefined`, in whatever dress: what may be left out gets a default in the destructuring, or goes through `shared/given.js`. Our own "nothing" is `null`.
 - Code in `effects`, `shared` (but for `shared/node`) and parts of `frontend` runs in the browser and in Node: no `fs`, no `document` there.
 - `shared` imports nobody, `effects` only `shared`, the server of the player only `player/index.js`, through which only plain data goes, and nothing goes in a circle: a test holds the tables in the document. What only one part needs stays in that part.

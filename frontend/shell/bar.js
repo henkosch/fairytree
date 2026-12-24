@@ -1,6 +1,8 @@
 /* The bar below the picture, on a phone. The row with the lights stands above the
  * cards; when it is out of sight, because somebody has scrolled or is in another
  * place, the bar takes over: lights on and off, how bright, and what plays where.
+ * Without a real tree the bar has room for them from the beginning, and the row
+ * leaves its place to the cards (css/away.css).
  * What it has no room for opens beside it: the slider, and the switch between the
  * real tree and the screen.
  */
@@ -72,8 +74,9 @@ export function openBar({ lights, realTree }) {
     /** `where` says in words whether the real tree plays the same as the screen; '' if there is none. `isOnlyHere`:
      * it does not. `tree` is the name of the tree that is controlled, or '' with a single one. */
     draw(where, { isOnlyHere, tree }) {
-      const { state } = realTree;
+      const { state, connection } = realTree;
       if (!state) return;
+      body.classList.toggle('only-picture', !connection.can.tree);
       if (row !== lights.power) {
         row = lights.power;
         watchRow();

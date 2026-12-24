@@ -112,7 +112,7 @@ export function openPageShell(begun) {
     choose,
     redraw,
   });
-  openButtons({ view, navigation, sheet, fullScreen, editing, filming, does: { ...does, speak, redraw } });
+  openButtons({ view, navigation, sheet, sharing, fullScreen, editing, filming, does: { ...does, speak, redraw } });
 
   /** Opens a panel (docs/contracts/page.md); returns what closes it. */
   function openPanel(module, box, how = { again: true }) {
@@ -240,6 +240,8 @@ export function openPageShell(begun) {
       (!side.tool || (['mine', 'timetable', 'settings'].includes(side.tool.id) && !navigation.now.open)) &&
       !document.activeElement?.matches('input, textarea, select'),
   });
+  // Another place than the cards has to be loaded first. Its button is lit already, so no cards stand there meanwhile.
+  if (navigation.now.place !== 'effects' || navigation.now.open) byId('chooser').hidden = true;
   showTurnHint();
   playing.note();
   write();

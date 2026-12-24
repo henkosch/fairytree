@@ -178,7 +178,7 @@ Enélkül az időzítés a világidő (UTC) szerint jár, így a fa órákkal el
 
 A gép saját hálózatát használja (`network_mode: host`), mert a füzérek kereséséhez a hálózat minden eszközét meg kell szólítania, a válaszok pedig egy rögzített portra érkeznek. Ez a Docker saját hálózatán keresztül nem működik.
 
-Ha a gép hálózatát nem használhatod, csak az oldal portját nyisd ki (`-p 8765:8765`), és a `TREE_EVERYBODY` változóban sorold fel a füzéreid címét, vesszővel elválasztva: a program ilyenkor ezeket kérdezi meg a teljes hálózat helyett. A WLED-et így is megtalálja, és az működik is. A DDP- és az E1.31-vezérlők megkapják a képet, ha megadod a címüket; cím nélkül az E1.31-hez a gép saját hálózata kell, mert a program egy egész csoportnak küld. Az Art-Net is világít, de a válaszai egy rögzített portra érkeznek (6454, UDP), ezért az oldal nem tudja, hogy rendben van-e. A Goveehoz a gép saját hálózata kell.
+Ha a gép hálózatát nem használhatod, csak az oldal portját nyisd ki (`-p 8765:8765`), és a `TREE_EVERYBODY` változóban sorold fel a füzéreid címét, vesszővel elválasztva: a program ilyenkor ezeket kérdezi meg a teljes hálózat helyett. A WLED-et így is megtalálja, és az működik is; a Twinklynek is működnie kell, de ezt még senki sem próbálta. A DDP- és az E1.31-vezérlők megkapják a képet, ha megadod a címüket; cím nélkül az E1.31-hez a gép saját hálózata kell, mert a program egy egész csoportnak küld. Az Art-Net is világít, de a válaszai egy rögzített portra érkeznek (6454, UDP), ezért az oldal nem tudja, hogy rendben van-e. A Goveehoz a gép saját hálózata kell.
 
 **Windowson és Macen Docker nélkül futtasd.** Ott a Docker egy virtuális gépben él, saját hálózattal, ezért nem találná meg a füzéreket, és azok sem tudnának válaszolni. Ha csak meg akarod nézni az oldalt a szimulált fával, ez mindenhol működik:
 
@@ -216,10 +216,11 @@ Ha rendszergazdaként vagy `sudo`-val telepítetted, ezeket is úgy add ki.
 |---|---|---|
 | Govee | 4001, 4003 | 4002 |
 | WLED | 5353 (keresés), 4048 | változó port |
+| Twinkly | 5555 (keresés), 7777 | változó port |
 | Art-Net | 6454 | 6454 |
 | DDP | 4048 | |
 | E1.31 (sACN) | 5568 | |
-| WLED, az állapota | 80 (TCP) | |
+| WLED, az állapota; Twinkly, minden a keresésen és a képeken kívül | 80 (TCP) | |
 
 **Az ffmpeg** csak ahhoz kell, hogy telefonos videóval mérd fel a fát, és hogy videó készüljön a saját effektjeidről. Windowson: `winget install ffmpeg`. Macen: `brew install ffmpeg`. A Docker-változatban és a Home Assistantba telepítettben benne van.
 

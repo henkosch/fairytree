@@ -1,5 +1,6 @@
 /* The page's own texts in Hungarian. */
 export default {
+  skip: 'Ugrás a tartalomhoz',
   tree_3d: 'A fa 3D-ben. Húzással körbenézheted.',
   around: 'Húzd el a képet a körbenézéshez.',
   no_3d: 'Ez a böngésző nem tudja 3D-ben kirajzolni a fát.',

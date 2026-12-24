@@ -273,6 +273,10 @@ nav .yours {
   padding: 0;
   translate: none;
 }
+.switches .start svg {
+  width: 26px;
+  height: 26px;
+}
 .switches .start::before,
 .switches .start span {
   display: none;
@@ -411,6 +415,7 @@ section:not(.hero) {
 }
 .start:hover {
   background: var(--candle);
+  color: var(--ink);
 }
 .start:focus-visible {
   outline-offset: 3px;
@@ -545,6 +550,12 @@ footer p + p {
     flex: 0 0 auto;
     padding: 0.85rem 1.6rem;
   }
+  /* No picture is darkened here, and the northern lights may be right behind them. */
+  nav ul {
+    padding: 0 0.6rem;
+    border-radius: 99px;
+    background: rgb(7 9 15 / 0.72);
+  }
   .hero .switches {
     top: auto;
     bottom: 3rem;
@@ -553,6 +564,10 @@ footer p + p {
   .switches .start {
     width: auto;
     padding: 0 1.2rem 0 1rem;
+  }
+  .switches .start svg {
+    width: 20px;
+    height: 20px;
   }
   .switches .start span {
     display: inline;
