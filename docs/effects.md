@@ -2,7 +2,7 @@
 
 [Magyarul](effects.hu.md)
 
-There are four ways to make an effect of your own. The first three need only a browser, and you can try them in the [online demo](https://henkosch.github.io/magic-fairy-tree/) too.
+There are four ways to make an effect of your own. The first three need only a browser, and you can try them in the [online demo](https://fairytree.app/try/) too.
 
 | Way | Good for | Programming? |
 |---|---|---|
@@ -46,7 +46,7 @@ Somebody else's code never starts by itself: it is shown in the editor first and
 
 You need an AI assistant that can work with the files on your computer, such as Claude Code, Codex, Gemini CLI or Cursor. Open the program's folder in it and describe the effect you would like:
 
-> Read https://github.com/henkosch/magic-fairy-tree/blob/main/AGENTS.md and make an effect with a steam train that winds its way up the tree and lights the star at the top.
+> Read https://github.com/henkosch/fairytree/blob/main/AGENTS.md and make an effect with a steam train that winds its way up the tree and lights the star at the top.
 
 The guide behind this link is written for AI assistants. It explains how effects are built, what was learnt on a real tree, and how the AI can check its own work.
 
@@ -74,4 +74,4 @@ If the file has a mistake, the page shows the error and the line, and the tree g
 
 ## Publishing an effect
 
-If you would like your effect to become one of the built-in ones, open a [pull request](https://github.com/henkosch/magic-fairy-tree/pulls) or [send it in an issue](https://github.com/henkosch/magic-fairy-tree/issues/new/choose).
+If you would like your effect to become one of the built-in ones, open a [pull request](https://github.com/henkosch/fairytree/pulls) or [send it in an issue](https://github.com/henkosch/fairytree/issues/new/choose).

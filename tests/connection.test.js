@@ -47,8 +47,10 @@ const noFetch = () => {
 };
 
 test('on GitHub Pages it works without asking anybody', async () => {
-  at('https://someone.github.io/magic-fairy-tree/');
   globalThis.fetch = noFetch;
+  at('https://someone.github.io/fairytree/');
+  assert.equal((await connect()).can.tree, false);
+  at('https://fairytree.app/try/');
   const connection = await connect();
   const heard = [];
   assert.deepEqual(Object.keys(connection).sort(), METHODS);

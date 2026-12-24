@@ -29,9 +29,9 @@ It needs a computer with a 64-bit processor, such as a Home Assistant Green, a R
 
 1. Add the repository:
 
-   [![Add this repository to my Home Assistant](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fhenkosch%2Fmagic-fairy-tree)
+   [![Add this repository to my Home Assistant](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fhenkosch%2Ffairytree)
 
-   Or by hand: **Settings → Apps → Install app**, in the menu with the three dots **Repositories**, enter `https://github.com/henkosch/magic-fairy-tree` and press **Add**.
+   Or by hand: **Settings → Apps → Install app**, in the menu with the three dots **Repositories**, enter `https://github.com/henkosch/fairytree` and press **Add**.
 2. Choose **Magic Fairy Tree** in the list and press **Install**. If it is not in the list, reload the page.
 3. Switch on **Show in sidebar**, and **Watchdog**, which starts the app again if it ever crashes. Then press **Start**.
 4. Open **Magic Fairy Tree** in the side bar. It plays on a simulated tree.
@@ -70,7 +70,7 @@ If phones and tablets should also open the page without signing in to Home Assis
 ## Windows
 
 1. **Node.js** runs the program. Download the version marked LTS from [nodejs.org](https://nodejs.org) and install it; every question can stay as it is.
-2. **The program:** open the [latest release](https://github.com/henkosch/magic-fairy-tree/releases/latest) and download *Source code (zip)*. Unpack it into your own user folder (`C:\Users\YOUR-NAME`), not into Downloads: it will run from there. Inside is one more folder, named like `magic-fairy-tree-1.0.0`. The program's folder is the one where you see `server.js`.
+2. **The program:** open the [latest release](https://github.com/henkosch/fairytree/releases/latest) and download *Source code (zip)*. Unpack it into your own user folder (`C:\Users\YOUR-NAME`), not into Downloads: it will run from there. Inside is one more folder, named like `fairytree-1.0.0`. The program's folder is the one where you see `server.js`.
 3. **Start it once by hand.** Open the program's folder in the Explorer, click into the address line at the top, type `cmd` and press Enter. In the black window type these two, one after the other:
 
        npm ci --omit=dev --ignore-scripts
@@ -89,7 +89,7 @@ If phones and tablets should also open the page without signing in to Home Assis
    - Type `cmd` into the Start menu, and choose *Run as administrator* for the Command Prompt.
    - That window starts somewhere else, so go to the folder first. Paste your own path between the quotation marks:
 
-         cd /d "C:\Users\YOUR-NAME\magic-fairy-tree-1.0.0"
+         cd /d "C:\Users\YOUR-NAME\fairytree-1.0.0"
          node tools/install.js install
 
    This also opens Windows' firewall for Node.js, only towards devices in your own network. Use a folder only you can write into, such as your user folder: what runs as administrator should not be changeable by others.
@@ -110,8 +110,8 @@ A Raspberry Pi 3 or newer with the 64-bit system. The commands are for Raspberry
 
 2. Get the program and start it once by hand:
 
-       git clone https://github.com/henkosch/magic-fairy-tree.git
-       cd magic-fairy-tree
+       git clone https://github.com/henkosch/fairytree.git
+       cd fairytree
        npm ci --omit=dev --ignore-scripts
        node server.js
 
@@ -141,7 +141,7 @@ It works neither in Docker nor as an app of Home Assistant: there the program ha
 ## Mac
 
 1. Install the LTS version of [Node.js](https://nodejs.org).
-2. Download *Source code (zip)* of the [latest release](https://github.com/henkosch/magic-fairy-tree/releases/latest), unpack it, and move the folder with `server.js` in it to where it can stay, for example into your home folder. (Not into Documents, Desktop or Downloads: a Mac does not let background programs read those.)
+2. Download *Source code (zip)* of the [latest release](https://github.com/henkosch/fairytree/releases/latest), unpack it, and move the folder with `server.js` in it to where it can stay, for example into your home folder. (Not into Documents, Desktop or Downloads: a Mac does not let background programs read those.)
 3. Open *Terminal*, type `cd ` with a space after it, drag the folder into the window and press Enter. Then these two, one after the other:
 
        npm ci --omit=dev --ignore-scripts
@@ -164,7 +164,7 @@ If lights are not found: System Settings, Privacy & Security, *Local Network*, a
 For Linux and Raspberry Pi. Download [compose.yml](../compose.yml) into a folder. On a computer without a screen:
 
     mkdir magic-fairy-tree && cd magic-fairy-tree
-    curl -fsSLO https://raw.githubusercontent.com/henkosch/magic-fairy-tree/main/compose.yml
+    curl -fsSLO https://raw.githubusercontent.com/henkosch/fairytree/main/compose.yml
 
 **Say where you are:** beside it make a file named `.env` with your time zone in it, for example
 
@@ -182,7 +182,7 @@ If you cannot use that network, publish no more than the page (`-p 8765:8765`) a
 
 **On Windows and Mac run it without Docker.** There Docker lives in a virtual machine with a network of its own, so it would not find the lights, and they could not answer. To only look at the page on the simulated tree, this works everywhere:
 
-    docker run --rm -p 8765:8765 ghcr.io/henkosch/magic-fairy-tree
+    docker run --rm -p 8765:8765 ghcr.io/henkosch/fairytree
 
 ## Good to know
 
@@ -204,7 +204,7 @@ If you installed as administrator or with `sudo`, do the others that way too.
 **Moving to another computer.** The simplest way is that file: save it on the old computer, end the program there, and restore it on the page of the new one. Or take everything along: it is in the folder `data`. End the program, copy the folder into the same place on the other computer, start it there. Into Docker it goes like this, in the folder that holds `data`:
 
     docker compose down
-    docker run --rm --user root -v magic-fairy-tree:/data -v "$PWD/data":/from ghcr.io/henkosch/magic-fairy-tree \
+    docker run --rm --user root -v magic-fairy-tree:/data -v "$PWD/data":/from ghcr.io/henkosch/fairytree \
       sh -c 'cp -r /from/. /data && chown -R node:node /data'
     docker compose up -d
 
@@ -237,4 +237,4 @@ If you installed as administrator or with `sudo`, do the others that way too.
 - **Windows** with the same tree.
 - **On GitHub's computers with simulated strings:** installing, coming back after a crash, updating from a new folder and removing on Linux, on a Mac (at sign-in and at boot), and on Windows as administrator. On Windows without administrator rights only that the task for signing in is made and removed. The Docker image on a PC, and the one for the Raspberry Pi in an emulation of its processor.
 
-Nobody has restarted a computer yet to see the tree start with it, or tried a real Raspberry Pi. If you do, please [write how it went](https://github.com/henkosch/magic-fairy-tree/issues/new/choose).
+Nobody has restarted a computer yet to see the tree start with it, or tried a real Raspberry Pi. If you do, please [write how it went](https://github.com/henkosch/fairytree/issues/new/choose).

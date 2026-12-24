@@ -229,10 +229,10 @@ The sound is worked out in the browser. It is not recorded and not sent anywhere
 - **Home Assistant by its https address:** open Home Assistant in the browser of the phone, not in its app, at the address of Home Assistant Link (formerly Home Assistant Cloud) or at an https address of your own, and there **Magic Fairy Tree** in the side bar. At home the app of Home Assistant uses the internal address, which is usually http. Over Home Assistant Link what the page hears goes by way of the internet, so the lights follow a little late, about a fifth of a second.
 - **On the computer that runs the program**, if that is not Home Assistant: open `http://localhost:8765` in a browser there. It needs a microphone.
 - **[A separate microphone device](music.md)**, such as a Home Assistant Voice PE or an ESP32 with WLED: then the tree follows the music by itself, with no phone and no page open.
-- **The [online demo](https://henkosch.github.io/magic-fairy-tree/)** listens on any phone, but only the tree on the screen follows.
+- **The [online demo](https://fairytree.app/try/)** listens on any phone, but only the tree on the screen follows.
 - **LedFx**, a program for a computer, does without the page: [Other light programs](programs.md).
 
-With a phone this was tried by way of Home Assistant Link on a real tree. If something does not go as it should with yours, please [tell us](https://github.com/henkosch/magic-fairy-tree/issues/new/choose).
+With a phone this was tried by way of Home Assistant Link on a real tree. If something does not go as it should with yours, please [tell us](https://github.com/henkosch/fairytree/issues/new/choose).
 
 ## Other light programs
 
@@ -306,4 +306,4 @@ Go through this from the top. Most of it puts itself right. The log is in Home A
 | | `never answers, so nobody can tell how it is` | Usual for controllers with DDP or E1.31. Compare the address and the numbers here with those of the controller. |
 | | `does not show our picture, starting it again` | The lights had forgotten us, for example after a power cut. In a few seconds all is well. |
 
-If you find another problem, please [report it on GitHub](https://github.com/henkosch/magic-fairy-tree/issues/new/choose). The log helps to find the cause; it does not contain the addresses of your devices, wherever you copy it from.
+If you find another problem, please [report it on GitHub](https://github.com/henkosch/fairytree/issues/new/choose). The log helps to find the cause; it does not contain the addresses of your devices, wherever you copy it from.

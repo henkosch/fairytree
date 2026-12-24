@@ -8,7 +8,7 @@
  * (async_release_notes in homeassistant/components/hassio/update.py of its core). And it
  * shows the text elsewhere, so every link needs its whole address.
  */
-const ADDRESS = 'https://github.com/henkosch/magic-fairy-tree/blob/main/';
+const ADDRESS = 'https://github.com/henkosch/fairytree/blob/main/';
 
 export function forHomeAssistant(changelog) {
   const [title, ...versions] = changelog.replaceAll('\r\n', '\n').split(/^(?=## )/m);

@@ -4,8 +4,8 @@ name: Magic Fairy Tree
 slug: magic_fairy_tree
 version: "1.0.0"
 description: Bring your Christmas tree to life with light effects
-url: https://github.com/henkosch/magic-fairy-tree
-image: ghcr.io/henkosch/magic-fairy-tree
+url: https://github.com/henkosch/fairytree
+image: ghcr.io/henkosch/fairytree
 arch: [aarch64, amd64]
 
 # The page opens inside Home Assistant, for everybody who has signed in there.

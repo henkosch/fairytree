@@ -5,4 +5,4 @@
 - More than eighty effects to begin with, an effect lab and an editor for your own, favourites, a timetable.
 - For Govee, WLED, Twinkly and other strings whose lights can be set one by one.
 - The tree in 3D in the side bar of Home Assistant, playing the same as the real one.
-- Try it first in your browser, without any lights: [online demo](https://henkosch.github.io/magic-fairy-tree/).
+- Try it first in your browser, without any lights: [online demo](https://fairytree.app/try/).

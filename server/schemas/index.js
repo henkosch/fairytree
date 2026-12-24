@@ -31,7 +31,7 @@ export const shared = PARTS.flatMap(part => part.shared ?? []);
 /** Every request, { 'GET /api/state': its schema }, in the order in which they are shown. */
 export const requests = Object.assign({}, ...PARTS.map(part => part.requests));
 
-const DOCS = 'https://github.com/henkosch/magic-fairy-tree/blob/main/docs';
+const DOCS = 'https://github.com/henkosch/fairytree/blob/main/docs';
 const DESCRIPTION = `The server of Magic Fairy Tree plays light effects on the strings of a real Christmas tree. Its page is a \
 remote control that uses only the requests described here. Scripts can use the same.
 

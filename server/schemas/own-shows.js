@@ -81,7 +81,7 @@ export const shared = [
     type: 'object',
     description: 'One layer of a recipe. Besides these every block has settings of its own, with a name, a range ' +
       'and a usual value: the table is in ' +
-      '[AGENTS.md](https://github.com/henkosch/magic-fairy-tree/blob/main/AGENTS.md#a-recipe). What has its usual ' +
+      '[AGENTS.md](https://github.com/henkosch/fairytree/blob/main/AGENTS.md#a-recipe). What has its usual ' +
       'value is left out.',
     required: ['block'],
     properties: {

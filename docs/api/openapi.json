@@ -4,12 +4,12 @@
     "title": "Magic Fairy Tree: the web API",
     "version": "1.0.0",
     "summary": "What the page asks of the server, and any other program may ask as well.",
-    "description": "The server of Magic Fairy Tree plays light effects on the strings of a real Christmas tree. Its page is a remote control that uses only the requests described here. Scripts can use the same.\n\n**To begin with:** `GET /api/state` tells everything about the tree, `POST /api/show` puts a show on, `POST /api/lights` switches the lights. Nearly every `POST` answers with the new state.\n\n**The rules**\n\n- A body is JSON with `Content-Type: application/json`, at most 100 kB, unless it says otherwise. No body is the same as `{}`. What a request does not know in it is left out without a word.\n- A home can have several trees. `?tree=ID` says which one is meant; without it the first.\n- If a password is set, everything but `/api/health` needs the cookie that `POST /sign-in` gives.\n- Requests come from the page of the server itself or from a program. Those of other websites are refused, and there is no CORS.\n- Names that end in `_s` are seconds. Brightness is in percent.\n\n**What is refused** is answered with a status of 400 or more and `{ \"error\": \"...\" }`. Any request can get:\n\n| Status | When |\n|---|---|\n| 400 | The body is no JSON object, or the address or the host name is none. Something in it is not what the schema says: then it is one of the words named with the request, or the name of the field |\n| 403 | Asked from another website, under a name that is not known here, or past Home Assistant |\n| 404 | `unknown`: there is no such request. `unknown tree`: no such tree |\n| 405 | Neither `GET` nor `POST` |\n| 409 | `changed meanwhile`: all settings were restored from a file while the request was under way, and what it changed is gone |\n| 411 | A body without its length |\n| 413 | The body is too large |\n| 415 | The body is not sent as JSON |\n| 500 | `failed`: a mistake in the program; the log has more |\n| 503 | The settings cannot be read, and so nobody knows whether there is a password |\n\n**Not a public promise yet:** page and server come together, and the requests change with them. The reasons, and in which order things happen, are in [the contracts](https://github.com/henkosch/magic-fairy-tree/blob/main/docs/contracts), above all in [http.md](https://github.com/henkosch/magic-fairy-tree/blob/main/docs/contracts/http.md).",
+    "description": "The server of Magic Fairy Tree plays light effects on the strings of a real Christmas tree. Its page is a remote control that uses only the requests described here. Scripts can use the same.\n\n**To begin with:** `GET /api/state` tells everything about the tree, `POST /api/show` puts a show on, `POST /api/lights` switches the lights. Nearly every `POST` answers with the new state.\n\n**The rules**\n\n- A body is JSON with `Content-Type: application/json`, at most 100 kB, unless it says otherwise. No body is the same as `{}`. What a request does not know in it is left out without a word.\n- A home can have several trees. `?tree=ID` says which one is meant; without it the first.\n- If a password is set, everything but `/api/health` needs the cookie that `POST /sign-in` gives.\n- Requests come from the page of the server itself or from a program. Those of other websites are refused, and there is no CORS.\n- Names that end in `_s` are seconds. Brightness is in percent.\n\n**What is refused** is answered with a status of 400 or more and `{ \"error\": \"...\" }`. Any request can get:\n\n| Status | When |\n|---|---|\n| 400 | The body is no JSON object, or the address or the host name is none. Something in it is not what the schema says: then it is one of the words named with the request, or the name of the field |\n| 403 | Asked from another website, under a name that is not known here, or past Home Assistant |\n| 404 | `unknown`: there is no such request. `unknown tree`: no such tree |\n| 405 | Neither `GET` nor `POST` |\n| 409 | `changed meanwhile`: all settings were restored from a file while the request was under way, and what it changed is gone |\n| 411 | A body without its length |\n| 413 | The body is too large |\n| 415 | The body is not sent as JSON |\n| 500 | `failed`: a mistake in the program; the log has more |\n| 503 | The settings cannot be read, and so nobody knows whether there is a password |\n\n**Not a public promise yet:** page and server come together, and the requests change with them. The reasons, and in which order things happen, are in [the contracts](https://github.com/henkosch/fairytree/blob/main/docs/contracts), above all in [http.md](https://github.com/henkosch/fairytree/blob/main/docs/contracts/http.md).",
     "license": { "name": "MIT", "identifier": "MIT" }
   },
   "externalDocs": {
     "description": "How the program is built",
-    "url": "https://github.com/henkosch/magic-fairy-tree/blob/main/docs/architecture.md"
+    "url": "https://github.com/henkosch/fairytree/blob/main/docs/architecture.md"
   },
   "servers": [
     {
@@ -31,7 +31,7 @@
     { "name": "Trees", "description": "Several trees in one home, and how each of them looks." },
     {
       "name": "Scan",
-      "description": "Measuring with the videos of a phone where every LED is. How it works: [scanning.md](https://github.com/henkosch/magic-fairy-tree/blob/main/docs/scanning.md)."
+      "description": "Measuring with the videos of a phone where every LED is. How it works: [scanning.md](https://github.com/henkosch/fairytree/blob/main/docs/scanning.md)."
     },
     {
       "name": "Music and other programs",
@@ -39,15 +39,15 @@
     },
     {
       "name": "Live pictures",
-      "description": "Pictures from a page to the lights, and what comes from the lights and the microphones to a page. In which order, and why: [code.md](https://github.com/henkosch/magic-fairy-tree/blob/main/docs/contracts/code.md)."
+      "description": "Pictures from a page to the lights, and what comes from the lights and the microphones to a page. In which order, and why: [code.md](https://github.com/henkosch/fairytree/blob/main/docs/contracts/code.md)."
     },
     {
       "name": "Home Assistant",
-      "description": "The connection by way of an MQTT broker. What is said there: [mqtt.md](https://github.com/henkosch/magic-fairy-tree/blob/main/docs/contracts/mqtt.md)."
+      "description": "The connection by way of an MQTT broker. What is said there: [mqtt.md](https://github.com/henkosch/fairytree/blob/main/docs/contracts/mqtt.md)."
     },
     {
       "name": "Saving and restoring",
-      "description": "Everything that is set, as one file: [settings-file.md](https://github.com/henkosch/magic-fairy-tree/blob/main/docs/contracts/settings-file.md)."
+      "description": "Everything that is set, as one file: [settings-file.md](https://github.com/henkosch/fairytree/blob/main/docs/contracts/settings-file.md)."
     },
     { "name": "Security", "description": "The password of the page." },
     { "name": "Service", "description": "For whoever looks after the program." }
@@ -3375,7 +3375,7 @@
         "operationId": "watch",
         "tags": ["Live pictures"],
         "summary": "Gets what happens on the lights and at the microphones, as it happens",
-        "description": "`pictures` are those of other light programs that cover the show, as the lights get them. `heard` is what the effect on the tree moves to, if a microphone listens for it. `sound` is what the microphone devices in the home say, whichever tree is meant. Ask for both at once: a browser has only six connections to a server.\n\n**The answer goes on for a minute**, and its length is not said: messages come whenever there is something, and at least every four seconds. Whoever wants more begins the next one before that. So \"Try it out\" waits for a minute, but with `one`.\n\nA message, little-endian:\n\n| Byte | Type | What |\n|---|---|---|\n| 0 | uint32 | what it is: 0 nothing new, but the way is open; 1 a picture; 2 the end, the show comes back, or nothing covers it; 3 the sound; 4 what is heard |\n| 4 | uint32 | how many bytes come after the first 16 |\n| 8 | float64 | when it was made, in seconds on the clock of the server |\n| 16 | bytes | of a picture: red, green and blue of every LED, string after string. Of the end: two float32, for how many seconds the last picture stands still, and in how many it fades. Of the sound: JSON, a list of `{ id, name, ours, address, bands }`, one for each device that has spoken since the last message, `bands` being 16 numbers from 0 to 255. Of what is heard: JSON, the last pieces of it as in `POST /api/sound`, in the seconds of the server; an empty list when nobody listens any more |\n\nWhen a page asks, and what it does on a slow way: [http.md](https://github.com/henkosch/magic-fairy-tree/blob/main/docs/contracts/http.md#what-comes-by-itself).",
+        "description": "`pictures` are those of other light programs that cover the show, as the lights get them. `heard` is what the effect on the tree moves to, if a microphone listens for it. `sound` is what the microphone devices in the home say, whichever tree is meant. Ask for both at once: a browser has only six connections to a server.\n\n**The answer goes on for a minute**, and its length is not said: messages come whenever there is something, and at least every four seconds. Whoever wants more begins the next one before that. So \"Try it out\" waits for a minute, but with `one`.\n\nA message, little-endian:\n\n| Byte | Type | What |\n|---|---|---|\n| 0 | uint32 | what it is: 0 nothing new, but the way is open; 1 a picture; 2 the end, the show comes back, or nothing covers it; 3 the sound; 4 what is heard |\n| 4 | uint32 | how many bytes come after the first 16 |\n| 8 | float64 | when it was made, in seconds on the clock of the server |\n| 16 | bytes | of a picture: red, green and blue of every LED, string after string. Of the end: two float32, for how many seconds the last picture stands still, and in how many it fades. Of the sound: JSON, a list of `{ id, name, ours, address, bands }`, one for each device that has spoken since the last message, `bands` being 16 numbers from 0 to 255. Of what is heard: JSON, the last pieces of it as in `POST /api/sound`, in the seconds of the server; an empty list when nobody listens any more |\n\nWhen a page asks, and what it does on a slow way: [http.md](https://github.com/henkosch/fairytree/blob/main/docs/contracts/http.md#what-comes-by-itself).",
         "parameters": [
           {
             "name": "tree",
@@ -4671,7 +4671,7 @@
       },
       "Layer": {
         "type": "object",
-        "description": "One layer of a recipe. Besides these every block has settings of its own, with a name, a range and a usual value: the table is in [AGENTS.md](https://github.com/henkosch/magic-fairy-tree/blob/main/AGENTS.md#a-recipe). What has its usual value is left out.",
+        "description": "One layer of a recipe. Besides these every block has settings of its own, with a name, a range and a usual value: the table is in [AGENTS.md](https://github.com/henkosch/fairytree/blob/main/AGENTS.md#a-recipe). What has its usual value is left out.",
         "required": ["block"],
         "properties": {
           "block": {

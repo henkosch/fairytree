@@ -5,7 +5,7 @@
 # On Windows and Mac it runs better without Docker: docs/install.md says why.
 services:
   tree:
-    image: ghcr.io/henkosch/magic-fairy-tree:latest
+    image: ghcr.io/henkosch/fairytree:latest
     container_name: magic-fairy-tree
     # The lights are searched by calling to everybody on the network, and they
     # answer to a fixed port. Neither gets through Docker's own network.

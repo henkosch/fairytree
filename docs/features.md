@@ -4,7 +4,7 @@
 
 The complete list, for the question "can it do this?". How each thing is done is in the [user guide](guide.md).
 
-**What was tried:** all of it with simulated lights. On a real tree it ran with two Govee H80C4 strings, from Home Assistant and from Windows. Where an entry says *simulated only*, nobody has tried it with the real device yet; the [list of supported lights](../README.md#supported-lights) says the same for each kind. If you do, please [tell us](https://github.com/henkosch/magic-fairy-tree/issues/new/choose).
+**What was tried:** all of it with simulated lights. On a real tree it ran with two Govee H80C4 strings, from Home Assistant and from Windows. Where an entry says *simulated only*, nobody has tried it with the real device yet; the [list of supported lights](../README.md#supported-lights) says the same for each kind. If you do, please [tell us](https://github.com/henkosch/fairytree/issues/new/choose).
 
 **Contents:** [Watching and choosing](#watching-and-choosing) · [Colours and tempo](#colours-and-tempo) · [Favourites and groups](#favourites-and-groups) · [Timetable and night](#timetable-and-night) · [Music](#music) · [Own effects without programming](#own-effects-without-programming) · [Own effects with programming](#own-effects-with-programming) · [Setting up and measuring](#setting-up-and-measuring) · [Several strings and trees](#several-strings-and-trees) · [Home Assistant](#home-assistant) · [Phones, computers and languages](#phones-computers-and-languages) · [Safety and privacy](#safety-and-privacy) · [Running it](#running-it) · [Kinds of lights](#kinds-of-lights) · [What it cannot do](#what-it-cannot-do)
 
@@ -26,7 +26,7 @@ The complete list, for the question "can it do this?". How each thing is done is
 - The light in the room around the 3D tree can be made stronger or weaker.
 - A link shares an effect with its colours, its tempo and the sample tree; it opens in the online demo, and nobody can control your tree with it.
 - The page records videos of 7 seconds of the 3D tree. Needs a recent browser.
-- The [online demo](https://henkosch.github.io/magic-fairy-tree/) has the effects, the music, both ways to make your own, favourites and sample trees, without installing anything.
+- The [online demo](https://fairytree.app/try/) has the effects, the music, both ways to make your own, favourites and sample trees, without installing anything.
 
 ## Colours and tempo
 

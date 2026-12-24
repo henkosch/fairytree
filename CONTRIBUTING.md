@@ -6,7 +6,7 @@ You do not have to write code to help.
 
 ## Tell us about your lights
 
-Which model do you have, and does it work? One sentence is enough, and "it does not work" helps just as much. There is [a form](https://github.com/henkosch/magic-fairy-tree/issues/new/choose) for it. Please leave out the addresses and ids of your devices. The log (in Home Assistant on the app's page, otherwise at `http://localhost:8765/api/log`) leaves them out by itself, so it can be copied as it is.
+Which model do you have, and does it work? One sentence is enough, and "it does not work" helps just as much. There is [a form](https://github.com/henkosch/fairytree/issues/new/choose) for it. Please leave out the addresses and ids of your devices. The log (in Home Assistant on the app's page, otherwise at `http://localhost:8765/api/log`) leaves them out by itself, so it can be copied as it is.
 
 ## Report what went wrong
 
@@ -18,8 +18,8 @@ All texts of the page are in `shared/locales`, a folder for each language, a fil
 
 ## Write code
 
-    git clone https://github.com/henkosch/magic-fairy-tree.git
-    cd magic-fairy-tree
+    git clone https://github.com/henkosch/fairytree.git
+    cd fairytree
     npm ci --ignore-scripts
     npm test
     node server.js --no-players

@@ -61,10 +61,12 @@ const AGAIN_MS = 1000; // until the next try without one
 const JUST_AFTER_MS = 200;
 const ALL_ANEW_MS = 60000; // for other settings everywhere: all lights are asked, and some take their time
 
-/** Finds out which form applies. Files on GitHub Pages have no server behind
- * them, so there is nothing to ask. `at` is as for lookAt. */
+/** Our own address, and those of forks: files on GitHub Pages have no server behind them. */
+const isWithoutServer = host => host === 'fairytree.app' || host.endsWith('.github.io');
+
+/** Finds out which form applies. Without a server there is nothing to ask. `at` is as for lookAt. */
 export async function connect(at = {}) {
-  if (location.hostname.endsWith('.github.io') || new URLSearchParams(location.search).has('demo')) return inBrowser();
+  if (isWithoutServer(location.hostname) || new URLSearchParams(location.search).has('demo')) return inBrowser();
   for (let tries = 0; tries < 3; tries++) {
     try {
       return onServer((await ask(about(at.tree)('state'))).body, at);

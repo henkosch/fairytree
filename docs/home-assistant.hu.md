@@ -6,7 +6,7 @@ Ez az oldal arról szól, hogyan lesz a fából lámpa a Home Assistantban. Hogy
 
 A fa magától megjelenhet a Home Assistantban, lámpaként, az összes effektjével. Onnan is kapcsolhatod, és automatizmusokban is használhatod. A kettő MQTT-n keresztül beszél egymással, ami szinte minden Home Assistantban megvan, vagy pár perc alatt telepíthető.
 
-**Mennyire próbáltuk ki:** egy valódi Home Assistanttal (2026.12) és a Mosquitto brókerével: a lámpát, az effektjeit, a csoportokat és a gombokat. A képet, a *Most látható* részt, a rövid időre kért effekteket, a kártyát, a tervrajzot, a lenti példa automatizmusokat, a titkosított kapcsolatot és a régebbi változatokat csak tesztekben, utánzott brókerrel. Ha nálad valami máshogy működik, [írd meg](https://github.com/henkosch/magic-fairy-tree/issues/new/choose).
+**Mennyire próbáltuk ki:** egy valódi Home Assistanttal (2026.12) és a Mosquitto brókerével: a lámpát, az effektjeit, a csoportokat és a gombokat. A képet, a *Most látható* részt, a rövid időre kért effekteket, a kártyát, a tervrajzot, a lenti példa automatizmusokat, a titkosított kapcsolatot és a régebbi változatokat csak tesztekben, utánzott brókerrel. Ha nálad valami máshogy működik, [írd meg](https://github.com/henkosch/fairytree/issues/new/choose).
 
 Home Assistant 2024.11 vagy újabb kell hozzá.
 
@@ -204,7 +204,7 @@ actions:
 
 A `flash: long` 20 másodpercig tart, a `flash: short` 5-ig. Utána minden olyan, mint előtte volt: az effekt a színeivel együtt, akkor is, ha nem mentetted el őket, a fényerő, a váltakozó csoport, az időzítés, vagy a lekapcsolt fa. Ha valaki újra csenget, tovább tart; ha közben valaki másik effektet választ, az marad. Ha az időzítés szerint közben más következett, azzal folytatja. Az oldal kiírja, meddig tart, és egy gombbal előbb is véget vethetsz neki.
 
-**Gépelés nélkül:** ugyanez tervrajzként (blueprint) is megvan. A **Beállítások → Automatizmusok és jelenetek → Tervrajzok** oldalon válaszd a tervrajz importálását, és add meg ezt a címet: `https://github.com/henkosch/magic-fairy-tree/blob/main/packaging/homeassistant/blueprints/automation/moment.yaml`. Ezután csak ki kell választanod, mi indítsa el, melyik fán, melyik effekt, milyen fényesen és mennyi időre.
+**Gépelés nélkül:** ugyanez tervrajzként (blueprint) is megvan. A **Beállítások → Automatizmusok és jelenetek → Tervrajzok** oldalon válaszd a tervrajz importálását, és add meg ezt a címet: `https://github.com/henkosch/fairytree/blob/main/packaging/homeassistant/blueprints/automation/moment.yaml`. Ezután csak ki kell választanod, mi indítsa el, melyik fán, melyik effekt, milyen fényesen és mennyi időre.
 
 Ha más hosszúságot szeretnél, legfeljebb egy órát, küldd el magad az üzenetet, a `flash` után a másodpercekkel. A téma elejét a fa oldala mutatja meg, a **Beállítások → Home Assistant → Más programok** résznél:
 

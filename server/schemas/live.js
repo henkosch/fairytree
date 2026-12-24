@@ -187,7 +187,7 @@ export const requests = {
       '`bands` being 16 numbers from 0 to 255. Of what is heard: JSON, the last pieces of it as in ' +
       '`POST /api/sound`, in the seconds of the server; an empty list when nobody listens any more |\n\n' +
       'When a page asks, and what it does on a slow way: ' +
-      '[http.md](https://github.com/henkosch/magic-fairy-tree/blob/main/docs/contracts/http.md#what-comes-by-itself).',
+      '[http.md](https://github.com/henkosch/fairytree/blob/main/docs/contracts/http.md#what-comes-by-itself).',
     querystring: {
       type: 'object',
       required: ['what'],

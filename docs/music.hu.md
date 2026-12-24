@@ -6,7 +6,7 @@ A fa telefon nélkül is tudja követni a zenét: egy kis mikrofonos eszköz ál
 
 **Magához a fához ebből semmi sem kell.** Mikrofon nélkül ezek az effektek kitalált ritmusra mennek, zenével pedig egy telefon vagy számítógép mikrofonjával is kipróbálhatók: [Zenére mozgó effektek](guide.hu.md#zenére-mozgó-effektek).
 
-**Mennyire van kipróbálva?** Egy estén át, egyetlen Voice PE-vel (a 8 MB-os változattal, ESPHome 2026.12-vel), telefonról szóló zenével és valódi fával. Hogy közben mennyire jól működik az ébresztőszó, azt még nem vizsgáltuk. Az ESP32-t WLED-del csak szimuláltuk. Ha kipróbálod, kérjük, [írd meg, hogy ment](https://github.com/henkosch/magic-fairy-tree/issues/new/choose).
+**Mennyire van kipróbálva?** Egy estén át, egyetlen Voice PE-vel (a 8 MB-os változattal, ESPHome 2026.12-vel), telefonról szóló zenével és valódi fával. Hogy közben mennyire jól működik az ébresztőszó, azt még nem vizsgáltuk. Az ESP32-t WLED-del csak szimuláltuk. Ha kipróbálod, kérjük, [írd meg, hogy ment](https://github.com/henkosch/fairytree/issues/new/choose).
 
 ## Alkalmas eszközök
 
@@ -60,7 +60,7 @@ Amit előtte tudni érdemes:
 
    packages:
      # Az itt lévő sor pontosan úgy marad, ahogy van, ez pedig alá kerül:
-     tree_music: github://henkosch/magic-fairy-tree/packaging/voice-pe/voice-pe-music.yaml@main
+     tree_music: github://henkosch/fairytree/packaging/voice-pe/voice-pe-music.yaml@main
    ```
 
    Ha már van `substitutions:` vagy `packages:` rész, csak a sort írd bele.

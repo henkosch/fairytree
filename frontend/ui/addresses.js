@@ -1,6 +1,6 @@
 /* Where links lead. */
-export const PROJECT = 'https://github.com/henkosch/magic-fairy-tree';
-const PUBLIC_PAGE = 'https://henkosch.github.io/magic-fairy-tree/';
+export const PROJECT = 'https://github.com/henkosch/fairytree';
+const PUBLIC_PAGE = 'https://fairytree.app/try/';
 
 /** This page, as others would have to open it. */
 export const thisPage = () => location.origin + location.pathname;

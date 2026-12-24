@@ -4,7 +4,7 @@ What is new for those who use it. The newest version is on top.
 
 ## 1.0.0 (not released yet)
 
-Magic Fairy Tree brings the strings of a real Christmas tree to life, those of Govee, WLED, Twinkly and others: with elves, fairies, smoke and candles in over eighty effects, and with an effect lab and an editor for your own. It runs at your home, in Home Assistant or on a computer of your own, and you control it from the browser of your phone. This is the first version. [Try it without lights](https://henkosch.github.io/magic-fairy-tree/) · [Installation](docs/install.md) · [Everything it can do](docs/features.md)
+Magic Fairy Tree brings the strings of a real Christmas tree to life, those of Govee, WLED, Twinkly and others: with elves, fairies, smoke and candles in over eighty effects, and with an effect lab and an editor for your own. It runs at your home, in Home Assistant or on a computer of your own, and you control it from the browser of your phone. This is the first version. [Try it without lights](https://fairytree.app/try/) · [Installation](docs/install.md) · [Everything it can do](docs/features.md)
 
 **Watching and choosing**
 
@@ -45,4 +45,4 @@ Magic Fairy Tree brings the strings of a real Christmas tree to life, those of G
 **What was tried**
 
 - **On a real tree:** two Govee H80C4 strings with 400 lights, from Home Assistant OS and from Windows; the tree as a light in one real Home Assistant; the music with a phone, by way of Home Assistant Link, and with one Home Assistant Voice PE.
-- **With simulated lights and devices only:** other Govee strings, WLED, Twinkly, controllers for DDP, E1.31 and Art-Net, LEDs wired to a Raspberry Pi, an ESP32 with WLED as the microphone, LedFx and xLights; and the installation on Linux, Mac and in Docker. If you have one of these, please [tell us how it went](https://github.com/henkosch/magic-fairy-tree/issues/new/choose).
+- **With simulated lights and devices only:** other Govee strings, WLED, Twinkly, controllers for DDP, E1.31 and Art-Net, LEDs wired to a Raspberry Pi, an ESP32 with WLED as the microphone, LedFx and xLights; and the installation on Linux, Mac and in Docker. If you have one of these, please [tell us how it went](https://github.com/henkosch/fairytree/issues/new/choose).

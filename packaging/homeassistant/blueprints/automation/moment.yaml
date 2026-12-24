@@ -8,7 +8,7 @@ blueprint:
     the group that takes turns, the timetable, or lights that are off.
   domain: automation
   author: Magic Fairy Tree
-  source_url: https://github.com/henkosch/magic-fairy-tree/blob/main/packaging/homeassistant/blueprints/automation/moment.yaml
+  source_url: https://github.com/henkosch/fairytree/blob/main/packaging/homeassistant/blueprints/automation/moment.yaml
   homeassistant:
     min_version: "2024.11.0"
   input:

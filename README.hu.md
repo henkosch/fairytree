@@ -2,7 +2,7 @@
 
 <img src="docs/pictures/banner.hu.webp" alt="Magic Fairy Tree: három karácsonyfa egymás mellett, az egyiken színes fénysíkok, a másikon gyertyafény, a harmadikon sarki fény" width="100%">
 
-**[Kipróbálom a böngészőben](https://henkosch.github.io/magic-fairy-tree/)** · [Telepítés](#telepítés) · [Használati útmutató](docs/guide.hu.md) · [Saját effektek](docs/effects.hu.md) · [In English](README.md)
+**[Kipróbálom a böngészőben](https://fairytree.app/try/)** · [Telepítés](#telepítés) · [Használati útmutató](docs/guide.hu.md) · [Saját effektek](docs/effects.hu.md) · [In English](README.md)
 
 </div>
 
@@ -21,7 +21,7 @@ Mindehhez egy olyan fényfüzér kell, amilyen talán már ott is van a fádon: 
 - **Az otthonodban fut**, a Home Assistantban vagy bármilyen kis számítógépen. Ingyenes, nyílt forráskódú, regisztráció és felhő nélkül.
 - **Govee, WLED, Twinkly és más füzérekhez**, amelyeknek az égői egyenként vezérelhetők. [Az összes](#támogatott-füzérek)
 
-**Még nincs hozzá füzéred? [Nézd meg az összes effektet egy 3D-s fán](https://henkosch.github.io/magic-fairy-tree/)**, telepítés nélkül.
+**Még nincs hozzá füzéred? [Nézd meg az összes effektet egy 3D-s fán](https://fairytree.app/try/)**, telepítés nélkül.
 
 ## Mit tud?
 
@@ -70,9 +70,9 @@ Tudja-e ezt is? **[Minden, amit tud](docs/features.hu.md)**, és amit nem. Hogya
 
 Ha Home Assistant OS fut nálad, ez a legegyszerűbb út. Az a gép úgyis éjjel-nappal megy, semmi mást nem kell telepíteni, és a fa a telefonod Home Assistant alkalmazásából nyitható meg. Akkor is, ha nem vagy otthon, feltéve, hogy a Home Assistantodat kívülről is eléred.
 
-[![A tároló hozzáadása a Home Assistantomhoz](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fhenkosch%2Fmagic-fairy-tree)
+[![A tároló hozzáadása a Home Assistantomhoz](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fhenkosch%2Ffairytree)
 
-1. Nyomd meg a fenti gombot. Kézzel így adható hozzá a tároló: a Home Assistantban **Beállítások → Alkalmazások → Alkalmazás telepítése**, a három pontos menüben **Tárolók**, és oda írd be, hogy `https://github.com/henkosch/magic-fairy-tree`. (Az alkalmazások régi neve bővítmény.)
+1. Nyomd meg a fenti gombot. Kézzel így adható hozzá a tároló: a Home Assistantban **Beállítások → Alkalmazások → Alkalmazás telepítése**, a három pontos menüben **Tárolók**, és oda írd be, hogy `https://github.com/henkosch/fairytree`. (Az alkalmazások régi neve bővítmény.)
 2. Válaszd ki a listából a **Magic Fairy Tree** nevűt, és telepítsd. Kapcsold be a **Megjelenítés az oldalsávban** és a **Watchdog** kapcsolót, majd indítsd el.
 3. Nyisd meg az oldalsávból. Először egy szimulált fán fut. Ezen az oldalon (nem a Home Assistant oldalsávjában) válaszd a **Beállítások → Fényfüzérek beállítása** pontot: a program megkeresi a füzéreket a hálózaton, és végigvezet a beállításon.
 
@@ -82,8 +82,8 @@ Ha Home Assistant OS fut nálad, ez a legegyszerűbb út. Az a gép úgyis éjje
 
 Home Assistant nélkül bármelyik gép megfelel, amely bekapcsolva marad, amíg a fa világít: windowsos, linuxos, Raspberry Pi vagy Mac. A [Node.js](https://nodejs.org) 22.15-ös vagy újabb változata kell hozzá.
 
-    git clone https://github.com/henkosch/magic-fairy-tree.git
-    cd magic-fairy-tree
+    git clone https://github.com/henkosch/fairytree.git
+    cd fairytree
     npm ci --omit=dev --ignore-scripts
     node server.js
 
@@ -102,7 +102,7 @@ Minden út lépésről lépésre, Dockerrel is, automatikus indítással: **[Tel
 | WS2812 és APA102 égők a programot futtató Raspberry Pi-re kötve | Valódi eszközön még senki nem próbálta. Home Assistantban és Dockerben nem működik |
 | Twinkly | Valódi eszközön még senki nem próbálta. A keresés megtalálja |
 
-A „még senki nem próbálta” azt jelenti, hogy az illesztőprogram a szabvány leírása alapján készült, és egy gépen futó, utánzott vezérlővel teszteltük. Ha van ilyen füzéred, te lennél az első: [írd meg, hogyan ment](https://github.com/henkosch/magic-fairy-tree/issues/new/choose); magyarul is lehet.
+A „még senki nem próbálta” azt jelenti, hogy az illesztőprogram a szabvány leírása alapján készült, és egy gépen futó, utánzott vezérlővel teszteltük. Ha van ilyen füzéred, te lennél az első: [írd meg, hogyan ment](https://github.com/henkosch/fairytree/issues/new/choose); magyarul is lehet.
 
 Új füzértípushoz egyetlen fájlt kell írni, ehhez [sablon és leírás](docs/drivers.md) is van (angolul).
 

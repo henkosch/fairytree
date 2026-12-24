@@ -6,13 +6,13 @@
 2. Get your lights ready. Govee: in the Govee Home app switch on *LAN Control* for each string. Other lights: the page says what they need.
 3. On the page of the tree (not in the side bar of Home Assistant): **Settings**, **Set up your lights**. It searches the network, lets every string blink, and asks how they are wound on the tree.
 
-The page is described in the [user guide](https://github.com/henkosch/magic-fairy-tree/blob/main/docs/guide.md) ([magyarul](https://github.com/henkosch/magic-fairy-tree/blob/main/docs/guide.hu.md)). This page [magyarul](https://github.com/henkosch/magic-fairy-tree/blob/main/docs/install.hu.md#home-assistant).
+The page is described in the [user guide](https://github.com/henkosch/fairytree/blob/main/docs/guide.md) ([magyarul](https://github.com/henkosch/fairytree/blob/main/docs/guide.hu.md)). This page [magyarul](https://github.com/henkosch/fairytree/blob/main/docs/install.hu.md#home-assistant).
 
 **Only one program can play on a string.** If the tree already runs on another computer, end it there first.
 
 ## The tree as a light in Home Assistant
 
-Install and start the app *Mosquitto broker*, and add MQTT, which then appears as discovered under *Settings, Devices & services* of Home Assistant. Then, on the page of the tree, open **Settings**, **Home Assistant**, choose the language of the names, and press **Connect**: the tree appears as a light with all its effects, for dashboards and automations. [What you find there, and examples](https://github.com/henkosch/magic-fairy-tree/blob/main/docs/home-assistant.md)
+Install and start the app *Mosquitto broker*, and add MQTT, which then appears as discovered under *Settings, Devices & services* of Home Assistant. Then, on the page of the tree, open **Settings**, **Home Assistant**, choose the language of the names, and press **Connect**: the tree appears as a light with all its effects, for dashboards and automations. [What you find there, and examples](https://github.com/henkosch/fairytree/blob/main/docs/home-assistant.md)
 
 ## Govee lights that Home Assistant has, too
 
@@ -35,4 +35,4 @@ To move a tree here from another computer: on the page of the tree there, press 
 - **No lights are found.** See Govee above. Otherwise add them with their address, under **Add real lights by hand**.
 - **The lights stutter.** Look at *CPU usage* on the app's page. Every string needs a little of the processor for every picture. Choose fewer of them on the page of the tree: **Settings**, **Pictures per second**.
 - **The page is still the old one after an update:** it loads itself anew as soon as nobody has touched it for a while. If it does not, close the Home Assistant app on the phone completely and open it again.
-- The *Log* here and the state of every string in the settings of the page say what is wrong. [Report a problem](https://github.com/henkosch/magic-fairy-tree/issues)
+- The *Log* here and the state of every string in the settings of the page say what is wrong. [Report a problem](https://github.com/henkosch/fairytree/issues)

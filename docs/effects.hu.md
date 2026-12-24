@@ -2,7 +2,7 @@
 
 [In English](effects.md)
 
-Négyféleképpen készíthetsz saját effektet. Az első háromhoz elég a böngésző, és az [online demóban](https://henkosch.github.io/magic-fairy-tree/) is kipróbálhatók.
+Négyféleképpen készíthetsz saját effektet. Az első háromhoz elég a böngésző, és az [online demóban](https://fairytree.app/try/) is kipróbálhatók.
 
 | Módszer | Mire jó? | Kell hozzá programozni? |
 |---|---|---|
@@ -46,7 +46,7 @@ Más valaki kódja soha nem indul el magától: előbb megjelenik a szerkesztőb
 
 Olyan MI-asszisztens kell hozzá, amely kezelni tudja a géped fájljait, például Claude Code, Codex, Gemini CLI vagy Cursor. Nyisd meg benne a program mappáját, és írd le, milyen effektet szeretnél:
 
-> Olvasd el ezt: https://github.com/henkosch/magic-fairy-tree/blob/main/AGENTS.md, és készíts egy effektet, amelyen egy gőzmozdony kanyarog fel a fára, és a csúcson meggyújtja a csillagot.
+> Olvasd el ezt: https://github.com/henkosch/fairytree/blob/main/AGENTS.md, és készíts egy effektet, amelyen egy gőzmozdony kanyarog fel a fára, és a csúcson meggyújtja a csillagot.
 
 A hivatkozott útmutató kifejezetten az MI-k számára készült: leírja az effektek felépítését, a valódi fán szerzett tapasztalatokat, és azt is, hogyan ellenőrizheti az MI a saját munkáját.
 
@@ -74,4 +74,4 @@ Ha a fájl hibás, az oldal kiírja a hibát és a sor számát, a fán pedig a 
 
 ## Effekt közzététele
 
-Ha szeretnéd, hogy az effekted bekerüljön a beépítettek közé, nyiss egy [pull requestet](https://github.com/henkosch/magic-fairy-tree/pulls), vagy [küldd be egy issue-ban](https://github.com/henkosch/magic-fairy-tree/issues/new/choose).
+Ha szeretnéd, hogy az effekted bekerüljön a beépítettek közé, nyiss egy [pull requestet](https://github.com/henkosch/fairytree/pulls), vagy [küldd be egy issue-ban](https://github.com/henkosch/fairytree/issues/new/choose).

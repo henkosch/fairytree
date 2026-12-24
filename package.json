@@ -4,7 +4,7 @@
   "private": true,
   "description": "Bring your Christmas tree to life with light effects",
   "license": "MIT",
-  "repository": "github:henkosch/magic-fairy-tree",
+  "repository": "github:henkosch/fairytree",
   "type": "module",
   "engines": {
     "node": ">=22.15"

@@ -30,7 +30,7 @@ The exact contract is in [contracts/driver.md](contracts/driver.md).
 
 ## The drivers there are
 
-Govee is the only one that was tried on real lights. The others were written from the specification or the source code of the other side, and tried against pretended lights on one computer (`tests/help/fake-*.js`): strict ones, which refuse every packet that is not exactly as it is written there. Whole shows were sent to them, longer than one packet, and the colours that arrived were those of the page. What a real controller makes of it nobody knows yet. If you have one, [please tell us](https://github.com/henkosch/magic-fairy-tree/issues/new/choose).
+Govee is the only one that was tried on real lights. The others were written from the specification or the source code of the other side, and tried against pretended lights on one computer (`tests/help/fake-*.js`): strict ones, which refuse every packet that is not exactly as it is written there. Whole shows were sent to them, longer than one packet, and the colours that arrived were those of the page. What a real controller makes of it nobody knows yet. If you have one, [please tell us](https://github.com/henkosch/fairytree/issues/new/choose).
 
 | Driver | How it finds them | How it sends | How it knows that they are well |
 |---|---|---|---|

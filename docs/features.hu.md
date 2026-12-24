@@ -4,7 +4,7 @@
 
 A teljes lista arra a kérdésre, hogy „tudja-e ezt is?”. Hogy mit hogyan kell csinálni, azt a [használati útmutató](guide.hu.md) írja le.
 
-**Mit próbáltunk ki?** Szimulált füzérekkel mindent. Valódi fán két Govee H80C4 füzérrel futott, Home Assistantból és Windowsról. Ahol az áll, hogy *csak szimulálva*, ott valódi eszközzel még senki nem próbálta; a [támogatott füzérek listája](../README.hu.md#támogatott-füzérek) ugyanezt fajtánként mutatja. Ha kipróbálod, kérjük, [írd meg, hogy ment](https://github.com/henkosch/magic-fairy-tree/issues/new/choose); magyarul is lehet.
+**Mit próbáltunk ki?** Szimulált füzérekkel mindent. Valódi fán két Govee H80C4 füzérrel futott, Home Assistantból és Windowsról. Ahol az áll, hogy *csak szimulálva*, ott valódi eszközzel még senki nem próbálta; a [támogatott füzérek listája](../README.hu.md#támogatott-füzérek) ugyanezt fajtánként mutatja. Ha kipróbálod, kérjük, [írd meg, hogy ment](https://github.com/henkosch/fairytree/issues/new/choose); magyarul is lehet.
 
 **Tartalom:** [Nézelődés és választás](#nézelődés-és-választás) · [Színek és tempó](#színek-és-tempó) · [Kedvencek és csoportok](#kedvencek-és-csoportok) · [Időzítés és éjszaka](#időzítés-és-éjszaka) · [Zene](#zene) · [Saját effekt programozás nélkül](#saját-effekt-programozás-nélkül) · [Saját effekt programozva](#saját-effekt-programozva) · [Beállítás és felmérés](#beállítás-és-felmérés) · [Több füzér és több fa](#több-füzér-és-több-fa) · [Home Assistant](#home-assistant) · [Telefonok, számítógépek és nyelvek](#telefonok-számítógépek-és-nyelvek) · [Biztonság és adatvédelem](#biztonság-és-adatvédelem) · [Működés](#működés) · [Támogatott fajták](#támogatott-fajták) · [Amit nem tud](#amit-nem-tud)
 
@@ -26,7 +26,7 @@ A teljes lista arra a kérdésre, hogy „tudja-e ezt is?”. Hogy mit hogyan ke
 - A 3D-s fa körül a szoba világosabbra vagy sötétebbre állítható.
 - Egy effekt linkként megosztható, a színeivel, a tempójával és a mintafával együtt; a link az online demót nyitja meg, a te fádat senki nem tudja vele vezérelni.
 - Az oldal 7 másodperces videót tud készíteni a 3D-s fáról. Friss böngésző kell hozzá.
-- Az [online demóban](https://henkosch.github.io/magic-fairy-tree/) telepítés nélkül is ott vannak az effektek, a zenekövetés, a saját effekt készítésének mindkét módja, a kedvencek és a mintafák.
+- Az [online demóban](https://fairytree.app/try/) telepítés nélkül is ott vannak az effektek, a zenekövetés, a saját effekt készítésének mindkét módja, a kedvencek és a mintafák.
 
 ## Színek és tempó
 

@@ -188,7 +188,7 @@ test('in a frame that belongs to a website the file does nothing', async () => {
   const [, script] = /<script>([^]*)<\/script>/.exec(await read('frontend/sandbox/frame.html'));
   const parent = {};
   const port = { postMessage: () => assert.fail() };
-  for (const origin of ['https://henkosch.github.io', 'http://localhost:8765', undefined]) {
+  for (const origin of ['https://fairytree.app', 'http://localhost:8765', undefined]) {
     const listeners = [];
     const world = { origin, parent, addEventListener: (type, f) => listeners.push(f) };
     world.self = world;

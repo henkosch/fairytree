@@ -6,7 +6,7 @@ This page is about the tree as a light in Home Assistant. How the whole program 
 
 Your tree can appear in Home Assistant by itself, as a light with all its effects. You can switch it there, and use it in automations. The two talk through MQTT, which nearly every Home Assistant has or can get in a few minutes.
 
-**How far this was tried:** with one real Home Assistant (2026.12) and its Mosquitto broker: the light, its effects, the groups and the buttons. The picture, *Now playing*, an effect for a moment, the card, the blueprint, the example automations below, a broker with encryption and older versions only in tests, against a pretended one. If something is different with yours, please [tell us](https://github.com/henkosch/magic-fairy-tree/issues/new/choose).
+**How far this was tried:** with one real Home Assistant (2026.12) and its Mosquitto broker: the light, its effects, the groups and the buttons. The picture, *Now playing*, an effect for a moment, the card, the blueprint, the example automations below, a broker with encryption and older versions only in tests, against a pretended one. If something is different with yours, please [tell us](https://github.com/henkosch/fairytree/issues/new/choose).
 
 You need Home Assistant 2024.11 or newer.
 
@@ -204,7 +204,7 @@ actions:
 
 `flash: long` is for 20 seconds, `flash: short` for 5. Then everything is as it was: the effect with its colours, also if they were not saved, the brightness, the group that takes turns, the timetable, or lights that are off. If somebody rings again, it lasts longer; if somebody chooses another effect meanwhile, that one stays. If the timetable has something new by then, it goes on with that. The page shows until when it lasts, with a button that ends it.
 
-**Without writing anything:** the same is there as a blueprint. Under **Settings → Automations & scenes → Blueprints** press **Import blueprint**, and give this address: `https://github.com/henkosch/magic-fairy-tree/blob/main/packaging/homeassistant/blueprints/automation/moment.yaml`. Then only choose what is to start it, the tree, the effect, how bright, and for how long.
+**Without writing anything:** the same is there as a blueprint. Under **Settings → Automations & scenes → Blueprints** press **Import blueprint**, and give this address: `https://github.com/henkosch/fairytree/blob/main/packaging/homeassistant/blueprints/automation/moment.yaml`. Then only choose what is to start it, the tree, the effect, how bright, and for how long.
 
 For another length of time, up to an hour, send the message yourself, with the seconds as `flash`. The page of the tree shows what the topic begins with, under **Settings → Home Assistant → Other programs**:
 

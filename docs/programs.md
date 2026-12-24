@@ -4,7 +4,7 @@
 
 LedFx, xLights and other light programs can play on your tree, with any lights that this program has a driver for. LedFx turns music into light; xLights plays shows that somebody has drawn to a song. To them the tree looks like a controller that understands DDP, as WLED does.
 
-**Nobody has tried it with the real programs yet.** It was tested with a sender written from the [specification of DDP](http://www.3waylabs.com/ddp/), and the steps below follow the documentation and the source code of the two programs. If something is different on your screen, or if it works, please [tell us](https://github.com/henkosch/magic-fairy-tree/issues/new/choose).
+**Nobody has tried it with the real programs yet.** It was tested with a sender written from the [specification of DDP](http://www.3waylabs.com/ddp/), and the steps below follow the documentation and the source code of the two programs. If something is different on your screen, or if it works, please [tell us](https://github.com/henkosch/fairytree/issues/new/choose).
 
 ## Switch it on
 

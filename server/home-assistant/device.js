@@ -5,7 +5,7 @@
  */
 import { ORDER } from './orders.js';
 
-const PROGRAM = 'Magic Fairy Tree', PROJECT = 'https://github.com/henkosch/magic-fairy-tree';
+const PROGRAM = 'Magic Fairy Tree', PROJECT = 'https://github.com/henkosch/fairytree';
 /** Our brightness is a percentage. */
 const FULL = 100;
 /** `flash: short` and `long` of the action light.turn_on: something for a moment, and then back (moment.js). */

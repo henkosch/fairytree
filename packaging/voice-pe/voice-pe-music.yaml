@@ -16,7 +16,7 @@
 #
 #   packages:
 #     ...                             # what is there already: the official firmware
-#     tree_music: github://henkosch/magic-fairy-tree/packaging/voice-pe/voice-pe-music.yaml@main        # <-
+#     tree_music: github://henkosch/fairytree/packaging/voice-pe/voice-pe-music.yaml@main        # <-
 #
 # From files of your own, without GitHub: copy the folder `packaging/voice-pe` into the folder of
 # your ESPHome configurations, by the name of tree-music, and write
@@ -45,7 +45,7 @@ substitutions:
   # Where the component is. In your own configuration this may also be a folder: see above.
   tree_music_source:
     type: git
-    url: https://github.com/henkosch/magic-fairy-tree
+    url: https://github.com/henkosch/fairytree
     ref: main
     path: packaging/voice-pe/esphome
 

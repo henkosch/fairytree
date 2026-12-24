@@ -5,7 +5,7 @@ labels: [driver]
 body:
   - type: markdown
     attributes:
-      value: A driver is one file; [drivers.md](https://github.com/henkosch/magic-fairy-tree/blob/main/docs/drivers.md) shows how.
+      value: A driver is one file; [drivers.md](https://github.com/henkosch/fairytree/blob/main/docs/drivers.md) shows how.
   - type: input
     id: lights
     attributes:

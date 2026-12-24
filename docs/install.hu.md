@@ -29,9 +29,9 @@ A Home Assistant OS alkalmazásként (régi nevén bővítményként) futtatja a
 
 1. Add hozzá a tárolót:
 
-   [![A tároló hozzáadása a Home Assistantomhoz](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fhenkosch%2Fmagic-fairy-tree)
+   [![A tároló hozzáadása a Home Assistantomhoz](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fhenkosch%2Ffairytree)
 
-   Vagy kézzel: **Beállítások → Alkalmazások → Alkalmazás telepítése**, a három pontos menüben **Tárolók**, írd be, hogy `https://github.com/henkosch/magic-fairy-tree`, és nyomd meg a **Hozzáadás** gombot.
+   Vagy kézzel: **Beállítások → Alkalmazások → Alkalmazás telepítése**, a három pontos menüben **Tárolók**, írd be, hogy `https://github.com/henkosch/fairytree`, és nyomd meg a **Hozzáadás** gombot.
 2. Válaszd ki a listából a **Magic Fairy Tree** nevűt, és nyomd meg a **Telepítés** gombot. Ha nincs a listában, töltsd újra az oldalt.
 3. Kapcsold be a **Megjelenítés az oldalsávban** kapcsolót és a **Watchdogot**; ez utóbbi újraindítja az alkalmazást, ha valaha összeomlana. Aztán nyomd meg az **Indítás** gombot.
 4. Nyisd meg az oldalsávból a **Magic Fairy Tree** oldalt. Először egy szimulált fán fut.
@@ -70,7 +70,7 @@ Ha azt szeretnéd, hogy a telefonokon és táblagépeken a Home Assistantba val�
 ## Windows
 
 1. A program futtatásához **Node.js** kell. Töltsd le a [nodejs.org](https://nodejs.org) oldalról az LTS jelű változatot, és telepítsd az alapbeállításokkal.
-2. **A program:** nyisd meg a [legutóbbi kiadást](https://github.com/henkosch/magic-fairy-tree/releases/latest), és töltsd le a *Source code (zip)* fájlt. Csomagold ki a saját felhasználói mappádba (`C:\Users\A-NEVED`), ne a Letöltésekbe, mert innen fog futni. A kicsomagolt mappában van még egy, `magic-fairy-tree-1.0.0` vagy hasonló néven. A program mappája az, ahol a `server.js` fájlt látod.
+2. **A program:** nyisd meg a [legutóbbi kiadást](https://github.com/henkosch/fairytree/releases/latest), és töltsd le a *Source code (zip)* fájlt. Csomagold ki a saját felhasználói mappádba (`C:\Users\A-NEVED`), ne a Letöltésekbe, mert innen fog futni. A kicsomagolt mappában van még egy, `fairytree-1.0.0` vagy hasonló néven. A program mappája az, ahol a `server.js` fájlt látod.
 3. **Indítsd el egyszer kézzel.** Nyisd meg a program mappáját az Intézőben, kattints felül a címsorba, írd be, hogy `cmd`, és nyomj Entert. A fekete ablakba írd be egymás után ezt a kettőt:
 
        npm ci --omit=dev --ignore-scripts
@@ -89,7 +89,7 @@ Ha azt szeretnéd, hogy a telefonokon és táblagépeken a Home Assistantba val�
    - Írd be a Start menübe, hogy `cmd`, és a Parancssornál válaszd a *Futtatás rendszergazdaként* lehetőséget.
    - Ez az ablak máshol indul, ezért először lépj át a mappába. A saját útvonaladat illeszd az idézőjelek közé:
 
-         cd /d "C:\Users\A-NEVED\magic-fairy-tree-1.0.0"
+         cd /d "C:\Users\A-NEVED\fairytree-1.0.0"
          node tools/install.js install
 
    Ez a Windows tűzfalát is megnyitja a Node.js-nek, de csak a saját hálózatod eszközei felé. Olyan mappát használj, amit csak te írhatsz, például a felhasználói mappádat: amit rendszergazdaként futtatsz, azt más ne tudja átírni.
@@ -110,8 +110,8 @@ Raspberry Pi 3 vagy újabb kell hozzá, 64 bites rendszerrel. A parancsok Raspbe
 
 2. Töltsd le a programot, és indítsd el egyszer kézzel:
 
-       git clone https://github.com/henkosch/magic-fairy-tree.git
-       cd magic-fairy-tree
+       git clone https://github.com/henkosch/fairytree.git
+       cd fairytree
        npm ci --omit=dev --ignore-scripts
        node server.js
 
@@ -141,7 +141,7 @@ Dockerben és a Home Assistant alkalmazásaként nem működik: a program ott ne
 ## Mac
 
 1. Telepítsd a [Node.js](https://nodejs.org) LTS változatát.
-2. Töltsd le a [legutóbbi kiadás](https://github.com/henkosch/magic-fairy-tree/releases/latest) *Source code (zip)* fájlját, csomagold ki, és tedd azt a mappát, amelyikben a `server.js` van, egy állandó helyre, például a saját mappádba. (Ne a Dokumentumokba, az Íróasztalra vagy a Letöltésekbe: a Mac ezeket nem engedi olvasni a háttérben futó programoknak.)
+2. Töltsd le a [legutóbbi kiadás](https://github.com/henkosch/fairytree/releases/latest) *Source code (zip)* fájlját, csomagold ki, és tedd azt a mappát, amelyikben a `server.js` van, egy állandó helyre, például a saját mappádba. (Ne a Dokumentumokba, az Íróasztalra vagy a Letöltésekbe: a Mac ezeket nem engedi olvasni a háttérben futó programoknak.)
 3. Nyisd meg a *Terminált*, írd be, hogy `cd ` (szóközzel a végén), húzd az ablakba a mappát, és nyomj Entert. Aztán egymás után ezt a kettőt:
 
        npm ci --omit=dev --ignore-scripts
@@ -164,7 +164,7 @@ Ha nem találja a füzéreket: Rendszerbeállítások, Adatvédelem és biztons�
 Linuxra és Raspberry Pi-re. Töltsd le a [compose.yml](../compose.yml) fájlt egy mappába. Képernyő nélküli gépen így:
 
     mkdir magic-fairy-tree && cd magic-fairy-tree
-    curl -fsSLO https://raw.githubusercontent.com/henkosch/magic-fairy-tree/main/compose.yml
+    curl -fsSLO https://raw.githubusercontent.com/henkosch/fairytree/main/compose.yml
 
 **Állítsd be az időzónát:** hozz létre a `compose.yml` mellett egy `.env` nevű fájlt, például ezzel a tartalommal:
 
@@ -182,7 +182,7 @@ Ha a gép hálózatát nem használhatod, csak az oldal portját nyisd ki (`-p 8
 
 **Windowson és Macen Docker nélkül futtasd.** Ott a Docker egy virtuális gépben él, saját hálózattal, ezért nem találná meg a füzéreket, és azok sem tudnának válaszolni. Ha csak meg akarod nézni az oldalt a szimulált fával, ez mindenhol működik:
 
-    docker run --rm -p 8765:8765 ghcr.io/henkosch/magic-fairy-tree
+    docker run --rm -p 8765:8765 ghcr.io/henkosch/fairytree
 
 ## Jó tudni
 
@@ -204,7 +204,7 @@ Ha rendszergazdaként vagy `sudo`-val telepítetted, ezeket is úgy add ki.
 **Költözés másik gépre.** A legegyszerűbb ezzel a fájllal: mentsd el a régi gépen, állítsd le ott a programot, és töltsd vissza az új gépen megnyitott oldalon. Vagy vigyél át mindent, ami a `data` mappában van: állítsd le a programot, másold a mappát a másik gépen ugyanoda, és indítsd el ott. Dockerbe így kerül, abban a mappában kiadva, ahol a `data` van:
 
     docker compose down
-    docker run --rm --user root -v magic-fairy-tree:/data -v "$PWD/data":/from ghcr.io/henkosch/magic-fairy-tree \
+    docker run --rm --user root -v magic-fairy-tree:/data -v "$PWD/data":/from ghcr.io/henkosch/fairytree \
       sh -c 'cp -r /from/. /data && chown -R node:node /data'
     docker compose up -d
 
@@ -237,4 +237,4 @@ Ha rendszergazdaként vagy `sudo`-val telepítetted, ezeket is úgy add ki.
 - **Windowson**, ugyanezzel a fával.
 - **A GitHub gépein, szimulált füzérekkel:** telepítés, visszatérés összeomlás után, frissítés új mappából és eltávolítás Linuxon, Macen (bejelentkezéskor és a géppel indulva is), Windowson pedig rendszergazdaként. Windowson rendszergazdai jog nélkül csak annyit, hogy létrejön és törölhető a bejelentkezéskor induló feladat. A Docker-változatot PC-n, a Raspberry Pi-re valót pedig a processzorát utánzó környezetben.
 
-A gép újraindítása utáni automatikus indulást és a valódi Raspberry Pi-t még senki nem próbálta ki. Ha megteszed, [írd meg, hogyan ment](https://github.com/henkosch/magic-fairy-tree/issues/new/choose).
+A gép újraindítása utáni automatikus indulást és a valódi Raspberry Pi-t még senki nem próbálta ki. Ha megteszed, [írd meg, hogyan ment](https://github.com/henkosch/fairytree/issues/new/choose).

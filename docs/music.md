@@ -6,7 +6,7 @@ The tree can follow music without a phone: a small device with a microphone stan
 
 **You do not need any of this for the tree itself.** Without any microphone these effects move to a made-up rhythm, and to try them with music, the microphone of a phone or computer is enough: [Effects that move to music](guide.md#effects-that-move-to-music).
 
-**How far this was tried:** on one evening with one Voice PE (the variant with 8 MB, ESPHome 2026.12), music from a phone's loudspeaker and a real tree. How well the wake word works beside it was not looked at yet. An ESP32 with WLED was only pretended. If you try it, please [tell us how it went](https://github.com/henkosch/magic-fairy-tree/issues/new/choose).
+**How far this was tried:** on one evening with one Voice PE (the variant with 8 MB, ESPHome 2026.12), music from a phone's loudspeaker and a real tree. How well the wake word works beside it was not looked at yet. An ESP32 with WLED was only pretended. If you try it, please [tell us how it went](https://github.com/henkosch/fairytree/issues/new/choose).
 
 ## Which devices
 
@@ -60,7 +60,7 @@ What to know before:
 
    packages:
      # The line that is there already stays exactly as it is, and this one comes below it:
-     tree_music: github://henkosch/magic-fairy-tree/packaging/voice-pe/voice-pe-music.yaml@main
+     tree_music: github://henkosch/fairytree/packaging/voice-pe/voice-pe-music.yaml@main
    ```
 
    If there is a part `substitutions:` or `packages:` already, add only the line in it.

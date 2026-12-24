@@ -11,7 +11,7 @@ on:
 permissions:
   contents: read
 env:
-  IMAGE: ghcr.io/henkosch/magic-fairy-tree
+  IMAGE: ghcr.io/henkosch/fairytree
 jobs:
   check:
     strategy:

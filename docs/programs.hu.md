@@ -4,7 +4,7 @@
 
 A LedFx, az xLights és más fényprogramok is vezérelhetik a fádat, bármilyen füzérrel, amelyhez van illesztőprogram. A LedFx zenéből csinál fényeket, az xLights pedig egy-egy dalhoz megrajzolt fényjátékot játszik le. Számukra a fa olyan vezérlőnek látszik, amely a WLED-hez hasonlóan érti a DDP protokollt.
 
-**A valódi programokkal ezt még senki nem próbálta.** A teszteléshez a [DDP leírása](http://www.3waylabs.com/ddp/) alapján írtunk egy küldőt, az alábbi lépések pedig a két program dokumentációját és forráskódját követik. Ha nálad valami másképp néz ki, vagy ha működik, [írd meg nekünk](https://github.com/henkosch/magic-fairy-tree/issues/new/choose).
+**A valódi programokkal ezt még senki nem próbálta.** A teszteléshez a [DDP leírása](http://www.3waylabs.com/ddp/) alapján írtunk egy küldőt, az alábbi lépések pedig a két program dokumentációját és forráskódját követik. Ha nálad valami másképp néz ki, vagy ha működik, [írd meg nekünk](https://github.com/henkosch/fairytree/issues/new/choose).
 
 ## Bekapcsolás
 

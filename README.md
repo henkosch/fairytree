@@ -2,7 +2,7 @@
 
 <img src="docs/pictures/banner.webp" alt="Magic Fairy Tree: three Christmas trees side by side, one in coloured sheets of light, one in candlelight, one in northern lights" width="100%">
 
-**[Try it in your browser](https://henkosch.github.io/magic-fairy-tree/)** · [Install](#installation) · [User guide](docs/guide.md) · [Make an effect](docs/effects.md) · [Magyarul](README.hu.md)
+**[Try it in your browser](https://fairytree.app/try/)** · [Install](#installation) · [User guide](docs/guide.md) · [Make an effect](docs/effects.md) · [Magyarul](README.hu.md)
 
 </div>
 
@@ -21,7 +21,7 @@ All it takes is a string of lights that may be on your tree already: Govee, WLED
 - **It lives in your home**, in Home Assistant or on any small computer. Free, open source, no account, no cloud.
 - **For Govee, WLED, Twinkly and other strings** whose lights can be set one by one. [All of them](#supported-lights)
 
-**No lights yet? [Look at all the effects on a tree in 3D](https://henkosch.github.io/magic-fairy-tree/)**, without installing anything.
+**No lights yet? [Look at all the effects on a tree in 3D](https://fairytree.app/try/)**, without installing anything.
 
 ## What it does
 
@@ -70,9 +70,9 @@ Can it do this, too? **[Everything it can do](docs/features.md)**, and what it c
 
 If Home Assistant OS runs at your home, this is the easiest way. That computer is on day and night anyway, there is nothing else to install, and you open the tree in the Home Assistant app of your phone, also when you are out, if you can reach your Home Assistant from there.
 
-[![Add this repository to my Home Assistant](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fhenkosch%2Fmagic-fairy-tree)
+[![Add this repository to my Home Assistant](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fhenkosch%2Ffairytree)
 
-1. Press the button above. Or add the repository by hand: in Home Assistant **Settings → Apps → Install app**, the menu with the three dots, **Repositories**, and there `https://github.com/henkosch/magic-fairy-tree`. (Apps used to be called add-ons.)
+1. Press the button above. Or add the repository by hand: in Home Assistant **Settings → Apps → Install app**, the menu with the three dots, **Repositories**, and there `https://github.com/henkosch/fairytree`. (Apps used to be called add-ons.)
 2. Choose **Magic Fairy Tree** in the list, and install it. Switch on **Show in sidebar** and **Watchdog**, then start it.
 3. Open it in the side bar. It starts on a simulated tree. On this page (not in the side bar of Home Assistant) choose **Settings → Set up your lights**: it searches the network for your strings and guides you through the rest.
 
@@ -82,8 +82,8 @@ If Home Assistant OS runs at your home, this is the easiest way. That computer i
 
 Without Home Assistant any computer will do that stays on while the tree is lit: Windows, Linux, Raspberry Pi or Mac, with [Node.js](https://nodejs.org) 22.15 or newer.
 
-    git clone https://github.com/henkosch/magic-fairy-tree.git
-    cd magic-fairy-tree
+    git clone https://github.com/henkosch/fairytree.git
+    cd fairytree
     npm ci --omit=dev --ignore-scripts
     node server.js
 
@@ -102,7 +102,7 @@ Every way step by step, also Docker, and how it starts by itself: **[Installatio
 | WS2812 and APA102 LEDs wired to the Raspberry Pi that runs the program | Not tried on a real one yet. Not in Home Assistant or Docker |
 | Twinkly | Not tried on a real one yet. Found by the search |
 
-“Not tried yet” means: written from the specification, and tested against a pretended controller on one computer. If you have such lights, you would be the first; [tell us how it went](https://github.com/henkosch/magic-fairy-tree/issues/new/choose).
+“Not tried yet” means: written from the specification, and tested against a pretended controller on one computer. If you have such lights, you would be the first; [tell us how it went](https://github.com/henkosch/fairytree/issues/new/choose).
 
 A new kind of lights takes a single file; there is a [template and a guide](docs/drivers.md).
 
