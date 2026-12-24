@@ -28,7 +28,7 @@ You need Node 22.15 or newer. `npm ci` gets the few packages of the server; the 
 
 - The folders are the parts of the program: `frontend`, `server`, `player`, `effects` and `shared`. Each has a short `README.md`, and [the map of the code](docs/architecture.md) is one page: what runs, what is where, and the words we use. It leads to the agreements between the parts.
 - Before larger work open an issue, so that two people do not do the same.
-- Keep it simple and readable. Comments say why, in plain English. No more packages, please: Fastify in the server, with the checker of its schemas, is the only one. `npm run lint` finds the usual slips; it is fetched from the internet for that.
+- Keep it simple and readable. Comments say why, in plain English. Many of ours, and the names of the tests, tell a little story; yours need not, and nobody will ask you to write like that. No more packages, please: Fastify in the server, with the checker of its schemas, is the only one. `npm run lint` finds the usual slips; it is fetched from the internet for that.
 - Nobody asks whether something is `undefined`: what may be left out gets a default in the destructuring, or goes through [shared/given.js](shared/given.js). Our own "nothing" is `null`.
 - Documents for people who use the program are in English and Hungarian (`.hu.md`), built alike. If you do not speak Hungarian, say so in the pull request, and somebody will help. What only programmers read is in English.
 - Nothing private belongs into the repository: `npm run privacy` looks for addresses and device ids.
