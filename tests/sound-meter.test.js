@@ -55,7 +55,7 @@ test('it is said that a device hears something when the lights would follow that
       }
       return heard / looks;
     }
-    shareHeard(rain({ level_db: -50 }), 5);
+    shareHeard(rain({ level_db: -50 }), 12); // so long it learns the room
     assert.ok(shareHeard(rain({ level_db: -50 }), 10) < 0.05, open.name);
     assert.ok(shareHeard(song(), 10) > 0.8, open.name);
   }

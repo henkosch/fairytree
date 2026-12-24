@@ -130,6 +130,17 @@ export const carol =
     const accent = [1, 0.4, 0.7, 0.5][number % 4];
     return loud * (0.6 * accent * bell + 0.35 * bass + 0.05 * chord);
   };
+/** Somebody at home in the next room: now and then slippers shuffle for a moment, something is put down. Up to 15 dB above
+ * a room as inRoom() makes it. */
+export const rustling =
+  ({ loud = 0.0013 } = {}) =>
+  time => {
+    const step = Math.floor(time / 1.7);
+    const age = time - 1.7 * step - 1.2 * Math.abs(hiss(step / 97));
+    const isThud = step % 4 === 3;
+    const shuffles = age > 0 && age < 0.35 ? Math.sin((Math.PI * age) / 0.35) ** 2 * hiss(time) : 0;
+    return loud * (isThud ? 3 * fading(age, 0.05) * Math.sin(TAU * 90 * age) : 1.5 * shuffles);
+  };
 /** Dense and loud, as pop is made: something sounds in every pitch all the time, each a little louder and softer in its
  * own pace, and the drums hardly stand out of it. */
 export const wall =

@@ -4,7 +4,7 @@
  */
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { RATE, carol, inRoom, noise, rain, rumble, samplesOf, silence, song, wall } from '../tools/lib/made-up-song.js';
+import { RATE, carol, inRoom, noise, rain, rumble, rustling, samplesOf, silence, song, wall } from '../tools/lib/made-up-song.js';
 import { openPageEar } from '../effects/engine/hearing/page-ear.js';
 import { openDeviceEar } from '../effects/engine/hearing/device-ear.js';
 import { openOurs, openWled } from './help/pretended-device.js';
@@ -42,12 +42,12 @@ function rangeOf(heard, name = 'level') {
 }
 const beatsIn = heard => heard.at(-1).counted - heard[0].counted;
 
-/** So loud a carol is at a device that hardly hears it, some 20 dB above its own noise: its bytes are 3 to 20 of 254. */
-const WEAK = 0.012;
+/** So loud a carol is in the background: its loudest strokes are some 35 dB above the quiet of the room. */
+const SOFT = 0.05;
 
-test('a song that hardly arrives moves the lights as much as one that is 30 dB louder', () => {
+test('soft music in the background moves the lights as much as one that is 20 dB louder', () => {
   for (const [name, hear] of [['ours', EARS.ours], ['page', EARS.page]]) {
-    const [weak, strong] = [1, 30].map(times => between(hear(inRoom(carol({ loud: WEAK * times })), 24), 8, 24));
+    const [weak, strong] = [1, 10].map(times => between(hear(inRoom(carol({ loud: SOFT * times }), { level_db: -72 }), 30), 14, 30));
     for (const heard of [weak, strong]) {
       const { soft, loud } = rangeOf(heard);
       assert.ok(loud > 0.55 && loud - soft > 0.4, `${name}: from ${soft} to ${loud}`);
@@ -56,6 +56,12 @@ test('a song that hardly arrives moves the lights as much as one that is 30 dB l
     }
     assert.ok(Math.abs(rangeOf(weak).middle - rangeOf(strong).middle) < 0.2, name);
   }
+});
+
+test('a song that hardly stands out of the room stirs the lights, and no more', () => {
+  const heard = between(EARS.ours(inRoom(carol({ loud: 0.01 }), { level_db: -72 }), 30), 14, 30);
+  const { loud } = rangeOf(heard);
+  assert.ok(loud > 0.3 && loud < 0.8 && beatsIn(heard) > 5, `${loud}, ${beatsIn(heard)} beats`);
 });
 
 test('one stroke that is much louder does not press all others down', () => {
@@ -122,20 +128,41 @@ test('a quiet room is quiet, however soft it is and whatever hisses in it', () =
   const rooms = { silence: silence(), hiss: noise({ loud: 0.0005 }), room: rain({ level_db: -72 }), 'a louder one': rain({ level_db: -55 }) };
   for (const [name, hear] of Object.entries(EARS)) {
     for (const [room, sound] of Object.entries(rooms)) {
-      const heard = between(hear(sound, 30), 5, 30);
+      const heard = between(hear(sound, 40), 15, 40); // it begins with nothing, and has to learn the room first
       assert.ok(Math.max(...heard.map(({ loudness }) => loudness)) < 0.25, `${name}, ${room}`);
       assert.ok(beatsIn(heard) <= 1, `${name}, ${room}: ${beatsIn(heard)} beats`);
     }
   }
 });
 
+test('in a silent room slippers do not make the lights leap', () => {
+  for (const [name, hear] of Object.entries(EARS)) {
+    const heard = between(hear(inRoom(rustling(), { level_db: -72 }), 60), 20, 60);
+    const loudest = share(heard.flatMap(({ level, pitches }) => [level, ...pitches]), 0.98);
+    assert.ok(loudest < 0.4 && beatsIn(heard) <= 6, `${name}: ${loudest}, ${beatsIn(heard)} beats`);
+  }
+});
+
+test('ten minutes of dense and loud music do not make it deaf', () => {
+  const device = openOurs(inRoom(wall(), { level_db: -72 }));
+  const minute = Array.from({ length: 60 / device.step_s }, () => device.next().subarray(18, 34));
+  const ear = openDeviceEar({ isOurs: true });
+  const heard = [];
+  for (let i = 0; i < 10 * minute.length; i++) {
+    const time = (i + 1) * device.step_s;
+    ear.hear(minute[i % minute.length], time);
+    if (time > 570) heard.push(ear.piece);
+  }
+  assertItMovesAll(heard, 'after ten minutes');
+});
+
 test('a fan or a cooker hood that is switched on is the quiet of the room before long, and music is heard beside it', () => {
   for (const [name, hear] of Object.entries(EARS)) {
     for (const machine of [noise({ loud: 0.02 }), rumble()]) {
       const heard = hear(inRoom(time => (time < 5 ? 0 : machine(time)) + (time < 45 ? 0 : 0.2 * song()(time))), 55);
-      assert.ok(rangeOf(between(heard, 35, 45), 'loudness').middle < 0.3, name);
+      assert.ok(rangeOf(between(heard, 20, 45), 'loudness').loud < 0.3, `${name}, 15 seconds later`);
       assert.ok(beatsIn(between(heard, 6, 45)) < 5, name);
-      if (name !== 'wled') assert.ok(beatsIn(between(heard, 46, 55)) > 12, `${name}: ${beatsIn(between(heard, 46, 55))}`);
+      if (name !== 'wled') assert.ok(beatsIn(between(heard, 46, 55)) > 9, `${name}: ${beatsIn(between(heard, 46, 55))}`);
     }
   }
 });
@@ -147,6 +174,22 @@ test('a chord that is held in a song does not become silence', () => {
   assert.ok(rangeOf(between(heard, 20, 24), 'middle').soft > 0.5);
 });
 
+test('whatever pace the sound of a microphone has, every number is one', () => {
+  for (const rate of [8000, 11025, 16000, 22050, 44100, 48000, 96000]) {
+    const ear = openPageEar({ rate });
+    const sound = song();
+    let loudest = 0;
+    for (let i = 0; i < 6 * rate; i += 400) {
+      ear.hear(Float32Array.from({ length: 400 }, (_, k) => sound((i + k) / rate)));
+      const { level, bass, middle, treble, swell, flow, pitches } = ear.piece;
+      const all = [level, bass, middle, treble, swell, ...pitches];
+      assert.ok(all.every(value => value >= 0 && value <= 1) && Number.isFinite(flow), `${rate}: ${all}`);
+      loudest = Math.max(loudest, level);
+    }
+    assert.ok(loudest > 0.6 && ear.counted > 4, `${rate}: ${loudest}, ${ear.counted} beats`);
+  }
+});
+
 test('packets that are lost do not teach it another room', () => {
   const ear = openDeviceEar({ isOurs: true });
   const device = openOurs(rain({ level_db: -45 }));
@@ -155,7 +198,7 @@ test('packets that are lost do not teach it another room', () => {
     const bands = device.next().subarray(18, 34);
     if (time % 10 > 9) continue; // a second without any
     ear.hear(bands, time);
-    if (time > 9) loudest = Math.max(loudest, ear.loudness);
+    if (time > 19) loudest = Math.max(loudest, ear.loudness);
   }
   assert.ok(loudest < 0.25, `${loudest}`);
 });

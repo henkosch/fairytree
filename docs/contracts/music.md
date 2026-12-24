@@ -54,21 +54,22 @@ An effect keeps nothing: what a beat did a moment ago is worked out from its `ag
 
 - few bright lights, and an average below that of a lamp; never dark for long in silence;
 - a clear leap at a beat and a glide after it, and nothing that trembles between two beats: what moves all the time goes by `carriedBy(sound)`, and what gets louder and softer by the average of the last third of a second;
-- where nothing may flash, below the rule of `effects/engine/flashing.js` as it is seen there, made soft: on our own tree and on one with 50 LEDs, to the whole made-up rhythm and to songs of 130 and 174 beats a minute. Where flashing is allowed that rule does not hold them back. Those that then flash to the rhythm or to one of the songs of the tests carry the mark `flashes: true`, and the card says so.
+- where nothing may flash, below the rule of `effects/engine/flashing.js` as it is seen there, made soft: on our own tree and on one with 50 LEDs, to the whole made-up rhythm and to songs of 130 and 174 beats a minute. Where flashing is allowed that rule does not hold them back. Those that then flash to the rhythm or to one of the songs of the tests, or come near it, carry the mark `flashes: true`, and the card says so.
 
 ## The measure of the room
 
 No strength in dB is written down from which on a sound counts: one microphone gives a hundred times as much as another one, and a party a hundred times as much as a song in the background. `openScale` in `scale.js` learns two things from what it hears, for the whole sound, its three parts and each band of pitches by itself.
 
-- **The quiet of the room**, below which nothing counts. It sinks within a tenth of a second to what is quieter. It comes up to what never gets quieter: while there are beats, five in ten seconds, only in minutes (60 s to go two thirds of the way); without them in seconds (8 s), so a fan or a cooker hood that is switched on is silence before long. What counts stands out of it by 1 dB and 1.8 times its own restlessness, that is how much it differs from one moment to the next: noise much, music little.
+- **The quiet of the room**, below which nothing counts. It begins with what a silent room usually gives (`room` in `sound-features.js`), for nobody knows whether the first that is heard is a room or a song. It sinks within a tenth of a second to what is quieter, and comes up within some seconds to what goes on steadily: a fan or a cooker hood that is switched on is silence within 10 s. Steady is what goes up and down in four seconds by less than 0.9 dB on average of all pitches, more than its restlessness explains (`openSteadiness` in `restlessness.js`): machines were measured at 0.5 at most, music at 1.3 at the very least and mostly at 3 to 20. To music it never comes up, or after an evening of it the ear would be deaf.
+- What counts stands out of the quiet by 5 dB and 1.8 times its own restlessness, that is how much it differs from one moment to the next: noise much, music little. A beat takes 7 dB more.
 - **What this music does**: the scale goes from what was softer for a third of the last four seconds (`lately.js`), 0, to what was louder for a twelfth of them, 1. So dense and loud music, which never comes near the quiet of the room, moves the lights through all of their range, too, and some four seconds after it got much louder or softer it does so again. One loudest stroke does not press all others down. A verse 10 dB softer begins softer than the chorus was, and is as lively as that soon after.
-- Between the ends there are at least 8 dB above what counts, so nothing is made loud only because there is nothing louder; and at least 5 while there are beats, so a chord that is held is loud and does not tremble.
+- **The top is at least 31 dB above the quiet of the room** (10 with WLED, which knows only the upper part): slippers in a silent room do not make the lights leap, and a song that hardly stands out of the room only stirs them. These numbers were chosen at the real tree.
+- Between the ends there are at least 8 dB, and 5 while there are beats, so a chord that is held is loud and does not tremble.
 - `level`, `bass`, `middle`, `treble` and `pitches` go by the scale of the music, and `flow` with `level`. **`swell`** tells how far the music stands out of the quiet of the room: backgrounds stay light in loud music.
 - **The sensitivity**, -1 to 1, doubles or halves what has to stand out and the least width. At 0 it is right for nearly everybody.
-- **Beats** are looked for in all that counts.
 - What gives no sound at all, a microphone that has not begun or lost packets, says nothing of the room, and nothing is learnt from it. What is weaker than a microphone can tell is all the same: 90 dB below as loud as can be at a page, a byte of 3 of our device, whose least steps are 12 dB. WLED leaves out what is below its own bottom.
 
-`tests/ear-learns.test.js` holds it to that: the same song 30 dB weaker, dense and loud music, jumps between loud and soft, starting in the middle or in silence, quiet rooms, machines.
+`tests/ear-learns.test.js` holds it to that: the same song 30 dB weaker, dense and loud music, ten minutes of it, jumps between loud and soft, starting in the middle or in silence, quiet rooms, slippers, machines.
 
 ## The made-up rhythm
 

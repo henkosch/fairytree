@@ -19,6 +19,10 @@ const BANDS = { count: 18, from: 40, to: 11000, deep: 200 };
 
 /** What is so weak, 90 dB below as loud as can be, no microphone hears. */
 const LEAST_POWER = 1e-9;
+/** So strong a silent room is about for the microphone of a phone or a computer, and so far above its quiet a sound has to
+ * be to be as loud as can be (scale.js). */
+const ROOM_DB = -75;
+const FAR_DB = 31;
 
 const PIECE_S = 0.0107; // so long a piece of sound is about, at every sample rate
 
@@ -31,10 +35,15 @@ export function openPageEar({ rate }) {
   const pitchOf = hz => Math.min(size, Math.round((hz * 2 * size) / rate));
   const parts = Object.entries(PARTS).map(([name, { from, to }]) => {
     const first = pitchOf(from);
-    return { name, from: Math.max(1, first), to: Math.max(pitchOf(to), first + 1) };
+    // At a low rate there may be no such high notes at all: then the part is empty.
+    return { name, from: Math.max(1, first), to: Math.min(size, Math.max(pitchOf(to), first + 1)) };
   });
   const bands = bandsOf(pitchOf);
-  const moments = openSoundFeatures({ bands, apart: 2 });
+  const room = {
+    parts_db: Object.fromEntries(parts.map(({ name }) => [name, ROOM_DB])),
+    bands_db: bands.map(() => ROOM_DB),
+  };
+  const moments = openSoundFeatures({ bands, apart: 2, room, far_db: FAR_DB });
   let strongest = null; // each band at its strongest since somebody asked, in dB
   let filled = 0; // samples of the piece that is being filled
 

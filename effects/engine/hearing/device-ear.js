@@ -16,7 +16,7 @@ const DEEP = 3; // so many bands are those of a kick drum
 /** Ours: 254 times the square root of the amplitude, 1 being as loud as can be. The least of its steps are large, from 1 to
  * 2 it is 12 dB, and a quiet room would leap. So the ear takes everything for as strong as a 3 at `least`. `least_db`
  * is what makes a beat (beats.js): its pieces are longer than those of a page, so noise is steadier in them. */
-export const OURS = { amplitudeOf: byte => (byte / 254) ** 2, least: (3 / 254) ** 2, least_db: 1 };
+export const OURS = { amplitudeOf: byte => (byte / 254) ** 2, least: (3 / 254) ** 2, least_db: 1, far_db: 31 };
 /** WLED, with its usual "square root" scale (postProcessFFTResults in audio_reactive.cpp), backwards. It takes 6 off
  * before the root, so everything below that is 0, and nobody knows how quiet it is. */
 export const WLED = {
@@ -26,10 +26,13 @@ export const WLED = {
   },
   least: 0,
   least_db: 1, // it has smoothed them already, and knows only a third of the range
+  far_db: 10,
 };
 
 /** Such a device says something every 20 to 25 ms. After so long without a word nothing is heard any more. */
 const SILENT_S = 0.25;
+/** Of a longer silence only the last seconds are gone through in small steps. */
+const LATELY_S = 8;
 
 const decibels = powers => 10 * Math.log10(powers.reduce((sum, power) => sum + power, 0));
 
@@ -37,20 +40,27 @@ const decibels = powers => 10 * Math.log10(powers.reduce((sum, power) => sum + p
 export function openDeviceEar({ isOurs }) {
   const kind = isOurs ? OURS : WLED;
   const bands = Array.from({ length: BAND_COUNT }, (_, i) => ({ isDeep: i < DEEP }));
-  const moments = openSoundFeatures({ bands, apart: 1, least_db: kind.least_db });
-  let heardAt = null; // on the clock of whoever calls
-
-  function hearBytes(bytes, lasts_s) {
+  /** How strong the sound is that these bytes stand for, all of it and each of the bands. */
+  function strengthsOf(bytes) {
     const powers = Array.from(bytes, (byte, band) => kind.amplitudeOf(byte, band) ** 2 + kind.least ** 2);
     const parts = Object.entries(PARTS).map(([name, [from, to]]) => [name, decibels(powers.slice(from, to))]);
-    moments.hear({ parts_db: Object.fromEntries(parts), bands_db: powers.map(power => decibels([power])), lasts_s });
+    return { parts_db: Object.fromEntries(parts), bands_db: powers.map(power => decibels([power])) };
   }
+  const { least_db, far_db } = kind;
+  const room = strengthsOf(new Uint8Array(BAND_COUNT)); // a silent one is hardly more than nothing
+  const moments = openSoundFeatures({ bands, apart: 1, least_db, far_db, room });
+  let heardAt = null; // on the clock of whoever calls
+
   /** Packets get lost: then the last sound lasted longer, or it was silent. Of the room that says nothing. */
   function silentUntil(now) {
-    while (heardAt !== null && now - heardAt > SILENT_S) {
-      moments.hearNothing(SILENT_S / 2);
-      heardAt += SILENT_S / 2;
-    }
+    if (heardAt === null) return;
+    const before_s = now - heardAt - LATELY_S;
+    if (before_s > 0) hearNothing(before_s);
+    while (now - heardAt > SILENT_S) hearNothing(SILENT_S / 2);
+  }
+  function hearNothing(lasts_s) {
+    moments.hearNothing(lasts_s);
+    heardAt += lasts_s;
   }
   return {
     /** The bands as they are at the second `now`. Returns whether that is a beat. */
@@ -58,7 +68,7 @@ export function openDeviceEar({ isOurs }) {
       silentUntil(now);
       const before = moments.counted;
       // Some come at once, after a moment in which the Wi-Fi held its breath.
-      if (heardAt !== null) hearBytes(bytes, Math.max(0.002, now - heardAt));
+      if (heardAt !== null) moments.hear({ ...strengthsOf(bytes), lasts_s: Math.max(0.002, now - heardAt) });
       heardAt = Math.max(heardAt ?? now, now);
       return moments.counted > before;
     },
