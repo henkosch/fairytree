@@ -27,15 +27,21 @@ function paintLight(picture, places, light, settings, sound) {
   for (let age = TAIL_S; age >= GRAIN_S; age -= GRAIN_S) {
     const then = sound.ago(age);
     const left = 1 - age / TAIL_S;
-    glow(picture, places, whereIs(light, then.flow, settings), 0.9, mix(ember, colour, left), (0.25 + 0.45 * then[VOICES[light]]) * rise(then.swell, 0, 0.12) * left ** 1.6);
+    glow(picture, places, whereIs(light, then.flow, settings), 0.9, mix(ember, colour, left), 0.5 * rise(then.swell, 0, 0.12) * left ** 1.6);
   }
   // One of them flares, never all at once.
   const own = sound.beats.filter(({ high }) => Math.min(LIGHTS - 1, Math.floor(LIGHTS * high)) === light);
   const flare = own.reduce((most, { age, strength }) => Math.max(most, strength * decay(age, 0.3)), 0);
-  const voice = 0.6 + 0.4 * sound[VOICES[light]];
+  const voice = 0.6 + 0.4 * softly(sound, VOICES[light]);
   const here = whereIs(light, sound.flow, settings);
   const softer = 1 - 0.65 * rise(here.z / ZTOP, 0.55, 0.9); // the tip has so few lights that it would flash
   glow(picture, places, here, 1.1 + 0.5 * voice + 0.3 * flare, colour, 1.1 * voice * rise(sound.swell, 0, 0.12) + 0.35 * softer * flare);
+}
+
+/** How loud its voice has been in the last third of a second: with every flutter of the music the light would flicker. */
+function softly(sound, voice) {
+  const lately = [0, 0.06, 0.12, 0.18, 0.24, 0.3].map(ago => sound.ago(ago)[voice]);
+  return lately.reduce((sum, loud) => sum + loud, 0) / lately.length;
 }
 
 /** Where a light is after so much wind. Up and down as it likes, two of them one way round and one the other. */
