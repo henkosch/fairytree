@@ -112,7 +112,10 @@ export function openDevice(box, { connection, page, t }) {
   }
   draw();
   const unlisten = page.listen(draw);
+  // The devices are heard as long as this is open, also while the meters are not in sight: or nobody would know of them.
+  const unwatch = connection.watchSound(() => {});
   return () => {
+    unwatch();
     meters.close();
     clearTimeout(saving);
     unlisten();

@@ -67,7 +67,7 @@ export function openRunner({ view, page, writing, treeSwitch, guest, changed, sh
     const before = live;
     const stream = streamOf(box, {}, problem => {
       if (live?.box === box) fail(problem, text, frameNow());
-    });
+    }, made);
     live = { text, box, stream, made, tuned: {} };
     lastGood = text;
     hasBadEnd = isBroken = false;

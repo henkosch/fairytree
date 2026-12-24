@@ -226,24 +226,23 @@
   border-color: var(--gold);
   color: var(--gold);
 }
-@media (max-width: 480px) {
-  .moods button {
-    padding: 0 11px;
-  }
+/* A note stands for what moves to music. The magnifier stays in the row with it, also where the side is narrow and the
+ * words are the Hungarian ones: there it stands without its word, too. */
+.moods [data-mood='sound'] {
+  padding: 0 12px;
 }
-/* The side is narrow here, and the Hungarian words need the room: the magnifier stays in the row. */
-@media (min-width: 860px) and (max-width: 949px), (orientation: landscape) and (max-height: 500px) {
+@media (max-width: 480px), (min-width: 860px) and (max-width: 1179px), (orientation: landscape) and (max-height: 500px) {
+  .filter {
+    gap: 5px;
+  }
   .moods button {
     padding: 0 8px;
   }
-}
-@media (max-width: 480px), (min-width: 860px) and (max-width: 1099px), (orientation: landscape) and (max-height: 500px) {
   #find,
   .moods [data-mood='sound'] {
-    padding: 0 12px;
+    padding: 0 10px;
   }
-  #find span,
-  .moods [data-mood='sound'] span {
+  #find span {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -251,22 +250,22 @@
     clip-path: inset(50%);
   }
 }
-/* All of it in one row, also on a small phone. */
-@media (max-width: 385px) {
-  .filter {
-    gap: 5px;
-  }
-  .moods button {
-    padding: 0 9px;
-  }
-}
-@media (max-width: 350px) {
+@media (max-width: 385px), (min-width: 860px) and (max-width: 949px) {
   .filter {
     gap: 4px;
   }
   .filter button {
-    padding: 0 7px;
+    padding: 0 6px;
     font-size: 14px;
+  }
+}
+@media (max-width: 350px) {
+  .filter {
+    gap: 3px;
+  }
+  .filter button {
+    padding: 0 4px;
+    font-size: 13px;
   }
 }
 .lights {
@@ -588,6 +587,8 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  padding-right: 10px;
+  vertical-align: bottom;
   color: var(--gold);
 }
 .sounds svg {

@@ -79,7 +79,7 @@ export default {
   mood_calm: 'Ruhig',
   mood_party: 'Party',
   mood_night: 'Nacht',
-  mood_sound: 'Musik',
+  mood_sound: 'Effekte, die sich zur Musik bewegen',
   to_sound: 'Bewegt sich zur Musik',
   favourites: 'Favoriten',
   favourites_groups: 'Favoriten, Gruppen',

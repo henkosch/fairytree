@@ -77,11 +77,11 @@ export function openMixer({ string, clock, isCovered = () => false, heard = open
   function begin(show, anew, shared = null) {
     const run = shared ?? runOf(show);
     const { params, start } = show;
+    const made = { show, run, play: null, anew, isGuest: shared !== null, close };
     const mayFlash = () => made.show.mayFlash !== false;
-    const play = run.play({ string, fps, params, start, seconds: () => clock() - start, heard, mayFlash });
-    const made = { show, run, play, anew, isGuest: shared !== null, close };
+    made.play = run.play({ string, fps, params, start, seconds: () => clock() - start, heard, mayFlash });
     function close() {
-      play.close();
+      made.play.close();
       if (!made.isGuest) run.close();
     }
     return made;

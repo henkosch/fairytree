@@ -181,8 +181,9 @@ test('where nothing may flash the music is made soft, for all strings alike', ()
   }
 });
 
-test('the player draws an effect to what it hears, without another show in between', async () => {
+for (const isThere of [false, true]) test(`the player draws an effect to what it hears${isThere ? ', if that was there before' : ''}`, async () => {
   const heard = openHeard();
+  if (isThere) heard.add(MUSIC);
   let time = 100;
   const began = [];
   const mixer = openMixer({
@@ -192,6 +193,7 @@ test('the player draws an effect to what it hears, without another show in betwe
     open: ({ effect }) => directRun(named(effect), livingRoom, { draw, openInside, openToSound }),
     events: { began: show => began.push(show.id), refused: assert.fail, mistake: assert.fail, ended: assert.fail },
   });
+  if (isThere) time = 110;
   await mixer.show({ id: 'lanterns', params: {}, start: 90 });
   mixer.putOnWhatIsReady();
   heard.add(MUSIC);

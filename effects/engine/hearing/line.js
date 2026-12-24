@@ -10,6 +10,9 @@ export function openLine() {
   let listener = null; // whose it was
   let ahead = { flow: 0, number: 0 }; // so far the line is ahead of what this one counts
 
+  const beatOf = ({ number, at, strength, high }, latest, late_s) => ({
+    number: number + ahead.number, at: Math.min(latest, at + late_s), strength: round(strength), high: round(high),
+  });
   /** The next piece of a listener, its times `late_s` later. */
   return (from, piece, late_s) => {
     const { beat } = piece;
@@ -23,9 +26,8 @@ export function openLine() {
       ...Object.fromEntries(['level', 'bass', 'middle', 'treble', 'swell'].map(name => [name, round(piece[name])])),
       pitches: piece.pitches.map(round),
       flow: round(piece.flow + ahead.flow),
-      beat: beat && {
-        number: beat.number + ahead.number, at: Math.min(at, beat.at + late_s), strength: round(beat.strength), high: round(beat.high),
-      },
+      // One who has just begun to listen has heard none yet.
+      beat: beat ? beatOf(beat, at, late_s) : (last?.beat ?? null),
     };
     return last;
   };

@@ -77,7 +77,7 @@ The ear works in pieces of 10 to 25 ms. Each is plain data: `{ at, level, bass, 
 
 A page sends what it hears some thirty times a second, at once at a beat, with up to five requests on their way (`frontend/panels/music/sound-feed.js`). One page at a time: another one is heard when nothing has come for a second and a half, and is told `other page` until then.
 
-**How soon:** measured by `tests/music.real.js`, from the sound at the page to the packet for the lights, on one PC with pretended lights: half of the beats within about MUSIC_HALF ms and 90% within MUSIC_MOST. With a made-up way through the internet, 60 to 180 ms long, on which one request in thirty is lost and one in forty comes half a second late: half within about AWAY_HALF ms, and the lights change no more from frame to frame than at home. From the packet of a microphone device (`tests/sound-device.real.js`): half within about DEVICE_HALF ms and 90% within DEVICE_MOST. The microphone, the Wi-Fi and the lights themselves come on top.
+**How soon:** measured by `tests/music.real.js`, from the sound at the page to the packet for the lights, on one PC with pretended lights: half of the beats within about 30 ms and 90% within 40. With a made-up way through the internet, 60 to 180 ms long, on which one request in thirty is lost and one in forty comes half a second late: half within about 180 ms and 90% within 190, and the lights change no more from frame to frame than at home. From the packet of a microphone device (`tests/sound-device.real.js`): half within about 20 ms and 90% within 35; if one packet in twenty is lost and one in ten 30 to 80 ms late, 90% within 45, seldom 100. The microphone, the Wi-Fi and the lights themselves come on top.
 
 ## On the page
 

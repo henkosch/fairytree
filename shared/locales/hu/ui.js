@@ -79,7 +79,7 @@ export default {
   mood_calm: 'Nyugis',
   mood_party: 'Bulis',
   mood_night: 'Éjszakai',
-  mood_sound: 'Zenés',
+  mood_sound: 'Zenére mozgó effektek',
   to_sound: 'Zenére mozog',
   favourites: 'Kedvencek',
   favourites_groups: 'Kedvencek, csoportok',

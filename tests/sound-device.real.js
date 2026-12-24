@@ -77,9 +77,9 @@ function whenLitUp(frames, tick) {
   return found && found.at < tick + 400 ? found.at - tick : null;
 }
 /** Two clicks a second for a while; returns when each was sent, and from then on how long it took to the strings. */
-async function delays(t, open, delay) {
+async function delays(t, open, { delay, effect = 'lanterns' } = {}) {
   await home.post('microphone', { device: null, sensitivity: 0 });
-  await home.post('show', { id: 'lanterns' });
+  await home.post('show', { id: effect });
   const sent = [];
   const { close } = await play(t, open(clicks({ bpm: 93, loud: 0.8 })), {
     delay,
@@ -112,9 +112,21 @@ test('from the packet to the strings it takes less than 60 ms', HOW, async t => 
     if (Math.random() < 0.05) return null;
     return Math.random() < 0.1 ? 30 + 50 * Math.random() : 3 * Math.random();
   };
-  for (const took of await delays(t, openOurs, uneven)) {
+  for (const took of await delays(t, openOurs, { delay: uneven })) {
     console.log('over a bad Wi-Fi:', inWords(took));
     assert.ok(took.length >= 13 && part(took, 0.5) < 80, inWords(took));
+  }
+});
+
+test('an effect somebody wrote follows it, too, a picture or two later', HOW, async t => {
+  const folder = path.join(DATA, 'effects');
+  fs.mkdirSync(folder, { recursive: true });
+  fs.copyFileSync(path.join(import.meta.dirname, '..', 'effects', 'examples', 'a_lamp_a_beat.js'), path.join(folder, 'lamp.js'));
+  await eventually('it is tried', async () => (await home.state()).effects.some(({ id }) => id === 'own-lamp'), 60000);
+  assert.equal((await home.state()).effects.find(({ id }) => id === 'own-lamp').sound, true);
+  for (const took of await delays(t, openOurs, { effect: 'own-lamp' })) {
+    console.log('an effect behind the fence:', inWords(took));
+    assert.ok(took.length >= 13 && part(took, 0.5) < 150, inWords(took));
   }
 });
 
@@ -228,6 +240,7 @@ test('the meter shows what a device hears, also before the tree follows it', { .
       await openMusic(page);
       assert.equal(await page.run(`performance.getEntriesByType('resource').some(one => one.name.includes('api/stream'))`), false);
       await page.run(click('[data-who=device]'));
+      await page.run(`document.querySelector('.meters').scrollIntoView()`);
       await page.wait(meterSays('music.meter_nothing'));
       const quiet = await play(t, openOurs(silence(), { name: NAME }));
       await page.wait(meterSays('music.meter_quiet'));
