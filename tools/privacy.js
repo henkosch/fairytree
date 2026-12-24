@@ -41,8 +41,8 @@ const PATTERNS = {
   'password in an address': /\b[a-z][a-z0-9+.-]*:\/\/(?!USER|NAME)[^\s/:@'"`<>{}$]+:(?!PASSWORD)[^\s/@'"`<>{}$]{3,}@/i,
 };
 const PRIVATE_WORDS = path.join(ROOT, '.private-words');
-/** What others have written, with the addresses they chose to have in it. */
-const VENDOR = 'frontend/vendor';
+/** What others have written, with the addresses they chose to have in it. In older commits it is in web/. */
+const VENDORS = ['frontend/vendor/', 'web/vendor/'];
 
 function ownPatterns() {
   if (!fs.existsSync(PRIVATE_WORDS)) return {};
@@ -73,7 +73,7 @@ function look(where, text) {
     console.error(`${where}: ${what}: ${hidden(found)}`);
   }
 }
-const isOurs = file => !file.startsWith(`${VENDOR}/`);
+const isOurs = file => !VENDORS.some(folder => file.startsWith(folder));
 function lookAtFiles() {
   for (const file of git('ls-files', '-z', '--cached', '--others', '--exclude-standard').split('\0').filter(Boolean)) {
     const place = path.join(ROOT, file);
