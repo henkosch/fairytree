@@ -1,6 +1,6 @@
 /* What everything means that can stand in the code of an effect: the cards of
  * the effect editor, its list of functions and its tutorial. What there is, and
- * the order of the arguments, is in app/panels/code/lists.js. */
+ * the order of the arguments, is in frontend/panels/code/lists.js. */
 export default {
   rgb: '[red, green, blue]',
   gives: 'Gives: {what}',

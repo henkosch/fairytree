@@ -7,7 +7,7 @@ import test, { after } from 'node:test';
 import { contract } from './help/driver-contract.js';
 import { FakeGovee, freePorts } from './help/fake-govee.js';
 import { FakeTwinkly } from './help/fake-twinkly.js';
-import { eventually, pause } from './help/wait.js';
+import { eventually } from './help/wait.js';
 import { findDrivers } from '../player/drivers/index.js';
 
 // Before the driver loads: never the real ports, never the real network.
@@ -88,45 +88,18 @@ test('Govee: the packets, byte by byte', async t => {
   assert.deepEqual(packets(), [['turn', { value: 1 }], on, frame, frame, frame, frame]);
   assert.ok(sent.every(m => m.port === ports[2] && m.address === '127.0.0.2'));
   sent.length = 0;
-  // After a colour once more, soon enough that nobody sees it.
-  const began = performance.now();
-  let took_ms = null;
-  await string.setOwnColour([60, 18, 2]);
-  for (let i = 0; i < 20; i++) {
-    string.paint(Uint8Array.of(1, 2, 3, 4, 5, 6));
-    if (took_ms === null && packets().includes(on)) took_ms = performance.now() - began;
-    await pause(20);
-  }
-  assert.ok(took_ms > 20 && took_ms < 90, `${took_ms} ms`);
-  assert.equal(packets().filter(packet => packet === on).length, 1);
-  assert.deepEqual(packets()[0], ['colorwc', { color: { r: 60, g: 18, b: 2 }, colorTemInKelvin: 0 }]);
   const other = await driver('govee').open({ address: '127.0.0.2', leds: 2 });
   t.after(() => other.close());
   sent.length = 0;
   await other.stop();
-  assert.deepEqual(packets(), Array(3).fill('bb0001b1000b'), 'one that has no colour from us');
-  // Once it has a colour of its own from us that ends DreamView, too, and what it showed before is never seen.
-  // What is dim altogether is left dark; a clear green is not, although red and blue would not be seen in it.
-  const DARK = [1, 0, 0];
-  const colours = [
-    [[60, 18, 2], [60, 18, 2]], [[0, 180, 0], [0, 180, 0]], [[1, 10, 1], [1, 10, 1]], [[2, 2, 2], DARK], [[0, 0, 0], DARK],
-  ];
-  for (const [colour, [r, g, b]] of colours) {
-    const shown = { r, g, b };
-    sent.length = 0;
-    await string.setOwnColour(colour);
-    assert.deepEqual(packets(), [['colorwc', { color: shown, colorTemInKelvin: 0 }]], 'once: more would be seen longer');
-    await string.stop();
-    await pause(100);
-    assert.deepEqual(packets(), Array(4).fill(['colorwc', { color: shown, colorTemInKelvin: 0 }]));
-  }
+  assert.deepEqual(packets(), Array(3).fill('bb0001b1000b'), 'it shows its own colour then');
   sent.length = 0;
   await string.switchOff();
   assert.deepEqual(packets(), Array(3).fill(['turn', { value: 0 }]));
   sent.length = 0;
   await string.setOwnColour([8, 3, 1]);
   const faint = ['colorwc', { color: { r: 8, g: 3, b: 1 }, colorTemInKelvin: 0 }];
-  assert.deepEqual(packets(), Array(3).fill(faint), 'nobody sees it while it is off, so it is said more than once');
+  assert.deepEqual(packets(), Array(3).fill(faint), 'said more than once, for one may get lost');
 });
 
 test('Govee: the colour correction measured on the real tree', async () => {
@@ -184,19 +157,15 @@ test('Govee: notices a string that lost the picture or was switched off', async 
   const string = await driver('govee').open(govee);
   lamp.streaming = 0;
   lamp.on = 0;
-  Object.assign(lamp, { colour: { r: 9, g: 4, b: 0 }, kelvin: 0 });
-  assert.deepEqual(await string.health(), { ok: true, detail: '', ready: false, on: false, own: [9, 4, 0] });
+  assert.deepEqual(await string.health(), { ok: true, detail: '', ready: false, on: false });
   await string.start();
   const isShowing = () => {
     string.paint(new Uint8Array(600));
     return lamp.on && lamp.streaming;
   };
   await eventually('switched on and showing', isShowing, 1000);
-  assert.deepEqual(await string.health(), { ok: true, detail: '', ready: true, on: true, own: [9, 4, 0] });
+  assert.deepEqual(await string.health(), { ok: true, detail: '', ready: true, on: true });
   assert.deepEqual(lamp.faults, []);
-  // As before it ever got a colour: it was bright, and nobody says how bright.
-  Object.assign(lamp, { colour: { r: 0, g: 0, b: 0 }, kelvin: 3700 });
-  assert.equal((await string.health()).own, null);
   string.close();
 });
 

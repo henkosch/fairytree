@@ -45,7 +45,6 @@ export class FakeGovee {
     this.streaming = 0;
     this.colour = { r: 0, g: 0, b: 0 }; // what it shows by itself, unless it is a white of some temperature:
     this.kelvin = 3700;
-    this.echoes = true; // false: it never says which colour it was given, as other models may
     this.says = {}; // instead of what it would answer to devStatus
     this.litAt = -Infinity; // when it was switched on
     this.soon = null; // a timer: DreamView comes or goes
@@ -114,8 +113,7 @@ export class FakeGovee {
       return;
     }
     if (cmd === 'devStatus') {
-      const own = this.echoes ? { color: this.colour, colorTemInKelvin: this.kelvin } : { color: { r: 0, g: 0, b: 0 }, colorTemInKelvin: 0 };
-      return reply({ onOff: this.on, brightness: 100, ...own, ...this.says });
+      return reply({ onOff: this.on, brightness: 100, color: this.colour, colorTemInKelvin: this.kelvin, ...this.says });
     }
     if (cmd === 'colorwc' || cmd === 'turn') {
       this.told.push({ at: performance.now(), cmd, data });

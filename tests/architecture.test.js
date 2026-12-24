@@ -2,6 +2,7 @@
  * and not by somebody whose tree stays dark. */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { isBuiltin } from 'node:module';
 import path from 'node:path';
 import test from 'node:test';
 
@@ -26,10 +27,12 @@ const filesOf = folder =>
     .readdirSync(path.join(ROOT, folder), { recursive: true })
     .map(file => `${folder}/${String(file).replaceAll('\\', '/')}`)
     .filter(file => file.endsWith('.js'));
-const withoutComments = text => text.replace(/\/\*[\s\S]*?\*\/|(?<=^|\s)\/\/.*$/gm, '');
+/** Without comments. A text in quotes stays, whatever it looks like. */
+const withoutComments = text =>
+  text.replace(/('(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*")|\/\*[\s\S]*?\*\/|(?<=^|\s)\/\/.*$/gm, (_, quoted) => quoted ?? '');
 function importsOf(file) {
   const text = withoutComments(fs.readFileSync(path.join(ROOT, file), 'utf8'));
-  return [...text.matchAll(/(?:\bfrom\s*|\bimport\s*\(?\s*)'([^']+)'/g)].map(([, name]) => name);
+  return [...text.matchAll(/(?:\bfrom\s*|\bimport\s*\(?\s*)(['"`])([^'"`]+)\1/g)].map(([, , name]) => name);
 }
 /** The line of a table that a file belongs to: the innermost folder that has one of its own. */
 function lineOf(table, file) {
@@ -83,7 +86,8 @@ test('every part uses only what it may', () => {
 });
 
 test('every file that is imported is there', () => {
-  const isThere = file => fs.existsSync(path.join(ROOT, file));
+  // One that is put together while the program runs is not known here.
+  const isThere = file => file.includes('${') || fs.existsSync(path.join(ROOT, file));
   for (const file of PROGRAM) {
     assert.deepEqual(importedBy(file).filter(imported => !isThere(imported)), [], file);
   }
@@ -140,7 +144,7 @@ test('the engine of the effects is built from below: helpers, then blocks, then 
 test('what the browser and Node share needs neither of them', () => {
   for (const file of PROGRAM.filter(one => ['shared', 'effects'].includes(lineOf(PARTS, one)))) {
     assert.deepEqual(
-      importsOf(file).filter(name => name.startsWith('node:')),
+      importsOf(file).filter(isBuiltin),
       [],
       file,
     );

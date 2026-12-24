@@ -25,8 +25,9 @@ const SEARCH = 2;                        // times as long as an answer may take
 const FIRST_WORD_S = 5;                   // so long somebody waits for lights that were just set up to say something
 const BLANK_AFTER = 2;                   // answers in a row that our frames are not shown: one may be odd
 const SHINING_AFTER = 2;                 // the same while ours are off: it may just be on its way
-/** So long lights take until they show our pictures after they were told to: 0.5 s at most were measured. */
-export const LIT_UP_S = 0.6;
+/** So long lights take until they show our pictures after they were told to. 0.6 s at most were measured, and it takes a
+ * moment until they are told: who asks too early tells them again, and that throws a Govee string back. */
+export const LIT_UP_S = 0.8;
 const EARLY_S = 0.05;                    // timers are not exact
 const IN_VAIN = 3;                       // so often started again without a picture, it is said (`not shown`)
 
@@ -55,7 +56,6 @@ const nothingKnown = () => ({
   isUnproven: false,                     // and since then nobody has heard that they do
   shining: 0,                            // answers in a row that they are on although ours are off
   wasOff: false,                         // switched off by the player, and no answer since they are on again
-  own: null,                             // the colour they have of their own, null if they cannot say it
   isUnsure: false,                       // they never answer, so nobody can tell
   isHeld: false,                         // the player sends nothing for now: these are not our lights
   isOurs: false, doubts: 0, asked: 0,    // it said who it is; questions about that in vain; questions since then
@@ -196,8 +196,7 @@ export function openStringLights({ entry: firstEntry, drivers, pace, player, say
     Object.assign(known, { begunAt: now(), isUnproven: isFirst });
     return BEGUN;
   }
-  async function oursAnswered({ detail, ready, on, own, unsure = false, session: itsSession }, askedAt) {
-    if (own !== undefined) shareOwnColour(own);
+  async function oursAnswered({ detail, ready, on, unsure = false, session: itsSession }, askedAt) {
     if (player.stats().off) return offAnswered({ on, unsure, session: itsSession });
     known.shining = 0;
     // One that is off shows nothing, whatever it says of our pictures.
@@ -234,11 +233,6 @@ export function openStringLights({ entry: firstEntry, drivers, pace, player, say
       player.tell({ start: true });
     }
     return TROUBLE;
-  }
-  /** Every time, for the player may just have given them another one that got lost on the way. */
-  function shareOwnColour(own) {
-    known.own = own;
-    player.tell({ own });
   }
   function share(itsSession) {
     if (JSON.stringify(itsSession) === JSON.stringify(session)) return;
@@ -321,7 +315,7 @@ export function openStringLights({ entry: firstEntry, drivers, pace, player, say
     close: closeLight,
     entry: () => entry,
     /** What a new player has to know of them. */
-    forPlayer: () => ({ config: entry, session, own: known.own, hold: known.isHeld }),
+    forPlayer: () => ({ config: entry, session, hold: known.isHeld }),
     /** `seen`: when they last answered, on our clock; null if they never did. */
     state: () => ({
       leds: light?.leds ?? entry.leds ?? 0,

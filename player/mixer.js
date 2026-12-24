@@ -239,8 +239,6 @@ export function openMixer({ string, clock, isCovered = () => false, open = openR
     onNow: () => on?.show ?? null,
     /** Whether it is dark, and will be. */
     isDark: () => on.show.id === null && !leaving,
-    /** Whether something else is coming or going. */
-    isChanging: () => !!(leaving || coming || ready || tuned),
     /** The picture that is due next: an [r, g, b] for every LED. */
     picture() {
       try {

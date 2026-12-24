@@ -120,7 +120,7 @@ The folders of the page: `data` is what the server or this browser knows, `ui` w
 | lights that are gone, or have another address | `player/string-lights.js`; when they are asked: `player/light-watch.js` | [player.md](contracts/player.md) |
 | two strings on the same part of a controller | in the setup: `server/setup.js`; if the files say so: `player/overlaps.js` | [driver.md](contracts/driver.md) |
 | a player that crashes or hangs | `player/string-process.js` | [player.md](contracts/player.md) |
-| what lights show when nothing comes from us, and that off is off | `player/own-colour.js`, `player/player.js`; when they are asked: `player/string-lights.js` | [player.md](contracts/player.md), [driver.md](contracts/driver.md) |
+| what lights show when nothing comes from us, and that off is off | `player/player.js`; when they are asked: `player/string-lights.js` | [player.md](contracts/player.md), [driver.md](contracts/driver.md) |
 | why a string is dark | the state's `detail`, the log | [guide](guide.md#why-is-a-string-dark) |
 | the strings of a tree, where their LEDs are, how it looks | `server/setup.js`, `server/entries.js`, `server/strings.js`, `server/points.js`, `server/lights-map.js`, `server/decoration.js` | [http.md](contracts/http.md), [layout.md](contracts/layout.md) |
 | which lights are on the network, letting one blink, what the drivers ask for | `player/lights-around.js`, `player/about-drivers.js` | [player-api.md](architecture/player-api.md), [driver.md](contracts/driver.md) |

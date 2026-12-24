@@ -154,8 +154,8 @@ Szimulált füzért is hozzáadhatsz: ez csak a képernyőn világít, és akkor
 ### Ha ki vannak kapcsolva a fények, vagy nem fut a program
 
 - **Kikapcsolt fények:** ha te, az időzítés vagy a Home Assistant kikapcsolja a fényeket, a Govee, a WLED és a Twinkly füzérek a saját alkalmazásukban is kikapcsolnak. Áramszünet után is kikapcsolnak néhány másodpercen belül; a Govee addig is csak halványan világít. Ha közben valaki a füzér saját alkalmazásában kapcsolja be a füzért, az néhány másodperc múlva újra kialszik: a fényeket itt kapcsold be. A DDP-, E1.31- és Art-Net-vezérlők fekete képet kapnak.
-- **A program leáll vagy újraindul:** a Govee füzérek az utolsó képek színével és fényerejével világítanak tovább, vagy kikapcsolva maradnak. A többi azt csinálja, amit előtte; a WLED beállításaiban te választhatod ki, mit tegyen áramszünet után.
-- **Áramszünet, vagy lefagy a gép:** hogy a Govee füzér ilyenkor ne világítson magától erősen, a program már lejátszás közben ad neki egy sima színt: a képek átlagos színét, ugyanolyan fényerővel. Ez néhány másodperccel azután történik, hogy másik effektet vagy fényerőt választottatok, és szinte sosem látszik. Ha egyszer egy pillanatra az egész füzér egyetlen színben világít, ez volt az.
+- **A program leáll vagy újraindul:** a Govee füzérek halványan világítanak, vagy kikapcsolva maradnak. A többi azt csinálja, amit előtte; a WLED beállításaiban te választhatod ki, mit tegyen áramszünet után.
+- **Áramszünet, vagy lefagy a gép:** a Govee füzér ilyenkor sem világít erősen. A program induláskor egyszer beállít neki egy halvány, sima színt, és a füzér ezt mutatja, amikor nem kap képeket.
 - **Vissza a Govee alkalmazás jeleneteihez:** vedd le a füzért a fáról, vagy állítsd le a programot, aztán válaszd ki a jelenetet az alkalmazásban. Addig ott egy sima, esetleg nagyon halvány szín látszik.
 
 ## A fa felmérése
@@ -278,7 +278,7 @@ Ha a fájl a program újabb verziójával készült, előbb frissítsd a program
 | Az effekt helytelenül mozog a fán | Mérd fel a fát, vagy ellenőrizd a beállításnál a füzérek irányát. |
 | Nem indul el egy effekt | Lehet, hogy villog, és a villogó effektek le vannak tiltva. |
 | „A mentés nem sikerült” | Többnyire betelt a programot futtató gép lemeze vagy memóriakártyája, vagy már nem írható. Minden úgy maradt, ahogy a próbálkozás előtt volt. A naplóban ott van, melyik fájlról van szó. A fa közben tovább játszik. |
-| A Govee alkalmazás egyszínű fényt mutat a beállított jeleneted helyett | Amikor a program leáll, a füzért az utolsó kép színében és fényerejével hagyja, hogy éjszaka ne világítsa be a szobát. Válaszd ki újra a jelenetet a Govee alkalmazásban. |
+| A Govee alkalmazás egyszínű fényt mutat a beállított jeleneted helyett | A program induláskor halvány színt állít be a füzéren, hogy éjszaka magától ne világítsa be a szobát. Válaszd ki újra a jelenetet a Govee alkalmazásban. |
 | Elfelejtett jelszó | A programot futtató gépen, a program mappájában: `node tools/password.js --remove`, Dockerben `docker compose exec tree node tools/password.js --remove`. Home Assistantban az oldal nem kér jelszót: nyisd meg ott, és a **Beállítások → Jelszó** pontban adj meg egy másikat. |
 
 ### Miért sötét egy füzér?

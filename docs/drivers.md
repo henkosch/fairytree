@@ -24,7 +24,7 @@ The exact contract is in [contracts/driver.md](contracts/driver.md).
 - **Their dark end.** Play the `levels` pattern: blocks of LEDs at 1, 2, 3, ... of each colour. If red is dark up to 2 while green already lights at 1, dim colours turn green. `correct` in `player/drivers/govee.js` shows a cure. Add `"raw": true` to the string's entry while you measure.
 - **The colour order.** If red shows as green, swap the bytes in `paint`. Frames are always red, green, blue. Where it differs from string to string, make it a setting: `player/drivers/ddp.js` shows how.
 - **What they do at the end.** Some go back to their own programs, others keep the last picture for ever. Those need a dark one in `stop`.
-- **How bright they are by themselves.** If it is bright, a power cut at night is unpleasant. If they can be given a plain colour that they keep, add `setOwnColour`. Find out how long the picture is gone by that, and what brings it back soonest: [the Govee strings](#what-a-govee-string-does-with-its-messages) show how much depends on the moment.
+- **How bright they are by themselves.** If it is bright, a power cut at night is unpleasant. If they can be given a plain colour that they keep, add `setOwnColour`: they get a faint one before their first picture.
 - **How they are switched off,** and whether they still answer then. If they do, add `switchOff` and tell `on` in `health`. If you added `setOwnColour`, find out whether a colour switches them on again: it must not. Then lights that are switched off on the page are off in their own app, too.
 - **What a power cut does.** If the lights answer again but play their own programs, let `health` say `ready: false`; then `start` is called.
 
@@ -54,15 +54,16 @@ What was decided, and why:
 
 ## What a Govee string does with its messages
 
-Measured on two H80C4 on 2026-12-23 and 24, with the state asked every 0.1 s, one to four times each and the colour 16 times. "DreamView" is their mode in which they show only the frames that are sent. `player/drivers/govee.js` goes by this, and `tests/help/fake-govee.js` behaves like it.
+Measured on two H80C4 on 2026-12-23 and 24, with the state asked every 0.1 s, one to four times each and the colour 60 to 180 times. "DreamView" is their mode in which they show only the frames that are sent. `player/drivers/govee.js` goes by this, and `tests/help/fake-govee.js` behaves like it.
 
 | What it is told | What it does |
 |---|---|
 | "DreamView on" while it is on already | It falls out of it for up to 0.2 s. Said every 60 ms for a second, it stayed out for that second. So it is said once and never repeated |
 | "switch on", and at once "DreamView on" | It shows our picture after 0.15 to 0.5 s, always |
 | the same, but 0.1 s apart, or 0.3 s | 0.3 to 0.9 s; 0.7 to 1 s, and once not at all |
-| a colour of its own, and "DreamView on" within 0.1 s | It keeps the colour, and was not seen out of DreamView in 15 of 16 tries. 0.2 s apart it was out for 0.2 to 0.3 s |
-| a colour while it is switched off | It keeps it and stays off |
+| a colour of its own in the middle of a show, and "DreamView on" soon after it | It keeps the colour, and is out of DreamView in 1 of 3 tries or more: mostly for 0.15 s, but now and then until "DreamView on" is said once more. So it gets a colour only before the first picture |
+| "DreamView on" when it is out of it, with frames before | It shows our picture after 0.5 s, with 0.1 s without frames before it mostly after 0.2 s |
+| a colour while it is switched off | It keeps it and stays off. In the first moments after "switch off" it often lit up again, for 1 to 5 s |
 | "DreamView on" while it is switched off | Nothing |
 | "switch off" | It is off within 0.3 s, and out of DreamView |
 

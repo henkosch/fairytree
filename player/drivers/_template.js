@@ -70,7 +70,8 @@ export default {
       async stop() {},
 
       // Only if the lights can: switch them off, until start(); then health says `on`, too. And a colour that they
-      // show from now on when nothing comes from here, also after a power cut, so that nobody is dazzled at night.
+      // show whenever nothing comes from here, also after a power cut, so that nobody is dazzled at night: it is
+      // told them once, before the first picture.
       // async switchOff() {},
       // async setOwnColour([r, g, b]) {},
 
