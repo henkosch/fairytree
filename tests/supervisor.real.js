@@ -243,7 +243,14 @@ test('a string that is not to be played for now does not make its player fall', 
   forget(lamps);
   await eventually('the other one plays', () => flowing(lamps[1]));
   assert.equal(lamps[0].frames.length, 0);
+  // Nor one that begins with such a string.
+  process.kill(player, 'SIGKILL');
+  const next = () => tree.players()[0] !== player && tree.players()[0];
+  await eventually('a new player', next, 15000);
+  const second = next();
+  await pause(2500);
+  assert.equal(tree.players()[0], second);
   await tree.configure(entries);
   await eventually('and it plays again when nothing is in its way', () => flowing(lamps[0]), 15000);
-  assert.equal(tree.players()[0], player);
+  assert.equal(tree.players()[0], second);
 });

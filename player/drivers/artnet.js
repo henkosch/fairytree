@@ -12,8 +12,9 @@
  * out: it has to be shouted to the whole network, where other lights would obey
  * it too, and what it could mend is a thousandth of a second.
  */
+import { isHomeAddress } from '../../shared/node/home-addresses.js';
 import { inOrder } from './lib/colour-order.js';
-import { REPEATED, broadcastOf, onlyThese, openSocket, ownPlaces, sent } from './lib/network.js';
+import { MOST_FOUND, REPEATED, broadcastOf, onlyThese, openSocket, ownPlaces, sent } from './lib/network.js';
 import { ADDRESS, LEDS, ORDER, valuesOf, wrong } from './lib/settings.js';
 import { CHANNEL, SIZE, occupied, partsOf } from './lib/universes.js';
 
@@ -29,6 +30,7 @@ const VERSION = 14;
 const LAST_UNIVERSE = 0x7fff;            // 15 bits: net, sub-net and universe, read as one number
 /** Where things are in an ArtPollReply. */
 const REPLY = { net: 18, subNet: 19, shortName: 26, longName: 44, types: 174, outputs: 190, mac: 201, length: 207 };
+const MOST_REPLIES = 10 * MOST_FOUND;     // to one question: a node with many outputs sends several
 const PORTS = [0, 1, 2, 3];               // in one reply
 const IS_OUTPUT = 0x80;
 
@@ -45,7 +47,7 @@ function packetOf(op, length) {
 const POLL = packetOf(OP.poll, 2);       // both bytes 0: one answer, and no diagnostics
 let listener = null;                     // a promise of the socket that hears all replies
 const questions = new Set();             // waiting for replies: functions
-const lastHeard = new Map();             // address -> when it last answered
+const lastHeard = new Map();             // address of a string -> when it last answered; of nobody else
 function listen() {
   listener ??= openSocket({ port: port('reply') }).then(socket => {
     socket.unref();
@@ -60,10 +62,10 @@ function listen() {
 function hear(packet, address) {
   const isReply = packet.length >= REPLY.length && packet.subarray(0, 8).equals(NAME) && packet.readUInt16LE(8) === OP.reply;
   if (!isReply) return;
-  lastHeard.set(address, performance.now());
+  if (lastHeard.has(address)) lastHeard.set(address, performance.now());
   for (const question of questions) question(packet, address);
 }
-/** Asks at these addresses, and collects { packet, address } of all replies until `timeout`, or until `isEnough`. */
+/** Asks at these addresses, and collects { packet, address } of the replies until `timeout`, or until `isEnough`. */
 async function ask(addresses, timeout, isEnough = () => false) {
   const socket = await listen(), replies = [];
   await new Promise(resolve => {
@@ -74,7 +76,7 @@ async function ask(addresses, timeout, isEnough = () => false) {
       resolve();
     }
     function question(packet, address) {
-      replies.push({ packet, address });
+      if (replies.length < MOST_REPLIES) replies.push({ packet, address });
       if (isEnough(address)) end();
     }
     questions.add(question);
@@ -110,7 +112,8 @@ const everybody = () => (onlyThese().length ? onlyThese() : ownPlaces().map(broa
 
 async function discover({ timeout = 3000, address } = {}) {
   try {
-    return nodesIn(await ask(address ? [address] : everybody(), timeout, from => from === address));
+    if (address) return nodesIn(await ask([address], timeout, from => from === address));
+    return nodesIn(await ask(everybody(), timeout)).filter(node => isHomeAddress(node.address)).slice(0, MOST_FOUND);
   } catch (e) {
     // Not said as `EADDRINUSE`: that would mean that nothing can be played either.
     throw e.code === 'EADDRINUSE' ? new Error(`another program listens at port ${port('reply')}`) : e;
@@ -159,6 +162,7 @@ function openString(values, socket) {
     },
     /** A node may wait for a second before it answers: a reply that came too late for one question counts for the next. */
     async health({ timeout = 1000 } = {}) {
+      if (!lastHeard.has(address)) lastHeard.set(address, -Infinity);
       const before = askedAt;
       askedAt = performance.now();
       try {

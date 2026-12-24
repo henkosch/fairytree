@@ -12,7 +12,7 @@ import { changesFor, settingsNow } from '../server/backup/settings-backup.js';
 import { FORMAT, checkSettings } from '../server/backup/settings-check.js';
 import { openSettingsFile } from '../server/backup/settings-restore.js';
 import { NotSaved, openStore } from '../server/storage/store.js';
-import { isHomeAddress } from '../server/lib/home-addresses.js';
+import { isHomeAddress } from '../shared/node/home-addresses.js';
 import { LARGEST_FILE, fileNameOf, fileTextOf } from '../shared/settings-file.js';
 import { endAt } from './help/end-at.js';
 

@@ -2,7 +2,7 @@
  * what its driver knows, and only what can be. */
 import { hide } from '../../shared/node/log.js';
 import { placeOf } from '../../shared/same-lights.js';
-import { isHomeAddress } from '../lib/home-addresses.js';
+import { isHomeAddress } from '../../shared/node/home-addresses.js';
 import { Refused } from '../lib/http.js';
 
 const MOST_STRINGS = 50, MOST_LEDS_TOGETHER = 5000;

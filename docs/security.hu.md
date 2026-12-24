@@ -66,7 +66,7 @@ Az oldalon a **Beállítások → Jelszó** pontban állítható be (legalább 8
 
     node tools/password.js
 
-Azonnal érvényes, akkor is, ha közben fut a szerver. Innentől belépés nélkül senki nem lát és nem állít át semmit. Minden böngésző egy évig marad belépve; új jelszó megadásakor mindegyiknek újra be kell lépnie.
+Azonnal érvényes, akkor is, ha közben fut a szerver. Innentől belépés nélkül senki nem lát és nem állít át semmit. Minden böngésző egy évig marad belépve; új jelszó megadásakor mindegyiknek újra be kell lépnie. A **Kijelentkezés** csak arra az egy böngészőre érvényes: ha elveszett egy eszközöd, adj meg új jelszót.
 
     node tools/password.js --remove
 
@@ -78,7 +78,7 @@ A program a jelszónak csak a lenyomatát tárolja. Az oldal viszont önmagában
 
 ## A Home Assistant alkalmazásaként
 
-Ha a program a Home Assistant alkalmazásaként fut, az oldalt ott nyitják meg, belépett felhasználók, és más nem éri el. Az alkalmazás a gép saját hálózatát használja, mert meg kell találnia a füzéreket, így az ugyanígy futó többi alkalmazás is megszólíthatná. Ezek csak annyit tudhatnak meg, hogy fut a program, minden mást elutasít. Ezen az úton a program saját jelszavát sem kéri. Ha az alkalmazás *Az oldal Home Assistant nélkül is* beállítása be van kapcsolva, a 8765-ös portot a hálózatodon bárki használhatja, és arra is érvényes, amit ez az oldal erről ír. Ezért a **Beállítások → Jelszó** pontban állíts be jelszót. A Home Assistantban az oldal ettől még jelszó nélkül megnyílik: ott bármikor módosíthatod vagy törölheted. Az ezen az oldalon lévő parancsok az alkalmazásban nem használhatók, és nincs is rájuk szükség.
+Ha a program a Home Assistant alkalmazásaként fut, az oldalt ott nyithatja meg minden belépett felhasználó, akár rendszergazda, akár nem, és más nem éri el. Az alkalmazás a gép saját hálózatát használja, mert meg kell találnia a füzéreket, így az ugyanígy futó többi alkalmazás is megszólíthatná. Ezek csak annyit tudhatnak meg, hogy fut a program, minden mást elutasít. Ezen az úton a program saját jelszavát sem kéri. Ha az alkalmazás *Az oldal Home Assistant nélkül is* beállítása be van kapcsolva, a 8765-ös portot a hálózatodon bárki használhatja, és arra is érvényes, amit ez az oldal erről ír. Ezért a **Beállítások → Jelszó** pontban állíts be jelszót. A Home Assistantban az oldal ettől még jelszó nélkül megnyílik: ott bármikor módosíthatod vagy törölheted. Az ezen az oldalon lévő parancsok az alkalmazásban nem használhatók, és nincs is rájuk szükség.
 
 ## Home Assistant és MQTT
 
@@ -102,6 +102,8 @@ A fordított proxytól az oldal saját nevet és titkosítást kap. A szerver IP
 - **Dockerben:** abban a mappában, ahol a `compose.yml` van, írd ezt a sort egy `.env` nevű fájlba, aztán add ki a `docker compose up -d` parancsot:
 
       TREE_NAMES=fa.example.com
+
+Az ilyen név a http és a https szokásos portján érvényes. Ha az oldal más porton nyílik meg, vagy ezen a néven csak https-en, írd be helyette a teljes címet: `https://fa.example.com:8443`. Többet vesszővel válassz el, a `names` sorban pedig sorold fel őket. Így egy másik program ugyanezen a néven futó oldala semmit sem tud megváltoztatni.
 
 **A proxy ugyanezen a gépen fut, Docker nélkül.** Caddyhez ez kell a Caddyfile-ba:
 

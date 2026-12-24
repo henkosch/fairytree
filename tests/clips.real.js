@@ -3,10 +3,12 @@ import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
 import fs from 'node:fs';
+import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { DATA, start, stop } from './help/run-server.js';
+import { eventually } from './help/wait.js';
 import { clipsOf, dropClip, keepClip, sweepClips } from '../server/shows/clips.js';
 
 const ffmpeg = process.env.FFMPEG || 'ffmpeg';
@@ -151,6 +153,19 @@ test('a profile without a video has none, and without ffmpeg it gets none', { ti
   );
   assert.equal((await send(tree, 'p-mine', Buffer.from('1a45dfa300000000', 'hex'))).status, 501);
   assert.equal((await send(tree, 'p-other', 'x')).status, 400);
+
+  // Many at once would fill the disk before the first of them is looked at.
+  const refused = [], slow = Array.from({ length: 5 }, () => {
+    const request = http.request(`${tree.url}api/clip?id=p-mine`, { method: 'POST', headers: { 'Content-Length': 100 } });
+    request.on('error', () => {});
+    request.on('response', answer => refused.push(answer.statusCode));
+    request.write('x');
+    return request;
+  });
+  await eventually('three are taken, and no more', () => refused.length === 2);
+  assert.deepEqual([...refused, (await send(tree, 'p-mine', 'x')).status], [409, 409, 409]);
+  slow.forEach(request => request.destroy());
+  await eventually('and then again', async () => (await send(tree, 'p-mine', 'x')).status === 415);
   assert.deepEqual((await tree.state()).clips, {});
   await stop(tree.server);
 });

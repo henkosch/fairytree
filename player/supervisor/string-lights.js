@@ -17,7 +17,7 @@
  * The words are the `detail` in the state. All that can make a string dark is in
  * docs/guide.md, "Why is a string dark?".
  */
-import { applyGivenNow } from '../../shared/given.js';
+import { applyGiven } from '../../shared/given.js';
 import { now, sleep } from '../../shared/node/clock.js';
 import { sameId } from '../../shared/same-lights.js';
 
@@ -200,6 +200,8 @@ export function openStringLights({ entry: firstEntry, drivers, pace, stringProce
     known.blank = 0;
     known.restarts++;
     await sleep(QUIET_S * 1000);
+    // The player may have given them back meanwhile, or switched them off.
+    if (isClosing() || stringProcess.stats().off) return TROUBLE;
     await light.start();
     stringProcess.tell({ start: true });
     Object.assign(known, { begunAt: now(), isUnproven: isFirst });
@@ -215,7 +217,7 @@ export function openStringLights({ entry: firstEntry, drivers, pace, stringProce
     const isInVain = known.restarts >= IN_VAIN;
     const { isBack, isNew } = noteWell(detail || (isInVain ? 'not shown' : ''), unsure);
     hold(false);
-    applyGivenNow(health, { session: share });
+    applyGiven(health, { session: share });
     // They need a moment. Telling them again meanwhile would only throw them back.
     const isEarly = askedAt - known.begunAt < LIT_UP_S - EARLY_S;
     if (isEarly && !isBack) return isNew ? THERE : WELL;
@@ -233,7 +235,7 @@ export function openStringLights({ entry: firstEntry, drivers, pace, stringProce
   async function offAnswered(health) {
     const { on, unsure = false } = health, { isBack, isNew } = noteWell('', unsure);
     hold(false);
-    applyGivenNow(health, { session: share });
+    applyGiven(health, { session: share });
     known.shining = on ? known.shining + 1 : 0;
     known.blank = known.restarts = 0;
     if (!on) return isNew ? THERE : WELL;

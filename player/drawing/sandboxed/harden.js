@@ -8,6 +8,7 @@ import process from 'node:process';
 const WITHOUT_CONSTRUCTOR = ['Math', 'JSON', 'Reflect', 'Intl'];
 const LEADS_TO_NODE = [
   'getBuiltinModule', 'binding', '_linkedBinding', 'dlopen', 'mainModule', 'kill', '_debugProcess', 'env', 'report',
+  '_kill', 'execve', '_getActiveHandles', '_getActiveRequests', 'loadEnvFile', 'moduleLoadList',
 ];
 const REACHES_OUT = [
   'fetch', 'WebSocket', 'EventSource', 'BroadcastChannel', 'MessageChannel', 'process', 'Buffer', 'navigator',

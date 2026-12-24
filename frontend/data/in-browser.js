@@ -8,7 +8,7 @@
 import { asShow } from '../../effects/engine/catalogue/book.js';
 import { find, settingsOf, shows } from '../../effects/engine/catalogue/catalogue.js';
 import { same, tidy } from '../../effects/engine/catalogue/settings.js';
-import { applyGivenNow } from '../../shared/given.js';
+import { applyGiven } from '../../shared/given.js';
 import { guarded } from './announcer.js';
 import { openFlashChecks } from './demo/flash-checks.js';
 import { openKeeping } from './demo/keeping.js';
@@ -135,7 +135,7 @@ export function inBrowser() {
       changed();
     },
     async lights(changes) {
-      applyGivenNow(changes, {
+      applyGiven(changes, {
         brightness: brightness => keeping.set({ brightness }),
         flashing: flashing => keeping.set({ flashing }),
       });

@@ -8,7 +8,7 @@ import test from 'node:test';
 import { packetOf } from './help/ddp-sender.js';
 import { openExternalPictures as openPlayerSide } from '../player/string/external-pictures.js';
 import { listenAt, readPacket } from '../server/inputs/ddp.js';
-import { isFromHome } from '../server/lib/home-addresses.js';
+import { isFromHome } from '../shared/node/home-addresses.js';
 import { openExternalPictures } from '../server/inputs/external-pictures.js';
 import { flashWatcher } from '../effects/engine/flashing.js';
 

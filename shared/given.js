@@ -12,11 +12,7 @@ export const given = parts => Object.fromEntries(Object.entries(parts).filter(([
 export const isFineIfGiven = (value, isFine) => !isGiven(value) || isFine(value);
 
 /** Does what belongs to each part that is there, one after the other, in the order of `acts`:
- * `await applyGiven(body, { fps: rate => home.setFps(rate) })`. */
-export async function applyGiven(parts, acts) {
-  for (const [name, act] of Object.entries(acts)) if (isGiven(parts[name])) await act(parts[name]);
-}
-/** The same where nothing has to be waited for: all is done, or an error thrown, when it returns. */
-export function applyGivenNow(parts, acts) {
+ * `applyGiven(body, { fps: rate => home.setFps(rate) })`. */
+export function applyGiven(parts, acts) {
   for (const [name, act] of Object.entries(acts)) if (isGiven(parts[name])) act(parts[name]);
 }

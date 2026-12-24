@@ -1,6 +1,7 @@
 /* Two pages set up lights at the same time (server/trees/setup.js). The player takes its time to look at the settings,
  * and whoever is later has to hear of what the other one did meanwhile. */
 import assert from 'node:assert/strict';
+import dns from 'node:dns/promises';
 import test from 'node:test';
 import { openSetup } from '../server/trees/setup.js';
 import { sameLights } from '../shared/same-lights.js';
@@ -54,4 +55,21 @@ test('whoever sets up one tree does not have the lights of the others opened', a
   const { setups, checked } = home({ 1: [LAMP], 2: [OTHER] });
   await save(setups[1], [{ ...LAMP, name: 'Low' }]);
   assert.deepEqual(checked, ['one']);
+});
+
+test('a search under a name asks at the address that was looked at, however often the name is asked for', async t => {
+  const leadsTo = ['169.254.2.1', '192.0.2.1'], asked = [];
+  t.mock.method(dns, 'lookup', async () => ({ address: leadsTo.shift() }));
+  const player = {
+    async searchLights({ address }) {
+      asked.push(address);
+      return { found: [{ ...LAMP, address }], port_taken: false };
+    },
+  };
+  const setup = openSetup({ player, isPlayed: () => true, elsewhere: () => null });
+  const { found } = await setup.search('tree.lan');
+  assert.deepEqual([asked, found[0].address], [['169.254.2.1'], '169.254.2.1']);
+  await assert.rejects(setup.search('tree.lan'), { status: 400 }, 'now it leads out of the home');
+  await assert.rejects(setup.search('tree.example.com'), { status: 400 });
+  assert.equal(asked.length, 1);
 });

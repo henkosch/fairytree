@@ -8,14 +8,22 @@
 import { Worker } from 'node:worker_threads';
 
 const MB = 1e6;
-const LOOK_MS = 100;
+/** A computer fills some hundred MB in a tenth of a second; a look costs some millionths. */
+const LOOK_MS = 20;
 /** What the program itself takes, besides the memory the code may use. */
 const OWN_MB = 120;
 const memoryMb = Number(process.argv[2]);
+let hasEnded = false;
 
 const say = (answer, done) => process.stdout.write(JSON.stringify(answer) + '\n', done);
-/** The last word: a `reason` as in shared/reasons.js. */
-const end = reason => say({ end: reason }, () => process.exit());
+/** The last word: a `reason` as in shared/reasons.js. The code stops at once: whoever is to read that word may take a
+ * while, and until then it would go on. */
+function end(reason) {
+  if (hasEnded) return;
+  hasEnded = true;
+  world.terminate();
+  say({ end: reason }, () => process.exit());
+}
 
 const resourceLimits = { maxOldGenerationSizeMb: memoryMb };
 const world = new Worker(new URL('./world.js', import.meta.url), { resourceLimits });

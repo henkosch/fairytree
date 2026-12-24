@@ -2,7 +2,7 @@
 import { copyOf, tidyTreeChoice } from '../../../shared/tree-choice.js';
 import { FIRST_TREE } from '../../trees/home.js';
 import { need } from '../../lib/http.js';
-import { applyGivenNow } from '../../../shared/given.js';
+import { applyGiven } from '../../../shared/given.js';
 
 /** What a tree gets that is to be like a sample. */
 const madeOf = sample => copyOf(tidyTreeChoice(sample));
@@ -20,7 +20,7 @@ export async function trees(app, { home, state, saved }) {
     let isPlayed = null;
     try {
       // All of it before anything is waited for: then the home may be another one (trees/reloadable-home.js).
-      applyGivenNow(body, {
+      applyGiven(body, {
         // The sample first: if it is refused, the name stays as it was, too.
         sample(choice) {
           const empty = home.treeOf(id);

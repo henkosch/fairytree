@@ -1,6 +1,6 @@
 /* Few rules: those that find mistakes, and two for the eye. No formatter, for it
- * would pull the formulas of the effects apart. Run it with `npm run lint`; it
- * is fetched for that and is none of the program's packages. */
+ * would pull the formulas of the effects apart. Run it with `npm run lint`. It
+ * is only for whoever develops: an installation leaves it out (npm ci --omit=dev). */
 const named = names => Object.fromEntries(names.split(/\s+/).map(name => [name, 'readonly']));
 
 const EVERYWHERE = named('setImmediate WebSocket atob btoa console performance setTimeout clearTimeout setInterval clearInterval queueMicrotask structuredClone URL URLSearchParams TextEncoder TextDecoder AbortController AbortSignal fetch');

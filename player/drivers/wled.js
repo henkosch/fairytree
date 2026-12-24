@@ -31,6 +31,7 @@ function port(which) {
 }
 const SERVICE = '_wled._tcp.local';
 const SEARCH_SHARE = 0.7;                // of the time for a search; the rest is for what was found last
+const AT_A_TIME = 10;                    // of those that have answered a search
 
 // WLED draws 42 pictures a second at most, and less on long strings; it leaves out what is too much.
 const FPS = 30;
@@ -63,14 +64,18 @@ async function lookAt(address, timeout) {
 }
 async function discover({ timeout = 2000, address } = {}) {
   if (address) return lookAt(address, timeout);
-  const end = performance.now() + timeout, asked = new Map();
-  function found(where) {
-    if (!asked.has(where)) asked.set(where, lookAt(where, end - performance.now()));
-  }
+  const end = performance.now() + timeout, ask = where => lookAt(where, end - performance.now());
   // Where the address is known the question for the service may not get through, but this does.
-  onlyThese().forEach(found);
+  const known = [...new Set(onlyThese())], answers = known.map(ask);
+  const queues = Array(AT_A_TIME).fill([]);          // promises, each of what it has found so far
+  let next = 0;
+  function found(where) {
+    if (known.includes(where)) return;
+    const i = next++ % AT_A_TIME, before = queues[i];
+    queues[i] = (async () => [...await before, ...await ask(where)])();
+  }
   await lookFor(SERVICE, { timeout: timeout * SEARCH_SHARE, port: port('mdns'), found });
-  return (await Promise.all(asked.values())).flat();
+  return (await Promise.all([...answers, ...queues])).flat();
 }
 
 // -------------------------------------------------------------- one string

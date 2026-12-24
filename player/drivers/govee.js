@@ -9,6 +9,8 @@
  */
 import dgram from 'node:dgram';
 import net from 'node:net';
+import { isHomeAddress } from '../../shared/node/home-addresses.js';
+import { MOST_FOUND } from './lib/network.js';
 
 // Both can be set from outside, for the tests and for networks where the usual
 // group address does not get through (then a list of addresses to ask). Looked up
@@ -104,7 +106,10 @@ async function discover({ timeout = 2000, address } = {}) {
     return reply ? [describe(reply, address)] : [];
   }
   const socket = await listen(), found = new Map();
-  const question = { cmd: 'scan', hear: (reply, from) => found.set(from, describe(reply, from)) };
+  function hearOne(reply, from) {
+    if (isHomeAddress(from) && found.size < MOST_FOUND) found.set(from, describe(reply, from));
+  }
+  const question = { cmd: 'scan', hear: hearOne };
   questions.add(question);
   // Twice, because Wi-Fi may lose one.
   for (let i = 0; i < 2; i++) {

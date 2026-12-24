@@ -3,6 +3,7 @@
  * has the real ones. */
 import assert from 'node:assert/strict';
 import dgram from 'node:dgram';
+import http from 'node:http';
 import test from 'node:test';
 import { contract } from './help/driver-contract.js';
 import { FakeDdp } from './help/fake-ddp.js';
@@ -278,6 +279,63 @@ test('answers to a search that are none, or have no end, do no harm', async t =>
   const found = [];
   await lookFor('_wled._tcp.local', { timeout: 200, port: joker.address().port, found: a => found.push(a) });
   assert.deepEqual(found, []);
+});
+
+/** Somebody who answers the question for WLED with these addresses. Resolves to the port to ask at. */
+async function namingAddresses(t, addresses) {
+  const joker = dgram.createSocket('udp4');
+  await new Promise(done => joker.bind(0, AT, done));
+  t.after(() => joker.close());
+  const record = (type, data) => Buffer.concat([Buffer.from([0xc0, 12, 0, type, 0, 1, 0, 0, 0, 10, 0, data.length]), data]);
+  const records = [record(12, Buffer.from([0xc0, 12])), ...addresses.map(address => record(1, Buffer.from(address.split('.').map(Number))))];
+  joker.on('message', (question, from) => {
+    const answer = Buffer.concat([question, ...records]);
+    answer.writeUInt16BE(records.length, 6);
+    joker.send(answer, from.port, from.address);
+  });
+  return joker.address().port;
+}
+/** Tests only know this computer; here it is no home, as for everybody else. */
+function thisComputerIsNoHome(t) {
+  delete process.env.TREE_LOOPBACK;
+  t.after(() => {
+    process.env.TREE_LOOPBACK = '1';
+  });
+}
+test('WLED: an answer may name any address, but only some at home are asked', async t => {
+  const { lookFor } = await import('../player/drivers/lib/mdns.js');
+  const many = Array.from({ length: 150 }, (_, i) => `10.0.0.${i + 1}`);
+  const port = await namingAddresses(t, ['192.0.2.1', '127.0.0.5', '0.0.0.0', ...many]);
+  thisComputerIsNoHome(t);
+  const found = [];
+  await lookFor('_wled._tcp.local', { timeout: 200, port, found: address => found.push(address) });
+  assert.deepEqual(found, many.slice(0, 100));
+});
+test('WLED: those that answered a search are asked a few at a time', async t => {
+  const many = Array.from({ length: 30 }, (_, i) => `127.0.1.${i + 1}`), port = await namingAddresses(t, many);
+  let now = 0, most = 0;
+  const servers = many.map(() => http.createServer((_, response) => {
+    most = Math.max(most, ++now);
+    setTimeout(() => {
+      now--;
+      response.end(JSON.stringify({ mac: 'aabbccddee09', leds: { count: 9 } }));
+    }, 20);
+  }));
+  const usual = process.env.WLED_PORTS;
+  process.env.WLED_PORTS = [port, web, ddp].join();
+  t.after(() => {
+    process.env.WLED_PORTS = usual;
+    servers.forEach(server => server.close());
+  });
+  await Promise.all(servers.map((server, i) => new Promise(done => server.listen(web, many[i], done))));
+  const found = await driver('wled').discover({ timeout: 1500 });
+  assert.deepEqual(new Set(found.map(({ address }) => address)), new Set([...many, wled.address]));
+  assert.ok(most <= 10, `${most} at once`);
+});
+test('Art-Net: a call is only answered from home', async t => {
+  assert.equal((await driver('artnet').discover({ timeout: 300 })).length, 1);
+  thisComputerIsNoHome(t);
+  assert.deepEqual(await driver('artnet').discover({ timeout: 300 }), []);
 });
 
 // ------------------------------------------------- those that never answer

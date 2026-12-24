@@ -18,6 +18,8 @@ const LONGEST_S = 20;                    // of a clip: what comes after is left 
 const LONGEST_MS = 180000;               // for one step of the work on it
 const WIDTH = 360;                       // pixels
 const STILL_AT_S = 2;                    // the picture is from here
+const MOST_AT_A_TIME = 3;                // videos that arrive or wait for their turn, each a file of its own meanwhile
+const SPARE = 50e6;                      // bytes to leave free where they arrive; on a small computer that may be its memory
 const isName = id => /^[\w-]+$/.test(id);
 
 /** Runs ffmpeg until it is done, takes too long, or `signal` ends it. */
@@ -100,6 +102,16 @@ function takePlace(beside, place) {
     fs.renameSync(beside, place);
   }
 }
+/** So that after a power cut there is not a name without its film. */
+function copyToDisk(from, to) {
+  fs.copyFileSync(from, to);
+  const copy = fs.openSync(to, 'r+');
+  try {
+    fs.fsyncSync(copy);
+  } finally {
+    fs.closeSync(copy);
+  }
+}
 /** Puts a clip that was made into the folder. The one before may just be on its way to a browser, and the disk may be
  * full: so both files are copied beside it first, and only when they are whole they take its place. */
 export function keepClip({ video, still }, id, folder) {
@@ -109,16 +121,34 @@ export function keepClip({ video, still }, id, folder) {
   });
   fs.mkdirSync(folder, { recursive: true });
   try {
-    for (const { made, beside } of files) fs.copyFileSync(made, beside);
+    for (const { made, beside } of files) copyToDisk(made, beside);
     for (const { place, beside } of files) takePlace(beside, place);
   } finally {
     sweepClips(folder);
   }
 }
 
+let atWork = 0;                          // videos that arrive, wait, or are converted
 let lastWork = Promise.resolve();        // one video at a time: converting is heavy
-/** Handles a request that brings a recorded video: puts ID.mp4 and ID.jpg into the folder. */
+/** Handles a request that brings a recorded video: puts ID.mp4 and ID.jpg into the folder. `mayKeep()`: whether it is
+ * still the film of that show when it is made. */
 export async function saveClip({ req, res }, id, folder, mayKeep = () => true) {
+  const refuse = (status, reason) => {
+    // It is read all the same: whoever is still sending does not hear an answer.
+    req.resume();
+    throw new Refused(status, reason);
+  };
+  if (atWork >= MOST_AT_A_TIME) refuse(409, 'busy');
+  const { bavail, bsize } = fs.statfsSync(os.tmpdir());
+  if (bavail * bsize < Number(req.headers['content-length'] || 0) + SPARE) refuse(507, 'no space');
+  atWork++;
+  try {
+    return await receiveClip({ req, res }, id, folder, mayKeep);
+  } finally {
+    atWork--;
+  }
+}
+async function receiveClip({ req, res }, id, folder, mayKeep) {
   const work = fs.mkdtempSync(path.join(os.tmpdir(), 'tree-clip-')), raw = path.join(work, 'raw');
   // Nobody waits for it any more: the next one gets its turn.
   const gone = new AbortController();

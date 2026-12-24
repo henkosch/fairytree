@@ -323,6 +323,22 @@ test('the second wall: what the process may not do, even if somebody got out of 
   for (const line of lines) assert.match(line, /: (ERR_ACCESS_DENIED|ERR_DLOPEN_DISABLED|EvalError)/, line);
 });
 
+test('the wall behind the wall: nothing in `process` leads anywhere', () => {
+  const harden = new URL('../player/drawing/sandboxed/harden.js', import.meta.url).href;
+  const inThread = `
+    const { parentPort } = require('node:worker_threads'), its = process;
+    import(${JSON.stringify(harden)}).then(({ harden }) => {
+      harden();
+      parentPort.postMessage(Reflect.ownKeys(its).map(String).join());
+    });`;
+  const program = `new (require('node:worker_threads').Worker)(${JSON.stringify(inThread)}, { eval: true }).on('message', left => console.log(left))`;
+  const { stdout, stderr } = spawnSync(process.execPath, [...FLAGS, '-e', program], { encoding: 'utf8', env: {} });
+  const left = stdout.trim().split(',');
+  assert.ok(left.includes('version'), stderr);
+  const leadOut = ['getBuiltinModule', 'binding', 'dlopen', 'mainModule', 'env', 'kill', '_kill', 'execve', '_getActiveHandles', 'loadEnvFile'];
+  assert.deepEqual(leadOut.filter(name => left.includes(name)), []);
+});
+
 test('it cannot reach the network, though Node 24 has no permission for that', { timeout: 60000 }, async t => {
   let visits = 0;
   const server = net.createServer(socket => {

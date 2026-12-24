@@ -7,7 +7,7 @@
 import dgram from 'node:dgram';
 import os from 'node:os';
 import { log } from '../../shared/node/log.js';
-import { isFromHome } from './home-addresses.js';
+import { isFromHome } from '../../shared/node/home-addresses.js';
 
 const REST_MS = 5000;                    // so long nobody listens after far too much, or after something went wrong
 const JOIN_MS = 60000;                   // so often it is seen whether there is another network now

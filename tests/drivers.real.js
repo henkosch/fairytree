@@ -153,6 +153,14 @@ test('Govee: finds the strings, and one at a given address', async () => {
   assert.deepEqual(await driver('govee').discover({ timeout: 100, address: '127.0.0.3' }), []);
 });
 
+test('Govee: a call is only answered from home', async t => {
+  t.after(() => {
+    process.env.TREE_LOOPBACK = '1';
+  });
+  delete process.env.TREE_LOOPBACK;
+  assert.deepEqual(await driver('govee').discover({ timeout: 300 }), []);
+});
+
 test('Govee: notices a string that lost the picture or was switched off', async () => {
   const string = await driver('govee').open(govee);
   lamp.streaming = 0;

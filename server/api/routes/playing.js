@@ -2,7 +2,7 @@
 import { find, isMeasuring } from '../../shows/catalogue.js';
 import { need } from '../../lib/http.js';
 import { playForAMoment, playOn, switchAll } from '../../playback/play-on-trees.js';
-import { applyGivenNow } from '../../../shared/given.js';
+import { applyGiven } from '../../../shared/given.js';
 import { log } from '../../../shared/node/log.js';
 
 const MOST_NUMBERS = 2000;
@@ -48,7 +48,7 @@ export async function playing(app, { home, state }) {
   });
   app.post('/lights', async ({ body, tree, targets }) => {
     const { begin, done } = openAllOfThem();
-    applyGivenNow(body, {
+    applyGiven(body, {
       brightness: percent => targets.forEach(target => begin(() => target.setBrightness(percent))),
       flashing: mayFlash => begin(() => home.allowFlashing(mayFlash)),
       fps: rate => begin(() => home.setFps(rate)),

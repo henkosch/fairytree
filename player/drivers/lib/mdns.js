@@ -5,7 +5,8 @@
  * as well: the answer then comes straight back to it (section 6.7). The bit that
  * asks for such an answer (5.4) is set besides, for those that look at it only.
  */
-import { onlyThese, openSocket, ownPlaces } from './network.js';
+import { isHomeAddress } from '../../../shared/node/home-addresses.js';
+import { MOST_FOUND, onlyThese, openSocket, ownPlaces } from './network.js';
 
 const GROUP = '224.0.0.251';
 export const MDNS_PORT = 5353;
@@ -83,13 +84,13 @@ async function openAll() {
   return opened.filter(({ status }) => status === 'fulfilled').map(({ value }) => value);
 }
 
-/** Calls `found(address)` once for every address where the service ('_wled._tcp.local') is offered. Resolves after
- * `timeout` milliseconds. */
+/** Calls `found(address)` once for every address at home where the service ('_wled._tcp.local') is offered. Resolves
+ * after `timeout` milliseconds. An answer may name any address there is, and whoever calls this will ask there. */
 export async function lookFor(service, { timeout, port = MDNS_PORT, found }) {
   const known = new Set(), sockets = await openAll(), question = questionFor(service);
   function hear(packet, { address: sender }) {
     for (const address of addressesIn(packet, service, sender)) {
-      if (known.has(address)) continue;
+      if (known.has(address) || known.size === MOST_FOUND || !isHomeAddress(address)) continue;
       known.add(address);
       found(address);
     }

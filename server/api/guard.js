@@ -77,9 +77,23 @@ export const mayAskMore = req => !isOnlyThere() || isFromHomeAssistant(req);
 
 const parse = address => (URL.canParse(address) ? new URL(address) : null);
 
+/** The owner's own names for the tree, each as { name, origin }. Somebody may say just the name, or how the page is
+ * opened, 'https://tree.example.com:8443': `origin` is that, null for just a name. */
 function knownNames(names) {
   const all = [...(Array.isArray(names) ? names : []), ...(process.env.TREE_NAMES || '').split(',')];
-  return all.map(name => String(name).trim().toLowerCase()).filter(Boolean);
+  return all.map(one => String(one).trim().toLowerCase()).filter(Boolean).map(one => {
+    const whole = /^https?:/.test(one) ? parse(one) : null;
+    return { name: whole?.hostname ?? one, origin: whole?.origin ?? null };
+  });
+}
+const isAmong = (known, name) => known.some(one => one.name === name);
+/** Whether the page that asks is ours. A proxy may ask us under another name than the browser asked it. Behind other
+ * ports of the same name there may be pages of other programs, so just a name means the usual ones only. */
+function isOurPage(from, host, known) {
+  const itsNames = known.filter(({ name }) => name === from.hostname);
+  if (itsNames.some(({ origin }) => origin === from.origin)) return true;
+  const isAnyWay = itsNames.length === 0 || itsNames.some(({ origin }) => origin === null);
+  return isAnyWay && (from.host === host || (itsNames.length > 0 && from.port === ''));
 }
 
 /** Whether the browser asked over https, through the owner's reverse proxy: the
@@ -87,11 +101,11 @@ function knownNames(names) {
 export function isEncrypted({ headers }, names) {
   if ((headers['x-forwarded-proto'] || '').split(',')[0].trim().toLowerCase() !== 'https') return false;
   const asked = [headers.host, headers['x-forwarded-host'], (headers.origin || '').replace(/^https:\/\//, '')];
-  return asked.some(host => host && knownNames(names).includes(parse('http://' + host)?.hostname));
+  return asked.some(host => host && isAmong(knownNames(names), parse('http://' + host)?.hostname));
 }
 
 /** Why a request is refused before anything of its body is read, as [status, reason], or null if it is fine. `largest`: so
- * many bytes it may have. `names` are the owner's own names for the tree, for example behind a reverse proxy.
+ * many bytes it may have. `names` are the owner's own names for the tree (knownNames), for example behind a reverse proxy.
  * TREE_NAMES has more of them, for Docker, where the settings are out of reach. */
 export function refusal(req, largest, names = []) {
   // Home Assistant asks under its own names, and has looked at who asks it.
@@ -109,14 +123,14 @@ function strangeness(req, names) {
   const here = /^[\w.:[\]-]+$/.test(host) && parse('http://' + host);
   if (!here) return [400, 'no proper host name'];
   const name = here.hostname.replace(/\.$/, '');
-  if (!isOurs(name) && !known.includes(name)) {
+  if (!isOurs(name) && !isAmong(known, name)) {
     const advice = 'if it is yours, add it to "names" in data/settings.json, or to TREE_NAMES';
     return [403, `the name ${name} is not known here; ${advice}`];
   }
   // Only a page says where it is from.
   if (origin === null) return null;
-  // A proxy may ask us under another name than the browser asked it.
   const from = parse(origin);
-  const isOurPage = from && (from.host === here.host || known.includes(from.hostname));
-  return isOurPage ? null : [403, 'asked from another website'];
+  if (from && isOurPage(from, here.host, known)) return null;
+  const isAlmostKnown = from && isAmong(known, from.hostname);
+  return [403, isAlmostKnown ? `asked from ${from.origin}; if it is yours, add exactly that to the names` : 'asked from another website'];
 }

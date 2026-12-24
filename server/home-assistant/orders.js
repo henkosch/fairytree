@@ -6,7 +6,7 @@ import { now } from '../../shared/node/clock.js';
 import { find } from '../shows/catalogue.js';
 import { log } from '../../shared/node/log.js';
 import { Refused } from '../lib/http.js';
-import { applyGivenNow } from '../../shared/given.js';
+import { applyGiven } from '../../shared/given.js';
 import { LONGEST_S, isMomentLength } from '../playback/moment.js';
 import { playForAMoment, playOn, switchAll } from '../playback/play-on-trees.js';
 
@@ -31,7 +31,7 @@ export function lightOrder(text) {
   } catch (e) { /* refused below */ }
   if (!asked || typeof asked !== 'object') throw wrong('it is neither ON nor OFF nor an object');
   const order = {};
-  applyGivenNow(asked, {
+  applyGiven(asked, {
     state(said) {
       order.on = !isOff(String(said));
     },

@@ -130,13 +130,16 @@ test('a service fetches them by itself; if it cannot, it says so once and goes o
 test('they have exact versions, checksums and free licences, and none wants to run something', () => {
   const { dependencies, devDependencies = {} } = read('package.json'), { packages } = read('package-lock.json');
   for (const [name, version] of Object.entries({ ...dependencies, ...devDependencies })) assert.match(version, /^\d+\.\d+\.\d+$/, name);
-  assert.deepEqual(packages[''].dependencies, dependencies);
+  assert.deepEqual([packages[''].dependencies, packages[''].devDependencies], [dependencies, devDependencies]);
   assert.deepEqual(USED.map(name => name.split('/')[0]).sort(), Object.keys(dependencies).sort());
-  for (const [name, { resolved, integrity, license, hasInstallScript }] of Object.entries(packages)) {
+  const installed = Object.entries(packages).filter(([name, { dev }]) => name && !dev);
+  assert.equal(installed.length, 48, 'what an installation gets: look at what came along, then change this number');
+  for (const [name, { resolved, integrity, license, hasInstallScript, dev }] of Object.entries(packages)) {
     if (!name) continue;
     assert.match(resolved, /^https:\/\/registry\.npmjs\.org\//, name);
     assert.match(integrity, /^sha512-/, name);
-    assert.ok(['MIT', 'ISC', 'BSD-3-Clause'].includes(license), `${name}: ${license}`);
+    const licences = ['MIT', 'ISC', 'BSD-3-Clause', ...(dev ? ['BSD-2-Clause', 'Apache-2.0', 'BlueOak-1.0.0'] : [])];
+    assert.ok(licences.includes(license), `${name}: ${license}`);
     assert.ok(!hasInstallScript, `${name} has a script for installing`);
   }
 });
