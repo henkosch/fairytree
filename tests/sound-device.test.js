@@ -9,8 +9,8 @@ import { openMicrophoneDevices, readSound } from '../server/inputs/microphone-de
 import { schemaValidator } from '../server/api/schema-validation.js';
 import { requests } from '../server/api/schemas/index.js';
 import { openTreeSound } from '../server/inputs/tree-sound.js';
-import { openHearing } from '../effects/engine/hearing/hearing.js';
-import { openValues } from '../effects/engine/hearing/values.js';
+import { openPageEar } from '../effects/engine/hearing/page-ear.js';
+import { openDeviceEar } from '../effects/engine/hearing/device-ear.js';
 import { openOurs, openWled, packetOf } from './help/pretended-device.js';
 
 /** Whether a page may send these (server/api/schemas/music.js). */
@@ -37,7 +37,7 @@ test('a packet of WLED is read as its source says, and everything else is nothin
 /** What the ear makes of a sound that a device hears: the moments of the beats, and the loudness on average. */
 function heardBy(open, sound, seconds = 20) {
   const device = open(sound);
-  const ear = openValues({ isOurs: open === openOurs });
+  const ear = openDeviceEar({ isOurs: open === openOurs });
   const beats = [];
   let level = 0;
   let looks = 0;
@@ -78,7 +78,7 @@ test('silence, a fan, a cooker hood and rain are no music for a device either', 
 });
 
 test('in silence an effect gets something soft to go on with, and every sound takes its place at once', () => {
-  const ear = openValues({ isOurs: true });
+  const ear = openDeviceEar({ isOurs: true });
   const quiet = openOurs(silence());
   let time = 0;
   const pass = (device, seconds, each) => {
@@ -105,7 +105,7 @@ test('in silence an effect gets something soft to go on with, and every sound ta
 
 test('lost and late packets do no harm, and when none comes it is silent', () => {
   const device = openOurs(song({ bpm: 120 }));
-  const ear = openValues({ isOurs: true });
+  const ear = openDeviceEar({ isOurs: true });
   const beats = [];
   let time = 0;
   for (let number = 0; number < 1000; number++) {
@@ -244,7 +244,7 @@ function tree(t, { kept = {} } = {}) {
   });
   now.sound.follow();
   const device = openOurs(song());
-  const ear = openHearing({ rate: RATE });
+  const ear = openPageEar({ rate: RATE });
   /** For so long the device, the page or both hear the song; the page's clock is another one. */
   now.pass = (seconds, { byDevice = false, byPage = false } = {}) => {
     const answers = [];
@@ -315,7 +315,7 @@ test('whoever is heard, on whatever clock, it is one line that never goes back',
 
 test('what was overtaken on its way is left out', t => {
   const now = tree(t);
-  const ear = openHearing({ rate: RATE });
+  const ear = openPageEar({ rate: RATE });
   const pieces = Array.from({ length: 30 }, () => {
     ear.hear(samplesOf(song(), 0.02, ear.time));
     return ear.piece;
@@ -349,7 +349,7 @@ test('a setting that cannot be kept is an error, and nothing has changed', t => 
 });
 
 test('what a page sends has to be pieces of sound, and nothing else', () => {
-  const ear = openHearing({ rate: RATE });
+  const ear = openPageEar({ rate: RATE });
   ear.hear(samplesOf(song(), 2));
   const { piece } = ear;
   assert.ok(arePieces([piece]));

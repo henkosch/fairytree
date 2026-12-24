@@ -7,7 +7,7 @@ import test, { beforeEach } from 'node:test';
 import { driver, pass, world } from './help/pretended-world.js';
 import { withFound } from '../shared/same-lights.js';
 
-const { withTimeouts } = await import('../player/drivers/lib/driver-timeouts.js');
+const { withTimeouts } = await import('../player/drivers/_timeouts.js');
 const { openSupervisor } = await import('../player/supervisor/supervisor.js');
 const drivers = withTimeouts([driver]);
 

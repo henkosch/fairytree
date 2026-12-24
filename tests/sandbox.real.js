@@ -4,7 +4,7 @@
  * and says what it found as its title. In its world everything goes back to its
  * own Object; what does not is something of Node, and through that everything
  * else could be reached. The attacks are those that are known to have worked on
- * other fences made with node:vm, and more of the same kind. */
+ * other sandboxes made with node:vm, and more of the same kind. */
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';

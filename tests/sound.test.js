@@ -13,7 +13,7 @@ import { openEffectHost } from '../effects/engine/effect-host.js';
 import * as draw from '../effects/engine/draw.js';
 import { openOnDemand } from '../effects/engine/hearing/on-demand.js';
 import { openHeard } from '../effects/engine/hearing/heard.js';
-import { openHearing } from '../effects/engine/hearing/hearing.js';
+import { openPageEar } from '../effects/engine/hearing/page-ear.js';
 import { openContinuousSound } from '../effects/engine/hearing/continuous-sound.js';
 import { SILENCE } from '../effects/engine/hearing/sound.js';
 import { SONG_S, madeUpSound } from '../effects/engine/hearing/rhythm.js';
@@ -22,7 +22,7 @@ import { flashWatcher, secondsOf, watchFlashes } from '../effects/engine/flashin
 import { EFFECTS } from '../effects/index.js';
 import livingRoom from '../shared/trees/living_room.js';
 import { openLateness } from '../shared/lateness.js';
-import { migrateOldMusic } from '../server/inputs/old-music-migration.js';
+import { migrateOldMusic } from '../server/trees/old-music-migration.js';
 import { openStore } from '../server/storage/store.js';
 import { treeOf } from '../tools/lib/measure.js';
 import { RATE, samplesOf, silence, song } from '../tools/lib/made-up-song.js';
@@ -95,7 +95,7 @@ test('Swinging Planes does not flash to it, on a tree with one long string neith
 // ------------------------------------------------------------- what a microphone hears
 /** The pieces of so many seconds of a sound, on a clock that shows `from` at the beginning. */
 function piecesOf(sound, seconds, from = 0) {
-  const ear = openHearing({ rate: RATE });
+  const ear = openPageEar({ rate: RATE });
   const line = openContinuousSound();
   const pieces = [];
   for (let i = 0; i < seconds * 50; i++) {

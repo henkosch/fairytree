@@ -2,7 +2,7 @@
  * docs/contracts/player.md, "For a moment". On a made-up clock; with a whole server: moment.real.js. */
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { openBrightness } from '../server/playback/show-limits.js';
+import { openBrightness } from '../server/playback/brightness-flashing-frame-rate.js';
 import { openShowSelection } from '../server/playback/show-selection.js';
 import { openMoments } from '../server/playback/moment.js';
 import { openScheduler } from '../server/playback/scheduler.js';

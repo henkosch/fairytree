@@ -4,7 +4,7 @@
  * then on, as if somebody had chosen it, and the choice of the microphone is kept.
  */
 import { log } from '../../shared/node/log.js';
-import { readKept } from '../playback/show-limits.js';
+import { readKept } from '../playback/brightness-flashing-frame-rate.js';
 import { SOMEBODY } from '../playback/scheduler.js';
 import { tryToKeep } from '../storage/store.js';
 

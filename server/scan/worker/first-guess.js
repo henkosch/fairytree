@@ -29,11 +29,6 @@ export const quantile = (list, q) => {
   return sorted[Math.round(q * (sorted.length - 1))];
 };
 
-/** How many lights a video must have read to say anything about the map: two rows
- * of four at least, for the two ends of the cone. Of a long string a few may all
- * be mistaken; a short one has no more to give. */
-export const enough = leds => Math.min(12, Math.max(8, 0.4 * leds));
-
 // ------------------------------------------------------ what one video says
 /** What a video says by itself:
  *   lights   Map of LED -> { side, height }: side is -1..1 across the cone at that

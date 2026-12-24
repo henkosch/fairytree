@@ -6,8 +6,8 @@
  *   phase    'off', 'asking' (the browser asks the person for the microphone) or 'on'
  *   note     the key of a text that says why it is off, or why the real tree does not follow it; '' for none
  */
-import { openHearing } from '../../../effects/engine/hearing/hearing.js';
-import { strengthsOfPage } from '../../../effects/engine/hearing/strengths.js';
+import { openPageEar } from '../../../effects/engine/hearing/page-ear.js';
+import { strengthsOfPage } from '../../../effects/engine/hearing/meter-scale.js';
 import { openLateness } from '../../../shared/lateness.js';
 import { announcer } from '../../data/announcer.js';
 import { memory } from '../../data/storage.js';
@@ -57,7 +57,7 @@ function openListening(page) {
   const watchSound = openMeterFeed(takeSound);
 
   function begin(rate) {
-    hearing = openHearing({ rate });
+    hearing = openPageEar({ rate });
     hearing.setSensitivity(sensitivity);
     // The sound has a clock of its own.
     const lateness = openLateness();

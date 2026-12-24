@@ -37,7 +37,7 @@ const CALM_S = 0.8;
 const GONE_S = 0.6;
 
 /**
- * show, lights     of this tree (playback/current-show.js, playback/show-limits.js)
+ * show, lights     of this tree (playback/current-show.js, playback/brightness-flashing-frame-rate.js)
  * layout()         as for the players
  * isPlayed()       whether the lights are played from here
  * showPictures(), endPictures()   put them on the lights, and take them away (docs/architecture/player-api.md)

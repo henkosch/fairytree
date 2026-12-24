@@ -23,7 +23,7 @@ const LEAST_POWER = 1e-9;
 const PIECE_S = 0.0107; // so long a piece of sound is about, at every sample rate
 
 /** `rate` is how many samples make a second. */
-export function openHearing({ rate }) {
+export function openPageEar({ rate }) {
   const size = 2 ** Math.round(Math.log2(rate * PIECE_S)); // of a piece
   const lasts_s = size / rate;
   const spectrumOf = openSpectrum(2 * size);
@@ -75,7 +75,7 @@ export function openHearing({ rate }) {
     },
     setSensitivity: moments.setSensitivity,
     /** How strong each band was at its strongest since this was asked last, in dB; null if nothing was heard at all.
-     * For the meter (strengths.js): it is what the microphone gives, in no measure of the room. */
+     * For the meter (meter-scale.js): it is what the microphone gives, in no measure of the room. */
     takeStrongest() {
       const taken = strongest;
       strongest = null;

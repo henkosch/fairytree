@@ -6,7 +6,7 @@
  * Letting go of lights always works, whatever the driver says: somebody else may be
  * waiting for them.
  */
-import { log } from '../../../shared/node/log.js';
+import { log } from '../../shared/node/log.js';
 
 const STEP_MS = 1000;
 /** In seconds. A player that waits so long has not played well, see supervisor/string-process.js. */

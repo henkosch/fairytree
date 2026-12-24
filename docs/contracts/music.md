@@ -3,10 +3,10 @@
 An effect with `sound: true` is one like all others ([effects.md](effects.md#effect)): it is in the catalogue, with a clip, in groups and the timetable, tuned and saved. Besides the time and its settings it gets the sound of the moment, `colors(time, settings, sound)`. That is what a microphone hears, or while none listens a made-up rhythm.
 
 ```
-microphone of a page:    ear.js -> hearing.js --+-> the screen
-                                                +-> POST api/sound --+
-                                                                     +-> server/inputs/tree-sound.js --+-> setSound -> the process of each string
-microphone device:       server/inputs/microphone-devices.js -> values.js -----------------+                   +-> api/stream -> the 3D tree of the pages
+microphone of a page:    ear.js -> page-ear.js --+-> the screen
+                                                 +-> POST api/sound ------+
+                                                                          +-> tree-sound.js --+-> setSound -> the process of each string
+microphone device:       microphone-devices.js -> device-ear.js ----------+                   +-> api/stream -> the 3D tree of the pages
 
 none of them:            rhythm.js, in every process and every page by itself
 ```
@@ -22,14 +22,15 @@ Only values go over all these ways: how loud it is, and the beats. Whoever shows
 | `effects/engine/hearing/on-demand.js` | the same for an effect in a sandbox |
 | `effects/engine/hearing/calming.js` | makes any pictures so soft that they do not flash |
 | `effects/engine/hearing/continuous-sound.js` | makes one line of the pieces of several listeners |
-| `effects/engine/hearing/sound-features.js`, `beats.js` | the ear: how strong each band of pitches is goes in, pieces of sound come out |
+| `effects/engine/hearing/sound-features.js`, `beats.js` | what both ears have in common: how strong each band of pitches is goes in, pieces of sound come out |
 | `effects/engine/hearing/scale.js`, `restlessness.js` | [the measure of the room](#the-measure-of-the-room), which the ear learns |
 | `effects/engine/hearing/pitches.js` | which pitches are really there, for effects that give each a place of its own |
 | `effects/engine/hearing/idle-sound.js` | what is made up while a microphone hears nothing |
-| `effects/engine/hearing/hearing.js`, `spectrum.js` | the bands from the samples of a microphone. No microphone and no clock, so the tests hear made-up songs (`tools/lib/made-up-song.js`) |
-| `effects/engine/hearing/values.js` | the bands from what a microphone device says |
-| `effects/engine/hearing/strengths.js` | how strong the sound is on a fixed scale, for [the meter](#the-meter) |
+| `effects/engine/hearing/page-ear.js`, `spectrum.js` | the ear of a page: the bands from the samples of a microphone. No microphone and no clock, so the tests hear made-up songs (`tools/lib/made-up-song.js`) |
+| `effects/engine/hearing/device-ear.js` | the ear for a microphone device: the bands from what a microphone device says |
+| `effects/engine/hearing/meter-scale.js` | how strong the sound is on a fixed scale, for [the meter](#the-meter) |
 | `effects/music/` | the effects |
+| `server/inputs/microphone-devices.js` | what microphone devices say |
 | `server/inputs/tree-sound.js` | whom a tree follows |
 | `frontend/shell/sound.js` | what the screen follows |
 | `frontend/panels/music/` | the place on the page: `listening.js` from start to stop, `microphone.js` and `ear.js` the sound, `sound-feed.js` the way to the real tree. `music.js` lists the effects and asks who listens: `here.js` or `device.js` |
@@ -116,14 +117,14 @@ A tree can follow a device by itself, with no page open. Which one is kept for e
 | 34 | 2 bytes | `MT`: it is one of ours. WLED has nothing there |
 | 36, 40 | `float` | the strongest pitch. Read over. In ours the last six digits of its MAC address are there, three characters and a zero in each: `0a1`, 0, `b2c`, 0. A Voice PE has the same six at the end of its name in Home Assistant. The first ones of ours had the pitch there, which is never taken for a name |
 
-- The bytes of WLED are a square root with 6 taken off before, and are turned back (`values.js`); whoever sets another *frequency scale* there is still understood, but less well. Ours are 254 times the root of the amplitude, so what is quiet is finer.
+- The bytes of WLED are a square root with 6 taken off before, and are turned back (`device-ear.js`); whoever sets another *frequency scale* there is still understood, but less well. Ours are 254 times the root of the amplitude, so what is quiet is finer.
 - The port is open only while an effect is on somewhere that moves to sound, or somebody looks at [the meter](#the-meter). Only addresses that exist at home are heard, only packets of just this form, and nothing is answered. Up to eight devices are told apart, by their names or, if they say none, by their addresses; of each 200 packets a second count. A packet that comes twice, by two networks, or was overtaken is left out (ours only, for the count).
 - Each tree may have a `device` of its own. Without one it takes whichever there is: for the whole home the first that speaks, until it is silent for 3 s. If the chosen one is silent, no other takes its place, and the page says so. The choice is kept by the name, for addresses change. For the page, those that were heard in the last ten minutes are in `devices`.
 - `SOUND_AT=127.0.0.1:PORT` hears only this computer, at that port: for tests and trials. `node tests/help/pretended-device.js PORT` is a device; with `ours 120 1b2c3d 127.0.0.9` after that it is a second one.
 
 ### The meter
 
-Eight bars, from deep to high, show what a microphone gives, so that one can tell a microphone that does not work from an effect that does. It is the raw strength on a fixed scale in dB (`effects/engine/hearing/strengths.js`): not measured by what is usual in the room, not changed by the sensitivity, and nothing of what the ear makes up in silence. The page works it out: for its own microphone from the samples, for a device from its bytes.
+Eight bars, from deep to high, show what a microphone gives, so that one can tell a microphone that does not work from an effect that does. It is the raw strength on a fixed scale in dB (`effects/engine/hearing/meter-scale.js`): not measured by what is usual in the room, not changed by the sensitivity, and nothing of what the ear makes up in silence. The page works it out: for its own microphone from the samples, for a device from its bytes.
 
 - Three states (`panels/music/bars.js`): nothing has arrived for a second, flat and grey; it arrives and is quiet, low and still to be seen; it hears something, which is when the lights follow. That only an ear can say, for it has to learn its room: the page has one for each device (`panels/music/device-sound.js`), which gets the same bytes as the meter and the sensitivity of the tree, and begins to learn when the meter opens. While the page has no connection for it, it says that it waits. They also stand there as words, without a role, so a screen reader does not say every change.
 - WLED sends only the upper third of the scale and has a measure for each band; that part is taken for the whole.

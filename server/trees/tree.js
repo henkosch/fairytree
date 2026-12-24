@@ -21,7 +21,7 @@
 import { now } from '../../shared/node/clock.js';
 import livingRoom from '../../shared/trees/living_room.js';
 import { same } from '../../effects/engine/catalogue/settings.js';
-import { openBrightness, readKept } from '../playback/show-limits.js';
+import { openBrightness, readKept } from '../playback/brightness-flashing-frame-rate.js';
 import { find, isMeasuring, shows } from '../shows/catalogue.js';
 import { openShowSelection } from '../playback/show-selection.js';
 import { openTreeLayout } from './tree-layout.js';
@@ -63,7 +63,7 @@ const USUAL_LEDS = 100;
  *   hideAddresses()   keeps those of all strings out of the log; for when ours are others now
  *   jobs          the heavy work of the scan (scan/scan-jobs.js)
  *   microphones   where microphone devices are heard (inputs/microphone-devices.js)
- *   fps()         how many frames a second its strings get at most (playback/show-limits.js)
+ *   fps()         how many frames a second its strings get at most (playback/brightness-flashing-frame-rate.js)
  *
  * @typedef {ReturnType<typeof openTree>} Tree
  */

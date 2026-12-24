@@ -33,7 +33,7 @@ const SILENT_S = 0.25;
 const decibels = powers => 10 * Math.log10(powers.reduce((sum, power) => sum + power, 0));
 
 /** `isOurs`: it says that it is one of ours; otherwise it speaks as WLED does. */
-export function openValues({ isOurs }) {
+export function openDeviceEar({ isOurs }) {
   const kind = isOurs ? OURS : WLED;
   const bands = Array.from({ length: BAND_COUNT }, (_, i) => ({ isDeep: i < DEEP }));
   const moments = openSoundFeatures({ bands, apart: 1, least_db: kind.least_db });

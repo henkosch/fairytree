@@ -1,4 +1,4 @@
-/* What holds for every show: how bright a tree may be, whether anything may
+/* What holds for whatever is on: how bright a tree may be, whether anything may
  * flash, and how many pictures a second there are at most. Each tree has its own
  * brightness; the other two are one answer for the whole home.
  */
