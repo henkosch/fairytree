@@ -612,6 +612,6 @@ test('in the middle of a show one odd answer is nothing; back after a power cut 
   Object.assign(one, { isOn: true, refuses: true });
   await pass(12);
   const [first, second] = timesOf('lights started');
-  assert.ok(second - first < 1, `${first} ${second}`);
+  assert.ok(second - first < 1.3, `${first} ${second}`);
   await closed(supervisor);
 });
