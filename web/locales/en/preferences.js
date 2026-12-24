@@ -24,6 +24,8 @@ export default {
   programs_for: 'xLights, LedFx and others can play on the tree, to music, too.',
   music_for: 'The lights follow the music that this phone or computer hears.',
   password_for: 'So that not everybody in your home network can change the lights.',
+  backup: 'Save and restore',
+  backup_for: 'All settings in one file, also for moving to another computer.',
   frame_rate: 'Pictures per second',
   frame_rate_for: 'At most so many reach the real tree. Fewer are less work for the computer and the Wi-Fi, but below 20 quick effects move in steps.',
   language: 'Language',

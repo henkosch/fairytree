@@ -75,5 +75,7 @@ export function openBrokerSettings(store, { isApp = false } = {}) {
       notes.tryIt();
     },
     close: notes.close,
+    /** Nothing is saved any more: the file is another one now. */
+    leave: notes.isKept,
   };
 }

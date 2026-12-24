@@ -38,6 +38,13 @@ const THEIR_GROUP = 'turns';         // somebody chose a group: its shows take t
 /** What is noted when the timetable decides nothing. */
 const NO_SLOT = { begun: null, hand: SLOT, missing: false };
 
+/** For a timetable.json that somebody else writes: in the slot of this `moment` what is on stays, as if somebody had
+ * chosen it by hand. From the next one on the timetable decides. */
+export function untouchedSlot({ on, slots }, moment) {
+  const current = on ? slotAt(slots, moment) : null;
+  return current && { begun: { at: current.at, slot: current.slot, since: moment }, hand: SOMEBODY, before: SLOT };
+}
+
 /**
  * store               timetable.json is kept there
  * show, book, lights  what the tree shows (show.js), the groups (web/shared/book.js), its brightness (brightness.js)

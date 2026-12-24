@@ -162,7 +162,8 @@ The complete list, for the question "can it do this?". How each thing is done is
 - If a string does not answer or is dark for another reason, the page says which one and why.
 - The number of pictures a second can be set between 10 and 30, for slow computers and weak Wi-Fi.
 - When the program ends, Govee strings stay in one colour, as bright as the last picture on average, or dark if the tree was off; WLED and Twinkly go back to what they do by themselves, and the others go dark.
-- Everything personal is in one folder, so moving to another computer means copying it.
+- All settings can be saved to one file and restored, also on another computer, and a restore can be undone; the page's password and the Home Assistant connection are not in it.
+- Everything personal is in one folder, so a copy of it is a complete backup.
 - `node tools/show.js` changes the effect from the command line, as long as the page has no password.
 - Scripts can use the same [HTTP requests](contracts/http.md) as the page.
 - It can stand behind a reverse proxy with a name of its own and encryption. [How](security.md#behind-a-reverse-proxy)
@@ -197,6 +198,6 @@ Only Govee has been tried on real lights, with two H80C4 strings. All others: *s
 - The timetable knows days of the week and times, but no dates and no sunset; automations of Home Assistant do.
 - It has one password for everybody, with no users and no different rights.
 - It has no encryption of its own and must not be opened to the internet directly; from outside, use Home Assistant or a VPN.
-- It cannot take in an effect written as a program through the page: only you can put the file on the computer.
+- It cannot take in a single effect written as a program through the page: you put the file on the computer yourself. Such effects only come along when all settings are restored from a file.
 - It is a web page, and there is no app in the app stores.
 - It cannot measure strings that hang up and down.

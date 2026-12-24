@@ -32,6 +32,7 @@ The supervisor (`server/keeper.js`) runs inside the server. It holds the strings
 - Lights off means black frames, not `stop()`: many lights show a colour of their own when left alone. `stop()` is for the end of the program.
 
 - Strings and layout can change while everything plays: `configure(strings)` and `setLayout(layout)` of the supervisor. A player changes over to other lights in place; lights that are not wanted any more get their own mode back. Lights that move to another place in the order are held still at once, and if the place they had is gone, its player ends before the next one begins with them. Two changes come one after the other.
+- When settings are restored from a file, everything the server knows of a tree is opened anew, and its supervisor goes on with it (`letGo`, `goOnWith` in `server/home.js`). So no lights are given back that hang on the same tree before and after ([settings-file.md](settings-file.md#restoring)).
 
 ## Pictures of other light programs
 

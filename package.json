@@ -21,6 +21,7 @@
     "clips": "node tools/record-clips.js",
     "banner": "node tools/banner.js",
     "pictures": "node tools/pictures.js",
+    "changelog": "node tools/changelog.js",
     "privacy": "node tools/privacy.js"
   }
 }

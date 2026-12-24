@@ -19,6 +19,7 @@ const TOOLS = [
   { id: 'homeassistant', of: 'settings', needs: 'broker', texts: ['homeassistant', 'setup'] },
   { id: 'programs', of: 'settings', needs: 'setup' },
   { id: 'password', of: 'settings', needs: 'password' },
+  { id: 'backup', of: 'settings', needs: 'backup', texts: ['backup', 'setup'] },
   { id: 'lab', of: 'mine', texts: ['lab', 'mine'] },
   { id: 'code', of: 'mine', texts: ['code', 'lab'] },
 ];

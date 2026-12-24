@@ -22,7 +22,13 @@ test('the trees the broker knows of are noted in any case, and it is not tried e
   isFull = false;
   t.mock.timers.tick(60e3);
   assert.deepEqual(kept.told, ['1', '2']);
-  settings.close();
+  // Settings were restored meanwhile: what waited must not come after them.
+  isFull = true;
+  settings.noteTold(['1']);
+  settings.leave();
+  isFull = false;
+  t.mock.timers.tick(600e3);
+  assert.deepEqual(kept.told, ['1', '2']);
 });
 
 test('what was found out about one\'s own effects is a note, and what somebody changes is not', () => {

@@ -1,6 +1,6 @@
 /* Effects somebody wrote: files in data/effects/, noticed while the program
- * runs. A program only comes from that folder, where its owner put it by hand:
- * no request can bring one.
+ * runs. A program only comes from that folder, where its owner put it by hand, or
+ * restored it with all settings (settings-restore.js).
  *
  * A file is read once and tried (player/trial.js). From then on the players and
  * the pages get the text that was tried, not the file: a broken edit changes

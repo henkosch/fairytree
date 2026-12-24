@@ -22,7 +22,7 @@ import { onEdit } from './player/effects.js';
 import { openApi } from './server/api.js';
 import { mayConnect } from './server/guard.js';
 import { openLink } from './server/home-assistant/link.js';
-import { openHome } from './server/home.js';
+import { openLastingHome } from './server/lasting-home.js';
 import { pageVersion } from './server/page-version.js';
 import { openRequests } from './server/requests.js';
 import { openStore } from './server/store.js';
@@ -48,7 +48,7 @@ if (!process.env.TREE_DRIVERS && fs.existsSync(ownDrivers)) process.env.TREE_DRI
 goFirst();
 const { version } = JSON.parse(fs.readFileSync(path.join(HERE, 'package.json'), 'utf8'));
 const plays = !options['no-players'];
-const home = openHome(store, { version, plays });
+const home = openLastingHome(store, { version, plays });
 onEdit(() => log('effects reloaded'), log);
 
 const link = openLink({ home, store, version, plays });

@@ -1,15 +1,19 @@
 /* What the page says about a string, made into an entry of strings.json: only
  * what its driver knows, and only what can be. */
+import { placeOf } from '../drivers/index.js';
 import { hide } from '../common/log.js';
+import { isHomeAddress } from './home-addresses.js';
+import { Refused } from './http.js';
 
-export const MOST_STRINGS = 50;
-const MOST_LEDS = 2000, LONGEST_NAME = 60, LONGEST_TEXT = 200;
+const MOST_STRINGS = 50, MOST_LEDS_TOGETHER = 5000;
+export const MOST_LEDS = 2000;
+const LONGEST_NAME = 60, LONGEST_TEXT = 200;
 
+/** Whether it can be an address at all, wherever that is: a broker may be anywhere. */
 export const isAddress = value => typeof value === 'string' && /^[\w.:-]{1,100}$/.test(value);
-/** Whether a setting may be that. Two of them mean something to us, the others only to the driver. */
+/** Whether a setting may be that. The number of LEDs means something to us, the others only to the driver. */
 function isPossible(key, value) {
   if (key === 'leds') return Number.isInteger(value) && value >= 1 && value <= MOST_LEDS;
-  if (key === 'address') return isAddress(value);
   return Number.isFinite(value) || (typeof value === 'string' && value.length <= LONGEST_TEXT);
 }
 const isEmpty = value => value === undefined || value === null || value === '';
@@ -28,6 +32,7 @@ export async function entryOf(given, drivers) {
       if (required) throw wrong(key, `${key} is missing`);
       continue;
     }
+    if (key === 'address' && !isHomeAddress(value)) throw wrong(key, 'the address is not one of a home network');
     if (!isPossible(key, value)) throw wrong(key, `${key} cannot be that`);
     entry[key] = value;
   }
@@ -40,11 +45,30 @@ export async function entryOf(given, drivers) {
   return entry;
 }
 
+export const isAt = (a, b) => placeOf(a) === placeOf(b);
 /** Whether two strings would write over each other, as far as their driver knows. */
 export function isInTheWay(a, b, drivers) {
   const { occupies } = drivers.find(driver => driver.id === a.driver);
   return !!occupies && a.driver === b.driver && occupies(a).some(part => occupies(b).includes(part));
 }
+/** The strings of one tree as somebody says them, or Refused: number `string` cannot be used, because of `key`. */
+export async function entriesOf(given, drivers) {
+  if (!Array.isArray(given) || given.length > MOST_STRINGS) throw new Refused(400, 'strings');
+  const entries = [];
+  const refused = (i, key, reason) => new Refused(400, 'string', { string: i, key, reason });
+  for (const [i, one] of given.entries()) {
+    const entry = await entryOf(one, drivers).catch(e => {
+      throw refused(i, e.key ?? null, e.message);
+    });
+    const isTwice = !!entry.address && entries.some(other => isAt(entry, other));
+    if (isTwice) throw refused(i, 'twice', 'it is in the list twice');
+    const isOverlapping = entries.some(other => isInTheWay(entry, other, drivers));
+    if (isOverlapping) throw refused(i, 'overlaps', 'another string has a part of it');
+    entries.push(entry);
+  }
+  return entries;
+}
+export const areTooMany = leds => leds.reduce((sum, count) => sum + count, 0) > MOST_LEDS_TOGETHER;
 
 const isText = value => typeof value === 'string';
 /** A driver's steps for its lights: { language: [texts] }. Without a language they are taken for English. */

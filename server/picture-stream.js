@@ -24,6 +24,7 @@ function openViewer({ fps, clock, send, gone }) {
   let sentAt = clock();
   let isBusy = false;                    // the one before is still on its way out
   let timer = null;
+  let isClosed = false;
 
   function write(message) {
     isBusy = true;
@@ -35,7 +36,7 @@ function openViewer({ fps, clock, send, gone }) {
   }
   function pass() {
     clearTimeout(timer);
-    if (!next || isBusy) return;
+    if (!next || isBusy || isClosed) return;
     const time = clock(), wait_s = nextAt - EARLY_S - time;
     if (wait_s > 0) {
       timer = setTimeout(pass, 1000 * wait_s);
@@ -59,6 +60,7 @@ function openViewer({ fps, clock, send, gone }) {
       pass();
     },
     close() {
+      isClosed = true;
       clearTimeout(timer);
       clearInterval(looking);
     },
@@ -103,7 +105,11 @@ export function openPictureStream({ clock = now } = {}) {
     },
     /** Ends all of them; a page that still may asks again. */
     closeAll() {
-      for (const res of viewers.keys()) res.end();
+      for (const [res, viewer] of viewers) {
+        viewer.close();                  // nothing may come after the end
+        res.end();
+      }
+      viewers.clear();
     },
     count: () => viewers.size,
   };

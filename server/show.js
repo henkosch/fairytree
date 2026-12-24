@@ -48,7 +48,8 @@ export function openShow(store, find, others = {}) {
   let start = now() - Math.max(0, (wall() - Date.parse(since)) / 1000 || 0);
   const listeners = [];
 
-  const untilKept = openUntilKept(() => store.write('show', { id, params, since, last, saved: wall() }));
+  const toKeep = () => ({ id, params, since, last, saved: wall() });
+  const untilKept = openUntilKept(() => store.write('show', toKeep()));
   let isTuned = null;                    // the timer that saves the settings somebody is just changing
   function save() {
     clearTimeout(isTuned);
@@ -94,6 +95,8 @@ export function openShow(store, find, others = {}) {
     keptAt: () => keptAt,
     /** Whether what is on could not be saved. */
     isUnsaved: untilKept.isMissing,
+    /** What show.json is to hold now. */
+    toKeep,
     isHeldBack: () => seen().params !== params,
     /** For how long it has been on, by the clock that never jumps. */
     seconds: () => Math.max(0, now() - start),
@@ -133,6 +136,10 @@ export function openShow(store, find, others = {}) {
     /** `hear()` is called after every change. */
     onChange(hear) {
       listeners.push(hear);
+    },
+    /** Keeps at once what waits to be kept. */
+    saveNow() {
+      if (isTuned || untilKept.isMissing()) save();
     },
     close() {
       if (isTuned) save();

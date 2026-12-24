@@ -79,6 +79,7 @@ export function open(box, { connection, page, t, wish }) {
       has('programs') ? tool('programs', 'layers', 'programs.title', 'preferences.programs_for') : null,
       tool('music', 'note', 'music.title', 'preferences.music_for'),
       has('password') ? tool('password', 'lock', 'password.title', 'preferences.password_for') : null,
+      has('backup') ? tool('backup', 'copy', 'preferences.backup', 'preferences.backup_for') : null,
       connection.can.setup && page.state()?.fps ? frameRate() : null,
       languages(),
       link(guide, 'book', 'preferences.guide', 'preferences.guide_for'),

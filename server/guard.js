@@ -6,15 +6,17 @@ import fs from 'node:fs';
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
+import { LARGEST_FILE } from '../web/shared/settings-file.js';
 
 const MB = 1e6;
 /** The videos of a scan come in pieces no larger than this (server/scan.js). */
 export const PIECE = 16 * MB;
-/** The largest body in bytes. Videos are large, and pictures for the tree are a second of 5000 LEDs
- * at most; everything else is small JSON. */
-const LARGEST = { '/api/clip': 50 * MB, '/api/scan/upload': PIECE, '/api/live/pictures': 0.45 * MB };
-const LARGEST_OTHER = 0.1 * MB;
-const NOT_JSON = new Set([...Object.keys(LARGEST), '/sign-in']);
+/** The largest body in bytes. Videos are large, and pictures for the tree are a second of 5000 LEDs at most. */
+const LARGEST_BYTES = { '/api/clip': 50 * MB, '/api/scan/upload': PIECE, '/api/live/pictures': 0.45 * MB };
+/** Everything else is JSON, and small but for a file with all settings. */
+const LARGEST_JSON = { '/api/settings-backup/check': LARGEST_FILE, '/api/settings-backup/restore': LARGEST_FILE };
+const LARGEST = { ...LARGEST_BYTES, ...LARGEST_JSON }, LARGEST_OTHER = 0.1 * MB;
+const NOT_JSON = new Set([...Object.keys(LARGEST_BYTES), '/sign-in']);
 
 export const HEADERS = {
   // Everything the page uses comes from here, and no script is written into it.

@@ -18,7 +18,7 @@ import tls from 'node:tls';
 import { find, shows } from '../../player/effects.js';
 import { log } from '../../common/log.js';
 import { MUSIC_EFFECTS } from '../../web/music/index.js';
-import { Refused } from '../http.js';
+import { Refused, outsideHome } from '../http.js';
 import { USUAL_PACE, openClient } from '../mqtt/client.js';
 import { NotSaved } from '../store.js';
 import { deviceOf } from './device.js';
@@ -45,7 +45,7 @@ const OWN_AUTHORITY = 'mqtt-ca.pem';
  * pace                   see client.js; so tests need not wait
  */
 export function openLink({ home, store, version, plays, pace = USUAL_PACE }) {
-  const settings = openBrokerSettings(store, { isApp: isApp() });
+  let settings = openBrokerSettings(store, { isApp: isApp() });
   let client = null, topics = null;
   let names = null, namesNow = null;     // names.js, and what it made of the shows and groups when we last looked
   const told = new Map();                // topic -> what the broker keeps there, as far as we said it
@@ -248,17 +248,28 @@ export function openLink({ home, store, version, plays, pace = USUAL_PACE }) {
     }
   }
 
+  /** The settings may have another language now, for they were restored from a file. The connection is the same. */
+  function readAgain() {
+    const { told: known } = settings.now();
+    settings.leave();
+    settings = openBrokerSettings(store, { isApp: isApp() });
+    settings.noteTold(known);            // perhaps that could not be saved until now
+    changing = changing.then(useNames).then(lookSoon).catch(e => log('mqtt: the names cannot be read:', e.message));
+    return changing;
+  }
+
   return {
+    readAgain,
     /** For the page (api.js). */
     requests: {
       'GET mqtt': forPage,
-      async 'POST mqtt'({ body }) {
+      'POST mqtt': outsideHome(async ({ body }) => {
         if (!plays) throw new Refused(409, 'the lights are not played from here');
         const change = changing.then(() => takeOver(body));
         changing = change.catch(() => {});
         await change;
         return forPage();
-      },
+      }),
     },
     /** Connects, if it is switched on. */
     async start() {

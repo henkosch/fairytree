@@ -162,7 +162,8 @@ A teljes lista arra a kérdésre, hogy „tudja-e ezt is?”. Hogy mit hogyan ke
 - Ha egy füzér nem válaszol, vagy más okból sötét, az oldal kiírja, melyik az, és mi az oka.
 - A másodpercenkénti képkockák száma 10 és 30 között állítható, lassú géphez és gyenge wifihez.
 - Ha a program leáll, a Govee füzér egyetlen színnel, az utolsó kép átlagos fényerejével világít tovább, vagy sötét marad, ha a fa ki volt kapcsolva; a WLED és a Twinkly a saját működéséhez tér vissza, a többi elsötétül.
-- Minden személyes adat egyetlen mappában van, így másik gépre költözéshez elég azt átmásolni.
+- Minden beállítás egyetlen fájlba menthető, és onnan visszatölthető, akár egy másik gépen is, a visszatöltés pedig visszavonható. Az oldal jelszava és a Home Assistant-kapcsolat nincs benne.
+- Minden személyes adat egyetlen mappában van, így annak a másolata teljes biztonsági mentés.
 - A `node tools/show.js` parancssorból vált effektet, amíg az oldalnak nincs jelszava.
 - Saját szkriptek is használhatják ugyanazokat a HTTP-kéréseket, mint az oldal. [A kérések leírása](contracts/http.md) (angolul)
 - Fordított proxy mögé is tehető, saját névvel és titkosítással. [Így kell](security.hu.md#fordított-proxy-mögött)
@@ -197,6 +198,6 @@ Valódi füzéren csak a Goveet próbáltuk ki, két H80C4 füzérrel. A többi 
 - Az időzítés a hét napjait és az órát ismeri, a dátumot és a napnyugtát nem; a Home Assistant automatizmusai igen.
 - Egyetlen közös jelszava van, felhasználók és külön jogok nincsenek.
 - Saját titkosítása nincs, és nem szabad közvetlenül megnyitni az internet felé; kívülről a Home Assistanton vagy VPN-en át érhető el.
-- Az oldalon keresztül nem tölthető fel programként írt effekt: a fájlt csak te teheted fel a gépre.
+- Az oldalon keresztül egy-egy programként írt effekt nem tölthető fel: a fájlt neked kell a gépre tenned. Ilyen effekt csak akkor jön át, ha az összes beállítást töltöd vissza egy fájlból.
 - Weboldal, nem alkalmazás: az alkalmazásboltokban nincs fent.
 - Nem tudja felmérni azt a füzért, amely függőlegesen lóg fel-le.

@@ -12,6 +12,7 @@ const AGAIN_MS = 60e3;
 /** `save()` saves what holds now, or is an error. */
 export function openUntilKept(save) {
   let again = null;                      // while something is not saved: the next try
+  let isClosed = false;
   function isKept() {
     clearTimeout(again);
     again = null;
@@ -20,7 +21,8 @@ export function openUntilKept(save) {
   function failed(error) {
     if (!again) log(error.message);
     clearTimeout(again);
-    again = setTimeout(tryIt, AGAIN_MS);
+    // Somebody may still ask for something when all is over, or when other files were restored.
+    if (!isClosed) again = setTimeout(tryIt, AGAIN_MS);
   }
   /** Tries it now. */
   function tryIt() {
@@ -41,6 +43,7 @@ export function openUntilKept(save) {
     isMissing: () => !!again,
     /** Tries it a last time, if something is missing. */
     close() {
+      isClosed = true;
       if (again) tryIt();
       isKept();
     },

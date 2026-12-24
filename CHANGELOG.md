@@ -34,6 +34,7 @@ Magic Fairy Tree plays light effects on the strings of a real Christmas tree, an
 **Safety and running it**
 
 - Effects that flash fast are marked, and one switch keeps all flashing off the tree. It is a help, not a medical guarantee.
+- All your settings can be saved to one file and restored, also on another computer.
 - No account, no cloud, and nothing is sent to the internet. The page can have a password.
 - It finds the lights again after a power cut, and can start with the computer on Windows, Linux and Mac. The page speaks English, German and Hungarian.
 
