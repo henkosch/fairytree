@@ -1,6 +1,6 @@
 /* The sound of a moment, as an effect gets it: colors(time, settings, sound). It is the same
  * whether a microphone hears it (heard.js) or it is made up (rhythm.js). All of it is in the
- * measure of the room: 0 is silence, 1 as loud as it gets here.
+ * measure of the room and of what is played (scale.js): 0 is silence, 1 what is loud here.
  *
  *   level                 how loud it is, all of it
  *   bass, middle, treble  the same for the deep, the middle and the high notes. They leap up and sink softly

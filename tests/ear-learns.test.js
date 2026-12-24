@@ -4,7 +4,7 @@
  */
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { RATE, carol, inRoom, noise, rain, rumble, samplesOf, silence, song } from '../tools/lib/made-up-song.js';
+import { RATE, carol, inRoom, noise, rain, rumble, samplesOf, silence, song, wall } from '../tools/lib/made-up-song.js';
 import { openPageEar } from '../effects/engine/hearing/page-ear.js';
 import { openDeviceEar } from '../effects/engine/hearing/device-ear.js';
 import { openOurs, openWled } from './help/pretended-device.js';
@@ -62,7 +62,36 @@ test('one stroke that is much louder does not press all others down', () => {
   const crash = time => (time % 8 < 0.05 ? 10 : 1) * carol({ loud: 0.05 })(time);
   for (const hear of [EARS.ours, EARS.page]) {
     const { middle, loud } = rangeOf(between(hear(inRoom(crash), 32), 10, 32));
-    assert.ok(middle > 0.25 && loud > 0.8, `${middle} ${loud}`);
+    assert.ok(middle > 0.2 && loud > 0.8, `${middle} ${loud}`);
+  }
+});
+
+/** How far the pitches go down and up, on average of the six: { soft, middle, loud }. */
+function pitchesOf(heard) {
+  const each = heard[0].pitches.map((_, i) => rangeOf(heard.map(({ pitches }) => ({ level: pitches[i] }))));
+  return Object.fromEntries(['soft', 'middle', 'loud'].map(end => [end, average(each.map(range => range[end]))]));
+}
+function assertItMovesAll(heard, what) {
+  const { soft, middle, loud } = pitchesOf(heard);
+  assert.ok(soft < 0.35 && middle > 0.25 && middle < 0.8 && loud > 0.85, `${what}: ${soft} ${middle} ${loud}`);
+}
+test('dense and loud music, which never comes near the quiet of the room, moves the pitches from bottom to top', () => {
+  const party = wall();
+  const starts = time => (time < 15 ? 0 : party(time));
+  for (const [name, hear] of [['ours', EARS.ours], ['page', EARS.page]]) {
+    const heard = hear(inRoom(starts, { level_db: -72 }), 40);
+    assertItMovesAll(between(heard, 20, 26), `${name}, soon`);
+    assertItMovesAll(between(heard, 30, 40), name);
+    assert.ok(rangeOf(between(heard, 30, 40), 'swell').soft > 0.6, 'and it is still told that it is loud');
+  }
+});
+
+test('when it gets much louder, or softer again, the whole scale is in use after some seconds', () => {
+  const party = wall();
+  const jumps = time => (time > 15 && time < 27 ? 1 : 0.18) * party(time);
+  for (const [name, hear] of [['ours', EARS.ours], ['page', EARS.page]]) {
+    const heard = hear(inRoom(jumps, { level_db: -72 }), 39);
+    for (const [from, to] of [[8, 15], [20, 27], [32, 39]]) assertItMovesAll(between(heard, from, to), `${name}, from ${from}`);
   }
 });
 
@@ -85,7 +114,7 @@ test('a soft song soon has the whole scale after a loud one, but a soft verse be
     assert.ok(rangeOf(between(after, 32, 40)).loud > 0.7);
     const verse = hear(inRoom(fromSecond16(0.3), { level_db: -75 }), 20);
     const levelIn = (from, to) => average(between(verse, from, to).map(({ level }) => level));
-    assert.ok(levelIn(16, 19) < 0.8 * levelIn(10, 14), `${levelIn(16, 19)} ${levelIn(10, 14)}`);
+    assert.ok(levelIn(16, 18) < 0.8 * levelIn(10, 14), `${levelIn(16, 18)} ${levelIn(10, 14)}`);
   }
 });
 

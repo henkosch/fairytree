@@ -28,7 +28,7 @@ Az oldalon nyomd meg a kártyák fölötti hangjegyes gombot, majd a **Zene és 
 - **Csend van:** a sávok alacsonyak, de látszanak: az eszköz működik.
 - **Hall valamit:** a sávok együtt ugrálnak a hanggal, és a fények követik.
 
-A fa magától megszokja a szobádat: megtanulja, milyen ott a csend, és milyen hangos nálad a zene, bárhol áll az eszköz, és bármit hallgatsz. Egy ventilátor vagy páraelszívó néhány másodperc múlva már csendnek számít. Az **érzékenység** középen szinte mindenkinek jó. Feljebb véve egy hangnak kevésbé kell kiemelkednie abból, ami mindig hallatszik, lejjebb véve jobban.
+A fa magától megszokja a szobádat: megtanulja, milyen ott a csend, és éppen milyen hangos a zene, bárhol áll az eszköz, és bármit hallgatsz. Ha a zene sokkal hangosabb vagy halkabb lesz, a fények néhány másodperc múlva megint a teljes tartományukban mozognak. Egy ventilátor vagy páraelszívó néhány másodperc múlva már csendnek számít. Az **érzékenység** középen szinte mindenkinek jó. Feljebb véve egy hangnak kevésbé kell kiemelkednie abból, ami mindig hallatszik, lejjebb véve jobban.
 
 Ha több eszköz küld, mindegyiknek saját sávjai vannak: tapsolj az egyik mellett, és látod, melyik az. Amíg a fények mikrofont követnek, a fa képén is van egy gomb apró sávokkal; ez a mikrofon kiválasztásához visz.
 

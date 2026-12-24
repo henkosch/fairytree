@@ -14,8 +14,9 @@ const PARTS = { level: [0, 16], bass: [0, 3], middle: [3, 11], treble: [11, 16] 
 const DEEP = 3; // so many bands are those of a kick drum
 
 /** Ours: 254 times the square root of the amplitude, 1 being as loud as can be. The least of its steps are large, from 1 to
- * 2 it is 12 dB, and a quiet room would leap. So the ear takes everything for as strong as a 3 at `least`. */
-export const OURS = { amplitudeOf: byte => (byte / 254) ** 2, least: (3 / 254) ** 2 };
+ * 2 it is 12 dB, and a quiet room would leap. So the ear takes everything for as strong as a 3 at `least`. `least_db`
+ * is what makes a beat (beats.js): its pieces are longer than those of a page, so noise is steadier in them. */
+export const OURS = { amplitudeOf: byte => (byte / 254) ** 2, least: (3 / 254) ** 2, least_db: 1 };
 /** WLED, with its usual "square root" scale (postProcessFFTResults in audio_reactive.cpp), backwards. It takes 6 off
  * before the root, so everything below that is 0, and nobody knows how quiet it is. */
 export const WLED = {

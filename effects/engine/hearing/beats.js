@@ -16,9 +16,9 @@ const DEEPER = 0.1;
 const GROWS_S = 0.035; // so long a stroke may turn out stronger than it began
 const USUAL_LEAST_DB = 1.5; // the average rise of all bands
 const NOISE = 1; // times its restlessness a band may get louder for no reason
-const MOST_DB = 20; // more a band never rises: the first stroke after a silence would make all others look weak
+const MOST_DB = 8; // more a band never rises: the first stroke after a silence would make all others look weak
 const USUAL_S = 1.5; // what is usual is learnt in this time
-const PEAK_S = 5; // and what is strong is forgotten in this
+const PEAK_S = 3; // and what is strong is forgotten in this
 
 /** `bands` are bands of pitches from the lowest to the highest; `isDeep`: it is one of a kick drum or a bass. Pieces of
  * sound that are `apart` have nothing in common any more. `least_db`: so much all bands have to get louder on average. */
@@ -60,7 +60,7 @@ export function openBeats({ bands: given, apart, least_db = USUAL_LEAST_DB }) {
     const since = latest ? time - latest.time : Infinity;
     const strength = Math.min(1, rise / Math.max(strongest, 2 * least_db));
     if (since <= Math.max(GROWS_S, 1.5 * lasts_s) && strength > latest.strength) Object.assign(latest, { strength, high });
-    const sticksOut = rise > least_db && rise > 0.4 * least_db + 2 * usual && rise > 0.35 * strongest;
+    const sticksOut = rise > least_db && rise > 0.4 * least_db + 1.5 * usual && rise > 0.35 * strongest;
     const isNext = !latest || strength > 1.4 * latest.strength || high < latest.high - DEEPER;
     const isApart = since >= (isNext ? LEAST_APART_S : APART_S);
     if (!sticksOut || !isApart) return;

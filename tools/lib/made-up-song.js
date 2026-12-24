@@ -130,6 +130,19 @@ export const carol =
     const accent = [1, 0.4, 0.7, 0.5][number % 4];
     return loud * (0.6 * accent * bell + 0.35 * bass + 0.05 * chord);
   };
+/** Dense and loud, as pop is made: something sounds in every pitch all the time, each a little louder and softer in its
+ * own pace, and the drums hardly stand out of it. */
+export const wall =
+  ({ bpm = 120, loud = 0.5 } = {}) =>
+  time => {
+    const voices = [55, 110, 185, 330, 590, 1050, 1900, 3400, 6000, 9000];
+    const sum = voices.reduce((all, hz, i) => {
+      const beats = time * (0.7 + 0.13 * i) + 0.4 * i;
+      const swings = 10 ** (0.35 * (Math.sin(TAU * beats) - 1)); // by 14 dB
+      return all + (swings * Math.sin(TAU * hz * time)) / (1 + 0.4 * i);
+    }, 0);
+    return loud * (0.3 * sum + 0.3 * kick(since(time, 60 / bpm)));
+  };
 /** A sound in a room that is never quite silent: as a microphone hears it that is `level_db` below as loud as can be. */
 export const inRoom = (sound, { level_db = -62 } = {}) => {
   const room = rain({ level_db });

@@ -42,15 +42,17 @@ export function openSoundFeatures({ bands, apart, least_db }) {
   let time = 0;
   let caution = 1; // so many times as much as usual a sound has to stand out of the quiet
   let piece = SILENCE; // the latest one, as in sound.js
-  let loudness = 0; // the swell of what is really heard
+  let present = 0; // how far all of the sound stands out of the room, whatever is usual in this music
+  let loudness = 0; // the swell of that
   let isPlayed = false; // there are beats enough for music
   let musicAt = 0; // the second at which there was music for the last time
   let stirredAt = -Infinity; // and at which anything stood out of the quiet
 
-  /** How loud a part or a band is now, 0 to 1. */
+  const sunk = (before, now, lasts_s) => Math.max(now, before * Math.exp(-lasts_s / SOFTER_S));
+  /** How loud a part or a band is now for this music, 0 to 1. */
   function levelOf(one, db, lasts_s) {
-    const loud = one.scale.hear(db, lasts_s, { isPlayed, caution });
-    one.shown = Math.max(loud, one.shown * Math.exp(-lasts_s / SOFTER_S));
+    one.scale.hear(db, lasts_s, { isPlayed, caution });
+    one.shown = sunk(one.shown, one.scale.inSong, lasts_s);
     return one.shown;
   }
   /** The same for what is really there, `loudnessOf(high)` at least. */
@@ -66,10 +68,11 @@ export function openSoundFeatures({ bands, apart, least_db }) {
     time += lasts_s;
     isPlayed = beats.heardSince(time - MUSIC.seconds) >= MUSIC.beats;
     const heard = parts.map((one, i) => levelOf(one, parts_db[PARTS[i]], lasts_s));
-    loudness = swollen(loudness, heard[0], lasts_s);
+    present = sunk(present, parts[0].scale.inRoom, lasts_s);
+    loudness = swollen(loudness, present, lasts_s);
     const { loudnessOf, stroke } = rest(time, lasts_s, time - stirredAt > RESTS_AFTER_S);
     const [level, bass, middle, treble] = heard.map((loud, i) => Math.max(loud, loudnessOf(HIGH[PARTS[i]])));
-    const swell = swollen(piece.swell, level, lasts_s);
+    const swell = swollen(piece.swell, Math.max(present, loudnessOf(HIGH.level)), lasts_s);
     const flow = piece.flow + lasts_s * level;
     const pitchesNow = pitchesOf(bands_db, lasts_s, loudnessOf);
     const before = beats.counted;

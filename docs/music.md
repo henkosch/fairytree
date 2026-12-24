@@ -28,7 +28,7 @@ On the page press the button with the note above the cards and then **Music and 
 - **Quiet:** they stay low, but they are there: the device works.
 - **Hears something:** they jump with the sound, and the lights follow it.
 
-The tree gets used to your room by itself: it learns how quiet it is there and how loud your music gets, wherever the device stands and whatever you play. After some seconds a fan or a cooker hood is silence to it. The **sensitivity** in the middle is right for nearly everybody. Further up a sound has to stand out less from what is always there, further down more.
+The tree gets used to your room by itself: it learns how quiet it is there and how loud your music is just now, wherever the device stands and whatever you play. A few seconds after the music got much louder or softer the lights use their whole range again. After some seconds a fan or a cooker hood is silence to it. The **sensitivity** in the middle is right for nearly everybody. Further up a sound has to stand out less from what is always there, further down more.
 
 If several devices send, each has bars of its own: clap beside one, and you see which it is. While the lights follow a microphone, the picture of the tree has a button with tiny bars, too; it leads to the choice of the microphone.
 

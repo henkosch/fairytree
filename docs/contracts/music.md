@@ -38,13 +38,13 @@ Only values go over all these ways: how loud it is, and the beats. Whoever shows
 
 ## The sound of a moment
 
-All of it is in [the measure of the room](#the-measure-of-the-room): 0 is what is always there, 1 as loud as it gets here.
+All of it is in [the measure of the room](#the-measure-of-the-room): 0 is what is always there, or usually soft in this music, 1 what is usually loud in it.
 
 | | |
 |---|---|
 | `level`, `bass`, `middle`, `treble` | how loud it is, all of it and the three parts, 0 to 1. They rise at once and sink softly |
 | `beat` | 1 at a strong beat, less at a weak one, and dying away until the next |
-| `swell` | the same as `level`, but slow: it goes with the song and not with the beat. For backgrounds, which must not pump |
+| `swell` | how far the song stands out of the quiet of the room, and slow: it goes with the song and not with the beat. For backgrounds, which must not pump |
 | `beats` | those of the last eight seconds, the oldest first: `{ number, age, strength, high }`. `number` counts on for ever, `strength` is 0 to 1 beside the others of the last seconds, `high` is 0 for a deep drum and 1 for a rattle. A beat is told at once; in the next hundredths of a second it may still turn out stronger. While a microphone has heard none yet the list is empty, which the made-up rhythm never is: whoever tries an effect draws it to that, too (`JUST_BEGUN` in `sound.js`) |
 | `pitches` | how loud it is at six places that only the pitches share which are really there, the deepest first. Music from a phone's loudspeaker has no bass, and then the first place is that of the deepest pitch it has. What is there is learnt within some seconds, and the shares glide |
 | `flow` | seconds that count only as much as it is loud. What moves by it runs with loud music and stands still in silence. `carriedBy(sound)` is the same without its jerks |
@@ -58,16 +58,17 @@ An effect keeps nothing: what a beat did a moment ago is worked out from its `ag
 
 ## The measure of the room
 
-No strength in dB is written down from which on a sound counts: one microphone gives a hundred times as much as another one. `openScale` in `scale.js` learns both ends of the scale from what it hears, for the whole sound, its three parts and each band of pitches by itself.
+No strength in dB is written down from which on a sound counts: one microphone gives a hundred times as much as another one, and a party a hundred times as much as a song in the background. `openScale` in `scale.js` learns two things from what it hears, for the whole sound, its three parts and each band of pitches by itself.
 
-- **Its quiet** sinks within a tenth of a second to what is quieter. It comes up to what never gets quieter: while there are beats, five in ten seconds, only in minutes (60 s to go two thirds of the way), or a chord that is held would be taken for silence; without them in seconds (8 s), so a fan or a cooker hood that is switched on is silence before long.
-- **Its loud** is what is usually loud, not the one loudest stroke: it comes up by 10 dB a second while it is louder and sinks by 2 while it is softer, so it rests where about a sixth of the music is louder. All that is 1. When music begins it comes up five times as fast. A soft verse begins softer than the chorus was, and a song 30 dB softer than the one before has the whole scale after about 15 s.
-- **What counts** stands out of the quiet by 1 dB and 1.8 times its own restlessness, that is how much it differs from one moment to the next: noise much, music little. Between that and its loud there are at least 8 dB, so nothing is made loud only because there is nothing louder.
-- **The sensitivity**, -1 to 1, halves or doubles these two, what has to stand out and the least width. At 0 it is right for nearly everybody.
-- **Beats** are looked for only in what counts.
+- **The quiet of the room**, below which nothing counts. It sinks within a tenth of a second to what is quieter. It comes up to what never gets quieter: while there are beats, five in ten seconds, only in minutes (60 s to go two thirds of the way); without them in seconds (8 s), so a fan or a cooker hood that is switched on is silence before long. What counts stands out of it by 1 dB and 1.8 times its own restlessness, that is how much it differs from one moment to the next: noise much, music little.
+- **What this music does**: the scale goes from what was softer for a third of the last four seconds (`lately.js`), 0, to what was louder for a twelfth of them, 1. So dense and loud music, which never comes near the quiet of the room, moves the lights through all of their range, too, and some four seconds after it got much louder or softer it does so again. One loudest stroke does not press all others down. A verse 10 dB softer begins softer than the chorus was, and is as lively as that soon after.
+- Between the ends there are at least 8 dB above what counts, so nothing is made loud only because there is nothing louder; and at least 5 while there are beats, so a chord that is held is loud and does not tremble.
+- `level`, `bass`, `middle`, `treble` and `pitches` go by the scale of the music, and `flow` with `level`. **`swell`** tells how far the music stands out of the quiet of the room: backgrounds stay light in loud music.
+- **The sensitivity**, -1 to 1, doubles or halves what has to stand out and the least width. At 0 it is right for nearly everybody.
+- **Beats** are looked for in all that counts.
 - What gives no sound at all, a microphone that has not begun or lost packets, says nothing of the room, and nothing is learnt from it. What is weaker than a microphone can tell is all the same: 90 dB below as loud as can be at a page, a byte of 3 of our device, whose least steps are 12 dB. WLED leaves out what is below its own bottom.
 
-`tests/ear-learns.test.js` holds it to that: the same song 30 dB weaker, starting in its middle or in silence, quiet rooms, machines.
+`tests/ear-learns.test.js` holds it to that: the same song 30 dB weaker, dense and loud music, jumps between loud and soft, starting in the middle or in silence, quiet rooms, machines.
 
 ## The made-up rhythm
 
