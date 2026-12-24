@@ -16,7 +16,7 @@ All it takes is a string of lights that may be on your tree already: Govee, WLED
 <img src="docs/pictures/trees.webp" alt="Four trees side by side: a puff of smoke drifts up, candles bow in a draught, elves blink among the branches, and a tide rises" width="100%">
 </p>
 
-- **Over seventy effects** to begin with, from quiet candles to a thunderstorm. Every one can be recoloured.
+- **Over eighty effects** to begin with, from quiet candles to a thunderstorm. Every one can be recoloured.
 - **Your phone is the remote control**, with a tree in 3D that shows what the real one is playing.
 - **It lives in your home**, in Home Assistant or on any small computer. Free, open source, no account, no cloud.
 - **For Govee, WLED, Twinkly and other strings** whose lights can be set one by one. [All of them](#supported-lights)
@@ -37,9 +37,9 @@ All it takes is a string of lights that may be on your tree already: Govee, WLED
 
 ### Effects to begin with
 
-- **More than seventy built-in effects**: fire, thunderstorm, northern lights, fireworks, blades of light, comet impacts and many more. Filter them by mood: calm, party, night.
+- **More than eighty built-in effects**: fire, thunderstorm, northern lights, fireworks, blades of light, comet impacts and many more. Filter them by mood: calm, party, night.
 - **Your own colours and tempo.** Every effect can be tuned, and your version saved under a new name.
-- **Lights that follow music.** The microphone of your phone or computer listens, and ten effects dance to it. This needs an https address, for example that of Home Assistant Link (formerly Home Assistant Cloud), or a browser on the computer itself. The sound stays in the browser. With a [separate microphone device](docs/music.md) near the loudspeakers it goes without a phone.
+- **Effects that move to music.** Ten effects move to what the microphone of your phone or computer hears, and to a made-up rhythm while none listens. The microphone needs an https address, for example that of Home Assistant Link (formerly Home Assistant Cloud), or a browser on the computer itself. The sound stays in the browser. With a [separate microphone device](docs/music.md) near the loudspeakers it goes without a phone.
 
 ### Control
 

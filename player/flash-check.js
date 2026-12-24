@@ -4,7 +4,7 @@
  * one tree after the other.
  */
 import { placesOf } from '../effects/engine/draw.js';
-import { runFlashes } from '../effects/engine/flashing.js';
+import { runFlashes, secondsOf } from '../effects/engine/flashing.js';
 import livingRoom from '../shared/trees/living_room.js';
 import { openRun } from './run.js';
 
@@ -29,7 +29,8 @@ export async function checkFlashing({ effect, code, params, seconds, rest_ms }, 
     if (isOver()) throw new Error('over');
   }
   try {
-    return { flashes: await runFlashes(run, placesOf(layout), params, { seconds, rest: rest_ms, goOn }) };
+    const { sound } = await run.ready;
+    return { flashes: await runFlashes(run, placesOf(layout), params, { seconds: secondsOf(seconds, sound), rest: rest_ms, goOn }) };
   } catch (e) {
     if (isOver()) return null;
     if (e.problem) return { problem: e.problem };

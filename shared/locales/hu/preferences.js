@@ -22,7 +22,7 @@ export default {
   homeassistant: 'Home Assistant',
   homeassistant_for: 'A fa vezérlése onnan is, automatizmusokkal.',
   programs_for: 'Az xLights, a LedFx és mások is vezérelhetik a fát, akár zenére is.',
-  music_for: 'A fények követik a zenét, amelyet ez a telefon vagy számítógép hall.',
+  music_for: 'Effektek, amelyek arra mozognak, amit egy mikrofon hall: ezé a telefoné vagy egy külön eszközé.',
   password_for: 'Hogy ne állíthassa át bárki a fényeket, aki az otthoni hálózaton van.',
   backup: 'Mentés és visszatöltés',
   backup_for: 'Minden beállítás egy fájlban, másik gépre költözéshez is.',

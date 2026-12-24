@@ -8,7 +8,6 @@ import { DATA, kept, start, stop } from './help/run-server.js';
 import { StrictBroker } from './help/strict-broker.js';
 import { StrictHomeAssistant } from './help/strict-home-assistant.js';
 import { eventually, pause } from './help/wait.js';
-import { MUSIC_EFFECTS } from '../effects/music/index.js';
 
 const SECRET = 'három manó & 7 tündér';
 const SOON = 20000;
@@ -70,7 +69,7 @@ test('switched on, the tree appears by itself', async () => {
   nobodyComplains();
   const device = ha.device();
   assert.equal(device.name, 'Christmas tree');
-  assert.deepEqual(Object.keys(device.parts), ['light', 'playing', 'picture', 'group', 'next', 'timetable', 'follow', 'music', 'music_effect', 'lights']);
+  assert.deepEqual(Object.keys(device.parts), ['light', 'playing', 'picture', 'group', 'next', 'timetable', 'follow', 'lights']);
   assert.ok(partOf('light').config.effect_list.length > 60);
   assert.ok(partOf('light').config.effect_list.includes(CANDLES));
   assert.deepEqual(partOf('group').config.options, [
@@ -408,16 +407,14 @@ test('for the timetable it is "chosen by hand", and there is a way back', async 
   nobodyComplains();
 });
 
-test('music is switched on and off there, and gets another effect', async () => {
-  assert.deepEqual([partOf('music').state, partOf('music_effect').state], ['OFF', 'Stones in the Water']);
-  assert.equal(partOf('music_effect').config.options.length, MUSIC_EFFECTS.length);
-  ha.ask(ha.device(), 'music', 'ON');
-  ha.ask(ha.device(), 'music_effect', 'Marble Run');
-  await soon('that shows', () => partOf('music').state === 'ON' && partOf('music_effect').state === 'Marble Run');
-  const { on, effect } = (await tree.state()).music_device;
-  assert.deepEqual([on, effect], [true, 'marbles']);
+test('an effect that moves to music is one of the list, like all others', async () => {
+  const names = partOf('light').config.effect_list;
+  for (const name of ['Marble Run', 'Swinging Planes', 'Equalizer', 'Columns of Sound']) assert.ok(names.includes(name), name);
+  ha.ask(ha.device(), 'light', { state: 'ON', effect: 'Marble Run' });
+  await soon('that shows', () => light().effect === 'Marble Run');
+  assert.equal((await tree.state()).show.id, 'marbles');
   ha.ask(ha.device(), 'light', { state: 'ON', effect: CANDLES });
-  await soon('whoever chooses an effect ends it', () => partOf('music').state === 'OFF');
+  await soon('and candles again', () => light().effect === CANDLES);
   nobodyComplains();
 });
 
@@ -500,6 +497,9 @@ test('what an older version had described is taken over: the same parts under be
   older.components.group.name = 'Group taking turns';
   older.components.lights.name = 'Lights reachable';
   Object.assign(older.components.light, { flash: false, flash_time_short: undefined, flash_time_long: undefined });
+  // Following music was a mode then, with two parts of its own.
+  older.components.music = { ...older.components.timetable, unique_id: older.components.timetable.unique_id.replace('timetable', 'music'), name: 'Follow music' };
+  delete older.components.music_effect;
   broker.retained.clear();
   broker.publish(topic, JSON.stringify(older), { retain: true });
   ha = new StrictHomeAssistant(broker);

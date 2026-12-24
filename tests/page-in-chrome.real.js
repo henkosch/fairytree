@@ -771,38 +771,26 @@ const FILTERS_IN_ONE_ROW = `new Set(
   [...document.querySelectorAll('#moods button, #find')].map(button => Math.round(button.getBoundingClientRect().top)),
 ).size === 1`;
 
-test('the lights that follow music stand among all cards, and under Party above them', HOW, async t => {
+test('what moves to music stands among all cards, with a mark, and has a filter that leads to the microphone', HOW, async t => {
   const { url } = await serveFiles(t);
   await withChrome(
     async open => {
       const page = await open('?demo', PHONE);
       await page.wait(PAGE_IS_READY);
-      const [before, isSeen] = [`document.querySelectorAll('#cards > .card:not([hidden])')`, id => `document.querySelector('#${id}').checkVisibility()`];
-      const places = () => page.run(`({ tile: ${isSeen('musicTile')}, line: ${isSeen('followMusic')} })`);
-      assert.deepEqual(await places(), { tile: true, line: false });
-      // Two rows of cards come first, where they always were, and nothing stands above them.
-      const order = `[...document.querySelector('#cards').children].filter(one => !one.hidden).findIndex(one => one.id === 'musicTile')`;
-      assert.equal(await page.run(order), 4);
-      const above = `${before}[0].getBoundingClientRect().top - document.querySelector('#favourites').getBoundingClientRect().bottom`;
-      assert.ok((await page.run(above)) < 20);
+      const seen = `[...document.querySelectorAll('#cards > .card:not([hidden])')]`;
+      const marked = `${seen}.filter(card => !card.querySelector('.sounds').hidden).length`;
+      const line = () => page.run(`document.querySelector('#followMusic').checkVisibility()`);
+      const [all, toMusic] = [await page.run(`${seen}.length`), await page.run(marked)];
+      assert.ok(toMusic >= 10 && toMusic < all / 2, `${toMusic} of ${all}`);
+      assert.equal(await line(), false);
+      await page.run(click('#moods [data-mood=sound]'));
+      assert.deepEqual([await page.run(`${seen}.length`), await page.run(marked), await line()], [toMusic, toMusic, true]);
       await page.run(click('#moods [data-mood=party]'));
-      assert.deepEqual(await places(), { tile: false, line: true });
-      await page.run(click('#moods [data-mood=calm]'));
-      assert.deepEqual(await places(), { tile: false, line: false });
-      await page.run(click('#moods [data-mood=""]'));
-      await page.run(click('#musicTile'));
-      await page.wait(`document.querySelector('#tool').checkVisibility() && document.querySelector('#toolBox').childElementCount > 0`);
+      assert.equal(await line(), false);
+      await page.run(click('#moods [data-mood=sound]'));
+      await page.run(click('#followMusic'));
+      await page.wait(`document.querySelectorAll('#toolBox [data-show]').length === ${toMusic}`);
       await assertNoErrors(page);
-
-      // On a large screen the colours open below the row of a card, and the tile stays in that row.
-      const wide = await open('?demo', { width: 1280 });
-      await wide.wait(PAGE_IS_READY);
-      await wide.run(`${before}[4].querySelector('.pencil').click()`);
-      const colours = `document.querySelector('#cards > :not(.card, .tile)')`;
-      await wide.wait(`!!${colours}`);
-      const tops = `[${before}[4], document.querySelector('#musicTile'), ${colours}].map(one => Math.round(one.getBoundingClientRect().top))`;
-      const [card, tile, below] = await wide.run(tops);
-      assert.ok(card === tile && below > card, `${card}, ${tile}, ${below}`);
     },
     { home: url },
   );

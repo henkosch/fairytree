@@ -9,7 +9,6 @@ import { LANGUAGES } from '../frontend/ui/i18n.js';
 import { BLOCKS } from '../effects/engine/blocks/index.js';
 import { PALETTES } from '../effects/engine/recipes/palettes.js';
 import { LIMITS } from '../effects/engine/recipes/recipe.js';
-import { MUSIC_EFFECTS } from '../effects/music/index.js';
 import { shows } from '../effects/engine/catalogue/catalogue.js';
 import { RATES } from '../shared/frame-rate.js';
 import { SHORTEST } from '../shared/password.js';
@@ -33,6 +32,7 @@ function numberIn(folder, name) {
   return Number(found[0][1]);
 }
 const inMood = mood => shows().filter(({ effect }) => effect.mood === mood).length;
+const TO_SOUND = shows().filter(({ effect }) => effect.sound);
 const flashing = shows().filter(show => show.flashes).length;
 const { node } = JSON.parse(read('package.json')).engines;
 
@@ -46,7 +46,7 @@ const NUMBERS = [
   [`up to ${numberIn('frontend/own', 'MOST_SAMPLES')} of your own`, `legfeljebb ${numberIn('frontend/own', 'MOST_SAMPLES')} sajátot`],
   [`each with up to ${MOST_LEDS} lights`, `egyenként legfeljebb ${MOST_LEDS} égővel`],
   [`videos of ${numberIn('frontend/shell', 'LENGTH_S')} seconds`, `${numberIn('frontend/shell', 'LENGTH_S')} másodperces videót`],
-  [`There are ${MUSIC_EFFECTS.length} effects for music`, `${MUSIC_EFFECTS.length} zenére mozgó effekt van`],
+  [`There are ${TO_SOUND.length} effects that move to music`, `${TO_SOUND.length} zenére mozgó effekt van`],
   [`up to ${LIMITS.layers} of them`, `legfeljebb ${LIMITS.layers} rétegből`],
   [`There are ${BLOCKS.length} building blocks`, `${BLOCKS.length} építőelem van`],
   [`one of ${RECIPES.length} templates`, `a ${RECIPES.length} sablon egyikével`],
@@ -73,11 +73,12 @@ for (const [i, [language, { text, and }]] of Object.entries(LISTS).entries()) {
     for (const parts of NUMBERS) says(parts[i]);
   });
 
-  test(`it names every language, effect for music and building block: ${language}`, async () => {
+  test(`it names every language, effect that moves to music and building block: ${language}`, async () => {
     const nameOf = new Intl.DisplayNames(language, { type: 'language' });
     says(`: ${asList(Object.keys(LANGUAGES).map(id => nameOf.of(id)))}.`);
-    const music = await textsOf(language, 'music');
-    says(`: ${asList(MUSIC_EFFECTS.map(({ id }) => `*${music.effects[id].title}*`))}.`);
+    const effects = await textsOf(language, 'effects');
+    const names = TO_SOUND.map(({ id }) => `*${effects[id].title}*`);
+    assert.ok(names.every(name => text.includes(name)), names.join());
     const lab = await textsOf(language, 'lab');
     says(`: ${asList(BLOCKS.map(({ id }) => `*${lab.blocks[id].name}*`))}.`);
   });

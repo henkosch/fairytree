@@ -93,6 +93,7 @@ export default {
     glitter_dust: { title: 'Csillámpor', text: 'Véletlen szikrák, minden füzéren ugyanazok. Mire való a seed.' },
     pebble: { title: 'Kavics a vízben', text: 'Hullámok terjednek a fa egy pontjából.' },
     warm_breath: { title: 'Meleg lélegzet', text: 'Minden fénynek saját tempója van.' },
+    a_lamp_a_beat: { title: 'Ütésenként egy lámpa', text: 'Zenére mozog. Hogyan kapja meg egy effekt azt, amit a mikrofon hall.' },
     two_sparrows: { title: 'Két veréb', text: 'Két fény kergeti egymást, és csillogó nyomot hagy.' },
     winter_evening: { title: 'Téli este', text: 'Három fényréteg: éjszaka, köd és dér, közöttük lámpák.' },
     midnight_bells: { title: 'Éjféli harang', text: 'Események rendszertelen időközökben, és ami utánuk marad.' },
@@ -130,6 +131,7 @@ export default {
   on_tree_named: 'Próba a valódi fán: {name}',
   tree_waiting: 'Akkor indul, amikor a kód hiba nélkül fut.',
   tree_on: 'A valódi fán is ez megy, a változtatások egy-két másodperc múlva látszanak rajta. Ha hibás a kód, ott az utolsó működő változat megy tovább.',
+  tree_rhythm: 'Amíg csak próbálod, ott kitalált ritmusra mozog, és nem arra, amit ez az oldal hall.',
   tree_before: 'A valódi fán az előző kód megy tovább, amíg ez el nem indul.',
   tree_broken: 'Ez a változat a valódi fán nem működik, ezért nem került ki rá: {message}',
   tree_flashes: 'Ez a változat villog, a villogás pedig ki van kapcsolva. A valódi fára nem került ki.',
@@ -155,7 +157,7 @@ export default {
   instead: {
     direction: 'A fromMiddle(place, direction) adja meg, hogy egy fény milyen messze van a fa közepétől egy adott irányban.',
     height: 'Ezt minden hely tudja magáról: place.height.',
-    beat: 'Zenéhez ott van a pulse(beats, fall), egyetlen villanáshoz a decay(age, fade).',
+    beat: 'Egyenletes ütemhez ott van a pulse(beats, fall), egyetlen villanáshoz a decay(age, fade).',
     places: 'Kezdd a placesOf(settings) függvénnyel.',
     wire: 'Ez a vezeték mentén festett. A térben így festhetsz: glow(picture, placesOf(settings), point, size, colour, strength). Azt, hogy egy fény hol van a vezeték mentén, a wireOf(settings) mondja meg.',
   },
@@ -188,6 +190,7 @@ export default {
   },
   needs: {
     settings: 'a beállítások kellenek: {settings}.',
+    sound: 'a hang kell, a colors harmadik értéke.',
     function: 'egy függvény kell, például () => [255, 90, 8].',
     colour: 'egy szín kell, például [255, 150, 30].',
     point: 'egy pont kell, például onSurface(1, 14).',

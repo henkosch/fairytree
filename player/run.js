@@ -4,13 +4,16 @@
  *
  * @typedef {object} Run  an effect on a tree
  * @property {number[]} leds  how many LEDs each string has
- * @property {Promise<{mood, defaults, titles, stories}>} ready  what the code says about itself, or what is
+ * @property {Promise<{mood, sound, defaults, titles, stories}>} ready  what the code says about itself, or what is
  *   wrong with it
- * @property {(from: number, count: number, params: object, how?: {fps?: number, string?: number}) =>
+ * @property {(from: number, count: number, params: object, how?: {fps?: number, string?: number, to?: object}) =>
  *   Promise<{frames: Uint8Array, ms: number}>} frames
  *   `count` pictures from number `from` on, `fps` (30) of them for each second of the show: r, g, b of every LED,
- *   string after string, or those of one `string` (1, 2, ...) only. `ms` is what one took to work out
- * @property {(how: {string: number, fps: number, params: object, seconds: () => number}) => Play} play
+ *   string after string, or those of one `string` (1, 2, ...) only. An effect that moves to sound gets
+ *   what a microphone hears with `to` (effects/engine/inside.js), or the made-up rhythm. `ms` is what one took to work out
+ * @property {(how: {string: number, fps: number, params: object, seconds: () => number, start: number, heard: object,
+ *   mayFlash: () => boolean}) => Play} play   `heard` is what the microphone hears (effects/engine/hearing/heard.js) on
+ *   the clock on which the show began at `start`
  * @property {(reason?: string) => void} close
  * @property {Error|null} closed  why there are no more pictures, once there are none
  *

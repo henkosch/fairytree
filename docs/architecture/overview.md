@@ -21,24 +21,26 @@ A **call** waits for the answer. A **message** is sent, and nobody waits.
 | # | From → to | Kind | What goes over it | Described in |
 |---|---|---|---|---|
 | 1 | Frontend → Server | call | HTTP and JSON: `POST` for what somebody does, `GET /api/state` for the whole state every 3 seconds | [Server API](../contracts/http.md), [all requests (OpenAPI)](../api/openapi.json); `npm run api-docs` shows them in Swagger UI |
-| 2 | Server ⇢ Frontend | message | The picture on the tree, for the 3D tree, while music or another program plays; and the values of the microphone's meter. An HTTP answer without an end, in pieces | [What comes by itself](../contracts/http.md#what-comes-by-itself) |
-| 3 | Frontend ⇢ Server | message | Pictures of an effect that is tried in the editor, and what the phone's microphone hears | [Live pictures](../contracts/code.md) |
+| 2 | Server ⇢ Frontend | message | The picture on the tree, for the 3D tree, while another program plays; what the tree hears; and the values of the microphone's meter. An HTTP answer without an end, in pieces | [What comes by itself](../contracts/http.md#what-comes-by-itself) |
+| 3 | Frontend ⇢ Server | message | Pictures of an effect that is tried in the editor; and what the phone's microphone hears: values, never sound | [Live pictures](../contracts/code.md) |
 | 4 | Home Assistant ⇄ Server | message | MQTT: orders in, state out | [MQTT topics](../contracts/mqtt.md) |
 | 5 | Server ⇄ Data folder | call | JSON files and own effects | [Files](../contracts/data.md) |
 | 6 | Microphone device ⇢ Server | message | UDP 11988: how strong 16 bands of pitches are, 50 times a second. Never sound | [Microphone](../contracts/music.md#a-separate-microphone-device) |
 | 7 | LedFx, xLights ⇢ Server | message | DDP, UDP 4048: finished pictures | [Other light programs](../contracts/player.md#pictures-of-other-light-programs) |
-| 8 | Server → Player | call | Which effect, since when, how bright; strings, search | **[Player API](player-api.md)** |
+| 8 | Server → Player | call | Which effect, since when, how bright; what a microphone hears; strings, search | **[Player API](player-api.md)** |
 | 9 | Player ⇢ Server | message | Events: a string is gone, has a new address, an effect has failed, or would flash | **[Player API](player-api.md#events)** |
 | 10 | Supervisor ⇄ processes of the strings | message | Messages between processes. One process for each string, so one fault does not stop the others | [Inside the player](../contracts/player.md) |
 | 11 | Player ⇢ Strings of lights | message | The pictures, in the maker's language. "Are you there?" is the only call | [Drivers](../contracts/driver.md) |
 
 ### How the tree moves to music
 
-1. The Voice PE says 50 times a second how strong each band is. *(6)*
-2. The server finds loudness and beats in it and draws the picture. *(`server/music-mode.js`)*
-3. The picture goes to the player *(8)*, from there to the strings *(11)*, and to the 3D tree if somebody looks *(2)*.
+Some effects move to sound. They are effects like all others, and get the sound of the moment besides the time.
 
-Once the effects for music are ordinary effects, the server sends only the values of the sound, and the player draws, as with every other effect.
+1. The Voice PE says 50 times a second how strong each band is *(6)*; or a phone hears the music, and says how loud it is and when there is a beat *(3)*.
+2. The server finds loudness and beats in what the Voice PE says, and decides whom the tree follows. *(`server/tree-sound.js`)*
+3. These values go to the player *(8)*, which draws and sends the picture *(11)*; and to the 3D tree if somebody looks *(2)*, which draws by itself, too.
+
+If no microphone listens there is nothing to send: every string and every page works out the same made-up rhythm from the time.
 
 ### How a choice gets to the lights
 

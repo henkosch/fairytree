@@ -204,6 +204,9 @@ export function createView(box) {
     /** Lays pictures over what plays (playback.js): cover(bytes), uncover({ rest_s, fade_s }). */
     cover: playback.cover,
     uncover: playback.uncover,
+    /** What effects that move to sound follow: hear(pieces), and whether anything may flash (playback.js). */
+    hear: playback.hear,
+    allowFlashing: playback.allowFlashing,
     /** Whether any of it is in the window, and tell() when that changes. */
     get isInSight() {
       return isVisible;

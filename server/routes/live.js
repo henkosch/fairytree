@@ -17,10 +17,10 @@ function sendInPieces(reply, { begin }) {
 }
 
 export async function live(app, { home, plays }) {
-  /** What covers the show on the lights, and what the microphone devices say: as it comes, or with `one` only the
-   * newest. */
+  /** What covers the show on the lights, what its effect moves to, and what the microphone devices say: as it comes, or
+   * with `one` only the newest. */
   app.get('/stream', async ({ tree, query }, reply) => {
-    const { fps = USUAL_RATE } = query, what = query.what.split(','), isOne = 'one' in query;
+    const { fps = USUAL_RATE } = query, what = [...new Set(query.what.split(','))], isOne = 'one' in query;
     // Only the computer that plays the lights listens to the devices.
     need(plays || !what.includes('sound'), 409, 'no players');
     const answer = home.watch({ tree, what, fps, isOne });
@@ -28,7 +28,7 @@ export async function live(app, { home, plays }) {
   });
 
   // Pictures of what somebody is writing, never the code.
-  app.post('/live/begin', async ({ tree, body }) => tree.live.begin(body));
+  app.post('/live/begin', async ({ tree }) => tree.live.begin());
   app.post('/live/stop', async ({ tree, body: { token } }) => tree.live.stop(token));
   app.register(async bytes => {
     bytes.removeAllContentTypeParsers();
@@ -37,10 +37,10 @@ export async function live(app, { home, plays }) {
     bytes.addContentTypeParser('*', async () => {
       throw new Refused(415, 'send the bytes of the pictures');
     });
-    bytes.post('/live/pictures', { bodyLimit: LARGEST }, async ({ tree, headers, query: { from, made }, body }) => {
+    bytes.post('/live/pictures', { bodyLimit: LARGEST }, async ({ tree, headers, query: { from }, body }) => {
       const token = headers['live-token'];
       need(token, 400, 'Live-Token');
-      return tree.live.pictures(token, from, body, { made_s: made === undefined ? undefined : made / 1000 });
+      return tree.live.pictures(token, from, body);
     });
   });
 }

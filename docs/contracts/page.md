@@ -15,7 +15,8 @@ The page never calls `fetch` for its data. `frontend/data/connection.js` returns
 | `next()` | the next one of the group that takes turns |
 | `endMoment()` | back now from what is only there for a moment (`moment` in the state) |
 | `saveProfile(profile)`, `saveRecipe(recipe)`, `saveGroup(group)`, `remove(id)` | without an `id` a new one; the state then tells its id as `saved` |
-| `saveMusic({ on, effect, sensitivity, device })` | whether the tree follows a microphone device, and how; see `POST /api/music` |
+| `saveMicrophone({ device, sensitivity })` | which microphone device the tree follows; see `POST /api/microphone` |
+| `sendSound(body)` | what the microphone of this page hears, for the tree; see `POST /api/sound`. Resolves to `{ by }`, whom the tree follows. Only with a server |
 | `timetable({ on, slots, slot, remove, was, follow })` | any of them; `was`: how the entry was when it was opened. An error with the status 409 and `answer.now` if somebody else has changed it since |
 | `layout()` | the tree's own layout, or null: then the page draws the living-room tree |
 | `saveClip(id, video)` | hands over a recorded video, webm or mp4 |
@@ -24,6 +25,7 @@ The page never calls `fetch` for its data. `frontend/data/connection.js` returns
 | `signOut()` | |
 | `live` | what trying code on the real tree asks (`frontend/data/live-requests.js`): `begin()`, `pictures(token, from, colours)`, `stop(token)`; null in the browser form |
 | `watchPictures(see)` | what covers the show on the lights and no page can draw ([http.md](http.md#what-comes-by-itself)): `see({ bytes })` for each picture and `see({ rest_s, fade_s })` at the end. Returns a function that ends it. Only with a server |
+| `watchHeard(see)` | what the effect on the tree moves to ([http.md](http.md#what-comes-by-itself)): `see({ pieces, made_s })`, the last [pieces of the sound](music.md#a-piece-of-sound) and when they were sent, on the clock of the server. Returns a function that ends it. Only with a server |
 | `watchSound(see)` | what the microphone devices in the home say, some 20 times a second ([http.md](http.md#what-comes-by-itself)): `see([{ id, name, ours, address, bands }])`, or `see(null)` while there is no connection for it. Returns a function that ends it. Only with a server |
 | `broker` | the connection to Home Assistant, there if `can.broker` is: `get()`, `change(settings)`; see `/api/mqtt` |
 | `backup` | all settings as one file, there if `can.backup` is: `get()`, `check(file)`, `restore(file)`, `before()`, `undo()`; see `/api/settings-backup`. `file` is a Blob of the type `application/json` |
@@ -48,11 +50,12 @@ A link can carry a show: `#show=aurora_3d&low=00ff88&fold_s=4.2`. A profile goes
 | `shell/real-tree.js` | the real tree that the page is about: the connection to it, what it last said, the way to another tree of the home |
 | `shell/picture.js` | which tree the picture shows, and how it looks |
 | `shell/current-show.js` | what plays here: choosing, tuning and saving it, following the real tree. `shell/show.js` says what a show is, `shell/flash-guard.js` whether one may play where nothing may flash |
-| `shell/tree-pictures.js` | whether pictures from the real tree cover the current show in the picture (`view.cover`), because it follows music or another light program plays on it |
-| `shell/microphone-sign.js` | the button on the picture with the tiny meter: there while the lights follow a microphone, of a device or of this page, and it leads to the choice of the microphone |
+| `shell/tree-pictures.js` | whether pictures from the real tree cover the current show in the picture (`view.cover`), because another light program plays on it |
+| `shell/sound.js` | what the effect on the screen moves to, if it moves to sound: the microphone of this page, or what the real tree hears (`view.hear`) |
+| `shell/microphone-sign.js` | the button on the picture with the tiny meter: there while the tree follows a microphone device or this page listens, and it leads to the choice of the microphone |
 | `shell/borrowing.js` | who has the screen instead of the current show |
 | `shell/trail.js`, `shell/side.js`, `shell/sheet.js`, `shell/places.js` | where one is; what is open beside the tree, and in the sheet; the bar with the places |
-| `shell/title.js`, `shell/chooser.js`, `shell/tree-chooser.js`, `shell/trouble.js` | what is written on the picture and above the cards. They draw what the others know; of their own they have only what was said last, whether a hint stands there, and what is searched for (how: `shell/search.js`). The way to the lights that follow music is a tile among the cards while all are shown, and a line above them under Party |
+| `shell/title.js`, `shell/chooser.js`, `shell/tree-chooser.js`, `shell/trouble.js` | what is written on the picture and above the cards. They draw what the others know; of their own they have only what was said last, whether a hint stands there, and what is searched for (how: `shell/search.js`). The filter with the note shows what moves to sound, with a line above the cards that leads to the microphone |
 | `shell/bar.js` | what the bar below the picture has on a phone: while the row with the lights is out of sight (`lights-in-bar` on the body) it has the switch and the brightness, and `passed` says that the name of what plays is out of sight, too |
 | `shell/cards.js`, `shell/lights.js`, `shell/playing.js`, `shell/turns.js` | the cards, the row with the switch and the brightness, the buttons back and forward, the line of the group that takes turns: they know nothing of the page. `shell/back-and-forward.js` has what the two buttons need of it |
 | `shell/editing.js`, `shell/filming.js`, `shell/links.js`, `shell/sharing.js`, `shell/full-screen.js`, `shell/picture-away.js`, `shell/picture-menu.js` | one button or two each, the last one the menu behind "…" on a phone; `shell/buttons.js` has those that only call something |
@@ -105,8 +108,12 @@ A file in `frontend/panels/` that exports `title` (a text key) and `open(box, { 
 | **`screen`** | **for a panel that plays something of its own** with `view.play` (`frontend/shell/borrowing.js`) |
 | `screen.borrow(guest)`, `screen.giveBack()` | the page shows the guest's name and leaves the screen alone in between |
 | `screen.isLentTo(guest)` | something that was chosen may have the screen by now |
-| `screen.isOnTree()`, `screen.together(on)` | the switch between the real tree and the screen, as below the picture. It is there for a guest that has `switched()`, which is called when it was used and does what follows |
-| `screen.codeOnTree(ask)` | for the effect editor, and for the music: `ask()` says whether code written on this page is on the real tree, `this` one that is open or the one `before`, or null |
+| `screen.codeOnTree(ask)` | for the effect editor: `ask()` says whether code written on this page is on the real tree, `this` one that is open or the one `before`, or null |
+| **`sound`** | **for the microphone of this page** (`frontend/shell/sound.js`) |
+| `sound.listenWith(microphone)` | it listens from now on, `{ watchSound }`, or with null not any more |
+| `sound.hear(pieces, late_s)` | the next pieces it hears, and how much later it is on the clock of the page. Returns them by that clock |
+| `sound.isListening()` | whether it does |
+| `sound.isForTree()`, `sound.send(body)` | whether the real tree is to move to it, too; tells it |
 | **the rest** | |
 | `state()`, `listen(tell)` | what the connection last said, and `tell(state)` whenever it says something. Returns a function that ends it |
 | `share(address, title)`, `linkWith(word)` | shares an address; the one of the page with `word` after the `#` |

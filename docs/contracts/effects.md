@@ -5,10 +5,11 @@ What draws a picture, and what can be put on the tree.
 ## Effect
 
 ```js
-export default { id, mood, flashes, measuring, defaults, colors, forString };
+export default { id, mood, sound, flashes, measuring, defaults, colors, forString };
 ```
 
-- `colors(time, settings)` returns one `[red, green, blue]` (whole numbers, 0 to 255) for every LED of string `settings.string` (1, 2, ...), `time` seconds after the effect started. It depends on nothing but `time`, `settings` and the tree, so every process and every browser draws the same picture.
+- `colors(time, settings)` returns one `[red, green, blue]` (whole numbers, 0 to 255) for every LED of string `settings.string` (1, 2, ...), `time` seconds after the effect started. It depends on nothing but `time`, `settings` and the tree (and the sound, below), so every process and every browser draws the same picture.
+- `sound: true` marks an effect that moves to sound: it gets the sound of the moment as well, `colors(time, settings, sound)`. What is in it, and where it comes from: [music.md](music.md). Whoever draws without a sound gives it the made-up rhythm (`drawer` in `effects/engine/draw.js`), a function of the time like all else. So it is drawn on cards and in videos, and measured, like every other effect.
 - `mood` is `calm`, `party` or `night`: the filters go by it, and the card says it. Every effect of ours has one, only the measuring patterns do not; for somebody's own it may be missing.
 - `flashes: true` marks an effect that flashes fast. That is three flashes a second over a large part of the tree, strong red counted by itself, or a sudden flash of the whole tree such as lightning (`effects/engine/flashing.js`). It is measured, not judged: `npm run record -- NAME` says whether an effect needs it, and records that for the tests. An effect that draws other frames than before has to be measured again. On few LEDs more effects flash: the server measures them once on its own layout, if it has one, and the state says which as `marks`. With several trees: on each. Measuring sees half a minute; when nothing may flash, the server also looks ahead while a show plays, and one that flashes later gets its mark then ([player.md](player.md)).
 - `measuring: true` marks one of our patterns that measure the tree or the LEDs (`effects/measuring/`): it can be put on the tree, but it is not among the effects to choose from. While it is on, nothing comes between, and the brightness does not touch it. An own effect cannot say this of itself.

@@ -10,6 +10,8 @@ const PROGRAM = 'Magic Fairy Tree', PROJECT = 'https://github.com/henkosch/magic
 const FULL = 100;
 /** `flash: short` and `long` of the action light.turn_on: something for a moment, and then back (moment.js). */
 const SHORT_S = 5, LONG_S = 20;
+/** Parts there were until 24 December 2026. With nothing but its platform Home Assistant takes one away. */
+const GONE = { music: { platform: 'switch' }, music_effect: { platform: 'select' } };
 const piece = name => `{{ value_json.${name} }}`;
 /** Beside the name of what plays. Nothing that changes with every message: Home Assistant would write it down each time. */
 const ABOUT_PLAYING = "{{ {'chosen_by': value_json.by_text, 'by': value_json.by, 'show': value_json.show} | tojson }}";
@@ -18,11 +20,10 @@ const ABOUT_PLAYING = "{{ {'chosen_by': value_json.by_text, 'by': value_json.by,
  * topics    of the tree, and `status` of the home (topics.js)
  * name      of the tree
  * effects   the names of all shows that can be chosen, and `groups` those of the groups, with the one for none
- * music     the names of the effects that follow music
  * text      finds a text by its key (names.js)
  * page      where our page is in Home Assistant (supervisor.js), or null
  */
-export function deviceOf({ topics, status, name, effects, groups, music, text, version, page }) {
+export function deviceOf({ topics, status, name, effects, groups, text, version, page }) {
   const { device, state, picture, set } = topics;
   const hears = { state_topic: state };
   const part = (platform, id, more) => ({ platform, unique_id: `${device}-${id}`, ...more });
@@ -70,18 +71,11 @@ export function deviceOf({ topics, status, name, effects, groups, music, text, v
       follow: part('button', 'follow', {
         name: text('entities.follow'), icon: 'mdi:clock-start', command_topic: set(ORDER.FOLLOW), ...withTimetable,
       }),
-      music: part('switch', 'music', {
-        ...hears, name: text('entities.music'), icon: 'mdi:music-note', command_topic: set(ORDER.MUSIC),
-        value_template: piece('music'),
-      }),
-      music_effect: part('select', 'music_effect', {
-        ...hears, name: text('entities.music_effect'), icon: 'mdi:music-box-multiple', command_topic: set(ORDER.MUSIC_EFFECT),
-        value_template: piece('music_effect'), options: music,
-      }),
       lights: part('binary_sensor', 'lights', {
         ...hears, name: text('entities.lights'), device_class: 'connectivity', entity_category: 'diagnostic',
         value_template: piece('lights'),
       }),
+      ...GONE,
     },
   };
 }

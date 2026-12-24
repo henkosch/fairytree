@@ -10,8 +10,8 @@ const AGAIN_MS = 1000; // after a mistake
 const FAR_AHEAD = 5 * FPS; // what is so far from now belongs to another moment
 
 /** An effect for view.play(). `tell(problem, over)` hears of mistakes while it
- * plays; `over` if the box is gone, otherwise it is tried again. */
-export function streamOf(box, params, tell) {
+ * plays; `over` if the box is gone, otherwise it is tried again. `sound`: whether it moves to sound. */
+export function streamOf(box, params, tell, { sound = false } = {}) {
   const size = 3 * box.leds.reduce((sum, n) => sum + n, 0);
   const pictures = new Map(); // picture number -> its colours
   let wanted = 0; // the number that is due
@@ -79,8 +79,11 @@ export function streamOf(box, params, tell) {
     },
     effect: {
       id: 'code',
+      sound,
       defaults: {},
       leds: box.leds,
+      /** For pictures to a microphone, which nobody can ask for ahead (effects/engine/hearing/asked.js). */
+      run: { leds: box.leds, frames: (from, count, _, how) => box.frames(from, count, params, how) },
       /** null as long as no picture has come at all. */
       colors(t, { string }) {
         const frame = Math.round(t * FPS);

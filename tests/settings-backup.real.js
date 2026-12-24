@@ -105,7 +105,7 @@ test('everything is saved, everything is changed, everything comes back, and the
   await post('timetable', { on: false, slots: slotsOf({ group }) });
   await post('lights', { brightness: 60, fps: 20 });
   await post('lights', { brightness: 35 }, 2);
-  await post('music', { on: false, effect: 'ripples', sensitivity: 0.5 });
+  await post('microphone', { sensitivity: 0.5 });
   await post('mqtt', { language: 'hu' });
   setNames(['tree.example']);
 

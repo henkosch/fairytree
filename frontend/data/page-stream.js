@@ -1,5 +1,5 @@
 /* What comes from the server by itself (server/message-stream.js): the pictures that cover
- * the show on the real tree, and what the microphone devices say. Whatever the page wants
+ * the show on the real tree, what its effect moves to, and what the microphone devices say. Whatever the page wants
  * comes in one answer that goes on and on, for a browser has only six connections to a
  * server, and other tabs need some of them. If the page wants something else, or the answer
  * gets old, it begins another one, and leaves the one before when that is there.
@@ -29,7 +29,7 @@ const PATIENCE_MS = 5000; // for an answer with single messages
 
 const seconds = () => performance.now() / 1000;
 /** Whose each kind of message is. */
-const TOPICS = { [KINDS.picture]: 'pictures', [KINDS.end]: 'pictures', [KINDS.sound]: 'sound' };
+const TOPICS = { [KINDS.picture]: 'pictures', [KINDS.end]: 'pictures', [KINDS.sound]: 'sound', [KINDS.heard]: 'heard' };
 /** Told in place of a message: for now nothing can come, whatever there is; and that it can, to whoever comes later than
  * others. */
 export const LOST = { isLost: true };
@@ -54,8 +54,8 @@ function openPaceWatch() {
   };
 }
 
-/** `of(path)` is the whole address of a request, with the tree in it. Returns watch(topic, see): the topic is 'pictures'
- * or 'sound', and see(message) gets its messages (shared/messages.js), pictures evenly and all in order, or LOST or
+/** `of(path)` is the whole address of a request, with the tree in it. Returns watch(topic, see): the topic is 'pictures',
+ * 'heard' or 'sound', and see(message) gets its messages (shared/messages.js), pictures evenly and all in order, or LOST or
  * OPEN. That returns what ends it. */
 export function openPageStream({ of }) {
   const watchers = new Map(); // topic -> those that see it
@@ -162,7 +162,7 @@ export function openPageStream({ of }) {
       arrive(mine);
       const news = messages.filter(({ kind }) => kind !== KINDS.alive);
       for (const message of news) tell(TOPICS[message.kind], message);
-      return news.some(({ kind, bytes }) => kind === KINDS.picture || (kind === KINDS.sound && bytes.length > 2));
+      return news.some(({ kind, bytes }) => kind === KINDS.picture || (kind !== KINDS.end && bytes.length > 2));
     }
     async function run() {
       while (!stopping.signal.aborted) {

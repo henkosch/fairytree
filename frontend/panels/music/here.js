@@ -1,5 +1,5 @@
-/* This device listens: one large button, and which effect. What happens behind it is
- * in session.js.
+/* This device listens: one large button, and what is heard. What happens behind it is in
+ * listening.js, and goes on when this is closed.
  */
 import { PROJECT } from '../../ui/addresses.js';
 import { el, icon } from '../../ui/dom.js';
@@ -7,37 +7,23 @@ import { current } from '../../ui/i18n.js';
 import { keyed, refill } from '../../ui/refill.js';
 import { whileSeen } from '../../ui/while-seen.js';
 import { listMicrophones, watchMicrophones, whyNoMicrophone } from './microphone.js';
-import { effectChoice, microphoneChoice, sensitivitySlider } from './controls.js';
+import { microphoneChoice, sensitivitySlider } from './controls.js';
+import { listeningOn } from './listening.js';
 import { openMeter } from './meter.js';
-import { openSession } from './session.js';
 
 const DEMO = 'https://henkosch.github.io/magic-fairy-tree/';
-/** Home Assistant Link: every picture goes by way of the internet, also from the next room. */
+/** Home Assistant Link: everything goes by way of the internet, also from the next room. */
 const isRelayed = () => location.hostname.endsWith('.ui.nabu.casa');
 const LOOK_MS = 60; // so often the sign that it hears something is drawn
 const QUIET_S = 6; // so long without music until that is said
-const AGAIN_MS = 1500; // so soon the panel is back if only the language is another one
-
-/** Closed while it played, only to be opened again in another language: { at, language }. */
-let left = null;
 
 /** Draws itself into the box; returns what ends it. */
-export function openHere(box, { connection, page, view, t }) {
+export function openHere(box, { connection, page, t }) {
   const note = (key, values) => el('p', { className: 'note' }, t(key, values));
   const link = (href, text) => el('a', { href, target: '_blank', rel: 'noopener' }, text);
   const chapter = name => `${PROJECT}/blob/main/docs/${name}${current() === 'hu' ? '.hu' : ''}.md`;
 
-  const session = openSession({
-    connection,
-    page,
-    view,
-    name: () => t('music.playing', { title: t(`music.effects.${session.now.effect.id}.title`) }),
-    changed() {
-      draw();
-      // Their names are told only after somebody has allowed the page to listen.
-      if (session.now.phase === 'on') lookForMicrophones();
-    },
-  });
+  const listening = listeningOn(page);
 
   // ------------------------------------------------- whether it hears something
   // Made once: it is drawn many times a second.
@@ -47,14 +33,12 @@ export function openHere(box, { connection, page, view, t }) {
   says.setAttribute('role', 'status');
   const meter = openMeter(t);
   const unwatchMeter = whileSeen(meter.element, () => {
-    const ends = [meter.play(), session.watchSound(meter.hear)];
+    const ends = [meter.play(), listening.watchSound(meter.hear)];
     return () => ends.forEach(end => end());
   });
   let beats = 0;
-  let isOnTree; // as the switch says it here
   function look() {
-    if (page.screen.isOnTree() !== isOnTree) draw(); // the same switch is below the picture, too
-    const heard = session.heard();
+    const heard = listening.heard();
     if (!heard) return;
     sign.style.setProperty('--loud', heard.swell.toFixed(2));
     if (heard.beats !== beats) sign.animate([{ scale: 1.25 }, { scale: 1 }], 260);
@@ -89,24 +73,10 @@ export function openHere(box, { connection, page, view, t }) {
   function startButton({ phase }) {
     const isOff = phase === 'off';
     const words = { off: 'music.start', asking: 'music.asking', on: 'music.stop' }[phase];
-    const props = { type: 'button', className: 'music-start', onclick: isOff ? session.start : session.stop };
+    const props = { type: 'button', className: 'music-start', onclick: isOff ? listening.start : listening.stop };
     const control = el('button', props, isOff ? icon('note') : sign, el('span', {}, t(words)));
     control.classList.toggle('on', !isOff);
     return keyed('start', control);
-  }
-  /** The same switch as below the picture. */
-  function where({ canReach }) {
-    isOnTree = page.screen.isOnTree();
-    if (!canReach) return null;
-    const side = (key, isOn) => {
-      const one = el('button', { type: 'button', textContent: t(key), onclick: () => page.screen.together(isOn) });
-      one.setAttribute('aria-pressed', isOnTree === isOn);
-      return one;
-    };
-    const both = el('div', { className: 'switch' }, side('ui.together', true), side('ui.only_here', false));
-    both.setAttribute('role', 'group');
-    both.setAttribute('aria-label', t('ui.where'));
-    return both;
   }
   let microphones = []; // those of this device, as far as the browser tells
   let isOver = false;
@@ -126,38 +96,38 @@ export function openHere(box, { connection, page, view, t }) {
     const gone = microphone && !chosen ? [microphone] : [];
     const usual = { id: '', text: t('music.microphone_usual') };
     const choices = [usual, ...[...microphones, ...gone].map(({ id, label }) => ({ id, text: label }))];
-    const choose = id => session.listenWith(microphones.find(one => one.id === id) ?? null);
+    const choose = id => listening.listenWith(microphones.find(one => one.id === id) ?? null);
     return [
       microphoneChoice(t('music.microphone'), choices, (chosen ?? microphone)?.id ?? '', choose),
       isMissing ? note('music.microphone_missing', { name: microphone.label }) : null,
     ];
   }
   function draw() {
-    const { now } = session;
+    const { now } = listening;
     const why = whyNoMicrophone();
     if (now.phase !== 'on') say('');
     refill(box, () => [
-      el('p', { className: 'lead' }, t('music.what')),
-      ...(why ? instead(why) : [startButton(now), says, isRelayed() && now.canReach ? note('music.relayed') : null]),
+      ...(why ? instead(why) : [startButton(now), says, isRelayed() && connection.can.tree ? note('music.relayed') : null]),
       now.note ? el('p', { className: 'music-note', role: 'status' }, t(now.note)) : null,
       ...(now.phase === 'on' ? [meter.element, el('p', { className: 'note' }, `${t('music.meter_note')} ${t('music.meter_marks')}`)] : []),
       ...(why ? [] : whichOne(now)),
-      ...(why ? [] : [where(now), ...effectChoice(t, now.effect.id, session.choose)]),
-      ...(why ? [] : sensitivitySlider(t, now.sensitivity, session.setSensitivity)),
+      ...(why ? [] : sensitivitySlider(t, now.sensitivity, listening.setSensitivity)),
       el('p', { className: 'note music-private' }, t('music.private')),
     ]);
   }
   draw();
   lookForMicrophones();
   const unwatchMicrophones = watchMicrophones(lookForMicrophones);
-  if (left && left.language !== current() && performance.now() - left.at < AGAIN_MS) session.start();
-  left = null;
+  const unlisten = listening.listen(() => {
+    draw();
+    // Their names are told only after somebody has allowed the page to listen.
+    if (listening.now.phase === 'on') lookForMicrophones();
+  });
   return () => {
     isOver = true;
+    unlisten();
     unwatchMicrophones();
     clearInterval(looking);
     unwatchMeter();
-    if (session.now.phase === 'on') left = { at: performance.now(), language: current() };
-    session.close();
   };
 }

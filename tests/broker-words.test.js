@@ -78,11 +78,10 @@ test('what is asked of the light, in the words of Home Assistant and in plain on
 const names = {
   shows: named('Snow'),
   groups: named('Party'),
-  music: named('Marbles'),
   none: 'No group',
   words: wordsIn(key => key.replace('entities.', '')),
 };
-const NOTHING_COVERS = { live: false, music: false, received: { shown: false }, music_device: { on: false, effect: '0', shown: false } };
+const NOTHING_COVERS = { live: false, received: { shown: false } };
 
 test('the state in the words of Home Assistant', () => {
   const strings = (...oks) => oks.map(ok => ({ ok }));
@@ -95,9 +94,8 @@ test('the state in the words of Home Assistant', () => {
     group: '0',
     timetable: { on: true, slots: [{}] },
     strings: strings(true, true),
-    music_device: { on: true, effect: '0' },
   };
-  const all = { state: 'ON', brightness: 40, effect: 'Snow', show: '0', playing: 'Snow', by: 'group', by_text: 'by_group', group: 'Party', timetable: 'ON', lights: 'ON', music: 'ON', music_effect: 'Marbles' };
+  const all = { state: 'ON', brightness: 40, effect: 'Snow', show: '0', playing: 'Snow', by: 'group', by_text: 'by_group', group: 'Party', timetable: 'ON', lights: 'ON' };
   assert.deepEqual(stateOf(tree, names), all);
   const dark = { ...tree, by: 'hand', show: { id: null }, rotate: false, timetable: { on: true, slots: [] }, strings: strings(true, false) };
   const nothing = { state: 'OFF', effect: null, show: null, playing: 'off', by: 'hand', by_text: 'by_hand', group: 'No group', timetable: null, lights: 'OFF' };
@@ -112,9 +110,7 @@ test('what plays, and who decided that', () => {
   assert.equal(said({}), 'Snow,timetable,by_timetable');
   assert.equal(said({ show: { id: null } }), 'off,timetable,by_timetable', 'the timetable has them off');
   assert.equal(said({ live: true }), 'by_program,program,by_program', 'somebody tries an effect of their own');
-  assert.equal(said({ live: true, music: true }), 'by_music,music,by_music', 'the page does not say which');
   assert.equal(said({ received: { shown: true } }), 'by_program,program,by_program');
-  assert.equal(said({ music_device: { effect: '0', shown: true } }), 'Marbles,music,by_music');
   assert.equal(said({ moment: { left_s: 5, covers: true } }), 'Snow,moment,by_moment');
   assert.equal(said({ moment: { left_s: 5, covers: false } }), 'Snow,timetable,by_timetable', 'it is only dimmer');
   assert.deepEqual(nowPlaying({ ...tree, show: { id: 'a pattern' } }, names), { playing: null, by: null, by_text: null });
@@ -193,13 +189,14 @@ test('the guide calls every part as it is called in Home Assistant', async () =>
     const { text, ...others } = await openNames(language);
     const guide = fs.readFileSync(path.join(import.meta.dirname, '..', 'docs', file), 'utf8');
     const topics = topicsOf('0a1b2c3d').ofTree('1');
-    const { components } = deviceOf({ topics, status: '', name: '', effects: [], groups: [], music: [], text, version: '1' });
+    const { components } = deviceOf({ topics, status: '', name: '', effects: [], groups: [], text, version: '1' });
     const its = slug(others.ofTree([{ id: '1' }], '1'));
-    const ids = Object.values(components).map(({ platform, name }) => `${platform}.${its}${name ? `_${slug(name)}` : ''}`);
-    const used = guide.match(new RegExp(`\\b(${Object.values(components).map(one => one.platform).join('|')})\\.${its}\\w*`, 'g'));
+    const parts = Object.values(components).filter(({ unique_id: id }) => id);
+    const ids = parts.map(({ platform, name }) => `${platform}.${its}${name ? `_${slug(name)}` : ''}`);
+    const used = guide.match(new RegExp(`\\b(${parts.map(one => one.platform).join('|')})\\.${its}\\w*`, 'g'));
     assert.ok(used.length > 10);
     for (const id of used) assert.ok(ids.includes(id), `${file}: there is no ${id}`);
-    for (const { name } of Object.values(components)) assert.ok(!name || guide.includes(`| ${name} |`), `${file}: ${name}`);
+    for (const { name } of parts) assert.ok(!name || guide.includes(`| ${name} |`), `${file}: ${name}`);
   }
 });
 
@@ -207,12 +204,12 @@ test('the guide calls every part as it is called in Home Assistant', async () =>
 async function described(language, { groups = [], name = 'The tree', ...more } = {}) {
   const { text } = await openNames(language);
   const topics = topicsOf('0a1b2c3d').ofTree('2');
-  return deviceOf({ topics, status: 'status', name, effects: [], groups, music: [], text, version: '1', ...more });
+  return deviceOf({ topics, status: 'status', name, effects: [], groups, text, version: '1', ...more });
 }
 
 test('a part is known by the same id for ever: whoever has it in an automation keeps it', async () => {
   // Those of the first version that was in anybody's home. Never change one, whatever the part is called.
-  const KINDS = { light: 'light', group: 'select', next: 'button', timetable: 'switch', follow: 'button', music: 'switch', music_effect: 'select', lights: 'binary_sensor' };
+  const KINDS = { light: 'light', group: 'select', next: 'button', timetable: 'switch', follow: 'button', lights: 'binary_sensor' };
   for (const language of LANGUAGES) {
     const { device, components } = await described(language);
     assert.deepEqual(device.identifiers, ['magic-fairy-tree-0a1b2c3d-2']);
@@ -220,7 +217,9 @@ test('a part is known by the same id for ever: whoever has it in an automation k
       assert.equal(components[id].unique_id, `magic-fairy-tree-0a1b2c3d-2-${id}`);
       assert.equal(components[id].platform, platform);
     }
-    const called = Object.values(components).map(part => part.name);
+    // Those that are gone are taken away by a word of nothing but their platform.
+    assert.deepEqual([components.music, components.music_effect], [{ platform: 'switch' }, { platform: 'select' }]);
+    const called = Object.values(components).filter(part => part.unique_id).map(part => part.name);
     assert.equal(new Set(called).size, called.length, `${language}: two parts are called the same`);
   }
 });

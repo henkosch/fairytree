@@ -4,7 +4,7 @@
 import { el } from '../../ui/dom.js';
 import { has, t } from '../../ui/i18n.js';
 import { argumentText, cardFor, helperCard, lineFor, signature } from './cards.js';
-import { ALL, LED, MATH, NAMES } from './lists.js';
+import { ALL, LED, MATH, NAMES, SOUND } from './lists.js';
 import { progress, remember } from '../../own/works.js';
 import { argumentNames, callAt, defaultsIn, fieldAt, meaningAt, ownNames } from './meaning.js';
 import { imported } from './source.js';
@@ -98,8 +98,8 @@ export function openWordHelp({ line, isLesson }) {
       const dom = found && cardFor(found, describe(found, text, top));
       return dom && { from: found.from, to: found.to, dom };
     },
-    /** In the braces of `recent` the names it knows, after `settings.` the settings, after `Math.` and `place.`
-     * what they have, else our functions and the names in the text. `object` is what stands before the dot, or
+    /** In the braces of `recent` the names it knows, after `settings.` the settings, after `Math.`, `place.` and
+     * `sound.` what they have, else our functions and the names in the text. `object` is what stands before the dot, or
      * null. */
     complete({ text, top, pos, object }) {
       const field = fieldAt(text, top, pos);
@@ -107,7 +107,9 @@ export function openWordHelp({ line, isLesson }) {
       if (object === null) return namesIn(text, top);
       if (object === 'Math') return members(MATH, 'function', name => `helpers.math.${name}`);
       if (object === 'place') return members(LED, 'property', name => `helpers.words.${name}`);
-      return object === argumentNames(text, top).settings ? settingsOf(text, top) : [];
+      const { settings, sound } = argumentNames(text, top);
+      if (object === sound) return members(SOUND, 'property', name => `helpers.sound.${name}`);
+      return object === settings ? settingsOf(text, top) : [];
     },
     /** A helper with so many arguments comes into the code. The first time it is said how one goes on to the next. */
     filling(count) {

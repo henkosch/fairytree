@@ -1,5 +1,5 @@
-/* Finding effects by the words on their cards: the name and the story. It knows
- * nothing of the page.
+/* Finding effects by the words on their cards: the name, the story, and what else is said there.
+ * It knows nothing of the page.
  */
 const LONG = 4; // letters a word needs before a slip in it is forgiven
 const INSIDE_NAMES = 3; // and before it is looked for in the middle of a name, which may be put together of several
@@ -23,8 +23,11 @@ function nearlyBegins(word, typed) {
   );
 }
 
+/** By these one finds what moves to sound, whichever language the page speaks. */
+export const SOUND_WORDS = 'music sound microphone mic zene zenes hang mikrofon Musik Klang Mikrofon';
+
 /** The ids of the effects in which every word is found, those with all of them in the name first. `cards` are
- * { id, title, story }. Whoever types accents means them, if there is anything like it; only when nothing is found
+ * { id, title, story, more }, `more` being further words. Whoever types accents means them, if there is anything like it; only when nothing is found
  * accents are left out, and then slips are forgiven. */
 export function search(typed, cards) {
   const wanted = clean(typed);
@@ -39,7 +42,8 @@ export function search(typed, cards) {
     const isIn = text => word => wordsOf(read(text)).some(one => isLike(one, word));
     const isInName = ({ title }) => word => isIn(title)(word) || (word.length >= INSIDE_NAMES && read(title).includes(word));
     const byName = cards.filter(card => words.every(isInName(card)));
-    const byStory = cards.filter(card => words.every(word => isInName(card)(word) || isIn(card.story)(word)));
+    const isOnCard = card => word => isInName(card)(word) || isIn(`${card.story} ${card.more ?? ''}`)(word);
+    const byStory = cards.filter(card => words.every(isOnCard(card)));
     const found = [...new Set([...byName, ...byStory])];
     if (found.length) return found.map(({ id }) => id);
   }

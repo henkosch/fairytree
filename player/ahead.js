@@ -19,8 +19,12 @@
  *   Until then, and if they are a mistake, the ones before are shown.
  * - A mistake somewhere among several: they are asked for once more, one by one up
  *   to the number `singly`. The one with the mistake says so when it is due.
+ * - An effect that moves to sound gets the made-up rhythm this way. What a microphone
+ *   hears nobody knows ahead, so then each picture is asked for when it is due (asked.js).
  */
+import { openAsked } from '../effects/engine/hearing/asked.js';
 import { sleep } from '../shared/node/clock.js';
+import { openToSound } from './effects.js';
 
 const AHEAD_S = 1;
 const REST_MS = 50;                      // between two looks whether there is something to do
@@ -31,8 +35,8 @@ const MOST_TOGETHER = 10;
 const PREPARED_S = 0.3;
 const PREPARING_MS = 1000;
 
-/** Returns a play (run.js). `seconds()` says for how long the show has been on. */
-export function playAhead(run, { string, fps, params, seconds }) {
+/** Returns a play (run.js). `seconds()` says for how long the show has been on, and the rest is there. */
+export function playAhead(run, { string, fps, params, seconds, start, heard, mayFlash }) {
   const pictures = new Map();            // number -> the bytes of a picture, or the mistake made instead of it
   let next = 0;                          // the number of the next one to ask for
   let singly = 0;                        // up to this number they are asked for one by one, to find a mistake
@@ -40,6 +44,8 @@ export function playAhead(run, { string, fps, params, seconds }) {
   let tuned = null;                      // settings that have not proved themselves yet: { params, resolve, reject }
   let last = { number: -1, picture: [] };
   let closed = false;
+  let isPrepared = false;                // it has begun
+  let toSound = null;                    // for an effect that moves to sound (to-sound.js)
 
   const due = () => Math.floor(seconds() * fps);
   const together = () => (next < singly ? 1 : Math.min(MOST_TOGETHER, Math.max(1, Math.floor(TOGETHER_MS / each_ms))));
@@ -87,10 +93,12 @@ export function playAhead(run, { string, fps, params, seconds }) {
     } catch (mistake) { trial.reject(mistake); }
     if (tuned === trial) tuned = null;
   }
+  /** Whether nothing is seen of what is asked for ahead. */
+  const isAllHeard = () => isPrepared && toSound && heard.shareAt(start + seconds()) === 1;
   async function keepGoing() {
     while (!closed && !run.closed) {
       if (tuned) await tryTuned();
-      else if (next - due() + together() <= AHEAD_S * fps) await askForSome();
+      else if (!isAllHeard() && next - due() + together() <= AHEAD_S * fps) await askForSome();
       else await sleep(REST_MS);
     }
     tuned?.resolve();
@@ -98,31 +106,46 @@ export function playAhead(run, { string, fps, params, seconds }) {
 
   /** Resolves when there is enough to begin with. A mistake right at the beginning is an error. */
   async function prepare() {
-    await run.ready;
+    const { sound } = await run.ready;
+    if (sound) followSound();
     keepGoing();
     const until = performance.now() + PREPARING_MS;
     // The first one was asked for ahead of time, so it may not be due yet. Before that there is nothing to show.
     const isFirstDue = () => pictures.size > 0 && pictures.keys().next().value <= due();
-    const isPrepared = () => next - due() >= PREPARED_S * fps || performance.now() >= until;
-    while (!isFirstDue() || !isPrepared()) {
+    const isEnough = () => next - due() >= PREPARED_S * fps || performance.now() >= until;
+    while (!isFirstDue() || !isEnough()) {
       if (closed || run.closed) throw run.closed ?? new Error('closed');
       await sleep(5);
     }
     const [first] = pictures.values();
     if (first instanceof Error) throw first;
+    isPrepared = true;
+  }
+  function followSound() {
+    const asked = openAsked(run, heard);
+    toSound = openToSound({
+      heard, mayFlash, which: [string - 1],
+      draw(second, sound, which, moment) {
+        if (!sound) return [pictureAt(second)];
+        const all = asked(second, moment, params);
+        return all && which.map(s => all[s]);
+      },
+    });
+  }
+  /** What was asked for ahead. */
+  function pictureAt(second) {
+    const wanted = Math.round(second * fps);
+    let number = last.number;
+    for (const one of pictures.keys()) if (one <= wanted && one > number) number = one;
+    if (number > last.number) last = { number, picture: pictures.get(number) };
+    else if (run.closed) throw run.closed;
+    for (const one of pictures.keys()) if (one <= number) pictures.delete(one);
+    if (last.picture instanceof Error) throw last.picture;
+    return coloursOf(last.picture);
   }
   return {
     ready: prepare(),
-    at(second) {
-      const wanted = Math.round(second * fps);
-      let number = last.number;
-      for (const one of pictures.keys()) if (one <= wanted && one > number) number = one;
-      if (number > last.number) last = { number, picture: pictures.get(number) };
-      else if (run.closed) throw run.closed;
-      for (const one of pictures.keys()) if (one <= number) pictures.delete(one);
-      if (last.picture instanceof Error) throw last.picture;
-      return coloursOf(last.picture);
-    },
+    at: second => (toSound ? toSound(second, start + second)[0] : pictureAt(second)),
     tune(changed) {
       tuned?.resolve();                  // nobody waits for those any more
       const { promise, resolve, reject } = Promise.withResolvers();

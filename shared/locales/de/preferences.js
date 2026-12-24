@@ -22,7 +22,7 @@ export default {
   homeassistant: 'Home Assistant',
   homeassistant_for: 'Den Baum auch von dort aus schalten und in Automationen verwenden.',
   programs_for: 'xLights, LedFx und andere können den Baum steuern, auch zu Musik.',
-  music_for: 'Die Lichter folgen der Musik, die dieses Telefon oder dieser Computer hört.',
+  music_for: 'Effekte, die sich zu dem bewegen, was ein Mikrofon hört: das dieses Telefons oder das eines eigenen Geräts.',
   password_for: 'Damit nicht jeder in deinem Heimnetz die Lichter verstellen kann.',
   backup: 'Sichern und wiederherstellen',
   backup_for: 'Alle Einstellungen in einer Datei, auch für den Umzug auf einen anderen Computer.',

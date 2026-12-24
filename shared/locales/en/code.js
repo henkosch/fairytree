@@ -95,6 +95,7 @@ export default {
     glitter_dust: { title: 'Glitter Dust', text: 'Sparks by chance, the same on every string. What a seed is.' },
     pebble: { title: 'Pebble', text: 'Waves spread from a point of the tree.' },
     warm_breath: { title: 'Warm Breath', text: 'Every light has its own pace.' },
+    a_lamp_a_beat: { title: 'A Lamp a Beat', text: 'It moves to music. How an effect gets what the microphone hears.' },
     two_sparrows: { title: 'Two Sparrows', text: 'Two lights chase each other and leave glitter behind.' },
     winter_evening: { title: 'Winter Evening', text: 'Three layers of light, night, fog and frost, with lamps between them.' },
     midnight_bells: { title: 'Midnight Bells', text: 'Events at irregular moments, and what they leave behind.' },
@@ -132,6 +133,7 @@ export default {
   on_tree_named: 'Try it on the real tree: {name}',
   tree_waiting: 'Starting as soon as the code runs without a mistake.',
   tree_on: 'The real tree shows it too. A change takes one or two seconds; if there is a mistake in the code, the last version that worked goes on there.',
+  tree_rhythm: 'While you try it there, it moves to a made-up rhythm and not to what this page hears.',
   tree_before: 'The code before this one goes on on the real tree until this one runs.',
   tree_broken: 'This version does not work on the real tree, so it was not sent there: {message}',
   tree_flashes: 'This version flashes, and flashing is switched off. It was not sent to the real tree.',
@@ -157,7 +159,7 @@ export default {
   instead: {
     direction: 'fromMiddle(place, direction) says how far a light is from the middle of the tree in a direction.',
     height: 'Every place knows it: place.height.',
-    beat: 'For music there is pulse(beats, fall), for a single flash decay(age, fade).',
+    beat: 'For an even beat there is pulse(beats, fall), for a single flash decay(age, fade).',
     places: 'Begin with placesOf(settings).',
     wire: 'It painted along the wire. In the room you paint with glow(picture, placesOf(settings), point, size, colour, strength); how far along the wire each light is, says wireOf(settings).',
   },
@@ -190,6 +192,7 @@ export default {
   },
   needs: {
     settings: 'the settings: {settings}.',
+    sound: 'the sound, the third argument of colors.',
     function: 'a function, such as () => [255, 90, 8].',
     colour: 'a colour, such as [255, 150, 30].',
     point: 'a point, such as onSurface(1, 14).',

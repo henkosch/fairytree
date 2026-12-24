@@ -13,10 +13,12 @@
  * @property {number} start  since when it plays, on our clock
  * @property {{ id: string|null }} [covers]  it is there for a moment only, over this one (server/moment.js)
  * @property {number} [fade_s]  how long the show before takes to fade into it
+ * @property {boolean} [mayFlash]  whether anything may
  * @property {number} [blend_s]  how long other settings of the same show take to blend in; without it they are
  *   there at once
  */
 import { same } from '../effects/engine/catalogue/settings.js';
+import { openHeard } from '../effects/engine/hearing/heard.js';
 import { openRun } from './run.js';
 
 const FADE_S = 1;
@@ -39,12 +41,13 @@ function goesOn(show, next) {
 /** Whether it takes the place of the other one where that is, without a fade. */
 const takesItsPlace = (show, next) => next.start === show.start && (next.id === null) === (show.id === null);
 
-/** `clock()` gives the seconds of our clock, `isCovered()` whether nobody sees the show just now. `events`:
+/** `clock()` gives the seconds of our clock, `isCovered()` whether nobody sees the show just now, and `heard` is what a
+ * microphone hears (effects/engine/hearing/heard.js). `events`:
  *   began(show, anew)      it is on now; `anew`: it was before, and is drawn afresh
  *   refused(error, show)   it does not work, and what was on goes on
  *   mistake(error, show)   it made one while it plays, and the last picture stays
  *   ended(error, show)     its process has ended; it is started again after a while */
-export function openMixer({ string, clock, isCovered = () => false, open = openRun, events }) {
+export function openMixer({ string, clock, isCovered = () => false, heard = openHeard(), open = openRun, events }) {
   let fps = 30;
   let tick = 0;                          // the frame being made, from the start of the show
   let on = null;                         // the show that is on, as begin() makes it
@@ -73,10 +76,12 @@ export function openMixer({ string, clock, isCovered = () => false, open = openR
   /** `shared` is the run of the show that is on, if it only gets other settings: it still belongs to that one. */
   function begin(show, anew, shared = null) {
     const run = shared ?? runOf(show);
-    const play = run.play({ string, fps, params: show.params, seconds: () => clock() - show.start });
-    const made = { show, run, play, anew, isGuest: shared !== null, close };
+    const { params, start } = show;
+    const made = { show, run, play: null, anew, isGuest: shared !== null, close };
+    const mayFlash = () => made.show.mayFlash !== false;
+    made.play = run.play({ string, fps, params, start, seconds: () => clock() - start, heard, mayFlash });
     function close() {
-      play.close();
+      made.play.close();
       if (!made.isGuest) run.close();
     }
     return made;

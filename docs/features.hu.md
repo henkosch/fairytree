@@ -10,7 +10,7 @@ A teljes lista arra a kérdésre, hogy „tudja-e ezt is?”. Hogy mit hogyan ke
 
 ## Nézelődés és választás
 
-- 75 effekt van benne: 44 nyugis, 25 bulis és 6 halvány, éjszakára való.
+- 86 effekt van benne: 45 nyugis, 35 bulis és 6 halvány, éjszakára való.
 - Az effektek a fa alakjához készültek: azt is tudják, hol van az égő a térben, nem csak azt, hányadik a vezetéken.
 - Minden effektnek van kártyája, rajta rövid videóval és egy-két mondatos történettel.
 - A kártyák hangulat szerint szűrhetők: nyugis, bulis, éjszakai.
@@ -60,13 +60,13 @@ A teljes lista arra a kérdésre, hogy „tudja-e ezt is?”. Hogy mit hogyan ke
 
 ## Zene
 
-- A fények követik a zenét, amelyet egy telefon vagy számítógép mikrofonja hall. Ehhez https címen megnyitott oldal kell, például a Home Assistant Linken át, vagy egy böngésző azon a gépen, amelyen a program fut; az oldal megmondja, nálad mi működik.
-- 10 zenére mozgó effekt van: *Kövek a vízben*, *Megpiszkált tűz*, *Hárman a szélben*, *Golyópálya*, *Lámpások kórusa*, *Fénylapok*, *Hangszínoszlopok*, *Basszusrobbanás*, *Diszkógömb* és *Fénysíkok*.
+- 10 zenére mozgó effekt van: *Kövek a vízben*, *Megpiszkált tűz*, *Hárman a szélben*, *Golyópálya*, *Lámpások kórusa*, *Fénylapok*, *Hangoszlopok*, *Visszatér a basszus*, *Tükörgömb* és *Forduló fénysíkok*.
+- Ugyanolyan effektek, mint a többi: lehetnek kedvencek, tehetők csoportba és időzítésbe, átszínezhetők, ott vannak a Home Assistantban, és a kódjuk is megnézhető és módosítható.
+- Azt követik, amit egy telefon vagy számítógép mikrofonja hall, és ha egy sem figyel, egy kitalált ritmust. A mikrofonhoz https címen megnyitott oldal kell, például a Home Assistant Linken át, vagy egy böngésző azon a gépen, amelyen a program fut; az oldal megmondja, nálad mi működik.
 - A hangos és a halk zenéhez maguktól igazodnak, és az érzékenység is állítható.
 - Mehetnek csak a képernyőn vagy a valódi fán is; ezt telefonnal és valódi fával is kipróbáltuk.
-- Ha 3 percig nem szól zene, a figyelés magától leáll.
 - A telefon helyett külön mikrofonos eszköz is figyelheti a zenét: egy Home Assistant Voice PE a mi kiegészítésünkkel, vagy egy ESP32 WLED-del (ez utóbbi *csak szimulálva*). Egy Voice PE-vel valódi fán is kipróbáltuk. [Beállítása](music.hu.md)
-- Ilyen eszközzel a fa megnyitott oldal nélkül is minden hangra mozdul, és csendben is lágyan megy tovább.
+- Ilyen eszközzel megnyitott oldal nélkül is minden hangra mozdulnak, és csendben is lágyan mennek tovább.
 - Kiválasztható, melyik mikrofon figyeljen: a telefon vagy a számítógép mikrofonjai közül az egyik, vagy fánként egy az otthoni mikrofonos eszközök közül.
 - Kis sávok élőben mutatják, mit hallanak a mikrofonok, a zene beállításainál és a fa képén is, így látszik, hogy működik-e.
 - A 3D-s fa azt is mutatja, amit a mikrofonos eszköz vagy egy másik fényprogram játszik a valódi fán.
@@ -88,7 +88,7 @@ A teljes lista arra a kérdésre, hogy „tudja-e ezt is?”. Hogy mit hogyan ke
 
 - Az Effektíróban JavaScriptben írható effekt, amely gépelés közben látszik a 3D-s fán.
 - A bevezető 9 lépésből áll, kis feladatokkal, és kipipálja, amit megoldottál.
-- 10 példa van benne, és bármelyik beépített effekt programja is megnyitható másolatként.
+- 11 példa van benne, és bármelyik beépített effekt programja is megnyitható másolatként.
 - A szerkesztő kiegészíti és elmagyarázza a segédfüggvényeket, színválasztója is van, és megmutatja, melyik sorban van a hiba.
 - Egy ellenőrzés megméri, hogy az effekt villog-e, van-e benne elég sötét rész, mozog-e, és elég gyors-e.
 - Írás közben a valódi fán is kipróbálható, és ha kilépsz, a fa visszatér ahhoz, ami előtte ment.
@@ -124,7 +124,7 @@ A teljes lista arra a kérdésre, hogy „tudja-e ezt is?”. Hogy mit hogyan ke
 
 - Az egész program futhat a Home Assistant OS alkalmazásaként: az oldal ott van az oldalsávban, és a Home Assistant belépése védi. 64 bites processzor kell hozzá.
 - Minden fa megjelenhet ott lámpaként, be- és kikapcsolással, fényerővel és az összes effektjével. MQTT-bróker és Home Assistant 2024.11 vagy újabb kell hozzá; alapból ki van kapcsolva, és mindegy, hol fut a program.
-- A Home Assistantban az is látszik, mi megy éppen, ki döntött így, és egy kép az effektről; kezelhetők a kedvenccsoportok, a következő effekt, az időzítés és a zenekövetés, és kiderül, válaszol-e minden füzér. Az irányítópultra van egy [bemásolható kártya](home-assistant.hu.md#kártya-az-irányítópultra).
+- A Home Assistantban az is látszik, mi megy éppen, ki döntött így, és egy kép az effektről; kezelhetők a kedvenccsoportok, a következő effekt és az időzítés, és kiderül, válaszol-e minden füzér. Az irányítópultra van egy [bemásolható kártya](home-assistant.hu.md#kártya-az-irányítópultra).
 - Egy automatizmus rövid időre is kérhet egy effektet vagy egy fényerőt, egy másodperctől egy óráig. Utána minden olyan, mint előtte: a nem mentett színek, a csoport, az időzítés vagy a lekapcsolt fa is. Egy tervrajzzal ehhez gépelni sem kell.
 - Mindez automatizmusokban is használható; az [útmutatóban](home-assistant.hu.md#példa-automatizmusok) van példa alkonyra, éjfélre, ajtócsengőre, filmhez, zenelejátszóra és egy eltűnt füzérre (*csak tesztekben próbáltuk*).
 - Ha alkalmazásként fut, a Home Assistant biztonsági mentéseiben a beállításaid is benne vannak.
@@ -145,7 +145,7 @@ A teljes lista arra a kérdésre, hogy „tudja-e ezt is?”. Hogy mit hogyan ke
 
 ## Biztonság és adatvédelem
 
-- A gyorsan villogó effekteket jelölés mutatja a kártyájukon; a 75-ből ilyen 9.
+- A gyorsan villogó effekteket jelölés mutatja a kártyájukon; a 86-ből ilyen 9.
 - Egy kapcsoló minden villogást távol tart a fától, bárhonnan indulna: kézzel, időzítéssel, a Home Assistantból, más fényprogramból, zenére vagy saját effektben. Ez segítség, nem orvosi garancia.
 - Az oldalnak legalább 8 karakteres jelszó adható, az oldalon vagy egy paranccsal; ha elfelejted, ugyanaz a parancs törli.
 - A Home Assistantban csak az nyithatja meg az oldalt, aki oda belépett, hacsak meg nem nyitod az otthoni hálózat felé is.
@@ -198,7 +198,7 @@ Valódi füzéren csak a Goveet próbáltuk ki, két H80C4 füzérrel. A többi 
 - RGBW égőket Art-Neten, DDP-n és E1.31-en, illetve a Raspberry Pi-re kötve nem tud vezérelni: ott minden égő csak pirosat, zöldet és kéket kap.
 - Olvasható szöveget, fényképet vagy videót nem tud megjeleníteni a fán.
 - Zenét nem játszik le, és nem lehet benne egy adott számhoz műsort rajzolni; az xLights ezt tudja, és a fán is le tudja játszani.
-- A zenére mozgó effektek nem tehetők csoportba vagy időzítésbe, és egy fa egyszerre csak egy mikrofont követ.
+- Egy fa egyszerre csak egy mikrofont követ.
 - Az időzítés a hét napjait és az órát ismeri, a dátumot és a napnyugtát nem; a Home Assistant automatizmusai igen.
 - Egyetlen közös jelszava van, felhasználók és külön jogok nincsenek.
 - Saját titkosítása nincs, és nem szabad közvetlenül megnyitni az internet felé; kívülről a Home Assistanton vagy VPN-en át érhető el.

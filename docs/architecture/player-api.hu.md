@@ -23,7 +23,8 @@ Azonnal visszatérnek, válasz nincs. Ha baj van, arról esemény jön. Amit oly
 | `setShow(tree, show)` | Ez menjen a fán: [lásd lentebb](#egy-műsor) |
 | `setBrightness(tree, { level, over_s })` | Fényerő 0 és 1 között, ennyi idő alatt |
 | `setFrameRate(tree, fps)` | Legfeljebb ennyi kép másodpercenként |
-| `showPictures(tree, { parts })` | Kész képek az effekt fölött, azonnal: zene, más program. A `parts` füzérenként egy kép: `{ rgb, eased }`, a színek base64-ben; `eased`: egyenletesre simítva. Amelyik füzérnek nincs, annál `null` |
+| `setSound(tree, pieces)` | Amit egy mikrofon hall, a hangra mozgó effekteknek: a következő darabok, mindegyik `{ at, level, bass, middle, treble, swell, pitches, flow, beat }` ([music.md](../contracts/music.md#a-piece-of-sound), angolul), az `at` a közös óra szerint. `null`: már senki sem figyel. Amíg nem jön egy sem, és másfél másodperccel az utolsó után az ilyen effekt kitalált ritmusra megy |
+| `showPictures(tree, { parts })` | Kész képek az effekt fölött, azonnal: más program. A `parts` füzérenként egy kép: `{ rgb, eased }`, a színek base64-ben; `eased`: egyenletesre simítva. Amelyik füzérnek nincs, annál `null` |
 | `showPictures(tree, { start, from, parts })` | Ugyanez előre elküldve, próbált kódhoz: `start` óta másodpercenként 30, ezek közül az első a `from` számú; a `parts` elemei `{ rgb, leds }` |
 | `endPictures(tree, { rest_s, fade_s })` | Vissza az effekthez: az utolsó kép `rest_s` ideig áll, aztán elhalványul. `start` megadásával az előre küldött képekre vonatkozik |
 
@@ -66,7 +67,7 @@ A lejátszó küldi, választ nem vár: `onEvent({ type, ... })`. Ha a hallgató
 - `fade_s`: mennyi idő alatt úszik át rá az előző műsor; `blend_s`: ugyanannak a műsornak a más beállításaira.
 - `code`: egy saját effekt szövege: `{ id, file, version, files }`.
 - `covers: { id }`: csak egy pillanatra takarja azt a műsort; ha közben el kell engedni a fényeket, az számít.
-- `mayFlash: false`: a lejátszó néhány másodperccel előre megrajzolja, megnézi, villog-e, és szól (`flashes`).
+- `mayFlash: false`: a lejátszó néhány másodperccel előre megrajzolja, megnézi, villog-e, és szól (`flashes`). Amíg mikrofont követ, inkább lágyítva rajzolja.
 
 ## Szabályok
 

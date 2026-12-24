@@ -1,6 +1,6 @@
-/* Pictures of another light program on top of the show (server/received.js), or of what
- * hears music (server/quick-way.js), for the lights of one string. How they cover it is in
- * shared/covering.js; here is only that the player is woken up as soon as one comes.
+/* Pictures of another light program on top of the show (server/received.js), for the lights of
+ * one string. How they cover it is in shared/covering.js; here is only that the player is
+ * woken up as soon as one comes.
  */
 import { openCovering } from '../shared/covering.js';
 

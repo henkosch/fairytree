@@ -46,7 +46,7 @@ export function openValues({ isOurs }) {
   const kind = isOurs ? OURS : WLED;
   const { quiet_db, least_db } = kind;
   const bands = Array.from({ length: BAND_COUNT }, (_, i) => ({ isDeep: i < DEEP }));
-  const moments = openMoments({ bands, apart: 1, quiet_db, least_db, rests: true });
+  const moments = openMoments({ bands, apart: 1, quiet_db, least_db });
   let heardAt = null; // on the clock of whoever calls
 
   function hearBytes(bytes, lasts_s) {
@@ -74,6 +74,10 @@ export function openValues({ isOurs }) {
       return moments.counted > before;
     },
     setSensitivity: moments.setSensitivity,
+    /** The latest piece (sound.js), its times counted from the first one it heard. */
+    get piece() {
+      return moments.piece;
+    },
     /** What an effect gets of the second `now`. */
     now(now) {
       silentUntil(now);

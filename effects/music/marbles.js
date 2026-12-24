@@ -7,7 +7,7 @@ import {
 } from '../helpers.js';
 
 export default {
-  id: 'marbles',
+  id: 'marbles', mood: 'party', sound: true,
   defaults: {
     night: [0, 3, 10],
     deep_1: [255, 40, 5], deep_2: [255, 0, 100], deep_3: [255, 120, 8], high_1: [0, 210, 255], high_2: [90, 60, 255],

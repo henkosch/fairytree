@@ -1,4 +1,4 @@
-/* For what the music carries along: a drum is so loud that whatever moves by the flow of
+/* For what the music carries along: a drum is so loud that whatever moves by the `flow` of
  * this very moment would jerk at each one, and tremble a little from picture to picture. */
 
 const OVER_S = 0.3;

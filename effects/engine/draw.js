@@ -3,6 +3,7 @@
  */
 import * as tree from './lib/tree.js';
 import { renamed } from './former-names.js';
+import { madeUpSound } from './hearing/rhythm.js';
 
 /** Puts a layout into use; every effect draws on it from then on. A bad layout
  * throws, and the tree stays as it was. */
@@ -18,9 +19,10 @@ export const placesOf = layout => tree.standard(layout);
 
 /** Draws an effect on string n (1, 2, ...): a function of the seconds since it
  * started, returning one [r, g, b] for every LED of that string (none, if it
- * has no LEDs). */
+ * has no LEDs). An effect that moves to `sound` (hearing/sound.js) gets that, or the made-up rhythm. */
 export function drawer(effect, params, n) {
   let p = { ...effect.defaults, ...renamed(params, effect.defaults), string: n };
   if (effect.forString) p = effect.forString(p, n);
-  return t => (tree.strings[n - 1]?.length ? effect.colors(t, p) : []);
+  const soundOf = effect.sound ? madeUpSound : () => undefined;
+  return (t, sound = soundOf(t)) => (tree.strings[n - 1]?.length ? effect.colors(t, p, sound) : []);
 }

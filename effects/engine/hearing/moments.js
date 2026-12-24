@@ -4,20 +4,14 @@
  * all the same here: the page works them out of the samples of its microphone
  * (hearing.js), and a microphone device sends them finished (values.js).
  *
- * What an effect gets (docs/contracts/music.md):
- *
- *   level, bass, middle, treble   0..1, 0 is silence, 1 as loud as it gets here just now
- *   bands      the same for eight bands, from the deepest notes to the highest
- *   pitches    six of them, only of what is really there: without bass the first is a higher one (pitches.js)
- *   swell      the same as level, but slow: it goes with the song, not with the beat
- *   flow       seconds that count only as much as it is loud: for what moves with the music
- *   beats      those of the last seconds, the oldest first: { number, age, strength, high }
- *   ago(s)     { level, bass, middle, treble, bands, pitches, swell, flow } of so many seconds ago
+ * What an effect gets of it: sound.js.
  */
 import { openBeats } from './beats.js';
+import { openHeard } from './heard.js';
 import { openPitches } from './pitches.js';
 import { openRestlessness } from './restlessness.js';
 import { openResting } from './resting.js';
+import { PITCHES, SILENCE } from './sound.js';
 
 /** From which strength on they count, in dB below as loud as can be, unless somebody knows better. High notes are always
  * weaker than deep ones. */
@@ -29,8 +23,6 @@ export const SENSITIVITY_DB = 20;
 const SOFTER_S = 0.13; // so slowly a level sinks: what the lights show has to glide
 const SWELLS_S = 0.25;
 const CALMS_S = 1.4;
-const REMEMBERS_S = 5;
-const BEATS_KEPT_S = 8;
 const RESTS_AFTER_S = 0.3; // so long it has to be quiet: the light of the last sound still fades then
 const HEARD = 0.05; // what is softer strikes nothing
 
@@ -40,13 +32,6 @@ const MUSIC = { swell: 0.35, beats: 5, seconds: 10 };
 /** Where the parts are between the deepest notes and the highest. */
 const HIGH = { level: 0.5, bass: 0, middle: 0.5, treble: 1 };
 export const BANDS = 8;
-
-const PITCHES = 6;
-
-const silent = count => Array(count).fill(0);
-const SILENCE = {
-  level: 0, bass: 0, middle: 0, treble: 0, bands: silent(BANDS), pitches: silent(PITCHES), swell: 0, flow: 0,
-};
 
 /** How loud something is from 0 to 1, in the measure of the last seconds: a scale that follows the loudest and
  * the quietest. A sound that never changes, such as a fan or a cooker hood, is taken for the quiet of this room after a
@@ -77,18 +62,6 @@ function openScale(quiet_db, apart) {
   };
 }
 
-/** The latest entry of a list in the order of `time` that is not after this moment. */
-function entryAt(entries, moment) {
-  let low = 0;
-  let high = entries.length;
-  while (low < high) {
-    const half = (low + high) >> 1;
-    if (entries[half].time <= moment) low = half + 1;
-    else high = half;
-  }
-  return entries[low - 1];
-}
-
 /** Which of the bands belong to one of the eight. */
 const shareOf = (i, count) => ({ from: Math.floor((i * count) / BANDS), to: Math.ceil(((i + 1) * count) / BANDS) });
 const strongestOf = (bands_db, { from, to }) => Math.max(...bands_db.slice(from, to));
@@ -103,25 +76,21 @@ export const quietOf = (i, quiet_db) => quietAt(i / (BANDS - 1), quiet_db);
 
 /** `bands` are those in which the beats are looked for: { isDeep, counts } for each (beats.js). `apart` says how many
  * pieces of sound one has to go back until they have nothing in common any more. `quiet_db` is from which strength on
- * { level, bass, middle, treble } count, and `least_db` what makes a beat (beats.js). `rests`: while it is quiet the
- * effect goes on softly (resting.js); what the ear says of itself stays true: `loudness`, `still_s`, `counted`. */
-export function openMoments({ bands, apart, quiet_db = USUAL_QUIET_DB, least_db, rests = false }) {
+ * { level, bass, middle, treble } count, and `least_db` what makes a beat (beats.js). While it is quiet the effect goes on
+ * softly (resting.js); what the ear says of itself stays true: `loudness`, `still_s`, `counted`. */
+export function openMoments({ bands, apart, quiet_db = USUAL_QUIET_DB, least_db }) {
   const scales = PARTS.map(part => ({ scale: openScale(quiet_db[part], apart), shown: 0 }));
-  const shownBands = Array.from({ length: BANDS }, (_, i) => {
-    const high = i / (BANDS - 1);
-    return { high, scale: openScale(quietAt(high, quiet_db), apart), shown: 0, ...shareOf(i, bands.length) };
-  });
   const singleBands = bands.map((_, i) => {
     const quiet = quietAt(i / (bands.length - 1), quiet_db);
     return { scale: openScale(quiet, apart), shown: 0 };
   });
   const pitches = openPitches(bands.length, PITCHES);
-  const rest = rests ? openResting() : () => ({ loudnessOf: () => 0, stroke: null });
+  const rest = openResting();
   const beats = openBeats({ bands, apart, least_db });
-  let past = []; // { time, sound } after each piece, the latest last
+  const remembered = openHeard();
   let time = 0;
   let shift_db = 0;
-  let sound = SILENCE;
+  let piece = SILENCE; // the latest one, as in sound.js
   let loudness = 0; // the swell of what is really heard
   let musicAt = 0; // the second at which there was music for the last time
   let stirredAt = -Infinity; // and at which anything stood out of the quiet
@@ -151,19 +120,16 @@ export function openMoments({ bands, apart, quiet_db = USUAL_QUIET_DB, least_db,
       loudness = swollen(loudness, heard[0], lasts_s);
       const { loudnessOf, stroke } = rest(time, lasts_s, time - stirredAt > RESTS_AFTER_S);
       const [level, bass, middle, treble] = heard.map((loud, i) => Math.max(loud, loudnessOf(HIGH[PARTS[i]])));
-      const eight = shownBands.map(one =>
-        Math.max(levelOf(one, strongestOf(bands_db, one), lasts_s), loudnessOf(one.high)),
-      );
-      const swell = swollen(sound.swell, level, lasts_s);
-      const flow = sound.flow + lasts_s * level;
-      sound = { level, bass, middle, treble, bands: eight, pitches: pitchesOf(bands_db, lasts_s, loudnessOf), swell, flow };
-      past.push({ time, sound });
-      if (past[0].time < time - 2 * REMEMBERS_S) past = past.filter(one => one.time >= time - REMEMBERS_S);
+      const swell = swollen(piece.swell, level, lasts_s);
+      const flow = piece.flow + lasts_s * level;
+      const pitchesNow = pitchesOf(bands_db, lasts_s, loudnessOf);
       const before = beats.counted;
       beats.hear(bands_db, { time, lasts_s, isLoud: heard[0] > HEARD, quiet_db: quiet_db.level - shift_db });
       if (isMusic()) musicAt = time;
       if (loudness > MUSIC.swell || beats.counted > before) stirredAt = time;
       if (stroke) beats.makeUp({ time, ...stroke });
+      piece = { at: time, level, bass, middle, treble, swell, pitches: pitchesNow, flow, beat: beats.latest() };
+      remembered.add([piece]);
     },
     /** From -1 (only loud music counts) to 1 (whispers count, too). */
     setSensitivity(value) {
@@ -190,19 +156,11 @@ export function openMoments({ bands, apart, quiet_db = USUAL_QUIET_DB, least_db,
     get loudness() {
       return loudness;
     },
-    /** What an effect gets of this moment, or of one so many seconds after the last piece. */
-    now(after_s = 0) {
-      const moment = time + after_s;
-      const before = { ...SILENCE, flow: past[0]?.sound.flow ?? 0 };
-      return {
-        ...sound,
-        flow: sound.flow + after_s * sound.level,
-        beats: beats.since(moment - BEATS_KEPT_S, moment),
-        ago(seconds) {
-          const isKept = seconds <= REMEMBERS_S;
-          return (isKept && entryAt(past, moment - seconds + 1e-6)?.sound) || before;
-        },
-      };
+    /** The latest piece, as it can be sent to others: its times are those of `time`. */
+    get piece() {
+      return piece;
     },
+    /** What an effect gets of this moment, or of one so many seconds after the last piece. */
+    now: (after_s = 0) => remembered.at(time + after_s),
   };
 }

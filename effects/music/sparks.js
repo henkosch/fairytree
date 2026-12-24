@@ -6,7 +6,7 @@ import {
 } from '../helpers.js';
 
 export default {
-  id: 'embers',
+  id: 'sparks', mood: 'party', sound: true,
   defaults: { hot: [255, 200, 110], flame: [255, 80, 5], ash: [110, 4, 0], bed: [70, 6, 0], seed: 77 },
   colors(time, settings, sound) {
     const pokes = sound.beats.filter(beat => beat.age < LASTS_S).map(beat => pokeOf(beat, settings));

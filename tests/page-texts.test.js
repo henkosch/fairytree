@@ -9,7 +9,7 @@ import { all as allPanels, textsOf } from '../frontend/panels/index.js';
 import { FILES, LANGUAGES, has } from '../frontend/ui/i18n.js';
 import * as i18n from '../frontend/ui/i18n.js';
 import { named } from '../frontend/ui/setting-controls.js';
-import { ALL, EXAMPLES, HELPERS, LESSONS, MATH, NAMES, WORDS, needOf } from '../frontend/panels/code/lists.js';
+import { ALL, EXAMPLES, HELPERS, LESSONS, MATH, NAMES, SOUND, WORDS, needOf } from '../frontend/panels/code/lists.js';
 import { PHRASES, keyOf } from '../frontend/panels/code/phrases.js';
 import { GONE, KNOWN } from '../frontend/panels/code/problems.js';
 import { TABS } from '../frontend/panels/code/tabs.js';
@@ -151,7 +151,7 @@ test('the effect editor has its texts, and none is left over', async () => {
 test('every helper, argument and word has its meaning, and none is left over', async () => {
   const names = list => [...new Set(list)].sort();
   // The other languages have the same: locales.test.js.
-  const { args, helpers, words, math } = await texts('en', 'helpers');
+  const { args, helpers, words, math, sound } = await texts('en', 'helpers');
   assert.deepEqual(names(Object.keys(helpers)), names(Object.keys(ALL)));
   assert.deepEqual(
     names(Object.keys(args)),
@@ -162,6 +162,7 @@ test('every helper, argument and word has its meaning, and none is left over', a
   }
   assert.deepEqual(names(Object.keys(words)), names(WORDS.map(word => (word === '...' ? 'spread' : word))));
   assert.deepEqual(names(Object.keys(math)), names(MATH));
+  assert.deepEqual(names(Object.keys(sound)), names(SOUND));
 });
 
 test('no text is written into the page itself', () => {

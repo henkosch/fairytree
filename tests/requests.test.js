@@ -77,7 +77,9 @@ const REFUSED = [
   ['look', {}, 'look'], ['look', { fir: 'palm' }, 'look'], ['tree', { id: 'x' }, 'unknown tree'], ['tree', { sample: 5 }, 'sample'],
   ['tree/remove', { id: 1 }, 'unknown tree'], ['password', { password: 'short' }, 'at least 8 characters, or null for none'],
   ['password', {}, 'at least 8 characters, or null for none'], ['mqtt', { port: 0 }, 'port'], ['mqtt', { language: 'x' }, 'language'],
-  ['scan/video', { name: 'x', size: 0 }, 'no_video'], ['scan/by_hand', { strings: 5 }, 'marks'], ['scan/settle', {}, 'clockwise'],
+  ['sound', { over: true }, 'listener'], ['sound', { listener: 'a b', over: true }, 'listener'], ['sound', { listener: 'x' }, 'pieces'],
+  ['sound', { listener: 'x', made_s: 1, pieces: [] }, 'pieces'], ['microphone', { sensitivity: 5 }, 'sensitivity is -1 to 1'],
+  ['microphone', { device: 'x' }, 'device'], ['scan/video', { name: 'x', size: 0 }, 'no_video'], ['scan/by_hand', { strings: 5 }, 'marks'], ['scan/settle', {}, 'clockwise'],
   ['settings-backup/check', {}, 'not ours'],
 ];
 
@@ -87,7 +89,7 @@ test('what does not fit its schema is refused with the word the page knows', asy
   for (const [what, body, word] of REFUSED) {
     assert.deepEqual(await ask('POST', `/api/${what}`, body), [400, word], `${what} ${JSON.stringify(body)}`);
   }
-  for (const [query, word] of [['', 'what is pictures or sound, or both'], ['what=pictures&fps=0', 'fps is 1 to 30'], ['what=pictures&fps=', 'fps is 1 to 30']]) {
+  for (const [query, word] of [['', 'what is one or more of pictures, heard, sound'], ['what=pictures&fps=0', 'fps is 1 to 30'], ['what=pictures&fps=', 'fps is 1 to 30']]) {
     assert.deepEqual(await ask('GET', `/api/stream?${query}`), [400, word]);
   }
   assert.equal(JSON.stringify([store.read('settings'), store.read('favourites')]), before);

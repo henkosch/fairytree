@@ -19,12 +19,13 @@ import { isBrightness } from './brightness.js';
 import { MOST_LEDS, areTooMany, openEntryCheck } from './entries.js';
 import { LANGUAGES } from './home-assistant/names.js';
 import { Refused } from './http.js';
-import { isMusicEffect, isSensitivity } from './music-mode.js';
+import { microphoneOf } from './former-music.js';
 import { ledsOf } from './points.js';
 import { isPort } from './received.js';
 import { isDevice } from './sound-port.js';
 import { cleanSlots } from './timetable.js';
 import { FIRST_TREE, MOST_TREES, isTreeId } from './tree-list.js';
+import { isSensitivity } from './tree-sound.js';
 
 export const PROGRAM = 'magic-fairy-tree';
 /** Another number as soon as a program that knows only this one would misread the file. Whoever raises it teaches
@@ -74,10 +75,9 @@ const HOME = {
   home_assistant_language: value => LANGUAGES.includes(value),
 };
 const RECEIVE = { on: isYesOrNo, port: isPort };
-const MUSIC = {
-  on: isYesOrNo, effect: isMusicEffect, sensitivity: isSensitivity,
-  device: value => value === null || isDevice(value),
-};
+const MICROPHONE = { sensitivity: isSensitivity, device: value => value === null || isDevice(value) };
+/** As it was while following music was a mode: only the microphone is left of it. */
+const FORMER_MUSIC = { ...MICROPHONE, on: isYesOrNo, effect: value => isText(value) };
 const TURNS = { on: isYesOrNo, group: value => isText(value) };
 const WOUND = {
   turns: value => Number.isFinite(value) && value >= 1 && value <= MOST_TURNS,
@@ -155,7 +155,8 @@ const OF_A_TREE = {
     return value;
   },
   receive: value => checkEach(value, RECEIVE, 'receive'),
-  music: value => checkEach(value, MUSIC, 'music'),
+  microphone: value => checkEach(value, MICROPHONE, 'music'),
+  music: value => checkEach(value, FORMER_MUSIC, 'music'),
   turns: value => checkEach(value, TURNS, 'groups'),
   timetable: checkTimetable,
   look: checkLook,
@@ -177,7 +178,8 @@ async function checkTree(given, entryCheck) {
     if (e instanceof Refused) Object.assign(e.more, { tree: id, ...(tree.name && { name: tree.name }) });
     throw e;
   }
-  return tree;
+  const { music, ...rest } = tree;
+  return music ? { microphone: microphoneOf(music), ...rest } : tree;
 }
 /** Lights hang on one tree only, and no two strings write to the same part of a controller. */
 async function doNotShare(trees, player) {

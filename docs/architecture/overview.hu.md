@@ -21,24 +21,26 @@
 | # | Honnan → hova | Fajta | Mi megy rajta? | Leírás |
 |---|---|---|---|---|
 | 1 | Frontend → Szerver | hívás | HTTP és JSON: `POST` a műveletek, `GET /api/state` a teljes állapot 3 másodpercenként | [Szerver API](../contracts/http.md), [minden kérés (OpenAPI)](../api/openapi.json); az `npm run api-docs` Swagger UI-ban mutatja |
-| 2 | Szerver ⇢ Frontend | üzenet | A fán lévő kép a 3D fának, ha zene vagy más program vezérli, és a mikrofonjelző értékei. Végtelen HTTP-válasz, darabokban | [Ami magától érkezik](../contracts/http.md#what-comes-by-itself) |
-| 3 | Frontend ⇢ Szerver | üzenet | A szerkesztőben próbált effekt képei, és amit a telefon mikrofonja hall | [Élő képek](../contracts/code.md) |
+| 2 | Szerver ⇢ Frontend | üzenet | A fán lévő kép a 3D fának, ha más program vezérli; amit a fa hall; és a mikrofonjelző értékei. Végtelen HTTP-válasz, darabokban | [Ami magától érkezik](../contracts/http.md#what-comes-by-itself) |
+| 3 | Frontend ⇢ Szerver | üzenet | A szerkesztőben próbált effekt képei; és amit a telefon mikrofonja hall: értékek, hang soha | [Élő képek](../contracts/code.md) |
 | 4 | Home Assistant ⇄ Szerver | üzenet | MQTT: parancsok be, állapot ki | [MQTT-témák](../contracts/mqtt.md) |
 | 5 | Szerver ⇄ Adatmappa | hívás | JSON-fájlok és a saját effektek | [Fájlok](../contracts/data.md) |
 | 6 | Mikrofonos eszköz ⇢ Szerver | üzenet | UDP 11988: 16 hangsáv ereje, másodpercenként 50-szer. Hang soha | [Mikrofon](../contracts/music.md#a-separate-microphone-device) |
 | 7 | LedFx, xLights ⇢ Szerver | üzenet | DDP, UDP 4048: kész képek | [Más fényprogramok](../contracts/player.md#pictures-of-other-light-programs) |
-| 8 | Szerver → Lejátszó | hívás | Melyik effekt, mikortól, milyen fényerővel; füzérek, keresés | **[Lejátszó API](player-api.hu.md)** |
+| 8 | Szerver → Lejátszó | hívás | Melyik effekt, mikortól, milyen fényerővel; mit hall egy mikrofon; füzérek, keresés | **[Lejátszó API](player-api.hu.md)** |
 | 9 | Lejátszó ⇢ Szerver | üzenet | Események: a füzér eltűnt, új címe van, elromlott egy effekt, vagy villogna | **[Lejátszó API](player-api.hu.md#események)** |
 | 10 | Felügyelő ⇄ füzérek folyamatai | üzenet | Folyamatok közötti üzenetek. Füzérenként egy folyamat, hogy egy hiba ne állítsa meg a többit | [Lejátszó belül](../contracts/player.md) |
 | 11 | Lejátszó ⇢ Fényfüzérek | üzenet | A képek, a gyártó nyelvén. Az „élsz még?” kérdés az egyetlen hívás | [Meghajtók](../contracts/driver.md) |
 
 ### Így mozdul a fa a zenére
 
-1. A Voice PE másodpercenként 50-szer elküldi, melyik hangsáv milyen erős. *(6)*
-2. A szerver megkeresi benne a hangerőt és az ütéseket, és kiszámolja a képet. *(`server/music-mode.js`)*
-3. A kép a lejátszóhoz megy *(8)*, onnan a füzérekre *(11)*, és ha valaki nézi, a 3D fára is *(2)*.
+Némelyik effekt hangra mozog. Ugyanolyan effekt, mint a többi, csak az idő mellett azt is megkapja, mi hallatszik éppen.
 
-A zenés effektek átalakítása után a szerver már csak a hang értékeit küldi, és a lejátszó maga rajzol, mint minden más effektnél.
+1. A Voice PE másodpercenként 50-szer elküldi, melyik hangsáv milyen erős *(6)*; vagy egy telefon hallja a zenét, és megmondja, milyen hangos, és mikor jön egy ütés *(3)*.
+2. A szerver megkeresi a hangerőt és az ütéseket abban, amit a Voice PE küld, és eldönti, kit kövessen a fa. *(`server/tree-sound.js`)*
+3. Ezek az értékek a lejátszóhoz mennek *(8)*, amely megrajzolja és kiküldi a képet *(11)*; és ha valaki nézi, a 3D fához is *(2)*, amely szintén maga rajzol.
+
+Ha egy mikrofon sem figyel, nincs mit küldeni: minden füzér és minden oldal ugyanazt a kitalált ritmust számolja ki az időből.
 
 ### Így jut el egy választás a fényekig
 

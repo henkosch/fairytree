@@ -24,11 +24,11 @@ const newRecord = () => ({
 });
 
 /** For the catalogue of this process: the server knows its settings, but only the others draw it. */
-function effectOf({ id }, { mood, defaults }) {
+function effectOf({ id }, { mood, sound, defaults }) {
   const colors = () => {
     throw new Error('own effects run behind the fence only');
   };
-  return { id, mood, defaults, colors };
+  return { id, mood, sound, defaults, colors };
 }
 
 /** `changed(id)` is called when an effect is gone. */

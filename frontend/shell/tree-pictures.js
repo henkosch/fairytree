@@ -1,7 +1,6 @@
-/* While the real tree shows pictures that no page could draw, because they follow a
- * microphone or come from another light program, the tree in the picture shows them, too:
- * they lie over the current show, and that goes on below. So both begin and end with a
- * fade, like on the lights.
+/* While another light program plays on the real tree the tree in the picture shows it, too: no
+ * page could draw that itself. The pictures lie over the current show, and that goes on below.
+ * So both begin and end with a fade, like on the lights.
  *
  * They are only asked for while somebody sees them: not in another tab, not while the
  * picture is scrolled away, stands still or shows something else than the real tree.
@@ -15,14 +14,10 @@ export function openTreePictures({ view, realTree, news, current, borrowing, isS
   let isCovering = false;
   let hushedUntil = 0;
 
-  /** Whether there is something to see, or may be in a moment: a microphone device begins by itself. */
-  function mayCover({ music, received, music_device: device }) {
-    return music || !!received?.shown || !!device?.on;
-  }
   function isWanted() {
     const { connection, state, going } = realTree;
     const isSeen = !document.hidden && view.isInSight && !isStill();
-    return isSeen && !going && !!state && !!connection.watchPictures && realTree.plays() && mayCover(state)
+    return isSeen && !going && !!state?.received?.shown && !!connection.watchPictures && realTree.plays()
       && current.isInStep() && !borrowing.guest;
   }
   function uncover(how) {

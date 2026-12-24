@@ -16,6 +16,7 @@ export default {
   no_function: 'a forString csak függvény lehet',
   no_text: "a(z) {what} szöveg legyen, vagy nyelvenként egy: { en: '...', hu: '...' }",
   mood: "a mood értéke 'calm', 'party' vagy 'night' lehet, vagy hagyd el",
+  sound: 'a sound értéke true vagy false lehet, vagy hagyd el',
   defaults: 'a defaults ilyen alakú legyen: { név: érték, ... }',
   no_list: 'a colors() színek listáját adja vissza, minden LED-hez egyet; most ezt adta: {is}',
   number_of_colours: 'a colors() ennél a füzérnél {wanted} színt adjon vissza, minden LED-hez egyet; most {got} jött',

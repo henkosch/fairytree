@@ -33,7 +33,7 @@ const aboutStart = ({ slot: { id, start }, at }, moment) => (
 );
 /** Who has decided since the slot of this moment began. These words are in timetable.json. */
 const SLOT = null;                   // nobody: what the slot says is on
-const SOMEBODY = 'show';             // somebody chose a show, or lights off
+export const SOMEBODY = 'show';            // somebody chose a show, or lights off
 const THEIR_GROUP = 'turns';         // somebody chose a group: its shows take turns
 /** What is noted when the timetable decides nothing. */
 const NO_SLOT = { begun: null, hand: SLOT, missing: false };

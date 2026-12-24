@@ -7,6 +7,7 @@ import { GUIDE } from '../help/editor.js';
 import { proper } from '../../tools/lib/measure.js';
 import { ALL, CALLBACKS, NAMES, OPTIONAL } from '../../frontend/panels/code/lists.js';
 import { loadParser, parse } from '../../frontend/panels/code/syntax.js';
+import { madeUpSound } from '../../effects/engine/hearing/rhythm.js';
 import * as helpers from '../../effects/helpers.js';
 
 await loadParser();
@@ -51,6 +52,7 @@ test('every example is short, uses its helper, and works', () => {
   const around = {
     time: 12.3,
     settings: { string: 1 },
+    sound: madeUpSound(12.3),
     number: 40,
     index: 40,
     place: helpers.strings[0][40],

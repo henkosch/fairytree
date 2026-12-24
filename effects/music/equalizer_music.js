@@ -7,7 +7,7 @@
 import { TAU, addTo, bell, decay, mod, paintBy, rise } from '../helpers.js';
 
 export default {
-  id: 'equalizer',
+  id: 'equalizer_music', mood: 'party', sound: true,
   defaults: {
     foot: [3, 1, 5],
     pitch_1: [255, 10, 0], pitch_2: [255, 90, 0], pitch_3: [180, 185, 5],

@@ -18,14 +18,15 @@ function texts(given, what, clean) {
 export function ownEffect(id, module) {
   const made = module.default;
   if (!isObject(made)) throw refusal('no_export');
-  const { mood, defaults = {}, colors, forString, title, story } = made;
+  const { mood, sound = false, defaults = {}, colors, forString, title, story } = made;
   if (typeof colors !== 'function') throw refusal('no_colors');
   if (forString !== undefined && typeof forString !== 'function') throw refusal('no_function');
   if (mood !== undefined && !MOODS.includes(mood)) throw refusal('mood');
+  if (typeof sound !== 'boolean') throw refusal('sound');
   if (!isObject(defaults)) throw refusal('defaults');
   const titles = texts(title, 'title', cleanName);
   const stories = texts(story, 'story', text => text.replace(/\s+/g, ' ').trim().slice(0, LONGEST_STORY));
   if (!Object.keys(titles).length) titles.en = id.slice(4).replace(/[_-]+/g, ' ');
   // The file may say what it likes about its id: its name decides.
-  return { effect: { id, mood, defaults, colors, ...(forString && { forString }) }, titles, stories };
+  return { effect: { id, mood, sound, defaults, colors, ...(forString && { forString }) }, titles, stories };
 }

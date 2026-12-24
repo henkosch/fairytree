@@ -41,11 +41,12 @@ function runOf(greyOf, { hangs = false } = {}) {
 const isInOrder = numbers => numbers.every((number, i) => number === numbers[0] + i);
 
 /** A lookout, and what it is told and says. `runs` has what draws each effect. */
-function lookoutOn(t, runs) {
+function lookoutOn(t, runs, isHeard) {
   const opened = [];
   const flashed = [];
   let shown;
   const lookout = openLookout({
+    isHeard,
     onFlash: ({ id }) => flashed.push(id),
     open({ effect }) {
       opened.push(effect);
@@ -102,4 +103,16 @@ test('while an effect hangs, the next show is looked at all the same', async t =
   put('wild');
   await eventually('it is found', () => flashed.length, 2000);
   assert.deepEqual(flashed, ['wild']);
+});
+
+test('while a microphone is followed nobody looks at the made-up rhythm, and afterwards somebody does again', async t => {
+  let isHeard = true;
+  const wild = runOf(FLICKER);
+  const { put, flashed } = lookoutOn(t, { wild }, () => isHeard);
+  put('wild', {}, now() - 5);
+  await pause(600);
+  assert.deepEqual([wild.asked, flashed], [[], []]);
+  isHeard = false;
+  await eventually('it is found', () => flashed.length, 2000);
+  assert.ok(wild.asked[0] >= 5.5 * 30, 'it begins with what is due by now');
 });

@@ -62,8 +62,12 @@ export class StrictHomeAssistant {
       return;
     }
     const said = JSON.parse(text);
+    // A part of which nothing is said but its platform is to be taken away.
+    const all = Object.entries(said.components);
+    const gone = all.filter(([, config]) => Object.keys(config).join() === 'platform').map(([id]) => id);
+    said.components = Object.fromEntries(all.filter(([id]) => !gone.includes(id)));
     this.check(said);
-    this.compare(this.devices.get(topic)?.parts ?? {}, said.components);
+    this.compare(this.devices.get(topic)?.parts ?? {}, said.components, gone);
     const build = () => {
       const old = this.devices.get(topic);
       const parts = Object.entries(said.components).map(([id, config]) => [
@@ -92,8 +96,9 @@ export class StrictHomeAssistant {
   }
   /** What it had made of an older description. A part is known by its `unique_id`: with another one it would be a new
    * part, and the old one would stay, with everything that uses it. */
-  compare(before, now) {
+  compare(before, now, gone) {
     for (const [id, { config }] of Object.entries(before)) {
+      if (gone.includes(id)) continue;
       this.complain(now[id]?.unique_id === config.unique_id, `${id} is left behind`);
       this.complain(now[id]?.platform === config.platform, `${id} cannot become another kind`);
     }
