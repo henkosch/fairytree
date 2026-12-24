@@ -5,7 +5,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { find } from '../effects/engine/catalogue/catalogue.js';
 import { COUNTER_TOKEN, VIDEOS } from '../tools/lib/online.js';
-import { DEMO, SITE, asPublished, fileAt, withCounter, withVideos } from '../tools/lib/site.js';
+import { DEMO, SITE, asPublished, fileAt, withCounter, withFilms } from '../tools/lib/site.js';
 
 const ROOT = path.join(import.meta.dirname, '..');
 const FOLDERS = { en: '', hu: 'hu/', de: 'de/' };
@@ -87,24 +87,30 @@ const NONE = { day: '', ids: { cloud: { en: '', hu: '' }, train: { en: '', hu: '
 test('the ids of the films and the token of the counter are what they should be, or empty', () => {
   const ids = Object.values(VIDEOS.ids).flatMap(film => Object.values(film)).filter(Boolean);
   for (const id of ids) assert.match(id, VIDEO_ID);
-  assert.match(VIDEOS.day, ids.length ? /^\d{4}-\d\d-\d\d$/ : /^$/, 'the day belongs to the films');
+  assert.match(VIDEOS.day, /^(\d{4}-\d\d-\d\d)?$/);
   assert.match(COUNTER_TOKEN, /^([0-9a-f]{32})?$/);
 });
 
-test('a film without an id is only a picture, one with an id can be started', () => {
+test('a film is a picture, with a button if we have it and a link if YouTube has it', () => {
   const idIn = { en: 'englishFilm', hu: 'magyar_film', de: 'englishFilm' };
-  for (const { language, source } of pages) {
-    const bare = withVideos(source, NONE);
-    assert.doesNotMatch(bare, /youtube|data-video|data-if="films"/i);
+  const only = film => file => file.startsWith(`films/${film}.`);
+  for (const { language, folder, source } of pages) {
+    const bare = withFilms(source, NONE, () => false);
+    assert.doesNotMatch(bare, /youtube|data-film|films\//i);
     assert.deepEqual(toldIn(bare).map(thing => thing['@type']), ['SoftwareApplication']);
-    const page = withVideos(source, SOME);
-    assert.deepEqual(matches(page, /data-video="(\w+)"/g), ['train']);
+
+    const page = withFilms(source, SOME, only('fairy'));
+    assert.deepEqual(matches(page, /data-film="(\w+)"/g), ['fairy']);
+    assert.deepEqual(matches(page, /data-youtube="(\w+)"/g), ['train']);
+    const file = `films/fairy.${language === 'hu' ? 'hu' : 'en'}.mp4`;
+    assert.ok(page.includes(`href="${folder ? '../' : ''}${file}"`));
     assert.ok(page.includes(`href="${YOUTUBE}${idIn[language]}"`), language);
-    assert.match(page, /<p>[^<]*YouTube/);
-    const [, film, ...more] = toldIn(page);
+    const [, train, fairy, ...more] = toldIn(page);
     assert.deepEqual(more, []);
-    assert.equal(film.embedUrl, `https://www.youtube-nocookie.com/embed/${idIn[language]}`);
-    assert.equal(film.uploadDate, SOME.day);
+    assert.equal(train.embedUrl, `https://www.youtube-nocookie.com/embed/${idIn[language]}`);
+    assert.equal(fairy.contentUrl, SITE + file);
+    for (const film of [train, fairy]) assert.equal(film.uploadDate, SOME.day);
+    assert.equal(toldIn(withFilms(source, NONE, only('fairy'))).length, 1, 'without a day nobody hears of a film');
   }
 });
 
@@ -136,13 +142,24 @@ test('the program itself knows neither YouTube nor a counter', () => {
   for (const file of files) assert.doesNotMatch(read(file), /youtu\.?be|cloudflare|cf-?beacon/i, file);
 });
 
-test('what moves can be stopped, and does not load before it is seen', () => {
-  for (const { text } of pages) {
-    for (const film of text.match(/<video[^>]*>/g)) {
-      assert.match(film, /preload="none"/);
-      assert.doesNotMatch(film, /autoplay/, 'the script asks first whether somebody wants less motion');
+test('nothing of a film slows the page, and what moves can be stopped', () => {
+  for (const { source } of pages) {
+    for (const clip of source.match(/<video[^>]*>/g)) {
+      assert.match(clip, /preload="none"/);
+      assert.doesNotMatch(clip, /autoplay/, 'the script waits for the page, and asks whether somebody wants less motion');
     }
-    for (const picture of text.match(/<img[^>]*>/g)) assert.match(picture, /\salt="/);
+    for (const seen of source.match(/<(video|img)[^>]*>/g)) assert.match(seen, /\swidth="\d+" height="\d+"/, 'its place is kept');
+    for (const picture of source.match(/<img[^>]*>/g)) assert.match(picture, /\salt="/);
+  }
+  const bytes = file => fs.statSync(path.join(ROOT, 'landing', file)).size;
+  assert.ok(bytes('pictures/cloud.mp4') < 1e6);
+  for (const film of Object.keys(VIDEOS.ids)) {
+    for (const language of ['en', 'hu']) {
+      const file = `films/${film}.${language}.mp4`;
+      assert.ok(bytes(file) < 6e6, file);
+      const start = fs.readFileSync(path.join(ROOT, 'landing', file)).subarray(0, 64).toString('latin1');
+      assert.ok(start.includes('moov'), `${file} can be played while it still comes`);
+    }
   }
 });
 

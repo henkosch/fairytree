@@ -17,5 +17,3 @@ secrets.yaml
 .npmrc
 node_modules/
 .packages-*/
-# The films, and pieces of them, are not kept here.
-landing/pictures/*.mp4

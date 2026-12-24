@@ -1,23 +1,26 @@
 #!/usr/bin/env node
-/* Makes the pictures of the landing page, in landing/:
+/* Makes the films and pictures of the landing page, in landing/:
  *
- *   npm run landing -- FOLDER       all of them, with the stills from the films in this folder
- *   npm run landing                 all but those from the films
+ *   npm run landing -- FOLDER       all of it, with the films in this folder
+ *   npm run landing                 all but what comes from the films
  *
- * pictures/<film>*.webp   a still of each film, in two sizes
+ * films/<film>.*.mp4      each film in English and Hungarian, small enough for the web. They differ only in the card at
+ *                         the end: all before it is the same to the byte, so git keeps it once
+ * pictures/<film>*.avif   a still of each film, in two sizes; *.webp for older browsers
  * pictures/cloud.mp4      a quiet moment of the first one, which moves to and fro without a sound
  * pictures/phone.*.webp   the page on a phone
  * pictures/share.*.jpg    what a link shows in a chat, with the words of each page
  * icons/*.png             from frontend/icons/icon.svg
  *
- * FOLDER has a folder for each film (FILMS), and the newest *.en.mp4 in it is taken. The films themselves are on
- * YouTube (lib/online.js). Needs Chrome and ffmpeg (lib/chrome.js).
+ * FOLDER has a folder for each film (FILMS), and the newest *.en.mp4 in it is taken, with the *.hu.mp4 of the
+ * same name. Needs Chrome and ffmpeg (lib/chrome.js).
  */
+import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { needHelpers, sleep, withChrome } from './lib/chrome.js';
+import { FFMPEG, needHelpers, sleep, withChrome } from './lib/chrome.js';
 import { PAGE_IS_READY, TREE_IS_READY } from './lib/in-page.js';
 import { ffmpeg } from './lib/webp.js';
 
@@ -26,14 +29,19 @@ const PICTURES = path.join(LANDING, 'pictures');
 /** Each page with its language. */
 const PAGES = { en: 'index.html', hu: 'hu/index.html', de: 'de/index.html' };
 
-/** The folder of each film, and the second of its still. */
+/** The folder of each film, the second of its still, and how small it gets (`crf`: more is smaller). If `npm run privacy`
+ * finds an address in a film, it is there by chance: with a little more or less it is gone. */
 const FILMS = {
-  cloud: { folder: 'termeszet', still_s: 28.2 },
-  train: { folder: 'vonat', still_s: 12.9 },
-  fairy: { folder: 'tunder', still_s: 17.5 },
+  cloud: { folder: 'termeszet', still_s: 28.2, crf: 30.2 },
+  train: { folder: 'vonat', still_s: 12.9, crf: 30.2 },
+  fairy: { folder: 'tunder', still_s: 17.5, crf: 30 },
 };
 /** The moment that moves begins with the still. */
 const QUIET = { film: 'cloud', lasts_s: 1.3, slower: 2, width: 640 };
+/** The languages the films are in. */
+const SPOKEN = ['en', 'hu'];
+/** The picture of a film grows soft this long before the first letter of its card. */
+const SOFT_S = 0.5;
 
 // ------------------------------------------------------------------------------- out of the films
 function newestIn(folder) {
@@ -42,10 +50,47 @@ function newestIn(folder) {
   const age = name => fs.statSync(path.join(folder, name)).mtimeMs;
   return path.join(folder, films.sort((a, b) => age(b) - age(a))[0]);
 }
+/** All pictures of a film one after the other, small and grey: a byte for each pixel. */
+const SMALL = { width: 180, height: 320, fps: 24, bytes: 180 * 320 };
+function smallPicturesOf(film) {
+  const how = ['-vf', `fps=${SMALL.fps},scale=${SMALL.width}:${SMALL.height}`, '-pix_fmt', 'gray', '-f', 'rawvideo', '-'];
+  const { status, stdout } = spawnSync(FFMPEG, ['-v', 'error', '-i', film, ...how], { maxBuffer: 1e9 });
+  if (status !== 0) throw new Error(`${film} cannot be read; is it still being made?`);
+  return stdout;
+}
+const inLanguage = (film, language) => film.replace(/\.en\.mp4$/, `.${language}.mp4`);
+/** The number of pictures before the card: with its first letter a film begins to differ from the same in the other language. */
+function picturesBeforeCard(film) {
+  const [one, other] = SPOKEN.map(language => smallPicturesOf(inLanguage(film, language)));
+  const differs = one.findIndex((level, at) => Math.abs(level - other[at]) > 40);
+  if (differs < 0) throw new Error(`${film} is the same in all languages`);
+  return Math.floor(differs / SMALL.bytes) - SOFT_S * SMALL.fps;
+}
+/** The story is made once and the card for each language, and then they are put together. */
+function takeFilm(name, film, crf) {
+  const story = picturesBeforeCard(film);
+  const take = (from, trim, part) => {
+    const picture = ['-vf', `trim=${trim},setpts=PTS-STARTPTS,scale=720:-2:flags=lanczos`, '-pix_fmt', 'yuv420p'];
+    const codec = ['-c:v', 'libx264', '-preset', 'veryslow', '-crf', String(crf), '-profile:v', 'high'];
+    ffmpeg('-i', from, '-an', ...picture, ...codec, path.join(work, part));
+  };
+  take(film, `end_frame=${story}`, 'story.mp4');
+  for (const language of SPOKEN) {
+    take(inLanguage(film, language), `start_frame=${story}`, 'card.mp4');
+    const list = path.join(work, 'parts.txt');
+    fs.writeFileSync(list, `file 'story.mp4'\nduration ${story / SMALL.fps}\nfile 'card.mp4'\n`);
+    const parts = ['-f', 'concat', '-i', list, '-i', film, '-map', '0:v', '-map', '1:a', '-c:v', 'copy'];
+    const sound = ['-c:a', 'aac', '-b:a', '96k', '-ar', '48000'];
+    const forTheWeb = ['-movflags', '+faststart', '-map_metadata', '-1'];
+    ffmpeg(...parts, ...sound, ...forTheWeb, path.join(LANDING, 'films', `${name}.${language}.mp4`));
+  }
+}
 function takeStills(name, film, still_s) {
   for (const [ending, width] of [['', 1080], ['-small', 640]]) {
-    const still = ['-frames:v', '1', '-vf', `scale=${width}:-2:flags=lanczos`, '-quality', '78'];
-    ffmpeg('-ss', String(still_s), '-i', film, ...still, path.join(PICTURES, `${name}${ending}.webp`));
+    const still = ['-ss', String(still_s), '-i', film, '-frames:v', '1', '-vf', `scale=${width}:-2:flags=lanczos,format=yuv420p`];
+    const file = path.join(PICTURES, `${name}${ending}`);
+    ffmpeg(...still, '-c:v', 'libaom-av1', '-still-picture', '1', '-crf', '36', '-cpu-used', '3', `${file}.avif`);
+    ffmpeg(...still, '-quality', '78', `${file}.webp`);
   }
 }
 /** Forward and back again, so that the end is the beginning. */
@@ -57,9 +102,11 @@ function takeQuietMoment(film, still_s) {
   ffmpeg(...from, '-an', '-filter_complex', andBack, ...codec, path.join(PICTURES, `${QUIET.film}.mp4`));
 }
 function takeFrom(films) {
-  for (const [name, { folder, still_s }] of Object.entries(FILMS)) {
+  fs.mkdirSync(path.join(LANDING, 'films'), { recursive: true });
+  for (const [name, { folder, still_s, crf }] of Object.entries(FILMS)) {
     const film = newestIn(path.join(films, folder));
     console.log(name, path.basename(film));
+    takeFilm(name, film, crf);
     takeStills(name, film, still_s);
     if (name === QUIET.film) takeQuietMoment(film, still_s);
   }

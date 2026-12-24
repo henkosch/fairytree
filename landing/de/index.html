@@ -100,7 +100,8 @@
 <main>
   <section class="hero">
     <div class="film">
-      <img src="../pictures/cloud-small.webp" srcset="../pictures/cloud-small.webp 640w, ../pictures/cloud.webp 1080w" sizes="(min-width: 56rem) 50vw, 100vw" width="1080" height="1920" fetchpriority="high" alt="Eine rote Katze sitzt auf einem roten Teppich vor dem Weihnachtsbaum und schaut nach oben: Über ihm leuchtet ein Nordlicht, und grüne und violette Lichter laufen durch die Zweige.">
+      <picture><source type="image/avif" srcset="../pictures/cloud-small.avif 640w, ../pictures/cloud.avif 1080w" sizes="(min-width: 56rem) 50vw, 100vw"><img src="../pictures/cloud-small.webp" srcset="../pictures/cloud-small.webp 640w, ../pictures/cloud.webp 1080w" sizes="(min-width: 56rem) 50vw, 100vw" width="1080" height="1920" fetchpriority="high" alt="Eine rote Katze sitzt auf einem roten Teppich vor dem Weihnachtsbaum und schaut nach oben: Über ihm leuchtet ein Nordlicht, und grüne und violette Lichter laufen durch die Zweige."></picture>
+      <video src="../pictures/cloud.mp4" width="640" height="1138" muted loop playsinline preload="none" aria-hidden="true"></video>
     </div>
     <div class="words">
       <h1>Magic<br>Fairy Tree</h1>
@@ -112,10 +113,11 @@
         <a class="way quiet" href="https://github.com/henkosch/fairytree/blob/main/docs/install.md">Auf meinen Baum damit</a>
       </div>
       <p class="hint">Öffnet sich im Browser, ganz ohne Lichterkette und Installation.</p>
+      <p class="hint" data-youtube="cloud"><a href="https://www.youtube.com/watch?v=">Der Film auf YouTube</a></p>
     </div>
     <div class="switches">
       <button type="button" hidden data-switch="motion" aria-pressed="true" aria-label="Bewegte Bilder"><svg class="on" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg><svg class="off" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z" fill="currentColor"/></svg></button>
-      <a class="start" data-video="cloud" href="https://www.youtube.com/watch?v=" aria-label="Film abspielen: Die Katze und die Wolke (auf YouTube)"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 8.7l5.5 3.3-5.5 3.3z" fill="currentColor"/></svg><span>Film abspielen</span></a>
+      <a class="start" data-film="cloud" href="../films/cloud.en.mp4" aria-label="Film abspielen: Die Katze und die Wolke"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 8.7l5.5 3.3-5.5 3.3z" fill="currentColor"/></svg><span>Film abspielen</span></a>
     </div>
   </section>
 
@@ -127,23 +129,23 @@
     </div>
     <ul class="wood">
       <li><a href="../play/#show=elves">
-        <i><video src="../play/frontend/clips/elves.mp4" poster="../play/frontend/clips/elves.jpg" width="360" height="480" muted loop playsinline preload="none" aria-hidden="true"></video></i>
+        <i><img src="../play/frontend/clips/elves.jpg" width="360" height="480" loading="lazy" alt=""><video src="../play/frontend/clips/elves.mp4" width="360" height="480" muted loop playsinline preload="none" aria-hidden="true"></video></i>
         <b>Wichtel im Geäst</b> <span>Zweimal blinzeln, kurz tuscheln, und husch, sind sie weg.</span>
       </a></li>
       <li><a href="../play/#show=smoke_puff">
-        <i><video src="../play/frontend/clips/smoke_puff.mp4" poster="../play/frontend/clips/smoke_puff.jpg" width="360" height="480" muted loop playsinline preload="none" aria-hidden="true"></video></i>
+        <i><img src="../play/frontend/clips/smoke_puff.jpg" width="360" height="480" loading="lazy" alt=""><video src="../play/frontend/clips/smoke_puff.mp4" width="360" height="480" muted loop playsinline preload="none" aria-hidden="true"></video></i>
         <b>Rauchwölkchen</b> <span>Ein Zauberspruch nach dem anderen geht los.</span>
       </a></li>
       <li><a href="../play/#show=curious_tree">
-        <i><video src="../play/frontend/clips/curious_tree.mp4" poster="../play/frontend/clips/curious_tree.jpg" width="360" height="480" muted loop playsinline preload="none" aria-hidden="true"></video></i>
+        <i><img src="../play/frontend/clips/curious_tree.jpg" width="360" height="480" loading="lazy" alt=""><video src="../play/frontend/clips/curious_tree.mp4" width="360" height="480" muted loop playsinline preload="none" aria-hidden="true"></video></i>
         <b>Neugieriger Baum</b> <span>Er hat nur so getan, als ob er schläft.</span>
       </a></li>
       <li><a href="../play/#show=candles_drafty">
-        <i><video src="../play/frontend/clips/candles_drafty.mp4" poster="../play/frontend/clips/candles_drafty.jpg" width="360" height="480" muted loop playsinline preload="none" aria-hidden="true"></video></i>
+        <i><img src="../play/frontend/clips/candles_drafty.jpg" width="360" height="480" loading="lazy" alt=""><video src="../play/frontend/clips/candles_drafty.mp4" width="360" height="480" muted loop playsinline preload="none" aria-hidden="true"></video></i>
         <b>Kerzen im Luftzug</b> <span>Jemand hat die Tür aufgemacht.</span>
       </a></li>
       <li><a href="../play/#show=dragon">
-        <i><video src="../play/frontend/clips/dragon.mp4" poster="../play/frontend/clips/dragon.jpg" width="360" height="480" muted loop playsinline preload="none" aria-hidden="true"></video></i>
+        <i><img src="../play/frontend/clips/dragon.jpg" width="360" height="480" loading="lazy" alt=""><video src="../play/frontend/clips/dragon.mp4" width="360" height="480" muted loop playsinline preload="none" aria-hidden="true"></video></i>
         <b>Schlafender Drache</b> <span>Manchmal niest er im Traum einen Funken.</span>
       </a></li>
     </ul>
@@ -151,27 +153,29 @@
 
   <section class="story">
     <figure>
-      <img src="../pictures/train-small.webp" srcset="../pictures/train-small.webp 640w, ../pictures/train.webp 1080w" sizes="(min-width: 56rem) 28rem, 90vw" width="1080" height="1920" loading="lazy" alt="Eine kleine Dampflok mit erleuchteten Wagen klettert durch die verschneiten Zweige eines Weihnachtsbaums. An der Spitze geht der Stern an.">
-      <a class="start" data-video="train" href="https://www.youtube.com/watch?v=" aria-label="Film abspielen: Der letzte Zug zum Stern (auf YouTube)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg><span>Film abspielen</span></a>
+      <picture><source type="image/avif" srcset="../pictures/train-small.avif 640w, ../pictures/train.avif 1080w" sizes="(min-width: 56rem) 28rem, 90vw"><img src="../pictures/train-small.webp" srcset="../pictures/train-small.webp 640w, ../pictures/train.webp 1080w" sizes="(min-width: 56rem) 28rem, 90vw" width="1080" height="1920" loading="lazy" alt="Eine kleine Dampflok mit erleuchteten Wagen klettert durch die verschneiten Zweige eines Weihnachtsbaums. An der Spitze geht der Stern an."></picture>
+      <a class="start" data-film="train" href="../films/train.en.mp4" aria-label="Film abspielen: Der letzte Zug zum Stern"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg><span>Film abspielen</span></a>
     </figure>
     <div class="words">
       <h2>Der letzte Zug zum Stern</h2>
       <p>Rundherum schnauft er, immer höher durch die verschneiten Zweige, und an den Fenstern warten alle nur auf eines: den Stern. Er hat Verspätung. Wie immer.</p>
       <p>Ist er vorbei, beginnt etwas anderes: Kerzenschein oder Gewitter, Nordlicht oder Feuerwerk. Du wählst auf dem Handy, stellst die Farben ein, wie du magst, und jede Tageszeit kann ihre eigene Geschichte haben.</p>
       <p class="more"><a href="../play/#show=steam_train">Die kleine Dampflok auf dem Baum in 3D</a></p>
+      <p class="more" data-youtube="train"><a href="https://www.youtube.com/watch?v=">Der Film auf YouTube</a></p>
     </div>
   </section>
 
   <section class="story turned">
     <figure>
-      <img src="../pictures/fairy-small.webp" srcset="../pictures/fairy-small.webp 640w, ../pictures/fairy.webp 1080w" sizes="(min-width: 56rem) 28rem, 90vw" width="1080" height="1920" loading="lazy" alt="Eine Fee in einem Kleid aus Zapfenschuppen versucht, den Stern auf dem Weihnachtsbaum anzuzünden. Ein Tritt hilft, und goldener Staub fällt auf die Zweige.">
-      <a class="start" data-video="fairy" href="https://www.youtube.com/watch?v=" aria-label="Film abspielen: Die Fee und der Stern (auf YouTube)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg><span>Film abspielen</span></a>
+      <picture><source type="image/avif" srcset="../pictures/fairy-small.avif 640w, ../pictures/fairy.avif 1080w" sizes="(min-width: 56rem) 28rem, 90vw"><img src="../pictures/fairy-small.webp" srcset="../pictures/fairy-small.webp 640w, ../pictures/fairy.webp 1080w" sizes="(min-width: 56rem) 28rem, 90vw" width="1080" height="1920" loading="lazy" alt="Eine Fee in einem Kleid aus Zapfenschuppen versucht, den Stern auf dem Weihnachtsbaum anzuzünden. Ein Tritt hilft, und goldener Staub fällt auf die Zweige."></picture>
+      <a class="start" data-film="fairy" href="../films/fairy.en.mp4" aria-label="Film abspielen: Die Fee und der Stern"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg><span>Film abspielen</span></a>
     </figure>
     <div class="words">
       <h2>Denk dir etwas Eigenes aus</h2>
       <p class="recipe">Man nehme eine Schaufel Glut, drei Tropfen Mondlicht und eine Fee, die noch wach ist. Behutsam umrühren. Reicht für einen Baum.</p>
       <p>Im Effektlabor legst du Schichten aus Licht übereinander, Feuer und Schnee, Ringe und Kerzen, aus fünfzehn Bausteinen und ganz ohne Programmieren. Im Effekteditor schreibst du in JavaScript, was immer du dir ausmalst. Und wenn du lieber nur erzählst, was du sehen möchtest, hilft ein eigener Leitfaden einer KI dabei, daraus einen Effekt zu machen.</p>
       <p class="more"><a href="https://github.com/henkosch/fairytree/blob/main/docs/effects.md">So entsteht ein Effekt (auf Englisch)</a></p>
+      <p class="more" data-youtube="fairy"><a href="https://www.youtube.com/watch?v=">Der Film auf YouTube</a></p>
     </div>
   </section>
 
@@ -209,7 +213,6 @@
 <footer>
   <p>Die Filme und die Bilder daraus hat eine KI erzeugt. Auf ihren Bäumen leuchten die echten Effekte des Programms, Licht für Licht daraufgelegt.</p>
   <p>Das Projekt steht in keiner Verbindung zu Govee, Twinkly oder WLED. <a href="https://github.com/henkosch/fairytree/blob/main/LICENSE">MIT-Lizenz</a></p>
-  <p data-if="films">Die Filme liegen auf YouTube. Bevor du einen startest, wird dort nichts abgefragt.</p>
   <p data-if="counted">Die Besuche dieser Seite und der Online-Demo zählt Cloudflare, ohne Cookies.</p>
 </footer>
 <dialog><form method="dialog"><button aria-label="Schließen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg></button></form></dialog>

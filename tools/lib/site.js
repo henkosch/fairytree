@@ -26,28 +26,38 @@ export const PLACES = [
   [PAGE.slice(1), `${DEMO}/index.html`],
 ];
 
-// ------------------------------------------------------------------------------- what others give (online.js)
-/** A landing page as it is published: with the films that have an id. Of one without, only the picture is there. */
-export function withVideos(html, { day, ids } = VIDEOS) {
+// ------------------------------------------------------------------------------- the pages as they are published
+const isOnDisk = file => fs.existsSync(path.join(ROOT, 'landing', file));
+/** A landing page with the films that are there: a button for one in landing/films/, a link for one on YouTube
+ * (online.js). Without either there is only the picture. */
+export function withFilms(html, { day, ids } = VIDEOS, isThere = isOnDisk) {
   const [, language] = /<html lang="(\w+)">/.exec(html);
   const idOf = film => ids[film][language] ?? ids[film].en;
-  const linked = html.replace(/\n *<a [^>]*data-video="(\w+)"[^]*?<\/a>/g, (link, film) => (
-    idOf(film) ? link.replace('watch?v=', `watch?v=${idOf(film)}`) : ''));
-  const hasFilms = Object.keys(ids).some(idOf);
-  return withLine(linked, 'films', hasFilms).replace(/(<script type="application\/ld\+json">)([^]+?)(?=<\/script>)/, (all, tag, json) => {
-    const { '@graph': things, ...context } = JSON.parse(json);
-    const [program, ...films] = things;
-    const told = films.map(film => ({ ...film, id: idOf(film['@id'].split('#')[1]) })).filter(({ id }) => id);
-    const videos = told.map(({ id, ...film }) => ({ ...film, embedUrl: `${PLAYER}${id}`, uploadDate: day }));
-    return `${tag}\n${JSON.stringify({ ...context, '@graph': [program, ...videos] }, null, 2)}\n`;
-  });
+  /** Its file is the one the button of the page leads to. */
+  const fileOf = film => new RegExp(`films/${film}\\.\\w+\\.mp4`).exec(html)[0];
+  /** What search engines hear of a film. */
+  const told = ({ '@id': address, ...film }) => {
+    const name = address.split('#')[1];
+    const file = fileOf(name), id = idOf(name);
+    const places = { ...(isThere(file) && { contentUrl: SITE + file }), ...(id && { embedUrl: PLAYER + id }) };
+    return day && Object.keys(places).length ? [{ '@id': address, ...film, ...places, uploadDate: day }] : [];
+  };
+  return html
+    .replace(/\n *<a [^>]*data-film="(\w+)"[^]*?<\/a>/g, (link, film) => (isThere(fileOf(film)) ? link : ''))
+    .replace(/\n *<p [^>]*data-youtube="(\w+)"[^]*?<\/p>/g, (line, film) => (
+      idOf(film) ? line.replace('watch?v=', `watch?v=${idOf(film)}`) : ''))
+    .replace(/(<script type="application\/ld\+json">)([^]+?)(?=<\/script>)/, (all, tag, json) => {
+      const { '@graph': [program, ...films], ...context } = JSON.parse(json);
+      return `${tag}\n${JSON.stringify({ ...context, '@graph': [program, ...films.flatMap(told)] }, null, 2)}\n`;
+    });
 }
 const PLAYER = 'https://www.youtube-nocookie.com/embed/';
 
 /** A page of the site with the counter of Cloudflare, which begins only at the site's own address: not at home, and not
  * where somebody publishes a copy. It counts pages opened (`spa: false`), and leaves the history of the browser alone. */
 export function withCounter(html, token = COUNTER_TOKEN) {
-  const counted = withLine(html, 'counted', Boolean(token));
+  // The foot of a landing page says what is so, and only that.
+  const counted = html.replace(/\n *<p data-if="counted">[^]*?<\/p>/, line => (token ? line.replace(' data-if="counted"', '') : ''));
   if (!token) return counted;
   const script = `<script>
 if (location.hostname === '${new URL(SITE).hostname}') {
@@ -61,15 +71,10 @@ if (location.hostname === '${new URL(SITE).hostname}') {
 `;
   return counted.replace('</body>', () => `${script}</body>`);
 }
-/** The foot of a landing page says what is so, and only that. */
-function withLine(html, what, isSo) {
-  return html.replace(new RegExp(`\\n *<p data-if="${what}">[^]*?</p>`), line => (isSo ? line.replace(/ data-if="\w+"/, '') : ''));
-}
-
 /** What the site has at an address in place of the file in the repository. */
 export function asPublished(place, text) {
   if (place === `${DEMO}/index.html`) return withCounter(text);
-  return LANDING_PAGES.includes(place) ? withCounter(withVideos(text)) : text;
+  return LANDING_PAGES.includes(place) ? withCounter(withFilms(text)) : text;
 }
 export const CHANGED_PAGES = [...LANDING_PAGES, `${DEMO}/index.html`];
 
