@@ -8,7 +8,8 @@
  * A film of the landing page can be started if it lies in landing/films/ (tools/landing.js); without it there is only
  * its picture. What the site has on YouTube, and what counts the visits, is in lib/online.js.
  *
- * The demo looks for a server first, as everywhere but on its own address: here it is one with ?demo behind it.
+ * The demo looks for a server first, as everywhere but on its own address. So here its address gets ?demo behind it:
+ * nothing is asked, and the console stays empty as it does on fairytree.app.
  */
 import fs from 'node:fs';
 import http from 'node:http';
@@ -40,7 +41,14 @@ function pieceOf(range, size) {
 }
 
 function answer(request, response) {
-  const address = decodeURIComponent(new URL(request.url, 'http://localhost').pathname).slice(1);
+  const { pathname, searchParams } = new URL(request.url, 'http://localhost');
+  const address = decodeURIComponent(pathname).slice(1);
+  if (address === `${DEMO}/` && !searchParams.has('demo')) {
+    // The browser keeps what is behind the # by itself: the effect that a link of the landing page names.
+    response.writeHead(302, { Location: `/${DEMO}/?demo` });
+    response.end();
+    return;
+  }
   const file = path.posix.normalize(address).startsWith('..') ? '' : fileAt(address);
   if (!file) {
     // GitHub Pages leads from a folder to its address with a slash, too.
