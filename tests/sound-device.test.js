@@ -127,6 +127,31 @@ test('lost and late packets do no harm, and when none comes it is silent', () =>
   assert.ok(after.level > 0.05 && after.level < 0.35, 'the effect goes on softly');
 });
 
+test('after a day without a packet it goes on at once, and still knows the room', () => {
+  const device = openOurs(song({ bpm: 120 }));
+  const ear = openDeviceEar({ isOurs: true });
+  const DAY_S = 24 * 3600;
+  let time = 0;
+  const listen = seconds => {
+    for (const end = time + seconds; time < end; time += device.step_s) ear.hear(device.next().subarray(18, 34), time);
+  };
+  listen(10);
+  const { flow } = ear.piece;
+  const began = performance.now();
+  time += DAY_S;
+  const quiet = ear.now(time);
+  listen(0.1);
+  assert.ok(performance.now() - began < 300, `${performance.now() - began} ms`);
+  assert.ok(quiet.level < 0.35 && ear.piece.at > DAY_S, 'its clock has gone on');
+  assert.ok(ear.piece.flow >= flow && ear.piece.flow < flow + 5, 'and nothing was carried on meanwhile');
+  let loudest = 0;
+  for (let i = 0; i < 40; i++) {
+    listen(0.05);
+    loudest = Math.max(loudest, ear.piece.level);
+  }
+  assert.ok(loudest > 0.6);
+});
+
 test('one port for the home, open while somebody listens, and one device at a time', () => {
   const now = { time: 100, open: 0, closed: 0, hear: null };
   const port = openMicrophoneDevices({

@@ -21,6 +21,7 @@ export const REMEMBERS_S = 5;
 export const BEATS_KEPT_S = 8;
 /** A piece is followed by the next one within that time. If none comes, it gets quiet. */
 export const LASTS_S = 0.25;
+export const SINKS_S = 0.4; // then so slowly
 
 export const SILENCE = {
   at: -Infinity, level: 0, bass: 0, middle: 0, treble: 0, swell: 0, pitches: Array(PITCHES).fill(0), flow: 0, beat: null,
@@ -33,14 +34,20 @@ export const JUST_BEGUN = { pieces: [{ ...SILENCE, at: 0 }], moment: 0 };
 const BEAT_FADES_S = 0.25;
 const beatNow = beats => beats.reduce((most, { age, strength }) => Math.max(most, strength * Math.exp(-age / BEAT_FADES_S)), 0);
 
+/** The `flow` so many seconds after a piece, while no other one has come. Whoever makes pieces goes by it, too: so it goes on
+ * where it was, whenever the next one comes. */
+export function flowAfter({ flow, level }, seconds) {
+  const over_s = Math.max(0, seconds - LASTS_S);
+  return flow + level * (Math.min(LASTS_S, seconds) + SINKS_S * (1 - Math.exp(-over_s / SINKS_S)));
+}
+
 /** `pieceAt(moment)` is the piece of a moment, `beats` those of the last seconds, as in a piece. */
 export function soundAt(moment, { pieceAt, beats }) {
-  const { at, ...piece } = pieceAt(moment);
+  const { at, flow, ...piece } = pieceAt(moment);
   const aged = beats.map(({ number, at: struckAt, strength, high }) => ({ number, age: moment - struckAt, strength, high }));
-  const since = Math.min(LASTS_S, moment - at);
   return {
     ...piece,
-    flow: piece.flow + (piece.level && since * piece.level),
+    flow: flowAfter({ flow, level: piece.level }, moment - at),
     beat: beatNow(aged),
     beats: aged,
     ago: seconds => pieceAt(moment - seconds),

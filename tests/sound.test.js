@@ -15,6 +15,7 @@ import { openEffectHost } from '../effects/engine/effect-host.js';
 import * as draw from '../effects/engine/draw.js';
 import { openOnDemand } from '../effects/engine/hearing/on-demand.js';
 import { openHeard } from '../effects/engine/hearing/heard.js';
+import { openDeviceEar } from '../effects/engine/hearing/device-ear.js';
 import { openPageEar } from '../effects/engine/hearing/page-ear.js';
 import { openContinuousSound } from '../effects/engine/hearing/continuous-sound.js';
 import { SILENCE } from '../effects/engine/hearing/sound.js';
@@ -27,6 +28,7 @@ import { openLateness } from '../shared/lateness.js';
 import { migrateOldMusic } from '../server/trees/old-music-migration.js';
 import { openStore } from '../server/storage/store.js';
 import { RATE, samplesOf, silence, song } from '../tools/lib/made-up-song.js';
+import { openOurs } from './help/pretended-device.js';
 import { pause } from './help/wait.js';
 
 const FPS = 30;
@@ -130,6 +132,30 @@ test('whoever came later, or hears some of it twice, has the same sound', () => 
   }
   const { beats } = one.at(119);
   assert.ok(beats.length > 10 && beats.every(({ age }) => age >= 0 && age < 8));
+});
+
+test('the flow never goes back and never leaps, whatever is late or missing, and when the song is over', () => {
+  const ear = openDeviceEar({ isOurs: true });
+  const device = openOurs(song({ bpm: 120 }));
+  const pieces = [];
+  for (let number = 1; number < 1000; number++) {
+    const time = number * device.step_s;
+    const bands = device.next().subarray(18, 34);
+    // Half a second is missing every four, and then all of it.
+    if (time % 4 > 3.5 || time > 15) continue;
+    ear.hear(bands, time);
+    if (ear.piece.at > 0) pieces.push(ear.piece);
+  }
+  const heard = openHeard();
+  let next = 0;
+  let before = null;
+  for (let moment = 0.1; moment < 19; moment += 1 / 120) {
+    while (pieces[next]?.at <= moment) heard.add([pieces[next++]]);
+    const { flow } = heard.at(moment);
+    if (before !== null) assert.ok(flow >= before - 1e-9 && flow <= before + 0.02, `${flow - before} at ${moment}`);
+    before = flow;
+  }
+  assert.ok(next === pieces.length && before > 3);
 });
 
 test('one listener after another makes one line', () => {

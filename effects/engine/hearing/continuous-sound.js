@@ -5,6 +5,7 @@
  * its own numbers. So a page that listens and the tree that follows it show the same.
  */
 import { KEPT_S } from './heard.js';
+import { flowAfter } from './sound.js';
 
 const round = value => Math.round(value * 1000) / 1000;
 
@@ -22,8 +23,10 @@ export function openContinuousSound() {
     const { beat } = piece;
     if (from !== listener) {
       listener = from;
-      const isNew = isOneLine || !last || piece.at + late_s - last.at > KEPT_S;
-      ahead = isNew ? { flow: 0, number: 0 } : { flow: last.flow - piece.flow, number: (last.beat?.number ?? 0) - (beat?.number ?? 0) };
+      const since_s = last ? Math.max(0, piece.at + late_s - last.at) : Infinity;
+      ahead = isOneLine || since_s > KEPT_S
+        ? { flow: 0, number: 0 }
+        : { flow: flowAfter(last, since_s) - piece.flow, number: (last.beat?.number ?? 0) - (beat?.number ?? 0) };
     }
     const at = Math.max(piece.at + late_s, last ? last.at + 1e-4 : -Infinity);
     last = {

@@ -7,24 +7,24 @@
  */
 import { clamp } from '../../../shared/math/math.js';
 import { smooth } from '../../../shared/math/curves.js';
-import { BEATS_KEPT_S, LASTS_S, REMEMBERS_S, SILENCE, soundAt } from './sound.js';
+import { BEATS_KEPT_S, LASTS_S, REMEMBERS_S, SILENCE, SINKS_S, flowAfter, soundAt } from './sound.js';
 
 export const SILENT_S = 1.5; // so long without a piece, and there is no microphone any more
 const GLIDES_S = 1; // from the made-up rhythm to what is heard, and back
-const SINKS_S = 0.4; // so slowly it gets quiet when no piece comes
 /** So long everything is kept: also for somebody who shows it a little later than it comes. */
 export const KEPT_S = BEATS_KEPT_S + 2;
 
 const LOUDNESSES = ['level', 'bass', 'middle', 'treble', 'swell'];
-/** The last piece, when it is over and none has followed. */
-function sunk(piece, seconds) {
-  const left = Math.exp(-seconds / SINKS_S);
+/** The last piece at a moment when it is over and none has followed. */
+function sunk(piece, moment) {
+  const left = Math.exp(-(moment - piece.at - LASTS_S) / SINKS_S);
   const softer = LOUDNESSES.map(name => [name, left * piece[name]]);
   return {
     ...piece,
     ...Object.fromEntries(softer),
     pitches: piece.pitches.map(loud => left * loud),
-    flow: piece.flow + LASTS_S * piece.level,
+    flow: flowAfter(piece, moment - piece.at),
+    at: moment,
   };
 }
 
@@ -62,8 +62,7 @@ export function openHeard() {
   function pieceAt(moment) {
     const piece = latestAt(pieces, moment + 1e-6);
     if (!piece) return { ...SILENCE, flow: pieces[0]?.flow ?? 0 };
-    const over_s = moment - piece.at - LASTS_S;
-    return over_s > 0 ? sunk(piece, over_s) : piece;
+    return moment > piece.at + LASTS_S ? sunk(piece, moment) : piece;
   }
   return {
     /** Pieces in their order. One that is here already is left out. */
