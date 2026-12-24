@@ -7,7 +7,7 @@
  *   note     the key of a text that says why it is off, or why the real tree does not follow it; '' for none
  */
 import { openHearing } from '../../../effects/engine/hearing/hearing.js';
-import { measureOfPage } from '../../../effects/engine/hearing/strengths.js';
+import { strengthsOfPage } from '../../../effects/engine/hearing/strengths.js';
 import { openLateness } from '../../../shared/lateness.js';
 import { announcer } from '../../data/announcer.js';
 import { memory } from '../../data/storage.js';
@@ -37,7 +37,6 @@ function openListening(page) {
   let note = '';
   let ending = null; // while it is on or asked for: `ending.abort()` lets go of the microphone
   let hearing = null;
-  let measure = null;
   let feed = null; // to the real tree
   let awake = null; // keeps the screen of a phone from going dark
   const listeners = announcer();
@@ -53,14 +52,13 @@ function openListening(page) {
   /** For the meters: what the microphone has given since it was asked last, null for nothing. */
   function takeSound() {
     const bands_db = hearing?.takeStrongest();
-    return bands_db ? measure.soundOf(bands_db, sensitivity) : null;
+    return bands_db ? { strengths: strengthsOfPage(bands_db), isHeard: hearing.isHeard } : null;
   }
   const watchSound = openMeterFeed(takeSound);
 
   function begin(rate) {
     hearing = openHearing({ rate });
     hearing.setSensitivity(sensitivity);
-    measure = measureOfPage(hearing.bandCount);
     // The sound has a clock of its own.
     const lateness = openLateness();
     let heardAt = 0;

@@ -50,7 +50,7 @@ function jumpsNow(beats, { seed }) {
       number,
       along: chanceOf(seed * 100 + number),
       up: chanceOf(seed * 200 + number),
-      light: rise(age, -0.03, 0.03) * leaves * (GLIDES + (1.3 - GLIDES) * flare),
+      light: rise(age, -0.03, 0.03) * leaves * (GLIDES + (1.2 - GLIDES) * flare),
       size: wide(0.88 + 0.1 * flare),
     };
   });

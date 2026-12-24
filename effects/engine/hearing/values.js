@@ -13,53 +13,41 @@ export const BAND_COUNT = 16;
 const PARTS = { level: [0, 16], bass: [0, 3], middle: [3, 11], treble: [11, 16] };
 const DEEP = 3; // so many bands are those of a kick drum
 
-/** Ours: 254 times the square root of the amplitude, 1 being as loud as can be. */
-export const OURS = { amplitudeOf: byte => (byte / 254) ** 2 };
+/** Ours: 254 times the square root of the amplitude, 1 being as loud as can be. The least of its steps are large, from 1 to
+ * 2 it is 12 dB, and a quiet room would leap. So the ear takes everything for as strong as a 3 at `least`. */
+export const OURS = { amplitudeOf: byte => (byte / 254) ** 2, least: (3 / 254) ** 2 };
 /** WLED, with its usual "square root" scale (postProcessFFTResults in audio_reactive.cpp), backwards. It takes 6 off
- * before the root, so everything below that is 0: from there on it counts. */
+ * before the root, so everything below that is 0, and nobody knows how quiet it is. */
 export const WLED = {
   amplitudeOf(byte, band) {
     const root = ((byte / 255) * 16) / (0.85 + band / 4.5);
     return (Math.max(1, root ** 2) + 6) / 0.38 / 1023;
   },
-  quiet_db: { level: -21.5, bass: -29, middle: -24.5, treble: -26.5 },
+  least: 0,
   least_db: 1, // it has smoothed them already, and knows only a third of the range
 };
 
 /** Such a device says something every 20 to 25 ms. After so long without a word nothing is heard any more. */
 const SILENT_S = 0.25;
 
-const decibels = powers => 10 * Math.log10(powers.reduce((sum, power) => sum + power, 0) + 1e-12);
-
-/** How strong a band is that a device of this kind says so of. */
-export const decibelsOf = ({ amplitudeOf }, byte, band) => decibels([amplitudeOf(byte, band) ** 2]);
-
-/** The same for the whole sound and its three parts: { level, bass, middle, treble }. */
-export function partsOf({ amplitudeOf }, bytes) {
-  const powers = Array.from(bytes, (byte, band) => amplitudeOf(byte, band) ** 2);
-  const parts = Object.entries(PARTS).map(([name, [from, to]]) => [name, decibels(powers.slice(from, to))]);
-  return Object.fromEntries(parts);
-}
+const decibels = powers => 10 * Math.log10(powers.reduce((sum, power) => sum + power, 0));
 
 /** `isOurs`: it says that it is one of ours; otherwise it speaks as WLED does. */
 export function openValues({ isOurs }) {
   const kind = isOurs ? OURS : WLED;
-  const { quiet_db, least_db } = kind;
   const bands = Array.from({ length: BAND_COUNT }, (_, i) => ({ isDeep: i < DEEP }));
-  const moments = openMoments({ bands, apart: 1, quiet_db, least_db });
+  const moments = openMoments({ bands, apart: 1, least_db: kind.least_db });
   let heardAt = null; // on the clock of whoever calls
 
   function hearBytes(bytes, lasts_s) {
-    moments.hear({
-      parts_db: partsOf(kind, bytes),
-      bands_db: Array.from(bytes, (byte, band) => decibelsOf(kind, byte, band)),
-      lasts_s,
-    });
+    const powers = Array.from(bytes, (byte, band) => kind.amplitudeOf(byte, band) ** 2 + kind.least ** 2);
+    const parts = Object.entries(PARTS).map(([name, [from, to]]) => [name, decibels(powers.slice(from, to))]);
+    moments.hear({ parts_db: Object.fromEntries(parts), bands_db: powers.map(power => decibels([power])), lasts_s });
   }
-  /** Packets get lost: then the last sound lasted longer, or it was silent. */
+  /** Packets get lost: then the last sound lasted longer, or it was silent. Of the room that says nothing. */
   function silentUntil(now) {
     while (heardAt !== null && now - heardAt > SILENT_S) {
-      hearBytes(new Uint8Array(BAND_COUNT), SILENT_S / 2);
+      moments.hearNothing(SILENT_S / 2);
       heardAt += SILENT_S / 2;
     }
   }
@@ -86,6 +74,10 @@ export function openValues({ isOurs }) {
     /** For how many seconds nothing has stood out of the quiet: Infinity if nothing ever did. */
     get still_s() {
       return moments.still_s;
+    },
+    /** Whether anything stands out of the quiet just now. */
+    get isHeard() {
+      return moments.isHeard;
     },
     /** How loud it has been lately, 0 to 1. */
     get loudness() {

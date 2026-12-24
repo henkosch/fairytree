@@ -22,7 +22,8 @@ Only values go over all these ways: how loud it is, and the beats. Whoever shows
 | `effects/engine/hearing/asked.js` | the same for an effect behind a fence |
 | `effects/engine/hearing/calming.js` | makes any pictures so soft that they do not flash |
 | `effects/engine/hearing/line.js` | makes one line of the pieces of several listeners |
-| `effects/engine/hearing/moments.js`, `beats.js`, `restlessness.js` | the ear: how strong each band of pitches is goes in, pieces of sound come out |
+| `effects/engine/hearing/moments.js`, `beats.js` | the ear: how strong each band of pitches is goes in, pieces of sound come out |
+| `effects/engine/hearing/scale.js`, `restlessness.js` | [the measure of the room](#the-measure-of-the-room), which the ear learns |
 | `effects/engine/hearing/pitches.js` | which pitches are really there, for effects that give each a place of its own |
 | `effects/engine/hearing/resting.js` | what is made up while a microphone hears nothing |
 | `effects/engine/hearing/hearing.js`, `spectrum.js` | the bands from the samples of a microphone. No microphone and no clock, so the tests hear made-up songs (`tools/lib/made-up-song.js`) |
@@ -36,7 +37,7 @@ Only values go over all these ways: how loud it is, and the beats. Whoever shows
 
 ## The sound of a moment
 
-All of it is in the measure of the room: a scale that follows the loudest and the quietest of the last seconds. A sound that never changes, such as a fan, is taken for silence after some seconds; so is one that is only restless, as a cooker hood or rain are: from moment to moment noise differs much more than music, and only what stands out of that counts.
+All of it is in [the measure of the room](#the-measure-of-the-room): 0 is what is always there, 1 as loud as it gets here.
 
 | | |
 |---|---|
@@ -52,6 +53,19 @@ An effect keeps nothing: what a beat did a moment ago is worked out from its `ag
 
 - few bright lights, and an average below that of a lamp; never dark for long in silence;
 - below the rule of `effects/engine/flashing.js` to the made-up rhythm, and to songs of 130 and 174 beats a minute, although flashing may be allowed: hits are local, and they fade slowly.
+
+## The measure of the room
+
+No strength in dB is written down from which on a sound counts: one microphone gives a hundred times as much as another one. `openScale` in `scale.js` learns both ends of the scale from what it hears, for the whole sound, its three parts and each band of pitches by itself.
+
+- **Its quiet** sinks within a tenth of a second to what is quieter. It comes up to what never gets quieter: while there are beats, five in ten seconds, only in minutes (60 s to go two thirds of the way), or a chord that is held would be taken for silence; without them in seconds (8 s), so a fan or a cooker hood that is switched on is silence before long.
+- **Its loud** is what is usually loud, not the one loudest stroke: it comes up by 10 dB a second while it is louder and sinks by 2 while it is softer, so it rests where about a sixth of the music is louder. All that is 1. When music begins it comes up five times as fast. A soft verse begins softer than the chorus was, and a song 30 dB softer than the one before has the whole scale after about 15 s.
+- **What counts** stands out of the quiet by 1 dB and 1.8 times its own restlessness, that is how much it differs from one moment to the next: noise much, music little. Between that and its loud there are at least 8 dB, so nothing is made loud only because there is nothing louder.
+- **The sensitivity**, -1 to 1, halves or doubles these two, what has to stand out and the least width. At 0 it is right for nearly everybody.
+- **Beats** are looked for only in what counts.
+- What gives no sound at all, a microphone that has not begun or lost packets, says nothing of the room, and nothing is learnt from it. What is weaker than a microphone can tell is all the same: 90 dB below as loud as can be at a page, a byte of 3 of our device, whose least steps are 12 dB. WLED leaves out what is below its own bottom.
+
+`tests/ear-learns.test.js` holds it to that: the same song 30 dB weaker, starting in its middle or in silence, quiet rooms, machines.
 
 ## The made-up rhythm
 
@@ -111,8 +125,9 @@ A tree can follow a device by itself, with no page open. Which one is kept for e
 
 Eight bars, from deep to high, show what a microphone gives, so that one can tell a microphone that does not work from an effect that does. It is the raw strength on a fixed scale in dB (`effects/engine/hearing/strengths.js`): not measured by what is usual in the room, not changed by the sensitivity, and nothing of what the ear makes up in silence. The page works it out: for its own microphone from the samples, for a device from its bytes.
 
-- Three states (`panels/music/bars.js`): nothing has arrived for a second, flat and grey; it arrives and is quiet, low and still to be seen; it hears something, which is what the ear counts with this sensitivity. While the page has no connection for it, it says that it waits. They also stand there as words, without a role, so a screen reader does not say every change.
-- A mark on each bar is where the ear begins to count (`quiet_db` in `moments.js`), and the sensitivity moves it. WLED sends only the upper third of the scale and has a measure for each band; that part is taken for the whole. It has no marks, because the ear goes rather by its bands together; whether it hears something is worked out from those.
+- Three states (`panels/music/bars.js`): nothing has arrived for a second, flat and grey; it arrives and is quiet, low and still to be seen; it hears something, which is when the lights follow. That only an ear can say, for it has to learn its room: the page has one for each device (`panels/music/device-sound.js`), which gets the same bytes as the meter and the sensitivity of the tree, and begins to learn when the meter opens. While the page has no connection for it, it says that it waits. They also stand there as words, without a role, so a screen reader does not say every change.
+- WLED sends only the upper third of the scale and has a measure for each band; that part is taken for the whole.
+- There is no mark from where on the ear counts: it differs from moment to moment, and only the ear of the tree would know it.
 - In the panel there is one for each device that speaks, also before the tree follows any: so one finds out which is which. On the picture there is a tiny one while the lights follow a microphone. Of what another phone or another light program hears nothing is known, so there is none.
 - With less motion the bars follow slowly.
 

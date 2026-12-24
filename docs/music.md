@@ -25,7 +25,9 @@ On the page press the button with the note above the cards and then **Music and 
 
 - **Nothing arrives:** the bars are flat and grey. [What to do](#if-nothing-comes)
 - **Quiet:** they stay low, but they are there: the device works.
-- **Hears something:** they jump with the sound. The lights follow only what reaches above the small marks, and the **sensitivity** moves these.
+- **Hears something:** they jump with the sound, and the lights follow it.
+
+The tree gets used to your room by itself: it learns how quiet it is there and how loud your music gets, wherever the device stands and whatever you play. After some seconds a fan or a cooker hood is silence to it. The **sensitivity** in the middle is right for nearly everybody. Further up a sound has to stand out less from what is always there, further down more.
 
 If several devices send, each has bars of its own: clap beside one, and you see which it is. While the lights follow a microphone, the picture of the tree has a button with tiny bars, too; it leads to the choice of the microphone.
 
@@ -108,7 +110,7 @@ WLED calls to the whole network. If the computer of the tree is on another netwo
 | Nothing comes from a microphone device | Is the device switched on, and its sending? A Voice PE has a switch for it, *Send music to the tree*. Is the address right? Has it changed? Give the computer of the tree a fixed address in your router. With Docker the computer's own network is needed (`network_mode: host`), as in our `compose.yml` |
 | The chosen device cannot be heard just now | Is it switched on, and its sending? If you want another one, choose it from the list. A device with WLED that has got another address is a new one for the tree: give it a fixed address in your router |
 | A Voice PE has only an address in the list, and no name | It has an older version of our addition: install it again in the ESPHome Device Builder |
-| The device is there, and it is quiet, although music plays | If the bars stay low, put it nearer to the loudspeaker. If they move, but stay below the marks, raise the sensitivity |
+| The device is there, and it is quiet, although music plays | If the bars stay low, put it nearer to the loudspeaker. If they move and the lights hardly do, raise the sensitivity |
 | Another program listens to such devices already | On the computer of the tree another program uses the port 11988, such as LedFx. End it |
 | The tree stirs although nothing plays | Lower the sensitivity. With WLED raise the *Squelch* |
 

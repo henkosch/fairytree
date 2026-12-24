@@ -16,9 +16,9 @@ const DEEPER = 0.1;
 const GROWS_S = 0.035; // so long a stroke may turn out stronger than it began
 const USUAL_LEAST_DB = 1.5; // the average rise of all bands
 const NOISE = 1; // times its restlessness a band may get louder for no reason
+const MOST_DB = 20; // more a band never rises: the first stroke after a silence would make all others look weak
 const USUAL_S = 1.5; // what is usual is learnt in this time
 const PEAK_S = 5; // and what is strong is forgotten in this
-const BAND_QUIET_DB = 14; // a single band is weaker than all of the sound
 
 /** `bands` are bands of pitches from the lowest to the highest; `isDeep`: it is one of a kick drum or a bass. Pieces of
  * sound that are `apart` have nothing in common any more. `least_db`: so much all bands have to get louder on average. */
@@ -49,20 +49,21 @@ export function openBeats({ bands: given, apart, least_db = USUAL_LEAST_DB }) {
     let deep = 0;
     bands.forEach(({ counts, isDeep, restlessnessOf }, i) => {
       const byItself = NOISE * restlessnessOf(now[i], lasts_s);
-      const rise = counts * Math.max(0, now[i] - Math.max(...before.map(piece => piece[i])) - byItself);
+      const louder = now[i] - Math.max(...before.map(piece => piece[i])) - byItself;
+      const rise = counts * Math.min(MOST_DB, Math.max(0, louder));
       all += rise;
       if (isDeep) deep += rise;
     });
     return { rise: all / total, high: all ? 1 - deep / all : 1 };
   }
-  function note({ rise, high }, { time, lasts_s, isLoud }) {
+  function note({ rise, high }, { time, lasts_s }) {
     const since = latest ? time - latest.time : Infinity;
     const strength = Math.min(1, rise / Math.max(strongest, 2 * least_db));
     if (since <= Math.max(GROWS_S, 1.5 * lasts_s) && strength > latest.strength) Object.assign(latest, { strength, high });
     const sticksOut = rise > least_db && rise > 0.4 * least_db + 2 * usual && rise > 0.35 * strongest;
     const isNext = !latest || strength > 1.4 * latest.strength || high < latest.high - DEEPER;
     const isApart = since >= (isNext ? LEAST_APART_S : APART_S);
-    if (!isLoud || !sticksOut || !isApart) return;
+    if (!sticksOut || !isApart) return;
     counted++;
     latest = add({ time, strength: Math.max(0.3, strength), high });
   }
@@ -70,14 +71,15 @@ export function openBeats({ bands: given, apart, least_db = USUAL_LEAST_DB }) {
     get counted() {
       return counted;
     },
-    /** How strong each band is now, in dB. `isLoud`: there is something to hear; what is weaker than `quiet_db` is
-     * nothing. */
-    hear(bands_db, { time, lasts_s, isLoud, quiet_db }) {
-      const now = bands_db.map(db => Math.max(quiet_db - BAND_QUIET_DB, db));
+    /** How strong each band is now, in dB, and from which strength on it counts (scale.js): what is below that rises and
+     * sinks for no reason. */
+    hear(bands_db, { time, lasts_s, countFrom_db }) {
+      if (countFrom_db.includes(-Infinity)) return; // the microphone has not begun yet
+      const now = bands_db.map((db, i) => Math.max(countFrom_db[i], db));
       if (before.length === looksBack) {
         const heard = riseOf(now, lasts_s);
         strongest = Math.max(heard.rise, strongest * Math.exp(-lasts_s / PEAK_S));
-        note(heard, { time, lasts_s, isLoud });
+        note(heard, { time, lasts_s });
         usual += (heard.rise - usual) * (1 - Math.exp(-lasts_s / USUAL_S));
       }
       before = [now, ...before].slice(0, looksBack);
