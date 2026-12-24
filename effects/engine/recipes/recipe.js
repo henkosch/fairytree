@@ -68,17 +68,17 @@ function readRecipe(input, bad) {
     }
   }
   if (!isObject(input)) return bad('not_recipe');
-  const { id, name, layers } = input;
+  const { id, name, mood, layers } = input;
   if (typeof id !== 'string' || !/^r-[a-z0-9][a-z0-9_-]{0,40}$/.test(id)) bad('id');
   if (!cleanName(name) || cleanName(name).length > LIMITS.name) bad('name', { max: LIMITS.name });
-  applyGivenNow(input, { mood: mood => MOODS.includes(mood) || bad('mood', { options: MOODS.join(', ') }) });
+  applyGivenNow(input, { mood: its => MOODS.includes(its) || bad('mood', { options: MOODS.join(', ') }) });
   onlyKnown(input, ['id', 'name', 'mood', 'layers'], (_, more) => bad('unknown_part', more));
   if (!Array.isArray(layers) || !layers.length) return bad('no_layers');
   if (layers.length > LIMITS.layers) return bad('too_many_layers', { max: LIMITS.layers });
   const read = Array.from(layers, (layer, k) => readLayer(layer, k, (problem, more) => bad(problem, { layer: k + 1, ...more })));
   // Beats of different tempo would add up to a tree that flashes dangerously often.
   if (read.filter(l => l?.block === 'beat').length > 1) bad('two_beats');
-  return { id, name: cleanName(name), ...given({ mood: input.mood }), layers: read };
+  return { id, name: cleanName(name), ...(mood && { mood }), layers: read };
 }
 function onlyKnown(object, keys, bad) {
   for (const key of Object.keys(object).slice(0, 50)) if (!keys.includes(key)) bad('unknown_setting', { setting: short(key) });
