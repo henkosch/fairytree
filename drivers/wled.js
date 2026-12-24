@@ -105,10 +105,10 @@ function openString({ address, leds }, socket) {
       await sent();
       await askJson(address, 'state', 1000, { on: false, tt: 0, live: false, udpn: { nn: true } });
     },
-    async health({ timeout = 1000 } = {}) {
+    async health({ timeout = 1000, wasOff = false } = {}) {
       const { state, info } = await askJson(address, 'si', timeout) ?? {};
       if (!isWled(info) || !state) return { ok: false, detail: 'no answer' };
-      if (state.on || !info.live) wasOn = !!state.on;
+      if (state.on || !info.live || wasOff) wasOn = !!state.on;
       return { ok: true, detail: info.live ? troubleIn(state, wasOn) : '', ready: !!info.live, on: !!(state.on || info.live) };
     },
     close: () => socket.close(),

@@ -35,6 +35,7 @@ export function openWatch({ lights, player, pace, say, beforeEach, isClosing }) 
   let isLeaving = false;                 // nobody wants this string any more
   let staysOurs = false;                 // but its lights: another string of ours has them now
   let endPause = () => {};
+  let isWoken = false;                   // somebody wants them to be asked again, perhaps in the middle of a question
   let ended = null;                      // a promise: nobody asks these lights any more
 
   const pause = seconds => new Promise(resolve => {
@@ -69,6 +70,7 @@ export function openWatch({ lights, player, pace, say, beforeEach, isClosing }) 
   /** One question. Whatever goes wrong with it is only trouble. */
   async function ask() {
     const wasAway = lights.isAway();
+    isWoken = false;
     let result = RESULT.TROUBLE;
     try {
       beforeEach();
@@ -89,7 +91,7 @@ export function openWatch({ lights, player, pace, say, beforeEach, isClosing }) 
         if (isOver()) break;
       }
       const result = await ask();
-      if (!isOver() && !next) await pause(pauses.after(result));
+      if (!isOver() && !next && !isWoken) await pause(pauses.after(result));
     }
     await player.end();
     // The same at the end.
@@ -125,6 +127,9 @@ export function openWatch({ lights, player, pace, say, beforeEach, isClosing }) 
       endPause();
       return ended;
     },
-    wake: () => endPause(),
+    wake() {
+      isWoken = true;
+      endPause();
+    },
   };
 }

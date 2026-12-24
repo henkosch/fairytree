@@ -43,7 +43,8 @@ const HARDLY_SEEN = [2, 4, 4];
 /** For what must not get lost: Wi-Fi may lose one. */
 const REPEATED = 3;
 /** After a colour or after it was switched on the string is deaf to "DreamView on" for up to a third of a second, and
- * goes to and fro for a moment (measured on the H80C4 on 2026-12-23). So that is said again and again for so long. */
+ * goes to and fro for a moment; while it is off it refuses it (measured on the H80C4 on 2026-12-23 and 24). So that is
+ * said again and again for so long. */
 const ANNOUNCED_MS = 1000, ANNOUNCED_EVERY_MS = 60;
 const sleep = ms => new Promise(done => setTimeout(done, ms));
 
@@ -142,8 +143,8 @@ function streamsBy(text) {
   return isAnswer && xor(packet) === 0 ? packet[4] === 1 : null;
 }
 
-/** The colour that a string has of its own, by its answer. Null if it shows a white of some temperature, or a scene: then
- * nobody says how bright it is. */
+/** The colour that a string has of its own, by its answer. Null if nobody says how bright it is: before the H80C4 had
+ * ever got one from us it said black with 3700 K, and was bright. */
 function ownColourIn({ color, colorTemInKelvin }) {
   const { r = 0, g = 0, b = 0 } = color ?? {};
   return colorTemInKelvin > 0 || r + g + b === 0 ? null : [r, g, b];
@@ -178,11 +179,7 @@ function openString({ address, leds }, socket) {
     leds,
     fps: FPS,
     async start() {
-      if (isOff) {
-        // Before and after: that way it was back soonest.
-        stream(true);
-        turn(1);
-      }
+      if (isOff) turn(1);
       isOff = false;
       announce();
     },
@@ -198,9 +195,14 @@ function openString({ address, leds }, socket) {
       announcedUntil = 0;
       await repeat(own ? sayOwn : () => stream(false));
     },
-    /** It keeps this colour, also over a power cut. Its brightness is left alone: that would dim our frames, too. */
+    /** It keeps this colour, also over a power cut. Its brightness is left alone: that would dim our frames, too. While
+     * it is off nobody sees this, and it stays off: then it is said more than once. */
     async setOwnColour(colour) {
       own = colour.some((value, i) => value > HARDLY_SEEN[i]) ? colour : DARK;
+      if (isOff) {
+        await repeat(sayOwn);
+        return;
+      }
       sayOwn();
       announce();
     },

@@ -21,9 +21,9 @@ const LOOK_MS = 20;                      // how often is looked whether it holds
  * say(...what)   writes into the log
  * greeting()     all a new player has to know: its first news
  * onMistake(what), onStuck(code)     about effects somebody wrote, see openSupervisor()
- * onSwitchedOff()                    it has just switched its lights off, because ours are off
+ * onSwitched(isOn)                   it has just switched its lights on, or off because ours are off
  */
-export function openPlayer({ n, pace, say, greeting, onMistake, onStuck, onSwitchedOff }) {
+export function openPlayer({ n, pace, say, greeting, onMistake, onStuck, onSwitched }) {
   let child = null;
   let isReady = false;                   // it has asked for everything
   let ended = null;                      // a promise: this child has ended
@@ -33,7 +33,7 @@ export function openPlayer({ n, pace, say, greeting, onMistake, onStuck, onSwitc
   let hasPlayed = false;                 // this child has said that its lights are ready
   let hasSaidGoodbye = false;            // the last child has ended by itself, and given the lights back
   let isWanted = true;
-  let stats = { fps: 0, late: 0, points: 0, off: false, held: false };         // the last report
+  let stats = { fps: 0, late: 0, points: 0, on: false, off: false, held: false };       // the last report
   let playedWell = 0;                    // reports since an effect hung
   let blamed = null;                     // the version of that effect
 
@@ -59,7 +59,7 @@ export function openPlayer({ n, pace, say, greeting, onMistake, onStuck, onSwitc
     ended = new Promise(resolve => {
       const gone = why => {
         child = null;
-        stats = { ...stats, fps: 0, held: false };
+        stats = { ...stats, fps: 0, on: false, held: false };
         hasSaidGoodbye = why === 0;
         resolve();
         if (isWanted) startAgain(why, began);
@@ -94,9 +94,9 @@ export function openPlayer({ n, pace, say, greeting, onMistake, onStuck, onSwitc
       isReady = true;
       tell(greeting());
     } else {
-      const isNewlyOff = report.off && !stats.off;
+      const isNew = (report.off && !stats.off) || (report.on && !stats.on);
       stats = report;
-      if (isNewlyOff) onSwitchedOff();
+      if (isNew) onSwitched(!!report.on);
       hasPlayed ||= !report.starting;
       playedWell++;
       if (playedWell > pace.forgive) blamed = null;
@@ -116,7 +116,7 @@ export function openPlayer({ n, pace, say, greeting, onMistake, onStuck, onSwitc
     /** It stops again and again, and does not play just now. The log says why. */
     isInVain: () => stops >= IN_VAIN && !(child && hasPlayed),
     pid: () => child?.pid ?? null,
-    /** { fps, late, points, off, held }, see player.js. */
+    /** { fps, late, points, on, off, held }, see player.js. */
     stats: () => stats,
     /** Once a second: it should have reported by now. Reports are counted, not the time that passed: after
      * the computer slept no player has reported for hours, and nothing is wrong. */

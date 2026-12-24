@@ -217,6 +217,17 @@ test('WLED: switched off with ours, without a glimpse of its own effect, and dar
   await eventually('our pictures light it', () => lights.isLit, 1000);
   assert.equal((await string.health()).detail, '', 'nobody has switched it off in its app');
   await string.stop();
+  // Off and on again so quickly that nobody has asked in between.
+  lights.change({ on: true });
+  string.paint(colourful(10));
+  await eventually('live', () => lights.live, 1000);
+  assert.equal((await string.health()).on, true);
+  await string.switchOff();
+  string.paint(colourful(10));
+  await eventually('live again', () => lights.live, 1000);
+  assert.equal((await string.health({ wasOff: true })).detail, '');
+  assert.equal((await string.health()).detail, '', 'and it stays so');
+  await string.stop();
   assert.equal(lights.stripBrightness, 0);
   assert.deepEqual(lights.faults, []);
 });

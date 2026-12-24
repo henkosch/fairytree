@@ -25,7 +25,7 @@ The exact contract is in [contracts/driver.md](contracts/driver.md).
 - **The colour order.** If red shows as green, swap the bytes in `paint`. Frames are always red, green, blue. Where it differs from string to string, make it a setting: `drivers/ddp.js` shows how.
 - **What they do at the end.** Some go back to their own programs, others keep the last picture for ever. Those need a dark one in `stop`.
 - **How bright they are by themselves.** If it is bright, a power cut at night is unpleasant. If they can be given a plain colour that they keep, add `setOwnColour`. Find out how long the picture is gone by that, and what brings it back: a Govee string has to be told "show our frames" again and again for a while.
-- **How they are switched off,** and whether they still answer then. If they do, add `switchOff` and tell `on` in `health`. Then lights that are switched off on the page are off in their own app, too.
+- **How they are switched off,** and whether they still answer then. If they do, add `switchOff` and tell `on` in `health`. If you added `setOwnColour`, find out whether a colour switches them on again: it must not. Then lights that are switched off on the page are off in their own app, too.
 - **What a power cut does.** If the lights answer again but play their own programs, let `health` say `ready: false`; then `start` is called.
 
 ## The drivers there are
@@ -43,9 +43,9 @@ Govee is the only one that was tried on real lights. The others were written fro
 
 What was decided, and why:
 
-- **WLED is left as it is.** Its brightness and whether it is on are not changed for a show, because nobody could put them back after a power cut in the middle of it. It lights up for our frames also when it was off, and is off again afterwards. Only when somebody switches the lights off here WLED is switched off, too, and stays that way until our next picture, and after the end of the program: otherwise its own effect would shine as soon as nothing comes from us.
+- **WLED is left as it is.** Its brightness and whether it is on are not changed for a show, because nobody could put them back after a power cut in the middle of it. It lights up for our frames also when it was off, and is off again afterwards. Only when somebody switches the lights off here WLED is switched off, too, and stays that way until our next picture, and after the end of the program: otherwise its own effect would shine as soon as nothing comes from us. If its owner switches it off or turns it down during the show, or uses *Override*, the page says so.
 - **WLED gets no colour of its own.** When the program ends it goes back to what it did, and after a power cut it does what its own settings say (*Turn LEDs on after power up/reset*, and a preset). Nothing that could be sent to it would last over a power cut without changing these, so whoever does not want a bright light at night sets it there.
-- **Twinkly lights are switched off, too** (their mode `off`), but get no colour of their own: nobody has written down whether they keep it, and without pictures they go back to their movie anyway. If its owner switches it off or turns it down during the show, or uses *Override*, the page says so.
+- **Twinkly lights are switched off, too** (their mode `off`), but get no colour of their own: nobody has written down whether they keep it, and without pictures they go back to their movie anyway.
 - **WLED strings with a white LED** (RGBW) get red, green and blue. WLED makes the white out of them itself, if it is set so there (*Auto-calculate white channel*).
 - **DDP has a driver of its own** beside WLED, because for a Falcon or an ESPixelStick it needs the least: an address and a number of LEDs, and no universes to add up. Where a controller takes DDP, use that. The packets come from the same file, `drivers/lib/ddp.js`.
 - **RGBW over E1.31, Art-Net or DDP** is not supported: every LED gets three channels.

@@ -2,8 +2,11 @@
  * computer (127.0.0.2, 127.0.0.3, ...), and can lose its power, answer slowly,
  * lose messages and move. Never the real ports: they belong to real lights.
  *
- * What it shows by itself, and how it wavers when it is told its own colour or is
- * switched on, was measured on a real H80C4 (2026-12-23), see DEAF_MS.
+ * What it shows by itself and what it answers was measured on a real H80C4
+ * (2026-12-23 and 24): as long as nobody has given it a colour it says black with
+ * 3700 K and shines white; then it says that colour truthfully, also while it shows
+ * our pictures. While it is off it takes a colour without lighting up, and refuses
+ * "DreamView on".
  */
 import './pretended-home.js';
 import dgram from 'node:dgram';
@@ -23,10 +26,10 @@ export async function freePorts() {
   return ports;
 }
 
-/** So long after its own colour was set, or after it was switched on, it does not hear "DreamView on". On a real one it was
- * 0.1 to 0.35 s, and what came at once was never heard. */
-const DEAF_MS = 300;
-const WHITE = { r: 255, g: 255, b: 255 };
+/** So long it does not hear "DreamView on" after it was given a colour (on a real one 0.1 to 0.35 s, and what came at once
+ * was never heard), and after it was switched on (what came 0.1 s later was heard). */
+const DEAF_MS = { colorwc: 300, turn: 90 };
+const WHITE = 765;
 
 const xor = bytes => bytes.reduce((a, b) => a ^ b, 0);
 
@@ -36,7 +39,10 @@ export class FakeGovee {
     [this.scanPort, this.replyPort, this.commandPort] = ports;
     this.on = 1;
     this.streaming = 0;
-    this.colour = WHITE; // what it shows by itself
+    this.colour = { r: 0, g: 0, b: 0 }; // what it shows by itself, unless it is a white of some temperature:
+    this.kelvin = 3700;
+    this.echoes = true; // false: it never says which colour it was given, as other models may
+    this.says = {}; // instead of what it would answer to devStatus
     this.deafUntil = 0; // to "DreamView on"
     this.told = []; // { at, cmd, data } of what changes it: colorwc and turn
     this.seen = []; // { at, what, light } whenever something else is seen: 'ours', 'own' or 'nothing'
@@ -76,7 +82,7 @@ export class FakeGovee {
   /** How much light it gives: the red, green and blue of an LED together, on average. White is 765. */
   get light() {
     if (this.shows === 'nothing') return 0;
-    if (this.shows === 'own') return this.colour.r + this.colour.g + this.colour.b;
+    if (this.shows === 'own') return this.kelvin ? WHITE : this.colour.r + this.colour.g + this.colour.b;
     const { rgb } = this.frames.at(-1) ?? { rgb: [0] };
     return (3 * rgb.reduce((sum, value) => sum + value, 0)) / rgb.length;
   }
@@ -101,13 +107,16 @@ export class FakeGovee {
       if (sock === this.socks?.[0]) reply({ ip: this.address, device: this.id, sku: this.sku });
       return;
     }
-    if (cmd === 'devStatus') return reply({ onOff: this.on, brightness: 100, color: this.colour, colorTemInKelvin: 0 });
+    if (cmd === 'devStatus') {
+      const own = this.echoes ? { color: this.colour, colorTemInKelvin: this.kelvin } : { color: { r: 0, g: 0, b: 0 }, colorTemInKelvin: 0 };
+      return reply({ onOff: this.on, brightness: 100, ...own, ...this.says });
+    }
     if (cmd === 'colorwc' || cmd === 'turn') {
       this.told.push({ at: performance.now(), cmd, data });
       if (cmd === 'turn') this.on = data.value;
-      else this.colour = data.color;
+      else Object.assign(this, { colour: data.color, kelvin: data.colorTemInKelvin });
       this.streaming = 0;
-      this.deafUntil = performance.now() + DEAF_MS;
+      this.deafUntil = performance.now() + DEAF_MS[cmd];
       return;
     }
     if (cmd === 'status') {

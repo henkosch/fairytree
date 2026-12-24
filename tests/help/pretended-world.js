@@ -87,13 +87,15 @@ const driver = {
       leds,
       async start() {
         note('lights started', { address });
-        lampAt(address).showsFrames = !lampAt(address).refuses;
+        const lamp = lampAt(address);
+        lamp.showsFrames = !lamp.refuses;
+        if (lamp.says?.on === false) lamp.says = { on: true };
       },
       async stop() {
         note('lights given back', { address });
       },
-      async health({ timeout }) {
-        note('how are you?', { address });
+      async health({ timeout, wasOff }) {
+        note('how are you?', { address, wasOff });
         const lamp = lampAt(address);
         if (lamp?.never) await new Promise(() => {});
         if (!(await answers(lamp, timeout))) return { ok: false, detail: 'no answer' };
@@ -114,7 +116,7 @@ function fork(program, [n]) {
     stderr: new EventEmitter(),
     hangs: false,
     held: false,
-    says: { fps: 30, late: 0, points: 100 }, // once a second
+    says: { fps: 30, late: 0, points: 100, on: true }, // once a second
     news: [], // what it was told
   });
   const report = () => player.hangs || player.emit('message', { ...player.says, held: player.held });

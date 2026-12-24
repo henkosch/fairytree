@@ -47,6 +47,7 @@ const nothingKnown = () => ({
   misses: 0, lost: 0,                    // questions without an answer: in a row, and all of them
   blank: 0, restarts: 0,                 // answers in a row that our frames are not shown; told again since then
   shining: 0,                            // answers in a row that they are on although ours are off
+  wasOff: false,                         // switched off by the player, and no answer since they are on again
   own: null,                             // the colour they have of their own, null if they cannot say it
   isUnsure: false,                       // they never answer, so nobody can tell
   isHeld: false,                         // the player sends nothing for now: these are not our lights
@@ -178,13 +179,16 @@ export function openStringLights({ entry: firstEntry, drivers, pace, player, say
   async function oursAnswered({ detail, ready, on, own, unsure = false, session: itsSession }) {
     if (own !== undefined) shareOwnColour(own);
     if (player.stats().off) return offAnswered({ on, unsure, session: itsSession });
-    if (ready !== false) known.restarts = 0;
+    known.shining = 0;
+    // One that is off shows nothing, whatever it says of our pictures.
+    const isShown = ready !== false && on !== false;
+    if (isShown) known.restarts = 0;
     const isInVain = known.restarts >= IN_VAIN;
     const { isBack, isNew } = noteWell(detail || (isInVain ? 'not shown' : ''), unsure);
     hold(false);
     if (itsSession !== undefined) share(itsSession);
     // A player gets its lights ready itself when it begins, so this is only for one that plays.
-    known.blank = ready === false && player.stats().fps > 0 ? known.blank + 1 : 0;
+    known.blank = !isShown && player.stats().on ? known.blank + 1 : 0;
     // Did our first picture arrive? Better asked soon than at the usual pace.
     if (!known.blank) return isNew ? THERE : WELL;
     if (known.blank >= BLANK_AFTER || isBack) {
@@ -227,8 +231,10 @@ export function openStringLights({ entry: firstEntry, drivers, pace, player, say
     /** Asks how they are, and does what has to be done about it. Resolves to one of RESULT. */
     async ask() {
       if (!light && !await openLight()) return TROUBLE;
-      const health = await light.health({ timeout }).catch(noHealth);
+      const { wasOff } = known;
+      const health = await light.health({ timeout, wasOff }).catch(noHealth);
       if (!health.ok) return noAnswer(health);
+      if (wasOff && !player.stats().off) known.wasOff = false;
       known.misses = 0;
       const who = await whoAnswered();
       if (who === 'another') return anotherAnswered();
@@ -246,6 +252,10 @@ export function openStringLights({ entry: firstEntry, drivers, pace, player, say
       return await light?.points?.() ?? null;
     },
     isAway: () => known.misses > 0,
+    /** The player has switched them off. */
+    noteOff() {
+      known.wasOff = true;
+    },
     /** Another string was found where these are said to be: the next time they have to say who they are. */
     doubt() {
       Object.assign(known, { isOurs: false, doubts: 0 });

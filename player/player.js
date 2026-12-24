@@ -22,8 +22,8 @@
  *            that hears music; or the end of them, { rest_s, fade_s } (received.js)
  *
  * What it tells: `ready` once, when it can be told all this; every second how it is
- * getting on ({ fps, late, points, starting: its lights are not ready yet, off: they are switched off, as they
- * should be, held: nothing is sent to them }); and about an effect somebody wrote
+ * getting on ({ fps, late, points, starting: its lights are not ready yet, on, off: whether they
+ * were switched on, or off, as they should be, held: nothing is sent to them }); and about an effect somebody wrote
  *   mistake  { id, version, problem }: it made a mistake
  *   stuck    { id, version }: its process hung or ended
  */
@@ -88,7 +88,7 @@ let even = null;
 let lateBefore = 0;                      // frames left out at an earlier pace
 let painted = 0;                         // frames so far
 const dimmer = createDimmer();
-const ownColour = openOwnColour();
+let ownColour = openOwnColour();         // what is known of the one that the lights have
 
 // ------------------------------------------------------------ the show
 const nameOf = show => (show.id === null ? 'lights off' : show.id);
@@ -186,8 +186,8 @@ async function hear() {
   if (layout !== undefined) standOn(layout);
   if (config) await openLight(config, session, release);
   else if (session !== undefined) adopt(session);
-  // Of other lights nobody knows it yet.
-  if (config || own !== undefined) ownColour.heard(own ?? null);
+  if (config) ownColour = openOwnColour();
+  if (own !== undefined) ownColour.heard(own, now());
   if (config || layout !== undefined || show || brightness) ownColour.changing(now() + (brightness?.over_s ?? 0));
   const anew = edited || layout !== undefined;
   const next = show ?? (anew && mixer.newest());
@@ -207,13 +207,15 @@ const isDark = () => mixer.isDark() && !isCovered();
  * are switched off, false if they cannot be. */
 async function switchOff() {
   if (!light.switchOff) return false;
-  if (isOn === false) return true;
-  const colour = light.setOwnColour && ownColour.beforeDark(now());
+  if (isOn !== false) {
+    const isDone = light.switchOff();
+    // Told before it is done: until then lights that are dark would look like ones that have lost the picture.
+    noteSwitched(false);
+    even.pause();
+    await isDone;
+  }
+  const colour = light.setOwnColour && ownColour.inTheDark(now());
   if (colour) await light.setOwnColour(colour);
-  const isDone = light.switchOff();
-  // Told before it is done: until then lights that are dark would look like ones that have lost the picture.
-  noteSwitched(false);
-  await isDone;
   return true;
 }
 async function switchOn() {
@@ -315,7 +317,8 @@ function report() {
   const t = now();
   const playing = isOn && mixer.newest() && !held;
   const fps = playing ? Math.round((painted - reported.painted) / (t - reported.at)) : 0;
-  tell({ fps, late: lateBefore + (even?.late() ?? 0), points: light ? pointsOf(string) : 0, starting: isStarting, off: isOn === false, held });
+  const late = lateBefore + (even?.late() ?? 0), points = light ? pointsOf(string) : 0;
+  tell({ fps, late, points, starting: isStarting, on: isOn === true, off: isOn === false, held });
   reported = { painted, at: t };
 }
 function noteEdit() {

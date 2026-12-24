@@ -21,6 +21,9 @@ const PACE = {
   hung: 20,            // a player silent for this long is stopped; one that is starting gets three times as long
 };
 const REPORT_MS = 1000;                  // so often a player says how it is getting on
+/** So long lights that were just switched on may take until they show it. Then they are asked: if they have not heard
+ * it, somebody is standing in the dark. */
+const LIT_UP_MS = 500;
 
 /** Starts playing on the strings of these entries (strings.json).
  *
@@ -71,7 +74,11 @@ export async function openSupervisor(entries, {
       return { layout: itsLayout, ...lights.forPlayer(), show: itsShow, light: { ...now.light, over_s: 0 }, fps, live };
     };
     const player = openPlayer({
-      n, pace, say, greeting, onMistake: mistake, onStuck: stuck, onSwitchedOff: () => watch.wake(),
+      n, pace, say, greeting, onMistake: mistake, onStuck: stuck,
+      onSwitched(isOn) {
+        if (!isOn) lights.noteOff();
+        setTimeout(watch.wake, isOn ? LIT_UP_MS : 0).unref();
+      },
     });
     const closing = () => isClosing;
     const lights = openStringLights({

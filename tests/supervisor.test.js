@@ -52,8 +52,8 @@ test('a power cut: given up on after three questions, looked for after growing p
   const supervisor = await started();
   Object.assign(one, { isOn: false, showsFrames: false });
   await pass(60);
-  assert.deepEqual(timesOf('no answer'), [10.1]);
-  assert.deepEqual(timesOf('looks everywhere'), [10.1, 17.1, 28.1, 41.1, 54.1]);
+  assert.deepEqual(timesOf('no answer'), [10.6]);
+  assert.deepEqual(timesOf('looks everywhere'), [10.6, 17.6, 28.6, 41.6, 54.6]);
   assert.deepEqual(isWell(supervisor), [false, true], 'the other one goes on');
 
   one.isOn = true;
@@ -367,7 +367,7 @@ test('new addresses are saved while the search is just finding them: afterwards 
 /** Ours are off from now on: the player of string `n` has switched `lamp` off, and does it again when it is told to. */
 function switchedOff(n, lamp) {
   const player = latest(n);
-  player.says = { fps: 0, late: 0, points: 100, off: true };
+  player.says = { fps: 0, late: 0, points: 100, on: false, off: true };
   const switchOff = () => Object.assign(lamp, { showsFrames: false, says: { on: false } });
   player.hears = ({ start }) => {
     if (!start) return;
@@ -499,4 +499,74 @@ test('everything ends in the middle of a swap: it does end, and nobody begins an
   const { length } = world.heard;
   await pass(60);
   assert.equal(world.heard.length, length);
+});
+
+/** Ours are on again from now on, and the player of string `n` has told its lights so. */
+function switchedOn(n) {
+  const player = latest(n);
+  Object.assign(player, { says: { fps: 0, late: 0, points: 100, on: true, off: false }, hears: undefined });
+  player.emit('message', { ...player.says });
+}
+
+test('a string that is off during a show is switched on, whatever else it says', async () => {
+  for (const ready of [true, false, undefined]) {
+    const supervisor = await started();
+    one.says = { ready, on: false };
+    await pass(8);
+    assert.equal(timesOf('lights started').length, 1, `ready: ${ready}`);
+    assert.ok(latest(1).news.some(({ start }) => start));
+    await pass(20);
+    assert.equal(timesOf('lights started').length, 1);
+    await closed(supervisor);
+  }
+});
+
+test('"on" that got lost on the way is mended within two seconds, "off" at once', async () => {
+  const supervisor = await started();
+  switchedOff(1, one);
+  await pass(3);
+  assert.ok(timesOf('how are you?').some(at => at < 0.1), 'asked at once');
+  await pass(30);
+  const before = world.time - began;
+  switchedOn(1); // the string has not heard it
+  await pass(2);
+  const [started_] = timesOf('lights started');
+  assert.ok(started_ - before < 2, `${started_ - before} s`);
+  await pass(10);
+  assert.equal(timesOf('lights started').length, 1);
+  await closed(supervisor);
+});
+
+test('one odd answer after hours of show does not switch it off, though it once shone while ours were off', async () => {
+  const supervisor = await started();
+  switchedOff(1, one);
+  await pass(6);
+  one.says = { on: true }; // once, and then a show begins
+  await pass(5);
+  const { length } = timesOf('told to be off');
+  one.showsFrames = true;
+  switchedOn(1);
+  await pass(60);
+  switchedOff(1, one);
+  one.says = { on: true };
+  await pass(0.2);
+  assert.equal(timesOf('told to be off').length, length, 'it is just on its way');
+  await closed(supervisor);
+});
+
+test('a driver hears that its lights were switched off meanwhile, until it has answered during a show', async () => {
+  const supervisor = await started();
+  const asked = () => world.heard.filter(({ what, address }) => what === 'how are you?' && address === one.address).at(-1).wasOff;
+  await pass(6);
+  assert.equal(asked(), false);
+  switchedOff(1, one);
+  await pass(0.3);
+  one.says = { on: true };
+  one.showsFrames = true;
+  switchedOn(1);
+  await pass(1);
+  assert.equal(asked(), true);
+  await pass(12);
+  assert.equal(asked(), false);
+  await closed(supervisor);
 });

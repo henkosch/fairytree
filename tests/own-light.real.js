@@ -7,6 +7,9 @@ import test from 'node:test';
 import { flowing, forget, from, keep, made, RETURN_MS, twoStrings } from './help/made-up-tree.js';
 import { eventually, pause, timed } from './help/wait.js';
 import { now } from '../common/clock.js';
+import { recentLog } from '../common/log.js';
+import govee from '../drivers/govee.js';
+import { openLightsAround } from '../server/lights-around.js';
 
 /** About what a night effect gives at 10%: 4 to 10. White is 765. */
 const FAINT = 14;
@@ -90,7 +93,7 @@ test('while ours are off: a power cut, somebody who switches it on, and a player
   const { tree, lamp } = await oneString(t, { show: from('velvet') });
   await eventually('it plays', () => flowing(lamp));
   tree.setShow(OFF());
-  await eventually('off', () => isOff(lamp), 3000);
+  await eventually('off', () => isOff(lamp) && lamp.kelvin === 0, 3000);
   const { length } = lamp.seen;
 
   await lamp.power(false);
@@ -119,7 +122,7 @@ test('the program is started again while ours are off: nothing is written, and i
   await eventually('it plays', () => flowing(lamp));
   tree.setShow(OFF());
   await eventually('off', () => isOff(lamp), 3000);
-  await pause(500);
+  await pause(900);
   const { length } = lamp.seen, written = colours(lamp).length, told = lamp.told.length;
   await tree.close();
   assert.equal(lamp.told.length, told, 'nothing at the end');
@@ -223,4 +226,60 @@ test('two strings that swap their places while ours are off, and while they are 
   tree.setShow(ON());
   await eventually('and both play again', () => lamps.every(flowing), RETURN_MS);
   assert.deepEqual(lamps.flatMap(({ faults }) => faults), []);
+});
+
+test('the faint colour comes after the switching off, also if the first three get lost, and is asked back', async t => {
+  const { tree, lamp } = await oneString(t, { show: from('velvet') });
+  await eventually('it plays', () => flowing(lamp));
+  let lost = 0;
+  lamp.deaf = cmd => cmd === 'colorwc' && ++lost <= 3; // all of the first time
+  const { length } = lamp.seen;
+  tree.setShow(OFF());
+  await eventually('off', () => isOff(lamp), 3000);
+  await eventually('and faint', () => lamp.kelvin === 0, 8000);
+  await pause(2500);
+  assert.equal(lost, 6, 'three times, and once more after it was asked');
+  assert.deepEqual(lamp.seen.slice(length).map(({ what }) => what), ['nothing'], 'and nobody has seen any of it');
+});
+
+test('a model that never says its colour, and one that says "our pictures" though it is off', async t => {
+  const { tree, lamp } = await oneString(t);
+  lamp.echoes = false;
+  await eventually('a colour of its own', () => colours(lamp).length > 0, 20000);
+  await pause(40000);
+  assert.equal(colours(lamp).length, 1, 'not again and again');
+
+  lamp.on = 0;
+  const { length } = lamp.told;
+  await eventually('on again', () => lamp.on === 1, 5000);
+  assert.deepEqual(lamp.told.slice(length).map(({ cmd, data }) => [cmd, data.value]).at(0), ['turn', 1]);
+  await eventually('it plays', () => flowing(lamp), RETURN_MS);
+  assert.ok(tree.state()[0].playing);
+});
+
+test('off for a while: the log does not take that for a freeze', async t => {
+  const { tree, lamp } = await oneString(t, { show: from('velvet') });
+  await eventually('it plays', () => flowing(lamp));
+  tree.setShow(OFF());
+  await eventually('off', () => isOff(lamp), 3000);
+  const before = recentLog().length;
+  await pause(2500);
+  tree.setShow(ON());
+  await eventually('it plays again', () => flowing(lamp), RETURN_MS);
+  await pause(500);
+  assert.doesNotMatch(JSON.stringify(recentLog().slice(before)), /stood still|computer sleep/);
+});
+
+test('a string that hangs on no tree and is off: it blinks and is off again, also if an answer gets lost', async t => {
+  const lamp = await made(1).power();
+  t.after(() => lamp.power(false));
+  lamp.on = 0;
+  let asked = 0;
+  lamp.deaf = cmd => cmd === 'devStatus' && ++asked === 1;
+  const around = openLightsAround({ drivers: [govee], treeOf: () => undefined });
+  assert.equal(await around.blink({ driver: 'govee', address: lamp.address, leds: 200 }, () => false), true);
+  await eventually('it blinks', () => lamp.frames.some(({ rgb }) => rgb.every(value => value > 100)), 3000);
+  await eventually('off again', () => isOff(lamp), 8000);
+  await pause(500);
+  assert.ok(isOff(lamp));
 });

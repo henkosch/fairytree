@@ -82,9 +82,10 @@ test('Govee: the packets, byte by byte', async t => {
   const on = 'bb0001b1010a';
   const frame =
     'bb0008b00002010203040506' + (0xbb ^ 8 ^ 0xb0 ^ 2 ^ 1 ^ 2 ^ 3 ^ 4 ^ 5 ^ 6).toString(16).padStart(2, '0');
-  // Nobody has said yet whether it is switched on. "DreamView on" goes before that, and with some frames of the first second.
+  // Nobody has said yet whether it is switched on. "DreamView on" goes with some frames of the first second: while it is
+  // off it refuses that.
   const packets = () => sent.map(({ cmd, data }) => (cmd === 'razer' ? Buffer.from(data.pt, 'base64').toString('hex') : [cmd, data]));
-  assert.deepEqual(packets(), [on, ['turn', { value: 1 }], on, frame, frame, frame, frame]);
+  assert.deepEqual(packets(), [['turn', { value: 1 }], on, frame, frame, frame, frame]);
   assert.ok(sent.every(m => m.port === ports[2] && m.address === '127.0.0.2'));
   sent.length = 0;
   for (let i = 0; i < 40; i++) {
@@ -116,6 +117,10 @@ test('Govee: the packets, byte by byte', async t => {
   sent.length = 0;
   await string.switchOff();
   assert.deepEqual(packets(), Array(3).fill(['turn', { value: 0 }]));
+  sent.length = 0;
+  await string.setOwnColour([8, 3, 1]);
+  const faint = ['colorwc', { color: { r: 8, g: 3, b: 1 }, colorTemInKelvin: 0 }];
+  assert.deepEqual(packets(), Array(3).fill(faint), 'nobody sees it while it is off, so it is said more than once');
 });
 
 test('Govee: the colour correction measured on the real tree', async () => {
@@ -173,7 +178,7 @@ test('Govee: notices a string that lost the picture or was switched off', async 
   const string = await driver('govee').open(govee);
   lamp.streaming = 0;
   lamp.on = 0;
-  lamp.colour = { r: 9, g: 4, b: 0 };
+  Object.assign(lamp, { colour: { r: 9, g: 4, b: 0 }, kelvin: 0 });
   assert.deepEqual(await string.health(), { ok: true, detail: '', ready: false, on: false, own: [9, 4, 0] });
   await string.start();
   const isShowing = () => {
@@ -183,8 +188,8 @@ test('Govee: notices a string that lost the picture or was switched off', async 
   await eventually('switched on and showing', isShowing, 1000);
   assert.deepEqual(await string.health(), { ok: true, detail: '', ready: true, on: true, own: [9, 4, 0] });
   assert.deepEqual(lamp.faults, []);
-  // A white of some temperature, or a scene: nobody says how bright that is.
-  lamp.colour = { r: 0, g: 0, b: 0 };
+  // As before it ever got a colour: it was bright, and nobody says how bright.
+  Object.assign(lamp, { colour: { r: 0, g: 0, b: 0 }, kelvin: 3700 });
   assert.equal((await string.health()).own, null);
   string.close();
 });

@@ -4,6 +4,7 @@ import { now, sleep } from '../common/clock.js';
 import { log } from '../common/log.js';
 
 const SEARCH_MS = 3000, ASK_MS = 1500;
+const ASKED = 3;                         // so often whether they are on, if only that answer gets lost
 const BLINK_S = 4, BLINKS_PER_S = 2, STEP_MS = 100;
 const BLINK_BRIGHTNESS = 160;
 
@@ -26,6 +27,15 @@ export function openLightsAround({ drivers, treeOf }) {
       }
     }));
     return { found: lists.flat().map(one => ({ ...one, tree: treeOf(one) })), port_taken: isPortTaken };
+  }
+  /** Whether they answer, and whether they are on: what is not known could not be put back afterwards. */
+  async function howIs(light) {
+    const { ok, on } = await light.health({ timeout: ASK_MS });
+    let isOn = on;
+    for (let i = 1; ok && light.switchOff && isOn === undefined && i < ASKED; i++) {
+      ({ on: isOn } = await light.health({ timeout: ASK_MS }));
+    }
+    return { ok, wasOff: isOn === false };
   }
   /** Blinks for a few seconds and gives the lights back, switched off again if they were (`wasOff`); at once and as
    * they are when `isHung()` says that a tree has them now, for then its player has them, and nobody may switch them
@@ -59,12 +69,12 @@ export function openLightsAround({ drivers, treeOf }) {
     /** Resolves to false if they do not answer. They blink after that, one after the other. */
     async blink(entry, isHung) {
       const light = await drivers.find(driver => driver.id === entry.driver).open(entry);
-      const { ok, on } = await light.health({ timeout: ASK_MS });
+      const { ok, wasOff } = await howIs(light);
       if (!ok) {
         light.close();
         return false;
       }
-      blinking = blinking.then(() => blinkNow(light, on === false, isHung)).catch(e => log('blinking failed:', e.message));
+      blinking = blinking.then(() => blinkNow(light, wasOff, isHung)).catch(e => log('blinking failed:', e.message));
       return true;
     },
   };

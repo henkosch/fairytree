@@ -116,6 +116,12 @@ export function contract(driver, config, { there = true } = {}) {
         const { own, ready } = await string.health({ timeout: 300 });
         assert.equal(ready, true, 'the pictures are back by themselves');
         if (own !== undefined) assert.deepEqual(own, [20, 8, 1]);
+        if (!string.switchOff) return;
+        await string.switchOff();
+        await string.setOwnColour([8, 3, 1]);
+        const { on, own: dark } = await string.health({ timeout: 300 });
+        assert.equal(on, false, 'a colour does not switch them on');
+        if (dark !== undefined) assert.deepEqual(dark, [8, 3, 1]);
       },
     );
 
