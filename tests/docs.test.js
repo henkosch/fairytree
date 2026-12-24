@@ -99,7 +99,7 @@ test('the table of the tools has every one of them, and no other', () => {
   const { scripts } = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
   const text = fs.readFileSync(path.join(ROOT, 'tools/README.md'), 'utf8');
   const named = [...text.matchAll(/^\| `([^`]+)`/gm)].map(([, call]) => {
-    const [, script] = /^npm run (\w+)/.exec(call) ?? [];
+    const [, script] = /^npm run ([\w-]+)/.exec(call) ?? [];
     return path.basename((script ? scripts[script] : call).split(' ').at(-1));
   });
   const there = fs.readdirSync(path.join(ROOT, 'tools')).filter(name => /\.(?:js|wsf)$/.test(name));

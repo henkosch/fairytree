@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<!-- The web API (openapi.json) to read and to try out: `npm run api-docs` shows this page. It belongs to the
+     documents and not to the program: Swagger UI comes from a CDN, always this version, and the browser refuses it
+     if a single byte is another one. For a newer one change the number and both hashes. -->
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Magic Fairy Tree: the web API</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" crossorigin="anonymous" referrerpolicy="no-referrer"
+  href="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5.36.0/swagger-ui.css"
+  integrity="sha512-n/a4hpxB1BFVpVzatvtdYNnkP7z4senSzAIXEyRlhnozlDX6k1Ta36O9AB0ats1v8XZrJf/kOvi1mlmdkO667Q==">
+<style>
+  body { margin: 0; }
+  #page > p { margin: 3rem auto; max-width: 40rem; padding: 0 1rem; font: 1rem/1.5 sans-serif; }
+</style>
+<div id="page">
+  <p>Swagger UI shows <a href="openapi.json">openapi.json</a> here. It needs the internet, and this page has to come
+    from <code>npm run api-docs</code>: a browser does not let a file read another file.</p>
+</div>
+<script crossorigin="anonymous" referrerpolicy="no-referrer"
+  src="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5.36.0/swagger-ui-bundle.js"
+  integrity="sha512-/FvO40UAfzmcuWyOkdzqrrej8SGuAZBvWdc1tJgXoqxxeYn+FbwJXj5FnRjXDo1A9WqrdqjmYXri22ZMf0/UnA=="></script>
+<script>
+  if (window.SwaggerUIBundle && location.protocol !== 'file:') {
+    SwaggerUIBundle({
+      url: 'openapi.json',
+      dom_id: '#page',
+      deepLinking: true,
+      defaultModelsExpandDepth: 0,
+      displayRequestDuration: true,
+      validatorUrl: null, // otherwise it asks a website about the file
+    });
+  }
+</script>
+</html>
