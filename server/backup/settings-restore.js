@@ -52,6 +52,8 @@ export function openSettingsFile({ home, player, store, version, plays, link }) 
   });
   const isOff = tree => tree.shown().id === null;
   const notSaved = id => home.treeOf(id)?.notSaved() ?? {};
+  /** What holds now, also what could not be saved. */
+  const present = () => settingsNow(store, version, { notSaved, mayFlash: home.mayFlash() });
 
   /** Whether a tree is dark. One that is not here yet goes by the first tree. */
   const isDark = ({ id }) => isOff(home.treeOf(id) ?? home.treeOf(FIRST_TREE));
@@ -82,7 +84,7 @@ export function openSettingsFile({ home, player, store, version, plays, link }) 
     let before = null, left = null;
     function write() {
       left = new Map(home.trees().map(({ id }) => [id, notSaved(id)]));
-      before = settingsNow(store, version, notSaved);
+      before = present();
       store.writeAll([store.asChange(BEFORE, before), ...changesFor(settings, store, staysDark, notSaved)]);
     }
     const takeBack = () => store.writeAll(changesFor(before, store, isDark, id => left.get(id) ?? {}));
@@ -107,14 +109,14 @@ export function openSettingsFile({ home, player, store, version, plays, link }) 
   return {
     /** The file. It has been checked, so nobody finds out that it cannot be used when they need it. */
     async save() {
-      const settings = settingsNow(store, version, notSaved), obstacle = await obstacleTo(settings);
+      const settings = present(), obstacle = await obstacleTo(settings);
       if (obstacle) throw new Refused(409, 'cannot be saved', obstacle);
       if (Buffer.byteLength(fileTextOf(settings)) > LARGEST_FILE) throw new Refused(409, 'too large');
       return settings;
     },
     /** Also whether one could go back afterwards: whoever is asked has to know that before. */
     look: async file => (
-      { ...aboutFile(await check(file)), no_way_back: await obstacleTo(settingsNow(store, version)) }
+      { ...aboutFile(await check(file)), no_way_back: await obstacleTo(present()) }
     ),
     restore: alone(async file => restore(await check(file))),
     /** What was set before the last time, or null. Nor is anything offered that would fail. */

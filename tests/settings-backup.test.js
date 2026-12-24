@@ -412,6 +412,28 @@ test('lights of a dark tree stay off on another tree, also if only a part of the
   }
 });
 
+test('"never flash" that could not be saved is in the file all the same, and holds when that is restored', async t => {
+  const folder = fresh(), { store, home, file } = openHomeIn(folder, t);
+  const inTheWay = path.join(folder, 'settings.json.tmp');
+  await home.allowFlashing(true);
+  fs.mkdirSync(inTheWay);
+  await assert.rejects(home.allowFlashing(false), NotSaved);
+  fs.rmdirSync(inTheWay);
+  assert.deepEqual([home.mayFlash(), store.read('settings').flashing], [false, true]);
+  const saved = await file.save();
+  assert.equal(saved.home.flashing, false);
+  await file.restore(saved);
+  assert.deepEqual([home.mayFlash(), store.read('settings').flashing], [false, false]);
+  // Another file allows it, and going back forbids it again.
+  await home.allowFlashing(true);
+  fs.mkdirSync(inTheWay);
+  await assert.rejects(home.allowFlashing(false), NotSaved);
+  fs.rmdirSync(inTheWay);
+  await file.restore({ ...saved, home: { flashing: true } });
+  assert.equal(home.mayFlash(), true);
+  assert.equal(store.read('before_restore').home.flashing, false);
+});
+
 test('ended at any of its file operations, a restore is done as a whole or not at all, and the way back with it', async t => {
   t.mock.method(fs, 'fsyncSync', () => {});
   const other = example();

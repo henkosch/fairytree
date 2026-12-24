@@ -66,9 +66,9 @@ function effectsNow(store) {
 const groupsNow = store => store.read('favourites').groups.map(group => pick(group, ['id', 'name', 'shows']));
 
 /** What is set now. `version`: of the program. An error if an effect cannot be read just now: a file without it would
- * be found out too late. `notSaved(id)`: what a tree does just now that is not in its files, { brightness, show }, for the
- * disk is full or another program holds them (storage/save-with-retry.js). */
-export function settingsNow(store, version, notSaved = () => ({})) {
+ * be found out too late. The rest is what holds just now and is not in the files, for the disk is full or another program
+ * holds them: `notSaved(id)` of a tree, { brightness, show } (storage/save-with-retry.js), and that nothing `mayFlash`. */
+export function settingsNow(store, version, { notSaved = () => ({}), mayFlash = true } = {}) {
   const list = openTreeList(store), { flashing, fps } = store.read('settings');
   const { texts, unread } = effectsNow(store);
   if (unread.length) {
@@ -76,7 +76,10 @@ export function settingsNow(store, version, notSaved = () => ({})) {
   }
   return {
     program: PROGRAM, format: FORMAT, version, saved: new Date().toISOString(),
-    home: given({ flashing, fps, home_assistant_language: store.read('mqtt').language }),
+    home: {
+      ...given({ flashing, fps, home_assistant_language: store.read('mqtt').language }),
+      ...(!mayFlash && { flashing: false }),
+    },
     trees: list.all().map(tree => treeNow(tree, list.storeOf(tree.id), notSaved(tree.id))),
     ...(store.has('favourites') && { groups: groupsNow(store) }),
     profiles: unmeasured(store.read('profiles')),
