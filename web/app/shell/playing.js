@@ -131,7 +131,7 @@ export function openPlaying(on, run = replay) {
   /** Whether another one of a group comes by itself: nothing takes turns with itself. */
   function isTurning() {
     const state = on.state();
-    return !!state?.rotate && state.next_s !== null && on.inStep();
+    return !!state?.rotate && state.next_s !== null && !state.moment?.covers && on.inStep();
   }
   function groupInTurn() {
     const { groups, group } = on.state();
@@ -200,7 +200,7 @@ export function openPlaying(on, run = replay) {
   }
   function draw() {
     const state = on.state();
-    const isSeen = on.inStep() && !on.guest() && state?.show.id !== null;
+    const isSeen = on.inStep() && !on.guest() && state?.show.id !== null && !state?.moment?.covers;
     const wasUsed = turns.draw(state?.rotate && isSeen ? groupInTurn() : null, state);
     const back = backTarget();
     const next = nextTarget();

@@ -18,6 +18,7 @@ const WHY = {
   page: 'music.device_page',
   code: 'music.device_code',
   program: 'music.device_program',
+  moment: 'music.device_moment',
 };
 
 /** What is to be said about it, the most important thing: the key of a text. */

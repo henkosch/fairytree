@@ -19,4 +19,6 @@ export default {
   sunday: 'on Sunday at {time}',
   no_time: 'This computer does not know the time yet. The timetable goes on as soon as it does.',
   back: 'Back to the timetable',
+  moment: 'For a moment, until {time}',
+  end_moment: 'Back now',
 };

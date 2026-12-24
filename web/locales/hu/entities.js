@@ -17,4 +17,5 @@ export default {
   by_hand: 'Kézzel választva',
   by_music: 'Zenére',
   by_program: 'Másik program',
+  by_moment: 'Rövid időre',
 };

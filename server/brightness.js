@@ -61,6 +61,7 @@ export function openFrameRate(store) {
 export function openBrightness(store, { file, mayFlash }) {
   const kept = readKept(store, file).brightness;
   let brightness = isBrightness(kept) ? kept : 100, glide_s = 0;
+  let cover = null;                      // another one that is seen for a moment (moment.js), and never kept
   const listeners = [];
 
   // A slider sends many of these a second: too many for a memory card. The first one is kept at once, so whoever
@@ -82,18 +83,23 @@ export function openBrightness(store, { file, mayFlash }) {
     // Nobody waits for an answer any more, but the page says it. What is not kept does not stay, unless it is darker.
     if (brightness > saved) change(saved, GLIDE_S);
   }
+  function tell(over_s) {
+    glide_s = over_s;
+    for (const hear of listeners) hear();
+  }
   function change(percent, over_s) {
     brightness = percent;
-    glide_s = over_s;
-    for (const tell of listeners) tell();
+    tell(over_s);
   }
   return {
     brightness: () => brightness,
+    /** The one that is seen. */
+    asSeen: () => cover ?? brightness,
     flashing: mayFlash,
     /** Whether it could not be saved, and nobody was told in an answer. */
     isUnsaved: untilKept.isMissing,
     /** For the players: 0..1, and how many seconds it takes to get there. */
-    forPlayers: () => ({ level: brightness / 100, over_s: glide_s }),
+    forPlayers: () => ({ level: (cover ?? brightness) / 100, over_s: glide_s }),
     /** Somebody sets it. An error if it cannot be kept. Then it stays as it was, but for a darker one, which holds until
      * the next start: with a full disk, too, one can dim the tree. */
     setBrightness(percent) {
@@ -123,8 +129,14 @@ export function openBrightness(store, { file, mayFlash }) {
       else untilKept.tryIt();
       if (isOther) change(percent, over_s);
     },
-    onChange(tell) {
-      listeners.push(tell);
+    /** Another one for a moment, in percent, or null: back to the one that holds. */
+    cover(percent) {
+      if (percent === cover) return;
+      cover = percent;
+      tell(GLIDE_S);
+    },
+    onChange(hear) {
+      listeners.push(hear);
     },
     close() {
       if (isWaiting) untilKept.tryIt();

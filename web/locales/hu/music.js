@@ -34,6 +34,7 @@ export default {
   device_page: 'A fa most azt a zenét követi, amelyet egy telefon vagy számítógép hall.',
   device_code: 'Valaki most kódot próbál a fán. Utána a fa újra a zenét követi.',
   device_program: 'Most egy másik fényprogram vezérli a fát. Utána a fa újra a zenét követi.',
+  device_moment: 'A fán rövid ideig más látható. Utána újra a zenét követi.',
   device_port: 'A fát vezérlő gépen egy másik program már figyeli az ilyen eszközöket. Zárd be azt a programot.',
   device_flood: 'Túl sok adat érkezik a hálózatról. Néhány másodperc múlva újra próbálkozik.',
   device_failed: 'A fát vezérlő gép nem tudja figyelni az ilyen eszközöket. A napló megmondja, miért.',

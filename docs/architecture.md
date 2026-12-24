@@ -88,6 +88,7 @@ The folders of the page: `data` is what the server or this browser knows, `ui` w
 | why a string is dark | the state's `detail`, the log | [guide](guide.md#why-is-a-string-dark) |
 | the strings of a tree, where their LEDs are, how it looks | `server/setup.js`, `server/entries.js`, `server/lights-around.js`, `server/strings.js`, `server/points.js`, `server/lights-map.js`, `server/decoration.js` | [http.md](contracts/http.md), [layout.md](contracts/layout.md) |
 | what somebody chooses, and what comes after it by itself | `server/play-on.js`, `server/choosing.js`, `server/program.js`; its parts: `timetable.js`, `turns.js`, `playable.js`, `night.js`, `trusted-clock.js` | [player.md](contracts/player.md) |
+| an effect or a brightness for a moment, and then back | `server/moment.js`; it is seen by way of `server/show.js` and `server/brightness.js` | [player.md](contracts/player.md#for-a-moment) |
 | several trees, and what they share | `server/home.js`, `server/own-shows.js`; one tree: `server/tree.js` | [player.md](contracts/player.md#several-trees) |
 | a request, the state | `server/api.js`, `server/http.js`, `web/app/data/connection.js` | [http.md](contracts/http.md) |
 | who may ask, and what is public without a password | `server/guard.js`, `server/requests.js`, `server/password.js`, `server/sign-in.js` | [security.md](security.md) |
@@ -116,6 +117,7 @@ The folders of the page: `data` is what the server or this browser knows, `ui` w
 | show | anything that can be put on the tree, by its id: an effect, a profile (an effect with settings of one's own), a recipe, one's own code |
 | catalogue | the list that turns an id into a show (`web/shared/catalogue.js`) |
 | book | the profiles, recipes and groups somebody made, and the rules for changing them (`web/shared/book.js`) |
+| moment | something that covers what is on for some seconds, and then goes away again (`server/moment.js`) |
 | marks | which effects flash on this very tree (in the state); when a map is made by hand, the LEDs somebody pointed out |
 | run | what makes the pictures of an effect, wherever it came from: "these pictures, from here on, with these settings" (`player/run.js`) |
 | fence | the walls around code nobody has to trust (`player/fence.js`; in the page: the sandbox) |

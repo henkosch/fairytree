@@ -18,6 +18,7 @@ const { find, shows } = await import('../web/shared/catalogue.js');
 const METHODS = [
   'broker',
   'can',
+  'endMoment',
   'favourite',
   'layout',
   'lights',

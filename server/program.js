@@ -219,11 +219,15 @@ export function openProgram({ store, show, book, lights, find, isMeasuring, wall
 
   // ------------------------------------------------------------------- by hand
   /** At night, when the timetable has the lights off, the brightness may still be
-   * that of the evening. Whoever switches them on gets the dim one of the night. */
-  function gently() {
+   * that of the evening. Whoever switches them on gets this one; undefined: there is no need. */
+  function dimNow() {
     const isOffBySlot = !!begun && !begun.slot.play && !isBright;
-    if (!isOffBySlot || lights.brightness() <= DIM) return;
-    if (time.isTrusted() && isNight(slots, begun.at, time.now())) lights.setAtOnce(nightBrightness(slots), 0);
+    if (!isOffBySlot || lights.brightness() <= DIM) return undefined;
+    return time.isTrusted() && isNight(slots, begun.at, time.now()) ? nightBrightness(slots) : undefined;
+  }
+  function gently() {
+    const dim = dimNow();
+    if (dim !== undefined) lights.setAtOnce(dim, 0);
   }
   /** In step with other trees means that none goes on to its next show by itself. */
   function stopTurnsByHand() {
@@ -277,7 +281,9 @@ export function openProgram({ store, show, book, lights, find, isMeasuring, wall
   const isOtherwise = () => hand !== SLOT || (!!begun.slot.play && lights.brightness() !== begun.slot.brightness);
 
   return {
-    tick, state, another, replace, gently, switchOff,
+    tick, state, another, replace, gently, dimNow, switchOff,
+    /** While something covers the show for a moment, its turn stands still (moment.js). */
+    pauseTurns: turns.pause,
 
     /** Somebody chose a show, or tuned the one that is on. It gets its full turn. Null is lights off.
      * `from`: in step with other trees, which began with it then. `goOn`: only one step back in what

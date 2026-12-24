@@ -45,6 +45,37 @@ xLights, LedFx and others can play on a tree: `server/ddp.js` hears their packet
 - **Who wins:** whoever chooses a show, a group or the timetable (`makeWay`); the sender has to stop for 3 s then, or somebody lets it `resume`. While the lights are off, a pattern measures the tree or a page tries code, it is not seen either, but comes back by itself. A brightness, or a show whose time has come, changes nothing.
 - **If nothing may flash** every picture is looked at with the rule of `web/shared/flashing.js` before it is passed on. The one that would make it flash is not shown any more: the sender has to stop, as after a choice.
 
+## For a moment
+
+An effect, a brightness or both for 1 to 3600 seconds, and then everything is as it was: a party when the door bell rings, less light during a film. `POST /api/moment` ([http.md](http.md)) asks for it, or `flash` in an order by MQTT ([mqtt.md](mqtt.md)). The code: `server/moment.js`.
+
+**A moment lies over what is on, and changes nothing of it.** The show with its settings, the brightness, the group, who decided, and all that is kept in files go on below. So nobody notes what was before, and nothing is put back: it is what is there when the moment is taken away. From that follows what "before" means in every case:
+
+| Before, or meanwhile | What comes after the moment |
+|---|---|
+| The lights are off, by hand or by the timetable | They are off again. "On" brings what was on last, not the party |
+| Somebody chose an effect | It goes on where it would be without the moment, chosen by hand as before |
+| An effect was tuned and not saved | The same with its settings |
+| A group takes turns | The same effect of it, and the rest of its turn: under another effect turns stand still, under another brightness they go on |
+| The timetable decides | What it says then, and it still decides. If a slot has begun meanwhile, that one with its brightness, also lights off |
+| A page sends pictures: code on trial, or music | They are not seen meanwhile; the page goes on sending and hears nothing of it. If it still does, they are back a moment later |
+| The tree follows a microphone device, or another light program plays | The same: covered, and back by itself after some seconds. The switch for music stays on |
+| A pattern measures the tree, as in the phone scan | There is no moment: 409 `measuring`. If the pattern begins meanwhile, the moment is over |
+| A second moment | It lies over the first one. When it is over, the first one goes on if it has time left, and otherwise what was there before both. So a second ring makes the party longer, and a bell during a film leaves the film dark |
+| Somebody chooses an effect, a group, the next one, "back to the timetable", pictures or music, or switches the lights off | That is on, at once and for good. Moments with an effect are over, also those of which only time was left. One with a brightness alone goes on: a film stays dark, whatever is chosen. Only "off" and "back to the timetable" end that, too |
+| Somebody sets the brightness | It holds now and afterwards. The effect of the moment goes on |
+| Somebody switches lights on that were off before the moment | They stay on afterwards, with what was on last |
+| A choice from before the moment that is still being checked for flashing | It is what comes after the moment |
+| A restart, or a power cut | No moment: nothing of it is in any file |
+| An own effect that plays below is gone or changed | What would be on without the moment: something else, or the new version |
+| The effect of the moment is gone, or turns out to flash where nothing may | The moment is over |
+
+- What flashes is refused as always while nothing may flash, before anything is seen of it.
+- A moment without an effect is one of what is on just now. If the lights are off, that is what was on last.
+- A moment without a brightness leaves it as it is; but at night, while the timetable has the lights off, it is as dim as for everybody who switches them on.
+- It comes and goes within a second, or within 1.5 where nothing may flash.
+- On several trees each has its own moment. They begin in step.
+
 ## How an effect is run
 
 Whoever needs pictures asks a *run* for them: the player, the trial of a new file, the measuring of flashes and the tools. `openRun({ effect, code }, { layout })` in `player/run.js` makes one, on the tree of that layout, and is the only place that asks where the effect came from. What comes with the program is drawn at once (`player/direct.js`); if there is a `code`, somebody wrote it, and it runs behind the fence (`player/fence.js`). The types `Run` and `Play` are described there.

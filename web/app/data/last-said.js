@@ -20,7 +20,10 @@ export function openLastSaid(first) {
   let newest = 0;
 
   /** Seconds until the group's next one: what the server said, less what has passed since. */
-  const left = () => (typeof last.next_s === 'number' ? Math.max(0, last.next_s - (seconds() - heardAt)) : null);
+  const less = said => Math.max(0, said - (seconds() - heardAt));
+  const left = () => (typeof last.next_s === 'number' ? less(last.next_s) : null);
+  /** What is there only for a moment, and for how much longer. */
+  const moment = () => (last.moment ? { ...last.moment, left_s: less(last.moment.left_s) } : null);
   return {
     get last() {
       return last;
@@ -52,6 +55,7 @@ export function openLastSaid(first) {
       ...last,
       show: { id: show.id, params: show.params, seconds: seconds() - show.start },
       next_s: left(),
+      moment: moment(),
     }),
   };
 }

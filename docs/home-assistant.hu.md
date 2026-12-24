@@ -101,7 +101,7 @@ Minden fa egy eszköz, ezekkel a részekkel:
 | Rész | Mit csinál |
 |---|---|
 | A lámpa, amelynek a neve a fáé | Be- és kikapcsolás, fényerő, és az effektek: a programéi és a sajátjaid |
-| Most látható | Amit a fa éppen mutat: az effekt, a zenéhez való effekt, vagy *Kikapcsolva*. Az attribútumaiból az is kiderül, ki döntött így: egy kártyának szövegként (`chosen_by`: *Időzítés szerint*, *Csoportból*, *Kézzel választva*, *Zenére*, *Másik program*), az automatizmusoknak minden nyelven azonos szóval (`by`: `timetable`, `group`, `hand`, `music`, `program`) |
+| Most látható | Amit a fa éppen mutat: az effekt, a zenéhez való effekt, vagy *Kikapcsolva*. Az attribútumaiból az is kiderül, ki döntött így: egy kártyának szövegként (`chosen_by`: *Időzítés szerint*, *Csoportból*, *Kézzel választva*, *Zenére*, *Másik program*, *Rövid időre*), az automatizmusoknak minden nyelven azonos szóval (`by`: `timetable`, `group`, `hand`, `music`, `program`, `moment`) |
 | Kedvenccsoport | Melyik kedvenccsoport effektjei váltják egymást, vagy *Nincs váltakozás*. Ha a fa le van kapcsolva, a csoport be is kapcsolja |
 | Következő effekt | A csoport következő effektje. Ha egyik csoport sem váltakozik, nem történik semmi |
 | Időzítés | Be- és kikapcsolja az időzítést. Szürke, amíg a fának nincs időzítése |
@@ -111,6 +111,7 @@ Minden fa egy eszköz, ezekkel a részekkel:
 | Füzérek kapcsolata | Válaszol-e az összes füzér. A fa nem tűnik el attól, hogy egy füzér nem kap áramot: amit közben választasz, az látszik majd rajta, amikor visszatér |
 
 - **Ugyanaz, mintha az oldalon választanál.** Az időzítés szempontjából kézi választásnak számít: a következő időpontig marad. Amit az oldalon módosítasz, az látszik a Home Assistantban, és fordítva.
+- **Rövid időre, aztán vissza:** egy effektet vagy egy fényerőt néhány másodpercre is lehet kérni. Lásd lent a [csengőt](#példa-automatizmusok).
 - **A villogó effektek** nincsenek a listában, amíg a villogó effektek le vannak tiltva, és automatizmus sem tudja elindítani őket.
 - **Két azonos nevű effekt** közül a második számot kap: *Hóesés 2*. A program saját effektjeinek a neve nem változik.
 - **A fényerő** itt sem lehet 5%-nál kisebb.
@@ -175,42 +176,34 @@ actions:
       entity_id: switch.karacsonyfa_zenekovetes
 ```
 
-**Ha csengetnek, 15 másodpercig buli, aztán vissza oda, ami előtte volt:**
+**Ha csengetnek, 20 másodpercig buli, aztán vissza oda, ami előtte volt:**
 
 ```yaml
 alias: A fa és a csengő
-mode: single
 triggers:
   - trigger: state
     entity_id: binary_sensor.csengo
     to: "on"
 actions:
-  - action: scene.create
-    data:
-      scene_id: fa_a_csengetes_elott
-      snapshot_entities:
-        - light.karacsonyfa
-        - select.karacsonyfa_kedvenccsoport
   - action: light.turn_on
     target:
       entity_id: light.karacsonyfa
     data:
       effect: Jégdiszkó
       brightness_pct: 100
-  - delay: 15
-  - action: scene.turn_on
-    target:
-      entity_id: scene.fa_a_csengetes_elott
+      flash: long
 ```
 
-A Home Assistant csak az effekt nevét ismeri. Ha valaki az oldalon átszínezte, de nem mentette el, akkor az eredeti színeivel tér vissza: az ilyen változatot előbb mentsd el valamilyen néven.
+A `flash: long` 20 másodpercig tart, a `flash: short` 5-ig. Utána minden olyan, mint előtte volt: az effekt a színeivel együtt, akkor is, ha nem mentetted el őket, a fényerő, a váltakozó csoport, az időzítés, vagy a lekapcsolt fa. Ha valaki újra csenget, tovább tart; ha közben valaki másik effektet választ, az marad. Ha az időzítés szerint közben más következett, azzal folytatja. Az oldal kiírja, meddig tart, és egy gombbal előbb is véget vethetsz neki.
 
-Ha a fád műsorát az időzítés adja, ezt tedd az utolsó művelet helyére. Így az időzítés szerint folytatja, akkor is, ha közben eljött a következő időpont:
+Ha más hosszúságot szeretnél, legfeljebb egy órát, küldd el magad az üzenetet, a `flash` után a másodpercekkel. A téma elejét a fa oldala mutatja meg, a **Beállítások → Home Assistant → Más programok** résznél:
 
 ```yaml
-  - action: button.press
-    target:
-      entity_id: button.karacsonyfa_vissza_az_idoziteshez
+actions:
+  - action: mqtt.publish
+    data:
+      topic: magic-fairy-tree/0a1b2c3d/1/set
+      payload: '{"effect": "Jégdiszkó", "brightness": 100, "flash": 60}'
 ```
 
 A legjobb, ha csak az egyik dönti el, mikor világít a fa: vagy a program időzítése, vagy az automatizmusok.

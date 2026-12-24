@@ -17,4 +17,5 @@ export default {
   by_hand: 'Chosen by hand',
   by_music: 'To the music',
   by_program: 'Another program',
+  by_moment: 'For a moment',
 };

@@ -14,6 +14,7 @@ export default {
   lights_off: 'Ein Programm sendet von der Adresse {from}, aber die Lichter sind ausgeschaltet.',
   code: 'Ein Programm sendet von der Adresse {from}, aber gerade probiert jemand am Baum Code aus.',
   measuring: 'Ein Programm sendet von der Adresse {from}, aber der Baum wird gerade vermessen.',
+  moment: 'Ein Programm sendet von der Adresse {from}, aber am Baum ist für kurze Zeit etwas anderes zu sehen. Danach spielt es wieder.',
   resume: 'Jetzt den Baum steuern lassen',
   too_few: 'Es sendet Farben für {sent} LEDs, dieser Baum hat aber {leds}. Die übrigen bleiben dunkel. Trag dort {leds} ein.',
   too_many: 'Es sendet Farben für {sent} LEDs, dieser Baum hat aber nur {leds}. Der Rest ist nicht zu sehen. Trag dort {leds} ein.',

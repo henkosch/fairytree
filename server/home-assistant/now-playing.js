@@ -8,6 +8,7 @@ export const wordsIn = text => ({
   hand: text('entities.by_hand'),
   music: text('entities.by_music'),
   program: text('entities.by_program'),
+  moment: text('entities.by_moment'),
 });
 const nameIn = (list, id) => list.find(one => one.id === id)?.name;
 
@@ -24,5 +25,5 @@ export function nowPlaying(state, names) {
   if (cover) return about(cover.name ?? words[cover.by], cover.by);
   if (state.show.id === null) return about(words.off, state.by);
   const name = nameIn(shows, state.show.id);
-  return name ? about(name, state.by) : { playing: null, by: null, by_text: null };
+  return name ? about(name, state.moment ? 'moment' : state.by) : { playing: null, by: null, by_text: null };
 }

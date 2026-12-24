@@ -101,7 +101,7 @@ Every tree is a device with these parts:
 | Part | What it does |
 |---|---|
 | The light, called like the tree | On and off, brightness, and the effects: those of the program and your own |
-| Now playing | What the tree shows just now: the effect, the one for music, or *Off*. Its attributes say who decided that, for a card (`chosen_by`: *By the timetable*, *From the group*, *Chosen by hand*, *To the music*, *Another program*) and for automations (`by`: `timetable`, `group`, `hand`, `music`, `program`, the same in every language) |
+| Now playing | What the tree shows just now: the effect, the one for music, or *Off*. Its attributes say who decided that, for a card (`chosen_by`: *By the timetable*, *From the group*, *Chosen by hand*, *To the music*, *Another program*, *For a moment*) and for automations (`by`: `timetable`, `group`, `hand`, `music`, `program`, `moment`, the same in every language) |
 | Favourite group | Which favourite group takes turns, or *No group*. A group also switches the lights on |
 | Next effect | The next one of that group. If none takes turns, nothing happens |
 | Timetable | Switches the timetable on and off. Grey as long as the tree has none |
@@ -111,6 +111,7 @@ Every tree is a device with these parts:
 | Connection to the lights | Whether all strings answer. A string without power does not make the tree disappear: what you choose meanwhile shows when it is back |
 
 - **It is the same as choosing on the page.** For the timetable it counts as chosen by hand: it stays until the next entry starts. What you change on the page shows in Home Assistant, and the other way round.
+- **For a moment, and then back:** an effect or a brightness can also be asked for only for some seconds. See the [door bell](#example-automations) below.
 - **Effects that flash** are missing from the list as long as flashing effects are switched off, and cannot be started by an automation either.
 - **Two effects of the same name:** the second gets a number, *Snowfall 2*. The effects of the program keep their names.
 - **The brightness** is never below 5%, as on the page.
@@ -175,42 +176,34 @@ actions:
       entity_id: switch.christmas_tree_follow_music
 ```
 
-**When the door bell rings, a party for 15 seconds, and then back to what was on:**
+**When the door bell rings, a party for 20 seconds, and then back to what was on:**
 
 ```yaml
 alias: The tree and the door bell
-mode: single
 triggers:
   - trigger: state
     entity_id: binary_sensor.door_bell
     to: "on"
 actions:
-  - action: scene.create
-    data:
-      scene_id: tree_before_the_bell
-      snapshot_entities:
-        - light.christmas_tree
-        - select.christmas_tree_favourite_group
   - action: light.turn_on
     target:
       entity_id: light.christmas_tree
     data:
       effect: Ice Disco
       brightness_pct: 100
-  - delay: 15
-  - action: scene.turn_on
-    target:
-      entity_id: scene.tree_before_the_bell
+      flash: long
 ```
 
-Home Assistant only knows the name of an effect. If its colours were changed on the page without saving them, it comes back in its own colours: save such a version under a name first.
+`flash: long` is for 20 seconds, `flash: short` for 5. Then everything is as it was: the effect with its colours, also if they were not saved, the brightness, the group that takes turns, the timetable, or lights that are off. If somebody rings again, it lasts longer; if somebody chooses another effect meanwhile, that one stays. If the timetable has something new by then, it goes on with that. The page shows until when it lasts, with a button that ends it.
 
-If the timetable decides what your tree plays, put this in place of the last action. It goes on as the timetable says, also if the time for the next entry has come meanwhile:
+For another length of time, up to an hour, send the message yourself, with the seconds as `flash`. The page of the tree shows what the topic begins with, under **Settings → Home Assistant → Other programs**:
 
 ```yaml
-  - action: button.press
-    target:
-      entity_id: button.christmas_tree_back_to_the_timetable
+actions:
+  - action: mqtt.publish
+    data:
+      topic: magic-fairy-tree/0a1b2c3d/1/set
+      payload: '{"effect": "Ice Disco", "brightness": 100, "flash": 60}'
 ```
 
 It is best to let one of the two decide when the tree is on: either the timetable of the program, or automations.

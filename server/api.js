@@ -11,7 +11,8 @@ import { copyOf, tidyTreeChoice } from '../web/shared/tree-choice.js';
 import { saveClip } from './clips.js';
 import { FIRST_TREE } from './home.js';
 import { Refused, takesBytes, wholeBody } from './http.js';
-import { playOn, switchAll } from './play-on.js';
+import { LONGEST_S, isMomentLength } from './moment.js';
+import { playForAMoment, playOn, switchAll } from './play-on.js';
 import { isBrightness } from './brightness.js';
 import { isMusicEffect, isSensitivity } from './music-mode.js';
 import { isPort } from './received.js';
@@ -107,6 +108,20 @@ export function openApi({ home, store, version, page, plays, link, filmFolder })
       need(show || id === null, 400, 'unknown effect');
       need(isObject(params) && (!isMeasuring(id) || isPlain(params)), 400, 'params');
       await playOn(home, targets, show, params, { goOn: goOn === true });
+      return state(tree);
+    },
+    /** An effect, a brightness or both for so many seconds, and then back; 0: back now. */
+    async 'POST moment'({ body: { id, params = {}, brightness, seconds }, tree, targets }) {
+      need(seconds === 0 || isMomentLength(seconds), 400, `seconds is 1 to ${LONGEST_S}, or 0`);
+      if (seconds === 0) {
+        for (const target of targets) target.endMoments();
+        return state(tree);
+      }
+      const show = id === undefined ? undefined : find(id);
+      need(id === undefined || (show && !isMeasuring(id)), 400, 'unknown effect');
+      need(isObject(params), 400, 'params');
+      need(brightness === undefined || isBrightness(brightness), 400, 'brightness is 5 to 100');
+      await playForAMoment(home, targets, { show, changes: params, brightness, seconds });
       return state(tree);
     },
     async 'POST lights'({ body: { on, brightness, flashing, fps }, tree, targets }) {

@@ -8,6 +8,8 @@ import { ORDER } from './orders.js';
 const PROGRAM = 'Magic Fairy Tree', PROJECT = 'https://github.com/henkosch/magic-fairy-tree';
 /** Our brightness is a percentage. */
 const FULL = 100;
+/** `flash: short` and `long` of the action light.turn_on: something for a moment, and then back (moment.js). */
+const SHORT_S = 5, LONG_S = 20;
 const piece = name => `{{ value_json.${name} }}`;
 /** Beside the name of what plays. Nothing that changes with every message: Home Assistant would write it down each time. */
 const ABOUT_PLAYING = "{{ {'chosen_by': value_json.by_text, 'by': value_json.by, 'show': value_json.show} | tojson }}";
@@ -45,7 +47,7 @@ export function deviceOf({ topics, status, name, effects, groups, music, text, v
         ...hears, name: null, icon: 'mdi:pine-tree', schema: 'json', command_topic: set(ORDER.LIGHT),
         brightness: true, brightness_scale: FULL, supported_color_modes: ['brightness'],
         effect: true, effect_list: effects,
-        transition: false, flash: false,
+        transition: false, flash: true, flash_time_short: SHORT_S, flash_time_long: LONG_S,
       }),
       playing: part('sensor', 'playing', {
         ...hears, name: text('entities.playing'), icon: 'mdi:creation', value_template: piece('playing'),

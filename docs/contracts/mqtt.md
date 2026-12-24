@@ -24,7 +24,8 @@ All of it is retained, so whoever comes later knows it at once.
   show: 'candles',        // its id, the same in every language and after another name
   playing: 'Candles',     // what is really seen, in words: an effect, the one for music, or that the lights are off; null while the tree is measured
   by: 'timetable',        // who decided that: 'timetable', 'group' (one of a group that somebody has take turns), 'hand', 'music' (it covers the
-                          // effect), 'program' (another light program does, or a page on which somebody tries an effect); null with `playing`
+                          // effect), 'program' (another light program does, or a page on which somebody tries an effect), 'moment' (it was only
+                          // asked for some seconds); null with `playing`
   by_text: 'By the timetable',     // the same in words
   group: 'Good night',    // the group whose effects take turns, or the word for none ('No group')
   timetable: 'ON',        // or 'OFF'; null if the tree has none
@@ -42,7 +43,7 @@ If a tree is removed, or the connection is switched off, an empty message takes 
 
 | Topic | Content |
 |---|---|
-| `magic-fairy-tree/HOME/TREE/set` | `ON`, `OFF`, or an object with any of `{ state, brightness, effect }`, like the one above. `effect` is a name or an id. An effect switches the lights on; `ON` alone brings back what was on. `brightness` is kept within 5 to 100. The rest is ignored |
+| `magic-fairy-tree/HOME/TREE/set` | `ON`, `OFF`, or an object with any of `{ state, brightness, effect, flash }`, like the one above. `effect` is a name or an id. An effect switches the lights on; `ON` alone brings back what was on. `brightness` is kept within 5 to 100. `flash`: a whole number of seconds from 1 to 3600; the rest of the order holds only for so long, and then everything is as before ([what that means](player.md#for-a-moment)). `OFF` is for good, also with `flash`. The rest is ignored |
 | `magic-fairy-tree/HOME/TREE/group/set` | the name or the id of a group. It switches the lights on, if they are off, gently at night like every switch. The word for none, or nothing at all: they do not take turns any more, and lights that are off stay so |
 | `magic-fairy-tree/HOME/TREE/next/set` | anything: the next one of the group that takes turns |
 | `magic-fairy-tree/HOME/TREE/timetable/set` | `ON` or `OFF` |
@@ -61,11 +62,13 @@ For example, with the tools of Mosquitto:
 
     mosquitto_sub -h 192.0.2.10 -u fairytree -P PASSWORD -v -t 'magic-fairy-tree/#'
     mosquitto_pub -h 192.0.2.10 -u fairytree -P PASSWORD -t magic-fairy-tree/0a1b2c3d/1/set -m '{"effect":"candles","brightness":40}'
+    mosquitto_pub -h 192.0.2.10 -u fairytree -P PASSWORD -t magic-fairy-tree/0a1b2c3d/1/set -m '{"effect":"disco","brightness":100,"flash":60}'
 
 ## The description for Home Assistant
 
 [Device discovery](https://www.home-assistant.io/integrations/mqtt/#device-discovery-payload): one message for each tree (`server/home-assistant/device.js`). It works with Home Assistant 2024.11 and newer. The parts: `light` (JSON schema, with `brightness_scale` 100), `playing` (sensor, with the attributes `chosen_by`, which is `by_text`, `by` and `show`), `group` (select), `next` and `follow` (buttons), `timetable` and `music` (switches), `music_effect` (select), `lights` (binary sensor, diagnostic). All read the same state, each its own piece of it.
 
+- `flash: short` and `flash: long` of the action `light.turn_on` are 5 and 20 seconds (`flash_time_short`, `flash_time_long`). Effect, brightness and `flash` come in one message.
 - What identifies a part (`unique_id`) never changes, so a tree or a part can be renamed there and here.
 - As an app of Home Assistant 2026.2 or newer the device has a `configuration_url`, `homeassistant://app/ID`: the page of the tree there (`server/home-assistant/supervisor.js`).
 - They are available while `status` says `online`; the two about the timetable only if `timetable` is not null. Lights that do not answer make nothing unavailable: what is chosen meanwhile is played when they are back.

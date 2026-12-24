@@ -64,6 +64,10 @@ test('what is asked of the light, in the words of Home Assistant and in plain on
   assert.deepEqual(lightOrder(' off '), { on: false });
   assert.deepEqual(lightOrder('{"brightness":300}'), { brightness: 100 });
   assert.deepEqual(lightOrder('{"brightness":"much","effect":null}'), {});
+  assert.deepEqual(lightOrder('{"state":"ON","flash":20}'), { on: true, seconds: 20 });
+  // Rather nothing than a party that never ends.
+  for (const flash of [0, -1, 1.5, 3601, '"long"', 'null'])
+    assert.throws(() => lightOrder(`{"effect":"Candles","flash":${flash}}`), { status: 400 }, `${flash}`);
   for (const text of ['', 'maybe', '5', 'null', '{']) assert.throws(() => lightOrder(text), { status: 400 }, text);
 });
 
@@ -108,6 +112,7 @@ test('what plays, and who decided that', () => {
   assert.equal(said({ live: true, music: true }), 'by_music,music,by_music', 'the page does not say which');
   assert.equal(said({ received: { shown: true } }), 'by_program,program,by_program');
   assert.equal(said({ music_device: { effect: '0', shown: true } }), 'Marbles,music,by_music');
+  assert.equal(said({ moment: { left_s: 5 } }), 'Snow,moment,by_moment');
   assert.deepEqual(nowPlaying({ ...tree, show: { id: 'a pattern' } }, names), { playing: null, by: null, by_text: null });
 });
 

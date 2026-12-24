@@ -13,6 +13,7 @@ The page never calls `fetch` for its data. `web/app/data/connection.js` returns 
 | `lights({ on, brightness, flashing, fps })` | any of them |
 | `favourite(id, on, group)`, `rotate(on, group)` | without a group: the favourites |
 | `next()` | the next one of the group that takes turns |
+| `endMoment()` | back now from what is only there for a moment (`moment` in the state) |
 | `saveProfile(profile)`, `saveRecipe(recipe)`, `saveGroup(group)`, `remove(id)` | without an `id` a new one; the state then tells its id as `saved` |
 | `saveMusic({ on, effect, sensitivity })` | whether the tree follows a microphone device, and how; see `POST /api/music` |
 | `timetable({ on, slots, slot, remove, was, follow })` | any of them; `was`: how the entry was when it was opened. An error with the status 409 and `answer.now` if somebody else has changed it since |

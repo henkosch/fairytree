@@ -34,6 +34,7 @@ export default {
   device_page: 'The tree follows the music that a phone or computer hears just now.',
   device_code: 'Somebody is trying code on the tree just now. After that it follows the music again.',
   device_program: 'Another light program plays on the tree just now. After that it follows the music again.',
+  device_moment: 'Something else is on the tree for a moment. After that it follows the music again.',
   device_port: 'Another program on the computer that runs the tree listens to such devices already. End that program.',
   device_flood: 'Far too much arrives from the network. In a few seconds it is tried again.',
   device_failed: 'The computer that runs the tree cannot listen to such devices. The log says why.',

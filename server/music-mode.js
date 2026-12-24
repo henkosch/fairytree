@@ -7,6 +7,7 @@
  * (web/music/resting.js). It has to give way to
  *   lights that are off, and patterns that measure the tree, for as long as they last
  *   a page that sends pictures, and another light program, for as long as they come
+ *   what lies over the show for a moment (moment.js)
  *   whoever chooses an effect: that switches the mode off
  */
 import { now } from '../common/clock.js';
@@ -44,7 +45,7 @@ const tidy = ({ on, effect, sensitivity }) => ({
  * supervisor()     plays on the lights (keeper.js), null while nothing is played
  * mayFlash(), fps()       the home's answers
  * isMeasuring(id)  whether a show is a pattern for measuring
- * whoElse()        who sends pictures to this tree now: 'page' for quick ones, 'code', 'program', or null
+ * whoElse()        what covers the show now: 'page' for quick pictures of one, 'code', 'program', 'moment', or null
  * clock, openWay   so tests can bring their own
  */
 export function openMusicMode({
@@ -133,7 +134,8 @@ export function openMusicMode({
   }
   // The timetable switches the lights off, or the scan puts up its pattern.
   show.onChange(() => {
-    if (way && reason()) giveWay(reason(), show.get().fade_s);
+    const why = way && reason();
+    if (why) giveWay(why, why === 'moment' ? FADE_S : show.get().fade_s);
   });
 
   // ---------------------------------------------------------------- the settings

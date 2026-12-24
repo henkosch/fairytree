@@ -34,6 +34,7 @@ export default {
   device_page: 'Der Baum folgt gerade der Musik, die ein Telefon oder Computer hört.',
   device_code: 'Gerade probiert jemand am Baum Code aus. Danach folgt er wieder der Musik.',
   device_program: 'Gerade steuert ein anderes Lichtprogramm den Baum. Danach folgt er wieder der Musik.',
+  device_moment: 'Am Baum ist für kurze Zeit etwas anderes zu sehen. Danach folgt er wieder der Musik.',
   device_port: 'Ein anderes Programm auf dem Computer, der den Baum steuert, hört schon auf solche Geräte. Beende dieses Programm.',
   device_flood: 'Aus dem Netz kommt viel zu viel an. In ein paar Sekunden wird es noch einmal versucht.',
   device_failed: 'Der Computer, der den Baum steuert, kann nicht auf solche Geräte hören. Warum, steht im Protokoll.',

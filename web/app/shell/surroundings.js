@@ -60,7 +60,7 @@ export function openSurroundings(begun) {
     tile: byId('musicTile'),
   });
   const lights = createLights(byId('lights'), {
-    act: { lights: switchLights, follow: followTimetable, settled: redraw },
+    act: { lights: switchLights, follow: followTimetable, endMoment, settled: redraw },
     t,
   });
   const bar = openBar({ lights, realTree });
@@ -132,6 +132,10 @@ export function openSurroundings(begun) {
     if (now.brightness) view.dim(now.brightness / 100);
     else view.pause(false);
     send(to => to.lights(now));
+  }
+  function endMoment() {
+    view.pause(false);
+    send(to => to.endMoment());
   }
   function followTimetable() {
     view.pause(false);

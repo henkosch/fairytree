@@ -115,6 +115,11 @@ test('a player shows the picture that is due, the last one when the next is late
   live.set({ start: 64 });
   live.add({ from: 60, ...grey(200) }, 65.5);
   assert.deepEqual([red(65.9), red(66), red(66.5), red(67)], [10, 10, 105, 200]);
+  // For a moment it was covered, and goes on with the same numbers before the end was looked at.
+  live.set({ start: 64, end: 67.1 }, 67);
+  live.set({ start: 64 }, 67.2);
+  live.add({ from: 100, ...grey(200) }, 67.3);
+  assert.deepEqual([red(67.3), red(68.4)], [10, 200]);
   live.set({ start: 64, end: 68, fade_s: 15 });
   assert.equal(red(75.5), 105, 'as softly as it is told');
   live.set({ start: 64, end: 75.6, fade_s: 1 }, 75.5);
@@ -311,6 +316,29 @@ test('whoever chooses a show or switches the lights wins, the brightness holds, 
   await page.going;
   assert.equal(page.ended, 'lights');
   await eventually('dark', dark);
+});
+
+test('something for a moment covers the pictures, and the page hears nothing of it', async () => {
+  await home.post('show', { id: 'velvet' });
+  const page = await browser(() => [0, 0, 200]);
+  const isBlue = () => lamps.every(lamp => picture(lamp)[BLUE] > 190 && picture(lamp)[RED] < 5);
+  await eventually('blue', isBlue);
+  // The second one lies over the end of the first.
+  for (const seconds of [3, 1]) {
+    await home.post('moment', { id: 'embers', seconds });
+    assert.deepEqual([(await home.state()).show.id, (await home.state()).live], ['embers', false]);
+    await eventually('not blue any more', () => lamps.every(lamp => picture(lamp)[BLUE] < 120));
+    await eventually('blue again', isBlue);
+    assert.deepEqual([(await home.state()).show.id, (await home.state()).live], ['velvet', true]);
+  }
+  assert.equal(page.ended, null);
+  await page.stop();
+  // Whoever begins to try something while a moment lasts wants to see it.
+  await home.post('moment', { id: 'embers', seconds: 600 });
+  const next = await browser(() => [0, 0, 200]);
+  await eventually('blue at once', isBlue);
+  assert.equal((await home.state()).moment, null);
+  await next.stop();
 });
 
 test('the timetable goes on below, but its dark hours count, and so do other strings', async () => {

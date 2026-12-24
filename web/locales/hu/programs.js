@@ -14,6 +14,7 @@ export default {
   lights_off: 'Egy program képeket küld a(z) {from} címről, de a fények ki vannak kapcsolva.',
   code: 'Egy program képeket küld a(z) {from} címről, de valaki éppen kódot próbál a fán.',
   measuring: 'Egy program képeket küld a(z) {from} címről, de éppen a fa felmérése zajlik.',
+  moment: 'Egy program képeket küld a(z) {from} címről, de a fán rövid ideig más látható. Utána a program folytatja.',
   resume: 'Most mehet a fára',
   too_few: 'Ez a program {sent} égőnek küld színt, a fán viszont {leds} van. A többi sötét marad. Állíts be ott {leds} égőt.',
   too_many: 'Ez a program {sent} égőnek küld színt, a fán viszont csak {leds} van. A többi nem látszik. Állíts be ott {leds} égőt.',

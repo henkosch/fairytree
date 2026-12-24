@@ -11,6 +11,7 @@ Bodies and answers are JSON (a body needs `Content-Type: application/json` and a
 | `GET /api/layout` | | the layout the tree is played on: the stored one with a place for every string, or one made for the strings there are. `null`: the living-room tree |
 | `POST /api/show` | `{ id, params, go_on }` | the state. With `go_on` a group that takes turns goes on after a full turn, also one of the timetable, which otherwise waits for its next slot when somebody chooses. `params` holds only what differs from the effect's own, and may be left out. What the effect does not have is left out, and numbers are kept within their range. The same `id` again changes the parameters where the effect is now, without starting it over: that is tuning. `{ id: null }` turns the lights off. An unknown `id` is refused with 400, and with 403 and `flashing` what flashes when that is not wanted |
 | `POST /api/lights` | `{ on, brightness, flashing, fps }`, any of them | the state. `on` brings back what was on. `brightness` is a whole number from 5 to 100. `flashing: false`: nothing that flashes is played, whoever asks. `fps`: 10, 15, 20, 25 or 30, the most pictures a second that any string of the home gets |
+| `POST /api/moment` | `{ id, params, brightness, seconds }` | the state. An effect, a brightness or both, for 1 to 3600 `seconds`, and then back to what was on ([player.md](player.md#for-a-moment)). `id` and `params` as in `POST /api/show`, but without an `id` it is what is on; `brightness` as in `POST /api/lights`. `{ seconds: 0 }`: back now. 400 for what cannot be, 403 `flashing`, 409 `measuring` while the tree is measured |
 | `POST /api/favourite` | `{ id, on, group }` | the state. Puts a show into a group or takes it out; without `group`: the favourites |
 | `POST /api/rotate` | `{ on, group }` | the state. On: every 2-3 minutes another show of the group, never one of the last few |
 | `POST /api/next` | | the state. The next one of the group that takes turns, at once and with a full turn; if none does, nothing happens |
@@ -51,7 +52,7 @@ Bodies and answers are JSON (a body needs `Content-Type: application/json` and a
   drawn: '3f2a9c01',             // another one whenever the layout is another one, so the page asks for it
   show: { id: 'candles', params: {}, since: '2026-12-22T17:00:00.000Z', fade_s: 1 },   // as it is seen: if nothing may flash, what is not checked yet has its effect's own settings, or something else is in its place (player.md). id null: lights off. fade_s: how long it blended in
   shown_s: 754.2,                // for how long it has been on: the clocks of two devices rarely agree
-  live: false,                   // true: a page sends pictures of code on trial, or to music, and that covers the show
+  live: false,                   // true: a page sends pictures of code on trial, or to music, and that covers the show. False while a moment covers them
   music: false,                  // true: they follow music
   received: {                    // pictures of other light programs, see player.md
     on: false, port: 4048,       // whether they may play on this tree, and where it hears them
@@ -60,7 +61,7 @@ Bodies and answers are JSON (a body needs `Content-Type: application/json` and a
     from: null,                  // the address of the one that sends just now
     sent: null,                  // { first: 0, leds: 400 }: its first LED, and how many there are up to its last
     shown: false,                // its pictures cover the show
-    why: null,                   // why not, although it sends: 'chosen', 'flashing', 'lights' (off), 'code', 'measuring'
+    why: null,                   // why not, although it sends: 'chosen', 'flashing', 'lights' (off), 'code', 'measuring', 'moment'
   },
   music_device: {                // the tree follows a microphone device, see music.md
     on: false, effect: 'ripples', sensitivity: 0,
@@ -68,7 +69,7 @@ Bodies and answers are JSON (a body needs `Content-Type: application/json` and a
     from: null,                  // the address of the device that can be heard just now
     hears: false,                // it hears something, music or not
     shown: false,                // the effect for music covers the show: as long as the device speaks and nothing else has the lights
-    why: null,                   // why it may not, although a device is there: 'lights' (off), 'measuring', 'code', 'page' (one that sends pictures to music), 'program'
+    why: null,                   // why it may not, although a device is there: 'lights' (off), 'measuring', 'code', 'page' (one that sends pictures to music), 'program', 'moment'
     ended: null,                 // 'chosen': somebody chose an effect, and that switched it off
   },
   brightness: 100, flashing: true,
@@ -85,6 +86,8 @@ Bodies and answers are JSON (a body needs `Content-Type: application/json` and a
   next_s: 95,                    // seconds until the next one, or until the timetable's next slot; null when nothing takes turns, or there is no other in the group. The page's connection counts it down between two answers
   by_timetable: false,           // whether the timetable lets them take turns, and not somebody by hand
   by: 'group',                   // who decided what is on, also that the lights are off: 'timetable', 'group' (one of a group that somebody has take turns) or 'hand'
+  moment: null,                  // or { left_s: 12, covers: true }: `show` or `brightness` is only there for a moment, and in so many seconds back to what was
+                                 // (player.md). covers: another effect is; otherwise only the brightness is another one
   stopped: null,                 // the show that was taken off because it flashes, for two minutes, until somebody chooses another, or until flashing is allowed again
   timetable: {                   // null in the browser form
     on: true,

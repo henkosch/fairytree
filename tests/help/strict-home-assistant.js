@@ -10,7 +10,7 @@ const COMMON = ['platform', 'unique_id', 'name', 'icon', 'availability', 'availa
 const PLATFORMS = {
   light: {
     needs: ['command_topic', 'state_topic', 'schema', 'brightness', 'effect', 'effect_list', 'supported_color_modes'],
-    may: ['brightness_scale', 'transition', 'flash'],
+    may: ['brightness_scale', 'transition', 'flash', 'flash_time_short', 'flash_time_long'],
   },
   select: { needs: ['command_topic', 'state_topic', 'options'], may: ['value_template'] },
   button: { needs: ['command_topic'], may: [] },
@@ -67,7 +67,7 @@ export class StrictHomeAssistant {
       const old = this.devices.get(topic);
       const parts = Object.entries(said.components).map(([id, config]) => [
         id,
-        { config: { availability: said.availability, ...config }, state: old?.parts[id]?.state },
+        { ...old?.parts[id], config: { availability: said.availability, ...config } },
       ]);
       this.devices.set(topic, { name: said.device.name, page: said.device.configuration_url, topic, parts: Object.fromEntries(parts) });
       // It asks only for topics it did not know before, and then gets what is kept there.

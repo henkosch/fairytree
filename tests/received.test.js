@@ -93,7 +93,7 @@ function tree(t, { mayFlash = true, isOn = true } = {}) {
   let time = 1000;
   let changed = () => {};
   const points = [[0, 0, 0], [0, 1, 1]];
-  const now = { id: 'rings', isTrying: false, mayFlash, told: [], kept: { on: isOn }, port: null };
+  const now = { id: 'rings', isTrying: false, isCovered: false, mayFlash, told: [], kept: { on: isOn }, port: null };
   now.keep = kept => Object.assign(now, { kept });
   const supervisor = {
     receive: parts => now.told.push(parts.map(({ rgb }) => [...Buffer.from(rgb, 'base64')])),
@@ -108,6 +108,7 @@ function tree(t, { mayFlash = true, isOn = true } = {}) {
     mayFlash: () => now.mayFlash,
     isMeasuring: id => id === 'scan',
     isTrying: () => now.isTrying,
+    isCovered: () => now.isCovered,
     clock: () => time,
     listen(port, { hear }) {
       Object.assign(now, { hear, port });
@@ -254,6 +255,21 @@ test('off means off, and a pattern or code on trial is not covered', t => {
   now.isTrying = true;
   now.wait(0.6);
   assert.deepEqual([now.received.state().shown, now.received.state().why], [false, 'code']);
+});
+
+test('what is there for a moment covers it, and afterwards it is back by itself', t => {
+  const now = tree(t);
+  now.play(0.5);
+  now.isCovered = true;
+  now.show('rings');
+  assert.deepEqual(now.ends(), [{ rest_s: 0, fade_s: 1.5 }], 'at once');
+  now.told.length = 0;
+  now.play(5);
+  assert.deepEqual([now.told.length, now.received.state().why, now.received.state().shown], [0, 'moment', false]);
+  now.isCovered = false;
+  now.show('rings');
+  now.play(0.5);
+  assert.ok(now.pictures().length > 5, 'nobody has to let it play again');
 });
 
 test('when nothing may flash, a third flash is never passed on', t => {

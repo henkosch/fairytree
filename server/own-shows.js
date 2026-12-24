@@ -50,7 +50,9 @@ export function openOwnShows({ store, version, trees, layouts, marks }) {
   /** Changes the book. If that cannot be kept the book is as before, and the catalogue has to be, too. */
   function changeBook(change) {
     try {
-      return change();
+      const result = change();
+      for (const tree of trees()) tree.momentsChanged();
+      return result;
     } catch (e) {
       tellCatalogue();
       throw e;

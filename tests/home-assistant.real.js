@@ -195,7 +195,37 @@ test('a group switches the lights on, and the word for none does not', async () 
   nobodyComplains();
 });
 
-test('the door bell of the guide: a party, and then back to what was on, in whatever order that comes', async () => {
+test('for a moment, in one message, and then everything is as it was', async () => {
+  const allOfIt = async () => {
+    const { show, brightness, rotate, group, by } = await tree.state();
+    return [show.id, show.params, brightness, rotate, group, by];
+  };
+  await tree.post('show', { id: 'candles', params: { flicker: 2 } });
+  await tree.post('lights', { brightness: 35 });
+  const { flash_time_short: short } = partOf('light').config;
+  for (const isOn of [true, false]) {
+    await tree.post('lights', { on: isOn });
+    await soon('that shows', () => light().on === isOn && light().brightness === 35);
+    const was = await allOfIt();
+    // As light.turn_on with effect, brightness and "flash: short".
+    ha.ask(ha.device(), 'light', { state: 'ON', effect: 'Ice Disco', brightness: 100, flash: 2 });
+    await soon('the party', () => light().on && light().effect === 'Ice Disco' && light().brightness === 100);
+    assert.deepEqual([partOf('playing').state, partOf('playing').attributes.by], ['Ice Disco', 'moment']);
+    const { written } = partOf('playing');
+    await soon('back', () => light().on === isOn && light().brightness === 35);
+    assert.deepEqual(await allOfIt(), was);
+    assert.equal(partOf('playing').written, written + 1, 'no countdown on the way');
+  }
+  assert.equal(short, 5);
+  ha.ask(ha.device(), 'light', { state: 'ON', flash: 1 });
+  await soon('without an effect what was on last', () => light().on && light().effect === CANDLES);
+  await soon('and dark again', () => !light().on);
+  await tree.post('lights', { on: true });
+  await soon('light', () => light().on);
+  nobodyComplains();
+});
+
+test('back by a scene, as somebody may have it already, in whatever order that comes', async () => {
   const [bell, party] = ['Ice Disco', 'Good night'];
   await tree.post('lights', { brightness: 30 });
   ha.ask(ha.device(), 'group', party);
@@ -257,6 +287,13 @@ test('while nothing may flash, nothing that flashes is offered or played', async
   ha.ask(ha.device(), 'light', { state: 'ON', effect: flashing });
   await soon('that is told', () => tree.said().includes('mqtt: tree 1, set: flashing'));
   assert.equal((await tree.state()).show.id, 'candles');
+  ha.ask(ha.device(), 'light', { state: 'ON', effect: flashing, flash: 20 });
+  await pause(300);
+  const { show, moment } = await tree.state();
+  assert.deepEqual([show.id, moment], ['candles', null], 'nor for a moment');
+  ha.ask(ha.device(), 'light', { state: 'ON', effect: 'aurora', flash: 1 });
+  await soon('what does not flash is fine', () => partOf('playing').attributes.by === 'moment');
+  await soon('back', () => light().effect === CANDLES);
   await tree.post('lights', { flashing: true });
   await soon('it is back', () => partOf('light').config.effect_list.includes(flashing));
   nobodyComplains();

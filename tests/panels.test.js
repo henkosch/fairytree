@@ -253,6 +253,7 @@ test('what another light program sends is said with what can be done about it', 
   assert.deepEqual(said({ why: 'chosen' }), ['chosen', true]);
   assert.deepEqual(said({ why: 'flashing' }), ['flashing', true]);
   assert.deepEqual(said({ why: 'lights' }), ['lights_off', false]);
+  assert.deepEqual(said({ why: 'moment' }), ['moment', false]);
   assert.deepEqual(said({ sent: { first: 0, leds: 300 } }), ['plays too_few', false]);
   assert.deepEqual(said({ sent: { first: 0, leds: 500 } }), ['plays too_many', false]);
   assert.deepEqual(said({ sent: { first: 900, leds: 1350 } }), ['plays starts_late', false]);
