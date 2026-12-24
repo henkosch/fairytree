@@ -271,8 +271,10 @@ test('all settings as one file', HOW, async () => {
   await ask('checkSettings', { fields: { trees, format: 99 }, status: 400 });
   await ask('restoreSettings', { fields: { trees: [{ id: '1', brightness: 1 }] }, status: 400 });
   assert.equal((await ask('restoreSettings', { fields: { trees } })).profiles, 1);
-  assert.equal((await ask('getSettingsBefore')).strings, 2);
-  await ask('undoSettings');
+  const former = await ask('getSettingsBefore');
+  assert.equal(former.strings, 2);
+  await ask('undoSettings', { status: 409 });
+  await ask('undoSettings', { fields: { saved: former.saved } });
   // No string of its own, and still the places of the ones before.
   const { revision } = await ask('getSetup');
   await ask('saveSetup', { fields: { revision, strings: [], wound: undefined } });

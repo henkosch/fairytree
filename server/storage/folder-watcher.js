@@ -7,7 +7,7 @@ import { log } from '../../shared/node/log.js';
 
 const LOOK_MS = 1000;
 
-/** What is in the folder: the names, and a text that is another one whenever something changed. */
+/** A text that is another one whenever something in the folder changed. */
 async function lookInto(folder, ending) {
   const entries = await fs.promises.readdir(folder).catch(e => {
     // No folder is an empty one. Any other trouble says nothing about the files.
@@ -16,10 +16,10 @@ async function lookInto(folder, ending) {
   });
   const names = entries.filter(name => name.endsWith(ending)).sort();
   const stats = await Promise.all(names.map(name => fs.promises.stat(path.join(folder, name)).catch(() => null)));
-  return { names, signature: JSON.stringify(names.map((name, i) => [name, stats[i]?.mtimeMs, stats[i]?.size])) };
+  return JSON.stringify(names.map((name, i) => [name, stats[i]?.mtimeMs, stats[i]?.size]));
 }
 
-/** Awaits `changed(names)` when the files that end like this are other ones than the last time, or when
+/** Awaits `changed()` when the files that end like this are other ones than the last time, or when
  * `isDue()` says so. If that resolves to false, the files could not all be read, and it is asked again. */
 export function watchFolder(folder, { ending, changed, isDue }) {
   let last = '';                         // what the folder looked like a moment ago
@@ -30,12 +30,12 @@ export function watchFolder(folder, { ending, changed, isDue }) {
 
   async function look() {
     try {
-      const { names, signature } = await lookInto(folder, ending);
+      const signature = await lookInto(folder, ending);
       if (closed) return;                // whoever goes on with the folder may have changed it by now
       // Only what stands still for a moment: an editor may be writing.
       if (signature === last && (signature !== done || isDue())) {
         done = signature;
-        if (await changed(names) === false) done = '';
+        if (await changed() === false) done = '';
       }
       last = signature;
       trouble = '';

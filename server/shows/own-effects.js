@@ -7,8 +7,7 @@
  * that was tried, not the file: a broken edit changes nothing on the tree. What is known
  * about each file is in own-effect-versions.js. The server never runs any of it.
  */
-import fs from 'node:fs';
-import { effectsOf, idOf, isShared, readTexts } from './own-effect-files.js';
+import { EFFECTS, effectsOf, idOf, isShared, ownFiles, readTexts } from './own-effect-files.js';
 import { why } from '../../shared/reasons.js';
 import { log } from '../../shared/node/log.js';
 import { openOwnVersions } from './own-effect-versions.js';
@@ -18,23 +17,24 @@ import { watchFolder } from '../storage/folder-watcher.js';
 const AGAIN_MS = 10 * 60000;
 /** So that a file with an endless loop does not hold up the others. */
 const TRIALS_AT_ONCE = 2;
+const ENDING = '.js';
 /** How they are run. Whenever that changes, all of them are tried again: what worked before may not any more. It is
  * kept in own_effects.json, so the sandbox has its old name in it: another word would have every effect tried again. */
 const RUNS = `fence 1, Node ${process.version}`;
 
 /** What is in the folder at the start: [names], null if nobody can tell. */
-function namesIn(folder) {
+function namesIn(store) {
   try {
-    return fs.readdirSync(folder);
+    return Object.keys(store.filesIn(EFFECTS));
   } catch (e) {
-    return e.code === 'ENOENT' ? [] : null;
+    return null;
   }
 }
 
 /** `version` is that of the program. `changed(id)` is called when an effect came, went or is another one now;
  * `player` tries them on `layouts()`, one for each tree. `again` is for impatient tests. */
 export function openOwnEffects({ store, version: program, player, layouts, changed, again = AGAIN_MS }) {
-  const folder = store.pathOf('effects'), files = openOwnVersions({ store, changed });
+  const files = openOwnVersions({ store, changed });
   const { recordOf, complain, drop, goodOf, allGood } = files;
   let unreadBefore = [];                         // what could not be read the last time
   let isClosed = false;
@@ -98,11 +98,11 @@ export function openOwnEffects({ store, version: program, player, layouts, chang
     return true;
   }
   /** Compares the folder with what is used, and tries what is new. */
-  async function compare(names) {
-    const { texts, unread } = readTexts(folder, names);
+  async function compare() {
+    const { texts, unread } = readTexts(ownFiles(store, name => name.endsWith(ENDING)));
     // Without what they share nothing can be said about any of them.
     if (!unread.some(isShared)) {
-      files.keepOnly(names);
+      files.keepOnly([...Object.keys(texts), ...unread]);
       // Taken once: if the layouts change while they are tried, the answer still is about the version it is kept for.
       const trees = layouts();
       const found = effectsOf(texts, [program, RUNS, trees].map(one => JSON.stringify(one)).join());
@@ -116,8 +116,8 @@ export function openOwnEffects({ store, version: program, player, layouts, chang
     return !unread.length;
   }
   // At the start those that were good before are there at once, so a show goes on.
-  files.useKept(namesIn(folder));
-  const watched = watchFolder(folder, { ending: '.js', changed: compare, isDue: files.isDue });
+  files.useKept(namesIn(store));
+  const watched = watchFolder(store.pathOf(EFFECTS), { ending: ENDING, changed: compare, isDue: files.isDue });
 
   const shown = ({ code: { id, file, version }, about }) => ({ id, file, version, ...about });
   return {

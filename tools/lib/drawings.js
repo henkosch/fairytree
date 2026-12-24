@@ -39,7 +39,8 @@ function readRecipe(file) {
 }
 function readCodes(ids, folder) {
   const names = fs.existsSync(folder) ? fs.readdirSync(folder).filter(name => name.endsWith('.js')) : [];
-  const found = effectsOf(readTexts(folder, names).texts);
+  const places = Object.fromEntries(names.sort().map(name => [name, path.join(folder, name)]));
+  const found = effectsOf(readTexts(places).texts);
   for (const id of ids) {
     const code = found.find(one => (one.id ?? idOf(one.file)) === id);
     if (!code) stop(`unknown: ${id}; there is no ${path.join(folder, id.slice('own-'.length) + '.js')}`);

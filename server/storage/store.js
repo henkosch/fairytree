@@ -4,15 +4,17 @@
  * and used if the file is damaged all the same.
  *
  * settings.json is different, because of the password in it. An older copy would
- * be a door with the old lock, or none. So its .bak is no older: every change is
- * written there first. Without a whole copy the settings are not guessed at,
- * reading them fails.
+ * be a door with the old lock, or none. So its .bak is no older: every change goes
+ * there, too, and first. Without a whole copy the settings are not guessed at,
+ * reading them fails. And since the copy counts when settings.json is missing, a
+ * change that is an error must not leave anything in it either.
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import { log } from '../../shared/node/log.js';
 import {
   GRAVESTONE, isHeld, isThere, makeFolder, openTogether, patiently, pause, replace, replaceText,
+  replaceWithCopy,
 } from './atomic-files.js';
 
 /** What each file holds as long as it does not exist. */
@@ -52,6 +54,9 @@ function keeping(what, act) {
     throw new NotSaved(what, e);
   }
 }
+
+/** Whether the copy has to say the same as the file, and not what was in it before. */
+const isCopyAsNew = name => name === 'settings';
 
 const isObject = value => !!value && typeof value === 'object' && !Array.isArray(value);
 const isPoint = point => Array.isArray(point) && point.length === 3 && point.every(Number.isFinite);
@@ -99,7 +104,7 @@ function load(name, file) {
 /** `together` is for the files of several folders that belong together: the one of the data folder. `mayWrite()` and
  * `lastKnown` are for a store that is the same as another one, see forNow. */
 export function openStore(folder, together = openTogether(folder), { mayWrite = () => true, lastKnown = new Map() } = {}) {
-  const fileOf = name => path.join(folder, name + '.json');
+  const fileOf = name => path.join(folder, name + '.json'), copyFileOf = name => fileOf(name) + '.bak';
   // lastKnown: name -> what was read or written last, as text, for while another program does not let us read a file.
   const remember = (name, value) => lastKnown.set(name, JSON.stringify(value));
 
@@ -116,7 +121,7 @@ export function openStore(folder, together = openTogether(folder), { mayWrite = 
       remember(name, found.value);
       return found.value;
     }
-    const hasLostSettings = name === 'settings' && fs.existsSync(fileOf(name) + '.bak');
+    const hasLostSettings = name === 'settings' && fs.existsSync(together.whereIs(copyFileOf(name)));
     const repaired = found.isDamaged || hasLostSettings ? repair(name, found) : null;
     return repaired ?? structuredClone(EMPTY[name]);
   }
@@ -127,7 +132,7 @@ export function openStore(folder, together = openTogether(folder), { mayWrite = 
   }
   /** The copy, as load says it. Without a whole one nobody may guess what the settings are. */
   function copyOf(name) {
-    const copy = load(name, fileOf(name) + '.bak');
+    const copy = load(name, together.whereIs(copyFileOf(name)));
     if (name === 'settings' && !copy.isWhole) {
       throw new Error('settings.json is damaged, and so is its copy. To start afresh: '
         + 'node tools/password.js, or with --remove for no password');
@@ -148,19 +153,15 @@ export function openStore(folder, together = openTogether(folder), { mayWrite = 
     return copy.value;
   }
 
-  /** Before a file is replaced: as it is now it becomes the copy. Only a whole one may take the place of the copy.
-   * Of the settings the copy is never older than the file, so there it is what comes: `value`. */
-  function keepCopy(name, value) {
-    const file = fileOf(name);
-    if (name === 'settings') {
-      makeFolder(folder);
-      replace(file + '.bak', value);
-      return;
-    }
-    // Some are in a folder of their own, as 'scans/map'.
-    makeFolder(path.dirname(file));
-    const present = load(name, together.whereIs(file));
-    if (present.isWhole) replace(file + '.bak', present.value);
+  /** Before a file is replaced: as it is now it becomes the copy. Only a whole one may take the place of the copy. */
+  function keepCopy(name) {
+    const present = load(name, together.whereIs(fileOf(name)));
+    if (present.isWhole) replace(copyFileOf(name), present.value);
+  }
+  /** Makes room for a file that is to be written. Some are in a folder of their own, as 'scans/map'. */
+  function prepare(name) {
+    makeFolder(path.dirname(fileOf(name)));
+    if (!isCopyAsNew(name)) keepCopy(name);
   }
   function writeOnlyNow() {
     if (!mayWrite()) throw new Error('all settings are other ones since');
@@ -168,9 +169,11 @@ export function openStore(folder, together = openTogether(folder), { mayWrite = 
   function write(name, value) {
     keeping(`${name}.json`, () => {
       writeOnlyNow();
-      together.settle(fileOf(name));
-      keepCopy(name, value);
-      replace(fileOf(name), value);
+      const file = fileOf(name);
+      for (const one of [copyFileOf(name), file]) together.settle(one);
+      prepare(name);
+      if (isCopyAsNew(name)) replaceWithCopy(file, value);
+      else replace(file, value);
     });
     remember(name, value);
   }
@@ -181,24 +184,26 @@ export function openStore(folder, together = openTogether(folder), { mayWrite = 
     write,
     /** Says for writeAll that a file of this folder is to have another value. Nothing is written yet. */
     asChange: (name, value) => ({
-      file: fileOf(name), value,
-      keepCopy: () => keepCopy(name, value),
+      // The copy of the settings belongs to it: both hold, or neither.
+      files: [...(isCopyAsNew(name) ? [copyFileOf(name)] : []), fileOf(name)].map(file => ({ file, value })),
+      prepare: () => prepare(name),
       isWritten: () => remember(name, value),
     }),
     /** The same for a file that is to be gone. Its copy stays. */
     asGone: name => ({
-      file: fileOf(name), isGone: true,
-      keepCopy: () => keepCopy(name),
+      files: [{ file: fileOf(name), isGone: true }],
+      prepare: () => prepare(name),
       isWritten: () => lastKnown.delete(name),
     }),
     /** The same for a file that is a text, by its whole name: an effect somebody wrote. Null: it is to be gone. */
     asText(name, text) {
       const file = path.join(folder, name);
       return {
-        file, ...(text === null ? { isGone: true } : { text }),
-        keepCopy() {
+        files: [{ file, ...(text === null ? { isGone: true } : { text }) }],
+        prepare() {
           makeFolder(path.dirname(file));
-          if (isThere(file)) replaceText(file + '.bak', fs.readFileSync(file, 'utf8'));
+          const present = together.whereIs(file);
+          if (isThere(present)) replaceText(file + '.bak', fs.readFileSync(present, 'utf8'));
         },
         isWritten() {},
       };
@@ -206,10 +211,11 @@ export function openStore(folder, together = openTogether(folder), { mayWrite = 
     /** Several changes that belong together, also of folders inside. After a restart all of them hold, or
      * none. If they cannot be written that is an error, and nothing has changed. */
     writeAll(changes) {
-      keeping(changes.map(({ file }) => path.basename(file)).join(', '), () => {
+      const files = changes.flatMap(change => change.files);
+      keeping(files.map(({ file }) => path.basename(file)).join(', '), () => {
         writeOnlyNow();
-        for (const change of changes) change.keepCopy();
-        together.write(changes);
+        for (const change of changes) change.prepare();
+        together.write(files);
       });
       for (const change of changes) change.isWritten();
     },
@@ -222,6 +228,8 @@ export function openStore(folder, together = openTogether(folder), { mayWrite = 
       makeFolder(inside);
       return inside;
     },
+    /** What is in a folder inside, { name: where to read it now }, by the names. None if there is no such folder. */
+    filesIn: name => together.filesIn(path.join(folder, name)),
     /** The files of a folder inside, as a store of their own. */
     inside: name => openStore(path.join(folder, name), together, { mayWrite }),
     /** Whether anything may still be written here. */

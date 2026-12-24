@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import test, { after } from 'node:test';
 import { FIRST, find, isMeasuring, setOwn, shows } from '../effects/engine/catalogue/catalogue.js';
 import { nextOf, openBook } from '../effects/engine/catalogue/book.js';
-import { openScheduler } from '../server/playback/scheduler.js';
+import { openScheduler, untouchedSlot } from '../server/playback/scheduler.js';
 import { endOldPattern } from '../server/scan/scan-pattern.js';
 import { openCurrentShow } from '../server/playback/current-show.js';
 import { cleanSlots, meanwhile, slotAt } from '../server/playback/timetable.js';
@@ -299,6 +299,37 @@ test('a day by the timetable: groups, brightness, and soft changes', () => {
   tree.goTo('2026-12-23T07:01');
   assert.ok(tree.in('g-calm'));
   assert.equal(tree.lights.percent, 60);
+});
+
+/** A dark tree whose settings were restored just now, with these slots; `snow` was on last. */
+function restoredInTheDark(slots, when) {
+  const timetable = { on: true, slots }, off = { id: null, params: {}, last: { id: 'snow', params: {} } };
+  const since = new Date(at(when)).toISOString();
+  const files = { timetable: { ...timetable, ...untouchedSlot(timetable, at(when)) }, show: { ...off, since, saved: at(when) } };
+  return made(files, when);
+}
+test('restored in the dark, and switched on by hand: that is what is said, and one can go back to the timetable', () => {
+  for (const [slots, isDarkAfterwards] of [[[slot('off', '16:00')], true], [day, false]]) {
+    const tree = restoredInTheDark(slots, '2026-12-22T17:00');
+    assert.deepEqual([tree.id(), tree.by().by_hand], [null, true], 'the slot of now does not switch it on');
+    tree.scheduler.switchOn();
+    const { by } = tree.scheduler.state();
+    assert.deepEqual([tree.id(), by, tree.by().by_hand], ['snow', 'hand', true]);
+    tree.pass(HOUR);
+    assert.equal(tree.id(), 'snow', 'it stays until the next slot');
+    tree.scheduler.follow();
+    assert.deepEqual([tree.id() === null, tree.scheduler.state().by, tree.by().by_hand], [isDarkAfterwards, 'timetable', false]);
+  }
+});
+
+test('restored in the dark at night, from a file of a bright afternoon: whoever switches it on is not dazzled', () => {
+  // Nobody has set the brightness since the slot began, so that of the slot holds, as on a tree that is on.
+  const night = restoredInTheDark(day, '2026-12-22T23:00');
+  assert.equal(night.lights.percent, 30);
+  const off = restoredInTheDark([...day.slice(0, 2), slot('off', '22:30')], '2026-12-22T23:00');
+  assert.equal(off.lights.percent, 100, 'a slot with lights off says nothing about it');
+  off.scheduler.switchOn();
+  assert.equal(off.lights.percent, 30);
 });
 
 test('what is chosen by hand stays until the next slot, or until they go back', () => {

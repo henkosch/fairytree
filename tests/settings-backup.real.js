@@ -38,6 +38,8 @@ async function post(what, body, tree) {
   assert.equal(answer.status, 200, `${what}: ${JSON.stringify(answer)}`);
   return answer;
 }
+/** Back to what was set before the last time. */
+const undo = async () => post('settings-backup/undo', { saved: (await get('settings-backup/before')).saved });
 const setUp = async (tree, strings, more = {}) =>
   post('setup', { revision: (await get('setup', tree)).revision, strings, ...more }, tree);
 const ownIsReady = file =>
@@ -180,9 +182,9 @@ test('everything is saved, everything is changed, everything comes back, and the
 
   const back = await get('settings-backup/before');
   assert.deepEqual([back.trees, back.strings], [3, 2]);
-  await post('settings-backup/undo', {});
+  await undo();
   assert.deepEqual(lasting(await get('settings-backup')), changed);
-  await post('settings-backup/undo', {});
+  await undo();
   assert.deepEqual(filesNow(), wanted, 'and forth again');
 
   // Nothing of it was only in memory.
@@ -364,7 +366,8 @@ test('whoever could not go back afterwards is told before, and is offered nothin
   const { no_way_back: obstacle } = await post('settings-backup/check', file);
   assert.equal(obstacle.part, 'profiles');
   assert.ok(obstacle.reason);
-  assert.equal((await home.post('settings-backup/undo', {})).status, 200, 'that one is still the one before');
+  const { status } = await home.post('settings-backup/undo', { saved: kept('before_restore').saved });
+  assert.equal(status, 200, 'that one is still the one before');
   fs.writeFileSync(profiles, JSON.stringify([{ id: 'mine', name: 'Mine', effect: 'candles', params: {} }]));
   await post('settings-backup/restore', file);
   assert.equal(await get('settings-backup/before'), null);

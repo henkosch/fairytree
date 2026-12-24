@@ -115,11 +115,64 @@ export function replaceText(file, text) {
   }
   syncFoldersOf([file]);
 }
+/** Puts a value in the place of a file and of its copy. The copy goes first, so it is never the older one. Both are written
+ * beside before that, so a full disk changes neither; and if only the file cannot be replaced, the copy is as it was. */
+export function replaceWithCopy(file, value) {
+  const copy = file + '.bak', before = textOf(copy);
+  const beside = [copy, file].map(one => one + ending);
+  let isCopied = false;
+  try {
+    for (const one of beside) create(one, asJson(value));
+    patiently(() => fs.renameSync(copy + ending, copy));
+    isCopied = true;
+    syncFoldersOf([copy]);
+    patiently(() => fs.renameSync(file + ending, file));
+  } catch (e) {
+    beside.forEach(tidyAway);
+    if (isCopied) putBack(copy, before);
+    throw e;
+  }
+  syncFoldersOf([file]);
+}
+/** What is in a file, null if there is none. */
+function textOf(file) {
+  try {
+    return patiently(() => fs.readFileSync(file, 'utf8'));
+  } catch (e) {
+    if (e.code === 'ENOENT') return null;
+    throw e;
+  }
+}
+function putBack(file, text) {
+  try {
+    if (text === null) patiently(() => fs.rmSync(file, { force: true }));
+    else replaceText(file, text);
+  } catch (e) {
+    log(`${path.basename(file)} cannot be put back:`, e.message);
+  }
+}
 
 /** Whether there is a file, and not only its gravestone. */
 export function isThere(file) {
   const about = fs.statSync(file, { throwIfNoEntry: false });
   return !!about && (about.size !== GRAVESTONE.length || fs.readFileSync(file, 'utf8') !== GRAVESTONE);
+}
+/** The same for whoever reads it afterwards: if nobody can tell now, that is said there. */
+function mayBeThere(file) {
+  try {
+    return isThere(file);
+  } catch (e) {
+    return true;
+  }
+}
+/** The names in a folder, none if there is no such folder. Any other trouble says nothing about the files. */
+function namesIn(folder) {
+  try {
+    return fs.readdirSync(folder);
+  } catch (e) {
+    if (e.code !== 'ENOENT') throw e;
+    return [];
+  }
 }
 /** Deletes a file if there is nothing in it but the gravestone. */
 function clearAway(file, how) {
@@ -212,6 +265,18 @@ export function openTogether(folder) {
     }
   }
 
+  /** Where to read a file now: beside its place, as long as it waits there. */
+  function whereIs(file) {
+    // Asked for all the time, so nobody waits here.
+    try {
+      readList(once);
+    } catch (e) { /* the next time */ }
+    if (moveTo(file)) finish(once);
+    const move = moveTo(file);
+    // Of one that is to be gone there is the gravestone, beside its place or in it (store.js).
+    return move && fs.existsSync(fileOf(move.from)) ? fileOf(move.from) : file;
+  }
+
   try {
     readList();
     finish();
@@ -250,16 +315,14 @@ export function openTogether(folder) {
       finish();
       sayWhatWaits();
     },
-    /** Where to read a file now: beside its place, as long as it waits there. */
-    whereIs(file) {
-      // Asked for all the time, so nobody waits here.
-      try {
-        readList(once);
-      } catch (e) { /* the next time */ }
-      if (moveTo(file)) finish(once);
-      const move = moveTo(file);
-      // Of one that is to be gone there is the gravestone, beside its place or in it (store.js).
-      return move && fs.existsSync(fileOf(move.from)) ? fileOf(move.from) : file;
+    whereIs,
+    /** What is in a folder: { name: where to read it now }. What waits for its place is there already, and what is to be
+     * gone is not. In the order of the names: every system tells them in another one. */
+    filesIn(inside) {
+      const coming = waiting.map(({ to }) => fileOf(to)).filter(file => path.dirname(file) === inside);
+      const names = new Set([...namesIn(inside), ...coming.map(file => path.basename(file))]);
+      const places = [...names].sort().map(name => [name, whereIs(path.join(inside, name))]);
+      return Object.fromEntries(places.filter(([, place]) => mayBeThere(place)));
     },
     /** Before a file is written by itself: what was decided about it must not take its place later. */
     settle(file) {

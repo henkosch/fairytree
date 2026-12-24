@@ -3769,7 +3769,25 @@
         "operationId": "undoSettings",
         "tags": ["Saving and restoring"],
         "summary": "Goes back to what was set before",
-        "description": "What is set now takes its place, so this can be undone, too.",
+        "description": "What is set now takes its place, so this can be undone, too. Somebody else may restore settings at the same time: `saved` says what is meant.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["saved"],
+                "properties": {
+                  "saved": {
+                    "type": "string",
+                    "description": "That of `GET /api/settings-backup/before`, as somebody was shown it."
+                  }
+                }
+              },
+              "example": { "saved": "2026-12-23T17:00:00.000Z" }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "All settings are those of the file, and all strings play.",
@@ -3789,11 +3807,11 @@
             }
           },
           "409": {
-            "description": "`nothing to undo`: nothing was restored yet. `the lights are not played from here`: the server was started with `--no-players`. `busy`: others are just being restored. `measuring`: a measuring pattern is on.",
+            "description": "`nothing to undo`: nothing was restored yet. `changed meanwhile`: other settings were restored since then, so it is something else that could be undone. `the lights are not played from here`: the server was started with `--no-players`. `busy`: others are just being restored. `measuring`: a measuring pattern is on.",
             "content": {
               "application/json": {
                 "schema": { "$ref": "#/components/schemas/Error" },
-                "example": { "error": "nothing to undo" }
+                "example": { "error": "changed meanwhile" }
               }
             }
           },

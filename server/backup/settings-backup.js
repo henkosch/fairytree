@@ -8,7 +8,7 @@
  * setting either.
  */
 import fs from 'node:fs';
-import { isUsableFile, isUsableText, readTexts } from '../shows/own-effect-files.js';
+import { EFFECTS, isUsableFile, isUsableText, ownFiles, readTexts } from '../shows/own-effect-files.js';
 import { sameLights } from '../../shared/same-lights.js';
 import { Refused } from '../lib/http.js';
 import { untouchedSlot } from '../playback/scheduler.js';
@@ -16,7 +16,6 @@ import { given } from '../../shared/given.js';
 import { FORMAT, PROGRAM } from './settings-check.js';
 import { FIRST_TREE, openTreeList } from '../trees/tree-list.js';
 
-const EFFECTS = 'effects';
 /** What is kept with the brightness of a tree. */
 const LIGHTS = ['brightness', 'receive', 'microphone'];
 /** What holds for the whole home, in settings.json. */
@@ -52,23 +51,16 @@ function treeNow({ id, name }, store, { brightness }) {
 /** { texts: { file: text }, unread: [file] } of the effects somebody wrote. Files that could not be effects are
  * nobody's business here: they are neither saved nor touched. */
 function effectsNow(store) {
-  let names;
-  try {
-    names = fs.readdirSync(store.pathOf(EFFECTS)).filter(isUsableFile);
-  } catch (e) {
-    if (e.code !== 'ENOENT') throw e;
-    names = [];
-  }
-  const { texts, unread } = readTexts(store.pathOf(EFFECTS), names);
+  const { texts, unread } = readTexts(ownFiles(store, isUsableFile));
   return { texts: Object.fromEntries(Object.entries(texts).filter(([, text]) => isUsableText(text))), unread };
 }
 
 const groupsNow = store => store.read('favourites').groups.map(group => pick(group, ['id', 'name', 'shows']));
 
 /** What is set now. `version`: of the program. An error if an effect cannot be read just now: a file without it would
- * be found out too late. `notSaved(id)`: what a tree does just now that is not in its files, { brightness, show }, for the
- * disk is full or another program holds them (storage/save-with-retry.js). */
-export function settingsNow(store, version, notSaved = () => ({})) {
+ * be found out too late. The rest is what holds just now and is not in the files, for the disk is full or another program
+ * holds them: `notSaved(id)` of a tree, { brightness, show } (storage/save-with-retry.js), and that nothing `mayFlash`. */
+export function settingsNow(store, version, { notSaved = () => ({}), mayFlash = true } = {}) {
   const list = openTreeList(store), { flashing, fps } = store.read('settings');
   const { texts, unread } = effectsNow(store);
   if (unread.length) {
@@ -76,7 +68,10 @@ export function settingsNow(store, version, notSaved = () => ({})) {
   }
   return {
     program: PROGRAM, format: FORMAT, version, saved: new Date().toISOString(),
-    home: given({ flashing, fps, home_assistant_language: store.read('mqtt').language }),
+    home: {
+      ...given({ flashing, fps, home_assistant_language: store.read('mqtt').language }),
+      ...(!mayFlash && { flashing: false }),
+    },
     trees: list.all().map(tree => treeNow(tree, list.storeOf(tree.id), notSaved(tree.id))),
     ...(store.has('favourites') && { groups: groupsNow(store) }),
     profiles: unmeasured(store.read('profiles')),
@@ -140,12 +135,18 @@ function putHome({ home, trees }, store) {
     ...(language ? [store.asChange('mqtt', { ...store.read('mqtt'), language })] : []),
   ];
 }
+/** Whether another name means the file that is there: if only the capitals differ, and the folder finds it by both. It does
+ * on Windows, on most Macs and on many sticks, and there the new one takes its place. Elsewhere it is another file. */
+function isSameFile(store, file, other) {
+  if (file.toLowerCase() !== other.toLowerCase()) return false;
+  const isListed = Object.hasOwn(store.filesIn(EFFECTS), other);
+  return !isListed && fs.existsSync(store.pathOf(`${EFFECTS}/${other}`));
+}
 function putEffects(wanted, store) {
   const { texts } = effectsNow(store), kept = store.read('own_effects');
-  // On Windows a name with other capitals is the same file.
-  const stays = new Set(Object.keys(wanted).map(file => file.toLowerCase()));
+  const stays = file => Object.hasOwn(wanted, file) || Object.keys(wanted).some(other => isSameFile(store, file, other));
   const files = [
-    ...Object.keys(texts).filter(file => !stays.has(file.toLowerCase())).map(file => store.asText(`${EFFECTS}/${file}`, null)),
+    ...Object.keys(texts).filter(file => !stays(file)).map(file => store.asText(`${EFFECTS}/${file}`, null)),
     ...Object.entries(wanted).filter(([file, text]) => texts[file] !== text)
       .map(([file, text]) => store.asText(`${EFFECTS}/${file}`, text)),
   ];

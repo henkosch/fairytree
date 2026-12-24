@@ -47,5 +47,7 @@ test('one that is set aside is still the same otherwise', () => {
 
 test('of several strings it is said which share a part of a controller', () => {
   assert.deepEqual(overlapsAmong([dmx(1, { leds: 200 }), dmx(2), dmx(3), node(null, AT, 1)], drivers), [[1], [0], [], []]);
+  const box = 'aa:bb:cc:00:00:01';
+  assert.deepEqual(overlapsAmong([node(box, AT, 0), node(box, ELSEWHERE, 0)], drivers), [[1], [0]], 'the same box, wherever it is');
   assert.deepEqual(overlapsAmong([dmx('x'), dmx('x'), { driver: 'gone' }, { driver: 'gone' }], drivers).slice(2), [[], []]);
 });

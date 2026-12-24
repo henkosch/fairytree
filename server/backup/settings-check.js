@@ -12,7 +12,6 @@ import { standard } from '../../effects/engine/lib/tree.js';
 import { checkRecipe, compactRecipe } from '../../effects/engine/recipes/recipe.js';
 import { MOST, cleanName } from '../../effects/engine/catalogue/book.js';
 import { RATES } from '../../shared/frame-rate.js';
-import { sameLights } from '../../shared/same-lights.js';
 import { isColour, tidy } from '../../effects/engine/catalogue/settings.js';
 import { tidyLook } from '../../shared/trees/look.js';
 import { isBrightness } from '../playback/brightness-flashing-frame-rate.js';
@@ -188,12 +187,8 @@ async function checkTree(given, entryCheck) {
 async function doNotShare(trees, player) {
   const all = trees.flatMap(({ strings = [] }, i) => strings.map(string => ({ string, i })));
   const overlaps = await player.findOverlaps(all.map(({ string }) => string));
-  for (const [k, { string, i }] of all.entries()) {
-    const isSame = ({ string: other, i: its }, n) => (
-      its !== i && ((!!string.address && sameLights(string, other)) || overlaps[k].includes(n))
-    );
-    if (all.some(isSame)) throw wrong('strings', 'the same lights are on two trees');
-  }
+  const isShared = all.some(({ i }, k) => overlaps[k].some(n => all[n].i !== i));
+  if (isShared) throw wrong('strings', 'the same lights are on two trees');
 }
 async function checkTrees(given, player) {
   const trees = [], entryCheck = await openEntryCheck(player);

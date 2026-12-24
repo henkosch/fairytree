@@ -2,9 +2,10 @@
  * are read for whoever runs them (player/drawing/sandbox.js). */
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
-import path from 'node:path';
 import { why } from '../../shared/reasons.js';
 
+/** Where they are, in the data folder. */
+export const EFFECTS = 'effects';
 const LARGEST = 200000;
 /** So many of them can be saved and restored together (backup/settings-check.js). */
 export const MOST_FILES = 500;
@@ -26,15 +27,20 @@ function readText(place) {
   if (fs.statSync(place).size > LARGEST) return null;
   return fs.readFileSync(place, 'utf8').replace(/^\uFEFF/, '');
 }
-/** The texts of these files, { texts: { name: text }, unread: [name] }. Null
+/** The files in the folder of own effects, for readTexts: those whose name `isMeant`. Whatever waits for its place there
+ * after settings were restored counts already (`store`: storage/store.js). */
+export const ownFiles = (store, isMeant) => (
+  Object.fromEntries(Object.entries(store.filesIn(EFFECTS)).filter(([name]) => isMeant(name)))
+);
+/** The texts of these files, { name: where it is }: { texts: { name: text }, unread: [name] }. Null
  * stands for one that is too large. Those that cannot be read just now are not
  * gone: another program may be using them. */
-export function readTexts(folder, names) {
+export function readTexts(places) {
   const texts = {};
   const unread = [];
-  for (const name of names) {
+  for (const [name, place] of Object.entries(places)) {
     try {
-      texts[name] = readText(path.join(folder, name));
+      texts[name] = readText(place);
     } catch (e) { unread.push(name); }
   }
   return { texts, unread };

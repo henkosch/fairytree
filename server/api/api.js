@@ -51,15 +51,20 @@ export function findTrees(app, home) {
   });
 }
 /** Settings may be restored while a request is under way. Then whatever it changed is gone, and nobody may be told
- * that it was done. */
+ * that it was done, nor that the disk is to blame. What a route itself refuses is still so. */
 export function holdToOneHome(app, home) {
   app.decorateRequest('own', null);
   app.addHook('preHandler', async request => {
     request.own = home.own;              // another home has others
   });
+  const isTooLate = ({ method, own }) => method === 'POST' && own !== null && home.own !== own;
+  const tooLate = () => new Refused(409, 'changed meanwhile');
   app.addHook('preSerialization', async (request, { statusCode }) => {
-    const isDone = request.method === 'POST' && statusCode === 200;
-    if (isDone && home.own !== request.own) throw new Refused(409, 'changed meanwhile');
+    if (statusCode === 200 && isTooLate(request)) throw tooLate();
+  });
+  // What is thrown here goes on to the handler of all requests (web-server.js).
+  app.setErrorHandler((error, request) => {
+    throw !(error instanceof Refused) && isTooLate(request) ? tooLate() : error;
   });
 }
 

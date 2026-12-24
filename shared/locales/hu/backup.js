@@ -37,6 +37,7 @@ export default {
   measuring: 'Éppen egy fa felmérése zajlik. Előbb azt fejezd be.',
   busy: 'Már folyamatban van egy visszatöltés. Várj egy kicsit.',
   nothing_to_undo: 'Nincs mit visszavonni: itt még nem töltöttél vissza beállításokat.',
+  changed_meanwhile: 'Közben valaki más beállításokat töltött vissza, ezért semmit sem vontunk vissza. Lejjebb látod, mit lehet most visszavonni.',
   not_here: 'A fényeket nem ez a gép vezérli. Annak a gépnek az oldalán töltsd vissza a beállításokat, amelyik vezérli őket.',
   failed: 'Hiba történt a programban, az okát a naplóban találod. Mielőtt újra próbálod, nézd meg a beállításaidat.',
   part_file: 'maga a fájl',

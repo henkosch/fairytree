@@ -138,6 +138,42 @@ test('somebody saves, looks into the file, says no, says yes, and goes back agai
   await stop(tree.server);
 });
 
+test('two people at it: "undo" never takes what somebody else has restored since', HOW, async () => {
+  const home = await start();
+  await home.playing();
+  const file = await home.get('settings-backup'), restore = brightness => (
+    home.post('settings-backup/restore', { ...file, trees: [{ ...file.trees[0], brightness }] })
+  );
+  await restore(30);
+  await withChrome(
+    async open => {
+      const pages = [await open('./', PHONE), await open('./', PHONE)];
+      for (const page of pages) {
+        await page.wait(PAGE_IS_READY);
+        for (const step of openTool('settings', 'preferences.backup')) await page.run(step);
+        await page.wait(`${TEXT}.includes('Undo the restore')`);
+      }
+      const undo = async page => {
+        for (let taps = 0; taps < 2; taps++) await page.run(press('undo'));
+      };
+      const [first, second] = pages, brightness = async () => (await home.state()).brightness;
+      await restore(40);
+      await undo(second);
+      await second.wait(`${TEXT}.includes('Other settings were restored meanwhile')`);
+      assert.equal(await brightness(), 40, 'nothing was undone');
+      // Now it shows what there is, so that can be undone.
+      await undo(second);
+      await second.wait(`${TEXT}.includes('as they were before the restore')`);
+      assert.equal(await brightness(), 30);
+      await undo(first);
+      await first.wait(`${TEXT}.includes('Other settings were restored meanwhile')`);
+      assert.equal(await brightness(), 30);
+    },
+    { home: home.url },
+  );
+  await stop(home.server);
+});
+
 test('the online demo says nothing about it', HOW, async () => {
   const tree = await start();
   await withChrome(

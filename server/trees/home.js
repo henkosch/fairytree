@@ -142,9 +142,10 @@ export function openHome(dataFolder, { version, plays, player }) {
     return trees.filter(other => other.id !== exceptOn).map(tree => tree.planWithout(real)).filter(Boolean);
   }
 
-  /** Tells the player what hangs on the trees now. Resolves when it plays on them. */
+  /** Tells the player what hangs on the trees now. Resolves when it plays on them. Another home may be open by the time
+   * somebody here comes to it: then these are not its strings any more. */
   async function tellStrings() {
-    if (plays) await player.setStrings(Object.fromEntries(trees.map(tree => [tree.id, tree.allStrings()])));
+    if (plays && isOpen) await player.setStrings(Object.fromEntries(trees.map(tree => [tree.id, tree.allStrings()])));
   }
 
   /** Opens a tree, all in one go. One that fails is left out, and the others never notice. */

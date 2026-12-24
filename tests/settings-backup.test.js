@@ -5,10 +5,12 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test, { after } from 'node:test';
+import { isDeepStrictEqual } from 'node:util';
 import { openPlayer } from '../player/index.js';
 import { openReloadableHome } from '../server/trees/reloadable-home.js';
 import { changesFor, settingsNow } from '../server/backup/settings-backup.js';
 import { FORMAT, checkSettings } from '../server/backup/settings-check.js';
+import { openSettingsFile } from '../server/backup/settings-restore.js';
 import { NotSaved, openStore } from '../server/storage/store.js';
 import { isHomeAddress } from '../server/lib/home-addresses.js';
 import { LARGEST_FILE, fileNameOf, fileTextOf } from '../shared/settings-file.js';
@@ -19,6 +21,13 @@ after(() => fs.rmSync(ROOT, { recursive: true, force: true }));
 let count = 0;
 const fresh = () => path.join(ROOT, String(++count));
 const player = openPlayer({ onEvent() {} });
+/** A home that nobody plays, and what the page can ask about its settings. */
+function openHomeIn(folder, t) {
+  const store = openStore(folder), home = openReloadableHome(store, { version: '1.0.0', plays: false, player });
+  t.after(() => home.close());
+  const link = { readAgain: async () => {} };
+  return { store, home, file: openSettingsFile({ home, player, store, version: '1.0.0', plays: true, link }) };
+}
 
 const points = (length, wide = 1) => Array.from({ length }, (_, i) => [wide * Math.cos(i), wide * Math.sin(i), i / 3]);
 const govee = n => ({ name: `String ${n}`, driver: 'govee', address: `169.254.2.${n}`, id: `XX:0${n}`, leds: 30 });
@@ -282,6 +291,30 @@ test('a home that was opened anew cannot be written over by the one before, and 
   assert.equal(store.read('settings').brightness, 80);
 });
 
+test('a tree of the home before tells the player nothing any more, for another one has its place', async t => {
+  const store = openStore(fresh()), told = [];
+  const listening = Object.fromEntries(Object.entries(player).map(([name, act]) => [name, (...given) => {
+    told.push(name);
+    return act(...given);
+  }]));
+  const home = openReloadableHome(store, { version: '1', plays: true, player: listening });
+  t.after(() => home.close());
+  await home.play();
+  const former = { ...home }, tree = home.treeOf('1'), second = home.add('Porch');
+  await home.play();
+  const removing = former.remove(second);
+  await home.reopen(() => {}, () => assert.fail('it can be opened'));
+  told.length = 0;
+  await removing;
+  tree.switchLights(false);
+  tree.chooseShow().put('candles', {});
+  tree.next();
+  tree.followFps();
+  assert.throws(() => tree.setBrightness(20), NotSaved);
+  assert.deepEqual(told.filter(name => /^(set|show|end)/.test(name)), []);
+  assert.notEqual(home.treeOf('1').shown().id, null);
+});
+
 test('what could not be saved before is no danger to the files that were restored', async t => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   t.mock.method(console, 'log', () => {});
@@ -352,7 +385,7 @@ test('the password, the names of the page and the connection to Home Assistant a
   store.write('mqtt', { ...broker, language: 'de' });
   fs.mkdirSync(path.join(folder, 'drivers'));
   fs.writeFileSync(path.join(folder, 'drivers', 'mine.js'), 'secret');
-  assert.ok(!/secret|tree\.example|192\.0\.2\.9/.test(JSON.stringify(settingsNow(store, '1'))));
+  assert.ok(!/secret|tree\.example|169\.254\.2\.9/.test(JSON.stringify(settingsNow(store, '1'))));
   store.writeAll(changesFor(await check({ ...example(), home: {} }), store, LIT));
   const { receive, microphone, brightness } = example().trees[0];
   assert.deepEqual(store.read('settings'), { ...own, receive, microphone, brightness });
@@ -389,6 +422,108 @@ test('a tree that is dark is dark afterwards, and its timetable waits for the ne
   assert.equal(store.read('timetable').begun, undefined);
 });
 
+test('lights of a dark tree stay off on another tree, also if only a part of their controller goes there', async t => {
+  const dmx = (universe, leds) => ({ name: 'Porch', driver: 'e131', address: '169.254.2.7', universe, leds });
+  // It takes universes 1 and 2, and the one in the file only the second of them.
+  for (const [wanted, isDark] of [[dmx(2, 170), true], [dmx(3, 170), false]]) {
+    const { store, home, file } = openHomeIn(fresh(), t);
+    const settings = strings => ({ ...example(), trees: [{ id: '1' }, { id: '2', strings }] });
+    await file.restore(settings([dmx(1, 340)]));
+    home.treeOf('2').switchLights(false);
+    home.treeOf('1').switchLights(true);
+    await file.restore({ ...settings([]), trees: [{ id: '1', strings: [wanted] }, { id: '2' }] });
+    assert.deepEqual(home.trees().map(tree => tree.shown().id === null), [isDark, true], `universe ${wanted.universe}`);
+    assert.equal(store.read('strings').length, 1);
+  }
+});
+
+test('"never flash" that could not be saved is in the file all the same, and holds when that is restored', async t => {
+  const folder = fresh(), { store, home, file } = openHomeIn(folder, t);
+  const inTheWay = path.join(folder, 'settings.json.tmp');
+  await home.allowFlashing(true);
+  fs.mkdirSync(inTheWay);
+  await assert.rejects(home.allowFlashing(false), NotSaved);
+  fs.rmdirSync(inTheWay);
+  assert.deepEqual([home.mayFlash(), store.read('settings').flashing], [false, true]);
+  const saved = await file.save();
+  assert.equal(saved.home.flashing, false);
+  await file.restore(saved);
+  assert.deepEqual([home.mayFlash(), store.read('settings').flashing], [false, false]);
+  // Another file allows it, and going back forbids it again.
+  await home.allowFlashing(true);
+  fs.mkdirSync(inTheWay);
+  await assert.rejects(home.allowFlashing(false), NotSaved);
+  fs.rmdirSync(inTheWay);
+  await file.restore({ ...saved, home: { flashing: true } });
+  assert.equal(home.mayFlash(), true);
+  assert.equal(store.read('before_restore').home.flashing, false);
+});
+
+test('undoing takes only what somebody was shown: if other settings were restored meanwhile, nothing happens', async t => {
+  const { home, file } = openHomeIn(fresh(), t);
+  const bright = percent => ({ ...example(), trees: [{ id: '1', brightness: percent }] });
+  const now = () => home.treeOf('1').state().brightness;
+  await assert.rejects(file.undo({ saved: '2026-12-23T17:00:00.000Z' }), { status: 409, message: 'nothing to undo' });
+  await file.restore(bright(20));
+  const shown = await file.before();
+  await file.restore(bright(30));
+  await assert.rejects(file.undo(shown), { status: 409, message: 'changed meanwhile' });
+  assert.equal(now(), 30);
+  await file.undo(await file.before());
+  assert.equal(now(), 20);
+});
+
+test('own effects that still wait for their place are in the file as they are decided', async t => {
+  t.mock.method(Atomics, 'wait', () => 'timed-out');       // nobody lets go of it meanwhile
+  const { store, file } = openHomeIn(await folderWith(example()), t);
+  const wanted = { ...example(), effects: { 'snow.js': 'export default 2;' } };
+  const { renameSync } = fs;
+  // Another program reads all of them: Windows lets nothing take their place then.
+  const held = t.mock.method(fs, 'renameSync', (from, to) => {
+    if (/effects.*\.js$/.test(to)) throw Object.assign(new Error('busy'), { code: 'EBUSY' });
+    renameSync(from, to);
+  });
+  await file.restore(wanted);
+  assert.ok(fs.existsSync(store.pathOf('effects/snow.js.next')), 'it is really held');
+  assert.deepEqual((await file.save()).effects, wanted.effects);
+  held.mock.restore();
+  assert.deepEqual((await file.save()).effects, wanted.effects);
+});
+
+const namesIn = store => fs.readdirSync(store.pathOf('effects')).filter(name => name.endsWith('.js')).sort();
+test('a file whose name differs only in capitals gives way, whatever the folder thinks of capitals', async t => {
+  const { store, file } = openHomeIn(await folderWith(example()), t);
+  const wanted = { ...example(), effects: { 'snow.js': 'x', '_Shared.js': 'y' } };
+  await file.restore(wanted);
+  assert.deepEqual(namesIn(store), ['_Shared.js', 'snow.js']);
+  assert.deepEqual((await file.save()).effects, wanted.effects);
+  await file.undo(await file.before());
+  assert.deepEqual(namesIn(store), ['_shared.js', 'snow.js']);
+});
+
+test('where names with other capitals are other files, as on Linux, the one before goes', async t => {
+  const folder = await folderWith(example()), store = openStore(folder), wanted = await check(example());
+  wanted.effects = { 'snow.js': wanted.effects['snow.js'], '_Shared.js': 'y' };
+  const changed = () => changesFor(wanted, store, LIT).flatMap(({ files }) => files)
+    .filter(({ file }) => file.endsWith('.js')).map(({ file, isGone = false }) => [path.basename(file), isGone]);
+  const there = isThere => t.mock.method(fs, 'existsSync', file => (
+    path.basename(path.dirname(file)) === 'effects' ? isThere(path.basename(file)) : !!fs.statSync(file, { throwIfNoEntry: false })
+  ));
+  const linux = there(name => ['snow.js', '_shared.js'].includes(name));
+  assert.deepEqual(changed(), [['_shared.js', true], ['_Shared.js', false]]);
+  linux.mock.restore();
+  there(name => ['snow.js', '_shared.js'].includes(name.toLowerCase()));
+  assert.deepEqual(changed(), [['_Shared.js', false]], 'on Windows it is the same file');
+});
+
+test('the order in which a system tells the names of files changes nothing', async t => {
+  const store = openStore(await folderWith(example())), { readdirSync } = fs;
+  const told = () => Object.keys(settingsNow(store, '1.0.0').effects);
+  assert.deepEqual(told(), ['_shared.js', 'snow.js']);
+  t.mock.method(fs, 'readdirSync', (...given) => readdirSync(...given).reverse());
+  assert.deepEqual(told(), ['_shared.js', 'snow.js']);
+});
+
 test('ended at any of its file operations, a restore is done as a whole or not at all, and the way back with it', async t => {
   t.mock.method(fs, 'fsyncSync', () => {});
   const other = example();
@@ -409,7 +544,7 @@ test('ended at any of its file operations, a restore is done as a whole or not a
     });
     openStore(folder);                   // the next start does what is left
     const found = inFolder(folder);
-    const isDone = JSON.stringify(found) === JSON.stringify(lasting(wanted));
+    const isDone = isDeepStrictEqual(found, lasting(wanted));
     if (!isDone) assert.deepEqual(found, inFolder(from), `ended at ${number}`);
     const back = openStore(folder).read('before_restore');
     assert.deepEqual(back && lasting(back), isDone ? inFolder(from) : null);
@@ -419,6 +554,18 @@ test('ended at any of its file operations, a restore is done as a whole or not a
   }
   assert.ok(seen.length > 50 && !seen[0] && seen.at(-1));
   assert.equal(seen.lastIndexOf(false) + 1, seen.indexOf(true), 'one moment decides');
+});
+
+test('a restore into an empty folder that fails leaves nothing that a restart would find', async t => {
+  const folder = fresh();
+  fs.mkdirSync(folder);
+  const { home, file } = openHomeIn(folder, t);
+  const before = [home.treeOf('1').state().brightness, home.mayFlash()];
+  // Everything can be written but the list that decides.
+  fs.mkdirSync(path.join(folder, 'together.json.tmp'));
+  await assert.rejects(file.restore({ ...example(), home: { flashing: false } }), NotSaved);
+  const { home: restarted } = openHomeIn(folder, t);
+  assert.deepEqual([restarted.treeOf('1').state().brightness, restarted.mayFlash()], before);
 });
 
 test('if no home can be opened with the new files, everything goes on with those before', async () => {
