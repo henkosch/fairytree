@@ -4,13 +4,13 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { button, element, fakePage } from './help/fake-page.js';
 import { settled } from './help/wait.js';
-import { findDrivers } from '../drivers/index.js';
+import { findDrivers } from '../player/drivers/index.js';
 import { aboutDrivers } from '../server/entries.js';
-import { LANGUAGES } from '../web/app/ui/i18n.js';
+import { LANGUAGES } from '../frontend/ui/i18n.js';
 
 fakePage();
-const i18n = await import('../web/app/ui/i18n.js');
-const { byHand } = await import('../web/app/panels/setup/by-hand.js');
+const i18n = await import('../frontend/ui/i18n.js');
+const { byHand } = await import('../frontend/panels/setup/by-hand.js');
 await i18n.need('setup');
 const drivers = await aboutDrivers(await findDrivers());
 
@@ -115,7 +115,7 @@ test('in more languages a driver says as many steps; whoever writes one need not
     const texts = [name, help, ...settings.flatMap(({ label, note }) => [label, note])].filter(Boolean);
     for (const language of others) {
       const isMissing = texts.some(text => typeof text === 'object' && !text[language]);
-      if (isMissing) t.diagnostic(`${language}, to translate: some of drivers/${id}.js`);
+      if (isMissing) t.diagnostic(`${language}, to translate: some of player/drivers/${id}.js`);
       if (help?.[language]) assert.equal(help[language].length, help.en.length, `${id} ${language}`);
     }
   }

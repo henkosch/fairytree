@@ -1,0 +1,86 @@
+# The Home Assistant Voice PE listens to the music for a Magic Fairy Tree.
+#
+# Nobody needs this for the tree itself: it is for those who have a Voice PE near their
+# loudspeakers and want the lights to follow the music. How to install it, and how to go
+# back to the firmware it came with: docs/music.md.
+#
+# It is an ESPHome package. Take control of the Voice PE in the ESPHome Builder: that writes a
+# configuration for exactly this device. Add the two marked parts to it and leave everything
+# else as it is, the line of the official firmware above all. There are two of them, for 16 MB
+# and for 8 MB of flash, and with the wrong one the Voice PE would most likely not start any more.
+# If its name begins with ha-voice-8mb, that line ends in home-assistant-voice.8mb.yaml.
+#
+#   substitutions:
+#     name: ...                       # what is there already
+#     tree_address: 192.0.2.10        # <- the computer that runs the tree
+#
+#   packages:
+#     ...                             # what is there already: the official firmware
+#     tree_music: github://henkosch/magic-fairy-tree/packaging/voice-pe/voice-pe-music.yaml@main        # <-
+#
+# From files of your own, without GitHub: copy the folder `packaging/voice-pe` into the folder of
+# your ESPHome configurations, by the name of tree-music, and write
+#
+#   substitutions:
+#     tree_address: 192.0.2.10
+#     tree_music_source: tree-music/esphome
+#     tree_music_restore: ALWAYS_OFF    # for a first trial
+#
+#   packages:
+#     tree_music: !include tree-music/voice-pe-music.yaml
+#
+# What it sends is how strong 16 bands of pitches are, fifty times a second, and never the
+# sound itself. Nothing of the Voice PE is changed: the wake word goes on as before.
+
+substitutions:
+  # The address of the computer that runs the tree. As it stands here everybody in the home
+  # network is told; one address is better, for Wi-Fi delays what is for everybody.
+  tree_address: 239.0.0.1
+  # How much the microphone is raised, 1 to 64. The part of the sound that is used here is a
+  # quiet one, without automatic gain. If loud music never gets louder on the tree, take less.
+  tree_music_gain: "8"
+  # What the switch is after a restart: as it was before, and off until somebody switches it on.
+  # For a first trial take ALWAYS_OFF.
+  tree_music_restore: RESTORE_DEFAULT_OFF
+  # Where the component is. In your own configuration this may also be a folder: see above.
+  tree_music_source:
+    type: git
+    url: https://github.com/henkosch/magic-fairy-tree
+    ref: main
+    path: packaging/voice-pe/esphome
+
+esphome:
+  min_version: 2026.12.0
+
+external_components:
+  - source: ${tree_music_source}
+    components: [tree_music]
+
+udp:
+  - id: tree_music_udp
+    port: 11988
+    addresses:
+      - ${tree_address}
+
+tree_music:
+  id: tree_music_ear
+  udp_id: tree_music_udp
+  microphone:
+    microphone: i2s_mics
+    # The wake word listens to the same one. Channel 0 is made for speech, with a gain that
+    # evens out what is loud and soft.
+    channels: 1
+    gain_factor: ${tree_music_gain}
+
+switch:
+  - platform: template
+    id: tree_music_switch
+    name: Send music to the tree
+    icon: mdi:music-note
+    restore_mode: ${tree_music_restore}
+    # It goes back to off by itself if there is not enough memory.
+    lambda: return id(tree_music_ear).is_wanted();
+    turn_on_action:
+      - lambda: id(tree_music_ear).set_sending(true);
+    turn_off_action:
+      - lambda: id(tree_music_ear).set_sending(false);

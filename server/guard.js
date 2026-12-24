@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
-import { LARGEST_FILE } from '../web/shared/settings-file.js';
+import { LARGEST_FILE } from '../shared/settings-file.js';
 
 const MB = 1e6;
 /** The videos of a scan come in pieces no larger than this (server/scan.js). */
@@ -39,20 +39,25 @@ export const HEADERS = {
 
 /** Where the code of the effect editor runs: a page that may do nothing but what
  * its own policy says, and that belongs to no website, however it is opened. */
-export const SANDBOX = '/app/sandbox/frame.html';
-const frame = fs.readFileSync(path.join(import.meta.dirname, '..', 'web', SANDBOX), 'utf8');
+export const SANDBOX = '/frontend/sandbox/frame.html';
+const frame = fs.readFileSync(path.join(import.meta.dirname, '..', SANDBOX), 'utf8');
 const [, sandboxed] = /http-equiv="Content-Security-Policy" content="([^"]+)"/.exec(frame);
 export const SANDBOX_POLICY = `${sandboxed}; frame-ancestors 'self'; sandbox allow-scripts`;
 
-/** What everybody may load before signing in: the program itself, as it is shipped
- * in web/. It is a list on purpose. Whatever is new asks for the password until
- * somebody adds it here, and nothing personal ever belongs here. */
-const PUBLIC_FOLDERS = ['app', 'clips', 'effects', 'locales', 'music', 'shared', 'trees', 'vendor'];
-const PUBLIC_FILES = ['icon.png', 'icon.svg', 'preview.jpg', 'sign-in.css', 'touch-icon.png'];
-/** `address`: the path of the request, from the first slash on. */
+/** The folders the page is made of. Of all that lies beside them, such as the settings in data/, nothing is
+ * ever sent. They have the same places in the browser as on the disk, so an import means the same file in both;
+ * and on GitHub Pages, too (.github/workflows/pages.yml). */
+export const PAGE_FOLDERS = ['effects', 'frontend', 'shared'];
+/** The page itself. It is at /, for its links begin there. */
+export const PAGE = '/frontend/index.html';
+/** What only Node can use. */
+const NOT_FOR_BROWSERS = '/shared/node/';
+/** Whether a file of the page may be there. Everybody may load it before signing in: it is the program itself, as it
+ * is shipped. The folders are a list on purpose: nothing personal ever belongs into one of them.
+ * `address`: the path of the request, from the first slash on. */
 export function isPublic(address) {
   const [, first, ...rest] = address.split('/');
-  return rest.length > 0 ? PUBLIC_FOLDERS.includes(first) : PUBLIC_FILES.includes(first);
+  return rest.length > 0 && PAGE_FOLDERS.includes(first) && address !== PAGE && !address.startsWith(NOT_FOR_BROWSERS);
 }
 
 const own = os.hostname().toLowerCase();

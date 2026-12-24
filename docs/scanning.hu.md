@@ -17,7 +17,7 @@ A Home Assistantba telepített változatban és a Docker-változatban az ffmpeg 
 3. **Villogás indítása.** Most minden égő a saját sorszámát villogja.
 4. Vedd fel a fát három-négy helyről, mindenhonnan nagyjából 20 másodpercig. Először szemből, aztán balról és jobbról.
 
-   ![A telefon a fával szemben, aztán tőle balra, aztán jobbra](../web/app/panels/scan/where.svg)
+   ![A telefon a fával szemben, aztán tőle balra, aztán jobbra](../frontend/panels/scan/where.svg)
 
 5. **Videók hozzáadása.** Feltöltheted őket egyenként vagy egyszerre. Ha közben a telefon képernyője lezár, a feltöltés a feloldás után folytatódik.
 6. Már az első videó után megjelenik egy térkép, és minden újabbtól pontosabb lesz. Az oldal megmondja, honnan filmezz legközelebb, és azt is, amikor már elég.
@@ -64,4 +64,4 @@ Minden égő kettes számrendszerben mutatja a sorszámát, negyed másodpercenk
 
 A program először egymásra illeszti a videó összes képkockáját, hogy a kéz remegése ne mossa el a fényeket, aztán leolvassa a sorszámokat. Egyetlen videóból nem derül ki, milyen messze van egy égő. De minden videó ugyanazt a fát mutatja, két égő között adott hosszúságú a vezeték, és az körbe-körbe fut. A program sokféle fát feltekercsel, több és kevesebb menettel, egyik és másik irányba, megnézi őket mindenhonnan, és kiválasztja azokat, amelyek úgy festenének, mint a te videóid. Aztán újra meg újra arrébb tesz egy kicsit minden égőt és minden telefont, amíg minden össze nem illik. Jó videókból a legtöbb égő fél égőtávolságnál is közelebb kerül a valódi helyéhez.
 
-A program a `scan/` mappában van. A `node tools/check-scan.js` olyan fákat filmez le, amelyek csak a számítógépben léteznek, felméri őket, és kiírja, mekkorát tévedett.
+A program a `server/scan/` mappában van. A `node tools/check-scan.js` olyan fákat filmez le, amelyek csak a számítógépben léteznek, felméri őket, és kiírja, mekkorát tévedett.

@@ -1,8 +1,8 @@
 /* For the tests: loads the text of an effect without a fence. Only for texts of
  * our own; there are hundreds of them. */
-import { drawer } from '../../web/effects/draw.js';
+import { drawer } from '../../effects/engine/draw.js';
 
-const HELPERS = new URL('../../web/effects/helpers.js', import.meta.url).href;
+const HELPERS = new URL('../../effects/helpers.js', import.meta.url).href;
 /** Resolves to the effect. */
 export async function effectOf(text) {
   const module = text.replace(/'magic-fairy-tree'/g, `'${HELPERS}'`);

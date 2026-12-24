@@ -3,17 +3,17 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { storageIn } from './help/fake-page.js';
-import { SIZES, tidyLook, widened } from '../web/trees/look.js';
-import { READY, STARTER, readyTree } from '../web/trees/ready.js';
+import { SIZES, tidyLook, widened } from '../shared/trees/look.js';
+import { READY, STARTER, readyTree } from '../shared/trees/ready.js';
 
 const kept = new Map();
 globalThis.localStorage = storageIn(kept);
 const OLD = { tree: 'own', own: { ...STARTER, turns: 9, width: 0.6 }, fir: 'spruce', baubles: false };
 kept.set('magic-fairy-tree', JSON.stringify({ screen: OLD }));
 const { copyOf, pictureOf, treeChoiceIn, treeChoiceLink, tidyTreeChoice } =
-  await import('../web/shared/tree-choice.js');
+  await import('../shared/tree-choice.js');
 const { MOST_SAMPLES, addSample, remembered, removeSample, samples, saveSample, takeOverFirst } =
-  await import('../web/app/own/samples.js');
+  await import('../frontend/own/samples.js');
 
 const say = n => `Sample ${n}`;
 const near = (a, b, by) =>

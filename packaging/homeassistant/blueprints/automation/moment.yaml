@@ -1,0 +1,65 @@
+# A blueprint for Home Assistant: https://www.home-assistant.io/docs/blueprint/
+# How to import it is in docs/home-assistant.md, "Example automations".
+blueprint:
+  name: "Magic Fairy Tree: an effect for a moment"
+  description: >-
+    When something happens, the tree shows an effect for some seconds. Then
+    everything is as it was before: the effect and its colours, the brightness,
+    the group that takes turns, the timetable, or lights that are off.
+  domain: automation
+  author: Magic Fairy Tree
+  source_url: https://github.com/henkosch/magic-fairy-tree/blob/main/packaging/homeassistant/blueprints/automation/moment.yaml
+  homeassistant:
+    min_version: "2024.11.0"
+  input:
+    trigger:
+      name: When
+      description: For example when the door bell rings.
+      selector:
+        trigger:
+    tree:
+      name: Tree
+      selector:
+        entity:
+          filter:
+            - integration: mqtt
+              domain: light
+    effect:
+      name: Effect
+      description: >-
+        Its name, written exactly as in the list of the light. Or its id, the same
+        in every language: the attribute "show" of "Now playing" while it is on.
+      default: r-ice_disco
+      selector:
+        text:
+    brightness:
+      name: Brightness
+      default: 100
+      selector:
+        number:
+          min: 5
+          max: 100
+          step: 5
+          unit_of_measurement: "%"
+    length:
+      name: How long
+      default: long
+      selector:
+        select:
+          options:
+            - label: 20 seconds
+              value: long
+            - label: 5 seconds
+              value: short
+
+triggers: !input trigger
+# One message, so there is nothing to wait for: the tree itself goes back.
+actions:
+  - action: light.turn_on
+    target:
+      entity_id: !input tree
+    data:
+      effect: !input effect
+      brightness_pct: !input brightness
+      flash: !input length
+mode: single

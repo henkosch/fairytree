@@ -7,7 +7,7 @@
  * The supervisor gets it as a string whose driver does not exist, and never starts
  * a player for it. So it keeps its number, and the others their places on the tree.
  */
-import { sameId } from '../drivers/index.js';
+import { sameId } from '../player/drivers/index.js';
 import { isInTheWay } from './entries.js';
 import { sameLights } from './points.js';
 

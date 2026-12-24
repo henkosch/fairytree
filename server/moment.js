@@ -5,7 +5,7 @@
  *
  * There may be several, one over the other: a bell during a film.
  */
-import { now } from '../common/clock.js';
+import { now } from '../shared/node/clock.js';
 import { Refused } from './http.js';
 
 export const LONGEST_S = 3600;

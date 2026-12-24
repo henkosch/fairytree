@@ -3,11 +3,11 @@
  * nobody can read. */
 import fs from 'node:fs';
 import path from 'node:path';
-import { log } from '../common/log.js';
+import { log } from '../shared/node/log.js';
 import { send, textBody } from './http.js';
 import { cookieFor, openGuesses } from './password.js';
 
-const LOCALES = path.join(import.meta.dirname, '..', 'web', 'locales');
+const LOCALES = path.join(import.meta.dirname, '..', 'shared', 'locales');
 const HTML = 'text/html; charset=utf-8';
 
 /** In the language chosen on the page, or else the first of the browser's that we have texts for. */
@@ -16,7 +16,7 @@ async function texts(req) {
   const chosen = /(?:^|; *)language=(\w+)/.exec(req.headers.cookie || '')?.[1] || '';
   const wanted = [chosen, ...accepted].map(language => language.trim().slice(0, 2).toLowerCase());
   const language = wanted.find(one => ours.includes(one)) || 'en';
-  const { default: t } = await import(`../web/locales/${language}/sign_in.js`);
+  const { default: t } = await import(`../shared/locales/${language}/sign_in.js`);
   return { language, t };
 }
 const page = (language, form) => `<!DOCTYPE html>
@@ -24,8 +24,8 @@ const page = (language, form) => `<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Magic Fairy Tree</title>
-<link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="sign-in.css">
+<link rel="icon" href="frontend/icons/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="frontend/css/sign-in.css">
 ${form}
 `;
 

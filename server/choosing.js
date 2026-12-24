@@ -9,7 +9,7 @@
  *   choices   it may take a moment until it is known whether a show flashes. What was
  *             chosen in the meantime, on whichever phone, must not be undone by it
  */
-import { openHeldBack } from '../web/shared/held-back.js';
+import { openHeldBack } from '../effects/engine/catalogue/held-back.js';
 
 /**
  * show, program, live, received, music, moments      the parts of the tree

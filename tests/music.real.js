@@ -46,7 +46,7 @@ const START = '.music-start';
 const isPlaying = `document.querySelector('${START}')?.classList.contains('on')`;
 /** Whether this text stands there. */
 const isSaid = (selector, key) => `(async () => {
-  const { t } = await import('./app/ui/i18n.js');
+  const { t } = await import('./frontend/ui/i18n.js');
   return document.querySelector('${selector}')?.textContent === t('${key}');
 })()`;
 const says = key => isSaid('.music-note', key);
@@ -123,7 +123,7 @@ test('the lights follow a song, and whoever chooses something else ends it', HOW
       // And whoever closes the page leaves the tree to others at once.
       await page.run(click(START));
       await eventually('it plays for the last time', async () => (await home.state()).music, 10000);
-      await page.run(`location.href = './icon.svg'`);
+      await page.run(`location.href = './frontend/icons/icon.svg'`);
       await eventually('the tree is free', async () => !(await home.state()).music, 1500);
       // With 410 the server says that it is over; the browser notes that by itself.
       assert.deepEqual(page.errors.filter(error => !error.includes('410')), []);

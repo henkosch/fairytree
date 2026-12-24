@@ -9,7 +9,7 @@
  * @property {Record<string, string>} files   the text of the file and of those it shares
  */
 import { idOf } from '../player/own-files.js';
-import { log } from '../common/log.js';
+import { log } from '../shared/node/log.js';
 import { openUntilKept } from './until-kept.js';
 
 /** So long the page is told of a mistake on the tree. The player says it again if it goes on. */

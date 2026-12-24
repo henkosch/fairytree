@@ -23,7 +23,7 @@
  * @property {() => void} close
  *
  * Mistakes are errors with a `problem`: { message, reason, values, file, line, at }, as far as something is known.
- * The page has the same for the code of the effect editor: web/app/sandbox/box.js.
+ * The page has the same for the code of the effect editor: frontend/sandbox/box.js.
  */
 import { layoutInUse, runOf } from './effects.js';
 import { openFence } from './fence.js';

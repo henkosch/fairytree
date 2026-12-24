@@ -12,7 +12,7 @@ import { parseArgs } from 'node:util';
 import { setPassword } from '../server/password.js';
 import { writeAs } from '../server/files.js';
 import { openStore } from '../server/store.js';
-import { SHORTEST } from '../web/shared/password.js';
+import { SHORTEST } from '../shared/password.js';
 
 const {
   values: { data, remove },

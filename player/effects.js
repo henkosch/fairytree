@@ -1,4 +1,4 @@
-/* The effects that come with the program (web/effects/), for Node, loaded again
+/* The effects that come with the program (effects/), for Node, loaded again
  * when a file changes, and the tree they stand on.
  *
  * Node keeps a module once it is loaded. So every load gives the files a new
@@ -9,11 +9,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { registerHooks } from 'node:module';
 import { pathToFileURL } from 'node:url';
-import livingRoom from '../web/trees/living_room.js';
+import livingRoom from '../shared/trees/living_room.js';
 import { directRun } from './direct.js';
 
-const WEB = path.join(import.meta.dirname, '..', 'web');
-const WEB_URL = pathToFileURL(WEB).href + '/';
+const ROOT = path.join(import.meta.dirname, '..');
+const ROOT_URL = pathToFileURL(ROOT).href + '/';
+/** What is read afresh: the effects, and all they are built on. What only Node uses is there once. */
+const isRead = url => url.startsWith(ROOT_URL) && /^(?:effects|shared(?!\/node))\//.test(url.slice(ROOT_URL.length));
 /** An editor or git may write many files at once: they are loaded when it is quiet for so long. */
 const QUIET_MS = 400;
 
@@ -21,7 +23,7 @@ let version = 0;
 registerHooks({
   resolve(name, context, next) {
     const found = next(name, context);
-    if (!found.url.startsWith(WEB_URL)) return found;
+    if (!isRead(found.url)) return found;
     return { ...found, url: `${found.url.split('?')[0]}?v=${version}` };
   },
 });
@@ -34,8 +36,8 @@ let loading = Promise.resolve();         // one at a time: they share the versio
 function load() {
   const loaded = loading.then(async () => {
     version++;
-    const files = ['effects/draw.js', 'shared/catalogue.js', 'shared/inside.js'];
-    const [draw, catalogue, { openInside }] = await Promise.all(files.map(file => import(WEB_URL + file)));
+    const files = ['effects/engine/draw.js', 'effects/engine/catalogue/catalogue.js', 'effects/engine/inside.js'];
+    const [draw, catalogue, { openInside }] = await Promise.all(files.map(file => import(ROOT_URL + file)));
     draw.useTree(layout);
     catalogue.setOwn(own);
     now = { draw, catalogue, openInside };
@@ -63,7 +65,7 @@ export function runOf(id, on) {
   return directRun(show.effect, on, now);
 }
 
-// The catalogue (web/shared/catalogue.js), with the effects as they are now.
+// The catalogue (effects/engine/catalogue/catalogue.js), with the effects as they are now.
 export function setOwn(lists) {
   own = lists;
   now.catalogue.setOwn(own);
@@ -81,9 +83,9 @@ export function onEdit(then, log) {
   };
   // Not every system can watch files. Then an edit needs a restart.
   const unnoticed = e => log('edits are not noticed:', e.message);
-  for (const folder of ['effects', 'trees']) {
+  for (const folder of ['effects', 'shared']) {
     try {
-      fs.watch(path.join(WEB, folder), { recursive: true }, changed).on('error', unnoticed);
+      fs.watch(path.join(ROOT, folder), { recursive: true }, changed).on('error', unnoticed);
     } catch (e) { unnoticed(e); }
   }
 }

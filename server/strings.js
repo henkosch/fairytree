@@ -1,6 +1,6 @@
 /* The strings of one tree, and the layout they are drawn on. */
-import livingRoom from '../web/trees/living_room.js';
-import { tidyLook, widened } from '../web/trees/look.js';
+import livingRoom from '../shared/trees/living_room.js';
+import { tidyLook, widened } from '../shared/trees/look.js';
 import { layoutFor } from './points.js';
 
 /** Opens those of a data folder. Until lights are set up there is a simulated one for each one in the layout. */

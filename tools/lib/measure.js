@@ -2,10 +2,10 @@
  * tools/check.js and the tests. A frame here is one row of numbers: r, g, b of
  * the first LED, of the second, and so on.
  */
-import livingRoom from '../../web/trees/living_room.js';
-import naturalTree from '../../web/trees/natural.js';
+import livingRoom from '../../shared/trees/living_room.js';
+import naturalTree from '../../shared/trees/natural.js';
 
-export { contrast, flips, light, movement } from '../../web/shared/measure.js';
+export { contrast, flips, light, movement } from '../../shared/measure.js';
 
 const MOST_LEDS = 10000;
 /** A tree from its name: 'living' is the scanned one, '3x100' is three strings

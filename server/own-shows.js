@@ -3,10 +3,10 @@
  * every change here. What a tree shows just then goes on under its new name.
  */
 import { find, isMeasuring, setOwn, shows } from '../player/effects.js';
-import { asShow, openBook } from '../web/shared/book.js';
-import { same } from '../web/shared/settings.js';
-import { openOwnChecks } from '../web/shared/own-checks.js';
-import { log } from '../common/log.js';
+import { asShow, openBook } from '../effects/engine/catalogue/book.js';
+import { same } from '../effects/engine/catalogue/settings.js';
+import { openOwnChecks } from '../shared/own-checks.js';
+import { log } from '../shared/node/log.js';
 import { clipsOf, dropClip, saveClip, sweepClips } from './clips.js';
 import { openLine } from './line.js';
 import { openOwnEffects } from './own-effects.js';

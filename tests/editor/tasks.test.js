@@ -2,12 +2,12 @@
  * way that came about. The ways people may try are in ways-to-solve.js. */
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { lessonFile, readWeb } from '../help/editor.js';
+import { lessonFile, readOurs } from '../help/editor.js';
 import { drawingOf, effectOf } from '../help/own-text.js';
 import { treeOf } from '../../tools/lib/measure.js';
-import { SOLUTIONS, TASKS } from '../../web/app/panels/code/tasks.js';
-import { strings, useTree } from '../../web/effects/draw.js';
-import * as helpers from '../../web/effects/helpers.js';
+import { SOLUTIONS, TASKS } from '../../frontend/panels/code/tasks.js';
+import { strings, useTree } from '../../effects/engine/draw.js';
+import * as helpers from '../../effects/helpers.js';
 import { WAYS } from './ways-to-solve.js';
 
 const TREES = ['living', '1x100', '2x150'];
@@ -34,7 +34,7 @@ async function drawn(text, seconds) {
 
 for (const [step, { times: seconds, look }] of Object.entries(TASKS)) {
   test(`step ${step}: what is said about each way to try it`, { timeout: 60000 }, async () => {
-    const text = await readWeb(lessonFile(step));
+    const text = await readOurs(lessonFile(step));
     for (const tree of TREES) {
       useTree(treeOf(tree));
       const before = await drawn(text, seconds);

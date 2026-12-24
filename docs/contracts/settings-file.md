@@ -31,7 +31,7 @@ What **Settings → Save and restore** makes and takes: everything somebody has 
 
 `server/settings-check.js` builds the settings anew from what is known, and everything has to be what a request of its own could have asked for: the same functions decide (`entriesOf`, `cleanSlots`, `tidyLook`, `checkRecipe`, `tidy`). One wrong part refuses the whole file. So does a part that is not known, which also covers `__proto__`. Drivers are asked whether they can use an entry; no light is. What an effect somebody wrote does is not looked at: it is only a text, and is tried behind the fence once it is in the folder ([effects.md](effects.md#own-code-effect-a-file-in-dataeffects)).
 
-A file is checked when it is saved, too, so nobody finds out that it is of no use when they need it. It may have 10 MB (`web/shared/settings-file.js`).
+A file is checked when it is saved, too, so nobody finds out that it is of no use when they need it. It may have 10 MB (`shared/settings-file.js`).
 
 `format` is raised when a program that knows only the number before would misread the file, also for a part more. That program refuses it and names the version. Whoever raises it teaches `checkSettings` the older form; settings of effects that have other names now are understood already.
 

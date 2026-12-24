@@ -2,9 +2,9 @@
  * tree or to several (choosing.js). Several play it in step: the same show with
  * the same start on the clock all processes share. */
 import { find, isMeasuring } from '../player/effects.js';
-import { now } from '../common/clock.js';
-import { log } from '../common/log.js';
-import { tidy } from '../web/shared/settings.js';
+import { now } from '../shared/node/clock.js';
+import { log } from '../shared/node/log.js';
+import { tidy } from '../effects/engine/catalogue/settings.js';
 import { Refused } from './http.js';
 
 /** When they all begin: with the first of them that has the show on already, or else now.

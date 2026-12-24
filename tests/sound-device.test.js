@@ -7,10 +7,10 @@ import test from 'node:test';
 import { ballad, noise, rain, rumble, silence, song, speech } from '../tools/lib/made-up-song.js';
 import { openMusicMode } from '../server/music-mode.js';
 import { openSoundPort, readSound } from '../server/sound-port.js';
-import { findMusicEffect } from '../web/music/index.js';
-import { openValues } from '../web/music/values.js';
-import { flashWatcher } from '../web/shared/flashing.js';
-import { placesOf } from '../web/effects/draw.js';
+import { findMusicEffect } from '../effects/music/index.js';
+import { openValues } from '../effects/engine/hearing/values.js';
+import { flashWatcher } from '../effects/engine/flashing.js';
+import { placesOf } from '../effects/engine/draw.js';
 import { openOurs, openWled, packetOf } from './help/pretended-device.js';
 
 const BANDS = Array.from({ length: 16 }, (_, i) => 10 * i);

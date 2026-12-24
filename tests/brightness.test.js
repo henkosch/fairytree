@@ -9,8 +9,8 @@ import { openProgram } from '../server/program.js';
 import { endOldPattern } from '../server/scan-pattern.js';
 import { openShow } from '../server/show.js';
 import { NotSaved, openStore } from '../server/store.js';
-import { openBook } from '../web/shared/book.js';
-import { find, isMeasuring, shows } from '../web/shared/catalogue.js';
+import { openBook } from '../effects/engine/catalogue/book.js';
+import { find, isMeasuring, shows } from '../effects/engine/catalogue/catalogue.js';
 
 const folders = [];
 function fresh() {

@@ -3,7 +3,7 @@
  * a folder on another computer. */
 import fs from 'node:fs';
 import path from 'node:path';
-import { log } from '../common/log.js';
+import { log } from '../shared/node/log.js';
 
 const LOOK_MS = 1000;
 

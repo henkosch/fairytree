@@ -1,6 +1,6 @@
 /* What the solver made of the videos: where the LEDs are, and how sure that is.
  *
- * A tree and its mirror image look nearly the same in videos (scan/solve.js). If
+ * A tree and its mirror image look nearly the same in videos (server/scan/solve.js). If
  * both fit, both are kept, and the map is the one that goes round as somebody
  * said, here or when setting up the lights. That can be corrected at any time.
  *
@@ -8,7 +8,7 @@
  *   of      the ids of the videos it is made of
  *   told    the direction somebody had said by then
  */
-import { whereNext } from '../scan/advice.js';
+import { whereNext } from './scan/advice.js';
 import { tryWrite } from './store.js';
 
 export const isSame = (a, b) => JSON.stringify(a) === JSON.stringify(b);

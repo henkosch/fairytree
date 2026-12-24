@@ -18,7 +18,7 @@ export const click = inPage(selector => document.querySelector(selector).click()
 export const openPlace = id => click(`#places [value=${id}]`);
 /** A tool in the place that is open, by the key of its name. The place may still be on its way. */
 const openToolHere = inPage(async key => {
-  const { t } = await import('./app/ui/i18n.js');
+  const { t } = await import('./frontend/ui/i18n.js');
   const nameOn = button => (button.querySelector('b') ?? button).textContent;
   for (let tries = 0; tries < 50; tries++) {
     const buttons = [...document.querySelectorAll('#toolBox .choice, #toolBox .home button')];
@@ -79,8 +79,8 @@ export const tuneColours = inPage(colours => {
 
 /** What plays, at its best moment: on the tree, and on the cards as well. */
 export const showBestMoment = inPage(async bestSeconds => {
-  const { find } = await import('./shared/catalogue.js');
-  const { titleOf } = await import('./app/ui/names.js');
+  const { find } = await import('./effects/engine/catalogue/catalogue.js');
+  const { titleOf } = await import('./frontend/ui/names.js');
   const playing = document.querySelector('#now').textContent;
   const id = Object.keys(bestSeconds).find(one => titleOf(one) === playing);
   if (id) window.view3d.play(find(id).effect, {}, { at: bestSeconds[id], blend: 0 });
@@ -98,7 +98,7 @@ export const filmOnBlack = inPage(async () => {
 });
 /** An effect as it is at that second, standing still, once it is drawn. */
 export const playAt = inPage(async (id, second) => {
-  const { find } = await import('./shared/catalogue.js');
+  const { find } = await import('./effects/engine/catalogue/catalogue.js');
   window.view3d.play(find(id).effect, {}, { at: second, blend: 0 });
   window.view3d.pause(true);
   await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));

@@ -9,7 +9,9 @@ import path from 'node:path';
 import test, { before } from 'node:test';
 import { DATA, start } from './help/run-server.js';
 import { eventually } from './help/wait.js';
-import { isEncrypted, isFromHomeAssistant, isPublic, mayConnect, refusal, SANDBOX_POLICY } from '../server/guard.js';
+import {
+  PAGE_FOLDERS, isEncrypted, isFromHomeAssistant, isPublic, mayConnect, refusal, SANDBOX_POLICY,
+} from '../server/guard.js';
 import { sendFile } from '../server/http.js';
 import { openRequests } from '../server/requests.js';
 import { openStore } from '../server/store.js';
@@ -62,7 +64,7 @@ test('as an app of Home Assistant it tells others on this computer only that it 
   t.after(() => fs.rmSync(store.pathOf('.'), { recursive: true, force: true }));
   const home = { treeOf: () => ({}), trees: () => [] };
   const handlerOf = () => () => ({ secret: true });
-  const server = http.createServer(openRequests({ store, home, handlerOf, web: 'web' }));
+  const server = http.createServer(openRequests({ store, home, handlerOf, root: '.' }));
   await new Promise(done => server.listen(0, '127.0.0.1', done));
   t.after(() => server.close());
   t.after(() => delete process.env.TREE_HOME_ASSISTANT);
@@ -71,7 +73,7 @@ test('as an app of Home Assistant it tells others on this computer only that it 
     return [answer.status, await answer.text()];
   };
   const post = { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' };
-  const everything = [['/'], ['/api/state'], ['/api/log'], ['/api/show', post], ['/api/health', post], ['/sign-in'], ['/app/main.js']];
+  const everything = [['/'], ['/api/state'], ['/api/log'], ['/api/show', post], ['/api/health', post], ['/sign-in'], ['/frontend/main.js']];
   for (const how of [undefined, 'open', 'only']) {
     if (how) process.env.TREE_HOME_ASSISTANT = how;
     assert.deepEqual(await ask('/api/health'), [200, '{"ok":true}'], how);
@@ -122,28 +124,29 @@ test('names that can only mean this computer are fine, others are not', () => {
 });
 
 test('before signing in one gets the program, and nothing else', () => {
-  // The start page is not public: the sign-in page stands in its place.
-  const shipped = fs.readdirSync('web', { withFileTypes: true }).filter(({ name }) => name !== 'index.html');
-  for (const entry of shipped)
-    assert.ok(
-      isPublic('/' + entry.name + (entry.isDirectory() ? '/x.js' : '')),
-      `web/${entry.name}: may everybody have it? Then say so in server/guard.js`,
-    );
+  // These three, and of all else in the program's folder nothing.
+  const folders = fs.readdirSync('.', { withFileTypes: true }).filter(entry => entry.isDirectory());
+  assert.deepEqual(folders.map(({ name }) => name).filter(name => isPublic(`/${name}/x.js`)), PAGE_FOLDERS);
   for (const file of [
     '/',
     '/index.html',
+    // The start page is not public: the sign-in page stands in its place.
+    '/frontend/index.html',
+    '/shared/node/log.js',
     '/sign-in',
-    '/app',
+    '/frontend',
+    '/package.json',
+    '/data/settings.json',
     '/api/state',
     '/api/scan/state',
     '/own-clips/p-1.mp4',
     '/own-effects/1/snow.js',
     '/new-folder/film.mp4',
-    '/x/app/main.js',
-    '//app/main.js',
-    '/App/main.js',
+    '/x/frontend/main.js',
+    '//frontend/main.js',
+    '/Frontend/main.js',
     '/settings.json',
-    'app/main.js',
+    'frontend/main.js',
     '',
   ]) {
     assert.equal(isPublic(file), false, file);
@@ -223,11 +226,21 @@ test("no path leads out of the page's folder, or ends the server", async () => {
     '/index.html:x',
     '/.gitignore',
     // One file, one address: this one has rules of its own.
-    '/app/sandbox/FRAME.html',
-    '/App/sandbox/frame.html',
-    '/app/sandbox/frame.html.',
+    '/frontend/sandbox/FRAME.html',
+    '/Frontend/sandbox/frame.html',
+    '/frontend/sandbox/frame.html.',
     '/INDEX.html',
-    '/app/../../package.json',
+    '/frontend/../package.json',
+    '/frontend/../../package.json',
+    '/package.json',
+    '/server.js',
+    '/server/main.js',
+    '/data/settings.json',
+    '/shared/node/log.js',
+    '/shared/node./log.js',
+    '/shared/../shared/node/log.js',
+    '/shared/Node/log.js',
+    '/frontend/index.html',
     '/con',
     '/nul',
     '/aux.js',
@@ -331,8 +344,8 @@ test('every answer carries the rules for the browser', async () => {
 });
 
 test('the closed box of the effect editor gets rules of its own', async () => {
-  const frame = await fetch(tree.url + 'app/sandbox/frame.html');
-  const besideIt = await fetch(tree.url + 'app/sandbox/box.js');
+  const frame = await fetch(tree.url + 'frontend/sandbox/frame.html');
+  const besideIt = await fetch(tree.url + 'frontend/sandbox/box.js');
   assert.equal(frame.headers.get('content-security-policy'), SANDBOX_POLICY);
   assert.match(besideIt.headers.get('content-security-policy'), /default-src 'self'/);
 });

@@ -31,8 +31,8 @@ const RULES = {
 };
 
 export default [
-  { ignores: ['web/vendor/**', 'data/**', 'node_modules/**'] },
+  { ignores: ['frontend/vendor/**', 'data/**', 'node_modules/**'] },
   { files: ['**/*.js'], languageOptions: { ecmaVersion: 'latest', sourceType: 'module', globals: { ...EVERYWHERE } }, rules: RULES },
-  { files: ['server.js', 'start-in-container.js', 'homeassistant/**', 'server/**', 'player/**', 'common/**', 'drivers/**', 'scan/**', 'tools/**', 'tests/**', 'eslint.config.js'], languageOptions: { globals: { ...NODE } } },
-  { files: ['web/app/**', 'tests/**', 'tools/**'], languageOptions: { globals: { ...BROWSER } } },
+  { files: ['server.js', 'packaging/**', 'server/**', 'player/**', 'shared/node/**', 'tools/**', 'tests/**', 'eslint.config.js'], languageOptions: { globals: { ...NODE } } },
+  { files: ['frontend/**', 'tests/**', 'tools/**'], languageOptions: { globals: { ...BROWSER } } },
 ];

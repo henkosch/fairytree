@@ -7,7 +7,7 @@ import { compare, phonesAround, viewOf } from '../tools/lib/made-up-scan.js';
 import { openScan } from '../server/scan.js';
 import { openJobs } from '../server/scan-jobs.js';
 import { openStore } from '../server/store.js';
-import naturalTree from '../web/trees/natural.js';
+import naturalTree from '../shared/trees/natural.js';
 import { DATA, kept, start as startServer, stop } from './help/run-server.js';
 import { eventually } from './help/wait.js';
 

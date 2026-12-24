@@ -1,32 +1,32 @@
-/* Every text of the page is in web/locales: none is missing, none is left
+/* Every text of the page is in shared/locales: none is missing, none is left
  * over, and none is written into the page itself. */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
-import { EFFECTS } from '../web/effects/index.js';
-import { all as allPanels, textsOf } from '../web/app/panels/index.js';
-import { FILES, LANGUAGES, has } from '../web/app/ui/i18n.js';
-import * as i18n from '../web/app/ui/i18n.js';
-import { named } from '../web/app/ui/setting-controls.js';
-import { ALL, EXAMPLES, HELPERS, LESSONS, MATH, NAMES, WORDS, needOf } from '../web/app/panels/code/lists.js';
-import { PHRASES, keyOf } from '../web/app/panels/code/phrases.js';
-import { GONE, KNOWN } from '../web/app/panels/code/problems.js';
-import { TABS } from '../web/app/panels/code/tabs.js';
-import { colours, numbers } from '../web/shared/settings.js';
+import { EFFECTS } from '../effects/index.js';
+import { all as allPanels, textsOf } from '../frontend/panels/index.js';
+import { FILES, LANGUAGES, has } from '../frontend/ui/i18n.js';
+import * as i18n from '../frontend/ui/i18n.js';
+import { named } from '../frontend/ui/setting-controls.js';
+import { ALL, EXAMPLES, HELPERS, LESSONS, MATH, NAMES, WORDS, needOf } from '../frontend/panels/code/lists.js';
+import { PHRASES, keyOf } from '../frontend/panels/code/phrases.js';
+import { GONE, KNOWN } from '../frontend/panels/code/problems.js';
+import { TABS } from '../frontend/panels/code/tabs.js';
+import { colours, numbers } from '../effects/engine/catalogue/settings.js';
 
-const WEB = path.join(import.meta.dirname, '..', 'web');
+const ROOT = path.join(import.meta.dirname, '..');
+/** Our own code in a folder, without the texts themselves. */
 const files = dir =>
   fs
     .readdirSync(dir, { withFileTypes: true, recursive: true })
     .filter(f => f.isFile() && f.name.endsWith('.js'))
-    .map(f => path.join(f.parentPath, f.name));
-const page = fs.readFileSync(path.join(WEB, 'index.html'), 'utf8');
-const sources = [
-  page,
-  ...[...files(path.join(WEB, 'app')), ...files(path.join(WEB, 'shared'))].map(f => fs.readFileSync(f, 'utf8')),
-];
-const texts = async (language, file) => (await import(`../web/locales/${language}/${file}.js`)).default;
+    .map(f => path.join(f.parentPath, f.name))
+    .filter(file => !/[\\/](?:vendor|locales)[\\/]/.test(file));
+const CODE = ['frontend', 'shared', 'effects/engine'].flatMap(folder => files(path.join(ROOT, folder)));
+const page = fs.readFileSync(path.join(ROOT, 'frontend', 'index.html'), 'utf8');
+const sources = [page, ...CODE.map(f => fs.readFileSync(f, 'utf8'))];
+const texts = async (language, file) => (await import(`../shared/locales/${language}/${file}.js`)).default;
 const keys = (o, at) =>
   Object.entries(o).flatMap(([k, v]) => (typeof v === 'object' ? keys(v, `${at}.${k}`) : [`${at}.${k}`]));
 
@@ -35,7 +35,7 @@ const keys = (o, at) =>
 const COMPOSED =
   /^(tuning\.(unit|colours|settings)|lab\.(blocks|settings|options|blends|problems|palettes)|own|code\.(tabs|lessons|examples|groups|helps|needs|checks|wrong|instead|editor)|helpers|music\.effects)\./;
 const panels = fs
-  .readdirSync(path.join(WEB, 'locales', 'en'))
+  .readdirSync(path.join(ROOT, 'shared', 'locales', 'en'))
   .map(f => f.slice(0, -3))
   // These are the server's: for the sign-in page, and for Home Assistant.
   .filter(f => !['effects', 'sign_in', 'entities'].includes(f));
@@ -43,8 +43,8 @@ const literal = new RegExp(`(['"\`])((?:${panels.join('|')})\\.[a-z0-9_.]+)\\1`,
 const used = new Set(sources.flatMap(s => [...s.matchAll(literal)].map(m => m[2])));
 
 test('the languages offered are the ones there are', () => {
-  const folders = fs.readdirSync(path.join(WEB, 'locales')).sort();
-  assert.deepEqual(Object.keys(LANGUAGES).sort(), folders, 'each needs its line in LANGUAGES, web/app/ui/i18n.js');
+  const folders = fs.readdirSync(path.join(ROOT, 'shared', 'locales')).sort();
+  assert.deepEqual(Object.keys(LANGUAGES).sort(), folders, 'each needs its line in LANGUAGES, frontend/ui/i18n.js');
 });
 
 test('no text is missing and none is left over', async () => {
@@ -66,7 +66,7 @@ test('no text is missing and none is left over', async () => {
 function filesOf(start) {
   const found = new Set();
   const look = file => {
-    if (found.has(file) || !file.endsWith('.js') || file === path.join(WEB, 'app', 'panels', 'index.js')) return;
+    if (found.has(file) || !file.endsWith('.js') || file === path.join(ROOT, 'frontend', 'panels', 'index.js')) return;
     found.add(file);
     const code = fs.readFileSync(file, 'utf8');
     for (const [, from] of code.matchAll(/(?:from|import)\s*\(?\s*'(\.[^']+)'/g)) look(path.resolve(path.dirname(file), from));
@@ -79,7 +79,7 @@ test('a panel names all files of texts it needs, for after a reload it may be th
   const everything = new Proxy({}, { get: () => true });
   const missing = [];
   for (const id of allPanels(everything)) {
-    const codes = filesOf(path.join(WEB, 'app', 'panels', id, `${id}.js`)).map(file => fs.readFileSync(file, 'utf8'));
+    const codes = filesOf(path.join(ROOT, 'frontend', 'panels', id, `${id}.js`)).map(file => fs.readFileSync(file, 'utf8'));
     // One that is large may be asked for by the panel itself.
     const asked = codes.flatMap(code => [...code.matchAll(/\bneed\('(\w+)'\)/g)].map(m => m[1]));
     const there = new Set([...FILES, ...textsOf(id), ...asked]);
@@ -87,25 +87,25 @@ test('a panel names all files of texts it needs, for after a reload it may be th
     const lost = codes.flatMap(keysIn).filter(key => !there.has(key.split('.')[0]));
     missing.push(...new Set(lost.map(key => `${id}: ${key}`)));
   }
-  assert.deepEqual(missing, [], 'their files belong into `texts`, web/app/panels/index.js');
+  assert.deepEqual(missing, [], 'their files belong into `texts`, frontend/panels/index.js');
 });
 
 test('every reason why a file of data/effects is not used has its text', async () => {
   const own =
-    fs.readFileSync(path.join(WEB, '..', 'server', 'own-effects.js'), 'utf8') +
+    fs.readFileSync(path.join(ROOT, 'server', 'own-effects.js'), 'utf8') +
     [
       'player/own-files.js',
       'player/trial.js',
-      'web/shared/own-effects.js',
-      'web/shared/frame-check.js',
-      'web/shared/answers.js',
-      'web/effects/lib/time.js',
+      'shared/own-effects.js',
+      'shared/frame-check.js',
+      'shared/answers.js',
+      'effects/engine/lib/time.js',
       'player/fence.js',
       'player/questions.js',
       'player/fenced/world.js',
       'player/fenced/main.js',
     ]
-      .map(f => fs.readFileSync(path.join(WEB, '..', f), 'utf8'))
+      .map(f => fs.readFileSync(path.join(ROOT, f), 'utf8'))
       .join('\n');
   const given = [
     ...own.matchAll(/(?:why|refusal|\bend)\('(\w+)'|reason: '(\w+)'|setTimeout\(run\.close, \w+, '(\w+)'/g),
@@ -117,7 +117,7 @@ test('the effect editor has its texts, and none is left over', async () => {
   const code = await texts('en', 'code');
   const names = list => Object.keys(list).sort();
   const said = list => [...new Set(list)].sort();
-  const source = name => fs.readFileSync(path.join(WEB, 'app', 'panels', name), 'utf8');
+  const source = name => fs.readFileSync(path.join(ROOT, 'frontend', 'panels', name), 'utf8');
   assert.deepEqual(
     names(code.lessons),
     Array.from({ length: LESSONS }, (_, k) => String(k + 1)),
@@ -172,17 +172,17 @@ test('no text is written into the page itself', () => {
     .filter(s => !SAME_EVERYWHERE.includes(s));
   assert.deepEqual(said, []);
   assert.doesNotMatch(body, /(?:aria-label|title|placeholder|alt)="[^"]*\p{L}/u);
-  for (const file of [...files(path.join(WEB, 'app')), ...files(path.join(WEB, 'shared'))]) {
-    const code = fs
+  for (const file of CODE) {
+    const text = fs
       .readFileSync(file, 'utf8')
       .replace(/\/\*.*?\*\//gs, '')
       .replace(/^\s*\/\/.*$|\s\/\/ .*$/gm, '');
     assert.deepEqual(
-      [...code.matchAll(/<(?:p|b|a|h\d|span|button|label|li)\b[^>]*>\s*(\p{L}[^<$]*)</gu)].map(m => m[1]),
+      [...text.matchAll(/<(?:p|b|a|h\d|span|button|label|li)\b[^>]*>\s*(\p{L}[^<$]*)</gu)].map(m => m[1]),
       [],
       file,
     );
-    if (!file.endsWith('i18n.js')) assert.doesNotMatch(code, /[áéíóöőúüű]/i, file);
+    if (!file.endsWith('i18n.js')) assert.doesNotMatch(text, /[áéíóöőúüű]/i, file);
   }
 });
 
@@ -193,7 +193,7 @@ const own = async file =>
       'data:text/javascript,' +
         encodeURIComponent(
           fs
-            .readFileSync(path.join(WEB, 'effects', file + '.js'), 'utf8')
+            .readFileSync(path.join(ROOT, 'effects', file + '.js'), 'utf8')
             .replace(/^import [^;]*;$/m, 'const TAU = 6.283;'),
         )
     )

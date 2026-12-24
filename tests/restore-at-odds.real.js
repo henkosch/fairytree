@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import test, { after } from 'node:test';
-import e131 from '../drivers/e131.js';
+import e131 from '../player/drivers/e131.js';
 import { FakeE131 } from './help/fake-dmx.js';
 import { freePorts } from './help/pretended-lights.js';
 import { DATA, kept, start, stop } from './help/run-server.js';

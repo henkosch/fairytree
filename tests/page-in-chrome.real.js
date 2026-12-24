@@ -9,12 +9,12 @@ import test from 'node:test';
 import { hasChrome, withChrome } from '../tools/lib/chrome.js';
 import { PAGE_IS_READY, answerInstead, click, openPlace, openTool } from '../tools/lib/in-page.js';
 import { HAS_LIGHTS } from '../tools/lib/made-up-answers.js';
-import * as panels from '../web/app/panels/index.js';
-import { LANGUAGES } from '../web/app/ui/i18n.js';
+import * as panels from '../frontend/panels/index.js';
+import { LANGUAGES } from '../frontend/ui/i18n.js';
 import { DATA, start, stop } from './help/run-server.js';
 import { eventually } from './help/wait.js';
 
-const WEB = path.join(import.meta.dirname, '..', 'web');
+const ROOT = path.join(import.meta.dirname, '..');
 const HOW = { skip: !hasChrome && 'there is no Chrome here (CHROME names its place)', timeout: 120000 };
 
 /** Without a graphics card there is no tree in 3D: the page says so, and everything else works. */
@@ -82,7 +82,7 @@ test('the page starts, a card plays, every place opens, and the editor runs its 
 
 /** Presses a button as a keyboard does: it has the focus before. The text is the key of what stands on it. */
 const press = (selector, key) => `(async () => {
-  const { t } = await import('./app/ui/i18n.js');
+  const { t } = await import('./frontend/ui/i18n.js');
   const all = [...document.querySelectorAll('${selector}')];
   const button = all.find(one => one.checkVisibility() && (!'${key}' || one.textContent === t('${key}')));
   button.focus();
@@ -274,7 +274,7 @@ async function serveFiles(t) {
     const { pathname } = new URL(request.url, 'http://localhost');
     asked.push(pathname);
     if (held.has(pathname)) return;
-    const file = path.join(WEB, pathname.endsWith('/') ? `${pathname}index.html` : pathname);
+    const file = path.join(ROOT, pathname === '/' ? 'frontend/index.html' : pathname);
     if (!fs.existsSync(file)) return response.writeHead(404).end();
     response.writeHead(200, { 'Content-Type': TYPES[path.extname(file)] ?? 'application/octet-stream' });
     response.end(fs.readFileSync(file));
@@ -306,8 +306,8 @@ test('the online demo starts without a server, and asks for none', HOW, async t 
 /** Programs with a mistake, and two files beside them, in the closed box: what is said of each, and what they could
  * tell the page if they ran in the frame, where the browser is asked for the line. */
 const READ_WITH_A_MISTAKE = `(async () => {
-  const { openBox } = await import('./app/sandbox/box.js');
-  const { default: layout } = await import('./trees/living_room.js');
+  const { openBox } = await import('./frontend/sandbox/box.js');
+  const { default: layout } = await import('./shared/trees/living_room.js');
   const heard = [];
   addEventListener('message', ({ data }) => heard.push(data));
   const tell = name => "if (typeof document === 'object') parent.postMessage('" + name + " runs', '*');";
@@ -351,7 +351,7 @@ test('loaded again, the page shows the place its menu names, whatever else is st
       await assertStarted(page);
       await page.run(openPlace('mine'));
       await page.wait(`document.querySelector('#toolBox').childElementCount > 0`);
-      held.add('/app/panels/lab/lab.js');
+      held.add('/frontend/panels/lab/lab.js');
       await page.run(`location.reload()`);
       const isMarked = `document.querySelector('#places [value=mine]')?.hasAttribute('aria-current')`;
       const isShown = `document.querySelector('#chooser')?.hidden && document.querySelector('#toolBox').childElementCount > 0`;
@@ -363,7 +363,7 @@ test('loaded again, the page shows the place its menu names, whatever else is st
 });
 
 /** Before the page begins: it is loaded again at this place, and writes down every key of a text that is seen, for
- * however short a time. `files` are those of web/locales. */
+ * however short a time. `files` are those of shared/locales. */
 const reloadedAt = (where, files) => `{
   history.replaceState(${JSON.stringify({ sheet: null, ...where })}, '');
   window.rawKeys = [];
@@ -383,7 +383,7 @@ const reloadedAt = (where, files) => `{
 }`;
 
 test('loaded again at any place or tool, no text is missing there, in no language', { ...HOW, timeout: 600000 }, async () => {
-  const files = fs.readdirSync(path.join(WEB, 'locales', 'en')).map(name => name.slice(0, -3));
+  const files = fs.readdirSync(path.join(ROOT, 'shared', 'locales', 'en')).map(name => name.slice(0, -3));
   const everything = new Proxy({}, { get: () => true });
   const spots = [
     ...panels.places(everything).map(({ id }) => ({ place: id, open: null })),
@@ -393,7 +393,7 @@ test('loaded again at any place or tool, no text is missing there, in no languag
   await withChrome(
     async open => {
       for (const language of Object.keys(LANGUAGES)) {
-        const { default: texts } = await import(`../web/locales/${language}/ui.js`);
+        const { default: texts } = await import(`../shared/locales/${language}/ui.js`);
         for (const spot of spots) {
           const before = `${answerInstead({}, { ...HAS_LIGHTS, password: true })};${reloadedAt(spot, files)}`;
           const page = await open('./', { language, before });

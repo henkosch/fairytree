@@ -7,15 +7,18 @@ import test from 'node:test';
 import { forHomeAssistant } from '../tools/lib/changelog.js';
 
 const ROOT = path.join(import.meta.dirname, '..');
+const PARTS = ['effects', 'frontend', 'player', 'server', 'shared'];
 /** For those who write code; English is enough. */
 const FOR_PROGRAMMERS = [
   'CHANGELOG.md',
   'AGENTS.md',
   'CLAUDE.md',
   'docs/architecture.md',
+  'docs/architecture/decisions.md',
   'docs/drivers.md',
   'docs/releasing.md',
   'tools/README.md',
+  ...PARTS.map(folder => `${folder}/README.md`),
 ];
 const CONTRACTS = 'docs/contracts';
 
@@ -24,7 +27,7 @@ const documentsIn = folder =>
     .readdirSync(path.join(ROOT, folder))
     .filter(name => name.endsWith('.md'))
     .map(name => path.posix.join(folder, name));
-const documents = ['', 'docs', CONTRACTS, 'tools'].flatMap(documentsIn);
+const documents = ['', 'docs', 'docs/architecture', CONTRACTS, 'tools', ...PARTS].flatMap(documentsIn);
 const needsTwin = file => !FOR_PROGRAMMERS.includes(file) && !file.startsWith(CONTRACTS);
 const read = file =>
   fs
@@ -82,6 +85,13 @@ for (const file of documents) {
   });
 }
 
+test('what a part of the program is can be read in a minute', () => {
+  for (const folder of PARTS) {
+    const text = fs.readFileSync(path.join(ROOT, folder, 'README.md'), 'utf8').trimEnd();
+    assert.ok(text.split('\n').length <= 15, `${folder}/README.md`);
+  }
+});
+
 test('the changelog begins with the version the program says it has, after what is not released yet', () => {
   const { version } = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
   assert.match(
@@ -91,7 +101,7 @@ test('the changelog begins with the version the program says it has, after what 
 });
 
 test('Home Assistant shows the changes of every released version, as our changelog has them', () => {
-  const shown = fs.readFileSync(path.join(ROOT, 'homeassistant/CHANGELOG.md'), 'utf8').replaceAll('\r\n', '\n');
+  const shown = fs.readFileSync(path.join(ROOT, 'packaging/homeassistant/CHANGELOG.md'), 'utf8').replaceAll('\r\n', '\n');
   const ours = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
   assert.ok(shown === forHomeAssistant(ours), 'CHANGELOG.md is another one: npm run changelog');
   const example = forHomeAssistant(
@@ -106,7 +116,7 @@ test('Home Assistant shows the changes of every released version, as our changel
 
 test('the app for Home Assistant has the version of the program', () => {
   const { version } = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-  const app = fs.readFileSync(path.join(ROOT, 'homeassistant/config.yaml'), 'utf8');
+  const app = fs.readFileSync(path.join(ROOT, 'packaging/homeassistant/config.yaml'), 'utf8');
   assert.match(app, new RegExp(`^version: "${version.replaceAll('.', '\\.')}"$`, 'm'));
 });
 

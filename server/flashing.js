@@ -5,7 +5,7 @@
  * On a tree of another shape they are checked again, once, because on few LEDs
  * more of them flash: that is openMarks, one for each tree. Profiles and recipes
  * are checked when they are saved, and what somebody is just tuning before it
- * goes on the tree: that is openOwnChecks (web/shared/own-checks.js), one for the
+ * goes on the tree: that is openOwnChecks (shared/own-checks.js), one for the
  * home. What flashes on any of its trees counts as flashing.
  *
  * A check sees half a minute. What flashes later is found while it plays, some
@@ -13,15 +13,15 @@
  *
  * Who asks whom: here it is decided what has to be checked, and the answers go to
  * the catalogue, by which playable.js goes. One check on one tree is made by
- * flash-check.js, and web/shared/flashing.js is the rule: it looks at pictures.
+ * flash-check.js, and effects/engine/flashing.js is the rule: it looks at pictures.
  *
  * check(id, params, { seconds, rest_ms }) resolves to whether an effect flashes
  * with these settings. The longer it rests between two bits of work, the less
  * anything else notices.
  */
 import { createHash } from 'node:crypto';
-import { log } from '../common/log.js';
-import { openBackground } from '../web/shared/own-checks.js';
+import { log } from '../shared/node/log.js';
+import { openBackground } from '../shared/own-checks.js';
 import { openUntilKept } from './until-kept.js';
 
 const SECONDS = 30;

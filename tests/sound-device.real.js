@@ -139,7 +139,7 @@ const NO_MICROPHONE = `Object.defineProperty(window, 'isSecureContext', { value:
   Object.defineProperty(navigator, 'mediaDevices', { value: undefined });`;
 /** Whether the page says this of the device with that name. */
 const isSaid = (key, name = NAME) => `(async () => {
-  const { t } = await import('./app/ui/i18n.js');
+  const { t } = await import('./frontend/ui/i18n.js');
   const device = t('music.device_voice', { name: '${name}' });
   return document.querySelector('.music-note')?.textContent === t('${key}', { device });
 })()`;
@@ -211,7 +211,7 @@ test('the page says who listens, and switches it on', { ...HOW, skip: !hasChrome
 
 /** What stands at the meter with this number, and how high its bars are. */
 const meterSays = (key, number = 0) => `(async () => {
-  const { t } = await import('./app/ui/i18n.js');
+  const { t } = await import('./frontend/ui/i18n.js');
   return document.querySelectorAll('.meter-says')[${number}]?.textContent === t('${key}');
 })()`;
 const highestBar = selector => `Math.max(...[...document.querySelectorAll('${selector} .meter-bars i')]

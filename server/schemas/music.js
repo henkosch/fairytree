@@ -1,5 +1,5 @@
 /* Following a separate microphone device, and pictures of other light programs. See index.js. */
-import { MUSIC_EFFECTS } from '../../web/music/index.js';
+import { MUSIC_EFFECTS } from '../../effects/music/index.js';
 import { NEW_STATE, NOT_SAVED, NOT_SIGNED_IN, OF_TREE, REFUSED, UNKNOWN_TREE, refused } from './answers.js';
 
 const MUSIC_IDS = MUSIC_EFFECTS.map(({ id }) => id);

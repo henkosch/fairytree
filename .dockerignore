@@ -3,12 +3,10 @@
 !package.json
 !LICENSE
 !server.js
-!start-in-container.js
-!common
-!drivers
-!homeassistant
+!effects
+!frontend
+!packaging
 !player
-!scan
 !server
+!shared
 !tools
-!web

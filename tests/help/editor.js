@@ -1,13 +1,13 @@
 /* For the tests of the effect editor: our files as it reads them, and its changes to a text. */
 import fs from 'node:fs';
 import path from 'node:path';
-import { EXAMPLES, LESSONS } from '../../web/app/panels/code/lists.js';
-import { patched } from '../../web/app/panels/code/source.js';
+import { EXAMPLES, LESSONS } from '../../frontend/panels/code/lists.js';
+import { patched } from '../../frontend/panels/code/source.js';
 
 const ROOT = path.join(import.meta.dirname, '..', '..');
-/** The text of a file of web/. */
-export const readWeb = async name => fs.readFileSync(path.join(ROOT, 'web', name), 'utf8').replaceAll('\r', '');
-export const namesIn = folder => fs.readdirSync(path.join(ROOT, 'web', folder)).sort();
+/** The text of a file of the program. */
+export const readOurs = async name => fs.readFileSync(path.join(ROOT, name), 'utf8').replaceAll('\r', '');
+export const namesIn = folder => fs.readdirSync(path.join(ROOT, folder)).sort();
 export const GUIDE = fs.readFileSync(path.join(ROOT, 'AGENTS.md'), 'utf8').replaceAll('\r', '');
 
 export const lessonFile = step => `effects/lessons/${step}.js`;

@@ -1,8 +1,8 @@
 /* Which pictures go to the real tree while somebody writes an effect, and how
- * they blend in (web/app/panels/code/timeline.js), with a made-up clock. */
+ * they blend in (frontend/panels/code/timeline.js), with a made-up clock. */
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { openBlending, openTimeline } from '../web/app/panels/code/timeline.js';
+import { openBlending, openTimeline } from '../frontend/panels/code/timeline.js';
 
 const LEAD = 24;
 

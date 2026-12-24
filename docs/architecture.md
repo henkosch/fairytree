@@ -1,33 +1,48 @@
 # How it is built
 
-The picture of the whole, and where the code is going: [architecture/overview.md](architecture/overview.md). This page is about the code as it is today.
-The first page for everybody who changes the code. What the parts have agreed on in detail is in [contracts/](contracts/), and every request of the web API in [openapi.json](api/openapi.json): `npm run api-docs` shows it with Swagger UI. If the code and these pages disagree, one of them is a bug: fix it in the same change.
+The first page for everybody who changes the code. The picture of the whole, and what will still change: [architecture/overview.md](architecture/overview.md). What the parts have agreed on in detail is in [contracts/](contracts/), and every request of the web API in [openapi.json](api/openapi.json): `npm run api-docs` shows it with Swagger UI. If the code and these pages disagree, one of them is a bug: fix it in the same change.
+
+## Where things are
+
+| Folder | What is in it |
+|---|---|
+| [`frontend/`](../frontend/README.md) | the page in the browser |
+| [`server/`](../server/README.md) | decides what plays and when, keeps the settings, answers the page |
+| [`player/`](../player/README.md) | brings it to the lights; `player/drivers/` has a file for each kind of them |
+| [`effects/`](../effects/README.md) | everything that can be seen on the tree, by mood, and in `effects/engine/` what it is made with |
+| [`shared/`](../shared/README.md) | what several of them need: texts, sample trees, mathematics |
+| `packaging/` | the app for Home Assistant, the start in Docker, the addition to the Voice PE |
+| `tools/`, `tests/`, `docs/` | [programs for whoever develops](../tools/README.md), and for the owner of a tree; the tests; the documents and their pictures |
+| `data/` | what belongs to one tree: settings, own effects. The program makes it when it starts, and it is in no commit |
+
+`server.js` starts everything. It only calls `server/main.js`, and stays where it is because services and guides name it.
 
 ## What runs
 
 ```
-browser   web/app        the page: cards, 3D tree, editors
+browser   frontend/          the page: cards, 3D tree, editors
    |  GET api/state, POST api/...      docs/api/openapi.json
-server    server.js      serves the page, keeps data/, decides what is on
+server    server/            serves the page, keeps data/, decides what is on
    |  a channel per string: the layout, the show, "start again"
-player    player/        one process per string: up to 30 pictures a second
-   |  drivers/           the language of one kind of lights
+player    player/            one process per string: up to 30 pictures a second
+   |  player/drivers/        the language of one kind of lights
 lights
 ```
 
-- Page and player draw with the same files, `web/effects`: the time goes in, a colour for each LED comes out. So everybody draws the same picture, and no pictures have to be sent. Only what follows music is different: nobody knows beforehand what will be heard, so whoever hears it draws, the page or the server, and sends the players finished pictures ([music.md](contracts/music.md)). The pages that are open get them, too.
-- Without a server the page runs alone, in the browser (the online demo). `web/app/data/connection.js` hides which of the two it is.
-- What may hang runs in a process of its own: a player, reading a video (`scan/job.js`).
-- An effect that did not come with the program runs behind a fence: on the server in a process that may do nothing but draw (`player/fence.js`), in the page in a closed box (`web/app/sandbox/`). `player/run.js` is the one place that decides, and nobody else asks where an effect came from.
+- Page and player draw with the same files, `effects/`: the time goes in, a colour for each LED comes out. So everybody draws the same picture, and no pictures have to be sent. Only what follows music is different: nobody knows beforehand what will be heard, so whoever hears it draws, the page or the server, and sends the players finished pictures ([music.md](contracts/music.md)). The pages that are open get them, too.
+- The page has no build step. `frontend/`, `effects/` and `shared/` lie side by side in the browser as they do on the disk, so an import means the same file in both. The server gives out these three and nothing else (`server/guard.js`), with `frontend/index.html` at the address `/`; all addresses in the page are relative, so it also works below the address that Home Assistant gives it. GitHub Pages gets the same (`.github/workflows/pages.yml`).
+- Without a server the page runs alone, in the browser (the online demo). `frontend/data/connection.js` hides which of the two it is.
+- What may hang runs in a process of its own: a player, reading a video (`server/scan/job.js`).
+- An effect that did not come with the program runs behind a fence: on the server in a process that may do nothing but draw (`player/fence.js`), in the page in a closed box (`frontend/sandbox/`). `player/run.js` is the one place that decides, and nobody else asks where an effect came from.
 
 ## From a tap to the lights
 
 Somebody taps a show. What happens until it shines:
 
-On the page `web/app/shell/card.js` hears the tap, `cards.js` hands it on, and `surroundings.js` (`pickCard`) knows what it means just now: usually to play that show.
+On the page `frontend/shell/card.js` hears the tap, `cards.js` hands it on, and `surroundings.js` (`pickCard`) knows what it means just now: usually to play that show.
 `current-show.js` (`choose`, then `attempt`) puts it into the picture, with the changes this browser last made to it (where nothing may flash, once it is checked), and tells the real tree (`tellTree`). From there:
 
-1. `web/app/data/connection.js` sends `POST api/show`. `server/requests.js` checks whether whoever asks may ask, and `server/api.js` whether there is such a show.
+1. `frontend/data/connection.js` sends `POST api/show`. `server/requests.js` checks whether whoever asks may ask, and `server/api.js` whether there is such a show.
 2. `server/play-on.js` (`playOn`): each tree counts the choice (`chooseShow`). If nothing may flash, the show is checked now (`wouldFlash`), which takes a moment. Where somebody chose something else meanwhile, that wins. Several trees get one common start.
 3. `server/choosing.js` (`put`): what a browser is trying on the tree makes way.
 4. `server/program.js` (`pick`): who decides from now on, the timetable, somebody, or a group that takes turns; and how long until the next one.
@@ -40,49 +55,67 @@ The timetable and a group that takes turns begin at step 4, and so does an own e
 
 ## Who may use whom
 
-`tests/architecture.test.js` reads this table and refuses every other import.
+`tests/architecture.test.js` reads these tables and refuses every other import, and every circle: neither two parts nor two files may need each other.
 
-| Folder | May import from |
+| Part | May import from |
 |---|---|
-| `common` | nothing |
-| `drivers` | nothing |
-| `web/locales` | nothing |
-| `web/trees` | `web/effects` |
-| `web/effects` | `web/trees` |
-| `web/music` | `web/effects`, `web/shared` |
-| `web/shared` | `web/effects`, `web/trees`, `web/locales` |
-| `scan` | `common`, `web/shared`, `web/effects`, `web/trees` |
-| `player` | `common`, `drivers`, `web/shared`, `web/effects`, `web/trees` |
-| `server` | `common`, `drivers`, `player`, `scan`, `web/shared`, `web/effects`, `web/music`, `web/trees`, `web/locales` |
-| `web/app` (`main.js`) | `web/app/data`, `web/app/ui`, `web/app/own`, `web/app/tree3d`, `web/app/panels`, `web/app/shell`, `web/shared` |
-| `web/app/data` | `web/app/sandbox`, `web/shared`, `web/effects` |
-| `web/app/ui` | `web/app/data`, `web/shared`, `web/locales` |
-| `web/app/own` | `web/app/data`, `web/app/ui`, `web/shared`, `web/effects` |
-| `web/app/sandbox` | `web/shared`, `web/effects` |
-| `web/app/tree3d` | `web/shared`, `web/effects`, `web/vendor` |
-| `web/app/panels` | `web/app/data`, `web/app/ui`, `web/app/own`, `web/app/sandbox`, `web/app/tree3d`, `web/shared`, `web/effects`, `web/music`, `web/trees`, `web/locales`, `web/vendor` |
-| `web/app/shell` | `web/app/data`, `web/app/ui`, `web/app/own`, `web/app/sandbox`, `web/app/tree3d`, `web/app/panels`, `web/shared`, `web/effects`, `web/trees` |
+| `shared` | nothing |
+| `shared/node` | nothing |
+| `effects` | `shared` |
+| `player` | `effects`, `shared`, `shared/node` |
+| `server` | `player`, `effects`, `shared`, `shared/node` |
+| `frontend` | `effects`, `shared` |
 
-Of `web/app/panels` the shell knows only `index.js`: that loads the panels one by one, and hands out what else is needed of them.
+- `shared` and `effects` run in the browser and in Node: no `fs`, no `document`. What only Node can use, and both `server` and `player` need, is in `shared/node`; no browser gets it.
+- The server still uses more of the player than its door: [the list](architecture/overview.md#what-still-crosses-the-border-of-the-player), to which nothing may be added.
+- No dependencies: Node 22.15 or newer and what the browser has. The 3D library, the code editor and the fonts are shipped as files, in `frontend/vendor`.
+- No kind of lights is named outside `player/drivers/`, except in texts for people.
+- Nothing assumes a number of strings or LEDs. The page makes no request to any other machine.
+
+### Inside a part
+
+| Folder | May use of its own part |
+|---|---|
+| `shared/locales` | nothing |
+| `shared/math` | nothing |
+| `shared/trees` | `shared/math` |
+| `shared` | `shared/locales`, `shared/math`, `shared/trees` |
+| `effects/engine/lib` | nothing |
+| `effects/helpers.js` | `effects/engine/lib` |
+| `effects/engine` | `effects/engine/lib`, `effects/helpers.js` |
+| `effects` | `effects/helpers.js`, `effects/engine`, `effects/engine/lib` |
+| `effects/engine/catalogue` | `effects`, `effects/engine` |
+| `player/drivers` | nothing |
+| `player` | `player/drivers` |
+| `server/scan` | nothing |
+| `server` | `server/scan` |
+| `frontend/vendor` | nothing |
+| `frontend/sandbox` | nothing |
+| `frontend/tree3d` | `frontend/vendor` |
+| `frontend/data` | `frontend/sandbox` |
+| `frontend/ui` | `frontend/data` |
+| `frontend/own` | `frontend/data`, `frontend/ui` |
+| `frontend/panels` | `frontend/data`, `frontend/ui`, `frontend/own`, `frontend/sandbox`, `frontend/tree3d`, `frontend/vendor` |
+| `frontend/shell` | `frontend/data`, `frontend/ui`, `frontend/own`, `frontend/sandbox`, `frontend/tree3d`, `frontend/panels` |
+| `frontend` (`main.js`) | `frontend/data`, `frontend/ui`, `frontend/own`, `frontend/tree3d`, `frontend/panels`, `frontend/shell` |
+
+Of `frontend/panels` the shell knows only `index.js`: that loads the panels one by one, and hands out what else is needed of them.
 
 The folders of the page: `data` is what the server or this browser knows, `ui` what every page is made of (elements, texts, names), `own` what somebody has made themselves, `sandbox` the closed box for foreign code, `tree3d` the pictures of the tree, `panels` what opens beside it, and `shell` everything around it. `main.js` puts them together.
-
-- `web/shared`, `web/effects`, `web/music` and `web/trees` run in the browser and in Node: no `fs`, no `document`.
-- No dependencies: Node 22.15 or newer and what the browser has. The 3D library, the code editor and the fonts are shipped as files, in `web/vendor`.
-- No kind of lights is named outside `drivers/`, except in texts for people.
-- Nothing assumes a number of strings or LEDs. The page makes no request to any other machine.
 
 ## To change X, go to Y
 
 | What | Where | What was agreed |
 |---|---|---|
-| an effect, a recipe, a building block | `web/effects/` | [effects.md](contracts/effects.md) |
-| the name of a setting (the old one goes on working) | `web/effects/former-names.js` | [effects.md](contracts/effects.md) |
-| what can be put on the tree: profiles, groups, brightness, flashing | `web/shared/` | [effects.md](contracts/effects.md) |
-| where the LEDs are, sample trees | `web/trees/` | [layout.md](contracts/layout.md) |
-| the app for Home Assistant | `homeassistant/`, `start-in-container.js`, `server/guard.js` | |
-| another kind of lights | `drivers/`; what several of them need: `drivers/lib/` | [driver.md](contracts/driver.md), guide: [drivers.md](drivers.md) |
-| pace, fades | `player/player.js`, `player/mixer.js` | [player.md](contracts/player.md) |
+| an effect | a folder of `effects/`, `effects/index.js` | [effects.md](contracts/effects.md) |
+| a recipe, a building block | `effects/recipes/index.js`, `effects/engine/blocks/` | [effects.md](contracts/effects.md) |
+| what effects are written with | `effects/helpers.js`, `effects/engine/lib/`, `shared/math/` | [AGENTS.md](../AGENTS.md#the-helpers) |
+| the name of a setting (the old one goes on working) | `effects/engine/former-names.js` | [effects.md](contracts/effects.md) |
+| what can be put on the tree, its settings, profiles, recipes and groups | `effects/engine/catalogue/` | [effects.md](contracts/effects.md) |
+| where the LEDs are, sample trees | `shared/trees/` | [layout.md](contracts/layout.md) |
+| the app for Home Assistant | `packaging/homeassistant/`, `packaging/docker/start-in-container.js`, `server/guard.js` | |
+| another kind of lights | `player/drivers/`; what several of them need: `player/drivers/lib/` | [driver.md](contracts/driver.md), guide: [drivers.md](drivers.md) |
+| pace, fades, brightness | `player/player.js`, `player/mixer.js`, `shared/dimmer.js` | [player.md](contracts/player.md) |
 | lights that are gone, or have another address | `server/string-lights.js`; when they are asked: `server/light-watch.js` | [player.md](contracts/player.md) |
 | two strings on the same part of a controller | in the setup: `server/setup.js`; if the files say so: `server/overlaps.js` | [driver.md](contracts/driver.md) |
 | a player that crashes or hangs | `server/player-process.js` | [player.md](contracts/player.md) |
@@ -92,22 +125,23 @@ The folders of the page: `data` is what the server or this browser knows, `ui` w
 | what somebody chooses, and what comes after it by itself | `server/play-on.js`, `server/choosing.js`, `server/program.js`; its parts: `timetable.js`, `turns.js`, `playable.js`, `night.js`, `trusted-clock.js` | [player.md](contracts/player.md) |
 | an effect or a brightness for a moment, and then back | `server/moment.js`; it is seen by way of `server/show.js` and `server/brightness.js` | [player.md](contracts/player.md#for-a-moment) |
 | several trees, and what they share | `server/home.js`, `server/own-shows.js`; one tree: `server/tree.js` | [player.md](contracts/player.md#several-trees) |
-| a request, the state | `server/api.js`, `server/http.js`, `web/app/data/connection.js`; its schema: `server/schemas/` | [openapi.json](api/openapi.json), why it is so: [http.md](contracts/http.md) |
+| a request, the state | `server/api.js`, `server/http.js`, `frontend/data/connection.js`; its schema: `server/schemas/` | [openapi.json](api/openapi.json), why it is so: [http.md](contracts/http.md) |
 | who may ask, and what is public without a password | `server/guard.js`, `server/requests.js`, `server/password.js`, `server/sign-in.js` | [security.md](security.md) |
 | what is kept | `server/store.js`, `server/files.js`; what could not be kept is tried again: `server/until-kept.js` | [data.md](contracts/data.md) |
-| all settings as one file, saved and restored | `server/settings-backup.js`, `server/settings-check.js`, `server/settings-restore.js`, `server/lasting-home.js`, `web/shared/settings-file.js`, `web/app/panels/backup/` | [settings-file.md](contracts/settings-file.md) |
+| all settings as one file, saved and restored | `server/settings-backup.js`, `server/settings-check.js`, `server/settings-restore.js`, `server/lasting-home.js`, `shared/settings-file.js`, `frontend/panels/backup/` | [settings-file.md](contracts/settings-file.md) |
 | effects somebody wrote: noticing, trying, using them | `server/own-effects.js`, `server/own-versions.js`, `player/trial.js` | [effects.md](contracts/effects.md) |
-| whether something flashes | the rule: `web/shared/flashing.js`; who asks when, and the answers: `server/flashing.js`, `web/shared/own-checks.js`, `server/flash-check.js`; while it plays: `server/lookout.js`; what follows: `web/shared/held-back.js`, `server/playable.js` | [effects.md](contracts/effects.md) |
-| pictures of other light programs (DDP) | `server/ddp.js`, `server/listening.js`, `server/received.js`, `player/received.js`, `web/app/panels/programs/` | [player.md](contracts/player.md#pictures-of-other-light-programs), for people: [programs.md](programs.md) |
-| lights that follow music | the ear and the effects: `web/music/`; the page: `web/app/panels/music/`; the way to the lights: `server/live.js`, `web/shared/steady.js`, `server/quick-way.js`, `player/received.js` | [music.md](contracts/music.md), [code.md](contracts/code.md#pictures-that-follow-music) |
-| a tree that follows a separate microphone device | what comes: `server/sound-port.js`; what is made of it: `web/music/values.js`, `resting.js`; when it is seen: `server/music-mode.js`; the firmware: `extras/` | [music.md](contracts/music.md#a-separate-microphone-device), for people: [music.md](music.md) |
-| what covers the show on the lights, on the page's 3D tree | `server/picture-stream.js`, `server/message-stream.js`, `web/shared/messages.js`, `web/app/data/page-stream.js`, `web/app/shell/tree-pictures.js`; the fades, there as on the lights: `web/shared/covering.js` | [http.md](contracts/http.md#what-comes-by-itself) |
-| the meter of what a microphone hears | the scale: `web/music/strengths.js`; from the devices: `server/sound-meter.js`; the bars: `web/app/panels/music/bars.js`, `meter.js`, `device-rows.js`, `device-meters.js`; on the picture: `web/app/shell/microphone-sign.js`, `web/app/panels/music/sound-sign.js` | [music.md](contracts/music.md#the-meter) |
-| the page, a panel | `web/app/`, `web/app/panels/` | [page.md](contracts/page.md) |
-| the effect editor and its closed box | `web/app/panels/code/`, `web/app/sandbox/` | [code.md](contracts/code.md) |
-| Home Assistant, and other programs by MQTT | `server/home-assistant/`, the client: `server/mqtt/`, the panel: `web/app/panels/homeassistant/` | [mqtt.md](contracts/mqtt.md) |
-| the phone scan | `scan/`, `server/scan.js` and `server/scan-*.js`, `web/app/panels/scan/` | [scan.md](contracts/scan.md), how it works: [scanning.md](scanning.md) |
-| a text or a language | `web/locales/` | [page.md](contracts/page.md#texts) |
+| whether something flashes | the rule: `effects/engine/flashing.js`; who asks when, and the answers: `server/flashing.js`, `shared/own-checks.js`, `server/flash-check.js`; while it plays: `server/lookout.js`; what follows: `effects/engine/catalogue/held-back.js`, `server/playable.js` | [effects.md](contracts/effects.md) |
+| pictures of other light programs (DDP) | `server/ddp.js`, `server/listening.js`, `server/received.js`, `player/received.js`, `frontend/panels/programs/` | [player.md](contracts/player.md#pictures-of-other-light-programs), for people: [programs.md](programs.md) |
+| lights that follow music | the effects: `effects/music/`; the ear: `effects/engine/hearing/`; the page: `frontend/panels/music/`; the way to the lights: `server/live.js`, `shared/steady.js`, `server/quick-way.js`, `player/received.js` | [music.md](contracts/music.md), [code.md](contracts/code.md#pictures-that-follow-music) |
+| a tree that follows a separate microphone device | what comes: `server/sound-port.js`; what is made of it: `effects/engine/hearing/values.js`, `resting.js`; when it is seen: `server/music-mode.js`; the firmware: `packaging/voice-pe/` | [music.md](contracts/music.md#a-separate-microphone-device), for people: [music.md](music.md) |
+| what covers the show on the lights, on the page's 3D tree | `server/picture-stream.js`, `server/message-stream.js`, `shared/messages.js`, `frontend/data/page-stream.js`, `frontend/shell/tree-pictures.js`; the fades, there as on the lights: `shared/covering.js` | [http.md](contracts/http.md#what-comes-by-itself) |
+| the meter of what a microphone hears | the scale: `effects/engine/hearing/strengths.js`; from the devices: `server/sound-meter.js`; the bars: `frontend/panels/music/bars.js`, `meter.js`, `device-rows.js`, `device-meters.js`; on the picture: `frontend/shell/microphone-sign.js`, `frontend/panels/music/sound-sign.js` | [music.md](contracts/music.md#the-meter) |
+| what of the program browsers get | `server/guard.js` (`PAGE_FOLDERS`), `.github/workflows/pages.yml` | |
+| the page, a panel | `frontend/`, `frontend/panels/` | [page.md](contracts/page.md) |
+| the effect editor and its closed box | `frontend/panels/code/`, `frontend/sandbox/` | [code.md](contracts/code.md) |
+| Home Assistant, and other programs by MQTT | `server/home-assistant/`, the client: `server/mqtt/`, the panel: `frontend/panels/homeassistant/` | [mqtt.md](contracts/mqtt.md) |
+| the phone scan | `server/scan/`, `server/scan.js` and `server/scan-*.js`, `frontend/panels/scan/` | [scan.md](contracts/scan.md), how it works: [scanning.md](scanning.md) |
+| a text or a language | `shared/locales/` | [page.md](contracts/page.md#texts) |
 
 ## Words
 
@@ -120,15 +154,15 @@ The folders of the page: `data` is what the server or this browser knows, `ui` w
 | effect | a function of time that gives every LED its colour |
 | recipe | an effect made of layers: data, not a program |
 | show | anything that can be put on the tree, by its id: an effect, a profile (an effect with settings of one's own), a recipe, one's own code |
-| catalogue | the list that turns an id into a show (`web/shared/catalogue.js`) |
-| book | the profiles, recipes and groups somebody made, and the rules for changing them (`web/shared/book.js`) |
+| catalogue | the list that turns an id into a show (`effects/engine/catalogue/catalogue.js`) |
+| book | the profiles, recipes and groups somebody made, and the rules for changing them (`effects/engine/catalogue/book.js`) |
 | moment | something that covers what is on for some seconds, and then goes away again (`server/moment.js`) |
 | marks | which effects flash on this very tree (in the state); when a map is made by hand, the LEDs somebody pointed out |
 | run | what makes the pictures of an effect, wherever it came from: "these pictures, from here on, with these settings" (`player/run.js`) |
 | fence | the walls around code nobody has to trust (`player/fence.js`; in the page: the sandbox) |
 | trial | running somebody's own effect before it may go on the tree (`player/trial.js`) |
 | check | finding out whether something flashes, by looking at its pictures (`server/flashing.js`) |
-| held back | what somebody or something put on, but is not seen, because nothing may flash and nobody knows yet whether it does (`web/shared/held-back.js`) |
+| held back | what somebody or something put on, but is not seen, because nothing may flash and nobody knows yet whether it does (`effects/engine/catalogue/held-back.js`) |
 | measuring pattern | a show for measuring the tree or its LEDs, such as the one that is filmed: nobody chooses it for its looks |
 | sender | the page that sends pictures of an effect somebody is writing (`server/live.js`) |
 | supervisor | the part of the server that starts the players and watches the lights (`server/keeper.js`) |

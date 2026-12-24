@@ -1,5 +1,5 @@
 /* What the panels get of the page is what the document promises
- * (web/app/shell/page.js, docs/contracts/page.md). */
+ * (frontend/shell/page.js, docs/contracts/page.md). */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -7,7 +7,7 @@ import test from 'node:test';
 
 const ROOT = path.join(import.meta.dirname, '..');
 globalThis.matchMedia = () => ({ matches: false, addEventListener() {} });
-const { openPage } = await import('../web/app/shell/page.js');
+const { openPage } = await import('../frontend/shell/page.js');
 
 /** Something that has every member that is asked for: a function that returns nothing. */
 const anything = () => new Proxy({}, { get: () => () => {} });
@@ -50,13 +50,13 @@ test('every member of the page is in the table, and nothing else is', () => {
 });
 
 test('panels use only what there is', () => {
-  const folder = path.join(ROOT, 'web', 'app');
+  const folder = path.join(ROOT, 'frontend');
   const known = new Set([...membersOf(page), ...Object.keys(page)]);
   const isKnown = name => known.has(name) || !isGroup(page[name.split('.')[0]] ?? {});
   const files = fs
     .readdirSync(folder, { recursive: true })
     .map(String)
-    .filter(file => file.endsWith('.js'));
+    .filter(file => file.endsWith('.js') && !file.startsWith('vendor'));
   for (const file of files) {
     const code = fs.readFileSync(path.join(folder, file), 'utf8').replace(/\/\*[^]*?\*\/|\/\/.*$/gm, '');
     for (const [, name] of code.matchAll(/(?<![\w/]|\w\.)page\.(\w+(?:\.\w+)?)/g)) {

@@ -6,7 +6,7 @@
  */
 import dgram from 'node:dgram';
 import os from 'node:os';
-import { log } from '../common/log.js';
+import { log } from '../shared/node/log.js';
 import { isFromHome } from './home-addresses.js';
 
 const REST_MS = 5000;                    // so long nobody listens after far too much, or after something went wrong

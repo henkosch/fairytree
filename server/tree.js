@@ -16,9 +16,9 @@
  *
  * The way of a choice through these parts is in docs/architecture.md.
  */
-import { log } from '../common/log.js';
+import { log } from '../shared/node/log.js';
 import { find, isMeasuring, shows } from '../player/effects.js';
-import livingRoom from '../web/trees/living_room.js';
+import livingRoom from '../shared/trees/living_room.js';
 import { openChoosing } from './choosing.js';
 import { openDecoration } from './decoration.js';
 import { openMarks } from './flashing.js';

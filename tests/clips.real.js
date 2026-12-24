@@ -15,7 +15,7 @@ const send = (tree, id, video) => fetch(`${tree.url}api/clip?id=${id}`, { method
 
 test('a browser loads a file once, and asks only whether it is still the same', { timeout: 10000 }, async () => {
   const tree = await start('--no-players');
-  const ask = headers => tree.raw('GET', '/clips/candles.mp4', headers);
+  const ask = headers => tree.raw('GET', '/frontend/clips/candles.mp4', headers);
   const {
     headers: { etag },
   } = await ask({ range: 'bytes=0-1' });

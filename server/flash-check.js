@@ -1,11 +1,11 @@
 /* Finds out whether an effect flashes on the tree of a layout: has it drawn, and
- * web/shared/flashing.js look at the pictures. flashing.js asks for it. Our own
+ * effects/engine/flashing.js look at the pictures. flashing.js asks for it. Our own
  * effects are drawn in this process, on one tree after the other. */
 import { openRun } from '../player/run.js';
-import { placesOf } from '../web/effects/draw.js';
-import { runFlashes } from '../web/shared/flashing.js';
+import { placesOf } from '../effects/engine/draw.js';
+import { runFlashes } from '../effects/engine/flashing.js';
 import { Refused } from './http.js';
-import livingRoom from '../web/trees/living_room.js';
+import livingRoom from '../shared/trees/living_room.js';
 
 /** A layout that breaks the effects is as good as none: then it is the living-room tree, as in player.js. */
 export function usable(layout) {

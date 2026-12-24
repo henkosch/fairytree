@@ -9,7 +9,7 @@ import path from 'node:path';
 import test, { after } from 'node:test';
 import { contract } from './help/driver-contract.js';
 import { eventually } from './help/wait.js';
-import raspberry from '../drivers/raspberry.js';
+import raspberry from '../player/drivers/raspberry.js';
 
 const isPython = name => {
   try {
@@ -109,7 +109,7 @@ test('APA102: a clocked one, blue first', { skip }, async () => {
 
 test('a helper whose program was killed switches the LEDs off', { skip }, async () => {
   fs.rmSync(WIRE, { force: true });
-  const driver = JSON.stringify(new URL('../drivers/raspberry.js', import.meta.url).href);
+  const driver = JSON.stringify(new URL('../player/drivers/raspberry.js', import.meta.url).href);
   const program = `const { default: driver } = await import(${driver});
     const string = await driver.open({ leds: 10 });
     await string.start();
@@ -122,7 +122,7 @@ test('a helper whose program was killed switches the LEDs off', { skip }, async 
 });
 
 test('more LEDs than the system can send at once are refused, and the log says why', { skip }, async () => {
-  const helper = path.join(import.meta.dirname, '..', 'drivers', 'lib', 'pi_leds.py');
+  const helper = path.join(import.meta.dirname, '..', 'player', 'drivers', 'lib', 'pi_leds.py');
   const run = (...args) => execFileSync(python, [helper, ...args], { input: '', stdio: 'pipe', windowsHide: true });
   assert.throws(() => run('500', 'WS2812'), /spidev\.bufsiz=4096/);
   run('500', 'APA102'); // these do not mind a pause

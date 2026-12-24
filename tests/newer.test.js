@@ -5,21 +5,29 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { pageVersion } from '../server/page-version.js';
-import { announcer } from '../web/app/data/announcer.js';
-import { loadAnew } from '../web/app/data/entry.js';
-import { openNewer } from '../web/app/shell/newer.js';
+import { announcer } from '../frontend/data/announcer.js';
+import { loadAnew } from '../frontend/data/entry.js';
+import { openNewer } from '../frontend/shell/newer.js';
 
 test('the version changes with the files of the page, not with a new video', t => {
-  const web = fs.mkdtempSync(path.join(os.tmpdir(), 'tree-page-'));
-  t.after(() => fs.rmSync(web, { recursive: true }));
-  fs.mkdirSync(path.join(web, 'app'));
-  fs.mkdirSync(path.join(web, 'clips'));
-  fs.writeFileSync(path.join(web, 'app', 'main.js'), 'one');
-  const first = pageVersion(web);
-  fs.writeFileSync(path.join(web, 'clips', 'snow.mp4'), 'film');
-  assert.equal(pageVersion(web), first);
-  fs.writeFileSync(path.join(web, 'app', 'main.js'), 'three');
-  assert.notEqual(pageVersion(web), first);
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'tree-page-'));
+  t.after(() => fs.rmSync(root, { recursive: true }));
+  for (const folder of ['frontend/clips', 'effects/calm', 'shared/node', 'server']) {
+    fs.mkdirSync(path.join(root, folder), { recursive: true });
+  }
+  const versionWith = (file, text) => {
+    fs.writeFileSync(path.join(root, file), text);
+    return pageVersion(root);
+  };
+  let before = versionWith('frontend/main.js', 'one');
+  for (const other of ['frontend/clips/snow.mp4', 'shared/node/log.js', 'server/main.js']) {
+    assert.equal(versionWith(other, 'something'), before, other);
+  }
+  for (const file of ['frontend/main.js', 'frontend/index.html', 'effects/calm/dusk.js', 'shared/blend.js']) {
+    const now = versionWith(file, 'three');
+    assert.notEqual(now, before, file);
+    before = now;
+  }
 });
 
 test('it loads itself anew when nobody touches it, or when somebody comes back to it', t => {

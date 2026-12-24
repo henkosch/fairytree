@@ -7,7 +7,7 @@
  * store.js), and calls use() of each when that worked.
  */
 import { createHash } from 'node:crypto';
-import { tidyLook } from '../web/trees/look.js';
+import { tidyLook } from '../shared/trees/look.js';
 import { carryOver, sameLights } from './points.js';
 
 const hashOf = layout => createHash('sha256').update(JSON.stringify(layout)).digest('hex').slice(0, 8);
@@ -89,7 +89,7 @@ export function openDecoration({ store, strings, onStrings, onLayout }) {
       lookAgain();                               // the width moves the places that are only guessed
       return true;
     },
-    /** It begins as a copy of a sample ({ look, layout }, see copyOf in web/shared/tree-choice.js),
+    /** It begins as a copy of a sample ({ look, layout }, see copyOf in shared/tree-choice.js),
      * whose LEDs it has until there are real ones. */
     become(sample) {
       store.writeAll([store.asChange('look', sample.look), store.asChange('layout', sample.layout)]);

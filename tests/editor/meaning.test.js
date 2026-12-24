@@ -1,13 +1,13 @@
-/* What the editor understands of a text (web/app/panels/code/meaning.js): what
+/* What the editor understands of a text (frontend/panels/code/meaning.js): what
  * stands where, and which argument cannot be right. */
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { afterReturn, misfits } from '../../web/app/panels/code/fitting.js';
-import { argumentNames, callAt, coloursIn, defaultsIn, fieldAt, meaningAt } from '../../web/app/panels/code/meaning.js';
-import { newLines } from '../../web/app/panels/code/new-lines.js';
-import { imported } from '../../web/app/panels/code/source.js';
-import { loadParser, parse } from '../../web/app/panels/code/syntax.js';
-import { misfit } from '../../web/app/panels/code/problems.js';
+import { afterReturn, misfits } from '../../frontend/panels/code/fitting.js';
+import { argumentNames, callAt, coloursIn, defaultsIn, fieldAt, meaningAt } from '../../frontend/panels/code/meaning.js';
+import { newLines } from '../../frontend/panels/code/new-lines.js';
+import { imported } from '../../frontend/panels/code/source.js';
+import { loadParser, parse } from '../../frontend/panels/code/syntax.js';
+import { misfit } from '../../frontend/panels/code/problems.js';
 import { englishText } from './english.js';
 
 await loadParser();

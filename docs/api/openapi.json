@@ -117,7 +117,7 @@
         ],
         "responses": {
           "200": {
-            "description": "The layout. `null`: the living-room tree that comes with the program (`web/trees/living_room.js`).",
+            "description": "The layout. `null`: the living-room tree that comes with the program (`shared/trees/living_room.js`).",
             "content": {
               "application/json": {
                 "schema": { "anyOf": [{ "$ref": "#/components/schemas/Layout" }, { "type": "null" }] },
@@ -172,7 +172,7 @@
         "operationId": "playShow",
         "tags": ["Playing"],
         "summary": "Puts a show on, tunes the one that is on, or turns the lights off",
-        "description": "The same `id` again changes the settings where the effect is now, without starting it over: that is tuning. If nothing may flash, the show is checked first, which may take some seconds.\n\nWhich ids there are: those of the effects that come with the program are in their files in `web/effects` (`candles`, `aurora`), and no request lists them; those of what somebody made are in the state.",
+        "description": "The same `id` again changes the settings where the effect is now, without starting it over: that is tuning. If nothing may flash, the show is checked first, which may take some seconds.\n\nWhich ids there are: those of the effects that come with the program are in their files in `effects` (`candles`, `aurora`), and no request lists them; those of what somebody made are in the state.",
         "parameters": [
           {
             "name": "tree",
@@ -934,7 +934,7 @@
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/State" } } }
           },
           "400": {
-            "description": "Something in it is unknown or out of its range, or there are too many. What it is, only the page says: it checks first, with `checkRecipe` in `web/effects/recipes/recipe.js`. (`not a good recipe`)",
+            "description": "Something in it is unknown or out of its range, or there are too many. What it is, only the page says: it checks first, with `checkRecipe` in `effects/engine/recipes/recipe.js`. (`not a good recipe`)",
             "content": {
               "application/json": {
                 "schema": { "$ref": "#/components/schemas/Error" },
@@ -4670,7 +4670,7 @@
           "message": { "type": "string", "description": "What is wrong, in English." },
           "reason": {
             "type": "string",
-            "description": "The key of our own text about it (`web/locales/LANGUAGE/own.js`). Missing if JavaScript itself says what is wrong."
+            "description": "The key of our own text about it (`shared/locales/LANGUAGE/own.js`). Missing if JavaScript itself says what is wrong."
           },
           "values": { "type": "object", "description": "What belongs into that text.", "additionalProperties": true },
           "playing": { "type": "boolean", "description": "It made the mistake while it was playing.", "const": true }

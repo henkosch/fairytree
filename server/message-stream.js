@@ -7,16 +7,16 @@
  * never an old one. A page that cannot get them piece by piece asks for the newest again and
  * again.
  */
-import { now } from '../common/clock.js';
-import { USUAL_RATE } from '../web/shared/frame-rate.js';
-import { KINDS, messageOf } from '../web/shared/messages.js';
+import { now } from '../shared/node/clock.js';
+import { USUAL_RATE } from '../shared/frame-rate.js';
+import { KINDS, messageOf } from '../shared/messages.js';
 import { AnswerInPieces, Refused } from './http.js';
 
 const MOST_VIEWERS = 32;                 // answers at a time, in the whole home
 const EARLY_S = 0.005;                   // they do not come evenly: so much too early is on time
 const ALIVE_MS = 4000;                   // so often something comes in any case, and the page knows that all is well
 /** Nobody learns that a phone has gone out of the Wi-Fi, least of all through a proxy. So an answer ends after a while,
- * and a page that is still there has begun the next one before (web/app/data/page-stream.js). */
+ * and a page that is still there has begun the next one before (frontend/data/page-stream.js). */
 const LONGEST_S = 60;
 const LEAVES_MS = 2000;                  // so long the last pieces may take
 

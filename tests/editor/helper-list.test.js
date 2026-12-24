@@ -1,13 +1,13 @@
-/* The one list of the helpers (web/app/panels/code/lists.js), from which the
+/* The one list of the helpers (frontend/panels/code/lists.js), from which the
  * editor makes its cards and suggestions, against the real functions and the
  * table in AGENTS.md. */
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { GUIDE } from '../help/editor.js';
 import { proper } from '../../tools/lib/measure.js';
-import { ALL, CALLBACKS, NAMES, OPTIONAL } from '../../web/app/panels/code/lists.js';
-import { loadParser, parse } from '../../web/app/panels/code/syntax.js';
-import * as helpers from '../../web/effects/helpers.js';
+import { ALL, CALLBACKS, NAMES, OPTIONAL } from '../../frontend/panels/code/lists.js';
+import { loadParser, parse } from '../../frontend/panels/code/syntax.js';
+import * as helpers from '../../effects/helpers.js';
 
 await loadParser();
 

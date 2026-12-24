@@ -10,7 +10,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { log } from '../common/log.js';
+import { log } from '../shared/node/log.js';
 import { GRAVESTONE, isHeld, isThere, makeFolder, openTogether, patiently, pause, replace, replaceText } from './files.js';
 
 /** What each file holds as long as it does not exist. */

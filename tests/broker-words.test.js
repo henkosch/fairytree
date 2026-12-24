@@ -14,7 +14,7 @@ import { openBrokerSettings } from '../server/home-assistant/settings.js';
 import { stateOf } from '../server/home-assistant/state.js';
 import { topicsOf } from '../server/home-assistant/topics.js';
 import { openWaiting } from '../server/home-assistant/waiting.js';
-import { find, shows } from '../web/shared/catalogue.js';
+import { find, shows } from '../effects/engine/catalogue/catalogue.js';
 import { eventually, settled } from './help/wait.js';
 
 const named = (...names) => names.map((name, i) => ({ id: `${i}`, name }));
@@ -53,7 +53,7 @@ test('trees are called as on the page, and a single one is the tree', async () =
 test('the texts for Home Assistant are all used', async () => {
   const folder = path.join(import.meta.dirname, '..', 'server', 'home-assistant');
   const code = fs.readdirSync(folder).filter(file => file.endsWith('.js')).map(file => fs.readFileSync(path.join(folder, file), 'utf8')).join('\n');
-  const { default: texts } = await import('../web/locales/en/entities.js');
+  const { default: texts } = await import('../shared/locales/en/entities.js');
   assert.deepEqual([...new Set([...code.matchAll(/'entities\.(\w+)'/g)].map(([, key]) => key))].sort(), Object.keys(texts).sort());
 });
 
@@ -231,7 +231,7 @@ test('the word for no group stays, for automations choose it by that', async () 
 });
 
 test('the blueprint asks for exactly what it uses, and says it as the light understands it', async () => {
-  const file = path.join(import.meta.dirname, '..', 'homeassistant', 'blueprints', 'automation', 'moment.yaml');
+  const file = path.join(import.meta.dirname, '..', 'packaging', 'homeassistant', 'blueprints', 'automation', 'moment.yaml');
   const text = fs.readFileSync(file, 'utf8');
   const [, inputs] = /\n {2}input:\n([^]*?)\n\n/.exec(text);
   const asked = [...inputs.matchAll(/^ {4}(\w+):$/gm)].map(([, name]) => name);

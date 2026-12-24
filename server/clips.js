@@ -8,11 +8,11 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { pipeline } from 'node:stream/promises';
-import { goLast } from '../common/priority.js';
-import { ffmpeg as program, reading } from '../scan/ffmpeg.js';
+import { goLast } from '../shared/node/priority.js';
+import { ffmpeg as program, reading } from './scan/ffmpeg.js';
 import { isHeld, patiently } from './files.js';
 import { Refused } from './http.js';
-import { log } from '../common/log.js';
+import { log } from '../shared/node/log.js';
 
 const LONGEST_S = 20;                    // of a clip: what comes after is left out
 const LONGEST_MS = 180000;               // for one step of the work on it

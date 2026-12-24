@@ -8,7 +8,7 @@
  * before and after; those would shine as they like for a moment, also where somebody
  * has switched them off.
  */
-import { log } from '../common/log.js';
+import { log } from '../shared/node/log.js';
 import { openHome } from './home.js';
 
 /** `about` is what openHome needs; `open` so tests can bring their own.

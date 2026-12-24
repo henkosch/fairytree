@@ -4,10 +4,10 @@ import os from 'node:os';
 import path from 'node:path';
 import test, { after } from 'node:test';
 import { pathToFileURL } from 'node:url';
-import { now } from '../common/clock.js';
-import { hide, log, logTo, recentLog } from '../common/log.js';
+import { now } from '../shared/node/clock.js';
+import { hide, log, logTo, recentLog } from '../shared/node/log.js';
 import { openShow } from '../server/show.js';
-import { find } from '../web/shared/catalogue.js';
+import { find } from '../effects/engine/catalogue/catalogue.js';
 import { NotSaved, openStore } from '../server/store.js';
 import { endAt } from './help/end-at.js';
 

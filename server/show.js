@@ -8,15 +8,15 @@
  * If nothing may flash, everything that is to be on has to be known not to. A show
  * that is not is held back here, on its way to the players and to the page, whoever
  * put it on: lights that are switched on again, the timetable, the end of a scan, a
- * restart. What is seen meanwhile, and what comes of it, is web/shared/held-back.js.
+ * restart. What is seen meanwhile, and what comes of it, is effects/engine/catalogue/held-back.js.
  *
  * For a moment something else may lie over it (moment.js). It is seen like a show, but it is not what is on, and it
  * is never kept.
  */
-import { now } from '../common/clock.js';
-import { FIRST } from '../web/shared/catalogue.js';
-import { seenOf } from '../web/shared/held-back.js';
-import { renamed } from '../web/effects/former-names.js';
+import { now } from '../shared/node/clock.js';
+import { FIRST } from '../effects/engine/catalogue/catalogue.js';
+import { seenOf } from '../effects/engine/catalogue/held-back.js';
+import { renamed } from '../effects/engine/former-names.js';
 import { openUntilKept } from './until-kept.js';
 
 export { FIRST };
@@ -26,7 +26,7 @@ const SAVE_AFTER_MS = 1000, FADE_S = 1;
 const BLEND_S = 1.5;
 const TOGETHER_S = 0.02;         // two starts this close are the same: after a restart they are a little apart
 
-/** `find` tells what an id stands for, or null (web/shared/catalogue.js); `codeOf`
+/** `find` tells what an id stands for, or null (effects/engine/catalogue/catalogue.js); `codeOf`
  * gives the text of an effect somebody wrote, which the players need; `mayPlay(show, params)`
  * says whether a show of the catalogue may be seen with these changes to its settings, and `mayFlash()` whether
  * anything may flash. */

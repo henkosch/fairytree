@@ -9,10 +9,10 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { shows } from '../web/shared/catalogue.js';
+import { shows } from '../effects/engine/catalogue/catalogue.js';
 import { needHelpers, withChrome } from './lib/chrome.js';
 
-const CLIPS = path.join(import.meta.dirname, '..', 'web', 'clips');
+const CLIPS = path.join(import.meta.dirname, '..', 'frontend', 'clips');
 
 /** Where the seven seconds with the most to see begin; elsewhere from the fourth on. */
 const FROM = {

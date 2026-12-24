@@ -5,7 +5,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-const CLIPS = path.join(import.meta.dirname, '..', '..', 'web', 'clips');
+const CLIPS = path.join(import.meta.dirname, '..', '..', 'frontend', 'clips');
 const STILLS = path.join(import.meta.dirname, 'pictures');
 const still = name => ({ key: name, file: path.join(STILLS, `${name}.jpg`) });
 const DARK = still('dark'), LIT = still('lit');

@@ -1,9 +1,9 @@
 /* What somebody asks of a tree through the broker. It goes the way of every choice on the page (play-on.js,
  * choosing.js), so the same holds for it: it is "chosen by hand" for the timetable, and nothing flashes that may not.
  */
-import { now } from '../../common/clock.js';
+import { now } from '../../shared/node/clock.js';
 import { find } from '../../player/effects.js';
-import { log } from '../../common/log.js';
+import { log } from '../../shared/node/log.js';
 import { Refused } from '../http.js';
 import { LONGEST_S, isMomentLength } from '../moment.js';
 import { playForAMoment, playOn, switchAll } from '../play-on.js';

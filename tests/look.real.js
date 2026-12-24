@@ -5,9 +5,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 import { DATA, kept, start, stop } from './help/run-server.js';
-import { widened } from '../web/trees/look.js';
-import naturalTree from '../web/trees/natural.js';
-import { STARTER, readyTree } from '../web/trees/ready.js';
+import { widened } from '../shared/trees/look.js';
+import naturalTree from '../shared/trees/natural.js';
+import { STARTER, readyTree } from '../shared/trees/ready.js';
 
 const near = (a, b, by) =>
   a.strings.forEach((s, i) =>

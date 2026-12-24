@@ -1,11 +1,11 @@
-/* What the editor does to a text (web/app/panels/code/source.js): imports,
+/* What the editor does to a text (frontend/panels/code/source.js): imports,
  * settings, the title; a file of ours made to stand alone; loops that are counted. */
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { changed, readWeb } from '../help/editor.js';
+import { changed, readOurs } from '../help/editor.js';
 import { drawingOf, effectOf } from '../help/own-text.js';
-import { afterReturn, misfits, unsteady } from '../../web/app/panels/code/fitting.js';
-import { countingLoops } from '../../web/app/panels/code/loops.js';
+import { afterReturn, misfits, unsteady } from '../../frontend/panels/code/fitting.js';
+import { countingLoops } from '../../frontend/panels/code/loops.js';
 import {
   foreignImport,
   importing,
@@ -13,23 +13,23 @@ import {
   settingsInto,
   titleIn,
   titleInto,
-} from '../../web/app/panels/code/source.js';
-import { fileOf, standingAlone } from '../../web/app/panels/code/standing-alone.js';
-import { loadParser } from '../../web/app/panels/code/syntax.js';
-import { useTree } from '../../web/effects/draw.js';
-import { EFFECTS } from '../../web/effects/index.js';
-import livingRoom from '../../web/trees/living_room.js';
+} from '../../frontend/panels/code/source.js';
+import { fileOf, standingAlone } from '../../frontend/panels/code/standing-alone.js';
+import { loadParser } from '../../frontend/panels/code/syntax.js';
+import { useTree } from '../../effects/engine/draw.js';
+import { EFFECTS } from '../../effects/index.js';
+import livingRoom from '../../shared/trees/living_room.js';
 
 await loadParser();
 
 test('each of our effects opens as a file that stands alone and draws the same', { timeout: 60000 }, async () => {
   useTree(livingRoom);
-  const how = { read: readWeb, title: { en: 'It\'s "mine"', hu: 'Ez az' }, builtOn: id => `From ${id}` };
+  const how = { read: readOurs, title: { en: 'It\'s "mine"', hu: 'Ez az' }, builtOn: id => `From ${id}` };
   const toOpen = EFFECTS.filter(effect => !effect.measuring);
   assert.ok(toOpen.length > 60);
   for (const effect of toOpen) {
     const { id } = effect;
-    const text = await standingAlone(id, await fileOf(id, readWeb), how);
+    const text = await standingAlone(id, await fileOf(id, readOurs), how);
     assert.doesNotMatch(text, /from '\./, `${id} still imports a file of ours`);
     assert.doesNotMatch(text, /^export (?!default \{)/m, `${id} exports more than itself`);
     assert.deepEqual(misfits(text), [], id);
@@ -47,10 +47,10 @@ test('each of our effects opens as a file that stands alone and draws the same',
 /** These tell a longer story than the others. Nobody reads two screens of code gladly, so think twice before you add one. */
 const MAY_BE_LONG = ['candles_drafty', 'elves', 'steam_train', 'flask', 'fireflies', 'fireflies_3d'];
 test('our effects can be read in the editor: the effect comes first, and it is short', async () => {
-  const how = { read: readWeb, title: { en: 'It', hu: 'Ez' }, builtOn: id => `From ${id}` };
+  const how = { read: readOurs, title: { en: 'It', hu: 'Ez' }, builtOn: id => `From ${id}` };
   for (const { id } of EFFECTS.filter(effect => !effect.measuring)) {
-    const file = await fileOf(id, readWeb);
-    assert.doesNotMatch(await readWeb(file), /from '[^']*lib\//, `${file}: only '../helpers.js' and effects beside it`);
+    const file = await fileOf(id, readOurs);
+    assert.doesNotMatch(await readOurs(file), /from '[^']*lib\//, `${file}: only '../helpers.js' and effects beside it`);
     const text = await standingAlone(id, file, how);
     const linesOf = part => part.trimEnd().split('\n').length;
     assert.match(text, /^\/\* [^]*?\*\/\nimport \{/, `${id} begins with its story`);

@@ -1,18 +1,18 @@
 # Architektúra
 
-**Állapot: 2026. december 24-én elfogadva, a kód átrendezése folyamatban.** Hogy addig mi hol van, azt az utolsó oszlopok és a [lap alja](#mi-változik-a-maihoz-képest) mutatja. · [In English](overview.md)
+**Állapot: 2026. december 24-én elfogadva.** A mappák már az itt leírt rendben vannak, és kör sincs többé. A lejátszó egyetlen bejárata, az eseményei, a Fastify, és az ábrán a részeken belül látható kisebb mappák még hátravannak: [ami még hátravan](#ami-még-hátravan). · [In English](overview.md)
 
 ## Mi fut, és ki kivel beszél
 
 ![Frontend, szerver, lejátszó és a külső eszközök, a köztük lévő csatornákkal](architecture.hu.svg)
 
-| Rész | Felelőssége | Hol van? | Ma |
-|---|---|---|---|
-| **Frontend** | Az oldal a böngészőben: képernyők, 3D fa, szerkesztők | `frontend/` | `web/app` |
-| **Szerver** | Eldönti, **mi** menjen és **mikor**. Minden beállítás nála van | `server/` | `server`, `scan` |
-| **Lejátszó** | Kiteszi a fényekre. Csak ő beszél a füzérekkel, és csak nála fut mások effektkódja | `player/` | `player`, `drivers`, és a `server` egy része |
-| **Effektek** | Az összes effekt: idő be, színek ki. Nem fut magától, a másik három használja | `effects/` | `web/effects`, `web/music` |
-| **Közös** | Típusok, szabályok, mintafák, matematika | `shared/` | `web/shared`, `web/trees`, `common` |
+| Rész | Felelőssége | Hol van? |
+|---|---|---|
+| **Frontend** | Az oldal a böngészőben: képernyők, 3D fa, szerkesztők | `frontend/` |
+| **Szerver** | Eldönti, **mi** menjen és **mikor**. Minden beállítás nála van | `server/` |
+| **Lejátszó** | Kiteszi a fényekre. Csak ő beszél a füzérekkel, és csak nála fut mások effektkódja | `player/` |
+| **Effektek** | Az összes effekt: idő be, színek ki. Nem fut magától, a másik három használja | `effects/` |
+| **Közös** | Típusok, szabályok, mintafák, matematika | `shared/` |
 
 ## A csatornák
 
@@ -35,7 +35,7 @@
 ### Így mozdul a fa a zenére
 
 1. A Voice PE másodpercenként 50-szer elküldi, melyik hangsáv milyen erős. *(6)*
-2. A szerver megkeresi benne a hangerőt és az ütéseket, és kiszámolja a képet. *(`server/inputs`)*
+2. A szerver megkeresi benne a hangerőt és az ütéseket, és kiszámolja a képet. *(`server/music-mode.js`)*
 3. A kép a lejátszóhoz megy *(8)*, onnan a füzérekre *(11)*, és ha valaki nézi, a 3D fára is *(2)*.
 
 A zenés effektek átalakítása után a szerver már csak a hang értékeit küldi, és a lejátszó maga rajzol, mint minden más effektnél.
@@ -49,22 +49,33 @@ Kártya megérintése → `POST /api/show` *(1)* → a szerver eldönti, hogy me
 ![Frontend és szerver felül, alattuk a lejátszó, az effektek és a közös kód; minden nyíl lefelé mutat](architecture-dependencies.hu.svg)
 
 1. **A frontend csak a szervert hívja**, és csak HTTP-n. A lejátszóról nem is tud.
-2. **A szerver csak a lejátszót hívja**, és csak a `player/index.js` fájlon át. A belsejébe és a meghajtókba nem nyúlhat bele.
+2. **A szerver csak a lejátszót hívja**, és csak a `player/index.js` fájlon át. A belsejébe és a meghajtókba nem nyúlhat bele. *(Még nem egészen: [ami még átnyúlik](#ami-még-átnyúlik-a-lejátszó-határán).)*
 3. **A lejátszó senkit nem hív.** Amit mondani akar, azt eseményként küldi *(9)*.
 4. **Az effektek nem tudják, ki futtatja őket.** Nincs bennük fájl, hálózat vagy böngésző.
 5. **A közös kód senkit nem használ.**
-6. **Kör nincs.** Egy teszt minden más hivatkozást elutasít.
+6. **Kör nincs.** Egy teszt minden más hivatkozást elutasít. Az egyes mappák szabályai: [How it is built](../architecture.md#who-may-use-whom) (angolul).
 
-## Mi változik a maihoz képest?
+## Ami még hátravan
 
 | Ma | Utána |
 |---|---|
-| A közös kód, az effektek és a fák körbe hivatkoznak egymásra | Effektek → közös, és vissza semmi |
-| A szerver 12 helyen a lejátszó belsejébe, 4 helyen a meghajtókba nyúl | Egyetlen bejárat: `player/index.js` |
-| A füzérek felügyelete és keresése a szerverben van | A lejátszóban |
+| A szerver azt használja a lejátszó belsejéből, ami [lentebb](#ami-még-átnyúlik-a-lejátszó-határán) áll | Egyetlen bejárat: `player/index.js` |
+| A füzérek felügyelete és keresése a szerverben van: `server/keeper.js`, `player-process.js`, `string-lights.js`, `light-watch.js`, `lights-around.js` | A lejátszóban |
 | Mások effektkódját a szerver és a lejátszó is futtatja | Csak a lejátszó futtatja; a szerver megkéri, hogy próbálja ki |
 | A szerver kérdezgeti, hogy vannak a füzérek | A lejátszó jelzi, ha változik valami |
-| Az API leírása kézzel írt szöveg, a kéréseket saját kód kezeli | [Fastify](https://fastify.dev): minden kérésnek sémája van, ez ellenőrzi a bemenetet, és ebből készül az OpenAPI-leírás és a Swagger UI |
+| Az API kéréseit saját kód kezeli, a sémák csak leírják őket | [Fastify](https://fastify.dev): a kérés sémája a bemenetet is ellenőrzi |
+
+### Ami még átnyúlik a lejátszó határán
+
+A `tests/architecture.test.js` ehhez a listához tartja a szervert. Rövidülhet, de nem nőhet. Ezen kívül a `server/player-process.js` indítja a `player/player.js` programot, füzérenként egy folyamatban.
+
+| A lejátszóból | Ki használja | Mire | Utána |
+|---|---|---|---|
+| `player/effects.js` | `server/api.js`, `server/home-assistant/link.js`, `server/home-assistant/orders.js`, `server/home.js`, `server/main.js`, `server/own-shows.js`, `server/play-on.js`, `server/settings-check.js`, `server/settings-restore.js`, `server/tree.js` | Milyen műsorok vannak, és az effektek újratöltése, ha egy fájl változik | saját katalógus, az `effects`-ből |
+| `player/run.js` | `server/flash-check.js`, `server/lookout.js` | Egy effekt képei, hogy kiderüljön, villog-e | `checkFlashing` |
+| `player/own-files.js` | `server/own-effects.js`, `server/own-versions.js`, `server/settings-backup.js`, `server/settings-check.js` | Mi lehet egy saját effekt fájljának neve, és a beolvasása | `shared` |
+| `player/trial.js` | `server/own-effects.js` | Egy saját effekt kipróbálása | `tryEffect` |
+| `player/drivers/index.js` | `server/entries.js`, `server/home.js`, `server/keeper.js`, `server/overlaps.js`, `server/points.js`, `server/settings-restore.js`, `server/setup.js`, `server/string-lights.js` | Milyen fajta fények vannak, a keresésük, és hogy két bejegyzés ugyanaz a füzér-e | `listDrivers`, `searchLights`, `checkString`; a füzérek felügyelete átkerül a lejátszóba |
 
 A viselkedés, az oldal, a beállítások és az API címei nem változnak.
 

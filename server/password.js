@@ -5,7 +5,7 @@
  */
 import { createHmac, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
-import { now } from '../common/clock.js';
+import { now } from '../shared/node/clock.js';
 
 const COOKIE = 'tree', YEAR_S = 365 * 24 * 3600;
 /** A tenth of a second of work and 32 MB for every guess. */

@@ -1,13 +1,13 @@
-/* Working in the effect lab (web/app/panels/lab/workbench.js, keeping.js): what plays,
+/* Working in the effect lab (frontend/panels/lab/workbench.js, keeping.js): what plays,
  * and what is said when it is something else. */
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { fakePage } from './help/fake-page.js';
 
 fakePage();
-const { find, setOwn } = await import('../web/shared/catalogue.js');
-const { openKeeping } = await import('../web/app/panels/lab/keeping.js');
-const { openWorkbench, recipeOf } = await import('../web/app/panels/lab/workbench.js');
+const { find, setOwn } = await import('../effects/engine/catalogue/catalogue.js');
+const { openKeeping } = await import('../frontend/panels/lab/keeping.js');
+const { openWorkbench, recipeOf } = await import('../frontend/panels/lab/workbench.js');
 
 const recipeWith = strength => ({ id: 'r-1', name: 'Party', layers: [{ block: 'background', strength }] });
 const showOf = (id, params = {}) => ({ id, effect: find(id).effect, base: find(id).params, params });

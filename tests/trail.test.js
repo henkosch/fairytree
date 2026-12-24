@@ -1,4 +1,4 @@
-/* Where one is on the page (web/app/shell/trail.js), with a history made up like a browser's. */
+/* Where one is on the page (frontend/shell/trail.js), with a history made up like a browser's. */
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { pause } from './help/wait.js';
@@ -28,7 +28,7 @@ globalThis.history = {
   back: () => jump(at - 1),
   forward: () => jump(at + 1),
 };
-const { insideOf, isInside, openTrail, toolOf } = await import('../web/app/shell/trail.js');
+const { insideOf, isInside, openTrail, toolOf } = await import('../frontend/shell/trail.js');
 const rest = () => pause(40);
 const name = ({ place, open, sheet }) => place + (open ? '/' + open : '') + (sheet ? '+' + sheet : '');
 /** A page of its own for every test; with `loaded` the same one, loaded again. */

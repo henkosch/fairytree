@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { strings, useTree } from '../web/effects/draw.js';
-import livingRoom from '../web/trees/living_room.js';
-import naturalTree from '../web/trees/natural.js';
+import { strings, useTree } from '../effects/engine/draw.js';
+import livingRoom from '../shared/trees/living_room.js';
+import naturalTree from '../shared/trees/natural.js';
 
 const gaps = points => points.slice(1).map((p, i) => Math.hypot(...p.map((v, c) => v - points[i][c])));
 const heights = (tree, k) => tree.strings[k].points.map(p => p[2]);

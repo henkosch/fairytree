@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import test, { afterEach } from 'node:test';
 import { playAhead } from '../player/ahead.js';
-import { now, sleep } from '../common/clock.js';
+import { now, sleep } from '../shared/node/clock.js';
 
 const FPS = 30;
 /** A run whose picture shows its own number and the setting `v`. One takes `ms`, and `mistakes(number)` says which

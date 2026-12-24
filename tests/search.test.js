@@ -1,7 +1,7 @@
-/* Finding effects by the words on their cards (web/app/shell/search.js). */
+/* Finding effects by the words on their cards (frontend/shell/search.js). */
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { search } from '../web/app/shell/search.js';
+import { search } from '../frontend/shell/search.js';
 
 const CARDS = [
   { id: 'forge', title: 'Csillagkovács', story: 'Szikrák szállnak a műhelyből, ahol a hold is melegszik.' },

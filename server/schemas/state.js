@@ -1,5 +1,5 @@
 /* What the tree is doing just now, and where its LEDs are. See index.js. */
-import { RATES } from '../../web/shared/frame-rate.js';
+import { RATES } from '../../shared/frame-rate.js';
 import { NOT_SIGNED_IN, OF_TREE, REFUSED, TREE_ID, UNKNOWN_TREE } from './answers.js';
 
 export const shared = [
@@ -464,7 +464,7 @@ export const requests = {
     response: {
       200: {
         description: 'The layout. `null`: the living-room tree that comes with the program ' +
-          '(`web/trees/living_room.js`).',
+          '(`shared/trees/living_room.js`).',
         anyOf: [{ $ref: 'Layout#' }, { type: 'null' }],
         examples: [
           {

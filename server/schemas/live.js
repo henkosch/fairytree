@@ -1,5 +1,5 @@
 /* Pictures from a page to the lights, and from the lights to a page. See index.js. */
-import { USUAL_RATE } from '../../web/shared/frame-rate.js';
+import { USUAL_RATE } from '../../shared/frame-rate.js';
 import { NOT_SIGNED_IN, OF_TREE, REFUSED, TREE, UNKNOWN_TREE, refused } from './answers.js';
 
 export const shared = [

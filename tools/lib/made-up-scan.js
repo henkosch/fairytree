@@ -2,8 +2,8 @@
  * around the tree, and what a video from there would tell. All without a video;
  * made-up-film.js makes those, too.
  */
-import { look, phone } from '../../scan/camera.js';
-import { Random } from '../../web/effects/lib/random.js';
+import { look, phone } from '../../server/scan/camera.js';
+import { Random } from '../../shared/math/random.js';
 
 export const WIDTH = 540;
 export const HEIGHT = 960;
@@ -165,7 +165,7 @@ export function compare(layout, truth) {
   };
 }
 
-/** Trees as different as people's: the settings of web/trees/natural.js, and where the videos are taken from. */
+/** Trees as different as people's: the settings of shared/trees/natural.js, and where the videos are taken from. */
 export const TREES = {
   '2x200, as ours': { tree: { leds: [200, 200], turns: 7.5, seed: 21 }, sides: [-60, -20, 25, 60] },
   '1x100, few turns': { tree: { leds: [100], turns: 4, seed: 22 }, sides: [-50, 0, 50] },

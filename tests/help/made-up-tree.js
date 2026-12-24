@@ -5,7 +5,7 @@
 import path from 'node:path';
 import { FakeGovee, freePorts } from './fake-govee.js';
 import { eventually } from './wait.js';
-import { now } from '../../common/clock.js';
+import { now } from '../../shared/node/clock.js';
 
 export const ports = await freePorts();
 process.env.GOVEE_PORTS = ports.join();

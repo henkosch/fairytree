@@ -1,10 +1,10 @@
 # The page and its panels
 
-What the modules of `web/app` agree on among themselves.
+What the modules of `frontend` agree on among themselves.
 
 ## Connection: with a server or without
 
-The page never calls `fetch` for its data. `web/app/data/connection.js` returns an object with the same methods in two forms: one asks the server, the other (`in-browser.js`) keeps things in the browser's storage (the online demo, and working on effects). `connection.can` says what this form is able to do (`tree`, `setup`, `scan`, `timetable`, `clips`, `broker`, `backup`, `password`), and the page hides the rest.
+The page never calls `fetch` for its data. `frontend/data/connection.js` returns an object with the same methods in two forms: one asks the server, the other (`in-browser.js`) keeps things in the browser's storage (the online demo, and working on effects). `connection.can` says what this form is able to do (`tree`, `setup`, `scan`, `timetable`, `clips`, `broker`, `backup`, `password`), and the page hides the rest.
 
 | Method | What it does |
 |---|---|
@@ -19,10 +19,10 @@ The page never calls `fetch` for its data. `web/app/data/connection.js` returns 
 | `timetable({ on, slots, slot, remove, was, follow })` | any of them; `was`: how the entry was when it was opened. An error with the status 409 and `answer.now` if somebody else has changed it since |
 | `layout()` | the tree's own layout, or null: then the page draws the living-room tree |
 | `saveClip(id, video)` | hands over a recorded video, webm or mp4 |
-| `scan` | what the phone scan asks (`web/app/data/scan-requests.js`); null without `can.scan` |
+| `scan` | what the phone scan asks (`frontend/data/scan-requests.js`); null without `can.scan` |
 | `setPassword(password)` | the password of the page, or null for none; there if `can.password` is |
 | `signOut()` | |
-| `live` | what trying code on the real tree asks (`web/app/data/live-requests.js`): `begin()`, `pictures(token, from, colours)`, `stop(token)`; null in the browser form |
+| `live` | what trying code on the real tree asks (`frontend/data/live-requests.js`): `begin()`, `pictures(token, from, colours)`, `stop(token)`; null in the browser form |
 | `watchPictures(see)` | what covers the show on the lights and no page can draw ([http.md](http.md#what-comes-by-itself)): `see({ bytes })` for each picture and `see({ rest_s, fade_s })` at the end. Returns a function that ends it. Only with a server |
 | `watchSound(see)` | what the microphone devices in the home say, some 20 times a second ([http.md](http.md#what-comes-by-itself)): `see([{ id, name, ours, address, bands }])`, or `see(null)` while there is no connection for it. Returns a function that ends it. Only with a server |
 | `broker` | the connection to Home Assistant, there if `can.broker` is: `get()`, `change(settings)`; see `/api/mqtt` |
@@ -31,9 +31,9 @@ The page never calls `fetch` for its data. `web/app/data/connection.js` returns 
 
 `can.tree` follows the state: with simulated strings only, there is no real tree, and what plays on the screen is all there is. When the server answers 401, a password was set, and the page loads again, so its sign-in page appears.
 
-In Home Assistant a 401 is not ours: the page stands in a frame there, and Home Assistant lets it in with a cookie that is over 15 minutes after the last request, for example while the phone slept. Only the page around ours can renew it, and it does. So `web/app/data/entry.js` never loads the page again there on a 401. For whoever asked, it is as if nobody had answered; the state has `isShutOut`, the page says so with a button that loads Home Assistant again, and as soon as it is let in it goes on. Loading a newer page asks `GET api/health` first, everywhere.
+In Home Assistant a 401 is not ours: the page stands in a frame there, and Home Assistant lets it in with a cookie that is over 15 minutes after the last request, for example while the phone slept. Only the page around ours can renew it, and it does. So `frontend/data/entry.js` never loads the page again there on a 401. For whoever asked, it is as if nobody had answered; the state has `isShutOut`, the page says so with a button that loads Home Assistant again, and as soon as it is let in it goes on. Loading a newer page asks `GET api/health` first, everywhere.
 
-If nothing may flash, the browser form holds back what is not known to be harmless by the same rule as the server (`web/shared/held-back.js`, `web/shared/own-checks.js`). It has no lookout: what flashes only after the time that is measured is seen there, as on the page's screen when it plays "Only on the screen".
+If nothing may flash, the browser form holds back what is not known to be harmless by the same rule as the server (`effects/engine/catalogue/held-back.js`, `shared/own-checks.js`). It has no lookout: what flashes only after the time that is measured is seen there, as on the page's screen when it plays "Only on the screen".
 
 The browser form is used on GitHub Pages, with `?demo`, and when nobody answers `GET api/state`. All addresses are relative, so the page works under any sub-address.
 
@@ -41,7 +41,7 @@ A link can carry a show: `#show=aurora_3d&low=00ff88&fold_s=4.2`. A profile goes
 
 ## What the page is put together from
 
-`web/app/main.js` puts up the picture and the show, and as soon as its texts are there `shell/surroundings.js` puts everything around them. Each part keeps what it knows to itself; whoever wants to know something asks it.
+`frontend/main.js` puts up the picture and the show, and as soon as its texts are there `shell/surroundings.js` puts everything around them. Each part keeps what it knows to itself; whoever wants to know something asks it.
 
 | Part | What it knows |
 |---|---|
@@ -61,16 +61,16 @@ The current show and whoever borrows the screen tell what happens as `news`: wha
 
 ## Who owns which part of the screen
 
-- The side beside the tree (on a phone, below it) belongs to the lit one of the four places. Only its own page opens there, or one of its tools (`web/app/panels/index.js`: `of`). Nothing else ever does.
+- The side beside the tree (on a phone, below it) belongs to the lit one of the four places. Only its own page opens there, or one of its tools (`frontend/panels/index.js`: `of`). Nothing else ever does.
 - The picture has what changes the picture: the choice of the tree lies on it, in the sheet, and the side beside it stays as it is and goes on playing.
 - The colours belong to an effect, so they open where they were asked for: the same sheet under its card (`tune:ID`), or on the picture for what plays. On a phone the sheet always comes from below.
 - The line at the top is always the same: where the link leads, then where one is. At the root of a place there is no link.
-- `web/app/shell/trail.js` knows where one is: `{ place, open, sheet }`. Every place remembers what was open in it; only the effects always begin with the cards. `open` is a tool, and `>` after it one step further, which the panel made by itself (`going.inside`). "Back" goes to what one saw before, the link goes up, and after a reload one is where one was.
+- `frontend/shell/trail.js` knows where one is: `{ place, open, sheet }`. Every place remembers what was open in it; only the effects always begin with the cards. `open` is a tool, and `>` after it one step further, which the panel made by itself (`going.inside`). "Back" goes to what one saw before, the link goes up, and after a reload one is where one was.
 - What leads to another place goes there, so that its button is lit; it never borrows this one.
 
 ## Panel
 
-A file in `web/app/panels/` that exports `title` (a text key) and `open(box, { connection, view, page, t })`; it returns a function that closes it. When another language is chosen it is closed and opened again, with `again: true`: what somebody was doing in it should then still be there. `inside` says that a page inside the panel is to be open (`page.going.inside()`), like the form of one entry. The same happens when another tree is chosen, unless the panel is `oneTree`. `wish` is what the panel is to begin with, if it was opened for something: `{ show: id }`, `{ draft: key }` or `{ playing: true }` for the lab, `{ work: key }`, `{ inside: id }`, `{ file: id }` or `{ new: true }` for the effect editor, `{ group: id }` or `{ new: true }` for the groups, `{ microphone: 'here' }` or `'device'` for the music. The panel opens beside the 3D tree, in place of the cards. A line in `web/app/panels/index.js` says which ability of the connection it needs, and where it is found: the places are always in sight, and a tool belongs to one of them. What is in `SHEETS` there opens on the picture instead. A tool that belongs to the settings has a row in `web/app/panels/settings/settings.js`. One that exports `oneTree` has the tree's name above it if there are several.
+A file in `frontend/panels/` that exports `title` (a text key) and `open(box, { connection, view, page, t })`; it returns a function that closes it. When another language is chosen it is closed and opened again, with `again: true`: what somebody was doing in it should then still be there. `inside` says that a page inside the panel is to be open (`page.going.inside()`), like the form of one entry. The same happens when another tree is chosen, unless the panel is `oneTree`. `wish` is what the panel is to begin with, if it was opened for something: `{ show: id }`, `{ draft: key }` or `{ playing: true }` for the lab, `{ work: key }`, `{ inside: id }`, `{ file: id }` or `{ new: true }` for the effect editor, `{ group: id }` or `{ new: true }` for the groups, `{ microphone: 'here' }` or `'device'` for the music. The panel opens beside the 3D tree, in place of the cards. A line in `frontend/panels/index.js` says which ability of the connection it needs, and where it is found: the places are always in sight, and a tool belongs to one of them. What is in `SHEETS` there opens on the picture instead. A tool that belongs to the settings has a row in `frontend/panels/settings/settings.js`. One that exports `oneTree` has the tree's name above it if there are several.
 
 - `view` is the 3D tree: `view.play(effect, params)` blends into an effect on the screen only, `view.setLayout(layout)` puts up another tree, any number of strings and LEDs.
 - `page` is everything else that a panel gets of the page. Nobody changes it; the timetable's page hands its two parts one of their own.
@@ -82,13 +82,13 @@ A file in `web/app/panels/` that exports `title` (a text key) and `open(box, { c
 | `show.play(id, params)`, `show.change(params)` | on the screen, and on the real tree unless the person chose "Only on the screen". When nothing may flash, what is not known yet is measured first: `play` resolves to false if it may not be played, and after such a `change` the picture goes back to the last one that may |
 | `show.become(id)` | it goes on as the profile or recipe that it was just saved as |
 | `show.watch(tell)` | `tell(show, why)` when something else starts; `why` is `flashing` when a change was taken back for that. Returns a function that ends it |
-| **`own`** | **one's own effects, however they were made** (`web/app/own/effects.js`) |
+| **`own`** | **one's own effects, however they were made** (`frontend/own/effects.js`) |
 | `own.isPlaying(one)`, `own.play(one)`, `own.edit(one)` | the last opens it where it was made |
 | `own.copy(one)`, `own.remove(one)` | resolve to its name, and to a function that brings it back; an error if it could not be done |
 | `own.tell(news)`, `own.takeNews()` | `{ text, undo }`, which the list says when it is opened next |
 | `own.drawList(draw)`, `own.isTuning()` | the colours may be open under a row of the list: they are put away while it is drawn, and back |
 | **`picture`** | **the tree in the picture** (see [below](#real-trees-and-sample-trees)) |
-| `picture.shown()`, `picture.show(changes)` | which one it is (`web/shared/tree-choice.js`) |
+| `picture.shown()`, `picture.show(changes)` | which one it is (`shared/tree-choice.js`) |
 | `picture.watch(tell)` | `tell()` when it is another one. Returns a function that ends it |
 | `picture.layout()`, `picture.ownLayout()` | resolve to the layout everything is drawn on, and to that of the page's own tree |
 | `picture.putOwnUp()` | puts the page's own tree up again after `view.setLayout()` |
@@ -102,7 +102,7 @@ A file in `web/app/panels/` that exports `title` (a text key) and `open(box, { c
 | `going.toColours()` | to the cards, with a word on how one gets other colours |
 | `going.toTree(id)` | to another tree of the home |
 | `going.toSample(sample)`, `going.toNewTree(sample)` | to a sample with its details, and to the making of a real tree of it |
-| **`screen`** | **for a panel that plays something of its own** with `view.play` (`web/app/shell/borrowing.js`) |
+| **`screen`** | **for a panel that plays something of its own** with `view.play` (`frontend/shell/borrowing.js`) |
 | `screen.borrow(guest)`, `screen.giveBack()` | the page shows the guest's name and leaves the screen alone in between |
 | `screen.isLentTo(guest)` | something that was chosen may have the screen by now |
 | `screen.isOnTree()`, `screen.together(on)` | the switch between the real tree and the screen, as below the picture. It is there for a guest that has `switched()`, which is called when it was used and does what follows |
@@ -113,21 +113,21 @@ A file in `web/app/panels/` that exports `title` (a text key) and `open(box, { c
 | `speak(language)`, `redraw()` | another language; the texts and buttons of the page anew |
 
 - A panel that exports `wide` gets more room. One that exports `keepsPicture` works on what the picture shows: on a phone the picture stays there, a little smaller, instead of scrolling away, unless there is a real tree to look at (`can.tree`). A panel is closed when another place is lit, and opened with `again` when somebody comes back: what they were doing has to outlive it.
-- `web/app/ui/dom.js` has the buttons, sliders and switches, `ui/flap.js` what opens beside a button and goes by itself. A button answers the mouse by itself; one that is only text or a picture is `bare`.
-- The styles are in `web/app/css/`, read in the order in which `web/index.html` names them: a later file may change what an earlier one says. A large panel has its own beside it, which is there only while the panel is open (`addStyles`).
+- `frontend/ui/dom.js` has the buttons, sliders and switches, `ui/flap.js` what opens beside a button and goes by itself. A button answers the mouse by itself; one that is only text or a picture is `bare`.
+- The styles are in `frontend/css/`, read in the order in which `frontend/index.html` names them: a later file may change what an earlier one says. A large panel has its own beside it, which is there only while the panel is open (`addStyles`).
 - What a phone covers at its edges is `--safe-top`, `--safe-right`, `--safe-bottom` and `--safe-left` in the styles, from `css/base.css`; nobody else asks the browser for it. In a frame they are nothing, for whoever has the frame keeps away from the edges already. Home Assistant is asked for the whole screen, and tells how much of it is covered (`framed.js`).
 - What has the focus is always marked and never lies behind something. What was opened has it on its title: there the mark is only seen by who came by keys (`by-keys` at the body). `tests/page-in-chrome.real.js` walks through the page with real keys (`press` in `tools/lib/chrome.js`).
-- A panel draws itself anew with `refill(box, () => children)` (`web/app/ui/refill.js`) whenever something has changed: what has the focus keeps it, selected text stays selected, and what somebody has opened stays open. Where the order or the name of a control may change, `keyed(key, control)` says which one it is. `removing(key, control)` is for a button that removes something at once: pressed twice it does not remove the next one.
-- A panel is `web/app/panels/<name>/<name>.js`; what it is put together from is beside it. In each large one there is one file that knows what is worked on and nothing of buttons: `lab/workbench.js`, `setup/answers.js`, `code/writing.js`.
+- A panel draws itself anew with `refill(box, () => children)` (`frontend/ui/refill.js`) whenever something has changed: what has the focus keeps it, selected text stays selected, and what somebody has opened stays open. Where the order or the name of a control may change, `keyed(key, control)` says which one it is. `removing(key, control)` is for a button that removes something at once: pressed twice it does not remove the next one.
+- A panel is `frontend/panels/<name>/<name>.js`; what it is put together from is beside it. In each large one there is one file that knows what is worked on and nothing of buttons: `lab/workbench.js`, `setup/answers.js`, `code/writing.js`.
 
 ## Back and forward
 
-`web/app/shell/playing.js` has the two buttons beside the name of what plays, and `turns.js` the line of the group that takes turns; `past.js` is the list behind them, without a page, and `steps.js` says what a step in it is.
+`frontend/shell/playing.js` has the two buttons beside the name of what plays, and `turns.js` the line of the group that takes turns; `past.js` is the list behind them, without a page, and `steps.js` says what a step in it is.
 
 - One step is whatever was on the screen under one `key`: an effect however it is tuned, a recipe that is being written (by its name), a program from the editor (by its key; the steps of the tutorial are one). Turns of a group and what is chosen on another phone are steps, too, if this page showed them.
 - Fifty steps are kept in this tab. The browser's own "back" is about panels (`trail.js`), not about this.
 - What one goes back to plays as it is now, with the changes this browser made to it last (those of a link or another phone as they were), and never opens a panel. What is gone, or flashes when nothing may, is skipped. The buttons say where they lead; if that does not play after all, one stays where one is, and is told. It reaches the real tree exactly when choosing a card would.
-- A program plays on this screen without its editor (`web/app/shell/replay.js`), in the same closed box. If the editor is still open with it, it goes on there.
+- A program plays on this screen without its editor (`frontend/shell/replay.js`), in the same closed box. If the editor is still open with it, it goes on there.
 - "Next" at the end of the list: the server's next one while a group takes turns, otherwise the next card as they are filtered. While a group takes turns, only its own effects are gone forward to.
 
 A tool that plays something itself with `page.screen.borrow(guest)` can be gone back to if `guest` has `step()`, which gives `{ work, name, text }` or null, and `again()`, which puts it back on the screen.
@@ -138,24 +138,24 @@ A sample tree is something to look at, and something a real tree can be made of.
 
 | | Real tree | Sample tree |
 |---|---|---|
-| Kept | by the server, for everybody | in the browser (`samples` and `screen` in `web/app/data/storage.js`); eleven come with the program |
+| Kept | by the server, for everybody | in the browser (`samples` and `screen` in `frontend/data/storage.js`); eleven come with the program |
 | Lights | strings and a map | made up, at most 1000 LEDs |
 | How it looks | `look.json`, set in the look panel | part of the sample |
 | What is chosen | plays on the lights | plays only on the screen |
 
-- **The look** (`web/trees/look.js`): kind of fir, baubles, on a table, height, width. It is for the picture. Only the width says something about the LEDs: `widened()` moves the places of a layout that is `guessed` in or out, when it is read (`layoutFor`), never those of a measured one, and never up or down. The stored layout is as wide as usual. What nobody said is left out, and then the page goes by what this browser chose before trees had a look; the first change sends that along.
-- **`copyOf(treeChoice)`** in `web/shared/tree-choice.js` is what a real tree gets from a sample: `{ look, layout }`, the layout guessed and with `wound`, so the setup begins with these answers. Used by the server for a tree that begins (`become`, `addTree`), by the setup, and by the look panel, which takes only the look. Until there are strings the tree plays on the sample's LEDs, simulated. The other way, `page.picture.sample()` makes a sample of the tree in the picture. Of a measured one it does not get the map: a sample is made of numbers.
-- `web/shared/tree-choice.js` is which tree the picture shows: `{ tree, id, name, own, fir, baubles, table }`, `tree` being an id of `READY` in `web/trees/ready.js`, `own`, or null for the page's own; `id` belongs to one's own samples (`web/app/own/samples.js`, at most 20). Everything from outside goes through `tidyTreeChoice`. In a link: `&tree=slim`, or the settings of one made by hand with its name (`&tree=2x200-8-46-150-1-tcsr&called=Hall`), `&fir=none`, `&baubles=0`, `&table=1`; so no effect may have a setting of these names. Of a real tree only the kind of fir goes along.
-- `showTree()` in `web/app/main.js` is the only way to change it; `web/app/shell/picture.js` keeps it. While it is not the page's own tree nothing is sent to real lights, just as with "Only on the screen", and what is not known to flash is measured on the tree that is shown. Choosing a real tree, and the panels that export `ownTree` (setup, scan and look), bring the own one back. A tool that has borrowed the screen begins anew on another tree.
+- **The look** (`shared/trees/look.js`): kind of fir, baubles, on a table, height, width. It is for the picture. Only the width says something about the LEDs: `widened()` moves the places of a layout that is `guessed` in or out, when it is read (`layoutFor`), never those of a measured one, and never up or down. The stored layout is as wide as usual. What nobody said is left out, and then the page goes by what this browser chose before trees had a look; the first change sends that along.
+- **`copyOf(treeChoice)`** in `shared/tree-choice.js` is what a real tree gets from a sample: `{ look, layout }`, the layout guessed and with `wound`, so the setup begins with these answers. Used by the server for a tree that begins (`become`, `addTree`), by the setup, and by the look panel, which takes only the look. Until there are strings the tree plays on the sample's LEDs, simulated. The other way, `page.picture.sample()` makes a sample of the tree in the picture. Of a measured one it does not get the map: a sample is made of numbers.
+- `shared/tree-choice.js` is which tree the picture shows: `{ tree, id, name, own, fir, baubles, table }`, `tree` being an id of `READY` in `shared/trees/ready.js`, `own`, or null for the page's own; `id` belongs to one's own samples (`frontend/own/samples.js`, at most 20). Everything from outside goes through `tidyTreeChoice`. In a link: `&tree=slim`, or the settings of one made by hand with its name (`&tree=2x200-8-46-150-1-tcsr&called=Hall`), `&fir=none`, `&baubles=0`, `&table=1`; so no effect may have a setting of these names. Of a real tree only the kind of fir goes along.
+- `showTree()` in `frontend/main.js` is the only way to change it; `frontend/shell/picture.js` keeps it. While it is not the page's own tree nothing is sent to real lights, just as with "Only on the screen", and what is not known to flash is measured on the tree that is shown. Choosing a real tree, and the panels that export `ownTree` (setup, scan and look), bring the own one back. A tool that has borrowed the screen begins anew on another tree.
 - `refresh()` in `picture.js` keeps the own tree up to date: when `drawn` in the state is another one the layout is asked for again, and another look goes up at once, on every screen at home. `page.picture.tryLook(look)` shows one before it is kept.
-- `view.setLayout(layout, { kind, baubles, high, base })`: which kind of fir (`FIRS` in `web/app/tree3d/kinds.js`, or `none`), how high it is and how far above the floor. By itself it is the Nordmann fir, and what it draws must not change by accident. A tree less than 1.2 m high is grown as a large one and then made smaller, needles, pot and all (`size.js`).
+- `view.setLayout(layout, { kind, baubles, high, base })`: which kind of fir (`FIRS` in `frontend/tree3d/kinds.js`, or `none`), how high it is and how far above the floor. By itself it is the Nordmann fir, and what it draws must not change by accident. A tree less than 1.2 m high is grown as a large one and then made smaller, needles, pot and all (`size.js`).
 
 ## Videos of the shows
 
-The page records its own 3D picture (`web/app/tree3d/film.js`), so it needs no program and works in Docker too. The server's ffmpeg makes the video small. A show without a video has a card drawn from the effect itself (`web/app/tree3d/drawn.js`).
+The page records its own 3D picture (`frontend/tree3d/film.js`), so it needs no program and works in Docker too. The server's ffmpeg makes the video small. A show without a video has a card drawn from the effect itself (`frontend/tree3d/drawn.js`).
 
 `npm run clips` films all built-in effects with a hidden Chrome, `npm run clips -- candles sea@12` only some, from that second on. It starts a server of its own that touches no lights. `npm run pictures` takes the pictures of the README and the user guide the same way (`tools/lib/chrome.js`), `npm run pictures -- trees guide-lab` only some. The lights and the scan in them are made up.
 
 ## Texts
 
-`t('setup.search')` looks up `search` in `web/locales/<language>/setup.js`. One file per panel, `ui.js`, `lights.js`, `groups.js` and `profiles.js` for the page and `tuning.js` for the names of the effects' settings: a parameter `burn_min_s` is the name `burn_min` in the unit `s`. A parameter without a name there is shown by its own. English is complete and is the fallback: what nobody has translated yet is `'TO TRANSLATE'`, for a single text, all of an effect or a whole file, and the tests list it. A new language is a folder and a line in `web/app/ui/i18n.js`; the tests find what is missing, left over, or written straight into the page.
+`t('setup.search')` looks up `search` in `shared/locales/<language>/setup.js`. One file per panel, `ui.js`, `lights.js`, `groups.js` and `profiles.js` for the page and `tuning.js` for the names of the effects' settings: a parameter `burn_min_s` is the name `burn_min` in the unit `s`. A parameter without a name there is shown by its own. English is complete and is the fallback: what nobody has translated yet is `'TO TRANSLATE'`, for a single text, all of an effect or a whole file, and the tests list it. A new language is a folder and a line in `frontend/ui/i18n.js`; the tests find what is missing, left over, or written straight into the page.

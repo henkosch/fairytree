@@ -8,11 +8,11 @@
  * An effect with a tempo is also tried at twice its own, only to be shown here:
  * who tunes it should know.
  */
-import { shows } from '../web/shared/catalogue.js';
-import { watchFlashes } from '../web/shared/flashing.js';
-import { atTempo, tempo } from '../web/shared/settings.js';
-import { useTree } from '../web/effects/draw.js';
-import livingRoom from '../web/trees/living_room.js';
+import { shows } from '../effects/engine/catalogue/catalogue.js';
+import { watchFlashes } from '../effects/engine/flashing.js';
+import { atTempo, tempo } from '../effects/engine/catalogue/settings.js';
+import { useTree } from '../effects/engine/draw.js';
+import livingRoom from '../shared/trees/living_room.js';
 import { FINGERPRINTS, FLASHING, fingerprints, readRecord, recordable, writeRecord } from './lib/fingerprints.js';
 
 const WATCHED_S = 90;
@@ -41,7 +41,7 @@ function measured(effect, prints) {
 function adviceFor(id, needsMark) {
   // Recipes are data, and theirs is a list.
   if (id.startsWith('r-')) {
-    return `${needsMark ? 'belongs into' : 'must leave'} the list FLASHING in web/effects/recipes/index.js`;
+    return `${needsMark ? 'belongs into' : 'must leave'} the list FLASHING in effects/recipes/index.js`;
   }
   return needsMark ? 'needs "flashes: true"' : 'must not have "flashes: true"';
 }
@@ -50,8 +50,8 @@ function adviceFor(id, needsMark) {
 function effectsNamed(names) {
   const unknown = names.filter(name => !recordable.some(effect => effect.id === name));
   if (unknown.length) {
-    console.error(`unknown: ${unknown.join(', ')}. An effect needs its line in web/effects/index.js first,`);
-    console.error('a recipe its place in web/effects/recipes/index.js.');
+    console.error(`unknown: ${unknown.join(', ')}. An effect needs its line in effects/index.js first,`);
+    console.error('a recipe its place in effects/recipes/index.js.');
     process.exit(2);
   }
   return names.length ? recordable.filter(effect => names.includes(effect.id)) : recordable;

@@ -5,7 +5,7 @@ import {
   GOODBYE, KIND, NotMqtt, PING, connectPacket, openReader, publishPacket, readPublished, subscribePacket,
 } from './packets.js';
 
-/** Why there is no connection. The page has a text for each (web/locales/en/homeassistant.js). */
+/** Why there is no connection. The page has a text for each (shared/locales/en/homeassistant.js). */
 export const WHY = {
   NO_SUCH_NAME: 'no_such_name',          // nobody knows that name
   NOBODY: 'nobody',                      // nobody answers at that address

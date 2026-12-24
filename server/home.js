@@ -5,8 +5,8 @@
  * with one tree always had them is known here (belongings) and in the list, and
  * nowhere else.
  */
-import { hide, log } from '../common/log.js';
-import { findDrivers } from '../drivers/index.js';
+import { hide, log } from '../shared/node/log.js';
+import { findDrivers } from '../player/drivers/index.js';
 import { find } from '../player/effects.js';
 import { openFlashingRule, openFrameRate } from './brightness.js';
 import { openMessageStreams } from './message-stream.js';
@@ -214,7 +214,7 @@ export function openHome(dataFolder, { version, plays }) {
     /** What the list says, also about trees that could not be opened: [{ id, name }]. */
     listed: list.all,
     hasRoom: () => list.all().length < MOST_TREES,
-    /** `sample`: what it is made of (copyOf in web/shared/tree-choice.js). It gets a copy: its look, and the places
+    /** `sample`: what it is made of (copyOf in shared/tree-choice.js). It gets a copy: its look, and the places
      * of the sample's LEDs until it has lights of its own. Returns the tree, null if it cannot be opened. */
     add(name, sample) {
       const id = list.makeFolder();

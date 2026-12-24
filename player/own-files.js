@@ -3,7 +3,7 @@
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { why } from '../web/shared/reasons.js';
+import { why } from '../shared/reasons.js';
 
 const LARGEST = 200000;
 /** So many of them can be saved and restored together (server/settings-check.js). */

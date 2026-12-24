@@ -1,7 +1,7 @@
 /* What somebody types into the panel of Home Assistant, as the server gets it. */
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { addressIn, portFor, toSend } from '../web/app/panels/homeassistant/typed.js';
+import { addressIn, portFor, toSend } from '../frontend/panels/homeassistant/typed.js';
 
 test('an address may be copied with everything around it', () => {
   assert.deepEqual(addressIn(' 192.0.2.10 '), { address: '192.0.2.10' });

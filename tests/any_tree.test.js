@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { contrast, flips, light, movement, proper, treeOf } from '../tools/lib/measure.js';
-import { drawer, strings, useTree } from '../web/effects/draw.js';
-import { EFFECTS } from '../web/effects/index.js';
-import { distance } from '../web/effects/lib/math.js';
-import { onTrunk, pointAt } from '../web/effects/lib/tree.js';
-import livingRoom from '../web/trees/living_room.js';
-import parker from '../web/trees/matt_parker_2021.js';
-import naturalTree from '../web/trees/natural.js';
+import { drawer, strings, useTree } from '../effects/engine/draw.js';
+import { EFFECTS } from '../effects/index.js';
+import { distance } from '../shared/math/math.js';
+import { onTrunk, pointAt } from '../effects/engine/lib/tree.js';
+import livingRoom from '../shared/trees/living_room.js';
+import parker from '../shared/trees/matt_parker_2021.js';
+import naturalTree from '../shared/trees/natural.js';
 
 /** The same tree with one string's LEDs counted from the other end. */
 function fromTheTop(layout, k) {

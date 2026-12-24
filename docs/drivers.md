@@ -2,7 +2,7 @@
 
 A driver is one file. It says how to find the lights, how to send them a picture, and how to ask if they are well. Everything else (pace, fades, colours of the effects, finding them again after a power cut) is done for you. A driver is a program with full access to the computer, so read somebody else's before you put it in.
 
-1. Copy `drivers/_template.js` to `drivers/mylights.js` and give it an `id` and a `name`. Every file in `drivers/` is found at the next start, except those beginning with an underscore. If you do not want to touch the program's folder, make a folder `drivers` in your data folder and put it there (`data/drivers/mylights.js`); it is found the same way. In Docker, put it into a folder named `drivers` beside your `compose.yml`, then:
+1. Copy `player/drivers/_template.js` to `player/drivers/mylights.js` and give it an `id` and a `name`. Every file in `player/drivers/` is found at the next start, except those beginning with an underscore. If you do not want to touch the program's folder, make a folder `drivers` in your data folder and put it there (`data/drivers/mylights.js`); it is found the same way. In Docker, put it into a folder named `drivers` beside your `compose.yml`, then:
 
        docker compose cp drivers tree:/data/
        docker compose restart
@@ -13,7 +13,7 @@ A driver is one file. It says how to find the lights, how to send them a picture
    ```json
    [{ "name": "Tree", "driver": "mylights", "address": "192.0.2.20", "leds": 150 }]
    ```
-4. With the file in `drivers/`, add a line for it to `tests/drivers.real.js` and run `node --test tests/drivers.real.js`. The shared test checks everything the program relies on.
+4. With the file in `player/drivers/`, add a line for it to `tests/drivers.real.js` and run `node --test tests/drivers.real.js`. The shared test checks everything the program relies on.
 5. `http://localhost:8765/api/state` tells how the lights are, `http://localhost:8765/api/log` what happened. What your driver writes with `console.log` is there, too, but addresses and ids are replaced by `(address)`, `(device)` or `(hidden)`: people send their log to others.
 
 The exact contract is in [contracts/driver.md](contracts/driver.md).
@@ -21,8 +21,8 @@ The exact contract is in [contracts/driver.md](contracts/driver.md).
 ## What to measure
 
 - **How many frames a second they really take.** Many lights accept more than they show, and drop the rest. Try 30, then watch a moving effect: if it stutters, set `fps` lower.
-- **Their dark end.** Play the `levels` pattern: blocks of LEDs at 1, 2, 3, ... of each colour. If red is dark up to 2 while green already lights at 1, dim colours turn green. `correct` in `drivers/govee.js` shows a cure. Add `"raw": true` to the string's entry while you measure.
-- **The colour order.** If red shows as green, swap the bytes in `paint`. Frames are always red, green, blue. Where it differs from string to string, make it a setting: `drivers/ddp.js` shows how.
+- **Their dark end.** Play the `levels` pattern: blocks of LEDs at 1, 2, 3, ... of each colour. If red is dark up to 2 while green already lights at 1, dim colours turn green. `correct` in `player/drivers/govee.js` shows a cure. Add `"raw": true` to the string's entry while you measure.
+- **The colour order.** If red shows as green, swap the bytes in `paint`. Frames are always red, green, blue. Where it differs from string to string, make it a setting: `player/drivers/ddp.js` shows how.
 - **What they do at the end.** Some go back to their own programs, others keep the last picture for ever. Those need a dark one in `stop`.
 - **How bright they are by themselves.** If it is bright, a power cut at night is unpleasant. If they can be given a plain colour that they keep, add `setOwnColour`. Find out how long the picture is gone by that, and what brings it back soonest: [the Govee strings](#what-a-govee-string-does-with-its-messages) show how much depends on the moment.
 - **How they are switched off,** and whether they still answer then. If they do, add `switchOff` and tell `on` in `health`. If you added `setOwnColour`, find out whether a colour switches them on again: it must not. Then lights that are switched off on the page are off in their own app, too.
@@ -39,7 +39,7 @@ Govee is the only one that was tried on real lights. The others were written fro
 | `artnet` | ArtPoll, a call to everybody; the MAC address is the `id` | ArtDmx, 170 LEDs in a universe | ArtPoll to that address. One that never answered is `unsure` |
 | `ddp` | not at all | DDP | nobody can tell |
 | `e131` | not at all | E1.31 (sACN), 170 LEDs in a universe, to an address or to the multicast group of the universe | nobody can tell |
-| `raspberry` | offered only on a Raspberry Pi | through `drivers/lib/pi_leds.py` to the SPI pin | whether SPI and Python are there; the LEDs say nothing |
+| `raspberry` | offered only on a Raspberry Pi | through `player/drivers/lib/pi_leds.py` to the SPI pin | whether SPI and Python are there; the LEDs say nothing |
 
 What was decided, and why:
 
@@ -47,14 +47,14 @@ What was decided, and why:
 - **WLED gets no colour of its own.** When the program ends it goes back to what it did, and after a power cut it does what its own settings say (*Turn LEDs on after power up/reset*, and a preset). Nothing that could be sent to it would last over a power cut without changing these, so whoever does not want a bright light at night sets it there.
 - **Twinkly lights are switched off, too** (their mode `off`), but get no colour of their own: nobody has written down whether they keep it, and without pictures they go back to their movie anyway.
 - **WLED strings with a white LED** (RGBW) get red, green and blue. WLED makes the white out of them itself, if it is set so there (*Auto-calculate white channel*).
-- **DDP has a driver of its own** beside WLED, because for a Falcon or an ESPixelStick it needs the least: an address and a number of LEDs, and no universes to add up. Where a controller takes DDP, use that. The packets come from the same file, `drivers/lib/ddp.js`.
+- **DDP has a driver of its own** beside WLED, because for a Falcon or an ESPixelStick it needs the least: an address and a number of LEDs, and no universes to add up. Where a controller takes DDP, use that. The packets come from the same file, `player/drivers/lib/ddp.js`.
 - **RGBW over E1.31, Art-Net or DDP** is not supported: every LED gets three channels.
 - **Two strings cannot share a universe.** Each has a process of its own, and every packet holds the whole universe.
 - **ArtSync is not sent.** It would have to go to the whole network, where other lights would obey it too.
 
 ## What a Govee string does with its messages
 
-Measured on two H80C4 on 2026-12-23 and 24, with the state asked every 0.1 s, one to four times each and the colour 16 times. "DreamView" is their mode in which they show only the frames that are sent. `drivers/govee.js` goes by this, and `tests/help/fake-govee.js` behaves like it.
+Measured on two H80C4 on 2026-12-23 and 24, with the state asked every 0.1 s, one to four times each and the colour 16 times. "DreamView" is their mode in which they show only the frames that are sent. `player/drivers/govee.js` goes by this, and `tests/help/fake-govee.js` behaves like it.
 
 | What it is told | What it does |
 |---|---|
@@ -80,7 +80,7 @@ Its answer to `devStatus` tells the colour it was given truthfully, also during 
 | `stop` | switch back to the mode it was in |
 | `points` | the 3D layout measured with their own app |
 
-The driver is `drivers/twinkly.js`. It was tested against pretended lights only (`tests/help/fake-twinkly.js`), never on real ones; if you have some, please tell us how it went. With Twinkly a new login ends the one before, and the program opens every string in two processes. So only `health` logs in; the core hands the login on through `adopt`. `tests/help/one-login/one_login.js` is a small driver of that kind.
+The driver is `player/drivers/twinkly.js`. It was tested against pretended lights only (`tests/help/fake-twinkly.js`), never on real ones; if you have some, please tell us how it went. With Twinkly a new login ends the one before, and the program opens every string in two processes. So only `health` logs in; the core hands the login on through `adopt`. `tests/help/one-login/one_login.js` is a small driver of that kind.
 
 What nobody could tell us about Twinkly, and what the driver does about it:
 

@@ -6,9 +6,9 @@
  * by hand: that stays until the next slot starts, or until they go back to the
  * timetable.
  */
-import { now } from '../common/clock.js';
-import { same } from '../web/shared/settings.js';
-import { log } from '../common/log.js';
+import { now } from '../shared/node/clock.js';
+import { same } from '../effects/engine/catalogue/settings.js';
+import { log } from '../shared/node/log.js';
 import { DIM, isNight, nightBrightness } from './night.js';
 import { openPlayable } from './playable.js';
 import { FIRST } from './show.js';
@@ -47,7 +47,7 @@ export function untouchedSlot({ on, slots }, moment) {
 
 /**
  * store               timetable.json is kept there
- * show, book, lights  what the tree shows (show.js), the groups (web/shared/book.js), its brightness (brightness.js)
+ * show, book, lights  what the tree shows (show.js), the groups (effects/engine/catalogue/book.js), its brightness (brightness.js)
  * find, isMeasuring   the catalogue's
  * wall, clock         the two clocks, so tests can bring their own
  */

@@ -1,8 +1,8 @@
-/* The line on the picture that says what is wrong (web/app/shell/trouble.js). */
+/* The line on the picture that says what is wrong (frontend/shell/trouble.js). */
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { need } from '../web/app/ui/i18n.js';
-import { troubleText } from '../web/app/shell/trouble.js';
+import { need } from '../frontend/ui/i18n.js';
+import { troubleText } from '../frontend/shell/trouble.js';
 
 await need('ui');
 await need('effects');

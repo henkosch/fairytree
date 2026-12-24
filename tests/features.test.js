@@ -4,17 +4,17 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
-import { findDrivers } from '../drivers/index.js';
-import { LANGUAGES } from '../web/app/ui/i18n.js';
-import { BLOCKS } from '../web/effects/blocks/index.js';
-import { PALETTES } from '../web/effects/recipes/palettes.js';
-import { LIMITS } from '../web/effects/recipes/recipe.js';
-import { MUSIC_EFFECTS } from '../web/music/index.js';
-import { shows } from '../web/shared/catalogue.js';
-import { RATES } from '../web/shared/frame-rate.js';
-import { SHORTEST } from '../web/shared/password.js';
-import { READY as RECIPES } from '../web/shared/recipes.js';
-import { MOST_LEDS, READY as SAMPLES } from '../web/trees/ready.js';
+import { findDrivers } from '../player/drivers/index.js';
+import { LANGUAGES } from '../frontend/ui/i18n.js';
+import { BLOCKS } from '../effects/engine/blocks/index.js';
+import { PALETTES } from '../effects/engine/recipes/palettes.js';
+import { LIMITS } from '../effects/engine/recipes/recipe.js';
+import { MUSIC_EFFECTS } from '../effects/music/index.js';
+import { shows } from '../effects/engine/catalogue/catalogue.js';
+import { RATES } from '../shared/frame-rate.js';
+import { SHORTEST } from '../shared/password.js';
+import { READY as RECIPES } from '../effects/engine/catalogue/recipes.js';
+import { MOST_LEDS, READY as SAMPLES } from '../shared/trees/ready.js';
 
 const ROOT = path.join(import.meta.dirname, '..');
 const read = file => fs.readFileSync(path.join(ROOT, file), 'utf8').replaceAll('\r\n', '\n');
@@ -43,16 +43,16 @@ const NUMBERS = [
   [`${inMood('night')} dim ones for the night`, `${inMood('night')} halvány, éjszakára való`],
   [`of the ${shows().length} these are ${flashing}.`, `a ${shows().length}-ből ilyen ${flashing}.`],
   [`${Object.keys(SAMPLES).length} sample trees`, `${Object.keys(SAMPLES).length} kész, `],
-  [`up to ${numberIn('web/app/own', 'MOST_SAMPLES')} of your own`, `legfeljebb ${numberIn('web/app/own', 'MOST_SAMPLES')} sajátot`],
+  [`up to ${numberIn('frontend/own', 'MOST_SAMPLES')} of your own`, `legfeljebb ${numberIn('frontend/own', 'MOST_SAMPLES')} sajátot`],
   [`each with up to ${MOST_LEDS} lights`, `egyenként legfeljebb ${MOST_LEDS} égővel`],
-  [`videos of ${numberIn('web/app/shell', 'LENGTH_S')} seconds`, `${numberIn('web/app/shell', 'LENGTH_S')} másodperces videót`],
+  [`videos of ${numberIn('frontend/shell', 'LENGTH_S')} seconds`, `${numberIn('frontend/shell', 'LENGTH_S')} másodperces videót`],
   [`There are ${MUSIC_EFFECTS.length} effects for music`, `${MUSIC_EFFECTS.length} zenére mozgó effekt van`],
   [`up to ${LIMITS.layers} of them`, `legfeljebb ${LIMITS.layers} rétegből`],
   [`There are ${BLOCKS.length} building blocks`, `${BLOCKS.length} építőelem van`],
   [`one of ${RECIPES.length} templates`, `a ${RECIPES.length} sablon egyikével`],
   [`One of ${PALETTES.length} palettes`, `${PALETTES.length} paletta van`],
-  [`through ${filesIn('web/effects/lessons').length} steps`, `${filesIn('web/effects/lessons').length} lépésből áll`],
-  [`There are ${filesIn('web/effects/examples').length} examples`, `${filesIn('web/effects/examples').length} példa van benne`],
+  [`through ${filesIn('effects/lessons').length} steps`, `${filesIn('effects/lessons').length} lépésből áll`],
+  [`There are ${filesIn('effects/examples').length} examples`, `${filesIn('effects/examples').length} példa van benne`],
   [`up to ${numberIn('server', 'MOST_STRINGS')} strings`, `legfeljebb ${numberIn('server', 'MOST_STRINGS')} füzér`],
   [`up to ${numberIn('server', 'MOST_LEDS')} lights each`, `füzérenként legfeljebb ${numberIn('server', 'MOST_LEDS')}`],
   [`${numberIn('server', 'MOST_LEDS_TOGETHER')} in all`, `összesen legfeljebb ${numberIn('server', 'MOST_LEDS_TOGETHER')} égővel`],
@@ -63,7 +63,7 @@ const NUMBERS = [
   [`Node.js ${node.replace('>=', '')} or newer`, `Node.js ${node.replace('>=', '')}-ös vagy újabb`],
 ];
 
-const textsOf = async (language, file) => (await import(`../web/locales/${language}/${file}.js`)).default;
+const textsOf = async (language, file) => (await import(`../shared/locales/${language}/${file}.js`)).default;
 
 for (const [i, [language, { text, and }]] of Object.entries(LISTS).entries()) {
   const says = part => assert.ok(text.includes(part), `the list in ${language} does not say: ${part}`);
@@ -83,7 +83,7 @@ for (const [i, [language, { text, and }]] of Object.entries(LISTS).entries()) {
   });
 
   test(`its table has every kind of lights, as the page calls them: ${language}`, async () => {
-    const drivers = await findDrivers(() => {}, [path.join(ROOT, 'drivers')]);
+    const drivers = await findDrivers(() => {}, [path.join(ROOT, 'player', 'drivers')]);
     const simulated = (await textsOf(language, 'setup')).simulated_kind;
     const names = drivers.map(({ id, name }) => (id === 'simulated' ? simulated : (name[language] ?? name)));
     const rows = [...text.matchAll(/^\| (.+?) \|/gm)].map(([, first]) => first).slice(1);

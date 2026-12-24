@@ -1,8 +1,8 @@
 /* The still pictures of the documents: for each its address, its size, and what
  * is done on the page before it is taken (in-page.js).
  */
-import { RECIPES } from '../../web/effects/recipes/index.js';
-import livingRoom from '../../web/trees/living_room.js';
+import { RECIPES } from '../../effects/recipes/index.js';
+import livingRoom from '../../shared/trees/living_room.js';
 import {
   RELOAD,
   TREE_IS_READY,

@@ -1,5 +1,5 @@
 /* The password of the page. See index.js. */
-import { SHORTEST } from '../../web/shared/password.js';
+import { SHORTEST } from '../../shared/password.js';
 import { NOT_SAVED, NOT_SIGNED_IN, OF_TREE, REFUSED, UNKNOWN_TREE, refused } from './answers.js';
 
 const PAGE = { 'text/html': { schema: { type: 'string' } } };

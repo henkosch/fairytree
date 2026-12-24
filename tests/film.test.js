@@ -1,4 +1,4 @@
-/* Recording the picture (web/app/tree3d/film.js), with a made-up recorder. */
+/* Recording the picture (frontend/tree3d/film.js), with a made-up recorder. */
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
@@ -19,7 +19,7 @@ globalThis.MediaRecorder = class {
     this.onstop();
   }
 };
-const { canFilm, film } = await import('../web/app/tree3d/film.js');
+const { canFilm, film } = await import('../frontend/tree3d/film.js');
 const tracks = [];
 const canvas = { captureStream: () => ({ getTracks: () => [{ stop: () => tracks.push('stopped') }] }) };
 
