@@ -151,6 +151,10 @@ test('settings are restored while a request is under way: it is told so, and one
       holdToOneHome(inside, outer);
       inside.post('/slow', untilTold);
       inside.register(withBytes(bytes => bytes.post('/bytes', ({ raw }) => raw.toArray().then(untilTold))));
+      // What it wanted to keep belongs to other files now: whatever comes of that, it was too late.
+      inside.post('/unsaved', () => untilTold().then(() => {
+        throw new NotSaved('look.json', new Error('all settings are other ones since'));
+      }));
       inside.post('/which', async ({ tree }) => ({ number: tree.number }));
     });
   }
@@ -168,9 +172,9 @@ test('settings are restored while a request is under way: it is told so, and one
     return { answer, finish: () => request.end('}') };
   };
   const late = open('which');
-  const others = ['slow', 'bytes', 'apart'].map(open);
+  const others = ['slow', 'bytes', 'unsaved', 'apart'].map(open);
   for (const { finish } of others) finish();
-  await eventually('three are under way', () => waiting.length === 3);
+  await eventually('four are under way', () => waiting.length === 4);
   await pause(50);
   home = { number: 2, own: {} };
   late.finish();
@@ -178,7 +182,7 @@ test('settings are restored while a request is under way: it is told so, and one
   assert.deepEqual(await late.answer, [200, { number: 2 }]);
   const answers = await Promise.all(others.map(({ answer }) => answer));
   const tooLate = [409, { error: 'changed meanwhile' }];
-  assert.deepEqual(answers, [tooLate, tooLate, [200, { ok: true }]]);
+  assert.deepEqual(answers, [tooLate, tooLate, tooLate, [200, { ok: true }]]);
 });
 
 test('on a full disk the lights go off all the same, and nothing flashes any more; the error is told afterwards', async t => {
@@ -202,6 +206,32 @@ test('on a full disk the lights go off all the same, and nothing flashes any mor
   await assert.rejects(order(tree, ORDER.LIGHT, '{"state":"ON","brightness":80}'), NotSaved);
   assert.deepEqual(now(), [true, 20, false]);
   fs.rmdirSync(store.pathOf('settings.json.tmp'));
+});
+
+test('settings are restored in the middle of a request: the rest of it does nothing to the home there is now', async t => {
+  const { web, home, store } = await openWeb(t), ask = asking(web);
+  await ask('POST', '/api/tree', '{"name":"Porch"}');
+  const restored = { settings: { fps: 20 }, trees: [{ id: '1' }, { id: '2', name: 'Restored' }] };
+  const restore = () => home.reopen(
+    () => store.writeAll(Object.entries(restored).map(([name, value]) => store.asChange(name, value))),
+    () => assert.fail('it can be opened'),
+  );
+  /** From now on settings are restored while this is waited for. */
+  const during = (whose, what) => {
+    const act = whose[what];
+    whose[what] = async (...given) => {
+      await act(...given);
+      await restore();
+    };
+  };
+  const tooLate = [409, 'changed meanwhile'];
+  during(home, 'allowFlashing');
+  assert.deepEqual(await ask('POST', '/api/lights', '{"flashing":false,"fps":10,"on":false}'), tooLate);
+  assert.deepEqual([home.fps(), store.read('settings')], [20, restored.settings]);
+  during(home.treeOf('2'), 'become');
+  const sample = { trunk: 'fir', look: {} };
+  assert.deepEqual(await ask('POST', '/api/tree', JSON.stringify({ id: '2', name: 'Late', sample })), tooLate);
+  assert.deepEqual(home.listed().map(({ name }) => name ?? ''), ['', 'Restored']);
 });
 
 test('a route returns what is sent, or throws why not', async t => {

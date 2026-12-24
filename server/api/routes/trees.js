@@ -2,7 +2,7 @@
 import { copyOf, tidyTreeChoice } from '../../../shared/tree-choice.js';
 import { FIRST_TREE } from '../../trees/home.js';
 import { need } from '../../lib/http.js';
-import { applyGiven } from '../../../shared/given.js';
+import { applyGivenNow } from '../../../shared/given.js';
 
 /** What a tree gets that is to be like a sample. */
 const madeOf = sample => copyOf(tidyTreeChoice(sample));
@@ -17,15 +17,21 @@ export async function trees(app, { home, state, saved }) {
   async function change(body) {
     const { id } = body;
     need(home.listed().some(one => one.id === id), 400, 'unknown tree');
-    await applyGiven(body, {
-      // The sample first: if it is refused, the name stays as it was, too.
-      async sample(choice) {
-        const empty = home.treeOf(id);
-        need(empty && !empty.strings().length && !empty.isMeasured(), 409, 'it has strings, or was measured');
-        await empty.become(madeOf(choice));
-      },
-      name: name => home.rename(id, name),
-    });
+    let isPlayed = null;
+    try {
+      // All of it before anything is waited for: then the home may be another one (trees/reloadable-home.js).
+      applyGivenNow(body, {
+        // The sample first: if it is refused, the name stays as it was, too.
+        sample(choice) {
+          const empty = home.treeOf(id);
+          need(empty && !empty.strings().length && !empty.isMeasured(), 409, 'it has strings, or was measured');
+          isPlayed = empty.become(madeOf(choice));
+        },
+        name: name => home.rename(id, name),
+      });
+    } finally {
+      await isPlayed;
+    }
     return id;
   }
 

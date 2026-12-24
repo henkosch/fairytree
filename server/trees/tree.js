@@ -69,9 +69,14 @@ const USUAL_LEDS = 100;
  */
 export function openTree(id, { store, strings, lightsFile, book, label, ...shared }) {
   const { player, flashing, ownEffects, otherTrees, tellStrings, hideAddresses, jobs, fps, microphones } = shared;
-  let isPlayed = false, isClosed = false;
+  let isPlayed = false, isClosed = false, isLetGo = false;
   let toldStrings = [];                  // how its strings are, as the player has said it last
   const treeLayout = openTreeLayout({ store, strings, onStrings, onLayout });
+  /** Has the player do something with this tree: `tellPlayer('setShow', show)`. Not any more once it was let go, for then
+   * another one may have its place, and whoever still holds this one must not change what that shows. */
+  const tellPlayer = (command, ...what) => {
+    if (!isLetGo) player[command](id, ...what);
+  };
   const mayPlay = (one, params) => flashing.mayFlash() || flashing.isCalm(one, params);
   const show = openCurrentShow(store, find, { codeOf: ownEffects.codeOf, mayPlay, mayFlash: flashing.mayFlash });
   const lights = openBrightness(store, { file: lightsFile, mayFlash: flashing.mayFlash });
@@ -88,17 +93,17 @@ export function openTree(id, { store, strings, lightsFile, book, label, ...share
   const pictureTopic = openPictureTopic();
   /** Finished pictures over the show that come ahead of their time: for the lights alone. */
   const aheadOfTime = {
-    showPictures: what => player.showPictures(id, what),
-    endPictures: how => player.endPictures(id, how),
+    showPictures: what => tellPlayer('showPictures', what),
+    endPictures: how => tellPlayer('endPictures', how),
   };
   /** Those that are seen as soon as they come, also on the pages that are open. */
   const atOnce = {
     showPictures(what) {
-      player.showPictures(id, what);
+      tellPlayer('showPictures', what);
       pictureTopic.hear(what);
     },
     endPictures(how) {
-      player.endPictures(id, how);
+      tellPlayer('endPictures', how);
       pictureTopic.hear({ end: how });
     },
   };
@@ -123,7 +128,7 @@ export function openTree(id, { store, strings, lightsFile, book, label, ...share
       write: microphone => saveInto(store, lightsFile, { microphone }),
     },
     tell(pieces) {
-      player.setSound(id, pieces);
+      tellPlayer('setSound', pieces);
       heardTopic.hear(pieces);
     },
   });
@@ -143,9 +148,9 @@ export function openTree(id, { store, strings, lightsFile, book, label, ...share
   });
 
   // From here to the lights: whoever changed the show or the brightness, the player hears of it at once.
-  const tellShow = () => player.setShow(id, show.forPlayers());
-  const tellLight = () => player.setBrightness(id, lights.forPlayers());
-  const tellFps = () => player.setFrameRate(id, fps());
+  const tellShow = () => tellPlayer('setShow', show.forPlayers());
+  const tellLight = () => tellPlayer('setBrightness', lights.forPlayers());
+  const tellFps = () => tellPlayer('setFrameRate', fps());
   show.onChange(tellShow);
   lights.onChange(tellLight);
   for (const tell of [tellShow, tellLight, tellFps]) tell();
@@ -187,7 +192,7 @@ export function openTree(id, { store, strings, lightsFile, book, label, ...share
   function onLayout(layout) {
     live.end('setup');
     received.startOver();
-    player.setLayout(id, layout);
+    tellPlayer('setLayout', layout);
     marks.useLayout(layout);
     ownEffects.tryAgain();
   }
@@ -212,6 +217,7 @@ export function openTree(id, { store, strings, lightsFile, book, label, ...share
     const parts = [marks, moments, live, received, sound, scan, selection, scheduler, show, lights, strings];
     for (const part of parts) part.close();
     isPlayed = false;
+    isLetGo = true;                      // only now: some of them had something to end on the lights
   }
 
   /** LEDs on each string: what the lights say, else what the layout has. */
@@ -313,9 +319,10 @@ export function openTree(id, { store, strings, lightsFile, book, label, ...share
     layout: strings.layout,
     isMeasured: treeLayout.isMeasured,
     setLook: treeLayout.setLook,
-    async become(sample) {
+    /** It is as that sample at once, or that is an error. Resolves when the player knows it. */
+    become(sample) {
       treeLayout.become(sample);
-      await tellStrings();
+      return tellStrings();
     },
     /** The plan to take these off, null if none of them hangs here (tree-layout.js). */
     planWithout: treeLayout.planWithout,

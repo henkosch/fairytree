@@ -13,7 +13,8 @@ const isPlain = params => Object.values(params).every(value => {
 });
 
 /** For what has to be done also if something before it is an error: with a full disk, too, the lights can be switched off.
- * `begin(act)` begins with it at once; `done()` waits for all of them, and only then the first error is told. */
+ * `begin(act)` begins with it at once, before anything is waited for: then the home may be another one
+ * (trees/reloadable-home.js). `done()` waits for all of them, and only then the first error is told. */
 function openAllOfThem() {
   const all = [];
   return {

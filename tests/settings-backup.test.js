@@ -291,6 +291,30 @@ test('a home that was opened anew cannot be written over by the one before, and 
   assert.equal(store.read('settings').brightness, 80);
 });
 
+test('a tree of the home before tells the player nothing any more, for another one has its place', async t => {
+  const store = openStore(fresh()), told = [];
+  const listening = Object.fromEntries(Object.entries(player).map(([name, act]) => [name, (...given) => {
+    told.push(name);
+    return act(...given);
+  }]));
+  const home = openReloadableHome(store, { version: '1', plays: true, player: listening });
+  t.after(() => home.close());
+  await home.play();
+  const former = { ...home }, tree = home.treeOf('1'), second = home.add('Porch');
+  await home.play();
+  const removing = former.remove(second);
+  await home.reopen(() => {}, () => assert.fail('it can be opened'));
+  told.length = 0;
+  await removing;
+  tree.switchLights(false);
+  tree.chooseShow().put('candles', {});
+  tree.next();
+  tree.followFps();
+  assert.throws(() => tree.setBrightness(20), NotSaved);
+  assert.deepEqual(told.filter(name => /^(set|show|end)/.test(name)), []);
+  assert.notEqual(home.treeOf('1').shown().id, null);
+});
+
 test('what could not be saved before is no danger to the files that were restored', async t => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   t.mock.method(console, 'log', () => {});
