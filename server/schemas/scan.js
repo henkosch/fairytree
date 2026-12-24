@@ -388,7 +388,7 @@ export const requests = {
     operationId: 'showMark',
     tags: ['Scan'],
     summary: 'Marking by hand: shows one bright LED, and the marks so far',
-    description: 'What makes no sense is left out without an error.',
+    description: 'A string or an LED that is not there shows nothing, and is no error.',
     querystring: OF_TREE,
     body: {
       type: 'object',

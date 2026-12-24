@@ -1,5 +1,5 @@
 # The workflows name each action by its exact commit. This asks once a month for
-# newer ones, all in one pull request. The program itself needs no packages.
+# newer ones, all in one pull request, and the same for the packages of the server.
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -8,4 +8,11 @@ updates:
       interval: monthly
     groups:
       actions:
+        patterns: ['*']
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      packages:
         patterns: ['*']

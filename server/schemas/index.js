@@ -52,7 +52,8 @@ is no CORS.
 
 | Status | When |
 |---|---|
-| 400 | The body is no JSON object, or the address or the host name is none |
+| 400 | The body is no JSON object, or the address or the host name is none. Something in it is not what the schema \
+says: then it is one of the words named with the request, or the name of the field |
 | 403 | Asked from another website, under a name that is not known here, or past Home Assistant |
 | 404 | \`unknown\`: there is no such request. \`unknown tree\`: no such tree |
 | 405 | Neither \`GET\` nor \`POST\` |

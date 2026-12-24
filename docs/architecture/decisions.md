@@ -2,6 +2,17 @@
 
 The [picture](overview.md) shows how things are meant to be now. It may change: when something new does not fit, it is better to change the picture than to work around it. But a change has a reason, and it stands here: what was decided, why, and what else was thought of. Picture, documents, the test of the imports and the code change together. The newest stands on top.
 
+## 24 December 2026: what came of Fastify
+
+**What it is used for:** the routes, the checks of what comes in, the limits of size, and one place for everything that goes wrong. The [contract](../contracts/http.md#how-a-request-is-answered) says how.
+
+- **Ajv is named in `package.json`, too.** Fastify brings it anyway. Its own setting takes `"5"` for a number everywhere; ours only in an address, where everything is a text.
+- **The schemas do not make the answers.** Fastify can write them by the schema, somewhat faster. But a field that nobody has described would be gone without a word, in the page and in no test.
+- **No plugins.** `@fastify/static` for the files and `@fastify/swagger` for the description would do what some hundred lines of ours do, with more packages. Our own code for files knows which ones the page is made of, and that each has just one address; the description is written so that people can read it.
+- **A wrong type is refused now**, where some requests used to make the best of it: `{"on": 1}` once switched the lights on. The page never sent such a thing.
+
+**Price:** 48 packages, 14 MB, and a start that takes about a third of a second longer on a PC.
+
 ## 24 December 2026: what building the door of the player changed in its API
 
 **Why:** the names and tables were agreed before anybody had built it. Where the code said otherwise, the [document](player-api.md) followed.

@@ -84,6 +84,7 @@ Home Assistant nélkül bármelyik gép megfelel, amely bekapcsolva marad, amíg
 
     git clone https://github.com/henkosch/magic-fairy-tree.git
     cd magic-fairy-tree
+    npm ci --omit=dev --ignore-scripts
     node server.js
 
 Ha a Windows megkérdezi, hogy a Node.js használhatja-e a hálózatot, engedélyezd a magánhálózatokon. Aztán nyisd meg a <http://localhost:8765> címet.

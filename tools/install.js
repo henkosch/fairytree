@@ -8,6 +8,8 @@
  * On Linux and Raspberry Pi: a systemd service (needs sudo). On Windows and Mac
  * it starts when you sign in; as administrator (sudo on a Mac) already when the
  * computer starts. Nothing is copied: the service runs the program where it is.
+ * Before that it gets the packages the program needs (package.json), for which npm
+ * asks the internet.
  *
  * --dry-run FOLDER writes the files there instead of into the system, and only
  * says which commands would follow.
@@ -18,9 +20,8 @@ import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
+import { GET_PACKAGES, ROOT, arePackagesThere } from '../server/packages.js';
 import { NAME, planFor } from './lib/services.js';
-
-const ROOT = path.join(import.meta.dirname, '..');
 
 /** Whose tree it is: the owner of the program's folder, also when called with sudo. */
 const whoAmI = () => (process.platform === 'win32' ? whoOnWindows() : whoOwnsTheFolder());
@@ -36,11 +37,11 @@ function whoOnWindows() {
   return { user: sid, home: os.userInfo().homedir, admin };
 }
 function whoOwnsTheFolder() {
-  const { uid } = fs.statSync(ROOT);
+  const { uid, gid } = fs.statSync(ROOT);
   const user = spawnSync('id', ['-un', String(uid)], { encoding: 'utf8' }).stdout.trim();
   const homes = process.platform === 'darwin' ? '/Users' : '/home';
   const home = process.getuid() === uid ? os.homedir() : `${homes}/${user}`;
-  return { user, uid, home, admin: process.getuid() === 0 };
+  return { user, uid, gid, home, admin: process.getuid() === 0 };
 }
 /** Why it cannot be installed for this owner, or null. The tree runs as the owner
  * of its folder, and that must not be root: a folder made with sudo is root's. */
@@ -133,7 +134,22 @@ async function remove(plan, port) {
   console.log('It does not start by itself any more. Your settings are still there.');
   return 0;
 }
-async function install(plan, port) {
+/** Only if they are missing, or others: npm takes away the old ones first, also if it cannot get the new ones. With sudo
+ * they still belong to whoever the folder belongs to. */
+export function getPackages({ uid, gid, home }) {
+  if (arePackagesThere()) return true;
+  console.log(`Getting the packages the program needs: ${GET_PACKAGES}`);
+  const isOther = process.getuid?.() === 0 && uid;
+  const PATH = [path.dirname(process.execPath), process.env.PATH].join(path.delimiter);         // npm is beside Node
+  const env = { ...process.env, PATH, ...(isOther && { HOME: home }) };
+  const done = spawnSync(GET_PACKAGES, { shell: true, cwd: ROOT, env, encoding: 'utf8', ...(isOther && { uid, gid }) });
+  if (done.status === 0) return true;
+  const [why] = (done.error?.message ?? done.stderr).split(/(?<=\n.*\n)/);
+  console.error(`They could not be fetched from the internet:\n${why.trim()}`);
+  return false;
+}
+async function install(plan, port, me) {
+  if (!getPackages(me)) return 1;
   // An old one, perhaps from another folder, makes room.
   for (const command of plan.stop) call(command);
   if (!(await become(async () => !(await isTaken(port)), 20))) {
@@ -193,7 +209,7 @@ async function main() {
     console.error(`This needs sudo:\n  sudo "${process.execPath}" tools/install.js ${process.argv.slice(2).join(' ')}`);
     return 1;
   }
-  return what === 'remove' ? remove(plan, port) : install(plan, port);
+  return what === 'remove' ? remove(plan, port) : install(plan, port, me);
 }
 
 if (process.argv[1] === import.meta.filename) {

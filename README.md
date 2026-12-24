@@ -84,6 +84,7 @@ Without Home Assistant any computer will do that stays on while the tree is lit:
 
     git clone https://github.com/henkosch/magic-fairy-tree.git
     cd magic-fairy-tree
+    npm ci --omit=dev --ignore-scripts
     node server.js
 
 If Windows asks whether Node.js may use the network, allow it on private networks. Then open <http://localhost:8765>.

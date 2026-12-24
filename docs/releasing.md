@@ -4,7 +4,7 @@ For whoever keeps the project. Everything here is public the moment it is done.
 
 ## Every version
 
-1. Everything that belongs to it is on `main`, and `npm test`, `npm run lint` and `npm run privacy` have nothing to say.
+1. Everything that belongs to it is on `main`, and `npm test`, `npm run lint` and `npm run privacy` have nothing to say. `npm audit` says whether something is known against one of the packages.
 2. The number is the same in three places: `package.json`, `packaging/homeassistant/config.yaml` and the top heading of `CHANGELOG.md`, there with the date in place of "not released yet". Then `npm run api-docs -- --write` brings it into `docs/api/openapi.json`. Tests hold them together. Home Assistant offers an update as soon as the number in `packaging/homeassistant/config.yaml` on `main` is higher, and fetches the image with that number. So push the tag right after `main`; until the image is there an update fails and can be tried again.
    Then `npm run changelog`: it makes `packaging/homeassistant/CHANGELOG.md`, which Home Assistant shows beside the update, from the released part of `CHANGELOG.md`. Nobody writes in that file by hand, and the same test holds the two together.
 3. `git tag v1.2.3 && git push origin main v1.2.3`. That starts three workflows: `test` (everywhere), `install` (on Linux, Mac and Windows) and `docker`, which checks the image and then publishes it.

@@ -71,9 +71,12 @@ Ha azt szeretnéd, hogy a telefonokon és táblagépeken a Home Assistantba val�
 
 1. A program futtatásához **Node.js** kell. Töltsd le a [nodejs.org](https://nodejs.org) oldalról az LTS jelű változatot, és telepítsd az alapbeállításokkal.
 2. **A program:** nyisd meg a [legutóbbi kiadást](https://github.com/henkosch/magic-fairy-tree/releases/latest), és töltsd le a *Source code (zip)* fájlt. Csomagold ki a saját felhasználói mappádba (`C:\Users\A-NEVED`), ne a Letöltésekbe, mert innen fog futni. A kicsomagolt mappában van még egy, `magic-fairy-tree-1.0.0` vagy hasonló néven. A program mappája az, ahol a `server.js` fájlt látod.
-3. **Indítsd el egyszer kézzel.** Nyisd meg a program mappáját az Intézőben, kattints felül a címsorba, írd be, hogy `cmd`, és nyomj Entert. A fekete ablakba írd be:
+3. **Indítsd el egyszer kézzel.** Nyisd meg a program mappáját az Intézőben, kattints felül a címsorba, írd be, hogy `cmd`, és nyomj Entert. A fekete ablakba írd be egymás után ezt a kettőt:
 
+       npm ci --omit=dev --ignore-scripts
        node server.js
+
+   Az első letölti az internetről [a csomagokat](#jó-tudni), amelyek a programhoz kellenek. Néhány másodperc, és csak egyszer kell.
 
    A Windows megkérdezi, hogy a Node.js használhatja-e a hálózatot. **Engedélyezd a magánhálózatokon.** Enélkül a telefonok nem tudják megnyitni az oldalt, és a füzérek válaszai is elvesznek.
 4. Nyisd meg a böngészőben a <http://localhost:8765> címet. A fa világítani kezd, az oldal pedig felajánlja, hogy megkeresi a füzéreidet.
@@ -109,7 +112,10 @@ Raspberry Pi 3 vagy újabb kell hozzá, 64 bites rendszerrel. A parancsok Raspbe
 
        git clone https://github.com/henkosch/magic-fairy-tree.git
        cd magic-fairy-tree
+       npm ci --omit=dev --ignore-scripts
        node server.js
+
+   A harmadik sor letölti [a csomagokat](#jó-tudni), amelyek a programhoz kellenek.
 
 3. Nyisd meg a telefonodon a `http://CÍM:8765` oldalt azzal a címmel, amit a program kiírt (például <http://192.0.2.20:8765>), vagy a `http://raspberrypi.local:8765` címet. A fa világítani kezd, az oldal pedig felajánlja, hogy megkeresi a füzéreidet.
 4. Induljon magától. Nyomj Ctrl+C-t, aztán:
@@ -136,9 +142,12 @@ Dockerben és a Home Assistant alkalmazásaként nem működik: a program ott ne
 
 1. Telepítsd a [Node.js](https://nodejs.org) LTS változatát.
 2. Töltsd le a [legutóbbi kiadás](https://github.com/henkosch/magic-fairy-tree/releases/latest) *Source code (zip)* fájlját, csomagold ki, és tedd azt a mappát, amelyikben a `server.js` van, egy állandó helyre, például a saját mappádba. (Ne a Dokumentumokba, az Íróasztalra vagy a Letöltésekbe: a Mac ezeket nem engedi olvasni a háttérben futó programoknak.)
-3. Nyisd meg a *Terminált*, írd be, hogy `cd ` (szóközzel a végén), húzd az ablakba a mappát, és nyomj Entert. Aztán:
+3. Nyisd meg a *Terminált*, írd be, hogy `cd ` (szóközzel a végén), húzd az ablakba a mappát, és nyomj Entert. Aztán egymás után ezt a kettőt:
 
+       npm ci --omit=dev --ignore-scripts
        node server.js
+
+   Az első letölti az internetről [a csomagokat](#jó-tudni), amelyek a programhoz kellenek. Csak egyszer kell.
 
    Ha a Mac megkérdezi, hogy kereshet-e eszközöket a helyi hálózaton, engedd meg: így éri el a füzéreket.
 4. Nyisd meg a <http://localhost:8765> címet. A fa világítani kezd, az oldal pedig felajánlja, hogy megkeresi a füzéreidet.
@@ -186,7 +195,9 @@ Ha a gép hálózatát nem használhatod, csak az oldal portját nyisd ki (`-p 8
 
 Ha rendszergazdaként vagy `sudo`-val telepítetted, ezeket is úgy add ki.
 
-**Frissítés.** Ha `git clone`-nal töltötted le: `git pull` a mappában, aztán újra a telepítő parancs. Ha zipből: csomagold ki az újat a régi mellé, másold bele a régi `data` mappádat, és ott add ki a telepítő parancsot; ez lecseréli a régit, amelynek a mappáját utána törölheted. Ha `--port` vagy `--data` beállítással telepítettél, add meg őket újra, mert a parancs nem jegyzi meg. Dockerrel: `docker compose pull`, majd `docker compose up -d`. Új Node.js telepítése után is add ki újra a telepítő parancsot, mert máshová kerülhetett.
+**Frissítés.** Ha `git clone`-nal töltötted le: `git pull` a mappában, aztán újra a telepítő parancs. Ez az új csomagokat is letölti, ha vannak. Ha kézzel indítod a programot, a `git pull` után add ki az `npm ci --omit=dev --ignore-scripts` parancsot; ha szükség van rá, a program kiírja, és addig nem indul el. Ha zipből: csomagold ki az újat a régi mellé, másold bele a régi `data` mappádat, és ott add ki a telepítő parancsot; ez lecseréli a régit, amelynek a mappáját utána törölheted. Ha `--port` vagy `--data` beállítással telepítettél, add meg őket újra, mert a parancs nem jegyzi meg. Dockerrel: `docker compose pull`, majd `docker compose up -d`. Új Node.js telepítése után is add ki újra a telepítő parancsot, mert máshová kerülhetett.
+
+**A csomagok** nagyjából ötven kis programkönyvtár másoktól (14 MB), a [Fastify](https://fastify.dev) és amire annak szüksége van: a szerver ezzel válaszol az oldalnak. A telepítő parancs magától letölti őket, ha hiányoznak. Mindig pontosan azok a változatok, amelyekkel a programot kipróbáltuk (`package-lock.json`), és telepítés közben semmi nem fut le belőlük. A Dockerben és a Home Assistant alkalmazásában eleve benne vannak. Utána a programnak nem kell internet.
 
 **Biztonsági mentés.** Az oldalon a **Beállítások → Mentés és visszatöltés** minden beállításodat egyetlen fájlba menti, és onnan vissza is tölti. [Mi van benne?](guide.hu.md#minden-beállítás-mentése-és-visszatöltése) A `data` mappa másolatában minden megvan, a jelszó, a videók és a saját illesztőprogramok is.
 

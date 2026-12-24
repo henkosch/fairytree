@@ -1,6 +1,6 @@
 # Architecture
 
-**State: decided on 24 December 2026.** The folders are as they are described here, nothing goes in a circle any more, and the player has one door and sends events. Fastify, and the smaller folders that the picture names inside the parts, are still to come: [what still comes](#what-still-comes). · [Magyarul](overview.hu.md)
+**State: decided on 24 December 2026.** The folders are as they are described here, nothing goes in a circle any more, and the player has one door and sends events. Fastify answers the web API. The smaller folders that the picture names inside the parts are still to come. · [Magyarul](overview.hu.md)
 
 ## What runs, and who talks to whom
 
@@ -55,15 +55,9 @@ A tap on a card → `POST /api/show` *(1)* → the server decides whether it may
 5. **Shared code uses nobody.**
 6. **There are no circles.** A test refuses every other import. The rules for each folder: [How it is built](../architecture.md#who-may-use-whom).
 
-## What still comes
+## What comes from others
 
-| Today | Then |
-|---|---|
-| The requests of the API are handled by code of our own, and their schemas only describe them | [Fastify](https://fastify.dev): the schema of a request also checks what comes in |
-
-What the program does, the page, the settings and the addresses of the API stay as they are.
-
-**Packages.** Fastify under the API is the one library of the running program that is not ours; an `npm install` brings it. The page has no build step and no framework.
+[Fastify](https://fastify.dev) answers the web API, and the schema of a request also checks what comes in, with [Ajv](https://ajv.js.org). They are the only libraries of the running program that are not ours, and `npm ci` brings them. Only the server uses them. The page has no build step and no framework.
 
 **This may change.** If something new does not fit, the picture is changed, with a reason: [Decisions](decisions.md).
 

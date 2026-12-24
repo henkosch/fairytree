@@ -1,6 +1,7 @@
 # Only what the Dockerfile copies is needed; nothing personal may slip in.
 *
 !package.json
+!package-lock.json
 !LICENSE
 !server.js
 !effects

@@ -5,7 +5,10 @@ FROM node:26-alpine
 RUN apk add --no-cache ffmpeg
 
 WORKDIR /tree
-COPY package.json LICENSE server.js ./
+# Rarely another one, so what comes after it is not made anew every time.
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev --ignore-scripts && npm cache clean --force
+COPY LICENSE server.js ./
 COPY effects effects
 COPY frontend frontend
 COPY packaging/docker packaging/docker

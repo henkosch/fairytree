@@ -157,7 +157,7 @@ The complete list, for the question "can it do this?". How each thing is done is
 ## Running it
 
 - It runs in Home Assistant OS, on Windows, Linux, Raspberry Pi and Mac, and in Docker on Linux. On Linux, Mac and in Docker it was only checked with simulated strings.
-- Without Home Assistant or Docker it needs Node.js 22.15 or newer, and no other packages.
+- Without Home Assistant or Docker it needs Node.js 22.15 or newer, and once the internet, for [the packages](install.md#good-to-know) of the server.
 - One command makes it start with the computer and again after a crash; the same command shows how it is, and removes it. [Installation](install.md#good-to-know)
 - After a power cut or a Wi-Fi failure it finds the lights again by itself, also at a new address.
 - Settings survive a power cut, also one in the middle of saving.

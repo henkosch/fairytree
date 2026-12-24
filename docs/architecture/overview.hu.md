@@ -1,6 +1,6 @@
 # Architektúra
 
-**Állapot: 2026. december 24-én elfogadva.** A mappák már az itt leírt rendben vannak, kör sincs többé, és a lejátszónak egyetlen bejárata van, ahonnan eseményeket küld. A Fastify, és az ábrán a részeken belül látható kisebb mappák még hátravannak: [ami még hátravan](#ami-még-hátravan). · [In English](overview.md)
+**Állapot: 2026. december 24-én elfogadva.** A mappák már az itt leírt rendben vannak, kör sincs többé, és a lejátszónak egyetlen bejárata van, ahonnan eseményeket küld. A webes API-t a Fastify szolgálja ki. Az ábrán a részeken belül látható kisebb mappák még hátravannak. · [In English](overview.md)
 
 ## Mi fut, és ki kivel beszél
 
@@ -55,15 +55,9 @@ Kártya megérintése → `POST /api/show` *(1)* → a szerver eldönti, hogy me
 5. **A közös kód senkit nem használ.**
 6. **Kör nincs.** Egy teszt minden más hivatkozást elutasít. Az egyes mappák szabályai: [How it is built](../architecture.md#who-may-use-whom) (angolul).
 
-## Ami még hátravan
+## Ami mástól van
 
-| Ma | Utána |
-|---|---|
-| Az API kéréseit saját kód kezeli, a sémák csak leírják őket | [Fastify](https://fastify.dev): a kérés sémája a bemenetet is ellenőrzi |
-
-A viselkedés, az oldal, a beállítások és az API címei nem változnak.
-
-**Csomagok.** A futó programban az API alatti Fastify az egyetlen külső könyvtár, ezt egy `npm install` hozza. Az oldalon nincs fordítási lépés és keretrendszer.
+A webes API-t a [Fastify](https://fastify.dev) szolgálja ki, a bejövő adatokat pedig a kérés sémája ellenőrzi, az [Ajv](https://ajv.js.org) segítségével. A futó programban ez a kettő az összes külső könyvtár, az `npm ci` hozza őket, és csak a szerver használja. Az oldalon nincs fordítási lépés és keretrendszer.
 
 **Ez változhat.** Ha valami új nem fér bele, az ábrát igazítjuk, indoklással: [Döntések](decisions.md) (angolul).
 

@@ -85,6 +85,24 @@ test('every part uses only what it may', () => {
   }
 });
 
+test('packages of others are for the server only, and package.json names each', () => {
+  const { dependencies } = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
+  // These two are names of our own for whoever writes an effect, and behind the fence (player/fence.js).
+  const isOurs = name => ['magic-fairy-tree', 'inside'].includes(name);
+  const packagesIn = file => {
+    const imports = fs.readFileSync(path.join(ROOT, file), 'utf8').matchAll(/^import (?:[^'";]*from )?'([^']+)';$/gm);
+    return [...imports].map(([, name]) => name).filter(name => !name.startsWith('.') && !isBuiltin(name) && !isOurs(name));
+  };
+  const used = new Set();
+  for (const file of [...PROGRAM, ...filesOf('tools'), ...filesOf('packaging')]) {
+    for (const name of packagesIn(file)) {
+      assert.ok(file.startsWith('server/'), `${file} may not use ${name}`);
+      used.add(/^(?:@[^/]+\/)?[^/]+/.exec(name)[0]);
+    }
+  }
+  assert.deepEqual([...used].sort(), Object.keys(dependencies).sort());
+});
+
 test('every file that is imported is there', () => {
   // One that is put together while the program runs is not known here.
   const isThere = file => file.includes('${') || fs.existsSync(path.join(ROOT, file));

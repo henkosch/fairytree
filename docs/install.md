@@ -71,9 +71,12 @@ If phones and tablets should also open the page without signing in to Home Assis
 
 1. **Node.js** runs the program. Download the version marked LTS from [nodejs.org](https://nodejs.org) and install it; every question can stay as it is.
 2. **The program:** open the [latest release](https://github.com/henkosch/magic-fairy-tree/releases/latest) and download *Source code (zip)*. Unpack it into your own user folder (`C:\Users\YOUR-NAME`), not into Downloads: it will run from there. Inside is one more folder, named like `magic-fairy-tree-1.0.0`. The program's folder is the one where you see `server.js`.
-3. **Start it once by hand.** Open the program's folder in the Explorer, click into the address line at the top, type `cmd` and press Enter. In the black window type
+3. **Start it once by hand.** Open the program's folder in the Explorer, click into the address line at the top, type `cmd` and press Enter. In the black window type these two, one after the other:
 
+       npm ci --omit=dev --ignore-scripts
        node server.js
+
+   The first one gets [the packages](#good-to-know) that the program needs from the internet, and takes some seconds. It is needed once.
 
    Windows asks whether Node.js may use the network. **Allow it on private networks.** Without that no phone can open the page, and the answers of the lights are lost.
 4. Open <http://localhost:8765> in the browser. The tree lights up. The page offers to find your lights.
@@ -109,7 +112,10 @@ A Raspberry Pi 3 or newer with the 64-bit system. The commands are for Raspberry
 
        git clone https://github.com/henkosch/magic-fairy-tree.git
        cd magic-fairy-tree
+       npm ci --omit=dev --ignore-scripts
        node server.js
+
+   The third line gets [the packages](#good-to-know) that the program needs.
 
 3. Open `http://ADDRESS:8765` on your phone, with the address the program printed (for example <http://192.0.2.20:8765>), or `http://raspberrypi.local:8765`. The tree lights up, and the page offers to find your lights.
 4. Let it start by itself. Press Ctrl+C, then
@@ -136,9 +142,12 @@ It works neither in Docker nor as an app of Home Assistant: there the program ha
 
 1. Install the LTS version of [Node.js](https://nodejs.org).
 2. Download *Source code (zip)* of the [latest release](https://github.com/henkosch/magic-fairy-tree/releases/latest), unpack it, and move the folder with `server.js` in it to where it can stay, for example into your home folder. (Not into Documents, Desktop or Downloads: a Mac does not let background programs read those.)
-3. Open *Terminal*, type `cd ` with a space after it, drag the folder into the window and press Enter. Then
+3. Open *Terminal*, type `cd ` with a space after it, drag the folder into the window and press Enter. Then these two, one after the other:
 
+       npm ci --omit=dev --ignore-scripts
        node server.js
+
+   The first one gets [the packages](#good-to-know) that the program needs from the internet. It is needed once.
 
    If the Mac asks whether it may find devices on your local network, allow it: that is how it reaches the lights.
 4. Open <http://localhost:8765>. The tree lights up, and the page offers to find your lights.
@@ -186,7 +195,9 @@ If you cannot use that network, publish no more than the page (`-p 8765:8765`) a
 
 If you installed as administrator or with `sudo`, do the others that way too.
 
-**Updating.** Where you used `git clone`: `git pull` in the folder, then the install command once more. With a zip: unpack the new one beside the old, copy your old `data` folder into it, and run the install command there; it takes the place of the old one, whose folder you can then delete. If you installed with `--port` or `--data`, give them again: the command does not remember them. With Docker: `docker compose pull`, then `docker compose up -d`. Also after installing a new Node.js run the install command again, because its place may have changed.
+**Updating.** Where you used `git clone`: `git pull` in the folder, then the install command once more. It gets new packages, too, if there are any. If you start the program by hand, call `npm ci --omit=dev --ignore-scripts` after `git pull`; when that is needed, the program says so and does not start before. With a zip: unpack the new one beside the old, copy your old `data` folder into it, and run the install command there; it takes the place of the old one, whose folder you can then delete. If you installed with `--port` or `--data`, give them again: the command does not remember them. With Docker: `docker compose pull`, then `docker compose up -d`. Also after installing a new Node.js run the install command again, because its place may have changed.
+
+**The packages** are some fifty small libraries of others (14 MB) around [Fastify](https://fastify.dev), which the server uses to answer the page. The install command gets them by itself if they are missing. It is always just the versions this program was tried with (`package-lock.json`), and nothing of them is run while they are installed. In Docker and in the app for Home Assistant they are included. Afterwards the program needs no internet.
 
 **Backups.** On the page, **Settings → Save and restore** puts all your settings into one file, and restores them from it. [What is in it](guide.md#saving-and-restoring-all-settings). A copy of the folder `data` has everything, also the password, clips and drivers of your own.
 

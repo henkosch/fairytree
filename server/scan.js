@@ -32,15 +32,11 @@ const total = list => list.reduce((sum, value) => sum + value, 0);
 /** So many marks each string needs: from one alone nobody knows how long a turn is. */
 const FEWEST_MARKS = 2;
 /** Marks set by hand: a list for each string of the LEDs in front. Null if that cannot be this tree. */
-function layoutFromMarks({ strings, clockwise, stacked, width }, leds) {
-  if (!Array.isArray(strings) || strings.length !== leds.length) return null;
-  const marks = strings.map((list, s) => {
-    const real = Array.isArray(list) ? list.filter(i => Number.isInteger(i) && i >= 0 && i < leds[s]) : [];
-    return [...new Set(real)].sort((a, b) => a - b);
-  });
+function layoutFromMarks({ strings, clockwise = false, stacked = false, width = WIDTH.usual }, leds) {
+  if (strings.length !== leds.length) return null;
+  const marks = strings.map((list, s) => [...new Set(list.filter(i => i < leds[s]))].sort((a, b) => a - b));
   if (marks.some(list => list.length < FEWEST_MARKS)) return null;
-  const itsWidth = Math.min(WIDTH.most, Math.max(WIDTH.least, Number(width) || WIDTH.usual));
-  return markedTree({ leds, marks, clockwise: !!clockwise, stacked: !!stacked, width: itsWidth });
+  return markedTree({ leds, marks, clockwise, stacked, width: Math.min(WIDTH.most, Math.max(WIDTH.least, width)) });
 }
 
 /**
@@ -162,10 +158,9 @@ export function openScan(store, { show, find, ledsNow, setLayout, jobs }) {
       pattern.begin(dim ? { level: SCAN.level.map(value => Math.round(DIM * value)) } : {});
     },
     /** One bright LED, and the marks set so far: for telling the map by hand. */
-    point({ string, at, marks }) {
-      if (!Number.isInteger(string) || !Number.isInteger(at)) return;
+    point({ string, at, marks = [] }) {
       fitLayout();
-      pattern.begin({ point: [string, at], marks: Array.isArray(marks) ? marks : [] });
+      pattern.begin({ point: [string, at], marks });
     },
     remove({ id, all }) {
       drop(videos.all().filter(video => all || video.id === id));
@@ -174,7 +169,7 @@ export function openScan(store, { show, find, ledsNow, setLayout, jobs }) {
       map.save();
     },
     settle({ clockwise }) {
-      if (typeof clockwise === 'boolean') map.settle(clockwise);
+      map.settle(clockwise);
     },
     use() {
       const found = map.get();

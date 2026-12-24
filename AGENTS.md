@@ -4,7 +4,7 @@ People are welcome to read it too. It covers three jobs: [an effect](#make-an-ef
 
 ## What this is
 
-Magic Fairy Tree plays light effects on the LED strings of a real Christmas tree. It knows where in space every single LED hangs, so an effect paints a picture in three dimensions, not a pattern along a wire. A small server (Node, no packages at all) runs at somebody's home and sends 30 pictures a second to the lights. A web page shows the same picture on a tree in 3D; it is the remote control, and without a server it is the online demo.
+Magic Fairy Tree plays light effects on the LED strings of a real Christmas tree. It knows where in space every single LED hangs, so an effect paints a picture in three dimensions, not a pattern along a wire. A small server (Node, and [Fastify](https://fastify.dev) to answer the page) runs at somebody's home and sends 30 pictures a second to the lights. A web page shows the same picture on a tree in 3D; it is the remote control, and without a server it is the online demo.
 
 An effect is a pure function: the time goes in, one colour for each LED comes out. The same file runs in several processes and in every browser, and all of them have to draw exactly the same.
 
@@ -20,7 +20,7 @@ An effect is a pure function: the time goes in, one colour for each LED comes ou
 | `docs/contracts/` | what the parts have agreed on |
 | `docs/api/openapi.json` | every request of the web API, made from `server/schemas/` by `npm run api-docs` |
 
-You need Node 22.15 or newer and this repository. Without them you can still write an effect. Give the person the whole code to paste into the effect editor: <https://henkosch.github.io/magic-fairy-tree/>, "My effects", "As code". It runs there at once on a tree in 3D, says on which line a mistake is, and its "Check" tells the numbers explained [below](#check-it-and-look-at-it). Ask them what they see and for these numbers, for you cannot look yourself. From there they save the file for their own tree.
+You need Node 22.15 or newer and this repository; the server also needs `npm ci --ignore-scripts` once, the tools for effects do not. Without them you can still write an effect. Give the person the whole code to paste into the effect editor: <https://henkosch.github.io/magic-fairy-tree/>, "My effects", "As code". It runs there at once on a tree in 3D, says on which line a mistake is, and its "Check" tells the numbers explained [below](#check-it-and-look-at-it). Ask them what they see and for these numbers, for you cannot look yourself. From there they save the file for their own tree.
 
 ## Make an effect
 
@@ -375,7 +375,8 @@ A driver makes other lights understand the program: one file that finds them, se
 
 Read [docs/architecture.md](docs/architecture.md) first: it is one page, and leads to the contracts between the parts. If a change breaks one, change the document in the same commit.
 
-- No packages. Node, ES modules, and what the browser has.
+- No packages but Fastify and Ajv, which only the server uses: Node, ES modules, and what the browser has. `npm ci --ignore-scripts` gets them. Another version of them goes into `package.json` exactly, with a new `package-lock.json`; look at `npm audit`, and at what else came along.
+- A new request is a route in `server/routes/` and a schema in `server/schemas/`, in the files of the same topic: what is in the schema need not be checked in the route.
 - Simple and readable before clever. Comments say why, in plain English, for somebody who does not know the code.
 - Code in `effects`, `shared` (but for `shared/node`) and parts of `frontend` runs in the browser and in Node: no `fs`, no `document` there.
 - `shared` imports nobody, `effects` only `shared`, the server of the player only `player/index.js`, through which only plain data goes, and nothing goes in a circle: a test holds the tables in the document. What only one part needs stays in that part.

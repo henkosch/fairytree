@@ -42,7 +42,7 @@ Somebody taps a show. What happens until it shines:
 On the page `frontend/shell/card.js` hears the tap, `cards.js` hands it on, and `surroundings.js` (`pickCard`) knows what it means just now: usually to play that show.
 `current-show.js` (`choose`, then `attempt`) puts it into the picture, with the changes this browser last made to it (where nothing may flash, once it is checked), and tells the real tree (`tellTree`). From there:
 
-1. `frontend/data/connection.js` sends `POST api/show`. `server/requests.js` checks whether whoever asks may ask, and `server/api.js` whether there is such a show.
+1. `frontend/data/connection.js` sends `POST api/show`. `server/requests.js` checks whether whoever asks may ask, the schema what is in it, and `server/routes/playing.js` whether there is such a show.
 2. `server/play-on.js` (`playOn`): each tree counts the choice (`chooseShow`). If nothing may flash, the show is checked now (`wouldFlash`), which takes a moment. Where somebody chose something else meanwhile, that wins. Several trees get one common start.
 3. `server/choosing.js` (`put`): what a browser is trying on the tree makes way.
 4. `server/program.js` (`pick`): who decides from now on, the timetable, somebody, or a group that takes turns; and how long until the next one.
@@ -68,7 +68,7 @@ The timetable and a group that takes turns begin at step 4, and so does an own e
 
 - `shared` and `effects` run in the browser and in Node: no `fs`, no `document`. What only Node can use, and both `server` and `player` need, is in `shared/node`; no browser gets it.
 - Of the player the server uses `player/index.js` and nothing else ([what goes through it](architecture/player-api.md)); the test looks at that, too.
-- No dependencies: Node 22.15 or newer and what the browser has. The 3D library, the code editor and the fonts are shipped as files, in `frontend/vendor`.
+- Of others only [Fastify](https://fastify.dev) and [Ajv](https://ajv.js.org), and only in the server; everything else needs nothing but Node 22.15 or newer and what the browser has. The 3D library, the code editor and the fonts are shipped as files, in `frontend/vendor`.
 - No kind of lights is named outside `player/drivers/`, except in texts for people.
 - Nothing assumes a number of strings or LEDs. The page makes no request to any other machine.
 
@@ -127,7 +127,8 @@ The folders of the page: `data` is what the server or this browser knows, `ui` w
 | what somebody chooses, and what comes after it by itself | `server/play-on.js`, `server/choosing.js`, `server/program.js`; its parts: `timetable.js`, `turns.js`, `playable.js`, `night.js`, `trusted-clock.js` | [player.md](contracts/player.md) |
 | an effect or a brightness for a moment, and then back | `server/moment.js`; it is seen by way of `server/show.js` and `server/brightness.js` | [player.md](contracts/player.md#for-a-moment) |
 | several trees, and what they share | `server/home.js`, `server/own-shows.js`; one tree: `server/tree.js` | [player.md](contracts/player.md#several-trees) |
-| a request, the state | `server/api.js`, `server/http.js`, `frontend/data/connection.js`; its schema: `server/schemas/` | [openapi.json](api/openapi.json), why it is so: [http.md](contracts/http.md) |
+| a request, the state | `server/routes/`, its schema in the file of the same name in `server/schemas/`; what holds for all: `server/requests.js`, `server/api.js`, `server/by-schema.js`; the page: `frontend/data/connection.js` | [openapi.json](api/openapi.json), why it is so: [http.md](contracts/http.md) |
+| the packages of others | `package.json`, `package-lock.json`, `server/packages.js`, `tools/install.js`, `Dockerfile` | [install.md](install.md#good-to-know) |
 | who may ask, and what is public without a password | `server/guard.js`, `server/requests.js`, `server/password.js`, `server/sign-in.js` | [security.md](security.md) |
 | what is kept | `server/store.js`, `server/files.js`; what could not be kept is tried again: `server/until-kept.js` | [data.md](contracts/data.md) |
 | all settings as one file, saved and restored | `server/settings-backup.js`, `server/settings-check.js`, `server/settings-restore.js`, `server/lasting-home.js`, `shared/settings-file.js`, `frontend/panels/backup/` | [settings-file.md](contracts/settings-file.md) |

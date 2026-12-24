@@ -157,7 +157,7 @@ A teljes lista arra a kérdésre, hogy „tudja-e ezt is?”. Hogy mit hogyan ke
 ## Működés
 
 - Fut Home Assistant OS-en, Windowson, Linuxon, Raspberry Pi-n és Macen, Linuxon Dockerben is. Linuxon, Macen és Dockerben csak szimulált füzérekkel ellenőriztük.
-- Home Assistant és Docker nélkül a Node.js 22.15-ös vagy újabb változata kell hozzá, más csomag nem.
+- Home Assistant és Docker nélkül a Node.js 22.15-ös vagy újabb változata kell hozzá, és telepítéskor egyszer internet a szerver [csomagjaihoz](install.hu.md#jó-tudni).
 - Egyetlen parancs gondoskodik arról, hogy a géppel együtt elinduljon, és összeomlás után is újrainduljon; ugyanez a parancs mutatja meg az állapotát, és ezzel is távolítható el. [Telepítés](install.hu.md#jó-tudni)
 - Áramszünet vagy wifihiba után magától újra megtalálja a füzéreket, új címen is.
 - A beállítások az áramszünetet is túlélik, akkor is, ha éppen mentés közben jön.

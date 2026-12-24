@@ -111,9 +111,8 @@ export function openVideos({ store, ledsNow, onComplete }) {
   /** The one that stopped halfway, or a new one. */
   function find({ name, size }) {
     if (isClosed) throw new Refused(409, 'busy');
-    if (!Number.isInteger(size) || size <= 0) throw new Refused(400, 'no_video');
     if (size > LARGEST) throw new Refused(413, 'too_large');
-    const itsName = String(name).slice(0, LONGEST_NAME);
+    const itsName = name.slice(0, LONGEST_NAME);
     const half = videos.find(video => video.state === 'sending' && video.name === itsName && video.size === size);
     if (half) return half;
     if (videos.length >= MOST_VIDEOS) throw new Refused(409, 'too_many');
