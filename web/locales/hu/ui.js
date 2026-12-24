@@ -10,6 +10,7 @@ export default {
   tree_tries_code: 'Valaki kódot próbál a fán',
   tree_plays_other: 'A fát most egy másik program vezérli ({from}).',
   tree_follows_music: 'A fa most zenét követ, amelyet egy másik telefon vagy számítógép hall',
+  microphone: 'Amit a mikrofon hall: a mikrofon beállításai',
   tree_follows_device: 'A fa most zenét követ.',
   tree_your_code: 'A valódi fán a te kódod megy',
   tree_shows_this: 'A valódi fán is ez megy',

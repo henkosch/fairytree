@@ -9,6 +9,7 @@ import { findMusicEffect } from '../../../music/index.js';
 import { USUAL_RATE } from '../../../shared/frame-rate.js';
 import { memory } from '../../data/storage.js';
 import { openBand } from './band.js';
+import { openMeterFeed } from './meter-feed.js';
 import { openMicrophone } from './microphone.js';
 import { canReach, openTreeSide } from './tree-side.js';
 
@@ -48,7 +49,9 @@ export function openSession({ connection, page, view, name, changed }) {
 
   const keep = () => memory.set({ music: { effect: effect.id, sensitivity, microphone } });
   const follow = () => playing?.tree?.follow();
-  const guest = { name, switched: follow, left: () => finish('chosen') };
+  /** see(sound) many times a second as long as the microphone listens. Returns what ends that. */
+  const watchSound = openMeterFeed(() => (phase === 'on' ? playing.band.takeSound() : null));
+  const guest = { name, switched: follow, left: () => finish('chosen'), watchSound };
 
   // ---------------------------------------------------------------- the end
   function finish(why) {
@@ -158,6 +161,7 @@ export function openSession({ connection, page, view, name, changed }) {
     },
     /** How loud it is, 0 to 1, and how many beats there were; null if nothing is heard. */
     heard: () => (phase === 'on' ? playing.band.heard() : null),
+    watchSound,
     start,
     stop: () => finish(''),
     choose(id) {

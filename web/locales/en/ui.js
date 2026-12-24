@@ -10,6 +10,7 @@ export default {
   tree_tries_code: 'Somebody is trying code on the tree',
   tree_plays_other: 'Another program is playing on the tree now ({from}).',
   tree_follows_music: 'The tree follows music that another phone or computer hears',
+  microphone: 'What the microphone hears: open its settings',
   tree_follows_device: 'The tree follows music now.',
   tree_your_code: 'Your code is on the real tree',
   tree_shows_this: 'The real tree shows this, too',

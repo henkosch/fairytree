@@ -21,10 +21,10 @@ import { openResting } from './resting.js';
 
 /** From which strength on they count, in dB below as loud as can be, unless somebody knows better. High notes are always
  * weaker than deep ones. */
-const USUAL_QUIET_DB = { level: -54, bass: -56, middle: -58, treble: -68 };
+export const USUAL_QUIET_DB = { level: -54, bass: -56, middle: -58, treble: -68 };
 const PARTS = Object.keys(USUAL_QUIET_DB);
 /** Halfway to its ends the slider for the sensitivity moves that by so much. */
-const SENSITIVITY_DB = 20;
+export const SENSITIVITY_DB = 20;
 
 const SOFTER_S = 0.13; // so slowly a level sinks: what the lights show has to glide
 const SWELLS_S = 0.25;
@@ -39,7 +39,7 @@ const MUSIC = { swell: 0.35, beats: 5, seconds: 10 };
 
 /** Where the parts are between the deepest notes and the highest. */
 const HIGH = { level: 0.5, bass: 0, middle: 0.5, treble: 1 };
-const BANDS = 8;
+export const BANDS = 8;
 
 const PITCHES = 6;
 
@@ -92,9 +92,14 @@ function entryAt(entries, moment) {
 /** Which of the bands belong to one of the eight. */
 const shareOf = (i, count) => ({ from: Math.floor((i * count) / BANDS), to: Math.ceil(((i + 1) * count) / BANDS) });
 const strongestOf = (bands_db, { from, to }) => Math.max(...bands_db.slice(from, to));
+/** Eight of any number of bands. */
+export const strongestOfEach = bands =>
+  Array.from({ length: BANDS }, (_, i) => strongestOf(bands, shareOf(i, bands.length)));
 /** From which strength on a band counts: between those of the parts below and above it. */
 const quietAt = (high, { bass, middle, treble }) =>
   high < 0.5 ? bass + (middle - bass) * 2 * high : middle + (treble - middle) * (2 * high - 1);
+/** The same for one of the eight. */
+export const quietOf = (i, quiet_db) => quietAt(i / (BANDS - 1), quiet_db);
 
 /** `bands` are those in which the beats are looked for: { isDeep, counts } for each (beats.js). `apart` says how many
  * pieces of sound one has to go back until they have nothing in common any more. `quiet_db` is from which strength on

@@ -15,6 +15,7 @@ import { openChooser } from './chooser.js';
 import { openEditing } from './editing.js';
 import { openFilming } from './filming.js';
 import { openFullScreen } from './full-screen.js';
+import { openMicrophoneSign } from './microphone-sign.js';
 import { openPage } from './page.js';
 import { openPictureAway } from './picture-away.js';
 import { openPlaces } from './places.js';
@@ -89,6 +90,7 @@ export function openSurroundings(begun) {
   const filming = openFilming({ ...begun, title: () => title.name(), redraw });
   const pictureAway = openPictureAway({ filming, covers: coverTop });
   const title = openTitle({ ...begun, side, sheet, filming, codeOnTree: () => askAboutCode() });
+  const microphoneSign = openMicrophoneSign({ ...begun, trail, side });
   const treeChooser = openTreeChooser({ ...begun, trail, side, sheet, places, filming, redraw, follow: does.follow });
   const playing = openBackAndForward({ ...begun, cards, chooser, places, editing, filming, send, choose, redraw });
   openButtons({ view, trail, sheet, fullScreen, editing, filming, does: { ...does, speak, redraw } });
@@ -173,6 +175,7 @@ export function openSurroundings(begun) {
     if (state) lights.show(all ? { ...state, timetable: null } : state);
     treeChooser.draw();
     title.draw();
+    microphoneSign.draw();
     pictureAway.followFilm();
     bar.draw(title.where(), { isOnlyHere: !current.isInStep(), tree: treeChooser.name() });
     chooser.draw();

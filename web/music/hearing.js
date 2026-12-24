@@ -32,6 +32,7 @@ export function openHearing({ rate }) {
   });
   const bands = bandsOf(pitchOf);
   const moments = openMoments({ bands, apart: 2 });
+  let strongest = null; // each band at its strongest since somebody asked, in dB
   let filled = 0; // samples of the piece that is being filled
 
   function hearPiece() {
@@ -41,9 +42,11 @@ export function openHearing({ rate }) {
       for (let i = from; i < to; i++) power += strengths[i] ** 2;
       return 10 * Math.log10(power + 1e-12);
     };
+    const bands_db = bands.map(decibels);
+    strongest = strongest ? strongest.map((db, i) => Math.max(db, bands_db[i])) : bands_db;
     moments.hear({
       parts_db: Object.fromEntries(parts.map(part => [part.name, decibels(part)])),
-      bands_db: bands.map(decibels),
+      bands_db,
       lasts_s,
     });
   }
@@ -68,6 +71,14 @@ export function openHearing({ rate }) {
       }
     },
     setSensitivity: moments.setSensitivity,
+    bandCount: bands.length,
+    /** How strong each band was at its strongest since this was asked last, in dB; null if nothing was heard at all.
+     * For the meter (strengths.js): it is what the microphone gives, in no measure of the room. */
+    takeStrongest() {
+      const taken = strongest;
+      strongest = null;
+      return taken;
+    },
     now: () => moments.now(),
     get time() {
       return moments.time;

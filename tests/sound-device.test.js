@@ -201,6 +201,14 @@ test('several devices are kept apart: each tree hears the one it wants, or which
   wanted = '192.0.2.44';
   say('192.0.2.9', { isOurs: true, name: '0a1b2c', count: 2 });
   assert.equal(heard.kitchen.length, 2);
+  // WLED is gone, and another device got its address, or it says its name at once: then it is the same.
+  for (const [address, name] of [['192.0.2.7', '4d5e6f'], ['192.0.2.8', '7a8b9c']]) {
+    if (name === '7a8b9c') say(address);
+    say(address, { isOurs: true, name });
+    now.time += 3.5;
+    say(address, { isOurs: true, name, count: 1 });
+  }
+  assert.deepEqual(port.devices().map(({ id }) => id), ['0a1b2c', '4d5e6f', '7a8b9c']);
   now.time += 700;
   assert.deepEqual(port.devices(), []);
 });

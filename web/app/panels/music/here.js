@@ -5,8 +5,10 @@ import { PROJECT } from '../../ui/addresses.js';
 import { el, icon } from '../../ui/dom.js';
 import { current } from '../../ui/i18n.js';
 import { keyed, refill } from '../../ui/refill.js';
+import { whileSeen } from '../../ui/while-seen.js';
 import { listMicrophones, watchMicrophones, whyNoMicrophone } from './microphone.js';
 import { effectChoice, microphoneChoice, sensitivitySlider } from './controls.js';
+import { openMeter } from './meter.js';
 import { openSession } from './session.js';
 
 const DEMO = 'https://henkosch.github.io/magic-fairy-tree/';
@@ -43,6 +45,11 @@ export function openHere(box, { connection, page, view, t }) {
   sign.setAttribute('aria-hidden', 'true');
   const says = el('p', { className: 'music-says' });
   says.setAttribute('role', 'status');
+  const meter = openMeter(t);
+  const unwatchMeter = whileSeen(meter.element, () => {
+    const ends = [meter.play(), session.watchSound(meter.hear)];
+    return () => ends.forEach(end => end());
+  });
   let beats = 0;
   let isOnTree; // as the switch says it here
   function look() {
@@ -52,8 +59,7 @@ export function openHere(box, { connection, page, view, t }) {
     sign.style.setProperty('--loud', heard.swell.toFixed(2));
     if (heard.beats !== beats) sign.animate([{ scale: 1.25 }, { scale: 1 }], 260);
     beats = heard.beats;
-    if (heard.quiet_s > QUIET_S) say('music.quiet');
-    else if (heard.hasHeard) say('music.hears');
+    say(heard.quiet_s > QUIET_S ? 'music.quiet' : '');
   }
   function say(key) {
     const text = key ? t(key) : '';
@@ -134,6 +140,7 @@ export function openHere(box, { connection, page, view, t }) {
       el('p', { className: 'lead' }, t('music.what')),
       ...(why ? instead(why) : [startButton(now), says, isRelayed() && now.canReach ? note('music.relayed') : null]),
       now.note ? el('p', { className: 'music-note', role: 'status' }, t(now.note)) : null,
+      ...(now.phase === 'on' ? [meter.element, el('p', { className: 'note' }, `${t('music.meter_note')} ${t('music.meter_marks')}`)] : []),
       ...(why ? [] : whichOne(now)),
       ...(why ? [] : [where(now), ...effectChoice(t, now.effect.id, session.choose)]),
       ...(why ? [] : sensitivitySlider(t, now.sensitivity, session.setSensitivity)),
@@ -149,6 +156,7 @@ export function openHere(box, { connection, page, view, t }) {
     isOver = true;
     unwatchMicrophones();
     clearInterval(looking);
+    unwatchMeter();
     if (session.now.phase === 'on') left = { at: performance.now(), language: current() };
     session.close();
   };

@@ -105,3 +105,15 @@ test('the table of the tools has every one of them, and no other', () => {
   const there = fs.readdirSync(path.join(ROOT, 'tools')).filter(name => /\.(?:js|wsf)$/.test(name));
   assert.deepEqual(named.sort(), there.sort());
 });
+
+test('in both languages the page on security says of the same port when it is open', () => {
+  /** What is said under the heading with this number. */
+  const under = (file, number) => read(file).split(/^## /m)[number];
+  const inEnglish = read('docs/security.md').match(/^## .*$/gm);
+  const other = inEnglish.indexOf('## Other light programs') + 1;
+  const microphone = inEnglish.indexOf('## A separate microphone device') + 1;
+  for (const [file, bars] of [['docs/security.md', /\bbars\b/], ['docs/security.hu.md', /\bsávok\b/]]) {
+    assert.match(under(file, microphone), bars, file);
+    assert.doesNotMatch(under(file, other), bars, file);
+  }
+});

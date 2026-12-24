@@ -68,6 +68,7 @@ The complete list, for the question "can it do this?". How each thing is done is
 - A separate microphone device can take the place of the phone: a Home Assistant Voice PE with our addition to its firmware, or an ESP32 with WLED (the latter *simulated only*). It was tried with one Voice PE and a real tree. [How it is set up](music.md)
 - With such a device the tree moves with every sound while no page is open, and goes on softly in silence.
 - You can choose which microphone listens: one of those of the phone or computer, or for each tree one of the microphone devices in your home.
+- Small bars show live what each microphone hears, in the music panel and on the picture of the tree, so you see whether it works.
 - The 3D tree also shows what a microphone device or another light program is playing on the real tree.
 - LedFx, xLights and other light programs can play on the tree by DDP (*simulated only*). It is off until you switch it on. [How it is done](programs.md)
 - When the other program stops, your effect comes back by itself.

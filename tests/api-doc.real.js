@@ -12,7 +12,7 @@ import { DATA, start, stop } from './help/run-server.js';
 import { eventually } from './help/wait.js';
 import { phonesAround, viewOf } from '../tools/lib/made-up-scan.js';
 import { shows } from '../web/shared/catalogue.js';
-import { KINDS, openMessages } from '../web/shared/picture-messages.js';
+import { KINDS, openMessages } from '../web/shared/messages.js';
 import naturalTree from '../web/trees/natural.js';
 
 const HOW = { timeout: 120000 };
@@ -203,13 +203,15 @@ test('pictures to the lights, and from them', HOW, async () => {
   for (let from = 0; from < 3; from++) await ask('sendPictures', { ...one, query: { from, made: 1000 + 33 * from } });
   const messages = async body => openMessages()(new Uint8Array(await new Response(body).arrayBuffer()));
   const [newest] = await eventually('a picture is there', async () => {
-    const all = await messages(await ask('watchPictures', { query: { one: '' } }));
-    return all[0].kind === KINDS.picture && all;
+    const all = await messages(await ask('watch', { query: { what: 'pictures,sound', one: '' } }));
+    assert.deepEqual(all.map(({ kind }) => kind).filter(kind => ![KINDS.picture, KINDS.end].includes(kind)), [KINDS.alive, KINDS.sound]);
+    return all[1].kind === KINDS.picture && [all[1]];
   });
   assert.equal(newest.bytes.length, size);
-  await ask('watchPictures', { query: { fps: 99 }, status: 400 });
+  await ask('watch', { query: { what: 'pictures', fps: 99 }, status: 400 });
+  await ask('watch', { query: { what: 'noise' }, status: 400 });
   // The one without an end begins at once.
-  const reader = (await ask('watchPictures', { query: { fps: 30 } })).getReader();
+  const reader = (await ask('watch', { query: { what: 'pictures', fps: 30 } })).getReader();
   const [first] = openMessages()((await reader.read()).value);
   assert.equal(first.kind, KINDS.alive);
   await reader.cancel();
@@ -303,6 +305,7 @@ test('a map of real videos, on a server that plays no lights', HOW, async () => 
   for (const id of ['getLightMaps', 'searchLights', 'setHomeAssistant'])
     await ask(id, { ...(id === 'setHomeAssistant' && { fields: { address: '127.0.0.1' } }), status: 409 });
   await ask('beginPictures', { status: 409 });
+  await ask('watch', { query: { what: 'sound', one: '' }, status: 409 });
 });
 
 test('the page of the description hands requests on, but only its own', HOW, async t => {

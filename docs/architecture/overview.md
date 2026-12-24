@@ -21,7 +21,7 @@ A **call** waits for the answer. A **message** is sent, and nobody waits.
 | # | From → to | Kind | What goes over it | Described in |
 |---|---|---|---|---|
 | 1 | Frontend → Server | call | HTTP and JSON: `POST` for what somebody does, `GET /api/state` for the whole state every 3 seconds | [Server API](../contracts/http.md), [all requests (OpenAPI)](../api/openapi.json); `npm run api-docs` shows them in Swagger UI |
-| 2 | Server ⇢ Frontend | message | The picture on the tree, for the 3D tree, while music or another program plays; and the values of the microphone's meter. An HTTP answer without an end, in pieces | [Pictures on the tree](../contracts/http.md#the-pictures-on-the-tree) |
+| 2 | Server ⇢ Frontend | message | The picture on the tree, for the 3D tree, while music or another program plays; and the values of the microphone's meter. An HTTP answer without an end, in pieces | [What comes by itself](../contracts/http.md#what-comes-by-itself) |
 | 3 | Frontend ⇢ Server | message | Pictures of an effect that is tried in the editor, and what the phone's microphone hears | [Live pictures](../contracts/code.md) |
 | 4 | Home Assistant ⇄ Server | message | MQTT: orders in, state out | [MQTT topics](../contracts/mqtt.md) |
 | 5 | Server ⇄ Data folder | call | JSON files and own effects | [Files](../contracts/data.md) |

@@ -21,6 +21,14 @@ Az eszköznek és a fát vezérlő gépnek ugyanazon az otthoni hálózaton kell
 
 Az oldalon válaszd a **Bulis** szűrőt, majd a **Zenére mozgó fények** sort, vagy nyisd meg a **Beállítások → Zene** pontot. Ott válaszd a **Külön mikrofonos eszköz** lehetőséget, és kapcsold be a **Kövesse a zenét** kapcsolót. Az oldal megmondja, elérhető-e eszköz, és hall-e zenét.
 
+**Működik?** Nyolc sáv élőben mutatja, mit hall az eszköz, a mély hangoktól a magasakig. Már a **Kövesse a zenét** bekapcsolása előtt is mozognak, így előbb kipróbálhatod az eszközt:
+
+- **Nem érkezik semmi:** a sávok laposak és szürkék. [Mit tegyél?](#ha-nem-jön-semmi)
+- **Csend van:** a sávok alacsonyak, de látszanak: az eszköz működik.
+- **Hall valamit:** a sávok együtt ugrálnak a hanggal. A fények csak azt követik, ami a kis jelek fölé ér; a jeleket az **érzékenység** mozgatja.
+
+Ha több eszköz küld, mindegyiknek saját sávjai vannak: tapsolj az egyik mellett, és látod, melyik az. Amíg a fények mikrofont követnek, a fa képén is van egy gomb apró sávokkal; ez a mikrofon kiválasztásához visz.
+
 - Ez a fához tartozik, nem a telefonodhoz: az oldal bezárása és áramszünet után is folytatódik. Ha több fád van, mindegyiknek külön kapcsolója van.
 - Amíg be van kapcsolva, a fa végig a zenéhez választott effektet mutatja. Mindenre mozdul, amit az eszköz hall, akár zene, akár nem, csendben pedig nyugodtan megy tovább. Ha három másodpercig semmi nem jön az eszköztől, visszatér a megszokott effekt.
 - Kikapcsol, ha valaki effektet, csoportot vagy az időzítést választja. A kikapcsolt fények kikapcsolva maradnak, bármi szól is.
@@ -98,7 +106,7 @@ A WLED az egész hálózatnak küld. Ha a fát vezérlő gép másik hálózaton
 | Mikrofonos eszköztől nem érkezik semmi | Be van kapcsolva az eszköz, és a küldés is? A Voice PE-n erre a *Send music to the tree* kapcsoló való. Jó a cím? Nem változott meg? Adj a fát vezérlő gépnek állandó címet a routeren. Dockerben a gép saját hálózata kell (`network_mode: host`), ahogy a `compose.yml` fájlunkban van |
 | A kiválasztott eszköztől most nem érkezik semmi | Be van kapcsolva az eszköz, és a küldés is? Ha másikat szeretnél, válaszd ki a listából. Ha egy WLED-es eszköz új címet kap, a fának az új eszköz: adj neki állandó címet a routeren |
 | Egy Voice PE csak címmel szerepel a listában, név nélkül | A kiegészítés régebbi változata fut rajta: telepítsd újra az ESPHome Device Builderben |
-| Az eszköz elérhető, és csend van, pedig szól a zene | Tedd közelebb a hangszóróhoz, vagy vedd feljebb az érzékenységet |
+| Az eszköz elérhető, és csend van, pedig szól a zene | Ha a sávok alacsonyak maradnak, tedd közelebb a hangszóróhoz. Ha mozognak, de nem érnek a jelek fölé, vedd feljebb az érzékenységet |
 | Egy másik program már figyeli az ilyen eszközöket | A fát vezérlő gépen egy másik program használja a 11988-as portot, például a LedFx. Zárd be |
 | A fa csendben is mozog | Vedd lejjebb az érzékenységet. WLED-nél emeld a *Squelch* értékét |
 
