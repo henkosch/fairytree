@@ -247,10 +247,10 @@ export function openLive({ show, lights, layout, supervisor, isMeasuring, gently
       if (sender && token === sender.token) leave('stopped');
       return { ok: true };
     },
+    /** The players may go on under other settings (home.js), so they have to hear that this is over. */
     close() {
-      clearInterval(timer);
+      end('chosen');
       clearTimeout(returning);
-      sender?.quick?.steady.close();
     },
   };
 }

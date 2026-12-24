@@ -6,6 +6,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { openJobs } from '../server/scan-jobs.js';
 import { openPattern } from '../server/scan-pattern.js';
+import { sweepScans } from '../server/scan-videos.js';
 import { openStore } from '../server/store.js';
 import { settled } from './help/wait.js';
 
@@ -62,4 +63,17 @@ test('a missing ffmpeg is looked for only while somebody wants to know', async t
   assert.equal(looks, 3);
   await settled();
   assert.ok(calls > 0);
+});
+
+test('what a scan has left behind goes, and what somebody has put there stays', async t => {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'mft-sweep-'));
+  t.after(() => fs.rmSync(folder, { recursive: true, force: true }));
+  const scans = path.join(folder, 'scans');
+  fs.mkdirSync(scans);
+  const [kept, gone] = ['mjk3x9a10', 'mjk3x9a21'];
+  const mine = ['my tree.mp4', 'notes.txt', 'map.json', `${kept}.video`, `${kept}.json`];
+  for (const name of [...mine, `${gone}.video`, `${gone}.json`]) fs.writeFileSync(path.join(scans, name), '{}');
+  sweepScans(openStore(folder), [kept]);
+  for (let i = 0; i < 100 && fs.readdirSync(scans).length > mine.length; i++) await new Promise(done => setTimeout(done, 20));
+  assert.deepEqual(fs.readdirSync(scans).sort(), mine.sort());
 });
