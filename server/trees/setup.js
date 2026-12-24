@@ -14,11 +14,12 @@ import { carryOver, ledsOf } from './layout-points.js';
 
 const MOST_TURNS = 60, MOST_SEEDS = 9999;
 
-/** Whether lights can be at this address, or at that of the computer with this name. */
-const isAtHome = async name => isHomeAddress(name) && dns.lookup(name).then(
-  ({ address }) => isHomeAddress(address),
-  () => false,
-);
+/** The address at home that this name leads to, or that it is already. Null if there is none. */
+async function addressAtHome(name) {
+  if (!isHomeAddress(name)) return null;
+  const { address } = await dns.lookup(name).catch(() => ({ address: null }));
+  return isHomeAddress(address) ? address : null;
+}
 
 /** What a person can say about how the strings are wound: the settings of
  * naturalTree, and those of the sample a tree was made from. What they did not
@@ -133,8 +134,10 @@ export function openSetup({ id, strings, layout, places, place, player, isPlayed
     return { ok: true };
   }
   /** Without an `address` everywhere. Each with the other tree that it hangs on. */
-  async function search(address) {
-    if (address && !await isAtHome(address)) throw new Refused(400, 'address');
+  async function search(where) {
+    // From here on the address: the name could lead somewhere else a moment later. The strings need one, too.
+    const address = where && await addressAtHome(where);
+    if (where && !address) throw new Refused(400, 'address');
     const { found, port_taken: isPortTaken } = await player.searchLights({ address });
     return { found: found.map(one => ({ ...one, tree: elsewhere(one) })), port_taken: isPortTaken };
   }
