@@ -112,6 +112,7 @@ Every tree is a device with these parts:
 | Connection to the lights | Whether all strings answer. A string without power does not make the tree disappear: what you choose meanwhile shows when it is back |
 
 - **It is the same as choosing on the page.** For the timetable it counts as chosen by hand: it stays until the next entry starts. What you change on the page shows in Home Assistant, and the other way round.
+- **A scene** with the light off and a group leaves the tree dark, whichever of the two arrives first. But if the light is off already, Home Assistant sends only the group, and that switches it on. So leave the group out of a scene in which the tree is off.
 - **For a moment, and then back:** an effect or a brightness can also be asked for only for some seconds. See the [door bell](#example-automations) below.
 - **Effects that flash** are missing from the list as long as flashing effects are switched off, and cannot be started by an automation either.
 - **Two effects of the same name:** the second gets a number, *Snowfall 2*. The effects of the program keep their names.
@@ -217,34 +218,33 @@ triggers:
   - trigger: state
     entity_id: media_player.living_room
     to: playing
-conditions:
-  - condition: state
-    entity_id: light.christmas_tree
-    state: "on"
 actions:
-  - variables:
-      before: "{{ state_attr('light.christmas_tree', 'brightness') }}"
-  - action: light.turn_on
-    target:
-      entity_id: light.christmas_tree
+  - repeat:
+      while:
+        - condition: state
+          entity_id: media_player.living_room
+          state: playing
+        - condition: state
+          entity_id: light.christmas_tree
+          state: "on"
+      sequence:
+        - action: mqtt.publish
+          data:
+            topic: magic-fairy-tree/0a1b2c3d/1/set
+            payload: '{"brightness": 10, "flash": 3600}'
+        - wait_for_trigger:
+            - trigger: state
+              entity_id: media_player.living_room
+              from: playing
+              for: "00:02:00"
+          timeout: "00:55:00"
+  - action: mqtt.publish
     data:
-      brightness_pct: 10
-  - wait_for_trigger:
-      - trigger: state
-        entity_id: media_player.living_room
-        from: playing
-        for: "00:02:00"
-  - condition: state
-    entity_id: light.christmas_tree
-    state: "on"
-  - action: light.turn_on
-    target:
-      entity_id: light.christmas_tree
-    data:
-      brightness: "{{ before }}"
+      topic: magic-fairy-tree/0a1b2c3d/1/set
+      payload: '{"flash": 0}'
 ```
 
-Only the brightness changes; the effects, the group and the timetable go on. A pause of less than two minutes changes nothing. If Home Assistant is restarted during the film, the tree stays dim.
+This is a moment of an hour that has a brightness and no effect, asked for again as long as the film goes on; `"flash": 0` ends it. Only the brightness changes; the effects, the group and the timetable go on. If an entry of the timetable starts during the film, the tree shows it, just as dim, and afterwards it is as bright as that entry says. If the entry has the lights off, they go off and stay off. A pause of less than two minutes changes nothing. If Home Assistant is restarted during the film, the tree goes back by itself within the hour.
 
 **A message when a string has been gone for ten minutes:**
 

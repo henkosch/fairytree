@@ -57,8 +57,14 @@ export function openPlaying(on, run = replay) {
   const mayFlash = () => on.state()?.flashing !== false;
   const isUsable = step => !failed.has(step.key) && isThere(step, { mayFlash: mayFlash() });
 
-  /** What is on the screen now is a step, or part of the one it belongs to. */
-  function note() {
+  /** Whether the screen shows what covers the real tree for a moment. Nobody chose that, and it goes by itself. */
+  function isMoment() {
+    const state = on.state();
+    return !!state?.moment?.covers && on.inStep() && on.here().id === state.show.id;
+  }
+  /** What is on the screen now is a step, or part of the one it belongs to. `isFollowing`: it only follows the real
+   * tree, and nobody chose it here. */
+  function note({ isFollowing = true } = {}) {
     const guest = on.guest();
     if (guest) {
       const step = guest.step?.();
@@ -66,7 +72,7 @@ export function openPlaying(on, run = replay) {
       return;
     }
     const here = on.here();
-    if (here.id === null) return;
+    if (here.id === null || (isFollowing && isMoment())) return;
     const { now } = past;
     const isOther = now && now.key !== here.id;
     const isGone = now?.id && now.id !== NEW && !find(now.id);
@@ -140,7 +146,7 @@ export function openPlaying(on, run = replay) {
   /** While a group takes turns "next" always leads to one of the group, also among what one went back from. */
   const takesPart = step => !isTurning() || !!groupInTurn()?.shows.includes(step.id);
   /** Something covers the screen, or it is dark: "back" leads to what was on last. */
-  const isCovered = () => (on.guest() ? !on.guest().step?.() : on.here().id === null);
+  const isCovered = () => (on.guest() ? !on.guest().step?.() : on.here().id === null || isMoment());
   function nextCard() {
     const ids = on.cards();
     const at = ids.indexOf(on.here().id);
@@ -237,7 +243,7 @@ export function openPlaying(on, run = replay) {
     /** What covered the screen was closed: what is on now was on before it. */
     returned() {
       const here = on.here();
-      if (here.id !== null) past.returned(stepOf(here));
+      if (here.id !== null && !isMoment()) past.returned(stepOf(here));
     },
   };
 }

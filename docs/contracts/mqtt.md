@@ -26,7 +26,7 @@ All of it is retained, so whoever comes later knows it at once.
   playing: 'Candles',     // what is really seen, in words: an effect, the one for music, or that the lights are off; null while the tree is measured
   by: 'timetable',        // who decided that: 'timetable', 'group' (one of a group that somebody has take turns), 'hand', 'music' (it covers the
                           // effect), 'program' (another light program does, or a page on which somebody tries an effect), 'moment' (it was only
-                          // asked for some seconds); null with `playing`
+                          // asked for some seconds; not if that is only another brightness); null with `playing`
   by_text: 'By the timetable',     // the same in words
   group: 'Good night',    // the group whose effects take turns, or the word for none ('No group')
   timetable: 'ON',        // or 'OFF'; null if the tree has none
@@ -44,8 +44,8 @@ If a tree is removed, or the connection is switched off, an empty message takes 
 
 | Topic | Content |
 |---|---|
-| `magic-fairy-tree/HOME/TREE/set` | `ON`, `OFF`, or an object with any of `{ state, brightness, effect, flash }`, like the one above. `effect` is a name or an id. An effect switches the lights on; `ON` alone brings back what was on. `brightness` is kept within 5 to 100. `flash`: a whole number of seconds from 1 to 3600; the rest of the order holds only for so long, and then everything is as before ([what that means](player.md#for-a-moment)). `OFF` is for good, also with `flash`. The rest is ignored |
-| `magic-fairy-tree/HOME/TREE/group/set` | the name or the id of a group. It switches the lights on, if they are off, gently at night like every switch. The word for none, or nothing at all: they do not take turns any more, and lights that are off stay so |
+| `magic-fairy-tree/HOME/TREE/set` | `ON`, `OFF`, or an object with any of `{ state, brightness, effect, flash }`, like the one above. `effect` is a name or an id. An effect switches the lights on; `ON` alone brings back what was on. `brightness` is kept within 5 to 100. `flash`: a whole number of seconds from 1 to 3600; the rest of the order holds only for so long, and then everything is as before ([what that means](player.md#for-a-moment)). `"flash": 0` ends that now, and nothing else in the order counts. `OFF` is for good, also with `flash`. The rest is ignored |
+| `magic-fairy-tree/HOME/TREE/group/set` | the name or the id of a group. It switches the lights on, if they are off, gently at night like every switch; but not within two seconds after `OFF`, for a scene sends both at once, and they come in any order. The word for none, or nothing at all: they do not take turns any more, and lights that are off stay so |
 | `magic-fairy-tree/HOME/TREE/next/set` | anything: the next one of the group that takes turns |
 | `magic-fairy-tree/HOME/TREE/timetable/set` | `ON` or `OFF` |
 | `magic-fairy-tree/HOME/TREE/follow/set` | anything: back to the timetable |

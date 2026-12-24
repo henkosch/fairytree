@@ -158,6 +158,17 @@ test('a slot that begins meanwhile is what comes after it', t => {
   assert.deepEqual(early.seen(), ['aurora', 60]);
 });
 
+test('a slot that begins during a film is seen, dim, and afterwards as bright as it says', t => {
+  const slots = cleanSlots([slot('evening', '16:00', { show: 'aurora' }, 80), slot('night', '22:00', { show: 'candles' }, 10)]);
+  const tree = made(t, { files: { timetable: { slots } }, when: '2026-12-22T21:59:50' });
+  tree.begin({ brightness: 15, seconds: 60 });
+  assert.deepEqual(tree.seen(), ['aurora', 15]);
+  tree.pass(20);
+  assert.deepEqual(tree.seen(), ['candles', 15]);
+  tree.pass(41);
+  assert.deepEqual([...tree.seen(), tree.program.state().timetable.by_hand], ['candles', 10, false]);
+});
+
 test('a second ring makes it longer, and what was before both comes back', t => {
   const tree = made(t);
   tree.put('sea');

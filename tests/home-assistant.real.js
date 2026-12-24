@@ -255,6 +255,61 @@ test('for a moment, in one message, and then everything is as it was', async () 
   nobodyComplains();
 });
 
+test('the slider during a party over lights that are off does not switch them on for good', async () => {
+  await tree.post('show', { id: 'candles' });
+  await tree.post('lights', { on: false });
+  await soon('dark', () => !light().on);
+  ha.ask(ha.device(), 'light', { state: 'ON', effect: 'Ice Disco', flash: 3 });
+  await soon('the party', () => light().on);
+  ha.ask(ha.device(), 'light', { state: 'ON', brightness: 70 });
+  await soon('it is as bright as that', () => light().brightness === 70 && light().effect === 'Ice Disco');
+  await soon('dark again', () => !light().on);
+  await pause(300);
+  assert.equal((await tree.state()).show.id, null);
+  // ON alone says what it means.
+  ha.ask(ha.device(), 'light', { state: 'ON', effect: 'Ice Disco', flash: 1 });
+  await soon('another one', () => light().on);
+  ha.ask(ha.device(), 'light', { state: 'ON' });
+  await soon('what was on last', () => light().effect === CANDLES);
+  assert.ok(light().on);
+  nobodyComplains();
+});
+
+test('the film of the guide: only dimmer, and back when that is said', async () => {
+  const { brightness } = light();
+  ha.ask(ha.device(), 'light', { brightness: 10, flash: 3600 });
+  await soon('dim', () => light().brightness === 10);
+  assert.deepEqual([light().effect, partOf('playing').attributes.by], [CANDLES, 'hand']);
+  ha.ask(ha.device(), 'light', { flash: 0 });
+  await soon('as before', () => light().brightness === brightness);
+  assert.ok(light().on);
+  nobodyComplains();
+});
+
+test('a scene in which the light is off leaves it off, whichever of its orders comes first', async () => {
+  const orders = [
+    () => ha.ask(ha.device(), 'light', { state: 'OFF' }),
+    () => ha.ask(ha.device(), 'group', 'Good night'),
+  ];
+  for (const isLightFirst of [true, false]) {
+    ha.ask(ha.device(), 'light', { state: 'ON', effect: CANDLES });
+    ha.ask(ha.device(), 'group', 'No group');
+    await soon('light', () => light().on && partOf('group').state === 'No group');
+    broker.inOnePiece(() => {
+      for (const ask of isLightFirst ? orders : orders.toReversed()) ask();
+    });
+    await soon('the group', () => partOf('group').state === 'Good night');
+    await pause(500);
+    assert.ok(!light().on, isLightFirst ? 'the light first' : 'the group first');
+  }
+  await pause(2000);
+  ha.ask(ha.device(), 'group', 'Quiet hours');
+  await soon('later a group switches it on again', () => light().on);
+  ha.ask(ha.device(), 'group', 'No group');
+  await soon('it ends', () => partOf('group').state === 'No group');
+  nobodyComplains();
+});
+
 test('back by a scene, as somebody may have it already, in whatever order that comes', async () => {
   const [bell, party] = ['Ice Disco', 'Good night'];
   await tree.post('lights', { brightness: 30 });

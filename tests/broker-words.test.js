@@ -12,7 +12,7 @@ import { openBrokerSettings } from '../server/home-assistant/settings.js';
 import { stateOf } from '../server/home-assistant/state.js';
 import { topicsOf } from '../server/home-assistant/topics.js';
 import { openWaiting } from '../server/home-assistant/waiting.js';
-import { shows } from '../web/shared/catalogue.js';
+import { find, shows } from '../web/shared/catalogue.js';
 import { eventually, settled } from './help/wait.js';
 
 const named = (...names) => names.map((name, i) => ({ id: `${i}`, name }));
@@ -66,7 +66,8 @@ test('what is asked of the light, in the words of Home Assistant and in plain on
   assert.deepEqual(lightOrder('{"brightness":"much","effect":null}'), {});
   assert.deepEqual(lightOrder('{"state":"ON","flash":20}'), { on: true, seconds: 20 });
   // Rather nothing than a party that never ends.
-  for (const flash of [0, -1, 1.5, 3601, '"long"', 'null'])
+  assert.deepEqual(lightOrder('{"flash":0}'), { seconds: 0 }, 'back now');
+  for (const flash of [-1, 1.5, 3601, '"long"', 'null'])
     assert.throws(() => lightOrder(`{"effect":"Candles","flash":${flash}}`), { status: 400 }, `${flash}`);
   for (const text of ['', 'maybe', '5', 'null', '{']) assert.throws(() => lightOrder(text), { status: 400 }, text);
 });
@@ -112,7 +113,8 @@ test('what plays, and who decided that', () => {
   assert.equal(said({ live: true, music: true }), 'by_music,music,by_music', 'the page does not say which');
   assert.equal(said({ received: { shown: true } }), 'by_program,program,by_program');
   assert.equal(said({ music_device: { effect: '0', shown: true } }), 'Marbles,music,by_music');
-  assert.equal(said({ moment: { left_s: 5 } }), 'Snow,moment,by_moment');
+  assert.equal(said({ moment: { left_s: 5, covers: true } }), 'Snow,moment,by_moment');
+  assert.equal(said({ moment: { left_s: 5, covers: false } }), 'Snow,timetable,by_timetable', 'it is only dimmer');
   assert.deepEqual(nowPlaying({ ...tree, show: { id: 'a pattern' } }, names), { playing: null, by: null, by_text: null });
 });
 
@@ -233,6 +235,7 @@ test('the blueprint asks for exactly what it uses, and says it as the light unde
   const asked = [...inputs.matchAll(/^ {4}(\w+):$/gm)].map(([, name]) => name);
   const used = [...text.matchAll(/!input (\w+)/g)].map(([, name]) => name);
   assert.deepEqual(asked, used);
-  const { text: called } = await openNames('en');
-  assert.ok(text.includes(`default: ${called('effects.r-ice_disco.title')}\n`));
+  // A name would be right in one language only.
+  const [, effect] = /\n {4}effect:\n[^]*?default: (\S+)\n/.exec(text);
+  assert.ok(find(effect), `${effect} is no id`);
 });

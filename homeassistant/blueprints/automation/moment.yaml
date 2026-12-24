@@ -26,8 +26,10 @@ blueprint:
               domain: light
     effect:
       name: Effect
-      description: Its name, written exactly as in the list of the light.
-      default: Ice Disco
+      description: >-
+        Its name, written exactly as in the list of the light. Or its id, the same
+        in every language: the attribute "show" of "Now playing" while it is on.
+      default: r-ice_disco
       selector:
         text:
     brightness:

@@ -64,7 +64,7 @@ An effect, a brightness or both for 1 to 3600 seconds, and then everything is as
 | A second moment | It lies over the first one. When it is over, the first one goes on if it has time left, and otherwise what was there before both. So a second ring makes the party longer, and a bell during a film leaves the film dark |
 | Somebody chooses an effect, a group, the next one, "back to the timetable", pictures or music, or switches the lights off | That is on, at once and for good. Moments with an effect are over, also those of which only time was left. One with a brightness alone goes on: a film stays dark, whatever is chosen. Only "off" and "back to the timetable" end that, too |
 | Somebody sets the brightness | It holds now and afterwards. The effect of the moment goes on |
-| Somebody switches lights on that were off before the moment | They stay on afterwards, with what was on last |
+| Somebody switches lights on that were off before the moment | They stay on afterwards, with what was on last. A brightness from Home Assistant is not that, though it always says `ON` with it: it holds, and the lights go off again |
 | A choice from before the moment that is still being checked for flashing | It is what comes after the moment |
 | A restart, or a power cut | No moment: nothing of it is in any file |
 | An own effect that plays below is gone or changed | What would be on without the moment: something else, or the new version |

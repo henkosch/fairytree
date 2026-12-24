@@ -25,5 +25,5 @@ export function nowPlaying(state, names) {
   if (cover) return about(cover.name ?? words[cover.by], cover.by);
   if (state.show.id === null) return about(words.off, state.by);
   const name = nameIn(shows, state.show.id);
-  return name ? about(name, state.moment ? 'moment' : state.by) : { playing: null, by: null, by_text: null };
+  return name ? about(name, state.moment?.covers ? 'moment' : state.by) : { playing: null, by: null, by_text: null };
 }

@@ -112,6 +112,7 @@ Minden fa egy eszköz, ezekkel a részekkel:
 | Füzérek kapcsolata | Válaszol-e az összes füzér. A fa nem tűnik el attól, hogy egy füzér nem kap áramot: amit közben választasz, az látszik majd rajta, amikor visszatér |
 
 - **Ugyanaz, mintha az oldalon választanál.** Az időzítés szempontjából kézi választásnak számít: a következő időpontig marad. Amit az oldalon módosítasz, az látszik a Home Assistantban, és fordítva.
+- **Egy jelenet,** amelyben a lámpa ki van kapcsolva és egy csoport is szerepel, sötéten hagyja a fát, bármelyik érkezik előbb. Ha viszont a lámpa már eleve ki van kapcsolva, a Home Assistant csak a csoportot küldi el, és az bekapcsolja a fát. Ezért a csoportot hagyd ki az olyan jelenetből, amelyben a fa sötét.
 - **Rövid időre, aztán vissza:** egy effektet vagy egy fényerőt néhány másodpercre is lehet kérni. Lásd lent a [csengőt](#példa-automatizmusok).
 - **A villogó effektek** nincsenek a listában, amíg a villogó effektek le vannak tiltva, és automatizmus sem tudja elindítani őket.
 - **Két azonos nevű effekt** közül a második számot kap: *Hóesés 2*. A program saját effektjeinek a neve nem változik.
@@ -217,34 +218,33 @@ triggers:
   - trigger: state
     entity_id: media_player.nappali
     to: playing
-conditions:
-  - condition: state
-    entity_id: light.karacsonyfa
-    state: "on"
 actions:
-  - variables:
-      before: "{{ state_attr('light.karacsonyfa', 'brightness') }}"
-  - action: light.turn_on
-    target:
-      entity_id: light.karacsonyfa
+  - repeat:
+      while:
+        - condition: state
+          entity_id: media_player.nappali
+          state: playing
+        - condition: state
+          entity_id: light.karacsonyfa
+          state: "on"
+      sequence:
+        - action: mqtt.publish
+          data:
+            topic: magic-fairy-tree/0a1b2c3d/1/set
+            payload: '{"brightness": 10, "flash": 3600}'
+        - wait_for_trigger:
+            - trigger: state
+              entity_id: media_player.nappali
+              from: playing
+              for: "00:02:00"
+          timeout: "00:55:00"
+  - action: mqtt.publish
     data:
-      brightness_pct: 10
-  - wait_for_trigger:
-      - trigger: state
-        entity_id: media_player.nappali
-        from: playing
-        for: "00:02:00"
-  - condition: state
-    entity_id: light.karacsonyfa
-    state: "on"
-  - action: light.turn_on
-    target:
-      entity_id: light.karacsonyfa
-    data:
-      brightness: "{{ before }}"
+      topic: magic-fairy-tree/0a1b2c3d/1/set
+      payload: '{"flash": 0}'
 ```
 
-Csak a fényerő változik; az effektek, a csoport és az időzítés megy tovább. A két percnél rövidebb szünet nem számít. Ha a Home Assistant film közben újraindul, a fa halvány marad.
+Ez egy egyórás kérés: csak fényerő van benne, effekt nincs, és az automatizmus megismétli, amíg tart a film. A `"flash": 0` vet véget neki. Csak a fényerő változik; az effektek, a csoport és az időzítés megy tovább. Ha film közben új időpont kezdődik az időzítésben, a fa azt mutatja, ugyanolyan halványan, a film után pedig olyan fényesen, ahogy az az időpont kéri. Ha akkor sötétnek kell lennie, lekapcsol, és úgy is marad. A két percnél rövidebb szünet nem számít. Ha a Home Assistant film közben újraindul, a fa egy órán belül magától visszaáll.
 
 **Értesítés, ha egy füzér tíz perce nem válaszol:**
 

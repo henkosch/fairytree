@@ -245,6 +245,7 @@ function madeUp() {
       const { id, params } = JSON.parse(body);
       if (id !== server.state.show.id) server.state.shown_s = 0;
       server.state.show = { id, params };
+      server.state.moment = null;
     }
     if (path === 'api/favourite' && server.stars) server.state.favourites = [JSON.parse(body).id];
     const said =
@@ -267,6 +268,7 @@ async function joined() {
       seconds: s.show.seconds,
       answers: s.answers,
       favourites: s.favourites,
+      moment: s.moment,
     }),
   );
   await settled();
@@ -291,6 +293,28 @@ test('it knows for how long the show has been on, whatever the clocks say', asyn
   server.state.strings = [{ driver: 'simulated' }];
   await connection.favourite('sea', true);
   assert.equal(connection.can.tree, false, 'made-up strings are no real tree');
+  leave();
+});
+
+test('a choice ends what is there for a moment, at once and whatever older answers say', async () => {
+  arrive();
+  const server = madeUp();
+  server.state.moment = { left_s: 20, covers: true };
+  const { connection, heard } = await joined();
+  assert.ok(heard.at(-1).moment.left_s > 19);
+  server.slow = true;
+  const star = connection.favourite('sea', true);
+  await eventually('an older answer waits', () => server.open.length === 1);
+  heard.length = 0;
+  const choice = connection.show('storm');
+  server.open[0]();
+  await star;
+  assert.ok(heard.length > 0 && heard.every(({ moment }) => moment === null), JSON.stringify(heard));
+  server.slow = false;
+  await eventually('the choice waits', () => server.open.length === 2);
+  server.open[1]();
+  await choice;
+  assert.equal(heard.at(-1).moment, null);
   leave();
 });
 

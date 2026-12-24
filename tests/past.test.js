@@ -131,6 +131,7 @@ globalThis.localStorage ??= { getItem: () => null, setItem() {} };
 globalThis.document ??= { hidden: false, addEventListener() {}, documentElement: {} };
 globalThis.matchMedia ??= () => ({ matches: false, addEventListener() {} });
 const { need, t: text } = await import('../web/app/ui/i18n.js');
+const { titleOf } = await import('../web/app/ui/names.js');
 const { openPlaying } = await import('../web/app/shell/playing.js');
 const { isSaved, stepOf } = await import('../web/app/shell/steps.js');
 const { keepChanges } = await import('../web/app/own/drafts.js');
@@ -318,6 +319,30 @@ test('nothing may flash from now on: a program that plays by itself is tried aga
   await playing.again(0);
   assert.equal(page.on, 'snow');
   assert.equal(page.said.at(-1), 'ui.no_flashing');
+});
+
+test('what is on the real tree for a moment is no step: nobody chose it', async t => {
+  const { page, playing } = pressed(t);
+  page.choose('aurora');
+  page.choose('snow');
+  /** The page follows the tree. */
+  const follow = (id, moment) => {
+    page.state = { ...page.state, show: { id }, moment };
+    page.here = { ...page.here, id, effect: find(id).effect, params: {} };
+    playing.note();
+    playing.draw();
+  };
+  follow('disco', { left_s: 20, covers: true });
+  assert.equal(page.says('back'), text('playing.back_to', { name: titleOf('snow') }), 'to what is below it');
+  follow('snow', null);
+  assert.equal(page.says('back'), text('playing.back_to', { name: titleOf('aurora') }), 'the party is forgotten');
+  follow('storm', { left_s: 20, covers: false });
+  assert.equal(page.says('back'), text('playing.back_to', { name: titleOf('snow') }), 'under another brightness it counts');
+  follow('disco', { left_s: 20, covers: true });
+  // Somebody tunes the party: then it is their choice.
+  playing.note({ isFollowing: false });
+  follow('snow', null);
+  assert.equal(page.says('back'), text('playing.back_to', { name: titleOf('disco') }));
 });
 
 test('a group without another one: no time left, and the next card instead', async t => {
