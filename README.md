@@ -1,9 +1,6 @@
 <div align="center">
 
-<picture>
-  <source media="(prefers-reduced-motion: reduce)" srcset="docs/pictures/banner.jpg">
-  <img src="docs/pictures/banner.webp" alt="Magic Fairy Tree: three Christmas trees side by side, one in coloured sheets of light, one in candlelight, one in northern lights" width="100%">
-</picture>
+<img src="docs/pictures/banner.webp" alt="Magic Fairy Tree: three Christmas trees side by side, one in coloured sheets of light, one in candlelight, one in northern lights" width="100%">
 
 **[Try it in your browser](https://henkosch.github.io/magic-fairy-tree/)** · [Install](#installation) · [User guide](docs/guide.md) · [Make an effect](docs/effects.md) · [Magyarul](README.hu.md)
 
@@ -14,10 +11,7 @@
 An ordinary light string blinks along its wire. Magic Fairy Tree knows where every single bulb hangs, so the whole tree becomes the stage: flames leap up through the branches, northern lights drift across them, blades of light cut through, and a little steam train climbs to the star.
 
 <p>
-<picture>
-  <source media="(prefers-reduced-motion: reduce)" srcset="docs/pictures/trees.jpg">
-  <img src="docs/pictures/trees.webp" alt="Four trees side by side, each with an effect that moves through it: blades of light, flames in the wind, a rising tide and ice chimes" width="100%">
-</picture>
+<img src="docs/pictures/trees.webp" alt="Four trees side by side, each with an effect that moves through it: blades of light, flames in the wind, a rising tide and ice chimes" width="100%">
 </p>
 
 - **Over seventy effects**, from quiet candles to a thunderstorm. Recolour them, or invent your own.
