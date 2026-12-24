@@ -228,7 +228,7 @@ body:not(.lights-in-bar) #whereInBar {
   grid-template: auto auto auto auto / minmax(0, 1fr) auto;
   background: var(--panel);
 }
-.no-picture :is(.tree, .around, .controls > :not(#hide)) {
+.no-picture :is(.tree, .around, .controls > :not(#hide), #microphone) {
   display: none;
 }
 .no-picture .title {

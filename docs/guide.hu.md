@@ -208,7 +208,7 @@ A **Beállítások → Villogó effektek** pontban a **Soha ne menjen villogó e
 
 ## Zenére mozgó fények
 
-Nyomd meg a **Zenére mozgó fények** gombot: ez az ötödik a kártyák között, a **Bulis** szűrőnél pedig a kártyák fölötti sor. Vagy nyisd meg a **Beállítások → Zene** pontot. Ott kiválaszthatod, ki figyelje a zenét: **Ez az eszköz** vagy egy **[Külön mikrofonos eszköz](music.hu.md)**. Itt az elsőről van szó. Tedd a telefont vagy a számítógépet olyan helyre, ahol jól hallja a zenét, nyomd meg a **Zene figyelése** gombot, és engedélyezd a mikrofont, amikor a böngésző kéri. A gombon lévő fény mutatja, milyen hangosan hallja az oldal a zenét.
+Nyomd meg a **Zenére mozgó fények** gombot: ez az ötödik a kártyák között, a **Bulis** szűrőnél pedig a kártyák fölötti sor. Vagy nyisd meg a **Beállítások → Zene** pontot. Ott kiválaszthatod, ki figyelje a zenét: **Ez az eszköz** vagy egy **[Külön mikrofonos eszköz](music.hu.md)**. Itt az elsőről van szó. Tedd a telefont vagy a számítógépet olyan helyre, ahol jól hallja a zenét, nyomd meg a **Zene figyelése** gombot, és engedélyezd a mikrofont, amikor a böngésző kéri. A gombon lévő fény és nyolc kis sáv élőben mutatja, mit hall az oldal; a fények csak azt követik, ami a sávokon lévő kis jelek fölé ér.
 
 - **Effekt:** tíz közül választhatsz, zene közben is. Az utolsó négy olyan bulis effekt, amely a kártyák között is ott van, itt azonban a zene mozgatja: *Hangszínoszlopok*, *Basszusrobbanás*, *Diszkógömb* és *Fénysíkok*. Ezek nincsenek a kártyák között, és csoportba vagy időzítésbe sem tehetők.
 - **Mikrofon:** ha a telefonnak vagy a számítógépnek több mikrofonja van, itt választhatsz közülük. A lista akkor jelenik meg, amikor a böngésző már engedélyezte a mikrofont, és a választásodat ez a böngésző jegyzi meg.

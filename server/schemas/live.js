@@ -175,39 +175,49 @@ export const requests = {
       default: REFUSED,
     },
   },
-  'GET /api/pictures': {
-    operationId: 'watchPictures',
+  'GET /api/stream': {
+    operationId: 'watch',
     tags: ['Live pictures'],
-    summary: 'Gets the pictures that cover the show on the lights',
-    description: 'Those that go with music, and those of other light programs, as the lights get them.\n\n' +
-      '**The answer has no end**, and its length is not said: messages come whenever there is something, and at ' +
-      'least every four seconds, until the client goes away or a new password is set. So "Try it out" waits for ' +
-      'ever, but with `one`.\n\n' +
+    summary: 'Gets what happens on the lights and at the microphones, as it happens',
+    description: '`pictures` are those that cover the show, to music or from other light programs, as the lights get ' +
+      'them. `sound` is what the microphone devices in the home say, whichever tree is meant. Ask for both at once: a ' +
+      'browser has only six connections to a server.\n\n' +
+      '**The answer goes on for a minute**, and its length is not said: messages come whenever there is something, and ' +
+      'at least every four seconds. Whoever wants more begins the next one before that. So "Try it out" waits for a ' +
+      'minute, but with `one`.\n\n' +
       'A message, little-endian:\n\n' +
       '| Byte | Type | What |\n' +
       '|---|---|---|\n' +
-      '| 0 | uint32 | what it is: 0 nothing new, but the way is open; 1 a picture; 2 the end, the show comes ' +
-      'back; 3 nothing covers the show (only with `one`) |\n' +
+      '| 0 | uint32 | what it is: 0 nothing new, but the way is open; 1 a picture; 2 the end, the show comes back, or ' +
+      'nothing covers it; 3 the sound |\n' +
       '| 4 | uint32 | how many bytes come after the first 16 |\n' +
       '| 8 | float64 | when it was made, in seconds on the clock of the server |\n' +
       '| 16 | bytes | of a picture: red, green and blue of every LED, string after string. Of the end: two ' +
-      'float32, for how many seconds the last picture stands still, and in how many it fades |\n\n' +
+      'float32, for how many seconds the last picture stands still, and in how many it fades. Of the sound: JSON, a ' +
+      'list of `{ id, name, ours, address, bands }`, one for each device that has spoken since the last message, ' +
+      '`bands` being 16 numbers from 0 to 255 |\n\n' +
       'When a page asks, and what it does on a slow way: ' +
-      '[http.md](https://github.com/henkosch/magic-fairy-tree/blob/main/docs/contracts/http.md#the-pictures-on-the-tree).',
+      '[http.md](https://github.com/henkosch/magic-fairy-tree/blob/main/docs/contracts/http.md#what-comes-by-itself).',
     querystring: {
       type: 'object',
+      required: ['what'],
       properties: {
         ...TREE,
+        what: {
+          type: 'string',
+          enum: ['pictures', 'sound', 'pictures,sound', 'sound,pictures'],
+          description: 'What is wanted, one or both.',
+        },
         fps: {
           type: 'number',
           minimum: 1,
           maximum: USUAL_RATE,
           default: USUAL_RATE,
-          description: 'So many pictures a second at most.',
+          description: 'So many messages of each kind a second at most. Of the sound there are never more than 20.',
         },
         one: {
           type: 'string',
-          description: 'Only the newest message, as a whole answer. It counts if it is there at all, whatever ' +
+          description: 'Only the newest messages, as a whole answer. It counts if it is there at all, whatever ' +
             'its value.',
         },
       },
@@ -217,10 +227,14 @@ export const requests = {
         description: 'Messages, one after the other; a piece of the answer may hold a part of one, or several.',
         content: { 'application/octet-stream': { schema: { type: 'string', format: 'binary' } } },
       },
-      400: refused({ 'fps is 1 to 30': 'It is not.' }),
+      400: refused({
+        'fps is 1 to 30': 'It is not.',
+        'what is pictures or sound, or both': 'It is something else, or missing.',
+      }),
       401: NOT_SIGNED_IN,
       404: UNKNOWN_TREE,
-      429: refused({ 'too many': 'Sixteen pages are watching this tree.' }),
+      409: refused({ 'no players': 'The lights are not played from here, so nobody listens to the devices.' }),
+      429: refused({ 'too many': 'There are 32 such answers already.' }),
       default: REFUSED,
     },
   },

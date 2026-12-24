@@ -3,8 +3,9 @@
  * (extras/esphome/tree_music). No sound comes here, only how strong 16 bands of pitches
  * are, some fifty times a second.
  *
- * One port for the whole home, open as long as some tree wants to hear it. Several devices
- * are kept apart, so each tree can have its own.
+ * One port for the whole home, open as long as some tree wants to hear it, or somebody looks
+ * at what comes (sound-meter.js). Several devices are kept apart, so each tree can have its
+ * own.
  */
 import net from 'node:net';
 import { listenAtPort } from './listening.js';
@@ -49,11 +50,11 @@ function placeToListen() {
 }
 
 export function openSoundPort({ listen = listenAtPort, clock = now } = {}) {
-  const listeners = new Set();           // { tell, wanted }
+  const listeners = new Set();           // { tell, isFor(device) }
   let socket = null, trouble = null;
   /** Those that were heard lately: id -> { id, name, isOurs, address, heard, count, and how many packets in this
    * `second` }. */
-  let devices = new Map();
+  const devices = new Map();
   let first = null;                      // the one for whoever takes any: the first that spoke, until it is silent
 
   const speaks = device => clock() - device.heard <= SILENT_S;
@@ -75,6 +76,13 @@ export function openSoundPort({ listen = listenAtPort, clock = now } = {}) {
     const [oldest] = [...devices.values()].sort((a, b) => a.heard - b.heard);
     if (!speaks(oldest)) devices.delete(oldest.id);
   }
+  /** Another device has this address now, or the same one says its name now: what was there before is gone. It is
+   * looked at with every packet, for only after a while without a word is it certain. */
+  function forgetOthersAt(address, id) {
+    for (const other of devices.values()) {
+      if (other.address === address && other.id !== id && !speaks(other)) devices.delete(other.id);
+    }
+  }
   /** The device with this name or address, null if there are too many. */
   function deviceOf({ isOurs, name }, address) {
     const id = name ?? address;
@@ -90,8 +98,9 @@ export function openSoundPort({ listen = listenAtPort, clock = now } = {}) {
     const device = deviceOf(sound, address);
     if (!device || isTooMuch(device) || isOld(sound, device)) return;
     Object.assign(device, { address, isOurs: sound.isOurs, count: sound.count, heard: clock() });
+    forgetOthersAt(address, device.id);
     if (!first || !speaks(first)) first = device;
-    for (const { tell, wanted } of listeners) if ((wanted() ?? first.id) === device.id) tell(sound, device);
+    for (const { tell, isFor } of listeners) if (isFor(device)) tell(sound, device);
   }
   function open() {
     const { port, ...place } = placeToListen();
@@ -105,20 +114,21 @@ export function openSoundPort({ listen = listenAtPort, clock = now } = {}) {
   function close() {
     socket?.close();
     socket = first = trouble = null;
-    devices = new Map();
+  }
+  function addListener(listener) {
+    listeners.add(listener);
+    if (!socket) open();
+    return () => {
+      listeners.delete(listener);
+      if (!listeners.size) close();
+    };
   }
   return {
     /** `tell({ bands, isOurs }, { id, address })` hears a device from now on: the one with the id that `wanted()` says,
      * or if that is null whichever spoke first. Returns what ends that. */
-    listen(tell, wanted = () => null) {
-      const listener = { tell, wanted };
-      listeners.add(listener);
-      if (!socket) open();
-      return () => {
-        listeners.delete(listener);
-        if (!listeners.size) close();
-      };
-    },
+    listen: (tell, wanted = () => null) => addListener({ tell, isFor: ({ id }) => id === (wanted() ?? first.id) }),
+    /** The same for every device that speaks. */
+    listenToAll: tell => addListener({ tell, isFor: () => true }),
     /** Those that were heard lately, for the page: { id, name, ours, address, speaks }, `name` null if it says none. */
     devices: () => [...devices.values()]
       .filter(({ heard }) => clock() - heard <= LATELY_S)

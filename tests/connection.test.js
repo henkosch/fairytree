@@ -284,7 +284,7 @@ test('it knows for how long the show has been on, whatever the clocks say', asyn
   arrive();
   const server = madeUp();
   const { connection, heard } = await joined();
-  assert.deepEqual(Object.keys(connection).sort(), [...METHODS, 'setup', 'watchPictures'].sort());
+  assert.deepEqual(Object.keys(connection).sort(), [...METHODS, 'setup', 'watchPictures', 'watchSound'].sort());
   assert.ok(connection.can.tree);
   assert.ok(connection.can.password);
   assert.ok(Math.abs(heard.at(-1).seconds - 5) < 0.2);

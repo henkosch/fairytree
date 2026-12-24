@@ -7,7 +7,7 @@ import path from 'node:path';
 import { PassThrough } from 'node:stream';
 import test, { after, before } from 'node:test';
 import { flowing, made } from './help/made-up-tree.js';
-import { eventually } from './help/wait.js';
+import { eventually, pause } from './help/wait.js';
 import { openLastingHome } from '../server/lasting-home.js';
 import { openStore } from '../server/store.js';
 
@@ -34,13 +34,26 @@ test('the players of strings that stay are the same ones, and a page that watche
   try {
     await own.play();
     await eventually('both play', () => [one, two].every(flowing));
-    const page = new PassThrough();
-    own.treeOf('1').watchPictures({}).begin(page);
-    const isSentOn = new Promise(done => page.resume().on('end', done));
+    /** A page that wants all that comes by itself. Resolves when it is sent on. */
+    const watching = () => {
+      const page = new PassThrough();
+      own.watch({ tree: own.treeOf('1'), what: ['pictures', 'sound'] }).begin(page);
+      return new Promise(done => page.resume().on('end', done));
+    };
+    const isSentOn = watching();
     await own.reopen(() => store.write('settings', { brightness: 50 }), assert.fail);
     assert.ok(players.length === 2 && players.every(Boolean));
     assert.deepEqual(supervisor.players(), players);
     await isSentOn;
+    // It asks again, and nothing of the home before is in its way.
+    let isOver = false;
+    const isSentOnAgain = watching().then(() => {
+      isOver = true;
+    });
+    await pause(1000);
+    assert.deepEqual([isOver, own.treeOf('1').state().music_device.trouble], [false, null]);
+    own.endWatching();
+    await isSentOnAgain;
     own.treeOf('1').setBrightness(60);
     assert.equal(store.read('settings').brightness, 60);
   } finally {

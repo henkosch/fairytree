@@ -23,6 +23,9 @@
  *   live               what trying code on the real tree asks (live-requests.js), or null
  *   watchPictures(see)   what covers the show on the lights and no page can draw: see({ bytes }) for each picture, r, g, b
  *                      of every LED, and see({ rest_s, fade_s }) at the end. Returns what ends it; there with a server
+ *   watchSound(see)    what the microphone devices in the home say, some 20 times a second: see([{ id, name, ours,
+ *                      address, bands }]), whoever speaks (web/music/values.js), or see(null) while there is no
+ *                      connection for it. Returns what ends it; there with a server
  *   broker             the connection to Home Assistant: get(), change(settings), see api/mqtt; or null
  *   backup             all settings as one file: get(), check(file), restore(file), before(), undo(), see
  *                      api/settings-backup; or null
@@ -44,7 +47,7 @@ import { inBrowser } from './in-browser.js';
 import { openLastSaid } from './last-said.js';
 import { ownShows } from './own-shows.js';
 import { liveRequests } from './live-requests.js';
-import { openPictureStream } from './picture-stream.js';
+import { LOST, openPageStream } from './page-stream.js';
 import { scanRequests } from './scan-requests.js';
 
 const POLL_MS = 3000; // pause between two questions
@@ -100,6 +103,8 @@ function newestOnly(send) {
   };
 }
 
+const devicesIn = ({ bytes }) => (bytes ? JSON.parse(new TextDecoder().decode(bytes)) : []);
+
 function onServer(first, { tree, all = false, signal }) {
   const of = about(tree);
   const more = tree ? '&all' : '?all';
@@ -124,6 +129,7 @@ function onServer(first, { tree, all = false, signal }) {
     // Home Assistant has asked already who it is, and here is no other way in.
     password: first.home_assistant !== 'only',
   };
+  const watchStream = openPageStream({ of });
   let tell = () => {};
   const said = openLastSaid(first);
   let answers = true;
@@ -275,7 +281,9 @@ function onServer(first, { tree, all = false, signal }) {
     layout: async () => (await ask(of('layout'))).body,
     scan: scanRequests(of),
     live: liveRequests(of, () => poll()),
-    watchPictures: see => openPictureStream({ of, see }),
+    // Without a connection the last picture stays: the next one says how things are.
+    watchPictures: see => watchStream('pictures', message => message !== LOST && see(message)),
+    watchSound: see => watchStream('sound', message => see(message === LOST ? null : devicesIn(message))),
     broker: {
       get: async () => (await ask(of('mqtt'))).body,
       change: async settings => (await ask(of('mqtt'), settings)).body,

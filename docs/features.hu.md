@@ -68,6 +68,7 @@ A teljes lista arra a kérdésre, hogy „tudja-e ezt is?”. Hogy mit hogyan ke
 - A telefon helyett külön mikrofonos eszköz is figyelheti a zenét: egy Home Assistant Voice PE a mi kiegészítésünkkel, vagy egy ESP32 WLED-del (ez utóbbi *csak szimulálva*). Egy Voice PE-vel valódi fán is kipróbáltuk. [Beállítása](music.hu.md)
 - Ilyen eszközzel a fa megnyitott oldal nélkül is minden hangra mozdul, és csendben is lágyan megy tovább.
 - Kiválasztható, melyik mikrofon figyeljen: a telefon vagy a számítógép mikrofonjai közül az egyik, vagy fánként egy az otthoni mikrofonos eszközök közül.
+- Kis sávok élőben mutatják, mit hallanak a mikrofonok, a zene beállításainál és a fa képén is, így látszik, hogy működik-e.
 - A 3D-s fa azt is mutatja, amit a mikrofonos eszköz vagy egy másik fényprogram játszik a valódi fán.
 - A LedFx, az xLights és más fényprogramok DDP-n keresztül vezérelhetik a fát (*csak szimulálva*). Alapból ki van kapcsolva. [Így működik](programs.hu.md)
 - Ha a másik program leáll, magától visszatér az effekted.

@@ -76,7 +76,7 @@ const TAGS = {
   Scan: `Measuring with the videos of a phone where every LED is. How it works: [scanning.md](${DOCS}/scanning.md).`,
   'Music and other programs': 'Following a separate microphone device, and pictures of light programs such as xLights ' +
     'and LedFx.',
-  'Live pictures': 'Pictures from a page to the lights, and from the lights to a page. In which order, and why: ' +
+  'Live pictures': 'Pictures from a page to the lights, and what comes from the lights and the microphones to a page. In which order, and why: ' +
     `[code.md](${DOCS}/contracts/code.md).`,
   'Home Assistant': `The connection by way of an MQTT broker. What is said there: [mqtt.md](${DOCS}/contracts/mqtt.md).`,
   'Saving and restoring': `Everything that is set, as one file: [settings-file.md](${DOCS}/contracts/settings-file.md).`,

@@ -5,9 +5,10 @@
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
 import test from 'node:test';
-import { openPictureStream } from '../server/picture-stream.js';
+import { openMessageStreams, openTopic } from '../server/message-stream.js';
+import { openPictureTopic } from '../server/picture-stream.js';
 import { announcer } from '../web/app/data/announcer.js';
-import { KINDS, messageOf, openMessages } from '../web/shared/picture-messages.js';
+import { KINDS, messageOf, openMessages } from '../web/shared/messages.js';
 
 test('messages are read as they were written, however they are cut up', () => {
   const sent = [
@@ -22,17 +23,20 @@ test('messages are read as they were written, however they are cut up', () => {
     for (let at = 0; at < bytes.length; at += size) read.push(...messagesIn(bytes.subarray(at, at + size)));
     assert.deepEqual(read, [{ ...sent[0], bytes: new Uint8Array(0) }, sent[1], sent[2]]);
   }
-  assert.throws(() => openMessages()(Buffer.from('<!DOCTYPE html><html>')), /no pictures/);
+  assert.throws(() => openMessages()(Buffer.from('<!DOCTYPE html><html>')), /no messages/);
 });
 
 /** The server's side on a clock of its own, and pages that take a message only when they are told to. */
 function server(t) {
   t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
   const now = { time: 100 };
-  const stream = openPictureStream({ clock: () => now.time });
+  const clock = () => now.time;
+  const pictures = openPictureTopic({ clock });
+  const streams = openMessageStreams({ clock });
   return {
-    stream,
-    show: value => stream.hear({ parts: [{ rgb: Buffer.of(value, 0, 0).toString('base64') }, { rgb: Buffer.of(0, value, 0).toString('base64') }] }),
+    pictures,
+    streams,
+    show: value => pictures.hear({ parts: [{ rgb: Buffer.of(value, 0, 0).toString('base64') }, { rgb: Buffer.of(0, value, 0).toString('base64') }] }),
     pass(ms) {
       for (let i = 0; i < ms; i++) {
         now.time += 0.001;
@@ -40,7 +44,7 @@ function server(t) {
       }
     },
     /** `isQuick`: the network takes everything at once. */
-    page({ isQuick = true, ...how } = {}) {
+    page({ isQuick = true, topics = [pictures], ...how } = {}) {
       const heard = [];
       const messagesIn = openMessages();
       const taken = [];
@@ -53,16 +57,16 @@ function server(t) {
         end: () => res.emit('close'),
         destroy: () => res.emit('close'),
       });
-      stream.watch(how).begin(res);
+      streams.watch({ topics, ...how }).begin(res);
       return { heard, res, take: () => taken.shift()?.(), pictures: () => heard.filter(({ kind }) => kind === KINDS.picture).map(({ bytes }) => bytes[0]) };
     },
   };
 }
 
 test('a page gets the newest picture at once, the string one after the other, and never too many', async t => {
-  const { stream, show, pass, page } = server(t);
+  const { pictures, show, pass, page } = server(t);
   show(1);
-  assert.equal(stream.count(), 0);
+  assert.equal(pictures.count(), 0);
   const first = page();
   await null;
   await null;
@@ -82,7 +86,7 @@ test('a page gets the newest picture at once, the string one after the other, an
 });
 
 test('a page that comes when nothing covers the show hears so: it may still show the last picture of before', async t => {
-  const { stream, show, page } = server(t);
+  const { pictures, show, page } = server(t);
   const kinds = async one => {
     await null;
     await null;
@@ -90,41 +94,64 @@ test('a page that comes when nothing covers the show hears so: it may still show
   };
   assert.deepEqual(await kinds(page()), [KINDS.alive, KINDS.end]);
   show(1);
-  stream.hear({ end: { rest_s: 0, fade_s: 1 } });
+  pictures.hear({ end: { rest_s: 0, fade_s: 1 } });
   assert.deepEqual(await kinds(page()), [KINDS.alive, KINDS.end]);
 });
 
-test('of those that a slow page cannot take only the newest is kept, and one that takes nothing any more is gone', async t => {
-  const { stream, show, pass, page } = server(t);
-  const one = page({ isQuick: false });
+test('of what a slow page cannot take the newest of each topic is kept, and none pushes another one aside', t => {
+  const { pictures, show, pass, page } = server(t);
+  const sound = openTopic({ newest: () => null });
+  const one = page({ isQuick: false, topics: [pictures, sound] });
   for (let i = 1; i <= 50; i++) {
     pass(20);
     show(i);
+    sound.offer(messageOf({ kind: KINDS.sound, made_s: 0, bytes: Uint8Array.of(i) }));
   }
-  assert.deepEqual(one.pictures(), []);
+  assert.deepEqual(one.heard.map(({ kind }) => kind), [KINDS.alive]);
   one.take();
-  assert.deepEqual(one.pictures(), [50]);
+  assert.deepEqual(one.heard.slice(1).map(({ kind, bytes }) => [kind, bytes[0]]), [[KINDS.picture, 50], [KINDS.sound, 50]]);
   one.take();
-  stream.hear({ end: { rest_s: 0.5, fade_s: 2 } });
+  pictures.hear({ end: { rest_s: 0.5, fade_s: 2 } });
+  sound.offer(messageOf({ kind: KINDS.sound, made_s: 0, bytes: Uint8Array.of(51) }));
   pass(40);
-  assert.deepEqual([one.heard.at(-1).kind, one.heard.at(-1).fade_s], [KINDS.end, 2]);
-  assert.equal(stream.count(), 1);
-  pass(20000);
-  assert.equal(stream.count(), 0);
+  one.take();
+  assert.deepEqual(one.heard.slice(3).map(({ kind }) => kind), [KINDS.end, KINDS.sound]);
+});
+
+test('an answer ends within a minute, for nobody knows whether the page is still there', async t => {
+  for (const isQuick of [true, false]) {
+    const { pictures, streams, show, pass, page } = server(t);
+    page({ isQuick });
+    show(1);
+    pass(50000);
+    assert.equal(pictures.count(), 1);
+    pass(10000);
+    assert.deepEqual([pictures.count(), streams.count()], [0, 0]);
+    t.mock.timers.reset();
+  }
+});
+
+test('when all answers are ended, as for a restore of settings, nothing that waited comes after the end', t => {
+  const { streams, show, pass, page } = server(t);
+  const slow = page({ isQuick: false });
+  show(1);
+  streams.closeAll();
+  slow.take();                         // only now the network has taken the first piece
+  pass(5000);
+  assert.deepEqual(slow.heard.map(({ kind }) => kind), [KINDS.alive]);
+  assert.equal(streams.count(), 0);
 });
 
 test('one by one is possible, and there is a limit to the pages', t => {
-  const { stream, show, page } = server(t);
-  const kindNow = () => openMessages()(stream.watch({ isOne: true }))[0].kind;
-  assert.equal(kindNow(), KINDS.nothing);
+  const { pictures, streams, show, page } = server(t);
+  const kindsNow = () => openMessages()(streams.watch({ topics: [pictures], isOne: true })).map(({ kind }) => kind);
+  assert.deepEqual(kindsNow(), [KINDS.alive, KINDS.end]);
   show(5);
-  assert.equal(kindNow(), KINDS.picture);
-  stream.hear({ end: { rest_s: 0, fade_s: 1 } });
-  assert.equal(kindNow(), KINDS.nothing);
-  for (let i = 0; i < 16; i++) page();
+  assert.deepEqual(kindsNow(), [KINDS.alive, KINDS.picture]);
+  for (let i = 0; i < 32; i++) page();
   assert.throws(() => page(), { status: 429 });
-  stream.closeAll();
-  assert.equal(stream.count(), 0);
+  streams.closeAll();
+  assert.equal(pictures.count(), 0);
 });
 
 /** The page around it, as far as it matters. */

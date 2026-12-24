@@ -5,6 +5,7 @@ import { addStyles, el } from '../../ui/dom.js';
 import { openDevice } from './device.js';
 import { openHere } from './here.js';
 import { whyNoMicrophone } from './microphone.js';
+import { goToMicrophone } from './sound-sign.js';
 
 export const title = 'music.title';
 export const oneTree = true;
@@ -17,7 +18,7 @@ const LISTENERS = {
 let chosen = null;
 
 export function open(box, given) {
-  const { connection, page, t } = given;
+  const { connection, page, t, wish } = given;
   const styles = addStyles(new URL('./music.css', import.meta.url).href);
   const canFollowDevice = () => connection.can.tree && !!page.state()?.music_device;
   const content = el('div');
@@ -56,9 +57,13 @@ export function open(box, given) {
     mark();
   }
 
+  // From the button on the picture: whose microphone it is, 'here' or 'device' (shell/microphone-sign.js).
+  if (wish?.microphone) chosen = wish.microphone;
   who.append(...order().map(button));
   box.replaceChildren(who, content);
   show(usual());
+  // The page puts the panel to its beginning first, and the styles say where everything is.
+  if (wish?.microphone) styles.ready.then(() => setTimeout(() => goToMicrophone(box)));
   // The lights may be there only a moment after the page.
   const unlisten = page.listen(() => {
     if (canFollowDevice() === who.hidden) show(usual());

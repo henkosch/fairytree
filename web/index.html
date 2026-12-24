@@ -29,6 +29,7 @@
 <link rel="stylesheet" href="app/css/alone.css">
 <link rel="stylesheet" href="app/css/playing.css">
 <link rel="stylesheet" href="app/css/away.css">
+<link rel="stylesheet" href="app/css/meter.css">
 <link rel="modulepreload" href="vendor/three/three.module.min.js">
 <link rel="modulepreload" href="app/tree3d/view3d.js">
 <link rel="modulepreload" href="effects/index.js">
@@ -77,6 +78,7 @@
   <symbol id="i-fir" viewBox="0 0 24 24"><path d="M12 3l4.5 6H14l4 5h-3l4.5 5h-15L9 14H6l4-5H7.5zM12 19v2.5"/></symbol>
   <symbol id="i-house" viewBox="0 0 24 24"><path d="M3.500 11.500L12 4l8.500 7.500M6 9.500V20h12V9.500M10 20v-5.500h4V20"/></symbol>
   <symbol id="i-note" viewBox="0 0 24 24"><path d="M9 17.500V6l10-2v11.500"/><circle cx="6.500" cy="17.500" r="2.500"/><circle cx="16.500" cy="15.500" r="2.500"/></symbol>
+  <symbol id="i-microphone" viewBox="0 0 24 24"><rect x="9" y="3.5" width="6" height="10.500" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3"/></symbol>
   <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.500" width="14" height="9.500" rx="2"/><path d="M8 10.500V8a4 4 0 0 1 8 0v2.500M12 14v2.500"/></symbol>
   <symbol id="i-dice" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3.5"/><path d="M9 9h.01M15 9h.01M12 12h.01M9 15h.01M15 15h.01" stroke-width="2.6"/></symbol>
 </svg>
@@ -96,6 +98,7 @@
   </header>
   <div class="corner">
     <div class="languages" id="languages" role="group" data-t-label="ui.language"></div>
+    <button class="sound-sign" id="microphone" type="button" data-t-label="ui.microphone" hidden><svg aria-hidden="true"><use href="#i-microphone"/></svg></button>
   </div>
   <div class="controls">
     <button class="worded" id="shape" type="button" aria-expanded="false" aria-controls="sheet" data-t-label="ui.shape"><svg aria-hidden="true"><use href="#i-fir"/></svg><span data-t="ui.shape"></span></button>

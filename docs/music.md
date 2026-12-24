@@ -21,6 +21,14 @@ The device and the computer that runs the tree have to be in the same home netwo
 
 On the page press **Lights that follow music** among the cards, or go to **Settings → Music**. There choose **A separate microphone device** and switch on **Follow the music**. The page says whether a device can be heard, and whether it hears music.
 
+**Does it work?** Eight bars show live what the device hears, from the deep notes to the high ones. They move also before you switch on **Follow the music**, so you can try the device first:
+
+- **Nothing arrives:** the bars are flat and grey. [What to do](#if-nothing-comes)
+- **Quiet:** they stay low, but they are there: the device works.
+- **Hears something:** they jump with the sound. The lights follow only what reaches above the small marks, and the **sensitivity** moves these.
+
+If several devices send, each has bars of its own: clap beside one, and you see which it is. While the lights follow a microphone, the picture of the tree has a button with tiny bars, too; it leads to the choice of the microphone.
+
 - It belongs to the tree and not to your phone: it goes on when the page is closed, and after a power cut. If you have several trees, each has its own switch.
 - While it is switched on the tree shows the effect you chose for music, all the time. It moves with everything the device hears, music or not, and in silence it goes on softly. If nothing comes from the device for three seconds, the usual effect comes back.
 - Whoever chooses an effect, a group or the timetable switches it off. Lights that are off stay off, whatever plays.
@@ -98,7 +106,7 @@ WLED calls to the whole network. If the computer of the tree is on another netwo
 | Nothing comes from a microphone device | Is the device switched on, and its sending? A Voice PE has a switch for it, *Send music to the tree*. Is the address right? Has it changed? Give the computer of the tree a fixed address in your router. With Docker the computer's own network is needed (`network_mode: host`), as in our `compose.yml` |
 | The chosen device cannot be heard just now | Is it switched on, and its sending? If you want another one, choose it from the list. A device with WLED that has got another address is a new one for the tree: give it a fixed address in your router |
 | A Voice PE has only an address in the list, and no name | It has an older version of our addition: install it again in the ESPHome Device Builder |
-| The device is there, and it is quiet, although music plays | Put it nearer to the loudspeaker, or raise the sensitivity |
+| The device is there, and it is quiet, although music plays | If the bars stay low, put it nearer to the loudspeaker. If they move, but stay below the marks, raise the sensitivity |
 | Another program listens to such devices already | On the computer of the tree another program uses the port 11988, such as LedFx. End it |
 | The tree stirs although nothing plays | Lower the sensitivity. With WLED raise the *Squelch* |
 

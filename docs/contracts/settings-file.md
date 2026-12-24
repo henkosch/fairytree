@@ -39,7 +39,7 @@ A file is checked when it is saved, too, so nobody finds out that it is of no us
 
 1. The file is checked. Until here nothing has happened.
 2. The settings as they are go into `before_restore.json`, and with it all other files are written: all of them or none (`writeAll`). If that is not possible nothing has happened.
-3. The parts of the home end (`letGo`), all but the players. From now on nothing of it can write any more (`forNow` in `server/store.js`), whatever is still under way there; a request that was gets 409 `changed meanwhile`.
+3. The parts of the home end (`letGo`), all but the players. From now on nothing of it can write any more (`forNow` in `server/store.js`), whatever is still under way there; a request that was gets 409 `changed meanwhile`, and the answers that go on and on (`GET /api/stream`) end, so the pages ask for them again.
 4. The home is opened anew (`server/lasting-home.js`) and the players go on with it. Steps 2 to 4 are one step for everybody else: no request comes in between. If no home can be opened with the new files, everything goes on with the old ones, and the answer is an error.
 5. Strings that are on another tree now are let go there first, and strings that are nowhere any more get their own mode back.
 

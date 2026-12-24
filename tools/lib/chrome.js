@@ -191,10 +191,11 @@ const SHIFT = 8; // Input.dispatchKeyEvent, `modifiers`
 
 /**
  * A page of so many pixels: { errors, run, wait, press, shot, close }. `errors` are those of its console so far.
- * `sharp` is how many pixels of the picture make one of the page, `before` a script that runs before its own.
+ * `sharp` is how many pixels of the picture make one of the page, `before` a script that runs before its own. `staysSeen`:
+ * also behind another one it goes on as if somebody looked at it, like windows beside each other.
  */
 async function openPage(port, address, how = {}) {
-  const { width = 700, height = 900, sharp = 1, phone = false, language = 'en', before = '' } = how;
+  const { width = 700, height = 900, sharp = 1, phone = false, language = 'en', before = '', staysSeen = false } = how;
   const errors = [];
   const { ask, closed } = await talkTo(port, (method, params) => {
     const error = errorIn(method, params);
@@ -207,6 +208,7 @@ async function openPage(port, address, how = {}) {
     localStorage.setItem('magic-fairy-tree', '{"language":"${language}"}');
     localStorage.removeItem('magic-fairy-tree-demo');
   } catch (e) {}`;
+  if (staysSeen) await ask('Emulation.setFocusEmulationEnabled', { enabled: true });
   await ask('Page.addScriptToEvaluateOnNewDocument', { source: `${fresh}\n${before}` });
   await ask('Page.navigate', { url: address });
   await ask('Page.bringToFront'); // a tab behind another one draws nothing

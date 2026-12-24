@@ -9,7 +9,7 @@
   z-index: 5;
   border: 0;
 }
-.full :is(.bar, #hide) {
+.full :is(.bar, #hide, #microphone) {
   display: none;
 }
 .full .controls {
