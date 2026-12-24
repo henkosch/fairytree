@@ -8,21 +8,23 @@ import { tidy } from '../effects/engine/catalogue/settings.js';
 import { Refused } from './http.js';
 
 /** When they all begin: with the first of them that has the show on already, or else now.
- * For one tree there is nothing to be said. */
+ * Null for one tree: there is nothing to be said. */
 function commonStart(trees, id) {
-  if (trees.length < 2) return undefined;
-  const ahead = id === null ? undefined : trees.find(tree => tree.shown().id === id);
+  if (trees.length < 2) return null;
+  const ahead = id && trees.find(tree => tree.shown().id === id);
   return ahead ? ahead.shownSince() : now();
 }
 /** Of the changes to a show's settings those that it knows, and as far as they may go. */
 const tidyFor = ({ effect, params }, changes) => tidy(changes, effect.defaults, { ...effect.defaults, ...params });
-/** Whether it may be played with these settings. Undefined: newer ones came meanwhile, and they decide. */
-async function mayPlay(home, show, params) {
+/** Refused if it flashes with these settings, and nothing may. Resolves to whether they still count: newer ones may have
+ * come meanwhile, and they decide. */
+async function isStillMeant(home, show, params) {
   if (home.mayFlash()) return true;
   try {
-    return !await home.own.wouldFlash(show, params, { tuning: true });
+    if (await home.own.wouldFlash(show, params, { tuning: true })) throw new Refused(403, 'flashing');
+    return true;
   } catch (e) {
-    if (e.replaced) return undefined;
+    if (e.replaced) return false;
     throw e.problem ? new Refused(400, 'broken settings') : e;
   }
 }
@@ -34,9 +36,7 @@ export async function playOn(home, trees, show, changes, { goOn }) {
   let params = changes;
   if (show && !isMeasuring(id)) {
     params = tidyFor(show, changes);
-    const may = await mayPlay(home, show, params);
-    if (may === undefined) return;
-    if (!may) throw new Refused(403, 'flashing');
+    if (!await isStillMeant(home, show, params)) return;
   }
   const left = choices.filter(({ choice }) => choice.isLatest()), itsTrees = left.map(({ tree }) => tree);
   if (itsTrees.some(tree => tree.shown().id !== id)) log(show ? `show ${id}` : 'lights off');
@@ -52,11 +52,9 @@ export async function playForAMoment(home, trees, { show, changes = {}, brightne
   // One after the other: of two questions about the same effect at once only the newer one is answered.
   for (const { tree, choice } of choices) {
     const { id, params } = show ? { id: show.id, params: tidyFor(show, changes) } : tree.meantForAMoment();
-    const may = id === undefined || await mayPlay(home, find(id), params);
-    if (may === false) throw new Refused(403, 'flashing');
-    if (may) wanted.push({ choice, id, params });
+    if (!id || await isStillMeant(home, find(id), params)) wanted.push({ choice, id, params });
   }
-  const from = trees.length > 1 ? now() : undefined, left = wanted.filter(({ choice }) => choice.isLatest());
+  const from = trees.length > 1 ? now() : null, left = wanted.filter(({ choice }) => choice.isLatest());
   if (left.length) log(`for ${seconds} s:`, ...left.map(({ id = 'what is on' }) => id));
   for (const { choice, id, params } of left) choice.begin({ id, params, brightness, seconds, from });
 }
@@ -64,7 +62,7 @@ export async function playForAMoment(home, trees, { show, changes = {}, brightne
 /** Lights on or off. On brings back what was on, on each tree its own. */
 export function switchAll(trees, on) {
   log(on ? 'lights on' : 'lights off');
-  const together = trees.length > 1 ? now() : undefined;
+  const together = trees.length > 1 ? now() : null;
   for (const tree of trees) {
     // In step with one that shows the same already.
     const alike = together && on && trees.find(other => other.shown().id === tree.shownBefore().id);

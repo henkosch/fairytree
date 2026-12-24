@@ -24,13 +24,13 @@ export function openMoments({ show, lights, program, isMeasuring, mayStay, clock
   let latest = 0;                        // the number of the last one that began
   let timer = null;
 
-  const hasEffect = one => one.id !== undefined;
+  const hasEffect = one => !!one.id, hasBrightness = one => !!one.brightness;
   /** Shows what is left of them, and looks again when the uppermost is over. */
   function follow() {
     clearTimeout(timer);
     const top = all.at(-1), effect = all.findLast(hasEffect);
     program.pauseTurns(!!effect);
-    lights.cover(all.findLast(one => one.brightness !== undefined)?.brightness ?? null);
+    lights.cover(all.findLast(hasBrightness)?.brightness ?? null);
     show.cover(effect ?? null);
     if (top) timer = setTimeout(dropOver, Math.max(0, 1000 * (top.until - clock())));
   }
@@ -53,8 +53,7 @@ export function openMoments({ show, lights, program, isMeasuring, mayStay, clock
   });
 
   /** The same effect goes on where it is, also under a second ring of the bell. */
-  function startOf(id, from) {
-    if (from !== undefined) return from;
+  function startOf(id) {
     const effect = all.findLast(hasEffect) ?? { id: show.get().id, start: show.start() };
     return effect.id === id ? effect.start : clock();
   }
@@ -66,8 +65,8 @@ export function openMoments({ show, lights, program, isMeasuring, mayStay, clock
       const until = clock() + seconds, isDarkBelow = show.get().id === null;
       const one = {
         number: ++latest, until,
-        ...(id !== undefined && { id, params, start: startOf(id, from) }),
-        brightness: brightness ?? (isDarkBelow ? program.dimNow() : undefined),
+        ...(id && { id, params, start: from ?? startOf(id) }),
+        brightness: brightness ?? (isDarkBelow ? program.dimNow() : null),
       };
       all = [...all.filter(other => other.until > until), one];
       follow();
@@ -81,8 +80,8 @@ export function openMoments({ show, lights, program, isMeasuring, mayStay, clock
     makeWay: (upTo = latest) => keepOnly(one => !hasEffect(one) || one.number > upTo),
     /** Somebody set the brightness: it holds now, and nothing covers it. */
     dimmed() {
-      if (!all.some(one => one.brightness !== undefined)) return;
-      all = all.map(one => ({ ...one, brightness: undefined })).filter(hasEffect);
+      if (!all.some(hasBrightness)) return;
+      all = all.map(one => ({ ...one, brightness: null })).filter(hasEffect);
       follow();
     },
     end,

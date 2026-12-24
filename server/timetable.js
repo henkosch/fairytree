@@ -15,19 +15,20 @@ const isId = value => typeof value === 'string' && value.length > 0 && value.len
 const isWhole = (value, low, high) => Number.isInteger(value) && value >= low && value <= high;
 const areDays = days => Array.isArray(days) && days.length > 0 && days.every(day => isWhole(day, 1, WEEK));
 
-/** What a slot plays, with nothing else in it. Undefined if it makes no sense. */
+const isPlay = play => play === null || isId(play.group) || isId(play.show);
+
+/** What a slot plays, with nothing else in it. */
 function cleanPlay(play) {
   if (play === null) return null;
-  if (isId(play?.group)) return { group: play.group };
-  return isId(play?.show) ? { show: play.show } : undefined;
+  return isId(play.group) ? { group: play.group } : { show: play.show };
 }
 /** A slot with nothing else in it, null if it makes no sense. */
 function cleanSlot(slot, i) {
-  const { id, days, start, play: given = null, every_min = 3, brightness = 100 } = slot || {}, play = cleanPlay(given);
-  const isFine = areDays(days) && isTime(start) && play !== undefined;
+  const { id, days, start, play = null, every_min = 3, brightness = 100 } = slot || {};
+  const isFine = areDays(days) && isTime(start) && isPlay(play);
   if (!isFine || !isWhole(every_min, 0, 1440) || !isWhole(brightness, 5, 100)) return null;
   const itsId = isId(id) ? id : `s-${i}-${Math.random().toString(36).slice(2, 8)}`;
-  return { id: itsId, days: [...new Set(days)].sort(), start, play, every_min, brightness };
+  return { id: itsId, days: [...new Set(days)].sort(), start, play: cleanPlay(play), every_min, brightness };
 }
 /** The slots in order; null if something makes no sense. */
 export function cleanSlots(slots) {
@@ -39,12 +40,12 @@ export function cleanSlots(slots) {
 
 export const isSameSlot = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 /** Whoever changes a slot, or removes it, says how it `was` when they opened it. Null if it is still so, or already
- * as they want it: `wanted`, undefined for gone. Otherwise somebody else was faster, and it is { now }: how it is
+ * as they want it: `wanted`, nothing for gone. Otherwise somebody else was faster, and it is { now }: how it is
  * now, null if there is none any more. */
 export function meanwhile(slots, was, wanted) {
   const now = slots.find(slot => slot.id === was?.id) ?? null;
   const [before, after] = [was, wanted].map(slot => slot && cleanSlot(slot));
-  const isAsWanted = now ? isSameSlot(now, after) : wanted === undefined;
+  const isAsWanted = now ? isSameSlot(now, after) : !wanted;
   return isAsWanted || (now && isSameSlot(now, before)) ? null : { now };
 }
 
