@@ -4,6 +4,7 @@ import test from 'node:test';
 import { openBrokerSettings } from '../server/home-assistant/settings.js';
 import { openBook } from '../effects/engine/catalogue/book.js';
 import { find, shows } from '../effects/engine/catalogue/catalogue.js';
+import { openUntilKept } from '../server/until-kept.js';
 
 test('the trees the broker knows of are noted in any case, and it is not tried every second', t => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
@@ -48,4 +49,28 @@ test('what was found out about one\'s own effects is a note, and what somebody c
   assert.deepEqual(said.splice(0), ['note profiles', 'note recipes', 'note profiles', 'note recipes']);
   book.saveProfile({ id: 'p-1', name: 'Slower' });
   assert.deepEqual(said, ['save profiles']);
+});
+
+test('what another program holds for a moment is saved soon, and what cannot be saved is not tried all the time', t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  t.mock.method(console, 'log', () => {});
+  let isHeld = true, tries = 0;
+  const { tryIt, isMissing } = openUntilKept(() => {
+    tries++;
+    if (isHeld) throw new Error('another program holds it');
+  });
+  const wait = seconds => {
+    for (let i = 0; i < seconds; i++) t.mock.timers.tick(1000);
+  };
+  tryIt();
+  isHeld = false;
+  wait(3);
+  assert.deepEqual([tries, isMissing()], [2, false]);
+  isHeld = true;
+  tryIt();
+  wait(600);
+  assert.ok(tries < 16, `${tries} times`);
+  isHeld = false;
+  wait(60);
+  assert.equal(isMissing(), false);
 });
