@@ -26,7 +26,7 @@ export const isFlat = map => sizeAlong(map, 1) < FLAT * sizeAlong(map, 0) || !si
  * round, if its owner said so: nobody can tell for sure whether a map is not its own mirror image. */
 export function fitted(map, room, clockwise) {
   const from = extentOf(map), to = extentOf(room), turns = turnsOf(map.flat(), [map.length]);
-  const isMirrored = clockwise !== undefined && Math.abs(turns) >= 1 && clockwise !== turns < 0;
+  const isClockwise = turns < 0, isMirrored = Math.abs(turns) >= 1 && clockwise === !isClockwise;
   const wider = to.reach / from.reach, higher = (to.high - to.low) / (from.high - from.low);
   // From the front, x of the map is to the right and y is away.
   const cos = Math.cos(FRONT + Math.PI / 2), sin = Math.sin(FRONT + Math.PI / 2);

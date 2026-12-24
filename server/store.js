@@ -69,8 +69,9 @@ function isGood(name, value) {
 }
 /** Files that were held for longer than anybody can wait for them, so it is not tried again and again. */
 const longHeld = new Set();
-/** { value }, or null if the file is damaged, or undefined if there is none. If another program does not even
- * let us read it: { isHeld: true }. */
+const MISSING = {}, DAMAGED = { isDamaged: true }, HELD = { isHeld: true };
+/** { isWhole: true, value }, or else why there is no value: the file is missing or damaged, or another program does not
+ * even let us read it. */
 function load(name, file) {
   const read = () => fs.readFileSync(file, 'utf8');
   let text;
@@ -78,18 +79,18 @@ function load(name, file) {
     text = longHeld.has(file) ? read() : patiently(read);
     longHeld.delete(file);
   } catch (e) {
-    if (e.code === 'ENOENT') return undefined;
-    if (!isHeld(e)) return null;
+    if (e.code === 'ENOENT') return MISSING;
+    if (!isHeld(e)) return DAMAGED;
     if (!longHeld.has(file)) log(`${path.basename(file)} cannot be read, another program holds it:`, e.message);
     longHeld.add(file);
-    return { isHeld: true };
+    return HELD;
   }
-  if (text === GRAVESTONE) return undefined;
+  if (text === GRAVESTONE) return MISSING;
   try {
     const value = JSON.parse(text.replace(/^\uFEFF/, ''));
-    return isGood(name, value) ? { value } : null;
+    return isGood(name, value) ? { isWhole: true, value } : DAMAGED;
   } catch (e) {
-    return null;
+    return DAMAGED;
   }
 }
 
@@ -104,45 +105,45 @@ export function openStore(folder, together = openTogether(folder), { mayWrite = 
     const file = together.whereIs(fileOf(name));
     let found = load(name, file);
     // Half a file is not a damaged one yet.
-    if (found === null) {
+    if (found.isDamaged) {
       pause(HALF_SAVED_MS);
       found = load(name, file);
     }
-    if (found?.isHeld) return whileHeld(name);
-    if (found) {
+    if (found.isHeld) return whileHeld(name);
+    if (found.isWhole) {
       remember(name, found.value);
       return found.value;
     }
-    return repair(name, fileOf(name), found === null) ?? structuredClone(EMPTY[name]);
+    const hasLostSettings = name === 'settings' && fs.existsSync(fileOf(name) + '.bak');
+    const repaired = found.isDamaged || hasLostSettings ? repair(name, found) : null;
+    return repaired ?? structuredClone(EMPTY[name]);
   }
   /** The file may be as good as ever, so nothing is repaired. */
   function whileHeld(name) {
     if (lastKnown.has(name)) return JSON.parse(lastKnown.get(name));
-    return copyOf(name)?.value ?? structuredClone(EMPTY[name]);
+    return copyOf(name).value ?? structuredClone(EMPTY[name]);
   }
-  /** { value } of the copy, if there is a whole one. Without one nobody may guess what the settings are. */
+  /** The copy, as load says it. Without a whole one nobody may guess what the settings are. */
   function copyOf(name) {
-    const copy = load(name, fileOf(name) + '.bak'), isGoodCopy = !!copy && !copy.isHeld;
-    if (name === 'settings' && !isGoodCopy) {
+    const copy = load(name, fileOf(name) + '.bak');
+    if (name === 'settings' && !copy.isWhole) {
       throw new Error('settings.json is damaged, and so is its copy. To start afresh: '
         + 'node tools/password.js, or with --remove for no password');
     }
-    return isGoodCopy ? copy : undefined;
+    return copy;
   }
-  /** What the copy says, if the file is damaged; or if it is gone, for the settings. Undefined if there is nothing. */
-  function repair(name, file, isDamaged) {
-    const hasLostSettings = name === 'settings' && fs.existsSync(file + '.bak');
-    if (!isDamaged && !hasLostSettings) return undefined;
-    const copy = copyOf(name);
-    log(`${name}.json is damaged,`, copy ? 'using the copy before it' : 'going on without it');
+  /** Puts the copy, if there is a whole one, in the place of a file that is damaged or got lost. Returns what it says. */
+  function repair(name, { isDamaged }) {
+    const file = fileOf(name), copy = copyOf(name);
+    log(`${name}.json is damaged,`, copy.isWhole ? 'using the copy before it' : 'going on without it');
     try {
       // Kept for its owner: it may be an edit by hand with a comma missing.
       if (isDamaged) fs.copyFileSync(file, file + '.damaged');
-      if (copy) replace(file, copy.value);
+      if (copy.isWhole) replace(file, copy.value);
     } catch (e) {
       log(`${name}.json cannot be repaired:`, e.message);
     }
-    return copy?.value;
+    return copy.value;
   }
 
   /** Before a file is replaced: as it is now it becomes the copy. Only a whole one may take the place of the copy.
@@ -157,7 +158,7 @@ export function openStore(folder, together = openTogether(folder), { mayWrite = 
     // Some are in a folder of their own, as 'scans/map'.
     makeFolder(path.dirname(file));
     const present = load(name, together.whereIs(file));
-    if (present && !present.isHeld) replace(file + '.bak', present.value);
+    if (present.isWhole) replace(file + '.bak', present.value);
   }
   function writeOnlyNow() {
     if (!mayWrite()) throw new Error('all settings are other ones since');

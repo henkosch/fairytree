@@ -126,12 +126,12 @@ export function openOwnEffects({ store, version: program, player, layouts, chang
     shows: () => allGood().map(({ code: { id }, effect, about: { titles, stories, flashes } }) => (
       { id, effect, titles, stories, flashes }
     )),
-    /** For the player, which draws it: the text that was tried, or undefined if it is none of these. */
+    /** For the player, which draws it: the text that was tried, or nothing if it is none of these. */
     code: id => goodOf(id)?.code,
     /** For the pages: a file of a version, or nothing. */
     text(version, file) {
       const texts = allGood().find(({ code }) => code.version === version)?.code.files;
-      return texts && Object.hasOwn(texts, file) ? texts[file] : undefined;
+      return texts && Object.hasOwn(texts, file) ? texts[file] : null;
     },
     /** A player says that this version made a mistake: { message, file, line }. */
     failed(id, version, problem) {
