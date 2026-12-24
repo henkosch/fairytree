@@ -160,7 +160,9 @@ export function openMixer({ string, clock, isCovered = () => false, open = openR
   }
   function replace(old, oldSecond) {
     const { fade_s = FADE_S, blend_s } = on.show;
-    if (isCovered()) replaceUnseen(old);
+    // From dark to dark there is nothing to fade: the lights would be switched on for that.
+    const isDarkAsBefore = !leaving && old.show.id === null && on.show.id === null;
+    if (isCovered() || isDarkAsBefore) replaceUnseen(old);
     else if (old.run.closed || !takesItsPlace(old.show, on.show)) fadeOut(old, oldSecond, fade_s);
     else if (blend_s) {
       fadeOut(old, oldSecond, blend_s);

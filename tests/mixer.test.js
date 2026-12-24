@@ -117,6 +117,22 @@ test('a show blends into the next one, and in the middle of that into another', 
   );
 });
 
+test('lights that are off and are told so once more stay dark without a fade, for that would switch them on', async () => {
+  const { show, play, mixer } = setUp();
+  await show('lamp', { v: 200 });
+  play(1);
+  await show(null);
+  play(0.5);
+  assert.equal(mixer.isDark(), false, 'it still fades');
+  await show(null);
+  assert.ok(play(0.2)[0] > 0, 'and goes on with that');
+  play(1.5);
+  assert.equal(mixer.isDark(), true);
+  await show(null);
+  mixer.putOnWhatIsReady();
+  assert.equal(mixer.isDark(), true, 'as after settings were restored');
+});
+
 test('the same start with other settings or another name goes on where it is', async () => {
   const { show, play, mixer, runs, now } = setUp();
   const start = now();

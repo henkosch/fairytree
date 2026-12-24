@@ -76,7 +76,12 @@ const filesNow = () => ({
 /** What only the owner writes there by hand. */
 const setNames = names =>
   fs.writeFileSync(path.join(DATA, 'settings.json'), JSON.stringify({ ...kept('settings'), names }));
-const lit = lamp => lamp.frames.at(-1).rgb.some(Boolean);
+const lit = lamp => lamp.shows === 'ours' && lamp.light > 0;
+/** For how long a string showed something of its own at most since then, in ms. */
+function longestOwn({ seen }, since) {
+  const spans = seen.map(({ at, what }, i) => ({ what, from: Math.max(at, since), to: seen[i + 1]?.at ?? performance.now() }));
+  return Math.max(0, ...spans.filter(({ what }) => what === 'own').map(({ from, to }) => to - from));
+}
 
 before(() => Promise.all(lamps.map(lamp => lamp.power())));
 after(() => Promise.all(lamps.map(lamp => lamp.power(false))));
@@ -144,7 +149,6 @@ test('everything is saved, everything is changed, everything comes back, and the
 
   await eventually('both play', () => [two, three].every(flowing));
   await home.playing(1);
-  const starts = lamps.map(lamp => lamp.starts);
   assert.deepEqual(await get('settings-backup/before'), null);
   const about = await post('settings-backup/check', file);
   assert.deepEqual(
@@ -153,6 +157,7 @@ test('everything is saved, everything is changed, everything comes back, and the
   );
   assert.deepEqual(lasting(await get('settings-backup')), changed, 'looking into the file changes nothing');
 
+  const restored = performance.now();
   await post('settings-backup/restore', file);
   assert.deepEqual(filesNow(), wanted);
   assert.deepEqual(kept('settings'), { ...settings, names: ['other.example'] });
@@ -166,8 +171,10 @@ test('everything is saved, everything is changed, everything comes back, and the
   await home.playing(1);
   await home.playing(2);
   await eventually('all play again', () => lamps.every(flowing));
-  // The second string is on the tree before and after: its lights never noticed.
-  assert.equal(two.starts, starts[1], 'they were never given back');
+  // The second string is on the tree before and after. It has another place in the order now, so its lights are begun
+  // with once more, which one sees for a tenth of a second.
+  const own_ms = longestOwn(two, restored);
+  assert.ok(own_ms < 500, `they were given back for ${Math.round(own_ms)} ms`);
   await ownIsReady('snow.js');
   assert.ok(!fs.existsSync(path.join(DATA, 'effects', 'rain.js')));
 
@@ -192,13 +199,13 @@ test('lights that are off stay off, whatever the timetable in the file says', { 
   file.trees.push({ id: '4', name: 'Hall', strings: [file.trees[1].strings.pop()], timetable: file.trees[0].timetable });
   await post('lights?all', { on: false });
   await eventually('all are dark', () => lamps.every(lamp => !lit(lamp)));
-  for (const lamp of lamps) lamp.frames.length = 0;
-  const starts = lamps.map(lamp => lamp.starts);
+  // Black pictures, and then they are switched off.
+  await eventually('and switched off', () => lamps.every(lamp => lamp.shows === 'nothing'));
+  for (const lamp of lamps) lamp.seen.length = 0;
   await post('settings-backup/restore', file);
-  await eventually('they are reminded that they are ours', () => lamps.every(lamp => lamp.frames.length > 4));
+  await home.playing(4);
   await pause(3000);
-  assert.ok(lamps.every(lamp => lamp.frames.every(({ rgb }) => !rgb.some(Boolean))), 'not a single picture had light in it');
-  assert.deepEqual([one.starts, two.starts], starts.slice(0, 2));
+  assert.deepEqual(lamps.flatMap(({ seen }) => seen).filter(({ light }) => light), [], 'nobody saw any light');
   for (const id of [1, 2, 4]) assert.equal((await get('state', id)).show.id, null);
   await post('lights', { on: true }, 4);
   await eventually('somebody switches them on', () => lit(three));
