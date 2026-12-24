@@ -13,7 +13,7 @@ import { BAND_COUNT, OURS, WLED, decibelsOf, partsOf } from './values.js';
 /** In dB below as loud as can be. A quiet room is near the bottom. */
 const LOWEST = -85;
 const HIGHEST = -10;
-const STANDS_OUT_DB = 1.5; // less than that the ear hardly notices
+const STANDS_OUT_DB = 2.5; // with less than that the lights hardly stir (openScale in moments.js)
 
 const within = value => Math.min(1, Math.max(0, value));
 /** `scaleOf(band)` is { from, to } in dB for one of `count` bands, and `quiet_db` as in moments.js. */
@@ -59,8 +59,8 @@ function measureOfWled() {
   return {
     soundOf(bytes, sensitivity) {
       // Its silence is not far below what counts. So a sensitive ear goes by what stands out of that.
-      const quietest = part => Math.max(WLED.quiet_db[part] - SENSITIVITY_DB * sensitivity, nothing_db[part] + STANDS_OUT_DB);
-      const isHeard = Object.entries(partsOf(WLED, bytes)).some(([part, db]) => db > quietest(part));
+      const quietAt = part => Math.max(WLED.quiet_db[part] - SENSITIVITY_DB * sensitivity, nothing_db[part]);
+      const isHeard = Object.entries(partsOf(WLED, bytes)).some(([part, db]) => db > quietAt(part) + STANDS_OUT_DB);
       return { strengths: strengths(bandsOf(WLED, bytes)), countsFrom: null, isHeard };
     },
   };

@@ -136,7 +136,8 @@ test('the 3D tree shows what is on the lights, from its soft beginning to its so
       console.log(`${notes.length} pictures in 5 s, ${delay} ms after the lights; they differ by ${by.toFixed(1)}, a second later by ${usual.toFixed(1)}`);
       assert.ok(notes.length > 110, `${notes.length} pictures`);
       assert.ok(by < 0.35 * usual, 'the same as on the lights');
-      assert.ok(delay > -30 && delay < 150, `${delay}`);
+      // A player waits for the pace of its lights, so the page may be first by a picture or two.
+      assert.ok(delay > -80 && delay < 150, `${delay}`);
 
       // Only on the screen: there it has its own show again, and nobody asks any more.
       await page.run(click('#only'));

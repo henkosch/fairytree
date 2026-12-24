@@ -146,3 +146,64 @@ test('so does whoever gets no connection at all, for other tabs have them all', 
   assert.deepEqual(valuesOf(seen), ['lost']);
   assert.ok(now.open().length <= 1);
 });
+
+/** The server goes on for so long; `delay_s(address)` is how old the messages are that come of that request. */
+async function goOn(now, seconds, delay_s = () => 0) {
+  for (let i = 0; i < seconds * 2; i++) {
+    for (const one of now.open()) one.say({ ...ALIVE, made_s: performance.now() / 1000 - delay_s(one.address) });
+    await now.pass(500);
+  }
+}
+
+test('a hiccup when an answer is renewed does not end the pieces for good', async t => {
+  const now = server(t);
+  now.watch('sound', () => {});
+  await now.pass(50);
+  await goOn(now, 39);
+  now.status = () => null;
+  for (let i = 0; i < 6; i++) {
+    now.asked[0].say(ALIVE);
+    await now.pass(1000);
+  }
+  now.status = () => 200;
+  now.asked[0].end();
+  await goOn(now, 10);
+  assert.ok(now.asked.length > 1);
+  assert.deepEqual(now.asked.filter(({ address }) => address.includes('one')), []);
+  assert.equal(now.open().length, 1);
+});
+
+test('whoever asks for one after the other sees now and then whether the pieces come by now', async t => {
+  const now = server(t);
+  const isSingle = ({ address }) => address.endsWith('&one');
+  const real = globalThis.fetch;
+  t.mock.method(globalThis, 'fetch', (address, how) => {
+    if (!address.endsWith('&one')) return real(address, how);
+    now.asked.push({ address, isOver: true });
+    const bytes = Buffer.concat([ALIVE, sound(1)].map(one => messageOf({ made_s: 0, ...one })));
+    return Promise.resolve({ status: 200, ok: true, arrayBuffer: async () => Uint8Array.from(bytes).buffer });
+  });
+  const seen = [];
+  now.watch('sound', message => seen.push(message));
+  await now.pass(6000);
+  assert.ok(now.asked.filter(isSingle).length > 1);
+  assert.equal(valuesOf(seen).at(-1), 1);
+  await now.pass(36000);
+  await goOn(now, 3);
+  const { length } = now.asked;
+  await goOn(now, 10);
+  assert.equal(now.asked.length, length, 'they come in pieces now, and nobody asks any more');
+  assert.equal(now.open().length, 1);
+});
+
+test('after a slow time there are as many again, although every answer lasts less than a minute', async t => {
+  const now = server(t);
+  now.watch('pictures', () => {});
+  await now.pass(50);
+  let more = 0;
+  await goOn(now, 4, () => (more += 0.4));
+  assert.match(now.asked.at(-1).address, /fps=(15|8)$/);
+  await goOn(now, 200);
+  assert.match(now.asked.at(-1).address, /fps=30$/);
+  assert.equal(now.open().length, 1);
+});

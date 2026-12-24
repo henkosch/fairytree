@@ -16,7 +16,7 @@ import { signInAgain } from './entry.js';
 const RATES = [30, 15, 8, 4]; // messages a second, on ever slower ways
 const LATE_S = 0.7; // so much later than the quickest one is too late,
 const LATE_FOR_S = 1.5; // if it stays so: after a moment without Wi-Fi they catch up
-const FASTER_AFTER_S = 60; // so long the way was good: perhaps it is so for more of them
+const FASTER_AFTER_S = 60; // so long the way was good, over several answers: perhaps it is so for more of them
 const DRIFT = 0.0002; // two clocks never go quite alike
 const FIRST_MS = 4000; // the first piece comes at once, or the pieces do not get through
 const SILENT_MS = 12000; // the server says something every four seconds
@@ -35,20 +35,22 @@ const TOPICS = { [KINDS.picture]: 'pictures', [KINDS.end]: 'pictures', [KINDS.so
 export const LOST = { isLost: true };
 export const OPEN = { isOpen: true };
 
-/** How far behind the messages are. Returns note(made_s), which says 'slow' or 'fast' when the pace should change. */
+/** How far behind the messages of an answer are. Returns note(made_s), which says 'good', 'late', or 'slow' if they have
+ * been late for a while. */
 function openPaceWatch() {
-  const since = seconds();
   let quickest = Infinity;
-  let at = since;
+  let at = seconds();
   let lateSince = null;
   return made_s => {
     const now = seconds();
     quickest = Math.min(quickest + DRIFT * (now - at), now - made_s);
     at = now;
-    if (now - made_s - quickest < LATE_S) lateSince = null;
-    else lateSince ??= now;
-    if (lateSince !== null && now - lateSince > LATE_FOR_S) return 'slow';
-    return now - since > FASTER_AFTER_S ? 'fast' : '';
+    if (now - made_s - quickest < LATE_S) {
+      lateSince = null;
+      return 'good';
+    }
+    lateSince ??= now;
+    return now - lateSince > LATE_FOR_S ? 'slow' : 'late';
   };
 }
 
@@ -60,8 +62,9 @@ export function openPageStream({ of }) {
   let way = null; // the answer that is read, or the questions one by one: { stop, topics }
   let coming = null; // the next one, until something has come of it
   let isOneByOne = false;
+  let comeInPieces = false; // they have, on this page: then they can
   let slowness = 0; // the place in RATES
-  let goodSince = seconds(); // since the pace was changed
+  let goodSince = seconds(); // the pace was changed, or something was late
   let asked = ''; // the topics that were asked for last
   let timer = 0;
   let changing = 0;
@@ -74,7 +77,7 @@ export function openPageStream({ of }) {
     for (const topic of watchers.keys()) tell(topic, LOST);
   }
   /** In a while, unless it is wanted sooner. */
-  function later(ms, act = connect) {
+  function later(ms, act = begin) {
     clearTimeout(timer);
     timer = setTimeout(act, ms);
   }
@@ -91,15 +94,7 @@ export function openPageStream({ of }) {
     way?.stop();
     way = mine;
     coming = null;
-    later(RENEWED_MS);
-  }
-  function setPace(wish) {
-    const next = Math.min(RATES.length - 1, Math.max(0, slowness + (wish === 'slow' ? 1 : -1)));
-    // Nothing would be better than it is.
-    if (wish === 'fast' && next === slowness) return false;
-    slowness = next;
-    goodSince = seconds();
-    return true;
+    later(RENEWED_MS, renew);
   }
 
   // ---------------------------------------------------------------- as they come
@@ -119,18 +114,24 @@ export function openPageStream({ of }) {
     let isThrough = false;
     let patience = setTimeout(giveUp, FIRST_MS);
     function giveUp() {
-      if (!isThrough) isOneByOne = true;
+      // If they have come before, it is only a hiccup of the Wi-Fi.
+      if (!isThrough && !comeInPieces) isOneByOne = true;
       fail(mine);
     }
     function take(message) {
       const pace = noteDelay(message.made_s);
+      if (pace !== 'good') goodSince = seconds();
       if (pace === 'slow') {
+        slowness = Math.min(RATES.length - 1, slowness + 1);
         // What has piled up in this one would only be in the way of the next.
         mine.stop();
         way = null;
+        return begin();
       }
-      if (pace === 'slow' || (pace === 'fast' && seconds() - goodSince > FASTER_AFTER_S)) {
-        if (setPace(pace) || pace === 'slow') return begin();
+      if (slowness > 0 && seconds() - goodSince > FASTER_AFTER_S) {
+        slowness--;
+        goodSince = seconds();
+        begin();
       }
       if (TOPICS[message.kind] === 'pictures') steady.take(number++, message.made_s, message);
       else if (message.kind !== KINDS.alive) tell(TOPICS[message.kind], message);
@@ -140,7 +141,8 @@ export function openPageStream({ of }) {
       for (let piece = await reader.read(); !piece.done; piece = await reader.read()) {
         clearTimeout(patience);
         patience = setTimeout(giveUp, SILENT_MS);
-        isThrough = true;
+        isThrough = comeInPieces = true;
+        isOneByOne = false;
         arrive(mine);
         for (const message of messagesIn(piece.value)) if (way === mine) take(message);
       }
@@ -184,18 +186,26 @@ export function openPageStream({ of }) {
     mine.stop();
     if (way === mine) way = null;
     if (coming === mine) coming = null;
-    if (way || coming) return;
-    lose();
+    if (coming) return;
+    if (way && isOneByOne) return later(RENEWED_MS, renew);
+    goodSince = seconds();
+    if (!way) lose();
     later(isOneByOne ? 0 : AGAIN_MS);
   }
   function begin() {
+    if (!watchers.size) return;
     asked = wanted();
     coming?.stop();
     coming = isOneByOne ? askAgainAndAgain() : listen();
   }
+  /** Before the server ends the answer. And whoever asks for one after the other sees whether the pieces come by now. */
+  function renew() {
+    coming?.stop();
+    coming = listen();
+  }
   function connect() {
-    if (watchers.size) return begin();
     clearTimeout(timer);
+    if (watchers.size) return begin();
     coming?.stop();
     way?.stop();
     coming = way = null;

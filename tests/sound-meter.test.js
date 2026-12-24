@@ -62,9 +62,10 @@ test('WLED has no marks, and whether it hears something goes by the ear and its 
   }
   const murmur = Uint8Array.of(0, 0, 0, 40, 60, 50, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
   const voice = Uint8Array.of(0, 0, 60, 90, 100, 90, 40, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+  const weak = Uint8Array.from({ length: 16 }, (_, band) => (band < 3 ? 0 : 70)); // middle and high ones
   const music = Uint8Array.of(120, 110, 90, 60, 60, 50, 40, 40, 30, 30, 0, 0, 0, 0, 0, 0);
   for (const [bytes, sensitivity, isHeard] of [
-    [murmur, 0, false], [murmur, 1, false], [voice, -0.5, false], [voice, 0, true], [voice, 1, true],
+    [murmur, 0, false], [murmur, 1, false], [weak, 0, false], [weak, 0.5, true], [voice, -0.5, false], [voice, 0, true], [voice, 1, true],
     [music, -0.5, true], [music, -1, false], [new Uint8Array(16), 1, false],
   ]) {
     const sound = ofWled(bytes, sensitivity);
