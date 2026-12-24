@@ -26,7 +26,7 @@ The complete list, for the question "can it do this?". How each thing is done is
 - The light in the room around the 3D tree can be made stronger or weaker.
 - A link shares an effect with its colours, its tempo and the sample tree; it opens in the online demo, and nobody can control your tree with it.
 - The page records videos of 7 seconds of the 3D tree. Needs a recent browser.
-- The [online demo](https://fairytree.app/try/) has the effects, the music, both ways to make your own, favourites and sample trees, without installing anything.
+- The [online demo](https://fairytree.app/play/) has the effects, the music, both ways to make your own, favourites and sample trees, without installing anything.
 
 ## Colours and tempo
 

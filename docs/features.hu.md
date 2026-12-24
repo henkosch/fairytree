@@ -26,7 +26,7 @@ A teljes lista arra a kérdésre, hogy „tudja-e ezt is?”. Hogy mit hogyan ke
 - A 3D-s fa körül a szoba világosabbra vagy sötétebbre állítható.
 - Egy effekt linkként megosztható, a színeivel, a tempójával és a mintafával együtt; a link az online demót nyitja meg, a te fádat senki nem tudja vele vezérelni.
 - Az oldal 7 másodperces videót tud készíteni a 3D-s fáról. Friss böngésző kell hozzá.
-- Az [online demóban](https://fairytree.app/try/) telepítés nélkül is ott vannak az effektek, a zenekövetés, a saját effekt készítésének mindkét módja, a kedvencek és a mintafák.
+- Az [online demóban](https://fairytree.app/play/) telepítés nélkül is ott vannak az effektek, a zenekövetés, a saját effekt készítésének mindkét módja, a kedvencek és a mintafák.
 
 ## Színek és tempó
 

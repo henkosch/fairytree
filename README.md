@@ -2,7 +2,7 @@
 
 <img src="docs/pictures/banner.webp" alt="Magic Fairy Tree: three Christmas trees side by side, one in coloured sheets of light, one in candlelight, one in northern lights" width="100%">
 
-**[Try it in your browser](https://fairytree.app/try/)** · [Install](#installation) · [User guide](docs/guide.md) · [Make an effect](docs/effects.md) · [Magyarul](README.hu.md)
+**[Try it in your browser](https://fairytree.app/play/)** · [Install](#installation) · [User guide](docs/guide.md) · [Make an effect](docs/effects.md) · [Magyarul](README.hu.md)
 
 </div>
 
@@ -21,7 +21,7 @@ All it takes is a string of lights that may be on your tree already: Govee, WLED
 - **It lives in your home**, in Home Assistant or on any small computer. Free, open source, no account, no cloud.
 - **For Govee, WLED, Twinkly and other strings** whose lights can be set one by one. [All of them](#supported-lights)
 
-**No lights yet? [Look at all the effects on a tree in 3D](https://fairytree.app/try/)**, without installing anything.
+**No lights yet? [Look at all the effects on a tree in 3D](https://fairytree.app/play/)**, without installing anything.
 
 ## What it does
 

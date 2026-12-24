@@ -2,7 +2,7 @@
 
 <img src="docs/pictures/banner.hu.webp" alt="Magic Fairy Tree: három karácsonyfa egymás mellett, az egyiken színes fénysíkok, a másikon gyertyafény, a harmadikon sarki fény" width="100%">
 
-**[Kipróbálom a böngészőben](https://fairytree.app/try/)** · [Telepítés](#telepítés) · [Használati útmutató](docs/guide.hu.md) · [Saját effektek](docs/effects.hu.md) · [In English](README.md)
+**[Kipróbálom a böngészőben](https://fairytree.app/play/)** · [Telepítés](#telepítés) · [Használati útmutató](docs/guide.hu.md) · [Saját effektek](docs/effects.hu.md) · [In English](README.md)
 
 </div>
 
@@ -21,7 +21,7 @@ Mindehhez egy olyan fényfüzér kell, amilyen talán már ott is van a fádon: 
 - **Az otthonodban fut**, a Home Assistantban vagy bármilyen kis számítógépen. Ingyenes, nyílt forráskódú, regisztráció és felhő nélkül.
 - **Govee, WLED, Twinkly és más füzérekhez**, amelyeknek az égői egyenként vezérelhetők. [Az összes](#támogatott-füzérek)
 
-**Még nincs hozzá füzéred? [Nézd meg az összes effektet egy 3D-s fán](https://fairytree.app/try/)**, telepítés nélkül.
+**Még nincs hozzá füzéred? [Nézd meg az összes effektet egy 3D-s fán](https://fairytree.app/play/)**, telepítés nélkül.
 
 ## Mit tud?
 

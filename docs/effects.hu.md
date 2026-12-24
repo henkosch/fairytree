@@ -2,7 +2,7 @@
 
 [In English](effects.md)
 
-Négyféleképpen készíthetsz saját effektet. Az első háromhoz elég a böngésző, és az [online demóban](https://fairytree.app/try/) is kipróbálhatók.
+Négyféleképpen készíthetsz saját effektet. Az első háromhoz elég a böngésző, és az [online demóban](https://fairytree.app/play/) is kipróbálhatók.
 
 | Módszer | Mire jó? | Kell hozzá programozni? |
 |---|---|---|

@@ -2,7 +2,7 @@
 
 [Magyarul](effects.hu.md)
 
-There are four ways to make an effect of your own. The first three need only a browser, and you can try them in the [online demo](https://fairytree.app/try/) too.
+There are four ways to make an effect of your own. The first three need only a browser, and you can try them in the [online demo](https://fairytree.app/play/) too.
 
 | Way | Good for | Programming? |
 |---|---|---|

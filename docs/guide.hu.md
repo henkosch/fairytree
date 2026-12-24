@@ -229,7 +229,7 @@ A hangot a böngésző dolgozza fel. Nem készül felvétel, és a hang nem ker�
 - **Home Assistant https címen:** a Home Assistantot a telefon böngészőjében nyisd meg, ne az alkalmazásában, a Home Assistant Link (korábbi nevén Home Assistant Cloud) címén vagy a saját https címeden, és ott válaszd az oldalsávban a **Magic Fairy Tree** pontot. A Home Assistant alkalmazása otthon a belső címet használja, amely többnyire http. A Home Assistant Linken át az interneten keresztül jut el a fához, amit az oldal hall, ezért a fények kicsit késnek, nagyjából egyötöd másodpercet.
 - **Azon a gépen, amelyen a program fut**, ha az nem Home Assistant: nyisd meg ott egy böngészőben a `http://localhost:8765` címet. Mikrofon is kell hozzá.
 - **[Külön mikrofonos eszköz](music.hu.md)**, például egy Home Assistant Voice PE vagy egy ESP32 WLED-del: ekkor a fa magától követi a zenét, telefon és megnyitott oldal nélkül.
-- **Az [online demó](https://fairytree.app/try/)** bármelyik telefonon figyeli a zenét, de csak a képernyőn látható fa követi.
+- **Az [online demó](https://fairytree.app/play/)** bármelyik telefonon figyeli a zenét, de csak a képernyőn látható fa követi.
 - **A LedFx**, egy számítógépes program, az oldal nélkül is működik: [Más fényprogramok](programs.hu.md).
 
 Telefonnal, a Home Assistant Linken át, valódi fán már kipróbáltuk. Ha nálad valami nem úgy működik, ahogy kellene, kérjük, [írd meg](https://github.com/henkosch/fairytree/issues/new/choose).

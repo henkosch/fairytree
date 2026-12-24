@@ -20,7 +20,7 @@ An effect is a pure function: the time goes in, one colour for each LED comes ou
 | `docs/contracts/` | what the parts have agreed on |
 | `docs/api/openapi.json` | every request of the web API, made from `server/schemas/` by `npm run api-docs` |
 
-You need Node 22.15 or newer and this repository; the server also needs `npm ci --ignore-scripts` once, the tools for effects do not. Without them you can still write an effect. Give the person the whole code to paste into the effect editor: <https://fairytree.app/try/>, "My effects", "As code". It runs there at once on a tree in 3D, says on which line a mistake is, and its "Check" tells the numbers explained [below](#check-it-and-look-at-it). Ask them what they see and for these numbers, for you cannot look yourself. From there they save the file for their own tree.
+You need Node 22.15 or newer and this repository; the server also needs `npm ci --ignore-scripts` once, the tools for effects do not. Without them you can still write an effect. Give the person the whole code to paste into the effect editor: <https://fairytree.app/play/>, "My effects", "As code". It runs there at once on a tree in 3D, says on which line a mistake is, and its "Check" tells the numbers explained [below](#check-it-and-look-at-it). Ask them what they see and for these numbers, for you cannot look yourself. From there they save the file for their own tree.
 
 ## Make an effect
 

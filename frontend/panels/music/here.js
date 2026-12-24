@@ -11,7 +11,7 @@ import { microphoneChoice, sensitivitySlider } from './controls.js';
 import { listeningOn } from './listening.js';
 import { openMeter } from './meter.js';
 
-const DEMO = 'https://fairytree.app/try/';
+const DEMO = 'https://fairytree.app/play/';
 /** Home Assistant Link: everything goes by way of the internet, also from the next room. */
 const isRelayed = () => location.hostname.endsWith('.ui.nabu.casa');
 const LOOK_MS = 60; // so often the sign that it hears something is drawn
