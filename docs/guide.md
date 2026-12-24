@@ -151,6 +151,13 @@ Some lights, such as Twinkly, can be measured with their own app. If yours were,
 
 You can add simulated strings too: they shine on the screen only, and help while you have no lights yet.
 
+### When the lights are off, and when the program does not run
+
+- **Lights off:** when you, the timetable or Home Assistant switch the lights off, Govee, WLED and Twinkly strings are switched off in their own app, too. After a power cut, too, they are off again after some seconds; until then a Govee string only glows faintly. If you switch a string on in its own app meanwhile, it goes off again after some seconds: switch the lights on here. Controllers with DDP, E1.31 or Art-Net get a black picture.
+- **The program ends, or is started again:** Govee strings stay in the colour and brightness of the last pictures, or off. The others do again what they did before: with WLED you choose in its settings what it does after a power cut.
+- **A power cut, or the computer freezes:** so that a Govee string does not shine brightly by itself, the program gives it a colour about as bright as the pictures while it plays. That is only done when the one it has is much too bright, mostly after the first start and when it gets night. For about a third of a second the whole string then glows in one colour.
+- **Back to the scenes of the Govee app:** take the string off the tree or stop the program, then choose the scene in the app. Until then the app shows a plain, perhaps very faint colour.
+
 ## Measuring the tree
 
 ![The finished map: green lights were seen from several sides, orange ones from one, red ones not at all](pictures/guide-scan.jpg)
@@ -263,6 +270,7 @@ If the file comes from a newer version of the program, update the program first.
 | What you see | What to do |
 |---|---|
 | The page does not open on the phone | In Home Assistant: is the app *Magic Fairy Tree* running? Its page and its **Log** say so. Otherwise: the phone must be on the same network, not on the guest network. On Windows allow Node.js in the firewall. |
+| Only “401: Unauthorized” in Home Assistant | Home Assistant has let its own access to the page run out, which happens when nobody has looked at it for a while. Load Home Assistant again in the browser; on a phone close its app completely and open it again. Before that, if the tree is still there and only a line says that the page has to be let in again, wait a moment, or press the button below it. |
 | The page says a string does not answer | It has no power or no Wi-Fi. As soon as it is back, the program goes on by itself. |
 | The search does not find a string | That the string and the computer are on the same network, and with Govee LAN Control in the Govee Home app. Close the Twinkly app: only one program can talk to those lights. In Home Assistant the integration *Govee lights local* keeps Govee strings to itself: [disable it](install.md#govee-lights-that-home-assistant-has-already). *Lights not found?* in the setup has the steps for every kind. |
 | Red shows as green or blue on the tree | In the setup, under *More settings* of that string, choose another order of the colours. With WLED it is set in WLED itself. |
@@ -287,7 +295,7 @@ Go through this from the top. Most of it puts itself right. The log is in Home A
 | | `not played: another string has a part of its controller` | Two strings are set to the same universes of a controller, or to the same lights. Only the first one plays. Correct one of them in the setup, or take it off. |
 | Does the string answer, and stays dark all the same? | `player stopped (...), starting again in 10 s`, again and again | The part of the program that draws for this string does not start. The lines before it say why. Restart the program, and if that does not help, report it. |
 | | `taken over` | WLED: its owner shows something else on it (*Override*). End it in WLED. |
-| | `switched off`, `turned down` | WLED: it was switched off in its own app during the show, or its brightness is very low there. This program does not change either. |
+| | `switched off`, `turned down` | WLED: it was switched off in its own app during the show, or its brightness is very low there. This program does neither during a show. |
 | | `not shown` | The lights answer, but their pictures do not arrive or are refused. Look for a firewall, and at the settings of the lights. |
 | | `never answers, so nobody can tell how it is` | Usual for controllers with DDP or E1.31. Compare the address and the numbers here with those of the controller. |
 | | `does not show our picture, starting it again` | The lights had forgotten us, for example after a power cut. In a few seconds all is well. |

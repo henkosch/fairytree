@@ -64,6 +64,11 @@ test('what cannot be saved is said, also if nobody waited for the answer', () =>
   assert.match(troubleText({ ...well, unsaved: ['show'] }), /^What is on the tree cannot be saved/);
 });
 
+test('that Home Assistant shut the page out is another trouble than a server that is gone', () => {
+  assert.match(troubleText({ ...well, answers: false, isShutOut: true }), /^Home Assistant /);
+  assert.doesNotMatch(troubleText({ ...well, answers: false, isShutOut: false }), /Home Assistant/);
+});
+
 test('the worst comes first: no server, then what was stopped, then strings, then trees, then what is not saved', () => {
   const state = {
     answers: false,

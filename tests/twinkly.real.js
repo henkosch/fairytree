@@ -108,7 +108,7 @@ test('one login is enough for both processes, and a new one comes before the old
   player.paint(colourful(250));
   await shown(star);
   assert.equal(star.logins, 1);
-  assert.deepEqual(await string.health(), { ok: true, detail: '', ready: true, session });
+  assert.deepEqual(await string.health(), { ok: true, detail: '', ready: true, on: true, session });
   assert.equal(player.fps, 24);
 
   // Another program logs in: from then on nobody listens to us.
@@ -151,6 +151,32 @@ test('they do again what they did before, also after a second login', async t =>
   await player.stop();
   assert.deepEqual([star.mode, star.effect], ['effect', 3]);
   assert.deepEqual(session.before, { mode: 'effect', effect_id: 3 });
+});
+
+test('switched off with ours, also by a player that has no login yet, and still known is what they did before', async t => {
+  const star = await lit({});
+  star.mode = 'color';
+  const player = await twinkly.open(star), string = await twinkly.open(star);
+  t.after(async () => {
+    for (const one of [player, string]) one.close();
+    await star.power(false);
+  });
+  const { session } = await string.health();
+  await player.switchOff();
+  player.adopt(session);
+  await eventually('off', () => star.mode === 'off', 1000);
+  // Somebody else logs in, or the login is too old: "off" was our own doing.
+  star.token = null;
+  const { on, ready, session: next } = await string.health();
+  assert.deepEqual([on, ready, next.before], [false, false, { mode: 'color' }]);
+  player.adopt(next);
+  await player.start();
+  player.paint(colourful(250));
+  await shown(star);
+  assert.equal((await string.health()).on, true);
+  await player.stop();
+  assert.equal(star.mode, 'color');
+  assert.deepEqual(star.faults, []);
 });
 
 test('a map from their app: upright, and nothing where there is none', async t => {

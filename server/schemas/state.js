@@ -309,10 +309,10 @@ export const shared = [
           'own app), `not shown` (they were told several times to show our pictures, and do not) or `no player` ' +
           '(the process that plays on them stops again and again; the log says why).',
       },
-      playing: { type: 'boolean', description: 'It answers and gets pictures.' },
+      playing: { type: 'boolean', description: 'It answers and gets pictures, or is switched off as it should be.' },
       fps: {
         type: 'integer',
-        description: 'Pictures a second just now, about 2 while the lights are off.',
+        description: 'Pictures a second just now, 0 or 2 while the lights are off.',
         minimum: 0,
       },
       late: { type: 'integer', description: 'Pictures left out because they would have been late.', minimum: 0 },

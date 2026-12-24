@@ -161,7 +161,9 @@ A teljes lista arra a kérdésre, hogy „tudja-e ezt is?”. Hogy mit hogyan ke
 - A beállítások az áramszünetet is túlélik, akkor is, ha éppen mentés közben jön.
 - Ha egy füzér nem válaszol, vagy más okból sötét, az oldal kiírja, melyik az, és mi az oka.
 - A másodpercenkénti képkockák száma 10 és 30 között állítható, lassú géphez és gyenge wifihez.
-- Ha a program leáll, a Govee füzér egyetlen színnel, az utolsó kép átlagos fényerejével világít tovább, vagy sötét marad, ha a fa ki volt kapcsolva; a WLED és a Twinkly a saját működéséhez tér vissza, a többi elsötétül.
+- Amit itt kapcsolsz ki, az a füzér saját alkalmazásában is kikapcsol (Govee; a WLED és a Twinkly *csak szimulálva*), áramszünet után is. Ha valaki ott kapcsolja be, néhány másodperc múlva újra kialszik.
+- Ha a program leáll, a Govee füzér egyetlen színnel, az utolsó kép átlagos fényerejével világít tovább, vagy kikapcsolva marad, ha a fa ki volt kapcsolva; a WLED és a Twinkly a saját működéséhez tér vissza, vagy kikapcsolva marad, a többi elsötétül.
+- Áramszünet után, vagy ha lefagy a gép, a Govee füzér nagyjából olyan fényesen világít, mint előtte a fa, nem teljes erővel: ehhez a program már lejátszás közben ad neki egy ilyen színt.
 - Minden beállítás egyetlen fájlba menthető, és onnan visszatölthető, akár egy másik gépen is, a visszatöltés pedig visszavonható. Az oldal jelszava és a Home Assistant-kapcsolat nincs benne.
 - Minden személyes adat egyetlen mappában van, így annak a másolata teljes biztonsági mentés.
 - A `node tools/show.js` parancssorból vált effektet, amíg az oldalnak nincs jelszava.

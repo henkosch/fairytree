@@ -165,15 +165,15 @@ test('WLED: is found in a search, and at an address', async t => {
   assert.deepEqual(wled.faults, []);
 });
 
-test('WLED: only its live mode is used, and nothing in it is changed', async t => {
+test('WLED: for pictures only its live mode is used, and nothing in it is changed', async t => {
   const lights = await on(t, new FakeWled({ address: AT, ports: [mdns, web, ddp], leds: 10 }));
   lights.realtimeTimeout = 300;
   const before = { on: lights.on, bri: lights.bri };
   const string = await opened(t, 'wled', { address: AT, leds: 10 });
-  assert.deepEqual(await string.health(), { ok: true, detail: '', ready: false });
+  assert.deepEqual(await string.health(), { ok: true, detail: '', ready: false, on: true });
   string.paint(colourful(10));
   await arrived(lights);
-  assert.deepEqual(await string.health(), { ok: true, detail: '', ready: true });
+  assert.deepEqual(await string.health(), { ok: true, detail: '', ready: true, on: true });
   // Nothing more comes, as after a crash of this computer: it is itself again.
   await eventually('its own effect', () => !lights.live, 1000);
   string.paint(colourful(10));
@@ -203,6 +203,35 @@ test('WLED: switched off before, it lights up, and is off again afterwards', asy
   assert.equal(lights.stripBrightness, 0);
 });
 
+test('WLED: switched off with ours, without a glimpse of its own effect, and dark afterwards, too', async t => {
+  const lights = await on(t, new FakeWled({ address: AT, ports: [mdns, web, ddp], leds: 10 }));
+  const string = await opened(t, 'wled', { address: AT, leds: 10 });
+  string.paint(colourful(10));
+  await arrived(lights);
+  const { bri } = lights;
+  await string.switchOff();
+  assert.deepEqual([lights.live, lights.on, lights.stripBrightness, lights.bri], [false, false, 0, bri]);
+  assert.deepEqual(await string.health(), { ok: true, detail: '', ready: false, on: false });
+  await string.start();
+  string.paint(colourful(10));
+  await eventually('our pictures light it', () => lights.isLit, 1000);
+  assert.equal((await string.health()).detail, '', 'nobody has switched it off in its app');
+  await string.stop();
+  // Off and on again so quickly that nobody has asked in between.
+  lights.change({ on: true });
+  string.paint(colourful(10));
+  await eventually('live', () => lights.live, 1000);
+  assert.equal((await string.health()).on, true);
+  await string.switchOff();
+  string.paint(colourful(10));
+  await eventually('live again', () => lights.live, 1000);
+  assert.equal((await string.health({ wasOff: true })).detail, '');
+  assert.equal((await string.health()).detail, '', 'and it stays so');
+  await string.stop();
+  assert.equal(lights.stripBrightness, 0);
+  assert.deepEqual(lights.faults, []);
+});
+
 test('WLED: what its owner does in the app stays, and is told', async t => {
   const lights = await on(t, new FakeWled({ address: AT, ports: [mdns, web, ddp], leds: 10 }));
   const string = await opened(t, 'wled', { address: AT, leds: 10 });
@@ -210,7 +239,7 @@ test('WLED: what its owner does in the app stays, and is told', async t => {
   t.after(() => clearInterval(playing));
   const says = async detail => {
     await eventually('live', () => lights.live, 1000);
-    assert.deepEqual(await string.health(), { ok: true, detail, ready: true });
+    assert.deepEqual(await string.health(), { ok: true, detail, ready: true, on: true });
   };
   await says('');
   lights.change({ on: false });

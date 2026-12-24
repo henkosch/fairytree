@@ -5,7 +5,7 @@ FROM node:26-alpine
 RUN apk add --no-cache ffmpeg
 
 WORKDIR /tree
-COPY package.json server.js start-in-container.js ./
+COPY package.json LICENSE server.js start-in-container.js ./
 COPY common common
 COPY drivers drivers
 COPY homeassistant/app-settings.js homeassistant/

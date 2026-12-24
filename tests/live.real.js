@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import test, { after, before } from 'node:test';
-import { flowing, forget, made, picture, ports } from './help/made-up-tree.js';
+import { flowing, forget, isDark, made, picture, ports } from './help/made-up-tree.js';
 import { DATA, start, stop } from './help/run-server.js';
 import { eventually, pause } from './help/wait.js';
 import { openLive } from '../player/live.js';
@@ -30,7 +30,7 @@ before(async () => {
     JSON.stringify({ id: null, params: {}, since: new Date().toISOString() }),
   );
   home = await start();
-  await eventually('the tree is ours', () => lamps.every(l => l.frames.length));
+  await eventually('the tree is ours', () => lamps.every(isDark));
 });
 after(() => Promise.all(lamps.map(l => l.power(false))));
 
@@ -78,7 +78,7 @@ const steady = (lamp, at, step) => {
     (x, i) => !i || Math.abs(x - v[i - 1]) <= step + 6 * (lamp.frames[i].at - lamp.frames[i - 1].at > 60 ? 10 : 0),
   );
 };
-const dark = () => lamps.every(l => picture(l).every(v => v === 0));
+const dark = () => lamps.every(isDark);
 
 test('a player shows the picture that is due, the last one when the next is late, and fades in and out', () => {
   const live = openLive();

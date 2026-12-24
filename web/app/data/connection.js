@@ -32,6 +32,7 @@
  * The state is the one in docs/api/openapi.json, and besides:
  *   show.seconds   for how long the show has been on
  *   answers        false while the server does not answer; the rest is then what it last said
+ *   isShutOut      true if that is because Home Assistant does not let the page in just now (entry.js)
  *   gone           true when this tree was removed
  * The catalogue knows the own shows in it by the time it is told. What the
  * server refuses is an error, with its word for it as `reason`.
@@ -126,25 +127,28 @@ function onServer(first, { tree, all = false, signal }) {
   let tell = () => {};
   const said = openLastSaid(first);
   let answers = true;
+  let isShutOut = false;
   let waiting = null; // the choice that is on its way, or waits for the server
 
   function report() {
     can.tree = isReal(said.last);
     if (signal?.aborted) return;
     setOwn({ ...said.last, effects: ownShows(said.last.effects) });
-    tell({ ...said.state(), answers });
+    tell({ ...said.state(), answers, isShutOut });
   }
   /** An answer to the question with that number, asked in that turn (last-said.js). */
   function hear(answer, number, turn) {
     said.hear(answer, { number, turn, isChoosing: !!waiting });
     answers = true;
+    isShutOut = false;
     report();
   }
-  function silent() {
-    if (answers) {
-      answers = false;
-      report();
-    }
+  /** Nobody answered, and this is the error. */
+  function silent(e) {
+    if (!answers && isShutOut === !!e.isShutOut) return;
+    answers = false;
+    isShutOut = !!e.isShutOut;
+    report();
   }
 
   // ------------------------------------------------------------- choices
@@ -173,7 +177,7 @@ function onServer(first, { tree, all = false, signal }) {
       if (e.refused) {
         settle(choice);
         choice.failed(e);
-      } else silent();
+      } else silent(e);
       poll(); // is it there again, and what does it show?
     }
     isSending = false;
@@ -188,7 +192,7 @@ function onServer(first, { tree, all = false, signal }) {
       hear(answer, said.nextNumber(), turn);
       return answer.body;
     } catch (e) {
-      if (!e.refused) silent();
+      if (!e.refused) silent(e);
       throw e;
     }
   }
@@ -219,7 +223,7 @@ function onServer(first, { tree, all = false, signal }) {
         waiting = null;
         if (!signal?.aborted) tell({ ...said.last, answers, gone: true });
       }
-      if (++misses > 1) silent();
+      if (++misses > 1) silent(e);
     }
     isPolling = false;
     clearTimeout(timer);

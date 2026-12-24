@@ -1741,7 +1741,7 @@
         "operationId": "removeTree",
         "tags": ["Trees"],
         "summary": "Removes a tree",
-        "description": "Its lights get their own mode back. Its folder stays. The first tree cannot be removed.",
+        "description": "Its lights are given back (docs/contracts/player.md). Its folder stays. The first tree cannot be removed.",
         "requestBody": {
           "required": true,
           "content": {
@@ -4243,10 +4243,13 @@
             "type": "string",
             "description": "Why the lights are not well, empty if they are. `no answer`; `port taken` (another program on this computer is using these lights); `another string` (something else answers at its address); `settings` (the driver cannot use the entry); `overlaps` (another string before it, on this tree or one before it, writes to the same part of the controller, so nobody plays on this one: only if the files were changed by hand, for the setup refuses that); or a driver's own words. With `ok: true` it says why lights that answer are dark or faint: `taken over`, `switched off`, `turned down` (all three in their own app), `not shown` (they were told several times to show our pictures, and do not) or `no player` (the process that plays on them stops again and again; the log says why)."
           },
-          "playing": { "type": "boolean", "description": "It answers and gets pictures." },
+          "playing": {
+            "type": "boolean",
+            "description": "It answers and gets pictures, or is switched off as it should be."
+          },
           "fps": {
             "type": "integer",
-            "description": "Pictures a second just now, about 2 while the lights are off.",
+            "description": "Pictures a second just now, 0 or 2 while the lights are off.",
             "minimum": 0
           },
           "late": {
