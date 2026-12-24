@@ -52,8 +52,8 @@ test('a power cut: given up on after three questions, looked for after growing p
   const supervisor = await started();
   Object.assign(one, { isOn: false, showsFrames: false });
   await pass(60);
-  assert.deepEqual(timesOf('no answer'), [10.6]);
-  assert.deepEqual(timesOf('looks everywhere'), [10.6, 17.6, 28.6, 41.6, 54.6]);
+  assert.deepEqual(timesOf('no answer'), [10.7]);
+  assert.deepEqual(timesOf('looks everywhere'), [10.7, 17.7, 28.7, 41.7, 54.7]);
   assert.deepEqual(isWell(supervisor), [false, true], 'the other one goes on');
 
   one.isOn = true;
@@ -504,7 +504,7 @@ test('everything ends in the middle of a swap: it does end, and nobody begins an
 /** Ours are on again from now on, and the player of string `n` has told its lights so. */
 function switchedOn(n) {
   const player = latest(n);
-  Object.assign(player, { says: { fps: 0, late: 0, points: 100, on: true, off: false }, hears: undefined });
+  Object.assign(player, { says: { fps: 0, late: 0, points: 100, on: true, off: false, begun: 2 }, hears: undefined });
   player.emit('message', { ...player.says });
 }
 
@@ -521,7 +521,7 @@ test('a string that is off during a show is switched on, whatever else it says',
   }
 });
 
-test('"on" that got lost on the way is mended within two seconds, "off" at once', async () => {
+test('"on" that got lost on the way is mended within a second, "off" at once', async () => {
   const supervisor = await started();
   switchedOff(1, one);
   await pass(3);
@@ -531,7 +531,7 @@ test('"on" that got lost on the way is mended within two seconds, "off" at once'
   switchedOn(1); // the string has not heard it
   await pass(2);
   const [started_] = timesOf('lights started');
-  assert.ok(started_ - before < 2, `${started_ - before} s`);
+  assert.ok(started_ - before < 0.7, `${started_ - before} s`);
   await pass(10);
   assert.equal(timesOf('lights started').length, 1);
   await closed(supervisor);
@@ -568,5 +568,59 @@ test('a driver hears that its lights were switched off meanwhile, until it has a
   assert.equal(asked(), true);
   await pass(12);
   assert.equal(asked(), false);
+  await closed(supervisor);
+});
+
+/** The player of string `n` has told its lights once more to show our pictures, as after it gave them a colour. */
+function toldToShow(n) {
+  const player = latest(n);
+  player.says = { ...player.says, begun: player.says.begun + 1 };
+  player.emit('message', { ...player.says });
+}
+
+test('they need a moment: what they say before that is not held against them', async () => {
+  const supervisor = await started();
+  await pass(0.4);
+  const { length } = timesOf('how are you?');
+  while (timesOf('how are you?').length === length) await pass(0.1);
+  await pass(4.7); // the next question comes a moment after this
+  toldToShow(1);
+  one.showsFrames = false;
+  await pass(0.55);
+  assert.ok(timesOf('how are you?').length >= length + 2);
+  one.showsFrames = true;
+  await pass(30);
+  assert.deepEqual(timesOf('lights started'), []);
+  await closed(supervisor);
+});
+
+test('told once more at once, and if that is in vain again and again, but less and less often', async () => {
+  const supervisor = await started();
+  Object.assign(one, { refuses: true, showsFrames: false });
+  const before = world.time - began;
+  toldToShow(1);
+  await pass(60);
+  const times = timesOf('lights started').map(at => Number((at - before).toFixed(1)));
+  assert.equal(times[0], 0.6);
+  assert.ok(times[1] > 2 && times[1] < 3, `${times}`);
+  assert.ok(times.length < 9, `${times}`);
+  assert.equal(supervisor.state()[0].detail, 'not shown');
+  await closed(supervisor);
+});
+
+test('in the middle of a show one odd answer is nothing; back after a power cut it is asked soon', async () => {
+  const supervisor = await started();
+  one.showsFrames = false;
+  while (!world.heard.some(({ what, address }) => what === 'how are you?' && address === one.address)) await pass(0.05);
+  await pass(0.1);
+  one.showsFrames = true;
+  await pass(20);
+  assert.deepEqual(timesOf('lights started'), []);
+  Object.assign(one, { isOn: false, showsFrames: false });
+  await pass(30);
+  Object.assign(one, { isOn: true, refuses: true });
+  await pass(12);
+  const [first, second] = timesOf('lights started');
+  assert.ok(second - first < 0.8, `${first} ${second}`);
   await closed(supervisor);
 });

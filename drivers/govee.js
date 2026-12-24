@@ -42,10 +42,10 @@ const HARDLY_SEEN = [2, 4, 4];
 
 /** For what must not get lost: Wi-Fi may lose one. */
 const REPEATED = 3;
-/** After a colour or after it was switched on the string is deaf to "DreamView on" for up to a third of a second, and
- * goes to and fro for a moment; while it is off it refuses it (measured on the H80C4 on 2026-12-23 and 24). So that is
- * said again and again for so long. */
-const ANNOUNCED_MS = 1000, ANNOUNCED_EVERY_MS = 60;
+/** "DreamView on" is said once and never repeated: a string that has it on already falls out of it for up to 0.2 s by
+ * that. After a colour it has to come within 0.1 s, then nobody sees the colour; so long after it, it does. If it gets
+ * lost the supervisor notices soon. Measured on two H80C4 on 2026-12-24, see docs/drivers.md. */
+const BACK_AFTER_MS = 40;
 const sleep = ms => new Promise(done => setTimeout(done, ms));
 
 // ---------------------------------------------------------------- talking
@@ -151,7 +151,8 @@ function ownColourIn({ color, colorTemInKelvin }) {
 }
 
 function openString({ address, leds }, socket) {
-  let announcedUntil = 0, announcedAt = -Infinity;           // "DreamView on" goes with the frames until then; when it last did
+  let isAnnounced = true;            // "DreamView on" was said; if not, it goes before the next frame
+  let back = null;                   // a timer: after a colour it is said again
   let isOff = true;                  // switched off: it may be, until somebody knows
   let own = null;                    // the colour it was given, for when it shows nothing of ours
   const lit = new Uint8Array(leds * 3);              // which colours of which LEDs are on
@@ -164,9 +165,10 @@ function openString({ address, leds }, socket) {
     const [r, g, b] = own;
     say(socket, address, 'colorwc', { color: { r, g, b }, colorTemInKelvin: 0 });
   }
-  function announce() {
-    announcedUntil = performance.now() + ANNOUNCED_MS;
-    announcedAt = -Infinity;
+  /** From now on nothing of ours is to be shown. */
+  function giveUp() {
+    clearTimeout(back);
+    isAnnounced = true;
   }
   async function repeat(what) {
     for (let i = 0; i < REPEATED; i++) {
@@ -181,18 +183,15 @@ function openString({ address, leds }, socket) {
     async start() {
       if (isOff) turn(1);
       isOff = false;
-      announce();
+      isAnnounced = false;
     },
     paint(frame) {
-      const t = performance.now();
-      if (t < announcedUntil && t - announcedAt >= ANNOUNCED_EVERY_MS) {
-        stream(true);
-        announcedAt = t;
-      }
+      if (!isAnnounced) stream(true);
+      isAnnounced = true;
       send(packetOf(COMMAND.frame, Buffer.concat([Buffer.from([0, leds]), frame])));
     },
     async stop() {
-      announcedUntil = 0;
+      giveUp();
       await repeat(own ? sayOwn : () => stream(false));
     },
     /** It keeps this colour, also over a power cut. Its brightness is left alone: that would dim our frames, too. While
@@ -204,11 +203,12 @@ function openString({ address, leds }, socket) {
         return;
       }
       sayOwn();
-      announce();
+      clearTimeout(back);
+      back = setTimeout(stream, BACK_AFTER_MS, true);
     },
     /** That ends DreamView, too. */
     async switchOff() {
-      announcedUntil = 0;
+      giveUp();
       isOff = true;
       await repeat(() => turn(0));
     },
@@ -229,7 +229,10 @@ function openString({ address, leds }, socket) {
         return { ok: false, detail: e.message };
       }
     },
-    close: () => socket.close(),
+    close() {
+      giveUp();
+      socket.close();
+    },
     /** The lift makes even the faintest step a visible one, so a colour wavering
      * between 0 and 1 would blink: it comes on from 2 and goes out at 0. A dimmed
      * frame does not waver, and at 5% many lights are at 1: there they all come on. */
