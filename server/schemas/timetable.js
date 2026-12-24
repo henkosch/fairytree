@@ -166,6 +166,7 @@ export const requests = {
     querystring: OF_TREE,
     body: {
       type: 'object',
+      refusal: 'these times make no sense',
       properties: {
         on: { type: 'boolean', description: 'Whether it counts.' },
         slot: { $ref: 'WantedSlot#' },

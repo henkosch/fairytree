@@ -306,8 +306,8 @@ export function openTree(id, { store, strings, lightsFile, book, label, ...share
     planWithout: decoration.planWithout,
     /** All that hangs on it for the player: simulated strings, too, as long as there are no others. */
     allStrings: strings.all,
-    /** What the page asks of the scan and of the setup: request -> handler (http.js). */
-    requests: { ...scan.requests, ...setup },
+    /** What the page asks of them (routes/). */
+    scan, setup,
 
     // --------------------------------------------------------------- playing
     /** Its lights are played from here: from now on others may send pictures for them. */

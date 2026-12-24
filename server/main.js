@@ -11,7 +11,6 @@
  * --log         also writes the log into this file
  */
 import fs from 'node:fs';
-import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
@@ -28,8 +27,6 @@ import { openRequests } from './requests.js';
 import { openStore } from './store.js';
 
 const ROOT = path.join(import.meta.dirname, '..');
-/** A long video over a weak Wi-Fi takes its time. */
-const LONGEST_REQUEST_MS = 3600e3;
 
 const { values: options } = parseArgs({ options: {
   port: { type: 'string', default: process.env.TREE_PORT || '8765' },
@@ -51,31 +48,12 @@ const home = openLastingHome(store, { version, plays, player });
 onEdit(() => log('effects reloaded'), log);
 
 const link = openLink({ home, store, version, plays });
-const handlerOf = openApi({
+const api = openApi({
   home, player, store, version, page: pageVersion(ROOT), plays, link,
   filmFolder: options.film ? path.join(ROOT, 'frontend', 'clips') : null,
 });
-const server = http.createServer(openRequests({ store, home, handlerOf, root: ROOT }));
-server.requestTimeout = LONGEST_REQUEST_MS;
-server.on('connection', socket => mayConnect(socket) || socket.destroy());
-server.on('error', e => {
-  log(e.code === 'EADDRINUSE' ? `port ${options.port} is taken: is another server running?` : e.message);
-  process.exit(1);
-});
-// The page first: if its port is taken, another server already runs the tree.
-server.listen(Number(options.port), '0.0.0.0', async () => {
-  const mine = Object.values(os.networkInterfaces()).flat().filter(one => one?.family === 'IPv4' && !one.internal);
-  const { port } = server.address();
-  if (process.env.TREE_HOME_ASSISTANT === 'only') log('open in Home Assistant');
-  else {
-    log(`open http://localhost:${port}, or on another device the address of this computer`);
-    // For whoever sits in front of it. It is no part of the log, which people copy and send.
-    if (process.stdout.isTTY) console.log(mine.map(one => `  http://${one.address}:${port}`).join('\n'));
-  }
-  if (plays) await home.play();
-  else log('pages only, the tree is not played from here');
-  await link.start();
-});
+const requests = openRequests({ store, home, api, root: ROOT });
+requests.server.on('connection', socket => mayConnect(socket) || socket.destroy());
 
 // Everything above answers for its own mistakes. If one slips through all the
 // same, a dark tree would be worse than a request that went wrong.
@@ -89,3 +67,26 @@ async function end() {
   process.exit(0);
 }
 for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(signal, end);
+
+function sayWhereItIs({ port }) {
+  if (process.env.TREE_HOME_ASSISTANT === 'only') return log('open in Home Assistant');
+  log(`open http://localhost:${port}, or on another device the address of this computer`);
+  // For whoever sits in front of it. It is no part of the log, which people copy and send.
+  const mine = Object.values(os.networkInterfaces()).flat().filter(one => one?.family === 'IPv4' && !one.internal);
+  if (process.stdout.isTTY) console.log(mine.map(one => `  http://${one.address}:${port}`).join('\n'));
+}
+
+async function begin() {
+  // The page first: if its port is taken, another server already runs the tree.
+  try {
+    await requests.listen({ port: Number(options.port), host: '0.0.0.0' });
+  } catch (e) {
+    log(e.code === 'EADDRINUSE' ? `port ${options.port} is taken: is another server running?` : e.message);
+    process.exit(1);
+  }
+  sayWhereItIs(requests.server.address());
+  if (plays) await home.play();
+  else log('pages only, the tree is not played from here');
+  await link.start();
+}
+begin();

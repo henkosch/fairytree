@@ -3,18 +3,12 @@
  * is compared with it in api-doc.real.js. */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import './help/pretended-home.js';
 import { document, examplesOf, meant, mistakesIn, requests } from './help/api-doc.js';
-import { openPlayer } from '../player/index.js';
-import { openApi } from '../server/api.js';
+import { openWeb } from './help/web.js';
 import { HEALTH } from '../server/guard.js';
-import { openLink } from '../server/home-assistant/link.js';
-import { openHome } from '../server/home.js';
 import * as schemas from '../server/schemas/index.js';
-import { openStore } from '../server/store.js';
 import { openApiOf } from '../tools/lib/openapi.js';
 
 const { version } = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '..', 'package.json'), 'utf8'));
@@ -31,21 +25,15 @@ test('openapi.json is made of the schemas as they are now', () => {
   assert.deepEqual(document, now, '`npm run api-docs` writes it anew');
 });
 
-test('every request the server knows has a schema, and no other', async t => {
-  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'tree-api-'));
-  const store = openStore(folder);
-  const player = openPlayer({ onEvent() {} });
-  const home = openHome(store, { version, plays: false, player });
-  t.after(async () => {
-    await home.close();
-    fs.rmSync(folder, { recursive: true, force: true, maxRetries: 10 });
-  });
-  const link = openLink({ home, store, version, plays: false });
-  const handlerOf = openApi({ home, player, store, version, page: '', plays: false, link, filmFolder: null });
-  const known = handlerOf.known(home.treeOf('1')).map(request => request.replace(' ', ' /api/'));
-  // These are answered before anybody asks for a handler (server/requests.js).
-  const before = [`GET ${HEALTH}`, 'GET /sign-in', 'POST /sign-in'];
-  assert.deepEqual(Object.keys(schemas.requests).sort(), [...known, ...before].sort());
+test('every request with a schema has a route; one without a schema does not get in', async t => {
+  const { web } = await openWeb(t);
+  const isThere = request => {
+    const [method, url] = request.split(' ');
+    return web.hasRoute({ method, url });
+  };
+  // This one is answered before anybody looks for a route (server/requests.js).
+  assert.deepEqual(Object.keys(schemas.requests).filter(request => !isThere(request)), [`GET ${HEALTH}`]);
+  await assert.rejects(openWeb(t, { also: api => api.get('/nobody', () => null) }), /GET \/api\/nobody has no schema/);
 });
 
 test('every example is what its schema says', () => {

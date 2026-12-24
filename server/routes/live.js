@@ -1,0 +1,44 @@
+/* Pictures from a page to the lights, and from the lights to a page. */
+import { USUAL_RATE } from '../../shared/frame-rate.js';
+import { AnswerInPieces, Refused, need } from '../http.js';
+
+/** Pictures for the tree are a second of 5000 LEDs at most. */
+const LARGEST = 0.45e6;
+
+/** An answer without an end is written by whoever has something to say. Always bytes: a proxy such as that of Home
+ * Assistant hands each piece on at once, but would keep texts back to make them smaller (should_compress in
+ * homeassistant/components/hassio/http.py). */
+function sendInPieces(reply, { begin }) {
+  reply.hijack();
+  if (reply.raw.destroyed) return;
+  // The last is for nginx, which many have in front of it: by itself it waits until it has some thousand bytes.
+  reply.raw.writeHead(200, { 'Content-Type': 'application/octet-stream', 'X-Accel-Buffering': 'no' });
+  begin(reply.raw);
+}
+
+export async function live(app, { home, plays }) {
+  /** What covers the show on the lights, and what the microphone devices say: as it comes, or with `one` only the
+   * newest. */
+  app.get('/stream', async ({ tree, query }, reply) => {
+    const { fps = USUAL_RATE } = query, what = query.what.split(',');
+    // Only the computer that plays the lights listens to the devices.
+    need(plays || !what.includes('sound'), 409, 'no players');
+    const answer = home.watch({ tree, what, fps, isOne: 'one' in query });
+    return answer instanceof AnswerInPieces ? sendInPieces(reply, answer) : answer;
+  });
+
+  // Pictures of what somebody is writing, never the code.
+  app.post('/live/begin', async ({ tree, body }) => tree.live.begin(body));
+  app.post('/live/stop', async ({ tree, body: { token } }) => tree.live.stop(token));
+  app.register(async bytes => {
+    bytes.removeAllContentTypeParsers();
+    bytes.addContentTypeParser('application/octet-stream', { parseAs: 'buffer' }, async (request, pictures) => pictures);
+    // No website can send that kind without asking first, and it would be refused.
+    bytes.addContentTypeParser('*', async () => {
+      throw new Refused(415, 'send the bytes of the pictures');
+    });
+    bytes.post('/live/pictures', { bodyLimit: LARGEST }, async ({ tree, headers, query: { from, made }, body }) => (
+      tree.live.pictures(headers['live-token'], from, body, { made_s: made === undefined ? undefined : made / 1000 })
+    ));
+  });
+}

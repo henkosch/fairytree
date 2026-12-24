@@ -44,7 +44,7 @@ test('Home Assistant asks for its own people, under any name; nobody else is tak
   t.after(() => delete process.env.TREE_HOME_ASSISTANT);
   const from = (remoteAddress, headers = {}) => ({ method: 'GET', socket: { remoteAddress }, headers });
   const itsPage = { host: 'home.example', origin: 'https://home.example' };
-  const refused = address => refusal(from(address, itsPage), '/')?.[0] ?? null;
+  const refused = address => refusal(from(address, itsPage), 0)?.[0] ?? null;
   assert.equal(isFromHomeAssistant(from('172.30.32.2')), false, 'only where it is an app');
   assert.equal(refused('172.30.32.2'), 403);
   for (const how of ['only', 'open']) {
@@ -62,14 +62,16 @@ test('Home Assistant asks for its own people, under any name; nobody else is tak
 test('as an app of Home Assistant it tells others on this computer only that it is well', async t => {
   const store = openStore(fs.mkdtempSync(path.join(os.tmpdir(), 'tree-app-')));
   t.after(() => fs.rmSync(store.pathOf('.'), { recursive: true, force: true }));
-  const home = { treeOf: () => ({}), trees: () => [] };
-  const handlerOf = () => () => ({ secret: true });
-  const server = http.createServer(openRequests({ store, home, handlerOf, root: '.' }));
-  await new Promise(done => server.listen(0, '127.0.0.1', done));
+  const api = async app => {
+    for (const address of ['/state', '/log']) app.get(address, () => ({ secret: true }));
+    app.post('/show', () => ({ secret: true }));
+  };
+  const server = openRequests({ store, api, root: '.' });
+  await server.listen({ port: 0, host: '127.0.0.1' });
   t.after(() => server.close());
   t.after(() => delete process.env.TREE_HOME_ASSISTANT);
   const ask = async (address, how) => {
-    const answer = await fetch(`http://127.0.0.1:${server.address().port}${address}`, how);
+    const answer = await fetch(`http://127.0.0.1:${server.server.address().port}${address}`, how);
     return [answer.status, await answer.text()];
   };
   const post = { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' };
@@ -89,7 +91,7 @@ test('as an app of Home Assistant it tells others on this computer only that it 
 });
 
 test('names that can only mean this computer are fine, others are not', () => {
-  const ask = (host, names) => refusal({ method: 'GET', headers: { host } }, '/', names);
+  const ask = (host, names) => refusal({ method: 'GET', headers: { host } }, 0, names);
   for (const host of [
     'localhost:8765',
     '192.0.2.7',
@@ -311,7 +313,8 @@ test('something large that is refused is not read to its end', async () => {
   for (const [what, length, status] of [
     ['scan/upload?id=x&at=0', 16000001, 413],
     ['clip?id=nothing', 40000000, 400],
-    ['unknown', 90000, 415],
+    ['show', 90000, 415],
+    ['unknown', 90000, 404],
   ]) {
     const { status: got, ms } = await ask(`POST /api/${what} HTTP/1.1\r\nContent-Length: ${length}`);
     assert.equal(got, status, what);

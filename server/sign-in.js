@@ -4,16 +4,15 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { log } from '../shared/node/log.js';
-import { send, textBody } from './http.js';
 import { cookieFor, openGuesses } from './password.js';
 
 const LOCALES = path.join(import.meta.dirname, '..', 'shared', 'locales');
 const HTML = 'text/html; charset=utf-8';
 
 /** In the language chosen on the page, or else the first of the browser's that we have texts for. */
-async function texts(req) {
-  const ours = fs.readdirSync(LOCALES), accepted = (req.headers['accept-language'] || '').split(',');
-  const chosen = /(?:^|; *)language=(\w+)/.exec(req.headers.cookie || '')?.[1] || '';
+async function texts({ headers }) {
+  const ours = fs.readdirSync(LOCALES), accepted = (headers['accept-language'] || '').split(',');
+  const chosen = /(?:^|; *)language=(\w+)/.exec(headers.cookie || '')?.[1] || '';
   const wanted = [chosen, ...accepted].map(language => language.trim().slice(0, 2).toLowerCase());
   const language = wanted.find(one => ours.includes(one)) || 'en';
   const { default: t } = await import(`../shared/locales/${language}/sign_in.js`);
@@ -30,52 +29,56 @@ ${form}
 `;
 
 /** Asks for the password. `trouble` is what went wrong before: 'wrong', or 'wait' for `wait_s` seconds. */
-export async function signInPage(req, res, { status = 401, trouble = null, wait_s = 0 } = {}) {
-  const { language, t } = await texts(req);
+export async function signInPage(request, reply, { status = 401, trouble = null, wait_s = 0 } = {}) {
+  const { language, t } = await texts(request);
   const note = trouble ? t[trouble].replace('{n}', wait_s) : '', described = note ? ' aria-describedby="note"' : '';
   const input = 'id="password" name="password" type="password" autocomplete="current-password" required autofocus';
-  send(res, status, page(language, `<form method="post" action="sign-in">
+  return reply.code(status).type(HTML).send(page(language, `<form method="post" action="sign-in">
   <h1>Magic Fairy Tree</h1>
   <p>${t.why}</p>
   <label for="password">${t.password}</label>
   <input ${input}${described}>
   <p id="note" role="alert">${note}</p>
   <button>${t.go}</button>
-</form>`), HTML);
+</form>`));
 }
 
 /** When the settings cannot be read, and so nobody knows whether there is a password. */
-export async function damagedPage(req, res) {
-  const { language, t } = await texts(req);
-  send(res, 503, page(language, `<form>
+export async function damagedPage(request, reply) {
+  const { language, t } = await texts(request);
+  return reply.code(503).type(HTML).send(page(language, `<form>
   <h1>Magic Fairy Tree</h1>
   <p>${t.damaged}</p>
   <p><code>node tools/password.js</code></p>
   <p>${t.damaged_open}</p>
   <p><code>node tools/password.js --remove</code></p>
-</form>`), HTML);
+</form>`));
 }
 
 /** Who asks, by address. The IPv6 addresses of a home network count as one, because a device can have millions. */
-function askerOf(req) {
-  const address = req.socket.remoteAddress || '';
+function askerOf({ socket }) {
+  const address = socket.remoteAddress || '';
   return address.includes('.') ? address : address.split(':').slice(0, 4).join(':');
 }
-/** Returns what answers the form of the sign-in page: signIn(req, res, password, encrypted). */
-export function openSignIn() {
+/** The routes of the page: a plugin of Fastify. Whoever has not signed in gets the page itself in place of the first
+ * (requests.js). */
+export async function openSignIn(app) {
   const guesses = openGuesses();
-  return async (req, res, password, encrypted) => {
-    const given = new URLSearchParams(await textBody(req)).get('password') || '';
+  app.get('/sign-in', async (request, reply) => reply.redirect('./', 303));
+
+  // A form of the browser, whatever it calls itself.
+  app.removeAllContentTypeParsers();
+  app.addContentTypeParser('*', { parseAs: 'string' }, async (request, text) => text);
+  app.post('/sign-in', async (request, reply) => {
+    const { body, password, isEncrypted } = request, given = new URLSearchParams(body).get('password') || '';
     if (password) {
-      const { isRight, wait_s } = await guesses.try(given, password, askerOf(req));
+      const { isRight, wait_s } = await guesses.try(given, password, askerOf(request));
       if (!isRight) {
         log('sign-in refused');
-        await signInPage(req, res, wait_s ? { status: 429, trouble: 'wait', wait_s } : { trouble: 'wrong' });
-        return;
+        return signInPage(request, reply, wait_s ? { status: 429, trouble: 'wait', wait_s } : { trouble: 'wrong' });
       }
-      res.setHeader('Set-Cookie', cookieFor(password, encrypted));
+      reply.header('Set-Cookie', cookieFor(password, isEncrypted));
     }
-    res.writeHead(303, { Location: './', 'Cache-Control': 'no-store' });
-    res.end();
-  };
+    return reply.redirect('./', 303);
+  });
 }

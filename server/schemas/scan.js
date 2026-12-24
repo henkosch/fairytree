@@ -257,10 +257,11 @@ export const requests = {
     querystring: OF_TREE,
     body: {
       type: 'object',
+      refusal: 'no_video',
       required: ['name', 'size'],
       properties: {
         name: { type: 'string', description: 'What the phone calls it. 100 letters are kept.' },
-        size: { type: 'integer', description: 'In bytes, at most 1 GB.', minimum: 1, maximum: 1000000000 },
+        size: { type: 'integer', description: 'In bytes, at most 1 GB.', minimum: 1 },
       },
       examples: [{ name: 'tree.mp4', size: 100000 }],
     },
@@ -408,6 +409,7 @@ export const requests = {
     querystring: OF_TREE,
     body: {
       type: 'object',
+      refusal: 'marks',
       required: ['strings'],
       properties: {
         strings: { $ref: 'Marks#' },

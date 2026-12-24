@@ -1,30 +1,92 @@
 /* Every request comes in here: first whether whoever asks may ask at all
  * (guard.js, sign-in.js), then it is something the page asks (api.js), or a file.
+ *
+ * The web server is Fastify (https://fastify.dev/docs/latest/). What holds for all requests stands here as hooks, and
+ * what a request asks is a route.
  */
 import path from 'node:path';
+import Fastify from 'fastify';
 import { log } from '../shared/node/log.js';
-import { FIRST_TREE } from './home.js';
+import { refusalFor } from './by-schema.js';
 import {
   HEADERS, PAGE, SANDBOX, SANDBOX_POLICY, isAboutHealth, isEncrypted, isFromHomeAssistant, isPublic, mayAskMore, refusal,
 } from './guard.js';
-import { Refused, failed, isNamedSo, respond, send, sendFile, takesBytes } from './http.js';
+import { Refused, isNamedSo, need, sendFile } from './http.js';
 import { isSignedIn } from './password.js';
 import { damagedPage, openSignIn, signInPage } from './sign-in.js';
+import { NotSaved } from './store.js';
 
-const API = '/api/', OWN_CLIPS = '/own-clips/';
+const API = '/api', OWN_CLIPS = '/own-clips/';
+/** Bytes of a body. Everything is small JSON, but for the routes that say otherwise. */
+const LARGEST = 0.1e6;
+/** A long video over a weak Wi-Fi takes its time. */
+const LONGEST_REQUEST_MS = 3600e3;
 // Our files have plain names only: nothing here leads out of the folder.
 const isPlainPath = address => /^(\/[\w-][\w.-]*)*\/?$/.test(address);
 /** At the top, where the page itself is. */
 const isPage = address => /^\/[^/]*$/.test(address);
+const isOfApi = address => address.startsWith(`${API}/`);
+
+/** The address a request goes by, without ways up and back: the guard and the routes have to mean the same. */
+function straightened({ url }) {
+  if (!URL.canParse(url, 'http://local')) return '/%';             // that is none for Fastify either
+  const { pathname, search } = new URL(url, 'http://local');
+  return pathname + search;
+}
+
+// ------------------------------------------------------------ what is sent
+const NO_OBJECT = new Refused(400, 'the body must be a JSON object');
+/** What Fastify finds wrong with a body before anybody looks into it. */
+const OF_BODIES = { 400: NO_OBJECT.message, 413: 'too large', 415: 'send JSON' };
+
+/** A JSON object, and nothing else. No body at all is {}. */
+function takeJson(app) {
+  // What would get into the prototypes of objects is left out.
+  const parse = app.getDefaultJsonParser('remove', 'remove');
+  app.removeAllContentTypeParsers();
+  app.addContentTypeParser('application/json', { parseAs: 'string' }, (request, text, done) => {
+    parse(request, text || '{}', (error, body) => {
+      const isObject = !!body && typeof body === 'object' && !Array.isArray(body);
+      done(isObject ? null : NO_OBJECT, body);
+    });
+  });
+}
+
+/** The status and the answer for what went wrong. Whatever it is, it ends there: the tree goes on. */
+function answerFor(error, schema) {
+  if (error instanceof Refused) return [error.status, { error: error.message, ...error.more }];
+  if (error.validation) return [400, { error: refusalFor(error, schema) }];
+  if (error.code?.startsWith('FST_ERR_CTP')) return [error.statusCode, { error: OF_BODIES[error.statusCode] }];
+  // Whoever set something hears that it did not work: it would be gone after a restart.
+  if (error instanceof NotSaved) {
+    log(error.message);
+    return [507, { error: 'not saved' }];
+  }
+  log('request failed:', error.message);
+  return [500, { error: 'failed' }];
+}
+function sayWhatIsWrong(error, { raw, routeOptions }, reply) {
+  if (reply.raw.destroyed) return reply.hijack();                  // whoever asked is gone
+  // Something large that was refused before anybody read it: nobody waits for the rest.
+  if (raw.readableFlowing === null && !raw.complete) reply.header('Connection', 'close');
+  const [status, answer] = answerFor(error, routeOptions.schema);
+  return reply.code(status).send(answer);
+}
 
 /**
  * store, home   store.js, home.js
- * handlerOf     finds who answers a request of the page (api.js)
+ * api           the routes of the page's requests, as a plugin of Fastify (api.js)
  * root          the folder of the program: which files of it the page is made of says guard.js
- * Returns the function that answers a request.
+ * Returns the web server. It listens when it is told to.
  */
-export function openRequests({ store, home, handlerOf, root }) {
-  const signIn = openSignIn();
+export function openRequests({ store, home, api, root }) {
+  const app = Fastify({
+    bodyLimit: LARGEST,
+    requestTimeout: LONGEST_REQUEST_MS,
+    exposeHeadRoutes: false,
+    rewriteUrl: straightened,
+    frameworkErrors: (error, request, reply) => reply.code(400).headers(HEADERS).send({ error: 'address' }),
+  });
   let isDamaged = false;                 // the settings, when they were last read
   /** The settings, or an error to be told if nobody can read them. They are read at every request,
    * so a password set from the command line counts at once. */
@@ -40,92 +102,72 @@ export function openRequests({ store, home, handlerOf, root }) {
     }
   }
 
-  async function answer(req, res) {
-    for (const [name, value] of Object.entries(HEADERS)) res.setHeader(name, value);
-    const url = URL.canParse(req.url, 'http://local') ? new URL(req.url, 'http://local') : null;
-    if (!url) return send(res, 400, { error: 'address' });
-    const address = url.pathname;
-    if (address === SANDBOX) res.setHeader('Content-Security-Policy', SANDBOX_POLICY);
+  app.decorateRequest('address', { getter() {
+    return this.url.split('?')[0];
+  } });
+  app.decorateRequest('password', null);                           // that of the page, or nothing
+  app.decorateRequest('isEncrypted', false);                       // whether the browser came over https
+  takeJson(app);
+  app.setErrorHandler(sayWhatIsWrong);
 
-    const { settings, trouble } = readSettings();
-    if (isAboutHealth(req, address)) return send(res, trouble ? 503 : 200, { ok: !trouble });
-    if (!mayAskMore(req)) {
-      res.setHeader('Connection', 'close');
-      return send(res, 403, { error: 'open the page in Home Assistant' });
-    }
-    if (trouble) return sayDamaged(req, res, address, trouble);
-    const refused = refusal(req, address, settings.names);
-    if (refused) {
-      res.setHeader('Connection', 'close');            // whatever else it wanted to send
-      return send(res, refused[0], { error: refused[1] });
-    }
-    const encrypted = isEncrypted(req, settings.names);
-    if (address === '/sign-in' && req.method === 'POST') return signIn(req, res, settings.password, encrypted);
-    const mayEnter = isPublic(address) || isFromHomeAssistant(req) || isSignedIn(req, settings.password);
-    if (!mayEnter) {
-      return isPage(address) ? signInPage(req, res) : send(res, 401, { error: 'sign in first' });
-    }
-    if (address === '/sign-in') {
-      res.writeHead(303, { Location: './' });
-      return res.end();
-    }
-    return address.startsWith(API) ? respond(req, res, () => find(req, url, encrypted)) : sendPart(req, res, address);
-  }
+  // ------------------------------------------------------------ who may ask
+  app.addHook('onRequest', async (request, reply) => {
+    const { raw, address } = request, { settings, trouble } = readSettings();
+    for (const [name, value] of Object.entries(HEADERS)) reply.raw.setHeader(name, value);
+    if (address === SANDBOX) reply.raw.setHeader('Content-Security-Policy', SANDBOX_POLICY);
 
+    if (isAboutHealth(raw, address)) return reply.code(trouble ? 503 : 200).send({ ok: !trouble });
+    need(mayAskMore(raw), 403, 'open the page in Home Assistant');
+    if (trouble) return sayDamaged(request, reply, trouble);
+    const refused = refusal(raw, request.routeOptions.bodyLimit, settings.names);
+    if (refused) throw new Refused(...refused);
+    request.password = settings.password;
+    request.isEncrypted = isEncrypted(raw, settings.names);
+    const isSigningIn = address === '/sign-in' && request.method === 'POST';
+    if (isSigningIn || isPublic(address) || isFromHomeAssistant(raw) || isSignedIn(raw, settings.password)) return;
+    if (isPage(address)) return signInPage(request, reply);
+    throw new Refused(401, 'sign in first');
+  });
   /** Nobody knows whether there is a password, so nobody comes in. */
-  function sayDamaged(req, res, address, trouble) {
-    if (address.startsWith(API)) return send(res, 503, { error: trouble });
+  function sayDamaged(request, reply, trouble) {
+    const { address } = request;
+    need(!isOfApi(address), 503, trouble);
     // The page that says so has a picture and a style.
     const isPart = isPublic(address) && isPlainPath(address) && /\.(css|svg)$/.test(address);
-    return isPart ? sendFile(req, res, path.join(root, address)) : damagedPage(req, res);
+    return isPart ? sendRaw(request, reply, path.join(root, address)) : damagedPage(request, reply);
   }
-  /** Who answers a request of the page, by what there is now: { handler, about }. */
-  async function find(req, url, encrypted) {
-    const request = `${req.method} ${url.pathname.slice(API.length)}`;
-    // Without a word about it the first tree is meant; with `all`, the others too.
-    const tree = home.treeOf(url.searchParams.get('tree') ?? FIRST_TREE);
-    if (!tree) {
-      req.resume();
-      throw new Refused(404, 'unknown tree');
-    }
-    const handler = await handlerOf(request, tree);
-    if (!handler) throw new Refused(404, 'unknown');
-    const targets = url.searchParams.has('all') ? home.trees() : [tree];
-    const isApart = req.method === 'GET' || handler.outsideHome;
-    return { handler: isApart ? handler : inOneHome(handler), about: { url, tree, targets, encrypted } };
+
+  // --------------------------------------------------------------- the files
+  /** http.js sends it, for a part of a video has to be sent, too. */
+  async function sendRaw(request, reply, file) {
+    reply.hijack();
+    await sendFile(request.raw, reply.raw, file);
+    return reply;
   }
-  /** Settings may be restored while a request is under way. Then whatever it changed is gone, and nobody may be told
-   * that it was done. */
-  function inOneHome(handler) {
-    const checked = async request => {
-      const { own } = home;              // another home has others
-      const said = await handler(request);
-      if (home.own !== own) throw new Refused(409, 'changed meanwhile');
-      return said;
-    };
-    return handler.takesBytes ? takesBytes(checked) : checked;
-  }
+  const notFound = reply => reply.code(404).type('text/plain').send('not found');
   /** A file of the page, a clip of somebody's own show, or a file of an own effect as it was tried. */
-  function sendPart(req, res, address) {
-    if (req.method !== 'GET') return send(res, 405, { error: 'method' });
-    const notFound = () => send(res, 404, 'not found', 'text/plain');
-    if (!isPlainPath(address)) return notFound();
+  async function sendPart(request, reply) {
+    const { address } = request;
+    need(!isOfApi(address), 404, 'unknown');
+    if (!isPlainPath(address)) return notFound(reply);
     const sendFrom = async (folder, file) => (
-      await isNamedSo(folder, file) ? sendFile(req, res, path.join(folder, file)) : notFound()
+      await isNamedSo(folder, file) ? sendRaw(request, reply, path.join(folder, file)) : notFound(reply)
     );
     if (address.startsWith(OWN_CLIPS)) return sendFrom(store.pathOf('clips'), address.slice(OWN_CLIPS.length));
     const [, version, name] = /^\/own-effects\/(\w+)\/([\w-]+\.js)$/.exec(address) ?? [];
     if (!name) {
       if (address === '/' || address === '/index.html') return sendFrom(root, PAGE);
-      return isPublic(address) ? sendFrom(root, address) : notFound();
+      return isPublic(address) ? sendFrom(root, address) : notFound(reply);
     }
-    const text = home.own.effects.text(version, name);
     // As a text and not as a program: the page may only run it in its closed box.
-    return text === undefined ? notFound() : send(res, 200, text, 'text/plain; charset=utf-8');
+    return home.own.effects.text(version, name) ?? notFound(reply);
   }
 
-  return (req, res) => {
-    res.on('error', () => {});
-    answer(req, res).catch(e => failed(res, e));
-  };
+  app.register(openSignIn);
+  app.register(api, { prefix: API });
+  app.get('/*', sendPart);
+  app.setNotFoundHandler(async ({ address }) => {
+    throw isOfApi(address) ? new Refused(404, 'unknown') : new Refused(405, 'method');
+  });
+  return app;
 }

@@ -16,10 +16,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { pipeline } from 'node:stream/promises';
-import { PIECE } from './guard.js';
 import { Refused } from './http.js';
 import { tryWrite } from './store.js';
 
+/** They come in pieces no larger than this. */
+export const PIECE = 16e6;
 const MOST_VIDEOS = 12;
 const LARGEST = 1e9;                    // bytes of a video
 const SPARE = 300e6;                    // bytes to leave free on the disk
@@ -135,9 +136,8 @@ export function openVideos({ store, ledsNow, onComplete }) {
       receiving.delete(video);
     }
   }
-  /** Handles a request with the next piece of a video: a raw body, from the byte `at` on. */
-  async function receive({ req, url }) {
-    const id = url.searchParams.get('id'), at = Number(url.searchParams.get('at'));
+  /** Takes the next piece of a video from a request: what is in it goes from the byte `at` on. */
+  async function receive(req, { id, at }) {
     const length = Number(req.headers['content-length'] || 0), video = videos.find(one => one.id === id);
     const have = () => (video ? sizeOf(fileOf(video)) : 0);
     const refused = (status, error) => {

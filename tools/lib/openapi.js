@@ -2,12 +2,13 @@
  * @fastify/swagger: they are written the way it reads them. */
 import { aboutApi, requests, shared } from '../../server/schemas/index.js';
 
-/** 'State#' is '#/components/schemas/State' there. */
+/** 'State#' is '#/components/schemas/State' there. The word for a refusal is only for the server: here it stands with the
+ * answers. */
 function withPlaces(value) {
   if (Array.isArray(value)) return value.map(withPlaces);
   if (!value || typeof value !== 'object') return value;
   const all = Object.entries(value).map(([key, one]) => [key, withPlaces(one)]);
-  const { $ref, ...rest } = Object.fromEntries(all);
+  const { $ref, refusal, ...rest } = Object.fromEntries(all);
   return typeof $ref === 'string' ? { $ref: $ref.replace(/^(.+)#$/, '#/components/schemas/$1'), ...rest } : { ...rest };
 }
 /** One example stands by itself, several have names: those of errors are the errors. */

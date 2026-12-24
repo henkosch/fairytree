@@ -19,7 +19,7 @@ import tls from 'node:tls';
 import { find, shows } from '../catalogue.js';
 import { log } from '../../shared/node/log.js';
 import { MUSIC_EFFECTS } from '../../effects/music/index.js';
-import { Refused, outsideHome } from '../http.js';
+import { Refused } from '../http.js';
 import { USUAL_PACE, openClient } from '../mqtt/client.js';
 import { NotSaved } from '../store.js';
 import { deviceOf } from './device.js';
@@ -273,16 +273,14 @@ export function openLink({ home, store, version, plays, pace = USUAL_PACE }) {
 
   return {
     readAgain,
-    /** For the page (api.js). */
-    requests: {
-      'GET mqtt': forPage,
-      'POST mqtt': outsideHome(async ({ body }) => {
-        if (!plays) throw new Refused(409, 'the lights are not played from here');
-        const change = changing.then(() => takeOver(body));
-        changing = change.catch(() => {});
-        await change;
-        return forPage();
-      }),
+    /** These two are for the page (routes/home-assistant.js). */
+    forPage,
+    async change(given) {
+      if (!plays) throw new Refused(409, 'the lights are not played from here');
+      const change = changing.then(() => takeOver(given));
+      changing = change.catch(() => {});
+      await change;
+      return forPage();
     },
     /** Connects, if it is switched on. */
     async start() {

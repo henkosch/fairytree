@@ -123,8 +123,12 @@ export const requests = {
       type: 'object',
       properties: {
         on: { type: 'boolean', description: 'Whether it follows one.' },
-        effect: { type: 'string', enum: MUSIC_IDS, description: 'The effect that follows the music.' },
-        sensitivity: { type: 'number', description: '0 is the usual one.', minimum: -1, maximum: 1 },
+        effect: {
+          type: 'string', enum: MUSIC_IDS, description: 'The effect that follows the music.', refusal: 'unknown effect',
+        },
+        sensitivity: {
+          type: 'number', description: '0 is the usual one.', minimum: -1, maximum: 1, refusal: 'sensitivity is -1 to 1',
+        },
         device: {
           type: ['string', 'null'],
           description: 'The name or the IPv4 address of the device it follows. `null`: whichever there is.',

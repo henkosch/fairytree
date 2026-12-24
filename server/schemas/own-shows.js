@@ -178,6 +178,7 @@ export const requests = {
     querystring: OF_TREE,
     body: {
       type: 'object',
+      refusal: 'unknown effect or group',
       required: ['id', 'on'],
       properties: {
         id: { type: 'string', description: 'The id of the show.', maxLength: 100 },
@@ -203,6 +204,7 @@ export const requests = {
     querystring: OF_TREE,
     body: {
       type: 'object',
+      refusal: 'a group needs a name and known shows',
       properties: {
         id: { type: 'string', description: 'Of the group that is changed.' },
         name: { type: 'string', description: 'At most 60 letters are kept.' },
@@ -235,6 +237,7 @@ export const requests = {
     querystring: OF_TREE,
     body: {
       type: 'object',
+      refusal: 'a profile needs a name and a known effect',
       properties: {
         id: { type: 'string', description: 'Of the profile that is changed.' },
         name: { type: 'string', description: 'At most 60 letters are kept.' },
@@ -271,6 +274,7 @@ export const requests = {
     querystring: OF_TREE,
     body: {
       type: 'object',
+      refusal: 'not a good recipe',
       required: ['name', 'layers'],
       properties: {
         id: { type: 'string', description: 'Of the recipe that is replaced.' },
@@ -310,6 +314,7 @@ export const requests = {
     querystring: OF_TREE,
     body: {
       type: 'object',
+      refusal: 'nothing to remove',
       required: ['id'],
       properties: { id: { type: 'string', description: 'Its id.' } },
       examples: [{ id: 'p-929n8flj' }],
@@ -336,6 +341,7 @@ export const requests = {
       properties: {
         id: {
           type: 'string',
+          refusal: 'unknown effect',
           pattern: '^[\\w-]+$',
           description: 'The id of an own show. Videos of effects that come with the program are only taken if ' +
             'the server was started with `--film`.',

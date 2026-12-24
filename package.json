@@ -24,5 +24,9 @@
     "changelog": "node tools/changelog.js",
     "privacy": "node tools/privacy.js",
     "api-docs": "node tools/api-docs.js"
+  },
+  "dependencies": {
+    "ajv": "8.20.0",
+    "fastify": "5.12.10"
   }
 }

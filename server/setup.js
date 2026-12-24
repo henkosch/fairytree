@@ -40,7 +40,7 @@ function layoutWound(wound, leds) {
 }
 const hashOf = value => createHash('sha256').update(JSON.stringify(value)).digest('hex').slice(0, 12);
 
-/** What the page can ask for the setup: request -> handler (http.js).
+/** What the page can ask for the setup (routes/setup.js).
  *
  * id                     of the tree
  * strings()              the strings set up so far, as in strings.json
@@ -124,13 +124,17 @@ export function openSetup({ id, strings, layout, places, place, player, isPlayed
     return present();
   }
 
-  /** False if the string does not answer. */
   async function blink(given) {
-    const { entryOf } = await openEntryCheck(player), entry = await entryOf(given);
-    return player.blink(id, entry);
+    const { entryOf } = await openEntryCheck(player);
+    const hasAnswered = await entryOf(given).then(entry => player.blink(id, entry)).catch(e => {
+      throw new Refused(400, 'string', { key: e.key ?? null, reason: e.message });
+    });
+    if (!hasAnswered) throw new Refused(409, 'no answer');
+    return { ok: true };
   }
   /** `address` undefined: everywhere. Each with the other tree that it hangs on. */
   async function search(address) {
+    if (address !== undefined && !await isAtHome(address)) throw new Refused(400, 'address');
     const { found, port_taken: isPortTaken } = await player.searchLights({ address });
     return { found: found.map(one => ({ ...one, tree: elsewhere(one) })), port_taken: isPortTaken };
   }
@@ -165,29 +169,20 @@ export function openSetup({ id, strings, layout, places, place, player, isPlayed
     return present();
   }
 
-  /** A handler for what needs the lights. */
-  const withLights = handler => request => {
+  /** For what needs the lights. */
+  const withLights = act => async given => {
     if (!isPlayed()) throw new Refused(409, 'the lights are not played from here');
-    return handler(request);
+    return act(given);
   };
   return {
-    async 'GET setup'() {
+    async look() {
       await askForDrivers();
       return present();
     },
-    'POST setup': withLights(({ body }) => save(body)),
-    'GET setup/maps': withLights(whoKnows),
-    'POST setup/maps': withLights(({ body }) => takeMaps(body)),
-    'POST setup/search': withLights(async ({ body: { address } }) => {
-      if (address !== undefined && !await isAtHome(address)) throw new Refused(400, 'address');
-      return search(address);
-    }),
-    'POST setup/blink': withLights(async ({ body }) => {
-      const hasAnswered = await blink(body).catch(e => {
-        throw new Refused(400, 'string', { key: e.key ?? null, reason: e.message });
-      });
-      if (!hasAnswered) throw new Refused(409, 'no answer');
-      return { ok: true };
-    }),
+    save: withLights(save),
+    whoKnows: withLights(whoKnows),
+    takeMaps: withLights(takeMaps),
+    search: withLights(search),
+    blink: withLights(blink),
   };
 }

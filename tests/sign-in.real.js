@@ -2,12 +2,11 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { Readable } from 'node:stream';
 import test, { before } from 'node:test';
 import { DATA, start } from './help/run-server.js';
 import { pause } from './help/wait.js';
 import { setPassword } from '../server/password.js';
-import { openSignIn } from '../server/sign-in.js';
+import { openRequests } from '../server/requests.js';
 
 const PASSWORD = 'három manó & 7 tündér';
 const FORM = { 'content-type': 'application/x-www-form-urlencoded' };
@@ -157,24 +156,10 @@ test('many who guess at once make the owner wait a little, but do not keep them 
     },
   };
   await setPassword(store, PASSWORD);
-  const signInTo = openSignIn();
-  const ask = async (address, password) => {
-    const req = Object.assign(Readable.from([Buffer.from(form(password))]), {
-      headers: {},
-      socket: { remoteAddress: address },
-    });
-    const res = {
-      req,
-      headersSent: false,
-      setHeader() {},
-      writeHead(status) {
-        this.status = status;
-      },
-      end() {},
-    };
-    await signInTo(req, res, store.password);
-    return res.status;
-  };
+  const web = openRequests({ store: { read: () => ({ password: store.password }) }, api: async () => {} });
+  const ask = async (remoteAddress, password) => (
+    await web.inject({ method: 'POST', url: '/sign-in', headers: FORM, remoteAddress, payload: form(password) })
+  ).statusCode;
   const guesses = Array.from({ length: 30 }, (_, i) => ask('192.0.2.' + i, 'guess'));
   const again = ask('192.0.2.1', 'guess');
   assert.equal(await ask('198.51.100.1', PASSWORD), 303);

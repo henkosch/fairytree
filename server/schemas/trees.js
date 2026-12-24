@@ -52,7 +52,7 @@ export const shared = [
   {
     $id: 'TreeChoice',
     type: 'object',
-    description: 'A sample tree. What makes no sense is left out, and numbers are kept within their range.',
+    description: 'A sample tree. Numbers are kept within their range.',
     properties: {
       tree: {
         type: ['string', 'null'],
@@ -60,7 +60,7 @@ export const shared = [
         description: 'One of the ready ones, or `own` for one made of the settings in `own`.',
       },
       own: {
-        type: 'object',
+        type: ['object', 'null'],
         description: 'With `tree: own`.',
         properties: {
           strings: { type: 'integer', description: '1 to 8.' },
@@ -98,7 +98,7 @@ export const requests = {
     body: {
       type: 'object',
       properties: {
-        id: { type: 'string', description: 'Of the tree that is changed.', pattern: TREE_ID },
+        id: { type: 'string', description: 'Of the tree that is changed.', pattern: TREE_ID, refusal: 'unknown tree' },
         name: { type: 'string', description: 'At most 60 letters are kept.' },
         sample: { $ref: 'TreeChoice#' },
       },
@@ -125,6 +125,7 @@ export const requests = {
     description: 'Its lights are given back (docs/contracts/player.md). Its folder stays. The first tree cannot be removed.',
     body: {
       type: 'object',
+      refusal: 'unknown tree',
       required: ['id'],
       properties: { id: { type: 'string', description: 'Its id.', pattern: TREE_ID } },
       examples: [{ id: '2' }],
@@ -141,10 +142,11 @@ export const requests = {
     operationId: 'setLook',
     tags: ['Trees'],
     summary: "Says how the tree looks in everybody's picture",
-    description: 'Any of these, at least one. Numbers are kept within their range, and the rest is left out.',
+    description: 'Any of these, at least one. Numbers are kept within their range.',
     querystring: OF_TREE,
     body: {
       type: 'object',
+      refusal: 'look',
       properties: {
         fir: { type: 'string', enum: KINDS, description: 'The kind of tree.' },
         baubles: { type: 'boolean', description: 'With baubles.' },

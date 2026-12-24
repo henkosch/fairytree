@@ -1922,7 +1922,7 @@
         "operationId": "setLook",
         "tags": ["Trees"],
         "summary": "Says how the tree looks in everybody's picture",
-        "description": "Any of these, at least one. Numbers are kept within their range, and the rest is left out.",
+        "description": "Any of these, at least one. Numbers are kept within their range.",
         "parameters": [
           {
             "name": "tree",
@@ -2199,12 +2199,7 @@
                 "required": ["name", "size"],
                 "properties": {
                   "name": { "type": "string", "description": "What the phone calls it. 100 letters are kept." },
-                  "size": {
-                    "type": "integer",
-                    "description": "In bytes, at most 1 GB.",
-                    "minimum": 1,
-                    "maximum": 1000000000
-                  }
+                  "size": { "type": "integer", "description": "In bytes, at most 1 GB.", "minimum": 1 }
                 }
               },
               "example": { "name": "tree.mp4", "size": 100000 }
@@ -5188,7 +5183,7 @@
       },
       "TreeChoice": {
         "type": "object",
-        "description": "A sample tree. What makes no sense is left out, and numbers are kept within their range.",
+        "description": "A sample tree. Numbers are kept within their range.",
         "properties": {
           "tree": {
             "type": ["string", "null"],
@@ -5210,7 +5205,7 @@
             "description": "One of the ready ones, or `own` for one made of the settings in `own`."
           },
           "own": {
-            "type": "object",
+            "type": ["object", "null"],
             "description": "With `tree: own`.",
             "properties": {
               "strings": { "type": "integer", "description": "1 to 8." },

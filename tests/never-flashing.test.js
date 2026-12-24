@@ -54,7 +54,7 @@ function homeWith(t, files = {}) {
     tree,
     seen: () => tree.state().show,
     play: ({ id, params }) => playOn(home, [tree], find(id), params, { goOn: false }),
-    pattern: on => tree.requests['POST scan/pattern']({ body: { on } }),
+    pattern: on => tree.scan.act('pattern', { on }),
   };
 }
 /** It is wanted again, but nobody sees it, and in the end something else is on. */

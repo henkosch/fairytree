@@ -36,6 +36,7 @@ export const requests = {
     querystring: OF_TREE,
     body: {
       type: 'object',
+      refusal: `at least ${SHORTEST} characters, or null for none`,
       required: ['password'],
       properties: { password: { type: ['string', 'null'], description: '`null` for none.', minLength: SHORTEST } },
       examples: [{ password: 'a sample password' }],

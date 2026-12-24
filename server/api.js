@@ -1,58 +1,68 @@
-/* What the page can ask (docs/api/openapi.json, docs/contracts/http.md): request -> handler, see
- * http.js. Here is only what a request may contain and what it is answered; who
- * does it is in home.js, own-shows.js, play-on.js and choosing.js.
+/* What the page can ask (docs/api/openapi.json, docs/contracts/http.md). The routes are in routes/, a file for each
+ * topic: there is only what a request does and what it is answered, and whoever does it is in home.js, own-shows.js,
+ * play-on.js and choosing.js. What a request may contain is in the file of the same name in schemas/.
+ *
+ * Every route gets, besides what Fastify gives it: `tree`, the one the request is about; `targets`, that one or all of
+ * them; and `isEncrypted`, whether the browser came over https.
  */
-import os from 'node:os';
-import { find, isMeasuring } from './catalogue.js';
-import { log, recentLog } from '../shared/node/log.js';
-import { RATES, USUAL_RATE } from '../shared/frame-rate.js';
-import { SHORTEST } from '../shared/password.js';
-import { copyOf, tidyTreeChoice } from '../shared/tree-choice.js';
-import { saveClip } from './clips.js';
+import { bySchema } from './by-schema.js';
 import { FIRST_TREE } from './home.js';
-import { Refused, outsideHome, takesBytes, wholeBody } from './http.js';
-import { LONGEST_S, isMomentLength } from './moment.js';
-import { playForAMoment, playOn, switchAll } from './play-on.js';
-import { isBrightness } from './brightness.js';
-import { isMusicEffect, isSensitivity } from './music-mode.js';
-import { isPort } from './received.js';
-import { isDevice } from './sound-port.js';
-import { cookieFor, setPassword } from './password.js';
-import { settingsRequests } from './settings-restore.js';
-import { meanwhile } from './timetable.js';
+import { Refused, need } from './http.js';
+import { homeAssistant } from './routes/home-assistant.js';
+import { live } from './routes/live.js';
+import { music } from './routes/music.js';
+import { ownShows } from './routes/own-shows.js';
+import { playing } from './routes/playing.js';
+import { scan } from './routes/scan.js';
+import { security } from './routes/security.js';
+import { service } from './routes/service.js';
+import { settingsFile } from './routes/settings-file.js';
+import { setup } from './routes/setup.js';
+import { timetable } from './routes/timetable.js';
+import { trees } from './routes/trees.js';
+import { requests } from './schemas/index.js';
 
-const MOST_NUMBERS = 2000;
-const isObject = value => !!value && typeof value === 'object' && !Array.isArray(value);
-/** For the measuring patterns, whose settings have no range: numbers and lists of numbers, nothing deeper. */
-const isPlain = params => Object.values(params).every(value => {
-  if (Array.isArray(value)) return value.length <= MOST_NUMBERS && value.every(Number.isFinite);
-  return typeof value === 'boolean' || Number.isFinite(value);
-});
-const isFileName = id => /^[\w-]+$/.test(id);
-function need(isFine, status, error) {
-  if (!isFine) throw new Refused(status, error);
+const ABOUT_TREES = [service, playing, timetable, music, live, ownShows, trees, setup, scan];
+/** They have nothing to do with the trees, or open the home anew themselves (lasting-home.js). */
+const APART = [security, homeAssistant, settingsFile];
+
+/** Gives each route the schema of its name. What it is answered is not checked here: that would leave out without a word
+ * what nobody has described. The tests look at it. Bytes and the token in a header are for the route itself. */
+function useSchemas(app) {
+  app.setValidatorCompiler(bySchema);
+  app.addHook('onRoute', route => {
+    const name = `${route.method} ${route.url}`;
+    if (!requests[name]) throw new Error(`${name} has no schema in server/schemas`);
+    const { response, headers, body, ...asked } = requests[name];
+    route.schema = body && !body.content ? { ...asked, body } : asked;
+  });
 }
-
-/** Does it for all of them, also if one is an error; that is told afterwards. */
-function eachOf(targets, act) {
-  const errors = [];
-  for (const target of targets) {
-    try {
-      act(target);
-    } catch (e) {
-      errors.push(e);
-    }
-  }
-  if (errors.length) throw errors[0];
+/** Finds the tree a request is about. Not before all of its body is there: that may take a minute. Without a word about
+ * it the first tree is meant; with `all`, the others too. */
+export function findTrees(app, home) {
+  for (const name of ['tree', 'targets']) app.decorateRequest(name, null);
+  app.addHook('preValidation', async request => {
+    const { query } = request, tree = home.treeOf(query.tree ?? FIRST_TREE);
+    if (!tree) request.raw.resume();
+    need(tree, 404, 'unknown tree');
+    Object.assign(request, { tree, targets: 'all' in query ? home.trees() : [tree] });
+    request.body ??= {};
+  });
 }
-
-/** What can come to a page by itself (message-stream.js). */
-const TOPICS = ['pictures', 'sound'];
+/** Settings may be restored while a request is under way. Then whatever it changed is gone, and nobody may be told
+ * that it was done. */
+export function holdToOneHome(app, home) {
+  app.decorateRequest('own', null);
+  app.addHook('preHandler', async request => {
+    request.own = home.own;              // another home has others
+  });
+  app.addHook('preSerialization', async (request, { statusCode }) => {
+    const isDone = request.method === 'POST' && statusCode === 200;
+    if (isDone && home.own !== request.own) throw new Refused(409, 'changed meanwhile');
+  });
+}
 
 /**
- * Every handler gets { body, req, res, url, tree, targets, encrypted }: `tree` is the one the request
- * is about, `targets` that one or all of them, `encrypted` whether the browser came over https.
- *
  * home, store   lasting-home.js, store.js
  * player        what plays on the lights (docs/architecture/player-api.md)
  * version, page of the program, and of its page (page-version.js)
@@ -60,10 +70,10 @@ const TOPICS = ['pictures', 'sound'];
  * link          the connection to Home Assistant (home-assistant/link.js)
  * filmFolder    where the clips of the built-in effects go; null: nobody films them now
  *
- * Returns the function that finds the handler of a request such as 'POST show'. Whoever adds one describes it
- * in docs/api/openapi.json; a test says so, too.
+ * Returns the routes as a plugin of Fastify (requests.js).
  */
-export function openApi({ home, player, store, version, page, plays, link, filmFolder }) {
+export function openApi({ page, ...about }) {
+  const { home, store, version, plays } = about;
   /** For the page: all trees, also those that could not be opened. */
   function aboutTree({ id, name = '' }) {
     const tree = home.treeOf(id);
@@ -93,194 +103,16 @@ export function openApi({ home, player, store, version, page, plays, link, filmF
       ...(listed.length > 1 && { tree: tree.id, trees: listed.map(aboutTree) }),
     };
   }
-  /** For a bug report. */
-  function logText() {
-    const system = `${os.type()} ${os.release()} ${os.arch()}`;
-    return `version ${version}, Node ${process.version}, ${system}\n\n${recentLog()}`;
-  }
   /** After a request that made something: its id, and the state. */
   const saved = (tree, id) => ({ ...state(tree), saved: id });
 
-  const requests = {
-    ...link.requests,
-    ...settingsRequests({ home, player, store, version, plays, link }),
-    'GET state': ({ tree }) => state(tree),
-    'GET layout': ({ tree }) => tree.layout(),
-    'GET log': logText,
-
-    // ----------------------------------------------------------- what is on
-    async 'POST show'({ body: { id, params = {}, go_on: goOn }, tree, targets }) {
-      const show = id === null ? null : find(id);
-      need(show || id === null, 400, 'unknown effect');
-      need(isObject(params) && (!isMeasuring(id) || isPlain(params)), 400, 'params');
-      await playOn(home, targets, show, params, { goOn: goOn === true });
-      return state(tree);
-    },
-    /** An effect, a brightness or both for so many seconds, and then back; 0: back now. */
-    async 'POST moment'({ body: { id, params = {}, brightness, seconds }, tree, targets }) {
-      need(seconds === 0 || isMomentLength(seconds), 400, `seconds is 1 to ${LONGEST_S}, or 0`);
-      if (seconds === 0) {
-        for (const target of targets) target.endMoments();
-        return state(tree);
-      }
-      const show = id === undefined ? undefined : find(id);
-      need(id === undefined || (show && !isMeasuring(id)), 400, 'unknown effect');
-      need(isObject(params), 400, 'params');
-      need(brightness === undefined || isBrightness(brightness), 400, 'brightness is 5 to 100');
-      await playForAMoment(home, targets, { show, changes: params, brightness, seconds });
-      return state(tree);
-    },
-    async 'POST lights'({ body: { on, brightness, flashing, fps }, tree, targets }) {
-      need(fps === undefined || RATES.includes(fps), 400, `fps is one of ${RATES.join(', ')}`);
-      if (brightness !== undefined) {
-        need(isBrightness(brightness), 400, 'brightness is 5 to 100');
-        eachOf(targets, target => target.setBrightness(brightness));
-      }
-      if (flashing !== undefined) await home.allowFlashing(!!flashing);
-      if (fps !== undefined) home.setFps(fps);
-      if (on !== undefined) switchAll(targets, !!on);
-      return state(tree);
-    },
-    'POST rotate'({ body: { on, group }, tree }) {
-      need(home.own.book.group(group), 400, 'unknown group');
-      tree.rotate(!!on, group);
-      log('rotation', on ? 'on' : 'off');
-      return state(tree);
-    },
-    'POST next'({ tree }) {
-      tree.next();
-      return state(tree);
-    },
-    'POST timetable'({ body: { on, slots, slot, remove, was, follow, copy }, tree }) {
-      const other = was ? meanwhile(tree.slots(), was, slot) : null;
-      if (other) throw new Refused(409, 'changed meanwhile', other);
-      const wanted = { on, slots: copy === undefined ? slots : home.treeOf(copy)?.slots() ?? null, slot, remove };
-      const isChange = Object.values(wanted).some(change => change !== undefined);
-      if (isChange) need(tree.setTimetable(wanted), 400, 'these times make no sense');
-      if (follow) tree.followTimetable();
-      return state(tree);
-    },
-    /** Whether other light programs may send pictures; `resume`: although somebody chose a show. */
-    'POST received'({ body: { on, port, resume }, tree }) {
-      need(on === undefined || typeof on === 'boolean', 400, 'on');
-      need(port === undefined || isPort(port), 400, 'port');
-      tree.setReceived({ on, port, resume: resume === true });
-      return state(tree);
-    },
-    /** Whether the tree follows music that a microphone device in the home hears. */
-    'POST music'({ body: { on, effect, sensitivity, device }, tree }) {
-      need(on === undefined || typeof on === 'boolean', 400, 'on');
-      need(effect === undefined || isMusicEffect(effect), 400, 'unknown effect');
-      need(sensitivity === undefined || isSensitivity(sensitivity), 400, 'sensitivity is -1 to 1');
-      need(device === undefined || device === null || isDevice(device), 400, 'device');
-      tree.setMusic({ on, effect, sensitivity, device });
-      return state(tree);
-    },
-    // Pictures of what somebody is writing, never the code.
-    'POST live/begin': ({ tree, body }) => tree.live.begin(body),
-    'POST live/pictures': takesBytes(async ({ req, tree, url }) => {
-      // No website can send this kind without asking first, and it would be refused.
-      if (req.headers['content-type'] !== 'application/octet-stream') {
-        req.resume();
-        throw new Refused(415, 'send the bytes of the pictures');
-      }
-      const from = Number(url.searchParams.get('from') ?? NaN), made = Number(url.searchParams.get('made') ?? NaN);
-      const made_s = Number.isFinite(made) ? made / 1000 : undefined;
-      return tree.live.pictures(req.headers['live-token'], from, await wholeBody(req), { made_s });
-    }),
-    /** What covers the show on the lights, and what the microphone devices say: as it comes, or with `one` only the
-     * newest. */
-    'GET stream'({ tree, url }) {
-      const asked = url.searchParams.get('what')?.split(',') ?? [], fps = Number(url.searchParams.get('fps') ?? USUAL_RATE);
-      need(asked.length && asked.every(name => TOPICS.includes(name)), 400, `what is ${TOPICS.join(' or ')}, or both`);
-      need(fps >= 1 && fps <= USUAL_RATE, 400, `fps is 1 to ${USUAL_RATE}`);
-      // Only the computer that plays the lights listens to the devices.
-      need(plays || !asked.includes('sound'), 409, 'no players');
-      return home.watch({ tree, what: [...new Set(asked)], fps, isOne: url.searchParams.has('one') });
-    },
-    'POST live/stop': ({ body: { token }, tree }) => tree.live.stop(token),
-
-    // ----------------------------------------------------- what somebody made
-    'POST favourite'({ body: { id, on, group }, tree }) {
-      need(home.own.star(id, !!on, group), 400, 'unknown effect or group');
-      return state(tree);
-    },
-    'POST group'({ body, tree }) {
-      const id = home.own.book.saveGroup(body);
-      need(id, 400, 'a group needs a name and known shows');
-      return saved(tree, id);
-    },
-    'POST profile'({ body, tree }) {
-      const id = home.own.saveProfile(body);
-      need(id, 400, 'a profile needs a name and a known effect');
-      return saved(tree, id);
-    },
-    'POST recipe'({ body, tree }) {
-      const id = home.own.saveRecipe(body);
-      need(id, 400, 'not a good recipe');
-      return saved(tree, id);
-    },
-    'POST remove'({ body: { id }, tree }) {
-      need(home.own.remove(id), 400, 'nothing to remove');
-      return state(tree);
-    },
-    'POST clip': takesBytes(({ req, res, url }) => {
-      const id = url.searchParams.get('id') || '';
-      if (home.own.has(id) && isFileName(id)) return home.own.saveClip({ req, res }, id);
-      need(find(id), 400, 'unknown effect');
-      // The clips that come with the program are filmed by its developers (tools/record-clips.js).
-      need(filmFolder, 403, 'start the server with --film for that');
-      return saveClip({ req, res }, id, filmFolder);
-    }),
-
-    // ------------------------------------------------------------- the trees
-    'POST look'({ body, tree }) {
-      need(tree.setLook(body), 400, 'look');
-      return state(tree);
-    },
-    async 'POST tree'({ body: { id, name, sample }, tree }) {
-      if (id === undefined) {
-        need(home.hasRoom(), 409, 'too many trees');
-        const added = home.add(name ?? '', sample === undefined ? null : copyOf(tidyTreeChoice(sample)));
-        need(added, 500, 'failed');
-        return saved(tree, added.id);
-      }
-      need(home.listed().some(one => one.id === id), 400, 'unknown tree');
-      // The sample first: if it is refused, the name stays as it was, too.
-      if (sample !== undefined) {
-        const empty = home.treeOf(id);
-        need(empty && !empty.strings().length && !empty.isMeasured(), 409, 'it has strings, or was measured');
-        await empty.become(copyOf(tidyTreeChoice(sample)));
-      }
-      if (name !== undefined) home.rename(id, name);
-      return saved(tree, id);
-    },
-    async 'POST tree/remove'({ body: { id } }) {
-      const tree = id === FIRST_TREE ? null : home.treeOf(id);
-      need(tree, 400, 'unknown tree');
-      await home.remove(tree);
-      return state(home.treeOf(FIRST_TREE));
-    },
-
-    // ------------------------------------------------------------ the password
-    'POST password': outsideHome(async ({ body: { password }, res, tree, encrypted }) => {
-      const isLong = typeof password === 'string' && password.length >= SHORTEST;
-      need(password === null || isLong, 400, `at least ${SHORTEST} characters, or null for none`);
-      await setPassword(store, password);
-      home.endWatching();
-      log(password === null ? 'password removed' : 'password set');
-      // Whoever set it stays signed in; everybody else has to sign in again.
-      res.setHeader('Set-Cookie', cookieFor(store.read('settings').password, encrypted));
-      return state(tree);
-    }),
-    'POST sign-out'({ res, encrypted }) {
-      res.setHeader('Set-Cookie', cookieFor(null, encrypted));
-      return { ok: true };
-    },
+  return async app => {
+    useSchemas(app);
+    findTrees(app, home);
+    for (const topic of APART) app.register(topic, { ...about, state });
+    app.register(async aboutTrees => {
+      holdToOneHome(aboutTrees, home);
+      for (const topic of ABOUT_TREES) aboutTrees.register(topic, { ...about, state, saved });
+    });
   };
-
-  const handlerOf = (request, tree) => requests[request] ?? tree.requests[request];
-  /** All there are, such as 'POST show': for the test that compares docs/api/openapi.json with them. */
-  handlerOf.known = tree => [requests, tree.requests].flatMap(Object.keys);
-  return handlerOf;
 }

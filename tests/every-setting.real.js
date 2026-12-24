@@ -1,6 +1,6 @@
 /* Whatever somebody can set is in the file with all settings, and comes back on an empty
  * computer. Whoever adds a setting has to say here how it is set (SET), or why it is none
- * (NO_SETTING): the test looks into the source for every request there is, and for every
+ * (NO_SETTING): the test looks into the schemas for every request there is, and for every
  * part of one. It does not have to know which files the settings are kept in. */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -11,7 +11,7 @@ import { made } from './help/made-up-tree.js';
 import { DATA, start, stop } from './help/run-server.js';
 import { eventually } from './help/wait.js';
 
-const SERVER = path.join(import.meta.dirname, '..', 'server');
+const ROUTES = path.join(import.meta.dirname, '..', 'server', 'routes');
 const lamps = [made(1), made(2)];
 const strings = lamps.map(({ address, id }, i) => [{ name: `String ${i + 1}`, driver: 'govee', address, id, leds: 200 }]);
 const MARKS = [0, 30, 58, 84, 108, 130, 150, 168, 184, 198];
@@ -55,6 +55,12 @@ const NO_SETTING = {
   'setup/maps': 'makes a layout, as the setup does',
   'setup/search': 'only looks',
   'setup/blink': 'only blinks',
+  'scan/pattern': 'what is on just now',
+  'scan/point': 'what is on just now',
+  'scan/remove': 'takes something away',
+  'scan/settle': 'makes a layout, as the setup does',
+  'scan/use': 'makes a layout, as the setup does',
+  'scan/back': 'makes a layout, as the setup does',
   'scan/video': 'a film: left out',
   'scan/upload': 'a film: left out',
   'settings-backup/check': 'the file itself',
@@ -89,13 +95,13 @@ function partsIn(text, from) {
   }
   return parts.map(part => /[\w$]+/.exec(part)?.[0]).filter(Boolean);
 }
-/** Every request that changes something, with the parts of its body as far as they stand there: { name: [parts] }. */
+/** Every request that changes something, with the parts of its body as far as its route names them: { name: [parts] }. */
 function requestsInSource() {
-  const files = fs.readdirSync(SERVER, { recursive: true }).filter(file => /^(?!schemas).*\.js$/.test(file));
-  const found = {};
-  for (const file of files) {
-    const text = fs.readFileSync(path.join(SERVER, file), 'utf8');
-    for (const { 1: name, index } of text.matchAll(/^\s+(?:async )?'POST ([\w/-]+)'/gm)) {
+  const names = Object.keys(schemas.requests).map(request => /^POST \/api\/(.+)/.exec(request)?.[1]).filter(Boolean);
+  const found = Object.fromEntries(names.map(name => [name, []]));
+  for (const file of fs.readdirSync(ROUTES)) {
+    const text = fs.readFileSync(path.join(ROUTES, file), 'utf8');
+    for (const { 1: name, index } of text.matchAll(/\.post\('\/([\w/-]+)'/g)) {
       const [line] = text.slice(index).trimStart().split('\n');
       const body = line.indexOf('body: {');
       found[name] = body < 0 ? [] : partsIn(line, body + 'body: '.length);

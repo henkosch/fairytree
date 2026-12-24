@@ -111,6 +111,7 @@ export const requests = {
       'three seconds. Quick ones come one at a time.',
     querystring: {
       type: 'object',
+      refusal: 'pictures',
       required: ['from'],
       properties: {
         ...TREE,
@@ -207,12 +208,14 @@ export const requests = {
           type: 'string',
           enum: ['pictures', 'sound', 'pictures,sound', 'sound,pictures'],
           description: 'What is wanted, one or both.',
+          refusal: 'what is pictures or sound, or both',
         },
         fps: {
           type: 'number',
           minimum: 1,
           maximum: USUAL_RATE,
           default: USUAL_RATE,
+          refusal: `fps is 1 to ${USUAL_RATE}`,
           description: 'So many messages of each kind a second at most. Of the sound there are never more than 20.',
         },
         one: {

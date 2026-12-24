@@ -5,7 +5,8 @@
  * `description` and `examples` are for people. JSON Schema 2020-12, only with words that Ajv takes in its strict
  * mode. A schema that is used in several places has an `$id`, and is meant with `$ref: 'State#'`.
  *
- * The server does not check requests with them yet: api.js and the others do that themselves.
+ * The server checks what comes in with them (../by-schema.js). What does not fit is refused with 400 and the word of the
+ * field, or of the whole body: its `refusal`, or without one just its name.
  */
 import * as answers from './answers.js';
 import * as state from './state.js';

@@ -3,6 +3,10 @@ import { RATES } from '../../shared/frame-rate.js';
 import { LONGEST_S } from '../moment.js';
 import { ALL, NEW_STATE, NOT_SAVED, NOT_SIGNED_IN, OF_TREE, REFUSED, TREE, UNKNOWN_TREE, refused } from './answers.js';
 
+const BRIGHTNESS = {
+  type: 'integer', description: 'In percent.', minimum: 5, maximum: 100, refusal: 'brightness is 5 to 100',
+};
+
 export const requests = {
   'POST /api/show': {
     operationId: 'playShow',
@@ -19,6 +23,7 @@ export const requests = {
       properties: {
         id: {
           type: ['string', 'null'],
+          refusal: 'unknown effect',
           description: 'The id of an effect, a profile or a recipe. `null`: lights off.',
         },
         params: {
@@ -59,14 +64,15 @@ export const requests = {
       type: 'object',
       required: ['seconds'],
       properties: {
-        id: { type: 'string', description: 'The id of an effect, a profile or a recipe.' },
+        id: { type: 'string', description: 'The id of an effect, a profile or a recipe.', refusal: 'unknown effect' },
         params: { description: "Only what differs from the show's own settings.", $ref: 'Params#' },
-        brightness: { type: 'integer', description: 'In percent.', minimum: 5, maximum: 100 },
+        brightness: BRIGHTNESS,
         seconds: {
           type: 'integer',
           description: 'For so long. 0: back now, and the rest does not count.',
           minimum: 0,
           maximum: LONGEST_S,
+          refusal: `seconds is 1 to ${LONGEST_S}, or 0`,
         },
       },
       examples: [{ id: 'disco', brightness: 100, seconds: 20 }, { brightness: 10, seconds: 3600 }, { seconds: 0 }],
@@ -97,7 +103,7 @@ export const requests = {
       type: 'object',
       properties: {
         on: { type: 'boolean', description: '`true` brings back what was on.' },
-        brightness: { type: 'integer', description: 'In percent.', minimum: 5, maximum: 100 },
+        brightness: BRIGHTNESS,
         flashing: {
           type: 'boolean',
           description: 'For the whole home. `false`: nothing that flashes is played, whoever asks for it.',
@@ -105,6 +111,7 @@ export const requests = {
         fps: {
           type: 'integer',
           enum: RATES,
+          refusal: `fps is one of ${RATES.join(', ')}`,
           description: 'For the whole home: the most pictures a second that any string gets.',
         },
       },
@@ -133,7 +140,9 @@ export const requests = {
       required: ['on'],
       properties: {
         on: { type: 'boolean', description: 'Whether they take turns.' },
-        group: { type: 'string', description: 'The id of the group. Without it the favourites.' },
+        group: {
+          type: 'string', description: 'The id of the group. Without it the favourites.', refusal: 'unknown group',
+        },
       },
       examples: [{ on: true, group: 'favourites' }],
     },

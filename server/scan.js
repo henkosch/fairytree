@@ -16,7 +16,7 @@ import markedTree from '../shared/trees/marked.js';
 import naturalTree from '../shared/trees/natural.js';
 import { log } from '../shared/node/log.js';
 import { sameLights } from '../shared/same-lights.js';
-import { Refused, takesBytes } from './http.js';
+import { Refused } from './http.js';
 import { idsOf, isSame, openMap } from './scan-map.js';
 import { openPattern } from './scan-pattern.js';
 import { openVideos } from './scan-videos.js';
@@ -50,7 +50,7 @@ function layoutFromMarks({ strings, clockwise, stacked, width }, leds) {
  * ledsNow     tells how many LEDs each string has
  * setLayout   has the tree look at its layout again
  * jobs        those of the home (scan-jobs.js)
- * `requests` is what the page can ask: request -> handler (http.js).
+ * Returns what the page can ask (routes/scan.js), and `reordered` and `close` for the tree.
  */
 export function openScan(store, { show, find, ledsNow, setLayout, jobs }) {
   const videos = openVideos({ store, ledsNow, onComplete: () => work() });
@@ -193,11 +193,6 @@ export function openScan(store, { show, find, ledsNow, setLayout, jobs }) {
       if (store.has('layout_before')) use(store.read('layout_before'));
     },
   };
-  const answerWithState = act => ({ body }) => {
-    act(body);
-    work();
-    return state();
-  };
 
   const leave = jobs.join(work);
   const tidy = setInterval(() => {
@@ -206,16 +201,18 @@ export function openScan(store, { show, find, ledsNow, setLayout, jobs }) {
   }, TIDY_MS);
   tidy.unref();
   return {
-    requests: {
-      'GET scan/state': state,
-      'GET scan/map'() {
-        const found = map.get();
-        if (!found) throw new Refused(404, 'unknown');
-        return { layout: found.layout, seen: found.seen, sides: found.sides };
-      },
-      'POST scan/video': ({ body }) => videos.announce(body),
-      'POST scan/upload': takesBytes(videos.receive),
-      ...Object.fromEntries(Object.entries(actions).map(([name, act]) => [`POST scan/${name}`, answerWithState(act)])),
+    state,
+    map() {
+      const found = map.get();
+      if (!found) throw new Refused(404, 'unknown');
+      return { layout: found.layout, seen: found.seen, sides: found.sides };
+    },
+    announce: videos.announce,
+    receive: videos.receive,
+    act(name, given) {
+      actions[name](given);
+      work();
+      return state();
     },
     /** Other strings hang on the tree, or the same ones in another order. The videos count them as they were. */
     reordered(before, after) {

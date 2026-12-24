@@ -6,17 +6,6 @@ import fs from 'node:fs';
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
-import { LARGEST_FILE } from '../shared/settings-file.js';
-
-const MB = 1e6;
-/** The videos of a scan come in pieces no larger than this (server/scan.js). */
-export const PIECE = 16 * MB;
-/** The largest body in bytes. Videos are large, and pictures for the tree are a second of 5000 LEDs at most. */
-const LARGEST_BYTES = { '/api/clip': 50 * MB, '/api/scan/upload': PIECE, '/api/live/pictures': 0.45 * MB };
-/** Everything else is JSON, and small but for a file with all settings. */
-const LARGEST_JSON = { '/api/settings-backup/check': LARGEST_FILE, '/api/settings-backup/restore': LARGEST_FILE };
-const LARGEST = { ...LARGEST_BYTES, ...LARGEST_JSON }, LARGEST_OTHER = 0.1 * MB;
-const NOT_JSON = new Set([...Object.keys(LARGEST_BYTES), '/sign-in']);
 
 export const HEADERS = {
   // Everything the page uses comes from here, and no script is written into it.
@@ -33,6 +22,8 @@ export const HEADERS = {
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'same-origin',
   'Cross-Origin-Resource-Policy': 'same-origin',
+  // Whoever sends a file says otherwise (http.js).
+  'Cache-Control': 'no-store',
   // So tools/install.js knows whom it reached.
   Server: 'magic-fairy-tree',
 };
@@ -99,21 +90,17 @@ export function isEncrypted({ headers }, names) {
   return asked.some(host => host && knownNames(names).includes(parse('http://' + host)?.hostname));
 }
 
-/** Why a request is refused, as [status, reason], or null if it is fine. `names`
- * are the owner's own names for the tree, for example behind a reverse proxy.
+/** Why a request is refused before anything of its body is read, as [status, reason], or null if it is fine. `largest`: so
+ * many bytes it may have. `names` are the owner's own names for the tree, for example behind a reverse proxy.
  * TREE_NAMES has more of them, for Docker, where the settings are out of reach. */
-export function refusal(req, address, names = []) {
+export function refusal(req, largest, names = []) {
   // Home Assistant asks under its own names, and has looked at who asks it.
   const refused = isFromHomeAssistant(req) ? null : strangeness(req, names);
   if (refused) return refused;
   if (req.method !== 'GET' && req.method !== 'POST') return [405, 'method'];
 
   if (req.headers['transfer-encoding']) return [411, 'the length is missing'];
-  const length = Number(req.headers['content-length'] || 0);
-  if (length > (LARGEST[address] ?? LARGEST_OTHER)) return [413, 'too large'];
-  const needsJson = req.method === 'POST' && length > 0 && !NOT_JSON.has(address);
-  if (needsJson && !/^application\/json\b/i.test(req.headers['content-type'] || '')) return [415, 'send JSON'];
-  return null;
+  return Number(req.headers['content-length'] || 0) > largest ? [413, 'too large'] : null;
 }
 /** Why the name that was asked for, or the page that asks, is not ours; null if both are. */
 function strangeness(req, names) {

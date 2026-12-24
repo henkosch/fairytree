@@ -36,8 +36,8 @@ function home(hung) {
   return { hung, checked, setups: Object.fromEntries(Object.keys(hung).map(id => [id, setupOf(id)])) };
 }
 async function save(setup, strings) {
-  const { revision } = await setup['GET setup']();
-  return setup['POST setup']({ body: { revision, strings } });
+  const { revision } = await setup.look();
+  return setup.save({ revision, strings });
 }
 
 test('the same lights on two trees at once: the second page is asked whether they are to move', async () => {
