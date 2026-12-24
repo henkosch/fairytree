@@ -11,7 +11,7 @@ const WOOD = [0.22, 0.13, 0.075];
 /** Puts the walls and the floor into the scene. `light` is that of the view (light.js), `place(mesh)` puts
  * something up that also stands in front of the bulbs, and `remove(meshes)` takes it away again. */
 export function createRoom({ scene, light, place, remove }) {
-  const material = light.material(WALL_GAIN, 0);
+  const material = light.material(WALL_GAIN, 0), sides = [];
   for (const [position, rotation, colour] of [
     [[0, 2.5, 2.5], [0, Math.PI / 2, 0], WALL],
     [[2.5, 2.5, 0], [0, 0, 0], WALL],
@@ -21,13 +21,15 @@ export function createRoom({ scene, light, place, remove }) {
     side.position.set(...position);
     side.rotation.set(...rotation);
     scene.add(side);
+    sides.push(side);
   }
 
   let table = [];
   return {
-    /** How light the walls are: 1 is as designed. */
+    /** How light the walls are: 1 is as designed. Null: there are none. */
     lightWalls(share) {
       material.uniforms.uK.value = WALL_GAIN * share;
+      for (const side of sides) side.visible = share !== null;
     },
     /** A small tree stands on a table that is so high, not on the floor; 0 takes the table away. */
     putTable(high) {

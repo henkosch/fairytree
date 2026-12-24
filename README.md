@@ -8,15 +8,18 @@
 
 # Bring your Christmas tree to life
 
-An ordinary light string blinks along its wire. Magic Fairy Tree knows where every single bulb hangs, so the whole tree becomes the stage: flames leap up through the branches, northern lights drift across them, blades of light cut through, and a little steam train climbs to the star.
+This tree tells stories, for somebody is living in it. Elves peek out between the branches, blink, and scurry off. A fairy spirals up to the star, and gold dust falls behind her. Puffs of smoke drift up, candles bow in a draught, and a little steam train climbs round and round to the top. Look again later, and something quite different is going on.
+
+All it takes is a string of lights that may be on your tree already: Govee, WLED, Twinkly or another whose lights can be set one by one. The rest of the magic is yours. In the **effect lab** you stack layers of light until there is a tree that nobody else has, and in the **effect editor** you write whatever you can dream up, with sparks, waves and smoke of your own. You see it at once on a tree in 3D, and then on the real one.
 
 <p>
-<img src="docs/pictures/trees.webp" alt="Four trees side by side, each with an effect that moves through it: blades of light, flames in the wind, a rising tide and ice chimes" width="100%">
+<img src="docs/pictures/trees.webp" alt="Four trees side by side: a puff of smoke drifts up, candles bow in a draught, elves blink among the branches, and a tide rises" width="100%">
 </p>
 
-- **Over seventy effects**, from quiet candles to a thunderstorm. Recolour them, or invent your own.
+- **Over seventy effects** to begin with, from quiet candles to a thunderstorm. Every one can be recoloured.
 - **Your phone is the remote control**, with a tree in 3D that shows what the real one is playing.
 - **It lives in your home**, in Home Assistant or on any small computer. Free, open source, no account, no cloud.
+- **For Govee, WLED, Twinkly and other strings** whose lights can be set one by one. [All of them](#supported-lights)
 
 **No lights yet? [Look at all the effects on a tree in 3D](https://henkosch.github.io/magic-fairy-tree/)**, without installing anything.
 
@@ -24,14 +27,19 @@ An ordinary light string blinks along its wire. Magic Fairy Tree knows where eve
 
 ![The page: the tree in 3D on the left, the effects as cards on the right](docs/pictures/page.jpg)
 
-### Effects
+### Your own effects
+
+![The effect lab on a phone: ready effects to begin with, and one of them taken apart into its layers](docs/pictures/guide-lab.jpg)
+
+- **Effect lab.** New effects without programming: fifteen building blocks such as bands, rings, snowfall and sparkles, stacked in layers.
+- **Effect editor.** For those who would rather write JavaScript, in the browser. The result shows on the 3D tree while you type; examples and a tutorial help you start.
+- **Effects by AI.** The project has a [guide written for AI assistants](AGENTS.md), so that a new effect can come from a single request.
+
+### Effects to begin with
 
 - **More than seventy built-in effects**: fire, thunderstorm, northern lights, fireworks, blades of light, comet impacts and many more. Filter them by mood: calm, party, night.
 - **Your own colours and tempo.** Every effect can be tuned, and your version saved under a new name.
 - **Effects that move to music.** Ten effects move to what the microphone of your phone or computer hears, and to a made-up rhythm while none listens. The microphone needs an https address, for example that of Home Assistant Link (formerly Home Assistant Cloud), or a browser on the computer itself. The sound stays in the browser. With a [separate microphone device](docs/music.md) near the loudspeakers it goes without a phone.
-- **Effect lab.** New effects without programming: fifteen building blocks such as bands, rings, snowfall and sparkles, stacked in layers.
-- **Effect editor.** For those who would rather write JavaScript, in the browser. The result shows on the 3D tree while you type; examples and a tutorial help you start.
-- **Effects by AI.** The project has a [guide written for AI assistants](AGENTS.md), so that a new effect can come from a single request.
 
 ### Control
 
@@ -121,6 +129,7 @@ On a phone, tap the picture to see it large. In detail: **[Architecture](docs/ar
 | [The tree as a light in Home Assistant](docs/home-assistant.md) | Connecting it, example automations, MQTT |
 | [Security](docs/security.md) | Password, access from outside |
 | [Writing a driver](docs/drivers.md) | Support for another kind of lights |
+| [Roadmap](docs/roadmap.md) | What comes next |
 | [Architecture](docs/architecture.md) | How the code is organised |
 | [Web API](docs/api/openapi.json) | Every request the page makes, for scripts of your own; `npm run api-docs` shows it with Swagger UI |
 
