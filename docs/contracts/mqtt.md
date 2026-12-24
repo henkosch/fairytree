@@ -14,6 +14,7 @@ All of it is retained, so whoever comes later knows it at once.
 |---|---|
 | `magic-fairy-tree/HOME/status` | `online`, or `offline`: it is also the last will |
 | `magic-fairy-tree/HOME/TREE/state` | the state of the tree, below. Said again whenever something in it is another one, and after every order |
+| `magic-fairy-tree/HOME/TREE/picture` | a picture of the effect that is on, `image/jpeg`, 360 x 480: the still of its clip; one of a tree with plain lights if there is no clip, if a tree is measured, or if music or another program covers the effect; a dark tree if the lights are off. Said again only when it is another picture, and after a new description. It is about 5 to 40 kB |
 | `homeassistant/device/magic-fairy-tree-HOME-TREE/config` | the description for Home Assistant, below. Other programs find the names of all effects and groups in it |
 
 ```js
@@ -37,7 +38,7 @@ All of it is retained, so whoever comes later knows it at once.
 
 After a new description the state comes a second later: Home Assistant would read it with the old names otherwise. Changes on the page are said within about a second, those of the effect and the brightness at once.
 
-If a tree is removed, or the connection is switched off, an empty message takes back what was retained.
+If a tree is removed, or the connection is switched off, an empty message takes back what was retained. There is no other empty one.
 
 ## What is heard
 
@@ -66,7 +67,7 @@ For example, with the tools of Mosquitto:
 
 ## The description for Home Assistant
 
-[Device discovery](https://www.home-assistant.io/integrations/mqtt/#device-discovery-payload): one message for each tree (`server/home-assistant/device.js`). It works with Home Assistant 2024.11 and newer. The parts: `light` (JSON schema, with `brightness_scale` 100), `playing` (sensor, with the attributes `chosen_by`, which is `by_text`, `by` and `show`), `group` (select), `next` and `follow` (buttons), `timetable` and `music` (switches), `music_effect` (select), `lights` (binary sensor, diagnostic). All read the same state, each its own piece of it.
+[Device discovery](https://www.home-assistant.io/integrations/mqtt/#device-discovery-payload): one message for each tree (`server/home-assistant/device.js`). It works with Home Assistant 2024.11 and newer. The parts: `light` (JSON schema, with `brightness_scale` 100), `playing` (sensor, with the attributes `chosen_by`, which is `by_text`, `by` and `show`), `picture` (image), `group` (select), `next` and `follow` (buttons), `timetable` and `music` (switches), `music_effect` (select), `lights` (binary sensor, diagnostic). All but the picture read the same state, each its own piece of it.
 
 - `flash: short` and `flash: long` of the action `light.turn_on` are 5 and 20 seconds (`flash_time_short`, `flash_time_long`). Effect, brightness and `flash` come in one message.
 - What identifies a part (`unique_id`) never changes, so a tree or a part can be renamed there and here.

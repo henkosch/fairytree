@@ -1,7 +1,7 @@
 /* A tree as Home Assistant wants it described: "MQTT discovery", one message for the whole device.
  * https://www.home-assistant.io/integrations/mqtt/#device-discovery-payload, there since Home Assistant 2024.11.
  *
- * All its parts read the same message, the tree's state (state.js), each its own piece of it.
+ * All its parts but the picture read the same message, the tree's state (state.js), each its own piece of it.
  */
 import { ORDER } from './orders.js';
 
@@ -23,7 +23,7 @@ const ABOUT_PLAYING = "{{ {'chosen_by': value_json.by_text, 'by': value_json.by,
  * page      where our page is in Home Assistant (supervisor.js), or null
  */
 export function deviceOf({ topics, status, name, effects, groups, music, text, version, page }) {
-  const { device, state, set } = topics;
+  const { device, state, picture, set } = topics;
   const hears = { state_topic: state };
   const part = (platform, id, more) => ({ platform, unique_id: `${device}-${id}`, ...more });
   // These two only make sense if the tree has a timetable. Without one Home Assistant shows them in grey.
@@ -52,6 +52,9 @@ export function deviceOf({ topics, status, name, effects, groups, music, text, v
       playing: part('sensor', 'playing', {
         ...hears, name: text('entities.playing'), icon: 'mdi:creation', value_template: piece('playing'),
         json_attributes_topic: state, json_attributes_template: ABOUT_PLAYING,
+      }),
+      picture: part('image', 'picture', {
+        name: text('entities.picture'), image_topic: picture, content_type: 'image/jpeg',
       }),
       group: part('select', 'group', {
         ...hears, name: text('entities.group'), icon: 'mdi:shuffle-variant', command_topic: set(ORDER.GROUP),

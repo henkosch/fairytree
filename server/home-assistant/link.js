@@ -5,6 +5,7 @@
  *   ../mqtt/      stays connected with it
  *   device.js     a tree as Home Assistant wants it described, so that it appears by itself
  *   state.js      what is on, in its words; now-playing.js: what plays, and who decided that
+ *   picture.js    a picture of it
  *   orders.js     what is asked, the same way as from the page
  *   waiting.js    one after the other
  *   names.js      what shows and groups are called there
@@ -25,6 +26,7 @@ import { deviceOf } from './device.js';
 import { openNames } from './names.js';
 import { wordsIn } from './now-playing.js';
 import { openOrders } from './orders.js';
+import { openPictures } from './picture.js';
 import { openBrokerSettings } from './settings.js';
 import { stateOf } from './state.js';
 import { brokerOfHomeAssistant, isApp, pageInHomeAssistant } from './supervisor.js';
@@ -50,18 +52,19 @@ export function openLink({ home, store, version, plays, pace = USUAL_PACE }) {
   let client = null, topics = null;
   let page = null;                       // where ours is in Home Assistant, as soon as it has said it
   let names = null, namesNow = null;     // names.js, and what it made of the shows and groups when we last looked
-  const told = new Map();                // topic -> what the broker keeps there, as far as we said it
+  const pictures = openPictures({ own: home.own, folderOfOwn: () => store.folder('clips') });
+  const told = new Map();                // topic -> what the broker keeps there, as far as we said it; of a picture its key
   const builtAt = new Map();             // id of a tree -> when its device is there, in ms
   const watched = new WeakSet();         // the trees that tell us of their changes
   let looking = null, soon = null, again = null;             // timers; `again`: Home Assistant has just started
   let refused = null;                    // the last order that could not be done, for the log
 
   // ----------------------------------------------------------------- what is said
-  /** Said only if it is something else than what is kept there. An empty text takes it away. False if it could
-   * not be said now; then it is tried again at the next look. */
-  function tell(topic, text) {
+  /** Said only if it is something else than what is kept there. An empty text takes it away. For a picture `text` is
+   * its key, and `bytes()` what is sent. False if it could not be said now; then it is tried again at the next look. */
+  function tell(topic, text, bytes = () => text) {
     if (told.get(topic) === text) return true;
-    const isSaid = client.publish(topic, text, { retain: true });
+    const isSaid = client.publish(topic, bytes(), { retain: true });
     if (isSaid) told.set(topic, text);
     return isSaid;
   }
@@ -88,14 +91,18 @@ export function openLink({ home, store, version, plays, pace = USUAL_PACE }) {
     if (told.get(its.config) !== device) {
       tell(its.config, device);
       told.delete(its.state);
+      told.delete(its.picture);
       builtAt.set(tree.id, Date.now() + BUILT_MS);
     }
-    if (Date.now() >= builtAt.get(tree.id)) tell(its.state, JSON.stringify(stateOf(tree.state(), namesNow)));
+    if (Date.now() < builtAt.get(tree.id)) return;
+    const state = stateOf(tree.state(), namesNow), picture = pictures.of(state);
+    tell(its.state, JSON.stringify(state));
+    tell(its.picture, picture.key, () => pictures.read(picture));
   }
   /** Takes a tree back: its device disappears from Home Assistant. */
   function takeBack(id) {
-    const { config, state } = topics.ofTree(id);
-    return tell(config, '') && tell(state, '');
+    const { config, state, picture } = topics.ofTree(id);
+    return [config, state, picture].every(topic => tell(topic, ''));
   }
   function look() {
     if (!client?.state().isConnected) return;

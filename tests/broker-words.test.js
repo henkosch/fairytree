@@ -50,7 +50,7 @@ test('trees are called as on the page, and a single one is the tree', async () =
 
 test('the texts for Home Assistant are all used', async () => {
   const folder = path.join(import.meta.dirname, '..', 'server', 'home-assistant');
-  const code = fs.readdirSync(folder).map(file => fs.readFileSync(path.join(folder, file), 'utf8')).join('\n');
+  const code = fs.readdirSync(folder).filter(file => file.endsWith('.js')).map(file => fs.readFileSync(path.join(folder, file), 'utf8')).join('\n');
   const { default: texts } = await import('../web/locales/en/entities.js');
   assert.deepEqual([...new Set([...code.matchAll(/'entities\.(\w+)'/g)].map(([, key]) => key))].sort(), Object.keys(texts).sort());
 });

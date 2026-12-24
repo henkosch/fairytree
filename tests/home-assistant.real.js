@@ -70,7 +70,7 @@ test('switched on, the tree appears by itself', async () => {
   nobodyComplains();
   const device = ha.device();
   assert.equal(device.name, 'Christmas tree');
-  assert.deepEqual(Object.keys(device.parts), ['light', 'playing', 'group', 'next', 'timetable', 'follow', 'music', 'music_effect', 'lights']);
+  assert.deepEqual(Object.keys(device.parts), ['light', 'playing', 'picture', 'group', 'next', 'timetable', 'follow', 'music', 'music_effect', 'lights']);
   assert.ok(partOf('light').config.effect_list.length > 60);
   assert.ok(partOf('light').config.effect_list.includes(CANDLES));
   assert.deepEqual(partOf('group').config.options, [
@@ -195,6 +195,36 @@ test('a group switches the lights on, and the word for none does not', async () 
   nobodyComplains();
 });
 
+test('there is a picture of what is on, and only another one when that changes', async () => {
+  const stillOf = id => fs.readFileSync(path.join(import.meta.dirname, '..', 'web', 'clips', `${id}.jpg`));
+  const isPictureOf = bytes => partOf('picture').picture?.equals(bytes);
+  await tree.post('show', { id: 'aurora' });
+  await soon('the effect', () => isPictureOf(stillOf('aurora')));
+  const { pictures } = partOf('picture');
+  await tree.post('lights', { brightness: 50 });
+  await tree.post('show', { id: 'aurora', params: { seed: 5 } });
+  await soon('darker', () => light().brightness === 50);
+  ha.ask(ha.device(), 'light', { state: 'ON' });
+  await pause(1500);
+  assert.equal(partOf('picture').pictures, pictures);
+  await tree.post('lights', { on: false });
+  await soon('a dark tree', () => partOf('picture').pictures === pictures + 1);
+  const dark = partOf('picture').picture;
+  // Own ones have a picture as soon as they were filmed.
+  const { saved } = await tree.post('profile', { name: 'Mine', effect: 'candles', params: { flicker: 2 } });
+  await tree.post('show', { id: saved });
+  await soon('plain lights', () => light().on && !isPictureOf(dark));
+  const clips = path.join(DATA, 'clips');
+  fs.mkdirSync(clips, { recursive: true });
+  for (const [from, to] of [['candles.jpg', '.jpg'], ['candles.mp4', '.mp4']])
+    fs.copyFileSync(path.join(import.meta.dirname, '..', 'web', 'clips', from), path.join(clips, saved + to));
+  await soon('its own', () => isPictureOf(stillOf('candles')));
+  await tree.post('remove', { id: saved });
+  await tree.post('show', { id: 'candles' });
+  await soon('as before', () => light().effect === CANDLES);
+  nobodyComplains();
+});
+
 test('for a moment, in one message, and then everything is as it was', async () => {
   const allOfIt = async () => {
     const { show, brightness, rotate, group, by } = await tree.state();
@@ -256,9 +286,11 @@ test('what is changed on the page shows there', async () => {
   await soon('the brightness', () => light().brightness === 55);
   await tree.post('rotate', { on: true, group: 'g-calm' });
   await soon('the group', () => partOf('group').state === 'Quiet hours');
+  const { pictures } = partOf('picture');
   await tree.post('group', { id: 'g-calm', name: 'Morning' });
   await soon('its new name', () => partOf('group').state === 'Morning');
   assert.ok(!partOf('group').config.options.includes('Quiet hours'));
+  await soon('the picture comes again after a new description', () => partOf('picture').pictures > pictures);
   await tree.post('rotate', { on: false, group: 'g-calm' });
   await tree.post('group', { id: 'g-calm', name: 'none' });
   await soon('a name that would mean nothing there', () => partOf('group').config.options.includes('none 2'));
@@ -342,6 +374,14 @@ test('two trees are two devices, and one that is renamed or removed is so there,
   ha.ask(ha.device('Hall'), 'light', { state: 'ON', effect: 'aurora' });
   await soon('it plays', () => light('Hall').effect === 'Northern Lights');
   assert.equal(light('Tree 1').effect, CANDLES, 'and the other one goes on');
+  ha.ask(ha.device('Hall'), 'light', { state: 'ON', effect: 'Ice Disco', flash: 2 });
+  await soon('a moment there', () => partOf('playing', 'Hall').attributes.by === 'moment');
+  assert.equal(partOf('playing', 'Tree 1').attributes.by, 'hand', 'and only there');
+  await soon('each has its picture', () => {
+    const [one, other] = ['Hall', 'Tree 1'].map(name => partOf('picture', name).picture);
+    return one && other && !one.equals(other);
+  });
+  await soon('back', () => light('Hall').effect === 'Northern Lights');
   await tree.post('tree', { id: saved, name: 'Attic' });
   await soon('renamed', () => ha.device('Attic') && ha.devices.size === 2);
   await tree.post('tree/remove', { id: saved });
@@ -392,6 +432,29 @@ test('when the computer fails the tree is greyed out, and afterwards it is the s
   assert.equal((await tree.state()).show.id, 'aurora', 'what was kept there does not count');
   assert.equal(ha.device().topic, topic);
   assert.equal(ha.devices.size, 1);
+  nobodyComplains();
+});
+
+test('what an older version had described is taken over: the same parts under better names, and none is left', async () => {
+  await stop(tree.server);
+  const { topic, parts } = ha.device();
+  // As the version of 23 December 2026 said it.
+  const older = JSON.parse(broker.retained.get(topic));
+  delete older.components.playing;
+  delete older.components.picture;
+  older.components.group.name = 'Group taking turns';
+  older.components.lights.name = 'Lights reachable';
+  Object.assign(older.components.light, { flash: false, flash_time_short: undefined, flash_time_long: undefined });
+  broker.retained.clear();
+  broker.publish(topic, JSON.stringify(older), { retain: true });
+  ha = new StrictHomeAssistant(broker);
+  await soon('the older one is there', () => partOf('group')?.config.name === 'Group taking turns');
+  tree = await start();
+  await soon('the new one', () => partOf('group').config.name === 'Favourite group');
+  assert.deepEqual(Object.keys(ha.device().parts), Object.keys(parts));
+  await soon('it is complete', () => partOf('playing').state && partOf('picture').picture);
+  assert.equal(ha.devices.size, 1);
+  await connected();
   nobodyComplains();
 });
 

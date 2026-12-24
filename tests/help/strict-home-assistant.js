@@ -1,6 +1,6 @@
 /* What a Home Assistant would make of our messages, and complain about: just enough of its MQTT integration, written
  * after its source code of 2024.12 and 2026.12 (homeassistant/components/mqtt/: discovery.py, schemas.py,
- * light/schema_json.py, select.py, sensor.py, entity.py) and its documentation. It listens at a pretended broker (strict-broker.js).
+ * light/schema_json.py, select.py, sensor.py, image.py, entity.py) and its documentation. It listens at a pretended broker (strict-broker.js).
  * It is NOT Home Assistant.
  */
 const DISCOVERY = /^homeassistant\/device\/[a-zA-Z0-9_-]+\/config$/;
@@ -16,6 +16,7 @@ const PLATFORMS = {
   button: { needs: ['command_topic'], may: [] },
   switch: { needs: ['command_topic', 'state_topic'], may: ['value_template'] },
   sensor: { needs: ['state_topic'], may: ['value_template', 'json_attributes_topic', 'json_attributes_template'] },
+  image: { needs: ['image_topic'], may: ['content_type'] },
   binary_sensor: { needs: ['state_topic'], may: ['value_template', 'device_class'] },
 };
 /** So long it takes to build a device, or to change one. What it hears meanwhile it reads with the old names. */
@@ -116,6 +117,7 @@ export class StrictHomeAssistant {
     for (const { parts } of this.devices.values()) {
       for (const [id, part] of Object.entries(parts)) {
         if (part.config.state_topic === topic && text) this.take(id, part, JSON.parse(text));
+        if (part.config.image_topic === topic) this.takePicture(part, text);
       }
     }
   }
@@ -142,6 +144,13 @@ export class StrictHomeAssistant {
     }
   }
 
+  /** It hands on whatever comes to the browser, also nothing: then there is a broken picture. */
+  takePicture(part, bytes) {
+    const isJpeg = Buffer.isBuffer(bytes) && bytes.readUInt16BE(0) === 0xffd8 && bytes.readUInt16BE(bytes.length - 2) === 0xffd9;
+    this.complain(part.config.content_type === 'image/jpeg' && isJpeg, 'what came is not the picture it was said to be');
+    part.picture = bytes;
+    part.pictures = (part.pictures ?? 0) + 1;
+  }
   takeSensor(part, said, value) {
     this.complain(said.length > 0 && said.length <= LONGEST_STATE, `a sensor cannot say ${said}`);
     const attributes = JSON.parse(render(part.config.json_attributes_template, value));

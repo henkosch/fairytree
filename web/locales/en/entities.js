@@ -2,6 +2,7 @@
 export default {
   tree: 'Christmas tree',
   playing: 'Now playing',
+  picture: 'Picture',
   group: 'Favourite group',
   no_group: 'No group',
   next: 'Next effect',

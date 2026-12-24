@@ -2,6 +2,7 @@
 export default {
   tree: 'Weihnachtsbaum',
   playing: 'Läuft gerade',
+  picture: 'Bild',
   group: 'Favoritengruppe',
   no_group: 'Keine Gruppe',
   next: 'Nächster Effekt',

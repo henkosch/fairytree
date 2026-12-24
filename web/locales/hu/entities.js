@@ -2,6 +2,7 @@
 export default {
   tree: 'Karácsonyfa',
   playing: 'Most látható',
+  picture: 'Kép',
   group: 'Kedvenccsoport',
   no_group: 'Nincs váltakozás',
   next: 'Következő effekt',
