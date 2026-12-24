@@ -100,7 +100,7 @@ export function openRequests({ store, home, handlerOf, web }) {
     const sendFrom = async (folder, file) => (
       await isNamedSo(folder, file) ? sendFile(req, res, path.join(folder, file)) : notFound()
     );
-    if (address.startsWith(OWN_CLIPS)) return sendFrom(store.folder('clips'), address.slice(OWN_CLIPS.length));
+    if (address.startsWith(OWN_CLIPS)) return sendFrom(store.pathOf('clips'), address.slice(OWN_CLIPS.length));
     const [, version, name] = /^\/own-effects\/(\w+)\/([\w-]+\.js)$/.exec(address) ?? [];
     if (!name) return sendFrom(web, address === '/' ? 'index.html' : address);
     const text = home.own.effects.text(version, name);

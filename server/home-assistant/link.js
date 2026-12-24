@@ -270,6 +270,9 @@ export function openLink({ home, store, version, plays, pace = USUAL_PACE }) {
         log('mqtt: cannot begin:', e.message);
       }
     },
-    close: () => disconnect(),
+    async close() {
+      await disconnect();
+      settings.close();
+    },
   };
 }

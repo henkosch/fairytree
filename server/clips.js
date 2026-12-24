@@ -68,7 +68,10 @@ function putAside(place) {
 /** Deletes what is not needed any more: files that were put aside, and halves from before a power cut. What cannot be
  * deleted now stays until the next clip or the next start. */
 export function sweepClips(folder) {
-  const names = fs.existsSync(folder) ? fs.readdirSync(folder) : [];
+  let names = [];
+  try {
+    names = fs.readdirSync(folder);
+  } catch (e) { /* there is none, or somebody holds it */ }
   for (const name of names.filter(one => one.endsWith(OLD) || one.endsWith(NEW))) {
     try {
       fs.rmSync(path.join(folder, name), { force: true });

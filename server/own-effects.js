@@ -159,6 +159,7 @@ export function openOwnEffects({ store, version: program, layouts, changed, pati
     close() {
       isClosed = true;
       watched.close();
+      files.close();
     },
   };
 }

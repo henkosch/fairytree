@@ -14,7 +14,7 @@ import { openOwnShows } from './own-shows.js';
 import { sameLights } from './points.js';
 import { openJobs } from './scan-jobs.js';
 import { openSoundPort } from './sound-port.js';
-import { saveInto } from './store.js';
+import { saveInto, tryToKeep } from './store.js';
 import { openStrings } from './strings.js';
 import { openTree } from './tree.js';
 import { FIRST_TREE, MOST_TREES, openTreeList } from './tree-list.js';
@@ -153,10 +153,13 @@ export function openHome(store, { version, plays }) {
       const doubles = its.strings.own().filter(string => whoHas(string, id));
       if (doubles.length) {
         const which = doubles.length === 1 ? 'one of its strings is' : `${doubles.length} of its strings are`;
-        log(`tree ${id}: ${which} on another tree too, and taken off this one`);
         const plan = tree.planWithout(doubles);
-        its.store.writeAll(plan.changes);
-        plan.use();
+        // If that cannot be saved they stay here for now, and nobody plays on them (overlaps.js).
+        tryToKeep(() => {
+          its.store.writeAll(plan.changes);
+          plan.use();
+          log(`tree ${id}: ${which} on another tree too, and taken off this one`);
+        });
       }
       trees.push(tree);
       return tree;

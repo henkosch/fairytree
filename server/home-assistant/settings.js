@@ -6,6 +6,7 @@ import { randomBytes } from 'node:crypto';
 import { hide } from '../../common/log.js';
 import { isAddress } from '../entries.js';
 import { Refused } from '../http.js';
+import { openUntilKept } from '../until-kept.js';
 import { LANGUAGES } from './names.js';
 
 const USUAL_PORT = 1883;
@@ -48,7 +49,9 @@ export function openBrokerSettings(store, { isApp = false } = {}) {
     hideIts(next);
     store.write('mqtt', next);
     now = next;
+    notes.isKept();
   }
+  const notes = openUntilKept(() => store.write('mqtt', now));
   return {
     now: () => now,
     /** Takes over what is given. Refused with the name of the setting that cannot be that, or with 'password again'. */
@@ -67,7 +70,10 @@ export function openBrokerSettings(store, { isApp = false } = {}) {
     },
     /** `trees`: the ids of those the broker knows of now. */
     noteTold(trees) {
-      if (JSON.stringify(trees) !== JSON.stringify(now.told)) save({ ...now, told: trees });
+      if (JSON.stringify(trees) === JSON.stringify(now.told)) return;
+      now = { ...now, told: trees };
+      notes.tryIt();
     },
+    close: notes.close,
   };
 }
