@@ -174,9 +174,11 @@ function errorIn(method, params) {
   if (method === 'Runtime.consoleAPICalled' && params.type === 'error') {
     return params.args.map(({ description, value }) => description ?? value).join(' ');
   }
-  // What the browser itself says: a file that is not there, or was not allowed.
-  if (method === 'Log.entryAdded' && params.entry.level === 'error') return `${params.entry.text} ${params.entry.url}`;
-  return null;
+  // What the browser itself says: a file that is not there, or was not allowed. Now and then it asks for this one by
+  // itself, before it has read which icon the page has.
+  if (method !== 'Log.entryAdded' || params.entry.level !== 'error') return null;
+  const { text, url } = params.entry;
+  return url?.endsWith('/favicon.ico') ? null : `${text} ${url}`;
 }
 
 /** The keys of a keyboard that a page is walked through with, as Chrome wants them: Enter and Space also write. */
