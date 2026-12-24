@@ -85,10 +85,28 @@ export function openTree(id, { store, strings, lightsFile, book, label, ...share
     show, lights, program, isMeasuring, mayStay: (one, params) => !!find(one) && mayPlay(find(one), params),
   });
   const { isCovering: isCovered } = moments;
-  const pictures = { isPlayed: () => isPlayed, showPictures, endPictures };
-  const live = openLive({ show, lights, isMeasuring, layout: strings.layout, ...pictures, gently: program.gently, isCovered });
+  const pictureTopic = openPictureTopic();
+  /** Finished pictures over the show that come ahead of their time: for the lights alone. */
+  const aheadOfTime = {
+    showPictures: what => player.showPictures(id, what),
+    endPictures: how => player.endPictures(id, how),
+  };
+  /** Those that are seen as soon as they come, also on the pages that are open. */
+  const atOnce = {
+    showPictures(what) {
+      player.showPictures(id, what);
+      pictureTopic.hear(what);
+    },
+    endPictures(how) {
+      player.endPictures(id, how);
+      pictureTopic.hear({ end: how });
+    },
+  };
+  const live = openLive({
+    show, lights, isMeasuring, layout: strings.layout, isPlayed: () => isPlayed, ...aheadOfTime, gently: program.gently, isCovered,
+  });
   const received = openReceived({
-    show, isMeasuring, layout: decoration.layout, ...pictures, mayFlash: flashing.mayFlash,
+    show, isMeasuring, layout: decoration.layout, isPlayed: () => isPlayed, ...atOnce, mayFlash: flashing.mayFlash,
     kept: {
       read: () => readKept(store, lightsFile).receive ?? {},
       write: receive => saveInto(store, lightsFile, { receive }),
@@ -108,7 +126,6 @@ export function openTree(id, { store, strings, lightsFile, book, label, ...share
       heardTopic.hear(pieces);
     },
   });
-  const pictureTopic = openPictureTopic();
   const choosing = openChoosing({ show, program, live, received, moments, find, wouldFlash: flashing.wouldFlash });
   const scan = openScan(store, { show, find, ledsNow, setLayout: decoration.lookAgain, jobs });
   const setup = openSetup({
@@ -140,15 +157,6 @@ export function openTree(id, { store, strings, lightsFile, book, label, ...share
   function movesToSound() {
     const { id: seen } = show.asSeen();
     return seen !== null && !!find(seen)?.effect.sound;
-  }
-  /** Finished pictures over the show: for the lights and, if they are to be seen at once, for the pages that are open. */
-  function showPictures(what) {
-    player.showPictures(id, what);
-    if (what.start === undefined) pictureTopic.hear({ parts: what.parts });
-  }
-  function endPictures({ start, rest_s, fade_s }) {
-    player.endPictures(id, { start, rest_s, fade_s });
-    if (start === undefined) pictureTopic.hear({ end: { rest_s, fade_s } });
   }
   /** Resolves to whether an effect flashes on this tree, see flashing.js. An error if it makes a mistake, or if the tree
    * is closed meanwhile. */

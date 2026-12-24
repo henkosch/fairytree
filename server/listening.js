@@ -52,10 +52,12 @@ export function listenAtPort(port, { read, hear, trouble, most, name, group = nu
     });
     socket.on('message', (bytes, from) => {
       count++;
-      if (count > most) return flood();
+      if (count > most) {
+        flood();
+        return;
+      }
       const packet = isFromHome(from.address) && read(bytes);
       if (packet) hear(packet, from);
-      return undefined;
     });
     socket.bind({ port, address }, () => {
       trouble(null);
